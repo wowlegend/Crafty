@@ -6,6 +6,7 @@ import React, { useEffect, useRef } from 'react';
 import { m, AnimatePresence, useIsPresent } from 'framer-motion';
 import { GameMethods } from '../GameMethods.ts';
 import { useT } from '../i18n/i18n.ts';
+import { useWords } from '../store/words.ts';
 import { EVENTS, emit } from '../game/eventBus.ts';
 
 interface Gain { id: number; amount: number }
@@ -61,7 +62,8 @@ export const Won = () => {
   if (here) last.current = now;
   const { gains, levels } = last.current;
   // The story's words stand where the level does, and it can wait.
-  const words = useGameStore((s) => !!s.missionCard || !!s.spineCard);
+  const card = useGameStore((s) => !!s.missionCard), says = useGameStore((s) => !!s.spineCard);
+  const words = useWords((w) => (card && w.card === 'whole') || (says && w.says === 'whole'));
   return <>
     <SimpleXPGainVisual xpGains={gains} />
     <SimpleLevelUpEffect levelUpEffects={words ? NONE : levels} onEffectComplete={(id) => useWon.setState((w) => ({ levels: w.levels.filter((l) => l.id !== id) }))} />

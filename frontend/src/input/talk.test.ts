@@ -5,7 +5,7 @@ import { ecs } from '../ecs/world.ts';
 import { clearPlayerPoint, setPlayerPoint } from '../game/playerPoint.ts';
 import { HUB_NPCS, makeNpcEntity } from '../world/npcSpawn.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
-import { actNear, talkToNearest } from './talk.ts';
+import { actNear, takeAhead, talkToNearest } from './talk.ts';
 
 const S = () => useGameStore.getState();
 afterEach(() => { clearPlayerPoint(); ecs.clear(); useGameStore.setState(useGameStore.getInitialState(), true); });
@@ -26,4 +26,20 @@ it('a beast talks to who stands before it, not to who stands behind its back', (
   expect(talkToNearest(S())).toBe('forge');
   stand(-5);
   expect(actNear(S())?.act).not.toBe('talk');
+});
+
+it('a chest in reach opens in a new player\'s first fight too, by the key and by the second button, and nobody stops to chat', () => {
+  setPlayerPoint({ x: 200, y: 50, z: 200 });
+  const camera = new PerspectiveCamera(); // it looks along -z
+  let opened = 0;
+  useGameStore.setState({
+    gameCamera: camera, coach: 'coach.pack', playerPosition: { x: 200, y: 50, z: 200 }, openNearbyChest: () => { opened += 1; return true; },
+    treasureChestsList: [{ id: 1, position: [200, 50, 197], opened: false, resolved: true }],
+  });
+  expect(actNear(S())).toEqual({ act: 'chest' });
+  expect(talkToNearest(S())).toBe('chest');
+  expect(takeAhead(S(), camera)).toBe(true);
+  expect(opened).toBe(2);
+  camera.rotation.y = Math.PI;
+  expect(takeAhead(S(), camera), 'a chest behind them').toBe(false);
 });

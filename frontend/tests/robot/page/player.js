@@ -299,7 +299,8 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
   async function oneself() { for (let t = 0; t < 40 && S().beastFormActive; t += DT) await step(); }
   /** A click at a point of the ground or a block; whether the world changed. */
   async function dig(p) { await oneself(); const n = S().worldBlocks.size; await face(p); hands.primary(true); await step(2); hands.primary(false); await seconds(0.25); return S().worldBlocks.size !== n; }
-  async function put(p) { const n = S().worldBlocks.size; await face(p); hands.use(); await seconds(0.25); return S().worldBlocks.size !== n; }
+  /** The second button casts until a block is taken in hand (src/input/inHand.ts); a thumb has a button of its own for one. */
+  async function put(p) { const n = S().worldBlocks.size; await face(p); if (hands.kind === 'keys' && !S().building) { hands.key('KeyC'); await step(2); } hands.use(); await seconds(0.25); return S().worldBlocks.size !== n; }
   /** Talk, once the prompt is up: whoever has just come down beside a box waits for it. A villager's words lie over a keyboard's. */
   async function talk() { await oneself(); for (let i = 0; i < 60 && !byId('act-prompt'); i++) await step(); const said = byId('act-prompt')?.textContent; await hands.talk(step); await seconds(0.3); return said; }
   /** Press until `want()`, three times at most: the first press may be somebody else's, like a pet's or a trader's who has just walked up: `nearer` goes round them. */
@@ -315,11 +316,11 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
       if (done()) return;
       await walk(() => villager(role)?.position ?? fail(`no ${role} in the world`), { within: Math.max(1.1, 2.6 - i * 0.4), limit: 90, what: `the ${role}` });
       await face(() => { const v = villager(role).position; return { x: v.x, y: v.y + 1, z: v.z }; });
-      const toast = document.body.textContent.includes('Nobody near enough');
+      const toast = document.body.textContent.includes('Nobody to talk to');
       await talk();
       if (done()) return;
       if (openPanel().length) { log(`talking to the ${role} opened ${openPanel()}`); await close(); }
-      if (!toast && document.body.textContent.includes('Nobody near enough')) log(`the ${role} stands ${far(villager(role).position, eye()).toFixed(1)} m away and the game says nobody is near enough to talk to`);
+      if (!toast && document.body.textContent.includes('Nobody to talk to')) log(`the ${role} stands ${far(villager(role).position, eye()).toFixed(1)} m away and the game says nobody is near enough to talk to`);
       await seconds(1);
     }
     fail(`talked to the ${role} six times without ${what}`);

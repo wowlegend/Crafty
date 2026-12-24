@@ -91,6 +91,7 @@
 .belt-slots { display: flex; gap: 5px; }
 .belt-slot { width: 46px; cursor: pointer; --edge: rgb(var(--ui-line-raise) / 0.34); --fill: rgb(var(--ui-ink) / 0.5); transition: transform 130ms cubic-bezier(0.2, 0, 0, 1); }
 .belt-slot.slot-lit { transform: translateY(-5px); }
+.belt-slots { transition: opacity 200ms; } .belt[data-stowed] .belt-slots:not(:hover) { opacity: 0.6; } /* the spell has the hand (input/inHand.ts) */
 .belt-slot[data-empty='true'] svg { opacity: 0.32; }
 .belt-n { position: absolute; right: 4px; bottom: 2px; font-size: 16px; line-height: 1; }
 .hud:is([data-hud='phone'], [data-hud='short']) .belt-n { font-size: 19px; }
@@ -100,7 +101,8 @@
 .belt-thread { position: relative; flex: 1; height: 3px; background: rgb(var(--ui-ink) / 0.6); box-shadow: 0 0 0 1px rgb(var(--ui-ink) / 0.45); }
 .belt-thread > i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, rgb(var(--ui-accent-deep)), rgb(var(--ui-accent-raise))); box-shadow: 0 0 8px rgb(var(--ui-ember) / 0.8); transition: width 400ms cubic-bezier(0.2, 0, 0, 1); }
 .belt-thread > i::after { content: ''; position: absolute; right: -2px; top: -1px; width: 5px; height: 5px; background: rgb(var(--ui-accent-raise)); }
-.belt-name { position: absolute; left: 0; right: 0; bottom: calc(100% + 34px); text-align: center; font: 600 19px/1.1 theme('fontFamily.display'); pointer-events: none; animation: belt-name 1.7s ease-in both; }
+.belt-name { position: absolute; left: 0; right: 0; bottom: calc(100% + 34px); text-align: center; font: 600 19px/1.1 theme('fontFamily.display'); pointer-events: none; animation: belt-name 2.6s ease-in both; }
+.belt-name small { display: flex; justify-content: center; align-items: center; gap: 7px; margin-top: 7px; font: 500 15px/1 theme('fontFamily.body'); } .belt-name .keycap { font-size: 13px; }
 @keyframes belt-name { 0% { opacity: 0; transform: translateY(4px); } 9%, 72% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 .belt-spell { position: absolute; left: calc(100% + 16px); bottom: -3px; }
 .hud:not([data-hud='keys']) .belt-slot { width: 48px; }
@@ -328,13 +330,38 @@ button.sea-map.cut { position: absolute; }
 .journey[data-away] { opacity: 0; }
 .journey h3 { font: 700 40px/1.1 theme('fontFamily.display'); color: #4A2C10; text-align: center; padding: 0 24px; }
 @keyframes journey-in { from { opacity: 0; } }
-.earned { position: absolute; left: 50%; top: 25%; width: min(520px, 88vw); transform: translateX(-50%); padding: 22px 40px 26px; text-align: center; color: rgb(var(--ui-text)); background: radial-gradient(closest-side, rgb(var(--ui-ink) / 0.86), rgb(var(--ui-ink) / 0.6) 58%, transparent); animation: page-in 420ms ease-out; }
+/* high, under the compass, with the sight clear of it; in a fight it is one line there (store/words.ts) */
+.earned { position: absolute; left: 50%; top: calc(var(--t) + 78px); width: min(520px, 88vw); transform: translateX(-50%); padding: 14px 40px 20px; text-align: center; color: rgb(var(--ui-text)); background: radial-gradient(closest-side, rgb(var(--ui-ink) / 0.86), rgb(var(--ui-ink) / 0.6) 58%, transparent); animation: page-in 420ms ease-out; }
 .earned h3 { font: 700 34px/1.05 theme('fontFamily.display'); color: rgb(var(--ui-accent-raise)); text-shadow: 0 0 26px rgb(var(--ui-ember) / 0.9); text-wrap: balance; }
 .earned small { font-size: 15px; letter-spacing: 0.04em; opacity: 0.85; }
-.earned p { margin-top: 8px; font-size: 18px; line-height: 1.35; text-wrap: pretty; }
+.hud:has(.earned) .fight { visibility: hidden; }
+.told-line { font: 700 19px/1.2 theme('fontFamily.display'); color: rgb(var(--ui-accent-raise)); text-align: center; text-wrap: balance; animation: page-in 300ms ease-out; }
+.hud:is([data-hud='phone'], [data-hud='short']) .told-line { font-size: 16px; }
+.earned p { margin-top: 6px; font-size: 18px; line-height: 1.35; text-wrap: pretty; }
 .hud:is([data-hud='phone'], [data-hud='short']) .earned { padding: 12px 22px 16px; } .hud:is([data-hud='phone'], [data-hud='short']) .earned h3 { font-size: 25px; } .hud:is([data-hud='phone'], [data-hud='short']) .earned p { font-size: 16px; }
 .hud[data-hud='phone'] .earned { top: max(25%, calc(var(--t) + 192px)); } /* under the Map button */
 .hud[data-hud='short'] .earned { top: 15%; width: min(420px, calc(100vw - 420px)); }
+
+/* ── What was just won (ui/hud/Prize.tsx) ── */
+.foe-bind { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 7px; font: 700 18px/1 theme('fontFamily.display'); color: rgb(var(--ui-magic)); animation: page-in 260ms ease-out; }
+.prize { position: absolute; right: var(--r); top: calc(var(--t) + 44px); z-index: 25; display: flex; align-items: center; gap: 14px; width: 318px; padding: 16px 16px 16px 18px; background: linear-gradient(270deg, rgb(var(--ui-ink) / 0.86), rgb(var(--ui-ink) / 0.72) 70%, transparent); animation: prize-in 420ms cubic-bezier(0.2, 1.2, 0.4, 1); }
+@keyframes prize-in { from { opacity: 0; transform: translateX(36px) scale(0.94); } }
+.prize-art { position: relative; flex: none; display: grid; place-items: center; width: 92px; height: 92px; }
+.prize-art > :not(i) { position: relative; filter: drop-shadow(0 0 10px currentColor); }
+.prize-art::before { content: ''; position: absolute; inset: -6px; background: radial-gradient(closest-side, currentColor, transparent); opacity: 0.42; }
+.prize-beam { display: none; position: absolute; left: 50%; bottom: 8px; width: 34px; height: 190px; margin-left: -17px; background: linear-gradient(0deg, currentColor, transparent), radial-gradient(60% 50% at 50% 100%, #fff, transparent); mask: linear-gradient(90deg, transparent, #000 50%, transparent); -webkit-mask: linear-gradient(90deg, transparent, #000 50%, transparent); opacity: 0.75; transform-origin: 50% 100%; animation: prize-beam 900ms cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+:is([data-rarity='epic'], [data-rarity='legendary'], [data-rarity='mythic']) > .prize-art > .prize-beam { display: block; }
+@keyframes prize-beam { from { transform: scaleY(0); opacity: 1; } }
+.prize-told { min-width: 0; } .prize-name { font: 700 23px/1.05 theme('fontFamily.display'); text-wrap: balance; }
+.prize-kind { display: flex; align-items: center; gap: 7px; margin-top: 4px; font-size: 14px; }
+.prize-told p { margin-top: 7px; font-size: 16px; line-height: 1.25; color: rgb(var(--ui-text)); text-wrap: pretty; } .prize-gains { display: flex; flex-wrap: wrap; gap: 1px 12px; font-weight: 700; } .prize-told small { font-size: 14px; color: rgb(var(--ui-text) / 0.8); }
+.prize-wear { display: flex; align-items: center; gap: 8px; margin-top: 9px; font: 600 18px/1 theme('fontFamily.display'); color: rgb(var(--ui-text)); pointer-events: auto; cursor: pointer; }
+.hud:not([data-hud='keys']) .prize-wear { min-height: 44px; padding: 8px 18px; background: rgb(var(--ui-ember) / 0.42); box-shadow: inset 0 0 0 1.5px rgb(var(--ui-accent)); }
+.prize-shut { position: absolute; right: 2px; top: 2px; display: grid; place-items: center; width: 40px; height: 40px; color: rgb(var(--ui-text) / 0.8); pointer-events: auto; }
+.hud[data-hud='tall'] .prize { top: calc(var(--t) + 210px); }
+.hud[data-hud='phone'] .prize { left: 50%; right: auto; top: calc(var(--t) + 150px); width: min(330px, calc(100vw - 24px)); transform: translateX(-50%); animation: none; background: radial-gradient(closest-side, rgb(var(--ui-ink) / 0.9), rgb(var(--ui-ink) / 0.76) 72%, transparent); }
+.hud[data-hud='short'] .prize { left: 50%; right: auto; top: calc(var(--t) + 40px); width: 330px; margin-left: -165px; padding-block: 8px; } .hud[data-hud='short'] .prize-art { width: 66px; height: 66px; }
+[data-calm] :is(.prize, .prize-beam) { animation: none; }
 
 /* ── First steps: the keys a new player needs, once ── */
 .keys-card { position: absolute; left: 50%; bottom: calc(var(--b) + 116px); transform: translateX(-50%); display: flex; align-items: center; gap: 20px; white-space: nowrap; font-size: 17px; line-height: 1; }
@@ -387,7 +414,7 @@ button.sea-map.cut { position: absolute; }
 [data-touch-layer]:has([data-testid='touch-jump']:active) [data-testid='touch-jump-glyph'] { transform: scale(0.92); background-color: rgb(var(--ui-text) / 0.24); }
 
 /* Reduced Motion, the device's or the player's own (ui/MotionProvider.jsx) */
-[data-calm] :is(.vital-low .vital-track, .minimap-orb, .act, .purse-pop, .catch, .earned) { animation: none !important; }
+[data-calm] :is(.vital-low .vital-track, .minimap-orb, .act, .purse-pop, .catch, .earned, .told-line) { animation: none !important; }
 [data-calm] .belt-name { display: none; }
 [data-calm] :is(.vital-fill, .vital-lost, .fire-lit, .foe-line > i, .boss-line > i, .belt-slot, .belt-thread > i, .sight-cross, .fp) { transition: none; }
 .objective > span { display: inline-block; }

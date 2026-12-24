@@ -1,6 +1,7 @@
 // bar.tsx: the giant's name and what is left of it, over the fight: a mark for each crystal, gold once it is broken and that
 // part of the giant mended, and the life of the one that is next, grey while its stone is still on.
 import { useGameStore } from '../../store/useGameStore.jsx';
+import { useWords } from '../../store/words.ts';
 import { useT } from '../../i18n/i18n.js';
 import { CRUST } from './brain.ts';
 import { ALL_CRYSTALS } from './rules.ts';
@@ -9,7 +10,7 @@ import { giantTier } from './tiers.ts';
 export function GiantBar() {
   const t = useT();
   const f = useGameStore((s) => s.giantFight);
-  const told = useGameStore((s) => !!s.missionCard?.id.startsWith('mission.giant')); // its card stands where this does
+  const whole = useWords((w) => w.card === 'whole'), told = useGameStore((s) => whole && !!s.missionCard?.id.startsWith('mission.giant')); // its card stands where this does
   if (!f || told || f.act === 'rise' || f.crystal >= ALL_CRYSTALS) return null;
   const { name } = giantTier(f.tier), crusted = f.crust > 0;
   const share = crusted ? f.crust / CRUST : f.hp / Math.max(1, f.full);

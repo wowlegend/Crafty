@@ -146,7 +146,7 @@ function probe() {
   tickWorldClock((T += 16));
   tickWorldClock((T += 16));
   return {
-    wheel: after.selectedBlock !== s.selectedBlock,
+    wheel: after.selectedBlock !== s.selectedBlock || after.building !== s.building, // the first notch takes the block in hand
     spell: after.activeSpell !== s.activeSpell,
     express: routeExpressVerb('KeyF', { ...after, active: getInput().active }) !== null,
     paused: isWorldFrozen(),

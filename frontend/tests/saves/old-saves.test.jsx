@@ -289,6 +289,7 @@ describe.each(SAVES)('%s', (name, save) => {
     expect(ahead, 'nothing to dig on any side').toBeDefined();
     expect(dug()).toBe(was + 1);
     was = left();
+    S().setSelectedBlock(held); // a block is placed once it is in hand (input/inHand.ts)
     expect(p.press(ahead, 2)).toBe('place');
     expect(left()).toBe(was - 1);
     p.mobs.push({ id: 1, type: 'zombie', health: 40, maxHealth: 40, position: { x, y, z: z - 1.5 } });
