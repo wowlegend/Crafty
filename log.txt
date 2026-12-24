@@ -1,0 +1,15 @@
+ok   title (5 s played in 16 s) {} {"steps":153,"films":1}
+ok   first fight (46 s played in 18 s) {"weapon":"Bramble Blade","dug":0} {"steps":1400,"swings":45,"casts":12,"dodges":7,"heavies":1,"roars":1,"jumps":6,"metres":87}
+STOP first errand (61 s played in 0 s) {} {"steps":41}
+::warning title=The robot stopped at "first errand" the first time (touch)::the phone was put away for 1 minutes on open ground: the hero is 3.2 m from where they were left | {"at":[2.1,52.7,10.1],"health":"240/240","alive":true,"level":4,"coins":64,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   first errand (64 s played in 14 s) {"level":4,"coins":74,"at":"8","left":16} {"steps":136,"metres":25}
+       71s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (8 s played in 6 s) {"stone":15,"bought":"goods:chest","weapon":"Bramble Blade"} {"steps":229,"metres":41}
+ok   works (22 s played in 10 s) {"tree":"oak","chops":4,"wood":5,"dug":14,"built":4,"broken":4} {"steps":669,"metres":33}
+ok   watchtower (28 s played in 16 s) {"metres":180,"steps":530,"health":245} {"steps":838,"jumps":1,"metres":231}
+  ... powers, 45 s: 5173 steps, {"at":[-15.7,52.9,3.5],"health":"232/245","alive":true,"level":4,"coins":74,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+ok   powers (1326 s played in 83 s) {"casts":8,"lit":2,"blows":1,"grown":3,"greats":1,"burst":1,"felled":1} {"steps":3811,"casts":8,"jumps":21,"falls":1,"metres":269}
+       1467s put away for 20 minutes in a fight, and all stood as it was left
+       1484s fell: {"at":[-15.9,53,1.3],"health":"0/245","alive":false,"level":4,"coins":80,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 0.8 m","zombie 17.2 m"],"panel":[]}
+
+robot (touch, dice 1): 7 of 7 legs, 25 min of play in 2.7 min, "first errand" at the second try
