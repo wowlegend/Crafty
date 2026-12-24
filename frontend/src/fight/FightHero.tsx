@@ -30,6 +30,7 @@ import { MobRealMaterial } from '../render/MobRealMaterial.jsx';
 import { registerPooledLight } from '../render/lightPool.jsx';
 import { skyLevel } from '../render/skyLight.js';
 import { titleViewOn } from '../render/titleView.js';
+import { bladeHolds } from '../powers/caster.ts';
 import { form } from '../powers/form.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { dragonFoe } from './dragonFoe.ts';
@@ -111,7 +112,7 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
     if (!hear || (mine && (l.answer === 'hit' || l.answer === 'broke'))) return; // the hurt itself is the store's to sound
     const mob = mine ? null : (mobsQuery.entities as readonly Mob[]).find((e) => e.id === l.to.id);
     // A giant's fist on a blade rings a step deeper than a husk's.
-    hear.contact({ kind, force: l.answer === 'guarded' && behind(l.by) > 1.5 ? 3 : force }, steel ? 'metal' : l.to.material, l.answer, place, mob ? sizeOf(mob.type) : l.to.mass > 3 ? 2.6 : 1);
+    hear.contact({ kind, force: l.answer === 'guarded' && behind(l.by) > 1.5 ? 3 : force }, steel ? 'metal' : l.to.material, l.answer, place, mob ? sizeOf(mob.type) : l.to.mass > 3 ? 2.6 : 1, l.by === playerFight.me ? bladeHolds() : null);
   }, off = [onBlow(seen), onFriendBlow(seen)]; return () => { for (const f of off) f(); }; }, [fx]);
 
   // The blade meets a tree, a boulder or a wall: chips or sparks, and its own sound.
