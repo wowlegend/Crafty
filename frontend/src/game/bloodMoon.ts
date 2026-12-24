@@ -1,9 +1,6 @@
-// bloodMoon.ts — which nights the moon rises red. Pure: the world's seed and the night's number decide it, so every
-// friend's browser, and a reload, agree with nothing stored or sent.
-//
-// A world's first blood moon is always night FIRST_BLOOD_NIGHT. After it each one comes GAP nights later, the seed
-// choosing where in GAP: rare enough to be an event, sure enough to be waited for. The tough monsters are what pay
-// (night/siegeDirector.js, game/killCoins.js); getting to the morning pays nothing by itself.
+// bloodMoon.ts: which nights the moon rises red. The world's seed and the night's number decide it, so friends' browsers and a reload agree with
+// nothing stored or sent. The first is always night FIRST_BLOOD_NIGHT, and each one after comes GAP nights later: rare enough to be an
+// event, sure enough to be waited for. Its monsters are what pays (game/killCoins.ts), not the morning.
 export const FIRST_BLOOD_NIGHT = 4;
 /** Nights from one blood moon to the next, fewest and most. */
 export const GAP = [4, 6] as const;
@@ -32,7 +29,7 @@ export interface NightClock { worldSeed?: number; nightCount?: number; isDay?: b
 
 /** The night the clock is in, or by day the one that is coming. */
 export const tonight = ({ nightCount = 0, isDay = true }: NightClock) => (isDay ? nightCount + 1 : nightCount);
-/** PURE. The nights seen through to their dawn: the one that is still on is not among them. */
+/** The nights seen through to their dawn: the one that is still on is not among them. */
 export const nightsSurvived = (s: NightClock) => tonight(s) - 1;
 
 /** Whether the coming night, or the one it is, is a blood moon's: `state` is the store's. */

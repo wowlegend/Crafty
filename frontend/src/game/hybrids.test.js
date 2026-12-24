@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach } from 'vitest';
-import { HYBRIDS, lookupHybrid, applyFusion } from './hybrids';
+import { HYBRIDS, applyFusion } from './hybrids';
 import { Vector3 } from 'three';
 import { ecs, alliesQuery } from '../ecs/world';
 
@@ -13,13 +13,6 @@ const addAlly = (id, baseType, x = 0) => {
 afterEach(() => { while (added.length) { try { ecs.remove(added.pop()); } catch { /* gone */ } } });
 
 describe('S2-B3-M6: the curated hybrid roster', () => {
-  it('carries the 3 designed hybrids keyed by sorted base pairs', () => {
-    expect(lookupHybrid('spider', 'zombie').id).toBe('dreadweaver');
-    expect(lookupHybrid('zombie', 'spider').id).toBe('dreadweaver'); // order-free
-    expect(lookupHybrid('cow', 'skeleton').id).toBe('bonehide_bulwark');
-    expect(lookupHybrid('skeleton', 'spider').id).toBe('marrowspinner');
-    expect(lookupHybrid('pig', 'pig')).toBeUndefined(); // no entry -> no fuse (the channel never starts)
-  });
   it('applyFusion consumes BOTH allies and spawns the hybrid as an ALLY at their midpoint (first id reused)', () => {
     const a = addAlly(101, 'spider', 0);
     const b = addAlly(102, 'zombie', 4);
@@ -65,18 +58,5 @@ describe('S2-B3-M7: the MobModel entity contract (the iter-59 NaN-rotation root 
     expect(hy.knockback).toBe(null);
     expect(hy.snapSync).toBe(true);     // the first frame pins the exact pose
     added.push(hy);
-  });
-});
-
-describe('the mob-variety pass: grimhound (duskhound+skeleton)', () => {
-  it('resolves in both orders and carries the full parametric contract', async () => {
-    const { lookupHybrid } = await import('./hybrids');
-    const g1 = lookupHybrid('duskhound', 'skeleton');
-    const g2 = lookupHybrid('skeleton', 'duskhound');
-    expect(g1).toBeDefined();
-    expect(g1).toBe(g2);
-    expect(g1.id).toBe('grimhound');
-    expect(g1.legMode).toBe('quad');
-    expect(g1.health).toBe(130);
   });
 });

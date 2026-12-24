@@ -1,8 +1,6 @@
-// crates.ts — the weapon crate: what it costs, what it holds, its true odds, its guarantees, and what copies become.
-//
-// Bought with coins the player earned in play, never with money. The odds are ODDS, the screen shows ODDS, and the roll
-// reads ODDS. A guarantee counts crates since the last weapon that good, so a long dry run ends at a number the player can
-// see. Pure: state in, state out; the store (buyCrate, openCrate, forgeGiant, temperGiant, sellSpare) applies it.
+// crates.ts: the weapon crate: what it costs, what it holds, its odds, its guarantees, and what copies become. It is bought with coins won in play,
+// never with money, and what the screen says of the odds is what the roll reads (ODDS). A guarantee counts crates since the last weapon that
+// good, so a dry run ends at a number the player can see.
 import type { GameState } from '../store/gameState.ts';
 import { CRATE_RARITIES, CRATE_WEAPONS, TEMPER_MAX, giantOf, weaponByName, type GiantName, type Rarity, type Weapon, type WeaponName } from './weapons.ts';
 import type { BagKey } from '../data/items.ts';

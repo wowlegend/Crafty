@@ -247,7 +247,7 @@ export function windUp(name: DragonMove, rec: BossCombat, aim: Point, until: num
   if (m.parryable) { rec.windupUntil = until; rec.castUntil = 0; } else { rec.castUntil = until; rec.windupUntil = 0; }
   const p = rec.position;
   rec.aimX = aim.x; rec.aimY = aim.y; rec.aimZ = aim.z;
-  rec.fromX = p.x; rec.fromY = p.y; rec.fromZ = p.z;
+  rec.fromX = p.x; rec.fromZ = p.z;
   // The tail goes round behind it, so it stays facing as it does; every other move turns to its mark.
   rec.aimHeading = name === 'tailSweep' ? rec.yaw || 0 : Math.atan2(aim.x - p.x, aim.z - p.z);
   rec.struck = false;

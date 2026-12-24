@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { MAX_SLOPE_CLIMB_RAD, supportedGround } from '../../src/game/grounding.js';
+import { MAX_SLOPE_CLIMB_RAD, groundUnder } from '../../src/game/grounding.js';
 import { CONTROLLER_OFFSET, moveKinematic } from '../../src/game/kinematicMove.js';
 import { GLUE_VELOCITY, applyGravity } from '../../src/game/locomotion.js';
 import { BASE_CAPSULE } from '../../src/game/beasts.js';
@@ -73,7 +73,7 @@ function rescued({ world, x0, z0, size }, every = 3.17) {
       vy = grounded ? GLUE_VELOCITY : applyGravity(vy, 1, DT);
       const go = f >= 40 && f < 65 ? 6 * DT : 0;
       moveKinematic(body, kcc, collider, { x: Math.cos(way) * go, y: vy * DT, z: Math.sin(way) * go }, filter);
-      grounded = supportedGround(kcc, world, body, collider, filter);
+      grounded = groundUnder(kcc, world, body, collider, filter) !== null;
       const spot = stuckInRock(watch, world, RAPIER, body, DT, (a, b) => top(a + 0.1, b + 0.1, body), []);
       if (spot) { const p = body.translation(); moved.push([p.x, p.y, p.z, spot.by]); break; }
     }

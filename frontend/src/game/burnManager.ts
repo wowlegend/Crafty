@@ -1,21 +1,5 @@
-// burnManager.ts — the fire damage-over-time burns: each deals a tick per second of WORLD time, driven by the frame loop
-// (systems/BurnSystem.tsx calls pump every frame), and stopAll() ends every burn on its unmount.
-//
-// A burn's ticks are due on a grid of world time from its start (game/worldClock.js worldNow), the clock a pause and a
-// hitstop hold: a hold holds the burn exactly, keeping the part of the second it had run, however often the holds come;
-// and a tick dealt late, on the first frame past its second, does not move the ticks after it. At most one tick per burn
-// per frame, so a backlog after a stalled frame lands a frame apart. The frame loop is the only driver: a timer runs late
-// on a busy main thread while frames keep coming, and a hidden tab runs no frames, so a burn deals nothing while a tab
-// is hidden. The world clock counts that stretch as world time unless it saw a pause before it, so the ticks the burn
-// owes for it land, a frame apart, once frames run unfrozen.
-//
-// No tick on a frame the world clock calls frozen (a pause or a hitstop), even one already owed: the clock sees a pause
-// only on a frame, so a pause first seen after a stretch with no frame (a desktop tab switched away) leaves ticks owed
-// behind the pause screen, and a hit on a stalled frame freezes the world while its backlog is owed. The owed ticks wait
-// for the world to run, on the same grid.
-//
-// Pure of React. damageMob is read through a getter on EVERY tick (not captured at start) so a burn
-// stops the instant the global damage method disappears — mirroring the original inline behaviour.
+// burnManager.ts: what burns on, a tick of damage a second. Ticks fall due on a grid of the WORLD's clock, so a pause and a hitstop hold them and a
+// late frame moves none of the ones after it. At most one a burn a frame, and none on a frozen frame, even one long due: it waits for the world.
 import type { GameMethods } from '../GameMethods.ts';
 import type { EntityId } from '../ecs/entity.ts';
 import { worldNow, isWorldFrozen } from './worldClock.ts';
@@ -37,24 +21,22 @@ export function makeBurnManager() {
   const active = new Map<number, Burn>();
   let lastHandle = 0;
 
-  /** `duration` in seconds. */
+  /** Lights a burn of `duration` seconds. `getDamageMob` is asked at every tick, since the fight's part of the game may have gone. */
   function start(mobId: EntityId, duration: number, dps: number, getDamageMob: () => DamageMob): number {
     const handle = ++lastHandle;
     active.set(handle, { handle, mobId, dps, getDamageMob, ticksRemaining: Math.floor(duration), next: worldNow() + TICK_MS });
     return handle;
   }
 
-  /** Called every frame: deal each burn's tick that has come due on the world clock, at most one per burn. */
+  /** Every frame. */
   function pump(now = worldNow()) {
     if (!active.size || isWorldFrozen()) return;
     for (const b of active.values()) {
       if (now < b.next) continue;
       const damageMob = b.getDamageMob();
-      if (b.ticksRemaining <= 0 || typeof damageMob !== 'function') { active.delete(b.handle); continue; }
+      if (b.ticksRemaining <= 0 || !damageMob) { active.delete(b.handle); continue; }
       b.next += TICK_MS;
-      // 'player-dot': the player's damage for XP and kill attribution, NOT a direct hit for feel. This
-      // omitted the argument and took the 'player' default, so every tick stamped hitstop, shook the
-      // camera and pushed an impact ring -- four times, a second apart, with no input.
+      // 'player-dot': it pays as the player's, but does not feel like a blow of theirs.
       const mob = damageMob(b.mobId, b.dps, 'fireball', 'player-dot', true);
       if (!mob) { active.delete(b.handle); continue; } // mob already dead/despawned
       b.ticksRemaining--;
@@ -64,5 +46,5 @@ export function makeBurnManager() {
 
   function stopAll() { active.clear(); }
 
-  return { start, pump, stopAll, get size() { return active.size; } };
+  return { start, pump, stopAll };
 }

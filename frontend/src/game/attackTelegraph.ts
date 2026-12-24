@@ -1,11 +1,7 @@
 /** How long a tell is where nobody says otherwise, ms: a monster's own comes with it (its `windupMs`, game/mobMoves.ts). */
 export const WINDUP_MS = 380;
 
-/**
- * Windup progress in [0,1] for the render: 0 at the start of the windup, 1 at the strike moment.
- * Drives the anticipation pose (coil) + the emissive charge ramp on the mob. Returns 0 when there
- * is no active windup. RNG-free.
- */
+/** How far a windup has come, 0 to 1: the mob coils and glows by it. 0 when there is none. */
 export function windupRamp(now: number, windupUntil: number | undefined, windupMs = WINDUP_MS) {
   if (!windupUntil || windupMs <= 0) return 0;
   const remaining = windupUntil - now;

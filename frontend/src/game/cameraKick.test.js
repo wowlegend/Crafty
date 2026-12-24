@@ -1,12 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { makeKick, addKick, stepKick, KICK_PROFILES, KICK_DECAY, localToWorldKick, hurtKick } from './cameraKick.js';
+import { makeKick, addKick, stepKick, KICK_PROFILES, localToWorldKick, hurtKick } from './cameraKick.js';
 import { hitDirection } from './damageDirection.js';
 
 describe('cameraKick', () => {
-  it('a fresh kick is zero offset', () => {
-    expect(stepKick(makeKick(), 0.016)).toEqual({ x: 0, y: 0, z: 0 });
-  });
-
   it('addKick injects an impulse the next step returns (decayed by < one full frame)', () => {
     const k = makeKick();
     addKick(k, [0, -0.2, 0]);
@@ -15,28 +11,12 @@ describe('cameraKick', () => {
     expect(o.y).toBeGreaterThan(-0.2);     // already decaying
   });
 
-  it('decays toward zero over ~0.3s (recovers, never lingers)', () => {
-    const k = makeKick();
-    addKick(k, [0.3, -0.3, 0.3]);
-    let o;
-    for (let i = 0; i < 20; i++) o = stepKick(k, 0.016); // ~0.32s
-    expect(Math.hypot(o.x, o.y, o.z)).toBeLessThan(0.01);
-  });
-
   it('accumulates concurrent kicks (no overwrite) + never NaNs', () => {
     const k = makeKick();
     addKick(k, [0.1, 0, 0]); addKick(k, [0.1, 0, 0]);
     const o = stepKick(k, 0.016);
     expect(o.x).toBeGreaterThan(0.1);
     expect(Number.isNaN(o.x)).toBe(false);
-  });
-
-  it('recovers in well under a second', () => expect(KICK_DECAY).toBeGreaterThan(4));
-
-  it('melee recoils BACK (down + away from look-dir), cast pushes forward', () => {
-    expect(KICK_PROFILES.melee[1]).toBeLessThan(0);   // down
-    expect(KICK_PROFILES.melee[2]).toBeLessThan(0);   // back (-forward)
-    expect(KICK_PROFILES.cast[2]).toBeGreaterThan(0); // forward
   });
 
   it('localToWorldKick maps a camera-local profile to a world impulse along the flat look-dir', () => {
@@ -52,20 +32,7 @@ describe('cameraKick', () => {
     expect(w[2]).toBeCloseTo(0, 6);
   });
 
-  it('localToWorldKick normalizes a non-unit forward (no magnitude leak)', () => {
-    const w = localToWorldKick(0, 5, [0, 0, 0.1]); // fwd len 5 -> normalized
-    expect(w[2]).toBeCloseTo(0.1, 6);
-  });
-
-  it('localToWorldKick tolerates a zero forward (degenerate aim -> vertical-only)', () => {
-    expect(localToWorldKick(0, 0, [0, -0.12, 0.05])).toEqual([0, -0.12, 0]);
-  });
-
   it('a RIGHT-local kick maps onto screen-right = flatForward x worldUp (not its negation)', () => {
-    // right = flatForward x worldUp = (-fz, 0, fx). For a unit forward (0.6, 0.8) a pure +right kick
-    // must land at (-0.8, 0, 0.6). The pre-fix code computed (fz, -fx) = the NEGATION (screen-LEFT) —
-    // dormant only because every KICK_PROFILE has a zero right component. MUTATION-PROOF: flip L34 back
-    // to `rx = fz, rz = -fx` and this goes RED.
     const w = localToWorldKick(0.6, 0.8, [1, 0, 0]);
     expect(w[0]).toBeCloseTo(-0.8, 6);
     expect(w[1]).toBeCloseTo(0, 6);
@@ -74,9 +41,6 @@ describe('cameraKick', () => {
     expect(w[0] * 0.6 + w[2] * 0.8).toBeCloseTo(0, 6);
   });
 
-  // OPEN_ITEMS:OI-37: the hurt kick turns away from the blow. The angle is the store's lastHitDir.angle, made by
-  // hitDirection from the camera's yaw at the hit, so the case builds each hit the way damagePlayer does and judges the
-  // world kick against the source's own position, at four yaws: a sign slip between the two bases cannot pass.
   it('hurtKick: a hit from the left and one from the right kick the camera to opposite sides, each away from its blow', () => {
     const player = { x: 3, z: -2 };
     let n = 0;

@@ -1,18 +1,10 @@
-/**
- * The game's event bus: the system that knows a moment emits it, and whatever reacts (quests, the ember accrual, the
- * sound layer) subscribes. Emitters never call a reactor directly, so a reactor that is not mounted costs nothing and
- * a second one needs no change at the emitter.
- *
- * The names are a closed set, each with what it carries (`Events`): a name or a payload that is not there does not compile, and
- * from JavaScript a mistyped name throws where it is written instead of becoming a moment nobody hears. Each name's
- * subscribers live in an array replaced on every subscribe and unsubscribe, so an emit walks a snapshot without copying it: a
- * subscriber added or removed during a dispatch takes effect from the next one, and an emit allocates nothing. One throwing
- * subscriber never stops the rest, and is reported (isolatedEffects.js).
- */
-import type { Verb } from './feats.ts';
+// eventBus.ts: a system that knows of a moment emits it, and whoever cares hears it: the quests, the ember, the sounds. Neither knows the other. The
+// names are a closed set, each with what it carries, and a wrong one throws where it is written. A subscriber that comes or goes while an event
+// is out counts from the next one, and one that throws does not silence the rest.
 import type { DamageSource } from '../GameMethods.ts';
 import type { Mob } from '../ecs/entity.ts';
 import type { Triple } from '../types/place.ts';
+import type { Verb } from './feats.ts';
 import { reportIsolatedFailure } from './isolatedEffects.js';
 
 export interface Events {

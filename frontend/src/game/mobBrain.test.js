@@ -8,7 +8,7 @@ import { MOB_TYPES } from './mobTypes.ts';
 import { registerSworn } from '../missions/secrets/knight.ts';
 import { registerOreheart } from '../missions/caves/caves.ts';
 import { EYE_HEIGHT_M } from '../combat/swingOrigin.js';
-import { STANCE_CAPS, pursuers } from './combatStance.js';
+import { STANCE_CAPS, PURSUERS } from './combatStance.js';
 
 const DT = 1 / 15;
 const EYE = 1; // a monster stands with its middle at 0.5 and the player's eye is a little over that
@@ -62,7 +62,7 @@ describe('every kind fights', () => {
   });
 
   it('a player who walks backward in the fighting stance is still caught, by every one that hunts', () => {
-    const got = pursuers().map((type) => {
+    const got = PURSUERS.map((type) => {
       const at = { x: 0, y: EYE, z: 0 };
       const m = mob(type, 7, 0);
       const blows = fight([m], { seconds: 14, at, player: () => {

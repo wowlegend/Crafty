@@ -1,8 +1,5 @@
-// controlsSeen.ts — what this browser profile has done with the controls (the HUD lane's task script, decision 7): whether
-// it has opened the controls panel (H) once, and whether its first-run controls card has had its time on screen. Kept
-// in localStorage beside the onboarding flag (`crafty_onboarded`), not in a save: it belongs to the person at this
-// browser, not to a world. Storage can throw (a private window, blocked site data); then the card and the hint return
-// each session.
+// controlsSeen.ts: whether this browser has opened the controls panel once, and shown the first card of controls. Beside the save and not in it: it
+// belongs to the person here, not to a world.
 const KEY = 'crafty_controls_seen';
 const CARD_KEY = 'crafty_controls_card_done';
 

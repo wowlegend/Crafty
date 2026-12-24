@@ -1,7 +1,5 @@
-// creatureIds.ts — the creature roster's type ids, in roster order: all the boot chunk knows of the roster. The roster
-// itself (game/creatureRoster.js, game/creatures.js) rides the creature chunk (creatures/creatureChunk.js), which the
-// boot chunk's byte ceiling has no room for; a save's squad and Field Guide name creatures before that chunk arrives,
-// and are kept by these ids. game/creatures.test.js holds this list to the roster.
+// creatureIds.ts: the creatures' ids, in the roster's order. The roster itself (game/creatureRoster.ts, game/creatures.ts) comes later than a save's
+// squad and Field Guide, which name creatures and are read by these.
 export const CREATURE_TYPES = [
   'scorchnewt', 'slagrunner', 'calderox', 'coalkid', 'braziram', 'pyrehorn',
   'rimelet', 'shardshell', 'geodolith', 'frostkit', 'rimelynx', 'glacimane',

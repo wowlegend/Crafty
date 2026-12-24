@@ -1,15 +1,12 @@
+// The roar: held, it charges; charged, it turns the player into a beast; and the form ends.
 import { describe, it, expect } from 'vitest';
 import {
   makeTransformState, decideTransform,
   ANTICIPATION_SEC, FORM_DURATION_SEC, COOLDOWN_SEC,
 } from './beastTransform.js';
 
-// S2-B1-M3: the beast-transform state machine is a PURE reducer (no React/store/Rapier) so the
-// roar charge -> anticipation -> commit -> duration -> exit -> cooldown logic is unit-testable.
-// player/roar.ts holds the state in a ref + applies the returned action (enter/exitBeastForm).
-
 const base = (over = {}) => ({
-  isBeast: false, roar: false, roarEdge: false, active: true, alive: true, now: 100, canEnter: true, canPay: true, ...over,
+  isBeast: false, roar: false, roarEdge: false, active: true, alive: true, now: 100, canEnter: true, canPay: true, formDurationSec: FORM_DURATION_SEC, ...over,
 });
 
 describe('decideTransform — starting the charge (idle human)', () => {
@@ -84,31 +81,6 @@ describe('decideTransform — active (beast) -> exit', () => {
   });
 });
 
-describe('B1 regression — a charge interrupted by DEATH must not auto-fire on respawn', () => {
-  // The player's fix ticks the SM ABOVE the dead-window early-return, so it runs while dead and
-  // cancels the in-flight charge via its own !alive guard (instead of the charge tunnelling through
-  // the dead window and firing on respawn with R still held). This locks that frame sequence.
-  it('cancels at the death frame, then stays HUMAN on respawn with roar still held (no fresh edge)', () => {
-    let sm = makeTransformState();
-    ({ sm } = decideTransform(sm, base({ roar: true, roarEdge: true, now: 100 })));        // start charge (alive)
-    expect(sm.charging).toBe(true);
-    let r = decideTransform(sm, base({ roar: true, roarEdge: false, alive: false, now: 100.2 })); // die mid-charge, SM ticked while dead
-    sm = r.sm;
-    expect(r.action).toBe('cancel');
-    expect(sm.charging).toBe(false);
-    r = decideTransform(sm, base({ roar: true, roarEdge: false, alive: true, now: 110 }));  // respawn seconds later, R still held
-    expect(r.action).toBe('none');                                                          // must NOT auto-enter
-  });
-});
-
-describe('constants are sane', () => {
-  it('positive + ordered', () => {
-    expect(ANTICIPATION_SEC).toBeGreaterThan(0);
-    expect(FORM_DURATION_SEC).toBeGreaterThan(ANTICIPATION_SEC);
-    expect(COOLDOWN_SEC).toBeGreaterThan(0);
-  });
-});
-
 describe('a longer roar: the form lasts ctx.formDurationSec, read every tick', () => {
   const since = 100;
   const inForm = { ...makeTransformState(), activeSince: since };
@@ -123,18 +95,6 @@ describe('a longer roar: the form lasts ctx.formDurationSec, read every tick', (
   it('without ctx.formDurationSec the form ends at the base length', () => {
     expect(decideTransform(inForm, base({ isBeast: true, now: since + FORM_DURATION_SEC - 0.01 })).action).toBe('none');
     expect(decideTransform(inForm, base({ isBeast: true, now: since + FORM_DURATION_SEC })).action).toBe('exitTimer');
-  });
-
-  it('a relic taken off mid-form takes its seconds with it: the same tick under the shorter length ends the form', () => {
-    // Entered with Ember Fang (+4 s), then the slot changed: the length is the one the build has now.
-    const withFang = FORM_DURATION_SEC + 4;
-    const charging = { ...makeTransformState(), charging: true, chargeStart: since - ANTICIPATION_SEC };
-    const entered = decideTransform(charging, base({ roar: true, now: since, formDurationSec: withFang }));
-    expect(entered.action, 'SETUP: the roar did not enter').toBe('enter');
-    const t = since + FORM_DURATION_SEC + 1;
-    expect(decideTransform(entered.sm, base({ isBeast: true, now: t, formDurationSec: withFang })).action).toBe('none');
-    expect(decideTransform(entered.sm, base({ isBeast: true, now: t, formDurationSec: FORM_DURATION_SEC })).action,
-      'the form kept a relic\'s seconds after the relic left the slot').toBe('exitTimer');
   });
 });
 

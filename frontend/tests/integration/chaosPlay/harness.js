@@ -42,7 +42,7 @@ import { createPlacedCellColliders, createEditSeq } from '../../../src/world/pla
 import { generateMesh } from '../../../src/world/mesher.js';
 import { voxelIndex, CHUNK_SIZE, CHUNK_VOLUME, CHUNK_HEIGHT, chunkOf } from '../../../src/world/chunkLayout.js';
 import { moveKinematic, placeBody, CONTROLLER_OFFSET } from '../../../src/game/kinematicMove.js';
-import { supportedGround, MAX_SLOPE_CLIMB_RAD } from '../../../src/game/grounding.js';
+import { groundUnder as bearerOf, MAX_SLOPE_CLIMB_RAD } from '../../../src/game/grounding.js';
 import { castRayNearest } from '../../../src/world/buildRay.js';
 import { BASE_CAPSULE, BEAST_FORMS, formLocomotion } from '../../../src/game/beasts.js';
 import { moveSpeed, jumpVelocity, GLUE_VELOCITY, VAULT_VELOCITY, applyGravity } from '../../../src/game/locomotion.js';
@@ -340,7 +340,7 @@ function playerFrame(S, input) {
   }
   const store = useGameStore.getState();
   const loco = formLocomotion(store.beastFormActive ? store.activeBeastForm : null);
-  const grounded = supportedGround(kcc, S.world, body, body.collider(0), filter);
+  const grounded = bearerOf(kcc, S.world, body, body.collider(0), filter) !== null;
   const look = { x: Math.cos(input.yaw ?? 0), z: Math.sin(input.yaw ?? 0) };
   // Phase 23 ledge vault: in the air, walking forward, a chest ray meets a wall within 0.8 m and a head ray finds none.
   if (!grounded && input.forward && S.vy <= 2.0) {
@@ -605,7 +605,7 @@ function walkOut(sb, k, jump, t0) {
   let vy = 0, out = false;
   for (let i = 0; i < ESCAPE_FRAMES && !out; i++) {
     sb.w.step();
-    const g = supportedGround(kcc, sb.w, sb.body, sb.collider, sb.filter);
+    const g = bearerOf(kcc, sb.w, sb.body, sb.collider, sb.filter) !== null;
     if (jump && g) vy = jumpVelocity(formLocomotion(null)); else if (g) vy = GLUE_VELOCITY; else vy = applyGravity(vy, 1, DT);
     moveKinematic(sb.body, kcc, sb.collider, { x: Math.cos(a) * s, y: vy * DT, z: Math.sin(a) * s }, sb.filter);
     const e = sb.body.nextTranslation();

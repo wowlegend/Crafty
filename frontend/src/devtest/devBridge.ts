@@ -4,7 +4,6 @@
 import { useGameStore } from '../store/useGameStore.jsx';
 import { setActive, getInput } from '../input/inputState.ts';
 import { mobsQuery } from '../ecs/world.ts';
-import { readString } from '../game/meleeString.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { registerTestHook, installTestBridge } from './testBridge.ts';
 import { loadedTrees } from '../world/loadedTrees.ts';
@@ -39,9 +38,6 @@ export function installDevBridge() {
     id: e.id, type: e.type, role: e.role ?? null, remote: !!e.remote, health: e.health, passive: !!e.passive, mission: e.mission ?? null, x: e.position.x, y: e.position.y, z: e.position.z,
     knockback: !!e.knockback, windupUntil: e.windupUntil || 0, staggerUntil: e.staggerUntil || 0,
   })));
-  // The light string (game/meleeString.js): a spec judges a buffered fire by its state (lastSwingAt / lastSwingStep), not
-  // by a delay. A copy.
-  registerTestHook('readString', () => ({ ...readString() }));
   // The world's clock (game/worldClock.js), which a hold stops.
   registerTestHook('worldNow', () => worldNow());
 

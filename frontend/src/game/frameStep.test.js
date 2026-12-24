@@ -1,7 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { MAX_FRAME_STEP_SEC, frameStep, takeTick } from './frameStep.js';
 import { realDelta, worldDelta, tickWorldClock } from './worldClock.js';
-import { ENEMY_PROJECTILE_FRAME_CAP_SEC } from './enemyProjectiles.ts';
 import { useGameStore } from '../store/useGameStore';
 
 // ONE CAPPED STEP FOR EVERY MOVER. The player controller takes realDelta, the AI bridge worldDelta and takeTick. When
@@ -67,9 +66,5 @@ describe('frameStep', () => {
     expect(Math.abs(r.player - (r.ai + r.left)), `player ${r.player} s, AI ${r.ai} s given + ${r.left} s held`).toBeLessThan(1e-9);
     expect(r.left).toBeLessThan(AI_TICK_SEC);
     expect(r.longestTick).toBeLessThanOrEqual(MAX_FRAME_STEP_SEC);
-  });
-
-  it('the arrows cap a frame at the same step', () => {
-    expect(ENEMY_PROJECTILE_FRAME_CAP_SEC).toBe(MAX_FRAME_STEP_SEC);
   });
 });

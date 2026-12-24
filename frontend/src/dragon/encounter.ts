@@ -317,7 +317,7 @@ export const useBossSystem = (playerLevel: number) => {
         const dealt = wardedDamage(bossDamage(amount, source, bossCombat, worldNow()), s.litShrines?.length) / bossHide(blowsOf(s, players().filter((p) => p.alive)));
         const was = phaseForHealth(s.bossHealth, max);
         const health = Math.round(applyBossDamage(s.bossHealth, dealt).newHealth * 100) / 100;
-        if (health < s.bossHealth) { bossCombat.hitAt = worldNow(); strainBoss(bossCombat, dealt / max, worldNow()); }
+        if (health < s.bossHealth) { strainBoss(bossCombat, dealt / max, worldNow()); }
         writeEncounter({ health });
         const phase = phaseForHealth(health, max);
         if (phase > was) {

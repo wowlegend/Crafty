@@ -1,8 +1,4 @@
-// dodge.ts — pure dodge-mechanic math, extracted from the Player loop (player/dodge.ts) characterization-
-// first (S3 de-monolith; the spawnPlacement/locomotion precedent). No THREE / no store / no refs — just
-// the planar direction + the i-frame burst curve + the invincibility window. The Player loop keeps the
-// dodge STATE (isActive/timeElapsed/duration/cooldown/iframeDuration) + the imperative velocity writes;
-// these pure helpers own the math so it is unit-locked and reusable.
+// dodge.ts: the dodge as numbers: which way, how fast, how long nothing can touch the player.
 
 import type { Flat } from '../types/place.ts';
 
@@ -14,15 +10,11 @@ export function asked({ moveF = false, moveB = false, moveL = false, moveR = fal
   return stick ? { f: stick.y, s: stick.x } : { f: (moveF ? 1 : 0) - (moveB ? 1 : 0), s: (moveR ? 1 : 0) - (moveL ? 1 : 0) };
 }
 
-// The dodge i-frame burst speed (world u/s): fast at the start, eased to slow by the end. Form-INVARIANT
-// by design (not scaled by the beast-form move multiplier) — a reliable defensive escape in every form.
+// Metres a second, from its start to its end, and the same in every form: a way out must be one that can be counted on.
 const DODGE_SPEED_FAST = 28;
 const DODGE_SPEED_SLOW = 10;
 
-// Planar forward + perpendicular-side UNIT vectors from the camera's world-space XZ direction.
-// Mirrors the Player loop's `new THREE.Vector3(camDir.x, 0, camDir.z).normalize()` + the
-// `(-fwd.z, 0, fwd.x)` side; degenerate XZ (camera straight up/down) falls back to forward (0,0,-1).
-// Threshold 0.001 matches the original `lengthSq() < 0.001` guard exactly.
+/** Ahead and to the right on the ground, from where the camera looks; one that looks straight up or down is taken to look along -z. */
 export function planarBasis(camDirX: number, camDirZ: number) {
   let fx = camDirX, fz = camDirZ;
   const len2 = fx * fx + fz * fz;
@@ -31,9 +23,7 @@ export function planarBasis(camDirX: number, camDirZ: number) {
   return { fwdX: fx, fwdZ: fz, sideX: -fz, sideZ: fx };
 }
 
-// Dodge direction (UNIT vector {x,z}): combine the planar basis by the 4 move intents
-// (forward = moveF − moveB, side = moveR − moveL); with no directional input, dodge FORWARD.
-// Matches the Player loop's addScaledVector combine + the `lengthSq() < 0.001 -> copy(forward)` fallback.
+/** Which way: as the keys or the stick say, and ahead when they say nothing. */
 export function dodgeDirection(camDirX: number, camDirZ: number, keys: MoveKeys = {}): Flat {
   const b = planarBasis(camDirX, camDirZ), { f, s } = asked(keys);
   const x = b.fwdX * f + b.sideX * s;
@@ -44,13 +34,13 @@ export function dodgeDirection(camDirX: number, camDirZ: number, keys: MoveKeys 
   return { x: x * inv, z: z * inv };
 }
 
-// Dodge burst speed over normalized progress p∈[0,1]: lerp(FAST, SLOW, p), p clamped.
+/** By how far on it is, 0 to 1. */
 export function dodgeSpeed(progress: number): number {
   const p = progress < 0 ? 0 : progress > 1 ? 1 : progress;
   return DODGE_SPEED_FAST + (DODGE_SPEED_SLOW - DODGE_SPEED_FAST) * p;
 }
 
-// The i-frame window: invincible while the dodge is active AND still within the i-frame duration.
+/** Nothing can touch the player in its first moments. */
 export function isDodgeInvincible(isActive: boolean, timeElapsed: number, iframeDuration: number): boolean {
-  return !!isActive && timeElapsed <= iframeDuration;
+  return isActive && timeElapsed <= iframeDuration;
 }

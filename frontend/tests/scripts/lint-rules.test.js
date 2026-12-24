@@ -101,7 +101,7 @@ const GAME = [
   ["a call that eats the next frame's delta", 'const t = state.clock.getElapsedTime();', 'const t = state.clock.elapsedTime;'],
   ['the same on a clock taken from the frame', 'const dt = clock.getDelta();', 'const t = own.current.getElapsedTime();'],
   ['a bare kinematic move', 'body.setNextKinematicTranslation(p);', 'moveKinematic(body, p);'],
-  ["Rapier's own ground flag", 'if (kcc.computedGrounded()) jump();', 'if (supportedGround(kcc)) jump();'],
+  ["Rapier's own ground flag", 'if (kcc.computedGrounded()) jump();', 'if (groundUnder(kcc)) jump();'],
   ['a fragmentNode set', 'm.fragmentNode = n;', 'm.colorNode = n;'],
   ['a fragmentNode passed', 'new M({ fragmentNode: n });', 'new M({ colorNode: n });'],
   ['a theme colour in rgba()', "const glow = 'rgba(var(--ui-accent), 0.5)';", "const glow = 'rgb(var(--ui-accent) / 0.5)';"],
