@@ -6,7 +6,7 @@ import { useFrame } from '@react-three/fiber';
 import type { Mob } from '../../ecs/entity.ts';
 import { worldDelta, worldNow } from '../../game/worldClock.ts';
 import { DEATH_DISSOLVE_MS } from '../../game/deathFx.ts';
-import { mayLight } from '../../game/flashes.ts';
+import { mayLightHere } from '../../net/gentle.ts';
 import { swornMoves } from '../../motion/sworn.ts';
 import type { Motion } from '../../motion/pack.ts';
 import { makeHero, useHero, type Hero } from '../../render/heroBody.tsx';
@@ -140,7 +140,7 @@ function Body({ e, hero, geometry, like, moves, secrets, onGone }: { e: Mob; her
     hero.far = Math.hypot(camera.position.x - me.x, camera.position.z - me.z) > 24;
     const mat = m.material as THREE.MeshStandardMaterial & { userData: { rim?: { uFlash: { value: number } } } };
     mat.envMapIntensity = skyLevel.value * 0.42;
-    if (e.lastHit !== me.hit) { me.hit = e.lastHit; if (mayLight('blow')) me.whiteAt = performance.now(); }
+    if (e.lastHit !== me.hit) { me.hit = e.lastHit; if (mayLightHere('glint', e.position, 1)) me.whiteAt = performance.now(); }
     if (mat.userData.rim) mat.userData.rim.uFlash.value = Math.max(0, 1 - (performance.now() - me.whiteAt) / 90) * 0.7;
     const ends = me.fell ? smooth((now - me.fell - 900) / 600) : 0;
     g.scale.setScalar(TALL * Math.max(0.001, 1 - ends));

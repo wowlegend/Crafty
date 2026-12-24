@@ -10,7 +10,7 @@ import { GameMethods } from '../GameMethods.ts';
 import type { VoiceName } from '../audio/voiceNames.ts';
 import { mobsQuery } from '../ecs/world.ts';
 import { worldDelta, worldNow } from '../game/worldClock.ts';
-import { mayLight } from '../game/flashes.ts';
+import { mayLightHere } from '../net/gentle.ts';
 import { stance } from '../game/stanceState.js';
 import { BODY_OVER_FEET_M, EYE_HEIGHT_M } from '../combat/swingOrigin.ts';
 import { hazards, stepHazards, clearHazards, hazardKey, lobAt, MARK_CAP, FIRE_CAP } from '../game/mobHazards.ts';
@@ -272,7 +272,7 @@ function letGo(g: Stage, h: Hazard, state: number) {
   const s = g.slots[h.slot];
   if (!s || s.h !== h) return;
   s.state = state;
-  if (state === FLASH) s.glare = mayLight('blow') ? 1 : 0.25;
+  if (state === FLASH) s.glare = mayLightHere('glint', h, h.r) ? 1 : 0.25;
   s.t = 0;
   s.h = null;
   h.slot = -1;

@@ -4,16 +4,20 @@ Light that comes and goes more than three times a second, over a good part of th
 
 - **The limit:** no second holds more than three flashes, the player's own and everybody else's together. What lights up within 70 ms of a flash is
   that flash.
-- **Where it is held:** `game/flashes.ts`, one ledger that all big light asks (`mayLight`). A blow's glint comes last, then others' doing, then the
-  player's own spells, then the great moments; while the player and others both light up, others keep one a second and the player two.
-  Others' light asks through `net/gentle.ts`, which also lets by what is small in the view.
+- **Where it is held:** `game/flashes.ts`, one ledger that all big light asks (`mayLight`). The least comes first to go: a glint (a body that whitens,
+  a hand that throws, a far storm), others' doing, the player's own blows and parries, their spells, the great moments (a perfect parry is one).
+  Glints and others together never hold more than two of a second's three, and one while the player strikes, so the player's own next blow is lit;
+  blows leave one for a spell; while the player casts beside others, they have two and the others one. What is small in the view asks nobody
+  (`mayLightHere`, `mayFlash` in `net/gentle.ts`), so a far fight dims nothing here.
 - **What is refused still happens, without its light:** a burst throws its sparks and its ring, a bolt is drawn faint, a body bends but does not
-  whiten. A great swell waits a moment and comes. A wound's red glow that is still fading speaks for the next.
+  whiten. A great swell waits a moment and comes. A friend's blow is heard and sparks. **The player is always told where a wound came from**, by a
+  red mark at that edge too small to be a flash; the glow round it comes where there is room.
 - **What lasts swells slowly instead:** a bolt is one stroke that fades, arcs on a body swell and sink in turn, lightning in the weather has no
   second stroke, the giant's bolts fall two at a time in the same span, a lamp raised by quick blows stands. The storm rune strikes every
   450 ms, not 300, and half as hard again. Lint finds light drawn at random or swinging faster than three a second.
 - **What another's page says of a body** (`net/play.ts`, `net/holdSync.ts`): there or gone 600 ms apart, a cast or a swing 330, what a monster holds
-  500. The last word always comes. A level over a head only rises, three at most in 30 s, since a page could count or signal with it.
+  500. The last word always comes, and one that waited changes nothing that has changed here since. A level over a head only rises, three at most in 30 s, since a page could count or signal with it.
 
-Given up: in a chain of bursts only every third or so is bright, and a friend's fight beside your own is dimmer than it was. Not held here:
+Given up: in a chain of bursts only every third or so is bright, and a friend's fight beside your own is dimmer than it was. A thrown spell
+lights the land at once only where nothing else has just lit up, and else as it flies. Not held here:
 blocks that give light, put up and taken away (`open/rules.ts`), and small fires, which flicker as fires do.
