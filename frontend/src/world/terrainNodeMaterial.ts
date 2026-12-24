@@ -21,8 +21,11 @@ import { skyWeather } from '../render/skyWeather.ts';
 import { SMOOTH_CUT, SMOOTH_MARK } from './smoothSurface.ts';
 import { cloths, farColour, landShadowNode } from './farLandMaps.ts';
 import { turfDrift, rockBed } from './farGround.ts';
+import { eyeLight } from './caves/eyeLight.ts';
+import { CAVE_DARK, CAVE_GLOW, CAVE_SUN } from './caves/look.ts';
+import { BIOMES_ROOM, DARK_STEPS, GLOW_MOST, GLOW_STEPS, HUE_STEPS } from './caves/light.ts';
 import { BLOCK_WEARS, layBlock, layGround } from './groundLook.ts';
-import type { Float, Vec2, Vec3 } from '../types/nodes.ts';
+import type { Float, Vec3 } from '../types/nodes.ts';
 
 // The land's material for three's WebGPURenderer: smooth ground and the plain blocks wear photographed earth, rock, sand
 // and snow (world/groundLook.ts); what is made (planks, ore, glass, lanterns) keeps its painted tile from the block
@@ -57,7 +60,8 @@ export function createTerrainNodeMaterial() {
   // VERTEX. The mesher writes the block id to colour r and the biome id to g (per column), and marks a smooth vertex in b.
   // Every table is read here and what it says is carried flat, packed four to a slot: a face has one block and one biome, a
   // read here is per vertex and not per pixel, and WebGPU allows 16 slots between the stages, three's own among them.
-  const vColor = attribute('color', 'vec3');
+  // Over the biome's number and the corner's shade ride the lights under the ground (world/caves/light.ts packLight).
+  const rawColor = attribute('color', 'vec3'), vColor = vec3(rawColor.x, rawColor.y.mod(BIOMES_ROOM), rawColor.z);
   const faceRole = select(normalLocal.y.greaterThan(0.5), int(FACE_ROLE.top), select(normalLocal.y.lessThan(-0.5), int(FACE_ROLE.bottom), int(FACE_ROLE.side)));
   const blockIndex = int(clamp(vColor.x.add(0.5), 0, BLOCK_LAYER_COUNT - 1));
   // Four in one: a stage passes sixteen varyings at most, and the shadows and the temporal filter take theirs. Colour b marks a
@@ -66,8 +70,12 @@ export function createTerrainNodeMaterial() {
   const blockType = vKind.x, biome = vKind.y, smoothV = vKind.z, texLayerV = vKind.w;
   // The world position at rest: the cloud field keys on it, so the leaf sway must not move it.
   const worldRest = modelWorldMatrix.mul(vec4(positionGeometry, 1)).xyz;
-  const vAt = varying(vec4(worldRest, attribute('aAO', 'float')), 'vAt');
+  const packed = attribute('aAO', 'float'), bits = floor(packed.div(4)), root = floor(bits.div(64)).div(GLOW_STEPS), hue = floor(rawColor.y.div(BIOMES_ROOM));
+  const red = hue.mod(HUE_STEPS + 1).div(HUE_STEPS), green = floor(hue.div(HUE_STEPS + 1)).div(HUE_STEPS);
+  const vAt = varying(vec4(worldRest, packed.sub(bits.mul(4))), 'vAt');
   const worldPos = vAt.xyz, ao = vAt.w;
+  /** What shines on it, and how much of the sky's light comes there. */
+  const vCave = varying(vec4(vec3(red, green, max(float(1).sub(red).sub(green), 0)).mul(root).mul(root).mul(GLOW_MOST), float(1).sub(bits.mod(64).div(DARK_STEPS))), 'vCave');
 
   // THE GROUND AT A VERTEX. The cover map knows what each column's surface is made of, blended; a hole or a cave under it
   // shows the block that is there.
@@ -134,13 +142,6 @@ export function createTerrainNodeMaterial() {
     If(smoothV.greaterThan(SMOOTH_MARK), () => {
       const rain = wetness.mul(smoothstep(0.5, 0.8, n.y));
       layGround({ p: worldPos, n, dx, dy, far, small: patches, mat: vMat, wild: vWild, turf: vTurf, bed: vNormal.w, open: vLand.x, wet: max(rain, wet) }, found);
-      // A vein of ore stands in the rock it runs through.
-      If(blockType.greaterThan(9.5).and(blockType.lessThan(13.5)), () => {
-        const way = abs(n), side = way.x.greaterThan(way.z), top = way.y.greaterThan(0.7);
-        const flat = (v: Vec3): Vec2 => select(top, v.xz, select(side, v.zy, v.xy));
-        const vein = pow(texture(voxelTextures, flat(worldPos)).depth(int(blockType.add(0.5))).grad(flat(dx), flat(dy)).rgb, vec3(2.2));
-        found.albedo.assign(mix(found.albedo, vein, 0.75));
-      });
       found.albedo.mulAssign(mix(u.uAoFloor.mul(1.2), vec3(1), shade));
     }).Else(() => {
       const pair = wears.element(int(clamp(blockType.add(0.5), 0, BLOCK_LAYER_COUNT - 1)));
@@ -184,6 +185,9 @@ export function createTerrainNodeMaterial() {
     const day = smoothstep(DAY_LO, DAY_HI, u.uSunDir.y);
     const glow = linearTex.mul(vec3(...LEAF_SUN)).mul(LEAF_TRANSLUCENCY).mul(back).mul(day);
     e.addAssign(select(isLeaf, glow, vec3(0)));
+    // Under the ground: the glow on the rock, and the little that is seen of it in the dark, from over it.
+    const over = found.normal.y.mul(0.35).add(0.65), relief = dot(found.normal, normalize(vNormal.xyz)).max(0).pow(3);
+    e.addAssign(found.albedo.mul(vCave.xyz.mul(CAVE_GLOW).mul(relief).add(vec3(...CAVE_DARK).mul(vCave.w.oneMinus()).mul(over))).mul(found.ao));
     return e;
   });
 
@@ -193,10 +197,12 @@ export function createTerrainNodeMaterial() {
   material.colorNode = albedo(); // first of these to run: the rest read what it found
   material.normalNode = normalize(cameraViewMatrix.mul(vec4(found.normal, 0)).xyz);
   material.roughnessNode = found.rough;
-  material.aoNode = found.ao;
+  // What the eye's own place took from every light of the sky's (world/caves/eyeLight.ts) is given back: the land has its own number for that.
+  const taken = uniform(1).onRenderUpdate(() => 1 / eyeLight.open);
+  material.aoNode = found.ao.mul(vCave.w).mul(taken);
   material.emissiveNode = emissive();
   const shade = cloudShadeNode(worldPos, u.uSunDir, u.uTime, u.uCloudCover);
-  material.receivedShadowNode = Fn(([shadow]: [Vec3]) => shadow.mul(shade).mul(vLand.y)) as unknown as () => Node; // called with the shadow
+  material.receivedShadowNode = Fn(([shadow]: [Vec3]) => shadow.mul(shade).mul(vLand.y).mul(smoothstep(...CAVE_SUN, vCave.w)).mul(taken)) as unknown as () => Node; // called with the shadow
   material.userData.shader = { uniforms: { ...u, uOreGlow: { value: oreGlowK.array } } };
   material.name = 'terrain (node)';
   return material;

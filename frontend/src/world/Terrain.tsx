@@ -25,7 +25,7 @@ import { createCellEdits } from './cellEdits.ts';
 import { mineTarget } from './buildTarget.ts';
 import { readReticle } from '../input/reticle.ts';
 import { eyeOf } from '../render/playerEye.ts';
-import { castBuildRay as castBuildRayFrom, castRayNearest } from './buildRay.ts';
+import { castBuildRay as castBuildRayFrom, castRayNearest, oreAhead } from './buildRay.ts';
 import { createPlacedCellColliders, createEditSeq } from './placedCellColliders.ts';
 import { loadedChunkSet, chunkOf, CHUNK_SIZE } from './loadedChunks.ts';
 import { createLand } from './land.ts';
@@ -35,6 +35,9 @@ import { floorWithSteps } from '../game/mobFloor.ts';
 import { stance } from '../game/stanceState.ts';
 import { travelLead } from '../travel/travel.ts';
 import { lazySlot } from '../utils/late.ts';
+import { askEyeLight } from './caves/eyeLight.ts';
+import { MinersLight } from '../render/MinersLight.tsx';
+import type { ToLand } from './landMessages.ts';
 
 const Chests = lazySlot(() => import('../render/Chests.tsx'));
 const LandmarkModels = lazySlot(() => import('../render/LandmarkModels.tsx'));
@@ -42,6 +45,7 @@ const LandmarkModels = lazySlot(() => import('../render/LandmarkModels.tsx'));
 const TreeField = lazySlot(() => import('../render/TreeField.tsx'));
 // What grows on the ground too: its shaders and geometry come in one lazy chunk, and the land draws bare until it lands.
 const GroundCover = lazySlot(() => import('../render/GroundCover.tsx'));
+const OreField = lazySlot(() => import('../render/ore/OreField.tsx'));
 
 /** How many chunks each way the player sees now. */
 const viewRadius = () => { const { qualityTier, renderDistancePin } = useGameStore.getState(); return renderDistanceFor(qualityTier, renderDistancePin); };
@@ -59,6 +63,7 @@ const nextEditSeq = createEditSeq();
 // unmounts before the answer (world/cellEdits.js). A player's lone mine is heard by the break sound MinecraftWorld hands in
 // while it is mounted, its sound hook's; one answered after it unmounts is paid and counted, unheard.
 const breakHeard: { play: ReturnType<typeof useGameSounds>['playBlockBreak'] | null } = { play: null };
+const post = (msg: ToLand) => worker.postMessage(msg);
 const cellEdits = createCellEdits((msg) => worker.postMessage(msg), { onBroken: (b) => creditBrokenBlock(b, breakHeard.play) });
 worker.addEventListener('message', (e) => cellEdits.heard(e.data));
 worker.addEventListener('message', (e) => breakUp(e.data));
@@ -127,6 +132,8 @@ const TargetOutline = () => {
         if (hit && !movesAbout(hit.collider)) { // a ship's deck or a giant's shell holds no block
             // #72 sweep fix: `timeOfImpact`, not the legacy `toi` (undefined -> NaN target ->
             // the block-target outline never resolved a real voxel).
+            // Ore is seen by its own light, and needs no frame.
+            if (oreAhead(rayStart, direction, hit.timeOfImpact)) { meshRef.current.visible = false; return; }
             const hitPoint = rayStart.clone().add(direction.multiplyScalar(hit.timeOfImpact));
             const cell = mineTarget(hitPoint, direction, useGameStore.getState(), hit.normal);
             meshRef.current.position.set(cell.x + 0.5, cell.y + 0.5, cell.z + 0.5);
@@ -242,6 +249,7 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
         land.mesh.look(chunkOf(x), chunkOf(z), top != null && top > y);
         const p = useGameStore.getState().playerRigidBodyRef?.current?.translation() ?? camera.position;
         land.firm(chunkOf(p.x), chunkOf(p.z));
+        askEyeLight(post, performance.now());
     });
 
     useEffect(() => {
@@ -345,6 +353,8 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
             <primitive object={land.mesh} dispose={null} />
             <GroundCover />
             <TreeField />
+            <OreField />
+            <MinersLight />
             <TargetOutline />
             <Chests />
             <HubRender index={ground} />

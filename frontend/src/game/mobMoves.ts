@@ -135,6 +135,18 @@ export const KINDS: Readonly<Record<string, Kind>> = {
       charge: { how: 'dash', from: 6, to: 15, reach: 1.6, speed: 15, past: 5, lane: true, windup: 850, rest: 1500, cool: 600, again: 6500, hurt: 1.3, weight: 4 },
     },
   },
+
+  // The giant round a heart of ore (missions/caves/caves.ts): one arm and then the other, both fists into the ground, and a run down the
+  // length of its hall. Each move is named for its recording; it is open for as long as it takes to stand up out of the last two.
+  oreheart: {
+    pool: 'melee', hold: 4.2, sway: 0.12, run: 2.6, near: 1.7,
+    moves: {
+      swipeR: { how: 'swing', from: 0, to: 2.9, reach: 3.5, windup: 720, rest: 620, cool: 500, weight: 2.4, then: ['swipeL', 0.6] },
+      swipeL: { how: 'swing', from: 0, to: 3.2, reach: 3.5, windup: 560, rest: 900, cool: 650, weight: 0.3 },
+      slam: { how: 'slam', from: 0, to: 4.6, reach: 4.8, windup: 980, rest: 1300, cool: 700, again: 3000, hurt: 1.3, weight: 2 },
+      charge: { how: 'dash', from: 5.5, to: 13, reach: 1.7, speed: 14, past: 3.5, lane: true, windup: 900, rest: 1600, cool: 600, again: 6000, hurt: 1.3, weight: 4 },
+    },
+  },
 };
 
 /** What a creature nobody has designed fights like. */
