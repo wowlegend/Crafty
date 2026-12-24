@@ -141,6 +141,13 @@ export function createGroundIndex() {
     }
   }
 
+  /** Whether the land at a point of chunk (cx, cz) has come, with its neighbour's (sx, sz) where the point lies in the half cell they share. Read too
+   *  soon, the rim of what is loaded had its caves' floors and no land over them: a monster made there was set down on one, and the rock closed round it. */
+  function whole(cx: number, cz: number, sx: number, sz: number) {
+    return chunks.has(keyOf(cx, cz)) && (!sx || chunks.has(keyOf(cx + sx, cz))) && (!sz || chunks.has(keyOf(cx, cz + sz)))
+      && (!(sx && sz) || chunks.has(keyOf(cx + sx, cz + sz)));
+  }
+
   function crossCells(px: number, pz: number) {
     const placed = cells.size ? cells.get(keyOf(Math.floor(px), Math.floor(pz))) : undefined;
     if (placed) for (const y of placed) { cross(y + 1, true, PLACED); cross(y, false, PLACED); }
@@ -154,10 +161,12 @@ export function createGroundIndex() {
     const cx = chunkOf(px), cz = chunkOf(pz);
     const lx = px - cx * CHUNK_SIZE, lz = pz - cz * CHUNK_SIZE;
     const sx = lx < 1 ? -1 : lx >= CHUNK_SIZE - 1 ? 1 : 0, sz = lz < 1 ? -1 : lz >= CHUNK_SIZE - 1 ? 1 : 0;
-    crossChunk(cx, cz, lx, lz);
-    if (sx) crossChunk(cx + sx, cz, lx - sx * CHUNK_SIZE, lz);
-    if (sz) crossChunk(cx, cz + sz, lx, lz - sz * CHUNK_SIZE);
-    if (sx && sz) crossChunk(cx + sx, cz + sz, lx - sx * CHUNK_SIZE, lz - sz * CHUNK_SIZE);
+    if (whole(cx, cz, lx < 0.5 ? -1 : lx > CHUNK_SIZE - 0.5 ? 1 : 0, lz < 0.5 ? -1 : lz > CHUNK_SIZE - 0.5 ? 1 : 0)) {
+      crossChunk(cx, cz, lx, lz);
+      if (sx) crossChunk(cx + sx, cz, lx - sx * CHUNK_SIZE, lz);
+      if (sz) crossChunk(cx, cz + sz, lx, lz - sz * CHUNK_SIZE);
+      if (sx && sz) crossChunk(cx + sx, cz + sz, lx - sx * CHUNK_SIZE, lz - sz * CHUNK_SIZE);
+    }
     crossCells(px, pz);
   }
 

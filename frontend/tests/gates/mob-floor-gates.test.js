@@ -237,6 +237,12 @@ describe('snapMob — the snap AIWorkerSystem makes, on the ground index', () =>
       expect(e.position.x, `${type} was left in the rock`).toBeGreaterThanOrEqual(5);
     }
   });
+  it('deep in rock with no way beside it, it comes up to the land: nobody could ever meet it there', () => {
+    const e = at(4.4, 4.4, { type: 'skeleton', footX: 4.4, footZ: 4.4 }), rock = (x, z, feet) => (feet > GROUND + 14.8 ? GROUND + 15 : Infinity), hill = () => GROUND + 15;
+    snapMob(e, rock, hill, 0);
+    expect(e.position.y).toBeCloseTo(GROUND + 15.5, 3);
+    expect(snapMob(e, rock, hill, 0), 'and stands there').toBe(false);
+  });
   it('groundForMover with no floor probe registered falls back to the top', () => {
     expect(groundForMover(null, () => 7, 0, 0, 0)).toBe(7);
     expect(groundForMover(null, null, 0, 0, 0)).toBe(null);
