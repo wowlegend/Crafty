@@ -169,7 +169,7 @@ async function film(page, name, shot) {
   // The game steps twice for a picture and is drawn once: only what is kept.
   await page.evaluate(() => window.__film.blind());
   for (let k = 0; k < total; k++) {
-    if (k / FPS > TO) break;
+    if (k / FPS > TO || (k % FPS === 0 && await page.evaluate(() => window.__film.over))) break;
     const wanted = k % SHEET === 0 && k / FPS >= FROM;
     for (const half of HALVES) {
       const t = (k + half) / (shot.seconds * FPS), take = half === HALVES.at(-1) && wanted;
