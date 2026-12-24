@@ -1,0 +1,5 @@
+ok   title (1 s played in 4 s) {} {"steps":17}
+ok   first fight (38 s played in 28 s) {"weapon":"Hunting Spear","dug":0} {"steps":1166,"swings":21,"casts":12,"dodges":6,"roars":1,"jumps":6,"metres":206}
+ok   first errand (68 s played in 6 s) {"level":4,"coins":67,"at":"11","left":16} {"steps":249,"jumps":5,"metres":23}
+       120s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (12 s played in 10 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Hunting Spear"} {"steps":366,"metres":56}
