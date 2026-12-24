@@ -29,7 +29,8 @@ Watching the scripted fight (`node scripts/visual/media.mjs --try --sheet 12 --o
   lowered there (`mow` in `render/coverMap.ts`), so every kind of grass the game draws stands short until its chunk is made again.
 - A page whose clock a tool holds gives everything that is loading its turn at once (`worldSeen(null)` in `scripts/visual/media.mjs`): since models take
   a frame each, a film began before the hero and the houses had come.
-- What a slam leaves is a bowl of bare, cracked earth (`fight/scars.ts`), painted once and laid over the land, lit as the land is. The lines that were
+- What a slam leaves is a bowl of bare earth broken into tipped plates (`fight/scars.ts`), painted once and laid over the land, lit as
+  the land is. Cracks that ran out from the middle looked like roots from above. The lines that were
   drawn for cracks looked like lines once the grass over them was cut.
 - Leaves between a lens that stands off and its hero wither from their rims (`treeNodeMaterial.ts`, `sward/leafShaders.ts`): under a tree they were half
   the picture.
@@ -38,3 +39,4 @@ Watching the scripted fight (`node scripts/visual/media.mjs --try --sheet 12 --o
   earlier it hung in the air behind the swing. Through the hero's own eyes it is shorter and thin at the lens, or it fills the picture.
 - A lit blade sounds of what it is lit with, in the air and in the bite (`LIT` in `audio/fightSound.ts`), on top of all the steel's own layers, so a hit
   keeps its weight. Its element is told to friends (`NOTE.lit`), who see it burn; they hear their own.
+- Grass that a fight has cut lies for 50 s and comes up again over the next 30 (`coverMap.grow`). Cut for good, a meadow by the village went bald.

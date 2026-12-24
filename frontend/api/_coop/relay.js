@@ -16,6 +16,7 @@ const HELLO_MS = 3000;
 const WAIT_MS = 2000;
 const CLOSE_MS = 1000; // for the other end to answer a close
 const LOOSE_BYTES = 4096; // from a socket in no pair: its first word, and its answer to a close
+const ASK_MS = 2000; // between two askings for a share, when the last could not be counted
 const LOOSE_MOST = 60; // sockets in no pair, in one server
 const TOP_UP = SHARE_BYTES / 4; // the next share is asked for with this much left
 const FRAME = 40; // what a message costs besides its bytes: its frame, and the time a server takes over many small ones
@@ -25,7 +26,7 @@ const BEHIND = 32_000; // a state for somebody this far behind is dropped: the n
 const STUCK = 8_000_000;
 
 /**
- * @typedef {{ mayMeet(o): Promise<boolean>, met(o): Promise<void>, takeShare(): Promise<boolean> }} Rooms
+ * @typedef {{ mayMeet(o): Promise<boolean>, met(o): Promise<void>, takeShare(): Promise<string> }} Rooms
  * @param {{ rooms: Rooms, lives?: number }} deps `lives`: how long a share lasts, ms
  */
 export function createRelay({ rooms, lives = SHARE_MS }) {
@@ -33,28 +34,28 @@ export function createRelay({ rooms, lives = SHARE_MS }) {
   const purses = new Map(); // `code:id` -> the share the two are using; they come back to it when a socket breaks
   let loose = 0;
 
-  const close = (ws, why) => { if (ws.readyState > 1) return; ws.resume(); ws.close(why); }; // one held back would not hear the answer
+  const close = (ws, why, because) => { if (ws.readyState > 1) return; ws.resume(); ws.close(why, because); }; // one held back would not hear the answer
 
   function newPurse(key) {
-    const purse = { left: 0, until: Date.now() + lives, asking: null, last: false, pairs: new Set() };
+    const purse = { left: 0, until: Date.now() + lives, asking: null, failedAt: 0, last: false, no: '', pairs: new Set() };
     purses.set(key, purse);
     setTimeout(() => { if (purses.get(key) === purse) purses.delete(key); }, lives);
     return purse;
   }
-  /** One more share for it; what nobody can count ends every pair that lives on it. */
+  /** One more share for it. With none, a pair ends when it has nothing left: for today, or to try again if it was only not counted. */
   function fill(purse) {
-    purse.asking ??= rooms.takeShare().catch(() => false).then((got) => {
+    purse.asking ??= purse.inRequest(() => rooms.takeShare()).catch(() => 'down').then((said) => {
       purse.asking = null;
-      if (got) purse.left += SHARE_BYTES; else purse.last = true;
-      for (const pair of [...purse.pairs]) if (purse.left > 0) pair.resume(); else pair.end(ENDS.spent);
+      if (said === 'taken') purse.left += SHARE_BYTES; else { purse.no = said; purse.last = said === 'full'; purse.failedAt = Date.now(); }
+      for (const pair of [...purse.pairs]) if (purse.left > 0) pair.resume(); else pair.dry();
     });
     return purse.asking;
   }
   /** `size` has gone through. With nothing left, nobody is listened to until the next share is counted. */
   function spend(purse, size) {
     purse.left -= size;
-    if (purse.left < TOP_UP && purse.pairs.size && !purse.asking && !purse.last) fill(purse);
-    if (purse.left <= 0) for (const pair of [...purse.pairs]) if (purse.asking) pair.pause(); else pair.end(ENDS.spent);
+    if (purse.left < TOP_UP && purse.pairs.size && !purse.asking && !purse.last && Date.now() - purse.failedAt > ASK_MS) fill(purse);
+    if (purse.left <= 0) for (const pair of [...purse.pairs]) if (purse.asking) pair.pause(); else pair.dry();
   }
 
   function meet(a, b, key, knock, inRequest) {
@@ -63,11 +64,13 @@ export function createRelay({ rooms, lives = SHARE_MS }) {
     const purse = old && old.until - Date.now() > lives * 0.1 ? old : newPurse(key);
     const sides = [a, b], timers = [];
     let open = false, over = false;
+    purse.inRequest = inRequest; // the newest: it lasts longest
     const pair = {
       pause() { for (const ws of sides) ws.pause(); },
       resume() { for (const ws of sides) ws.resume(); },
       turn() { for (const ws of sides) if (ws.readyState === 1) ws.send('!turn'); },
-      end(why, but) {
+      dry() { pair.end(purse.last ? ENDS.spent : ENDS.again, null, purse.no); },
+      end(why, but, because) {
         if (over) return;
         over = true;
         purse.pairs.delete(pair);
@@ -75,7 +78,7 @@ export function createRelay({ rooms, lives = SHARE_MS }) {
         for (const ws of sides) {
           let after = 0; // it may have been in the middle of a word, and that is counted too
           ws.count = (size) => { spend(purse, size); after += size; if (after > MAX_WORD) ws.terminate(); };
-          if (ws !== but) close(ws, why);
+          if (ws !== but) close(ws, why, because);
         }
       },
     };
@@ -93,9 +96,9 @@ export function createRelay({ rooms, lives = SHARE_MS }) {
       });
     });
     const begin = async () => {
-      if (purse.left <= 0 && !purse.last) await inRequest(() => fill(purse));
+      if (purse.left <= 0 && !purse.last) await fill(purse);
       if (over) return;
-      if (purse.left <= 0) { pair.end(ENDS.spent); return; }
+      if (purse.left <= 0) { pair.dry(); return; }
       await inRequest(() => rooms.met(knock)).catch(() => {});
       if (over) return;
       open = true;
