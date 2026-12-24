@@ -89,18 +89,18 @@ describe('the fight under the ward', () => {
     return hook;
   };
 
-  it('with two shrines lit, a 100 hit takes 125, the max stays the tier\'s, and the hook reports the ward', () => {
+  it('with two shrines lit, a 40 hit takes 50, the max stays the tier\'s, and the hook reports the ward', () => {
     useGameStore.setState({ litShrines: KEYS.slice(0, 2) });
     const hook = wake();
-    act(() => useGameStore.getState().damageBoss(100 * BOSS_HIDE, 'ally'));
-    expect(useGameStore.getState().bossHealth).toBe(MAX0 - 125);
+    act(() => useGameStore.getState().damageBoss(40 * BOSS_HIDE, 'ally'));
+    expect(useGameStore.getState().bossHealth).toBe(MAX0 - 50);
     expect(hook.result.current.bossMaxHealth).toBe(MAX0);
     expect(hook.result.current.shrinesLit).toBe(2);
   });
-  it('with none lit, a 100 hit takes 100 and the ward is 0; five lit ward as three', () => {
+  it('with none lit, a 40 hit takes 40 and the ward is 0; five lit ward as three', () => {
     const hook = wake();
-    act(() => useGameStore.getState().damageBoss(100 * BOSS_HIDE, 'ally'));
-    expect(useGameStore.getState().bossHealth).toBe(MAX0 - 100);
+    act(() => useGameStore.getState().damageBoss(40 * BOSS_HIDE, 'ally'));
+    expect(useGameStore.getState().bossHealth).toBe(MAX0 - 40);
     expect(hook.result.current.shrinesLit).toBe(0);
     act(() => useGameStore.setState({ litShrines: KEYS }));
     expect(hook.result.current.shrinesLit).toBe(3);

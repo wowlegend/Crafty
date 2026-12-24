@@ -204,7 +204,7 @@ export function makeBot({ skill = 'steady', seed = 1, home = null, leash = 18, t
     }
     // Hurt, it steps back and drinks; the drink takes a moment, and it does not swing in it.
     if (s.drinkingUntil > wnow) { for (const i of ['moveF', 'moveL', 'moveR']) setIntent(i, false); setIntent('moveB', true); return 'drink'; }
-    if (s.flasks > 0 && s.health < s.maxHealth * k.drinkAt && !s.beastFormActive && casting < 0 && !guardTo && nowMs > nextDrink) { nextDrink = nowMs + 1500; m.drinks += 1; drink(); return 'drink'; }
+    if (s.flasks > 0 && s.playerHealth < s.maxHealth * k.drinkAt && !s.beastFormActive && casting < 0 && !guardTo && nowMs > nextDrink) { nextDrink = nowMs + 1500; m.drinks += 1; drink(); return 'drink'; }
     // Behind the guard, or with a great spell gathering, the blade waits.
     if (guardTo || casting >= 0) return 'guard';
     if (nowMs >= nextClick && gap < 0.7) {

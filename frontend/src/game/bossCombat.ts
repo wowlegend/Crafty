@@ -191,7 +191,7 @@ export function withBossTarget(mobs: readonly Mob[], rec = bossCombat, now = wor
 
 /** What a blow's damage is divided by to come off its health. The fight is as long as this is high: a level 7 player with an
  *  iron sword, whose blow is MEETS times a beginner's, fights it for three to four minutes: only half of what is swung meets a limb. */
-export const BOSS_HIDE = 34;
+export const BOSS_HIDE = 52;
 /** It meets whoever fights it, or a level 12 sword ends it in twenty seconds and the first one takes three minutes: `blows` is
  *  theirs, times a beginner's (night/might.ts). A better sword still ends it sooner. */
 const MEETS = 2.5;
@@ -201,7 +201,7 @@ export const bossHide = (blows: number) => BOSS_HIDE * (blows < MEETS ? Math.max
 export const STRAIN_SHARE = 0.045;
 export const BREAK_MS = 4600;
 const COUNTER = 1.7;
-const STEADY_AFTER_MS = 3500, STEADY_PER_S = 0.06, HOLDS_MS = 3500;
+const STEADY_AFTER_MS = 3500, STEADY_PER_S = 0.06, HOLDS_MS = 9000;
 
 /** The strain left at `now`: what the bar shows (ui/BossHealthBar.jsx). */
 export function strainNow(rec: BossCombat, now: number) {

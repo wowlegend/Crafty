@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { woundDragon } from '../_support/woundDragon.js';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { bossHide, bossCombat, resetBossCombat } from '../../src/game/bossCombat.js';
 import { renderHook, cleanup, act } from '@testing-library/react';
@@ -66,7 +67,7 @@ function mountAndFight(hp) {
   poll();
   expect(hook.result.current.bossActive, 'SETUP: the arrival poll did not wake the fight on the fresh world').toBe(true);
   resetBossCombat(bossCombat); // the dragon's body, which does it, is not mounted here
-  act(() => useGameStore.getState().damageBoss((MAX0 - hp) * BOSS_HIDE));
+  act(() => woundDragon(useGameStore.getState().damageBoss, (MAX0 - hp)));
   expect(useGameStore.getState().bossHealth, 'SETUP: the wound did not land').toBe(hp);
   return hook;
 }
@@ -109,12 +110,12 @@ describe('the dragon hook reads the store: a load into the mounted game is the f
 
   it('the dragon slain, then a world mid-fight loads: that dragon can be slain too (the kill latch is the world\'s)', () => {
     const hook = mountAndFight(100);
-    act(() => useGameStore.getState().damageBoss(100 * BOSS_HIDE));
+    act(() => woundDragon(useGameStore.getState().damageBoss, 100));
     expect(useGameStore.getState().bossDefeated, 'SETUP: the first kill did not land').toBe(true);
     loadInPlace(save({ health: 50, active: true, defeated: false, tier: 0, killNight: 0 }));
     poll();
     expect(hook.result.current.bossActive, 'the loaded fight is not on at the lair').toBe(true);
-    act(() => useGameStore.getState().damageBoss(50 * BOSS_HIDE));
+    act(() => woundDragon(useGameStore.getState().damageBoss, 50));
     expect(storeEncounter(), 'the loaded world\'s dragon could not be killed').toEqual({ active: false, health: 0, defeated: true, tier: 1 });
     expect(GameMethods.grantXP, 'the second kill paid nothing').toHaveBeenCalledTimes(2);
   });

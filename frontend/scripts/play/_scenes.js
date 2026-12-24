@@ -8,7 +8,8 @@ import { subscribeMobKill } from '../../src/game/mobKillBus.js';
 import { HALF_CYCLE_UNITS } from '../../src/game/dayNight.js';
 import { worldNow } from '../../src/game/worldClock.js';
 import { setSimSeed } from '../../src/game/simRandom.js';
-import { mightOf } from '../../src/night/might.ts';
+import { metBy, mightOf } from '../../src/night/might.ts';
+import { players } from '../../src/net/players.ts';
 import { fierceness, toughness } from '../../src/night/siegeDirector.ts';
 import { loadNight } from '../../src/night/nightLoader.js';
 import { currentBeat, PAYS } from '../../src/night/questSpine.js';
@@ -124,7 +125,7 @@ async function outfit({ level, weapon, stepMs, family = null }) {
 const SPELL_FOR = { fire: 'fireball', ice: 'iceball', lightning: 'lightning', arcane: 'arcane' };
 
 /** A group stands up round the player on open ground and is fought to the end. */
-async function duel({ skill, seed, stepMs, tune, group = ['zombie'], level = 1, weapon = null, dist = 9, seconds = 60, form = null, family = null, ember = 80, asNight = 0 }) {
+async function duel({ skill, seed, stepMs, tune, group = ['zombie'], level = 1, weapon = null, dist = 9, seconds = 60, form = null, family = null, ember = 80, asNight = 0, asDay = false, still = false }) {
   await freshDuel(seed, stepMs);
   await outfit({ level, weapon, stepMs, family });
   useGameStore.setState({ ember }); // 80: short of an awakening, and a fight fills the rest
@@ -139,6 +140,8 @@ async function duel({ skill, seed, stepMs, tune, group = ['zombie'], level = 1, 
       if (e && Math.abs(e.position.y - p.y) < 2.5) {
         // As tough and as fierce as that night would send them against this player.
         if (asNight) { const { hit, hold } = mightOf(S(), [{ self: true }]); e.health = e.maxHealth = Math.round(e.maxHealth * toughness(asNight, hit)); e.damage = Math.round(e.damage * fierceness(asNight, hold)); }
+        // As the day's roaming packs are (night/groupPlacement.ts).
+        if (asDay) { const { tough, fierce } = metBy(S(), players()); e.health = e.maxHealth = Math.round(e.maxHealth * tough); e.damage = Math.round(e.damage * fierce); }
         ids.push(id);
         return;
       }
@@ -147,6 +150,7 @@ async function duel({ skill, seed, stepMs, tune, group = ['zombie'], level = 1, 
   });
   const bot = makeBot({ skill, seed, tune });
   bot.mind.eager = !!form;
+  if (still) bot.tick = () => 'still'; // what they do to somebody who only stands there
   const left = () => mobsQuery.entities.filter((e) => ids.includes(e.id) && e.health > 0).length;
   const out = await run({ bot, seconds, stepMs, until: (w) => left() === 0 || w.deaths > 0 });
   return { placed: ids.length, left: left(), ...out };

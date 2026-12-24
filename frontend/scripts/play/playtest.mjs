@@ -17,7 +17,8 @@
  *            --form fire|ice|lightning|arcane (a duel fought as that beast)
  *            --family steel|weave|pull|wild|many|none (a duel in that family's runes, one in every open place; none: spells
  *            and blade alone)  --ember 0 (how full the fire is at the start: 80 unless said, and 100 awakens)
- *            --as-night 8 (a duel's monsters as tough and as fierce as that night's are for this player)
+ *            --as-night 8 (a duel's monsters as tough and as fierce as that night's are for this player)  --as-day 1 (as a roaming pack is)
+ *            --still 1 (the player only stands there)
  *            --boons '{"frost":3,"winter":2}' (the Rift's powers held as --from begins: play one build's later waves)
  *            --bot '{"cast":0}' (change the skill's numbers: _bot.js SKILLS)  --seconds N  --json out.json
  *            --relic "Glass Fang"  --fell 3 (how often this one has beaten the player already)
@@ -86,6 +87,8 @@ async function main() {
   if (arg('family')) opts.family = arg('family');
   if (arg('ember')) opts.ember = Number(arg('ember'));
   if (arg('as-night')) opts.asNight = Number(arg('as-night'));
+  if (arg('as-day')) opts.asDay = true;
+  if (arg('still')) opts.still = true;
   for (const k of ['who', 'relic', 'heart']) if (arg(k)) opts[k] = arg(k);
   for (const k of ['zone', 'fell']) if (arg(k)) opts[k] = Number(arg(k));
   if (arg('group')) opts.group = arg('group').split('+');
