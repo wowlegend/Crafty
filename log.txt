@@ -1,0 +1,13 @@
+ok   title (1 s played in 3 s) {} {"steps":16}
+ok   first fight (61 s played in 11 s) {"weapon":"Militia Sword"} {"steps":1846,"swings":27,"casts":10,"dodges":6,"roars":1,"jumps":3,"metres":217}
+ok   first errand (63 s played in 1 s) {"level":3,"coins":61,"at":"9","left":17} {"steps":85,"metres":13}
+       138s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (11 s played in 3 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Militia Sword"} {"steps":321,"metres":53}
+  ... works, 45 s: 3986 steps, {"at":[22.3,54.5,-7.7],"health":"235/235","alive":true,"level":4,"coins":70,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   works (22 s played in 66 s) {"tree":"oak","chops":1,"wood":3,"dug":14,"built":6,"broken":6} {"steps":663,"metres":28}
+::warning title=A known fault (touch)::183s KNOWN the oak was cut through at 1.35 m, and wood of it still hangs at 2.6 m and 3.5 m
+ok   powers (1311 s played in 19 s) {"casts":3,"lit":2,"blows":1,"grown":1,"greats":2,"burst":1} {"steps":3354,"casts":3,"metres":30}
+       1511s put away for 20 minutes in a fight, and all stood as it was left
+ok   watchtower (38 s played in 9 s) {"metres":47,"steps":94,"health":275} {"steps":1147,"swings":44,"casts":7,"dodges":10,"heavies":1,"roars":2,"jumps":8,"metres":251}
+
+robot (touch): 7 of 7 legs, 25 min of play in 1.9 min
