@@ -9,7 +9,7 @@
 //
 // PURE and seeded: a (kind, variant, level) is the same arrays every time. render/trees/treeModels.worker.ts runs it.
 import { LAYER, rng } from './leafLayers.ts';
-import { LEAFY, twigWords } from '../sward/twigs.ts';
+import { LEAFY, STRANDS, twigWords } from '../sward/twigs.ts';
 
 const TAU = Math.PI * 2;
 /** A place, a direction or a colour in linear light. */
@@ -257,6 +257,32 @@ class Tree {
     normal: (p: V3, t: number, s: number, face: V3) => V3; swing?: number; phase?: number; flutter?: number; through?: number; v0?: number; v1?: number; flat?: boolean;
   }) {
     if (this.twigs && layer === LAYER.snow) return; // it lies on the shoots themselves
+    if (this.twigs && layer === LAYER.frond) {
+      // A palm's: a bowed stalk, and lengths of its comb of long leaves along it, shorter at the foot and the tip.
+      const n = 8;
+      this.tube([0, 0.3, 0.6, 1].map((u) => along(pts, u * 0.97)), (u: number) => 0.034 * (1 - 0.82 * u), { sides: 4, rings: 6, swing, phase, colour: () => hex('#8C9A4E') });
+      for (let j = 0; j < n; j++) {
+        const t = 0.1 + (0.86 * j) / n, at = along(pts, t), stem = norm(sub(along(pts, Math.min(1, t + 0.1)), at)), f = norm(cross(wide, stem)), face = f[1] < 0 ? [-f[0], -f[1], -f[2]] : f;
+        twigWords(this.twigs, { at, stem, face, size: 0.68 * (0.55 + 0.5 * Math.sin(Math.PI * Math.min(1, t * 0.9 + 0.12))), bow: 0, col: colour(Math.min(1, t + 0.1), 1), ao: ao(at, Math.min(1, t + 0.15), 1), crown: normal(at, t, 0, face), hue: this.r() - 0.5, layer, sway: [this.bend(at[1]), swing * (0.3 + 0.7 * t), 0, phase], through });
+      }
+      return;
+    }
+    if (this.twigs && STRANDS[layer]) {
+      // A curtain of strands, each a stalk with its leaves down both sides of it.
+      const vine = layer === LAYER.vine, n = Math.max(1, Math.round(width(0.5) * (vine ? 1.9 : 3.6))), long = pts[0][1] - pts[pts.length - 1][1], step = vine ? 0.36 : 0.4;
+      for (let q = 0; q < n; q++) {
+        const off = (n === 1 ? 0 : q / (n - 1) - 0.5) * width(0.5) * 0.9 + (this.r() - 0.5) * 0.15, much = 0.62 + 0.38 * this.r(), own = phase + q * 0.37;
+        const away = normal(pts[0], 0, 0, [0, 1, 0]);
+        // It comes out from under the crown, or its end stands over the leaves like a stick.
+        const line = [0, 0.14, 0.33, 0.67, 1].map((u) => add(add(along(pts, u * much), wide, off * (1 + 0.12 * Math.sin(u * 5 + q * 2))), [away[0] * -1.6, -0.55, away[2] * -1.6], u === 0 ? 0.45 : 0)), steps = Math.max(2, Math.round((long * much) / step));
+        this.tube(line, (u: number) => (vine ? 0.014 : 0.006) * (1 - 0.6 * u), { sides: 3, rings: 4, swing: swing * 0.6, phase: own, colour: () => (vine ? hex('#5A5A38') : hex('#8A9A4A')) });
+        for (let j = 0; j < steps; j++) {
+          const u = (j + 0.4) / steps, at = along(line, u), a = j * 2.4 + q, o = [Math.cos(a), 0, Math.sin(a)], stem = norm([o[0] * (vine ? 0.7 : 0.4), -1, o[2] * (vine ? 0.7 : 0.4)]), f = norm(add(o, [0, vine ? 0.7 : 0.4, 0]));
+          twigWords(this.twigs, { at, stem, face: norm(sub(f, [stem[0] * dot(f, stem), stem[1] * dot(f, stem), stem[2] * dot(f, stem)])), size: 0.6 * (1.05 - 0.35 * u), bow: 0, col: colour(u, 0), ao: ao(at, u, 0), crown: normal(at, u, 0, f), hue: this.r() - 0.5, layer, sway: [this.bend(at[1]), swing * (0.2 + 0.8 * u), 0, own], through });
+        }
+      }
+      return;
+    }
     if (this.twigs && LEAFY.includes(layer)) {
       // A bough of real shoots: twigs off both its sides and one at its tip, all lying as it does.
       const n = Math.max(2, Math.min(5, Math.round(width(0.5) * 2.2)));
@@ -447,6 +473,12 @@ const GROW: Record<TreeKind, (level: number, v: number) => Tree> = {
     carry(t, line, { r: 0.17, from: [0.5, 0.99], rise: 0.4 });
     t.crown({ layers: [LAYER.jungle], ...LEAF.jungle, per: 1.6, size: 1.35, hang: 0.5, wood: 0.024 });
     hangVines(t, level === 2 ? 4 : 12, 2.2, 5.5);
+    // And woody ones as thick as an arm, that climbed it once and hang free of it now, down to the ground.
+    if (level < 2) ringed(r, 4, r() * TAU, (a) => {
+      const R = W * (0.35 + 0.5 * r()), y = H * (0.58 + 0.12 * r()), slack = 0.5 + 0.9 * r(), b = a + (r() - 0.5) * 0.7, away = R * (0.45 + 0.75 * r());
+      t.tube([[Math.cos(a) * R, y, Math.sin(a) * R], [Math.cos(a) * (R + slack * 0.3), y * 0.62, Math.sin(a) * (R + slack * 0.3)], [Math.cos(b) * (away + slack), y * 0.26, Math.sin(b) * (away + slack)], [Math.cos(b) * away, -0.3, Math.sin(b) * away]],
+        (u: number) => (0.035 + 0.03 * r()) * (1 + 0.5 * u), { sides: level ? 4 : 5, rings: level ? 9 : 18, colour: (_p, u) => mix3(hex('#6A5C40'), hex('#4E5A34'), u) });
+    });
     return t;
   },
   // The acacia: a forked trunk opening like a hand under flat plates of leaf.

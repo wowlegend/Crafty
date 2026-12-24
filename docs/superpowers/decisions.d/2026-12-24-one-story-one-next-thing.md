@@ -18,5 +18,7 @@ dark goes. Every line in the game that touches the plot was reworded to say this
 - **The ring is the count.** Six arcs beside the line, 0/6 in the Journal, and each mission done sends the player home to see its
   piece rise; the next place is not announced before that, or for 90 s.
 - **Settlers say something of what the player looks for now** in place of tips about keys.
+- **The powers wait too.** Runes to choose, binding a monster and the third and fourth element are told of after the first night, and the first crate
+  shows what it held with no odds or shop around it. Three new players in a row had named that pile as what would make them stop.
 
 A save from before keeps its place: past the first night if it had got that far, else at the beat it stood at.
