@@ -26,7 +26,7 @@ const own: Acting & { of: Move | null } = { act: 0, acts: 0, actMs: 0, of: null 
 /** This player's own, now. */
 export function ownActing(): Acting {
   const { me, kit } = playerFight, m = playerFight.ready && kit ? me.move : null;
-  if (m !== own.of || (m && me.ms < own.actMs - 1)) { own.of = m; own.acts = (own.acts + 1) & 255; own.act = m && kit ? movesFor(kit.style).indexOf(m.id.slice(m.id.indexOf('.') + 1)) + 1 : 0; }
+  if (m !== own.of || (m && me.ms < own.actMs - 1 && !me.back)) { own.of = m; own.acts = (own.acts + 1) & 255; own.act = m && kit ? movesFor(kit.style).indexOf(m.id.slice(m.id.indexOf('.') + 1)) + 1 : 0; }
   own.actMs = m ? me.ms : 0;
   return own;
 }
