@@ -1,0 +1,19 @@
+ok   title (4 s played in 7 s) {} {"steps":135,"films":1}
+       16s the opening film was not ready in time
+ok   first fight (41 s played in 26 s) {"weapon":"Reaver","dug":0} {"steps":1247,"swings":49,"casts":7,"dodges":5,"heavies":1,"roars":1,"jumps":5,"metres":89}
+  turned upright on open ground: nothing wrong, 1.88 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.88 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (81 s played in 17 s) {"level":4,"coins":68,"at":"14","left":16} {"steps":635,"jumps":2,"metres":3}
+       135s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.88 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (23 s played in 5 s) {"stone":15,"bought":"goods:chest","weapon":"Reaver"} {"steps":686,"jumps":7,"metres":15}
+  turned upright in a fight: nothing wrong, 1.88 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+STOP powers (1343 s played in 17 s) {} {"steps":4322,"jumps":1,"metres":9}
+::warning title=The robot stopped at "powers" the first time (phone)::the phone was put away for 20 minutes in a fight: the hero is 2.0 m from where they were left | {"at":[-0.4,52.9,7.1],"health":"166/245","alive":true,"level":4,"coins":71,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 0.7 m","zombie 1.5 m","zombie 2.8 m","zombie 12.7 m"],"panel":[]}
+  ... powers, 45 s: 2558 steps, {"at":[3.9,53,1],"health":"245/245","alive":true,"level":4,"coins":71,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+  turned upright in a fight: nothing wrong, 1.88 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
