@@ -76,10 +76,9 @@ export const Compass = React.memo(({ treasureChests, bossSystem }: CompassSource
   useEffect(() => {
     const cache: CompassCache = {};
     const written: Record<string, Written> = {};
-    let strip = trackRef.current?.clientWidth || 0;
+    let strip = 0; // asked for at the first tick: here, with half the screen still to be put in, the browser laid all of it out twice
     let ticksAt: string | null = null;
     const spaceTicks = () => ticksRef.current?.style.setProperty('--tick', `${strip / TICKS}px`);
-    spaceTicks();
     // Read on the next frame: a resize can also change the layout, which React applies after this listener runs.
     let measure = 0;
     const onResize = () => {
