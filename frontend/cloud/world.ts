@@ -52,7 +52,7 @@ type Row = { id: number; x: number | null; y: number; z: number; out: number; pl
 /** What a socket keeps while this object is away: who pays for it, and how much it has said since its goodbye, at most. */
 interface Line { payer: string; said: number }
 /** One page's socket. */
-interface Caller { safe: Pipe; fast: Pipe; link: { close(): void }; house: string; payer: string; keeper: boolean; /** The name of their kept hero here, when they are signed in. */ hero: string | null; key: string | null; came: number; words: number; bytes: number; at: number; beats: Set<string>; answered: number }
+interface Caller { safe: Pipe; fast: Pipe; link: { close(): void }; house: string; payer: string; keeper: boolean; key: string | null; came: number; words: number; bytes: number; at: number; beats: Set<string>; answered: number }
 
 export class World extends DurableObject<Env> {
   #game: ReturnType<typeof newGame> | null = null;
@@ -131,7 +131,7 @@ export class World extends DurableObject<Env> {
     this.ctx.acceptWebSocket(ws); // so that the object may be put away once nobody is here
     const payer = request.headers.get('x-payer') ?? '';
     ws.serializeAttachment({ payer, said: 0 } satisfies Line);
-    this.#greet(ws, house, payer, request.headers.get('x-keeper') === 'yes', request.headers.get('x-hero'));
+    this.#greet(ws, house, payer, request.headers.get('x-keeper') === 'yes');
     return new Response(null, { status: 101, webSocket: theirs });
   }
 
@@ -147,7 +147,7 @@ export class World extends DurableObject<Env> {
   }
 
   /** The first word says who they are; then the game has them. The world wakes for nobody before. */
-  #greet(ws: WebSocket, house: string, payer: string, keeper: boolean, hero: string | null) {
+  #greet(ws: WebSocket, house: string, payer: string, keeper: boolean) {
     const game = this.#game ??= newGame(), now = Date.now(), beats = new Set<string>();
     const pipe = (): Pipe => ({ readyState: 'open', bufferedAmount: 0, binaryType: 'arraybuffer', onmessage: null, onclose: null, onopen: null, send: (data) => {
       if (typeof data === 'string' && data[0] === 'p') {
@@ -160,16 +160,14 @@ export class World extends DurableObject<Env> {
     const safe = pipe(), fast = pipe();
     const link = game.makeLink({ safe, fast, end: () => this.#gone(ws), wired: () => true, longest: LONGEST });
     link.every = 100;
-    const caller: Caller = { safe, fast, link, house, payer, keeper, hero, key: null, came: now, words: WORDS_A_SECOND * SAVED_S, bytes: BYTES_A_SECOND * SAVED_S, at: now, beats, answered: now };
+    const caller: Caller = { safe, fast, link, house, payer, keeper, key: null, came: now, words: WORDS_A_SECOND * SAVED_S, bytes: BYTES_A_SECOND * SAVED_S, at: now, beats, answered: now };
     this.#callers.set(ws, caller);
     this.#sat[payer] = Math.max(this.#sat[payer] ?? 0, this.#seats('payer', true)[payer]);
     setTimeout(() => { if (!caller.key) link.close(); }, HELLO_MS);
     link.onMessage = (hello) => {
       link.onMessage = null;
       const { who, card } = hello as { who?: unknown; card?: unknown };
-      const page = typeof who === 'string' && /^(?!hero-|agent-|gone-)[\w-]{16,64}$/.test(who) ? who : null, mine = page && (caller.hero ? `hero-${caller.hero}` : page);
-      // What stands here under this browser's name is the hero's from the first time they come signed in, on every device of theirs.
-      if (page && caller.hero && !this.#sql('SELECT 1 FROM people WHERE key = ?', mine).length) this.#sql('UPDATE people SET key = ? WHERE key = ?', mine, page);
+      const mine = typeof who === 'string' && /^(?!agent-|gone-)[\w-]{16,64}$/.test(who) ? who : null;
       const was = mine === null ? undefined : this.#sql<Row>('SELECT id, x, y, z, out, played FROM people WHERE key = ?', mine)[0];
       const world = mine === null || (was && was.out > Date.now()) || (!was && !this.#mayBeNew(caller, now)) ? null : this.#by(payer, () => this.#wake().world);
       const no = world ? world.refuses(hello, was && String(was.id)) : 'full';
@@ -320,13 +318,13 @@ export class World extends DurableObject<Env> {
     return left >= 1;
   }
   async #agent(name: string, { key: theirs, card, slip, deeds }: { key: string; card: unknown; slip: string; deeds?: Deeds }, order: { do?: string; forget?: boolean } | null, ms: number): Promise<object> {
+    this.#ran.add(slip); // what this costs is an agent's to pay, whatever comes of it
     this.#use.words += A_CALL;
     this.#does(slip, A_CALL * PRICE.words);
     const was = this.#sql<Row>('SELECT id, x, y, z, out, played FROM people WHERE key = ?', `agent-${theirs}`)[0];
     if (was && was.out > Date.now()) return { error: 'you were sent out of this world' };
     const key = was && String(was.id);
     if (!this.#mayCall(slip)) return { error: 'too fast: about one call a second' };
-    this.#ran.add(slip); // what this costs is an agent's to pay, whatever comes of it
     if (order?.do === 'leave') {
       if (key) this.#agentGone(key);
       if (was && order.forget) this.#sql("UPDATE people SET key = 'gone-' || id, x = NULL WHERE id = ?", was.id); // its player deleted the hero
@@ -541,7 +539,7 @@ export class World extends DurableObject<Env> {
     }
     for (const a of this.#agents.values()) here[a.payer] = 1;
     for (const [p, usd] of Object.entries(this.#owes)) if (usd >= WORTH_A_ROW || !here[p]) { paid[p] = usd; delete this.#owes[p]; }
-    const told = { people, agents: this.#agents.size, use, byAgents, seats, paid };
+    const told = { people, agents: this.#agents.size, alone: byAgents > 0 && Object.keys(this.#sat).every((p) => p.startsWith('agent ')), use, byAgents, seats, paid };
     this.#use = { ms: 0, words: 0, rows: 0, reads: 0, asks: 0 };
     this.#did = {};
     this.#sat = this.#seats('payer', true);

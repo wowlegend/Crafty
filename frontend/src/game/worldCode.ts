@@ -12,7 +12,7 @@ const HEAD = 'CRAFTY1.';
 /** More than any browser lets a page keep: a code that opens into more than this is not one of ours. */
 const MOST = 60e6;
 /** What a player has set and been taught, which a new home has not: never over an answer already given there. */
-const HABITS = [SETTINGS_KEY, 'crafty.hero', 'crafty-view', 'crafty.friendCard', 'crafty_full_screen', 'crafty_onboarded', 'crafty_prologue_v1', 'crafty_controls_seen', 'crafty_controls_card_done', 'crafty_helm_taught', 'crafty_kite_told_glider', 'crafty_kite_told_hook', 'crafty_swim_told', 'crafty_cave_told', 'crafty.openHome'];
+const HABITS = [SETTINGS_KEY, 'crafty.hero', 'crafty-view', 'crafty.friendCard', 'crafty_full_screen', 'crafty_onboarded', 'crafty_prologue_v1', 'crafty_controls_seen', 'crafty_controls_card_done', 'crafty_helm_taught', 'crafty_kite_told_glider', 'crafty_kite_told_hook', 'crafty_swim_told', 'crafty_cave_told'];
 
 /** The longest link every browser opens: Firefox stops at a megabyte. */
 export const LINK_HOLDS = 1_000_000;
@@ -33,7 +33,7 @@ const roomFor = (n: number) => { try { localStorage.setItem('crafty_room', 'x'.r
 
 /** `gone`: worlds deleted on some device, each with when it was last saved before that. Only a hero kept on the server says so (net/keptHero.ts).
  *  `copy`: one of the worlds as it was before friends came (net/beforeVisit.ts), when the game moves to another address. */
-export interface Parcel { worlds: { entry: WorldEntry; save: WorldSave }[]; habits: Record<string, string>; gone?: Record<string, string>; /** Of a kept hero's worlds: what each was played on from, the last first. */ was?: Record<string, string[]>; copy?: WorldCopy | null }
+export interface Parcel { worlds: { entry: WorldEntry; save: WorldSave }[]; habits: Record<string, string>; gone?: Record<string, string>; /** Of a kept hero's worlds: what each was played on from, the last first. */ was?: Record<string, string[]>; /** And who its player is in the open worlds (net/openSelf.ts). */ self?: unknown; copy?: WorldCopy | null }
 
 const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const kept = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
@@ -57,7 +57,7 @@ const pack = async (json: string) => HEAD + toText(new Uint8Array(await through(
 
 /** The worlds `ids`, all of which read, as the server keeps them: with `more`, which are not here, those deleted, and what each was played on from.
  *  This runs while somebody plays, so no world is unpacked for it. */
-export function packKept(ids: readonly string[], { more, ...rest }: Required<Pick<Parcel, 'gone' | 'was'>> & { more: Parcel['worlds'] }): Promise<string> {
+export function packKept(ids: readonly string[], { more, ...rest }: Required<Pick<Parcel, 'gone' | 'was' | 'self'>> & { more: Parcel['worlds'] }): Promise<string> {
   const mine = listWorlds().filter((w) => ids.includes(w.id)).map((entry) => `{"entry":${JSON.stringify(entry)},"save":${worldText(entry.id) ?? 'null'}}`);
   return pack(`{"worlds":[${[...mine, ...more.map((w) => JSON.stringify(w))].join()}],${JSON.stringify({ habits: habitsHere(), ...rest }).slice(1)}`);
 }
@@ -99,7 +99,7 @@ async function unfold(code: string): Promise<Parcel | null> {
       return [{ entry: { id: w.entry.id, name, created_at, saved_at, is_owner: true }, save: { ...w.save, name, created_at, saved_at } as WorldSave }];
     });
     const copy = isRecord(json.copy) && typeof json.copy.id === 'string' && typeof json.copy.at === 'string' ? json.copy as unknown as WorldCopy : null;
-    return { worlds, copy, habits: isRecord(json.habits) ? json.habits as Record<string, string> : {}, gone: isRecord(json.gone) ? json.gone as Record<string, string> : {}, was: isRecord(json.was) ? Object.fromEntries(Object.entries(json.was).filter((e): e is [string, string[]] => Array.isArray(e[1]))) : {} };
+    return { worlds, copy, self: json.self, habits: isRecord(json.habits) ? json.habits as Record<string, string> : {}, gone: isRecord(json.gone) ? json.gone as Record<string, string> : {}, was: isRecord(json.was) ? Object.fromEntries(Object.entries(json.was).filter((e): e is [string, string[]] => Array.isArray(e[1]))) : {} };
   } catch { return null; }
 }
 

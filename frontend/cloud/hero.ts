@@ -142,7 +142,7 @@ export class Hero extends DurableObject<Env> {
     const kept = new Map(this.#rows<{ slot: string; at: number; n: number }>('SELECT slot, at, length(CAST(body AS BLOB)) AS n FROM saves').map((s) => [s.slot, s])), aged = (slot: string, ms: number) => now - (kept.get(slot)?.at ?? 0) > ms;
     // Room for the most it can come to: this one, and beside it each of the others or the last one in its place.
     const n = (slot: string) => kept.get(slot)?.n ?? 0, its = new TextEncoder().encode(body).length, all = its + Math.max(n('hour'), n('now')) + Math.max(n('day'), n('hour')) + (instead ? n('now') : n('other'));
-    const alone = dayOf(kv.get<number>('made') ?? 0) === dayOf(now) && A_HERO + Math.ceil(all / BLOCK) > FIRST_DAY, most = alone ? its + n('hour') + n('day') + n('other') : all;
+    const alone = dayOf(kv.get<number>('made') ?? 0) === dayOf(now) && A_HERO + Math.ceil(all / BLOCK) > Math.max(FIRST_DAY, kv.get<number>('blocks') ?? 0), most = alone ? its + n('hour') + n('day') + n('other') : all;
     const grew = Math.max(0, A_HERO + Math.ceil(most / BLOCK) - (kv.get<number>('blocks') ?? 0));
     if (grew) {
       if (!await this.#hall().room(grew)) return { ok: false, ...last, grew: 0, none: true };

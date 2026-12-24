@@ -166,7 +166,7 @@ interface Deps {
   /** This browser leads. A guest is given its id and the others by the host's welcome. */
   host: boolean;
   /** The world leads itself: a server is its host, with no player of its own, and runs every monster (src/open/leader.ts). */
-  led?: { /** Something this player built stands in the world. */ built?: () => void; /** How hard somebody's light blow is there (mobSync.ts). */ blowOf?: (p: Pick<Player, 'level' | 'weapon'>) => number; hands?: Hands; /** What a player may show: here a program is told of it. */ signs?: readonly string[]; /** Which of what a player's powers show the others see. */ shows?: Pass; about?: (from: PlayerId, of: PlayerId, what: Messages['about']['y']) => void };
+  led?: { /** So many blocks that this player put there stand. */ built?: (n: number) => void; /** How hard somebody's light blow is there (mobSync.ts). */ blowOf?: (p: Pick<Player, 'level' | 'weapon'>) => number; hands?: Hands; /** What a player may show: here a program is told of it. */ signs?: readonly string[]; /** Which of what a player's powers show the others see. */ shows?: Pass; about?: (from: PlayerId, of: PlayerId, what: Messages['about']['y']) => void };
   id?: PlayerId;
   /** This player's own. */
   card: Card;

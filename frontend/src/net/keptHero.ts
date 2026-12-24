@@ -8,6 +8,7 @@ import { openParcel, packKept, roomBeside, takeHabits, worthTaking, type Parcel 
 import { readHeroAgain } from '../game/heroes.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import type { Card } from './messages.ts';
+import { type OpenSelf, become, giveBack, openSelf } from './openSelf.ts';
 import { net } from './role.ts';
 
 const KEY = 'crafty_kept_hero';
@@ -32,6 +33,8 @@ interface Met {
   sent: Record<string, string[]>;
   /** What each world here was played on from: a mark of how it stood each time it went to the server or came from it, the last first. */
   line: Record<string, string[]>;
+  /** Who its player was in the open worlds when it was last left here. */
+  self?: OpenSelf | null;
   /** Deleted on some device. */
   gone: Record<string, string>;
   /** Of a world that was played in two places at once: the other's, as it stands beside it here. */
@@ -55,12 +58,14 @@ const BEFORE = 'crafty_kept_heroes', HEROES = 4;
 const before = (): Record<string, Met> => { try { const v = JSON.parse(localStorage.getItem(BEFORE) ?? '{}') as Record<string, Met> | null; return v && typeof v === 'object' ? v : {}; } catch { return {}; } };
 function leave() {
   const m = met(), { [m?.hero ?? '']: _, ...others } = before();
-  if (m?.hero) try { localStorage.setItem(BEFORE, JSON.stringify(Object.fromEntries([...Object.entries(others), [m.hero, m]].slice(-HEROES)))); } catch { /* full: worlds may come twice */ }
+  if (m?.hero) try { localStorage.setItem(BEFORE, JSON.stringify(Object.fromEntries([...Object.entries(others), [m.hero, { ...m, self: openSelf() }]].slice(-HEROES)))); } catch { /* full: worlds may come twice */ }
   meet(null);
+  giveBack();
 }
 function enter(hero: string) {
   leave();
   const m = { ...nothingYet(hero), ...before()[hero] }, had = Object.keys(m.worlds).filter((id) => readWorld(id) !== null);
+  if (before()[hero]) become(m.self, true);
   // What was taken out of this browser while the hero was not open was not deleted by its player: it comes in again.
   return meet(had.length < Object.keys(m.worlds).length ? { ...m, rev: 0, worlds: Object.fromEntries(had.map((id) => [id, m.worlds[id]])) } : m);
 }
@@ -278,6 +283,7 @@ async function pull(signal?: AbortSignal): Promise<string[]> {
   for (const id of Object.keys(m.worlds)) if (!theirs.has(id) && (here(id) !== null || parcel.gone?.[id] !== undefined)) delete m.worlds[id];
   for (const id of Object.keys(m.line)) if (here(id) === null) delete m.line[id];
   for (const id of Object.keys(m.copies)) if (here(m.copies[id].id) === null) delete m.copies[id];
+  become(parcel.self, m.rev === 0 && !(m.hero in before()));
   if (isNew && changed.length) { takeHabits(parcel); readHeroAgain(); }
   if (!meet({ ...m, rev: save.rev, away, gone: parcel.gone ?? {}, sent: {} })) noRoom();
   cameIn.push(...changed);
@@ -327,7 +333,7 @@ async function push(): Promise<string[]> {
     for (;;) {
       now = Object.fromEntries(ids.slice(0, n).map((id) => [id, here(id) ?? '']));
       const line = Object.fromEntries(Object.entries(now).map(([id, as]) => [id, lineHere(m, id, as)]));
-      code = await packKept(ids.slice(0, n), { more, gone: Object.fromEntries(Object.entries(gone).filter(([id]) => !(id in now)).slice(-200)), was: { ...held, ...line } });
+      code = await packKept(ids.slice(0, n), { more, gone: Object.fromEntries(Object.entries(gone).filter(([id]) => !(id in now)).slice(-200)), was: { ...held, ...line }, self: openSelf() });
       if (code.length <= LONGEST) break;
       if (n === 1) throw new Refused('big');
       n = Math.max(1, Math.min(n - 1, Math.floor(n * LONGEST / code.length)));

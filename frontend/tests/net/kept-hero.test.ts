@@ -5,6 +5,7 @@ import { useOwnHero, chooseHero } from '../../src/game/heroes.ts';
 import { deleteWorld, listWorlds, readWorld, writeWorld, type WorldSave } from '../../src/game/worldSaves.ts';
 import { landWorlds, openParcel, packWorlds } from '../../src/game/worldCode.ts';
 import { net } from '../../src/net/role.ts';
+import { openWho } from '../../src/net/openSelf.ts';
 import { arriveWithHero, openHere, ownPasskey, stopAgent, syncNow, useKeptHero } from '../../src/net/keptHero.ts';
 
 class Store {
@@ -16,7 +17,7 @@ class Store {
   removeItem(k: string) { this.m.delete(k); }
   clear() { this.m.clear(); }
 }
-let phone: Store, tablet: Store, server: { rev: number; at: number; body: string }, lost: '' | 'answer' | 'load', clock = 0, asked: string[];
+let phone: Store, tablet: Store, server: { rev: number; at: number; body: string }, lost: '' | 'answer' | 'load', clock = 0, asked: string[], out = false;
 const on = (d: Store, playing: string | null = null) => { vi.stubGlobal('localStorage', d); useGameStore.setState({ gameStarted: playing !== null, _sessionWorldId: playing }); };
 const play = (id: string, level: number) => { const saved_at = new Date(1e12 + (clock += 1000)).toISOString(); writeWorld(id, { name: 'Foxholm', saved_at, is_owner: true }, { version: 1, saved_at, name: 'Foxholm', progression: { level, totalXP: 10 } } as unknown as WorldSave); };
 const levelOf = (w: unknown) => (w as { progression: { level: number } }).progression.level;
@@ -33,6 +34,7 @@ beforeEach(() => {
   net.home = null;
   vi.stubGlobal('fetch', async (_: string, { body }: { body: string }) => {
     const { op, from, body: code } = JSON.parse(body); asked.push(op);
+    if (op === 'about' && out) return Response.json({ signedIn: false });
     if (op === 'about') return Response.json({ signedIn: true, mark: 'one', rev: server.rev, at: server.at });
     if (op === 'ask') return Response.json({ ask: 'q', options: {} });
     if (op === 'open' || op === 'redeem' || op === 'make') return Response.json({ signedIn: true, mark: 'one', rev: server.rev, at: server.at });
@@ -170,6 +172,18 @@ describe('a kept hero', () => {
     await meetAt(phone);
     expect(levels()).toEqual([129]);
   });
+  it('is one player in the open worlds on every device, and leaves a borrowed one its own', async () => {
+    on(phone); play('a', 1); const who = openWho();
+    await meetAt(phone);
+    on(tablet); const owner = openWho();
+    await meetAt(tablet);
+    expect(openWho()).toBe(who);
+    out = true; await arriveWithHero(); out = false;
+    expect(openWho()).toBe(owner);
+    await meetAt(tablet); // nothing new on the server this time
+    expect(openWho()).toBe(who);
+  });
+
   it('says so where there is no room for its notes, and sends nothing over and over', async () => {
     on(phone); play('a', 1); await meetAt(phone);
     play('a', 2);

@@ -6,7 +6,7 @@ import type { Op } from './door.ts';
 import type { Env } from './env.ts';
 import { agentCall } from './agents.ts';
 import { fullAgain, PRICE } from './budget.ts';
-import { houseOf, heroOf, keepHero } from './keep.ts';
+import { houseOf, isKeeper, keepHero } from './keep.ts';
 import { isShut, pay, shut } from './purse.ts';
 
 export { Door } from './door.ts';
@@ -86,9 +86,7 @@ async function world(request: Request, env: Env): Promise<Response> {
   const on = new Request(url, request);
   on.headers.set('x-house', house);
   on.headers.set('x-payer', payer);
-  const hero = await heroOf(env, request);
-  on.headers.set('x-keeper', hero?.keeper ? 'yes' : 'no');
-  if (hero) on.headers.set('x-hero', hero.name); else on.headers.delete('x-hero');
+  on.headers.set('x-keeper', await isKeeper(env, request) ? 'yes' : 'no');
   return env.WORLDS.get(env.WORLDS.idFromName(place.world)).fetch(on);
 }
 

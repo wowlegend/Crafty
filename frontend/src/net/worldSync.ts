@@ -103,8 +103,8 @@ interface Deps {
   hands?: Hands;
   /** The world is open to strangers. */
   open?: boolean;
-  /** Something this player built there stands. */
-  built?: (() => void) | undefined;
+  /** So many blocks that this player put there stand. */
+  built?: ((n: number) => void) | undefined;
 }
 export function createWorldSync({ host, send, friends, mends, stands, hands, open = false, built }: Deps) {
   const store = useGameStore;
@@ -340,7 +340,7 @@ export function createWorldSync({ host, send, friends, mends, stands, hands, ope
       if (b === self()) {
         const back: Record<string, number> = {};
         const picked = cells.some(([k]) => owedCells.get(k)?.[0] === 0), no = cells.filter(([k, v]) => heardOf(k, v, back)).length;
-        if (!no && cells.some(([, v]) => v !== null && v > 0)) built?.();
+        if (!no) built?.(cells.filter(([, v]) => v).length - cells.filter(([, v]) => v === 0).length);
         if (Object.keys(back).length) repay(back);
         if (no && open) { notifyDenied('went-back'); if (picked) pickRefused(); } // with friends it is that one was quicker, which is there to see
       }

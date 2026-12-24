@@ -15,7 +15,7 @@ export type Placed = [key: string, block: number | null, whose: string];
 
 /** What the cells do not say and a sleep would lose: which day it is, how many new cells each household took in it, and who with something here has
  *  not built for an hour yet. */
-export interface Book { day: number; took: Record<string, number>; young: string[] }
+export interface Book { day: number; took: Record<string, number>; young: string[]; /** Their plots, by who. */ ground?: Record<string, string[]> }
 
 /** Nobody else's hand comes nearer than this to what somebody built, metres. */
 const KEEP_M = 3;
@@ -80,9 +80,10 @@ export function makeRules(cells: Iterable<Placed>, chests: Iterable<[key: string
     let mine = plots.get(whose);
     if (!mine) plots.set(whose, mine = new Set());
     if (mine.has(plot)) return;
-    if (mine.size >= (isNew(whose) && !oneHouse([...mine, plot]) ? NEW_PLOTS : PLOTS)) {
+    const fresh = isNew(whose), may = (all: string[]) => all.length <= (fresh ? NEW_PLOTS : PLOTS) || (fresh && oneHouse(all));
+    if (!may([...mine, plot])) {
       // What has become a house takes the place of a plot with a block or two on it.
-      const slight = solid(whose, plot) ? [...mine].find((p) => !solid(whose, p)) : undefined;
+      const slight = solid(whose, plot) ? [...mine].find((p) => !solid(whose, p) && may([...[...mine].filter((q) => q !== p), plot])) : undefined;
       if (slight === undefined) return;
       mine.delete(slight);
     }
@@ -97,6 +98,7 @@ export function makeRules(cells: Iterable<Placed>, chests: Iterable<[key: string
   }
 
   for (const [k, v, whose] of cells) { const b = v !== null && v > 0; hand.set(k, { whose, built: b, bare: b }); add(whose, 1); if (b) built(whose, k, 1); }
+  for (const [whose, its] of Object.entries(book?.ground ?? {})) for (const plot of its) if (stands.get(plot)?.has(whose)) claim(whose, plot);
   for (const [plot, , whose] of [...stands].flatMap(([p, on]) => [...on].map(([who, n]): [string, number, string] => [p, n, who])).sort((a, b) => b[1] - a[1])) claim(whose, plot);
 
   /** Take one change from what `whose` has left. */
@@ -157,7 +159,7 @@ export function makeRules(cells: Iterable<Placed>, chests: Iterable<[key: string
       for (const k of gone) { add(hand.get(k)!.whose, -1); hand.delete(k); dirty.add(k); }
       return gone;
     },
-    book: (): Book => { tookBy(''); return { day, took: Object.fromEntries(took), young: [...count].filter(([whose, n]) => n > 0 && isNew(whose)).map(([whose]) => whose) }; },
+    book: (): Book => { tookBy(''); const all = [...count].filter(([whose, n]) => n > 0 && isNew(whose)).map(([whose]) => whose); return { day, took: Object.fromEntries(took), young: all, ground: Object.fromEntries(all.flatMap((w) => (plots.get(w)?.size ? [[w, [...plots.get(w)!]]] : []))) }; },
     mayOpen(whose: string, key: string) {
       const of = owners.get(key);
       if (of !== undefined) return of === whose;
@@ -175,10 +177,11 @@ export function makeRules(cells: Iterable<Placed>, chests: Iterable<[key: string
       }
       return true;
     },
-    /** Whether what `whose` put there is theirs to keep. */
+    /** Whether what `whose` put there is theirs to keep; and whether it is a house's worth by now and is not. */
     keeps(whose: string, key: string) { const [x, , z] = cellKeyParts(key)!; return has(whose, plotOf(x, z)); },
-    /** Whether they have ground here with something of theirs on it. */
-    stands: (whose: string) => (plots.get(whose)?.size ?? 0) > 0,
+    loose(whose: string, key: string) { const [x, , z] = cellKeyParts(key)!, plot = plotOf(x, z); return solid(whose, plot) && !has(whose, plot); },
+    /** How much of theirs stands on their ground here, when there is a house among it. */
+    stands(whose: string) { const its = [...plots.get(whose) ?? []]; return its.some((p) => solid(whose, p)) ? its.reduce((n, p) => n + (stands.get(p)?.get(whose) ?? 0), 0) : 0; },
     /** What the hand that built at `key` built within `m` of it. */
     round(key: string, m: number) {
       const [x, y, z] = cellKeyParts(key)!, by = hand.get(key)?.whose, out: string[] = [];

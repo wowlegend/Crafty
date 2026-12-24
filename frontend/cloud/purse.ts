@@ -28,7 +28,8 @@ async function refill(env: Env, purse: Purse, usd: number) {
   let said;
   try { said = await env.HALLS.get(env.HALLS.idFromName('open')).share(purse, more, tell, who); } catch (err) { // nobody can count it now: nothing is spent for a moment
     console.error('a purse was not reached', err);
-    shut(purse, '', 2000);
+    // Who is known here and has money in hand goes on; who was asked about waits.
+    if (more) shut(purse, '', 2000); else for (const house of who) shut(purse, house, 2000);
     return;
   }
   const { ok, over } = said;

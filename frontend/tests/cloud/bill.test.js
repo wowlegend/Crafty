@@ -182,4 +182,6 @@ it('strangers who play a month away leave friends and kept heroes theirs', () =>
   expect(['worlds', 'agents', 'friends', 'heroes'].map((k) => B.spent(used, k, now))).toEqual([true, true, false, false]);
   for (const k of ['friends', 'heroes']) used = B.count(used, k, 0.9, now - 1);
   expect(['worlds', 'friends', 'heroes'].map((k) => B.spent(used, k, now))).toEqual([true, false, false]);
+  for (let day = 0; day < 20; day++) { if (!B.spent(used, 'heroes', now)) used = B.count(used, 'heroes', 1.5, now); now += 86_400_000 / 24; }
+  expect(['heroes', 'friends'].map((k) => B.spent(used, k, now)), 'and heroes leave friends theirs').toEqual([true, false]);
 });

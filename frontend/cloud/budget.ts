@@ -14,7 +14,7 @@ export type Purse = 'worlds' | 'agents' | 'heroes' | 'friends';
 /** The most each may spend in a day, and all of them in a month. */
 export const DAY_USD: Record<Purse, number> = { worlds: 4.5, agents: 1, heroes: 1.5, friends: 1 };
 export const MONTH_USD = 50;
-/** Of a month, what the open worlds and their agents leave to those who play with friends or keep a hero: strangers' play closes nothing of theirs. */
+/** Of a month, what all others leave to those who play with friends or keep a hero: strangers' play closes nothing of theirs. */
 export const KEPT_USD: Partial<Record<Purse, number>> = { friends: 10, heroes: 12 };
 /** The most of a purse's day that goes to one household (of the agents', to one key): of the worlds', some thirty hours of play for eight. */
 export const HOUSE_USD: Record<Purse, number> = { worlds: 0.2, agents: 0.05, heroes: 0.3, friends: 0.1 };
@@ -57,8 +57,8 @@ export const dayOf = (now: number) => new Date(now).toISOString().slice(0, 10);
 const PURSES = Object.keys(DAY_USD) as Purse[];
 /** What a purse has spent this month, and what all have. */
 const inMonth = (u: Used, p: Purse) => (u.past[p] ?? 0) + (u.usd[p] ?? 0), total = (u: Used) => PURSES.reduce((sum, p) => sum + inMonth(u, p), 0);
-/** Whether the month is over for a purse. */
-const monthIsSpent = (u: Used, purse: Purse) => total(u) + (KEPT_USD[purse] ? 0 : PURSES.reduce((sum, p) => sum + Math.max(0, (KEPT_USD[p] ?? 0) - inMonth(u, p)), 0)) >= MONTH_USD;
+/** Whether the month is over for a purse: each leaves the others what is kept for them. */
+const monthIsSpent = (u: Used, purse: Purse) => total(u) + PURSES.reduce((sum, p) => sum + (p === purse ? 0 : Math.max(0, (KEPT_USD[p] ?? 0) - inMonth(u, p))), 0) >= MONTH_USD;
 export function today(kept: Used | undefined, now: number): Used {
   const day = dayOf(now), used = kept?.past ? kept : undefined; // one from before it was counted by purse says nothing: only friends had met by then
   if (used?.day === day) return used;

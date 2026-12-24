@@ -400,3 +400,15 @@ it('one address that many servers answer has its part once', async () => {
   expect(usd().friends).toBeLessThan(B.HOUSE_USD.friends * 1.6);
   expect(await servers[7].pay(s.env, 'friends', 1e-4, 'quiet')).toBe(true);
 });
+
+it('when the hall is out of reach only who is new to a server waits', async () => {
+  const known = await import('../../cloud/purse.ts'), { HALLS } = s.env, log = console.error;
+  await known.pay(s.env, 'friends', 1e-6, 'old');
+  console.error = () => {};
+  s.env.HALLS = { ...HALLS, idFromName: (n) => HALLS.idFromName(n), get: () => ({ share: async () => { throw new Error('away'); } }) };
+  expect(await known.pay(s.env, 'friends', 1e-6, 'new')).toBe(false);
+  expect(await known.pay(s.env, 'friends', 1e-6, 'old')).toBe(true);
+  Object.assign(s.env, { HALLS }); console.error = log;
+  await pass(2100);
+  expect(await known.pay(s.env, 'friends', 1e-6, 'new')).toBe(true);
+});

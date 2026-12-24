@@ -24,7 +24,8 @@ export const blowsOf = (s: GameState, here: readonly Partial<Pick<Player, 'self'
   here.reduce((n, p) => n + (p.self !== false ? playerBlow(s) : getWeaponBaseDamage(p.weapon) + levelAttributes(p.level ?? 1).strength * 1.5), 0) / Math.max(1, here.length) / FIRST_BLOW;
 
 /** The highest level a person comes to, for one that nobody can check; and this near the Hearth somebody has to do with its night, metres. */
-const HIGHEST = 30, NEAR_M = 60;
+const HIGHEST = 30;
+export const NEAR_M = 60;
 /** The light blow of somebody whose page only says what they are. */
 export const toldBlow = (p: Partial<Pick<Player, 'level' | 'weapon'>>) => getWeaponBaseDamage(p.weapon) + levelAttributes(Math.min(HIGHEST, p.level ?? 1)).strength * 1.5;
 /** Strangers, met as one: the blow is the middle one of theirs who stand by the Hearth (`from` it), so that no one of them, who may say anything of themselves,

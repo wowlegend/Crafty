@@ -92,6 +92,22 @@ describe('what strangers may do to a world', () => {
       expect(r.round(cells[0], 4).length).toBeGreaterThan(20);
     }
   });
+  it('gives a newcomer sixteen plots in one place and no more, and a house back whole from a world that slept', () => {
+    let now = 0;
+    const land = surfaceBlockAt(300, 300).surfaceY + 3, cell = (px: number, pz: number, i: number) => `${300 + px * 8 + (i % 4)}_${land + (i >> 2)}_${300 + pz * 8}`;
+    const lay = (r: ReturnType<typeof makeRules>, who: string, px: number, pz: number, n: number) => { const c = Array.from({ length: n }, (_, i) => cell(px, pz, i)); r.dug(who, c.map((k) => [k, 3])); return c; };
+    const eve = makeRules([], [], () => now);
+    for (let i = 0; i < 16; i++) lay(eve, 'eve', i % 4, i >> 2, 1);
+    let far = 0;
+    for (let i = 0; i < 16; i++) if (eve.keeps('eve', lay(eve, 'eve', 20 + i * 3, 0, 12)[0])) far += 1;
+    expect(far).toBeLessThanOrEqual(1);
+    const kid = makeRules([], [], () => now), all: string[] = [];
+    for (let i = 0; i < 9; i++) all.push(...lay(kid, 'kid', i % 3, i >> 2, 13));
+    const hut = lay(kid, 'kid', 30, 0, 70), held = all.filter((k) => kid.keeps('kid', k)).length;
+    const woke = makeRules([...all, ...hut].map((k): Placed => [k, 3, 'kid']), [], () => now, { book: JSON.parse(JSON.stringify(kid.book())) });
+    expect([held, all.filter((k) => woke.keeps('kid', k)).length]).toEqual([all.length, all.length]);
+  });
+
   it('lets nobody wall the village in, or anybody out of it: not one who has built for an hour, not five new names, not a hundred', () => {
     for (const names of [1, 5, 100]) {
       let now = 0, asks = 0;

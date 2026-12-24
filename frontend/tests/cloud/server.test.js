@@ -128,7 +128,7 @@ it('whom the keeper of the site reports is out at once, with what they built, an
   s.env.KEEPER = mark;
   const keeper = await s.come('198.51.100.9', who(1), { cookie: mine.cookie }), other = await s.come('198.51.100.8', who(2)), eve = await s.come('203.0.113.7', who(3));
   await pass(1000, [keeper, other, eve]);
-  const o = s.env.WORLDS.objects.get('open-1'), [k, a, e] = [1, 2, 3].map((n) => String(row('open-1', `SELECT id FROM people WHERE key ${n === 1 ? "LIKE 'hero-%'" : `= '${who(n)}'`}`)[0].id)), { game } = s;
+  const o = s.env.WORLDS.objects.get('open-1'), [k, a, e] = [1, 2, 3].map((n) => String(row('open-1', `SELECT id FROM people WHERE key = '${who(n)}'`)[0].id)), { game } = s;
   const world = game().last;
   for (let i = 0; i < 20; i++) { world.blocks.set(`${100 + i}_40_100`, 3); world.rules.dug(e, [[`${100 + i}_40_100`, 3]]); }
   await pass(11_000, [keeper, other, eve]);
@@ -185,21 +185,6 @@ it('three who want somebody gone send them out for a day, and what they built st
   for (let i = 0; i < 3; i++) world.report(id(i), id(9));
   await pass(13_000, all);
   expect([kid.ws.open, row('open-1', 'SELECT count(*) AS n FROM cells')[0].n]).toEqual([false, 20]);
-});
-
-it('who keeps their hero is the same player in an open world on every device, with what they built before', async () => {
-  globalThis.fetch = (url, init) => s.ask(new URL(url).pathname, init, '198.51.100.9');
-  const phone = device(s.AT);
-  const first = await s.come('198.51.100.9', who(1)); await pass(1000, [first]);
-  const [{ id }] = row('open-1', 'SELECT id FROM people');
-  first.leave(); await pass(1000);
-  await phone.make();
-  const again = await s.come('198.51.100.9', who(1), { cookie: phone.cookie }); await pass(1000, [again]); again.leave(); await pass(1000);
-  const tablet = await s.come('203.0.113.7', who(2), { cookie: phone.cookie }); await pass(1000, [tablet]);
-  expect(row('open-1', 'SELECT id FROM people')).toEqual([{ id }]);
-  // And nobody says of themselves that they are somebody's hero.
-  const [{ key }] = row('open-1', 'SELECT key FROM people'), liar = await s.come('203.0.113.9', key); await pass(1000, [tablet, liar]);
-  expect(liar.ws.open).toBe(false);
 });
 
 it('an agent that only ever leaves pays for it itself', async () => {
