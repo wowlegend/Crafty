@@ -42,7 +42,7 @@ import { sealShapes } from './mend/Seal.tsx';
 import { skullShapes } from './maps/skull.ts';
 import { ringShapes } from './mend/RingView.tsx';
 import { hasPower } from './powers.ts';
-import { Journey, MissionCard, MissionObjective, SeaMapButton } from './hud.tsx';
+import { Journey, MissionCard, MissionObjective, SeaMapButton, ToldLine } from './hud.tsx';
 import { overdue } from './shot.ts';
 import { goalOf } from '../game/road.ts';
 import { mended } from '../game/story.ts';
@@ -241,7 +241,7 @@ const voicesByPlace = () => makeVoicesNear([
     const run = missionRuns()[id], c = run?.middle();
     return c ? Math.min(...players().map((p) => Math.hypot(p.x - c.x, p.z - c.z))) - (run?.wake ?? WAKE_M) : Infinity;
   } })),
-  { voices: STAR_VOICES, off: () => (GameMethods.mission?.secrets.stars.near().length ? 0 : Infinity) },
+  { voices: STAR_VOICES, off: () => (GameMethods.mission?.secrets.stars.near().length || GameMethods.mission?.secrets.bow.near().length ? 0 : Infinity) },
   { voices: secretVoices, off: () => { const p = me(); return Math.min(Infinity, ...(GameMethods.mission?.secrets.near() ?? []).map((s) => Math.hypot(p.x - s.x, p.z - s.z))) - STATUE_M; } },
 ]);
 
@@ -274,7 +274,7 @@ export function installMissions() {
   });
   GameMethods.mission = door;
   GameMethods.hasPower = hasPower;
-  store.setState({ missionViews: { Card: MissionCard, Journey, Objective: MissionObjective, Scene: MissionScene, SeaMap: SeaMapButton, Rift: RiftLine, Giant: GiantBar, open: (s) => worldHears('missions') && !!(s.missionHere && missionRuns()[s.missionHere]?.goal?.()), leaving: (s) => worldHears('missions') && !!(s.missionHere && missionRuns()[s.missionHere]?.leaving?.()) } });
+  store.setState({ missionViews: { Card: MissionCard, Told: ToldLine, Journey, Objective: MissionObjective, Scene: MissionScene, SeaMap: SeaMapButton, Rift: RiftLine, Giant: GiantBar, open: (s) => worldHears('missions') && !!(s.missionHere && missionRuns()[s.missionHere]?.goal?.()), leaving: (s) => worldHears('missions') && !!(s.missionHere && missionRuns()[s.missionHere]?.leaving?.()) } });
   let loadedAt = store.getState().worldLoadedAt;
   reset();
   store.subscribe((s, prev) => {

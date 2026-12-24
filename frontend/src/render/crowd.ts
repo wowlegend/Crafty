@@ -2,7 +2,7 @@
 // a picture to send, its material a card to check, its shape drawn again for each of the sun's maps. Here every body's bones and
 // what the fight writes on it go into one buffer, sent once a frame, and a kind draws all of its bodies at once
 // (crowdNodeMaterial.ts reads them). The meshes the game made stay where they were, unseen, as what the fight writes on.
-import { DataTexture, Frustum, InstancedBufferGeometry, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, Sphere, SRGBColorSpace, type Camera, type MeshStandardMaterial, type Object3D, type PerspectiveCamera, type Scene } from 'three';
+import { BufferAttribute, DataTexture, Frustum, InstancedBufferGeometry, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, Sphere, SRGBColorSpace, type Camera, type MeshStandardMaterial, type Object3D, type PerspectiveCamera, type Scene } from 'three';
 import type { RimUniforms } from './characterStyle.ts';
 import { BODIES, BODY, BONES, BONES_AT, CrowdNodeMaterial, crowdNumbers } from './crowdNodeMaterial.ts';
 import { crowdMembers, type CrowdMember } from './crowdMembers.ts';
@@ -58,11 +58,15 @@ export class Crowd {
     if (kind) return kind;
     const shape = new InstancedBufferGeometry(), ranges = geometry.userData.ranges as { near: [number, number]; far: [number, number] } | undefined;
     for (const name of Object.keys(geometry.attributes)) shape.setAttribute(name, geometry.attributes[name]!);
+    // One without a colour of its own wears white, and one without fur is asked for its tufts' ends all the same: they share the others' program.
+    if (!shape.attributes.color) shape.setAttribute('color', new BufferAttribute(new Uint16Array(geometry.attributes.position!.count * 4).fill(65535), 4, true));
     shape.setIndex(geometry.index);
     shape.instanceCount = 0; // three itself draws none of it (pieces.ts)
     const worn = new CrowdNodeMaterial();
     for (const k of ['map', 'normalMap', 'aoMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'side', 'alphaTest', 'vertexColors', 'roughness', 'metalness'] as const) (worn as unknown as Record<string, unknown>)[k] = material[k];
     worn.emissiveMap ??= WHITE;
+    worn.vertexColors = true;
+    worn.alphaTest ||= 0.01;
     worn.normalScale.copy(material.normalScale);
     worn.emissive.set(1, 1, 1);
     const near = ranges?.near ?? [0, geometry.index!.count], far = ranges?.far ?? near;

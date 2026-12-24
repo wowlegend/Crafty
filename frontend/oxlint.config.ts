@@ -73,6 +73,12 @@ const GAME = [
     selector: "JSXOpeningElement[name.name!='primitive'] > JSXAttribute[name.name='dispose']",
     message: 'leave dispose out: shared geometry and materials are safe without it, and with it the graphics card never lets go of the mesh',
   },
+  // The offline copy answers a file under a name that never changes with the one it has: the ground, the leaves, the stone and the Rift were drawn with
+  // the last version's sheets on the first visit after an update.
+  {
+    selector: 'CallExpression > Literal[value=/^\\/.*\\.(avif|webp|png|jpg|bin)$/], CallExpression > TemplateLiteral > TemplateElement[value.raw=/\\.(avif|webp|png|jpg|bin)$/]',
+    message: "import the file with '?url' (or import.meta.glob) from beside its code: its name then changes with what is in it",
+  },
   // Light that comes and goes more than three times a second can set off a fit: a fuse drew new light every frame, a ghost ship and a warning
   // on the ground blinked four to six times a second. On a clock of ms 0.0189 is three a second, on one of seconds 18.8.
   {
@@ -88,7 +94,7 @@ const GAME = [
   // Eight frames of a film threw: three moves the ears by a time of the page's clock, which had been set back.
   {
     selector: "CallExpression[callee.property.name='linearRampToValueAtTime'], NewExpression[callee.property.name='AudioListener'], NewExpression[callee.name='AudioListener']",
-    message: "use glide() or makeEar() (src/audio/glide.ts), which start from now and never say a time before it: that throws in the middle of a frame",
+    message: "use glide(), makeEar() or, for a sound just made, course() (src/audio/glide.ts), which start from now and never say a time before it: that throws in the middle of a frame",
   },
   // A --ui-* colour is three bare numbers, so rgba(var(--ui-x), 0.5) is invalid CSS and the browser drops the whole line in silence.
   {

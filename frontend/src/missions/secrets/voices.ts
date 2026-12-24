@@ -144,7 +144,7 @@ export const VOICES = {
   },
 } satisfies Voices;
 
-/** A star that falls, and one that is taken: heard wherever it comes down, so made on a night that has one in sight. */
+/** A star that falls, one that is taken, and a rainbow's own scale: heard wherever they are, so made once one is in sight. */
 export const STAR_VOICES = {
   // A star on its way down: air torn along a long line, falling in pitch, bells caught in it.
   starFall: (ctx) => {
@@ -164,5 +164,14 @@ export const STAR_VOICES = {
       const u = t - i * 0.085;
       return u < 0 ? sum : sum + (Math.sin(tones[i]!(f)) + 0.3 * Math.sin(over[i]!(f * 2.76)) * Math.exp(-u * 9)) * Math.exp(-u * (i === 4 ? 2.4 : 6)) * Math.min(1, u * 400) * 0.2;
     }, 0));
+  },
+  // One colour of a rainbow under whoever rides it: a glass bowl struck and left to ring, a breath of air in it.
+  bowNote: (ctx) => {
+    const tones = [1, 2.003, 3.01, 5.43].map(() => makePhaseAccumulator(ctx.sampleRate));
+    let air = 0;
+    return synth(ctx, 2.4, (t) => {
+      air += (noise() - air) * 0.2;
+      return ([1, 2.003, 3.01, 5.43].reduce((sum, r, i) => sum + Math.sin(tones[i]!(392 * r)) * Math.exp(-t * (1.5 + i * 1.6)) / (i * 1.5 + 1), 0) * 0.42 + air * 0.3 * Math.exp(-t * 7)) * Math.min(1, t * 90) * 0.7;
+    });
   },
 } satisfies Voices;

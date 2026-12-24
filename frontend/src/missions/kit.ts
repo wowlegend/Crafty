@@ -165,8 +165,10 @@ export function missionKit<Story extends object, Site extends Placed, Event exte
     if (after === before) return;
     answering = true;
     try {
-      // Kept as it is read, with all that it proves: whoever asks for a power asks the record itself (travel/gear.ts).
-      setState({ missions: { ...getState().missions, [id]: sanitize(after as Unread<Story>) } });
+      // Kept as it is read, with all that it proves: whoever asks for a power asks the record itself (travel/gear.ts). What a newer game wrote in it
+      // rides along (game/newerSave.ts).
+      const { missions } = getState();
+      setState({ missions: { ...missions, [id]: { ...missions?.[id], ...sanitize(after as Unread<Story>) } } });
       kit.changed();
     } finally { answering = false; }
   });

@@ -1,5 +1,6 @@
 // talk.js — the talk verb: G on a keyboard, the prompt itself on touch (ui/hud/ActPrompt.jsx). One routine for both, so a
 // tablet reaches every villager a keyboard does.
+import type { Camera } from 'three';
 import { mobsQuery } from '../ecs/world.ts';
 import type { Mob } from '../ecs/entity.ts';
 import type { GameState, ShrineKey } from '../store/gameState.ts';
@@ -22,7 +23,9 @@ import { goalOf } from '../game/road.ts';
 import { roadLine } from '../world/roadLine.ts';
 import { inSession, leadsWorld, worldHears } from '../net/role.ts';
 import type { Flat } from '../types/place.ts';
-import { chestInReach } from '../game/chestBoard.ts';
+import { chestInReach, nearestChest } from '../game/chestBoard.ts';
+import { setActive } from './inputState.ts';
+import { isTouchDevice } from './touchDevice.ts';
 import { chunkOf } from '../world/chunkLayout.ts';
 
 /** How near a villager must stand, in metres on the ground plane, to be talked to. */
@@ -119,7 +122,7 @@ export function talkToNearest(store: GameState): Told | null {
   if (GameMethods.ship?.steering() && GameMethods.ship.use()) return 'ship';
   if (GameMethods.mission?.use()) return 'mission';
   if (GameMethods.ship?.use()) return 'ship';
-  if (store.coach) return null; // a new player's first fight: nobody stops to chat
+  if (store.coach) return store.openNearbyChest?.() ? 'chest' : null; // a new player's first fight: nobody stops to chat
   const at = playerPoint(store.gameCamera?.position); // the body's: a form's camera is behind it
   const villager = at ? nearestVillager(at.x, at.z) : null;
   if (!villager) {
@@ -177,11 +180,11 @@ export function actNear(store: GameState): Offer | null {
   if (line) return { act: line.slice('act.'.length), line };
   if (store.callStone) return { act: 'stone', line: 'rematch.ask', vars: { boss: store.callStone.name, n: store.callStone.tier } };
   if (store.shipState) return { act: 'ship', line: `ship.word.${store.shipState}` };
-  if (store.coach) return null;
+  if (store.coach) return chestInReach(store.treasureChestsList, store.playerPosition) ? { act: 'chest' } : null;
   const v = nearestVillager(p.x, p.z);
   if (v) return { act: 'talk', role: v.role, who: v.npcName };
   if (chestInReach(store.treasureChestsList, store.playerPosition)) return { act: 'chest' };
-  if (unlitShrineNear(p.x, p.z, store.litShrines)) return { act: 'hold' };
+  if (!store.shrineHold && unlitShrineNear(p.x, p.z, store.litShrines)) return { act: 'hold' };
   return store.fishPrompt ? { act: 'fish' } : null;
 }
 
@@ -196,4 +199,30 @@ export function talk(store: GameState): Told | null {
   const result = talkToNearest(store);
   if (!result) notifyDenied('no-talk');
   return result;
+}
+
+/** A mission's things that the button takes too. Not a mirror: the spell it throws turns whichever mirror is aimed at. */
+const HANDS = new Set(['hoard', 'glass', 'captain', 'hand']);
+/** What is ahead has to be this near the middle of the view, as the cosine of an angle on the ground plane; what is underfoot is ahead anyway. */
+const AHEAD = 0.72, UNDERFOOT_M = 1.4;
+/**
+ * The second button on what the talk key would open or greet, where the player looks at it: a chest, a neighbour, a mission's own chest. A
+ * press meant for a chest once put blocks of grass on it, eight in a row, and the chest never said why (playtest, 24 Dec 2026). True when it was that.
+ */
+export function takeAhead(store: GameState, camera: Camera): boolean {
+  const near = actNear(store), p = playerPoint(null);
+  if (!near || !p || (store.coach && near.act !== 'chest')) return false;
+  let at: Flat | null = null;
+  if (near.act === 'chest') { const c = nearestChest(store.treasureChestsList, p); at = c && { x: c.position[0], z: c.position[2] }; }
+  else if (near.act === 'talk') at = nearestVillager(p.x, p.z)?.position ?? null;
+  else if (!HANDS.has(near.act)) return false; // a fire, a shrine's fight, a way to travel: those are asked for by their own key
+  if (at) {
+    // Where the camera looks, read off its matrix: this file comes with the title, which waits for no three.
+    camera.updateWorldMatrix(true, false);
+    const m = camera.matrixWorld.elements, wx = -m[8], wz = -m[10];
+    const dx = at.x - p.x, dz = at.z - p.z, far = Math.hypot(dx, dz), flat = Math.hypot(wx, wz) || 1;
+    if (far > UNDERFOOT_M && (dx * wx + dz * wz) / (far * flat) < AHEAD) return false;
+  }
+  if (talkOpenedPanel(talk(store)) && isTouchDevice()) setActive(false);
+  return true;
 }

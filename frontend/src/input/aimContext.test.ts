@@ -38,11 +38,14 @@ describe('a click at a monster down a slope or up a wall', () => {
 
   it('is the ground\'s where the ground is nearer, where the player looks past it, and where nothing may hurt it', () => {
     stand(37, -5);
-    expect(click(-0.6, 4)).toEqual(['place', 'mine']);
-    expect(click(0, 7.5)).toEqual(['place', 'mine']);
+    expect(click(-0.6, 4)).toEqual(['cast', 'mine']);
+    expect(click(0, 7.5)).toEqual(['cast', 'mine']);
+    useGameStore.setState({ building: 1 });
+    expect(click(-0.6, 4), 'with a block in hand').toEqual(['place', 'mine']);
     ecs.remove(mobsQuery.entities[0]);
     stand(37, -5, { isNPC: true });
     expect(click(-0.6, 7.5)).toEqual(['place', 'mine']);
+    useGameStore.setState({ building: 0 });
   });
 });
 
@@ -74,6 +77,6 @@ describe('a click at a friend in a friendly battle', () => {
     friendAt({ x: 0, y: 40, z: -9 });
     expect(routeMouseVerb(0, aim())).toBe('mine');
     net.rivals = null;
-    expect([routeMouseVerb(0, aim()), routeMouseVerb(2, aim()), reticleState(aim())]).toEqual(['mine', 'place', 'mine']);
+    expect([routeMouseVerb(0, aim()), routeMouseVerb(2, aim()), reticleState(aim())]).toEqual(['mine', 'cast', 'mine']);
   });
 });

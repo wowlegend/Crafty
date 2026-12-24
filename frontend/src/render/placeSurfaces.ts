@@ -4,9 +4,11 @@ import * as THREE from 'three';
 import { askAgain, untilItComes } from '../utils/askAgain.ts';
 import { dataCopy, letGo } from './letGo.ts';
 import { packArray } from './packPictures.ts';
+import color from './surfaces/places.color.avif?url';
+import relief from './surfaces/places.relief.avif?url';
 
 const LAYERS = 10;
-const base = import.meta.env.BASE_URL;
+const FILES = { color, relief };
 
 function strip(data: Uint8ClampedArray | Uint8Array, side: number, colour: boolean) {
   const t = new THREE.DataArrayTexture(data as Uint8Array<ArrayBuffer>, side, side, LAYERS);
@@ -28,7 +30,7 @@ const waiting = new Set<() => void>();
 let asked = false;
 
 async function pixels(name: 'color' | 'relief') {
-  const res = await fetch(`${base}surfaces/places.${name}.avif`);
+  const res = await fetch(FILES[name]);
   if (!res.ok) throw new Error(`${res.status}`);
   const bitmap = await createImageBitmap(await res.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
   const { width, height } = bitmap;

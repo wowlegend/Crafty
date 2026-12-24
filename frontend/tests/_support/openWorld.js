@@ -77,7 +77,7 @@ export async function openWorld(names, { seed = 7, delay = 30, night = false, la
     /** What a page has said to the server. */
     told: (p) => sockets.get(p.page),
     server: {
-      S,
+      S, world, store: game.store.useGameStore,
       mobs: () => game.ecs.mobsQuery.entities,
       mob: (id) => game.ecs.mobsQuery.entities.find((e) => e.id === id && e.health > 0),
       /** The land bare of monsters, and one of `type` at (x, z). */

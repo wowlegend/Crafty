@@ -41,7 +41,7 @@ const run = (seq) => seq.map((e) => { wheel(e); return slot(); });
 const from = (i) => act(() => { useGameStore.setState({ selectedBlock: HOTBAR_BLOCKS[i] }); });
 
 beforeEach(() => {
-  useGameStore.setState({ selectedBlock: HOTBAR_BLOCKS[0], gameStarted: true, isAlive: true, showInventory: false });
+  useGameStore.setState({ selectedBlock: HOTBAR_BLOCKS[0], building: 1, gameStarted: true, isAlive: true, showInventory: false });
   setActive(true);
   renderHook(() => useInputManager(true));
 });
@@ -63,6 +63,12 @@ describe('one slot per notch, on every wheel', () => {
     expect({ windowsSlow, windowsFast, firefoxLines, macSlow, macReverse }).toEqual({
       windowsSlow: [1, 2, 3, 2], windowsFast: [1, 2, 3, 2], firefoxLines: [1, 2], macSlow: [1, 2, 3], macReverse: [1, 0],
     });
+  });
+
+  it('with the block on the belt the first notch takes it in hand and moves nothing', () => {
+    from(0);
+    act(() => { useGameStore.setState({ building: 0 }); });
+    expect(run([{ deltaY: 100, gap: 300 }, { deltaY: 100, gap: 300 }])).toEqual([0, 1]);
   });
 
   it('a trackpad swipe moves one or two slots, not one per event, momentum tail and all', () => {

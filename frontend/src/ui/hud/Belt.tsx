@@ -8,25 +8,31 @@ import { useShallow } from 'zustand/react/shallow';
 import { xpForLevel } from '../../game/progression.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { useT } from '../../i18n/i18n.ts';
-import { Slot, Icon, BlockIcon, SpellRing } from '../primitives/index.ts';
+import { Slot, Icon, BlockIcon, Key, SpellRing } from '../primitives/index.ts';
+import { usePad } from '../../input/pad.ts';
 import { BLOCK_TYPES, HOTBAR_BLOCKS } from '../../world/Blocks.js';
 import { itemName, type BlockKey } from '../menu/names.ts';
 import { spellGlyph } from '../../input/spellPicker.js';
 import { useHudMode } from '../hudLayout.ts';
 import { onTap } from '../../input/touchTap.ts';
 
-/** The block's name, for a moment after the hand changes. */
-function BlockName({ type }: { type: string }) {
-  const t = useT();
-  const first = useRef<string | null>(type);
+/** The block's name, for a moment after the hand changes; and with keys or a pad, which button places it and which puts it back. */
+function BlockName({ type, building, keys }: { type: string; building: boolean; keys: boolean }) {
+  const t = useT(), pad = usePad();
+  const held = building || !keys ? type : null, first = useRef<string | null>(held);
   const [name, setName] = useState<string | null>(null);
   useEffect(() => {
-    if (first.current === type) return;
+    if (first.current === held) return;
     first.current = null;
-    setName(type);
-  }, [type]);
+    setName(held);
+  }, [held]);
   if (!name) return null;
-  return <div key={name} className="belt-name halo">{itemName(t, name)}</div>;
+  return (
+    <div key={name} className="belt-name halo" data-testid="belt-name">
+      {itemName(t, name)}
+      {keys && <small><Key>{'RMB'}</Key>{t('belt.place')}{!pad && <><Key>{'C'}</Key>{t('belt.stow')}</>}</small>}
+    </div>
+  );
 }
 
 function SpellInHand() {
@@ -50,17 +56,17 @@ function Level() {
 export const Belt = React.memo(() => {
   const t = useT();
   const keys = useHudMode() === 'keys';
-  const held = useGameStore((s) => s.selectedBlock), blocks = useGameStore((s) => s.inventory?.blocks);
+  const held = useGameStore((s) => s.selectedBlock), building = useGameStore((s) => s.building > 0), blocks = useGameStore((s) => s.inventory?.blocks);
   return (
-    <div data-hud-interactive data-testid="hotbar" className="belt">
-      <BlockName type={held} />
+    <div data-hud-interactive data-testid="hotbar" className="belt" data-stowed={(keys && !building) || undefined}>
+      <BlockName type={held} building={building} keys={keys} />
       <Level />
       <div className="belt-slots">
         {(HOTBAR_BLOCKS as BlockKey[]).map((type) => {
           if (!BLOCK_TYPES[type]) return null;
           const n = blocks?.[type] || 0;
           return (
-            <Slot key={type} selected={held === type} className="belt-slot" data-hotbar-block={type} data-empty={n <= 0}
+            <Slot key={type} selected={(building || !keys) && held === type} className="belt-slot" data-hotbar-block={type} data-empty={n <= 0}
               title={`${itemName(t, type)} (${n})`} {...onTap(() => useGameStore.getState().setSelectedBlock(type))}>
               <BlockIcon type={type} size={32} />
               <span data-hotbar-count className={`belt-n num halo ${n > 0 ? '' : 'text-text-muted'}`}>{n > 999 ? '999+' : n}</span>

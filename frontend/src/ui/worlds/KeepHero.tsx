@@ -4,7 +4,7 @@ import { useT, type Line } from '../../i18n/i18n.ts';
 import { useGameStore } from '../../store/useGameStore.tsx';
 import { nameText } from '../../net/names.ts';
 import { readCard } from '../../net/card.ts';
-import { agentKey, bringOlder, deviceCode, forgetHero, hasPasskeys, heroMark, keepHere, lookUp, olderSaves, openHere, othersOut, ownPasskey, signOut, stopAgent, useKeptHero, writtenCode } from '../../net/keptHero.ts';
+import { agentKey, bringOlder, deviceCode, forgetHero, hasPasskeys, heroMark, keepHere, lookUp, olderSaves, openHere, othersOut, ownPasskey, problemTold, signOut, stopAgent, useKeptHero, writtenCode } from '../../net/keptHero.ts';
 import { lastPlayedText } from '../lastPlayed.ts';
 import { Button, Icon } from '../primitives/index.ts';
 
@@ -14,11 +14,12 @@ type Now = 'code' | 'more' | 'others' | 'forget' | { shown: string; what: 'hero.
 
 export function KeepHero({ say, onCame }: { say: Say; onCame: (ids: string[]) => void }) {
   const t = useT();
-  const { state, at, agent, problem, short } = useKeptHero(), [card] = useState(readCard), locale = useGameStore((s) => s.locale) || 'en';
-  const [now, setNow] = useState<Now>(null), [busy, setBusy] = useState(false), [code, setCode] = useState(''), [byCode, setByCode] = useState(false);
+  const { state, at, agent, byCode, problem, short } = useKeptHero(), [card] = useState(readCard), locale = useGameStore((s) => s.locale) || 'en';
+  const [now, setNow] = useState<Now>(null), [busy, setBusy] = useState(false), [code, setCode] = useState('');
   const arrived = useRef(onCame);
   arrived.current = onCame;
   useEffect(() => { void lookUp().then((ids) => { if (ids.length) arrived.current(ids); }); }, []);
+  useEffect(() => problemTold, []);
   useEffect(() => { if (problem) say(false, `hero.why.${problem}`); }, [problem, say]);
   if (!state || state === 'none') return null;
 
@@ -48,7 +49,7 @@ export function KeepHero({ say, onCame }: { say: Say; onCame: (ids: string[]) =>
     </>
   );
   else if (now === 'code') what = (
-    <form className="world-name" onSubmit={(e) => { e.preventDefault(); act(() => openHere(code), (ids) => { setByCode(true); came(ids); }); }}>
+    <form className="world-name" onSubmit={(e) => { e.preventDefault(); act(() => openHere(code), came); }}>
       <input autoFocus className="field" type="text" autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={40} aria-label={t('hero.code')} placeholder={t('hero.code')} data-testid="hero-code-field" value={code} onChange={(e) => setCode(e.target.value)} />
       <Button type="submit" disabled={busy || code.trim().length < 8} data-testid="hero-open">{t('hero.open')}</Button>
       <Button variant="ghost" onClick={() => setNow(null)}>{t('worlds.cancel')}</Button>
@@ -67,7 +68,7 @@ export function KeepHero({ say, onCame }: { say: Say; onCame: (ids: string[]) =>
   else what = (
     <>
       <p><b>{t('hero.kept')}</b><br />{at > 0 && t('hero.keptWhen', { when: ago(at) })}{short && <> {t(`hero.short.${short}`)}</>}</p>
-      {byCode && hasPasskeys() && button('hero.passkey', () => act(() => ownPasskey(name), () => { setByCode(false); say(true, 'hero.kept'); }), 'primary')}
+      {byCode && hasPasskeys() && button('hero.passkey', () => act(() => ownPasskey(name), () => say(true, 'hero.kept')), 'primary')}
       {button('hero.device', () => act(deviceCode, (shown) => setNow({ shown, what: 'hero.deviceWhat' })))}
       {button('hero.write', () => act(writtenCode, (shown) => setNow({ shown, what: 'hero.writeWhat' })))}
       {button(now === 'more' ? 'hero.less' : 'hero.more', () => setNow(now === 'more' ? null : 'more'), 'ghost')}

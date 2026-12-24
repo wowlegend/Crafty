@@ -1,7 +1,8 @@
-// The way to the whole screen on a phone whose browser gives none (input/fullScreen.ts needsIcon): the game's own icon on the
-// home screen. The title offers it once; the steps stay in the settings. iOS gives that icon a storage of its own, so
-// while this page is open the game's address carries the player's worlds (game/worldCode.ts), and an icon made of it opens
-// with them (game/worldArrival.ts).
+// The game's own icon on the home screen, or in a Mac's Dock: the way to the whole screen on a phone whose browser gives none (input/fullScreen.ts
+// needsIcon), and out of Safari's reach, which deletes the worlds of a game nobody opens for a week (keepWorlds.ts). The title offers it once; the
+// steps stay in the settings and on the Worlds page. Either has a storage of its own. On an iPhone or an iPad the game's address carries the
+// player's worlds while this page is open (game/worldCode.ts), and an icon made of it opens with them (game/worldArrival.ts); a Mac's Dock opens the
+// address in the manifest, so there they are copied by hand.
 import { useEffect, useState, type ReactNode } from 'react';
 import { m } from 'framer-motion';
 import { useT } from '../i18n/i18n.ts';
@@ -10,7 +11,8 @@ import { savePosition } from '../game/saveSchema.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { MenuPage, Heading } from './menu/MenuPage.jsx';
 import { Button, Icon } from './primitives/index.ts';
-import { homeOffered, markHomeOffered } from './homeOffered.ts';
+import { needsIcon } from '../input/fullScreen.ts';
+import { byDock, homeSaid, homeWord, safariForgets } from './keepWorlds.ts';
 
 /** The longest address an icon was seen to keep whole (scripts/visual/home-screen.mjs --probe). Worlds that need more are copied by hand. */
 const ICON_HOLDS = 600_000;
@@ -38,36 +40,39 @@ export function HomeScreenPage({ onClose, onBack }: { onClose: () => void; onBac
     if (s.gameStarted) s.saveActiveWorld(savePosition(s)); // as it is now, not as it was last saved
     void packWorlds(worldsWorthTaking()).then(setCode);
   }, []);
-  const byHand = !!code && code.length > ICON_HOLDS;
+  const [dock] = useState(byDock), forgets = safariForgets();
+  const byHand = !!code && (dock || code.length > ICON_HOLDS);
   useEffect(() => (code && !byHand ? carryInAddress(code) : undefined), [code, byHand]);
   const copy = () => { if (code) void navigator.clipboard?.writeText(linkOf(code)).then(() => setCopied(true), () => {}); };
-  const first = byHand ? 1 : 0;
+  const first = byHand ? 1 : 0, title = t(forgets ? 'home.keep' : 'home.title');
   return (
-    <MenuPage testId="home-screen-panel" label={t('home.title')} onClose={onClose} onBack={onBack}>
-      <Heading>{t('home.title')}</Heading>
-      <p className="menu-key">{t('home.lead')}</p>
+    <MenuPage testId="home-screen-panel" label={title} onClose={onClose} onBack={onBack}>
+      <Heading>{title}</Heading>
+      <p className="menu-key">{forgets && t(dock ? 'home.forgets.dock' : 'home.forgets')} {(!forgets || needsIcon()) && t('home.lead')}</p>
       <ol className="menu-scroll home-steps">
-        {byHand && <Step n={1} picture={<Icon name="globe" size={38} />} name={t('home.take')} what={t('home.take.what')}>
+        {byHand && <Step n={1} picture={<Icon name="globe" size={38} />} name={t('home.take')} what={t(dock ? 'home.take.dock' : 'home.take.what')}>
           <Button variant={copied ? 'secondary' : 'primary'} onClick={copy} data-testid="home-copy">{copied && <Icon name="check" size={18} />}{t(copied ? 'home.copied' : 'home.copy')}</Button>
         </Step>}
-        <Step n={first + 1} picture={<Icon name="share" size={38} />} name={t('home.share')} what={t('home.share.what')} />
-        <Step n={first + 2} picture={<Icon name="to-home" size={38} />} name={t('home.add')} what={t('home.add.what')} />
-        <Step n={first + 3} picture={<Mark />} name={t('home.open')} what={t(byHand ? 'home.open.bring' : code && taking.length ? 'home.open.with' : 'home.open.what')} />
+        {dock ? <Step n={first + 1} picture={<Icon name="to-home" size={38} />} name={t('home.dock')} what={t('home.dock.what')} /> : <>
+          <Step n={first + 1} picture={<Icon name="share" size={38} />} name={t('home.share')} what={t('home.share.what')} />
+          <Step n={first + 2} picture={<Icon name="to-home" size={38} />} name={t('home.add')} what={t('home.add.what')} />
+        </>}
+        <Step n={first + (dock ? 2 : 3)} picture={<Mark />} name={t(dock ? 'home.dock.open' : 'home.open')} what={t(byHand ? (dock ? 'home.dock.bring' : 'home.open.bring') : code && taking.length ? 'home.open.with' : 'home.open.what')} />
       </ol>
     </MenuPage>
   );
 }
 
-/** The title's one word about it. Closed, opened or passed over for a game, it is not said again. */
+/** The title's one word about it (keepWorlds.ts). */
 export function HomeScreenOffer({ onOpen }: { onOpen: () => void; onClose?: () => void }) {
   const t = useT();
-  const [up, setUp] = useState(() => !homeOffered());
-  if (!up) return null;
-  const done = () => { markHomeOffered(); setUp(false); };
+  const [word, setWord] = useState(homeWord);
+  if (!word) return null;
+  const done = () => { homeSaid(); setWord(null); };
   return (
     <m.aside className="cut home-offer" data-testid="home-offer" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.2, duration: 0.4 }}>
       <Mark />
-      <div><b>{t('home.title')}</b><p>{t('home.lead')}</p><Button size="sm" variant="secondary" onClick={() => { done(); onOpen(); }} data-testid="home-offer-how">{t('home.how')}</Button></div>
+      <div><b>{t(word === 'keep' ? 'home.keep' : 'home.title')}</b><p>{t(word === 'fill' ? 'home.lead' : byDock() ? 'home.forgets.dock' : 'home.forgets')}</p><Button size="sm" variant="secondary" onClick={() => { done(); onOpen(); }} data-testid="home-offer-how">{t('home.how')}</Button></div>
       <button type="button" className="home-offer-no" aria-label={t('home.no')} onClick={done} data-testid="home-offer-no"><Icon name="close" size={18} /></button>
     </m.aside>
   );

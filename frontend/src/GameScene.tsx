@@ -149,7 +149,7 @@ export const GameScene = React.memo(function GameSceneRender({
   const [finePointer] = useState(() => !readDeviceSignals().coarsePointer);
   const focused = useWindowFocused({ finePointer });
   // A player who asked for friends keeps the full rate there: a friend can come in, or be in, while they look at another window.
-  const pace = paceFor({ frameCap, titleCovering: atTitle, titleIdle, filmCovering, panelCovering, unfocused: !focused && !withFriends });
+  const pace = paceFor({ frameCap, titleCovering: atTitle, titleIdle, filmCovering, worldDrawn: drawn, panelCovering, unfocused: !focused && !withFriends });
   // And whether it draws at all, once a paused world has settled (render/stillPicture.ts).
   const [still] = useState(() => createStill(() => worldStands() && startTerrain().streamer.pending() === 0));
   useEffect(() => hearNews(still), [still]);

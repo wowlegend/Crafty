@@ -2,6 +2,7 @@
 fly when she turns, a wrapped sash, bare arms in bands, and a great knot of dark curls."""
 import os
 
+from _village import creased
 from _wear import *  # noqa: F403
 from build import Character
 from hair import Hair
@@ -17,7 +18,9 @@ DYED = ('coat',)
 
 def body():
     return Human({'gender': 0.0, 'age': 0.45, 'muscle': 0.66, 'weight': 0.22, 'proportions': 1.0, 'race': {'caucasian': 0.1, 'asian': 0.2, 'african': 0.7}},
-                 {'eyes/*-eye-scale-incr': 0.25, 'eyes/*-eye-height2-decr': 0.40, 'cheek/*-cheek-bones-incr': 0.4, 'expression/units/caucasian/mouth-corner-puller': 0.34, 'neck/neck-scale-vert-incr': 0.3}, onto='hero')
+                 {'eyes/*-eye-scale-incr': 0.85, 'eyes/*-eye-height2-incr': 0.1, 'eyes/*-eye-corner2-up': 0.7, 'head/head-oval': 0.6, 'cheek/*-cheek-bones-incr': 1.0, 'cheek/*-cheek-inner-decr': 0.3,
+                  'nose/nose-scale-vert-incr': 0.2, 'mouth/mouth-upperlip-volume-incr': 0.4, 'mouth/mouth-lowerlip-volume-incr': 0.4, 'chin/chin-prominent-incr': 0.35, 'chin/chin-width-decr': 0.3,
+                  'neck/neck-scale-vert-incr': 0.6, 'expression/units/caucasian/mouth-corner-puller': 0.4, 'eyebrows/eyebrows-angle-up': 0.5}, onto='hero')
 
 
 def make():
@@ -32,7 +35,7 @@ def make():
     sh = []
     bare = lambda p: (p[:, 1] > neck - 0.16) & (m.down(p) < 0) | (m.down(p) > 0.05)  # noqa: E731
     sh.append(face(m, SKIN, BLUSH, LIP, SHADE, bare, tris=8000))
-    browed(sh[-1], m, HAIR, 1.1, arch=0.005)
+    browed(sh[-1], m, HAIR, 0.95, arch=0.006, thin=0.5)
     sh.append(eyes(m, '#7A5226', white='#CFC4B6', gaze=True)[0])
     sh += [given(m, 'teeth', ['helper-upper-teeth'], '#E8E0CF', 'head', tris=200)]
 
@@ -52,7 +55,7 @@ def make():
     coat = drape(m, cut, ease=0.020, tight=lambda p: 0.24 * gauss(p[:, 1] - waist, 0.03) - 0.01, pin=lambda p: 0.6 * (gauss(p[:, 1] - waist, 0.02) > 0.5), frames=50, stiff=1.3, form=skirt, neat=14, wear=[vest, legs], key='call2')
 
     sh.append(Cloth(m, 'trousers', legs, TROUSER, relief=stitches, tris=2000, follow=6))
-    sh.append(Cloth(m, 'vest', vest, LINEN, relief=stitches, tris=1500, follow=30, hide=covered(coat)))
+    sh.append(Cloth(m, 'vest', vest, LINEN, relief=creased(m, vest, 0.10), tris=1500, follow=30, hide=covered(coat)))
 
     class Coat(Cloth):
         """Down to the waist the body's; below it each tail hangs on its own chain."""
@@ -69,7 +72,7 @@ def make():
                 w = (i == n_) * (1 - f) + (i + 1 == n_) * f + ((i == 2) & (n_ == 2)) * f
                 K[:, bones.index(f'tail{n_}_L')], K[:, bones.index(f'tail{n_}_R')] = w * left, w * (1 - left)
             return c_, W * (1 - own) + K * own
-    cz = Coat(m, 'coat', coat, CLOTH, relief=stitches, tris=5200, thick=0.008, follow=30, deep=9.0)
+    cz = Coat(m, 'coat', coat, CLOTH, relief=creased(m, coat), tris=5200, thick=0.008, follow=30, deep=9.0)
     band_ = Prim(lambda p: np.abs(coat.cloud.near(p, coat.hem)[2] - 0.030) - 0.012, (0, 1, 0), 1.3)
     cz.paint(band_, LINING if DYE else '#FFFFFF', 0.002, 0.95)
     sh.append(cz)
@@ -127,7 +130,7 @@ def make():
     def up(p, t, root):
         d = knot + V(0, 0.004, 0.012) - p
         return d / np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-6)
-    sh.append(Skin(m, 'scalp', lambda p: scalp(p) > 0, HAIR, relief=lambda p: 0.0015 + 0 * p[:, 0], tris=700, ao=0.35))
+    sh += [rooted(sh[0], m, scalp, HAIR), edged(m, scalp, up, (HAIR, HAIR2, HAIR2))]
     sh.append(Hair('hair', m, scalp, 480, lambda p: np.linalg.norm(p - knot, axis=1) * 1.05 + 0.01, up, (HAIR, HAIR2, HAIR2), width=0.017, steps=6, lift=0.2, stiff=0.85, weight=0.0, off=0.0030, layers=2, wave=0.0018))
 
     def loosed(p, t, names):
@@ -169,7 +172,7 @@ def make():
 
 
 COAT_SHARE, COAT_OPEN, COAT_ROUGH, STRANDS = 0.50, 0.6, 0.84, {'hairs': 60, 'wide': (0.010, 0.020), 'spread': 0.86, 'blunt': 0.8}
-FACE_SHARE, CHARTS = 1.8, (9.0, 0.6, 0.5)
+FACE_SHARE, SHARES, CHARTS = 2.8, {'coat': 0.75}, (9.0, 0.6, 0.5)
 FAR_KEEPS = ('-',)
 FINE = {'*': 0.6, 'coat': 0.5, 'vest': 0.5, 'head': 0.8}
 MATTER = {SKIN: 'skin', BLUSH: 'skin', LIP: 'skin', SHADE: 'skin', '#CFC4B6': 'wet', '#1E1A18': 'wet', '#7A5226': 'wet', '#0A0808': 'wet', '#4A3530': 'wet', '#BFD4E6': 'wet', '#1C1412': 'skin', '#FFFFFF': 'cloth', HAIR: 'hair', HAIR2: 'hair', HAIR3: 'hair', LINEN: 'cloth', TROUSER: 'cloth',

@@ -1,4 +1,4 @@
-"""Bakes the Ember Rift's own light (src/missions/rift/scene.tsx) into public/rift/: python3 scripts/art/bake-rift.py
+"""Bakes the Ember Rift's own light (src/missions/rift/scene.tsx) into src/missions/rift/pictures/: python3 scripts/art/bake-rift.py
 
 `cracks` is the gold in the island's broken stone, seen from straight above over 56 m: its light, and as alpha the groove it
 lies in. `plates` numbers the broken plates between them. `tear` is the hole in the sky over it, light alone on black, drawn by adding it.
@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-OUT = Path(__file__).resolve().parents[2] / 'public' / 'rift'
+OUT = Path(__file__).resolve().parents[2] / 'src' / 'missions' / 'rift' / 'pictures'
 rng = np.random.default_rng(7)
 
 

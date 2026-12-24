@@ -256,7 +256,7 @@ export async function draw(file, { width = 960, height = 540, time = 0, drawn = 
       const from = eye ?? [x, surfaceBlockAt(x, z).groundY + 1.7, z], extent = 72;
       useGameStore.setState({ playerPosition: { x: from[0], y: from[1], z: from[2] }, gameStarted: true, qualityTier: tier, ...store });
       useGameStore.getState().setTimeOfDay(hour / 24);
-      Object.assign(camera, { fov: 70, far: 3000 });
+      Object.assign(camera, { fov: +(process.env.FOV ?? 70), far: 3000 });
       camera.updateProjectionMatrix();
       camera.position.set(...from);
       camera.lookAt(...look);
@@ -291,6 +291,8 @@ export async function draw(file, { width = 960, height = 540, time = 0, drawn = 
     await settle();
     let t = 0;
     for (; t < time; t += 1 / 60) { step(t); if (Math.round(t * 60) % 15 === 0) await wait(0); }
+    // What comes asks for more once a frame has seen it (the land, piece by piece): until a frame brings nothing new.
+    for (let k = 0, was = -1, n = 0; k < 60 && n !== was; k++) { was = n; await settle(); step(t); n = 0; scene.traverse(() => { n++; }); }
     await settle();
     if (drawn) {
       renderer.render = onScreen;

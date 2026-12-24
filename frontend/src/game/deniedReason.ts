@@ -5,9 +5,18 @@ export const DENIED = {
   'no-mana': 'deny.noMana',
   // The fire is not full yet (powers/moments.ts awaken).
   'no-ember': 'deny.noEmber',
+  // A drink (game/flasks.ts) with none left, and one nobody needs.
+  'no-flask': 'deny.noFlask',
+  'not-hurt': 'deny.notHurt',
   // An element, and the binding, before the level it comes at.
   'element-shut': 'deny.elementShut',
   'bind-shut': 'deny.bindShut',
+  // A press of the binding that takes nobody (player/snare.ts whyNot).
+  'bind-full': 'deny.bindFull',
+  'bind-none': 'deny.bindNone',
+  'bind-never': 'deny.bindNever',
+  'bind-calm': 'deny.bindCalm',
+  'bind-strong': 'deny.bindStrong',
   // No key is named: Mara's Forge opens from G on a keyboard and Talk on touch.
   'no-block': 'deny.noBlock',
   'no-block-forge': 'deny.noBlockForge',
@@ -37,7 +46,7 @@ export type DenyKind = keyof typeof DENIED;
 
 /** `ctx`: the name of the block the line is about, or the level the thing comes at. */
 export function deniedReason(kind: DenyKind, ctx: string | number = ''): string {
-  if (kind === 'element-shut' || kind === 'bind-shut') return t(DENIED[kind], { level: ctx });
+  if (kind === 'element-shut' || kind === 'bind-shut' || kind === 'bind-full') return t(DENIED[kind], { level: ctx });
   if (kind === 'no-block' || kind === 'no-block-forge') return t(DENIED[kind], { item: ctx || t('deny.block') });
   return t(DENIED[kind]);
 }

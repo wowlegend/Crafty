@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { woundDragon } from '../_support/woundDragon.js';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { bossHide, bossCombat, FIGHT_M, resetBossCombat } from '../../src/game/bossCombat.js';
 import { setFriends } from '../../src/net/players.ts';
@@ -64,7 +65,7 @@ describe('B2g — the hook is seeded from the RESTORED store, not from the confi
     useGameStore.setState({ bossHealth: MAX, bossActive: true, bossDefeated: false });
     const { result, rerender } = renderHook(() => useBossSystem(9));
     expect(result.current.bossPhase).toBe(0);
-    act(() => result.current.damageBoss(MAX * 0.5 * BOSS_HIDE));
+    act(() => woundDragon(result.current.damageBoss, MAX * 0.5));
     rerender();
     expect(result.current.bossPhase).toBe(1);
     expect(notices()).toEqual([expect.stringMatching(/It is wounded/)]);
@@ -105,7 +106,7 @@ describe('B2g — the hook is seeded from the RESTORED store, not from the confi
     // holds whatever was loaded and the save writes stale HP.
     useGameStore.setState({ bossHealth: MAX, bossActive: true, bossDefeated: false });
     const { result, rerender } = renderHook(() => useBossSystem(9));
-    act(() => result.current.damageBoss(200 * BOSS_HIDE));
+    act(() => woundDragon(result.current.damageBoss, 200));
     rerender();
     expect(useGameStore.getState().bossHealth).toBe(MAX - 200);
   });
@@ -133,7 +134,7 @@ describe('a suspended encounter keeps its HP and re-arms the lair', () => {
     const hook = renderHook(({ l }) => useBossSystem(l), { initialProps: { l: 9 } });
     act(() => { vi.advanceTimersByTime(1600); });
     expect(hook.result.current.bossActive, 'SETUP: the arrival did not wake the dragon').toBe(true);
-    act(() => hook.result.current.damageBoss((MAX - 300) * BOSS_HIDE));
+    act(() => woundDragon(hook.result.current.damageBoss, (MAX - 300)));
     hook.rerender({ l: 10 });
     expect(useGameStore.getState().bossHealth).toBe(300);
     expect(typeof useGameStore.getState().suspendBossEncounter, 'the give-up path is not published on the store').toBe('function');
@@ -171,7 +172,7 @@ describe('a dragon with nobody left to fight goes back to its lair', () => {
     at(0);
     renderHook(() => useBossSystem(9));
     pass(1600);
-    act(() => useGameStore.getState().damageBoss((MAX - 300) * BOSS_HIDE));
+    act(() => woundDragon(useGameStore.getState().damageBoss, (MAX - 300)));
     expect(encounter(), 'SETUP: the fight is not on').toEqual({ active: true, health: 300, sky: 2 });
     pass(3000); // the wake's freeze
     useGameStore.getState().addNotification.mockClear();
@@ -257,7 +258,7 @@ describe('a give-up at the lair leaves the player standing in a quiet lair', () 
     await tick(1600);
     expect(useGameStore.getState().bossActive, 'SETUP: the arrival did not wake the dragon').toBe(true);
     expect(count('notice.bossAwakens'), 'SETUP: the instrument does not see the entrance').toBe(1);
-    await act(async () => { useGameStore.getState().damageBoss((MAX - 300) * BOSS_HIDE); });
+    await act(async () => { woundDragon(useGameStore.getState().damageBoss, (MAX - 300)); });
     for (let i = 0; i <= DRAGON_RETRIES && count('notice.dragonLoadGaveUp') === 0; i++) await tick(DRAGON_RETRY_MS + 100);
     expect(count('notice.dragonLoadGaveUp'), 'SETUP: the failing chunk never gave up').toBe(1);
     expect(importer, 'SETUP: the first load and its retries').toHaveBeenCalledTimes(1 + DRAGON_RETRIES);
@@ -302,7 +303,7 @@ describe('a give-up at the lair leaves the player standing in a quiet lair', () 
     await tick(1600);
     expect(useGameStore.getState().bossActive, 'SETUP: the walk back in did not resume the fight').toBe(true);
     expect(count('notice.bossAwakens'), 'SETUP: the resume played an entrance').toBe(1);
-    await act(async () => { useGameStore.getState().damageBoss(300 * BOSS_HIDE); });
+    await act(async () => { woundDragon(useGameStore.getState().damageBoss, 300); });
     await tick(5000);
     const s = useGameStore.getState();
     expect([s.bossDefeated, s.bossTier], 'SETUP: the kill did not land').toEqual([true, 1]);

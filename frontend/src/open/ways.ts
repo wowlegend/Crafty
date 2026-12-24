@@ -12,8 +12,11 @@ const STEPS = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.42], [1, -
 
 /** Where feet at height `from` come to stand on column (x, z), or null when they do not get there in a step. */
 export function stepTo(land: Land, x: number, z: number, from: number): number | null {
-  const y = land.floor(x + 0.5, z + 0.5, from + STEP_UP, 1.8, DROPS + STEP_UP);
-  return y === null || !Number.isFinite(y) || y - from > STEP_UP || from - y > DROPS || y < SEA_LEVEL - WADES ? null : y;
+  const at = (feet: number) => {
+    const y = land.floor(x + 0.5, z + 0.5, feet, 1.8, DROPS + STEP_UP);
+    return y === null || !Number.isFinite(y) || y - from > STEP_UP || from - y > DROPS || y < SEA_LEVEL - WADES ? null : y;
+  };
+  return at(from + STEP_UP) ?? at(from + 0.15); // from where a step up would bring them; and under a lintel too low for that, as they stand
 }
 
 /** The columns to walk, first step first: to within `near` of the goal, or as near to it as the search came; empty when no step helps. */

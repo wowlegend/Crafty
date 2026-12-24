@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { MeshStandardNodeMaterial, type Node } from 'three/webgpu';
 import { clamp, cos, dFdx, dFdy, float, fract, materialColor, mix, normalize, positionGeometry, sin, texture, transformNormalToView, uv, varying, vec2, vec3, vertexColor } from 'three/tsl';
 import { photograph } from '../../render/surface.ts';
+import numbersUrl from './pictures/plates.png?url';
 
 /** Metres of stone to a photograph. */
 const TILE = 4.2;
@@ -11,7 +12,7 @@ let numbers: THREE.Texture | null = null;
 /** Which plate a place is on, 1 to 74, by the same dice as the cracks' picture (scripts/art/bake-rift.py). */
 function plateNumbers() {
   if (!numbers) {
-    numbers = new THREE.TextureLoader().load('/rift/plates.png');
+    numbers = new THREE.TextureLoader().load(numbersUrl);
     numbers.minFilter = numbers.magFilter = THREE.NearestFilter;
     numbers.generateMipmaps = false;
   }

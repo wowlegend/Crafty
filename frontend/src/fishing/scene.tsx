@@ -80,14 +80,15 @@ export function FishingAir() {
     float: floatGeometry(),
     disc: new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2),
     floatMat: realMaterial(null, { vertexColors: true, roughness: 0.3 }),
-    fishMat: fishMaterial(),
+    /** Its scales are painted for the first catch: nobody waits for them who only walks by the sea. */
+    fishMat: null as ReturnType<typeof fishMaterial> | null,
     lineMat: new THREE.MeshBasicMaterial({ toneMapped: false }),
     shadeMat: new THREE.MeshBasicMaterial({ color: '#0A2A3A', transparent: true, opacity: 0, depthWrite: false }),
   }), []);
   const [held] = useState(() => ({ rod: new Rod((m) => m, 1.8), tip: new THREE.Vector3(), pull: new THREE.Vector3() }));
   const st = useRef<Seen>({ phase: null, model: null, shown: 0, id: null, next: 0 });
   useEffect(() => () => { held.rod.dispose(); fishPose.tipAt = fishPose.stepAir = null; fishPose.rod = 0; fishPose.shows = false; }, [held]);
-  useEffect(() => () => { for (const v of Object.values(kit)) v.dispose(); st.current.model?.dispose(); fishPose.cast = null; }, [kit]);
+  useEffect(() => () => { for (const v of Object.values(kit)) v?.dispose(); st.current.model?.dispose(); fishPose.cast = null; }, [kit]);
 
   // The line starts at the hero's own fist, so while there is one the body says when it has been posed: whichever of the two came first.
   useFrame((state, delta) => { fishPose.stepAir = stepAir; if (!grip.R) stepAir(state, delta); });
@@ -200,8 +201,9 @@ export function FishingAir() {
       const kind = FISH_BY_ID[id];
       s.model = kind ? fishGeometry(kind.body) : flotsamGeometry(id);
       fish.current.geometry = s.model;
-      kit.fishMat.emissive.set(kind?.body.glow ? kind.body.mark : '#000000');
-      kit.fishMat.emissiveIntensity = (kind?.body.glow ?? 0) * 0.28;
+      const scales = fish.current.material = kit.fishMat ??= fishMaterial();
+      scales.emissive.set(kind?.body.glow ? kind.body.mark : '#000000');
+      scales.emissiveIntensity = (kind?.body.glow ?? 0) * 0.28;
     }
     const cm = prey?.cm ?? card?.cm ?? 0;
     const size = (cm ? 0.6 + 0.6 * Math.min(1, cm / 130) : 0.7) * (inHand ? 0.85 : 1), hangs = inHand && !!s.model!.userData.sway;
@@ -234,7 +236,7 @@ export function FishingAir() {
       <instancedMesh ref={line} args={[undefined, kit.lineMat, LINKS]} visible={false} frustumCulled={false}><boxGeometry args={[1, 1, 1]} /></instancedMesh>
       <mesh ref={float} geometry={kit.float} material={kit.floatMat} visible={false} />
       <mesh ref={shade} geometry={kit.disc} material={kit.shadeMat} visible={false} renderOrder={3} />
-      <mesh ref={fish} material={kit.fishMat} visible={false} frustumCulled={false} />
+      <mesh ref={fish} visible={false} frustumCulled={false} />
       {monster && <Serpent />}
     </group>
   );

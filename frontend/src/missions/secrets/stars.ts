@@ -22,7 +22,7 @@ const COINS = 45, XP = 60, MAKE_A_RUNE = 3;
 const FIRST_NIGHT = 2, HOME_M = 90, SITE_M = 70;
 const AGAIN_M = 60;
 
-const lies = (x: number, z: number): number | null => {
+export const lies = (x: number, z: number): number | null => {
   if (Math.hypot(x - HEARTH_BRAZIER.x, z - HEARTH_BRAZIER.z) < HOME_M) return null;
   for (const s of Object.values(sitesHere())) if (s && Math.hypot(x - s.x, z - s.z) < SITE_M) return null;
   if (nearestLandmark(x, z, 2)) return null; // it would lie inside one

@@ -251,6 +251,7 @@ it('kept heroes have so much room in all, by their bytes, and give it back', asy
   expect(blocks()).toBe(B.A_HERO);
   expect((await d.say('save', { from: 0, body })).ok).toBe(true);
   expect(blocks() * B.BLOCK).toBeGreaterThan(Buffer.byteLength(body));
+  await pass(DAY); // on its first day it has room for one save of any size, and no more
   hall().ctx.storage.kv.put('blocks', B.BLOCKS);
   expect(await d.say('save', { from: 1, body: `${body}x` })).toMatchObject({ status: 429, error: 'spent' });
   expect((await d.say('load')).save.rev, 'what was there stays').toBe(1);
@@ -294,7 +295,7 @@ it('agents pay for the worlds they wake out of their own purse, each its part, a
   const was = usd(); let n = 0;
   for (let i = 0; i < 40; i++) { expect((await call(keys[0], 'look')).error).toBeUndefined(); await pass(1000); expect(await call(keys[0], 'leave')).toEqual({ left: true }); await pass(1000); n += 2; }
   await pass(1000);
-  expect(usd().worlds - was.worlds, 'the people of the day pay the book-keeping, no more').toBeLessThan(n * 5e-6);
+  expect((usd().worlds ?? 0) - (was.worlds ?? 0), 'the people of the day pay the book-keeping, no more').toBeLessThan(n * 5e-6);
   expect(usd().agents - was.agents).toBeGreaterThan(n * 40_000 * B.PRICE.reads / 2);
   hall().ctx.storage.db.prepare("UPDATE houses SET usd = 1 WHERE purse = 'agents'").run();
   await pass(61_000);
@@ -388,4 +389,26 @@ it('one address knocks by name at so many worlds in a day and no more, and who a
   for (let n = 1; n <= 12; n++) await hall().place({ house: 'a', payer: 'a', wants: `open-${n}` });
   const names = hall().ctx.storage.db.prepare("SELECT count(*) AS n FROM houses WHERE house = 'a' AND purse LIKE '@%'").get().n;
   expect(names).toBe(8);
+});
+
+it('one address that many servers answer has its part once', async () => {
+  const servers = [];
+  for (let i = 0; i < 40; i++) { vi.resetModules(); servers.push(await import('../../cloud/purse.ts')); }
+  let took = 0;
+  for (let round = 0; round < 60; round++) { for (const { pay } of servers) if (await pay(s.env, 'friends', 1e-4, 'loud')) took += 1e-4; await pass(60_000); }
+  expect(took).toBeLessThan(B.HOUSE_USD.friends + servers.length * B.SHARE_USD);
+  expect(usd().friends).toBeLessThan(B.HOUSE_USD.friends * 1.6);
+  expect(await servers[7].pay(s.env, 'friends', 1e-4, 'quiet')).toBe(true);
+});
+
+it('when the hall is out of reach only who is new to a server waits', async () => {
+  const known = await import('../../cloud/purse.ts'), { HALLS } = s.env, log = console.error;
+  await known.pay(s.env, 'friends', 1e-6, 'old');
+  console.error = () => {};
+  s.env.HALLS = { ...HALLS, idFromName: (n) => HALLS.idFromName(n), get: () => ({ share: async () => { throw new Error('away'); } }) };
+  expect(await known.pay(s.env, 'friends', 1e-6, 'new')).toBe(false);
+  expect(await known.pay(s.env, 'friends', 1e-6, 'old')).toBe(true);
+  Object.assign(s.env, { HALLS }); console.error = log;
+  await pass(2100);
+  expect(await known.pay(s.env, 'friends', 1e-6, 'new')).toBe(true);
 });

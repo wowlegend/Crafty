@@ -6,6 +6,7 @@ import { useBossSystem } from '../../src/dragon/encounter.ts';
 import { useGameStore } from '../../src/store/useGameStore';
 import { GameMethods } from '../../src/GameMethods';
 import { blightHeartSite } from '../../src/world/blightHeart';
+import { woundDragon } from '../_support/woundDragon.js';
 import { bossTierStats, BOSS_BASE_LEVEL } from '../../src/game/bossTier.js';
 import { HITSTOP } from '../../src/game/trauma.js';
 import { SLOWMO } from '../../src/game/slowMo.js';
@@ -45,7 +46,7 @@ const fightAndKill = (lvl = BOSS_BASE_LEVEL) => {
   poll();
   expect(useGameStore.getState().bossActive, 'the dragon never spawned').toBe(true);
   tickWorldClock(performance.now());
-  act(() => useGameStore.getState().damageBoss(99999 * BOSS_HIDE));
+  act(() => woundDragon(useGameStore.getState().damageBoss, bossTierStats(0).health + 1));
   hook.rerender({ l: lvl });
   return hook;
 };
@@ -136,7 +137,7 @@ describe('the kill', () => {
   it('a hit that costs the dragon health stamps its flinch clock on the shared record', () => {
     const hook = renderHook(({ l }) => useBossSystem(l), { initialProps: { l: BOSS_BASE_LEVEL } });
     poll();
-    bossCombat.hitAt = 0;
+    bossCombat.hitAt = bossCombat.took = 0;
     act(() => useGameStore.getState().damageBoss(10 * BOSS_HIDE));
     expect(bossCombat.hitAt, 'a hit left no flinch clock').toBeGreaterThan(0);
     hook.unmount();

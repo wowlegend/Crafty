@@ -1,6 +1,6 @@
 import { MeshBasicNodeMaterial } from 'three/webgpu';
 import {
-  Fn, If, Loop, Break, uniform, varying, texture, mrt, vec2, vec3, vec4, float, int, mix, clamp, min, max, abs, exp, sqrt, pow, dot, floor, fract, log2, exp2,
+  Fn, If, Loop, Break, uniform, varying, texture, mrt, vec2, vec3, vec4, float, int, mix, clamp, min, max, abs, exp, sqrt, pow, dot, floor, fract, log2, exp2, hash,
   smoothstep, normalize, reflect, luminance, step as stepNode, length, positionGeometry, positionWorld, positionView, cameraPosition, cameraViewMatrix,
   cameraWorldMatrix, cameraProjectionMatrix, cameraProjectionMatrixInverse, cameraNear, cameraFar, perspectiveDepthToViewZ, getViewPosition,
   getScreenPosition, screenUV, screenCoordinate, interleavedGradientNoise, packNormalToRGB,
@@ -252,12 +252,22 @@ export function createWaterMaterial({ wakes, tier = 'high' }: { wakes: ReturnTyp
     const speed = length(flow);
     const streaks = smoothstep(0.56, 0.8, run.b).mul(smoothstep(0.5, 1.7, speed)).mul(0.75)
       .add(smoothstep(0.9, 2.2, speed).mul(float(1).sub(smoothstep(0.3, 3.2, shore))).mul(0.55));
-    const want = max(max(max(roll.mul(0.92), old), rim), max(caps, max(streaks, wakeFoam))).toVar();
+    const still = kind.z.mul(0.92).oneMinus(); // no wave ever breaks in a swamp
+    const want = max(max(max(roll.mul(0.92), old), rim).mul(still), max(caps, max(streaks, wakeFoam))).toVar();
     const laced = smoothstep(float(1).sub(want), float(1.34).sub(want.mul(0.86)), lace);
-    const foam = clamp(max(laced.mul(smoothstep(0, 0.12, want)), smoothstep(0.8, 0.97, rim)), 0, 1).mul(mix(0.92, 0.55, smoothstep(120, 420, dist))).toVar();
+    const foam = clamp(max(laced.mul(smoothstep(0, 0.12, want)), smoothstep(0.8, 0.97, rim).mul(still)), 0, 1).mul(mix(0.92, 0.55, smoothstep(120, 420, dist))).toVar();
     const white = water.sunLight.add(water.skyLight).toVar();
     // Foam is the brightest thing on the shore and nearly white at any hour but night.
     const foamLit = FOAM.mul(mix(white, vec3(luminance(white)), 0.55)).mul(1.25).mul(lace.mul(0.25).add(0.82));
+    // Duckweed lies on a swamp's water in rafts, broken where anything stirs it.
+    If(kind.z.greaterThan(0.05), () => {
+      const raft = texture(water.webs, p.div(37).add(0.17)), leafy = raft.a.mul(0.75).add(w1.a.mul(0.35)).add(lace.mul(0.12)).sub(smoothstep(0.3, 1.6, speed).add(wakeFoam).mul(0.5));
+      // Near by it is a crowd of round leaves, each its own green, with water black between them.
+      const cell = p.mul(26).toVar(), at = fract(floor(cell).add(0.5).div(256)).mul(256), own = hash(floor(at.x).add(floor(at.y).mul(256)));
+      const near = float(1).sub(smoothstep(5, 14, dist)), leaf = float(1).sub(smoothstep(0.34, 0.5, length(fract(cell).sub(0.5))));
+      const weed = smoothstep(0.6, 0.7, leafy.add(own.sub(0.5).mul(0.12).mul(near))).mul(kind.z).mul(mix(0.94, leaf.mul(0.5).add(0.5), near));
+      lit.assign(mix(lit, mix(lin('#5F8420'), lin('#B2CC48'), mix(lace, own, near.mul(0.7))).mul(white).mul(0.62), weed));
+    });
     lit.assign(mix(lit, foamLit, foam));
 
     // Nothing at all at the very edge, so the sheet never ends in a line. Far off the coarse land can lie lower than it
