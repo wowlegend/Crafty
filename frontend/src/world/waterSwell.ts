@@ -1,4 +1,4 @@
-// waterSwell.ts — the swell of the drawn water (render/waterNodes.js), as data and as sums on the page, so what floats
+// waterSwell.ts — the swell of the drawn water (render/waterNodes.ts), as data and as sums on the page, so what floats
 // (world/seaFace.ts) rides the very waves the shader draws.
 import { WIND_DIR } from '../render/wind.js';
 import { landBeforeMissions } from './heightAt.js';
@@ -21,14 +21,14 @@ const smooth = (a: number, b: number, v: number) => { const t = Math.min(1, Math
 
 /**
  * How much of a sea the water at a column is, 0 a pond to 1 open water. The continent noise falls further the wider the
- * basin, so a small lake never reaches 1 and lies calm; the pirate sea (sea/seaColumn.js) opens out from its own shore.
+ * basin, so a small lake never reaches 1 and lies calm; the pirate sea (sea/seaColumn.ts) opens out from its own shore.
  */
 export function seanessAt(noise2D: Noise, x: number, z: number, continent = noise2D(x * 0.0011, z * 0.0011)) {
   const own = smooth(-0.36, -0.62, continent), sea = seaAt(noise2D, Math.floor(x), Math.floor(z), landBeforeMissions(noise2D));
   return sea ? Math.max(continent < -0.36 && !sea.open ? own : 0, smooth(-4, -70, sea.shore)) : own;
 }
 
-/** How high the swell runs over (x, z) in `depth` metres of water, as render/waterNodes.js swellHeight has it. */
+/** How high the swell runs over (x, z) in `depth` metres of water, as render/waterNodes.ts swellHeight has it. */
 export function swellShare(noise2D: Noise, x: number, z: number, depth: number, storm: number) {
   return (POND_SWELL + (1 - POND_SWELL) * seanessAt(noise2D, x, z)) * smooth(SWELL_DEPTH[0], SWELL_DEPTH[1], depth) * (1 + STORM_SWELL * storm);
 }

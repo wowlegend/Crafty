@@ -1,9 +1,6 @@
-// structureColliders.js: what makes a landmark or a house of the village solid.
-//
-// They are drawn models, not terrain. These colliders are the player's (and the hook's, a spell's, an arrow's, a sound's): they
-// stand in their own Rapier group, and a query that asks about the GROUND passes LAND_ONLY and does not see them. So
-// rain, loot, chests, spawns and a mob's footing keep to the land under a building, and the pick and the block in hand
-// reach past it. render/LandmarkModels.jsx and render/HubModels.jsx stand them up beside the models they draw.
+// structureColliders.ts: what makes a landmark or a house of the village solid. They are drawn models, not terrain, and stand in a Rapier group of their own:
+// the player, the hook, spells, arrows and sound meet them, and a query that asks about the ground passes LAND_ONLY and does not. So rain, loot, chests,
+// spawns and a mob's footing keep to the land under a building, and the pick and the block in hand reach past it.
 import type RAPIER from '@dimforge/rapier3d-compat';
 import type { BufferGeometry, Quaternion } from 'three';
 import type { Point, Triple } from '../types/place.ts';
@@ -44,7 +41,7 @@ export function roofCollider(world: RAPIER.World, rapier: typeof RAPIER, geometr
   return c;
 }
 
-/** A wall as a box (render/villageGeometry.js villageWalls): its middle, how it is turned and its half sizes. */
+/** A wall as a box (render/villageGeometry.ts villageWalls): its middle, how it is turned and its half sizes. */
 export interface Wall { p: Point; q: Quaternion; half: Triple }
 export function wallCollider(world: RAPIER.World, rapier: typeof RAPIER, w: Wall) {
   const c = world.createCollider(rapier.ColliderDesc.cuboid(...w.half).setTranslation(w.p.x, w.p.y, w.p.z).setRotation(w.q).setCollisionGroups(STRUCTURE_GROUPS));
@@ -90,7 +87,7 @@ export const bodyInStone = (geometry: BufferGeometry, pos: Triple, rot: number, 
   ROUND_EYE.some(([x, y, z]) => inStone(geometry, pos, rot, { x: eye.x + x, y: eye.y + y, z: eye.z + z }));
 
 /** The ground columns whose middle stands inside one of `walls` between the heights `foot` and `top`, [[x, z]]: what a
- *  monster walks round (world/groundIndex.js setWalls). */
+ *  monster walks round (world/groundIndex.ts setWalls). */
 export function wallColumns(walls: readonly Wall[], foot: number, top: number): [number, number][] {
   const out = new Map<string, [number, number]>();
   for (const { p, q, half } of walls) {

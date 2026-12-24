@@ -1,9 +1,7 @@
-// ambientLight.ts — the soft light of what stands near: how much sky a point can see, and the one bounce of light it gets from
-// what it sees instead. The method is three's SSGI (horizons kept as 32 bits, https://cdrinmatane.github.io/posts/ssaovb-code/)
-// with its looks kept and its reading rebuilt. SSGI steps far across the frame at full size, in a direction of each pixel's
-// own, and reads depth, light and normal at every step: seventy reads a pixel, nearly none of them in the card's cache. A laptop's
-// frame spent 22 ms of 77 there. Here the frame is first laid down small, light and distance in one texel, with smaller and
-// smaller copies; a step far out reads a small copy, which one read covers as many would.
+// ambientLight.ts: the soft light of what stands near: how much sky a point can see, and the one bounce of light it gets from
+// what it sees instead. The method is three's SSGI (horizons kept as 32 bits, https://cdrinmatane.github.io/posts/ssaovb-code/),
+// read another way: the frame is first laid down small, light and distance in one texel, with smaller and smaller copies, and a
+// step far out reads a small copy. Seventy full-size reads a pixel, nearly none of them in the card's cache, took a laptop 22 ms.
 import {
   RenderTarget, Vector2, Node, QuadMesh, NodeMaterial, NodeUpdateType, RendererUtils, HalfFloatType, UnsignedByteType, UnsignedInt101111Type, RGBFormat, RedFormat,
   LinearFilter, LinearMipmapNearestFilter, type NodeBuilder, type NodeFrame, type PerspectiveCamera, type TextureNode, type UniformNode,

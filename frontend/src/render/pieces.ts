@@ -1,9 +1,7 @@
-// pieces.ts — many shapes drawn as one thing. Each tree's shape was a mesh of its own, with its own buffers and its own
-// list of trees: ninety draws in a frame, each with its checks, its buffers to bind and its list to send. Here the shapes of
-// one material lie end to end in one set of buffers, everything placed lies in one list, sent once, and a mesh holds which
-// runs of it to draw. The card still draws each shape by itself; the page says so in one go (quickDraws.ts reads `pieces`).
-//
-// Only quickDraws draws these: three itself would draw the buffers from end to end, so `instanceCount` stays 0 for it.
+// pieces.ts: many shapes drawn as one thing. The shapes of one material lie end to end in one set of buffers, everything placed lies in
+// one list, sent once, and a mesh holds which runs of it to draw, so that a frame's checks and bindings are paid once and not for each
+// of ninety kinds of tree. Only quickDraws.ts draws these (it reads `pieces`): three itself would draw the buffers from end to end, so
+// `instanceCount` stays 0 for it.
 import * as THREE from 'three';
 
 /** One run of vertices for each vertex buffer: `stride` numbers a vertex, and what is in them. */

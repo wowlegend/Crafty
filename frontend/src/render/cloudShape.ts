@@ -1,5 +1,5 @@
-// The cloud layer's shape and motion, as plain numbers: read by the node shaders that march it (cloudMapNode.js), by the
-// shadow it casts (landNodes.js) and by the driver that moves it. No three import, so the boot chunk may hold it.
+// The cloud layer's shape and motion, as plain numbers: read by the node shaders that march it (cloudMapNode.ts), by the
+// shadow it casts (landNodes.ts) and by the driver that moves it. No three import, so the boot chunk may hold it.
 import { WIND_DIR, wind } from './wind.ts';
 
 /** Height of the flat cloud bases and the depth of a full tower above them, metres. */

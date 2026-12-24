@@ -1,9 +1,5 @@
-// lanternIndex.ts — where the placed lanterns stand, derived from the player's block edits.
-//
-// A lantern's state is its block (the W3-A task script's calls: no saved set of lit lights), and every lantern is one
-// the player placed, so the store's worldBlocks ("x_y_z" -> block id, every place and mine recorded) holds them all.
-// The store rebuilds this index wherever worldBlocks is replaced (setWorldBlocks: a place, a mine, a boss smash) and on
-// a load, so the lights (game/lights.ts) read a list instead of scanning the edits.
+// lanternIndex.ts: where the placed lanterns stand. Every lantern is one the player placed, so the store's worldBlocks holds them all; the store
+// rebuilds this list wherever worldBlocks is replaced, so the lights (game/lights.ts) need not scan the edits.
 
 import type { Point } from '../types/place.ts';
 

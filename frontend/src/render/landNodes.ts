@@ -26,7 +26,7 @@ export function landGradeNode(rgb: Vec3, mood: Float) {
 }
 
 /**
- * The factor the sun's direct light takes at `worldPos` under the clouds the sky draws (render/cloudFieldNode.js): 1 in
+ * The factor the sun's direct light takes at `worldPos` under the clouds the sky draws (render/cloudFieldNode.ts): 1 in
  * clear air, under no cover, and with the sun down. `time` is not read: the clouds' own drift moves the shadow.
  */
 export function cloudShadeNode(worldPos: Vec3, sunDir: Vec3, time: Float | null, cover: Float, strength = CLOUD_SHADOW_STRENGTH) {

@@ -175,7 +175,7 @@ export function generateMesh(cx: number, cz: number, blocks: Uint8Array, biomeId
 
   // Sweep along the 3 primary axes: d = 0 (X), 1 (Y), 2 (Z)
   for (let d = 0; d < 3; d++) {
-    // Perpendicular plane axes cyclic permutation: u = (d+1)%3, v = (d+2)%3
+    // The two axes of the plane.
     const u = (d + 1) % 3;
     const v = (d + 2) % 3;
 

@@ -1,12 +1,11 @@
-// quickDraws.ts — three works out every draw from the beginning in every frame: which shader, which pipeline, which of its
-// uniforms and textures may have changed, all of it through maps of maps. On a crowded night that was 35 microseconds for
-// each of 330 draws, more than half of the game's script. Here the first draw of a thing goes through three as before, and
-// what three found is kept on a card: its pipeline, its bind groups, its buffers, where each of its own uniforms goes. From
-// then on a draw reads the card, sends the numbers that moved and draws. Anything a card did not count on (a new geometry,
-// another material version, a texture replaced, a light added) sends that draw through three again and writes a new card.
+// quickDraws.ts: three works out every draw from the beginning in every frame (which shader, which pipeline, which uniforms and textures
+// may have changed), 35 microseconds a draw, more than half of a crowded night's script. Here the first draw of a thing goes through
+// three, and what three found is kept on a card: its pipeline, its bind groups, its buffers, where each of its own uniforms goes. From
+// then on a draw reads the card, sends the numbers that moved and draws. Anything a card did not count on (a new geometry, another
+// material version, a texture replaced, a light added) sends that draw through three again and writes a new card.
 //
-// The nodes' own update functions still run for every object, in three's order, so a material that computes a uniform for
-// each object works as it does without this.
+// The nodes' own update functions still run for every object, in three's order, so a material that computes a uniform for each object
+// works as it does without this.
 import type { Pieces } from './pieces.ts';
 import { Node, type BufferAttribute, type BufferGeometry, type Camera, type Material, type Object3D, type Texture } from 'three/webgpu';
 

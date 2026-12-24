@@ -1,4 +1,4 @@
-// FarTreesView.tsx: the forest past the loaded chunks, every tree the one the generator will grow there (world/farTrees.js), as
+// FarTreesView.tsx: the forest past the loaded chunks, every tree the one the generator will grow there (world/farTrees.ts), as
 // one draw of squares that show its shape's picture. Tiles of trees are asked of the far-land worker as the eye moves and
 // written nearest first, so near trees hide far ones before they are shaded.
 import { useEffect, useMemo, useRef } from 'react';
@@ -59,7 +59,7 @@ function treeMesh() {
 }
 
 interface Grown { shapes: Map<string, GrownTree>; layers: FoliageLayers }
-/** From render/trees/treeModels.worker.js, asked for shapes alone. */
+/** From render/trees/treeModels.worker.ts, asked for shapes alone. */
 interface FromModels { type: 'shape'; shape: string; grown: GrownTree[] }
 /** Every shape the pictures are taken of, grown by the forest's own worker. */
 function growShapes() {

@@ -1,8 +1,6 @@
-// The cast (scripts/art/sculpt): sculpted, rigged, animated glTF models built in the repo, drawn by render/CharacterBody.jsx
-// in place of the box body: the hub's neighbours, the settlers and the mobs in the table below. Each file is imported as a
-// URL, so the build hashes it under assets/ and the offline copy precaches it. A character with no model, or whose model
-// failed to load, keeps the box. This module is all of it that loads at boot: which character draws which model, and the
-// shared load. The body, its animation and three's GLTFLoader are one lazy chunk, fetched with the first model.
+// characterModels.ts: which character wears which model of the cast (scripts/art/sculpt), and the shared load. This is all of it
+// that loads at boot: the body, its animation and three's GLTFLoader are one chunk, fetched with the first model. One with no
+// model, or whose model failed, keeps the box.
 import type { ComponentType } from 'react';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { Motion } from '../motion/pack.ts';
@@ -34,26 +32,26 @@ import { heartUrl } from './heartUrl.ts';
 import type { Rank } from '../utils/turns.ts';
 import { askAgain } from '../utils/askAgain.ts';
 
-/** The model of each hub NPC role (world/npcSpawn.js HUB_NPCS) that has one. */
+/** The model of each hub NPC role (world/npcSpawn.ts HUB_NPCS) that has one. */
 export const HUB_NPC_MODEL_URLS: Readonly<Record<Neighbour['role'], string>> = {
   smith: smithUrl, merchant: merchantUrl, guide: guideUrl, healer: healerUrl,
 };
 
-/** The model of each mob type (game/mobTypes.js MOB_TYPES) that has one. */
+/** The model of each mob type (game/mobTypes.ts MOB_TYPES) that has one. */
 export const MOB_MODEL_URLS: Readonly<Partial<Record<string, string>>> = {
   skeleton: bonepickerUrl, zombie: huskUrl, emberhusk: emberhuskUrl, moss_brute: mossbruteUrl, duskhound: duskhoundUrl,
   cow: oxUrl, pig: boarUrl, spider: spiderUrl, skitterling: skitterlingUrl,
 };
 
-/** The body of each creature that can be befriended (game/creatureRoster.js), by its type. */
+/** The body of each creature that can be befriended (game/creatureRoster.ts), by its type. */
 export const CREATURE_MODEL_URLS = Object.freeze(Object.fromEntries(Object.entries(
   import.meta.glob('./models/creature-*.glb', { query: '?url', import: 'default', eager: true }),
 ).map(([file, url]) => [file.slice('./models/creature-'.length, -'.glb'.length), url])));
 
-/** The Sunken Bell's guardian (missions/bell/warden.js), a brute by its rules; the mission loads it as you near the island. */
+/** The Sunken Bell's guardian (missions/bell/warden.ts), a brute by its rules; the mission loads it as you near the island. */
 export const WARDEN_MODEL_URL = siltwardenUrl;
 
-/** The Mirror Shrine's keeper (missions/mirror/run.js), a duskhound by its rules; the mission loads it as its court opens. */
+/** The Mirror Shrine's keeper (missions/mirror/run.ts), a duskhound by its rules; the mission loads it as its court opens. */
 export const GLOAM_MODEL_URL = gloamUrl;
 
 /** The storm hounds (pets/HoundBody.tsx): the pup at its three ages, and its mother. */
@@ -65,7 +63,7 @@ export const SETTLER_MODEL_URLS: readonly string[] = [settlerAUrl, settlerBUrl];
 /**
  * The model URL for a mob entity, or null for the box: a hub neighbour by role, a wild mob by its type, a bound ally as
  * what it was (CharacterBody washes it in the bind's jade). A hybrid keeps the box: its body size and gait are its own
- * (game/hybrids.js gives every hybrid a body size; a gait alone is a mob type's own, as the Duskhound's is).
+ * (game/hybrids.ts gives every hybrid a body size; a gait alone is a mob type's own, as the Duskhound's is).
  */
 export function characterModelUrl(entity: Mob | Ally | null | undefined): string | null {
   if (!entity) return null;

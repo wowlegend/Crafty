@@ -1,22 +1,15 @@
-// smoothMesher.ts: the smooth ground's mesh. The voxels stay the truth; this draws the cells that hold natural ground as one
-// surface instead of cubes, for the worker to post.
+// smoothMesher.ts: the smooth ground's mesh: the voxels stay the truth, and this draws the cells that hold natural ground as one surface.
 //
-// The field. Every sample (a cell's centre) has a value s, solid when s > 0, clamped to [-1, 1]. Where a column is as generation
-// left it, s is (H - (y + 0.5)) / sqrt(1 + |grad H|^2), H being the column's ground height: the distance to the ground along the
-// ground's normal, so that on any slope every crossing, up or across, lands on the ground itself. (With the plain height, no
-// divisor, a steep hillside was drawn as a staircase.) A cell that differs from that (dug, a cave, raised by an edit) is plainly +1
-// or -1, a rounded hollow or hump. Cubes over the natural top (trunks, placed blocks) are air to this field; the cube mesher sinks
-// their foot into the ground instead, so a cube never stands on a gap.
-// A cube in place of the ground near its column's natural top (GROUND_CUBE_DEPTH: the Hearth's stone and the buildings' terraces, a
-// block set in a dug cell) is ground to the field, but barely (CUBE_FIELD): so the ground beside it keeps its own shape up to the
-// cube's side, where as air the cube pulled the surface down into a trough along the Hearth's edge, a wall to a mob; and the
-// surface crosses near the cube's centre, out of sight inside it. Deeper, where a cube meets a cave or a room, that surface would
-// cut across each inner corner as a bevel in the air, so a deeper cube stays air to the field.
+// The field. Every sample (a cell's centre) has a value s, solid above 0, within -1 to 1. Where a column is as generation left it, s is
+// (H - (y + 0.5)) / sqrt(1 + |grad H|^2), H being the ground's height there: the distance along the ground's normal, so that a steep hillside is no
+// staircase. A cell that differs from that (dug, a cave, raised) is plainly +1 or -1. Cubes over the natural top (trunks, placed blocks) are air to the
+// field, and the cube mesher sinks their foot into the ground. A cube in place of the ground near its natural top (GROUND_CUBE_DEPTH: the Hearth's
+// stone, a block set in a dug cell) is ground, but barely (CUBE_FIELD): the ground beside it keeps its shape up to the cube's side, where as air it
+// would sink into a trough there, a wall to a mob. Deeper, where a cube meets a cave, the surface would cut its corners in the air, so it stays air.
 //
-// The mesh. Naive surface nets: one vertex per cell of 2x2x2 samples whose corners disagree, at the mean of its edge crossings; one
-// quad per sample edge with a sign change, joining the four cells round it, wound counter-clockwise seen from the air. A chunk owns
-// the edges whose lower sample lies inside it, so two chunks never draw one quad and never leave one out; the apron on every side
-// lets both work out the cells on the border the same, which keeps the seam closed.
+// The mesh. Naive surface nets: one vertex per 2x2x2 samples whose corners disagree, at the mean of its edge crossings; one quad per sample edge with a
+// sign change, wound counter-clockwise seen from the air. A chunk owns the edges whose lower sample lies inside it, so two never draw one quad and never
+// leave one out; the apron lets both work out the cells on the border the same.
 import { CHUNK_SIZE, CHUNK_HEIGHT } from './chunkLayout.ts';
 import { skyReach } from './caveCull.ts';
 import { isOre } from './caves/ore.ts';

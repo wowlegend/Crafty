@@ -11,10 +11,9 @@ import type { IUniform } from 'three';
 // short painted turn between them (`from` to `to`, in dotNL) in place of a hard step, which cut sculpted faces into
 // jagged islands wherever a normal hovered at the edge.
 export const TOON = { shadow: 0.5, lit: 1.0, from: -0.08, to: 0.3 };
-export const RIM = { color: '#bfe2ff', power: 2.5, strength: 0.35 }; // every tier (render/feedbackGrammar.js)
-// The realistic body's edge light (render/MobRealMaterial.jsx): barely there at rest, because the sky already lights the
-// edge. It has no ink outline to heat before a blow, so `told` is how strongly the edge burns at the end of a windup; a
-// blood monster's own red edge stands at `blood`.
+export const RIM = { color: '#bfe2ff', power: 2.5, strength: 0.35 }; // every tier (render/feedbackGrammar.ts)
+/** The realistic body's edge light: barely there at rest, because the sky already lights the edge. `told` is how strongly the edge
+ *  burns at the end of a windup; a blood monster's own red edge stands at `blood`. */
 export const REAL_RIM = { color: RIM.color, power: 3, strength: 0.08, told: 1.6, blood: 0.35 };
 
 export const OUTLINE = {
@@ -73,9 +72,9 @@ export function rimUniforms({ color = RIM.color, power = RIM.power, strength = R
 }
 
 // The Shadow Dragon's edge light, per fight phase: its eyes' colour, at a strength that draws its outline against the
-// boss fight's near-black sky at any hour (render/mood.js: the obsidian state replaces the clock's light, so a dark body
+// boss fight's near-black sky at any hour (render/mood.ts: the obsidian state replaces the clock's light, so a dark body
 // lit by its own phase colour vanished at noon as at midnight). A downed dragon's edge burns brighter: the window to
-// strike reads from across the arena. tests/render/dragonEdge.test.js holds the contrast.
+// strike reads from across the arena.
 export const DRAGON_EDGE = { colors: ['#c084fc', '#fbbf24', '#f43f5e'], strength: 0.9, downed: 1.5 } as const;
 
 export function dragonEdge(bossPhase: number, downed = false) {

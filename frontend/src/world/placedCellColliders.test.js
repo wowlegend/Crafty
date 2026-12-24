@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { createPlacedCellColliders, createEditSeq } from './placedCellColliders.js';
 
 // Which chunks have answered (createPlacedCellColliders' `answered`): the load's hold reads it chunk by chunk
-// (game/spawnPlacement.js cornersAnswer), since a column's own ray cannot tell a column dug through the world from one in
+// (game/spawnPlacement.ts cornersAnswer), since a column's own ray cannot tell a column dug through the world from one in
 // a chunk not streamed in. A chunk answers once its mesh has landed, an empty mesh too, and nothing made since the last
 // world step is still unindexed; it stops when it unloads or the world is wiped. Rapier is not needed: `landed` only
 // propagates body moves and lists the trimesh, so the world here is that one call and a trimesh is any object.

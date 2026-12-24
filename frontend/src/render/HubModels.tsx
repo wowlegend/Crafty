@@ -1,11 +1,6 @@
-// HubModels.tsx: the village at the Hearth, drawn. The models (scripts/art/build-building.py) load once and are set out
-// by render/villageGeometry.ts: each house, everything that stands about, the paving, and a simple version of the houses
-// for a player far off. With them come the walls, the fire, its sparks and the chimneys' smoke.
-// One lazy chunk with three's GLTFLoader (HubRender). A model that fails leaves only its own place empty.
-//
-// COST near: 9 draws (about 150,000 triangles) of which only what is in view is drawn, 12 with the fire and the smoke; the
-// houses again into the sun's shadow.
-// Past FAR_M: one draw of about 5,600 triangles.
+// HubModels.tsx: the village at the Hearth, drawn. Its models (scripts/art/build-building.py) load once and are set out by
+// villageGeometry.ts: near, 9 draws and some 150,000 triangles, with the walls, the fire, its sparks and the smoke; past FAR_M
+// one draw of the simple houses. A model that fails leaves only its own place empty.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useRapier } from '@react-three/rapier';

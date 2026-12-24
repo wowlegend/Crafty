@@ -10,7 +10,7 @@ import { isBloodNight } from '../game/bloodMoon.ts';
 import { resolveDawn } from './dawnSurvival.ts';
 import type { Line } from '../i18n/i18n.ts';
 
-// The nightfall and dawn notices go to the one notification channel (ui/notifications.js) as dictionary keys.
+// The nightfall and dawn notices go to the one notification channel (ui/notifications.ts) as dictionary keys.
 const notify = (notice: { key: Line; vars?: NoticeVars }, type: NoticeKind) => useGameStore.getState().addNotification?.(notice.key, type, { vars: notice.vars });
 
 export const useSurvivalMode = (isDay: boolean) => {
@@ -20,7 +20,7 @@ export const useSurvivalMode = (isDay: boolean) => {
 
     // Night falls: a NUMBERED, tiered warning, so the siege has a readable ladder. On the clock's nightfall event, never
     // the isDay edge, which a load into night also flips (W3-A N5): the night it names is the one the crossing counted.
-    // A blood moon's own line is the night chunk's (night/nightStrings.js), like all it brings.
+    // A blood moon's own line is the night chunk's (night/nightStrings.ts), like all it brings.
     useEffect(() => on(EVENTS.nightfall, (night) => {
         const { bloodViews, worldSeed } = useGameStore.getState();
         notify(bloodViews && isBloodNight(worldSeed ?? 0, night) ? { key: 'notice.blood.night', vars: { n: night } } : siegeWarning(night), 'danger');
@@ -28,16 +28,8 @@ export const useSurvivalMode = (isDay: boolean) => {
 
     useEffect(() => {
         if (!prevIsDay.current && isDay) {
-            // This edge fires on a load as well as a dawn, so nothing that must happen only at a real dawn belongs here
-            // (the ember bar empties in setGameTime, on the clock's crossing).
-            // Dawn: reward surviving the night just passed. nightCount was bumped at
-            // nightfall, so it equals the night survived. grantDawnReward guards
-            // once-per-night INTERNALLY (via the persisted lastRewardedNight), so a
-            // re-fired transition, a hook remount, or a reload mid-run cannot double-grant.
-            // resolveDawn owns the DECISION (credit the survive_nights quest once per genuinely-survived
-            // night, gated on the grant descriptor so a re-fired/duplicate dawn cannot double-count) + the
-            // notice. grantDawnReward is injected — it carries the grant side effect AND the persisted
-            // once-per-night guard (null on remount/reload). Behavioral seam: world/dawnSurvival.test.js.
+            // This runs on a load as well as at a dawn. grantDawnReward pays once a night by itself (the saved lastRewardedNight), and the quest is
+            // credited on its answer (dawnSurvival.ts).
             const { creditSurvivedNight, notice } = resolveDawn(
                 useGameStore.getState().nightCount,
                 useGameStore.getState().grantDawnReward,
@@ -49,12 +41,6 @@ export const useSurvivalMode = (isDay: boolean) => {
         prevIsDay.current = isDay;
     }, [isDay]);
 
-    // NOTE: night does NOT write dangerLevel. A night->dangerLevel(1) write could stomp an
-    // active boss's dangerLevel=2 at a dusk/dawn transition (the boss bridge below is the
-    // SOLE dangerLevel writer). Night's LOOK is the clock's: render/colourScript.js keys a
-    // moonlit night on the sun's elevation, and the mood is only the danger overlay
-    // (moodTarget does not floor night at 1). Night danger is delivered by the escalating siege spawn-ramp
-    // (siegeParams); a siege-night overlay needs a siege signal the mood does not have yet
-    // (roadmap move 10). The obsidian mood (level 2) stays the BOSS signature.
+    // Night does not write dangerLevel: the boss's bridge below is its one writer, and a dusk would stomp an active boss's 2.
 
 };

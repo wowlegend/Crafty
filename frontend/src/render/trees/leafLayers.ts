@@ -1,12 +1,10 @@
-// The trees' texture layers: one for each kind of leafy twig, bough, frond and bark, photographed leaves and bark baked by
-// scripts/art/bake-foliage.py into public/foliage/ and unpacked here, off the main thread (treeModels.worker.ts). A texel
-// holds, not a colour, but what the tree material (treeNodeMaterial.ts) paints with, in two arrays:
+// leafLayers.ts: the trees' texture layers: one for each kind of leafy twig, bough, frond and bark, photographed and baked by
+// scripts/art/bake-foliage.py into public/foliage/ and unpacked here, off the main thread. Two arrays of what treeNodeMaterial.ts paints with:
 //   detail  R  light: twice it, squared, times the tree's own colour (a leaf's rib, a crack in the bark)
 //           G  hue: below 0.5 cooler, above it warmer
 //           B  1 for a leaf's blade, 0 for its twig; on bark, how high it stands, which is where moss takes
 //           A  a leaf's edge as a distance, 0.5 on the edge, so the cut stays crisp however near the eye
 //   relief  RG the slope of the leaf or the bark
-// PURE but for fetchLeafLayers: the tests run the rest.
 
 export const LAYER_SIZE = 512;
 export const LAYERS = ['broad', 'broad2', 'birch', 'maple', 'maple2', 'spray', 'snow', 'jungle', 'frond', 'willow', 'vine', 'acacia', 'twigs', 'clump', 'litter',

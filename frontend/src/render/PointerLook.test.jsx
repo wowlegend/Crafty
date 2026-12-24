@@ -6,7 +6,7 @@ import { render } from '@testing-library/react';
  * PointerLook.test.jsx — the WIRING between the store setting and the look handler, driven.
  *
  * WHY THIS EXISTS. `tests/gates/look-sensitivity-gate.test.js` asserted this wiring by grepping
- * GameScene.jsx for `attachPointerLook({ ... lookSensitivity`. That gate was on the 2026-09-22 audit's
+ * GameScene.tsx for `attachPointerLook({ ... lookSensitivity`. That gate was on the 2026-09-22 audit's
  * DELETE list as a "pure source-grep", and deleting it would have left the property with nothing watching
  * it — so the verdict was CONVERT. This file is the conversion: the same claims, executed.
  *

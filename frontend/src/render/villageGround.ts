@@ -1,4 +1,4 @@
-// villageGround.ts: the trodden ways between the village's doors (world/hubDressing.js HUB_LANES), as ribbons of earth and
+// villageGround.ts: the trodden ways between the village's doors (world/hubDressing.ts HUB_LANES), as ribbons of earth and
 // gravel lying on the land, and the pebbles feet have kicked to their sides. Pure but for three's math.
 import * as THREE from 'three';
 import { HUB_LANES } from '../world/hubDressing.ts';

@@ -1,10 +1,5 @@
-// segmentProbe.js — whether the terrain lies between two points, asked of the Rapier world (the enemy arrows' only query).
-//
-// A PROBE MUST SEE A CHUNK RE-MESHED SINCE THE LAST STEP. Rapier answers world.castRay from a broad-phase BVH that only a
-// world step updates (rapier3d-compat 0.19.2). When a chunk re-meshes, React removes its old trimesh and makes the new one
-// between steps, so until the next step the world's query has no ground in that chunk. The cast here also casts against
-// each collider made since the last step (world/placedCellColliders.js `unindexed`) and takes the nearer hit, as the build
-// ray does (world/buildRay.js).
+// segmentProbe.ts: whether the terrain lies between two points: what stops an arrow. Rapier's own query misses a chunk that was meshed anew since the
+// last step, so the colliders made since are asked each by itself (placedCellColliders.ts `unindexed`), as the build ray does.
 import type RAPIER from '@dimforge/rapier3d-compat';
 import type { Point } from '../types/place.ts';
 
@@ -30,10 +25,8 @@ function castToi(world: RAPIER.World, ray: RAPIER.Ray, maxToi: number, solid: bo
 }
 
 /**
- * (a, b) -> whether a fixed collider (terrain, a placed cell) lies on the segment from a to b ({x, y, z} each). An
- * enemy arrow is stopped by it (game/enemyProjectiles.ts). `solid = true`, so a segment starting inside a placed cell's
- * cuboid is blocked at once; a trimesh is hollow, so one starting inside the ground is blocked where it leaves.
- *   unindexed  () => the colliders made since the last step (placedCells.unindexed), or undefined
+ * (a, b) -> whether a fixed collider lies on the segment between them. `solid`, so one that starts inside a placed cell is blocked at once; a
+ * mesh is hollow, so one that starts inside the ground is blocked where it leaves it.
  */
 export function makeSegmentProbe(rapier: typeof RAPIER, world: RAPIER.World, unindexed?: Unindexed | null): Blocked {
   const ray = new rapier.Ray({ x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 });

@@ -1,7 +1,7 @@
-// air.js: the air between the eye and the land, for the hour and the weather. Land takes on the sky's colour with
+// air.ts: the air between the eye and the land, for the hour and the weather. Land takes on the sky's colour with
 // distance, blue first, so each range of hills stands lighter and bluer than the one before it; toward the sun the air is
-// warm; and mist lies in the low ground round dawn, dusk and night. render/heightFogNode.js draws it over everything the world
-// pass fogs. Pure: one sky frame (render/mood.js) and the weather in, numbers out.
+// warm; and mist lies in the low ground round dawn, dusk and night. render/heightFogNode.ts draws it over everything the world
+// pass fogs. Pure: one sky frame (render/mood.ts) and the weather in, numbers out.
 import * as THREE from 'three';
 import type { SkyFrame } from './mood.ts';
 import { hazeOf, skyWeather } from './skyWeather.ts';
@@ -41,7 +41,7 @@ const lum = (c: THREE.Color) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
 
 /** The air for sky frame `f` under `mood` (0 fair, 1 a full storm, 2 a boss's sky) and the weather, into `out`. */
 export function airOf(f: Pick<SkyFrame, 'daylight' | 'sunDir' | 'storm' | 'skyHorizon' | 'fog' | 'glowColor' | 'glowStrength' | 'skyMid'>, mood: number, out: Air, weather = skyWeather) {
-  const s = f.sunDir[1] / 0.53; // the sun stands about 32 degrees up at noon (render/sunArc.js)
+  const s = f.sunDir[1] / 0.53; // the sun stands about 32 degrees up at noon (render/sunArc.ts)
   const boss = Math.min(1, Math.max(0, mood - 1)), storm = f.storm;
   const rising = f.sunDir[0] * RISE[0] + f.sunDir[2] * RISE[1] > 0;
   const thin = 1 / pick(CLEAR, s);
@@ -53,7 +53,7 @@ export function airOf(f: Pick<SkyFrame, 'daylight' | 'sunDir' | 'storm' | 'skyHo
   // In a fog, a blizzard or a dust storm milk is what it is: no blue reaches the ground through it.
   const closed = Math.min(1, hazeOf(weather) / 0.006) * (1 - storm);
   out.color.copy(f.skyHorizon).lerp(f.skyMid, (0.62 - 0.2 * f.daylight * (1 - storm)) * (1 - closed)).lerp(f.fog, boss);
-  // The glow round the sun is the sky's own (render/colourScript.js glow), laid over the horizon's colour.
+  // The glow round the sun is the sky's own (render/colourScript.ts glow), laid over the horizon's colour.
   out.warmth = Math.min(1, f.glowStrength * 1.5) * (1 - storm * 0.8);
   out.sunward.copy(f.glowColor).lerp(out.color, 0.25);
   // Away from a low sun the air holds the sky's own blue and violet, not the sunset's gold.
@@ -64,5 +64,5 @@ export function airOf(f: Pick<SkyFrame, 'daylight' | 'sunDir' | 'storm' | 'skyHo
   out.sunDir.set(f.sunDir[0], Math.max(0, f.sunDir[1]), f.sunDir[2]).normalize();
   return out;
 }
-/** The compass side the sun rises on, as (x, z): a quarter turn from its noon bearing (render/mood.js sunPos). */
+/** The compass side the sun rises on, as (x, z): a quarter turn from its noon bearing (render/mood.ts sunPos). */
 const RISE: readonly [x: number, z: number] = [-52, 55];

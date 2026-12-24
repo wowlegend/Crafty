@@ -2,12 +2,8 @@ import * as THREE from 'three';
 import type { Mob } from '../ecs/entity.ts';
 import { HUB_NPC_ANCHORS, type NeighbourRole } from './hubLayout.ts';
 
-// The frontier-outpost NPC roster. Each maps to a HUB_NPC_ANCHORS coord by role. These are STATIC
-// ecs entities (isNPC+isStatic) the AI/movement tick skips — they stand at their post and interact
-// via the existing G-seam (merchant -> TradingInterface; others -> their panels). Named + flavored to
-// the solo-frontier fiction (a tiny outpost at the edge of the Blight). They reuse type:'villager' so
-// the existing MobModel villager render (green eyes + nose), the minimap and compass (which find them in
-// mobsQuery by that type) and the G-interact all work unchanged; isStatic is the new AI-skip gate.
+/** The Hearth's neighbours, each at the place hubLayout.ts gives their role. They stand at their post: `isStatic` keeps the AI and the movement off
+ *  them, and as villagers the minimap, the compass and the talk key find them. */
 export interface Neighbour { role: NeighbourRole; name: string; color: string; glyph: string }
 export const HUB_NPCS: readonly Neighbour[] = [
   { role: 'merchant', name: 'Bram the Trader', color: '#8b5a2b', glyph: '?' },

@@ -28,7 +28,7 @@ const later = (fn: () => void, within?: number): Id => (typeof requestIdleCallba
 const never = (id: Id) => (typeof cancelIdleCallback === 'function' ? cancelIdleCallback(id as number) : clearTimeout(id));
 
 /**
- * Makes the bank's unmade voices, one at a time while the page has nothing to do: by `maker` (audio/voiceMaker.js), off the
+ * Makes the bank's unmade voices, one at a time while the page has nothing to do: by `maker` (audio/voiceMaker.ts), off the
  * page, or here where there is none or it does not know the voice. One that `rests` is left unmade until it is asked for. Returns the stop.
  */
 export function makeVoicesWhenIdle(bank: Bank, maker: VoiceMaker | null = null, rests: (name: string) => boolean = () => false): () => void {

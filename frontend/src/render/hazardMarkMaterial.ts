@@ -7,12 +7,11 @@ import {
 import * as THREE from 'three';
 import { sight } from './seeThroughNode.ts';
 
-// The material of the monsters' marks on the ground (systems/MobHazardSystem.tsx): every ring, lane and burning patch is
-// one sheet of one mesh (render/groundDrape.ts lays them), and this draws each from its cell and its slot's numbers.
-//
-// Danger is one language: hot red-orange, an outline at the full reach from the first moment, a fill that grows to meet
-// it at the strike, and a low wall of light on the rim, which is what an eye near the ground sees of a ring ten metres off.
-// Colours leave here multiplied by their own opacity, so a mark both covers bright grass by day and glows by night.
+// hazardMarkMaterial.ts: the monsters' marks on the ground (systems/MobHazardSystem.tsx): every ring, lane and burning patch is one
+// sheet of one mesh (groundDrape.ts lays them), drawn from its cell and its slot's numbers. Danger is one language: hot red-orange,
+// an outline at the full reach from the first moment, a fill that meets it at the strike, and a low wall of light on the rim, which
+// is what an eye near the ground sees of a ring ten metres off. Colours leave here multiplied by their own opacity, so a mark both
+// covers bright grass by day and glows by night.
 
 /** The sheets one mesh holds: twelve marks, then eight fires. */
 export const MARK_SLOTS = 20;

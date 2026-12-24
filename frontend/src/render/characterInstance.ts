@@ -40,11 +40,9 @@ export interface ClipPose { clip: CombatClip | FolkClip | ''; t: number }
 type Stamps = Partial<Pick<Mob, 'dyingUntil' | 'lastHit' | 'windupMs' | 'windupUntil' | 'lastAttackTime' | 'warnAt' | 'waveAt' | 'crackedAt'>>;
 
 /**
- * The combat clip a mob's body takes this frame and how far through it (0 to 1), from the stamps the mob render reads:
- * the death (`dyingUntil`, wall clock: the fall, then the dissolve) wins, then the flinch after a hit (`lastHit`, wall clock), then the
- * windup (`windupUntil`, world clock), then the strike, for `strikeMs` after the worker's `lastAttackTime` (world clock).
- * A body with clips of its own for a mission's stamps (`clips`, its combat actions) plays those ahead of a blow.
- * `out` is filled and returned; null means none, and idle and walk play. Allocates nothing.
+ * The combat clip a mob's body takes this frame and how far through it (0 to 1), by the stamps on it: the death first, then the
+ * flinch after a hit, the windup, and the strike for `strikeMs`. A mission's own body (`clips`) plays its own ahead of a blow.
+ * Deaths and hits are stamped on the wall's clock, windups and strikes on the world's. Fills `out`; null means idle or walk.
  */
 export function combatPose(entity: Stamps | null, now: number, wnow: number, strikeMs: number, out: ClipPose, hitMs = HIT_MS, clips: Actions<CombatClip> | null = null): ClipPose | null {
   if (!entity) return null;
@@ -126,12 +124,10 @@ export type Skinned = THREE.SkinnedMesh<THREE.BufferGeometry, THREE.MeshStandard
 export interface ModelSays { walkMps?: number; runMps?: number; springs?: SpringSpec[]; glow?: number }
 
 /**
- * One drawable copy of a loaded model: its own bones and skinned meshes (render/cloneSkinned.ts, so two characters never
- * share a pose), an AnimationMixer on them, and every clip playing at weight 0 but the idle. `meshes` lists each skinned
- * mesh with its part: the `body` wears the ink outline; the `face` paint (a mesh named `*-face`) does not, nor does the
- * `glow` (`*-glow`, drawn unlit: eyes, embers). A `crust` (`*-crust`) is worn only while its entity is `crusted`. `real`:
- * the mesh has baked maps and wears the realistic material, with no ink. With `motion` (motion/pack.ts) it moves by recorded clips
- * instead of the model's own.
+ * One drawable copy of a loaded model: its own bones and skinned meshes (cloneSkinned.ts), a mixer on them, and every clip playing
+ * at weight 0 but the idle. A mesh's name says its part: the `body` wears the outline, the `*-face` paint and the unlit `*-glow` do
+ * not, and a `*-crust` is worn only while its entity is `crusted`. `real`: it has baked maps and wears the realistic material.
+ * With `motion` (motion/pack.ts) it moves by recorded clips.
  */
 export function makeCharacterInstance(gltf: GLTF, motion: Motion | null = null) {
   const root = cloneSkinned(gltf.scene);

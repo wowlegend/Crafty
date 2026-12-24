@@ -16,7 +16,7 @@ export function pixelBudgetDpr({ tier, devicePixelRatio, cssWidth, cssHeight }: 
 }
 
 /** How much sharper than the budget dpr the canvas may draw where three's TAAU rebuilds the frame (the WebGPU temporal
- *  chain, render/nodePostFx.jsx): the world is shaded at 1 / UPSCALE of the canvas at most, FSR's "Quality" ratio. */
+ *  chain, render/nodePostFx.tsx): the world is shaded at 1 / UPSCALE of the canvas at most, FSR's "Quality" ratio. */
 export const UPSCALE = 1.5;
 /** The upscaled canvas's highest pixel ratio: past 2 the post chain's full-size passes cost more than the eye gains. */
 export const UPSCALE_DPR_CAP = 2;

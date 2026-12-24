@@ -1,13 +1,10 @@
-// stagedDraws.ts — something seen for the first time in play joins the picture a few frames late instead of stopping it.
-// Inside the first draw of an object three writes its shader, has the browser compile it and builds its pipeline: 40 to 90
-// milliseconds for a new kind of material, and a landmark or a mission's site brings several. Here a frame builds what fits
-// its budget, the rest stays out of this frame, and a pipeline compiles off the page. What has been drawn once is never held
-// back, so nothing that stands on the screen blinks.
+// stagedDraws.ts: something seen for the first time in play joins the picture a few frames late instead of stopping it. Inside the first
+// draw of an object three writes its shader and builds its pipeline: 40 to 90 milliseconds for a new kind of material, and a landmark
+// brings several. Here a frame builds what fits its budget, the rest stays out of this frame, and a pipeline compiles off the page. What
+// has been drawn once is never held back, so nothing on the screen blinks.
 //
-// Before there is a picture to join (the title covers the canvas, or Start was pressed early and its painting still stands) a
-// frame is a warm one: it builds what it meets the same way, the post chain's own passes too, and draws nothing. Built
-// inside the first frame of play, as three does by itself, a rented Mac stood still for four seconds after Start: the browser
-// compiled every pipeline one after the other while the page waited to hand over its textures.
+// Before there is a picture to join (the title covers the canvas, or its painting still stands) a frame is a warm one: it builds what it
+// meets the same way, the post chain's own passes too, and draws nothing.
 import type { Object3D } from 'three';
 import { buildsWhile } from '../utils/turns.ts';
 

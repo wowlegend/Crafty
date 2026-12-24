@@ -22,7 +22,7 @@ const _m = new THREE.Matrix4(), _frustum = new THREE.Frustum(), _size = new THRE
 type Backend = { device: GPUDevice; get(t: object): { texture: GPUTexture } };
 const S = 0x80, D = 0x8, U = 0x40, INDIRECT = 0x100, INDEX = 0x10; // GPUBufferUsage, which a page without WebGPU does not have
 
-/** How far the tufts stand close, how far the wider ones reach beyond, and the least points a blade covers, by tier (quality.js). */
+/** How far the tufts stand close, how far the wider ones reach beyond, and the least points a blade covers, by tier (quality.ts). */
 export const SWARD_TIERS = { low: { reach: 11, end: 30, least: 1.9 }, med: { reach: 16, end: 44, least: 1.45 }, high: { ...(SMALL ? { reach: 16, end: 44 } : { reach: 21, end: 62 }), least: 1.35 } };
 
 /** Which fields a draw takes: all, or for the price of a part of it only the leaves, none, or all with no point of theirs filled in. */
@@ -36,7 +36,7 @@ export class Sward {
    *  and how far off. */
   readonly target = new THREE.RenderTarget(4, 4, { count: 3, format: THREE.RGBAFormat, type: THREE.UnsignedByteType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false, depthTexture: new THREE.DepthTexture(4, 4, THREE.FloatType) });
   constructor() { this.target.textures[2].format = THREE.RGFormat; }
-  /** Who presses the grass (render/GroundCover.jsx). */
+  /** Who presses the grass (render/GroundCover.tsx). */
   bodies: THREE.Vector4[] = [];
   /** Where its fields end, metres; the least a blade may cover, in points; and whether every blade is drawn, seen or not. */
   set = { ...SWARD_TIERS.high, all: false };

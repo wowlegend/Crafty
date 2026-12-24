@@ -1,5 +1,5 @@
-// mapTile.js: the land as a map draws it, sampled from the same column function the terrain is generated from
-// (world/climate.js surfaceBlockAt): the biome's colour, the water, and relief shaded from the north-west. One tile is a
+// mapTile.ts: the land as a map draws it, sampled from the same column function the terrain is generated from
+// (world/climate.ts surfaceBlockAt): the biome's colour, the water, and relief shaded from the north-west. One tile is a
 // square of TILE_PX pixels, PX_M metres each, filled a few rows at a time so no frame pays for it all. It knows the land as
 // it was made, not what a player has built or dug.
 import { surfaceBlockAt, getClimateSeed, type SurfaceHere } from './climate.ts';

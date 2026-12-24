@@ -1,14 +1,8 @@
-// landmarkField.js: which landmarks stand in sight of the player (pure; LandmarkField.jsx draws what this returns).
-//
-// A chunk is loaded only some 70 m out, so a landmark drawn with its chunk would leave the horizon bare and pop in a
-// stone's throw away. Every landmark in reach is drawn here instead, near or far.
-//
-// Not every one carries to the horizon: landmarks stand about 150 m apart (landmarks.js), and all of them in sight at
-// once would be a field of towers, not a few places to head for. So:
-// - the GREAT landmark of each GREAT_CELL square (the one standing highest), a relit shrine, and the Blight Heart's lair
-//   carry to FAR_REACH, as BotW's towers do, and a great one is built to a great design (landmarkDesigns.js);
-// - every other landmark carries to NEAR_REACH, which is still well past the loaded chunks.
-// Each fades over the last stretch of its reach (`fade` 1 to 0), so none appears whole at the edge of it.
+// landmarkField.ts: which landmarks stand in sight of the player. A chunk is loaded only some 70 m out, so a landmark drawn with its chunk would
+// pop in a stone's throw away: every one in reach is drawn here instead. Not every one carries to the horizon, or it would be a field of towers:
+//  - the great one of each GREAT_CELL square (the one standing highest), a relit shrine and the Blight Heart's lair carry to FAR_REACH;
+//  - every other one carries to NEAR_REACH, still well past the loaded chunks.
+// Each fades over the last stretch of its reach (`fade` 1 to 0).
 import { landmarkAt, type Landmark } from './shrines.ts';
 import { isLandmarkChunk } from './landmarks.ts';
 import { getClimateSeed, surfaceBlockAt } from './climate.ts';
@@ -84,9 +78,9 @@ export function landmarkStanding(site: Landmark): Standing {
   return s;
 }
 
-// The smooth ground is drawn half a cell over its height field (world/smoothChunk.js).
+// The smooth ground is drawn half a cell over its height field (world/smoothChunk.ts).
 const DRAWN = 0.5;
-/** The drawn ground at a landmark's middle: the land is level round it (world/landmarkGrade.js). */
+/** The drawn ground at a landmark's middle: the land is level round it (world/landmarkGrade.ts). */
 const groundUnder = (x: number, z: number) => surfaceBlockAt(x, z).groundY + DRAWN;
 
 /** The shrine within 40 m of a site, or null: a gate stands across the way to it. */

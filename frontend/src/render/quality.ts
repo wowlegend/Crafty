@@ -1,7 +1,6 @@
 // The quality tiers: what each draws, and the tier a device opens on.
 //
-// `charOutline`: the inverted hull that says a blow is coming or has landed. True at every tier: a step down under load must not take what a fight
-// is read by (tests/gates/character-render-gates.test.js).
+// `charOutline`: the inverted hull that says a blow is coming or has landed, at every tier.
 // `budgetPx` and `dprCap`: how many pixels the canvas may have, and its highest pixel ratio (render/pixelBudget.ts). The cost of a frame goes by its
 // pixels, so an M3 Max window at ratio 2 (7.7 Mpx) is held to 4.2 at high. The caps fall so that a small screen pays less at each tier too.
 // `ambient`: the shade where things meet and one bounce of light (render/ambientLight.ts).

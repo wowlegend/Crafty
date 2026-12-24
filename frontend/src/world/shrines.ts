@@ -9,7 +9,7 @@ const CHUNK = 16;
 /** A landmark that stands: its chunk, the middle of it, and the ground there. */
 export interface Landmark { cx: number; cz: number; worldX: number; worldZ: number; type: LandmarkType; surfaceY: number }
 
-// Landmark chunks come from a hash (landmarks.js) and the sea from the seed, so whether a hashed chunk really holds a
+// Landmark chunks come from a hash (landmarks.ts) and the sea from the seed, so whether a hashed chunk really holds a
 // landmark depends on the world. Keyed by chunk and cleared when the climate sampler changes seed; most chunks fail the
 // hash and never reach it. FarBeacon asks for a 33x33 chunk window every frame.
 const LAIR = blightHeartSite();
@@ -37,12 +37,8 @@ export function landmarkAt(cx: number, cz: number): Landmark | null {
   return site;
 }
 
-/**
- * The nearest landmark of either kind within `maxChunks` of the player's chunk, or null. For what every landmark has, an
- * arch too: its reward chest, a good view for the title. What the player is SENT to is a shrine (nearestShrine). A call is
- * (2*maxChunks+1)^2 hash calls plus a cache lookup for each chunk that hashes as a landmark. `skip(key, site)`, when
- * given, passes over a landmark; its key is its chunk's `${cx}_${cz}`.
- */
+/** The nearest landmark of either kind within `maxChunks` of the player's chunk, or null: for what every one has, its chest and a good view. What
+ *  the player is sent to is a shrine (nearestShrine). `skip(key, site)` passes over one; its key is its chunk's `${cx}_${cz}`. */
 export function nearestLandmark(playerX: number, playerZ: number, maxChunks = 8, skip: ((key: string, site: Landmark) => boolean) | null = null) {
   const pcx = Math.floor(playerX / CHUNK), pcz = Math.floor(playerZ / CHUNK);
   let best: Landmark & { dist: number } | null = null;

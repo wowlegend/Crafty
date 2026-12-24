@@ -1,18 +1,13 @@
-// tierGovernor.ts: what the quality tier does when drei's PerformanceMonitor asks for a step. The monitor decides every 2.5 s
-// whether the frame rate is above or below its bounds, and has no memory: a device that holds med but not high would climb and
-// fall for ever, and every step rebuilds shaders and render targets, which is seen as flicker and hitches. So:
-//   1. after a decline from a tier, climbing back to it is blocked for REINCLINE_BLOCK_MS: a passing dip costs a minute;
-//   2. after SETTLE_AFTER_DECLINES declines it never climbs again this session, and may still fall: a machine heats up. (One block
-//      at most is set before that, so there is nothing for a longer second one to do);
-//   3. a decision counts only while the canvas runs at its own pace (governorSamples), not where we slowed it on purpose;
-//   4. a fresh monitor's first window does not count (governorWarm): GameScene mounts one at every step and every return to
-//      play, and what the step itself cost lands in that window;
-//   5. fewer points come first (governorEases): where TAAU rebuilds the frame, a slow window makes the world be shaded at four
-//      fifths of its points, then two thirds, which costs no shader and no new light. A step keeps the lights it had (the
-//      store's `litAs`): new ones build every lit shader again, and the picture stood still for two seconds. There the tier does
-//      not climb in play either: what the card holds was measured before (render/deviceTier.ts);
-//   6. nothing is judged while the game is still getting ready (useSettled): bodies, houses and their pictures arrive for some
-//      twenty seconds, and a device judged by those was sent a tier down for three days (deviceTier.ts leftTier).
+// tierGovernor.ts: what the quality tier does when drei's PerformanceMonitor, which has no memory, asks every 2.5 s for a step up or down.
+// A step rebuilds shaders and targets, which is seen, so:
+//  1. after a fall from a tier, climbing back to it is blocked for REINCLINE_BLOCK_MS: a passing dip costs a minute;
+//  2. after SETTLE_AFTER_DECLINES falls it never climbs again this session, and may still fall: a machine heats up;
+//  3. a decision counts only while the canvas runs at its own pace (governorSamples), not where we slowed it on purpose;
+//  4. a fresh monitor's first window does not count (governorWarm): what the step itself cost lands in it;
+//  5. fewer points come first (governorEases): a slow window makes the world be shaded at four fifths of its points, then two thirds,
+//     which TAAU rebuilds and which costs no shader and no new light. A step keeps the lights it had (the store's `litAs`), since new
+//     ones build every lit shader again. There the tier does not climb in play either: what the card holds was measured (deviceTier.ts);
+//  6. nothing is judged while the game is still getting ready (useSettled): bodies, houses and their pictures arrive for twenty seconds.
 import { TIERS } from './quality.js';
 import type { Pace } from './canvasPace.ts';
 

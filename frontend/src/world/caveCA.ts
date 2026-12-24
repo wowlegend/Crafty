@@ -1,25 +1,6 @@
-/**
- * caveCA.ts — the cave-smoothing cellular automaton, extracted so it can be tested.
- *
- * IT SEALED CAVES AT EVERY CHUNK SEAM. Its neighbour lookup answered SOLID for anything outside the
- * chunk, so a column on a chunk border got nine phantom solid neighbours it never had — one whole face of
- * its 3x3x3 neighbourhood. The two rules are threshold rules over that count:
- *
- *   solid cell,  solidCount <= 11  -> carve (open a bottleneck)
- *   empty cell,  solidCount >= 16  -> fill  (consolidate a wall)
- *
- * Nine free solids push every border column toward "fill" and away from "carve", so caves that should
- * continue across a seam were walled off at it — a 16-block grid of invisible partitions below y=20, in
- * the one part of the world the player explores by squeezing through gaps.
- *
- * THE FIX IS NOT "TREAT OUTSIDE AS EMPTY". That biases the opposite way and erodes the seam instead. The
- * honest answer is that the neighbourhood is UNKNOWN out there, so those cells are not sampled at all and
- * the thresholds are scaled by how many were: a border column judges itself on 18 neighbours against
- * proportional thresholds rather than on 27 with nine of them invented.
- *
- * lives in ai/terrain.worker.js's neighbourhood originally; that file assigns self.onmessage at module
- * scope and cannot be imported under vitest, which is why this had never been tested.
- */
+// caveCA.ts: the cellular automaton that smooths the caves: a solid cell with few solid neighbours is carved, an empty one with many is
+// filled. Past the chunk's edge a cell is unknown, so it is not counted and the thresholds are scaled by how many were: counted as solid it
+// walled caves off at every seam, counted as empty it would erode them there.
 
 /** The full 3x3x3 neighbourhood, including the cell itself — the count the thresholds were tuned on. */
 export const NEIGHBOURHOOD = 27;

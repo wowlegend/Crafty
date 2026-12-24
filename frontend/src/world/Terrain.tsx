@@ -53,14 +53,14 @@ const viewRadius = () => { const { qualityTier, renderDistancePin } = useGameSto
 // How often the streamer looks at where the player is. A base run crosses a chunk in over a second.
 const FOLLOW_MS = 100;
 
-// Already at work since the title (index.jsx); started here where a page has no title.
+  /** Already at work since the title (index.tsx); started here where a page has no title. */
 const terrain = startTerrain();
 const { worker, streamer } = terrain;
-// The placement numbering the worker echoes on its meshes lives exactly as long as the worker (world/placedCellColliders.js).
+// The placement numbering the worker echoes on its meshes lives exactly as long as the worker (world/placedCellColliders.ts).
 const nextEditSeq = createEditSeq();
 // The build verbs' answers from the worker (a batch's cells_edited, a lone removal's block_broken), heard for as long as
 // the worker lives, not while Terrain is mounted, so what a click spent or took is paid back and recorded whatever
-// unmounts before the answer (world/cellEdits.js). A player's lone mine is heard by the break sound MinecraftWorld hands in
+// unmounts before the answer (world/cellEdits.ts). A player's lone mine is heard by the break sound MinecraftWorld hands in
 // while it is mounted, its sound hook's; one answered after it unmounts is paid and counted, unheard.
 const breakHeard: { play: ReturnType<typeof useGameSounds>['playBlockBreak'] | null } = { play: null };
 const post = (msg: ToLand) => worker.postMessage(msg);
@@ -88,7 +88,7 @@ const TargetOutline = () => {
             if (meshRef.current) meshRef.current.visible = false;
             return;
         }
-        // A click that strikes a mob takes no block (input/reticle.js), so the outline does not frame the wall behind it.
+        // A click that strikes a mob takes no block (input/reticle.ts), so the outline does not frame the wall behind it.
         // The next frame that would take one casts at once.
         // In a fight it frames none: a box round the ground under a monster's feet is in the way of it.
         if (readReticle() === 'strike' || stance.engaged) {
@@ -127,7 +127,7 @@ const TargetOutline = () => {
             return !parent || parent.handle !== playerHandle;
         };
         // What moves by itself is no cell to aim at: every world query here passes EXCLUDE_DYNAMIC.
-        // The cells placed since the last step are cast against too (world/buildRay.js): the outline frames what the click hits.
+        // The cells placed since the last step are cast against too (world/buildRay.ts): the outline frames what the click hits.
         const hit = castRayNearest(world, ray, 8.0, rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, playerRigidBody, filterPredicate, GameMethods.placedCells?.unindexed(), LAND_ONLY);
         if (hit && !movesAbout(hit.collider)) { // a ship's deck or a giant's shell holds no block
             // #72 sweep fix: `timeOfImpact`, not the legacy `toi` (undefined -> NaN target ->
@@ -137,7 +137,7 @@ const TargetOutline = () => {
             const hitPoint = rayStart.clone().add(direction.multiplyScalar(hit.timeOfImpact));
             const cell = mineTarget(hitPoint, direction, useGameStore.getState(), hit.normal);
             meshRef.current.position.set(cell.x + 0.5, cell.y + 0.5, cell.z + 0.5);
-            // A mission's own stone takes no blow and no block, so it is not framed (missions/ward.js).
+            // A mission's own stone takes no blow and no block, so it is not framed (missions/ward.ts).
             // A tree or a boulder is one thing, not the cells under it.
             const grown = hit.collider && grownColliders.has(hit.collider.handle) ? grownAt(cell, hitPoint, hit.normal) : null;
             if (grown?.tree || grown?.thing) { meshRef.current.visible = false; return; }
@@ -155,13 +155,13 @@ const TargetOutline = () => {
     );
 };
 
-// The ring of a hold at a shrine (W3-B): the night chunk's (night/shrineHoldViews.jsx), mounted only while one is live.
+// The ring of a hold at a shrine: the night chunk's (night/shrineHoldViews.tsx), mounted only while one is live.
 const HoldRingSlot = () => {
     const Ring = useGameStore((s) => (s.shrineHold ? s.holdViews?.Ring : null));
     return Ring ? <Ring /> : null;
 };
-// A mission's place while the player is near it: its water, bells, doors and lights (missions/scene.jsx), and the pup a
-// mission gave them, wherever they are.
+// A mission's place while the player is near it: its water, bells, doors and lights (missions/scene.tsx), and the pup a mission gave them,
+// wherever they are.
 const MissionSlot = () => {
     const Scene = useGameStore((s) => s.missionViews?.Scene ?? null);
     return Scene ? <React.Suspense fallback={null}><Scene /></React.Suspense> : null;
@@ -176,10 +176,10 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
     const { rapier, world } = useRapier();
     const { playBlockPlace, playBlockBreak } = useGameSounds();
 
-    // Where every column's ground is, for whatever asks (world/groundIndex.js): the chunks and the placed cells below feed it.
+    // Where every column's ground is, for whatever asks (world/groundIndex.ts): the chunks and the placed cells below feed it.
     const ground = React.useMemo(() => createGroundIndex(), []);
     // Each placed cell is solid from the click: a stand-in collider until its chunk's trimesh is indexed
-    // (world/placedCellColliders.js). The Player loop reads the colliders its sweep cannot see yet through GameMethods.
+    // (world/placedCellColliders.ts). The Player loop reads the colliders its sweep cannot see yet through GameMethods.
     const placedCells = React.useMemo(() => createPlacedCellColliders(world, rapier, nextEditSeq, ground), [world, rapier, ground]);
     useEffect(() => {
         GameMethods.placedCells = placedCells;
@@ -188,7 +188,7 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
             placedCells.clear();
         };
     }, [placedCells]);
-    // The batched cell edit, for what breaks the world's blocks from outside a build verb (missions/bell/run.js).
+    // The batched cell edit, for what breaks the world's blocks from outside a build verb (missions/bell/run.ts).
     useEffect(() => {
         GameMethods.editCells = cellEdits.request;
         return () => { delete GameMethods.editCells; };
@@ -200,7 +200,7 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
     // wave time now, so the land material has no time-varying term.
     useFrame((state) => {
         const mood = moodRef.current;                                   // smoothed by <Atmosphere>
-        // THE PUBLISHED SKY FRAME (render/mood.js skyFrameRef): the one frame <Atmosphere> resolved at the clock's
+        // THE PUBLISHED SKY FRAME (render/mood.ts skyFrameRef): the one frame <Atmosphere> resolved at the clock's
         // cycle, so the land hazes toward the horizon of this hour; a re-sample with no cycle would be noon's. Read
         // now, never retained.
         const frame = skyFrameRef.current;
@@ -216,8 +216,8 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
         u.uSunDir.value.copy(sunDirRef.current);
         u.uCloudCover.value = cloudCoverRef.current;
     });
-    // The chunks that stand, drawn, solid and answering for their floor (world/land.js). Which are asked for, in what order,
-    // and when each lands is the streamer's (world/chunkStreamer.js).
+    // The chunks that stand, drawn, solid and answering for their floor (world/land.ts). Which are asked for, in what order,
+    // and when each lands is the streamer's (world/chunkStreamer.ts).
     const land = React.useMemo(() => createLand({ world, rapier, material: landMaterial(), placedCells, ground, radius: viewRadius(), from: { cx: chunkOf(camera.position.x), cz: chunkOf(camera.position.z) } }), [world, rapier, placedCells, ground]); // eslint-disable-line react-hooks/exhaustive-deps
     useEffect(() => {
         let wiped = false;
@@ -257,7 +257,7 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
 
         // The mob FLOOR beside it (review #6, R7.1): the column top above is a roof or a tree canopy wherever
         // there is one, so every mob mover snaps and plans on the floor under its feet instead.
-        // A mission's buried wall is no floor's air: what stands in a walker's own cell there is a wall (missions/ward.js). A
+        // A mission's buried wall is no floor's air: what stands in a walker's own cell there is a wall (missions/ward.ts). A
         // spell asks with no clearance: it needs no room to stand. A blow asks with no reach either, and stops there.
         useGameStore.getState().setGetMobFloor((x, z, feet, clearance, reach) => {
             const land = ground.floorAt(x, z, feet, clearance, reach), steps = clearance === 0 ? null : GameMethods.mission?.stepsAt?.(x, z, feet) ?? null;
@@ -276,7 +276,7 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
 
     // The streamer follows the eye, or a load's place until the player stands there (so a far save streams once, round the
     // save, and never the origin first). The tier's radius is read here each tick, not subscribed (Game-Loop Isolation); on
-    // a coarse pointer it is pinned to the boot tier (render/tierGovernor.js renderDistanceFor).
+    // a coarse pointer it is pinned to the boot tier (render/tierGovernor.ts renderDistanceFor).
     useEffect(() => {
         let timer = 0;
         const leadOut = { x: 0, z: 0 };
@@ -293,22 +293,14 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
         return () => clearTimeout(timer);
     }, [camera]);
 
-    // #72 VERB ROUTER: Terrain no longer listens to the mouse (the double-fire defect — design:
-    // docs/superpowers/specs/2026-06-10-crafty-72-verb-router-design.md). It OWNS the single 8m
-    // build ray + the mine/place/open executors (worker + Rapier stay HERE, off the gated
-    // player's path) and registers them on the GameMethods registry; player/keys.ts's
-    // listener routes each click to exactly one verb and passes the SAME ray hit back in.
+    // Terrain owns the one build ray and what mines, places and opens (the worker and Rapier are here); player/keys.ts sends each click to
+    // exactly one of them through GameMethods and hands the same hit back in.
     useEffect(() => {
-        // R4a: the name->id map used to be a hand-written literal HERE, and a SECOND, independent id->name
-        // literal lived in the mine path below. They drifted, and the hotbar lied: diamond/gold/iron/coal
-        // were all sent as 3 (STONE), water was sent as 4 (SAND), glass/cobblestone had no id at all, and an
-        // unmapped name fell back to `|| 1` (GRASS). Both directions now derive from the ONE table in
-        // src/world/blockIds.js, so they cannot drift again. Locked by block-id-gates.test.js.
 
-        // The single per-click build ray (world/buildRay.js), which also sees the cells placed since the last step.
+        // The single per-click build ray (world/buildRay.ts), which also sees the cells placed since the last step.
         const castBuildRay = () => castBuildRayFrom(world, rapier, eyeOf(camera), placedCells.unindexed());
 
-        // The executors live in mineAtHit.js and placeAtHit.js so the unit suite drives the real verbs; the worker stays here.
+        // The executors live in mineAtHit.ts and placeAtHit.ts so the unit suite drives the real verbs; the worker stays here.
         const mine = (h: BuildRayHit | null) => mineAtHit(h, { post: (msg) => worker.postMessage(msg), editCells: cellEdits.request, playBreak: playBlockBreak });
         const place = (h: BuildRayHit | null) => placeAtHit(h, { editCells: cellEdits.request, playPlace: playBlockPlace, cells: placedCells });
 
@@ -316,7 +308,7 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
             if (!h || !h.chestTargeted) return;
             const store = useGameStore.getState();
             store.setActiveChestCoords(h.targetCoords);
-            // The panel is a covering surface: InputManager gives the pointer back for every one (input/inputLive.js).
+            // The panel is a covering surface: InputManager gives the pointer back for every one (input/inputLive.ts).
             store.setShowChestInterface(true);
         };
 

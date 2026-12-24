@@ -14,16 +14,16 @@ import type { createCellEdits } from './world/cellEdits.js';
 import type { FelledTree } from './world/landMessages.ts';
 import type { createPlacedCellColliders } from './world/placedCellColliders.js';
 
-/** What a blow is made of: the colour it bursts in, and what it does to what it hits (systems/CombatSystem.jsx damageMob). */
+/** What a blow is made of: the colour it bursts in, and what it does to what it hits (CombatSystem.tsx damageMob). */
 export const DAMAGE_KINDS = ['physical', 'fireball', 'iceball', 'lightning', 'arcane'] as const;
 export type DamageKind = (typeof DAMAGE_KINDS)[number];
-/** Who is behind a blow: only the player's own pay XP and count for their quests (combat/damageSource.js). */
+/** Who is behind a blow: only the player's own pay XP and count for their quests (combat/damageSource.ts). */
 export type DamageSource = 'player' | 'player-blade' | 'player-dot' | 'ally' | 'friend' | 'hazard';
 export type Power = 'toll' | 'mirror' | 'glider' | 'hook';
 export type Tint = string | number | Color;
 
 interface Methods {
-  // systems/CombatSystem.jsx
+  // systems/CombatSystem.tsx
   /** The mob it hurt, the dragon's combat record for the dragon, or null when the blow did nothing. `seeps`: nothing struck it, it burns or
    *  freezes: it takes the hurt and shows no blow. */
   damageMob(id: EntityId, damage?: number, type?: DamageKind, source?: DamageSource, seeps?: boolean): { id?: EntityId; health: number } | null;
@@ -40,11 +40,11 @@ interface Methods {
   checkMobCollision(pos: Point, range?: number): Mob | null;
   checkMobsInMeleeCone(playerPos: Point, lookDir: Point, range?: number, angleRad?: number): Mob[];
 
-  // systems/_npcShared.js, SimpleExperienceSystem.jsx
+  // systems/_npcShared.ts, SimpleExperienceSystem.tsx
   spawnLootDrop(item: ItemName, xp: number, pos: Triple | null): void;
   grantXP(amount: number, reason?: string): void;
 
-  // SimplifiedNPCSystem.jsx: words and bursts over the world
+  // SimplifiedNPCSystem.tsx: words and bursts over the world
   spawnPerfectText(position: Point): void;
 
   // drops/DropsView.tsx: a thing is in the bag, a wisp is in, a monster gives up its light as it falls
@@ -58,7 +58,7 @@ interface Methods {
   // render/TreeField.tsx: a blow that lands on the tree at (x, z), driving it along (dx, dz), and a tree that comes down that way
   trees: { strike(x: number, z: number, dx: number, dz: number): void; fell(tree: FelledTree, dx: number, dz: number): void };
 
-  // world/Terrain.jsx
+  // world/Terrain.tsx
   /** The colliders of cells placed since the last physics step, which a sweep cannot see yet. */
   placedCells: ReturnType<typeof createPlacedCellColliders>;
   editCells: ReturnType<typeof createCellEdits>['request'];
@@ -81,10 +81,10 @@ interface Methods {
   carry(p: Point): void;
 
   // systems/MobHazardSystem.tsx
-  /** Plays the monsters' marks and fire on by `ms`, for a look at one moment of them (render/lookbookSeam.js). */
+  /** Plays the monsters' marks and fire on by `ms`, for a look at one moment of them (render/lookbookSeam.ts). */
   runHazards(ms: number): void;
 
-  // missions/missions.js
+  // missions/missions.ts
   mission: MissionDoor;
   /** A blow of the player's own landed: once a swing, on the first it reached (missions/rift/run.ts). */
   blowLanded(mob: Mob): void;
@@ -95,7 +95,7 @@ interface Methods {
   // ship/ship.ts
   ship: ShipDoor;
 
-  // fishing/fishing.js
+  // fishing/fishing.ts
   fishing: {
     press(): boolean;
     release(): void;

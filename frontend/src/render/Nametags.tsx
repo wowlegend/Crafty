@@ -43,13 +43,7 @@ const _p = new THREE.Vector3(), _s = new THREE.Vector3(), _m = new THREE.Matrix4
 const FULL_M = 6;
 const _eye = new THREE.Vector3();
 
-// Billboarded overhead nametags over mobs/NPCs/allies. Drives off the LIVE miniplex entities
-// (mobsQuery + alliesQuery) + entity.health/maxHealth — the data already exists; this is a pure
-// render layer. Each tag takes the camera's own turn, so it faces it; <Text> is a canvas on a plane
-// (render/canvasText.jsx). LOD-culled by nametagFor's range gate (transient store read of the player pos in
-// useFrame, the Game-Loop-Isolation pattern — no reactive state bound to the hot loop).
-// Text and bars are written each frame; the React tree re-renders only on entity membership change (spawn/despawn)
-// via the same onEntityAdded/onEntityRemoved bridge the NPCSystem mob list uses.
+/** The names over mobs, NPCs and allies, read from the living entities each frame; React renders only when one comes or goes. */
 
 // Membership-reactive subscription (systems/_npcShared.ts useEntities, SimplifiedNPCSystem's too): re-render only when
 // the entity SET changes, never at render rate, so a freshly spawned mob gets a tag mounted and a removed one loses it.
@@ -74,7 +68,7 @@ function Tag({ entity, bars }: { entity: Bearer; bars: Bars }) {
     const locale = st.locale || 'en';
     if (!said.current || said.current[0] !== locale || said.current[1] !== entity.elite) said.current = [locale, entity.elite, entityName(t, entity)];
     const { visible, text = '', color = '', showBar = false, hpFrac = 1 } = nametagFor(entity, dist, said.current[2], st.binds > 0);
-    // The one aimed at is named at the top of the screen (ui/TargetFrame.jsx), not twice.
+    // The one aimed at is named at the top of the screen (ui/TargetFrame.tsx), not twice.
     g.visible = visible && entity.health > 0 && st.targetEntity?.id !== entity.id;
     if (!g.visible) return;
     if (!lift.current || lift.current[0] !== entity.elite || lift.current[1] !== entity.bodyTop) lift.current = [entity.elite, entity.bodyTop, nametagY(entity) * (entity.missionSize || 1)];

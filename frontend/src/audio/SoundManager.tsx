@@ -146,7 +146,7 @@ export const SoundProvider = ({ children, openAfterMs = 0 }: { children?: ReactN
     if (masterBusRef.current) masterBusRef.current.input.gain.value = audioGain(sfxVolume, masterMuted);
   }, [sfxVolume, masterMuted]);
 
-  // Under water every sound but the music, which stands beside the bus, comes through the water (audio/masterBus.js).
+  // Under water every sound but the music, which stands beside the bus, comes through the water (audio/masterBus.ts).
   // Listened for and not drawn from: this stands over the whole game, and a swimmer crosses the surface again and again.
   useEffect(() => useGameStore.subscribe(({ submerged }, was) => {
     const bus = masterBusRef.current;
@@ -340,7 +340,7 @@ export const useGameSounds = () => {
     playCraft: () => playSound('craft'),
     playHeartbeat: () => playSound('heartbeat'), // low-health danger pulse (HeartbeatAudio)
     playSiegeHorn: () => playSound('siegeHorn'), // day->night transition sting (DayNightAudio)
-    playBloodHorn: () => playSound('bloodHorn'), // ... on the night of a blood moon (night/voices.js)
+    playBloodHorn: () => playSound('bloodHorn'), // ... on the night of a blood moon (night/voices.ts)
     playCoin, // a coin lands in the purse, each of a run a step higher than the last
     playDawnChime: () => playSound('dawnChime'), // night->day transition sting (DayNightAudio)
     // Combat sounds

@@ -1,6 +1,6 @@
 // The water: one sheet from under the eye to the horizon, for the sea, the lakes and the
-// rivers alike (they share one level, world/oceanProfile.js SEA_LEVEL). It follows the eye; the waves, the depth and the
-// shore are the world's (render/waterNodes.js). Costs one draw (50k triangles) above the surface, two below it, and nothing
+// rivers alike (they share one level, world/oceanProfile.ts SEA_LEVEL). It follows the eye; the waves, the depth and the
+// shore are the world's (render/waterNodes.ts). Costs one draw (50k triangles) above the surface, two below it, and nothing
 // where no water is near.
 import { realDelta } from '../game/worldClock.ts';
 import { useEffect, useMemo, useRef } from 'react';
@@ -172,7 +172,7 @@ function stir(n: number, key: object, x: number, y: number, z: number, delta: nu
   return n + 1;
 }
 
-/** Its material follows the eye by `userData.centre` (render/waterMaterial.js waterVertex). */
+/** Its material follows the eye by `userData.centre` (render/waterMaterial.ts waterVertex). */
 type Sheet = THREE.Mesh<THREE.BufferGeometry, NodeMaterial & { userData: { centre: UniformNode<'vec2', THREE.Vector2> } }>;
 
 export function WaterSurface() {

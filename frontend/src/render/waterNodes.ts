@@ -11,7 +11,7 @@ import { WIND_DIR } from './wind.ts';
 import { windTime } from './windNode.ts';
 import type { Float, Tint, Vec2, Vec3 } from '../types/nodes.ts';
 
-// What every water shader shares: the maps of the ground under the water (world/waterMap.js), the light of the hour, the
+// What every water shader shares: the maps of the ground under the water (world/waterMap.ts), the light of the hour, the
 // swell and the wash on the shore.
 
 const mapTexture = (type: typeof THREE.HalfFloatType | typeof THREE.UnsignedByteType) => {
@@ -21,7 +21,7 @@ const mapTexture = (type: typeof THREE.HalfFloatType | typeof THREE.UnsignedByte
   t.needsUpdate = true;
   return t;
 };
-// Flat until the worker has drawn them (render/waterTextures.js), a moment after the world opens.
+// Flat until the worker has drawn them (render/waterTextures.ts), a moment after the world opens.
 const tile = (texel: readonly [r: number, g: number, b: number, a: number]) => {
   const data = new Uint8Array(WATER_TILE * WATER_TILE * 4);
   for (let i = 0; i < data.length; i++) data[i] = texel[i % 4];
@@ -35,7 +35,7 @@ const tile = (texel: readonly [r: number, g: number, b: number, a: number]) => {
   return t;
 };
 
-/** The water's live state: textures and uniforms, one set for the page. render/WaterSurface.jsx writes them. */
+/** The water's live state: textures and uniforms, one set for the page, written by WaterSurface.tsx. */
 export const water = {
   nearShape: mapTexture(THREE.HalfFloatType),
   farShape: mapTexture(THREE.HalfFloatType),

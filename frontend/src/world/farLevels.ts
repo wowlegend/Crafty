@@ -1,8 +1,7 @@
-// farLevels.js: the land past the loaded chunks as nested square maps round the player, each twice as coarse as the one
-// inside it (a geometry clipmap). A map holds what the far land's shader reads at a point: the ground's height, its
-// normal, its biome's colour, snow, bare rock, trees, how open the sky is above it, and how high the hills stand round it
-// in eight directions, which is what lets a mountain shade the valley behind it at any hour. The far-land worker
-// (world/farLand.worker.js) fills and moves the maps; render/FarLand.jsx draws them. Pure.
+// farLevels.ts: the land past the loaded chunks as nested square maps round the player, each twice as coarse as the one inside it (a geometry
+// clipmap). A map holds what the far land's shader reads at a point: height, normal, the biome's colour, snow, bare rock, trees, how open the
+// sky is above it, and how high the hills stand round it in eight directions, by which a mountain shades the valley behind it at any hour.
+// The far-land worker fills and moves the maps; FarLand.tsx draws them.
 import * as THREE from 'three';
 import { computeHeight, landBeforeMissions } from './heightAt.ts';
 import { BLOCK_ID } from './blockIds.ts';
@@ -24,9 +23,9 @@ export const FAR_LEVELS = 5;
 export const farCell = (level: number) => 2 << level;
 /** A map follows the player in steps of this many of its texels: a patch's width, so patches and maps share edges. */
 export const FAR_STEP = 32;
-/** How far the far land is drawn, metres. The camera's far plane (GameScene.jsx) sits past it. */
+/** How far the far land is drawn, metres. The camera's far plane (GameScene.tsx) sits past it. */
 export const FAR_REACH = 2850;
-/** The water's level (world/oceanProfile.js SEA_LEVEL): the lowest anything can stand in the way of the light. */
+/** The water's level (world/oceanProfile.ts SEA_LEVEL): the lowest anything can stand in the way of the light. */
 export const FAR_SEA_Y = SEA_LEVEL;
 /** The directions the horizon is kept for: k turns of 45 degrees from +z toward +x. */
 export const HORIZON_DIRS = 8;
@@ -83,7 +82,7 @@ export function farPoint(noise2D: Noise, x: number, z: number, cell: number, out
   table.sample(temperature, moisture, continent, climate);
   out.h = h;
   out.r = climate[0]; out.g = climate[1]; out.b = climate[2];
-  // The pirate sea says what its own ground is made of (sea/seaColumn.js).
+  // The pirate sea says what its own ground is made of (sea/seaColumn.ts).
   if (block === SAND) [out.r, out.g, out.b] = BEACH;
   const cap = smooth(-9, 9, h - wanderedLine(SNOW_LINE, n));
   out.snow = Math.max(climate[3], cap);

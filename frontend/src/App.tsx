@@ -50,7 +50,7 @@ loadTouchStrings(isTouchDevice());
 startPads();
 
 function App() {
-  // Load the panel chunk once the page has settled (ui/panels/lazyPanels.js), so the first panel a player opens is
+  // Load the panel chunk once the page has settled (ui/panels/lazyPanels.ts), so the first panel a player opens is
   // normally already here. On idle, not at mount: boot is busy streaming the world.
   useEffect(() => {
     const ric = window.requestIdleCallback as typeof window.requestIdleCallback | undefined; // Safari has none

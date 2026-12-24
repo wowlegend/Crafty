@@ -1,5 +1,5 @@
 // The world's one wind: grass, leaves, petals, ripples, banners and clouds all bend to it, so a gust crosses the land as
-// one thing. Atmosphere advances it once a frame; the node materials read it through render/windNode.js.
+// one thing. Atmosphere advances it once a frame; the node materials read it through render/windNode.ts.
 /** Toward which the wind blows, as a unit (x, z). */
 export const WIND_DIR: readonly [x: number, z: number] = [0.8, 0.6];
 /** Strength on a fair day and in a full storm (0 still, 1 gale). */

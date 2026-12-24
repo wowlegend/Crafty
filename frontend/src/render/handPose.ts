@@ -1,11 +1,6 @@
-// The right fist's swing and heavy-charge poses in view space, for the viewmodel camera (render/viewmodel.js).
-//
-// Their offsets are authored in metres for a world camera at 75 degrees vertical on a 16:10 window (AUTHORED_CAMERA). The viewmodel draws at 60 degrees, and the window can be anything from a phone in portrait to 32:9, so here
-// each offset is first turned into the same share of the visible half-width (x) or half-height (y) at the viewmodel's
-// FOV and the window's aspect. That alone still carries the fist out of frame where the anchor leaves little room (step
-// 2 sweeps right from an anchor already right of centre; the charge pulls the fist toward the camera, where the frame
-// is narrower), so each gesture is then shrunk, as a whole, until the fist stays inside the frame at every step of it.
-// No JSX: tests/gates/hand-pose-gates.test.jsx projects the fist at every step of each sweep and at full charge.
+// handPose.ts: the right fist's swings and heavy charge in view space. Their offsets are metres for a camera at 75 degrees on a 16:10
+// window (AUTHORED_CAMERA) and are turned into the same share of the frame at the hands' own FOV and the window's aspect. Each
+// gesture is then shrunk as a whole until the fist stays inside the frame at every step of it, a phone's portrait included.
 import * as THREE from 'three';
 import type { Cut, Sweep } from '../game/weapons.ts';
 import type { Point, Triple } from '../types/place.ts';
@@ -164,7 +159,7 @@ const cutOf = (sweep: Swept) => KEYS[sweep.cut] || (sweep.dir < 0 ? BACK : sweep
 
 const mix = (rows: Float64Array, i: number, s: number) => rows[i] + (rows[i + ROW] - rows[i]) * s;
 
-/** The step-`t` pose of a sweep { cut, dir, widthMult } (game/meleeString.js slashSweep) from `anchor`, its offset scaled by
+/** The step-`t` pose of a sweep { cut, dir, widthMult } (game/meleeString.ts slashSweep) from `anchor`, its offset scaled by
  *  `fit`. The cut is fastest through its middle and slows into its end. */
 export function swingPose(t: number, sweep: Swept, anchor: Point, aspect: number, fit = 1, out = makePose()) {
   const k = frameScale(aspect, VIEWMODEL.fov, _k);

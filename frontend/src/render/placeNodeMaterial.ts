@@ -201,7 +201,7 @@ export function createPlaceNodeMaterial({ lamps = false, loose = false, opens: o
     const col = paint.rgb.mul(paint.rgb).mul(mix(vec3(1.55, 1.5, 1.32), vec3(1), paint.a)).mul(look.element(0)).toVar();
     // What grows on a landmark takes its land's colour, light where it was painted light.
     if (!laidAt) col.assign(mix(col, leaves.mul(dot(col, vec3(0.3, 0.6, 0.1)).mul(3.4)), step(0.01, fx.z).mul(step(14.5, layer)).mul(grown)));
-    // Weather: broad patches lean warm or cool, and rain has drawn dark down the old stone.
+    // Weather: broad patches lean warm or cool, and rain has drawn dark down the stone.
     col.mulAssign(broad.mul(0.1).add(brush.mul(0.05)).add(1));
     col.mulAssign(mix(vec3(1), vec3(1.05, 1.0, 0.92), clamp(broad, 0, 1)));
     col.mulAssign(mix(vec3(1), vec3(0.94, 0.99, 1.05), clamp(broad.negate(), 0, 1)));

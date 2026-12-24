@@ -199,19 +199,14 @@ export class CoverNode extends Node<'float'> {
   }
 }
 
-/** How strongly a pixel an overlay covers takes the current frame over TAAU's history: the overlay's own alpha, times
- *  this, clamped to 1. An overlay writes no depth or velocity, so the history under it is the ground's, and an additive
- *  firefly a few pixels wide sits outside the neighbourhood's variance box: resolved, it kept about a twentieth of its
- *  light, and the real-GPU frames lost the fireflies, the rain and the clouds. */
+/** How strongly a pixel an overlay covers takes this frame over TAAU's history: its alpha times this, at most 1. An overlay writes no
+ *  depth or velocity, so the history under it is the ground's: resolved, a firefly kept a twentieth of its light. */
 export const REACTIVE_GAIN = 2;
 
-/** The targets the world's transparent surfaces draw under. Its colour blends as the material
- *  says. Its normal blends by the surface's depth-writer weight, so an overlay leaves the ground's under it for the ambient
- *  pass and the sea writes its own; its albedo, and with it the share the ambient pass may darken, by how much it covers. The velocity target keeps the ground's motion in its colour, which
- *  is all TAAU reads, and carries the reactive mask in its alpha: the overlay's alpha, max-blended, where the chain
- *  shows the current frame (FSR's reactive mask). The mask rides in that alpha, not a target of its own, because a
- *  fifth target would cost 40 bytes a pixel where WebGPU guarantees 32 (maxColorAttachmentBytesPerSample; rgba8unorm
- *  counts 8). */
+/** The targets the world's transparent surfaces draw under. The normal blends by who writes depth, so an overlay leaves the ground's for
+ *  the ambient pass and the sea writes its own; the albedo, and with it what that pass may darken, by how much it covers. The velocity
+ *  keeps the ground's motion in its colour, all that TAAU reads, and carries the reactive mask in its alpha: the overlay's own, where
+ *  the chain shows this frame. A target of its own would be a fifth, past the 32 bytes a pixel that WebGPU guarantees. */
 export function transparentTargets() {
   const geo = new DepthWriterNode();
   const targets = mrt({
@@ -351,8 +346,7 @@ export function sunScreenUv(sun: THREE.Mesh, camera: THREE.Camera, out: THREE.Ve
   return out.set(clampUv((_sunAt.x + 1) / 2), clampUv(1 - (_sunAt.y + 1) / 2));
 }
 
-/** One frame of PostTierDriver for the shafts: on when the tier casts them and the sun is up, at the tier's samples,
- *  blending at `strength` (sunShafts.js shaftStrength), as GameScene's GodRays blends at its opacity. */
+/** One frame of PostTierDriver for the shafts: on when the tier casts them and the sun is up, at the tier's samples. */
 export function driveSunShafts(shafts: ReturnType<typeof buildSunShafts>, q: Pick<TierRow, 'godRays' | 'godRaySamples'>, sunAboveHorizon: boolean, camera: THREE.Camera, strength = 1) {
   const u = shafts.uniforms;
   u.on.value = q.godRays && sunAboveHorizon ? strength : 0;
@@ -382,11 +376,9 @@ export function makeNodePostUniforms() {
   };
 }
 
-/** PURE apart from the nodes it makes. The chain's output node and the nodes the drivers write. With `sun`, the sun's
- *  shafts are screened onto the frame before the grade. The frame is anti-aliased and upscaled over time (three's TAAU: a
- *  jittered camera, the world's velocity and depth, a clamped history, resolved at the canvas's size from a world drawn at
- *  applyRenderScale's) before anything reads it: edges, foliage and far terrain do not crawl as the view moves, and the
- *  canvas can draw sharper than the world is shaded. */
+/** The chain's output node and the nodes the drivers write; with `sun`, the sun's shafts are screened onto the frame before the grade.
+ *  The frame is anti-aliased and upscaled over time (three's TAAU) before anything reads it: edges, foliage and far land do not crawl
+ *  as the view moves, and the canvas draws sharper than the world is shaded. */
 export function buildNodePostChain(
   scene: THREE.Scene, camera: THREE.PerspectiveCamera, viewmodel: Viewmodel = getViewmodel(), sun: THREE.Mesh | null = null,
   { ambient: withAmbient = true }: { ambient?: boolean } = {},
@@ -439,7 +431,7 @@ export type PostChain = ReturnType<typeof buildNodePostChain>;
 /** How much crisper for each part of the size that is rebuilt (crisp.ts). */
 const CRISP = 0.75;
 
-/** The share of the canvas's size the world is shaded at (render/pixelBudget.js renderScaleFor), and with it the
+/** The share of the canvas's size the world is shaded at (render/pixelBudget.ts renderScaleFor), and with it the
  *  ambient-lit frame and the ambient pass, so TAAU rebuilds the frame at the canvas's size from fewer shaded pixels. */
 export function applyRenderScale({ world, ambient }: Pick<PostChain, 'world' | 'ambient'>, scale: number) {
   if (world.getResolutionScale() !== scale) world.setResolutionScale(scale);
@@ -504,9 +496,8 @@ export function NodePostFX({ sunMesh = null, withGodRays = false, withAmbient = 
   return <NodePostChain key={`${sun ? sun.uuid : 'no-shafts'}${withAmbient ? '-ambient' : ''}`} sun={sun} withAmbient={withAmbient} budgetDpr={budgetDpr} />;
 }
 
-/** What the first picture waits for, by name: the land and what is over and under it, and the player's hands,
- *  though not the block in one: that is two programs of its own. All else joins in the frames after
- *  it. Asked for with the rest, on a cold card these stood in line behind the grass and every lantern: twice the wait. */
+/** What the first picture waits for, by name: the land and what is over and under it, and the player's hands, though not the block in
+ *  one. All else joins in the frames after it: asked for with the rest, on a cold card these stood in line behind every lantern. */
 const FIRST = new Set(['sky', 'sunlight', 'land', 'water', 'far-land', 'far-land-edge', 'far-trees', 'forest', 'viewmodel']);
 function comesFirst(object: object) {
   for (let o: THREE.Object3D | null = object as THREE.Object3D; o; o = o.parent) if (FIRST.has(o.name)) return true; else if (o.name === 'held-block') return false;
@@ -554,7 +545,7 @@ function warm(chain: StagedChain, gl: WebGPURenderer) {
   }, 0);
 }
 
-/** Seconds the glow takes to come in. The first picture does not wait for its six programs, a quarter of what it used to. */
+/** Seconds the glow takes to come in: the first picture does not wait for its six programs. */
 const GLOW_IN = 0.6;
 /** Its passes, while they may still come late: once it shows, a frame without it would be a blink. */
 const late = ({ bloom: { shown, materials } }: StagedChain) => (shown.value < 1 ? new Set<object>(materials) : undefined);

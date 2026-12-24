@@ -110,16 +110,11 @@ function greyToward(c: THREE.Color, a: number) {
 }
 
 /**
- * The sky frame for a `mood` at a `cycle` fraction, written into `out` (a shared scratch when omitted: read or copy it before
- * the next call).
- *
- * `keyColor`, `keyIntensity` and `keyDir` are the directional light, which is the moon's at night; `sunDir`, `sunPos` and
- * `sunColor` are the sun's at every hour, for what means the sun (its billboard, the shafts, the ore's glow, the clouds'
- * shadows). The script's `exposure` is already on the lights and the sky's colours, not on the fog's.
- *
- * `blood`, 0 to 1 (render/bloodSky.ts), is how much of a blood moon's night it is: it turns the whole script and lowers the
- * moon. The frame carries it on, with `bloodMoon`, how much of the red moon shows in the sky, `rim`, the moonlight along an
- * edge, and `leaf`, the tint the woods take.
+ * The sky frame for a `mood` at a `cycle` fraction, written into `out` (a shared scratch when omitted: read it before the next call).
+ * `keyColor`, `keyIntensity` and `keyDir` are the directional light, the moon's at night; `sunDir`, `sunPos` and `sunColor` are the
+ * sun's at every hour. The script's `exposure` is already on the lights and the sky's colours, not on the fog's. `blood`, 0 to 1
+ * (bloodSky.ts), turns the whole script and lowers the moon; `bloodMoon` is how much of the red moon shows, `rim` the moonlight along
+ * an edge, `leaf` the tint the woods take.
  */
 export function sampleMood(mood: number, cycle = NOON, out = _scratch, blood = 0) {
   const m = THREE.MathUtils.clamp(mood, 0, 2);

@@ -1,20 +1,13 @@
-// colourScript.ts: the light and the colours of each hour: six keys, on the sun's height. `sampleScript(f)` turns the cycle
-// fraction (0 dawn, 0.25 noon, 0.5 dusk, 0.75 midnight) into one frame of colours and intensities; render/mood.ts lays the
-// danger over it.
+// colourScript.ts: the light and the colours of each hour: six keys on the sun's height, `s = sin(2*pi*f)` for the cycle fraction f
+// (0 dawn, 0.25 noon, 0.5 dusk, 0.75 midnight), on two branches that share their ends, so the frame is continuous round the clock:
+//   rising   night -> preDawn -> sunrise -> day
+//   setting  day   -> sunset  -> dusk    -> night
+// mood.ts lays the danger over it. Intensities are before `exposure`, which mood.ts applies. A sun or a moon at intensity 0 has the
+// neighbouring key's colour, so that the channel has no jump.
 //
-// A key sits at an `s = sin(2*pi*f)`, the sun's height, -1 to 1, on one of two branches that share their ends, so that the
-// frame is continuous round the clock:
-//     rising   night -> preDawn -> sunrise -> day
-//     setting  day   -> sunset  -> dusk    -> night
-//
-// Intensities are before `exposure`, which mood.ts applies to the lights and the sky. A sun or a moon at intensity 0 is never
-// seen: its colour is that of the neighbouring key where it is up, so that the channel has no jump.
-//
-// The values are a balance of light, judged on the drawn frame (render/toneCurve.ts shows a dark colour as it was lit). The sun
-// is about three times the sky's fill and warm, the fill is the sky's blue, and what comes from below is the land's own colour,
-// which render/skyAmbient.ts lays over `hemi.ground`. The flat `ambient` is only a floor, so that a hall no sky reaches can
-// still be read. Shade is therefore open and coloured, never grey and never black. By night the moon has the sun's place in the
-// same balance at about a fifth of the light, silver on a deep blue fill, so a lantern still burns warm against it.
+// The values are a balance of light, judged on the drawn frame: the sun about three times the sky's fill and warm, the fill the
+// sky's blue, what comes from below the land's own colour (skyAmbient.ts), and a flat `ambient` only so that a hall no sky reaches
+// can be read. So shade is open and coloured, never grey, never black. The moon has the sun's place at about a fifth of the light.
 import * as THREE from 'three';
 import type { NightClock } from '../game/bloodMoon.ts';
 import { weatherTheAir } from './skyWeather.ts';

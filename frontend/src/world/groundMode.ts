@@ -1,6 +1,5 @@
-// groundMode.ts — which ground the world is drawn with (World W2): 'cubes', every cell a voxel cube, or 'smooth',
-// natural ground as one continuous surface (Kevin chose "Smooth land"). Smooth is the default; `?ground=cubes` keeps
-// the cube world for a comparison or a save that needs it. The terrain worker is told once, in its init message.
+// groundMode.ts: which ground the world is drawn with: 'smooth', natural ground as one continuous surface, or by `?ground=cubes` every cell a cube.
+// The terrain worker is told once, in its first message.
 
 export const GROUND_SMOOTH = 'smooth';
 export const GROUND_CUBES = 'cubes';

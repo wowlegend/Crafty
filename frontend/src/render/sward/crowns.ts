@@ -1,4 +1,4 @@
-// The trees and bushes near the eye whose leaves are drawn as leaves: render/TreeField.jsx tells their twigs and, each frame, which stand near; sward.ts draws them.
+// The trees and bushes near the eye whose leaves are drawn as leaves: TreeField.tsx tells their twigs and, each frame, which stand near; sward.ts draws them.
 import { firstTime } from './firstTime.ts';
 import { DataUtils, type Plane } from 'three';
 import type { Draw, Tree } from '../trees/forest.ts';
@@ -93,7 +93,7 @@ export const crowns = {
     this.told += count; this.version += 1;
   },
   has: (shape: string) => shapes.has(shape),
-  /** The bushes near the eye (render/CoverProps.jsx), all of a frame's until told otherwise. */
+  /** The bushes near the eye (CoverProps.tsx), all of a frame's until told otherwise. */
   shrubs: [] as Leafy[],
   /** What a leaf must measure to be drawn, metres for each metre it is off, as the last picture had it (sward.ts). */
   least: 0.003,

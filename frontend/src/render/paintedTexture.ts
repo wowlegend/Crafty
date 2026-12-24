@@ -1,10 +1,9 @@
 import * as THREE from 'three';
 
 /**
- * A texture painted with a 2D canvas: words, glows, small marks. Paint on `ctx`, then `take()`. three's own CanvasTexture
- * copies the canvas on the graphics card, and the browser first waits there for everything asked of the card before: up to
- * a second while the world's shaders are being built, and something for every new nametag and damage number. This canvas
- * is painted by the processor and its pixels are handed over, which waits for nothing.
+ * A texture painted with a 2D canvas: words, glows, small marks. Paint on `ctx`, then `take()`. three's CanvasTexture copies the canvas
+ * on the card, where the browser first waits for everything asked of it before, up to a second while the world's shaders are built.
+ * This canvas is painted by the processor and its pixels are handed over, which waits for nothing.
  */
 export class PaintedTexture extends THREE.DataTexture {
   readonly canvas: HTMLCanvasElement;

@@ -1,6 +1,5 @@
-// The player's first-person render cluster: StableMagicHands moves the sculpted hands and what they hold
-// (render/handModel.tsx), the swing's ribbon and the spell hand FX. It renders inside the viewmodel scene (render/ViewmodelLayer.jsx), in
-// view space, so nothing here casts or receives a shadow and nothing here lights the world.
+// playerRender.tsx: the player's first-person hands (handModel.tsx), what they hold, the swing's ribbon and a spell in the hand. It
+// renders inside the viewmodel's scene, in view space, so nothing here casts, receives a shadow or lights the world.
 import React, { useRef, useMemo, useEffect, useState, useCallback, useSyncExternalStore, type RefObject } from 'react';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { Triple } from '../types/place.ts';
@@ -254,7 +253,7 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime }:
   const leftHoldsRef = useRef(false);
   const offItemRef = useRef<THREE.Group>(null);
   const sway = useMemo(() => makeSway(), []);
-  // Each hand's own bones and clips (render/handModel.jsx), stepped below.
+  /** Each hand's own bones and clips (handModel.tsx), stepped below. */
   const fingers = useRef<Record<Side, HandRig | null>>({ right: null, left: null }).current;
   const onRight = useCallback((hand: HandRig | null) => { fingers.right = hand; }, [fingers]);
   const onLeft = useCallback((hand: HandRig | null) => { fingers.left = hand; }, [fingers]);
@@ -263,8 +262,8 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime }:
   const holdLeft = useMemo(makeHold, []);
   const cuts = useRef<Side>('right'); // which hand's blade is cutting, so which one leaves a trail
 
-  // The fists' rest positions follow the window's aspect (render/viewmodel.js handAnchors), so both stay in frame on a
-  // portrait iPad, and so do the swing and the charge (render/handPose.js): their frame scale and their fits are
+  // The fists' rest positions follow the window's aspect (render/viewmodel.ts handAnchors), so both stay in frame on a
+  // portrait iPad, and so do the swing and the charge (render/handPose.ts): their frame scale and their fits are
   // recomputed only when the aspect changes, each sweep's fit the first time it plays at that aspect.
   const anchors = useMemo(() => ({
     right: new THREE.Vector3(), left: new THREE.Vector3(), aspect: 0, k: { x: 1, y: 1 }, swingFit: new Map<object, number>(), chargeFit: 1,
@@ -278,8 +277,7 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime }:
   const bite = useRef({ start: 0, held: 0 });
 
   useFrame((state, delta) => {
-    // Read transiently: the form changes the materials, never the render (Game-Loop Isolation). World time: a hitstop
-    // holds the ease with the form it follows, as it holds the hands' key fade (render/ViewmodelLayer.jsx).
+    // On the world's clock: a hitstop holds the ease with the form it follows, as it holds the hands' key fade.
     const form = useGameStore.getState();
     if (rightHandRef.current && leftHandRef.current) {
       const aspect = state.size.height > 0 ? state.size.width / state.size.height : 1;
@@ -293,7 +291,7 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime }:
       const pose = anchors.pose;
       const item = wandRef.current, held: Rest | undefined = item?.userData.rest;
       const time = state.clock.elapsedTime;
-      // A lookbook still holds a pose in place of the clock (render/lookbookSeam.js handPose); null in play.
+      // A lookbook still holds a pose in place of the clock (render/lookbookSeam.ts handPose); null in play.
       const still: HandHold | null = lookbookHandPose();
       const stillSweep = still?.kind === 'swing' ? slashSweep(still.step) : null;
       const swingElapsed = still?.kind === 'swing' && stillSweep ? still.t * stillSweep.durationS
@@ -303,7 +301,7 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime }:
       if (bite.current.start !== attackStartTime.current) { bite.current.start = attackStartTime.current; bite.current.held = 0; }
       else if (isWorldFrozen() && bite.current.held < 0.13) bite.current.held += realDelta(delta);
 
-      // THE LIGHT STRING reads in the hand (game/meleeString.js): step 1 sweeps right to left, step 2 comes back left to
+      // THE LIGHT STRING reads in the hand (game/meleeString.ts): step 1 sweeps right to left, step 2 comes back left to
       // right, the finisher sweeps wide and long. The swing in progress is a STRING swing only while the last light swing
       // is within its own sweep; otherwise (a heavy, a beast form's swing, nothing recent) the hand plays the step-1
       // sweep. handSwing chooses it once per swing and plays it out on this clock.
@@ -366,7 +364,7 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime }:
           item.position.y = held.position[1];
         }
       } else if (isCastingSpell) {
-        // On the cast's own clock (render/handPose.js castPose): the wand hand pushes toward the target and tips the
+        // On the cast's own clock (render/handPose.ts castPose): the wand hand pushes toward the target and tips the
         // wand forward, the off hand lifts its orb, peaking halfway through the cast.
         const t = Math.min(1, swingElapsed / CAST_S);
         castPose(t, baseRightPos, aspect, pose, restR);
@@ -389,7 +387,7 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime }:
         // Stable Idle
         rightHandRef.current.position.copy(baseRightPos);
         rightHandRef.current.rotation.set(restR[0], restR[1], restR[2]);
-        // HEAVY MELEE charge (game/heavyAttack.js): the sword hand draws back and up as the charge builds, and trembles
+        // HEAVY MELEE charge (game/heavyAttack.ts): the sword hand draws back and up as the charge builds, and trembles
         // once it is ready — the tell that the release will land heavy. Fitted so the fist stays in frame at this
         // aspect. Level 0 is no hold.
         const charge = still?.kind === 'charge' ? still.level : heavyChargeLevel(performance.now());
@@ -410,7 +408,7 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime }:
           item.position.y = held.position[1];
         }
       }
-      // The hook's line runs from the off hand (src/travel/HookLine.jsx), thrown out toward where it bites.
+      // The hook's line runs from the off hand (src/travel/HookLine.tsx), thrown out toward where it bites.
       if (lineHand.k > 0) {
         leftHandRef.current.position.lerp(_line.set(lineHand.x, lineHand.y, lineHand.z), lineHand.k);
         leftHandRef.current.rotation.x += 0.5 * lineHand.k;
@@ -443,7 +441,7 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime }:
         _elbow.set(ELBOW[0] * anchors.k.x, ELBOW[1] * anchors.k.y, ELBOW[2]).sub(hand.position).applyQuaternion(_qb.copy(hand.quaternion).invert());
         fingers.right.aim(_elbow, hold.aim);
       }
-      if (wandRef.current) wandRef.current.visible = fishPose.rod <= 0; // the rod has this hand (fishing/scene.jsx)
+      if (wandRef.current) wandRef.current.visible = fishPose.rod <= 0; // the rod has this hand (fishing/scene.tsx)
       if (offItemRef.current) offItemRef.current.visible = !onLine;
       if (fingers.left) {
         fingers.left.step(dtW, onLine || blade?.pair ? 'grip' : leftHoldsRef.current ? 'hold' : 'rest', isCastingSpell ? 'cast' : null, swingElapsed / CAST_S);

@@ -1,4 +1,4 @@
-// openWater.ts: where the sea and the rivers stand, for a body in them (player/footing.ts, travel/playerTravel.js). They
+// openWater.ts: where the sea and the rivers stand, for a body in them (player/footing.ts, travel/playerTravel.ts). They
 // share one level, and the voxels under it hold no water of their own, so a column is water by its ground alone.
 import { SEA_LEVEL } from './oceanProfile.js';
 import { surfaceBlockUnderfoot } from './climate.js';

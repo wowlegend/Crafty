@@ -83,7 +83,7 @@ function woodOf(block: number, flora: Flora, surfaceY: number): Wood | null {
 }
 
 /** The chance that a column roots a tree, before neighbours thin it: for a reader that wants a wood's density and not
- *  its trees (world/farLevels.js). `block` is the column's top block, `flora` its biome's. */
+ *  its trees (world/farLevels.ts). `block` is the column's top block, `flora` its biome's. */
 export function woodDensity(noise2D: Noise, block: number, flora: Flora, surfaceY: number, x: number, z: number) {
   const wood = woodOf(block, flora, surfaceY);
   return wood ? wood.density(woodland(noise2D, x, z)) : 0;
@@ -96,7 +96,7 @@ export function groundRise(noise2D: Noise, x: number, z: number) {
 }
 
 // THE GREAT TREES: one in some of the world's 288 m squares, thirty metres high, seen across a valley. The worker roots
-// one in its chunk; the view draws every one near enough to see, loaded or not (render/trees/forest.js).
+// one in its chunk; the view draws every one near enough to see, loaded or not (render/trees/forest.ts).
 export const GREAT_CELL = 288;
 const GREAT_SHARE = 0.6;
 const GREAT_FLORA: ReadonlySet<Flora> = new Set<Flora>(['forest', 'plains_tree', 'flowers', 'jungle']);
@@ -197,7 +197,7 @@ export function crowded(hash: ColumnHash, x: number, z: number, h: number, room:
 }
 
 // THE CELLS a tree is in the world's blocks: a trunk to walk into and to fell, and a knot of leaves at its head. The
-// drawn crown (render/trees/growTree.js) is far wider and is passed through, as leaves are.
+// drawn crown (render/trees/growTree.ts) is far wider and is passed through, as leaves are.
 const TRUNK = { oak: [4, 3], birch: [6, 3], maple: [4, 2], pine: [6, 4], snowpine: [6, 4], jungle: [9, 4], acacia: [4, 2], willow: [4, 2], palm: [6, 3], snag: [4, 2], sapling: [2, 2], great: [15, 1] } as const satisfies Record<PlantedKind, readonly [least: number, span: number]>;
 export type TreeKind = keyof typeof TRUNK;
 const HEAD: Readonly<Record<TreeKind, readonly [reach: number, layers: number]>> = { oak: [1, 3], birch: [1, 2], maple: [2, 1], pine: [1, 3], snowpine: [1, 3], jungle: [2, 2], acacia: [2, 1], willow: [2, 2], palm: [1, 1], snag: [0, 0], sapling: [1, 1], great: [0, 0] };

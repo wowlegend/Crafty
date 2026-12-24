@@ -9,11 +9,10 @@ import { claimHudTick, emitHudTick } from '../ui/hudTicker.js';
 import { beat, feelBeat } from './browserBeat.ts';
 
 /**
- * One tick of the cap. `last` is when the last drawn frame was DUE, not when it was drawn, so the average holds at `fps` on any
- * screen: at 144 Hz five of every twelve ticks draw, where counting from the tick would give every third (48 a second). 1 ms of
- * slack keeps a 60 Hz screen from skipping on jitter, and a stall longer than two intervals starts over instead of bursting.
- * The due time never runs ahead of the tick: on a screen a hair faster than the cap (60.05 Hz) it crept past the ticks, until
- * one was skipped and a frame seen to drop. A hair over the cap is not seen.
+ * One tick of the cap. `last` is when the last drawn frame was due, not when it was drawn, so the average holds at `fps` on any
+ * screen: counted from the tick, a 144 Hz screen would draw 48 a second. 1 ms of slack forgives jitter, and a stall longer than
+ * two intervals starts over and does not burst. The due time never runs ahead of the tick, or a screen a hair faster than the
+ * cap (60.05 Hz) would skip one now and then.
  */
 export function stepCap(t: number, last: number, fps: number): { render: boolean; last: number } {
   if (!(fps > 0)) return { render: true, last: t };
@@ -46,13 +45,10 @@ export function switchKeepingClock(clock: { elapsedTime: number }, setFrameloop:
 }
 
 /**
- * Paces a 'demand' loop: while `active`, draws at most `fps` times a second on vsync. The loop's mode is the <Canvas frameloop>
- * prop, which R3F puts back at every render of the Canvas, so it is not set here.
- *
- * It draws with advance(), inside its own tick: invalidate() from outside R3F's loop only asks for the NEXT vsync, and every
- * other one went undrawn. And a tick that skips clears R3F's count of frames owed (`internal.frames`): Rapier asks for another
- * from inside its step for every body awake, and the player's never sleeps, so once any React commit had started R3F's own loop
- * it would go on at the screen's rate. A commit's change is drawn by the next capped frame.
+ * Paces a 'demand' loop: while `active`, draws at most `fps` times a second on vsync. It draws with advance() inside its own
+ * tick, since invalidate() from outside R3F's loop asks for the next vsync, and every other one would go undrawn. A tick that
+ * skips clears R3F's count of frames owed: Rapier asks for another for every body awake, the player's never sleeps, and R3F's
+ * own loop would go on at the screen's rate. A commit's change is drawn by the next capped frame.
  */
 export function FrameCap({ fps, active, testHooks = false, drivesHud = false, asksBeat = false }: { fps: number; active: boolean; testHooks?: boolean; drivesHud?: boolean; asksBeat?: boolean }) {
   const advance = useThree((s) => s.advance);
@@ -83,7 +79,7 @@ export function FrameCap({ fps, active, testHooks = false, drivesHud = false, as
   }, [get, testHooks]);
   useEffect(() => {
     if (!active || !(fps > 0)) return undefined;
-    // THE HUD FOLLOWS THE CANVAS (ui/hudTicker.js): while this loop paces the game canvas it owns the HUD's clock and
+    // THE HUD FOLLOWS THE CANVAS (ui/hudTicker.ts): while this loop paces the game canvas it owns the HUD's clock and
     // ticks it once per RENDERED frame; on cleanup (Unlimited, unmount) the ticker falls back to its own rAF (F10).
     const release = drivesHud ? claimHudTick() : null;
     let last = -Infinity;

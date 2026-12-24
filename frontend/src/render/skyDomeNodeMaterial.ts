@@ -11,7 +11,7 @@ import { MOON_NOON } from './keyLight.ts';
 import type { Float, Tint, Vec2, Vec3, Vec4 } from '../types/nodes.ts';
 
 // THE SKY: the hour's colours, the sun, the night (stars, the Milky Way, the moon, a rare
-// aurora, the blood moon), the rainbow, and over them the clouds of cloudMapNode.js, lit by the hour. Everything here is worked out per
+// aurora, the blood moon), the rainbow, and over them the clouds of cloudMapNode.ts, lit by the hour. Everything here is worked out per
 // pixel from the view direction; by day it costs two texture reads.
 
 /**

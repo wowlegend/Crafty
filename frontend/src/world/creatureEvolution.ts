@@ -17,7 +17,7 @@ export const HIT_TYPE: Readonly<Record<Element, DamageKind>> = { fire: 'fireball
 
 /**
  * The ally a squad creature becomes when it evolves into `next`: the evolved type's body and stats where it stood, whole,
- * with its count of victories begun again (what convertMobToAlly leaves a bound mob as, game/allegiance.js).
+ * with its count of victories begun again (what convertMobToAlly leaves a bound mob as, game/allegiance.ts).
  */
 export function evolvedAlly(ally: Ally, next: CreatureId): Ally {
   const e: Ally = mobEntity(next, ally.id, ally.position.clone(), ally.rotation ?? 0);
@@ -30,9 +30,9 @@ export function evolvedAlly(ally: Ally, next: CreatureId): Ally {
 
 /**
  * Squad creatures earn their evolutions: every kill the player or the squad makes is a victory for each creature in the
- * squad, and a creature with enough (game/creatures.js EVOLVE_WINS) evolves on the spot, in a burst of its element. The
- * count rides on the roster (game/squadRoster.js), so a save keeps it. Every creature that joins the squad, by a bind or
- * an evolution, is marked bound in the Field Guide (game/fieldGuide.js). Returns the uninstall.
+ * squad, and a creature with enough (game/creatures.ts EVOLVE_WINS) evolves on the spot, in a burst of its element. The
+ * count rides on the roster (game/squadRoster.ts), so a save keeps it. Every creature that joins the squad, by a bind or
+ * an evolution, is marked bound in the Field Guide (game/fieldGuide.ts). Returns the uninstall.
  */
 export function installCreatureEvolution(store: Pick<StoreApi<GameState>, 'getState' | 'setState'>) {
   const offBound = alliesQuery.onEntityAdded.subscribe((e) => {

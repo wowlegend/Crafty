@@ -1,7 +1,7 @@
 // FarLand.tsx: the land past the loaded chunks, to FAR_REACH: hills, seas and forests from the generator's own
-// height function. A worker (world/farLand.worker.js) keeps square maps of it round the eye, each twice as coarse as the
-// one inside it; this component hands them to the GPU one array a frame, picks the patches in view (world/farPatches.js)
-// and keeps the trees that stand past the chunks (world/farTrees.js). Nothing here builds a mesh: the vertex shader stands
+// height function. A worker (world/farLand.worker.ts) keeps square maps of it round the eye, each twice as coarse as the
+// one inside it; this component hands them to the GPU one array a frame, picks the patches in view (world/farPatches.ts)
+// and keeps the trees that stand past the chunks (world/farTrees.ts). Nothing here builds a mesh: the vertex shader stands
 // one small grid on the maps.
 import { cavesShut, shutKey } from './caves/where.ts';
 import { useEffect, useMemo, useRef } from 'react';
@@ -133,7 +133,7 @@ const _wide = new THREE.Matrix4();
 const WIDER = 0.8;
 const _frustum = new THREE.Frustum();
 
-/** The tier a render distance belongs to (render/quality.js TIERS), which is what the far field's slot is handed. */
+/** The tier a render distance belongs to (render/quality.ts TIERS), which is what the far field's slot is handed. */
 const tierOf = (renderDistance: number): Tier => (renderDistance >= 4 ? 'high' : renderDistance === 3 ? 'med' : 'low');
 
 export function FarLand({ renderDistance }: { renderDistance: number }) {

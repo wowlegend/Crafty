@@ -1,4 +1,4 @@
-// farTextures.js: the far land's three small repeating textures, computed once by its worker. No image is loaded: a
+// farTextures.ts: the far land's three small repeating textures, computed once by its worker. No image is loaded: a
 // painter's cloth of soft noise (blotches, ridges, grain), its slopes for shading rock, and a roof of tree crowns seen
 // from above. Each tiles, and each is read at sizes that never line up with one another. Pure.
 

@@ -25,7 +25,7 @@ const crowns = { oak: tone('#6F9A38'), pine: tone('#4F7F4A'), snowpine: tone('#9
 export function setCrownTones(tones: Readonly<Partial<Record<TreeKind, Rgb>>>) {
   for (const [kind, u] of Object.entries(crowns)) { const rgb = tones[kind as keyof typeof crowns]; if (rgb) u.value.setRGB(...rgb); }
 }
-/** A red moon's night takes the green out of every leaf, near (render/trees/treeNodeMaterial.js) and far. */
+/** A red moon's night takes the green out of every leaf, near (render/trees/treeNodeMaterial.ts) and far. */
 export const wine = uniform(new THREE.Color(1, 1, 1)).onRenderUpdate((_, self) => self.value.copy(skyFrameRef.current.leaf)) as unknown as Node<'vec3'>;
 /** Metres a tile of gullies spans across a flank. */
 const CRAG_SPAN = 290;

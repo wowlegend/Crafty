@@ -1,6 +1,6 @@
 // landmarkGrade.ts: the land under a landmark, eased level so it stands in the ground instead of over it. A great
 // landmark stands on the highest ground of its square, a hilltop or a mountain's shoulder: without this its near side
-// hung in the air and its far side was buried. Called for every column of the world by world/heightAt.js, so a chunk with
+// hung in the air and its far side was buried. Called for every column of the world by world/heightAt.ts, so a chunk with
 // no landmark near answers from one map lookup. Pure in the noise it is handed.
 import { isLandmarkChunk } from './landmarks.ts';
 import { oceanGroundY, oceanBlend, baseForGround, isSeaColumn } from './oceanProfile.ts';
@@ -70,7 +70,7 @@ export function landmarkGrade(noise2D: Noise, column: LandColumn, x: number, z: 
     best = Math.max(best, k);
   }
   if (best === 0) return column.baseHeight;
-  // Along the shore the seabed is blended into a column after this (world/oceanProfile.js oceanGroundY), so what is
+  // Along the shore the seabed is blended into a column after this (world/oceanProfile.ts oceanGroundY), so what is
   // answered there is the height that blends to the ground wanted.
   return baseForGround(out, column.n, column.continent) ?? column.baseHeight;
 }
@@ -93,7 +93,7 @@ function siteAt(cx: number, cz: number, ask: Asker, lair: Flat): Site | null {
   return isSeaColumn(surfaceY) || surfaceY < LANDMARK_MIN_SURFACE_Y ? null : { cx, cz, x, z, y, surfaceY };
 }
 
-/** The great landmark of a cell, as world/landmarkField.js greatLandmarkOf finds it. */
+/** The great landmark of a cell, as world/landmarkField.ts greatLandmarkOf finds it. */
 function greatOf(w: World, gx: number, gz: number, ask: Asker, lair: Flat) {
   const key = gx * 1048576 + gz;
   let best = w.cells.get(key);

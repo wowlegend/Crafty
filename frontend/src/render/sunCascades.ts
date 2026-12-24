@@ -1,17 +1,14 @@
 // The sun's shadow in cascades (three r187's CSMShadowNode): a small map close to the eye and wider ones
 // behind it, so a block's shadow edge at the feet is drawn by several texels while the far ground still has a shadow.
-// One map over the whole loaded square, as before, spent 6 to 14 texels a metre everywhere (render/quality.js
+// One map over the whole loaded square, as before, spent 6 to 14 texels a metre everywhere (render/quality.ts
 // shadowMapSize over (renderDistance + 0.5) x 32 m), so the shadows nearest the eye were the coarsest the game showed.
 
 import type { Object3D } from 'three';
 import type { CSMShadowNode, CSMShadowNodeData } from 'three/addons/csm/CSMShadowNode.js';
 import type { Tier } from './tierGovernor.ts';
 
-/** Where each cascade ends, in metres from the eye along the view; the last is the shadow's reach. Every cascaded
- *  tier has CASCADE_COUNT, so a change between them moves the splits and the map size in place and rebuilds no shader.
- *  Low and med keep the one map: three cascades are three shadow passes a frame, and under Chromium's software WebGPU
- *  they took med from about 3 fps to 1.2 in the frame-cap e2e, where the tier governor then never stepped down. Med
- *  joins once a real GPU's frame cost is read (registry REVIEW:webgpu:taau-frame-cost). */
+/** Where each cascade ends, in metres from the eye along the view; the last is the shadow's reach. Every cascaded tier has CASCADE_COUNT,
+ *  so a change between them rebuilds no shader. Low and med keep the one map: three cascades are three shadow passes a frame. */
 export const CASCADE_COUNT = 3;
 export const CASCADE_SPLITS: Readonly<Record<Tier, readonly number[] | null>> = {
   low: null,
@@ -33,12 +30,7 @@ export const JUDGED_ASPECT = 16 / 9;
 export interface LiveSplits { splits: readonly number[] }
 /** What stands in for the light where only its place and aim are read. */
 export type ShadowStand = Object3D & { target: Object3D };
-/**
- * Free a cascades node and the shadow maps of its lights. three's CSMShadowNode.dispose (r187) takes its lights out of
- * the scene but leaves each cascade's ShadowNode and its shadow target on the GPU, so every mount of the cascades (a
- * tier change onto high) left three maps and their depth behind. Each light's shadow holds its map (ShadowNode sets
- * `shadow.map`); the per-cascade ShadowNodes (CSMShadowNode's `_shadowNodes`, r187) hold their shadow materials.
- */
+/** Free a cascades node and the shadow maps of its lights, which three's CSMShadowNode.dispose (r187) leaves on the card. */
 export function disposeCascades(node: CSMShadowNode & { _shadowNodes?: { dispose?(): void }[] }) {
   for (const light of node.lights ?? []) light.shadow?.dispose();
   for (const sn of node._shadowNodes ?? []) sn.dispose?.();
@@ -56,12 +48,7 @@ export function cascadeData(live: LiveSplits): CSMShadowNodeData {
   };
 }
 
-/**
- * PURE. CSMShadowNode's custom splits for a tier: each split as a share of the shadow's reach, as `breaks` wants them.
- * @param splits metres, ascending; the last is the reach
- * @param far    the reach CSMShadowNode clamps to (min of the camera's far and its maxFar)
- * @param target CSMShadowNode's `breaks`, filled in place
- */
+/** CSMShadowNode's custom splits for a tier: `splits` in metres as shares of the reach it clamps to, `far`, written into its `breaks`. */
 export function writeBreaks(splits: readonly number[], far: number, target: number[]) {
   for (const d of splits) target.push(Math.min(1, d / far));
   target[target.length - 1] = 1;

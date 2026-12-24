@@ -10,7 +10,7 @@ import { applyCaveCA, NEIGHBOURHOOD, CARVE_AT_OR_BELOW, FILL_AT_OR_ABOVE } from 
 // 16-block grid of invisible partitions below y=20, in the part of the world the player explores by
 // squeezing through gaps.
 //
-// It had never been tested because it lived inside terrain.worker.js, which assigns self.onmessage at
+// It had never been tested because it lived inside terrain.worker.ts, which assigns self.onmessage at
 // module scope and therefore throws on import under vitest — the same reason the greedy mesher, the
 // wander re-roll and the A* neighbour table were all extracted.
 const SIZE = 16;

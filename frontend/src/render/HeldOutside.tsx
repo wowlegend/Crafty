@@ -1,4 +1,4 @@
-// HeldOutside.tsx: what a body seen from outside holds. It is the player's own weapon model (render/heldItems.js), hung on
+// HeldOutside.tsx: what a body seen from outside holds. It is the player's own weapon model (render/heldItems.ts), hung on
 // the hand's bone, so a friend's Everfrost is Everfrost.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal, useFrame } from '@react-three/fiber';

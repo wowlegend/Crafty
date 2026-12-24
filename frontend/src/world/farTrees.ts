@@ -1,4 +1,4 @@
-// farTrees.js: the trees past the loaded chunks, planted by the generator's own rule (world/treePlanting.js) without
+// farTrees.ts: the trees past the loaded chunks, planted by the generator's own rule (world/treePlanting.ts) without
 // building a chunk: a tree drawn on a hill 600 m off is the tree, in its own size and turn, that stands there when the
 // player arrives. tests/world/far-trees.test.js holds the two to each other. Pure.
 import { CHUNK_SIZE } from './chunkLayout.ts';
@@ -16,13 +16,13 @@ export const TREE_TILE = 128;
 export const FAR_TREE_STRIDE = 8;
 /** The share of trees that stand for all of them past the full ring. */
 export const THIN_KEEP = 0.22;
-/** How many of a kind's grown shapes are seen from afar (render/trees/growTree.js VARIANTS). */
+/** How many of a kind's grown shapes are seen from afar (render/trees/growTree.ts VARIANTS). */
 export const FAR_SHAPES = 2;
-/** A tree's foot stands this far under the smooth surface (terrain.worker.js treeFootY). */
+/** A tree's foot stands this far under the smooth surface (terrain.worker.ts treeFootY). */
 const FOOT = 0.15;
 
 /** Every tree of chunk (cx, cz): `emit(x, y, z, kind number, seed)`, x and z the trunk's middle. The great trees are the
- *  near forest's to draw at every distance (render/TreeField.jsx), and those `edits` says were felled are left out. Returns how
+ *  near forest's to draw at every distance (render/TreeField.tsx), and those `edits` says were felled are left out. Returns how
  *  many it left out, and of how many. */
 export function chunkTrees(noise2D: Noise, seed: number, cx: number, cz: number, emit: (x: number, y: number, z: number, kind: number, seed: number) => void, edits: FarEdits | null = null) {
   const touched = !!edits?.touched(cx, cz);

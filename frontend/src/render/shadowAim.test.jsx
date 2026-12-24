@@ -3,10 +3,10 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import * as THREE from 'three';
 
 /**
- * THE SUN'S SHADOW MAP LIES STILL OVER THE WORLD (render/shadowAim.js), and lies on the ground the player stands on.
+ * THE SUN'S SHADOW MAP LIES STILL OVER THE WORLD (render/shadowAim.ts), and lies on the ground the player stands on.
  *
  * The real Atmosphere, stepped frame by frame at each tier's own map (GameScene's extent and size), the store's
- * position moved as systems/PositionTracker.jsx moves it (whole metres, five times a second), a mob loaded so the map is
+ * position moved as systems/PositionTracker.tsx moves it (whole metres, five times a second), a mob loaded so the map is
  * redrawn as often as it ever is. At each redraw the shadow's matrix is made by three's own code, as its shadow pass does.
  */
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
@@ -131,7 +131,7 @@ describe('the shadow map over the world', () => {
 
   it('the WebGPU cascades too: the farthest, whose texels are the widest, turns in steps and not at every redraw', async () => {
     const sun = await sunAt('high', MORNING, () => FAR, { cascades: true });
-    const drawn = await sun.frames(240); // four seconds: the farthest is drawn ten times in each (shadowSchedule.js cascadesDue)
+    const drawn = await sun.frames(240); // four seconds: the farthest is drawn ten times in each (shadowSchedule.ts cascadesDue)
     expect(drawn.length, 'SETUP: the cascades were not redrawn as a mob makes them').toBeGreaterThan(30);
     const moved = drawn.slice(1).filter((d, i) => slid(sun.texel(drawn[i].matrix, FAR), sun.texel(d.matrix, FAR)) > 0.001);
     expect(moved.length, `the edges moved on ${moved.length} of ${drawn.length} redraws`).toBeLessThanOrEqual(16);

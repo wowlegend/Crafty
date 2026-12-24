@@ -41,10 +41,9 @@ const _out = makeKeyLight();
 const copy3 = (dst: Dir, src: Dir) => { dst[0] = src[0]; dst[1] = src[1]; dst[2] = src[2]; return dst; };
 
 /**
- * Which body lights the world at `f`, from where, in what colour, how strongly (before exposure, as `frame`'s own sun and moon
- * are). `noonSunPos` is the sun at noon. `blood` (0..1, render/bloodSky.ts) lowers the disc in the sky and leaves its light on
- * the pale moon's arc: from the disc's own height the ground would take a quarter of the light, and every tree would lay its
- * shadow across the fight. Written into `out`.
+ * Which body lights the world at `f`, from where, in what colour, how strongly (before exposure), written into `out`. `blood` (0 to 1)
+ * lowers the disc in the sky and leaves its light on the pale moon's arc: from the disc's own height the ground would take a quarter
+ * of the light, and every tree would lay its shadow across the fight.
  */
 export function resolveKeyLight(noonSunPos: Readonly<Dir>, f: unknown, frame: Pick<ScriptFrame, 'sun' | 'moon'>, out = _out, blood = 0): KeyLight {
   const { s, f: ff } = solarPhase(f, _phase);

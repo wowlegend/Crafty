@@ -11,9 +11,9 @@ import { skyWeather, strikeNow } from './skyWeather.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { LAIR_SITE } from '../world/heightAt.ts';
 
-// What the sky does each frame, under the WebGPU renderer: it moves the clouds, gives the dome its colours for the hour
-// and the weather, turns the stars, looses a shooting star now and then, and has the cloud map draw its next columns.
-// No React: the game's component (render/SkyLife.jsx) and the workbench page both run this one class.
+// skyDriver.ts: what the sky does each frame: it moves the clouds, gives the dome its colours for the hour and the weather, turns the
+// stars, looses a shooting star now and then, and has the cloud map draw its next columns. The game (SkyLife.tsx) and the workbench page
+// both run this one class.
 
 type SkyUniforms = typeof skyUniforms;
 interface Frame {
@@ -38,7 +38,7 @@ export class SkyDriver {
   meteor = { at: 14, life: 0, span: 1, gain: 0 };
 
   /**
-   * `sky` the resolved sky frame (render/mood.js skyFrameRef.current), `mood` its danger (0..2), `cycle` the clock's
+   * `sky` the resolved sky frame (render/mood.ts skyFrameRef.current), `mood` its danger (0..2), `cycle` the clock's
    * fraction, `day` the count of days, `uniforms` the dome's.
    */
   update({ renderer, eye, sky, mood, cycle, day = 0, uniforms: u, tier, delta }: Frame) {

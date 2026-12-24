@@ -32,8 +32,7 @@ export function createOutlineNodeMaterial() {
   material.vertexNode = OUTLINE_VERTEX;
   material.colorNode = OUTLINE_COLOUR;
   material.name = 'ink outline';
-  // Nothing wears a black line at rest (Kevin, 2026-12-23). A mob's hull shows only while it says something: a blow coming
-  // or a hit landing (render/feedbackGrammar.js applyMobLook).
+  // Nothing wears a black line at rest: a mob's hull shows only while a blow is coming or a hit lands (feedbackGrammar.ts applyMobLook).
   material.visible = false;
   return material;
 }

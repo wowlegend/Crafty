@@ -1,10 +1,9 @@
-// landmarkDesigns.ts: every landmark the world can stand up, in one table, and the rule for which one stands where. Pure
-// (no Three, no store). The models are scripts/art/build-landmark.py's; render/placeModels.js loads them and
-// world/LandmarkField.jsx draws them.
+// landmarkDesigns.ts: every landmark the world can stand up, in one table, and the rule for which one stands where. The models are
+// scripts/art/build-landmark.py's; placeModels.ts loads them and LandmarkModels.tsx draws them.
 //
-// To put one somewhere yourself (a quest's place, a dungeon's door), give LandmarkField a site of your own:
+// To put one somewhere yourself (a quest's place, a dungeon's door):
 //   placeLandmark({ key: 'sunken-bell', kind: 'head', x: 200, z: -340 })
-// and it is drawn near and far, lit, given its colliders and faded like the rest. `removeLandmark(key)` takes it away.
+// and it is drawn near and far, lit and given its colliders like the rest. `removeLandmark(key)` takes it away.
 //
 // Every design keeps its middle open (2.5 m round the origin, 6 m up) for a chest and for the player.
 

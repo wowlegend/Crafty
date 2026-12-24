@@ -11,7 +11,7 @@ import { CLOUD_BASE, FIELD_PERIOD, cloudLive } from './cloudShape.ts';
 
 // The field of clouds: where they stand and how tall (a tiling map of heaped blobs), and the billows that roughen them (a
 // tiling volume of rounded Worley cells packed into one 2D atlas). Both are drawn once on the GPU. The cloud map
-// (cloudMapNode.js) marches them for the sky, and `cloudShadowNode` reads the same two for the shadows on the land, so a
+// (cloudMapNode.ts) marches them for the sky, and `cloudShadowNode` reads the same two for the shadows on the land, so a
 // shadow lies under the cloud that casts it.
 
 /** The floored remainder: WGSL's own keeps the sign of a negative number, which would break the repeat at its edge. */

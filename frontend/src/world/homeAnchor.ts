@@ -20,10 +20,7 @@ export const HEARTH_APRON = HEARTH_Y - 45;
  *  over the night's violet turns the stone beside it maroon. */
 export const HEARTH_FIRE = { color: '#FFB050', intensity: 1.6, distance: 9, height: 1.6 } as const;
 
-/**
- * Where the fire burns on the pad, world x and z (render/HubRender.jsx draws it): the Hearth as
- * a light (game/lights.js), which the siege marches on (night/siegeRun.js).
- */
+/** Where the fire burns on the pad: the Hearth as a light, which the siege marches on. */
 export const HEARTH_BRAZIER: Readonly<Flat> = HUB_FIRE;
 
 /** Metres from (x, z) to the square of half-width `half` centred on (cx, cz), 0 on it. */
@@ -39,10 +36,8 @@ export function hearthDistance(x: number, z: number) {
 export const HEARTH_BLEND = 12;
 
 /**
- * Metres from (x, z) to the outpost's flat stone: the pad or a building's terrace (stampHub), 0 on either. The land is
- * eased from all of them, because a terrace is cut to the pad's height and natural ground a metre over it beside the
- * terrace is a step too, and the smooth surface sags a quarter metre where it meets the cut. `ring` is where the
- * great ring stands, whose ground is as bare, or null for none.
+ * Metres from (x, z) to the outpost's flat stone: the pad or a building's terrace, 0 on either. The land is eased from all of them, because
+ * a terrace is cut to the pad's height and natural ground a metre over it is a step too. `ring` is the great ring, whose ground is as bare.
  */
 export function outpostDistance(x: number, z: number, ring: Readonly<Flat> | null = HOME_RING) {
   const toRing = ring === null ? Infinity : Math.max(0, Math.hypot(x - ring.x, z - ring.z) - HOME_RING.level);
@@ -66,12 +61,8 @@ export function isHearthChunk(cx: number, cz: number) {
 
 const idx = voxelIndex;
 
-/**
- * How many cells under the cap the pad and the terraces are stone whatever the land held. A column walked down from the sky meets the
- * stone's top and its bottom, and no ground under it: a shallow plinth read as a slab over the next cave. So it is deeper than a
- * spawn's solid probe (game/mobFloor.ts SPAWN_SOLID_DEPTH, 4), and within the cells where the smooth field takes a cube for ground
- * (world/smoothMesher.ts GROUND_CUBE_DEPTH), or the field draws a surface inside the stone.
- */
+/** How many cells under the cap the pad and the terraces are stone whatever the land held. A thinner plinth reads as a slab over the next cave;
+ *  a deeper one, past smoothMesher.ts GROUND_CUBE_DEPTH, would have a surface drawn inside it. */
 const PLINTH_DEPTH = 5;
 
 // Flatten the Hearth footprint in THIS chunk to a solid plinth capped at HEARTH_Y, clearing

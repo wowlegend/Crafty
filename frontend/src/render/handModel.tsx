@@ -151,7 +151,7 @@ export const Hand = React.memo(({ gltf, onHand }: { gltf: GLTF; onHand: (hand: H
 });
 
 /** Whatever the hand holds, as it was forged (scripts/art/forge): its parts in their own baked materials, the loose ones
- *  adrift and its light alive (render/heldLook.js). */
+ *  adrift and its light alive (render/heldLook.ts). */
 export const Held = React.memo(({ gltf, sky = null, shadow = false }: { gltf: GLTF; sky?: THREE.Texture | null; shadow?: boolean }) => {
   const held = useMemo(() => heldParts(gltf, { sky }), [gltf, sky]);
   const root = useRef<THREE.Group>(null);

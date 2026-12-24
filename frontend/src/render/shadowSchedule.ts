@@ -1,9 +1,6 @@
-// shadowSchedule.ts: when the sun's shadow map is drawn again. Drawn each frame it takes every chunk and every caster anew, standing
-// still or not. So Atmosphere turns the light's autoUpdate off and asks here each frame:
-//   - at once when a mesh of the world changed: a placed block must cast within two frames (a new tier forces its own);
-//   - otherwise when the map's aim turned or moved (render/shadowAim.ts goes in whole steps of both), or something that moves and
-//     casts is there, and never more often than SHADOW_MAX_HZ.
-// Somebody who moves is loaded most of the time in play, so what it saves there is the cap.
+// shadowSchedule.ts: when the sun's shadow map is drawn again: at once when a mesh of the world changed, since a placed block must cast
+// within two frames; otherwise when the map's aim turned or moved (shadowAim.ts), or something that moves and casts is there, and never
+// more often than SHADOW_MAX_HZ. Atmosphere turns the light's autoUpdate off and asks here each frame.
 
 import type { Object3D, Quaternion, Vector3 } from 'three';
 import type { Point } from '../types/place.ts';

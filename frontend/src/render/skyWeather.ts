@@ -1,5 +1,5 @@
 // The weather as it stands over the player this frame, for everything that shows it: the sky, the rain, the fog, the land.
-// Written by render/weatherFront.js once a frame from game/weather.js's plan and the country the player stands in (rain
+// Written by render/weatherFront.ts once a frame from game/weather.ts's plan and the country the player stands in (rain
 // falls as snow in the cold and as blown sand in the desert). No import but types: the boot chunk holds this and not the plan.
 import type { Color } from 'three';
 import type { Weather, WeatherKind } from '../game/weather.ts';
@@ -24,14 +24,14 @@ export const skyWeather: SkyWeather = {
   leaps: 0,
 };
 
-/** The lightning of this moment (render/LightningDriver.jsx): where the last stroke came down, how bright it still is, and
- *  whether it was a bolt to the ground or only a flash inside far cloud (`sheet`). A new `id` is a new stroke. */
+/** The lightning of this moment: where the last stroke came down, how bright it still is, and whether it was a bolt to the ground or only
+ *  a flash inside far cloud. A new `id` is a new stroke. */
 export const strikeNow = { id: 0, bolt: false, x: 0, z: 0, ground: 0, dist: 0, flash: 0, sheet: { x: 0, y: 0.1, z: 1, flash: 0 } };
 
 /** The share of the light lost in each metre of fog, blown snow, blown sand and rain. */
 export const hazeOf = (w: SkyWeather) => w.fog * 0.0085 + Math.max(0, w.snow - 0.35) * 0.0195 + w.dust * 0.013 + w.rain * 0.0006;
 
-/** Fog, blown snow and blown sand on the hour's own air: `out` is render/colourScript.js's frame. Nothing changes in fair weather. */
+/** Fog, blown snow and blown sand on the hour's own air: `out` is render/colourScript.ts's frame. Nothing changes in fair weather. */
 export function weatherTheAir(out: ScriptFrame, w = skyWeather) {
   const mist = w.fog;
   const white = Math.max(0, w.snow - 0.35) * 1.5;

@@ -23,14 +23,8 @@ const REELS_UNDER = 110, REEL_MS = 550;
 const AI_TICK_SEC = 1 / 15; // the AIWorkerSystem cadence (SimplifiedNPCSystem :72)
 const facing = (from: Flat, to: Flat) => Math.atan2(to.x - from.x, to.z - from.z);
 
-/**
- * SquadAISystem — S2-B3-M5: the 15Hz main-thread bridge for the pure squad brain.
- * The worker is NEVER touched (v1 stance: the player stays the tank). Orders apply
- * transiently: positions ground-snapped (the worker-reply precedent), attacks via
- * damageMob(...,'ally') (no hitstop/shake/XP — the M1 attribution contract) + the
- * victim's isAggro set (persists through the worker; the siege turns toward the fight).
- * NO voxel/worker seams.
- */
+/** Runs the squad's brain fifteen times a second and carries out its orders: a place is set on the ground, a blow goes through damageMob as an
+ *  ally's (no hitstop, shake or XP) and turns its victim on the squad. */
 export function SquadAISystem() {
   const accumRef = useRef(0);
   const settled = useMemo(settledAt, []);
@@ -79,7 +73,7 @@ export function SquadAISystem() {
       victim.isAggro = true; // the siege notices (persists through the worker)
       if (heavy && victim.health > 0 && poiseOf(victim) < REELS_UNDER) { victim.staggerUntil = Math.max(victim.staggerUntil ?? 0, worldNow() + REEL_MS); victim.windupUntil = 0; }
     }
-    // The squad creatures' own skills (creatures/creatureSkillRunner.js), once the creature chunk has set the step.
+    // The squad creatures' own skills (creatures/creatureSkillRunner.ts), once the creature chunk has set the step.
     store.creatureSkillStep?.();
   });
   return null;

@@ -9,7 +9,7 @@ const say = (notice, locale = 'en') => notificationText(notice, (k, v) => tIn(lo
 
 // V1 gate-triage: this REPLACES the one vacuous sub-test of `tests/gates/survival-quests-gates.test.js` --
 // its "the dawn->survive_nights wiring is in place" case was a pure source-grep (readFileSync + regex of
-// survivalSystem.js/QuestSystem.jsx for `onNightSurvived` / `if (r)...onNightSurvived`). It proved the
+// survivalSystem.ts/QuestSystem.jsx for `onNightSurvived` / `if (r)...onNightSurvived`). It proved the
 // STRINGS existed, never the actual invariant: the survive_nights quest must be credited EXACTLY ONCE per
 // genuinely-survived night. grantDawnReward guards once-per-night internally and returns its descriptor
 // only when it truly granted (null on a re-fired/duplicate dawn, a remount, or a mid-run reload); the dawn
@@ -17,7 +17,7 @@ const say = (notice, locale = 'en') => notificationText(notice, (k, v) => tIn(lo
 // of on the grant result would double-count the quest on every re-fired dawn. This pins that coupling on
 // the extracted pure decision. (The gate's other 4 cases are genuine data-driven contract tests -- kept.)
 //
-// MUTATION-PROOF: change `creditSurvivedNight: !!reward` to `survived > 0` in dawnSurvival.js and the
+// MUTATION-PROOF: change `creditSurvivedNight: !!reward` to `survived > 0` in dawnSurvival.ts and the
 // "a duplicate dawn (grant returns null) does NOT credit" case goes RED (it would double-count).
 
 describe('resolveDawn — survive_nights credit is gated on the dawn grant (behavioral)', () => {

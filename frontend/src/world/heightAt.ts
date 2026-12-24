@@ -137,11 +137,9 @@ const RANGE_AMP = 128;
 const FOOTHILL_AMP = 18;
 
 /**
- * The land round the Hearth: on the pad and the buildings' terraces the ground is half a cell over HEARTH_Y, so the
- * smooth surface (its ground + 0.5) meets their stone tops flush; out from them the ground eases to the land's own height
- * over HEARTH_BLEND metres, raising a dip and lowering a rise alike. Steps of cubes round the pad instead stand a metre
- * and more over smooth land beside them, a wall to a marcher (game/localPath.ts STEP_UP). The great ring's ground is level
- * too: `ring` is where it stands, or null for the land without it.
+ * The land round the Hearth: on the pad and the buildings' terraces the ground is half a cell over HEARTH_Y, so that the smooth surface meets
+ * their stone tops flush; out from them it eases to the land's own height over HEARTH_BLEND metres. The great ring's ground is level too:
+ * `ring` is where it stands, or null for the land without it.
  */
 export function hearthGrade(land: number, worldX: number, worldZ: number, ring: Readonly<{ x: number; y: number; z: number }> | null = HOME_RING) {
   const ahead = ring !== null && ringAhead(ring.x, ring.z);
@@ -180,13 +178,12 @@ export function wildRelief(noise2D: Noise, worldX: number, worldZ: number, conti
   return wild * inland * (peaks + foothills);
 }
 
-// Rivers. One runs where a slow noise crosses zero, so it is a line that wanders for kilometres and never a dot, and the lines are
-// about a kilometre or two apart. Its bed lies under the sea's own level, which makes every river the sea's water: the voxels
-// fill it (oceanProfile.ts seaFillsCell), a swimmer swims in it, and at the coast it simply joins the sea, with no water to keep
-// level along a slope. The ground falls to the bed through a valley whose banks climb RIVER_BANK_RUN metres for each metre of
-// height: a shallow vale in low land, a gorge in the mountains.
-// They are born in the high interior, as a dry gully past RIVER_SOURCE, and widen toward the sea; the home valley and the dragon's
-// plain have none.
+/**
+ * Rivers. One runs where a slow noise crosses zero, so it is a line that wanders for kilometres. Its bed lies under the sea's level, which makes
+ * every river the sea's water, swum in and joined at the coast with no water to keep level along a slope. The ground falls to it through a valley
+ * whose banks climb RIVER_BANK_RUN metres for each metre of height. They are born in the high interior, as a dry gully past RIVER_SOURCE, and
+ * widen toward the sea; the home valley and the dragon's plain have none.
+ */
 const RIVER_FREQ = 0.00065;
 /** Meander: the river line's coordinates are pushed about by this much (metres) of a finer noise. */
 const RIVER_MEANDER = 55;

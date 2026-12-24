@@ -1,13 +1,8 @@
-// A tree grown by arithmetic: a trunk and limbs as tapering tubes, branches fanning out of each limb's end through the
-// round mass of leaves it carries, and along the branches real twigs (render/trees/leafLayers.ts), each a card cut close
-// to its outline and bent under its own weight. A card's normal leans to its mass and to the whole crown, so the light
-// falls on a few soft volumes and not on a thousand cards; how much sky each card sees through the leaves above it is
-// worked out here and painted in, so the crown has its deep cool hollows at every hour.
-//
-// Three levels come from one tree: near, mid and far take the same limbs and masses and fewer, larger cards of the same
-// shuffled list, so a tree keeps its outline as it crosses from one to the next.
-//
-// PURE and seeded: a (kind, variant, level) is the same arrays every time. render/trees/treeModels.worker.ts runs it.
+// growTree.ts: a tree grown by arithmetic: a trunk and limbs as tapering tubes, branches fanning out of each limb's end through the round
+// mass of leaves it carries, and along them real twigs (leafLayers.ts), each a card bent under its own weight. A card's normal leans to its
+// mass and to the whole crown, so the light falls on a few soft volumes and not on a thousand cards; how much sky each card sees through the
+// leaves above it is painted in. Three levels come from one tree: the same limbs and masses and fewer, larger cards of the same shuffled
+// list, so a tree keeps its outline as it crosses from one to the next. A (kind, variant, level) is the same arrays every time.
 import { LAYER, rng } from './leafLayers.ts';
 import { LEAFY, STRANDS, twigWords } from '../sward/twigs.ts';
 

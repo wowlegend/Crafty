@@ -12,8 +12,8 @@ import { advanceWeather, holdWeather } from './weatherFront.ts';
 import { SkyLife } from './SkyLife.tsx';
 import type { WeatherKind } from '../game/weather.ts';
 
-// THE WEATHER, once a frame: the plan for the hour (game/weather.js) over the country the player stands in, into
-// render/skyWeather.js, which everything that shows it reads; the storm's darkening of the light (weatherMoodBoost), its
+// THE WEATHER, once a frame: the plan for the hour (game/weather.ts) over the country the player stands in, into
+// render/skyWeather.ts, which everything that shows it reads; the storm's darkening of the light (weatherMoodBoost), its
 // sound and its notice. What falls is drawn by render/SkyLife.tsx.
 
 export default function WeatherLoop() {

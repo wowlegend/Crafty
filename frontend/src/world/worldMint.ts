@@ -1,10 +1,7 @@
-// worldMint.ts — the seed of a new world: any world, as long as the whole story can be played in it.
-//
-// Home needs no check. Simplex noise is 0 at the origin under every seed, so the Hearth stands on land everywhere, with a
-// coast never nearer than about 60 m, and the shrines and the Lost Pup's trail find their own ground. What a seed can spoil
-// is the far end: the Blight Heart stands at one fixed place, which in a quarter of all worlds is sea, and now and then a
-// mission finds nothing dry, or the pirate sea lies across the water from home. Those worlds are drawn again. Each test reads the continent alone, one noise call a sample,
-// and rivers are left out on purpose: at most 28 m of water, a swim.
+// worldMint.ts: the seed of a new world: any world, as long as the whole story can be played in it. Home needs no check, since the noise is 0 at the origin
+// under every seed. What a seed can spoil is the far end: the Blight Heart stands at one fixed place, which in a quarter of all worlds is sea, and now and
+// then a mission finds nothing dry, or the pirate sea lies across the water. Those are drawn again. Each test reads the continent alone, one noise call a
+// sample, and leaves rivers out: at most 28 m of water, a swim.
 import { makeWorldNoise, type Noise } from './worldNoise.ts';
 import { blightHeartSite } from './blightHeart.js';
 import { continentAt, landBeforeMissions } from './heightAt.js';

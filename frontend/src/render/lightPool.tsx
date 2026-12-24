@@ -1,20 +1,7 @@
-// lightPool — dynamic point lights come from a fixed pool (plan docs/superpowers/plans/2026-10-27-crafty-steady-cool.md,
-// item i; refute F3).
-//
-// Every treasure chest carried a beacon <pointLight>, the cast hand mounted one per cast, every spell projectile and every
-// spell impact mounted one, and so did the beast core, the boss and each boss fireball. three bakes the point-light COUNT
-// into every lit shader (NUM_POINT_LIGHTS), so each of those mounts and unmounts re-linked every lit program — a hitch at
-// every cast, every chest spawn and every chest open — and at steady state ~5 chest beacons sat in every lit fragment
-// for the whole session.
-//
-// Now those sites mount a <PooledLight>: an anchor in the scene graph plus a REQUEST (colour, intensity, reach, decay).
-// <PointLightPool> mounts a fixed number of real lights per tier and, each frame, gives them to the requests whose light
-// reaches nearest the camera (distance minus reach, so a boss light 20 m away outranks a chest beacon 10 m away); the rest
-// go dark. The light count changes only on a tier step. Always-mounted lights (Atmosphere's fill, the Hearth brazier) never changed the count and stay as they are. The first-person hands request
-// none: they draw in the viewmodel scene (render/viewmodel.js), whose ember cores the bloom carries.
-//
-// COST, stated: only the lit ones cost a fragment anything (lampsNode.ts). At high the
-// pool's 6 is one more than today's 5-beacon steady state; at low (2) and med (4) it is fewer. The point is the constant.
+// lightPool.tsx: point lights that come and go with play (a cast, a spell's impact, a chest, a lantern, the boss) are lent from a
+// fixed pool. three bakes the number of point lights into every lit shader, so a light that mounts or unmounts builds them all again.
+// A <PooledLight> is an anchor in the scene and a request (colour, intensity, reach, decay); each frame <PointLightPool> gives its
+// lights to the requests whose light reaches nearest the camera, and the rest go dark. The number changes only with the tier.
 import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame, type ThreeElements } from '@react-three/fiber';
@@ -28,7 +15,7 @@ export const POOL_SIZE: Readonly<Record<Tier, number>> = { low: 2, med: 4, high:
 const requests = new Set<LightRequest>();
 
 // Every point light the world draws with: the pool's and the always-mounted ones (WorldPointLight). The first-person
-// hands take the strongest of them at the eye (render/viewmodel.js mirrorPointLights). An array, so a frame's walk
+// hands take the strongest of them at the eye (render/viewmodel.ts mirrorPointLights). An array, so a frame's walk
 // over it allocates no iterator.
 const worldLights: THREE.PointLight[] = [];
 
@@ -156,11 +143,9 @@ export function PointLightPool() {
 }
 
 /**
- * Drop-in for a <pointLight> that mounts and unmounts with gameplay. Props as the light's; `ref` exposes the request,
- * so an imperative `ref.current.intensity = x` (a fading impact) keeps working. Props apply on CHANGE only, as R3F's do,
- * so a re-render does not overwrite an intensity a frame loop is driving. `lightsHands={false}` keeps the light off the
- * first-person hands (render/viewmodel.js mirrorPointLights): a light inside the player's own body, which in the world
- * would stand between it and the hands.
+ * Stands in for a <pointLight> that mounts and unmounts with play, with its props. `ref` is the request, so a loop may drive
+ * `ref.current.intensity`: props are applied on change only and do not overwrite it. `lightsHands={false}` keeps the light off the
+ * first-person hands: one inside the player's own body, which would stand between it and them.
  */
 export const PooledLight = forwardRef<Pick<LightRequest, 'intensity'>, LightProps & { lightsHands?: boolean }>(function PooledLight({ position, color = '#ffffff', intensity = 1, distance = 0, decay = 2, lightsHands = true }, ref) {
   const anchor = useRef<THREE.Group>(null);
