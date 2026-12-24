@@ -5,7 +5,7 @@ import { rimUniforms, OUTLINE, REAL_RIM, RIM } from '../../src/render/characterS
 import { sampleMood, skyFrameRef } from '../../src/render/mood.js';
 import { linearLuminance } from '../../src/render/hdrGain.js';
 import { WINDUP_MS } from '../../src/game/attackTelegraph.js';
-import { neutralToneMap, toneMappedSrgb } from './_toneMap.js';
+import { displayed, srgb } from './_lightModel.js';
 
 // DANGER READS AT THE EDGE (feedback-grammar plan M1; W3-A PR A F1). A windup used to flood the whole body's emissive
 // toward red-orange (MobModel's traverse), so the toon bands vanished exactly when the player most needed to read the
@@ -22,7 +22,6 @@ import { neutralToneMap, toneMappedSrgb } from './_toneMap.js';
 //   K1e the hit flash does not win -> "flash beats telegraph"
 //   K1f plausible-wrong: DANGER a salmon '#ff8a60' -> "the danger edge renders danger red"
 //   K1g the rim colour not lerped -> "a windup raises the edge"
-//   K1h the twin's desaturation mix dropped -> "the tone-map twin mirrors three r172"
 
 const fresh = () => ({ telegraph: -1, flash: 0, squash: 0, outline: new THREE.Color(), rim: new THREE.Color() });
 const at = (entity, wnow, now = 0) => mobLook(entity, now, wnow, 1, {}, fresh());
@@ -136,23 +135,19 @@ describe('a windup under a red moon, where every edge is already red', () => {
   });
 });
 
-describe('DANGER through the display chain', () => {
-  it('the tone-map twin mirrors three r172: identity under the knee, compressed and desaturated above it', () => {
-    neutralToneMap([0.5, 0.3, 0.2]).forEach((v, i) => expect(v).toBeCloseTo([0.46, 0.26, 0.16][i], 5)); // offset 0.04 only
-    const [r, g] = neutralToneMap([3.35, 0.142, 0]); // #ff3a00 lifted 3.35x
-    expect(g / r, 'pulled toward white: the desaturation mix ran').toBeGreaterThan(0.2);
+describe('DANGER as the screen shows it', () => {
+  // Noon, midnight, a storm by night, and the boss's own light: the outline is unlit, so this is its pixel.
+  const shown = (hex) => [[0, 0.25], [0, 0.75], [1, 0.75], [2, 0.75]].map(([mood, f]) => srgb(displayed(new THREE.Color(hex).toArray(), sampleMood(mood, f), mood)));
+
+  it('the danger edge renders danger red, not salmon', () => {
+    for (const [r, g, b] of shown(DANGER)) {
+      expect(r).toBeGreaterThan(0.6);
+      expect(g).toBeLessThan(0.35);
+      expect(b).toBeLessThan(0.3);
+    }
   });
 
-  it('the danger edge renders danger red, not salmon (the outline is unlit, so this is its pixel)', () => {
-    const c = new THREE.Color(DANGER);
-    const [r, g, b] = toneMappedSrgb([c.r, c.g, c.b]);
-    expect(r).toBeGreaterThan(0.6);
-    expect(g).toBeLessThan(0.35);
-    expect(b).toBeLessThan(0.3);
-  });
-
-  it('the rest outline stays ink: dark through the same chain', () => {
-    const c = new THREE.Color(OUTLINE.color);
-    expect(Math.max(...toneMappedSrgb([c.r, c.g, c.b]))).toBeLessThan(0.1);
+  it('the rest outline stays ink', () => {
+    expect(Math.max(...shown(OUTLINE.color).flat())).toBeLessThan(0.1);
   });
 });

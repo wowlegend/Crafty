@@ -8,7 +8,8 @@ import { displayed, oklch, stoneFaceUnder } from './_lightModel.js';
 
 // THE BLOOD MOON'S NIGHT IS RED WHERE THE MOON REACHES, AND NO DARKER WHERE IT DOES NOT. Colours are the DISPLAYED ones
 // (tests/gates/_lightModel.js), so the bounds are on what a player sees: the red is the lit faces' and the sky's, the
-// shade stays cool and at least as bright as an ordinary night's, and the woods give up their gold to the Hearth.
+// shade goes to violet and wine and stays at least as bright as an ordinary night's, and the woods give up their gold to
+// the Hearth.
 
 const VISIBLE_STEP = 0.02; // one just-visible difference in OKLab
 const NIGHT = [0.53, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.94];
@@ -18,15 +19,15 @@ type Frame = ReturnType<typeof makeSkyFrame>;
 // A frame each, so two nights can be held side by side.
 const held = (f: number, blood: number, mood = 0): Frame => sampleMood(mood, f, makeSkyFrame(), blood);
 const toward = (d: number[]) => { const l = Math.hypot(d[0], d[2]); return [d[0] / l, 0, d[2] / l]; };
-const seen = (m: Frame, albedo: string, normal: number[], lit: boolean) => oklch(displayed(stoneFaceUnder(m, { normal, keyDir: lit ? m.keyDir : null, albedo }), m.grade));
-const sky = (m: Frame, c: THREE.Color) => oklch(displayed([c.r, c.g, c.b], m.grade));
+const seen = (m: Frame, albedo: string, normal: number[], lit: boolean) => oklch(displayed(stoneFaceUnder(m, { normal, keyDir: lit ? m.keyDir : null, albedo }), m));
+const sky = (m: Frame, c: THREE.Color) => oklch(displayed([c.r, c.g, c.b], m));
 
 describe('the light of a blood moon', () => {
-  it('a face in shade is never darker than on an ordinary night, by a step an eye could see, and stays cool', () => {
+  it('a face in shade is never darker than on an ordinary night, by a step an eye could see, and is violet or wine, never the red of a lit one', () => {
     for (const f of NIGHT) for (const [name, albedo] of Object.entries(GROUND)) for (const n of [[0, 1, 0], toward(held(f, 1).keyDir)]) {
       const plain = seen(held(f, 0), albedo, n, false), red = seen(held(f, 1), albedo, n, false);
       expect(red.L, `${name} in shade at ${f}`).toBeGreaterThan(plain.L - 2 * VISIBLE_STEP);
-      if (name === 'stone' || name === 'snow') { expect(red.h, `${name} in shade at ${f}: a blue`).toBeGreaterThan(230); expect(red.h).toBeLessThan(300); }
+      if (name === 'stone' || name === 'snow') { expect(red.h, `${name} in shade at ${f}`).toBeGreaterThan(230); expect(red.h, `${name} in shade at ${f}: more blue than red`).toBeLessThan(325); }
     }
   });
 

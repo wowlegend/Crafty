@@ -135,6 +135,7 @@ function once(size: number, type: THREE.TextureDataType, make: () => Node) {
       if (building && !now) return false;
       if (!quad) {
         const material = new NodeMaterial();
+        material.name = 'sky heaps';
         // oxlint-disable-next-line crafty/never -- a full-screen pass into its own target, not a surface of the world
         material.fragmentNode = make();
         quad = new QuadMesh(material);

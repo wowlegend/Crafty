@@ -5,6 +5,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { takeAhead } from './fetchAhead.ts';
 import { MeshoptDecoder } from './modelDecoder.ts';
+import './evenWeights.ts';
 import { turn, type Rank } from '../utils/turns.ts';
 
 /** Unpacks a file that has come in a frame of its own. */

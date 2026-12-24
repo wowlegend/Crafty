@@ -146,7 +146,8 @@ export function writeWaterLight(frame: SkyFrame) {
   water.keyDir.value.fromArray(frame.keyDir);
   water.keyColor.value.copy(frame.keyColor).multiplyScalar(frame.keyIntensity * INV_PI);
   water.skyTop.value.copy(frame.skyTop); water.skyMid.value.copy(frame.skyMid); water.skyHorizon.value.copy(frame.skyHorizon);
-  water.glow.value.copy(frame.keyColor).multiplyScalar(frame.keyIsMoon ? 0.05 : 0.45);
+  // Gone as the sun goes: between it and the moon this colour changes in one frame, under a light of no strength.
+  water.glow.value.copy(frame.keyColor).multiplyScalar((frame.keyIsMoon ? 0.05 : 0.45) * Math.min(1, frame.keyIntensity));
   water.night.value = nightOf(frame);
   const blow = Math.min(1, Math.max(0, (wind.strength - WIND_CALM) / (WIND_STORM - WIND_CALM)));
   water.storm.value = Math.max(blow, frame.storm);
