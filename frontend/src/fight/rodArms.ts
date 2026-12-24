@@ -34,9 +34,10 @@ export class RodArms {
 
   constructor(root: THREE.Object3D, fists: Record<Side, THREE.Object3D>) {
     root.updateWorldMatrix(true, true);
+    const size = root.matrixWorld.getMaxScaleOnAxis(); // a friend may be a giant just now
     const arm = (s: Side): Arm => {
       const bones = (['arm', 'fore', 'hand'] as const).map((n) => root.getObjectByName(`${n}_${s}`)!) as Arm['bones'], [a, f, h] = bones;
-      return { bones, upper: a.getWorldPosition(_a).distanceTo(f.getWorldPosition(_b)), lower: f.getWorldPosition(_a).distanceTo(h.getWorldPosition(_b)),
+      return { bones, upper: a.getWorldPosition(_a).distanceTo(f.getWorldPosition(_b)) / size, lower: f.getWorldPosition(_a).distanceTo(h.getWorldPosition(_b)) / size,
         unfist: fists[s].matrixWorld.clone().invert().multiply(h.matrixWorld), keep: [new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Quaternion()] };
     };
     this.arms = { L: arm('L'), R: arm('R') };

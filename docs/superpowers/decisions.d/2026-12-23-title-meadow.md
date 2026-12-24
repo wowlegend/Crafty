@@ -1,7 +1,0 @@
-# The title stands on the meadow by day
-
-- The title, the wait after an early Start and the invite page stand on one picture: the meadow in the look Kevin picked, with the frost wolf and the mended giant. It replaces both the painted dusk and the player's own world filmed behind the list.
-- Two files, each framed for its screen: wide (list at the left, the two at the right) and tall (wordmark in the sky, list on the path). The page asks for the one that fits before any script runs, and a picture of 20 by 11 dots stands in until it is here.
-- The player's world is still built and drawn under the picture, so Start comes down from the arc over it as before. Nobody sees those frames, so a title left alone for ten seconds draws 5 a second (it drew 30, and 10 after a minute): a laptop or a phone resting on the title stays cool.
-- The picture comes to rest after six seconds and then nothing on it moves but the wordmark's fire, which holds still too once nobody has touched the title for half a minute.
-- Next: the same scene drawn live by the game, with this picture as its first frame and as what stays on a machine that cannot draw it easily. Its camera, in the scene's own space (metres, Z up): at (0.10, -6.60, ground + 1.42), looking at (0.12, 3.00, ground + 1.95). Wide: 23 mm on a 36 mm sensor, shifted -0.165 across and 0.03 up. Tall: 36 mm, shifted -0.22 down (shifts are parts of the picture's width).

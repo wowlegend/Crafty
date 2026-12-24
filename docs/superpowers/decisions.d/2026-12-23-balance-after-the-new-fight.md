@@ -1,27 +1,27 @@
-# The balance once the new fight and the new powers were in
+# What the balance of the fights aims at
 
-Played by the robot (`npm run play`), now with the new fight's own verbs: a new player who never guards, a steady one who
-guards a third of the blows it sees, a skilled one who parries. One to six runs each, on the builds of 15:00Z and 15:20Z. The runs vary a
-lot: read them as a direction.
+The robot played these on 23 December 2026 (`scripts/play/playtest.mjs`, one to six runs each: a direction, not a law). After a change to
+weapons, powers or monsters play them again and set the two side by side.
 
-| | before | after |
-|---|---|---|
-| night 1, never guards | falls once or twice | falls in one of four |
-| night 2, never guards | falls once or twice | fell in one of three |
-| dragon, level 6, iron sword | not measured; 129 to 160 s with the starter sword | steady wins about three of four, 52 to 120 s; one who never guards wins two of six |
-| dragon, level 9, diamond, steady | 30 s | 53 to 86 s |
-| dragon, level 12, Everfrost, skilled | 22 s | 39 s |
-| Rift, level 3 | never guards: to wave 27 at best | 10 to 15; steady 17 |
+- **Night 1,** a new player who never guards: falls in one of four. Night 2: in one of three.
+- **The dragon,** level 6 with an iron sword: a steady player wins three of four, in 52 to 120 s; one who never guards two of six. Level 9
+  with a diamond sword 53 to 86 s; level 12 with Everfrost, skilled, 39 s. Never twenty seconds: `bossHide` meets the player's strength.
+- **The Rift,** level 3: who never guards falls at wave 10 to 15, a steady one at 17. The strongest builds fall at 28 or 29.
 
-- **A guard faces who strikes.** Seen from behind, a held guard turns to the blow that comes next, and one raised in the
-  frame the blow lands counts. Before, it hardly ever stopped a blow in a crowd.
-- **A stamp that shakes the island is never parried**, only softened. What of the dragon's can be is `fight/dragonFoe.ts`'s to say.
-- **The dragon meets the player's strength** (`bossHide`), as the nights do. A better sword still ends it sooner, but not
-  in twenty seconds, and the starter sword is hard and possible.
-- **The Rift's waves climb a little faster**, so bursts no longer carry a new player to wave 27.
-- The nights themselves needed nothing: they already answer the player's strength (#355).
+Tried and dropped: waves on a clock, walking past the player to the fire (22 s of fighting in a night of 218); a night as strong as its number
+alone (most players are level four by the first dusk, and it took 10% of their health); a monster stopped by how much a blow hurts (by level
+four every tap stopped every monster, and of 17 lunges one arrived: now by its weight, `game/poise.ts`); monsters that run for cover when
+hurt (it took them out of the fight).
 
-**24 December, after frost breaks a common monster in the Rift as elsewhere:** its later waves were played again from wave 10,
-14, 18 and 28, each build with the powers it would hold by then (`--boons`). Frost and fire of the same strength both reach
-17 or 18 in a hundred seconds. A steady frost player falls at 13 to 19, a fire one at 19 to 26. Everfrost is as hard to hurt as
-before the change, and falls at 28 or 29 like the rest. Nothing was changed.
+## No family of runes more than a third off the others
+
+Measured with `node scripts/play/playtest.mjs duel --family <f> --as-night 8`, level 10, Iron Sword, six monsters, no awakening, seconds until all are down:
+
+| none | steel | weave | pull | wild | many |
+|---|---|---|---|---|---|
+| 24 | 16 | 14 | 15 | 18 | 16 |
+
+Two brutes take each family 10 to 12. Measure again after a rune's change, and move a rune by what it does before by what it hurts.
+
+- Gravity's strength is that it gathers everyone under one blade, so its holes and stones hurt less on purpose.
+- The beast's bite, every fourth blow, sets off its seeds too: a player who only cuts never breaks anything, and never saw them go off.

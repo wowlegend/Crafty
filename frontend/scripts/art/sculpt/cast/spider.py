@@ -258,4 +258,4 @@ def make(name='mob-spider', dress=None):
 
 
 # What each colour is made of (matter.py).
-MATTER = {UMBER: 'down', DARK: 'down', RING: 'down', PALE: 'down', SHIELD: 'chitin', FANG: 'chitin', EYE: 'wet', '*': 'down'}
+MATTER = {UMBER: 'velvet', DARK: 'velvet', RING: 'velvet', PALE: 'velvet', SHIELD: 'chitin', FANG: 'chitin', EYE: 'wet', '*': 'velvet'}

@@ -65,6 +65,8 @@ rewrite and has caught nothing a player saw. A rule about code belongs in `oxlin
 - **By hand** (`scripts/play/by-hand.mjs`, the label `by-hand`): somebody who knows nothing plays from the pictures alone, with
   the clock held while they look. For what no test can say: is it clear what to do. Give them a player's goal and nothing else.
 
+Every test file has a process of its own. Sharing one would take a third of the time, but tables fill as modules load, and a test would go red by its neighbours.
+
 What makes one mean something:
 1. Prove the instrument before you assert an absence: "nothing moved" means nothing from a dead probe. Put the preconditions
    in the failure message (was the player alive, was input on, was the world built).
