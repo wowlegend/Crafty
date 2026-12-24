@@ -1,0 +1,21 @@
+ok   title (17 s played in 13 s) {} {"steps":524,"films":1}
+ok   first fight (33 s played in 12 s) {"weapon":"Twin Knives","dug":0} {"steps":1009,"swings":30,"casts":9,"dodges":6,"heavies":1,"roars":1,"jumps":3,"metres":168}
+  turned upright on open ground: nothing wrong, 1.25 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.25 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.25 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.25 dots a pixel
+ok   first errand (81 s played in 43 s) {"level":4,"coins":69,"at":"12","left":16} {"steps":639,"metres":66}
+       156s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.25 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.25 dots a pixel
+ok   mine and forge (10 s played in 13 s) {"stone":15,"bought":"goods:chest","weapon":"Twin Knives"} {"steps":314,"metres":32}
+  turned upright in a fight: nothing wrong, 1.25 dots a pixel
+  ... powers, 45 s: 7803 steps, {"at":[0.6,52.9,4.1],"health":"170/235","alive":true,"level":4,"coins":74,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 2.3 m","zombie 2.8 m","zombie 2.9 m","zombie 12.4 m"],"panel":[]}
+  turned sideways in a fight: nothing wrong, 1.25 dots a pixel
+ok   powers (1353 s played in 53 s) {"casts":3,"lit":1,"blows":0,"grown":2,"greats":0,"burst":2,"felled":1} {"steps":4633,"casts":3,"falls":1,"metres":43}
+       1543s put away for 20 minutes in a fight, and all stood as it was left
+       1550s fell: {"at":[2.2,52.9,5.4],"health":"0/235","alive":false,"level":4,"coins":74,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 0.2 m","zombie 0.9 m","zombie 3.7 m","zombie 9.4 m"],"panel":[]}
+  the line cut 317 files, and 29 never came: /assets/block-texels-BHengDrc.bin, /fonts/alegreya-sans-500.woff2, /surfaces/rock.color.avif, /surfaces/rock.normal.avif, /surfaces/bark.color.avif, /surfaces/bark.normal.avif, /surfaces/worn.color.avif, /surfaces/worn.normal.avif, /surfaces/metal.color.avif, /surfaces/metal.normal.avif, /rift/cracks.webp, /rift/tear.webp, /assets/clay.worker-DHVPYsxw.js, /assets/temple-stone.color-DgQepi4o.webp, /assets/temple-stone.normal-DDMIqxos.webp, /assets/roof-slate.normal-C6mp58y5.webp, /assets/planks-dark.color-DnL0H3U6.webp, /assets/stone-wall-warm.color-BEo0qqDm.webp, /assets/stone-wall-warm.normal-C-ffpj7c.webp, /assets/temple-tiles.color-BHdEfi7Y.webp, /assets/grass.color-DSTj8SFd.webp, /assets/grass.normal-xaNYrzFi.webp, /assets/dirt-pebbles.color-D2dx2HSp.webp, /assets/dirt-pebbles.normal-Boxd8LjZ.webp, /assets/rock-cliff.color-pWTiX524.webp, /assets/rock-cliff.normal-CNxEgsGE.webp, /surfaces/wood.color.avif, /surfaces/wood.normal.avif, /fonts/alegreya-sans-700.woff2
+::warning title=A known fault (line)::25 pictures that the line cut were never asked for again: /surfaces/rock.color.avif, /surfaces/rock.normal.avif, /surfaces/bark.color.avif, /surfaces/bark.normal.avif, /surfaces/worn.color.avif, /surfaces/worn.normal.avif, /surfaces/metal.color.avif, /surfaces/metal.normal.avif, /rift/cracks.webp, /rift/tear.webp, /assets/temple-stone.color-DgQepi4o.webp, /assets/temple-stone.normal-DDMIqxos.webp, /assets/roof-slate.normal-C6mp58y5.webp, /assets/planks-dark.color-DnL0H3U6.webp, /assets/stone-wall-warm.color-BEo0qqDm.webp, /assets/stone-wall-warm.normal-C-ffpj7c.webp, /assets/temple-tiles.color-BHdEfi7Y.webp, /assets/grass.color-DSTj8SFd.webp, /assets/grass.normal-xaNYrzFi.webp, /assets/dirt-pebbles.color-D2dx2HSp.webp, /assets/dirt-pebbles.normal-Boxd8LjZ.webp, /assets/rock-cliff.color-pWTiX524.webp, /assets/rock-cliff.normal-CNxEgsGE.webp, /surfaces/wood.color.avif, /surfaces/wood.normal.avif
+
+robot (phone, dice 972): 5 of 5 legs, 25 min of play in 2.2 min
