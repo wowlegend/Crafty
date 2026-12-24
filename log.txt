@@ -1,0 +1,4 @@
+ok   title (19 s played in 11 s) {} {"steps":584,"films":1}
+ok   first fight (44 s played in 17 s) {"weapon":"Sunsplitter","dug":0} {"steps":1341,"swings":65,"casts":5,"dodges":5,"heavies":2,"roars":1,"jumps":6,"metres":85}
+STOP first errand (62 s played in 1 s) {} {"steps":59}
+::warning title=The robot stopped at "first errand" the first time (keys)::the phone was put away for 1 minutes on open ground: the hero is 3.5 m from where they were left | {"at":[2.2,52.9,2.1],"health":"245/255","alive":true,"level":3,"coins":57,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
