@@ -99,7 +99,7 @@ export const looks: Looks = {
       const n2 = fbm(vec2(x.mul(3.6).sub(vSeed.mul(9)), y.mul(3.4).sub(t.mul(3.1))));
       // A tongue: wide at the foot, licking from side to side the higher it goes, torn at its top.
       const bend = n.sub(0.5).mul(y.mul(1.5).add(0.15));
-      const wide = pow(float(1).sub(y), 0.75).mul(0.86).mul(smoothstep(0, 0.16, y).mul(0.35).add(0.65));
+      const wide = pow(float(1).sub(y).max(0), 0.75).mul(0.86).mul(smoothstep(0, 0.16, y).mul(0.35).add(0.65));
       const body = float(1).sub(abs(x.add(bend)).div(max(wide, 0.02)));
       const torn = body.add(n2.sub(0.55).mul(0.9)).sub(y.mul(0.55));
       const a = smoothstep(0, 0.34, torn).mul(smoothstep(0, 0.06, y)).mul(smoothstep(1, 0.72, y)).mul(vLook.z);
@@ -206,7 +206,7 @@ export const looks: Looks = {
         // Frost: breath with flakes in it. Storm: thin light with threads that jump.
         const cold = smoothstep(0.15, 1.2, torn).mul(0.55).add(pow(noise(vec2(y.mul(21), x.mul(11).sub(t.mul(5)))), 7).mul(float(1).sub(x)).mul(3));
         const thread = (rate: number, slip: number, thin: number) => float(1).sub(abs(y.sub(noise(vec2(x.mul(5).add(slip), floor(t.mul(rate)).mul(3.7))).mul(1.1).sub(0.05))).mul(thin)).max(0);
-        const live = pow(float(1).sub(x), 2.6).mul(0.4).add(thread(19, 0, 16).mul(1.5)).add(thread(27, 4, 20)).mul(float(1).sub(x.mul(0.6)));
+        const live = pow(float(1).sub(x).max(0), 2.6).mul(0.4).add(thread(19, 0, 16).mul(1.5)).add(thread(27, 4, 20)).mul(float(1).sub(x.mul(0.6)));
         const l = select(is(kind, 1), cold, live).mul(rim);
         out.assign(vec4(mix(uTint, uCore, smoothstep(0.5, 1.3, l)).mul(l).mul(1.35), l.mul(0.12).min(0.5)));
       });
