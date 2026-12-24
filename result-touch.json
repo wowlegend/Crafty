@@ -1,0 +1,77 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1034,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 17.028,
+   "real": 25.815199999999983,
+   "did": {
+    "steps": 516,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Reaver",
+    "dug": 0
+   },
+   "game": 57.453,
+   "real": 28.842,
+   "did": {
+    "steps": 1741,
+    "swings": 16,
+    "casts": 9,
+    "dodges": 2,
+    "roars": 1,
+    "metres": 180
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "home",
+    "acts": 355,
+    "buttons": 28,
+    "panels": "Inventory FieldGuide",
+    "falls": 1
+   },
+   "game": 230.109,
+   "real": 91.31279999999998,
+   "did": {
+    "steps": 6973,
+    "falls": 1,
+    "metres": 1458
+   },
+   "said": [
+    "90s presses anything at home",
+    "285s fell: {\"at\":[67.5,55,54.4],\"health\":\"0/220\",\"alive\":false,\"level\":3,\"coins\":62,\"day\":false,\"night\":1,\"story\":{\"index\":0},\"missionHere\":null,\"foes\":[\"zombie 0.8 m\",\"zombie 2.7 m\",\"zombie 3.5 m\",\"zombie 4 m\"],\"panel\":[]}"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 12.833,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}
