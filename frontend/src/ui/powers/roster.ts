@@ -1,6 +1,6 @@
 // What the powers page shows, as data: seven places for a rune, five families, the Hearts and the four elements. The page is
 // handed a PowersView and says back what was pressed; it works out no rule of its own.
-import { RUNE_GLYPHS } from './runeGlyphs.ts';
+import { RUNE_GLYPHS } from '../../powers/runeGlyphs.ts';
 import type { IconName } from '../primitives/Icon.tsx';
 import { FAMILY_TONE } from '../../powers/tones.ts';
 

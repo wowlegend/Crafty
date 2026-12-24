@@ -1,6 +1,6 @@
 // glyphs.ts: the picture on a stone: a rune's own, or that of a bargain, drawn as the game's other icons are (ui/primitives/glyphs.ts says how).
 import type { Glyph } from '../../ui/primitives/glyphs.ts';
-import { RUNE_GLYPHS } from '../../ui/powers/runeGlyphs.ts';
+import { RUNE_GLYPHS } from '../runeGlyphs.ts';
 import type { Choice } from '../book.ts';
 import { isCurse, type Curse } from '../curses.ts';
 

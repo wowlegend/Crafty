@@ -7,7 +7,7 @@ import { fling } from './bodies.ts';
 import { awake, cursed, woken } from './build.ts';
 import { bladeHolds, lightBlade } from './caster.ts';
 import type { Curse } from './curses.ts';
-import { breakIt, nearest, world } from './deeds.ts';
+import { breakIt, nearest } from './deeds.ts';
 import { S, flat, me, onFloor, shake, wave, type Deed } from './runes/kit.ts';
 import { later, show } from './stage.ts';
 import { drink } from './ward.ts';

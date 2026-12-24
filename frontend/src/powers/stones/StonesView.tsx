@@ -1,4 +1,4 @@
-// Stones.tsx: three standing stones, each with its rune burning on it in its family's colour, and the light that goes up round the player as something wakes.
+// StonesView.tsx: three standing stones, each with its rune burning on it in its family's colour, and the light that goes up round the player as something wakes.
 // stones.ts decides when; here is what they look like. One set of shapes and stuffs for the visit; each three paints its own faces.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
@@ -8,7 +8,7 @@ import { BOND_STRINGS } from '../../i18n/bondStrings.ts';
 import { POWER_STRINGS } from '../../i18n/powerStrings.ts';
 import { useT, type Line } from '../../i18n/i18n.ts';
 import { GameMethods } from '../../GameMethods.ts';
-import { worldNow } from '../../game/worldClock.ts';
+import { realDelta, worldNow } from '../../game/worldClock.ts';
 import { PaintedTexture } from '../../render/paintedTexture.ts';
 import { PooledLight } from '../../render/lightPool.jsx';
 import { surface, surfacesHere } from '../../render/surface.ts';
@@ -25,7 +25,7 @@ import { LIGHT_MS, clearWaking, light, stepWaking, wakes, wokenBy } from './waki
 mergeStrings(POWER_STRINGS);
 mergeStrings(BOND_STRINGS);
 
-const HIGH = 2.35, WIDE = 1.12, FACE_W = 0.86, FACE_H = 1.29;
+const HIGH = 2.75, WIDE = 1.24, FACE_W = 0.98, FACE_H = 1.47;
 export const toneOf = (c: Choice) => (isCurse(c) ? CURSE_TONE : FAMILY_TONE[familyOf(c)]);
 
 /** Rough-hewn, broader at the foot, its top broken off aslant: one of three, told apart by `seed`. Its front is flat for the face. */
@@ -112,8 +112,8 @@ export function StandingStone({ s, i }: { s: Stone; i: number }) {
   const [map, face, beam, color] = useMemo(() => { const m = carve(s.c, name); return [m, new THREE.MeshBasicMaterial({ map: m, transparent: true, depthWrite: false, toneMapped: false, fog: false }), added(kit().beam, { side: THREE.DoubleSide }), new THREE.Color(tone)] as const; }, [s.c, name, tone]);
   useEffect(() => () => { map.dispose(); face.dispose(); beam.dispose(); }, [map, face, beam]);
   const facing = useMemo(() => { const p = me() ?? s; return Math.atan2(p.x - s.x, p.z - s.z); }, [s]);
-  useFrame((_, dt) => {
-    const g = root.current, now = worldNow();
+  useFrame((_, delta) => {
+    const g = root.current, now = worldNow(), dt = realDelta(delta);
     if (!g) return;
     const up = ease((now - standing.from - i * EACH_MS) / RISE_MS), mine = standing.taken === i, wait = standing.taken < 0 ? 0 : mine ? TAKE_MS : 0;
     const down = standing.sinks ? Math.min(1, Math.max(0, (now - standing.sinks - wait) / SINK_MS)) ** 2 : 0;
@@ -133,9 +133,9 @@ export function StandingStone({ s, i }: { s: Stone; i: number }) {
   return (
     <group ref={root} rotation={[0, facing, 0]} visible={false}>
       <mesh geometry={kit().stones[i]} material={surface('rock', { color: '#8B929E', tile: 1.7, shaded: true, rough: 0.86, opens: true })} castShadow receiveShadow />
-      <mesh geometry={kit().face} material={face} position={[0, 1.2, 0.275]} renderOrder={4} />
-      <mesh geometry={kit().tall} material={beam} position={[0, 0, -0.18]} scale={[2.1, 4.6, 1]} renderOrder={5} />
-      <PooledLight ref={lamp} position={[0, 1.1, 0.9]} intensity={0} distance={5} color={tone} />
+      <mesh geometry={kit().face} material={face} position={[0, 1.68, 0.275]} renderOrder={4} />
+      <mesh geometry={kit().tall} material={beam} position={[0, 0, -0.18]} scale={[2.3, 5.2, 1]} renderOrder={5} />
+      <PooledLight ref={lamp} position={[0, 1.6, 0.95]} intensity={0} distance={5} color={tone} />
     </group>
   );
 }

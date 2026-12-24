@@ -14,6 +14,8 @@
  *            --form fire|ice|lightning|arcane (a duel fought as that beast)
  *            --family steel|weave|pull|wild|many|none (a duel in that family's runes, one in every open place; none: spells
  *            and blade alone)  --ember 0 (how full the fire is at the start: 80 unless said, and 100 awakens)
+ *            --wear steel-blow,steel-heavy,weave-spell,weave-dodge (a duel in just these runes; with --query '&bonds=1' in what they
+ *            wake together too, and `ash` or another with a price among them)
  *            --as-night 8 (a duel's monsters as tough and as fierce as that night's are for this player)
  *            --boons '{"frost":3,"winter":2}' (the Rift's powers held as --from begins: play one build's later waves)
  *            --bot '{"cast":0}' (change the skill's numbers: _bot.js SKILLS)  --seconds N  --json out.json
@@ -80,6 +82,7 @@ async function main() {
   if (arg('tier')) opts.tier = Number(arg('tier'));
   if (arg('form')) opts.form = arg('form');
   if (arg('family')) opts.family = arg('family');
+  if (arg('wear')) opts.wear = arg('wear').split(',');
   if (arg('ember')) opts.ember = Number(arg('ember'));
   if (arg('as-night')) opts.asNight = Number(arg('as-night'));
   if (arg('group')) opts.group = arg('group').split('+');
