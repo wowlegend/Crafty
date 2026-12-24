@@ -40,21 +40,21 @@ async function fill(earth: Uint8Array, slope: Uint8Array, fire: Uint8Array) {
   };
   // It breaks in plates, small where the blow fell and larger outward, each tipped its own way, up at its outer edge more often than not.
   const plates: { x: number; y: number; dx: number; dy: number; up: number }[] = [];
-  for (const [ring, many] of [[0.07, 3], [0.2, 7], [0.36, 10], [0.55, 13], [0.76, 15]]) for (let i = 0; i < many; i++) {
+  for (const [ring, many] of [[0.06, 3], [0.17, 8], [0.29, 13], [0.42, 18], [0.57, 23], [0.75, 27]]) for (let i = 0; i < many; i++) {
     const a = ((i + (R() - 0.5) * 0.75) / many) * 6.283, r = ring * (0.86 + R() * 0.28), tip = (0.1 + R() * 0.45) * (R() < 0.8 ? 1 : -0.6), off = a + (R() - 0.5) * 1.8;
     plates.push({ x: Math.cos(a) * r, y: Math.sin(a) * r, dx: Math.cos(off) * tip, dy: Math.sin(off) * tip, up: (R() - 0.5) * 0.2 });
   }
   for (let j = 1; j < SIDE - 1; j++) {
     if (j % 64 === 1) await spare();
     for (let i = 1; i < SIDE - 1; i++) {
-      const u = i / SIDE, v = j / SIDE, bent = noise(u * 26, v * 26) * 0.02, x = u * 2 - 1 + bent, y = v * 2 - 1 + noise(u * 26 + 9, v * 26) * 0.02, o = j * SIDE + i;
+      const u = i / SIDE, v = j / SIDE, x = u * 2 - 1 + noise(u * 26, v * 26) * 0.024 + noise(u * 61, v * 61) * 0.011, y = v * 2 - 1 + noise(u * 26 + 9, v * 26) * 0.024 + noise(u * 61 + 5, v * 61) * 0.011, o = j * SIDE + i;
       const far = Math.hypot(x, y), r = far * (1 + 0.2 * noise(u * 8, v * 8) + 0.1 * noise(u * 23 + 5, v * 23));
       if (r > 0.95) continue;
-      let one = 9, two = 9, on = 0;
-      for (let k = 0; k < plates.length; k++) { const d = Math.hypot(x - plates[k].x, y - plates[k].y); if (d < one) { two = one; one = d; on = k; } else if (d < two) two = d; }
-      // How open the crack between two of them is: wide at the blow, a hair at the rim.
-      const open = Math.max(0, 0.024 * (1 - r / 0.86)) + 0.004, edge = (two - one) * 0.5;
-      crack[o] = Math.max(0, 1 - (edge / open) ** 2) * Math.min(1, (0.88 - r) * 5);
+      let one = 9, two = 9, on = 0, next = 0;
+      for (let k = 0; k < plates.length; k++) { const d = Math.hypot(x - plates[k].x, y - plates[k].y); if (d < one) { two = one; next = on; one = d; on = k; } else if (d < two) { two = d; next = k; } }
+      // How open the crack between two of them is: wide at the blow, a hair at the rim, and some there never broke apart.
+      const holds = r > 0.24 && (Math.min(on, next) * 31 + Math.max(on, next) * 17) % 10 < 4 ? 0.12 : 1, open = Math.max(0, 0.02 * (1 - r / 0.7)) + 0.0035, edge = (two - one) * 0.5;
+      crack[o] = holds * Math.max(0, 1 - (edge / open) ** 2) * Math.min(1, (0.88 - r) * 5);
       bare[o] = Math.max(0, Math.min(1, (0.62 - r) * 5), crack[o] * 0.9);
       high[o] = (-0.3 * Math.max(0, 1 - (r / 0.5) ** 2) + plates[on].up + 0.035 * noise(u * 60, v * 60)) * bare[o];
       whose[o] = on;
@@ -72,7 +72,7 @@ async function fill(earth: Uint8Array, slope: Uint8Array, fire: Uint8Array) {
     earth[at] = earth[at + 1] = earth[at + 2] = Math.min(1, light) * 255; earth[at + 3] = bare[o] * 255;
     const lie = plates[whose[o]], x = (h(-1) - h(1)) * 3 - lie.dx * bare[o], y = (h(-SIDE) - h(SIDE)) * 3 - lie.dy * bare[o], l = Math.hypot(x, y, 1);
     slope[at] = (x / l * 0.5 + 0.5) * 255; slope[at + 1] = (y / l * 0.5 + 0.5) * 255; slope[at + 2] = (0.5 / l + 0.5) * 255; slope[at + 3] = 255;
-    fire[at] = fire[at + 1] = fire[at + 2] = crack[o] ** 0.7 * 255; fire[at + 3] = 255;
+    fire[at] = fire[at + 1] = fire[at + 2] = crack[o] ** 2.2 * 255; fire[at + 3] = 255;
   }
 }
 const _dust = new THREE.Color();
@@ -91,12 +91,12 @@ export class Scars {
     });
   }
   get meshes() { return this.all.map((s) => s.mesh); }
-  /** The ground at (x, z) takes a blow whose mark is `r` metres from its middle to its last crack. `turn`: which way it lies. */
-  add(x: number, z: number, r: number, floor: (x: number, z: number) => number, earth: Earth, hot: boolean, turn: number) {
+  /** The ground at (x, z) takes a blow whose mark is `r` metres from its middle to its last crack. `turn`: which way it lies; `thin`: how wide it is beside its length. */
+  add(x: number, z: number, r: number, floor: (x: number, z: number) => number, earth: Earth, hot: boolean, turn: number, thin = 1) {
     const s = this.all[this.next], { mesh } = s, at = mesh.geometry.attributes.position as THREE.BufferAttribute, n = mesh.geometry.attributes.normal as THREE.BufferAttribute, c = Math.cos(turn), k = Math.sin(turn), y0 = floor(x, z);
     this.next = (this.next + 1) % MOST;
     for (let j = 0, i = 0; j <= GRID; j++) for (let q = 0; q <= GRID; q++, i++) {
-      const u = ((q / GRID) * 2 - 1) * r, v = ((j / GRID) * 2 - 1) * r, dx = u * c - v * k, dz = u * k + v * c, h = floor(x + dx, z + dz) - y0;
+      const u = ((q / GRID) * 2 - 1) * r * thin, v = ((j / GRID) * 2 - 1) * r, dx = u * c - v * k, dz = u * k + v * c, h = floor(x + dx, z + dz) - y0;
       at.setXYZ(i, dx, Math.abs(h) < r ? h + 0.03 : 0.03, dz);
       n.setXYZ(i, (floor(x + dx - 0.3, z + dz) - floor(x + dx + 0.3, z + dz)) / 0.6, 1, (floor(x + dx, z + dz - 0.3) - floor(x + dx, z + dz + 0.3)) / 0.6);
     }

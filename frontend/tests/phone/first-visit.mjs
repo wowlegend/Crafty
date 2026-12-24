@@ -55,6 +55,10 @@ const watchBuilding = () => {
     const real = D?.[kind];
     if (real) D[kind] = function (d) { const one = [kind.replace(/^create|Pipeline|Module/g, ''), d?.label ?? '', performance.now(), null], made = real.call(this, d), over = () => { one[3] = performance.now(); }; L.programs.push(one); if (made?.then) made.then(over, over); else over(); return made; };
   }
+  for (const [P, ask, name] of [[window.GPU, 'requestAdapter', 'the card answers'], [window.GPUAdapter, 'requestDevice', 'its device is open']]) {
+    const real = P?.prototype[ask];
+    if (real) P.prototype[ask] = function (...how) { const answer = real.apply(this, how); answer.then(() => { L.marks[name] ??= performance.now(); }, () => {}); return answer; };
+  }
   const look = () => {
     const s = window.useGameStore?.getState?.(), at = performance.now(), c = document.querySelector('canvas');
     for (const [name, yes] of [['the canvas', c], ['the land stands', s?.isSpawnChunkLoaded], ['the world is drawn', s?.isSpawnChunkLoaded && s?.worldDrawn]]) if (yes && !(name in L.marks)) L.marks[name] = at;
@@ -108,6 +112,18 @@ const ANY_PAGE = `<!doctype html><style>body{margin:0;font:16px system-ui;color:
 .a{backdrop-filter:blur(8px)}.b{background:radial-gradient(circle,#fa0,#0000 70%);filter:drop-shadow(0 2px 4px #000)}.c{opacity:.7;transform:rotate(3deg) scale(1.1);will-change:transform}.d{mask-image:linear-gradient(#000,#0000);-webkit-mask-image:linear-gradient(#000,#0000);filter:blur(3px)}.e{clip-path:circle(40%);background:conic-gradient(red,blue,red)}
 h1{font:700 40px serif;text-shadow:0 2px 6px #000;letter-spacing:2px}@keyframes m{to{transform:translateX(40px);opacity:.3}}.f{animation:m .5s infinite alternate}</style><h1>Any page</h1><div class=a>glass <b>bold</b> <i>slanted</i></div><div class=b>glow</div><div class=c>turned</div><div class=d>faded</div><div class=e>round</div><div class=f>moving</div>
 <svg width=120 height=60><circle cx=30 cy=30 r=20 fill=#fc6 stroke=#000 stroke-width=3 /><path d="M60 50q20-60 40 0z" fill=#6cf /></svg><canvas width=64 height=64></canvas><img width=80 style="border-radius:50%"><script>const c=document.querySelector('canvas'),x=c.getContext('2d');x.fillStyle='#4a8';x.fillRect(8,8,40,40);document.querySelector('img').src=c.toDataURL()</script>`;
+/** IN THAT PAGE: until the card has done with it, and answers at once five times in a row. Left sooner, it had the game wait up to five seconds for a card
+ *  that was still painting this page, on about one visit in three. */
+const untilPainted = async () => {
+  const gl = document.createElement('canvas').getContext('webgl'), px = new Uint8Array(4);
+  for (let quick = 0, n = 0; quick < 5 && n < 150; n++) {
+    const from = performance.now();
+    gl.clear(gl.COLOR_BUFFER_BIT); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    quick = performance.now() - from < 20 ? quick + 1 : 0;
+    await new Promise((go) => { setTimeout(go, 100); });
+  }
+  return performance.now();
+};
 /** Why a visit went no further, from the page itself: is it drawn at all, and how far had it come. */
 const whereItStood = () => { const s = window.useGameStore?.getState?.() ?? {}, g = window.__gaps ?? []; return JSON.stringify({ seen: document.visibilityState, focus: document.hasFocus(), at: Math.round(performance.now()), title: !!document.querySelector('[data-testid="title-screen"]'), waking: !!document.querySelector('[data-testid="world-waking"]'), canvas: !!document.querySelector('canvas'), started: s.gameStarted, land: s.isSpawnChunkLoaded, drawn: s.worldDrawn, lost: s.isWebGLContextLost, marks: window.__built?.marks, unbuilt: window.__built?.programs.filter((p) => !p[3]).map((p) => p[1]), lastGaps: g.slice(-3), says: document.body?.innerText.slice(0, 200), inRoot: document.getElementById('root')?.childElementCount, scripts: performance.getEntriesByType('resource').filter((r) => r.name.endsWith('.js')).length }); };
 
@@ -149,6 +165,8 @@ async function visitOnce(url, waits, shoot = async () => {}, traced = false, spe
     await page.goto(new URL('/__blank', url.replace('localhost', '127.0.0.1')).href);
     await page.setContent(ANY_PAGE);
     await delay(3000);
+    const painted = await page.evaluate(untilPainted);
+    if (painted > 6000) console.log(`the page before the game took ${(painted / 1000).toFixed(1)} s to paint`);
     const reqs = [], open = new Map(), done = new Set();
     const wait = (yes, most = 90000) => page.waitForFunction(yes, null, { timeout: most }).catch(async (e) => { throw new Error(`${e.message.split('\n')[0]} ${await page.evaluate(whereItStood).catch(() => 'and the page does not answer')} ${errors.join('; ')} never came: ${[...open.entries()].filter(([id]) => !done.has(id)).map(([, r]) => r.name).join(', ')}`); });
     let shownAt = Infinity;
