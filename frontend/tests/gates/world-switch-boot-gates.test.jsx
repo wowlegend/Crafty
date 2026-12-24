@@ -2,9 +2,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { bossHide } from '../../src/game/bossCombat.js';
 import React from 'react';
+import { Blob as NodeBlob } from 'node:buffer';
 import { render, act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { blightHeartSite } from '../../src/world/blightHeart.js';
 import { bossTierStats } from '../../src/game/bossTier.js';
+import { whenDrawn } from '../_support/whenLoaded.js';
 
 /** What a beginner's blow is divided by. */
 const BOSS_HIDE = bossHide(1);
@@ -181,6 +183,40 @@ describe('the context-loss resume keeps the world it saved', () => {
     expect(p.S().coins, 'the reload left the new world').toBe(0);
     p.unload();
   }, 60000);
+});
+
+describe('a world brought to a browser that has none', () => {
+  afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+  for (const [label, room] of [['all of it', Infinity], ['with no room for the rest', 3000]]) {
+    it(`${label}: the title goes on with it, as it was set where it came from`, async () => {
+      vi.stubGlobal('Blob', NodeBlob); // jsdom's own has no stream()
+      const { packWorlds } = await import('../../src/game/worldCode.ts');
+      const { writeWorld } = await import('../../src/game/worldSaves.js');
+      const put = (id, level, at, blocks) => writeWorld(id, { name: id, created_at: at, saved_at: at, is_owner: true }, { saved_at: at, progression: { level }, world_data: { blocks } });
+      put('local_1', 3, '2026-10-01T10:00:00Z', Array.from({ length: 400 }, (_, i) => [`${i}_9_9`, 1]));
+      put('local_2', 9, '2026-10-20T10:00:00Z', []);
+      localStorage.setItem('crafty_settings', '{"musicVolume":0.25}');
+      const code = await packWorlds(['local_1', 'local_2']);
+      localStorage.clear();
+      const real = Storage.prototype.setItem;
+      vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (k, v) {
+        if (k.startsWith('crafty_world_save_') && v.length > room) throw new DOMException('full', 'QuotaExceededError');
+        return real.call(this, k, v);
+      });
+      let p = await pageLoad();
+      expect(screen.queryByTestId('title-start'), 'SETUP: the title had a world').toBeTruthy();
+      act(() => { p.S().setShowWorldManager(true); });
+      await act(async () => { await vi.dynamicImportSettled(); });
+      fireEvent.click(screen.getByTestId('world-bring'));
+      fireEvent.change(screen.getByTestId('world-file'), { target: { files: [{ text: async () => code }] } });
+      await whenDrawn(() => globalThis.__reloads.length, () => act(async () => {})); // to the world that came, once it is unpacked
+      p.unload();
+      p = await pageLoad();
+      expect(screen.queryByTestId('title-continue'), 'the title would begin a new game').toBeTruthy();
+      expect(p.S()).toMatchObject({ _sessionWorldId: 'local_2', level: 9, musicVolume: 0.25, titleNotice: room < Infinity ? 'menu.noRoom' : null });
+      p.unload();
+    }, 60000);
+  }
 });
 
 describe('a world switch in play leaves nothing of the world before it', () => {
