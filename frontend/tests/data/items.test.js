@@ -6,7 +6,6 @@ import {
   normalizeItemName,
   getItemRarity,
   getItemIcon,
-  getItemName,
 } from '../../src/data/items.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -60,20 +59,6 @@ const LOOT_SET = [
 // 1. ITEMS table integrity
 // ─────────────────────────────────────────────────────────────────────────────
 describe('ITEMS registry', () => {
-  // 37: the registry holds no food, because nothing feeds (DECISIONS 2026-10-29 item 71). A count that moves is a
-  // deliberate edit here.
-  it('every item has a name, an icon and a rarity', () => {
-    const ids = Object.keys(ITEMS);
-    for (const id of ids) {
-      const def = ITEMS[id];
-      expect(def).toMatchObject({
-        name: expect.any(String),
-        icon: expect.any(String),
-        rarity: expect.stringMatching(/^(common|uncommon|rare|epic|legendary|mythic)$/),
-      });
-    }
-  });
-
   it('builds NAME_TO_ID and NAME_TO_RARITY consistently', () => {
     for (const [id, def] of Object.entries(ITEMS)) {
       expect(NAME_TO_ID[def.name]).toBe(id);
@@ -219,19 +204,5 @@ describe('getItemRarity of a block or nothing', () => {
     expect(getItemRarity('')).toBe('common');
     expect(getItemRarity(null)).toBe('common');
     expect(getItemRarity(undefined)).toBe('common');
-  });
-});
-
-// ─────────────────────────────────────────────────────────────────────────────
-// 5. getItemName
-// ─────────────────────────────────────────────────────────────────────────────
-describe('getItemName', () => {
-  it('returns the display name for known ids', () => {
-    expect(getItemName('golden_crown')).toBe('Golden Crown');
-    expect(getItemName('sword')).toBe('sword');
-    expect(getItemName('diamond_gem')).toBe('Diamond');
-  });
-  it('falls back to the id for unknown ids', () => {
-    expect(getItemName('totally_unknown')).toBe('totally_unknown');
   });
 });

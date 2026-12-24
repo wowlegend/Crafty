@@ -4,14 +4,18 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <!-- BEGIN BRAND (the words are BRAND's, src/brand.ts) -->
+    <!-- BEGIN BRAND (the words are BRAND's, src/theme/brand.ts) -->
     <title>Crafty: an action RPG that opens from a link</title>
     <meta name="description" content="An action RPG in your browser. Mend a broken land in gold, win over its creatures, hold the night, and climb the giant asleep under its last island. Free, and friends join by link." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-    <link rel="manifest" href="/manifest.webmanifest" />
+    <!-- An iPhone's or an iPad's icon opens the address in the manifest, which knows nothing of the player's worlds; with no
+         manifest it opens the page's own, and that can carry them (src/ui/HomeScreenPage.tsx). Safari keeps the first one it
+         meets, so it never meets one. -->
+    <script>'standalone' in navigator || document.head.append(Object.assign(document.createElement('link'), { rel: 'manifest', href: '/manifest.webmanifest' }));</script>
     <meta name="theme-color" content="#181411" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Crafty" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://crafty-game.vercel.app/" />
@@ -38,7 +42,7 @@
 </head>
 
 <body>
-    <!-- BEGIN NOSCRIPT (the words are BRAND's, src/brand.ts) -->
+    <!-- BEGIN NOSCRIPT (the words are BRAND's, src/theme/brand.ts) -->
     <noscript>
         <div style="position: fixed; inset: 0; display: grid; place-items: center; padding: 24px; background: #181411; color: #ECECEF; font: 17px/1.55 system-ui, sans-serif; text-align: center;">
             <div style="max-width: 34em;">

@@ -9,18 +9,23 @@ import { loadBlockTexels } from '../world/blockTexels.js';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { attemptBoot } from '../game/worldBoot.js';
 import { sessionStore } from '../game/worldSwitch.ts';
+import { reloadPage } from '../game/pageReload.ts';
+import { lineAnswers, orOpenAgain } from '../utils/openAgain.ts';
 
 // Asked for as this module runs, not at the first render of <GameScene>: the title draws while it loads.
 // The post chain waits its turn: the page fetches it beside the scene, and both import three.
-const scene = Promise.all([import('../GameScene.jsx'), askDevice().then(() => rendererChosen), loadBlockTexels()]).then(async ([m, webgpu]) => {
+const world = Promise.all([import('../GameScene.jsx'), askDevice().then(() => rendererChosen), loadBlockTexels()]).then(async ([m, webgpu]) => {
   if (!webgpu) await import('../render/postChain.jsx');
   return m.GameScene;
 });
-// A fetch that fails is thrown where the scene is rendered, to the error boundary; nothing else waits on it.
-scene.catch(() => {});
 // The bars, the compass and the notices stand over the world, so they come beside it and not before the title.
-const hud = import('../HUD.tsx').then((m) => ({ default: m.HUD }));
-hud.catch(() => {});
+const bars = import('./HUD.tsx').then((m) => ({ default: m.HUD }));
+// Neither waits for the other, and with one of them lost the page opens itself again. What is lost for good is thrown where it
+// is rendered, to the error boundary; nothing else waits on it.
+const both = orOpenAgain(Promise.all([world, bars]), { session: sessionStore(), reload: reloadPage, answers: lineAnswers });
+const whole = <T,>(part: Promise<T>) => { const p = part.catch(() => both.then(() => part)); p.catch(() => {}); return p; };
+const scene = whole(world), hud = whole(bars);
+both.catch(() => {});
 // oxlint-disable-next-line crafty/never -- without it there is no game: the page's own error screen says so
 export const HUD = lazy(() => hud);
 

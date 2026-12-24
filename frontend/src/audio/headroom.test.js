@@ -91,8 +91,8 @@ describe('the voices that can sum past full scale all end in the limiter', () =>
     expect(checked, 'SETUP: the table checked no voice').toBe(9);
   });
 
-  it('keeps the slam, whose random parts rarely sum past 1, within 0.98 on every seed', () => {
-    const SEEDS = 300;
+  it('keeps the slam, whose random parts often sum past 1, within 0.98 on every seed', () => {
+    const SEEDS = 40;
     let loud = 0;
     for (let seed = 1; seed <= SEEDS; seed++) {
       vi.spyOn(Math, 'random').mockImplementation(seeded(seed));

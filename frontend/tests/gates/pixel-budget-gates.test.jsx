@@ -3,7 +3,7 @@ import { describe, it, expect, afterEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { TIERS } from '../../src/render/quality.js';
 import {
-  pixelBudgetDpr, usePixelBudgetDpr, upscaledDpr, renderScaleFor, UPSCALE, UPSCALE_DPR_CAP,
+  pixelBudgetDpr, usePixelBudgetDpr, upscaledDpr, renderScaleFor, shadedShare, UPSCALE, UPSCALE_DPR_CAP,
 } from '../../src/render/pixelBudget.js';
 
 /**
@@ -37,9 +37,8 @@ const DISPLAY_5K = { cssWidth: 2560, cssHeight: 1440, devicePixelRatio: 2 };
 const drawn = (s, dpr) => s.cssWidth * dpr * s.cssHeight * dpr;
 
 describe('pixelBudgetDpr — the dpr that spends the tier budget on this window', () => {
-  it('every tier declares a budget and a cap, ordered high > med > low', () => {
+  it('the tiers\' budgets and caps are ordered high > med > low', () => {
     const tiers = ['low', 'med', 'high'];
-    expect(tiers.every((t) => TIERS[t])).toBe(true);
     for (const t of tiers) {
       expect(TIERS[t].budgetPx, `TIERS.${t}.budgetPx`).toBeGreaterThan(0);
       expect(TIERS[t].dprCap, `TIERS.${t}.dprCap`).toBeGreaterThanOrEqual(1);
@@ -135,6 +134,13 @@ describe('upscaledDpr and renderScaleFor — a sharper canvas, the same shaded p
         expect(scale, `${name} ${tier} scale`).toBeLessThanOrEqual(1);
       }
     }
+  });
+
+  it('a big frame shades two thirds of its points, a phone\'s all of them', () => {
+    expect(shadedShare(4.2e6)).toBe(0.67);
+    expect(shadedShare(2.2e6)).toBeCloseTo(0.864, 2);
+    expect(shadedShare(956 * 440 * 1.5 ** 2)).toBe(1);
+    expect(shadedShare(0)).toBe(1);
   });
 
   it('renderScaleFor never upscales past 1: a canvas below the budget (the perf probe) shades it all', () => {

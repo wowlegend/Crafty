@@ -6,16 +6,13 @@ import { GLUE_VELOCITY, applyGravity } from '../../src/game/locomotion.js';
 import { BASE_CAPSULE } from '../../src/game/beasts.js';
 import { CHUNK_SIZE } from '../../src/world/chunkLayout.js';
 
-// SMOOTH LAND WALKS AT LEAST AS FREELY AS THE CUBES IT REPLACES (World W2 U4). The controller climbs a face up to 45
-// degrees and steps 1.05 m; a cube's one-block step is a step, but a smooth hill as steep is a slope, and a slope past
-// 45 degrees is a wall. So the same land is walked both ways: 5x5 chunks the terrain worker builds with the switch off
-// and on, each a Rapier trimesh, and the player's capsule and controller made as player/Player.tsx makes them, driven on the
-// 1/60 s step as the Player drives it (moveKinematic, gravity, the glue, supportedGround), from 25 starts in 8 directions
-// for 2 s at 6 m/s. A walk stalls when it makes less than half its 12 m or falls through the ground. Smooth land must
-// stall no more than the cubes. (Rapier's controller climbs these smooth slopes even with its climb angle at 30 degrees:
-// measured, so the slope limit is not where smooth land could fail the player; a hole in the surface is.)
+// SMOOTH LAND IS WALKED WITHOUT A STOP. The controller steps 1.05 m up and climbs a face up to 45 degrees, so a wall, or a
+// hole in the surface, that the mesher leaves in a slope stops a player or drops them through the world. 5x5 chunks the
+// terrain worker builds, each a Rapier trimesh, and the player's capsule and controller made as player/Player.tsx makes them,
+// driven on the 1/60 s step as the Player drives it (moveKinematic, gravity, the glue, supportedGround), from 25 starts in
+// 8 directions for 2 s at 6 m/s. A walk stalls when it makes less than half its 12 m or falls through the ground.
 //
-// Measured 2026-12-13, seed 12345: cubes 145 of 392 walks stalled (trees, water, two-block steps), smooth 55.
+// Measured 2026-12-23, seed 12345: none of 200. The cubes this land replaced stalled 65, and were the bound until then.
 
 const DT = 1 / 60;
 const SEED = 12345;
@@ -31,9 +28,9 @@ beforeAll(async () => {
   globalThis.self = stand;
   await import('../../src/world/terrain.worker.js');
   globalThis.self = had;
-  worker = (ground) => {
+  worker = () => {
     globalThis.self = stand;
-    handler({ data: { type: 'init', payload: { seed: SEED, ground } } });
+    handler({ data: { type: 'init', payload: { seed: SEED, ground: 'smooth' } } });
     handler({ data: { type: 'load_modifications', payload: { modifications: [] } } });
     const out = [];
     for (let cz = -4; cz <= 0; cz++) {
@@ -93,11 +90,9 @@ function stalls(meshes) {
 }
 
 describe('smooth land under the player', () => {
-  it('stalls no more walks than the cubes it replaces', () => {
-    const cubes = stalls(worker('cubes'));
-    const smooth = stalls(worker('smooth'));
-    expect(smooth.walked, 'SETUP: every start found ground both ways').toBe(cubes.walked);
-    expect(cubes.walked, 'SETUP: walks').toBeGreaterThan(150);
-    expect(smooth.stalled, `smooth ${smooth.stalled} stalled, cubes ${cubes.stalled}, of ${cubes.walked}`).toBeLessThanOrEqual(cubes.stalled);
+  it('stops hardly a walk, and drops nobody through it', () => {
+    const { stalled, walked } = stalls(worker());
+    expect(walked, 'SETUP: walks').toBeGreaterThan(150);
+    expect(stalled, `${stalled} of ${walked} walks stalled`).toBeLessThanOrEqual(walked * 0.05);
   });
 });

@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import {
-  CREATURES, CREATURE_IDS, CREATURE_MOB_TYPES, BIOME_ELEMENT, isCreature, pickCreature,
+  CREATURES, CREATURE_IDS, CREATURE_MOB_TYPES, isCreature, pickCreature,
   evolutionAfter, elementForBiome, creatureForSpawn, CREATURE_DAY_SHARE, LEGEND_NIGHT_CHANCE, registerCreatureTypes,
 } from './creatures.js';
 import { MOB_TYPES, provokeCreature } from './mobTypes.js';
@@ -64,12 +64,7 @@ describe('creatures as mobs', () => {
 });
 
 describe('where creatures turn up', () => {
-  it('gives every land biome an element, and water none', () => {
-    for (const b of ['desert', 'mesa', 'savanna', 'snow', 'taiga', 'plains', 'meadow', 'forest', 'jungle', 'swamp']) {
-      expect(ELEMENTS, b).toContain(BIOME_ELEMENT[b]);
-    }
-    expect(elementForBiome('ocean')).toBeNull();
-  });
+  it('none is of the water', () => expect(elementForBiome('ocean')).toBeNull());
 
   it('picks only its element\'s creatures, the legendary only by night', () => {
     for (const el of ELEMENTS) {

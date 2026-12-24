@@ -388,9 +388,9 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
   /** The wave of the tortoise's landing as it runs, or null: read off its own fields, which every browser holds. */
   function wave() {
     const e = keeper();
-    if (!e?.waveAt || !e.waveX || !e.waveZ) return null;
+    if (!e?.waveAt) return null;
     const r = ((now() - e.waveAt) / 1000) * SLABBACK.waveMps;
-    return r >= 0 && r < SLABBACK.waveReach ? { x: e.waveX, y: e.position.y - 0.5, z: e.waveZ, t: e.waveAt, r, k: r / SLABBACK.waveReach, copy: ownOf(e.position).copy } : null;
+    return r >= 0 && r < SLABBACK.waveReach ? { x: e.waveX ?? 0, y: e.position.y - 0.5, z: e.waveZ ?? 0, t: e.waveAt, r, k: r / SLABBACK.waveReach, copy: ownOf(e.position).copy, again: e.again || 0 } : null;
   }
 
   return {
@@ -551,7 +551,7 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
       const w = wave();
       if (w && room === 'hall' && w.copy === copy && waveHit !== w.t) {
         const m = me(), far = Math.hypot(m.x - w.x, m.z - w.z), over_ = m.y - EYE_HEIGHT_M - 0.9 - w.y;
-        if (Math.abs(far - w.r) < 0.45 && over_ < 0.55 && over_ > -1) { waveHit = w.t; s.damagePlayer?.(SLABBACK.waveDamage, 'The Slabback', w, 'slabback-wave'); }
+        if (Math.abs(far - w.r) < 0.45 && over_ < 0.55 && over_ > -1) { waveHit = w.t; s.damagePlayer?.(Math.round(SLABBACK.waveDamage * strength(w.again).damage), 'The Slabback', w, 'slabback-wave'); }
       }
     },
 

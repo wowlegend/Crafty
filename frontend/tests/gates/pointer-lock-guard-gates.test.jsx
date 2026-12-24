@@ -4,12 +4,13 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { useEffect } from 'react';
 import { render, screen, cleanup, act, fireEvent } from '@testing-library/react';
 import { ErrorBoundary } from '../../src/ui/ErrorBoundary.jsx';
-import { useInputManager } from '../../src/InputManager.jsx';
-import { GameSystemsProvider, useGameSystems } from '../../src/GameSystems.jsx';
+import { useInputManager } from '../../src/input/InputManager.jsx';
+import { useVitality } from '../../src/systems/useVitality.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { installAutosave } from '../../src/game/autosave.js';
 import { setActive, getInput } from '../../src/input/inputState.js';
 import { isAnyPanelOpen } from '../../src/ui/panelState.js';
+import { whenLoaded } from '../_support/whenLoaded.js';
 
 // A DEATH, OR A PANEL KEY, ON A BROWSER WITH NO POINTER LOCK API.
 //
@@ -23,7 +24,7 @@ import { isAnyPanelOpen } from '../../src/ui/panelState.js';
 // jsdom has no Pointer Lock API either, so a bare document here IS the iOS case (asserted below as a precondition). The
 // desktop cases stand a lock in: pointerLockElement reads the body until exitPointerLock is called.
 //
-// The subject is the real store's damage path, the real GameSystemsProvider, the real useInputManager, the real
+// The subject is the real store's damage path, the real useInputManager, the real
 // ErrorBoundary and the real autosave, and in the last case the real App on a touch device with only the two 3D scenes
 // stubbed. What it does not cover: a browser's own pointer lock, which the specs cover as far as Chromium can
 // (tests/e2e/input-live.spec.js, gameplay-flow.spec.js), and a real iPhone or iPad (Kevin's device run, DECISIONS item 161).
@@ -67,9 +68,10 @@ function heldLock() {
 }
 
 function GameLike() {
-  const gameSystems = useGameSystems();
-  useInputManager(gameSystems);
-  return <div data-testid="game-alive">game alive={String(gameSystems.isAlive)}</div>;
+  const isAlive = useGameStore((s) => s.isAlive);
+  useVitality();
+  useInputManager(isAlive);
+  return <div data-testid="game-alive">game alive={String(isAlive)}</div>;
 }
 function AutosaveLike() {
   useEffect(() => installAutosave(useGameStore, { save: () => { saves += 1; }, delayMs: 60 }), []);
@@ -77,10 +79,8 @@ function AutosaveLike() {
 }
 const game = () => (
   <ErrorBoundary>
-    <GameSystemsProvider>
-      <AutosaveLike />
-      <GameLike />
-    </GameSystemsProvider>
+    <AutosaveLike />
+    <GameLike />
   </ErrorBoundary>
 );
 
@@ -126,7 +126,7 @@ const closeAll = () => {
 /** Each panel key from a clean state; returns how many opened a panel, and runs `before` ahead of each key. */
 async function pressPanelKeys(before = () => {}) {
   window.addEventListener('error', onWindowError);
-  render(<ErrorBoundary><GameSystemsProvider><GameLike /></GameSystemsProvider></ErrorBoundary>);
+  render(<ErrorBoundary><GameLike /></ErrorBoundary>);
   let opened = 0;
   for (const code of PANEL_KEYS) {
     await act(async () => { closeAll(); setActive(true); before(); });
@@ -166,13 +166,13 @@ describe('the real App on a touch device with no Pointer Lock API', () => {
     const App = (await import('../../src/App.jsx')).default;
     render(<ErrorBoundary><App /></ErrorBoundary>);
     act(() => { useGameStore.setState({ isSpawnChunkLoaded: true, worldDrawn: true }); });
-    fireEvent.click(await screen.findByTestId('title-start'));
+    fireEvent.click(await whenLoaded(() => screen.queryByTestId('title-start')));
     expect(getInput().active, 'SETUP: the touch entry did not open the input gate').toBe(true);
     await act(async () => { useGameStore.setState({ _spawnTime: 0 }); useGameStore.getState().damagePlayer(100000, 'gate-mob'); });
-    await act(async () => { await new Promise((r) => setTimeout(r, 300)); });
+    const death = await whenLoaded(() => screen.queryByTestId('death-screen'));
     quiet.mockRestore();
     expect(useGameStore.getState().isAlive, 'SETUP: the lethal hit did not kill').toBe(false);
     expect(screen.queryByTestId('error-boundary'), `a death on iOS showed the crash page: ${crashText()}`).toBeNull();
-    expect(screen.queryByTestId('death-screen'), 'the death screen did not show').not.toBeNull();
+    expect(death, 'the death screen did not show').not.toBeNull();
   }, 60000);
 });

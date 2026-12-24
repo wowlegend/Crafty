@@ -6,6 +6,7 @@ import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { letGo, parkedCopy } from './letGo.ts';
 import { mayGoSmall } from './nearPictures.ts';
 import { packer } from './packer.ts';
+import { turn } from '../utils/turns.ts';
 import { HALVE_WGSL, packWgsl } from './packWgsl.ts';
 
 const SLOTS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap'] as const;
@@ -55,15 +56,16 @@ async function pack({ device, halve, pack: squeeze }: Kit, pictures: Picture[]):
     const size = blocks * BLOCK;
     const out = keep(device.createBuffer({ size, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC }));
     const back = keep(device.createBuffer({ size, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST }));
-    const go = device.createCommandEncoder({ label: 'pack pictures' });
-    const work = go.beginComputePass();
-    pictures.forEach(({ image, colour }, n) => {
-      const steps = plans[n]!;
+    // One picture to a frame: a hero's nine handed over together held the page for a tenth of a second.
+    for (const [n, { image, colour }] of pictures.entries()) {
+      await turn();
+      const steps = plans[n]!, go = device.createCommandEncoder({ label: 'pack a picture' });
       const plain = keep(device.createTexture({
         size: [image.width, image.height], mipLevelCount: steps.length, format: 'rgba8unorm',
         usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT,
       }));
       device.queue.copyExternalImageToTexture({ source: image }, { texture: plain }, [image.width, image.height]);
+      const work = go.beginComputePass();
       const views = steps.map((_, i) => plain.createView({ baseMipLevel: i, mipLevelCount: 1 })), asColour = told(colour ? 1 : 0);
       const run = (pipeline: GPUComputePipeline, resources: GPUBindingResource[], width: number, height: number) => {
         work.setPipeline(pipeline);
@@ -72,10 +74,10 @@ async function pack({ device, halve, pack: squeeze }: Kit, pictures: Picture[]):
       };
       steps.forEach(({ width, height }, i) => { if (i) run(halve, [views[i - 1]!, views[i]!, { buffer: asColour }], width, height); });
       steps.forEach(({ width, height, first }, i) => run(squeeze, [views[i]!, { buffer: out }, { buffer: told(first) }], blocksOf(width), blocksOf(height)));
-    });
-    work.end();
-    go.copyBufferToBuffer(out, 0, back, 0, size);
-    device.queue.submit([go.finish()]);
+      work.end();
+      if (n === pictures.length - 1) go.copyBufferToBuffer(out, 0, back, 0, size);
+      device.queue.submit([go.finish()]);
+    }
     await back.mapAsync(GPUMapMode.READ);
     const all = back.getMappedRange();
     return plans.map((steps) => ({ mips: steps.map(({ width, height, first }) => ({ width, height, data: new Uint8Array(all.slice(first * BLOCK, (first + blocksOf(width) * blocksOf(height)) * BLOCK)) })) }));

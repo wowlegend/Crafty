@@ -99,6 +99,7 @@ export async function serve(script = '') {
   });
   await new Promise((ok, no) => { server.on('error', no); server.listen(PORT, '127.0.0.1', ok); });
   return {
+    url: `http://127.0.0.1:${PORT}/`,
     get loads() { return pages.length; },
     fresh() { jobs = []; open = new Map(); pages = []; waiting?.destroy(); waiting = null; },
     /** `fn` in the page, with one argument, and what it answered. */
@@ -170,7 +171,7 @@ const simulator = (family, wanted) => async (say) => {
     system: `${kind.name} simulator, ${ios.name}`, simulator: true, driver, noDriver, hands: 'touch', close,
     go: () => goBy(driver, byName), again: byName, udid,
     /** Another page in a tab of its own, or another app in front: the game goes on behind it, or does not. */
-    open: openUrl, launch: (app) => run('xcrun', ['simctl', 'launch', udid, app], 60000),
+    open: openUrl, launch: (app) => patiently(() => run('xcrun', ['simctl', 'launch', udid, app], 120000)), // beside a game a minute is not enough
     picture: (file) => run('xcrun', ['simctl', 'io', udid, 'screenshot', file], 40000),
     /** On its side, as it is held to play. Only the Simulator's own menu can turn it. */
     async sideways(way = 'sideways') {

@@ -7,7 +7,7 @@ import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { buildSaveData } from '../../src/game/saveSchema.js';
 import { forgeOffers } from '../../src/game/forge.js';
 import { getWeaponBaseDamage } from '../../src/game/equipment.js';
-import { solveMeleeDamage } from '../../src/utils/combat.js';
+import { solveMeleeDamage } from '../../src/combat/damage.js';
 import { RELICS, wornAdds } from '../../src/game/relics.js';
 
 // These cases pin a roll through Math.random; the game draws from its seeded streams (src/game/simRandom.js),

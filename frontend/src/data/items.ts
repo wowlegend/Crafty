@@ -123,12 +123,6 @@ export function getItemIcon(idOrName: string | null | undefined): IconName | nul
   return null;
 }
 
-// Display name by stable id (falls back to the id itself).
-/** @internal No game code calls it; only its tests do (registry REVIEW:w2g:test-only-exports). */
-export function getItemName(id: string): string {
-  return ITEMS[id]?.name ?? id;
-}
-
 /**
  * Inventory keys that are neither a registered ITEM nor a placeable BLOCK, and are still real.
  *

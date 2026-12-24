@@ -2,8 +2,8 @@
 // and pose one each frame from the plain `look` the game keeps (ShipBody.jsx says what is in it). Her model is
 // scripts/art/ship's: one sheet of stuffs for all that is solid, one picture of sails, one of lit glass.
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from '../render/modelDecoder.ts';
+import { numbersOf, readModel } from '../render/readModel.ts';
+import { turn } from '../utils/turns.ts';
 import type { Triple } from '../types/place.ts';
 import { MAST } from './shipShape.ts';
 import { RIG } from './shipRig.ts';
@@ -14,8 +14,8 @@ import { mirrorAgain } from '../render/graphicsBack.ts';
 /** The file keeps colour as a square root in bytes, so the dark tones do not band; the renderer wants it straight. */
 function straightColour(geometry: THREE.BufferGeometry) {
   const c = geometry.getAttribute('color');
-  const out = new Uint16Array(c.count * 4);
-  for (let i = 0; i < c.count; i++) { for (let k = 0; k < 3; k++) out[i * 4 + k] = c.getComponent(i, k) ** 2 * 65535; out[i * 4 + 3] = 65535; }
+  const from = numbersOf(c, 3), out = new Uint16Array(c.count * 4).fill(65535);
+  for (let i = 0; i < c.count; i++) for (let k = 0; k < 3; k++) out[i * 4 + k] = from[i * 3 + k] ** 2 * 65535;
   geometry.setAttribute('color', new THREE.BufferAttribute(out, 4, true));
 }
 
@@ -49,21 +49,20 @@ const CLOTH_GLOW = 0.21;
 export interface Part { geometry: THREE.BufferGeometry; at: Triple }
 /** A file of parts written by scripts/art/ship/pack.mjs, by name, in metres. */
 export async function loadParts<Name extends string>(url: string): Promise<Record<Name, Part>> {
-  const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url);
-  const geometry = {} as Record<Name, Part>;
-  gltf.scene.traverse((node) => {
-    const o = node as THREE.Mesh;
-    if (!o.isMesh) return;
+  const gltf = await readModel(url);
+  const geometry = {} as Record<Name, Part>, meshes: THREE.Mesh[] = [];
+  gltf.scene.traverse((o) => { if (o.isMesh) meshes.push(o as THREE.Mesh); });
+  for (const o of meshes) {
+    await turn();
     // Out of the file's whole steps into metres: every part then takes a plain pivot.
-    const p = o.geometry.getAttribute('position'), q = new Float32Array(p.count * 3), s = o.scale.x;
-    for (let i = 0; i < p.count; i++) { q[i * 3] = p.getX(i) * s; q[i * 3 + 1] = p.getY(i) * s; q[i * 3 + 2] = p.getZ(i) * s; }
-    o.geometry.setAttribute('position', new THREE.BufferAttribute(q, 3));
+    const s = o.scale.x;
+    o.geometry.setAttribute('position', new THREE.BufferAttribute(numbersOf(o.geometry.getAttribute('position'), 3).map((v) => v * s), 3));
     const uv = o.geometry.getAttribute('uv');
     if (uv?.array instanceof Int16Array) o.geometry.setAttribute('uv', new THREE.BufferAttribute(Float32Array.from({ length: uv.count * 2 }, (_, i) => (i % 2 ? uv.getY(i >> 1) / 8192 : uv.getX(i >> 1) / 1024)), 2));
     o.geometry.boundingBox = null; o.geometry.computeBoundingSphere();
     straightColour(o.geometry);
     geometry[o.name as Name] = { geometry: o.geometry, at: o.position.toArray() };
-  });
+  }
   return geometry;
 }
 

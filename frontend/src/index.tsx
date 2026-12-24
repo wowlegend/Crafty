@@ -68,9 +68,16 @@ import { loadFishingSurely } from './fishing/fishingLoader.ts';
 import { loadCreatures } from './creatures/creatureLoader.ts';
 import { robotEyes } from './robotEyes.ts';
 import { surely } from './utils/late.ts';
+import { picturesComeAgain, sheetsComeAgain } from './utils/comesAgain.ts';
+import { keepPageAtTop } from './utils/pageTop.ts';
+import { isTextEntry } from './input/textEntry.ts';
+import { spare, worldSeen } from './utils/turns.ts';
 import { registerServiceWorker } from './pwa/registerServiceWorker.ts';
 
 applyThemeVars(); // write --ui-* onto :root before first paint
+sheetsComeAgain(window);
+picturesComeAgain(document);
+keepPageAtTop(window, () => isTextEntry(document.activeElement));
 
 // The page's start. `installSeam` opens the lookbook probe's door into the PRODUCTION build (render/lookbookInstall.js) or
 // is undefined: that module is its own chunk, fetched only for a `?lookbook=1` page, so no player downloads it. Everything
@@ -95,7 +102,12 @@ function boot(installSeam: (() => void) | null) {
   // while the title draws: only the world's scene waits for it (ui/lazyScene.js).
   startGame(ReactDOM.createRoot(document.getElementById('root')!));
   startTerrain(); // the ground of that world, built while the scene's code is still arriving
-  // The First Night's chunk, fetched once that world is built (night/nightLoader.js).
+  // From here on what gets the game ready takes turns once there is a picture to hold up (utils/turns.ts).
+  const seen = ({ isSpawnChunkLoaded, worldDrawn }: ReturnType<typeof useGameStore.getState>) => isSpawnChunkLoaded && worldDrawn;
+  worldSeen(seen(useGameStore.getState()));
+  useGameStore.subscribe((s, was) => { if (seen(s) !== seen(was)) worldSeen(seen(s)); });
+  // The First Night's chunk, fetched once that world is built (night/nightLoader.js). It and the missions wait for nobody: a
+  // game may be saved at dusk, or behind a mission's shut door.
   loadNightWhenBuilt();
   // The creature roster's chunk, fetched the same way (creatures/creatureLoader.js).
   loadNightWhenBuilt(useGameStore, surely(loadCreatures));
@@ -104,7 +116,7 @@ function boot(installSeam: (() => void) | null) {
   // The ship's, the same way (ship/loader.ts).
   loadNightWhenBuilt(useGameStore, loadShipSurely);
   // Fishing's (fishing/fishingLoader.js).
-  loadNightWhenBuilt(useGameStore, loadFishingSurely);
+  loadNightWhenBuilt(useGameStore, () => spare().then(loadFishingSurely));
 }
 
 // A `?lookbook=1` page boots when the seam's chunk arrives; if that fetch fails the page stops with the error, and only
@@ -121,6 +133,12 @@ if (typeof window !== 'undefined' && parseLookbookParam(window.location?.search)
 } else if (typeof window !== 'undefined' && /[?&]speed\b/.test(window.location?.search ?? '')) {
   import('./speedTest/page.tsx').then(({ openSpeedTest }) => openSpeedTest(() => boot(null))).catch(() => location.replace('/')); // and never the game itself: its storage may be the test's by now
 } else {
-  boot(null);
-  loadNightWhenBuilt(useGameStore, registerServiceWorker);
+  const start = () => { boot(null); loadNightWhenBuilt(useGameStore, registerServiceWorker); };
+  // A link that carries worlds (game/worldArrival.ts) puts them here before the page looks for one to play.
+  const carries = () => location.hash.startsWith('#CRAFTY1.');
+  window.addEventListener('hashchange', () => { if (carries()) location.reload(); }); // pasted over the address of a game that is open
+  if (carries()) {
+    import('./game/worldArrival.ts').then(({ arriveWithWorlds }) => arriveWithWorlds())
+      .then((said) => { if (said) useGameStore.setState({ titleNotice: said }); }).catch(() => {}).then(start);
+  } else start();
 }

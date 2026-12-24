@@ -62,7 +62,7 @@ function chunkTopAt(cx, cz, x, z, smoothOnly) {
   const { positions: p, indices: ix, colors } = m;
   let best = -Infinity;
   for (let t = 0; t < ix.length; t += 3) {
-    if (smoothOnly && colors[ix[t] * 3 + 2] !== 1) continue;
+    if (smoothOnly && !(colors[ix[t] * 3 + 2] > 0.5)) continue;
     const a = ix[t] * 3, b = ix[t + 1] * 3, c = ix[t + 2] * 3;
     if (Math.max(p[a], p[b], p[c]) < lx || Math.min(p[a], p[b], p[c]) > lx) continue;
     if (Math.max(p[a + 2], p[b + 2], p[c + 2]) < lz || Math.min(p[a + 2], p[b + 2], p[c + 2]) > lz) continue;

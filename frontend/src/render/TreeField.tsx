@@ -22,7 +22,8 @@ import { greatTreesAround, greatTreesKnown } from './trees/greatTrees.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { skyFrameRef } from './mood.ts';
 import { markShadowCastersChanged } from './shadowSchedule.ts';
-import { crowns, thickGrass } from './sward/crowns.ts';
+import { drawsPieces } from './quickDraws.ts';
+import { crowns, thickOn } from './sward/crowns.ts';
 import { useWebGPUCanvas } from './webgpuCanvas.ts';
 import { SLOT_RETRIES, SLOT_RETRY_MS } from '../utils/late.ts';
 
@@ -39,8 +40,8 @@ interface StageFrame { camera: Camera; loaded: Loaded; tier: keyof typeof LEVEL_
 /** Where the levels cross while the near two's leaves are leaves: fewer and larger the further off, so they reach further than twigs on cards. */
 const LEAFY_AT: typeof LEVEL_AT = { low: [9, 40], med: [16, 70], high: [23, 110] };
 /** All the trees of a draw get leaves of their own, or none do. */
-function dealCrown(d: Draw) {
-  if (!crowns.on || !crowns.has(d.shape)) return false;
+function dealCrown(d: Draw, grown: readonly Grown[] | null) {
+  if (!crowns.on || !crowns.has(d.shape) || !grown?.[d.level + 3]) return false;
   const { count } = crowns;
   for (let i = 0; i < d.count; i++) if (!crowns.add(d.trees[i], d.shares[i])) { crowns.back(count); return false; }
   return true;
@@ -82,15 +83,25 @@ export function createTreeStage({ group, webgpu, grow }: { group: Pick<Group, 'a
   const forest = createForest();
   const shapes = new Map<string, Grown[] | null>(); // shape -> its three grown levels, null while the worker grows it
   const meshes = new Map<string, Mesh>(); // draw key -> mesh
+  /** Whether leaves are drawn as leaves on this tier, and the shapes that grew while they were not. */
+  let leafy = false;
+  const plainly = new Set<string>();
   let painter: PoolPainter | PlainPainter | null = null, looked: { x: number; z: number; seed: number } | null = null, dealt: Draw[] = [];
   grow({ type: 'layers' });
+
+  /** Asks the worker for a shape: a whole tree with its twigs told apart where leaves are drawn as leaves, or a part of a felled one. */
+  function ask(shape: string) {
+    const [kind, variant, part] = shape.split('-') as [TreeKind, string, TreePart?];
+    grow({ type: 'shape', kind, variant: Number(variant), ...(part ? { part } : { apart: leafy }) });
+    if (!part && !leafy) plainly.add(shape);
+    return [kind, variant] as const;
+  }
 
   /** A shape's three levels, asked for the first time one is wanted. */
   function grownOf(shape: string): Grown[] | null {
     if (!shapes.has(shape)) {
       shapes.set(shape, null);
-      const [kind, variant, part] = shape.split('-') as [TreeKind, string, TreePart?];
-      grow({ type: 'shape', kind, variant: Number(variant), ...(part ? { part } : { apart: thickGrass() }) });
+      const [kind, variant] = ask(shape);
       // A bare tree that is to come into leaf (missions/mend) has its leaves grown before they are asked for.
       if (kind === 'coralbare') grownOf(`coral-${variant}`);
     }
@@ -139,6 +150,12 @@ export function createTreeStage({ group, webgpu, grow }: { group: Pick<Group, 'a
     },
     frame({ camera, loaded, tier, key, now, time, dt = 0 }: StageFrame) {
       clock = now;
+      leafy = webgpu && drawsPieces && thickOn(tier);
+      if (leafy && plainly.size > 0) { // the tier went up: they stand as they are until their twigs are here
+        const waiting = [...plainly];
+        plainly.clear();
+        waiting.forEach(ask);
+      }
       if (forest.sync(loaded)) looked = null;
       const { x, z } = camera.position, seed = getClimateSeed();
       if ((!looked || looked.seed !== seed || Math.hypot(looked.x - x, looked.z - z) > GREAT_STEP) && greatTreesKnown(seed)) {
@@ -148,7 +165,7 @@ export function createTreeStage({ group, webgpu, grow }: { group: Pick<Group, 'a
       const cast = forest.deal(camera, key, (crowns.on ? LEAFY_AT : LEVEL_AT)[tier], now);
       let grew = false;
       if (dealt.length !== forest.draws.size) dealt = [...forest.draws.values()];
-      if (painter?.casts === 'apart') { crowns.begin(camera.position); grew = painter.all(dealt, grownOf, dealCrown); crowns.end(); }
+      if (painter?.casts === 'apart') { crowns.begin(camera.position); grew = painter.all(dealt, grownOf, (d) => dealCrown(d, grownOf(d.shape))); crowns.end(); }
       else for (const d of dealt) {
         if (!painter) { if (d.count > 0) grownOf(d.shape); continue; } // grown while the leaves are on their way
         if (d.shadow) continue;
@@ -167,7 +184,7 @@ export function createTreeStage({ group, webgpu, grow }: { group: Pick<Group, 'a
     },
     dispose() {
       felling.dispose();
-      for (const mesh of meshes.values()) { group.remove(mesh); mesh.geometry.dispose(); }
+      for (const mesh of meshes.values()) { group.remove(mesh); mesh.geometry.dispose(); mesh.dispose(); }
       meshes.clear();
       if (painter?.casts === 'apart') group.remove(...painter.meshes);
       painter?.dispose();

@@ -23,7 +23,7 @@ import { render, cleanup, act } from '@testing-library/react';
  * BLIND SPOT: the Player's own loop is not mounted; the body sample is staged by calling stanceFrame as the loop does.
  */
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
-vi.mock('../../src/SoundManager', () => ({ useGameSounds: () => ({ playHit: () => {} }) }));
+vi.mock('../../src/audio/SoundManager', () => ({ useGameSounds: () => ({ playHit: () => {} }) }));
 const worker = vi.hoisted(() => ({ posts: [], live: null }));
 vi.mock('../../src/workers/ai.worker.ts?worker', () => ({
   default: class FakeAIWorker {

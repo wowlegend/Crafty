@@ -5,10 +5,10 @@ import { render, screen, cleanup, fireEvent, act } from '@testing-library/react'
 import { AnimatePresence, m } from 'framer-motion';
 import { useShallow } from 'zustand/react/shallow';
 import { MotionProvider } from '../../src/ui/MotionProvider.jsx';
-import { SoundProvider } from '../../src/SoundManager.jsx';
+import { SoundProvider } from '../../src/audio/SoundManager.jsx';
 import { Modal } from '../../src/ui/primitives/Modal.jsx';
 import TouchControls from '../../src/ui/TouchControls.jsx';
-import { MenuSystem } from '../../src/MenuSystem.jsx';
+import { MenuSystem } from '../../src/ui/MenuSystem.jsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { selectHudState } from '../../src/store/hudState.js';
 import { setActive } from '../../src/input/inputState.js';
@@ -26,7 +26,6 @@ import { ownsTouch } from '../../src/input/touchOwnership.js';
 //    pointer, so the first touch on the world after a close neither looked nor moved (L1's leftover). Leaving, a surface
 //    claims nothing and takes no pointer.
 
-const QUEST_STUB = { achievements: [], unlockedAchievements: [], stats: {}, quests: [] };
 const NOOP = () => {};
 function Harness() {
   const gameState = useGameStore(useShallow(selectHudState));
@@ -37,7 +36,7 @@ function Harness() {
         <TouchControls isWorldBuilt talentsOpen={false} otherPanelOpen={false} onOpenTalents={NOOP} />
         <MenuSystem gameState={gameState} showAchievements={false} setShowAchievements={NOOP}
           showPowers={false} setShowPowers={NOOP} isPointerLocked={isPointerLocked}
-          setIsPointerLocked={setActive} showStats={false} setShowStats={NOOP} questSystem={QUEST_STUB} />
+          setIsPointerLocked={setActive} showStats={false} setShowStats={NOOP} />
       </SoundProvider>
     </MotionProvider>
   );

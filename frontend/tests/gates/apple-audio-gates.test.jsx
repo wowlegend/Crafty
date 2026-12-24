@@ -3,9 +3,10 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createElement } from 'react';
 import { render, act, cleanup, screen } from '@testing-library/react';
 import { installIosDocument } from '../_support/iosDocument.js';
-import { SoundProvider, useSounds } from '../../src/SoundManager';
+import { whenLoaded } from '../_support/whenLoaded.js';
+import { SoundProvider, useSounds } from '../../src/audio/SoundManager';
 import MusicPlayer from '../../src/ui/MusicPlayer';
-import { MenuSystem } from '../../src/MenuSystem.jsx';
+import { MenuSystem } from '../../src/ui/MenuSystem.jsx';
 import { useGameStore } from '../../src/store/useGameStore';
 import { FROZEN_CLOCK_MS } from '../../src/audio/audioRecovery.js';
 
@@ -142,7 +143,6 @@ function titleMenu() {
   return createElement(MenuSystem, {
     showAchievements: false, setShowAchievements: NOOP, showPowers: false, setShowPowers: NOOP,
     showStats: false, setShowStats: NOOP, isPointerLocked: false, setIsPointerLocked: vi.fn(),
-    questSystem: { achievements: [], unlockedAchievements: [], stats: {}, quests: [] },
     gameState: { ...PANELS_CLOSED, gameStarted: false, isAlive: true, requestPointerLock: undefined },
   });
 }
@@ -174,6 +174,10 @@ describe.each(['iphone', 'ipad'])('the soundtrack on an %s', (device) => {
     await advance(1000);
     expect(playing(tracks), `no track is playing after Start: ${state(tracks)}`).toEqual(['day.mp3']);
     expect(ios.audible(day), `the day track plays but reaches the speakers at 0: ${state(tracks)}`).toBeGreaterThan(0);
+    // The other tracks are allowed to play from here on, and none of them was downloaded for it.
+    const others = tracks.filter((el) => el !== day);
+    expect(others.flatMap((el) => el.asked).filter((src) => !src.startsWith('data:'))).toEqual([]);
+    expect(others.every((el) => /\.(mp3|ogg)$/.test(el.src)), state(tracks)).toBe(true);
   });
 });
 
@@ -304,15 +308,17 @@ describe('the recorded sounds', () => {
 
   it('a download that fails is tried again until it comes, and then no more', async () => {
     const { default: manifest } = await import('../../src/audio/sfxManifest.json');
+    await vi.dynamicImportSettled(); // the cases before asked for their banks too, and are answered before this one listens
     ios = installIosDocument({ device: 'iphone' });
     const asked = vi.fn(async () => (asked.mock.calls.length < 3 ? { ok: false } : { ok: true, arrayBuffer: async () => new ArrayBuffer(manifest.bytes) }));
     vi.stubGlobal('fetch', (url) => (String(url).includes('bank') ? asked() : Promise.resolve({ ok: false }))); // the fight's own sounds are another file
     render(createElement(SoundProvider, null, createElement(Probe)));
     ios.ctx.decodeAudioData = async () => ios.ctx.createBuffer(1, 1, 44100);
     ios.gesture(() => api.resumeAudio());
-    await vi.waitFor(() => expect(asked).toHaveBeenCalledTimes(1));
+    expect(await whenLoaded(() => asked.mock.calls.length)).toBe(1);
     expect(api.sounds['hurt:pig']?.takes, 'SETUP: a failed download filled the bank').toBeUndefined();
-    await vi.waitFor(() => expect(api.sounds['hurt:pig']?.takes, 'one failed download leaves the creatures dumb all session').toBeTruthy(), { timeout: 60000, interval: 500 });
+    for (let s = 0; s < 60 && !api.sounds['hurt:pig']?.takes; s++) { await advance(1000); await act(() => vi.dynamicImportSettled()); }
+    expect(api.sounds['hurt:pig']?.takes, 'one failed download leaves the creatures dumb all session').toBeTruthy();
     expect(asked).toHaveBeenCalledTimes(3);
     await advance(120000);
     ios.gesture(() => api.resumeAudio());
@@ -373,7 +379,7 @@ describe('a page nobody sees makes no sound', () => {
 
   it('a heartbeat that ticked on in a hidden page is not saved up and struck all at once on the return', async () => {
     await inPlay();
-    await vi.waitFor(() => expect(api.sounds.heartbeat, 'SETUP: the synth voices are not in').toBeTruthy());
+    expect(await whenLoaded(() => api.sounds.heartbeat), 'SETUP: the synth voices are not in').toBeTruthy();
     const made = vi.spyOn(ios.ctx, 'createBufferSource');
     api.playSound('heartbeat');
     expect(made, 'SETUP: the heartbeat makes no source even in view').toHaveBeenCalledTimes(1);

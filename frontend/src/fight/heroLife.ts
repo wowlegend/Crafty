@@ -29,13 +29,14 @@ export class HeroLife {
     const { body } = this, m = alive ? me.move : null;
     if (!alive) {
       if (!this.fell) { this.fell = true; body.act(null); body.play('die', { blend: 90, stays: true }); }
-    } else if (this.fell) { this.fell = false; this.was = null; body.play(null, { blend: 200 }); } else if (m !== this.was || (m && me.ms < this.wasMs - 1)) {
+    } else if (this.fell) { this.fell = false; this.was = null; body.play(null, { blend: 200 }); } else if (m !== this.was || (m && me.ms < this.wasMs - 1 && !me.back)) {
       // A blow's answer takes the body at once; a swing leaves a moment for the last pose to go; it settles slowly.
       if (m) { body.act(null); body.play(m.clip, { at: me.ms, blend: m.live.length ? 85 : 65, stays: true }); } else body.play(null, { blend: 260 });
     }
     this.was = m;
     this.wasMs = me.ms;
     if (m) {
+      if (!m.live.length) body.sheds = real; // the blade that turns a blow is there while the two are stopped, not after
       body.ms = Math.max(0, me.ms - dt * 1000);
       const off = told.yaw - body.yaw;
       body.yaw += Math.atan2(Math.sin(off), Math.cos(off)) * (1 - Math.exp(-real * 26)); // it strikes the way it means to

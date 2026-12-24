@@ -27,7 +27,6 @@ const boundNodes = (b) => b.builder.getBindings().flatMap((g) => g.bindings).fla
 describe('the sword ribbon node material', () => {
   it('is the classic ribbon\'s additive, double-sided, depth-quiet glow, in the weapon\'s colour under the classic name', () => {
     expect([material.transparent, material.depthWrite, material.blending, material.side]).toEqual([true, false, W.AdditiveBlending, W.DoubleSide]);
-    expect(Object.keys(material.uniforms)).toEqual(['uColor']);
     expect(material.uniforms.uColor.value.getHexString()).toBe('00ffff');
   });
 

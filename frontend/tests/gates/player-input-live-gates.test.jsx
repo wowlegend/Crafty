@@ -4,6 +4,7 @@ import React from 'react';
 import { render, screen, cleanup, act, fireEvent } from '@testing-library/react';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
+import { whenLoaded } from '../_support/whenLoaded.js';
 
 /**
  * THE PLAYER LOOP TAKES NO INPUT WHILE A SURFACE COVERS THE GAME, WHATEVER OPENED IT (input/inputLive.js; lane L5).
@@ -54,12 +55,12 @@ vi.mock('../../src/render/BeastAvatar', () => ({ BeastAvatar: () => null }));
 vi.mock('../../src/world/SquadAISystem.jsx', () => ({ SquadAISystem: () => null }));
 vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () => null }));
 // The toast pipe throttles to one a second; the case counts each refusal the press would raise.
-vi.mock('../../src/ui/denyToast', () => ({ notifyDenied: (kind) => { h.denied.push(kind); } }));
+vi.mock('../../src/store/denyToast', () => ({ notifyDenied: (kind) => { h.denied.push(kind); } }));
 vi.mock('../../src/input/touchDevice', async (orig) => ({ ...(await orig()), isTouchDevice: () => h.touch, isTouchUIMode: () => h.touch }));
 
 const { Player } = await import('../../src/player/Player.tsx');
 const { tickWorldClock } = await import('../../src/game/worldClock.js');
-const { WorldManager } = await import('../../src/WorldManager.jsx');
+const { WorldManager } = await import('../../src/ui/menu/WorldManager.jsx');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 const { setIntent, setActive, resetInput, getInput } = await import('../../src/input/inputState');
 const { isInputLive } = await import('../../src/input/inputLive.js');
@@ -228,8 +229,8 @@ describe('a key for what is not had yet says nothing where it acts on nothing', 
 
     act(() => { useGameStore.setState({ showSettings: false, showWorldManager: true }); });
     render(<WorldManager gameState={{}} onWorldLoad={() => {}} onClose={() => {}} />);
-    fireEvent.click(await screen.findByTestId('world-create-new'));
-    const field = await screen.findByTestId('world-name-field');
+    fireEvent.click(await whenLoaded(() => screen.queryByTestId('world-create-new')));
+    const field = await whenLoaded(() => screen.queryByTestId('world-name-field'));
     h.denied.length = 0;
     for (const ch of [...KEYS, ...'rex']) { act(() => { field.focus(); }); press(field, ch); }
     rows.worldManagerField = lockedToasts();

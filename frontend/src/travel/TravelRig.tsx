@@ -12,7 +12,7 @@ import * as THREE from 'three';
 import type { ShrineKey } from '../store/gameState.ts';
 import type { Point } from '../types/place.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
-import { registerVoices } from '../SoundManager.jsx';
+import { registerVoices } from '../audio/SoundManager.jsx';
 import { worldDelta, worldNow } from '../game/worldClock.ts';
 import { installValueFloor, handAnchors, VIEWMODEL } from '../render/viewmodel.js';
 import { getToonGradient } from '../render/characterStyle.js';

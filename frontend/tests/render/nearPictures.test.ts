@@ -2,6 +2,7 @@ import { expect, it, vi } from 'vitest';
 import { CompressedTexture, RGBA_ASTC_4x4_Format } from 'three';
 import { installLetGo, letGo, parkedCopy } from '../../src/render/letGo.ts';
 import { mayGoSmall, wantPictures } from '../../src/render/nearPictures.ts';
+import { whenDrawn } from '../_support/whenLoaded.js';
 
 // A villager whose pictures did not come back would stand there as a blur for good.
 vi.useFakeTimers({ toFake: ['setInterval', 'setTimeout'] }); // one clock for both: the look round is started once
@@ -32,7 +33,7 @@ it('a body nobody is near has small pictures, and whole ones again when somebody
   vi.advanceTimersByTime(30_000);
   expect(drawn()).toEqual([128, true]);
   wantPictures(model);
-  await vi.waitFor(() => expect(drawn()).toEqual([256, true]));
+  expect(await whenDrawn(drawn, async () => {})).toEqual([256, true]);
   await never.copy.bring();
   expect(never.drawn(), 'one that is never asked for stays whole').toEqual([256, true]);
 });
@@ -44,11 +45,11 @@ it('one that could not come back is asked for again, and not in every frame', as
   vi.advanceTimersByTime(30_000);
   const bring = vi.spyOn(copy, 'bring').mockRejectedValueOnce(new Error('gone'));
   wantPictures(model);
-  await vi.waitFor(() => expect(warn).toHaveBeenCalled());
+  await whenDrawn(() => warn.mock.calls, async () => {});
   for (let i = 0; i < 20; i++) wantPictures(model);
   expect(bring).toHaveBeenCalledTimes(1);
   expect(drawn()).toEqual([128, true]);
   vi.advanceTimersByTime(11_000);
   wantPictures(model);
-  await vi.waitFor(() => expect(drawn()).toEqual([256, true]));
+  expect(await whenDrawn(drawn, async () => {})).toEqual([256, true]);
 });

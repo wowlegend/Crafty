@@ -1,7 +1,7 @@
 // Player.tsx: the player. This file mounts their body and says what their frame does, in order; each step is a file of its own beside it,
 // and self.ts holds what they share. The order is the point: a step may use what the ones above it wrote, and an early return decides
 // what still runs for the dead, for a world not yet built and for a body that has just been stood somewhere else.
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree, type RootState } from '@react-three/fiber';
 import { CapsuleCollider, RigidBody, useRapier } from '@react-three/rapier';
 import type { PerspectiveCamera } from 'three';
@@ -41,6 +41,7 @@ import { mirror } from './mirror.ts';
 import { lieDead, place, rise } from './place.ts';
 import { wallAhead } from './probe.ts';
 import { askRoar, followForm, stepRoar, takeForm } from './roar.ts';
+import { feeler } from '../fight/scrape.ts';
 import { makeSelf, type Frame, type Self } from './self.ts';
 import { stepSnare } from './snare.ts';
 import { easeShove, feelHit, stepFight, stepStride, stepTrip, sweep } from './stride.ts';
@@ -188,6 +189,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
   useFrame((state, frameDelta) => stepFilmed(p, f, state, frameDelta, stepPlayer));
 
   const [wallAt] = useState(() => (dir: Point, reach: number) => wallAhead(p, dir, reach));
+  const feel = useMemo(() => feeler(world, rapier), [world, rapier]);
   return (
     <group>
       <RigidBody ref={p.body} colliders={false} type="kinematicPosition" position={PLAYER_SPAWN} enabledRotations={[false, false, false]}>
@@ -199,7 +201,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
         <SquadAISystem />
         <ElementZoneSystem />
       </RigidBody>
-      <FightHero body={p.body} wallAt={wallAt} />
+      <FightHero body={p.body} wallAt={wallAt} feel={feel} />
       <TravelSlot part="air" />
       <FishingSlot part="Air" />
       <primitive object={camera} />

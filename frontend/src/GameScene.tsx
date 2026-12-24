@@ -22,7 +22,7 @@ import { BootSettle } from './systems/BootSettle.jsx';
 import { MinecraftWorld } from './world/Terrain';
 import { ArmsSlot } from './arms/ArmsSlot.jsx';
 import { PowersSlot } from './powers/PowersSlot.tsx';
-import { NPCSystem } from './SimplifiedNPCSystem';
+import { NPCSystem } from './systems/SimplifiedNPCSystem';
 import { Nametags } from './render/Nametags';
 // The dragon is its own chunk, mounted only while a fight is on (render/dragonLoader.js).
 import { LazyDragon, dragonMounted } from './render/dragonLoader.js';
@@ -42,7 +42,8 @@ import { paceFor, TITLE_IDLE_MS } from './render/canvasPace.js';
 import { useIdle } from './render/useIdle.ts';
 import { usePixelBudgetDpr, upscaledDpr } from './render/pixelBudget.js';
 import { leftTier } from './render/deviceTier.ts';
-import { createGovernor, governorDecline, governorIncline, governorSamples, governorWarm, renderDistanceFor } from './render/tierGovernor.js';
+import { createGovernor, governorDecline, governorEases, governorIncline, governorSamples, governorWarm, renderDistanceFor, settledAfter } from './render/tierGovernor.js';
+import { quietFor } from './utils/turns.ts';
 import { registerTestHook } from './devtest/testBridge.ts';
 import { holdLean } from './devtest/leanScene.ts';
 import { activeTerrainMaterial } from './world/terrainMaterial.js';
@@ -79,6 +80,17 @@ const GL_OPTIONS = {
   powerPreference: 'high-performance',
 } satisfies WebGLRendererParameters;
 
+/** Whether what is in play can be judged: true for good once all that was on its way is in (render/tierGovernor.ts rule 6). */
+function useSettled(playing: boolean) {
+  const [settled, setSettled] = useState(false);
+  useEffect(() => {
+    if (!playing || settled) return undefined;
+    const from = performance.now(), timer = setInterval(() => { if (settledAfter(performance.now() - from, quietFor())) setSettled(true); }, 1000);
+    return () => clearInterval(timer);
+  }, [playing, settled]);
+  return settled;
+}
+
 /** False until `value` is first true, then true for the life of the component (React's derived-state pattern). */
 function useLatch(value: boolean) {
   const [latched, setLatched] = useState(value);
@@ -86,13 +98,13 @@ function useLatch(value: boolean) {
   return latched || value;
 }
 
-/** What App tells the scene: the fight's numbers one by one, since a new object each render would defeat the memo. */
+/** What App tells the scene: the fight's numbers one by one, since a new object each render would defeat the memo; and not the dragon's health,
+ *  or every blow on it would redraw the whole scene. */
 interface SceneProps {
   isWorldBuilt: boolean;
   bossActive: boolean;
   bossPositionRef: RefObject<Triple | null>;
   bossPhase: number;
-  bossHealth: number;
   bossTier: number;
   showStats: boolean;
 }
@@ -102,7 +114,6 @@ export const GameScene = React.memo(function GameSceneRender({
   bossActive,
   bossPositionRef,
   bossPhase,
-  bossHealth,
   bossTier,
   showStats
 }: SceneProps) {
@@ -140,16 +151,22 @@ export const GameScene = React.memo(function GameSceneRender({
   // THE TIER GOVERNOR (render/tierGovernor.js): one per canvas, for the session. The one path from a PerformanceMonitor
   // decision (or the DEV signal hook below) to the store.
   const [governor] = useState(() => createGovernor(graphicsLostAt()));
+  const easing = useRef(false);
+  easing.current = upscaling;
+  const settled = useSettled(drawn && !titleCovering);
   const governorStep = useRef((kind: 'decline' | 'incline', monitor?: { index: number }) => {
     // A monitor's first window is warm-up (render/tierGovernor.js governorWarm). The DEV signal hook passes no monitor.
     if (monitor && !governorWarm(monitor.index)) return null;
     const st = useGameStore.getState();
+    if (st.pictureHeld) return null;
     const now = performance.now();
+    const eased = monitor && easing.current ? governorEases(governor, kind, now) : null;
+    if (eased !== null) { if (eased !== st.pointsEased) useGameStore.setState({ pointsEased: eased }); return null; }
     const next = kind === 'decline'
       ? governorDecline(governor, st.qualityTier, now)
       : governorIncline(governor, st.qualityTier, now, st.qualityCeiling);
     if (next && kind === 'decline') leftTier(st.qualityTier);
-    if (next) st.setQualityTier(next);
+    if (next) { governor.eased = 0; useGameStore.setState({ pointsEased: 1 }); st.setQualityTier(next); }
     return next;
   }).current;
   useEffect(() => {
@@ -367,7 +384,7 @@ export const GameScene = React.memo(function GameSceneRender({
           // settles the tier for the session. And the monitor is mounted only while the canvas runs at its PLAY pace:
           // it counts rendered frames, so behind the title it read a slow GPU and declined; an unmount
           // also discards the samples taken while paced, so play resumes with a fresh window.
-          drawn && governorSamples(pace, frameCap) && (
+          settled && governorSamples(pace, frameCap) && (
             <PerformanceMonitor
               // Keyed on the tier: a step mounts a fresh monitor, and its first window — the step's own cost — is warm-up
               // (governorStep ignores it; render/tierGovernor.js rule 4).
@@ -448,7 +465,6 @@ export const GameScene = React.memo(function GameSceneRender({
                 dying={dragonDying}
                 bossPositionRef={bossPositionRef}
                 bossPhase={bossPhase}
-                bossHealth={bossHealth}
                 bossTier={bossTier}
               />
             )}

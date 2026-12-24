@@ -148,8 +148,8 @@ export async function cardOf(browser, url, { software = false } = {}) {
 /** A fresh visitor's page. `line`: over LINE. `slow`: how many times slower than this machine the main thread runs. `clocks`:
  *  the processes' own clocks are read too (clocks). `passes`: each render pass is timed (_gpuPasses.mjs). `undrawn`: what a
  *  frame asks of the card is written and never sent, for the page's own work on a machine that has no card. */
-export async function openPage(browser, { viewport, dpr = 1, line = false, slow = 1, clocks = false, passes = false, undrawn = false, before = null }) {
-  const context = await browser.newContext({ viewport, deviceScaleFactor: dpr });
+export async function openPage(browser, { viewport, dpr = 1, line = false, slow = 1, clocks = false, passes = false, undrawn = false, touch = false, before = null }) {
+  const context = await browser.newContext({ viewport, deviceScaleFactor: dpr, hasTouch: touch, isMobile: touch });
   const page = await context.newPage();
   const cdp = await context.newCDPSession(page);
   if (slow > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: slow });
@@ -157,7 +157,7 @@ export async function openPage(browser, { viewport, dpr = 1, line = false, slow 
   const net = { bytes: 0, files: 0 };
   await cdp.send('Network.enable');
   cdp.on('Network.loadingFinished', (e) => { net.bytes += e.encodedDataLength; net.files += 1; });
-  if (line) await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: LINE.latencyMs, downloadThroughput: LINE.downMbps * 125000, uploadThroughput: LINE.upMbps * 125000 });
+  if (line) await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: LINE.latencyMs, downloadThroughput: (line === true ? LINE.downMbps : line) * 125000, uploadThroughput: LINE.upMbps * 125000 });
   await page.addInitScript(seedStorage, { ...profileSeed('returning'), crafty_controls_seen: '1' });
   await page.addInitScript(instrument);
   if (passes) await page.addInitScript(stampPasses);

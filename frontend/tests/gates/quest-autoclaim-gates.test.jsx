@@ -3,7 +3,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import { renderHook, act, cleanup } from '@testing-library/react';
-import { useQuestSystem } from '../../src/QuestSystem.jsx';
+import { useQuestSystem } from '../../src/quests/useQuestSystem.js';
 import { GameMethods } from '../../src/GameMethods';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { emitMobKill } from '../../src/game/mobKillBus.js';
@@ -60,21 +60,23 @@ describe('automatic claim', () => {
   it('a kill that lands between a finished quest and its claim counts', async () => {
     const quest = (o) => ({ xpReward: 10, tier: 1, progress: 0, completed: false, claimed: false, ...o });
     useGameStore.setState({ questState: { quests: [quest({ id: 'hunter', title: 'Hunter', type: 'kill', target: 5, progress: 4 }), quest({ id: 'miner', title: 'Miner', type: 'block_break', target: 30, progress: 29 })], completedQuestIds: [], stats: { ...STATS }, unlockedAchievements: ['first_step'] } });
-    let landed = false, mounted = false;
+    let landed = false, mounted;
+    const up = new Promise((done) => { mounted = done; });
+    const claimed = new Promise((done) => { useGameStore.subscribe(({ questState: { completedQuestIds: ids } }) => { if (ids.includes('miner') && ids.includes('hunter')) done(true); }); });
     const App = () => {
       const { quests } = useQuestSystem(), did = useRef(false);
       // The frame a loop draws once React has committed the finished quest and before it runs the claim.
       useLayoutEffect(() => { if (!did.current && quests.some((q) => q.id === 'miner' && q.completed && !q.claimed)) { did.current = landed = true; emitMobKill('zombie', [0, 0, 0], 'player'); } });
-      useEffect(() => { mounted = true; }, []);
+      useEffect(() => { mounted(); }, []);
       return null;
     };
     globalThis.IS_REACT_ACT_ENVIRONMENT = false; // React's own scheduler: act() leaves no gap there
     const root = createRoot(document.createElement('div'));
     try {
       root.render(<App />);
-      await vi.waitFor(() => expect(mounted).toBe(true), { timeout: 5000 });
+      await up;
       useGameStore.getState().onBlockBreak();
-      await vi.waitFor(() => expect(useGameStore.getState().questState.completedQuestIds).toEqual(expect.arrayContaining(['miner', 'hunter'])), { timeout: 5000 });
+      await claimed;
       expect(landed, 'SETUP: no kill landed in the gap').toBe(true);
     } finally { root.unmount(); globalThis.IS_REACT_ACT_ENVIRONMENT = true; }
   });

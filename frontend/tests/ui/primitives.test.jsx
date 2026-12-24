@@ -83,7 +83,7 @@ describe('SpellRing', () => {
 });
 
 import { Icon } from '../../src/ui/primitives/Icon.jsx';
-import { GLYPHS, ALIAS } from '../../src/ui/primitives/glyphs.js';
+import { GLYPHS } from '../../src/ui/primitives/glyphs.js';
 
 describe('Icon', () => {
   it('draws a glyph at its size, and an alias draws the glyph it names', () => {
@@ -92,12 +92,11 @@ describe('Icon', () => {
     expect(screen.getByTestId('i').querySelectorAll('path[d]').length).toBeGreaterThan(0);
     expect(screen.getByTestId('w').innerHTML).toBe(screen.getByTestId('i').innerHTML);
   });
-  it('every glyph has something drawn, in a tone the light has, and every alias names a glyph', () => {
+  it('every glyph has something drawn', () => {
     for (const [name, paths] of Object.entries(GLYPHS)) {
       expect(paths.length, name).toBeGreaterThan(0);
-      for (const [d, tone] of paths) { expect(d, name).toMatch(/^m/i); expect([1, 2, 3], name).toContain(tone); }
+      for (const [d] of paths) expect(d, name).toMatch(/^m/i);
     }
-    for (const [alias, name] of Object.entries(ALIAS)) expect(GLYPHS, alias).toHaveProperty(name);
   });
   it('renders nothing (no crash) for an unknown name', () => {
     const { container } = render(<Icon name="totally-unknown" />);

@@ -7,10 +7,11 @@ name: safari
 # The answer is the job's log, since a cloud session can read a log and not an artifact: a `SAFARI {...}` line and a few
 # plain words a browser, and the pictures as text, which come out again with
 #   gh api repos/{owner}/{repo}/actions/jobs/<id>/logs > log.txt && node scripts/visual/safari.mjs --read log.txt --out <dir>
-# Not a required check. The Macs are few, so it runs when it is asked for: by hand, or by `[safari]` in the last commit.
+# Not a required check. The Macs are few, so it runs when it is asked for: by hand, or by `[safari]` in the last commit
+# of a branch named below (`[icon]` there: the home screen icon alone).
 on:
   push:
-    branches: ['claude/project-thread-agtodd']
+    branches: ['claude/project-thread-agtodd', 'claude/iphone-findings-dpyz9c']
   workflow_dispatch:
     inputs:
       query: { description: 'what the address asks for: `speed` runs the game''s own speed test in each instead', default: '' }
@@ -27,10 +28,10 @@ defaults:
 jobs:
   play:
     name: play in Safari
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[safari]') || github.event.label.name == 'safari' || github.event.label.name == 'speed-test'
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[safari]') || contains(github.event.head_commit.message, '[icon]') || github.event.label.name == 'safari' || github.event.label.name == 'speed-test'
     runs-on: macos-26
     timeout-minutes: 35
-    env: { QUERY: "${{ inputs.query || (github.event.label.name == 'speed-test' && 'speed') || '' }}", MINUTES: "${{ (inputs.query || github.event.label.name == 'speed-test') && 6 || 3 }}" }
+    env: { QUERY: "${{ inputs.query || (contains(github.event.head_commit.message, '[icon]') && 'icon-probe') || (github.event.label.name == 'speed-test' && 'speed') || '' }}", MINUTES: "${{ (inputs.query || github.event.label.name == 'speed-test') && 6 || 3 }}" }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -41,12 +42,14 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npm run build
         env: { CRAFTY_SAYS: '1' } # the shipped code, with what it would say to the console
+      # The home screen icon alone: a finger in a simulator adds it and opens it (scripts/visual/home-screen.mjs).
+      - { name: The icon, if: "always() && env.QUERY == 'icon-probe'", timeout-minutes: 28, run: node scripts/visual/home-screen.mjs --probe --game --out safari-out }
       # Presses that are the browser's own. Without it the page makes them itself, and the report says so.
       - run: sudo safaridriver --enable || true
       # Each has its own limit: a job that runs out of time loses its log, and with it what the other two found.
-      - { name: The Mac, if: always(), timeout-minutes: 9, run: node scripts/visual/safari.mjs --only mac --minutes $MINUTES --query "$QUERY" --out safari-out }
-      - { name: An iPhone, if: always(), timeout-minutes: 11, run: node scripts/visual/safari.mjs --only iphone --minutes $MINUTES --query "$QUERY" --out safari-out }
-      - { name: An iPad, if: always(), timeout-minutes: 11, run: node scripts/visual/safari.mjs --only ipad --minutes $MINUTES --query "$QUERY" --out safari-out }
+      - { name: The Mac, if: "always() && env.QUERY != 'icon-probe'", timeout-minutes: 9, run: node scripts/visual/safari.mjs --only mac --minutes $MINUTES --query "$QUERY" --out safari-out }
+      - { name: An iPhone, if: "always() && env.QUERY != 'icon-probe'", timeout-minutes: 11, run: node scripts/visual/safari.mjs --only iphone --minutes $MINUTES --query "$QUERY" --out safari-out }
+      - { name: An iPad, if: "always() && env.QUERY != 'icon-probe'", timeout-minutes: 11, run: node scripts/visual/safari.mjs --only ipad --minutes $MINUTES --query "$QUERY" --out safari-out }
       - uses: actions/upload-artifact@v7
         if: always()
         with:

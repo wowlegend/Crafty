@@ -3,7 +3,8 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { bossHide, bossCombat, resetBossCombat } from '../../src/game/bossCombat.js';
 import { renderHook, cleanup, act } from '@testing-library/react';
 import { useBossSystem } from '../../src/world/bossSystem';
-import { useQuestSystem, QUEST_LIST } from '../../src/QuestSystem.jsx';
+import { useQuestSystem } from '../../src/quests/useQuestSystem.js';
+import { QUEST_LIST } from '../../src/quests/list.js';
 import { useGameStore } from '../../src/store/useGameStore';
 import { GameMethods } from '../../src/GameMethods';
 import { blightHeartSite } from '../../src/world/blightHeart';
@@ -43,7 +44,7 @@ const arm = () => {
   useGameStore.setState({ addNotification: vi.fn(), playerPosition: AT_LAIR, getMobGroundLevel: null, nightCount: 5 });
 };
 const notices = () => useGameStore.getState().addNotification.mock.calls.map(([k]) => k);
-const encounter = (h) => ({ active: h.bossActive, health: h.bossHealth, defeated: h.bossDefeated, tier: h.bossTier });
+const encounter = (h) => ({ active: h.bossActive, health: useGameStore.getState().bossHealth, defeated: h.bossDefeated, tier: h.bossTier });
 const storeEncounter = () => encounter(useGameStore.getState());
 
 /** A save at the lair at level 9 holding `bossState`, and `game` / `progression` over the initial state's. */
@@ -66,7 +67,7 @@ function mountAndFight(hp) {
   expect(hook.result.current.bossActive, 'SETUP: the arrival poll did not wake the fight on the fresh world').toBe(true);
   resetBossCombat(bossCombat); // the dragon's body, which does it, is not mounted here
   act(() => useGameStore.getState().damageBoss((MAX0 - hp) * BOSS_HIDE));
-  expect(hook.result.current.bossHealth, 'SETUP: the wound did not land').toBe(hp);
+  expect(useGameStore.getState().bossHealth, 'SETUP: the wound did not land').toBe(hp);
   return hook;
 }
 
@@ -102,7 +103,7 @@ describe('the dragon hook reads the store: a load into the mounted game is the f
     expect(notices(), 'the load or the resumed wake announced something: a phase or the entrance').toEqual([]);
     resetBossCombat(bossCombat);
     act(() => useGameStore.getState().damageBoss(10 * bossHide(blowsOf(useGameStore.getState(), [{}]))));
-    expect(hook.result.current.bossHealth, 'a hit after the load did not land on the loaded fight').toBe(200);
+    expect(useGameStore.getState().bossHealth, 'a hit after the load did not land on the loaded fight').toBe(200);
     expect(useGameStore.getState().bossHealth).toBe(200);
   });
 
@@ -125,7 +126,7 @@ describe('the dragon hook reads the store: a load into the mounted game is the f
     expect(encounter(hook.result.current), 'the hook kept the old world\'s fight').toEqual({ active: false, health: MAX0, defeated: false, tier: 0 });
     poll();
     expect(hook.result.current.bossActive, 'the new world\'s dragon never woke: the arrival latch kept the old fight').toBe(true);
-    expect(hook.result.current.bossHealth).toBe(MAX0);
+    expect(useGameStore.getState().bossHealth).toBe(MAX0);
     expect(notices(), 'the new world\'s first fight woke without its entrance').toContain('notice.bossAwakens');
   });
 });

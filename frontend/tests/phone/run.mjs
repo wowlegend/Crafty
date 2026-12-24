@@ -79,7 +79,7 @@ async function main() {
         await delay(1500);
         await run('xcrun', ['simctl', 'io', phone.udid, 'screenshot', file], 120000);
         const [w, h] = (await run('sips', ['-g', 'pixelWidth', '-g', 'pixelHeight', file])).match(/\d+$/gm).map(Number);
-        if (onSide && h > w) await run('sips', ['--rotate', String(onSide), file]);
+        if (onSide && h > w) await run('sips', ['--rotate', String(onSide), file], 120000);
         await run('sips', ['--resampleWidth', onSide ? '1434' : '660', '-s', 'format', 'jpeg', '-s', 'formatOptions', '72', file, '--out', file.replace(/png$/, 'jpg')]);
         await run('rm', [file]);
       } catch (e) { say(`no picture of ${name}: ${reason(e)}`); } finally { await ask('() => { window.__safari.hold = false; }').catch(() => {}); }

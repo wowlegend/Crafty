@@ -3,12 +3,13 @@ import { describe, it, expect, vi, beforeAll, afterEach } from 'vitest';
 import { createElement } from 'react';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import { PANEL_FLAGS, isAnyPanelOpen, shouldShowTitleMenu, shouldShowResumeOverlay, shouldOpenPauseOnUnlock } from './panelState.js';
-import { MenuSystem } from '../MenuSystem.jsx';
+import { MenuSystem } from './MenuSystem.jsx';
 import { loadPanels } from './panels/lazyPanels.js';
-import { SoundProvider } from '../SoundManager.jsx';
+import { SoundProvider } from '../audio/SoundManager.jsx';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { MotionProvider } from './MotionProvider.jsx';
 import { endingChoice } from '../../tests/_support/ending.js';
+import { whenLoaded } from '../../tests/_support/whenLoaded.js';
 
 // Locks the menu-overlay / key-gate single-source-of-truth (the 2026-06-07 U-key bug: two hand-kept
 // lists drifted, so the main menu popped OVER the Aspect tree + 7 other panels). A regression here means
@@ -37,17 +38,17 @@ describe('isAnyPanelOpen — single source of truth for panel-open', () => {
     }
   });
 
-  it('is the COMPLETE set of 18 panels (catch a forgotten new panel)', () => {
+  it('is the COMPLETE set of panels (catch a forgotten new panel)', () => {
     // W1: the auth panel was deleted (auth subsystem purge) -> the auth flag is gone.
     // M-NARRATIVE.3: showQuestLog added (the quest LOG panel, now the Journal's Quests tab).
     // 2026-10-27: showStats REMOVED — the F3 readout is not a panel (panelState.js header: it stranded a player on ESC).
     // 2026-10-29: showControls added — H opens a controls panel with a scrim and a close button (the HUD lane).
     // 2026-12-23: showFriends added (play with friends: net/ui/CoopPanel.jsx), showPupName (the pup's name: PupNamePanel.jsx)
-    // and showSeaMap (the treasure map: SeaMapPanel.tsx).
+    // and showSeaMap (the treasure map: SeaMapPanel.tsx), then showHomeScreen (the way to an iPhone's whole screen: HomeScreenPage.tsx).
     expect(PANEL_FLAGS).toEqual([
       'showInventory', 'showForge', 'showBuildingTools', 'showSettings',
       'showChestInterface', 'showTradingInterface', 'showWorldManager', 'showCredits', 'showQuestLog', 'showControls',
-      'showPowers', 'showAchievements', 'showFieldGuide', 'showCrates', 'showFriends', 'showPupName', 'showSeaMap',
+      'showPowers', 'showAchievements', 'showFieldGuide', 'showCrates', 'showFriends', 'showPupName', 'showSeaMap', 'showHomeScreen',
     ]);
   });
 });
@@ -166,7 +167,6 @@ describe('Show Stats on, then ESC: a way back exists', () => {
 // counts only if the REAL MenuSystem, rendered with that flag on and the input dead, shows a close control that closes
 // THAT panel (its setter called with false). A flag that renders nothing closable — the readout, if it is ever listed
 // again — is therefore no way back, and the exhaustive loop reports the stranded state.
-const QUEST_STUB = { achievements: [], unlockedAchievements: [], stats: {}, quests: [] };
 const setterOf = (flag) => `set${flag[0].toUpperCase()}${flag.slice(1)}`;
 async function closesItself(flag) {
   const close = vi.fn();
@@ -184,10 +184,9 @@ async function closesItself(flag) {
     showPowers: false, setShowPowers: NOOP,
     showStats: false, setShowStats: NOOP,
     isPointerLocked: false, setIsPointerLocked: NOOP,
-    questSystem: QUEST_STUB,
     ...flags,
   })));
-  const controls = await screen.findAllByRole('button', { name: /^(close|×)$/i }, { timeout: 4000 }).catch(() => []);
+  const controls = await whenLoaded(() => screen.queryAllByRole('button', { name: /^(close|×)$/i }));
   for (const c of controls) fireEvent.click(c);
   cleanup();
   const fell = flag in useGameStore.getState() && useGameStore.getState()[flag] === false;
@@ -203,8 +202,9 @@ async function surfaceDismisses(flag) {
   if (flag === 'endingPending') {
     const { EndingScreen } = await import('./ending/EndingScreen.tsx');
     useGameStore.setState({ endingPending: true });
-    render(createElement(SoundProvider, null, createElement(MotionProvider, null, createElement(EndingScreen))));
-    fireEvent.click(await endingChoice('stay'));
+    fireEvent.click(await endingChoice('stay', () => {
+      render(createElement(SoundProvider, null, createElement(MotionProvider, null, createElement(EndingScreen))));
+    }));
     cleanup();
     return useGameStore.getState().endingPending === false;
   }

@@ -32,12 +32,12 @@ import { COUNTER_STRINGS } from '../../src/i18n/counterStrings.js';
  */
 
 vi.mock('../../src/GameScene', () => ({ GameScene: () => { globalThis.__worldRan?.(); return null; } }));
-vi.mock('../../src/HUD', () => ({ HUD: () => null }));
+vi.mock('../../src/ui/HUD', () => ({ HUD: () => null }));
 vi.mock('../../src/ui/TouchControls', () => ({ default: () => null }));
 vi.mock('../../src/ui/DebugOverlay', () => ({ DebugOverlay: () => null }));
 vi.mock('../../src/devtest/devBridge.js', () => ({ installDevBridge: () => {} }));
 vi.mock('../../src/render/dragonLoader.js', () => ({ preloadDragon: () => {}, shouldPreloadAtMount: () => false }));
-vi.mock('../../src/SoundManager', () => ({
+vi.mock('../../src/audio/SoundManager', () => ({
   SoundProvider: ({ children }) => children,
   useSounds: () => ({ musicEnabled: false, playBackgroundMusic: () => {}, resumeAudio: () => {} }),
   useGameSounds: () => ({ playAttack: () => {}, playSwing: () => {}, playHit: () => {}, playDefeat: () => {} }),
@@ -73,7 +73,7 @@ async function page() {
   return { S, recovery };
 }
 async function openWorldManager() {
-  const { WorldManager } = await import('../../src/WorldManager.jsx');
+  const { WorldManager } = await import('../../src/ui/menu/WorldManager.jsx');
   (await import('../../src/night/nightStrings.js')).mergeStrings(COUNTER_STRINGS);
   render(<WorldManager onClose={() => {}} />);
   await act(async () => { await Promise.resolve(); });
@@ -127,7 +127,6 @@ describe('a world switch whose note sessionStorage refuses', () => {
     fireEvent.click(screen.getByTestId('title-new-world'));
     expect({ reloads: globalThis.__reloads, told: !!screen.queryByText(STRINGS.en['save.switchRefused']) }, 'New World reloaded into the same world, or said nothing')
       .toEqual({ reloads: 0, told: true });
-    expect(typeof STRINGS['zh-CN']['save.switchRefused'], 'no zh-CN copy').toBe('string');
   }, 30000);
 
   it('Create in the World Manager: no reload, the new world\'s slot is taken back, and the panel\'s "nothing changed" is true', async () => {

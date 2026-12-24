@@ -6,7 +6,7 @@ let TOUCH = false;
 vi.mock('../../src/input/touchDevice', async (orig) => ({ ...(await orig()), isTouchDevice: () => TOUCH, isTouchUIMode: () => TOUCH }));
 
 import { useRef, useState } from 'react';
-import { useInputManager } from '../../src/InputManager.jsx';
+import { useInputManager } from '../../src/input/InputManager.jsx';
 import TouchControls from '../../src/ui/TouchControls.jsx';
 import { panelWrites, applyPanelWrites } from '../../src/ui/panelGroups.js';
 import { ActPrompt } from '../../src/ui/hud/ActPrompt.jsx';
@@ -19,8 +19,8 @@ import { requestGameLock } from '../../src/input/pointerLock.js';
 import { HOTBAR_BLOCKS } from '../../src/world/Blocks';
 import { ecs } from '../../src/ecs/world.js';
 import { useShallow } from 'zustand/react/shallow';
-import { MenuSystem } from '../../src/MenuSystem.jsx';
-import { SoundProvider } from '../../src/SoundManager.jsx';
+import { MenuSystem } from '../../src/ui/MenuSystem.jsx';
+import { SoundProvider } from '../../src/audio/SoundManager.jsx';
 import { selectHudState } from '../../src/store/hudState.js';
 
 // A SURFACE OVER THE GAME TAKES THE INPUT, WHICHEVER WAY IT OPENED (lane L5 of the 2026-10-30 deep audit).
@@ -87,7 +87,7 @@ function Game() {
   const [looks, setLooks] = useState(0);
   look = () => setLooks((n) => n + 1);
   const isAlive = useGameStore((s) => s.isAlive);
-  const hook = useInputManager({ isAlive });
+  const hook = useInputManager(isAlive);
   const ref = useRef(hook);
   ref.current = hook;
   im = ref.current;
@@ -327,7 +327,7 @@ describe('Esc closes every panel (AUDIT:input:panel-stack-relock-still-live, AUD
       cleanup();
       removeLock();
     }
-    expect(PANEL_FLAGS.length, 'the denominator').toBe(17);
+    expect(PANEL_FLAGS.length, 'the denominator').toBe(18);
     expect(stayed, 'panels Esc left open').toEqual([]);
   });
 });
@@ -341,7 +341,7 @@ describe('the resume overlay, fed as App feeds MenuSystem, stands aside for ever
       <SoundProvider>
         <MenuSystem gameState={gameState} showAchievements={false} setShowAchievements={() => {}} showPowers={false}
           setShowPowers={() => {}} isPointerLocked={false} setIsPointerLocked={setActive} showStats={false}
-          setShowStats={() => {}} questSystem={{ achievements: [], unlockedAchievements: [], stats: {}, quests: [] }} />
+          setShowStats={() => {}} />
       </SoundProvider>
     );
   }

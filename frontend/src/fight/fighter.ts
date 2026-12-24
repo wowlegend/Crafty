@@ -29,6 +29,8 @@ export interface Fighter extends Stand {
   creep: number;
   /** After a hold a blade that bit pulls through faster for a moment, ms. */
   rush: number;
+  /** What was struck does not give, and the swing goes back the way it came: how much longer, ms. */
+  back: number;
   /** Still to be driven back, metres; it goes fast at first and slower at the end. */
   slide: { x: number; z: number };
   reaction: { kind: Reaction; ms: number; for: number; then?: Move } | null;
@@ -55,7 +57,7 @@ export function person(tall: number, wide: number): Capsule[] {
 export function makeFighter(id: FighterId, side: number, o: Partial<Fighter> = {}): Fighter {
   return {
     id, side, x: 0, y: 0, z: 0, yaw: 0, shape: person(1.8, 0.62), mass: 1, material: 'flesh', move: null, ms: 0, met: new Set(), brushed: null, target: null,
-    held: 0, creep: 0, rush: 0, slide: { x: 0, z: 0 }, reaction: null, answers: null, vx: 0, vz: 0, up: 0, vy: 0, poise: 0, guard: { up: false, since: 1e9 }, dead: false, ...o,
+    held: 0, creep: 0, rush: 0, back: 0, slide: { x: 0, z: 0 }, reaction: null, answers: null, vx: 0, vz: 0, up: 0, vy: 0, poise: 0, guard: { up: false, since: 1e9 }, dead: false, ...o,
   };
 }
 
@@ -66,6 +68,9 @@ const CREEP = 0.05;
 /** A blade stops this far in, as a share of the body's own thickness: stopped at the skin it looks as if it had hit a wall. */
 const BITE = 0.5;
 const RUSH_MS = 90, RUSH = 1.35;
+/** How long a swing goes back off what it cannot cut, and how fast at first: a blade springs off stone quicker than any arm brings it down. */
+export const BACK_MS = 230;
+const BACK = 1.7;
 
 /** Holds `f` for `ms`. A longer hold already in force stands. */
 export function hold(f: Fighter, ms: number, creep = CREEP) {
@@ -91,7 +96,7 @@ export function fighterDelta(f: Fighter, dt: number, slow = 1) {
 export const wrap = (a: number) => a - 2 * Math.PI * Math.floor((a + Math.PI) / (2 * Math.PI));
 
 export function begin(f: Fighter, m: Move, target: Fighter | null = f.target) {
-  f.move = m; f.ms = 0; f.met.clear(); f.brushed = null; f.target = target;
+  f.move = m; f.ms = 0; f.back = 0; f.met.clear(); f.brushed = null; f.target = target;
 }
 
 /** How much longer than it was performed a step may be, and how far the body is carried on top of that before it strikes, m. */
@@ -125,7 +130,13 @@ export function stepFighter(f: Fighter, dt: number, others: readonly Fighter[], 
   const c = Math.cos(f.yaw), n = Math.sin(f.yaw);
   if (!f.move) { f.x += (f.vx * c + f.vz * n) * own; f.z += (f.vz * c - f.vx * n) * own; }
   const m = f.move;
-  if (!m) return own;
+  if (!m) { f.back = 0; return own; }
+  if (f.back > 0) {
+    f.ms = Math.max(0, f.ms - ms * BACK * (f.back / BACK_MS));
+    f.back -= ms;
+    if (f.back <= 0) { f.back = 0; f.move = null; }
+    return own;
+  }
   const t = f.target && !f.target.dead ? f.target : null;
   Object.assign(_was, { x: f.x, y: f.y, z: f.z, yaw: f.yaw });
   const from = f.ms, to = Math.min(m.end, from + ms), live0 = m.live[0]?.[0] ?? 0;

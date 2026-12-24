@@ -2,6 +2,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import React from 'react';
 import { render, act, cleanup, fireEvent, screen } from '@testing-library/react';
+import { whenLoaded } from '../_support/whenLoaded.js';
 
 /**
  * THE SQUAD IS SAVED WITH ITS WORLD (deep audit 2026-10-30, lane L3; AUDIT:verbs:squad-not-saved-and-leaks-across-worlds,
@@ -25,12 +26,12 @@ import { render, act, cleanup, fireEvent, screen } from '@testing-library/react'
 vi.mock('../../src/render/postChain.jsx', () => ({}));
 // The stand-in keeps the squad by the scene's own hook, this page load's copy of it: a mock outlives vi.resetModules.
 vi.mock('../../src/GameScene', () => ({ GameScene: () => { globalThis.__useSquadPersistence(); globalThis.__worldRan?.(); return null; } }));
-vi.mock('../../src/HUD', () => ({ HUD: () => null }));
+vi.mock('../../src/ui/HUD', () => ({ HUD: () => null }));
 vi.mock('../../src/ui/TouchControls', () => ({ default: () => null }));
 vi.mock('../../src/ui/DebugOverlay', () => ({ DebugOverlay: () => null }));
 vi.mock('../../src/devtest/devBridge.js', () => ({ installDevBridge: () => {} }));
 vi.mock('../../src/render/dragonLoader.js', () => ({ preloadDragon: () => {}, shouldPreloadAtMount: () => false }));
-vi.mock('../../src/SoundManager', () => ({
+vi.mock('../../src/audio/SoundManager', () => ({
   SoundProvider: ({ children }) => children,
   useSounds: () => ({ musicEnabled: false, playBackgroundMusic: () => {}, resumeAudio: () => {} }),
   useGameSounds: () => ({ playAttack: () => {}, playSwing: () => {}, playHit: () => {}, playDefeat: () => {} }),
@@ -58,9 +59,8 @@ async function pageLoad() {
   let sceneUp = false;
   globalThis.__worldRan = () => { sceneUp = true; boot.settleBoot(sessionStorage, useGameStore.getState()._bootAttempt); };
   await act(async () => { startGame({ render: (el) => render(el) }); });
-  // The scene is a lazy chunk (ui/lazyScene.js), so it mounts some turns after the title.
-  for (let i = 0; i < 200 && !sceneUp; i++) await act(async () => { await new Promise((r) => { setImmediate(r); }); });
-  expect(sceneUp, 'SETUP: the scene never mounted').toBe(true);
+  // The scene is a lazy chunk (ui/lazyScene.js), so it mounts some time after the title.
+  expect(await whenLoaded(() => sceneUp), 'SETUP: the scene never mounted').toBe(true);
   let nextId = 100;
   /** A mob as the spawner makes one (systems/SpawnerSystem.jsx), wounded to the snare's low HP, beside the player. */
   const mob = (type) => {

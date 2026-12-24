@@ -2,6 +2,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import React from 'react';
 import * as THREE from 'three';
+import { whenDrawn, whenLoaded } from '../../../tests/_support/whenLoaded.js';
 
 // tests/gates/_r3f.jsx says why the ESM build. drei's Outlines would bring in the other one.
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
@@ -13,7 +14,7 @@ const { mountR3F } = await import('../../../tests/gates/_r3f.jsx');
 const { act } = await import('@react-three/fiber');
 const { default: Friends, EYE_OVER_FEET_M } = await import('./Friends.jsx');
 const { shadowCasterEpoch } = await import('../../render/shadowSchedule.js');
-const { SHIN_M } = await import('./heroBody.tsx');
+const { SHIN_M } = await import('../../render/heroBody.tsx');
 const { GameMethods } = await import('../../GameMethods.ts');
 const { useGameStore } = await import('../../store/useGameStore.jsx');
 const { movesFor } = await import('../../fight/friendFight.ts');
@@ -44,7 +45,7 @@ async function world(list) {
   mounted = root;
   const { scene, camera } = root.three();
   camera.position.set(0, 1.62, 5);
-  if (list.some((f) => !f.beast)) await vi.waitFor(async () => { await root.step(1); if (!scene.getObjectByName('friend-body')) throw new Error('the body has not loaded'); }, { timeout: 8000 });
+  if (list.some((f) => !f.beast)) expect(await whenLoaded(() => scene.getObjectByName('friend-body'), () => root.step(1)), 'SETUP: the body has not loaded').toBeTruthy();
   return {
     root, scene, camera,
     bodies: () => { const out = []; scene.traverse((o) => { if (o.name === 'friend') out.push(o); }); return out; },
@@ -201,14 +202,13 @@ describe('what they are doing shows', () => {
     const f = friend({ weapon: 'Diamond Sword' });
     const w = await world([f]);
     const inHand = async (mesh) => {
-      let fists = [];
-      await vi.waitFor(async () => {
-        await w.step();
-        fists = [];
+      const held = await whenLoaded(() => {
+        const fists = [];
         w.scene.traverse((o) => { if (o.name === 'held-outside') fists.push(o); });
-        if (!fists.length || !fists.every((g) => g.getObjectByName(mesh))) throw new Error(`${mesh} is not in hand`);
-      }, { timeout: 5000 });
-      return fists;
+        return fists.length && fists.every((g) => g.getObjectByName(mesh)) ? fists : null;
+      }, () => w.step());
+      expect(held, `${mesh} is not in hand`).toBeTruthy();
+      return held;
     };
     const [sword] = await inHand('sword-diamond');
     expect(sword.parent.name).toBe('fistR');
@@ -224,7 +224,7 @@ describe('what they are doing shows', () => {
     const w = await world([f]);
     expect(w.find('tail3'), 'only the Wayfinder has a braid').toBe(null);
     f.hero = 1;
-    await vi.waitFor(async () => { await w.step(); if (!w.find('tail3')) throw new Error('still the Warden'); }, { timeout: 8000 });
+    await whenDrawn(() => w.find('tail3'), () => w.step());
   });
 
   it('a downed friend lies down, then sinks to a marker, and stands again', async () => {

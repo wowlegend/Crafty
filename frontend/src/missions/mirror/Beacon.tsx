@@ -73,9 +73,9 @@ export function MirrorFar({ run }: { run: MirrorRun }) {
     <group ref={root} name="mirror-beacon" position={[site.x, site.floor, site.z]} rotation={[0, siteYaw(site), 0]}>
       <group position={[SUN_MIRROR.at.x, SUN_MIRROR.at.h, SUN_MIRROR.at.z]}>
         <group ref={face}>
-          <mesh geometry={k.shaft} material={k.beam} scale={[2.6, up, 1]} dispose={null} renderOrder={5} />
-          <mesh ref={disc} geometry={k.sun} material={k.gold} scale={BEACON.radius} position={[0, up, 0]} dispose={null} />
-          <mesh geometry={k.halo} material={k.glow} scale={BEACON.radius * 4.2} position={[0, up, -0.6]} dispose={null} renderOrder={5} />
+          <mesh geometry={k.shaft} material={k.beam} scale={[2.6, up, 1]} renderOrder={5} />
+          <mesh ref={disc} geometry={k.sun} material={k.gold} scale={BEACON.radius} position={[0, up, 0]} />
+          <mesh geometry={k.halo} material={k.glow} scale={BEACON.radius * 4.2} position={[0, up, -0.6]} renderOrder={5} />
         </group>
       </group>
     </group>

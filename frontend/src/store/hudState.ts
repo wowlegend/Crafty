@@ -10,7 +10,6 @@ export const selectHudState = (state: GameState) => ({
   isDay: state.isDay,
   isAlive: state.isAlive,
   gameStarted: state.gameStarted,
-  inventory: state.inventory,
   setShowInventory: state.setShowInventory,
   setShowForge: state.setShowForge,
   setShowBuildingTools: state.setShowBuildingTools,
@@ -31,6 +30,8 @@ export const selectHudState = (state: GameState) => ({
   setShowPupName: state.setShowPupName,
   showSeaMap: state.showSeaMap,
   setShowSeaMap: state.setShowSeaMap,
+  showHomeScreen: state.showHomeScreen,
+  setShowHomeScreen: state.setShowHomeScreen,
   showWorldManager: state.showWorldManager,
   showFriends: state.showFriends,
   setShowFriends: state.setShowFriends,
@@ -47,8 +48,6 @@ export const selectHudState = (state: GameState) => ({
   setShowCredits: state.setShowCredits,
   // Null until the scene mounts (GameScene.jsx), so whoever calls it asks first.
   requestPointerLock: state.requestPointerLock,
-  selectedBlock: state.selectedBlock,
-  setSelectedBlock: state.setSelectedBlock,
 });
 
 export type HudState = ReturnType<typeof selectHudState>;

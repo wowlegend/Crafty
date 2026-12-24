@@ -1,7 +1,7 @@
 // The title: the wordmark and a short list over the meadow (TitleBackdrop.tsx), while the player's own world is built and
 // drawn under it. Pressing the first line plays: the picture lets go and the camera comes down from render/titleView.js's
 // arc over their world to the player's eyes.
-import { useCallback, useEffect, useRef, type ComponentProps } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState, type ComponentProps } from 'react';
 import { m } from 'framer-motion';
 import { Button, Icon } from '../primitives/index.ts';
 import type { IconName } from '../primitives/Icon.tsx';
@@ -19,6 +19,11 @@ import { reloadPage } from '../../game/pageReload.ts';
 import { useIdle } from '../../render/useIdle.ts';
 import { Wordmark } from './Wordmark.tsx';
 import { TitleBackdrop } from './TitleBackdrop.tsx';
+import { BRAND } from '../../theme/brand.ts';
+import { fromIcon, needsIcon } from '../../input/fullScreen.ts';
+import { FullScreenButton } from '../FullScreenButton.tsx';
+import { homeOffered, markHomeOffered } from '../homeOffered.ts';
+import { HomeScreenOffer } from '../panels/lazyPanels.ts';
 
 /** The line under Continue: the world's name, its level, and when it was last saved in play. */
 function continueCaption(world: NonNullable<GameState['continueWorld']>, t: ReturnType<typeof useT>, locale: string) {
@@ -30,6 +35,18 @@ function continueCaption(world: NonNullable<GameState['continueWorld']>, t: Retu
 
 /** Leave for another world, or say why the browser would not. */
 const go = (note: Parameters<typeof goToWorld>[0]) => { const refused = goToWorld(note); if (refused) useGameStore.setState({ titleNotice: refused }); };
+
+/** The game is open at another of its addresses, whose worlds the one it is known by cannot see. */
+const HOME = new URL(BRAND.url).host;
+const strayed = () => location.host.endsWith('.vercel.app') && location.host !== HOME;
+/** To the game's own address with the worlds behind it (game/worldArrival.ts); with none, just there. With more than a link holds it
+ *  answers false: each goes by itself then. */
+const moveHome = async () => {
+  const { packWorlds, worldsWorthTaking, linkOf, LINK_HOLDS } = await import('../../game/worldCode.ts'), code = await packWorlds(worldsWorthTaking());
+  if (code && code.length > LINK_HOLDS) return false;
+  location.assign(code ? linkOf(code, BRAND.url) : BRAND.url);
+  return true;
+};
 
 /** The page shows a friend's world. */
 const visiting = () => !!net.save;
@@ -43,7 +60,7 @@ const RESTORE_WAIT_MS = 4000;
 const RECOVERED = 'crafty_title_recovered';
 const recover = () => recoverFromContextLoss({ getState: useGameStore.getState, storage: sessionStore(), reload: reloadPage });
 
-export function TitleScreen({ onPlay, onOpen }: { onPlay: () => void; onOpen: (panel: 'friends' | 'worlds' | 'settings') => void }) {
+export function TitleScreen({ onPlay, onOpen }: { onPlay: () => void; onOpen: (panel: 'friends' | 'worlds' | 'settings' | 'homeScreen') => void }) {
   const t = useT();
   const locale = useGameStore((s) => s.locale);
   const world = useGameStore((s) => s.continueWorld);
@@ -66,6 +83,10 @@ export function TitleScreen({ onPlay, onOpen }: { onPlay: () => void; onOpen: (p
   }, [lost]);
 
   const rests = useIdle(true, 30_000);
+  // Said once, and not to somebody who has just opened the game for the first time: they have seen nothing of it to want a screen for.
+  // An icon keeps the address it was made at: from another of the game's, the way to its own comes first.
+  const [offers] = useState(() => !!world && needsIcon() && !strayed() && !homeOffered());
+  const play = () => { if (offers) markHomeOffered(); onPlay(); };
 
   const list = useRef<HTMLElement>(null!);
   const onKeyDown = useCallback((e: KeyboardEvent) => {
@@ -83,7 +104,7 @@ export function TitleScreen({ onPlay, onOpen }: { onPlay: () => void; onOpen: (p
 
   return (
     <m.div className={rests ? 'title title-rests' : 'title'} data-testid="title-screen" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.45 }}>
-      <TitleBackdrop alive={built} />
+      <TitleBackdrop alive={built && drawn} />
       <div className="title-shade" />
       <div className="title-stage">
         <m.div className="title-mark" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: [0.2, 0, 0, 1] }}>
@@ -92,7 +113,7 @@ export function TitleScreen({ onPlay, onOpen }: { onPlay: () => void; onOpen: (p
         </m.div>
         <m.nav ref={list} aria-label={t('a11y.titleMenu')} className="title-list" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.25 }}>
           <div>
-            <Button variant="primary" size={null} onClick={lost ? recover : onPlay} className="title-play" data-testid={world ? 'title-continue' : 'title-start'}>
+            <Button variant="primary" size={null} onClick={lost ? recover : play} className="title-play" data-testid={world ? 'title-continue' : 'title-start'}>
               {world ? t('menu.continue') : t('menu.start')}
             </Button>
             {world && <p data-testid="title-continue-meta" className="title-note">{continueCaption(world, t, locale)}</p>}
@@ -106,12 +127,16 @@ export function TitleScreen({ onPlay, onOpen }: { onPlay: () => void; onOpen: (p
           {!visiting() && <Line icon="heart" onClick={() => onOpen('friends')} data-testid="title-friends">{t('menu.friends')}</Line>}
           <Line icon="globe" onClick={() => onOpen('worlds')} data-testid="title-worlds">{t('menu.worlds')}</Line>
           <Line icon="settings" onClick={() => onOpen('settings')} data-testid="title-settings">{t('ui.settings')}</Line>
+          {!world && fromIcon() && <Line icon="to-home" onClick={() => onOpen('worlds')} data-testid="title-bring">{t('menu.bring')}</Line>}
+          {strayed() && !visiting() && <Line icon="to-home" onClick={() => { void moveHome().then((left) => { if (!left) onOpen('worlds'); }); }} data-testid="title-move">{t('menu.move', { to: HOME })}</Line>}
           {notice && <p role="alert" data-testid="title-notice" className="title-note">{t(notice)}</p>}
         </m.nav>
+        {offers && <Suspense fallback={null}><HomeScreenOffer onOpen={() => onOpen('homeScreen')} /></Suspense>}
       </div>
       <div className="title-corner">
         {!(built && drawn) && <span className="title-waking" role="status">{t('world.generating')}</span>}
         <LocaleToggle />
+        <FullScreenButton className="title-fill" />
       </div>
     </m.div>
   );

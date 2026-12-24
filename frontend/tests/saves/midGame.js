@@ -22,8 +22,8 @@ export async function midGame({ load, renderHook, act, three, stand, dragon }) {
   });
 
   // The page: the hooks App mounts, and the chunks that come after the world is built.
-  const { useQuestSystem } = await load('QuestSystem.jsx');
-  const { useSimpleExperience } = await load('SimpleExperienceSystem.jsx');
+  const { useQuestSystem } = await load('quests/useQuestSystem.js') ?? await load('QuestSystem.jsx');
+  const { useSimpleExperience } = await load('systems/SimpleExperienceSystem.jsx') ?? await load('SimpleExperienceSystem.jsx');
   const { useSurvivalMode } = await load('world/survivalSystem.js');
   const { useBossSystem } = await load('world/bossSystem.js');
   const upgrades = await load('world/spellUpgrades.js');

@@ -1,0 +1,88 @@
+// A finger on an iPhone's own buttons: Safari's Share, Add to Home Screen, and the icon it makes. home-screen.mjs beside it serves
+// the page, runs this in a simulator and reads what the page says. A step whose button is not there prints what is.
+import XCTest
+
+final class IconTests: XCTestCase {
+  let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
+  let board = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+  let env = ProcessInfo.processInfo.environment
+
+  func say(_ text: String) { print("ICON \(text)") }
+  func shot(_ name: String) {
+    guard let out = env["OUT"] else { return }
+    try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "\(out)/\(name).png"))
+  }
+  /// The first of the app's elements that carries one of these words, waited for. One question at a time, and few of them: a
+  /// Safari that is busy with a page answers slowly, and one that does not answer for half a minute ends the test.
+  func find(_ app: XCUIApplication, _ words: [String], _ seconds: Double = 6, buttons: Bool = false) -> XCUIElement? {
+    let any = NSPredicate(format: "identifier IN %@ OR label IN %@", words, words), end = Date().addingTimeInterval(seconds)
+    repeat {
+      for query in buttons ? [app.cells, app.buttons] : [app.buttons, app.cells, app.staticTexts, app.otherElements] {
+        let found = query.matching(any).firstMatch
+        if found.exists && found.isHittable { return found }
+      }
+      usleep(500_000)
+    } while Date() < end
+    return nil
+  }
+  func press(_ app: XCUIApplication, _ words: [String], _ seconds: Double = 6, buttons: Bool = false) -> Bool {
+    guard let it = find(app, words, seconds, buttons: buttons) else { return false }
+    it.tap()
+    return true
+  }
+  func lost(_ step: String, _ app: XCUIApplication) {
+    say("LOST \(step)")
+    shot("lost-\(step)")
+    print(app.debugDescription)
+    XCTFail(step)
+  }
+
+  /// Adds the page at `address` to the home screen as it stands and opens its icon. `before` are the page's own buttons to press first.
+  func addAndOpen(_ address: String, icon: String, before: [String], name: String) {
+    // Safari's first start loses an address handed to it meanwhile, so a page that does not come is asked for again.
+    for time in 1...3 {
+      XCUIDevice.shared.system.open(URL(string: address)!)
+      _ = safari.wait(for: .runningForeground, timeout: 30)
+      sleep(UInt32(env["SETTLE"] ?? "6")!)
+      if before.isEmpty || find(safari, [before[0]], 40) != nil { break }
+      say("AGAIN \(name) \(time)")
+    }
+    shot("\(name)-1-page")
+    for button in before { if !press(safari, [button], 30) { return lost("page-\(button)", safari) }; sleep(2); shot("\(name)-2-\(button.prefix(12))") }
+    if !press(safari, ["ShareButton", "Share"], 4) {
+      if !press(safari, ["MoreMenuButton", "More", "PageMenuButton", "PageFormatMenuButton", "Page Menu"], 4) { return lost("menu", safari) }
+      sleep(1); shot("\(name)-3-menu")
+      if !press(safari, ["Share", "ShareButton"], 4) { return lost("share", safari) }
+    }
+    sleep(2); shot("\(name)-4-sheet")
+    let add = ["Add to Home Screen"] // the game's own page says it too, as plain words
+    // iOS 26 shows four of the actions; the rest, this one with them, are behind the last. "More" beside the apps is another list.
+    if find(safari, add, 2, buttons: true) == nil { _ = press(safari, ["View More"], 3) || press(safari, ["Show More"], 1); sleep(2); shot("\(name)-4-sheet-more") }
+    for _ in 0..<4 where find(safari, add, 1, buttons: true) == nil { safari.swipeUp() }
+    if !press(safari, add, 3, buttons: true) { return lost("add-to-home", safari) }
+    sleep(2); shot("\(name)-5-add")
+    if !press(safari, ["Add"], 6) { return lost("add", safari) }
+    sleep(3)
+    XCUIDevice.shared.press(.home)
+    var found = board.icons[icon].firstMatch
+    _ = found.waitForExistence(timeout: 20)
+    for _ in 0..<4 where !(found.exists && found.isHittable) { board.swipeLeft(); sleep(1); found = board.icons[icon].firstMatch }
+    shot("\(name)-6-board")
+    if !(found.exists && found.isHittable) { return lost("icon", board) }
+    found.tap()
+    sleep(UInt32(env["OPENED"] ?? "8")!)
+    shot("\(name)-7-opened")
+    say("OPENED \(name)")
+  }
+
+  func testIcons() {
+    continueAfterFailure = true
+    // name|icon|address|button;button
+    for line in (env["CASES"] ?? "").split(separator: "\n") {
+      let part = line.split(separator: "|", omittingEmptySubsequences: false).map(String.init)
+      addAndOpen(part[2], icon: part[1], before: part[3].isEmpty ? [] : part[3].split(separator: ";").map(String.init), name: part[0])
+      XCUIDevice.shared.press(.home)
+      sleep(1)
+    }
+  }
+}

@@ -3,16 +3,17 @@ import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vite
 vi.mock('../../src/input/touchDevice', async (orig) => ({ ...(await orig()), isTouchDevice: () => false, isTouchUIMode: () => false }));
 import { render, screen, cleanup, act, fireEvent } from '@testing-library/react';
 import { useShallow } from 'zustand/react/shallow';
-import { useInputManager } from '../../src/InputManager.jsx';
-import { MenuSystem } from '../../src/MenuSystem.jsx';
-import { HUD } from '../../src/HUD.jsx';
-import { SoundProvider } from '../../src/SoundManager.jsx';
+import { useInputManager } from '../../src/input/InputManager.jsx';
+import { MenuSystem } from '../../src/ui/MenuSystem.jsx';
+import { HUD } from '../../src/ui/HUD.jsx';
+import { SoundProvider } from '../../src/audio/SoundManager.jsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { selectHudState } from '../../src/store/hudState.js';
 import { useActiveInput } from '../../src/input/useActiveInput';
 import { setActive } from '../../src/input/inputState.js';
 import { PANEL_FLAGS } from '../../src/ui/panelState.js';
 import { endingChoice } from '../_support/ending.js';
+import { whenLoaded } from '../_support/whenLoaded.js';
 
 // EVERY WAY BACK THE PLAYER CLICKS OR PRESSES ASKS FOR THE POINTER ONCE THE SURFACE IS GONE (lane L5).
 //
@@ -29,35 +30,32 @@ import { endingChoice } from '../_support/ending.js';
 // Not covered here: whether the browser grants the request (a click is a fresh gesture; Esc in a panel, with the pointer
 // already free, is not the browser's unlock gesture), which the e2e suite and a person see.
 
-const QUEST_STUB = { achievements: [], unlockedAchievements: [], stats: {}, quests: [], notifications: [] };
 function Menu() {
   const gameState = useGameStore(useShallow(selectHudState));
-  const im = useInputManager({ isAlive: true });
+  const im = useInputManager(true);
   const isPointerLocked = useActiveInput();
   return (
     <SoundProvider>
       <MenuSystem gameState={gameState} showAchievements={im.showAchievements} setShowAchievements={im.setShowAchievements}
         showPowers={im.showPowers} setShowPowers={im.setShowPowers} isPointerLocked={isPointerLocked}
-        setIsPointerLocked={setActive} showStats={im.showStats} setShowStats={im.setShowStats} questSystem={QUEST_STUB} />
+        setIsPointerLocked={setActive} showStats={im.showStats} setShowStats={im.setShowStats} />
     </SoundProvider>
   );
 }
 function Hud({ isAlive }) {
   const gameState = useGameStore(useShallow(selectHudState));
-  const gameSystems = { isAlive, respawn: useGameStore.getState().respawn, damageFlash: false, screenShake: 0 };
   return (
     <SoundProvider>
-      <HUD isPointerLocked={false} isWorldBuilt gameState={gameState} gameSystems={gameSystems} experienceSystem={{}}
-        questSystem={QUEST_STUB} treasureChests={{ chests: [], openedChestIds: new Set() }} bossSystem={{}} />
+      <HUD isPointerLocked={false} isWorldBuilt gameState={gameState} treasureChests={{ chests: [], openedChestIds: new Set() }} bossSystem={{}} />
     </SoundProvider>
   );
 }
 
 const closed = Object.fromEntries(PANEL_FLAGS.map((k) => [k, false]));
 let asks;
-beforeAll(async () => {
-  // The panels' chunks first: a busy machine takes longer over them than the search for a close control waits.
-  await Promise.all([import('../../src/ui/panels/lazyPanels.js').then((m) => m.loadPanels()), import('../../src/net/ui/CoopPanel.jsx')]);
+// The panels' chunks, read with the rest of the file: a hook is given up on after ten seconds.
+await Promise.all([import('../../src/ui/panels/lazyPanels.js').then((m) => m.loadPanels()), import('../../src/net/ui/CoopPanel.jsx')]);
+beforeAll(() => {
   // jsdom implements no media playback (play() returns undefined); the HUD's MusicPlayer calls play().catch().
   window.HTMLMediaElement.prototype.play = () => Promise.resolve();
   window.HTMLMediaElement.prototype.pause = () => {};
@@ -79,14 +77,14 @@ describe('a panel closed by the player asks for the pointer once it is gone', ()
     for (const flag of PANEL_FLAGS) {
       open(flag);
       render(<Menu />);
-      const controls = await screen.findAllByRole('button', { name: /^(close|×)$/i }, { timeout: 4000 }).catch(() => []);
+      const controls = await whenLoaded(() => screen.queryAllByRole('button', { name: /^(close|×)$/i }));
       asks.mockClear();
       if (controls.length) act(() => { fireEvent.click(controls[0]); });
       rows.push({ flag, controls: controls.length, closed: !useGameStore.getState()[flag], asks: asks.mock.calls.length });
       cleanup();
     }
     console.log(`[close-relock] ${rows.length} panels by their close control: ${JSON.stringify(rows.map((r) => [r.flag, r.asks]))}`);
-    expect(rows.length, 'the denominator: every PANEL_FLAG').toBe(17);
+    expect(rows.length, 'the denominator: every PANEL_FLAG').toBe(18);
     expect(rows.filter((r) => !r.controls || !r.closed).map((r) => r.flag), 'SETUP: no close control found, or it did not close its panel').toEqual([]);
     expect(rows.filter((r) => r.asks !== 1).map((r) => `${r.flag}: ${r.asks} requests`), 'closed by its own control, the pointer was not asked for once').toEqual([]);
   });
@@ -101,7 +99,7 @@ describe('a panel closed by the player asks for the pointer once it is gone', ()
       rows.push({ flag, closed: !useGameStore.getState()[flag], asks: asks.mock.calls.length });
       cleanup();
     }
-    expect(rows.length, 'the denominator: every PANEL_FLAG').toBe(17);
+    expect(rows.length, 'the denominator: every PANEL_FLAG').toBe(18);
     expect(rows.filter((r) => !r.closed).map((r) => r.flag), 'SETUP: Esc did not close the panel').toEqual([]);
     expect(rows.filter((r) => r.asks !== 1).map((r) => `${r.flag}: ${r.asks} requests`), 'closed by Esc, the pointer was not asked for once').toEqual([]);
   });
@@ -110,8 +108,7 @@ describe('a panel closed by the player asks for the pointer once it is gone', ()
 describe('the HUD\'s ways back ask for the pointer once their screen is gone', () => {
   it('Keep exploring on the ending', async () => {
     act(() => { useGameStore.setState({ endingPending: true }); });
-    render(<Hud isAlive />);
-    const button = await endingChoice('stay');
+    const button = await endingChoice('stay', () => { render(<Hud isAlive />); });
     asks.mockClear();
     act(() => { fireEvent.click(button); });
     expect({ endingPending: useGameStore.getState().endingPending, asks: asks.mock.calls.length },

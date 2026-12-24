@@ -15,7 +15,7 @@
 // looks like a guard AGAINST respawning, so any source-grep gate would read it as proof of the opposite.
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act, cleanup } from '@testing-library/react';
-import { useTreasureChests } from '../../src/QuestSystem.jsx';
+import { useTreasureChests } from '../../src/drops/useTreasureChests.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 
 describe('the initial chest spawns ONCE per session, not once per empty board', () => {

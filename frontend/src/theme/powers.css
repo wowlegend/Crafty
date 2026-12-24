@@ -78,4 +78,5 @@
   .wheel { width: calc(100dvh - 104px); align-self: end; } .socket { width: 30cqw; } .socket-name b { display: none; } .socket-name small, .socket[data-state='shut'] .socket-name b { display: block; font-size: 14px; color: rgb(var(--ui-text) / 0.85); } .socket[data-state='shut'] .socket-name small { display: none; } .element-look .look-art { display: none; }
   .choice h2 { font-size: 24px; } .choice > p { display: none; } .choice-cards { margin-top: 6px; gap: 10px; } .choice-card.cut { width: 240px; padding: 10px 14px; gap: 3px; } .choice-art { padding: 0; } .choice-art svg { width: 62px; height: 62px; } .choice-what { font-size: 15px; min-height: 0; } .choice-card b { font-size: 20px; }
 }
+@media (max-height: 380px) { .element { flex-direction: row; gap: 5px; text-align: left; } .element svg { width: 19px; height: 19px; } }
 @media (prefers-reduced-motion: reduce) { .heart > svg, .choice-card.cut { animation: none; } }

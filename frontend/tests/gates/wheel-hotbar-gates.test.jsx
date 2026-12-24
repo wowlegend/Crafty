@@ -2,7 +2,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 vi.mock('../../src/input/touchDevice', async (orig) => ({ ...(await orig()), isTouchDevice: () => false, isTouchUIMode: () => false }));
 import { renderHook, cleanup, act } from '@testing-library/react';
-import { useInputManager } from '../../src/InputManager.jsx';
+import { useInputManager } from '../../src/input/InputManager.jsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { setActive } from '../../src/input/inputState.js';
 import { HOTBAR_BLOCKS } from '../../src/world/Blocks';
@@ -43,7 +43,7 @@ const from = (i) => act(() => { useGameStore.setState({ selectedBlock: HOTBAR_BL
 beforeEach(() => {
   useGameStore.setState({ selectedBlock: HOTBAR_BLOCKS[0], gameStarted: true, isAlive: true, showInventory: false });
   setActive(true);
-  renderHook(() => useInputManager({ isAlive: true }));
+  renderHook(() => useInputManager(true));
 });
 afterEach(() => { cleanup(); setActive(false); });
 

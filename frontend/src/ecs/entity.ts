@@ -32,7 +32,7 @@ interface Body extends Marks {
   isMoving: boolean;
   /** Last struck, now. */
   lastHit: number;
-  /** A shove it has yet to take: game/captureRest.js moves it a set distance per unit and clears it. */
+  /** A shove it has yet to take: game/shove.ts moves it a set distance per unit and clears it. */
   knockback: Triple | null;
   /** The rest of a struck body's slide, in metres, `hard` where a wall would hurt it; its hop, from `at`; and when a wall last did (game/mobSlide.ts). */
   slide?: { x: number; z: number; hard?: boolean } | null;
@@ -176,8 +176,9 @@ interface Body extends Marks {
   facing?: number;
   homeX?: number;
   homeZ?: number;
-  /** A neighbour at a post: the radius of their lap, metres (world/hubLayout.js). */
-  roam?: number;
+  /** What a neighbour does where they stand (world/hubErrands.ts), and the way they are turning to. */
+  doing?: string | undefined;
+  toward?: number;
   /** The player stands near enough to be greeted. */
   met?: boolean;
 

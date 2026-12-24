@@ -4,6 +4,7 @@ import { useMemo, type ReactNode } from 'react';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { spare } from '../utils/turns.ts';
 import { surface, type SurfaceKind, type SurfaceLook } from '../render/surface.ts';
 
 type Vec3 = readonly [number, number, number];
@@ -28,7 +29,7 @@ const wear = ({ kind, ...look }: Look) => surface(kind, look);
 
 /** Any geometry in a surface. */
 export function Worn({ geometry, look, castShadow = true, ...at }: Placed & { geometry: THREE.BufferGeometry; look: Look }) {
-  return <mesh geometry={geometry} material={wear(look)} castShadow={castShadow} receiveShadow dispose={null} {...at as object} />;
+  return <mesh geometry={geometry} material={wear(look)} castShadow={castShadow} receiveShadow {...at as object} />;
 }
 
 /** A dressed block, `size` metres, its edges worn round. */
@@ -89,12 +90,11 @@ const coralShape = (seed: number) => once(`coral ${seed}`, () => {
 /** A knuckle of coral, `scale` metres round, its fingers paler than its root: one mesh. */
 export const Coral = ({ seed = 0, ...rest }: Placed & { seed?: number }) => <Worn geometry={coralShape(seed)} look={CORAL} {...rest} />;
 
-/** Makes the shapes that take milliseconds each, one to an idle moment, so the walk up to a site does not stop for them. One that
+/** Makes the shapes that take milliseconds each, one to a spare frame, so the walk up to a site does not stop for them. One that
  *  answers false has more to do and is asked again. */
-export function makeShapesAhead(more: readonly (() => unknown)[] = [], whenIdle: (work: () => void) => void = (work) => ('requestIdleCallback' in globalThis ? requestIdleCallback(work, { timeout: 4000 }) : setTimeout(work, 50))) {
-  const left = [0, 1, 2, 3].flatMap((seed) => [(): unknown => rockShape(seed), (): unknown => coralShape(seed)]).concat(more);
-  const next = () => { if (left[0]?.() !== false) left.shift(); if (left.length) whenIdle(next); };
-  whenIdle(next);
+export function makeShapesAhead(more: readonly (() => unknown)[] = [], wait = spare) {
+  const make = (shape: () => unknown): Promise<unknown> => wait().then(() => (shape() === false ? make(shape) : null));
+  for (const shape of [0, 1, 2, 3].flatMap((seed) => [(): unknown => rockShape(seed), (): unknown => coralShape(seed)]).concat(more)) void make(shape);
 }
 
 /** A bell's outline from lip to crown, for one a metre tall and one wide at the lip: a thick lip, two cast bands. */
@@ -121,7 +121,7 @@ export function glowing(color: string, intensity: number) {
 }
 /** A ball of light: no surface, only its glow. */
 export function Glow({ position, size, color, intensity = 2 }: { position?: Vec3; size: number; color: string; intensity?: number }) {
-  return <mesh position={position} geometry={once('ball', () => new THREE.SphereGeometry(0.5, 20, 14))} material={glowing(color, intensity)} scale={size} dispose={null} />;
+  return <mesh position={position} geometry={once('ball', () => new THREE.SphereGeometry(0.5, 20, 14))} material={glowing(color, intensity)} scale={size} />;
 }
 
 const tube = (r0: number, r1: number, h: number, sides: number) => once(`tube ${r0} ${r1} ${h} ${sides}`, () => new THREE.CylinderGeometry(r0, r1, h, sides));

@@ -3,7 +3,9 @@
 // without it, in turn, a few times over. The card alone, as card.mjs has it: frames are written with nothing sent, sent at once,
 // and the clock runs until the card is done, so a machine that is busy with something else hardly shows.
 //   node scripts/perf/card-parts.mjs [--build build] [--tiers high,med] [--screens laptop,phone] [--places field,village,walk,fight,night] [--software]
-//   --shots <dir> [--cases 'points 0.67']   no timing: the same moments drawn each way, in motion, as pictures
+//   --by-pass   instead: every pass of the frame left out in turn, by its size and kind, the world's also with its corners and without its points, and what is
+//               left when none is drawn
+//   --shots <dir> [--cases 'all points']   no timing: the same moments drawn each way, in motion, as pictures
 import { mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { delay, launch, openPlay, serveBuild, settle } from './_page.mjs';
@@ -13,18 +15,44 @@ const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 && proce
 const software = process.argv.includes('--software');
 /** Screens people play on: CSS size and pixel ratio. */
 const SCREENS = { laptop: [1728, 1117, 2], phone: [956, 440, 3], tablet: [1376, 1032, 2], wide: [2560, 1600, 1] };
-const FIELD = { position: [52, 50.02, 88], lookAt: [70, 49, 60] };
-/** What is set against the game as it is, or against the thick grass (`from`): `share` of the points shaded, whose grass, and a part of it done over (`times`). */
+/** Places by the eye: a glade under trees, open grass with trees far off, a wood of the jungle, a lane into the village. */
+const POSES = {
+  field: { position: [52, 50.02, 88], lookAt: [70, 49, 60] }, open: { position: [0, 53.2, -22], lookAt: [0, 51.6, -60] },
+  jungle: { position: [60, 55.4, 0], lookAt: [80, 56, 10] }, lane: { position: [14, 52.1, 30], lookAt: [0, 52.5, 0] },
+};
+/** What is set against the game as it is, or against the thick grass (`from`): `share` of the points shaded (without it, as the game has it), whose grass, and a part of it done over (`times`). */
 const thick = { grass: 'thick' }, more = (part) => ({ ...thick, times: { [part]: 2 }, from: thick });
 const CASES = {
-  'points 0.67': { share: 0.67 }, 'no grass': { grass: 'none' }, 'thick grass': thick, 'thick grass, points 0.67': { ...thick, share: 0.67 },
+  'all points': { share: 1 }, 'half the points': { share: 0.5 }, 'no grass': { grass: 'none' }, 'thick grass': thick, 'thick grass and all points': { ...thick, share: 1 },
   // what lights a point, and what paints it
-  'no shadow on it': { less: ['shadow'] }, 'no fog': { less: ['fog'] }, 'no light': { less: ['light'] }, 'no paint': { less: ['paint'] }, 'no ambient': { less: ['ambient'] }, 'flat': { less: ['shadow', 'fog', 'light', 'paint', 'ambient'] },
+  'no shadow on it': { less: ['shadow'] }, 'no fog': { less: ['fog'] }, 'no light': { less: ['light'] }, 'no paint': { less: ['paint'] }, 'no ambient': { less: ['ambient'] }, 'no glow': { less: ['glow'] }, 'textures as they come': { less: ['finer'] }, 'flat': { less: ['shadow', 'fog', 'light', 'paint', 'ambient'] },
+  // what stands in the view, by name
+  ...Object.fromEntries(Object.entries({ trees: '^trees', cover: '^cover$', water: '^(water|depths)', 'far land': '^far-', land: '^land$', sky: '^sky$', shadows: '-shadows$', everything: '.' }).map(([name, hide]) => [`without ${name}`, { hide }])),
   'its choosing': more('choose'), 'its marking': more('mark'), 'its drawing': more('draw'), 'its leaves': more('leaves'),
 };
 
+/** IN THE PAGE, before the game: a pass whose name is in `window.__leave` is written down and not drawn, one in `window.__pinch` draws all it has into one point:
+ *  what is left of its price is its corners'. */
+function leavePasses() {
+  if (typeof GPUDevice === 'undefined') return;
+  const of = new WeakMap(), nothing = new Proxy({}, { get: () => () => {}, set: () => true });
+  window.__leave = new Set(); window.__pinch = new Set(); window.__named = new Map();
+  const wrap = (proto, name, make) => { const own = proto[name]; proto[name] = make(own); };
+  wrap(GPUTexture.prototype, 'createView', (own) => function createView(d) { const v = own.call(this, d); of.set(v, [Math.max(1, this.width >> (d?.baseMipLevel ?? 0)), Math.max(1, this.height >> (d?.baseMipLevel ?? 0)), this.format]); return v; });
+  const go = (name) => { window.__named.set(name, (window.__named.get(name) ?? 0) + 1); return window.__leave.has(name) || window.__leave.has('*'); };
+  wrap(GPUCommandEncoder.prototype, 'beginRenderPass', (own) => function beginRenderPass(d) {
+    const to = [...(d.colorAttachments ?? [])].filter(Boolean), [w, h, format] = of.get(to[0]?.view ?? d.depthStencilAttachment?.view) ?? ['?', '?', '?'];
+    const name = `${w}x${h} ${to.length > 1 ? `${to.length} x ` : ''}${format}${to.length && d.depthStencilAttachment ? ' and depth' : ''}`;
+    if (go(name)) return nothing;
+    const pass = own.call(this, d);
+    if (window.__pinch.has(name)) { pass.setScissorRect(0, 0, 1, 1); pass.setScissorRect = () => {}; }
+    return pass;
+  });
+  wrap(GPUCommandEncoder.prototype, 'beginComputePass', (own) => function beginComputePass(d) { return go('compute') ? nothing : own.call(this, d); });
+}
+
 /** IN THE PAGE: sets the case, lets the picture settle, and answers with the quickest of `rounds`, ms a frame. */
-async function cardFrame({ share = 1, grass = 'plain', times = {}, less = [], frames = 3, rounds = 6 }) {
+async function cardFrame({ share, grass = 'plain', times = {}, less = [], hide = null, leave = [], pinch = [], frames = 3, rounds = 6 }) {
   const { scene, gl } = window.__craftyLookbook.three(), { advance } = scene.__r3f.root.getState(), { queue } = gl.backend.device, { submit } = queue;
   window.__craftyShare = share;
   (window.__craftyPasses ??= new Set())[grass === 'thick' ? 'delete' : 'add']('sward');
@@ -32,24 +60,37 @@ async function cardFrame({ share = 1, grass = 'plain', times = {}, less = [], fr
   Object.assign(sward?.times ?? {}, times);
   // Taken off every surface: the shader is made again without it, and put back after.
   const back = [], without = (o, key, value) => { const was = o[key]; if (was === undefined || was === value) return false; o[key] = value; back.push(() => { o[key] = was; }); return true; }, touched = new Set();
+  const anew = less.includes('finer');
+  if (anew) {
+    const { backend } = gl, make = backend.createNodeBuilder;
+    without(backend, 'createNodeBuilder', (o, r) => {
+      const b = make.call(backend, o, r);
+      delete b.generateTexture; delete b.generateTextureGrad;
+      return b;
+    });
+    scene.traverse((o) => { for (const m of [o.material ?? []].flat()) touched.add(m); });
+  }
   if (less.includes('ambient')) { window.__craftyPasses.add('ambient'); back.push(() => window.__craftyPasses.delete('ambient')); }
   if (less.length) scene.traverse((o) => {
     if (!o.isMesh || !o.visible) return;
     if (less.includes('shadow') && without(o, 'receiveShadow', false)) touched.add(o.material);
     for (const m of [o.material].flat()) if (!m.isShaderMaterial && !m.transparent) for (const [what, key, value] of [['fog', 'fog', false], ['light', 'lights', false], ['paint', 'colorNode', null]]) if (less.includes(what) && without(m, key, value)) touched.add(m);
   });
-  const again = () => { for (const m of touched) for (const q of [m].flat()) q.needsUpdate = true; };
+  const again = () => { for (const m of touched) for (const q of [m].flat()) if (anew) q.dispose(); else q.needsUpdate = true; };
   again();
-  let best = Infinity, clock = window.__clock ?? performance.now();
+  let best = Infinity, clock = Math.max(window.__clock ?? 0, performance.now());
   const step = () => { gl._nodes.nodeFrame.update(); advance(clock += 1000 / 60); }, none = [];
   window.__pp.hold();
   try {
-    for (let i = 0; i < (touched.size ? 40 : 14); i++) {
+    for (let i = 0; i < (anew ? 150 : touched.size ? 40 : 14); i++) {
       step();
       if (touched.size) await new Promise((done) => { setTimeout(done, 40); }); // its shader is on the way
-      if (grass === 'none') scene.traverse((o) => { if (/^(grass-|sward$)/.test(o.name) && o.layers.mask) { const { mask } = o.layers; none.push(() => { o.layers.mask = mask; }); o.layers.mask = 0; } });
+      const gone = hide ? new RegExp(hide) : grass === 'none' ? /^(grass-|sward$)/ : null;
+      if (gone) scene.traverse((o) => { if ((o.isMesh || o.isPoints) && gone.test(o.name || '-') && o.layers.mask) { const { mask } = o.layers; none.push(() => { o.layers.mask = mask; }); o.layers.mask = 0; } });
       await queue.onSubmittedWorkDone();
     }
+    for (const name of leave) window.__leave.add(name);
+    for (const name of pinch) window.__pinch.add(name);
     for (let k = 0; k < rounds; k++) {
       const held = [];
       queue.submit = (l) => { held.push(...l); };
@@ -62,14 +103,14 @@ async function cardFrame({ share = 1, grass = 'plain', times = {}, less = [], fr
       await new Promise((done) => { setTimeout(done, 20); });
     }
     return best;
-  } finally { window.__clock = clock; Object.assign(sward?.times ?? {}, usual); for (const f of back) f(); again(); for (const f of none) f(); window.__pp.go(); }
+  } finally { window.__clock = clock; window.__leave.clear(); window.__pinch.clear(); Object.assign(sward?.times ?? {}, usual); for (const f of back) f(); again(); for (const f of none) f(); window.__pp.go(); }
 }
 /** IN THE PAGE: the game goes on by hand for `frames`, drawn this way, and stays there. */
-async function on({ share = 1, grass = 'plain', frames = 30 }) {
+async function on({ share, grass = 'plain', frames = 30 }) {
   const { scene, gl } = window.__craftyLookbook.three(), { advance } = scene.__r3f.root.getState(), { queue } = gl.backend.device;
   window.__craftyShare = share;
   (window.__craftyPasses ??= new Set())[grass === 'thick' ? 'delete' : 'add']('sward');
-  let clock = window.__clock ?? performance.now();
+  let clock = Math.max(window.__clock ?? 0, performance.now());
   window.__pp.hold();
   for (let i = 0; i < frames; i++) { gl._nodes.nodeFrame.update(); advance(clock += 1000 / 60); await queue.onSubmittedWorkDone(); }
   window.__clock = clock;
@@ -89,9 +130,9 @@ let browser;
 try {
   browser = await launch({ custom: software ? (await import('../visual/local-eyes.mjs')).localChromium() : null });
   for (const screen of list('--screens', 'laptop,phone')) for (const tier of list('--tiers', 'high,med')) {
-    const [width, height, dpr] = SCREENS[screen], p = await openPlay(browser, server.url, { viewport: { width, height }, dpr, tier, search: arg('--search', '&grass=thick&points=1') });
+    const [width, height, dpr] = SCREENS[screen], p = await openPlay(browser, server.url, { viewport: { width, height }, dpr, tier, before: leavePasses, search: arg('--search', '&grass=thick') });
     for (const place of list('--places', 'field,night')) try {
-      if (place === 'field') { await p.page.evaluate((at) => { window.__craftyLookbook.setCycle(0.2); window.__craftyLookbook.pose(at); }, FIELD); await delay(4000); await settle(p, 30000); } else { await p.page.evaluate(() => window.__craftyLookbook.clear()); try { await SCENES[place].enter(p); } catch { await delay(3000); await SCENES[place].enter(p); } } // a slow machine may miss the first press
+      if (POSES[place]) { await p.page.evaluate((at) => { window.__craftyLookbook.setCycle(0.2); window.__craftyLookbook.pose(at); }, POSES[place]); await delay(4000); await settle(p, 30000); } else { await p.page.evaluate(() => window.__craftyLookbook.clear()); try { await SCENES[place].enter(p); } catch { await delay(3000); await SCENES[place].enter(p); } } // a slow machine may miss the first press
       if (shots) {
         for (const [name, how] of [['as it is', {}], ...cases]) {
           for (let i = 0; i < Number(arg('--frames', '1')); i++) {
@@ -100,18 +141,25 @@ try {
           try { await p.page.screenshot({ path: join(shots, `${arg('--label', '')}${screen}-${tier}-${place}-${name.replace(/[ ,]+/g, '-')}${i || ''}.png`), timeout: 90000 }); } finally { await p.page.evaluate(() => { window.__pp.go(); }); }
           }
         }
-        if (place !== 'field') await SCENES[place].leave?.(p);
+        if (!POSES[place]) await SCENES[place].leave?.(p);
         continue;
       }
       const got = {}, whole = [];
-      for (let round = 0; round < Number(arg('--rounds', '3')); round++) for (const [name, how] of cases) {
+      let set = cases;
+      if (process.argv.includes('--by-pass')) {
+        await p.page.evaluate(() => window.__named.clear());
+        await p.page.evaluate(cardFrame, {});
+        const named = await p.page.evaluate(() => [...window.__named]), most = Math.max(...named.map(([, n]) => n));
+        set = [...named.filter(([, n]) => n > most / 40).flatMap(([name]) => [[name, { leave: [name] }], ...(/ x /.test(name) ? [[`${name}: its points alone`, { pinch: [name] }]] : [])]), ['all of it', { leave: ['*'] }]];
+      }
+      for (let round = 0; round < Number(arg('--rounds', '3')); round++) for (const [name, how] of set) {
         const was = await p.page.evaluate(cardFrame, how.from ?? {}), now = await p.page.evaluate(cardFrame, how);
         if (!how.from) whole.push(was);
         (got[name] ??= []).push(now - was);
       }
       const canvas = await p.page.evaluate(() => { const { gl } = window.__craftyLookbook.three(); return `${gl.domElement.width}x${gl.domElement.height}`; });
       console.log('PARTS', JSON.stringify({ screen, canvas, tier, place, frame: +middle(whole).toFixed(2), ...Object.fromEntries(Object.entries(got).map(([k, v]) => [k, +middle(v).toFixed(2)])) }));
-      if (place !== 'field') await SCENES[place].leave?.(p);
+      if (!POSES[place]) await SCENES[place].leave?.(p);
     } catch (e) { console.log(`${screen} ${tier} ${place}:`, e.message); }
     if (p.errors.length) console.log('errors', JSON.stringify(p.errors));
     await p.context.close();

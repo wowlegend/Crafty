@@ -5,16 +5,17 @@ paths:
 # How the code is laid out
 
 The game is layers, and an import goes down or sideways, never up. Put a new file by what it is, not by what asked for it.
+`npm run lint` counts the ones that go up (`scripts/dev/layers.mjs`): a new one fails, and there are about 125 old ones to cut.
 
 | Layer | Folders | What it is |
 |---|---|---|
 | Words and numbers | `types` `data` `theme` `i18n` `utils` | nothing here knows a game is running |
 | Rules | `game` `combat` `ecs` | plain functions: no React, no picture, no store; what they need is handed in |
 | State | `store` | one store, one file a subject: what it holds, what may be done to it, their types |
-| Machine | `input` `audio` `motion` `world` `render` `net` | the hands, the ears, the ground, the picture, the wire |
-| Parts of play | `player` `fight` `arms` `powers` `missions` `night` `creatures` `drops` `ship` `sea` `travel` `fishing` `pets` `systems` | see below |
-| Screens | `ui` | menus, panels, the HUD |
-| Shell | `index` `startGame` `App` `GameScene` | mounts the rest; nothing imports it |
+| Machine | `input` `audio` `motion` `world` `sea` `render` `net` `ui/primitives` | the hands, the ears, the ground, the water, the picture, the wire, the buttons |
+| Parts of play | `player` `fight` `arms` `powers` `missions` `night` `creatures` `quests` `drops` `scatter` `ship` `travel` `fishing` `pets` `systems` | see below |
+| Screens | `ui` `net/ui` | menus, panels, the HUD |
+| Shell | `index` `startGame` `App` `GameScene` | mounts the rest; nothing imports it, and no other file lies loose beside it |
 
 `GameMethods.ts` is the list of doors: what one part asks of another inside a frame, by name, without importing it.
 
@@ -25,6 +26,10 @@ its door on `GameMethods`, its slice of the store and the one slot that loads it
 **A frame is a list.** `player/Player.tsx` is the pattern: `stepPlayer` names the steps in order and each step is a function in a file of
 its own. What they share is one object made at the mount (`self.ts`) and one filled each frame, so no step holds state of its own and
 none can redraw React. A frame that has grown past a screen is split the same way.
+
+**What changes in play is read where it is shown.** `App` and `GameScene` subscribe to nothing that moves in a fight, or every blow draws the
+whole screen anew; what keeps count and shows nothing is a piece that returns null (`QuestKeeper`, `HeroUpkeep`).
+`tests/gates/title-to-play-gates.test.jsx` plays a fight in the real App and counts the root's draws.
 
 **Moving code:** a move changes no behaviour, and a change moves nothing, so that each can be read. To prove a move of something
 stateful, run the old and the new through the same seeded script and compare every frame; the tests alone did not see everything.

@@ -42,7 +42,7 @@ export interface SurfaceRecipe { map: THREE.Texture; relief: THREE.Texture; tile
 const loader = new THREE.TextureLoader();
 const pictures = new Map<string, THREE.Texture>();
 const arriving = new Map<string, Promise<unknown>>();
-function picture(name: string, colour: boolean) {
+export function photograph(name: string, colour: boolean) {
   let t = pictures.get(name);
   if (!t) {
     let here = () => {};
@@ -57,7 +57,7 @@ function picture(name: string, colour: boolean) {
 }
 
 /** Settles once these kinds' pictures are here, or are known not to come: until then they would draw black. */
-export const surfacesHere = (kinds: readonly SurfaceKind[]) => Promise.all(kinds.flatMap((k) => [`${k}.color`, `${k}.normal`].map((n) => { picture(n, n.endsWith('color')); return arriving.get(n); })));
+export const surfacesHere = (kinds: readonly SurfaceKind[]) => Promise.all(kinds.flatMap((k) => [`${k}.color`, `${k}.normal`].map((n) => { photograph(n, n.endsWith('color')); return arriving.get(n); })));
 
 /** The sky metal mirrors: the one the hands do (render/ViewmodelLayer.jsx repaints it as the day turns). Three filters each
  *  such picture in a hundred passes, so there is one. */
@@ -134,7 +134,7 @@ let make: (r: SurfaceRecipe) => THREE.Material = classic;
 export function setSurfaceFactory(factory: typeof make) { make = factory; }
 
 const made = new Map<string, THREE.Material>();
-/** The one material of this kind and look, shared by every mesh that asks: put it on with `dispose={null}`. */
+/** The one material of this kind and look, shared by every mesh that asks. */
 export function surface(kind: SurfaceKind, look: SurfaceLook) {
   const key = `${kind}|${JSON.stringify(look)}`;
   let m = made.get(key);
@@ -143,7 +143,7 @@ export function surface(kind: SurfaceKind, look: SurfaceLook) {
     const params: THREE.MeshStandardMaterialParameters = { color: look.color, metalness: metal, vertexColors: !!look.shaded, side: look.hollow ? THREE.DoubleSide : THREE.FrontSide };
     if (look.glow) Object.assign(params, { emissive: look.glow, emissiveIntensity: look.glowing ?? 1 });
     if (metal > 0.3) Object.assign(params, { envMap: mirroredSky.texture, envMapIntensity: 1 });
-    m = make({ map: picture(`${kind}.color`, true), relief: picture(`${kind}.normal`, false), tile: look.tile ?? k.tile, bump: k.bump, rough: look.rough ?? k.rough, square: !!look.square, gold: !!look.gold, params });
+    m = make({ map: photograph(`${kind}.color`, true), relief: photograph(`${kind}.normal`, false), tile: look.tile ?? k.tile, bump: k.bump, rough: look.rough ?? k.rough, square: !!look.square, gold: !!look.gold, params });
     m.name = `surface-${kind}`;
     made.set(key, m);
   }

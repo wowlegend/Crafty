@@ -14,8 +14,9 @@ rewrite and has caught nothing a player saw. A rule about code belongs in `oxlin
   **A test earns its place by a bug that only it notices.** Before you add a file, look for the one that already drives that
   module and add a case there; after, `npm run plant -- src/<file>` plants small bugs in the file, one at a time, and lists
   those no test noticed (about a second each). Of 594 test files in December 2026, 280 noticed nothing another did not.
-  Not worth a test: a constant repeated, a picture's or a sound's settings, that one function calls another, a hash of an
-  output (it is red at every change and says nothing about which are wrong).
+  Not worth a test: a constant repeated, a picture's or a sound's settings, that one function calls another, what a type
+  asks for already (a field is there, a table has every key), a hash of an output (it is red at every change and says
+  nothing about which are wrong).
 - **Two players** (`tests/net/two-players.test.js`, vitest): anything a friend does, sees, wins or could break. `twoPlayers()`
   (`tests/_support/twoPlayers.js`) is a host and a friend, each with its own copy of the game, over the real protocol; set the
   delay and loss, move the clock with `seconds(n)`. A new mission adds its row to `FIGHTS`. A bug that is known and not yet
@@ -30,7 +31,8 @@ rewrite and has caught nothing a player saw. A rule about code belongs in `oxlin
   read-only door (`src/robotEyes.ts`) and writes nothing. A new mission or system gets a leg: `tests/robot/missions/<id>.js`,
   a walk in the mission's own coordinates. If a leg stops, find out which is wrong, the game or the robot, and fix that one.
   On main it plays the whole journey after every landing, by keys, on a tablet, on a phone and on from an old save; on a pull
-  request the first minutes, and the whole with the label `robot`. `git show refs/robot/<sha>-<keys|touch|phone|save>:log.txt`.
+  request the first minutes, and the whole with the label `robot`. `git show refs/robot/<sha>-<keys|touch|phone|save|long|line|full>:log.txt`.
+  `line` is a first visit over a line that cuts every file off halfway once (`--line drops`), `full` one that can keep nothing (`--storage full`).
 - **Speed** (`speed.yml`, `node scripts/perf/speed.mjs`): two builds take turns in one browser, never one after the other.
   Here, without a card: `--was <build> --now <build> --undrawn --tiers low --size 160x100 --chromium <path>` compares the page's
   own work. A new place that is heavy to draw gets a scene in `scripts/perf/_scenes.mjs`.
@@ -61,9 +63,15 @@ What makes one mean something:
    may stall for seconds, and the world takes a stall as one capped step.
 4. Aim at where the target stands inside the input event, not where it stood a wait ago.
 5. A setup that needs a cliff or a wall builds one; the generated world will change under it.
+6. Wait for the thing, never for a while. What an `import()` brings comes when the machine has read it: `await
+   whenLoaded(() => screen.queryByTestId(...))` (`tests/_support/whenLoaded.js`), not `findBy` or `waitFor`, which give up
+   after a second. A fake clock goes on only while the work under test sleeps on it, never while it hashes or loads.
+7. A case has twenty seconds and a hook ten, on a machine that may be ten times busier than yours. Read the game at the top of
+   the file, not in a hook, and take a case that lasts two seconds alone for one to make cheaper.
 
 `tests/e2e/_boot.js` boots the game and enters play (`startPlayActive` for real input). `lean: 'blind'` (`_fixtures.js`)
-stops the page drawing, for a rules spec that reads no pixel: several times the frame rate on CI. `E2E_GPU=1` draws on the
+stops the page drawing, for a rules spec that reads no pixel: several times the frame rate on CI. A page is lent its mouse lock
+(`_support/lentLock.js`): the real one, in Chromium with no screen, floods the page with moves and leaves it a frame a second. `E2E_GPU=1` draws on the
 machine's own GPU. Probes live in `scripts/visual/` and start their server with `_serve.mjs`.
 Real Safari, on a Mac and in iPhone and iPad simulators, is `scripts/visual/safari.mjs` (`safari.yml`, asked for by hand or by
 `[safari]` in a commit); it says what a simulator cannot tell about a phone.

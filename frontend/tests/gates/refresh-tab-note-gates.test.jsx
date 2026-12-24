@@ -2,6 +2,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import React from 'react';
 import { render, act, cleanup, fireEvent, screen } from '@testing-library/react';
+import { whenLoaded } from '../_support/whenLoaded.js';
 
 /**
  * A REFRESH CONTINUES THE WORLD THE TAB WAS PLAYING (lane L8 round 2, the command session's ruling on the dynamic
@@ -36,12 +37,12 @@ import { render, act, cleanup, fireEvent, screen } from '@testing-library/react'
  */
 
 vi.mock('../../src/GameScene', () => ({ GameScene: () => { globalThis.__worldRan?.(); return null; } }));
-vi.mock('../../src/HUD', () => ({ HUD: () => null }));
+vi.mock('../../src/ui/HUD', () => ({ HUD: () => null }));
 vi.mock('../../src/ui/TouchControls', () => ({ default: () => null }));
 vi.mock('../../src/ui/DebugOverlay', () => ({ DebugOverlay: () => null }));
 vi.mock('../../src/devtest/devBridge.js', () => ({ installDevBridge: () => {} }));
 vi.mock('../../src/render/dragonLoader.js', () => ({ preloadDragon: () => {}, shouldPreloadAtMount: () => false }));
-vi.mock('../../src/SoundManager', () => ({
+vi.mock('../../src/audio/SoundManager', () => ({
   SoundProvider: ({ children }) => children,
   useSounds: () => ({ musicEnabled: false, playBackgroundMusic: () => {}, resumeAudio: () => {} }),
   useGameSounds: () => ({ playAttack: () => {}, playSwing: () => {}, playHit: () => {}, playDefeat: () => {} }),
@@ -167,7 +168,7 @@ describe('a refresh continues the world the tab was playing', () => {
     let p = await pageLoad();
     expect(p.S()._sessionWorldId, 'SETUP: the visit did not continue the newest world').toBe('local_played');
     fireEvent.click(screen.getByTestId('title-continue'));
-    const { WorldManager } = await import('../../src/WorldManager.jsx');
+    const { WorldManager } = await import('../../src/ui/menu/WorldManager.jsx');
     render(<WorldManager onClose={() => {}} />);
     await act(async () => { await Promise.resolve(); });
     fireEvent.click(screen.getByTestId('world-delete-local_played'));
@@ -183,8 +184,7 @@ describe('a refresh continues the world the tab was playing', () => {
     await put(REAL, { coins: 50 });
     let p = await pageLoad({ runs: false });
     expect(p.S()._sessionWorldId, 'SETUP: the boot did not load the world').toBe(REAL);
-    // Its scene mounts once its code and the blocks' pictures are in, which a loaded machine takes its time over.
-    await vi.waitFor(async () => { await act(async () => {}); expect(sessionStorage.getItem('crafty.bootAttempt'), 'SETUP: the scene never mounted').toContain(REAL); }, { timeout: 20000 });
+    expect(await whenLoaded(() => sessionStorage.getItem('crafty.bootAttempt')?.includes(REAL)), 'SETUP: the scene never mounted').toBe(true);
     leave();
     expect(note(), 'a world that never ran was noted').toBeNull();
     p = await pageLoad();

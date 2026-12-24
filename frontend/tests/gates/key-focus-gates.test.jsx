@@ -1,16 +1,18 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 vi.mock('../../src/input/touchDevice', async (orig) => ({ ...(await orig()), isTouchDevice: () => false, isTouchUIMode: () => false }));
 import { render, screen, cleanup, act, fireEvent } from '@testing-library/react';
 import { useShallow } from 'zustand/react/shallow';
-import { useInputManager } from '../../src/InputManager.jsx';
-import { MenuSystem } from '../../src/MenuSystem.jsx';
-import { SoundProvider } from '../../src/SoundManager.jsx';
+import { useInputManager } from '../../src/input/InputManager.jsx';
+import { MenuSystem } from '../../src/ui/MenuSystem.jsx';
+import { SoundProvider } from '../../src/audio/SoundManager.jsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { selectHudState } from '../../src/store/hudState.js';
 import { useActiveInput } from '../../src/input/useActiveInput';
 import { setActive } from '../../src/input/inputState.js';
 import { PANEL_FLAGS, isAnyPanelOpen } from '../../src/ui/panelState.js';
+import '../../src/ui/panels/panelBundle.js'; // the panels' chunk, here already
+import { whenLoaded } from '../_support/whenLoaded.js';
 
 // A KEY AIMED AT A TEXT FIELD IS TEXT, A KEY MID-COMPOSITION IS THE IME'S, TAB IN A DIALOG IS THE DIALOG'S, AND A HELD KEY
 // TOGGLES ONCE (AUDIT:softlocks:world-manager-keys-stolen; the July review's panel-key repeat strobe).
@@ -26,17 +28,16 @@ import { PANEL_FLAGS, isAnyPanelOpen } from '../../src/ui/panelState.js';
 // window's capture listener first, as in a browser); jsdom inserts no text, so "typed" here means the game neither took
 // the key (opened a panel) nor cancelled it (preventDefault would stop the browser inserting the character).
 
-const QUEST_STUB = { achievements: [], unlockedAchievements: [], stats: {}, quests: [] };
 let im = null;
 function Harness() {
   const gameState = useGameStore(useShallow(selectHudState));
-  im = useInputManager({ isAlive: true });
+  im = useInputManager(true);
   const isPointerLocked = useActiveInput();
   return (
     <SoundProvider>
       <MenuSystem gameState={gameState} showAchievements={im.showAchievements} setShowAchievements={im.setShowAchievements}
         showPowers={im.showPowers} setShowPowers={im.setShowPowers} isPointerLocked={isPointerLocked}
-        setIsPointerLocked={setActive} showStats={im.showStats} setShowStats={im.setShowStats} questSystem={QUEST_STUB} />
+        setIsPointerLocked={setActive} showStats={im.showStats} setShowStats={im.setShowStats} />
     </SoundProvider>
   );
 }
@@ -54,7 +55,6 @@ function keydown(target, ch, init = {}) {
   return ev.defaultPrevented;
 }
 
-beforeAll(async () => { await import('../../src/ui/panels/panelBundle.js'); });
 beforeEach(() => {
   document.exitPointerLock = vi.fn();
   setActive(false);
@@ -67,8 +67,8 @@ describe("World Manager's name field", () => {
   it('takes every letter, digit, space and Tab as text, and Esc from it closes World Manager', async () => {
     act(() => { useGameStore.setState({ showWorldManager: true }); });
     render(<Harness />);
-    fireEvent.click(await screen.findByTestId('world-create-new'));
-    const field = await screen.findByTestId('world-name-field');
+    fireEvent.click(await whenLoaded(() => screen.queryByTestId('world-create-new')));
+    const field = await whenLoaded(() => screen.queryByTestId('world-name-field'));
     const keys = [...'abcdefghijklmnopqrstuvwxyz0123456789 ', 'Tab'];
     const stolen = [];
     for (const ch of keys) {
@@ -114,7 +114,7 @@ describe('Tab inside a dialog', () => {
   it('reaches the dialog\'s own focus trap in Settings, and still closes Character, whose key it is', async () => {
     act(() => { useGameStore.setState({ showSettings: true }); });
     render(<Harness />);
-    const dialog = await screen.findByRole('dialog', { name: 'Settings' });
+    const dialog = await whenLoaded(() => screen.queryByRole('dialog', { name: 'Settings' }));
     const items = Array.from(dialog.querySelectorAll('button:not([disabled]),input:not([disabled])'));
     expect(items.length, 'SETUP: Settings has nothing focusable').toBeGreaterThan(2);
     act(() => { items[items.length - 1].focus(); });

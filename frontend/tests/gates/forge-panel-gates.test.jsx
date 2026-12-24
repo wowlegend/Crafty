@@ -3,7 +3,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, renderHook, fireEvent, cleanup, screen, act } from '@testing-library/react';
 import * as THREE from 'three';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { useInputManager } from '../../src/InputManager.jsx';
+import { useInputManager } from '../../src/input/InputManager.jsx';
 import { setActive } from '../../src/input/inputState.js';
 import { ecs } from '../../src/ecs/world.js';
 import { HUB_NPCS, makeNpcEntity } from '../../src/world/npcSpawn.js';
@@ -24,7 +24,7 @@ import { getWeaponBaseDamage } from '../../src/game/equipment.js';
 // Mutation-Proof: see the commit trailer.
 
 const sounds = vi.hoisted(() => ({ playCraft: vi.fn() }));
-vi.mock('../../src/SoundManager', () => ({ useGameSounds: () => sounds }));
+vi.mock('../../src/audio/SoundManager', () => ({ useGameSounds: () => sounds }));
 const { ForgePanel } = await import('../../src/ui/panels/ForgePanel.jsx');
 
 const S = () => useGameStore.getState();
@@ -311,7 +311,6 @@ describe('the talk verb', () => {
 
 describe('the G key (the InputManager handler, as a keyboard reaches it)', () => {
   // A living player: the hook releases the pointer on mount for a dead one, which would count as the G press's release.
-  const ALIVE = { isAlive: true };
   const at = (x, z) => useGameStore.setState({ gameCamera: { position: new THREE.Vector3(x, 21.6, z) }, openNearbyChest: () => null });
   const pressG = () => act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyG', key: 'g', bubbles: true })); });
   beforeEach(() => {
@@ -323,7 +322,7 @@ describe('the G key (the InputManager handler, as a keyboard reaches it)', () =>
   it('beside Mara opens the Forge and releases the pointer, so the cursor can reach the card', () => {
     npc('smith', [8, -7]);
     at(8, -6);
-    renderHook(() => useInputManager(ALIVE));
+    renderHook(() => useInputManager(true));
     pressG();
     expect(S().showForge, 'G beside Mara did not open the Forge').toBe(true);
     expect(document.exitPointerLock, 'the Forge opened with the pointer still locked, so the card cannot be clicked').toHaveBeenCalledTimes(1);
@@ -333,7 +332,7 @@ describe('the G key (the InputManager handler, as a keyboard reaches it)', () =>
     npc('healer', [10, 8]);
     at(10, 9);
     useGameStore.setState({ playerHealth: 10 });
-    renderHook(() => useInputManager(ALIVE));
+    renderHook(() => useInputManager(true));
     pressG();
     expect(S().playerHealth, 'SETUP: G beside the healer did not reach the talk verb').toBe(S().maxHealth);
     expect(document.exitPointerLock, 'a talk that opened no panel released the pointer').not.toHaveBeenCalled();

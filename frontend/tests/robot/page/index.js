@@ -1,5 +1,6 @@
 // index.js: the robot in the page (tests/robot/run.mjs bundles this and adds it before the game's own scripts).
 import { installSteppedClock } from '../../../scripts/play/_steppedClock.js';
+import { noPicture } from '../../_support/noPicture.js';
 import { lendPointerLock, makeHands } from './hands.js';
 import { makePlayer } from './player.js';
 import { makeByHand } from './byHand.js';
@@ -16,22 +17,7 @@ delete Element.prototype.animate;
 
 // Nothing is drawn unless a picture is asked for: a software renderer would spend nine tenths of the run on pixels. The
 // title is, since what the game paints once for good (the light on every material) is painted there.
-let blind = false;
-const mute = (gl, names) => {
-  for (const name of names) {
-    const real = gl[name];
-    gl[name] = function draw(...a) { if (!blind) real.apply(this, a); };
-  }
-};
-const GL = window.WebGL2RenderingContext.prototype;
-mute(GL, ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements', 'clear', 'clearBufferfv', 'clearBufferfi', 'clearBufferiv', 'clearBufferuiv', 'blitFramebuffer']);
-// The land is one BatchedMesh (world/landMesh.js), and that is drawn through an extension.
-const getExtension = GL.getExtension;
-GL.getExtension = function ask(name) {
-  const ext = getExtension.call(this, name);
-  if (name === 'WEBGL_multi_draw' && ext && !ext.muted) { mute(ext, ['multiDrawArraysWEBGL', 'multiDrawElementsWEBGL', 'multiDrawArraysInstancedWEBGL', 'multiDrawElementsInstancedWEBGL']); ext.muted = true; }
-  return ext;
-};
+const blind = noPicture(false);
 
 let player = null, byHand = null;
 const told = (l) => ({ name: l.name, does: l.does, limit: l.limit ?? 120, reload: !!l.reload });
@@ -44,8 +30,7 @@ window.__robot = {
     window.__clock.seed(seed);
     player = makePlayer({ hands: makeHands(hands), clock: window.__clock, skill, seed });
   },
-  // The page is not painted either, though it is laid out and takes a press where it always did.
-  blind(on) { blind = on; document.documentElement.style.opacity = on ? '0' : ''; },
+  blind,
   async play(name) {
     const leg = [...LEGS, ...ASKED].find((l) => l.name === name);
     player.limit((leg.limit ?? 120) * 1000);
@@ -59,7 +44,7 @@ window.__robot = {
   /** One line of scripts/play/by-hand.mjs. */
   byHand: (line) => (byHand ??= makeByHand(player))(line),
   /** Stand here for `s` seconds, and answer what comes. */
-  wait: (s) => player.fight({ home: see.body(), m: 12, limit: s }),
+  wait: (s) => { player.limit(120_000); return player.fight({ home: see.body(), m: 12, limit: s }); },
   state: () => see.state(),
   pulse: () => `${player.tally.steps} steps, ${JSON.stringify(see.state())}`,
   step: (n) => player.step(n),

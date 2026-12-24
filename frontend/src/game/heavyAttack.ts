@@ -20,8 +20,6 @@ export const HEAVY_MULT = 2;
 /** How long a heavy staggers a mob, world ms — the perfect dodge's stagger, so the riposte follows. The dragon takes the
  *  heavy through its chain instead (game/bossCombat.js registerBossHeavy): a heavy only refreshes a stagger it already has. */
 export const HEAVY_STAGGER_MS = 800;
-/** The heavy's shove, x the light swing's knockback. */
-export const HEAVY_SHOVE_MULT = 2.5;
 /** Walk speed while charging — the commitment. */
 export const HEAVY_WALK_MULT = 0.55;
 
