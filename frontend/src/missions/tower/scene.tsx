@@ -157,6 +157,7 @@ export function TowerScene({ run }: RunProps) {
   const root = useRef<THREE.Group>(null), free = useRef<THREE.Group>(null);
   const lamps = useRef<(Request | null)[]>([]), stood = useRef(0);
   const shown = useRef<Copy | null>(null), ease = useRef({ library: 0, works: 0, gate: 0, door: 0, chest: 0, plate: 0, press: 0 });
+  const taken = useRef(run.record().done); // whoever comes back to the chest carries what was in it
   const veil = useMemo(() => makeVeil(canvas.parentElement), [canvas]);
   const tortoise = useTortoise(run);
 
@@ -217,7 +218,7 @@ export function TowerScene({ run }: RunProps) {
     m.works?.set({ open: e.works });
     m.gate?.set({ open: e.gate });
     m.door?.set({ open: e.door });
-    m.chest?.set({ t: t / 1000, open: e.chest, glow: r.keeper ? 1 : 0.3 });
+    m.chest?.set({ t: t / 1000, open: taken.current ? 1 : e.chest, glow: r.keeper ? 1 : 0.3, taken: taken.current });
     m.plate?.set({ t: t / 1000, pressed: e.plate });
     m.rails?.set({ t: t / 1000, pressed: e.press });
     if (m.stone) { m.stone.group.position.set(stone.x, stone.n, stone.z); m.stone.set({ t: t / 1000, lit: r.works ? 1 : 0.25 }); }
