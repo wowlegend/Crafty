@@ -1,0 +1,23 @@
+ok   title (1 s played in 4 s) {} {"steps":17}
+ok   first fight (26 s played in 21 s) {"weapon":"Reaver","dug":0} {"steps":777,"swings":12,"casts":7,"dodges":2,"roars":1,"metres":127}
+ok   first errand (79 s played in 8 s) {"level":3,"coins":63,"at":"10","left":16} {"steps":581,"jumps":8,"metres":82}
+       118s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (10 s played in 4 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Reaver"} {"steps":299,"metres":54}
+  ... works, 45 s: 3252 steps, {"at":[28.6,54.9,-3],"health":"225/225","alive":true,"level":3,"coins":63,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... works, 90 s: 3562 steps, {"at":[18.9,53.7,-1.5],"health":"225/225","alive":true,"level":3,"coins":67,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   works (27 s played in 112 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":6,"broken":6} {"steps":808,"jumps":1,"metres":39}
+ok   watchtower (13 s played in 6 s) {"metres":29,"steps":62,"health":225} {"steps":383,"jumps":3,"metres":76}
+  ... first night, 45 s: 8685 steps, {"at":[-15.7,52.8,2.1],"health":"265/265","alive":true,"level":5,"coins":154,"day":false,"night":1,"story":{"index":2,"accepted":true,"done":false},"missionHere":null,"foes":["emberhusk 3.1 m"],"panel":[]}
+  ... first night, 90 s: 12669 steps, {"at":[1.7,53,3.2],"health":"285/285","alive":true,"level":6,"coins":225,"day":true,"night":1,"story":{"index":2,"accepted":true,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... first night, 135 s: 17382 steps, {"at":[9.9,53.9,0.2],"health":"262/285","alive":true,"level":6,"coins":225,"day":false,"night":2,"story":{"index":2,"accepted":true,"done":false},"missionHere":null,"foes":["duskhound 1.8 m","zombie 11.2 m","zombie 11.5 m","zombie 17.4 m"],"panel":[]}
+  ... first night, 180 s: 19943 steps, {"at":[3.4,52.9,4.3],"health":"305/305","alive":true,"level":7,"coins":348,"day":true,"night":2,"story":{"index":2,"accepted":true,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... first night, 225 s: 24627 steps, {"at":[3.4,52.9,4.3],"health":"305/305","alive":true,"level":7,"coins":349,"day":true,"night":2,"story":{"index":2,"accepted":true,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... first night, 270 s: 28087 steps, {"at":[7.1,52.8,-9],"health":"325/325","alive":true,"level":8,"coins":405,"day":false,"night":3,"story":{"index":2,"accepted":true,"done":false},"missionHere":null,"foes":["moss_brute 2.5 m","skitterling 4.2 m","skitterling 8.6 m"],"panel":[]}
+STOP first night (807 s played in 288 s) {} {"steps":24445,"swings":343,"casts":72,"dodges":75,"heavies":4,"roars":8,"jumps":22,"metres":1278}
+       405s the fire went out in night 1
+       719s the fire went out in night 2
+::warning title=The robot stopped at "first night" the first time (keys)::dawn came and the dawn errand is not met; the fire went out in 3 nights | {"at":[4.2,52.9,2.4],"health":"325/325","alive":true,"level":8,"coins":499,"day":true,"night":3,"story":{"index":2,"accepted":true,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   first night (159 s played in 41 s) {"night":1,"level":6,"flameLow":0.75,"lit":true,"lost":0} {"steps":4806,"swings":95,"casts":20,"dodges":22,"heavies":1,"roars":3,"jumps":5,"metres":411}
+ok   save and reload (21 s played in 11 s) {"moved":0} {}
+ok   death (3 s played in 2 s) {"fellAt":[7,9],"roseAt":[2,2],"coinsLost":0,"mobs":16} {"steps":104,"falls":1,"metres":3}
+       19s fell: {"at":[7.3,52.8,8.8],"health":"0/285","alive":false,"level":6,"coins":240,"day":true,"night":1,"story":{"index":3,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
