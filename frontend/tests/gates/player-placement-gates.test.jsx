@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vite
 import { render, cleanup, act } from '@testing-library/react';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
+import PRE_CUT from '../fixtures/pre-cut-save.json';
 
 const h = vi.hoisted(() => ({ frame: null, camera: null, body: null, world: null }));
 vi.mock('@react-three/fiber', () => ({
@@ -35,12 +36,12 @@ const { EYE_HEIGHT_M } = await import('../../src/combat/swingOrigin.js');
 const { setIntent, setActive, resetInput } = await import('../../src/input/inputState.js');
 const { generateMesh } = await import('../../src/world/mesher.js');
 const { CHUNK_SIZE, CHUNK_VOLUME, voxelIndex } = await import('../../src/world/chunkLayout.js');
-const { genCell, deepestSolid, eyeCell, solidAt, LAND_TOP, DEEP_SEABED, FIELD_CAVE, AIR } = await import('../integration/chaosPlay/harness.js');
+const { genCell, deepestSolid, eyeCell, solidAt, LAND_TOP, DEEP_SEABED, FIELD_CAVE, AIR } = await import('../_support/blockWorld.js');
 const { createPlacedCellColliders, createEditSeq } = await import('../../src/world/placedCellColliders.js');
 const { GameMethods } = await import('../../src/GameMethods');
 const { LOAD_FIT_SPAN } = await import('../../src/game/formFit.js');
 
-const TOL = 0.05 / 10; // the chaos gate's I1 tolerance (tests/integration/chaosPlay/suite.js says why)
+const TOL = 0.05 / 10; // the controller keeps a body 0.05 m clear of what it sees: a tenth of that into a cell is no rounding
 const DT = 1 / 60; // @react-three/rapier's fixed step
 const hz = 120; // half the frames take no world step: where a placement can go wrong
 
@@ -48,17 +49,17 @@ beforeAll(async () => {
   await RAPIER.init();
 });
 
-// The chunks: x -16 to 15, z -16 to 31, and the shore and deep ocean at x 16 to 31, z 0 to 15, the harness's world. Their
+// The chunks: x -16 to 15, z -16 to 31, and the shore and deep ocean at x 16 to 31, z 0 to 15. Their
 // voxels are what the capsule is read against.
 const KEYS = [...[-1, 0].flatMap((cx) => [-1, 0, 1].map((cz) => `${cx}_${cz}`)), '1_0'];
-const grid = { logical: new Map() };
+const grid = new Map();
 const meshes = new Map();
 for (const key of KEYS) {
   const [cx, cz] = key.split('_').map(Number);
   const b = new Uint8Array(CHUNK_VOLUME);
   for (let lx = 0; lx < CHUNK_SIZE; lx++) for (let lz = 0; lz < CHUNK_SIZE; lz++)
     for (let y = 0; y < 40; y++) b[voxelIndex(lx, y, lz)] = genCell(cx * CHUNK_SIZE + lx, y, cz * CHUNK_SIZE + lz);
-  grid.logical.set(key, b);
+  grid.set(key, b);
   meshes.set(key, generateMesh(cx, cz, b, undefined));
 }
 
@@ -183,6 +184,26 @@ describe('the Player\'s loop places the body where its next sweep starts from', 
     }
   });
 
+  // The old Save button wrote the camera, two thirds of a metre over the body's middle, rounded to whole metres: into a wall, a ceiling or the ground.
+  it.each([
+    ['the oldest save there is, metres into the ground here', PRE_CUT.player_data.position, LAND_TOP],
+    ['beside a cliff, rounded into its face', { x: -8, y: 32, z: -5 }, LAND_TOP],
+    ['in the two-high tunnel, rounded into its west wall and its ceiling', { x: -6, y: 32, z: -9 }, LAND_TOP],
+    ['in the two-high tunnel, rounded into its east wall and its ceiling', { x: -4, y: 32, z: -9 }, LAND_TOP],
+    ['under the overhang, rounded up into its slab', { x: -10, y: 32, z: 9 }, LAND_TOP],
+    ['on the deep seabed', { x: 28.5, y: DEEP_SEABED + 0.95, z: 3.5 }, DEEP_SEABED],
+  ])('a save made %s stands the player clear, near where it was made and on that floor', (_where, saved, floor) => {
+    standPlayer(hz);
+    load(saved, hz);
+    for (let i = 0; i < 20 && useGameStore.getState().resumeSpawn; i++) frame(hz);
+    expect(useGameStore.getState().resumeSpawn, 'SETUP: the load never let the player go').toBeNull();
+    const r = playFrom(hz, 0, 60);
+    expect(r.worst.depth, JSON.stringify(r)).toBeLessThanOrEqual(TOL);
+    expect(r.worst.eyeIn, JSON.stringify(r)).toBe(false);
+    expect(Math.hypot(r.end.x - saved.x, r.end.z - saved.z), JSON.stringify(r)).toBeLessThan(0.75);
+    expect(r.end.y, JSON.stringify(r)).toBeCloseTo(floor + 0.95, 1);
+  });
+
   it('a fall through the world at terminal speed respawns the player on the origin\'s ground, not in it, on either frame phase', () => {
     standPlayer(hz);
     const rows = [];
@@ -251,13 +272,13 @@ describe('the Player\'s loop places the body where its next sweep starts from', 
     standPlayer(hz);
     const stone = genCell(-9, LAND_TOP - 1, 17);
     const k1 = '-1_1', k0 = '-1_0';
-    const was1 = grid.logical.get(k1), was0 = grid.logical.get(k0);
+    const was1 = grid.get(k1), was0 = grid.get(k0);
     const b1 = was1.slice(), b0 = was0.slice();
     // The eye-height blocks over the save and either side (x -10 to -8, z 17), and a wall two high across the border (z 15).
     for (const x of [-10, -9, -8]) b1[voxelIndex(x + CHUNK_SIZE, LAND_TOP + 1, 17 - CHUNK_SIZE)] = stone;
     for (const x of [-10, -9, -8]) for (const y of [LAND_TOP, LAND_TOP + 1]) b0[voxelIndex(x + CHUNK_SIZE, y, 15)] = stone;
-    grid.logical.set(k1, b1);
-    grid.logical.set(k0, b0);
+    grid.set(k1, b1);
+    grid.set(k0, b0);
     try {
       mountChunk(k1, b1);
       mountChunk(k0, b0);
@@ -282,8 +303,8 @@ describe('the Player\'s loop places the body where its next sweep starts from', 
       expect(r.worst.eyeIn, `the eye was in solid after the release ${JSON.stringify(r)}`).toBe(false);
       expect(r.end.y, `the player was not stood on the land beside the blocks ${JSON.stringify(r)}`).toBeCloseTo(LAND_TOP + 0.95, 1);
     } finally {
-      grid.logical.set(k1, was1);
-      grid.logical.set(k0, was0);
+      grid.set(k1, was1);
+      grid.set(k0, was0);
     }
   });
 
@@ -314,14 +335,14 @@ function digColumns(cols) {
   const undo = [];
   for (const key of new Set(cols.map(([x, z]) => `${Math.floor(x / CHUNK_SIZE)}_${Math.floor(z / CHUNK_SIZE)}`))) {
     const [cx, cz] = key.split('_').map(Number);
-    const was = grid.logical.get(key);
+    const was = grid.get(key);
     const b = was.slice();
     for (const [x, z] of cols) {
       if (Math.floor(x / CHUNK_SIZE) !== cx || Math.floor(z / CHUNK_SIZE) !== cz) continue;
       for (let y = 0; y < 40; y++) b[voxelIndex(x - cx * CHUNK_SIZE, y, z - cz * CHUNK_SIZE)] = 0;
     }
-    grid.logical.set(key, b);
-    undo.push(() => grid.logical.set(key, was));
+    grid.set(key, b);
+    undo.push(() => grid.set(key, was));
     mountChunk(key, b);
   }
   return () => undo.forEach((u) => u());
@@ -389,7 +410,7 @@ function placement() {
 function digSpawnCorner() {
   for (const key of ['-1_-1', '0_-1', '-1_0', '0_0']) {
     const [cx, cz] = key.split('_').map(Number);
-    const b = grid.logical.get(key).slice();
+    const b = grid.get(key).slice();
     for (const [x, z] of [[-1, -1], [0, -1], [-1, 0], [0, 0]]) {
       if (Math.floor(x / CHUNK_SIZE) !== cx || Math.floor(z / CHUNK_SIZE) !== cz) continue;
       for (let y = 0; y < 40; y++) b[voxelIndex(x - cx * CHUNK_SIZE, y, z - cz * CHUNK_SIZE)] = 0;
@@ -420,11 +441,11 @@ describe('the respawn over a spawn corner dug out of the world stands on the nea
  *  digSpawnCorner, which meshes from those voxels, builds it into the chunk's trimesh. Returns the undo for the voxels. */
 function raiseColumn(x, z) {
   const cx = Math.floor(x / CHUNK_SIZE), cz = Math.floor(z / CHUNK_SIZE), key = `${cx}_${cz}`;
-  const was = grid.logical.get(key);
+  const was = grid.get(key);
   const b = was.slice();
   b[voxelIndex(x - cx * CHUNK_SIZE, LAND_TOP, z - cz * CHUNK_SIZE)] = genCell(x, LAND_TOP - 1, z);
-  grid.logical.set(key, b);
-  return () => grid.logical.set(key, was);
+  grid.set(key, b);
+  return () => grid.set(key, was);
 }
 
 describe('the respawn over the dug corner stands the body\'s own capsule clear of every column it reaches', () => {
@@ -461,9 +482,9 @@ describe('the respawn over the dug corner stands the body\'s own capsule clear o
   });
 });
 
-/** Chunks meshed again from the voxels in `grid.logical`, as a React commit re-mounts them. */
+/** Chunks meshed again from the voxels in `grid`, as a React commit re-mounts them. */
 function remesh(keys) {
-  for (const key of keys) mountChunk(key, grid.logical.get(key));
+  for (const key of keys) mountChunk(key, grid.get(key));
 }
 
 describe('a capsule reaching sideways into rock, its centre and lowest point clear, is out of it within a second', () => {
@@ -471,10 +492,10 @@ describe('a capsule reaching sideways into rock, its centre and lowest point cle
     it(`${where}: the capsule 0.1 m into a column beside it is out within 1 s`, () => {
       standPlayer(hz);
       const z = 8, key = `${Math.floor(x0 / CHUNK_SIZE)}_0`;
-      const was = grid.logical.get(key);
+      const was = grid.get(key);
       const b = was.slice();
       for (const y of [LAND_TOP, LAND_TOP + 1]) b[voxelIndex(x0 - Math.floor(x0 / CHUNK_SIZE) * CHUNK_SIZE, y, z)] = genCell(x0, LAND_TOP - 1, z);
-      grid.logical.set(key, b);
+      grid.set(key, b);
       try {
         remesh([key]);
         const start = { x: x0 - BASE_CAPSULE.radius + 0.1, y: LAND_TOP + 0.95, z: z + 0.5 };
@@ -497,7 +518,7 @@ describe('a capsule reaching sideways into rock, its centre and lowest point cle
         expect(r.worst, `the capsule went back into the column after it was out ${JSON.stringify(r)}`).toBeLessThanOrEqual(TOL);
         expect(Math.hypot(r.end.x - start.x, r.end.z - start.z), `the body was moved far from where it stood ${JSON.stringify(r)}`).toBeLessThan(0.5);
       } finally {
-        grid.logical.set(key, was);
+        grid.set(key, was);
       }
     });
   }
@@ -526,10 +547,10 @@ describe('a block in the eye\'s cell under a roof stands the player clear in the
   it(`the body in the cave tunnel with a block in its eye's cell is stood clear in the tunnel within a second`, () => {
     standPlayer(hz);
     const x = -6, z = -10, key = '-1_-1';
-    const was = grid.logical.get(key);
+    const was = grid.get(key);
     const b = was.slice();
     b[voxelIndex(x + CHUNK_SIZE, LAND_TOP + 1, z + CHUNK_SIZE)] = genCell(x, LAND_TOP - 1, z);
-    grid.logical.set(key, b);
+    grid.set(key, b);
     try {
       remesh([key]);
       const start = { x: x + 0.5, y: LAND_TOP + 0.95, z: z + 0.5 };
@@ -552,7 +573,7 @@ describe('a block in the eye\'s cell under a roof stands the player clear in the
       expect(end.y + BASE_CAPSULE.halfHeight + BASE_CAPSULE.radius, `the player is not under the tunnel's roof ${JSON.stringify(r)}`).toBeLessThan(LAND_TOP + 2);
       expect([r.depth <= TOL, r.eyeIn], `the player went back into the block ${JSON.stringify(r)}`).toEqual([true, false]);
     } finally {
-      grid.logical.set(key, was);
+      grid.set(key, was);
     }
   });
 
@@ -567,14 +588,14 @@ describe('a block in the eye\'s cell with a pillar on each side: the player is n
     it(`${box}, from (x + ${ox}, z + ${oz}): the player boxed in is stood on the column's top through the block, never through a pillar`, () => {
       standPlayer(hz);
       const x = -5, z = 8, key = '-1_0';
-      const was = grid.logical.get(key);
+      const was = grid.get(key);
       const b = was.slice();
       const stone = genCell(x, LAND_TOP - 1, z);
       b[voxelIndex(x + CHUNK_SIZE, LAND_TOP + 1, z)] = stone;
       const pillars = [[x + 1, z], [x - 1, z], [x, z + 1], [x, z - 1]];
       for (const [px, pz] of pillars) for (let y = LAND_TOP; y < LAND_TOP + 3; y++) b[voxelIndex(px + CHUNK_SIZE, y, pz)] = stone;
       if (holed) b[voxelIndex(x + 1 + CHUNK_SIZE, LAND_TOP, z)] = AIR;
-      grid.logical.set(key, b);
+      grid.set(key, b);
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
       try {
         remesh([key]);
@@ -593,7 +614,7 @@ describe('a block in the eye\'s cell with a pillar on each side: the player is n
         expect(said[0], `the warning does not say the player went up through the rock ${JSON.stringify(r)}`).toMatch(/column's top, through the rock/);
         expect([r.depth <= TOL, r.eyeIn], `the player is in solid after the move ${JSON.stringify(r)}`).toEqual([true, false]);
       } finally {
-        grid.logical.set(key, was);
+        grid.set(key, was);
       }
     });
   }
