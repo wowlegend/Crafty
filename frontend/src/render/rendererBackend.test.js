@@ -47,16 +47,26 @@ describe('whether a real graphics card draws', () => {
     expect(never.requestAdapter).toHaveBeenCalledTimes(2);
   });
 
-  it('a page opened in the background, where a phone gives none, is not told that it has no card: it asks again once it is seen', async () => {
+  it('a page opened in the background, where a phone gives none, has its card and the device its programs are asked of once it is seen', async () => {
+    const device = { lost: new Promise(() => {}) }, card = { ...hardware, features: new Set(), requestDevice: vi.fn(async () => device) };
+    const requestAdapter = vi.fn(async () => (page.visibilityState === 'visible' ? card : null));
     page.visibilityState = 'hidden';
-    const requestAdapter = vi.fn(async () => (page.visibilityState === 'visible' ? hardware : null)), told = vi.fn();
-    void findCard({ requestAdapter }).then(told);
+    vi.stubGlobal('navigator', { gpu: { requestAdapter } });
+    // The page's first line (index.html).
+    window.__card = requestAdapter();
+    window.__device = window.__card.then((a) => a?.requestDevice());
+    vi.resetModules();
+    const { livingDevice } = await import('./pageDevice.ts'), { cardFound } = await import('./rendererBackend.ts');
+    const got = vi.fn();
+    void cardFound.then(got);
+    const ahead = livingDevice().then((d) => { got(d); return d; });
     await vi.advanceTimersByTimeAsync(60_000);
-    expect([told.mock.calls, requestAdapter.mock.calls.length]).toEqual([[], 1]);
+    expect([got.mock.calls.length, requestAdapter.mock.calls.length], 'told of no card before anybody looked').toEqual([0, 1]);
     page.visibilityState = 'visible';
     page.dispatchEvent(new Event('visibilitychange'));
     await vi.runAllTimersAsync();
-    expect([told.mock.calls, requestAdapter.mock.calls.length]).toEqual([[[true]], 2]);
+    expect([await cardFound, await ahead, await livingDevice()]).toEqual([true, device, device]);
+    expect(card.requestDevice, 'one card for all who come').toHaveBeenCalledTimes(1);
   });
 });
 
