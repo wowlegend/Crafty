@@ -1,0 +1,7 @@
+ok   title (1 s played in 8 s) {} {"steps":16}
+ok   first fight (34 s played in 10 s) {"weapon":"Hunting Spear"} {"steps":1023,"swings":20,"casts":11,"dodges":5,"roars":2,"jumps":4,"metres":152}
+ok   first errand (63 s played in 1 s) {"level":3,"coins":64,"at":"10","left":17} {"steps":103,"metres":14}
+       117s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (10 s played in 2 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Hunting Spear"} {"steps":294,"metres":53}
+  ... works, 45 s: 3269 steps, {"at":[22.7,54.7,-7.7],"health":"215/215","alive":true,"level":3,"coins":65,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   works (23 s played in 45 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":3,"broken":3} {"steps":685,"metres":29}
