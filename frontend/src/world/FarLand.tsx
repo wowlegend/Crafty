@@ -156,7 +156,8 @@ export function FarLand({ renderDistance }: { renderDistance: number }) {
   }, [step, forest, cut]);
   const range = useMemo(createFarRange, []);
   useEffect(() => () => range.dispose(), [range]);
-  const seen = useRef({ camera: new THREE.Matrix4(), projection: new THREE.Matrix4() });
+  /** What the patches were last picked for. */
+  const seen = useRef<{ camera: THREE.Matrix4; projection: THREE.Matrix4; draws: typeof draws | null }>({ camera: new THREE.Matrix4(), projection: new THREE.Matrix4(), draws: null });
 
   useEffect(() => () => { for (const d of Object.values(draws)) { d.mesh.geometry.dispose(); d.mesh.material.dispose(); } }, [draws]);
   useEffect(() => () => { source.worker.terminate(); cut.tex.dispose(); }, [source, cut]);
@@ -190,8 +191,8 @@ export function FarLand({ renderDistance }: { renderDistance: number }) {
     }
     const last = seen.current;
     camera.updateMatrixWorld();
-    if (!changed && last.camera.equals(camera.matrixWorld) && last.projection.equals(camera.projectionMatrix)) return;
-    last.camera.copy(camera.matrixWorld); last.projection.copy(camera.projectionMatrix);
+    if (!changed && last.draws === draws && last.camera.equals(camera.matrixWorld) && last.projection.equals(camera.projectionMatrix)) return;
+    last.camera.copy(camera.matrixWorld); last.projection.copy(camera.projectionMatrix); last.draws = draws;
     // A wider view than the camera's: the player may still turn it this frame, after this runs.
     _wide.copy(camera.projectionMatrix);
     _wide.elements[0] *= WIDER; _wide.elements[5] *= WIDER;
