@@ -5,7 +5,8 @@ import { useShallow } from 'zustand/react/shallow';
 import { settled } from '../../game/road.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { choicesNow } from '../../powers/book.ts';
-import { SPELL as SPELL_OF } from '../../powers/elements.ts';
+import { woken } from '../../powers/build.ts';
+import { COST, SPELL as SPELL_OF } from '../../powers/elements.ts';
 import { ELEMENTS, ELEMENT_LOOK } from '../powers/roster.ts';
 import { applyPanelWrites, panelWrites } from '../panelGroups.ts';
 import { onTap } from '../../input/touchTap.ts';
@@ -17,8 +18,6 @@ import { Icon, Key } from '../primitives/index.ts';
 import { Flame } from '../title/Flame.tsx';
 import { useHudMode } from '../hudLayout.ts';
 
-/** What each quick spell costs (powers/spells.ts COST). */
-const SPELL_COST = { fire: 10, frost: 8, storm: 12, void: 14 };
 const NUMBER_MS = 2600;
 const LOW = 0.3;
 
@@ -74,7 +73,7 @@ export const Elements = React.memo(function Elements({ keys }: { keys: boolean }
   const { open, owed, heart } = useGameStore(useShallow((s) => ({ open: s.runeBook.open, owed: choicesNow(s.runeBook, s.level), heart: s.runeBook.heart })));
   const calm = useGameStore(settled); // a new player's runes keep till the first night is over
   const inHand = useGameStore((s) => s.activeSpell);
-  const short = useGameStore((s) => ELEMENTS.filter((e) => (s.mana || 0) < SPELL_COST[e]).join());
+  const short = useGameStore((s) => (woken() ? '' : ELEMENTS.filter((e) => (s.mana || 0) < COST[e].quick).join())); // an awakened Heart casts for nothing
   const full = useGameStore((s) => (s.ember || 0) >= EMBER_MAX && !s.beastFormActive);
   const t = useT();
   const pad = usePad() !== null && keys;

@@ -18,13 +18,6 @@ export function PowersPanel({ onClose }: { onClose: () => void }) {
   useEffect(() => { act.offerRunes?.(); }, [act, book.owed.length]);
   const view = useMemo(() => viewOf(book, level), [book, level]);
   const offer = book.offer;
-  // 1 to 3 take one, as the cards say.
-  useEffect(() => {
-    if (!offer) return;
-    const key = (e: KeyboardEvent) => { const r = offer[Number(/^Digit([1-3])$/.exec(e.code)?.[1]) - 1]; if (r && !e.repeat && !e.metaKey && !e.ctrlKey) { e.stopImmediatePropagation(); act.takeRune?.(r); } };
-    window.addEventListener('keydown', key, true);
-    return () => window.removeEventListener('keydown', key, true);
-  }, [offer, act]);
   return (
     <>
       <HeartPage key={offer ? 'choosing' : 'page'} view={view} acts={{ wear: (p, r) => act.wearRune?.(p, r), wake: (h) => act.wearHeart?.(h) }} onClose={onClose} />

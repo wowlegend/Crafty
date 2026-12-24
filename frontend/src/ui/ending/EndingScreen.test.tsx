@@ -5,6 +5,9 @@ import { useGameStore } from '../../store/useGameStore.jsx';
 import { net, setNetRole } from '../../net/role.ts';
 import { setFriends } from '../../net/players.ts';
 import { MotionProvider } from '../MotionProvider.jsx';
+import { PadReader } from '../../input/gamepad.ts';
+import { setActive } from '../../input/inputState.ts';
+import { setPadHeld } from '../../input/pad.ts';
 import { EndingScreen, STILL_MS, TELLING_MS } from './EndingScreen.tsx';
 import { showEnding } from './ending.ts';
 
@@ -48,6 +51,24 @@ describe('a stray press loses nothing', () => {
     pass(STILL_MS);
     click('ending-stay');
     expect(up()).toBe(false);
+  });
+
+  it('so does a controller\'s A, pressed on and on as one gets past a film', () => {
+    const layout = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, width: 100, height: 100 } as DOMRect);
+    document.elementFromPoint = () => document.activeElement; // what is in hand can be reached
+    const reader = new PadReader(), pad = (on: boolean) => ({ id: 'Xbox', axes: [0, 0, 0, 0], buttons: [{ pressed: on, value: Number(on) }] }) as unknown as Gamepad;
+    const A = () => act(() => { for (const on of [true, false]) reader.read(pad(on), performance.now(), 0.016, S()); });
+    setActive(false);
+    act(() => reader.read(pad(false), 0, 0.016, S()));
+    setPadHeld('xbox');
+    open();
+    for (let t = 0; t < TELLING_MS + 3 * STILL_MS; t += 200) { A(); pass(200); }
+    expect(up()).toBe(true);
+    pass(STILL_MS);
+    A();
+    expect(up()).toBe(false);
+    setPadHeld(null);
+    layout.mockRestore();
   });
 
   it('Keep exploring has the focus, and Esc is Keep exploring: the pointer is asked for and the world is as it was', () => {

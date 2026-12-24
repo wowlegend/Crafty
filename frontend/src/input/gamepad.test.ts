@@ -121,6 +121,25 @@ describe('a menu', () => {
     const from = (i: number, way: 'up' | 'down' | 'left' | 'right') => { const rest = all.filter((_, k) => k !== i), n = nearest(all[i].r, way, rest); return n < 0 ? -1 : all.indexOf(rest[n]); };
     expect([from(0, 'right'), from(0, 'down'), from(3, 'left'), from(3, 'up'), from(3, 'down'), from(0, 'left')]).toEqual([1, 2, 2, 1, 4, -1]);
   });
+  it('A takes the page\'s main button in hand when the page itself has the focus, never its X, and presses it next', () => {
+    document.body.innerHTML = '<div role="dialog" tabindex="-1"><button class="counter-close">X</button><button id="look">Look</button><button id="buy" class="btn-primary">Buy</button></div>';
+    const box = document.querySelector<HTMLElement>('[role="dialog"]')!, buy = document.getElementById('buy') as HTMLButtonElement, clicks = vi.fn();
+    // No layout here: each control has a place of its own, and the page is all of it.
+    const layout = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) { const i = [...box.children].indexOf(this); return (i < 0 ? { left: 0, top: 0, width: 900, height: 900 } : { left: 10, top: 10 + i * 50, width: 90, height: 40 }) as DOMRect; });
+    document.elementFromPoint = (_, y) => box.children[Math.floor((y - 10) / 50)] ?? box;
+    box.addEventListener('click', (e) => clicks((e.target as Element).id));
+    box.focus();
+    setActive(false); read(); setPadHeld('xbox');
+    read([B.south]); read();
+    expect(document.activeElement).toBe(buy);
+    expect(clicks).not.toHaveBeenCalled();
+    read([B.south]); read();
+    expect(clicks.mock.calls).toEqual([['buy']]);
+    buy.disabled = true; buy.blur();
+    read([B.south]); read();
+    expect((document.activeElement as HTMLElement).id).toBe('look');
+    layout.mockRestore();
+  });
   it('B goes back', () => { setActive(false); read(); setPadHeld('xbox'); read([B.east]); expect(heard()).toBe('+Escape -Escape'); });
 });
 

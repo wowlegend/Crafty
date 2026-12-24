@@ -60,7 +60,7 @@ for (const { name, touch, sizes } of HANDS) {
         const s = window.useGameStore.getState();
         s.triggerHitstop(900000); // the world stands still
         const bag = Object.fromEntries([...blocks, ...items].map((n, i) => [n, 1 + (i * 37) % 120]));
-        window.useGameStore.setState({ gameStarted: true, coins: 12345, inventory: { ...s.inventory, blocks: { ...s.inventory.blocks, ...bag } },
+        window.useGameStore.setState({ gameStarted: true, coins: 12345, inventory: { ...s.inventory, blocks: { ...s.inventory.blocks, ...bag } }, weaponTemper: { 'Giant Everfrost': 3 },
           chests: new Map([['0_0_0', { inventory: bag, name: 'Wooden Chest' }]]) });
       }, { items: Object.values(ITEMS).map((i) => i.name), blocks: HOTBAR_BLOCKS });
 
@@ -96,6 +96,7 @@ for (const { name, touch, sizes } of HANDS) {
             if (f === 'showForge') s.setSelectedVillager({ id: 'e2e', type: 'villager', role: 'blacksmith', position: [at.x, at.y, at.z] });
             s[`set${f[0].toUpperCase()}${f.slice(1)}`](true);
           }, flag);
+          if (flag === 'showInventory') await page.locator('[data-item="Giant Everfrost"]').focus(); // looked at: the longest card there is, and its button
           await read(screen, lang);
           // Out by the X, pressed as this player presses.
           const x = page.locator(X).last();

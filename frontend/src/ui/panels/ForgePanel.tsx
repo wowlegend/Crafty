@@ -1,7 +1,8 @@
-import React, { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import React, { useState, type MouseEvent, type ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import type { GameState } from '../../store/gameState.ts';
+import { ownPress } from '../../input/ownPress.ts';
 import { useGameSounds } from '../../audio/SoundManager.jsx';
 import { Button, Icon, Panel, RarityPips, Slot } from '../primitives/index.ts';
 import { useT, type Say } from '../../i18n/i18n.ts';
@@ -22,16 +23,8 @@ import { ItemIcon } from './itemUi.tsx';
 // right the one looked at: what it changes, what it costs beside what the player holds, and the hammer. A thing the player
 // cannot pay for is still pressable, so the press says what is short; game/forge.js decides what is listed and spent.
 
-/**
- * How long a row's Buy rests, disabled where the player sees it, after a purchase on that row. A bought blade or
- * relic tier is replaced on the spot by the line's next offer, so the second click of a double press would buy that
- * too; the two clicks of a double press fall inside the system's double-click time, which defaults to 500 ms on
- * Windows (SetDoubleClickTime), and a rest no longer than that leaves deliberate repeat purchases of goods unhurried.
- */
-const BUY_REPEAT_MS = 500;
-
-// A row as the rest counts it: the weapon and relic lines are one row each whatever they offer, each armour slot one
-// row, each good its own.
+// The row that is looked at: the weapon and relic lines are one row each whatever they offer, each armour slot one row,
+// each good its own.
 const rowOf = (offer: Offer) => (offer.line === 'goods' ? offer.id : offer.line === 'armour' ? `armour:${offer.slot}` : offer.line);
 
 function offerLine(t: Say, offer: Offer) {
@@ -71,7 +64,7 @@ function OfferRow({ offer, state, on, onLook }: { offer: Offer; state: Buyer; on
 
 /** The offer looked at. Keyed by the offer where it is drawn, so a bought tier's button leaves with it and cannot buy the
  *  offer that took its place. */
-function OfferLook({ offer, state, resting, onBuy }: { offer: Offer; state: Buyer & Pick<GameState, 'equipment'>; resting: boolean; onBuy: (offer: Offer) => void }) {
+function OfferLook({ offer, state, onBuy }: { offer: Offer; state: Buyer & Pick<GameState, 'equipment'>; onBuy: (offer: Offer) => void }) {
   const t = useT();
   const parts = priceParts(state, offer);
   const pays = parts.every((p) => p.have >= p.need);
@@ -79,7 +72,7 @@ function OfferLook({ offer, state, resting, onBuy }: { offer: Offer; state: Buye
   const foot = <>
     <p className="look-text text-text-muted">{offerLine(t, offer)}</p>
     <div className="prices">{parts.map((p) => <PricePart key={p.item} {...p} testId={`forge-price-${offer.id}-${p.item}`} />)}</div>
-    <Button variant={pays ? 'primary' : 'secondary'} size="lg" className="w-full" aria-label={`${t('forge.buy')}: ${offerLine(t, offer)}`} data-testid={`forge-buy-${offer.id}`} disabled={resting}
+    <Button variant={pays ? 'primary' : 'secondary'} size="lg" className="w-full" aria-label={`${t('forge.buy')}: ${offerLine(t, offer)}`} data-testid={`forge-buy-${offer.id}`} {...ownPress(`forge ${offer.id}`)}
       onMouseDown={keepFocus} onClick={() => onBuy(offer)}><Icon name="hammer" size={22} />{t(offer.line === 'relic' ? 'forge.doTemper' : 'forge.doForge')}</Button>
   </>;
   if (offer.line !== 'relic') return <ItemLook name={offer.give} equipment={state.equipment}>{foot}</ItemLook>;
@@ -114,6 +107,7 @@ function GiantLook({ offer, onForge }: { offer: Forging; onForge: (offer: Forgin
   const [asking, setAsking] = useState(false);
   const rarity = weaponByName(offer.name)?.rarity ?? 'common';
   const name = itemName(t, offer.name);
+  const forges = `${offer.kind} ${offer.giant} ${offer.temper}`;
   return (
     <Panel variant="base" className="look" data-testid="forge-giant-look">
       <div className={`look-art text-rarity-${rarity}`}><ItemIcon itemName={offer.giant} size={110} /></div>
@@ -122,8 +116,8 @@ function GiantLook({ offer, onForge }: { offer: Forging; onForge: (offer: Forgin
       <WeaponLines name={offer.giant} temper={offer.temper} className="look-text" />
       <p className="look-text text-text-muted">{t(offer.kind === 'giant' ? 'forge.giantMake' : 'forge.giantTemper', { name, giant: itemName(t, offer.giant), n: offer.temper, max: TEMPER_MAX })} {offer.kind === 'giant' && t(rarity === 'mythic' ? 'forge.giantGainMythic' : 'forge.giantGain')}</p>
       {asking
-        ? <div className="look-ask" data-testid="forge-giant-ask"><p>{t('forge.giantHeld', { name })}</p><Button variant="secondary" onClick={() => setAsking(false)}>{t('forge.no')}</Button><Button onClick={() => onForge(offer)} data-testid="forge-giant-yes">{t('forge.yes')}</Button></div>
-        : <Button size="lg" className="w-full" onMouseDown={keepFocus} onClick={() => (offer.usesHeld ? setAsking(true) : onForge(offer))} data-testid={`forge-giant-buy-${offer.name}`}><Icon name="hammer" size={22} />{t('forge.forgeIt')}</Button>}
+        ? <div className="look-ask" data-testid="forge-giant-ask"><p>{t('forge.giantHeld', { name })}</p><Button variant="secondary" onClick={() => setAsking(false)}>{t('forge.no')}</Button><Button onClick={() => onForge(offer)} data-testid="forge-giant-yes" {...ownPress(`yes, ${forges}`)}>{t('forge.yes')}</Button></div>
+        : <Button size="lg" className="w-full" onMouseDown={keepFocus} onClick={() => (offer.usesHeld ? setAsking(true) : onForge(offer))} data-testid={`forge-giant-buy-${offer.name}`} {...ownPress(forges)}><Icon name="hammer" size={22} />{t('forge.forgeIt')}</Button>}
     </Panel>
   );
 }
@@ -139,19 +133,6 @@ export const ForgePanel = React.memo(({ onClose }: { onClose: () => void }) => {
   const { playCraft } = useGameSounds();
   const [said, setSaid] = useState<Said | null>(null);
   const [look, setLook] = useState<string | null>(null);
-  const [resting, setResting] = useState<ReadonlySet<string>>(() => new Set());
-  const restTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
-  useEffect(() => {
-    const timers = restTimers.current;
-    return () => { for (const id of timers.values()) clearTimeout(id); };
-  }, []);
-  const rest = (row: string) => {
-    setResting((s) => new Set(s).add(row));
-    restTimers.current.set(row, setTimeout(() => {
-      restTimers.current.delete(row);
-      setResting((s) => { const next = new Set(s); next.delete(row); return next; });
-    }, BUY_REPEAT_MS));
-  };
 
   const offers = forgeOffers(state);
   const of = (line: Offer['line']) => offers.filter((o) => o.line === line);
@@ -165,7 +146,6 @@ export const ForgePanel = React.memo(({ onClose }: { onClose: () => void }) => {
     const r = state.buyForgeOffer(offer);
     const n = (said?.n ?? 0) + 1;
     if (r.ok) {
-      rest(rowOf(offer));
       setLook(rowOf(offer));
       playCraft?.();
       setSaid({ n, ok: true, text: t('forge.bought', { give: itemName(t, offer.give) }) });
@@ -202,7 +182,7 @@ export const ForgePanel = React.memo(({ onClose }: { onClose: () => void }) => {
       </div>
       <div className="menu-scroll counter-look" data-testid="forge-look">
         {giant ? <GiantLook key={`${giant.name}${giant.kind}${giant.temper}`} offer={giant} onForge={onForge} />
-          : shown && <OfferLook key={shown.id} offer={shown} state={state} resting={resting.has(rowOf(shown))} onBuy={onBuy} />}
+          : shown && <OfferLook key={shown.id} offer={shown} state={state} onBuy={onBuy} />}
       </div>
     </Counter>
   );
