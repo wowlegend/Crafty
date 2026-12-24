@@ -19,7 +19,7 @@ beforeEach(() => {
   setActive(true);
   read();
 });
-afterEach(() => { for (const t of ['keydown', 'keyup', 'mousedown', 'mouseup']) window.removeEventListener(t, hear); reader.letGo(); resetInput(); setPadHeld(null); padPlay.look = padPlay.heavy = null; document.body.innerHTML = ''; });
+afterEach(() => { for (const t of ['keydown', 'keyup', 'mousedown', 'mouseup']) window.removeEventListener(t, hear); reader.letGo(); resetInput(); setPadHeld(null); useGameStore.setState({ missionShot: null }); padPlay.look = padPlay.heavy = null; document.body.innerHTML = ''; });
 
 describe('in play', () => {
   it('a button is its key, for as long as it is held', () => {
@@ -59,6 +59,16 @@ describe('in play', () => {
     expect(getInput()).toMatchObject({ moveF: true, stick: { x: 0, y: 1 } });
     read([], [0, -1, 0, 0]); setActive(false); read(); // its own walk does end with a panel
     expect(getInput().stick).toBeNull();
+  });
+  it('A, B or Start ends a filmed moment, and that press does nothing in the game it comes back to', () => {
+    for (const button of [B.south, B.east, B.start]) {
+      useGameStore.setState({ missionShot: { at: 0, cuts: [] } });
+      read(); read([button]);
+      expect(heard(), `button ${button}`).toBe('+Space -Space');
+      useGameStore.setState({ missionShot: null }); // what the film does with it (missions/ShotView.tsx)
+      read([button]); read([button]); read();
+      expect(heard(), `button ${button}, the film over`).toBe('');
+    }
   });
   it('lets everything go when a panel comes up, and what is still held then does nothing there', () => {
     document.body.innerHTML = '<button>x</button>';
