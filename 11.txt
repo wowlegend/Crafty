@@ -1,0 +1,7 @@
+ok   title (1 s played in 5 s) {} {"steps":17}
+  ... dragon, 45 s: 638 steps, {"at":[20.2,58.4,446.9],"health":"385/385","alive":true,"level":10,"coins":2566,"day":true,"night":4,"story":{"index":4,"accepted":true,"done":true},"missionHere":"pup","goal":null,"record":{"heard":true,"seen":true,"found":true,"pack":true,"pet":true,"done":true,"way":7,"calm":3},"foes":[],"panel":[]}
+  ... dragon, 90 s: 1953 steps, {"at":[426.2,34.3,607.4],"health":"385/385","alive":true,"level":10,"coins":2566,"day":true,"night":4,"story":{"index":4,"accepted":true,"done":true},"missionHere":null,"foes":[],"panel":[]}
+  ... dragon, 135 s: 3452 steps, {"at":[709.4,47.4,718.2],"health":"385/385","alive":true,"level":10,"coins":2569,"day":true,"night":4,"story":{"index":4,"accepted":true,"done":true},"missionHere":null,"foes":["dragon 3.7 m"],"panel":[]}
+ok   dragon (119 s played in 143 s) {"tries":1,"level":10,"weapon":"Iron Sword"} {"steps":3599,"swings":26,"casts":11,"dodges":3,"heavies":1,"roars":1,"jumps":5,"metres":1177}
+
+robot (touch, dice 11): 2 of 2 legs, 2 min of play in 2.5 min

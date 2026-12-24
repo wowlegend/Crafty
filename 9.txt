@@ -1,0 +1,7 @@
+ok   title (1 s played in 4 s) {} {"steps":23}
+  ... dragon, 45 s: 562 steps, {"at":[-2.3,55.9,438.3],"health":"385/385","alive":true,"level":10,"coins":2566,"day":true,"night":4,"story":{"index":4,"accepted":true,"done":true},"missionHere":"pup","goal":null,"record":{"heard":true,"seen":true,"found":true,"pack":true,"pet":true,"done":true,"way":7,"calm":3},"foes":[],"panel":[]}
+  ... dragon, 90 s: 2391 steps, {"at":[438.6,57.7,627.1],"health":"385/385","alive":true,"level":10,"coins":2587,"day":true,"night":4,"story":{"index":4,"accepted":true,"done":true},"missionHere":null,"foes":["moss_brute 3.8 m"],"panel":[]}
+ok   dragon (121 s played in 119 s) {"tries":1,"level":10,"weapon":"Iron Sword"} {"steps":3674,"swings":56,"casts":11,"dodges":4,"heavies":2,"roars":2,"jumps":8,"metres":1159}
+       28s a blow dug the ground, at a duskhound 2.3 m off, -1.1 m up, with 57 left
+
+robot (touch, dice 9): 2 of 2 legs, 2 min of play in 2.0 min

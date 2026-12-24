@@ -1,0 +1,40 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 3,
+ "reached": 1,
+ "of": 2,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.561,
+   "real": 9.798800000000004,
+   "did": {
+    "steps": 17
+   },
+   "said": []
+  },
+  {
+   "name": "dragon",
+   "ok": false,
+   "error": "walking to the Blight Heart (725, 725), no nearer than 715.3 m for 100 s and 3 ways round | {\"at\":[57.5,52.7,467.8],\"health\":\"385/385\",\"alive\":true,\"level\":10,\"coins\":2578,\"day\":true,\"night\":4,\"story\":{\"index\":4,\"accepted\":true,\"done\":true},\"missionHere\":\"pup\",\"goal\":null,\"record\":{\"heard\":true,\"seen\":true,\"found\":true,\"pack\":true,\"pet\":true,\"done\":true,\"way\":7,\"calm\":3},\"foes\":[],\"panel\":[]}",
+   "out": null,
+   "game": 135.333,
+   "real": 187.5483,
+   "did": {
+    "steps": 4101,
+    "swings": 11,
+    "casts": 4,
+    "dodges": 1,
+    "roars": 1,
+    "jumps": 31,
+    "metres": 300
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/3/dragon-touch.jpg"
+  }
+ ],
+ "turned": []
+}
