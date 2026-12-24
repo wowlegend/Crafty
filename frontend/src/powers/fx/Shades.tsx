@@ -1,9 +1,9 @@
 // Shades.tsx: a likeness of the player made of light, for as long as a rune needs one: it stands, strikes or casts, and is gone. The body is
-// the one friends wear (net/ui/heroBody.tsx), drawn as light alone.
+// the one friends wear (render/heroBody.tsx), drawn as light alone.
 import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
-import { BONES, HIP_M, makeHero, useHero } from '../../net/ui/heroBody.tsx';
+import { BONES, HIP_M, makeHero, useHero } from '../../render/heroBody.tsx';
 import { useOwnHero } from '../../game/heroes.ts';
 import { worldNow } from '../../game/worldClock.ts';
 import { TINT } from './draw.ts';

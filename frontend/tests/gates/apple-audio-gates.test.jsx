@@ -4,9 +4,9 @@ import { createElement } from 'react';
 import { render, act, cleanup, screen } from '@testing-library/react';
 import { installIosDocument } from '../_support/iosDocument.js';
 import { whenLoaded } from '../_support/whenLoaded.js';
-import { SoundProvider, useSounds } from '../../src/SoundManager';
+import { SoundProvider, useSounds } from '../../src/audio/SoundManager';
 import MusicPlayer from '../../src/ui/MusicPlayer';
-import { MenuSystem } from '../../src/MenuSystem.jsx';
+import { MenuSystem } from '../../src/ui/MenuSystem.jsx';
 import { useGameStore } from '../../src/store/useGameStore';
 import { FROZEN_CLOCK_MS } from '../../src/audio/audioRecovery.js';
 

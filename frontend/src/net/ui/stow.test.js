@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { Stow } from './stow.ts';
+import { Stow } from '../../render/stow.ts';
 
 function body() {
   const root = new THREE.Object3D(), chest = new THREE.Object3D(), hand = (x) => { const h = new THREE.Object3D(), fist = new THREE.Object3D(); h.position.set(x, 0, 0); fist.quaternion.set(0, 0.6, 0, 0.8); h.add(fist); chest.add(h); return fist; };

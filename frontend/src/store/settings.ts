@@ -2,7 +2,7 @@
 // have been shown of the controls.
 import { motionIntensity } from '../game/a11y.ts';
 import { loadZhStrings, zhStringsLoaded } from '../i18n/strings.ts';
-import { readControlsCardDone, readControlsSeen, writeControlsCardDone, writeControlsSeen } from '../ui/controlsSeen.ts';
+import { readControlsCardDone, readControlsSeen, writeControlsCardDone, writeControlsSeen } from '../game/controlsSeen.ts';
 import type { GetState, SetState, Slice } from './gameState.ts';
 
 // The locale last asked for: a flip to Chinese waits for its lines, and a flip back meanwhile must win.

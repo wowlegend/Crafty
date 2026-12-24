@@ -10,7 +10,6 @@ export type Tint = Element | 'steel' | 'dust';
 export const TINTS = ['fire', 'frost', 'storm', 'void', 'water', 'steel', 'dust'] as const satisfies readonly Tint[];
 export const CAST = ['fire', 'frost', 'storm', 'void'] as const;
 export type Cast = (typeof CAST)[number];
-export const isCast = (v: unknown): v is Cast => CAST.includes(v as Cast);
 
 /** What damageMob calls a blow of it (GameMethods DAMAGE_KINDS). */
 export const KIND: Readonly<Record<Tint, DamageKind>> = Object.freeze({ steel: 'physical', dust: 'physical', fire: 'fireball', frost: 'iceball', storm: 'lightning', void: 'arcane', water: 'physical' });

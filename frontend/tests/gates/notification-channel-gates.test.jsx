@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act, render, screen, cleanup } from '@testing-library/react';
-import { useQuestSystem } from '../../src/QuestSystem.jsx';
+import { useQuestSystem } from '../../src/quests/useQuestSystem.js';
 import { NotificationStack } from '../../src/ui/hud/News.jsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { TOAST_MS } from '../../src/ui/notifications.js';
@@ -38,7 +38,7 @@ describe('the notification channel', () => {
   });
 
   it('different news inside the window both show, and a plain-text denial repeated at once shows twice', () => {
-    // A denial (ui/denyToast.js) is plain text and answers each press; dropping the second would refuse a press in silence.
+    // A denial (store/denyToast.js) is plain text and answers each press; dropping the second would refuse a press in silence.
     const { result } = renderHook(() => useQuestSystem());
     act(() => {
       useGameStore.getState().addNotification('notice.dusk', 'warn');

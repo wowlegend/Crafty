@@ -7,7 +7,7 @@ const SRC = new URL('..', import.meta.url).pathname;
 /** Every file that calls registerVoices, with the voices of the file it imports them from. */
 const registered = globSync('**/*.{js,jsx,ts,tsx}', { cwd: SRC }).filter((f) => !f.includes('.test.')).flatMap((f) => {
   const text = readFileSync(SRC + f, 'utf8');
-  if (!/\bregisterVoices\(/.test(text) || f.startsWith('SoundManager')) return [];
+  if (!/\bregisterVoices\(/.test(text) || f.startsWith('audio/SoundManager')) return [];
   return [...text.matchAll(/import \{[^}]*VOICES[^}]*\} from '([^']+)'/g)].map((m) => new URL(m[1], `file://${SRC}${f}`).pathname);
 });
 

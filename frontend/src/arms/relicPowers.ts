@@ -10,7 +10,7 @@ import { GameMethods } from '../GameMethods.ts';
 import { mobsQuery } from '../ecs/world.ts';
 import { EVENTS, on } from '../game/eventBus.ts';
 import { isHostile } from '../combat/targeting.ts';
-import { playerBlow as blow } from '../utils/combat.js';
+import { playerBlow as blow } from '../combat/damage.js';
 import { freezeMob } from '../game/frost.ts';
 import { bodyRadius, slideMob } from '../game/mobSlide.ts';
 import { worldNow } from '../game/worldClock.ts';

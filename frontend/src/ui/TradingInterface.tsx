@@ -2,7 +2,7 @@ import React, { useState, type ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useGameStore } from '../store/useGameStore.jsx';
 import type { GameState } from '../store/gameState.ts';
-import { useGameSounds } from '../SoundManager.jsx';
+import { useGameSounds } from '../audio/SoundManager.jsx';
 import { Button, RarityPips, Slot, Coin } from './primitives/index.ts';
 import { useT } from '../i18n/i18n.ts';
 import { getItemRarity, type ItemName } from '../data/items.ts';

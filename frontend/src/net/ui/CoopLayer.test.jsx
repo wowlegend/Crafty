@@ -7,11 +7,11 @@ import * as THREE from 'three';
 
 const device = vi.hoisted(() => ({ touch: false }));
 vi.mock('../../input/touchDevice', async (orig) => ({ ...(await orig()), isTouchDevice: () => device.touch, isTouchUIMode: () => device.touch }));
-vi.mock('../../SoundManager', () => ({ useGameSounds: () => ({ playUIOpen() {} }) }));
+vi.mock('../../audio/SoundManager', () => ({ useGameSounds: () => ({ playUIOpen() {} }) }));
 const pointed = vi.hoisted(() => []);
 vi.mock('../session.js', async (orig) => ({ ...(await orig()), ping: (place) => pointed.push(place) }));
 const { useGameStore } = await import('../../store/useGameStore');
-const { useInputManager } = await import('../../InputManager.jsx');
+const { useInputManager } = await import('../../input/InputManager.jsx');
 const { setActive } = await import('../../input/inputState');
 const { GameMethods } = await import('../../GameMethods');
 const { useCoop } = await import('../session.js');

@@ -2,7 +2,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { questMatches } from '../../src/game/questMatch';
-import { useQuestSystem } from '../../src/QuestSystem';
+import { useQuestSystem } from '../../src/quests/useQuestSystem';
 import { useGameStore } from '../../src/store/useGameStore';
 import { emitMobKill } from '../../src/game/mobKillBus';
 

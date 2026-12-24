@@ -9,14 +9,14 @@ import { render, act, cleanup, fireEvent, screen } from '@testing-library/react'
 const said = vi.hoisted(() => ({ now: [] }));
 vi.mock('../../src/input/touchDevice', async (orig) => ({ ...(await orig()), isTouchDevice: () => false, isTouchUIMode: () => false }));
 vi.mock('../../src/GameScene', () => ({ GameScene: () => null }));
-vi.mock('../../src/HUD', () => ({ HUD: ({ isPointerLocked, questSystem }) => {
+vi.mock('../../src/ui/HUD', () => ({ HUD: ({ isPointerLocked, questSystem }) => {
   said.now = isPointerLocked ? questSystem.notifications.map((n) => n.key || n.text) : [];
   return null;
 } }));
 vi.mock('../../src/ui/DebugOverlay', () => ({ DebugOverlay: () => null }));
 vi.mock('../../src/devtest/PerfProbeRunner', () => ({ PerfProbeRunner: () => null }));
 vi.mock('../../src/devtest/devBridge.js', () => ({ installDevBridge: () => {} }));
-vi.mock('../../src/SoundManager', () => ({
+vi.mock('../../src/audio/SoundManager', () => ({
   SoundProvider: ({ children }) => children,
   useSounds: () => ({ musicEnabled: false, playBackgroundMusic: () => {}, resumeAudio: () => {} }),
   useGameSounds: () => ({ playAttack: () => {}, playSwing: () => {}, playHit: () => {}, playDefeat: () => {} }),
@@ -29,7 +29,7 @@ beforeAll(async () => {
   ({ useGameStore } = await import('../../src/store/useGameStore'));
   ({ setActive } = await import('../../src/input/inputState'));
   App = (await import('../../src/App.jsx')).default;
-  await import('../../src/HUD');
+  await import('../../src/ui/HUD');
   await (await import('../../src/ui/panels/lazyPanels.js')).loadPanels();
 }, 60000);
 beforeEach(() => {

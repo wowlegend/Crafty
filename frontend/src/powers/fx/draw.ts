@@ -335,10 +335,14 @@ export function makeFx(looks: Looks) {
     const at = e.position, r = bodyRadius(e), h = heightOf(e), y = at.y - 0.5, size = sizeOf(e);
     const t = now / 1000;
     if (burning(e, now) && e.type !== 'emberhusk') {
-      const n = 4 + size, heat = Math.min(1, ((e.burnUntil ?? now) - now) / 700);
+      // Small tongues all over it, from its feet to its shoulders: tall behind it, low and clear of it on the side one sees, so that it is a body on
+      // fire and not a fire.
+      const n = 8 + 2 * size, heat = Math.min(1, ((e.burnUntil ?? now) - now) / 700);
+      const lx = eye.x - at.x, lz = eye.z - at.z, ln = Math.hypot(lx, lz) || 1;
       for (let i = 0; i < n; i++) {
-        const a = (i / n) * TAU + e.id * 1.7, s = h1(e.id * 3 + i);
-        flame(at.x + Math.cos(a) * r * 0.6, y + h * (i % 2 ? 0.34 + 0.2 * s : 0.02), at.z + Math.sin(a) * r * 0.6, r * (1.1 + s * 0.6) * (0.9 + 0.14 * size), h * (0.6 + 0.34 * s) * (0.84 + 0.16 * size), heat * (0.75 + 0.25 * s), s + e.id * 0.13);
+        const a = (i / n) * TAU + e.id * 1.7, s = h1(e.id * 3 + i), c = Math.cos(a), z = Math.sin(a), near = (c * lx + z * lz) / ln > 0.15;
+        const up = near ? (i % 2 ? 0.26 : 0) : [0, 0.36, 0.62][i % 3], R = r * (near ? 0.95 : 0.6);
+        flame(at.x + c * R, y + h * (up + 0.08 * s) - 0.04, at.z + z * R, r * (0.75 + 0.5 * s), h * (0.4 + 0.26 * s) * (near ? 0.62 : 1), heat * (0.75 + 0.25 * s), s + e.id * 0.13);
       }
       if (chance(16 + 8 * size, dt)) mote(MOTE.ember, at.x + rand(-r, r), y + rand(0.2, h), at.z + rand(-r, r), rand(-0.5, 0.5), rand(1, 2.6), rand(-0.5, 0.5), TINT.fire.glow, rand(0.05, 0.1), rand(0.7, 1.6), -0.8, 0.5);
       if (chance(7, dt)) mote(MOTE.puff, at.x + rand(-r, r) * 0.5, y + h * 0.95, at.z + rand(-r, r) * 0.5, rand(-0.3, 0.3), rand(0.9, 1.6), rand(-0.3, 0.3), SMOKE, rand(0.7, 1.2) * (0.6 + r), rand(0.9, 1.7), -0.5, 0.4);
