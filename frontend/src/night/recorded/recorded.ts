@@ -8,7 +8,7 @@ import type { Line } from '../../i18n/i18n.ts';
 
 const FILES = import.meta.glob<string>('./opening-*.mp4', { query: '?url', import: 'default', eager: true });
 /** The smaller first, for whoever can draw it. */
-const KINDS = [['av1', 'video/mp4; codecs="av01.0.09M.08, opus"'], ['avc', 'video/mp4; codecs="avc1.640028, mp4a.40.2"']] as const;
+const KINDS = [['av1', 'video/mp4; codecs="av01.0.09M.08, opus"'], ['avc', 'video/mp4; codecs="avc1.64002A, mp4a.40.2"']] as const;
 /** Each cut's seconds (night/opening.ts), and its line. The last line stands as long as the last picture. */
 export const CUTS: readonly { from: number; to: number; line: Line }[] = [
   { from: 0, to: 3.3, line: 'story.open.ring' }, { from: 3.3, to: 7, line: 'story.open.dragon' }, { from: 7, to: 9.8, line: 'story.open.fire' },
