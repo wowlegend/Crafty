@@ -32,6 +32,10 @@ html[data-shot] body::before, html[data-shot] body::after {
   animation: shot-bar 320ms ease-out both;
 }
 html[data-shot] body::before { top: 0; transform-origin: top; }
+html[data-shot] body[data-shot-skip]::before {
+  content: attr(data-shot-skip); display: grid; place-content: center end; padding-right: max(22px, env(safe-area-inset-right));
+  font-size: 15px; font-weight: 600; color: rgb(255 248 233 / 0.85);
+}
 html[data-shot] body::after { bottom: 0; transform-origin: bottom; }
 html[data-shot] body[data-shot-title]::after {
   content: attr(data-shot-title); height: 16vh; background: linear-gradient(transparent, #000 44%); display: grid; place-content: center; text-align: center; padding: 0 20px; text-wrap: balance;

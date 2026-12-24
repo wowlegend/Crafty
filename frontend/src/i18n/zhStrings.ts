@@ -125,6 +125,8 @@ export const ZH_STRINGS: Readonly<Record<BootLine, string>> = {
 
   'ui.respawn': '重生',
   'overlay.deathLine': '炉火还需要它的守火人。',
+  'notice.formEnding': '变身快要结束了',
+  'overlay.fellBy': '倒在了{who}手下',
   'overlay.fellGreat': '现在你知道它怎么出手了。你什么都没丢，药瓶也满了。', 'overlay.fellAgain': '它快被你磨累了：出手比刚才轻了。药瓶也满了。',
   'ending.unloaded': '你通关了 Crafty！这片边境属于你，一切都会保留。继续探索吧。',
   'panel.questLog': '任务日志',

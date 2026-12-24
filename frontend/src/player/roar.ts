@@ -19,6 +19,9 @@ import type { Frame, Self } from './self.ts';
 /** A stinger repeats no sooner than this. */
 const MOTIF_COOLDOWN_SEC = 10;
 let lastMotif = -Infinity;
+/** So long before a form ends they are told, so that nobody on wings falls out of the sky with no word of it; and the form that was told of. */
+const ENDING_SEC = 4.5;
+let toldOf = -Infinity;
 
 /**
  * The roar, held. It is stepped while the player is dead as well, so that a charge in flight ends there and does not go off as they
@@ -29,6 +32,7 @@ export function stepRoar(p: Self, f: Frame) {
   const roarEdge = roar && !p.prevRoar;
   p.prevRoar = roar;
   const st = useGameStore.getState();
+  const lasts = FORM_DURATION_SEC + wornAdds(st, 'roarSec'); // Ember Fang
   const { sm, action } = decideTransform(p.roar, {
     isBeast: st.beastFormActive,
     roar,
@@ -38,10 +42,14 @@ export function stepRoar(p: Self, f: Frame) {
     now: f.verbNow,
     canEnter: !riding() && !GameMethods.ship?.aboard(),
     canPay: canAfford(st.ember, ROAR_COST), // read this frame, so the spend below is covered
-    formDurationSec: FORM_DURATION_SEC + wornAdds(st, 'roarSec'), // Ember Fang
+    formDurationSec: lasts,
   });
   p.roar = sm;
   if (!sm.charging) p.roarAsked = false;
+  if (st.beastFormActive && toldOf !== sm.activeSince && f.verbNow - sm.activeSince > lasts - ENDING_SEC) {
+    toldOf = sm.activeSince;
+    st.addNotification?.('notice.formEnding', 'warning');
+  }
   if (action === 'startCharge') {
     // The camera draws back round the way they look now, so the mouse does not shake it.
     const way = new THREE.Vector3();

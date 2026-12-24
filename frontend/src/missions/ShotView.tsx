@@ -8,6 +8,9 @@ import { worldNow } from '../game/worldClock.js';
 import { cutAt, endShot, HOLD_MS } from './shot.ts';
 
 const PASSES = new Set(['Space', 'Enter', 'Escape']);
+/** A film that comes in the middle of a fight is met by a hand that is still striking: a click or a tap says how to end it, and the next within so
+ *  long does. (A player lost the end of a boss fight to their own sword, 24 Dec 2026.) */
+const AGAIN_MS = 2600;
 
 export function Shot() {
   const shot = useGameStore((s) => s.missionShot);
@@ -16,8 +19,16 @@ export function Shot() {
     const root = document.documentElement, body = document.body;
     root.dataset.shot = '1';
     const from = performance.now();
+    let asked = -Infinity;
     const skip = (e: Event) => {
-      if (performance.now() - from <= HOLD_MS) return;
+      const now = performance.now();
+      if (now - from <= HOLD_MS) return;
+      if (e.type !== 'keydown' && now - asked > AGAIN_MS) {
+        asked = now;
+        body.dataset.shotSkip = t(e.type === 'touchstart' ? 'mission.shot.tap' : 'mission.shot.click');
+        if (e.type !== 'touchstart') e.stopImmediatePropagation();
+        return;
+      }
       // A click or a key is the film's alone: the sword and the legs are live again as it ends, and would act on the same
       // press. A finger goes on to the stick it came down on.
       if (e.type !== 'touchstart') e.stopImmediatePropagation();
@@ -31,6 +42,7 @@ export function Shot() {
     return () => {
       delete root.dataset.shot;
       delete body.dataset.shotTitle;
+      delete body.dataset.shotSkip;
       removeEventListener('mousedown', skip, true);
       removeEventListener('touchstart', skip, true);
       removeEventListener('keydown', key, true);

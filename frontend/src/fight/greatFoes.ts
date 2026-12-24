@@ -21,8 +21,14 @@ export function greatNear(far = FIGHT_M): Mob | null {
   return best;
 }
 
-/** The one this player last fell to, and how many times it has been now: none for any other fall. */
-export const lastFall: { to: string | null; times: number } = { to: null, times: 0 };
+/** The one this player last fell to, and how many times it has been now: none for any other fall. `by` is whose blow it was, as the screen names them. */
+export const lastFall: { to: string | null; times: number; by: Mob | null } = { to: null, times: 0, by: null };
+/** Whose the last blow was: a blow's key ends in the number of the one who struck it (game/mobDamage.ts, game/mobHazards.ts). */
+function strikerOf(key: string): Mob | null {
+  const id = /^\w+:(\d+)/.exec(key)?.[1];
+  if (id !== undefined) for (const e of mobsQuery.entities) if (String(e.id) === id) return { ...e };
+  return null;
+}
 
 const count = (key: string, n: number) => useGameStore.setState((s) => {
   const { [key]: was = 0, ...rest } = s.fellTo;
@@ -31,14 +37,17 @@ const count = (key: string, n: number) => useGameStore.setState((s) => {
 });
 /** Counts while the page lives; returns what ends it. */
 export function countFalls() {
+  let by: Mob | null = null;
+  const offHurt = on(EVENTS.playerHurt, (key) => { by = strikerOf(key); });
   const offDeath = useGameStore.subscribe((s, was) => {
     if (s.isAlive || !was.isAlive) return;
     const key = greatNear()?.great ?? (s.bossActive ? 'dragon' : null);
     if (key) count(key, 1);
     lastFall.to = key;
+    lastFall.by = by;
     lastFall.times = key ? useGameStore.getState().fellTo[key] ?? 1 : 0;
   });
   const offKill = on(EVENTS.mobKill, (_type, _at, _source, e) => { if (e?.great) count(e.great, 0); });
   const offDragon = on(EVENTS.dragonSlain, () => count('dragon', 0));
-  return () => { offDeath(); offKill?.(); offDragon?.(); };
+  return () => { offDeath(); offHurt?.(); offKill?.(); offDragon?.(); };
 }
