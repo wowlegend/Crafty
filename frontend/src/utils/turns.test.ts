@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { atRest, buildsWhile, landLaid, letPeopleWait, shown, spare, turn, worldSeen } from './turns.ts';
+import { atRest, buildsWhile, landLaid, letPeopleWait, outOfSight, shown, spare, turn, worldSeen } from './turns.ts';
 
 const frames = new Map<number, (at: number) => void>();
 let asked = 0, now = 0;
@@ -159,5 +159,15 @@ describe('getting ready while the game is played', () => {
     void atRest(new AbortController().signal).then(() => { moves++; });
     await vi.advanceTimersByTimeAsync(1200);
     expect(moves).toBe(1);
+  });
+
+  it('may take long pieces on the title and behind the curtain, and not once the world is looked at', () => {
+    worldSeen(false);
+    expect(outOfSight()).toBe(true);
+    letPeopleWait(true);
+    worldSeen(true);
+    expect(outOfSight()).toBe(true);
+    letPeopleWait(false);
+    expect(outOfSight()).toBe(false);
   });
 });

@@ -28,3 +28,7 @@ curtain: `letPeopleWait` turns the order round until the film begins, and the fi
 Timed on the rented Mac, eight first visits each: the film began 21 seconds after Start before, 11.5 with its things first. In three of the eight it
 began without its dragon, which had always come before the ring until then: the seven seconds it may take count from when all the rest is there now, as
 they were meant to, its file is the first that is fetched, and no other model is read behind the curtain until the land stands.
+
+The slowest of the eight, 23 seconds, waited for the missions, whose clock begins the film: their file was there after 5.5 seconds and they began at
+20.8. In between the way to the lost pup was looked for four milliseconds at a time, some eighty turns, and on a page that slow a turn comes every
+fifth of a second. While nobody sees the world (`outOfSight`) it takes thirty milliseconds at a time.
