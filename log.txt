@@ -1,0 +1,17 @@
+ok   title (16 s played in 15 s) {} {"steps":499,"films":1}
+ok   first fight (36 s played in 10 s) {"weapon":"Hunting Spear","dug":1} {"steps":1095,"swings":31,"casts":12,"dodges":7,"roars":1,"jumps":6,"metres":83}
+       28s a blow dug the ground, at a zombie 3.7 m off, -1.0 m up, with 80 left
+STOP first errand (61 s played in 0 s) {} {"steps":41}
+::warning title=The robot stopped at "first errand" the first time (touch)::the phone was put away for 1 minutes on open ground: the hero is 3.4 m from where they were left | {"at":[13.2,53,13.5],"health":"210/210","alive":true,"level":3,"coins":59,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   first errand (66 s played in 11 s) {"level":4,"coins":69,"at":"9","left":16} {"steps":176,"metres":43}
+       67s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (7 s played in 4 s) {"stone":15,"bought":"goods:chest","weapon":"Hunting Spear"} {"steps":219,"metres":38}
+ok   works (22 s played in 7 s) {"tree":"oak","chops":4,"wood":5,"dug":13,"built":5,"broken":5} {"steps":666,"metres":38}
+STOP watchtower (21 s played in 8 s) {} {"steps":643,"jumps":2,"metres":291}
+::warning title=The robot stopped at "watchtower" the first time (touch)::walking to the end of the board (-13, 12) took over 15 s | {"at":[-13.8,85.7,25],"health":"235/235","alive":true,"level":4,"coins":69,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+ok   watchtower (13 s played in 11 s) {"metres":65,"steps":132,"health":235} {"steps":387,"metres":114}
+ok   powers (1336 s played in 25 s) {"casts":6,"lit":2,"blows":1,"grown":2,"greats":1,"burst":1,"felled":1} {"steps":4133,"casts":6,"jumps":33,"falls":1,"metres":117}
+       1335s put away for 20 minutes in a fight, and all stood as it was left
+       1354s fell: {"at":[-18.7,50.8,8.3],"health":"0/235","alive":false,"level":4,"coins":69,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["emberhusk 2.2 m","zombie 3.1 m","zombie 3.2 m","zombie 3.6 m"],"panel":[]}
+
+robot (touch, dice 1): 7 of 7 legs, 25 min of play in 1.4 min, "first errand","watchtower" at the second try
