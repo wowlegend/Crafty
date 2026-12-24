@@ -60,8 +60,18 @@ function chestDelta(from: Chest, to: Chest) {
   return Object.keys(d).length ? d : null;
 }
 
+/** What a world with rules of its own (src/open/) lets a player do with their hands. */
+export interface Hands {
+  /** Whether `from` may make this cell that. */
+  dig(from: PlayerId, key: string, block: number | null): boolean;
+  /** Whether the chest at `key` is theirs to open. */
+  open(from: PlayerId, key: string): boolean;
+  /** These cells are as `from` made them. */
+  dug(from: PlayerId, cells: readonly CellEntry[]): void;
+}
+
 /** `friends` are the host's alone, for its reach check and its broadcasts. */
-export function createWorldSync({ host, send, friends }: { host: boolean; send: (to: PlayerId, msg: Message) => void; friends: () => Pick<Player, 'id' | 'x' | 'y' | 'z'>[] }) {
+export function createWorldSync({ host, send, friends, hands }: { host: boolean; send: (to: PlayerId, msg: Message) => void; friends: () => Pick<Player, 'id' | 'x' | 'y' | 'z'>[]; hands?: Hands }) {
   const store = useGameStore;
   let blocks = store.getState().worldBlocks;
   let chests = store.getState().chests;
@@ -181,8 +191,10 @@ export function createWorldSync({ host, send, friends }: { host: boolean; send: 
   const forHost: Handlers = {
     dig(from, { c }) {
       const cells = readCells(c);
-      const ok = may(from, cells.length) ? cells.filter(([k]) => reaches(from, k) && !full(k) && !missionStone(k)) : [];
+      const near = may(from, cells.length) ? cells.filter(([k]) => reaches(from, k) && !full(k) && !missionStone(k)) : [];
+      const ok = hands ? near.filter(([k, v]) => hands.dig(from, k, v)) : near;
       write(ok);
+      if (ok.length) hands?.dug(from, ok);
       // An empty chest goes with its cell, not with the word on its record that follows: what another friend puts in between
       // the two would be in no chest.
       for (const [k] of ok) if (store.getState().chests.has(k)) writeChest(k, null);
@@ -195,7 +207,7 @@ export function createWorldSync({ host, send, friends }: { host: boolean; send: 
     stow(from, { k, r, d }) {
       if (typeof k !== 'string' || !cellOf(k)) return;
       const have = store.getState().chests.get(k);
-      const ok = reaches(from, k) && may(from, 1);
+      const ok = reaches(from, k) && may(from, 1) && (hands?.open(from, k) ?? true);
       const into = ok ? have ?? readChest(r) : null;
       const inventory = { ...have?.inventory };
       // What the friend's bag already gave or took and the chest did not: another hand was quicker, or it is gone.

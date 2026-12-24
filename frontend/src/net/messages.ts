@@ -11,6 +11,10 @@ import type { GameState, Chest } from '../store/gameState.ts';
 import type { HazardKind } from '../game/mobHazards.ts';
 import type { Triple } from '../types/place.ts';
 
+/** What both browsers must speak: a build that changes a message's meaning adds one, and the two are told to reload. What
+ *  else must agree is worked out from the game itself (net/sameGame.ts). */
+export const SPEAKS = 5;
+
 /** A player: 0 leads the world, a friend is 1 to 255. */
 export type PlayerId = number;
 export type NamePair = [adjective: number, noun: number];
@@ -26,7 +30,7 @@ export interface Messages {
   // Coming in and going out
   /** The friend's: what it speaks, and the game it holds (net/sameGame.ts). */
   hello: { v: number; g: string };
-  welcome: { v: number; id: PlayerId; colour: number; players: ({ id: PlayerId } & Card)[]; state: SharedState; world: object; at: { x: number; y: number; z: number } | null; slot: string | null; level: number };
+  welcome: { v: number; id: PlayerId; colour: number; players: ({ id: PlayerId } & Card)[]; state: SharedState; world: object; at: { x: number; y: number; z: number } | null; slot: string | null; level: number; /** The world leads itself, and is open to strangers (src/open/). */ led?: boolean };
   no: { why: 'version' | 'full' };
   /** Their world stands and they are in it. */
   here: object;
