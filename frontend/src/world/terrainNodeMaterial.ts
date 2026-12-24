@@ -12,7 +12,8 @@ import { terrainTextures } from './terrainTextures.ts';
 import { sunDirRef, cloudCoverRef } from '../render/mood.ts';
 import { oreGlowTable, GLOW_LAYERS, SUN_UP, SUN_DOWN } from './oreGlow.ts';
 import { LEAF_LAYER, SWAY_AMP, SWAY_K, SWAY_W, LEAF_TRANSLUCENCY, BACK_POWER, LEAF_SUN, DAY_LO, DAY_HI } from './leafFeel.ts';
-import { FACE_ROLE, BLOCK_LAYER_COUNT, TEXTURE_LAYER_COUNT, faceLayerTable } from './materialGrammar.ts';
+import { BLOCK_NAME } from './blockIds.ts';
+import { FACE_ROLE, BLOCK_LAYER_COUNT, TEXTURE_LAYER_COUNT, faceLayerTable, type Photographed } from './materialGrammar.ts';
 import { coverMap, COVER_SIZE } from '../render/coverMap.ts';
 import { coverReader, landUnderGrass } from '../render/coverNodes.ts';
 import { shoreReach, wetByShore } from '../render/waterNodes.ts';
@@ -139,7 +140,7 @@ export function createTerrainNodeMaterial() {
 
   // What the one walk over the surface finds, for the colour, the normal, the roughness, the occlusion and the light it gives alike.
   const found = { albedo: property('vec3', 'groundAlbedo'), normal: property('vec3', 'groundNormal'), rough: property('float', 'groundRough'), ao: property('float', 'groundAo') }, shine = property('vec3', 'blockShine');
-  const wears = array(Array.from({ length: BLOCK_LAYER_COUNT }, (_, id) => vec2(...(BLOCK_WEARS[id] ?? [-1, -1]))));
+  const wears = array(Array.from({ length: BLOCK_LAYER_COUNT }, (_, id) => vec2(...(BLOCK_WEARS[BLOCK_NAME[id] as Photographed] ?? [-1, -1]))));
   const albedo = Fn(() => {
     // Gradients are taken before every branch: inside one that splits a 2x2 quad they read lanes that did not run.
     // So the painted blocks' two pictures are read here too, one texel of each for all of the smooth ground, whose uv is 0; and what is made of
