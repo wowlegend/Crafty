@@ -1,0 +1,8 @@
+ok   title (15 s played in 15 s) {} {"steps":465,"films":1}
+ok   first fight (32 s played in 17 s) {"weapon":"Worldbreaker","dug":0} {"steps":975,"swings":20,"casts":8,"dodges":3,"roars":1,"jumps":3,"metres":161}
+  ... anything goes, 45 s: 4227 steps, {"at":[268,51.6,-16.2],"health":"255/255","alive":true,"level":3,"coins":59,"day":true,"night":0,"story":{"index":0},"missionHere":"mirror","goal":"mission.mirror.go.one","local":[94.8,-35.3,0],"record":{"turns":{"a":2,"b":0,"c":1,"d":2},"heard":false,"seen":true,"first":false,"hand":false,"power":false,"court":false,"keeper":false,"done":false},"foes":[],"panel":[]}
+ok   anything goes (267 s played in 85 s) {"where":"mirror","acts":396,"buttons":90,"panels":"Settings Powers Controls BuildingTools Credits FieldGuide Achievements Inventory QuestLog WorldManager","falls":0} {"steps":8091,"metres":1455}
+       87s presses anything at mirror
+ok   save and reload (20 s played in 11 s) {"moved":0} {}
+
+robot (touch, dice 1443): 4 of 4 legs, 6 min of play in 2.1 min
