@@ -153,6 +153,20 @@ describe('a great spell held', () => {
     expect(Math.hypot(e.position.x, e.position.z), 'it was thrown').toBeLessThan(7);
   });
 
+  it('a monster that dies in the hand leaves it empty: the next is taken by a new press, and paid for then', () => {
+    const e = mob('zombie', 0, -5);
+    look(0, 1, -5);
+    press(VOID);
+    run(600);
+    expect(hand.mob, 'SETUP: it took nobody').toBe(e);
+    const { mana } = S();
+    act(() => ecs.remove(e));
+    mob('zombie', 0, -6);
+    run(800);
+    expect([hand.mob, hand.rock, held.el, S().mana]).toEqual([null, null, null, mana]);
+    release(VOID);
+  });
+
   it('the void hand costs mana, and with none it takes nobody', () => {
     const e = mob('zombie', 0, -5);
     look(0, 1, -5);

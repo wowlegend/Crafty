@@ -508,7 +508,7 @@ function carryHeld(dt: number) {
   const r = hand.mob ? bodyRadius(hand.mob) : 0.3, before = GameMethods.castWorldRay?.(eye.at, eye.dir, HAND_M + 2 * r)?.toi ?? Infinity;
   const far = Math.max(0.6, Math.min(HAND_M + r, before - r)), x = eye.at.x + eye.dir.x * far, z = eye.at.z + eye.dir.z * far;
   const g = floorAt(x, z, eye.at.y) ?? -Infinity, y = Math.max(g + 0.9, eye.at.y + eye.dir.y * far - 0.4 + Math.sin(worldNow() * 0.005) * 0.1), k = 1 - Math.exp(-dt * 12);
-  if (hand.mob) { if (!heldAt(hand.mob, x, y, z, k)) { hand.mob = null; if (held.el === 'void') held.el = null; } return; }
+  if (hand.mob) { if (!heldAt(hand.mob, x, y, z, k)) { hand.mob = null; if (held.el === 'void') held.el = null; delete down.void; } return; } // it died there: the next one is a new press
   const it = hand.rock!;
   it.x += (x - it.x) * k; it.y += (y - it.y) * k; it.z += (z - it.z) * k;
 }
