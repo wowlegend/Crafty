@@ -26,8 +26,8 @@ export const firstFight = {
     await p.until(() => p && eyes().mobs.entities.some((e) => e.isAggro), 15, 'the first husk to come');
     await p.fight({ m: 30, limit: 60, done: () => S().hearthLit === true });
     await p.until(() => S().hearthLit === true, 10, 'the Hearth to light when the husk falls');
-    // The pack, then the brute, then the crate it leaves.
-    for (let i = 0; i < 12 && S().crates.opened === 0; i++) {
+    // The pack, then the brute, then the crate it leaves. With some of the pack lost over the ridge the brute comes half a minute later.
+    for (let i = 0; i < 45 && S().crates.opened === 0; i++) {
       await p.fight({ m: 40, limit: 40, home: HEARTH, leash: 40, done: () => S().showCrates || [...eyes().loot.entities].some((e) => e.item === CRATE) });
       if (S().showCrates) { // the game brings it up itself, between two presses of a fight's buttons
         await p.tap('crate-open', 15);
