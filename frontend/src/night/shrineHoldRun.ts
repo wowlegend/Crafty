@@ -114,7 +114,7 @@ export function makeShrineHold({ getState, setState, spawn, mobs, now, holder }:
     if (r.outcome === 'lit') {
       const key = ev.key;
       for (const e of [...mobs()]) if (e.holdKey === key && e.health > 0) retireMob(e);
-      s.lightShrine?.(key);
+      s.lightShrine(key);
       notify(HOLD_NOTICE.lit, 'success');
       end();
       return 'lit';

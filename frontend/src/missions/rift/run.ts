@@ -101,7 +101,7 @@ export function makeRift(deps: MissionDeps<GameState>) {
       if (fighting() && upThere(me())) cleared(a.wave, first, prize);
       // The world has it once, so it is the leader's own player's too when a friend wins it without them.
       else if (prize && leadsWorld()) {
-        getState().addToInventory?.(CRATE, 1);
+        getState().addToInventory(CRATE, 1);
         if (inSession()) getState().addNotification?.('mission.byFriend', 'quest');
         win(prize);
       }
@@ -124,13 +124,13 @@ export function makeRift(deps: MissionDeps<GameState>) {
     p.cleared = wave;
     p.coins += pay.coins;
     kit.pay({ xp: pay.xp, coins: pay.coins });
-    if (pay.crate) { p.crates += 1; s.addToInventory?.(CRATE, 1); s.addNotification?.('mission.rift.said.crate', 'reward'); }
+    if (pay.crate) { p.crates += 1; s.addToInventory(CRATE, 1); s.addNotification?.('mission.rift.said.crate', 'reward'); }
     if (prize) {
-      if (!pay.crate) { p.crates += 1; s.addToInventory?.(CRATE, 1); }
+      if (!pay.crate) { p.crates += 1; s.addToInventory(CRATE, 1); }
       win(prize);
     }
     if (pay.relic) { p.relics += 1; GameMethods.takeRelic?.(pickRelic(s, Math.random())); }
-    s.healPlayer?.(Math.round(s.maxHealth * (0.2 + 0.15 * held(p.boons, 'feast'))));
+    s.healPlayer(Math.round(s.maxHealth * (0.2 + 0.15 * held(p.boons, 'feast'))));
     sound('missionWon', { x: 0, h: 2, z: 0 }, 1.25);
     vents = [];
     // What lies about the ring flies in, and is told in one line once it is here.
@@ -173,7 +173,7 @@ export function makeRift(deps: MissionDeps<GameState>) {
     if (!part || !offers.includes(o)) return;
     offers = [];
     part.boons = { ...part.boons, [o.id]: held(part.boons, o.id) + 1 };
-    if (o.id === 'feast') getState().healPlayer?.(getState().maxHealth);
+    if (o.id === 'feast') getState().healPlayer(getState().maxHealth);
     setPowers();
     powers.took(o.id);
     show('nova', 700, { x: o.x, y: o.y + 0.2, z: o.z, r: 5 });
@@ -275,7 +275,7 @@ export function makeRift(deps: MissionDeps<GameState>) {
       show('flash', 460, { x: v.x, y: v.y + 1, z: v.z, r: 4.2, color: '#FF7A2A' });
       getState().playSpatialSound?.('magicExplosion', [v.x, v.y, v.z], 0.9, 50);
       const s = strengthOf(run?.wave ?? 1, getState().level);
-      if (Math.hypot(p.x - v.x, p.z - v.z) < VENT.r && p.y - FEET_M - v.y < 1.1) getState().damagePlayer?.(Math.round(VENT.damage * s.damage), 'rift', v as never, 'rift:vent');
+      if (Math.hypot(p.x - v.x, p.z - v.z) < VENT.r && p.y - FEET_M - v.y < 1.1) getState().damagePlayer(Math.round(VENT.damage * s.damage), 'rift', v as never, 'rift:vent');
       for (const e of mine()) {
         if (e.remote || Math.hypot(e.position.x - v.x, e.position.z - v.z) > VENT.r + 0.4) continue;
         GameMethods.damageMob?.(e.id, Math.round(e.maxHealth * (e.missionBoss ? 0.05 : 0.3)), 'fireball', 'player-dot');
@@ -388,7 +388,7 @@ export function makeRift(deps: MissionDeps<GameState>) {
       }
       // A breath of safety where they land (store damagePlayer reads the same stamp after a spawn).
       setState({ playerHealth: Math.round(s.maxHealth * 0.6), _spawnTime: Date.now(), beastCharging: false });
-      s.exitBeastForm?.();
+      s.exitBeastForm();
       finish('fell');
       thrown = true;
       s.playSpatialSound?.('riftFall', [me().x, me().y, me().z], 1, 60);

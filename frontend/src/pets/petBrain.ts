@@ -259,7 +259,7 @@ export function touchPet() {
     s.addNotification?.('pup.ride.down', 'info');
     return true;
   }
-  if (!s.pup.name) s.setShowPupName?.(true);
+  if (!s.pup.name) s.setShowPupName(true);
   pet.happyUntil = worldNow() + 1600;
   s.triggerGPUSparks?.({ x: pet.x, y: pet.y + 0.6, z: pet.z }, '#FF9BC2', 24, 'arcane');
   return true;

@@ -140,7 +140,7 @@ function useTortoise(run: TowerRun) {
     } else s.strike = toward(s.strike, 0, dt * 5);
     s.dead = toward(s.dead, e.dyingUntil ? 1 : 0, dt * 1.4);
     const fall = Math.max(0, (t - s.fellAt - 120) / 1000), up = s.over && !s.landed ? Math.max(0, HUNG_M - 13 * fall * fall) : 0;
-    if (!s.landed && up === 0) { s.landed = true; store.playSpatialSound?.('stoneLand', [s.x, e.position.y, s.z], 0.8, 60); store.triggerCameraShake?.(1.8); }
+    if (!s.landed && up === 0) { s.landed = true; store.playSpatialSound?.('stoneLand', [s.x, e.position.y, s.z], 0.8, 60); store.triggerCameraShake(1.8); }
     model.group.position.set(s.x, e.position.y - 0.5 + up, s.z);
     model.group.rotation.y = s.yaw;
     model.shade.position.set(s.x, e.position.y - 0.5, s.z);

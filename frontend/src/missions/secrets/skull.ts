@@ -34,7 +34,7 @@ export function makeSkull({ found, ask, last, away, say, sound, once, later, pus
       later(SNEEZE.after, () => {
         blown = worldNow();
         sound('skullSneeze', nose, 1, 120);
-        useGameStore.getState().triggerCameraShake?.(2.4);
+        useGameStore.getState().triggerCameraShake(2.4);
         later(1300, () => useGameStore.setState({ missionCard: { id: 'secret.skull.won', at: worldNow() } }));
         // Whoever stands in the way of it goes with it.
         const p = me(), a = s.yaw + NOSE.turn, x = p.x - nose.x, z = p.z - nose.z, d = Math.hypot(x, z) || 1;

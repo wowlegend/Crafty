@@ -397,7 +397,7 @@ export function createSiegeDirector(deps: SiegeDeps) {
       release();
       writeSiege({ broken: true });
       send(EVENTS.siegeBroken, night, entity.id);
-      s.startDawnRush?.();
+      s.startDawnRush();
     },
     /** A player rose at the light at (x, z): every live marcher within ROUT.radiusM of it runs from it for ROUT.ms.
      *  Returns how many were routed. */

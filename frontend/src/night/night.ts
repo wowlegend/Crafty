@@ -101,14 +101,14 @@ export function installNight() {
       show('quake', 1100, { x, y: HEARTH_Y + 0.15, z, r: 13, color: '#FFB050', seed: 0.4, told: true });
       s.triggerGPUSparks?.(new Vector3(x, y, z), '#FFB050', 90, 'fireball');
       s.playSpatialSound?.('ignite', [x, y, z], 0.7, 40);
-      s.triggerCameraShake?.(1);
+      s.triggerCameraShake(1);
     },
     drop: (at) => dropCrate(at),
     crate: () => cratesQuery.first?.position ?? null,
     reveal: ({ position: { x, y, z } }) => {
       const s = useGameStore.getState();
       show('quake', 1100, { x, y: y + 0.15, z, r: 7, color: '#7FBF5A', seed: 0.7, told: true });
-      s.triggerCameraShake?.(1.4);
+      s.triggerCameraShake(1.4);
       s.playSpatialSound?.('roar', [x, y, z], 1, 60);
     },
     coach: (coach, at) => { const s = useGameStore.getState(); if (s.coach !== coach || s.coachAt !== at) useGameStore.setState({ coach, coachAt: at }); },

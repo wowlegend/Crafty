@@ -131,7 +131,7 @@ function mark() {
 const round = (v: number) => Math.round(v * 100) / 100;
 
 const sound = (name: VoiceName, p: Vec, rate = 1, reach = 30) => useGameStore.getState().playSpatialSound?.(name, [p.x, p.y, p.z], rate, reach);
-const shake = (k: number) => useGameStore.getState().triggerCameraShake?.(k);
+const shake = (k: number) => useGameStore.getState().triggerCameraShake(k);
 
 /** The wheel, if nobody has it. A friend has it at once and hears a moment later whether the leader agrees. */
 function takeWheel() {

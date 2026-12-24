@@ -105,7 +105,7 @@ export function makeRing({ getState, setState, now, mobs, remove }: MissionDeps<
         if (!at) return false;
         leaving = at;
       }
-      if (getState().beastFormActive) getState().exitBeastForm?.(); // the landing fits a person
+      if (getState().beastFormActive) getState().exitBeastForm(); // the landing fits a person
       GameMethods.powers?.rest();
       setState({ journey: { to: to === 'home' ? 'go.home' : `mission.${to}.title`, at: now() } });
       getState().playSpatialSound?.('riftRise', [me().x, me().y, me().z], 1.3, 20);

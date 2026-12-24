@@ -26,7 +26,7 @@ function watchLentRoar(store: Pick<StoreApi<GameState>, 'subscribe'>) {
 const kindleBeat: readonly (readonly [name: string, step: (ctx: { store: StoreApi<GameState> }) => unknown])[] = [
   ['notice', ({ store }) => store.getState().addNotification?.('notice.kindled', 'success')],
   ['lit', ({ store }) => store.setState({ hearthLit: true, hearthFlame: 1 })],
-  ['swell', ({ store }) => store.getState().triggerBloomSpike?.(KINDLE_SWELL_MS)],
+  ['swell', ({ store }) => store.getState().triggerBloomSpike(KINDLE_SWELL_MS)],
   ['voice', () => emit(EVENTS.kindle)],
   ['lend', ({ store }) => {
     store.setState({ ember: EMBER_MAX });

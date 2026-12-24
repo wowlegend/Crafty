@@ -60,8 +60,8 @@ function burst(d: Self, { position: { x, y, z }, flight }: Fireball, hit: boolea
   d.fire.burst(x, y - 0.6, z, 22, 7, 2, 0.6);
   s.playSpatialSound?.('magicExplosion', [x, y, z], 0.9, 25);
   if (hit) {
-    s.damagePlayer?.(tierDamage(DAMAGE, tier), 'Dragon Fireball impact', fireballSource(flight));
-    s.triggerCameraShake?.(1.4);
+    s.damagePlayer(tierDamage(DAMAGE, tier), 'Dragon Fireball impact', fireballSource(flight));
+    s.triggerCameraShake(1.4);
   }
 }
 

@@ -57,7 +57,7 @@ export function makeLions({ found, ask, last, away, say, sound, once, look, push
       front = s.key; // and try again
       push({ x: n * PATIENCE.throw, y: PATIENCE.lift, z: c * PATIENCE.throw });
       sound('lionGrowl', at(s), 0.85, 60);
-      useGameStore.getState().triggerCameraShake?.(1.6);
+      useGameStore.getState().triggerCameraShake(1.6);
       say('secret.gate.turned');
     },
     changed(s, n, here) {

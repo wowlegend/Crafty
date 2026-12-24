@@ -185,7 +185,7 @@ export function makeMissions(deps: MissionDeps<GameState>) {
       for (const [key, chest] of s.chests ?? []) {
         const id = takenByMission(...cell(key));
         if (!id || !due.includes(missionChests(id))) continue;
-        for (const [item, n] of Object.entries(chest?.inventory || {}) as [BagKey, number][]) s.addToInventory?.(item, n);
+        for (const [item, n] of Object.entries(chest?.inventory || {}) as [BagKey, number][]) s.addToInventory(item, n);
         chests.delete(key);
       }
       setState({ _tombstone: { ...s._tombstone, migrated: [...ran, ...due] }, ...(chests.size !== (s.chests?.size ?? 0) && { chests }) });

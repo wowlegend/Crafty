@@ -290,7 +290,7 @@ export function makePup(deps: MissionDeps<PupGame>) {
       if (!site()) return;
       const s = getState(), r = record(), t = now();
       // With friends in the world this ticks behind an open page too: the question waits till it closes, or the page's close would take both.
-      if (nameAt && t > nameAt && !blockingSurfaceUp(s)) { nameAt = 0; if (s.pup && !s.pup.name) s.setShowPupName?.(true); }
+      if (nameAt && t > nameAt && !blockingSurfaceUp(s)) { nameAt = 0; if (s.pup && !s.pup.name) s.setShowPupName(true); }
       // Each player in this world has the pup they saved, whenever they came: there on the trail, or later.
       if (r.pet && !s.pup) {
         setState({ pup: newPup() });

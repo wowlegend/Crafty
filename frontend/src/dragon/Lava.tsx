@@ -39,7 +39,7 @@ export function stepLava(d: Self, { now, delta, clock, tier, did }: Frame) {
     }
     if (!forming && lavaBurns(l.position, did.player) && now - l.lastDamageTime > TICK_MS) {
       l.lastDamageTime = now;
-      useGameStore.getState().damagePlayer?.(tierDamage(TICK_DAMAGE, tier), 'Burning Lava AOE', [l.position.x, l.position.y, l.position.z]);
+      useGameStore.getState().damagePlayer(tierDamage(TICK_DAMAGE, tier), 'Burning Lava AOE', [l.position.x, l.position.y, l.position.z]);
     }
     if (l.life <= 0) gone = true;
   }

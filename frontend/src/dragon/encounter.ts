@@ -75,8 +75,8 @@ function entrance(tier: number) {
     runIsolatedEffects([
         ['notify', () => bossCall('notice.bossAwakens', { boss: bossNameKey(tier) })],
         ['roar', () => s.playSpatialSound?.('roar', overLair(), 0.7, DRAGON_HEARD_M * 2)], // deeper than in any of its moves
-        ['shake', () => s.triggerCameraShake?.(0.8)],
-        ['bloom', () => s.triggerBloomSpike?.(650)],
+        ['shake', () => s.triggerCameraShake(0.8)],
+        ['bloom', () => s.triggerBloomSpike(650)],
         ['hitstop', () => useGameStore.getState().triggerHitstop(220)],
     ]);
 }

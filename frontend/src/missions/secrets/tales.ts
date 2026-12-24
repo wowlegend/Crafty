@@ -97,8 +97,8 @@ export function makeTales({ getState, setState, now }: Pick<MissionDeps<GameStat
         if (n !== 3 || was === 3) continue;
         const p = me(), s = getState();
         if (Math.hypot(p.x, p.z) > HOME_M * 2 && !leadsWorld()) continue;
-        s.grantXP?.(TALES[who].xp, 'Quest');
-        s.addCoins?.(TALES[who].coins);
+        s.grantXP(TALES[who].xp, 'Quest');
+        s.addCoins(TALES[who].coins);
         if (who === 'guide') { // he blows it, and is answered
           sound('tinWhistle', p, 1, 40);
           later(2200, () => sound('owlCall', { x: p.x + 14, y: p.y + 10, z: p.z - 14 }, 0.92, 90));

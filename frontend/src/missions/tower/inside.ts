@@ -98,7 +98,7 @@ function hatchFrames(kit: Kit) {
     }
   }
 }
-interface Bare { wall: Stuff; tint: V3; floor: Stuff; floorTint?: V3; ceiling: Stuff; ceilingTint?: V3 }
+interface Bare { wall: Stuff; tint: V3; floor: Stuff; ceiling: Stuff; ceilingTint?: V3 }
 type Gap = readonly [half: number, from: number, to: number];
 interface Hole { x: readonly [number, number]; z: readonly [number, number] }
 /** Walls, floor and ceiling of a room. `bare` names what they are made of; `gaps[k]` is a wall's opening [half width, from, to]. */
@@ -109,7 +109,7 @@ function lining(kit: Kit, r: Lined, bare: Bare, gaps: Record<number, Gap>, holes
     const up = lines(0, r.H, 2.4, [0.18, 0.5, r.H - 0.5, r.H - 0.18, ...(r.name === 'library' ? [4.5, 4.98, 6.02, 6.5] : []), ...(g ? [g[1], g[2]] : [])]);
     put(bare.wall, stretch(pave(null, across, up, g ? (x, y) => Math.abs(x) < g[0] && y > g[1] && y < g[2] : null), CLOUD[bare.wall]), [], bare.tint);
   }
-  for (const [mat, tint, up] of [[bare.floor, bare.floorTint, true], [bare.ceiling, bare.ceilingTint, false]] as const) {
+  for (const [mat, tint, up] of [[bare.floor, undefined, true], [bare.ceiling, bare.ceilingTint, false]] as const) {
     const h = holes[up ? 0 : 1], z = !h ? [] : up ? [-h.z[1], -h.z[0]] : h.z, b = r.A;
     const edge = (must: readonly number[]) => lines(-b, b, 2, [-b + 0.3, b - 0.3, ...must]);
     kit.hand(T(0, up ? r.n[0] + OFF : r.n[1] - OFF, 0, 0, up ? -Math.PI / 2 : Math.PI / 2), r.shade)(mat,

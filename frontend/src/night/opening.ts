@@ -98,13 +98,13 @@ export const opening = {
     if (!cried && k > CRY) {
       cried = true;
       useGameStore.getState().playSpatialSound?.('roar', [at.x, at.y, at.z], 0.85, 140, false);
-      useGameStore.getState().triggerCameraShake?.(1.2);
+      useGameStore.getState().triggerCameraShake(1.2);
     }
     if (!broken && k > BREAK) {
       broken = true;
       const s = useGameStore.getState(), mid = byRing(0, 3.5, 0);
       s.triggerGPUSparks?.(new Vector3(mid.x, mid.y, mid.z), '#FFC460', 120, 'fireball');
-      s.triggerCameraShake?.(2.4);
+      s.triggerCameraShake(2.4);
       s.playSpatialSound?.('stoneRoll', [mid.x, mid.y, mid.z], 0.7, 80);
     }
     return { at, v: { x: (on.x - at.x) / s, y: (on.y - at.y) / s, z: (on.z - at.z) / s } };

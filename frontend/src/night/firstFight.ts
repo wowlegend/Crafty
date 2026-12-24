@@ -132,7 +132,7 @@ export function makeFirstFight({ getState, playing, now, player, mobs, kindle, d
       const p = player();
       if (blockingSurfaceUp(s) || mobs().some((e) => !e.passive && !e.isAlly && e.health > 0 && Math.hypot(e.position.x - p.x, e.position.z - p.z) < QUIET_M)) return;
       go('after');
-      s.setShowCrates?.(true);
+      s.setShowCrates(true);
     },
     after(t) {
       if (getState().showCrates) at = now();

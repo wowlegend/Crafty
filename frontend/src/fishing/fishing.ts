@@ -112,8 +112,8 @@ function pay(caught: Catch) {
   const news = first || record || caught.monster;
   const coins = news ? caught.coins : Math.max(1, Math.round(caught.coins * SUPPER));
   useGameStore.setState({ fishBook: book, fishCard: { id: caught.id, rarity: caught.rarity, cm: caught.cm ?? 0, coins, first, record, flotsam: !!caught.flotsam } });
-  s.addCoins?.(coins);
-  s.grantXP?.(news ? XP[caught.rarity] ?? 4 : SUPPER_XP, 'Fishing');
+  s.addCoins(coins);
+  s.grantXP(news ? XP[caught.rarity] ?? 4 : SUPPER_XP, 'Fishing');
   const p = s.gameCamera?.position;
   if (p) say(['common', 'uncommon'].includes(caught.rarity) ? 'catchSmall' : 'catchGreat', [p.x, p.y, p.z], 1, 12);
   const shown = state().fishCard;
@@ -168,7 +168,7 @@ function step(dt: number) {
   if (told) s.addNotification?.(told, 'info');
   if (what === 'slam' && deeds.grounded) { // the wave it throws goes under a jump
     line.tension = Math.min(0.95, line.tension + 0.2);
-    s.damagePlayer?.(SLAM_HURT, 'tidewyrm', { x: fishPose.fx, y: fishPose.fy, z: fishPose.fz });
+    s.damagePlayer(SLAM_HURT, 'tidewyrm', { x: fishPose.fx, y: fishPose.fy, z: fishPose.fz });
   }
   if (what === 'caught') pay(line.prey);
   if (line.phase === 'done') stop();
