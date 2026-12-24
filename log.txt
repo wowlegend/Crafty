@@ -1,0 +1,11 @@
+ok   title (16 s played in 43 s) {} {"steps":494,"films":1}
+ok   first fight (33 s played in 24 s) {"weapon":"Bramble Blade","dug":0} {"steps":996,"swings":21,"casts":12,"dodges":4,"roars":2,"jumps":3,"metres":152}
+  ... anything goes, 45 s: 3979 steps, {"at":[168.9,48.4,150.2],"health":"214/240","alive":true,"level":4,"coins":70,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":["emberhusk 3.7 m"],"panel":[]}
+  ... anything goes, 90 s: 5914 steps, {"at":[8.3,54.3,-16.2],"health":"240/240","alive":true,"level":4,"coins":77,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   anything goes (256 s played in 123 s) {"where":"bell","acts":362,"buttons":20,"panels":"Inventory","falls":2} {"steps":7767,"jumps":1,"falls":2,"metres":1371}
+       80s presses anything at bell
+       193s fell: {"at":[203.4,53.9,148.3],"health":"0/240","alive":false,"level":4,"coins":74,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":["spider 1.6 m","spider 6.5 m","skeleton 9.2 m","skeleton 10.9 m"],"panel":[]}
+       303s fell: {"at":[67.6,52.1,35.5],"health":"0/240","alive":false,"level":4,"coins":82,"day":false,"night":1,"story":{"index":0},"missionHere":null,"foes":["zombie 1.2 m","zombie 3.1 m","zombie 3.4 m"],"panel":[]}
+ok   save and reload (21 s played in 14 s) {"moved":0} {}
+
+robot (touch, dice 1020): 4 of 4 legs, 5 min of play in 3.4 min

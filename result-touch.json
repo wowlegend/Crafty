@@ -1,0 +1,80 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1020,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 16.302,
+   "real": 43.365799999999986,
+   "did": {
+    "steps": 494,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Bramble Blade",
+    "dug": 0
+   },
+   "game": 32.868,
+   "real": 24.394699999999983,
+   "did": {
+    "steps": 996,
+    "swings": 21,
+    "casts": 12,
+    "dodges": 4,
+    "roars": 2,
+    "jumps": 3,
+    "metres": 152
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "bell",
+    "acts": 362,
+    "buttons": 20,
+    "panels": "Inventory",
+    "falls": 2
+   },
+   "game": 256.311,
+   "real": 122.57379999999998,
+   "did": {
+    "steps": 7767,
+    "jumps": 1,
+    "falls": 2,
+    "metres": 1371
+   },
+   "said": [
+    "80s presses anything at bell",
+    "193s fell: {\"at\":[203.4,53.9,148.3],\"health\":\"0/240\",\"alive\":false,\"level\":4,\"coins\":74,\"day\":true,\"night\":0,\"story\":{\"index\":0},\"missionHere\":null,\"foes\":[\"spider 1.6 m\",\"spider 6.5 m\",\"skeleton 9.2 m\",\"skeleton 10.9 m\"],\"panel\":[]}",
+    "303s fell: {\"at\":[67.6,52.1,35.5],\"health\":\"0/240\",\"alive\":false,\"level\":4,\"coins\":82,\"day\":false,\"night\":1,\"story\":{\"index\":0},\"missionHere\":null,\"foes\":[\"zombie 1.2 m\",\"zombie 3.1 m\",\"zombie 3.4 m\"],\"panel\":[]}"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.528,
+   "real": 14.039,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}
