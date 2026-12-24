@@ -656,14 +656,6 @@ function stampStructures(blocks: Uint8Array, cx: number, cz: number, terrainPass
   return true;
 }
 
-function applyCellularAutomata(blocks: Uint8Array) {
-  // The CA itself lives in world/caveCA.ts. It used to be inline here, and this file assigns
-  // self.onmessage at module scope so it cannot be imported under vitest -- which is why nobody had ever
-  // run it: its neighbour lookup answered SOLID for everything outside the chunk, giving every border
-  // column nine phantom solid neighbours and walling caves off at every 16-block seam below y=20.
-  applyCaveCA(blocks, CHUNK_SIZE, CAVE_CA_RANGE_HEIGHT);
-}
-
 function spawnSupportBeams(blocks: Uint8Array, cx: number, cz: number) {
   const startX = cx * CHUNK_SIZE;
   const startZ = cz * CHUNK_SIZE;
@@ -758,7 +750,7 @@ function generateChunkData(cx: number, cz: number) {
   }
 
   // 2. Smooth Deep Caves via 3D Cellular Automata (below Y < 20)
-  applyCellularAutomata(blocks);
+  applyCaveCA(blocks, CHUNK_SIZE, CAVE_CA_RANGE_HEIGHT);
   // 2b. The caves that open in a hillside, with their ore, through whatever the noise left there.
   const hollow = carveCaves(blocks, cx, cz, cavesNear(noise2D, startX + CHUNK_SIZE / 2, startZ + CHUNK_SIZE / 2, CHUNK_SIZE / 2), surface.topY);
   if (hollow) hollowChunks.set(`${cx}_${cz}`, hollow);

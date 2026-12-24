@@ -44,14 +44,6 @@ export function hangs(piece: number, [b, e]: P2): P2 {
   return [m[0]! + x * c - y * s + east, m[1]! + x * s + y * c + high];
 }
 
-/** The way from anywhere in the land to the great mountain's broken crown, one metre long: it goes with the eye, as the sky does. So for a
- *  light, a compass or a camera it stands at the eye and `away` metres that way. Give it one of the six pieces and it is where that one hangs, or stands once it is home. */
-export function wayToCrown(piece?: number): readonly [number, number, number] {
-  if (piece === undefined) return toward([MIDDLE, 15], 1);
-  const { under, east, high } = PIECES[piece]!, [b, e] = mid(under), loose = crownLive.mended >= (piece + 1) / PIECES.length - 0.01 ? 0 : 1;
-  return toward([b! + east * loose, e! + 1 + high * loose], 1);
-}
-
 /** The pieces as one shape on a sphere `away` round the eye. `apart` is where a point is while the world is broken; `piece` x when its piece is
  *  home, y its own time, z how deep in the broken stone the point lies, 0 on the face; `at` its place in the horizon's picture. */
 export function crownShape(away: number): THREE.BufferGeometry {

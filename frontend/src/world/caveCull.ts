@@ -14,7 +14,7 @@ const fillUp = (v: number, air: number) => {
   v |= air & (v << 8); air &= air << 8;
   return v | (air & (v << 16));
 };
-const fillDown = (v: number, air: number) => {
+export const fillDown = (v: number, air: number) => {
   v |= air & (v >>> 1); air &= air >>> 1;
   v |= air & (v >>> 2); air &= air >>> 2;
   v |= air & (v >>> 4); air &= air >>> 4;

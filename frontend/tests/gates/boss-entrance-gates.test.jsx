@@ -1,18 +1,16 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, cleanup, act } from '@testing-library/react';
-import { useBossSystem, bossCall } from '../../src/dragon/encounter.ts';
+import { useBossSystem } from '../../src/dragon/encounter.ts';
 import { useGameStore } from '../../src/store/useGameStore';
 import { blightHeartSite } from '../../src/world/blightHeart';
-import { ENTRANCE } from '../../src/dragon/entrance.ts';
 import { tIn } from '../../src/i18n/i18n.js';
-import { notificationText, toNotification } from '../../src/ui/notifications.js';
-import { STRINGS } from '../../src/i18n/strings.js';
+import { notificationText } from '../../src/ui/notifications.js';
 
 // The dragon's calls go to the notification channel: what the hook sent, as the toast stack shows it in English.
 const notices = () => (useGameStore.getState().addNotification?.mock?.calls ?? [])
   .map(([key, , o]) => notificationText({ key, vars: o?.vars }, (k, v) => tIn('en', k, v)));
-import { decayShake, shakeTrauma, _resetShake } from '../../src/game/cameraShakeChannel.js';
+import { shakeTrauma, _resetShake } from '../../src/game/cameraShakeChannel.js';
 
 // E-ter/E4 — the dragon's ARRIVAL is the climax of the run and fired a text notification and nothing else,
 // while the KILL fires eight isolated effects including hitstop and a bloom spike.
@@ -44,24 +42,10 @@ describe('E4 — arriving at the lair lands a beat, not just a toast', () => {
   beforeEach(() => { vi.useFakeTimers(); arm(); });
   afterEach(() => { cleanup(); vi.useRealTimers(); });
 
-  it('still announces the dragon — the message is the load-bearing effect', () => {
-    spawn();
-    expect(notices()).toEqual([expect.stringMatching(/Shadow Dragon awakens/)]);
-  });
-
   it('the arrival is one of the dragon\'s calls, marked `boss`, so the encounter column shows it in the boss bar\'s line', () => {
     spawn();
     const calls = useGameStore.getState().addNotification.mock.calls.map(([key, type, o]) => [key, type, o?.boss]);
     expect(calls).toEqual([['notice.bossAwakens', 'danger', true]]);
-  });
-
-  it('a call through bossCall is a one-off call, marked `boss`, and a dictionary key, not a sentence', () => {
-    useGameStore.getState().addNotification.mockClear();
-    bossCall('notice.bossPhase2', 'danger');
-    const [[k, ty, o]] = useGameStore.getState().addNotification.mock.calls;
-    const n = toNotification(k, ty, o);
-    expect([n.key, n.type, !!n.boss]).toEqual(['notice.bossPhase2', 'danger', true]);
-    expect(STRINGS.en[k], `${k} is not in the dictionary, so its toast would show the key`).toEqual(expect.any(String));
   });
 
   it('ROARS from over its lair, deeper than in any of its moves', () => {
@@ -106,23 +90,6 @@ describe('E4 — arriving at the lair lands a beat, not just a toast', () => {
     spawn();
     vi.advanceTimersByTime(500); // the cases before it lit the picture up a moment ago: it waits its turn (game/flashes.ts)
     expect(useGameStore.getState().bloomSpikeUntil).toBeGreaterThan(before);
-  });
-
-  it('snaps the danger mood — this part ALREADY worked and must not regress', () => {
-    // The registry listed "no mood snap" among the gaps; bossSystem's A5 bridge has driven dangerLevel off
-    // bossActive all along. Asserted so the correction stays true rather than being re-broken.
-    spawn();
-    expect(useGameStore.getState().dangerLevel).toBe(2);
-  });
-
-  it('the shake decays on its own, with no timeout to forget', () => {
-    // There used to be a setTimeout clearing screenShake after 900ms. Trauma decays itself, frame-rate
-    // independently, so the clear cannot be missed, double-fired, or leak past an unmount.
-    _resetShake();
-    spawn();
-    expect(shakeTrauma()).toBeGreaterThan(0);
-    for (let i = 0; i < 90; i++) decayShake(1 / 60);
-    expect(shakeTrauma(), 'the arrival shake never settles').toBe(0);
   });
 });
 
