@@ -471,8 +471,6 @@ export const GameScene = React.memo(function GameSceneRender({
             )}
           </Physics>
 
-          <Sun onReady={setSunMesh} />
-
           {/* multisampling={0} — MEASURED-COST CHANGE, 2026-09-22.
               @react-three/postprocessing defaults `multisampling` to 8 and `frameBufferType` to
               HalfFloatType (both read from the installed dist, not from memory). Passing no prop therefore
@@ -503,6 +501,7 @@ export const GameScene = React.memo(function GameSceneRender({
         </Suspense>
         {/* Outside the world's boundary, so that its passes, the sky and the sea are building while the land is still made: a
             first visit waited six seconds for programs that began only once the land stood. */}
+        <Sun onReady={setSunMesh} />
         {WEBGPU && <NodePostFxSlot sunMesh={sunMesh} withGodRays={withGodRays} withAmbient={withAmbient} budgetDpr={budgetDpr} />}
 
         {/* Its own boundary: the readout is lazy (ui/panels/lazyPanels.js), and a suspend in the scene's boundary would

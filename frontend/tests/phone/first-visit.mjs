@@ -99,7 +99,7 @@ async function visit(url, waits, shoot = async () => {}, traced = false) {
   // A browser of its own: the last one's card remembers what it built.
   const browser = await launch({ free: false });
   try {
-    const context = await browser.newContext({ viewport: { width: 956, height: 330 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
+    const context = await browser.newContext({ viewport: { width: 956, height: 330 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, serviceWorkers: 'block', ignoreHTTPSErrors: true });
     const page = await context.newPage(), cdp = await context.newCDPSession(page), errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await cdp.send('Network.enable');
@@ -143,11 +143,11 @@ async function visit(url, waits, shoot = async () => {}, traced = false) {
   } finally { await browser.close(); }
 }
 
-const server = await serveBuild(resolve(arg('build', 'build')));
+const server = await serveBuild(resolve(arg('build', 'build')), 0, { many: true });
 let bad = 0;
 try {
   const probe = await launch({ free: false });
-  try { console.log(`the card: ${JSON.stringify(await cardOf(probe, server.url))}`); } catch (e) { console.error(e.message); process.exit(3); } finally { await probe.close(); }
+  try { console.log(`the card: ${JSON.stringify(await cardOf(await probe.newContext({ ignoreHTTPSErrors: true }), server.url))}`); } catch (e) { console.error(e.message); process.exit(3); } finally { await probe.close(); }
   mkdirSync(OUT, { recursive: true });
   const results = {};
   for (const [who, waits] of [['at once', 0], ['after ten seconds', 10000]]) {
