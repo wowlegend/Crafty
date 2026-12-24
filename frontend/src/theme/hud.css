@@ -134,10 +134,10 @@
 .objective small { font-size: 16px; color: rgb(var(--ui-accent-raise)); }
 @media (max-width: 1000px) { .hud:is([data-hud='tall'], [data-hud='keys']) .way { width: 300px; } }
 @media (max-width: 900px) { .hud[data-hud='tall'] .way { top: calc(var(--t) + 74px); width: 320px; } }
-.hud[data-hud='phone'] .way { top: calc(var(--t) + 62px); width: 188px; min-width: 0; }
+/* upright, it has what the powers and the small map leave between them */
+.hud[data-hud='phone'] .way { top: calc(var(--t) + 62px); left: calc(var(--l) + 38px); right: calc(var(--r) + 82px); width: auto; min-width: 0; transform: none; }
 .hud[data-hud='short'] .way { width: 214px; min-width: 0; }
 .hud:is([data-hud='phone'], [data-hud='short']) .objective { font-size: 15px; margin-top: 2px; }
-.hud[data-hud='phone'] .objective { max-width: 164px; margin-inline: auto; } /* clear of the small map */
 .hud[data-hud='short'] .objective { width: max-content; max-width: calc(100vw - 2 * (env(safe-area-inset-right) + 204px)); } /* as far as the small map */
 .hud:is([data-hud='phone'], [data-hud='short']) .objective small { font-size: 15px; }
 .hud:is([data-hud='phone'], [data-hud='short']) .compass { height: 28px; }
