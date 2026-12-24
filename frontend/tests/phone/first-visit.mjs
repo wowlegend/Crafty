@@ -226,7 +226,7 @@ try {
     }
     for (const what of over) { console.log(process.env.GITHUB_ACTIONS && !MEASURE ? `::error title=A first visit, Start pressed ${who}::${what}` : `OVER ${what}`); bad += 1; }
   }
-  for (const [grass, page] of [['thick', ''], ['painted', '/?grass=plain']]) {
+  for (const [grass, page] of process.argv.includes('--looked') ? [] : [['thick', ''], ['painted', '/?grass=plain']]) {
     const r = results[`medium, ${grass} grass`] = await visit(server.url + page, 0, (p, name) => p.screenshot({ path: join(OUT, `first-visit-${name}-${grass}.jpg`), type: 'jpeg', quality: 70 }).catch(() => {}), false, MEDIUM).catch((e) => ({ missed: e.message }));
     console.log(r.missed ? `At medium with ${grass} grass: ${r.missed}` : `At medium with ${grass} grass, Start pressed at once: the world showed ${r.world} ms after the press; the picture stood still for ${r.stop} ms at the longest and ${r.lost} ms in all; at the end it was at ${r.quality}\n    ${r.stops.join('; ')}\n${r.how}`);
   }
