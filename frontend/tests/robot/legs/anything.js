@@ -50,7 +50,8 @@ export const anything = {
       if (d.roll() < 0.6) hands.move();
     };
     const strike = async () => { const n = d.between(1, 45); act(`strike ${n.toFixed(0)}`); hands.primary(true); await p.step(Math.round(n)); hands.primary(false); await some(0, 12); };
-    const use = async () => { act('use'); hands.use(); await some(1, 10); };
+    // A thumb has the hand only while no foe is near: the guard is there then.
+    const use = async () => { if (!keys && !document.querySelector('[data-testid="touch-use"]')) return hold(); act('use'); hands.use(); await some(1, 10); };
     const press = async () => {
       const all = buttons();
       if (!all.length) return;
