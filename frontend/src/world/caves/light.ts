@@ -30,7 +30,16 @@ const fillDown = (v: number, open: number) => {
   return v | (open & (v >>> 16));
 };
 
-/** A chunk's light from the sky, of 0 to REACH + 1 a cell of it and its apron; `null` levels where none comes under the ground at all. */
+/** Four cells of water, and what finds a byte of nothing among four. */
+const WATERS = WATER * 0x01010101, ONES = 0x01010101, TOPS = 0x80808080 | 0;
+/** Where each column of the first of the nine chunks begins in their words. */
+const COLUMN = Int32Array.from({ length: CHUNK_AREA }, (_, c) => (Math.floor(c / CHUNK_SIZE) * SIDE + (c % CHUNK_SIZE)) * WORDS);
+/** Which cells of a column's word `w` are over its natural top cell `t`. */
+const skyOf = (w: number, t: number) => { const lo = w << 5; return lo > t ? -1 : t - lo < 31 ? -1 << (t - lo + 1) : 0; };
+/** The natural top cell of a column, in cells from the corner of the nine chunks. */
+const topOf = (topAt: (slot: number) => ArrayLike<number>, x: number, z: number) => topAt(Math.floor(z / CHUNK_SIZE) * 3 + Math.floor(x / CHUNK_SIZE))[columnIndex(x % CHUNK_SIZE, z % CHUNK_SIZE)];
+
+/** A chunk's light from the sky under the ground, of 0 to REACH + 1 a cell of it and its apron; `null` levels where none comes under the ground at all. */
 export interface SkyLight { levels: Uint8Array | null; /** What it is along each border (smoothChunk.ts slotOf), to tell when it changes. */ sides: number[] }
 
 /**
@@ -41,49 +50,68 @@ export function skyLight(blocksAt: (slot: number) => Uint8Array | null, topAt: (
   let highest = 0;
   for (let slot = 0; slot < 9; slot++) { const top = topAt(slot); for (let c = 0; c < CHUNK_AREA; c++) if (top[c] > highest) highest = top[c]; }
   const words = Math.min(WORDS, ((highest + 1) >> 5) + 1); // with the cell over the highest top in it, which is sky
-  let under = 0; // whether any light at all comes under the ground
+  let under = 0; // whether any light at all falls straight in under the ground
+  // The columns with any air under the ground: only there is there anything to light.
+  let ax = SIDE, bx = -1, az = SIDE, bz = -1;
   for (let slot = 0; slot < 9; slot++) {
-    const blocks = blocksAt(slot), top = topAt(slot), sx = (slot % 3) * CHUNK_SIZE, sz = Math.floor(slot / 3) * CHUNK_SIZE;
-    for (let z = 0; z < CHUNK_SIZE; z++) for (let x = 0; x < CHUNK_SIZE; x++) {
-      const c = columnIndex(x, z), at = ((sz + z) * SIDE + sx + x) * WORDS, t = top[c];
-      const open = openAt?.(sx + x - CHUNK_SIZE, sz + z - CHUNK_SIZE);
-      let fall = 0;
+    const blocks = blocksAt(slot), top = topAt(slot), sx = (slot % 3) * CHUNK_SIZE, sz = Math.floor(slot / 3) * CHUNK_SIZE, from = (sz * SIDE + sx) * WORDS;
+    let most = 0;
+    for (let c = 0; c < CHUNK_AREA; c++) {
+      const at = from + COLUMN[c], t = top[c];
+      if (t > most) most = t;
+      for (let w = 0; w < words; w++) air[at + w] = skyOf(w, t);
+    }
+    if (blocks) {
+      // By layers, as the blocks lie in memory, and four cells at a time: nearly all of them are rock.
+      const fours = new Int32Array(blocks.buffer, blocks.byteOffset, blocks.length >> 2);
+      for (let y = 0, i = 0; y <= most; y++) {
+        const w = from + (y >> 5), bit = 1 << (y & 31);
+        for (let c = 0; c < CHUNK_AREA; c += 4, i += 4) {
+          const v = fours[i >> 2], wet = v ^ WATERS;
+          if ((((v - ONES | 0) & ~v) | ((wet - ONES | 0) & ~wet)) & TOPS) for (let k = 0; k < 4; k++) if (y <= top[c + k] && (blocks[i + k] === 0 || blocks[i + k] === WATER)) air[w + COLUMN[c + k]] |= bit;
+        }
+      }
+    }
+    for (let c = 0; c < CHUNK_AREA; c++) {
+      const x = sx + (c % CHUNK_SIZE), z = sz + Math.floor(c / CHUNK_SIZE), at = from + COLUMN[c], t = top[c];
+      const open = openAt?.(x - CHUNK_SIZE, z - CHUNK_SIZE);
+      let fall = 0, hollow = 0;
       for (let w = words - 1; w >= 0; w--) {
-        const lo = w << 5;
-        const sky = lo > t ? -1 : t - lo < 31 ? -1 << (t - lo + 1) : 0;
-        let a = sky;
-        if (blocks) for (let y = lo, i = lo * CHUNK_AREA + c, end = Math.min(t, lo + 31); y <= end; y++, i += CHUNK_AREA) if (blocks[i] === 0 || blocks[i] === WATER) a |= 1 << (y - lo);
-        air[at + w] = a;
-        const s = open ? a : fillDown(sky | (fall & a), a);
+        const sky = skyOf(w, t), a = air[at + w], s = open ? a : fillDown(sky | (fall & a), a);
         lit[at + w] = s;
         fall = (s & 1) << 31;
         under |= s & ~sky;
+        hollow |= a & ~sky;
       }
+      if (hollow !== 0) { ax = Math.min(ax, x); bx = Math.max(bx, x); az = Math.min(az, z); bz = Math.max(bz, z); }
     }
   }
   const sides = new Array<number>(9).fill(0);
-  if (!under) return { levels: null, sides };
-  levels.fill(0, 0, SPAN * SPAN * (highest + 1));
-  /** Writes `level` where `bits` are set, in the chunk's own columns and its apron. */
-  const mark = (bits: Uint32Array, level: number) => {
-    for (let z = 0; z < SPAN; z++) for (let x = 0; x < SPAN; x++) {
-      const at = ((FROM + z) * SIDE + FROM + x) * WORDS;
+  if (bx < 0) return { levels: null, sides };
+  /** Writes `level` where `bits` are set under the ground, in the chunk's own columns and its apron, of those from (x0, z0) to (x1, z1). */
+  const mark = (bits: Uint32Array, level: number, x0: number, x1: number, z0: number, z1: number) => {
+    for (let z = Math.max(0, z0 - FROM); z <= Math.min(SPAN - 1, z1 - FROM); z++) for (let x = Math.max(0, x0 - FROM); x <= Math.min(SPAN - 1, x1 - FROM); x++) {
+      const at = ((FROM + z) * SIDE + FROM + x) * WORDS, t = topOf(topAt, FROM + x, FROM + z);
       for (let w = 0; w < words; w++) {
-        let b = bits[at + w];
+        let b = bits[at + w] & ~skyOf(w, t);
         while (b !== 0) {
           const low = 31 - Math.clz32(b & -b), y = (w << 5) + low;
           b &= b - 1;
-          if (y <= highest) levels[(y * SPAN + z) * SPAN + x] = level;
+          levels[(y * SPAN + z) * SPAN + x] = level;
         }
       }
     }
   };
-  mark(lit, REACH + 1);
   const row = SIDE * WORDS;
-  for (let step = REACH; step > 0; step--) {
-    let more = 0;
-    for (let z = 0; z < SIDE; z++) for (let x = 0; x < SIDE; x++) {
+  let begun = false;
+  const begin = () => { begun = true; levels.fill(0, 0, SPAN * SPAN * (highest + 1)); mark(lit, REACH + 1, ax, bx, az, bz); };
+  if (under) begin();
+  // A step at a time, and after the first only beside what the last one lit.
+  for (let step = REACH, x0 = ax, x1 = bx, z0 = az, z1 = bz; step > 0; step--) {
+    let nx0 = SIDE, nx1 = -1, nz0 = SIDE, nz1 = -1;
+    for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
       const at = (z * SIDE + x) * WORDS;
+      let more = 0;
       for (let w = 0; w < words; w++) {
         const i = at + w, free = air[i] & ~lit[i];
         if (free === 0) { next[i] = 0; continue; }
@@ -96,16 +124,20 @@ export function skyLight(blocksAt: (slot: number) => Uint8Array | null, topAt: (
         if (z < SIDE - 1) n |= lit[i + row];
         more |= next[i] = n & free;
       }
+      if (more !== 0) { nx0 = Math.min(nx0, x); nx1 = Math.max(nx1, x); nz0 = Math.min(nz0, z); nz1 = Math.max(nz1, z); }
     }
-    if (!more) break;
-    mark(next, step);
-    for (let c = 0; c < SIDE * SIDE; c++) for (let w = 0; w < words; w++) lit[c * WORDS + w] |= next[c * WORDS + w];
+    if (nx1 < 0) break;
+    if (!begun) begin();
+    mark(next, step, nx0, nx1, nz0, nz1);
+    for (let z = nz0; z <= nz1; z++) for (let x = nx0; x <= nx1; x++) { const at = (z * SIDE + x) * WORDS; for (let w = 0; w < words; w++) lit[at + w] |= next[at + w]; }
+    x0 = Math.max(ax, nx0 - 1); x1 = Math.min(bx, nx1 + 1); z0 = Math.max(az, nz0 - 1); z1 = Math.min(bz, nz1 + 1);
   }
+  if (!begun) return { levels: null, sides };
   // What stands along each border under the ground, for the neighbours who read it too: the open sky over it is no news to them.
   for (let z = 0; z < SPAN; z++) for (let x = 0; x < SPAN; x++) {
     const dz = z < APRON * 2 ? -1 : z >= SPAN - APRON * 2 ? 1 : 0, dx = x < APRON * 2 ? -1 : x >= SPAN - APRON * 2 ? 1 : 0;
     if (dx === 0 && dz === 0) continue;
-    const wx = FROM + x, wz = FROM + z, top = topAt(Math.floor(wz / CHUNK_SIZE) * 3 + Math.floor(wx / CHUNK_SIZE))[columnIndex(wx % CHUNK_SIZE, wz % CHUNK_SIZE)];
+    const top = topOf(topAt, FROM + x, FROM + z);
     for (let y = 0; y <= top; y++) {
       const l = levels[(y * SPAN + z) * SPAN + x];
       if (l === 0) continue;
@@ -119,20 +151,29 @@ export function skyLight(blocksAt: (slot: number) => Uint8Array | null, topAt: (
 /** How bright a place is by its level: the light thins out as the way opens. */
 export const BRIGHT = Float32Array.from({ length: REACH + 2 }, (_, l) => (l / (REACH + 1)) ** 1.7);
 
+type Open = (x: number, y: number, z: number) => boolean;
+/** Each column's natural top cell, the chunk's and its apron's, while one mesh is lit. */
+const tops = new Int16Array(SPAN * SPAN);
 /**
  * The sky's light at a point of the chunk, 0 to 1: between the open cells round it, of which one over its column's natural ground stands in
  * the sky's own. -1 where no cell round it is open.
  */
-function brightAt(light: Uint8Array | null, topAt: (x: number, z: number) => number, open: (x: number, y: number, z: number) => boolean, px: number, py: number, pz: number) {
-  const x = Math.floor(px - 0.5), y = Math.floor(py - 0.5), z = Math.floor(pz - 0.5), fx = px - 0.5 - x, fy = py - 0.5 - y, fz = pz - 0.5 - z;
+function brightAt(light: Uint8Array | null, open: Open, px: number, py: number, pz: number) {
+  const x = Math.floor(px - 0.5), y = Math.floor(py - 0.5), z = Math.floor(pz - 0.5);
+  if (y < -1 || x < -APRON || z < -APRON || x >= CHUNK_SIZE + APRON - 1 || z >= CHUNK_SIZE + APRON - 1) return -1;
+  const c = (z + APRON) * SPAN + x + APRON;
+  if (!light) {
+    if (y + 1 > tops[c] || y + 1 > tops[c + 1] || y + 1 > tops[c + SPAN] || y + 1 > tops[c + SPAN + 1]) return 1;
+    for (let k = 0; k < 8; k++) if (y + ((k >> 1) & 1) >= 0 && open(x + (k & 1), y + ((k >> 1) & 1), z + (k >> 2))) return 0;
+    return -1;
+  }
+  const fx = px - 0.5 - x, fy = py - 0.5 - y, fz = pz - 0.5 - z;
   let sum = 0, weight = 0;
   for (let k = 0; k < 8; k++) {
-    const cx = x + (k & 1), cy = y + ((k >> 1) & 1), cz = z + (k >> 2);
-    if (cy < 0 || cx < -APRON || cz < -APRON || cx >= CHUNK_SIZE + APRON || cz >= CHUNK_SIZE + APRON) continue;
-    const sky = cy > topAt(cx, cz);
-    if (!sky && !open(cx, cy, cz)) continue;
-    const w = (k & 1 ? fx : 1 - fx) * (k & 2 ? fy : 1 - fy) * (k & 4 ? fz : 1 - fz) + 0.02;
-    sum += w * (sky ? 1 : light ? BRIGHT[light[(cy * SPAN + cz + APRON) * SPAN + cx + APRON]] : 0);
+    const dx = k & 1, cy = y + ((k >> 1) & 1), dz = k >> 2, at = c + dz * SPAN + dx, sky = cy > tops[at];
+    if (cy < 0 || (!sky && !open(x + dx, cy, z + dz))) continue;
+    const w = (dx ? fx : 1 - fx) * (k & 2 ? fy : 1 - fy) * (dz ? fz : 1 - fz) + 0.02;
+    sum += w * (sky ? 1 : BRIGHT[light[cy * SPAN * SPAN + at]]);
     weight += w;
   }
   return weight > 0 ? sum / weight : -1;
@@ -151,24 +192,33 @@ export function packLight(ao: number, bright: number, glow: number) {
 }
 export const packHue = (biome: number, red: number, green: number) => biome + BIOMES_ROOM * (Math.round(red * HUE_STEPS) + (HUE_STEPS + 1) * Math.round(green * HUE_STEPS));
 
+/** The same where a wall's corner is, looked at from a little off it at (x, y, z), along its normal. */
+function brightBy(light: Uint8Array | null, open: Open, x: number, y: number, z: number, nx: number, ny: number, nz: number) {
+  let bright = brightAt(light, open, x, y, z);
+  // The smooth ground dips under its own cells: the air is a little further off. And a wall's foot stands in the ground, whose light is shared
+  // with all of the wall over it: it takes that of the first air above.
+  if (bright < 0) bright = brightAt(light, open, x + nx * 0.8, y + ny * 0.8, z + nz * 0.8);
+  for (let up = 1; bright < 0 && up <= FOOT; up++) bright = brightAt(light, open, x, y + up, z);
+  return Math.max(0, bright);
+}
+
 interface Lit { positions: Float32Array; normals: Float32Array; ao: Float32Array; colors: Float32Array }
 /**
  * Lights a chunk's mesh. `topAt` is a column's natural top cell and `openAt` whether a cell is air, both in cells from the chunk's corner, apron included;
  * the glows' places are the chunk's own metres.
  */
-export function lightMesh({ positions, normals, ao, colors }: Lit, sky: SkyLight, glows: readonly Glow[], topAt: (x: number, z: number) => number, openAt: (x: number, y: number, z: number) => boolean) {
+export function lightMesh({ positions, normals, ao, colors }: Lit, sky: SkyLight, glows: readonly Glow[], topAt: (x: number, z: number) => number, openAt: Open) {
+  // Under this there is no telling of a sky that comes nowhere under the ground.
+  let least = Infinity;
+  for (let z = 0; z < SPAN; z++) for (let x = 0; x < SPAN; x++) least = Math.min(least, tops[z * SPAN + x] = topAt(x - APRON, z - APRON));
+  const deep = sky.levels ? -Infinity : least - FOOT - 2;
   for (let v = 0; v < ao.length; v++) {
+    if (positions[v * 3 + 1] < deep && glows.length === 0) { ao[v] = packLight(ao[v], 0, 0); continue; }
     const p = v * 3, nx = normals[p], ny = normals[p + 1], nz = normals[p + 2];
     // A little off the wall, in the air it faces.
     const x = positions[p] + nx * 0.6, y = positions[p + 1] + ny * 0.6, z = positions[p + 2] + nz * 0.6;
-    const top = topAt(Math.min(CHUNK_SIZE + APRON - 1, Math.max(-APRON, Math.floor(x))), Math.min(CHUNK_SIZE + APRON - 1, Math.max(-APRON, Math.floor(z))));
-    if (y > top + 1) continue;
-    let bright = brightAt(sky.levels, topAt, openAt, x, y, z);
-    // The smooth ground dips under its own cells: the air is a little further off. And a wall's foot stands in the ground, whose light is shared
-    // with all of the wall over it: it takes that of the first air above.
-    if (bright < 0) bright = brightAt(sky.levels, topAt, openAt, x + nx * 0.8, y + ny * 0.8, z + nz * 0.8);
-    for (let up = 1; bright < 0 && up <= FOOT; up++) bright = brightAt(sky.levels, topAt, openAt, x, y + up, z);
-    if (bright < 0) bright = 0;
+    if (y > tops[Math.min(SPAN - 1, Math.max(0, Math.floor(z) + APRON)) * SPAN + Math.min(SPAN - 1, Math.max(0, Math.floor(x) + APRON))] + 1) continue;
+    const bright = y < deep ? 0 : brightBy(sky.levels, openAt, x, y, z, nx, ny, nz);
     let r = 0, g = 0, b = 0;
     for (const glow of glows) {
       const dx = glow.x - positions[p], dy = glow.y - positions[p + 1], dz = glow.z - positions[p + 2], d2 = dx * dx + dy * dy + dz * dz;

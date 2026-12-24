@@ -36,6 +36,20 @@ describe('the light under the ground', () => {
     expect(Math.max(...feet)).toBe(0);
   });
 
+  it('comes in at the side of a hill, a little less with every step', () => {
+    const noise = climateNoise(), top = (wx, wz) => columnSurface(noise, wx, wz).surfaceY;
+    // The first place where the land goes up more than a cell in one step towards +x, and stays up.
+    const place = () => { for (let wz = 0; wz < 1600; wz += 5) for (let wx = 0; wx < 1600; wx += 1) if ((wx & 15) < 11 && [1, 2, 3, 4, 5].every((i) => top(wx + i, wz) > top(wx, wz) + 1)) return [wx, wz]; };
+    const [wx, wz] = place(), cx = wx >> 4, cz = wz >> 4, x = wx & 15, z = wz & 15;
+    const y = top(wx, wz) + 1, light = (at) => { io.post({ type: 'light_at', payload: { cx, cz, x: at, y, z } }); return io.received.findLast((m) => m.type === 'light_is').payload.bright; };
+    mesh(cx, cz);
+    io.post({ type: 'friend_edits', payload: { cells: [1, 2, 3, 4].map((i) => [wx + i, y, wz, 0]) } });
+    const all = [0, 1, 2, 3, 4].map((i) => light(x + i));
+    expect(all[0]).toBe(1);
+    expect(all[1]).toBeGreaterThan(0.8);
+    for (let i = 1; i < 5; i++) expect(all[i]).toBeLessThan(all[i - 1]);
+  });
+
   it('a lantern its host would not have shines no more', () => {
     const c = homeCaves(climateNoise())[0], n = c.nodes[c.roof + 5], x = Math.floor(n.x), z = Math.floor(n.z), y = Math.floor(floorAt(c, n.x, n.y + 1.5, n.z)) + 1, cx = x >> 4, cz = z >> 4;
     const before = glows(mesh(cx, cz));

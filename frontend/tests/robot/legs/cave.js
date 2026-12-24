@@ -32,15 +32,17 @@ export const cave = {
     let won = 0, blows = 0, fought = 0;
     const guard = () => eyes().mobs.entities.find((e) => e.missionCave === c.id && e.health > 0 && !e.dyingUntil), won_ = () => S().missions?.caves?.[c.id] === 2;
     // A crate that fell on the way opens over the game, in the middle of a step too.
-    const go = async (to, how) => {
+    const past = async (step) => {
       const shut = async () => { await p.seconds(0.2); if (S().showCrates) await p.close(); };
       await shut();
-      await p.walk(to, how).catch(async (e) => { if (!S().showCrates) throw e; await shut(); await p.walk(to, how); });
+      return step().catch(async (e) => { if (!S().showCrates) throw e; await shut(); return step(); });
     };
+    const go = (to, how) => past(() => p.walk(to, how));
     await go(c.nodes[0], { within: 2, limit: 200, what: 'the mouth of a cave' });
     await p.picture('cave-mouth');
     // All the ore it has come by: a swing at a foe takes what is beside it too.
-    const seen = new Set(), cells = () => oreBy(eyes, body(), 70, 60).map((o) => `${o.x.toFixed(1)},${o.y.toFixed(1)},${o.z.toFixed(1)}`), look = () => { for (const k of cells()) seen.add(k); };
+    const seen = new Set(), mid = { x: (c.x0 + c.x1) / 2, y: (c.y0 + c.y1) / 2, z: (c.z0 + c.z1) / 2 };
+    const cells = () => oreBy(eyes, mid, Math.hypot(c.x1 - c.x0, c.z1 - c.z0) / 2, c.y1 - c.y0).map((o) => `${o.x.toFixed(1)},${o.y.toFixed(1)},${o.z.toFixed(1)}`), look = () => { for (const k of cells()) seen.add(k); };
     const strike = async (m) => {
       for (let i = 0; i < 40; i++) {
         const [ore] = oreBy(eyes, body(), m).filter((o) => o.y < body().y + 2.6);
@@ -51,7 +53,7 @@ export const cave = {
           if (k >= 14) p.fail(`fourteen blows on ore at ${[ore.x, ore.y, ore.z].map((v) => v.toFixed(1))} and it stands`);
           blows += 1;
           // The last blow, or one that took the rock before it: the land is made again.
-          if (await p.dig(ore)) await p.until(() => !stands(), 1.2, 'the ore').catch(() => {});
+          if (await past(() => p.dig(ore))) await p.until(() => !stands(), 1.2, 'the ore').catch(() => {});
         }
         won += 1;
         if (won === 1) await p.picture('ore-won');
@@ -67,6 +69,7 @@ export const cave = {
         const from = p.now();
         await p.until(() => guard()?.missionSleeps === false, 4, 'the guard to wake').catch(async () => { await go(guard().position, { within: 4, limit: 20, what: 'the sleeper' }); });
         await p.picture('cave-guard');
+        await p.until(() => !S().missionShot, 6, 'the end of its waking');
         for (let k = 0; k < 12 && !won_(); k++) await p.fight({ m: 22, limit: 40 });
         if (!won_()) p.fail('the guard stands');
         fought = Math.round((p.now() - from) / 1000);
