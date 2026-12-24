@@ -101,6 +101,20 @@ describe("the sun's map", () => {
     expect(far).toBeLessThan(near!);
   }, 30_000);
 
+  it('follows the fist of what stands still and is made joint by joint, as the giant is', async () => {
+    const often = await redraws((scene) => {
+      const hip = new THREE.Bone(), fist = new THREE.Bone(), mesh = new THREE.SkinnedMesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial());
+      mesh.castShadow = true;
+      mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 75);
+      mesh.add(hip, fist);
+      mesh.position.set(AT.x, AT.y, AT.z);
+      mesh.bind(new THREE.Skeleton([hip, fist], [new THREE.Matrix4(), new THREE.Matrix4()]), new THREE.Matrix4());
+      scene.add(mesh);
+      return (t) => { fist.position.x = 20 + t * 4; };
+    });
+    expect(often[0]).toBeGreaterThan(28);
+  }, 30_000);
+
   it('is drawn once as something comes and once as it goes', async () => {
     const often = await redraws((scene) => { const it = box(scene, 5); return (t) => { it.visible = t > 1 && t < 3; }; });
     expect(often[0]! * SECONDS).toBe(2);

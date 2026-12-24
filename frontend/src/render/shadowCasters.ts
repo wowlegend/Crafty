@@ -17,7 +17,7 @@ const most = [0, 0, 0];
 /** Where a thing stood when it was last looked at. `points`: a body's outermost joints; else its matrix. */
 interface Stood { frame: number; points: Float64Array; version: number }
 const stood = new WeakMap<object, Stood>();
-let frame = 0, near = 0, nearBefore = 0;
+let frame = 0, casting = 0, castBefore = 0;
 
 /** The first of the maps whose reach a ball at (x, y, z) stands in, or how many there are when none is. The sun shines across the map's axes, so what stands
  *  far up its light is as near as what it falls on. */
@@ -30,11 +30,8 @@ function mapOf(x: number, y: number, z: number, r: number) {
 }
 /** Something that stands in map `from` and all after it has gone `way` metres. Where it was before is not known when it was not there a frame ago. */
 function went(it: Stood, from: number, way: number) {
-  if (from < shade.ends.length) {
-    near += 1;
-    if (it.frame !== frame - 1) markShadowCastersChanged();
-    else for (let i = from; i < shade.ends.length; i++) if (way > most[i]!) most[i] = way;
-  }
+  if (it.frame !== frame - 1) { if (from < shade.ends.length) markShadowCastersChanged(); }
+  else for (let i = from; i < shade.ends.length; i++) if (way > most[i]!) most[i] = way;
   it.frame = frame;
 }
 function stoodOf(it: object, n: number) {
@@ -55,6 +52,7 @@ function tips({ boneInverses }: Skeleton): Tips {
     _v.set(way % 3 - 1, Math.floor(way / 3) % 3 - 1, Math.floor(way / 9) - 1);
     bones.add(at.reduce((best, p, i) => (p.dot(_v) > at[best]!.dot(_v) + 1e-6 ? i : best), 0));
   }
+  if (bones.size === 1) at.forEach((_, i) => bones.add(i)); // each of its parts was made round its own joint, as the giant's are: any may be the one that goes
   tipsOf.set(boneInverses, it = { bones: [...bones], bound: [...bones].map((i) => at[i]!) });
   return it;
 }
@@ -65,6 +63,9 @@ function pointWent({ points }: Stood, k: number, x: number, y: number, z: number
 }
 /** A body of the crowd's, whose bones lie in `rows` from `o` on as three rows each, from its bind to the world. */
 export function crowdBody(it: object, skeleton: Skeleton, rows: Float32Array, o: number, { x, y, z }: Vector3) {
+  casting += 1;
+  const from = mapOf(x, y, z, 1);
+  if (from === shade.ends.length) return;
   const { bones, bound } = tips(skeleton), was = stoodOf(it, bones.length * 3);
   let way = 0;
   for (let n = 0; n < bones.length; n++) {
@@ -72,19 +73,20 @@ export function crowdBody(it: object, skeleton: Skeleton, rows: Float32Array, o:
     const on = (r: number) => rows[b + r]! * p.x + rows[b + r + 1]! * p.y + rows[b + r + 2]! * p.z + rows[b + r + 3]!;
     way = Math.max(way, pointWent(was, n * 3, on(0), on(4), on(8)));
   }
-  went(was, mapOf(x, y, z, 1), way);
+  went(was, from, way);
 }
 /** A body that is drawn by itself. */
 function skinned(mesh: SkinnedMesh) {
   const { skeleton, matrixWorld } = mesh, { bones, bound } = tips(skeleton), was = stoodOf(mesh, bones.length * 3), flat = flatBonesOf(skeleton);
   if (flat) skeleton.update(); // its own is a copy, made once for each pose
-  let way = 0;
+  let way = 0, from = shade.ends.length;
   for (let n = 0; n < bones.length; n++) {
     if (flat) _v.copy(bound[n]!).applyMatrix4(_m.fromArray(skeleton.boneMatrices!, bones[n]! * 16)).applyMatrix4(matrixWorld);
     else _v.setFromMatrixPosition(skeleton.bones[bones[n]!]!.matrixWorld);
     way = Math.max(way, pointWent(was, n * 3, _v.x, _v.y, _v.z));
+    from = Math.min(from, mapOf(_v.x, _v.y, _v.z, 2));
   }
-  went(was, mapOf(_v.x, _v.y, _v.z, 2), way);
+  went(was, from, way);
 }
 
 /** How often its shape or its list has been written again. */
@@ -96,6 +98,7 @@ const LIST_M = 12;
 /** Anything else: how far the furthest point of the ball that holds it can have gone. */
 function rigid(mesh: Listed) {
   const { geometry, matrixWorld: { elements: e } } = mesh, was = stoodOf(mesh, 16), { points: p } = was, version = versionOf(mesh);
+  if (was.frame === frame - 1 && version === was.version && e.every((n, i) => n === p[i])) { was.frame = frame; return; }
   if (geometry.boundingSphere === null) geometry.computeBoundingSphere();
   const { center: c, radius: r } = geometry.boundingSphere!, place = (m: ArrayLike<number>, i: number) => m[i]! * c.x + m[4 + i]! * c.y + m[8 + i]! * c.z + m[12 + i]!;
   const x = place(e, 0), y = place(e, 1), z = place(e, 2);
@@ -119,14 +122,15 @@ export function lookOver(things: readonly Object3D[]) {
   for (let i = 0; i < things.length; i++) {
     const it = things[i] as unknown as SkinnedMesh & Listed & Partial<Pick<PiecedMesh, 'pieces'>>;
     if (!it.castShadow || !it.isMesh || it.layers.mask === 0) continue;
+    casting += 1;
     // What lies in one list is the crowd's, which has told its bodies, or what grows, which bends in its shader.
     if (it.pieces) sways ||= it.pieces.count > 0 && (it.material as { userData: { leafy?: boolean } }).userData.leafy === true;
     else if (it.isSkinnedMesh) skinned(it);
     else if (it.count !== 0) rigid(it);
   }
-  if (near !== nearBefore) markShadowCastersChanged(); // somebody has gone
+  if (casting !== castBefore) markShadowCastersChanged(); // something has gone
   const sway = sways ? SWAY * wind.strength * (wind.time - windBefore.time) : 0;
   for (let i = 0; i < most.length; i++) { wayGone[i]! += Math.max(most[i]!, sway); most[i] = 0; }
-  nearBefore = near; near = 0;
+  castBefore = casting; casting = 0;
   frame += 1;
 }
