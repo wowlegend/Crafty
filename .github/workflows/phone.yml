@@ -54,6 +54,6 @@ jobs:
           export GIT_DIR="$GITHUB_WORKSPACE/.git" GIT_INDEX_FILE="$RUNNER_TEMP/phone-index"
           git read-tree --empty
           (cd phone-out && git --work-tree=. add -A -f .)
-          commit=$(git -c user.name='phone' -c user.email='actions@users.noreply.github.com' commit-tree "$(git write-tree)" -m "phone, $REF")
+          commit=$(git -c user.name=wowlegend -c user.email=36414223+wowlegend@users.noreply.github.com commit-tree "$(git write-tree)" -m "phone, $REF")
           git push --quiet --force origin "$commit:$REF"
           exit $ok

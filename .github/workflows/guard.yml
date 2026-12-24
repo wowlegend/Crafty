@@ -49,8 +49,8 @@ jobs:
           run-id: ${{ inputs.run }}
           github-token: ${{ github.token }}
       - run: |
-          git config user.name 'crafty guard'
-          git config user.email 'actions@users.noreply.github.com'
+          git config user.name wowlegend
+          git config user.email 36414223+wowlegend@users.noreply.github.com
           node scripts/ci/guard.mjs "$GITHUB_WORKSPACE/guard-results"
         env:
           GH_TOKEN: ${{ github.token }}
