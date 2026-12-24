@@ -1,0 +1,20 @@
+ok   title (0 s played in 4 s) {} {"steps":15}
+ok   first fight (38 s played in 36 s) {"weapon":"Militia Sword","dug":0} {"steps":1166,"swings":24,"casts":10,"dodges":2,"roars":2,"metres":158}
+  turned upright on open ground: nothing wrong, 1.25 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.25 dots a pixel
+  turned upright while Old Pike talks: covered: "Old Pike the Warden" (spine-card) by "I" (crosshair)
+  ... first errand, 45 s: 2037 steps, {"at":[-2.3,52.8,8.5],"health":"230/230","alive":true,"level":4,"coins":77,"day":true,"night":0,"story":{"index":1,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  turned sideways while Old Pike talks: nothing wrong, 1.25 dots a pixel
+ok   first errand (78 s played in 54 s) {"level":4,"coins":77,"at":"5","left":16} {"steps":549,"metres":40}
+       168s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.25 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.25 dots a pixel
+ok   mine and forge (15 s played in 21 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Militia Sword"} {"steps":448,"metres":49}
+  ... works, 45 s: 3954 steps, {"at":[23.5,55.6,-7.9],"health":"235/235","alive":true,"level":4,"coins":81,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   works (23 s played in 55 s) {"tree":"oak","chops":4,"wood":3,"dug":13,"built":6,"broken":6} {"steps":690,"metres":30}
+ok   watchtower (11 s played in 5 s) {"metres":29,"steps":62,"health":235} {"steps":341,"jumps":3,"metres":82}
+  ... first night, 45 s: 8845 steps, {"at":[-5.4,52.7,-8.2],"health":"234/255","alive":true,"level":5,"coins":180,"day":false,"night":1,"story":{"index":2,"accepted":true,"done":false},"missionHere":null,"foes":["zombie 3.3 m","zombie 7.3 m","zombie 7.9 m","zombie 17.4 m"],"panel":[]}
+ok   first night (154 s played in 61 s) {"night":1,"level":6,"flameLow":0.5,"lit":true,"lost":0} {"steps":4680,"swings":98,"casts":23,"dodges":25,"roars":4,"jumps":6,"metres":438}
+ok   save and reload (21 s played in 15 s) {"moved":0} {}
+ok   death (3 s played in 2 s) {"fellAt":[8,9],"roseAt":[2,2],"coinsLost":0,"mobs":16} {"steps":101,"falls":1,"metres":3}
+       20s fell: {"at":[8.1,52.9,9.3],"health":"0/275","alive":false,"level":6,"coins":258,"day":true,"night":1,"story":{"index":3,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
