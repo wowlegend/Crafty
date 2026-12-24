@@ -96,8 +96,8 @@ async function played() {
     await guest.goto(`${SITE}/?join=${code.trim()}`);
     await guest.getByTestId('join-knock').click({ timeout: 60000 });
     await host.getByTestId('coop-knock').waitFor({ timeout: 60000 });
-    await host.keyboard.press('KeyO');
-    try { await play(guest, 120000); } catch { throw new Error(`the friend never got in: ${await guest.getByTestId('join-problem').textContent({ timeout: 1000 }).catch(() => 'still trying')}`); }
+    await host.locator('body').press('KeyO');
+    try { await play(guest, 120000); } catch { throw new Error(`the friend never got in: ${await guest.getByTestId('join-problem').textContent({ timeout: 1000 }).catch(() => guest.locator('body').innerText()).then((s) => s.replace(/\s+/g, ' ').slice(-300))}`); }
     await host.waitForFunction(() => /\w/.test(document.querySelector('[data-testid="coop-party"]')?.innerText ?? ''), null, { timeout: 150000 });
     const landing = bytes;
     await sleep(30_000);
