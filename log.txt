@@ -1,0 +1,31 @@
+ok   title (0 s played in 7 s) {} {"steps":15}
+ok   first fight (31 s played in 10 s) {"weapon":"Tidepiercer"} {"steps":927,"swings":20,"casts":12,"dodges":5,"roars":1,"jumps":3,"metres":146}
+ok   first errand (63 s played in 1 s) {"level":3,"coins":63,"at":"9","left":16} {"steps":105,"metres":17}
+       114s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (10 s played in 2 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Tidepiercer"} {"steps":297,"metres":53}
+  ... works, 45 s: 3113 steps, {"at":[23.1,55.5,-8],"health":"245/245","alive":true,"level":3,"coins":64,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   works (22 s played in 58 s) {"tree":"oak","chops":4,"wood":3,"dug":11,"built":4,"broken":4} {"steps":668,"metres":29}
+ok   watchtower (11 s played in 3 s) {"metres":30,"steps":64,"health":265} {"steps":344,"jumps":3,"metres":83}
+ok   first night (172 s played in 39 s) {"night":1,"level":6,"flameLow":1,"lit":true} {"steps":5207,"swings":58,"casts":18,"dodges":11,"heavies":1,"roars":3,"jumps":10,"metres":325}
+ok   save and reload (20 s played in 14 s) {"moved":0} {}
+ok   death (3 s played in 1 s) {"fellAt":[8,8],"roseAt":[2,2],"coinsLost":0,"mobs":20} {"steps":104,"falls":1,"metres":3}
+       19s fell: {"at":[7.6,52.7,8.5],"health":"0/305","alive":false,"level":6,"coins":232,"day":true,"night":1,"story":{"index":3,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... powers, 45 s: 7082 steps, {"at":[0.1,53,0.1],"health":"305/305","alive":true,"level":6,"coins":235,"day":false,"night":2,"story":{"index":3,"accepted":false,"done":false},"missionHere":null,"foes":["duskhound 0.5 m","zombie 3.8 m","duskhound 4.5 m"],"panel":[]}
+ok   powers (1465 s played in 64 s) {"casts":24,"lit":12,"blows":1,"grown":3,"greats":0,"burst":0,"felled":8} {"steps":8025,"casts":24,"jumps":4,"falls":1,"metres":151}
+       1420s put away for 20 minutes in a fight, and all stood as it was left
+       1437s fell: {"at":[7,53,-3.4],"health":"0/305","alive":false,"level":6,"coins":235,"day":false,"night":2,"story":{"index":3,"accepted":false,"done":false},"missionHere":null,"foes":["duskhound 0.2 m","zombie 1.2 m","zombie 4.4 m","duskhound 7 m"],"panel":[]}
+  ... shrine, 45 s: 16478 steps, {"at":[27.3,98.8,-100.4],"health":"324/345","alive":true,"level":8,"coins":514,"day":true,"night":2,"story":{"index":3,"accepted":true,"done":false},"missionHere":"rift","goal":null,"record":{"heard":true,"seen":true,"best":4,"run":{"id":1798076356,"wave":5,"phase":"fight"}},"foes":["emberhusk 2.4 m"],"panel":[]}
+ok   shrine (264 s played in 52 s) {"metres":118,"level":8} {"steps":7999,"swings":48,"casts":18,"dodges":13,"heavies":1,"roars":3,"jumps":2,"metres":577}
+STOP bell (1318 s played in 25 s) {} {"steps":3570,"swings":1,"casts":3,"jumps":11,"metres":380}
+       1807s walked 143 m to the bell
+       3042s put away for 20 minutes in the Sunken Bell, and all stood as it was left
+::warning title=The robot stopped at "bell" the first time (keys)::waited 3 s for the great bell to answer | {"at":[157,34.9,57.2],"health":"345/345","alive":true,"level":8,"coins":568,"day":true,"night":2,"story":{"index":4,"accepted":false,"done":false},"missionHere":"bell","goal":"mission.bell.go.toll","local":[0.2,4,-18],"record":{"tide":1,"heard":true,"seen":true,"low":true,"power":true,"tolled":false,"warden":false,"done":false},"foes":[],"panel":[]}
+ok   bell (1315 s played in 31 s) {"walked":143,"level":9,"picks":2,"falls":0} {"steps":3473,"swings":4,"casts":4,"dodges":1,"jumps":18,"metres":418}
+       26s walked 143 m to the bell
+       1259s put away for 20 minutes in the Sunken Bell, and all stood as it was left
+ok   mirror (55 s played in 15 s) {"walked":169,"level":9,"falls":0} {"steps":1667,"swings":5,"casts":3,"heavies":1,"jumps":10,"metres":328}
+       1351s walked 169 m to the mirror
+ok   pup (129 s played in 35 s) {"metres":513,"rode":457,"rodeFor":26} {"steps":3894,"swings":8,"casts":3,"roars":2,"jumps":10,"metres":1252}
+  ... tower, 45 s: 14635 steps, {"at":[-154.1,60.6,367],"health":"230/385","alive":true,"level":10,"coins":1492,"day":false,"night":3,"story":{"index":4,"accepted":false,"done":false},"missionHere":"tower","goal":null,"local":[-6.9,1.7,21],"record":{"heard":true,"seen":true,"turned":true,"library":true,"works":true,"hall":true,"keeper":true,"done":true,"stone":{"ix":4,"iz":4},"turns":8,"from":"down"},"foes":["moss_brute 19.5 m"],"panel":[]}
+ok   tower (153 s played in 47 s) {"walked":402,"level":10,"falls":0} {"steps":4635,"swings":50,"casts":5,"dodges":6,"roars":2,"jumps":17,"metres":788}
+       1591s walked 402 m to the tower
