@@ -353,14 +353,14 @@ const bluebell = () => posy(17, 9, 0.44, (m, near, r, x, z) => {
 const plume = () => posy(41, 6, 0.4, (m, near, r, x, z) => {
   const h = r.in(0.78, 1.12), a = r.in(-0.7, 0.7), lean = [Math.cos(a) * r.in(0.1, 0.26), Math.sin(a) * r.in(0.1, 0.26)];
   const { top, way } = stem(m, x, z, h, lean, { near, r: 0.0024, segs: near ? 4 : 2, curl: 0.05, colour: lin('#A9A763') });
-  const long = r.in(0.115, 0.185), foot = lin('#98936E'), tip = lin('#E6E0C8'), bend = h * h * 1.4;
+  const long = r.in(0.13, 0.21), foot = lin('#8E8455'), tip = lin('#D8C690'), bend = h * h * 1.4;
   const s = unit(cross(way, [0, 0, 1])), q = cross(way, s), hairs = near ? 34 : 2;
   for (let k = 0; k < hairs; k++) {
     // from the foot of the head to its tip, round and round; the longest in its lower half
     const t = near ? k / hairs : 0, u = k * (near ? 2.4 : TAU / 4), out = add(mul(s, Math.cos(u)), q, Math.sin(u)), full = near ? Math.sin(Math.PI * (0.16 + 0.8 * t)) ** 0.7 : 1;
     const at = add(add(top, way, long * (t * 0.86 - 0.06)), [0, -1, 0], long * 0.22 * t * t);
-    if (near) leaf(m, { at, way: unit(add(add(way, out, 0.32), [0, -1, 0], 0.18 * t)), side: cross(way, out), long: long * (0.26 + 0.16 * full), wide: 0.0105 * full + 0.0035, segs: 1, belly: 0.4, from: mix3(foot, tip, 0.25 + 0.4 * t), to: mix3(foot, tip, 0.7 + 0.3 * t), tint: 1, sap: 0.75, bend: bend * (1 + t * 0.35) });
-    else leaf(m, { at, way, side: out, long: long * 1.12, wide: 0.04, segs: 1, belly: 0.42, droop: 0.2, from: foot, to: tip, tint: 1, sap: 0.7, bend, bendTo: bend * 1.3 });
+    if (near) leaf(m, { at, way: unit(add(add(way, out, 0.2), [0, -1, 0], 0.18 * t)), side: cross(way, out), long: long * (0.12 + 0.12 * full), wide: 0.0042 * full + 0.0016, segs: 1, belly: 0.4, from: mix3(foot, tip, 0.25 + 0.4 * t), to: mix3(foot, tip, 0.7 + 0.3 * t), tint: 1, sap: 0.75, bend: bend * (1 + t * 0.35) });
+    else leaf(m, { at, way, side: out, long: long * 1.05, wide: 0.017, segs: 1, belly: 0.42, droop: 0.2, from: foot, to: tip, tint: 1, sap: 0.7, bend, bendTo: bend * 1.3 });
   }
 });
 
