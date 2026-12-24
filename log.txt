@@ -1,0 +1,12 @@
+mac [3s] macOS 26.7.3, Safari 27.2
+mac [8s] the old address, build 496f4bc9480621056dd9742691a48b9a5a4ca6ac 2026-12-24T16:02:26.256Z, with 8 worlds
+mac [13s] played there, and saved
+mac [17s] at the new address after 2.4 s, build 249550430c2c0b8aa17b55b491c20a48fb656f54 2026-12-24T18:03:04.017Z: "Crafty lives here now. Your worlds came along.", address https://crafty.neondrop.gg/
+mac [222s] WRONG no world to go on in after 200 s ; at https://crafty.neondrop.gg/ | The graphics did not start
+iphone [6s] starting iPhone 17 Pro Max, iOS 26.5
+iphone COULD NOT TRY no driver: safaridriver never answered: fetch failed
+mac [14s] macOS 26.7.3, Safari 27.2
+mac [21s] the old address, build 496f4bc9480621056dd9742691a48b9a5a4ca6ac 2026-12-24T16:02:26.256Z, with 8 worlds
+mac [25s] played there, and saved
+mac [30s] at the new address after 4.0 s, build c25cba2bbc14e4b90fbb27445c495faf86098a09 2026-12-24T18:38:36.969Z: "Crafty lives here now. Your worlds came along.", address https://crafty.neondrop.gg/
+mac [236s] WRONG no world to go on in after 200 s ; at https://crafty.neondrop.gg/ | The graphics did not start
