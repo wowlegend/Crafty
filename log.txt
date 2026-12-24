@@ -1,0 +1,19 @@
+ok   title (1 s played in 2 s) {} {"steps":16}
+ok   death (3 s played in 2 s) {"fellAt":[273,-114],"roseAt":[44,-77],"coinsLost":0,"mobs":7} {"steps":102,"falls":1,"metres":5}
+       12s fell: {"at":[272.5,94.9,-114.5],"health":"0/325","alive":false,"level":7,"coins":1470,"day":true,"night":3,"story":{"index":4,"accepted":true,"done":false},"missionHere":"mirror","goal":"mission.mirror.go.climb","local":[-3.5,8,-4.5],"record":{"turns":{"a":2,"b":0,"c":1,"d":2},"heard":false,"seen":false,"first":false,"hand":false,"power":false,"court":false,"keeper":false,"done":false},"foes":[],"panel":[]}
+ok   shrine (52 s played in 12 s) {"metres":28,"level":7} {"steps":1561,"swings":4,"casts":2,"metres":110}
+ok   bell (1308 s played in 34 s) {"walked":184,"level":8,"picks":3,"falls":1} {"steps":3282,"swings":2,"casts":2,"jumps":10,"metres":428}
+       105s walked 184 m to the bell
+       1343s put away for 20 minutes in the Sunken Bell, and all stood as it was left
+ok   mirror (66 s played in 21 s) {"walked":172,"level":8,"falls":1} {"steps":2009,"swings":3,"casts":4,"jumps":15,"metres":351}
+       1441s walked 172 m to the mirror
+ok   pup (144 s played in 44 s) {"metres":372,"rode":457,"rodeFor":28} {"steps":4363,"swings":69,"casts":15,"dodges":17,"roars":1,"jumps":10,"metres":1316}
+ok   tower (113 s played in 33 s) {"walked":400,"level":9,"falls":1} {"steps":3411,"swings":5,"jumps":9,"metres":651}
+       1678s walked 400 m to the tower
+  ... dragon, 45 s: 20599 steps, {"at":[55,52.7,468.4],"health":"365/365","alive":true,"level":9,"coins":2452,"day":true,"night":4,"story":{"index":4,"accepted":true,"done":true},"missionHere":"pup","goal":null,"record":{"heard":true,"seen":true,"found":true,"pack":true,"pet":true,"done":true,"way":7,"calm":3},"foes":[],"panel":[]}
+STOP dragon (132 s played in 50 s) {} {"steps":4014,"swings":4,"casts":7,"dodges":1,"jumps":28,"metres":315}
+::warning title=The robot stopped at "dragon" the first time (touch)::walking to the Blight Heart (725, 725), no nearer than 717.5 m for 100 s and 3 ways round | {"at":[55,52.7,468.4],"health":"365/365","alive":true,"level":9,"coins":2452,"day":true,"night":4,"story":{"index":4,"accepted":true,"done":true},"missionHere":"pup","goal":null,"record":{"heard":true,"seen":true,"found":true,"pack":true,"pet":true,"done":true,"way":7,"calm":3},"foes":[],"panel":[]}
+ok   dragon (118 s played in 40 s) {"tries":1,"level":10,"weapon":"Iron Sword"} {"steps":3571,"swings":39,"casts":7,"dodges":1,"heavies":1,"jumps":6,"metres":1104}
+ok   save and reload (21 s played in 12 s) {"moved":0} {}
+
+robot (touch, dice 724): 9 of 9 legs, 30 min of play in 3.3 min, "dragon" at the second try
