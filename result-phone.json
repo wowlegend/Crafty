@@ -1,0 +1,110 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 5.45120000000007,
+   "did": {
+    "steps": 15
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/title-phone.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Gravecleaver"
+   },
+   "game": 59.103,
+   "real": 11.096400000000024,
+   "did": {
+    "steps": 1791,
+    "swings": 17,
+    "casts": 12,
+    "dodges": 3,
+    "roars": 2,
+    "jumps": 4,
+    "metres": 250
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-fight-phone.jpg"
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 9,
+      "crowd": 14,
+      "run": {
+       "page": 348,
+       "card": 618,
+       "cardMost": 618
+      },
+      "dawn": {
+       "page": 345,
+       "card": 610,
+       "cardMost": 618
+      }
+     },
+     {
+      "minutes": 6,
+      "crowd": 10,
+      "run": {
+       "page": 352,
+       "card": 647,
+       "cardMost": 647
+      },
+      "dawn": {
+       "page": 347,
+       "card": 640,
+       "cardMost": 647
+      }
+     },
+     {
+      "minutes": 6,
+      "crowd": 4,
+      "run": {
+       "page": 358,
+       "card": 666,
+       "cardMost": 666
+      },
+      "dawn": {
+       "page": 351,
+       "card": 659,
+       "cardMost": 666
+      }
+     }
+    ],
+    "most": 666,
+    "mobs": 15
+   },
+   "game": 1224.597,
+   "real": 217.60969999999995,
+   "did": {
+    "steps": 37109,
+    "swings": 490,
+    "casts": 101,
+    "dodges": 116,
+    "heavies": 2,
+    "roars": 12,
+    "jumps": 112,
+    "metres": 6848
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/long-haul-phone.jpg"
+  }
+ ],
+ "turned": []
+}
