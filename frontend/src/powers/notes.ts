@@ -4,7 +4,7 @@ import type { VoiceName } from '../audio/voiceNames.ts';
 /** The first number of a record: what it is of. */
 export const NOTE = Object.freeze({
   picture: 0, flight: 1, patch: 2, pillar: 3, hole: 4, shade: 5, idol: 6, spike: 7, sea: 8, sky: 9, arms: 10, thrown: 11,
-  sound: 12, goesOff: 13, pounds: 14, held: 15, worn: 16, great: 17, lit: 18,
+  sound: 12, goesOff: 13, pounds: 14, held: 15, worn: 16, great: 17, lit: 18, blades: 19,
 });
 /** What friends hear of each other's powers. A new one goes at the end. */
 export const VOICES = [

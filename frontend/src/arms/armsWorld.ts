@@ -13,6 +13,7 @@ import { blowLands, feetOf, feetUnderSwing, lineOpen } from '../combat/blowPath.
 import { worldNow } from '../game/worldClock.ts';
 import { bodyRadius } from '../game/mobSlide.ts';
 import { mayFlash, mayLightHere } from '../net/gentle.ts';
+import type { PlayerId } from '../net/messages.ts';
 import { players } from '../net/players.ts';
 import { stage, type Mirrored } from '../powers/stage.ts';
 import { SHARD_RADIUS, SHARD_SHARE, SHARD_DELAY_MS, isFrozen } from '../game/frost.ts';
@@ -69,6 +70,11 @@ export const pictures: Picture[] = [];
 
 /** Lightning from `from` to `to`: the powers' own (powers/PowersRig.tsx draws it), so that there is one kind in the world. */
 export const lightning = (from: Point, to: Point, size = 1, life = 280) => { strikeSky('bolt', 'storm', { x: from.x, y: from.y, z: from.z }, life, size, to); };
+
+/** The blades of light that circle whoever wears the Ghost Blades or has taken the Rift's: how many, and whether they reach wide. */
+export interface Circling { n: number; wide: boolean }
+/** The player's own (relicPowers.ts lays them), and friends' as their pages told them (powers/mirror.ts). */
+export const circling = { own: { n: 0, wide: false } as Circling, theirs: new Map<PlayerId, Circling>() };
 
 const PICTURE_CAP = 48;
 /** Show one picture from world time now for `life` ms. */

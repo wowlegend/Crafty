@@ -19,8 +19,10 @@ import { bossCombat, BOSS_TARGET_ID } from '../game/bossCombat.ts';
 import { relicEffectText, TIER_NUMERAL } from '../ui/relicText.ts';
 import { t, type Line } from '../i18n/i18n.ts';
 import { itemName } from '../ui/menu/names.js';
+import { EYE_HEIGHT_M } from '../combat/swingOrigin.ts';
+import { players } from '../net/players.ts';
 import { inSession } from '../net/role.ts';
-import { reached, dragonOnLine, lightning, show, strikeLater } from './armsWorld.ts';
+import { circling, reached, dragonOnLine, lightning, show, strikeLater, type Circling } from './armsWorld.ts';
 import { stagger } from './strike.ts';
 
 const STORM_M = 9;
@@ -38,8 +40,9 @@ const CHANCE: Record<string, number> = Object.freeze({ captain: 1, bloodlord: 0.
 const FIRST_BY = 16;
 const NEXT_BY = 35;
 
-/** The blades of light about the player: `{ x, y, z, a }`, for ArmsVfx to draw. */
-export const blades: { x: number; y: number; z: number; a: number }[] = [];
+type Blade = Point & { a: number };
+/** The blades of light about the player, and those about friends, for ArmsVfx to draw. */
+export const blades: Blade[] = [], theirBlades: Blade[] = [];
 let turn = 0;
 const cutAt = new Map<EntityId, number>();
 let dry = 0;
@@ -168,19 +171,26 @@ export function startRelics() {
   return () => { for (const off of offs) off(); delete GameMethods.takeRelic; };
 }
 
+const reach = (c: Circling) => (c.wide ? BLADES_M * 1.5 : BLADES_M);
+/** Lays the blades of `c` round the middle of a body at `p`. */
+function circle(out: Blade[], p: Point, c: Circling) {
+  for (let i = 0; i < c.n; i++) {
+    const a = turn + (i / c.n) * Math.PI * 2;
+    out.push({ x: p.x + Math.cos(a) * reach(c), y: p.y + 0.1 + Math.sin(turn * 1.7 + i) * 0.12, z: p.z + Math.sin(a) * reach(c), a });
+  }
+}
+
 /** One frame, `dt` world seconds: the Ghost Blades go round. */
 export function stepRelics(dt: number) {
-  const s = useGameStore.getState();
-  const n = s.isAlive ? wornPower(s, 'blades') : 0;
-  const p = n ? body() : null;
-  blades.length = 0;
-  if (!p) return;
+  const s = useGameStore.getState(), { own, theirs } = circling;
+  own.n = s.isAlive ? wornPower(s, 'blades') : 0;
+  own.wide = !!s.riftPowers?.bladestorm;
+  const { n } = own, p = n ? body() : null, wide = reach(own);
+  blades.length = theirBlades.length = 0;
   turn += dt * BLADES_RAD_S;
-  const wide = s.riftPowers?.bladestorm ? BLADES_M * 1.5 : BLADES_M;
-  for (let i = 0; i < n; i++) {
-    const a = turn + (i / n) * Math.PI * 2;
-    blades.push({ x: p.x + Math.cos(a) * wide, y: p.y + 0.1 + Math.sin(turn * 1.7 + i) * 0.12, z: p.z + Math.sin(a) * wide, a });
-  }
+  if (theirs.size) for (const q of players()) { const c = q.self || !q.alive ? undefined : theirs.get(q.id); if (c) circle(theirBlades, { x: q.x, y: q.y - EYE_HEIGHT_M, z: q.z }, c); }
+  if (!p) return;
+  circle(blades, p, own);
   if (dt <= 0) return;
   const now = worldNow(), hurt = Math.max(3, Math.round(blow(s) * (s.riftPowers?.bladestorm ? 0.9 : 0.4)));
   // The dragon is so great that one is always in it: each cuts it once a turn, as it does a monster.
@@ -199,7 +209,7 @@ export function stepRelics(dt: number) {
 }
 
 export function resetRelics() {
-  blades.length = 0;
+  blades.length = theirBlades.length = 0;
   cutAt.clear();
   dry = 0;
 }
