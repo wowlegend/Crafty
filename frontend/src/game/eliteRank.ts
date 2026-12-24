@@ -13,10 +13,11 @@ export const ELITE_RANKS: Readonly<Record<EliteRank, Readonly<{ hp: number; dama
   bloodlord: Object.freeze({ hp: 3.2, damage: 1.5, xp: 8, coins: 4 }),
 });
 
-/** Who leads a night, a mission's guardian, a body of a boss's health: slowed and cracked, never held or killed by a state (powers/states.ts). The rest
- *  of what a mission places is a monster like any other. */
-export const isMighty = (e: Pick<Mob, 'maxHealth' | 'elite' | 'missionBoss' | 'keeper' | 'warden'>) =>
-  e.elite === 'captain' || e.elite === 'bloodlord' || !!(e.missionBoss || e.keeper || e.warden) || (e.maxHealth || 0) >= 600;
+/** Who leads a night, and a mission's guardian: slowed and cracked, never held or killed by a state (powers/states.ts). The rest of what a mission places
+ *  is a monster like any other. Health says nothing of it: a night gives its monsters more as the player grows (night/siegeDirector.ts), and by level 18
+ *  no Husk at the gate froze, hung or could be thrown. */
+export const isMighty = (e: Pick<Mob, 'elite' | 'missionBoss' | 'keeper' | 'warden'>) =>
+  e.elite === 'captain' || e.elite === 'bloodlord' || !!(e.missionBoss || e.keeper || e.warden);
 
 /** Whether the blood moon brought it: what such a monster pays spills on the ground (night/bloodPay.ts). */
 export const isBloodRank = (rank: string | null | undefined) => rank === 'blood' || rank === 'bloodlord';
