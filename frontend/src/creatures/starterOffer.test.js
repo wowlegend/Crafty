@@ -4,7 +4,7 @@ import { EMPTY_GUIDE, noteInGuide } from '../game/fieldGuide.js';
 
 // A store with zustand's subscribe, and the fields the offer reads.
 function fakeStore(init) {
-  let state = { gameStarted: false, creaturesReady: false, isAlive: true, fieldGuide: EMPTY_GUIDE, squad: [], addNotification: vi.fn(), ...init };
+  let state = { questSpine: { index: 3 }, gameStarted: false, creaturesReady: false, isAlive: true, fieldGuide: EMPTY_GUIDE, squad: [], addNotification: vi.fn(), ...init };
   const subs = new Set();
   return {
     getState: () => state,
@@ -16,13 +16,15 @@ function fakeStore(init) {
 
 describe('the word that a first creature is waiting', () => {
   it('comes once, when the player in play first meets a creature, and then stops listening', () => {
-    const store = fakeStore();
+    const store = fakeStore({ questSpine: { index: 2 } });
     installStarterOffer(store);
     store.setState({ creaturesReady: true });
     expect(store.getState().addNotification, 'the offer came before play').not.toHaveBeenCalled();
     store.setState({ gameStarted: true });
     expect(store.getState().addNotification, 'the offer came before a creature was met').not.toHaveBeenCalled();
     store.setState({ fieldGuide: noteInGuide(EMPTY_GUIDE, ['coilet']) });
+    expect(store.getState().addNotification, 'the offer came before the first night was held').not.toHaveBeenCalled();
+    store.setState({ questSpine: { index: 3 } });
     expect(store.getState().addNotification).toHaveBeenCalledTimes(1);
     expect(store.getState().addNotification.mock.calls[0][1]).toBe('info');
     expect(store.subs.size, 'the offer kept listening after it had decided').toBe(0);

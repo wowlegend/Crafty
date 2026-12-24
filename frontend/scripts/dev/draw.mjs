@@ -3,7 +3,7 @@
  * `npm run draw`: a picture of a piece of the game in a few seconds, with no browser and no graphics card, by the game's own
  * WebGPU renderer (render/webgpuRenderer.js), its materials, its photographed surfaces, its models and its scenes.
  *
- *   npm run draw -- scene.tsx [--out pic.png] [--size 960x540] [--time 2] [--film 4 [--fps 30]] [--finish] [--wgsl]
+ *   npm run draw -- scene.tsx [--out pic.png] [--size 960x540] [--time 2] [--drawn 12] [--film 4 [--fps 30]] [--finish] [--wgsl]
  *
  * scene.tsx is one file, anywhere. It default-exports a function of { THREE, scene, camera, renderer, model, day, world }, which
  * fills the scene and may return a React element that is mounted in it. It imports the game by '/src/...':
@@ -22,7 +22,8 @@
  * (needs ffmpeg; about two frames a second). The scene moves what it likes in a useFrame, the camera too, and may wait for
  * globalThis.__filming, which is true once the film rolls.
  *
- * `await model('hub-smith')` is src/render/models/hub-smith.glb. --time runs that many seconds of frames first. --finish adds
+ * `await model('hub-smith')` is src/render/models/hub-smith.glb. --time runs that many seconds of frames first, and --drawn draws so many
+ * of them: only then are the leaves and blades that others hide left out, without which a dense wood stands half bare. --finish adds
  * the game's own last step (render/nodePostFx.jsx: bloom, grade, anti-aliasing, vignette). --wgsl writes every mesh's
  * shader beside the picture. DRAW_SEARCH='grass=small' before the command is what the page's address asks for. A shader that does not compile says so and exits 1.
  * It draws on the processor where there is no card, so how long a frame takes says nothing about the game.
@@ -152,7 +153,7 @@ async function page({ webgpu, sharp, paper }, width, height) {
 
 const wait = (ms) => new Promise((done) => { setTimeout(done, ms); });
 
-export async function draw(file, { width = 960, height = 540, time = 0, wgsl = false, finish = false, film = null, parts = [], packed = false } = {}) {
+export async function draw(file, { width = 960, height = 540, time = 0, drawn = 0, wgsl = false, finish = false, film = null, parts = [], packed = false } = {}) {
   const kit = await tools();
   const { canvas, read } = await page(kit, width, height);
   const { createServer } = await import('vite');
@@ -284,6 +285,10 @@ export async function draw(file, { width = 960, height = 540, time = 0, wgsl = f
     let t = 0;
     for (; t < time; t += 1 / 60) { step(t); if (Math.round(t * 60) % 15 === 0) await wait(0); }
     await settle();
+    if (drawn) {
+      renderer.render = onScreen;
+      for (let k = 0; k < drawn; k++) { t += 1 / 30; shoot(t); await wait(0); }
+    }
     if (film) {
       const from = performance.now(), begun = t;
       const clip = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${width}x${height}`, '-r', String(film.fps), '-i', '-', '-c:v', 'libx264', '-crf', '17', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', film.out], { stdio: ['pipe', 'inherit', 'inherit'] });
@@ -356,9 +361,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const wgsl = flag('wgsl'), finish = flag('finish');
   const [width, height] = opt('size', '960x540').split('x').map(Number);
   const seconds = Number(opt('film', 0)), fps = Number(opt('fps', 30));
-  const out = opt('out', seconds ? 'draw.mp4' : 'draw.png'), time = Number(opt('time', 0));
-  if (!args[0]) { console.error('usage: node scripts/dev/draw.mjs scene.tsx [--out pic.png] [--size 960x540] [--time 2] [--film 4 [--fps 30]] [--finish] [--wgsl]'); process.exit(2); }
-  const pic = await draw(args[0], { width, height, time, wgsl, finish, film: seconds ? { seconds, fps, out } : null });
+  const out = opt('out', seconds ? 'draw.mp4' : 'draw.png'), time = Number(opt('time', 0)), drawn = Number(opt('drawn', 0));
+  if (!args[0]) { console.error('usage: node scripts/dev/draw.mjs scene.tsx [--out pic.png] [--size 960x540] [--time 2] [--drawn 12] [--film 4 [--fps 30]] [--finish] [--wgsl]'); process.exit(2); }
+  const pic = await draw(args[0], { width, height, time, drawn, wgsl, finish, film: seconds ? { seconds, fps, out } : null });
   if (!seconds) writeFileSync(out, await pic.png());
   if (wgsl) writeFileSync(`${out}.wgsl`, pic.shaders.join('\n\n'));
   console.log(`draw: ${out}${pic.broken.length ? `, but ${pic.broken.length} thing(s) went wrong on the way` : ''}`);

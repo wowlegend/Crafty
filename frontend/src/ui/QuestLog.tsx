@@ -1,58 +1,54 @@
-// The Journal's quests: the story at the left with the missions under it, the bounties at the right. It only tells: a
+// The Journal's quests: the road through the story at the left, the bounties at the right. It only tells: a
 // finished quest pays itself, and the story moves by talking to people.
 import React from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import { useT, type Line, type Say } from '../i18n/i18n.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { questTitle, questDescription } from '../game/questText.js';
-import { BEATS, currentBeat } from '../night/questSpine.ts';
-import { STORY } from '../missions/story.ts';
+import { mended, PIECES, STORY } from '../game/story.ts';
+import { goalOf, settled, stepDone } from '../game/road.ts';
+import { RingGlyph, roadLine } from './hud/RoadLine.tsx';
 import { missionRuns } from '../missions/live.ts';
-import { Icon, Panel } from './primitives/index.ts';
+import { Icon } from './primitives/index.ts';
 import { MenuPage, Heading } from './menu/MenuPage.jsx';
 import type { Quest } from '../quests/journal.ts';
 
 /** The dictionary's words for `key`, or `authored` where it has none. */
 const said = (t: Say, key: string, authored: string | null = null) => { const s = t(key as Line); return s === key ? authored : s; };
 
-/** Where the story stands: the beat now, who asked for it, and a cube for each beat told. */
-function Story() {
+/** The step they are on opens in sight, however many are behind it. */
+const intoView = (row: HTMLElement | null) => { row?.scrollIntoView?.({ block: 'center' }); };
+
+/** The road through the game (game/road.ts), step by step: what is behind the player, what is to do now and why, and what lies ahead. A
+ *  place nobody has told them of yet is only another broken place. */
+function Path() {
   const t = useT();
-  const spine = useGameStore((s) => s.questSpine);
-  const told = !!useGameStore((s) => s.spineViews); // its words come with the night's chunk
-  const beat = currentBeat(spine);
-  if (!told) return null;
-  const who = beat ? t(`spine.who.${beat.giver}`) : '';
+  const game = useGameStore(useShallow(({ questSpine, missions, bossTier, bossDefeated, gameWon, hearthLit, coach, isDay, hearthFlame, playerPosition, spineViews, missionViews }) => ({ questSpine, missions, bossTier, bossDefeated, gameWon, hearthLit, coach, isDay, hearthFlame, playerPosition, spineViews, missionViews })));
+  if (!game.spineViews || !game.missionViews) return null; // its words come with the night's chunk and the missions'
+  const goal = goalOf(game), lit = game.hearthLit !== false, held = settled(game), now = roadLine(game);
+  const steps: { id: string; done: boolean; name: Line; why?: Line; goal?: Line | null }[] = [
+    { id: 'fire', done: lit, name: 'path.fire', why: 'path.fire.why' },
+    { id: 'night', done: held, name: 'path.night', why: 'path.night.why', goal: now },
+    ...STORY.map((id) => {
+      const r = game.missions?.[id], known = id === 'dragon' || !!(r?.heard || r?.seen || r?.done);
+      return { id, done: stepDone(game, id), name: (id === 'dragon' ? 'path.dragon' : known ? `mission.${id}.title` : 'path.later') as Line, why: known ? `path.${id}.why` as Line : undefined, goal: missionRuns()?.[id]?.goal?.() ?? now };
+    }),
+  ];
+  const at = steps.find((s) => !s.done)?.id;
   return (
     <section data-testid="quest-story">
-      <Heading note={<span className="pips text-accent" aria-hidden>{BEATS.map((b, i) => <i key={b.id} data-on={i < (spine?.index ?? 0)} />)}</span>}>{t('quests.story')}</Heading>
-      <Panel variant="base" className="story">
-        {beat ? <>
-          <h4>{t(`spine.${beat.id}.title`)}</h4>
-          {spine?.accepted && <p className="story-says">{t(`spine.${beat.id}.${spine.done ? 'offer' : 'wait'}`)}<small>{who}</small></p>}
-          <p className="story-now">{!spine?.accepted ? t('quests.offer', { who }) : spine.done ? t('quests.back', { who }) : t(`spine.${beat.id}.ask`)}</p>
-        </> : <p className="story-now">{t('quests.told')}</p>}
-      </Panel>
-    </section>
-  );
-}
-
-/** The missions heard of, in the story's order. */
-function Missions() {
-  const t = useT();
-  const missions = useGameStore((s) => s.missions);
-  // a mission's words come with the missions' chunk; until then t() hands back the key
-  const known = STORY.map((id) => ({ id, name: said(t, `mission.${id}.title`), record: missions?.[id] ?? {} }))
-    .filter((m) => m.name && Object.values(m.record).some((v) => v === true));
-  if (!known.length) return null;
-  return (
-    <section data-testid="quest-missions">
-      <Heading>{t('quests.missions')}</Heading>
-      <div className="mission-list">
-        {known.map(({ id, name, record }) => {
-          const goal = record.done ? null : missionRuns()?.[id]?.goal?.();
-          return <div key={id} className="mission" data-done={record.done === true}><Icon name={record.done ? 'check' : 'scroll'} size={22} /><span><b>{name}</b>{(record.done || goal) && <small>{t(goal ?? 'quests.done')}</small>}</span></div>;
-        })}
-      </div>
+      <Heading note={<span className="path-ring"><RingGlyph size={26} />{mended(game.missions)}/{PIECES.length}</span>}>{t('quests.story')}</Heading>
+      <ol className="path">
+        {steps.map((s) => (
+          <li key={s.id} className="mission" data-step={s.id} data-done={s.done} data-now={s.id === at || undefined} aria-current={s.id === at ? 'step' : undefined} ref={s.id === at ? intoView : undefined}>
+            <Icon name={s.done ? 'check' : s.id === at ? 'scroll' : 'lock'} size={22} />
+            <span><b>{t(s.name)}</b>
+              {(s.done || s.id === at) && s.why && <small>{t(s.why)}</small>}
+              {s.id === at && goal !== 'fight' && s.goal && <em>{t(s.goal)}</em>}</span>
+          </li>
+        ))}
+      </ol>
+      {!at && <p className="story-now">{t('path.end')}</p>}
     </section>
   );
 }
@@ -88,7 +84,7 @@ export const QuestLog = React.memo(({ quests = [], onClose }: { quests?: readonl
   return (
     <MenuPage testId="quest-log-panel" label={t('panel.questLog')} onClose={onClose}>
       <div className="menu-cols quests">
-        <div className="quests-told menu-scroll"><Story /><Missions /></div>
+        <div className="quests-told menu-scroll"><Path /></div>
         <div className="menu-col">
           <Heading note={quests.length || null}>{t('quests.bounties')}</Heading>
           <div className="menu-scroll bounties">

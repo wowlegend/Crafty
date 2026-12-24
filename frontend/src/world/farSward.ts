@@ -1,6 +1,7 @@
-import { Fn, If, cameraPosition, clamp, dot, exp2, floor, int, log2, max, mix, mod, normalize, pow, select, smoothstep, texture, uniform, vec2, vec3, vec4 } from 'three/tsl';
+import { Fn, If, cameraPosition, clamp, dot, exp2, float, floor, int, log2, max, min, mix, mod, normalize, pow, select, smoothstep, texture, uniform, vec2, vec3, vec4 } from 'three/tsl';
 import * as THREE from 'three';
 import type { Node } from 'three/webgpu';
+import { SMALL } from '../render/sward/swardShaders.ts';
 import { TUFT_SIDE } from './farTextures.ts';
 import { TOPS, cloths } from './farLandMaps.ts';
 import { skyFrameRef } from '../render/mood.ts';
@@ -41,23 +42,41 @@ const tufts = (xz: Vec2, dx: Vec2, dy: Vec2, far: Float): Vec4 => {
   return vec4(mix(small.xy, large.xy, over).div(back), clamp(mix(small.zw, large.zw, over).sub(MEAN).div(back).add(MEAN), 0, 1)) as unknown as Vec4;
 };
 
+/** How tall a tuft stands for its breadth, how many times the look into the grass stops on its way down, and the furthest it goes along the ground, in tufts. */
+const STANDS = 0.62, STOPS = SMALL ? 3 : 4, DEEP = 2.6;
+
 /**
  * What grass from afar does to a point: `tint` over its colour, and `bend` to add to its normal. `grown` 0 to 1 is how much of
- * the point is grass. The gradients `dx`, `dy` of the position are taken before any branch.
+ * the point is grass, `n` which way its ground faces. The gradients `dx`, `dy` of the position are taken before any branch.
+ *
+ * Grass stands: seen along the ground, the tufts in front hide the feet of those behind. So the look goes on from where it meets
+ * the land's skin, which is taken for the grass's tops, down through them, and stops at the first tuft that reaches up to it.
  */
-export function farSward({ p, dx, dy, far, grown }: { p: Vec3; dx: Vec3; dy: Vec3; far: Float; grown: Float }): { tint: Vec3; bend: Vec3 } {
+export function farSward({ p, n, dx, dy, far, grown }: { p: Vec3; n: Vec3; dx: Vec3; dy: Vec3; far: Float; grown: Float }): { tint: Vec3; bend: Vec3 } {
   const on = grown.mul(smoothstep(2, 14, far)).toVar('farGrown');
+  const view = p.sub(cameraPosition).div(max(far, 0.01));
   const t = Fn(() => {
     const v = vec4(0, 0, MEAN).toVar();
-    If(on.greaterThan(0.01), () => { v.assign(tufts(p.xz, dx.xz, dy.xz, far)); });
+    If(on.greaterThan(0.01), () => {
+      const across = max(far.mul(SEEN), LEAST), steep = max(dot(view, n).negate(), 0.05), along = view.xz.div(steep).mul(STANDS).toVar(), long = along.length();
+      along.mulAssign(min(float(1), float(DEEP).div(max(long, 0.01))).mul(across).div(STOPS));
+      const at = p.xz.toVar(), stopped = float(0).toVar();
+      for (let k = 0; k < STOPS; k++) {
+        const s = tufts(at.add(along.mul(k)) as Vec2, dx.xz, dy.xz, far).toVar(), high = 0.86 - (0.86 * k) / (STOPS - 1);
+        const meets = k === STOPS - 1 ? float(1) : smoothstep(high - 0.1, high + 0.04, s.z), new_ = meets.mul(stopped.oneMinus()).toVar();
+        // z: how light it is there, for how high the look stopped and how high the tuft itself stands
+        const found = vec4(s.xy, s.z.mul(0.45).add(high * 0.55), s.w).mul(new_);
+        if (k) v.addAssign(found); else v.assign(found);
+        stopped.addAssign(new_);
+      }
+    });
     return v;
   })().toVar('tuft');
-  const view = p.sub(cameraPosition).div(max(far, 0.01));
   // Against the sun its light comes through the tips.
   const through = pow(max(dot(view, keyDir), 0), 3).mul(smoothstep(0.02, 0.2, keyDir.y)).toVar('through');
-  const own = mix(vec3(0.88, 1, 1.02), vec3(1.14, 1.02, 0.86), t.w);
-  const tip = mix(vec3(1.17, 1.24, 1.02), vec3(1.6, 1.66, 0.92), through).mul(own), root = vec3(0.42, 0.55, 0.5);
-  const tint = mix(vec3(1), mix(root, tip, smoothstep(0.1, 0.8, t.z)), on) as unknown as Vec3;
+  const own = mix(vec3(0.76, 0.9, 0.98), vec3(1.22, 1.06, 0.8), t.w);
+  const tip = mix(vec3(1.12, 1.16, 1), vec3(1.6, 1.66, 0.92), through).mul(own), root = vec3(0.42, 0.55, 0.5);
+  const tint = mix(vec3(1), mix(root, tip, smoothstep(0.12, 0.95, t.z)), on) as unknown as Vec3;
   const bend = vec3(t.x.mul(0.8), 0, t.y.mul(0.8)).add(normalize(keyDir).mul(0.32)).mul(on) as unknown as Vec3;
   return { tint, bend };
 }
