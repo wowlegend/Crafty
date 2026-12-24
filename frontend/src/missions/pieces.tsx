@@ -42,8 +42,8 @@ const lump = (x: number, y: number, z: number, k: number) => Math.sin(x * 2.3 + 
   + 0.45 * Math.sin(x * 5.9 - k) * Math.sin(y * 5.1 + k) * Math.sin(z * 6.3 + k * 2);
 
 /** A rough stone about a metre across its middle; `seed` picks which of a few. */
-export function rockShape(seed: number, rough = 0.16) {
-  return once(`rock ${seed} ${rough}`, () => {
+export function rockShape(seed: number) {
+  return once(`rock ${seed}`, () => {
     const g = new THREE.IcosahedronGeometry(1, 5), p = g.getAttribute('position');
     const v = new THREE.Vector3(), cut = new THREE.Vector3();
     const planes = Array.from({ length: 9 }, (_, i) => {
@@ -54,7 +54,7 @@ export function rockShape(seed: number, rough = 0.16) {
       v.fromBufferAttribute(p, i);
       // Broken faces first, then the weather on them.
       for (const { n, d } of planes) { const over = v.dot(n) - d; if (over > 0) v.addScaledVector(n, -over * 0.85); }
-      v.multiplyScalar(1 + rough * 0.5 * lump(v.x, v.y, v.z, seed));
+      v.multiplyScalar(1 + 0.08 * lump(v.x, v.y, v.z, seed));
       p.setXYZ(i, v.x, v.y, v.z);
     }
     // Icosahedron corners are split: shade by a smooth normal found from the surface itself.

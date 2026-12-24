@@ -8,8 +8,8 @@ export const lookOf = (face: Face): P3 => { const a = face(0, 0, 0), b = face(0,
 export type Section = readonly (readonly [out: number, up: number])[];
 
 /** One moulding along a face from `s0` to `s1`, its foot at `h`, both its ends closed. */
-export function moulding(m: Mason, stuff: Stuff, face: Face, s0: number, s1: number, h: number, section: Section, tone: Tone, long = 2.2) {
-  const n = Math.max(1, Math.round((s1 - s0) / long)), mid = section.reduce((q, [, up]) => q + up / section.length, 0), ring = (s: number) => section.map(([o, up]) => face(s, h + up, o));
+export function moulding(m: Mason, stuff: Stuff, face: Face, s0: number, s1: number, h: number, section: Section, tone: Tone) {
+  const n = Math.max(1, Math.round((s1 - s0) / 2.2)), mid = section.reduce((q, [, up]) => q + up / section.length, 0), ring = (s: number) => section.map(([o, up]) => face(s, h + up, o));
   for (let q = 0; q < n; q++) m.loft(stuff, [ring(s0 + ((s1 - s0) * q) / n), ring(s0 + ((s1 - s0) * (q + 1)) / n)], dim(tone, 0.95 + 0.1 * dice(s0, h, q, s1)), { inside: () => face((s0 + s1) / 2, h + mid, -0.5) });
   for (const [s, d] of [[s0, -1], [s1, 1]] as const) {
     const a = face(s, h, 0), b = face(s + d, h, 0), way: P3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
@@ -17,10 +17,10 @@ export function moulding(m: Mason, stuff: Stuff, face: Face, s0: number, s1: num
   }
 }
 /** A square-headed frame round an opening from `s0` to `s1`, `top` high; its section is [out from the opening, out of the wall]. */
-export function frameOn(m: Mason, stuff: Stuff, face: Face, s0: number, s1: number, top: number, section: Section, tone: Tone, foot = 0) {
-  const path = [[s0, foot, -1, 0], [s0, top, -1, 1], [s1, top, 1, 1], [s1, foot, 1, 0]] as const, ring = ([s, t, a, b]: readonly [number, number, number, number]) => section.map(([o, z]) => face(s + a * o, t + b * o, z));
+export function frameOn(m: Mason, face: Face, s0: number, s1: number, top: number, section: Section, tone: Tone) {
+  const path = [[s0, 0, -1, 0], [s0, top, -1, 1], [s1, top, 1, 1], [s1, 0, 1, 0]] as const, ring = ([s, t, a, b]: readonly [number, number, number, number]) => section.map(([o, z]) => face(s + a * o, t + b * o, z));
   const deep = section[Math.floor(section.length / 2)][0];
-  for (let k = 1; k < path.length; k++) { const a = path[k - 1], b = path[k]; m.loft(stuff, [ring(a), ring(b)], dim(tone, k === 2 ? 1.03 : 0.98), { inside: () => face((a[0] + b[0]) / 2 + (k === 2 ? 0 : a[2] * deep * 0.5), (a[1] + b[1]) / 2 + (k === 2 ? deep * 0.5 : 0), -0.4) }); }
+  for (let k = 1; k < path.length; k++) { const a = path[k - 1], b = path[k]; m.loft('carved', [ring(a), ring(b)], dim(tone, k === 2 ? 1.03 : 0.98), { inside: () => face((a[0] + b[0]) / 2 + (k === 2 ? 0 : a[2] * deep * 0.5), (a[1] + b[1]) / 2 + (k === 2 ? deep * 0.5 : 0), -0.4) }); }
 }
 /** A round-headed frame on a wall: `w` wide inside and `top` high from `foot`, its section [out from the opening, out of the wall]. */
 export function archOn(m: Mason, face: Face, w: number, foot: number, top: number, section: readonly (readonly [number, number])[], tone: (at: P3) => Tone, stones = 0) {

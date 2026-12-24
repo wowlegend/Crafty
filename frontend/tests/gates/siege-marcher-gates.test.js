@@ -66,7 +66,7 @@ describe('a player risen at a light among the siege', () => {
   it('no marcher in the ward closes on a player risen at the light, through the rout\'s 8 s', () => {
     // The light is where the player rose (0, 0). Inside the ward: one struck and mid-swing at arm's length (the one that
     // killed), one aggro at 3 m, two marching at 7 and 12 m. Each tick the director points each at its run-to point, as
-    // night/siegeRun.js routs() does; the real worker moves them.
+    // night/siegeRun.ts routs() does; the real worker moves them.
     const ring = [
       marcher('killer', 1.2, 0.3, { health: 9, isAggro: true, windupUntil: 1050, lastAttackTime: 0 }),
       marcher('aggro', -2.5, 1.5, { health: 14, isAggro: true }),

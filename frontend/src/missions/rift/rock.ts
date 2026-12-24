@@ -35,13 +35,13 @@ export const wall = () => {
   out.push({ x: 0.3 - LIP.half, z: LIP.to + 1.6 });
   return out;
 };
-/** The wall as it is drawn: `u` along it in steps of `every` metres, dark at its top. */
-export function curtain(h: number, every = 6) {
+/** The wall as it is drawn: `u` along it in steps of six metres, dark at its top. */
+export function curtain(h: number) {
   const pts = wall(), p: number[] = [], uv: number[] = [], c: number[] = [], index: number[] = [];
   let along = 0;
   pts.forEach((a, i) => {
     if (i) along += Math.hypot(a.x - pts[i - 1].x, a.z - pts[i - 1].z);
-    [0, 0.35, 1].forEach((k) => { p.push(a.x, k * h, a.z); uv.push(along / every, k * 0.5); const v = (1 - k) ** 1.6; c.push(v, v, v); });
+    [0, 0.35, 1].forEach((k) => { p.push(a.x, k * h, a.z); uv.push(along / 6, k * 0.5); const v = (1 - k) ** 1.6; c.push(v, v, v); });
     if (i) for (const k of [0, 1]) { const b = (i - 1) * 3 + k; index.push(b, b + 3, b + 4, b, b + 4, b + 1); }
   });
   return shapeOf({ position: p, uv, color: c }, index);

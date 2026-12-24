@@ -21,22 +21,21 @@ function paper() {
 }
 let shape: THREE.BufferGeometry | null = null;
 
-/** One torn piece of the map, rolled out and turning in the air, 0.8 m across, its middle 0.55 m over its foot. `still` holds it level and
- *  facing -z: three side by side, 0.36 m from middle to middle, are the whole map. */
-export function MapPiece({ piece, still = false }: { piece: 0 | 1 | 2; still?: boolean }) {
+/** One torn piece of the map, rolled out and turning in the air, 0.8 m across, its middle 0.55 m over its foot. */
+export function MapPiece({ piece }: { piece: 0 | 1 | 2 }) {
   const at = useRef<THREE.Group>(null);
   const look = useMemo(() => { const map = piecePicture(piece); return new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: '#ffe2a0', emissiveIntensity: 0.32, roughness: 0.85, side: THREE.DoubleSide, alphaTest: 0.5 }); }, [piece]);
   React.useEffect(() => () => look.dispose(), [look]);
   shape ??= paper();
   useFrame(() => {
     const t = worldNow() / 1000 + piece * 2.1;
-    if (at.current && !still) { at.current.rotation.set(0.1 * Math.sin(t * 0.9), t * 0.9, 0.07 * Math.sin(t * 1.3)); at.current.position.y = 0.55 + 0.06 * Math.sin(t * 1.6); }
+    if (at.current) { at.current.rotation.set(0.1 * Math.sin(t * 0.9), t * 0.9, 0.07 * Math.sin(t * 1.3)); at.current.position.y = 0.55 + 0.06 * Math.sin(t * 1.6); }
   });
   return (
     <>
       <group ref={at} position={[0, 0.55, 0]} rotation={[0, Math.PI, 0]}><mesh geometry={shape} material={look} castShadow /></group>
-      {!still && <Glitter count={9} at={[0, 0.5, 0]} spread={[0.5, 0.1, 0.5]} size={0.12} />}
-      {!still && <PooledLight position={[0, 0.75, 0]} color="#ffd88a" intensity={3.5} distance={5} decay={1.8} />}
+      <Glitter count={9} at={[0, 0.5, 0]} spread={[0.5, 0.1, 0.5]} size={0.12} />
+      <PooledLight position={[0, 0.75, 0]} color="#ffd88a" intensity={3.5} distance={5} decay={1.8} />
     </>
   );
 }

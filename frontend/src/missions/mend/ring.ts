@@ -41,7 +41,7 @@ export const JOIN = Object.freeze({ rise: 1700, gold: 1400, full: 3000, each: 11
 
 const HOME_M = 32, NEAR_M = 1.2, SEAL_M = 5.2, LEAVE_MS = 420;
 
-export function makeRing({ getState, setState, now, mobs, remove }: MissionDeps<GameState>, mend: Mend, loud = true) {
+export function makeRing({ getState, setState, now, mobs, remove }: MissionDeps<GameState>, mend: Mend) {
   let began: { at: number; ids: Part[] } | null = null;
   let since: number | null = null;
   let leaving: { x: number; y: number; z: number; yaw: number } | null = null;
@@ -70,7 +70,7 @@ export function makeRing({ getState, setState, now, mobs, remove }: MissionDeps<
       { from: byRing(-5.8, 1.3, 7.4), to: byRing(-2.8, 1.9, 8.6), look: byRing(0, 1.8, 0), lookTo: mid, ms: ms * 0.5 },
       { from: byRing(2.6, 2, 9.2), to: byRing(0.8, 2.9, 10.2), look: mid, lookTo: byRing(0, MIDDLE + 0.3, 0), ms: ms * 0.5, title: `ring.${n as 1 | 2 | 3 | 4 | 5 | 6}` },
     ]);
-    if (loud) getState().playSpatialSound?.('stoneRoll', [mid.x, mid.y, mid.z], 0.6, 80);
+    getState().playSpatialSound?.('stoneRoll', [mid.x, mid.y, mid.z], 0.6, 80);
   };
 
   /** Where Talk would take the player from here: a part's place, or 'home'. */

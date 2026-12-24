@@ -67,9 +67,9 @@ export function playerFeet(): Feet {
 const floorAt = (s: PetGame, x: number, z: number, feet: number): number => groundForMover(s.getMobFloor, s.getMobGroundLevel, x, z, feet, true) ?? NaN;
 
 /** Stand it behind its player on the floor they stand on, `level`; where that spot is a wall or another floor, at their feet. */
-function placeBy(s: PetGame, p: Feet, level: number, behind = 3) {
+function placeBy(s: PetGame, p: Feet, level: number) {
   const a = pet.yaw + Math.PI;
-  const x = p.x + Math.sin(a) * behind, z = p.z + Math.cos(a) * behind;
+  const x = p.x + Math.sin(a) * 3, z = p.z + Math.cos(a) * 3;
   const y = floorAt(s, x, z, level);
   if (!Number.isFinite(y) || Math.abs(y - level) >= STOREY_M) { pet.x = p.x; pet.y = level; pet.z = p.z; } else { pet.x = x; pet.y = y; pet.z = z; }
   pet.placed = true;

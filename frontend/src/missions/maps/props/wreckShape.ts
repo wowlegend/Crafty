@@ -37,9 +37,9 @@ export function skin(x: number, b: number): { x: number; a: number } {
   }
   return { x, a: Math.max(0.05, full) };
 }
-/** A point of her skin where it lies now; `side` 1 the upper side, -1 the one in the sand. `out` metres off it, square across her. */
-export function hullAt(x: number, b: number, side: 1 | -1, out = 0): [number, number, number] {
+/** A point of her skin where it lies now; `side` 1 the upper side, -1 the one in the sand. */
+export function hullAt(x: number, b: number, side: 1 | -1): [number, number, number] {
   const p = skin(x, b);
-  return lie(p.x, side * (p.a + out), b);
+  return lie(p.x, side * p.a, b);
 }
 export const deckB = (x: number) => (x > QUARTER_X ? QUARTER_B : DECK_B + 0.35 * clamp01((-3 - x) / 6) ** 2);

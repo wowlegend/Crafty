@@ -9,17 +9,16 @@ export const BUILD_CLUSTER_M = 12;
 /** A build needs this many blocks to draw the siege: a lone pillar or a dug-in step does not. */
 export const BUILD_MIN = 6;
 
-/** The centre of the newest build within `radius` of (nearX, nearZ), or null when there is none of BUILD_MIN blocks. */
-export function buildAnchor(blocks: ReadonlyMap<string, number> | null | undefined, { nearX, nearZ, radius = OBJECTIVE_REACH_M }: { nearX: number; nearZ: number; radius?: number }): Objective | null {
+/** The centre of the newest build within the siege's reach of (nearX, nearZ), or null when there is none of BUILD_MIN blocks. */
+export function buildAnchor(blocks: ReadonlyMap<string, number> | null | undefined, { nearX, nearZ }: { nearX: number; nearZ: number }): Objective | null {
   if (!blocks || !blocks.size) return null;
-  const r2 = radius * radius;
   const kept: number[] = [];
   for (const [key, block] of blocks) {
     if (!(block > 0)) continue;
     const [x, , z] = key.split('_').map(Number);
     const cx = x + 0.5;
     const cz = z + 0.5;
-    if ((cx - nearX) ** 2 + (cz - nearZ) ** 2 > r2) continue;
+    if ((cx - nearX) ** 2 + (cz - nearZ) ** 2 > OBJECTIVE_REACH_M ** 2) continue;
     kept.push(cx, cz);
     if (kept.length > 2 * BUILD_KEEP) kept.splice(0, 2);
   }

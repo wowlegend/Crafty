@@ -507,14 +507,14 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
 
   /** How hard a swing of this player's lands, in light blows of a plain sword: a better blade counts, a little. */
   const might = (heavy: boolean) => { const s = getState(), base = Number(getWeaponBaseDamage(s.equipment?.weapon as never, s.weaponTemper as never)) || 8; return (heavy ? HEAVY : 1) * Math.min(2, Math.max(0.7, Math.sqrt(base / 20))); };
-  /** What a blow from `p` along `dir`, the world's, would meet within `reach`. */
-  function aimed(p: Xyz, dir: Xyz, reach = 3.4): { what: 'crystal' | 'bud' | 'claw'; i?: number; at: Xyz } | null {
+  /** What a blow from `p` along `dir`, the world's, would meet. */
+  function aimed(p: Xyz, dir: Xyz): { what: 'crystal' | 'bud' | 'claw'; i?: number; at: Xyz } | null {
     const f = fight();
     if (!f || !site() || !near(p, 90)) return null;
     const q = onBody(toArena(p)), e = _v.set(dir.x, dir.y, dir.z).transformDirection(_m.copy(rig.body).invert()), dx = e.x, dy = e.y, dz = e.z;
     const meets = (foot: Xyz, h: number, wide: number): Xyz | null => {
       const x = foot.x - q.x, z = foot.z - q.z, d = Math.hypot(x, z), y = Math.min(foot.y + h, Math.max(foot.y, q.y + dy * d));
-      if (d - wide > reach || Math.abs(y - q.y - dy * Math.min(d, 2)) > 2.4) return null;
+      if (d - wide > 3.4 || Math.abs(y - q.y - dy * Math.min(d, 2)) > 2.4) return null;
       if (d > wide + 0.5 && (x * dx + z * dz) / (d * (Math.hypot(dx, dz) || 1)) < 0.35) return null;
       const k = d > 0.1 ? Math.max(0, d - wide) / d : 0;
       return { x: q.x + x * k, y, z: q.z + z * k };

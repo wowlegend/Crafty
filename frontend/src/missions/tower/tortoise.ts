@@ -173,7 +173,7 @@ const reachOf = (walls: readonly V3[], c: V2 | null, disc: number, p = 9): Reach
   return sum ** (-1 / p);
 };
 /** The same, looked up: moss and gold ask for it thousands of times. */
-const tabled = (reach: Reach, n = 360): Reach => { const list = Float32Array.from({ length: n + 1 }, (_, i) => reach(i / n * TAU)); return (a) => { const f = ((a / TAU % 1) + 1) % 1 * n, i = min(floor(f), n - 1); return mix(list[i], list[i + 1], f - i); }; };
+const tabled = (reach: Reach): Reach => { const n = 360, list = Float32Array.from({ length: n + 1 }, (_, i) => reach(i / n * TAU)); return (a) => { const f = ((a / TAU % 1) + 1) % 1 * n, i = min(floor(f), n - 1); return mix(list[i], list[i + 1], f - i); }; };
 /** The real pattern of a tortoise: five plates down the spine, four each side set in the steps between them. */
 const SPINE = [0.79, 0.41, 0, -0.41, -0.79].map((b): V2 => [0, b]), SIDES: V2[] = [[0.5, 0.63], [0.64, 0.21], [0.64, -0.21], [0.5, -0.63]];
 const SCUTES = [...SPINE, ...SIDES, ...SIDES.map(([a, b]): V2 => [-a, b])].map((c, i, all) => {

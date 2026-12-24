@@ -42,11 +42,11 @@ const onLadder = (l: Ladder, p: Readonly<Point>) => {
 };
 
 /** One frame. Returns the velocity to move at while a ladder is held (and on the frame it is leapt from), else null. */
-export function stepLadder(s: Hold, f: Readonly<Climber>, ladders = LADDERS): Point | null {
+export function stepLadder(s: Hold, f: Readonly<Climber>): Point | null {
   s.off = Math.max(0, s.off - f.dt);
   if (!s.on) {
     if (s.off > 0 || !f.live || !f.wish) return null;
-    for (const l of ladders) {
+    for (const l of LADDERS) {
       const at = onLadder(l, f.feet);
       if (Math.abs(at.side) > HALF_WIDE || at.along < NEAR || at.along > FAR + f.dt * WALK || at.up < -0.6 || at.up > l.top + 0.1) continue;
       const inward = -(f.wx * l.ox + f.wz * l.oz);

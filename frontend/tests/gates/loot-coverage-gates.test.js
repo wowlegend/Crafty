@@ -3,12 +3,7 @@ import { LOOT_TABLES, CHEST_LOOT, creatureLoot } from '../../src/data/lootTables
 import { MOB_TYPES } from '../../src/game/mobTypes.js';
 import { CREATURES } from '../../src/game/creatures.js';
 
-// Loot-coverage gate (content-coherence, 2026-06-14). The kill -> loot -> reward loop is
-// core: a hostile mob that drops nothing feels unrewarding (the moss_brute is a 220-HP rare
-// tank). Four hostiles shipped lootless after the variety/content passes (skitterling,
-// duskhound, moss_brute, emberhusk) because LOOT_TABLES wasn't extended alongside MOB_TYPES.
-// This gate makes that class of drift impossible: every HOSTILE mob MUST drop something. That each
-// thing dropped is an item there is, so the pickup has an icon and a rarity, the row's type asks (ItemName).
+// Every hostile monster drops something. That each thing dropped is an item there is, the row's type asks (ItemName).
 
 const hostileTypes = Object.entries(MOB_TYPES)
     .filter(([, cfg]) => cfg.passive !== true)

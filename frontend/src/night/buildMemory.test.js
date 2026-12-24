@@ -35,7 +35,7 @@ describe('buildAnchor', () => {
   it('keeps the newest BUILD_KEEP placements: older ones beside the newest build no longer weigh on its centre', () => {
     let blocks = recordPlaced(new Map(), wall(12, 20, 8), STONE);
     for (let i = 0; i < BUILD_KEEP; i++) blocks = recordPlaced(blocks, [`${20}_${10 + i}_${20}`], STONE);
-    expect(buildAnchor(blocks, { ...near, radius: 60 })).toEqual({ kind: 'build', x: 20.5, z: 20.5 });
+    expect(buildAnchor(blocks, near)).toEqual({ kind: 'build', x: 20.5, z: 20.5 });
   });
 
   it('a wall raised on ground the player cleared earlier is the newest build, not the older one (the delete in recordPlaced)', () => {

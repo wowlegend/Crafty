@@ -217,7 +217,7 @@ export const BELL_SOLIDS: readonly (readonly [half: P3, at: P3, turn: number])[]
 
 /** Every light the scene hangs in these rooms (scene.tsx), and how far each is felt. */
 const SEA: Tone = [0.12, 0.8, 0.7], AMBER: Tone = [1, 0.72, 0.36], BLUE: Tone = [0.25, 0.6, 1];
-const lamp = (x: number, h: number, z: number, color: Tone, k: number, reach = 11): Lamp => ({ at: [x, h + 0.6, z], color: dim(color, k), reach });
+const lamp = (x: number, h: number, z: number, color: Tone, k: number): Lamp => ({ at: [x, h + 0.6, z], color: dim(color, k), reach: 11 });
 export const LAMPS: readonly Lamp[] = [
   lamp(2.6, HIGH, HALL_Z + 8.2, SEA, 1.1), lamp(-6.4, 0, HALL_Z + 2, SEA, 1.1), lamp(6.4, 0, HALL_Z - 5.4, SEA, 1.1), lamp(-8.4, MID, HALL_Z + 2.4, SEA, 0.8), lamp(-12.8, MID, HALL_Z + 3.6, SEA, 0.9), lamp(-16.4, MID, HALL_Z - 11.4, BLUE, 1),
   lamp(14.4, 0, HALL_Z + 1.4, SEA, 0.9), lamp(-4.3, 0, HALL_Z - 13.8, SEA, 0.9), lamp(5.3, 0, HALL_Z - 13.8, SEA, 0.9), lamp(1.5, 15, -3.6, SEA, 0.8), lamp(-0.6, 11, -7.6, SEA, 0.8), ...[1, 3, 5, 7].map((k): Lamp => { const p = wallFace(k)(0, 12, 0.9); return { at: p, color: [0.78, 0.76, 0.56], reach: 15 }; }), lamp(17.5, HIGH, HALL_Z + 0.5, AMBER, 0.8), lamp(0.5, 0.4, HALL_Z - 15.5, AMBER, 0.9),

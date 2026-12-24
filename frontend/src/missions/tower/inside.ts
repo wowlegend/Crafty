@@ -81,7 +81,8 @@ function archFrame(put: Put, w: number, h: number, out: number, fill: Stuff, fil
   }
 }
 /** What is in that frame: two metres of passage in the copy that is `open` there, stone in the other. */
-function archWay(own: Put, w: number, h: number, out: number, open: boolean, fill: Stuff, fillTint: V3) {
+function archWay(own: Put, h: number, out: number, open: boolean, fill: Stuff, fillTint: V3) {
+  const w = 4;
   own('trim', sweep([[0, out - 0.05], [0, open ? -2 : 0]], along(archPath(w, h, 18))));
   if (open) own('floor', pave(null, steps(-w / 2, w / 2, 1), [0, 1, 2]), [0, OFF, 0, 0, -Math.PI / 2]);
   else own(fill, stretch(pave(arch(w, h, 18), steps(-w / 2, w / 2, 1), steps(0, h, 1)), CLOUD[fill]), [], fillTint);
@@ -329,8 +330,8 @@ const LAMP = { attic: [8, 14], library: [12, 18], works: [11, 16], hall: [14, 20
 export function buildInside(copy: Copy, made?: Record<string, Clay>, twin?: THREE.Group): THREE.Group {
   const shared: ReturnType<typeof meshes> = twin ? twin.userData.shared : meshes(made ?? insideClay());
   const own = makeKit(7), group = new THREE.Group(), open = copy === 'up', { attic: top, hall: foot } = ROOM;
-  archWay(own.hand(top.wall(0), top.shade).at(0, top.H, 0, 0, 0, Math.PI), 4, 4, 0.2, open, 'trim', PLASTER);
-  archWay(own.hand(foot.wall(0), foot.shade), 4, 5, 0.4, open, 'wall', STONE);
+  archWay(own.hand(top.wall(0), top.shade).at(0, top.H, 0, 0, 0, Math.PI), 4, 0.2, open, 'trim', PLASTER);
+  archWay(own.hand(foot.wall(0), foot.shade), 5, 0.4, open, 'wall', STONE);
   group.name = `tower-inside-${copy}`;
   group.userData.shared = shared;
   for (const [name, geo] of [...shared, ...meshes(fired(own))]) {

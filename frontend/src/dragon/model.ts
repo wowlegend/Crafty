@@ -6,9 +6,7 @@ import { askAgain } from '../utils/askAgain.ts';
 
 export const DRAGON_MODEL_URL = dragonUrl;
 
-const fetchDragon = (url: string) => askAgain(async () => (await import('./Body.tsx')).loadDragon(url));
-
 export const dragonModel = () => characterModel(DRAGON_MODEL_URL);
 
 /** Resolves to null if it did not come. */
-export const loadDragonModel = (load = fetchDragon) => loadCharacterModel(DRAGON_MODEL_URL, load);
+export const loadDragonModel = () => loadCharacterModel(DRAGON_MODEL_URL, (url: string) => askAgain(async () => (await import('./Body.tsx')).loadDragon(url)));

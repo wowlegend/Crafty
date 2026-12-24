@@ -1,5 +1,5 @@
 // Glitter.tsx: points of light that wink on gold: one draw, each star turned to the eye.
-import React, { useMemo, useRef } from 'react';
+import React, { useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { worldNow } from '../../../game/worldClock.js';
@@ -9,13 +9,9 @@ type V3 = readonly [number, number, number];
 let quad: THREE.PlaneGeometry | null = null, look: THREE.MeshBasicMaterial | null = null;
 const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(), turn = new THREE.Quaternion(), Z = new THREE.Vector3(0, 0, 1);
 
-export function Glitter({ count, at, spread, size, color = '#fff0b8' }: { count: number; at: V3; spread: V3; size: number; color?: string }) {
+export function Glitter({ count, at, spread, size }: { count: number; at: V3; spread: V3; size: number }) {
   const ref = useRef<THREE.InstancedMesh>(null);
-  const material = useMemo(() => {
-    look ??= new THREE.MeshBasicMaterial({ map: glintPicture(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false });
-    if (color === '#fff0b8') { look.color.set(color).multiplyScalar(1.8); return look; }
-    const own = look.clone(); own.color.set(color).multiplyScalar(1.8); return own;
-  }, [color]);
+  look ??= new THREE.MeshBasicMaterial({ color: new THREE.Color('#fff0b8').multiplyScalar(1.8), map: glintPicture(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false });
   quad ??= new THREE.PlaneGeometry(1, 1);
   useFrame(({ camera }) => {
     const it = ref.current;
@@ -30,5 +26,5 @@ export function Glitter({ count, at, spread, size, color = '#fff0b8' }: { count:
     }
     it.instanceMatrix.needsUpdate = true;
   });
-  return <instancedMesh ref={ref} args={[quad, material, count]} frustumCulled={false} renderOrder={13} />;
+  return <instancedMesh ref={ref} args={[quad, look, count]} frustumCulled={false} renderOrder={13} />;
 }

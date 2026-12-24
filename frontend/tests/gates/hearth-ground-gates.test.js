@@ -7,18 +7,9 @@ import { PROP_STRIDE } from '../../src/world/coverKinds.js';
 import { columnFaces, floorInColumn, spawnGroundAt, SPAWN_SOLID_DEPTH } from '../../src/game/mobFloor.js';
 import { HUB_BUILDINGS } from '../../src/world/hubLayout.js';
 
-// THE HEARTH'S GROUND IS WALKED ONTO FROM EVERY SIDE (registry REVIEW:first-night:marchers-stall-se). On smooth land the
-// pad used to sit on the natural grade with a ring of raised cube steps round it, and the outer step stood 1.3 to 1.6 m
-// over the ground beside it on the west, past a mob's STEP_UP: the siege's marchers wedged against it. Two trees grew in
-// that ring too. Here the worker builds the home chunks with smooth ground, and every column from the pad's edge out to
-// 14 m on each side is read as the highest surface its mesh draws (smooth ground, cube steps, the pad's stone): no two
-// neighbours along a walk may differ by more than STEP_UP, the pad's edge meets the ground flush, and no tree stands
-// within HEARTH_CLEAR of the pad. A mob walks onto the pad from every bearing, the surface read between the columns too:
-// there the ground sagged into a trough up to three metres deep beside the stone, a wall to the mob, while every column's
-// centre read flush (world/smoothMesher.js CUBE_FIELD). A meadow clump by the pad's stone and the buildings'
-// terraces stands on the ground, never in the stone, also where the stone is across a chunk's edge. The pad
-// and the terraces stand on stone deep enough that a column walked down from the sky reads them as ground, as a spawn
-// asks (game/mobFloor.js spawnGroundAt).
+// The Hearth's ground is walked onto from every side: a marcher wedges against a step higher than STEP_UP. The worker builds the home
+// chunks, and every column from the pad's edge out to 14 m is read as the highest surface its mesh draws; then a mob walks onto the pad
+// from every bearing, the surface read between the columns too.
 
 const REACH = 14;
 const PAD_TOP = HEARTH_Y + 1;
@@ -102,7 +93,7 @@ function facesAt(x, z) {
   return out;
 }
 
-/** The game's two ground questions (world/groundIndex.js), answered from every triangle and not from its bins. */
+/** The game's two ground questions (world/groundIndex.ts), answered from every triangle and not from its bins. */
 function columnTop(x, z) {
   const f = facesAt(x, z);
   return f.length ? Math.max(...f.map((h) => h.y)) : null;
@@ -144,14 +135,13 @@ describe("the Hearth's ground", () => {
     }
     expect(steps, 'SETUP: every walk read').toBe(15 * 4 * REACH);
     expect(worst, `steepest step ${where}`).toBeLessThanOrEqual(STEP_UP);
-    // Beside the pad the ground eases to half a cell under the pad's top (world/heightAt.js hearthGrade), and reads a
-    // third of a metre under it at the column's centre: a kerb, not a step. The old apron's top there was a whole cell
-    // under the pad's.
+    // Beside the pad the ground eases to half a cell under the pad's top (world/heightAt.ts hearthGrade), and reads a third of a metre under it
+    // at the column's centre: a kerb, not a step.
     expect(flush, 'the ground beside the pad stands off its top').toBeLessThan(0.5);
   });
 
   it('lets a mob walk onto the pad from every bearing, as the ground snap allows it', () => {
-    // The walk game/localPath.js settleOnGround makes: the floor under the probe point (x + 0.1, z + 0.1), refused when
+    // The walk game/localPath.ts settleOnGround makes: the floor under the probe point (x + 0.1, z + 0.1), refused when
     // it lies more than STEP_UP over the feet in a column the mob has not stood in, or when the column has no floor.
     const walls = [];
     const BEARINGS = 64, FROM = HEARTH_RADIUS + 5, STEP = 0.1;
@@ -216,7 +206,7 @@ describe("the Hearth's ground", () => {
         for (let z = sz - half; z <= sz + half; z++) {
           read++;
           const px = x + 0.1, pz = z + 0.1;
-          // As game/mobFloor.js groundTop asks: one floor query SPAWN_SOLID_DEPTH under the top answers the top.
+          // As game/mobFloor.ts groundTop asks: one floor query SPAWN_SOLID_DEPTH under the top answers the top.
           const under = floorAt(px, pz, PAD_TOP - SPAWN_SOLID_DEPTH - 0.1, 0, SPAWN_SOLID_DEPTH + 1);
           if (Math.abs(columnTop(px, pz) - PAD_TOP) > 1e-6 || Math.abs(under - PAD_TOP) > 1e-6) shallow.push([x, z]);
           // A spawn reads the four neighbours too; at a square's rim they are the land outside it, caves and all.

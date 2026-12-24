@@ -76,7 +76,8 @@ function storey(walls: readonly Wall[], n0: number, n1: number, column: number, 
     put('trim', turned(outline, 8, w.a - PI / 8 - 2, 4), at(c.x, n0, c.z), pale, 'own');
   }
 }
-function corbels(walls: readonly Wall[], n: number, h: number, l: number, every = 1.2) {
+function corbels(walls: readonly Wall[], n: number, h: number, l: number) {
+  const every = 1.2;
   for (const w of walls) {
     const c = floor((w.H * 2 - 1.2) / every);
     for (let i = 0; i <= c; i++) put('trim', corbel(0.42, h, l), w.m.clone().multiply(at((i - c / 2) * every, n, -0.02)), pale);
