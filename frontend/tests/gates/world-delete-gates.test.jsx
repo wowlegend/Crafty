@@ -26,12 +26,12 @@ import { render, act, cleanup, fireEvent, screen } from '@testing-library/react'
  */
 
 vi.mock('../../src/GameScene', () => ({ GameScene: () => { globalThis.__worldRan?.(); return null; } }));
-vi.mock('../../src/HUD', () => ({ HUD: () => null }));
+vi.mock('../../src/ui/HUD', () => ({ HUD: () => null }));
 vi.mock('../../src/ui/TouchControls', () => ({ default: () => null }));
 vi.mock('../../src/ui/DebugOverlay', () => ({ DebugOverlay: () => null }));
 vi.mock('../../src/devtest/devBridge.js', () => ({ installDevBridge: () => {} }));
 vi.mock('../../src/render/dragonLoader.js', () => ({ preloadDragon: () => {}, shouldPreloadAtMount: () => false }));
-vi.mock('../../src/SoundManager', () => ({
+vi.mock('../../src/audio/SoundManager', () => ({
   SoundProvider: ({ children }) => children,
   useSounds: () => ({ musicEnabled: false, playBackgroundMusic: () => {}, resumeAudio: () => {} }),
   useGameSounds: () => ({ playAttack: () => {}, playSwing: () => {}, playHit: () => {}, playDefeat: () => {} }),
@@ -57,7 +57,7 @@ async function playPlayed() {
   const { useGameStore } = await import('../../src/store/useGameStore');
   const { startGame } = await import('../../src/startGame.jsx');
   const boot = await import('../../src/game/worldBoot.js');
-  const { WorldManager } = await import('../../src/WorldManager.jsx');
+  const { WorldManager } = await import('../../src/ui/menu/WorldManager.jsx');
   globalThis.__worldRan = () => boot.settleBoot(sessionStorage, useGameStore.getState()._bootAttempt);
   await act(async () => { startGame({ render: (el) => render(el) }); });
   await act(async () => { await Promise.resolve(); });

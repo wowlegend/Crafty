@@ -1,10 +1,10 @@
-/** What a quest counts, and what happened (QuestSystem.jsx updateQuestProgress). */
+/** What a quest counts, and what happened (quests/useQuestSystem.ts updateQuestProgress). */
 export type QuestType = 'kill' | 'kill_type' | 'block_break' | 'spell_hit' | 'reach_shrine' | 'chest_open' | 'survive_nights';
 
 /**
  * questMatch.ts — the pure "does this kill/action advance this quest?" predicate.
  *
- * Extracted from QuestSystem.updateQuestProgress, which had two bugs in one 5-line matcher:
+ * Taken out of the quest log's updateQuestProgress, which had two bugs in one 5-line matcher:
  *
  * B6a — DOUBLE COUNT (every "Defeat N mobs" quest completed at HALF cost). onMobKill fires BOTH
  *   updateQuestProgress('kill') AND updateQuestProgress('kill_type', {mobType}) for the same kill, and the

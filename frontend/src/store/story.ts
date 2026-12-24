@@ -1,5 +1,5 @@
 // story.ts: the quests and the road through the story, the treasure in the wild, and the ears the quest log lends the rest of the game.
-import type { Journal } from '../QuestSystem.tsx';
+import type { Journal } from '../quests/journal.ts';
 import type { Line } from '../i18n/i18n.ts';
 import type { Teller } from '../missions/secrets/tales.ts';
 import type { Triple } from '../types/place.ts';
@@ -8,10 +8,10 @@ import type { ComponentType } from 'react';
 import type { AddNotification, Published, QuestSpine, SetState, ShrineKey, Slice, SpinePlace } from './gameState.ts';
 
 export interface StoryFields {
-  /** The treasure in the wild, shut (QuestSystem.jsx); `resolved` once the ground under it was known. */
+  /** The treasure in the wild, shut (drops/useTreasureChests.ts); `resolved` once the ground under it was known. */
   treasureChestsList: { id: number; position: Triple; opened?: boolean; resolved?: boolean; shrine?: boolean; shrineKey?: ShrineKey }[];
   openNearbyChest: Published<() => unknown>;
-  /** The Journal as it is saved (QuestSystem.jsx). */
+  /** The Journal as it is saved (quests/journal.ts). */
   questState: Partial<Journal> | null;
   questSpine: QuestSpine | null;
   spineCard: { mode: 'offer' | 'taken' | 'done' | 'wait'; index: number; who?: string; at: number; /** A village story's teller, in place of a beat (missions/secrets/tales.ts). */ tale?: Teller } | null;
@@ -35,7 +35,7 @@ export interface StoryTakes {
 }
 
 export const story = (set: SetState) => ({
-  // The quest log's own record, as it is saved: the log owns the working copy (QuestSystem.tsx).
+  // The quest log's own record, as it is saved: the log owns the working copy (quests/useQuestSystem.ts).
   questState: null,
   setQuestState: (qs) => set({ questState: qs }),
   // The spine's record (night/questSpine.ts), saved with it; the line its card shows; and what the night's chunk lends, null until it is in.

@@ -2,7 +2,7 @@
 import { Fragment, createElement } from 'react';
 import { GameMethods } from '../GameMethods';
 import { useGameStore } from '../store/useGameStore';
-import { registerVoices } from '../SoundManager.jsx';
+import { registerVoices } from '../audio/SoundManager.jsx';
 import { mergeStrings } from '../night/nightStrings.js';
 import { registerTestHook } from '../devtest/testBridge.js';
 import { preloadShip } from './ShipBody.jsx';

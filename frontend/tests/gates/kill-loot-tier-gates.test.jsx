@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import { useQuestSystem } from '../../src/QuestSystem';
+import { useQuestSystem } from '../../src/quests/useQuestSystem';
 import { useGameStore } from '../../src/store/useGameStore';
 import { emitMobKill } from '../../src/game/mobKillBus';
 import { GameMethods } from '../../src/GameMethods';
 import { tierLootChance } from '../../src/game/lootTier';
-import { LOOT_TABLES } from '../../src/QuestSystem';
+import { LOOT_TABLES } from '../../src/data/lootTables';
 import { getItemRarity } from '../../src/data/items';
 
 // These cases pin a roll through Math.random; the game draws from its seeded streams (src/game/simRandom.js),

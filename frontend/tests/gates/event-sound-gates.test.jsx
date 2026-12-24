@@ -2,9 +2,9 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createElement } from 'react';
 import { render, renderHook, act, cleanup, screen } from '@testing-library/react';
-import { SoundProvider, useSounds } from '../../src/SoundManager';
-import { useSimpleExperience } from '../../src/SimpleExperienceSystem';
-import { useQuestSystem } from '../../src/QuestSystem';
+import { SoundProvider, useSounds } from '../../src/audio/SoundManager';
+import { useSimpleExperience } from '../../src/systems/SimpleExperienceSystem';
+import { useQuestSystem } from '../../src/quests/useQuestSystem';
 import { EndingScreen } from '../../src/ui/ending/EndingScreen.tsx';
 import { MotionProvider } from '../../src/ui/MotionProvider.jsx';
 import { GameMethods } from '../../src/GameMethods';
