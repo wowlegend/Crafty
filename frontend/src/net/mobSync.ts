@@ -411,7 +411,7 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
   /* ---------- what the others tell this browser ---------- */
 
   /** Whether this browser's player is near enough to `p` to be shown what happens there. */
-  const inView = (p: Triple) => { const m = me(); return Math.hypot(m.x - p[0], m.z - p[2]) < SHOW_M; };
+  const inView = (p: Triple) => { const m = me(); return !m.away && Math.hypot(m.x - p[0], m.z - p[2]) < SHOW_M; }; // a page nobody looks at would keep it all for when they are back
   /** To every friend but the one it came from; the host alone is asked. */
   const passOn = (from: PlayerId, msg: Message) => { if (host) for (const f of friends()) if (f.id !== from) send(f.id, msg); };
   // Its type need not be known yet: the creatures' own chunk may still be on its way here, and show() draws it after.
