@@ -286,6 +286,19 @@ describe('the Upside-Down Tower, start to finish', () => {
     expect(Math.abs(f.n - plan.ROOMS.works.n[1]), 'on the floor').toBeLessThan(0.3);
   });
 
+  it('a stone that a friend rolls at the player pushes them along, and does not shut them in it', () => {
+    p.act(() => { useGameStore.setState({ missions: { ...useGameStore.getState().missions, tower: { ...record(), works: false, hall: false, keeper: false, done: false, stone: { ix: 0, iz: 0 }, turns: 1 } } }); p.changed(); });
+    const c = plan.stoneAt({ ix: 0, iz: 0 }, 'down'), l = plan.toCopy('down', { x: c.x + 1.5, n: plan.ROOMS.works.n[0] + 1.05, z: c.z });
+    p.teleport(at(l.x, l.h, l.z));
+    seconds(0.3);
+    p.act(() => { run().ask('push', { copy: 'down', by: 1 }); p.changed(); p.syncDoors(); });
+    seconds(0.6);
+    expect(record().stone).toEqual({ ix: 1, iz: 0 });
+    const to = plan.stoneAt(record().stone, 'down'), f = feet();
+    expect(f.copy).toBe('down');
+    expect(Math.max(Math.abs(f.x - to.x), Math.abs(f.z - to.z)), `from the stone's middle, at ${JSON.stringify(f)}`).toBeGreaterThan(plan.STONE_SIZE / 2 + 0.3);
+  });
+
   it('a fall in the tower rises at its door, and nothing can be built in it', () => {
     const inside = spot({ x: 0, n: 5, z: 0 });
     expect(p.methods.mission.riseAt(inside)).toMatchObject({ kind: 'mission' });
