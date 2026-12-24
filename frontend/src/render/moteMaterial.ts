@@ -1,81 +1,24 @@
+import { MeshBasicNodeMaterial } from 'three/webgpu';
+import {
+  uniform, attribute, varying, uv, vec2, vec3, vec4, float, sin, cos, floor, mix, length, distance, smoothstep,
+  positionGeometry, positionLocal, modelViewMatrix, cameraProjectionMatrix,
+} from 'three/tsl';
 import * as THREE from 'three';
-import { FIREFLY_COLOR, moteNearFadeGlsl } from './motePresence.js';
+import { FIREFLY_COLOR, MOTE_NEAR } from './motePresence.ts';
+import { groundEasedNode } from './groundMapNode.ts';
+import type { UniformOf } from '../types/nodes.ts';
 
-// The light motes' material (render/LightMotes.jsx), apart from the component so render/webgpuRenderer.js can install
-// its node twin without pulling the scene into its chunk.
+// The light motes' material (render/LightMotes.tsx): the drift wrapped in a square round the camera, the sway, the blink, the billboard quad
+// and the near-camera fade, all on the card.
 
 /** The motes' box half-extents (metres): the cloud wraps in it, centred on the camera. */
 export const MOTE_BOX = { w: 46, h: 26, d: 46 } as const;
 
 /** Lateral sway amplitude (m). */
-export const MOTE_SWAY_AMP = 1.6;
+const MOTE_SWAY_AMP = 1.6;
 
-// Vertex shader: GPU billboarding (camera-facing quad) + slow drift, all wrapped in the box.
-// `aSeed` packs the per-mote base position; `aPhase` packs (riseSpeed, swayFreq, swayPhase,
-// twinkleSeed). The box origin (camera position) arrives via `uOrigin`. Motion uses `uTime`.
-const vertexShader = /* glsl */ `
-  uniform float uTime;
-  uniform vec3 uOrigin;
-  uniform vec3 uBox;        // half-extents (w,h,d)
-  uniform float uScale;     // base quad scale (mood/tier-driven)
-  attribute vec3 aSeed;     // base position within [-box, +box]
-  attribute vec4 aPhase;    // x=riseSpeed y=swayFreq z=swayPhase w=twinkleSeed
-  varying float vTwinkle;
-  varying float vNear;
-  varying vec2 vUv;
-  void main() {
-    vUv = uv;
-    float rise = aPhase.x;
-    float swayFreq = aPhase.y;
-    float swayPhase = aPhase.z;
-
-    // Gentle lateral sway so the cloud breathes (no straight-line march).
-    float sway = sin(uTime * swayFreq + swayPhase) * ${MOTE_SWAY_AMP.toFixed(3)};
-    float swayZ = cos(uTime * swayFreq * 0.7 + swayPhase) * ${(MOTE_SWAY_AMP * 0.6).toFixed(3)};
-
-    // They live in the world, not on the camera: each leaves the box round it on one side and comes in on the other.
-    vec3 drift = vec3(sway, uTime * rise, swayZ);
-    vec3 worldCenter = uOrigin + mod(aSeed + drift - uOrigin + uBox, 2.0 * uBox) - uBox;
-    vec3 side = abs(worldCenter - uOrigin) / uBox;
-
-    // Soft twinkle (intensity oscillation) so motes shimmer subtly.
-    vTwinkle = 0.55 + 0.45 * sin(uTime * (0.6 + aPhase.w) + aPhase.w * 9.0);
-
-    // GPU billboard: place the instance centre in view space, then offset by the quad
-    // corner so the quad always faces the camera. Per-mote size variance (0.6..1.4x) off
-    // the twinkle seed gives depth — a few big soft bokeh motes among smaller ones.
-    float sizeVar = 0.6 + aPhase.w * 0.8;
-    vec4 mv = modelViewMatrix * vec4(worldCenter, 1.0);
-    vNear = ${moteNearFadeGlsl('length(mv.xyz)')};
-    vNear *= 1.0 - smoothstep(0.85, 1.0, max(side.x, max(side.y, side.z))); // unseen where it changes sides
-    mv.xyz += position * uScale * sizeVar;
-    gl_Position = projectionMatrix * mv;
-  }
-`;
-
-// Fragment shader: a soft round additive dot, twinkle-modulated, faded near the camera (vNear). Radial feather (no
-// hard quad edge) keeps a mote reading as a glow, not a square.
-const fragmentShader = /* glsl */ `
-  uniform vec3 uColor;
-  uniform float uOpacity;
-  varying float vTwinkle;
-  varying float vNear;
-  varying vec2 vUv;
-  void main() {
-    float d = distance(vUv, vec2(0.5));
-    float a = smoothstep(0.5, 0.0, d);     // soft round falloff (bokeh dot)
-    a = a * a;                               // tighten the core
-    vec3 col = uColor * (1.1 + vTwinkle * 1.0);
-    gl_FragColor = vec4(col, a * uOpacity * vNear * (0.6 + vTwinkle * 0.4));
-  }
-`;
-
-export type MoteValues = ReturnType<typeof moteUniformValues>;
-/** Either renderer's material: LightMotes writes both by the same names. */
-export type MoteMaterial = THREE.Material & { uniforms: { [K in keyof MoteValues]: { value: MoteValues[K] } } };
-
-/** The uniforms' starting values, shared by both materials. */
-export function moteUniformValues() {
+/** The uniforms' starting values, under the names LightMotes writes each frame. */
+function moteUniformValues() {
   return {
     uTime: 0,
     uOrigin: new THREE.Vector3(),
@@ -91,18 +34,56 @@ export function moteUniformValues() {
   };
 }
 
-/** The motes' WebGL material; its uniforms are `material.uniforms`, which LightMotes writes each frame. */
-function makeClassicMoteMaterial(): MoteMaterial {
-  const uniforms = Object.fromEntries(Object.entries(moteUniformValues()).map(([k, v]) => [k, { value: v }]));
-  return new THREE.ShaderMaterial({
-    vertexShader, fragmentShader, uniforms,
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-  }) as THREE.ShaderMaterial & MoteMaterial; // it keeps the very uniforms it is given
+type MoteValues = ReturnType<typeof moteUniformValues>;
+
+/** Leaves the instanced mesh's matrices alone: the seed and phase attributes carry every mote's place, and the identity instance matrices would
+ *  only cost vertex buffers. */
+export class PlacedByItself extends MeshBasicNodeMaterial {
+  override setupPosition() {
+    return positionLocal;
+  }
 }
 
-// WebGPURenderer draws no ShaderMaterial: render/webgpuRenderer.js installs the node twin
-// (render/moteNodeMaterial.js) before the scene mounts.
-let make = makeClassicMoteMaterial;
-export function setMoteMaterialFactory(m: () => MoteMaterial) { make = m; }
-/** The motes' material, from whichever factory is installed. */
-export function makeMoteMaterial() { return make(); }
+/** The side of the square round the camera they fill, metres. */
+const FIELD = 34;
+
+/** Its uniforms are `material.uniforms`, whose `.value` LightMotes writes each frame. */
+export function makeMoteMaterial() {
+  const u = Object.fromEntries(Object.entries(moteUniformValues()).map(([k, v]) => [k, uniform(v as never)])) as unknown as { [K in keyof MoteValues]: UniformOf<MoteValues[K]> };
+  const aSeed = attribute('aSeed', 'vec3');
+  const aPhase = attribute('aPhase', 'vec4');
+  const rise = aPhase.x;
+  const swayFreq = aPhase.y;
+  const swayPhase = aPhase.z;
+
+  // They live in the world, not on the camera: a square round it, which each leaves on one side to come in on the other,
+  // and hang over the grass there, rising and sinking a little. Where the ground is not known none is lit.
+  const sway = vec2(sin(u.uTime.mul(swayFreq).add(swayPhase)), cos(u.uTime.mul(swayFreq).mul(0.7).add(swayPhase)).mul(0.6)).mul(MOTE_SWAY_AMP);
+  const place = aSeed.xz.div(u.uBox.xz).mul(0.5).add(0.5).mul(FIELD).sub(u.uOrigin.xz);
+  const xz = place.sub(floor(place.div(FIELD)).mul(FIELD)).sub(FIELD / 2).add(u.uOrigin.xz).add(sway).toVar();
+  const ground = groundEasedNode(xz).toVar();
+  const hang = aSeed.y.div(u.uBox.y).mul(0.5).add(0.5);
+  const y = ground.add(hang.mul(hang).mul(3.4)).add(sin(u.uTime.mul(rise).add(swayPhase.mul(3))).mul(0.45)).add(0.55);
+  const worldCenter = vec3(xz.x, y, xz.y);
+  // Each blinks in its own time: a slow swell of light, then dark.
+  const pulse = sin(u.uTime.mul(aPhase.w.mul(0.9).add(0.7)).add(aPhase.w.mul(37)));
+  const known = smoothstep(-100, 0, ground).mul(float(1).sub(smoothstep(FIELD * 0.36, FIELD * 0.5, distance(xz, u.uOrigin.xz))));
+  const vTwinkle = varying(smoothstep(-0.35, 0.9, pulse).mul(known), 'vTwinkle');
+
+  const sizeVar = aPhase.w.mul(0.1).add(0.13);
+  const mv = modelViewMatrix.mul(vec4(worldCenter, 1));
+  const vNear = varying(smoothstep(MOTE_NEAR[0], MOTE_NEAR[1], length(mv.xyz)), 'vNear');
+  const clip = cameraProjectionMatrix.mul(vec4(mv.xyz.add(positionGeometry.mul(u.uScale).mul(sizeVar)), mv.w));
+
+  const material = new PlacedByItself({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
+  });
+  material.vertexNode = clip;
+  const d = distance(uv(), vec2(0.5)).mul(2);
+  const core = float(1).sub(smoothstep(0.05, 0.2, d));
+  const glow = float(1).sub(smoothstep(0, 1, d));
+  const col = mix(u.uColor, vec3(1, 1, 0.8), core).mul(core.mul(5).add(1.4));
+  material.colorNode = vec4(col, glow.mul(glow).mul(0.7).add(core).min(1).mul(u.uOpacity).mul(vNear).mul(vTwinkle));
+  material.name = 'light motes';
+  return Object.assign(material, { uniforms: u });
+}

@@ -84,7 +84,7 @@ const readCanvases = (page) =>
       .map((c) => `${c.width}x${c.height}/${c.clientWidth}x${c.clientHeight}`),
     backend: (() => {
       try {
-        return window.__craftyTest?.call('readRenderer')?.backend ?? null;
+        return window.__craftyTest?.call('readRenderer') ?? null;
       } catch {
         return null;
       }

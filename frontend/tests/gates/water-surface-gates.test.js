@@ -3,13 +3,11 @@ import * as W from 'three/webgpu';
 import { createWaterMaterial } from '../../src/render/waterMaterial.js';
 import { createDepthsMaterial, createUndersideMaterial } from '../../src/render/underwaterMaterial.js';
 import { createWakes } from '../../src/render/waterWakes.js';
-import { SWELL_MAX } from '../../src/render/waterNodes.js';
 import { transparentTargets } from '../../src/render/nodePostFx.jsx';
 import { buildWaterMap, shoreDistance, toHalf, waterMapOrigin, WATER_NEAR_STEP } from '../../src/world/waterMap.js';
 import { makeWorldNoise } from '../../src/world/worldNoise.js';
 import { columnSurface } from '../../src/world/columnSurface.js';
 import { SEA_LEVEL } from '../../src/world/oceanProfile.js';
-import { FAR_WATER_SINK } from '../../src/world/farField.ts';
 import { buildNodeMesh } from './_nodeBuild.js';
 
 /** THE WATER'S SHADERS BUILD, on both of three's backends and for the temporal chain's targets, four with the ambient light and
@@ -84,5 +82,4 @@ describe('the map of the ground under the water', () => {
     for (const v of [0, 1, -2.5, 19.75, -60, 0.125, 162.4]) expect(half(toHalf(v))).toBeCloseTo(v, 0);
   });
 
-  it('the swell never dips under the horizon\'s flat water', () => expect(SWELL_MAX).toBeLessThan(FAR_WATER_SINK));
 });

@@ -1,8 +1,8 @@
-// FarLand.jsx: the land past the loaded chunks under WebGPU, to FAR_REACH: hills, seas and forests from the generator's own
+// FarLand.tsx: the land past the loaded chunks, to FAR_REACH: hills, seas and forests from the generator's own
 // height function. A worker (world/farLand.worker.js) keeps square maps of it round the eye, each twice as coarse as the
 // one inside it; this component hands them to the GPU one array a frame, picks the patches in view (world/farPatches.js)
 // and keeps the trees that stand past the chunks (world/farTrees.js). Nothing here builds a mesh: the vertex shader stands
-// one small grid on the maps. The WebGL renderer draws the plainer rings instead (world/FarFieldView.tsx).
+// one small grid on the maps.
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { uniform } from 'three/tsl';

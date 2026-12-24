@@ -9,15 +9,15 @@
 
 import type { Camera, Object3D } from 'three';
 
-/** What is asked of a renderer here, three's WebGL one or its WebGPU one. */
+/** What is asked of a renderer here. */
 interface Drawer {
   shadowMap?: { autoUpdate?: boolean };
   userData?: { blind?: boolean; seeAgain?(): void };
   render(scene: Object3D, camera: Camera): unknown;
 }
 
-/** The scenery a rules spec never reads, by name (render/TreeField.jsx, world/FarFieldView.tsx, render/LandmarkModels.jsx). */
-export const LEAN_PART = /^(trees-|far-field$|far-horizon$|landmark-field$)/;
+/** The scenery a rules spec never reads, by name (render/TreeField.tsx, PlainProps.tsx, GroundCover.tsx, LandmarkModels.tsx, world/FarLand.tsx, FarTreesView.tsx). */
+export const LEAN_PART = /^(trees-|tree-|plain-|grass-|sward$|far[ -]|landmark-)/;
 
 /**
  * Hide every part `LEAN_PART` names under `scene` and freeze `renderer`'s shadow map. Returns how many parts it hid
@@ -37,20 +37,21 @@ export function applyLean(scene: Object3D | null | undefined, renderer: Drawer |
 }
 
 /**
- * Draw nothing: `renderer.render` keeps only what three's own render does to the scene graph before it draws, every
- * world matrix (a camera's update sets its inverse), so a system that reads a matrix after the frame reads the value it
- * would have, and no draw call is made. For a spec that reads no pixel and no draw: the frame loop, the store, Rapier
- * and every useFrame still run. Returns whether it took effect (once per renderer).
+ * Draw nothing: `renderer.render` keeps only what three's own render does to `scene` before it draws, every world matrix (a camera's update sets its
+ * inverse), so a system that reads a matrix after the frame reads the value it would have, and no draw call is made. What the game asks the renderer to
+ * draw is the last pass of its chain (render/nodePostFx.tsx), which would draw the scene on its way. For a spec that reads no pixel and no draw: the
+ * frame loop, the store, Rapier and every useFrame still run. Returns whether it took effect (once per renderer).
  */
-export function blindRender(renderer: Drawer | null | undefined) {
+export function blindRender(renderer: Drawer | null | undefined, scene: Object3D, camera: () => Camera) {
   if (!renderer || renderer.userData?.blind) return false;
   const kept = renderer.userData = renderer.userData || {};
   kept.blind = true;
   const drawn = renderer.render;
   kept.seeAgain = () => { renderer.render = drawn; kept.blind = false; };
-  renderer.render = function blindFrame(scene: Object3D, camera: Camera) {
-    if (scene?.matrixWorldAutoUpdate !== false) scene?.updateMatrixWorld();
-    if (camera && camera.parent === null && camera.matrixWorldAutoUpdate !== false) camera.updateMatrixWorld();
+  renderer.render = function blindFrame() {
+    if (scene.matrixWorldAutoUpdate) scene.updateMatrixWorld();
+    const eye = camera();
+    if (eye.parent === null && eye.matrixWorldAutoUpdate) eye.updateMatrixWorld();
   };
   return true;
 }
@@ -60,10 +61,10 @@ export function blindRender(renderer: Drawer | null | undefined) {
  * the first pass's result. Calling it again keeps the one timer. `blind` also stops every draw (blindRender), and `see`
  * starts them again (scripts/play/film.mjs draws only the frames it shoots).
  */
-export function holdLean(scene: Object3D, renderer: Drawer | null | undefined, { everyMs = 1000, blind = false, see = false } = {}) {
+export function holdLean(scene: Object3D, renderer: Drawer | null | undefined, camera: () => Camera, { everyMs = 1000, blind = false, see = false } = {}) {
   if (see) renderer?.userData?.seeAgain?.();
   const first = applyLean(scene, renderer);
   if (!scene.userData.leanTimer) scene.userData.leanTimer = setInterval(() => applyLean(scene, renderer), everyMs);
-  if (blind) blindRender(renderer);
+  if (blind) blindRender(renderer, scene, camera);
   return { ...first, blind: !!renderer?.userData?.blind };
 }

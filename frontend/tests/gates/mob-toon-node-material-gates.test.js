@@ -1,16 +1,11 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as W from 'three/webgpu';
-import { MobToonNodeMaterial } from '../../src/render/mobToonNodeMaterial.js';
-import { installRim, getToonGradient } from '../../src/render/characterStyle.js';
+import { MobToonNodeMaterial } from '../../src/render/mobNodeMaterials.js';
+import { rimUniforms, getToonGradient } from '../../src/render/characterStyle.js';
 import { buildNodeMesh, referenceValue } from './_nodeBuild.js';
 
-/**
- * THE MOBS' RIM AND HIT FLASH UNDER THE WEBGPU RENDERER (docs/superpowers/plans/2026-12-01-webgpu-renderer-plan.md,
- * step 2). three's WebGPURenderer drops render/characterStyle.js installRim's onBeforeCompile patch, so every mob, the
- * beast and the mascots would lose their fresnel rim, and a hit would not flash. render/mobToonNodeMaterial.js is the
- * same patch as nodes. No GPU here: the material is built by three's GLSL (WebGL 2 backend) and WGSL (WebGPU) node
- * builders on a box lit as the game lights it (the key light, directional, and the hemisphere), and the programs read.
- */
+/** THE MONSTERS' EDGE LIGHT AND HIT FLASH (render/mobNodeMaterials.ts). No GPU here: the material is built by three's own two builders on a box lit as the game lights
+ *  it, and the programs are read. */
 
 const sceneWith = (mesh, { key = true } = {}) => {
   const scene = new W.Scene();
@@ -32,14 +27,14 @@ beforeAll(async () => {
 });
 
 describe('the mob toon node material', () => {
-  it('is the classic toon\'s two bands, its rim uniforms under installRim\'s names and defaults', () => {
+  it('is a toon of two bands, its rim uniforms under rimUniforms\'s names and defaults', () => {
     expect(material.isMeshToonNodeMaterial).toBe(true);
     expect(material.gradientMap).toBe(getToonGradient());
-    const classic = installRim(new W.MeshToonMaterial());
+    const plain = rimUniforms();
     const rim = material.userData.rim;
     // MobToonMaterial, the feedback grammar and the dev bridge write and read `userData.rim.<name>.value`.
-    expect(Object.keys(rim).sort()).toEqual(Object.keys(classic.userData.rim).sort());
-    for (const [k, v] of Object.entries(classic.userData.rim)) {
+    expect(Object.keys(rim).sort()).toEqual(Object.keys(plain).sort());
+    for (const [k, v] of Object.entries(plain)) {
       if (v.value?.isColor) expect(rim[k].value.toArray(), k).toEqual(v.value.toArray());
       else expect(rim[k].value, k).toBe(v.value);
     }

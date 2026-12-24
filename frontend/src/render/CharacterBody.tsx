@@ -27,7 +27,6 @@ import { canCrawl } from './crawling.ts';
 import { isCreatureType } from '../game/creatureIds.ts';
 import { recordingOf } from '../motion/recordings.ts';
 import { makeFolkMind, stepFolk } from './folk.ts';
-import { useShadersBuilt } from './useShadersBuilt.js';
 import { RankWear, drawnTop, rankWear } from './RankWear.tsx';
 import { LordMist } from './LordMist.tsx';
 import { BLOOD_COAT, bloodGlow } from './rankPieces.ts';
@@ -42,8 +41,7 @@ import { joinCrowd } from './crowdMembers.ts';
 // colour, lifted over the bloom threshold. Its bones come from the model's own copy (one for each mounted character):
 // they stand, walk or run by how fast the body moves over the ground, take a fight's clips from the stamps on its
 // `entity`, turn the head to whoever it watches, and swing its loose parts (render/springBones.ts). This module is a lazy
-// chunk with three's GLTFLoader: render/characterModels.ts fetches it with the first model (loadCharacter). It shows once
-// its shaders are built (render/useShadersBuilt.js) and then calls `onReady`, so MobModel keeps the box drawn until then.
+// chunk with three's GLTFLoader: render/characterModels.ts fetches it with the first model (loadCharacter).
 /** Whose body it is: a creature's live record, or the stamps of a hound, which is no creature. */
 type Owner = Fighter & HoundMind;
 /** What a body remembers between frames. */
@@ -112,9 +110,9 @@ const ALLY_GLOW = new THREE.Color('#3DFFB0');
 
 /** One mesh of it as it is drawn: how much a baked body's glow map is lifted, and the light of a part that is all glow. */
 type Part = CharacterInstance['meshes'][number] & { sphere: THREE.Sphere; drawn: () => void; shaded: () => void; lift?: number; glow?: THREE.Color };
-interface Props { gltf: GLTF; motion?: Motion | null; outline?: boolean; eyes?: boolean; entity?: Owner | null; onReady?: () => void }
+interface Props { gltf: GLTF; motion?: Motion | null; outline?: boolean; eyes?: boolean; entity?: Owner | null }
 
-export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = true, entity = null, onReady }: Props) => {
+export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = true, entity = null }: Props) => {
   const inst = useMemo(() => {
     const i = makeCharacterInstance(gltf, motion) as Omit<CharacterInstance, 'meshes'> & { meshes: Part[]; body: Skinned; box: THREE.Box3; far?: boolean; unseen: number }; // finished below
     // Only bones are left in it, and the renderer walks what is visible in every pass: some 700 joints on a full night.
@@ -159,8 +157,6 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
     });
     return () => { for (const l of leave) l?.(); };
   }, [inst, own]);
-  // A rank's stuff is a program of its own: the first body to wear it builds before it shows, though its model has been seen.
-  const built = useShadersBuilt(rootRef, inst, onReady, worn ?? (own ? gltf.scene : gltf)); // and so is one that can thin out
   const me = useRef<Memory>({ x: NaN, z: NaN, mps: 0, vx: 0, vz: 0, skipped: 0, frame: 0, crusted: false, veil: 0 }).current, mind = useRef(makeFolkMind()).current;
 
   useFrame((state, frameDelta) => {
@@ -172,7 +168,7 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
     const far = _at.distanceTo(eye);
     inst.far = far > DETAIL_M;
     // One whose body the picture's own eye stands in, behind the hero, is not drawn.
-    if (built) root.visible = !(fightLook.out > 0.5 && far < 8 && inst.box.distanceToPoint(root.worldToLocal(_to.copy(eye))) < (root.visible ? 0.2 : 0.45));
+    root.visible = !(fightLook.out > 0.5 && far < 8 && inst.box.distanceToPoint(root.worldToLocal(_to.copy(eye))) < (root.visible ? 0.2 : 0.45));
     if (own) {
       const want = fightLook.out > 0.5 && far < 12 && hides(root, inst.box, eye, eyeOf(state.camera).position) ? 1 : 0;
       if (want !== me.veil) {
@@ -245,7 +241,7 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
 
   return (
     // name: what a test or the lookbook finds an authored body by
-    <group ref={rootRef} name="character-body" visible={built}>
+    <group ref={rootRef} name="character-body">
       <primitive object={inst.root} />
       {worn && <RankWear mesh={inst.body} worn={worn} />}
       {blood && entity?.elite === 'bloodlord' && <LordMist entity={entity} />}

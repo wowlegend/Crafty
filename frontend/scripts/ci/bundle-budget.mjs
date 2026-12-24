@@ -35,7 +35,7 @@ const OUT_DIR = join(process.env.BUNDLE_BUDGET_DIR ? resolve(process.env.BUNDLE_
 const BUDGETS = [
   // Rapier's script alone; its WebAssembly is a file beside it (vite.config.js streamRapier), checked below.
   { name: 'rapier', max: 154_000, actualAtWrite: 142_451 },
-  // React Three Fiber, drei and @react-three/rapier. The WebGL post chain is not here (checked below).
+  // React Three Fiber, drei and @react-three/rapier.
   { name: 'r3f', max: 227_000, actualAtWrite: 210_390 },
   // The app code a page loads unasked: every app chunk of the title set and the scene set (both below).
   { name: 'index', max: 730_000, actualAtWrite: 681_840 },
@@ -78,7 +78,7 @@ const textOf = (c) => {
 // (src/ui/lazyScene.js), which index.html asks for beside it at low priority. Every "absent from the BOOT chunk" check
 // below reads both, since a player waits for both before playing. A dynamic `import(` is not followed (a paren comes
 // between the keyword and the path).
-const VENDOR_CHUNKS = ['three', 'rapier', 'r3f'];
+const VENDOR_CHUNKS = ['three', 'three.webgpu', 'rapier', 'r3f'];
 // terrain.worker.js and the AI worker, each bundled to `<name>.worker-<hash>.js`.
 const MIN_WORKER_CHUNKS = 2;
 const staticSet = (from) => {
@@ -102,6 +102,7 @@ const titleSet = staticSet(chunks.find((c) => c.file === entry));
 const bootSet = new Set([...titleSet, ...staticSet(findChunk('GameScene'))]);
 const bootApp = [...bootSet].filter((c) => !isVendor(c) && !c.file.startsWith('react-'));
 const inBoot = (holders) => holders.filter((c) => bootSet.has(c));
+const inTitle = (holders) => holders.filter((c) => titleSet.has(c));
 
 let failed = false;
 let titleWaits = false; // the one finding that holds a landing
@@ -278,15 +279,13 @@ for (const marker of ZH_MARKERS) {
   }
 }
 
-// EACH RENDERER'S OWN CODE. three's WebGPU build (three.webgpu.js and the TSL module it imports) is a dynamic import only a
-// page that draws with WebGPU makes; pmndrs' post chain is one only a page that draws with WebGL makes. Each marker is a
+// THE RENDERER'S CODE (three.webgpu.js and the TSL module it imports) comes with the scene and not with the title. Each marker is a
 // string only that code carries, which survives minification. PRESENT in some chunk proves the import is built (the check
-// is not reading an app without it); ABSENT from the boot set proves no vendor group or static import pulled it into what
-// every player downloads (the `three` group once took three.tsl.js: +201 KB at boot); PRESENT in the built service
-// worker's precache proves the game starts offline on either.
+// is not reading an app without it); ABSENT from the title's set proves that the first word does not
+// wait for it; PRESENT in the built service
+// worker's precache proves the game starts offline.
 const RENDERER_MARKERS = [
   { renderer: 'webgpu', markers: ['WGSLNodeBuilder:', 'TSL: Invalid layout type.'] },
-  { renderer: 'webgl', markers: ['GodRaysMaterial', 'BrightnessContrastEffect'] },
 ];
 {
   const swFile = join(OUT_DIR, '..', 'sw.js');
@@ -303,8 +302,8 @@ const RENDERER_MARKERS = [
       if (holders.length === 0) {
         console.error(`✘ ${renderer}: "${marker}" is in no chunk; its code is not built, so nothing here reads it`);
         bad += 1;
-      } else if (inBoot(holders).length) {
-        console.error(`✘ ${renderer}: "${marker}" is in the BOOT set (${inBoot(holders).map((c) => c.file).join(', ')}); every player would download it`);
+      } else if (inTitle(holders).length) {
+        console.error(`✘ ${renderer}: "${marker}" is in the TITLE's set (${inTitle(holders).map((c) => c.file).join(', ')}); nothing would show before it is in`);
         bad += 1;
       } else if (holders.some((c) => !precache.includes(`/assets/${c.file}`))) {
         console.error(`✘ ${renderer}: the offline copy lacks "${marker}" (${holders.map((c) => c.file).join(', ')}), so the game would not start offline`);
@@ -312,7 +311,7 @@ const RENDERER_MARKERS = [
       }
     }
     if (bad) failed = true;
-    else console.log(`✓ ${renderer}: its own code only in ${[...seen].join(', ')}, not at boot, and kept offline`);
+    else console.log(`✓ ${renderer}: its own code only in ${[...seen].join(', ')}, not in the title's set, and kept offline`);
   }
 
   // RAPIER'S WEBASSEMBLY streams from one file the page asks for beside the scene; no script carries it as base64.
@@ -367,20 +366,6 @@ for (const { module, marker } of DEV_ONLY_MARKERS) {
   } else if (onDemandSeen === ON_DEMAND_MARKERS.length) {
     console.log(`✓ room in index: ${ON_DEMAND_MARKERS.length} on-demand markers each in one lazy chunk, none at boot; ${DEV_ONLY_MARKERS.length} DEV-only marker in none of ${chunks.length} chunks`);
   }
-}
-
-// NO N8AO (DECISIONS 2026-10-28 item 29): the ambient-occlusion pass was deleted on its measured GPU cost. Two
-// strings only n8ao's own code carries, an internal transparency mode and a line of its shader, so any chunk that has
-// either ships the pass again, whoever imports it (our code, or a vendor's wrapper pulled into the r3f chunk). The
-// third is the architecture name inside the network weights n8ao 2.x parses at module scope (checked against 2.1.0):
-// they ship without the pass unless vite.config.js marks the package free of side effects.
-const N8AO_MARKERS = ['transparencyDWTrueDepth', 'uniform sampler2D bluenoise', 'attention-v3-pilot'];
-const n8aoHolders = chunks.filter((c) => N8AO_MARKERS.some((m) => textOf(c).includes(m)));
-if (n8aoHolders.length) {
-  console.error(`✘ n8ao: its code is in ${n8aoHolders.map((c) => c.file).join(', ')}; the deleted ambient-occlusion pass ships again`);
-  failed = true;
-} else {
-  console.log(`✓ n8ao: ${N8AO_MARKERS.length} markers absent from all ${chunks.length} chunks`);
 }
 
 // NO FULL MOTION (DECISIONS 2026-10-30 items 140 and 144). Every animated element renders `m` under one LazyMotion

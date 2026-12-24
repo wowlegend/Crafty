@@ -8,7 +8,6 @@ import { useGameStore } from '../../store/useGameStore';
 import { GameMethods } from '../../GameMethods.ts';
 import { worldDelta, worldNow } from '../../game/worldClock.js';
 import { PooledLight } from '../../render/lightPool.jsx';
-import { TIERS } from '../../render/quality.js';
 import { lightningFlashRef } from '../../render/mood.js';
 import { TIMBER } from '../../world/structureColliders.ts';
 import { HoundBody, type HoundAt } from '../../pets/HoundBody.tsx';
@@ -28,13 +27,14 @@ interface RunProps { run: PupRun }
 const DAY = new THREE.Color('#DCE8F4'), NIGHT = new THREE.Color('#33415E'), FLASH = new THREE.Color('#FFFFFF');
 const SHELLS: [number, number][] = [[11, 0.2], [17, 0.34], [26, 0.52], [38, 0.8]]; // metres from the eye, and how much of what is past it each hides
 const FLAKES = 900, BOX = 26;
+const FLAKES_AT = { low: 225, med: 540, high: FLAKES };
 
 /** The storm: the air whitening with distance, and snow driven across it. It rides on the camera. */
 function Storm({ run }: RunProps) {
   const camera = useThree((s) => s.camera);
   const air = useRef<THREE.Group>(null), snow = useRef<Flecks>(null);
   const tier = useGameStore((s) => s.qualityTier);
-  const count = Math.round(FLAKES * (TIERS[tier as keyof typeof TIERS] || TIERS.low).weather);
+  const count = FLAKES_AT[tier as keyof typeof FLAKES_AT] ?? FLAKES_AT.low;
   const flakes = useMemo(() => Array.from({ length: FLAKES }, (_, i) => [((i * 0.754877) % 1) * BOX, ((i * 0.569840) % 1) * BOX, ((i * 0.431) % 1) * BOX, 0.7 + ((i * 0.317) % 1) * 0.6]), []);
   const tmp = useMemo(() => ({ m: new THREE.Matrix4(), q: new THREE.Quaternion(), p: new THREE.Vector3(), s: new THREE.Vector3(), v: new THREE.Vector3(), x: new THREE.Vector3(1, 0, 0), c: new THREE.Color(), off: new THREE.Vector3() }), []);
   useFrame((_, delta) => {

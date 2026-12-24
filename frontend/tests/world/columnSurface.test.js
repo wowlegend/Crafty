@@ -5,8 +5,6 @@ import {
 } from '../../src/world/columnSurface.js';
 import { computeHeight } from '../../src/world/heightAt.js';
 import { BEACH_BAND_TOP } from '../../src/world/oceanProfile.js';
-import { farColumn, layerMeanLinear, FAR_CANOPY_HEIGHT } from '../../src/world/farField.ts';
-import { createProceduralVoxelTextures } from '../../src/world/proceduralTextures.js';
 import { BLOCK_ID } from '../../src/world/blockIds.js';
 
 // THE ALTITUDE LINES (World W1, DECISIONS 2026-12-13). The wild lands' ranges climb past y 200, so a column's
@@ -50,11 +48,3 @@ describe('the altitude lines on real ranges', () => {
   });
 });
 
-describe('the far field draws no forest above the tree line', () => {
-  const MEANS = layerMeanLinear(createProceduralVoxelTextures());
-  it('a forest column carries its canopy below the line and none above it', () => {
-    const at = (surfaceY) => farColumn({ surfaceBlock: BLOCK_ID.grass, surfaceY, isWater: false, biome: 'forest', n: 0.5 }, MEANS);
-    expect(at(TREE_LINE - 2).y).toBeGreaterThan(TREE_LINE - 2 + 1 + FAR_CANOPY_HEIGHT * 0.5);
-    expect(at(TREE_LINE + 2).y).toBe(TREE_LINE + 2 + 1);
-  });
-});

@@ -16,8 +16,7 @@ into one geometry. `?ground=cubes` draws every cell as a cube.
   `smooth-ground-*`, `cell-solid-smooth` and `hearth-ground` gates.
 - **A height or a hit on smooth ground is not a cell.** The surface runs up to half a cell either side of a block's top.
   Ask `smoothHitCell` or `groundCellUnder` (`smoothHit.ts`), never `floor(y)` (`smooth-ground-physics-gates`).
-- **Change the look in both materials:** `terrainNodeMaterial.ts` for WebGPU, `terrainMaterial.ts` for the rest. Shared
-  constants carry over; a term changed in one file alone passes every test.
+- **The look** is `terrainNodeMaterial.ts` and what it lays over the ground, `groundLook.ts`.
 - **A stamp of a block the rock is made of must clear its cells in `terrainPass`,** as `stampStructures` does, or its walls
   count as ground and are rounded off (`smooth-ground-worker-gates`, the dungeon case).
 - **A tree stands whole or is down** (`treeCut.ts`). What grew is settled from the edits after every one (`fell`, `settleGrown` in the
@@ -27,7 +26,7 @@ into one geometry. `?ground=cubes` draws every cell as a cube.
   too (`seamNeighbours`), and a wider reach needs a wider `APRON`, or the seam cracks (`smooth-ground-worker-gates`).
 - **Cube faces:** +Y and -Y wind in different orders, and on side faces `v` climbs with world Y, so X faces need their own
   UV branch. Test with a footprint that is not square: on a square quad a swapped UV looks right (`mesher-geometry-gates`).
-- **No mesher emits water** (`Ocean.tsx` draws it), and the land shaders have no guard for it.
+- **No mesher emits water** (`render/WaterSurface.tsx` draws it), and the land shaders have no guard for it.
 - **An output change made on purpose re-pins the digests** in `smooth-ground-worker-gates`, in the same commit. For a speed-up
   the ones `scripts/bench/mesher-bench.mjs` prints must not move; it times it too.
 - **The cube mesher's mask clears itself:** each slice's faces come from occupancy bits and the greedy pass zeroes every cell

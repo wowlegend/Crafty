@@ -19,10 +19,10 @@ import * as THREE from 'three';
 import { sunArcDirection, type Dir } from './sunArc.ts';
 import { solarPhase, type ScriptFrame } from './colourScript.ts';
 
-/** The moon's direction at its own noon: the painted moon's azimuth (render/skyDome.js), raised to the sun's 32 deg. */
+/** The moon's direction at its own noon: the painted moon's azimuth (render/skyDomeNodeMaterial.ts), raised to the sun's 32 deg. */
 export const MOON_NOON: Readonly<Dir> = [0.284, 0.53, -0.799];
 /**
- * How high a blood moon climbs, in degrees, on the same bearing: low enough that the huge disc (render/skyDome.js) hangs
+ * How high a blood moon climbs, in degrees, on the same bearing: low enough that the huge disc (render/skyDomeNodeMaterial.ts) hangs
  * over the land inside a level gaze all night, where the pale moon rides out of the top of the frame.
  */
 const BLOOD_MOON_DEG = 17;

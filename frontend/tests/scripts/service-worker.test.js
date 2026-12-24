@@ -310,9 +310,8 @@ describe('service worker — what a build precaches', () => {
     expect(models).toEqual(['/assets/husk-k.glb']);
   });
 
-  // Which renderer draws is known only once the browser has answered for its GPU, offline as online.
-  it("precaches both renderers' code and Rapier's WebAssembly, without which nothing starts offline", () => {
-    const needed = ['assets/three.webgpu-f.js', 'assets/postprocessing-g.js', 'assets/rapier_wasm3d_bg-h.wasm'];
+  it("precaches the renderer's code and Rapier's WebAssembly, without which nothing starts offline", () => {
+    const needed = ['assets/three.webgpu-f.js', 'assets/rapier_wasm3d_bg-h.wasm'];
     const { precache } = emit([...BUILT, ...needed], { modules: { [needed[0]]: ['/app/node_modules/three/build/three.webgpu.js'] } });
     for (const f of needed) expect(precache).toContain(`/${f}`);
   });

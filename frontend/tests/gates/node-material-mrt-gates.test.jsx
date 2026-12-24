@@ -16,7 +16,7 @@ const { TREE_KINDS } = await import('../../src/world/treeKinds.js');
 const { LOADED_MASK_SIZE } = await import('../../src/world/loadedChunks.js');
 
 /**
- * EVERY NODE MATERIAL DRAWS INTO EVERY TARGET OF THE WEBGPU WORLD PASS. With TRAA on (the default renderer), the world
+ * EVERY NODE MATERIAL DRAWS INTO EVERY TARGET OF THE WORLD PASS. With temporal AA on, the world
  * pass draws into several textures at once (the colour, the velocity, and with ambient the albedo and the normal), and
  * WebGPU rejects a pipeline whose fragment shader writes fewer outputs than the pass has targets: the draw is skipped,
  * with one console warning ("Invalid RenderPipeline"). A material that sets `fragmentNode` writes only its own colour,
@@ -27,7 +27,7 @@ const { LOADED_MASK_SIZE } = await import('../../src/world/loadedChunks.js');
  */
 
 // Every module that exports a node material factory; a new one is built here without being listed.
-const MODULES = import.meta.glob(['../../src/**/*NodeMaterial.{js,ts}', '../../src/render/outlineNode.tsx']);
+const MODULES = import.meta.glob(['../../src/**/*Material.ts', '../../src/render/Outlines.tsx']);
 const cut = () => ({ tex: new W.DataTexture(new Uint8Array(LOADED_MASK_SIZE * LOADED_MASK_SIZE), LOADED_MASK_SIZE, LOADED_MASK_SIZE, W.RedFormat), origin: new W.Vector2() });
 const ARGS = {
   createGrassNodeMaterial: () => [createCoverMap().textures],
@@ -52,7 +52,7 @@ let world, plain; // the pass with the ambient light, and without it
 beforeAll(async () => {
   for (const load of Object.values(MODULES)) {
     const mod = await load();
-    for (const [name, fn] of Object.entries(mod)) if (/^create\w*NodeMaterial$/.test(name)) factories.push([name, fn]);
+    for (const [name, fn] of Object.entries(mod)) if (/^(create\w*NodeMaterial|make\w*Material)$/.test(name)) factories.push([name, fn]);
   }
   const vm = { hands: new W.Group(), scene: new W.Scene(), camera: new W.PerspectiveCamera() };
   [world, plain] = [true, false].map((ambient) => buildNodePostChain(new W.Scene(), new W.PerspectiveCamera(), vm, null, { temporal: true, ambient }).world);
@@ -62,8 +62,8 @@ beforeAll(async () => {
 describe('node materials under the WebGPU world pass', () => {
   it('finds every node material factory the game has', () => {
     expect(factories.map(([n]) => n).sort()).toEqual(expect.arrayContaining([
-      'createSkyDomeNodeMaterial', 'createOutlineNodeMaterial', 'createMoteNodeMaterial',
-      'createRibbonNodeMaterial', 'createTerrainNodeMaterial', 'createGrassNodeMaterial', 'createCoverPropNodeMaterial',
+      'createSkyDomeNodeMaterial', 'createOutlineNodeMaterial', 'makeMoteMaterial',
+      'makeRibbonMaterial', 'createTerrainNodeMaterial', 'createGrassNodeMaterial', 'createCoverPropNodeMaterial',
     ]));
   });
 

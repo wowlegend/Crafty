@@ -1,8 +1,7 @@
 // materialGrammar.js — which texture layer each face of each block shows: a block's top, its sides and its
 // underside can read different tiles (bark on a trunk's sides, a turf lip over dirt on a grass block's sides).
 //
-// The terrain's vertex stage derives a face's role from its normal and reads the layer from a const table generated
-// here (faceLayerGlsl), so the shader and the node gates read one table. Nothing is baked into the mesh. colors.b is 0
+// The land's vertex stage derives a face's role from its normal and reads the layer from faceLayerTable. Nothing is baked into the mesh. colors.b is 0
 // on a block face and 1 on smooth ground (world/smoothSurface.js); a block-light level, when the lantern's light field
 // writes one, needs a channel of its own or an encoding that keeps that mark.
 //
@@ -13,14 +12,6 @@ import { BLOCK_ID, type BlockName, type VoxelName } from './blockIds.ts';
 export const FACE_ROLE = { top: 0, side: 1, bottom: 2 } as const;
 export type FaceRole = keyof typeof FACE_ROLE;
 type RoleNumber = (typeof FACE_ROLE)[FaceRole];
-
-/** The role of a face from its axis normal's y component: the JS twin of the GLSL expression in faceLayerGlsl. */
-/** @internal The JS twin of a shader formula, for its parity test. */
-export function faceRoleOfNormal(ny: number): RoleNumber {
-  if (ny > 0.5) return FACE_ROLE.top;
-  if (ny < -0.5) return FACE_ROLE.bottom;
-  return FACE_ROLE.side;
-}
 
 /** Layers painted for one role of one block, above the block-id space, in this order. */
 export const FACE_VARIANTS = [
@@ -68,22 +59,3 @@ export function buildGrammar(blockIds: Readonly<Record<VoxelName, number>>) {
 }
 
 export const { BLOCK_LAYER_COUNT, TEXTURE_LAYER_COUNT, variantLayer, faceLayer, faceLayerTable } = buildGrammar(BLOCK_ID);
-
-/**
- * The GLSL, generated from faceLayerTable. `vertexDecl` goes with the vertex declarations and `vertex` inside main()
- * (it reads three's `normal` and `color` attributes); `fragmentDecl` with the fragment declarations and `fragment`
- * before the tile is sampled at `texLayer`. The block index is clamped, so a corrupt colour never reads past the table.
- */
-export function faceLayerGlsl() {
-  const n = faceLayerTable.length;
-  const entries = Array.from(faceLayerTable, (v) => v.toFixed(1)).join(', ');
-  return {
-    vertexDecl: [`flat varying float vTexLayer;`, `const float FACE_LAYER[${n}] = float[${n}](${entries});`].join('\n'),
-    vertex: [
-      `int faceRole = normal.y > 0.5 ? ${FACE_ROLE.top} : (normal.y < -0.5 ? ${FACE_ROLE.bottom} : ${FACE_ROLE.side});`,
-      `vTexLayer = FACE_LAYER[clamp(int(color.r + 0.5), 0, ${BLOCK_LAYER_COUNT - 1}) * 3 + faceRole];`,
-    ].join('\n'),
-    fragmentDecl: 'flat varying float vTexLayer;',
-    fragment: 'float texLayer = floor(vTexLayer + 0.5);',
-  };
-}

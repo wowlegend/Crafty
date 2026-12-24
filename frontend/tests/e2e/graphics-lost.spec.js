@@ -63,14 +63,14 @@ test('lost graphics come back by themselves, and lost again a tap opens the same
   expect(lit.range, `SETUP: the canvas reads blank before any loss: ${JSON.stringify(lit)}`).toBeGreaterThan(20);
   expect(lit.moved, `SETUP: the world does not move between two shots here — liveness cannot be read: ${JSON.stringify(lit)}`).toBeGreaterThan(LIVE);
 
-  const { backend, terrainMaterial } = await page.evaluate(() => window.__craftyTest.call('readRenderer'));
-  console.log(`graphics-lost: drawn by ${backend}, the land by ${terrainMaterial}`);
+  const drawnBy = await page.evaluate(() => window.__craftyTest.call('readRenderer'));
+  console.log(`graphics-lost: drawn by ${drawnBy}`);
   // A shader that does not compile draws nothing: the land's would leave the world without ground.
   const shaders = errors.filter((e) => /Shader Error|error while parsing WGSL|Invalid (ShaderModule|RenderPipeline)/i.test(e));
   expect(shaders, `a shader failed to compile:\n${shaders.join('\n')}`).toEqual([]);
 
   const lose = () => page.evaluate(() => window.__craftyTest.call('loseGraphics'));
-  const card = !/WebGL 2/.test(backend);
+  const card = !/WebGL 2/.test(drawnBy);
   if (card) {
     expect(await lose(), 'SETUP: the hook that loses the graphics is not there').toBe(true);
     await expect(page.getByTestId('graphics-returning'), 'nothing said the picture was on its way back').toBeVisible({ timeout: 15000 });

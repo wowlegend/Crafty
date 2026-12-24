@@ -5,16 +5,11 @@ import { packMesh } from '../../src/world/chunkPayload.js';
 import { CHUNK_VOLUME, voxelIndex } from '../../src/world/chunkLayout.js';
 import { BLOCK_ID } from '../../src/world/blockIds.js';
 import { createTerrainNodeMaterial } from '../../src/world/terrainNodeMaterial.js';
-import { terrainMaterial, terrainTextures, activeTerrainMaterial, setActiveTerrainMaterial } from '../../src/world/terrainMaterial.js';
+import { terrainTextures } from '../../src/world/terrainTextures.ts';
+import { TERRAIN_SURFACE } from '../../src/world/terrainSurface.ts';
 import { buildNodeMesh, boundTextures } from './_nodeBuild.js';
 
-/**
- * THE TERRAIN UNDER THE WEBGPU RENDERER (docs/superpowers/plans/2026-12-02-webgpu-step2-terrain-tasks.md). Under
- * `?renderer=webgpu` three's WebGPURenderer drops the classic material's onBeforeCompile patch, so the land drew as raw
- * vertex colours (block id in red, biome in green). world/terrainNodeMaterial.js is the same land written as a node
- * material. No GPU here: the material is built by three's own node builders, GLSL for the WebGL 2 backend (what CI's
- * Chromium and any browser without WebGPU run) and WGSL for WebGPU, on a real chunk mesh from the real mesher.
- */
+/** THE LAND'S MATERIAL (world/terrainNodeMaterial.ts), built by three's own two builders on a real chunk mesh from the real mesher. */
 
 const chunkMesh = (material) => {
   const blocks = new Uint8Array(CHUNK_VOLUME);
@@ -61,9 +56,9 @@ beforeAll(async () => {
 });
 
 describe('the terrain node material', () => {
-  it('is a lit standard node material with the classic surface, drawn from the classic uniforms\' names', () => {
+  it('is a lit standard node material with the land\'s surface and the uniforms the game writes', () => {
     expect(material.isMeshStandardNodeMaterial).toBe(true);
-    expect([material.roughness, material.metalness]).toEqual([terrainMaterial.roughness, terrainMaterial.metalness]);
+    expect([material.roughness, material.metalness]).toEqual([TERRAIN_SURFACE.roughness, TERRAIN_SURFACE.metalness]);
     // The block id and the biome ride in the colour attribute; the material must not multiply the albedo by them.
     expect(material.vertexColors).toBe(false);
     const u = material.userData.shader?.uniforms;
@@ -106,7 +101,7 @@ describe('the terrain node material', () => {
     expect(mood.value).toBe(1.5);
   });
 
-  // tests/e2e/ore-glow.spec.js switches the glow off by zeroing uOreGlow's table in place, under either renderer.
+  // tests/e2e/ore-glow.spec.js switches the glow off by zeroing uOreGlow's table in place.
   it('a write into userData.shader.uniforms.uOreGlow in place reaches the ore glow array the fragment binds, at its next update', () => {
     const table = material.userData.shader.uniforms.uOreGlow?.value;
     expect(table, 'the node material does not name its ore glow table uOreGlow').toBeInstanceOf(Float32Array);
@@ -126,14 +121,3 @@ describe('the terrain node material', () => {
   });
 });
 
-describe('which terrain material the chunks draw with', () => {
-  it('is the classic one until the renderer factory installs another, and that one after', () => {
-    expect(activeTerrainMaterial()).toBe(terrainMaterial);
-    setActiveTerrainMaterial(material);
-    try {
-      expect(activeTerrainMaterial()).toBe(material);
-    } finally {
-      setActiveTerrainMaterial(terrainMaterial);
-    }
-  });
-});

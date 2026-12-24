@@ -13,7 +13,7 @@ import type { Rgb } from './biomeTable.ts';
 // Pictures of the forest's own grown trees (render/trees/growTree.js), for the ones too far off to draw as leaves: each
 // kind in FAR_SHAPES shapes seen from four sides, level and from above, its colour in one sheet and in another the way its
 // leaves face and how much sky they see. They are drawn once from the very arrays the near trees are, so a change to a tree
-// is a change to its far self with nothing to keep in step. WebGPU path only.
+// is a change to its far self with nothing to keep in step.
 
 export const ATLAS_SIDES = 4;
 /** The heights a tree is seen from, radians over the ground. */

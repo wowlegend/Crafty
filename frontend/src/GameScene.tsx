@@ -12,7 +12,7 @@ import { TIERS, graphicsLostAt, readDeviceSignals } from './render/quality';
 import { CASCADE_SPLITS } from './render/sunCascades.js';
 import { useWindowFocused } from './render/useWindowFocused.js';
 import { Atmosphere } from './render/Atmosphere.jsx';
-import { Ocean } from './render/Ocean.jsx';
+import { WaterSurface } from './render/WaterSurface.tsx';
 import { FarFieldSlot } from './world/FarFieldSlot.tsx';
 import { LightMotes } from './render/LightMotes.jsx';
 import { Sun } from './render/Sun';
@@ -37,7 +37,7 @@ import { WeatherSystem } from './render/WeatherSystem.tsx';
 import { watchDeviceLoss, trackRenderer, trackedRenderer } from './render/glDiagnostics.js';
 import { configureCreatedRenderer } from './render/createdRenderer.js';
 import { packWith } from './render/packer.ts';
-import { ChainDrawsAlone, NodePostFxSlot } from './render/postFxSlot.jsx';
+import { ChainDrawsAlone, NodePostFX } from './render/nodePostFx.tsx';
 import { paceFor, TITLE_IDLE_MS } from './render/canvasPace.js';
 import { useIdle } from './render/useIdle.ts';
 import { usePixelBudgetDpr, upscaledDpr } from './render/pixelBudget.js';
@@ -47,7 +47,6 @@ import { quietFor } from './utils/turns.ts';
 import { fetchAhead } from './render/fetchAhead.ts';
 import { registerTestHook } from './devtest/testBridge.ts';
 import { holdLean } from './devtest/leanScene.ts';
-import { activeTerrainMaterial } from './world/terrainMaterial.js';
 import { sharedVoxelTextures, fitFilteringToRenderer } from './world/proceduralTextures.js';
 import { FrameStall } from './devtest/FrameStall.tsx';
 import { PointLightPool } from './render/lightPool.jsx';
@@ -124,7 +123,7 @@ export const GameScene = React.memo(function GameSceneRender({
   const qualityTier = useGameStore((s) => s.qualityTier);
   const dragonDying = useGameStore((s) => s.dragonDying);
   // (sunAboveHorizon is no longer subscribed here: it used to re-render this scene to mount/unmount the GodRays pass at
-  // every dawn and dusk. render/postFx.jsx PostTierDriver now reads it transiently and gates the built-once effect.)
+  // every dawn and dusk. render/nodePostFx.tsx reads it as it draws, over a chain built once.)
   const frameCap = useGameStore((s) => s.frameCap);
   // Written only by MenuSystem (its titleMenuVisible): the opaque title screen covers this canvas.
   const titleCovering = useGameStore((s) => s.titleCovering);
@@ -262,11 +261,11 @@ export const GameScene = React.memo(function GameSceneRender({
         camera={{
           fov: 75,
           near: 0.1,
-          // Past the horizon ring (world/farField.js HORIZON_OUTER, 2.6 km): the wild lands' ranges stand that far off.
+          // Past the horizon ring (2.6 km): the wild lands' ranges stand that far off.
           far: 3000,
           position: [0, 30, 0]
         }}
-        onCreated={({ gl, camera, scene }) => {
+        onCreated={({ gl, camera, scene, get }) => {
           // The scene root never moves. Left to rebuild its matrix, it would have every matrix under it multiplied anew
           // each frame, moved or not (Object3D.updateMatrixWorld's `force`).
           scene.matrixAutoUpdate = false;
@@ -291,14 +290,11 @@ export const GameScene = React.memo(function GameSceneRender({
           setUpscaling(gl.backend?.isWebGPUBackend === true);
           // DEV-only: what drew (tests/e2e/_fixtures.js).
           if (import.meta.env.DEV) {
-            registerTestHook('readRenderer', () => ({
-              backend: trackedRenderer(),
-              terrainMaterial: activeTerrainMaterial().name || activeTerrainMaterial().type,
-            }));
+            registerTestHook('readRenderer', trackedRenderer);
             // DEV-only: a rules spec drops the scenery it never reads (devtest/leanScene.js says what and why).
-            registerTestHook('leanScene', (opts) => holdLean(scene, gl, opts));
+            registerTestHook('leanScene', (opts) => holdLean(scene, gl, () => get().camera, opts));
             // The e2e fixture's `lean` option, from the first frame ('blind' also draws nothing).
-            if (window.__e2eLean) holdLean(scene, gl, { blind: window.__e2eLean === 'blind' });
+            if (window.__e2eLean) holdLean(scene, gl, () => get().camera, { blind: window.__e2eLean === 'blind' });
           }
           if (import.meta.env.DEV) {
             // DEV-only: loses the graphics as the browser would (tests/e2e/graphics-lost.spec.js). The page's own destroy() really takes a card's
@@ -391,10 +387,10 @@ export const GameScene = React.memo(function GameSceneRender({
 
         {/* W2 ocean: the stylized tropical-toon Gerstner water plane (replaces the old voxel water
             tops -- the mesher no longer emits water faces). */}
-        <Ocean />
+        <WaterSurface />
 
         {/* The far horizon: land and sea beyond the loaded chunks, sunk under them, from the same surface
-            formula (world/farField.js). Without it the world ended in fog at ~72 m while the camera sees 500. */}
+            formula (world/farLevels.ts). Without it the world ended in fog at ~72 m while the camera sees 500. */}
         <FarFieldSlot renderDistance={renderDistance} />
 
         {/* S1-D-M3: always-on warm light motes (spec §5① "drifting light motes").
@@ -450,7 +446,7 @@ export const GameScene = React.memo(function GameSceneRender({
         {/* Outside the world's boundary, so that its passes, the sky and the sea are building while the land is still made: a
             first visit waited six seconds for programs that began only once the land stood. */}
         <Sun onReady={setSunMesh} />
-        <NodePostFxSlot sunMesh={sunMesh} withGodRays={withGodRays} withAmbient={withAmbient} budgetDpr={budgetDpr} />
+        <NodePostFX sunMesh={sunMesh} withGodRays={withGodRays} withAmbient={withAmbient} budgetDpr={budgetDpr} />
 
         {/* Its own boundary: the readout is lazy (ui/panels/lazyPanels.js), and a suspend in the scene's boundary would
             hide the world and unsubscribe its useFrame callbacks (render/dragonLoader.js says how). */}

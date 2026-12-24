@@ -1,4 +1,4 @@
-// seeThroughNode.ts: seeThrough.ts's hole as nodes, for what three's WebGPURenderer draws (it never runs onBeforeCompile). Thrown away where the
+// seeThroughNode.ts: seeThrough.ts's hole as a shader draws it. Thrown away where the
 // surface is painted, not as a mask: its shadow stays whole.
 import type { Node, NodeBuilder, NodeMaterial } from 'three/webgpu';
 import { cameraViewMatrix, clamp, dot, float, fract, length, max, mix, positionView, screenCoordinate, smoothstep, uniform, vec2, vec4 } from 'three/tsl';

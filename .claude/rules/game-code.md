@@ -11,11 +11,12 @@ Each line cost a player something once. Change one when you have a better way, a
   yourself in a minute: `npx vite build --outDir /tmp/look && node scripts/visual/local-eyes.mjs --build-dir /tmp/look
   --shots eye:120@0.25,hearth@0.5` (its header is the manual; `apt-get install -y mesa-vulkan-drivers libvulkan-dev` first
   makes it five times faster). Shape, colour and light read true there; frame time does not.
-- **Every GLSL look needs a TSL twin.** Most players draw on WebGPU, which ignores `onBeforeCompile` and
-  `THREE.ShaderChunk`; without the twin the look is missing for them and every check stays green. A derivative used
-  inside a TSL `If` is assigned at the top of the `Fn` (`smooth-surface-gates`).
+- **Shaders are written in TSL, once.** three's WebGPURenderer draws for everyone, on its own WebGL 2 backend where there is no
+  graphics card for WebGPU, and it ignores `onBeforeCompile`, `ShaderMaterial` and `THREE.ShaderChunk` without a word: the look is just
+  missing. A material built plain can wear nodes from the first (`new MeshStandardNodeMaterial`). A derivative used inside a TSL `If` is
+  assigned at the top of the `Fn`.
 - Test a hand-indexed mesh for which way it faces, through a camera pose: a triangle wound backwards is culled while every
-  other number passes (`far-field-gates`, "which way the ring faces").
+  other number passes (`tests/world/far-land-materials.test.js` builds such meshes).
 - **Every surface is Firelight:** it is night on the frontier, and what matters is lit by the Hearth. Night-blue stone,
   moonlight-cream text, one hot colour (ember) that means live (hover, focus, selected), pale green-blue for magic; the
   signature shape is `.cut`; rarity is a colour AND a count of cubes. Tokens in `src/theme/tokens.ts`, classes in

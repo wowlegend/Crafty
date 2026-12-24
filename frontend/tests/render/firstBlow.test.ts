@@ -3,8 +3,6 @@ import { expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { fakeDevice } from '../_support/fakeCard.js';
 import { Effects } from '../../src/fight/effects.ts';
-import { setDustMaterialFactory } from '../../src/render/dustMaterial.ts';
-import { createDustNodeMaterial } from '../../src/render/dustNodeMaterial.ts';
 import { bringGraphicsBack } from '../../src/render/graphicsBack.ts';
 import { restage, stageDraws, type StagedRenderer } from '../../src/render/stagedDraws.ts';
 import { useGameStore } from '../../src/store/useGameStore.tsx';
@@ -12,7 +10,6 @@ import { useGameStore } from '../../src/store/useGameStore.tsx';
 // The real renderer, on a card that draws nothing and takes its time over a program. What a blow throws up lives for a fifth of a second: were its
 // programs asked for when it lands, nobody would see it.
 const { WebGPURenderer, MeshBasicNodeMaterial } = await import('three/webgpu');
-setDustMaterialFactory(createDustNodeMaterial);
 vi.stubGlobal('navigator', Object.assign(navigator, { gpu: { getPreferredCanvasFormat: () => 'bgra8unorm' } }));
 
 /** Frames the browser takes over a program. */
