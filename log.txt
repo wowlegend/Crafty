@@ -1,0 +1,12 @@
+ok   title (1 s played in 4 s) {} {"steps":22}
+ok   first fight (27 s played in 16 s) {"weapon":"Twin Knives","dug":0} {"steps":829,"swings":13,"casts":8,"dodges":3,"roars":1,"metres":149}
+ok   first errand (64 s played in 2 s) {"level":3,"coins":57,"at":"9","left":17} {"steps":134,"metres":18}
+       114s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (10 s played in 3 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Twin Knives"} {"steps":300,"metres":54}
+  ... works, 45 s: 2857 steps, {"at":[28.4,54.7,-3.1],"health":"215/215","alive":true,"level":3,"coins":59,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   works (23 s played in 86 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":5,"broken":4} {"steps":685,"metres":28}
+ok   watchtower (11 s played in 3 s) {"metres":31,"steps":65,"health":215} {"steps":325,"jumps":4,"metres":81}
+ok   powers (1327 s played in 42 s) {"casts":2,"lit":1,"blows":1,"grown":1,"greats":1,"burst":3,"felled":0} {"steps":3840,"casts":2,"jumps":1,"metres":28}
+       1527s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (keys, dice 1): 7 of 7 legs, 24 min of play in 2.6 min
