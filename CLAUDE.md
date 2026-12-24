@@ -94,9 +94,13 @@ finds its `x.ts`), types for what crosses the file's edge and inference inside. 
 
 ## Review
 
-Reviewers and helpers run on the session's own current model. Get a fresh reader (`/code-review`, or a subagent given the
-diff and not your conclusion) on a change that crosses the render loop, physics, input timing or saves; skip it for the
-rest, the train and the guard catch what matters.
+**Every change to the game is read by somebody who did not write it, after it lands**, in batches, so that no landing waits.
+`npm run orient` says how much is unread and when a batch is due; `.claude/skills/read-landings/SKILL.md` is how; `memory/reads/` says up
+to which commit it was done and what was found. Green checks are not a read: on 2026-12-24 the first such read of a day of green landings found 104 real faults.
+
+Before landing, get a fresh reader (`/code-review`, or a subagent given the diff and not your conclusion) where a fault does its harm at
+once: saves, what friends' browsers send each other, `frontend/api/`, the landing scripts. Skip it for the rest. Reviewers and helpers run on the
+session's own current model.
 
 ## Where things are written down
 

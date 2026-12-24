@@ -41,6 +41,11 @@ jobs:
       # The repo is public: nothing about the operator's machine, and no secret, may land in it.
       - run: node scripts/ci/opsec-scan.mjs --all
       - run: npm run --silent lint
+      # Asked only of a change to the lockfile, a second: a fault made public later must not hold up every landing. Nor the guard when it
+      # takes a broken game back (guard.mjs) and an old library with it.
+      - name: No library comes in with a serious known fault
+        if: ${{ !startsWith(github.ref, 'refs/heads/land/revert-') }}
+        run: git fetch --quiet --depth=1 origin main && git diff --quiet FETCH_HEAD -- package-lock.json || node scripts/ci/known-faults.mjs FETCH_HEAD
       - run: npm run --silent build
       # The runner image carries Chrome's system libraries, so the browser needs no apt step.
       - run: npx playwright install chromium

@@ -1,0 +1,4 @@
+#!/bin/sh
+# Every message without a tool's own lines, and a cloud machine's with what made it. Not commit-msg: .gitignore keeps that name for a
+# hook of Kevin's own machine, so it never reached another.
+exec node "$(git rev-parse --show-toplevel)/frontend/scripts/dev/names.mjs" --message "$@"
