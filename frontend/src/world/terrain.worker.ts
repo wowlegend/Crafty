@@ -21,12 +21,12 @@ import { linearRgbToHex } from '../game/colorHex.ts';
 import { coverTile } from './coverTile.ts';
 import { coverProps } from './coverProps.ts';
 import type { Cover } from './loadedCover.ts';
-import type { BrokenBlock, ChunkMesh, FromLand, ToLand } from './landMessages.ts';
+import type { Breaker, BrokenBlock, ChunkMesh, FromLand, ToLand } from './landMessages.ts';
 import { withSolids } from './coverSolids.ts';
-import { cactusRecord, standingCacti, type CactusRecord, type CactusSpot } from './cactusSpots.ts';
+import { cactusRecord, standingCacti, settleCactus, type CactusRecord, type CactusSpot } from './cactusSpots.ts';
 import { generateMesh } from './mesher.ts';
 import { TREE_KIND } from './treeKinds.ts';
-import { treeRecord, standingTrees, type TreeRecord } from './treeSpots.ts';
+import { treeRecord, standingTrees, settleTree, stumpHolds, cutLayer, rootOf, withStumps, type TreeRecord } from './treeSpots.ts';
 import { packMesh, packIndices } from './chunkPayload.ts';
 import { groundHeight, cubeIsGround, APRON, SPAN } from './smoothMesher.ts';
 import { chunkSurface, chunkColumns, meshSmoothChunk, slotOf, groundMask, isGround, clearGround, type Cells, type Columns, type Surface } from './smoothChunk.ts';
@@ -145,12 +145,30 @@ self.onmessage = function({ data: { type, payload } }: MessageEvent<ToLand>) {
       if (blockType === 0 && prevBlock !== 0) {
         tell({ type: 'block_broken', payload: { ...brokenBlock(cx, cz, x, y, z, prevBlock), source, drop } });
       }
+      settleGrown(source);
       postChunkMesh(cx, cz, key);
       if (groundChanged) for (const [ncx, ncz] of seamNeighbours(cx, cz, x, z)) remeshIfLoaded(ncx, ncz);
     }
   }
+  // The last blow on a tree or on its stump (world/chop.ts), by the column its trunk stands in: the trunk is cut through just over
+  // the stump, or the stump is taken, and the rest is the tree's own to do (settleGrown).
+  else if (type === 'fell') {
+    const { cx, cz, x, z, stump, source } = payload;
+    const key = `${cx}_${cz}`, blocks = chunkBlocks(cx, cz, key);
+    // As the page saw it: a click that is still on the tree as it goes down takes nothing of the stump.
+    const rec = treeChunks.get(key)?.find((t) => t.x === x && t.z === z && t.left === (stump ? 'stump' : 'whole'));
+    if (!rec) return;
+    const cells = cutLayer(rec);
+    let wood = 0;
+    for (const i of cells) {
+      if (blocks[i] === 6) wood += 1;
+      writeVoxel(cx, cz, i % CHUNK_SIZE, Math.floor(i / CHUNK_SIZE) % CHUNK_SIZE, blocks, i, 0);
+    }
+    settleGrown(source, { rec, wood, cells: cells.map((i) => [cx * CHUNK_SIZE + (i % CHUNK_SIZE), Math.floor(i / CHUNK_AREA), cz * CHUNK_SIZE + (Math.floor(i / CHUNK_SIZE) % CHUNK_SIZE)]) });
+    postChunkMesh(cx, cz, key);
+  }
   // A batch of cell edits (world/cellEdits.ts): a cell changes only into the other kind, so a block fills only air or
-  // water and a removal (blockType 0) takes only a solid block. A footprint therefore never replaces one block with
+  // water, or the foot of a stump, which it takes out, and a removal (blockType 0) takes only a solid block. A footprint therefore never replaces one block with
   // another, never drains water, and never writes outside the world. The reply names the cells changed, and carries the
   // blocks a removal took in place of a block_broken for each, before the meshes; then every chunk the batch names is
   // re-meshed once, the edited ones before a neighbour whose seam they changed, stamped with the batch's last seq, so the stand-in of a cell that was not changed retires on that
@@ -170,13 +188,14 @@ self.onmessage = function({ data: { type, payload } }: MessageEvent<ToLand>) {
       const x = c.x - cx * CHUNK_SIZE, z = c.z - cz * CHUNK_SIZE;
       const index = getIndex(x, c.y, z);
       const prevBlock = blocks[index];
-      const empty = prevBlock === 0 || prevBlock === 9;
+      const empty = prevBlock === 0 || prevBlock === 9 || (blockType !== 0 && !!treeChunks.get(key)?.some((rec) => stumpHolds(rec, index, chunkModifications.get(key))));
       if (blockType === 0 ? empty : !empty) return;
       if (writeVoxel(cx, cz, x, z, blocks, index, blockType)) for (const [ncx, ncz] of seamNeighbours(cx, cz, x, z)) seams.set(`${ncx}_${ncz}`, [ncx, ncz]);
       if (blockType === 0) broken.push(brokenBlock(cx, cz, x, c.y, z, prevBlock));
       applied.push(i);
     });
     tell({ type: 'cells_edited', payload: { id, applied, broken } });
+    settleGrown();
     for (const [key, [cx, cz]] of named) postChunkMesh(cx, cz, key);
     for (const [key, [ncx, ncz]] of seams) if (!named.has(key)) remeshIfLoaded(ncx, ncz);
   }
@@ -213,6 +232,7 @@ self.onmessage = function({ data: { type, payload } }: MessageEvent<ToLand>) {
       forgetSent(key);
       drawn.set(key, [cx, cz]);
     }
+    settleGrown('friend');
     for (const [key, at] of seams) if (!drawn.has(key)) drawn.set(key, at);
     for (const [key, [cx, cz]] of drawn) if (smoothGround ? loadedKeys.has(key) : chunks.has(key) || remade.has(key)) postChunkMesh(cx, cz, key);
   }
@@ -237,6 +257,8 @@ self.onmessage = function({ data: { type, payload } }: MessageEvent<ToLand>) {
     biomeChunks.clear(); // same lockstep as the delete above
     treeChunks.clear();
     cactusChunks.clear();
+    touchedTrees.clear();
+    touchedCacti.clear();
     surfaceChunks.clear();
     clearDerived();
 
@@ -302,9 +324,32 @@ function writeVoxel(cx: number, cz: number, x: number, z: number, blocks: Uint8A
   const before = ground ? groundCode(ground, topY, blocks, index) : 0;
   blocks[index] = blockType;
   if (ground) clearGround(ground, index);
-  if (treesHeld.has(key) && treeChunks.get(key)?.some((rec) => rec.cells.includes(index))) treesHeld.delete(key);
   keepEdit(key, index, blockType);
+  for (const rec of treeChunks.get(key) ?? []) if (rootOf(rec) === index || rec.cells.includes(index)) { treesHeld.delete(key); touchedTrees.set(rec, { cx, cz, key }); }
+  for (const rec of cactusChunks.get(key) ?? []) if (rec.x === x && rec.z === z) touchedCacti.set(rec, { cx, cz, key });
   return !!ground && groundCode(ground, topY, blocks, index) !== before;
+}
+
+/** The trees and the cacti that edits have met and that have not been brought up to them yet. */
+const touchedTrees = new Map<TreeRecord, { cx: number; cz: number; key: string }>(), touchedCacti = new Map<CactusRecord, { cx: number; cz: number; key: string }>();
+/** What the edits since the last call brought down comes down: nothing that grew stands on air. A tree says that it fell
+ *  (`tree_felled`), with what its fall gives; of a cactus each piece breaks as a block does. */
+function settleGrown(source?: Breaker, by?: { rec: TreeRecord; wood: number; cells: [x: number, y: number, z: number][] }) {
+  for (const [rec, { cx, cz, key }] of touchedTrees) {
+    const blocks = chunks.get(key), was = rec.left, took = blocks && settleTree(blocks, rec, chunkModifications.get(key));
+    if (!took) continue;
+    const own = by?.rec === rec ? by : null;
+    tell({ type: 'tree_felled', payload: {
+      x: cx * CHUNK_SIZE + rec.x + 0.5, y: treeFootY(cx, cz, key, rec), z: cz * CHUNK_SIZE + rec.z + 0.5, kind: rec.kind, seed: Math.fround(rec.seed), // as the page has it: a tree is what its seed's last digit says
+      was, left: rec.left, wood: took.wood + (own?.wood ?? 0), leaves: took.leaves, cells: own?.cells ?? [], source,
+    } });
+  }
+  touchedTrees.clear();
+  for (const [rec, { cx, cz, key }] of touchedCacti) {
+    const blocks = chunks.get(key);
+    if (blocks) for (const y of settleCactus(blocks, rec, chunkModifications.get(key))) tell({ type: 'block_broken', payload: { ...brokenBlock(cx, cz, rec.x, y, rec.z, 8), source } });
+  }
+  touchedCacti.clear();
 }
 
 /** A removed block, for its drop and its debris: where it was, what it was, and its colour. */
@@ -325,11 +370,11 @@ const treeScratch = { drawn: new Uint8Array(VOLUME), shape: new Uint8Array(VOLUM
 /** A chunk's mesh, with its ground cover (an edit regrows it as generation grows it) and its trees where the game does not
  *  hold them already, stamped with the last placement seq applied. */
 function postChunkMesh(cx: number, cz: number, key: string) {
-  // A standing tree is drawn as a grown one (render/TreeField.tsx), so its cells leave the blocks the mesher draws; its
-  // cells still collide, as their own trimesh (`treeShape`). On smooth land a cactus does the same.
+  // A tree is drawn as a grown one, and a felled one as its stump (render/TreeField.tsx), so its cells leave the blocks the
+  // mesher draws and collide as a trimesh of their own (`treeShape`). On smooth land a cactus does the same.
   const all = chunkBlocks(cx, cz, key);
   const { drawn: treeless, spots: trees, shape: trunks } = standingTrees(all, treeChunks.get(key), {
-    originX: cx * CHUNK_SIZE, originZ: cz * CHUNK_SIZE, footY: (rec) => treeFootY(cx, cz, key, rec), scratch: treeScratch,
+    originX: cx * CHUNK_SIZE, originZ: cz * CHUNK_SIZE, footY: (rec) => treeFootY(cx, cz, key, rec), edits: chunkModifications.get(key), scratch: treeScratch,
   });
   const { spots: cacti, drawn: blocks, shape } = standingCacti(all, smoothGround ? cactusChunks.get(key) : null, treeless, trunks);
   const ground = smoothGround ? groundChunks.get(key) : undefined;
@@ -344,7 +389,7 @@ function postChunkMesh(cx: number, cz: number, key: string) {
   if (treesHeld.has(key)) payload.kept.push('trees'); else payload.trees = trees;
   if (treesHeld.has(key) && held?.props === props) payload.kept.push('treeShape');
   else {
-    const grown = shape ? generateMesh(cx, cz, shape, biomeChunks.get(key)) : null;
+    const grown = withStumps(shape ? generateMesh(cx, cz, shape, biomeChunks.get(key)) : null, trees, cx, cz);
     const treeShape = cover ? withSolids(grown, cover.props, cx, cz) : grown;
     payload.treeShape = treeShape ? { positions: treeShape.positions, indices: packIndices(treeShape.indices, treeShape.positions.length / 3) } : null;
   }
@@ -666,8 +711,8 @@ function generateChunkData(cx: number, cz: number) {
   // 4. Spawn Cavern Wooden Support Arch Beams (inside tunnels)
   spawnSupportBeams(blocks, cx, cz);
 
-  // 5. The trees (world/treePlanting.ts) and the desert's cacti. Every tree is recorded (world/treeSpots.ts): while its
-  //    trunk stands it is drawn as a grown tree, not as these blocks.
+  // 5. The trees (world/treePlanting.ts) and the desert's cacti. Every tree is recorded (world/treeSpots.ts), and drawn as a
+  //    grown one, never as these blocks.
   const trees: TreeRecord[] = [];
   const tops = new Map<number, { y: number; block: number }>();
   /** The top solid cell of a world column of this chunk, and its block. */
@@ -746,6 +791,10 @@ function generateChunkData(cx: number, cz: number) {
       if (ground) clearGround(ground, idx);
     }
   }
+
+  // What those changes brought down lies down: no crown hangs over a cut (world/treeCut.ts), and a cactus ends where it was cut.
+  for (const rec of trees) settleTree(blocks, rec, mods);
+  for (const rec of cacti) settleCactus(blocks, rec, mods);
 
   // Q14 BIOME TINT: one id per COLUMN (biome is a 2D climate property). The mesher bakes it into a free vertex channel.
   biomeChunks.set(`${cx}_${cz}`, surface.biome);

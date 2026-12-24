@@ -12,6 +12,7 @@
 //
 // Cost: one pairwise ray cast per unindexed collider, on a frame that has any (a placement or a chunk landing makes one);
 // none otherwise.
+import { grownColliders } from './chop.ts';
 import { LAND_ONLY } from './structureColliders.ts';
 import { movesAbout } from '../game/movingGround.ts';
 import * as THREE from 'three';
@@ -69,6 +70,8 @@ export interface BuildRayHit {
   targetedY: number;
   targetedZ: number;
   targetCoords: string;
+  /** It met what grows (world/chop.ts), not the ground or a build. */
+  onGrown: boolean;
   /** The cell a right click fills. */
   placeCell: Point;
   chestTargeted: boolean;
@@ -116,6 +119,7 @@ export function castBuildRay(world: RAPIER.World, rapier: typeof RAPIER, camera:
     targetedY,
     targetedZ,
     targetCoords,
+    onGrown: !!hit.collider && grownColliders.has(hit.collider.handle),
     placeCell,
     chestTargeted: !!(store.chests && store.chests.has(targetCoords)),
     chestHasItems: chestHasItems(store.chests && store.chests.get(targetCoords)),

@@ -8,6 +8,7 @@ import { loadSettings } from '../game/settingsPersist.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { borrowStorage } from './borrowed.ts';
 import { watchFrames } from './frames.ts';
+import { keptRuns, suddenEnds } from '../render/runDiary.ts';
 import { asText, GONE, type SpeedResult } from './result.ts';
 import { run } from './run.ts';
 import { SpeedTest, type At } from './SpeedTest.tsx';
@@ -34,7 +35,7 @@ const when = (is: (s: ReturnType<typeof useGameStore.getState>) => boolean, left
 
 export function openSpeedTest(boot: () => void) {
   const search = new URLSearchParams(location.search), quick = search.get('speed') === 'quick';
-  const own = borrowStorage(), frames = watchFrames();
+  const own = borrowStorage(), frames = watchFrames(), ends = suddenEnds(keptRuns(() => own));
   const forget = () => { try { own?.removeItem(KEPT); } catch { /* nothing was kept */ } };
   const keep = (result: SpeedResult) => { try { own?.setItem(KEPT, JSON.stringify({ when: Date.now(), result })); } catch { /* it is only lost to a crash */ } };
   const kept = (): SpeedResult | null => { try { const k = JSON.parse(own?.getItem(KEPT) ?? 'null'); return k && Date.now() - k.when < RECENT_MS ? k.result : null; } catch { return null; } };
@@ -47,8 +48,8 @@ export function openSpeedTest(boot: () => void) {
   const stop = (why: string) => left.abort(new Error(why));
   let begun = false, last: SpeedResult | null = null, step = 'the start';
   const show = (at: At) => {
-    window.__craftySpeed = at.is === 'done' ? { done: true, result: at.result, text: at.result && asText(at.result) } : { done: false, at };
-    root.render(<SpeedTest at={at} onStart={start} onStop={() => stop('stopped by hand')} onLeave={() => { forget(); location.assign('/'); }} onAgain={() => { forget(); location.reload(); }} />);
+    window.__craftySpeed = at.is === 'done' ? { done: true, result: at.result, text: at.result && asText(at.result, ends) } : { done: false, at };
+    root.render(<SpeedTest at={at} ends={ends} onStart={start} onStop={() => stop('stopped by hand')} onLeave={() => { forget(); location.assign('/'); }} onAgain={() => { forget(); location.reload(); }} />);
   };
 
   async function start() {

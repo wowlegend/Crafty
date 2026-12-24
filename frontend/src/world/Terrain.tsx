@@ -9,6 +9,7 @@ import { useGameSounds } from '../audio/SoundManager.jsx';
 import { useRapier, useAfterPhysicsStep } from '@react-three/rapier';
 import { startTerrain } from './terrainStream.ts';
 import { breakUp } from './breakUp.ts';
+import { grownColliders, treeAtCell, treeFelled } from './chop.ts';
 import { activeTerrainMaterial } from './terrainMaterial.ts';
 import { GameMethods } from '../GameMethods.ts';
 import { getInput } from '../input/inputState.ts';
@@ -60,6 +61,7 @@ const breakHeard: { play: ReturnType<typeof useGameSounds>['playBlockBreak'] | n
 const cellEdits = createCellEdits((msg) => worker.postMessage(msg), { onBroken: (b) => creditBrokenBlock(b, breakHeard.play) });
 worker.addEventListener('message', (e) => cellEdits.heard(e.data));
 worker.addEventListener('message', (e) => breakUp(e.data));
+worker.addEventListener('message', (e) => { if (e.data.type === 'tree_felled') treeFelled(e.data.payload); });
 
 // --- TARGET BLOCK OUTLINE ---
 const TargetOutline = () => {
@@ -128,6 +130,8 @@ const TargetOutline = () => {
             const cell = mineTarget(hitPoint, direction, useGameStore.getState(), hit.normal);
             meshRef.current.position.set(cell.x + 0.5, cell.y + 0.5, cell.z + 0.5);
             // A mission's own stone takes no blow and no block, so it is not framed (missions/ward.js).
+            // A tree is one thing, not the cells under it.
+            if (hit.collider && grownColliders.has(hit.collider.handle) && treeAtCell(cell.x, cell.y, cell.z)) { meshRef.current.visible = false; return; }
             meshRef.current.visible = GameMethods.mission?.ward(cell.x, cell.y, cell.z) !== 'stone' || (useGameStore.getState().worldBlocks.get(`${cell.x}_${cell.y}_${cell.z}`) ?? 0) > 0;
         } else {
             meshRef.current.visible = false;
