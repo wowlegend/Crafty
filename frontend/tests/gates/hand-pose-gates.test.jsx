@@ -100,6 +100,15 @@ describe('every step of every swing, and every level of the charge, keeps the fi
     }
   });
 
+  it('the blade turns with the hand: it leads the cut through the middle and ends where the cut goes', () => {
+    const ENDS = { across: [-1, 0, 0], back: [1, 0, 0], down: [-0.85, -0.5, 0], thrust: [0, 0.2, -1], slam: [0, -0.4, -0.9] };
+    for (const sweep of CUTS) {
+      const blade = (t) => new THREE.Vector3(0, 1, 0).applyEuler(new THREE.Euler(...swingPose(t, sweep, handAnchors(1.6).right, 1.6).rotation));
+      expect(blade(0.45).z, `${sweep.cut}: points away from the eye`).toBeLessThan(-0.7);
+      expect(blade(1).dot(new THREE.Vector3(...ENDS[sweep.cut]).normalize()), `${sweep.cut}: its end`).toBeGreaterThan(0.95);
+    }
+  });
+
   it('the heavy charge from its first level to full, at every aspect', () => {
     let checked = 0;
     for (const aspect of ASPECTS) {
