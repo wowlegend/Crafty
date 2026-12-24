@@ -10,7 +10,7 @@ from fur import Fur
 DYE = os.environ.get('DYE')
 SKIN, BLUSH, LIP, SHADE = '#C99570', '#B86A4C', '#A2614F', '#744630'
 HAIR, HAIR2, HAIR3 = '#5A4030', '#7C5D43', '#A8825E'
-BROW = '#54402F'
+BROW = '#3E2D20'
 COAT, COAT2, TROUSER, BOOT, BOOT2, SOLE = '#55648A', '#414C6B', '#73644F', '#6A4934', '#855E42', '#2E241E'
 LEATHER, LEATHER2, STEEL, IRON = '#7A5238', '#5A3E2C', '#A9B0B5', '#5B5A5C'
 PELT = '#6B635C'
@@ -31,7 +31,7 @@ def make():
     sh = []
     bare = lambda p: (p[:, 1] > neck - 0.10) & (m.down(p) < 0) | (m.down(p) > 1.84)  # noqa: E731
     sh.append(face(m, SKIN, BLUSH, LIP, SHADE, bare, tris=6500))
-    browed(sh[-1], m, BROW, 1.1, arch=0.002, strength=0.45)
+    browed(sh[-1], m, BROW, 1.1, arch=0.002, strength=0.72)
     sh.append(eyes(m, '#6B4A2A', gaze=True)[0])
     sh += [given(m, 'teeth', ['helper-upper-teeth'], '#E4DCCB', 'head', tris=200)]
 

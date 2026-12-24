@@ -125,7 +125,7 @@ def _fur(S):
 
 
 def _down(S):
-    return S.k * (0.0010 * _strand(S, 0.0050, 25, 7) + 0.0008 * _strand(S, 0.013, 45, 6))
+    return S.k * (0.0016 * _strand(S, 0.0050, 25, 7) + 0.0020 * _strand(S, 0.013, 45, 6))
 
 
 def _hair(S):
@@ -172,6 +172,13 @@ def _cloth_tint(S, t):
     warp, weft = noise(q * [1, 0.045, 1], 0.0045 * k, 24), noise(q * [0.045, 1, 1], 0.0045 * k, 25)
     worn = smooth(0.1, 0.8, fbm(p, 0.09 * k, 3, 26))[:, None]
     return t * (1 + 0.10 * warp + 0.10 * weft)[:, None] * (1 + worn * np.array([0.20, 0.17, 0.11]))
+
+
+def _down_tint(S, t):
+    """Velvet: pale tips over a dark ground, in tufts, and rubbed thin in places."""
+    a, b = _strand(S, 0.0050, 25, 7)[:, None], _strand(S, 0.013, 45, 6)[:, None]
+    bare = smooth(0.25, 0.8, noise(S.p, 0.060 * S.k, 46))[:, None]
+    return t * (1 + 0.24 * a + 0.20 * b) * (1 - 0.34 * bare)
 
 
 def _husk(S):
@@ -269,7 +276,7 @@ TABLE = {
     'wool': (_down, 0.004, (0.88, 1.00), 0.0, 0.08, (0.62, 0.60, 0.66)),
     'wood': (_bark, 0.008, (0.62, 0.88), 0.0, 0.14, (0.50, 0.44, 0.40)),
     'leather': (_leather, 0.002, (0.50, 0.80), 0.0, 0.16, (0.55, 0.48, 0.46)),
-    'skin': (_skin, 0.0006, (0.46, 0.58), 0.0, 0.05, (0.86, 0.62, 0.56)),
+    'skin': (_skin, 0.0006, (0.53, 0.64), 0.0, 0.05, (0.86, 0.62, 0.56)),
     'husk': (_husk, 0.0026, (0.62, 0.86), 0.0, 0.14, (0.60, 0.46, 0.32)),
     'bone': (_bone, 0.003, (0.52, 0.86), 0.0, 0.12, (0.62, 0.50, 0.38)),
     'chitin': (_chitin, 0.002, (0.42, 0.70), 0.0, 0.12, (0.55, 0.52, 0.62)),
@@ -307,7 +314,7 @@ def _fur_tint(S, t):
     return t * (1 + 0.20 * a + 0.18 * b)
 
 
-TINTS = {'cloth': _cloth_tint, 'skin': _skin_tint, 'husk': _husk_tint, 'scales': _scales_tint, 'sail': _sail_tint, 'hair': _hair_tint, 'fur': _fur_tint, 'stone': _stone_tint, 'coral': _coral_tint, 'metal': _metal_tint, 'steel': _metal_tint}
+TINTS = {'down': _down_tint, 'cloth': _cloth_tint, 'skin': _skin_tint, 'husk': _husk_tint, 'scales': _scales_tint, 'sail': _sail_tint, 'hair': _hair_tint, 'fur': _fur_tint, 'stone': _stone_tint, 'coral': _coral_tint, 'metal': _metal_tint, 'steel': _metal_tint}
 
 
 def sample(name, S, eps):

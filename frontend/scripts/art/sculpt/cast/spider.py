@@ -49,6 +49,14 @@ def leg_shell(leg, w):
     for c, r in ((on(h, k, 0.99), 0.060), (on(k, a, 0.30, 0.02), 0.030), (a, 0.050), (on(a, e, 0.55), 0.030)):
         s.paint(ball(c, r * w), RING, 0.030, 0.85)
     s.paint(ball(on(a, e, 1.0), 0.10 * w), DARK, 0.06, 0.8)
+    s.paint(Prim(lambda p: 0.012 - 0.05 * np.maximum(0, noise(p * [1, 0.55, 1], 0.075, 31)), (h + a) / 2, 1.2), DARK, 0.012, 0.55)
+    # Spines, in pairs down the shin and the foot, each leaning the way the leg goes.
+    for p, q, bone, us, long in ((k, a, t, (0.18, 0.36, 0.54, 0.72, 0.90), 0.105), (a, e, z, (0.20, 0.42, 0.64), 0.075), (h, k, f, (0.55, 0.78), 0.070)):
+        d = unit(q - p)
+        for i, u in enumerate(us):
+            for sg in (1, -1):
+                at, way = on(p, q, u + 0.05 * sg, 0.004), unit(d * 0.9 + n * sg * 0.55 - np.cross(n, d) * (0.5 if i % 2 else -0.35))
+                s.add(cone(at + way * 0.022, at + way * long * w, 0.0085, 0.0020), FANG, bone, 0.004)
     s.paint(ball(h, 0.13), DARK, 0.09, 0.6)
     s.way = leg.out * 0.5 - V(0, 1, 0)
     return s
