@@ -194,24 +194,18 @@ test('a returning player continues from the title with what they had, and stands
   await browser.startTracing(page, { categories: ['toplevel', 'devtools.timeline'] }); // TRY
   await new Promise((r) => setTimeout(r, 12000)); // TRY
   { // TRY
-    const { traceEvents: events } = JSON.parse((await browser.stopTracing()).toString());
-    console.log(`[trace] ${events.length} events`);
-    const names = new Map(), procs = new Map(), threads = new Map();
-    for (const e of events) { if (e.name === 'thread_name') names.set(`${e.pid}:${e.tid}`, e.args.name); if (e.name === 'process_name') procs.set(e.pid, e.args.name); }
-    for (const e of events) if (e.ph === 'X') { const k = `${e.pid}:${e.tid}`; if (!threads.has(k)) threads.set(k, []); threads.get(k).push(e); }
-    for (const [k, list] of threads) {
-      list.sort((a, b) => a.ts - b.ts || (b.dur ?? 0) - (a.dur ?? 0));
-      const self = new Map(), stack = []; let busy = 0;
-      const add = (n, d) => self.set(n, (self.get(n) ?? 0) + d);
-      for (const e of list) {
-        while (stack.length && stack.at(-1).end <= e.ts) stack.pop();
-        const d = e.dur ?? 0, what = `${e.name}${e.args?.src_func ? `(${e.args.src_func})` : ''}`;
-        if (stack.length) add(stack.at(-1).what, -d); else busy += d;
-        add(what, d); stack.push({ end: e.ts + d, what });
+    const raw = await browser.stopTracing(), size = 60e6;
+    console.log(`[trace] ${(raw.length / 1e6).toFixed(0)} MB`);
+    for (const from of [0, Math.floor(raw.length / 2)]) {
+      const text = raw.subarray(from, from + size).toString('latin1'), count = new Map(), names = new Map();
+      for (const m of text.matchAll(/\{[^{}]*(?:\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\})?[^{}]*\}/g)) {
+        let e; try { e = JSON.parse(m[0]); } catch { continue; }
+        if (e.name === 'thread_name') names.set(`${e.pid}:${e.tid}`, e.args.name);
+        const k = `${e.pid}:${e.tid} ${e.name} ${e.args?.src_func ?? ''}`, c = count.get(k) ?? [0, 0, 0, m[0]]; c[0] += 1; c[1] += e.dur ?? 0; c[2] += m[0].length; count.set(k, c);
       }
-      if (busy > 5e5) console.log(`[trace] ${procs.get(Number(k.split(':')[0]))} ${names.get(k) ?? k} ${(busy / 1e3).toFixed(0)} ms: ${[...self].sort((a, b) => b[1] - a[1]).slice(0, 9).map(([n, d]) => `${n} ${(d / 1e3).toFixed(0)}`).join(' | ')}`);
-      const long = list.filter((e) => e.dur > 4e5).slice(0, 6); // one long task, and what stands in it
-      if (/CrRendererMain/.test(names.get(k) ?? '') && long.length) console.log(`[trace] long: ${long.map((e) => `${e.name} ${(e.dur / 1e3).toFixed(0)} ${JSON.stringify(e.args ?? {}).slice(0, 160)}`).join(' || ')}`);
+      console.log(`[trace] threads ${JSON.stringify([...names])}`);
+      for (const [k, [n, dur, bytes, one]] of [...count].sort((a, b) => b[1][2] - a[1][2]).slice(0, 12)) console.log(`[trace] by size: ${k} x${n} ${(dur / 1e3).toFixed(0)} ms ${(bytes / 1e6).toFixed(1)} MB ${one.slice(0, 500)}`);
+      for (const [k, [n, dur]] of [...count].sort((a, b) => b[1][1] - a[1][1]).slice(0, 14)) console.log(`[trace] by time: ${k} x${n} ${(dur / 1e3).toFixed(0)} ms`);
     }
   } } // TRY
   await startPlayActive(page); // a headless page may refuse the pointer: hold the input gate the way a lock would
