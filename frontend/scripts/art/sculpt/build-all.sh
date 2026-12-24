@@ -5,7 +5,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 models="$here/../../../src/render/models"
 py=${BPY_PYTHON:-python3}
 all="siltwarden:mob-siltwarden:2048:26000 duskhound:mob-duskhound:1024:9500 ox:mob-ox:1024:8400 boar:mob-boar:1024:10200 spider:mob-spider:1024:11500
-grimhound:mob-grimhound:1024:15000 bonehide_bulwark:mob-bonehide:1024:15000 dreadweaver:mob-dreadweaver:1024:14500 marrowspinner:mob-marrowspinner:1024:20000
+grimhound:mob-grimhound:1024:15000 bonehide_bulwark:mob-bonehide:1024:14000 dreadweaver:mob-dreadweaver:1024:14500 marrowspinner:mob-marrowspinner:1024:20000
 skitterling:mob-skitterling:1024:11000 husk:mob-husk bonepicker:mob-bonepicker:1024:20000 emberhusk:mob-emberhusk:1024:17500 mossbrute:mob-mossbrute:1024:10300
 settler_a:mob-settler-a:1024:11000 settler_b:mob-settler-b:1024:11000 smith:hub-smith:1024:10500 guide:hub-guide:1024:11000 merchant:hub-merchant:1024:11500 healer:hub-healer:1024:11000
 storm_pup:pet-storm-pup:1024:15000 storm_youth:pet-storm-youth:1024:15000 storm_grown:pet-storm-grown:1024:15000
