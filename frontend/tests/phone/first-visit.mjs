@@ -55,6 +55,9 @@ const watchBuilding = () => {
     const real = D?.[kind];
     if (real) D[kind] = function (d) { const one = [kind.replace(/^create|Pipeline|Module/g, ''), d?.label ?? '', performance.now(), null], made = real.call(this, d), over = () => { one[3] = performance.now(); }; L.programs.push(one); if (made?.then) made.then(over, over); else over(); return made; };
   }
+  const S = window.__steps = [], wrap = (P, k) => { const real = P?.[k]; if (real) P[k] = function (...a) { S.push([`${k} asked`, performance.now()]); const q = real.apply(this, a); q.then(() => S.push([`${k} answered`, performance.now()])); return q; }; };
+  wrap(window.GPU?.prototype, 'requestAdapter'); wrap(window.GPUAdapter?.prototype, 'requestDevice');
+  for (const k of ['instantiateStreaming', 'instantiate', 'compileStreaming']) wrap(WebAssembly, k);
   const look = () => {
     const s = window.useGameStore?.getState?.(), at = performance.now(), c = document.querySelector('canvas');
     for (const [name, yes] of [['the canvas', c], ['the land stands', s?.isSpawnChunkLoaded], ['the world is drawn', s?.isSpawnChunkLoaded && s?.worldDrawn]]) if (yes && !(name in L.marks)) L.marks[name] = at;
@@ -66,6 +69,7 @@ const watchBuilding = () => {
 function howItWent(reqs, built, pressed, world, gaps) {
   const until = pressed + world, s = (ms) => ((ms - pressed) / 1000).toFixed(1), rows = [];
   rows.push(Object.entries(built.marks).map(([k, at]) => `${k} ${s(at)} s`).join(', '));
+  rows.push(`STEPS ${(built.steps ?? []).map(([k, at]) => `${k} ${s(at)}`).join(', ')}`);
   const kinds = {};
   for (const [kind, , from, to] of built.programs) { const k = kinds[kind] ??= [0, 0, Infinity, 0, 0]; if (from > until) { k[4] += 1; continue; } k[0] += 1; k[1] += (to ?? from) - from; k[2] = Math.min(k[2], from); k[3] = Math.max(k[3], to ?? from); }
   rows.push(Object.entries(kinds).map(([k, [n, ms, from, to, after]]) => `${k}: ${n} before the world shows (${Math.round(ms)} ms added up, ${s(from)} to ${s(to)} s), ${after} after`).join('; '));
@@ -191,7 +195,7 @@ async function visitOnce(url, waits, shoot = async () => {}, traced = false, spe
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 190, y: 170 }] });
     await delay(20000);
     const gaps = await page.evaluate(() => window.__gaps), renderer = await page.evaluate(() => (window.useGameStore?.getState?.().isWebGLContextLost ? 'lost' : document.querySelector('canvas') ? 'drawn' : 'none'));
-    const how = howItWent(reqs, await page.evaluate(() => window.__built), pressed, world - pressed, gaps);
+    const how = howItWent(reqs, await page.evaluate(() => ({ ...window.__built, steps: window.__steps })), pressed, world - pressed, gaps);
     const stood = gaps.filter(([at, ms]) => at + ms > start);
     return {
       start: Math.round(start), world: Math.round(world - pressed), stop: Math.round(Math.max(0, ...stood.map(([, ms]) => ms))), lost: Math.round(stood.reduce((n, [, ms]) => n + ms - 100, 0)),

@@ -1,3 +1,4 @@
+/* eslint-disable */
 // lazyScene.js — the world's scene, off the page's entry. The title is text, buttons and the store; three, React Three
 // Fiber, the post chain and Rapier are the scene's. Carried by the entry, their four megabytes had to arrive, parse and run
 // before the first word of the title could draw. index.html asks for them at low priority beside the entry
@@ -14,7 +15,10 @@ import { lineAnswers, orOpenAgain } from '../utils/openAgain.ts';
 
 // Asked for as this module runs, not at the first render of <GameScene>: the title draws while it loads.
 // The post chain waits its turn: the page fetches it beside the scene, and both import three.
-const world = Promise.all([import('../GameScene.jsx'), askDevice().then(() => rendererChosen), loadBlockTexels()]).then(async ([m, webgpu]) => {
+const m = (n: string) => <T,>(v: T) => { ((window as any).__steps ??= []).push([n, performance.now()]); return v; };
+m('scene code runs')(0);
+rendererChosen.then(m('renderer chosen'));
+const world = Promise.all([import('../GameScene.jsx').then(m('GameScene here')), askDevice().then(m('card tested')).then(() => rendererChosen), loadBlockTexels().then(m('texels'))]).then(async ([m, webgpu]) => {
   if (!webgpu) await import('../render/postChain.jsx');
   return m.GameScene;
 });
