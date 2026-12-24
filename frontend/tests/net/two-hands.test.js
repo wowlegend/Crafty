@@ -104,6 +104,30 @@ it('a chest is where its block is: none where a friend was first, theirs is left
   expect([chests(), bag('dirt'), bag('chest')]).toEqual([[], 5, 1]);
 });
 
+it('a friend\'s chest stays though who set a block there in the same moment strikes that again before the word', async () => {
+  const chest = { inventory: {}, name: 'Wooden Chest' }, placed = place('dirt');
+  io.answer();
+  await placed;
+  sync.on(0, { t: 'cells', c: [[key, BLOCK_ID.wood]], b: 0 });
+  sync.on(0, { t: 'chest', k: key, r: chest, b: 0 });
+  sent.length = 0;
+  strike('single');
+  io.answer();
+  expect([sent.map((m) => m.t), bag('dirt'), bag('chest'), S().chests.has(key)], 'it is their own block they struck').toEqual([['dig'], 5, 0, true]);
+  // And at the leader, to whom a page from before says that the chest is gone.
+  session(true);
+  S().setWorldBlocks(new Map([[key, BLOCK_ID.wood]]));
+  useGameStore.setState({ chests: new Map([[key, chest]]) });
+  sync.on(1, { t: 'dig', c: [[key, 0]], w: [BLOCK_ID.dirt] });
+  sync.on(1, { t: 'stow', k: key, r: null });
+  written();
+  expect([S().worldBlocks.get(key), S().chests.has(key)]).toEqual([BLOCK_ID.wood, true]);
+  sync.on(1, { t: 'dig', c: [[key, 0]], w: [BLOCK_ID.wood] });
+  sync.on(1, { t: 'stow', k: key, r: null });
+  written();
+  expect([S().worldBlocks.get(key), S().chests.has(key)], 'and goes with its block').toEqual([0, false]);
+});
+
 it('what a player built in an open world is what stands as they set it, by their own hand', () => {
   const { dirt, sand } = BLOCK_ID, at = (n) => `${c.x + n}_${c.y}_${c.z}`;
   let built = 0;

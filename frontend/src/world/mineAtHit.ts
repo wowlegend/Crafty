@@ -2,7 +2,7 @@
 // hands the worker's posts in; the rest lives here so the unit suite drives the same function the verb router calls
 // (tests/gates/build-tools-table-gates.test.jsx, tests/gates/build-tools-worker-gates.test.js).
 import { useGameStore } from '../store/useGameStore.jsx';
-import { blockForId, type BlockName } from './blockIds.ts';
+import { blockForId, idForBlock, type BlockName } from './blockIds.ts';
 import { buildFootprint } from '../game/buildFootprint.js';
 import { chunkOf, CHUNK_SIZE } from './chunkLayout.ts';
 import { chop } from './chop.ts';
@@ -88,8 +88,8 @@ export function mineAtHit(h: Hit | null, { post, editCells, playBreak }: { post(
     // chest's voxel is wood and its record is deleted below, before the answer, so what it is owed is said here; a chest
     // still owed its placement's answer has no record yet, and the batch says so (world/cellEdits.ts takeOwedDrop).
     const owedDrop = takeOwedDrop(`${tx}_${ty}_${tz}`);
-    // A friend's can be known here before its block is: then the click is on something else.
-    const stands = !!store.chests?.has(h.targetCoords) && store.worldBlocks.get(h.targetCoords) !== 0, chest = stands || owedDrop === 'chest', take = newTake();
+    // A friend's can be known here before its block is: then the click is on something else, this player's own maybe.
+    const stands = !!store.chests?.has(h.targetCoords) && store.worldBlocks.get(h.targetCoords) === idForBlock('chest'), chest = stands || owedDrop === 'chest', take = newTake();
     post({ type: 'update_block', payload: { cx, cz, x: lx, y: ty, z: lz, blockType: 0, source: 'player', drop: chest ? 'chest' : undefined, take } });
 
     // Recorded at the click: a placement of this cell still waiting on the worker must not record its block over this.

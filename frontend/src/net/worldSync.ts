@@ -370,7 +370,8 @@ export function createWorldSync({ host, send, friends, mends, stands, hands, ope
         if (moved !== n) x[item] = n - moved;
       }
       if (into && (!have || moves)) writeChest(k, { ...into, inventory });
-      if (ok && r === null && !full(k)) writeChest(k, null);
+      // One goes with its block: where that was not to be taken, the chest is still there.
+      if (ok && r === null && standing(k) !== CHEST && !full(k)) writeChest(k, null);
       const now = store.getState().chests.get(k) ?? null, same = now === (have ?? null);
       for (const f of friends()) if (!same || f.id === from) send(f.id, { t: 'chest', k, r: now, b: from, ...(f.id === from && Object.keys(x).length && { x }) });
     },
