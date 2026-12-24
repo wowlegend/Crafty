@@ -1,8 +1,5 @@
-// The minimap: the land round the player (world/mapTile.js), north up, who is near, and the places worth walking to, held at the
-// rim when they are further off. Round it goes the sun or the moon (game/dayPhase.js): noon at the top, sunset at the right,
-// midnight at the bottom, so the night's distance is read without a clock.
-//
-// Drawn four times a second off an interval, on a canvas and through refs: no React state per draw.
+// The minimap: the land round the player (world/mapTile.ts), north up, who is near, and the places worth walking to, held at the rim when they are
+// further off. Round it goes the sun or the moon: noon at the top, sunset at the right, midnight at the bottom. Drawn four times a second.
 import React, { useEffect, useLayoutEffect, useRef } from 'react';
 import { useGameStore } from '../store/useGameStore';
 import { blightHeartSite } from '../world/blightHeart.js';

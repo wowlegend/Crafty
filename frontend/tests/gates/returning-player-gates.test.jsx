@@ -39,7 +39,6 @@ vi.mock('../../src/render/rendererBackend.ts', () => ({ cardFound: Promise.resol
 vi.mock('../../src/GameScene', () => ({ GameScene: () => { globalThis.__worldRan?.(); return null; } }));
 vi.mock('../../src/ui/HUD', () => ({ HUD: () => null }));
 vi.mock('../../src/ui/TouchControls', () => ({ default: () => null }));
-vi.mock('../../src/ui/DebugOverlay', () => ({ DebugOverlay: () => null }));
 vi.mock('../../src/devtest/devBridge.js', () => ({ installDevBridge: () => {} }));
 // Whole-module stand-ins only: a mock survives vi.resetModules, so one built from the original module would keep the
 // first page's store. The dragon's chunk has no part in a save.

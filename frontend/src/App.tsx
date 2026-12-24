@@ -38,11 +38,6 @@ import { requestGameLock } from './input/pointerLock.ts';
 import { startPads } from './input/gamepad.ts';
 import { leadsWorld } from './net/role.ts';
 
-// The DEV debug overlay is a lazy import a production build drops.
-const DebugOverlay = import.meta.env.DEV
-  ? lazySlot(() => import('./ui/DebugOverlay.tsx').then((m) => ({ default: m.DebugOverlay })))
-  : () => null;
-
 const CoopLayer = lazySlot(() => import('./net/ui/CoopLayer.tsx').then((m) => ({ default: m.CoopLayer })));
 
 loadTouchStrings(isTouchDevice());
@@ -250,8 +245,6 @@ function GameApp() {
       <QuestKeeper />
 
       {withFriends && <CoopLayer />}
-
-      {import.meta.env.DEV && <DebugOverlay isWorldBuilt={isWorldBuilt} />}
 
     </div>
   );

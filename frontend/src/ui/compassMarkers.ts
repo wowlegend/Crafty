@@ -1,9 +1,5 @@
-// compassMarkers.js: what the compass shows this frame: the letters, the boss while one is up, the Hearth (cold, its brazier),
-// the mission under way, a villager's story and its distance, the nearest shrine still dark, the mouth of a cave close by, the Blight Heart, unopened chests nearby
-// (these four once the first night is behind the player: game/road.ts settled; the Heart once a piece of the ring is mended), each bearing a siege comes from while one runs
-// (store.siege.bearings, directions from the Hearth, so they read the same wherever the player stands), and the one place
-// followed (ui/following.js), which alone carries its distance. compassLayout.js decides where each sits. Not React:
-// ui/Compass.jsx calls it on the HUD ticker.
+// compassMarkers.ts: what the compass shows this frame. The places far off come once the first night is behind the player (game/road.ts settled), and
+// the Heart once a piece of the ring is mended; a siege's bearings are from the Hearth, so they read the same wherever the player stands.
 import { blightHeartSite } from '../world/blightHeart.ts';
 import { t, type Line } from '../i18n/i18n.ts';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.ts';
@@ -21,19 +17,13 @@ export const CARDINALS: readonly (readonly [Line, degrees: number])[] = [['compa
 const HIDE_WITHIN_M: Readonly<Partial<Record<MarkerKind, number>>> = { home: 6, hearth: 3, shrine: 8, cave: 5, blight: 12, npc: 3, tale: 4, foe: 2 };
 const CHEST_RANGE_M = 80;
 export const CHEST_SLOTS = 6;
-export const SIEGE_SLOTS = 2; // a night's waves come from at most two bearings (night/siegeDirector.js bearingCount)
-
-const EMPTY_SET: ReadonlySet<number> = new Set();
+export const SIEGE_SLOTS = 2; // as many as a night's waves come from (night/siegeDirector.ts bearingCount)
 
 export interface Mark extends Marker { text: string }
 export interface CompassProps { bossActive: boolean; chests?: readonly { id: number; position: readonly number[] }[]; openedChestIds?: ReadonlySet<number> }
 export interface CompassCache extends ShrineCache { goal?: ShrineCache }
 
-/**
- * The markers to show this frame: [{ id, kind, bearing, text, followed }]. `pp` is the player's position, `props` what the
- * HUD hands the compass ({ bossActive, chests, openedChestIds }), `cache` an object the caller keeps between frames (start it
- * empty: the first call scans). Slot ids: `cardinal:<key>`, `siege:<n>`, hearth, boss, home, mission, shrine, cave, blight, npc, `chest:<n>`.
- */
+/** `pp` is where the player stands, and `cache` an object the caller keeps from frame to frame, empty at first. */
 export function markersNow(state: GameState, pp: Flat, props: CompassProps, cache: CompassCache): Mark[] {
   const out: Mark[] = [];
   for (const [key, deg] of CARDINALS) out.push({ id: `cardinal:${key}`, kind: 'cardinal', bearing: (deg * Math.PI) / 180, text: t(key) });
@@ -66,11 +56,10 @@ export function markersNow(state: GameState, pp: Flat, props: CompassProps, cach
   if (far && (mended(state.missions) > 0 || state.bossDefeated)) { const bh = blightHeartSite(); dest('blight', bh.x, bh.z); }
   const seen = goal?.kind === 'npc' ? goal : tale?.kind === 'npc' ? tale : null;
   if (seen) dest('npc', seen.x, seen.z, HIDE_WITHIN_M.npc, true);
-  const opened = props.openedChestIds || EMPTY_SET;
   let chests = 0;
   for (const c of (far && props.chests) || []) {
     if (chests >= CHEST_SLOTS) break;
-    if (opened.has(c.id)) continue;
+    if (props.openedChestIds?.has(c.id)) continue;
     if (Math.hypot(c.position[0] - pp.x, c.position[2] - pp.z) > CHEST_RANGE_M) continue;
     out.push({ id: `chest:${chests}`, kind: 'chest', bearing: bearingTo(c.position[0], c.position[2], pp.x, pp.z), text: '' });
     chests += 1;

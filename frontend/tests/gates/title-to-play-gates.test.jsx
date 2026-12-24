@@ -19,7 +19,6 @@ vi.mock('../../src/ui/HUD', async () => {
     return null;
   } };
 });
-vi.mock('../../src/ui/DebugOverlay', () => ({ DebugOverlay: () => null }));
 vi.mock('../../src/devtest/PerfProbeRunner', () => ({ PerfProbeRunner: () => null }));
 vi.mock('../../src/devtest/devBridge.js', () => ({ installDevBridge: () => {} }));
 vi.mock('../../src/audio/SoundManager', () => ({
