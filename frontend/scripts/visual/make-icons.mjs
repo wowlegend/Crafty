@@ -53,6 +53,7 @@ async function main() {
       writeFileSync(join(outDir, icon.file), await page.screenshot());
       console.log(`make-icons: wrote ${icon.file} (${icon.size}x${icon.size}, ${icon.purpose})`);
     }
+    console.log('make-icons: put apple-touch-icon.png down to 64 colours before it is committed: it rides in the page itself (vite.config.js iconInPage)');
   } finally {
     await browser.close();
   }

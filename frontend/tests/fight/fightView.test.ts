@@ -78,6 +78,22 @@ it('a foe fought on the shore has no hold on the picture of a swimmer', () => {
   expect(Math.abs(fightLook.round)).toBeLessThan(0.02);
 });
 
+it('the view turns after one who falls, and not after one who fell long ago', () => {
+  const foe = husk(0, -2.4), swung = (dyingUntil: number) => {
+    foe.position.z = -2.4;
+    see(3);
+    const { yaw } = picture;
+    playerFight.falls = { ...foe, position: new Vector3(9, 0, 1), felled: { dir: foe.position, away: foe.position, at: foe.position, force: 4 }, dyingUntil };
+    foe.position.z = -40; // a step out of reach
+    let most = 0;
+    for (let i = 0; i < 50; i++) { see(DT); most = Math.max(most, Math.abs(picture.yaw - yaw)); }
+    playerFight.falls = null;
+    return most;
+  };
+  expect(swung(performance.now() + 60_000)).toBeGreaterThan(0.1);
+  expect(swung(performance.now() - 60_000)).toBeLessThan(0.02);
+});
+
 describe('under a roof', () => {
   // An upright phone's picture stands a metre over the head, and higher over one who stands behind.
   it.each([['alone', []], ['before a foe', [-2.4]], ['with one behind', [-2.4, 1.6]]] as [string, number[]][])('the picture is taken from below it, %s', (_who, foes) => {

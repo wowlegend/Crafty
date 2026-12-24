@@ -10,7 +10,7 @@ import { Button, Icon, Key } from '../../ui/primitives/index.ts';
 import '../../theme/fightPad.css'; // the round button's look
 import { Standstill } from '../../ui/Standstill.tsx';
 import { useHudMode } from '../../ui/hudLayout.ts';
-import { getInput, takeDigits } from '../../input/inputState.ts';
+import { digitsTaken, getInput, takeDigits } from '../../input/inputState.ts';
 import { isInputLive } from '../../input/inputLive.ts';
 import { useActiveInput } from '../../input/useActiveInput.ts';
 import { padPlay } from '../../input/gamepad.ts';
@@ -142,7 +142,7 @@ export function CoopLayer() {
     const down = (e: KeyboardEvent) => {
       if (e.repeat || !isInputLive(useGameStore.getState(), getInput().active)) return;
       const digit = /^Digit([1-9])$/.exec(e.code);
-      if (picking && digit) { pick(EMOTE_KINDS[Number(digit[1]) - 1] ?? 'duel'); setPicking(false); }
+      if (picking && digit && digitsTaken()) { pick(EMOTE_KINDS[Number(digit[1]) - 1] ?? 'duel'); setPicking(false); }
       else if (e.code === 'KeyY') setPicking((v) => !v);
       else if (e.code === 'KeyN') pointAhead();
       else if (knock && e.code === 'KeyO') letIn(knock.id);

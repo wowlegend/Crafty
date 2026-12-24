@@ -12,7 +12,7 @@ const HEAD = 'CRAFTY1.';
 /** More than any browser lets a page keep: a code that opens into more than this is not one of ours. */
 const MOST = 60e6;
 /** What a player has set and been taught, which a new home has not: never over an answer already given there. */
-const HABITS = [SETTINGS_KEY, 'crafty_onboarded', 'crafty_controls_seen', 'crafty_controls_card_done', 'crafty_helm_taught', 'crafty_kite_told', 'crafty_swim_told'];
+const HABITS = [SETTINGS_KEY, 'crafty.hero', 'crafty-view', 'crafty.friendCard', 'crafty_onboarded', 'crafty_controls_seen', 'crafty_controls_card_done', 'crafty_helm_taught', 'crafty_kite_told_glider', 'crafty_kite_told_hook', 'crafty_swim_told'];
 
 /** The longest link every browser opens: Firefox stops at a megabyte. */
 export const LINK_HOLDS = 1_000_000;
@@ -95,8 +95,10 @@ export interface Landed { ids: string[]; had: number; full: number }
  * Bring a code's worlds in beside the ones that are here. Nothing here is written over. One that was carried before is the
  * world it became, unless the player asks for it `asItWas` (a file kept, a link pasted): then, where that has been played since, it
  * comes in beside it as another.
+ * `again`: this text was opened here before and did not all fit. What landed then and is not on the list now was deleted here,
+ * and stays so.
  */
-export async function landWorlds(text: string, { asItWas = false } = {}): Promise<Landed | null> {
+export async function landWorlds(text: string, { asItWas = false, again = false } = {}): Promise<Landed | null> {
   const parcel = await open(text);
   if (!parcel) return null;
   const fresh = listWorlds().length === 0, before = carried();
@@ -109,6 +111,7 @@ export async function landWorlds(text: string, { asItWas = false } = {}): Promis
     const isIt = (id: string | undefined) => { const w = id ? readWorld(id) : null; return !!w && (w.saved_at === save.saved_at || (!asItWas && id === became)); };
     const it = [entry.id, became].find(isIt);
     if (it) { landed.had++; landed.ids.push(it); continue; }
+    if (again && became && !listWorlds().some((w) => w.id === became)) continue;
     const { id: _, ...meta } = entry, id = listWorlds().some((w) => w.id === entry.id) || readWorld(entry.id) ? mintWorldId() : entry.id;
     if (!writeWorld(id, meta, { ...save, id }, { atAnyCost: false }) || !roomFor(ROOM + JSON.stringify(save).length * ROOM_SHARE)) { deleteWorld(id); landed.full++; continue; }
     landed.ids.push(id);

@@ -10,6 +10,7 @@ import { useGameStore } from '../../store/useGameStore';
 import { PooledLight } from '../../render/lightPool.jsx';
 import { surface } from '../../render/surface.ts';
 import { colourLossRef } from '../../render/mood.js';
+import { TIMBER } from '../../world/structureColliders.ts';
 import { rockShape } from '../pieces.tsx';
 import { breakDisc, fallen, roll, stepHeight, type Broken, type Pose } from './shards.ts';
 import { MEND, STONE, TREE, type Mend, type Place } from './mend.ts';
@@ -198,8 +199,8 @@ export function Seal({ place, age }: { place: Place; age: () => number }) {
       <RigidBody type="fixed" colliders={false}>
         {STONE.ends.map((r, i) => <CylinderCollider key={r} args={[(i ? STONE.rise : 2.2) / 2, r]} position={[0, (i + 1) * STONE.rise - (i ? STONE.rise : 2.2) / 2, 0]} />)}
         <Standing age={age} />
-        <CylinderCollider args={[1.6, 0.34]} position={[TREE.x, 1.4, TREE.z]} />
       </RigidBody>
+      <RigidBody type="fixed" colliders={false} userData={TIMBER}><CylinderCollider args={[1.6, 0.34]} position={[TREE.x, 1.4, TREE.z]} /></RigidBody>
     </group>
   );
 }

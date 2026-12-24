@@ -95,7 +95,7 @@ export function createHazardMarkNodeMaterial(): HazardMaterial<MarkUniforms> {
       });
       cover.assign(rim.mul(0.4).add(0.55));
       const edge = inside.mul(exp(max(behind, 0).mul(-2.4))).toVar();
-      a.assign(max(rim.mul(0.95), mark.add(0.1).add(inside.mul(n.mul(0.26).add(0.2))).add(edge.mul(0.5))));
+      a.assign(max(rim.mul(0.95), mark.add(0.07).add(inside.mul(n.mul(0.2).add(0.05))).add(edge.mul(0.42))));
       If(flash.greaterThan(0), () => {
         a.assign(smoothstep(0, 0.35, n.mul(0.8).add(flash.mul(1.1)).sub(0.72)).mul(flash.mul(0.65).add(0.35)));
       });

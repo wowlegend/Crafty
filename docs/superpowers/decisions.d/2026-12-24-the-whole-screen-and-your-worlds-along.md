@@ -19,8 +19,10 @@ The first real phone was held sideways in Safari, where the browser's bars take 
 - **A hole has walls of earth.** The ground's material gave every steep the cliff's grey, so a pit in a meadow had torn grey edges. The mesher now marks
   what was dug (`world/smoothSurface.ts` SMOOTH_CUT).
 
-What only Safari can say (does the icon keep the address, and how long a one) is asked of it by `scripts/visual/home-screen.mjs`,
-a finger in the iPhone simulator: `[icon]` in a commit of a branch that `safari.yml` names.
+What only Safari can say is asked of it by `scripts/visual/home-screen.mjs`, a finger in the iPhone simulator: `[icon]` in a commit
+of a branch that `safari.yml` names. Safari 26.5 said on 2026-12-24: an icon keeps an address of 600,000 characters whole; its
+storage is its own, but for the cookies; its picture is fetched only once the sheet is up, and one that is late is a letter for
+good, so the picture rides in the page; and a `black-translucent` status bar leaves 62 px bare at the foot, so ours is black.
 
 - **What lies on the land breaks.** A boulder, a fallen log or an old stump took a pick with no answer. A few blows now bring it apart, and it pays its
   stone or wood (`world/breakThings.ts`). One edit in the save says so: air recorded where air is, over the ground it stood on.
