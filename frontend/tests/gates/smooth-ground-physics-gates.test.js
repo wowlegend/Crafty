@@ -10,6 +10,7 @@ import { placeAtHit } from '../../src/world/placeAtHit.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { createGroundIndex } from '../../src/world/groundIndex.js';
 import { seedClimate } from '../../src/world/climate.js';
+import { caveTook, homeCaves } from '../../src/world/caves/where.ts';
 
 // Mining, placing and mobs' floors on smooth ground: the real worker's chunk as a Rapier mesh, and rays cast as the build ray casts them.
 
@@ -130,6 +131,16 @@ describe('a click on smooth ground', () => {
     expect(smoothHitCell(low, n, 1, edits()).y, 'the top steps up to the air over it').toBe(T + 1);
     expect(smoothHitCell(low, n, 1, edits([T, 0])).y, 'a mined top is air to build in').toBe(T);
     expect(smoothHitCell(low, n, 1, edits([T + 1, 14])).y, 'not up into a block the player placed').toBe(T);
+  });
+
+  it("a block set on the floor of a cave's way in stands on it, though no edit says that the cave took the top away", () => {
+    const { mouth } = homeCaves(noise2D)[0], cut = [];
+    for (let x = Math.floor(mouth.x) - 14; x < mouth.x + 14; x++) for (let z = Math.floor(mouth.z) - 14; z < mouth.z + 14; z++) {
+      const T = topOf(x, z);
+      if (caveTook(noise2D, x, T, z) && !caveTook(noise2D, x, T - 1, z)) cut.push({ x, y: T, z });
+    }
+    expect(cut.length, 'SETUP: the way in is nowhere one block deep').toBeGreaterThan(3);
+    for (const c of cut) expect(smoothHitCell({ x: c.x + 0.5, y: c.y + 0.2, z: c.z + 0.5 }, { x: 0.1, y: 0.99, z: 0 }, 1, new Map())).toEqual(c);
   });
 });
 

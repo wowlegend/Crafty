@@ -28,7 +28,7 @@ import { zoneTier } from '../world/zoneTier.ts';
 import { weightedPick } from '../game/spawnWeights.ts';
 import { seaCalm } from '../sea/seaCalm.ts';
 import { onGiantsIsle } from '../sea/seaHere.js';
-import { riftCalmHere } from '../missions/rift/here.ts';
+import { landTop, riftCalmHere } from '../missions/rift/here.ts';
 import { surfaceBlockAt } from '../world/climate.js';
 import { net } from '../net/role.ts';
 import { spawnGroundAt } from '../game/mobFloor.ts';
@@ -68,11 +68,13 @@ export interface SpawnDeps {
   /** Milliseconds. */
   now?: () => number;
   rng?: Rng;
+  /** The lights that keep monsters off. */
+  lights?: typeof litLights;
   /** Added to every id: friends' browsers each take a range (net/). */
   idBase?: () => number;
 }
 
-export function makeSpawnMob({ getState, add, liveCount, liveTypes, player, now = () => performance.now(), rng = Math.random, idBase = () => 0 }: SpawnDeps) {
+export function makeSpawnMob({ getState, add, liveCount, liveTypes, player, now = () => performance.now(), rng = Math.random, lights = litLights, idBase = () => 0 }: SpawnDeps) {
   let nextId = 1;
   let tokens = SPAWNS_PER_SECOND;
   let filledAt: number | null = null;
@@ -126,7 +128,7 @@ export function makeSpawnMob({ getState, add, liveCount, liveTypes, player, now 
    *  calm round the Hearth, held while it is cold and by day while it burns, or the pirate sea and its cove (sea/seaCalm.ts). The siege and the kindle are the night's
    *  own and are never kept out. */
   const wardedFromNature = (store: GameState, x: number, z: number, source: SpawnSource | null) => NATURAL.has(source)
-    && (isWarded(x, z, litLights(store)) || seaCalm(x, z)
+    && (isWarded(x, z, lights(store)) || seaCalm(x, z)
       || (homeCalm(store) && Math.hypot(x - HEARTH_BRAZIER.x, z - HEARTH_BRAZIER.z) < KINDLE_CALM_M));
 
   /**
@@ -140,14 +142,14 @@ export function makeSpawnMob({ getState, add, liveCount, liveTypes, player, now 
     const source = opts?.source ?? null;
     if (source && refusedUpFront(source, store)) return null;
     if (source && source !== 'mission' && onGiantsIsle(x, z)) return null;
-    if (NATURAL.has(source) && riftCalmHere(x, z)) return null; // the island's top is the top of its columns
+    if (NATURAL.has(source) && riftCalmHere(x, z)) return null;
     const creature = opts?.creatureOnly ? pickCreature(store, x, z) : null;
     if (opts?.creatureOnly && !creature) return null;
     let y = explicitY;
     if (y === null) {
       if (!store.getMobGroundLevel) return null;
       // Ground only: never on or under a canopy, a roof or a bridge (R7.9b; game/mobFloor.js).
-      y = spawnGroundAt(store.getMobFloor, store.getMobGroundLevel, x, z);
+      y = spawnGroundAt(store.getMobFloor, landTop(store.getMobGroundLevel, store.getMobFloor), x, z);
       // Beside a friend, past the ground loaded here: at the land's own height, and theirs to walk within the second.
       if ((y === null || Number.isNaN(y)) && net.groundFor?.(x, z)) { const s = surfaceBlockAt(x, z); y = s.isWater ? null : s.surfaceY + 1; }
       if (y === null || Number.isNaN(y)) return null;
@@ -182,7 +184,7 @@ export function makeSpawnMob({ getState, add, liveCount, liveTypes, player, now 
   function hostileAt(x: number, z: number, source: SpawnSource = 'ambient'): [number, number] | null {
     const store = getState();
     if (!store.getMobGroundLevel) return null;
-    const y = spawnGroundAt(store.getMobFloor, store.getMobGroundLevel, x, z);
+    const y = spawnGroundAt(store.getMobFloor, landTop(store.getMobGroundLevel, store.getMobFloor), x, z);
     if (y === null || Number.isNaN(y)) return null;
     const type = pickCreature(store, x, z) || pickType(store, x, z);
     const config = type && MOB_TYPES[type];

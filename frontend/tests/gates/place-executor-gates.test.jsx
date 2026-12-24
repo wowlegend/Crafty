@@ -4,6 +4,7 @@ import { cleanup } from '@testing-library/react';
 import * as THREE from 'three';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { placeAtHit } from '../../src/world/placeAtHit.js';
+import { GameMethods } from '../../src/GameMethods.ts';
 import { HOTBAR_BLOCKS } from '../../src/world/Blocks.js';
 import { GOODS, forgeOffers } from '../../src/game/forge.js';
 import { blockForId } from '../../src/world/blockIds.js';
@@ -140,6 +141,20 @@ describe('placeAtHit pays and records only the cells the worker filled, and neve
     expect(sentCells().map((c) => c.y), 'a cell above the world reached the worker').toEqual([253, 254, 255]);
     expect([...S().worldBlocks.keys()].sort(), 'a cell above the world was recorded').toEqual(['10_253_10', '10_254_10', '10_255_10']);
     expect(notes, 'the cells held back above the world were silent, or not said why').toEqual([{ text: 'No room: the world ends there', type: 'warn' }]);
+  });
+
+  it('a floor laid from the doorway of a place that sheds lays nothing inside it, spends nothing there and says why', async () => {
+    useGameStore.setState({ selectedBlock: 'dirt', buildingMode: 'floor', buildSize: 4 });
+    withBlocks({ dirt: 99 });
+    const { mission } = GameMethods;
+    GameMethods.mission = { ...mission, sheds: (x) => (x >= 11 ? 'tower-sheds' : null) };
+    try {
+      const placed = await placeAtHit(hitAt(), emptyWorld());
+      expect(placed, 'nothing was laid before the door').toBeGreaterThan(0);
+      expect(sentCells().filter((c) => c.x >= 11)).toEqual([]);
+      expect(S().inventory.blocks.dirt).toBe(99 - placed);
+      expect(notes).toEqual([{ text: 'Nothing set down in here would stay put.', type: 'warn' }]);
+    } finally { GameMethods.mission = mission; }
   });
 
   it('the cells the worker refused are paid back and not recorded, and the player is told', async () => {

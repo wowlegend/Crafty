@@ -5,33 +5,37 @@ import { ANISOTROPY, createProceduralVoxelTextures, fitFilteringToRenderer, shar
 import { GLOW_LAYERS, nuggetMask, oreGlowTable, oreGlowTexture } from '../../src/world/oreGlow.ts';
 import { biomeTintMask } from '../../src/world/terrainTint.ts';
 import { BLOCK_ID } from '../../src/world/blockIds.ts';
-import { FACE_ROLE, FACE_VARIANTS, LIP_TEXELS, TEXTURE_LAYER_COUNT, faceLayerTable, variantLayer } from '../../src/world/materialGrammar.ts';
+import { BLOCK_WEARS } from '../../src/world/groundLook.ts';
+import { FACE_ROLE, FACE_VARIANTS, TEXTURE_LAYER_COUNT, faceLayerTable, variantLayer } from '../../src/world/materialGrammar.ts';
 
 const tex = sharedVoxelTextures();
 const SIZE = tex.image.width, ALL = SIZE * SIZE;
 const LAYER = { ...BLOCK_ID, ...Object.fromEntries(FACE_VARIANTS.map((v) => [v.name, variantLayer(v.name)])) };
-const PAINTED = Object.keys(LAYER).filter((n) => n !== 'air' && n !== 'water');
+const PAINTED = Object.keys(LAYER).filter((n) => n !== 'air' && n !== 'water' && !(n in BLOCK_WEARS));
 const decode = (v) => Math.pow(v / 255, 2.2);
 const lum = ([r, g, b]) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
 const bytes = (t, layer, x, y, n = SIZE) => { const o = ((layer * n + y) * n + x) * 4; return [t[o], t[o + 1], t[o + 2]]; };
 const linear = (name, x, y) => bytes(tex.image.data, LAYER[name], x, y).map(decode);
 const every = Array.from({ length: ALL }, (_, i) => [i % SIZE, Math.floor(i / SIZE)]);
 const texels = (name) => every.map(([x, y]) => bytes(tex.image.data, LAYER[name], x, y));
-/** The mean linear colour of a tile's rows. */
-const mean = (name, from = 0, to = SIZE - 1) => {
-  const at = every.filter(([, y]) => y >= from && y <= to).map(([x, y]) => linear(name, x, y));
+/** The mean linear colour of a tile. */
+const mean = (name) => {
+  const at = every.map(([x, y]) => linear(name, x, y));
   return [0, 1, 2].map((c) => at.reduce((a, t) => a + t[c], 0) / at.length);
 };
 const isStone = ([r, g, b]) => r === g && b - r >= 0 && b - r <= 3;
 
 describe('the painted tiles', () => {
-  it('every block and face has a tile of its own that varies', () => {
+  it('a block wears a photograph or a painted tile of its own that varies, and nothing is painted that nothing shows', () => {
     expect(tex.image.depth).toBe(TEXTURE_LAYER_COUNT);
+    expect(PAINTED.length).toBeGreaterThan(10);
     for (const name of PAINTED) expect(new Set(texels(name).map(String)).size, name).toBeGreaterThanOrEqual(10);
+    expect(new Set(PAINTED.map((name) => texels(name).join())).size, 'two wear one tile').toBe(PAINTED.length);
+    for (const name of ['air', 'water', ...Object.keys(BLOCK_WEARS)]) expect(new Set(texels(name).map(String)), name).toEqual(new Set(['0,0,0']));
   });
 
   it('no seam: what lies side by side runs on across the edge of its tile', () => {
-    const framed = ['wood', 'glass', 'lantern'], lipped = ['grass_side', 'snow_side'];
+    const framed = ['wood', 'glass', 'lantern'];
     for (const name of PAINTED.filter((n) => !framed.includes(n))) {
       const l = (x, y) => lum(linear(name, x, y));
       let across = 0, seamU = 0, up = 0, seamV = 0;
@@ -41,29 +45,21 @@ describe('the painted tiles', () => {
       }
       const room = 0.02 * SIZE * lum(mean(name));
       expect(seamU, `${name}, side by side`).toBeLessThanOrEqual(1.5 * across + room);
-      if (!lipped.includes(name)) expect(seamV, `${name}, stacked`).toBeLessThanOrEqual(1.5 * up + room);
+      expect(seamV, `${name}, stacked`).toBeLessThanOrEqual(1.5 * up + room);
     }
     for (const name of framed) expect(new Set(every.filter(([x, y]) => x % (SIZE - 1) === 0 || y % (SIZE - 1) === 0).map(([x, y]) => String(linear(name, x, y)))).size, `${name}'s frame`).toBe(1);
   });
 
-  it('a turf block is grass above, dirt below and a lip of grass over dirt at its sides; snow lies on stone; a trunk is bark', () => {
-    const { top, side, bottom } = FACE_ROLE;
-    const faces = (b) => [top, side, bottom].map((role) => faceLayerTable[BLOCK_ID[b] * 3 + role]);
-    expect(faces('grass')).toEqual([LAYER.grass, LAYER.grass_side, LAYER.dirt]);
-    expect(faces('snow')).toEqual([LAYER.snow, LAYER.snow_side, LAYER.stone]);
-    expect(faces('wood')).toEqual([LAYER.wood, LAYER.wood_side, LAYER.wood]);
-    expect(faces('stone')).toEqual([LAYER.stone, LAYER.stone, LAYER.stone]);
-    const off = (got, name) => Math.hypot(...mean(name).map((v, c) => v - got[c]));
-    for (const [name, lip, body] of [['grass_side', 'grass', 'dirt'], ['snow_side', 'snow', 'stone']]) {
-      const above = mean(name, SIZE - LIP_TEXELS), below = mean(name, 0, SIZE - LIP_TEXELS - 10); // the lip's wavy edge and its shadow lie between
-      expect(off(above, lip), `${name}'s lip`).toBeLessThan(0.3 * off(above, body));
-      expect(off(below, body), `${name}'s body`).toBeLessThan(0.3 * off(below, lip));
+  it('a trunk shows bark on its sides, as light as its wood, and its rings on both ends; every other block shows one tile all round', () => {
+    for (const [name, id] of Object.entries(BLOCK_ID)) for (const role of Object.values(FACE_ROLE)) {
+      expect(faceLayerTable[id * 3 + role], `${name}, ${role}`).toBe(name === 'wood' && role === FACE_ROLE.side ? LAYER.wood_side : id);
     }
+    expect(Math.abs(lum(mean('wood_side')) / lum(mean('wood')) - 1)).toBeLessThan(0.15);
   });
 
   it('the biome tints the natural ground and leaves alone, by the tile a face shows', () => {
     const mask = biomeTintMask(TEXTURE_LAYER_COUNT);
-    expect(Object.keys(LAYER).filter((n) => mask[LAYER[n]]).sort()).toEqual(['dirt', 'grass', 'grass_side', 'leaves', 'sand', 'snow', 'snow_side']);
+    expect(Object.keys(LAYER).filter((n) => mask[LAYER[n]]).sort()).toEqual(['dirt', 'grass', 'leaves', 'sand', 'snow']);
   });
 
   it('far off a tile keeps its colour: every level is the mean, in linear light, of the texels it covers', () => {

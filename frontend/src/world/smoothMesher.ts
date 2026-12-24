@@ -13,7 +13,7 @@
 import { CHUNK_SIZE, CHUNK_HEIGHT } from './chunkLayout.ts';
 import { skyReach } from './caveCull.ts';
 import { isOre } from './caves/ore.ts';
-import { SMOOTH_CUT, SMOOTH_WHOLE } from './smoothSurface.ts';
+import { PANE_DARK, SMOOTH_CUT, SMOOTH_WHOLE } from './smoothSurface.ts';
 import type { LandMesh } from './mesher.ts';
 
 /**
@@ -353,7 +353,7 @@ function vertexAt(s: Float32Array, type: Uint8Array, biome: Uint8Array | null, i
   // Samples sit at cell centres, so corner 0 of cell (i, j, k) is at (i + 0.5, j + 0.5, k + 0.5).
   pos[p] = i + 0.5 + px / m; pos[p + 1] = j + 0.5 + py / m; pos[p + 2] = k + 0.5 + pz / m;
   cell[p] = i; cell[p + 1] = j; cell[p + 2] = k;
-  named[at * 2] = isOre(block) ? STONE : block; // the rock ore stands in; what is seen of the ore is its own (render/ore)
+  named[at * 2] = isOre(block) ? STONE : block & ~PANE_DARK; // the rock ore stands in; what is seen of the ore is its own (render/ore)
   named[at * 2 + 1] = biome ? biome[(k + 1 + APRON) * SPAN + (i + 1 + APRON)] : 0;
   VERTEX_OF[ci] = at;
   return at;

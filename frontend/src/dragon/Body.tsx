@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { loadModel } from '../render/modelLoader.ts';
+import { wantPictures } from '../render/nearPictures.ts';
 import { GreatGlowMaterial, MobRealMaterial } from '../render/MobRealMaterial.tsx';
 import { dragonEdge } from '../render/characterStyle.ts';
 import { skyLevel } from '../render/skyLight.ts';
@@ -39,9 +40,11 @@ interface DragonBodyProps {
   holdRamp: number; onReady?: () => void;
   /** Another's body than the boss's (powers/fx/DragonSelf.tsx): its own pose each frame, in place of the fight's. */
   poses?: (dt: number, out: DragonPose) => DragonPose;
+  /** The player's own: the lens is behind it. Any other opens before that lens, as great as it is. */
+  own?: boolean;
 }
 
-export const DragonBody = React.memo(({ gltf, edgeColor, bossPhase, glowIntensity, headMatRef, holdRamp, onReady, poses }: DragonBodyProps) => {
+export const DragonBody = React.memo(({ gltf, edgeColor, bossPhase, glowIntensity, headMatRef, holdRamp, onReady, poses, own = false }: DragonBodyProps) => {
   const inst = useMemo(() => {
     const i = makeDragonInstance(gltf);
     // The meshes are drawn below as JSX so they can wear their materials; their bones stay in the copied tree.
@@ -68,6 +71,7 @@ export const DragonBody = React.memo(({ gltf, edgeColor, bossPhase, glowIntensit
   useFrame((_, frameDelta) => {
     const root = rootRef.current;
     if (!root) return;
+    wantPictures(gltf);
     const dt = worldDelta(frameDelta);
     // A dragon the lookbook holds shows its held tell (or the stagger) at a fixed point, so a frame is the same frame.
     const hold = poses ? null : lookbookDragonHold();
@@ -117,7 +121,7 @@ export const DragonBody = React.memo(({ gltf, edgeColor, bossPhase, glowIntensit
           onBeforeShadow={far}
           onUpdate={(m) => m.bind(mesh.skeleton, mesh.bindMatrix)}
         >
-          {like ? <MobRealMaterial like={like} great={boss} own={!boss} emissiveIntensity={LIT_BY_ITSELF} /> : boss ? <GreatGlowMaterial ref={fire} vertexColors toneMapped={false} /> : <meshBasicMaterial ref={fire} vertexColors toneMapped={false} />}
+          {like ? <MobRealMaterial like={like} great={!own} own={own} emissiveIntensity={LIT_BY_ITSELF} /> : own ? <meshBasicMaterial ref={fire} vertexColors toneMapped={false} /> : <GreatGlowMaterial ref={fire} vertexColors toneMapped={false} />}
         </skinnedMesh>
       ))}
     </group>

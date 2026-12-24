@@ -10,7 +10,7 @@ import { Matrix4, Quaternion, Vector3 } from 'three';
 import { ALL_CRYSTALS, FRESH, sanitize, step as stepStory, type GiantStory } from './rules.ts';
 import { CLAW_BLOWS, CRUST, CROWN_R, OWN_GOAL, begin, crystalBlows, crystalFoot, nextAct, wakeFight, type Foe } from './brain.ts';
 import {
-  BEAT, REACH, beamAt, clawDown, copyPose, fromStance, into, lean, looseAt, makePose, marksOf, over, poseOf, standAt, sweepAt, underClaw, waveAt, wrap,
+  BEAT, REACH, beamAt, boltAt, clawDown, copyPose, fromStance, into, lean, looseAt, makePose, marksOf, over, poseOf, standAt, sweepAt, underClaw, waveAt, wrap,
   type Act, type Fight, type Flat, type Mark, type Stand,
 } from './moves.ts';
 import { ARMS, BARNACLES, BELLY, CRYSTALS, EYES, footOf, heightAt, shellAt, shellPoint, shellTop } from './plan.ts';
@@ -196,7 +196,7 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
         const out = B.volley.first + i * B.volley.every;
         return [[out, () => sound('hurl', face(), 0.7, 70)] as const, [out + B.volley.fly, () => land({ ...p }, 'rock', REACH.rock, HURT.rock)] as const];
       }).sort((a, b) => a[0] - b[0]);
-      case 'storm': return f.spots.map((p, i) => [B.storm.first + i * B.storm.every, () => land({ ...p }, 'bolt', REACH.bolt, HURT.bolt)] as const);
+      case 'storm': return f.spots.map((p, i) => [boltAt(i), () => land({ ...p }, 'bolt', REACH.bolt, HURT.bolt)] as const);
       case 'beam': return [[0.05, () => sound('rune', bodyTop(), 0.5, 110)], [B.beam.warn, () => { sound('magicExplosion', bodyTop(), 0.6, 110); quake(pose, 0.8, 140); }]];
       case 'buck': return [
         [0.05, () => { sound('gateOpen', { ...at0(), y: 8 }, 0.9, 70); shudderFelt(); }],

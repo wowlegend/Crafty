@@ -1,7 +1,7 @@
 import { makeWorldNoise, vegRandom as vegRandomFor, type Noise, type Noise3 } from './worldNoise.ts';
 import { DEFAULT_WORLD_SEED, resolveWorldSeed } from './worldSeed.ts';
 import { stampHomeAnchor, stampHub } from './homeAnchor.ts';
-import { seedClimate } from './climate.ts';
+import { climateNoise, seedClimate } from './climate.ts';
 import { forgetBuilt } from './coverClear.ts';
 import { SEA_LEVEL, seaFillsCell } from './oceanProfile.ts';
 import { stampChunkRadius, blueprintHalfExtent, isDungeonChunk, roomCovered, DUNGEON_CENTRE_OFFSET, DUNGEON_FLOOR_Y, DUNGEON_CEILING_Y, DUNGEON_HALF_EXTENT } from './dungeonStamp.ts';
@@ -19,21 +19,26 @@ import { riftClothes } from '../missions/rift/site.ts';
 import { seaKeepsWhole } from '../sea/seaColumn.ts';
 import { columnSurface, aboveTreeLine } from './columnSurface.ts';
 import { cavesNear } from './caves/where.ts';
+import { FUNGUS_GLOW_M, fungusGlows } from './caves/growth.ts';
 import { carveCaves, pocketVeins, type Hollowed } from './caves/carve.ts';
-import { brightOf, lightChunk, type LitChunk } from './caves/chunkLight.ts';
+import { brightOf, isOpen, lightChunk, type LitChunk } from './caves/chunkLight.ts';
+import { wayOut } from './caves/wayOut.ts';
+import { litAgain, LANTERN } from './caves/litAgain.ts';
 import { isOre } from './caves/ore.ts';
 import { debrisColour } from './debrisColour.ts';
 import { coverTile } from './coverTile.ts';
 import { coverProps } from './coverProps.ts';
 import type { Cover } from './loadedCover.ts';
-import type { Breaker, BrokenBlock, ChunkMesh, FromLand, ToLand } from './landMessages.ts';
+import type { Breaker, BrokenBlock, ChunkNews, FromLand, ToLand } from './landMessages.ts';
+import { digest, forgetAllSent, forgetSent, forgetTrees, heldOf, holdsTrees, leaveOut } from './sentChunks.ts';
 import { withSolids } from './coverSolids.ts';
 import { cactusRecord, standingCacti, settleCactus, type CactusRecord, type CactusSpot } from './cactusSpots.ts';
 import { generateMesh } from './mesher.ts';
 import { TREE_KIND } from './treeKinds.ts';
 import { treeRecord, standingTrees, settleTree, stumpHolds, cutLayer, rootOf, withStumps, type TreeRecord } from './treeSpots.ts';
-import { packMesh, packIndices } from './chunkPayload.ts';
+import { arrayBuffers, packMesh, packIndices } from './chunkPayload.ts';
 import { groundHeight, cubeIsGround, APRON, SPAN } from './smoothMesher.ts';
+import { lanternCells } from './lanternCells.ts';
 import { chunkSurface, chunkColumns, meshSmoothChunk, slotOf, groundMask, isGround, clearGround, type Cells, type Columns, type Surface } from './smoothChunk.ts';
 import { GROUND_SMOOTH } from './groundMode.ts';
 import { CHUNK_SIZE, CHUNK_HEIGHT, CHUNK_VOLUME, CHUNK_AREA, voxelIndex, columnIndex, chunkOf } from './chunkLayout.ts';
@@ -70,10 +75,12 @@ const columnChunks = new Map<string, Columns>();
 const surfaceChunks = new Map<string, Surface>();
 // How far in a cave's air every cell is, for the chunks a cave with a mouth runs through (world/caves/carve.ts).
 const hollowChunks = new Map<string, Hollowed>();
-// Each chunk's ore as it was made, whether a dungeon's hall lies under it, where lanterns stand in it, and the light along its borders when it was last meshed (world/caves/chunkLight.ts).
+// And the chunks a mission's own cave runs through, whose mouth lets the day in as theirs does.
+const missionCaves = new Set<string>();
+// Each chunk's ore as it was made, whether a dungeon's hall lies under it, where lanterns shine in it, and the light along its borders when it was last meshed (world/caves/chunkLight.ts).
 const oreChunks = new Map<string, readonly number[]>();
 const hallChunks = new Set<string>();
-const lanternChunks = new Map<string, Set<number>>();
+const lanterns = lanternCells();
 const lightChunks = new Map<string, number[]>();
 /** Neighbours whose light an edit changed, to be meshed again with it. */
 const relit = new Map<string, At>();
@@ -82,11 +89,6 @@ const loadedKeys = new Set<string>();
 // Every mesh posted after it holds that edit and every earlier one, since messages are handled in order; the main thread
 // retires a placed cell's stand-in collider only on a mesh of its chunk stamped at or past the cell's seq.
 let lastEditSeq = 0;
-// What the game holds of each chunk it was sent: its cover's digests, and whether its trees are the ones it has. A re-mesh
-// leaves out what an edit did not touch (world/chunkStreamer.ts keepUnchanged puts back the ones that stand), so the game
-// rebuilds no grass, no tree and no tree collider for them.
-const coverHeld = new Map<string, { tile: number; props: number }>();
-const treesHeld = new Set<string>();
 
 // The world's seed: the noise and the vegetation hash both derive from it. Vegetation hashes the world column rather
 // than drawing Math.random(), so the same seed regenerates the same world in any chunk order.
@@ -99,11 +101,12 @@ function vegRandom(worldX: number, worldZ: number, salt: number) {
 // the world it was made in). A world load re-seeds first and then reads its own edits in (load_modifications).
 function seedWorld(seed?: number) {
   worldSeed = resolveWorldSeed(seed);
-  ({ noise2D, noise3D } = makeWorldNoise(worldSeed));
   seedClimate(worldSeed); // where the landmarks stand (world/landmarkGround.ts)
+  noise2D = climateNoise(); // one noise for both: where the sea and the missions lie is kept by which noise it is, and takes long to find
+  ({ noise3D } = makeWorldNoise(worldSeed));
   forgetBuilt();
   chunkModifications.clear();
-  lanternChunks.clear();
+  lanterns.clear();
   chunks.clear();
   biomeChunks.clear();
   treeChunks.clear();
@@ -113,29 +116,25 @@ function seedWorld(seed?: number) {
 }
 
 function clearDerived() {
-  coverHeld.clear();
-  treesHeld.clear();
+  forgetAllSent();
   groundChunks.clear();
   columnChunks.clear();
   hollowChunks.clear();
   oreChunks.clear();
   hallChunks.clear();
+  missionCaves.clear();
   lightChunks.clear();
 }
 
 const tell = (message: FromLand, buffers: Transferable[] = []) => (self as unknown as Worker).postMessage(message, buffers);
 
-/** An edit kept for whenever its chunk is made. */
-function keepEdit(key: string, index: number, blockType: number) {
+/** An edit kept for whenever its chunk is made. A lantern's light `waits`, as it was. */
+function keepEdit(key: string, index: number, blockType: number, waits = false) {
   let edits = chunkModifications.get(key);
   if (!edits) chunkModifications.set(key, edits = new Map());
   edits.set(index, blockType);
-  const lanterns = lanternChunks.get(key);
-  if (blockType !== LANTERN) lanterns?.delete(index);
-  else if (lanterns) lanterns.add(index);
-  else lanternChunks.set(key, new Set([index]));
+  lanterns.put(key, index, blockType, waits);
 }
-const LANTERN = 16;
 
 self.onmessage = function({ data: { type, payload } }: MessageEvent<ToLand>) {
 
@@ -228,15 +227,17 @@ self.onmessage = function({ data: { type, payload } }: MessageEvent<ToLand>) {
   else if (type === 'light_at') {
     const { cx, cz, x, y, z } = payload, known = smoothGround && loadedKeys.has(`${cx}_${cz}`) && y >= 0;
     const { at, letIn } = known ? litRound(cx, cz) : { at: [], letIn: null };
-    tell({ type: 'light_is', payload: { bright: known ? brightOf(at, letIn, x, y, z) : 1 } });
+    const bright = known ? brightOf(at, letIn, x, y, z) : 1;
+    const out = bright < 1 ? wayOut(airNow(), surfaceTopAt, [cx * CHUNK_SIZE + Math.floor(x), Math.floor(y), cz * CHUNK_SIZE + Math.floor(z)]) : null;
+    tell({ type: 'light_is', payload: { bright, out: out && { x: out[0] + 0.5, y: out[1] + 0.5, z: out[2] + 0.5 } } });
   }
   // Cells a friend changed (net/worldSync.ts), wherever they are: every one is kept for when its chunk loads, and only a
   // chunk drawn now is written and meshed again.
   else if (type === 'friend_edits') {
-    const drawn = new Map<string, At>(), seams = new Map<string, At>();
+    const { waits } = payload, drawn = new Map<string, At>(), seams = new Map<string, At>();
     // Null puts a cell back as it was made, which only making its chunk again can tell. A chunk beside it drew its edge
     // round what the cell held, so it is meshed again too.
-    const remade = new Set<string>();
+    const remade = new Set<string>(), were: [cx: number, cz: number, index: number, was: number, grew: boolean][] = [];
     for (const [x, , z, blockType] of payload.cells) if (blockType === null) remade.add(`${chunkOf(x)}_${chunkOf(z)}`);
     for (const [x, y, z, blockType] of payload.cells) {
       const cx = chunkOf(x), cz = chunkOf(z);
@@ -244,16 +245,20 @@ self.onmessage = function({ data: { type, payload } }: MessageEvent<ToLand>) {
       const key = `${cx}_${cz}`;
       const blocks = remade.has(key) ? null : chunks.get(key);
       const index = getIndex(lx, y, lz);
-      if (remade.has(key) && chunks.has(key)) for (const [ncx, ncz] of seamNeighbours(cx, cz, lx, lz)) seams.set(`${ncx}_${ncz}`, [ncx, ncz]);
-      if (blockType === null) { chunkModifications.get(key)?.delete(index); lanternChunks.get(key)?.delete(index); }
+      if (remade.has(key) && chunks.has(key)) {
+        const ground = groundChunks.get(key);
+        were.push([cx, cz, index, chunkBlocks(cx, cz, key)[index], !!ground && !!isGround(ground, index)]);
+        for (const [ncx, ncz] of seamNeighbours(cx, cz, lx, lz)) seams.set(`${ncx}_${ncz}`, [ncx, ncz]);
+      }
+      if (blockType === null) { chunkModifications.get(key)?.delete(index); lanterns.put(key, index, null, waits); }
       else if (blocks) {
         const was = blocks[index];
-        const groundChanged = writeVoxel(cx, cz, lx, lz, blocks, index, blockType);
+        const groundChanged = writeVoxel(cx, cz, lx, lz, blocks, index, blockType, waits);
         if (blockType === 0 && was !== 0) tell({ type: 'block_broken', payload: { ...brokenBlock(cx, cz, lx, y, lz, was), source: 'friend' } });
         drawn.set(key, [cx, cz]);
         if (groundChanged) for (const [ncx, ncz] of seamNeighbours(cx, cz, lx, lz)) drawn.set(`${ncx}_${ncz}`, [ncx, ncz]);
       } else {
-        keepEdit(key, index, blockType);
+        keepEdit(key, index, blockType, waits);
       }
     }
     for (const key of remade) {
@@ -264,9 +269,26 @@ self.onmessage = function({ data: { type, payload } }: MessageEvent<ToLand>) {
       forgetSent(key);
       drawn.set(key, [cx, cz]);
     }
+    for (const [cx, cz, index, was, grew] of were) {
+      const key = `${cx}_${cz}`, now = chunkBlocks(cx, cz, key)[index], ground = groundChunks.get(key);
+      if (ground) lightMoved(cx, cz, index, was, now, grew || !!isGround(ground, index), waits);
+    }
     settleGrown('friend');
     for (const [key, at] of seams) if (!drawn.has(key)) drawn.set(key, at);
     for (const [key, [cx, cz]] of drawn) if (smoothGround ? loadedKeys.has(key) : chunks.has(key) || remade.has(key)) postChunkMesh(cx, cz, key);
+    relight(drawn.keys());
+  }
+  // The light of these cells is now as they stand.
+  else if (type === 'lanterns') {
+    const drawn = new Map<string, At>();
+    for (const [x, y, z] of payload.cells) {
+      const cx = chunkOf(x), cz = chunkOf(z), key = `${cx}_${cz}`, lx = x - cx * CHUNK_SIZE, lz = z - cz * CHUNK_SIZE, index = getIndex(lx, y, lz);
+      lanterns.light(key, index, chunkModifications.get(key)?.get(index));
+      if (!(smoothGround ? loadedKeys : chunks).has(key)) continue;
+      drawn.set(key, [cx, cz]);
+      if (smoothGround) lightMoved(cx, cz, index, LANTERN, LANTERN, false);
+    }
+    for (const [key, [cx, cz]] of drawn) postChunkMesh(cx, cz, key);
     relight(drawn.keys());
   }
   else if (type === 'unload') {
@@ -286,7 +308,7 @@ self.onmessage = function({ data: { type, payload } }: MessageEvent<ToLand>) {
     if ('seed' in payload) seedWorld(payload.seed);
     settleLand(payload.ring ?? ringSpot(), payload.shut ?? []);
     chunkModifications.clear();
-    lanternChunks.clear();
+    lanterns.clear();
     chunks.clear();
     biomeChunks.clear(); // same lockstep as the delete above
     treeChunks.clear();
@@ -319,6 +341,7 @@ function dropChunk(key: string) {
   hollowChunks.delete(key);
   oreChunks.delete(key);
   hallChunks.delete(key);
+  missionCaves.delete(key);
   lightChunks.delete(key);
 }
 
@@ -338,12 +361,6 @@ function chunkBlocks(cx: number, cz: number, key: string) {
   return blocks;
 }
 
-/** Drops the record of what the game holds of a chunk, so its next mesh carries everything. */
-function forgetSent(key: string) {
-  coverHeld.delete(key);
-  treesHeld.delete(key);
-}
-
 /**
  * What a cell gives the smooth ground of every chunk that reads it: 0 where it is air to the field (air, water, a cube
  * standing on the ground or buried deep), else its kind and block. Two cells that read the same draw the same surface.
@@ -354,22 +371,28 @@ function groundCode(ground: Uint8Array, topY: number, blocks: Uint8Array, index:
   return cubeIsGround(b, Math.floor(index / CHUNK_AREA), topY) ? 512 + b : 0;
 }
 
-const shines = (block: number) => isOre(block) || block === LANTERN;
-const GLOW_M = 11, ROUND: readonly At[] = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
+/** Whether ore the land grew is at a cell of the world. */
+function growsOre(x: number, y: number, z: number) {
+  const cx = chunkOf(x), cz = chunkOf(z), key = `${cx}_${cz}`, index = getIndex(x - cx * CHUNK_SIZE, y, z - cz * CHUNK_SIZE), ground = groundChunks.get(key);
+  return y >= 0 && y < CHUNK_HEIGHT && !!ground && isOre(chunks.get(key)?.[index] ?? 0) && !!isGround(ground, index);
+}
+/** A cell of the chunk went from `was` to `now` (caves/litAgain.ts): the chunks whose walls lose a light by it, or get one, are meshed again. A lantern's
+ *  light that `waits` moves in its turn. */
+function lightMoved(cx: number, cz: number, index: number, was: number, now: number, grew: boolean, waits = false) {
+  const x = index % CHUNK_SIZE, z = Math.floor(index / CHUNK_SIZE) % CHUNK_SIZE, oreAt = (ox: number, y: number, oz: number) => growsOre(cx * CHUNK_SIZE + ox, y, cz * CHUNK_SIZE + oz);
+  for (const [dx, dz] of litAgain(x, Math.floor(index / CHUNK_AREA), z, was, now, grew, waits, oreAt)) relit.set(`${cx + dx}_${cz + dz}`, [cx + dx, cz + dz]);
+}
 /** One voxel edit: written, and kept in the chunk's edit table. Answers whether the smooth ground there changed, which a
  *  neighbour across a seam has to be meshed again for: a block set on the ground, or a tree felled, changes none. */
-function writeVoxel(cx: number, cz: number, x: number, z: number, blocks: Uint8Array, index: number, blockType: number) {
+function writeVoxel(cx: number, cz: number, x: number, z: number, blocks: Uint8Array, index: number, blockType: number, waits = false) {
   const key = `${cx}_${cz}`;
   const ground = groundChunks.get(key), topY = ground ? surfaceOf(cx, cz).topY[columnIndex(x, z)] : 0;
   const before = ground ? groundCode(ground, topY, blocks, index) : 0;
-  // What shone there no longer does, or something new does: on the walls of every chunk it reaches.
-  if (ground && (shines(blocks[index]) || shines(blockType))) for (const [dx, dz] of ROUND) {
-    if (x + 16 * -dx < CHUNK_SIZE + GLOW_M && x + 16 * -dx >= -GLOW_M && z + 16 * -dz < CHUNK_SIZE + GLOW_M && z + 16 * -dz >= -GLOW_M) relit.set(`${cx + dx}_${cz + dz}`, [cx + dx, cz + dz]);
-  }
+  if (ground) lightMoved(cx, cz, index, blocks[index], blockType, !!isGround(ground, index), waits);
   blocks[index] = blockType;
   if (ground) clearGround(ground, index);
-  keepEdit(key, index, blockType);
-  for (const rec of treeChunks.get(key) ?? []) if (rootOf(rec) === index || rec.cells.includes(index)) { treesHeld.delete(key); touchedTrees.set(rec, { cx, cz, key }); }
+  keepEdit(key, index, blockType, waits);
+  for (const rec of treeChunks.get(key) ?? []) if (rootOf(rec) === index || rec.cells.includes(index)) { forgetTrees(key); touchedTrees.set(rec, { cx, cz, key }); }
   for (const rec of cactusChunks.get(key) ?? []) if (rec.x === x && rec.z === z) touchedCacti.set(rec, { cx, cz, key });
   return !!ground && groundCode(ground, topY, blocks, index) !== before;
 }
@@ -419,25 +442,25 @@ function postChunkMesh(cx: number, cz: number, key: string) {
   const { drawn: treeless, spots: trees, shape: trunks } = standingTrees(all, treeChunks.get(key), {
     originX: cx * CHUNK_SIZE, originZ: cz * CHUNK_SIZE, footY: (rec) => treeFootY(cx, cz, key, rec), edits: chunkModifications.get(key), scratch: treeScratch,
   });
-  const { spots: cacti, drawn: blocks, shape } = standingCacti(all, smoothGround ? cactusChunks.get(key) : null, treeless, trunks);
+  const { spots: cacti, drawn, shape } = standingCacti(all, smoothGround ? cactusChunks.get(key) : null, treeless, trunks), blocks = lanterns.drawn(drawn, key);
   const ground = smoothGround ? groundChunks.get(key) : undefined;
   const meshData = ground ? smoothChunkMesh(cx, cz, key, blocks, ground) : generateMesh(cx, cz, blocks, biomeChunks.get(key));
   const cover = chunkCover(cx, cz, key, blocks, cacti);
-  const payload: ChunkMesh = { cx, cz, ...packMesh(meshData), editSeq: lastEditSeq, kept: [], ores: (meshData as { ores?: Float32Array }).ores };
-  const held = coverHeld.get(key);
+  const mesh = packMesh(meshData), { ores } = meshData as { ores?: Float32Array };
+  const payload: ChunkNews = { cx, cz, ...mesh, editSeq: lastEditSeq, kept: [], ores };
+  const held = heldOf(key);
   // What of the cover is solid (a boulder, a log) stands in the trees' trimesh, so a dug tuft alone rebuilds no collider.
-  const props = cover ? arraysDigest([cover.props.data]) : 0;
-  const tile = cover ? arraysDigest([cover.tile.height, cover.tile.shape, cover.tile.tip, cover.tile.root, cover.tile.mat, cover.tile.wild]) : 0;
+  const props = cover ? digest([cover.props.data]) : 0;
+  const tile = cover ? digest([cover.tile.height, cover.tile.shape, cover.tile.tip, cover.tile.root, cover.tile.mat, cover.tile.wild]) : 0;
   if (!held || held.tile !== tile || held.props !== props) payload.cover = cover; else payload.kept.push('cover');
-  if (treesHeld.has(key)) payload.kept.push('trees'); else payload.trees = trees;
-  if (treesHeld.has(key) && held?.props === props) payload.kept.push('treeShape');
+  if (holdsTrees(key)) payload.kept.push('trees'); else payload.trees = trees;
+  if (holdsTrees(key) && held?.props === props) payload.kept.push('treeShape');
   else {
     const grown = withStumps(shape ? generateMesh(cx, cz, shape, biomeChunks.get(key)) : null, trees, cx, cz);
     const treeShape = cover ? withSolids(grown, cover.props, cx, cz) : grown;
     payload.treeShape = treeShape ? { positions: treeShape.positions, indices: packIndices(treeShape.indices, treeShape.positions.length / 3) } : null;
   }
-  coverHeld.set(key, { tile, props });
-  treesHeld.add(key);
+  leaveOut(payload, key, mesh, { tile, props });
   tell({ type: 'chunk_mesh', payload }, arrayBuffers(payload));
 }
 
@@ -449,27 +472,6 @@ function relight(done: Iterable<string>) {
     relit.clear();
     for (const [key, [cx, cz]] of waiting) if (!fresh.has(key)) { fresh.add(key); remeshIfLoaded(cx, cz); }
   }
-}
-
-/** Every typed array's buffer in a message, to hand over rather than copy. */
-function arrayBuffers(value: unknown, out: ArrayBuffer[] = []) {
-  if (ArrayBuffer.isView(value)) out.push(value.buffer as ArrayBuffer);
-  else if (value && typeof value === 'object') for (const v of Object.values(value)) arrayBuffers(v, out);
-  return out;
-}
-
-/** 53 bits that tell one set of arrays from another: two 32-bit hashes over their bytes, joined. */
-function arraysDigest(arrays: readonly ArrayBufferView[]) {
-  let a = 0x811c9dc5, b = 0x9e3779b9;
-  for (const arr of arrays) {
-    const words = new Uint32Array(arr.buffer, arr.byteOffset, arr.byteLength >> 2);
-    a ^= words.length;
-    for (let i = 0; i < words.length; i++) {
-      a = Math.imul(a ^ words[i], 0x01000193); a ^= a >>> 15;
-      b = Math.imul(b ^ words[i], 0x85ebca6b); b ^= b >>> 13;
-    }
-  }
-  return (a >>> 0) * 0x200000 + (b >>> 11);
 }
 
 /** Where a tree's model stands: on the cube ground, the top of the cell under its trunk; on the smooth ground, the
@@ -486,7 +488,7 @@ function chunkCover(cx: number, cz: number, key: string, blocks: Uint8Array, cac
   const ground = groundChunks.get(key);
   if (!smoothGround || !ground) return null;
   const columns = columnsOf(cx, cz, key);
-  const tile = coverTile({ cx, cz, noise2D, columns, blocks, ground });
+  const tile = coverTile({ cx, cz, noise2D, columns, blocks, ground, cave: hollowChunks.get(key) });
   const props = coverProps({ cx, cz, noise2D, columns, blocks, tile, trees: treeChunks.get(key), cacti, edits: chunkModifications.get(key) });
   const { site: _, ...sent } = tile; // what the things were placed by stays here
   return { tile: sent, props };
@@ -497,7 +499,7 @@ function litRound(cx: number, cz: number, own = chunkBlocks(cx, cz, `${cx}_${cz}
   const at: LitChunk[] = [];
   for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
     const key = `${cx + dx}_${cz + dz}`;
-    at.push({ blocks: dx === 0 && dz === 0 ? own : chunkBlocks(cx + dx, cz + dz, key), ground: groundChunks.get(key), topY: surfaceOf(cx + dx, cz + dz).topY, ore: oreChunks.get(key) ?? [], lanterns: lanternChunks.get(key) ?? [], hall: hallChunks.has(key), opened: hollowChunks.has(key) || chunkModifications.has(key) });
+    at.push({ blocks: dx === 0 && dz === 0 ? own : chunkBlocks(cx + dx, cz + dz, key), ground: groundChunks.get(key), topY: surfaceOf(cx + dx, cz + dz).topY, ore: oreChunks.get(key) ?? [], lanterns: lanterns.of(key), hall: hallChunks.has(key), opened: hollowChunks.has(key) || missionCaves.has(key) || chunkModifications.has(key) });
   }
   const over = missionsOver(noise2D, landBeforeMissions(noise2D), (cx - 1) * CHUNK_SIZE, (cz - 1) * CHUNK_SIZE, CHUNK_SIZE * 3);
   return { at, letIn: over && ((x: number, z: number) => over(cx * CHUNK_SIZE + x, cz * CHUNK_SIZE + z)) };
@@ -521,7 +523,7 @@ function smoothChunkMesh(cx: number, cz: number, key: string, blocks: Uint8Array
   });
   // The light under the ground, and the ore in its walls.
   const { at, letIn } = litRound(cx, cz, blocks);
-  const { sides, ores } = lightChunk(mesh, at, letIn, field, height);
+  const { sides, ores } = lightChunk(mesh, at, letIn, field, height, (stands) => fungusGlows(cavesNear(noise2D, (cx + 0.5) * CHUNK_SIZE, (cz + 0.5) * CHUNK_SIZE, CHUNK_SIZE / 2 + FUNGUS_GLOW_M), cx, cz, stands));
   const was = lightChunks.get(key);
   if (was) for (let slot = 0; slot < 9; slot++) if (was[slot] !== sides[slot]) relit.set(`${cx + (slot % 3) - 1}_${cz + Math.floor(slot / 3) - 1}`, [cx + (slot % 3) - 1, cz + Math.floor(slot / 3) - 1]);
   lightChunks.set(key, sides);
@@ -623,6 +625,16 @@ function initDungeonBlueprint() {
 function surfaceTopAt(x: number, z: number) {
   const cx = chunkOf(x), cz = chunkOf(z);
   return surfaceOf(cx, cz).topY[columnIndex(x - cx * CHUNK_SIZE, z - cz * CHUNK_SIZE)];
+}
+
+/** Whether a world cell is air or water, in the chunks made so far; none of the rest is. For one question: it keeps the chunk it was last asked of. */
+function airNow() {
+  let atX = NaN, atZ = NaN, blocks: Uint8Array | undefined;
+  return (x: number, y: number, z: number) => {
+    const cx = chunkOf(x), cz = chunkOf(z);
+    if (cx !== atX || cz !== atZ) { atX = cx; atZ = cz; blocks = chunks.get(`${cx}_${cz}`); }
+    return y >= 0 && y < CHUNK_HEIGHT && !!blocks && isOpen(blocks[getIndex(x - cx * CHUNK_SIZE, y, z - cz * CHUNK_SIZE)]);
+  };
 }
 
 /** Writes the dungeons; with `terrainPass`, clears each cell written there too, so a wall that matches the rock it
@@ -852,7 +864,7 @@ function generateChunkData(cx: number, cz: number) {
   //     timing/constraints as stampHomeAnchor (after foliage, before player-mod replay). NO-RE-MESH.
   stampHub(blocks, cx, cz);
   // 5d. The missions' places (missions/stamp.ts), over whatever grew there and under the player's own edits.
-  stampMissions(blocks, cx, cz, terrainPass, noise2D, landAt);
+  if (stampMissions(blocks, cx, cz, terrainPass, noise2D, landAt)) missionCaves.add(`${cx}_${cz}`);
 
   // Natural ground is what the terrain pass left and nothing after it touched; an edit below takes its cell from it.
   const ground = terrainPass ? groundMask(blocks, terrainPass, terrainCells) : null;

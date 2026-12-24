@@ -42,6 +42,14 @@ html[data-shot] body[data-shot-title]::after {
 .curtain path { fill: #FFD98A; animation: curtain-arc 900ms ease-out both, curtain-glow 3s ease-in-out 3.4s infinite; }
 [data-calm] .curtain path { animation: none; }
 .curtain > span { position: absolute; bottom: 5vh; left: 20px; right: 20px; animation: shot-title 700ms ease-out both; }
+/* The opening as it was filmed (night/recorded), over the waking painting and the curtain. */
+.recorded { position: fixed; inset: 0; z-index: 55; background: #000; visibility: hidden; pointer-events: none; }
+.recorded[data-seen] { visibility: visible; }
+.recorded > video { width: 100%; height: 100%; object-fit: cover; }
+.recorded::after, .recorded > span { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 16vh; }
+.recorded::after { background: linear-gradient(transparent, #000 44%); }
+.recorded > span { z-index: 1; display: grid; place-content: center; text-align: center; padding: 0 20px; text-wrap: balance;
+  font-family: theme('fontFamily.display'); font-weight: 600; font-size: clamp(19px, min(5.4vh, 4.6vw), 52px); line-height: 1.25; letter-spacing: 0.05em; color: #FFE2A0; will-change: opacity; }
 @keyframes curtain-arc { from { opacity: 0; } }
 @keyframes curtain-glow { 50% { opacity: 0.6; } }
 @keyframes shot-title { from { opacity: 0; letter-spacing: 0.22em; } }

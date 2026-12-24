@@ -1,0 +1,43 @@
+// bodyLight.ts: how light falls on somebody. Beside three's own, a body baked with `_matter` (scripts/art/sculpt/bake.py) says at each corner what
+// of it is skin, cloth and hair. Light goes in through skin and comes out red a little further round, so a cheek turns into its shade
+// through a blush and not at a line; cloth has a nap that catches it at the edges; and a lock of hair shines in a streak across its strands.
+import { PhysicalLightingModel, type NodeBuilder } from 'three/webgpu';
+import { attribute, dFdx, dFdy, diffuseColor, float, max, normalView, positionView, positionViewDirection, uv, vec3 } from 'three/tsl';
+import type { Vec3 } from '../types/nodes.ts';
+
+const LAMBERT = 1 / Math.PI;
+/** How far round light bleeds under skin: red goes three times as far as green. */
+const BLEED = vec3(0.42, 0.13, 0.06);
+interface Lit { directDiffuse: Vec3; directSpecular: Vec3; indirectDiffuse: Vec3 }
+
+const alive = (builder: NodeBuilder) => !!(builder as unknown as { geometry?: { hasAttribute(n: string): boolean } }).geometry?.hasAttribute('_matter');
+const matter = () => attribute<'vec4'>('_matter', 'vec4').toVarying('vMatter');
+/** The way a lock runs: where its picture goes up. */
+function strand(): Vec3 {
+  const p = positionView, t = uv(), x = dFdx(p), y = dFdy(p);
+  return x.mul(dFdy(t.y)).sub(y.mul(dFdx(t.y))).add(vec3(1e-7, 0, 0)).normalize() as unknown as Vec3;
+}
+
+export class BodyLight extends PhysicalLightingModel {
+  override direct(input: Parameters<PhysicalLightingModel['direct']>[0], builder: NodeBuilder) {
+    super.direct(input, builder);
+    if (!alive(builder)) return;
+    const { lightDirection, lightColor, reflectedLight } = input as unknown as { lightDirection: Vec3; lightColor: Vec3; reflectedLight: Lit };
+    const m = matter(), nl = normalView.dot(lightDirection), lit = nl.clamp();
+    const bled = nl.add(BLEED).div(BLEED.add(1)).clamp().sub(lit).max(0);
+    const edge = float(1).sub(normalView.dot(positionViewDirection).clamp());
+    const nap = edge.mul(edge).mul(edge).mul(nl.mul(0.5).add(0.5).clamp()).mul(0.55);
+    const colour = diffuseColor.rgb.mul(lightColor).mul(LAMBERT);
+    reflectedLight.directDiffuse.addAssign(colour.mul(bled.mul(m.x).add(nap.mul(m.y))));
+    const h = lightDirection.add(positionViewDirection).normalize(), along = strand().dot(h), across = max(float(1).sub(along.mul(along)), 0);
+    const streak = across.pow(26).mul(0.10).mul(lit.mul(0.8).add(0.2)).mul(m.z);
+    reflectedLight.directSpecular.addAssign(lightColor.mul(diffuseColor.rgb.mul(1.6).add(0.10)).mul(streak));
+  }
+
+  override indirect(builder: NodeBuilder) {
+    super.indirect(builder);
+    if (!alive(builder)) return;
+    const { reflectedLight } = (builder as unknown as { context: { reflectedLight: Lit } }).context, skin = matter().x;
+    reflectedLight.indirectDiffuse.mulAssign(vec3(1).add(vec3(0.26, 0.07, 0.02).mul(skin)));
+  }
+}

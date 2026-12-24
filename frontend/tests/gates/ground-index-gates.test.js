@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { createGroundIndex } from '../../src/world/groundIndex.js';
+import { keepUnchanged } from '../../src/world/chunkStreamer.ts';
 import { createPlacedCellColliders, createEditSeq } from '../../src/world/placedCellColliders.js';
 import { generateMesh } from '../../src/world/mesher.js';
 import { floorInColumn, columnFaces } from '../../src/game/mobFloor.js';
@@ -47,13 +48,14 @@ function twoGrounds(ground) {
   /** Lands every mesh the worker has posted; returns how many. */
   const land = () => {
     const landed = posted.splice(0).filter((m) => m.type === 'chunk_mesh').map((m) => m.payload);
-    for (const p of landed) {
+    for (const news of landed) {
+      const p = keepUnchanged(news, meshes.get(`${news.cx}_${news.cz}`)?.whole);
       drop(p.cx, p.cz);
       const body = world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(p.cx * CHUNK_SIZE, 0, p.cz * CHUNK_SIZE));
       const parts = [p, p.treeShape].filter((m) => m?.indices.length);
       for (const m of parts) { const c = world.createCollider(RAPIER.ColliderDesc.trimesh(m.positions, m.indices), body); if (m !== p) trees.add(c); }
       bodies.set(`${p.cx}_${p.cz}`, body);
-      meshes.set(`${p.cx}_${p.cz}`, { cx: p.cx, cz: p.cz, parts });
+      meshes.set(`${p.cx}_${p.cz}`, { cx: p.cx, cz: p.cz, parts, whole: p });
       index.setChunk(p.cx, p.cz, p);
     }
     world.step();

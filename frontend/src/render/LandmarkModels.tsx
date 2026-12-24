@@ -17,6 +17,7 @@ import type { Triple } from '../types/place.ts';
 import type { GameState } from '../store/gameState.ts';
 import { modelCollider, bodyInStone } from '../world/structureColliders.ts';
 import { me } from '../net/players.ts';
+import { worldHears } from '../net/role.ts';
 import { createPlaceNodeMaterial } from './placeNodeMaterial.ts';
 import { lairStands } from './lair/Lair.ts';
 import { isRuin, leavesFromAfar, ruinShape, ruinsHere, type RuinHere } from './trees/ruinsHere.ts';
@@ -153,7 +154,7 @@ export default function LandmarkModels() {
     let stars = 0;
     // The next shrine still dark is what the player is led to: it stands on the skyline however far, its light awake by day.
     const lit: readonly string[] = litShrines || [];
-    const next = nearestShrine(p.x, p.z, GUIDE_CHUNKS, lit.length ? (k) => lit.includes(k) : null);
+    const next = worldHears('night.holdShrine') && nearestShrine(p.x, p.z, GUIDE_CHUNKS, lit.length ? (k) => lit.includes(k) : null);
     const guide = next ? `${next.cx}_${next.cz}` : null;
     for (const m of landmarksInSight(p.x, p.z, lit, guide)) {
       m.guide = m.key === guide;

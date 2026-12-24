@@ -1,6 +1,7 @@
 // mesher.ts: the cubes of a chunk as few faces: neighbouring faces that look the same are one quad (greedy meshing). What has to be
 // the same is the merge key (faceKey); a merged quad is four unindexed corners and two triangles, in transferable arrays, wound
 // counter-clockwise from outside on all six sides, because the ground is drawn from the front only.
+import { PANE_DARK, UNLIT } from './smoothSurface.ts';
 import { cornerAO } from './vertexAO.ts';
 import { CHUNK_SIZE, CHUNK_HEIGHT, CHUNK_AREA, voxelIndex } from './chunkLayout.ts';
 
@@ -8,7 +9,7 @@ import { CHUNK_SIZE, CHUNK_HEIGHT, CHUNK_AREA, voxelIndex } from './chunkLayout.
 export interface LandMesh {
   positions: Float32Array;
   normals: Float32Array;
-  /** r: the block; g: the biome; b: 1 on smooth ground, 0 on a block's face. */
+  /** r: the block; g: the biome; b: the marks of smoothSurface.ts, 0 on a block's face. */
   colors: Float32Array;
   uvs: Float32Array;
   /** Each vertex's open sky, 0 to 3. */
@@ -265,7 +266,6 @@ export function generateMesh(cx: number, cz: number, blocks: Uint8Array, biomeId
 
           // The quad's four corners, counter-clockwise from outside (CORNER_ENDS), all in the plane d = q + 1. Each corner's light
           // (aAO, 0..3) is read out of the key: every cell the quad covers has the same four.
-          // which is what keeps the shader's guards deleted).
           const ends = CORNER_ENDS[d][dirFlag - 1];
           const plane = q + 1;
           for (let k = 0; k < 4; k++) {
@@ -288,14 +288,14 @@ export function generateMesh(cx: number, cz: number, blocks: Uint8Array, biomeId
           for (let k = 0; k < 4; k++) {
             const p = (vb + k) * 3;
             nrmBuf[p] = normal[n]; nrmBuf[p + 1] = normal[n + 1]; nrmBuf[p + 2] = normal[n + 2];
-            // color.r: the block. color.g: its biome, out of the key. color.b: 0, a block's face; smooth ground writes 1
-            // (world/smoothSurface.ts). The texture layer is the shader's to work out from the normal (world/materialGrammar.ts).
-            colBuf[p] = blockType; colBuf[p + 1] = biomeId; colBuf[p + 2] = 0;
+            // color.r: the block. color.g: its biome, out of the key. color.b: 0, a block's face, or UNLIT, a dark lantern's; smooth ground
+            // writes more (world/smoothSurface.ts). The texture layer is the shader's to work out from the normal (world/materialGrammar.ts).
+            colBuf[p] = blockType & ~PANE_DARK; colBuf[p + 1] = biomeId; colBuf[p + 2] = blockType & PANE_DARK ? UNLIT : 0;
           }
 
           // Texture coordinates in blocks. The first edge, c0 to c1, runs along h on +Y and along w on the other five sides, so
           // which of u and v it feeds goes with the side; the wrong way round is stretched wherever a quad is not square. On the four
-          // sides v also rises with the world, so that a tile's top rows (a turf's lip) sit at each block's top.
+          // sides v also rises with the world, so that a tile stands upright on its block.
           const t = vb * 2;
           if (d === 1 && dirFlag === 1) {
             // +Y: c0->c1 spans h, c0->c3 spans w

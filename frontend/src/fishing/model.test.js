@@ -1,5 +1,5 @@
 import { Vector3 } from 'three';
-import { BONES, STEP, poseSpine, skinGeometry, wrapSkin, headGeometry } from './serpent.ts';
+import { BONES, STEP, poseSpine, skinGeometry, wrapSkin } from './serpent.ts';
 import { takeBait } from './fish.js';
 import { describe, it, expect } from 'vitest';
 import { FISH } from './fish.js';
@@ -15,7 +15,7 @@ describe('every fish has a body that can be drawn', () => {
     expect(g.boundingBox.max.z - g.boundingBox.min.z).toBeGreaterThan(0.9);
     // The skin faces out: the rings' normals point away from the spine.
     let out = 0, all = 0;
-    for (let i = 14 * 4; i < 14 * 14; i++) { all++; if (p.getX(i) * n.getX(i) + p.getY(i) * n.getY(i) > 0) out++; }
+    for (let i = 28 * 12; i < 28 * 46; i++) { all++; if (p.getX(i) * n.getX(i) + p.getY(i) * n.getY(i) > 0) out++; }
     expect(out / all).toBeGreaterThan(0.9);
   });
 });
@@ -27,13 +27,11 @@ describe('the Tidewyrm', () => {
     const g = skinGeometry();
     for (const rear of [0, 0.4, 1]) for (let time = 0; time < 6; time += 0.7) {
       poseSpine(spine, { ...at, rear, time });
-      wrapSkin(g, spine);
+      wrapSkin(g, spine, at.dx, at.dz, time);
       expect(g.getAttribute('position').array.every(Number.isFinite)).toBe(true);
       for (let i = 1; i < BONES; i++) expect(spine[i].distanceTo(spine[i - 1])).toBeLessThan(STEP * 4);
       if (rear === 1) expect(spine[0].y - at.face).toBeGreaterThan(8);
     }
-    const h = headGeometry();
-    for (const part of [h.skull, h.eyes, h.jaw]) expect(part.getAttribute('position').count).toBeGreaterThan(100);
   });
   it('takes a hook only in the deep', () => {
     expect(takeBait({ depth: 5 }, () => 0.06).monster).toBeUndefined();

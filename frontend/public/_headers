@@ -5,3 +5,7 @@
   Cache-Control: public, max-age=2592000
 /music/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=2592000
+# The game's old address asks here whether to send its players on (src/game/newHome.ts).
+/home.json
+  Access-Control-Allow-Origin: *
+  Cache-Control: no-store

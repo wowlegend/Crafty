@@ -984,6 +984,18 @@ describe('the respawn after a death rises at the lit light nearest the fall', ()
       expect(r.deepest, `the capsule reached into solid after the respawn ${JSON.stringify(r)}`).toBeLessThanOrEqual(TOL);
     });
   }
+  for (const [light, lit] of [['a lantern', { lanterns: [LANTERN] }], ['a lit shrine', { litShrines: ['-1_0'] }]]) {
+    it(`${light} under rock that hangs in the sky: the rise is on the land beside it, not on the rock`, () => {
+      standPlayer(60);
+      act(() => { useGameStore.setState({ hearthLit: false, ...lit, getMobGroundLevel: () => 98, getMobFloor: (x, z, feet) => (feet < 90 ? LAND_TOP : 98) }); });
+      act(() => { useGameStore.setState({ isAlive: false }); });
+      for (let i = 0; i < 10; i++) frame(60);
+      act(() => { useGameStore.setState({ isAlive: true }); });
+      let stood = SPAWN_FREEZE_Y;
+      for (let i = 0; i < 60 && stood === SPAWN_FREEZE_Y; i++) { frame(60); stood = at().y; }
+      expect(stood).toBeLessThan(LAND_TOP + 2);
+    });
+  }
   it('a death nearer the Hearth, the lantern standing, rises at the origin corner', () => {
     const r = dieAndRise(60, { x: 2, z: 6 });
     expect(Math.hypot(r.end.x, r.end.z), `the respawn left the origin ${JSON.stringify(r)}`).toBeLessThan(0.75);

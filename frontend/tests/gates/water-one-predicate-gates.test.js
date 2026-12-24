@@ -121,8 +121,8 @@ describe.each(SEEDS)('seed %i: a player standing anywhere inside a shore column 
 
   it('a footstep at every position inside a beach-edge column is the block the worker put on top of that column', () => {
     const wrong = beachPositions()
-      .filter((p) => footstepTypeAt(p.px, p.pz) !== p.step)
-      .map((p) => `(${p.px}, ${p.pz}) in column (${p.x}, ${p.z}) surfaceY ${p.surfaceY}: ${footstepTypeAt(p.px, p.pz)}, the worker's block steps ${p.step}`);
+      .filter((p) => footstepTypeAt(p.px, p.pz, p.surfaceY + 1) !== p.step)
+      .map((p) => `(${p.px}, ${p.pz}) in column (${p.x}, ${p.z}) surfaceY ${p.surfaceY}: ${footstepTypeAt(p.px, p.pz, p.surfaceY + 1)}, the worker's block steps ${p.step}`);
     expect(beachPositions().length, 'positions probed').toBe(BEACH_CLASSES.length * PER_CLASS * SUBDIV * SUBDIV);
     expect(wrong.length, `${wrong.length} of ${beachPositions().length} positions: ${wrong.slice(0, 3).join('; ')}`).toBe(0);
   });

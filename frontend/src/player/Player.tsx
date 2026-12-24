@@ -8,6 +8,7 @@ import type { PerspectiveCamera } from 'three';
 import { GameMethods } from '../GameMethods.ts';
 import { mobsQuery } from '../ecs/world.ts';
 import { FishingSlot } from '../fishing/FishingSlot.tsx';
+import { fishPose } from '../fishing/fishPose.ts';
 import { fightLook } from '../fight/fightView.ts';
 import { playerFight } from '../fight/playerFight.ts';
 import { formLocomotion } from '../game/beasts.ts';
@@ -108,8 +109,9 @@ function stepPlayer(p: Self, f: Frame, state: RootState, raw: number): boolean {
 
   stepView(p, f);
   fightLook.staged = p.formCam.active;
-  // Behind the hero on foot, under the kite, in the water and in the saddle; a rod is held in one's own eyes.
-  p.afoot = playerFight.able && !f.asBeast && !f.aboard?.steering && !p.formCam.active && !GameMethods.fishing?.out();
+  fightLook.angling = !!GameMethods.fishing?.out() || fishPose.shows;
+  // Behind the hero on foot, under the kite, in the water and in the saddle.
+  p.afoot = playerFight.able && !f.asBeast && !f.aboard?.steering && !p.formCam.active;
   clockHands(p, state.clock.elapsedTime);
   return true;
 }

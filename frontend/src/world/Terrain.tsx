@@ -53,7 +53,7 @@ const viewRadius = () => { const { qualityTier, renderDistancePin } = useGameSto
 // How often the streamer looks at where the player is. A base run crosses a chunk in over a second.
 const FOLLOW_MS = 100;
 
-  /** Already at work since the title (index.tsx); started here where a page has no title. */
+/** Already at work since the title (index.tsx); started here where a page has no title. */
 const terrain = startTerrain();
 const { worker, streamer } = terrain;
 // The placement numbering the worker echoes on its meshes lives exactly as long as the worker (world/placedCellColliders.ts).
@@ -241,11 +241,11 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
     useFrame(terrain.landFrame);
     useFrame(() => {
         const { x, y, z } = camera.position;
-        const top = ground.topAt(x, z);
+        const top = ground.topAt(x, z, true); // rock: a crown over the eye is no cave's roof
         land.mesh.look(chunkOf(x), chunkOf(z), top != null && top > y);
         const p = useGameStore.getState().playerRigidBodyRef?.current?.translation() ?? camera.position;
         land.firm(chunkOf(p.x), chunkOf(p.z));
-        askEyeLight(post, performance.now());
+        askEyeLight(post, performance.now(), ground.rev());
     });
 
     useEffect(() => {
@@ -294,7 +294,6 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
     // Terrain owns the one build ray and what mines, places and opens (the worker and Rapier are here); player/keys.ts sends each click to
     // exactly one of them through GameMethods and hands the same hit back in.
     useEffect(() => {
-
         // The single per-click build ray (world/buildRay.ts), which also sees the cells placed since the last step.
         const castBuildRay = () => castBuildRayFrom(world, rapier, eyeOf(camera), placedCells.unindexed());
 

@@ -308,7 +308,7 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime }:
       const sw = still ? stillSweep
         : handSwing(swingLatch.current, attackStartTime.current, attackType === 'melee', performance.now(), swingElapsed);
       const isSwingingMelee = sw !== null;
-      const onLine = lineHand.k > 0 || travelPose.mode === 'glide'; // the left hand is on a cord, its block or its knife put away
+      const onLine = lineHand.k > 0 || fishPose.rod > 0 || travelPose.mode === 'glide'; // the left hand is on a cord or a reel, its block or its knife put away
       const leftCuts = isSwingingMelee && !!blade?.pair && sw.dir < 0 && !onLine;
       if (isSwingingMelee) cuts.current = leftCuts ? 'left' : 'right';
       const isCastingSpell = still ? still.kind === 'cast' : attackType === 'spell' && swingElapsed < CAST_S;
@@ -413,6 +413,8 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime }:
         leftHandRef.current.position.lerp(_line.set(lineHand.x, lineHand.y, lineHand.z), lineHand.k);
         leftHandRef.current.rotation.x += 0.5 * lineHand.k;
       }
+
+      if (fishPose.rod > 0) leftHandRef.current.position.lerp(_line.set(fishPose.crank.x, fishPose.crank.y, fishPose.crank.z), fishPose.rod); // on the reel
 
       const charging = !isSwingingMelee && !isCastingSpell && (still?.kind === 'charge' || heavyChargeLevel(performance.now()) > 0);
       const kind = isSwingingMelee ? `swing${swingLatch.current.startS}` : isCastingSpell ? 'cast' : charging ? 'charge' : '';

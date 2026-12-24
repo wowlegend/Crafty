@@ -2,6 +2,8 @@
 // the star of a parry. Everything is a few hundred quads in two draws, turned to the eye here, so it costs the same on either renderer.
 // It runs on the world's clock while the two who met are held: the light flies on over the stopped blades.
 import * as THREE from 'three';
+import { raise, sinks, type Whose } from '../game/flashes.ts';
+import { mayLightHere } from '../net/gentle.ts';
 import { edgeAt, furthest, slantOf } from './contact.ts';
 import { readOne } from './track.ts';
 import type { Art, Style } from '../game/weapons.ts';
@@ -57,6 +59,9 @@ const SHED: Partial<Record<Art, Sheds>> = {
   execute: { rate: 80, cell: GLOW, colours: [[3, 0.35, 0.25], [2.2, 0.2, 0.14]], size: 0.03, life: 0.4, fall: 1, drag: 3 },
 };
 
+/** How much light the lamp throws, as the view has it (net/gentle.ts), m. */
+const LAMP_M = 1;
+
 /** An axe's tear in the ground goes on by steps this long, m, and no further than where one of them rises or falls by more than that. */
 const TEARS_M = 0.45, STEEP_M = 0.5;
 
@@ -75,7 +80,7 @@ export class Effects {
   private readonly cuts: CutsInAir;
   /** Great blows that are being held for, by whom; and what the ground is made of, and how high, for what they lift off it. */
   private readonly holding = new Map<Fighter, { g: Gather; told: boolean; ms: number; glow: RGB; core: RGB }>();
-  lies: { earth(x: number, z: number): Earth; floor(x: number, z: number, y: number): number } = { earth: () => GRASS, floor: (_x, _z, y) => y };
+  lies: { earth(x: number, z: number, y: number): Earth; floor(x: number, z: number, y: number): number } = { earth: () => GRASS, floor: (_x, _z, y) => y };
   /** How much of a flash the player wants, 0 (calm) to 1. */
   bright = 1;
   private trails = new Map<Fighter, Trail>();
@@ -238,13 +243,25 @@ export class Effects {
     }
   }
 
-  /** A blow landed: what it shows. */
-  landed(l: Landed, earth: Earth = GRASS) {
+  /** The lamp comes up at `at` for `whose` doing, where there is room for it. */
+  private lights(k: number, at: Vec3, whose: Whose | null, colour?: string, up = 0) {
+    if (!whose || !raise(this.lamp, k, () => mayLightHere(whose, at, LAMP_M))) return false;
+    if (colour) this.lamp.color.set(colour);
+    this.lamp.anchor.position.set(at.x, at.y + up, at.z);
+    return true;
+  }
+  /** A blow landed: what it shows. `whose` it is, or null where there is no room for its light: then its sparks fly and nothing flashes. */
+  landed(l: Landed, earth: Earth = GRASS, whose: Whose | null = 'blow') {
+    const n = this.flashes.length;
+    this.met(l, earth, whose);
+    if (!whose) this.flashes.length = n;
+  }
+  private met(l: Landed, earth: Earth, whose: Whose | null) {
     this.ground = l.to.y;
     const R = this.random, { dir, force } = l.blow, own = l.to === this.shown.of, at = own ? this.sights(l.by) : l.blow.at, k = COLOURS[l.to.material];
     const f = 0.7 + force * 0.24, claw = l.blow.kind === 'claw';
     if (l.answer === 'dodged') {
-      this.slips(l.to, own ? at : { x: l.to.x, y: l.to.y + 1.05, z: l.to.z }, earth);
+      this.slips(l.to, own ? at : { x: l.to.x, y: l.to.y + 1.05, z: l.to.z }, earth, whose);
       return;
     }
     if (l.answer === 'parried' || l.answer === 'guarded' || l.answer === 'immune') {
@@ -252,8 +269,9 @@ export class Effects {
       this.flashes.push({ ...at, a: _v.set(1, 0, 0).clone(), cell: STAR, age: 0, life: 0.2 * (0.6 + big * 0.5), size: 0.72 * big, wide: 1, r: 3, g: 3.5, b: 4.2, face: true });
       this.flashes.push({ ...at, a: _v.set(1, 0, 0).clone(), cell: GLOW, age: 0, life: 0.1, size: 0.4 * big, wide: 1, r: 1.3, g: 1.6, b: 2.1, face: true });
       this.spark(at, { x: -dir.x * 0.4, y: 0.5, z: -dir.z * 0.4 }, 6 * big + 1, 7, Math.round(34 * big), false);
-      this.lamp.color.set('#cfe8ff'); this.lamp.anchor.position.set(at.x, at.y + 0.2, at.z); this.lamp.intensity = 5 * big;
-      if (big === 1) this.rings(at, l.to, earth);
+      // The hero's own parry is a great moment, and lights as one or else as a blow does.
+      if (!(big === 1 && whose === 'blow' && this.lights(5, at, 'great', '#cfe8ff', 0.2))) this.lights(5 * big, at, whose, '#cfe8ff', 0.2);
+      if (big === 1) this.rings(at, l.to, earth, whose);
       if (l.answer === 'guarded') this.ploughs(l.to, l.by, w, earth);
       return;
     }
@@ -277,7 +295,7 @@ export class Effects {
     if (blade) this.marked(l, blade);
     if (l.blow.kind !== 'blunt') this.cutMarks.add(l.to, own ? { ...l.blow, at } : l.blow, 0.2 + force * 0.075, claw ? CORAL : blade ? [blade.colour.r, blade.colour.g, blade.colour.b] : PALE);
     if (l.to.side === 0 && force > 3) this.staggers(at, l.to, force, earth);
-    this.lamp.color.set('#ffdcb0'); if (blade?.sheds && !blade.sheds.solid) this.lamp.color.lerp(blade.colour, 0.7); this.lamp.anchor.position.set(at.x, at.y + 0.1, at.z); this.lamp.intensity = 1.2 + force * 0.7;
+    if (this.lights(1.2 + force * 0.7, at, whose, '#ffdcb0', 0.1) && blade?.sheds && !blade.sheds.solid) this.lamp.color.lerp(blade.colour, 0.7);
   }
 
   /** Where the one who looks out of the hero's own eyes sees a blow of `by`'s land on them: it meets them under their chin, where nobody looks. */
@@ -289,7 +307,7 @@ export class Effects {
     return { x: eye.x + way.x * Math.min(1.5, far * 0.8), y: eye.y + way.y * Math.min(1.5, far * 0.8), z: eye.z + way.z * Math.min(1.5, far * 0.8) };
   }
   /** A blow turned aside: steel rings on steel, and the air goes out from it over the ground to either side. */
-  private rings(at: Vec3, by: Fighter, earth: Earth) {
+  private rings(at: Vec3, by: Fighter, earth: Earth, whose: Whose | null) {
     const R = this.random, calm = 0.4 + 0.6 * this.bright;
     this.flashes.push({ ...at, a: new THREE.Vector3(1, 0, 0), cell: RING, age: 0, life: 0.24, size: 0.95, wide: 1, r: 0.55, g: 0.75, b: 1, face: true });
     this.flashes.push({ ...at, a: new THREE.Vector3(1, 0, 0), cell: RING, age: -0.04, life: 0.42, size: 2.3 * calm, wide: 1, r: 0.3, g: 0.45, b: 0.7, face: true });
@@ -300,7 +318,7 @@ export class Effects {
     const y = this.lies.floor(by.x, by.z, by.y);
     if (Math.abs(coverMap.ground(at.x, at.z) - y) < 1.2) blow(at.x, at.z, 2.2);
     this.dust(at.x, y, at.z, 0.38, 14, earth.dust);
-    this.lamp.intensity = 5 + 4 * R() * calm;
+    this.lights(5 + 4 * R() * calm, at, whose, undefined, 0.2);
   }
   /** A great blow on the hero or a friend: it goes right through them, and the ground they stand on takes the rest. */
   private staggers(at: Vec3, to: Fighter, force: number, earth: Earth) {
@@ -311,14 +329,14 @@ export class Effects {
     this.dust(to.x, y, to.z, 0.4 * big, 14, earth.dust);
   }
   /** A blow slipped at the last moment: the air shuts where the hero was. */
-  private slips(to: Fighter, at: Vec3, earth: Earth) {
+  private slips(to: Fighter, at: Vec3, earth: Earth, whose: Whose | null) {
     const y = this.lies.floor(to.x, to.z, to.y), calm = 0.4 + 0.6 * this.bright;
     this.flashes.push({ ...at, a: new THREE.Vector3(1, 0, 0), cell: RING, age: 0, life: 0.36, size: 1.2, wide: 1, r: 0.5, g: 1, b: 1.25, face: true });
     this.flashes.push({ ...at, a: new THREE.Vector3(1, 0, 0), cell: RING, age: -0.06, life: 0.55, size: 2.8 * calm, wide: 1, r: 0.25, g: 0.55, b: 0.75, face: true });
     this.rays(at, 12, 0.9, 0.34, [0.5, 1.15, 1.5]);
     if (Math.abs(coverMap.ground(at.x, at.z) - y) < 1.2) blow(at.x, at.z, 2.6);
     this.dust(to.x, y, to.z, 0.42, 16, earth.dust);
-    this.lamp.color.set('#9fe0ff'); this.lamp.anchor.position.set(at.x, at.y, at.z); this.lamp.intensity = 4 * calm;
+    this.lights(4 * calm, at, whose, '#9fe0ff');
   }
   /** The last of a fight falls to a blow at `at`: its cut stands through them, and the air goes out over the whole field. */
   finale(at: Vec3, dir: Vec3, glow: RGB = PALE) {
@@ -345,7 +363,7 @@ export class Effects {
     if (stone) {
       this.flashes.push({ ...at, a: _v.set(1, 0, 0).clone(), cell: STAR, age: 0, life: 0.12, size: 0.3 + force * 0.08, wide: 1, r: 3.4, g: 2.9, b: 2.1, face: true });
       this.spark(at, { x: out.x * 0.5, y: 0.35, z: out.z * 0.5 }, 5 + force, 5.5, 10 + force * 7, true);
-      this.lamp.color.set('#ffdcb0'); this.lamp.anchor.position.set(at.x + out.x * 0.2, at.y + 0.1, at.z + out.z * 0.2); this.lamp.intensity = 1.6 + force * 0.5;
+      this.lights(1.6 + force * 0.5, { x: at.x + out.x * 0.2, y: at.y, z: at.z + out.z * 0.2 }, 'blow', '#ffdcb0', 0.1);
     }
     const tint = colour ? _c.set(colour) : _c.setHex(stone ? 0x9a9790 : of === 'wood' ? 0xb98d5a : earth.crumbs), { r, g, b } = tint, n = (stone ? 4 : 7) + force * 2;
     for (let i = 0; i < n; i++) {
@@ -371,12 +389,12 @@ export class Effects {
       if (!h.told && g.held) { g.held = null; this.falls(g, f); }
       h.told = false;
       if (g.idle) continue;
-      const y = f.y, stage = g.step(dt, on, this.lies.earth(f.x, f.z), (x, z) => this.lies.floor(x, z, y));
+      const y = f.y, stage = g.step(dt, on, this.lies.earth(f.x, f.z, f.y), (x, z) => this.lies.floor(x, z, y));
       if (!stage || !g.held) continue;
       const { to } = g.held;
       this.reached?.(f, stage);
-      this.dust(f.x, this.lies.floor(f.x, f.z, y), f.z, 0.2 + 0.1 * stage, 5 + 3 * stage, this.lies.earth(f.x, f.z).dust);
-      this.lamp.color.setRGB(...h.glow); this.lamp.anchor.position.copy(to); this.lamp.intensity = Math.max(this.lamp.intensity, 1.4 * stage * (0.3 + 0.7 * this.bright));
+      this.dust(f.x, this.lies.floor(f.x, f.z, y), f.z, 0.2 + 0.1 * stage, 5 + 3 * stage, this.lies.earth(f.x, f.z, f.y).dust);
+      if (this.lights(1.4 * stage * (0.3 + 0.7 * this.bright), to, f.id === 'me' ? 'blow' : 'theirs')) this.lamp.color.setRGB(...h.glow);
     }
   }
   /** What hung in the air is let go: thrown out by the blow, or, where none came of it, dropped. */
@@ -391,7 +409,7 @@ export class Effects {
   private readonly shears: Shears = (from, to, soles, way, wide) => {
     const R = this.random, far = Math.hypot(to.x - from.x, to.z - from.z), n = Math.max(1, Math.round(far / 0.5));
     for (let i = 1; i <= n; i++) {
-      const x = from.x + ((to.x - from.x) * i) / n + way.x * 0.9, z = from.z + ((to.z - from.z) * i) / n + way.z * 0.9, y = groundAt(x, z, soles + 0.8), earth = this.lies.earth(x, z);
+      const x = from.x + ((to.x - from.x) * i) / n + way.x * 0.9, z = from.z + ((to.z - from.z) * i) / n + way.z * 0.9, y = groundAt(x, z, soles + 0.8), earth = this.lies.earth(x, z, soles);
       if (y === null || Math.abs(y - soles) > 1.2) continue; // past the rail or over a drop there is nothing under it to throw up
       if (Math.abs(coverMap.ground(x, z) - y) < 1.2) {
         coverMap.tipAt(x, z, _c);
@@ -438,11 +456,11 @@ export class Effects {
         this.scars.add(s.x + way.x * far * 0.5, s.z + way.z * far * 0.5, half, (x, z) => {
           const y = lay[Math.max(0, Math.min(last, Math.round(((x - s.x) * way.x + (z - s.z) * way.z) / TEARS_M)))], g = groundAt(x, z, y + 0.8);
           return g !== null && Math.abs(g - y) < 1.2 ? g : y;
-        }, this.lies.earth(s.x, s.z), false, turn, 1 / half);
+        }, this.lies.earth(s.x, s.z, lay[0]), false, turn, 1 / half);
       }
       s.gone = Math.min(far, was + FLIES * dt);
       for (let on = Math.floor(was / TEARS_M) + 1; on * TEARS_M <= s.gone; on++) {
-        const d = on * TEARS_M, x = s.x + way.x * d, z = s.z + way.z * d, y = lay[on], earth = this.lies.earth(x, z), big = (0.5 + 0.17 * s.held) * (1 - 0.35 * (d / SPLITS[s.held]));
+        const d = on * TEARS_M, x = s.x + way.x * d, z = s.z + way.z * d, y = lay[on], earth = this.lies.earth(x, z, y), big = (0.5 + 0.17 * s.held) * (1 - 0.35 * (d / SPLITS[s.held]));
         this.ground = y;
         if (Math.abs(coverMap.ground(x, z) - y) < 1.2) { coverMap.tipAt(x, z, _c); if (coverMap.mow(x, z, 1.15, 0.05)) for (let k = 0; k < 9; k++) this.clipping(x, y + 0.15, z, (R() - 0.5) * 4, 2 + R() * 3, (R() - 0.5) * 4); }
         for (const side of [-1, 1]) this.puff(x, y + 0.05, z, way.z * side * (1.6 + R() * 1.6), 1.6 + R() * 2.6 * big, -way.x * side * (1.6 + R() * 1.6), 0.62 * big + R() * 0.5, earth.dust, 0.8, 1, true);
@@ -459,7 +477,7 @@ export class Effects {
   private unleashed(f: Fighter, held: Stage) {
     const h = this.holding.get(f);
     if (h) this.falls(h.g, f);
-    const y = this.lies.floor(f.x, f.z, f.y), earth = this.lies.earth(f.x, f.z);
+    const y = this.lies.floor(f.x, f.z, f.y), earth = this.lies.earth(f.x, f.z, f.y);
     if (Math.abs(coverMap.ground(f.x, f.z) - y) < 1.2) blow(f.x, f.z, 0.9 + held * 0.75);
     this.ground = y;
     this.dust(f.x, y, f.z, 0.22 + 0.13 * held, 4 + 5 * held, earth.dust);
@@ -487,8 +505,7 @@ export class Effects {
     light.clear(); thing.clear();
     coverMap.grow(dt);
     camera.matrixWorld.extractBasis(_r, _u, _f);
-    this.lamp.intensity *= Math.exp(-dt * 17);
-    if (this.lamp.intensity < 0.05) this.lamp.intensity = 0;
+    sinks(this.lamp, Math.exp(-dt * 17));
     for (const [f, t] of this.trails) {
       if (f === this.without) continue;
       const space = f === this.shown.of ? this.shown.space : null, m = f.move;

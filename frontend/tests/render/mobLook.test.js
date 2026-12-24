@@ -1,7 +1,9 @@
 // What a mob's edge and body say each frame (render/feedbackGrammar.ts): a blow coming, a blow landed, ice, a blood monster; and what tells a threat from
 // a neighbour at rest (render/mobTones.ts).
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, beforeEach } from 'vitest';
 import * as THREE from 'three';
+import { mayLight } from '../../src/game/flashes.ts';
+import { me } from '../../src/net/players.ts';
 import { hitSequence, squashAmp, mobLook, applyMobLook, DANGER, FLASH_MS, MIN_SQUASH_FRAMES, SQUASH_MS, CONTACT, FLASH_SHARE } from '../../src/render/feedbackGrammar.ts';
 import { rimUniforms, OUTLINE, REAL_RIM, RIM } from '../../src/render/characterStyle.ts';
 import { BLOOM_THRESHOLD, hdrGain, linearLuminance } from '../../src/render/hdrGain.ts';
@@ -9,6 +11,8 @@ import { mobTones, HOSTILE_EYE } from '../../src/render/mobTones.ts';
 import { sampleMood, skyFrameRef } from '../../src/render/mood.ts';
 import { WINDUP_MS } from '../../src/game/attackTelegraph.ts';
 import { MOB_TYPES } from '../../src/game/mobTypes.ts';
+
+beforeEach(() => { mayLight('great', -1e9); }); // long ago: each case begins with nothing lit
 
 const fresh = () => ({ telegraph: -1, flash: 0, squash: 0, outline: new THREE.Color(), rim: new THREE.Color() });
 const at = (entity, wnow, now = 0) => mobLook(entity, now, wnow, 1, {}, fresh());
@@ -154,11 +158,12 @@ describe('hitSequence: FLASH, then SQUASH, then rest, on the wall clock and on r
     expect(hitSequence(seq, 1800, 1000)).toBe('rest');
   });
 
-  it('a second stamp during SQUASH restarts FLASH; no stamp is rest', () => {
+  it('a second stamp during SQUASH bends the body again with no light, and one half a second on flashes; no stamp is rest', () => {
     const seq = {};
     for (let t = 1000; t < 1080; t += 16) hitSequence(seq, t, 1000);
     expect(hitSequence(seq, 1085, 1000)).toBe('squash');
-    expect(hitSequence(seq, 1090, 1088)).toBe('flash');
+    for (const t of [1090, 1130]) expect(hitSequence(seq, t, 1088)).toBe('squash');
+    expect(hitSequence(seq, 1500, 1499)).toBe('flash');
     expect(hitSequence({}, 5000, 0)).toBe('rest');
   });
 
@@ -170,6 +175,22 @@ describe('hitSequence: FLASH, then SQUASH, then rest, on the wall clock and on r
     expect(squashAmp(seq, 1000 + SQUASH_MS / 6)).toBeCloseTo(0.8, 5);
     expect(squashAmp(seq, 1000 + SQUASH_MS)).toBe(0);
   });
+});
+
+it('a crowd struck out of step whitens no more than three times a second', () => {
+  const crowd = Array.from({ length: 20 }, () => ({ seq: {}, at: 0 })), white = [];
+  for (let t = 1000; t < 5000; t += 16) {
+    crowd.forEach((m, i) => { if ((t + i * 37) % 208 < 16) m.at = t; });
+    if (crowd.some((m) => m.at && hitSequence(m.seq, t, m.at) === 'flash') && !(t - white.at(-1) < 150)) white.push(t);
+  }
+  expect(white.length).toBeGreaterThan(4);
+  expect(white.length / 4).toBeLessThan(3);
+});
+
+it('one struck far off whitens and takes no light from the player\'s own blows', () => {
+  mayLight('great', -1e9);
+  const { x, z } = me(), far = { x: x + 80, y: 0, z }, seq = {};
+  for (let t = 9000; t < 12_000; t += 500) { expect(hitSequence(seq, t, t, far)).toBe('flash'); hitSequence(seq, t + 100, t, far); expect(mayLight('blow', t + 100)).toBe(true); }
 });
 
 describe('mobLook: contact is the lit band and a white edge', () => {
@@ -189,7 +210,7 @@ describe('mobLook: contact is the lit band and a white edge', () => {
     const s = mobLook({ lastHit: 1000 }, 1075, 0, 0, seq, fresh());
     expect(s.phase).toBe('squash');
     expect(s.squash).toBe(0);
-    const full = mobLook({ lastHit: 1000 }, 1075, 0, 1, {}, fresh()); // the same moment at full juice squashes
+    const full = mobLook({ lastHit: 1000 }, 1065, 0, 1, {}, fresh()); // the same moment at full juice squashes
     expect(full.phase).toBe('flash'); // a fresh sequence starts in FLASH
   });
 });

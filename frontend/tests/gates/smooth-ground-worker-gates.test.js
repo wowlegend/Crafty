@@ -4,6 +4,8 @@ import { CHUNK_SIZE } from '../../src/world/chunkLayout.js';
 import { parseGroundParam } from '../../src/world/groundMode.js';
 import { makeWorldNoise } from '../../src/world/worldNoise.js';
 import { columnSurface } from '../../src/world/columnSurface.js';
+import { homeCaves } from '../../src/world/caves/where.ts';
+import { createGroundIndex } from '../../src/world/groundIndex.ts';
 import { SMOOTH_CUT, SMOOTH_WHOLE } from '../../src/world/smoothSurface.js';
 
 // Natural ground's blocks (grass, dirt, stone, sand, snow, the ores): none of them is ever a cube on unbuilt land.
@@ -185,14 +187,14 @@ describe('switch on: natural ground is one smooth surface', () => {
     expect(remeshed(0, top, 7, COBBLE), 'a cube in place of the ground is ground to the field').toEqual(['3,-3', '2,-3']);
   });
 
-  it('a re-mesh leaves out the cover and the trees the edit did not touch, and a chunk asked for again has everything', () => {
+  it('a re-mesh leaves out the cover, the trees and the ore the edit did not touch, and a chunk asked for again has everything', () => {
     fresh();
     const first = generate(5, 2);
     expect(first.kept).toEqual([]);
     const edit = (x, y, z, blockType) => meshesOf(() => send('update_block', { cx: 5, cz: 2, x, y, z, blockType }))[0];
     // Down in the rock: no grass stands on it and no tree holds it.
     const deep = edit(7, 8, 7, 14);
-    expect(deep.kept).toEqual(['cover', 'trees', 'treeShape']);
+    expect(deep.kept).toEqual(['cover', 'trees', 'treeShape', 'ores']);
     for (const k of deep.kept) expect(k in deep, k).toBe(false);
     // The top of a grass column: its grass goes.
     const { shape } = first.cover.tile, c = shape.findIndex((v, i) => i % 4 === 3 && v > 100 && (i >> 2) % CHUNK_SIZE > 2 && (i >> 2) >= CHUNK_SIZE * 3) >> 2;
@@ -317,6 +319,24 @@ describe('switch on: natural ground is one smooth surface', () => {
     }
   });
 
+  it('nothing that grows hangs over the way into a cave', () => {
+    fresh();
+    const over = [];
+    let looked = 0;
+    for (const { mouth, id } of homeCaves(noise2D)) {
+      const index = createGroundIndex(), round = [];
+      for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) round.push(generate(Math.floor(mouth.x / 16) + dx, Math.floor(mouth.z / 16) + dz));
+      for (const m of round) index.setChunk(m.cx, m.cz, { positions: m.positions, indices: m.indices });
+      const stands = (what, x, y, z) => { looked++; const ground = index.topAt(x, z); if (ground !== null && y - ground > 0.35) over.push(`${id}: ${what} ${(y - ground).toFixed(1)} m over the ground at ${x}, ${z}`); };
+      for (const { cx, cz, cover: { tile, props: { data, starts } } } of round) {
+        for (let i = 0; i < 256; i++) if (tile.shape[i * 4 + 3] > 0) stands('grass', cx * 16 + (i % 16) + 0.5, tile.height[i], cz * 16 + (i >> 4) + 0.5);
+        for (let n = 0; n * PROP_STRIDE < data.length; n++) { const { name } = COVER_KINDS[starts.findIndex((_, k) => n < starts[k + 1])]; if (name !== 'lilypads') stands(name, ...data.subarray(n * PROP_STRIDE, n * PROP_STRIDE + 3)); }
+      }
+    }
+    expect(looked, 'SETUP: things that grow').toBeGreaterThan(1000);
+    expect(over).toEqual([]);
+  });
+
   it('a broken boulder stays away: its column holds the edit that says so, and the ground there is as it was', () => {
     fresh();
     const K = COVER_KIND.boulderA, S = PROP_STRIDE;
@@ -327,7 +347,7 @@ describe('switch on: natural ground is one smooth surface', () => {
     const [x, , z] = rocks(found).map(Math.floor), lx = x - found.cx * CHUNK_SIZE, lz = z - found.cz * CHUNK_SIZE;
     const [m] = meshesOf(() => send('update_block', { cx: found.cx, cz: found.cz, x: lx, y: brokenAt(found.cover.tile.height[lz * CHUNK_SIZE + lx]), z: lz, blockType: 0 }));
     expect(rocks(m)).toEqual([]);
-    expect(Array.from(m.positions), 'the ground moved').toEqual(Array.from(found.positions));
+    expect(m.kept, 'the ground moved').toContain('positions');
   });
 
   it('nothing stands up where a stump is chopped out', () => {

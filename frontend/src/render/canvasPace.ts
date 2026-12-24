@@ -8,6 +8,8 @@ export const TITLE_FPS = 30;
 /** The same once nobody has touched the title for TITLE_IDLE_MS. */
 export const TITLE_IDLE_FPS = 5;
 export const TITLE_IDLE_MS = 10_000;
+/** Behind the recorded opening (night/recorded), when all that makes the village wants the time a frame takes. */
+export const FILM_FPS = 12;
 
 // Behind a panel the world shows through, so it keeps moving, at half the rate. A desktop window nobody is in is not looked at.
 // Neither ever draws above the player's own cap.
@@ -25,8 +27,9 @@ export interface Pace { loop: 'always' | 'demand'; fps: number; governor: boolea
  * frameCap: the player's setting (60, or 0 for no limit); titleIdle: nobody has touched the title for a while; unfocused: a
  * desktop window without focus. Whether a pace below the cap may be sampled is a second rule: tierGovernor.ts governorSamples.
  */
-export function paceFor({ frameCap, titleCovering, titleIdle = false, panelCovering = false, unfocused = false }: { frameCap: number; titleCovering: boolean; titleIdle?: boolean; panelCovering?: boolean; unfocused?: boolean }): Pace {
+export function paceFor({ frameCap, titleCovering, titleIdle = false, filmCovering = false, panelCovering = false, unfocused = false }: { frameCap: number; titleCovering: boolean; titleIdle?: boolean; filmCovering?: boolean; panelCovering?: boolean; unfocused?: boolean }): Pace {
   if (titleCovering) return { loop: 'demand', fps: titleIdle ? TITLE_IDLE_FPS : TITLE_FPS, governor: false };
+  if (filmCovering) return { loop: 'demand', fps: atMost(FILM_FPS, frameCap), governor: false };
   if (unfocused) return { loop: 'demand', fps: atMost(BLUR_FPS, frameCap), governor: true };
   if (panelCovering) return { loop: 'demand', fps: atMost(PANEL_FPS, frameCap), governor: true };
   if (frameCap > 0) return { loop: 'demand', fps: frameCap, governor: true };

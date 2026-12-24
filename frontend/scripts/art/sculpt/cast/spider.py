@@ -49,6 +49,14 @@ def leg_shell(leg, w):
     for c, r in ((on(h, k, 0.99), 0.060), (on(k, a, 0.30, 0.02), 0.030), (a, 0.050), (on(a, e, 0.55), 0.030)):
         s.paint(ball(c, r * w), RING, 0.030, 0.85)
     s.paint(ball(on(a, e, 1.0), 0.10 * w), DARK, 0.06, 0.8)
+    s.paint(Prim(lambda p: 0.012 - 0.05 * np.maximum(0, noise(p * [1, 0.55, 1], 0.075, 31)), (h + a) / 2, 1.2), DARK, 0.012, 0.55)
+    # Spines, in pairs down the shin and the foot, each leaning the way the leg goes.
+    for p, q, bone, us, long in ((k, a, t, (0.18, 0.36, 0.54, 0.72, 0.90), 0.105), (a, e, z, (0.20, 0.42, 0.64), 0.075), (h, k, f, (0.55, 0.78), 0.070)):
+        d = unit(q - p)
+        for i, u in enumerate(us):
+            for sg in (1, -1):
+                at, way = on(p, q, u + 0.05 * sg, 0.004), unit(d * 0.9 + n * sg * 0.55 - np.cross(n, d) * (0.5 if i % 2 else -0.35))
+                s.add(cone(at + way * 0.022, at + way * long * w, 0.0085, 0.0020), FANG, bone, 0.004)
     s.paint(ball(h, 0.13), DARK, 0.09, 0.6)
     s.way = leg.out * 0.5 - V(0, 1, 0)
     return s
@@ -64,7 +72,8 @@ def blaze(p):
     return smooth(0.03, -0.03, np.minimum(x - spear, bars * 0.5)) * smooth(-0.15, 0.15, up)
 
 
-def make():
+def make(name='mob-spider', dress=None):
+    """dress(rig, legs, shells) may repaint, add and take away: what is braided with it (_braid.py)."""
     L = legs()
     r = Rig()
     r.joint('root', None, (0, 0, 0)).joint('body', 'root', (0, 0.52, 0.10)).joint('abdomen', 'body', (0, 0.60, -0.12)).joint('head', 'body', (0, 0.50, 0.36))
@@ -147,6 +156,9 @@ def make():
         sh.append(Fur(f'bristles{i}', s, 150, lambda p, w: 0.050 * smooth(0.02, 0.10, p[:, 1]), lambda p, w, d=s.way: np.tile(d, (len(p), 1)), width=0.42, lift=34, droop=10, seed=3 + i, tip=pale))
     sh.append(Fur('beard', h, 260, lambda p, w: 0.050 * smooth(0.50, 0.44, p[:, 1]) + 0.024 * (p[:, 1] < 0.60), lambda p, w: np.stack([0.2 * np.sign(p[:, 0]), -1.0 + 0 * p[:, 0], 0.25 + 0 * p[:, 0]], 1), width=0.50, lift=22, droop=14, seed=12, tip=pale))
     sh.append(Fur('feelers', q, 130, lambda p, w: 0.040 + 0 * p[:, 0], lambda p, w: np.stack([0.4 * np.sign(p[:, 0]), -0.8 + 0 * p[:, 0], 0.3 + 0 * p[:, 0]], 1), width=0.45, lift=30, droop=10, seed=13, tip=pale))
+
+    if dress:
+        sh = dress(r, L, sh)
 
     # --- How it moves -------------------------------------------------------------------------------------------------
     def fangs(p, gape, palps=0.0):
@@ -242,8 +254,8 @@ def make():
     clips = [bake(r, 'idle', 3.0, idle, True), bake(r, 'walk', WALK_S, scurry(WALK_MPS, WALK_S, 0.62, 0.17, 0.014, 0, 0.03), True),
              bake(r, 'run', RUN_S, scurry(RUN_MPS, RUN_S, 0.5, 0.20, 0.022, 3, 0.07), True), bake(r, 'windup', 0.5, windup), bake(r, 'strike', 0.5, strike),
              bake(r, 'hit', 0.35, hit), bake(r, 'death', 1.0, death)]
-    return Character('mob-spider', r, sh, clips, lift=-0.6, extras={'walkMps': WALK_MPS, 'runMps': RUN_MPS})
+    return Character(name, r, sh, clips, lift=-0.6, extras={'walkMps': WALK_MPS, 'runMps': RUN_MPS})
 
 
 # What each colour is made of (matter.py).
-MATTER = {UMBER: 'down', DARK: 'down', RING: 'down', PALE: 'down', SHIELD: 'chitin', FANG: 'chitin', EYE: 'wet', '*': 'down'}
+MATTER = {UMBER: 'velvet', DARK: 'velvet', RING: 'velvet', PALE: 'velvet', SHIELD: 'chitin', FANG: 'chitin', EYE: 'wet', '*': 'velvet'}

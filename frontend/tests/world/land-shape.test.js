@@ -5,7 +5,9 @@ import { makeWorldNoise } from '../../src/world/worldNoise.ts';
 import { blightHeartSite } from '../../src/world/blightHeart.js';
 import { SEA_LEVEL, BEACH_BAND_TOP, OCEAN_CONTINENT_THRESHOLD, OCEAN_FULL_SPAN, oceanBlend, oceanGroundY } from '../../src/world/oceanProfile.ts';
 import { aoFloorColor, pickBiome, BIOME_TINT } from '../../src/world/biomeTable.ts';
-import { footstepTypeAt, surfaceBlockAt } from '../../src/world/climate.js';
+import { climateNoise, footstepTypeAt, surfaceBlockAt } from '../../src/world/climate.js';
+import { homeCaves } from '../../src/world/caves/where.ts';
+import { earthAt, ROCK } from '../../src/fight/earth.ts';
 import { landBeforeMissions } from '../../src/world/heightAt.ts';
 import { missionSites } from '../../src/missions/sites.ts';
 import { HEARTH_Y } from '../../src/world/homeAnchor.js';
@@ -67,10 +69,17 @@ describe('the shore', () => {
 
 describe('the ground a player sees and steps on', () => {
   it('is grass at home, snow behind the village and sand at the water', () => {
-    expect([footstepTypeAt(0, 0), footstepTypeAt(200, 232)]).toEqual(['grass', 'snow']);
+    const underfoot = (x, z) => footstepTypeAt(x, z, surfaceBlockAt(x, z).groundY);
+    expect([underfoot(0, 0), underfoot(200, 232)]).toEqual(['grass', 'snow']);
     const beach = surfaceBlockAt(-400, -400);
     expect(beach.surfaceY, 'SETUP: the column is no beach any more').toBeLessThan(BEACH_BAND_TOP);
-    expect(footstepTypeAt(-400, -400)).toBe('sand');
+    expect(underfoot(-400, -400)).toBe('sand');
+  });
+
+  it('is rock under feet and blows down in a cave, whatever grows on the hill over it', () => {
+    const caves = homeCaves(climateNoise()), floors = caves.flatMap((c) => [c.nodes[c.gallery], c.nodes[c.hall]]);
+    expect(floors.map((n) => footstepTypeAt(n.x, n.z, surfaceBlockAt(Math.floor(n.x), Math.floor(n.z)).groundY)), 'SETUP: the hills are bare').not.toContain('stone');
+    for (const n of floors) expect([footstepTypeAt(n.x, n.z, n.y), earthAt(n.x, n.z, n.y)]).toEqual(['stone', ROCK]);
   });
 
   it('is of the biome its climate makes it: every one of the ten is somewhere, and the coast is its own', () => {

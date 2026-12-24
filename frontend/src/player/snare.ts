@@ -7,10 +7,11 @@ import { alliesQuery, ecs } from '../ecs/world.ts';
 import type { Ally, Mob } from '../ecs/entity.ts';
 import { bound, snareTakes } from '../game/allegiance.ts';
 import { EVENTS, emit } from '../game/eventBus.ts';
-import { FUSE_RADIUS, applyFusion, fuseKey, lookupHybrid } from '../game/hybrids.ts';
+import { FUSE_RADIUS, applyFusion, fuseKey, lookupHybrid, type HybridId } from '../game/hybrids.ts';
 import { wornAdds } from '../game/relics.ts';
 import { SOULBIND_JADE, clearSnareState, fireBindCeremony, writeSnareState } from '../game/snareChannel.ts';
 import { FUSE_CHANNEL_SEC, SNARE_ARC, SNARE_CHANNEL_SEC, decideFuse, decideSoulbind } from '../game/soulbind.ts';
+import { HYBRID_MODEL_URLS, loadCharacterModel } from '../render/characterModels.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import type { Frame, Self } from './self.ts';
 
@@ -81,12 +82,13 @@ export function stepSnare(p: Self, f: Frame) {
 
   // The same key: a monster to bind wins, and the braid only starts where the pair makes something.
   const pair = target ? null : fusePair(st.playerPosition);
+  const makes = pair && lookupHybrid(pair[0].baseType || pair[0].type, pair[1].baseType || pair[1].type);
   const { sm: fuse, action: fused } = decideFuse(p.fuse, {
     fuseEdge: edge,
     active: f.live,
     alive: st.isAlive,
     now,
-    canStart: !!pair && !!lookupHybrid(pair[0].baseType || pair[0].type, pair[1].baseType || pair[1].type),
+    canStart: !!makes,
     pairKey: pair ? fuseKey(pair[0].id, pair[1].id) : null,
   });
   p.fuse = fuse;
@@ -98,6 +100,7 @@ export function stepSnare(p: Self, f: Frame) {
     st.playSpatialSound?.('motifSoulbind', at, 1, 40);
     fireBindCeremony(hybrid.position);
   } else if (fuse.channeling && pair) {
+    if (makes) void loadCharacterModel(HYBRID_MODEL_URLS[makes.id as HybridId]); // on its way while the thread runs, so that it stands there as the two are gone
     writeSnareState({ // the thread runs between the two
       channeling: true, targetId: pair[0].id,
       progress: Math.min((now - fuse.channelStart) / FUSE_CHANNEL_SEC, 1),

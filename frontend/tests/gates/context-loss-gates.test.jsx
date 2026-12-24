@@ -6,6 +6,7 @@ import { STRINGS } from '../../src/i18n/strings.js';
 import { writeWorld } from '../../src/game/worldSaves.js';
 import { ContextLossPanel } from '../../src/ui/ContextLossPanel.jsx';
 import { recoverFromContextLoss, whenDrawnAgain, onDeviceLost } from '../../src/game/contextRecovery.js';
+import { graphicsLostAt } from '../../src/render/quality.js';
 import { bootWorld, takeBootNote, BOOT_ATTEMPT_KEY, BOOT_NOTE_KEY } from '../../src/game/worldBoot.js';
 import { listWorlds, readWorld } from '../../src/game/worldSaves.js';
 import { resolveResumeSpawn, RESUME_PROBE_MAX_SEC, SPAWN_PROBE_MAX_SEC } from '../../src/game/spawnPlacement.js';
@@ -244,6 +245,28 @@ describe('a lost WebGPU device comes back without a press', () => {
     getState().setGraphicsLost(false);
     expect(await onDeviceLost({ gl, raf, doc: doc(), now: () => 9e6, getState, reopen: async () => false })).toBe(false);
     expect(getState()).toMatchObject({ graphicsLost: true, graphicsReturning: false });
+  });
+
+  it('changes nothing when the card went because the player looked at another app, however often, and one lost in front of them still counts', async () => {
+    window.sessionStorage.clear();
+    getState().setQualityTier('high');
+    const { gl, raf } = drawing(), lighter = vi.fn();
+    const lose = (seconds, away, reopen = async () => true) => onDeviceLost({ gl, raf, away, lighter, doc: doc(), now: () => 12e6 + seconds * 1000, getState, reopen });
+    const goesOn = { graphicsLost: false, graphicsReturning: false };
+    expect([await lose(0, true), await lose(10, true), await lose(20, true)]).toEqual([true, true, true]);
+    expect(getState()).toMatchObject({ ...goesOn, qualityTier: 'high' });
+    expect([graphicsLostAt(), lighter.mock.calls.length], 'the next page would open plainer').toEqual([null, 0]);
+    // In front of the player, and they look away before it is back: it is opened once more, after the first, and is a step lighter for the one.
+    let first;
+    const heavy = lose(30, false, () => new Promise((opened) => { first = opened; })), second = vi.fn(async () => true), away = lose(31, true, second);
+    await Promise.resolve();
+    expect(second, 'two at once work on the one renderer').not.toHaveBeenCalled();
+    first(true);
+    expect([await heavy, await away]).toEqual([false, true]);
+    expect(getState()).toMatchObject({ ...goesOn, qualityTier: 'med' });
+    expect([graphicsLostAt(), lighter.mock.calls.length]).toEqual(['high', 1]);
+    expect([await lose(50, true), await lose(60, false)], 'a device that cannot hold the game goes round and round').toEqual([true, false]);
+    expect(graphicsLostAt()).toBe('med');
   });
 
   it('offers the panel when the new device goes before the world is drawn again', async () => {
