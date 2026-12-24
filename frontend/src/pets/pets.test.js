@@ -196,6 +196,24 @@ describe('keeping up with its player', () => {
     } finally { fightLook.out = 0; }
   });
 
+  it('a grown one is in reach of whoever has just opened the page and turns round for it, though the land came late', () => {
+    fightLook.out = 1;
+    try {
+      for (const [x, z] of [[131.5, 83.5], [131.513, 83.477], [-40.07, 12.31], [3.33, -7.77]]) {
+        const gameCamera = new PerspectiveCamera(), seen = [], look = (yaw) => { gameCamera.rotation.set(-0.2, yaw, 0, 'YXZ'); gameCamera.updateMatrixWorld(true); };
+        let land = () => null;
+        start({ pup: { ...newPup(), stage: 3, name: 'Rex' }, gameCamera, getMobFloor: (...at) => land(...at) });
+        look(0);
+        setPlayerPoint({ x, y: 20.9, z });
+        for (let i = 0; i < 20; i++) { if (i === 10) land = () => 20; stepPet(0); } // the title: the land comes, and no time goes by
+        for (let i = 0; i < 26; i++) { look(i * 0.25); live(0.2, () => ({ x, y: 20, z })); seen.push(petOffer()); }
+        expect(seen, `at ${x}, ${z} it is ${Math.hypot(pet.x - x, pet.z - z)} m off`).toContain('act.climb');
+        expect(Math.hypot(pet.x - x, pet.z - z), 'it stands in its player').toBeGreaterThan(1);
+        resetPet();
+      }
+    } finally { fightLook.out = 0; }
+  });
+
   it('a rider who dies is out of the saddle whether or not the mount was ever drawn', () => {
     start();
     mount('pup', 0);
