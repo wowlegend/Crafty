@@ -467,5 +467,6 @@ def make():
 
 # What each colour is made of (matter.py).
 FAR_KEEPS = ('leaves',)  # small parts his outline is made of
+FAR_TRIS = 1700
 MATTER = {SKIN: 'husk', DEEP: 'husk', PIT: 'husk', GREEN: 'husk', LEAF: 'husk', LEAF2: 'husk', LEAF3: 'husk', STRAW: 'smooth', SHIRT: 'cloth', TROUSER: 'cloth', '#5A3A2C': 'cloth', '#B0705C': 'cloth', '#5B5346': 'cloth',
           '#7A84A0': 'cloth', BOOT: 'leather', SOLE: 'leather', '#3A2A20': 'leather', ROPE: 'hair', ROPE2: 'hair', TOOTH: 'skin', TOOTH2: 'skin', GUM: 'flesh', '*': 'husk'}

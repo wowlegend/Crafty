@@ -120,7 +120,7 @@ describe('a loss before Start only reloads', () => {
     // A title that says a world did not finish starting: the next plain visit says so again.
     recoverFromContextLoss({ getState: () => ({ ...st, bootHeld: { id: 'local_kept', name: 'Kept', reason: 'stopped' } }), storage: s, reload });
     writeWorld('local_kept', { name: 'Kept', created_at: 'x', is_owner: true }, { id: 'local_kept' });
-    s.setItem(BOOT_ATTEMPT_KEY, JSON.stringify({ world: 'local_kept' }));
+    s.setItem(BOOT_ATTEMPT_KEY, JSON.stringify({ world: 'local_kept', broke: true }));
     expect(bootWorld({ store: useGameStore, session: s, saves: { listWorlds, readWorld } }), 'the held world is named nowhere any more').toEqual({ kind: 'held', id: 'local_kept' });
     // Presence: the same call in play does save (the instrument sees the save it is asserting absent above).
     const played = { ...st, gameStarted: true, _sessionWorldId: 'w' };

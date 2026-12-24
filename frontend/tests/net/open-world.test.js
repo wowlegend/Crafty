@@ -206,6 +206,33 @@ it('who is new here is spared at night, told what to do and pointed to the fire'
   expect(company.safeMs()).toBeGreaterThan(10_000);
   const night = { ...ann.S(), isDay: false, hearthLit: true, hearthFlame: 1, coach: null, questSpine: { index: 0 } };
   expect([roadLine(night), followed(night, { x: 50, z: 50 }, {})?.kind]).toEqual(['road.night.dark', 'home']);
+  // Before dusk they are called to it, whatever their own story is at.
+  expect([0.5, 0.95].map((t) => roadLine({ ...night, isDay: true, gameTime: 600 * t, playerPosition: { x: 50, y: 0, z: 50 } }))).toEqual([null, 'road.night'].map((l, i) => (i ? l : expect.not.stringContaining('night'))));
+});
+
+it('who is alone here on their first level and strikes keeps the fire, whatever night it is, and day sends the rest away', async () => {
+  const { bob, server } = w, dot = await w.newcomer('dot'), S = server.S, { HALF_CYCLE_UNITS: half } = await dot.page.load('/src/game/dayNight.ts');
+  bob.go({ x: 300, z: 300 }); dot.go({ x: 5, z: 3 }); w.ann.go({ x: 300, z: 280 });
+  server.store.setState({ gameTime: half * 0.995, isDay: true, nightCount: 8, hearthFlame: 1, siege: null, dawnRush: null }); server.clear();
+  dot.store.setState({ isPlayerInvincible: () => false, damagePlayer() {} });
+  const away = (p, q) => Math.hypot(p.x - q.x, p.z - q.z), hearth = { x: 0, z: 0 }, foes = () => server.mobs().filter((e) => e.health > 0 && !e.passive && away(e.position, hearth) < 45);
+  for (let i = 0; i < 30 && !S().siege; i++) await w.seconds(0.5);
+  expect([S().isDay, S().nightCount, !!S().siege], 'SETUP: a ninth night').toEqual([false, 9, true]);
+  for (let s = 0; s < 330 && !S().isDay; s++) {
+    await w.seconds(0.8);
+    const me = dot.at(), [e] = dot.mobs().filter((m) => m.health > 0 && !m.passive && away(m.position, hearth) < 25).sort((a, b) => away(a.position, me) - away(b.position, me));
+    if (!e) continue;
+    const d = away(e.position, me), k = Math.min(3, d - 1.5) / d;
+    if (d < 3.2) { if (s % 3) dot.hit(e.id, 35); } else dot.go({ x: me.x + (e.position.x - me.x) * k, z: me.z + (e.position.z - me.z) * k });
+  }
+  expect({ day: S().isDay, burns: S().hearthFlame > 0 }).toEqual({ day: true, burns: true });
+  server.store.setState({ gameTime: half * 1.5, isDay: false, siege: null }); await w.seconds(1);
+  for (let i = 0; i < 6; i++) server.spawn('zombie', 9 + i, -9, { isAggro: true });
+  await w.seconds(1);
+  expect(foes().length, 'SETUP: monsters by the fire').toBeGreaterThan(5);
+  S().setGameTime(half * 2.001); await w.seconds(12);
+  expect([S().isDay, foes().length < 2]).toEqual([true, true]);
+  dot.page.close();
 });
 
 describe('an agent', () => {
@@ -236,6 +263,10 @@ describe('an agent', () => {
     await until(body.idle);
     expect(words()).toMatch(/you are there/);
     expect(body.look().you.x).toBeGreaterThan(x0 + 6);
+    body.take({ do: 'go', x: x0, z: z0 });
+    await until(body.idle);
+    expect([Math.floor(body.look().you.x) - x0, Math.floor(body.look().you.z) - z0].every((d) => Math.abs(d) < 2), 'and in again').toBe(true);
+    expect(body.look().you.y, 'under its roof').toBeLessThan(top - 1);
   });
 
   it('is told what hurt it, leaves a person\'s monster alone, and keeps a night by being there', async () => {
@@ -266,9 +297,12 @@ describe('an agent', () => {
     agent(150, 150); await w.seconds(0.5);
     const [first] = body.look().places;
     agent(first.x + 5, first.z); await w.seconds(1.2);
+    expect(words()).toMatch(/you found an old .* a lantern within 14 m/);
+    expect(body.look().places.at(-1)).toMatchObject({ x: first.x, z: first.z, lit: false });
     const { you, ground } = body.look();
     for (const d of [1, 2, 3, -2, -3]) body.take({ do: 'build', cells: [{ x: Math.floor(you.x) + d, y: Math.floor(ground.here) + 1, z: Math.floor(you.z) + 2, block: 'lantern' }] });
     expect(body.deeds().lit).toBe(1);
+    expect(body.look().places.every((p) => p.lit === undefined)).toBe(true);
     // Nobody digs a pit under a child.
     const { ann } = w; ann.go({ x: you.x + 7, z: you.z }); await w.seconds(1.5);
     const dug = () => body.take({ do: 'dig', cells: [{ x: Math.floor(you.x) + 3, y: Math.floor(ground.here) - 1, z: Math.floor(you.z) }] }).done;

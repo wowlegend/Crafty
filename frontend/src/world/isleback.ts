@@ -16,9 +16,16 @@ import { cloths } from './farLandMaps.ts';
 import { packPhoto } from '../render/packPictures.ts';
 import { skyFrameRef } from '../render/mood.ts';
 import { SMALL } from '../render/small.ts';
+import { askAgain } from '../utils/askAgain.ts';
 import { surfaceBlockAt } from './climate.ts';
 import { HUB_FIRE } from './hubLayout.ts';
 import { callOver } from './islebackCall.ts';
+import bodyFile from './range/isleback-body.bin?url';
+import skinFile from './range/isleback-skin.avif?url';
+import skinSmall from './range/isleback-skin.small.avif?url';
+import lieFile from './range/isleback-lie.avif?url';
+import lieSmall from './range/isleback-lie.small.avif?url';
+import { shedWater } from './islebackFalls.ts';
 
 /** What its way is laid by: metres it swims in a unit of the game's clock (a day has 1200), and so many units before and after it crosses over the fire it is
  *  in the sky at all. It comes out of the haze and goes into it for so many of those. */
@@ -29,6 +36,8 @@ const CALLS = 96;
 const OVER = 80, HIGH = 156, TURNS = [112, 38] as const, MOST = 1.75;
 /** From head to tail, and out to the tip of a wing (scripts/art/bake-isleback.py). */
 const HEAD = -62, LONG = 140, SPAN = 78;
+/** Its wings' beat, radians a second. */
+const BEATS = 0.82;
 
 /** For a film or a picture: the clock it goes by in place of the world's. */
 export const islebackLive: { clock: number | null } = { clock: null };
@@ -84,16 +93,18 @@ export function poseAt(clock: number, { visit, path }: Way, out: Pose): Pose {
   return out;
 }
 
-const file = (name: 'skin' | 'lie') => `/range/isleback-${name}${SMALL ? '.small' : ''}.avif`;
+const FILES = { skin: SMALL ? skinSmall : skinFile, lie: SMALL ? lieSmall : lieFile };
 async function picture(name: 'skin' | 'lie') {
-  const plain = await new THREE.TextureLoader().loadAsync(file(name)) as unknown as THREE.Texture<ImageBitmap>;
+  const plain = await askAgain(() => new THREE.TextureLoader().loadAsync(FILES[name])) as unknown as THREE.Texture<ImageBitmap>;
   Object.assign(plain, { name: `isleback ${name}`, flipY: false, anisotropy: 4 });
   return packPhoto(plain);
 }
 async function shape() {
-  const answer = await fetch('/range/isleback-body.bin');
-  if (!answer.ok || !answer.body) throw new Error(`the Isleback: ${answer.status}`);
-  const raw = await new Response(answer.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), [points, corners] = new Uint32Array(raw, 0, 2) as unknown as [number, number], g = new THREE.BufferGeometry();
+  const raw = await askAgain(async () => {
+    const answer = await fetch(bodyFile);
+    if (!answer.ok || !answer.body) throw new Error(`the Isleback: ${answer.status}`);
+    return new Response(answer.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  }), [points, corners] = new Uint32Array(raw, 0, 2) as unknown as [number, number], g = new THREE.BufferGeometry();
   const place = new Int16Array(raw, 8, points * 4), xyz = new Float32Array(points * 4);
   for (let i = 0; i < points * 4; i++) xyz[i] = i % 4 === 3 ? place[i]! : place[i]! / 256;
   const all = new THREE.InterleavedBuffer(xyz, 4);
@@ -120,11 +131,11 @@ export async function loadIsleback(): Promise<Isleback> {
   const beat = uniform(0), key = uniform(new THREE.Color()), keyDir = uniform(new THREE.Vector3(0, 1, 0)), sky = uniform(new THREE.Color()), land = uniform(new THREE.Color()), dark = uniform(0), here = uniform(0), turned = uniform(new THREE.Matrix3());
 
   /** How far a point is lifted by the beat of its wings, which runs out along them and back down its tail. */
-  const lift = Fn(([x, z]: [Float, Float]) => {
-    const r = abs(x).div(SPAN), s = z.sub(HEAD).div(LONG), aft = smoothstep(0.52, 1, s);
-    return pow(r, 1.8).mul(13).mul(sin(beat.sub(r.mul(1.9)).sub(z.mul(0.016)))).add(aft.mul(aft).mul(6).mul(sin(beat.sub(2.3).sub(s.mul(1.4))))).sub(sin(beat).mul(1.3));
-  }) as unknown as (x: Float, z: Float) => Float;
-  const at = positionLocal, up = lift(at.x, at.z), slope = vec2(lift(at.x.add(1), at.z).sub(up), lift(at.x, at.z.add(1)).sub(up));
+  const lift = Fn(([x, z, ago]: [Float, Float, Float]) => {
+    const r = abs(x).div(SPAN), s = z.sub(HEAD).div(LONG), aft = smoothstep(0.52, 1, s), then = beat.sub(ago.mul(BEATS));
+    return pow(r, 1.8).mul(13).mul(sin(then.sub(r.mul(1.9)).sub(z.mul(0.016)))).add(aft.mul(aft).mul(6).mul(sin(then.sub(2.3).sub(s.mul(1.4))))).sub(sin(then).mul(1.3));
+  }) as unknown as (x: Float, z: Float, ago: Float) => Float;
+  const now0 = float(0) as unknown as Float, at = positionLocal, up = lift(at.x, at.z, now0), slope = vec2(lift(at.x.add(1), at.z, now0).sub(up), lift(at.x, at.z.add(1), now0).sub(up));
   const kind = varying(attribute<'float'>('kind', 'float')), hue = varying(attribute<'vec4'>('hue', 'vec4')).xyz, own = varying(at as unknown as Vec3), bent = varying(slope), stood = varying(normalLocal as unknown as Vec3);
   const m = new Hide();
   m.name = 'isleback';
@@ -168,6 +179,8 @@ export async function loadIsleback(): Promise<Isleback> {
   m.side = THREE.DoubleSide;
   const mesh = new THREE.Mesh(geometry, m);
   Object.assign(mesh, { name: 'isleback', castShadow: false, receiveShadow: false, visible: false });
+  const swum = uniform(0), water = shedWater({ lift, time: swum as unknown as Float, rays: key as unknown as Vec3, dome: sky as unknown as Vec3, sun: keyDir as unknown as Vec3, here: here as unknown as Float });
+  mesh.add(water.mesh);
 
   const pose = newPose(), turn = new THREE.Euler(0, 0, 0, 'YXZ');
   let way: Way | null = null, world: unknown = null, heard = 0;
@@ -187,7 +200,7 @@ export async function loadIsleback(): Promise<Isleback> {
       mesh.position.copy(pose.at);
       mesh.quaternion.setFromEuler(turn.set(pose.climb, Math.atan2(-pose.heads.x, -pose.heads.y), pose.bank));
       mesh.updateMatrixWorld(); turned.value.setFromMatrix4(mesh.matrixWorld);
-      beat.value = seconds * 0.82;
+      beat.value = seconds * BEATS; swum.value = seconds % 3600; water.hang(mesh.quaternion);
       const f = skyFrameRef.current;
       key.value.copy(f.keyColor).multiplyScalar(f.keyIntensity / Math.PI); keyDir.value.fromArray(f.keyDir);
       sky.value.copy(f.hemiSky).multiplyScalar(f.hemiIntensity / Math.PI);
@@ -195,6 +208,6 @@ export async function loadIsleback(): Promise<Isleback> {
       const lie = Math.max(0, f.keyDir[1]!) * 0.42; land.value.setRGB(key.value.r * 0.86 * lie + sky.value.r * 0.5, key.value.g * lie + sky.value.g * 0.52, key.value.b * 0.72 * lie + sky.value.b * 0.54);
       dark.value = 1 - THREE.MathUtils.smoothstep(f.daylight, 0.08, 0.55);
     },
-    dispose() { islebackAt.value.w = 0; geometry.dispose(); m.dispose(); skin.dispose(); lie.dispose(); },
+    dispose() { islebackAt.value.w = 0; geometry.dispose(); m.dispose(); water.dispose(); skin.dispose(); lie.dispose(); },
   };
 }

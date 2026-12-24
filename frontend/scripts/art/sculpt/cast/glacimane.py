@@ -1,5 +1,5 @@
 """Glacimane: a lord of the high snow in a mane of ice shards, like a sun that froze as it rose."""
-from _lynx import DEPTH, FINE, MATTER, STAGES, grain_of, lynx  # noqa: F401  (for bake.py)
+from _lynx import DEPTH, FINE, MATTER, STRANDS, STAGES, grain_of, lynx  # noqa: F401  (for bake.py)
 
 grain = grain_of(STAGES[3])
 

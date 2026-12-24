@@ -8,6 +8,7 @@ import { WIND_DIR, wind } from './wind.ts';
 import { countryNow } from './countryAir.ts';
 import { skyWeather, strikeNow } from './skyWeather.ts';
 import { groundNode, groundEasedNode, readGround } from './groundMapNode.ts';
+import { SEA_LEVEL } from '../world/oceanProfile.ts';
 import { CLOUD_BASE } from './cloudShape.ts';
 import { makeSeededRandom } from '../game/seededRandom.ts';
 import type { GameState } from '../store/gameState.ts';
@@ -150,6 +151,10 @@ interface Drifter {
   above?: readonly [from: number, to: number] | null;
   /** Kept this many metres over the ground, wherever the ground goes: for what lives by it. */
   hug?: readonly [from: number, to: number] | null;
+  /** Drawn not where it is but as its own image lying in still water, as long as ripples draw out a lamp's. The same name gives it the same places. */
+  gleam?: boolean;
+  /** Metres from the eye between which it comes to be there: what shines must not sit on the lens. */
+  clear?: readonly [from: number, to: number];
   params?: Parameters<typeof see>[0];
   wants: Fall['wants'];
   floor?: number;
@@ -160,7 +165,7 @@ interface Drifter {
  * A cloud of small things. `box` the space round the camera they fill, `size` [least, more] metres, `drop` their fall
  * (up when negative), `drift` how much of the wind they ride, `sway` [metres, speed], `paint` what one looks like.
  */
-function drifters(name: string, count: number, { box, size, drop, drift, sway = [0, 1], stretch = 0, tumble = 0, flap = 0, paint, ground = 'rest', above = null, hug = null, params, wants, floor = 0.02 }: Drifter): Fall {
+function drifters(name: string, count: number, { box, size, drop, drift, sway = [0, 1], stretch = 0, tumble = 0, flap = 0, paint, ground = 'rest', above = null, hug = null, gleam = false, clear = [0.5, 1.8], params, wants, floor = 0.02 }: Drifter): Fall {
   const amount = uniform(0);
   const b = vec3(...box);
   const wander = vec3(
@@ -173,11 +178,14 @@ function drifters(name: string, count: number, { box, size, drop, drift, sway = 
   const free = base.add(wander).toVar();
   const g = (hug ? groundEasedNode(free.xz) : groundNode(free.xz)).toVar();
   const at = hug ? vec3(free.x, g.add(mix(hug[0], hug[1], seed.y)).add(wander.y.mul(0.4)), free.z).toVar() : free;
+  // Its image is on the straight line from the eye to it, where the way down to the water is to the way up from it as their heights are.
+  const eyeOver = cameraPosition.y.sub(SEA_LEVEL).max(0.05), image = mix(cameraPosition.xz, at.xz, eyeOver.div(eyeOver.add(at.y.sub(SEA_LEVEL).max(0.05)))).toVar();
   const away = at.sub(cameraPosition);
   const far = length(away);
-  let there = smoothstep(0.5, 1.8, far).mul(edge);
+  let there = smoothstep(clear[0], clear[1], far).mul(edge);
   if (hug) there = there.mul(step(-60, g.sub(cameraPosition.y)));
   else if (ground === 'rest') there = there.mul(step(g, at.y));
+  if (gleam) there = there.mul(float(1).sub(smoothstep(0.02, 0.3, groundEasedNode(image).sub(SEA_LEVEL))));
   if (above) there = there.mul(float(1).sub(smoothstep(above[0], above[1], at.y.sub(g)))).mul(step(-100, g));
   const s = max(seed2.w.mul(size[1]).add(size[0]), far.mul(0.0013), pixels(1.4, far)).toVar();
   const toEye = normalize(away);
@@ -188,13 +196,18 @@ function drifters(name: string, count: number, { box, size, drop, drift, sway = 
     right = along.mul(stretch);
     up = normalize(cross(along, toEye));
   }
+  if (gleam) {
+    const line = image.sub(cameraPosition.xz), long = length(line).max(0.5), along = line.div(long);
+    right = vec3(along.y.negate(), 0, along.x).mul(0.5);
+    up = vec3(along.x, 0, along.y).mul(long.mul(long).mul(0.09).div(eyeOver).clamp(0.4, 6));
+  }
   const spin = flap ? sin(u.time.mul(1.3).add(seed.x.mul(60))).mul(0.35).add(seed2.y.sub(0.5)) : u.time.mul(tumble).mul(seed2.x.sub(0.5)).mul(2).add(seed.y.mul(6.28));
   const c = cos(spin);
   const n = sin(spin);
   const q = tumble || flap ? vec2(positionGeometry.x.mul(c).sub(positionGeometry.y.mul(n)), positionGeometry.x.mul(n).add(positionGeometry.y.mul(c))) : positionGeometry.xy;
   const flip = tumble ? cos(spin.mul(1.7).add(seed.x.mul(9))).mul(0.8).add(0.25) : flap ? abs(sin(u.time.mul(flap).mul(seed2.x.mul(0.5).add(0.75)).add(seed.x.mul(50)))).mul(0.9).add(0.1) : float(1);
   const m = see(params);
-  m.vertexNode = project(at.add(right.mul(q.x).mul(s).mul(flip)).add(up.mul(q.y).mul(s)));
+  m.vertexNode = project((gleam ? vec3(image.x, SEA_LEVEL + 0.06, image.y) : at).add(right.mul(q.x).mul(s).mul(flip)).add(up.mul(q.y).mul(s)));
   const vThere = varying(there.mul(amount), `v${name}`);
   const vSeed = varying(vec4(seed2.x, seed2.y, dot(toEye, normalize(u.sun)), flip), `s${name}`);
   m.colorNode = paint(uv().sub(0.5).mul(2), vThere, vSeed);
@@ -267,23 +280,24 @@ const wings = (count: number) => drifters('wings', count, {
   },
 });
 // Lights over a swamp, that go out as one comes near. There by day too, hardly seen.
-const wisps = (count: number) => drifters('wisps', count, {
+const wisps = (count: number, gleam: boolean) => drifters('wisps', count, {
+  gleam,
   box: [46, 46, 46], size: [1.3, 1.1], drop: 0, drift: 0.05, sway: [1.6, 0.22], hug: [1.6, 3.4], params: { blending: THREE.AdditiveBlending }, wants: (s) => (0.35 + 0.65 * s.dark) * countryNow.wisps,
   paint: (q, a, s) => {
     const r2 = dot(q, q), breath = sin(u.time.mul(s.y.mul(0.7).add(0.5)).add(s.x.mul(40))).mul(0.4).add(0.6);
-    const glow = exp(r2.mul(-7)).mul(0.8).add(exp(r2.mul(-70)).mul(6)).sub(0.0004).max(0);
+    const glow = gleam ? exp(r2.mul(-6)).sub(0.0025).max(0) : exp(r2.mul(-7)).mul(0.8).add(exp(r2.mul(-70)).mul(6)).sub(0.0004).max(0);
     return vec4(mix(vec3(0.24, 1, 0.3), vec3(0.16, 0.8, 1), smoothstep(0.55, 0.75, s.x)).mul(glow).mul(breath), a);
   },
 });
-// Ice too fine to fall, that flashes as it turns in the sun or the moon.
+// Ice too fine to fall, that flashes as it turns in the sun or the moon; none by the eye itself, where one flash would be a white disc on the picture.
 const glints = (count: number) => drifters('glints', count, {
-  box: [24, 11, 24], size: [0.04, 0.03], drop: 0.12, drift: 0.2, sway: [0.4, 0.4], params: { blending: THREE.AdditiveBlending }, wants: (s) => s.fair * countryNow.glint,
+  box: [24, 11, 24], clear: [2.5, 9], size: [0.04, 0.03], drop: 0.12, drift: 0.2, sway: [0.4, 0.4], params: { blending: THREE.AdditiveBlending }, wants: (s) => s.fair * countryNow.glint,
   paint: (q, a, s) => vec4(u.sunlight.mul(0.8).add(u.air.mul(0.5)).mul(sin(u.time.mul(s.x.mul(2.5).add(1.4)).add(s.y.mul(90))).max(0).pow(6).mul(40)), soft(q, 2).mul(a).mul(lit(s))),
 });
-// Sand that runs along the dunes on a fair day.
+// Sand that runs along the dunes on a fair day: a stir in the air over them, no paler than the land it came from, so in shade it is no row of stripes.
 const skims = (count: number) => drifters('skims', count, {
-  box: [36, 36, 36], size: [0.12, 0.16], drop: 0, drift: 1.7, sway: [0.25, 1.6], stretch: 11, hug: [0.02, 0.45], wants: (s) => s.fair * countryNow.skim,
-  paint: (q, a) => vec4(u.air.mul(0.4).add(u.sunlight.mul(vec3(0.95, 0.74, 0.48))), soft(q, 2).mul(a).mul(0.24)),
+  box: [36, 36, 36], clear: [2.5, 10], size: [0.12, 0.16], drop: 0, drift: 1.7, sway: [0.25, 1.6], stretch: 11, hug: [0.02, 0.45], wants: (s) => s.fair * countryNow.skim,
+  paint: (q, a) => vec4(u.air.mul(0.55).add(u.sunlight.mul(vec3(0.6, 0.48, 0.33))), soft(q, 2).mul(a).mul(0.17)),
 });
 
 // ---- birds ----
@@ -418,7 +432,7 @@ const smooth = (a: number, b: number, x: number) => THREE.MathUtils.smoothstep(x
 export class AirLife {
   group = new THREE.Group();
   falls = [
-    rain(12000), splashes(700), snow(9000), blizzard(4200), sand(4200), dustRolls(44), pollen(420), dandelions(40), leaves(90), petals(1100), embers(520), wings(44), wisps(22), glints(900), skims(700),
+    rain(12000), splashes(700), snow(9000), blizzard(4200), sand(4200), dustRolls(44), pollen(420), dandelions(40), leaves(90), petals(1100), embers(520), wings(44), wisps(22, false), wisps(22, true), glints(900), skims(700),
   ];
   birds = birds();
   bolt = bolt();

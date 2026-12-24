@@ -241,7 +241,7 @@ const voicesByPlace = () => makeVoicesNear([
     const run = missionRuns()[id], c = run?.middle();
     return c ? Math.min(...players().map((p) => Math.hypot(p.x - c.x, p.z - c.z))) - (run?.wake ?? WAKE_M) : Infinity;
   } })),
-  { voices: STAR_VOICES, off: () => (GameMethods.mission?.secrets.stars.near().length ? 0 : Infinity) },
+  { voices: STAR_VOICES, off: () => (GameMethods.mission?.secrets.stars.near().length || GameMethods.mission?.secrets.bow.near().length ? 0 : Infinity) },
   { voices: secretVoices, off: () => { const p = me(); return Math.min(Infinity, ...(GameMethods.mission?.secrets.near() ?? []).map((s) => Math.hypot(p.x - s.x, p.z - s.z))) - STATUE_M; } },
 ]);
 

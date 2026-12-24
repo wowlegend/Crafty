@@ -126,6 +126,9 @@ export type Skinned = THREE.SkinnedMesh<THREE.BufferGeometry, THREE.MeshStandard
 /** What of itself a model says in its scene's extras (scripts/art/sculpt). */
 export interface ModelSays { walkMps?: number; runMps?: number; springs?: SpringSpec[]; glow?: number }
 
+/** How many bodies there have been. Each begins elsewhere in its breath and its stride: a wave that comes up together stood and marched as one. */
+let made = 0;
+
 /**
  * One drawable copy of a loaded model: its own bones and skinned meshes (render/cloneSkinned.ts, so two characters never
  * share a pose), an AnimationMixer on them, and every clip playing at weight 0 but the idle. `meshes` lists each skinned
@@ -184,13 +187,17 @@ export function makeCharacterInstance(gltf: GLTF, motion: Motion | null = null) 
   const moved = [...new Set([head, neck, ...springs.map((s) => s.bone), ...Object.values(bones)])].filter((bone) => bone != null).map((bone) => ({ bone, q: bone.quaternion.clone() }));
   const flat = new FlatBones(root, new Set(meshes.map((m) => m.mesh.skeleton)), springs);
   const ms = (a: THREE.AnimationAction | undefined) => (a ? a.getClip().duration * 1000 : 0);
+  const u = (made * 0.618034) % 1, recorded = motion ? makeRecorded(root, motion, true) : null, crawling = crawls ? makeCrawling(root) : null;
+  recorded?.body.begin(u, made);
+  made += 1;
+  if (crawling) crawling.body.phase = u;
+  if (idle) idle.time = u * idle.getClip().duration;
   return {
-    recorded: motion ? makeRecorded(root, motion, true) : null,
-    crawling: crawls ? makeCrawling(root) : null,
+    recorded, crawling,
     root, flat, meshes, mixer, idle, walk, run, combat, folk,
     head, neck, springs, moved, bones, gaze: eyesOf(root), felled: Felled.for(root), headY: head ? head.matrixWorld.elements[13] : 1,
     walkMps: extras.walkMps || WALK_MPS, runMps: extras.runMps || 0,
-    walkWeight: 0, runWeight: 0, phase: 0, taken: null as THREE.AnimationAction | null, takenWeight: 0, look: { yaw: 0, pitch: 0 },
+    walkWeight: 0, runWeight: 0, phase: u, taken: null as THREE.AnimationAction | null, takenWeight: 0, look: { yaw: 0, pitch: 0 },
     strikeMs: ms(combat.strike), hitMs: ms(combat.hit) || HIT_MS, pose: { clip: '', t: 0 } as ClipPose,
   };
 }

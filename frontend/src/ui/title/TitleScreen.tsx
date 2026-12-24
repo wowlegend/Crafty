@@ -20,9 +20,9 @@ import { reloadPage } from '../../game/pageReload.ts';
 import { useIdle } from '../../render/useIdle.ts';
 import { Wordmark } from './Wordmark.tsx';
 import { TitleBackdrop } from './TitleBackdrop.tsx';
-import { fromIcon, needsIcon } from '../../input/fullScreen.ts';
+import { fromIcon } from '../../input/fullScreen.ts';
 import { FullScreenButton } from '../FullScreenButton.tsx';
-import { homeOffered, markHomeOffered } from '../homeOffered.ts';
+import { homeSaid, homeWord } from '../keepWorlds.ts';
 import { HomeScreenOffer, InsideAppOffer } from '../panels/lazyPanels.ts';
 import { insideApp } from '../../input/insideApp.ts';
 
@@ -36,6 +36,8 @@ function continueCaption(world: NonNullable<GameState['continueWorld']>, t: Retu
 
 /** Leave for another world, or say why the browser would not. */
 const go = (note: Parameters<typeof goToWorld>[0]) => { const refused = goToWorld(note); if (refused) useGameStore.setState({ titleNotice: refused }); };
+
+const HELD = { stopped: 'menu.heldStopped', unreadable: 'menu.heldUnreadable', newer: 'menu.heldNewer' } as const;
 
 /** The page shows a friend's world. */
 const visiting = () => !!net.save;
@@ -75,8 +77,8 @@ export function TitleScreen({ onPlay, onOpen }: { onPlay: () => void; onOpen: (p
   // Said once, and not to somebody who has just opened the game for the first time: they have seen nothing of it to want a screen for.
   // An icon keeps the address it was made at: from another of the game's, the way to its own comes first.
   const [inside] = useState(insideApp);
-  const [offers] = useState(() => !!world && needsIcon() && !window.__home && !homeOffered());
-  const play = () => { if (offers) markHomeOffered(); onPlay(); };
+  const [offers] = useState(() => !inside && !!world && !window.__home && homeWord() !== null);
+  const play = () => { if (offers) homeSaid(); onPlay(); };
 
   const list = useRef<HTMLElement>(null!);
   const onKeyDown = useCallback((e: KeyboardEvent) => {
@@ -109,10 +111,10 @@ export function TitleScreen({ onPlay, onOpen }: { onPlay: () => void; onOpen: (p
             {world && <p data-testid="title-continue-meta" className="title-note">{continueCaption(world, t, locale)}</p>}
             {/* The boot did not open the newest world (game/worldBoot.js bootHeld): the title says why. */}
             {!world && held && (
-              <p data-testid="title-held" className="title-note">{t(held.reason === 'stopped' ? 'menu.heldStopped' : 'menu.heldUnreadable', { name: worldName(held, locale) })}</p>
+              <p data-testid="title-held" className="title-note">{t(HELD[held.reason], { name: worldName(held, locale) })}</p>
             )}
           </div>
-          {!world && held?.reason === 'stopped' && <Line icon="replay" onClick={() => go({ world: held.id })} data-testid="title-held-retry">{t('menu.openAnyway')}</Line>}
+          {!world && held && held.reason !== 'unreadable' && <Line icon="replay" onClick={() => go({ world: held.id })} data-testid="title-held-retry">{t(held.reason === 'newer' ? 'noCard.again' : 'menu.openAnyway')}</Line>}
           {world && <Line icon="seed" onClick={() => go({ fresh: true })} data-testid="title-new-world">{t('menu.newWorld')}</Line>}
           {!visiting() && <Line icon="heart" onClick={() => onOpen('friends')} data-testid="title-friends">{t('menu.friends')}</Line>}
           {hasOpenWorlds && !visiting() && <Line icon="fire" onClick={() => { location.search = 'open'; }} data-testid="title-everyone">{t('menu.everyone')}</Line>}
@@ -123,7 +125,7 @@ export function TitleScreen({ onPlay, onOpen }: { onPlay: () => void; onOpen: (p
           {notice && <p role="alert" data-testid="title-notice" className="title-note">{t(notice)}</p>}
         </m.nav>
         {inside && !visiting() && <Suspense fallback={null}><InsideAppOffer inside={inside} /></Suspense>}
-        {offers && !inside && <Suspense fallback={null}><HomeScreenOffer onOpen={() => onOpen('homeScreen')} /></Suspense>}
+        {offers && <Suspense fallback={null}><HomeScreenOffer onOpen={() => onOpen('homeScreen')} /></Suspense>}
       </div>
       <div className="title-corner">
         {!(built && drawn) && <span className="title-waking" role="status">{t('world.generating')}</span>}

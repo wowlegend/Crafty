@@ -25,7 +25,7 @@ export function Shot() {
       if (now - from <= HOLD_MS) return;
       if (e.type !== 'keydown' && now - asked > AGAIN_MS) {
         asked = now;
-        body.dataset.shotSkip = t(e.type === 'touchstart' ? 'mission.shot.tap' : 'mission.shot.click');
+        body.dataset.shotSkip = t('mission.shot.skip');
         if (e.type !== 'touchstart') e.stopImmediatePropagation();
         return;
       }

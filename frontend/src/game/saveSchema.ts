@@ -16,6 +16,7 @@ import type { Chest, GameState, QuestSpine } from '../store/gameState.ts';
 import type { Point } from '../types/place.ts';
 import type { BagKey } from '../data/items.ts';
 import { cellKeyParts } from '../utils/cellKey.ts';
+import { builtAt } from '../utils/builtAt.ts';
 
 type Items = Record<string, number>;
 /** What a save may hold and nobody has looked at yet. */
@@ -413,6 +414,7 @@ export function buildSaveData(state: Persisted, { position }: { position?: Point
   const tomb: Tombstone = state._tombstone ?? {};
   return {
     version: SAVE_VERSION,
+    built: builtAt(), // by which game, for an older one to see (game/newerSave.ts)
     migrated: Array.isArray(tomb.migrated) ? [...tomb.migrated] : [],
     save_name: `Save_${new Date().toISOString().slice(0, 19)}`, // nobody reads it, and a date in a language took a quarter of a second of the first visit
     world_data: { blocks: mapEntries(state.worldBlocks) },

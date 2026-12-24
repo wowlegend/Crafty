@@ -25,9 +25,9 @@ def Hair(name, man, roots, count, *a, width=0.022, steps=7, **k):
     return Locks(name, man, roots, max(12, round(count * 0.62)), *a, width=width * 1.22, steps=max(3, round(steps * 0.75)), **k)
 
 
-def creased(m, fall, sleeve=0.0, deep=0.0048, base=stitches):
+def creased(m, fall, sleeve=0.0, deep=0.0048, base=stitches, trunk=1.0):
     """Folds worked into a garment where the body in it bends and binds: rings that break at the elbow and pile up at a rolled cuff, long pulls from
-    the arm to the belt. sleeve: how far down the arm it goes (0: none)."""
+    the arm to the belt. sleeve: how far down the arm it goes (0: none). trunk: how much of it the body has (padded cloth hardly folds)."""
     d = m.down(fall.v)
     y0, y1 = m.at['spine'][1], m.at['neck'][1]
     span = np.where(d < 1, 0.27, 0.25) * d
@@ -41,7 +41,7 @@ def creased(m, fall, sleeve=0.0, deep=0.0048, base=stitches):
         q = p * [1, 0.24, 1] + 0.020 * big[:, None] * [1, 0, 1]
         pull = np.sin(2 * np.pi * (noise(q, 0.050, 44) * 1.6 + 0.4 * fine))
         body = (dn <= 0) * (0.35 + 0.65 * smooth(y0 + 0.16, y0 + 0.02, p[:, 1])) * smooth(y1 - 0.02, y1 - 0.12, p[:, 1])
-        return base(p, hem) + deep * (ring * arm + 0.75 * pull * body) * smooth(0.004, 0.022, hem)
+        return base(p, hem) + deep * (ring * arm + 0.75 * trunk * pull * body) * smooth(0.004, 0.022, hem)
     return f
 
 

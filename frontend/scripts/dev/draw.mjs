@@ -257,7 +257,7 @@ export async function draw(file, { width = 960, height = 540, time = 0, drawn = 
       const from = eye ?? [x, surfaceBlockAt(x, z).groundY + 1.7, z], extent = 72;
       useGameStore.setState({ playerPosition: { x: from[0], y: from[1], z: from[2] }, gameStarted: true, qualityTier: tier, ...store });
       useGameStore.getState().setTimeOfDay(hour / 24);
-      Object.assign(camera, { fov: 70, far: 3000 });
+      Object.assign(camera, { fov: +(process.env.FOV ?? 70), far: 3000 });
       camera.updateProjectionMatrix();
       camera.position.set(...from);
       camera.lookAt(...look);

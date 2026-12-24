@@ -1,4 +1,5 @@
 import { useGameStore } from '../store/useGameStore.jsx';
+import { surely } from '../utils/late.ts';
 import { STRINGS, type BootLine, type LinesOf, type Locale } from './strings.ts';
 import type { CreatureLine } from './creatureStrings.ts';
 import type { CounterLine } from './counterStrings.ts';
@@ -52,9 +53,9 @@ export function tIn(locale: string, key: Line, vars?: Vars) {
  *  it loads only on a touch device. */
 let touch: Tables | null = null;
 export function setTouchStrings(tables: Readonly<Record<Locale, Readonly<Record<LinesOf<typeof TOUCH_STRINGS>, string>>>> | null) { touch = tables; }
-/** A touch device loads its own lines for copy that names a keyboard key; a desktop never fetches the chunk. */
+/** A touch device loads its own lines for copy that names a keyboard key, and asks until it has them; a desktop never fetches the chunk. */
 export function loadTouchStrings(isTouch: boolean) {
-  return isTouch ? import('./touchStrings.ts').then((m) => setTouchStrings(m.TOUCH_STRINGS)) : null;
+  return isTouch ? surely(() => import('./touchStrings.ts').then((m) => setTouchStrings(m.TOUCH_STRINGS)))() : null;
 }
 
 /** Translate `key` for the current store locale. Fallback: locale -> en -> key. On a touch device a line that names a

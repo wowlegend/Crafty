@@ -3,7 +3,7 @@
 import { motionIntensity } from '../game/a11y.ts';
 import { loadZhStrings, zhStringsLoaded } from '../i18n/strings.ts';
 import { surely } from '../utils/late.ts';
-import { readControlsCardDone, readControlsSeen, writeControlsCardDone, writeControlsSeen } from '../game/controlsSeen.ts';
+import { readControls, writeControlsCardDone, writeControlsSeen } from '../game/controlsSeen.ts';
 import type { GetState, SetState, Slice } from './gameState.ts';
 
 export interface SettingsFields {
@@ -77,9 +77,8 @@ export const settings = (set: SetState, get: GetState) => ({
 
   // Whether this browser has opened the controls panel once; whether its first-run card has had its time on screen and folded to the hint
   // (ui/CombatInstructions.tsx), how long it has been up this session, and the keys of it used this session, each of which leaves it.
-  controlsSeen: readControlsSeen(),
+  ...readControls(),
   markControlsSeen: () => { writeControlsSeen(); set({ controlsSeen: true }); },
-  controlsCardDone: readControlsCardDone(),
   markControlsCardDone: () => { writeControlsCardDone(); set({ controlsCardDone: true }); },
   controlsCardMs: 0,
   addControlsCardMs: (ms) => set((st) => ({ controlsCardMs: st.controlsCardMs + Math.max(0, ms) })),

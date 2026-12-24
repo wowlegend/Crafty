@@ -36,9 +36,9 @@ class FarTreeMaterial extends NodeMaterial {
 
 /**
  * `atlas` is bakeTreeAtlas's answer; `reach` a uniform vec2, the metres to which every tree stands and to which the kept
- * share does; `cut` the loaded chunks' mask, under which the near trees stand instead.
+ * share does; `cut` the loaded chunks' mask, under which the near trees stand instead, as they do nearer than `beyond` metres.
  */
-export function createFarTreeNodeMaterial({ atlas, reach, cut }: { atlas: Omit<TreeAtlas, 'tones'>; reach: UniformNode<'vec2'>; cut: ChunkCut }) {
+export function createFarTreeNodeMaterial({ atlas, reach, cut, beyond }: { atlas: Omit<TreeAtlas, 'tones'>; reach: UniformNode<'vec2'>; cut: ChunkCut; beyond: UniformNode<'float'> }) {
   const keyDir = uniform(new THREE.Vector3(0, 1, 0)).onRenderUpdate((_, self) => self.value.fromArray(skyFrameRef.current.keyDir));
   const key = uniform(new THREE.Color()).onRenderUpdate((_, self) => self.value.copy(skyFrameRef.current.keyColor).multiplyScalar(skyFrameRef.current.keyIntensity)) as unknown as Node<'vec3'>; // three's types multiply a colour by nothing but a float
   const sunDir = uniform(sunDirRef.current).onRenderUpdate(() => sunDirRef.current);
@@ -58,7 +58,7 @@ export function createFarTreeNodeMaterial({ atlas, reach, cut }: { atlas: Omit<T
   const last = float(1).sub(smoothstep(reach.y.mul(0.8), reach.y, away));
   const chunk = floor(at.xz.div(CHUNK_SIZE)).sub(origin);
   const inside = chunk.x.greaterThanEqual(0).and(chunk.y.greaterThanEqual(0)).and(chunk.x.lessThan(LOADED_MASK_SIZE)).and(chunk.y.lessThan(LOADED_MASK_SIZE));
-  const near = inside.and(texture(cut.tex, chunk.add(0.5).div(LOADED_MASK_SIZE)).level(float(0)).r.greaterThan(0.5));
+  const near = inside.and(texture(cut.tex, chunk.add(0.5).div(LOADED_MASK_SIZE)).level(float(0)).r.greaterThan(0.5)).or(away.lessThan(beyond));
   const size = at.w.mul(mix(float(1).sub(thin), thin.mul(0.35).add(1).mul(last), kept)).mul(select(near, float(0), float(1))).toVar();
 
   const middle = at.xyz.add(vec3(0, bound.x.mul(size), 0));

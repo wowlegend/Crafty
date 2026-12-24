@@ -16,6 +16,7 @@ import { makeWarmUp } from '../render/warmUp.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { getLiveZones } from '../world/ElementZoneSystem.tsx';
 import { Scatter, type Sight } from './scatter.ts';
+import { makeTrails } from './whoWalks.ts';
 
 /** The nearest creature the player could bind at once, within a few steps, or null (game/allegiance.ts snareTakes). */
 function nearestReady(): Mob | null {
@@ -31,6 +32,7 @@ function nearestReady(): Mob | null {
 
 export default function ScatterView() {
   const scatter = useMemo(() => new Scatter(groundUnder), []);
+  const trails = useMemo(makeTrails, []);
   const warming = useMemo(() => makeWarmUp(), []);
   const sight = useMemo(() => ({ day: 1, out: 1 }) as Omit<Sight, 'camera'> as Sight, []);
   useEffect(() => {
@@ -44,6 +46,7 @@ export default function ScatterView() {
       scatter.dispose();
     };
   }, [scatter]);
+  useEffect(() => () => trails.tracks.dispose(), [trails]);
   useFrame(({ camera }, frame) => {
     const dt = worldDelta(frame), snare = readSnareState(), bound = consumeBindCeremony();
     if (bound) scatter.joined(bound, SOULBIND_JADE);
@@ -56,7 +59,8 @@ export default function ScatterView() {
     sight.out = fightLook.out;
     scatter.much = useGameStore.getState().qualityTier === 'low' ? 0.55 : 1;
     scatter.step(dt, sight);
-    if (warming()) scatter.chips.mesh.visible = scatter.light.mesh.visible = scatter.clouds.mesh.visible = true; // their programs are built before the first spark
+    trails.step(dt, camera);
+    if (warming()) trails.tracks.mesh.visible = scatter.chips.mesh.visible = scatter.light.mesh.visible = scatter.clouds.mesh.visible = true; // their programs are built before the first spark
   });
-  return <primitive object={scatter.group} />;
+  return <><primitive object={scatter.group} /><primitive object={trails.tracks.mesh} /></>;
 }

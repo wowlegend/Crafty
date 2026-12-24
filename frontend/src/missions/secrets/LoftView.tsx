@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { MeshBasicNodeMaterial, MeshStandardNodeMaterial, type Node } from 'three/webgpu';
 import { attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, cos, cross, float, fract, mix, mx_noise_float, normalize, positionGeometry, sin, smoothstep, uniform, uv, varying, vec2, vec3, vec4 } from 'three/tsl';
 import { useFrame } from '@react-three/fiber';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { CuboidCollider, RigidBody } from '@react-three/rapier';
 import { useGameStore } from '../../store/useGameStore';
 import { worldNow } from '../../game/worldClock.ts';
@@ -89,7 +90,10 @@ function fall() {
   return g;
 }
 /** How much grass there is on it, and flowers in it; how far off they are drawn, metres. */
-const BLADES = 17000, BLOOMS = 260, GRASS_M = 75;
+const BLADES = 14000, BLOOMS = 260, GRASS_M = 75;
+/** The share of the tufts a slower card draws, each the wider for it. */
+const SHARE = { low: 0.35, med: 0.5, high: 1 } as const;
+const stout = uniform(1);
 /** Places on the turf, `n` of them: x, up, z and a throw of the dice, in the statue's frame, found on the model's own face. */
 function turfSpots(g: THREE.BufferGeometry, n: number, name: string) {
   const p = g.getAttribute('position'), index = g.index!.array, r = makeSeededRandom(name), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), e = new THREE.Vector3(), f = new THREE.Vector3();
@@ -129,10 +133,13 @@ const instanced = (shape: THREE.BufferGeometry, spots: Float32Array) => {
   g.instanceCount = spots.length / 4;
   return g;
 };
-/** Grass as the meadow's is, in a mass of single blades; or the flowers in it. */
+/** Five blades that share a spot, told apart by their z. */
+const tuft = () => mergeGeometries(Array.from({ length: 5 }, (_, i) => new THREE.PlaneGeometry(1, 1, 1, 2).translate(0, 0, i)))!;
+/** Grass as the meadow's is, in a mass of tufts; or the flowers in it. */
 function growing(name: string, bloom: boolean) {
   const m = new MeshStandardNodeMaterial({ name, roughness: 0.85, metalness: 0, side: THREE.DoubleSide }), at = attribute<'vec4'>('spot', 'vec4'), t = uv().y;
-  const d = fract(at.w.mul(vec3(17.31, 57.77, 91.13))), way = at.w.mul(400), tall = bloom ? d.x.mul(0.3).add(0.72) : d.x.mul(0.5).add(0.52).mul(mx_noise_float(at.xz.mul(0.35)).mul(0.5).add(1));
+  // Which blade of its tuft: each stands a step off the spot, leans its own way and is as tall as it likes.
+  const nth = bloom ? float(0) : positionGeometry.z, d = fract(at.w.mul(vec3(17.31, 57.77, 91.13)).add(nth.mul(vec3(0.37, 0.61, 0.23)))), way = at.w.mul(400).add(nth.mul(2.2)), off = vec2(cos(way.mul(3.1)), sin(way.mul(3.1))).mul(nth.mul(0.055)), tall = bloom ? d.x.mul(0.3).add(0.72) : d.x.mul(0.5).add(0.52).mul(mx_noise_float(at.xz.mul(0.35)).mul(0.5).add(1));
   const blows = windAt(place.xz.add(at.xz)) as unknown as ReturnType<typeof vec3>, air2 = blows.xy.mul(blows.z), lean = vec2(cos(way.mul(1.7)), sin(way.mul(1.7))).mul(d.y.mul(0.3).add(0.1)).add(vec2(turn.x.mul(air2.x).sub(turn.y.mul(air2.y)), turn.y.mul(air2.x).add(turn.x.mul(air2.y))).mul(0.3));
   if (bloom) {
     const c = cos(way), s = sin(way), q = positionGeometry;
@@ -140,8 +147,8 @@ function growing(name: string, bloom: boolean) {
     const out = uv().sub(0.5).length().mul(2);
     m.colorNode = mix(vec3(0.95, 0.6, 0.04), mix(vec3(0.92, 0.9, 0.86), mix(vec3(0.75, 0.24, 0.5), vec3(0.3, 0.34, 0.85), smoothstep(0.84, 0.86, d.z)), smoothstep(0.62, 0.64, d.z)), smoothstep(0.3, 0.36, out));
   } else {
-    const side = positionGeometry.x.mul(t.oneMinus().mul(0.075).add(0.006)).mul(2), bent = lean.mul(t.mul(t)).mul(tall);
-    m.positionNode = at.xyz.add(vec3(cos(way).mul(side).add(bent.x), t.mul(tall).mul(float(1).sub(lean.length().mul(t).mul(0.35))).sub(0.03), sin(way).mul(side).add(bent.y)));
+    const side = positionGeometry.x.mul(t.oneMinus().mul(0.024).add(0.004)).mul(2).mul(stout), bent = lean.mul(t.mul(t)).mul(tall);
+    m.positionNode = at.xyz.add(vec3(cos(way).mul(side).add(bent.x).add(off.x), t.mul(tall).mul(float(1).sub(lean.length().mul(t).mul(0.35))).sub(0.03), sin(way).mul(side).add(bent.y).add(off.y)));
     m.colorNode = mix(vec3(0.075, 0.2, 0.018), mix(vec3(0.27, 0.55, 0.06), vec3(0.6, 0.68, 0.12), d.z.mul(d.z)), t);
   }
   m.normalNode = normalize(cameraViewMatrix.mul(vec4(0, 1, 0, 0)).xyz);
@@ -163,13 +170,16 @@ export function LoftAir({ at: loft }: { at: Statue }) {
     if (turf) return;
     let live = true;
     turfAsked ??= loadPlace(file).then(({ near }) => (turfKept = near ? {
-      grass: instanced(new THREE.PlaneGeometry(1, 1, 1, 3), turfSpots(near, BLADES, 'loft grass')), blooms: instanced(new THREE.CircleGeometry(1, 7).rotateX(-Math.PI / 2 + 0.3), turfSpots(near, BLOOMS, 'loft blooms')),
+      grass: instanced(tuft(), turfSpots(near, BLADES, 'loft grass')), blooms: instanced(new THREE.CircleGeometry(1, 7).rotateX(-Math.PI / 2 + 0.3), turfSpots(near, BLOOMS, 'loft blooms')),
       blade: growing('loft grass', false), bloom: growing('loft blooms', true),
     } : null));
     turfAsked.then((t) => { if (live) setTurf(t); }, () => { turfAsked = null; });
     return () => { live = false; };
   }, [turf]);
   useFrame(({ camera }) => {
+    const share = SHARE[useGameStore.getState().qualityTier as keyof typeof SHARE] ?? 1;
+    stout.value = share ** -0.4;
+    if (turf) (turf.grass as THREE.InstancedBufferGeometry).instanceCount = Math.round(BLADES * share);
     if (field.current) field.current.visible = Math.hypot(camera.position.x - loft.x, camera.position.y - loft.y - LOFT.top, camera.position.z - loft.z) < GRASS_M;
     const f = skyFrameRef.current;
     time.value = worldNow() / 1000;

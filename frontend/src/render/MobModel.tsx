@@ -2,6 +2,7 @@ import React, { useRef, useState, useEffect, useLayoutEffect, useMemo } from 're
 import { useFrame } from '@react-three/fiber';
 import { Html } from '@react-three/drei/web/Html.js';
 import { Outlines } from './Outlines.tsx';
+import { ownLook } from './ownLook.ts';
 import * as THREE from 'three';
 import type { Ally, Mob } from '../ecs/entity.ts';
 import { useGameStore } from '../store/useGameStore';
@@ -141,7 +142,9 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
     return () => clearInterval(interval);
   }, [entity.position, entity.type, entity.isNPC]);
 
-  const sizeRef = useRef<THREE.Group>(null), sized = useRef(entity.missionSize || 1);
+  // No two of a kind are quite one size; a mission's giant is as large as it says.
+  const own = useMemo(() => ownLook(entity.type, entity.id), [entity]);
+  const sizeRef = useRef<THREE.Group>(null), sized = useRef(entity.missionSize || own.size);
   useFrame((state, frameDelta) => {
     const delta = worldDelta(frameDelta); // the whole model holds through a hitstop (R2.6)
     // The windup telegraph and the leg cycle read the WORLD clock — the worker stamps windupUntil in it (R2.7).
@@ -149,7 +152,7 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
     const wnow = worldNow();
     if (!groupRef.current) return;
     // One that grows, or shrinks back (powers/hearts.ts), does it in a breath.
-    const size = entity.missionSize || 1;
+    const size = entity.missionSize || own.size;
     if (sizeRef.current) sizeRef.current.visible = !entity.missionHidden; // under the ground, or nowhere the light is (night/lords)
     if (sizeRef.current && sized.current !== size) {
       sized.current += (size - sized.current) * (1 - Math.exp(-delta * 9));
@@ -335,12 +338,12 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
     // name and userData.entity: which live mob this model draws, for a tool that reads the scene.
     <group ref={groupRef} name="mob" userData={{ entity }} position={[entity.position.x, entity.position.y, entity.position.z]} rotation={[0, entity.rotation, 0]}>
       {/* A giant of its kind (missionSize) grows from its feet, half a metre under the mob's own point. */}
-      <group ref={sizeRef} scale={entity.missionSize || 1} position={[0, ((entity.missionSize || 1) - 1) / 2, 0]}>
+      <group ref={sizeRef} scale={entity.missionSize || own.size} position={[0, ((entity.missionSize || own.size) - 1) / 2, 0]}>
       <group ref={modelRef}><group ref={riseRef} position={[0, risen.current < 1 ? -(bodyH + headH + 0.4) : 0, 0]}><group {...rankStature(entity.elite)}>
         {/* A mission's own guardian is drawn by its mission's scene (missions/tower/scene.tsx). */}
         {entity.missionBody ? null : (<>
         {bodyModel && (<>
-          <bodyModel.Body gltf={bodyModel.gltf} motion={bodyModel.motion} outline={!!q.charOutline} entity={entity} />
+          <bodyModel.Body gltf={bodyModel.gltf} motion={bodyModel.motion} outline={!!q.charOutline} entity={entity} look={own} />
         </>)}
         {!bodyReady && (!bodyModelUrl || failed) && (<>
         {/* Body */}

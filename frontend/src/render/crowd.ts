@@ -138,7 +138,7 @@ export class Crowd {
         const { mesh } = p.m, material = mesh.material as MeshStandardMaterial, rim = material.userData.rim as RimUniforms, o = slot * BODY * 4, before = this.sent && p.frame === now - 1 ? was + p.at * 3 : at + bone * 3;
         lay(data, (at + bone * 3) * 4, p.m);
         crowdBody(p, mesh.skeleton, data, (at + bone * 3) * 4, p.sphere.center);
-        data[o] = at + bone * 3; data[o + 1] = before; data[o + 2] = rim.uFlash.value; data[o + 3] = 0;
+        data[o] = at + bone * 3; data[o + 1] = before; data[o + 2] = rim.uFlash.value; data[o + 3] = p.m.dye ?? 0;
         const edge = rim.uRimColor.value, { color, emissive, emissiveIntensity: k } = material;
         data[o + 4] = edge.r; data[o + 5] = edge.g; data[o + 6] = edge.b; data[o + 7] = rim.uRimStrength.value;
         data[o + 8] = color.r; data[o + 9] = color.g; data[o + 10] = color.b; data[o + 11] = rim.uRimPower.value;

@@ -315,6 +315,7 @@ export function MenuSystem({
           <Suspense key="WorldManager" fallback={null}>
             <WorldManager
               onBack={toSettings}
+              onOpenHomeScreen={() => selectTab('showHomeScreen')}
               onPlay={() => {
                 gameState.setShowWorldManager(false);
                 enterPlay();

@@ -27,6 +27,7 @@ export const TOUCH_STRINGS = {
     // A mission's own lines (missions/tower/words.ts).
     'mission.giant.go.open': 'open the chest', 'mission.giant.go.again': 'open the chest to wake it for a rematch', 'mission.giant.go.treasure': 'take the treasure',
     // The missions' lines (missions/strings.ts, missions/tower/words.ts).
+    'mission.shot.skip': 'Tap again to skip',
     'mission.open': 'open the chest: tap the prompt',
     'mission.tower.go.out': 'look up at the front door and tap the hook button to catch its edge',
     'mission.tower.card.done.text': 'Tap the hook button and it pulls you to walls, ledges and anything it can bite. The front door is open, high over the valley.',
@@ -56,6 +57,7 @@ export const TOUCH_STRINGS = {
     'coach.roar': '点发光的火焰：化身炉火之龙',
     'notice.tip.dodge': '在敌人扑来的瞬间点闪避按钮：完美闪避会让它踉跄，你接下来的几击更重。',
     'mission.giant.go.open': '打开宝箱', 'mission.giant.go.again': '打开宝箱叫醒它，再战一场', 'mission.giant.go.treasure': '拿走宝藏',
+    'mission.shot.skip': '再按一下跳过',
     'mission.open': '打开宝箱：点提示',
     'mission.tower.go.out': '抬头看大门，点钩爪按钮勾住门边',
     'mission.tower.card.done.text': '点一下钩爪按钮，它会把你拉向墙壁、平台和任何咬得住的东西。大门开了，高高悬在山谷之上。',
