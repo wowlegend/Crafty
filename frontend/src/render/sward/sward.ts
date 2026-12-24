@@ -52,7 +52,7 @@ export class Sward {
   private past = new Float32Array(16);
   private none: GPUTexture | null = null;
   private depths: { key: GPUTexture; group: GPUBindGroup } | null = null;
-  private told = -1;
+  private told = false;
   private ids: GPUTexture | null = null;
   private marks: { key: GPUTexture; group: GPUBindGroup } | null = null;
   private maps: { key: GPUTexture; group: GPUBindGroup } | null = null;
@@ -131,7 +131,7 @@ export class Sward {
     data.copyWithin(WAS + 4, TREAD, PAST - 4); data[WAS] = this.ready ? data[38] : wind.time; data[WAS + 1] = this.ready ? data[39] : wind.strength;
     data.set([set.least * Math.max(1, h / 1000), set.reach, wind.time, wind.strength, w, h, set.end, sightline.value.w], 36); whole.set([Math.floor(eye[12] / CELL) - SIDE / 2, Math.floor(eye[14] / CELL) - SIDE / 2, ++this.frame, set.all ? 1 : 0], 44); this.bodies.forEach((q, i) => q.toArray(data, 52 + i * 4)); const { leaf } = skyFrameRef.current; data.set([leaf.r, leaf.g, leaf.b, 0], 48); wind.blasts.forEach((b, i) => data.set(b, BLAST + i * 4)); { const { x, y, z, w: off } = sightline.value; _hero.set(x, y, z).applyMatrix4(camera.matrixWorld).toArray(data, HERO); data[HERO + 3] = off; } device.queue.writeBuffer(kit.frame, 0, data);
     crowns.least = data[36] / data[19];
-    if (this.told < 0) crowns.forget(); if (this.told !== crowns.version && crowns.twigs) { this.told = crowns.version; device.queue.writeBuffer(kit.twigs, 0, crowns.twigs, 0, crowns.told * TWIG_WORDS); } const fresh = crowns.count && crowns.fresh(); if (fresh) device.queue.writeBuffer(kit.trees, 0, crowns.data, 0, fresh);
+    if (!this.told) crowns.forget(); this.told = true; crowns.send((at, words, from, n) => device.queue.writeBuffer(kit.twigs, at * 4, words as Uint32Array<ArrayBuffer>, from, n)); const fresh = crowns.count && crowns.fresh(); if (fresh) device.queue.writeBuffer(kit.trees, 0, crowns.data, 0, fresh);
     const watched = this.watched < FIRST; if (watched) { this.watched++; device.pushErrorScope('validation'); }
     const enc = device.createCommandEncoder({ label: 'sward' });
     // what was seen is kept for six pictures and then six more, in two books that take turns
@@ -157,5 +157,5 @@ export class Sward {
 
   private drop({ made }: { made: readonly GPUBuffer[] }) { for (const b of made) b.destroy(); }
 
-  dispose() { this.turn++; this.told = -1; this.watched = this.clean = 0; if (this.kit) this.drop(this.kit); this.ids?.destroy(); this.none?.destroy(); this.target.dispose(); this.none = this.depths = null; this.kit = null; this.ids = null; this.marks = this.maps = null; this.ready = false; }
+  dispose() { this.turn++; this.told = false; this.watched = this.clean = 0; if (this.kit) this.drop(this.kit); this.ids?.destroy(); this.none?.destroy(); this.target.dispose(); this.none = this.depths = null; this.kit = null; this.ids = null; this.marks = this.maps = null; this.ready = false; }
 }

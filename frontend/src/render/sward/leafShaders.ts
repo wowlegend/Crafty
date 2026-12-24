@@ -45,7 +45,7 @@ fn spots(g: u32, k: u32) -> array<vec3f, 2> {
 /** Which twigs of the trees near the eye are in sight, where the wind has them now (trees/treeNodeMaterial.ts, the same sums), and how many of each one's leaves. */
 export const TWIGS_SHADER = FRAME + WIND + TWIG + /* wgsl */ `
 struct Near { n: atomic<u32>, a: u32, b: u32, c: u32, at: array<Twig> };
-struct Tree { at: vec4f, turn: vec4f, look: vec4f, start: u32, count: u32, slot: u32, part: f32, keep: f32, a: u32, b: u32, c: u32 };
+struct Tree { at: vec4f, turn: vec4f, look: vec4f, start: u32, count: u32, slot: u32, part: f32, keep: f32, first: u32, a: u32, b: u32 };
 @group(0) @binding(1) var<storage, read_write> near: Near;
 @group(0) @binding(2) var<storage, read> twigs: array<u32>;
 @group(0) @binding(3) var<storage, read> trees: array<Tree>;
@@ -64,7 +64,7 @@ fn swayed(w: vec3f, t: f32, phase: f32, limb: f32, sway: vec2f) -> vec3f { let b
   let sort = u32(more.w * 255. + .5); let kind = SORT[sort]; let dist = max(length(middle - F.eye.xyz) - size * .4, .3); let px = kind.x * F.eye.w / dist * tree.at.w / sqrt(keep);
   let lod = select(select(select(3u, 2u, px > 3.6), 1u, px > 6.), 0u, px > 45.); let n = atomicAdd(&near.n, 1u); if (n >= ${LEAVES.most - 1}u) { return; }
   let crown = turned * octed(more.xy * 2. - 1.); let off = select(0., smoothstep(5., 16., dist), sort == 2u); // a birch's leaves are the smallest: afar larger ones stand for them
-  near.at[n] = Twig(p, size, pack2x16snorm(oct(stem)), pack2x16snorm(oct(face)), pack2x16snorm(oct(crown)), twigs[o + 6u], sort | (u32(sway.w * 255.) << 8u), tree.look.y, tree.slot * ${TWIGS}u + i, sb.y, max(kind.z * mix(1., .76, off) * keep / part, 3.) * tree.look.w * shut, lod, tree.start + i, pack2x16float(vec2f(tree.look.x + (more.z - .5) * 1.6, mix(1., 1.21, off) * sqrt(1. / keep))), was, 0.);
+  near.at[n] = Twig(p, size, pack2x16snorm(oct(stem)), pack2x16snorm(oct(face)), pack2x16snorm(oct(crown)), twigs[o + 6u], sort | (u32(sway.w * 255.) << 8u), tree.look.y, tree.slot * ${TWIGS}u + i, sb.y, max(kind.z * mix(1., .76, off) * keep / part, 3.) * tree.look.w * shut, lod, tree.first + i, pack2x16float(vec2f(tree.look.x + (more.z - .5) * 1.6, mix(1., 1.21, off) * sqrt(1. / keep))), was, 0.);
 }
 `;
 
