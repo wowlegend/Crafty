@@ -109,7 +109,7 @@ const see = (page) => page.evaluate(async ([columns, bare]) => {
   const f = window.__film, { gl } = f.L.three(), [{ cloudMap }, { stageDraws }] = await Promise.all(['/src/render/cloudMapNode.ts', '/src/render/stagedDraws.ts'].map(f.tools.use));
   f.see();
   stageDraws(gl, []).play = () => { stageDraws(gl, []); };
-  cloudMap.fresh = true;
+  cloudMap.fresh = cloudMap.hurry = true; // until it is whole: what it shows till then was drawn while nothing was
   Object.defineProperty(cloudMap, 'marching', bare ? { configurable: true, get: () => true, set() {} } : { configurable: true, writable: true, value: false });
   Object.defineProperty(cloudMap, 'slice', { configurable: true, get: () => columns, set() {} });
 }, [process.platform === 'darwin' ? 32 : 256, TRY]);
