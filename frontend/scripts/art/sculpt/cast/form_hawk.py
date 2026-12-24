@@ -30,8 +30,13 @@ def grain(p):
 
 
 class Plumage(Made):
+    def __init__(self, *a, **k):
+        super().__init__(*a, **k)
+        self.shade = np.random.default_rng(11)
+
     def feather(self, root, d, n, length, width, colours, bone, droop=.10, nu=7, sides=(1, -1), lean=0.0):
-        """One leaf from `root` along d, facing n, bending away from n toward its tip. colours: (how far along, hex), ..."""
+        """One leaf from `root` along d, facing n, bending away from n toward its tip. colours: (how far along, hex), ...
+        The vane that lies under its neighbour is dark and the shaft is light, and no two are quite one colour: so a wing is feathers, not a cloth."""
         root, d, n = V(root), V(d) / np.linalg.norm(d), V(n)
         n = n - d * (n @ d)
         n /= np.linalg.norm(n)
@@ -40,10 +45,11 @@ class Plumage(Made):
         half = width * np.minimum(1, (u / .30 + .12) ** .5) * np.sqrt(np.clip(1 - .96 * np.clip((u - .52) / .48, 0, 1) ** 2.4, 0, 1))
         s = np.array([-1.0, 0.0, 1.0])
         P = root + d * (u * length)[:, None] - n * (droop * length * u ** 2)[:, None]
-        G = P[:, None] + x * ((s[None] + lean * (1 - s[None] ** 2)) * half[:, None])[..., None] - n * (np.abs(s)[None] * half[:, None] * .22)[..., None]
+        G = P[:, None] + x * ((s[None] + lean * (1 - s[None] ** 2)) * half[:, None])[..., None] - n * (np.abs(s)[None] * half[:, None] * .30)[..., None]
         at, hexes = [c[0] for c in colours], np.array([srgb(c[1]) for c in colours])
         c = np.stack([np.interp(u, at, hexes[:, k]) for k in range(3)], 1)
-        c = np.repeat(c[:, None], 3, 1) * np.array([.86, 1.06, .94])[None, :, None]
+        c = np.repeat(c[:, None], 3, 1) * (np.array([.70, 1.30, 1.04]) * self.shade.uniform(.90, 1.14))[None, :, None]
+        c *= np.interp(u, (0, .22, 1), (.72, 1, 1))[:, None, None]
         N = np.cross(np.gradient(G, axis=0), np.gradient(G, axis=1))
         N /= np.maximum(np.linalg.norm(N, axis=2, keepdims=True), 1e-9)
         N *= np.sign((N @ n).mean() or 1)

@@ -19,6 +19,7 @@ MATTER = {TEAL: 'down', LILAC: 'down', PEARL: 'down', SNOW: 'down', MIST: 'down'
           GREEN: 'ice', CYAN: 'ice', VIOLET: 'ice', ROSE: 'ice', ICE: 'ice', PALE_ICE: 'ice', FROST: 'ice', '#3FA2F0': 'ice', IRIS: 'wet', BRIGHT: 'wet', DEEP: 'wet', '#20294A': 'wet', '#0B0D18': 'wet', '*': 'down'}
 FINE = {'head': .5, 'ears': .5, 'antlers': 1.6}
 DEPTH = .16
+STRANDS = {'hairs': 26, 'wide': (0.010, 0.024), 'spread': 0.90, 'blunt': 0.12}
 WALK_MPS, WALK_S, RUN_MPS, RUN_S = 1.4, 1.30, 4.6, .66
 LIDS, SCALE = .20, .935
 H, C = .165, V(0, 2.665, 1.075)                                      # half the skull's width, and its middle

@@ -2,14 +2,14 @@
 // and pose one each frame from the plain `look` the game keeps (ShipBody.jsx says what is in it). Her model is
 // scripts/art/ship's: one sheet of stuffs for all that is solid, one picture of sails, one of lit glass.
 import * as THREE from 'three';
-import { numbersOf, readModel } from '../render/readModel.ts';
+import { numbersOf } from '../render/placeFile.ts';
+import { readModel } from '../render/readModel.ts';
 import { turn } from '../utils/turns.ts';
 import type { Triple } from '../types/place.ts';
 import { MAST } from './shipShape.ts';
 import { RIG } from './shipRig.ts';
 import { gaffAt, gaffTwist, jibClew, makeCloth, moveCloth } from './sailCloth.ts';
 import { ghostSails, sailSuit, type Painting } from './sailClothPicture.ts';
-import { mirrorAgain } from '../render/graphicsBack.ts';
 
 /** The file keeps colour as a square root in bytes, so the dark tones do not band; the renderer wants it straight. */
 function straightColour(geometry: THREE.BufferGeometry) {
@@ -40,7 +40,7 @@ function skyMirror() {
   t.wrapS = THREE.RepeatWrapping;
   t.needsUpdate = true;
   t.name = 'ship-sky';
-  return mirrorAgain(t);
+  return t;
 }
 const MIRROR = 0.55;
 /** The daylight that comes through a sail, on whichever side is in shade. */
@@ -56,9 +56,15 @@ export async function loadParts<Name extends string>(url: string): Promise<Recor
     await turn();
     // Out of the file's whole steps into metres: every part then takes a plain pivot.
     const s = o.scale.x;
-    o.geometry.setAttribute('position', new THREE.BufferAttribute(numbersOf(o.geometry.getAttribute('position'), 3).map((v) => v * s), 3));
+    const at = numbersOf(o.geometry.getAttribute('position'), 3);
+    for (let i = 0; i < at.length; i++) at[i]! *= s;
+    o.geometry.setAttribute('position', new THREE.BufferAttribute(at, 3));
     const uv = o.geometry.getAttribute('uv');
-    if (uv?.array instanceof Int16Array) o.geometry.setAttribute('uv', new THREE.BufferAttribute(Float32Array.from({ length: uv.count * 2 }, (_, i) => (i % 2 ? uv.getY(i >> 1) / 8192 : uv.getX(i >> 1) / 1024)), 2));
+    if (uv?.array instanceof Int16Array) {
+      const on = numbersOf(uv, 2);
+      for (let i = 0; i < on.length; i += 2) { on[i]! /= 1024; on[i + 1]! /= 8192; }
+      o.geometry.setAttribute('uv', new THREE.BufferAttribute(on, 2));
+    }
     o.geometry.boundingBox = null; o.geometry.computeBoundingSphere();
     straightColour(o.geometry);
     geometry[o.name as Name] = { geometry: o.geometry, at: o.position.toArray() };

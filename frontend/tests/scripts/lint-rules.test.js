@@ -107,6 +107,8 @@ const GAME = [
   ['a lost lift heard in its own way', "window.addEventListener('blur', drop);", 'onFingerLost(drop);'],
   ['a theme colour in rgba()', "const glow = 'rgba(var(--ui-accent), 0.5)';", "const glow = 'rgb(var(--ui-accent) / 0.5)';"],
   ['a theme colour with no rgb()', "const shadow = '3px 3px 0 var(--ui-ink)';", "const shadow = '3px 3px 0 rgb(var(--ui-ink))';"],
+  ['a file asked for by a name that never changes', "loader.load('/ground/colour.avif');", 'loader.load(colourSheet);'],
+  ['the same with its name made up', 'fetch(`${at}${name}.avif`);', "fetch('/api/hero');"],
   ['a word on screen', 'export const X = () => <b>\n  Locked\n</b>;', "export const X = () => <b>{t('talent.locked')}</b>;"],
   ['a word around a number', 'export const X = ({ n }) => <b>Rank {n}</b>;', "export const X = ({ n }) => <b>{t('talent.rank', { n })} / {n}</b>;"],
   ['a word in one arm', "export const X = ({ on }) => <b>{on ? 'Ready' : null}</b>;", "export const X = ({ on }) => <b>{on === 'Ready' ? t('a') : 5}</b>;"],

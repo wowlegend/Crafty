@@ -13,7 +13,7 @@ import { TIMBER } from '../../world/structureColliders.ts';
 import { Burst } from '../Burst.tsx';
 import { Block, GILT, type Look } from '../pieces.tsx';
 import { Chest } from '../props.tsx';
-import { EYES, HOME, PERCH, RISE_MS } from './owl.ts';
+import { burrowOf, EYES, HOME, PERCH, RISE_MS } from './owl.ts';
 import { OPEN } from './kind.ts';
 import type { Statue } from './statues.ts';
 import type { Secrets } from './secrets.ts';
@@ -85,7 +85,7 @@ const groundAt = (x: number, z: number) => {
 const eye = new THREE.Vector3(), from = new THREE.Vector3(), along = new THREE.Vector3(), side = new THREE.Vector3(), out = new THREE.Vector3(), frame = new THREE.Matrix4();
 
 export function OwlSecret({ at: owl, secrets }: { at: Statue; secrets: Secrets }) {
-  const { burrow } = secrets.owl.of(owl);
+  const burrow = useMemo(() => burrowOf(owl), [owl]);
   const n = useGameStore((s) => { void s.missions; return secrets.found(owl.key); }), camera = useThree((s) => s.camera);
   const k = useMemo(() => { if (!kept) { kept = make(); shaped(kept.beam); } return kept; }, []);
   const own = useMemo(() => ({ pool: pool(), beam: lit(0), glow: lit(0), spot: lit(0) }), []);
@@ -93,7 +93,8 @@ export function OwlSecret({ at: owl, secrets }: { at: Statue; secrets: Secrets }
   const m = useRef({ open: 0, x: Infinity, z: Infinity, y: 0, laidX: Infinity, laidZ: Infinity, turn: 0 });
   const [lamps, setLamps] = useState(false), [up, setUp] = useState(false);
   useFrame((_, delta) => {
-    const a = m.current, dt = worldDelta(delta), now = worldNow(), night = secrets.night(), at = secrets.owl.mouse(owl), gone = secrets.since(owl.key);
+    const a = m.current, dt = worldDelta(delta), now = worldNow(), night = secrets.night(), at = secrets.owl.seen(owl), gone = secrets.since(owl.key);
+    if (!at) return;
     a.open += (Number(night) - a.open) * Math.min(1, dt * 1.6);
     if (!night && a.open < 0.01) a.open = 0;
     if (!eyes.current || !beam.current || !spot.current || !small.current || !lamp.current || !pupils.current) return;

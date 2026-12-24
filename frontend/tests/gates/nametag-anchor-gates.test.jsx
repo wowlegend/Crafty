@@ -105,6 +105,9 @@ describe('the mounted nametag stands at nametagY', () => {
     e.bodyTop = 1.6;
     await h.step(1);
     expect(tagOf(h, e)[0].position.y - e.position.y, 'the tag hangs where the box\'s head was').toBeCloseTo(1.86, 6);
+    e.missionSize = 2.3;
+    await h.step(1);
+    expect(tagOf(h, e)[0].position.y - e.position.y, 'over the giant that a heart has made of it').toBeCloseTo(1.86 * 2.3, 6);
     await h.unmount();
   });
 });

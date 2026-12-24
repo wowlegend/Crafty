@@ -38,6 +38,7 @@ const { pet, stepPet } = await import('../../src/pets/petBrain.ts');
 const { setActive } = await import('../../src/input/inputState');
 const { placeBody } = await import('../../src/game/kinematicMove.js');
 const { buildSaveData } = await import('../../src/game/saveSchema.js');
+const { sitesHere } = await import('../../src/missions/ward.ts');
 
 const near = (s) => { const d = Math.hypot(s.x, s.z); return { x: -(s.x / d) * 24, z: -(s.z / d) * 24 }; }; // the Hearth's side of the den
 const p = makeMissionPlayer(h, {
@@ -151,9 +152,22 @@ describe('the Lost Pup, start to finish', () => {
     p.act(() => { for (let i = 0; i < 300; i++) { look(new Vector3(0, h.camera.position.y, 0)); p.hold('moveF', true); p.step(); } });
     const edge = h.body.translation(), rode = Math.hypot(edge.x - set.x, edge.z - set.z);
     expect(rode, 'as far as the land goes').toBeGreaterThan(10);
-    expect(rode, 'and not home by falling through it').toBeLessThan(100); // five seconds at her gallop, with no tree in the way, are 91
+    expect(rode, 'and not home by falling through it').toBeLessThan(105); // five seconds at her gallop, with nothing in the way, are 100
     expect(edge.y, 'on the land').toBeGreaterThan(s.ground(edge.x, edge.z));
     placeBody(h.world, h.body, set);
+  });
+
+  it('and past the places already done, whose ground the straight way home may cross', () => {
+    const { bell, rift } = sitesHere(), was = { ...h.body.translation() }, { missions } = S();
+    p.act(() => { p.store.setState({ missions: { ...missions, bell: { done: true } } }); p.changed(); });
+    for (const at of [bell, rift]) {
+      placeBody(h.world, h.body, { x: at.x, y: p.site().ground(at.x, at.z) + 3, z: at.z });
+      seconds(0.3);
+      expect(S().missionHere, at === bell ? 'over the Sunken Bell' : 'under the Rift').toBe('pup');
+    }
+    p.act(() => { p.store.setState({ missions }); p.changed(); });
+    placeBody(h.world, h.body, was);
+    seconds(0.3);
   });
 
   it('and all the way home with the player on her back', () => {

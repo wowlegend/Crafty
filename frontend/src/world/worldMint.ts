@@ -1,4 +1,4 @@
-// worldMint.ts — the seed of a new world: any world, as long as the whole story can be played in it.
+// worldMint.ts — the seed of a new world: any world, as long as the whole story can be played in it; and that of a saved one.
 //
 // Home needs no check. Simplex noise is 0 at the origin under every seed, so the Hearth stands on land everywhere, with a
 // coast never nearer than about 60 m, and the shrines and the Lost Pup's trail find their own ground. What a seed can spoil
@@ -9,7 +9,9 @@ import { makeWorldNoise, type Noise } from './worldNoise.ts';
 import { blightHeartSite } from './blightHeart.js';
 import { landBeforeMissions } from './heightAt.js';
 import { OCEAN_CONTINENT_THRESHOLD } from './oceanProfile.js';
-import { DEFAULT_WORLD_SEED } from './worldSeed.js';
+import { CARVED, FIRST_WORLD_SEED, resolveWorldSeed } from './worldSeed.ts';
+import { columnSurface } from './columnSurface.ts';
+import { HOME_CALM_INNER } from './wilds.ts';
 import { missionSites } from '../missions/sites.ts';
 import { seaPlace } from '../sea/seaColumn.js';
 import { SEA_R } from '../sea/seaSite.js';
@@ -83,8 +85,33 @@ export function isPlayableSeed(seed: number): boolean {
 /** A playable seed from `rng` ([0, 1)). Bounded, so a broken rng still starts a world. */
 export function mintWorldSeed(rng: () => number = Math.random, playable: (seed: number) => boolean = isPlayableSeed): number {
   for (let i = 0; i < 64; i++) {
-    const seed = Math.floor(rng() * 4294967296) >>> 0;
-    if (seed !== DEFAULT_WORLD_SEED && playable(seed)) return seed;
+    const seed = CARVED + (Math.floor(rng() * CARVED) >>> 0);
+    if (seed !== FIRST_WORLD_SEED && playable(seed)) return seed;
   }
-  return DEFAULT_WORLD_SEED;
+  return FIRST_WORLD_SEED;
+}
+
+/** The seed a saved world is played on from now on. One from before mountains were carved (carve.ts) gets them, unless that would move the
+ *  ground under something built or dug, under whoever was left standing there, or under a mission; then it keeps the land it has for good, and
+ *  its save says so (`landKept`), so that a friend who comes in stands on the same. */
+export function savedSeed(saved: { worldSeed?: unknown; landKept?: unknown } | null | undefined, blocks: Iterable<readonly [cell: string, block: number]>, stood: Spot | null = null): { worldSeed: number; landKept: boolean } {
+  const seed = resolveWorldSeed(saved?.worldSeed);
+  if (seed >= CARVED) return { worldSeed: seed, landKept: saved?.landKept === true };
+  const kept = { worldSeed: seed, landKept: true };
+  if (saved?.landKept === true) return kept;
+  const was = makeWorldNoise(seed).noise2D, now = makeWorldNoise(seed + CARVED).noise2D, wasAt = landBeforeMissions(was), nowAt = landBeforeMissions(now);
+  const same = (x: number, z: number) => Math.hypot(x, z) < HOME_CALM_INNER || Math.abs(columnSurface(was, x, z).groundY - columnSurface(now, x, z).groundY) < 0.02;
+  const sites = missionSites(now, nowAt);
+  for (const [id, a] of Object.entries(missionSites(was, wasAt))) { const b = sites[id]; if (a.x !== b.x || a.z !== b.z || a.turn !== b.turn || a.floor !== b.floor) return kept; }
+  const sea = seaPlace(was, wasAt), there = seaPlace(now, nowAt);
+  if (sea.x !== there.x || sea.z !== there.z) return kept;
+  if (stood && !same(Math.floor(stood.x), Math.floor(stood.z))) return kept;
+  const seen = new Set<string>();
+  for (const [cell] of blocks) {
+    const [x, , z] = cell.split('_').map(Number), column = `${x}_${z}`;
+    if (seen.has(column)) continue;
+    seen.add(column);
+    if (!same(x, z)) return kept;
+  }
+  return { worldSeed: seed + CARVED, landKept: false };
 }

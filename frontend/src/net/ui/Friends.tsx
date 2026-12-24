@@ -18,7 +18,6 @@ import { CONTROLLER_OFFSET } from '../../game/kinematicMove.ts';
 import { MAGIC, UI } from '../../theme/tokens.js';
 import { GameMethods } from '../../GameMethods.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
-import { casterMoved, markShadowCastersChanged } from '../../render/shadowSchedule.js';
 import { colourHex, whoText } from '../names.ts';
 import { BREATH_MS, deckOf, type Friend as Known } from '../play.ts';
 import { BONES, HeroBody, HIP_M, makeHero, SHIN_M, stepLoose, THIGH_M, useHero } from '../../render/heroBody.tsx';
@@ -337,7 +336,6 @@ export function stepMotion(m: Motion, f: Aboard, dt: number, now: number) {
 const FAR_FROM_M = 34, FAR_AT_M = 42; // the tag hands over to the marker between these
 const MARKER_REACH_M = 60; // the marker is drawn no further off than this, at the size of its true distance
 const DRAW_BODY_M = 170;
-const SHADOW_M = 80; // past the sun's shadow at any tier
 const UP = { x: 0, y: 1, z: 0 };
 const FEET_M = 30; // nearer than this their feet stand on the ground's own slope
 const DETAIL_M = 16, LOOSE_M = 24; // past the first the far copy is drawn, past the second hair and cloth hold still
@@ -536,7 +534,6 @@ function Friend({ f }: { f: Known }) {
     }
     turnTo(root.current, facing + PI, !!ship); // the camera looks down -Z, the body faces +Z
     root.current.visible = dist < DRAW_BODY_M;
-    if (dist < SHADOW_M) { if (f.act) markShadowCastersChanged(); else casterMoved(root.current); }
 
     const el = alive && isBeast(f.beast) ? f.beast : null;
     const form = el && BEASTS[el];

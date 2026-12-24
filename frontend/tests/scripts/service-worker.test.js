@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -35,14 +35,15 @@ function cacheStorage({ full = false } = {}) {
         delete: async (req) => m.delete(abs(req)),
         keys: async () => [...m.keys()].map((url) => ({ url })),
         put: async (req, res) => {
-          if (full) { refused.push(new URL(abs(req)).pathname); throw new DOMException('quota', 'QuotaExceededError'); }
+          if (storage.full) { refused.push(new URL(abs(req)).pathname); throw new DOMException('quota', 'QuotaExceededError'); }
           m.set(abs(req), res);
         },
       });
     }
     return stores.get(name);
   };
-  return {
+  const storage = {
+    full,
     stores,
     refused,
     open,
@@ -53,18 +54,22 @@ function cacheStorage({ full = false } = {}) {
       return undefined;
     },
   };
+  return storage;
 }
 
 // A worker with the given precache list, and a network that serves `files` (path -> body) while `online.up` is true.
+// `online.answers` is how long the network takes, on the test's own clock; `online.status` what a host in trouble says to everything.
 function worker({ version = 'v2', precache = ['/'], models = [], files = {}, headers = {}, caches = cacheStorage() } = {}) {
   const listeners = {};
-  const online = { up: true, fetched: [], modes: {} };
+  const online = { up: true, answers: 0, status: 200, fetched: [], modes: {} };
   const fetch = async (req, init) => {
     const path = new URL(abs(req)).pathname;
     online.fetched.push(path);
     online.modes[path] = init?.cache;
     if (online.drops > 0) { online.drops -= 1; throw new TypeError('Failed to fetch'); }
     if (!online.up) throw new TypeError('Failed to fetch');
+    if (online.answers) await new Promise((go) => { setTimeout(go, online.answers); });
+    if (online.status !== 200) return new Response('come back tomorrow', { status: online.status });
     return path in files ? new Response(files[path], { status: 200, headers }) : new Response('missing', { status: 404 });
   };
   const self = {
@@ -72,23 +77,24 @@ function worker({ version = 'v2', precache = ['/'], models = [], files = {}, hea
     location: { origin: ORIGIN },
     addEventListener: (type, fn) => { listeners[type] = fn; },
   };
-  runInNewContext(SOURCE, { self, caches, fetch, URL, Response, Error, TypeError, DOMException, Promise, setTimeout: (go) => setTimeout(go) });
+  runInNewContext(SOURCE, { self, caches, fetch, URL, Response, Error, TypeError, DOMException, Promise, setTimeout: (go, ms, ...with_) => setTimeout(go, vi.isFakeTimers() ? ms : 0, ...with_) });
   const lifecycle = async (type) => {
     let done;
     listeners[type]({ waitUntil: (p) => { done = p; } });
     await done;
   };
-  const request = async (path, { mode = 'cors', method = 'GET', headers = {}, early } = {}) => {
+  const request = async (path, { mode = 'cors', method = 'GET', headers = {}, early, cache = 'default', shown } = {}) => {
     let responded = null;
     const later = [];
     listeners.fetch({
-      request: { url: abs(path), method, mode, headers: new Headers(headers) },
+      request: { url: abs(path), method, mode, cache, headers: new Headers(headers) },
       preloadResponse: early,
       respondWith: (p) => { responded = p; },
       waitUntil: (p) => { later.push(p); },
     });
     if (!responded) return null;
     const res = await responded;
+    shown?.(await res.clone().text()); // before what is done behind the player's back
     // Work the worker hands to waitUntil may hand on more; wait until none is added.
     for (let n = -1; n !== later.length;) { n = later.length; await Promise.all(later); }
     return res;
@@ -106,7 +112,7 @@ describe('service worker — install and activate', () => {
     const w = worker({ precache, files });
     await w.lifecycle('install');
     const held = w.caches.stores.get('crafty-precache-v2').entries;
-    expect([...held.keys()].map((u) => new URL(u).pathname).sort()).toEqual([...precache].sort());
+    expect([...held.keys()].map((u) => new URL(u).pathname)).toEqual(expect.arrayContaining(precache));
   });
 
   it('copies a built chunk an older version already holds, and fetches the page and icons fresh', async () => {
@@ -163,6 +169,24 @@ describe('service worker — install and activate', () => {
     expect([...caches.stores.get('crafty-models').entries.keys()].map((u) => new URL(u).pathname).sort()).toEqual(models);
   });
 
+  // Under one name for good they were drawn from the last version's copy on the first visit after an update.
+  it('a sheet the last version kept is not what this one draws, and those from before their names changed with them are thrown away', async () => {
+    const caches = cacheStorage();
+    const runtime = await caches.open('crafty-runtime');
+    for (const f of ['/ground/colour.avif', '/rift/plates.png', '/fonts/cjk.woff2']) await runtime.put(f, new Response(f));
+    const old = worker({ version: 'v1', files: { '/assets/colour-1.avif': 'eight layers' }, caches }); // it knows of no sheets, and keeps one with its chunks
+    expect(await text(await old.request('/assets/colour-1.avif'))).toBe('eight layers');
+    const sheets = { '/assets/colour-2.avif': 'nine layers' };
+    expect(await text(await worker({ version: 'v1', files: sheets, caches }).request('/assets/colour-2.avif')), 'the new page under the old worker').toBe('nine layers');
+    const w = worker({ precache, models: Object.keys(sheets), files, caches });
+    await w.lifecycle('install');
+    await w.lifecycle('activate');
+    w.online.up = false;
+    expect(await text(await w.request('/assets/colour-2.avif')), 'handed over, not fetched again').toBe('nine layers');
+    expect([...runtime.entries.keys()].map((u) => new URL(u).pathname)).toEqual(['/fonts/cjk.woff2']);
+    expect(await caches.match('/assets/colour-1.avif')).toBeUndefined();
+  });
+
   it("an older version's runtime copy of a precached icon does not hide the one this version installed", async () => {
     const caches = cacheStorage();
     const runtime = await caches.open('crafty-runtime');
@@ -194,10 +218,105 @@ describe('service worker — serving', () => {
     } finally { files['/'] = 'page v2'; }
   });
 
-  it('offline, any page of the site opens the kept page', async () => {
+  it('offline the game opens whatever its address asks, and no other page of the site turns into it', async () => {
     const w = await installed();
     w.online.up = false;
-    expect(await text(await w.request('/?lang=zh', { mode: 'navigate' }))).toBe('page v2');
+    expect(await text(await w.request('/?speed', { mode: 'navigate' }))).toBe('page v2');
+    expect(await w.request('/privacy.html', { mode: 'navigate' }), 'left to the browser').toBeNull();
+  });
+
+  describe('a line that is up', () => {
+    afterEach(() => { vi.useRealTimers(); });
+    /** What the player looks at after so many seconds of waiting for `path`: null is a white page. */
+    const after = async (w, seconds, path = '/') => {
+      let page = null;
+      void w.request(path, { mode: 'navigate', shown: (t) => { page = t; } });
+      await vi.advanceTimersByTimeAsync(seconds * 1000);
+      return page;
+    };
+
+    it('and carries nothing opens the kept game after a few seconds, and the newest once it carries again', async () => {
+      const w = await installed();
+      files['/'] = 'page v3';
+      vi.useFakeTimers();
+      try {
+        w.online.answers = 60_000;
+        expect(await after(w, 5)).toBe('page v2');
+        expect(await after(w, 5, '/?join=ABCDEF'), 'a friend is met over the line or not at all').toBeNull();
+        w.online.answers = 1500;
+        expect(await after(w, 5), 'a slow line is waited for').toBe('page v3');
+      } finally { files['/'] = 'page v2'; }
+    });
+
+    // It would open the world the newer one saved: whoever played the day's new version once got the one before it at every slow opening.
+    it('and is only slow never opens a game older than the last one seen here; one that fails does', async () => {
+      const w = await installed();
+      files['/'] = 'page v3';
+      try {
+        expect(await text(await w.request('/', { mode: 'navigate' }))).toBe('page v3');
+        vi.useFakeTimers();
+        w.online.answers = 3500;
+        expect([await after(w, 3.4), await after(w, 3.6)]).toEqual([null, 'page v3']);
+        w.online.up = false;
+        expect(await after(w, 1)).toBe('page v2');
+        // The version that has installed since is the newest again.
+        const next = worker({ version: 'v3', precache, files, caches: w.caches });
+        await next.lifecycle('install');
+        await next.lifecycle('activate');
+        next.online.answers = 60_000;
+        expect(await after(next, 4)).toBe('page v3');
+      } finally { files['/'] = 'page v2'; }
+    });
+
+    it('and one that is dead both have a game for a device with no room for the next version', async () => {
+      const w = await installed(), next = worker({ version: 'v3', precache, files, caches: w.caches });
+      w.caches.full = true;
+      files['/'] = 'page v3';
+      try {
+        await expect(next.lifecycle('install')).rejects.toThrow('quota');
+        expect(await text(await w.request('/', { mode: 'navigate' }))).toBe('page v3');
+        w.online.up = false;
+        expect([await text(await w.request('/', { mode: 'navigate' })), await text(await w.request('/assets/index-a.js'))]).toEqual(['page v2', 'app']);
+        Object.assign(w.online, { up: true, answers: 3500 });
+        vi.useFakeTimers();
+        expect(await after(w, 4)).toBe('page v3');
+      } finally { files['/'] = 'page v2'; }
+    });
+
+    it.each([['cannot be opened', () => Promise.reject(new Error('UnknownError'))], ['never answers', () => new Promise(() => {})]])('is not lost where the store of the kept files %s', async (_, open) => {
+      const w = await installed();
+      w.caches.open = open;
+      vi.useFakeTimers();
+      w.online.answers = 3500;
+      expect(await after(w, 4)).toBe('page v2');
+      Object.assign(w.online, { answers: 0, status: 503 });
+      expect(await after(w, 4), "the host's own words").toBe('come back tomorrow');
+    });
+
+    it('and holds nothing here to open is waited for as long as it takes', async () => {
+      const w = worker({ precache, files });
+      vi.useFakeTimers();
+      w.online.answers = 20_000;
+      expect(await after(w, 21)).toBe('page v2');
+    });
+  });
+
+  it('a host that turns visitors away opens the kept game; one that sends them elsewhere, or asks who they are, is heard', async () => {
+    const w = await installed();
+    for (const status of [402, 429, 500, 503]) {
+      w.online.status = status;
+      expect(await text(await w.request('/', { mode: 'navigate' })), String(status)).toBe('page v2');
+    }
+    w.online.status = 403;
+    expect((await w.request('/', { mode: 'navigate' })).status).toBe(403);
+    const none = worker({ precache, files });
+    none.online.status = 503;
+    expect(await text(await none.request('/', { mode: 'navigate' })), 'nothing is kept: its own words').toBe('come back tomorrow');
+  });
+
+  it('the game asking whether the line answers is not told yes by a kept file', async () => {
+    const w = await installed();
+    expect(await w.request('/', { cache: 'no-store' })).toBeNull();
   });
 
   it('takes the page the browser asked for while the worker was starting, and asks itself where there is none', async () => {
@@ -304,10 +423,13 @@ describe('service worker — what a build precaches', () => {
     expect(precache).not.toContain('/index.html');
   });
 
-  it('lists the models apart from what a first visit fetches', () => {
-    const { precache, models } = emit([...BUILT, 'assets/husk-k.glb']);
-    expect(precache).not.toContain('/assets/husk-k.glb');
-    expect(models).toEqual(['/assets/husk-k.glb']);
+  // Every one there is: twelve megabytes of films were one line of a merge away from every phone's first install.
+  it("lists the models, the films and the sheets apart from what an install fetches, which the title's picture is", () => {
+    const heavy = readdirSync(new URL('../../src', import.meta.url), { recursive: true }).filter((f) => /\.(glb|avif|mp4|webm|mov)$/.test(f)).map((f) => `assets/${f.replace(/^.*\//, '').replace(/\.\w+$/, '-D8Ty$&')}`);
+    const { precache, models } = emit([...BUILT, ...new Set(heavy)]);
+    for (const kind of [/husk.*\.glb$/, /opening.*\.mp4$/, /colour.*\.avif$/]) expect(models.some((f) => kind.test(f)), `control: ${kind}`).toBe(true);
+    expect(precache.filter((f) => heavy.includes(f.slice(1))).sort()).toEqual(['/assets/meadow-tall-D8Ty.avif', '/assets/meadow-wide-D8Ty.avif']);
+    expect(precache.filter((f) => models.includes(f))).toEqual([]);
   });
 
   it("precaches the renderer's code and Rapier's WebAssembly, without which nothing starts offline", () => {

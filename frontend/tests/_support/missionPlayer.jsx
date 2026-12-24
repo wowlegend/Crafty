@@ -71,7 +71,10 @@ export function makeMissionPlayer(h, { id, start, middle, doorsOf }) {
       doors[name] = h.world.createCollider(RAPIER.ColliderDesc.cuboid(...half).setTranslation(c.x, c.y, c.z).setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }));
     }
   }
-  const syncDoors = () => { for (const [name, on, half, centre, turned] of doorsOf(run().record())) setDoor(name, on, half, centre, turned); };
+  /** `bare`: none of them has come yet, as in the first seconds after a page is opened. */
+  let bare = false;
+  const stand = (yes) => { bare = !yes; syncDoors(); h.world.step(); };
+  const syncDoors = () => { for (const [name, on, half, centre, turned] of doorsOf(run().record())) setDoor(name, on && !bare, half, centre, turned); };
 
   let ticks = 0;
   function frame() {
@@ -213,7 +216,7 @@ export function makeMissionPlayer(h, { id, start, middle, doorsOf }) {
   }
 
   return {
-    begin, end, load, site: () => site, reset: () => missions.reset(), tick: () => missions.tick(), at, bodyAt, frames, seconds, look, walkTo, goTo, press, lift, watch, swing, heavy, dig, shoot, syncDoors, run,
+    begin, end, load, site: () => site, reset: () => missions.reset(), tick: () => missions.tick(), at, bodyAt, frames, seconds, look, walkTo, goTo, press, lift, watch, swing, heavy, dig, shoot, syncDoors, stand, run,
     record: () => run().record(), goal: () => run().goal(), mobs: () => mobs, hurts, S,
     store: useGameStore, methods: GameMethods, jump: () => setIntent('jump', true), hold: (key, on) => setIntent(key, on), changed: () => { missions.changed(); growPet(); }, step: frame, act, worldNow,
     pickAt: (p) => { look(p); act(() => { mineAtHit(castBuildRay(h.world, RAPIER, h.camera, undefined), { post: io.post, editCells: io.editCells }); }); },

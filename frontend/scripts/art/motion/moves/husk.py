@@ -9,10 +9,18 @@ def jaw(*keys):
 
 
 HANG = jaw((0, 9), (1, 9))
+ODD = [(t, {'jaw': (12, 0, 0), 'head': (4, 0, 15), 'neck': (3, 0, 7), 'spine': (7, 0, 0)}) for t in (0, 1)]
 CUTS = [
     Cut('idle', 'Zombie_Idle_2', [(0, 0), (4333, 130)], loop=True, fps=30, lean=HANG),
     Cut('walk', 'Walking_15', [(0, 0), (1533, 46)], loop=True, fps=30, lean=HANG),
     Cut('run', 'Zombie_Run', [(0, 0), (800, 24)], loop=True, fps=30, lean=HANG),
+    # Two more ways to stand, shamble and come at you (motion/body.ts begin): a wave of them is no drill.
+    Cut('idle2', 'Zombie_Idle_2', [(0, 0), (4333, 130)], loop=True, fps=15, mirror=True, lean=HANG),
+    Cut('walk2', 'Walking_15', [(0, 0), (1533, 46)], loop=True, gait=True, fps=30, mirror=True, lean=HANG),
+    Cut('run2', 'Zombie_Run', [(0, 0), (800, 24)], loop=True, gait=True, fps=30, mirror=True, lean=HANG),
+    Cut('idle3', 'Mutant_Breathing_Idle', [(0, 0), (4033, 121)], loop=True, fps=15, lean=ODD),
+    Cut('walk3', 'Mutant_Walking', [(0, 0), (1433, 43)], loop=True, gait=True, fps=30, lean=ODD),
+    Cut('run3', 'Zombie_Running', [(0, 0), (800, 24)], loop=True, gait=True, fps=30, lean=HANG),
     Cut('swipeR', 'Zombie_Attack_2', [(0, 7), (260, 17), (440, 23.4), (560, 24.6), (660, 32.5), (820, 38), (1250, 62)], live=[[570, 670]], next=760, out=1000, ahead=(0.5, 420, 680), lean=jaw((0, 9), (440, 18), (560, 14), (660, 30), (900, 22), (1250, 9))),
     Cut('swipeL', 'Zombie_Punching_2', [(0, 14), (300, 25), (450, 31.6), (560, 32.8), (660, 38.5), (830, 45), (1250, 72)], mirror=True, hand='L', live=[[570, 670]], next=760, out=1000, ahead=(0.4, 420, 680), lean=jaw((0, 9), (440, 20), (560, 14), (660, 30), (900, 22), (1250, 9))),
     Cut('slam', 'Zombie_Attack', [(0, 3), (330, 17), (620, 27), (780, 36), (900, 38), (985, 46.5), (1200, 55), (1800, 88)], live=[[905, 990]], ahead=(0.4, 850, 990), lean=jaw((0, 9), (600, 26), (900, 20), (985, 34), (1300, 18), (1800, 9))),

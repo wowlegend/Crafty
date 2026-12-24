@@ -62,3 +62,5 @@ export function followEyeLight(delta: number) {
 }
 /** How deep in the dark the player is, 0 in the open to 1. */
 export const inTheDark = () => 1 - (eyeLight.open - LEAST) / (1 - LEAST);
+/** Whether no daylight comes to the player, nor is there a way out near enough to be looked through. */
+export const seesNoWayOut = () => eyeLight.told === 0 && !out;

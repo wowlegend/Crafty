@@ -2,3 +2,7 @@
 const asked = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
 export const invitedTo = asked.get('join');
 export const toOpenWorld = invitedTo === null && asked.has('open');
+/** The one of them where a friend is (`?open=open-7`), if it has room. */
+export const openWorldOf = /^open-\d{1,4}$/.exec(asked.get('open') ?? '')?.[0] ?? null;
+/** Whether this build is for a site that has them (wrangler.jsonc OPEN_WORLDS): then the title has their door. */
+export const hasOpenWorlds: boolean = import.meta.env.VITE_OPEN_WORLDS === 'yes';

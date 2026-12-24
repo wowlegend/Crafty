@@ -1,0 +1,44 @@
+// greatFoes.ts: whom of the great ones (game/greatOnes.ts) this player is fighting now, for the bar at the top; and the count of their falls
+// to each, which makes one that has beaten them again and again a little gentler, and goes when they win.
+import type { Mob } from '../ecs/entity.ts';
+import { mobsQuery } from '../ecs/world.ts';
+import { EVENTS, on } from '../game/eventBus.ts';
+import { me } from '../net/players.ts';
+import { useGameStore } from '../store/useGameStore.tsx';
+
+/** How far off one is still being fought, metres. */
+const FIGHT_M = 34;
+
+/** The nearest that is awake. */
+export function greatNear(far = FIGHT_M): Mob | null {
+  const p = me();
+  let best: Mob | null = null, least = far;
+  for (const e of mobsQuery.entities) {
+    if (!e.great || e.missionSleeps || !(e.health > 0) || e.dyingUntil || !e.isAggro) continue;
+    const d = Math.hypot(e.position.x - p.x, e.position.z - p.z);
+    if (d < least && Math.abs(e.position.y - p.y) < 14) { least = d; best = e; }
+  }
+  return best;
+}
+
+/** The one this player last fell to, and how many times it has been now: none for any other fall. */
+export const lastFall: { to: string | null; times: number } = { to: null, times: 0 };
+
+const count = (key: string, n: number) => useGameStore.setState((s) => {
+  const { [key]: was = 0, ...rest } = s.fellTo;
+  if (n === 0) return was ? { fellTo: rest } : s;
+  return { fellTo: { ...rest, [key]: Math.min(9, was + n) } };
+});
+/** Counts while the page lives; returns what ends it. */
+export function countFalls() {
+  const offDeath = useGameStore.subscribe((s, was) => {
+    if (s.isAlive || !was.isAlive) return;
+    const key = greatNear()?.great ?? (s.bossActive ? 'dragon' : null);
+    if (key) count(key, 1);
+    lastFall.to = key;
+    lastFall.times = key ? useGameStore.getState().fellTo[key] ?? 1 : 0;
+  });
+  const offKill = on(EVENTS.mobKill, (_type, _at, _source, e) => { if (e?.great) count(e.great, 0); });
+  const offDragon = on(EVENTS.dragonSlain, () => count('dragon', 0));
+  return () => { offDeath(); offKill?.(); offDragon?.(); };
+}

@@ -2,6 +2,7 @@
 // the broken pieces that drift about it. Each is one geometry with its own light and dark at every corner. Built once.
 import * as THREE from 'three';
 import { mergeGeometries, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { send, type Sent } from '../../render/placeFile.ts';
 import { LIP, RADIUS, edgeAt } from './site.ts';
 
 /** The golden cracks' picture lies over this many metres (scripts/art/bake-rift.py). */
@@ -310,3 +311,10 @@ export function drift(tier: number) {
   let i = 0;
   return { stone: mossy(g, () => (n.getY(i++) - 0.55) * 3), green: grown.geometry(stay) };
 }
+
+/** All of it as a message carries it: a third of a second's work, which is a worker's (missions/halls/quarry.ts). */
+export type RiftShapes = Record<'top' | 'under' | 'green' | 'stones', Sent> & { drift: { stone: Sent; green: Sent }[] };
+export const riftShapes = (): RiftShapes => ({
+  top: send(islandTop()), under: send(islandUnder()), green: send(islandGreen()), stones: send(stones()),
+  drift: [0, 1].map((tier) => { const { stone, green } = drift(tier); return { stone: send(stone), green: send(green) }; }),
+});

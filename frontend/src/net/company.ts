@@ -15,6 +15,8 @@ export const company = { role: 'solo' as Role, friends: 0, /** What a server tha
 export const leadsWorld = () => company.role !== 'guest';
 /** Whether this world answers the action `name`, or any that starts `name.`: what it does not hear is neither offered nor pointed at. */
 export const worldHears = (name: string) => !company.hears || company.hears.has(name) || [...company.hears].some((n) => n.startsWith(`${name}.`));
+/** Whether this browser visits a world that a server leads for strangers. */
+export const amongStrangers = () => company.role === 'guest' && !!company.hears;
 /** Whether friends share this world now, so it stops for nobody. A host whose door is open and whose house is empty is alone. */
 export const inSession = () => company.role === 'guest' || company.friends > 0;
 

@@ -7,7 +7,7 @@ import type { Tier } from './tierGovernor.ts';
 
 /** How long the scene waits for the card's answer before it goes on with the guess, ms. */
 const WAIT_MS = 600;
-/** A page too busy for a sure answer is asked again, as long as the scene is not there to be built twice. */
+/** A page too busy for a sure answer, or that lost the test on its way, is asked again, as long as the scene is not there to be built twice. */
 const TRIES = 4, REST_MS = 250;
 
 /** On a touch screen the view distance is pinned to the tier play starts at: a step in play must not stream the world again
@@ -33,9 +33,10 @@ export function askDevice(): Promise<void> {
   open(tier, measured);
   const answer = cardFound.then(async (card) => {
     if (!card) return;
-    const { gpuSpeed } = await import('./deviceTest.ts');
     const ask = async () => {
-      const held = await measureDevice(gpuSpeed, navigator.gpu);
+      if (cardKnown()) return true;
+      // The whole world waits for this answer, and it can do without: the guess is played.
+      const held = await import('./deviceTest.ts').then(({ gpuSpeed }) => measureDevice(gpuSpeed, navigator.gpu)).catch(() => null);
       if (!held) return cardKnown();
       const { titleCovering, worldDrawn } = useGameStore.getState();
       if (titleCovering || !worldDrawn) open(held, true);

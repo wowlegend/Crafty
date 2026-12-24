@@ -10,7 +10,7 @@ fire.webp (what the fire adds), so the page can let the fire breathe by changing
 """
 import sys
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 from scipy import ndimage as nd
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else 'public/brand'
@@ -104,6 +104,14 @@ os.makedirs(OUT, exist_ok=True)
 rgb = np.where(face[..., None], base, sidec)
 alpha = (face | side).astype(float)
 a = out(rgb, alpha, 'wordmark-stone', 82)
+# Its soft shadow, a fifth wider and three fifths taller than the letters' picture (ui/title/Wordmark.tsx): a small picture, for a blur of the browser's own takes it eight programs.
+wide, tall, k = a.width * 1.2, a.height * 1.6, a.width / 500
+under = Image.new('L', (int(wide), int(tall)), 0)
+under.paste(a.getchannel('A'), (int(a.width * 0.1), int(a.height * 0.3 + 6 * k)))
+dark = np.zeros((round(240 * tall / wide), 240, 4), np.uint8)
+dark[..., :3] = 4, 10, 14
+dark[..., 3] = np.asarray(under.filter(ImageFilter.GaussianBlur(18 * k)).resize(dark.shape[1::-1], Image.LANCZOS)) * 0.55 + 0.5
+Image.fromarray(dark, 'RGBA').save('src/ui/title/wordmark-shade.webp', quality=50, method=6, alpha_quality=80)
 glow = np.where(face, warm, np.where(side, side_n * 0.9, 0))
 hot = firec + (srgb('#FFE3A6') - firec) * np.clip(glow - 0.75, 0, 1)[..., None]
 b = out(np.where(alpha[..., None] > 0, hot, firec), np.clip(glow, 0, 1) * 0.92, 'wordmark-fire', 60, 0.6)

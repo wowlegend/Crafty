@@ -29,10 +29,17 @@ export class OwnArms {
   static only(mesh: THREE.SkinnedMesh, geometry: THREE.BufferGeometry): THREE.BufferGeometry {
     const own = new Set(mesh.skeleton.bones.map((b, i) => (/^(arm|fore|hand|grip|fing|thumb)/.test(b.name) ? i : -1)));
     const bones = geometry.getAttribute('skinIndex'), weights = geometry.getAttribute('skinWeight'), index = geometry.index!, keep: number[] = [];
-    const mine = (v: number) => { let w = 0; for (let k = 0; k < 4; k++) if (own.has(bones.getComponent(v, k))) w += weights.getComponent(v, k); return w > 0.6; };
+    const known = new Int8Array(bones.count).fill(-1); // a corner is in six triangles
+    const mine = (v: number) => {
+      if (known[v] < 0) { let w = 0; for (let k = 0; k < 4; k++) if (own.has(bones.getComponent(v, k))) w += weights.getComponent(v, k); known[v] = w > 0.6 ? 1 : 0; }
+      return known[v] === 1;
+    };
     const { near } = geometry.userData.ranges;
     for (let i = near[0]; i < near[0] + near[1]; i += 3) { const a = index.getX(i), b = index.getX(i + 1), c = index.getX(i + 2); if (mine(a) && mine(b) && mine(c)) keep.push(a, b, c); }
-    const out = geometry.clone();
+    const out = new THREE.BufferGeometry(); // of the body's own corners
+    for (const [name, attribute] of Object.entries(geometry.attributes)) out.setAttribute(name, attribute);
+    out.boundingSphere = geometry.boundingSphere;
+    Object.assign(out.userData, geometry.userData);
     out.setIndex(keep);
     return out;
   }

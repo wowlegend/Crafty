@@ -15,7 +15,7 @@ export const NOSE = Object.freeze({ x: 2.35, up: 3.6, z: -3.2, turn: 0.37 });
 export const SNEEZE = Object.freeze({ breaths: 3, after: 1100, push: 34, lift: 7, reach: 13 });
 const HEAR_M = 18, AIM_M = 2.4;
 
-export function makeSkull({ found, ask, last, away, say, sound, once, later, push }: Shared) {
+export function makeSkull({ found, ask, last, away, sees, say, sound, once, later, push }: Shared) {
   const at = (s: Statue) => ({ ...fromStatue(s, NOSE), y: s.y + NOSE.up });
   let blown = -1e9;
   const run: Kind = {
@@ -25,17 +25,19 @@ export function makeSkull({ found, ask, last, away, say, sound, once, later, pus
     tick(s, d) { if (d < HEAR_M && found(s.key) < OPEN && once(`${s.key} skull`)) say('secret.skull.hint'); },
     changed(s, n, here) {
       if (!here) return;
-      const nose = at(s);
+      const nose = at(s), seen = sees(s);
       if (n < OPEN) { sound('skullSniff', nose, 1 + 0.12 * n, 40); say(n === 1 ? 'secret.skull.ah' : 'secret.skull.aah'); return; }
       sound('skullSniff', nose, 1.35, 40);
       // Seen from the side: him, and whoever was looking up his nose.
       const [l, r] = [eyeAt(s, -9.5, 0, 5), eyeAt(s, 13, 0, 3)], side = r.y <= l.y + 0.5 ? 1 : -1, x = NOSE.x + side * 10.5;
-      film([{ from: eyeAt(s, x, 3.2, 1), to: eyeAt(s, x + side, 3.6, 4), look: { ...nose, y: nose.y + 0.4 }, lookTo: { ...fromStatue(s, { x: 4, z: 2.5 }), y: s.y + 3.2 }, ms: SNEEZE.after + 2300 }]);
+      if (seen) film([{ from: eyeAt(s, x, 3.2, 1), to: eyeAt(s, x + side, 3.6, 4), look: { ...nose, y: nose.y + 0.4 }, lookTo: { ...fromStatue(s, { x: 4, z: 2.5 }), y: s.y + 3.2 }, ms: SNEEZE.after + 2300 }]);
       later(SNEEZE.after, () => {
         blown = worldNow();
         sound('skullSneeze', nose, 1, 120);
-        useGameStore.getState().triggerCameraShake?.(2.4);
-        later(1300, () => useGameStore.setState({ missionCard: { id: 'secret.skull.won', at: worldNow() } }));
+        if (seen) {
+          useGameStore.getState().triggerCameraShake?.(2.4);
+          later(1300, () => useGameStore.setState({ missionCard: { id: 'secret.skull.won', at: worldNow() } }));
+        }
         // Whoever stands in the way of it goes with it.
         const p = me(), a = s.yaw + NOSE.turn, x = p.x - nose.x, z = p.z - nose.z, d = Math.hypot(x, z) || 1;
         if (d < SNEEZE.reach && (x * Math.sin(a) + z * Math.cos(a)) / d > 0.4) push({ x: Math.sin(a) * SNEEZE.push, y: SNEEZE.lift, z: Math.cos(a) * SNEEZE.push });

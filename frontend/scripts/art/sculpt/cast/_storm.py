@@ -8,14 +8,15 @@ from sdf import Prim, Shell, V, cone
 BACK, SIDE, BELLY, SOCK, MANE = '#5A7CC6', '#A6C2EE', '#FFFDF6', '#FFFEFA', '#7C9CDD'
 CROWN, WHITE = '#5B7DC8', '#FFFDF7'  # the face's own: short, soft hair
 BOLT, BLUE, HOT = '#4CD9FF', '#38BDFF', '#C8F6FF'
-DEPTH = .28
+DEPTH = .36
+STRANDS = {'hairs': 26, 'wide': (0.010, 0.024), 'spread': 0.90, 'blunt': 0.12}
 common = dict(back=BACK, side=SIDE, belly=BELLY, face=WHITE, sock=SOCK, mane=MANE, crown=CROWN, white=WHITE, eye='#36B6FF', deep='#1553B8', inner='#F4A6AE', tint=1.10)
 OLD = {**common, 'back': '#3F5CB4', 'mane': '#35499E', 'crown': '#3F5CB4', 'side': '#86A6E2'}  # the coat darkens as the storm comes into it
 LOOKS = {
     'pup': look(**common, sweet=1.0, coat=.66, count=2500, head=1.50, leg=.50, long=.62, paw=1.32, ear=1.12, slim=1.12, bulk=1.02, neck=.35, flop=.75, curl=1.0),
     'youth': look(**common, sweet=.62, coat=.80, count=2900, head=1.18, leg=.92, long=.88, paw=1.22, ear=1.20, slim=1.02, bulk=.92, neck=.75, flop=.18, curl=.7),
-    'grown': look(**OLD, sweet=.34, coat=1.25, count=3900, head=1.08, leg=1.0, long=1.0, paw=1.14, ear=1.05, slim=1.22, bulk=1.10, neck=.95, curl=.35),
-    'mother': look(**{**OLD, 'side': '#B9CDF2', 'belly': '#FFFFFF'}, sweet=.22, coat=1.30, count=4600, head=1.02, leg=1.0, long=1.04, paw=1.12, ear=1.0, slim=1.28, bulk=1.16, neck=1.0, curl=.2),
+    'grown': look(**OLD, sweet=.34, fine=.80, coat=1.25, count=3400, head=1.08, leg=1.0, long=1.0, paw=1.14, ear=1.05, slim=1.22, bulk=1.10, neck=.95, curl=.35),
+    'mother': look(**{**OLD, 'side': '#B9CDF2', 'belly': '#FFFFFF'}, sweet=.22, fine=.70, coat=1.30, count=3700, head=1.02, leg=1.0, long=1.04, paw=1.12, ear=1.0, slim=1.28, bulk=1.16, neck=1.0, curl=.2),
 }
 FINE = {'head': .5, 'ears': .5, 'paws': .5, 'nose': .5}
 # Horns of light, a jagged branch at a time: (height, out, back) over the brow, and how thick. None on a pup; a youth's bud.

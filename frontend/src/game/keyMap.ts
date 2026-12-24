@@ -1,47 +1,64 @@
-// keyMap.ts: every key the game has, as the controls panel teaches them (through t(), by `labelKey`). `code` is there for what a keydown handles; walking
-// and the mouse have none. A row with a `power` is taught once the player owns what it is for (travel/powers.ts).
+// keyMap.ts — the binding SINGLE SOURCE OF TRUTH (UX-legibility interleave, 2026-06-13).
+// CombatInstructions + the keyMap.test anti-drift gate both consume this, so the HUD can never
+// again advertise a key with no handler (the "M - Magic" lie that prompted this pass).
+//
+// 2026-08-05 — THE OTHER DIRECTION WAS NEVER GUARDED, and two real bindings had fallen through it:
+// L (quest log, M-NARRATIVE.3) and Q (claim completed quests) were handled live in InputManager and
+// advertised NOWHERE in here, so the controls panel never taught either. Q was on the title screen only;
+// L was invisible entirely, sitting right beside the E/M/C/B/U toggles that ARE listed. An advertised key
+// with no handler is a lie; a handler with no advertisement is a feature the player never finds. A new
+// key needs its row here: only the EXPRESS_VERBS keys are checked against this table.
+//   • `code` rows are keydown-handled — each must have a live handler.
+//   • Move / mouse / wheel rows are informational (no `code`).
+//   • a row with `power` is taught once the player owns what it is for (src/travel/powers.js).
+// `labelKey` is what the controls panel shows, through t(); `label` is the English the gates and the source read.
 import type { Line } from '../i18n/i18n.ts';
 
 export type KeyGroup = 'Move' | 'Combat' | 'Aspects' | 'Panels';
+export type AspectVerb = 'snare' | 'roar';
 export interface KeyRow {
   readonly key: string;
   readonly code?: string;
+  readonly label: string;
   readonly labelKey: Line;
   readonly group: KeyGroup;
   readonly power?: 'glider' | 'hook' | 'map';
+  readonly verb?: AspectVerb;
   /** Not on the controls panel. */
   readonly panelHide?: boolean;
 }
 export const KEY_MAP: readonly KeyRow[] = [
-  // --- Move ---
-  { key: 'WASD', labelKey: 'controls.move',   group: 'Move' },
-  { key: 'Space', labelKey: 'controls.jump',   group: 'Move' },
-  { key: 'Space, Space', labelKey: 'controls.glide', group: 'Move', power: 'glider' },
-  { key: 'Q', code: 'KeyQ', labelKey: 'controls.hook', group: 'Move', power: 'hook' },
-  { key: 'Shift', labelKey: 'controls.dodge', group: 'Move' },
+  // --- Move (continuous intents, player/keys.ts) ---
+  { key: 'WASD',  label: 'Move',                    labelKey: 'controls.move',   group: 'Move' },
+  { key: 'Space', label: 'Jump',                    labelKey: 'controls.jump',   group: 'Move' },
+  { key: 'Space, Space', label: 'In the air: open or fold the Ember Kite', labelKey: 'controls.glide', group: 'Move', power: 'glider' },
+  { key: 'Q', code: 'KeyQ', label: 'Throw the Ember Hook (hold, then let go to swing)', labelKey: 'controls.hook', group: 'Move', power: 'hook' },
+  { key: 'Shift', label: 'Dodge-roll (at a lunge: perfect)', labelKey: 'controls.dodge', group: 'Move' },
   // --- Combat ---
-  { key: 'LMB', labelKey: 'controls.attack', group: 'Combat' },
-  { key: 'RMB', labelKey: 'controls.use',    group: 'Combat' },
-  { key: 'C',     code: 'KeyC', labelKey: 'controls.forcePlace', group: 'Combat' },
-  { key: 'E',     code: 'KeyE', labelKey: 'controls.guard', group: 'Combat' },
-  { key: 'V',     code: 'KeyV', labelKey: 'controls.view', group: 'Combat' },
-  { key: 'T',     code: 'KeyT', labelKey: 'controls.melee', group: 'Combat' },
-  { key: 'Wheel', labelKey: 'controls.wheel',  group: 'Combat', panelHide: true },
-  // --- Powers ---
-  { key: '1–4', labelKey: 'controls.elements', group: 'Aspects' },
-  { key: 'F', code: 'KeyF', labelKey: 'controls.cast', group: 'Aspects' },
-  { key: 'R', code: 'KeyR', labelKey: 'controls.awaken', group: 'Aspects' },
-  { key: 'X', code: 'KeyX', labelKey: 'controls.bind', group: 'Aspects' },
-  // --- Panels ---
-  { key: 'Tab', code: 'Tab', labelKey: 'controls.character', group: 'Panels' },
-  { key: 'K',   code: 'KeyK', labelKey: 'controls.powers', group: 'Panels' },
-  { key: 'J',   code: 'KeyJ', labelKey: 'controls.journal',   group: 'Panels' },
-  { key: 'B',   code: 'KeyB', labelKey: 'controls.build',     group: 'Panels' },
-  { key: 'G',   code: 'KeyG', labelKey: 'controls.talk',   group: 'Panels' },
-  { key: 'M',   code: 'KeyM', labelKey: 'controls.map',       group: 'Panels', power: 'map' },
-  { key: 'H',   code: 'KeyH', labelKey: 'controls.controls',  group: 'Panels' },
-  { key: 'F3',  code: 'F3', labelKey: 'controls.stats',     group: 'Panels', panelHide: true },
-  { key: 'ESC', code: 'Escape', labelKey: 'controls.pause',     group: 'Panels' },
+  { key: 'LMB',   label: 'Attack (hold: heavy) / mine', labelKey: 'controls.attack', group: 'Combat' },
+  { key: 'RMB',   label: 'Cast; with a block in hand, place it; open what is before you',  labelKey: 'controls.use',    group: 'Combat' },
+  { key: 'C',     code: 'KeyC', label: 'Take a block in hand, or put it back', labelKey: 'controls.forcePlace', group: 'Combat' },
+  { key: 'E',     code: 'KeyE', label: 'Guard, held; raised just in time: parry', labelKey: 'controls.guard', group: 'Combat' },
+  { key: 'Z',     code: 'KeyZ', label: 'Drink a flask, or a potion (any lit fire fills the flasks)', labelKey: 'controls.drink', group: 'Combat' },
+  { key: 'V',     code: 'KeyV', label: 'Look from behind the hero, or through their eyes', labelKey: 'controls.view', group: 'Combat' },
+  { key: 'T',     code: 'KeyT', label: 'Melee (hold: heavy)', labelKey: 'controls.melee', group: 'Combat' },
+  { key: 'Wheel', label: 'Cycle block',             labelKey: 'controls.wheel',  group: 'Combat', panelHide: true },
+  // --- Powers (powers/) ---
+  { key: '1–4', label: 'Fire, frost, storm, void (hold: the great one)', labelKey: 'controls.elements', group: 'Aspects' },
+  { key: 'F', code: 'KeyF', label: 'Throw the last element again', labelKey: 'controls.cast', group: 'Aspects' },
+  { key: 'R', code: 'KeyR', label: 'With a full fire: wake the Heart', labelKey: 'controls.awaken', group: 'Aspects' },
+  { key: 'X', code: 'KeyX', verb: 'snare', label: 'Bind a weak monster, or fuse two bound', labelKey: 'controls.bind', group: 'Aspects' },
+  // --- Panels: three where there were seven (the HUD lane, DECISIONS 2026-10-29 item 96) ---
+  { key: 'Tab', code: 'Tab',    label: 'Character: gear and powers', labelKey: 'controls.character', group: 'Panels' },
+  { key: 'K',   code: 'KeyK',   label: 'Powers: elements, runes, the Heart', labelKey: 'controls.powers', group: 'Panels' },
+  { key: 'J',   code: 'KeyJ',   label: 'Journal: quests, achievements',           labelKey: 'controls.journal',   group: 'Panels' },
+  { key: 'B',   code: 'KeyB',   label: 'Build',                            labelKey: 'controls.build',     group: 'Panels' },
+  { key: 'U',   code: 'KeyU',   label: 'Put on what you have just won',    labelKey: 'controls.wear',      group: 'Panels' },
+  { key: 'G',   code: 'KeyG',   label: 'Talk (Mara: the Forge) / open chest', labelKey: 'controls.talk',   group: 'Panels' },
+  { key: 'M',   code: 'KeyM',   label: 'Treasure map',                     labelKey: 'controls.map',       group: 'Panels', power: 'map' },
+  { key: 'H',   code: 'KeyH',   label: 'Controls',                         labelKey: 'controls.controls',  group: 'Panels' },
+  { key: 'F3',  code: 'F3',     label: 'Show stats',                       labelKey: 'controls.stats',     group: 'Panels', panelHide: true },
+  { key: 'ESC', code: 'Escape', label: 'Settings / pause',                 labelKey: 'controls.pause',     group: 'Panels' },
 ];
 
 // Display order of the groups in the controls panel.

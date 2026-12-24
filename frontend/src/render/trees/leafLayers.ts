@@ -1,5 +1,5 @@
 // The trees' texture layers: one for each kind of leafy twig, bough, frond and bark, photographed leaves and bark baked by
-// scripts/art/bake-foliage.py into public/foliage/ and unpacked here, off the main thread (treeModels.worker.ts). A texel
+// scripts/art/bake-foliage.py into render/trees/leaves/ and unpacked here, off the main thread (treeModels.worker.ts). A texel
 // holds, not a colour, but what the tree material (treeNodeMaterial.ts) paints with, in two arrays:
 //   detail  R  light: twice it, squared, times the tree's own colour (a leaf's rib, a crack in the bark)
 //           G  hue: below 0.5 cooler, above it warmer
@@ -7,6 +7,10 @@
 //           A  a leaf's edge as a distance, 0.5 on the edge, so the cut stays crisp however near the eye
 //   relief  RG the slope of the leaf or the bark
 // PURE but for fetchLeafLayers: the tests run the rest.
+import detail from './leaves/detail.avif?url';
+import relief from './leaves/relief.avif?url';
+
+const FILES = { detail, relief };
 
 export const LAYER_SIZE = 512;
 export const LAYERS = ['broad', 'broad2', 'birch', 'maple', 'maple2', 'spray', 'snow', 'jungle', 'frond', 'willow', 'vine', 'acacia', 'twigs', 'clump', 'litter',
@@ -101,12 +105,12 @@ export function plainLayers(S = 64) {
   return unpackLayers(detail, relief, S);
 }
 
-/** The baked pictures under `at`, unpacked; the plain ones when they will not come. In a worker. */
-export async function fetchLeafLayers(at = '/foliage/') {
-  const read = async (name: string) => {
+/** The baked pictures, unpacked; the plain ones when they will not come. In a worker. */
+export async function fetchLeafLayers() {
+  const read = async (name: keyof typeof FILES) => {
     for (let tries = 0; ; tries++) {
       try {
-        const reply = await fetch(`${at}${name}.avif`);
+        const reply = await fetch(FILES[name]);
         if (!reply.ok) throw new Error(`${name}: ${reply.status}`);
         const picture = await createImageBitmap(await reply.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }), { width, height } = picture;
         const board = new OffscreenCanvas(width, height).getContext('2d', { willReadFrequently: true });

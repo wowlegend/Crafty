@@ -42,7 +42,7 @@ describe.each(Object.keys(FOLK))('%s', (name) => {
         expect(Math.min(y('foot_L'), y('foot_R')), clip ?? 'standing').toBeGreaterThan(0.03);
         expect(Math.min(y('foot_L'), y('foot_R')), clip ?? 'standing').toBeLessThan(0.13);
       }
-      if (!clip) { expect(y('head')).toBeGreaterThan(1.3); expect(y('head')).toBeLessThan(1.7); }
+      if (!clip) { expect(y('head')).toBeGreaterThan(1.1); expect(y('head')).toBeLessThan(1.7); }  // Wren is old, small and bent
     }
   });
 

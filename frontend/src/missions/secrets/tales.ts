@@ -11,7 +11,7 @@ import type { MissionDeps } from '../types.ts';
 import { hasPower } from '../../travel/powers.ts';
 import { mended } from '../../game/story.ts';
 import { OPEN, type Shared } from './kind.ts';
-import { statueAt, statuesNear } from './statues.ts';
+import { statueAt, statuesNear, type Statue } from './statues.ts';
 
 export type Teller = NeighbourRole;
 type Game = Pick<GameState, 'questSpine' | 'level' | 'missions'>;
@@ -38,8 +38,10 @@ export function makeTales({ getState, setState, now }: Pick<MissionDeps<GameStat
   const record = () => (getState().missions?.tales ?? {}) as Readonly<Record<string, unknown>>;
   const tale = (who: Teller) => taleOf(record()[who]);
   const keep = (who: Teller, t: Tale) => setState({ missions: { ...getState().missions, tales: { ...record(), [who]: t } } });
+  /** Every statue each could lead to, the nearest to the Hearth first. They never move, and to look the land over for them takes milliseconds: once a world. */
+  let land: Partial<Record<Teller, readonly Statue[]>> = {};
   /** The nearest statue to the Hearth it can still lead to. */
-  const statueFor = (who: Teller) => statuesNear({ x: 0, z: 0 }, FAR_M, [TALES[who].statue]).filter((s) => found(s.key) < OPEN).sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z))[0] ?? null;
+  const statueFor = (who: Teller) => (land[who] ??= statuesNear({ x: 0, z: 0 }, FAR_M, [TALES[who].statue]).sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z))).find((s) => found(s.key) < OPEN) ?? null;
   const waiting = (who: Teller) => !tale(who) && TALES[who].ready(getState()) && !!statueFor(who);
   const card = (who: Teller, mode: 'offer' | 'wait' | 'done') => setState({ spineCard: { mode, index: -1, at: now(), tale: who } });
 
@@ -106,6 +108,6 @@ export function makeTales({ getState, setState, now }: Pick<MissionDeps<GameStat
         }
       }
     },
-    reset() { told = Object.fromEntries(TELLERS.map((who) => [who, tale(who)?.n ?? 0])); },
+    reset() { land = {}; told = Object.fromEntries(TELLERS.map((who) => [who, tale(who)?.n ?? 0])); },
   };
 }

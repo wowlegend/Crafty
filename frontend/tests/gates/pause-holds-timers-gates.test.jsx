@@ -58,7 +58,7 @@ describe.each(HOLDS)('held by $name', ({ hold, release }) => {
   describe('the quest chests and the shrine quest', () => {
     // The nearest shrine to the origin, read from the live landmark hash rather than retyped.
     const shrine = nearestShrine(0, 0);
-    beforeEach(() => useGameStore.setState({ getMobGroundLevel: () => 64, reachedShrines: [] }));
+    beforeEach(() => useGameStore.setState({ getMobGroundLevel: () => 64, reachedShrines: [], litShrines: [] }));
 
     it('the periodic chest spawner adds none while held, and adds again on release', async () => {
       useGameStore.setState({ playerPosition: { x: shrine.worldX + 200, y: 60, z: shrine.worldZ + 200 } });
@@ -77,7 +77,7 @@ describe.each(HOLDS)('held by $name', ({ hold, release }) => {
     });
 
     it('the shrine reward chest waits for the release', async () => {
-      useGameStore.setState({ playerPosition: { x: shrine.worldX, y: 60, z: shrine.worldZ } });
+      useGameStore.setState({ playerPosition: { x: shrine.worldX, y: 60, z: shrine.worldZ }, litShrines: [`${shrine.cx}_${shrine.cz}`] });
       const { useTreasureChests } = await import('../../src/drops/useTreasureChests.js');
       const { result } = renderHook(() => useTreasureChests());
       hold();

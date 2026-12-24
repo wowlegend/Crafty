@@ -158,10 +158,50 @@ it('a deleted hero leaves no agent of its own behind', async () => {
   o.leave();
 });
 
+it('of two keys asked for at once one plays on, and no key outlives the word of its owner', async () => {
+  globalThis.fetch = (url, init) => s.ask(new URL(url).pathname, init);
+  const ann = device(s.AT), card = { name: [1, 1], colour: 1 }, plays = async (key) => (await s.ask('/api/agent', { method: 'POST', headers: { authorization: `Bearer ${key}`, 'content-length': '200' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'note', arguments: { note: 'mine' } } }) })).status;
+  await ann.make();
+  const keys = (await Promise.all([1, 2].map(() => ann.say('agent', { make: true, card })))).map((r) => r.key);
+  expect((await Promise.all(keys.map(plays))).sort()).toEqual([200, 401]);
+  await ann.say('agent', { make: false });
+  expect(await Promise.all(keys.map(plays))).toEqual([401, 401]);
+});
+
 it('music is served to a class of children, and not to a machine that asks without end', async () => {
   let read = 0;
   s.env.ASSETS = { fetch: async () => { read += 1; return new Response(new Uint8Array(1000)); } };
   let ok = 0;
   for (let i = 0; i < 2000; i++) ok += Number((await s.ask('/music/day.mp3', { headers: { range: 'bytes=0-1' } })).status === 206);
   expect([ok, read]).toEqual([600, 600]);
+});
+
+it('three who want somebody gone send them out for a day, and what they built stays', async () => {
+  const kid = await s.come('198.51.100.8', who(9)), all = [kid];
+  for (let i = 0; i < 3; i++) all.push(await s.come(`203.0.113.${i}`, who(i)));
+  await pass(6 * 60_000, all);
+  const id = (n) => String(row('open-1', `SELECT id FROM people WHERE key = '${who(n)}'`)[0].id), world = s.game().last;
+  for (let i = 0; i < 20; i++) { world.blocks.set(`${100 + i}_40_100`, 3); world.rules.dug(id(9), [[`${100 + i}_40_100`, 3]]); }
+  for (let i = 0; i < 3; i++) world.report(id(i), id(9));
+  await pass(13_000, all);
+  expect([kid.ws.open, row('open-1', 'SELECT count(*) AS n FROM cells')[0].n]).toEqual([false, 20]);
+});
+
+it('an agent that only ever leaves pays for it itself', async () => {
+  const a = await s.come('198.51.100.1', who(1)); await pass(1000, [a]); a.leave(); await pass(30_000);
+  const usd = () => s.env.HALLS.objects.get('open').ctx.storage.kv.get('used').usd, was = usd().worlds, o = s.env.WORLDS.objects.get('open-1');
+  for (let i = 0; i < 50; i++) { await o.agent('open-1', { key: 'x', card: {}, slip: 'agent one' }, { do: 'leave' }, 0); await pass(12_000); }
+  expect(usd().agents).toBeGreaterThan(10 * (usd().worlds - was));
+  let fast = 0;
+  for (let i = 0; i < 60; i++) if (!('error' in await o.agent('open-1', { key: 'x', card: {}, slip: 'agent one' }, { do: 'leave' }, 0))) fast += 1;
+  expect(fast).toBeLessThan(35);
+});
+
+it('a home that had its share is told that, and not that all is closed', async () => {
+  const { shut } = await import('../../cloud/purse.ts'), ask = () => s.ask('/api/world?why', {}, '198.51.100.77');
+  expect((await ask()).status).toBe(426);
+  const { houseOf } = await import('../../cloud/keep.ts'), { payer } = await houseOf(s.env, '198.51.100.77');
+  shut('worlds', payer);
+  const r = await ask();
+  expect([r.status, r.headers.get('x-part')]).toEqual([429, 'yes']);
 });

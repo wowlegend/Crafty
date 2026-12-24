@@ -86,4 +86,5 @@ stops the page drawing, for a rules spec that reads no pixel: several times the 
 (`_support/lentLock.js`): the real one, in Chromium with no screen, floods the page with moves and leaves it a frame a second. `E2E_GPU=1` draws on the
 machine's own GPU. Probes live in `scripts/visual/` and start their server with `_serve.mjs`.
 Real Safari, on a Mac and in iPhone and iPad simulators, is `scripts/visual/safari.mjs` (`safari.yml`, asked for by hand or by
-`[safari]` in a commit); it says what a simulator cannot tell about a phone.
+`[safari]` in a commit); it says what a simulator cannot tell about a phone. The Macs that GitHub lends give Safari itself no graphics card either
+(`requestAdapter` null in 21 of 21 tries, Dec 24): the note about it is all that Safari shows there, whatever the page does.

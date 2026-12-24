@@ -14,6 +14,7 @@ import { endString } from '../game/meleeString.ts';
 import { SPAWN_FREEZE_Y, SPAWN_PROBE_MAX_SEC, anchorGround, followBlindDrop, isVoidFall, resolveResumeSpawn, resolveSpawnGround, respawnAnchor, resumeBesideEmptyColumn, resumeColumnProbe, returnToSpawn, riseGround, spawnHold, spawnSpot } from '../game/spawnPlacement.ts';
 import { deeds } from '../game/playerDeeds.ts';
 import { stuckInRock } from '../game/stuckInRock.ts';
+import { sceneAbout } from '../missions/solid.ts';
 import { net } from '../net/company.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { resetTravel } from '../travel/travel.ts';
@@ -101,7 +102,8 @@ export function place(p: Self, f: Frame): boolean {
 /**
  * A loaded save stands the player where they were saved, once that column's colliders exist; a load in play comes here too, and the body
  * is held until the new world's column is in. The camera waits there with it, for the chunks that load follow it. Until the old world's
- * wipe has committed (store worldReloading) the ground is not asked. False where there is no such spot to go to.
+ * wipe has committed (store worldReloading) the ground is not asked. On a mission's ground its scene is waited for too. False where there is no
+ * such spot to go to.
  */
 function resume(p: Self, f: Frame): boolean {
   const store = useGameStore.getState(), r = store.resumeSpawn;
@@ -113,20 +115,31 @@ function resume(p: Self, f: Frame): boolean {
   // A saved column with nothing in it, once its chunks have answered: the spot beside it.
   const beside = probe && !Number.isFinite(probeY) ? resumeBesideEmptyColumn(probe, answered, r) : null;
   const found = resolveResumeSpawn(r, probeY, p.resumeWait, f.dt, beside);
-  if (found.hold) {
-    p.resumeWait += f.dt;
+  if (found.hold || (found.place && awaitsScene(p, r, f.dt))) {
+    if (found.hold) p.resumeWait += f.dt;
     hold(f, { x: r.x, y: r.y, z: r.z });
     eyeOver(p, r);
     return true;
   }
   useGameStore.setState({ resumeSpawn: null }); // once: placed, or given up for home below
   p.resumeWait = 0;
+  p.scene = { waited: 0, stood: 0 };
   if (found.place) {
     // A save on disk can hold a spot in a wall or under the ground (the old Save button's rounded camera): the nearest clear one.
     standAt(p, f, fitLoadedSpot(p.world, p.rapier, f.body, found.place, store.getMobGroundLevel, { unindexed: unindexed() }));
     p.spawn.placed.current = true;
   } else returnToSpawn(p.world, f.body, p.camera, EYE_HEIGHT_M, p.spawn); // its ground never came: home, its whole wait again
   return true;
+}
+
+/** The longest a load is held for a mission's scene, and how long after it stands, for the world to have stepped with it: seconds. */
+const SCENE_WAIT_MAX_SEC = 10, SCENE_SETTLES_SEC = 0.15;
+/** Whether what a mission stands about the saved spot is still to come, which may be the very thing the player stood on. */
+function awaitsScene({ scene }: Self, at: Point, dt: number): boolean {
+  const stands = useGameStore.getState().journey ? null : sceneAbout(at); // the light sets a traveller down on the land
+  if (stands === null || (stands && !scene.waited) || (scene.waited += dt) > SCENE_WAIT_MAX_SEC) return false;
+  scene.stood = stands ? scene.stood + dt : 0;
+  return scene.stood < SCENE_SETTLES_SEC;
 }
 
 /**

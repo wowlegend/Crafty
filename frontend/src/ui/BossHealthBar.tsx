@@ -5,9 +5,12 @@ import { useT } from '../i18n/i18n.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { bossNameKey } from '../game/bossTier.ts';
 import { bossCombat, strainNow } from '../game/bossCombat.ts';
+import { PLATES } from '../game/greatOnes.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { BOSS_CONFIG } from '../game/bossConfig.ts';
 
+/** Its hide, in the plates every great one's is in (game/greatOnes.ts). */
+const NOTCHES = Array.from({ length: PLATES - 1 }, (_, i) => (i + 1) / PLATES);
 const PHASE_AT = BOSS_CONFIG.phases.map((p) => p.hpPercent).filter((at) => at < 1);
 
 /** Its balance (game/bossCombat.js strainBoss): fills as blows land, and full, it falls. Read from the fight's record ten
@@ -45,6 +48,7 @@ export const BossHealthBar = React.memo(({ bossActive, bossMaxHealth, bossTier =
       <div className="boss-line">
         <i className="boss-lost" style={{ transform: `scaleX(${frac})` }} />
         <i data-fill style={{ transform: `scaleX(${frac})` }} />
+        {NOTCHES.map((at) => <span key={`n${at}`} className="boss-notch great-notch" style={{ left: `${at * 100}%` }} />)}
         {PHASE_AT.map((at) => <span key={at} className="boss-notch" style={{ left: `${at * 100}%` }} />)}
       </div>
       <Balance />

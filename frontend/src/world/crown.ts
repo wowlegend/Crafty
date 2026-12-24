@@ -38,6 +38,12 @@ const PIECES: readonly { under: P2[]; over: P2[]; east: number; high: number; le
   { under: tie, over: [...two.slice(3), ...back(one.slice(3))], east: 0.2, high: 2, lean: 0.04 },
 ];
 
+/** Where a point of the picture, degrees, is while its piece hangs. */
+export function hangs(piece: number, [b, e]: P2): P2 {
+  const { under, east, high, lean } = PIECES[piece]!, m = mid(under), x = b! - m[0]!, y = e! - m[1]!, c = Math.cos(lean), s = Math.sin(lean);
+  return [m[0]! + x * c - y * s + east, m[1]! + x * s + y * c + high];
+}
+
 /** The way from anywhere in the land to the great mountain's broken crown, one metre long: it goes with the eye, as the sky does. So for a
  *  light, a compass or a camera it stands at the eye and `away` metres that way. Give it one of the six pieces and it is where that one hangs, or stands once it is home. */
 export function wayToCrown(piece?: number): readonly [number, number, number] {
@@ -55,9 +61,8 @@ export function crownShape(away: number): THREE.BufferGeometry {
     at.push(of[0]! / 360, 1 - (of[1]! - RANGE_LOW) / (RANGE_HIGH - RANGE_LOW));
     return place.length / 3 - 1;
   };
-  PIECES.forEach(({ under, over, east, high, lean }, k) => {
-    const home = (k + 1) / PIECES.length, line = [...under, ...over], m = mid(under), c = Math.cos(lean), s = Math.sin(lean), time = k * 2.1;
-    const hang = ([b, e]: P2): P2 => { const x = b! - m[0]!, y = e! - m[1]!; return [m[0]! + x * c - y * s + east, m[1]! + x * s + y * c + high]; };
+  PIECES.forEach(({ under, over }, k) => {
+    const home = (k + 1) / PIECES.length, line = [...under, ...over], m = mid(under), time = k * 2.1, hang = (p: P2) => hangs(k, p);
     // Its broken underside, seen from below: a ragged skirt of dark stone.
     const rim = under.slice(1).flatMap((q, i) => [0, 1, 2].map((t) => under[i]!.map((v, j) => v + (q[j]! - v) * (t / 3)))).concat([[...under.at(-1)!]]);
     const deep = rim.map((p, i) => {

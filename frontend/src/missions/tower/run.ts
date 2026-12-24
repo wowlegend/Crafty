@@ -61,6 +61,11 @@ const THORN_REST_MS = 800, THORN_DAMAGE = 9, CRUSH_DAMAGE = 16;
 
 const BODY_M = 0.45; // half the width a player needs to stand: their capsule and the gap the controller keeps (game/kinematicMove.ts)
 
+/** How far from its middle the works' stone leaves a body room to stand. */
+const BESIDE_M = STONE_SIZE / 2 + BODY_M;
+/** Nearer than this they are in it: whoever leans on it stands further off. */
+const IN_STONE_M = BESIDE_M - 0.12;
+
 const between = (v: number, [a, b]: readonly [number, number], pad = 0) => v > a - pad && v < b + pad;
 const inAlcove = (p: Own, pad = 0) => between(p.x, ALCOVE.x, pad) && p.z > ALCOVE.z[0] - pad && p.z < -8 && between(p.n, ALCOVE.n, 0.3);
 /** Whether a turn takes someone at `p` with it: in a room, the alcove or a hatch's shaft, not in a doorway the other copy walls up. */
@@ -81,7 +86,7 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
   let carry: { from: Copy; at: number } | null = null;
   let turnedAt = -Infinity, ledAt = -Infinity, dimAt: number | null = null, pushedAt = -Infinity, stoneFrom: Own | null = null;
   let roll: { at: number; side: number } | null = null; // the view on its way back upright
-  let struck = { id: '', at: -Infinity }, shovedAt = 0;
+  let struck = { id: '', at: -Infinity }, framedAt = 0;
   let thornAt = -Infinity, landed = true, waveHit: number | null = null, waveRan = { t: 0, r: 0 }; // `waveRan`: how far the wave had come when it was last looked at
   let overUntil = 0, stompAt = 0, hurt = Infinity, pressAt: number | null = null;
   let films: { at: number; roll: () => void }[] = [], slept = false, skySeen = false, called = 0; // `called`: which time the tortoise that is up was called back
@@ -140,6 +145,7 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
       turnedAt = t;
       sand = keeper() ? HALL_SAND_MS : SAND_MS;
       landed = false;
+      stoneFrom = null; // a roll still going is over: it falls
       pressAt = null;
       throwOver(after.from);
       if (near(me(), REACH_M)) {
@@ -149,9 +155,9 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
         if (m.copy === after.from && carried(m.at) && getState().isAlive !== false) { carry = { from: after.from, at: t }; dimAt = calm() ? t : null; }
       }
     }
-    if (after.stone !== before.stone) {
+    if (after.stone.ix !== before.stone.ix || after.stone.iz !== before.stone.iz) { // by its places: the record is made anew at every step
       pushedAt = now();
-      stoneFrom = stoneAt(before.stone, mine().copy);
+      if (after.turns === before.turns) stoneFrom = stoneAt(before.stone, mine().copy);
       sound('stoneRoll', stoneAt(after.stone, mine().copy), 1, 30);
     }
     if (won('library')) { kit.pay(REWARD.library); sound('plateDown', PLATE, 1, 30); sound('gateOpen', { x: 0.5, n: 24, z: 4.5 }, 1.2, 40); kit.say('mission.tower.said.library'); later(250, seeLibrary); }
@@ -309,9 +315,9 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
     const at = toOwn(from, kit.local(was.x, was.y + EYE_HEIGHT_M, was.z)), eyeAt = toOwn(from, eye);
     // Under the works' stone is no place to come down.
     const stone = stoneAt(record().stone, to);
-    if (roomAt(at) === 'works' && Math.abs(at.x - stone.x) < 1.5 && Math.abs(at.z - stone.z) < 1.5) {
-      const x = Math.sign(stone.x || 1) * 1.9, z = Math.sign(stone.z || 1) * 0.6;
-      at.x -= x; at.z -= z; eyeAt.x -= x; eyeAt.z -= z;
+    if (roomAt(at) === 'works' && Math.abs(at.x - stone.x) < BESIDE_M && Math.abs(at.z - stone.z) < BESIDE_M) {
+      const x = stone.x - Math.sign(stone.x || 1) * (BESIDE_M + 0.05); // on the room's side of it
+      eyeAt.x += x - at.x; at.x = x;
     }
     const ground = toCopy(to, { x: at.x, z: at.z, n: floorUnder(to, at) }).h;
     const seen = toCopy(to, at);
@@ -346,6 +352,8 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
     if (!inHall.length) return;
     // The hall it lies in is the hall they stand in, whichever way up they came.
     const p = ownOf(e.position);
+    // The hatch in its floor is open while a friend is still in the works under it: a step into that, and it would be out of everybody's reach.
+    if (p.at.n > ROOMS.hall.n[1] + 1) { setDown(e, inHall[0].copy, KEEPER, e.rotation); return; }
     if (!inHall.some((q) => q.copy === p.copy)) { setDown(e, inHall[0].copy, { x: p.at.x, z: p.at.z }, e.rotation); return; }
     if (e.missionAsleep) {
       e.staggerUntil = t + 1200;
@@ -390,19 +398,32 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
   };
 
   /** The tortoise is as solid as it looks: whoever its shell comes against is pushed out of its way. */
-  function shove(copy: Copy) {
+  function shove(copy: Copy, dt: number) {
     const e = keeper();
-    const t = now(), dt = Math.min(0.05, Math.max(0, (t - shovedAt) / 1000));
-    shovedAt = t;
     if (!e) return;
     e.bodySize ??= SHELL;
     const m = me(), feet = m.y - EYE_HEIGHT_M - 0.9 - (e.position.y - 0.5);
     if (ownOf(e.position).copy !== copy || feet > SLABBACK.tallM || feet < -1) return;
     const dx = m.x - e.position.x, dz = m.z - e.position.z, d = Math.hypot(dx, dz), deep = SLABBACK.shellM + 0.4 - d;
-    if (deep <= 0) return;
-    // A shove dies away at 8 a second (player/stride.ts), so this much a frame holds it at `mps`.
-    const mps = Math.min(11, 2 + deep * 14), by = mps * (1 - Math.exp(-8 * dt));
-    getState().playerRigidBodyRef?.current?.applyImpulse?.({ x: (d > 0.05 ? dx / d : 1) * by, y: 0, z: (d > 0.05 ? dz / d : 0) * by });
+    if (deep > 0) nudge({ x: d > 0.05 ? dx / d : 1, z: d > 0.05 ? dz / d : 0 }, deep, dt);
+  }
+  /** Push this browser's player along `dir`, `deep` metres to go. A shove dies away at 8 a second (player/stride.ts), so this much a frame holds its speed. */
+  const nudge = (dir: { x: number; z: number }, deep: number, dt: number) => {
+    const by = Math.min(11, 2 + deep * 14) * (1 - Math.exp(-8 * dt));
+    getState().playerRigidBodyRef?.current?.applyImpulse?.({ x: dir.x * by, y: 0, z: dir.z * by });
+  };
+
+  /** Whoever a friend rolls the works' stone at is pushed along before it or out beside it, whichever is nearer, and not back the way it came. */
+  function clearOfStone(copy: Copy, at: Own, foot: number, dt: number) {
+    const c = stoneAt(record().stone, copy), dx = at.x - c.x, dz = at.z - c.z;
+    if (Math.abs(dx) >= IN_STONE_M || Math.abs(dz) >= IN_STONE_M || Math.abs(foot - ROOMS.works.n[copy === 'up' ? 1 : 0]) > STONE_SIZE - 0.1) return;
+    let way = { x: 0, z: 0 }, least = Infinity;
+    for (const [x, z] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const deep = BESIDE_M - dx * x - dz * z, came = stoneFrom && (stoneFrom.x - c.x) * x + (stoneFrom.z - c.z) * z > 0.1;
+      if (deep < least && !came) { least = deep; way = { x, z }; }
+    }
+    const a = place(copy, at), b = place(copy, { ...at, x: at.x + way.x, z: at.z + way.z });
+    nudge({ x: b.x - a.x, z: b.z - a.z }, least, dt);
   }
 
   /** The wave of the tortoise's landing as it runs, or null: read off its own fields, which every browser holds. */
@@ -421,10 +442,12 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
     goal(): Line | null {
       const r = record(), m = near(me(), REACH_M) ? mine() : null, room = m && roomAt(m.at);
       if (m && chestNear(m)) return 'mission.open';
+      if (r.done && awake()) return room === 'hall' ? 'mission.tower.go.keeper' : null;
       if (r.done) return room === 'hall' ? (m!.copy === 'up' ? 'mission.tower.go.out' : 'mission.tower.go.last') : null;
       if (room === 'hall' && !r.keeper && !awake()) return 'mission.tower.go.wake';
       return objective(r, room, m?.copy ?? 'up');
     },
+    leaving() { return record().done && !awake() && this.goal() !== null; },
     /** How the scene shows a copy, so a turn moves the picture in the same frame as the player. */
     stage(how: ((copy: Copy) => void) | null) { show = how; },
 
@@ -541,7 +564,8 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
     /** The rest of the frame: the ground this browser's player stands on, and what falls on them. */
     frame() {
       if (!near(me(), REACH_M)) return;
-      const t = now(), { copy, at } = mine(), room = roomAt(at), s = getState();
+      const t = now(), { copy, at } = mine(), room = roomAt(at), s = getState(), dt = Math.min(0.05, Math.max(0, (t - framedAt) / 1000));
+      framedAt = t;
       const down = copy === 'up' ? 1 : -1, foot = at.n + down * (EYE_HEIGHT_M + 0.9);
       if (room === 'library' && copy === 'up') {
         if (!record().library && Math.abs(foot - PLATE.n) < 0.5 && Math.hypot(at.x - PLATE.x, at.z - PLATE.z) < PLATE.radius) ask('library');
@@ -567,7 +591,8 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
           }
         }
       }
-      if (room === 'hall') shove(copy);
+      if (room === 'hall') shove(copy, dt);
+      if (room === 'works') clearOfStone(copy, at, foot, dt);
       const w = wave(), ranFrom = w && w.t === waveRan.t ? waveRan.r : 0;
       if (w) waveRan = { t: w.t, r: w.r };
       if (w && room === 'hall' && w.copy === copy && waveHit !== w.t) {

@@ -49,6 +49,8 @@ export class BodyMotion {
   private live = false;
   private began = false;
   protected readonly loops: Loop[] = [];
+  /** Its own way to stand or go, where its kind has more than one (begin). */
+  private readonly own = new Map<string, Clip>();
   /** Whether it has a gait for each way it can go, and not only ahead. */
   private readonly sides: boolean;
   /** How much longer its stride is than the clips', for one that goes faster than anyone was ever recorded. */
@@ -88,6 +90,23 @@ export class BodyMotion {
     this.sides = this.loops.some((l) => l.clip.name === 'walkL' || l.clip.name === 'runL');
   }
 
+  /** Begin `u` of the way through its breath and its stride, 0 to 1. Of the ways its kind has to stand and to go (idle, idle2, walk2 and
+   *  so on) it takes the `way`th, round and round. */
+  begin(u: number, way = 0): void {
+    const { clips } = this.motion;
+    let ways = 1;
+    while (clips.has(`idle${ways + 1}`)) ways += 1;
+    const mine = way % ways;
+    if (mine) for (const name of ['idle', ...GAITS]) {
+      const clip = clips.get(`${name}${mine + 1}`);
+      if (clip) this.own.set(name, Object.create(clip, { name: { value: name } }) as Clip); // it is known by what it is for
+    }
+    for (const l of this.loops) l.clip = this.own.get(l.clip.name) ?? l.clip;
+    this.rest = this.own.get(this.rest.name) ?? this.rest;
+    this.idleMs = u * this.rest.ms;
+    this.phase = u;
+  }
+
   has(name: string): boolean { return this.motion.clips.has(name); }
 
   /** Has the clip run out? A loop never does. */
@@ -106,7 +125,7 @@ export class BodyMotion {
 
   /** Stand in another loop from now on. */
   stand(name: string): void {
-    const clip = this.motion.clips.get(name);
+    const clip = this.own.get(name) ?? this.motion.clips.get(name);
     if (!clip || clip === this.rest) return;
     this.rest = clip;
     if (!this.clip && this.live) { this.half = 0.05; this.began = true; }

@@ -216,7 +216,7 @@ function build() {
     model.rotation.x = Math.PI / 2;
     g.add(model, trail);
     g.visible = false;
-    g.userData = { model, trail, weapon: null };
+    Object.assign(g.userData, { model, trail, weapon: null });
     root.add(g);
     return g;
   });

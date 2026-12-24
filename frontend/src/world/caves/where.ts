@@ -224,7 +224,7 @@ function openOne(land: Land, id: string, tier: number, spots: readonly (Flat & {
   return best;
 }
 
-interface World { land: Land; home: Cave[]; fields: Map<string, Cave | null>; crossed: Map<string, boolean> }
+interface World { land: Land; home: Cave[]; fields: Map<string, Cave | null>; crossed: Map<string, boolean>; /** The square another thread looks over, and since when. */ sent: { id: string; at: number } | null }
 const byNoise = new WeakMap<Noise, World>();
 let shut: ReadonlySet<string> = new Set(), named = '';
 /** The caves this world does without, because something was built or dug where they would be (`clearOf`). */
@@ -255,7 +255,7 @@ function worldOf(noise2D: Noise): World {
     if (cave) home.push(cave);
   }
   land.forget();
-  byNoise.set(noise2D, world = { land, home, fields: new Map(), crossed: new Map() });
+  byNoise.set(noise2D, world = { land, home, fields: new Map(), crossed: new Map(), sent: null });
   return world;
 }
 
@@ -278,13 +278,30 @@ function fieldCave(world: World, i: number, j: number): Cave | null {
   return cave;
 }
 
-/** Whether every square within `m` of (x, z) has been looked over. False looks one more over, which takes some milliseconds: ask again next frame. */
+/** The cave of a square, for a thread that looks for another. */
+export const caveIn = (noise2D: Noise, i: number, j: number) => fieldCave(worldOf(noise2D), i, j);
+let scout: ((noise2D: Noise, i: number, j: number) => boolean) | null = null;
+/** Who looks a square over for this thread and answers with `caveFound` (world/terrainStream.ts): false where they can't. On the page the ten or thirty
+ *  milliseconds one takes were a frame that came late, every hundred metres of a walk. */
+export const lookedOverBy = (who: typeof scout) => { scout = who; };
+export function caveFound(noise2D: Noise, i: number, j: number, cave: Cave | null) {
+  const world = worldOf(noise2D), id = `${i},${j}`;
+  if (!world.fields.has(id)) world.fields.set(id, cave);
+  if (world.sent?.id === id) world.sent = null;
+}
+/** Unanswered for so long, ms, it is looked over here. */
+const LOST_MS = 4000;
+
+/** Whether every square within `m` of (x, z) has been looked over. False has one more looked over: ask again next frame. */
 export function cavesKnown(noise2D: Noise, x: number, z: number, m: number) {
   const world = worldOf(noise2D), reach = m + 90;
   let asked = false;
   for (let j = Math.floor((z - reach) / FIELD_M); j <= Math.floor((z + reach) / FIELD_M); j++) for (let i = Math.floor((x - reach) / FIELD_M); i <= Math.floor((x + reach) / FIELD_M); i++) {
     if (world.fields.has(`${i},${j}`)) continue;
     if (asked) return false;
+    if (world.sent && performance.now() - world.sent.at < LOST_MS) return false;
+    if (!world.sent && scout?.(noise2D, i, j)) { world.sent = { id: `${i},${j}`, at: performance.now() }; return false; }
+    world.sent = null;
     fieldCave(world, i, j);
     asked = true;
   }

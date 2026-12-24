@@ -2,7 +2,7 @@
 // grey stone, its spikes and its cracks the ore's own light, moving as the Silt Warden does, whose bones it was built on, half as big again.
 import * as THREE from 'three';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import type { Motion } from '../motion/pack.ts';
+import { whenPlayed, type Motion } from '../motion/pack.ts';
 import type { Triple } from '../types/place.ts';
 import { cloneSkinned } from './cloneSkinned.ts';
 import type { HeartOre } from './heartUrl.ts';
@@ -58,7 +58,7 @@ export function heartMoves(motion: Motion): Motion {
   return moves.its;
 }
 function shorter(motion: Motion): Motion {
-  return { ...motion, clips: new Map([...motion.clips].map(([name, c]) => [name, {
-    ...c, place: c.place.map((v) => v * SMALLER), step: c.step?.map(([ms, m]) => [ms, m * SMALLER] as const) ?? null,
-  }])) };
+  return { ...motion, clips: new Map([...motion.clips].map(([name, c]) => [name, Object.defineProperty(
+    whenPlayed(c, () => ({ turns: c.turns, place: c.place.map((v) => v * SMALLER) })), 'step', { value: c.step?.map(([ms, m]) => [ms, m * SMALLER] as const) ?? null },
+  )])) };
 }

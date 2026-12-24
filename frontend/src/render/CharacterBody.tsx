@@ -33,6 +33,7 @@ import { LordMist } from './LordMist.tsx';
 import { BLOOD_COAT, bloodGlow } from './rankPieces.ts';
 import { isBloodRank } from '../game/eliteRank.ts';
 import { joinCrowd } from './crowdMembers.ts';
+import type { OwnLook } from './ownLook.ts';
 import { loadCharacterModel, WARDEN_MODEL_URL } from './characterModels.ts';
 import { golemOfUrl, heartOfUrl } from './heartUrl.ts';
 import { heartMoves, oreheartOf } from './oreheart.ts';
@@ -105,9 +106,9 @@ const ALLY_GLOW = new THREE.Color('#3DFFB0');
 
 /** One mesh of it as it is drawn: how much a baked body's glow map is lifted, and the light of a part that is all glow. */
 type Part = CharacterInstance['meshes'][number] & { sphere: THREE.Sphere; drawn: () => void; shaded: () => void; lift?: number; glow?: THREE.Color };
-interface Props { gltf: GLTF; motion?: Motion | null; outline?: boolean; eyes?: boolean; entity?: Owner | null }
+interface Props { gltf: GLTF; motion?: Motion | null; outline?: boolean; eyes?: boolean; entity?: Owner | null; look?: OwnLook }
 
-export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = true, entity = null }: Props) => {
+export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = true, entity = null, look }: Props) => {
   const inst = useMemo(() => {
     const i = makeCharacterInstance(gltf, motion) as Omit<CharacterInstance, 'meshes'> & { meshes: Part[]; body: Skinned; box: THREE.Box3; far?: boolean; unseen: number; shine?: THREE.Color }; // finished below
     // Only bones are left in it, and the renderer walks what is visible in every pass: some 700 joints on a full night.
@@ -140,15 +141,16 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
   const bound = ally && !entity.hybridId && !isCreatureType(entity.type); // a creature that befriends you keeps its own colours, and a hybrid is made in the bind's
   const blood = !ally && isBloodRank(entity?.elite);
   const rank = (!ally && entity?.elite) || null;
+  const own = ally || rank ? undefined : look; // a bound one and a lord have colours that say so
   const worn = useMemo(() => (rank ? rankWear(inst.body, rank) : null), [inst, rank]);
   useLayoutEffect(() => { if (entity) entity.bodyTop = drawnTop(inst.body, worn); }, [entity, inst, worn]);
   useLayoutEffect(() => {
     const seen = () => { inst.unseen = 0; };
     const leave = inst.meshes.map(({ mesh, real, part, sphere }, i) => {
       const drawn = realRef.current[i];
-      return real && part !== 'face' && drawn ? joinCrowd({ mesh: drawn, root: rootRef.current!, sphere, like: mesh.material, seen }) : null;
+      return real && part !== 'face' && drawn ? joinCrowd({ mesh: drawn, root: rootRef.current!, sphere, like: mesh.material, dye: own?.dye, seen }) : null;
     });
-    return () => { for (const l of leave) l?.(); };
+    return () => { for (const l of leave) l?.(); for (const { mesh } of inst.meshes) mesh.skeleton.dispose(); }; // the card holds its bones as a picture
   }, [inst]);
   const me = useRef<Memory>({ x: NaN, z: NaN, mps: 0, vx: 0, vz: 0, skipped: 0, frame: 0, crusted: false }).current, mind = useRef(makeFolkMind()).current;
 
@@ -265,7 +267,7 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
           onUpdate={(m) => FlatBones.wear(m, mesh.skeleton, mesh.bindMatrix)}
         >
           {real
-            ? <MobRealMaterial like={mesh.material} vertexColors={!!mesh.geometry.getAttribute('color')} color={bound ? ALLY_TINT : blood ? BLOOD_COAT : '#ffffff'} emissive={bound ? ALLY_GLOW : blood ? bloodGlow(entity?.type ?? '') : '#ffffff'} emissiveIntensity={!eyes ? 0 : blood ? BLOOD_LIFT : lift} />
+            ? <MobRealMaterial like={mesh.material} vertexColors={!!mesh.geometry.getAttribute('color')} color={bound ? ALLY_TINT : blood ? BLOOD_COAT : own?.wash ?? '#ffffff'} emissive={bound ? ALLY_GLOW : blood ? bloodGlow(entity?.type ?? '') : '#ffffff'} emissiveIntensity={!eyes ? 0 : blood ? BLOOD_LIFT : lift} />
             : <MobToonMaterial color={bound ? ALLY_TINT : '#ffffff'} vertexColors />}
           {/* angle 0: the hull shares the body's own vertices and smooth normals, where creasing would copy them for every mob. */}
           {outline && inked && !real && <Outlines angle={0} thickness={OUTLINE.mob.thickness} color={OUTLINE.color} toneMapped={false} />}

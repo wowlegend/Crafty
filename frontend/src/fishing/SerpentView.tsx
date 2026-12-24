@@ -65,7 +65,7 @@ function Swimming({ of }: { of: Wyrm }) {
     for (const m of skins) m.removeFromParent();
     return { root, jaw, skull: skins[0]! };
   }, [of]);
-  useEffect(() => () => { hide.dispose(); }, [hide]);
+  useEffect(() => () => { hide.dispose(); skull.skeleton.dispose(); }, [hide, skull]);
 
   useFrame((state, delta) => {
     const c = fishPose.cast, from = fishPose.from, dt = worldDelta(delta), time = worldNow() / 1000, s = st.current;

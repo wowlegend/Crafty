@@ -2,6 +2,7 @@ import React, { useRef, useState, useEffect, useLayoutEffect, useMemo } from 're
 import { useFrame } from '@react-three/fiber';
 import { Html } from '@react-three/drei/web/Html.js';
 import { Outlines } from './Outlines.tsx';
+import { ownLook } from './ownLook.ts';
 import * as THREE from 'three';
 import type { Ally, Mob } from '../ecs/entity.ts';
 import { useGameStore } from '../store/useGameStore';
@@ -10,6 +11,7 @@ import { hasHostileEyes } from '../game/mobFeatures';
 import { flinchTilt } from '../game/mobHitFx';
 import { windupRamp, WINDUP_MS } from '../game/attackTelegraph';
 import { isStaggered, staggerPose } from '../game/perfectDodge.js';
+import { BEATEN_MS, isBeaten } from '../game/spare.ts';
 import { isFrozen } from '../game/frost.js';
 import { heldByIce } from '../game/freeze.js';
 import { tossHeight } from '../game/mobSlide.js';
@@ -21,6 +23,7 @@ import { OUTLINE } from './characterStyle.ts';
 import { TIERS } from './quality.js';
 import { mobLook, applyMobLook, type Contact, type MobLook } from './feedbackGrammar.ts';
 import { mobTones, HOSTILE_EYE } from './mobTones.ts';
+import { TraitLook } from './TraitLook.tsx';
 import { rankStature } from '../night/eliteLook.ts';
 import { featureColor, mobFeatures, type FeatureBox } from '../game/mobFeatures.ts';
 import { useT, type Line } from '../i18n/i18n.ts';
@@ -138,7 +141,9 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
     return () => clearInterval(interval);
   }, [entity.position, entity.type, entity.isNPC]);
 
-  const sizeRef = useRef<THREE.Group>(null), sized = useRef(entity.missionSize || 1);
+  // No two of a kind are quite one size; a mission's giant is as large as it says.
+  const own = useMemo(() => ownLook(entity.type, entity.id), [entity]);
+  const sizeRef = useRef<THREE.Group>(null), sized = useRef(entity.missionSize || own.size);
   useFrame((state, frameDelta) => {
     const delta = worldDelta(frameDelta); // the whole model holds through a hitstop (R2.6)
     // The windup telegraph and the leg cycle read the WORLD clock — the worker stamps windupUntil in it (R2.7).
@@ -146,7 +151,7 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
     const wnow = worldNow();
     if (!groupRef.current) return;
     // One that grows, or shrinks back (powers/hearts.ts), does it in a breath.
-    const size = entity.missionSize || 1;
+    const size = entity.missionSize || own.size;
     if (sizeRef.current && sized.current !== size) {
       sized.current += (size - sized.current) * (1 - Math.exp(-delta * 9));
       if (Math.abs(size - sized.current) < 0.01) sized.current = size;
@@ -244,6 +249,11 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
           modelRef.current.rotation.x = -0.2 * wave;
           modelRef.current.rotation.z = 0;
         }
+      } else if (isBeaten(entity, wnow)) {
+        // Beaten, on its side, breathing: it can be bound (game/spare.ts).
+        const down = Math.min(1, (BEATEN_MS - (entity.beatenUntil! - wnow)) / 260), up = Math.min(1, (entity.beatenUntil! - wnow) / 400), k = Math.min(down, up);
+        modelRef.current.scale.set(1, 1 + Math.sin(wnow * 0.006) * 0.03 * k, 1);
+        modelRef.current.rotation.set(0, 0, 1.25 * k * k * (3 - 2 * k));
       } else if (isStaggered(entity, wnow)) {
         // The perfect dodge's STAGGER: reeling, so the riposte window reads from across the fight.
         const sp = staggerPose(wnow);
@@ -325,12 +335,12 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
     // name and userData.entity: which live mob this model draws, for a tool that reads the scene.
     <group ref={groupRef} name="mob" userData={{ entity }} position={[entity.position.x, entity.position.y, entity.position.z]} rotation={[0, entity.rotation, 0]}>
       {/* A giant of its kind (missionSize) grows from its feet, half a metre under the mob's own point. */}
-      <group ref={sizeRef} scale={entity.missionSize || 1} position={[0, ((entity.missionSize || 1) - 1) / 2, 0]}>
+      <group ref={sizeRef} scale={entity.missionSize || own.size} position={[0, ((entity.missionSize || own.size) - 1) / 2, 0]}>
       <group ref={modelRef}><group ref={riseRef} position={[0, risen.current < 1 ? -(bodyH + headH + 0.4) : 0, 0]}><group {...rankStature(entity.elite)}>
         {/* A mission's own guardian is drawn by its mission's scene (missions/tower/scene.tsx). */}
         {entity.missionBody ? null : (<>
         {bodyModel && (<>
-          <bodyModel.Body gltf={bodyModel.gltf} motion={bodyModel.motion} outline={!!q.charOutline} entity={entity} />
+          <bodyModel.Body gltf={bodyModel.gltf} motion={bodyModel.motion} outline={!!q.charOutline} entity={entity} look={own} />
         </>)}
         {!bodyReady && (!bodyModelUrl || failed) && (<>
         {/* Body */}
@@ -404,6 +414,7 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
         </>)}
         </>)}
       </group></group></group>
+      {(entity.trait || entity.affix) && <TraitLook entity={entity} />}
       </group>
       {/* The floating HP bar is now owned by render/Nametags.jsx (token-colored, LOD-culled,
           name-only for passives/allies) — the legacy plane HealthBar was deleted to stop the

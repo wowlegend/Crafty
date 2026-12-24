@@ -349,6 +349,7 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
       const say = objective(record(), k, k ? barred(k) : false);
       return say === 'mission.maps.go.cave' && climb() ? 'mission.maps.go.path' : say;
     },
+    leaving: () => record().done && kit.here() && !!stranded(),
     /** What Talk would do where the player stands, in a word or two, for the line on screen. */
     offer(): Line | null {
       const h = site() && answers() && !ship()?.steering() ? inHand() : null;

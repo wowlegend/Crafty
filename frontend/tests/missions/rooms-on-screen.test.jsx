@@ -6,7 +6,7 @@ import { expect, it, vi } from 'vitest';
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
 let now = 1000;
 vi.mock('../../src/game/worldClock.ts', async (real) => ({ ...(await real()), worldNow: () => now }));
-vi.mock('../../src/render/surface.ts', async (real) => { const { MeshBasicMaterial } = await import('three'), m = new MeshBasicMaterial(); return { ...(await real()), surface: () => m, surfacesHere: () => Promise.resolve(), mirroredSky: { paint() {}, texture: null } }; });
+vi.mock('../../src/render/surface.ts', async (real) => { const { MeshBasicMaterial } = await import('three'), m = new MeshBasicMaterial(); return { ...(await real()), surface: () => m, surfacesHere: () => Promise.resolve(), mirroredSky: null }; });
 const { mountR3F } = await import('../gates/_r3f.jsx');
 const { act } = await import('@react-three/fiber');
 const { Chest } = await import('../../src/missions/props.tsx');

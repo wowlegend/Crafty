@@ -1,7 +1,7 @@
 // The seeded noise a world's terrain is built from: the terrain worker and the main-thread climate sampler both take it
 // from here, so the surface the player walks on and the one the sampler reports cannot be seeded apart.
 import { createNoise2D, createNoise3D } from 'simplex-noise';
-import { resolveWorldSeed } from './worldSeed.ts';
+import { CARVED, resolveWorldSeed } from './worldSeed.ts';
 
 /** A world's own noise in the plane, which is what tells one world from another. */
 export type Noise = (x: number, z: number) => number;
@@ -13,10 +13,14 @@ export type ColumnHash = (x: number, z: number, salt: number) => number;
 
 const lcg = (seed: number) => () => (seed = Math.imul(1664525, seed) + 1013904223 | 0) / 4294967296 + 0.5;
 
+const carved = new WeakSet<Noise>();
+/** Whether this world's mountains are carved (carve.ts). */
+export const isCarved = (noise2D: Noise) => carved.has(noise2D);
+
 /** `{ noise2D, noise3D }` for a seed. Both draw from one LCG stream, 2D first: the order the terrain was built in. */
 export function makeWorldNoise(seed?: unknown): { noise2D: Noise; noise3D: Noise3 } {
-  const rng = lcg(resolveWorldSeed(seed));
-  const noise2D = createNoise2D(rng);
+  const from = resolveWorldSeed(seed), rng = lcg(from >>> 0), noise2D = createNoise2D(rng);
+  if (from >= CARVED) carved.add(noise2D);
   const noise3D = createNoise3D(rng);
   return { noise2D, noise3D };
 }

@@ -15,7 +15,7 @@ const SQUARES = COVER_SIZE / SQUARE;
 /** Cut grass lies for so long, s, and takes so long to come up to where it was: a fight leaves its mark, and the meadow gets over it. */
 const RESTS_S = 50, GROWS_S = 30;
 
-const PAINTED = ['shape', 'tip', 'root', 'mat', 'wild'] as const;
+const PAINTED = ['shape', 'tip', 'root', 'mat', 'wild', 'bloom'] as const;
 
 const texture = (data: Float32Array<ArrayBuffer> | Uint8Array<ArrayBuffer>, format: THREE.PixelFormat, type: THREE.TextureDataType, { filter = THREE.LinearFilter, srgb = false }: { filter?: THREE.MagnificationTextureFilter; srgb?: boolean } = {}) => {
   const t = new THREE.DataTexture(data, COVER_SIZE, COVER_SIZE, format, type);
@@ -29,7 +29,7 @@ const texture = (data: Float32Array<ArrayBuffer> | Uint8Array<ArrayBuffer>, form
 
 export function createCoverMap() {
   const n = COVER_SIZE * COVER_SIZE;
-  const data = { height: new Float32Array(n), shape: new Uint8Array(n * 4), tip: new Uint8Array(n * 4), root: new Uint8Array(n * 4), mat: new Uint8Array(n * 4), wild: new Uint8Array(n * 4) };
+  const data = { height: new Float32Array(n), shape: new Uint8Array(n * 4), tip: new Uint8Array(n * 4), root: new Uint8Array(n * 4), mat: new Uint8Array(n * 4), wild: new Uint8Array(n * 4), bloom: new Uint8Array(n * 4) };
   const textures = {
     // A height needs its centimetres at 200 m up, so it is a full float, which a GPU need not filter: the shader blends it.
     height: texture(data.height, THREE.RedFormat, THREE.FloatType, { filter: THREE.NearestFilter }),
@@ -38,6 +38,7 @@ export function createCoverMap() {
     root: texture(data.root, THREE.RGBAFormat, THREE.UnsignedByteType, { srgb: true }),
     mat: texture(data.mat, THREE.RGBAFormat, THREE.UnsignedByteType),
     wild: texture(data.wild, THREE.RGBAFormat, THREE.UnsignedByteType),
+    bloom: texture(data.bloom, THREE.RGBAFormat, THREE.UnsignedByteType, { srgb: true }),
   };
   /** Where grass has been cut: how tall it was, as its byte, and how long ago, s. */
   const cuts = new Map<number, { was: number; ago: number }>();

@@ -20,6 +20,7 @@ import { otherView } from '../fight/viewPick.ts';
 import { useHookButton } from './useHookButton.ts';
 import { GameMethods } from '../GameMethods.ts';
 import { PowerPad } from './touch/PowerPad.tsx';
+import { DrinkPad } from './touch/DrinkPad.tsx';
 import { GuardPad } from './touch/GuardPad.tsx';
 import { useFoeNear } from './touch/fightNow.ts';
 
@@ -208,6 +209,8 @@ function TouchControlsLive({ powersOpen, otherPanelOpen }: Covered) {
   const binds = useGameStore((s) => s.binds > 0 && settled(s));
   const viewAt = viewButtonAt(useHudMode());
   const hookAt = useHookButton(), foe = useFoeNear();
+  // Under the waking painting nobody sees them, and the browser would build twenty small programs of its own to draw them, just as the game asks for the card.
+  const waking = useGameStore((s) => s.worldWaking);
   // pointerEvents 'auto' re-enables hit-testing on each control, since the root below is now 'none' (X3).
   const hit: CSSProperties = { position: 'absolute', background: 'transparent', border: 'none', padding: 0, opacity: 0, pointerEvents: 'auto' };
   return (
@@ -221,7 +224,7 @@ function TouchControlsLive({ powersOpen, otherPanelOpen }: Covered) {
         // tap aimed at the HUD beneath it — the hotbar could not be clicked at all on touch. Its own
         // controls opt back in via `hit` above, and the touch listeners moved to `window` so routing still
         // sees everything. Do not "tidy" this back to auto.
-        pointerEvents: 'none',
+        pointerEvents: 'none', visibility: waking ? 'hidden' : undefined,
         WebkitUserSelect: 'none', userSelect: 'none', WebkitTouchCallout: 'none',
       }}
     >
@@ -251,6 +254,7 @@ function TouchControlsLive({ powersOpen, otherPanelOpen }: Covered) {
           style={{ ...hit, ...THUMB_CLUSTER.action }} />
       )}
       <GuardPad live={active && !panelOpen} />
+      <DrinkPad live={active && !panelOpen} />
       <PowerPad live={active && !panelOpen && !atWheel} />
       {active && !foe && (
         // The hand, where the guard is while a foe is near: it puts the block in hand where the sight is, or opens the chest there.

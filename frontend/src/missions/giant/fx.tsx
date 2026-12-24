@@ -299,7 +299,7 @@ function Stones({ run }: RunProps) {
     <>
       <instancedMesh ref={rocks} args={[rockShape(3), surface('rock', SANDSTONE), ROCKS]} frustumCulled={false} castShadow />
       <instancedMesh ref={rubble} args={[rockShape(5), surface('rock', RUBBLE), 48]} frustumCulled={false} />
-      <instancedMesh ref={glass} args={[shard, undefined, 48]} frustumCulled={false}><meshStandardMaterial color="#4FE3DC" emissive="#12B8B4" emissiveIntensity={0.9} roughness={0.12} metalness={0} envMap={mirroredSky.texture} envMapIntensity={1.4} flatShading side={THREE.DoubleSide} /></instancedMesh>
+      <instancedMesh ref={glass} args={[shard, undefined, 48]} frustumCulled={false}><meshStandardMaterial color="#4FE3DC" emissive="#12B8B4" emissiveIntensity={0.9} roughness={0.12} metalness={0} envMap={mirroredSky} envMapIntensity={1.4} flatShading side={THREE.DoubleSide} /></instancedMesh>
     </>
   );
 }
@@ -348,7 +348,6 @@ function Shots({ run }: RunProps) {
   useFrame(() => {
     const m = mesh.current, t = worldNow();
     if (!m) return;
-    mirroredSky.paint(skyFrameRef.current);
     let n = 0;
     for (const s of run.spits) {
       if (n >= BLOBS) break;
@@ -359,7 +358,7 @@ function Shots({ run }: RunProps) {
   });
   return (
     <instancedMesh ref={mesh} args={[undefined, undefined, BLOBS]} frustumCulled={false} renderOrder={11}>
-      <icosahedronGeometry args={[1, 4]} /><meshStandardMaterial color="#8FE6E8" roughness={0.04} metalness={0.15} transparent opacity={0.8} envMap={mirroredSky.texture} envMapIntensity={1.6} emissive="#1C8F96" emissiveIntensity={0.3} />
+      <icosahedronGeometry args={[1, 4]} /><meshStandardMaterial color="#8FE6E8" roughness={0.04} metalness={0.15} transparent opacity={0.8} envMap={mirroredSky} envMapIntensity={1.6} emissive="#1C8F96" emissiveIntensity={0.3} />
     </instancedMesh>
   );
 }

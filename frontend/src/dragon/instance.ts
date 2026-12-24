@@ -12,5 +12,5 @@ const RATES = { fade: 3, take: 16, give: 7 };
 
 export const makeDragonInstance = (gltf: GLTF) => makeLayers(gltf, DRAGON_LOOPS, DRAGON_HELD);
 
-/** Advance an instance by `dt` world seconds to `pose` (dragon/pose.ts). A step of no time takes its pose at once. */
-export const stepDragonBody = (inst: Layers, dt: number, pose: DragonPose) => stepLayers(inst, dt, pose, RATES);
+/** Advance an instance by `dt` world seconds to `pose` (dragon/pose.ts). */
+export const stepDragonBody = (inst: Layers, dt: number, pose: DragonPose, atOnce = false) => stepLayers(inst, dt, pose, RATES, atOnce);

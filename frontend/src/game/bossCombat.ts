@@ -1,6 +1,10 @@
-// bossCombat.ts: the Shadow Dragon's one record in a fight. Its code comes late (dragon/loader.ts), but the dodge, the blade and whatever else
-// hits mobs must be able to ask for it from the start, so the record is here and looks like a mob to them. The moves (game/dragonMoves.ts)
-// change it in place: a perfect dodge that clears `windupUntil` between two frames IS the move's end. Read in a frame, never subscribed.
+// bossCombat.ts — the Shadow Dragon's one combat record, in the boot chunk (DECISIONS 2026-10-30 items 123-125).
+//
+// The dragon's code is a lazy chunk (dragon/loader.ts), but the dodge start (player/dodge.ts), the melee cone,
+// damageBoss (dragon/encounter.ts) and the systems that hit mobs must read the dragon before that chunk has ever
+// loaded. So the record lives here, duck-typed like a mob (id, passive, health, position, windupUntil, staggerUntil),
+// and the move machine (game/dragonMoves.js) MUTATES it, as applyPerfectDodge mutates mobs: one source of truth, so a
+// perfect dodge that zeroes windupUntil between frames is the cancel. Read transiently; React never subscribes to it.
 import type { DamageSource } from '../GameMethods.ts';
 import type { Mob } from '../ecs/entity.ts';
 import type { Point } from '../types/place.ts';
@@ -11,11 +15,13 @@ import { isPointInCone } from '../combat/cone.ts';
 import { worldNow } from './worldClock.ts';
 import { players, type Player } from '../net/players.ts';
 
-/** The dragon's id wherever an entity's is asked for. */
+/** The dragon's id wherever an entity id is expected (CombatSystem.damageMob routes it to damageBoss). */
 export const BOSS_TARGET_ID = 'shadow-dragon';
-/** How far its body reaches from its centre, for the tests that take a mob for a point. */
+/** How far the dragon's body reaches from its centre, for the hit tests that treat a mob as a point (its torso is
+ *  3 x 2 x 4 m, dragon/Dragon.tsx). */
 export const BOSS_BODY_RADIUS = 1.6;
-/** This many heavies in one unbroken stagger knock it down, for this long, and then nothing staggers it for a while. */
+/** Heavies that must land inside one chained stagger to knock it down, how long it stays down, and how long it then
+ *  cannot be staggered (no stunlock). */
 export const KNOCKDOWN_HEAVIES = 3;
 export const KNOCKDOWN_MS = 3000;
 export const RECOVER_IMMUNE_MS = 4000;
@@ -28,6 +34,7 @@ export interface BossCombat {
   active: boolean;
   passive: false;
   health: number;
+  /** Its whole health at this tier (dragon/Dragon.tsx writes both). */
   maxHealth: number;
   bodyRadius: number;
   /** Higher over its ground than a ground fighter reaches (dragon/Dragon.tsx writes it every frame). */
@@ -47,6 +54,7 @@ export interface BossCombat {
   aimHeading: number;
   /** And where it stood as it began. */
   fromX: number;
+  fromY: number;
   fromZ: number;
   staggerUntil: number;
   knockdownUntil: number;
@@ -73,11 +81,17 @@ export interface BossCombat {
   /** How near its balance is to breaking, 0 to 1 (strainBoss), and when it last took strain. */
   strain: number;
   strainAt: number;
+  /** What has come off it in this moment, as a share of its health, and when that was reckoned (game/greatOnes.ts); when a plate of it last broke. */
+  took: number;
+  tookAt: number;
+  plateAt: number;
   /** When the killing blow landed, while the slain dragon collapses (dragon/Dragon.tsx); 0 otherwise. */
   dyingAt: number;
   /** The move whose windup last resolved, and when: the breath, bite or roar going off. */
   released: DragonMove | null;
   releasedAt: number;
+  /** When it last took damage: its flinch. */
+  hitAt: number;
   /** A test seam: the flight takes no step while it is set, so a planted move resolves at a known distance. */
   pinned: boolean;
 }
@@ -105,6 +119,7 @@ export function createBossCombat(): BossCombat {
     aimZ: 0,
     aimHeading: 0,
     fromX: 0,
+    fromY: 0,
     fromZ: 0,
     staggerUntil: 0,
     knockdownUntil: 0,
@@ -126,9 +141,13 @@ export function createBossCombat(): BossCombat {
     enraged: false,
     strain: 0,
     strainAt: 0,
+    took: 0,
+    tookAt: 0,
+    plateAt: 0,
     dyingAt: 0,
     released: null,
     releasedAt: 0,
+    hitAt: 0,
     pinned: false,
   };
 }
@@ -166,27 +185,30 @@ export function dragonPrey(x = den.x, z = den.z): Player | null {
 
 const fighting = (rec: BossCombat) => rec.active && rec.health > 0;
 
-/** What a perfect dodge may answer: the mobs, and the dragon while it fights and can be staggered. */
+/** The perfect dodge's targets: `mobs`, with the dragon appended while it fights and is not immune to a stagger. A new
+ *  array, built only at a dodge's start. */
 export function withBossTarget(mobs: readonly Mob[], rec = bossCombat, now = worldNow()): readonly Target[] {
   if (!fighting(rec) || now < rec.immuneUntil) return mobs;
   return [...mobs, rec];
 }
 
-/** What a blow's damage is divided by to come off its health. The fight is as long as this is high: a level 6 player with an
- *  iron sword, whose blow is MEETS times a beginner's, wins in a minute to a minute and a half: only half of what is swung meets a limb. */
-export const BOSS_HIDE = 15;
+/** What a blow's damage is divided by to come off its health. The fight is as long as this is high: a level 7 player with an
+ *  iron sword, whose blow is MEETS times a beginner's, fights it for three to four minutes: only half of what is swung meets a limb. */
+export const BOSS_HIDE = 52;
 /** It meets whoever fights it, or a level 12 sword ends it in twenty seconds and the first one takes three minutes: `blows` is
  *  theirs, times a beginner's (night/might.ts). A better sword still ends it sooner. */
 const MEETS = 2.5;
-export const bossHide = (blows: number) => BOSS_HIDE * (blows < MEETS ? Math.max(0.5, blows / MEETS) ** 0.9 : (blows / MEETS) ** 0.5);
+export const bossHide = (blows: number) => BOSS_HIDE * (blows < MEETS ? Math.max(0.5, blows / MEETS) ** 0.9 : (blows / MEETS) ** 0.7);
 /** Its balance: this share of its health in blows brings it down for BREAK_MS; a blow into a move winding up counts
  *  COUNTER times. Left alone it steadies, and after a fall it holds for a while. */
-const STRAIN_SHARE = 0.07;
+export const STRAIN_SHARE = 0.045;
 export const BREAK_MS = 4600;
+/** No one blow is more of it than this, or every plate that breaks would bring it down. */
+const STRAIN_MOST = 0.3;
 const COUNTER = 1.7;
-const STEADY_AFTER_MS = 3500, STEADY_PER_S = 0.06, HOLDS_MS = 3500;
+const STEADY_AFTER_MS = 3500, STEADY_PER_S = 0.06, HOLDS_MS = 9000;
 
-/** The strain left at `now`, as its bar shows it (ui/BossHealthBar.tsx). */
+/** The strain left at `now`: what the bar shows (ui/BossHealthBar.jsx). */
 export function strainNow(rec: BossCombat, now: number) {
   return Math.max(0, rec.strain - Math.max(0, now - rec.strainAt - STEADY_AFTER_MS) / 1000 * STEADY_PER_S);
 }
@@ -194,7 +216,7 @@ export function strainNow(rec: BossCombat, now: number) {
 /** A blow worth `share` of its health lands on it: true when that breaks its balance and it comes down. */
 export function strainBoss(rec: BossCombat, share: number, now: number) {
   if (rec.staggerUntil > now || rec.knockdownUntil > now || now < rec.strainAt || rec.move === 'rage' || rec.enraged) return false;
-  rec.strain = strainNow(rec, now) + (share / STRAIN_SHARE) * (rec.move ? COUNTER : 1);
+  rec.strain = strainNow(rec, now) + Math.min(STRAIN_MOST, share / STRAIN_SHARE) * (rec.move ? COUNTER : 1);
   rec.strainAt = now;
   if (rec.strain < 1) return false;
   rec.strain = 0;
@@ -204,10 +226,15 @@ export function strainBoss(rec: BossCombat, share: number, now: number) {
 }
 
 const _targets: Target[] = [];
-/** For what reaches the dragon only while it is down: the burning ground, the squad. */
+/** bossTargets' options for the systems that reach the dragon only while it is down (zones, the squad, its skills). */
 export const ON_THE_GROUND = { groundOnly: true } as const;
 
-/** The mobs, and the dragon beside them while it fights. One array, filled anew at each call: use it before the next. */
+/**
+ * The systems that hit mobs (the burning ground, the squad) read the dragon beside them: `mobs` with
+ * the record appended while it fights. One module array, refilled per call, so a 15 Hz tick allocates nothing; a caller
+ * uses it before the next call. `groundOnly`: zones paint the ground and allies fight on foot, so they reach the dragon
+ * only when it is not airborne.
+ */
 export function bossTargets(mobs: readonly Mob[], rec = bossCombat, { groundOnly = false }: { readonly groundOnly?: boolean } = {}): readonly Target[] {
   if (!fighting(rec) || (groundOnly && rec.airborne)) return mobs;
   _targets.length = 0;
@@ -216,8 +243,13 @@ export function bossTargets(mobs: readonly Mob[], rec = bossCombat, { groundOnly
   return _targets;
 }
 
-/** A heavy on a staggered dragon holds it staggered, and the third in a row knocks it down. One takes 700 ms to charge, so it is the holding that
- *  makes three possible; a stagger that ran out begins the count again. */
+/**
+ * A heavy that lands on the dragon: on a staggered dragon it chains, refreshing the stagger to STAGGER_MS, and the
+ * KNOCKDOWN_HEAVIES-th knocks it down for KNOCKDOWN_MS (the stagger held as long, so the riposte applies), then it is
+ * immune to a stagger for RECOVER_IMMUNE_MS. A heavy cannot be thrown sooner than 700 ms after its press
+ * (game/heavyAttack.js), so three inside one 1400 ms stagger is impossible; the refresh is what makes a rhythm of about
+ * one a second reach the knockdown, and a lapsed stagger resets the chain.
+ */
 export function registerBossHeavy(rec: BossCombat, now: number): 'ignored' | 'chained' | 'knockdown' {
   if (rec.knockdownUntil > now) return 'ignored';
   if (!(rec.staggerUntil > now)) { rec.heavyChain = 0; return 'ignored'; }
@@ -233,13 +265,16 @@ export function registerBossHeavy(rec: BossCombat, now: number): 'ignored' | 'ch
   return 'chained';
 }
 
-/** Does a sweep of the blade reach it: its head, chest or hips, for the body is longer than the swing. */
+/** Does a melee cone reach the dragon? Its head, chest or hips (the body is longer than the swing), else its centre
+ *  while no hit points are written. */
 export function bossHitByCone(rec: BossCombat, origin: Point, dir: Point, range: number, angleRad: number) {
+  if (rec.hitPoints.length === 0) return isPointInCone(origin, dir, rec.position, range, angleRad);
   for (const p of rec.hitPoints) if (isPointInCone(origin, dir, p, range, angleRad)) return true;
   return false;
 }
 
-/** The damage it takes: the player's own is a riposte while it is staggered, as on a mob. */
+/** The damage the dragon takes: the riposte multiplier on the player's damage while it is staggered, as a mob's
+ *  (systems/CombatSystem.jsx); an ally's or a hazard's hit is never a riposte. */
 export function bossDamage(amount: number, source: DamageSource, rec: BossCombat, now: number) {
   return isPlayerSource(source) ? riposteDamage(amount, rec, now) : amount;
 }
