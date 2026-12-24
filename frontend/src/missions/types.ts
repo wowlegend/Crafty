@@ -87,6 +87,8 @@ export interface MissionRun {
   holds?(): boolean;
   /** Whether the player is somewhere only it can have them, whatever other ground is near. */
   claims?(): boolean;
+  /** Whether the ground it sleeps under is still another mission's to tell of. */
+  mapped?(): boolean;
   /** The player left its ground. */
   away?(): void;
   /** Whether a block set down in this cell would not stay there (world/placeAtHit.js). */

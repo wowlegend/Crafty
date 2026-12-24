@@ -7,6 +7,7 @@ import { placesOf, type Flat, type Isle, type MapsSite, type Vec } from './place
 import { makeGhost, type GhostGame } from './ghost.ts';
 import { missionKit } from '../kit.ts';
 import { missionRuns } from '../live.ts';
+import { dueIn } from '../../game/story.ts';
 import type { Line } from '../../i18n/i18n.ts';
 import type { CardId, CompassMark, MissionDeps } from '../types.ts';
 import type { Hull } from '../../ship/sail.ts';
@@ -23,7 +24,7 @@ import { SEA_LEVEL } from '../../world/oceanProfile.js';
 import type { VoiceName } from '../../audio/voiceNames.ts';
 import type { GameState } from '../../store/gameState.ts';
 
-type MapsGame = GhostGame & Partial<Pick<GameState, 'missions' | 'missionHere' | 'giantFight' | 'missionCard' | 'addNotification' | 'setShowSeaMap' | 'playerRigidBodyRef' | 'grantXP' | 'addCoins' | 'addToInventory' | 'spawnMob' | 'bossTier' | 'bossDefeated' | 'gameWon'>>;
+type MapsGame = GhostGame & Partial<Pick<GameState, 'missions' | 'missionHere' | 'giantFight' | 'missionCard' | 'addNotification' | 'setShowSeaMap' | 'playerRigidBodyRef' | 'grantXP' | 'addCoins' | 'addToInventory' | 'spawnMob' | 'bossTier' | 'bossDefeated'>>;
 interface Foe { missionAt?: string; health: number; position: Vec }
 
 export const REWARD = Object.freeze({ piece: { xp: 160, coins: 60 }, done: { xp: 900, coins: 600 }, woke: { xp: 500, coins: 200 }, hoard: { xp: 60, coins: 120 } });
@@ -63,7 +64,8 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
       default: return false;
     }
   };
-  const kit = missionKit<MapsStory, MapsSite, string>(id, { sanitize, step, fresh: FRESH, leads: ['heard'], reaches }, deps, changedTo);
+  // Whoever leads the world says whether its giant's time has come: a friend's older page always asks for it.
+  const kit = missionKit<MapsStory, MapsSite, string>(id, { sanitize, step: (s, event, arg) => step(s, event, arg === 'giant' && !wakes() ? null : arg), fresh: FRESH, leads: ['heard'], reaches }, deps, changedTo);
   const { record, ask, site } = kit;
   const ship = () => methods.ship ?? null;
   const at = () => placesOf(site()!);
@@ -172,7 +174,8 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
     if (!b) return at().drift;
     return kit.world({ x: b.x, h: 0, z: b.z });
   };
-  const giant = () => missionRuns().giant != null;
+  /** Whether the last spade here wakes what sleeps under the X: this is all its story still waits for. Else it finds the pirates' own chest. */
+  const wakes = () => { const { missions, bossTier, bossDefeated } = getState(); return missionRuns().giant != null && dueIn('giant', { missions: { ...missions, maps: { done: true } }, bossTier, bossDefeated }); };
   /** Whether a place is in one of the skull's sockets (skull.ts), from its brow to the lamp at its back, `more` metres about it. */
   const inSocket = (p: Vec, i: number, more: number) => {
     const s = at().skull, c = Math.cos(s.yaw), n = Math.sin(s.yaw), dx = p.x - s.x, dz = p.z - s.z;
@@ -372,7 +375,7 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
       }
       if (h.what === 'x') {
         if (t - dugAt < DIG_REST_MS || (r.dig && t - chestAt < 1600)) return true;
-        return r.dig ? ask('chest') : ask('dig', giant() ? 'giant' : null);
+        return r.dig ? ask('chest') : ask('dig', wakes() ? 'giant' : null);
       }
       if (h.what === 'hoard') return ask('hoard', h.i);
       sound('whistle', p, 1, 60);

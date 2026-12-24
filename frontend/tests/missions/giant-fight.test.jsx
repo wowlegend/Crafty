@@ -34,6 +34,7 @@ const { begin, crystalFoot, nextAct, wakeFight } = await import('../../src/missi
 const { BARNACLES, heightAt, shellPoint, shellTop } = await import('../../src/missions/giant/plan.ts');
 
 const { act: request } = await import('../../src/net/role.ts');
+const { missionRuns } = await import('../../src/missions/live.ts');
 const { answered, closeEnding } = await import('../../src/ui/ending/ending.ts');
 const { pet, resetPet, stepPet } = await import('../../src/pets/petBrain.ts');
 const { newPup } = await import('../../src/pets/pup.ts');
@@ -121,7 +122,33 @@ describe('the giant', () => {
       expect(shown, JSON.stringify(missions)).toBe(times);
       if (times) { act(() => closeEnding()); expect(p.run.record().owed).toBe(false); }
     }
+    // A treasure that stood open before the giant waited for the rest of the story: the ending comes when that is done too.
+    shown = 0;
+    missionRuns().bell = {}; // a place still to mend
+    p.giant({ missions: { giant: { heard: true, seen: true, woke: true, broken: 4, open: true, beaten: 1 } }, bossTier: 0, endingPending: false });
+    act(() => p.run.ask('treasure', 3));
+    p.seconds(12);
+    expect([shown, p.run.record()], 'the ring is whole and the dragon lives').toEqual([0, expect.objectContaining({ done: true, owed: true })]);
+    p.store.setState({ bossTier: 1 });
+    p.seconds(10);
+    expect(shown, 'the ring is still broken').toBe(0);
+    p.store.setState((s) => ({ missions: { ...s.missions, bell: { done: true } } }));
+    p.seconds(10);
+    act(() => closeEnding());
+    delete missionRuns().bell;
+    expect([shown, p.run.record().owed]).toEqual([1, false]);
     p.run.onWin(null);
+  });
+  it('films a rematch\'s prize by its own name, and the last piece of the ring once', () => {
+    const titles = [{ beaten: 1 }, { beaten: 2, done: true }].map((more) => {
+      p.giant({ missions: { giant: { heard: true, seen: true, woke: true, broken: 4, open: true, ...more } }, bossTier: 1, endingPending: false, missionShot: null });
+      p.place({ x: 0, y: GROUND + 15, z: 0 });
+      p.seconds(0.2);
+      act(() => p.run.ask('treasure', 5));
+      return p.S().missionShot?.cuts.map((c) => c.title).find(Boolean);
+    });
+    expect(titles).toEqual(['mission.giant.treasure', 'mission.giant.treasure.again']);
+    act(() => p.store.setState({ missionShot: null }));
   });
   it('never closes round someone a world opens on, who was left standing on its back', () => {
     for (const [missions, x] of [[{}, 9], [{ giant: { heard: true, seen: true, woke: true, broken: 4, open: true, beaten: 1 } }, 1], [{ giant: { heard: true, seen: true, woke: true, done: true, beaten: 1 } }, 24]]) {

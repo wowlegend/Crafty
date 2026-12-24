@@ -23,7 +23,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { asks, isSwitch, met, playable, setLive } from './live.mjs';
+import { asks, isSwitch, met, mirror, playable, setLive, takesBack } from './live.mjs';
 import { isBlind } from './full-suite.mjs';
 import { REPO, api, dispatch, failedJobs, fullReports, git, ownRed, replaced, setStatus, tryGit, waitForCi } from './_gh.mjs';
 import { marked } from '../dev/names.mjs';
@@ -144,7 +144,7 @@ function pushes(from, head) {
  *  first one. The train's cars are a chain of `Land #n` merges from the old main; what is left after it is a landing made by
  *  hand, which may have taken cars in on its way. */
 export function split({ before, after }, commits) {
-  const units = [], undoes = commits.map((c) => REVERT.exec(c.subject)?.[1]).find(Boolean);
+  const units = [], undoes = commits.map((c) => takesBack(c.subject)).find(Boolean);
   let from = before;
   for (const { sha, parent, subject } of commits) {
     if (parent === from && isSwitch(subject)) { from = sha; continue; } // live.mjs's: nobody's change
@@ -156,7 +156,6 @@ export function split({ before, after }, commits) {
   if (from !== after) units.push({ before: from, after, pr: null, ...(undoes && { undoes }) });
   return units;
 }
-const REVERT = /^Revert (\S+): it broke the game on main$/; // revert()'s own
 /** PURE. A line of landings, each that was taken back with `gone`, the place in the line of what did it, and that one with `sound`: nobody's change. */
 export function undone(line) {
   for (const [i, u] of line.entries()) {
@@ -371,7 +370,10 @@ async function revert(unit, files, line) {
       late = !word; // no machine was free: once more, on main as it is by then
       if (late) continue;
       if (tryGit('push', '--quiet', 'origin', `${sha}:refs/heads/main`) !== null) {
-        if (live) asks(sha);
+        if (live) {
+          asks(sha);
+          mirror(sha, log);
+        }
         return { sha, undo };
       }
     }

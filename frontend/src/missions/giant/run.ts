@@ -21,7 +21,6 @@ import { makeFeel } from './feel.ts';
 import { makeColliders, type Colliders } from './colliders.ts';
 import { missionKit } from '../kit.ts';
 import { makeEar } from '../calls.ts';
-import { missionRuns } from '../live.ts';
 import type { CompassMark, Deck, MissionDeps, MissionKit } from '../types.ts';
 import type { GameState } from '../../store/gameState.ts';
 import type { Line } from '../../i18n/i18n.ts';
@@ -40,7 +39,7 @@ import { getWeaponBaseDamage } from '../../game/equipment.ts';
 import { fightHurts } from '../../fight/hurts.ts';
 
 interface Xyz { x: number; y: number; z: number }
-type GiantGame = Partial<Pick<GameState, 'giantFight' | 'markGameWon' | 'isAlive' | 'maxHealth' | 'nightCount' | 'juiceIntensity' | 'weaponTemper' | 'equipment' | 'pup' | 'missions' | 'missionHere'
+type GiantGame = Partial<Pick<GameState, 'giantFight' | 'markGameWon' | 'isAlive' | 'maxHealth' | 'nightCount' | 'juiceIntensity' | 'weaponTemper' | 'equipment' | 'pup' | 'missions' | 'missionHere' | 'bossTier' | 'bossDefeated'
   | 'damagePlayer' | 'isPlayerInvincible' | 'playSpatialSound' | 'triggerCameraShake' | 'triggerHitstop' | 'triggerGPUSparks' | 'addNotification' | 'playerRigidBodyRef' | 'gameCamera' | 'endingPending' | 'missionShot'>>;
 /** One-off moments of the fight, for the scene to draw: dust, water, splinters. `at` is the world. */
 export interface Puff { kind: 'dust' | 'slam' | 'wave' | 'rock' | 'splash' | 'shards' | 'chips' | 'burst'; x: number; y: number; z: number; r: number; at: number }
@@ -450,15 +449,16 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
     write(wakeFight(now(), r.beaten, r.broken, Math.max(1, players().filter((p) => near(p, NEAR_M)).length)));
   }
   const mapDug = () => (getState().missions?.maps as { done?: unknown } | undefined)?.done === true;
-  /** The pirate's map has still to lead here: its X is on this crown, and the last spade of it is what wakes the giant
-   *  (missions/maps). Till then the hill is a hill. */
-  const mapped = () => !record().woke && !!missionRuns().maps && !mapDug();
+  /** The giant is the last of the story: till every place is mended and the dragon has fallen its hill is a hill, and the X on it
+   *  the pirates' (missions/maps). One woken before its time sleeps on till then, as it was left; one beaten stays beaten, and one that
+   *  fights is awake whatever the story says: a friend's world may be led by an older page. */
+  const mapped = () => !fight() && !record().beaten && !kit.due();
   let dug: boolean | null = null;
   function changed() {
     kit.changed();
     const was = dug;
     dug = mapDug();
-    if (dug && was === false && leadsWorld() && !record().woke && players().some((p) => p.alive && near(p, 40))) wakeUp();
+    if (dug && was === false && leadsWorld() && !record().woke && !mapped() && players().some((p) => p.alive && near(p, 40))) wakeUp();
   }
   const rested = () => giantAwakens({ beaten: record().beaten, lastNight: record().lastNight ?? undefined, nightCount: getState().nightCount ?? 0 });
 
@@ -475,8 +475,9 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
       for (const [item, n] of reward.items) for (let i = 0; i < n; i++) kit.pay({ item });
       sound('missionWon', { x: 0, y: 16, z: 0 }, 1, 80);
       feel.taken(bodyWorld({ x: 0, y: 15.6, z: 0 }));
-      kit.unveil({ x: 0, h: 14.72, z: 0 }, 'mission.giant.treasure', Math.PI / 2); // from behind whoever took it, it rose in the lens
-      if (won('done')) { if (leadsWorld() && !kit.here()) getState().markGameWon?.(); for (const item of ['Star Fragment', 'Diamond', 'Diamond'] as const) kit.pay({ item }); if (kit.here()) winAt = now() + 4400; } else kit.say('mission.giant.said.again');
+      const told = kit.due(); // the last of the story, or taken before its time by an older version of it
+      kit.unveil({ x: 0, h: 14.72, z: 0 }, won('done') && told ? 'mission.giant.treasure' : 'mission.giant.treasure.again', Math.PI / 2); // from behind whoever took it, it rose in the lens
+      if (won('done')) { if (told && leadsWorld() && !kit.here()) getState().markGameWon?.(); for (const item of ['Star Fragment', 'Diamond', 'Diamond'] as const) kit.pay({ item }); if (told && kit.here()) winAt = now() + 4400; } else kit.say('mission.giant.said.again');
     }
   }
 
@@ -548,8 +549,9 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
     } else if (was.crust > 0 && f.crust <= 0) { const w = at(f.crystal); feel.bared(w, far(w)); puff('chips', toArena(w), 3); }
   }
 
-  /** The ending has not been answered: the page went in front of it, or a friend took the treasure while its host was elsewhere. */
-  const owes = () => { const s = getState(); return leadsWorld() && record().owed && !s.endingPending && !s.missionShot && s.isAlive !== false && ear.ready(true, 6000); };
+  /** The ending has not been answered: the page went in front of it, a friend took the treasure while its host was elsewhere, or
+   *  something of the story was still to do when it was taken. */
+  const owes = () => { const s = getState(); return leadsWorld() && record().owed && kit.due() && !s.endingPending && !s.missionShot && s.isAlive !== false && ear.ready(true, 6000); };
 
   /** How many of its crystals are gone, and which of its coats it wears (tiers.ts), as it is seen. */
   const broken = () => fight()?.crystal ?? (spent ? ALL_CRYSTALS : record().broken);
@@ -677,7 +679,7 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
       const s = site();
       return s && near(fell, 115) && record().seen ? { kind: 'mission', x: s.beach.x, z: s.beach.z, y: s.floor } : null;
     },
-    mark(): CompassMark | null { const s = site(), r = record(); return s && r.heard && !r.done ? { x: s.x, z: s.z, key: 'compass.giant', hideWithin: 70 } : null; },
+    mark(): CompassMark | null { const s = site(), r = record(); return s && r.heard && !r.done && !mapped() ? { x: s.x, z: s.z, key: 'compass.giant', hideWithin: 70 } : null; },
 
     tick() {
       if (!site()) return;

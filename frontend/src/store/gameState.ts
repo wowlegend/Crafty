@@ -108,7 +108,9 @@ export interface ShrineHold {
   durationMs: number;
   outsideSince: number | null;
 }
-export interface QuestSpine { readonly index: number }
+/** How the story begins (night/questSpine.ts): how many of its beats are behind the hero, and whether a night is, where they went
+ *  through one before the story had got that far. */
+export interface QuestSpine { readonly index: number; readonly held?: true }
 export interface AbilityCooldown { ready: boolean; remaining: number; duration: number }
 /** How many of each a bag or a chest holds. */
 export type Counts = Partial<Record<BagKey, number>>;

@@ -53,9 +53,9 @@ const EN = {
     'notice.siege.relentless': 'Night {n}. The siege is relentless.',
     // The first session's three tips (game/onboardingTips.ts), said again from How to Play.
     // The opening's first line (ui/Curtain.tsx, night/opening.ts).
-    'story.open.ring': 'A great ring of light kept the dark away.',
+    'story.open.ring': 'A great ring of light held back the dark.',
     'notice.tip.loop': 'You keep the last fire. The dark comes for it every night: be home, and hold it until dawn.',
-    'notice.tip.goal': 'Mend the great ring, a piece at a time, and the dark stays away for good. The compass shows the way.',
+    'notice.tip.goal': 'Mend the great ring, a piece at a time, and end the Shadow Dragon’s dark. The compass shows the way.',
     'notice.tip.dodge': 'Dodge (Shift) just as a foe lunges: it staggers, and your next hits land harder.',
     'notice.dawn': 'Dawn breaks! You survived the night!',
     'notice.dawnReward': 'Dawn! +{xp} XP, +{coins} coins, {item}!',
@@ -78,7 +78,8 @@ const EN = {
     'notice.weather.rain': 'Rain begins to fall.',
     'notice.weather.clear': 'The sky clears.',
     'notice.healed': '{who} mends your wounds.',
-    'notice.guideHint': '{who}: mend the ring, keeper. It is all under Quests, in your bag.',
+    'notice.guideHint': '{who}: {line}',
+    'notice.guideThanks': '{who}: forty years I kept that fire, and I never saw the ring whole. Thank you, keeper.',
     'loot.dawn.rare': 'Health Potion',
     'loot.dawn.epic': 'Emerald',
     'loot.dawn.legendary': 'Diamond',

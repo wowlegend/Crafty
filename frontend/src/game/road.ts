@@ -1,10 +1,11 @@
 // road.ts: the one road through the game and where the player is on it. Everything that says what to do next (the line under
 // the compass, the compass itself, the Journal) and everything that waits its turn asks here. Pure.
 //
-// The great ring kept the dark away until the Shadow Dragon broke it. The player keeps the last fire: they light it, hold it
-// one night, mend the five old places that feed the ring, end the dragon, and win the last piece from the sleeping giant.
+// The great ring held back the dark until the Shadow Dragon broke it. The player keeps the last fire: they light it, hold it
+// one night, mend the five old places that feed the ring, end the dragon, and win the last piece from the sleeping giant. That ends
+// the dragon's dark. What is left of it still comes at night, on purpose: there is play after the story, and no line may promise peace.
 import type { GameState } from '../store/gameState.ts';
-import { dragonFell, pieceWaits, STORY, type Step } from './story.ts';
+import { pieceWaits, stepDone, STORY, type Step } from './story.ts';
 
 /** What comes before the first mission, in order: Old Pike hands over the fire, Mara a shield, and then the first night. */
 export const BEATS = Object.freeze(['pike', 'shield', 'night'] as const);
@@ -16,14 +17,14 @@ export type Goal = 'fight' | Beat | 'home' | 'ring' | Step | 'free';
 /** Whether the world the player is in tells the story: strangers' worlds do not (net/role.ts setNetRole says so), and their own waits at home. */
 export const story = { told: true };
 
-export type Traveller = Partial<Pick<GameState, 'questSpine' | 'missions' | 'bossTier' | 'bossDefeated' | 'gameWon' | 'hearthLit' | 'coach'>>;
+export type Traveller = Partial<Pick<GameState, 'questSpine' | 'missions' | 'bossTier' | 'bossDefeated' | 'hearthLit' | 'coach' | 'missionHere'>>;
 
 const record = (s: Traveller, id: string) => (s.missions?.[id] ?? {}) as { heard?: boolean; seen?: boolean; done?: boolean };
-/** Whether a step is behind them. */
-export const stepDone = (s: Traveller, id: Step): boolean => (id === 'dragon' ? dragonFell(s) : record(s, id).done === true);
 
-/** Whether the first night is behind them: until then the game brings up nothing but the road. */
-export const settled = (s: Pick<Traveller, 'questSpine'>): boolean => (s.questSpine?.index ?? 0) >= BEATS.length;
+/** Whether the missions have the story: Pike, Mara and the night are told. No place is spoken of before. */
+export const begun = (s: Pick<Traveller, 'questSpine'>): boolean => (s.questSpine?.index ?? 0) >= BEATS.length;
+/** Whether a night is behind them, though they may owe Pike or Mara a visit: until then the game brings up nothing but the road. */
+export const settled = (s: Pick<Traveller, 'questSpine'>): boolean => begun(s) || s.questSpine?.held === true;
 
 /** What the player is to do now, or null while the night's chunk has not said how far they are. */
 export function goalOf(s: Traveller): Goal | null {
@@ -38,8 +39,16 @@ export function goalOf(s: Traveller): Goal | null {
   return !next ? 'free' : known ? next : 'ring';
 }
 
+/** The place whose own next step comes before the road's while the player is on its ground, or null: the one they are looking for,
+ *  or one they have been inside and not finished. Of any other they have been told nothing yet, and the game says nothing.
+ *  The Ember Rift is no step of the story (ui/hud/Way.tsx). */
+export function ground(s: Traveller): Step | null {
+  const here = STORY.find((id) => id === s.missionHere);
+  return here && !stepDone(s, here) && (record(s, here).seen === true || goalOf(s) === here) ? here : null;
+}
+
 /** What a settler on the road has to say (`settler.*`): something of what the player looks for now, or nothing before they are looking. */
 export function settlerLine(s: Traveller): `settler.${'ring' | Step | 'free'}` | null {
   const goal = story.told ? goalOf(s) : null;
-  return !settled(s) || !goal || goal === 'fight' || goal === 'pike' || goal === 'shield' || goal === 'night' ? null : `settler.${goal === 'home' ? 'ring' : goal}`;
+  return !goal || goal === 'fight' || goal === 'pike' || goal === 'shield' || goal === 'night' ? null : `settler.${goal === 'home' ? 'ring' : goal}`;
 }
