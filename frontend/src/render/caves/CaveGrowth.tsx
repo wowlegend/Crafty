@@ -14,7 +14,8 @@ import type { Cave } from '../../world/caves/where.ts';
 import { PooledLight } from '../lightPool.tsx';
 import { surfacesHere } from '../surface.ts';
 import CavesWorker from './caves.worker.ts?worker';
-import { THREAD, STARS, fungusLamps, type Ask, type Grown, type Shape } from './grow.ts';
+import { THREAD, STARS, fungusLamps, partOf, type Ask, type Grown, type Shape } from './grow.ts';
+import { insideOf } from '../../world/caves/shape.ts';
 import { LAMPS, blackWater, fungusFlesh, threadsMaterial, timber, wetStone, type Mirrored } from './stuffs.ts';
 
 /** How near its mouth, or any of its way, it is drawn from, metres. */
@@ -45,15 +46,23 @@ function oreGlows(cave: Cave): Glow[] {
   return out;
 }
 
-function shape(s: Shape) {
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(s.position, 3));
-  g.setAttribute('normal', new THREE.BufferAttribute(s.normal, 4, true));
-  g.setAttribute('tone', new THREE.BufferAttribute(s.tone, 4, true));
-  g.setAttribute('lit', new THREE.BufferAttribute(s.lit, 4, true));
-  if (s.own) g.setAttribute('own', new THREE.BufferAttribute(s.own, 3));
-  g.setIndex(new THREE.BufferAttribute(s.index, 1));
-  return g;
+/** A shape as what is drawn of it: its corners once, and a geometry over them for each part of the cave it stands in. */
+function shape(name: string, s: Shape, stuff: THREE.Material): Part[] {
+  const all: [string, THREE.BufferAttribute][] = [
+    ['position', new THREE.BufferAttribute(s.position, 3)], ['normal', new THREE.BufferAttribute(s.normal, 4, true)], ['tone', new THREE.BufferAttribute(s.tone, 4, true)], ['lit', new THREE.BufferAttribute(s.lit, 4, true)],
+  ];
+  if (s.own) all.push(['own', new THREE.BufferAttribute(s.own, 3)]);
+  let at = 0;
+  return s.parts.flatMap((n, part): Part[] => {
+    const index = s.index.subarray(at, at += n);
+    if (!n) return [];
+    const g = new THREE.BufferGeometry();
+    for (const [key, a] of all) g.setAttribute(key, a);
+    g.setIndex(new THREE.BufferAttribute(index.slice(), 1));
+    const [x, y, z, r] = s.balls.slice(part * 4, part * 4 + 4);
+    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(x, y, z), r);
+    return [[name, g, stuff, part]];
+  });
 }
 /** Two squares for each thread of glow-worms: the thread, and the light at its root. */
 function threads(of: Float32Array) {
@@ -77,13 +86,13 @@ function mirrored(lamps: readonly Glow[], cave: Cave, x: number, z: number): Mir
   };
 }
 
-type Part = readonly [name: string, shape: THREE.BufferGeometry, stuff: THREE.Material];
+type Part = readonly [name: string, shape: THREE.BufferGeometry, stuff: THREE.Material, /** Where in the cave it stands (grow.ts), or -1 for all through it. */ part: number];
 const rid = (parts: readonly Part[], keep: ReadonlySet<THREE.Material>) => { for (const [, g, m] of parts) { g.dispose(); if (!keep.has(m)) m.dispose(); } };
 
 export function CaveGrowth({ cave }: { cave: Cave }) {
   const [near, setNear] = useState(false), [parts, setParts] = useState<readonly Part[]>([]), blocks = useGameStore((s) => s.worldBlocks);
   const own = useMemo(() => ({ stone: wetStone(), wood: timber(), flesh: fungusFlesh(glowOf(cave.tier)), worms: threadsMaterial(glowOf(cave.tier)) }), [cave]);
-  const held = useRef({ roots: new Int32Array(), told: '', ore: -1, looked: 0 });
+  const group = useRef<THREE.Group>(null), held = useRef({ roots: new Int32Array(), told: '', ore: -1, looked: 0 });
   useEffect(() => () => { for (const m of Object.values(own)) m.dispose(); }, [own]);
 
   useFrame(({ camera, clock }) => {
@@ -92,6 +101,9 @@ export function CaveGrowth({ cave }: { cave: Cave }) {
     const { x, y, z } = camera.position, more = near ? 6 : 0;
     const is = Math.hypot(x - cave.mouth.x, z - cave.mouth.z) < MOUTH_M + more || cave.nodes.some((n, i) => i >= cave.roof && Math.hypot(n.x - x, n.y - y, n.z - z) < WAY_M + more);
     if (is !== near) setNear(is);
+    // From one part only those beside it can be seen into: the ways between them bend. From outside, only the way in.
+    const out = Math.hypot(x - cave.mouth.x, z - cave.mouth.z) > 9 && insideOf(cave, x, y, z) < -0.5, mine = out ? -1 : partOf(cave, x, z);
+    for (const m of group.current?.children ?? []) { const p = m.userData.part as number | undefined; if (p !== undefined) m.visible = p < 0 ? !out : Math.abs(p - mine) < 2; }
     // Ore comes with its chunks and goes with the pick: what is left of it, in one word.
     if (near && held.current.ore !== loadedOre.version) { held.current.ore = loadedOre.version; setOre(oreGlows(cave).map((g) => `${g.x} ${g.y}`).join()); }
   });
@@ -109,7 +121,7 @@ export function CaveGrowth({ cave }: { cave: Cave }) {
       if (!on) return;
       Object.assign(held.current, { roots: g.roots, told: now });
       setParts([
-        ['stone', shape(g.stone), own.stone], ['wood', shape(g.wood), own.wood], ['fungi', shape(g.fungi), own.flesh], ['worms', threads(g.threads), own.worms],
+        ...shape('stone', g.stone, own.stone), ...shape('wood', g.wood, own.wood), ...shape('fungi', g.fungi, own.flesh), ['worms', threads(g.threads), own.worms, -1],
         ...g.pools.map((p): Part => {
           const face = new THREE.BufferGeometry(), stars = new THREE.DataTexture(p.stars, STARS, STARS);
           face.setAttribute('position', new THREE.BufferAttribute(p.position, 3));
@@ -118,7 +130,7 @@ export function CaveGrowth({ cave }: { cave: Cave }) {
           stars.needsUpdate = true;
           const half = (STARS * 0.7) / 2, water = blackWater(mirrored(lamps, cave, p.x0 + half + cave.mouth.x, p.z0 + half + cave.mouth.z), stars, p.roof, p.x0, p.z0, glowOf(cave.tier));
           water.addEventListener('dispose', () => stars.dispose());
-          return ['water', face, water];
+          return ['water', face, water, partOf(cave, p.x0 + half + cave.mouth.x, p.z0 + half + cave.mouth.z)];
         }),
       ]);
     });
@@ -133,8 +145,8 @@ export function CaveGrowth({ cave }: { cave: Cave }) {
   }, [cave]);
 
   return near && (
-    <group position={[cave.mouth.x, cave.mouth.y, cave.mouth.z]}>
-      {parts.map(([name, g, m], i) => <mesh key={`${name}${i}`} name={`cave-${name}`} geometry={g} material={m} frustumCulled={name !== 'worms'} receiveShadow={name !== 'water' && name !== 'worms'} renderOrder={name === 'water' ? 1 : name === 'worms' ? 2 : 0} />)}
+    <group ref={group} position={[cave.mouth.x, cave.mouth.y, cave.mouth.z]}>
+      {parts.map(([name, g, m, part], i) => <mesh key={`${name}${i}`} name={`cave-${name}`} userData={{ part }} geometry={g} material={m} frustumCulled={name !== 'worms'} receiveShadow={name !== 'water' && name !== 'worms'} renderOrder={name === 'water' ? 1 : name === 'worms' ? 2 : 0} />)}
       {lamps.map(({ cell, position, color }) => blocks.get(cellKey(...cell)) !== 0 && <PooledLight key={cell.join()} position={position} color={color} intensity={2.6} distance={7} decay={1.6} />)}
     </group>
   );
