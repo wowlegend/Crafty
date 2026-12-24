@@ -14,7 +14,7 @@ import type { Events } from '../game/eventBus.ts';
 import { chestHasItems } from '../game/chestState.js';
 import { isItemName } from '../data/items.js';
 import { STRINGS } from '../i18n/strings.js';
-import { NOTICE_KINDS, type Chest, type Counts, type GameState } from '../store/gameState.ts';
+import { NOTICE_KINDS, type Chest, type Counts, type GameState, type Siege } from '../store/gameState.ts';
 import type { BagKey } from '../data/items.ts';
 import type { Triple } from '../types/place.ts';
 import { allowance } from './allowance.ts';
@@ -54,6 +54,11 @@ function fits(key: keyof SharedState, v: unknown, first: unknown) {
   if (Array.isArray(first)) return Array.isArray(v) && v.length < 2000 && v.every((x) => typeof x === 'string' && x.length < 40);
   return typeof v === typeof first && (typeof v !== 'number' || Number.isFinite(v));
 }
+
+/** A siege as friends are told it. Who of it stood up where, and who has fallen, is for its director and a save, and longer at every monster of
+ *  the night: friends have the lists empty, which an older page looks for. */
+const siegeTold = (siege: Siege | null) => siege && { ...siege, members: [], felled: [] };
+const forFriends = <T extends Partial<SharedState>>(v: T): T => (v.siege ? { ...v, siege: siegeTold(v.siege) } : v);
 
 /** What each item of a chest changed by between two of its records, or null for nothing. */
 function chestDelta(from: Chest, to: Chest) {
@@ -155,10 +160,11 @@ export function createWorldSync({ host, send, friends, mends, stands, hands }: D
     }
     if (!host) return;
     if (s.gameTime !== clock) { clock = s.gameTime; tell({ t: 'clock', v: s.gameTime }); }
+    if (s.siege !== last.siege && JSON.stringify(siegeTold(s.siege)) === JSON.stringify(siegeTold(last.siege))) last = { ...last, siege: s.siege };
     const moved = SHARED_STATE.filter((k) => s[k] !== last[k]);
     if (!moved.length) return;
     last = shared(s);
-    tell({ t: 'world', v: Object.fromEntries(moved.map((k) => [k, s[k]])) });
+    tell({ t: 'world', v: forFriends(Object.fromEntries(moved.map((k) => [k, s[k]]))) });
   }
 
   /** Write cells that came over the network: into the record, and into the ground if it is loaded here. */
@@ -317,7 +323,7 @@ export function createWorldSync({ host, send, friends, mends, stands, hands }: D
     /** A guest's own id, which it learns with the world. */
     as(self: () => PlayerId) { handlers = forGuest(self); },
     /** What a friend just let in needs beyond the save: the leader's state now. */
-    now: () => shared(store.getState()),
+    now: () => forFriends(shared(store.getState())),
     on: (from: PlayerId, msg: { t: string }) => dispatch(handlers, from, msg),
     /** The state that came with a guest's welcome. */
     hear(v: unknown) { handlers.world?.(0, { v }); },

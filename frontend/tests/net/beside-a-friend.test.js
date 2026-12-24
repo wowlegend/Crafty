@@ -42,6 +42,22 @@ it('a friend who rises at a light scatters the siege round it, and one who rises
   }
 });
 
+it('a siege is told to a friend by what has changed of it, and not all who came and fell again at every monster', () => {
+  const link = g.host.play.link(g.host.play.friends[0].id), send = link.send, said = [];
+  link.send = (m) => { said.push(JSON.stringify(m)); send(m); };
+  const siege = { night: 7, theme: 'husks', blood: false, bearings: [0, 2], halfAngles: [0.4, 0.4], wave: 1, waves: 5, felled: [], alive: 0, members: [], captainId: null, placing: true };
+  const tell = (more) => { Object.assign(siege, more); g.host.store.setState({ siege: { ...siege } }); g.run(50); };
+  for (let i = 0; i < 50; i++) {
+    tell({ members: [...siege.members, { id: i, wave: 0, role: 'wave', hunts: false, x: 40, z: 3 }], alive: siege.alive + 1 });
+    if (i % 2) { tell({ felled: [...siege.felled, i] }); tell({ alive: siege.alive - 1 }); }
+  }
+  g.run(200);
+  expect(g.guest.store.getState().siege).toEqual({ ...siege, members: [], felled: [] });
+  const news = said.filter((m) => m.includes('"siege"'));
+  expect(news.length, 'one for each who came or fell').toBe(75);
+  expect(news.join('').length).toBeLessThan(75 * 300);
+});
+
 describe('a monster the host runs', () => {
   const near = (more) => { const e = g.host.mob('zombie', 5, 6, 0, more); g.guest.stand(2, 31, 0); g.run(900); return e; };
   const voices = () => g.guest.heard.filter((name) => /zombie/.test(name));
