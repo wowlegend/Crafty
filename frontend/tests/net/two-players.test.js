@@ -1135,6 +1135,22 @@ describe('when the line of two who play by the relay breaks', () => {
     expect([host.coop().mending, friend.coop().mending]).toEqual([[], []]);
   });
 
+  it.each([['the line is given up', 'lost'], ['the relay\'s day is used up', 'relay'], ['the friend goes home', 'left']])('and when %s instead, what was on its way is back in their bag', async (_, why) => {
+    const { host, friend } = w;
+    await chests(w, CHEST);
+    friend.give('Diamond', 3);
+    await w.seconds(0.5);
+    const was = census(w), ends = [host.game.session.currentPlay().link(friend.at().id), friend.game.session.currentPlay().link(0)];
+    breakLine(w);
+    friend.put(CHEST, 'Diamond', 3);
+    await w.seconds(0.5);
+    if (why === 'left') friend.game.session.leaveWorld();
+    else for (const l of ends) { l.spent = why === 'relay'; l.close(); }
+    await w.seconds(0.5);
+    expect(friend.coop().problem).toBe(why);
+    expect(wrong(w, was).filter((line) => line.includes(' became ')), 'made or lost').toEqual([]);
+  });
+
   it('and a flood is a flood by the relay too', async () => {
     const { host, friend } = w, link = friend.game.session.currentPlay().link(0);
     host.game.session.currentPlay().link(friend.at().id).mends = true;
