@@ -60,8 +60,8 @@ function slamDown() {
   let any = false;
   for (const e of nearest(at, SLAM_M, undefined, 6)) {
     const way = { x: e.position.x - at.x, z: e.position.z - at.z, y: -0.9 };
-    world.hurt(e, world.blow('player') * 2.1, { el, by: 'player', force: 5, from: at, toss: 1.4, stagger: 900 });
     if (breakIt(e, way)) any = true;
+    world.hurt(e, world.blow('player') * 2.1, { el, by: 'player', force: 5, from: at, toss: 1.4, stagger: 900 });
   }
   if (woundDragon(at, SLAM_M, world.blow('player') * 2.4, el ?? 'steel')) any = true;
   if (any) { feed(MANA.burst); if (!woken('blade')) emptyBlade(); }

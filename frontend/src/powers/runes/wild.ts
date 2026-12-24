@@ -5,7 +5,7 @@ import { slideMob } from '../../game/mobSlide.ts';
 import { worldNow } from '../../game/worldClock.ts';
 import { carried, carryTo } from '../carry.ts';
 import { MANA, bladeHolds, emptyBlade, feed, inHand } from '../caster.ts';
-import { breakIt, lightUp, nearest, world } from '../deeds.ts';
+import { breakIt, breaks, lightUp, nearest, world } from '../deeds.ts';
 import type { Cast } from '../elements.ts';
 import type { Place } from '../runes.ts';
 import { eye } from '../eye.ts';
@@ -36,6 +36,8 @@ export function burstSeeds() {
   });
   seeds.clear();
 }
+// Whichever rune or Heart strikes the blow: the leap, the slam and the giant's arm break too. One on a body with seeds in it sets them off though it breaks nothing.
+breaks.hear = (e, any) => { if (any ? seeds.size : seeds.has(e)) burstSeeds(); };
 
 const claw = (e: Mob) => {
   const p = me();
@@ -103,8 +105,6 @@ export const wild: Record<Place, Deed> = {
       sound('ignite', eye.hand, 1.6, 16);
       return true;
     },
-    // Before the wound: a heavy that fells the body sets them off too.
-    meets(e, _w, b, burst) { if (b.heavy && (burst ? seeds.size : seeds.has(e))) burstSeeds(); },
     clear() { seeds.clear(); },
   },
   /** Stampede: it runs ahead of you as a herd. */

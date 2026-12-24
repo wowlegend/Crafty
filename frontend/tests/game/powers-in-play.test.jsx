@@ -42,6 +42,7 @@ const { burning, charged, hanging, iced } = await import('../../src/powers/state
 const { gain, wearRune } = await import('../../src/powers/book.ts');
 const { COST, HOLD_MS, hand, held } = await import('../../src/powers/spells.ts');
 const { holes, orbs } = await import('../../src/powers/fields.ts');
+const { plant, seeds } = await import('../../src/powers/runes/wild.ts');
 const { flights, patches } = await import('../../src/powers/stage.ts');
 const { deeds: feet } = await import('../../src/game/playerDeeds.ts');
 const { bossCombat } = await import('../../src/game/bossCombat.ts');
@@ -499,6 +500,21 @@ it('another Heart put on in the middle of a flight leaves the dragon its body un
   run(2000);
   act(() => useGameStore.setState({ mana: 50 })); // any change of the store: in play there is one every few frames
   expect([GameMethods.powers.body(), body()]).toEqual([null, false]);
+});
+
+it.each([['wild-heavy', () => { swing(true); }], ['steel-heavy', () => { at.y = 3.95; feet.grounded = false; swing(true); at.y = 0.95; feet.grounded = true; }]])('Seed: what the leap or the slam of %s breaks sets off every seed there is, though the blow fells it', (heavy, strike) => {
+  GameMethods.loft = vi.fn();
+  wear('wild-spell', heavy);
+  const z = heavy === 'wild-heavy' ? -8 : -3, e = mob('zombie', 0, z), far = mob('zombie', 12, z);
+  plant(far, 'frost', 1);
+  lightUp(e, 'fire');
+  look(0, 0.9, z);
+  e.health = 1.2 * playerBlow(S());
+  act(strike);
+  run(900);
+  expect(e.dyingUntil, 'SETUP: it was struck').toBeGreaterThan(0);
+  expect([seeds.size, iced(far, worldNow())]).toEqual([0, true]);
+  delete GameMethods.loft;
 });
 
 describe('what a rune throws is of the element it was made of', () => {

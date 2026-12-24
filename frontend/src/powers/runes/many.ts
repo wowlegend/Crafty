@@ -61,8 +61,9 @@ export const many: Record<Place, Deed> = {
         for (const e of it.hit.slice(0, 2)) bites(e, 'edge', 4);
         for (const e of it.hit) {
           if (e.dyingUntil || e.health <= 0) continue;
+          const any = breakIt(e, { x: b.dir.x, z: b.dir.z });
           world.hurt(e, world.blow('player') * (0.8 + 0.3 * n), { el, by: 'player', force: 3, from: at, stagger: 500 });
-          if (!breakIt(e, { x: b.dir.x, z: b.dir.z })) lightUp(e, el);
+          if (!any) lightUp(e, el);
         }
       });
     },
