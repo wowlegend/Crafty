@@ -543,10 +543,7 @@ function quadMaterials({ temporal, ambient, bloom: glow, shafts, world, pipeline
   return found;
 }
 
-type StagedChain = PostChain & { pipeline: RenderPipeline; stage: ReturnType<typeof stageDraws> | null; built: (() => boolean) | null; gone: boolean; again: boolean; warmed: boolean; stood: number; /** Nothing new is built until then. */ clear: number };
-/** After the title goes, over a world that is there: the browser paints the whole HUD for the first time, with programs of its own to build, and behind
- *  the game's in the same queue it had the page wait up to three seconds for them. */
-const CLEAR_MS = 1200;
+type StagedChain = PostChain & { pipeline: RenderPipeline; stage: ReturnType<typeof stageDraws> | null; built: (() => boolean) | null; gone: boolean; again: boolean; warmed: boolean; stood: number };
 /** Builds some of what the picture waits for, and goes on between frames until nothing does. */
 function warm(chain: StagedChain, gl: WebGPURenderer) {
   const { stage, built, pipeline } = chain;
@@ -593,7 +590,7 @@ function NodePostChain({ sun, withAmbient, budgetDpr }: { sun: THREE.Mesh | null
     pipeline.outputColorTransform = false;
     const three = canvas as unknown as Partial<StagedRenderer>; // the tests' stand-ins have nothing to build ahead
     const stage = three._renderObjectDirect ? stageDraws(three as StagedRenderer, [scene, c.world.viewmodel.scene]) : null;
-    return { ...c, pipeline, stage, built: stage && untilBuilt(stage.waiting), gone: false, again: false, warmed: false, stood: 0, clear: 0 };
+    return { ...c, pipeline, stage, built: stage && untilBuilt(stage.waiting), gone: false, again: false, warmed: false, stood: 0 };
   });
   const tier = useGameStore((s) => s.qualityTier);
   // What the picture waits for is asked anew: another chain has targets of its own, another tier other lights.
@@ -630,18 +627,16 @@ function NodePostChain({ sun, withAmbient, budgetDpr }: { sun: THREE.Mesh | null
     chain.bloom.updateBeforeType = off?.has('glow') ? 'none' : 'frame';
     if (!chain.stage) { chain.pipeline.render(); return; }
     if (st.worldDrawn && !st.titleCovering) {
-      const free = performance.now() < chain.clear ? 0 : undefined;
-      if (chain.warmed) chain.stage.play(free);
+      if (chain.warmed) chain.stage.play();
       chain.warmed = false;
       chain.pipeline.render();
-      chain.stage.play(free); // from the second frame on: a new chain's first shows the whole world or nothing
+      chain.stage.play(); // from the second frame on: a new chain's first shows the whole world or nothing
       return;
     }
     // What is seen is asked for once the player stands where the save left them.
     chain.stood = st.isSpawnChunkLoaded && !st.resumeSpawn ? chain.stood + 1 : 0;
     // Nobody sees this frame. One drawn whole now and then sends the card what has changed since, so the first of play need not.
     const now = performance.now();
-    if (st.worldDrawn) chain.clear = now + CLEAR_MS;
     if (st.worldDrawn && chain.stage.waiting().size === 0 && now - whole.current > UNSEEN_MS) { whole.current = now; chain.stage.play(); chain.pipeline.render(); chain.warmed = false; }
     else warm(chain, get().gl as unknown as WebGPURenderer);
   }, 1);

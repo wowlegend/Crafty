@@ -33,8 +33,8 @@ type Draw = [object: { geometry: { drawRange: object } }, material: object, scen
 export interface Passes { has(material: object): boolean }
 /** How a renderer draws from its next frame on. */
 export interface Stage {
-  /** A frame of play: `ms` goes to what is new. Until this is first called a frame builds everything it meets. */
-  play(ms?: number): void;
+  /** A frame of play: `BUILD_MS` goes to what is new. Until this is first called a frame builds everything it meets. */
+  play(): void;
   /** A frame nobody sees: it builds for `ms`, `quads`' full-screen passes too, and draws nothing of either. With `first` it leaves whatever that
    *  says no to alone, and does not count it as waited for. */
   warm(ms: number, quads: Passes, first?: (object: object) => boolean): void; // the passes whatever they cost: one that waits hides what it reads
@@ -106,7 +106,7 @@ export function stageDraws(renderer: StagedRenderer, scenes: object[], now = () 
   over();
   const begin = (ms: number, quads: Passes | null, first?: typeof only) => { only = first; left = ms; warming = quads !== null; passes = quads ?? NONE; missed.clear(); };
   const stage: Stage = {
-    play: (ms = BUILD_MS) => begin(ms, null),
+    play: () => begin(BUILD_MS, null),
     warm: (ms, quads, first) => begin(ms, quads, first),
     waiting: () => new Set([...missed, ...compiling.keys()]),
   };
