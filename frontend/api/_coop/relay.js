@@ -161,9 +161,8 @@ export function createRelay({ rooms, lives = SHARE_MS }) {
     ws.once('close', () => charge(ws, own));
     // Told why, and gone before it can say a word: once the day is used up, or this address's part of it, that is all that goes on.
     const turnAway = (why, because) => { ws.close(why, because); wire.once('finish', () => wire.destroy()); wire.end(); };
-    // Those of a pair that still has something left may come back to it.
-    const hasLeft = own.left > 0 && [...purses.values()].some((p) => p.left > 0 && p.of.includes(caller));
-    if (rooms.over() && !hasLeft) { turnAway(ENDS.spent, 'full'); return; }
+    // Those of a pair that still has something left may come back to it, a phone from another address: its first word says which.
+    if (rooms.over() && !(own.left > 0 && [...purses.values()].some((p) => p.left > 0))) { turnAway(ENDS.spent, 'full'); return; }
     if (loose >= LOOSE_MOST) { turnAway(ENDS.again, 'busy'); return; }
     loose += 1;
     let isLoose = true;
@@ -179,13 +178,13 @@ export function createRelay({ rooms, lives = SHARE_MS }) {
     const hello = await firstWord(ws);
     if (!hello) { close(ws, ENDS.again); return; }
     const { code, id, side } = hello;
-    const knock = { code, id };
+    const knock = { code, id }, key = `${code}:${id}`;
+    if (rooms.over() && !(purses.get(key)?.left > 0)) { turnAway(ENDS.spent, 'full'); return; }
     // One that could not be looked up may well have been let in: they come again.
     const mayMeet = (side === 'host' || side === 'friend') && await ask(() => rooms.mayMeet(knock)).catch(() => null);
     if (!mayMeet) { close(ws, mayMeet === null ? ENDS.again : ENDS.no); return; }
     if (ws.readyState !== 1) return;
     ws.resume();
-    const key = `${code}:${id}`;
     // One of a pair that is already carried is back: its old socket is dead, or about to be, and the other may not know.
     for (const pair of purses.get(key)?.pairs ?? []) pair.turn();
     const there = waiting.get(key);
