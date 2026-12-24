@@ -19,9 +19,9 @@ import { reloadPage } from '../../game/pageReload.ts';
 import { useIdle } from '../../render/useIdle.ts';
 import { Wordmark } from './Wordmark.tsx';
 import { TitleBackdrop } from './TitleBackdrop.tsx';
-import { fromIcon, needsIcon } from '../../input/fullScreen.ts';
+import { fromIcon } from '../../input/fullScreen.ts';
 import { FullScreenButton } from '../FullScreenButton.tsx';
-import { homeOffered, markHomeOffered } from '../homeOffered.ts';
+import { homeSaid, homeWord } from '../keepWorlds.ts';
 import { HomeScreenOffer } from '../panels/lazyPanels.ts';
 
 /** The line under Continue: the world's name, its level, and when it was last saved in play. */
@@ -72,8 +72,8 @@ export function TitleScreen({ onPlay, onOpen }: { onPlay: () => void; onOpen: (p
   const rests = useIdle(true, 30_000);
   // Said once, and not to somebody who has just opened the game for the first time: they have seen nothing of it to want a screen for.
   // An icon keeps the address it was made at: from another of the game's, the way to its own comes first.
-  const [offers] = useState(() => !!world && needsIcon() && !window.__home && !homeOffered());
-  const play = () => { if (offers) markHomeOffered(); onPlay(); };
+  const [offers] = useState(() => !!world && !window.__home && homeWord() !== null);
+  const play = () => { if (offers) homeSaid(); onPlay(); };
 
   const list = useRef<HTMLElement>(null!);
   const onKeyDown = useCallback((e: KeyboardEvent) => {

@@ -215,6 +215,7 @@ export const ZH_STRINGS: Readonly<Record<BootLine, string>> = {
   'notice.element.void': '虚空归你了：按 {key}。按住抓起怪物扔出去',
   'notice.bind': '你能收服怪物了：先削弱它，再对准它按住 {key}，它就会为你而战',
   'notice.bind.more': '又能多带一个伙伴了：最多可同时跟随 {n} 个',
+  'notice.safariForgets': '一周没玩，Safari 可能会删除你的世界。保留方法见“设置”里的“世界”',
   'notice.powersNew': '魔法焕然一新！有 {n} 枚符文等你选择：按 {key}',
   'deny.bindShut': '{level} 级时可以收服怪物',
   'notice.rune': '有符文可选：按 {key}',
