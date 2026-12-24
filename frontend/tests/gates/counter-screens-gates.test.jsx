@@ -13,6 +13,7 @@ import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { listWorlds, readWorld, renameWorld, writeWorld } from '../../src/game/worldSaves.js';
 import { buildSaveData } from '../../src/game/saveSchema.ts';
 import { reloadPage } from '../../src/game/pageReload.ts';
+import { net } from '../../src/net/role.ts';
 
 vi.mock('../../src/game/pageReload.ts', () => ({ reloadPage: vi.fn() }));
 
@@ -135,7 +136,7 @@ describe('deleting a world', () => {
   const put = (...ids) => ids.forEach((id, i) => writeWorld(id, { name: id, created_at: `2026-12-0${i + 1}T00:00:00Z`, is_owner: true }, buildSaveData(useGameStore.getInitialState(), { position: { x: 0, y: 18, z: 0 } })));
   const remove = (id) => { fireEvent.click(screen.getByTestId(`world-delete-${id}`)); const yes = screen.queryByTestId(`world-delete-yes-${id}`); if (yes) fireEvent.click(yes); };
   beforeEach(() => { useGameStore.setState(useGameStore.getInitialState(), true); reloadPage.mockClear(); });
-  afterEach(() => { useGameStore.setState(useGameStore.getInitialState(), true); });
+  afterEach(() => { net.home = null; useGameStore.setState(useGameStore.getInitialState(), true); });
 
   it('the one the title holds back is offered no more, and the title opens with the one that is left', () => {
     put('old', 'broken');
@@ -144,5 +145,16 @@ describe('deleting a world', () => {
     remove('broken');
     expect([listWorlds().map((w) => w.id), useGameStore.getState().bootHeld]).toEqual([['old'], null]);
     expect(reloadPage).toHaveBeenCalledOnce();
+  });
+
+  it('on a visit the world the hero lives in stays, and says why; any other goes', () => {
+    put('home', 'other');
+    net.home = () => 'home';
+    useGameStore.setState({ gameStarted: true });
+    render(<WorldManager onClose={NOOP} />);
+    remove('home');
+    expect(screen.getByRole('status').textContent).toMatch(/Your hero lives in this world.*Go home first/);
+    remove('other');
+    expect(listWorlds().map((w) => w.id)).toEqual(['home']);
   });
 });

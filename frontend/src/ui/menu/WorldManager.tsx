@@ -132,6 +132,11 @@ export const WorldManager = ({ onClose, onBack, onPlay }: { onClose: () => void;
     say(true, 'worlds.deleted');
   };
 
+  const askDelete = (w: World) => {
+    // On a visit everything the hero earns is saved into their own world, and with it gone nothing would be (net/boot.tsx saveHome).
+    if (w.id === net.home?.()) { setOpen(null); say(false, 'worlds.heroHome'); } else setOpen({ id: w.id, doing: 'delete' });
+  };
+
   // Friends dig and build in the world for real; this undoes a visit (net/beforeVisit.ts).
   const putBack = (w: World) => {
     const s = useGameStore.getState();
@@ -211,7 +216,7 @@ export const WorldManager = ({ onClose, onBack, onPlay }: { onClose: () => void;
                   {w.playing && <Button variant="ghost" size="icon" className="w-11 h-11" title={t('worlds.saveNow')} aria-label={t('worlds.saveNow')} data-testid="world-save" onClick={saveNow}><Icon name="save" size={20} /></Button>}
                   <Button variant="ghost" size="icon" className="w-11 h-11" title={t('worlds.rename')} aria-label={`${t('worlds.rename')}: ${nameOf(w)}`} data-testid={`world-rename-${w.id}`} onClick={() => setOpen({ id: w.id, doing: 'rename' })}><Icon name="pencil" size={20} /></Button>
                   <Button variant="ghost" size="icon" className="w-11 h-11" title={t('worlds.take')} aria-label={`${t('worlds.take')}: ${nameOf(w)}`} data-testid={`world-take-${w.id}`} onClick={() => take(w)}><Icon name="share" size={20} /></Button>
-                  <Button variant="ghost" size="icon" className="w-11 h-11" title={t('worlds.delete')} aria-label={`${t('worlds.delete')}: ${nameOf(w)}`} data-testid={`world-delete-${w.id}`} onClick={() => setOpen({ id: w.id, doing: 'delete' })}><Icon name="trash" size={20} /></Button>
+                  <Button variant="ghost" size="icon" className="w-11 h-11" title={t('worlds.delete')} aria-label={`${t('worlds.delete')}: ${nameOf(w)}`} data-testid={`world-delete-${w.id}`} onClick={() => askDelete(w)}><Icon name="trash" size={20} /></Button>
                   <Button variant={w.playing ? 'primary' : 'secondary'} data-testid={`world-load-${w.id}`} onClick={() => enter(w)}>{t(w.playing ? 'menu.continue' : 'worlds.play')}</Button>
                 </div>
                 {w.visited && <Button variant="secondary" className="world-visited" data-testid={`world-put-back-${w.id}`} onClick={() => setOpen({ id: w.id, doing: 'putBack' })}><Icon name="replay" size={18} />{t('worlds.beforeVisit', { when: visitedAgo(w) })}</Button>}
