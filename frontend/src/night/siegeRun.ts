@@ -469,7 +469,8 @@ export function startSiegeDirector() {
   const { isDay, siege, nightCount, lastNightfall } = store.getState();
   if (!isDay && !siege && lastNightfall?.night === nightCount && leadsWorld()) director.nightfall(nightCount);
   const timer = setInterval(() => {
-    if (isWorldFrozenNow() || !leadsWorld()) return;
+    // A night that a save cut off waits at the title for its player.
+    if (store.getState().atTitle || isWorldFrozenNow() || !leadsWorld()) return;
     director.tick();
   }, 1000);
   return () => {

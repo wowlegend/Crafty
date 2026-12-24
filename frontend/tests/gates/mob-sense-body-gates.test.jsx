@@ -41,6 +41,7 @@ const { stanceFrame } = await import('../../src/game/combatStance.js');
 const { stance } = await import('../../src/game/stanceState.js');
 const { EYE_HEIGHT_M } = await import('../../src/combat/swingOrigin.js');
 const { ecs } = await import('../../src/ecs/world.js');
+const { mobEntity } = await import('../../src/game/mobTypes.ts');
 const { CombatSystem } = await import('../../src/systems/CombatSystem.jsx');
 const { GameMethods } = await import('../../src/GameMethods');
 
@@ -116,6 +117,17 @@ describe('the point the AI posts during the roar\'s reveal', () => {
     expect(lands(posted, zombie), 'a zombie beside the player cannot swing during the reveal').toBe(true);
     expect(lands(REVEAL, zombie), 'SETUP: from the camera, the zombie beside the body must be out of reach').toBe(false);
   });
+});
+
+it('behind the title nothing that hunts is given its turn, and the calm go on grazing', async () => {
+  const of = (type, over) => { const e = mobEntity(type, 900 + added.length, new THREE.Vector3(BODY.x + 3, BODY.y, BODY.z)); added.push(ecs.add(Object.assign(e, over))); return e; };
+  const husk = of('zombie', { isAggro: true }), cow = of('cow');
+  useGameStore.setState({ atTitle: true });
+  await mountAtReveal(<AIWorkerSystem />);
+  const turns = async () => { worker.posts.length = 0; await r.step(8); return worker.posts.at(-1).mobs.map((m) => m.id); };
+  expect(await turns()).toEqual([cow.id]);
+  useGameStore.setState({ atTitle: false });
+  expect(await turns()).toEqual([husk.id, cow.id]);
 });
 
 describe('the worker\'s strikes during the reveal', () => {

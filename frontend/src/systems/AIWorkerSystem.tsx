@@ -266,7 +266,9 @@ export const AIWorkerSystem = () => {
     const prey = (awake.length ? awake : everyone).map((p) => withPace({ id: p.id, x: p.self ? sense.x : p.x, y: p.self ? sense.y : p.y, z: p.self ? sense.z : p.z, low: (p.health ?? 1) < LOW }, tickDelta));
     _ways.update(prey, now, getMobFloor, store.getGroundRev?.());
 
-    const mobs = mobsQuery.entities.filter((e) => e && e.health > 0 && !e.isStatic && !e.remote && !e.missionSleeps).map((e) => {
+    // Nobody has come in from the title yet: what hunts waits where it stands, or a hero saved among monsters wakes in the midst of them.
+    const nobodyYet = store.atTitle && !inCompany();
+    const mobs = mobsQuery.entities.filter((e) => e && e.health > 0 && !e.isStatic && !e.remote && !e.missionSleeps && (e.passive || !nobodyYet)).map((e) => {
       const { x, y, z } = e.position;
       // One held or thrown (powers/bodies.ts) does nothing at all.
       const slow = e.gripped ? 0 : spellSlowFactor(e, now);
