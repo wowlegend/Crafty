@@ -1,0 +1,11 @@
+ok   title (1 s played in 7 s) {} {"steps":16}
+ok   first fight (30 s played in 9 s) {"weapon":"Hunting Spear"} {"steps":909,"swings":18,"casts":8,"dodges":4,"roars":1,"jumps":2,"metres":142}
+ok   first errand (64 s played in 1 s) {"level":3,"coins":64,"at":"9","left":17} {"steps":109,"metres":13}
+       115s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (10 s played in 2 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Hunting Spear"} {"steps":297,"metres":53}
+  ... works, 45 s: 3162 steps, {"at":[22.6,54.6,-7.7],"health":"215/215","alive":true,"level":3,"coins":66,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   works (23 s played in 46 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":3,"broken":3} {"steps":682,"metres":29}
+ok   powers (1350 s played in 28 s) {"casts":3,"lit":2,"blows":1,"grown":1,"greats":1,"burst":1} {"steps":4539,"swings":1,"casts":3,"jumps":2,"metres":42}
+       1527s put away for 20 minutes in a fight, and all stood as it was left
+STOP watchtower (43 s played in 12 s) {} {"steps":1296,"swings":35,"casts":9,"dodges":5,"roars":2,"jumps":5,"metres":412}
+::warning title=The robot stopped at "watchtower" the first time (keys)::walking to the end of the board (-13, 12) took over 15 s | {"at":[-17.9,88.3,13.2],"health":"255/255","alive":true,"level":5,"coins":198,"day":false,"night":1,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
