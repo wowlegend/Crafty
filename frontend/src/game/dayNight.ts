@@ -88,13 +88,13 @@ export function shouldAdvanceClock({ isWorldBuilt, active, isAlive, hidden }: { 
 export const DAWN_RUSH_UNITS_PER_SECOND = 60;
 
 /**
- * The step the clock takes from `state` for `seconds` gone by: GAME_UNITS_PER_SECOND each, or during a dawn rush (`dawnRush` set at night)
- * the rush rate, clamped so the tick lands exactly on the dawn and setGameTime sees one crossing.
+ * The step the clock takes from `state` for `seconds` gone by: GAME_UNITS_PER_SECOND each, or during a rush (`dawnRush` set, to dawn at
+ * night and to dusk by day) the rush rate, clamped so the tick lands exactly on the crossing and setGameTime sees one.
  */
-export function clockStep({ gameTime = NaN, isDay, dawnRush }: { gameTime?: number; isDay?: boolean; dawnRush?: object | null } = {}, seconds = 1): number {
-  if (!dawnRush || isDay || !Number.isFinite(gameTime)) return GAME_UNITS_PER_SECOND * seconds;
-  const toDawn = HALF_CYCLE_UNITS - (((gameTime % HALF_CYCLE_UNITS) + HALF_CYCLE_UNITS) % HALF_CYCLE_UNITS);
-  return Math.min(DAWN_RUSH_UNITS_PER_SECOND * seconds, toDawn);
+export function clockStep({ gameTime = NaN, dawnRush }: { gameTime?: number; dawnRush?: object | null } = {}, seconds = 1): number {
+  if (!dawnRush || !Number.isFinite(gameTime)) return GAME_UNITS_PER_SECOND * seconds;
+  const toEdge = HALF_CYCLE_UNITS - (((gameTime % HALF_CYCLE_UNITS) + HALF_CYCLE_UNITS) % HALF_CYCLE_UNITS);
+  return Math.min(DAWN_RUSH_UNITS_PER_SECOND * seconds, toEdge);
 }
 
 // --- M3b NIGHT SIEGE intensity ---------------------------------------------

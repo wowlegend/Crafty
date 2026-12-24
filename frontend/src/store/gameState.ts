@@ -11,7 +11,6 @@ import type { SpawnSource } from '../systems/spawnMob.ts';
 import type { BagKey } from '../data/items.ts';
 import type { firstState } from './useGameStore.jsx';
 import type { Line } from '../i18n/i18n.ts';
-import type { Giver } from '../night/questSpine.ts';
 import type { SaveFields, SaveTakes } from './save.ts';
 import type { SettingsFields, SettingsTakes } from './settings.ts';
 import type { PanelsFields, PanelsTakes } from './panels.ts';
@@ -105,9 +104,7 @@ export interface ShrineHold {
   durationMs: number;
   outsideSince: number | null;
 }
-export interface QuestSpine { index: number; accepted: boolean; done: boolean }
-/** Where the story sends the player: to one of the Hearth's people, the nearest shrine or the dragon. */
-export type SpinePlace = { villager: Giver; shrine?: undefined; dragon?: undefined } | { shrine: true; villager?: undefined; dragon?: undefined } | { dragon: true; villager?: undefined; shrine?: undefined };
+export interface QuestSpine { readonly index: number }
 export interface AbilityCooldown { ready: boolean; remaining: number; duration: number }
 /** How many of each a bag or a chest holds. */
 export type Counts = Partial<Record<BagKey, number>>;

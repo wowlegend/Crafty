@@ -1,6 +1,6 @@
 // list.ts — every mission in the game. A mission is a folder and a line here:
 //   run.ts      make<Name>(deps), built on missions/kit.ts; types.ts and the door in missions.ts say what may be asked of it
-//   rules.ts    its record, pure: sanitize, step, objective. `done` is the flag the story reads (missions/story.ts).
+//   rules.ts    its record, pure: sanitize, step, objective. `done` is the flag the story reads (game/story.ts).
 //   scene.tsx   what is drawn while the player is there
 //   words.ts    its lines, voices.ts its sounds
 //   site.ts     where it stands and plan.ts its rooms, if it is built into the land (missions/sites.ts, missions/stamp.ts);

@@ -31,8 +31,8 @@ export function MissionCard() {
   const t = useT();
   const card = useGameStore((s) => s.missionCard);
   // Another adventure's news waits for whoever is in the giant's fight, and not for a friend across the land.
-  // And any of it waits for what a villager is saying: both are read at the same place.
-  const waits = useGameStore((s) => !!s.spineCard || (!!s.giantFight && s.missionHere === 'giant' && !card?.id.startsWith('mission.giant')));
+  // And any of it waits for what a villager is saying, read at the same place, and for a film, which hides it.
+  const waits = useGameStore((s) => !!s.spineCard || !!s.missionShot || (!!s.giantFight && s.missionHere === 'giant' && !card?.id.startsWith('mission.giant')));
   const shown = waits ? null : card;
   useEffect(() => {
     if (!shown) return undefined;

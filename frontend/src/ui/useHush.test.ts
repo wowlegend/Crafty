@@ -12,11 +12,23 @@ const fire = (e: Event) => act(() => { window.dispatchEvent(e); });
 
 beforeEach(() => {
   vi.useFakeTimers();
-  useGameStore.setState({ playerHealth: 100, maxHealth: 100, controlsSeen: true, targetEntity: null });
+  useGameStore.setState({ playerHealth: 100, maxHealth: 100, controlsSeen: true, targetEntity: null, hearthLit: true, questSpine: { index: 3 } });
 });
 afterEach(() => { vi.useRealTimers(); setStick(0, 0); stance.engaged = false; });
 
 describe('the screen clears for a player who stands and looks', () => {
+  it('but not before the first night is behind them, nor under words that point at the compass', () => {
+    useGameStore.setState({ questSpine: { index: 2 } });
+    const { result } = renderHook(() => useHush(true, true));
+    wait(HUSH_MS * 2);
+    expect(result.current).toBe(false);
+    act(() => useGameStore.setState({ questSpine: { index: 3 }, missionCard: { id: 'mission.bell.card.power', at: 1 } }));
+    wait(HUSH_MS * 2);
+    expect(result.current).toBe(false);
+    act(() => useGameStore.setState({ missionCard: null }));
+    wait(HUSH_MS * 2);
+    expect(result.current).toBe(true);
+  });
   it('after a while, looking round does not bring it back, and a key does at once', () => {
     const { result } = renderHook(() => useHush(true, false));
     wait(HUSH_MS - 1000);
