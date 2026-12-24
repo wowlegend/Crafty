@@ -1135,7 +1135,7 @@ describe('when the line of two who play by the relay breaks', () => {
     expect([host.coop().mending, friend.coop().mending]).toEqual([[], []]);
   });
 
-  it.each([['the line is given up', 'lost'], ['the relay\'s day is used up', 'relay'], ['the friend goes home', 'left']])('and when %s instead, what was on its way is back in their bag', async (_, why) => {
+  it.each([['the line is given up', 'lost', 'lost'], ['the relay\'s day is used up', 'relay', 'spent'], ['the friend goes home', 'left', null]])('and when %s instead, what was on its way is back in their bag, and the host is told how they went', async (_, why, news) => {
     const { host, friend } = w;
     await chests(w, CHEST);
     friend.give('Diamond', 3);
@@ -1149,6 +1149,7 @@ describe('when the line of two who play by the relay breaks', () => {
     await w.seconds(0.5);
     expect(friend.coop().problem).toBe(why);
     expect(wrong(w, was).filter((line) => line.includes(' became ')), 'made or lost').toEqual([]);
+    if (news) expect(host.coop().news.kind).toBe(news);
   });
 
   it('and a flood is a flood by the relay too', async () => {
