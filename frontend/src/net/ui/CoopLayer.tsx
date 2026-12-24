@@ -13,6 +13,8 @@ import { useHudMode } from '../../ui/hudLayout.ts';
 import { getInput, takeDigits } from '../../input/inputState.ts';
 import { isInputLive } from '../../input/inputLive.ts';
 import { useActiveInput } from '../../input/useActiveInput.ts';
+import { padPlay } from '../../input/gamepad.ts';
+import { usePad } from '../../input/pad.ts';
 import { GameMethods } from '../../GameMethods.ts';
 import { useGameSounds } from '../../audio/SoundManager.jsx';
 import { colourHex, nameText } from '../names.ts';
@@ -78,15 +80,17 @@ function Party() {
 function EmoteBar({ keys, onPick }: { keys: boolean; onPick: (k: Pick) => void }) {
   const t = useT();
   const fighting = useGameStore((s) => s.sparring);
+  const pad = usePad(), bar = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (pad) bar.current?.querySelector('button')?.focus(); }, [pad]);
   return (
-    <div className="emotes" data-testid="coop-emotes">
+    <div ref={bar} className="emotes" data-testid="coop-emotes">
       {EMOTE_KINDS.map((k, i) => (
         <button key={k} type="button" onClick={() => onPick(k)} className="emote cut">
-          {keys && <Key>{i + 1}</Key>}<EmoteIcon kind={k} size={44} />{t(`coop.emote.${k}`)}
+          {keys && !pad && <Key>{i + 1}</Key>}<EmoteIcon kind={k} size={44} />{t(`coop.emote.${k}`)}
         </button>
       ))}
       <button type="button" data-testid="duel-start" onClick={() => onPick('duel')} className="emote emote-duel cut">
-        {keys && <Key>9</Key>}<Icon name="sword" size={44} />{t(fighting ? 'coop.duel.quit' : 'coop.duel')}
+        {keys && !pad && <Key>9</Key>}<Icon name="sword" size={44} />{t(fighting ? 'coop.duel.quit' : 'coop.duel')}
       </button>
       {!keys && <button type="button" data-testid="coop-point" onClick={() => onPick('point')} className="emote cut"><Icon name="eye" size={44} />{t('coop.point')}</button>}
     </div>
@@ -146,7 +150,9 @@ export function CoopLayer() {
       else if ((e.code === 'KeyO' || e.code === 'KeyP') && askedToDuel(useGameStore.getState().duel)) answerDuel(e.code === 'KeyO');
     };
     window.addEventListener('keydown', down, true);
-    return () => window.removeEventListener('keydown', down, true);
+    padPlay.tiles = picking ? () => setPicking(false) : null;
+    padPlay.asked = () => !!knock || askedToDuel(useGameStore.getState().duel);
+    return () => { window.removeEventListener('keydown', down, true); padPlay.tiles = padPlay.asked = null; };
   }, [together, picking, knock]);
 
   if (status === 'ended') {

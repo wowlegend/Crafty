@@ -15,6 +15,8 @@ const { useInputManager } = await import('../../input/InputManager.jsx');
 const { setActive } = await import('../../input/inputState');
 const { GameMethods } = await import('../../GameMethods');
 const { useCoop } = await import('../session.js');
+const { B, PadReader } = await import('../../input/gamepad.ts');
+const { setPadHeld } = await import('../../input/pad.ts');
 const { nameText } = await import('../names.ts');
 const { CoopLayer } = await import('./CoopLayer.jsx');
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -61,6 +63,40 @@ it('a finger can point at a place, as the N key does', async () => {
   await act(async () => { at('coop-point').click(); });
   expect(pointed).toEqual([[1, 40, -5]]);
   expect(at('coop-emotes')).toBe(null);
+});
+
+it('a controller goes over the greetings, takes one or puts them away, and says no to who is at the door', async () => {
+  const reader = new PadReader(), said = [];
+  let clock = 0;
+  const push = async (...buttons) => {
+    for (const down of [buttons, []]) await act(async () => { reader.read({ id: 'Xbox', axes: [0, 0, 0, 0], buttons: Array.from({ length: 16 }, (_, i) => ({ pressed: down.includes(i), value: 0 })) }, clock += 16, 0.016, useGameStore.getState()); });
+  };
+  // Nine tiles in a row, a hundred wide.
+  const tiles = () => [...document.querySelectorAll('.emote')];
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function () { const i = tiles().indexOf(this); return new DOMRect(i < 0 ? 0 : i * 100, 0, i < 0 ? 0 : 90, i < 0 ? 0 : 60); });
+  document.elementFromPoint = (x) => tiles()[Math.floor(x / 100)] ?? null;
+  HTMLElement.prototype.scrollIntoView = () => {};
+  useGameStore.setState({ addNotification: (key) => said.push(key) });
+  await mount();
+  await push(B.left);
+  expect(at('coop-emotes')).toBeTruthy();
+  await push(B.right); await push(B.right); await push(B.left);
+  expect(tiles().indexOf(document.activeElement)).toBe(1);
+  await push(B.east);
+  expect(at('coop-emotes')).toBe(null);
+  await push(B.left);
+  for (let i = 0; i < 8; i++) await push(B.right);
+  await push(B.south);
+  expect([said, at('coop-emotes')], 'the ninth, a friendly battle, with nobody near').toEqual([['coop.duel.nobody'], null]);
+  await act(async () => { useCoop.setState({ requests: [{ id: 'k', name: [1, 1], colour: 1, refused: false }] }); });
+  expect(at('coop-knock').querySelector('[data-pad="up"]')).toBeTruthy();
+  const pressed = [];
+  window.addEventListener('keydown', (e) => pressed.push(e.code), { once: true });
+  await push(B.up);
+  expect(pressed).toEqual(['KeyP']);
+  setPadHeld(null);
+  vi.restoreAllMocks();
+  delete document.elementFromPoint;
 });
 
 it('one whose line dropped can knock again; one whose friend closed the world can only go home', async () => {
