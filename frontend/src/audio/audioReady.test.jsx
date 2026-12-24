@@ -2,6 +2,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { act, fireEvent, render } from '@testing-library/react';
 import { SoundProvider, useSounds } from './SoundManager';
+import { whenLoaded } from '../../tests/_support/whenLoaded.js';
 
 // B8 (18-domain review): "spatial audio dead until the first hostile spawns". ROOT CAUSE (verified, not the
 // registry's guess): the SoundProvider context `value` exposes `audioContext: audioContext.current` and
@@ -60,6 +61,6 @@ describe('SoundProvider audio-ready propagation (B8 spatial-audio init)', () => 
     expect(captured.audioContext, 'audioContext must be exposed after init (was undefined until an unrelated re-render — the "dead until first hostile" bug)').toBeTruthy();
     // The voices are their own chunk; they fill the bank the consumer already holds.
     const { sounds } = captured;
-    await vi.waitFor(() => expect(Object.keys(sounds).length, 'the synth voices never reached the bank').toBeGreaterThan(0));
+    expect(await whenLoaded(() => Object.keys(sounds).length), 'the synth voices never reached the bank').toBeGreaterThan(0);
   });
 });

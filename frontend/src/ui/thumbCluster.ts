@@ -17,9 +17,10 @@ export const TOP_CLUSTER = Object.freeze({
   pause: Object.freeze({ right: fromRight(12), top: TOP, width: 46, height: 46 }),
   bag: Object.freeze({ right: fromRight(68), top: TOP, width: 46, height: 46 }),
 });
-/** The fight's view: under the pause on a phone held sideways, and under the map wherever the map is under the pause (theme/hud.css .minimap). */
+/** The fight's view: under the pause on a phone held sideways (beside the map where the screen is too low for that:
+ *  theme/hud.css --view-*), and under the map wherever the map is under the pause (theme/hud.css .minimap). */
 const VIEW = Object.freeze({
-  short: Object.freeze({ right: fromRight(12), top: `calc(${TOP} + 56px)`, width: 46, height: 46 }),
+  short: Object.freeze({ right: `calc(env(safe-area-inset-right,0px) + var(--view-x, 12px))`, top: `calc(${TOP} + var(--view-y, 56px))`, width: 46, height: 46 }),
   phone: Object.freeze({ right: fromRight(26), top: 'calc(env(safe-area-inset-top,0px) + 154px)', width: 46, height: 46 }),
   tall: Object.freeze({ right: fromRight(60), top: 'calc(max(env(safe-area-inset-top,0px), 16px) + 206px)', width: 46, height: 46 }),
 });

@@ -23,11 +23,11 @@ function Chest({ kind, open, children }: { kind: Kind; open: boolean; children?:
   if (!parts) return null;
   return (
     <>
-      <mesh geometry={parts.shape(kind.name)} material={parts.solid} castShadow receiveShadow dispose={null} />
-      <mesh ref={lid} geometry={parts.shape(`${kind.name}-lid`)} material={parts.solid} position={[0, kind.height, kind.depth / 2]} rotation={[open ? kind.swing : 0, 0, 0]} castShadow receiveShadow dispose={null} />
+      <mesh geometry={parts.shape(kind.name)} material={parts.solid} castShadow receiveShadow />
+      <mesh ref={lid} geometry={parts.shape(`${kind.name}-lid`)} material={parts.solid} position={[0, kind.height, kind.depth / 2]} rotation={[open ? kind.swing : 0, 0, 0]} castShadow receiveShadow />
       {kind.gold && (
         <group ref={heap} visible={open}>
-          <mesh geometry={parts.shape(`${kind.gold}-gold`)} material={parts.solid} receiveShadow dispose={null} />
+          <mesh geometry={parts.shape(`${kind.gold}-gold`)} material={parts.solid} receiveShadow />
           <Coins heap={kind.gold} geometry={parts.shape('coin')} material={parts.solid} />
         </group>
       )}
@@ -41,7 +41,7 @@ function Coins({ heap, geometry, material }: { heap: keyof typeof HEAPS; geometr
     const o = new THREE.Object3D();
     if (it) coins.forEach(([x, y, z, a, b, c, s], i) => { o.position.set(x, y, z); o.rotation.set(a, b, c); o.scale.setScalar(s); o.updateMatrix(); it.setMatrixAt(i, o.matrix); });
   }, [coins]);
-  return <instancedMesh ref={strew} args={[geometry, material, coins.length]} receiveShadow frustumCulled={false} dispose={null} />;
+  return <instancedMesh ref={strew} args={[geometry, material, coins.length]} receiveShadow frustumCulled={false} />;
 }
 /** The gold's own light on whoever leans over it. */
 function Shine({ y, power }: { y: number; power: number }) {

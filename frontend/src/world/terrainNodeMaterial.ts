@@ -18,7 +18,7 @@ import { coverReader, landUnderGrass } from '../render/coverNodes.ts';
 import { shoreReach, wetByShore } from '../render/waterNodes.ts';
 import { landGradeNode, cloudShadeNode } from '../render/landNodes.ts';
 import { skyWeather } from '../render/skyWeather.ts';
-import { SMOOTH_MARK } from './smoothSurface.ts';
+import { SMOOTH_CUT, SMOOTH_MARK } from './smoothSurface.ts';
 import { cloths, farColour, landShadowNode } from './farLandMaps.ts';
 import { turfDrift, rockBed } from './farGround.ts';
 import { BLOCK_WEARS, layBlock, layGround } from './groundLook.ts';
@@ -80,7 +80,8 @@ export function createTerrainNodeMaterial() {
     const nx = shape.x.mul(2).sub(1), nz = shape.y.mul(2).sub(1);
     const level = max(float(1).sub(nx.mul(nx)).sub(nz.mul(nz)), 0.05).sqrt();
     // Under the natural ground, or a wall cut where the land lay level: dug.
-    const under = select(here, max(smoothstep(0.7, 1.7, rd.height(at).sub(worldRest.y).mul(level)), smoothstep(0.3, 0.5, level.sub(normalLocal.y))), float(1));
+    const deep = rd.height(at).sub(worldRest.y), cut = select(abs(vColor.z.sub(SMOOTH_CUT)).lessThan(0.1), float(1), float(0));
+    const under = select(here, max(smoothstep(0.7, 1.7, deep.mul(level)), smoothstep(0.3, 0.5, level.sub(normalLocal.y))).max(cut.mul(smoothstep(0.15, 0.6, deep))), float(1));
     const mat = mix(texture(coverMap.textures.mat, at.div(COVER_SIZE)).level(0), own, under);
     const tint = biomeTint.element(int(clamp(vColor.y, 0, biomeCount - 1)));
     const root = select(here, rd.root(at).rgb, vec3(0.24, 0.4, 0.1).mul(tint));
@@ -91,7 +92,7 @@ export function createTerrainNodeMaterial() {
     const tip = select(here, rd.tip(at).rgb, root), close = landUnderGrass(mix(root, tip, 0.22), tip, shape, far).mul(1.12);
     const beyond = farColour(at, far), distant = mix(close, beyond.rgb, beyond.a).mul(turfDrift(root, broad, mid));
     const turf = mix(close, distant, smoothstep(18, 54, far));
-    return { mat, open: float(1).sub(under), turf: vec4(turf, shape.w.mul(smoothstep(0.02, 0.3, shape.z))), bed: rockBed(worldRest, broad) };
+    return { mat, open: float(1).sub(under.max(cut)), turf: vec4(turf, shape.w.mul(smoothstep(0.02, 0.3, shape.z))), bed: rockBed(worldRest, broad) };
   };
   const g = ground();
   const vMat = varying(g.mat, 'vGroundMat');

@@ -42,12 +42,14 @@ import { OwnArms } from './ownArms.ts';
 import { onBlow, playerFight } from './playerFight.ts';
 import { onFriendBlow } from './friendFight.ts';
 import { behind, type Landed } from './strike.ts';
+import type { Feel } from './scrape.ts';
 import { onThud, thud } from './thuds.ts';
 import { earthAt } from './earth.ts';
 import { bodySizeOf, slams } from '../game/mobSlide.ts';
 import { drawnBody } from './seen.ts';
 import { Underfoot } from './underfoot.ts';
 import { seaFaceAt } from '../world/seaFace.ts';
+import { barkOf } from '../world/chop.ts';
 import { groundAt } from '../motion/ground.ts';
 import { getInput } from '../input/inputState.ts';
 import type { Told } from '../motion/life.ts';
@@ -60,10 +62,10 @@ const SOLES_M = 0.95, EYE_M = SOLES_M + EYE_HEIGHT_M;
 const _m = new THREE.Matrix4(), _v = new THREE.Vector3(), _e = new THREE.Vector3();
 const IDENTITY = new THREE.Matrix4();
 
-interface Props { body: React.RefObject<RapierRigidBody | null>; wallAt: Stance['wallAt'] }
-export default function FightHero({ body, wallAt }: Props) {
+interface Props { body: React.RefObject<RapierRigidBody | null>; wallAt: Stance['wallAt']; feel?: Feel }
+export default function FightHero({ body, wallAt, feel }: Props) {
   const own = useOwnHero((s) => s.hero), gltf = useHero(own);
-  return gltf && <Traveller key={gltf.scene.uuid} colour={HEROES[own].cloth} gltf={gltf} body={body} wallAt={wallAt} />;
+  return gltf && <Traveller key={gltf.scene.uuid} colour={HEROES[own].cloth} gltf={gltf} body={body} wallAt={wallAt} feel={feel} />;
 }
 
 /** How much further than its kind the weapon in hand reaches: a giant, and the pike with the longest reach there is. */
@@ -71,7 +73,7 @@ const longOf = (m: Moves) => (m.giant ? 1.35 : 1) * (m.art === 'longreach' ? 1.2
 const thrown = () => axeAway(weaponMoves(weaponNow()).name);
 const weaponNow = () => useGameStore.getState().equipment?.weapon as string | undefined;
 
-function Traveller({ gltf, colour, body, wallAt }: Props & { gltf: GLTF; colour: string }) {
+function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; colour: string }) {
   const hero = useMemo(() => makeHero(gltf, colour), [gltf, colour]);
   const fx = fightEffects();
   const group = useRef<THREE.Group>(null), whole = useRef<THREE.SkinnedMesh>(null), arms = useRef<THREE.SkinnedMesh>(null);
@@ -111,6 +113,18 @@ function Traveller({ gltf, colour, body, wallAt }: Props & { gltf: GLTF; colour:
     // A giant's fist on a blade rings a step deeper than a husk's.
     hear.contact({ kind, force: l.answer === 'guarded' && behind(l.by) > 1.5 ? 3 : force }, steel ? 'metal' : l.to.material, l.answer, place, mob ? sizeOf(mob.type) : l.to.mass > 3 ? 2.6 : 1);
   }, off = [onBlow(seen), onFriendBlow(seen)]; return () => { for (const f of off) f(); }; }, [fx]);
+
+  // The blade meets a tree, a boulder or a wall: chips or sparks, and its own sound.
+  useEffect(() => {
+    playerFight.feel = feel ?? null;
+    playerFight.grazed = (met, move) => {
+      const { at, of, tree } = met, force = Math.min(3, move.blow.force) as 1 | 2 | 3;
+      fx.scraped(met, force, earthAt(at.x, at.z), tree && Math.random() < 0.5 ? barkOf(tree.kind) : undefined);
+      if (tree) { const { me } = playerFight, far = Math.hypot(tree.x - me.x, tree.z - me.z) || 1; GameMethods.trees?.strike(tree.x, tree.z, (tree.x - me.x) / far, (tree.z - me.z) / far); }
+      fightLine.hear?.contact({ kind: move.blow.kind, force }, of === 'stone' ? 'stone' : 'bark', of === 'stone' ? 'immune' : 'hit', [at.x, at.y, at.z], 1);
+    };
+    return () => { playerFight.feel = null; playerFight.grazed = null; };
+  }, [fx, feel]);
 
   // What comes down heavily throws up the ground, and who stands near feels it.
   useEffect(() => onThud(({ at, weight, wall, loud, rolls, hot }) => {

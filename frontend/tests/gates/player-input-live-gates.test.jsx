@@ -4,6 +4,7 @@ import React from 'react';
 import { render, screen, cleanup, act, fireEvent } from '@testing-library/react';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
+import { whenLoaded } from '../_support/whenLoaded.js';
 
 /**
  * THE PLAYER LOOP TAKES NO INPUT WHILE A SURFACE COVERS THE GAME, WHATEVER OPENED IT (input/inputLive.js; lane L5).
@@ -228,8 +229,8 @@ describe('a key for what is not had yet says nothing where it acts on nothing', 
 
     act(() => { useGameStore.setState({ showSettings: false, showWorldManager: true }); });
     render(<WorldManager gameState={{}} onWorldLoad={() => {}} onClose={() => {}} />);
-    fireEvent.click(await screen.findByTestId('world-create-new'));
-    const field = await screen.findByTestId('world-name-field');
+    fireEvent.click(await whenLoaded(() => screen.queryByTestId('world-create-new')));
+    const field = await whenLoaded(() => screen.queryByTestId('world-name-field'));
     h.denied.length = 0;
     for (const ch of [...KEYS, ...'rex']) { act(() => { field.focus(); }); press(field, ch); }
     rows.worldManagerField = lockedToasts();

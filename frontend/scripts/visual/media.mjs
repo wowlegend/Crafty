@@ -61,7 +61,7 @@ async function open(browser, url, [width, height], query = '') {
   await page.addInitScript((seed) => { let a = seed; Math.random = () => { a = (a + 0x6D2B79F5) | 0; let x = Math.imul(a ^ (a >>> 15), 1 | a); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; }; }, Number(arg('chance', 1)));
   await page.addInitScript(() => performance.setResourceTimingBufferSize(5000));
   await page.addInitScript(initScript, initArgs());
-  await page.goto(`${url}/?lookbook=1&renderer=webgpu&seed=12345${query}`, { waitUntil: 'domcontentloaded' });
+  await page.goto(`${url}/?lookbook=1&renderer=webgpu&seed=12345${query}seed=12345${query}${arg('page', '')}`, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.__craftyLookbook, null, { timeout: 60000, polling: 200 });
   await page.evaluate(() => window.__craftyLookbook.pinTier('high'));
   await page.waitForFunction(() => window.__craftyLookbook.info().worldBuilt, null, { timeout: 120000, polling: 500 });
@@ -170,7 +170,7 @@ async function film(page, name, shot) {
   if (TRY) ffmpeg('-i', join(OUT, name, '%04d.jpg'), '-vf', `scale=480:-1,tile=5x${Math.ceil(n / 5)}`, '-frames:v', '1', '-q:v', '3', join(OUT, `${name}-sheet.jpg`));
   else {
     if (SOUND) writeFileSync(join(OUT, `${name}.wav`), Buffer.from(await page.evaluate((s) => window.__hear.wav(s), from), 'base64'));
-    ffmpeg('-framerate', String(FPS), '-i', join(OUT, name, '%04d.jpg'), ...(SOUND ? ['-i', join(OUT, `${name}.wav`), '-c:a', 'aac', '-b:a', '192k'] : []), '-c:v', 'libx264', '-preset', 'fast', '-crf', arg('crf', '8'), '-pix_fmt', 'yuv420p', join(OUT, `${name}.mp4`));
+    ffmpeg('-framerate', String(FPS), '-i', join(OUT, name, '%04d.jpg'), ...(SOUND ? ['-i', join(OUT, `${name}.wav`), '-c:a', 'aac', '-b:a', '192k'] : []), '-c:v', 'libx264', '-preset', 'fast', '-crf', arg('crf', '8'), ...(SOUND ? ['-maxrate', '40M', '-bufsize', '60M'] : []), '-pix_fmt', 'yuv420p', join(OUT, `${name}.mp4`));
   }
   const told = await page.evaluate(() => window.__film.told?.());
   say(`${name}: ${n} pictures${told ? `\n${told}` : ''}`);

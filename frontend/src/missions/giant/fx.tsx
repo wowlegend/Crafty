@@ -293,8 +293,8 @@ function Stones({ run }: RunProps) {
   });
   return (
     <>
-      <instancedMesh ref={rocks} args={[rockShape(3), surface('rock', SANDSTONE), ROCKS]} frustumCulled={false} castShadow dispose={null} />
-      <instancedMesh ref={rubble} args={[rockShape(5), surface('rock', RUBBLE), 48]} frustumCulled={false} dispose={null} />
+      <instancedMesh ref={rocks} args={[rockShape(3), surface('rock', SANDSTONE), ROCKS]} frustumCulled={false} castShadow />
+      <instancedMesh ref={rubble} args={[rockShape(5), surface('rock', RUBBLE), 48]} frustumCulled={false} />
       <instancedMesh ref={glass} args={[shard, undefined, 48]} frustumCulled={false}><meshStandardMaterial color="#4FE3DC" emissive="#12B8B4" emissiveIntensity={0.9} roughness={0.12} metalness={0} envMap={mirroredSky.texture} envMapIntensity={1.4} flatShading side={THREE.DoubleSide} /></instancedMesh>
     </>
   );
@@ -333,7 +333,7 @@ function Wave({ run }: RunProps) {
     pos.needsUpdate = nor.needsUpdate = true;
     m.position.set(site.x + run.pose.x, site.floor, site.z + run.pose.z);
   });
-  return <mesh ref={mesh} geometry={geometry} material={surface('rock', SURF)} frustumCulled={false} receiveShadow visible={false} dispose={null} />;
+  return <mesh ref={mesh} geometry={geometry} material={surface('rock', SURF)} frustumCulled={false} receiveShadow visible={false} />;
 }
 
 const BLOBS = 12;

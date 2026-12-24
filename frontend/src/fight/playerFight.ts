@@ -18,9 +18,10 @@ import { noteSwing } from '../game/playerDeeds.ts';
 import { worldNow } from '../game/worldClock.ts';
 import type { Style } from '../game/weapons.ts';
 import { Bend } from './bend.ts';
-import { begin, inBody, makeFighter, person, stepFighter, wrap, type Fighter } from './fighter.ts';
+import { begin, hold, inBody, makeFighter, person, stepFighter, wrap, type Fighter } from './fighter.ts';
 import type { Kit } from './heroKit.ts';
 import type { Great } from './dragonFoe.ts';
+import { scrape, type Feel, type Stuff } from './scrape.ts';
 import { fightHurts } from './hurts.ts';
 import { lightsOf } from './moves/shapes.ts';
 import { behind, onLanded, react, strike, PARRY_MS, type Landed } from './strike.ts';
@@ -93,6 +94,10 @@ export class PlayerFight {
   private want: { act: Act; at: number; /** Made as this blow landed: it waits for its end, however long that is held. */ after: Move | null } | null = null;
   private charging = false;
   private swung = false;
+  /** What the blade meets of the world is asked here, and what it met is told: once a swing. */
+  feel: Feel | null = null;
+  grazed: ((s: Stuff, m: Move) => void) | null = null;
+  private scraped = false;
   /** The blow whose edge is live. */
   private cut: Move | null = null;
   private readonly foes = new Map<number, Foe>();
@@ -357,7 +362,18 @@ export class PlayerFight {
       if (this.books?.swung(m)) for (const f of this.near) me.met.add(f.id);
       else if (m.clip === 'charged') this.runsAt = furthest(m, kit.style === 'hammer');
     }
+    const wasMs = me.ms;
     stepFighter(me, dt, this.near, this.landed, slow);
+    if (m && m === me.move && this.feel && !this.scraped && !me.back && !me.met.size && me.ms > wasMs && m.clip !== 'finish') {
+      const met = scrape(m, wasMs, me.ms, me, this.feel);
+      if (met) {
+        this.scraped = true;
+        // It catches there a moment, unless there is someone to strike beyond.
+        if (!me.target) hold(me, met.of === 'earth' ? 30 : 55, 0.12);
+        this.shake.land(inView(me.yaw, { x: -met.out.x, y: 0.1, z: -met.out.z }), Math.min(3, m.blow.force) * 0.55);
+        this.grazed?.(met, m);
+      }
+    }
     // Rolled out of, it runs on no further: what the hero is about now is not that blow.
     if (me.move !== this.cut) this.runsAt = Infinity; else if (m && me.ms >= this.runsAt) this.runOn(m);
     if (this.front) this.runFront(this.front, dt);
@@ -442,7 +458,7 @@ export class PlayerFight {
     const m = kit.moves[name];
     if (!m) return;
     me.guard.up = false; me.reaction = null;
-    this.swung = false; this.cutAt = clock;
+    this.swung = false; this.scraped = false; this.cutAt = clock;
     // From behind a blow goes at whom it is for, or the way the player walks.
     if (this.behind) me.yaw = who ? Math.atan2(who.x - me.x, who.z - me.z) : this.books?.toward?.(me, this.going ?? this.look, this.going === null ? 3.2 : 1.7) ?? this.going ?? this.look;
     begin(me, m, who);
@@ -631,7 +647,7 @@ export class PlayerFight {
     }
     // The great ones take whoever they meet off their feet.
     this.spend(e, foe, toss || (l.blow.force >= 5 ? 0.75 : move.blow.least === 'knockdown' ? 0.55 : 0), true);
-    this.shake.land(inView(by.yaw, l.blow.dir), l.answer === 'killed' ? Math.min(5, l.blow.force + 1) : l.answer === 'immune' ? 1 : l.blow.force);
+    this.shake.land(inView(by.yaw, l.blow.dir), l.answer === 'killed' ? Math.min(5, l.blow.force + 1) : l.answer === 'immune' ? 2 : l.blow.force);
     this.busy = this.clock;
   };
 

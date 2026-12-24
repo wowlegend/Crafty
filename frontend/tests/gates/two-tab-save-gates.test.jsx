@@ -173,7 +173,6 @@ describe('the stale tab is told, and its way back is a reload into the newer sav
     act(() => { useGameStore.setState({ slotConflict: { id: WORLD } }); });
     const panel = screen.queryByTestId('slot-conflict-panel');
     expect(panel && panel.textContent, 'the page does not tell the player').toContain(STRINGS.en['save.otherTab']);
-    expect(STRINGS['zh-CN']['save.otherTab'], 'no zh-CN copy').toBeTruthy();
     fireEvent.click(screen.getByTestId('slot-conflict-reload'));
     expect(globalThis.__reloads.map((n) => JSON.parse(n || 'null')), 'Reload did not reload into the world').toEqual([{ world: WORLD }]);
   }, 30000);

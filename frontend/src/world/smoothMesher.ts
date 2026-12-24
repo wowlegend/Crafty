@@ -26,6 +26,7 @@
 // occlusion, be computed the same by both chunks, which is what keeps the seam closed.
 import { CHUNK_SIZE, CHUNK_HEIGHT } from './chunkLayout.ts';
 import { skyReach } from './caveCull.ts';
+import { SMOOTH_CUT, SMOOTH_WHOLE } from './smoothSurface.ts';
 import type { LandMesh } from './mesher.ts';
 
 /**
@@ -223,9 +224,10 @@ function addNormals(list: Int32Array, length: number) {
 
 /**
  * The smooth ground's mesh for one chunk (a cell's centre is at x + 0.5), from the field `s` (buildField), the block id per
- * sample `type`, and per apron column the biome id.
+ * sample `type`, and per apron column the biome id and the natural top cell `topY`: a vertex beside a cell that is not as
+ * generation left it is marked cut (smoothSurface.ts), and wears bare earth where the land's own steeps wear rock.
  */
-export function smoothMesh(s: Float32Array, type: Uint8Array, biome: Uint8Array | null = null, height = CHUNK_HEIGHT): Required<LandMesh> {
+export function smoothMesh(s: Float32Array, type: Uint8Array, biome: Uint8Array | null = null, height = CHUNK_HEIGHT, topY: Int16Array | null = null): Required<LandMesh> {
   const words = (height + 31) >> 5;
   for (let c = 0; c < LAYER; c++) GROUND_BITS.fill(0, c * COLUMN_WORDS, c * COLUMN_WORDS + words);
   for (let y = 0; y < height; y++) {
@@ -308,7 +310,7 @@ export function smoothMesh(s: Float32Array, type: Uint8Array, biome: Uint8Array 
       positions[t3 + c] = pos[q3 + c];
       normals[t3 + c] = acc[q3 + c] / l;
     }
-    colors[t3] = named[q * 2]; colors[t3 + 1] = named[q * 2 + 1]; colors[t3 + 2] = 1;
+    colors[t3] = named[q * 2]; colors[t3 + 1] = named[q * 2 + 1]; colors[t3 + 2] = topY && cutAt(s, topY, i, j, k) ? SMOOTH_CUT : SMOOTH_WHOLE;
     // Sample n sits at n + 0.5 in chunk-local space, so a vertex is at its position less 0.5 in sample space.
     ao[to] = occlusion(s, height, i, j, k, pos[q3] - 0.5, pos[q3 + 1] - 0.5, pos[q3 + 2] - 0.5, normals[t3], normals[t3 + 1], normals[t3 + 2]);
   }
@@ -327,6 +329,15 @@ export function smoothMesh(s: Float32Array, type: Uint8Array, biome: Uint8Array 
     indices,
     surfaceIndexCount,
   };
+}
+
+/** Whether a corner of cell (i, j, k) is ground where generation left air, or air where it left ground. */
+function cutAt(s: Float32Array, topY: Int16Array, i: number, j: number, k: number) {
+  for (let c = 0; c < 8; c++) {
+    const x = i + (c & 1), y = j + ((c >> 1) & 1), z = k + (c >> 2);
+    if ((s[fieldIndex(x, y, z)] > 0) !== (y <= topY[(z + APRON) * SPAN + (x + APRON)])) return true;
+  }
+  return false;
 }
 
 const cellIndex = (i: number, j: number, k: number) => (j * CELLS + (k + APRON)) * CELLS + (i + APRON);

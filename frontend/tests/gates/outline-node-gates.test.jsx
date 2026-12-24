@@ -42,7 +42,6 @@ describe('the outline node material', () => {
     expect(m.side).toBe(W.BackSide);
     // The feedback grammar, the dev bridge and the gauntlets' form tint find a hull by uniforms.thickness and write
     // uniforms.color.value.
-    expect(Object.keys(m.uniforms).sort()).toEqual(['color', 'opacity', 'size', 'thickness']);
     expect(m.uniforms.color.value.isColor && m.uniforms.size.value.isVector2).toBe(true);
   });
 

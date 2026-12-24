@@ -4,6 +4,7 @@ import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import { SettingsPanel } from '../../src/ui/panels/panelBundle.js';
 import { DIARY_KEY } from '../../src/render/runDiary.ts';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
+import { whenLoaded } from '../_support/whenLoaded.js';
 
 // The one way a player's own device can tell what happened on it: the record in storage, opened in Settings and copied.
 const RUN = {
@@ -24,7 +25,7 @@ describe('Settings, How it ran', () => {
     open();
     expect(screen.getByTestId('how-it-ran-list').textContent).toContain('16.7 ms a frame (60 a second), slowest 1% 24 ms, worst 180 ms at 0:12.');
     fireEvent.click(screen.getByTestId('how-it-ran-copy'));
-    expect(await screen.findByText('Copied')).toBeTruthy();
+    expect(await whenLoaded(() => screen.queryByText('Copied'))).toBeTruthy();
     expect(written[0]).toContain('34 min');
     expect(written[0]).toContain('Frame limit: none.');
     fireEvent.click(screen.getByTestId('how-it-ran'));
@@ -35,7 +36,7 @@ describe('Settings, How it ran', () => {
     clipboard(() => Promise.reject(new Error('NotAllowedError')));
     open();
     fireEvent.click(screen.getByTestId('how-it-ran-copy'));
-    expect(await screen.findByText(/Select the words/)).toBeTruthy();
+    expect(await whenLoaded(() => screen.queryByText(/Select the words/))).toBeTruthy();
     cleanup();
     localStorage.clear();
     open();

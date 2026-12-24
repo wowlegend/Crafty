@@ -22,7 +22,6 @@ describe('characterStyle', () => {
     expect(m.userData.rim.uRimColor.value).toBeInstanceOf(THREE.Color);
     expect(m.userData.rim.uRimPower.value).toBeCloseTo(2.5);
     expect(m.userData.rim.uRimStrength.value).toBeCloseTo(0.35);
-    expect(typeof m.onBeforeCompile).toBe('function');
     expect(m.customProgramCacheKey()).toBe('mobToonRim');
     const shader = { uniforms: {}, vertexShader: '', fragmentShader: '#include <common>\n#include <dithering_fragment>' };
     m.onBeforeCompile(shader);

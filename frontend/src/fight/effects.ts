@@ -7,6 +7,7 @@ import { readOne } from './track.ts';
 import type { Art } from '../game/weapons.ts';
 import type { Earth } from './earth.ts';
 import type { Fighter } from './fighter.ts';
+import type { Stuff } from './scrape.ts';
 import { behind, type Landed } from './strike.ts';
 import type { Material, Move, Vec3 } from './types.ts';
 
@@ -285,7 +286,7 @@ export class Effects {
       return;
     }
     if (l.answer === 'parried' || l.answer === 'guarded' || l.answer === 'immune') {
-      const w = behind(l.by), big = l.answer === 'parried' ? 1 : l.answer === 'guarded' ? 0.3 + 0.24 * w : 0.5;
+      const w = behind(l.by), big = l.answer === 'parried' ? 1 : l.answer === 'guarded' ? 0.3 + 0.24 * w : 0.42 + 0.1 * force;
       this.flashes.push({ ...at, a: _v.set(1, 0, 0).clone(), cell: STAR, age: 0, life: 0.2 * (0.6 + big * 0.5), size: 0.72 * big, wide: 1, r: 3, g: 3.5, b: 4.2, face: true });
       this.flashes.push({ ...at, a: _v.set(1, 0, 0).clone(), cell: GLOW, age: 0, life: 0.1, size: 0.4 * big, wide: 1, r: 1.3, g: 1.6, b: 2.1, face: true });
       if (big === 1) this.flashes.push({ ...at, a: _v.set(1, 0, 0).clone(), cell: RING, age: 0, life: 0.24, size: 0.95, wide: 1, r: 0.55, g: 0.75, b: 1, face: true });
@@ -313,6 +314,24 @@ export class Effects {
     const blade = this.trails.get(l.by);
     if (blade) this.marked(l, blade);
     this.lamp.color.set('#ffdcb0'); if (blade?.sheds && !blade.sheds.solid) this.lamp.color.lerp(blade.colour, 0.7); this.lamp.anchor.position.set(at.x, at.y + 0.1, at.z); this.lamp.intensity = 1.2 + force * 0.7;
+  }
+
+  /** The blade met the world: what it is made of flies. */
+  scraped({ at, out, of }: Stuff, force: number, earth: Earth, colour?: string) {
+    const R = this.random, stone = of === 'stone';
+    this.ground = at.y - 2.4;
+    if (stone) {
+      this.flashes.push({ ...at, a: _v.set(1, 0, 0).clone(), cell: STAR, age: 0, life: 0.12, size: 0.3 + force * 0.08, wide: 1, r: 3.4, g: 2.9, b: 2.1, face: true });
+      this.spark(at, { x: out.x * 0.5, y: 0.35, z: out.z * 0.5 }, 5 + force, 5.5, 10 + force * 7, true);
+      this.lamp.color.set('#ffdcb0'); this.lamp.anchor.position.set(at.x + out.x * 0.2, at.y + 0.1, at.z + out.z * 0.2); this.lamp.intensity = 1.6 + force * 0.5;
+    }
+    const tint = colour ? _c.set(colour) : _c.setHex(stone ? 0x9a9790 : of === 'wood' ? 0xb98d5a : earth.crumbs), { r, g, b } = tint, n = (stone ? 4 : 7) + force * 2;
+    for (let i = 0; i < n; i++) {
+      const v = 1.2 + R() * (1.6 + force * 0.5), k = 0.7 + R() * 0.5, a = (R() - 0.5) * 2.4;
+      this.bits.push({ floor: this.ground, x: at.x, y: at.y + (R() - 0.5) * 0.12, z: at.z, vx: out.x * v - out.z * a, vy: 0.6 + R() * 2, vz: out.z * v + out.x * a, age: 0, life: 0.6 + R() * 0.5, size: (stone ? 0.014 : 0.02) + R() * 0.024, cell: DISC,
+        r: r * k, g: g * k, b: b * k, a: 1, drag: 1, fall: 11, spin: (R() - 0.5) * 24, turn: R() * 6, tilt: R() * 6, kind: 'bit' });
+    }
+    for (let i = 0; i < 2 + force; i++) this.puff(at.x, at.y, at.z, out.x * (0.5 + R()) + (R() - 0.5) * 0.7, 0.2 + R() * 0.5, out.z * (0.5 + R()) + (R() - 0.5) * 0.7, 0.09 + R() * 0.08, of === 'wood' ? 0xcbb18a : stone ? 0xb5b0a8 : earth.dust, 0.4, 0.6);
   }
 
   /** The glint of a blow about to come, at (x, y, z): coral, white at its heart. */

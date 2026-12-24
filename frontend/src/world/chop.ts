@@ -40,6 +40,7 @@ let driven = { x: 1, z: 0 };
 
 const BARK: Partial<Record<TreeKind, string>> = { birch: '#d9d2c0', pine: '#8a5a38', snowpine: '#8a5a38', palm: '#9b8260', coral: '#c9a39a', coralbare: '#c9a39a' };
 const PALE = '#dcb57c';
+export const barkOf = (kind: TreeKind) => BARK[kind] ?? '#7a5a3c';
 
 type Post = (msg: ToLand) => void;
 type Play = ((at: Point, block: number) => void) | undefined | null;
@@ -55,7 +56,7 @@ export function chop(tree: Standing, at: Point, { post, play }: { post: Post; pl
   play?.(at, BLOCK_ID.wood);
   store.onBlockBreak?.();
   store.triggerCameraShake?.(0.22, driven.x, driven.z);
-  GameMethods.scatter?.breakUp(BLOCK_ID.wood, n % 2 ? PALE : BARK[tree.kind] ?? '#7a5a3c', at.x - driven.x * 0.2 - 0.5, at.y - 0.5, at.z - driven.z * 0.2 - 0.5, 0.5);
+  GameMethods.scatter?.breakUp(BLOCK_ID.wood, n % 2 ? PALE : barkOf(tree.kind), at.x - driven.x * 0.2 - 0.5, at.y - 0.5, at.z - driven.z * 0.2 - 0.5, 0.5);
   GameMethods.trees?.strike(tree.x, tree.z, driven.x, driven.z);
   if (n < need) return;
   blows.delete(key);
