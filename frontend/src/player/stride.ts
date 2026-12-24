@@ -32,7 +32,7 @@ export function stepTrip(p: Self, f: Frame) {
   const { camera, travel, knockback } = p, { input, live, aboard } = f;
   const wings = aboard?.steering ? null : GameMethods.powers?.flies(camera.rotation.y, camera.rotation.x, live, f.swimming, f.bodyDt);
   f.trip = wings ? handsFull(travel, input) ?? { on: true, vel: wings } : aboard?.steering ? handsFull(travel, input) : travelPlayer(travel, {
-    over: aboard?.over, dt: f.dt, grounded: f.grounded || f.swimming, face: f.waterFace, live, jumped: f.jumps, input, world: p.world, rapier: p.rapier, body: f.body, filter: p.others, camera, pos: f.at,
+    over: aboard?.over, dt: f.dt, grounded: f.grounded || f.swimming, face: f.waterFace, live, filmed: f.filmed, jumped: f.jumps, input, world: p.world, rapier: p.rapier, body: f.body, filter: p.others, camera, pos: f.at,
     vx: p.planar.x + knockback.x, vy: p.velocityY, vz: p.planar.z + knockback.z,
   });
   if (f.trip) p.velocityY = f.trip.vel.y;
@@ -67,7 +67,8 @@ export function stepStride(p: Self, f: Frame) {
   if (dodge.isActive) rollOn(p, f);
   else if (f.live) walk(p, f);
   else p.planar = STOPPED; // the walk ends with the input: no run left over to finish when it comes back
-  if (f.mounted && !dodge.isActive && !trip?.on) {
+  if (f.mounted && f.filmed) p.planar = STOPPED;
+  else if (f.mounted && !dodge.isActive && !trip?.on) {
     camera.rotation.order = 'YXZ';
     const { heading } = rideNow(), sight = rideSight();
     const v = stepRide(f.live ? f.input : NO_KEYS, camera.rotation.y, f.bodyDt, landStands(at.x - Math.sin(heading) * sight, at.z - Math.cos(heading) * sight));

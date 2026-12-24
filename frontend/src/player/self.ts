@@ -131,6 +131,8 @@ export interface Frame {
   input: Readonly<Input>;
   /** Input is live: the gate is open, the player lives and nothing covers the game. */
   live: boolean;
+  /** A moment is filmed (missions/shot.ts): what carries the player waits where it is, and goes on as it went once the film is over. */
+  filmed: boolean;
   /** Seconds of the play clock: what the roar and the snare count in. */
   verbNow: number;
   body: PlayerBody;

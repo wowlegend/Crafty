@@ -279,9 +279,10 @@ function begin({ camera, dt, world: physics, body, ready }: Frame) {
 
   let keys: HelmKeys | null = null;
   if (rider.steering) {
+    // In a film she lies to, as with nobody at the wheel.
     // Taken, so that a tap is hers however slow the frame, and the walk's own read of the frame finds none.
     const jump = takePress('jump'), dodge = takePress('dodge');
-    keys = live ? { go: input.moveF, back: input.moveB, left: input.moveL, right: input.moveR, gust: dodge, leap: jump } : {};
+    keys = s.missionShot ? null : live ? { go: input.moveF, back: input.moveB, left: input.moveL, right: input.moveR, gust: dodge, leap: jump } : {};
     // The wheel has these keys now, and the walk must not hear them too; nor the kite and the hook, once she is let go.
     setIntent('jump', false); setIntent('dodge', false);
     takePress('kite'); takePress('hook');
