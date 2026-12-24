@@ -3,13 +3,11 @@
 import { eyeOf } from './playerEye.ts';
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { Outlines } from './Outlines.tsx';
 import * as THREE from 'three';
 // The boss's body light and each fireball's light mount with them: from the fixed light pool (render/lightPool.jsx).
 import { PooledLight } from './lightPool.tsx';
 import { useGameStore } from '../store/useGameStore.tsx';
-import { bossEmissiveIntensity, dragonEdge, OUTLINE } from './characterStyle.ts';
-import { TIERS } from './quality.ts';
+import { dragonEdge } from './characterStyle.ts';
 import { BOSS_CONFIG } from '../game/bossConfig.ts';
 import { bossTierStats, tierDamage } from '../game/bossTier.ts';
 import { dragonFoe } from '../fight/dragonFoe.ts';
@@ -20,7 +18,7 @@ import { LANDED_Y } from '../game/dragonFlight.ts';
 import { dragonStep, lavaAt } from '../game/dragonStep.ts';
 import { DragonFire, makeFire } from './DragonFire.tsx';
 import { worldDelta, isWorldFrozen, worldNow } from '../game/worldClock.ts';
-import { dragonCollapse } from '../game/slowMo.ts';
+import { dragonFalls } from '../game/slowMo.ts';
 import { windupRamp } from '../game/attackTelegraph.ts';
 import { DRAGON_HEARD_M, dragonVoice } from '../audio/dragonVoice.ts';
 import { lookbookDragonHold } from './lookbookState.ts';
@@ -41,25 +39,6 @@ import type { Point, Triple } from '../types/place.ts';
 // and step out -- it used to spawn instantly at the player's feet (undodgeable). Heavier than the mob
 // 380ms windup: it's a big AoE you must walk clear of. Tunable -> Kevin FEEL #50.
 const LAVA_WINDUP_MS = 750;
-
-// Dragon SILHOUETTE features (iter-172, the mob-distinctness treatment for the apex creature): static
-// bold-flat boxes in the dragon body-local frame (dragon faces +Z, head/eyes forward). Swept-back horns,
-// a tapering down-back tail, and a back-ridge of spine spikes — the cues that push the blocky winged
-// torso to read unmistakably as a DRAGON. Rendered with the torso material (flash/phase together) + the
-// boss outline. Static (no anim).
-const DRAGON_FEATURES: readonly { box: Triple; pos: Triple; rot: Triple }[] = [
-  // swept-back horns off the head top (head box at [0,1.4,1.8]; tilt back = negative rot.x)
-  { box: [0.22, 1.0, 0.22], pos: [-0.5, 2.3, 1.4], rot: [-0.5, 0, 0.18] },
-  { box: [0.22, 1.0, 0.22], pos: [0.5, 2.3, 1.4], rot: [-0.5, 0, -0.18] },
-  // tapering tail behind the torso (-Z), drooping down
-  { box: [0.8, 0.8, 1.8], pos: [0, 0.05, -2.7], rot: [0.28, 0, 0] },
-  { box: [0.45, 0.45, 1.7], pos: [0, -0.55, -4.05], rot: [0.5, 0, 0] },
-  // back-ridge spine spikes along the torso top (y top ~1.0)
-  { box: [0.16, 0.5, 0.34], pos: [0, 1.2, 1.2], rot: [0.35, 0, 0] },
-  { box: [0.18, 0.62, 0.34], pos: [0, 1.28, 0.4], rot: [0.18, 0, 0] },
-  { box: [0.18, 0.62, 0.34], pos: [0, 1.28, -0.4], rot: [0, 0, 0] },
-  { box: [0.16, 0.5, 0.34], pos: [0, 1.2, -1.2], rot: [-0.2, 0, 0] },
-];
 
 /** How far off its roar and its landing shake the camera. */
 const FELT_M = 48;
@@ -84,11 +63,8 @@ const DANGER = new THREE.Color(DECAL_COLOR);
 const HEAD_GLOW = new THREE.Color(BOSS_CONFIG.secondaryColor);
 const HIT_RED = new THREE.Color('#ef4444');
 
-// The stagger pose: head down, wings folded down.
+// The stagger pose: head down.
 const STAGGER_PITCH = 0.3;
-const STAGGER_WING_Z = 1.0;
-/** Where its left wing hangs when nothing moves it; the right mirrors it. */
-const REST_WING_Z = 0.2;
 // The head's emissive at rest (the declarative value) and at the strike of a windup.
 const HEAD_REST_GLOW = 0.6;
 const HEAD_TELL_GLOW = 3.0;
@@ -102,6 +78,8 @@ const isHeldTell = (hold: DragonHold): hold is HeldTell => (HELD_TELLS as readon
 const FIREBALL_MARK_OPACITY = 0.75;
 // The DEV log of fireball bursts the e2e reads keeps this many.
 const BURST_LOG = 8;
+/** Between two askings for its body, each of which already tries for half a minute (utils/askAgain.ts). */
+const ASKS_AGAIN_MS = 10_000;
 /** It circles once in view before its first fireball. */
 const ENTERS_MS = 2200;
 const finite = (y: number | null | undefined): y is number => Number.isFinite(y);
@@ -126,45 +104,22 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
     const { phases: tierPhases, health: fullHealth } = useMemo(() => bossTierStats(bossTier), [bossTier]);
     const meshRef = useRef<THREE.Group>(null);
     const headMatRef: HeadGlow = useRef(null);
-    // The box head's own material: the box and the authored body are both up while the body's shaders build.
-    const boxHeadMatRef = useRef<THREE.MeshStandardMaterial>(null);
     const { camera } = useThree();
 
-    // Inverted-hull contour outline gate (matches mob/prop pattern). The boss keeps its
-    // emissive telegraph + standard materials — the outline is purely additive ink.
-    const qualityTier = useGameStore(s => s.qualityTier);
-    const { charOutline } = TIERS[qualityTier];
-
-    // Premium visual animation and hit reaction refs
-    const leftWingRef = useRef<THREE.Mesh>(null);
-    const rightWingRef = useRef<THREE.Mesh>(null);
     const prevHealth = useRef(bossHealth);
     const flashTime = useRef(0);
-    // MEMBERSHIP STATE, not a ref. The flash is read DURING RENDER (isFlashing below), and a ref write
-    // schedules nothing -- so writing flashTime in an effect meant the hit's own render had already read
-    // the pre-effect 0, and useFrame decayed the timer back to zero within 180ms with no render in
-    // between. The flash reached the screen only when some unrelated setEffects call happened to
-    // re-render inside that window: coincidence-driven, never hit-driven. setState here runs on the rare
-    // membership transition, never per frame, so Game-Loop-Isolation holds: a boss hit is a rare event, not a
-    // per-frame one.
-    const [isFlashing, setIsFlashing] = useState(false);
-    // The authored dragon (render/dragonModel.js) replaces the box parts once it loads. Until then only
-    // its eyes are there in the dark; the box is for a load that failed.
+    // Until its body is here (render/dragonModel.ts) only its eyes are, in the dark. A download that will not come is asked for again.
     const [model, setModel] = useState(dragonModel);
-    const bodyReady = !!model;
-    const [failed, setFailed] = useState(false);
+    const [asked, askAgain] = useState(0);
     useEffect(() => {
         if (model) return undefined;
-        let live = true;
-        loadDragonModel().then((m) => { if (!live) return; if (m) setModel(m); else setFailed(true); });
-        return () => { live = false; };
-    }, [model]);
+        let timer: ReturnType<typeof setTimeout> | undefined, live = true;
+        void loadDragonModel().then((m) => { if (!live) return; if (m) setModel(m); else timer = setTimeout(() => askAgain((n) => n + 1), ASKS_AGAIN_MS); });
+        return () => { live = false; clearTimeout(timer); };
+    }, [model, asked]);
 
     useEffect(() => {
-        if (bossHealth < prevHealth.current) {
-            flashTime.current = 0.18; // Flash red for 180ms
-            setIsFlashing(true);
-        }
+        if (bossHealth < prevHealth.current) flashTime.current = 0.18; // red for 180 ms
         prevHealth.current = bossHealth;
     }, [bossHealth]);
 
@@ -298,18 +253,15 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
                 bossCombat.dyingAt = worldNow();
                 useGameStore.getState().playSpatialSound?.('death:dragon', bossPositionRef.current, 1, DRAGON_HEARD_M);
             }
-            const k = dragonCollapse(worldNow() - bossCombat.dyingAt);
+            const fall = dragonFalls(worldNow() - bossCombat.dyingAt);
             const [bx, by, bz] = bossPositionRef.current;
             const gy = useGameStore.getState().getMobGroundLevel?.(bx, bz);
-            // The authored body dies by its own clip (render/dragonPose.js), level and on the ground; the boxes tip over.
-            const lies = bodyReady ? LANDED_Y : 1.5;
-            const floor = finite(gy) ? gy + lies : by;
+            const floor = finite(gy) ? gy + LANDED_Y : by;
             const mesh = meshRef.current;
-            // It falls toward the ground below it, never up into the air.
-            mesh.position.set(bx, by - Math.max(0, by - floor) * k.fall, bz);
-            mesh.rotation.x = bodyReady ? leanRef.current.pitch * (1 - k.fall) : k.pitch;
-            mesh.rotation.z = leanRef.current.roll * (1 - k.fall);
-            poseWings(leftWingRef.current, rightWingRef.current, k.wingZ);
+            // It dies by its own clip (render/dragonPose.ts), level and on the ground: it falls toward what is below it, never up into the air.
+            mesh.position.set(bx, by - Math.max(0, by - floor) * fall, bz);
+            mesh.rotation.x = leanRef.current.pitch * (1 - fall);
+            mesh.rotation.z = leanRef.current.roll * (1 - fall);
             return;
         }
         bossCombat.dyingAt = 0;
@@ -342,7 +294,6 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
             const yaw = Math.atan2(camera.position.x - bx, camera.position.z - bz);
             meshRef.current.rotation.set(hold === 'staggered' ? STAGGER_PITCH : 0, yaw, 0);
             rec.move = null; rec.windupUntil = 0; rec.castUntil = 0;
-            poseWings(leftWingRef.current, rightWingRef.current, hold === 'staggered' ? STAGGER_WING_Z : REST_WING_Z);
             const toward = { x: bx + Math.sin(yaw) * HOLD_TARGET_M, z: bz + Math.cos(yaw) * HOLD_TARGET_M };
             const held: Decal | null = hold === 'lava' ? { shape: 'ring', x: toward.x, z: toward.z, radius: LAVA_RADIUS_M }
                 : isHeldTell(hold) ? decalFor({ move: hold, radius: tellRadius(hold),
@@ -356,8 +307,7 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
                 showDecal(null, 0, 0);
             }
             const ramp = held || hold === 'fireball' ? HOLD_RAMP : 0;
-            glowHead(headMatRef.current, isFlashing, ramp);
-            glowHead(boxHeadMatRef.current, isFlashing, ramp);
+            glowHead(headMatRef.current, flashTime.current > 0, ramp);
             return;
         }
 
@@ -462,8 +412,7 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
             else decal.mesh.material.opacity = decalOpacity(now, decal.until, decal.windupMs);
         }
         const ramp = rec.move ? windupRamp(now, rec.windupUntil || rec.castUntil, tellMs(rec)) : 0;
-        glowHead(headMatRef.current, isFlashing, ramp);
-        glowHead(boxHeadMatRef.current, isFlashing, ramp);
+        glowHead(headMatRef.current, flashTime.current > 0, ramp);
 
         // --- Step 3: High-Performance Visual Bullets Solver Loops ---
 
@@ -545,39 +494,16 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
             setEffects(prev => ({ ...prev, lavaZones: [...lavaZonesRef.current] }));
         }
 
-        // Damage hit visual flash timer decay. The transition OUT is a membership change too: without
-        // it the flash would latch on until the next hit re-rendered it.
-        if (flashTime.current > 0) {
-            flashTime.current -= delta;
-            if (flashTime.current <= 0) setIsFlashing(false);
-        }
-
-        // Animate Boss wings/tail mesh. A staggered or knocked-down dragon droops its head and folds its wings.
-        if (downed) {
-            meshRef.current.rotation.x = STAGGER_PITCH;
-            poseWings(leftWingRef.current, rightWingRef.current, STAGGER_WING_Z);
-            return;
-        }
-        // Premium wing flapping motion
-        const flapSpeed = bossPhase === 0 ? 5.5 : 2.5;
-        poseWings(leftWingRef.current, rightWingRef.current, 0.2 + Math.sin(state.clock.elapsedTime * flapSpeed) * 0.4);
+        if (flashTime.current > 0) flashTime.current -= delta;
+        // A staggered or knocked-down dragon droops its head.
+        if (downed) meshRef.current.rotation.x = STAGGER_PITCH;
     });
 
     if (!(bossActive || dying) || !bossPositionRef?.current) return null;
 
     const phase = tierPhases[bossPhase] ?? tierPhases[0]!;
 
-    // Satisfying damage indicator color values and majestic obsidian styling
-    const bodyColor = isFlashing ? "#ef4444" : "#111029"; // Hyper-obsidian deep indigo black — UNCHANGED
-    const bodyEmissive = isFlashing ? "#ef4444" : phase.color; // the phase colour; WHERE it lands is the fix
-    // B3/Q15: emissive by surface KIND, not one value flooding the armour. See characterStyle.js —
-    // plates get a sheen, membranes carry the phase colour. The old single `emissiveIntensityVal` put
-    // 0.8-2.2 on the torso and 40% of that on the wings, which is backwards: the surface light should
-    // pass through was dimmer than the surface it should only graze.
-    const plateEmissive = bossEmissiveIntensity('plate', bossPhase, isFlashing);
-    const membraneEmissive = bossEmissiveIntensity('membrane', bossPhase, isFlashing);
     const edgeColor = dragonEdge(bossPhase).color;
-    const eyeColor = isFlashing ? "#ffffff" : edgeColor;
 
     return (
         <group name="crafty:dragon-chunk">
@@ -593,91 +519,12 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
                         holdRamp={HOLD_RAMP}
                     />
                 )}
-                {!bodyReady && !failed && [-0.3, 0.3].map((x) => (
+                {!model && [-0.3, 0.3].map((x) => (
                     <mesh key={x} position={[x, 3.5, 3.1]}>
                         <sphereGeometry args={[0.11, 10, 8]} />
-                        <meshBasicMaterial color={eyeColor} toneMapped={false} />
+                        <meshBasicMaterial color={edgeColor} toneMapped={false} />
                     </mesh>
                 ))}
-                {!bodyReady && failed && (
-                    <>
-                    {/* Torso */}
-                    <mesh castShadow receiveShadow>
-                        <boxGeometry args={[3, 2, 4]} />
-                        <meshStandardMaterial
-                            roughness={0.15}
-                            metalness={0.9}
-                            color={bodyColor}
-                            emissive={bodyEmissive}
-                            emissiveIntensity={plateEmissive}
-                        />
-                        {charOutline && <Outlines thickness={OUTLINE.boss.thickness} color={OUTLINE.color} toneMapped={false} />}
-                    </mesh>
-                    {/* Neck & Head. Its glow is the interim tell (until the segmented dragon): it climbs toward the danger red
-                        as a windup closes (glowHead, written each frame), over the declarative rest value here. */}
-                    <mesh castShadow receiveShadow position={[0, 1.4, 1.8]}>
-                        <boxGeometry args={[1.4, 1.4, 2]} />
-                        <meshStandardMaterial
-                            ref={boxHeadMatRef}
-                            roughness={0.15}
-                            metalness={0.9}
-                            color={bodyColor}
-                            emissive={isFlashing ? "#ef4444" : BOSS_CONFIG.secondaryColor}
-                            emissiveIntensity={isFlashing ? 3.0 : HEAD_REST_GLOW}
-                        />
-                        {charOutline && <Outlines thickness={OUTLINE.boss.thickness} color={OUTLINE.color} toneMapped={false} />}
-                    </mesh>
-                    {/* Wings (Left / Right flapping) */}
-                    <mesh ref={leftWingRef} castShadow receiveShadow position={[-2.6, 0.8, 0]} rotation={[0, 0, 0.2]}>
-                        <boxGeometry args={[2.2, 0.15, 3]} />
-                        <meshStandardMaterial
-                            roughness={0.1}
-                            metalness={0.95}
-                            color={isFlashing ? "#ef4444" : BOSS_CONFIG.secondaryColor}
-                            emissive={isFlashing ? "#ef4444" : phase.color}
-                            emissiveIntensity={membraneEmissive}
-                            transparent
-                            opacity={0.85}
-                        />
-                    </mesh>
-                    <mesh ref={rightWingRef} castShadow receiveShadow position={[2.6, 0.8, 0]} rotation={[0, 0, -0.2]}>
-                        <boxGeometry args={[2.2, 0.15, 3]} />
-                        <meshStandardMaterial
-                            roughness={0.1}
-                            metalness={0.95}
-                            color={isFlashing ? "#ef4444" : BOSS_CONFIG.secondaryColor}
-                            emissive={isFlashing ? "#ef4444" : phase.color}
-                            emissiveIntensity={membraneEmissive}
-                            transparent
-                            opacity={0.85}
-                        />
-                    </mesh>
-                    {/* Glowing Eyes */}
-                    <mesh castShadow receiveShadow position={[-0.4, 1.7, 2.7]}>
-                        <sphereGeometry args={[0.22, 8, 8]} />
-                        <meshBasicMaterial color={eyeColor} toneMapped={false} />
-                    </mesh>
-                    <mesh castShadow receiveShadow position={[0.4, 1.7, 2.7]}>
-                        <sphereGeometry args={[0.22, 8, 8]} />
-                        <meshBasicMaterial color={eyeColor} toneMapped={false} />
-                    </mesh>
-                    {/* iter-172 dragon silhouette features (horns / tail / back-ridge) — torso material so
-                        they flash + phase-color with the body; the boss outline carries the silhouette. */}
-                    {DRAGON_FEATURES.map((f, i) => (
-                        <mesh key={`dragf-${i}`} castShadow receiveShadow position={f.pos} rotation={f.rot}>
-                            <boxGeometry args={f.box} />
-                            <meshStandardMaterial
-                                roughness={0.15}
-                                metalness={0.9}
-                                color={bodyColor}
-                                emissive={bodyEmissive}
-                                emissiveIntensity={plateEmissive}
-                            />
-                            {charOutline && <Outlines thickness={OUTLINE.boss.thickness} color={OUTLINE.color} toneMapped={false} />}
-                        </mesh>
-                    ))}
-                    </>
-                )}
                 <PooledLight color={phase.color} intensity={2.5} distance={15} />
             </group>
 
@@ -725,13 +572,6 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
         </group>
     );
 });
-
-/** Wings at `z` (left) and its mirror (right). */
-function poseWings(left: THREE.Object3D | null, right: THREE.Object3D | null, z: number) {
-    if (!left || !right) return;
-    left.rotation.z = z;
-    right.rotation.z = -z;
-}
 
 /** The head's glow `ramp` (0..1) of the way through a windup, toward the danger red; a hit's flash wins. An imperative
  *  write each frame, over the declarative rest value the head renders with. */
