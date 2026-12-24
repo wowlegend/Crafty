@@ -1,0 +1,17 @@
+ok   title (0 s played in 6 s) {} {"steps":15}
+ok   death (3 s played in 4 s) {"fellAt":[273,-115],"roseAt":[44,-77],"coinsLost":0,"mobs":4} {"steps":102,"falls":1,"metres":5}
+       9s fell: {"at":[272.5,94.9,-114.5],"health":"0/325","alive":false,"level":7,"coins":1470,"day":true,"night":3,"story":{"index":3},"missionHere":"mirror","goal":"mission.mirror.go.climb","local":[-3.5,8,-4.5],"record":{"turns":{"a":2,"b":0,"c":1,"d":2},"heard":false,"seen":false,"first":false,"hand":false,"power":false,"court":false,"keeper":false,"done":false},"foes":[],"panel":[]}
+ok   shrine (55 s played in 19 s) {"metres":28,"level":7} {"steps":1653,"swings":4,"casts":3,"dodges":3,"roars":1,"jumps":1,"metres":183}
+  ... bell, 45 s: 5436 steps, {"at":[161.7,30.9,57.5],"health":"295/325","alive":true,"level":7,"coins":1482,"day":true,"night":3,"story":{"index":3},"missionHere":"bell","goal":"mission.bell.go.warden","local":[0.5,0,-22.7],"record":{"tide":0,"heard":true,"seen":true,"low":true,"power":true,"tolled":true,"warden":false,"done":false},"foes":["moss_brute 5.2 m"],"panel":[]}
+ok   bell (1312 s played in 53 s) {"walked":181,"level":8,"picks":3,"falls":1} {"steps":3392,"swings":6,"casts":2,"jumps":8,"metres":442}
+       105s walked 181 m to the bell
+       1342s put away for 20 minutes in the Sunken Bell, and all stood as it was left
+STOP mirror (58 s played in 37 s) {} {"steps":1748,"swings":6,"casts":7,"dodges":2,"jumps":8,"metres":326}
+       1442s walked 168 m to the mirror
+::warning title=The robot stopped at "mirror" the first time (touch)::touch-jump at 1176,604 is covered by canvas.%0AError: touch-jump at 1176,604 is covered by canvas.%0A    at reach (<anonymous>:2936:10)%0A    at button (<anonymous>:3173:26)%0A    at Object.jump (<anonymous>:3222:18)%0A    at Object.walk (<anonymous>:4498:21)%0A    at async play (<anonymous>:6159:4)%0A    at async Object.play (<anonymous>:5657:17)%0A    at async Object.play (<anonymous>:9069:11)%0A    at async <anonymous>:381:23
+page.goto: net::ERR_HTTP_RESPONSE_CODE_FAILURE at http://127.0.0.1:35981/nothing.txt
+Call log:
+  - navigating to "http://127.0.0.1:35981/nothing.txt", waiting until "load"
+
+
+robot (touch, dice 947): 4 of 9 legs, 23 min of play in 1.4 min; stopped at the start
