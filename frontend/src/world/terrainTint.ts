@@ -1,17 +1,11 @@
-// terrainTint.ts: which terrain blocks take the per-biome tint. Six of ten biomes share one surface block, and the tint tells them apart; on stone,
-// ore, wood or what a player built it would be a cast of colour. The mask goes by the texture layer a face shows (world/materialGrammar.ts), so a face
-// takes the tint of the tile it draws: a snow block's underside shows stone and keeps stone's colour.
+// terrainTint.ts: which tiles take the biome's tint: the natural ground and the leaves, which tell apart the biomes that share a
+// surface block. On stone, ore, wood or what a player built it would be a cast of colour.
 import { BLOCK_ID, type BlockName } from './blockIds.ts';
 import { FACE_VARIANTS, variantLayer } from './materialGrammar.ts';
 
-/**
- * The natural SURFACE blocks a biome colours: its ground (grass, dirt, sand, snow) and its canopy (leaves —
- * a jungle and a taiga should not share one green). Everything else keeps its own colour.
- */
 const BIOME_TINTED_BLOCKS: readonly BlockName[] = ['grass', 'dirt', 'sand', 'snow', 'leaves'];
 
-/** Per-layer 0/1 mask, `layers` long (the texture-array depth). 1 = take the biome tint. A block's own layer is tinted
- *  when the block is; a face variant (a turf or snow lip over its body) when the block it belongs to is. */
+/** 1 for every layer that is tinted, else 0; a face's own tile goes by its block. */
 export function biomeTintMask(layers: number) {
   const out = new Float32Array(layers);
   const set = (layer: number) => { if (layer < layers) out[layer] = 1; };

@@ -19,7 +19,9 @@ interface Slot { places: number[]; first: number; parts: number; asked: number; 
 const slots = new Map<Leafy, Slot>();
 let from = { x: 0, y: 0, z: 0 };
 const free = Array.from({ length: TREES }, (_, i) => TREES - 1 - i);
-/** How much they get of the twigs they ask for. 2: all; 1: as few as can carry all their leaves; below that fewer and larger leaves too. */
+/** How much they get of the twigs they ask for. 2: all; 1: as few as can carry all their leaves; below that fewer and larger leaves too.
+ *  Not a longer list: all that a phone may ask for is over 3 MB more, and that many more twigs to look through in every frame. Not leaves on cards for the
+ *  trees that do not fit: which those are changes with every step, and a tree would swap its whole look. */
 let given = 2, frame = 0;
 const givenOf = (room: number, most: number, least: number) => (most <= room ? 2 : least <= room ? 1 + (room - least) / (most - least) : room / least);
 /** How much of a crown is in sight is told from so many of its twigs, and so not to the last one: that much of the card's list is given away. */

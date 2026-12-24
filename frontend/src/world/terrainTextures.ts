@@ -1,15 +1,13 @@
-// terrainTextures.ts: the pictures the painted blocks wear.
+// terrainTextures.ts: the pictures the painted blocks wear, made at first use and not at import, where they would hold the main
+// thread ahead of the land's worker instead of beside it.
 import { sharedVoxelTextures, type TileStack } from './proceduralTextures.ts';
 import { oreGlowTexture } from './oreGlow.ts';
 
-// The textures are baked on the first compile, not at import: a bake there would hold the main thread ahead of the terrain's worker
-// instead of running beside it.
 let baked: { voxelTextures: TileStack; oreGlowTex: TileStack } | null = null;
-/** The block texture array and the ore glow array, baked once on first use. */
+/** The blocks' tiles and the glow of their nuggets. */
 export function terrainTextures() {
     if (!baked) {
-        const voxelTextures = sharedVoxelTextures(); // the ONE block texture array (the far field averages the same one)
-        // The nuggets' glow, baked from the array's level 0 and mipped on its own.
+        const voxelTextures = sharedVoxelTextures();
         baked = { voxelTextures, oreGlowTex: oreGlowTexture(voxelTextures) };
     }
     return baked;
