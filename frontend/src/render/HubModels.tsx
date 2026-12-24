@@ -25,6 +25,7 @@ import { hearthGlowRef } from './hearthGlow.ts';
 import { grow } from './villageGreen.ts';
 import { buildVillage, drawFor, villageColumns, villageRoofs, villageSolids, WALL_FOOT_M, WALL_TOP_M, type Models } from './villageGeometry.ts';
 import { me } from '../net/players.ts';
+import { meetVillage, villageRank } from './firstVillage.ts';
 import { markShadowWorldChanged } from './shadowSchedule.ts';
 
 const FILES = import.meta.glob<string>('./models/building-*.glb', { query: '?url', import: 'default', eager: true });
@@ -41,12 +42,12 @@ const FAR_M = 150;
 const ground = (x: number, z: number) => surfaceBlockAt(x - 0.5, z - 0.5).groundY + 0.45;
 
 /** Every kind's meshes, a prop under its own name; a file that failed is left out. */
-export async function loadVillageModels(load: (url: string) => ReturnType<typeof loadPlace> = loadPlace): Promise<Models> {
+export async function loadVillageModels(load: (url: string) => ReturnType<typeof loadPlace> = (url) => loadPlace(url, null, villageRank())): Promise<Models> {
   const out: Models = {};
   await Promise.all(Object.entries(BUILDING_MODEL_URLS).map(async ([kind, url]) => {
     try {
       const parts = await load(url);
-      await turn();
+      await turn(villageRank());
       if (kind === 'props') for (const [name, g] of Object.entries(parts)) out[name] = { near: g && grow(name, g) };
       else if (kind !== 'chest') out[kind] = { ...parts, near: parts.near && grow(kind, parts.near) }; // render/Chests.tsx has its own
     } catch (err) {
@@ -55,6 +56,10 @@ export async function loadVillageModels(load: (url: string) => ReturnType<typeof
   }));
   return out;
 }
+
+/** For the first to mount, who wakes at home: begun with this module, while the land is being made. */
+let early = villageRank() && loadVillageModels();
+const villageModels = () => { const one = early || loadVillageModels(); early = undefined; return one; };
 
 // The fire's sheets of flame about its middle: [x, z, metres across, metres high, how bright].
 const FLAMES = [[0, 0, 1.7, 2.2, 0.9], [0.26, 0.14, 1.15, 1.45, 0.75], [-0.28, 0.1, 1.1, 1.55, 0.75], [0.04, -0.3, 1.2, 1.35, 0.7], [-0.1, 0.3, 0.95, 1.05, 0.7], [0.36, -0.12, 0.8, 0.95, 0.65]];
@@ -112,7 +117,7 @@ const villageParts = (v: Laid) => [v.about, v.floor, v.far, ...v.houses.map(({ g
 
 /** `index`: the ground as monsters read it (world/groundIndex.ts). */
 type Village = Laid & { tower?: THREE.BufferGeometry; roofs: THREE.BufferGeometry | null };
-export default function HubModels({ index, load = loadVillageModels }: { index?: Pick<ReturnType<typeof createGroundIndex>, 'setWalls'> | null; load?: () => Promise<Models> }) {
+export default function HubModels({ index, load = villageModels }: { index?: Pick<ReturnType<typeof createGroundIndex>, 'setWalls'> | null; load?: () => Promise<Models> }) {
   const [village, setVillage] = useState<Village | null>(null);
   const [ways, setWays] = useState<THREE.BufferGeometry | null>(null);
   const { world, rapier } = useRapier();
@@ -121,10 +126,10 @@ export default function HubModels({ index, load = loadVillageModels }: { index?:
   useEffect(() => {
     let live = true;
     load().then(async (models) => {
-      const v = await buildVillage(models, ground, PAD_TOP, turn);
-      await turn();
+      const v = await buildVillage(models, ground, PAD_TOP, () => turn(villageRank()));
+      await turn(villageRank());
       const roofs = villageRoofs(models, ground, PAD_TOP);
-      await turn();
+      await turn(villageRank());
       if (!live) return;
       setVillage({ ...v, tower: models.watchtower?.solid, roofs });
       markShadowWorldChanged();
@@ -168,6 +173,7 @@ export default function HubModels({ index, load = loadVillageModels }: { index?:
   useEffect(() => () => { paint.dispose(); stands.dispose(); }, [paint, stands]);
   useFrame(({ camera }) => {
     if (!near.current || !far.current) return;
+    meetVillage(near.current);
     const away = Math.hypot(camera.position.x, camera.position.z) > FAR_M;
     near.current.visible = !away;
     far.current.visible = away;

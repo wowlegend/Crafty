@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { modelReader, numbersOf, readModel } from './readModel.ts';
 import { askAgain } from '../utils/askAgain.ts';
-import { turn } from '../utils/turns.ts';
+import { turn, type Rank } from '../utils/turns.ts';
 
 /** What a whole step of `_LOC` is, metres (scripts/art/placekit.py LAID_M). */
 const LAID_M = 16;
@@ -16,13 +16,13 @@ export const placeLoader = modelReader;
  *   wind, when it glows); in the village also loc, where each vertex lies on its photograph. The mesh named `solid` has positions alone: what the player bumps into.
  */
 export type Place = Partial<Record<string, THREE.BufferGeometry>>;
-export async function loadPlace(url: string, load: (url: string) => Promise<{ scene: THREE.Object3D }> = (u) => askAgain(() => readModel(u))): Promise<Place> {
-  const { scene } = await load(url);
+export async function loadPlace(url: string, load?: ((url: string) => Promise<{ scene: THREE.Object3D }>) | null, rank?: Rank): Promise<Place> {
+  const { scene } = await (load ? load(url) : askAgain(() => readModel(url, undefined, rank)));
   scene.updateMatrixWorld(true);
   const out: Place = {}, meshes: THREE.Mesh[] = [];
   scene.traverse((o) => { if (o.isMesh) meshes.push(o as THREE.Mesh); });
   for (const mesh of meshes) {
-    await turn();
+    await turn(rank);
     const src = mesh.geometry, g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(numbersOf(src.getAttribute('position'), 3), 3).applyMatrix4(mesh.matrixWorld));
     g.setIndex(new THREE.BufferAttribute(src.index!.array.slice(), 1));

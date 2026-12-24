@@ -15,6 +15,8 @@ export const CUTS: readonly { from: number; to: number; line: Line }[] = [
 ];
 /** Not begun this long after the press, ms: the game films it itself, as it does where no browser can play it. */
 const LATE_MS = 4000;
+/** On a slow line it is still on its way by then, and what the game would film it with is larger: so long it is waited for. */
+const SLOW_MS = 12_000;
 /** A line that brings no more of it for so long: the picture that stands is its last. */
 const STUCK_MS = 2500;
 
@@ -46,7 +48,8 @@ export function playRecorded(loud: boolean) {
   if (!el || !files.length || recorded() !== 'none') return;
   fetchFilm();
   go(el.readyState >= 3 ? 'rolling' : 'plays'); // there already, it needs no word of its own, which would stand in line behind the page's work
-  late = setTimeout(() => { if (el.currentTime > 0) filmRolls(); else if (recordingRuns()) go('missing'); }, LATE_MS);
+  const missed = (coming: boolean) => { if (el.currentTime > 0) filmRolls(); else if (coming) late = setTimeout(missed, SLOW_MS - LATE_MS, false); else if (recordingRuns()) go('missing'); };
+  late = setTimeout(() => missed(el.networkState === el.NETWORK_LOADING), LATE_MS);
   el.muted = !loud;
   play(el);
 }

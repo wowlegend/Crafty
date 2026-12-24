@@ -28,6 +28,7 @@ import { Crowd } from './crowd.ts';
 import { pointsShare } from './points.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { AmbientLightNode } from './ambientLight.ts';
+import { isHouse, villageToCome } from './firstVillage.ts';
 import { stageDraws, untilBuilt, type StagedRenderer } from './stagedDraws.ts';
 import { realDelta } from '../game/worldClock.ts';
 import { markShadowWorldChanged } from './shadowSchedule.ts';
@@ -509,11 +510,12 @@ export function NodePostFX({ sunMesh = null, withGodRays = false, withAmbient = 
   return <NodePostChain key={`${sun ? sun.uuid : 'no-shafts'}${withAmbient ? '-ambient' : ''}`} sun={sun} withAmbient={withAmbient} budgetDpr={budgetDpr} />;
 }
 
-/** What the first picture waits for, by name: the land and what is over and under it, and the player's hands,
+/** What the first picture waits for, by name: the land and what is over and under it, the houses at home, and the player's hands,
  *  though not the block in one: that is two programs of its own. All else joins in the frames after
  *  it. Asked for with the rest, on a cold card these stood in line behind the grass and every lantern: twice the wait. */
 const FIRST = new Set(['sky', 'sunlight', 'land', 'water', 'far-land', 'far-land-edge', 'far-trees', 'forest', 'viewmodel']);
 function comesFirst(object: object) {
+  if (isHouse(object)) return true;
   for (let o: THREE.Object3D | null = object as THREE.Object3D; o; o = o.parent) if (FIRST.has(o.name)) return true; else if (o.name === 'held-block') return false;
   return false;
 }
@@ -534,6 +536,9 @@ function quadMaterials({ temporal, ambient, bloom: glow, shafts, world, pipeline
   return found;
 }
 
+const scheduler = (globalThis as { scheduler?: { postTask?(run: () => void, how: { priority: 'background' }): Promise<void> } }).scheduler;
+const whenNothingWaits = (run: () => void) => { if (scheduler?.postTask) void scheduler.postTask(run, { priority: 'background' }); else setTimeout(run, 0); };
+
 type StagedChain = PostChain & { pipeline: RenderPipeline; stage: ReturnType<typeof stageDraws> | null; built: (() => boolean) | null; gone: boolean; again: boolean; warmed: boolean; stood: number };
 /** Builds some of what the picture waits for, and goes on between frames until nothing does. */
 function warm(chain: StagedChain, gl: WebGPURenderer) {
@@ -547,16 +552,17 @@ function warm(chain: StagedChain, gl: WebGPURenderer) {
   chain.warmed = true;
   const left = stage.waiting().size > 0;
   markShadowWorldChanged(); // a shadow map draws nothing it is not due to, and this frame's drew nothing at all
-  if (!useGameStore.getState().worldDrawn && chain.stood > STANDS && built()) { useGameStore.setState({ worldDrawn: true }); stage.play(late(chain)); return; }
+  if (!useGameStore.getState().worldDrawn && chain.stood > STANDS && built() && !villageToCome()) { useGameStore.setState({ worldDrawn: true }); stage.play(late(chain)); return; }
   if (!left || chain.again) return;
   chain.again = true;
-  setTimeout(() => {
+  // Behind all else that waits for the page: what the picture is made of comes in many short steps, and each stood behind one of these.
+  whenNothingWaits(() => {
     chain.again = false;
     const { worldDrawn, titleCovering } = useGameStore.getState();
     if (worldDrawn && !titleCovering) return;
     (gl as unknown as { _nodes: { nodeFrame: { update(): void } } })._nodes.nodeFrame.update(); // a pass draws once for each of these
     warm(chain, gl);
-  }, 0);
+  });
 }
 
 /** Seconds the glow takes to come in. The first picture does not wait for its six programs, a quarter of what it used to. */

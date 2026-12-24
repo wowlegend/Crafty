@@ -12,10 +12,12 @@ const HOME_M = 200;
 /** Files under way at once: what the land asks for meanwhile goes before them. */
 const LANES = 3;
 
-/** What a player who wakes at `at`, or a new one, sees first. */
-export function firstFiles(at: { x: number; z: number } | null | undefined, hero: number): string[] {
-  const home = !at || Math.hypot(at.x - HUB_FIRE.x, at.z - HUB_FIRE.z) < HOME_M;
-  return [...(home ? [...Object.values(VILLAGE), ...Object.values(HUB_NPC_MODEL_URLS)] : []), HERO[`./models/hero-${HEROES[hero]!.id}.glb`]!];
+type At = { x: number; z: number } | null | undefined;
+/** Whether a player who wakes at `at`, or a new one, has the village before them. */
+export const wakesAtHome = (at: At) => !at || Math.hypot(at.x - HUB_FIRE.x, at.z - HUB_FIRE.z) < HOME_M;
+/** What they see first. */
+export function firstFiles(at: At, hero: number): string[] {
+  return [...(wakesAtHome(at) ? [...Object.values(VILLAGE), ...Object.values(HUB_NPC_MODEL_URLS)] : []), HERO[`./models/hero-${HEROES[hero]!.id}.glb`]!];
 }
 
 /** What is on its way, by its file, until whoever draws it takes it: asked for twice, Safari would bring it twice. */
