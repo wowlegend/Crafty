@@ -430,10 +430,11 @@ export function makeRift(deps: MissionDeps<GameState>) {
     /** Every drawn frame, before anything else in it has looked at where the player is. */
     frame(stage: Stage) {
       if (!!getState().riftChoosing !== offers.length > 0) setState({ riftChoosing: offers.length > 0 });
-      if (!site() || !kit.near(me(), 90)) return;
+      if (!site()) return;
+      if (record().run) dropThrown(); // also for a friend who is up there while the host is not
+      if (!kit.near(me(), 90)) return;
       stepRide(stage);
       const p = me();
-      dropThrown();
       stepVents(p);
       const b = boons();
       if (b && record().run?.phase === 'fight' && upThere(p)) powers.step(b, p);

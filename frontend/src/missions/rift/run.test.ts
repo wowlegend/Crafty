@@ -134,3 +134,15 @@ it('gives a power to whoever runs into its stone, and none to one who runs on as
   through();
   expect([run.offers().length, Object.keys(run.view()!.boons).length]).toEqual([0, 1]);
 });
+
+it('fells whoever a friend throws off the edge while the host is at home, so that the wave can end', () => {
+  const felled: unknown[] = [];
+  GameMethods.damageMob = ((e: unknown) => { felled.push(e); return null; }) as never;
+  useGameStore.setState({ playerPosition: { x: 0, y: 30, z: 500 } } as never);
+  setFriends([{ id: 2, self: false, x: 3, y: 99.8, z: 8, alive: true }]);
+  act('missions.rift.wake', null, { id: 2, x: 3, y: 99.8, z: 8 });
+  pass(3000);
+  mobs[0].position = { x: 31, y: 97, z: 0 };
+  run.frame(stage);
+  expect(felled).toEqual([mobs[0].id]);
+});
