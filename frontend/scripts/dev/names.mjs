@@ -11,14 +11,15 @@
  *
  *   node scripts/dev/names.mjs                  set this clone's name
  *   node scripts/dev/names.mjs --check          the commit about to be made carries it (.githooks/pre-commit)
- *   node scripts/dev/names.mjs --message <file> take a tool's lines out of a message, and say what made it (.githooks/commit-msg)
+ *   node scripts/dev/names.mjs --message <file> <kind>   take a tool's lines out of a message, and say what made it, but for one that
+ *                                               is there already and is amended, picked or rebased (.githooks/prepare-commit-msg)
  */
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { deflateSync } from 'node:zlib';
-import { git, tryGit } from '../ci/_gh.mjs';
+import { git, tryGit, wholeHistory } from '../ci/_gh.mjs';
 
 export const NAME = 'wowlegend';
 export const EMAIL = '36414223+wowlegend@users.noreply.github.com';
@@ -82,6 +83,7 @@ function store(text, objects) {
  *  was put right (24 Dec 2026) comes out on the main there is now. */
 export function putRight(sha, base = 'origin/main') {
   const head = git('rev-parse', sha), to = new Map();
+  wholeHistory('main', head); // in half of one, main's own old commits count as the branch's
   const shas = git('rev-list', '--topo-order', '--reverse', head, '--not', base).split('\n').filter(Boolean);
   const objects = git('rev-parse', '--path-format=absolute', '--git-path', 'objects');
   read(shas).forEach((was, i) => {
@@ -99,8 +101,13 @@ export function setNames() {
 }
 
 if (import.meta.main) {
-  const [how, file] = process.argv.slice(2);
-  if (how === '--message') writeFileSync(file, marked(clean(readFileSync(file, 'utf8'))));
+  const [how, file, kind] = process.argv.slice(2);
+  // With no kind it is empty yet: somebody writes it in an editor, and leaves it empty to stop.
+  if (how === '--message') {
+    if (!kind || kind === 'template') process.exit();
+    const text = clean(readFileSync(file, 'utf8')), there = kind === 'commit' || tryGit('rev-parse', '-q', '--verify', 'CHERRY_PICK_HEAD');
+    writeFileSync(file, there ? text : marked(text));
+  }
   else if (setNames() && how === '--check') {
     // Asked after the name was set: what a shell exports wins over it.
     const wrong = ['GIT_AUTHOR_IDENT', 'GIT_COMMITTER_IDENT'].map((v) => git('var', v)).find((v) => !v.startsWith(`${OURS} `));

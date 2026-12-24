@@ -6,7 +6,8 @@ import type { Mob } from '../ecs/entity.ts';
 import { GameMethods } from '../GameMethods.ts';
 import { playerFight, type Books } from '../fight/playerFight.ts';
 import type { Move } from '../fight/types.ts';
-import { blowLands, feetOf } from '../combat/blowPath.ts';
+import { blowLands, feetOf, lineOpen } from '../combat/blowPath.ts';
+import { EYE_HEIGHT_M } from '../combat/swingOrigin.ts';
 import { bossCombat } from '../game/bossCombat.ts';
 import { net } from '../net/role.ts';
 import type { Point } from '../types/place.ts';
@@ -59,6 +60,7 @@ export function damageBy(body: RefObject<RapierRigidBody | null>, wallAt: Stance
       return e.health > 0 && e.health <= e.maxHealth * 0.4 && e.health <= getWeaponBaseDamage(st.equipment?.weapon, st.weaponTemper) * share * m.might;
     },
     reaches: (e, from) => blowLands(useGameStore.getState().getMobFloor, from, from.y, e.position, feetOf(e)),
+    sees: (e, from) => lineOpen(useGameStore.getState().getMobFloor, from.x, from.y + 0.95 + EYE_HEIGHT_M, from.z, e.position.x, feetOf(e) + 1.5, e.position.z),
     toward(from, way, wide) {
       let yaw: number | null = null, least = Infinity;
       const tried = (p: Point, r: number) => {

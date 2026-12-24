@@ -19,7 +19,12 @@ export function sureWorker(make: () => Worker, tell = true): Worker {
     };
     worker.onerror = (e) => {
       const wait = silent ? WAITS_MS[lost++] : undefined;
-      if (wait === undefined) { out.dispatchEvent(new Event('error')); return; }
+      if (wait === undefined) {
+        const gone = new Event('error') as ErrorEvent;
+        out.onerror?.(gone);
+        out.dispatchEvent(gone);
+        return;
+      }
       e.preventDefault?.();
       worker.terminate();
       again = setTimeout(() => { start(); for (const m of said) worker.postMessage(m); }, wait);

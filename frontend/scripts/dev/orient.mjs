@@ -2,7 +2,8 @@
 /**
  * ORIENT. What a session needs before its first edit, read live in a few seconds.
  *
- *   npm run orient                          main, what is live, main's health, the open PRs, the open work in numbers
+ *   npm run orient                          main, what is live, main's health, what nobody has read yet, the libraries' known
+ *                                           faults, the open PRs, the open work in numbers
  *   npm run orient -- --registry            open work by area, and every HIGH row
  *   npm run orient -- --registry <word>     the open rows of that area, or whose id or title holds the word
  *
@@ -14,6 +15,8 @@ import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { ask } from '../ci/known-faults.mjs';
+import { unread } from './read.mjs';
 import { setNames } from './names.mjs';
 
 setNames();
@@ -22,6 +25,8 @@ const ROOT = resolve(HERE, '../../..');
 const REPO = 'repos/wowlegend/Crafty';
 const SEVERITY = ['HIGH', 'MED', 'LOW'];
 const LABELS = /^(land|land:.*|broke-main)$/;
+/** New lines of the game that nobody but their author has read: past this many a batch is due. */
+const READ_AT = 3000;
 const exec = promisify(execFile);
 const short = (sha) => sha.slice(0, 10);
 
@@ -69,6 +74,12 @@ export async function report() {
       return `${short(sha)}, checks ${await ciOk(sha)}${behind ? '; this branch does not have it: git fetch, then merge origin/main' : ''}`;
     }),
     line('landing', async () => (await out(process.execPath, [join(HERE, 'land.mjs'), 'status'])).split('\n').map((l) => l.replace(/^landing\s+/, '').trim())),
+    line('unread', async () => {
+      await git('fetch', '--quiet', 'origin', 'main');
+      const u = unread();
+      return `${u.lines} new lines of ${u.landings} landings since ${short(u.from)}${u.lines > READ_AT ? ': DUE, run the skill read-landings' : ' (npm run read)'}`;
+    }),
+    line('libraries', async () => ask().text),
     line('open PRs', async () => Promise.all((await api('pulls?state=open&per_page=50')).map(async (p) => {
       const labels = p.labels.map((l) => l.name).filter((n) => LABELS.test(n));
       return `#${p.number} ${p.title} [${[...labels, `ci ${await ciOk(p.head.sha)}`].join(', ')}]`;

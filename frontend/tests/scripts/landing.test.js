@@ -114,6 +114,32 @@ describe('the guard', () => {
     expect(history('new', before)).toEqual({ since: null });
     expect(verdicts([{ suites: [{ file: 'a', specs: [{ ok: true }], suites: [{ specs: [{ ok: false }] }] }] }]).get('a')).toBe(false);
   });
+  it('calls no break old whose landing was taken back since, or that nobody judged, and no crash that was a moved expectation', () => {
+    const run = (sha, ok, description, crashed) => ({ sha, ran: new Map([['a', ok]]), crashed: new Set(crashed ? ['a'] : []), verdict: { state: 'failure', description } });
+    const good = run('good', true, ''), all = 'b-long-one, '.repeat(12);
+    const holds = (id) => (id === 'mended' ? 'mended-whole' : null);
+    const crash = (...before) => history('a', [...before, good], true, holds);
+    // Taken back: named, one of more than a status can name, met again before that, or sound on a later main.
+    for (const said of ['#1 broke the game, reverted in mended (b, a)', `#1 broke the game, reverted in mended (${all}`.slice(0, 138), '#1 broke the game, not reverted, main is past it at mended (a)']) {
+      expect(crash(run('b', false, said, true)), said).toEqual({ since: 'mended-whole', gone: { since: 'good' } });
+      expect(crash(run('c', false, 'the game still cannot be played: a', true), run('b', false, said, true)), said).toEqual({ since: 'mended-whole', gone: { since: 'good' } });
+      expect(crash(run('b', false, said.replace('mended', 'later'), true)), said).toEqual({ old: true });
+    }
+    // What was red before that landing too is still that.
+    const moved = run('b', false, '#1 broke a: fix the game or the spec');
+    expect(history('a', [run('c', false, '#2 broke the game, reverted in mended (a)', true), moved, good], false, holds)).toEqual({ since: 'mended-whole', gone: { old: true } });
+    expect(crash(moved)).toEqual({ since: 'b', known: true });
+    expect(history('a', [moved, good])).toEqual({ old: true });
+    for (const said of [`not every spec was judged (31 of 40 pieces reported): ${all}`, `broke the game, and no landing to look in: ${all}`, `#1 broke ${all}`]) expect(crash(run('b', false, said.slice(0, 138), true)), said).toEqual({ since: 'good' });
+  });
+  it('asks about a crash by the test that crashed, and takes no other failure for it', () => {
+    const spec = (title, message) => ({ ok: false, title, tests: [{ results: [{ errors: [{ message }] }] }] });
+    const report = (...specs) => ({ suites: [{ file: 'a', specs }] });
+    const both = report(spec('counts', 'expect(9).toBe(8)'), spec('plays', 'pageerror: boom'));
+    expect(failedSpecs([both])[0].first).toBe('plays');
+    expect(broke(['a'], both, new Set(['a']))).toEqual(['a']);
+    expect(broke(['a'], report(spec('plays', 'expect(9).toBe(8)')), new Set(['a']))).toEqual([]);
+  });
   it('reverts for a game that cannot be played, never for a moved expectation', () => {
     expect(unplayable('pageerror: x is not defined')).toBe(true);
     expect(unplayable('SETUP: the world never built (isSpawnChunkLoaded) within 90000 ms')).toBe(true);
@@ -123,7 +149,7 @@ describe('the guard', () => {
     const old = [{ file: 'panels.spec.js', errors: 'expect(9).toBe(8)' }, { file: 'missions.spec.js', errors: 'pageerror: boom' }];
     const said = summary(['#2 broke fight: fix the game or the spec'], old);
     expect(said).toMatch(/^the game still cannot be played: missions; #2 broke fight.*still failing: panels$/);
-    expect([said, summary([], old.slice(0, 1)), '#1 broke the game (missions), not reverted: it is red', '#1 broke the game, not reverted yet (missions): main kept moving'].map(playable)).toEqual([false, true, false, false]);
+    expect([said, summary([], old.slice(0, 1)), '#1 broke the game (missions), not reverted: it is red', '#1 broke the game, not reverted yet (missions): main kept moving', '#1 broke the game, reverted in 1234567890 (missions)'].map(playable)).toEqual([false, true, false, false, false]);
     const before = [{ sha: 'b', ran: new Map([['missions.spec.js', false]]), verdict: { state: 'failure', description: said } }];
     expect(history('missions.spec.js', before)).toEqual({ old: true });
   });

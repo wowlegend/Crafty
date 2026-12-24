@@ -243,7 +243,7 @@ export interface Ally extends Body, Partial<Omit<Mob, keyof Body>> {}
 
 /** What one step of a pickup came to: `expired` is banked from out of reach, `landed` the one step it came down in. */
 export interface Stepped { collected: boolean; expired?: boolean; landed?: boolean }
-export type DropStep = (drop: LootDrop, delta: number, ctx: { playerPos: Point; groundYAt: (x: number, z: number, y: number) => number | null }) => Stepped;
+export type DropStep = (drop: LootDrop, delta: number, ctx: { playerPos: Point; groundYAt: (x: number, z: number, y: number) => number | null; /** Whether a house stands there at that height, which no ground tells of. */ wallAt?: (x: number, z: number, y: number) => boolean }) => Stepped;
 
 /** What lies on the ground or hangs over it to be picked up; game/xpOrbStepper.ts moves it. */
 type Pickup = {

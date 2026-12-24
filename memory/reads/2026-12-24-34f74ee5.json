@@ -1,0 +1,21 @@
+{
+  "to": "34f74ee539e213a2caa66c8cb791bd64c3eaef35",
+  "readers": 5,
+  "minutes": 12,
+  "found": 22,
+  "real": 22,
+  "fixed": 22,
+  "left": [
+    "a worker whose script is lost for over half a minute is not asked for again by the far trees, the water maps and the mended gold: memory/registry.jsonl, REVIEW:1224:lost-worker"
+  ],
+  "notRead": [
+    "src/render/trees/growTree.ts",
+    "src/render/trees/treeModels.worker.ts",
+    "the shader that packs pictures past its start",
+    "frontend/scripts/visual, perf, art and lab",
+    "frontend/tests"
+  ],
+  "from": "b0d46d537d3fb8bca26dfbbfe99938c402ffd445",
+  "tree": "9fe55ee2b6a90d3e8916cee010a78cd47ec259af",
+  "at": "2026-12-24T02:54:16.652Z"
+}

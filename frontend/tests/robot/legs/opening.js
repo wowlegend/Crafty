@@ -45,8 +45,10 @@ export const firstFight = {
       await p.seconds(1);
     }
     if (S().crates.opened < 1) p.fail('the first fight ended with no crate opened');
+    const dug = S().worldBlocks.size;
     await p.play();
-    return { weapon: S().equipment.weapon };
+    if (S().worldBlocks.size > dug) p.fail('the press that went back to play dug the ground');
+    return { weapon: S().equipment.weapon, dug };
   },
 };
 
@@ -135,19 +137,21 @@ export const nightAtHearth = (name, want) => ({
     await p.talkTo(want === 'dawn' ? 'healer' : 'merchant', () => S().questSpine.accepted, `the ${want} errand`);
     await p.close();
     const nights = S().nightCount;
-    let low = 1;
-    // Asked for with the night half gone, it may be the next one's.
+    let low = 1, lost = 0;
+    // Asked for with the night half gone, it may be the next one's; and a night the fire went out in is tried again, as anyone would.
     for (let left = S().isDay ? 1 : 2; left > 0 && !S().questSpine.done; left--) {
+      low = 1;
       await p.fight({ home: HEARTH, limit: 700, done: () => !S().isDay }); // what is left of the day, by the fire
       if (S().isDay) p.fail('no night came in 700 s');
       await p.fight({ home: HEARTH, m: 24, limit: 700, done: () => { low = Math.min(low, S().hearthFlame ?? 1); return S().isDay; } });
       if (!S().isDay) p.fail('no dawn came in 700 s');
       await p.seconds(2);
+      if (!S().questSpine.done && low <= 0 && ++lost < 3) { p.log(`the fire went out in night ${S().nightCount}`); left += 1; }
     }
-    if (!S().questSpine.done) p.fail(`dawn came and the ${want} errand is not met`);
+    if (!S().questSpine.done) p.fail(`dawn came and the ${want} errand is not met; the fire went out in ${lost} nights`);
     await p.talkTo(want === 'dawn' ? 'healer' : 'merchant', () => !S().questSpine.accepted, 'handing it in');
     await p.close();
-    return { night: nights + 1, level: S().level, flameLow: +low.toFixed(2), lit: S().hearthLit };
+    return { night: nights + 1, level: S().level, flameLow: +low.toFixed(2), lit: S().hearthLit, lost };
   },
 });
 
