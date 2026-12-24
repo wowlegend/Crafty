@@ -2,16 +2,21 @@
 // stage carries them (ride.js). One body for this browser's own player, a plain record moved every frame and never in the
 // store or the squad, so nothing that ends a squad creature can end it. missions/missions.js installs it.
 import { GameMethods } from '../GameMethods.ts';
+import { reshaped } from '../powers/form.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import type { GameState } from '../store/gameState.ts';
 import type { Line } from '../i18n/i18n.ts';
 import { mobsQuery } from '../ecs/world.ts';
+import type { Mob } from '../ecs/entity.ts';
+import { isSpared } from '../game/spare.ts';
+import { readSnareState } from '../game/snareChannel.ts';
 import { bossTargets, ON_THE_GROUND } from '../game/bossCombat.js';
 import { groundForMover } from '../game/mobFloor.ts';
-import { APART_M } from '../game/beside.ts';
+import { APART_M, besidePlayer } from '../game/beside.ts';
 import { blowLands, feetOf } from '../combat/blowPath.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { me } from '../net/players.ts';
+import { cm, tellsWay } from '../net/ways.ts';
 import { EYE_HEIGHT_M } from '../combat/swingOrigin.ts';
 import { STAGES, stageOf, type Howler, type Stage } from './pup.ts';
 import { dismount, mount, riding } from './ride.ts';
@@ -43,7 +48,8 @@ const FIGHT_M = 15; // a foe this near the player is one it goes for
 const LOST_M = 42;
 const STUCK_MS = 2500;
 const STOREY_M = 4; // beside its player and this far over or under them, it is on another floor
-const PET_M = 3;
+const PET_M = 3, UNDERFOOT_M = 1;
+const SET_DOWN = [NEAR, 1.4]; // where it is set down by its player: in reach of their hand
 const FEET = 0.9 + EYE_HEIGHT_M; // the eye over the feet of a player on foot
 
 /** Its body: `next` the age it is about to be seen to reach, feet at (x, y, z), `yaw` its heading (0 looks down +z, as the models do), and the stamps its clips read. */
@@ -65,12 +71,10 @@ export function playerFeet(): Feet {
 }
 const floorAt = (s: PetGame, x: number, z: number, feet: number): number => groundForMover(s.getMobFloor, s.getMobGroundLevel, x, z, feet, true) ?? NaN;
 
-/** Stand it behind its player on the floor they stand on, `level`; where that spot is a wall or another floor, at their feet. */
-function placeBy(s: PetGame, p: Feet, level: number, behind = 3) {
-  const a = pet.yaw + Math.PI;
-  const x = p.x + Math.sin(a) * behind, z = p.z + Math.cos(a) * behind;
-  const y = floorAt(s, x, z, level);
-  if (!Number.isFinite(y) || Math.abs(y - level) >= STOREY_M) { pet.x = p.x; pet.y = level; pet.z = p.z; } else { pet.x = x; pet.y = y; pet.z = z; }
+/** Stand it beside its player on the floor they stand on, `level`, and at their feet where there is no room. */
+function placeBy(s: PetGame, p: Feet, level: number) {
+  const feet = { x: p.x, y: level, z: p.z }, at = besidePlayer(s.getMobFloor, feet, pet.yaw + Math.PI, SET_DOWN) ?? feet;
+  pet.x = at.x; pet.y = at.y; pet.z = at.z;
   pet.placed = true;
   pet.freeAt = pet.withAt = worldNow();
 }
@@ -78,6 +82,9 @@ function placeBy(s: PetGame, p: Feet, level: number, behind = 3) {
 /** Whether its bite gets to this one: near it up and down, with no wall or floor between. */
 const inBite = (s: PetGame, e: Foe) => Math.abs(e.position.y - 0.5 - pet.y) <= 2.5 + (e.bodyRadius || 0)
   && blowLands(s.getMobFloor, pet, pet.y, e.position, feetOf(e));
+
+/** Whether it leaves this one alone: its player could still bind it, as the squad does (world/SquadAISystem.tsx). */
+const spared = (e: Foe) => useGameStore.getState().binds > 0 && 'isMob' in e && isSpared(e as unknown as Mob, worldNow(), readSnareState().targetId);
 
 /** The foe nearest it, of those near its player, that a bite can hurt. */
 function foe(p: Feet) {
@@ -87,7 +94,7 @@ function foe(p: Feet) {
     if (Math.hypot(e.position.x - p.x, e.position.z - p.z) > FIGHT_M || Math.abs(e.position.y - p.y) > 6) continue;
     const d = Math.hypot(e.position.x - pet.x, e.position.z - pet.z) - (e.bodyRadius || 0);
     if (Math.abs(e.position.y - pet.y) > APART_M + Math.max(0, d)) continue; // on another floor than the pup's
-    if (d < bestD) { bestD = d; best = e; }
+    if (d < bestD && !spared(e)) { bestD = d; best = e; }
   }
   return best && { e: best, d: bestD };
 }
@@ -114,7 +121,9 @@ export function stepPet(dt: number) {
   // Out of sight while they sail, or it would run along the sea bed under them. What it has earned it grows into ashore.
   if (GameMethods.ship?.aboard()) { pet.placed = false; if (grows) grows.since = now; return; }
   // The ground under a player who flies, hangs or falls is where it keeps up with them.
-  const under = floorAt(s, p.x, p.z, p.y), level = Number.isFinite(under) ? under : pet.placed ? pet.y : p.y;
+  const under = floorAt(s, p.x, p.z, p.y);
+  if (!pet.placed && Number.isNaN(under)) return; // the land of a page that has just opened is still to come: it would stand in its player for good
+  const level = Number.isFinite(under) ? under : pet.placed ? pet.y : p.y;
   const apart = Math.hypot(pet.x - p.x, pet.z - p.z), off = Math.abs(pet.y - level);
   if (apart > FAR + NEAR || off < STOREY_M) pet.withAt = now;
   if (!pet.placed || apart > LOST_M || off > 30 || now - pet.withAt > STUCK_MS) placeBy(s, p, level);
@@ -142,7 +151,7 @@ export function stepPet(dt: number) {
   if (heel) { tx = heel.x; tz = heel.z; }
   const dx = tx - pet.x, dz = tz - pet.z, d = Math.hypot(dx, dz);
   let went = 0;
-  const going = (heel ? apart : d) > stop || (!f && pet.mps > 0.5 && d > near);
+  const going = (heel ? apart > stop || apart < UNDERFOOT_M : d > stop) || (!f && pet.mps > 0.5 && d > near);
   if (going) {
     const pace = Math.min(can.speed * run, f || errand ? Infinity : 2 + (d - near) * 3.2);
     const step = Math.min(pace * dt, Math.max(0, d - (f || errand ? stop : near)));
@@ -202,7 +211,7 @@ function howl(s: PetGame, can: Howler, now: number) {
   for (const e of [...bossTargets(mobsQuery.entities, undefined, ON_THE_GROUND) as readonly Foe[]]) {
     if (hit >= can.howlMost) break;
     if (!(e.health > 0) || e.passive || e.isStatic || e.dyingUntil || e.crusted || e.type === 'villager') continue;
-    if (Math.hypot(e.position.x - pet.x, e.position.z - pet.z) > can.howlReach || Math.abs(e.position.y - pet.y) > 2 * APART_M) continue;
+    if (Math.hypot(e.position.x - pet.x, e.position.z - pet.z) > can.howlReach || Math.abs(e.position.y - pet.y) > 2 * APART_M || spared(e)) continue;
     hit++;
     s.triggerGPUSparks?.({ x: e.position.x, y: e.position.y + 1, z: e.position.z }, '#8FD8FF', 30, 'lightning');
     GameMethods.damageMob?.(e.id, can.howlHit, 'lightning', 'ally');
@@ -225,14 +234,14 @@ export function growPet(won = false) {
 /** Whether the pup is in reach and what the player looks at: it is always near, and must not come between them and a villager. */
 function petAtHand(s: PetGame) {
   if (!s.pup || !pet.placed) return false;
-  const p = playerFeet();
-  if (Math.hypot(pet.x - p.x, pet.z - p.z) > PET_M || Math.abs(pet.y - p.y) > 2.5) return false;
+  const p = playerFeet(), dx = pet.x - p.x, dz = pet.z - p.z, d = Math.hypot(dx, dz);
+  if (d > PET_M || Math.abs(pet.y - p.y) > 2.5) return false;
   const c = s.gameCamera;
-  if (!c) return true;
-  const e = c.matrixWorld.elements, dx = pet.x - p.x, dz = pet.z - p.z, d = Math.hypot(dx, dz) || 1;
+  if (!c || d < UNDERFOOT_M) return true; // whoever stands in its fur need not look round for it
+  const e = c.matrixWorld.elements;
   return (-e[8] * dx - e[10] * dz) / d / (Math.hypot(e[8], e[10]) || 1) >= 0.75;
 }
-const petCarries = (s: PetGame) => !!s.pup && s.pup.stage >= 3 && !!s.pup.name && !s.beastFormActive;
+const petCarries = (s: PetGame) => !!s.pup && s.pup.stage >= 3 && !!s.pup.name && !s.beastFormActive && !reshaped();
 
 /** The line for what touchPet would do from here, or null. */
 export function petOffer(): Line | null {
@@ -263,6 +272,10 @@ export function touchPet() {
   s.triggerGPUSparks?.({ x: pet.x, y: pet.y + 0.6, z: pet.z }, '#FF9BC2', 24, 'arcane');
   return true;
 }
+
+// Friends see it too (FriendHounds.tsx): its age, where it is, and the stamps of its last bite, howl and pat, another number for each new one.
+const stamp = (t: number) => Math.floor(t) % 1e8;
+tellsWay('pup', () => (pet.placed ? [pet.stage, cm(pet.x), cm(pet.y), cm(pet.z), cm(Math.atan2(Math.sin(pet.yaw), Math.cos(pet.yaw))), stamp(pet.lastAttackTime), stamp(pet.howlUntil), stamp(pet.happyUntil)] : null));
 
 export function resetPet() {
   dismount();

@@ -1,6 +1,7 @@
 import { useRef, useEffect } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
+import type * as Rapier from '@dimforge/rapier3d-compat';
 import { useRapier } from '@react-three/rapier';
 import { useSounds } from '../audio/SoundManager.jsx';
 import { useGameStore } from '../store/useGameStore.jsx';
@@ -8,8 +9,15 @@ import { _audioDir } from './_sceneScratch.js';
 import { pickVoice, roomFor, type Bank } from '../audio/voicePick.ts';
 import { canSound } from '../audio/audioRecovery.ts';
 import { inTheDark } from '../world/caves/eyeLight.ts';
+import { ROOF_M, easeShelter, feelShelter, shelter, type Shelter } from '../audio/shelter.ts';
 import { wallsBetween } from '../audio/wallsBetween.ts';
+import { playerPoint } from '../game/playerPoint.ts';
+import { movesAbout } from '../game/movingGround.ts';
+import { realDelta } from '../game/worldClock.ts';
+import { surfaceBlockUnderfoot } from '../world/climate.ts';
+import { grownColliders } from '../world/chop.ts';
 import type { PlaySpatial } from '../audio/voiceNames.ts';
+import type { Point } from '../types/place.ts';
 
 // SpatialAudioController -- bridges the SoundProvider buffers to THREE.PositionalAudio with a cavern
 // reverb delay-feedback network, the walls between a sound and the ear (audio/wallsBetween.ts) and an underground low-pass
@@ -18,6 +26,8 @@ import type { PlaySpatial } from '../audio/voiceNames.ts';
 // Seconds between two readings of how much ground muffles a playing sound: up to five rays each, heard through an 80 ms
 // glide.
 const OCCLUSION_EVERY_SEC = 0.1;
+/** And between two looks at the roof. */
+const SHELTER_EVERY_SEC = 0.25;
 /** What the SoundProvider gives (SoundManager.jsx): the context is null until the page may sound. */
 interface Sounds { audioContext: AudioContext | null; sounds: Bank | null; soundEnabled: boolean; volume: number; getMasterBus?(): AudioNode | null }
 /** A sound in the air: where it hangs, and the filter the walls dull it by. */
@@ -39,6 +49,13 @@ const SpatialAudioController = () => {
   const wetGainRef = useRef<GainNode | null>(null);
   const activeSpatialSoundsRef = useRef<Playing[]>([]);
   const playerRigidBodyRef = useGameStore(state => state.playerRigidBodyRef);
+  const sheltered = useRef({ due: 0, to: { roof: 0, deep: 0, rings: 0 } as Shelter });
+  /** What is over the player's head. A tree is no roof, nor is a hull or a giant going by. */
+  const shelterAt = (ear: Readonly<Point>) => {
+    const isRoof = (c: Rapier.Collider) => !c.isSensor() && !grownColliders.has(c.handle) && !movesAbout(c);
+    return feelShelter((way) => world.castRay(new rapier.Ray(ear, way), ROOF_M, true, rapier.QueryFilterFlags.ONLY_FIXED, undefined, undefined, playerRigidBodyRef?.current ?? undefined, isRoof)?.timeOfImpact ?? null,
+      surfaceBlockUnderfoot(ear.x, ear.z).groundY - ear.y);
+  };
 
   useEffect(() => {
     if (!camera || !audioContext) return;
@@ -171,12 +188,19 @@ const SpatialAudioController = () => {
   // BYPASSING the master-bus limiter + SFX-volume slider and doubling the SoundManager biome wind bed
   // [SoundManager windBedRef is the single SoT, routed through getMasterBus()].)
 
-  useFrame(() => {
+  useFrame((_, frameDelta) => {
     if (audioContext && filterRef.current && camera) {
-      // The deeper in the dark, the longer a sound hangs in the rock, and the duller what comes from outside.
-      const deep = inTheDark();
+      const s = sheltered.current, dt = realDelta(frameDelta);
+      if ((s.due -= dt) <= 0 && world && rapier) {
+        s.due = SHELTER_EVERY_SEC;
+        s.to = shelterAt(playerPoint(camera.position));
+      }
+      easeShelter(shelter, s.to, dt);
+      // The deeper in the dark, the longer a sound hangs in the rock, and the duller what comes from outside. A mission's hall lights itself
+      // and is as deep.
+      const deep = Math.max(inTheDark(), shelter.deep), rings = Math.max(inTheDark(), shelter.rings);
       glide(filterRef.current.frequency, 20000 - 13000 * deep, audioContext.currentTime, 0.1);
-      if (wetGainRef.current) glide(wetGainRef.current.gain, 0.42 * deep * volume, audioContext.currentTime, 0.1);
+      if (wetGainRef.current) glide(wetGainRef.current.gain, 0.42 * rings * volume, audioContext.currentTime, 0.1);
 
       // Dynamic recursive raycasting audio occlusion calculations
       const activeSounds = activeSpatialSoundsRef.current;

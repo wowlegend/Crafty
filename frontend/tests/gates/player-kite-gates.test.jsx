@@ -44,6 +44,7 @@ const { CHUNK_SIZE, CHUNK_VOLUME, voxelIndex } = await import('../../src/world/c
 const { PANEL_FLAGS } = await import('../../src/ui/panelState.js');
 const { GameMethods } = await import('../../src/GameMethods.js');
 const { hookCue, travelPose } = await import('../../src/travel/travel.ts');
+const { mount, dismount } = await import('../../src/pets/ride.ts');
 const { markChunkLoaded, markChunkUnloaded } = await import('../../src/world/loadedChunks.js');
 
 const DT = 1 / 60; // @react-three/rapier 2.2.0's fixed step
@@ -118,6 +119,7 @@ beforeEach(() => {
   });
 });
 afterEach(() => {
+  dismount();
   delete GameMethods.castWorldRay;
   cleanup();
   resetInput();
@@ -229,6 +231,46 @@ describe('the kite, flown by the real Player', () => {
     h.camera.rotation.x = 0;
     expect(travelPose.mode).toBe(null);
     expect(y()).toBeCloseTo(STAND, 0);
+  });
+  it('a film holds a kite, a line and a mount where it finds them, and they go on once it is over', () => {
+    const filmed = (sec) => {
+      const from = at();
+      useGameStore.setState({ missionShot: { at: 0, cuts: [{ from, look: from, ms: 60_000 }] } });
+      run(sec);
+      const moved = Math.hypot(at().x - from.x, at().y - from.y, at().z - from.z);
+      useGameStore.setState({ missionShot: null });
+      return moved;
+    };
+    h.owns = ['glider', 'hook'];
+    standPlayer(60);
+    placeBody(h.world, h.body, { x: 6, y: 60, z: 14 });
+    run(0.15);
+    tapJump();
+    run(0.5);
+    expect(filmed(6)).toBeLessThan(0.6); // the step already given
+    const z = at().z;
+    run(0.5);
+    expect([travelPose.mode, z - at().z > 5]).toEqual(['glide', true]);
+    tapJump();
+    putAt(60, { x: -6, y: STAND, z: 15 });
+    h.camera.lookAt(-6, 34, -5);
+    h.camera.updateMatrixWorld();
+    setIntent('hook', true);
+    run(0.4);
+    expect(travelPose.mode).toBe('haul');
+    expect(filmed(6)).toBeLessThan(0.6);
+    expect(travelPose.mode).toBe('haul');
+    setIntent('hook', false);
+    run(2.5);
+    putAt(60, { x: 6, y: STAND, z: 14 }, 60);
+    h.camera.rotation.set(0, 0, 0);
+    mount('pup', 0);
+    setIntent('moveF', true);
+    run(0.4);
+    expect(filmed(3)).toBeLessThan(0.6);
+    const was = at().z;
+    run(0.3);
+    expect(was - at().z).toBeGreaterThan(1);
   });
   it('over land still on its way it is held up, and comes down once the land is there', () => {
     standPlayer(60);

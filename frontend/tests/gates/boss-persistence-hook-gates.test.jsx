@@ -156,6 +156,28 @@ describe('a suspended encounter keeps its HP and re-arms the lair', () => {
   });
 });
 
+it('whoever comes to the lair too early is told that the dragon sleeps and until when, once for each arrival; for a friend who is strong enough it wakes', () => {
+  vi.useFakeTimers();
+  const lair = blightHeartSite();
+  const at = (m) => act(() => { useGameStore.setState({ playerPosition: { x: lair.x + m, y: 40, z: lair.z } }); vi.advanceTimersByTime(3200); });
+  useGameStore.setState({ bossHealth: MAX, bossActive: false, bossDefeated: false, bossTier: 0, isAlive: true, hitstopUntil: 0, hitstopStart: 0, getMobGroundLevel: null, addNotification: vi.fn() });
+  try {
+    at(400);
+    renderHook(({ l }) => useBossSystem(l), { initialProps: { l: 3 } });
+    at(400);
+    expect(notices()).toEqual([]);
+    at(0); at(30); at(0);
+    expect(notices(), 'silence, or the same line again at every step').toEqual([expect.stringMatching(/asleep.*level 5/)]);
+    at(400);
+    setFriends([{ id: 2, x: lair.x, y: 40, z: lair.z, alive: true, level: 4 }]);
+    act(() => { vi.advanceTimersByTime(3200); });
+    expect([notices().length, useGameStore.getState().bossActive], 'a friend there reads it on their own page').toEqual([1, false]);
+    setFriends([{ id: 2, x: lair.x, y: 40, z: lair.z, alive: true, level: 9 }]);
+    act(() => { vi.advanceTimersByTime(3200); });
+    expect(useGameStore.getState().bossActive).toBe(true);
+  } finally { setFriends([]); cleanup(); vi.useRealTimers(); useGameStore.setState({ bossActive: false }); }
+});
+
 // THE FIGHT IS HELD AT ITS LAIR. It used to follow a fallen player to where they rose: a boss bar, a black sky and lava at
 // their feet a kilometre from the lair, and no shrine to be lit until it was dead.
 describe('a dragon with nobody left to fight goes back to its lair', () => {

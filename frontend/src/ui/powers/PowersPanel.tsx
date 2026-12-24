@@ -1,5 +1,5 @@
 // PowersPanel.tsx: the powers' tab. A choice that is owed comes first, one of three, and the next after it; then the page itself.
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { ELEMENT_AT, PLACE_AT, heartsOf, isOpen, type Book } from '../../powers/book.ts';
@@ -17,7 +17,8 @@ export function PowersPanel({ onClose }: { onClose: () => void }) {
   const act = useGameStore.getState();
   useEffect(() => { act.offerRunes?.(); }, [act, book.owed.length]);
   const view = useMemo(() => viewOf(book, level), [book, level]);
-  const offer = book.offer;
+  const [later, putOff] = useState(false); // the page first, and the choice when they are ready
+  const offer = later ? null : book.offer;
   // 1 to 3 take one, as the cards say.
   useEffect(() => {
     if (!offer) return;
@@ -27,8 +28,8 @@ export function PowersPanel({ onClose }: { onClose: () => void }) {
   }, [offer, act]);
   return (
     <>
-      <HeartPage key={offer ? 'choosing' : 'page'} view={view} acts={{ wear: (p, r) => act.wearRune?.(p, r), wake: (h) => act.wearHeart?.(h) }} onClose={onClose} />
-      {offer && <RuneChoice key={offer.join()} offer={offer} owned={book.owned} onTake={(r) => act.takeRune?.(r)} onLater={onClose} />}
+      <HeartPage key={offer ? 'choosing' : 'page'} view={view} acts={{ wear: (p, r) => act.wearRune?.(p, r), wake: (h) => act.wearHeart?.(h) }} onClose={onClose} onChoose={later && book.offer ? () => putOff(false) : undefined} />
+      {offer && <RuneChoice key={offer.join()} offer={offer} view={view} onTake={(r) => act.takeRune?.(r)} onLater={() => putOff(true)} />}
     </>
   );
 }

@@ -23,6 +23,20 @@ export const DROP_VOICES = {
       return bell(t - 0.012, 587.33, 7.5) * 0.5 + bell(t - 0.02, 880, 10) * 0.16 + air * Math.min(1, t * 60) * Math.exp(-t * 17) * 0.24;
     }, 0.5);
   },
+  // Three swallows out of a narrow neck, each a little higher as the bottle empties, a breath, and what it gives going down warm.
+  drink: (ctx: BaseAudioContext) => {
+    let air = 0, turn = 0;
+    return made(ctx, 1.25, (t) => {
+      const n = Math.min(2, Math.floor(t / 0.19)), u = t - n * 0.19, rate = ctx.sampleRate;
+      const hz = u < 0.13 ? 150 + 26 * n + 300 * (u / 0.13) ** 2 : 0;
+      turn += (TAU * hz) / rate;
+      const gulp = t < 0.57 && u < 0.13 ? Math.sin(Math.PI * (u / 0.13)) ** 1.5 * (Math.sin(turn) + 0.35 * Math.sin(turn * 2.02)) : 0;
+      air += ((Math.random() * 2 - 1) - air) * 0.12;
+      const slosh = t < 0.6 ? 0.25 * Math.sin(Math.PI * Math.min(1, t / 0.6)) : 0;
+      const at = t - 0.66, breath = at > 0 ? 0.55 * Math.sin(Math.PI * Math.min(1, at / 0.4)) ** 2 * (at < 0.4 ? 1 : 0) : 0;
+      return gulp * 0.55 + air * (slosh + breath) * 0.75 + bell(t - 0.6, 329.63, 4.6) * 0.2 + bell(t - 0.68, 493.88, 4.8) * 0.15 + bell(t - 0.77, 659.26, 5) * 0.11;
+    }, 0.32);
+  },
   // Four bells up an open chord over a hum that swells and goes: heard across a field, and never mistaken for a coin.
   rareDrop: (ctx: BaseAudioContext) => made(ctx, 2.1, (t) => {
     const hum = Math.min(1, t * 7) * Math.exp(-t * 2.4) * (Math.sin(TAU * 146.83 * t) * 0.5 + Math.sin(TAU * 220.4 * t) * 0.34 + Math.sin(TAU * 293.2 * t) * 0.2);

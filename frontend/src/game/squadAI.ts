@@ -13,6 +13,7 @@ import type { Ally, EntityId, Mob } from '../ecs/entity.ts';
 import type { Point, Flat } from '../types/place.ts';
 import { bossTargets, ON_THE_GROUND, type createBossCombat } from './bossCombat.ts';
 import { APART_M } from './beside.ts';
+import { HYBRIDS } from './hybrids.ts';
 import { MOB_TYPES } from './mobTypes.ts';
 
 /** What the squad fights: a mob, or the dragon's record (game/bossCombat.js), whose body reaches `bodyRadius` from its middle. */
@@ -47,7 +48,12 @@ export interface Nature {
 export function natureOf(a: Pick<Ally, 'type' | 'damage' | 'speed'>): Nature {
   const kind = MOB_TYPES[a.type ?? ''] ?? a;
   const weight = Math.min(3, Math.max(0.5, (kind.damage || HUSK) / HUSK));
-  return { blow: SHARE * weight ** 0.75, every: EVERY_SEC * weight ** 0.4, pace: 2.3 + 0.95 * (kind.speed || 2), heavy: (kind.damage ?? 0) >= HEAVY_HAND };
+  const own = { blow: SHARE * weight ** 0.75, every: EVERY_SEC * weight ** 0.4, pace: 2.3 + 0.95 * (kind.speed || 2), heavy: (kind.damage ?? 0) >= HEAVY_HAND };
+  const both = Object.values(HYBRIDS).find((h) => h.id === a.type)?.of;
+  if (!both) return own;
+  // Two in one: it does what both did, so what a fusion costs is nothing and what it gives is a place in the squad.
+  const did = both.reduce((sum, type) => { const n = natureOf({ type, damage: 0, speed: 0 }); return sum + n.blow / n.every; }, 0);
+  return { ...own, blow: did * own.every, heavy: true };
 }
 /** A blow reaches this far up and down; a foe further off than that is worth a walk only as steep as a hillside. */
 const REACH_UP = 3;
@@ -62,10 +68,12 @@ export interface SquadGround {
   beside?: ((ally: Ally) => Point | null) | null;
   /** Whether a blow of the ally's gets to the foe. */
   reaches?: ((ally: Ally, foe: Target) => boolean) | null;
+  /** Whether they keep their hands off it: it could still be bound (game/spare.ts isSpared). */
+  spares?: ((foe: Target) => boolean) | null;
   /** The time this tick covers, seconds. */
   tickSec?: number;
 }
-export function stepSquad(allies: readonly Ally[], hostiles: readonly Target[], playerPos: Flat, now: number, playerAlive: boolean, { feet = null, beside = null, reaches = null, tickSec = 1 / 15 }: SquadGround = {}): SquadOrders {
+export function stepSquad(allies: readonly Ally[], hostiles: readonly Target[], playerPos: Flat, now: number, playerAlive: boolean, { feet = null, beside = null, reaches = null, spares = null, tickSec = 1 / 15 }: SquadGround = {}): SquadOrders {
   const moves: Step[] = [], attacks: SquadOrders['attacks'] = [], teleports: SquadOrders['teleports'] = [], faces: Step[] = [];
   const orders = { moves, attacks, teleports, faces };
   if (!playerAlive) return orders;
@@ -90,7 +98,7 @@ export function stepSquad(allies: readonly Ally[], hostiles: readonly Target[], 
       if (!h || h.passive || h.health <= 0) continue;
       if (d2(h.position.x, h.position.z, playerPos.x, playerPos.z) > ENGAGE_RADIUS * ENGAGE_RADIUS) continue;
       const dd = d2(a.position.x, a.position.z, h.position.x, h.position.z);
-      if (dd >= tD2) continue;
+      if (dd >= tD2 || spares?.(h)) continue;
       const near = ATTACK_RANGE + (h.bodyRadius || 0), dist = Math.sqrt(dd);
       if (Math.abs(h.position.y - a.position.y) > REACH_UP + (h.bodyRadius || 0) + Math.max(0, dist - near)) continue;
       if (dist <= near && reaches && !reaches(a, h)) continue;

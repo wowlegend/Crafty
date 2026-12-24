@@ -28,6 +28,8 @@ export const BLADES: Readonly<Record<string, Blade>> = {
 
 /** How much longer a giant is in the hand than its plain one. */
 export const GIANT_SCALE = 1.4;
+/** And the pike than its model, which is no longer than a spear: it strikes a metre further, and shows it. */
+const PIKE_SCALE = 1.35;
 // Where each kind's edge runs, for the trail: a spear's and a hammer's is the head at the end of the shaft.
 const EDGE: Readonly<Record<Style, Edge>> = { sword: [0.12, 0.8], knives: [0.08, 0.42], spear: [0.55, 0.95], axe: [0.3, 0.6], great: [0.14, 1.05], hammer: [0.4, 0.72] };
 // A model whose edge runs otherwise than its kind's.
@@ -45,7 +47,7 @@ function armOf(name: string | null | undefined): HeldBlade | null {
   if (!w) return null;
   let arm = ARMED.get(w.name);
   if (!arm) {
-    const scale = w.giant ? GIANT_SCALE : 1;
+    const scale = (w.giant ? GIANT_SCALE : 1) * (w.art === 'longreach' ? PIKE_SCALE : 1);
     const [foot, point] = OWN_EDGE[w.slug] || EDGE[w.style];
     arm = Object.freeze({ ...blade(ARMS[`./models/arm-${w.slug}.glb`] || STAND_IN[w.rarity], w.trail, [foot * scale, point * scale]), scale, pair: w.style === 'knives' });
     ARMED.set(w.name, arm);

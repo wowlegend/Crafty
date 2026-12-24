@@ -3,6 +3,7 @@ import { KEY_MAP } from '../game/keyMap.ts';
 import { useT, type Line } from '../i18n/i18n.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { Key } from './primitives/index.ts';
+import { getInput } from '../input/inputState.ts';
 import { padForKey, usePad } from '../input/pad.ts';
 
 // The first-run controls: the keys a new player needs before anything else, in one line over the belt, once. A key leaves
@@ -13,7 +14,8 @@ const ESSENTIALS: readonly (readonly [key: string, Line])[] = [['WASD', 'control
 const ESSENTIAL_ROWS = ESSENTIALS.filter(([key]) => KEY_MAP.some((r) => r.key === key));
 
 /** Which of them a press is. */
-const PRESSED: Readonly<Record<string, string>> = { KeyW: 'WASD', KeyA: 'WASD', KeyS: 'WASD', KeyD: 'WASD', Tab: 'Tab', KeyJ: 'J', KeyH: 'H', 0: 'LMB', 2: 'RMB' };
+const PRESSED: Readonly<Record<string, string>> = { KeyW: 'WASD', KeyA: 'WASD', KeyS: 'WASD', KeyD: 'WASD', Tab: 'Tab', KeyJ: 'J', KeyH: 'H', 0: 'LMB', 2: 'RMB',
+  KeyT: 'LMB', KeyF: 'RMB', Digit1: 'RMB', Digit2: 'RMB', Digit3: 'RMB', Digit4: 'RMB' }; // a controller's great blow and its spells are these keys
 const TO_PLAY = ['WASD', 'LMB', 'RMB'];
 /** How long the line outlives the last key it was for. */
 const LEAVES_MS = 700;
@@ -52,7 +54,9 @@ export const ControlsCardUntilSeen = React.memo(() => {
     const press = (e: KeyboardEvent | MouseEvent) => useGameStore.getState().markControlUsed(PRESSED['code' in e ? e.code : e.button]);
     window.addEventListener('keydown', press, true);
     window.addEventListener('mousedown', press, true);
-    return () => { window.removeEventListener('keydown', press, true); window.removeEventListener('mousedown', press, true); };
+    // A stick says nothing when it is moved: it is looked at.
+    const stick = setInterval(() => { if (getInput().stick) useGameStore.getState().markControlUsed('WASD'); }, 200);
+    return () => { clearInterval(stick); window.removeEventListener('keydown', press, true); window.removeEventListener('mousedown', press, true); };
   }, [showing]);
   const learned = TO_PLAY.every((key) => used.includes(key));
   useEffect(() => {

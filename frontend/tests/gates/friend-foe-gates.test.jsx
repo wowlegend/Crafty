@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
 import { render, renderHook, act, cleanup } from '@testing-library/react';
 import * as THREE from 'three';
 import { ecs, mobsQuery } from '../../src/ecs/world';
@@ -10,8 +10,13 @@ import { MOB_TYPES } from '../../src/game/mobTypes';
 import { registerCreatureTypes } from '../../src/game/creatures';
 import { isProtected, isHostile, canPlayerDamage } from '../../src/combat/targeting';
 import { useGameStore } from '../../src/store/useGameStore';
+import { snareTakes } from '../../src/game/allegiance.ts';
+import { isSpared, reached } from '../../src/game/spare.ts';
+import { stepSquad } from '../../src/game/squadAI.ts';
+import { worldNow } from '../../src/game/worldClock.ts';
 import { useEmberAccrual } from '../../src/world/accrualHooks';
 import { useQuestSystem } from '../../src/quests/useQuestSystem';
+import { EVENTS, on } from '../../src/game/eventBus.js';
 
 // B1 — FRIEND/FOE. The 18-domain review's #1 CRITICAL: the player could permanently kill all four hub
 // questgivers (merchant / smith / healer / guide) with 2.7 seconds of holding left-click, deleting
@@ -129,6 +134,37 @@ describe('B1 friend/foe — the hub questgivers are not target practice', () => 
   });
 });
 
+describe('a wild one that could be bound', () => {
+  beforeAll(() => { registerCreatureTypes(); });
+  beforeEach(() => { clearWorld(); render(<CombatSystem />); useGameStore.setState({ binds: 2 }); });
+  afterEach(() => useGameStore.setState({ binds: 0 }));
+
+  it('of a kind they never had, or any they have just reached for: the blow that would kill it leaves it lying, the squad and the fire leave it too, and the thread takes it', () => {
+    for (const [id, type] of [[9101, 'coilet'], [9104, 'cow']]) {
+      reached.at = type === 'cow' ? worldNow() : -Infinity;
+      const e = spawn({ id, type });
+      GameMethods.damageMob(id, 999, 'physical', 'player');
+      GameMethods.damageMob(id, 999, 'physical', 'ally');
+      GameMethods.damageMob(id, 999, 'fireball', 'player-dot', true);
+      expect([type, e.health, snareTakes(e)]).toEqual([type, 1, true]);
+      expect(stepSquad([{ id: 1, type: 'zombie', position: { x: 1, y: 0, z: 0 } }], [e], { x: 0, z: 0 }, 10, true, { spares: (foe) => isSpared(foe, worldNow(), null) }).attacks).toEqual([]);
+      expect(GameMethods.captureMob(id), 'the thread would not take it').toBe(e);
+      ecs.remove(e);
+    }
+    reached.at = -Infinity;
+  });
+
+  it('is only what lives in the wild, and only for who can bind: a husk falls to one good blow, and so does an ox before level 4', () => {
+    const husk = spawn({ id: 9102, type: 'zombie' });
+    GameMethods.damageMob(9102, 999, 'physical', 'player');
+    expect(husk.health).toBeLessThanOrEqual(0);
+    useGameStore.setState({ binds: 0 });
+    const ox = spawn({ id: 9103, type: 'cow' });
+    GameMethods.damageMob(9103, 999, 'physical', 'player');
+    expect(ox.health).toBeLessThanOrEqual(0);
+  });
+});
+
 describe('B1 friend/foe — auto-targeters may not pick their own victims', () => {
   it('the auto-target predicate is the one that draws the line', () => {
     expect(isHostile({ id: 1, passive: false })).toBe(true);
@@ -184,6 +220,19 @@ describe('the NEUTRAL tier banks no Aspect power', () => {
     const day = spawn({ id: 9205, type: 'zombie', pos: [0, 0, -4] });
     GameMethods.damageMob(day.id, 9999, 'physical', 'player');
     expect(useGameStore.getState().ember, 'the same instrument cannot see a day kill, so the zero above proves nothing').toBe(16);
+  });
+
+  it('a captain you fought is your kill, whoever strikes last; one you never touched is not', () => {
+    const killers = [];
+    const off = on(EVENTS.mobKill, (_type, _at, source) => killers.push(source));
+    for (const [id, touched] of [[9206, true], [9207, false]]) {
+      const captain = spawn({ id, type: 'zombie', pos: [0, 0, -2], elite: 'captain' });
+      if (touched) GameMethods.damageMob(id, 1, 'physical', 'player');
+      GameMethods.damageMob(id, 9999, 'physical', 'ally');
+      expect(captain.health, 'SETUP: the ally did not kill it').toBeLessThanOrEqual(0);
+    }
+    off();
+    expect(killers).toEqual(['player', 'ally']);
   });
 
   it('a Settler kill drops no XP; a Husk or a Boar kill drops its whole declared worth', () => {

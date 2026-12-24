@@ -29,6 +29,8 @@ export interface Fighter extends Stand {
   creep: number;
   /** After a hold a blade that bit pulls through faster for a moment, ms. */
   rush: number;
+  /** How much of its leap this move has used up, metres. */
+  leapt: number;
   /** What was struck does not give, and the swing goes back the way it came: how much longer, ms. */
   back: number;
   /** Still to be driven back, metres; it goes fast at first and slower at the end. */
@@ -57,7 +59,7 @@ export function person(tall: number, wide: number): Capsule[] {
 export function makeFighter(id: FighterId, side: number, o: Partial<Fighter> = {}): Fighter {
   return {
     id, side, x: 0, y: 0, z: 0, yaw: 0, shape: person(1.8, 0.62), mass: 1, material: 'flesh', move: null, ms: 0, met: new Set(), brushed: null, target: null,
-    held: 0, creep: 0, rush: 0, back: 0, slide: { x: 0, z: 0 }, reaction: null, answers: null, vx: 0, vz: 0, up: 0, vy: 0, poise: 0, guard: { up: false, since: 1e9 }, dead: false, ...o,
+    held: 0, creep: 0, rush: 0, leapt: 0, back: 0, slide: { x: 0, z: 0 }, reaction: null, answers: null, vx: 0, vz: 0, up: 0, vy: 0, poise: 0, guard: { up: false, since: 1e9 }, dead: false, ...o,
   };
 }
 
@@ -96,11 +98,13 @@ export function fighterDelta(f: Fighter, dt: number, slow = 1) {
 export const wrap = (a: number) => a - 2 * Math.PI * Math.floor((a + Math.PI) / (2 * Math.PI));
 
 export function begin(f: Fighter, m: Move, target: Fighter | null = f.target) {
-  f.move = m; f.ms = 0; f.back = 0; f.met.clear(); f.brushed = null; f.target = target;
+  f.move = m; f.ms = 0; f.back = f.leapt = 0; f.met.clear(); f.brushed = null; f.target = target;
 }
 
 /** How much longer than it was performed a step may be, and how far the body is carried on top of that before it strikes, m. */
 const STRETCH = 2.6, LUNGE_M = 1.5;
+/** How fast it goes that leaps to its target (types.ts lunge), m/s: as a roll sets out. */
+const LEAP_MPS = 30;
 
 /** How near a move likes to have its target when it lands: where its edge is furthest ahead, well into the near side of them.
  *  Leaned down at a low one (`tilt`) it goes less far, and a short blade hardly ahead of the feet. */
@@ -139,21 +143,28 @@ export function stepFighter(f: Fighter, dt: number, others: readonly Fighter[], 
   }
   const t = f.target && !f.target.dead ? f.target : null;
   Object.assign(_was, { x: f.x, y: f.y, z: f.z, yaw: f.yaw });
-  const from = f.ms, to = Math.min(m.end, from + ms), live0 = m.live[0]?.[0] ?? 0;
+  const from = f.ms, live0 = m.live[0]?.[0] ?? 0, leads = m.leads ?? 0;
+  let to = Math.min(m.end, from + ms);
   if (t && from < (m.live.length ? live0 : m.end)) {
-    const want = Math.atan2(t.x - f.x, t.z - f.z), d = wrap(want - f.yaw), most = m.turn * own;
+    const want = Math.atan2(t.x - f.x, t.z - f.z) - leads, d = wrap(want - f.yaw), most = m.turn * own;
     f.yaw = wrap(f.yaw + Math.max(-most, Math.min(most, d)));
   }
   // The step: as far as the move goes, but never through the target, and further to one just out of reach.
-  let go = readOne(m.step, to) - readOne(m.step, from);
+  let go = 0;
   if (t && m.live.length) {
-    const gap = Math.hypot(t.x - f.x, t.z - f.z), lands = m.live[m.live.length - 1]?.[1] ?? m.end, left = readOne(m.step, lands) - readOne(m.step, from), want = gap - reachOf(m, t, f.tilt);
-    if (go > 0) go *= left > 1e-3 ? Math.max(want < 0 ? 0 : 0.15, Math.min(from < lands ? STRETCH : 1, want / left)) : want < 0 ? 0 : 1;
-    const short = want - Math.max(0, left) * STRETCH;
-    if (short > 0 && from < live0) go += Math.min(short, LUNGE_M) * Math.min(1, (to - from) / (live0 - from));
-  }
+    const gap = Math.hypot(t.x - f.x, t.z - f.z), lands = m.live[m.live.length - 1][1], left = readOne(m.step, lands) - readOne(m.step, from), want = gap - reachOf(m, t, f.tilt);
+    // A leap goes on until its own step is enough: it strikes when it is there, and not on its way.
+    const off = m.lunge && from < live0 && f.leapt < m.lunge && Math.abs(wrap(Math.atan2(t.x - f.x, t.z - f.z) - f.yaw)) < 0.6 ? want - left : 0;
+    if (off > 0.02) { go = Math.min(off, LEAP_MPS * own); f.leapt += go; to = Math.min(to, Math.max(from, live0 - 1)); }
+    else {
+      go = readOne(m.step, to) - readOne(m.step, from);
+      if (go > 0) go *= left > 1e-3 ? Math.max(want < 0 ? 0 : 0.15, Math.min(from < lands ? STRETCH : 1, want / left)) : want < 0 ? 0 : 1;
+      const short = want - Math.max(0, left) * STRETCH;
+      if (short > 0 && from < live0) go += Math.min(short, LUNGE_M) * Math.min(1, (to - from) / (live0 - from));
+    }
+  } else go = readOne(m.step, to) - readOne(m.step, from);
   const side = m.aside ? readOne(m.aside, to) - readOne(m.aside, from) : 0;
-  f.x += Math.sin(f.yaw) * go + Math.cos(f.yaw) * side; f.z += Math.cos(f.yaw) * go - Math.sin(f.yaw) * side;
+  f.x += Math.sin(f.yaw + leads) * go + Math.cos(f.yaw) * side; f.z += Math.cos(f.yaw + leads) * go - Math.sin(f.yaw) * side;
   f.ms = to;
   // A swing leaned down at a small one is told by eye no nearer than this, whichever hero's arms are longer.
   const kind = 0.1 + Math.max(0, -(f.tilt ?? 0) - 0.4) * 0.2;
@@ -179,22 +190,6 @@ export function stepFighter(f: Fighter, dt: number, others: readonly Fighter[], 
     if (then) { begin(f, then, null); f.reaction!.then = undefined; } else f.move = null;
   }
   return own;
-}
-
-/** Two who face each other keep this much between their middles, metres: a blade needs its room, and so does the eye. */
-const ROOM = 1.02;
-/** Nobody stands in anybody: whoever weighs less gives more way, and one who is held gives none. */
-export function keepApart(all: readonly Fighter[], dt: number) {
-  for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
-    const a = all[i], b = all[j];
-    if (a.dead || b.dead || Math.abs(a.y + a.up - b.y - b.up) > 1.4) continue;
-    const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz) || 1e-3, over = ROOM - d;
-    if (over <= 0) continue;
-    const k = Math.min(over, over * 14 * dt), wa = a.held > 0 ? 0 : b.mass, wb = b.held > 0 ? 0 : a.mass, w = wa + wb;
-    if (w <= 0) continue;
-    a.x -= (dx / d) * k * (wa / w); a.z -= (dz / d) * k * (wa / w);
-    b.x += (dx / d) * k * (wb / w); b.z += (dz / d) * k * (wb / w);
-  }
 }
 
 /** The way `dir` (world) goes in `f`'s own space. */

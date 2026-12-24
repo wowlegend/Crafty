@@ -1,7 +1,7 @@
 // spare.ts: a creature the player could bind is beaten before it is dead. Every one that was wanted used to die of the blow meant to weaken it, of a
 // burn or of the player's own pets (playtest, 24 Dec 2026: "I'm too strong to catch anything"). Once in its life the hit that would kill it leaves
 // it lying at one health for some seconds; whoever wants its hide strikes again. Pure.
-import type { Mob } from '../ecs/entity.ts';
+import type { EntityId, Mob } from '../ecs/entity.ts';
 import type { DamageSource } from '../GameMethods.ts';
 import { isPlayerSource, isPlayersBlow } from '../combat/damageSource.ts';
 import { canBind } from './allegiance.ts';
@@ -17,6 +17,8 @@ export const REACH_MS = 10_000;
 export const beaten = { at: -Infinity };
 
 export const isBeaten = (e: Pick<Mob, 'beatenUntil'>, now: number): boolean => now < (e.beatenUntil ?? 0);
+/** Whether the squad and what flies by itself leave `e` alone: the thread is on it (`held`), or it lies there for the taking. */
+export const isSpared = (e: Pick<Mob, 'id' | 'beatenUntil'>, now: number, held: EntityId | null): boolean => e.id === held || isBeaten(e, now);
 
 /** What of `damage` is dealt to `e`, which is marked beaten here when it would have died. `wanted` is asked only then. */
 export function spared(e: Mob, damage: number, source: DamageSource, now: number, wanted: () => boolean): number {

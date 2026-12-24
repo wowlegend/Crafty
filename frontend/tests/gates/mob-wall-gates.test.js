@@ -2,6 +2,9 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { findLocalPath, clampMove, STEP_UP, GRID, CLIMBERS, gridOrigin, settleOnGround, snapMob, heightGridAt } from '../../src/game/localPath.js';
 import { buildMobPayload, applyMobUpdate } from '../../src/game/mobStateSync.js';
 import { drainKnockback, KNOCKBACK_SHOVE_S } from '../../src/game/shove.ts';
+import { think } from '../../src/game/mobBrain.ts';
+import { withBuilt } from '../../src/game/mobFloor.ts';
+import { MOB_TYPES } from '../../src/game/mobTypes.ts';
 
 /**
  * MOBS RESPECT WALLS (QUEUE P1; plan 2026-09-23-crafty-mob-wall-collision).
@@ -452,5 +455,27 @@ describe('after the snap refuses a move into a wall (R7.8)', () => {
     c.position.x = 5.4;
     expect(snapMob(c, (x, z) => wall(x, z), top, 0)).toBe(true);
     expect([c.isMoving, c.targetX]).toEqual([false, 9]);
+  });
+});
+
+describe('a ring of blocks round the fire, where the land has not come', () => {
+  const FIRE = { x: 0.5, z: -3.9 }, FEET = 52;
+  /** The metres from the fire at which a Husk that marches on it from `from` ends after `s` seconds, with `high` courses of blocks round it and a land that knows nothing. */
+  function march(from, high, s = 30) {
+    const blocks = new Map();
+    for (let x = -7; x <= 7; x++) for (let z = -11; z <= 3; z++) { const m = Math.hypot(x, z + 4); if (m > 4.3 && m < 5.6) for (let y = 0; y < high; y++) blocks.set(`${x}_${FEET + y}_${z}`, 3); }
+    const floorAt = withBuilt(() => null, blocks), { speed, damage } = MOB_TYPES.zombie, DT = 1 / 15;
+    const e = { id: 1, type: 'zombie', passive: false, position: { x: from.x, y: FEET + 0.5, z: from.z }, rotation: 0, health: 100, maxHealth: 100, damage, speed, isAggro: false, isMoving: false, targetX: from.x, targetZ: from.z, lastAttackTime: 0, windupUntil: 0, moveTimer: 0, marchX: FIRE.x, marchZ: FIRE.z };
+    for (let i = 0; i < s / DT; i++) {
+      const now = 1e5 + i * DT * 1000, heightGrid = heightGridAt(e.position.x, e.position.z, FEET, floorAt);
+      const r = think({ type: 'TICK', playerPos: [-60, FEET + 1, -4], players: [{ id: 0, x: -60, y: FEET + 1, z: -4 }], now, delta: DT, turns: 2, mobs: [buildMobPayload(e, { heightGrid, now })] });
+      applyMobUpdate(e, r.updates[0]);
+    }
+    return Math.hypot(e.position.x - FIRE.x, e.position.z - FIRE.z);
+  }
+  it.each([[9, 0], [0, 9], [-9, -4], [6.4, 6.4]])('stops who comes from %s, %s when it is two high, and one course is a step', (dx, dz) => {
+    const from = { x: FIRE.x + dx, z: FIRE.z + dz };
+    expect(march(from, 2)).toBeGreaterThan(4);
+    expect(march(from, 1)).toBeLessThan(2);
   });
 });

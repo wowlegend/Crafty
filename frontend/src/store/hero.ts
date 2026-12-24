@@ -64,7 +64,9 @@ export const hero = (set: SetState, get: GetState) => ({
     const { maxHealth, maxMana } = deriveMaxStats(level, effective);
     return {
       level, currentXP, totalXP, maxHealth, maxMana,
-      ...(leveledUp ? { playerHealth: maxHealth, mana: maxMana, runeBook: atLevel(state.runeBook, state.level, level) } : {}),
+      // The dead rise to the new caps (respawn), and their bar stays empty behind the screen that says they fell.
+      ...(leveledUp && state.isAlive ? { playerHealth: maxHealth, mana: maxMana } : null),
+      ...(leveledUp ? { runeBook: atLevel(state.runeBook, state.level, level) } : null),
     };
   }),
   getEffectiveAttributes: () => {
@@ -126,9 +128,9 @@ export const hero = (set: SetState, get: GetState) => ({
   // `sourceKey` is who struck, for the lockout; `source` is what is said of it, and stands in where there is no key.
   damagePlayer: (amount, source = 'unknown', sourcePos = null, sourceKey = null) => {
     const state = get();
-    // A friendly battle costs nobody a real heart, nor does a filmed moment or a journey, the world runs on behind the title, and friends'
-    // behind the ending.
-    if (!state.isAlive || state.atTitle || state.sparring || state.missionShot || state.journey || state.endingPending) return;
+    // A filmed moment costs nobody a heart, nor does a journey, the world runs on behind the title, and friends' behind the ending. A friendly
+    // battle keeps nobody from a real blow: the first one breaks it off (net/duelRun.ts).
+    if (!state.isAlive || state.atTitle || state.missionShot || state.journey || state.endingPending) return;
     if (state.isPlayerInvincible?.()) {
       if (import.meta.env.DEV) console.log(`[i-frames] Damage ignored (source: ${source})`);
       return;

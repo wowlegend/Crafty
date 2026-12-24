@@ -4,6 +4,7 @@ import { isHostile } from '../combat/targeting.ts';
 import { players } from '../net/players.js';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { PIECES } from '../game/story.ts';
+import type { Flat } from '../types/place.ts';
 import type { MissionId } from './types.ts';
 
 type Piece = (typeof PIECES)[number];
@@ -12,15 +13,15 @@ type Piece = (typeof PIECES)[number];
 const LOUD_M = 22;
 const HUSH_MS = 6000;
 
-/** Listens for the moment to speak: `ready` once `due` has stood for `ms` of play and the last fight is over. The world runs behind
- *  the title too, where nobody would hear. */
-export function makeEar(now: () => number, mobs: () => Iterable<Mob>) {
+/** Listens for the moment to speak: `ready` once `due` has stood for `ms` of play and the last fight round any of `near` is over. The world
+ *  runs behind the title too, where nobody would hear. */
+export function makeEar(now: () => number, mobs: () => Iterable<Mob>, near: () => readonly Flat[] = players) {
   let since: number | null = null, loud = -Infinity;
   return {
     ready(due: boolean, ms: number): boolean {
       if (!due || !useGameStore.getState().gameStarted) return false;
       since ??= now();
-      const all = players();
+      const all = near();
       for (const e of mobs()) {
         if (e.health > 0 && isHostile(e) && all.some((p) => Math.hypot(p.x - e.position.x, p.z - e.position.z) < LOUD_M)) { loud = now(); break; }
       }

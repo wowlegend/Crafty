@@ -41,6 +41,16 @@ describe('store grantXP / level-up', () => {
     expect(s.playerHealth).toBe(s.maxHealth);
     expect(s.getEffectiveAttributes()).toEqual(own);
   });
+  it('a level that comes to the dead leaves their health bar empty until they rise', () => {
+    const S = useGameStore.getState;
+    S().setMana(0);
+    useGameStore.setState({ isAlive: false, playerHealth: 0 });
+    S().grantXP(xpForLevel(1));
+    expect({ level: S().level, health: S().playerHealth, mana: S().mana }).toEqual({ level: 2, health: 0, mana: 0 });
+    S().respawn();
+    expect(S().playerHealth).toBe(S().maxHealth);
+  });
+
   it('gear folds on top of the level\'s own stats', () => {
     useGameStore.setState({ level: 3, equipment: { head: null, chest: null, boots: null, weapon: 'Iron Sword', offhand: null, relic: null } });
     const eff = useGameStore.getState().getEffectiveAttributes();

@@ -30,9 +30,15 @@ export interface Battle {
   hit: { n: number; by: PlayerId; to: PlayerId; k: Blow; a?: Answer } | null;
   /** Who took the last round, or the battle once it is over; null for nobody. */
   won: PlayerId | null;
+  /** It is fought on the ship, whose deck is its ring: she sails, and a place in the world would not go with her. */
+  aboard?: true;
+  /** A real fight broke in on it. */
+  off?: true;
 }
 export type Duel = Asking | Battle;
 type Fighter = Pick<Player, 'id' | 'x' | 'z' | 'dodging' | 'yaw' | 'guard'>;
+/** `aboard`: they stand on the ship. */
+type Stander = Player & { aboard?: boolean };
 
 export const RING_M = 11;
 export const HEARTS = 100;
@@ -66,22 +72,22 @@ const each = (ids: PlayerId[], v: number): ById => Object.fromEntries(ids.map((i
 export const ask = (by: Pick<Player, 'id'>, near: readonly Pick<Player, 'id'>[]): Asking | null => (near.length ? { phase: 'ask', by: by.id, asked: near.map((p) => p.id), in: [by.id] } : null);
 
 /** `id` answers. The battle begins once everyone asked has, if anyone said yes; null when nobody did. */
-export function answer(d: Duel | null, id: PlayerId, yes: boolean, players: readonly Player[]): Duel | null {
+export function answer(d: Duel | null, id: PlayerId, yes: boolean, players: readonly Stander[]): Duel | null {
   if (d?.phase !== 'ask' || !d.asked.includes(id)) return d;
   const next: Asking = { ...d, asked: d.asked.filter((a) => a !== id), in: yes ? [...d.in, id] : d.in };
   return next.asked.length ? next : begin(next, players);
 }
 
 /** The ring rises in the middle of those who came. Null when they are not two. */
-export function begin(d: Pick<Duel, 'in'>, players: readonly Player[]): Battle | null {
+export function begin(d: Pick<Duel, 'in'>, players: readonly Stander[]): Battle | null {
   const who = d.in.map((id) => players.find((p) => p.id === id)).filter((p) => p !== undefined);
   if (who.length < 2) return null;
   const mid = (k: 'x' | 'y' | 'z') => who.reduce((n, p) => n + p[k], 0) / who.length;
   const ids = who.map((p) => p.id);
-  return round({ in: ids, at: [mid('x'), mid('y'), mid('z')], wins: each(ids, 0), n: 0 });
+  return round({ in: ids, at: [mid('x'), mid('y'), mid('z')], wins: each(ids, 0), n: 0, ...(who.every((p) => p.aboard) && { aboard: true }) });
 }
 
-const round = (d: Pick<Battle, 'in' | 'at' | 'wins' | 'n'>, won: PlayerId | null = null): Battle => ({ ...d, phase: 'count', n: d.n + 1, hearts: each(d.in, HEARTS), won, hit: null });
+const round = (d: Pick<Battle, 'in' | 'at' | 'wins' | 'n' | 'aboard'>, won: PlayerId | null = null): Battle => ({ ...d, phase: 'count', n: d.n + 1, hearts: each(d.in, HEARTS), won, hit: null });
 export const fight = (d: Battle): Battle => ({ ...d, phase: 'fight', won: null });
 
 function wonBy(d: Battle, id: PlayerId | null): Battle {
@@ -112,18 +118,21 @@ const isBlow = (k: unknown): k is Blow => typeof k === 'string' && Object.hasOwn
 export function strike(d: Duel | null, from: Fighter | undefined, to: Fighter | undefined, kind: unknown, sinceLast: number): Duel | null {
   if (d?.phase !== 'fight' || !from || !to || from.id === to.id || !isBlow(kind) || !(sinceLast >= GAP_MS)) return d;
   if (!(d.hearts[from.id] > 0) || !(d.hearts[to.id] > 0) || to.dodging) return d;
-  if (flat(from, to) > REACH[kind] || flat(to, { x: d.at[0], z: d.at[2] }) > RING_M + 4) return d;
+  if (flat(from, to) > REACH[kind] || (!d.aboard && flat(to, { x: d.at[0], z: d.at[2] }) > RING_M + 4)) return d;
   const a = answered(from, to, kind);
   return lose(d, to.id, BLOWS[kind] * (a === 'parry' ? 0 : a === 'guard' ? GUARDED : 1), { n: (d.hit?.n ?? 0) + 1, by: from.id, to: to.id, k: kind, ...(a && { a }) });
 }
 
+/** Whether one who stands at `p` is out of the ring, which on the ship is her deck. */
+export const isOut = (d: Pick<Battle, 'at' | 'aboard'>, p: Flat & { aboard?: boolean }) => (d.aboard ? !p.aboard : flat(p, { x: d.at[0], z: d.at[2] }) > RING_M);
+
 /** Whoever is outside the ring pays for each second of it. */
-export function outside(d: Battle, players: readonly Player[], dt: number): Battle {
+export function outside(d: Battle, players: readonly Stander[], dt: number): Battle {
   let next = d;
   for (const id of d.in) {
     const p = players.find((q) => q.id === id);
     if (next.phase !== 'fight' || !p || !(next.hearts[id] > 0)) continue;
-    if (flat(p, { x: d.at[0], z: d.at[2] }) > RING_M) next = lose(next, id, OUTSIDE_PER_S * dt);
+    if (isOut(d, p)) next = lose(next, id, OUTSIDE_PER_S * dt);
   }
   return next;
 }
@@ -147,6 +156,9 @@ export function timeUp(d: Battle): Battle {
   const top = d.in.filter((id) => d.hearts[id] === best);
   return wonBy(d, top.length === 1 ? top[0] : null);
 }
+
+/** A real fight breaks in: the battle is off, and nobody has won it. */
+export const breakOff = (d: Duel | null): Battle | null => (!d || d.phase === 'ask' ? null : d.phase === 'over' ? d : { ...d, phase: 'over', won: null, off: true });
 
 /** `id` went home, fell in the real world or gave up: the rest go on, and the last one left has won. */
 export function leave<D extends Duel | null>(d: D, id: PlayerId): D | Battle | Asking | null {

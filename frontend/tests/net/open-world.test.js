@@ -244,7 +244,8 @@ it('who is alone here on their first level and strikes keeps the fire, whatever 
   await w.seconds(1);
   expect(foes().length, 'SETUP: monsters by the fire').toBeGreaterThan(5);
   S().setGameTime(half * 2.001); await w.seconds(12);
-  expect([S().isDay, foes().length < 2]).toEqual([true, true]);
+  // As far as the Hearth's calm goes (KINDLE_CALM_M); past it the day has monsters of its own.
+  expect([S().isDay, foes().filter((e) => away(e.position, hearth) < 32)]).toEqual([true, []]);
   dot.page.close();
 });
 

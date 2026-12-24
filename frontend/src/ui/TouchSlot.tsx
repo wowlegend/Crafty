@@ -1,5 +1,6 @@
 // TouchSlot.tsx — the touch controls, for a device that is touched. A desktop never downloads them.
-import React, { lazy, Suspense, type ComponentProps } from 'react';
+import React, { lazy, Suspense, useSyncExternalStore, type ComponentProps } from 'react';
+import { onHands } from '../input/hands.ts';
 import { isTouchDevice } from '../input/touchDevice.ts';
 
 const load = () => import('./TouchControls.jsx');
@@ -10,5 +11,5 @@ touched?.catch(() => {}); // thrown where they are drawn, to the error boundary
 const TouchControls = lazy(() => touched ?? load());
 
 export default function TouchSlot(props: ComponentProps<typeof TouchControls>) {
-  return isTouchDevice() ? <Suspense fallback={null}><TouchControls {...props} /></Suspense> : null;
+  return useSyncExternalStore(onHands, isTouchDevice, isTouchDevice) ? <Suspense fallback={null}><TouchControls {...props} /></Suspense> : null;
 }

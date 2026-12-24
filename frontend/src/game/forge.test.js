@@ -165,6 +165,14 @@ describe('buy', () => {
     expect(r.state.inventory.blocks['Stone Sword']).toBe(0);
   });
 
+  it('a better weapon stays in hand, a tempered giant by its temper too, and the new blade goes to the bag', () => {
+    const bag = { blocks: { diamond: 4, 'Iron Sword': 1 }, tools: {}, magic: {} };
+    const buys = (weapon, weaponTemper) => { const s = state({ coins: 80, weaponTemper, inventory: bag, equipment: { ...state().equipment, weapon } }); const r = buy(s, weaponOffer(s)).state; return [r.equipment.weapon, r.inventory.blocks['Diamond Sword'] ?? 0]; };
+    expect(buys('Stormcaller')).toEqual(['Stormcaller', 1]);
+    expect(buys('Giant Emberbrand', { 'Giant Emberbrand': 5 })).toEqual(['Giant Emberbrand', 1]);
+    expect(buys('Giant Emberbrand')).toEqual(['Diamond Sword', 0]);
+  });
+
   it('reforging the blade in hand takes it from the hand, not from a bag', () => {
     const s = state({ coins: 30, inventory: { blocks: { iron: 4, 'Stone Sword': 1 }, tools: {}, magic: {} }, equipment: { ...state().equipment, weapon: 'Stone Sword' } });
     const r = buy(s, weaponOffer(s));
@@ -187,6 +195,14 @@ describe('buy', () => {
     expect(r.ok).toBe(false);
     expect(r.state, 'a refused buy returned a new state').toBe(s);
     expect(r.short.length, 'a refusal named nothing short').toBe(1);
+  });
+
+  it('a diamond won pays as one that was dug, after those', () => {
+    const s = (blocks) => state({ coins: 80, equipment: { ...state().equipment, weapon: 'Iron Sword' }, inventory: { blocks, tools: {}, magic: {} } });
+    const sword = (has) => buy(has, weaponOffer(has));
+    expect(sword(s({ diamond: 3, Diamond: 2 })).state.inventory.blocks).toEqual({ diamond: 0, Diamond: 1 });
+    expect(sword(s({ Diamond: 4 })).state.equipment.weapon).toBe('Diamond Sword');
+    expect(sword(s({ diamond: 1, Diamond: 2 })).short).toEqual([{ key: 'diamond', need: 4, have: 3 }]);
   });
 
   it('shortfall names each part held against its price', () => {

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeFirstFight, PACK, SPARK_MS } from './firstFight.js';
-import { CRATE } from '../game/crates.js';
+import { CRATE, liveCrates } from '../game/crates.js';
 import { hushed, toNotification, waits } from '../ui/notifications.js';
 
 let t, state, mobs, fight, drops, revealed, id;
@@ -18,7 +18,7 @@ const start = (over = {}) => {
   };
   fight = makeFirstFight({
     getState: () => state, playing: () => true, now: () => t, player: () => player, mobs: () => mobs,
-    kindle: () => { state.hearthLit = true; }, drop: (at) => drops.push(at), crate: () => (drops[0] ? { x: drops[0][0], z: drops[0][2] } : null), coach: (line, at) => { state.coach = line; state.at = at && { ...at }; }, reveal: (e) => revealed.push(e.type),
+    kindle: () => { state.hearthLit = true; }, drop: (at) => drops.push(at), crate: () => (drops[0] ? { x: drops[0][0], z: drops[0][2] } : null), owe: (first) => { state.crates = { ...state.crates, first: first || undefined }; }, coach: (line, at) => { state.coach = line; state.at = at && { ...at }; }, reveal: (e) => revealed.push(e.type),
   });
 };
 beforeEach(() => start());
@@ -119,6 +119,27 @@ describe('the first fight', () => {
     start({ hearthLit: true });
     run(60000);
     expect(mobs).toHaveLength(0);
+  });
+
+  it('a page opened again takes the fight up where the crate can still be won, till it is', () => {
+    const reload = () => start({ ...state, crates: liveCrates(JSON.parse(JSON.stringify(state.crates))) });
+    run(2000);
+    kill(mobs[0]);
+    run(3000);
+    reload();
+    expect(fight.stage(), 'the pack, the brute and the crate never come').toBe('pack');
+    run(6000);
+    while (mobs.length > 1) kill(mobs[0]);
+    run(3000);
+    kill(mobs.find((e) => e.type === 'moss_brute'));
+    mobs.length = 0;
+    state.inventory.blocks[CRATE] = 1;
+    reload();
+    run(500);
+    expect(state.showCrates).toBe(true);
+    state.showCrates = false;
+    reload();
+    expect(fight.stage(), 'the whole fight a second time').toBe('done');
   });
 
   it.each([['husk', 'zombie'], ['brute', 'moss_brute']])('walked away from, the %s holds nothing back, and comes again by the fire', (stage, type) => {

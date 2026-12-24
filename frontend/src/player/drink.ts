@@ -51,6 +51,7 @@ export function stepDrink(p: Self) {
       s.playSpatialSound?.('ignite', [at.x, at.y, at.z], 1.5, 14);
     }
   }
+  if (!p.spawn.placed.current || useGameStore.getState().resumeSpawn) return; // held over the village till the land is there: no load fills them at its fire
   if (now < nextLook && nextLook - now < 2000) return;
   nextLook = now + 600;
   const s = useGameStore.getState();

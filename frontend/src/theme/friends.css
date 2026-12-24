@@ -34,6 +34,7 @@
 .hud.coop { z-index: 40; }
 .party { position: absolute; left: var(--l); bottom: calc(var(--b) + 128px); display: grid; gap: 13px; }
 .mate { width: 158px; transition: opacity 300ms; } .mate-name { display: flex; align-items: center; gap: 10px; font: 600 18px/1.1 theme('fontFamily.display'); } .mate-name > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.compass-mark .gem { width: 10px; height: 10px; margin: 0 4px 0 3px; }
 .mate .gem { width: 11px; height: 11px; margin-left: 2px; } .mate-line { height: 6px; margin-top: 6px; background: rgb(var(--ui-ink) / 0.66); box-shadow: 0 0 0 1.5px rgb(var(--ui-ink) / 0.66); overflow: hidden; } .mate-line > div { height: 100%; transition: width 240ms ease-out; background: color-mix(in srgb, var(--who) 82%, white); }
 .hud.coop:not([data-hud='keys']) .party { left: auto; right: var(--r); bottom: auto; top: calc(var(--t) + 262px); } .hud.coop[data-hud='tall'] .mate { width: 128px; }
 .hud.coop[data-hud='phone'] .party { top: calc(var(--t) + 254px); gap: 9px; } .hud.coop[data-hud='phone'] .mate { width: 114px; } .hud.coop:is([data-hud='phone'], [data-hud='short']) .mate-name { font-size: 15px; gap: 7px; } .hud.coop:is([data-hud='phone'], [data-hud='short']) .mate-line { height: 5px; margin-top: 4px; }

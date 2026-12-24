@@ -1,6 +1,6 @@
 // run.ts — the Mirror Shrine in the running game: it traces the light, turns the mirrors a blow or a hand falls on, wakes the
 // doors whose eyes the light finds, and keeps the court's keeper. The story's record is the store's `missions.mirror`
-// (missions/mirror/rules.ts moves it). Each browser traces the light its own player bends and asks for what it woke.
+// (missions/mirror/rules.ts moves it). Each browser traces the light its player and the friends beside them bend, and asks for what it woke.
 import { isPlayersBlow } from '../../combat/damageSource.ts';
 import type { DamageSource } from '../../GameMethods.ts';
 import type { Mob } from '../../ecs/entity.ts';
@@ -22,7 +22,8 @@ import { strength } from '../rematch.ts';
 import { holdGreat } from '../../game/greatOnes.ts';
 import { madeFor, type Reads } from '../../night/might.ts';
 import { act as request, leadsWorld, onAct } from '../../net/role.js';
-import { me, players } from '../../net/players.js';
+import { me, players, type Player } from '../../net/players.js';
+import { soon, tellsWay } from '../../net/ways.ts';
 import type { Line } from '../../i18n/i18n.ts';
 
 export const REWARD = Object.freeze({ power: { xp: 140 }, keeper: { xp: 180 }, treasure: { xp: 350, coins: 200 } });
@@ -44,15 +45,17 @@ export const SPOTS = Object.freeze([SHAFT.at.x, -4.5, 5.5]);
 /** The sun mirror's blaze: how long after the chest opens, and how long the beam stands over the land. */
 export const BLAZE = Object.freeze({ afterMs: UNVEIL_MS + 400, ms: 9000 });
 /** What the keeper is born with, for whoever is here, called back for the `again`th time. */
-export function gloamTag(s: Reads, again = 0): Partial<Mob> {
-  const by = strength(again), { health, damage } = madeFor(s, players(), { blows: KEEP.blows * by.health, share: KEEP.share * by.damage }, 'mirror');
+export function gloamTag(s: Reads, here: readonly Player[], again = 0): Partial<Mob> {
+  const by = strength(again), { health, damage } = madeFor(s, here, { blows: KEEP.blows * by.health, share: KEEP.share * by.damage }, 'mirror');
   return { great: 'mirror', keeper: true, crusted: true, bareUntil: 0, npcName: 'The Gloam', nameKey: 'rematch.mirror', health, maxHealth: health, damage };
 }
 const USE_M = 2.6;
 const TURN_REST_MS = 260;
 const REACH_M = 75;
+/** How far under the eye the hand mirror is held, and how near its holder's middle the light still meets it. */
+const HELD_M = 0.35, HOLDER_M = 0.75;
 
-type Game = Pick<GameState, 'missions' | 'missionHere'> & Partial<Pick<GameState, 'worldBlocks' | 'isAlive' | 'beastFormActive' | 'missionShot' | 'level' | 'addNotification' | 'playSpatialSound'>>;
+type Game = Pick<GameState, 'missions' | 'missionHere'> & Partial<Pick<GameState, 'worldBlocks' | 'isAlive' | 'missionShot' | 'level' | 'addNotification' | 'playSpatialSound'>>;
 export type MirrorRun = ReturnType<typeof makeMirror>;
 
 export function makeMirror(deps: MissionDeps<Game>) {
@@ -118,6 +121,26 @@ export function makeMirror(deps: MissionDeps<Game>) {
   const keeper = () => { for (const e of mobs()) if (e.mission === id && e.keeper && e.health > 0 && !e.dyingUntil) return e; return null; };
   const spotOf = (e: Mob | null) => (e ? Math.min(2, Math.floor((1 - e.health / e.maxHealth) * 3)) : 0);
 
+  // A friend who stands in the light with the hand mirror says which way they send it, in thousandths, in this place's own frame.
+  let sends: Local | null = null;
+  tellsWay('glass', () => sends && [Math.round(sends.x * 1000), Math.round(sends.h * 1000), Math.round(sends.z * 1000)]);
+  const looks = new Map<number, Local>(); // as each friend's is followed here
+  let shoneAt = 0;
+  const friendsInIt = (): Holder[] => {
+    const out: Holder[] = [], k = soon((now() - shoneAt) / 1000, 14);
+    shoneAt = now();
+    for (const f of players()) {
+      const w = f.self || !f.alive || f.hidden ? null : f.ways?.glass;
+      if (!w || w.length < 3 || !near(f, REACH_M)) { looks.delete(f.id); continue; }
+      const len = Math.hypot(w[0], w[1], w[2]) || 1, to = { x: w[0] / len, h: w[1] / len, z: w[2] / len }, was = looks.get(f.id) ?? to;
+      const d = { x: was.x + (to.x - was.x) * k, h: was.h + (to.h - was.h) * k, z: was.z + (to.z - was.z) * k }, l = Math.hypot(d.x, d.h, d.z);
+      const look = l > 0.1 ? { x: d.x / l, h: d.h / l, z: d.z / l } : to, p = local(f.x, f.y, f.z);
+      looks.set(f.id, look);
+      out.push({ at: { x: p.x, h: p.h - HELD_M, z: p.z }, look, r: HOLDER_M });
+    }
+    return out;
+  };
+
   /** Trace the light this browser's player sees, and ask for what it wakes. `look` is the camera's direction. */
   let tracedFor: MirrorStory | null = null;
   const shine = (look: Point) => {
@@ -126,23 +149,24 @@ export function makeMirror(deps: MissionDeps<Game>) {
     // From the hillside the light is a still picture: it is traced again only when a mirror or a door has moved.
     const inside = p.x > -15 && p.x < 21 && p.z > -40 && p.z < 20 && p.h > -3 && p.h < 14;
     if (!inside && tracedFor === r) return;
-    tracedFor = r;
+    tracedFor = inside ? null : r; // and once more on the way out, with nobody in it
     const e = keeper();
     kit.hearCrack(e, 'shadeTear');
     const body = e ? local(e.position.x, e.position.y, e.position.z) : null;
     const bodies = body ? [{ id: 'keeper', at: { x: body.x, h: body.h + 0.6, z: body.z }, r: 1.1 }] : [];
     let holder: Holder | null = null;
-    if (hasPower('mirror', getState()) && !getState().missionShot && getState().isAlive !== false && !getState().beastFormActive) {
-      const at = { x: p.x, h: p.h - 0.35, z: p.z };
-      holder = { at, look: aimFrom(at, p, kit.localDir(look), { bodies, solid }), r: 0.75 };
+    if (hasPower('mirror', getState()) && !getState().missionShot && getState().isAlive !== false) { // in whatever body the player is
+      const at = { x: p.x, h: p.h - HELD_M, z: p.z };
+      holder = { at, look: aimFrom(at, p, kit.localDir(look), { bodies, solid }), r: HOLDER_M };
     }
     const hall: Hall = {
       mirrors: MIRROR_KEYS.map((k) => ({ id: k, at: MIRRORS[k].at, turn: r.turns[k] })),
       eyes: DOOR_KEYS.filter((d) => !r[d]).map((d) => ({ id: d, at: DOORS[d].eye })),
-      bodies, holder, solid,
+      bodies, holder, others: inside ? friendsInIt() : [], solid,
     };
     beams = [traceBeam(LENS, hall)];
     if (r.court) beams.push(traceBeam({ at: { ...SHAFT.at, x: SPOTS[spotOf(e)] }, dir: SHAFT.dir }, hall));
+    sends = inside && holder && beams.some((b) => b.held) ? holder.look : null;
     let onKeeper = false;
     for (const b of beams) {
       for (const d of b.lit) ask('lit', d);
@@ -216,7 +240,7 @@ export function makeMirror(deps: MissionDeps<Game>) {
     name: 'rematch.mirror',
     at: () => (site() ? world({ x: 9, h: 0, z: -19.5 }) : null),
     live: () => !!keeper(),
-    start: (tier) => rise({ again: tier, ...gloamTag(getState(), tier) }),
+    start: (tier) => rise({ again: tier, ...gloamTag(getState(), players().filter((p) => p.alive && near(p, REACH_M)), tier) }),
   };
   const ahead = (at: Point, dir: Point) => (near(at, REACH_M) ? mirrorBy(local(at.x, at.y, at.z), 4.2, kit.localDir(dir)) : null);
 
@@ -293,7 +317,7 @@ export function makeMirror(deps: MissionDeps<Game>) {
       if (r.court && !r.keeper && !e && inside.some((p) => inCourt(p))) {
         keeperAt ||= t + KEEP.wakeMs;
         if (t > keeperAt) {
-          const tag = gloamTag(getState());
+          const tag = gloamTag(getState(), all);
           rise({ ...tag, health: Math.min(hurt, tag.health!) });
           keeperAt = 0;
         }
@@ -301,6 +325,6 @@ export function makeMirror(deps: MissionDeps<Game>) {
       if (e && !e.crusted && t > (e.bareUntil ?? 0)) e.crusted = true;
     },
     frame(_dt: number, _feet: Point | null, look?: Point) { if (look) shine(look); },
-    reset() { keeperAt = 0; litSince = null; hurt = Infinity; beams = []; tracedFor = null; due = null; filmed = null; Object.assign(fx, { dawn: -1, blaze: -1, over: null }); kit.reset(); },
+    reset() { keeperAt = 0; litSince = null; hurt = Infinity; beams = []; tracedFor = sends = null; looks.clear(); due = null; filmed = null; Object.assign(fx, { dawn: -1, blaze: -1, over: null }); kit.reset(); },
   };
 }

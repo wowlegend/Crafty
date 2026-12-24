@@ -150,6 +150,15 @@ describe('initSettingsPersistence hydrate + persist glue (injected storage)', ()
     expect(JSON.parse(storage.getItem(SETTINGS_KEY)).sfxVolume).toBe(0.25); // MUTATION-PROOF: drop saveSettings -> RED
   });
 
+  it('a tab left open since before does not undo what another one set', () => {
+    const storage = fakeStorage(), old = fakeStore(), young = fakeStore();
+    initSettingsPersistence(old, storage);
+    initSettingsPersistence(young, storage);
+    young._change({ masterMuted: true, musicVolume: 0.3 });
+    old._change({ sfxVolume: 0.5 });
+    expect(loadSettings(storage)).toMatchObject({ masterMuted: true, musicVolume: 0.3, sfxVolume: 0.5 });
+  });
+
   it('does NOT persist when no watched dial changed (the sameSettings guard, no redundant writes)', () => {
     const storage = fakeStorage();
     const store = fakeStore();
