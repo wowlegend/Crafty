@@ -53,6 +53,17 @@ export function rehearsal(files) {
       if (ended.status !== 0) throw new Error(`the train died: ${ended.stderr}`);
       return ended.stdout;
     },
+    /** A ref of origin is main as it stands: what Vercel was asked for, or what the second address has. */
+    has(ref) { main.checkout(); git('push', '-q', '--force', 'origin', `HEAD:${ref}`); },
+    /** Origin refuses the next push to `ref`, once: a bad moment of the network. */
+    refuseOnce: (ref) => writeFileSync(join(top, 'origin.git/hooks/update'), `#!/bin/sh\n[ "$1" = ${ref} ] && [ ! -e '${top}/blip' ] && { touch '${top}/blip'; exit 1; }\nexit 0\n`, { mode: 0o755 }),
+    /** A pull request stands open that is to land by hand, and nobody comes for it. */
+    byHand(n) {
+      main.checkout();
+      git('push', '-q', 'origin', `HEAD:refs/heads/by-hand-${n}`);
+      const repo = { full_name: 'a/b' };
+      appendFileSync(join(top, 'pulls'), `${JSON.stringify({ number: n, title: 'x', labels: [{ name: 'land:by-hand' }], head: { sha: git('rev-parse', 'HEAD'), ref: `by-hand-${n}`, repo }, base: { repo } })}\n`);
+    },
     /** Every commit the second address was given, the first one first. */
     second: () => moves(top, 'refs/heads/live').map((m) => m.after),
     /** The full suite plays main as it is and the guard judges it: { says: the verdict, asked: how often it played }. `once` as in played();
