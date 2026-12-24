@@ -20,6 +20,8 @@ const POSES = {
   field: { position: [52, 50.02, 88], lookAt: [70, 49, 60] }, open: { position: [0, 53.2, -22], lookAt: [0, 51.6, -60] },
   jungle: { position: [60, 55.4, 0], lookAt: [80, 56, 10] }, lane: { position: [14, 52.1, 30], lookAt: [0, 52.5, 0] }, hills: { position: [0, 62, 75], lookAt: [0, 50, 0] },
   rift: { position: [0, 53.6, -22], lookAt: [14, 76, -60] }, snow: { position: [20, 52, 300], lookAt: [60, 46, 350] }, rainforest: { position: [88, 48.4, -250], lookAt: [76, 49, -275] }, swamp: { position: [590, 56, -250], lookAt: [604, 57, -268] }, desert: { position: [-453, 54, -452], lookAt: [-430, 53, -470] },
+  // From a glider's height, west over the water and east over the woods.
+  'above-west': { position: [0, 95, 40], lookAt: [-200, 40, 200] }, 'above-east': { position: [0, 95, 40], lookAt: [250, 60, -150] },
   // Inside the missions, in a site's own frame: [x, z, height over its floor].
   bell: { site: 'bell', at: [7, -24, 11.7], look: [-6, -17, 8] }, 'bell-floor': { site: 'bell', at: [-6, -14, 1.7], look: [5, -28, 7] }, mirror: { site: 'mirror', at: [0.5, 12.5, 1.7], look: [0.5, 2, 3] }, court: { site: 'mirror', at: [1.5, -12, 2], look: [0, -26, 4] }, shrine: { site: 'mirror', at: [-14, 27, 3], look: [1, 8, 6] },
 };

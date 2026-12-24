@@ -99,7 +99,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [set-laptop, set-phone, shots]
+        what: [shots]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -128,7 +128,7 @@ jobs:
               git worktree add -q --detach ../old $old && ln -s "$PWD/node_modules" ../old/frontend/node_modules && (cd ../old/frontend && npm run -s build | tail -1)
               [ $what = set-phone ] && how='--screens phone --tiers med --places bell,bell-floor,mirror,court --search &grass=small' || how='--screens laptop --tiers high --places bell,bell-floor,mirror,court'
               for b in ../old/frontend/build build build ../old/frontend/build ../old/frontend/build build; do echo "== $b"; node scripts/perf/card-parts.mjs --build $b $how --rounds 3 --cases 'all points'; done ;;
-            shots) node scripts/perf/card-parts.mjs --shots ../vista-out --cases 'all points' --screens laptop --tiers high --places bell,bell-floor,mirror,court,shrine ;;
+            shots) node scripts/perf/card-parts.mjs --shots ../vista-out --cases 'all points' --screens laptop --tiers high --places bell-floor,court,shrine,above-west,above-east,hills ;;
           esac
           uptime
       - name: Publish the pictures
