@@ -16,7 +16,8 @@ Each line cost a player something once. Change one when you have a better way, a
   missing. A material built plain can wear nodes from the first (`new MeshStandardNodeMaterial`). A derivative used inside a TSL `If` is
   assigned at the top of the `Fn`.
 - What is solid and can stand behind the hero opens before the lens: its material calls `gone()` or `opens()` (`render/seeThroughNode.ts`) and
-  `lensStops` (`player/probe.ts`) lets the lens through. Both, or the picture is a wall or the back of a head (`tests/fight/lens.test.ts`).
+  `lensStops` (`player/probe.ts`) lets the lens through. Both, or the picture is a wall or the back of a head (`tests/fight/lens.test.ts`). What of it
+  stays whole, the floor under the hero, stops the lens too (`lensFloor`).
 - Test a hand-indexed mesh for which way it faces, through a camera pose: a triangle wound backwards is culled while every
   other number passes (`tests/world/far-land-materials.test.js` builds such meshes).
 - **Every surface is Firelight:** it is night on the frontier, and what matters is lit by the Hearth. Night-blue stone,
