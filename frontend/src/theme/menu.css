@@ -100,7 +100,7 @@
 }
 @media (min-width: 761px) and (min-height: 481px) and (max-height: 690px) { .worn { grid-template-columns: repeat(3, 1fr); } .worn-row { display: block; } .worn-row > span { display: none; } }
 @media (max-height: 480px) and (min-aspect-ratio: 1/1) {
-  .menu-head { height: 48px; } .menu-page { padding-top: 58px; padding-bottom: 10px; }
+  .menu-head { height: 48px; } .menu-page { padding-top: 58px; padding-bottom: max(10px, env(safe-area-inset-bottom)); }
   .gear { grid-template-columns: 172px minmax(0, 1fr) 236px; gap: 16px; }
   .heroes-col { margin-top: 6px; } .heroes-col .menu-h { display: none; }
   .worn { grid-template-columns: repeat(3, 1fr); } .worn-row { display: block; } .worn-row .slot { width: 100%; } .worn-row > span { display: none; }

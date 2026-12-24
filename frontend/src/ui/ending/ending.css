@@ -137,7 +137,7 @@
   .ending-title { font-size: min(6.4vw, 14vh); }
   .ending-line { margin-inline: 0; font-size: 17px; }
   .ending-foot { display: contents; }
-  .ending-facts { position: absolute; left: max(3vw, env(safe-area-inset-left)); bottom: 12px; width: auto; max-width: 47%; margin: 0; padding: 7px 0; background: rgb(var(--ui-panel-inset) / 0.9); }
+  .ending-facts { position: absolute; left: max(3vw, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); width: auto; max-width: 47%; margin: 0; padding: 7px 0; background: rgb(var(--ui-panel-inset) / 0.9); }
   .ending-fact { padding: 0 8px; }
   .ending-fact b { gap: 4px; font-size: 21px; }
   .ending-fact span { margin-top: 1px; font-size: 13px; line-height: 1.1; max-width: 5.4em; margin-inline: auto; text-wrap: balance; }
