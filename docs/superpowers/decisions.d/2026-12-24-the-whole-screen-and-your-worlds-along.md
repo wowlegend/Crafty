@@ -21,3 +21,6 @@ The first real phone was held sideways in Safari, where the browser's bars take 
 
 What only Safari can say (does the icon keep the address, and how long a one) is asked of it by `scripts/visual/home-screen.mjs`,
 a finger in the iPhone simulator: `[icon]` in a commit of a branch that `safari.yml` names.
+
+- **What lies on the land breaks.** A boulder, a fallen log or an old stump took a pick with no answer. A few blows now bring it apart, and it pays its
+  stone or wood (`world/breakThings.ts`). One edit in the save says so: air recorded where air is, over the ground it stood on.

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import { COVER_KIND, PROP_STRIDE } from '../../src/world/coverKinds.js';
+import { brokenAt, COVER_KIND, PROP_STRIDE } from '../../src/world/coverKinds.js';
 import { CHUNK_SIZE } from '../../src/world/chunkLayout.js';
 import { parseGroundParam } from '../../src/world/groundMode.js';
 import { makeWorldNoise } from '../../src/world/worldNoise.js';
@@ -315,6 +315,19 @@ describe('switch on: natural ground is one smooth surface', () => {
     for (let p = 0; p < data.length; p += PROP_STRIDE) {
       expect(Math.floor(data[p]) === 32 + x && Math.floor(data[p + 2]) === -48 + z, 'something stands over the hole').toBe(false);
     }
+  });
+
+  it('a broken boulder stays away: its column holds the edit that says so, and the ground there is as it was', () => {
+    fresh();
+    const K = COVER_KIND.boulderA, S = PROP_STRIDE;
+    const rocks = (m) => Array.from(m.cover.props.data.subarray(m.cover.props.starts[K] * S, m.cover.props.starts[K + 1] * S));
+    let found = null;
+    for (let cx = 2; cx < 14 && !found; cx++) for (let cz = -9; cz < 3 && !found; cz++) { const m = generate(cx, cz); if (rocks(m).length === S) found = m; }
+    expect(found, 'SETUP: a chunk with one boulder').toBeTruthy();
+    const [x, , z] = rocks(found).map(Math.floor), lx = x - found.cx * CHUNK_SIZE, lz = z - found.cz * CHUNK_SIZE;
+    const [m] = meshesOf(() => send('update_block', { cx: found.cx, cz: found.cz, x: lx, y: brokenAt(found.cover.tile.height[lz * CHUNK_SIZE + lx]), z: lz, blockType: 0 }));
+    expect(rocks(m)).toEqual([]);
+    expect(Array.from(m.positions), 'the ground moved').toEqual(Array.from(found.positions));
   });
 
   it('a cactus is drawn as its model and still collides cell by cell; dug, it is as tall as what is left', () => {

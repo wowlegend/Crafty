@@ -6,6 +6,7 @@ import { blockForId, type BlockName } from './blockIds.ts';
 import { buildFootprint } from '../game/buildFootprint.js';
 import { chunkOf, CHUNK_SIZE } from './chunkLayout.ts';
 import { chop, treeAtCell } from './chop.ts';
+import { breakThing, thingAt } from './breakThings.ts';
 import { recordingAtClick, editsOwed, takeOwedDrop } from './cellEdits.ts';
 import { notifyDenied } from '../ui/denyToast.ts';
 import { GameMethods } from '../GameMethods.ts';
@@ -73,6 +74,11 @@ export function mineAtHit(h: Hit | null, { post, editCells, playBreak }: { post(
     const tree = h.onGrown ? treeAtCell(tx, ty, tz) : null;
     if (tree) {
         chop(tree, h.hitPoint, { post, play: playBreak });
+        return Promise.resolve(1);
+    }
+    const thing = h.onGrown ? thingAt(h.hitPoint) : null;
+    if (thing) {
+        breakThing(thing, h.hitPoint, { post, play: playBreak });
         return Promise.resolve(1);
     }
 

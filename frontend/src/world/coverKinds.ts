@@ -45,3 +45,7 @@ export const COVER_KIND = Object.freeze(Object.fromEntries(COVER_KINDS.map((k, i
 
 /** Floats a placed thing: x, y, z, scale; yaw, lean x, lean z (the axis it stands along), seed; tint r, g, b (linear), cap. */
 export const PROP_STRIDE = 12;
+
+/** The cell whose edit, air recorded where air is, says that what lay on a column is broken (world/breakThings.ts): the first over its
+ *  ground, whose height at the column's middle is `height`. */
+export const brokenAt = (height: number) => Math.floor(height - 0.5) + 1;
