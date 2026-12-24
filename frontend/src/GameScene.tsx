@@ -156,8 +156,8 @@ export const GameScene = React.memo(function GameSceneRender({
     const eased = monitor ? governorEases(governor, kind, performance.now()) : null;
     if (eased !== null) { if (eased !== st.pointsEased) useGameStore.setState({ pointsEased: eased }); return null; }
     const next = governorDecline(governor, st.qualityTier);
+    if (next || st.qualityTier === 'low') leftTier(st.qualityTier);
     if (!next) return null;
-    leftTier(st.qualityTier);
     governor.eased = 0;
     useGameStore.setState({ pointsEased: 1 });
     st.setQualityTier(next, st.litAs ?? st.qualityTier);

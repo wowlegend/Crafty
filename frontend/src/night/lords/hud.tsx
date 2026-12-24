@@ -9,6 +9,7 @@ import { HEARTH_BRAZIER, HEARTH_Y } from '../../world/homeAnchor.ts';
 import { me } from '../../net/players.ts';
 import type { Mob } from '../../ecs/entity.ts';
 import { tonight } from '../../game/bloodMoon.ts';
+import { useWords } from '../../store/words.ts';
 import { lordsUp, naturesOf, said } from './fight.ts';
 import { book, comingIn, moment, SEEN_M } from './run.ts';
 import { stoneAt } from './stones.ts';
@@ -93,6 +94,7 @@ function Fight({ t, seen: { lord, share, off, word, el, fresh } }: { t: Say; see
 }
 
 function End({ t, won, lord }: { t: Say; won: boolean; lord: Lord }) {
+  useEffect(() => { useWords.setState({ taken: true }); return () => useWords.setState({ taken: false }); }, []);
   const name = nameOf(t, lord.name);
   if (!won) return <div className="lord-end halo" data-testid="lord-end" data-won={false}><b>{name}</b></div>;
   return (

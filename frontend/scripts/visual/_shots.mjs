@@ -1,7 +1,7 @@
 // _shots.mjs: every moving picture of the game shown outside it (the README's), as the camera and the scene that make it. media.mjs
 // films them in the running game. A look that changes, or a new thing to see, is a line here and one run of it.
 //
-//   size      the window filmed, CSS pixels        at        the time of day, 0 dawn, .25 noon, .5 dusk, .75 midnight
+//   size      the window filmed, CSS pixels        at        the time of day held, 0 dawn, .25 noon, .5 dusk, .75 midnight; null: the game's own clock
 //   seconds   of the finished film                 weather   game/weather.ts, held
 //   camera    t (0 to 1, over the film) to { eye: [x, metres over the ground, z], look: [x, y, z], fov }
 //   where     runs in the page first and answers with the frame the camera's path is in (then `eye` is a place, not a height over the ground)
@@ -359,12 +359,41 @@ const rolls = async ({ S, store, clock, use }) => {
   if (!S().missionShot) throw new Error(`the opening film did not begin: ${JSON.stringify([opening.wanted(), S().hearthLit, S().opened, S().gameStarted, S().isAlive, performance.getEntriesByType('mark').map((m) => m.name).filter((n) => /film/.test(n))])}`);
 };
 
+/** The end of a night: a lord of the dark (night/lords) comes up by the fire, the hero fights it with blade, guard and spell till it falls, and the sun
+ *  rises. It has a third of the health it has in play, so that one film holds the whole of it. */
+const lord = async ({ S, store, use, clock }) => {
+  const [{ HALF_CYCLE_UNITS }, { lordOf }, { mobsQuery, ecs }, { playerFight }, { loadNight }] = await Promise.all(['/src/game/dayNight.ts', '/src/night/lords/rules.ts', '/src/ecs/world.ts', '/src/fight/playerFight.ts', '/src/night/nightLoader.ts'].map(use));
+  await loadNight();
+  const n = 5, type = 'pyrehorn', at = { x: 4, z: 9 }, rb = S().playerRigidBodyRef.current, cam = S().gameCamera;
+  store.setState((s) => ({ hearthLit: true, hearthFlame: 1, nightCount: n - 1, lords: { coming: { ...lordOf({ seed: 12345, night: n }), natures: ['unburnt'], type }, marks: [], tally: {} },
+    level: 9, equipment: { ...s.equipment, weapon: 'Iron Sword' }, maxHealth: 420, playerHealth: 420, mana: s.maxMana }));
+  rb.setTranslation({ x: at.x, y: S().getMobGroundLevel(at.x, at.z) + 1.6, z: at.z }, true);
+  cam.rotation.order = 'YXZ'; cam.rotation.set(-0.06, 0.4, 0);
+  S().setGameTime(HALF_CYCLE_UNITS - 1);
+  S().setGameTime((t) => t + 2);
+  for (let i = 0; i < 8; i++) await clock.step(33);
+  for (const e of [...mobsQuery.entities]) if (!e.isNPC) ecs.remove(e);
+  S().spawnMob(at.x + 40, at.z + 40, type); // its body is here before it is
+  window.__fight = { ms: 0, me: playerFight.me, foes: [], keys: new Set(), down: false, waves: [], mobs: mobsQuery, castAt: Infinity, come() {},
+    late() { for (const e of [...mobsQuery.entities]) if (!e.isNPC) ecs.remove(e); store.setState({ _spawnTime: 0 }); S().setGameTime((t) => t + HALF_CYCLE_UNITS * 0.72); } };
+  window.__film.told = () => JSON.stringify({ day: S().isDay, lords: S().lords, health: S().playerHealth, foes: window.__fight.foes.map(([e]) => [e.type, !!e.missionLord, e.health, e.maxHealth]) });
+};
+/** `dueller` against whoever the night sends, and nobody while the game shows a film of its own. */
+const lordling = `(o) => {
+  const F = window.__fight, s = o.S();
+  if (o.ms < 1) return;
+  for (const e of F.mobs.entities) if (!e.isNPC && !e.passive && e.health > 0 && !F.foes.some(([m]) => m === e)) { if (e.missionLord) e.health = e.maxHealth *= 0.33; F.foes.push([e, e.position.x, e.position.z]); }
+  if (s.missionShot) { F.ms = o.ms; return; }
+  (${dueller})(o);
+}`;
+
 export const SHOTS = {
   opening: { size: [1280, 720], at: 0.02, weather: 'clear', seconds: 9.8, ready: coldHearth, begin: rolls, wait: 3000 },
   'opening-tall': { size: [720, 1280], at: 0.02, weather: 'clear', seconds: 9.8, ready: coldHearth, begin: rolls, wait: 3000 },
   fight: { size: [1280, 640], query: '&powers=weave', at: 0.07, weather: 'clear', seconds: 5.4, ready: duel, each: fighting, begin: () => {}, wait: 2500 },
   rounds: { size: [480, 960], at: 0.12, weather: 'clear', seconds: 15.5, ready: rounds, each: rounding, begin: () => {}, wait: 20000 },
   battle: { size: [1280, 720], at: 0.07, weather: 'clear', seconds: 17, ready: battle, each: dueller, begin: () => {}, wait: 2500 },
+  lord: { size: [1280, 720], at: null, weather: 'clear', seconds: 34, ready: lord, each: lordling, begin: () => window.__fight.late(), wait: 6000 },
   mine: { size: [1280, 720], at: 0.17, weather: 'clear', seconds: 60, ready: mine, each: mining, begin: () => {}, wait: 12000 },
   giant: { size: [1280, 640], at: 0.1, weather: 'fair', seconds: 7.2, loop: 0.8, where: island, begin: wake, wait: 1500,
     camera: (t, p) => ({ eye: inPlace(p, [13 - ease(t) * 3, 2.4 + ease(t) * 0.6, 72 - ease(t) * 5]), look: inPlace(p, [0, 9 + ease(t * 1.4) * 7.5, 0]), fov: 63 }) },

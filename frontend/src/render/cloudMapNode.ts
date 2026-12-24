@@ -215,6 +215,7 @@ function marchMaterial(steps: number) {
   });
 
   const material = new NodeMaterial();
+  material.name = 'sky clouds'; // scripts/assets/first-programs.mjs asks for it early
   // oxlint-disable-next-line crafty/never -- a full-screen pass into its own target, not a surface of the world
   material.fragmentNode = march();
   material.depthTest = false;

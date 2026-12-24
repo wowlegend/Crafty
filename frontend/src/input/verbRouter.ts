@@ -52,14 +52,14 @@ export function routeMouseVerb(button: number, ctx: Readonly<ClickAim>): Verb | 
     // In a fight a press is a blow here too: the chest opened its page over the foe who was striking, and a swing takes nothing out of it.
     if (chestTargeted && chestHasItems) return fighting ? 'attack' : 'interact';
     if (terrainDist < Infinity) return fighting && !ore ? 'attack' : 'mine';
-    return 'attack';
+    return 'attack';                                 // only a distance gone bad (NaN) comes here: a verb, not a dead click
   }
   if (button === 2) {
     if (forcePlace && terrainDist < Infinity) return 'place';
     if (chestTargeted && terrainDist < aimedMobDist) return 'interact';
     if (aimedMobDist <= terrainDist) return 'cast';
     if (building && terrainDist < Infinity) return 'place';
-    return 'cast';
+    return 'cast';                                    // as above
   }
   return 'none';
 }

@@ -26,6 +26,9 @@
  * of them: only then are the leaves and blades that others hide left out, without which a dense wood stands half bare. --finish adds
  * the game's own last step (render/nodePostFx.jsx: bloom, grade, anti-aliasing, vignette). --wgsl writes every mesh's
  * shader beside the picture. DRAW_SEARCH='grass=small' before the command is what the page's address asks for. A shader that does not compile says so and exits 1.
+ * A scene may also export `after`, a function of { THREE, renderer, scene, camera, width, height, frame }, run once the picture is taken: `frame()` is
+ * another picture of the same moment, as RGBA bytes. What it answers with, { name: { data, width, height, channels } }, lies beside the picture as pic-name.png, and anything else as
+ * pic-name.json.
  * It draws on the processor where there is no card, so how long a frame takes says nothing about the game.
  */
 import { execFileSync, spawn } from 'node:child_process';
@@ -267,7 +270,7 @@ export async function draw(file, { width = 960, height = 540, time = 0, drawn = 
         h(SoundProvider, null, h(Physics, { paused: true }, h(MinecraftWorld))));
     };
 
-    const { default: fill } = await load(SCENE);
+    const { default: fill, after } = await load(SCENE);
     let element = await fill({ THREE, scene, camera, renderer, model, day, world });
     if (typeof element !== 'object') element = null;
     // Frames before the last run the scene and are not drawn: a frame costs the processor a tenth of a second.
@@ -351,6 +354,8 @@ export async function draw(file, { width = 960, height = 540, time = 0, drawn = 
         if (!(seen[part]?.share >= share)) seen[part] = { share, light: by.light, dark: by.dark };
       }
     }
+    performance.now = () => held;
+    const beside = after ? await after({ THREE, renderer, scene, camera, width, height, frame }) : {};
     performance.now = clock;
     const shaders = [];
     if (wgsl) {
@@ -358,7 +363,7 @@ export async function draw(file, { width = 960, height = 540, time = 0, drawn = 
       scene.traverseVisible((o) => { if (o.isMesh) meshes.push(o); });
       for (const m of meshes) { const s = await renderer.debug.getShaderAsync(scene, camera, m); shaders.push(`// ${m.name || m.type} ${m.material.type}\n${s.vertexShader}\n${s.fragmentShader}`); }
     }
-    return { px, width, height, shaders, seen, broken: [...broken], png: () => kit.sharp(px, { raw: { width, height, channels: 4 } }).png().toBuffer() };
+    return { px, width, height, shaders, seen, beside, broken: [...broken], png: (of = { data: px, width, height, channels: 4 }) => kit.sharp(of.data, { raw: { width: of.width, height: of.height, channels: of.channels } }).png().toBuffer() };
   } finally {
     await server.close();
   }
@@ -375,7 +380,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const out = opt('out', seconds ? 'draw.mp4' : 'draw.png'), time = Number(opt('time', 0)), drawn = Number(opt('drawn', 0));
   if (!args[0]) { console.error('usage: node scripts/dev/draw.mjs scene.tsx [--out pic.png] [--size 960x540] [--time 2] [--drawn 12] [--film 4 [--fps 30]] [--finish] [--wgsl]'); process.exit(2); }
   const pic = await draw(args[0], { width, height, time, drawn, wgsl, finish, film: seconds ? { seconds, fps, out } : null });
-  if (!seconds) writeFileSync(out, await pic.png());
+  if (!seconds) {
+    writeFileSync(out, await pic.png());
+    for (const [name, of] of Object.entries(pic.beside)) writeFileSync(out.replace(/\.png$/, `-${name}.${of.data ? 'png' : 'json'}`), of.data ? await pic.png(of) : JSON.stringify(of));
+  }
   if (wgsl) writeFileSync(`${out}.wgsl`, pic.shaders.join('\n\n'));
   console.log(`draw: ${out}${pic.broken.length ? `, but ${pic.broken.length} thing(s) went wrong on the way` : ''}`);
   process.exit(pic.broken.length ? 1 : 0); // the card's own threads would keep Node up

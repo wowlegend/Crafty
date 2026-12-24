@@ -3,8 +3,29 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import * as THREE from 'three';
 import React from 'react';
 
-// The real MobModel through R3F with drei's real <Outlines>: a cut between the look (render/feedbackGrammar.ts, render/mobTones.ts) and the mesh is seen.
-// Nothing is drawn, so this sees what a frame writes, never pixels. Both clocks are performance.now() here, which the test drives.
+// THE MOUNTED MOB WEARS THE FEEDBACK GRAMMAR (feedback-grammar plan M2 and M4, the siege plan's Move E; W3-A PR A).
+// The pure modules (render/feedbackGrammar.js, render/mobTones.js, src/night/eliteLook.js) are gated on their own; this
+// gate drives the REAL MobModel through R3F's own reconciler (tests/gates/_r3f.jsx) with drei's real <Outlines>, so a
+// wire cut between those modules and the mesh is seen: the contact squash on the model, the reduced-motion dial reaching
+// the flash and the squash, the look reaching the materials, the head and leg tones on their meshes, and an elite's
+// crest and banner drawn with no shadow and with their glow. The wall clock and the world clock are both
+// performance.now() here (no WorldClockTicker), which the gate drives.
+// BLIND SPOT: nothing is drawn, so this sees what a frame WRITES (scale, uniforms, colours, flags), never pixels; the
+// e2e feedback-grammar spec reads the pixels.
+//
+// Mutation-Proof: via scripts/dev/mutate.sh against these 8 tests, each RED, an identity mutant SURVIVED:
+//   K9a the contact squash not applied to the model -> "a hit squashes the model"
+//   K9b the feedback dial not read (juice fixed at 1) -> "reduced motion"
+//   K9c the look not written into the materials -> "a hit whitens"
+//   K9d the head drawn in the body colour -> "the head and legs wear their tones"
+//   K9e the elite boxes not drawn -> "an elite draws its crest"
+//   K9f the elite boxes casting shadows -> "an elite draws its crest"
+//   K9g the crest's glow removed -> "an elite draws its crest"
+//   K9h the squash at half depth -> "a hit squashes the model"
+//   K9i a dying mob's windup still heats the edge -> "a killing blow shows its contact"
+//   K9k the look not written while the mob dissolves -> "a killing blow shows its contact"
+//   K9n the drawn group not naming its mob -> "the drawn model names the mob it draws"
+
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
 vi.mock('@react-three/drei/web/Html.js', () => ({ Html: () => null }));
 const { mountR3F } = await import('./_r3f.jsx');
@@ -52,18 +73,30 @@ const sig = (m) => {
 };
 
 describe('the mounted MobModel wears the contact sequence', () => {
-  it('a hit whitens the lit band and the edge, then the edge returns to ink', async () => {
+  it('the drawn model names the mob it draws, so the lookbook matches a model to its own mob, not to one nearby', async () => {
+    const { h, entity, model } = await mount('zombie');
+    const root = model.parent.parent;
+    expect(root.name, 'the group the lookbook counts').toBe('mob');
+    expect(root.userData.entity, 'the model\'s own mob').toBe(entity);
+    await h.unmount();
+  });
+
+  it('a hit whitens the lit band and the edge; at rest no line is drawn round a body', async () => {
     const { h, entity, parts, hulls } = await mount('zombie');
     expect(parts.length, 'the denominator: toon parts mounted').toBeGreaterThanOrEqual(8);
     expect(hulls.length, 'the denominator: ink hulls mounted').toBe(parts.length);
+    const drawn = () => hulls.filter((o) => o.material.visible).length;
+    await h.step(1);
+    expect(drawn(), 'black lines round a body at rest').toBe(0);
     entity.lastHit = T;
     await h.step(1);
+    expect(drawn(), 'white edges on contact').toBe(hulls.length);
     for (const p of parts) expect(p.material.userData.rim.uFlash.value, 'a part\'s lit-band flash on contact').toBe(FLASH_SHARE);
     for (const o of hulls) expect(o.material.uniforms.color.value.getHex(), 'an ink hull on contact').toBe(hex(CONTACT));
     T += FLASH_MS + SQUASH_MS + 100;
     await h.step(3);
     for (const p of parts) expect(p.material.userData.rim.uFlash.value, 'the flash after its window').toBe(0);
-    for (const o of hulls) expect(o.material.uniforms.color.value.getHex(), 'the hull after the flash').toBe(hex(OUTLINE.color));
+    expect(drawn(), 'black lines round a body after the flash').toBe(0);
     await h.unmount();
   });
 

@@ -4,6 +4,7 @@ import * as THREE from 'three';
 
 const { skipWhileHidden } = await import('./matrixWalk.js');
 const { makeWarmUp } = await import('./warmUp.js');
+const { buildsWhile } = await import('../utils/turns.ts');
 const { useGameStore } = await import('../store/useGameStore.jsx');
 
 const at = (o) => new THREE.Vector3().setFromMatrixPosition(o.matrixWorld).toArray();
@@ -39,6 +40,16 @@ describe('makeWarmUp', () => {
     useGameStore.setState({ isSpawnChunkLoaded: true, worldDrawn: true });
     expect([warming(), warming(), warming(), warming(), warming()]).toEqual([true, true, true, false, false]);
     useGameStore.setState({ qualityTier: 'low' });
+    expect([warming(), warming(), warming(), warming()]).toEqual([true, true, true, false]);
+  });
+
+  it('holds it while its program is still being built, or the first blow of a fight throws no sparks', () => {
+    useGameStore.setState({ isSpawnChunkLoaded: true, worldDrawn: true, qualityTier: 'high' });
+    let busy = true;
+    buildsWhile(() => busy);
+    const warming = makeWarmUp(3);
+    for (let i = 0; i < 10; i++) expect(warming(), 'it cooled before its program was there').toBe(true);
+    busy = false;
     expect([warming(), warming(), warming(), warming()]).toEqual([true, true, true, false]);
   });
 });

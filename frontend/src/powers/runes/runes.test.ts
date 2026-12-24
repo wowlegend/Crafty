@@ -40,9 +40,12 @@ it('Rise: what falls gets up on the player\'s side, takes no place in the squad,
 });
 
 it('Rise holds no more at once than its rank gives, and leaves a villager and a mission\'s own be', () => {
-  for (let i = 0; i < 5; i++) many.kill.killed!(fallen(), 1);
   many.kill.killed!(fallen('villager'), 1);
   many.kill.killed!({ ...fallen(), mission: 'rift' } as never, 1);
+  many.kill.killed!({ ...fallen(), missionBoss: true } as never, 1);
+  pass(1);
+  expect(alliesQuery.entities).toEqual([]);
+  for (let i = 0; i < 5; i++) many.kill.killed!(fallen(), 1);
   pass(1);
   expect(alliesQuery.entities).toHaveLength(2);
 });

@@ -1,5 +1,11 @@
 import * as THREE from 'three';
 import React from 'react';
+// Read here, not in mountBoss: the game is a long read on a busy machine, and a hook is given up after ten seconds.
+import { createRoot, advance, act, extend } from '@react-three/fiber';
+import { tickWorldClock } from '../../src/game/worldClock.js';
+import { bossCombat, resetBossCombat } from '../../src/game/bossCombat.js';
+import { useGameStore } from '../../src/store/useGameStore.jsx';
+import { Dragon } from '../../src/dragon/Dragon.tsx';
 
 /**
  * The real Dragon mounted under R3F's createRoot with frameloop 'never' and a renderer that draws nothing, for gates
@@ -10,11 +16,6 @@ import React from 'react';
  * into the game store before the mount. Each frame() advances the world clock by a 60 Hz step and runs one R3F frame.
  */
 export async function mountBoss({ bossPhase, bossTier, bossHealth = 400, ground, eye, storeState = {} }) {
-  const { createRoot, advance, act, extend } = await import('@react-three/fiber');
-  const { tickWorldClock } = await import('../../src/game/worldClock.js');
-  const { bossCombat, resetBossCombat } = await import('../../src/game/bossCombat.js');
-  const { useGameStore } = await import('../../src/store/useGameStore.jsx');
-  const { Dragon } = await import('../../src/dragon/Dragon.tsx');
   extend(THREE);
   useGameStore.setState({ getMobGroundLevel: () => ground, isAlive: true, isPlayerInvincible: () => false,
     damagePlayer: () => {}, triggerCameraShake: () => {}, hitstopUntil: 0, hitstopStart: 0,

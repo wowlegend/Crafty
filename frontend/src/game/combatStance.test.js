@@ -8,6 +8,8 @@ import { resetStance } from './stanceState.js';
 import { BASE_MOVE_SPEED, moveVector } from './locomotion.js';
 import { MAX_FRAME_STEP_SEC } from './frameStep.js';
 import { DECOY, here } from './mobPrey.ts';
+import { registerOreheart } from '../missions/caves/caves.ts';
+import { registerSworn } from '../missions/secrets/knight.ts';
 
 let nextId = 0;
 const mob = ({ x, y = 0, z = 0, aggro = true, passive = false, health = 50, type = 'zombie', dyingUntil } = {}) => ({
@@ -23,6 +25,11 @@ it('every pursuer closes on a player who backs off, and footwork outpaces them a
     expect(pursuitSpeed(t) - STANCE_CAPS.retreat, t).toBeGreaterThanOrEqual(MIN_CLOSING_RATE - 1e-9);
     expect(STANCE_CAPS.strafe, t).toBeGreaterThan(pursuitSpeed(t));
   }
+});
+
+it('and so does every one that a mission brings', () => {
+  registerOreheart(); registerSworn();
+  for (const t of ['oreheart', 'sworn']) expect(pursuitSpeed(t) - STANCE_CAPS.retreat, t).toBeGreaterThanOrEqual(MIN_CLOSING_RATE - 1e-9);
 });
 
 describe('stanceVelocity', () => {

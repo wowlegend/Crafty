@@ -1,11 +1,15 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import {
-  PERFECT_WINDOW_MS, PERFECT_RANGE, STAGGER_MS, RIPOSTE_MULT, perfectDodgeTargets, isStaggered, riposteDamage,
+  PERFECT_WINDOW_MS, PERFECT_RANGE, STAGGER_MS, perfectDodgeTargets, isStaggered, riposteDamage,
   strikesToApply, applyPerfectDodge, staggerPose, holdStagger,
 } from '../../src/game/perfectDodge.js';
 import { buildMobPayload, applyMobUpdate } from '../../src/game/mobStateSync.js';
 
-// The perfect dodge (src/game/perfectDodge.ts): pressed late in a near mob's windup it staggers that mob, whose strike never lands.
+/**
+ * THE PERFECT DODGE: a dodge pressed in the last PERFECT_WINDOW_MS of a nearby mob's windup staggers that mob: its strike never lands,
+ * and it takes RIPOSTE_MULT damage while staggered. The rules, the worker that must hold its strike, and the reply already on its way.
+ * The press itself is played in player-behind-view-gates.
+ */
 const NOW = 100000;
 const mob = (over = {}) => ({
   id: 'm', health: 20, passive: false, windupUntil: NOW + 120, position: { x: 2, y: 50.5, z: 0 }, ...over,

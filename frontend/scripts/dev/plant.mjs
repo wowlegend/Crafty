@@ -64,12 +64,15 @@ const dir = mkdtempSync(join(tmpdir(), 'crafty-plant-'));
 process.env.PLANT_DIR = dir;
 const say = (state) => writeFileSync(join(dir, 'now.json'), JSON.stringify(state));
 say({ record: true });
-// No module cache: it hands back the file as an earlier run planted it, with that run's bugs in it.
-const vitest = await createVitest('test', { watch: false, fsModuleCache: false, reporters: [{}], setupFiles: [resolve('tests/_support/zhStrings.setup.js'), resolve('scripts/dev/_plantSetup.mjs')] }, {
+const planted = (id) => bugs.filter((b) => id.split('?')[0] === resolve(b.file)).sort((a, b) => b.start - a.start);
+const vitest = await createVitest('test', { watch: false, reporters: [{}], setupFiles: [resolve('tests/_support/zhStrings.setup.js'), resolve('scripts/dev/_plantSetup.mjs')] }, {
   plugins: [{
     name: 'plant', enforce: 'pre',
-    transform(_, id) {
-      const mine = bugs.filter((b) => id.split('?')[0] === resolve(b.file)).sort((a, b) => b.start - a.start);
+    // Vitest keeps what it transformed on disk and knows a plugin by its name alone: kept, a file would answer the next run
+    // with this run's bugs under that run's names.
+    configureVitest: ({ defineCacheKeyGenerator }) => defineCacheKeyGenerator(({ id }) => (planted(id).length ? false : null)),
+    transform(code, id) {
+      const mine = planted(id);
       if (!mine.length || /\?(raw|url|worker)/.test(id)) return null;
       // Into the file's own text: another plugin has been over what comes here, and where it wrote `import.meta.env` anew every place after that has moved.
       return { map: null, code: mine.reduce((s, b) => `${s.slice(0, b.start)}(globalThis.__planted?.(${b.id}) ? (${b.wrong}) : (${s.slice(b.start, b.end)}))${s.slice(b.end)}`, readFileSync(resolve(mine[0].file), 'utf8')) };

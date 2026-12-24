@@ -19,7 +19,7 @@ import { eyeLight, inTheDark } from '../world/caves/eyeLight.ts';
 
 let pictures: THREE.DataTexture | null = null;
 /** Four billows, two by two (ahead/smoke.ts). */
-function billows(): THREE.DataTexture {
+export function billows(): THREE.DataTexture {
   if (pictures) return pictures;
   pictures = painted('billows', BILLOWS_SIDE, BILLOWS_SIDE);
   pictures.magFilter = THREE.LinearFilter; pictures.minFilter = THREE.LinearMipmapLinearFilter;

@@ -18,6 +18,7 @@ import { takeAhead } from '../render/fetchAhead.ts';
 import { shown } from '../utils/turns.ts';
 import { CROWN, crownLive, crownShape, toward } from './crown.ts';
 import { fallsMaterial, fallsShape } from './crownFalls.ts';
+import { createCrownDust, crownOn, looseNode, ringsNode, tellStruck } from './crownFall.ts';
 
 /** The shares of the light's half day the pictures were lit at, and the sun's bearing at its noon. */
 const KEYS = [0.07, 0.35, 0.65, 0.93] as const, NOON = Math.atan2(-55, -52);
@@ -119,14 +120,15 @@ export function createFarRange(): FarRange {
     const crack = seam.x.mul(smoothstep(-0.05, 0.02, mended.mul(0.72).add(0.34).sub(seam.y)));
     const off = seam.z.sub(0.5).abs().mul(2 * EDGE).toVar(), rim = max(smoothstep(0.085, 0.035, off), off.mul(-5).exp().mul(0.42));
     const shines = max(crack, rim.mul(mended.mul(0.45).add(0.55))).toVar(), heart = smoothstep(0.55, 0.95, shines).toVar();
+    const blow = ringsNode(over.mul(CROWN.to - CROWN.from).add(CROWN.from), mix(float(RANGE_HIGH), float(RANGE_LOW), uv().y)).toVar();
     const breath = sin(time.mul(0.6).add(uv().y.mul(9))).mul(0.12).add(1);
-    const glow = mix(vec3(1.3, 0.7, 0.12).mul(min(shines, 0.5).pow(1.5)), vec3(2.6, 1.62, 0.42), heart).mul(gold).mul(breath);
+    const glow = mix(vec3(1.3, 0.7, 0.12).mul(min(shines, 0.5).pow(1.5)), vec3(2.6, 1.62, 0.42), heart).mul(gold).mul(breath).mul(blow.add(1));
     // Both pictures hold square roots, so that eight bits do for the dark gullies too.
     const albedo = painted.rgb.mul(painted.rgb), sun = dot(lit.mul(lit), hours) as Float;
     // From high up the land's edge lies under the horizon: the foot of the range goes into the air there, not to a cut.
     const clean = max(painted.a, max(within.a, 0.35)).mul(smoothstep(-0.0165, 0.004, dir.y)).pow(mix(30, 1, rangeHere)) // it comes out of the haze
       .pow(float(1).sub(smoothstep(0, 0.3, over).mul(smoothstep(1, 0.7, over)).mul(0.5))); // and the great mountain stands out of it
-    const rays = key as unknown as Node<'vec3'>, dome = sky as unknown as Node<'vec3'>, light = rays.mul(sun).add(dome), shade = rays.mul(0.12).add(dome);
+    const rays = key as unknown as Node<'vec3'>, dome = sky as unknown as Node<'vec3'>, light = rays.mul(sun).add(dome).add(vec3(1, 0.55, 0.16).mul(blow).mul(0.4)), shade = rays.mul(0.12).add(dome);
     const stone = deep ? albedo.mul(mix(float(1), float(0.3), deep)).mul(mix(light, shade, deep)) : albedo.mul(light);
     const from = deep ? glow.add(vec3(0.8, 0.44, 0.08).mul(gold).mul(smoothstep(0.55, 0.1, deep)).mul(smoothstep(0, 0.1, deep))) : glow;
     const seen = fromAfarNode(stone.mul(heart.mul(0.7).oneMinus()), dir, clean, low);
@@ -140,7 +142,7 @@ export function createFarRange(): FarRange {
   const mesh = new THREE.Mesh(band(), material(null));
   Object.assign(mesh, { name: 'far-range', renderOrder: -1, frustumCulled: false, visible: false });
   // The pieces of the great mountain's crown (crown.ts), each hanging, and stirring a little, until it is home.
-  const piece = attribute<'vec3'>('piece', 'vec3'), loose = smoothstep(piece.x.sub(0.16), piece.x, mended).oneMinus();
+  const piece = attribute<'vec3'>('piece', 'vec3'), loose = looseNode(piece.x, mended as unknown as Float);
   const crown = new THREE.Mesh(crownShape(AWAY), material(varying(piece.z) as unknown as Float)), { material: own } = crown;
   const drift = vec3(sin(time.mul(0.23).add(piece.y)).mul(5), sin(time.mul(0.31).add(piece.y.mul(1.7))).mul(11), sin(time.mul(0.19).add(piece.y.mul(2.3))).mul(5));
   own.positionNode = mix(positionLocal, attribute<'vec3'>('apart', 'vec3').add(drift), loose);
@@ -151,7 +153,8 @@ export function createFarRange(): FarRange {
     place: mix(positionLocal, attribute<'vec3'>('apart', 'vec3').add(drift.mul(piece.z)), loose),
   }));
   Object.assign(falls, { name: 'far-falls', renderOrder: -0.8, frustumCulled: false, visible: false });
-  const under = plain(key as unknown as Node<'vec3'>, sky as unknown as Node<'vec3'>), both = new THREE.Group().add(under, mesh, crown, falls);
+  const dust = createCrownDust(AWAY, { rays: key as unknown as Vec3, dome: sky as unknown as Vec3, low });
+  const under = plain(key as unknown as Node<'vec3'>, sky as unknown as Node<'vec3'>), both = new THREE.Group().add(under, mesh, crown, falls, dust.mesh);
 
   let worn: THREE.Texture[] = [], gone = false;
   shown().then(() => Promise.all([picture('paint'), picture('light'), picture('seams')])).then((came) => { // the first picture of the world waits for nothing it can do without
@@ -172,10 +175,12 @@ export function createFarRange(): FarRange {
       sky.value.copy(f.hemiSky).multiplyScalar(f.hemiIntensity / Math.PI);
       sky.value.r += f.ambient.r * f.ambientIntensity / Math.PI; sky.value.g += f.ambient.g * f.ambientIntensity / Math.PI; sky.value.b += f.ambient.b * f.ambientIntensity / Math.PI;
       time.value += delta;
-      mended.value += (crownLive.mended - mended.value) * (Math.abs(crownLive.mended - mended.value) > 0.9 ? 1 : Math.min(1, delta * 0.4));
+      mended.value = crownOn(mended.value, crownLive.mended, delta);
+      tellStruck();
+      dust.tell();
       gold.value = 1.7 - 0.6 * f.daylight;
       if (mesh.visible) rangeHere.value = (window as { __craftySkyAtOnce?: boolean }).__craftySkyAtOnce ? 1 : Math.min(1, rangeHere.value + delta / FADE_IN);
     },
-    dispose() { gone = true; rangeHere.value = 0; rangePicture.value = none; for (const m of [mesh, crown, falls, under]) { m.geometry.dispose(); m.material.dispose(); } for (const t of worn) t.dispose(); },
+    dispose() { gone = true; rangeHere.value = 0; rangePicture.value = none; for (const m of [mesh, crown, falls, under, dust.mesh]) { m.geometry.dispose(); m.material.dispose(); } for (const t of worn) t.dispose(); },
   };
 }

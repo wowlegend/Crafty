@@ -14,7 +14,7 @@ import type { Float, Vec2, Vec3 } from '../types/nodes.ts';
 
 const flame = uniform(1).onFrameUpdate(() => hearthGlowRef.current);
 const sunY = uniform(1).onFrameUpdate(() => sunDirRef.current.y);
-const skyTone = uniform(new THREE.Color()).onFrameUpdate((_, n) => { const f = skyFrameRef.current; n.value.copy(f.skyMid).lerp(f.keyColor, 0.35); });
+const skyTone = uniform(new THREE.Color()).onFrameUpdate((_, n) => { const f = skyFrameRef.current; n.value.copy(f.skyMid).lerp(f.keyColor, 0.35 * Math.min(1, f.keyIntensity)); });
 
 const h2 = (p: Vec2) => fract(sin(dot(p, vec2(127.1, 311.7))).mul(43758.5453));
 const n2 = Fn(([p]: [Vec2]) => {

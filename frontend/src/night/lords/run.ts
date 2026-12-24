@@ -185,7 +185,7 @@ export function installLords(): NightLord {
       const sees = (o: Point) => past(o) && (GameMethods.wallBetween?.(o, { x: p.x, y: p.y + 0.6 * k, z: p.z }) ?? null) === null && [0.25, 0.5, 0.75].every((u) => floor(o.x + (p.x - o.x) * u, o.z + (p.z - o.z) * u) < o.y + (p.y + 0.4 * k - o.y) * u);
       if (from.y < p.y + 3 && to.y < p.y + 3 && sees(from) && sees(to)) break;
     }
-    film([{ from, to, look, lookTo, ms: 2700, title: 'mission.lord' }]);
+    film([{ from, to, look, lookTo, ms: 2700, title: 'mission.lord', opens: 0.8 + 1.1 * k }]);
   };
 
   /** The leader's part, four times a second while one stands: its lamps, its other halves, and whether it has won. */
