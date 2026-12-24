@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import { useRapier } from '@react-three/rapier';
 import { PooledLight } from '../../render/lightPool.tsx';
 import { CaveGrowth } from '../../render/caves/CaveGrowth.tsx';
 import { ORE_GLOW, ORE_ID, SPOT, type Vein } from '../../world/caves/ore.ts';
@@ -12,10 +13,12 @@ import { CHUNK_SIZE, chunkOf } from '../../world/chunkLayout.ts';
 import type { Cave } from '../../world/caves/where.ts';
 import { Glow, IRON, Post, Ring } from '../pieces.tsx';
 import type { Caves } from './caves.ts';
+import { ASIDE, solidPosts, UP } from './timbers.ts';
+import { MouthRock } from '../MouthRock.tsx';
+import { wayInto } from '../wayIn.ts';
+import { surfaceBlockUnderfoot } from '../../world/climate.ts';
 
 const FLAME = '#FF9A3C';
-/** Where in the mouth it hangs: this share of the way's half width from its middle, as high as this share of its roof. */
-const ASIDE = 0.8, UP = 0.74;
 /** How far off the lamps are lit, which only light what is by them. */
 const LAMPS_M = 46;
 
@@ -58,7 +61,8 @@ function VeinLight({ cave, vein }: { cave: Cave; vein: Vein }) {
 }
 
 function CaveView({ cave }: { cave: Cave }) {
-  const [by, setBy] = useState(false);
+  const [by, setBy] = useState(false), { x, y, z } = cave.mouth;
+  const way = useMemo(() => wayInto(cave, (wx, wz) => surfaceBlockUnderfoot(wx, wz).groundY), [cave]);
   const middle = cave.nodes[cave.gallery];
   useFrame(({ camera }) => {
     const near = Math.hypot(camera.position.x - middle.x, camera.position.z - middle.z) < LAMPS_M;
@@ -66,6 +70,7 @@ function CaveView({ cave }: { cave: Cave }) {
   });
   return (
     <group name={`cave-${cave.id}`}>
+      <MouthRock way={way} position={[x, y, z]} />
       <Lantern cave={cave} />
       <CaveGrowth cave={cave} />
       {by && cave.veins.map((v, i) => <VeinLight key={i} cave={cave} vein={v} />)}
@@ -77,4 +82,14 @@ export function CavesScene({ caves }: { caves: Caves }) {
   const [near, setNear] = useState(caves.near), seen = useRef(near);
   useFrame(() => { if (caves.near() !== seen.current) { seen.current = caves.near(); setNear(seen.current); } });
   return <>{near.map((c) => <CaveView key={`${c.id} ${c.mouth.x} ${c.mouth.z}`} cave={c} />)}</>;
+}
+
+/** What of the timbers a body meets. Apart from the picture, which is drawn where nothing is solid too (tests/pictures). */
+export function CavePosts({ caves }: { caves: Caves }) {
+  const { world, rapier } = useRapier();
+  useEffect(() => {
+    const posts = solidPosts(world, rapier, caves.near), id = setInterval(posts.step, 250);
+    return () => { clearInterval(id); posts.end(); };
+  }, [world, rapier, caves]);
+  return null;
 }

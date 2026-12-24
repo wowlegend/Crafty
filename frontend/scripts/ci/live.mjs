@@ -20,22 +20,33 @@ import { execFileSync } from 'node:child_process';
 import { REPO, api, git, replaced, tryGit } from './_gh.mjs';
 import { marked } from '../dev/names.mjs';
 
-export const SITE = 'https://crafty-game.vercel.app/';
+/** Which address is Crafty's main one, so what "live" means. It becomes `cloudflare` once Vercel's hands players' saved worlds over
+ *  (Kevin, 24 Dec 2026: "Yes, move it"). From then on Vercel gets a version only for a PR that asks (`land.mjs go --now`). */
+export const HOME = 'vercel';
+const SITES = { vercel: 'https://crafty-game.vercel.app/', cloudflare: 'https://crafty.neondrop.gg/' };
+export const SITE = SITES[HOME];
 const MIN = Number(process.env.LIVE_MINUTE || 60_000); // a rehearsal's is shorter
 export const GAP = 180 * MIN;
 const ON = 'Goes live from here, when a version is due';
 const OFF = 'Not a live version';
 const ASKED = 'refs/live/asked'; // the last commit Vercel was asked for
+const SERVED = 'refs/live/served'; // what crafty.neondrop.gg served when the train last looked: not every machine may open it
 
 /** PURE. The commit a page of the game was built from, or null: vite.config.js writes it there. */
 export const builtFrom = (html) => /<meta name="build" content="([0-9a-f]{7,40})/.exec(html)?.[1] ?? null;
 
-/** The commit the live address serves now, or null when it cannot be read. */
-export async function liveCommit() {
+/** The commit an address serves now, or null when it cannot be read. */
+async function serves(site) {
   try {
-    return builtFrom(await (await fetch(SITE, { cache: 'no-store', signal: AbortSignal.timeout(10_000) })).text());
+    return builtFrom(await (await fetch(site, { cache: 'no-store', signal: AbortSignal.timeout(10_000) })).text());
   } catch { return null; }
 }
+/** The commit the main address serves, or null when nothing says so. */
+export const liveCommit = async (home = HOME) => (await serves(SITES[home])) ?? (home === 'cloudflare' ? noted() : null);
+/** What the train wrote down, or null. It is the message of an empty commit: the token of a workflow may not point a ref at any old commit
+ *  of main, one with other workflows than main's now. */
+const noted = () => (tryGit('fetch', '--quiet', 'origin', `+${SERVED}:${SERVED}`) === null ? null : tryGit('log', '-1', '--format=%s', SERVED));
+
 
 /** PURE. May a version go live now? `made` are the deployments' times, `refused` when Vercel last said no, `good` whether the
  *  game can be played by the last full suite: a version known not to waits for its repair, two hours at most. `urgent`: this one repairs
@@ -84,12 +95,12 @@ export function publish(on) {
 /** Remember it, so a refusal is seen and tried again. */
 export const asks = (sha) => tryGit('push', '--quiet', '--force', 'origin', `${sha}:${ASKED}`);
 
-/** Whether players have a commit or are about to: it is in what the live page serves, or in the version Vercel was last asked for,
- *  which can still be on its way there. True when the page does not say. */
-export async function met(sha) {
-  const live = await liveCommit();
-  tryGit('fetch', '--quiet', 'origin', `+${ASKED}:${ASKED}`);
-  return !live || [live, ASKED].some((at) => tryGit('merge-base', '--is-ancestor', sha, at) !== null);
+/** Whether players at an address have a commit or are about to: it is in what the page serves, or in the version last asked for there,
+ *  which can still be on its way. True when the page does not say. */
+export async function met(sha, home = 'vercel') {
+  const live = await liveCommit(home), asked = home === 'vercel' ? ASKED : MIRROR;
+  tryGit('fetch', '--quiet', 'origin', `+${asked}:refs/live/met`);
+  return !live || [live, 'refs/live/met'].some((at) => tryGit('merge-base', '--is-ancestor', sha, at) !== null);
 }
 
 /** PURE. Whether Vercel did not make a version, by what it says of it: it refused, or it has been at it for longer than any build
@@ -138,9 +149,41 @@ function moved(was, now) {
   if (now - made < MIRROR_GAP) return made;
   try { return Date.parse(api(`repos/${REPO}/activity?ref=${MIRROR}&per_page=1`)[0]?.timestamp) || made; } catch { return now; } // GitHub would not say: asked again
 }
-/** Whether a full suite is on its way, whose word on main the second address can wait for. */
+/** What crafty.neondrop.gg was last asked for and when, and when its next turn comes. */
+export function turn() {
+  tryGit('fetch', '--quiet', 'origin', `+${MIRROR}:refs/live/mirror`);
+  const asked = tryGit('rev-parse', '-q', '--verify', 'refs/live/mirror');
+  if (!asked) return { asked: null, at: 0, next: 0 };
+  let at = Number(tryGit('log', '-1', '--format=%ct', asked)) * 1000;
+  try { at = Date.parse(api(`repos/${REPO}/activity?ref=${MIRROR}&per_page=1`)[0].timestamp) || at; } catch { /* the commit's own time, then */ }
+  return { asked, at, next: at + MIRROR_GAP };
+}
+/** PURE. How a version asked for `since` ago stands, by whether the page has it: Cloudflare takes some four minutes, and says nothing here
+ *  of a build that failed or that it never began. */
+export const standing = (has, since) => (has ? 'served' : since < 15 * MIN ? 'building' : 'missing');
+let missing = ''; // the version that was last said not to have come
+/** Look at what crafty.neondrop.gg serves and write it down for whoever cannot open it. True while its last version may still come. */
+export async function watch(log) {
+  const page = await serves(SITES.cloudflare);
+  if (!page) { log('crafty.neondrop.gg does not say which commit it serves'); return false; }
+  if (noted() !== page) {
+    const note = git('commit-tree', git('hash-object', '-t', 'tree', '/dev/null'), '-m', page);
+    if (tryGit('push', '--quiet', '--force', 'origin', `${note}:${SERVED}`) !== null) log(`crafty.neondrop.gg serves ${page.slice(0, 10)}`);
+  }
+  const { asked, at } = turn();
+  if (!asked) return false;
+  const how = standing(tryGit('merge-base', '--is-ancestor', asked, page) !== null || !differ(page, asked, [...GAME, ...WORKER]), Date.now() - at);
+  if (how === 'missing' && missing !== asked) {
+    missing = asked;
+    log(`crafty.neondrop.gg still serves ${page.slice(0, 10)}: Cloudflare has not built ${asked.slice(0, 10)}, asked for at ${new Date(at).toISOString().slice(11, 16)}`);
+  }
+  return how === 'building';
+}
+
+/** Whether a word on main is on its way that the second address can wait for: a full suite's, or the guard's on one that ended red, which it is
+ *  called to before that suite ends. Nothing starts the train again when the guard has spoken. */
 function judging() {
-  try { return api(`repos/${REPO}/actions/workflows/full.yml/runs?branch=main&per_page=5`).workflow_runs.some((r) => r.status !== 'completed'); } catch { return false; }
+  try { return ['full.yml', 'guard.yml'].some((w) => api(`repos/${REPO}/actions/workflows/${w}/runs?branch=main&per_page=5`).workflow_runs.some((r) => r.status !== 'completed')); } catch { return false; }
 }
 /** Whether what comes with `range` takes back a broken landing that was there before it. */
 function mends(range) {
@@ -148,7 +191,7 @@ function mends(range) {
   return words.map(takesBack).some((pr) => pr && !words.some((w) => w.startsWith(`Land ${pr}:`)));
 }
 /** Bring the second address to `sha`, a commit of main, when it is its turn. True while it still waits: for its hour, or with `good` false,
- *  when the game there is known to be broken, for a full suite that may call it good. What takes a landing back waits for neither.
+ *  when the game there is known to be broken, for a full suite or the guard, who may call it good. What takes a landing back waits for neither.
  *  Never throws: what did not go after three tries is said, and the next time asks again. */
 export function mirror(sha, log, { good = true, now = Date.now() } = {}) {
   tryGit('fetch', '--quiet', 'origin', `+${MIRROR}:refs/live/mirror`);

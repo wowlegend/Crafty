@@ -12,7 +12,7 @@
 //
 //   node scripts/perf/speed.mjs [--accept] [--self]                    in the workflow. --self: this build against itself, the noise
 //   node scripts/perf/speed.mjs --find <good>..<slow> --tiers med --scenes walk    which landing between the two made that scene slower;
-//        on the Mac: push a commit to a claude/ branch that touches this folder and says [find <good>..<slow> walk med]
+//        on the Mac: push a commit to a branch (cloud/, mac/) that touches this folder and says [find <good>..<slow> walk med]
 //   node scripts/perf/speed.mjs --was <build> --now <build>            two builds that are already there; tells nobody
 //        [--tiers high,med] [--scenes walk,night] [--pairs 4] [--seconds 2.5] [--size 1280x800] [--no-card] [--large 2560x1600,3840x2400] [--allow-software] [--chromium <path>]
 //   On a machine with no card, --undrawn: nothing is sent to be drawn, and the page's own work is what is compared.

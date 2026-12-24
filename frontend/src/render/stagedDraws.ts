@@ -8,6 +8,7 @@
 // frame is a warm one: it builds what it meets the same way, the post chain's own passes too, and draws nothing. Built
 // inside the first frame of play, as three does by itself, a rented Mac stood still for four seconds after Start: the browser
 // compiled every pipeline one after the other while the page waited to hand over its textures.
+import type { Object3D } from 'three';
 import { buildsWhile } from '../utils/turns.ts';
 
 /** Milliseconds of a frame that may go to building what it has never drawn. One object is built whatever it costs. */
@@ -55,6 +56,15 @@ export function restage(renderer: StagedRenderer) {
   const already = staging.get(renderer);
   already?.over();
   already?.whole();
+}
+
+let drawing: Stage | null = null;
+/** Whether any of `of`, or of what hangs under it, was met by the last frame and is not in the picture yet. */
+export function stillToCome(of: Object3D | null) {
+  const line = drawing?.waiting();
+  let any = false;
+  if (line?.size) of?.traverseVisible((o) => { any ||= line.has(o); });
+  return any;
 }
 
 const NONE: Passes = new Set();
@@ -138,6 +148,7 @@ export function stageDraws(renderer: StagedRenderer, scenes: object[], now = () 
     waiting: () => new Set([...missed, ...[...compiling.values()].flatMap((all) => [...all])]),
   };
   buildsWhile(() => missed.size > 0 || compiling.size > 0);
+  drawing = stage;
   staging.set(renderer, { stage, whole: () => begin(Infinity, NONE), over });
   return stage;
 }
