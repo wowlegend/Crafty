@@ -6,7 +6,8 @@ export const mirror = missionLeg('mirror', {
   foot: { x: 0.5, z: 40, within: 5 },
   async play(p, s, { S }) {
     const glass = (k) => { const m = plan.MIRRORS[k].at; return s.at(m.x, m.h, m.z); };
-    const turn = async (k, to, how) => { for (let i = 0; i < 8 && s.record().turns[k] !== to; i++) { await how(glass(k)); await p.seconds(0.4); } if (s.record().turns[k] !== to) p.fail(`mirror ${k} would not turn to ${to}: ${JSON.stringify(s.record().turns)}`); };
+    // A maul's blow lands late: it is waited for, or the next one turns the mirror past where it should stand.
+    const turn = async (k, to, how) => { for (let i = 0; i < 8 && s.record().turns[k] !== to; i++) { const was = s.record().turns[k]; await how(glass(k)); for (let t = 0; t < 1.2 && s.record().turns[k] === was; t += 0.1) await p.seconds(0.1); } if (s.record().turns[k] !== to) p.fail(`mirror ${k} would not turn to ${to}: ${JSON.stringify(s.record().turns)}`); };
     await s.go(0.5, 17.5, { limit: 40 });
     await s.go(0.5, 12.5);
     await p.until(() => s.record().seen, 3, 'the shrine to be seen');
@@ -15,13 +16,13 @@ export const mirror = missionLeg('mirror', {
     for (let i = 0; i < 6 && !s.record().first; i++) { await p.hit(glass('a')); await p.seconds(1); const h = s.here(); blows.push(`stands ${s.record().turns.a} for whoever is at ${h.x.toFixed(1)}, ${h.z.toFixed(1)}`); }
     if (!s.record().first) p.fail(`six blows at the first mirror woke no door: it ${blows.join(', then ')}`);
     // The light goes on through the first door only while the first mirror sends it there.
-    for (let i = 0; i < 5 && s.record().turns.a !== 1; i++) await p.hit(glass('a'));
+    await turn('a', 1, p.hit);
     await s.go(-1, 8.2); await s.go(-1, 6); await s.go(0.5, 4.5); await s.go(0.5, -1.5);
     await turn('b', 3, p.hit);
     await s.go(-6, -1.6); await s.go(-6.6, -5.4);
     await turn('c', 3, p.shoot);
     await s.go(-7, -7.2); // nearer to it than to the one beside it
-    for (let i = 0; i < 6 && !s.record().hand; i++) { await p.hit(glass('d')); await p.seconds(0.6); } // a maul's blow lands late, and one more turns it past the door
+    await turn('d', 1, p.hit);
     await p.until(() => s.record().hand, 2, 'the second door to wake');
     await s.go(10, -7.5, { limit: 15 });
     await s.go(15, -7.2);
