@@ -193,19 +193,22 @@ export function cubeBlocks(blocks: Uint8Array, ground: Uint8Array, out: Uint8Arr
  *  bytes run low to high in a word on every machine that runs a browser). */
 const GROUND4 = Uint32Array.from({ length: 16 }, (_, n: number) => (n & 1 ? 0xff : 0) | (n & 2 ? 0xff00 : 0) | (n & 4 ? 0xff0000 : 0) | (n & 8 ? 0xff000000 : 0));
 
+/** Where a mesh's drawn faces end: [what the open sky reaches, that and the caves, all that is solid]. */
+const ends = (m: LandMesh) => [m.surfaceIndexCount ?? m.indices.length, m.drawnIndexCount ?? m.indices.length, m.indices.length];
+
 /**
- * Two meshes as one geometry: `b`'s indices move past `a`'s vertices. Each lists its cave triangles last, from its
- * `surfaceIndexCount` (none where it has no count), and so does the whole.
+ * Two meshes as one geometry: `b`'s indices move past `a`'s vertices. Each lists its cave triangles after the rest, and
+ * what is solid but not drawn after those, and so does the whole.
  */
 export function mergeMeshes(a: LandMesh, b: LandMesh): LandMesh {
   if (a.positions.length === 0) return b;
   const count = a.positions.length / 3;
   const cat = (x: Float32Array, y: Float32Array) => { const out = new Float32Array(x.length + y.length); out.set(x); out.set(y, x.length); return out; };
-  const indices = new Uint32Array(a.indices.length + b.indices.length);
-  const aSurface = a.surfaceIndexCount ?? a.indices.length, bSurface = b.surfaceIndexCount ?? b.indices.length;
-  indices.set(a.indices.subarray(0, aSurface));
-  indices.set(a.indices.subarray(aSurface), aSurface + bSurface);
-  for (let i = 0; i < b.indices.length; i++) indices[i + (i < bSurface ? aSurface : a.indices.length)] = b.indices[i] + count;
+  const indices = new Uint32Array(a.indices.length + b.indices.length), aEnds = ends(a), bEnds = ends(b);
+  for (let part = 0, at = 0, i = 0, j = 0; part < 3; part++) {
+    for (; i < aEnds[part]; i++) indices[at++] = a.indices[i];
+    for (; j < bEnds[part]; j++) indices[at++] = b.indices[j] + count;
+  }
   return {
     positions: cat(a.positions, b.positions),
     normals: cat(a.normals, b.normals),
@@ -213,18 +216,22 @@ export function mergeMeshes(a: LandMesh, b: LandMesh): LandMesh {
     uvs: cat(a.uvs, b.uvs),
     ao: cat(a.ao, b.ao),
     indices,
-    surfaceIndexCount: aSurface + bSurface,
+    surfaceIndexCount: aEnds[0] + bEnds[0],
+    drawnIndexCount: aEnds[1] + bEnds[1],
   };
 }
 
+/** Whether a model stands over the block at a chunk-local cell, so that nothing need draw it. */
+export type Clothed = (x: number, y: number, z: number) => boolean;
+
 /**
- * The cube mesh with its cave faces listed last: a merged face with cave air before it and no air joined to the sky, by
+ * The cube mesh with its cave faces after the rest: a merged face with cave air before it and no air joined to the sky, by
  * the field just meshed (smoothMesher.ts sampleAir). A cube's foot, which stands in the ground and shows where the
- * surface dips, has ground before it and is no cave's.
+ * surface dips, has ground before it and is no cave's. Faces of `clothed` blocks come last of all.
  */
-function cavesLast(cubes: LandMesh): LandMesh {
+function inOrder(cubes: LandMesh, clothed: Clothed | null): LandMesh {
   const { positions: p, normals: nrm, indices } = cubes;
-  const surface: number[] = [], caves: number[] = [];
+  const surface: number[] = [], caves: number[] = [], under: number[] = [];
   for (let q = 0; q < indices.length; q += 6) {
     // The mesher's quad: four corners from vertex 4 * (q / 6), all in the face's plane.
     const v = (q / 6) * 12, nx = nrm[v], ny = nrm[v + 1], nz = nrm[v + 2];
@@ -232,6 +239,7 @@ function cavesLast(cubes: LandMesh): LandMesh {
     // The cells before the face: along the normal, the one the plane bounds on the open side.
     const n = [nx, ny, nz];
     for (let c = 0; c < 3; c++) if (n[c] !== 0) { lo[c] = n[c] > 0 ? lo[c] : lo[c] - 1; hi[c] = lo[c] + 1; }
+    if (clothed?.(lo[0] - nx, lo[1] - ny, lo[2] - nz) && clothed(hi[0] - 1 - nx, hi[1] - 1 - ny, hi[2] - 1 - nz)) { under.push(q); continue; }
     let cave = false, sky = false;
     for (let y = lo[1]; y < hi[1] && !sky; y++) {
       for (let z = lo[2]; z < hi[2] && !sky; z++) {
@@ -244,11 +252,11 @@ function cavesLast(cubes: LandMesh): LandMesh {
     }
     (cave && !sky ? caves : surface).push(q);
   }
-  if (caves.length === 0) return cubes;
+  if (caves.length + under.length === 0) return cubes;
   const out = new Uint32Array(indices.length);
   let at = 0;
-  for (const q of [...surface, ...caves]) { out.set(indices.subarray(q, q + 6), at); at += 6; }
-  return { ...cubes, indices: out, surfaceIndexCount: surface.length * 6 };
+  for (const q of [...surface, ...caves, ...under]) { out.set(indices.subarray(q, q + 6), at); at += 6; }
+  return { ...cubes, indices: out, surfaceIndexCount: surface.length * 6, drawnIndexCount: (surface.length + caves.length) * 6 };
 }
 
 let cubeBuf: Uint8Array | null = null;
@@ -257,13 +265,13 @@ let cubeBuf: Uint8Array | null = null;
  * The chunk's whole mesh with smooth ground: the cubes (generateMesh over cubeBlocks) and the ground (smoothMesh), in one
  * geometry, its cave triangles last and its section masks with it (caveCull.ts). `synthetic` says which neighbours were read as unbuilt (fieldInputs).
  */
-export function meshSmoothChunk({ cx, cz, blocks, ground, biomeIds, columns, chunkAt, generateMesh }: Cells & {
-  cx: number; cz: number; biomeIds?: Uint8Array | null; columns: Columns; chunkAt: (dx: number, dz: number) => Cells | null; generateMesh: typeof Mesher;
+export function meshSmoothChunk({ cx, cz, blocks, ground, biomeIds, columns, chunkAt, generateMesh, clothed = null }: Cells & {
+  cx: number; cz: number; biomeIds?: Uint8Array | null; columns: Columns; chunkAt: (dx: number, dz: number) => Cells | null; generateMesh: typeof Mesher; clothed?: Clothed | null;
 }) {
   if (!cubeBuf || cubeBuf.length !== blocks.length) cubeBuf = new Uint8Array(blocks.length);
   const cubes = generateMesh(cx, cz, cubeBlocks(blocks, ground, cubeBuf), biomeIds);
   const { kind, type, height, synthetic } = fieldInputs(columns, chunkAt);
   const s = buildField({ kind, surface: columns.surface, topY: columns.topY, scale: columns.scale, out: fieldBuf, height });
   const surfaceMesh = smoothMesh(s, type, columns.biome, height, columns.topY);
-  return { mesh: { ...mergeMeshes(cavesLast(cubes), surfaceMesh), sections: sectionMasks(blocks) }, synthetic };
+  return { mesh: { ...mergeMeshes(inOrder(cubes, clothed), surfaceMesh), sections: sectionMasks(blocks) }, synthetic };
 }
