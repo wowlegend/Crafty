@@ -12,8 +12,8 @@ is there, and no player's page may have the last word in it.
   eleven kinds of word (`HEARD`). It cannot make, move or remove a monster.
 - **What a player owns stays their own page's.** Nothing changes hands: no trade, no drops for others, a chest opens for its owner
   only. So a page that lies about its bag enriches nobody else.
-- **What is built is protected** (`src/open/rules.ts`): nobody else digs or builds within 3 m of it, or in the village; 6,000
-  cells a player, 60,000 a world, and a hand gets five a second after its first six hundred. Twenty chests a player, 300 a world:
+- **What is built is protected** (`src/open/rules.ts`): nobody else digs or builds within 3 m of it, or in the village; so many
+  cells a player and a household (`2026-12-24-whose-ground-it-is.md`), 60,000 a world, and a hand gets five a second after its first six hundred. Twenty chests a player, 300 a world:
   whoever comes in is sent them all. A hole in the wild closes after three days. A crowded world lets go of what those built who
   have not been back for thirty, or for one when they played under ten minutes.
 - **No words of their own.** Emotes, pings, and names from the game's lists. There is no text to moderate.

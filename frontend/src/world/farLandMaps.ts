@@ -5,7 +5,7 @@ import {
 import * as THREE from 'three';
 import type { Node } from 'three/webgpu';
 import type { Bytes } from './blockTexels.ts';
-import { FAR_N, FAR_LEVELS, HORIZON_DIRS, farCell, type LevelArray } from './farLevels.ts';
+import { FAR_N, FAR_LEVELS, HORIZON_DIRS, farCell, type Level, type LevelArray } from './farLevels.ts';
 import { RING_CELLS } from './farPatches.ts';
 import { TILE_N } from './farTextures.ts';
 
@@ -15,31 +15,34 @@ import { TILE_N } from './farTextures.ts';
 /** One layer more than there are maps: a map that moves is written to the spare one and then takes its place whole, so
  *  no frame shows half a map. */
 const LAYERS = FAR_LEVELS + 1;
-const arrays: Readonly<Record<LevelArray, readonly [data: Float32Array | Uint16Array | Uint8Array, format: THREE.PixelFormat, type: THREE.TextureDataType, channels: number]>> = {
-  h: [new Float32Array(FAR_N * FAR_N * LAYERS), THREE.RedFormat, THREE.FloatType, 1],
-  a: [new Uint16Array(FAR_N * FAR_N * 4 * LAYERS), THREE.RGBAFormat, THREE.HalfFloatType, 4],
-  b: [new Uint8Array(FAR_N * FAR_N * 4 * LAYERS), THREE.RGBAFormat, THREE.UnsignedByteType, 4],
-  c: [new Uint8Array(FAR_N * FAR_N * 4 * LAYERS), THREE.RGBAFormat, THREE.UnsignedByteType, 4],
-  d0: [new Uint8Array(FAR_N * FAR_N * 4 * LAYERS), THREE.RGBAFormat, THREE.UnsignedByteType, 4],
-  d1: [new Uint8Array(FAR_N * FAR_N * 4 * LAYERS), THREE.RGBAFormat, THREE.UnsignedByteType, 4],
+const FORMATS: Readonly<Record<LevelArray, readonly [format: THREE.PixelFormat, type: THREE.TextureDataType]>> = {
+  h: [THREE.RedFormat, THREE.FloatType],
+  a: [THREE.RGBAFormat, THREE.HalfFloatType],
+  b: [THREE.RGBAFormat, THREE.UnsignedByteType],
+  c: [THREE.RGBAFormat, THREE.UnsignedByteType],
+  d0: [THREE.RGBAFormat, THREE.UnsignedByteType],
+  d1: [THREE.RGBAFormat, THREE.UnsignedByteType],
 };
-const maps = {} as Record<LevelArray, THREE.DataArrayTexture>; // one for each of the arrays, below
-for (const name of Object.keys(arrays) as LevelArray[]) {
-  const [data, format, type] = arrays[name];
-  const t = new THREE.DataArrayTexture(data, FAR_N, FAR_N, LAYERS);
-  t.format = format; t.type = type;
+const maps = {} as Record<LevelArray, THREE.DataArrayTexture>; // one for each of a map's arrays, below
+for (const name of Object.keys(FORMATS) as LevelArray[]) {
+  const t = new THREE.DataArrayTexture(null, FAR_N, FAR_N, LAYERS);
+  [t.format, t.type] = FORMATS[name];
   t.minFilter = t.magFilter = name === 'h' ? THREE.NearestFilter : THREE.LinearFilter;
   if (name === 'b') t.colorSpace = THREE.SRGBColorSpace;
+  t.source.dataReady = false; // three makes room for it on the card and sends nothing: writeLayer does
   t.needsUpdate = true;
   maps[name] = t;
 }
 
-/** Write one of a map's arrays to `layer`. */
-export function writeLayer(name: LevelArray, layer: number, data: ArrayLike<number>) {
-  const [all, , , k] = arrays[name];
-  all.set(data, layer * FAR_N * FAR_N * k);
-  maps[name].addLayerUpdate(layer);
-  maps[name].needsUpdate = true;
+/** three's renderer, as far as a map is written through it. */
+export interface Card { initTexture(texture: THREE.Texture): void; backend: { device?: GPUDevice; get(texture: THREE.Texture): { texture?: GPUTexture } } }
+/** Write one of a map's arrays to `layer` on the card. The page keeps none of it, 25 MB for the lot: the worker has them, and sends them again to a card
+ *  that lost them (FarLand.tsx). */
+export function writeLayer(card: Card, name: LevelArray, layer: number, data: Level[LevelArray]) {
+  card.initTexture(maps[name]);
+  const { texture: on } = card.backend.get(maps[name]), { device } = card.backend;
+  if (!on || !device) return; // it is gone, and the next one is sent all of them
+  device.queue.writeTexture({ texture: on, origin: [0, 0, layer] }, data as BufferSource, { bytesPerRow: data.byteLength / FAR_N, rowsPerImage: FAR_N }, [FAR_N, FAR_N]);
 }
 
 const tile = (data: Bytes) => {
@@ -86,12 +89,12 @@ export function setPlace(level: number, ox: number, oz: number, layer: number) {
 // The key light's bearing as weights on the two of HORIZON_DIRS either side of it, and its height's sine.
 const w0 = uniform(new THREE.Vector4()), w1 = uniform(new THREE.Vector4());
 const keySin = uniform(1);
+const weigh = (dir: number, w: number) => { (dir < 4 ? w0 : w1).value.setComponent(dir & 3, w); };
 export function setKeyLight([x, y, z]: readonly number[]) {
   const turns = ((Math.atan2(x, z) / (Math.PI * 2)) * HORIZON_DIRS + HORIZON_DIRS) % HORIZON_DIRS;
   const i = Math.floor(turns) % HORIZON_DIRS, f = turns - Math.floor(turns);
-  const w: number[] = new Array(HORIZON_DIRS).fill(0);
-  w[i] = 1 - f; w[(i + 1) % HORIZON_DIRS] += f;
-  w0.value.fromArray(w, 0); w1.value.fromArray(w, 4);
+  w0.value.set(0, 0, 0, 0); w1.value.set(0, 0, 0, 0);
+  weigh(i, 1 - f); weigh((i + 1) % HORIZON_DIRS, f);
   keySin.value = y / (Math.hypot(x, y, z) || 1);
 }
 
@@ -116,11 +119,10 @@ export const levelFor = (d: Node<'float'>) => clampInt(int(floor(log2(max(d, 1).
  * What the maps say at `xz`, blending map `level` toward the next by `k`: { a, b, c } as world/farLevels.js makeLevel names
  * them.
  */
-type Level = Node<'int'>;
-export const readLand = (xz: Node<'vec2'>, level: Level, k: Node<'float'>) => ({ a: readMap('a', xz, level, k), b: readMap('b', xz, level, k), c: readMap('c', xz, level, k) });
+export const readLand = (xz: Node<'vec2'>, level: Node<'int'>, k: Node<'float'>) => ({ a: readMap('a', xz, level, k), b: readMap('b', xz, level, k), c: readMap('c', xz, level, k) });
 /** How much of the key light clears the hills round `xz`: for the vertex stage, whose vertices stand on the map's texels. */
-export const readKey = (xz: Node<'vec2'>, level: Level, k: Node<'float'>) => keyClears(readMap('d0', xz, level, k), readMap('d1', xz, level, k));
-function readMap(name: LevelArray, xz: Node<'vec2'>, level: Level, k: Node<'float'>) {
+export const readKey = (xz: Node<'vec2'>, level: Node<'int'>, k: Node<'float'>) => keyClears(readMap('d0', xz, level, k), readMap('d1', xz, level, k));
+function readMap(name: LevelArray, xz: Node<'vec2'>, level: Node<'int'>, k: Node<'float'>) {
   return Fn(() => {
     const p = placeOf(level);
     const v = texture(maps[name], uvOn(p, xz)).depth(int(p.z)).level(float(0)).toVar();

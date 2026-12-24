@@ -18,16 +18,20 @@ import { usePad } from '../../input/pad.ts';
 import { GameMethods } from '../../GameMethods.ts';
 import { useGameSounds } from '../../audio/SoundManager.jsx';
 import { colourHex, nameText, whoText } from '../names.ts';
-import { arrive, currentPlay, emote, goHome, knockAgain, letIn, ping, turnAway, useCoop, type NewsKind } from '../session.ts';
+import { arrive, currentPlay, emote, goHome, knockAgain, letIn, ping, toHearth, turnAway, useCoop, type NewsKind } from '../session.ts';
 import { EMOTES, EMOTE_KINDS, type EmoteKind } from './emotes.ts';
 import { COOP_STRINGS, type CoopLine } from './coopStrings.ts';
 import { sayWhy } from './whyLine.ts';
 import { DuelHud, answerDuel, askForDuel, askedToDuel } from './DuelHud.tsx';
 import { Asks } from './Asks.tsx';
 import { Gem } from './CardPicker.tsx';
-import { act } from '../role.ts';
+import { act, worldHears } from '../role.ts';
+import { hushShutIn, useShutIn } from '../shutIn.ts';
 import { me } from '../players.ts';
+import type { Friend } from '../play.ts';
+import type { PlayerId } from '../messages.ts';
 import { gazeOf } from '../../render/playerEye.ts';
+import { MENDING_AT } from '../../ui/touch/fightPad.ts';
 
 mergeStrings(COOP_STRINGS);
 
@@ -52,39 +56,52 @@ function pointAhead() {
   ping([cam.position.x + dir.x * d, cam.position.y + dir.y * d, cam.position.z + dir.z * d]);
 }
 
-/** Each friend's health, read four times a second off the session's records. */
-function Party() {
-  const { friends, hidden, version } = useCoop();
+/** Among strangers, how many are shown and from how near, metres; and how much nearer another has to be to take the place of one who is. */
+const SHOWN = 3, BESIDE_M = 60, KEEPS_M = 6;
+/** Who is beside this player: the nearest few, by their ids. */
+function beside(was: readonly PlayerId[]): PlayerId[] {
+  const at = me(), far = (f: Friend) => Math.hypot(f.x - at.x, f.z - at.z) - (was.includes(f.id) ? KEEPS_M : 0), { hidden } = useCoop.getState();
+  return (currentPlay()?.friends ?? []).filter((f) => f.seen && !hidden.has(f.id) && far(f) < BESIDE_M).sort((a, b) => far(a) - far(b)).slice(0, SHOWN).map((f) => f.id).sort((a, b) => a - b);
+}
+
+/** Each friend's health, read four times a second off the session's records. Of a world of strangers the nearest few, and how many more there are. */
+function Party({ keys }: { keys: boolean }) {
+  const t = useT();
+  const { friends, hidden, version, open } = useCoop();
+  const [near, setNear] = useState<readonly PlayerId[]>([]);
   const locale = useGameStore((s) => s.locale);
   const bars = useRef(new Map());
   useEffect(() => {
     const timer = setInterval(() => {
+      if (open) setNear((was) => { const now = beside(was); return String(now) === String(was) ? was : now; });
       for (const f of currentPlay()?.friends ?? []) {
         const el = bars.current.get(f.id);
         if (el) { el.style.width = `${Math.round((f.alive ? f.health : 0) * 100)}%`; el.parentElement.parentElement.style.opacity = f.away ? 0.5 : 1; }
       }
     }, 250);
     return () => clearInterval(timer);
-  }, [version]);
+  }, [version, open]);
+  const all = friends.filter((f) => f.here && !hidden.has(f.id)), shown = open ? all.filter((f) => near.includes(f.id)) : all, more = all.length - shown.length;
   return (
     <div className="party halo" data-testid="coop-party">
-      {friends.filter((f) => f.here && !hidden.has(f.id)).map((f) => (
+      {shown.map((f) => (
         <div key={f.id} className="mate" style={{ '--who': colourHex(f.colour) }}>
           <div className="mate-name"><Gem colour={f.colour} /><span>{whoText(f, locale)}</span></div>
           <div className="mate-line"><div ref={(el) => { if (el) bars.current.set(f.id, el); else bars.current.delete(f.id); }} style={{ width: '100%' }} /></div>
         </div>
       ))}
+      {more > 0 && <div className="mates-more" data-testid="coop-more" aria-label={t('coop.world.more', { n: more })}>{keys ? t('coop.world.more', { n: more }) : `+${more}`}</div>}
     </div>
   );
 }
 
 /** While somebody's line is broken: they stand still here, or for a guest everybody does. */
 function Mending() {
-  const t = useT();
+  const t = useT(), mode = useHudMode();
   const { friends, mending } = useCoop();
   const locale = useGameStore((s) => s.locale);
   const names = friends.filter((f) => mending.includes(f.id)).map((f) => nameText(f.name, locale));
-  return names.length ? <div role="status" data-testid="coop-mending" className="travel-hint halo">{t('coop.mending', { name: names.join(t('notice.listSep')) })}</div> : null;
+  return names.length ? <div role="status" data-testid="coop-mending" className="travel-hint halo" style={MENDING_AT[mode]}>{t('coop.mending', { name: names.join(t('notice.listSep')) })}</div> : null;
 }
 
 function EmoteBar({ keys, onPick }: { keys: boolean; onPick: (k: Pick) => void }) {
@@ -99,13 +116,16 @@ function EmoteBar({ keys, onPick }: { keys: boolean; onPick: (k: Pick) => void }
           {keys && !pad && <Key>{i + 1}</Key>}<EmoteIcon kind={k} size={44} />{t(`coop.emote.${k}`)}
         </button>
       ))}
-      <button type="button" data-testid="duel-start" onClick={() => onPick('duel')} className="emote emote-duel cut">
+      {worldHears('duel') && <button type="button" data-testid="duel-start" onClick={() => onPick('duel')} className="emote emote-duel cut">
         {keys && !pad && <Key>9</Key>}<Icon name="sword" size={44} />{t(fighting ? 'coop.duel.quit' : 'coop.duel')}
-      </button>
+      </button>}
       {!keys && <button type="button" data-testid="coop-point" onClick={() => onPick('point')} className="emote cut"><Icon name="eye" size={44} />{t('coop.point')}</button>}
     </div>
   );
 }
+
+/** The way out of a house that another built round this player (net/shutIn.ts), taken or not. */
+function leaveHouse(yes: boolean) { hushShutIn(); if (yes) toHearth(); }
 
 type Pick = EmoteKind | 'duel' | 'point';
 /** What the bar's tiles do: a greeting, a place pointed out, or the friendly battle, begun or given up. */
@@ -126,7 +146,7 @@ export function CoopLayer() {
   const mode = useHudMode();
   const [picking, setPicking] = useState(false);
   const [own, setOwn] = useState<EmoteKind | null>(null);
-  const knock = requests[0] ?? null;
+  const knock = requests[0] ?? null, shutIn = useShutIn((s) => s.asks);
   const together = role !== 'solo' && status !== 'ended';
   const { playUIOpen } = useGameSounds();
 
@@ -155,15 +175,16 @@ export function CoopLayer() {
       if (picking && digit && digitsTaken()) { pick(EMOTE_KINDS[Number(digit[1]) - 1] ?? 'duel'); setPicking(false); }
       else if (e.code === 'KeyY') setPicking((v) => !v);
       else if (e.code === 'KeyN') pointAhead();
+      else if (shutIn && (e.code === 'KeyO' || e.code === 'KeyP')) leaveHouse(e.code === 'KeyO');
       else if (knock && e.code === 'KeyO') letIn(knock.id);
       else if (knock && e.code === 'KeyP') turnAway(knock.id);
       else if ((e.code === 'KeyO' || e.code === 'KeyP') && askedToDuel(useGameStore.getState().duel)) answerDuel(e.code === 'KeyO');
     };
     window.addEventListener('keydown', down, true);
     padPlay.tiles = picking ? () => setPicking(false) : null;
-    padPlay.asked = () => !!knock || askedToDuel(useGameStore.getState().duel);
+    padPlay.asked = () => !!knock || shutIn || askedToDuel(useGameStore.getState().duel);
     return () => { window.removeEventListener('keydown', down, true); padPlay.tiles = padPlay.asked = null; };
-  }, [together, picking, knock]);
+  }, [together, picking, knock, shutIn]);
 
   if (status === 'ended') {
     // A phone that slept or changed networks: the host's world may be open still, and the address holds its code.
@@ -179,9 +200,10 @@ export function CoopLayer() {
   const keys = mode === 'keys';
   return (
     <div className="hud coop" data-hud={mode}>
-      <Party />
+      <Party keys={keys} />
       <Mending />
       <DuelHud keys={keys} />
+      {shutIn && <Asks testId="coop-shut-in" keys={keys} icon="home" line={t('coop.shutIn')} yes={t('coop.hearth')} no={t('coop.notNow')} onYes={() => leaveHouse(true)} onNo={() => leaveHouse(false)} />}
       {knock && (
         <Asks testId="coop-knock" keys={keys} colour={knock.colour} line={t('coop.wants', { name: nameText(knock.name, locale) })}
           yes={t('coop.letIn')} no={t(knock.refused ? 'coop.block' : 'coop.notNow')} onYes={() => letIn(knock.id)} onNo={() => turnAway(knock.id)} />

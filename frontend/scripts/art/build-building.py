@@ -600,20 +600,6 @@ def house(k):
     k.lathe([(0.3, 0), (0.3, 0.02)], WATER, at=(2.2, -2.45, 0.74), seg=10)
 
 
-def farmhouse(k):
-    """The third house: gold thatch, a pumpkin patch and a hen coop's worth of clutter."""
-    cottage(k, plaster=Mat('#DCE2D2', '#AEB59F', '#EEE3C2', drift=0.2, patch=(1.1, 0.7), skin='plaster'), garden=False)
-    for i in range(7):
-        x, y = -2.3 + 0.62 * (i % 4) + 0.3 * (i // 4), -2.75 - 0.55 * (i // 4)
-        r = 0.2 + 0.1 * rnd(i, 3)
-        for j in range(6):
-            a = j * math.pi / 3
-            k.ball((x + math.cos(a) * r * 0.42, y + math.sin(a) * r * 0.42, r * 0.72), r * 0.7, Mat('#E8893A', '#B9552A', drift=0.4), sub=1, squash=(0.8, 0.8, 1.0))
-        k.tube([(x, y, r * 1.2), (x + 0.03, y, r * 1.75)], [0.04, 0.025], LEAF, seg=4)
-        k.ball((x + r, y - r * 0.6, 0.08), 0.16, LEAF, sub=1, squash=(1.3, 1, 0.5), lump=0.4)
-    crate(k, 2.35, -2.5, -0.05, 0.6, 10)
-
-
 def woodpile(k, x, y, n, h, seed=0):
     r = 0.12
     rows = int(h / (r * 1.75))
@@ -1130,7 +1116,7 @@ def chest(k):
 
 
 PROPS = {n[2:]: f for n, f in list(globals().items()) if n.startswith('p_')}
-KINDS = {'lodge': lodge, 'forge': forge, 'stall': stall, 'watchtower': watchtower, 'cabin': healer, 'house': house, 'farmhouse': farmhouse,
+KINDS = {'lodge': lodge, 'forge': forge, 'stall': stall, 'watchtower': watchtower, 'cabin': healer, 'house': house,
          'hearth': hearth, 'plaza': plaza, 'terrace': terrace, 'chest': chest}
 
 

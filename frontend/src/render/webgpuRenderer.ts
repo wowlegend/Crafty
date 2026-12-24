@@ -9,13 +9,16 @@ import { installQuickDraws } from './quickDraws.ts';
 import { installSharpTextures } from './sharpTextures.ts';
 import { drawInOnePass } from './onePass.ts';
 import { bringGraphicsBack } from './graphicsBack.ts';
-import { livingDevice } from './pageDevice.ts';
+import type { Losing } from './glDiagnostics.ts';
+import { livingDevice, NoDevice } from './pageDevice.ts';
+import { inSight } from './pageSight.ts';
 import { restage, type StagedRenderer } from './stagedDraws.ts';
 import { installLetGo } from './letGo.ts';
 import { installHandOver } from './handOver.ts';
 import { installPictureLoader } from './pictureLoader.ts';
 import { shareSkyLight } from './skyLightNode.ts';
 import { installSamePrograms } from './samePrograms.ts';
+import { OneWalk } from './oneWalk.ts';
 
 /** R3F's async `gl` factory. R3F 9.8 configures and renders the renderer as soon as the promise settles, so init() is awaited first. */
 export async function createWebGPURenderer(defaults: object, options: object) {
@@ -27,8 +30,10 @@ export async function createWebGPURenderer(defaults: object, options: object) {
   delete window.__device;
   const renderer = new WebGPURenderer({ ...defaults, ...options, ...(device && { device }), depth: (defaults as { depth?: boolean }).depth ?? false });
   (renderer as unknown as { _getFallback: null })._getFallback = null; // three's own is WebGL 2, which draws a broken world: a card that is gone says so instead
-  await renderer.init();
+  hearLosses(renderer as unknown as Required<Losing>);
+  await renderer.init().catch((cause: unknown) => { throw new NoDevice(String(cause), { cause }); });
   installSamePrograms(renderer);
+  renderer.drawingPipeline = new OneWalk();
   delete (renderer.backend as unknown as { parameters: { device?: GPUDevice } }).parameters.device; // a renderer that lost its card asks for another by these
   quicken(renderer);
   drawInOnePass(renderer as unknown as Parameters<typeof drawInOnePass>[0]);
@@ -36,6 +41,12 @@ export async function createWebGPURenderer(defaults: object, options: object) {
   shareSkyLight(renderer);
   void shown().then(() => readyMirrors(renderer));
   return renderer;
+}
+
+/** Whether the page was in sight is known only as the card goes: the scene that asks (glDiagnostics.ts) may stand long after. */
+function hearLosses(renderer: Required<Losing>) {
+  const three = renderer.onDeviceLost;
+  renderer.onDeviceLost = function onDeviceLost(info) { this.lostAway = !inSight(); three.call(this, info); };
 }
 
 /** The first body with metal on it has three blur the sky for it, with programs of its own: built before one comes, or the card stands still for them. */

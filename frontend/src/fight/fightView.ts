@@ -8,7 +8,7 @@ import { EYE_HEIGHT_M } from '../combat/swingOrigin.ts';
 import { mobsQuery } from '../ecs/world.ts';
 import type { PlayerId } from '../net/messages.ts';
 import { standsOff } from '../render/playerEye.ts';
-import { cutaway, lookPast, sightline } from '../render/seeThrough.ts';
+import { cutaway, lookPast, MIDDLE, sightline } from '../render/seeThrough.ts';
 import { moveSight } from '../input/reticle.ts';
 import { playerFight } from './playerFight.ts';
 import type { Off } from './shake.ts';
@@ -26,6 +26,8 @@ export const fightLook = {
   staged: false,
   /** Until when (performance.now) the hands are at work, digging or building, or aim something held: the eye comes in over the shoulder. */
   workUntil: 0,
+  /** A line is in the water: the float and what pulls at it stay in the picture. */
+  angling: false,
 };
 const hands: Record<'R' | 'L' | 'blade', Vector3> = { R: new Vector3(), L: new Vector3(), blade: new Vector3() };
 let drawn = false;
@@ -36,6 +38,8 @@ export function castPoint(which: keyof typeof hands, out: Vector3): boolean { if
 export const handsNow = hands;
 export const grip = {
   R: null as Object3D | null,
+  /** Its weapon is away: thrown, or put by for a rod. */
+  bare: false,
   /** The same of each friend who is drawn near here, and the weapon in it. */
   theirs: new Map<PlayerId, { hand: Object3D; weapon: string | null | undefined }>(),
   /** Called once a hand is where this frame draws it, a friend's (`who`) or the hero's own: for what is fast to the blade and yet lies in the world. */
@@ -82,6 +86,8 @@ const TALL: Stand[] = [
   { back: 2.7, side: 0.4, up: 0.5, round: 0, fov: -8, nod: 0.08 },
   { back: 4.2, side: 0.3, up: 0.8, round: 0, fov: -6, nod: 0.2 },
 ];
+/** Over the angler's shoulder, with the water before them. */
+const ANGLE: Stand = { back: 3, side: 0.8, up: 0.18, round: 0, fov: 0, nod: 0 }, ANGLE_TALL: Stand = { back: 4.2, side: 0.5, up: 0.7, round: 0, fov: 0, nod: 0.1 };
 const WIDE = [FIGHT, WORK, WALK], mix: Stand = { ...WALK };
 /** The stand for this shape of picture: all of the upright one below 0.6 wide, all of the wide one from a square on. */
 function pick(a: Stand, b: Stand, aspect: number): Stand {
@@ -118,7 +124,7 @@ const SEAT: Stand = { back: 4.4, side: 0.35, up: 0.5, round: 0, fov: -2, nod: 0.
 const now: Stand = { ...WALK };
 let boom = WALK.back, tight = false, roundV = 0, toeX = 0, toeY = 0, over = 1, still = 1, rise = 0, under = 0, lastYaw = 0; // `under`: metres of its height a ceiling keeps from it
 /** How far over the hero the eye has gone up from what is behind them, radians; where it is going; and what it tries. */
-let climb = 0, wantClimb = 0, clears = 0; // `clears`: metres it is held up off the ground under it
+let climb = 0, wantClimb = 0, angled = false, clears = 0; // `clears`: metres it is held up off the ground under it
 /** What it takes to have both of them in the picture from their feet to their heads, where a hill or a giant's height has them out of it: a tilt, radians, and metres further back. */
 let tilt = 0, stretch = 0;
 /** And a turn, radians, after whoever is on their way down. */
@@ -129,7 +135,7 @@ const ABREAST = 0.84;
 const WATCHES = 0.95;
 let lately = 9; // since there was somebody to fight, seconds
 const TILTS = 0.34, STRETCHES = 2.6;
-const CLIMBS = [0.45, 0.9];
+const CLIMBS = [0.45, 0.9], ANGLER_CLIMBS = [0.25, 0.45]; // an angler looks out over the water, not down at their feet
 const FAR = 60;
 /** The eye over the soles (FightHero.tsx). */
 const EYE_M = 0.95 + EYE_HEIGHT_M;
@@ -174,7 +180,7 @@ export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, jui
     const foe = playerFight.foes.focus(), gap = foe && !foe.dead ? Math.hypot(foe.x - p.x, foe.z - p.z) : 99, tall = foe ? foe.shape[1].b[1] + foe.shape[1].r : 0;
     const fighting = gap < 4.5 + tall * 0.5, { doing } = playerFight;
     lately = fighting ? 0 : playerFight.ending ? Math.min(lately, 0.2) : lately + dt;
-    const watches = !fighting && lately < WATCHES && !fallen && !doing, stand = form.dragon > 0 ? pick(WINGED, WINGED_TALL, camera.aspect) : playerFight.ending > 0 && playerFight.ending < 1.12 ? pick(END, END_TALL, camera.aspect) : fallen ? FALLEN : doing === 'hang' ? KITE : doing === 'climb' ? CLIMB : doing === 'ride' ? SEAT : doing === 'swim' ? (dives ? DIVE : SWIM) : afoot(fighting || watches ? 0 : performance.now() < fightLook.workUntil ? 1 : 2, camera.aspect), big = fighting ? Math.max(0, Math.min(3.4, (tall - 2.2) * 1.3)) : 0;
+    const watches = !fighting && lately < WATCHES && !fallen && !doing, stand = form.dragon > 0 ? pick(WINGED, WINGED_TALL, camera.aspect) : playerFight.ending > 0 && playerFight.ending < 1.12 ? pick(END, END_TALL, camera.aspect) : fallen ? FALLEN : doing === 'hang' ? KITE : doing === 'climb' ? CLIMB : doing === 'ride' ? SEAT : doing === 'swim' ? (dives ? DIVE : SWIM) : fightLook.angling ? pick(ANGLE, ANGLE_TALL, camera.aspect) : afoot(fighting || watches ? 0 : performance.now() < fightLook.workUntil ? 1 : 2, camera.aspect), big = fighting ? Math.max(0, Math.min(3.4, (tall - 2.2) * 1.3)) : 0;
     const ending = playerFight.ending, ease = 1 - Math.exp(-dt * (ending ? (ending < 1.12 ? 9 : 4) : fallen ? 0.9 : 5));
     // One who comes close is not let fill the picture, and a giant is seen from its feet to its head.
     now.back += ((dives && sp < 0 ? Math.min(stand.back, Math.max(STRIDE, (face - DRY - p.y - now.up) / -sp)) : stand.back * (1 - DRAWS.in * drawnIn)) + big + stretch + (fighting ? Math.max(0, Math.min(0.9, (2 - gap) * 0.9)) : 0) - now.back) * ease;
@@ -226,16 +232,17 @@ export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, jui
       return Math.min(nowBack, room.sweep(at, way, nowBack) ?? nowBack);
     };
     // With its back to something the eye goes up over it and looks down at the hero, before it gives up and goes into their head.
-    const level = far(0), needs = Math.min(1.7, nowBack * 0.7);
+    if (angled !== fightLook.angling) { angled = fightLook.angling; wantClimb = 0; }
+    const level = far(0), needs = Math.min(fightLook.angling ? 1.3 : 1.7, nowBack * 0.7);
     if (level >= needs + (wantClimb ? 0.3 : 0) || dives || form.dragon > 0 || size > 1.1) wantClimb = 0;
-    else if (!wantClimb || far(wantClimb) < needs) wantClimb = CLIMBS.find((u) => far(u) >= needs) ?? 0;
+    else if (!wantClimb || far(wantClimb) < needs) wantClimb = (fightLook.angling ? ANGLER_CLIMBS : CLIMBS).find((u) => far(u) >= needs) ?? 0;
     climb += (wantClimb - climb) * (1 - Math.exp(-dt * 5));
     if (climb < 0.004 && !wantClimb) climb = 0;
     const slope = Math.max(-1.4, rotation.x - climb), sink = Math.sin(slope), dry = face !== null && !dives && sink > 0 ? Math.max(0, (from.y - face - DRY * Math.min(1, sink * 4)) / sink) : nowBack;
     const free = Math.min(climb ? far(climb) : level, dry), could = wantClimb ? Math.max(needs, free) : free;
     boom += (free - boom) * (free < boom ? 1 : 1 - Math.exp(-dt * 5));
     // No room behind: into the eyes, until there is some again.
-    tight = tight ? could < Math.min(1.5, nowBack) : could < 0.9;
+    tight = tight ? could < Math.min(angled ? 1.3 : 1.5, nowBack) : could < 0.9;
     // Close in, a shoulder's width to the side is half the picture: the nearer the lens has to come, the more it is straight behind their head. (Over water it keeps its height.)
     const wide = Math.min(1, boom / (nowBack * 0.8)), shy = across * wide, over_ = face === null && rose > lift ? lift + (rose - lift) * Math.max(0.25, wide) : rose;
     right += shy * k; up += (over_ - lift - sink * boom) * k; ahead -= Math.cos(slope) * boom * k;
@@ -253,7 +260,7 @@ export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, jui
     const look = { x: -Math.sin(rotation.y) * cp, y: sp, z: -Math.cos(rotation.y) * cp }, d = aimedAt(p, look, room), ease2 = 1 - Math.exp(-dt * 6), toe = 1 - Math.min(1, Math.abs(fightLook.round) * 3);
     toeX += (Math.atan2(shy, boom + d) * toe - toeX) * ease2;
     toeY += (-Math.atan2(Math.min(nowUp + lift, over_), boom + d) * toe - toeY) * ease2;
-    yaw += (fightLook.round + toeX) * k; pitch += (toeY - now.nod * Math.max(1 - toe, narrow) - rise * 0.24 - climb * 0.95 - LOOKS_DOWN * Math.max(form.dragon * 0.8, Math.min(1, (size - 1) / 4))) * k;
+    yaw += (fightLook.round + toeX) * k; pitch += (toeY - now.nod * Math.max(1 - toe, narrow) - rise * 0.24 - climb * (fightLook.angling ? 0.4 : 0.95) - LOOKS_DOWN * Math.max(form.dragon * 0.8, Math.min(1, (size - 1) / 4))) * k;
     let wantTilt = 0, crowded = -1, wantPan = 0;
     const down = watches && (playerFight.ours.falls?.dyingUntil ?? 0) > performance.now() ? playerFight.ours.falls : null; // not one who fell long ago
     if (down?.felled) {
@@ -279,7 +286,7 @@ export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, jui
     _at.set(p.x + look.x * d, p.y + look.y * d, p.z + look.z * d);
   } else { fightLook.round = roundV = climb = wantClimb = clears = tilt = stretch = pan = 0; tight = false; }
 
-  const hx = p.x, hy = p.y + lift * 0.4 - 0.5, hz = p.z; // the hero's middle: the camera is still in their head
+  const hx = p.x, hy = p.y - EYE_M + MIDDLE + lift * 0.4, hz = p.z; // the hero's middle: the camera is still in their head
   _head.copy(p);
   laid.x = c * right - s * ahead; laid.y = up; laid.z = -s * right - c * ahead;
   laid.yaw = yaw; laid.pitch = pitch; laid.roll = o.roll + DRAWS.roll * drawnIn * juice;
@@ -293,6 +300,14 @@ export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, jui
     _p.copy(_at).project(camera);
     moveSight(_p.z < 1 ? _p.x * k : 0, _p.z < 1 ? _p.y * k : 0);
   } else { sightline.value.w = 0; moveSight(0, 0); }
+}
+
+/** After seeFight, for a lens that stands behind them on a boom that is not the fight's, a beast's (player/view.ts): what is before it opens as well. `at`: their
+ *  middle; `share`: how far it is out, 0 in their eyes to 1. */
+export function seePast(camera: PerspectiveCamera, at: P3, share: number, dt: number, room: Room) {
+  camera.updateMatrixWorld();
+  lookPast(camera, at.x, at.y, at.z, Math.max(share, sightline.value.w));
+  cut(at, camera.position, dt, room);
 }
 
 /** How far off what the hero aims at is: rock, or a body on the line. */

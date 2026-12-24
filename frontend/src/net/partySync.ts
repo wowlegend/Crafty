@@ -20,6 +20,7 @@ const JUMP_M = 12;
 /** How often what the powers put on stage is told, and the notes a friend may send in a second (powers/mirror.ts sends 150). */
 const FX_MS = 60, NOTES_PER_S = 300;
 
+export type Pass = (from: PlayerId, o: Triple, notes: number[][]) => number[][];
 /** One of a friend's squad as it is drawn here. */
 interface Companion { type: string; at: Triple; yaw: number; hit: boolean; size: number; entity: Ally | null }
 
@@ -41,9 +42,9 @@ function bodyOf(type: string, id: string, at: THREE.Vector3): Ally | null {
 
 /**
  * `tell` reaches every other player but the one named; the `host` passes a friend's on to the others. `mends`: what this player says
- * may come late and all at once (net/allowance.ts).
+ * may come late and all at once (net/allowance.ts). `pass`: which of a player's notes a world with rules of its own lets the others see.
  */
-export function createPartySync({ host, mends, tell }: { host: boolean; mends: (id: PlayerId) => boolean; tell: (msg: Message, but?: PlayerId) => void }) {
+export function createPartySync({ host, mends, tell, pass }: { host: boolean; mends: (id: PlayerId) => boolean; tell: (msg: Message, but?: PlayerId) => void; pass?: Pass }) {
   const packs = new Map<PlayerId, Companion[]>();
   const heard = new Map<PlayerId, ReturnType<typeof allowance>>();
   let sentAt = -Infinity, fxAt = -Infinity, sent = '[]';
@@ -78,7 +79,7 @@ export function createPartySync({ host, mends, tell }: { host: boolean; mends: (
       if (!isInt(who) || !isPlace(o) || !Array.isArray(a) || !a.length) return;
       let past = heard.get(who);
       if (!past) heard.set(who, (past = allowance(NOTES_PER_S, () => mends(who))));
-      const notes = a.slice(0, Math.max(0, a.length - Math.max(0, past(a.length)))).filter(isNote);
+      const read = a.slice(0, Math.max(0, a.length - Math.max(0, past(a.length)))).filter(isNote), notes = pass ? pass(who, o, read) : read;
       if (!notes.length) return;
       GameMethods.powers?.shows(who, { o, a: notes });
       if (host) tell({ t: 'fx', i: from, o, a: notes }, from);

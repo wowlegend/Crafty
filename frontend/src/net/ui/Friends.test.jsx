@@ -219,6 +219,27 @@ describe('what they are doing shows', () => {
     for (const nothing of [null, 'constructor']) { f.weapon = nothing; expect(await inHand('wand')).toHaveLength(1); }
   });
 
+  it('a friend who fishes has the rod before them in both hands, and no sword in them; who goes far off leaves no line behind', async () => {
+    const f = friend();
+    const w = await world([f]);
+    expect(await whenLoaded(() => w.find('held-outside'), () => w.step(1)), 'SETUP: the sword').toBeTruthy();
+    f.gliding = true;
+    await w.step(30); // the sword is on their back when the line goes out
+    f.gliding = false; f.rod = 1;
+    const float = () => { let hit = null; w.scene.traverse((o) => { if (o.material?.type === 'MeshLambertMaterial' && o.geometry?.type === 'SphereGeometry') hit = o; }); return hit; };
+    expect(await whenLoaded(float, () => w.step(1)), 'SETUP: the rod').toBeTruthy();
+    await w.step(90);
+    const body = w.bodies()[0].getObjectByName('fistR'), R = body.getWorldPosition(new THREE.Vector3()), hand = w.find('hand_R').getWorldPosition(new THREE.Vector3());
+    const way = new THREE.Vector3(0, 0, 1).transformDirection(body.matrixWorld), to = w.find('fistL').getWorldPosition(new THREE.Vector3()).sub(R);
+    expect(R.distanceTo(hand), 'the rod is in the hand').toBeLessThan(0.15);
+    expect(to.addScaledVector(way, -to.dot(way)).length(), 'the other hand is on it').toBeLessThan(0.07);
+    expect(w.find('held-outside').visible).toBe(false);
+    expect(float().parent.visible).toBe(true);
+    f.x = 400;
+    await w.step(3);
+    expect(float().parent.visible).toBe(false);
+  });
+
   it('wears the hero they chose, and changes when they do', async () => {
     const f = friend({ hero: 0 });
     const w = await world([f]);

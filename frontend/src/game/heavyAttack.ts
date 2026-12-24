@@ -7,7 +7,7 @@ export const HEAVY_HOLD_MS = 280;
 /** The charge, ms. */
 export const HEAVY_CHARGE_MS = 420;
 /** Walk speed while charging. */
-const HEAVY_WALK_MULT = 0.55;
+export const HEAVY_WALK_MULT = 0.55;
 
 let pressedAt = 0; // 0 = nothing held
 let pressedBy: PressSource | null = null; // which input holds the charge

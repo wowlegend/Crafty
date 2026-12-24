@@ -5,8 +5,10 @@ import type { Mob } from '../ecs/entity.ts';
 import type { Flat, Point } from '../types/place.ts';
 import { MOB_TYPES } from './mobTypes.ts';
 import { archetypeFor } from './mobArchetypes.ts';
+import { kindOf } from './mobMoves.ts';
 import { CLIMBERS } from './localPath.ts';
 import { LEAP_RANGE, mobSensePoint } from './mobSenses.ts';
+import { huntsMe } from './mobPrey.ts';
 import { rampVelocity, ACCEL_RATE, DECEL_RATE } from './gameFeel.ts';
 import { isHostile } from '../combat/targeting.ts';
 import { stance as _state, stallAnchors as _anchors, resetStance, type Stance, type StallAnchor } from './stanceState.ts';
@@ -19,11 +21,8 @@ const RETREAT_FLOOR = 1.5;
 /** Footwork is this much (m/s) faster than the fastest pursuer. */
 const STRAFE_MARGIN = 0.5;
 
-/** How fast each kind closes for good, times its own speed. Its rushes are faster, and are game/mobMoves.ts's. */
-const CHASE: Readonly<Record<string, number>> = Object.freeze({ spider: 2, moss_brute: 4.5 });
-const CHASE_USUAL = 1.5;
-/** What closes on a still player, m/s. */
-export const pursuitSpeed = (type: string) => MOB_TYPES[type].speed * (CHASE[type] ?? CHASE_USUAL);
+/** What closes on a still player, m/s: its walk near them. Further off it runs, and its rushes are faster. */
+export const pursuitSpeed = (type: string) => MOB_TYPES[type].speed * kindOf(type).near;
 
 /** A skeleton keeps its distance (game/mobMoves.ts): counted as a threat, it would pin a player who walks away. */
 const pursues = (type: string) => type !== 'skeleton';
@@ -115,9 +114,9 @@ const _sweep = (a: StallAnchor, id: number) => { if (a.seen !== _tag) _anchors.d
  * One frame of the stance: who the threat is, and how far the caps are blended in.
  *   player  the body's own x and z, and the height mobs measure the player from (mobSensePoint)
  *   nowMs   the fight's clock, which stands still while the world does
- * What counts is a living hostile that hunts, within ENGAGE_RADIUS_M and the height it can strike at, and not stalled. With none left the
- * last threat's place is kept until the calm is over, but a threat that died or went ends the fight at once: a walk over the corpse
- * must not be held back.
+ * What counts is a living hostile that hunts this player, not a friend or a likeness, within ENGAGE_RADIUS_M and the height it can strike
+ * at, and not stalled. With none left the last threat's place is kept until the calm is over, but a threat that died or went ends the fight
+ * at once: a walk over the corpse must not be held back.
  */
 export function stanceStep(state: Stance, mobs: readonly Mob[], player: Point, nowMs: number, dtS: number): Stance {
   _tag++;
@@ -129,7 +128,7 @@ export function stanceStep(state: Stance, mobs: readonly Mob[], player: Point, n
     const m = mobs[i];
     const hostile = isHostile(m);
     if (hostile && m.id === state.threatId) threatLives = true;
-    if (!hostile || !m.isAggro || !pursues(m.type)) continue;
+    if (!hostile || !m.isAggro || !pursues(m.type) || !huntsMe(m)) continue;
     const mx = m.position.x, mz = m.position.z;
     const dx = px - mx, dz = pz - mz;
     const d = Math.hypot(dx, dz);

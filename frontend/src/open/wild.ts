@@ -13,6 +13,7 @@ import { DEATH_DISSOLVE_MS } from '../game/deathFx.ts';
 import { spellSlowFactor } from '../game/freeze.ts';
 import { floorsFor, heightGridAt, snapMob } from '../game/localPath.ts';
 import { think } from '../game/mobBrain.ts';
+import { sharedLights } from '../game/lights.ts';
 import type { HazardKind } from '../game/mobHazards.ts';
 import { emitMobKill } from '../game/mobKillBus.ts';
 import { DECOY, LOW, type Prey } from '../game/mobPrey.ts';
@@ -20,6 +21,7 @@ import { isSliding, stepSlides } from '../game/mobSlide.ts';
 import { applyMobUpdate, buildMobPayload, type MobAttack } from '../game/mobStateSync.ts';
 import { holdStagger, strikesToApply } from '../game/perfectDodge.ts';
 import { pressPoise } from '../game/poise.ts';
+import { provokeCreature } from '../game/mobTypes.ts';
 import { drainKnockback } from '../game/shove.ts';
 import { simSeed, simStream } from '../game/simRandom.ts';
 import { worldNow } from '../game/worldClock.ts';
@@ -35,6 +37,7 @@ import { runSpawnPlacement, spawnCandidates } from '../systems/spawnPlacement.ts
 import { chunkOf } from '../world/chunkLayout.ts';
 import { zoneTier } from '../world/zoneTier.ts';
 import type { Triple } from '../types/place.ts';
+import { openAir } from './aloft.ts';
 import type { Land } from './land.ts';
 
 const MIND_S = 1 / 15;
@@ -63,11 +66,12 @@ export function runWild(land: Land) {
     liveTypes: () => mobsQuery.entities.map((e) => e.type),
     player: () => focus,
     rng: simStream('spawn-roll'),
+    lights: sharedLights,
   });
   store.setState({
     getMobFloor: land.floor, getMobGroundLevel: land.top, getGroundRev: land.rev, isSpawnChunkLoaded: true,
     spawnMob: door.spawnMob,
-    ambientGroups: makeGroupPlacer({ getState: S, spawn: door.spawnMob, mobs: () => mobsQuery.entities, rng: simStream('groups') }),
+    ambientGroups: makeGroupPlacer({ getState: S, spawn: door.spawnMob, mobs: () => mobsQuery.entities, rng: simStream('groups'), lights: sharedLights }),
   });
 
   /* ---------- what is done to them ---------- */
@@ -82,9 +86,13 @@ export function runWild(land: Land) {
     if (!e || !canPlayerDamage(e) || e.crusted || !(e.health > 0) || e.dyingUntil) return null;
     if (!seeps && !e.passive && e.health > damage) pressPoise(e, damage, worldNow());
     e.health -= damage;
+    if (!seeps) e.lastHit = performance.now(); // told to every page, which makes it flinch
+    provokeCreature(e);
     if (e.health <= 0) { net.killed?.(e, source); GameMethods.killMob!(e, source); }
     return e;
   };
+
+  const stepAir = openAir();
 
   /* ---------- what they do ---------- */
 
@@ -182,6 +190,7 @@ export function runWild(land: Land) {
       sweepExpiredCorpses(mobsQuery.entities, now, (e) => ecs.remove(e));
       drainKnockback(mobsQuery.entities, land.floor);
       stepSlides(mobsQuery.entities, dt, land.floor);
+      stepAir(dt);
       owed = Math.min(owed + dt, 0.2);
       if (owed >= MIND_S) { mind(owed); owed = 0; }
       if (now - filled >= 1000) { filled = now; refill(); }

@@ -7,6 +7,7 @@ import type { Camera, Group } from 'three';
 import { dragonFoe } from '../fight/dragonFoe.ts';
 import { bossCombat, resetBossCombat } from '../game/bossCombat.ts';
 import { bossTierStats } from '../game/bossTier.ts';
+import { mayLight } from '../game/flashes.ts';
 import { isWorldFrozen, worldDelta, worldNow } from '../game/worldClock.ts';
 import { whileAway } from '../net/heartbeat.ts';
 import { dragonEdge } from '../render/characterStyle.ts';
@@ -91,7 +92,7 @@ export const Dragon = React.memo(({ bossActive, dying = false, bossPositionRef, 
 
   const lastHealth = useRef(bossHealth);
   useEffect(() => {
-    if (bossHealth < lastHealth.current) d.flash = FLASH_S;
+    if (bossHealth < lastHealth.current && mayLight('glint')) d.flash = FLASH_S;
     lastHealth.current = bossHealth;
   }, [bossHealth, d]);
 

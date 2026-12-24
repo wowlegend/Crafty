@@ -4,7 +4,7 @@
 // danger overlays) into the one frame (skyFrameRef) every other reader reads: the sun
 // billboard, the grade, the terrain and the far field. It is the ONLY caller of sampleMood (tests/gates/sky-readers-wiring-gates.test.jsx).
 import { setSkyLevel } from './skyLight.ts';
-import { installSkyLight } from './skyLightNode.ts';
+import { fallsFromTheSky, installSkyLight } from './skyLightNode.ts';
 import { followEyeLight } from '../world/caves/eyeLight.ts';
 import { bounceInto, landColour } from './skyAmbient.ts';
 import { softenSunShadow } from './sunShadowFilter.ts';
@@ -56,8 +56,6 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }: { shadow
   const ambientRef = useRef<THREE.AmbientLight>(null);
   const sunRef = useRef<THREE.DirectionalLight>(null);
   const hemiRef = useRef<THREE.HemisphereLight>(null);
-  // Before the first frame compiles the lights: the hemisphere light is the sky itself (render/skyLightNode.ts).
-  useLayoutEffect(() => { if (hemiRef.current) installSkyLight(hemiRef.current); }, []);
   const cam = shadowConfig.camera, [mapW, mapH] = shadowConfig.mapSize;
   // THE SUN IN CASCADES (render/sunCascades.ts): three's CSMShadowNode takes the light's shadow, built
   // before the first frame compiles the lights. Its cascades clone the light's shadow when it first builds; until then a
@@ -66,6 +64,9 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }: { shadow
   // `key` below): a new light is a new lighting hash, and every lit material rebuilds with the shadow it now has.
   const cascaded = !!tierSplits;
   const cascadeSplits = tierSplits ?? CASCADE_SPLITS.high ?? [];
+  // Before the first frame compiles the lights: the hemisphere light is the sky itself (render/skyLightNode.ts), and none of the three goes further into a cave than day does.
+  useLayoutEffect(() => { if (hemiRef.current) installSkyLight(hemiRef.current); if (ambientRef.current) fallsFromTheSky(ambientRef.current); }, []);
+  useLayoutEffect(() => { if (sunRef.current) fallsFromTheSky(sunRef.current); }, [cascaded]);
   // A tier step in the commit that brings the new size and reach, before any frame: R3F writes the shadow camera's sides and never its projection, and
   // the shadow is drawn on demand (below), so it is asked for.
   useLayoutEffect(() => {
@@ -172,9 +173,8 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }: { shadow
     const cycle = liveCycle(followSkyClock(skyClock, st.gameTime, delta, rate));
     advanceWind(delta, st.weatherMoodBoost);
     const m = sampleMood(moodRef.current, cycle, skyFrameRef.current, bloodSky.at?.(st, cycle)); // what every other reader reads (Sun, MoodGradeDriver, Terrain, FarField)
-    // Under the ground the sky's light is what comes in there. The land wears its own number for it, and is told what this one took (terrainNodeMaterial.ts).
+    // Under the ground the sky's light is what comes in there, and the frame stays the sky's own: the lights ask it of each point (skyLightNode.ts).
     const open = followEyeLight(delta);
-    m.hemiIntensity *= open; m.ambientIntensity *= open; m.keyIntensity *= open;
     // The land under the player throws the light back up in its own colour.
     bounceInto(m, landColour(camera.position.x, camera.position.z), 1 - Math.min(1, Math.max(0, moodRef.current - 1)));
     // Above the horizon? The sun's shaft is a screen-space effect whose light source is the sun
@@ -271,7 +271,7 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }: { shadow
       } else if (shadowDue(shadowSched, frame)) sh.needsUpdate = true;
       if (sh.needsUpdate) castersDrawnRef.current = casters;
     }
-    setSkyLevel(m.hemiSky, m.hemiIntensity);
+    setSkyLevel(m.hemiSky, m.hemiIntensity * open);
     if (hemiRef.current) {
       // Sky bounce (top) and ground bounce (bottom). STORM LIGHTNING (render/LightningDriver.jsx): the flash is sky
       // light, so it rides the hemisphere's sky term — as WHITE light added to it, not as intensity on the night sky's

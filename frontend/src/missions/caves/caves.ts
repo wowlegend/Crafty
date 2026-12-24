@@ -26,8 +26,9 @@ const SIZE = 1.5;
 
 export const GUARD = Object.freeze({
   wakeMs: 3300, sizeOf: SIZE,
-  /** How near one may come on running feet, or softly, before it wakes; what running is, m/s; and how near its vein a blow is heard. */
-  hearsM: 9, feelsM: 4.2, runMps: 3.4, veinM: 6,
+  /** How near one may come on running feet, or softly, before it wakes; what running is, m/s; and how near its vein a blow is heard. Keys have one pace, the
+   *  run, and what every hand can slow it with is a heavy blow held ready or the guard: both are soft, and so is a stick pushed two thirds of its way. */
+  hearsM: 9, feelsM: 4.2, runMps: 9, veinM: 6,
   /** How far from its place it follows, and how near that it lies down again. */
   leashM: 23, homeM: 1.6,
   /** Nobody nearer to the cave than this, and those who live in it are gone until somebody comes again. */
@@ -35,6 +36,8 @@ export const GUARD = Object.freeze({
 });
 /** How near a cave is for its people to be stood up, and to be told of what happened in it. */
 const NEAR_M = 34, HERE_M = 60, AGAIN_M = 12;
+/** How far off a sleeping one is told of: from the gallery, where people stop, and not at a run in its own hall. */
+const TELL_M = 28;
 /** Nothing that lurks there stands up nearer than this to the one who comes in. */
 const UNSEEN_M = 8;
 /** How far off one is drawn: its mouth is to be seen across a valley. */
@@ -70,6 +73,19 @@ const away = (p: Flat, q: Flat) => Math.hypot(p.x - q.x, p.z - q.z);
 /** Whether somebody at `p`, an eye's height, is in a cave: under its roof, and not on the hill over it. */
 export const within = (cave: Cave, p: Point) => p.x > cave.x0 && p.x < cave.x1 && p.z > cave.z0 && p.z < cave.z1
   && (p.x - cave.mouth.x) * cave.into.x + (p.z - cave.mouth.z) * cave.into.z > 1 && insideOf(cave, p.x, p.y - 0.8, p.z) > 0;
+
+/** Whether this is the first cave the player ever stood in, whoever has been in it: only then is it said what shines down there. */
+const TOLD_KEY = 'crafty_cave_told';
+let said = false;
+function firstOfTheirs(): boolean {
+  if (said) return false;
+  said = true;
+  try {
+    if (localStorage.getItem(TOLD_KEY)) return false;
+    localStorage.setItem(TOLD_KEY, '1');
+  } catch { /* no storage: said once a visit */ }
+  return true;
+}
 
 export type Caves = ReturnType<typeof makeCaves>;
 export function makeCaves({ getState, setState, now, mobs, remove }: Pick<MissionDeps<GameState>, 'getState' | 'setState' | 'now' | 'mobs' | 'remove'>) {
@@ -181,6 +197,7 @@ export function makeCaves({ getState, setState, now, mobs, remove }: Pick<Missio
       });
       for (const c of near) {
         if (!within(c, p)) continue;
+        if (firstOfTheirs()) setState({ missionCard: { id: 'mission.cave.found', at: now() } });
         if (stage(c.id) < BEEN) act('missions.cave', { id: c.id, step: 'been' });
         if (guard(c.id)?.missionSleeps && t0 - (rung.get(c.id) ?? -Infinity) > 1000 && struckHeart(c)) { rung.set(c.id, t0); act('missions.cave', { id: c.id, step: 'rung' }); }
       }
@@ -201,7 +218,7 @@ export function makeCaves({ getState, setState, now, mobs, remove }: Pick<Missio
           if (!all.some((q) => away(q, c.nodes[c.hall]) < GUARD.emptyM)) { remove(e); continue; }
           mind(e, c, all);
         }
-        if (e.missionSleeps) { awake.delete(e.id); if (!slept.has(e.id) && away(p, e.position) < 17 && within(c, p)) { slept.add(e.id); if (!hinted) { hinted = true; getState().addNotification?.('mission.cave.sleeps', 'quest'); } } } else if (!awake.has(e.id)) { awake.add(e.id); if ((e.staggerUntil ?? 0) > t0 || e.remote) seenWaking(e, c); }
+        if (e.missionSleeps) { awake.delete(e.id); if (!slept.has(e.id) && away(p, e.position) < TELL_M && within(c, p)) { slept.add(e.id); if (!hinted) { hinted = true; getState().addNotification?.('mission.cave.sleeps', 'quest'); } } } else if (!awake.has(e.id)) { awake.add(e.id); if ((e.staggerUntil ?? 0) > t0 || e.remote) seenWaking(e, c); }
       }
     },
     killed(e: Mob) { if (e.missionCave && e.missionOre) act('missions.cave', { id: e.missionCave, step: 'won' }); },
@@ -213,7 +230,6 @@ export function makeCaves({ getState, setState, now, mobs, remove }: Pick<Missio
         told[id] = n;
         const c = known.get(id);
         if (!c || !near.includes(c)) continue;
-        if (n === BEEN && !Object.keys(record()).some((k) => k !== id && stage(k))) setState({ missionCard: { id: 'mission.cave.found', at: now() } });
         if (n < WON || away(me(), c.nodes[c.hall]) > HERE_M) continue;
         const { ore } = heartOf(c), prize = prizeOf(c.tier, ore), s = getState();
         s.addToInventory?.(ore, prize.ore); s.addCoins?.(prize.coins); s.grantXP?.(prize.xp, 'Quest');

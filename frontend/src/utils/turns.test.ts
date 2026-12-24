@@ -170,4 +170,14 @@ describe('getting ready while the game is played', () => {
     letPeopleWait(false);
     expect(outOfSight()).toBe(false);
   });
+
+  it('waits for no frame while nobody would see one', async () => {
+    worldSeen(true);
+    letPeopleWait(true);
+    let done = 0;
+    for (let i = 0; i < 12; i++) void turn().then(() => { done++; });
+    await vi.advanceTimersByTimeAsync(30);
+    expect(done).toBe(12);
+    letPeopleWait(false);
+  });
 });

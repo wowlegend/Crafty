@@ -161,9 +161,9 @@ function named(pr) {
 
 /** Merge one PR into the checked-out car. Returns null, or { stop: why }, or { wait: why } for a later car. */
 function board(pr) {
-  if (git('diff', '--name-only', `origin/main...${pr.sha}`, '--', '.github/workflows')) return { stop: 'edits a workflow: land it from its session with land.mjs go --wait' };
-  const no = named(pr);
+  const no = named(pr); // first: until then a branch from main's old history seems to edit all that main ever changed
   if (no) return { stop: no };
+  if (git('diff', '--name-only', `origin/main...${pr.sha}`, '--', '.github/workflows')) return { stop: 'edits a workflow: land it from its session with land.mjs go --wait' };
   const ours = git('rev-parse', 'HEAD');
   try {
     git('merge', '--no-ff', '--no-commit', pr.sha);
@@ -221,7 +221,7 @@ let books = null; // live.mjs's ledger, read every two minutes; null when GitHub
 let read = 0;
 let shown = 0; // when a version last went out: Vercel lists it a moment later
 let missed = false; // Vercel never took up the last one
-/** Whether this commit, which passed, goes live now. Not when that cannot be told: a landing does not wait for the answer. */
+/** Whether this commit, which passed, goes to Vercel now. Not when that cannot be told: a landing does not wait for the answer. */
 function due(sha, urgent = false) {
   if (Date.now() - read > 6 * TICK) {
     read = Date.now();
@@ -236,8 +236,7 @@ function due(sha, urgent = false) {
       shown = 0;
     }
   }
-  // Once it is not the main address, Vercel gets only what a PR asks for.
-  return books !== null && (urgent || HOME === 'vercel') && room({ ...books, made: [...books.made, shown] }, Date.now(), urgent) && owes(books.last, sha);
+  return books !== null && room({ ...books, made: [...books.made, shown] }, Date.now(), urgent) && owes(books.last, sha);
 }
 /** Send a commit out: it is the game that passed as `sha`, with the switch on. No landing waits for one that fails: the next
  *  is tried when a version is due again. */
@@ -254,13 +253,13 @@ function send(on, sha) {
     return false;
   }
 }
-let looked = 0, later = false; // whether the second address still waited when the ledger was last read
-/** With no car on the line, main goes live as it stands, when it is time: no landing is coming that would take it along. The
- *  second address gets it by a clock of its own. True when it went, or with `idle` when it is still to go: this
+let looked = 0, later = false; // whether crafty.neondrop.gg still waited when the ledger was last read
+/** With no car on the line, main goes live as it stands, when it is time: no landing is coming that would take it along. Vercel
+ *  and crafty.neondrop.gg each have a clock. True when it went, or with `idle` when it is still to go: this
  *  script has nothing else to do and waits for it. */
 function rest(idle = false) {
   const sha = git('rev-parse', 'origin/main');
-  const now = due(sha), nothing = books && (HOME !== 'vercel' || !owes(books.last, sha));
+  const now = due(sha), nothing = books && !owes(books.last, sha);
   if (looked === read && !now) return idle && (later || !!(books && !nothing));
   if (api(`repos/${REPO}/commits/${sha}/status`).statuses.find((s) => s.context === 'ci ok')?.state !== 'success') return false;
   if (books && looked !== read) { looked = read; later = mirror(sha, log, { good: books.good }); }
@@ -281,10 +280,10 @@ const waits = new Map(); // sha: what it was last said to wait for
 /** Move main to car `i`, and with it every car ahead. */
 function arrive(i, labelled) {
   const { sha } = line[i], was = tryGit('rev-parse', 'origin/main');
+  const urgent = line.slice(0, i + 1).some((car) => car.riders.some((p) => labelled.get(p.number)?.now));
   setStatus(sha, 'success', 'ci ok', 'every job of the run passed');
   try {
-    const urgent = line.slice(0, i + 1).some((car) => car.riders.some((p) => labelled.get(p.number)?.now));
-    if (line[i].on && due(sha, urgent)) send(line[i].on, sha);
+    if (line[i].on && due(sha, urgent && HOME === 'vercel')) send(line[i].on, sha);
     git('push', '--quiet', 'origin', `${sha}:refs/heads/main`);
   } catch (e) {
     const why = String(e.stderr || e.message).trim();
@@ -293,7 +292,7 @@ function arrive(i, labelled) {
     return;
   }
   refused = 0;
-  mirror(sha, log, { good: books?.good });
+  mirror(sha, log, { good: books?.good, urgent });
   // A push made with the workflow token starts no workflow, so what runs after a landing is started by hand, before anything
   // that can fail.
   for (const w of ['full.yml', 'robot.yml', 'pictures.yml']) try { dispatch(w, 'main'); } catch (e) { log(`${w} did not start: ${e.message.split('\n')[0]}`); }

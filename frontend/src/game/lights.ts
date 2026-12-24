@@ -7,6 +7,8 @@ import { shrinePoint, SHRINE_WARD_M } from './frontier.js';
 
 /** No hostile comes up by itself this near a light, metres. */
 export const WARD_RADIUS_M = 16;
+/** A lantern's in a world open to strangers: a house is kept, and nobody hangs so many that there is no monster left for the others. */
+export const SHARED_WARD_M = 8;
 /** The ward of a place a mission has mended (missions/mend): wide, and it draws no siege. */
 const HAVEN_WARD_M = 36;
 /** How near the player a light must be for the siege to march on it and not on them, metres. */
@@ -28,6 +30,9 @@ export function litLights({ hearthLit, hearthFlame = 0, lanterns, litShrines, ha
   for (const h of havens || []) out.push({ kind: 'haven', x: h.x, z: h.z, r: HAVEN_WARD_M });
   return out;
 }
+
+/** The lights of a world open to strangers. */
+export const sharedLights: typeof litLights = (s) => litLights(s).map((l) => (l.kind === 'lantern' ? { ...l, r: SHARED_WARD_M } : l));
 
 const d2 = (x: number, z: number, l: Flat) => (l.x - x) ** 2 + (l.z - z) ** 2;
 

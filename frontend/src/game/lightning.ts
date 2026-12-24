@@ -4,10 +4,9 @@ const MIN_STRIKE_GAP_MS = 4000;
 const STRIKE_SPREAD_MS = 14000;
 /** The speed of sound, metres a ms. */
 const SOUND_M_PER_MS = 0.343;
-/** Up fast, down, one flicker on the way, and dark at the end, ms. */
+/** Up fast and one long way down, dark at the end, ms. A second stroke inside it was another flash of the whole view. */
 export const FLASH_ATTACK_MS = 40;
-const FLASH_FLICKER_MS = 130;
-export const FLASH_END_MS = 360;
+export const FLASH_END_MS = 520;
 const FLASH_PEAK = 1.6;
 /** The bolt's own cold white, never the colour of the sky it lights. */
 export const FLASH_COLOR = '#E6ECFF';
@@ -25,8 +24,7 @@ export function flashAt(ms: number): number {
   if (!(ms >= 0) || ms >= FLASH_END_MS) return 0;
   if (ms < FLASH_ATTACK_MS) return ms / FLASH_ATTACK_MS;
   const decay = 1 - (ms - FLASH_ATTACK_MS) / (FLASH_END_MS - FLASH_ATTACK_MS); // 1 -> 0, linear
-  const flicker = ms >= FLASH_FLICKER_MS && ms < FLASH_FLICKER_MS + 50 ? 0.35 * Math.sin(((ms - FLASH_FLICKER_MS) / 50) * Math.PI) : 0;
-  return Math.max(0, Math.min(1, decay * decay + flicker));
+  return decay * decay;
 }
 
 /** Its light, by the player's setting for such things. */

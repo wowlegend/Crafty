@@ -25,7 +25,7 @@ def body():
 def make():
     m = body()
     A, k = m.at, marks(m)
-    r = m.rig(grips=True)
+    r = m.rig(grips=True, gaze=True)
     neck, top, waist = A['neck'][1], k['top'], A['spine'][1]
     nape = V(0, neck + 0.055, -0.075)
     path = [nape, V(0.01, neck - 0.02, -0.120), V(0.015, neck - 0.13, -0.150), V(0.01, neck - 0.25, -0.150), V(0.0, neck - 0.36, -0.140)]
@@ -34,7 +34,7 @@ def make():
     bare = lambda p: (p[:, 1] > neck - 0.12) & (m.down(p) < 0) | (m.down(p) > 1.84)  # noqa: E731
     sh.append(face(m, SKIN, BLUSH, LIP, SHADE, bare, freckles=0.45, tris=7000))
     browed(sh[-1], m, '#6B3820', 0.9)
-    sh += eyes(m, '#3E7A5C')
+    sh.append(eyes(m, '#3E7A5C', gaze=True)[0])
     sh += [given(m, 'teeth', ['helper-upper-teeth'], '#E4DCCB', 'head', tris=200)]
 
     legs = trousers(m, hem=1.30, ease=0.014, key='way2')
@@ -129,7 +129,6 @@ def make():
     loose = lambda p: ((np.abs(np.abs(p[:, 0]) - 0.052) < 0.012) & (p[:, 2] > 0.045) & (p[:, 1] > k['mid'][1] + 0.045) & (scalp(p) > 0)).astype(float)  # noqa: E731
     fall = lambda p, t, root: np.stack([np.sign(root[:, 0]) * (0.75 - 1.1 * t), -0.6 - t, 0.35 - 0.7 * t], 1)  # noqa: E731
     sh.append(Hair('loose', m, loose, 26, lambda p: np.full(len(p), 0.17), fall, (HAIR2, HAIR2, HAIR3), width=0.011, steps=7, lift=0.6, stiff=0.6, weight=0.4, off=0.010, layers=2, seed=5, wave=0.004))
-    sh.append(brows(m, '#6B3820', 0.9))
     plait = Worn(m, 'braid', 0.0042, 1700, edge=0.002)
     P = curve_(path, 60)
     for j in range(3):
@@ -172,6 +171,7 @@ def both_(a, b):
 
 
 COAT_SHARE, COAT_OPEN, COAT_ROUGH, STRANDS = 0.50, 0.6, 0.80, {'hairs': 70, 'wide': (0.008, 0.017), 'spread': 0.86, 'blunt': 0.55}
+FACE_SHARE, CHARTS = 1.8, (9.0, 0.6, 0.5)
 FAR_KEEPS = ('-',)
 FINE = {'*': 0.6, 'tunic': 0.5, 'cowl': 0.5, 'shirt': 0.5, 'head': 0.8}
 MATTER = {SKIN: 'skin', BLUSH: 'skin', LIP: 'skin', SHADE: 'skin', '#C9BFB4': 'wet', '#1E1A18': 'wet', '#3E7A5C': 'wet', '#0A0808': 'wet', '#4A3530': 'wet', '#BFD4E6': 'wet', '#6B3820': 'skin', '#FFFFFF': 'cloth', HAIR: 'hair', HAIR2: 'hair', HAIR3: 'hair', LINEN: 'cloth',

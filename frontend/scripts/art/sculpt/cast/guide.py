@@ -3,9 +3,9 @@ weather, and the long pike he is named for."""
 from _village import *  # noqa: F401,F403
 from _village import LOOK, Folk, matter
 
-SKIN, BLUSH, LIP, SHADE = '#D6A07E', '#BE6A50', '#9C5A4C', '#7A4A36'
+SKIN, BLUSH, LIP, SHADE = '#D3A388', '#C0705C', '#9C5A4C', '#7A4A36'
 HAIR, HAIR2, HAIR3, BROW = '#CFCBC2', '#E4E1D8', '#F3F1EA', '#D8D4CA'
-CLOAK, TUNIC, TROUSER, SHIRT = '#3F6E50', '#7C6A4C', '#5A5144', '#D8CDB4'
+CLOAK, TUNIC, TROUSER, SHIRT = '#3F6E50', '#7C6A4C', '#5A5144', '#C6B998'
 BOOT, BOOT2, SOLE, LEATHER, LEATHER2, STEEL, WOOD, RED = '#5E4230', '#7B5A40', '#2A211B', '#7A5238', '#54382A', '#A9B0B5', '#8D6B48', '#A63C30'
 globals().update(LOOK)
 
@@ -14,7 +14,7 @@ def make():
     f = Folk('hub-guide', {'gender': 1.0, 'age': 0.96, 'muscle': 0.42, 'weight': 0.26, 'race': {'caucasian': 0.9, 'asian': 0.05, 'african': 0.05}},
              {'nose/nose-hump-incr': 0.5, 'nose/nose-scale-depth-incr': 0.3, 'cheek/*-cheek-bones-incr': 0.4, 'cheek/*-cheek-volume-decr': 0.4, 'expression/units/caucasian/mouth-corner-puller': 0.2}, 1.80)
     m, A, k = f.m, f.A, f.k
-    f.head(SKIN, BLUSH, LIP, SHADE, '#5E7F93', BROW, 1.9, arms=1.80)
+    f.head(SKIN, BLUSH, LIP, SHADE, '#5E7F93', BROW, 1.9, arms=1.80, years=1.0)
     legs = trousers(m, hem=1.34, ease=0.018, key='guide')
     linen = shirt(m, sleeve=1.88, ease=0.022, open_=0.05, wear=[legs], key='guide')
     hem = A['shin_L'][1] + 0.16
@@ -28,7 +28,7 @@ def make():
     tunic = drape(m, cut, ease=0.022, tight=lambda p: 0.26 * gauss(p[:, 1] - f.waist, 0.026) - 0.01, frames=42, stiff=1.8, form=form, neat=14, wear=[linen, legs], key='guide')
     f.wear('trousers', legs, TROUSER, tris=1300, follow=6, hide=covered(tunic, above=A['hips'][1] - 0.03))
     f.wear('shirt', linen, SHIRT, tris=1900, hide=covered(tunic, margin=0.03))
-    f.wear('tunic', tunic, TUNIC, tris=2600, thick=0.007)
+    tu = f.wear('tunic', tunic, TUNIC, tris=2600, thick=0.007)
     lea = Straps(m, 'belts', f.falls, tris=1200, ao=0.8)
     line, out = lea.round((0, f.waist - 0.004, 0), (0.02, 1, 0.05), 0.022, 0.006, LEATHER)
     f.add(lea)
@@ -46,7 +46,7 @@ def make():
 
     # The cloak from his shoulders, and its hood, up: he has stood in every weather there is.
     cl = cape(m, length=1.18, half=112, flare=0.24, wear=f.falls[:], key='guide', stiff=2.0)
-    f.wear('cloak', cl, CLOAK, tris=2600, thick=0.008, follow=60, deep=9.0, bone={'chest': 0.75, 'spine': 0.25})
+    ck = f.wear('cloak', cl, CLOAK, tris=2600, thick=0.008, follow=60, deep=9.0, bone={'chest': 0.75, 'spine': 0.25})
     mid = k['mid']
     f.hood(CLOAK, apart=0.072)
     clasp = Worn(m, 'clasp', 0.0026, 260, edge=0.001)
@@ -73,7 +73,9 @@ def make():
         pike.add(shift(box(a - up * L * 0.5 + (R[:, 0] * sg) * 0.020, (0.012, L * 0.5, 0.0022), 0.002, R), lambda p: 0.004 * np.sin(p[:, 1] * 60)), RED, 'hand_R', 0.001)
     pike.within(np.minimum(lo, hi + up * 0.36) - 0.09, np.maximum(lo, hi + up * 0.36) + 0.09)
     f.add(pike)
-    return f.done()
+    f.trim(tu, 0.022, 0.014, LEATHER2, SHIRT, 'wave', where=lambda p: p[:, 1] < f.waist, radius=0.2)
+    f.trim(ck, 0.020, 0.015, TROUSER, HAIR, 'diamond', where=lambda p: p[:, 1] < f.neck - 0.3, radius=0.4)
+    return f.lived_in().done()
 
 
 def _leaf(q):

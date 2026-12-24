@@ -9,7 +9,7 @@ import type { HazardMaterial } from './hazardMarkMaterial.ts';
 import { grain, SPAN } from './grain.ts';
 import { skyFrameRef } from './mood.ts';
 import { sight } from './seeThroughNode.ts';
-import { inTheDark } from '../world/caves/eyeLight.ts';
+import { eyeLight, inTheDark } from '../world/caves/eyeLight.ts';
 
 // The dust a fight throws up (fight/dust.ts): one instanced quad a billow, in one draw. Each is a heap of round lobes with a shape of its own, painted
 // once with which way every bit of it faces, so the sun lights one side of it and its underside stays dark; and it does not fade, it is torn apart from
@@ -65,7 +65,7 @@ export type DustMaterial = HazardMaterial<DustUniforms>;
 const PI = Math.PI;
 /** The light of this moment onto dust. */
 export function lightDust(u: DustUniforms) {
-  const f = skyFrameRef.current, { ambient: a, ambientIntensity: i, hemiSky: s, hemiGround: g, hemiIntensity: h, keyColor: k } = f, key = f.keyIntensity / PI;
+  const f = skyFrameRef.current, { ambient: a, hemiSky: s, hemiGround: g, keyColor: k } = f, { open } = eyeLight, i = f.ambientIntensity * open, h = f.hemiIntensity * open, key = (f.keyIntensity * open) / PI;
   u.uTo.value.fromArray(f.keyDir);
   u.uKey.value.set(k.r * key, k.g * key, k.b * key);
   u.uSky.value.set(a.r * i + s.r * h, a.g * i + s.g * h, a.b * i + s.b * h).multiplyScalar(1 / PI);

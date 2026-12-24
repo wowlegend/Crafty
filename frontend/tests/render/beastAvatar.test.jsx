@@ -12,7 +12,7 @@ const { BEAST_FORMS } = await import('../../src/game/beasts.js');
 const { useGameStore } = await import('../../src/store/useGameStore');
 const { BodyMotion } = await import('../../src/motion/body.ts');
 const { BEASTS } = await import('../../src/render/beastForms.ts');
-const { loadCharacterModel } = await import('../../src/render/characterModels.js');
+const { characterModelUrl, loadCharacterModel } = await import('../../src/render/characterModels.js');
 
 it('a beast runs head first: its face is where the player looks, at any yaw', async () => {
   for (const el of Object.keys(BEAST_FORMS)) {
@@ -45,4 +45,22 @@ it('a player whom nobody has hurt turns into a beast without a flash and a flinc
   await watch(3);
   expect(white, 'SETUP: a blow shows').toBeGreaterThan(0);
   await r.unmount();
+});
+
+it('the golem a player becomes and the three giants of ore are one model, each giant in colours of its own', async () => {
+  const golem = await loadCharacterModel(BEASTS.arcane.url), root = golem.gltf.scene.getObjectByName('root').position.y;
+  const parts = ({ gltf }) => { const out = {}; gltf.scene.traverse((o) => { if (o.isSkinnedMesh) out[o.name] = o; }); return out; };
+  const own = parts(golem), before = Object.fromEntries(Object.entries(own).map(([name, m]) => [name, m.geometry.getAttribute('color')]));
+  const giants = await Promise.all(['iron', 'gold', 'diamond'].map(async (missionOre) => parts(await loadCharacterModel(characterModelUrl({ id: 1, type: 'oreheart', missionOre })))));
+  const colours = new Set();
+  for (const giant of giants) for (const [name, { geometry, material }] of Object.entries(giant)) {
+    const { color, ...rest } = geometry.attributes, { color: _, ...golems } = own[name].geometry.attributes;
+    expect(Object.keys(rest).length).toBeGreaterThan(3);
+    for (const [k, a] of Object.entries(rest)) expect(a === golems[k], `${name}: its ${k} once more in memory`).toBe(true);
+    expect([geometry.index === own[name].geometry.index, material === own[name].material, geometry.userData.ranges], name).toEqual([true, true, own[name].geometry.userData.ranges]);
+    if (/-glow$/.test(name)) colours.add([...color.array.slice(0, 3)].join());
+  }
+  expect(colours.size).toBe(3);
+  expect(Object.entries(own).map(([name, m]) => m.geometry.getAttribute('color') === before[name]), 'the golem has its own colours still').not.toContain(false);
+  expect(golem.gltf.scene.getObjectByName('root').position.y).toBe(root);
 });

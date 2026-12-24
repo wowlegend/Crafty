@@ -18,11 +18,11 @@ import { EMOTE_KINDS, type EmoteKind } from '../net/ui/emotes.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import type { Flat, Point } from '../types/place.ts';
 import { BLOCK_ID, type VoxelName } from '../world/blockIds.ts';
+import { isCommon, isWhole, VILLAGE_M, WAY_M, WAY_SIDE_M, WHOLE_M } from '../world/common.ts';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.ts';
 import { Vector3 } from 'three';
 import type { Land } from './land.ts';
-import { VILLAGE_M } from './rules.ts';
-import { cellKeyParts } from './cells.ts';
+import { cellKeyParts } from '../utils/cellKey.ts';
 import { stepTo, wayTo } from './ways.ts';
 
 /** What it builds with. */
@@ -47,7 +47,7 @@ export type Order =
 const flat = (a: Flat, b: Flat) => Math.hypot(a.x - b.x, a.z - b.z);
 const round = (v: number) => Math.round(v * 10) / 10;
 
-export function makeBody({ land, friends, whose, maySearch }: { land: Land; friends: readonly Friend[]; /** Whether it may look for a way now: that is dear, and for the whole world's sake rationed. */ maySearch: () => boolean; /** 'mine' for its own hand's work, 'free', or 'another'. */ whose: (key: string) => 'mine' | 'another' | '' }) {
+export function makeBody({ land, friends, whose, maySearch, blocks }: { land: Land; friends: readonly Friend[]; /** What is built: a cell as it stands, and all of it written down, which it may not be yet. */ blocks: { at(key: string): number | undefined; settle(): void }; /** Whether it may look for a way now: that is dear, and for the whole world's sake rationed. */ maySearch: () => boolean; /** 'mine' for its own hand's work, 'free', or 'another'. */ whose: (key: string) => 'mine' | 'another' | '' }) {
   const S = useGameStore.getState;
   const at = { x: 0, y: 0, z: 0 }, arrows: Arrow[] = [];
   const marks: { m: Heard<'hazard'>; due: number; until: number }[] = [];
@@ -171,14 +171,15 @@ export function makeBody({ land, friends, whose, maySearch }: { land: Land; frie
     for (const { x, y, z, to } of cells.slice(0, CELLS)) {
       const key = `${x}_${y}_${z}`;
       if (!cellKeyParts(key)) no('no such cell');
-      else if (Math.hypot(x, z) < VILLAGE_M) no(`within ${VILLAGE_M} m of the Hearth nobody builds or digs`);
+      else if (isCommon(x, z)) no(`nobody builds or digs within ${VILLAGE_M} m of the Hearth, or on the four ways out of the village (${WAY_SIDE_M} m either side of x = 0 and of z = 0, out to ${WAY_M} m)`);
+      else if (isWhole(x, y, z) && blocks.at(key) === undefined) no(`nobody digs into the land within ${WHOLE_M} m of the Hearth`);
       else if (Math.hypot(x + 0.5 - at.x, y - at.y, z + 0.5 - at.z) > HAND_M) no(`farther than ${HAND_M} m from you`);
       else if (to > 0 && Math.abs(x + 0.5 - at.x) < 0.9 && Math.abs(z + 0.5 - at.z) < 0.9 && y > at.y - 1 && y < at.y + 1.8) no('you stand there');
       else asked.push([key, to]);
     }
     if (asked.length) { swings = (swings + 1) & 255; say({ t: 'dig', c: asked }); }
-    const done = asked.filter(([k, v]) => S().worldBlocks.get(k) === v).length;
-    if (done < asked.length) why['somebody else built or stands there, or your hand is tired: wait a little'] = asked.length - done;
+    const done = asked.filter(([k, v]) => blocks.at(k) === v).length;
+    if (done < asked.length) why['somebody else built or stands there, your hand is tired (wait a little), or agents have built enough for today'] = asked.length - done;
     if (cells.length > CELLS) why[`more than ${CELLS} at once`] = cells.length - CELLS;
     return { done, ...(Object.keys(why).length && { not: why }) };
   }
@@ -232,6 +233,7 @@ export function makeBody({ land, friends, whose, maySearch }: { land: Land; frie
     idle: () => order.do === 'stop',
     /** The world as it stands round it: numbers and the game's own words, never a word that a player chose. */
     look() {
+      blocks.settle();
       const { gameTime, nightCount, hearthLit, hearthFlame, worldBlocks } = S();
       const near = (p: Flat) => flat(p, at) <= SEES_M, away = (p: Flat) => Math.round(flat(p, at));
       const built: object[] = [];

@@ -16,7 +16,6 @@ const _collision = {} as CharacterCollision; // computedCollision's out: Rapier'
 
 /** What bears the body after the controller's last sweep of `collider`: null for nothing, undefined for something removed since. `filter` and
  *  `flags` are the sweep's own; `steepest` is in radians. */
-
 export function groundUnder(kcc: KinematicCharacterController, world: World, body: RigidBody, collider: Collider, filter?: (c: Collider) => boolean, flags?: QueryFilterFlags, steepest = MAX_SLOPE_CLIMB_RAD): Collider | null | undefined {
   // oxlint-disable-next-line crafty/never -- the one place that reads it
   if (!kcc.computedGrounded()) return null;

@@ -93,6 +93,21 @@ export function putRight(sha, base = 'origin/main') {
   return to.get(head) ?? head;
 }
 
+const known = new Map();
+/** A commit of main by the id it has today. What was written down before main's own history was put right (24 Dec 2026, 16:05 UTC) names it
+ *  by the one it had: the page's mark, a run of the full suite, the last good commit. As it came when it was never main's. */
+export function today(sha, main = 'origin/main') {
+  const holds = (id) => tryGit('merge-base', '--is-ancestor', id, main) !== null;
+  if (!sha || holds(sha)) return sha;
+  if (!known.has(sha)) {
+    if (tryGit('cat-file', '-e', `${sha}^{commit}`) === null) tryGit('fetch', '--quiet', 'origin', sha);
+    let now = null;
+    try { now = putRight(sha, main); } catch { /* a clone that lacks the old history */ }
+    known.set(sha, now && holds(now) ? now : sha);
+  }
+  return known.get(sha);
+}
+
 /** Give this clone Kevin's name. Somebody else's fork keeps its own. */
 export function setNames() {
   if (!/[/:]wowlegend\/crafty(\.git)?$/i.test(tryGit('config', '--get', 'remote.origin.url') || '')) return false;

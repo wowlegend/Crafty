@@ -1,0 +1,19 @@
+{
+  "to": "4fefd61f03de32861c5caf2cad5331fefe5dc9ff",
+  "readers": 7,
+  "minutes": 26,
+  "found": 48,
+  "real": 44,
+  "fixed": 33,
+  "left": [
+    "four finds were made by two readers each: 44 separate ones",
+    "ten in the open worlds and the kept heroes are with the session that builds them (#606): the doors stay shut until fresh readers have looked again",
+    "whoever is held in a shrine's stone was mended in #594"
+  ],
+  "notRead": [
+    "public/privacy.html, public/agents.md, src/world/pebbles.ts"
+  ],
+  "from": "029f481cd1272e3d975b3d6c7d47b6aab9a734cd",
+  "tree": "5516538f4fd176d3399c3c5432292e46838b278d",
+  "at": "2026-12-24T15:45:06.282Z"
+}

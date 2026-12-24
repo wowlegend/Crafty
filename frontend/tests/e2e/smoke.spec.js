@@ -1,5 +1,5 @@
 import { test, expect } from './_fixtures.js';
-import { bootDev, holdOffMonsters, seesWorld, startPlayActive } from './_boot.js';
+import { bootDev, holdOffMonsters, seesWorld, shaderFaults, startPlayActive } from './_boot.js';
 
 // THE GAME COMES UP: the page boots, the world is built and drawn (not a blank canvas), the player's hands are in the
 // picture, and nothing throws of the kinds this game has shipped: a render-tree hook, an undefined symbol, a shader that
@@ -60,6 +60,6 @@ test('boots, renders a non-blank canvas, and enters play with no runtime errors'
     /TypeError|is not a function|is not defined|Rendered (more|fewer) hooks|Maximum update depth|setTranslation|Cannot read prop/.test(e)
   );
   expect(fatal, `runtime errors during boot+play:\n${errors.join('\n') || '(none)'}`).toEqual([]);
-  // A program that does not link draws nothing, and three only logs it: fogged ground, mobs or sprites would be missing.
-  expect(errors.filter((e) => /Shader Error/.test(e)), 'a shader failed to compile').toEqual([]);
+  // Monsters, hands or the trail of a blow would be missing: they are first drawn in play.
+  expect(shaderFaults(errors), 'a shader failed to compile').toEqual([]);
 });

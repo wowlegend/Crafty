@@ -56,9 +56,9 @@ export const NPCSystem = React.memo(function NPCSystemRender() {
       ))}
 
       {/* S2-B3-M5: the squad — the same parametric MobModel (the jade color lerp from the bind
-          already differentiates; a rim treatment is M6-look-judge material). */}
+          already differentiates). Two braided into one keep the first's id, and what they became is another body. */}
       {[...allies, ...companions].map(entity => (
-        <MobModel key={'ally-' + entity.id} entity={entity} />
+        <MobModel key={`ally-${entity.id}-${entity.type}`} entity={entity} />
       ))}
 
       <DropsView />

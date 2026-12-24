@@ -17,7 +17,8 @@ type Flags = Partial<Pick<GameState, 'gameStarted' | 'isAlive'>> & { active?: bo
 
 /**
  * The player has stopped the game: they have begun, they live, and their input is not live, or something covers the game (input/inputLive.ts). A hidden page is
- * a pause too (pausedIn). A world with friends in it never stops for one of them, and the death screen is no pause.
+ * a pause too (pausedIn). A world with friends in it never stops for one of them. The world behind the title keeps running, though nothing in it hunts
+ * or hurts whoever has not come in yet (store.atTitle), and the death screen is no pause.
  */
 export function isPlayPaused(s: Flags = {}, active = s.active) {
   return !!s.gameStarted && s.isAlive !== false && !inSession() && !gameIsUp(s, !!active);

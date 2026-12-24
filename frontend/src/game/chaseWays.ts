@@ -1,8 +1,9 @@
 // chaseWays.ts: the map of the ways to each player (game/chaseField.ts), kept fresh. Friends share the world, and a monster
 // goes for one of them, so there is a field for each. Whoever steps the monsters calls update() once a tick and asks step().
 //
-// A flood costs about half a millisecond, so one call makes at most one, for the player who has waited longest, and no player
-// gets two within REFRESH_MS. A field whose player and ground have not changed stands, and costs one look at the ground.
+// A flood asks for the floor of two thousand columns, 7 ms on a fast machine and 26 over land nobody has walked, so it is made a slice a frame beside the
+// field that stands, and takes its place when it is whole. One is made at a time, for the player who has waited longest, and no player gets two within
+// REFRESH_MS. A field whose player and ground have not changed stands, and costs one look at the ground.
 import { BODY_OVER_FEET_M, EYE_HEIGHT_M } from '../combat/swingOrigin.ts';
 import type { Player } from '../net/players.ts';
 import { makeChaseField } from './chaseField.ts';
@@ -21,6 +22,8 @@ export interface ChaseWays {
    * ms; `floorAt` and `rev` the store's getMobFloor and getGroundRev(), null or undefined before there is ground.
    */
   update(players: readonly Chased[], now: number, floorAt: FloorAt | null | undefined, rev: number | null | undefined): void;
+  /** A slice more of the field being made, if one is: for every frame between two updates. */
+  work(): void;
   /**
    * Where a monster at (x, z), its feet at `feet`, walks next to come to player `playerId`. Null where its field does not
    * reach, or has not been made yet. Read it before the next call for the same player, which writes over it.
@@ -31,18 +34,27 @@ export interface ChaseWays {
 interface Way {
   id: number;
   field: ChaseField;
+  /** The one being made, and whether it is. */
+  spare: ChaseField | null;
+  busy: boolean;
   madeAt: number;
   /** This call's record of the player. */
   who: Chased | null;
 }
 
-/** `size` is the side of each field's window in columns, 48 unless told (game/chaseField.ts). */
-export function makeChaseWays(options?: { size?: number }): ChaseWays {
+/** `size` is the side of each field's window in columns, 48 unless told (game/chaseField.ts); `slice`, how many places a call walks, all unless told. */
+export function makeChaseWays({ slice = Infinity, ...options }: { size?: number; slice?: number } = {}): ChaseWays {
   /** The one that has waited longest first. */
   const ways: Way[] = [];
   const wayTo = (id: number) => {
     for (const w of ways) if (w.id === id) return w;
     return null;
+  };
+
+  /** A slice more of the one being made. */
+  const go = (w: Way) => {
+    if (!w.spare?.work(slice)) return;
+    [w.field, w.spare, w.busy] = [w.spare, w.field, false];
   };
 
   return {
@@ -51,23 +63,29 @@ export function makeChaseWays(options?: { size?: number }): ChaseWays {
       for (const p of players) {
         const w = wayTo(p.id);
         if (w) w.who = p;
-        else ways.unshift({ id: p.id, field: makeChaseField(options), madeAt: -Infinity, who: p });
+        else ways.unshift({ id: p.id, field: makeChaseField(options), spare: null, busy: false, madeAt: -Infinity, who: p });
       }
       let kept = 0;
       for (const w of ways) if (w.who) ways[kept++] = w;
       ways.length = kept;
       if (!floorAt) return;
+      const on = ways.find((w) => w.busy);
+      if (on) { go(on); if (on.busy) return; }
       for (let i = 0; i < ways.length; i++) {
         const w = ways[i], waited = now - w.madeAt;
         if (!w.who || (waited >= 0 && waited < REFRESH_MS)) continue; // a clock set back makes every turn come
-        const { x, y, z } = w.who;
-        if (!w.field.update(x, y - EYE_HEIGHT_M - BODY_OVER_FEET_M, z, floorAt, rev ?? NaN)) continue;
+        const { x, y, z } = w.who, feet = y - EYE_HEIGHT_M - BODY_OVER_FEET_M;
+        if (w.field.stands(x, feet, z, floorAt, rev ?? NaN)) continue;
         w.madeAt = now;
         ways.splice(i, 1);
         ways.push(w);
+        w.busy = true;
+        (w.spare ??= makeChaseField(options)).begin(x, feet, z, floorAt, rev ?? NaN);
+        go(w);
         return;
       }
     },
+    work() { const on = ways.find((w) => w.busy); if (on) go(on); },
     step: (playerId, x, z, feet) => wayTo(playerId)?.field.step(x, z, feet) ?? null,
   };
 }

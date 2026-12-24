@@ -91,7 +91,7 @@ export const hero = (set: SetState, get: GetState) => ({
     return false;
   },
 
-  // When they last rose: nothing hurts them for five seconds after.
+  // When they last rose, or came in from the title: nothing hurts them for five seconds after.
   _spawnTime: Date.now(),
   respawn: () => {
     const state = get();
@@ -115,8 +115,9 @@ export const hero = (set: SetState, get: GetState) => ({
   // `sourceKey` is who struck, for the lockout; `source` is what is said of it, and stands in where there is no key.
   damagePlayer: (amount, source = 'unknown', sourcePos = null, sourceKey = null) => {
     const state = get();
-    // A friendly battle costs nobody a real heart, nor does a filmed moment or a journey, and friends' world runs on behind the ending.
-    if (!state.isAlive || state.sparring || state.missionShot || state.journey || state.endingPending) return;
+    // A friendly battle costs nobody a real heart, nor does a filmed moment or a journey, the world runs on behind the title, and friends'
+    // behind the ending.
+    if (!state.isAlive || state.atTitle || state.sparring || state.missionShot || state.journey || state.endingPending) return;
     if (state.isPlayerInvincible?.()) {
       if (import.meta.env.DEV) console.log(`[i-frames] Damage ignored (source: ${source})`);
       return;

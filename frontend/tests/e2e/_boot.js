@@ -7,6 +7,10 @@ import { BLANK, worldSpread } from '../../scripts/visual/_worldShot.mjs';
 /** What a spec says when a player could not play at all: the guard takes a landing back for these words (scripts/ci/guard.mjs unplayable). */
 export const UNPLAYABLE = 'CANNOT BE PLAYED:';
 
+/** Of what the page logged (bootDev withErrors), what says that the card refused a shader: three only logs it, and what is drawn with it is missing. In
+ *  three's words and the browser's (tests/render/whatTheCardKeeps.test.jsx asks three). */
+export const shaderFaults = (errors) => errors.filter((e) => /pipeline creation failed|parsing WGSL|Invalid (ShaderModule|RenderPipeline)/i.test(e));
+
 /** No blow reaches the player on this page, from its first moment on: for a check that asks something other than the fight. A slow machine takes
  *  a minute to bring what the check waits for, and a player who stands still that long is struck, moved and killed. */
 export const holdOffMonsters = (page) => page.addInitScript(() => {

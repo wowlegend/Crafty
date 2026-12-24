@@ -11,6 +11,7 @@
 // unindexed verts + 2 tris per merged quad, returning transferable typed arrays. Winding is
 // CCW-from-outside on all six faces because `Terrain.jsx` renders `FrontSide` — a CW face is invisible,
 // which is how the terrain once went see-through.
+import { PANE_DARK, UNLIT } from './smoothSurface.ts';
 import { cornerAO } from './vertexAO.ts';
 import { CHUNK_SIZE, CHUNK_HEIGHT, CHUNK_AREA, voxelIndex } from './chunkLayout.ts';
 
@@ -18,7 +19,7 @@ import { CHUNK_SIZE, CHUNK_HEIGHT, CHUNK_AREA, voxelIndex } from './chunkLayout.
 export interface LandMesh {
   positions: Float32Array;
   normals: Float32Array;
-  /** r: the block; g: the biome; b: 1 on smooth ground, 0 on a block's face. */
+  /** r: the block; g: the biome; b: the marks of smoothSurface.ts, 0 on a block's face. */
   colors: Float32Array;
   uvs: Float32Array;
   /** Each vertex's open sky, 0 to 3. */
@@ -317,11 +318,11 @@ export function generateMesh(cx: number, cz: number, blocks: Uint8Array, biomeId
             //   extra bytes and no second attribute. `biomeIds` is per COLUMN, hence indexed by x/z only. Absent (an
             //   older caller, or a chunk meshed before the ids existed) -> 0, which the tint table maps to a real
             //   biome rather than to garbage.
-            // color.b = 0: a block face. Smooth ground writes 1 there (world/smoothSurface.ts). The face's texture layer is NOT
+            // color.b = 0: a block face, UNLIT on a dark lantern's. Smooth ground writes 1 there (world/smoothSurface.ts). The face's texture layer is NOT
             //   baked here: the terrain's vertex stage derives it from the normal (world/materialGrammar.js).
             // The biome comes out of the merge KEY (`faceKey`), so every cell this quad covers has it — the
             // quad cannot straddle a border (QUEUE R1.1).
-            colBuf[p] = blockType; colBuf[p + 1] = biomeId; colBuf[p + 2] = 0;
+            colBuf[p] = blockType & ~PANE_DARK; colBuf[p + 1] = biomeId; colBuf[p + 2] = blockType & PANE_DARK ? UNLIT : 0;
           }
 
           // Tiled UVs. The rect must match the quad's WORLD edges in the SAME orientation or the texture

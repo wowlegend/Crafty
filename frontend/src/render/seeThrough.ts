@@ -11,7 +11,9 @@ export const cutaway = { value: 0 };
 /** The hole's half width at the hero, metres, and at the lens, and how much wider a cutaway is at each; how far before the hero it ends, a cutaway too; how near the lens nothing is drawn. */
 export const HOLE = { hero: 1.45, lens: 0.2, heroCut: 1.5, lensCut: 2.3, short: 0.6, shortCut: -0.1, near: 1.3, ghost: 0.08 } as const;
 
-/** Of a place, what is lower than this from the hero's middle, metres, is what they stand on, and hides nobody. */
+/** The hero's middle, which the hole is round, over their soles, metres. */
+export const MIDDLE = 1.12;
+/** Of a place, what is lower than this from the hero's middle, metres, is what they stand on, and hides nobody: the lens stays over it (player/probe.ts lensFloor). */
 export const FLOOR = -0.75;
 
 const _p = new Vector3();

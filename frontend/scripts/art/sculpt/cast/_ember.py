@@ -24,7 +24,7 @@ MAW, TONGUE, NAIL = '#7A1B2E', '#FF8C8C', '#4A4258'
 IRIS, DEEP = '#FFB01E', '#B5410E'
 EYE, PUPIL, GLINT = '#2A1420', '#140A12', '#FFFFFF'
 
-MATTER = {**{c: 'skin' for c in (*SKIN.values(), *BACK.values(), PLUME, PLUME2, BELLY, BLOTCH, FIN, GILL)}, ROCK: 'stone', ROCK2: 'stone', CRUST: 'stone',
+MATTER = {**{c: 'slug' for c in (*SKIN.values(), *BACK.values(), PLUME, PLUME2, BELLY, BLOTCH, FIN, GILL)}, ROCK: 'stone', ROCK2: 'stone', CRUST: 'stone',
           MAW: 'flesh', TONGUE: 'flesh', NAIL: 'chitin', IRIS: 'smooth', DEEP: 'smooth', EYE: 'smooth', PUPIL: 'smooth', GLINT: 'smooth', '*': 'skin'}
 
 

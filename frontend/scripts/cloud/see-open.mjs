@@ -75,7 +75,8 @@ try {
   await shot('6-told');
   await page.getByTestId('coop-panel').getByRole('button', { name: 'Close', exact: true }).click();
   await page.getByTestId('coop-party').waitFor({ timeout: 60_000 });
-  const left = (await page.getByTestId('coop-party').innerText()).trim().split('\n').length;
+  // Those near by have a line each, and one line says how many more there are.
+  const left = (await page.getByTestId('coop-party').innerText()).trim().split('\n').reduce((n, line) => n + (Number(/^\d+/.exec(line)?.[0]) || 1), 0);
   if (left !== N - 2) throw new Error(`${left} are still shown beside the page`);
   console.log('who was hidden and who was reported are gone from its screen');
   if (await page.getByTestId('coop-ended').isVisible()) throw new Error('it was put out');

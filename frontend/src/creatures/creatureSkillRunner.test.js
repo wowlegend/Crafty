@@ -3,7 +3,7 @@ import { ecs, alliesQuery, mobsQuery } from '../ecs/world';
 import { GameMethods } from '../GameMethods';
 import { registerCreatureTypes } from '../game/creatures.js';
 import { makeCreatureSkillRunner } from './creatureSkillRunner.js';
-import { worldNow } from '../game/worldClock.js';
+import { tickWorldClock, worldNow } from '../game/worldClock.js';
 
 // The skill runner over the real ECS queries: what game/creatureSkills.js decides lands on the foe it names, through
 // damageMob as the squad, with the hold it carries. The choice of targets is creatureSkills.test.js's; this is the doing.
@@ -47,6 +47,17 @@ describe('the squad creatures\' skills in play', () => {
     expect(free.spellSlowMult, 'the burst did not slow the foe').toBe(0.6);
     expect(free.spellSlowUntil).toBeGreaterThan(worldNow());
     expect([held.spellSlowMult, held.spellSlowUntil], 'a weaker slow touched a stronger one').toEqual([0.3, until]);
+  });
+
+  it('sets a foe alight, and each second of the burn seeps in: it is no blow', () => {
+    GameMethods.damageMob = vi.fn(() => true);
+    foe('m1', 1.5, 0);
+    ally('scorchnewt', 0, 0);
+    const step = makeCreatureSkillRunner(store()), from = performance.now();
+    for (let ms = 0; ms <= 2400; ms += 200) { tickWorldClock(from + ms); step(); }
+    const [blow, ...ticks] = GameMethods.damageMob.mock.calls;
+    expect(blow[4]).toBeFalsy();
+    expect(ticks.map((t) => t.slice(3))).toEqual([['ally', true], ['ally', true]]);
   });
 
   it('heals the player and the squad when someone is hurt', () => {

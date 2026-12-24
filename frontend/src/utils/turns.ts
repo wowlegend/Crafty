@@ -32,7 +32,7 @@ const take = () => firsts.shift() ?? (peopleLast ? thing() ?? bodies.shift() : b
 function next() {
   if (going || !seen || !(waits() || (idle.length && rest === undefined))) return;
   going = true;
-  let rested = false, frame = 0;
+  let rested = false, frame = 0, undrawn: ReturnType<typeof setTimeout> | undefined;
   const serve = () => {
     cancelAnimationFrame(frame);
     clearTimeout(undrawn);
@@ -49,7 +49,9 @@ function next() {
     if (rest === undefined) { rest = setTimeout(() => { rest = undefined; next(); }, REST_MS); idle.shift()?.(); }
     next();
   };
-  const undrawn = setTimeout(serve, UNDRAWN_MS);
+  // Nobody misses a frame: one piece after another, each past all it does at once.
+  if (peopleLast) { setTimeout(serve, 0); return; }
+  undrawn = setTimeout(serve, UNDRAWN_MS);
   const look = (at: number) => {
     const took = at - before, long = took > usual * LONG;
     before = at;

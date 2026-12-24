@@ -9,6 +9,7 @@ import { useGameStore } from '../store/useGameStore';
 import { realDelta, worldNow } from '../game/worldClock.js';
 import { PooledLight } from '../render/lightPool.jsx';
 import { surface } from '../render/surface.ts';
+import { spare, turn } from '../utils/turns.ts';
 import { GameMethods } from '../GameMethods';
 import { seaHere } from './seaHere.js';
 import { palmSpots, seaToWorld } from './pirateSea.js';
@@ -48,17 +49,40 @@ function Palms({ spots }: { spots: readonly Palm[] }) {
   return <>{shapes.map((g, k) => <instancedMesh key={k} ref={meshes[k]} args={[g, material, spots.length]} frustumCulled={false} castShadow={k === 0} receiveShadow />)}</>;
 }
 
-function Dock() {
-  const lamp = useRef<THREE.PointLight>(null), bell = useRef<THREE.Group>(null);
-  const made = useMemo(() => {
-    const g = buildDock(), { brass, rope: cord } = buildBell();
-    return {
-      ...g, brass, cord, woodLook: surface('wood', { color: '#FFFFFF', shaded: true, tile: 1.3 }), ropeLook: surface('bark', { color: '#FFFFFF', shaded: true, tile: 0.22 }), ironLook: surface('metal', { color: '#FFFFFF', shaded: true }),
-      glass: new THREE.MeshStandardMaterial({ color: '#FFD890', emissive: '#FFB648', emissiveIntensity: 0.7, roughness: 0.3 }), bulb: new THREE.CylinderGeometry(0.085, 0.085, 0.32, 10),
-    };
-  }, []);
+async function makeDock(soon: boolean) {
+  const g = await buildDock(soon ? turn : spare), { brass, rope: cord } = buildBell();
+  return {
+    ...g, brass, cord, woodLook: surface('wood', { color: '#FFFFFF', shaded: true, tile: 1.3 }), ropeLook: surface('bark', { color: '#FFFFFF', shaded: true, tile: 0.22 }), ironLook: surface('metal', { color: '#FFFFFF', shaded: true }),
+    glass: new THREE.MeshStandardMaterial({ color: '#FFD890', emissive: '#FFB648', emissiveIntensity: 0.7, roughness: 0.3 }), bulb: new THREE.CylinderGeometry(0.085, 0.085, 0.32, 10),
+  };
+}
+
+/** What bears a foot is there at once, and the wood of it as it is made: `soon` for who wakes on it. */
+function Dock({ soon }: { soon: boolean }) {
+  const [made, setMade] = useState<Made | null>(null);
+  useEffect(() => {
+    let on = true;
+    void makeDock(soon).then((m) => { if (on) setMade(m); else letGo(m); });
+    return () => { on = false; };
+  }, [soon]);
+  useEffect(() => (made ? () => letGo(made) : undefined), [made]);
   useEffect(() => { planks.up = true; return () => { planks.up = false; }; }, []);
-  useEffect(() => () => { for (const x of [made.wood, made.rope, made.iron, made.brass, made.cord, made.glass, made.bulb]) x.dispose(); }, [made]);
+  return (
+    <>
+      {made && <Wood made={made} />}
+      <RigidBody type="fixed" colliders={false} userData={TIMBER}>
+        {dockSolids.map((s, i) => <CuboidCollider key={i} args={[...s.half]} position={[...s.at]} />)}
+        {PILES.map((p, i) => <CylinderCollider key={i} args={[1.2, 0.2]} position={[p.x, dockSolids[0].at[1] + 0.2, p.z]} />)}
+      </RigidBody>
+    </>
+  );
+}
+
+type Made = Awaited<ReturnType<typeof makeDock>>;
+const letGo = (made: Made) => { for (const x of [made.wood, made.rope, made.iron, made.brass, made.cord, made.glass, made.bulb]) x.dispose(); };
+
+function Wood({ made }: { made: Made }) {
+  const lamp = useRef<THREE.PointLight>(null), bell = useRef<THREE.Group>(null);
   useFrame((_, delta) => {
     const night = useGameStore.getState().isDay === false ? 1 : 0, k = 1 - Math.exp(-0.8 * (realDelta(delta) as number));
     made.glass.emissiveIntensity += (0.7 + night * 2.6 - made.glass.emissiveIntensity) * k;
@@ -78,10 +102,6 @@ function Dock() {
       </group>
       {LAMPS.map((p) => <mesh key={p.z} geometry={made.bulb} material={made.glass} position={[p.x, p.y, p.z]} />)}
       {LAMPS[0] && <PooledLight ref={lamp} position={[LAMPS[0].x - Math.sign(LAMPS[0].x) * 0.4, LAMPS[0].y, LAMPS[0].z]} color="#ffb258" intensity={0} distance={16} decay={1.7} />}
-      <RigidBody type="fixed" colliders={false} userData={TIMBER}>
-        {dockSolids.map((s, i) => <CuboidCollider key={i} args={[...s.half]} position={[...s.at]} />)}
-        {PILES.map((p, i) => <CylinderCollider key={i} args={[1.2, 0.2]} position={[p.x, dockSolids[0].at[1] + 0.2, p.z]} />)}
-      </RigidBody>
     </>
   );
 }
@@ -89,7 +109,7 @@ function Dock() {
 const NEAR_M = 300;
 export function Cove() {
   const world = useGameStore((s) => s.worldLoadedAt);
-  const [near, setNear] = useState(false);
+  const [near, setNear] = useState<false | 'far' | 'close'>(false);
   const camera = useThree((s) => s.camera);
   // The sea is the world's own, so a new world is a new sea.
   const { sea, palms } = useMemo(() => { const here = seaHere(); return { sea: here, palms: palmSpots(here) as Palm[] }; }, [world]);
@@ -98,13 +118,13 @@ export function Cove() {
     GameMethods.ship?.setStands([stand(dockStand), stand(dockEnd)], 'cove');
   }, [sea]);
   useFrame(() => {
-    const here = Math.hypot(camera.position.x - sea.cove.x, camera.position.z - sea.cove.z) < NEAR_M;
-    if (here !== near) setNear(here);
+    const off = Math.hypot(camera.position.x - sea.cove.x, camera.position.z - sea.cove.z);
+    if (off < NEAR_M !== !!near) setNear(off < NEAR_M && (off < 90 ? 'close' : 'far'));
   });
   return (
     <>
       <Palms spots={palms} />
-      {near && <group position={[sea.x, 0, sea.z]} rotation={[0, sea.yaw, 0]}><Dock /></group>}
+      {near && <group position={[sea.x, 0, sea.z]} rotation={[0, sea.yaw, 0]}><Dock soon={near === 'close'} /></group>}
     </>
   );
 }

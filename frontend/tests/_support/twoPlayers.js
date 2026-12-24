@@ -20,14 +20,14 @@ THREE.setConsoleFunction((type, message, ...more) => { if (!String(message).incl
 afterAll(closeServer);
 
 /** What a page of the game is made of, by the name the tests use. */
-const FILES = {
+export const FILES = {
   store: '/src/store/useGameStore.tsx', session: '/src/net/session.ts', role: '/src/net/role.ts', players: '/src/net/players.ts', boot: '/src/net/boot.tsx',
   worldBoot: '/src/game/worldBoot.ts', saves: '/src/game/worldSaves.ts', input: '/src/input/inputState.ts', clock: '/src/game/worldClock.ts', deeds: '/src/game/playerDeeds.ts',
   ecs: '/src/ecs/world.ts', methods: '/src/GameMethods.ts', missions: '/src/missions/missions.ts', live: '/src/missions/live.ts', stamp: '/src/missions/stamp.ts', ward: '/src/missions/ward.ts', mirror: '/src/missions/mirror/run.ts',
   climate: '/src/world/climate.ts', height: '/src/world/heightAt.ts', chunks: '/src/world/chunkLayout.ts', edits: '/src/world/cellEdits.ts', mine: '/src/world/mineAtHit.ts', place: '/src/world/placeAtHit.ts',
-  bus: '/src/game/eventBus.ts', floors: '/src/game/mobFloor.ts', panels: '/src/ui/panelState.ts',
+  bus: '/src/game/eventBus.ts', states: '/src/powers/states.ts', powers: '/src/powers/deeds.ts', floors: '/src/game/mobFloor.ts', panels: '/src/ui/panelState.ts',
 };
-const SYSTEMS = {
+export const SYSTEMS = {
   WorldClockTicker: '/src/systems/WorldClockTicker.tsx', SpawnerSystem: '/src/systems/SpawnerSystem.tsx', AIWorkerSystem: '/src/systems/AIWorkerSystem.tsx',
   CombatSystem: '/src/systems/CombatSystem.tsx', XPOrbSystem: '/src/systems/XPOrbSystem.tsx', LootSystem: '/src/systems/LootSystem.tsx',
 };
@@ -103,7 +103,7 @@ function groundOf({ store, stamp, climate, height, floors }) {
 }
 
 /** From the title to standing in the world, as App and its scene do it. */
-async function start(page, { land, night }) {
+export async function start(page, { land, night }) {
   const { game } = page;
   const store = game.store.useGameStore, S = store.getState;
   const camera = new THREE.PerspectiveCamera(75, 1, 0.1, 500);
@@ -164,7 +164,7 @@ async function openGame(space, opts, more = {}) {
 }
 
 /** One player and their computer: the page changes when they reload, the storage stays. */
-function player(name, space, opts) {
+export function player(name, space, opts) {
   const disk = makeStorage();
   const me = {
     name, page: null, disk,

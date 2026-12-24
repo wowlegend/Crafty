@@ -19,7 +19,6 @@ import { reloadPage } from '../../game/pageReload.ts';
 import { useIdle } from '../../render/useIdle.ts';
 import { Wordmark } from './Wordmark.tsx';
 import { TitleBackdrop } from './TitleBackdrop.tsx';
-import { BRAND } from '../../theme/brand.ts';
 import { fromIcon, needsIcon } from '../../input/fullScreen.ts';
 import { FullScreenButton } from '../FullScreenButton.tsx';
 import { homeOffered, markHomeOffered } from '../homeOffered.ts';
@@ -35,18 +34,6 @@ function continueCaption(world: NonNullable<GameState['continueWorld']>, t: Retu
 
 /** Leave for another world, or say why the browser would not. */
 const go = (note: Parameters<typeof goToWorld>[0]) => { const refused = goToWorld(note); if (refused) useGameStore.setState({ titleNotice: refused }); };
-
-/** The game is open at another of its addresses, whose worlds the one it is known by cannot see. */
-const HOME = new URL(BRAND.url).host;
-const strayed = () => location.host.endsWith('.vercel.app') && location.host !== HOME;
-/** To the game's own address with the worlds behind it (game/worldArrival.ts); with none, just there. With more than a link holds it
- *  answers false: each goes by itself then. */
-const moveHome = async () => {
-  const { packWorlds, worldsWorthTaking, linkOf, LINK_HOLDS } = await import('../../game/worldCode.ts'), code = await packWorlds(worldsWorthTaking());
-  if (code && code.length > LINK_HOLDS) return false;
-  location.assign(code ? linkOf(code, BRAND.url) : BRAND.url);
-  return true;
-};
 
 /** The page shows a friend's world. */
 const visiting = () => !!net.save;
@@ -65,7 +52,7 @@ export function TitleScreen({ onPlay, onOpen }: { onPlay: () => void; onOpen: (p
   const locale = useGameStore((s) => s.locale);
   const world = useGameStore((s) => s.continueWorld);
   const held = useGameStore((s) => s.bootHeld);
-  const notice = useGameStore((s) => s.titleNotice);
+  const notice = useGameStore((s) => s.titleNotice), way = useGameStore((s) => s.titleWay);
   const built = useGameStore((s) => s.isSpawnChunkLoaded), drawn = useGameStore((s) => s.worldDrawn);
   // Graphics lost behind the title (a phone short of memory): there is no game to lose, so the page recovers by itself when
   // the browser has not. Once a tab, or a phone that loses it every time would loop.
@@ -85,7 +72,7 @@ export function TitleScreen({ onPlay, onOpen }: { onPlay: () => void; onOpen: (p
   const rests = useIdle(true, 30_000);
   // Said once, and not to somebody who has just opened the game for the first time: they have seen nothing of it to want a screen for.
   // An icon keeps the address it was made at: from another of the game's, the way to its own comes first.
-  const [offers] = useState(() => !!world && needsIcon() && !strayed() && !homeOffered());
+  const [offers] = useState(() => !!world && needsIcon() && !window.__home && !homeOffered());
   const play = () => { if (offers) markHomeOffered(); onPlay(); };
 
   const list = useRef<HTMLElement>(null!);
@@ -128,7 +115,7 @@ export function TitleScreen({ onPlay, onOpen }: { onPlay: () => void; onOpen: (p
           <Line icon="globe" onClick={() => onOpen('worlds')} data-testid="title-worlds">{t('menu.worlds')}</Line>
           <Line icon="settings" onClick={() => onOpen('settings')} data-testid="title-settings">{t('ui.settings')}</Line>
           {!world && fromIcon() && <Line icon="to-home" onClick={() => onOpen('worlds')} data-testid="title-bring">{t('menu.bring')}</Line>}
-          {strayed() && !visiting() && <Line icon="to-home" onClick={() => { void moveHome().then((left) => { if (!left) onOpen('worlds'); }); }} data-testid="title-move">{t('menu.move', { to: HOME })}</Line>}
+          {way && !visiting() && <Line icon="to-home" onClick={() => location.assign(way.href)} data-testid="title-move">{t(way.say, { to: way.to })}</Line>}
           {notice && <p role="alert" data-testid="title-notice" className="title-note">{t(notice)}</p>}
         </m.nav>
         {offers && <Suspense fallback={null}><HomeScreenOffer onOpen={() => onOpen('homeScreen')} /></Suspense>}

@@ -7,6 +7,7 @@ import { STANCE_CAPS, MIN_CLOSING_RATE, PURSUERS, pursuitSpeed, stanceVelocity, 
 import { resetStance } from './stanceState.js';
 import { BASE_MOVE_SPEED, moveVector } from './locomotion.js';
 import { MAX_FRAME_STEP_SEC } from './frameStep.js';
+import { DECOY, here } from './mobPrey.ts';
 
 let nextId = 0;
 const mob = ({ x, y = 0, z = 0, aggro = true, passive = false, health = 50, type = 'zombie', dyingUntil } = {}) => ({
@@ -57,6 +58,14 @@ describe('stanceStep: who counts, and for how long', () => {
     const at = (type, y) => once({ x: 5, y, type });
     expect([at('zombie', 2.4), at('zombie', 2.6), at('zombie', -2.6), at('spider', 5.9), at('spider', 6.1)]).toEqual([true, false, false, true, false]);
     for (const over of [{ passive: true }, { aggro: false }, { health: 0 }, { dyingUntil: 123 }, { type: 'skeleton' }]) expect(once({ x: 5, ...over }), JSON.stringify(over)).toBe(false);
+  });
+
+  it('one that is after a friend, or after the likeness a rune left, holds nobody else', () => {
+    const after = (prey) => { resetStance(); return step([{ ...mob({ x: 5 }), prey }], 0).engaged; };
+    expect([undefined, 0, 2, DECOY].map(after)).toEqual([true, true, false, false]);
+    here.id = 2;
+    expect([0, 2].map(after), 'on that friend\'s own page').toEqual([false, true]);
+    here.id = 0;
   });
 
   it('a stranded mob lets go after STALL_MS, though the player walks up to it or it flickers over the edge of the range', () => {

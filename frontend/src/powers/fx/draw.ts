@@ -98,8 +98,10 @@ export function makeFx(looks: Looks) {
     wrote = 0;
     first = -1;
   };
+  let dark = false; // what is thrown out now has no room for its light (stage.ts Picture calm)
   /** `n` thrown out of a place, every way or about `up`. */
   const spray = (kind: number, at: Point, n: number, speed: [number, number], c: RGB | [RGB, RGB], size: [number, number], life: [number, number], o: { g?: number; drag?: number; stretch?: number; up?: number; flat?: number; r?: number; wait?: number } = {}) => {
+    if (dark && kind === MOTE.glow) return;
     for (let i = 0; i < n; i++) {
       const a = Math.random() * TAU, s = rand(speed[0], speed[1]);
       const z = o.flat !== undefined ? o.flat * (Math.random() - 0.3) : Math.random() * 2 - 1;
@@ -289,16 +291,17 @@ export function makeFx(looks: Looks) {
     const u = (now - p.at) / p.life, c = TINT[p.el];
     if (p.kind === 'ring') ring(p, p.r, u, c.glow, p.el === 'fire' ? RING.burn : p.el === 'storm' ? RING.crackle : p.el === 'void' ? RING.pull : p.el === 'frost' ? RING.frost : RING.wave, p.seed);
     else if (p.kind === 'bolt') {
-      const s = p.seed + Math.floor((now - p.at) / 48), flick = u < 0.35 ? 1 : (0.35 + 0.65 * h1(s * 3.3)) * (1 - u) * 1.4;
-      lightning(p.x, p.y, p.z, p.tx!, p.ty!, p.tz!, 0.2 * p.r * (1 - u * 0.5), Math.max(0, flick), s, c.glow, p.r > 0.8 ? 3 : 1, 0.1);
-      if (p.r > 1.6 && u < 0.7) lightning(p.x, p.y - 0.3, p.z, p.tx!, p.ty! - 0.2, p.tz!, 0.12 * p.r, flick * 0.7, s + 0.41, c.glow, 3, 0.16);
+      // One stroke that stands and fades: struck anew every few frames, it was twenty flashes a second.
+      const lit = (u < 0.35 ? 1 : ((1 - u) / 0.65) ** 1.3) * (p.calm === 'dark' ? 0.4 : 1);
+      lightning(p.x, p.y, p.z, p.tx!, p.ty!, p.tz!, 0.2 * p.r * (1 - u * 0.5), lit, p.seed, c.glow, p.r > 0.8 ? 3 : 1, 0.1);
+      if (p.r > 1.6) lightning(p.x, p.y - 0.3, p.z, p.tx!, p.ty! - 0.2, p.tz!, 0.12 * p.r, lit * 0.7, p.seed + 0.41, c.glow, 3, 0.16);
     } else if (p.kind === 'arrive') {
       ring(p, p.r * 1.35, u, c.glow, RING.crackle, p.seed);
       // Lightning runs out over the ground.
-      const s = p.seed + Math.floor((now - p.at) / 55), run = Math.min(1, u * 3.2);
+      const run = Math.min(1, u * 3.2), lit = p.calm === 'dark' ? 0.4 : 1;
       for (let i = 0; i < 7; i++) {
         const a = (i + h1(p.seed + i)) / 7 * TAU, r = p.r * (0.7 + 0.5 * h1(p.seed * 3 + i)) * run;
-        lightning(p.x, p.y + 0.12, p.z, p.x + Math.cos(a) * r, p.y + 0.14, p.z + Math.sin(a) * r, 0.17 * (1 - u), (1 - u) * 1.1, s + i * 1.7, c.glow, 1, 0.1);
+        lightning(p.x, p.y + 0.12, p.z, p.x + Math.cos(a) * r, p.y + 0.14, p.z + Math.sin(a) * r, 0.17 * (1 - u), (1 - u) * 1.1 * lit, p.seed + i * 1.7, c.glow, 1, 0.1);
       }
     } else if (p.kind === 'implode') star(p.x, p.y, p.z, p.r * (1 - u) * 0.8, 1 - u * 0.3, p.seed);
     else if (p.kind === 'crescent') crescent(p, p.tx!, p.tz!, p.r, 1 - u, c.glow, p.ty ?? 0);
@@ -368,15 +371,15 @@ export function makeFx(looks: Looks) {
       if (chance(7, dt)) mote(MOTE.puff, at.x + rand(-r, r) * 0.5, y + h * 0.95, at.z + rand(-r, r) * 0.5, rand(-0.3, 0.3), rand(0.9, 1.6), rand(-0.3, 0.3), SMOKE, rand(0.7, 1.2) * (0.6 + r), rand(0.9, 1.7), -0.5, 0.4);
     }
     if (charged(e, now)) {
-      // Arcs that crawl over it, a new set every fourteenth of a second.
-      const tick = Math.floor(t * 14) + e.id * 7.3, c = TINT.storm;
-      for (let i = 0; i < 2 + size; i++) {
-        if (h1(tick + i * 2.1) < 0.22) continue;
+      // Arcs that crawl over it, each swelling and dying in its own turn, so that a charged crowd shimmers and does not blink.
+      const c = TINT.storm, n = 2 + size;
+      for (let i = 0; i < n; i++) {
+        const turn = t * 2 + i / n + e.id * 0.37, tick = Math.floor(turn) + e.id * 7.3, lit = Math.sin((turn - Math.floor(turn)) * Math.PI);
         const a = h1(tick + i) * TAU, b = a + (h1(tick * 1.3 + i) - 0.5) * 3, ya = y + h * h1(tick * 2 + i), yb = y + h * h1(tick * 3 + i * 2), R = r * (1.12 + 0.1 * size);
-        lightning(at.x + Math.cos(a) * R, ya, at.z + Math.sin(a) * R, at.x + Math.cos(b) * R, yb, at.z + Math.sin(b) * R, 0.05 + 0.022 * size, 0.9, tick + i * 5.1, c.glow, size > 1 ? 1 : 0, 0.24);
+        lightning(at.x + Math.cos(a) * R, ya, at.z + Math.sin(a) * R, at.x + Math.cos(b) * R, yb, at.z + Math.sin(b) * R, 0.05 + 0.022 * size, 1.2 * lit, tick + i * 5.1, c.glow, size > 1 ? 1 : 0, 0.24);
       }
       if (chance(9 * size, dt)) mote(MOTE.spark, at.x + rand(-r, r), y + rand(0.2, h), at.z + rand(-r, r), rand(-3, 3), rand(-1, 4), rand(-3, 3), c.core, rand(0.03, 0.05), rand(0.12, 0.3), 9, 1, 0.5);
-      if (chance(4, dt)) mote(MOTE.glow, at.x, y + h * 0.55, at.z, 0, 0, 0, c.glow, (r + h) * 0.7, 0.12);
+      if (chance(3, dt)) mote(MOTE.glow, at.x, y + h * 0.55, at.z, 0, 0, 0, c.glow, (r + h) * 0.5, 0.6);
     }
     if (wet(e, now) && chance(9, dt)) mote(MOTE.drop, at.x + rand(-r, r), y + rand(0.3, h), at.z + rand(-r, r), 0, -0.3, 0, TINT.water.core, rand(0.035, 0.06), 0.55, 9, 0, 0.16);
     if ((e.chill ?? 0) > 0.15 && chance(14 * (e.chill ?? 0), dt)) mote(MOTE.flake, at.x + rand(-r, r), y + rand(0.2, h), at.z + rand(-r, r), rand(-0.3, 0.3), rand(-0.6, 0.1), rand(-0.3, 0.3), TINT.frost.core, rand(0.1, 0.2), rand(0.6, 1.2), 0.3, 0.6);
@@ -406,7 +409,8 @@ export function makeFx(looks: Looks) {
     mote(MOTE.glow, hx, hy, hz, 0, 0, 0, c.core, 0.16, 0.04);
     for (let n = dt * 55; n > 0; n -= 1) if (n >= 1 || Math.random() < n) { const [x, y, z] = at(rand(-1.2, 1), rand(0.1, 0.7)); mote(f.el === 'frost' ? MOTE.flake : f.el === 'fire' ? MOTE.ember : MOTE.spark, x, y, z, rand(-1, 1), rand(0.4, 2.4), rand(-1, 1), Math.random() < 0.4 ? c.core : c.glow, f.el === 'frost' ? rand(0.1, 0.2) : rand(0.05, 0.1), rand(0.25, 0.7), 1, 1.2, 0.3); }
     if (f.el === 'fire' && chance(30, dt)) { const [x, y, z] = at(rand(-1, 0.8), 0.5); mote(MOTE.glow, x, y, z, 0, 1.4, 0, c.glow, rand(0.4, 0.7), rand(0.2, 0.4), 0, 1); }
-    if (f.el === 'storm' && Math.random() < 0.5) { const a = at(rand(-1, 1), 0.4), b = at(rand(-1.4, 1.2), rand(-0.4, 1)); lightning(...a, ...b, 0.05, 0.8 * lit, Math.random(), c.glow, 0, 0.25); }
+    if (f.el === 'storm') { // somewhere else each frame, and always there: a light that came and went would strobe
+      const a = at(rand(-1, 1), 0.4), b = at(rand(-1.4, 1.2), rand(-0.4, 1)); lightning(...a, ...b, 0.05, 0.45 * lit, Math.random(), c.glow, 0, 0.25); }
   };
   /** A small one of an element, for what circles and what is worn. */
   const bead = (el: Tint, x: number, y: number, z: number, k: number, now: number, dt: number, seed: number) => {
@@ -414,7 +418,7 @@ export function makeFx(looks: Looks) {
     if (el === 'void') { star(x, y, z, 0.42 * k, 1, seed); return; }
     if (el === 'fire') flame(x, y - 0.3 * k, z, 0.62 * k, 0.75 * k, 1, seed);
     else { mote(MOTE.glow, x, y, z, 0, 0, 0, c.glow, 0.46 * k, 0.05); mote(el === 'frost' ? MOTE.flake : MOTE.glow, x, y, z, 0, 0, 0, c.core, 0.22 * k, 0.05); }
-    if (el === 'storm' && h1(Math.floor(now / 60) + seed * 91) < 0.6) lightning(x + rand(-0.3, 0.3) * k, y + rand(-0.3, 0.3) * k, z + rand(-0.3, 0.3) * k, x + rand(-0.3, 0.3) * k, y + rand(-0.3, 0.3) * k, z + rand(-0.3, 0.3) * k, 0.03, 0.9, seed + now, c.glow, 0, 0.3);
+    if (el === 'storm') lightning(x + rand(-0.3, 0.3) * k, y + rand(-0.3, 0.3) * k, z + rand(-0.3, 0.3) * k, x + rand(-0.3, 0.3) * k, y + rand(-0.3, 0.3) * k, z + rand(-0.3, 0.3) * k, 0.03, 0.55, seed + now, c.glow, 0, 0.3);
     if (chance(12, dt)) mote(el === 'frost' ? MOTE.flake : el === 'fire' ? MOTE.ember : MOTE.spark, x, y, z, rand(-0.6, 0.6), rand(-0.2, 0.9), rand(-0.6, 0.6), c.core, 0.07, rand(0.3, 0.6), 0.5, 1);
   };
   /** What a rune leaves standing. */
@@ -423,13 +427,13 @@ export function makeFx(looks: Looks) {
       const c = TINT[p.el], on = Math.min(1, (now - p.from) / 160, (p.until - now) / 400), u = ((now - p.from) / 1300 + p.seed) % 1;
       ring({ x: p.x, y: p.y + 0.03, z: p.z }, 3.4 * on, 0.2 + u * 0.75, c.glow, p.el === 'fire' ? RING.burn : p.el === 'storm' ? RING.crackle : p.el === 'void' ? RING.pull : p.el === 'frost' ? RING.frost : RING.wave, p.seed);
       if (p.el === 'fire') for (let i = 0; i < 6; i++) flame(p.x + rand(-0.06, 0.06), p.y - 0.15 + i * 0.42 * on, p.z + rand(-0.06, 0.06), (1.3 - i * 0.13) * on, 1.35 * on, on, h1(p.seed + i));
-      else if (p.el === 'storm') for (let i = 0; i < 2; i++) lightning(p.x + rand(-0.2, 0.2), p.y + 0.05, p.z + rand(-0.2, 0.2), p.x + rand(-0.25, 0.25), p.y + 3.4 * on, p.z + rand(-0.25, 0.25), 0.11, 1.1 * on, p.seed + i + Math.floor(now / 50), c.glow, 3, 0.16);
+      else if (p.el === 'storm') for (let i = 0; i < 2; i++) lightning(p.x + 0.2 * (i - 0.5), p.y + 0.05, p.z, p.x, p.y + 3.4 * on, p.z + 0.3 * (i - 0.5), 0.11, 1.1 * on * Math.sin((now / 700 + i / 2) % 1 * Math.PI) ** 0.5, p.seed + i + Math.floor(now / 700 + i / 2), c.glow, 3, 0.16);
       else if (p.el === 'void') star(p.x, p.y + 1.5, p.z, 1.1 * on, 1, p.seed);
       if (p.el !== 'steel' && chance(26 * on, dt)) { const a = Math.random() * TAU, r = rand(0.2, 0.9); mote(p.el === 'frost' ? MOTE.flake : p.el === 'fire' ? MOTE.ember : MOTE.spark, p.x + Math.cos(a) * r, p.y + rand(0, 2.2), p.z + Math.sin(a) * r, -Math.sin(a) * 1.2, rand(0.8, 2.2), Math.cos(a) * 1.2, Math.random() < 0.5 ? c.core : c.glow, rand(0.07, 0.16), rand(0.4, 1), -0.4, 0.6); }
     }
     for (const h of holes) {
       const on = Math.min(1, (now - h.from) / 200, (h.until - now) / 160 + 0.4);
-      star(h.x, h.y, h.z, (0.9 + h.r * 0.12) * on * (1 + 0.05 * Math.sin(now / 50)), 1, h.seed);
+      star(h.x, h.y, h.z, (0.9 + h.r * 0.12) * on * (1 + 0.05 * Math.sin(now / 90)), 1, h.seed);
       for (let n = dt * 46; n > 0; n -= 1) if (n >= 1 || Math.random() < n) { const a = Math.random() * TAU, R = h.r * rand(0.4, 1), life = rand(0.35, 0.65), y = rand(-0.9, 1.2); mote(MOTE.spark, h.x + Math.cos(a) * R, h.y + y, h.z + Math.sin(a) * R, -Math.cos(a) * R / life - Math.sin(a) * 4, -y / life, -Math.sin(a) * R / life + Math.cos(a) * 4, Math.random() < 0.35 ? TINT.void.core : TINT.void.glow, rand(0.04, 0.09), life, 0, 0, 0.24); }
       if (chance(3, dt)) ring({ x: h.x, y: h.y - 0.88, z: h.z }, h.r * 0.8, rand(0.3, 0.7), TINT.void.glow, RING.pull, h.seed);
     }
@@ -513,7 +517,7 @@ export function makeFx(looks: Looks) {
       pts.length = 0;
       for (let i = 0; i <= 8; i++) pts.push(...spot(aNow, 0.7 + (reach - 0.7) * i / 8, 0.05));
       ribbon((v) => (v < 0.1 ? 0.12 + v * 3.6 : 0.5 * (1 - v) ** 0.5 + 0.02), () => 1.4 * lit, glow);
-      if (el === 'storm') { const p = spot(aNow, 1, 0), q = spot(aNow, reach, 0); lightning(p[0], p[1], p[2], q[0], q[1], q[2], 0.16, lit, Math.random(), glow, 3, 0.09); }
+      if (el === 'storm') { const p = spot(aNow, 1, 0), q = spot(aNow, reach, 0); lightning(p[0], p[1], p[2], q[0], q[1], q[2], 0.16, lit, 0.37, glow, 3, 0.09); }
       for (let k = dt * 260 * lit; k > 0; k -= 1) if (k >= 1 || Math.random() < k) {
         const r = reach * (0.35 + 0.65 * Math.random()), p = spot(aNow, r, rand(-0.2, 0.3)), q = spot(aNow + 0.1, r, 0);
         mote(el === 'fire' ? MOTE.ember : el === 'frost' ? MOTE.flake : MOTE.spark, p[0], p[1], p[2], (q[0] - p[0]) * 9, rand(-1, 3), (q[2] - p[2]) * 9, Math.random() < 0.4 ? core : glow, el === 'frost' ? rand(0.12, 0.26) : rand(0.05, 0.1), rand(0.25, 0.8), el === 'fire' ? -1 : 6, 1.6, 0.35);
@@ -525,13 +529,15 @@ export function makeFx(looks: Looks) {
       stopped = dt <= 0;
       camera.getWorldPosition(eye);
       nFlames = nRings = nV = nI = nStars = 0;
-      for (const p of fresh) throwOut(p);
+      for (const p of fresh) { dark = p.calm === 'dark'; throwOut(p); }
+      dark = false;
       fresh.length = 0;
       for (let i = pictures.length - 1; i >= 0; i--) {
         if (now - pictures[i].at >= pictures[i].life) { pictures.splice(i, 1); continue; }
         drawPicture(pictures[i], now);
       }
       for (const f of flights) {
+        if (f.theirs !== undefined && !f.shown) continue;
         const c = TINT[f.el], v = Math.hypot(f.vx, f.vy, f.vz) || 1;
         if (f.kind === 'ball') {
           const k = f.size;

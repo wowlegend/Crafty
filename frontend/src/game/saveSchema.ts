@@ -10,6 +10,7 @@ import { keptSiege } from './cutSiege.ts';
 import type { Chest, GameState, QuestSpine } from '../store/gameState.ts';
 import type { Point } from '../types/place.ts';
 import type { BagKey } from '../data/items.ts';
+import { cellKeyParts } from '../utils/cellKey.ts';
 
 type Items = Record<string, number>;
 /** What a save may hold and nobody has looked at yet. */
@@ -226,12 +227,9 @@ export function liveInventory(inventory: GameState['inventory']): GameState['inv
   return Object.fromEntries(Object.entries(inventory).map(([bag, items]) => [bag, holdsRetired(items) ? withoutRetired(items) : items])) as GameState['inventory'];
 }
 
-// A block edit's key: the cell's integer x_y_z (the store's worldBlocks).
-const CELL_KEY = /^-?\d+_-?\d+_-?\d+$/;
-
 /** The block edits of a save whose key names a cell. One that does not would throw as the land mounts, on every reload. */
 export function liveBlocks(blocks: unknown): [string, number][] {
-  return Array.isArray(blocks) ? blocks.filter((e) => Array.isArray(e) && e.length === 2 && typeof e[0] === 'string' && CELL_KEY.test(e[0])) : [];
+  return Array.isArray(blocks) ? blocks.filter((e) => Array.isArray(e) && e.length === 2 && cellKeyParts(e[0]) !== null) : [];
 }
 
 // A shrine's key: its chunk's cx_cz.

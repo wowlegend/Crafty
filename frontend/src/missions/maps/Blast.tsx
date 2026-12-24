@@ -46,7 +46,7 @@ export function Blast({ run, at }: { run: MapsRun; at: Vec }) {
   useFrame((_, delta) => {
     const t = worldNow(), { wrecked, fuse } = run.times(), age = (t - wrecked) / 1000, on = age < LASTS_S;
     const s = useGameStore.getState() as { triggerGPUSparks?(at: Vec, colour: string, n: number, kind: string): void };
-    if (light.current) light.current.intensity = age < 1.6 ? 170 * (1 - age / 1.6) ** 2 : fuse > t ? 5 + 5 * Math.random() : 0;
+    if (light.current) light.current.intensity = age < 1.6 ? 170 * (1 - age / 1.6) ** 2 : fuse > t ? 7 + 1.5 * Math.sin(t / 90) : 0;
     spark.current -= worldDelta(delta);
     if (fuse > t && spark.current < 0) { spark.current = 0.09; s.triggerGPUSparks?.({ x: at.x, y: at.y + 1.1, z: at.z }, '#FFC860', 6, 'fireball'); }
     if (age < 2 && told.current !== wrecked) {

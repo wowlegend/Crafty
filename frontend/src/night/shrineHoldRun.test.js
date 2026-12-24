@@ -12,7 +12,7 @@ function rig({ refuse = () => false, mobsAt = [], holder = null } = {}) {
   };
   state.addNotification = (k) => { state.notes.push(k); };
   state.lightShrine = (k) => { state = { ...state, litShrines: [...state.litShrines, k] }; };
-  const mobs = mobsAt.map((m, i) => ({ id: 1000 + i, health: 10, isStatic: false, isAggro: false, ...m }));
+  const mobs = mobsAt.map((m, i) => ({ id: 1000 + i, health: 10, isAggro: false, ...m }));
   let clock = 0;
   let nextId = 1;
   const placed = [];
@@ -145,15 +145,15 @@ describe('the hold, run', () => {
     expect(r.placed).toHaveLength(0);
   });
 
-  it('makes room under the cap: the farthest calm mob dissolves, never an aggroed or static one', () => {
+  it('makes room under the cap: the farthest of the day\'s calm mobs dissolves, never one that hunts or one that guards', () => {
     const far = (dx, extra = {}) => ({ position: { x: SITE.x + dx, z: SITE.z }, ...extra });
-    const full = Array.from({ length: 14 }, (_, i) => far(50 + i));
-    r = rig({ mobsAt: [...full, far(200, { isAggro: true }), far(300, { isStatic: true })] });
+    const full = Array.from({ length: 14 }, (_, i) => far(50 + i, { natural: true }));
+    r = rig({ mobsAt: [...full, far(200, { natural: true, isAggro: true }), far(300, { mission: 'maps' })] });
     r.run.begin(SITE);
     const gone = r.mobs.filter((m) => m.id >= 1000 && m.health === 0);
     expect(gone.length).toBeGreaterThan(0);
-    expect(gone.every((m) => !m.isAggro && !m.isStatic)).toBe(true);
-    const kept = r.mobs.filter((m) => m.id >= 1000 && m.health > 0 && !m.isAggro && !m.isStatic);
+    expect(gone.every((m) => !m.isAggro && !m.mission)).toBe(true);
+    const kept = r.mobs.filter((m) => m.id >= 1000 && m.health > 0 && !m.isAggro && !m.mission);
     expect(Math.max(...gone.map((m) => m.position.x))).toBeGreaterThan(Math.max(...kept.map((m) => m.position.x), 0));
   });
 });

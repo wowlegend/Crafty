@@ -47,6 +47,14 @@ export const ACT_AT: Partial<Record<HudMode, CSSProperties>> = {
   },
   phone: { bottom: `max(var(--b) + 54px, ${FROM_BOTTOM} + ${-30 + FANS.under.fire[1] + PETAL / 2 + 4}px)` },
 };
+/** The line that says whose connection broke (net/ui/CoopLayer.tsx) stands over the sight, since that button and the kite's hint are under it. On a phone it is small, over an
+ *  upright one's hero and under the friends' names; on its side it keeps between the news and what the right thumb is offered. */
+export const MENDING_AT: Readonly<Record<HudMode, CSSProperties>> = {
+  keys: { top: 'auto', bottom: 'calc(50% + 30px)' },
+  tall: { top: 'auto', bottom: 'calc(50% + 30px)' },
+  phone: { top: 'auto', bottom: 'calc(50% + 22px)', fontSize: 15 },
+  short: { top: 'auto', bottom: 'calc(50% + 22px)', fontSize: 15, maxWidth: `calc(100vw - 2 * max(env(safe-area-inset-right, 0px) + ${RIGHT + 98 + 34 + 6}px, var(--l) + 230px))` },
+};
 
 /** A thumb rests until it has gone this far. */
 export const REST_PX = 12;

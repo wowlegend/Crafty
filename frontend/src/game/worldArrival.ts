@@ -2,6 +2,7 @@
 // before the game starts, and the newest of them is the one the title offers. The home screen icon opens the address it was
 // made at every time, so what a link brought once is not brought again: the world here has moved on since, or was deleted.
 import { landWorlds } from './worldCode.ts';
+import { hasMoved, leftBehind, noteLeftBehind, withoutMoved } from './newHome.ts';
 import { readHeroAgain } from './heroes.ts';
 import { bootNoteWaits, writeBootNote } from './worldBoot.ts';
 import { sessionStore } from './worldSwitch.ts';
@@ -16,18 +17,21 @@ function markOf(text: string) {
 const opened = (): string[] => { try { const v: unknown = JSON.parse(localStorage.getItem(KEY) ?? '[]'); return Array.isArray(v) ? v.filter((m) => typeof m === 'string') : []; } catch { return []; } };
 
 /** Bring in what the page's address carries, and take it off the address. Answers what the title is to say of it, or null. */
-export async function arriveWithWorlds(): Promise<'menu.brought' | 'menu.noRoom' | 'menu.badLink' | null> {
-  const text = location.hash;
-  history.replaceState(null, '', location.pathname + location.search);
+export async function arriveWithWorlds(): Promise<'menu.moved' | 'menu.brought' | 'menu.noRoom' | 'menu.badLink' | null> {
+  const text = location.hash, moved = hasMoved(); // from the address the game had before, which sends them again whenever it is opened
+  const trouble = moved && noteLeftBehind();
+  history.replaceState(null, '', location.pathname + withoutMoved());
   // A link that did not all fit is marked as such: the next opening brings what fits by then, and only that.
-  const mark = markOf(text), partly = `${mark}+`, before = opened(), again = before.includes(partly);
+  const mark = markOf(text), partly = `${mark}+`, before = opened(), again = moved || before.includes(partly);
   if (before.includes(mark)) return null;
-  const landed = await landWorlds(text, { again });
+  const landed = await landWorlds(text, { again, moved });
+  if (trouble && (!landed || landed.full)) { trouble(); if (!landed) return null; } // the title says where they are (newHome.ts titleWay)
   if (!landed) return 'menu.badLink';
   readHeroAgain();
   const tab = sessionStore();
   if (!again && landed.ids.length && tab && !bootNoteWaits(tab)) writeBootNote(tab, { world: landed.ids[0], left: true }); // after that, the one played last goes on
   try { localStorage.setItem(KEY, JSON.stringify([landed.full ? partly : mark, ...before.filter((m) => m !== partly)].slice(0, KEPT))); } catch { /* full: at worst it is asked again, and what is here is known by its save */ }
-  if (landed.full && !(again && landed.ids.length)) return 'menu.noRoom'; // said once, unless there is nothing of it here
-  return landed.had < landed.ids.length ? 'menu.brought' : null; // each was here already
+  if (landed.full && !moved && !(again && landed.ids.length)) return 'menu.noRoom'; // said once, unless there is nothing of it here
+  if (landed.had >= landed.ids.length) return null; // each was here already
+  return moved ? (leftBehind() === null ? 'menu.moved' : null) : 'menu.brought';
 }

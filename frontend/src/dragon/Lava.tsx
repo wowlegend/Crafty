@@ -27,7 +27,7 @@ export function stepLava(d: Self, { now, delta, clock, tier, did }: Frame) {
     l.life -= delta;
     const mesh = pools.meshes.get(l.id), forming = now < l.telegraphUntil;
     if (mesh && forming) {
-      mesh.material.opacity = 0.25 + 0.4 * Math.abs(Math.sin(now * 0.012));
+      mesh.material.opacity = 0.25 + 0.4 * Math.abs(Math.sin(now * 0.0063));
       mesh.scale.setScalar(0.4 + 0.6 * windupRamp(now, l.telegraphUntil, WINDUP_MS));
     } else if (mesh) {
       mesh.material.opacity = 0.5 * Math.max(0, l.life / LIFE_S);

@@ -23,7 +23,7 @@ def body():
 def make():
     m = body()
     A, k = m.at, marks(m)
-    r = m.rig(grips=True)
+    r = m.rig(grips=True, gaze=True)
     neck, top, waist = A['neck'][1], k['top'], A['spine'][1]
     tails = [V(0.10, waist - 0.12, -0.13), V(0.12, waist - 0.36, -0.17), V(0.13, waist - 0.60, -0.20)]
     r.chain('tail', 'hips', tails, spring=(0.34, 0.20, 7), sym=True)
@@ -33,7 +33,7 @@ def make():
     bare = lambda p: (p[:, 1] > neck - 0.16) & (m.down(p) < 0) | (m.down(p) > 0.05)  # noqa: E731
     sh.append(face(m, SKIN, BLUSH, LIP, SHADE, bare, tris=8000))
     browed(sh[-1], m, HAIR, 1.1, arch=0.005)
-    sh += eyes(m, '#7A5226', white='#CFC4B6')
+    sh.append(eyes(m, '#7A5226', white='#CFC4B6', gaze=True)[0])
     sh += [given(m, 'teeth', ['helper-upper-teeth'], '#E8E0CF', 'head', tris=200)]
 
     legs = trousers(m, hem=1.62, ease=0.034, key='call2')
@@ -165,11 +165,11 @@ def make():
     sh.append(tie)
     wisps = lambda p: ((np.abs(np.abs(p[:, 0]) - 0.055) < 0.010) & (p[:, 2] > 0.030) & (p[:, 1] > mid[1] + 0.02) & (scalp(p) > 0)).astype(float)  # noqa: E731
     sh.append(Hair('wisps', m, wisps, 24, 0.10, lambda p, t, root: np.stack([np.sign(root[:, 0]) * (0.8 - t), -0.5 - t, 0.3 - 0.5 * t], 1), (HAIR2, HAIR2, HAIR3), width=0.010, steps=8, lift=0.6, stiff=0.6, weight=0.4, off=0.008, layers=2, seed=5, wave=0.006))
-    sh.append(brows(m, HAIR, 1.1, arch=0.005))
     return Character('hero-spellblade', r, sh, [], scale=1.0, lift=0.0, extras={'fists': r.fists})
 
 
 COAT_SHARE, COAT_OPEN, COAT_ROUGH, STRANDS = 0.50, 0.6, 0.84, {'hairs': 60, 'wide': (0.010, 0.020), 'spread': 0.86, 'blunt': 0.8}
+FACE_SHARE, CHARTS = 1.8, (9.0, 0.6, 0.5)
 FAR_KEEPS = ('-',)
 FINE = {'*': 0.6, 'coat': 0.5, 'vest': 0.5, 'head': 0.8}
 MATTER = {SKIN: 'skin', BLUSH: 'skin', LIP: 'skin', SHADE: 'skin', '#CFC4B6': 'wet', '#1E1A18': 'wet', '#7A5226': 'wet', '#0A0808': 'wet', '#4A3530': 'wet', '#BFD4E6': 'wet', '#1C1412': 'skin', '#FFFFFF': 'cloth', HAIR: 'hair', HAIR2: 'hair', HAIR3: 'hair', LINEN: 'cloth', TROUSER: 'cloth',

@@ -20,7 +20,7 @@ import { SEA_LEVEL } from '../world/oceanProfile.js';
 import { sea, seaFaceAt } from '../world/seaFace.ts';
 import { seaHere } from '../sea/seaHere.js';
 import type { VoiceName } from '../audio/voiceNames.ts';
-import { act, leadsWorld, type Actor } from '../net/role.ts';
+import { act, leadsWorld, worldHears, type Actor } from '../net/role.ts';
 import { me, players } from '../net/players.ts';
 import { playerFight } from '../fight/playerFight.ts';
 import { eyeOf } from '../render/playerEye.ts';
@@ -134,7 +134,7 @@ const shake = (k: number) => useGameStore.getState().triggerCameraShake?.(k);
 
 /** The wheel, if nobody has it. A friend has it at once and hears a moment later whether the leader agrees. */
 function takeWheel() {
-  if (helm() !== NOBODY) return false;
+  if (helm() !== NOBODY || !worldHears('ship')) return false;
   askWheel(true);
   rider.sure = helm() === me().id;
   if (leadsWorld() && !rider.sure) return false;
@@ -181,8 +181,8 @@ function getOff() {
  *  wheel) beside her, 'bell' or 'call' where a player she is far from can have her come, or null. */
 let shown: 'wheel' | 'near' | 'board' | 'join' | 'bell' | 'call' | null = null;
 function publish(near = false, far: 'bell' | 'call' | null = null) {
-  const free = helm() === NOBODY;
-  const word = rider.steering ? 'wheel' : rider.on ? (atWheel(rider.at) && free ? 'near' : null) : near ? (free ? 'board' : 'join') : far;
+  const sails = worldHears('ship'), free = sails && helm() === NOBODY; // in strangers' worlds she only lies at her dock, to be climbed
+  const word = rider.steering ? 'wheel' : rider.on ? (atWheel(rider.at) && free ? 'near' : null) : near ? (free ? 'board' : 'join') : sails ? far : null;
   if (word === shown) return;
   shown = word;
   useGameStore.setState({ shipState: word });

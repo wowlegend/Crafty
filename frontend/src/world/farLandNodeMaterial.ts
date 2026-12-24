@@ -100,5 +100,6 @@ export function createFarLandNodeMaterial({ step = 1, forest = uniform(new THREE
   material.receivedShadowNode = Fn(([shadow]: [Node<'float'>]) => shadow.mul(cloud).mul(vKey).mul(treeShade)) as unknown as () => Node; // its types leave out the shadow it is handed
   if (cut) material.maskNode = overLoaded(vWorld.xz, cut.tex, uniform(cut.origin)).not();
   material.name = 'far land';
+  material.userData.openSky = true; // render/skyLightNode.ts
   return material;
 }

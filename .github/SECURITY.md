@@ -10,7 +10,7 @@ What matters most here:
 - **Playing with friends.** An invite should let in only the people it was given to, and nothing a friend's game sends should
   run code in yours or reach past the game.
 - **What the game keeps.** Your worlds are saved in your own browser and nowhere else. There are no accounts and no passwords.
-- **The site itself**, crafty-game.vercel.app, and the small service on it that brings friends together.
+- **The site itself**, crafty.neondrop.gg, and the small service on it that brings friends together.
 
 There is one version of Crafty, the one that is live, and a fix goes out there. Crafty is free and has no reward to offer
 beyond our thanks, and your name beside the fix if you want it there.

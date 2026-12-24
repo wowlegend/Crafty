@@ -109,10 +109,12 @@ export function marksOf(f: Fight, out: Mark[] = []): Mark[] {
   out.length = 0;
   if (f.act === 'slam' && f.aim) out.push({ kind: 'slam', x: f.aim.x, z: f.aim.z, r: REACH.slam, at: BEAT.slam.hit, lead: BEAT.slam.hit });
   if (f.act === 'volley') f.spots.forEach((p, i) => out.push({ kind: 'rock', x: p.x, z: p.z, r: REACH.rock, at: BEAT.volley.first + i * BEAT.volley.every + BEAT.volley.fly, lead: BEAT.volley.fly }));
-  if (f.act === 'storm') f.spots.forEach((p, i) => out.push({ kind: 'bolt', x: p.x, z: p.z, r: REACH.bolt, at: BEAT.storm.first + i * BEAT.storm.every, lead: 1.2 }));
+  if (f.act === 'storm') f.spots.forEach((p, i) => out.push({ kind: 'bolt', x: p.x, z: p.z, r: REACH.bolt, at: boltAt(i), lead: 1.2 }));
   return out;
 }
 export const volleyLen = (n: number): number => BEAT.volley.first + n * BEAT.volley.every + BEAT.volley.fly + BEAT.volley.rest;
+/** When a storm's `i`th bolt comes down: two together, for one after another they lit the whole view five times a second. */
+export const boltAt = (i: number): number => BEAT.storm.first + (i - (i % 2)) * BEAT.storm.every;
 export const stormLen = (n: number): number => BEAT.storm.first + n * BEAT.storm.every + BEAT.storm.rest;
 /** Where the beam meets the sand `s` seconds in, or null while it is not lit. */
 export function beamAt(f: Fight, s: number): Flat | null {
