@@ -256,8 +256,8 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
   const point = max(max(abs(dx.x).add(abs(dx.z)), abs(dy.x).add(abs(dy.z))), 1e-4).toVar();
   If(strewn.greaterThan(0.02).and(far.lessThan(45)), () => {
     const s = pebbles(p.xz, strewn, point).toVar(), on = smoothstep(0.02, 0.3, s.z).toVar();
-    const own = mix(mix(c3('#8F8B88'), c3('#CDBFAE'), fract(s.w.mul(7.3))), c3('#B98E72'), smoothstep(0.7, 0.95, s.w)).mul(mix(float(0.75), float(1.12), s.z));
-    albedo.assign(mix(albedo.mul(float(1).sub(max(s.z.negate(), 0).mul(0.6))), own, on));
+    const own = mix(mix(c3('#8F8B88'), c3('#CDBFAE'), fract(s.w.mul(7.3))), c3('#B98E72'), smoothstep(0.7, 0.95, s.w)).mul(mix(float(0.6), float(1.1), s.z));
+    albedo.assign(mix(albedo.mul(float(1).sub(max(s.z.negate(), 0).mul(0.75))), own, on));
     lean.assign(mix(lean, vec3(s.x, 0, s.y), on)); rough.assign(mix(rough, 0.45, on)); high.assign(mix(high, 0.9, on));
   });
   // Grass goes on past its drawn blades (farSward.ts).

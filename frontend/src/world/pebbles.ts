@@ -6,7 +6,7 @@ import type { Float, Vec2, Vec4 } from '../types/nodes.ts';
 // Only the WebGPU path imports this module.
 
 /** Cobbles, pebbles and grit: the cell each is thrown into, metres, and how many cells of them hold one where most lie. */
-const SIZES = [[0.44, 0.3], [0.15, 0.75], [0.052, 0.85]] as const;
+const SIZES = [[0.23, 0.22], [0.115, 0.7], [0.05, 0.85]] as const;
 // three's node types cannot follow whole numbers through their bits.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Bits = any;

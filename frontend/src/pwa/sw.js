@@ -29,15 +29,19 @@ const keep = (cacheName, request, res) => caches.open(cacheName).then((cache) =>
 // only the app code leaves three, rapier and r3f where they were. Chunks may come from the HTTP cache, which the page has
 // just filled with most of them; their names change with their content, so no copy there can be stale. The page, the
 // fonts and the icons keep their names across deploys, so they are fetched again, revalidated against the server.
+// Two at a time and behind all else: a browser installs a new version by itself as the page opens, and the four hundred files asked for together
+// took the line and the disk from the world that was coming in.
 async function install() {
-  const cache = await caches.open(PRECACHE);
-  await Promise.all(precache.map(async (url) => {
+  const cache = await caches.open(PRECACHE), left = precache.slice();
+  const one = async (url) => {
     const held = hashed(url) ? await caches.match(url, ANYONE) : undefined;
     if (held) return cache.put(url, held);
-    const res = await fetch(url, { cache: hashed(url) ? 'default' : 'no-cache' });
+    const res = await fetch(url, { cache: hashed(url) ? 'default' : 'no-cache', priority: 'low' });
     if (!res.ok) throw new Error(`precache ${url}: ${res.status}`);
     return cache.put(url, res);
-  }));
+  };
+  const lane = async () => { for (let url = left.shift(); url !== undefined; url = left.shift()) await one(url); };
+  await Promise.all([lane(), lane()]);
 }
 
 // The new version takes over once no page of the old one is open (no skipWaiting), so a running game never meets a

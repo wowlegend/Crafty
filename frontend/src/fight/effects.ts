@@ -286,7 +286,7 @@ export class Effects {
       blow(at.x, at.z, far);
       coverMap.tipAt(at.x, at.z, _c);
       const lay = coverMap.mow(at.x, at.z, Math.max(1.5, far * 0.6), 0.12);
-      coverMap.mow(at.x, at.z, Math.max(1, far * 0.36), 0.02); // none stands in the bare earth
+      coverMap.mow(at.x, at.z, Math.max(1.1, far * 0.36 + 0.4), 0); // none stands in the bare earth
       if (lay) for (let i = 0; i < 26; i++) { const a = R() * 6.283, v = 2 + R() * 4; this.clipping(at.x + Math.cos(a) * R(), y + 0.2, at.z + Math.sin(a) * R(), Math.cos(a) * v, 2 + R() * 3, Math.sin(a) * v); }
     }
     this.scars.add(at.x, at.z, 0.7 + far * 0.5, floor, earth, hot, R() * 6.283);
@@ -385,6 +385,7 @@ export class Effects {
   update(dt: number, camera: THREE.Camera) {
     const { light, thing } = this, day = this.lit.level;
     light.clear(); thing.clear();
+    coverMap.grow(dt);
     camera.matrixWorld.extractBasis(_r, _u, _f);
     this.lamp.intensity *= Math.exp(-dt * 17);
     if (this.lamp.intensity < 0.05) this.lamp.intensity = 0;

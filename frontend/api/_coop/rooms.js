@@ -19,16 +19,14 @@ export const STUN_SERVERS = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stu
 
 const ROOM_TTL = 600;
 const KNOCK_TTL = 120;
-// THE RELAY'S LIMIT. Cloudflare gives 1,000 GB a month and bills what comes after, and counts nothing once a loan has run
-// out. So each loan lasts LOAN_TTL, and a day has LOANS_A_DAY of them. A pair that sends all the game can send (30 KB a
-// second each way) takes two thirds of a gigabyte in that time: every loan of a 31-day month at that rate is about 600 GB.
-// A day is counted by itself, so a count the store loses costs one day and not the month. LOANS_EACH of them go to one
-// address, so that nobody takes the day's from everyone else; whoever comes back within LOAN_AGAIN has the one they had.
-export const LOAN_TTL = 3 * 3600;
-export const LOANS_A_DAY = 30;
-export const LOANS_EACH = 3;
-const LOAN_AGAIN = LOAN_TTL / 2;
-const LOAN_KEPT = 300;
+// THE RELAY'S DAY (./relay.js), in shares: each is one pair, for SHARE_MS or SHARE_BYTES, whichever is gone first. The free
+// plan has no bill. It has 10 GB a month between browsers and functions, both ways counted, and 360 GB-hours of memory, and a
+// site that goes past them is paused. A day's shares all used are 160 MB and 3.2 hours of a 2 GB server: every day of a
+// 31-day month like that is 5 GB and 200 GB-hours, about half of each. A share that cannot be counted is not given.
+export const SHARES_A_DAY = 40;
+export const SHARE_MS = 285_000;
+export const SHARE_BYTES = 4_000_000;
+const PAIR_TTL = 900;
 const MAX_SDP = 8192;
 const MAX_BODY = 12288;
 const MISS_WAITS = [150, 350];
@@ -66,16 +64,12 @@ function readName(name) {
  * @param {() => number} [deps.now] ms
  * @param {(bytes: number) => Uint8Array} [deps.random]
  * @param {(ms: number) => Promise<void>} [deps.sleep]
- * @param {(ttlSeconds: number) => Promise<object[]>} [deps.mintTurn] absent when no relay is set up
- * @param {string} [deps.salt] kept secret, so that nobody can read an address out of what the loans are counted under
  */
 export function createRooms({
   store,
   now = Date.now,
   random = (n) => crypto.getRandomValues(new Uint8Array(n)),
   sleep = (ms) => new Promise((done) => { setTimeout(done, ms); }),
-  mintTurn = null,
-  salt = '',
 }) {
   const roomKey = (code) => `room:${code}`;
   const knockKey = (code, slot) => `knock:${code}:${slot}`;
@@ -131,37 +125,32 @@ export function createRooms({
 
   const saveRoom = (code, hash) => store.set(roomKey(code), { hash, exp: now() + ROOM_TTL * 1000 }, ROOM_TTL);
 
-  const lentHere = { day: '', by: new Map() }; // this instance's own marks, for a store that loses one
+  const seen = { day: '', taken: new Set() }; // what this server knows is gone, its own shares among it
   /**
-   * Put one more mark on the list at `key`; false when it holds `most`, or when the store will not keep it. Of two servers that
-   * write at once one is overwritten, so each looks for its own mark, and puts it on the other's list when it is not there.
+   * Take a place in the day that nobody has: 'taken', or why not: the day is 'full', or the store will not keep it ('unkept'). Each share is a key of
+   * its own, taken as a friend takes a place at the door: a read that fails or a write that shows late can cost one share, never
+   * the count.
    */
-  async function count(key, most) {
-    const mark = base64url(random(6)), own = lentHere.by.get(key) ?? [];
-    for (let tries = 0; tries < 4; tries++) {
-      const all = new Set([...own, ...await store.get(key) ?? []]);
-      if (all.size >= most) return false;
-      await store.set(key, [...all, mark], 2 * 86400);
-      let beaten = false;
-      for (const ms of WRITE_WAITS) {
-        await sleep(ms);
-        const kept = await store.get(key) ?? [];
-        if (kept.includes(mark)) { lentHere.by.set(key, [...own, mark]); return true; }
-        if (kept.some((m) => !all.has(m))) { beaten = true; break; }
-      }
-      if (!beaten) return false;
-    }
-    return false;
-  }
-  let counting = Promise.resolve(false);
-  /** Count one more loan of the relay today, for `who` and for everyone; false when either has had theirs. */
-  function countLoan(who) {
+  async function countShare() {
     const day = new Date(now()).toISOString().slice(0, 10);
-    if (lentHere.day !== day) Object.assign(lentHere, { day, by: new Map() });
-    // One after another: all who ask in the same moment would read the same count.
-    counting = counting.catch(() => {}).then(async () => await count(`loans:${day}:${who}`, LOANS_EACH) && count(`loans:${day}`, LOANS_A_DAY));
-    return counting;
+    if (seen.day !== day) Object.assign(seen, { day, taken: new Set() });
+    const places = Array.from({ length: SHARES_A_DAY }, (_, n) => n).filter((n) => !seen.taken.has(n)).map((n) => [random(1)[0], n]).sort((a, b) => a[0] - b[0]);
+    let misses = 0;
+    for (const [, n] of places) {
+      const key = `share:${day}:${n}`;
+      if (await settle(() => store.get(key), MISS_WAITS)) { seen.taken.add(n); continue; }
+      const mark = base64url(random(6));
+      await store.set(key, mark, 2 * 86400);
+      let kept = null;
+      for (const ms of [150, 350]) { await sleep(ms); kept = await store.get(key); }
+      kept ??= await settle(() => store.get(key), [500]);
+      seen.taken.add(n); // a write that never showed may yet
+      if (kept === mark) return 'taken';
+      if (!kept && (misses += 1) === 3) return 'unkept';
+    }
+    return misses ? 'unkept' : 'full';
   }
+  let counting = Promise.resolve('');
 
   // Someone else holds the place this knock was written to. A record from well before it is an old one still showing.
   const lostTo = (held, id, at) => held && held.id !== id && held.at > at - 3000;
@@ -193,7 +182,7 @@ export function createRooms({
       const knocks = [];
       held.forEach((k, slot) => {
         // A friend who lost a place in a tie may have left a second copy of the same knock behind.
-        if (k && !knocks.some((other) => other.id === k.id)) knocks.push({ slot, id: k.id, who: k.who, name: k.name, offer: k.offer, again: k.again ?? null });
+        if (k && !knocks.some((other) => other.id === k.id)) knocks.push({ slot, id: k.id, who: k.who, name: k.name, offer: k.offer });
       });
       return { knocks };
     },
@@ -214,13 +203,10 @@ export function createRooms({
       return {};
     },
 
-    /**
-     * `who` is the same each time one browser knocks, so that a host can turn it away for good. `again`: the id of this
-     * friend's knock that was let in and could not connect. The host knows it by that.
-     */
-    async knock({ code, name, offer, who, again = null }) {
+    /** `who` is the same each time one browser knocks, so that a host can turn it away for good. */
+    async knock({ code, name, offer, who }) {
       const called = readName(name);
-      if (!isSdp(offer) || !(who === undefined || ID_SHAPE.test(who)) || !(again === null || ID_SHAPE.test(again))) throw bad();
+      if (!isSdp(offer) || !(who === undefined || ID_SHAPE.test(who))) throw bad();
       await needRoom(code);
       const id = base64url(random(12));
       const tried = new Set();
@@ -231,7 +217,7 @@ export function createRooms({
         const slot = free.map((s) => [random(1)[0], s]).sort((a, b) => a[0] - b[0])[0][1];
         tried.add(slot);
         const at = now();
-        await store.set(knockKey(code, slot), { id, at, who, name: called, offer, again }, KNOCK_TTL);
+        await store.set(knockKey(code, slot), { id, at, who, name: called, offer }, KNOCK_TTL);
         // The first look waits, so that a friend who saw this place free at the same moment has written by then.
         let mine = false;
         for (const ms of WRITE_WAITS) {
@@ -268,54 +254,19 @@ export function createRooms({
       return late ? told(late) : { state: 'gone' };
     },
 
-    /**
-     * The relay, for one friend whose straight link to their host failed: `id` is their knock, which the host has let in
-     * and only the two of them know. The same loan for both. `relay` says why there is none: 'none' is set up, the day's
-     * loans, or this caller's, are 'spent', or Cloudflare would not give it ('down').
-     */
-    async ice(/** @type {{ code?: string, id?: string }} */ { code, id } = {}, caller = '') {
-      const without = (relay) => ({ iceServers: STUN_SERVERS, relay });
-      if (id === undefined) return without('none');
-      if (!CODE_SHAPE.test(code) || !ID_SHAPE.test(id)) throw bad();
-      if (!mintTurn) return without('none');
-      const key = `loan:${code}:${id}`;
-      const kept = await store.get(key);
-      if (kept) return { iceServers: [...STUN_SERVERS, ...kept], relay: 'lent' };
-      await needRoom(code);
-      if (!(await settle(() => store.get(answerKey(code, id)), MISS_WAITS))?.sdp) throw gone();
-      const who = await sha256(`${salt} ${caller}`);
-      let servers = await store.get(`lent:${who}`); // a phone that slept, a page loaded again
-      if (!servers) {
-        if (!await countLoan(who)) return without('spent');
-        servers = await mintTurn(LOAN_TTL).catch(() => null);
-        if (!servers) return without('down');
-        await store.set(`lent:${who}`, servers, LOAN_AGAIN);
-      }
-      await store.set(key, servers, LOAN_KEPT);
-      return { iceServers: [...STUN_SERVERS, ...servers], relay: 'lent' };
+    /** Whether the relay carries knock `id`: the host has let it in, and only the two of them know it. */
+    async mayMeet({ code, id }) {
+      if (!CODE_SHAPE.test(code) || !ID_SHAPE.test(id)) return false;
+      return !!await settle(async () => await store.get(`pair:${code}:${id}`) || (await store.get(answerKey(code, id)))?.sdp, MISS_WAITS);
     },
-  };
-}
-
-/** Cloudflare's relay credentials, or null when the two variables are not set. */
-export function cloudflareTurn(env, fetchFn = fetch) {
-  const { TURN_KEY_ID, TURN_KEY_API_TOKEN } = env;
-  if (!TURN_KEY_ID || !TURN_KEY_API_TOKEN) return null;
-  return async (ttl) => {
-    const res = await fetchFn(`https://rtc.live.cloudflare.com/v1/turn/keys/${TURN_KEY_ID}/credentials/generate-ice-servers`, {
-      method: 'POST',
-      headers: { authorization: `Bearer ${TURN_KEY_API_TOKEN}`, 'content-type': 'application/json' },
-      body: JSON.stringify({ ttl }),
-      signal: AbortSignal.timeout(3000),
-    });
-    if (!res.ok) throw new Error(`turn: ${res.status}`);
-    const { iceServers } = await res.json();
-    const relays = [iceServers].flat().filter((s) => s?.username && s.credential).map(({ urls, username, credential }) => ({
-      // Browsers refuse port 53, and gathering stalls on it.
-      urls: [urls].flat().filter((url) => !/:53(\?|$)/.test(url)), username, credential,
-    }));
-    if (!relays.length) throw new Error('turn: no relay in the reply');
-    return relays;
+    /** They met, so they may meet again when this server's time is up; the room may be closed or have a new code by then. */
+    async met({ code, id }) { await store.set(`pair:${code}:${id}`, 1, PAIR_TTL); },
+    /** One more share of the relay's day: 'taken', or why there is none: 'full', 'unkept' (countShare) or 'down'. */
+    takeShare() {
+      // One after another: all who ask in the same moment would read the same count.
+      counting = counting.catch(() => {}).then(countShare);
+      return counting.catch((err) => { console.error('coop: no share', err?.message); return 'down'; });
+    },
   };
 }
 
@@ -343,7 +294,7 @@ export function createLimiter({ now = Date.now, capacity = 60, perSecond = 2, ma
   };
 }
 
-const COST = { open: 10, knock: 5, ice: 5, renew: 1, poll: 1, answer: 1, close: 1, leave: 1, wait: 1 };
+const COST = { open: 10, knock: 5, renew: 1, poll: 1, answer: 1, close: 1, leave: 1, wait: 1 };
 
 const reply = (body, status = 200, headers = {}) =>
   Response.json(body, { status, headers: { 'cache-control': 'no-store', ...headers } });
@@ -374,7 +325,8 @@ async function readBody(request) {
   return body;
 }
 
-function sameOrigin(request) {
+/** Only the game's own pages may ask. */
+export function sameOrigin(request) {
   const origin = request.headers.get('origin');
   if (!origin) return request.method === 'GET';
   const host = request.headers.get('host') ?? new URL(request.url).host;
@@ -395,7 +347,7 @@ export function createCoopHandler({ rooms, limit = createLimiter(), callerOf = (
       if (request.method === 'GET') return limit(caller, 1) ? reply({ iceServers: STUN_SERVERS }) : reply({ error: 'slow' }, 429);
       const { op, ...args } = await readBody(request);
       if (!limit(caller, COST[op])) return reply({ error: 'slow' }, 429, { 'retry-after': '5' });
-      return reply(await rooms[op](args, caller));
+      return reply(await rooms[op](args));
     } catch (err) {
       if (err instanceof Refusal) return reply({ error: err.message }, err.status);
       // The message alone: a request holds descriptions, and those hold addresses.

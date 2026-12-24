@@ -112,12 +112,15 @@ const LINE_OFF_X = 0.0137, LINE_OFF_Z = 0.0071;
 // A chunk's collider is made anew when it re-meshes, so an index never outlives its triangles.
 interface ColumnIndex { corners: Float64Array; byColumn: Map<string, number[]> }
 const columnIndexes = new WeakMap<RAPIER.Collider, ColumnIndex>();
+/** The trimeshes that are shells open below, as the village's roofs are: nobody under one is in the rock. */
+export const shells = new WeakSet<RAPIER.Collider>();
 
 function columnIndex(collider: RAPIER.Collider): ColumnIndex {
   let index = columnIndexes.get(collider);
   if (index) return index;
-  // Terrain.jsx places every chunk and tree trimesh by translation alone (a fixed body at the chunk's corner).
-  const t = collider.translation();
+  // A chunk's stands as it was made; a landmark's or a house's is turned about (world/structureColliders.ts). Read unturned, the stone of
+  // a shrine lay where only air was, and whoever walked in there was stood clear of it three times a second, on the same spot.
+  const t = collider.translation(), q = collider.rotation(), turned = Math.abs(q.w) < 1 - 1e-9;
   const v = collider.vertices();
   const ind = collider.indices() ?? []; // a trimesh always has them
   const corners = new Float64Array(ind.length * 3);
@@ -126,9 +129,14 @@ function columnIndex(collider: RAPIER.Collider): ColumnIndex {
     let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
     for (let k = 0; k < 3; k++) {
       const vi = ind[i + k] * 3, o = (i + k) * 3;
-      corners[o] = v[vi] + t.x;
-      corners[o + 1] = v[vi + 1] + t.y;
-      corners[o + 2] = v[vi + 2] + t.z;
+      let x = v[vi], y = v[vi + 1], z = v[vi + 2];
+      if (turned) {
+        const ax = 2 * (q.y * z - q.z * y), ay = 2 * (q.z * x - q.x * z), az = 2 * (q.x * y - q.y * x);
+        [x, y, z] = [x + q.w * ax + q.y * az - q.z * ay, y + q.w * ay + q.z * ax - q.x * az, z + q.w * az + q.x * ay - q.y * ax];
+      }
+      corners[o] = x + t.x;
+      corners[o + 1] = y + t.y;
+      corners[o + 2] = z + t.z;
       minX = Math.min(minX, corners[o]); maxX = Math.max(maxX, corners[o]);
       minZ = Math.min(minZ, corners[o + 2]); maxZ = Math.max(maxZ, corners[o + 2]);
     }
@@ -169,7 +177,8 @@ export function pointSolid(world: RAPIER.World, rapier: Physics, x: number, y: n
   const px = x + LINE_OFF_X, pz = z + LINE_OFF_Z, py = y;
   let winding = 0;
   world.collidersWithAabbIntersectingAabb({ x: px, y: 0, z: pz }, { x: 0.01, y: 1024, z: 0.01 }, (c) => {
-    if (c.shapeType() !== rapier.ShapeType.TriMesh || carrierOf(c)) return true; // a thing that carries is no ground: the giant's shell has a hollow, and moves
+    // A thing that carries is no ground: the giant's shell has a hollow, and moves. Nor is the village's roofs' shell, with a room under it.
+    if (c.shapeType() !== rapier.ShapeType.TriMesh || carrierOf(c) || shells.has(c)) return true;
     const { corners, byColumn } = columnIndex(c);
     for (const i of byColumn.get(`${Math.floor(px)}_${Math.floor(pz)}`) ?? []) {
       const o = i * 3;

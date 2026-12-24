@@ -23,7 +23,7 @@ function paint() {
 }
 async function fill(earth: Uint8Array, slope: Uint8Array, fire: Uint8Array) {
   await spare();
-  const high = new Float32Array(SIDE * SIDE), bare = new Float32Array(SIDE * SIDE), crack = new Float32Array(SIDE * SIDE);
+  const whose = new Uint8Array(SIDE * SIDE), high = new Float32Array(SIDE * SIDE), bare = new Float32Array(SIDE * SIDE), crack = new Float32Array(SIDE * SIDE);
   let seed = 11;
   const R = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   const grain = new Float32Array(33 * 33).map(R), noise = (x: number, y: number) => { // -1 to 1 across the picture, `x` and `y` in its own cells
@@ -38,47 +38,39 @@ async function fill(earth: Uint8Array, slope: Uint8Array, fire: Uint8Array) {
       if (d < r) f(j * SIDE + i, d / r);
     }
   };
-  // The bowl, ragged, with a lip.
-  about(0, 0, 0.72, (o, d) => {
-    const x = (o % SIDE) / SIDE, y = Math.floor(o / SIDE) / SIDE, r = d * 0.72 * (1 + 0.24 * noise(x * 9, y * 9) + 0.12 * noise(x * 23 + 5, y * 23));
-    bare[o] = Math.max(0, Math.min(1, (0.48 - r) * 6));
-    high[o] = -0.34 * Math.max(0, 1 - (r / 0.38) ** 2) + 0.22 * Math.exp(-(((r - 0.41) / 0.06) ** 2)) + 0.05 * noise(x * 60, y * 60) * bare[o];
-  });
-  // Cracks: each runs out crooked, thinner as it goes, and forks.
-  const run = (x: number, y: number, way: number, wide: number, long: number, forks: number) => {
-    const heads = way;
-    for (let gone = 0; gone < long; gone += 0.008) {
-      way += R() < 0.12 ? (R() - 0.5) * 1.6 : (R() - 0.5) * 0.14; // it breaks, it does not bend
-      way += (heads - way) * 0.07;
-      x += Math.cos(way) * 0.008; y += Math.sin(way) * 0.008;
-      const w = wide * (1 - gone / long) * (0.88 + R() * 0.24) * (1.05 - 0.45 * Math.hypot(x, y)) + 0.0022;
-      if (Math.hypot(x, y) > 0.95) return;
-      about(x, y, w * 3.4, (o, d) => {
-        const at = d * 3.4;
-        if (at < 1) crack[o] = Math.max(crack[o], 1 - at * at);
-        bare[o] = Math.max(bare[o], Math.min(1, (3.4 - at) * 0.75) * 0.92);
-        if (at > 1) high[o] = Math.max(high[o], 0.16 * Math.exp(-(((at - 1.5) / 0.7) ** 2)));
-      });
-      if (forks && R() < 0.024) run(x, y, way + (R() < 0.5 ? -1 : 1) * (0.5 + R() * 0.6), w * 0.75, (long - gone) * 0.6, forks - 1);
+  // It breaks in plates, small where the blow fell and larger outward, each tipped its own way, up at its outer edge more often than not.
+  const plates: { x: number; y: number; dx: number; dy: number; up: number }[] = [];
+  for (const [ring, many] of [[0.07, 3], [0.2, 7], [0.36, 10], [0.55, 13], [0.76, 15]]) for (let i = 0; i < many; i++) {
+    const a = ((i + (R() - 0.5) * 0.75) / many) * 6.283, r = ring * (0.86 + R() * 0.28), tip = (0.1 + R() * 0.45) * (R() < 0.8 ? 1 : -0.6), off = a + (R() - 0.5) * 1.8;
+    plates.push({ x: Math.cos(a) * r, y: Math.sin(a) * r, dx: Math.cos(off) * tip, dy: Math.sin(off) * tip, up: (R() - 0.5) * 0.2 });
+  }
+  for (let j = 1; j < SIDE - 1; j++) {
+    if (j % 64 === 1) await spare();
+    for (let i = 1; i < SIDE - 1; i++) {
+      const u = i / SIDE, v = j / SIDE, bent = noise(u * 26, v * 26) * 0.02, x = u * 2 - 1 + bent, y = v * 2 - 1 + noise(u * 26 + 9, v * 26) * 0.02, o = j * SIDE + i;
+      const far = Math.hypot(x, y), r = far * (1 + 0.2 * noise(u * 8, v * 8) + 0.1 * noise(u * 23 + 5, v * 23));
+      if (r > 0.95) continue;
+      let one = 9, two = 9, on = 0;
+      for (let k = 0; k < plates.length; k++) { const d = Math.hypot(x - plates[k].x, y - plates[k].y); if (d < one) { two = one; one = d; on = k; } else if (d < two) two = d; }
+      // How open the crack between two of them is: wide at the blow, a hair at the rim.
+      const open = Math.max(0, 0.024 * (1 - r / 0.86)) + 0.004, edge = (two - one) * 0.5;
+      crack[o] = Math.max(0, 1 - (edge / open) ** 2) * Math.min(1, (0.88 - r) * 5);
+      bare[o] = Math.max(0, Math.min(1, (0.62 - r) * 5), crack[o] * 0.9);
+      high[o] = (-0.3 * Math.max(0, 1 - (r / 0.5) ** 2) + plates[on].up + 0.035 * noise(u * 60, v * 60)) * bare[o];
+      whose[o] = on;
     }
-  };
-  for (let i = 0; i < 12; i++) {
-    if (i % 4 === 0) await spare();
-    const a = (i / 12) * 6.283 + (R() - 0.5) * 0.4, r = 0.2 + R() * 0.32, b = a + 0.26;
-    run(Math.cos(a) * 0.09, Math.sin(a) * 0.09, a, 0.009 + R() * 0.01, 0.4 + R() * 0.5, 2);
-    run(Math.cos(b) * r, Math.sin(b) * r, b + (R() < 0.5 ? 1.57 : -1.57), 0.007, r * (0.4 + R() * 0.5), 0); // and across, from one to the next
   }
   // Clods about it.
   for (let i = 0; i < 130; i++) {
-    const a = R() * 6.283, off = 0.3 + 0.6 * R() ** 1.4, r = 0.006 + R() ** 2 * 0.034 * (1.2 - off);
-    about(Math.cos(a) * off, Math.sin(a) * off, r, (o, d) => { bare[o] = Math.max(bare[o], Math.min(1, (1 - d) * 3)); high[o] += 0.2 * Math.sqrt(1 - d * d); });
+    const a = R() * 6.283, off = 0.2 + 0.7 * R() ** 1.3, r = 0.006 + R() ** 2 * 0.034 * (1.2 - off);
+    about(Math.cos(a) * off, Math.sin(a) * off, r, (o, d) => { bare[o] = Math.max(bare[o], Math.min(1, (1 - d) * 3)); high[o] += 0.12 * Math.sqrt(1 - d * d); });
   }
   for (let o = 0; o < SIDE * SIDE; o++) {
     if (o % (SIDE * 96) === 0) await spare();
     const h = (k: number) => { const p = Math.min(SIDE * SIDE - 1, Math.max(0, o + k)); return high[p] - crack[p] * 0.5; }, at = o * 4;
-    const light = Math.max(0.2, (0.84 + high[o] * 0.7 + 0.08 * noise((o % SIDE) * 0.13, Math.floor(o / SIDE) * 0.13) + 0.05 * noise((o % SIDE) * 0.41, Math.floor(o / SIDE) * 0.41)) * (1 - 0.7 * crack[o]));
+    const light = Math.max(0.2, (1.02 + high[o] * 0.7 + 0.08 * noise((o % SIDE) * 0.13, Math.floor(o / SIDE) * 0.13) + 0.05 * noise((o % SIDE) * 0.41, Math.floor(o / SIDE) * 0.41)) * (1 - 0.7 * crack[o]));
     earth[at] = earth[at + 1] = earth[at + 2] = Math.min(1, light) * 255; earth[at + 3] = bare[o] * 255;
-    const x = (h(-1) - h(1)) * 3.4, y = (h(-SIDE) - h(SIDE)) * 3.4, l = Math.hypot(x, y, 1);
+    const lie = plates[whose[o]], x = (h(-1) - h(1)) * 3 - lie.dx * bare[o], y = (h(-SIDE) - h(SIDE)) * 3 - lie.dy * bare[o], l = Math.hypot(x, y, 1);
     slope[at] = (x / l * 0.5 + 0.5) * 255; slope[at + 1] = (y / l * 0.5 + 0.5) * 255; slope[at + 2] = (0.5 / l + 0.5) * 255; slope[at + 3] = 255;
     fire[at] = fire[at + 1] = fire[at + 2] = crack[o] ** 0.7 * 255; fire[at + 3] = 255;
   }
@@ -110,7 +102,7 @@ export class Scars {
     }
     n.needsUpdate = at.needsUpdate = true;
     mesh.position.set(x, y0, z);
-    mesh.material.color.setHex(earth.crumbs).lerp(_dust.setHex(earth.dust), 0.4);
+    mesh.material.color.setHex(earth.crumbs).lerp(_dust.setHex(earth.dust), 0.7);
     mesh.material.emissive.setRGB(1, 0.24, 0.03);
     s.age = 0; s.hot = hot ? 1 : 0;
   }

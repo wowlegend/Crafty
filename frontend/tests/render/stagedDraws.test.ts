@@ -74,4 +74,16 @@ describe('things seen for the first time', () => {
     stage.play();
     expect(three.frame(world, land.slice(0, 3))).toEqual(['hill', 'trees', 'sky']);
   });
+
+  it('ask only for what comes first while they are told to, and wait for nothing else', async () => {
+    const world = {}, three = fake(1), stage = stageDraws(three.renderer, [world], three.now), built = untilBuilt(stage.waiting);
+    const all = ['grass', 'land', 'sky'].map(thing), first = (o: object) => o !== all[0], none = { has: () => false };
+    stage.warm(BUILD_MS, none, first); three.frame(world, all);
+    expect(stage.waiting()).toEqual(new Set(all.slice(1)));
+    expect(built()).toBe(false);
+    three.compiled(); await Promise.resolve();
+    expect(built()).toBe(true);
+    stage.warm(BUILD_MS, none); three.frame(world, all);
+    expect(stage.waiting()).toEqual(new Set([all[0]]));
+  });
 });
