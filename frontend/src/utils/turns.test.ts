@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { spare, turn, worldSeen } from './turns.ts';
+import { shown, spare, turn, worldSeen } from './turns.ts';
 
 let frames: ((at: number) => void)[] = [], now = 0;
 /** A frame `ms` after the last, and what its drawing leaves behind it. */
@@ -24,6 +24,17 @@ describe('getting ready while the game is played', () => {
     for (let i = 0; i < 12 && done.length < 3; i++) { await frame(); seen.push(done.join(' ')); }
     expect(done).toEqual(['hero', 'wolf', 'stone']);
     expect(seen.filter(Boolean).length, 'never two in one frame').toBeGreaterThanOrEqual(3);
+  });
+
+  it('keeps the recorded sounds off the line until the first picture, and then lets them all come', async () => {
+    worldSeen(false);
+    let came = 0;
+    void shown().then(() => { came++; });
+    void shown().then(() => { came++; });
+    await vi.advanceTimersByTimeAsync(5000); expect(came).toBe(0);
+    worldSeen(true);
+    await vi.advanceTimersByTimeAsync(0); expect(came).toBe(2);
+    await shown();
   });
 
   it('leaves a frame free after a long one, and goes on where frames are always long', async () => {
