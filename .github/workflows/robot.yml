@@ -67,7 +67,7 @@ jobs:
             git read-tree --empty
             cp "$RUNNER_TEMP/log.txt" robot-out/ # a file still being written cannot be added
             cd robot-out && git --work-tree=. add -A -f .
-            commit=$(git -c user.name='robot player' -c user.email='actions@users.noreply.github.com' commit-tree "$(git write-tree)" -m "robot player, $REF")
+            commit=$(git -c user.name=wowlegend -c user.email=36414223+wowlegend@users.noreply.github.com commit-tree "$(git write-tree)" -m "robot player, $REF")
             git push --quiet --force origin "$commit:$REF"
           )
           node tests/robot/run.mjs --hands "$HANDS" --keep-going ${LEGS:+--legs "$LEGS"} ${SAVE:+--save "$SAVE"} > "$RUNNER_TEMP/log.txt" 2>&1 & robot=$!
