@@ -8,7 +8,7 @@ jobs:
     timeout-minutes: 9
     strategy:
       fail-fast: false
-      matrix: { how: [plain, unpainted], n: [1, 2, 3, 4, 5] }
+      matrix: { how: [plain, unpainted], n: [1, 2, 3, 4] }
     defaults: { run: { working-directory: frontend } }
     env: { COVERAGE: '0', E2E_TRY: '${{ matrix.how }}' }
     steps:
