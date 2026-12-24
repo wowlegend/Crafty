@@ -42,7 +42,11 @@ export class GlowNode extends Node {
   private _pick = named('pick');
   private _join = named('join');
   /** Every pass's, for whoever builds them ahead. */
-  private _materials: NodeMaterial[];
+  materials: NodeMaterial[];
+  /** How much of it shows: none until all its passes are built, for the frame to take. */
+  shown = uniform(0);
+  /** Not drawn, nor its passes asked for. */
+  held = false;
   private _out: N;
   private _state: unknown;
 
@@ -60,11 +64,12 @@ export class GlowNode extends Node {
       };
       return { across: way('across', i > 0), down: way('down', false) };
     });
-    this._materials = [this._pick, ...this._rings.flatMap(({ across, down }) => [across.material, down.material]), this._join];
+    this.materials = [this._pick, ...this._rings.flatMap(({ across, down }) => [across.material, down.material]), this._join];
     this._out = passTexture(this as N, this._rings[0].across.to.texture);
   }
 
   override updateBefore(frame: NodeFrame): undefined {
+    if (this.held) return;
     const renderer = frame.renderer!;
     this._state = RendererUtils.resetRendererState(renderer, this._state as never);
     renderer.getDrawingBufferSize(canvas);
@@ -116,7 +121,7 @@ export class GlowNode extends Node {
     super.dispose();
     this._bright.dispose();
     for (const { across, down } of this._rings) { across.to.dispose(); down.to.dispose(); }
-    for (const m of this._materials) m.dispose();
+    for (const m of this.materials) m.dispose();
   }
 }
 
