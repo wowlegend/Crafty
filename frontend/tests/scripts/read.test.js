@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { changed, readers } from '../../scripts/dev/read.mjs';
-import { said } from '../../scripts/ci/known-faults.mjs';
+import { brought, said } from '../../scripts/ci/known-faults.mjs';
 
 describe('what nobody has read yet', () => {
   it('a move counts for nothing, a picture and a test neither, and a moved file is known by both its places', () => {
@@ -34,4 +34,11 @@ it('a serious known fault is named, a small one counted, and no answer is not ca
   expect(said({ metadata: { vulnerabilities: { total: 2 } }, vulnerabilities: v })).toMatchObject({ serious: ['left (high)'] });
   expect(said({ metadata: { vulnerabilities: { total: 1 } }, vulnerabilities: { b: v.b } })).toEqual({ serious: [], text: 'no serious fault known, 1 small' });
   expect(said({ message: 'ENOTFOUND' }).text).toMatch(/not asked/);
+});
+
+it('a change is stopped for a fault it brings in, not for one main has too, and not on half an answer', () => {
+  const has = (...names) => said({ metadata: { vulnerabilities: { total: names.length } }, vulnerabilities: Object.fromEntries(names.map((name) => [name, { name, severity: 'high', fixAvailable: name === 'ws' }])) });
+  expect(brought(has('vite', 'ws'), has('vite'))).toEqual(['ws (high)']);
+  expect(brought(has('vite'), has('vite', 'ws'))).toEqual([]);
+  expect(brought(has('vite'), said({ message: 'ENOTFOUND' }))).toEqual([]);
 });
