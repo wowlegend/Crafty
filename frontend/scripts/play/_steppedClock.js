@@ -18,7 +18,9 @@ export function installSteppedClock() {
   let deep = 0; // how many timers led to what runs now, each set by the one before
   let frames = new Map(); // id -> fn
 
-  performance.now = () => (running ? virtual + (real.now() - lastReal) : virtual);
+  // Never back: the timers of a frame run at their own times, a little before what was last told, and three gives a sound that step for its length.
+  let told = 0;
+  performance.now = () => (running ? (told = Math.max(told, virtual + (real.now() - lastReal))) : virtual);
   Date.now = () => Math.floor(epoch + performance.now());
 
   // An event's own time too: the game times a held button by it (input/primaryInput.js).
@@ -117,7 +119,7 @@ export function installSteppedClock() {
     landLost() { const all = [...land.keys()]; land.clear(); return all; },
     /** Stop the clock. `hide: false` keeps the page laid out, for a player who presses what is on the screen. */
     take({ hide = true } = {}) {
-      if (running) { virtual += real.now() - lastReal; running = false; }
+      if (running) { virtual = performance.now(); running = false; }
       hidden = hide;
       if (hide) document.documentElement.style.display = 'none'; // nobody looks: laying out and painting the HUD was a fifth of a fight
       // React's dev build takes a stack trace for every element it makes, a quarter of a fight's time. With this an
