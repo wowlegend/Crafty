@@ -4,14 +4,14 @@
  * turns it on and off.
  *
  * Without a graphics card (softCard.js) a picture is the processor's work, seconds a frame. All that leads up to a draw still happens: the game's own
- * frame, three's, every shader written and read, every buffer filled. But nothing is told to the card between a pass's begin and its end, and a
- * pipeline is put off until something is drawn with it: such a card takes a second or more to make one, and the page waits for all of them.
+ * frame, three's, every shader written, every buffer filled. But nothing is told to the card between a pass's begin and its end, and a shader and
+ * its pipeline are put off until something is drawn with them: such a card takes a second or more to make one, and the page waits for all of them.
  */
 export function noPicture(on = true) {
   // What is painted once and kept is: the sky that metal mirrors, blurred by three into a texture of this name.
   const kept = new WeakSet(), empty = new WeakSet(), of = new WeakMap(), drawnTo = new WeakSet(), quiet = new WeakSet(), { GPURenderPassEncoder: Pass, GPUCommandEncoder: Encoder, GPUDevice: Device, GPUTexture: Texture } = window;
   if (Pass) {
-    const { createView } = Texture.prototype, { beginRenderPass, copyTextureToTexture } = Encoder.prototype, { createRenderPipeline: make, createRenderPipelineAsync: makeAside } = Device.prototype, { setPipeline } = Pass.prototype;
+    const { createView } = Texture.prototype, { beginRenderPass, copyTextureToTexture } = Encoder.prototype, { createShaderModule, createRenderPipeline, createRenderPipelineAsync } = Device.prototype, { setPipeline } = Pass.prototype;
     Texture.prototype.createView = function view(...a) { const v = createView.apply(this, a); of.set(v, this); if (this.label.startsWith('PMREM')) kept.add(v); return v; };
     const nothing = Object.fromEntries(Object.entries(Object.getOwnPropertyDescriptors(Pass.prototype)).filter(([, how]) => typeof how.value === 'function').map(([name]) => [name, () => {}]));
     Encoder.prototype.beginRenderPass = function begin(how) {
@@ -38,6 +38,25 @@ export function noPicture(on = true) {
       const work = [...lists].filter((l) => !quiet.has(l));
       if (work.length > 0 || idle++ % 20 === 0) submit.call(this, work);
     };
+    // Its text is kept: three empties what it hands over.
+    const texts = new WeakMap();
+    Device.prototype.createShaderModule = function shader(how) {
+      if (!on) return createShaderModule.call(this, how);
+      const { label, code } = how, it = { label, getCompilationInfo: async () => ({ messages: [] }) };
+      let made = null;
+      texts.set(it, () => (made ??= createShaderModule.call(this, { label, code })));
+      return it;
+    };
+    const read = (how) => {
+      const real = { ...how };
+      for (const stage of ['vertex', 'fragment', 'compute']) if (how[stage]) real[stage] = { ...how[stage], module: texts.get(how[stage].module)?.() ?? how[stage].module };
+      return real;
+    };
+    const make = function make(how) { return createRenderPipeline.call(this, read(how)); }, makeAside = function makeAside(how) { return createRenderPipelineAsync.call(this, read(how)); };
+    for (const name of ['createComputePipeline', 'createComputePipelineAsync']) {
+      const real = Device.prototype[name];
+      Device.prototype[name] = function compute(how) { return real.call(this, read(how)); };
+    }
     // One that the browser lays out is asked for that layout (three's own, for a texture's smaller sizes), and is tiny. The rest is copied: three empties what it hands over.
     const later = new WeakMap(), waits = ({ layout }) => on && layout !== 'auto';
     const putOff = (device, { label, layout, vertex, primitive, depthStencil, multisample, fragment }) => {
