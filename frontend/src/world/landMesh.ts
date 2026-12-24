@@ -79,7 +79,7 @@ interface Ranges {
 const Batch = THREE.BatchedMesh as unknown as new (...of: ConstructorParameters<typeof THREE.BatchedMesh>) => THREE.BatchedMesh & Ranges;
 
 export class LandMesh extends Batch {
-  /** Every range lies where its corners say (render/standsStill.ts). */
+  /** Every range lies where its corners say (render/fewLookUps.ts). */
   readonly standsStill = true;
   readonly chunks = new Map<string, Chunk>();
   private seen: Chunk[] = [];
