@@ -120,6 +120,22 @@ describe('what the card keeps of a thing that is gone', () => {
     }
   });
 
+  it('the chain that drew the world before the quality went up', async () => {
+    const { RenderPipeline } = await import('three/webgpu'), { buildNodePostChain, disposeChain } = await import('../../src/render/nodePostFx.tsx');
+    const scene = new THREE.Scene(), hands = new THREE.Group(), stone = new MeshStandardNodeMaterial(), things = () => kept().filter((name) => name === 'a thing').length;
+    const thing = (transparent) => Object.assign(new THREE.Mesh(new THREE.BoxGeometry(), transparent ? new MeshStandardNodeMaterial({ transparent }) : stone), { name: 'a thing', frustumCulled: false });
+    scene.add(new THREE.DirectionalLight(), ...[0, 0, 0, 1].map(thing));
+    hands.add(thing(0));
+    const swap = () => {
+      const chain = buildNodePostChain(scene, camera, { hands, scene: new THREE.Scene().add(hands), camera }, null, { ambient: false }), pipeline = new RenderPipeline(renderer, chain.output);
+      pipeline.render();
+      const drawn = things();
+      disposeChain({ ...chain, pipeline });
+      return [drawn, things()];
+    };
+    expect([swap(), swap()]).toEqual([[5, 0], [5, 0]]);
+  });
+
   it('a tree that was felled and carried off', async () => {
     const { createFelling } = await import('../../src/render/trees/felling.ts'), { treePainter } = await import('../../src/render/trees/treePainter.ts');
     const scene = new THREE.Scene(), wood = () => Object.assign(new MeshStandardNodeMaterial(), { uniforms: {} }), painter = treePainter(null, () => ({ body: wood(), shadow: wood() })); // the forest's own two

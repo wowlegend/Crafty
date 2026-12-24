@@ -512,6 +512,9 @@ export function readNodeComposerSize(chain: PostChain | null, gl: Pick<THREE.Web
 export function disposeChain({ pipeline, world, temporal, ambient, bloom: glow, shafts }: PostChain & { pipeline: RenderPipeline }) {
   const nodes: ({ dispose(): void } | null | undefined)[] = [temporal, ambient?.input, ambient?.pass, glow, shafts?.rays, shafts?.blur, shafts?.light, shafts?.sunPass, world];
   for (const node of nodes) node?.dispose();
+  // Of everything that stood in the world, and in the hands, three keeps a record for every chain that drew it, some 15 KB each, until the thing itself goes.
+  const { _objects: { _renderObjects: records } = { _renderObjects: [] } } = (pipeline.renderer ?? {}) as { _objects?: { _renderObjects: Iterable<{ context: { mrt: object | null }; dispose(): void }> } }; // the tests' stand-ins have none
+  for (const record of [...records]) if (record.context.mrt !== null && (record.context.mrt === world.getMRT() || record.context.mrt === world.transparentMRT)) record.dispose();
   pipeline.dispose();
 }
 
