@@ -1,0 +1,9 @@
+ok   title (0 s played in 2 s) {} {"steps":15}
+  ... anything goes, 45 s: 558 steps, {"at":[-32.4,44.9,106.8],"health":"315/315","alive":true,"level":8,"coins":796,"day":true,"night":3,"story":{"index":3},"missionHere":"pup","goal":null,"record":{"heard":false,"seen":true,"found":true,"pack":true,"pet":true,"done":true,"way":7,"calm":3},"foes":[],"panel":[]}
+  ... anything goes, 90 s: 2084 steps, {"at":[-117.7,61.6,386.6],"health":"315/315","alive":true,"level":8,"coins":796,"day":true,"night":3,"story":{"index":3},"missionHere":"tower","goal":"mission.tower.go.back","local":[-43.3,2.7,1.4],"record":{"heard":false,"seen":true,"turned":true,"library":false,"works":false,"hall":false,"keeper":false,"done":false,"stone":{"ix":0,"iz":0},"turns":2,"from":"down"},"foes":[],"panel":[]}
+  ... anything goes, 135 s: 5655 steps, {"at":[-172.1,46.7,433.8],"health":"310/310","alive":true,"level":8,"coins":798,"day":true,"night":3,"story":{"index":3},"missionHere":"tower","goal":"mission.tower.go.back","local":[11.1,-12.2,-45.8],"record":{"heard":false,"seen":true,"turned":true,"library":false,"works":false,"hall":false,"keeper":false,"done":false,"stone":{"ix":0,"iz":0},"turns":2,"from":"down"},"foes":[],"panel":["showSettings"]}
+ok   anything goes (269 s played in 172 s) {"where":"tower","acts":390,"buttons":104,"panels":"BuildingTools Powers Inventory Settings FieldGuide Controls QuestLog Achievements WorldManager Credits","falls":0} {"steps":8145,"jumps":2,"films":3,"metres":1252}
+       46s presses anything at tower
+ok   save and reload (20 s played in 12 s) {"moved":0} {}
+
+robot (keys, dice 1315): 3 of 3 legs, 5 min of play in 3.1 min
