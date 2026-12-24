@@ -22,8 +22,9 @@ export function firstFiles(at: { x: number; z: number } | null | undefined, hero
 const coming = new Map<string, Promise<ArrayBuffer | null>>();
 let left: string[] = [];
 
-export function fetchAhead(get: typeof fetch = fetch) {
-  left = firstFiles(useGameStore.getState().resumeSpawn, useOwnHero.getState().hero);
+/** `before`: files that go before all these. */
+export function fetchAhead(before: readonly string[] = [], get: typeof fetch = fetch) {
+  left = [...before, ...firstFiles(useGameStore.getState().resumeSpawn, useOwnHero.getState().hero)];
   const next = async (): Promise<void> => {
     const file = left.shift();
     if (!file) return;

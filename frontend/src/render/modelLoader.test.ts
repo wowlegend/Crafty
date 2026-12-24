@@ -22,7 +22,9 @@ it('unpacks a village two models at a time, and one that fails holds nobody up',
 it('lets one that comes first in at once, and is back to two after it', async () => {
   under.most = 0;
   const came: string[] = [], load = (url: string, rank?: 'first') => loadModel(url, rank).then(() => { came.push(url); });
-  await Promise.all([load('smith'), load('guide'), load('healer'), load('ox'), load('dragon', 'first')]);
+  const village = ['smith', 'guide', 'healer', 'ox'].map((url) => load(url));
+  while (under.now < 2) await Promise.resolve();
+  await Promise.all([...village, load('dragon', 'first')]);
   expect(came.indexOf('dragon')).toBeLessThan(came.indexOf('healer'));
   expect(under).toEqual({ now: 0, most: 3 });
   under.most = 0;

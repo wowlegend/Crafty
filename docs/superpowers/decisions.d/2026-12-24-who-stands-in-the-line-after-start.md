@@ -24,3 +24,7 @@ begins, which on the rented Mac was 11 to 32 seconds after Start, twenty in the 
 other bodies, none of which could be seen, and the ring stood behind them all. One that comes first also does not wait for a free place among the two
 models under way. Then come the houses, the trees and the ground's pictures, and the people last, since nobody sees them behind the
 curtain: `letPeopleWait` turns the order round until the film begins, and the film waits for `landLaid`, twelve seconds at the most.
+
+Timed on the rented Mac, eight first visits each: the film began 21 seconds after Start before, 11.5 with its things first. In three of the eight it
+began without its dragon, which had always come before the ring until then: the seven seconds it may take count from when all the rest is there now, as
+they were meant to, its file is the first that is fetched, and no other model is read behind the curtain until the land stands.
