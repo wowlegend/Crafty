@@ -129,6 +129,8 @@ export class Sward {
     // what was seen is kept for six pictures and then six more, in two books that take turns
     if (this.frame % 6 === 0) { this.book = 1 - this.book; for (const { b } of fields) enc.clearBuffer(b.seen[this.book]); }
     for (const { b } of fields) enc.clearBuffer(b.near, 0, 16);
+    // and what was seen in a tree's place says nothing of the next one there
+    for (const place of crowns.handed) enc.clearBuffer(kit.leaves.b.last, place * TWIGS * 4, TWIGS * 4); crowns.handed.length = 0;
     const maps = (['height', 'shape', 'tip', 'root'] as const).map((k) => { const t = (coverMap.textures as Record<string, THREE.Texture>)[k]; renderer.initTexture(t); return backend.get(t).texture; });
     if (this.maps?.key !== maps[0]) this.maps = { key: maps[0], group: device.createBindGroup({ layout: kit.layouts.choose, entries: [{ buffer: kit.frame }, { buffer: grass.b.near }, { buffer: kit.tufts }, ...maps.map((t) => t.createView()), kit.smooth].map((resource, binding) => ({ binding, resource })) }) };
     const work = enc.beginComputePass({ label: 'sward' }), run = (pipe: GPUComputePipeline, x: number, y: number, z: number, ...g: GPUBindGroup[]) => { work.setPipeline(pipe); g.forEach((q, i) => work.setBindGroup(i, q)); work.dispatchWorkgroups(x, y, z); };

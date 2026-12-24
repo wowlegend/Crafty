@@ -92,6 +92,8 @@ export const crowns = {
   shrubs: [] as Leafy[],
   /** What a leaf must measure to be drawn, metres for each metre it is off, as the last picture had it (sward.ts). */
   least: 0.003,
+  /** The places that went to another tree since the card last heard, which knows leaves by them (sward.ts). */
+  handed: [] as number[],
   /** A new frame, seen from `eye` between `planes`, of the trees of `draws`. What the card's list holds is shared out among them before any is told, so that in a
    *  thick wood all stay in leaf: of all their twigs together no more are in sight than it has room for. */
   begin(eye: { x: number; y: number; z: number }, draws: Iterable<Draw> = [], planes: readonly Plane[] = []) {
@@ -127,14 +129,14 @@ export const crowns = {
     return 0;
   },
   /** The card has a new list, with nothing in it. */
-  forget() { sent.fill(0); },
+  forget() { sent.fill(0); this.handed.length = 0; },
   /** This frame `of` of this tree is drawn, or so much more of it: -f is what a share of f leaves (forest.ts levelShares). False when there is no place for it. */
   add(tree: Leafy, of: number) {
     const share = of < 0 ? 1 + of : of, at = slots.get(tree);
     if (!at || at.asked !== frame) return false;
     if (at.first >= 0) { for (let p = 0; p < at.parts; p++) data[(at.first + p) * TREE_WORDS + 11] += share; return true; }
     if (this.count + at.parts > TREES) return false;
-    while (at.places.length < at.parts) { const place = free.pop(); if (place === undefined) return false; at.places.push(place); }
+    while (at.places.length < at.parts) { const place = free.pop(); if (place === undefined) return false; at.places.push(place); this.handed.push(place); }
     at.first = this.count;
     const { part, keep } = at, { start, count: all } = shapes.get(tree.shape)!, count = Math.ceil(all * part);
     for (let p = 0; p < at.parts; p++) {

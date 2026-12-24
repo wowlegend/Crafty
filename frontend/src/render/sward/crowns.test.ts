@@ -92,6 +92,14 @@ test('a wood that comes into sight as another leaves it is in leaf at once', () 
   expect(frame(next)).toEqual(next.map(() => true));
 });
 
+test('the card is told of every place that goes to another tree, or it would take the one for the other', () => {
+  frame([tree(8)]);
+  const old = places();
+  crowns.handed.length = 0;
+  frame([tree(8, 8)]);
+  expect(places().filter((p) => old.includes(p) && !crowns.handed.includes(p))).toEqual([]);
+});
+
 test('afar a pine has leaves up to its top', () => {
   const { twigs: own, height } = growTree('pine', 0, 0, true);
   crowns.shape('pine-0', own!);
