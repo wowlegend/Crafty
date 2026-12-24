@@ -11,7 +11,9 @@
       if (navigator.gpu) {
         window.__card = navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
         window.__device = window.__card.then((a) => (a && !(a.info?.isFallbackAdapter ?? a.isFallbackAdapter) ? a.requestDevice({ requiredFeatures: [...a.features] }) : undefined)).catch(() => {});
-        window.__first = fetch('/first-programs.json').then((r) => (r.ok ? r.json() : null)).catch(() => {});
+        // Packed by the build: the host packs a file it serves half as well.
+        window.__programs = (name) => fetch(`/${name}-programs.bin`).then((r) => (r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json() : null)).catch(() => null);
+        window.__first = window.__programs('first');
       }
     </script>
     <!-- BEGIN BRAND (the words are BRAND's, src/theme/brand.ts) -->

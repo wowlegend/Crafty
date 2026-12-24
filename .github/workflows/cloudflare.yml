@@ -54,11 +54,12 @@ jobs:
         run: '[ "$(curl -s -r 100-199 -o /dev/null -w "%{http_code} %{size_download}" http://localhost:8787/music/day.mp3)" = "206 100" ]'
       - name: The robot plays from it
         run: cd frontend && node tests/robot/run.mjs --site http://localhost:8787 --hands touch --pictures stops --legs 'title,first fight,save and reload'
-      - name: A page goes into an open world where others are, and publishes what it saw (git fetch origin refs/robot/<sha>-open)
+      - name: A player saves their hero and finds it on a laptop; a page goes into an open world where others are. What they saw is published (git fetch origin refs/robot/<sha>-open)
         env: { SHA: "${{ github.event.pull_request.head.sha || github.sha }}" }
         run: |
           set -o pipefail; bad=0
-          (cd frontend && node scripts/cloud/see-open.mjs --at http://localhost:8787 --out "$RUNNER_TEMP/open" 2>&1) | tee "$RUNNER_TEMP/open.txt" || bad=1
+          (cd frontend && node scripts/cloud/see-keep.mjs --at http://localhost:8787 --out "$RUNNER_TEMP/open/keep" 2>&1) | tee "$RUNNER_TEMP/open.txt" || bad=1
+          (cd frontend && node scripts/cloud/see-open.mjs --at http://localhost:8787 --out "$RUNNER_TEMP/open" 2>&1) | tee -a "$RUNNER_TEMP/open.txt" || bad=1
           cp "$RUNNER_TEMP/open.txt" "$RUNNER_TEMP/open/log.txt"
           export GIT_DIR="$GITHUB_WORKSPACE/.git" GIT_INDEX_FILE="$RUNNER_TEMP/open-index"
           git read-tree --empty
@@ -109,7 +110,8 @@ jobs:
         env: { SHA: "${{ github.event.pull_request.head.sha }}" }
         run: |
           set -o pipefail; bad=0; out="$RUNNER_TEMP/there"; mkdir -p "$out"
-          (cd frontend && node scripts/visual/safari-there.mjs --site https://crafty.neondrop.gg --out "$out" 2>&1) | tee "$RUNNER_TEMP/there.txt" || bad=1
+          (cd frontend && node scripts/visual/safari-there.mjs --site https://crafty.neondrop.gg --only mac --out "$out" 2>&1) | tee "$RUNNER_TEMP/there.txt" || bad=1
+          (cd frontend && node scripts/visual/safari.mjs --only iphone --through https://crafty.neondrop.gg --minutes 8 --out "$out" 2>&1) | grep -v '^[A-Za-z0-9+/=]\{200,\}$' | tee -a "$RUNNER_TEMP/there.txt" || bad=1
           cp "$RUNNER_TEMP/there.txt" "$out/log.txt"
           export GIT_DIR="$GITHUB_WORKSPACE/.git" GIT_INDEX_FILE="$RUNNER_TEMP/there-index"
           git read-tree --empty
@@ -121,6 +123,7 @@ jobs:
   cost:
     if: github.event.action == 'labeled' && github.event.label.name == 'cost'
     concurrency: { group: mac-other, queue: max } # look.yml says why
+    strategy: { fail-fast: false, matrix: { who: [phone, laptop] } }
     runs-on: macos-26
     timeout-minutes: 25
     defaults: { run: { working-directory: frontend } }
@@ -131,4 +134,4 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npm run --silent build
       - run: npx playwright install chromium
-      - run: node scripts/perf/visit-cost.mjs
+      - run: node scripts/perf/visit-cost.mjs --who ${{ matrix.who }}

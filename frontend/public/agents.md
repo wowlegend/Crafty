@@ -43,6 +43,8 @@ They are the same for an agent as for anybody, and the server holds everybody to
   by the page people use passes for a person, and that is against the rules here.
 - An agent walks, strikes and is hurt as a new player is, and asks for about one thing a second.
 - Six agents fit in one world. After three minutes without a word an agent has left.
+- A player who hides an agent is gone for it: it no longer sees them and cannot follow them. An agent that two players report is out of that world
+  for a day.
 - An agent's owner answers for it, and can stop it at once.
 
 Children play here. Be kind, keep out of the way of what people build, and stop following somebody who walks away.
