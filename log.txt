@@ -1,0 +1,24 @@
+ok   title (17 s played in 29 s) {} {"steps":515,"films":1}
+ok   first fight (32 s played in 19 s) {"weapon":"Militia Sword","dug":0} {"steps":969,"swings":33,"casts":10,"dodges":5,"roars":1,"metres":161}
+  turned upright on open ground: nothing wrong, 1.25 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.25 dots a pixel
+  ... first errand, 45 s: 2306 steps, {"at":[-8.9,53.4,6.9],"health":"230/230","alive":true,"level":4,"coins":70,"day":true,"night":0,"story":{"index":1},"missionHere":null,"foes":[],"panel":[]}
+  turned upright while Old Pike talks: nothing wrong, 1.25 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.25 dots a pixel
+ok   first errand (82 s played in 73 s) {"level":4,"coins":70,"at":"13","left":16} {"steps":654,"jumps":1,"metres":68}
+       152s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.25 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.25 dots a pixel
+ok   mine and forge (15 s played in 26 s) {"stone":15,"bought":"goods:chest","weapon":"Militia Sword"} {"steps":463,"metres":35}
+       186s talking to the smith opened showTradingInterface
+       188s talking to the smith opened showTradingInterface
+  ... powers, 45 s: 7550 steps, {"at":[4.1,53,0.6],"health":"235/235","alive":true,"level":4,"coins":78,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+  turned upright in a fight: nothing wrong, 1.25 dots a pixel
+  ... powers, 90 s: 7935 steps, {"at":[2.7,52.9,3.5],"health":"187/235","alive":true,"level":4,"coins":78,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 1.8 m","zombie 2 m","zombie 2.5 m","zombie 15.8 m"],"panel":[]}
+  turned sideways in a fight: nothing wrong, 1.25 dots a pixel
+ok   powers (1348 s played in 100 s) {"casts":3,"lit":1,"blows":1,"grown":2,"greats":0,"burst":2,"felled":1} {"steps":4470,"casts":3,"metres":30}
+       1545s put away for 20 minutes in a fight, and all stood as it was left
+  the line cut 316 files, and 29 never came: /assets/block-texels-BHengDrc.bin, /fonts/alegreya-sans-500.woff2, /surfaces/rock.color.avif, /surfaces/rock.normal.avif, /surfaces/bark.color.avif, /surfaces/bark.normal.avif, /surfaces/worn.color.avif, /surfaces/worn.normal.avif, /surfaces/metal.color.avif, /surfaces/metal.normal.avif, /rift/cracks.webp, /rift/tear.webp, /assets/clay.worker-DHVPYsxw.js, /assets/temple-stone.color-DgQepi4o.webp, /assets/temple-stone.normal-DDMIqxos.webp, /assets/roof-slate.normal-C6mp58y5.webp, /assets/planks-dark.color-DnL0H3U6.webp, /assets/stone-wall-warm.color-BEo0qqDm.webp, /assets/stone-wall-warm.normal-C-ffpj7c.webp, /assets/temple-tiles.color-BHdEfi7Y.webp, /assets/grass.color-DSTj8SFd.webp, /assets/grass.normal-xaNYrzFi.webp, /assets/dirt-pebbles.color-D2dx2HSp.webp, /assets/dirt-pebbles.normal-Boxd8LjZ.webp, /assets/rock-cliff.color-pWTiX524.webp, /assets/rock-cliff.normal-CNxEgsGE.webp, /surfaces/wood.color.avif, /surfaces/wood.normal.avif, /fonts/alegreya-sans-700.woff2
+::warning title=A known fault (line)::25 pictures that the line cut were never asked for again: /surfaces/rock.color.avif, /surfaces/rock.normal.avif, /surfaces/bark.color.avif, /surfaces/bark.normal.avif, /surfaces/worn.color.avif, /surfaces/worn.normal.avif, /surfaces/metal.color.avif, /surfaces/metal.normal.avif, /rift/cracks.webp, /rift/tear.webp, /assets/temple-stone.color-DgQepi4o.webp, /assets/temple-stone.normal-DDMIqxos.webp, /assets/roof-slate.normal-C6mp58y5.webp, /assets/planks-dark.color-DnL0H3U6.webp, /assets/stone-wall-warm.color-BEo0qqDm.webp, /assets/stone-wall-warm.normal-C-ffpj7c.webp, /assets/temple-tiles.color-BHdEfi7Y.webp, /assets/grass.color-DSTj8SFd.webp, /assets/grass.normal-xaNYrzFi.webp, /assets/dirt-pebbles.color-D2dx2HSp.webp, /assets/dirt-pebbles.normal-Boxd8LjZ.webp, /assets/rock-cliff.color-pWTiX524.webp, /assets/rock-cliff.normal-CNxEgsGE.webp, /surfaces/wood.color.avif, /surfaces/wood.normal.avif
+
+robot (phone, dice 950): 5 of 5 legs, 25 min of play in 4.1 min
