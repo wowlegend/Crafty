@@ -1,0 +1,8 @@
+ok   title (16 s played in 23 s) {} {"steps":470,"films":1}
+ok   first fight (55 s played in 20 s) {"weapon":"Hunting Spear","dug":0} {"steps":1669,"swings":16,"casts":9,"dodges":4,"roars":1,"metres":255}
+  ... anything goes, 45 s: 6212 steps, {"at":[-23.7,55.6,53.9],"health":"175/210","alive":true,"level":3,"coins":67,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":["skeleton 9.5 m"],"panel":[]}
+ok   anything goes (253 s played in 74 s) {"where":"home","acts":381,"buttons":28,"panels":"Inventory TradingInterface Crates","falls":0} {"steps":7657,"metres":1414}
+       84s presses anything at home
+ok   save and reload (21 s played in 8 s) {"moved":0} {}
+
+robot (touch, dice 992): 4 of 4 legs, 6 min of play in 2.1 min

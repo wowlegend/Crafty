@@ -1,0 +1,75 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 992,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 15.51,
+   "real": 22.899099999999976,
+   "did": {
+    "steps": 470,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Hunting Spear",
+    "dug": 0
+   },
+   "game": 55.077,
+   "real": 19.775800000000046,
+   "did": {
+    "steps": 1669,
+    "swings": 16,
+    "casts": 9,
+    "dodges": 4,
+    "roars": 1,
+    "metres": 255
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "home",
+    "acts": 381,
+    "buttons": 28,
+    "panels": "Inventory TradingInterface Crates",
+    "falls": 0
+   },
+   "game": 252.681,
+   "real": 74.35879999999999,
+   "did": {
+    "steps": 7657,
+    "metres": 1414
+   },
+   "said": [
+    "84s presses anything at home"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.528,
+   "real": 8.213,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}
