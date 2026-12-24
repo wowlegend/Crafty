@@ -6,6 +6,7 @@ import { addAfterEffect, addEffect } from '@react-three/fiber';
 import { Vector3, type Object3D, type PerspectiveCamera } from 'three';
 import { EYE_HEIGHT_M } from '../combat/swingOrigin.ts';
 import { mobsQuery } from '../ecs/world.ts';
+import type { PlayerId } from '../net/messages.ts';
 import { standsOff } from '../render/playerEye.ts';
 import { lookPast, sightline } from '../render/seeThrough.ts';
 import { moveSight } from '../input/reticle.ts';
@@ -35,8 +36,10 @@ export function castPoint(which: keyof typeof hands, out: Vector3): boolean { if
 export const handsNow = hands;
 export const grip = {
   R: null as Object3D | null,
-  /** Called once the hero stands as this frame draws them: for what is fast to the blade and yet lies in the world. */
-  posed: null as ((hand: Object3D, dt: number) => void) | null,
+  /** The same of each friend who is drawn near here, and the weapon in it. */
+  theirs: new Map<PlayerId, { hand: Object3D; weapon: string | null | undefined }>(),
+  /** Called once a hand is where this frame draws it, a friend's (`who`) or the hero's own: for what is fast to the blade and yet lies in the world. */
+  posed: null as ((hand: Object3D, dt: number, who?: PlayerId) => void) | null,
 };
 
 const laid: Off = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, fov: 0 };

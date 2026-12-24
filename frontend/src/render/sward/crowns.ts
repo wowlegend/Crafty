@@ -1,4 +1,5 @@
 // The trees and bushes near the eye whose leaves are drawn as leaves: render/TreeField.jsx tells their twigs and, each frame, which stand near; sward.ts draws them.
+import { firstTime } from './firstTime.ts';
 import type { Tree } from '../trees/forest.ts';
 import type { Tier } from '../tierGovernor.ts';
 import { TREES, TREE_WORDS, TWIGS } from './leafShaders.ts';
@@ -16,20 +17,22 @@ const data = new Float32Array(TREES * TREE_WORDS), whole = new Uint32Array(data.
 /** A bush, or anything else that grows leafy twigs and is no tree of the forest: as much of one as is needed here. */
 export type Leafy = Pick<Tree, 'shape' | 'data'>;
 
-let address = '', asked: string | null = null, touch: boolean | undefined;
-/** Whether this tier draws the meadow blade by blade near the eye, and leaves by the leaf on the trees there (render/sward). A smaller card keeps the painted
- *  patches and twigs until this fits it too, and so does a phone or a tablet, whose browser closes a page that holds too much: this holds some 45 MB. `?grass=thick` has it on every tier, `?grass=plain` on none. */
+let address = '', asked: string | null = null;
+/** Whether this tier draws the meadow blade by blade near the eye, and leaves by the leaf on the trees there (render/sward). The low
+ *  tier keeps the painted patches and twigs. `?grass=thick` has it on every tier, `?grass=small` as a phone would, `?grass=plain` on none. */
 export function thickOn(tier: Tier) {
   const search = globalThis.location?.search ?? '';
   if (search !== address) { address = search; asked = new URLSearchParams(search).get('grass'); }
   const told = (globalThis as { __thickGrass?: boolean }).__thickGrass;
-  if (asked === 'thick' || told === true) return true;
-  return asked !== 'plain' && told !== false && tier === 'high' && !(touch ??= globalThis.matchMedia?.('(pointer: coarse)')?.matches ?? false);
+  if (asked === 'thick' || asked === 'small' || told === true) return true;
+  return asked !== 'plain' && told !== false && tier !== 'low' && !firstTime.barred;
 }
 
 export const crowns = {
   /** Someone draws them (SwardView.tsx). */
   on: false,
+  /** The world has been seen and has all it needs: what they are made of may be made. On a first visit it would hold up the first picture. */
+  due: false,
   /** Nothing until the first shape has twigs: a tier that draws none pays nothing. */
   twigs: null as Uint32Array<ArrayBuffer> | null, told: 0, version: 0,
   data, count: 0,
