@@ -8,6 +8,11 @@ export const DENIED = {
   // An element, and the binding, before the level it comes at.
   'element-shut': 'deny.elementShut',
   'bind-shut': 'deny.bindShut',
+  // Bind, where no thread starts (player/snare.ts): too healthy, one that never binds, a full squad, nobody there.
+  'bind-strong': 'deny.bindStrong',
+  'bind-never': 'deny.bindNever',
+  'bind-full': 'deny.bindFull',
+  'bind-none': 'deny.bindNone',
   // No key is named: Mara's Forge opens from G on a keyboard and Talk on touch.
   'no-block': 'deny.noBlock',
   'no-block-forge': 'deny.noBlockForge',
@@ -42,12 +47,16 @@ export const DENIED = {
   'no-potion': 'deny.noPotion',
   // The talk verb (input/talk.ts) with no villager and no chest in reach.
   'no-talk': 'deny.noTalk',
+  // Somebody is, in the first fight, which waits for no chat; and a Hearth that went out, with the fight still on.
+  'talk-later': 'deny.talkLater',
+  'fire-later': 'deny.fireLater',
 } as const;
 export type DenyKind = keyof typeof DENIED;
 
-/** `ctx`: the name of the block the line is about, or the level the thing comes at. */
+/** `ctx`: the name of the block the line is about, the level the thing comes at, or how many a full squad is. */
 export function deniedReason(kind: DenyKind, ctx: string | number = ''): string {
   if (kind === 'element-shut' || kind === 'bind-shut') return t(DENIED[kind], { level: ctx });
+  if (kind === 'bind-full') return t(DENIED[kind], { n: ctx });
   if (kind === 'no-block' || kind === 'no-block-forge') return t(DENIED[kind], { item: ctx || t('deny.block') });
   return t(DENIED[kind]);
 }

@@ -76,6 +76,8 @@ interface Body extends Marks {
   gripped?: boolean;
   /** This browser's player has struck it, so its spoils are theirs too, whoever ends it (night/bloodPay.ts). */
   fought?: boolean;
+  /** Since when it is weak enough to be bound, world (game/allegiance.ts). */
+  ripeAt?: number;
   /** Held in Everfrost's ice until then, world (game/frost.js). */
   frozenUntil?: number;
   /** Its ice broke with it inside: the shards are the body. */

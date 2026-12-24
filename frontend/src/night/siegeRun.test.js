@@ -1,6 +1,7 @@
 import { afterEach, describe, it, expect, vi } from 'vitest';
 import { useGameStore } from '../store/useGameStore.jsx';
-import { createSiegeDirector, startSiegeDirector, PLACE_PER_TICK, CLEAR_OF_PLAYER_M } from './siegeRun.js';
+import { createSiegeDirector, startSiegeDirector, PLACE_PER_TICK, CLEAR_OF_PLAYER_M, LURED_MS } from './siegeRun.js';
+import { asByDay } from './encounters.ts';
 import { NIGHTS, FIRST_WAVE_S, PRESS, ROUT, fierceness, nextPress, toughness, standOff, STAND_DEPTH_M } from './siegeDirector.js';
 import { LEND_WAVE } from './hearthLend.js';
 import { MOB_TYPES } from '../game/mobTypes.js';
@@ -24,7 +25,7 @@ const bearingFrom = (c, p) => deg(Math.atan2(p.x - c.x, -(p.z - c.z)));
 const apart = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const HOME = { x: 0, z: 0 };
 
-function world({ night = 1, refuse = () => false, landScore = () => 3, day = [], players = [{ x: 0, z: 0 }], worldBlocks = new Map(), flameDrain, seed = 42, health = null } = {}) {
+function world({ night = 1, away, refuse = () => false, landScore = () => 3, day = [], players = [{ x: 0, z: 0 }], worldBlocks = new Map(), flameDrain, seed = 42, health = null } = {}) {
   let roll = 7;
   const state = { nightCount: night, isDay: false, gameTime: HALF_CYCLE_UNITS, worldSeed: seed, siege: null, hearthLit: true, hearthFlame: 1, lanterns: [],
     worldBlocks, notes: [], addNotification: (m) => state.notes.push(m), rushes: 0, startDawnRush: () => { state.rushes += 1; } };
@@ -46,6 +47,7 @@ function world({ night = 1, refuse = () => false, landScore = () => 3, day = [],
       return e;
     },
     players: () => players,
+    away,
     worst: () => health?.now ?? 1,
     now: () => t,
     rng: () => (roll = (roll * 48271) % 2147483647) / 2147483647,
@@ -258,6 +260,43 @@ describe('what each one is after', () => {
   });
 });
 
+describe('a light that is not the Hearth', () => {
+  it('draws the fire\'s marchers off, holds each of them for a while, and then they go on to the fire; with no fire left, after the players', () => {
+    for (const hearthFlame of [1, 0]) {
+      const w = world({ players: [{ x: 24, z: 0 }] });
+      Object.assign(w.state, { hearthFlame, lanterns: [{ x: 23, y: 50, z: 3 }] });
+      w.run(FIRST_WAVE_S);
+      const e = w.foes().find((m) => !m.hunts);
+      expect([e.marchX, e.marchZ], 'the lantern did not draw it').toEqual([23.5, 3.5]);
+      Object.assign(e.position, { x: 24, z: 4 });
+      w.run(LURED_MS / 1000 - 1);
+      expect([e.marchX, e.marchZ]).toEqual([23.5, 3.5]);
+      w.run(3);
+      if (hearthFlame) expect([e.marchX, e.marchZ, !!e.hunts], 'one lantern kept the fire safe all night').toEqual([...onItsWay(e), false]);
+      else expect(e.hunts).toBe(true);
+    }
+  });
+});
+
+describe('a night that can come for nobody', () => {
+  it('waits for whoever is out at sea or up in the Rift, and begins where it stood once they are back', () => {
+    const at = { x: 150, z: 0 }, w = world({ players: [at], away: (p) => p.x > 100 });
+    w.run(120);
+    expect([w.foes(), w.state.siege.wave], 'it came for them all the same').toEqual([[], 0]);
+    at.x = 0;
+    w.run(1);
+    expect(w.foes().length, 'all that had waited came at once').toBeLessThanOrEqual(PLACE_PER_TICK);
+    w.run(4);
+    expect([w.state.siege.wave, w.foes().length > 0]).toEqual([1, true]);
+  });
+
+  it('comes for the friends who are ashore, and for nobody\'s ship', () => {
+    const sea = { x: 200, z: 0 }, shore = { x: 0, z: 0 }, w = world({ players: [sea, shore], away: (p) => p === sea }).run(40);
+    expect(w.foes().length).toBeGreaterThan(5);
+    for (const e of w.foes()) expect(apart(e.position, sea)).toBeGreaterThan(100);
+  });
+});
+
 describe('each wave answers what the last one cost', () => {
   const husks = (w) => w.foes().filter((e) => e.type === 'zombie' && !e.elite);
   const lastOf = (w) => husks(w).filter((e) => e.siegeWave === Math.max(...husks(w).map((q) => q.siegeWave)));
@@ -397,6 +436,17 @@ describe('a rise at a light', () => {
 });
 
 describe('the end of a night', () => {
+  it('what is left of it is worth by day what its kind is, hurt as much as it was', () => {
+    const w = world({ night: 8 }).run(8), [e] = w.standing();
+    e.health = e.maxHealth / 2;
+    expect(e.maxHealth, 'SETUP').toBeGreaterThan(MOB_TYPES[e.type].health * 3);
+    asByDay(w.mobs);
+    expect(e.maxHealth, 'the night is not over').toBeGreaterThan(MOB_TYPES[e.type].health * 3);
+    w.director.dawn();
+    asByDay(w.mobs);
+    expect([e.maxHealth, e.health, e.damage]).toEqual([MOB_TYPES[e.type].health, MOB_TYPES[e.type].health / 2, MOB_TYPES[e.type].damage]);
+  });
+
   it('dawn lets the marchers go, a load that dropped the siege does too, and the next night has its room', () => {
     const w = world().run(FIRST_WAVE_S);
     const marchers = w.foes();
@@ -445,6 +495,15 @@ describe('a night cut off by a reload', () => {
       expect(roll([...before, ...dead(b), ...dead(c)]), `night ${night}`).toEqual(roll(whole.foes()));
       expect(c.lends, 'the Hearth lent twice').toEqual([]);
     }
+  });
+
+  it('one that was bound comes no more', () => {
+    const w = world().run(6), [e] = w.standing(), before = w.standing().length;
+    w.director.bound(e.id);
+    w.mobs.splice(w.mobs.indexOf(e), 1);
+    expect(w.state.siege.alive).toBe(before - 1);
+    const b = again(w).run(6);
+    expect(b.standing()).toHaveLength(before - 1);
   });
 
   it('waits at the title for its player, whom nothing hurts there nor in the first five seconds of play', () => {

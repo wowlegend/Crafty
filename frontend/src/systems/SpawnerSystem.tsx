@@ -3,7 +3,7 @@ import type { Mob } from '../ecs/entity.ts';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useGameStore } from '../store/useGameStore';
 import { playerPoint } from '../game/playerPoint.ts';
-import { ecs, mobsQuery, alliesQuery } from '../ecs/world.ts';
+import { ecs, mobsQuery } from '../ecs/world.ts';
 import { sweepExpiredCorpses } from './corpseSweep.ts';
 import { countHunters, fightSize } from '../audio/musicScene.js';
 import { HUB_NPCS, makeNpcEntity } from '../world/npcSpawn.ts';
@@ -53,7 +53,6 @@ export const SpawnerSystem = () => {
     getState: () => useGameStore.getState(),
     add: (e) => ecs.add(e),
     liveCount: () => countLiving(mobsQuery.entities),
-    liveTypes: () => [...mobsQuery.entities, ...alliesQuery.entities].map((e) => e.type),
     player: () => playerPoint(camera.position),
     rng: simStream('spawn-roll'),
     idBase: () => me().id * MOB_IDS_EACH,
@@ -173,6 +172,7 @@ export const SpawnerSystem = () => {
         }
       }
 
+      store.legendWalk?.(here);
       turnAwayFromCalm(mobsQuery.entities, store);
 
       const maxDistance = 100;

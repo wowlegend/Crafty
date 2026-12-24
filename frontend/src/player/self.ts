@@ -17,7 +17,7 @@ import type { travelPlayer } from '../travel/playerTravel.ts';
 import type { Flat, Point } from '../types/place.ts';
 import type { Sees } from './probe.ts';
 import { makeTransformState } from '../game/beastTransform.ts';
-import { makeSoulbindState, makeFuseState } from '../game/soulbind.ts';
+import { makeSoulbindState } from '../game/soulbind.ts';
 import { Wedge } from '../game/grounding.ts';
 import { makeStuckWatch } from '../game/stuckInRock.ts';
 import { makeKick } from '../game/cameraKick.ts';
@@ -97,8 +97,9 @@ export function makeSelf(rapier: typeof Rapier, world: Rapier.World, camera: Per
     pendingForm: null as CapsuleSize | null,
     roarPaid: 0,
     soulbind: makeSoulbindState(),
-    fuse: makeFuseState(),
     prevSnare: false,
+    /** When a press was last told that the squad is full, seconds of the play clock. */
+    fullSaidAt: -Infinity,
     mirroredAt: 0,
 
     /** Where the blow found them that killed them: the body has come down since. */

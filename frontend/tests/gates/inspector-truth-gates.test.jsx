@@ -84,7 +84,7 @@ describe('an item that is not gear says what it is for', () => {
     ['coal', 'A block to build with, and a price Mara\'s Forge takes.'],
     ['cobblestone', 'A block to build with.'],
     ['chest', 'A storage chest: place it and keep items in it.'],
-    ['lantern', 'A light: place it, and nothing wild spawns within 16 m of it at night.'],
+    ['lantern', 'A light: nothing wild spawns within 16 m of it, and at night it holds up those who come for the Hearth.'],
     ['Health Potion', 'Heals 30 health.'],
     ['Star Fragment', 'Gives 100 XP.'],
   ];

@@ -29,7 +29,6 @@ function world({ hearthLit = true, isDay = true, nightCount = 0, rng = () => 0.5
     getState: () => state,
     add: (e) => added.push(e),
     liveCount: () => added.filter((e) => e.health > 0).length,
-    liveTypes: () => added.map((e) => e.type),
     player: () => ({ x: 0, z: 0 }),
     now: () => t,
     rng,

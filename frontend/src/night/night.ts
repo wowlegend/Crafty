@@ -112,6 +112,7 @@ export function installNight() {
     },
     drop: (at) => dropCrate(at),
     crate: () => cratesQuery.first?.position ?? null,
+    owe: (crate) => useGameStore.setState((s) => { const { first: _had, ...rest } = s.crates; return { crates: crate ? { ...rest, first: true } : rest }; }),
     reveal: ({ position: { x, y, z } }) => {
       const s = useGameStore.getState();
       show('quake', 1100, { x, y: y + 0.15, z, r: 7, color: '#7FBF5A', seed: 0.7, told: true });

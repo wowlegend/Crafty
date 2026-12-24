@@ -6,10 +6,12 @@ import { ecs, mobsQuery } from '../ecs/world.ts';
 import type { EntityId, Mob } from '../ecs/entity.ts';
 import type { Point, Triple } from '../types/place.ts';
 import { GameMethods, type DamageKind, type DamageSource } from '../GameMethods.ts';
-import { convertMobToAlly } from '../game/allegiance.ts';
+import { convertMobToAlly, snareTakes, sparing } from '../game/allegiance.ts';
+import { readSnareState } from '../game/snareChannel.ts';
 import { canPlayerDamage, damageableInCone, nearestDamageable } from '../combat/targeting.ts';
 import { isPlayerSource, isDirectPlayerHit, isPlayersBlow, attributionSource } from '../combat/damageSource.ts';
 import { sparkFor, hitKnockback } from '../game/mobHitFx.ts';
+import { EVENTS, emit } from '../game/eventBus.ts';
 import { emitMobKill } from '../game/mobKillBus.ts';
 import { killXP } from '../game/killReward.ts';
 import { killCoins } from '../game/killCoins.ts';
@@ -94,6 +96,13 @@ export const CombatSystem = () => {
         type = 'iceball';
         throwShards(entity.position, entity.maxHealth || 60);
       } else if (isPlayerSource(source)) damage = riposteDamage(damage, entity, worldNow());
+
+      // Whoever can bind is not robbed of the catch, by a good sword, the squad or a fire that burns on (game/allegiance.ts).
+      if (useGameStore.getState().binds > 0 && !entity.dyingUntil && (source === 'ally' || isPlayerSource(source))) {
+        const left = sparing(entity, damage, source !== 'ally' && !seeps, worldNow(), readSnareState().targetId);
+        if (left <= 0 && damage > 0) return entity;
+        damage = left;
+      }
 
       // Phase 9 / S1-D-M1: Visceral Hitstop (micro-freeze for game feel).
       // Was a MAIN-THREAD BUSY-WAIT (a spin loop on the wall clock) that froze
@@ -186,6 +195,7 @@ export const CombatSystem = () => {
         entity.health = Math.max(1, entity.health - damage);
         net.hit?.(entity, damage, type, source, seeps);
       } else entity.health -= damage;
+      if (snareTakes(entity)) entity.ripeAt ??= worldNow();
       const wall = performance.now();
       if (!seeps) entity.lastHit = wall;
       const cry = entity.dyingUntil || !isPlayersBlow(source) && entity.health > 0 ? null : painVoice(entity, wall);
@@ -226,7 +236,7 @@ export const CombatSystem = () => {
       const entity = mobsQuery.entities.find(e => e.id === id);
       if (!entity || entity.health <= 0) return null;
       const ally = convertMobToAlly(ecs, entity);
-      if (ally) net.taken?.(ally);
+      if (ally) { net.taken?.(ally); emit(EVENTS.mobBound, ally.id); }
       return ally;
     };
 
