@@ -1,0 +1,65 @@
+NO   locator.click: Timeout 90000ms exceeded.
+Call log:
+  - waiting for locator('[data-testid="title-worlds"]').first()
+    - locator resolved to <button type="button" class="title-line" data-testid="title-worlds">…</button>
+  - attempting click action
+    2 × waiting for element to be visible, enabled and stable
+      - element is not stable
+    - retrying click action
+    - waiting 20ms
+    2 × waiting for element to be visible, enabled and stable
+      - element is not stable
+    - retrying click action
+      - waiting 100ms
+    168 × waiting for element to be visible, enabled and stable
+        - element is visible, enabled and stable
+        - scrolling into view if needed
+        - done scrolling
+        - <div aria-modal="true" role="alertdialog" data-testid="no-card" aria-label="Crafty needs a newer browser" class="standstill standstill-solid standstill-first">…</div> intercepts pointer events
+      - retrying click action
+        - waiting 500ms
+
+locator.click: Timeout 90000ms exceeded.
+Call log:
+  - waiting for getByTestId('title-friends')
+    - locator resolved to <button type="button" class="title-line" data-testid="title-friends">…</button>
+  - attempting click action
+    - waiting for element to be visible, enabled and stable
+    - element is not stable
+  - retrying click action
+    - waiting for element to be visible, enabled and stable
+    - element is visible, enabled and stable
+    - scrolling into view if needed
+    - done scrolling
+    - <div aria-modal="true" role="alertdialog" data-testid="no-card" aria-label="Crafty needs a newer browser" class="standstill standstill-solid standstill-first">…</div> intercepts pointer events
+  - retrying click action
+    - waiting 20ms
+    2 × waiting for element to be visible, enabled and stable
+      - element is visible, enabled and stable
+      - scrolling into view if needed
+      - done scrolling
+      - <div aria-modal="true" role="alertdialog" data-testid="no-card" aria-label="Crafty needs a newer browser" class="standstill standstill-solid standstill-first">…</div> intercepts pointer events
+    - retrying click action
+      - waiting 100ms
+    166 × waiting for element to be visible, enabled and stable
+        - element is visible, enabled and stable
+        - scrolling into view if needed
+        - done scrolling
+        - <div aria-modal="true" role="alertdialog" data-testid="no-card" aria-label="Crafty needs a newer browser" class="standstill standstill-solid standstill-first">…</div> intercepts pointer events
+      - retrying click action
+        - waiting 500ms
+ Crafty needs a newer browser
+
+It is drawn with WebGPU, and this browser offers none here. The newest Chrome, Edge, Safari or Firefox has it, on phones, tablets and computers of the last few years.
+
+Try again
+Crafty
+
+Keep the last fire. Mend the great ring.
+
+Start adventure
+Play with friends
+Worlds
+Settings
+Waking the world
+中文
