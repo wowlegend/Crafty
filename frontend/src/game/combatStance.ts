@@ -11,13 +11,14 @@
 // velocity, whatever key produced it. The retreat cap sits MIN_CLOSING_RATE under the SLOWEST pursuer, so every
 // pursuer closes on any retreat; the strafe and advance caps sit STRAFE_MARGIN over the FASTEST, the footwork
 // pace of a fight: it out-circles any chaser's turn and cannot outrun one, because circling adds nothing to the
-// radial escape. A slower pursuer added later reds tests/gates/stance-roster-gates.test.js rather than turning the
+// radial escape. A slower pursuer added later reds combatStance.test.js rather than turning the
 // backpedal into a crawl; at load the stance never refuses, because this module is on App's import chain and a throw
 // here boots the game to a blank page.
 import type { Mob } from '../ecs/entity.ts';
 import type { Flat, Point } from '../types/place.ts';
 import { MOB_TYPES, type MobType } from './mobTypes.ts';
 import { archetypeFor } from './mobArchetypes.ts';
+import { kindOf } from './mobMoves.ts';
 import { BASE_MOVE_SPEED } from './locomotion.ts';
 import { CLIMBERS } from './localPath.ts';
 import { LEAP_RANGE, mobSensePoint } from './mobSenses.ts';
@@ -44,12 +45,8 @@ export const NON_PURSUERS: Readonly<Record<string, string>> = Object.freeze({
 });
 
 type Roster = Readonly<Record<string, Pick<MobType, 'speed' | 'passive'>>>;
-/** How fast each kind closes for good, times its own speed: what the caps are measured by. Its rushes are faster, and are
- *  game/mobMoves.ts's. */
-const CHASE: Readonly<Record<string, number>> = Object.freeze({ spider: 2, moss_brute: 4.5 });
-const CHASE_USUAL = 1.5;
-/** What closes on a still player, m/s. */
-export const pursuitSpeed = (type: string, roster: Roster = MOB_TYPES) => roster[type].speed * (CHASE[type] ?? CHASE_USUAL);
+/** What closes on a still player, m/s: its walk near them. Further off it runs, and its rushes are faster. */
+export const pursuitSpeed = (type: string, roster: Roster = MOB_TYPES) => roster[type].speed * kindOf(type).near;
 
 /** Every hostile (not passive) that is not a named non-pursuer. */
 export function pursuers(roster: Roster = MOB_TYPES): string[] {

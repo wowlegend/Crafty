@@ -1,6 +1,6 @@
 // combatStance.test.js — the combat stance's numbers and decisions, as pure properties.
 // Plan: docs/superpowers/plans/2026-10-27-crafty-combat-stance.md (Tasks 2-4). What the REAL worker does with the
-// same roster is measured in tests/gates/stance-pursuit-gates.test.js.
+// same roster is measured in game/mobBrain.test.js.
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { tickWorldClock, isWorldFrozen } from './worldClock.js';
 import { useGameStore } from '../store/useGameStore';
@@ -424,7 +424,7 @@ describe('stanceFrame / stanceWalk — the controller\'s seam', () => {
 // pursuit speed every frame, while the real AI worker caps a tick at 0.25 s (AIWorkerSystem.jsx), so above 250 ms
 // frames a husk covers speed x 0.25 / dt per second and above 375 ms a 3.0 m/s husk cannot close on a 2.0 backpedal at
 // all; and its aim is refreshed at 15 Hz on octile A* cell centres, which lowers its closing speed further. The mob's
-// side is tests/gates/stance-pursuit-gates.test.js (the real worker). NOR THE KCC: the body steps by the applied
+// side is game/mobBrain.test.js. NOR THE KCC: the body steps by the applied
 // velocity unobstructed, and the character controller's slide along a wall can raise a step's away part (unmeasured),
 // so the bound is on the velocity FED to the KCC, not on the movement it returns.
 describe('the F1 bound on the player\'s own step, at every frame interval', () => {

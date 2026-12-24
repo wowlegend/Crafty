@@ -61,16 +61,16 @@ describe('every kind fights', () => {
     expect(Math.min(...waits)).toBeGreaterThanOrEqual(0.25);
   });
 
-  it('a player who walks backward in the fighting stance is still caught, by every one that hunts', () => {
-    const got = pursuers().map((type) => {
+  it('a player who walks backward in the fighting stance is still caught, by every one that hunts and from however far off', () => {
+    const got = pursuers().flatMap((type) => [4.4, 5.2, 7].map((gap) => {
       const at = { x: 0, y: EYE, z: 0 };
-      const m = mob(type, 7, 0);
+      const m = mob(type, gap, 0);
       const blows = fight([m], { seconds: 14, at, player: () => {
         const d = off(m, at) || 1; at.x -= ((m.position.x - at.x) / d) * STANCE_CAPS.retreat * DT; at.z -= ((m.position.z - at.z) / d) * STANCE_CAPS.retreat * DT;
       } });
-      return [type, blows.some((b) => b.damage > 0)];
-    });
-    expect(got.length).toBeGreaterThan(5);
+      return [`${type} from ${gap} m`, blows.some((b) => b.damage > 0)];
+    }));
+    expect(got.length).toBeGreaterThan(15);
     expect(got.filter(([, hit]) => !hit)).toEqual([]);
   });
 });
