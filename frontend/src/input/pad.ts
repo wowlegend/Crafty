@@ -1,6 +1,7 @@
 // The controller's pictures: which button does what a key does, and how each maker draws it. Every hint in the game is a <Key>
 // (ui/primitives/Key.tsx), so a button that moves is one line here.
 import { useSyncExternalStore } from 'react';
+import { callKeys } from '../i18n/i18n.ts';
 
 export type PadButton = 'south' | 'east' | 'west' | 'north' | 'l1' | 'r1' | 'l2' | 'r2' | 'l3' | 'r3' | 'up' | 'down' | 'left' | 'right' | 'start' | 'select' | 'lstick' | 'rstick';
 export type PadMaker = 'xbox' | 'playstation' | 'nintendo';
@@ -49,6 +50,6 @@ export const makerOf = (id: string): PadMaker => (/054c|playstation|dualsense|du
  *  controller each frame says so here on its first press, and says null on the next key, click or touch. */
 let held: PadMaker | null = null;
 const heard = new Set<() => void>();
-export const setPadHeld = (maker: PadMaker | null) => { if (maker === held) return; held = maker; document.documentElement.toggleAttribute('data-pad-held', maker !== null); for (const tell of heard) tell(); };
+export const setPadHeld = (maker: PadMaker | null) => { if (maker === held) return; held = maker; document.documentElement.toggleAttribute('data-pad-held', maker !== null); callKeys(keyName); for (const tell of heard) tell(); };
 export const padHeld = () => held;
 export const usePad = () => useSyncExternalStore((tell) => { heard.add(tell); return () => { heard.delete(tell); }; }, padHeld, () => null);

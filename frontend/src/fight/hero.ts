@@ -62,6 +62,8 @@ export class Hero {
   feet = false;
   /** What the body is about while its feet are not on the ground to fight: 'swim', 'hang', 'climb', 'ride', or nothing. */
   doing = '';
+  /** Deep water has the body, or its mount's. */
+  afloat = false;
   /** The height of the water it swims in where that is no open sea: a flooded room's. */
   pool: number | null = null;
   grounded = true;
@@ -112,12 +114,14 @@ export class Hero {
   /** The way the body faces for whoever watches it, as a camera's yaw: at whom it fights, from behind; else where its player looks. */
   facing(look: number) { return this.ready && this.behind ? wrap(this.me.yaw - Math.PI) : look; }
 
-  guard(on: boolean) {
+  /** `fresh`: it is pressed now, and no key that was down already and says so again: a pause would else make a parry of any guard. */
+  guard(on: boolean, fresh = true) {
     this.guardDown = on;
     if (on === this.guardHeld) return;
     this.guardHeld = on;
     if (!on) return;
-    this.busy = this.guardAsked = this.fought = this.clock;
+    this.busy = this.fought = this.clock;
+    this.guardAsked = fresh ? this.clock : -1e9;
     if (this.me.move?.clip === 'parry') this.me.move = null; // raised anew for the next of them
   }
   /** Nobody is at the controls for a while, in a film or behind a page: the guard waits. */

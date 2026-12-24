@@ -1,4 +1,4 @@
-// The flask under a thumb: there while the player is hurt and has one to drink (game/flasks.ts), over the full fire's own place.
+// The flask under a thumb: there while the player is hurt, in their own shape, and has one to drink (game/flasks.ts), over the full fire's own place.
 import { useShallow } from 'zustand/react/shallow';
 import '../../theme/fightPad.css';
 import { POTION } from '../../game/flasks.ts';
@@ -10,7 +10,7 @@ import { THUMB_CLUSTER } from '../thumbCluster.ts';
 
 export function DrinkPad({ live }: { live: boolean }) {
   const t = useT();
-  const { n, hurt, low } = useGameStore(useShallow((s) => ({ n: s.flasks + (s.inventory?.blocks?.[POTION] ?? 0), hurt: s.playerHealth < s.maxHealth * 0.8 || s.drinkingUntil > 0, low: s.playerHealth < s.maxHealth * 0.45 })));
+  const { n, hurt, low } = useGameStore(useShallow((s) => ({ n: s.flasks + (s.inventory?.blocks?.[POTION] ?? 0), hurt: !s.beastFormActive && (s.playerHealth < s.maxHealth * 0.8 || s.drinkingUntil > 0), low: s.playerHealth < s.maxHealth * 0.45 })));
   if (!live || !hurt || n < 1) return null;
   return (
     <>

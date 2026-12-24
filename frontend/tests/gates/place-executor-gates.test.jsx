@@ -150,7 +150,10 @@ describe('placeAtHit pays and records only the cells the worker filled, and neve
   it('a wall run past the world\'s top places, pays and records only the cells inside it', async () => {
     useGameStore.setState({ selectedBlock: 'stone', buildingMode: 'wall', buildSize: 6 });
     withBlocks({ stone: 10 });
+    let counted = 0;
+    useGameStore.setState({ onBlockPlace: (n) => { counted += n; } });
     expect(await placeAtHit(nearTopSideHit(), emptyWorld()), 'the wall did not stop at the world\'s top').toBe(3);
+    expect(counted, 'blocks the Journal counted').toBe(3);
     expect(S().inventory.blocks.stone, 'the cells above the world were paid for').toBe(7);
     expect(sentCells().map((c) => c.y), 'a cell above the world reached the worker').toEqual([253, 254, 255]);
     expect([...S().worldBlocks.keys()].sort(), 'a cell above the world was recorded').toEqual(['10_253_10', '10_254_10', '10_255_10']);

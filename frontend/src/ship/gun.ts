@@ -127,7 +127,8 @@ function fly(b: Ball, dt: number) {
   b.left -= dt;
   const ground = surfaceBlockAt(b.at.x, b.at.z).groundY as number, face = seaFaceAt(b.at.x, b.at.z);
   const wet = b.at.y < face && ground < face;
-  if (b.left <= 0 || wet || b.at.y < ground + 0.4 || struck(b.at)) land(b, wet);
+  // The giant stops a ball with its shell, and claw, buds and eyes feel one as a spell: under a weight of 1 no other place is asked (missions/missions.ts).
+  if (b.left <= 0 || wet || b.at.y < ground + 0.4 || struck(b.at) || GameMethods.mission?.struckBySpell(b.at, 0.99)) land(b, wet);
 }
 function struck(p: Vec) {
   for (const e of mobsQuery.entities) {

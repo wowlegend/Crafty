@@ -166,8 +166,8 @@ export function placeAtHit(h: Pick<BuildRayHit, 'hitPoint' | 'normal' | 'directi
             useGameStore.setState({ chests: newChests });
         }
 
-        // One count per place verb, for the Master Builder achievement (the callback is registered by the quest log).
-        s.onBlockPlace?.();
+        // The Journal counts blocks, and a wall put up in one press is all of its own.
+        s.onBlockPlace?.(filled.length);
         return filled.length;
     }
 }
