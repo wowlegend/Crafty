@@ -27,7 +27,7 @@ export interface StoryFields {
   addNotification: AddNotification | null;
   onSpellCast: Published<() => void>;
   onSpellHit: Published<() => void>;
-  onBlockPlace: Published<() => void>;
+  onBlockPlace: Published<(blocks: number) => void>;
   onBlockBreak: Published<() => void>;
   onChestOpen: Published<() => void>;
   onPlayerDeath: Published<() => void>;
