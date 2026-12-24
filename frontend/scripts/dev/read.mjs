@@ -15,6 +15,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { tryGit, wholeHistory } from '../ci/_gh.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const READS = join(ROOT, 'memory/reads');
@@ -83,10 +84,23 @@ export function lastRead() {
   return reads.sort((a, b) => (a.at < b.at ? 1 : -1))[0];
 }
 
+const onMain = (sha) => tryGit('merge-base', '--is-ancestor', sha, 'origin/main') !== null;
+/** Where main stood at the last read. Should main's commits get new ids one day, it is the newest that holds the same files. */
+function readTo() {
+  const { to, tree } = lastRead();
+  const find = () => (onMain(to) ? to : git('log', '--format=%T %H', 'origin/main').split('\n').find((l) => l.startsWith(tree))?.split(' ')[1]);
+  let sha = find();
+  if (!sha) {
+    wholeHistory('main');
+    sha = find();
+  }
+  if (!sha) throw new Error(`main holds neither the commit of the last read, ${to}, nor its files`);
+  return sha;
+}
+
 /** What landed since, for `npm run orient`: { from, to, landings, lines, readers }. */
-export function unread(to = 'origin/main') {
-  const from = lastRead().to;
-  try { git('cat-file', '-e', `${from}^{commit}`); } catch { git('fetch', '--quiet', 'origin', 'main'); }
+export function unread() {
+  const from = readTo(), to = 'origin/main';
   const files = changed(git('-c', 'diff.renameLimit=8000', 'diff', '-M40%', '--numstat', '--diff-filter=ACMR', from, to, '--', ...COUNTS));
   const landings = new Set(git('log', '--format=%s', `${from}..${to}`).split('\n').map((s) => /^Land (#\d+)/.exec(s)?.[1]).filter(Boolean));
   return { from, to: git('rev-parse', to), landings: landings.size, lines: files.reduce((n, f) => n + f.added, 0), readers: readers(files) };
@@ -98,9 +112,9 @@ if (import.meta.main) {
   const now = unread();
   if (flag === '--done') {
     const said = JSON.parse(readFileSync(resolve(arg), 'utf8')), at = new Date().toISOString();
-    const to = git('rev-parse', said.to ?? now.to);
+    const to = git('rev-parse', said.to ?? now.to), tree = git('rev-parse', `${to}^{tree}`);
     const file = join(READS, `${at.slice(0, 10)}-${to.slice(0, 8)}.json`);
-    writeFileSync(file, `${JSON.stringify({ ...said, from: now.from, to, at }, null, 2)}\n`);
+    writeFileSync(file, `${JSON.stringify({ ...said, from: now.from, to, tree, at }, null, 2)}\n`);
     console.log(`wrote ${file.slice(ROOT.length + 1)}: commit it with the fixes`);
   } else {
     console.log(`not read yet: ${now.lines} new lines of ${now.landings} landings, ${now.from.slice(0, 10)}..${now.to.slice(0, 10)}`);

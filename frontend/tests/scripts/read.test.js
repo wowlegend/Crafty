@@ -1,4 +1,9 @@
+import { spawnSync } from 'node:child_process';
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { fixtureGit, isolatedGitEnv } from './_isolatedGit.js';
 import { changed, readers } from '../../scripts/dev/read.mjs';
 import { brought, said } from '../../scripts/ci/known-faults.mjs';
 
@@ -27,6 +32,32 @@ describe('what nobody has read yet', () => {
     expect(Math.max(...all.map((r) => r.lines))).toBeLessThanOrEqual(4500);
     expect(all.map((r) => r.name)).toEqual(['friends+player-and-input', 'picture-1', 'picture-2', 'picture-3', 'landing']);
   });
+});
+
+it('is counted in a clone of the last few commits too, and after main got new ids', () => {
+  const top = mkdtempSync(join(tmpdir(), 'read-')), all = join(top, 'all');
+  const git = (...a) => fixtureGit(all, '-c', 'user.name=t', '-c', 'user.email=t@example.com', ...a);
+  const land = (n) => { writeFileSync(join(all, 'frontend/src/a.ts'), Array.from({ length: n }, (_, i) => `const n${i} = ${i};\n`).join('')); git('add', '.'); git('commit', '-qm', `Land #${n}: x`); };
+  try {
+    for (const dir of ['frontend/src', 'frontend/scripts/dev', 'frontend/scripts/ci', 'memory/reads']) mkdirSync(join(all, dir), { recursive: true });
+    for (const f of ['dev/read.mjs', 'ci/_gh.mjs']) copyFileSync(resolve(import.meta.dirname, '../../scripts', f), join(all, 'frontend/scripts', f));
+    git('init', '-q', '-b', 'main');
+    land(1);
+    const read = (to) => { writeFileSync(join(all, 'memory/reads/one.json'), JSON.stringify({ to, tree: git('rev-parse', 'HEAD^{tree}'), at: '2026-12-24T01:01:00.000Z' })); };
+    const run = (name) => {
+      fixtureGit(top, 'clone', '-q', '--depth', '4', `file://${all}`, name);
+      return spawnSync(process.execPath, ['frontend/scripts/dev/read.mjs'], { cwd: join(top, name), env: isolatedGitEnv(), encoding: 'utf8' });
+    };
+    read(git('rev-parse', 'HEAD'));
+    for (let n = 2; n < 12; n++) land(n);
+    expect(run('few').stdout).toMatch(/^not read yet: 10 new lines of 10 landings/);
+    // The record of a commit that main no longer has: its files say which it is.
+    writeFileSync(join(all, 'memory/reads/one.json'), git('show', 'HEAD:memory/reads/one.json').replace(/"to":"\w+"/, `"to":"${'1'.repeat(40)}"`));
+    land(12);
+    expect(run('renamed').stdout).toMatch(/^not read yet: 11 new lines of 11 landings/);
+  } finally {
+    rmSync(top, { recursive: true, force: true });
+  }
 });
 
 it('a serious known fault is named, a small one counted, and no answer is not called good', () => {
