@@ -1,0 +1,13 @@
+ok   title (24 s played in 8 s) {} {"steps":737}
+       28s the opening film was not ready in time
+ok   first fight (29 s played in 24 s) {"weapon":"Reaver","dug":0} {"steps":869,"swings":24,"casts":5,"dodges":2,"roars":1,"jumps":1,"metres":140}
+ok   first errand (65 s played in 2 s) {"level":4,"coins":63,"at":"12","left":16} {"steps":161,"metres":30}
+       128s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (7 s played in 2 s) {"stone":15,"bought":"goods:chest","weapon":"Reaver"} {"steps":199,"metres":31}
+ok   works (22 s played in 6 s) {"tree":"oak","chops":4,"wood":3,"dug":13,"built":5,"broken":5} {"steps":667,"metres":30}
+ok   watchtower (24 s played in 7 s) {"metres":169,"steps":480,"health":245} {"steps":740,"jumps":1,"metres":217}
+ok   powers (1322 s played in 34 s) {"casts":3,"lit":2,"blows":1,"grown":1,"greats":0,"burst":2,"felled":1} {"steps":3704,"casts":3,"jumps":27,"falls":1,"metres":218}
+       1520s put away for 20 minutes in a fight, and all stood as it was left
+       1537s fell: {"at":[-15.8,53,2.5],"health":"0/245","alive":false,"level":4,"coins":67,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 1 m","zombie 2.9 m","zombie 17.5 m"],"panel":[]}
+
+robot (keys, dice 1): 7 of 7 legs, 25 min of play in 1.4 min
