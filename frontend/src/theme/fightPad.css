@@ -35,4 +35,4 @@
 @keyframes fp-burn { 50% { box-shadow: inset 0 0 0 2px #FFD9AE, 0 0 50px rgb(var(--ui-ember)); } }
 @keyframes fp-full { from { transform: scale(1.35); } }
 @keyframes fp-call { to { transform: scale(1.07); } }
-@media (prefers-reduced-motion: reduce) { .fp, .fp-charge, .fp-petal, .fp-took { animation: none !important; } }
+[data-calm] :is(.fp, .fp-finish, .fp-awaken, .fp-charge, .fp-petal, .fp-took) { animation: none !important; } /* Reduced Motion (ui/MotionProvider.tsx) */
