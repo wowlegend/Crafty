@@ -7,8 +7,7 @@
 import { join, resolve } from 'node:path';
 import { mkdirSync } from 'node:fs';
 import { setTimeout as delay } from 'node:timers/promises';
-import { serveBuild } from './_serve.mjs';
-import { launch, openPage } from '../perf/_page.mjs';
+import { launch, openPage, serveBuild } from '../perf/_page.mjs';
 
 const args = process.argv.slice(2), arg = (name, or) => { const i = args.indexOf(name); return i < 0 ? or : args[i + 1]; };
 const out = resolve(args[0]), phone = args.includes('--phone'), tier = arg('--tier', phone ? 'low' : 'high'), seconds = +arg('--seconds', 40);
