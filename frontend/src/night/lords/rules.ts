@@ -128,7 +128,7 @@ export function returned(lord: Lord, how: 'fell' | 'fire', { seed, tally = {} }:
 
 /** How much of a body each nature leaves it: what takes the player time some other way needs less of it. */
 const LEAVES: Readonly<Record<Nature, number>> = { unburnt: 1, mirrored: 0.95, stone: 0.72, many: 0.82, thirsting: 0.95, tethered: 0.7, digging: 0.78, veiled: 0.85, thieving: 0.95, twice: 0.72 };
-const STANDS = Object.freeze({ health: 1050, damage: 15, meetsHit: 0.92, meetsHold: 0.8, aNightHealth: 0.05, aNightDamage: 0.035, nights: 14 });
+const STANDS = Object.freeze({ health: 4200, damage: 25, meetsHit: 0.92, meetsHold: 0.8, aNightHealth: 0.05, aNightDamage: 0.035, nights: 14 });
 /** What a lord has of health, and what its blows cost, before players this many times a beginner. One that has won comes no stronger: it knows more. */
 export function strengthOf({ type, night, natures }: Pick<Lord, 'type' | 'night' | 'natures'>, might: Might) {
   const past = Math.min(STANDS.nights, Math.max(0, night - 1)), { heft, arm } = BODIES[type];

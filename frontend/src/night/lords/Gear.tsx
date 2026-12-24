@@ -17,8 +17,8 @@ import type { Nature } from './rules.ts';
 const _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _e = new THREE.Euler(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), _white = new THREE.Color('#ffffff');
 const ease = (v: number, to: number, k: number) => v + (to - v) * k;
 
-/** What a worn thing is told each frame: the body, its size as drawn, how tall it stands over its foot, and the time. */
-interface Told { e: Mob; size: number; tall: number; wide: number; now: number; dt: number; camera: THREE.Camera }
+/** What a worn thing is told each frame: the body, its size as drawn, how tall it stands over its foot, how far its sides and its front are from its middle, and the time. */
+interface Told { e: Mob; size: number; tall: number; wide: number; front: number; now: number; dt: number; camera: THREE.Camera }
 interface Worn { readonly root: THREE.Object3D; step(t: Told): void; dispose(): void }
 
 /** Six panes of mirror that go round it. Cracked, they fall outward and lie there till it has gathered them up. */
@@ -60,17 +60,17 @@ function stoneFace(): Worn {
   let open = 0, at0 = 0;
   return {
     root,
-    step({ e, tall, wide, now, dt }) {
+    step({ e, tall, wide, front, now, dt }) {
       if (e.missionOpen && !open) at0 = now;
       open = e.missionOpen ? Math.min(1, (now - at0) / 520) : Math.max(0, open - dt * 1.6);
       const down = open * open, high = Math.max(1.5, tall * 0.95);
       spots.forEach((s, i) => {
-        const a = s.a * (1 + 0.25 * down), r = wide * (1.02 + 0.5 * down * ((i * 0.37) % 1)), y = ease(s.y * high * 0.86, 0.16, down) + Math.sin(now / 800 + i) * 0.025 * (1 - down);
+        const a = s.a * (1 + 0.25 * down), r = 1.02 + 0.5 * down * ((i * 0.37) % 1), y = ease(s.y * high * 0.86, 0.16, down) + Math.sin(now / 800 + i) * 0.025 * (1 - down);
         _q.setFromEuler(_e.set(down * (0.8 + (i % 3) * 0.5), a, down * ((i % 5) - 2) * 0.35, 'YXZ'));
-        mesh.setMatrixAt(i, _m.compose(_p.set(Math.sin(a) * r, y, Math.cos(a) * r), _q, _s.set(s.w * wide * 0.98, s.h * high * 0.8, 0.3)));
+        mesh.setMatrixAt(i, _m.compose(_p.set(Math.sin(a) * r * wide, y, Math.cos(a) * r * front), _q, _s.set(s.w * wide * 0.98, s.h * high * 0.8, 0.3)));
       });
       mesh.instanceMatrix.needsUpdate = true;
-      slits.forEach((o, i) => { const a = i ? 0.27 : -0.27; o.position.set(Math.sin(a) * wide * 1.22, high * 0.63, Math.cos(a) * wide * 1.22); o.rotation.set(0, a, i ? 0.35 : -0.35); o.scale.set(wide * 0.52, 0.2 * high * 0.55, 1); });
+      slits.forEach((o, i) => { const a = i ? 0.27 : -0.27; o.position.set(Math.sin(a) * wide * 1.2, high * 0.63, Math.cos(a) * (front * 1.02 + 0.25)); o.rotation.set(0, a, i ? 0.35 : -0.35); o.scale.set(wide * 0.52, 0.2 * high * 0.55, 1); });
       eyes.opacity = (1 - down) * (0.75 + 0.25 * Math.sin(now / 260));
     },
     dispose() { g.dispose(); material.dispose(); eyes.dispose(); for (const o of slits) o.geometry.dispose(); mesh.dispose(); },
@@ -210,10 +210,10 @@ function prize(): Worn {
       if (stolen && stolen !== was) { const l = LIGHT[castOf(stolen)]; material.color.set(l.glow).multiplyScalar(1.5); core.material.color.set(l.glow).lerp(_white, 0.35).multiplyScalar(1.3); }
       was = stolen || was;
       have = ease(have, stolen ? 1 : 0, 1 - Math.exp(-dt * 8));
-      root.position.set(wide * 0.75, tall * 1.02 + Math.sin(now / 430) * 0.1, 0);
+      root.position.set(wide * 1.25, tall * 0.8 + Math.sin(now / 430) * 0.1, wide * 0.4);
       _q.setFromAxisAngle(UP, -e.rotation).multiply(camera.quaternion);
       halo.quaternion.copy(_q);
-      const k = Math.max(0.16, tall * 0.085);
+      const k = Math.max(0.22, tall * 0.12);
       core.scale.setScalar(Math.max(0.001, k * have)); core.rotation.set(now / 400, now / 300, 0);
       halo.scale.setScalar(Math.max(0.001, k * 6 * have * (1 + 0.12 * Math.sin(now / 90))));
       ring.scale.setScalar(k * 1.6); ring.rotation.set(now / 700, now / 500, 0);
@@ -222,24 +222,22 @@ function prize(): Worn {
   };
 }
 
-/** The light of a second life over its head, spent as it gets up; and the shaft it gets up in. */
+/** Its second life: two hoops of light that turn about it, one across the other, and fly wide as it is spent; and the shaft it gets up in. */
 function spare(): Worn {
-  const material = glowOf(haloPicture(), SIGNS.twice.colour, 1.9), root = new THREE.Group(), ring = new THREE.Mesh(new THREE.TorusGeometry(1, 0.06, 6, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(SIGNS.twice.colour).multiplyScalar(1.8), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
-  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 20, 1, true), tetherLight(SIGNS.twice.colour)), halo = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), material);
-  for (const o of [ring, shaft, halo]) { o.renderOrder = 5; root.add(o); }
+  const light = new THREE.MeshBasicMaterial({ color: new THREE.Color(SIGNS.twice.colour).multiplyScalar(1.5), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }), hoop = new THREE.TorusGeometry(1, 0.022, 6, 56), root = new THREE.Group();
+  const hoops = [0, 1].map(() => new THREE.Mesh(hoop, light)), shaft = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 20, 1, true), tetherLight(SIGNS.twice.colour));
+  for (const o of [...hoops, shaft]) { o.renderOrder = 5; root.add(o); }
   let rises = 0, left = 1;
   return {
     root,
-    step({ e, tall, wide, now, dt, camera }) {
-      const k = 1 - Math.exp(-dt * 5);
+    step({ e, tall, wide, front, now, dt }) {
+      const k = 1 - Math.exp(-dt * 3.4), r = Math.max(wide, front * 0.9, tall * 0.55) * 1.12 * (1 + 1.6 * (1 - left));
       left = ease(left, e.missionUp ? 0 : 1, k); rises = ease(rises, e.missionGone === 'down' ? 1 : 0, k);
-      ring.visible = halo.visible = left > 0.02; shaft.visible = rises > 0.02;
-      ring.position.y = halo.position.y = tall * 1.17 + Math.sin(now / 620) * 0.07;
-      ring.rotation.set(Math.PI / 2 + 0.16 * Math.sin(now / 900), 0.16 * Math.cos(now / 900), 0); ring.scale.setScalar(wide * 0.62 * left);
-      halo.quaternion.copy(_q.setFromAxisAngle(UP, -e.rotation).multiply(camera.quaternion)); halo.scale.set(wide * 2.1 * left, wide * 1.1 * left, 1);
-      shaft.position.y = 3.4 * rises; shaft.scale.set(wide * 0.9 * rises, 7 * rises, wide * 0.9 * rises);
+      light.opacity = left * (0.75 + 0.25 * Math.sin(now / 420));
+      hoops.forEach((o, i) => { o.visible = left > 0.02; o.position.y = tall * 0.52; o.rotation.set(Math.PI / 2 + (i ? -0.55 : 0.55), now / 1300 * (i ? -1 : 1), 0, 'YXZ'); o.scale.setScalar(r); });
+      shaft.visible = rises > 0.02; shaft.position.y = 3.4 * rises; shaft.scale.set(wide * 0.9 * rises, 7 * rises, wide * 0.9 * rises);
     },
-    dispose() { material.dispose(); for (const o of [ring, shaft, halo]) { o.geometry.dispose(); (o.material as THREE.Material).dispose(); } },
+    dispose() { hoop.dispose(); light.dispose(); shaft.geometry.dispose(); (shaft.material as THREE.Material).dispose(); },
   };
 }
 
@@ -261,7 +259,7 @@ export function Gear({ e }: { e: Mob }) {
     a.turn += Math.atan2(Math.sin(e.rotation - a.turn), Math.cos(e.rotation - a.turn)) * k;
     a.size = ease(a.size, e.dyingUntil ? 0.02 : Number(e.missionSize) || 1, 1 - Math.exp(-delta * (e.dyingUntil ? 3 : 6)));
     g.position.set(a.x, a.y - 0.5, a.z); g.rotation.y = a.turn;
-    const tall = Math.max(1.3, ((e.bodyTop ?? 1.6) + CROWN_M) * a.size), [w, , d] = e.bodySize ?? WIDTH[e.type] ?? [1, 1, 1], wide = Math.max(0.8, ((w + d) / 4 + 0.32) * a.size), told: Told = { e, size: a.size, tall, wide, now: worldNow(), dt, camera };
+    const tall = Math.max(1.3, ((e.bodyTop ?? 1.6) + CROWN_M) * a.size), [w, d] = LOOKS[e.type] ?? [1, 1], wide = Math.max(0.8, ((w + d) / 4 + 0.32) * a.size), told: Told = { e, size: a.size, tall, wide, front: Math.max(0.8, (d / 2 + 0.55) * a.size), now: worldNow(), dt, camera };
     for (const o of worn) o.step(told);
   });
   const first = natures[0];
@@ -272,8 +270,8 @@ export function Gear({ e }: { e: Mob }) {
     </group>
   );
 }
-/** Where a kind's own body says nothing of its width (game/mobTypes.ts holds it for each). */
-const WIDTH: Readonly<Record<string, readonly [number, number, number]>> = { spider: [1.2, 0.5, 1.5], duskhound: [0.9, 0.7, 1.5], moss_brute: [1.6, 2, 1], emberhusk: [0.85, 1.55, 0.55], skeleton: [0.6, 1.5, 0.4], calderox: [1.48, 1.14, 2.65], pyrehorn: [1.52, 1.73, 2.36], geodolith: [1.7, 1.75, 2.46], glacimane: [1.63, 1.64, 2.38] };
+/** How wide and how long each kind is to look at, metres: more than what a blow finds of it. */
+const LOOKS: Readonly<Record<string, readonly [number, number]>> = { spider: [1.5, 1.5], duskhound: [0.9, 1.5], moss_brute: [2.7, 1.5], emberhusk: [1.0, 0.6], skeleton: [0.8, 0.5], calderox: [1.48, 2.65], pyrehorn: [1.52, 2.36], geodolith: [1.7, 2.46], glacimane: [1.63, 2.38] };
 
 /** The dark lamps, each on its tether to whom it feeds. */
 export function Lamps() {

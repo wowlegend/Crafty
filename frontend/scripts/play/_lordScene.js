@@ -13,6 +13,10 @@ import { said } from '../../src/night/lords/fight.ts';
 const clock = window.__clock, now = () => performance.now(), r1 = (x) => +x.toFixed(1), r2 = (x) => +x.toFixed(2);
 const step = async (ms, stepMs) => { for (let t = 0; t < ms; t += stepMs) await clock.step(stepMs); };
 
+/** What somebody who read its line does about it, as changes to the robot's numbers (_bot.js SKILLS): a new player, half as well. */
+const READS = { stone: { heavy: 1.6 }, mirrored: { heavy: 1.4, cast: 0.03 }, thieving: { heavy: 1.1 }, thirsting: { heavy: 0.6 }, unburnt: { el: 'frost' } };
+const reads = (natures, skill) => { const all = Object.assign({}, ...natures.map((n) => READS[n])); return skill === 'new' ? { ...(all.heavy ? { heavy: all.heavy / 2 } : null) } : all; };
+
 async function lord({ skill, seed, stepMs, tune, n = 1, level = 1, weapon = null, natures = null, form = null, relic = null, seconds = 260 }) {
   setSimSeed(seed);
   clock.seed(seed);
@@ -32,7 +36,7 @@ async function lord({ skill, seed, stepMs, tune, n = 1, level = 1, weapon = null
   S().setGameTime((t) => t + HALF_CYCLE_UNITS * 0.7);
   useGameStore.setState((s) => ({ playerHealth: s.maxHealth, mana: s.maxMana ?? s.mana, _spawnTime: 0 }));
   const lords = () => mobsQuery.entities.filter((e) => e.missionLord && e.health > 0 && !e.dyingUntil);
-  const bot = makeBot({ skill, seed, tune, home: { x: HEARTH_BRAZIER.x, z: HEARTH_BRAZIER.z }, leash: 26 });
+  const bot = makeBot({ skill, seed, tune: { ...reads(coming.natures, skill), ...tune }, home: { x: HEARTH_BRAZIER.x, z: HEARTH_BRAZIER.z }, leash: 26 });
   let t0 = null, lowest = 1, full = 0, hurt = 0, damage = 0, won = false, hp = 1, bodies = 0, flame = 1, last = -Infinity;
   const deeds = {}, off = on(EVENTS.siegeBroken, () => { won = true; }), begun = now();
   while (now() - begun < seconds * 1000) {
