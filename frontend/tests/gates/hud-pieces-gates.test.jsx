@@ -16,7 +16,7 @@ import { ActPrompt } from '../../src/ui/hud/ActPrompt.jsx';
 import { DeathScreen } from '../../src/ui/hud/Over.jsx';
 import { TargetFrame } from '../../src/ui/TargetFrame.jsx';
 import { BossHealthBar } from '../../src/ui/BossHealthBar.jsx';
-import { leadQuest } from '../../src/QuestSystem.jsx';
+import { leadQuest } from '../../src/quests/journal.js';
 import { HOTBAR_BLOCKS } from '../../src/world/Blocks';
 import { EMBER_MAX } from '../../src/game/ember.js';
 import { ownsTouch } from '../../src/input/touchOwnership.js';

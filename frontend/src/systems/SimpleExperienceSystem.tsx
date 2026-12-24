@@ -1,11 +1,11 @@
-import { useGameStore } from './store/useGameStore.jsx';
+import { useGameStore } from '../store/useGameStore.jsx';
 import { useShallow } from 'zustand/react/shallow';
 import React, { useState, useEffect, useRef } from 'react';
 import { m, AnimatePresence } from 'framer-motion';
-import { GameMethods } from './GameMethods.ts';
-import { xpForLevel } from './game/progression.ts';
-import { useT } from './i18n/i18n.ts';
-import { EVENTS, emit } from './game/eventBus.ts';
+import { GameMethods } from '../GameMethods.ts';
+import { xpForLevel } from '../game/progression.ts';
+import { useT } from '../i18n/i18n.ts';
+import { EVENTS, emit } from '../game/eventBus.ts';
 
 interface Gain { id: number; amount: number; reason: string; timestamp: number }
 export interface LevelGained { id: number; level: number; timestamp: number }
@@ -46,7 +46,7 @@ export const useSimpleExperience = () => {
     // the increase-only branch: a save loaded at level 7 arrives as a 1 -> 7 change and must retroactively
     // unlock 'Rising Star', which an increase-only VFX gate would also catch, but a future refactor of that
     // branch must not silently take the achievement with it. Rare transition, so no Game-Loop-Isolation
-    // concern. Optional-call because QuestSystem may not have mounted yet on the very first tick.
+    // concern. Optional-call because the quest log may not have mounted yet on the very first tick.
     useGameStore.getState().onLevelChanged?.(level);
   }, [level]);
 

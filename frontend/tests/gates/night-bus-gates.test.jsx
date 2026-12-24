@@ -20,7 +20,7 @@ import { render, cleanup } from '@testing-library/react';
  * NOT CHECKED HERE: any subscriber (S1's voices, the director); the windup's timing (attack-telegraph-gates).
  */
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
-vi.mock('../../src/SoundManager', () => ({ useGameSounds: () => ({ playHit: () => {} }) }));
+vi.mock('../../src/audio/SoundManager', () => ({ useGameSounds: () => ({ playHit: () => {} }) }));
 const worker = vi.hoisted(() => ({ live: null }));
 vi.mock('../../src/workers/ai.worker.ts?worker', () => ({
   default: class FakeAIWorker {

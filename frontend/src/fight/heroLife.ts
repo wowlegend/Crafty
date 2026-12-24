@@ -36,6 +36,7 @@ export class HeroLife {
     this.was = m;
     this.wasMs = me.ms;
     if (m) {
+      if (!m.live.length) body.sheds = real; // the blade that turns a blow is there while the two are stopped, not after
       body.ms = Math.max(0, me.ms - dt * 1000);
       const off = told.yaw - body.yaw;
       body.yaw += Math.atan2(Math.sin(off), Math.cos(off)) * (1 - Math.exp(-real * 26)); // it strikes the way it means to
