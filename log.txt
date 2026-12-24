@@ -1,0 +1,56 @@
+ok   powers-step-level (2 s in 7) held Storm with nobody in view throws the hero 17 m the way they look {"m":17}
+       5s fell: {"at":[10.5,53,10.5],"health":"306/315","alive":false,"level":8,"coins":796,"day":true,"night":3,"story":{"index":3},"missionHere":"pup","goal":null,"record":{"heard":false,"seen":true,"found":true,"pack":true,"pet":true,"done":true,"way":7,"calm":3},"foes":[],"panel":[]}
+ok   powers-step-onto (2 s in 7) the storm step at a monster ends an arm before it and hurts it
+       7s fell: {"at":[131.5,101.9,66.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+BAD  powers-fire-patch (12 s in 28) the ground burns where a fireball burst, and lights who comes to stand in it
+::error title=powers-fire-patch (pad)::whoever stands in the burning patch does not catch fire
+ODD  powers-bridge (5 s in 30) held Frost at the shore freezes a lane of sea to run along {"m":16.74396267831221}
+::warning title=powers-bridge (pad)::the hero fell in within the first metres of the ice
+BAD  powers-hand-carry (6 s in 25) who is held in the void hand hangs before the hero while they turn, and is thrown when let go
+::error title=powers-hand-carry (pad)::metres off the held one is: 8.98, not 2 to 5.5
+::error title=powers-hand-carry (pad)::after half a turn it hangs 12.4 m from where the hero looks
+ODD  powers-hand-dies (4 s in 19) when the held one dies in the hand, the hand is empty and takes no more mana for itself
+::warning title=powers-hand-dies (pad)::the hand took the next one by itself
+BAD  powers-gather-hurt (4 s in 18) a blow taken while a great spell gathers does not break it
+::error title=powers-gather-hurt (pad)::after a blow the held ice never came
+BAD  powers-thaw (5 s in 26) fire on a frozen one melts its ice and leaves it wet for the lightning
+::error title=powers-thaw (pad)::four spears did not freeze it
+BAD  powers-hang-light (5 s in 21) a light blow sends a hanging one flying
+::error title=powers-hang-light (pad)::the star did not lift it
+BAD  powers-ember-meetings (5 s in 27) a meeting fills the fire, another kind of one fills it more, and the same again less {"gains":[6,0,0,0]}
+::error title=powers-ember-meetings (pad)::a second kind of meeting gave nothing
+BAD  powers-rune-sheathe (6 s in 30) Sheathe: a spell goes into the blade, and the next swings throw it
+::error title=powers-rune-sheathe (pad)::the spell cost nothing
+ok   powers-rune-through (2 s in 17) Through: a roll goes through a monster and cuts it
+       18s fell: {"at":[130.4,47.4,86.3],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 9.3 m"],"panel":[]}
+BAD  powers-rune-orbit (32 s in 51) Orbit: a spell circles the hero and lights whom it meets, and is still there half a minute later
+::error title=powers-rune-orbit (pad)::after half a minute the fire that circled lights nobody
+BAD  powers-rune-pounce (5 s in 18) Pounce: a heavy at one 8 m off leaps onto them
+::error title=powers-rune-pounce (pad)::the hero is still 4.3 m off
+ok   powers-rune-blood-rush (3 s in 7) Blood Rush: after a kill a dodge toward the next monster flies to it, and one away from it gets the hero away
+       18s fell: {"at":[129.8,47.9,89.4],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 4.3 m"],"panel":[]}
+BAD  powers-rune-rise (6 s in 18) Rise: who falls to the hero gets up and stands on their side a while
+::error title=powers-rune-rise (pad)::nobody got up
+BAD  powers-relic-runes (3 s in 11) Prism Shard: what a fallen monster held passes to those near it {"caught":0}
+::error title=powers-relic-runes (pad)::nobody near it caught anything
+BAD  powers-heart-prism (7 s in 21) the Prism awake: rings touch who is near, and one spell brings two more
+::error title=powers-heart-prism (pad)::one press hurt it 0 times
+ok   powers-heart-time (33 s in 20) a giant stays one for 20 s of the world's time: a page that is open does not eat it, and R does not end it
+       13s fell: {"at":[131.5,47.7,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 8.7 m","zombie 14 m"],"panel":[]}
+ok   powers-dragon-flies (6 s in 5) as a dragon the hero is in the air, breathes fire on who is below, and beats them away with the wings
+       46s fell: {"at":[131.5,47.7,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   powers-heart-dies (6 s in 4) one who falls as a dragon in the air wakes at the Hearth as themselves
+       52s fell: {"at":[131.5,52.8,79.9],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 5.7 m","zombie 8.9 m"],"panel":[]}
+       54s fell: {"at":[131.5,52.7,83.5],"health":"0/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   powers-beast-told (4 s in 2) the first turn into a beast says what it can do, in the words for these hands, and counts in the Journal {"said":["notice.achievementUnlocked: New feat: Apprentice","notice.achievementUnlocked: New feat: Rising Star","notice.achievementUnlocked: New feat: Shining Star","notice.achievementUnlocked: New feat: Shining Star"]}
+       57s fell: {"at":[0,53,0],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   powers-page-walk (8 s in 3) on the powers page every place, element and Heart can be pressed, a rune changes places, and a Heart is put on
+       62s fell: {"at":[131.5,47.7,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   powers-stream-turns (7 s in 3) the stream of fire goes where the hero looks while it is held, walking or turning, in both views
+       69s fell: {"at":[131.5,47.7,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   powers-step-in-saddle (9 s in 4) a storm step in the saddle throws hero and mount together, and they ride on {"m":16.839485232169405}
+       77s fell: {"at":[131.5,47.7,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   powers-dragon-ball (7 s in 2) the dragon's attack held long and let go throws one great ball, which takes far more than any lick of the breath before it {"lick":38,"ball":368}
+       85s fell: {"at":[132,50.4,58],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+
+corners of powers (pad): 12 of 26 as they should be, 12 bad, 0 known, 2 wrong once, in 18.5 min
