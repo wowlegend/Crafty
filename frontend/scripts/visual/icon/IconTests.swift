@@ -39,7 +39,7 @@ final class IconTests: XCTestCase {
 
   /// Adds the page at `address` to the home screen as it stands and opens its icon. `before` are the page's own buttons to press first,
   /// `ready` is what the page says once it may be added.
-  func addAndOpen(_ address: String, icon: String, before: [String], ready: String, name: String) {
+  func addAndOpen(_ address: String, icon: String, before: [String], ready: String, name: String, openIt: Bool = true) {
     // Safari's first start loses an address handed to it meanwhile, so a page that does not come is asked for again.
     for time in 1...3 {
       XCUIDevice.shared.system.open(URL(string: address)!)
@@ -65,6 +65,7 @@ final class IconTests: XCTestCase {
     sleep(2); shot("\(name)-5-add")
     if !press(safari, ["Add"], 6) { return lost("add", safari) }
     sleep(3)
+    if !openIt { return }
     // The icon is there before the home screen has come to rest, and cannot be pressed until it has; it may be on a page further on.
     let found = board.icons[icon].firstMatch
     for look in 0..<4 {
@@ -86,6 +87,46 @@ final class IconTests: XCTestCase {
     XCUIDevice.shared.orientation = .portrait
     sleep(2)
     say("OPENED \(name)")
+  }
+
+  func all(_ label: String) -> XCUIElementQuery { board.icons.matching(NSPredicate(format: "label == %@", label)) }
+  func quitWeb() { XCUIApplication(bundleIdentifier: "com.apple.webapp").terminate(); sleep(2) }
+  /// The home screen's page that shows the icon, at rest.
+  func home(_ picture: String) -> XCUIElement? {
+    XCUIDevice.shared.press(.home); sleep(2); XCUIDevice.shared.press(.home); sleep(4)
+    var it: XCUIElement?
+    for look in 0..<4 { let q = all("Swap"); for n in 0..<max(q.count, 1) { let e = q.element(boundBy: n); if e.exists && e.isHittable { it = e } }; if it != nil { break }; if look < 3 { board.swipeLeft(); sleep(3) } }
+    shot(picture); say("BOARD \(picture): \(all("Swap").count) called Swap, in sight: \(it != nil)"); return it
+  }
+  func add(_ address: String, _ name: String) {
+    let was = all("Swap").count
+    for time in 1...3 { addAndOpen(address, icon: "Swap", before: [], ready: "", name: "\(name)\(time)", openIt: false); XCUIDevice.shared.press(.home); sleep(4); if all("Swap").count > was { return } }
+  }
+  func open(_ picture: String) { guard let it = home("\(picture)-board") else { return }; it.tap(); sleep(14); shot(picture) }
+  func testSwap() {
+    continueAfterFailure = true
+    guard let part = env["SWAP"], let address = env["ADDRESS"] else { return }
+    if part == "one" {
+      add(address, "a"); open("b-old-opened"); _ = home("c-before"); quitWeb()
+      open("d-new-page-opened"); sleep(10); _ = home("e-after"); quitWeb()
+    } else {
+      _ = home("f-after-a-restart"); open("g-opened-again"); _ = home("h-after-that"); quitWeb(); sleep(3)
+      if let it = home("i-to-delete") {
+        for hold in [2.5, 4.0] {
+          it.press(forDuration: hold); sleep(3); shot("j-menu-\(Int(hold))")
+          say("MENU \(board.buttons.allElementsBoundByIndex.prefix(40).map { $0.label }.filter { !$0.isEmpty }.joined(separator: " / "))")
+          if board.buttons.allElementsBoundByIndex.contains(where: { $0.label.hasPrefix("Delete") || $0.label.hasPrefix("Remove") }) { break }
+          if board.state != .runningForeground { XCUIDevice.shared.press(.home); sleep(3) }
+        }
+        if let b = board.buttons.allElementsBoundByIndex.first(where: { $0.label.hasPrefix("Delete") || $0.label.hasPrefix("Remove") }) { say("PRESSED \(b.label)"); b.tap() } else { print(board.debugDescription) }
+        sleep(3); shot("k-asked")
+        say("ASKED \(board.alerts.staticTexts.allElementsBoundByIndex.map { $0.label }.joined(separator: " / ")) -> \(board.alerts.buttons.allElementsBoundByIndex.map { $0.label }.joined(separator: " / "))")
+        if let b = board.alerts.buttons.allElementsBoundByIndex.first(where: { $0.label.hasPrefix("Delete") || $0.label.hasPrefix("Remove") }) { b.tap() }
+        sleep(4); _ = home("l-gone")
+      }
+      add(address, "m"); open("n-added-again"); _ = home("o-end")
+    }
+    say("SWAPPED \(part)")
   }
 
   func testIcons() {

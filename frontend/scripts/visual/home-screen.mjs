@@ -116,6 +116,35 @@ async function probe(it) {
   return heard.some((h) => h.icon);
 }
 
+async function swap(it) {
+  const heard = [], was = readFileSync(new URL('./icon/old.png', import.meta.url));
+  let now = false;
+  const server = createServer(async (req, res) => {
+    const { pathname } = new URL(req.url, 'http://x');
+    if (pathname === '/said') { let text = ''; for await (const d of req) text += d; heard.push(JSON.parse(text)); say(`page: ${text}`); if (JSON.parse(text).icon) now = true; res.writeHead(204).end(); return; }
+    if (pathname !== '/Swap') { say(`asked for: ${pathname} (${now ? 'new' : 'old'}) by ${(req.headers['user-agent'] ?? '').slice(-60)}`); if (pathname.startsWith('/touch')) res.writeHead(200, { 'content-type': now ? 'image/jpeg' : 'image/png', 'cache-control': 'no-store' }).end(now ? ICON : was); else res.writeHead(404).end(); return; }
+    const link = now ? `data:image/jpeg;base64,${ICON.toString('base64')}` : `data:image/png;base64,${was.toString('base64')}`;
+    say(`the page, with the ${now ? 'new' : 'old'} picture, to ${(req.headers['user-agent'] ?? '').slice(-40)}`);
+    res.writeHead(200, { 'content-type': 'text/html', 'cache-control': 'no-store' }).end(`<!doctype html><html><head><title>Swap</title>${HEAD}<link rel="apple-touch-icon" sizes="180x180" href="${link}"></head><body style="font:24px system-ui"><h1>${now ? 'new' : 'old'} picture</h1><pre id="o"></pre><script>
+      const icon = navigator.standalone === true, db = () => new Promise((ok, no) => { const r = indexedDB.open('p', 1); r.onupgradeneeded = () => r.result.createObjectStore('s'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+      (async () => { const d = await db(); const get = () => new Promise((ok) => { const g = d.transaction('s').objectStore('s').get('k'); g.onsuccess = () => ok(g.result ?? null); });
+        const found = { local: localStorage.getItem('world'), idb: await get() }, mine = (icon ? 'icon ' : 'safari ') + Math.round(performance.timeOrigin / 1000 % 100000);
+        if (!found.local) { localStorage.setItem('world', mine); d.transaction('s', 'readwrite').objectStore('s').put(mine, 'k'); }
+        const text = JSON.stringify({ icon, found, wrote: found.local ? null : mine }); document.getElementById('o').textContent = text; await fetch('/said', { method: 'POST', body: text }); })();
+    </script></body></html>`);
+  });
+  await new Promise((ok) => { server.listen(PORT, '127.0.0.1', ok); });
+  try {
+    for (const part of ['one', 'two']) {
+      const r = await xcodebuild('test-without-building', it.udid, { TEST_RUNNER_OUT: OUT, TEST_RUNNER_SETTLE: '8', TEST_RUNNER_SWAP: part, TEST_RUNNER_ADDRESS: `http://127.0.0.1:${PORT}/Swap` }, say, 12);
+      say(`swap ${part}: ${r.code}`); await pictures(); if (r.code !== 0) console.log(r.tail.slice(-12000));
+      if (part === 'one') { await run('xcrun', ['simctl', 'shutdown', it.udid], 90000); await run('xcrun', ['simctl', 'boot', it.udid], 240000); await run('xcrun', ['simctl', 'bootstatus', it.udid, '-b'], 240000); await delay(15000); say('started again'); }
+    }
+  } finally { server.closeAllConnections(); server.close(); }
+  console.log(`ICON-SWAP ${JSON.stringify(heard)}`);
+  return true;
+}
+
 /** In Safari, before the game's own script: a player who comes back, with a world of weeks. The icon's page is left as it is found. */
 const comingBack = (save) => {
   if (navigator.standalone) return;
@@ -162,7 +191,7 @@ async function main() {
     if (built.code !== 0) { console.log(built.tail); return 1; }
     say('the finger is built');
     // The game first: it is the answer. The small page says why, where the answer is no.
-    for (const part of [game, probe]) if (process.argv.includes(`--${part.name}`)) good = await part(it).catch((e) => { say(reason(e)); return false; }) && good;
+    for (const part of [swap, probe, game]) if (process.argv.includes(`--${part.name}`)) good = await part(it).catch((e) => { say(reason(e)); return false; }) && good;
   } finally { await it.close(); }
   return good ? 0 : 1;
 }
