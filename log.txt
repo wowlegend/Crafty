@@ -1,0 +1,15 @@
+ok   title (1 s played in 5 s) {} {"steps":16}
+ok   first fight (35 s played in 9 s) {"weapon":"Militia Sword"} {"steps":1068,"swings":35,"casts":9,"dodges":6,"roars":1,"jumps":2,"metres":164}
+ok   first errand (64 s played in 2 s) {"level":3,"coins":66,"at":"10","left":16} {"steps":108,"metres":17}
+       117s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (11 s played in 3 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Militia Sword"} {"steps":324,"metres":53}
+  ... works, 45 s: 3199 steps, {"at":[30.4,54.3,-3.8],"health":"235/235","alive":true,"level":4,"coins":67,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   works (23 s played in 83 s) {"tree":"oak","chops":4,"wood":3,"dug":13,"built":5,"broken":5} {"steps":711,"jumps":1,"metres":32}
+ok   powers (1339 s played in 34 s) {"casts":3,"lit":2,"blows":1,"grown":4,"greats":2,"burst":1} {"steps":4224,"casts":3,"metres":35}
+       1520s put away for 20 minutes in a fight, and all stood as it was left
+STOP watchtower (45 s played in 14 s) {} {"steps":1365,"swings":36,"casts":2,"dodges":7,"heavies":2,"roars":2,"jumps":14,"falls":1,"metres":180}
+       1584s fell: {"at":[-7.3,53.9,11.7],"health":"0/255","alive":false,"level":5,"coins":161,"day":false,"night":1,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 2.4 m","zombie 2.5 m","zombie 2.6 m","zombie 3 m"],"panel":[]}
+::warning title=The robot stopped at "watchtower" the first time (touch)::walking to the watchtower's floor (-9, 12) took over 25 s | {"at":[-4.1,52.9,6.7],"health":"255/255","alive":true,"level":5,"coins":161,"day":false,"night":1,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 0.9 m","zombie 1.4 m","zombie 1.7 m","zombie 2 m"],"panel":[]}
+ok   watchtower (38 s played in 13 s) {"metres":30,"steps":63,"health":156} {"steps":1155,"swings":5,"casts":2,"dodges":1,"roars":1,"jumps":18,"metres":183}
+
+robot (touch): 7 of 7 legs, 25 min of play in 2.5 min, "watchtower" at the second try
