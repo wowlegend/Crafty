@@ -161,12 +161,32 @@ describe('the light under the ground', () => {
     expect(glows(last(cx, cz))).toBe(before);
   });
 
-  /** The chunks round (cx, cz) whose walls stand in another light than they would if they were made now. */
+  /** The chunks round (cx, cz) whose walls stand elsewhere, or in another light, than they would if they were made now. */
   const stale = (cx, cz) => {
     const out = [];
-    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const { ao } = last(cx + dx, cz + dz); if (mesh(cx + dx, cz + dz).ao.some((a, v) => a !== ao[v])) out.push(`${cx + dx}_${cz + dz}`); }
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+      const was = last(cx + dx, cz + dz), now = mesh(cx + dx, cz + dz);
+      if (['positions', 'ao'].some((part) => now[part].some((a, i) => a !== was[part][i]))) out.push(`${cx + dx}_${cz + dz}`);
+    }
     return out;
   };
+  it('falls on a wall that is whole where two chunks meet, when a block is set against it there', () => {
+    const [c] = homeCaves(climateNoise());
+    let set = 0;
+    for (let x = c.x0 | 15; x < c.x1; x += 16) for (let z = Math.floor(c.z0); z < c.z1 && set < 5; z += 3) for (let y = Math.floor(c.y0) + 1; y < c.y1; y++) {
+      const d = insideOf(c, x + 0.5, y + 0.5, z + 0.5);
+      if (d < 0 || d > 0.4) continue;
+      mesh3(x, z);
+      const from = io.received.length;
+      io.post({ type: 'edit_cells', payload: { id: 1, blockType: 2, cells: [{ x, y, z, seq: 1 }] } });
+      if (!io.received.slice(from).some((m) => m.type === 'cells_edited' && m.payload.applied.length)) continue;
+      set += 1;
+      expect(stale(x >> 4, z >> 4), `a block at ${x}, ${y}, ${z}`).toEqual([]);
+      break;
+    }
+    expect(set, 'SETUP: blocks against the wall').toBe(5);
+  });
+
   it('moves on the walls of the next chunk too, when rock beside ore is dug and when a friend\'s lantern is taken back', () => {
     const [c] = homeCaves(climateNoise()), v = c.veins.find((o) => o.heart) ?? c.veins[0], cx = v.x >> 4, cz = v.z >> 4, dig = { blockType: 0, source: 'player' };
     for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) mesh(cx + dx, cz + dz);
