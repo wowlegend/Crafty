@@ -22,7 +22,6 @@ import { DragonFire, makeFire } from './DragonFire.tsx';
 import { worldDelta, isWorldFrozen, worldNow } from '../game/worldClock.ts';
 import { dragonCollapse } from '../game/slowMo.ts';
 import { windupRamp } from '../game/attackTelegraph.ts';
-import { BOSS_REST } from '../game/captureRest.ts';
 import { DRAGON_HEARD_M, dragonVoice } from '../audio/dragonVoice.ts';
 import { lookbookDragonHold } from './lookbookState.ts';
 import { dragonModel, loadDragonModel } from './dragonModel.ts';
@@ -89,6 +88,8 @@ const HIT_RED = new THREE.Color('#ef4444');
 // The stagger pose: head down, wings folded down.
 const STAGGER_PITCH = 0.3;
 const STAGGER_WING_Z = 1.0;
+/** Where its left wing hangs when nothing moves it; the right mirrors it. */
+const REST_WING_Z = 0.2;
 // The head's emissive at rest (the declarative value) and at the strike of a windup.
 const HEAD_REST_GLOW = 0.6;
 const HEAD_TELL_GLOW = 3.0;
@@ -342,7 +343,7 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
             const yaw = Math.atan2(camera.position.x - bx, camera.position.z - bz);
             meshRef.current.rotation.set(hold === 'staggered' ? STAGGER_PITCH : 0, yaw, 0);
             rec.move = null; rec.windupUntil = 0; rec.castUntil = 0;
-            poseWings(leftWingRef.current, rightWingRef.current, hold === 'staggered' ? STAGGER_WING_Z : BOSS_REST.leftWingZ);
+            poseWings(leftWingRef.current, rightWingRef.current, hold === 'staggered' ? STAGGER_WING_Z : REST_WING_Z);
             const toward = { x: bx + Math.sin(yaw) * HOLD_TARGET_M, z: bz + Math.cos(yaw) * HOLD_TARGET_M };
             const held: Decal | null = hold === 'lava' ? { shape: 'ring', x: toward.x, z: toward.z, radius: LAVA_RADIUS_M }
                 : isHeldTell(hold) ? decalFor({ move: hold, radius: tellRadius(hold),
@@ -582,7 +583,7 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
     return (
         <group name="crafty:dragon-chunk">
             {/* --- Dragon Core 3D Mesh Representation --- */}
-            <group ref={meshRef} position={bossPositionRef.current} rotation={BOSS_REST.rotation}>
+            <group ref={meshRef} position={bossPositionRef.current}>
                 {model && (
                     <model.Body
                         gltf={model.gltf}
