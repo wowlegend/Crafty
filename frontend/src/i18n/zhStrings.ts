@@ -16,6 +16,8 @@ export const ZH_STRINGS: Readonly<Record<BootLine, string>> = {
   'ui.play': '开始',
   'noCard.title': 'Crafty 需要更新的浏览器',
   'noCard.text': '游戏画面由 WebGPU 绘制，而这里的浏览器没有提供。请在近几年的手机、平板或电脑上，用最新版的 Chrome、Edge、Safari 或 Firefox 打开。',
+  'noCard.nowTitle': '图形功能没能启动',
+  'noCard.nowText': '这个浏览器可以运行 Crafty，只是暂时没能用上显卡。请稍等片刻再试；如果还是不行，请关闭浏览器后重新打开。在电脑上，还请确认浏览器设置中的“硬件加速”已经开启。',
   'noCard.again': '再试一次',
   'ui.graphicsReturning': '设备重置了画面，正在恢复…',
   'ui.contextLost': '设备重置了画面。点“继续”会保存世界并重新载入。',

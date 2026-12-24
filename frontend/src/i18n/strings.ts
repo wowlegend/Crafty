@@ -36,9 +36,11 @@ const EN = {
     // Lost graphics (ui/ContextLossPanel.jsx): one tap saves and reloads into the same world.
     'ui.graphicsReturning': 'Your device reset the graphics. Bringing the picture back…',
     'ui.contextLost': 'Your device reset the graphics. Resume saves your world and brings it back.',
-    // No graphics card to draw the world with (ui/NoCard.tsx).
+    // No graphics card to draw the world with (ui/NoCard.tsx): `now` where the browser has WebGPU and gives none.
     'noCard.title': 'Crafty needs a newer browser',
     'noCard.text': 'It is drawn with WebGPU, and this browser offers none here. The newest Chrome, Edge, Safari or Firefox has it, on phones, tablets and computers of the last few years.',
+    'noCard.nowTitle': 'The graphics did not start',
+    'noCard.nowText': 'This browser can draw Crafty, but it has no graphics card for it right now. Give it a moment and try again. If that does not help, close the browser and open it once more. On a computer, check that hardware acceleration is on in the browser\'s settings.',
     'noCard.again': 'Try again',
     'notice.panelLoadFailed': 'That panel could not load. Check your connection, or reload if the game just updated.',
     // The dragon's own chunk (dragon/loader.ts): retried, then the fight is suspended with its HP kept.

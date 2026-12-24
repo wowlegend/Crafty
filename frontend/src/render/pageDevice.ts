@@ -3,6 +3,9 @@
 import { whenGraphicsAreBack } from './pageSight.ts';
 import { cardFound } from './rendererBackend.ts';
 
+/** There was a card, and it went for good before the renderer had it. */
+export class NoDevice extends Error { override name = 'NoDevice'; }
+
 /** As index.html asks. */
 const another = () => whenGraphicsAreBack(async () => {
   const card = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });

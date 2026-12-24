@@ -11,6 +11,7 @@ vi.mock('@react-three/rapier', () => ({ RigidBody: () => null, CylinderCollider:
 
 const { createWebGPURenderer, reopenWebGPU } = await import('../../src/render/webgpuRenderer.ts');
 const { watchDeviceLoss } = await import('../../src/render/glDiagnostics.ts');
+const { NoDevice } = await import('../../src/render/pageDevice.ts');
 const { askAhead } = await import('../../src/render/askAhead.ts');
 const { packWith } = await import('../../src/render/packer.ts');
 const { packArray, packPictures } = await import('../../src/render/packPictures.ts');
@@ -55,6 +56,18 @@ it('one lost before the code came is never drawn with: another is, asked for onc
   const gl = await made, heard = sceneStands(gl);
   await tick();
   expect([gl.backend.device === next, gl._isDeviceLost, heard.times]).toEqual([true, false, 0]);
+});
+
+it('one lost before the code came, and no other to be had for a few seconds, is said as that and not as a fault of the game', async () => {
+  requestAdapter.mockResolvedValue(null);
+  lose();
+  vi.useFakeTimers({ toFake: ['setTimeout'] }); // the renderers before go on asking for frames
+  try {
+    const made = renderer().catch((error) => error);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(await made).toBeInstanceOf(NoDevice);
+    expect(requestAdapter.mock.calls.length, 'given up at the first no').toBeGreaterThan(3);
+  } finally { vi.useRealTimers(); }
 });
 
 it.each([
