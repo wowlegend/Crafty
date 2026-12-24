@@ -166,14 +166,14 @@ export function OwlSecret({ at: owl, secrets }: { at: Statue; secrets: Secrets }
     <>
       <group position={[owl.x, owl.y, owl.z]} rotation={[0, owl.yaw, 0]}>
         <group ref={eyes} position={[0, EYES.up, EYES.z]} visible={false}>
-          <mesh geometry={k.eyes} material={k.amber} dispose={null} />
-          <mesh ref={pupils} geometry={k.pupils} material={k.dark} position={[0, 0, 0.012]} dispose={null} />
-          <mesh geometry={k.halos} material={own.glow} position={[0, 0, 0.1]} dispose={null} renderOrder={5} />
+          <mesh geometry={k.eyes} material={k.amber} />
+          <mesh ref={pupils} geometry={k.pupils} material={k.dark} position={[0, 0, 0.012]} />
+          <mesh geometry={k.halos} material={own.glow} position={[0, 0, 0.1]} renderOrder={5} />
         </group>
       </group>
-      <mesh ref={beam} geometry={k.beam} material={own.beam} matrixAutoUpdate={false} frustumCulled={false} visible={false} dispose={null} renderOrder={5} />
+      <mesh ref={beam} geometry={k.beam} material={own.beam} matrixAutoUpdate={false} frustumCulled={false} visible={false} renderOrder={5} />
       <mesh ref={spot} geometry={own.pool} material={own.spot} frustumCulled={false} visible={false} renderOrder={4} />
-      <group ref={small} scale={1.35} visible={false} name="gold-mouse"><mesh geometry={k.mouse} material={k.fur} dispose={null} /></group>
+      <group ref={small} scale={1.35} visible={false} name="gold-mouse"><mesh geometry={k.mouse} material={k.fur} /></group>
       <group ref={lamp}>{lamps && <PooledLight position={[0, 0, 0]} intensity={14} distance={9} color={GOLD} />}</group>
       {n >= HOME && (
         <group position={[burrow.x, floor, burrow.z]} rotation={[0, owl.yaw, 0]}>

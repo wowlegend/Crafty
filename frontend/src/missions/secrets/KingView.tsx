@@ -69,21 +69,21 @@ export function KingSecret({ at: king, secrets }: { at: Statue; secrets: Secrets
         <group ref={eyes} visible={false}>
           {[-0.14, 0.17].map((x) => (
             <group key={x} position={[x, 1.385, 0.49]}>
-              <mesh geometry={k.eye} material={own.eyes} scale={[0.062, 0.017, 0.02]} dispose={null} />
-              <mesh geometry={k.halo} material={own.look} scale={[0.2, 0.14, 1]} position={[0, 0, 0.07]} dispose={null} renderOrder={5} />
+              <mesh geometry={k.eye} material={own.eyes} scale={[0.062, 0.017, 0.02]} />
+              <mesh geometry={k.halo} material={own.look} scale={[0.2, 0.14, 1]} position={[0, 0, 0.07]} renderOrder={5} />
             </group>
           ))}
         </group>
         <group ref={gem} position={[0.005, 1.985, 0.575]} visible={false}>
-          <mesh geometry={k.gem} material={k.stone} scale={0.085} dispose={null} />
-          <mesh geometry={k.halo} material={own.shine} position={[0, 0, 0.05]} dispose={null} renderOrder={5} />
+          <mesh geometry={k.gem} material={k.stone} scale={0.085} />
+          <mesh geometry={k.halo} material={own.shine} position={[0, 0, 0.05]} renderOrder={5} />
         </group>
       </group>
       <group ref={orbs}>
         {ANSWERS.map((el, i) => (
           <group key={el} visible={false}>
-            <mesh geometry={k.orb} material={k.orbs[i]} dispose={null} />
-            <mesh geometry={k.halo} material={own.auras[i]} scale={0.75} dispose={null} renderOrder={5} />
+            <mesh geometry={k.orb} material={k.orbs[i]} />
+            <mesh geometry={k.halo} material={own.auras[i]} scale={0.75} renderOrder={5} />
           </group>
         ))}
       </group>
