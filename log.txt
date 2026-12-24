@@ -1,0 +1,21 @@
+ok   title (0 s played in 3 s) {} {"steps":15}
+ok   first fight (33 s played in 22 s) {"weapon":"Mason's Maul","dug":0} {"steps":1004,"swings":27,"casts":11,"dodges":4,"roars":1,"jumps":1,"metres":164}
+  turned upright on open ground: nothing wrong, 1.25 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.25 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.25 dots a pixel
+  ... first errand, 45 s: 1812 steps, {"at":[-8.7,53.3,7],"health":"220/220","alive":true,"level":3,"coins":63,"day":true,"night":0,"story":{"index":1,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  turned sideways while Old Pike talks: nothing wrong, 1.25 dots a pixel
+ok   first errand (77 s played in 61 s) {"level":3,"coins":63,"at":"12","left":16} {"steps":521,"metres":32}
+       129s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.25 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.25 dots a pixel
+ok   mine and forge (15 s played in 24 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Mason's Maul"} {"steps":456,"jumps":1,"metres":55}
+  ... powers, 45 s: 6708 steps, {"at":[4.2,53,0.9],"health":"245/245","alive":true,"level":4,"coins":70,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  turned upright in a fight: nothing wrong, 1.25 dots a pixel
+  ... powers, 90 s: 7808 steps, {"at":[0.6,53,3.8],"health":"183/245","alive":true,"level":4,"coins":70,"day":false,"night":1,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 2.1 m","zombie 2.7 m","zombie 3.6 m","zombie 13.3 m"],"panel":[]}
+  turned sideways in a fight: nothing wrong, 1.25 dots a pixel
+ok   powers (1410 s played in 129 s) {"casts":23,"lit":15,"blows":0,"grown":0,"greats":1,"burst":3,"felled":8} {"steps":6357,"casts":23,"jumps":2,"metres":132}
+       1534s put away for 20 minutes in a fight, and all stood as it was left
+  the line cut 308 files, and 33 never came: /assets/block-texels-BHengDrc.bin, /fonts/alegreya-sans-500.woff2, /surfaces/rock.color.avif, /surfaces/rock.normal.avif, /surfaces/bark.color.avif, /surfaces/bark.normal.avif, /fonts/alegreya-sans-700.woff2, /assets/clay.worker-BeCypZyf.js, /rift/cracks.webp, /rift/tear.webp, /assets/temple-stone.color-DgQepi4o.webp, /assets/temple-stone.normal-DDMIqxos.webp, /assets/roof-slate.normal-C6mp58y5.webp, /assets/planks-dark.color-DnL0H3U6.webp, /assets/stone-wall-warm.color-BEo0qqDm.webp, /assets/stone-wall-warm.normal-C-ffpj7c.webp, /assets/temple-tiles.color-BHdEfi7Y.webp, /assets/grass.color-DSTj8SFd.webp, /assets/grass.normal-xaNYrzFi.webp, /assets/dirt-pebbles.color-D2dx2HSp.webp, /assets/dirt-pebbles.normal-Boxd8LjZ.webp, /assets/rock-cliff.color-pWTiX524.webp, /assets/rock-cliff.normal-CNxEgsGE.webp, /surfaces/worn.color.avif, /surfaces/worn.normal.avif, /surfaces/metal.color.avif, /surfaces/metal.normal.avif, /assets/sword-diamond-C0BCa0JQ.webp, /assets/leather-helmet-i3HUATFi.webp, /assets/leather-CusFZLRH.webp, /assets/leather-chestplate-DzANQ1OZ.webp, /assets/leather-boots-DWMMWSIb.webp, /assets/iron-shield-D3srxS8h.webp
+
+robot (phone, dice 780): 5 of 5 legs, 26 min of play in 4.0 min
