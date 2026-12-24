@@ -35,7 +35,7 @@ import { registerTestHook } from '../devtest/testBridge.js';
 const ourGame = () => gameMark(listsTold());
 const POLL_MS = 2500;
 const POLL_IDLE_MS = 8000; // after ten minutes with nobody at the door
-const RENEW_MS = 4 * 60_000; // the service forgets a room ten minutes after it was last renewed
+const RENEW_MS = 4 * 60_000; // the service shuts a room ten minutes after it was last renewed
 const LINK_MS = 20000;
 /** An answer older than this finds the host's straight end gone, or about to be; one older than the next, the host gone from the relay
  *  too (LINK_MS after the answer, and net/relay.ts MEET_MS). */
