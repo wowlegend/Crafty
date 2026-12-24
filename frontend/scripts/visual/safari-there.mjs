@@ -6,8 +6,10 @@
  *   node scripts/visual/safari-there.mjs --site https://crafty.neondrop.gg [--only mac,iphone] [--out dir]
  * Exit 0 both played it, 1 one did not, 3 this machine could not try.
  */
+import { execFile } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { standInPointerLock } from './_probe.mjs';
 import { BROWSERS, CannotTry, URL_, delay, reason } from './safari.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : d; };
@@ -21,7 +23,15 @@ async function visit(name) {
   const b = await BROWSERS[name](say);
   const js = (script, ms = 30_000) => b.driver.ask('POST', '/execute/sync', { script, args: [] }, ms);
   const slow = (script, ms = 60_000) => b.driver.ask('POST', '/execute/async', { script, args: [] }, ms);
-  const shoot = (what) => b.picture(join(OUT, `${name}-${what}.png`)).catch((e) => say(`no picture: ${reason(e)}`));
+  const shoot = async (what) => {
+    await b.picture(join(OUT, `${name}-${what}.png`)).catch((e) => say(`no picture: ${reason(e)}`));
+    if (name === 'mac') await new Promise((done) => { execFile('screencapture', ['-x', join(OUT, `${name}-${what}-screen.png`)], { timeout: 20_000 }, done); });
+  };
+  /** A mouse's press on what `selector` finds, one the browser believes: only such a press may ask for the pointer. */
+  const press = async (selector) => {
+    const at = await js(`const r = document.querySelector('${selector}').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]`);
+    await b.driver.press({ kind: 'mouse', x: at[0], y: at[1] });
+  };
   const until = async (script, what, seconds) => {
     let last = '';
     for (const end = Date.now() + seconds * 1000; Date.now() < end; await delay(1500)) {
@@ -34,14 +44,29 @@ async function visit(name) {
     await delay(3000);
     if (again) await until(`!!document.querySelector('[data-testid="title-continue"]')`, 'way back into the world', 20);
     await shoot(again ? '3-back' : '1-title');
-    await js(`document.querySelector('${again ? '[data-testid="title-continue"]' : START}').click()`);
+    const button = again ? '[data-testid="title-continue"]' : START;
+    if (b.hands === 'mouse') {
+      await press(button);
+      // A Mac with nobody at it does not always give the pointer up to a page: the game then waits for one more press.
+      const waits = '!!document.querySelector(\'[data-testid="resume-button"]\')';
+      const up = await until(`${waits} || !!document.querySelector('${PLAY}')`, 'land', 150).then(() => js(`return ${waits}`));
+      if (up) { await delay(1000); await press('[data-testid="resume-button"]'); await delay(2000); }
+      const lock = await js('return !!document.pointerLockElement');
+      say(`the pointer is ${lock ? "the game's" : 'not given to it here, so stood in for'}`);
+      if (!lock) await js(`(${standInPointerLock})(); setInterval(() => document.dispatchEvent(new Event('pointerlockchange')), 300);`);
+    } else await js(`document.querySelector('${button}').click()`);
     await until(`!!document.querySelector('${PLAY}') && [...document.querySelectorAll('canvas')].some((c) => c.clientWidth > 300)`, 'world', 150);
     await delay(12_000);
     await shoot(again ? '4-again' : '2-play');
   };
   try {
     say(b.system);
-    if (!b.driver) throw new CannotTry(`no driver: ${b.noDriver}`);
+    if (!b.driver) { // no hand to play it with, but its first screen can still be looked at
+      await b.go();
+      await delay(60_000);
+      await shoot('1-title');
+      throw new CannotTry(`no driver: ${b.noDriver}`);
+    }
     await b.driver.ask('POST', '/timeouts', { script: 50_000, pageLoad: 120_000 });
     await b.go();
     await start(false);

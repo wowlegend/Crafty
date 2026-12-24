@@ -52,6 +52,8 @@ export function makeBody({ land, friends, whose, maySearch }: { land: Land; frie
   const at = { x: 0, y: 0, z: 0 }, arrows: Arrow[] = [];
   const marks: { m: Heard<'hazard'>; due: number; until: number }[] = [];
   const struckBy = new Map<string, number>();
+  /** Players who want to see nothing of it: it neither sees them nor walks with them. */
+  const shuns = new Set<number>();
   let id = 0, health = HEALTH, alive = true, yaw = 0, seq = 0, swings = 0, hurts = 0, saidAt = 0, hurtAt = -Infinity, fellAt = 0, blowAt = 0, arrowsMade = 0;
   let order: Order = { do: 'stop' }, since = 0, way: Point[] = [], wayAt = 0, wayGoal: Flat | null = null, stuck = 0;
   let came = 'you came in';
@@ -142,7 +144,7 @@ export function makeBody({ land, friends, whose, maySearch }: { land: Land; frie
     if (stuck > 4) { over('you found no way there'); wayGoal = null; return; }
     if (order.do === 'go') { if (walk(order, 1.2, dt, now)) over('you are there'); return; }
     if (order.do === 'follow') {
-      const { player } = order, f = friends.find((o) => o.id === player && o.seen);
+      const { player } = order, f = friends.find((o) => o.id === player && o.seen && !shuns.has(o.id));
       if (!f) over('that player is gone'); else { walk(f, 3.5, dt, now); }
       return;
     }
@@ -218,13 +220,14 @@ export function makeBody({ land, friends, whose, maySearch }: { land: Land; frie
       if (o.do === 'say') { if (!EMOTE_KINDS.includes(o.sign as EmoteKind)) return { error: `one of: ${EMOTE_KINDS.join(', ')}` }; say({ t: 'emote', k: o.sign }); return { said: o.sign }; }
       if (o.do === 'build') { const cells = o.cells.map(({ x, y, z, block }) => ({ x, y, z, to: (BUILDS as readonly string[]).includes(block) ? BLOCK_ID[block as VoxelName] : 0 })); return cells.some((c) => !c.to) ? { error: `a block is one of: ${BUILDS.join(', ')}` } : change(cells); }
       if (o.do === 'dig') return change(o.cells.map((c) => ({ ...c, to: 0 })));
-      if (o.do === 'follow' && !friends.some((f) => f.id === o.player && f.seen)) return { error: 'no such player here' };
+      if (o.do === 'follow' && !friends.some((f) => f.id === o.player && f.seen && !shuns.has(f.id))) return { error: 'no such player here' };
       order = o;
       since = performance.now();
       way = [];
       if (stuck > 4) stuck = 4;
       return { started: o.do };
     },
+    shun(player: number, on: boolean) { if (on) shuns.add(player); else shuns.delete(player); },
     /** Whether it has nothing left to do. */
     idle: () => order.do === 'stop',
     /** The world as it stands round it: numbers and the game's own words, never a word that a player chose. */
@@ -249,7 +252,7 @@ export function makeBody({ land, friends, whose, maySearch }: { land: Land; frie
         time: { night: !isDayAtUnit(gameTime), nights: nightCount },
         hearth: { x: HEARTH_BRAZIER.x, z: HEARTH_BRAZIER.z, away: away(HEARTH_BRAZIER), lit: hearthLit, flame: Math.round(hearthFlame * 100) },
         ground,
-        players: friends.filter((f) => f.seen && f.id !== id && near(f)).map((f) => ({ player: f.id, name: nameText(f.name), agent: !!f.agent, x: round(f.x), z: round(f.z), away: away(f), health: Math.round(f.health * 100), alive: f.alive, ...(f.emote && performance.now() - f.emote.at < 15_000 && { sign: f.emote.kind }) })).sort((a, b) => a.away - b.away),
+        players: friends.filter((f) => f.seen && f.id !== id && !shuns.has(f.id) && near(f)).map((f) => ({ player: f.id, name: nameText(f.name), agent: !!f.agent, x: round(f.x), z: round(f.z), away: away(f), health: Math.round(f.health * 100), alive: f.alive, ...(f.emote && performance.now() - f.emote.at < 15_000 && { sign: f.emote.kind }) })).sort((a, b) => a.away - b.away),
         monsters: mobsQuery.entities.filter((e) => e.health > 0 && near(e.position)).map((e) => ({ monster: e.id, kind: kind(e), hostile: isHostile(e), x: round(e.position.x), z: round(e.position.z), away: away(e.position), health: Math.round((e.health / e.maxHealth) * 100), afterYou: !!e.isAggro && e.prey === id })).sort((a, b) => a.away - b.away).slice(0, 20),
         built,
       };

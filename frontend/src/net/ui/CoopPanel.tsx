@@ -4,7 +4,7 @@ import { useT } from '../../i18n/i18n.ts';
 import { Button, Icon, Key, Panel } from '../../ui/primitives/index.ts';
 import { Counter } from '../../ui/menu/Counter.jsx';
 import { nameText, whoText } from '../names.ts';
-import { closeWorld, goHome, letIn, newCode, openWorld, removeFriend, turnAway, useCoop, type Problem as Why } from '../session.ts';
+import { closeWorld, goHome, hide, letIn, newCode, openWorld, removeFriend, report, toHearth, turnAway, useCoop, type Problem as Why } from '../session.ts';
 import { normalizeCode } from '../signal.ts';
 import { isTouchDevice } from '../../input/touchDevice';
 import { mergeStrings } from '../../night/nightStrings.js';
@@ -59,7 +59,8 @@ const Problem = ({ problem }: { problem: Why | null }) => {
 /** The friends page: open the world, see who knocks and who is here; for a guest, the way home. */
 export function CoopPanel({ onClose }: { onClose: () => void }) {
   const t = useT();
-  const { role, status, problem, code, link, requests, friends, open } = useCoop();
+  const { role, status, problem, code, link, requests, friends, open, hidden } = useCoop();
+  const [about, setAbout] = useState<{ id: number; told: boolean } | null>(null);
   const locale = useGameStore((s) => s.locale);
   const started = useGameStore((s) => s.gameStarted);
   const solo = role === 'solo';
@@ -80,6 +81,7 @@ export function CoopPanel({ onClose }: { onClose: () => void }) {
           <>
             {host && <Gem colour={host.colour} className="me-gem" />}
             <div className="me-name">{open ? t('coop.world.in') : t('coop.visiting', { name: nameText(host?.name, locale) })}</div>
+            {open && <Button size="lg" onClick={() => { toHearth(); onClose(); }} data-testid="coop-hearth">{t('coop.hearth')}</Button>}
             <Button variant="secondary" size="lg" onClick={goHome} data-testid="coop-leave">{t('coop.leave')}</Button>
           </>
         )}
@@ -103,6 +105,18 @@ export function CoopPanel({ onClose }: { onClose: () => void }) {
               <b>{whoText(f, locale)}</b>
               <small>{f.here ? t('coop.level', { n: f.level }) : t('coop.arriving')}</small>
               {role === 'host' && <Button size="sm" variant="ghost" onClick={() => removeFriend(f.id)}>{t('coop.remove')}</Button>}
+              {open && (about?.id === f.id ? (about.told ? <small role="status">{t('coop.reported')}</small> : (
+                <>
+                  <small>{t('coop.reportAsk')}</small>
+                  <Button size="sm" variant="secondary" onClick={() => setAbout(null)}>{t('coop.notNow')}</Button>
+                  <Button size="sm" variant="danger" onClick={() => { report(f.id); setAbout({ id: f.id, told: true }); }} data-testid="coop-report-yes">{t('coop.report')}</Button>
+                </>
+              )) : (
+                <>
+                  <Button size="sm" variant="ghost" onClick={() => hide(f.id, !hidden.has(f.id))} data-testid="coop-hide">{t(hidden.has(f.id) ? 'coop.show' : 'coop.hide')}</Button>
+                  <Button size="sm" variant="ghost" onClick={() => setAbout({ id: f.id, told: false })} data-testid="coop-report">{t('coop.report')}</Button>
+                </>
+              ))}
             </Panel>
           ))}
           {!isTouchDevice() && <p className="friends-keys"><span><Key>Y</Key>{t('coop.key.say')}</span><span><Key>N</Key>{t('coop.key.point')}</span></p>}

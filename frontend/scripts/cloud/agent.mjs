@@ -62,6 +62,11 @@ expect('which the person sees', ann.friends().some((f) => f.agent && f.emote?.ki
 expect('it fights, or is told that there is nothing to', await play('fight').then((r) => r.result?.started === 'fight'));
 expect('what makes no sense is told so', (await call('go', { x: 'far' })).result?.isError === true);
 
+const mine = ann.friends().find((f) => f.agent).id;
+ann.play.about(mine, 'hide');
+await sleep(300);
+expect('a person who wants none of it is not seen or followed by it', !(await play('look')).players.some((p) => p.player === ann.id) && (await play('follow', { player: ann.id })).result?.error);
+
 const { key: next } = await owner.say('agent', { make: true, card: { name: [3, 4], colour: 2 } });
 expect('a new key ends the old one, and the same hero goes on', (await call('look')).status === 401 && await call('look', {}, next).then((r) => r.result.structuredContent.you?.player === more.you.player));
 await owner.say('agent', { make: false });

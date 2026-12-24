@@ -123,13 +123,13 @@ export interface Friend extends Player, Acting {
   pointAt: number;
 }
 /** What the HUD is told: who, and for a ping, where. */
-export type Said = Pick<Friend, 'name' | 'colour'> & { agent?: boolean } & { emote?: { kind: string } | null; at?: Triple };
+export type Said = Pick<Friend, 'name' | 'colour'> & { id?: PlayerId } & { agent?: boolean } & { emote?: { kind: string } | null; at?: Triple };
 
 interface Deps {
   /** This browser leads. A guest is given its id and the others by the host's welcome. */
   host: boolean;
   /** The world leads itself: a server is its host, with no player of its own, and runs every monster (src/open/leader.ts). */
-  led?: { hands?: Hands };
+  led?: { hands?: Hands; about?: (from: PlayerId, of: PlayerId, what: Messages['about']['y']) => void };
   id?: PlayerId;
   /** This player's own. */
   card: Card;
@@ -413,6 +413,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
       said('ping', { ...f, at: p });
       for (const o of friends) if (o !== f) send(o.id, { t: 'ping', i: from, p });
     },
+    about(from, { i, y }) { if (isInt(i) && i !== from && friend(i) && (y === 'hide' || y === 'show' || y === 'report')) led?.about?.(from, i, y); },
     bye(from) { links.get(from)?.link.close(); },
   };
   const forGuest: Handlers = {
@@ -521,6 +522,8 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
       setAway(self.away = v);
       if (v && this.shown) { mobs.settle(); broadcast(performance.now()); }
     },
+    /** What this player does about another, in a world open to strangers. */
+    about(i: PlayerId, y: Messages['about']['y']) { send(0, { t: 'about', i, y }); },
     emote(k: string) {
       if (host) for (const f of friends) send(f.id, { t: 'emote', i: 0, k }); else send(0, { t: 'emote', k });
     },

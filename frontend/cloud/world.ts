@@ -17,6 +17,9 @@ const MOST_A_SECOND = 90;
 const SOCKETS = 32, AN_ADDRESS = 8;
 /** A page that has not answered for so long no longer reads what it is sent, and it would pile up here. */
 const DEAF_MS = 60_000;
+/** Whom so many players report within a day is put out for a day; an agent sooner. Only who has played a while here counts, and all
+ *  behind one address count once: one person with three pages open puts nobody out. */
+const REPORTS = 3, REPORTS_AGENT = 2, DAY_MS = 86_400_000, KNOWN_MS = 5 * 60_000;
 /** An agent that asks nothing for so long has gone. */
 const QUIET_MS = 3 * 60_000;
 /** While only agents are in it, it is asked for this often, and tells the hall what it used at least this often. */
@@ -36,6 +39,7 @@ export class World extends DurableObject<Env> {
   #world: Game | null = null;
   #clock: ReturnType<typeof setInterval> | null = null;
   #callers = new Map<WebSocket, Caller>();
+  #salt = crypto.randomUUID();
   /** The agents in it: when each last asked for something. */
   #agents = new Map<string, number>();
   #savedAt = 0;
@@ -56,6 +60,7 @@ export class World extends DurableObject<Env> {
       CREATE TABLE IF NOT EXISTS people (id INTEGER PRIMARY KEY, key TEXT UNIQUE, x REAL, y REAL, z REAL, seen INTEGER, played INTEGER DEFAULT 0, out INTEGER DEFAULT 0);
       CREATE TABLE IF NOT EXISTS cells (x INTEGER, y INTEGER, z INTEGER, v INTEGER, who INTEGER, at INTEGER, PRIMARY KEY (x, y, z)) WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS chests (cell TEXT PRIMARY KEY, who INTEGER, body TEXT) WITHOUT ROWID;
+      CREATE TABLE IF NOT EXISTS reports (by INTEGER, of INTEGER, at INTEGER, PRIMARY KEY (by, of)) WITHOUT ROWID;
     `);
   }
 
@@ -126,6 +131,29 @@ export class World extends DurableObject<Env> {
     shut(ws);
     // After the game has let them go, which it does when this returns.
     queueMicrotask(() => { this.#rest(); if (c.key && this.#world) this.#tell(); });
+  }
+
+  /** One household as a number that says nothing of its address, and means nothing once this world has slept. */
+  #house({ key, address }: Caller) {
+    if (this.env.CROWD === 'yes') return Number(key);
+    const net = address.includes(':') ? [...address.split('::')[0].split(':'), 0, 0, 0, 0].slice(0, 4).join(':') : address;
+    let n = 0x811c9dc5;
+    for (const c of this.#salt + net) n = Math.imul(n ^ c.charCodeAt(0), 0x01000193);
+    return n >>> 0;
+  }
+  #report(by: string, of: string, now: number) {
+    const { sql } = this.ctx.storage, caller = [...this.#callers.values()].find((c) => c.key === by);
+    if (!caller) return;
+    const played = sql.exec<{ played: number }>('SELECT played FROM people WHERE id = ?', Number(by)).toArray()[0]?.played ?? 0;
+    if (played + now - caller.came < KNOWN_MS && this.env.CROWD !== 'yes') return;
+    this.#write('INSERT OR REPLACE INTO reports VALUES (?, ?, ?)', this.#house(caller), Number(of), now);
+    this.#write('DELETE FROM reports WHERE at < ?', now - DAY_MS);
+    const n = sql.exec<{ n: number }>('SELECT count(*) AS n FROM reports WHERE of = ?', Number(of)).one().n, agent = this.#agents.has(of);
+    if (n < (agent ? REPORTS_AGENT : REPORTS)) return;
+    console.warn('somebody was put out', { world: this.#name, agent });
+    this.#write('UPDATE people SET out = ? WHERE id = ?', now + DAY_MS, Number(of));
+    this.#write('DELETE FROM reports WHERE of = ?', Number(of));
+    if (agent) this.#agentGone(of); else this.#world?.remove(of);
   }
 
   /* ---------- an agent ---------- */
@@ -213,6 +241,7 @@ export class World extends DurableObject<Env> {
     if (now - this.#toldAt >= AWAKE_MS) this.#tell();
     if (now - this.#lookedAt < 1000) return;
     this.#lookedAt = now;
+    for (const r of this.#world?.reported() ?? []) this.#report(r.by, r.of, now);
     for (const [key, at] of this.#agents) if (now - at > QUIET_MS) this.#agentGone(key);
     for (const c of [...this.#callers.values()]) if (now - c.answered > DEAF_MS || (!c.key && now - c.came > HELLO_MS)) c.link.close();
   }
