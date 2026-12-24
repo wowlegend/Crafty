@@ -74,7 +74,7 @@ const TOASTS = [
     ['notice.xp', 'loot', { vars: { n: 12 }, each: true }],
     ['notice.weather.snow', 'info'], ['notice.weather.dust', 'info'], ['notice.weather.rain', 'info'], ['notice.weather.clear', 'success'],
     ['notice.healed', 'reward', { vars: { who: '\u739b\u62c9' }, each: true }],
-    ['notice.guideHint', 'quest', { vars: { who: '\u739b\u62c9' }, each: true }],
+    ['notice.guideHint', 'quest', { vars: { who: '\u739b\u62c9', line: { key: 'notice.tip.goal' } }, each: true }],
   ].map(([key, type, o], i) => ({ id: 6 + i, ...toNotification(key, type, o) })),
 ];
 
