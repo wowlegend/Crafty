@@ -45,7 +45,7 @@ export interface Asks { night: number; share: number; drains: number }
 export function strangersNight(here: readonly Pick<Player, 'level' | 'x' | 'z'>[], from: Flat, night: number): Asks {
   const near = here.filter((p) => Math.hypot(p.x - from.x, p.z - from.z) < NEAR_M), n = Math.max(1, near.length), all = near.length ? near : here;
   const level = all.map((p) => p.level ?? 1).sort((a, b) => a - b)[all.length >> 1] ?? 1;
-  return { night: level < GROWN ? Math.min(night, level + n - 1) : night, ...(level < GROWN ? { share: Math.min(1, 0.25 * (1 + n)), drains: Math.min(1, 0.25 * n - 0.05) } : { share: 1, drains: 1 }) };
+  return { night: level < GROWN ? Math.min(night, level + n - 1) : night, ...(level < GROWN ? { share: Math.min(1, 0.25 * (1 + n)), drains: Math.min(1, 0.25 * n - 0.1) } : { share: 1, drains: 1 }) };
 }
 /** From this level on they are asked what anybody is. */
 const GROWN = 8;
