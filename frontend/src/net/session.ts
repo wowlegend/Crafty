@@ -216,6 +216,7 @@ async function answerDoor(r: Room) {
       showDoor();
       if (get().problem === 'offline') set({ problem: null });
     } catch (err) {
+      if (room !== r) return; // closed, or under a new code, while the answer was on its way: opened again, the old code would be shut by nobody
       // Nobody renews the room of a page that stands still in another app: the code its host sent is theirs to open again.
       const why = whyOf(err) === 'gone' ? await renewRoom(r).then(() => null, whyOf) : 'offline';
       if (why === 'gone') { await newCode(r, true); return; }

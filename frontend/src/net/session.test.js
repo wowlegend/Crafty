@@ -137,6 +137,19 @@ it.each([[15, true], [13 * 60, false]])('a host whose page stood still for %i mi
   expect(atTheDoor()).toEqual([[1, false]]);
 });
 
+it.each(['closeWorld', 'newCode'])('a host back after a quarter of an hour who presses %s while the page looks at its door: the old code is shut for good', async (press) => {
+  const { code } = host.coop(), knock = () => fetch('/api/coop', { body: JSON.stringify({ op: 'knock', code, name: { first: 1, second: 1, colour: 0 }, offer: 'v=0\r\ns=9' }) }).then((r) => r.status);
+  expect(await knock(), 'SETUP: it was open').toBe(200);
+  vi.setSystemTime(Date.now() + 15 * 60_000);
+  answers = () => new TypeError('Failed to fetch'); // the page is awake before the phone has a line
+  await pass(3000);
+  answers = (op) => { if (op === 'poll') { answers = null; queueMicrotask(() => host[press]()); } return null; };
+  await pass(10_000);
+  expect(answers, 'SETUP: the page looked').toBeNull();
+  expect(host.coop().code).not.toBe(code);
+  expect(await knock()).toBe(404);
+});
+
 it('someone turned away may ask once more, and then no longer', async () => {
   const otter = await browser([1, 1]);
   for (const again of [false, true]) {

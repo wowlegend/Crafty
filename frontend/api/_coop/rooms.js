@@ -241,8 +241,9 @@ export function createRooms({
       return {};
     },
 
+    /** One that ran out too: its host could open it again, and by a poll still on its way it might be. */
     async close({ code, secret }) {
-      await needHost(code, secret);
+      await needHost(code, secret, heldRoom);
       await Promise.all([roomKey(code), ...SLOTS.map((slot) => knockKey(code, slot))].map((key) => store.delete(key)));
       return {};
     },

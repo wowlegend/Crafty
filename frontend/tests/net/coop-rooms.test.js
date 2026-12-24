@@ -168,7 +168,8 @@ describe('the door', () => {
     expect((await send({ op: 'open' })).status, 'the code is not given to another').toBe(503);
     expect((await send({ op: 'renew', code, secret })).status).toBe(200);
     expect((await knock()).ticket).toBeTruthy();
-    await send({ op: 'close', code, secret });
+    await vi.advanceTimersByTimeAsync(30 * MINUTE);
+    expect((await send({ op: 'close', code, secret })).status).toBe(200);
     expect((await send({ op: 'renew', code, secret })).status, 'one closed stays closed').toBe(404);
   });
 
