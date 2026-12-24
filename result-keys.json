@@ -1,0 +1,397 @@
+{
+ "area": "world",
+ "hands": "keys",
+ "results": [
+  {
+   "id": "world-block-gold",
+   "does": "gold is laid as itself, costs one, and comes back when it is broken",
+   "proves": [
+    "world-build-block-iron"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "19s fell: {\"at\":[10.5,53,10.5],\"health\":\"315/315\",\"alive\":false,\"level\":8,\"coins\":796,\"day\":true,\"night\":3,\"story\":{\"index\":3},\"missionHere\":\"pup\",\"goal\":null,\"record\":{\"heard\":false,\"seen\":true,\"found\":true,\"pack\":true,\"pet\":true,\"done\":true,\"way\":7,\"calm\":3},\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 3.366,
+   "real": 43.79989999999991
+  },
+  {
+   "id": "world-block-cactus",
+   "does": "cactus is laid as itself, costs one, and comes back when it is broken",
+   "proves": [
+    "world-build-block-cactus"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "23s fell: {\"at\":[131.5,102,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 2.046,
+   "real": 13.214300000000046
+  },
+  {
+   "id": "world-block-lantern",
+   "does": "lantern is laid as itself, costs one, and comes back when it is broken",
+   "proves": [
+    "world-build-block-iron"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "25s fell: {\"at\":[131.5,101.9,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 2.079,
+   "real": 7.952300000000046
+  },
+  {
+   "id": "world-built-is-kept",
+   "does": "what was dug and built is there after the page was closed and opened again",
+   "proves": [
+    "world-dig-saved"
+   ],
+   "limit": 180,
+   "reload": true,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [],
+   "game": 4.554,
+   "real": 37.75540000000037
+  },
+  {
+   "id": "world-kite-verbs",
+   "does": "under the kite a dodge slips aside, a spell and a blow go, and the flight goes on",
+   "proves": [
+    "world-kite-dodge",
+    "world-kite-attack-air",
+    "powers-spell-swimming",
+    "fight-mix-kite-attack"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "BAD",
+   "bad": [
+    "no spell from under the kite"
+   ],
+   "notes": [],
+   "game": 5.016,
+   "real": 33.11259999999986,
+   "first": [
+    "no spell from under the kite"
+   ]
+  },
+  {
+   "id": "world-saved-in-flight",
+   "does": "a page closed in flight opens with the hero over the same place, falling, and they land unhurt",
+   "proves": [
+    "world-mix-save-in-air",
+    "fight-load-in-air"
+   ],
+   "limit": 180,
+   "reload": true,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [],
+   "game": 4.6530000000000005,
+   "real": 32.093
+  },
+  {
+   "id": "world-mount-cliff",
+   "does": "ridden off a cliff fifty metres high, mount and rider land together, unhurt",
+   "proves": [
+    "world-mount-cliff"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "26s fell: {\"at\":[117.7,31.1,121.6],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 12.078,
+   "real": 63.893
+  },
+  {
+   "id": "world-fish-and-bag",
+   "does": "with a line in the water the bag can be opened and closed, and the line is still out",
+   "proves": [
+    "world-fish-page-open"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "38s fell: {\"at\":[131.4,48.2,45.1],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 10.23,
+   "real": 30.605
+  },
+  {
+   "id": "world-settler-struck",
+   "does": "a settler cannot be cut down by the hero",
+   "proves": [
+    "world-village-settler-hurt"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "BAD",
+   "bad": [
+    "four cuts and a fireball killed a settler"
+   ],
+   "notes": [],
+   "game": 4.851,
+   "real": 40.49269999999996,
+   "first": [
+    "four cuts and a fireball killed a settler"
+   ]
+  },
+  {
+   "id": "world-beast-reloads",
+   "does": "a page closed in a beast's body opens with the hero in their own, able to fight",
+   "proves": [
+    "powers-mix-heart-panel"
+   ],
+   "limit": 180,
+   "reload": true,
+   "page": false,
+   "known": null,
+   "word": "BAD",
+   "bad": [
+    "the first blow after it touched nobody"
+   ],
+   "notes": [],
+   "game": 4.059,
+   "real": 28.06849999999977,
+   "first": [
+    "the first blow after it touched nobody"
+   ]
+  },
+  {
+   "id": "world-crows-nest",
+   "does": "whoever comes down on her crow's nest from the air stands in it, eleven metres over her deck, and steps off it onto the deck unhurt",
+   "proves": [
+    "world-ship-crows-nest"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "BAD",
+   "bad": [
+    "nobody stands on her: the hero is 15.5 m over the water"
+   ],
+   "notes": [],
+   "game": 6.039,
+   "real": 38.85420000000018,
+   "first": [
+    "nobody stands on her: the hero is 15.4 m over the water"
+   ]
+  },
+  {
+   "id": "world-beast-on-deck",
+   "does": "R on her deck wakes no beast, keeps the fire, and says why",
+   "proves": [
+    "world-mix-form-ship"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "24s fell: {\"at\":[-558.6,44.4,-29.8],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":\"maps\",\"goal\":\"mission.maps.go.captain\",\"record\":{\"heard\":false,\"seen\":false,\"wreck\":false,\"m1\":false,\"m2\":false,\"m3\":false,\"island\":false,\"dig\":false,\"done\":false,\"crews\":0,\"eyes\":0,\"ghost\":0,\"bottle\":null,\"digs\":0,\"hoards\":0,\"sail\":0},\"foes\":[],\"panel\":[]}"
+   ],
+   "out": {
+    "said": [
+     ": A beast needs solid ground: go ashore first",
+     "notice.tip.goal: Mend the great ring, a piece at a time, and end the Shadow Dragon’s dark. The compass shows the way."
+    ]
+   },
+   "game": 3.168,
+   "real": 12.628700000000187
+  },
+  {
+   "id": "world-giant-beside-ship",
+   "does": "beside her the hero is offered to climb aboard, a giant is not, and a press takes no giant aboard",
+   "proves": [
+    "world-ship-form-refused"
+   ],
+   "limit": 210,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "27s fell: {\"at\":[-556.2,30.3,-29.8],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":\"maps\",\"goal\":\"mission.maps.go.captain\",\"record\":{\"heard\":false,\"seen\":false,\"wreck\":false,\"m1\":false,\"m2\":false,\"m3\":false,\"island\":false,\"dig\":false,\"done\":false,\"crews\":0,\"eyes\":0,\"ghost\":0,\"bottle\":null,\"digs\":0,\"hoards\":0,\"sail\":0},\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 5.082,
+   "real": 9.802600000000092
+  },
+  {
+   "id": "world-ship-bell",
+   "does": "the bell on the dock's end brings a ship that was left far out back to her berth",
+   "proves": [
+    "world-ship-bell"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "32s fell: {\"at\":[-498,31.5,-25],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":\"maps\",\"goal\":\"mission.maps.go.captain\",\"record\":{\"heard\":false,\"seen\":false,\"wreck\":false,\"m1\":false,\"m2\":false,\"m3\":false,\"island\":false,\"dig\":false,\"done\":false,\"crews\":0,\"eyes\":0,\"ghost\":0,\"bottle\":null,\"digs\":0,\"hoards\":0,\"sail\":0},\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 1.122,
+   "real": 3.9813000000002794
+  },
+  {
+   "id": "world-spells-under-way",
+   "does": "on the deck of a ship under way a ridge of ice, a ball of fire and a blow leave the sailor on their feet aboard her",
+   "proves": [
+    "powers-mix-ridge-ship"
+   ],
+   "limit": 210,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "BAD",
+   "bad": [
+    "no spell came on her deck"
+   ],
+   "notes": [],
+   "game": 11.946,
+   "real": 34.688899999999904,
+   "first": [
+    "no spell came on her deck"
+   ]
+  },
+  {
+   "id": "world-room-prize",
+   "does": "a sealed room under the land has guards, and once the last of them has fallen its altar gives up a crate, a relic and coins",
+   "proves": [
+    "world-room-reward"
+   ],
+   "limit": 240,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "25s fell: {\"at\":[-656,32.4,-29.8],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":\"maps\",\"goal\":\"mission.maps.go.captain\",\"record\":{\"heard\":false,\"seen\":false,\"wreck\":false,\"m1\":false,\"m2\":false,\"m3\":false,\"island\":false,\"dig\":false,\"done\":false,\"crews\":0,\"eyes\":0,\"ghost\":0,\"bottle\":null,\"digs\":0,\"hoards\":0,\"sail\":0},\"foes\":[],\"panel\":[]}"
+   ],
+   "out": {
+    "were": 1
+   },
+   "game": 8.019,
+   "real": 15.964
+  },
+  {
+   "id": "world-shrine-from-above",
+   "does": "a shrine is not held from a perch fifteen metres over its ring: the hold is lost, with a word, and the shrine stays dark",
+   "proves": [
+    "world-mix-shrine-from-above"
+   ],
+   "limit": 210,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "33s fell: {\"at\":[138.5,14,72.3],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":3,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "out": {
+    "said": [
+     "notice.roomWon: Its last guardian falls, and the altar gives up its treasure!",
+     "notice.xp: +36 XP",
+     "notice.holdLost: Its light could not reach you. The shrine went dark."
+    ]
+   },
+   "game": 4.686,
+   "real": 5.748199999999721
+  },
+  {
+   "id": "world-kite-film",
+   "does": "a film that begins in flight holds the kite where it is, and the flight goes on after it",
+   "proves": [
+    "world-mix-film-in-flight"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "38s fell: {\"at\":[40.5,62,-96.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":\"rift\",\"goal\":null,\"record\":{\"heard\":false,\"seen\":false,\"best\":0,\"run\":null},\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 3.894,
+   "real": 5.1691000000000935
+  },
+  {
+   "id": "world-kite-plunge",
+   "does": "a press after the kite is folded is the plunge, and it lands the hero unhurt",
+   "proves": [
+    "fight-mix-kite-fold-plunge"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "42s fell: {\"at\":[131.5,85.7,47],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 3.564,
+   "real": 5.682199999999721
+  },
+  {
+   "id": "world-hook-to-dragon",
+   "does": "the Dragon woken while the hook hauls the hero is free of the line and flies",
+   "proves": [
+    "powers-mix-dragon-hook"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "46s fell: {\"at\":[131.5,50.2,59.2],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 4.851,
+   "real": 10.617399999999908
+  }
+ ]
+}
