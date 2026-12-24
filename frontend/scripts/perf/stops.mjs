@@ -22,6 +22,7 @@ const noteUploads = () => {
 };
 const server = await serveBuild(resolve(arg('--build', join(import.meta.dirname, '../../build'))));
 let browser, got = 0, shown = false;
+const models = []; // when each came over the line
 try {
   browser = await launch({ free: false, custom: software ? (await import('../visual/local-eyes.mjs')).localChromium() : null });
   const phone = has('--phone') && { dpr: 3, touch: true }, viewport = phone ? { width: 956, height: 440 } : { width: 1280, height: 800 };
@@ -44,12 +45,16 @@ try {
     await p.page.waitForSelector(START, { timeout: 60000 });
     if (tier) await p.page.evaluate((t) => window.useGameStore?.getState().setQualityTier?.(t), tier);
   });
-  if (has('--phone')) p.page.on('requestfinished', async (r) => { const { responseBodySize: n } = await r.sizes().catch(() => ({ responseBodySize: 0 })); got += n; });
+  if (has('--phone')) p.page.on('requestfinished', async (r) => { if (r.url().endsWith('.glb')) models.push([Date.now(), r.url().split('/').pop().replace(/-[\w-]{8}\.glb$/, '')]); const { responseBodySize: n } = await r.sizes().catch(() => ({ responseBodySize: 0 })); got += n; });
   await watched('PLAY', Number(arg('--seconds', '20')), async () => {
-    await p.page.evaluate((s) => { document.querySelector(s).click(); }, START);
+    await p.page.evaluate((s) => { window.__pressed = performance.timeOrigin + performance.now(); document.querySelector(s).click(); }, START);
     await p.page.keyboard.down('w');
     p.page.evaluate(async () => { const at = performance.now(), frame = () => new Promise(requestAnimationFrame); await frame(); while (document.querySelector('[data-testid="world-waking"], [data-testid="title-screen"]')) await frame(); return performance.now() - at; }).then((ms) => { console.log(`the world shows ${Math.round(ms)} ms after Start${has('--phone') ? `, ${(got / 1e6).toFixed(1)} MB fetched since` : ''}`); shown = true; p.page.evaluate(() => { const L = window.__late = []; let was = performance.now(); const next = (at) => { L.push(at - was); was = at; requestAnimationFrame(next); }; requestAnimationFrame(next); }).catch(() => {}); }, () => {});
   });
+  if (models.length) { // a body is seen once its pictures, packed on the card, have come back and gone up
+    const { zero, worn } = await p.page.evaluate(() => ({ zero: window.__pressed, worn: window.__uploads.filter(([, , , what]) => /astc|bc7/.test(what)).map(([at]) => at) })), s = (at) => ((at - zero) / 1000).toFixed(1);
+    console.log(`models after Start: ${models.length}, the last fetched at ${s(models.at(-1)[0])} s, the last one's pictures on the card at ${worn.length ? s(worn.at(-1)) : '?'} s\n    ${models.map(([at, name]) => `${s(at)} ${name}`).join(', ')}`);
+  }
   const late = shown ? await p.page.evaluate(() => window.__late.slice(1)) : [], over = (ms) => late.filter((n) => n > ms).length;
   console.log(`once it shows: ${late.length} frames, ${over(34)} over 34 ms, ${over(100)} over 100, ${over(250)} over 250, the longest ${Math.round(Math.max(0, ...late))} ms`);
 } finally { await browser?.close(); server.close(); }
