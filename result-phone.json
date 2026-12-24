@@ -1,0 +1,121 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 8.316,
+   "real": 11.136899999999994,
+   "did": {
+    "steps": 252,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Sunsplitter",
+    "dug": 1
+   },
+   "game": 61.644,
+   "real": 36.84439999999999,
+   "did": {
+    "steps": 1868,
+    "swings": 31,
+    "casts": 9,
+    "dodges": 5,
+    "heavies": 1,
+    "roars": 1,
+    "jumps": 3,
+    "metres": 263
+   },
+   "said": [
+    "19s a blow dug the ground, at a zombie 4.0 m off, -1.0 m up, with 80 left"
+   ]
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 4,
+      "crowd": 6,
+      "run": {
+       "page": 323,
+       "card": 825,
+       "cardMost": 825,
+       "models": 63
+      },
+      "dawn": {
+       "page": 325,
+       "card": 839,
+       "cardMost": 845,
+       "models": 65
+      }
+     },
+     {
+      "minutes": 11,
+      "crowd": 9,
+      "run": {
+       "page": 374,
+       "card": 930,
+       "cardMost": 930,
+       "models": 71
+      },
+      "dawn": {
+       "page": 346,
+       "card": 922,
+       "cardMost": 930,
+       "models": 71
+      }
+     },
+     {
+      "minutes": 5,
+      "crowd": 4,
+      "run": {
+       "page": 360,
+       "card": 933,
+       "cardMost": 933,
+       "models": 71
+      },
+      "dawn": {
+       "page": 352,
+       "card": 926,
+       "cardMost": 933,
+       "models": 71
+      }
+     }
+    ],
+    "most": 933,
+    "mobs": 16
+   },
+   "game": 1204.071,
+   "real": 364.93580000000003,
+   "did": {
+    "steps": 36487,
+    "swings": 529,
+    "casts": 97,
+    "dodges": 82,
+    "heavies": 12,
+    "roars": 12,
+    "jumps": 134,
+    "films": 1,
+    "metres": 6914
+   },
+   "said": [
+    "658s walking to corner 6 (117, -197) took over 150 s | {\"at\":[47.1,44,-202],\"health\":\"355/355\",\"alive\":true,\"level\":8,\"coins\""
+   ]
+  }
+ ],
+ "turned": []
+}
