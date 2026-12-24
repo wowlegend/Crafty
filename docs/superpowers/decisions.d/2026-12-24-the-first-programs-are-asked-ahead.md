@@ -7,8 +7,11 @@ And they were asked for one to three seconds after the card was open, once React
 - **The glow and the held block no longer hold the first picture up.** They come in after it; the glow over 0.6 s, once all its passes are built.
 - **The rest are asked for from a list as soon as the card is open** (`src/render/askAhead.ts`), and the renderer is handed them when it comes for
   the same. The list is made by `npm run build` (`scripts/assets/first-programs.mjs`), which runs the game from the title to the world in Node, against
-  a page and a card that only write down what they are asked. No browser, 13 seconds, 37 KB. So it is never out of date, and nobody keeps it.
+  a page and a card that only write down what they are asked. No browser, 40 seconds. So it is never out of date, and nobody keeps it.
+- **What follows the first picture is on a second list**, 76 programs, asked for two at a time once the first are built: the hand's, the houses' and
+  the people's first. In the order the scene is drawn the people came 25 seconds after Start on that Mac, and the held block after 15.
 - **A program has to be the same text every time for that** (`src/render/samePrograms.ts`): numbers in 32 bits, since V8's own sines differ
   between versions in the sixteenth digit; functions counted within the program; the frame's shared numbers in one order.
 
-What is not on the list, or differs, is built as before, so a wrong list costs time and nothing else. The phone check says how many were taken up.
+What is not on the list, or differs, is built as before, so a wrong list costs time and nothing else. Of the 33 programs a
+browser asked for in its first minute and a half all were on the lists (24 Dec). The phone check says how many were taken up.
