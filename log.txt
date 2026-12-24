@@ -1,0 +1,8 @@
+ok   title (9 s played in 20 s) {} {"steps":262,"films":1}
+ok   first fight (35 s played in 12 s) {"weapon":"Wood Axe","dug":0} {"steps":1047,"swings":24,"casts":12,"dodges":5,"roars":1,"metres":206}
+  ... anything goes, 45 s: 8081 steps, {"at":[128.2,52.9,-175],"health":"213/230","alive":true,"level":4,"coins":72,"day":false,"night":1,"story":{"index":0},"missionHere":null,"foes":["emberhusk 9.1 m"],"panel":[]}
+ok   anything goes (239 s played in 53 s) {"where":"home","acts":370,"buttons":27,"panels":"Inventory FieldGuide Achievements BuildingTools","falls":0} {"steps":7251,"metres":1388}
+       62s presses anything at home
+ok   save and reload (20 s played in 8 s) {"moved":0} {}
+
+robot (touch, dice 1264): 4 of 4 legs, 5 min of play in 1.5 min
