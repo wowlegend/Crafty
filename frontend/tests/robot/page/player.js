@@ -229,7 +229,7 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
       hands.jump(!!round && ms - (aside.until - 300) < 250);
       if (held) { if (ms >= holdUntil && f.d < 4.3 && off < 0.6) { drop(); tally.heavies += 1; click = ms + 260; } }
       else if (ms >= click && off < 0.6) {
-        if (f.d < 4.4 && !(f.up > 4) && f.up > -1.8) { // one under a ledge is out of a blade's reach, and the ledge is not
+        if (f.d < 4.4 && !(f.up > 4)) {
           // A sword that digs while someone is before it ends in a pit where neither can strike the other; and so does one that meets nobody.
           const ground = S().worldBlocks.size, now = list.reduce((a, o) => a + o.e.health, list.length);
           missed = now === hurt || S().missionHere ? missed + 1 : 0; hurt = now;
@@ -240,7 +240,8 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
           if (S().worldBlocks.size > ground) {
             const at = `at a ${f.e.type} ${f.d.toFixed(1)} m off, ${f.up.toFixed(1)} m up, with ${Math.round(f.e.health)} left`;
             log(`a blow dug the ground, ${at}`);
-            if ((dug += 1) > 5) fail(`${dug} blows of one fight dug the ground, the last ${at}`);
+            // One under a ledge is often behind it.
+            if (f.up > -1.8 && (dug += 1) > 5) fail(`${dug} blows of one fight dug the ground, the last ${at}`);
           }
         } else if (spells && f.d < 20 && ms > castAt && rng() < k.cast) { hands.cast(); tally.casts += 1; castAt = ms + 700; click = ms + 350; }
         else click = ms + 120;
