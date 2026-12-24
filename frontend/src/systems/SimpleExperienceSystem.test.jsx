@@ -3,9 +3,9 @@ import { describe, it, expect, afterEach } from 'vitest';
 import { useState } from 'react';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { AnimatePresence, m } from 'framer-motion';
-import { MotionProvider } from './ui/MotionProvider.jsx';
-import { useGameStore } from './store/useGameStore.jsx';
-import { useSimpleExperience, Won } from './systems/SimpleExperienceSystem.jsx';
+import { MotionProvider } from '../ui/MotionProvider.jsx';
+import { useGameStore } from '../store/useGameStore.jsx';
+import { useSimpleExperience, Won } from './SimpleExperienceSystem.jsx';
 
 // The banner as App and HUD wire it: the hook keeps the queue for the life of the page, the HUD that draws it goes away
 // whenever a panel opens and comes back when it closes.

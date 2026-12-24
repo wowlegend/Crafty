@@ -24,7 +24,7 @@ const NPC_GROUND_PROBE_EVERY = 10; // ~6Hz at 60fps, staggered per NPC
 import { spellSlowFactor } from '../game/freeze.ts';
 import AIWorker from '../workers/ai.worker.ts?worker';
 import { sureWorker } from '../utils/sureWorker.ts';
-import { drainKnockback } from '../game/captureRest.ts';
+import { drainKnockback } from '../game/shove.ts';
 import { isSliding, stepSlides } from '../game/mobSlide.ts';
 import { leaderNow, worldDelta, worldNow } from '../game/worldClock.ts';
 import { takeTick } from '../game/frameStep.ts';
