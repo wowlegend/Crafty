@@ -276,7 +276,8 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
     for (let i = 0; i < 4 && openPanel().length; i++) {
       if (hands.kind === 'keys') hands.key('Escape');
       else {
-        const x = [...document.querySelectorAll('[role="dialog"] button, [data-testid$="-close"]')].find((b) => /close|关闭/i.test(b.getAttribute('aria-label') ?? '') || /-close$/.test(b.dataset.testid ?? ''));
+        // The three runes lie over the page and its close button, and have a way out of their own.
+        const x = byId('choice-later') ?? [...document.querySelectorAll('[role="dialog"] button, [data-testid$="-close"]')].find((b) => /close|关闭/i.test(b.getAttribute('aria-label') ?? '') || /-close$/.test(b.dataset.testid ?? ''));
         if (!x) fail('an open panel has no close button');
         hands.tap(x, 'the close button');
       }
