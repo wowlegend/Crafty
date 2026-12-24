@@ -47,3 +47,21 @@ it('is gone when the blade is out, and starts afresh with the next', () => {
   stream.burn(hand, DT);
   for (let i = 0; i < at.count; i++) expect(at.getX(i)).toBeCloseTo(-50, 5);
 });
+
+it('is thin where the blade turned back, and whole from a blade that is still or swings on', () => {
+  const thick = (turn: (s: number) => number) => {
+    const stream = Object.assign(makeStream(looks), { from: 0.1, to: 1.1, rises: 0.3 }), hand = new THREE.Group();
+    for (let i = -24; i <= 0; i++) {
+      hand.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(Math.cos(turn(i * DT)), 0, Math.sin(turn(i * DT))));
+      stream.burn(hand, DT);
+    }
+    const way = stream.mesh.geometry.getAttribute('aWay');
+    return Array.from({ length: way.count / 9 }, (_, c) => way.getW(c));
+  };
+  // It turned back 0.055 s ago, at the middle of the sheet.
+  const back = thick((s) => 1.1 * Math.cos((s + 0.055) * 22));
+  expect(Math.min(...back.slice(7, 11))).toBeLessThan(0.1);
+  expect(back[1]).toBeGreaterThan(0.9);
+  expect(Math.min(...thick(() => 0))).toBe(1);
+  expect(Math.min(...thick((s) => s * 15))).toBeGreaterThan(0.95);
+});
