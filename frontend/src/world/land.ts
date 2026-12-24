@@ -6,6 +6,7 @@
 // was a commit, four objects in the scene and a body @react-three/rapier copied at every step, for land that never moves.
 import { CHUNK_SIZE, markChunkLoaded, markChunkUnloaded } from './loadedChunks.ts';
 import { loadedTrees } from './loadedTrees.ts';
+import { grownColliders } from './chop.ts';
 import { loadedCover } from './loadedCover.ts';
 import { markShadowWorldChanged } from '../render/shadowSchedule.ts';
 import { LandMesh, roomForView } from './landMesh.ts';
@@ -45,7 +46,16 @@ export function createLand({ world, rapier, material, placedCells, ground, radiu
 
   const trimesh = ({ positions, indices }: Triangles, cx: number, cz: number) => world.createCollider(
     rapier.ColliderDesc.trimesh(positions, indices as Uint32Array).setTranslation(cx * CHUNK_SIZE, 0, cz * CHUNK_SIZE));
-  const remove = (collider: RAPIER.Collider | null | undefined) => { if (collider && world.getCollider(collider.handle)) world.removeCollider(collider, true); };
+  const grown = (meshData: ChunkMesh, cx: number, cz: number) => {
+    const collider = meshData.treeShape ? trimesh(meshData.treeShape, cx, cz) : null;
+    if (collider) grownColliders.add(collider.handle);
+    return collider;
+  };
+  const remove = (collider: RAPIER.Collider | null | undefined) => {
+    if (!collider) return;
+    grownColliders.delete(collider.handle);
+    if (world.getCollider(collider.handle)) world.removeCollider(collider, true);
+  };
 
   const isEmpty = (meshData: ChunkMesh) => !(meshData.positions?.length && meshData.indices?.length);
   const settled = ({ cx, cz, editSeq }: ChunkMesh, solid: RAPIER.Collider | null) => placedCells.landed(cx, cz, editSeq ?? 0, solid);
@@ -56,7 +66,7 @@ export function createLand({ world, rapier, material, placedCells, ground, radiu
     soft.delete(key);
     if (!now || !where) return;
     const { meshData } = now, { cx, cz } = where;
-    now.trees = meshData.treeShape ? trimesh(meshData.treeShape, cx, cz) : null;
+    now.trees = grown(meshData, cx, cz);
     now.solid = isEmpty(meshData) ? null : trimesh(meshData, cx, cz);
     settled(meshData, now.solid);
   }
@@ -70,7 +80,7 @@ export function createLand({ world, rapier, material, placedCells, ground, radiu
     const later = soft.has(key);
     if (!later && was?.meshData.treeShape !== meshData.treeShape) {
       remove(was?.trees);
-      now.trees = meshData.treeShape ? trimesh(meshData.treeShape, cx, cz) : null;
+      now.trees = grown(meshData, cx, cz);
     }
     if (was?.meshData.trees !== meshData.trees) {
       if (meshData.trees?.length) loadedTrees.set(key, meshData.trees);
