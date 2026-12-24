@@ -15,7 +15,6 @@ import * as THREE from 'three';
 import SheetWorker from './groundSheets.worker.ts?worker';
 import { sureWorker } from '../utils/sureWorker.ts';
 import { dataCopy, letGo } from '../render/letGo.ts';
-import { packArray } from '../render/packPictures.ts';
 import { GROUND_LAYERS, GROUND_TEXELS, LAYER, LAYER_ROWS } from './groundLayers.ts';
 import { hexLinear } from './farPalette.js';
 import { cloths } from './farLandMaps.js';
@@ -49,9 +48,9 @@ const readSheets = () => new Promise<Sheets>((done, failed) => {
   worker.postMessage(null);
 });
 /** Its own function, so that what reads it again holds on to nothing of what was read. */
-const sheet = async (name: keyof Sheets, data: Uint8Array<ArrayBuffer>) => {
-  const t = arrayOf(data, GROUND_TEXELS, name === 'colour'), packed = await packArray(t);
-  return packed !== t ? packed : letGo(t, dataCopy([t.image], async () => [(await readSheets())[name]]));
+const sheet = (name: keyof Sheets, data: Uint8Array<ArrayBuffer>) => {
+  const t = arrayOf(data, GROUND_TEXELS, name === 'colour');
+  return letGo(t, dataCopy([t.image], async () => [(await readSheets())[name]]));
 };
 let asked = false;
 let since = Infinity;
@@ -60,8 +59,9 @@ export function fetchGround() {
   if (asked) return;
   asked = true;
   if (typeof Worker === 'undefined') return;
-  readSheets().then(async (sheets) => {
-    [colours.value, details.value] = await Promise.all([sheet('colour', sheets.colour), sheet('detail', sheets.detail)]);
+  readSheets().then((sheets) => {
+    colours.value = sheet('colour', sheets.colour);
+    details.value = sheet('detail', sheets.detail);
     since = performance.now();
   }, (error) => console.warn('ground pictures:', error));
 }

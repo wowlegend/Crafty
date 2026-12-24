@@ -45,7 +45,7 @@ describe('the far land\'s shaders', () => {
   });
 
   const trees = () => createFarTreeNodeMaterial({
-    atlas: { colour: { picture: W.TSL.texture(new W.Texture()) }, shape: { picture: W.TSL.texture(new W.Texture()) }, bounds: TREE_KINDS.flatMap(() => [new W.Vector2(3, 4), new W.Vector2(3, 4)]) },
+    atlas: { colour: new W.RenderTarget(4, 4), shape: new W.RenderTarget(4, 4), bounds: TREE_KINDS.flatMap(() => [new W.Vector2(3, 4), new W.Vector2(3, 4)]) },
     reach: W.TSL.uniform(new W.Vector2(1, 2)), cut: cut(),
   });
   it('trees', async () => {
