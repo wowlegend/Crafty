@@ -2,9 +2,11 @@
 // scripts/art/bake-surfaces.py) laid over any mesh from three sides, so it needs no texture map of its own. Sizes are
 // metres: a mesh scaled up shows more stone, not bigger stone.
 import * as THREE from 'three';
-import { MeshStandardNodeMaterial, type Node } from 'three/webgpu';
-import { abs, clamp, dot, float, materialColor, materialReference, materialRoughness, mix, modelScale, normalLocal, normalize, positionGeometry, pow, select, texture, transformNormalToView, varying, vec3 } from 'three/tsl';
+import { MeshStandardNodeMaterial, type Node, type TextureNode } from 'three/webgpu';
+import { abs, clamp, dot, float, materialColor, materialReference, materialRoughness, mix, modelScale, normalLocal, normalize, positionGeometry, pow, select, texture, transformNormalToView, uniformTexture, varying, vec3 } from 'three/tsl';
+import { untilItComes } from '../utils/askAgain.ts';
 import { heldSky } from './heldLook.ts';
+import { packPhoto } from './packPictures.ts';
 import { wearGold } from './mendedGoldNode.ts';
 import { opens } from './seeThroughNode.ts';
 
@@ -42,29 +44,39 @@ export interface SurfaceLook {
   gold?: boolean;
 }
 /** What a material is made of: the two pictures and the numbers. */
-interface SurfaceRecipe { map: THREE.Texture; relief: THREE.Texture; tile: number; bump: number; rough: number; square: boolean; gold: boolean; params: THREE.MeshStandardMaterialParameters }
+interface SurfaceRecipe { map: TextureNode; relief: TextureNode; tile: number; bump: number; rough: number; square: boolean; gold: boolean; params: THREE.MeshStandardMaterialParameters }
 
 const loader = new THREE.TextureLoader();
-const pictures = new Map<string, THREE.Texture>();
-const arriving = new Map<string, Promise<unknown>>();
-export function photograph(name: string, colour: boolean) {
-  let t = pictures.get(name);
-  if (!t) {
-    let here = () => {};
-    arriving.set(name, new Promise<void>((done) => { here = done; }));
-    t = loader.load(`/surfaces/${name}.avif`, here, undefined, here);
-    t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.colorSpace = colour ? THREE.SRGBColorSpace : THREE.NoColorSpace;
-    t.anisotropy = 4;
-    pictures.set(name, t);
-  }
+const pictures = new Map<string, { node: TextureNode; here: Promise<unknown> }>();
+/** One texel that leaves a stuff its own colour, as flat and as rough as it is told to be. */
+function plain(colour: boolean) {
+  const t = new THREE.DataTexture(new Uint8Array(colour ? [188, 188, 188, 255] : [128, 128, 128, 255]), 1, 1);
+  worn(t, colour).needsUpdate = true;
   return t;
 }
+function worn<T extends THREE.Texture<unknown>>(t: T, colour: boolean) {
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = colour ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+  t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.anisotropy = 4;
+  return t;
+}
+/** A photograph to read with `texture(photograph(..), uv)`. Until it has come one plain texel stands in for it, and it is asked for until it does. */
+export function photograph(name: string, colour: boolean): TextureNode {
+  let p = pictures.get(name);
+  if (!p) {
+    const node = uniformTexture(plain(colour)) as TextureNode, come = async () => {
+      node.value = await packPhoto(worn(await loader.loadAsync(`/surfaces/${name}.avif`) as THREE.Texture<unknown>, colour) as THREE.Texture<ImageBitmap>);
+    };
+    pictures.set(name, p = { node, here: come().catch((error) => { console.warn(`[surfaces] ${name} did not load`, error); void untilItComes(come); }) });
+  }
+  return p.node;
+}
 
-/** Settles once these kinds' pictures are here, or are known not to come: until then they would draw black. */
-export const surfacesHere = (kinds: readonly SurfaceKind[]) => Promise.all(kinds.flatMap((k) => [`${k}.color`, `${k}.normal`].map((n) => { photograph(n, n.endsWith('color')); return arriving.get(n); })));
+/** Settles once these kinds' pictures are here, or have been asked for in vain for half a minute: what is made of them stands plain then, until they come. */
+export const surfacesHere = (kinds: readonly SurfaceKind[]) => Promise.all(kinds.flatMap((k) => [`${k}.color`, `${k}.normal`].map((n) => { photograph(n, n.endsWith('color')); return pictures.get(n)!.here; })));
 
-/** The sky metal mirrors: the one the hands do (render/ViewmodelLayer.jsx repaints it as the day turns). Three filters each
+/** The sky metal mirrors: the one the hands do (render/ViewmodelLayer.tsx repaints it as the day turns). Three filters each
  *  such picture in a hundred passes, so there is one. */
 export const mirroredSky = heldSky();
 
@@ -129,7 +141,7 @@ export function surface(kind: SurfaceKind, look: SurfaceLook) {
     const k = KINDS[kind], metal = look.metal ?? k.metal;
     const params: THREE.MeshStandardMaterialParameters = { color: look.color, metalness: metal, vertexColors: !!look.shaded, side: look.hollow ? THREE.DoubleSide : THREE.FrontSide };
     if (look.glow) Object.assign(params, { emissive: look.glow, emissiveIntensity: look.glowing ?? 1 });
-    if (metal > 0.3) Object.assign(params, { envMap: mirroredSky.texture, envMapIntensity: 1 });
+    if (metal > 0.3) Object.assign(params, { envMap: mirroredSky, envMapIntensity: 1 });
     m = make({ map: photograph(`${kind}.color`, true), relief: photograph(`${kind}.normal`, false), tile: look.tile ?? k.tile, bump: k.bump, rough: look.rough ?? k.rough, square: !!look.square, gold: !!look.gold, params });
     if (look.opens) opens(m);
     m.name = `surface-${kind}`;

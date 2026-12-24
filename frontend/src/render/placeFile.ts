@@ -24,13 +24,14 @@ export function numbersOf(a: THREE.BufferAttribute | THREE.InterleavedBufferAttr
   return out;
 }
 
-const KINDS = { 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array };
+type Kind = Int8ArrayConstructor | Uint8ArrayConstructor | Int16ArrayConstructor | Uint16ArrayConstructor | Uint32ArrayConstructor | Float32ArrayConstructor;
+const KINDS = new Map<number, Kind>([[5120, Int8Array], [5121, Uint8Array], [5122, Int16Array], [5123, Uint16Array], [5125, Uint32Array], [5126, Float32Array]]);
 const SIZES: Readonly<Record<string, number>> = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
 interface Packed { byteOffset?: number; byteLength: number; byteStride: number; count: number; mode: string; filter?: string }
 interface Glb {
   nodes: { name: string; mesh?: number; children?: number[]; matrix?: number[]; translation?: THREE.Vector3Tuple; rotation?: THREE.Vector4Tuple; scale?: THREE.Vector3Tuple }[];
   meshes: { primitives: { attributes: Record<string, number | undefined>; indices: number }[] }[];
-  accessors: { bufferView: number; byteOffset?: number; componentType: keyof typeof KINDS; count: number; type: string; normalized?: boolean }[];
+  accessors: { bufferView: number; byteOffset?: number; componentType: number; count: number; type: string; normalized?: boolean }[];
   bufferViews: { byteOffset?: number; byteLength: number; byteStride?: number; extensions?: { EXT_meshopt_compression?: Packed } }[];
 }
 /** What unpacks EXT_meshopt_compression: three's meshopt_decoder. */
@@ -44,7 +45,7 @@ export async function placeOf(file: ArrayBuffer, unpack: Unpack): Promise<Place>
     return p ? unpack(p.count, p.byteStride, new Uint8Array(file, body + (p.byteOffset ?? 0), p.byteLength), p.mode, p.filter) : new Uint8Array(file, body + byteOffset, byteLength).slice();
   }));
   const read = (of: number) => {
-    const { bufferView, byteOffset = 0, componentType, count, type, normalized = false } = glb.accessors[of]!, Kind = KINDS[componentType], size = SIZES[type]!;
+    const { bufferView, byteOffset = 0, componentType, count, type, normalized = false } = glb.accessors[of]!, Kind = KINDS.get(componentType)!, size = SIZES[type]!;
     const view = views[bufferView]!, stride = (glb.bufferViews[bufferView]!.byteStride ?? size * Kind.BYTES_PER_ELEMENT) / Kind.BYTES_PER_ELEMENT;
     const all = new Kind(view.buffer as ArrayBuffer, view.byteOffset + byteOffset, count * stride);
     return stride === size ? new THREE.BufferAttribute(all, size, normalized) : new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(all, stride), size, 0, normalized);

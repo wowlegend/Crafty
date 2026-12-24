@@ -1,5 +1,5 @@
 // The grown trees (render/trees): the arrays the renderer is handed, and which trees each frame deals to which draw.
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
 import { growTree, VARIANTS } from '../../src/render/trees/growTree.js';
 import { plainLayers, LAYERS, FIRST_BARK } from '../../src/render/trees/leafLayers.js';
@@ -11,6 +11,8 @@ import { isLandmarkChunk } from '../../src/world/landmarks.js';
 import { makeWorldNoise, vegRandom } from '../../src/world/worldNoise.js';
 import { columnSurface } from '../../src/world/columnSurface.js';
 import { createTreeStage } from '../../src/render/TreeField.jsx';
+import { LEAFLESS } from '../../src/render/trees/treeGeometry.ts';
+import { crowns } from '../../src/render/sward/crowns.ts';
 import { createLoadedTrees } from '../../src/world/loadedTrees.js';
 import { TREE_KIND, TREE_KINDS } from '../../src/world/treeKinds.js';
 
@@ -208,8 +210,22 @@ it('a great tree a shrine or an arch stands in is no more seen from afar than pl
   expect([...seen].filter((k) => !all.some((t) => `${t.x},${t.z}` === k))).toEqual([]);
 });
 
+it('the great trees in sight are looked for once: whoever flies over the land asks again with every chunk that comes', () => {
+  const { noise2D } = makeWorldNoise(12345), hash = (x, z, salt) => vegRandom(12345, x, z, salt);
+  let asked = 0;
+  const land = (x, z) => { asked++; return noise2D(x, z); }, first = greatTreesNear(land, hash, 0, 0, 1100);
+  expect(asked, 'SETUP: it reads the land').toBeGreaterThan(100);
+  asked = 0;
+  expect(greatTreesNear(land, hash, 20, 0, 1100).filter((t) => first.includes(t)).length).toBeGreaterThan(5);
+  expect(asked).toBe(0);
+});
+
 const LEAVES = Object.fromEntries(['detail', 'relief'].map((k) => [k, [{ data: new Uint8Array(4 * 4 * 4), width: 4, height: 4 }]]));
 describe('the stage', () => {
+  /** The worker's answer to an ask for a shape. */
+  const grows = ({ kind, variant, level }) => (level === LEAFLESS
+    ? { type: 'shape', shape: `${kind}-${variant}`, from: level, grown: [growTree(kind, variant, 0, true), growTree(kind, variant, 1, true)], twigs: growTree(kind, variant, 0, true).twigs }
+    : { type: 'shape', shape: `${kind}-${variant}`, from: level, grown: [growTree(kind, variant, level)] });
   it('grows a shape once, when its first tree is seen, and mounts its draws under names the lean scene knows', () => {
     const asked = [], group = new THREE.Group();
     const stage = createTreeStage({ group, grow: (m) => asked.push(m) });
@@ -219,11 +235,10 @@ describe('the stage', () => {
     frame(1);
     const shapes = asked.filter((m) => m.type === 'shape');
     expect(asked[0]).toEqual({ type: 'layers' });
-    const oaks = shapes.filter((m) => m.kind === 'oak');
-    expect(oaks.length, 'two trees of one shape').toBe(1);
+    expect(shapes.map((m) => [m.kind, m.level]), 'two trees of one shape: as it stands near, and as it casts').toEqual([['oak', 0], ['oak', 1]]);
     expect(group.children).toEqual([]);
     stage.told({ type: 'layers', layers: LEAVES });
-    stage.told({ type: 'shape', shape: `oak-${oaks[0].variant}`, grown: [0, 1, 2].map((l) => growTree('oak', oaks[0].variant, l)) });
+    shapes.forEach((m) => stage.told(grows(m)));
     frame(3);
     expect(group.children.map((c) => c.name)).toEqual(['trees', 'tree-shadows']);
     for (const c of group.children) expect(c.name).toMatch(LEAN_PART);
@@ -247,11 +262,42 @@ describe('the stage', () => {
     frame(2);
     expect(asked).toEqual(first.filter((m) => m.type === 'shape')); // the leaves' pictures come by another way
     stage.told({ type: 'layers', layers: LEAVES });
-    for (const m of first) if (m.type === 'shape') stage.told({ type: 'shape', shape: `${m.kind}-${m.variant}`, grown: [0, 1, 2].map((l) => growTree(m.kind, m.variant, l)) });
+    for (const m of first) if (m.type === 'shape') stage.told(grows(m));
     asked = [];
     stage.again();
     frame(3);
     expect(asked).toEqual([]);
     stage.dispose();
+  });
+
+  it('where leaves are drawn as leaves, grows a near tree once more without its leaves, and later ones that way alone', () => {
+    const asked = [], stage = createTreeStage({ group: new THREE.Group(), grow: (m) => { if (m.type === 'shape') asked.push(m); } });
+    const loaded = field([-12, 0, -4, TREE_KIND.oak, 0.2], [-140, 0, -4, TREE_KIND.oak, 0.2]), levels = () => asked.splice(0).map((m) => m.level).sort();
+    const frame = (now, x = -10) => stage.frame({ camera: look(x, 2, -1), loaded, tier: 'high', key: KEY, now, time: now });
+    const answer = (m) => stage.told(grows(m));
+    vi.stubGlobal('location', { search: '?grass=thick' });
+    try {
+      stage.told({ type: 'layers', layers: LEAVES });
+      frame(0);
+      const wood = [...asked];
+      expect(levels(), 'on a first visit the leaves on cards come first').toEqual([0, 1, 2]);
+      crowns.due = true;
+      wood.forEach(answer);
+      frame(1);
+      const leafless = [...asked];
+      expect(levels()).toEqual([LEAFLESS]);
+      stage.again();
+      frame(1);
+      expect(levels(), 'of a second worker too').toEqual([LEAFLESS]);
+      leafless.forEach(answer);
+      crowns.on = true;
+      frame(2);
+      expect(crowns.count, 'its leaves').toBeGreaterThan(0);
+      expect(levels(), 'nothing is grown twice').toEqual([]);
+      expect(stage.forest.draws.size, 'SETUP: near and far').toBeGreaterThan(2);
+      loaded.set('9_9', new Float32Array([-14, 0, 2, TREE_KIND.birch, 0.2]));
+      frame(3);
+      expect(levels(), 'with its leaves on cards none is grown any more, but for its shadow').toEqual([1, LEAFLESS]);
+    } finally { crowns.due = crowns.on = false; stage.dispose(); vi.unstubAllGlobals(); }
   });
 });

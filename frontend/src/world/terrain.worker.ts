@@ -1,5 +1,5 @@
 import { makeWorldNoise, vegRandom as vegRandomFor, type Noise, type Noise3 } from './worldNoise.ts';
-import { DEFAULT_WORLD_SEED, resolveWorldSeed } from './worldSeed.ts';
+import { FIRST_WORLD_SEED, resolveWorldSeed } from './worldSeed.ts';
 import { stampHomeAnchor, stampHub } from './homeAnchor.ts';
 import { climateNoise, seedClimate } from './climate.ts';
 import { forgetBuilt } from './coverClear.ts';
@@ -18,6 +18,7 @@ import { missionsOver, stampMissions, wardAt } from '../missions/stamp.ts';
 import { riftClothes } from '../missions/rift/site.ts';
 import { seaKeepsWhole } from '../sea/seaColumn.ts';
 import { columnSurface, aboveTreeLine } from './columnSurface.ts';
+import { roofs } from './caveRoof.ts';
 import { cavesNear } from './caves/where.ts';
 import { FUNGUS_GLOW_M, fungusGlows } from './caves/growth.ts';
 import { carveCaves, pocketVeins, type Hollowed } from './caves/carve.ts';
@@ -92,7 +93,7 @@ let lastEditSeq = 0;
 
 // The world's seed: the noise and the vegetation hash both derive from it. Vegetation hashes the world column rather
 // than drawing Math.random(), so the same seed regenerates the same world in any chunk order.
-let worldSeed = DEFAULT_WORLD_SEED;
+let worldSeed = FIRST_WORLD_SEED;
 function vegRandom(worldX: number, worldZ: number, salt: number) {
   return vegRandomFor(worldSeed, worldX, worldZ, salt);
 }
@@ -753,7 +754,7 @@ function generateChunkData(cx: number, cz: number) {
   // 1. Raw Biome & Height Grid Generation. The columns' surfaces (height, climate biome, beach and the altitude lines) come
   // from the shared world/columnSurface.ts, which reads world/heightAt.ts computeHeight: climate.ts reads the SAME
   // function, so the voxels and the main thread's sampler cannot drift (the heightat-single-source gate).
-  const surface = surfaceOf(cx, cz);
+  const surface = surfaceOf(cx, cz), roof = roofs(noise2D, cx, cz, surface.topY);
   let highest = SEA_LEVEL;
   for (let z = 0; z < CHUNK_SIZE; z++) {
     for (let x = 0; x < CHUNK_SIZE; x++) {
@@ -774,7 +775,7 @@ function generateChunkData(cx: number, cz: number) {
       // (tests/gates/world-floor-gates.test.js). Under the wild lands' ranges a column is up to 200 m of rock; caves stop
       // at CAVE_TOP, so a mountain costs the generator no more 3D noise than the home valley's columns do.
       // None under the pirate sea or its islands (src/sea/seaColumn.ts).
-      const caveTop = seaKeepsWhole(noise2D, worldX, worldZ, landAt) ? 0 : Math.min(surfaceY - 4, CAVE_TOP);
+      const caveTop = seaKeepsWhole(noise2D, worldX, worldZ, landAt) ? 0 : Math.min(roof[c] - 4, CAVE_TOP);
       for (let y = 1; y < caveTop; y++) {
         if (noise3D(worldX * 0.04, y * 0.08, worldZ * 0.04) > (y < 20 ? 0.3 : 0.45)) blocks[voxelIndex(x, y, z)] = 0;
       }
@@ -787,7 +788,7 @@ function generateChunkData(cx: number, cz: number) {
   const hollow = carveCaves(blocks, cx, cz, cavesNear(noise2D, startX + CHUNK_SIZE / 2, startZ + CHUNK_SIZE / 2, CHUNK_SIZE / 2), surface.topY);
   if (hollow) hollowChunks.set(`${cx}_${cz}`, hollow);
   const ores = hollow?.ore ?? [];
-  if (!seaKeepsWhole(noise2D, startX + CHUNK_SIZE / 2, startZ + CHUNK_SIZE / 2, landAt)) pocketVeins(blocks, cx, cz, surface.topY, worldSeed, (x, y, z) => noise3D(x * 0.04, y * 0.08, z * 0.04) - (y < 20 ? 0.3 : 0.45), ores);
+  if (!seaKeepsWhole(noise2D, startX + CHUNK_SIZE / 2, startZ + CHUNK_SIZE / 2, landAt)) pocketVeins(blocks, cx, cz, roof, worldSeed, (x, y, z) => noise3D(x * 0.04, y * 0.08, z * 0.04) - (y < 20 ? 0.3 : 0.45), ores);
   oreChunks.set(`${cx}_${cz}`, ores);
   // The terrain pass ends here: with smooth ground on, its bytes are what natural ground is (world/smoothChunk.ts). It
   // filled no cell over `highest`, so only the layers up to it are kept.
