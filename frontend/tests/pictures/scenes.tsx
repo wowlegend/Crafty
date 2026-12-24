@@ -45,7 +45,7 @@ const mission = (id, eye, look, hour = 11) => async ({ world }) => {
 
 const SCENES = {
   morning: ({ world }) => world({ x: 0, z: 40, look: [0, 50, 0], hour: 9 }),
-  wood: ({ world }) => world({ x: 30, z: 60, look: [-200, 60, 60], hour: 16 }),
+  wood: ({ world }) => world({ x: 30, z: 60, look: [-200, 60, 60], hour: 16, tier: 'med' }),
   night: ({ world }) => world({ x: 24, z: 26, look: [-10, 52, -40], hour: 22 }),
   low: ({ world }) => world({ x: 0, z: 40, look: [0, 50, 0], hour: 12, tier: 'low' }),
   shore: ({ world }) => world({ eye: [-120, 60, 120], look: [-260, 40, 200], hour: 14 }),
