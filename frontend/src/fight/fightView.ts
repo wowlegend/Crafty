@@ -107,6 +107,8 @@ let boom = WALK.back, tight = false, roundV = 0, toeX = 0, toeY = 0, over = 1, s
 let climb = 0, wantClimb = 0;
 /** What it takes to have both of them in the picture from their feet to their heads, where a hill or a giant's height has them out of it: a tilt, radians, and metres further back. */
 let tilt = 0, stretch = 0;
+/** Seen from behind, the one who strikes hides the one who is struck: the nearer the two are, the further round the eye goes, until they stand this far apart across the picture, metres. */
+const ABREAST = 0.84;
 const TILTS = 0.34, STRETCHES = 2.6;
 const CLIMBS = [0.45, 0.9];
 const FAR = 60;
@@ -157,7 +159,7 @@ export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, jui
     let faced = false;
     let wantRound = fallen ? fightLook.round + 0.035 : 0, shoulder = 1;
     if (fighting && foe) {
-      const off = wrap(Math.atan2(-(foe.x - p.x), -(foe.z - p.z)) - rotation.y), wide = stand.round * Math.min(1, 1.9 / Math.max(1, gap * 0.7));
+      const off = wrap(Math.atan2(-(foe.x - p.x), -(foe.z - p.z)) - rotation.y), wide = stand.round * Math.max(0.7, Math.min(1.8, Math.asin(Math.min(1, ABREAST / Math.max(0.5, gap))) / FIGHT.round));
       faced = Math.abs(off) < 1.1;
       if (faced) {
         const r = off + wide, l = off - wide;
