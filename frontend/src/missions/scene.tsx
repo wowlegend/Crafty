@@ -1,5 +1,5 @@
 // scene.tsx — the scene of the mission the player is at, mounted by the boot chunk's slot (world/Terrain.jsx MissionSlot).
-import React from 'react';
+import React, { useState } from 'react';
 import { useGameStore } from '../store/useGameStore';
 import { PetScene } from '../pets/PetScene.tsx';
 import { GameMethods } from '../GameMethods';
@@ -10,6 +10,8 @@ import { Shot } from './ShotView.tsx';
 import { Seals } from './mend/Seal.tsx';
 import { HomeRingScene } from './mend/RingView.tsx';
 import { SecretsScene } from './secrets/SecretsView.tsx';
+import { opening } from '../night/opening.ts';
+import { OpeningView } from '../night/OpeningView.tsx';
 import { missionRuns } from './live.ts';
 import { hasPower } from './powers.ts';
 import { MISSIONS } from './list.ts';
@@ -24,6 +26,7 @@ export function MissionScene() {
   // The dragon's own winners were promised their stones before the giant had come (missions/rematch.ts).
   const won = useGameStore((s) => s.gameWon || (s.missions?.rematch as { told?: boolean } | undefined)?.told === true);
   const at = MISSIONS.find((m) => m.id === id);
+  const [opens] = useState(opening.wanted); // the opening film begins at the ring
   return (
     <>
       {MISSIONS.map((m) => {
@@ -36,8 +39,9 @@ export function MissionScene() {
       })}
       <PetScene />
       <Shot />
+      <Later soon><OpeningView /></Later>
       {GameMethods.mission?.mend && <Later><Seals mend={GameMethods.mission.mend} /></Later>}
-      {GameMethods.mission?.ring && <Later><HomeRingScene ring={GameMethods.mission.ring} /></Later>}
+      {GameMethods.mission?.ring && <Later soon={opens}><HomeRingScene ring={GameMethods.mission.ring} /></Later>}
       {GameMethods.mission?.secrets && <Later><SecretsScene secrets={GameMethods.mission.secrets} /></Later>}
       {won && GameMethods.mission?.stones && <CallStones stones={GameMethods.mission.stones} />}
       {sun && GameMethods.mission?.flashFx && <SunFlash fx={GameMethods.mission.flashFx} />}

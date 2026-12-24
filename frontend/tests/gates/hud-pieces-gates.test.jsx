@@ -23,6 +23,7 @@ import { ownsTouch } from '../../src/input/touchOwnership.js';
 import { ecs } from '../../src/ecs/world.js';
 
 const S = () => useGameStore.getState();
+import { TOLD } from '../_support/told.ts';
 const set = (patch) => act(() => useGameStore.setState(patch));
 beforeEach(() => { useGameStore.setState(useGameStore.getInitialState(), true); isTouchUIMode.mockReturnValue(false); });
 afterEach(() => { cleanup(); vi.useRealTimers(); useGameStore.setState(useGameStore.getInitialState(), true); });
@@ -130,7 +131,8 @@ describe('the belt', () => {
 
 const HUNT = { id: 'zombie_slayer', type: 'kill_type', mobType: 'zombie', title: 'Zombie Slayer', description: 'Defeat 10 zombies', progress: 3, target: 10 };
 describe('the objective line', () => {
-  it('is the lead quest and its count, in the player\'s language; nothing with none', () => {
+  it('is the lead quest and its count once the story is told, in the player\'s language; nothing with none', () => {
+    set(TOLD);
     const { rerender, container } = render(<ObjectiveLine quests={[{ ...HUNT, claimed: true }, HUNT, { id: 'miner', type: 'block_break', target: 30, progress: 0 }]} />);
     expect(container.textContent).toBe('Defeat 10 Husks3/10');
     set({ locale: 'zh-CN' });

@@ -75,6 +75,17 @@ describe('a great blow that is held for', () => {
     expect(a.blow.damage).toBeLessThan(b.blow.damage); expect(b.blow.damage).toBeLessThan(c.blow.damage);
     expect(a.edge[1]).toBeLessThan(b.edge[1]); expect(b.edge[1]).toBeLessThan(c.edge[1]);
   });
+  it('is not lost to a light blow, and is to a heavy one', () => {
+    for (const [damage, holds] of [[4, true], [30, false]] as const) {
+      const { f, run } = fighter(), e = husk(1.4);
+      f.charge(true); run(0.9);
+      expect(f.receive(damage, 'melee', e.position, `mob:${e.id}`, 100)).toBe(1);
+      expect(f.steadfast).toBe(holds); // what player/stride.ts asks before it lets the button's hold go
+      run(0.3);
+      expect([damage, f.stage > 0]).toEqual([damage, holds]);
+      ecs.remove(e);
+    }
+  });
   it.each(['sword', 'great', 'knives'] as const)('goes on ahead of the %s and strikes whom the blade never reached, once', (style) => {
     const near = husk(1.3), far = husk(5.2);
     for (const fps of [15, 30, 60, 120]) {
@@ -83,6 +94,17 @@ describe('a great blow that is held for', () => {
       expect([fps, short.struck.includes(far.id as number)]).toEqual([fps, false]);
       expect([fps, long.struck]).toEqual([fps, [near.id, far.id]]);
     }
+  });
+});
+
+describe('the last of a fight', () => {
+  it('is told of once, when three have fallen and nobody who means harm is left near', () => {
+    const { f, run } = fighter('hammer'), told: number[] = [];
+    const all = [1.0, 1.2, 1.4, 1.6].map((z) => husk(z));
+    f.ends = () => told.push(all.filter((e) => e.health > 0).length);
+    f.books = { ...f.books!, hurt: (e) => { e.health = 0; return 'killed'; } };
+    for (let i = 0; i < 12 && all.some((e) => e.health > 0); i++) { f.press('light'); run(0.8); }
+    expect(told).toEqual([0]);
   });
 });
 

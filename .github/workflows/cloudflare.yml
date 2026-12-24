@@ -29,7 +29,9 @@ jobs:
   serves:
     if: github.event.action != 'labeled'
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
+    permissions:
+      contents: write # pushes the pictures to refs/robot/<sha>-open, outside refs/heads
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -48,6 +50,18 @@ jobs:
         run: '[ "$(curl -s -r 100-199 -o /dev/null -w "%{http_code} %{size_download}" http://localhost:8787/music/day.mp3)" = "206 100" ]'
       - name: The robot plays from it
         run: cd frontend && node tests/robot/run.mjs --site http://localhost:8787 --hands touch --pictures stops --legs 'title,first fight,save and reload'
+      - name: A page goes into an open world where others are, and publishes what it saw (git fetch origin refs/robot/<sha>-open)
+        env: { SHA: "${{ github.event.pull_request.head.sha || github.sha }}" }
+        run: |
+          set -o pipefail; bad=0
+          (cd frontend && node scripts/cloud/see-open.mjs --at http://localhost:8787 --out "$RUNNER_TEMP/open" 2>&1) | tee "$RUNNER_TEMP/open.txt" || bad=1
+          cp "$RUNNER_TEMP/open.txt" "$RUNNER_TEMP/open/log.txt"
+          export GIT_DIR="$GITHUB_WORKSPACE/.git" GIT_INDEX_FILE="$RUNNER_TEMP/open-index"
+          git read-tree --empty
+          (cd "$RUNNER_TEMP/open" && git --work-tree=. add -A -f .)
+          commit=$(git -c user.name=wowlegend -c user.email=36414223+wowlegend@users.noreply.github.com commit-tree "$(git write-tree)" -m "open, $SHA")
+          git push --quiet --force origin "$commit:refs/robot/$SHA-open"
+          exit $bad
       - if: failure()
         run: tail -100 "$RUNNER_TEMP/served.txt"
 

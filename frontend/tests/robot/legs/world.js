@@ -77,12 +77,11 @@ export const powers = {
 };
 
 export const shrine = {
-  name: 'shrine', does: 'the nearest shrine is walked to, held against two waves and lit, and Pike pays for it', limit: 240,
+  name: 'shrine', does: 'the nearest shrine is walked to, held against two waves and lit', limit: 240,
   async play(p, { S, nearestShrine, body, far }) {
     const at = nearestShrine();
     if (!at) p.fail('no shrine within 640 m');
     const start = body();
-    if (S().questSpine.index === 3 && !S().questSpine.accepted) await p.talkTo('guide', () => S().questSpine.accepted, 'the shrine errand');
     // The Ember Rift can hang over the very shrine, and its beam takes up whoever a fight leads into it: off the edge, and down again.
     const down = async () => { for (let i = 0; i < 4 && body().y > at.y + 25; i++) { const b = body(); await p.walk({ x: b.x + 60, z: b.z }, { within: 30, limit: 25, fight: false }).catch(() => p.still()); await p.seconds(2); } };
     for (let i = 0; i < 4 && !(S().litShrines ?? []).includes(at.key); i++) {
@@ -96,7 +95,6 @@ export const shrine = {
       await p.close();
     }
     if (!(S().litShrines ?? []).includes(at.key)) p.fail('four holds and the shrine is still dark');
-    if (S().questSpine.index === 3) await p.talkTo('guide', () => S().questSpine.index > 3, 'handing the shrine errand in');
     return { metres: Math.round(far(start, at)), level: S().level };
   },
 };
@@ -105,7 +103,6 @@ export const dragon = {
   name: 'dragon', does: 'the lair is reached on foot, the dragon is fought to its end, and play goes on after', limit: 600,
   async play(p, { S, eyes }) {
     const lair = blightHeartSite();
-    if (S().questSpine.index === 5 && !S().questSpine.accepted) await p.talkTo('guide', () => S().questSpine.accepted, 'the dragon errand');
     await p.walk({ x: lair.x ?? lair[0], z: lair.z ?? lair[2] ?? lair[1] }, { within: 30, limit: 900, what: 'the Blight Heart', reach: 7 });
     let falls = 0;
     for (; falls < 8 && !S().bossDefeated; falls++) {
@@ -116,7 +113,7 @@ export const dragon = {
     }
     if (!S().bossDefeated) p.fail(`eight tries and the dragon has ${Math.round(S().bossHealth)} left`);
     await p.seconds(1);
-    const goal = ['objective-line', 'hud-way'].map(byId).find((el) => el?.getClientRects().length && el.textContent.includes('Blight Heart'));
+    const goal = ['objective-line', 'hud-way'].map(byId).find((el) => el?.getClientRects().length && el.querySelector('[data-road="road.dragon"]'));
     if (goal) p.fail(`the dragon is dead and the screen still says "${goal.textContent}"`);
     return { tries: falls, level: S().level, weapon: S().equipment.weapon };
   },
