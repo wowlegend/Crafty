@@ -67,7 +67,7 @@ const ownColour = (name: string, fallback: string) => uniform(new THREE.Color(fa
  * middle they go round: where it is at the ground, and how far it has gone 58 m up. `lamps` true
  * reads the `lamp` attribute: the lanterns' and the fire's light lying on the walls (HubModels bakes it).
  */
-export function createPlaceNodeMaterial({ lamps = false, loose = false, opens: open = false, side = THREE.FrontSide }: { lamps?: boolean; loose?: boolean; /** Round the hero, where it stands between them and the lens. */ opens?: boolean; side?: THREE.Side } = {}) {
+export function createPlaceNodeMaterial({ lamps = false, opens: open = false, side = THREE.FrontSide }: { lamps?: boolean; /** Round the hero, where it stands between them and the lens. */ opens?: boolean; side?: THREE.Side } = {}) {
   const laidAt = lamps; // the village's parts each carry their own frame; a landmark's stone is one mass
   const lit = own('lit', 0);
   const mossAmount = own('mossAmount', 0);
@@ -249,7 +249,7 @@ export function createPlaceNodeMaterial({ lamps = false, loose = false, opens: o
     const thin = clamp(fx.z.mul(6), 0, 1).mul(float(1).sub(clamp(glow.mul(8), 0, 1)));
     const back = max(dot(normalize(rest.sub(cameraPosition)), keyDir), 0);
     e.addAssign(own.mul(keyColour).mul(thin).mul(back.mul(back).mul(0.13).add(0.03)));
-    if (lamps && !loose) {
+    if (lamps) {
       const lamp = varying(attribute('lamp', 'vec2'), 'vLamp');
       const flick = sin(time.mul(7.1)).mul(0.05).add(sin(time.mul(11.7)).mul(0.04)).add(1);
       const dark = night.mul(0.94).add(0.06);

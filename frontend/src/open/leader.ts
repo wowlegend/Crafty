@@ -25,7 +25,7 @@ import { useGameStore } from '../store/useGameStore.tsx';
 import type { Chest } from '../store/gameState.ts';
 import { seedClimate } from '../world/climate.ts';
 import { HEARTH_BRAZIER, HEARTH_Y } from '../world/homeAnchor.ts';
-import { makeBody, type AgentBody, type Deeds, type Order } from './body.ts';
+import { invites, makeBody, type AgentBody, type Deeds, type Order } from './body.ts';
 import { cellKeyParts } from '../utils/cellKey.ts';
 import { makeLand } from './land.ts';
 import { makeRules, type Book, type Placed } from './rules.ts';
@@ -43,6 +43,8 @@ export interface Kept {
   gameTime: number;
   nightCount: number;
   hearthFlame: number;
+  /** Nights in a row that the fire lived through. */
+  held?: number;
   /** What the rules know besides (rules.ts). */
   book?: Book;
 }
@@ -54,8 +56,8 @@ interface Here extends Comer { f: Friend; link: Link; body?: AgentBody; /** Whom
 const SEATS = 24;
 /** Of them, the most that agents may take: there is always room for people. */
 export const AGENT_SEATS = 6;
-/** No block is put down nearer than this to another player, metres. */
-const ROOM_M = 2.5;
+/** No block is put down nearer than this to another player, metres; an agent builds and digs not nearer than this to a person, unless they show that they want company. */
+const ROOM_M = 2.5, AGENT_ROOM_M = 8;
 /** The nights go round and not up: after so many it is the first again, past noon, when the last has long been paid. A world stands for months, and whoever
  *  steps in is to have a night they can keep. */
 const NIGHTS = 12;
@@ -76,7 +78,7 @@ export function openWorld(kept: Kept | null, seed: number) {
   store.setState({
     worldSeed: kept?.seed ?? seed, gameTime, isDay: isDayAtUnit(gameTime), nightCount: kept?.nightCount ?? 0,
     worldBlocks: new Map(liveBlocks(kept?.cells.map(([k, v]) => [k, v]) ?? [])), chests: new Map(liveChests(kept?.chests.map(([k, c]) => [k, c]) ?? [])),
-    hearthLit: true, hearthFlame: kept?.hearthFlame ?? 1, gameStarted: true,
+    hearthLit: true, hearthFlame: kept?.hearthFlame ?? 1, nightsHeld: kept?.held ?? 0, gameStarted: true,
     // Where a page keeps the worker that cuts its ground, this world keeps its own.
     terrainWorker: { postMessage: (m: { type: string; payload: { cells: [number, number, number, number | null][] } }) => { if (m.type === 'friend_edits') land.heard(m.payload.cells); } } as unknown as Worker,
   });
@@ -85,13 +87,14 @@ export function openWorld(kept: Kept | null, seed: number) {
   /** Whether a block at `k` would stand in another player's way: nobody is walled in. */
   const besideAnother = (from: PlayerId, k: string) => {
     const c = cellKeyParts(k);
-    return !!c && play.friends.some((f) => f.id !== from && f.seen && Math.hypot(c[0] + 0.5 - f.x, c[2] + 0.5 - f.z) < ROOM_M && Math.abs(c[1] + 0.5 - f.y) < ROOM_M + 1);
+    return !!c && play.friends.some((f) => { const m = here.get(from)?.agent && !f.agent && !invites(f) ? AGENT_ROOM_M : ROOM_M; return f.id !== from && f.seen && Math.hypot(c[0] + 0.5 - f.x, c[2] + 0.5 - f.z) < m && Math.abs(c[1] + 0.5 - f.y) < m + 1; });
   };
   /** Who was reported by whom, since `reported` was last asked. */
   let told: { by: string; of: string }[] = [];
   /** Whom each does not want to see, by their keys: whoever goes out and comes in again has another number. */
   const hides = new Map<string, Set<string>>();
   const veil = (one: Here, other: Here) => { if (hides.get(one.key)?.has(other.key)) { one.link.send({ t: 'about', i: other.f.id, y: 'hide' }); other.body?.shun(one.f.id, true); } };
+  let day = S().isDay;
   const thrice = (h: Here, k: string) => { const now = performance.now(), at = h.struck?.k === k ? h.struck.at.filter((t) => now - t < KEEPER_MS) : []; h.struck = { k, at: [...at, now] }; return at.length >= 2; };
   const wild = runWild(land);
   const stopSiege = startSiegeDirector(true), shows = makeShows();
@@ -115,7 +118,7 @@ export function openWorld(kept: Kept | null, seed: number) {
         them.body?.shun(from, y === 'hide');
       },
       hands: {
-        dig: (from, k, v, was) => { const key = keyOf(from), h = here.get(from); if (h?.keeper && v === 0 && ![h.key, ''].includes(rules.whose(k)) && thrice(h, k)) return true; return !!key && rules.mayDig(key, k, v, was) && !(v !== null && v > 0 && besideAnother(from, k)); },
+        dig: (from, k, v, was) => { const key = keyOf(from), h = here.get(from); if (h?.keeper && v === 0 && ![h.key, ''].includes(rules.whose(k)) && thrice(h, k)) return true; return !!key && rules.mayDig(key, k, v, was) && !(v !== null && (v > 0 || h?.agent) && besideAnother(from, k)); },
         open: (from, k) => { const key = keyOf(from); return !!key && rules.mayOpen(key, k); },
         dug: (from, cells) => {
           const h = here.get(from);
@@ -185,6 +188,7 @@ export function openWorld(kept: Kept | null, seed: number) {
       at = now;
       tickWorldClock(now);
       if (now - clockAt >= 1000) { const step = clockStep(S(), (now - clockAt) / 1000); clockAt = now; S().setGameTime((t: number) => t + step); if (S().nightCount >= NIGHTS && S().isDay && S().gameTime % HALF_CYCLE_UNITS > HALF_CYCLE_UNITS / 2) store.setState({ nightCount: 0 }); }
+      if (S().isDay !== day) { day = S().isDay; if (day) store.setState({ nightsHeld: S().hearthFlame > 0 ? S().nightsHeld + 1 : 0 }); }
       wild.step(dt, now);
       searches = 1;
       const bodies = [...here.values()].filter((h) => h.body);
@@ -205,11 +209,11 @@ export function openWorld(kept: Kept | null, seed: number) {
         S().setWorldBlocks(next);
         land.heard(bare.map((k) => { const [x, y, z] = cellKeyParts(k)!; return [x, y, z, null]; }));
       }
-      const { chests, gameTime, nightCount, hearthFlame, worldBlocks } = S(), was = chestsSaid;
+      const { chests, gameTime, nightCount, hearthFlame, nightsHeld, worldBlocks } = S(), was = chestsSaid;
       return {
         cells: rules.changed().map((k): Placed => [k, worldBlocks.get(k) ?? null, rules.whose(k)]),
         chests: chests === was ? [] : [...new Set([...was.keys(), ...chests.keys()])].filter((k) => was.get(k) !== chests.get(k)).map((k): [string, Chest | null, string] => [k, chests.get(k) ?? null, rules.whoseChest(k)]),
-        state: { gameTime, nightCount, hearthFlame, book: rules.book() },
+        state: { gameTime, nightCount, hearthFlame, held: nightsHeld, book: rules.book() },
       };
     },
     reported() { const all = told; told = []; return all; },
@@ -217,7 +221,7 @@ export function openWorld(kept: Kept | null, seed: number) {
     kept() { rules.kept(); chestsSaid = S().chests; },
     /** Goodbye to everybody, who go on alone, and an end to what runs by itself. */
     stop(why: 'spent' | 'closed') { stopSiege(); play.stop(why); },
-    remove(key: string, why: 'removed' | 'spent' = 'removed') { for (const h of [...here.values()]) if (h.key === key) { if (h.body) { h.link.close(); continue; } h.link.send({ t: 'bye', r: why }); setTimeout(h.link.close, 200); } },
+    remove(key: string, why: 'removed' | 'used' = 'removed') { for (const h of [...here.values()]) if (h.key === key) { if (h.body) { h.link.close(); continue; } h.link.send({ t: 'bye', r: why }); setTimeout(h.link.close, 200); } },
     /** All that `key` built or dug is as the land was made, and their chests go with it. */
     raze(key: string) {
       const gone = rules.of(key);

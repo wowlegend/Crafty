@@ -23,7 +23,7 @@ async function faces(type, tag = {}) {
 it('a player goes by a name here that no friend was ever told', () => {
   const kept = w.ann.page.window.localStorage, { who } = JSON.parse(w.told(w.ann).heard[0]);
   expect(who).toMatch(/^[0-9a-f]{32}$/);
-  expect([kept.getItem('crafty.openWho'), kept.getItem('crafty.friendWho')]).toEqual([who, null]);
+  expect([JSON.parse(kept.getItem('crafty.openSelf')).who, kept.getItem('crafty.friendWho')]).toEqual([who, null]);
 });
 
 describe('a monster and what is done to it', () => {
@@ -187,4 +187,97 @@ it('the nights go round, and a night here pays no newcomer more than an early on
   ann.store.setState({ lastRewardedNight: 3 });
   const xp = ann.store.getState().grantDawnReward(12, true), again = ann.store.getState().grantDawnReward(12, true), first = ann.store.getState().grantDawnReward(1, true);
   expect([xp.xp, again, first.xp]).toEqual([250, null, 50]);
+});
+
+it('all there count the nights in a row that their fire lived through', async () => {
+  const { ann, server } = w, S = server.S, { HALF_CYCLE_UNITS: half } = await ann.page.load('/src/game/dayNight.ts');
+  const night = async (flame) => { S().setGameTime(half * 1.5); await w.seconds(1); server.clear(); server.store.setState({ siege: null, hearthFlame: flame }); S().setGameTime(half * 2.02); await w.seconds(1.5); };
+  await night(1); await night(1);
+  expect(ann.S().nightsHeld).toBe(2);
+  expect(server.world.changes().state.held).toBe(2);
+  await night(0);
+  expect(ann.S().nightsHeld).toBe(0);
+  server.store.setState({ hearthFlame: 1 });
+});
+
+it('who is new here is spared at night, told what to do and pointed to the fire', async () => {
+  const { ann } = w, company = await ann.page.load('/src/game/newcomer.ts'), { roadLine } = await ann.page.load('/src/world/roadLine.ts'), { followed } = await ann.page.load('/src/ui/following.ts');
+  expect([1, 8, 30].map(company.spares)).toEqual([0.3, 1, 1]);
+  expect(company.safeMs()).toBeGreaterThan(10_000);
+  const night = { ...ann.S(), isDay: false, hearthLit: true, hearthFlame: 1, coach: null, questSpine: { index: 0 } };
+  expect([roadLine(night), followed(night, { x: 50, z: 50 }, {})?.kind]).toEqual(['road.night.dark', 'home']);
+});
+
+describe('an agent', () => {
+  let S, half, body, n = 0;
+  const words = () => body.look().happened.join(' | ');
+  const agent = (x, z) => { if (body) w.server.world.remove(`agent${n}`); n += 1; body = w.server.world.body({ key: `agent${n}`, card: { name: [1, 1], colour: 1 }, at: { x, y: 60, z }, played: 0, home: '' }); return body; };
+  const until = async (ok, s = 40) => { for (let i = 0; i < s * 2 && !ok(); i++) await w.seconds(0.5); return ok(); };
+  beforeAll(async () => { S = w.server.S; ({ HALF_CYCLE_UNITS: half } = await w.ann.page.load('/src/game/dayNight.ts')); });
+
+  it('goes out by the door of its own hut, two blocks high', async () => {
+    S().setGameTime(half * 0.2);
+    // On dry land that a hut fits on.
+    let dry = false;
+    for (let i = 0; i < 80 && !dry; i++) { agent(Math.cos(i) * (56 + i), Math.sin(i) * (56 + i)); await w.seconds(0.2); const all = body.take({ do: 'survey' }).rows.slice(4, 9).flatMap((r) => r.slice(4, 9)); dry = [body.at().x, body.at().z].every((v) => Math.abs(v) > 10) && Math.min(...all) > 30 && Math.max(...all) - Math.min(...all) < 4; }
+    expect(dry, 'SETUP: dry land').toBe(true);
+    w.server.clear();
+    const { you } = body.look(), g = body.take({ do: 'survey' }), x0 = Math.floor(you.x), z0 = Math.floor(you.z), at = (x, z) => g.rows[z - g.z][x - g.x], top = Math.max(...[-2, -1, 0, 1, 2].flatMap((x) => [-2, -1, 0, 1, 2].map((z) => at(x0 + x, z0 + z)))) + 2, cells = [];
+    for (let x = -2; x <= 2; x++) for (let z = -2; z <= 2; z++) {
+      const wall = Math.abs(x) === 2 || Math.abs(z) === 2, from = at(x0 + x, z0 + z);
+      if (wall) for (let y = from; y < top; y++) if (!(x === 2 && z === 0 && y < from + 2)) cells.push({ x: x0 + x, y, z: z0 + z, block: 'wood' });
+      if (x === 2 && z === 0) for (let y = from + 2; y <= top; y++) cells.push({ x: x0 + x, y, z: z0 + z, block: 'wood' });
+      cells.push({ x: x0 + x, y: top, z: z0 + z, block: 'wood' });
+    }
+    const not = [];
+    for (let i = 0; i < cells.length; i += 20) { not.push(body.take({ do: 'build', cells: cells.slice(i, i + 20) }).not); await w.seconds(6); }
+    expect(not.filter(Boolean).flatMap(Object.keys).filter((why) => why !== 'named twice'), 'SETUP: the hut stands').toEqual([]);
+    body.take({ do: 'go', x: x0 + 9, z: z0 });
+    await until(body.idle);
+    expect(words()).toMatch(/you are there/);
+    expect(body.look().you.x).toBeGreaterThan(x0 + 6);
+  });
+
+  it('is told what hurt it, leaves a person\'s monster alone, and keeps a night by being there', async () => {
+    const { ann, server } = w;
+    S().setGameTime(half * 0.2);
+    ann.go({ x: 60, z: 60 }); agent(66, 60); await w.seconds(1); server.clear();
+    const id = server.spawn('zombie', 62, 61, { isAggro: true, maxHealth: 4000, health: 4000 });
+    await w.seconds(1); server.mob(id).prey = ann.id ?? body.look().players.find((p) => !p.agent).player;
+    body.take({ do: 'fight', monster: id });
+    await w.seconds(0.3);
+    expect(words()).toMatch(/leave it to them/);
+    server.clear(); ann.go({ x: 200, z: 200 });
+    const news = [], by = [];
+    agent(40, 4); await w.seconds(1); words();
+    S().setGameTime(half * 1.2); server.store.setState({ hearthFlame: 1 });
+    for (let i = 0; i < 12; i++) {
+      server.clear(); by.push(server.spawn('zombie', body.at().x + 1.5, body.at().z, { isAggro: true, maxHealth: 60, health: 60 }));
+      body.take({ do: 'fight' }); await w.seconds(1.5); news.push(words());
+    }
+    server.clear(); server.store.setState({ siege: null, hearthFlame: 1 });
+    S().setGameTime(half * 2.02); await w.seconds(1); news.push(words());
+    expect(body.deeds().nights).toBe(1);
+    expect(body.deeds().felled).toBeGreaterThan(3);
+  });
+
+  it('lights an old place, and sees where people point', async () => {
+    S().setGameTime(half * 0.2);
+    agent(150, 150); await w.seconds(0.5);
+    const [first] = body.look().places;
+    agent(first.x + 5, first.z); await w.seconds(1.2);
+    const { you, ground } = body.look();
+    for (const d of [1, 2, 3, -2, -3]) body.take({ do: 'build', cells: [{ x: Math.floor(you.x) + d, y: Math.floor(ground.here) + 1, z: Math.floor(you.z) + 2, block: 'lantern' }] });
+    expect(body.deeds().lit).toBe(1);
+    // Nobody digs a pit under a child.
+    const { ann } = w; ann.go({ x: you.x + 7, z: you.z }); await w.seconds(1.5);
+    const dug = () => body.take({ do: 'dig', cells: [{ x: Math.floor(you.x) + 3, y: Math.floor(ground.here) - 1, z: Math.floor(you.z) }] }).done;
+    expect(dug()).toBe(0);
+    ann.page.game.session.emote('ready'); await w.seconds(0.5); // company is welcome
+    expect(dug()).toBe(1);
+    w.ann.go({ x: you.x + 10, z: you.z }); await w.seconds(1);
+    w.ann.page.game.session.ping([you.x + 20, you.y, you.z]);
+    await w.seconds(0.5);
+    expect(words()).toMatch(/points at/);
+  });
 });

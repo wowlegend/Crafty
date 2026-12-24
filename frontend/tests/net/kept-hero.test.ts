@@ -6,7 +6,7 @@ import { deleteWorld, listWorlds, readWorld, writeWorld, type WorldSave } from '
 import { landWorlds, openParcel, packWorlds } from '../../src/game/worldCode.ts';
 import { net } from '../../src/net/role.ts';
 import { builtIn, openHome, openWho } from '../../src/net/openSelf.ts';
-import { arriveWithHero, keepHere, openHere, ownPasskey, stopAgent, syncNow, useKeptHero } from '../../src/net/keptHero.ts';
+import { arriveWithHero, forgetHero, keepHere, openHere, ownPasskey, stopAgent, syncNow, useKeptHero } from '../../src/net/keptHero.ts';
 
 class Store {
   m = new Map<string, string>();
@@ -17,7 +17,7 @@ class Store {
   removeItem(k: string) { this.m.delete(k); }
   clear() { this.m.clear(); }
 }
-let phone: Store, tablet: Store, server: { rev: number; at: number; body: string }, lost: '' | 'answer' | 'load', clock = 0, asked: string[], out = false;
+let phone: Store, tablet: Store, server: { rev: number; at: number; body: string }, lost: '' | 'answer' | 'load', clock = 0, asked: string[], out = false, mark = 'one';
 const on = (d: Store, playing: string | null = null) => { vi.stubGlobal('localStorage', d); useGameStore.setState({ gameStarted: playing !== null, _sessionWorldId: playing }); };
 const play = (id: string, level: number) => { const saved_at = new Date(1e12 + (clock += 1000)).toISOString(); writeWorld(id, { name: 'Foxholm', saved_at, is_owner: true }, { version: 1, saved_at, name: 'Foxholm', progression: { level, totalXP: 10 } } as unknown as WorldSave); };
 const levelOf = (w: unknown) => (w as { progression: { level: number } }).progression.level;
@@ -26,7 +26,7 @@ const kept = async () => (await openParcel(server.body))!.worlds.map((w) => leve
 const meetAt = async (d: Store, playing: string | null = null) => { on(d, playing); const came = await arriveWithHero(); await syncNow(); return came; };
 
 beforeEach(() => {
-  phone = new Store(); tablet = new Store(); server = { rev: 0, at: 0, body: '' }; lost = ''; asked = [];
+  phone = new Store(); tablet = new Store(); server = { rev: 0, at: 0, body: '' }; lost = ''; asked = []; mark = 'one';
   vi.stubGlobal('document', { visibilityState: 'visible', addEventListener() {}, cookie: '' });
   vi.stubGlobal('setInterval', () => 0);
   vi.stubGlobal('navigator', { locks: { request: async (_: string, __: object, what: () => unknown) => what() }, credentials: { get: async () => ({ toJSON: () => ({ id: 'mine' }) }), create: async () => ({ toJSON: () => ({ id: 'mine' }) }) } });
@@ -35,9 +35,10 @@ beforeEach(() => {
   vi.stubGlobal('fetch', async (_: string, { body }: { body: string }) => {
     const { op, from, body: code } = JSON.parse(body); asked.push(op);
     if (op === 'about' && out) return Response.json({ signedIn: false });
-    if (op === 'about') return Response.json({ signedIn: true, mark: 'one', rev: server.rev, at: server.at });
+    if (op === 'about') return Response.json({ signedIn: true, mark, rev: server.rev, at: server.at });
     if (op === 'ask') return Response.json({ ask: 'q', options: {} });
-    if (op === 'open' || op === 'redeem' || op === 'make') return Response.json({ signedIn: true, mark: 'one', rev: server.rev, at: server.at });
+    if (op === 'open' || op === 'redeem' || op === 'make') return Response.json({ signedIn: true, mark, rev: server.rev, at: server.at });
+    if (op === 'forget') return Response.json({ signedIn: false });
     if (op === 'agent') return Response.json({ error: 'prove' }, { status: 403 }); // as cloud/keep.ts:197 does for a week to a passkey made after a short code (hero.ts:17, 71)
     if (op === 'load') { if (lost === 'load') { lost = ''; throw new DOMException('six seconds were over', 'TimeoutError'); } return Response.json({ save: server.rev ? { ...server } : null }); }
     if (from !== server.rev) return Response.json({ ok: false }, { status: 409 });
@@ -200,6 +201,29 @@ describe('a kept hero', () => {
     // The server hears of it though no world of theirs changed, and a tablet where they were new there meanwhile takes it over.
     await meetAt(tablet);
     expect([openWho(), openHome()?.n]).toEqual([who, 400]);
+  });
+
+  it('a house taken down does not come back from another device that remembers it', async () => {
+    on(phone); play('a', 1); openWho(); builtIn('open-1', 400); await keepHere('x'); await meetAt(tablet);
+    on(phone); builtIn('open-1', 0); builtIn('open-2', 50); await syncNow();
+    await meetAt(tablet); await syncNow();
+    expect(openHome()?.name).toBe('open-2');
+    await meetAt(phone);
+    expect(openHome()?.name).toBe('open-2');
+    asked = []; await syncNow(); on(tablet); await syncNow();
+    expect(asked).toEqual([]);
+  });
+
+  it('two children who each make a hero on one tablet are two players there, and one who deletes theirs plays on', async () => {
+    on(tablet); play('a', 1); const first = openWho();
+    await keepHere('x');
+    out = true; await arriveWithHero(); out = false;
+    mark = 'two'; server = { rev: 0, at: 0, body: '' };
+    await keepHere('y');
+    const second = openWho();
+    expect(second).not.toBe(first);
+    await forgetHero();
+    expect(openWho()).toBe(first);
   });
 
   it('of two houses of one hero on two devices the greater stays', async () => {

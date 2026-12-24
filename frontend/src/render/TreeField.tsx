@@ -27,6 +27,8 @@ import { crowns, thickOn } from './sward/crowns.ts';
 import { SLOT_RETRIES, SLOT_RETRY_MS } from '../utils/late.ts';
 
 /** How far off a great tree is drawn, metres, and how far the player walks before they are looked for again. */
+/** How far a body bends a sapling out of its way, against an axe's blow on a trunk. */
+const BRUSHED = 7;
 const GREAT_SIGHT = 1100;
 const GREAT_STEP = 48;
 
@@ -130,6 +132,11 @@ export function createTreeStage({ group, grow }: { group: Pick<Group, 'add' | 'r
       const tree = forest.at(x, z);
       if (tree) { forest.strike(tree, dx, dz, clock); felling.ready(tree); }
     },
+    /** Somebody pushes past the sapling at (x, z): it bends out of their way and swings back. */
+    brush(x: number, z: number, dx: number, dz: number) {
+      const tree = forest.at(x, z);
+      if (tree) forest.strike(tree, dx * BRUSHED, dz * BRUSHED, clock);
+    },
     /** A new worker answers: ask it for what the lost one never sent. */
     again() {
       for (const [key, grown] of shapes) if (grown === 'grows') shapes.delete(key); // each is asked for again as it is next drawn
@@ -206,7 +213,7 @@ export default function TreeField({ loaded = loadedTrees }: { loaded?: Loaded })
     const s = (stage.current = createTreeStage({ group: group.current, grow: (m) => {
       if (m.type === 'layers') foliageLayers().then((layers) => hear({ type: 'layers', layers })); else worker.current?.postMessage(m);
     } }));
-    const door = { strike: s.strike, fell: s.felling.fell };
+    const door = { strike: s.strike, brush: s.brush, fell: s.felling.fell };
     GameMethods.trees = door;
     return () => { if (GameMethods.trees === door) delete GameMethods.trees; stage.current = null; clearTimeout(timer); worker.current?.terminate(); s.dispose(); };
   }, [worker, invalidate]);

@@ -11,6 +11,8 @@ import { openRoom, renewRoom, pollRoom, answerKnock, closeRoom, knock, leaveDoor
 import type { Knock, Room, Ticket } from './signal.ts';
 import { offerLink, answerLink } from './link.ts';
 import type { Link } from './link.ts';
+import type { GameState } from '../store/gameState.ts';
+import { openWorldOf } from './invited.ts';
 import { openLink, openToAll, rememberWorld } from './openLink.ts';
 import { buildsIn, openWho } from './openSelf.ts';
 import { relayLink } from './relay.ts';
@@ -46,6 +48,7 @@ const WAIT_MS = 5 * 60_000;
 const WAIT_POLL_MS = 2000;
 /** Checks at the door that may fail in a row: a phone in a lift, or a class behind one address asking too often. */
 const MISSES = 6;
+const TOLD = 'crafty.openTold';
 const WHO_KEY = 'crafty.friendWho';
 
 const sleep = (ms: number) => new Promise<void>((done) => { setTimeout(done, ms); });
@@ -65,7 +68,7 @@ function readWho(): string {
 
 /** Why the last thing failed or ended; 'link': the two networks would not connect; 'relay': and today's relay is used up;
  *  'noanswer': nobody came to the door. */
-export type Problem = 'offline' | 'relay' | 'busy' | 'gone' | 'refused' | 'noanswer' | 'link' | 'version' | 'full' | 'lost' | 'closed' | 'removed' | 'spent' | 'left';
+export type Problem = 'offline' | 'relay' | 'busy' | 'gone' | 'refused' | 'noanswer' | 'link' | 'version' | 'full' | 'lost' | 'closed' | 'removed' | 'spent' | 'used' | 'left';
 export type NewsKind = 'join' | 'left' | 'lost' | 'spent' | 'emote' | 'ping' | 'knock' | 'missed' | 'wentAway' | 'noRoom' | 'shut' | 'version' | 'self';
 
 /** What the screens show. */
@@ -489,12 +492,12 @@ async function moveIn(link: Link, hello: Message, still: () => boolean, fail: (p
     return fail(w.t === 'no' ? (w.why === 'full' ? 'full' : 'version') : 'version', w.name);
   }
   if (isInt(w.colour) && COLOURS[w.colour]) set({ card: { ...get().card, colour: w.colour } });
-  set({ status: 'loading', role: 'guest', open });
+  set({ status: 'loading', role: 'guest', open, link: name ? `${location.origin}/?open=${name}` : null });
   const enter = () => {
     const p = play = createPlay({ host: false, led: open ? { built: (n) => buildsIn(name, laid += n) } : undefined, card: get().card, changed, said: say, ended: end });
     p.enter(link, { id, players, state });
-    if (elsewhere) useGameStore.getState().addNotification?.('coop.homeFull', 'info');
-    link.onClose = () => { end(link.spent ? 'relay' : 'lost'); if (open && link.cut) comeBack(); };
+    if (open) welcomeAmong(name, elsewhere);
+    link.onClose = () => { end(link.spent ? 'relay' : 'lost'); if (open && get().problem === 'lost') void comeBack(); };
     keepGoing(p);
     window.addEventListener('pagehide', leaveWorld);
   };
@@ -502,11 +505,22 @@ async function moveIn(link: Link, hello: Message, still: () => boolean, fail: (p
   return { world, at: { x: at[0], y: at[1], z: at[2] }, slot: typeof w.slot === 'string' ? w.slot : null, host: open ? null : { name: cleanName(host.name), colour: isInt(host.colour) ? host.colour : 0 }, enter, leave: link.close };
 }
 
-/** Into the open world again by itself, not all at the same moment; once in five minutes, or a world that keeps putting them out would never let go. */
-function comeBack() {
+/** What somebody is told who comes in: which world it is when it is not the one they wanted, and the first time what the game is about. */
+function welcomeAmong(name: string, elsewhere: boolean) {
+  const say = (...line: Parameters<NonNullable<GameState['addNotification']>>) => useGameStore.getState().addNotification?.(...line);
+  if (openWorldOf && openWorldOf !== name) say('coop.world.other', 'info'); else if (elsewhere) say('coop.homeFull', 'info');
+  try { if (localStorage.getItem(TOLD) || localStorage.getItem('crafty_onboarded')) return; localStorage.setItem(TOLD, '1'); } catch { return; }
+  setTimeout(() => say('notice.tip.loop', 'info'), 4000);
+  setTimeout(() => say('notice.tip.dodge', 'info'), 12_000);
+}
+/** To the door of the open worlds again by itself once they answer, not all at the same moment; once in five minutes, or a world that keeps putting them out would never let go. */
+async function comeBack() {
   const KEY = 'crafty.cameBack';
   try { if (Date.now() - Number(sessionStorage.getItem(KEY)) < 300_000) return; sessionStorage.setItem(KEY, String(Date.now())); } catch { return; }
-  setTimeout(() => { if (get().status === 'ended') knockAgain(); }, 1000 + Math.random() * 2000);
+  for (let i = 0; i < 40 && get().status === 'ended'; i++) {
+    await sleep(1000 + Math.random() * 2000);
+    if (get().status === 'ended' && await openToAll().catch(() => false)) return knockAgain();
+  }
 }
 
 /** Into a world open to strangers, whichever has room. Null when it did not happen; `useCoop` says why. */
@@ -521,7 +535,7 @@ export async function joinOpenWorld(): Promise<Visit | null> {
     // A world takes only so many new people from one place in a day, a school's or a phone company's too: another one may have room for them.
     const not: string[] = [];
     for (;;) {
-      const link = await openLink(not), tries = not.length;
+      const link = await openLink(not, not.length ? null : openWorldOf), tries = not.length;
       if (typeof link === 'string') return fail(link);
       if (!still()) { link.close(); return null; }
       const visit = await moveIn(link, { t: 'hello', v: SPEAKS, g: ourGame(), who: openWho(), card: get().card }, still, (problem, world) => {

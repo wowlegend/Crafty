@@ -30,6 +30,8 @@ export interface ClickAim {
    *  (game/mobFloor.ts), or on the wall behind it. The deliberate exception to "never place onto a mob": the player asked
    *  for a block there. */
   forcePlace: boolean;
+  /** A block is in hand (input/inHand.ts): the second button builds with it, and with none it casts. */
+  building: boolean;
 }
 
 export const AIM_CONE_RANGE = 24;          // ~spell range; through-mob guard reach
@@ -55,7 +57,7 @@ export function routeUse({ terrainDist, chestTargeted }: Readonly<ClickAim>): Ve
 }
 
 export function routeMouseVerb(button: number, ctx: Readonly<ClickAim>): Verb | 'none' {
-  const { meleeHit, aimedMobDist, terrainDist, chestTargeted, chestHasItems, forcePlace, fighting, ore } = ctx;
+  const { meleeHit, aimedMobDist, terrainDist, chestTargeted, chestHasItems, forcePlace, building, fighting, ore } = ctx;
   if (button === 0) {
     if (meleeHit) return 'attack';
     if (aimedMobDist <= terrainDist) return 'attack'; // through-mob guard; tie -> combat; ALSO the whiff
@@ -75,7 +77,7 @@ export function routeMouseVerb(button: number, ctx: Readonly<ClickAim>): Verb | 
     if (forcePlace && terrainDist < Infinity) return 'place';
     if (chestTargeted && terrainDist < aimedMobDist) return 'interact';
     if (aimedMobDist <= terrainDist) return 'cast';   // tie -> combat (never place onto a mob); ALSO whiff
-    if (terrainDist < Infinity) return 'place';
+    if (building && terrainDist < Infinity) return 'place';
     return 'cast';                                    // unreachable for well-formed numbers; NaN fallback
   }
   return 'none';

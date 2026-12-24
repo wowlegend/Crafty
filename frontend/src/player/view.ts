@@ -14,6 +14,7 @@ import { useGameStore } from '../store/useGameStore.tsx';
 import { kickUp } from '../scatter/kickUp.ts';
 import { viewFov, viewRoll } from '../travel/travel.ts';
 import type { Point } from '../types/place.ts';
+import { brushPast } from '../world/brush.ts';
 import { footstepTypeAt } from '../world/climate.ts';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.ts';
 import { UP, lensFloor, sweepCamera, sweepLens } from './probe.ts';
@@ -54,6 +55,7 @@ function tread(p: Self, f: Frame, walks: boolean, pace: number) {
     if (playerFight.me.move?.clip !== 'fall') dust(on, -p.fell); // a leap's blow throws up its own
     addKick(p.kick, KICK_PROFILES.land);
   }
+  brushPast(f.at.x, f.feetY, f.at.z, f.vx, f.vz);
   p.fell = f.grounded || f.swimming ? 0 : p.velocityY;
   p.prevGrounded = f.grounded;
 }
