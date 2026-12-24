@@ -84,6 +84,7 @@ export function buildMobPayload(e: Mob, { slow = 1, heightGrid = null, way = nul
     lastAttackTime: e.lastAttackTime,
     windupUntil: e.windupUntil || 0,
     staggerUntil: e.staggerUntil || 0, // MAIN-thread-owned (the perfect dodge stamps it); the worker only reads it
+    still: (e.stillUntil ?? 0) > now, // MAIN-thread-owned (fight/theirBlows.ts)
     // MAIN-thread-owned too: a siege marcher's anchor (night/siegeRun.js writes it at 1 Hz), null for every other mob.
     marchX: Number.isFinite(e.marchX) ? e.marchX : null,
     marchZ: Number.isFinite(e.marchZ) ? e.marchZ : null,

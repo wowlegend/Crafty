@@ -36,6 +36,7 @@ export const tower = missionLeg('tower', {
       if (s.record().library) break;
       p.log(`turned the library from the wrong place: ${JSON.stringify(feet())}`);
       await p.seconds(4);
+      await go(2.6, 4.2, { within: 1, limit: 15 }); // a glass is struck from four metres at most
       await turn('l3');
     }
     await p.until(() => s.record().library, 1, 'the library\'s plate to go down');

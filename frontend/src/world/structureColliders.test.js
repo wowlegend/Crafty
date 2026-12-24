@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
 import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
-import { modelCollider, wallCollider, inWall, inStone, makeStructureProbe, LAND_ONLY } from './structureColliders.js';
+import { modelCollider, wallCollider, inWall, inStone, bodyInStone, makeStructureProbe, LAND_ONLY } from './structureColliders.js';
 import { villageColumns, WALL_FOOT_M, WALL_TOP_M } from '../render/villageGeometry.js';
 import { createGroundIndex } from './groundIndex.js';
 import { HUB_BUILDINGS, standsAt } from './hubLayout.js';
@@ -44,6 +44,10 @@ describe('landmarks and houses are solid to the player, and not ground', () => {
     const at = (x, y, z) => { const p = new THREE.Vector3(x, y, z).applyMatrix4(drawn.matrixWorld), is = inStone(turnedBox, [20, 10, -8], 0.7, p); expect(pointSolid(world, RAPIER, p.x, p.y, p.z)).toBe(is); return is; };
     expect(at(5.5, 1, 0.1)).toBe(true);
     expect([at(5.5, 5, 0.1), at(5.5, 1, 0.9), at(-0.5, 1, 0)]).toEqual([false, false, false]);
+  });
+  it('a stone closes round nobody: it waits for the whole body, and not for the eye alone', () => {
+    const stone = new THREE.BoxGeometry(2, 6, 2), eye = (x) => ({ x: 20 + x, y: 12.6, z: -8 }), round = (x) => bodyInStone(stone, [20, 13, -8], 0, eye(x));
+    expect([inStone(stone, [20, 13, -8], 0, eye(1.2)), round(0), round(1.2), round(1.6)]).toEqual([false, true, true, false]);
   });
   it('a wall is where its box is, and says who stands in it', () => {
     const w = { p: new THREE.Vector3(5, 11, 5), q: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), 0.6), half: [3, 1, 0.2] };

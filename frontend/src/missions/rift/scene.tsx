@@ -16,6 +16,7 @@ import { BEAM } from './site.ts';
 import { BOONS, boonWords, held, isGold } from './boons.ts';
 import { shapesOf } from './icons.ts';
 import { FACE, lines } from './lines.ts';
+import { plates } from './plates.ts';
 import { ROOT, STONES, WALL_H, curtain, drift, islandGreen, islandTop, islandUnder, markAt, stones, wall } from './rock.ts';
 import { clothes } from '../../world/landMesh.ts';
 import { turn } from '../../utils/turns.ts';
@@ -100,7 +101,7 @@ const kit = once(() => {
   beam.repeat.set(2, 5);
   return {
     island: { top: shapes.top(), under: shapes.under(), green: shapes.green() }, stones: shapes.stones(), drift: [shapes.inner(), shapes.outer()], beam, ring,
-    floor: inlay(), belly: inlay(), green: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }), tear: light(picture('tear'), { side: THREE.DoubleSide }),
+    plates: plates(), floor: inlay(), belly: inlay(), green: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }), tear: light(picture('tear'), { side: THREE.DoubleSide }),
     // What is seen through the tear is darker than any sky.
     dark: new THREE.MeshBasicMaterial({ map: deep(), color: '#140309', transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide }),
     shaft: light(beam, { vertexColors: true, side: THREE.DoubleSide }), halo: light(glow, { color: GOLD }), foot: light(ring, { color: '#FFCB70' }),
@@ -170,7 +171,7 @@ export function RiftFar({ run }: RunProps) {
   const k = kit(), rock = surface('rock', STONE), cliff = surface('rock', CLIFF), low = ground ?? 50;
   return (
     <group ref={root} position={[site.x, site.floor, site.z]} rotation={[0, siteYaw(site), 0]}>
-      <mesh geometry={k.island.top} material={rock} receiveShadow />
+      <mesh geometry={k.island.top} material={k.plates} receiveShadow />
       <mesh geometry={k.island.under} material={cliff} castShadow receiveShadow />
       <mesh geometry={k.island.under} material={k.belly} scale={[1.004, 1.006, 1.004]} renderOrder={3} />
       <mesh geometry={k.island.top} material={k.floor} position={[0, 0.03, 0]} renderOrder={3} />

@@ -68,6 +68,8 @@ export function moveKinematic(body: RigidBody, kcc: KinematicCharacterController
 /** The trimeshes that are shells open below, as the village's roofs are, each with how high its lowest edge is: nobody under one is in the rock
  *  (formFit.ts). */
 export const shells = new Map<Collider, number>();
+/** What stands on the land and is none of it: the village and the old stones (world/structureColliders.ts). */
+export const structures = new WeakSet<Collider>();
 /** How a body comes at a roof: on its feet; from the air, with no floor under it or a way of travelling to carry it; or on its feet and walking for
  *  seconds without getting anywhere. */
 export type Coming = 'afoot' | 'aloft' | 'shut in';
