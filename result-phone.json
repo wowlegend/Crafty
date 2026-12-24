@@ -1,0 +1,387 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 12,
+ "of": 19,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 2.9913999999999943,
+   "did": {
+    "steps": 15
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/title-phone.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Mason's Maul"
+   },
+   "game": 32.769,
+   "real": 7.293600000000006,
+   "did": {
+    "steps": 993,
+    "swings": 26,
+    "casts": 8,
+    "dodges": 4,
+    "roars": 2,
+    "jumps": 6,
+    "metres": 149
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-fight-phone.jpg"
+  },
+  {
+   "name": "first errand",
+   "ok": false,
+   "error": "page.setViewportSize: Protocol error (Browser.setWindowBounds): To resize minimized/maximized/fullscreen window, restore it to normal state first.\nError: page.setViewportSize: Protocol error (Browser.setWindowBounds): To resize minimized/maximized/fullscreen window, restore it to normal state first.\npage.setViewportSize: Protocol error (Browser.setWindowBounds): To resize minimized/maximized/fullscreen window, restore it to normal state first.\n    at turnTo (/home/runner/work/Crafty/Crafty/frontend/tests/robot/run.mjs:180:18)\n    at async file:///home/runner/work/Crafty/Crafty/frontend/tests/robot/run.mjs:192:7",
+   "out": null,
+   "game": 0.396,
+   "real": 0.4628999999999942,
+   "did": {
+    "steps": 12,
+    "metres": 4
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-errand-phone.jpg",
+   "first": "page.setViewportSize: Protocol error (Browser.setWindowBounds): To resize minimized/maximized/fullscreen window, restore it to normal state first.\nError: page.setViewportSize: Protocol error (Browser.setWindowBounds): To resize minimized/maximized/fullscreen window, restore it to normal state first.\npage.setViewportSize: Protocol error (Browser.setWindowBounds): To resize minimized/maximized/fullscreen window, restore it to normal state first.\n    at turnTo (/home/runner/work/Crafty/Crafty/frontend/tests/robot/run.mjs:180:18)\n    at async file:///home/runner/work/Crafty/Crafty/frontend/tests/robot/run.mjs:192:7"
+  },
+  {
+   "name": "mine and forge",
+   "ok": false,
+   "error": "page.setViewportSize: Protocol error (Browser.setWindowBounds): To resize minimized/maximized/fullscreen window, restore it to normal state first.\nError: page.setViewportSize: Protocol error (Browser.setWindowBounds): To resize minimized/maximized/fullscreen window, restore it to normal state first.\npage.setViewportSize: Protocol error (Browser.setWindowBounds): To resize minimized/maximized/fullscreen window, restore it to normal state first.\n    at turnTo (/home/runner/work/Crafty/Crafty/frontend/tests/robot/run.mjs:180:18)\n    at async file:///home/runner/work/Crafty/Crafty/frontend/tests/robot/run.mjs:192:7",
+   "out": null,
+   "game": 5.775,
+   "real": 2.204,
+   "did": {
+    "steps": 175,
+    "metres": 39
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mine-and-forge-phone.jpg",
+   "first": "page.setViewportSize: Protocol error (Browser.setWindowBounds): To resize minimized/maximized/fullscreen window, restore it to normal state first.\nError: page.setViewportSize: Protocol error (Browser.setWindowBounds): To resize minimized/maximized/fullscreen window, restore it to normal state first.\npage.setViewportSize: Protocol error (Browser.setWindowBounds): To resize minimized/maximized/fullscreen window, restore it to normal state first.\n    at turnTo (/home/runner/work/Crafty/Crafty/frontend/tests/robot/run.mjs:180:18)\n    at async file:///home/runner/work/Crafty/Crafty/frontend/tests/robot/run.mjs:192:7"
+  },
+  {
+   "name": "works",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tree": "birch",
+    "chops": 3,
+    "wood": 6,
+    "dug": 14,
+    "built": 6,
+    "broken": 6
+   },
+   "game": 25.146,
+   "real": 22.649399999999993,
+   "did": {
+    "steps": 762,
+    "jumps": 2,
+    "metres": 40
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/works-phone.jpg"
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 70,
+    "steps": 144,
+    "health": 220
+   },
+   "game": 12.21,
+   "real": 2.3040999999999765,
+   "did": {
+    "steps": 370,
+    "jumps": 3,
+    "metres": 100
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/watchtower-phone.jpg"
+  },
+  {
+   "name": "first night",
+   "ok": false,
+   "error": "talked to the healer six times without the dawn errand | {\"at\":[7.8,52.9,8.8],\"health\":\"220/220\",\"alive\":true,\"level\":3,\"coins\":55,\"day\":true,\"night\":0,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[],\"panel\":[]}",
+   "out": null,
+   "game": 15.906,
+   "real": 3.671399999999994,
+   "did": {
+    "steps": 482,
+    "jumps": 1,
+    "metres": 80
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-night-phone.jpg",
+   "first": "talked to the healer six times without the dawn errand | {\"at\":[7.7,52.9,9.2],\"health\":\"220/220\",\"alive\":true,\"level\":3,\"coins\":55,\"day\":true,\"night\":0,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 7.419,
+   "did": {},
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/save-and-reload-phone.jpg"
+  },
+  {
+   "name": "death",
+   "ok": true,
+   "error": null,
+   "out": {
+    "fellAt": [
+     -37,
+     -52
+    ],
+    "roseAt": [
+     2,
+     2
+    ],
+    "coinsLost": 0,
+    "mobs": 14
+   },
+   "game": 3.333,
+   "real": 0.914,
+   "did": {
+    "steps": 101,
+    "falls": 1,
+    "metres": 3
+   },
+   "said": [
+    "13s fell: {\"at\":[-36.7,48.9,-52.4],\"health\":\"0/220\",\"alive\":false,\"level\":3,\"coins\":58,\"day\":true,\"night\":0,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/death-phone.jpg"
+  },
+  {
+   "name": "powers",
+   "ok": false,
+   "error": "page.setViewportSize: Protocol error (Browser.setWindowBounds): To resize minimized/maximized/fullscreen window, restore it to normal state first.\nError: page.setViewportSize: Protocol error (Browser.setWindowBounds): To resize minimized/maximized/fullscreen window, restore it to normal state first.\npage.setViewportSize: Protocol error (Browser.setWindowBounds): To resize minimized/maximized/fullscreen window, restore it to normal state first.\n    at turnTo (/home/runner/work/Crafty/Crafty/frontend/tests/robot/run.mjs:180:18)\n    at async file:///home/runner/work/Crafty/Crafty/frontend/tests/robot/run.mjs:192:7",
+   "out": null,
+   "game": 99.693,
+   "real": 13.644600000000034,
+   "did": {
+    "steps": 3021,
+    "metres": 3
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/powers-phone.jpg",
+   "first": "page.setViewportSize: Protocol error (Browser.setWindowBounds): To resize minimized/maximized/fullscreen window, restore it to normal state first.\nError: page.setViewportSize: Protocol error (Browser.setWindowBounds): To resize minimized/maximized/fullscreen window, restore it to normal state first.\npage.setViewportSize: Protocol error (Browser.setWindowBounds): To resize minimized/maximized/fullscreen window, restore it to normal state first.\n    at turnTo (/home/runner/work/Crafty/Crafty/frontend/tests/robot/run.mjs:180:18)\n    at async file:///home/runner/work/Crafty/Crafty/frontend/tests/robot/run.mjs:192:7"
+  },
+  {
+   "name": "shrine",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 113,
+    "level": 6
+   },
+   "game": 189.552,
+   "real": 24.4295,
+   "did": {
+    "steps": 5744,
+    "swings": 51,
+    "casts": 13,
+    "dodges": 12,
+    "roars": 5,
+    "jumps": 1,
+    "metres": 433
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/shrine-phone.jpg"
+  },
+  {
+   "name": "bell",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 183,
+    "level": 8,
+    "picks": 3,
+    "falls": 0
+   },
+   "game": 1433.64,
+   "real": 43.56640000000002,
+   "did": {
+    "steps": 7080,
+    "swings": 45,
+    "casts": 11,
+    "dodges": 14,
+    "roars": 2,
+    "jumps": 54,
+    "metres": 935
+   },
+   "said": [
+    "337s walked 183 m to the bell",
+    "1573s put away for 20 minutes in the Sunken Bell, and all stood as it was left"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/bell-phone.jpg"
+  },
+  {
+   "name": "mirror",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 172,
+    "level": 8,
+    "falls": 0
+   },
+   "game": 60.225,
+   "real": 11.815099999999976,
+   "did": {
+    "steps": 1825,
+    "swings": 4,
+    "casts": 6,
+    "dodges": 1,
+    "roars": 1,
+    "jumps": 9,
+    "metres": 382
+   },
+   "said": [
+    "1667s walked 172 m to the mirror"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mirror-phone.jpg"
+  },
+  {
+   "name": "pup",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 515,
+    "rode": 457,
+    "rodeFor": 28
+   },
+   "game": 136.983,
+   "real": 30.431600000000035,
+   "did": {
+    "steps": 4151,
+    "swings": 34,
+    "casts": 14,
+    "dodges": 9,
+    "roars": 2,
+    "jumps": 14,
+    "metres": 1303
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/pup-phone.jpg"
+  },
+  {
+   "name": "tower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 400,
+    "level": 9,
+    "falls": 0
+   },
+   "game": 123.288,
+   "real": 24.24570000000001,
+   "did": {
+    "steps": 3736,
+    "swings": 10,
+    "casts": 2,
+    "dodges": 1,
+    "heavies": 1,
+    "jumps": 11,
+    "metres": 665
+   },
+   "said": [
+    "1913s walked 400 m to the tower"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/tower-phone.jpg"
+  },
+  {
+   "name": "captain",
+   "ok": false,
+   "error": "talked to the merchant six times without the captain errand | {\"at\":[-10.5,55.7,-6.2],\"health\":\"340/340\",\"alive\":true,\"level\":9,\"coins\":1276,\"day\":true,\"night\":1,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[],\"panel\":[]}",
+   "out": null,
+   "game": 53.79,
+   "real": 14.679200000000012,
+   "did": {
+    "steps": 1630,
+    "jumps": 10,
+    "metres": 440
+   },
+   "said": [
+    "40s talking to the merchant opened showTradingInterface",
+    "42s talking to the merchant opened showTradingInterface",
+    "50s talking to the merchant opened showTradingInterface",
+    "52s talking to the merchant opened showTradingInterface",
+    "54s talking to the merchant opened showTradingInterface"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/captain-phone.jpg",
+   "first": "talked to the merchant six times without the captain errand | {\"at\":[-11.5,55.7,-5.6],\"health\":\"340/340\",\"alive\":true,\"level\":9,\"coins\":1282,\"day\":true,\"night\":1,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+  },
+  {
+   "name": "dragon",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tries": 1,
+    "level": 9,
+    "weapon": "Mason's Maul"
+   },
+   "game": 142.824,
+   "real": 28.93420000000001,
+   "did": {
+    "steps": 4328,
+    "swings": 65,
+    "casts": 17,
+    "dodges": 3,
+    "heavies": 2,
+    "roars": 1,
+    "jumps": 7,
+    "metres": 1238
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/dragon-phone.jpg"
+  },
+  {
+   "name": "maps",
+   "ok": false,
+   "error": "page.setViewportSize: Protocol error (Browser.setWindowBounds): To resize minimized/maximized/fullscreen window, restore it to normal state first.\nError: page.setViewportSize: Protocol error (Browser.setWindowBounds): To resize minimized/maximized/fullscreen window, restore it to normal state first.\npage.setViewportSize: Protocol error (Browser.setWindowBounds): To resize minimized/maximized/fullscreen window, restore it to normal state first.\n    at turnTo (/home/runner/work/Crafty/Crafty/frontend/tests/robot/run.mjs:180:18)\n    at async file:///home/runner/work/Crafty/Crafty/frontend/tests/robot/run.mjs:192:7",
+   "out": null,
+   "game": 130.218,
+   "real": 33.0515,
+   "did": {
+    "steps": 3946,
+    "swings": 16,
+    "casts": 5,
+    "dodges": 3,
+    "jumps": 7,
+    "metres": 1450
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/maps-phone.jpg",
+   "first": "page.setViewportSize: Protocol error (Browser.setWindowBounds): To resize minimized/maximized/fullscreen window, restore it to normal state first.\nError: page.setViewportSize: Protocol error (Browser.setWindowBounds): To resize minimized/maximized/fullscreen window, restore it to normal state first.\npage.setViewportSize: Protocol error (Browser.setWindowBounds): To resize minimized/maximized/fullscreen window, restore it to normal state first.\n    at turnTo (/home/runner/work/Crafty/Crafty/frontend/tests/robot/run.mjs:180:18)\n    at async file:///home/runner/work/Crafty/Crafty/frontend/tests/robot/run.mjs:192:7"
+  },
+  {
+   "name": "giant",
+   "ok": false,
+   "error": "waited 6 s for the giant to wake at the last spade | {\"at\":[712,47.4,707.8],\"health\":\"300/340\",\"alive\":true,\"level\":9,\"coins\":1301,\"day\":false,\"night\":2,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[],\"panel\":[]}",
+   "out": null,
+   "game": 27.522,
+   "real": 4.001,
+   "did": {
+    "steps": 834
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/giant-phone.jpg",
+   "first": "waited 6 s for the giant to wake at the last spade | {\"at\":[712,47.4,707.8],\"health\":\"280/340\",\"alive\":true,\"level\":9,\"coins\":1301,\"day\":false,\"night\":2,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+  }
+ ],
+ "turned": []
+}
