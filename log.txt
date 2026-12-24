@@ -1,0 +1,3 @@
+  ... title, 45 s: 411 steps, {"at":[0,53,0],"health":"170/170","alive":true,"level":1,"coins":0,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   title (16 s played in 50 s) {} {"steps":494}
+ok   first fight (31 s played in 33 s) {"weapon":"Twin Knives","dug":0} {"steps":938,"swings":25,"casts":9,"dodges":4,"roars":1,"jumps":2,"metres":158}
