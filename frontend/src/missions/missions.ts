@@ -58,6 +58,8 @@ const WAKE_M = 80;
 /** The longest one stay in a mission keeps the day: past it, whoever lives there has their nights back. */
 const HOLD_DAY_MS = 12 * 60 * 1000;
 const REST_M = 105;
+/** How far from its middle a mission has rooms that does not say who is in them. */
+const ROOMS_M = 16;
 const TICK_MS = 250;
 
 /** Build the runs and the door over `deps`; installMissions gives them the game, a test gives them its own. */
@@ -81,12 +83,14 @@ export function makeMissions(deps: MissionDeps<GameState>) {
     if (!p) return null;
     const was = getState().missionHere;
     for (const run of all) if (run.claims?.()) return run.id;
-    // A mission that has the player wherever they go (a ride home) says so with holds(): others' ground takes them from it only where there is something left to do.
+    // A mission that has the player wherever they go (a ride home) says so with holds(): ground that is done, and the Rift's, takes them from it only in
+    // its rooms, or where it has something to say.
     const holds = all.find((run) => run.holds?.());
     for (const run of all) {
-      if (holds && (run.id === 'rift' || run.record?.().done)) continue;
-      const c = run.middle(), wake = run.wake ?? WAKE_M;
-      if (c && Math.hypot(p.x - c.x, p.z - c.z) < (run.id === was ? wake + REST_M - WAKE_M : wake)) return run.id;
+      const c = run.middle(), wake = run.wake ?? WAKE_M, d = c ? Math.hypot(p.x - c.x, p.z - c.z) : Infinity;
+      if (d >= (run.id === was ? wake + REST_M - WAKE_M : wake)) continue;
+      if (holds && (run.id === 'rift' || run.record?.().done) && !(run.inside ? run.inside(p) : d < ROOMS_M) && !run.goal?.()) continue;
+      return run.id;
     }
     return holds?.id ?? null;
   };

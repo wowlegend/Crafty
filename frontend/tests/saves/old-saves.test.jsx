@@ -33,6 +33,8 @@ vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () 
 const { S, onDisk, boot, leave, play } = await import('./_page.jsx');
 const { sitesHere, takenByMission, wardHere } = await import('../../src/missions/ward.ts');
 const { missionRuns } = await import('../../src/missions/live.ts');
+const { toWorld } = await import('../../src/missions/sites.ts');
+const { BEAM } = await import('../../src/missions/rift/site.ts');
 const { Inventory } = await import('../../src/ui/panels/panelBundle.js');
 const { PERSISTED_KEYS, SAVE_VERSION, buildSaveData } = await import('../../src/game/saveSchema.js');
 const { idForBlock } = await import('../../src/world/blockIds.js');
@@ -248,11 +250,12 @@ describe.each(SAVES)('%s', (name, save) => {
       const wall = wallOf(sitesHere()[run.id]);
       if (wall) { walled.push(run.id); p.pick(wall); }
       expect(S().worldBlocks, `${run.id}: a pick took its stone`).toBe(before);
-      p.goTo(run.middle());
-      // The giant's island is the pirates' till their map has been followed to it, and the Rift speaks only under its beam.
+      // The giant's island is the pirates' till their map has been followed to it, and the Rift speaks only under its beam: beside that, whoever is
+      // bringing the pup home is on their way home.
+      p.goTo(run.id === 'rift' ? toWorld(sitesHere().rift, BEAM.x, BEAM.z) : run.middle());
       const has = run.id === 'giant' ? missionRuns().maps : run;
       expect(S().missionHere).toBe(has.id);
-      if (run.id !== 'rift') expect(has.goal(), `${run.id} asks nothing`).toMatch(new RegExp(`^mission\\.${has.id}\\.`));
+      expect(has.goal(), `${run.id} asks nothing`).toMatch(new RegExp(`^mission\\.${has.id}\\.`));
     }
     expect(walled).toEqual(expect.arrayContaining(['bell', 'mirror']));
   });
