@@ -25,6 +25,7 @@ import { mergeRegistry, REGISTRY } from './registry-merge.mjs';
 import { goesLive, ledger, owes, pair, publish, room } from './live.mjs';
 import { REPO, api, dispatch, git, setStatus, sh, sleep, tryGit } from './_gh.mjs';
 import { DRAWN } from '../perf/_speed.mjs';
+import { putRight } from '../dev/names.mjs';
 
 export const LAND = 'land';
 export const STOPPED = 'land:stopped';
@@ -136,9 +137,26 @@ function drop(i, why) {
   departed = 0;
 }
 
+/** Put a PR's commits under Kevin's name before they are on main for good (../dev/names.mjs): its branch moves to the same files.
+ *  Null, or why it cannot. */
+function named(pr) {
+  const right = putRight(pr.sha);
+  if (right === pr.sha) return null;
+  try {
+    git('push', '--quiet', `--force-with-lease=refs/heads/${pr.ref}:${pr.sha}`, 'origin', `${right}:refs/heads/${pr.ref}`);
+  } catch (e) {
+    return `a commit is not by wowlegend, and its branch did not take the names: ${String(e.stderr || e.message).trim().split('\n').pop()}`;
+  }
+  log(`#${pr.number}: its commits carry wowlegend's name now, ${pr.sha.slice(0, 10)} is ${right.slice(0, 10)}`);
+  pr.sha = right;
+  return null;
+}
+
 /** Merge one PR into the checked-out car. Returns null, or { stop: why }, or { wait: why } for a later car. */
 function board(pr) {
   if (git('diff', '--name-only', `origin/main...${pr.sha}`, '--', '.github/workflows')) return { stop: 'edits a workflow: land it from its session with land.mjs go --wait' };
+  const no = named(pr);
+  if (no) return { stop: no };
   const ours = git('rev-parse', 'HEAD');
   try {
     git('merge', '--no-ff', '--no-commit', pr.sha);
@@ -370,7 +388,7 @@ async function round() {
   }
   const open = api(`repos/${REPO}/pulls?state=open&base=main&sort=created&direction=asc&per_page=100`).filter((p) => p.head.repo?.full_name === p.base.repo.full_name);
   const has = (p, name) => p.labels.some((l) => l.name === name);
-  const labelled = new Map(open.filter((p) => has(p, LAND)).map((p) => [p.number, { number: p.number, title: p.title, sha: p.head.sha }]));
+  const labelled = new Map(open.filter((p) => has(p, LAND)).map((p) => [p.number, { number: p.number, title: p.title, sha: p.head.sha, ref: p.head.ref }]));
   const byHand = open.filter((p) => has(p, BY_HAND));
   if (!labelled.size && !line.length && !byHand.length) {
     return rest(true);
@@ -404,6 +422,11 @@ async function round() {
     // reads the answer (land.mjs).
     if (!asked.has(hand.head.sha) && !runOf(hand.head.sha, CAR)) {
       git('fetch', '--quiet', 'origin', hand.head.sha);
+      if (putRight(hand.head.sha) !== hand.head.sha) {
+        unlabel(hand.number, BY_HAND);
+        stop({ number: hand.number, sha: hand.head.sha }, 'a commit is not by wowlegend: `land.mjs go` puts it right, in the copy main has');
+        return true;
+      }
       if (tryGit('merge-base', '--is-ancestor', line.at(-1)?.sha || 'origin/main', hand.head.sha) !== null) {
         log(`#${hand.number} lands from its session: its check is started`);
         dispatch('ci.yml', hand.head.ref);
