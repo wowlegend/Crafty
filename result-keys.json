@@ -1,0 +1,94 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 5,
+ "of": 5,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 49.110799999999934,
+   "did": {
+    "steps": 15
+   },
+   "said": [],
+   "picture": "/Users/runner/work/Crafty/Crafty/frontend/out-brave/title-keys.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Galewing Knives"
+   },
+   "game": 26.565,
+   "real": 35.40810000000009,
+   "did": {
+    "steps": 805,
+    "swings": 15,
+    "casts": 10,
+    "dodges": 4,
+    "roars": 1,
+    "metres": 167
+   },
+   "said": [],
+   "picture": "/Users/runner/work/Crafty/Crafty/frontend/out-brave/first-fight-keys.jpg"
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 3,
+    "coins": 68,
+    "at": "10",
+    "left": 16
+   },
+   "game": 64.521,
+   "real": 3.2727999999998136,
+   "did": {
+    "steps": 137,
+    "metres": 24
+   },
+   "said": [
+    "117s put away for 1 minutes on open ground, and all stood as it was left"
+   ],
+   "picture": "/Users/runner/work/Crafty/Crafty/frontend/out-brave/first-errand-keys.jpg"
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "armour:Wooden Shield",
+    "weapon": "Galewing Knives"
+   },
+   "game": 9.768,
+   "real": 6.336200000000186,
+   "did": {
+    "steps": 296,
+    "metres": 54
+   },
+   "said": [],
+   "picture": "/Users/runner/work/Crafty/Crafty/frontend/out-brave/mine-and-forge-keys.jpg"
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 51.948,
+   "did": {},
+   "said": [],
+   "picture": "/Users/runner/work/Crafty/Crafty/frontend/out-brave/save-and-reload-keys.jpg"
+  }
+ ],
+ "turned": []
+}

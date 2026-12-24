@@ -1,0 +1,12 @@
+brave 159.0.8154.59 gives {"webgpu":"apple","webgl":"ANGLE (Apple, ANGLE Metal Renderer: Apple Paravirtual device, Unspecified Version)","largest":16384,"cores":3,"memory":4,"storage":"2048 MB","worker":true,"sound":48000,"clock":0.1,"canvas":"made up a little","agent":"Chrome/159.0.0.0 Safari/537.36"}
+  ... title, 46 s: 6 steps, {"at":[0,53,0],"health":"170/170","alive":true,"level":1,"coins":0,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   title (0 s played in 49 s) {} {"steps":15}
+ok   first fight (27 s played in 35 s) {"weapon":"Galewing Knives"} {"steps":805,"swings":15,"casts":10,"dodges":4,"roars":1,"metres":167}
+ok   first errand (65 s played in 3 s) {"level":3,"coins":68,"at":"10","left":16} {"steps":137,"metres":24}
+       117s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (10 s played in 6 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Galewing Knives"} {"steps":296,"metres":54}
+  ... save and reload, 47 s: 1 steps, {"at":[11.8,52.9,-4.6],"health":"265/265","alive":true,"level":4,"coins":72,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   save and reload (20 s played in 52 s) {"moved":0} {}
+  drawn by WebGPU
+
+robot (keys): 5 of 5 legs, 2 min of play in 2.4 min
