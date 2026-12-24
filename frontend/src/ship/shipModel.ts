@@ -2,7 +2,8 @@
 // and pose one each frame from the plain `look` the game keeps (ShipBody.jsx says what is in it). Her model is
 // scripts/art/ship's: one sheet of stuffs for all that is solid, one picture of sails, one of lit glass.
 import * as THREE from 'three';
-import { numbersOf, readModel } from '../render/readModel.ts';
+import { numbersOf } from '../render/placeFile.ts';
+import { readModel } from '../render/readModel.ts';
 import { turn } from '../utils/turns.ts';
 import type { Triple } from '../types/place.ts';
 import { MAST } from './shipShape.ts';

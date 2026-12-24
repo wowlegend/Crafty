@@ -5,16 +5,13 @@ import { useGameStore } from '../store/useGameStore.tsx';
 import { wakesAtHome } from './fetchAhead.ts';
 import { stillToCome } from './stagedDraws.ts';
 
-/** A save puts its player where they were a moment after it is read. */
-const atHome = () => { const { resumeSpawn, playerPosition } = useGameStore.getState(); return wakesAtHome(resumeSpawn ?? playerPosition); };
+/** Whether the player wakes at home. A save puts them where they were a moment after it is read. */
+export const wakesHere = () => { const { resumeSpawn, playerPosition } = useGameStore.getState(); return wakesAtHome(resumeSpawn ?? playerPosition); };
 
 /** The village once it is set out (HubModels.tsx), and how many frames have met it since. */
 export const firstVillage: { stands: Object3D | null; met: number } = { stands: null, met: 0 };
 /** What of it the first picture waits for. The fire and the smoke join after it. */
 export const isHouse = ({ name }: { name?: string }) => !!name && /^village-(?!smoke)/.test(name);
-
-/** Its place in the line of what the game gets ready (utils/turns.ts). */
-export const villageRank = () => (atHome() ? 'picture' : undefined);
 
 const MET = 2;
 let told = 0;
@@ -31,7 +28,7 @@ const LONGEST_MS = 4000;
 let from = 0;
 /** Whether the first picture, which has everything else and the player standing in it, still waits for it. */
 export function villageToCome(now = performance.now()) {
-  if (!atHome()) return false;
+  if (!wakesHere()) return false;
   from ||= now;
   return now - from < LONGEST_MS && (!firstVillage.stands || firstVillage.met <= MET || stillToCome(firstVillage.stands));
 }

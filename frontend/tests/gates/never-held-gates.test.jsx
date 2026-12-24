@@ -2,7 +2,6 @@
 import { beforeAll, it, vi, expect } from 'vitest';
 import React from 'react';
 import { render, act } from '@testing-library/react';
-import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
@@ -44,17 +43,11 @@ const { chunkOf, CHUNK_SIZE } = await import('../../src/world/chunkLayout.js');
 const { landmarksInSight } = await import('../../src/world/landmarkField.ts');
 const { LANDMARK_DESIGNS } = await import('../../src/world/landmarkDesigns.ts');
 const { modelCollider, inStone, LAND_ONLY } = await import('../../src/world/structureColliders.ts');
-const { loadPlace, placeLoader } = await import('../../src/render/placeModels.js');
-const { loadVillageModels, PAD_TOP } = await import('../../src/render/HubModels.tsx');
-const { villageRoofs, villageSolids } = await import('../../src/render/villageGeometry.ts');
+const { laidVillage, placeModel } = await import('../_support/place.js');
+const { PAD_TOP } = await import('../../src/render/HubModels.tsx');
+const { villageSolids } = await import('../../src/render/villageGeometry.ts');
 const { HUB_BUILDINGS, standsAt } = await import('../../src/world/hubLayout.ts');
 const { surfaceBlockAt } = await import('../../src/world/climate.ts');
-
-const model = (file) => loadPlace(file, () => {
-  const b = readFileSync(resolve(process.cwd(), file)), own = new ArrayBuffer(b.length); // jsdom's own kind of buffer
-  new Uint8Array(own).set(b);
-  return placeLoader().parseAsync(own, '');
-});
 
 let io, top, seed = 7;
 const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
@@ -139,7 +132,7 @@ it('about every landmark near home', async () => {
   const held = {};
   for (const m of kinds.values()) {
     land(m.x, m.z, LANDMARK_DESIGNS[m.kind].reach + 4);
-    modelCollider(h.world, RAPIER, (await model(`src/render/models/landmark-${m.kind}.glb`)).solid, [m.x, m.y, m.z], m.yaw);
+    modelCollider(h.world, RAPIER, (await placeModel(`landmark-${m.kind}`)).solid, [m.x, m.y, m.z], m.yaw);
     h.world.step();
     for (let i = 0; i < 4; i++) {
       // Down near its middle, where its chest is.
@@ -153,7 +146,7 @@ it('about every landmark near home', async () => {
 it('whoever a stone has closed round is set down beside it, once', async () => {
   // A hero set off from a shrine before its stones had loaded, and walked into where one belongs. The land's top there is inside the stone too, and
   // they were stood on it three times a second.
-  const m = landmarksInSight(0, 0, [], null).find((l) => l.kind === 'shrine'), { solid } = await model('src/render/models/landmark-shrine.glb');
+  const m = landmarksInSight(0, 0, [], null).find((l) => l.kind === 'shrine'), { solid } = await placeModel('landmark-shrine');
   land(m.x, m.z, 26);
   modelCollider(h.world, RAPIER, solid, [m.x, m.y, m.z], m.yaw);
   h.world.step();
@@ -184,8 +177,7 @@ async function village() {
   if (roofs) return roofs;
   land(8, 8, 40);
   const ground = (x, z) => surfaceBlockAt(x - 0.5, z - 0.5).groundY + 0.45;
-  const models = await loadVillageModels((url) => model(url.replace(/^\//, '')));
-  const made = villageSolids(h.world, RAPIER, { tower: models.watchtower.solid, roofs: villageRoofs(models, ground, PAD_TOP) }, ground, PAD_TOP).map((w) => w.make());
+  const made = villageSolids(h.world, RAPIER, await laidVillage(ground, PAD_TOP), ground, PAD_TOP).map((w) => w.make());
   h.world.step();
   return roofs = made.at(-1);
 }

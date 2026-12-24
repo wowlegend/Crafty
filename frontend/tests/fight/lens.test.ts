@@ -1,8 +1,6 @@
 // The lens behind the hero in the real village, among trunks and against rock (src/player/film.ts, src/fight/fightView.ts, src/player/probe.ts): it turns
 // right round the hero without a jump, and never ends up in their head for a wall that opens before it. Before, a third of the pictures by the west houses
 // were lost. It stays over the floor they stand on, which does not open; and behind a beast it does the same as behind the hero.
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import RAPIER from '@dimforge/rapier3d-compat';
 import type { RootState } from '@react-three/fiber';
 import { Mesh, MeshBasicMaterial, PerspectiveCamera, Quaternion, Raycaster, Vector3 } from 'three';
@@ -16,10 +14,10 @@ import { CONTROLLER_OFFSET } from '../../src/game/kinematicMove.ts';
 import { stepFilmed } from '../../src/player/film.ts';
 import { makeSelf, type Frame } from '../../src/player/self.ts';
 import { stepView } from '../../src/player/view.ts';
-import { loadVillageModels, PAD_TOP } from '../../src/render/HubModels.tsx';
-import { loadPlace, placeLoader } from '../../src/render/placeModels.ts';
+import { PAD_TOP } from '../../src/render/HubModels.tsx';
+import { laidVillage, placeModel } from '../_support/place.js';
 import { cutaway, FLOOR, MIDDLE, sightline } from '../../src/render/seeThrough.ts';
-import { villageRoofs, villageSolids, type Models } from '../../src/render/villageGeometry.ts';
+import { villageSolids } from '../../src/render/villageGeometry.ts';
 import { useGameStore } from '../../src/store/useGameStore.tsx';
 import { grownColliders } from '../../src/world/chop.ts';
 import { WATCHTOWER } from '../../src/world/hubLayout.ts';
@@ -27,18 +25,11 @@ import { wallCollider } from '../../src/world/structureColliders.ts';
 import { KITS } from './kits.ts';
 
 const DT = 1 / 30, SPIN_S = 5;
-let models: Models, world: RAPIER.World, camera: PerspectiveCamera;
+let laid: Awaited<ReturnType<typeof laidVillage>>, world: RAPIER.World, camera: PerspectiveCamera;
 
 beforeAll(async () => {
   await RAPIER.init();
-  models = await loadVillageModels((url: string) => {
-    const file = url.replace(/^\//, '');
-    return loadPlace(file, () => {
-      const b = readFileSync(resolve(process.cwd(), file)), own = new ArrayBuffer(b.length); // jsdom's own kind of buffer
-      new Uint8Array(own).set(b);
-      return placeLoader().parseAsync(own, '');
-    });
-  });
+  laid = await laidVillage(() => PAD_TOP, PAD_TOP);
 }, 60000);
 
 const box = (x: number, y: number, z: number, hx: number, hy: number, hz: number) => world.createCollider(RAPIER.ColliderDesc.cuboid(hx, hy, hz).setTranslation(x, y, z));
@@ -51,7 +42,7 @@ beforeEach(() => {
 });
 afterEach(() => { playerFight.afoot(false); playerFight.kit = null; skipFight(camera); grownColliders.clear(); world.free(); });
 
-const village = () => { const ground = () => PAD_TOP; for (const s of villageSolids(world, RAPIER, { tower: models.watchtower!.solid, roofs: villageRoofs(models, ground, PAD_TOP) }, ground, PAD_TOP)) s.make(); };
+const village = () => { const ground = () => PAD_TOP; for (const s of villageSolids(world, RAPIER, laid, ground, PAD_TOP)) s.make(); };
 /** Somebody with their soles at (x, y, z), of that shape; `turn` films a frame of them. */
 function stand(x: number, y: number, z: number, { halfHeight, radius }: CapsuleSize = BASE_CAPSULE) {
   const p = makeSelf(RAPIER, world, camera), at = { x, y: y + halfHeight + radius + CONTROLLER_OFFSET, z };
@@ -110,10 +101,11 @@ describe('the lens behind the hero', () => {
     expect(rock.near, JSON.stringify(rock)).toBeLessThan(1.5);
   });
 
-  it.each([['a computer', 16 / 9], ['a phone held upright', 9 / 19.5]] as const)('stays over the floor of the watchtower however high they look, on %s', (_, aspect) => {
+  it.each([['a computer', 16 / 9], ['a phone held upright', 9 / 19.5]] as const)('stays over the floor of the watchtower however high they look, on %s', async (_, aspect) => {
+    const { near } = await placeModel('building-watchtower');
     village();
     camera.aspect = aspect;
-    const floor = WATCHTOWER.y + WATCHTOWER.floor, tower = new Mesh(models.watchtower!.near, new MeshBasicMaterial()), ray = new Raycaster(), chest = new Vector3(WATCHTOWER.x, floor + MIDDLE, WATCHTOWER.z);
+    const floor = WATCHTOWER.y + WATCHTOWER.floor, tower = new Mesh(near, new MeshBasicMaterial()), ray = new Raycaster(), chest = new Vector3(WATCHTOWER.x, floor + MIDDLE, WATCHTOWER.z);
     tower.position.set(WATCHTOWER.x, WATCHTOWER.y, WATCHTOWER.z);
     tower.updateMatrixWorld();
     for (const up of [0.6, 0.9, 1.2]) for (const round of [0, 1.6, 3.1, 4.7]) {

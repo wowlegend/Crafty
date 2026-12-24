@@ -1,7 +1,7 @@
-// HubModels.tsx: the village at the Hearth, drawn. The models (scripts/art/build-building.py) load once and are set out
-// by render/villageGeometry.ts: each house, everything that stands about, the paving, and a simple version of the houses
+// HubModels.tsx: the village at the Hearth, drawn. The models (scripts/art/build-building.py) load once and a worker lays
+// them out (render/villageLaid.ts): each house, everything that stands about, the paving, and a simple version of the houses
 // for a player far off. With them come the walls, the fire, its sparks and the chimneys' smoke.
-// One lazy chunk with three's GLTFLoader (HubRender). A model that fails leaves only its own place empty.
+// One lazy chunk (HubRender). A model that fails leaves only its own place empty.
 //
 // COST near: 9 draws (about 150,000 triangles) of which only what is in view is drawn, 12 with the fire and the smoke; the
 // houses again into the sun's shadow.
@@ -15,17 +15,16 @@ import { HEARTH_Y } from '../world/homeAnchor.ts';
 import { HUB_FIRE, HUB_BUILDINGS } from '../world/hubLayout.ts';
 import { HUB_LANES } from '../world/hubDressing.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
-import { turn } from '../utils/turns.ts';
-import { loadPlace } from './placeModels.ts';
+import { readyVillage } from './placeModels.ts';
+import { SMALL } from './sward/swardShaders.ts';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import type { createGroundIndex } from '../world/groundIndex.ts';
 import { createPlaceNodeMaterial } from './placeNodeMaterial.ts';
 import { hearthFireNodes } from './hearthFireNode.ts';
 import { hearthGlowRef } from './hearthGlow.ts';
-import { grow } from './villageGreen.ts';
-import { buildVillage, drawFor, villageColumns, villageRoofs, villageSolids, WALL_FOOT_M, WALL_TOP_M, type Models } from './villageGeometry.ts';
+import { drawFor, villageColumns, villageSmoke, villageSolids, villageThings, villageWays, WALL_FOOT_M, WALL_TOP_M, type Thing } from './villageGeometry.ts';
 import { me } from '../net/players.ts';
-import { meetVillage, villageRank } from './firstVillage.ts';
+import { meetVillage, wakesHere } from './firstVillage.ts';
 import { markShadowWorldChanged } from './shadowSchedule.ts';
 
 const FILES = import.meta.glob<string>('./models/building-*.glb', { query: '?url', import: 'default', eager: true });
@@ -41,25 +40,10 @@ const FAR_M = 150;
  *  a few centimetres under that. */
 const ground = (x: number, z: number) => surfaceBlockAt(x - 0.5, z - 0.5).groundY + 0.45;
 
-/** Every kind's meshes, a prop under its own name; a file that failed is left out. */
-export async function loadVillageModels(load: (url: string) => ReturnType<typeof loadPlace> = (url) => loadPlace(url, null, villageRank())): Promise<Models> {
-  const out: Models = {};
-  await Promise.all(Object.entries(BUILDING_MODEL_URLS).map(async ([kind, url]) => {
-    try {
-      const parts = await load(url);
-      await turn(villageRank());
-      if (kind === 'props') for (const [name, g] of Object.entries(parts)) out[name] = { near: g && grow(name, g) };
-      else if (kind !== 'chest') out[kind] = { ...parts, near: parts.near && grow(kind, parts.near) }; // render/Chests.tsx has its own
-    } catch (err) {
-      console.warn(`[hub] ${kind} did not load`, err);
-    }
-  }));
-  return out;
-}
-
-/** For the first to mount, who wakes at home: begun with this module, while the land is being made. */
-let early = villageRank() && loadVillageModels();
-const villageModels = () => { const one = early || loadVillageModels(); early = undefined; return one; };
+/** The village's models, begun with this module where the player wakes at home: a worker has them ready while the land is being made. */
+const ready = () => { const { chest: _, ...urls } = BUILDING_MODEL_URLS; return readyVillage(urls, SMALL); }; // render/Chests.tsx has the chest
+let early = wakesHere() ? ready() : undefined;
+const villageModels = () => { const one = early ?? ready(); early = undefined; return one; };
 
 // The fire's sheets of flame about its middle: [x, z, metres across, metres high, how bright].
 const FLAMES = [[0, 0, 1.7, 2.2, 0.9], [0.26, 0.14, 1.15, 1.45, 0.75], [-0.28, 0.1, 1.1, 1.55, 0.75], [0.04, -0.3, 1.2, 1.35, 0.7], [-0.1, 0.3, 0.95, 1.05, 0.7], [0.36, -0.12, 0.8, 0.95, 0.65]];
@@ -112,12 +96,11 @@ function Fire({ smoke }: { smoke: readonly Mouth[] }) {
   );
 }
 
-type Laid = Awaited<ReturnType<typeof buildVillage>>;
-const villageParts = (v: Laid) => [v.about, v.floor, v.far, ...v.houses.map(({ geometry }) => geometry)];
+type Village = Awaited<ReturnType<ReturnType<typeof readyVillage>>> & { things: Thing[]; smoke: Mouth[] };
+const villageParts = (v: Village) => [v.about, v.floor, v.far, ...v.houses.map(({ geometry }) => geometry)];
 
 /** `index`: the ground as monsters read it (world/groundIndex.ts). */
-type Village = Laid & { tower?: THREE.BufferGeometry; roofs: THREE.BufferGeometry | null };
-export default function HubModels({ index, load = villageModels }: { index?: Pick<ReturnType<typeof createGroundIndex>, 'setWalls'> | null; load?: () => Promise<Models> }) {
+export default function HubModels({ index }: { index?: Pick<ReturnType<typeof createGroundIndex>, 'setWalls'> | null }) {
   const [village, setVillage] = useState<Village | null>(null);
   const [ways, setWays] = useState<THREE.BufferGeometry | null>(null);
   const { world, rapier } = useRapier();
@@ -125,17 +108,14 @@ export default function HubModels({ index, load = villageModels }: { index?: Pic
   const near = useRef<THREE.Group>(null), far = useRef<THREE.Mesh>(null);
   useEffect(() => {
     let live = true;
-    load().then(async (models) => {
-      const v = await buildVillage(models, ground, PAD_TOP, () => turn(villageRank()));
-      await turn(villageRank());
-      const roofs = villageRoofs(models, ground, PAD_TOP);
-      await turn(villageRank());
+    const things = villageThings(ground, PAD_TOP);
+    void villageModels()(things, PAD_TOP).then((laid) => {
       if (!live) return;
-      setVillage({ ...v, tower: models.watchtower?.solid, roofs });
+      setVillage({ ...laid, things, smoke: villageSmoke(things) });
       markShadowWorldChanged();
     });
     return () => { live = false; };
-  }, [load, paint]);
+  }, []);
   useEffect(() => {
     if (!village) return undefined;
     // Each waits for a player it would close on.
@@ -163,7 +143,7 @@ export default function HubModels({ index, load = villageModels }: { index?: Pic
       const level = useGameStore.getState().getMobGroundLevel;
       if (!level || !HUB_LANES.every(({ way }) => way.every(([x, z]) => Number.isFinite(level(x, z))))) return;
       clearInterval(timer);
-      made = village.ways((x: number, z: number) => { const y = level(x, z); return y !== null && Number.isFinite(y) ? y : ground(x, z); });
+      made = villageWays(village.things, (x, z) => { const y = level(x, z); return y !== null && Number.isFinite(y) ? y : ground(x, z); }, PAD_TOP);
       setWays(made);
     };
     const timer = setInterval(lay, 400);

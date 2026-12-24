@@ -81,10 +81,10 @@ export function worldSeen(yes: boolean | null, pressed = false) {
 export const unseen = () => seen === false;
 /** What goes before the rest. `body`: anybody's. The ground is there in its plain colours, and a village without people is not. `first`: the player's own
  *  body, and what the opening film waits for (night/opening.ts): until it begins a new player sees one line on black, and none of the others. `picture`:
- *  what the first picture itself waits for (render/firstVillage.ts), so it waits for none, and only lets the page breathe between two pieces. */
+ *  what the first picture itself waits for (render/firstVillage.ts), so it waits for none, and only lets the page breathe between two pieces; after it, it goes first. */
 export type Rank = 'first' | 'body' | 'picture';
 export const turn = (rank?: Rank) => (rank === 'picture' && seen === false ? new Promise<void>((go) => { setTimeout(go, 0); }) : seen || held !== undefined ? new Promise<void>((go) => {
-  (rank === 'first' ? firsts : rank === 'body' ? bodies : things).push(go);
+  (rank === 'first' || rank === 'picture' ? firsts : rank === 'body' ? bodies : things).push(go);
   next();
 }) : Promise.resolve());
 export const shown = () => (seen === false ? new Promise<void>((go) => { later.push(go); }) : Promise.resolve());

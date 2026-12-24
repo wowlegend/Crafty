@@ -1,7 +1,8 @@
 import { expect, test } from 'vitest';
 import * as THREE from 'three';
 import { grow } from './villageGreen.ts';
-import { drawFor, mergeVillage } from './villageGeometry.ts';
+import { drawFor } from './villageGeometry.ts';
+import { mergeVillage } from './villageLaid.ts';
 
 /** A stone slab, a ball that marks a bloom and a leaf's four corners, as the models have them. */
 function model() {
