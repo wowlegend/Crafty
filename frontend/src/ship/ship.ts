@@ -29,7 +29,7 @@ import { travelPose } from '../travel/travel.js';
 import { dismount, riding } from '../pets/ride.ts';
 import { newHull, stepSail, stepTold, headway, SAIL, type HelmKeys, type Hull, type News } from './sail.ts';
 import { PLACES, aboard, atWheel, floorAt, walkDeck, type Footing } from './deck.ts';
-import { NOBODY, askWheel, count, helm, lastShot, leaderAway, mindTheWheel, sailsHere, setHelm, shareShip, told } from './crew.ts';
+import { NOBODY, SAVE_MS, askWheel, count, helm, lastShot, leaderAway, mindTheWheel, sailsHere, setHelm, shareShip, told } from './crew.ts';
 import { showShot, stepSeen } from './shots.ts';
 import { BELL, plankAt, planks } from '../sea/dock.ts';
 import { anchorage } from './anchorage.ts';
@@ -45,7 +45,6 @@ interface Berth { x: number; z: number; yaw: number }
 const FEET_M: number = BASE_CAPSULE.halfHeight + BASE_CAPSULE.radius + 0.05;
 /** From this near her side a press brings a player aboard, m from her middle line. */
 const REACH_M = 9;
-const SAVE_MS = 1000;
 
 /** What her model is drawn by (ShipBody.jsx). */
 export const look = { set: 0, fill: 0, side: -0.35, wheel: 0, rudder: 0, gunYaw: 0, gunPitch: 0.1, recoil: 0, night: 0, sails: 0 };
@@ -117,10 +116,11 @@ function settle() {
 }
 function save() {
   if (!leadsWorld()) return;
-  const ship = { x: round(hull.x), z: round(hull.z), yaw: round(hull.yaw) };
+  savedAt = worldNow();
+  const ship = { x: round(hull.x), z: round(hull.z), yaw: round(hull.yaw) }, was = useGameStore.getState().ship;
+  if (was && was === known && was.x === ship.x && was.z === ship.z && was.yaw === ship.yaw) return;
   known = ship;
   useGameStore.setState({ ship });
-  savedAt = worldNow();
 }
 /** A save is about to be made: under way she is past the place last kept, and whoever loads it would find the sea under them. */
 function mark() {

@@ -62,6 +62,8 @@ export function mindTheWheel() {
 }
 
 interface Gun { yaw: number; pitch: number }
+/** Between two words of where she lies, which every friend is sent, ms. */
+export const SAVE_MS = 1000;
 const STILL = { vx: 0, vz: 0, spin: 0, gust: 0, set: 0 };
 const within = (v: number, low: number, high: number) => Math.min(high, Math.max(low, v));
 const isTriple = (v: unknown): v is number[] => Array.isArray(v) && v.length === 3 && v.every((n) => Number.isFinite(n) && Math.abs(n) < 1e6);
@@ -80,12 +82,13 @@ interface Yard {
   /** `dt` seconds of the shots in the air. */
   flies(dt: number): void;
   call(by: Actor): void;
-  /** Writes down where she lies. */
+  /** Writes down where she lies, if that is news. */
   keep(): void;
 }
 /** Join her to the session. */
 export function shareShip({ hull, gun, fly, flies, call, keep }: Yard) {
   let shotAt = -Infinity, tendedAt = 0, heardAt = 0, slack = SLACK_M;
+  let keptAt = 0, owed = false;
   const heard = { x: 0, z: 0 };
   shareVessel('sloop', {
     read: (): VesselPose => [...WAY.map((k) => hull[k]), gun.yaw, gun.pitch, ...[lastShot.x, lastShot.y, lastShot.z].map((v) => Math.round(v * DM)), ...COUNTS.map((k) => count[k] % 65536)],
@@ -126,7 +129,8 @@ export function shareShip({ hull, gun, fly, flies, call, keep }: Yard) {
       if (!unseen()) return;
       // The leader looked away with the wheel in hand: she stops, and a friend may take it.
       if (helm() === 0) { setHelm(NOBODY); Object.assign(hull, STILL); }
-      if (helm() !== NOBODY) keep();
+      if (helm() !== NOBODY) owed = true;
+      if (owed && now - keptAt >= SAVE_MS) { keptAt = now; owed = false; keep(); }
       flies(dt);
     },
   });
