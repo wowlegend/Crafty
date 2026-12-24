@@ -1,0 +1,12 @@
+ok   title (1 s played in 10 s) {} {"steps":16}
+  ... bell, 45 s: 418 steps, {"at":[205.1,58,-28.7],"health":"325/325","alive":true,"level":7,"coins":1481,"day":true,"night":3,"story":{"index":4,"accepted":true,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... bell, 90 s: 1680 steps, {"at":[152.6,41,60.4],"health":"325/325","alive":true,"level":7,"coins":1484,"day":true,"night":3,"story":{"index":4,"accepted":true,"done":false},"missionHere":"bell","goal":"mission.bell.go.bars","local":[3.4,10.1,-13.6],"record":{"tide":1,"heard":true,"seen":true,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":[],"panel":[]}
+  ... bell, 135 s: 3415 steps, {"at":[168.6,31,56.9],"health":"345/345","alive":true,"level":8,"coins":1494,"day":true,"night":3,"story":{"index":4,"accepted":true,"done":false},"missionHere":"bell","goal":"mission.bell.go.treasure","local":[-0.1,0.1,-29.6],"record":{"tide":0,"heard":true,"seen":true,"low":true,"power":true,"tolled":true,"warden":true,"done":false},"foes":[],"panel":[]}
+ok   bell (1323 s played in 145 s) {"walked":219,"level":8,"picks":3,"falls":0} {"steps":3731,"swings":6,"casts":4,"jumps":14,"metres":477}
+       69s walked 219 m to the bell
+       1307s put away for 20 minutes in the Sunken Bell, and all stood as it was left
+  ... mirror, 45 s: 5192 steps, {"at":[275.2,87,-95],"health":"345/345","alive":true,"level":8,"coins":1644,"day":true,"night":3,"story":{"index":4,"accepted":true,"done":false},"missionHere":"mirror","goal":"mission.mirror.go.high","local":[16,0.1,-7.2],"record":{"turns":{"a":1,"b":3,"c":3,"d":1},"heard":true,"seen":true,"first":true,"hand":true,"power":true,"court":false,"keeper":false,"done":false},"foes":[],"panel":[]}
+ok   mirror (53 s played in 62 s) {"walked":171,"level":8,"falls":0} {"steps":1612,"swings":8,"casts":2,"jumps":11,"metres":326}
+       1398s walked 171 m to the mirror
+
+robot (keys, dice 3): 3 of 3 legs, 23 min of play in 3.6 min

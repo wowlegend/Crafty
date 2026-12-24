@@ -1,0 +1,67 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 3,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.528,
+   "real": 9.561700000000013,
+   "did": {
+    "steps": 16
+   },
+   "said": []
+  },
+  {
+   "name": "bell",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 219,
+    "level": 8,
+    "picks": 3,
+    "falls": 0
+   },
+   "game": 1323.123,
+   "real": 144.82590000000002,
+   "did": {
+    "steps": 3731,
+    "swings": 6,
+    "casts": 4,
+    "jumps": 14,
+    "metres": 477
+   },
+   "said": [
+    "69s walked 219 m to the bell",
+    "1307s put away for 20 minutes in the Sunken Bell, and all stood as it was left"
+   ]
+  },
+  {
+   "name": "mirror",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 171,
+    "level": 8,
+    "falls": 0
+   },
+   "game": 53.196,
+   "real": 62.40109999999995,
+   "did": {
+    "steps": 1612,
+    "swings": 8,
+    "casts": 2,
+    "jumps": 11,
+    "metres": 326
+   },
+   "said": [
+    "1398s walked 171 m to the mirror"
+   ]
+  }
+ ],
+ "turned": []
+}

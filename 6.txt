@@ -1,0 +1,9 @@
+ok   title (1 s played in 4 s) {} {"steps":16}
+  ... bell, 45 s: 1939 steps, {"at":[155.6,41,58.3],"health":"325/325","alive":true,"level":7,"coins":1483,"day":true,"night":3,"story":{"index":4,"accepted":true,"done":false},"missionHere":"bell","goal":"mission.bell.go.bars","local":[1.3,10.1,-16.6],"record":{"tide":1,"heard":true,"seen":true,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":[],"panel":[]}
+ok   bell (1323 s played in 75 s) {"walked":220,"level":8,"picks":2,"falls":0} {"steps":3723,"swings":4,"casts":6,"dodges":2,"heavies":1,"jumps":17,"metres":491}
+       44s walked 220 m to the bell
+       1283s put away for 20 minutes in the Sunken Bell, and all stood as it was left
+ok   mirror (75 s played in 32 s) {"walked":170,"level":8,"falls":0} {"steps":2282,"swings":4,"casts":2,"jumps":26,"metres":405}
+       1389s walked 170 m to the mirror
+
+robot (keys, dice 6): 3 of 3 legs, 23 min of play in 1.8 min

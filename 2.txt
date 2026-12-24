@@ -1,0 +1,12 @@
+ok   title (1 s played in 8 s) {} {"steps":16}
+  ... bell, 45 s: 396 steps, {"at":[232.3,78.8,-65.5],"health":"298/325","alive":true,"level":7,"coins":1479,"day":true,"night":3,"story":{"index":4,"accepted":true,"done":false},"missionHere":"mirror","goal":"mission.mirror.go.climb","local":[45.5,-8.1,35.7],"record":{"turns":{"a":2,"b":0,"c":1,"d":2},"heard":false,"seen":false,"first":false,"hand":false,"power":false,"court":false,"keeper":false,"done":false},"foes":[],"panel":[]}
+  ... bell, 90 s: 1562 steps, {"at":[145.8,43,57.3],"health":"325/325","alive":true,"level":7,"coins":1484,"day":true,"night":3,"story":{"index":4,"accepted":true,"done":false},"missionHere":"bell","goal":"mission.bell.go.dig","local":[0.3,12.1,-6.8],"record":{"tide":2,"heard":true,"seen":false,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":[],"panel":[]}
+  ... bell, 135 s: 2816 steps, {"at":[159.5,41,73.6],"health":"325/325","alive":true,"level":7,"coins":1486,"day":true,"night":3,"story":{"index":4,"accepted":true,"done":false},"missionHere":"bell","goal":"mission.bell.go.toll","local":[16.6,10.1,-20.5],"record":{"tide":2,"heard":true,"seen":true,"low":true,"power":true,"tolled":false,"warden":false,"done":false},"foes":[],"panel":[]}
+ok   bell (1326 s played in 164 s) {"walked":219,"level":8,"picks":2,"falls":0} {"steps":3819,"swings":7,"casts":6,"dodges":2,"jumps":17,"metres":503}
+       60s walked 219 m to the bell
+       1300s put away for 20 minutes in the Sunken Bell, and all stood as it was left
+  ... mirror, 45 s: 5672 steps, {"at":[300.4,87,-110.5],"health":"345/345","alive":true,"level":8,"coins":1849,"day":true,"night":3,"story":{"index":4,"accepted":true,"done":false},"missionHere":"mirror","goal":null,"local":[0.5,0.1,-32.4],"record":{"turns":{"a":1,"b":3,"c":3,"d":1},"heard":true,"seen":true,"first":true,"hand":true,"power":true,"court":true,"keeper":true,"done":true},"foes":[],"panel":[]}
+ok   mirror (54 s played in 47 s) {"walked":168,"level":8,"falls":0} {"steps":1636,"swings":3,"casts":3,"dodges":1,"jumps":11,"metres":328}
+       1388s walked 168 m to the mirror
+
+robot (keys, dice 2): 3 of 3 legs, 23 min of play in 3.7 min
