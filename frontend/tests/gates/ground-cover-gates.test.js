@@ -52,6 +52,20 @@ const tileOf = (level, density) => {
 };
 
 describe('the cover map', () => {
+  it('is mown where a blade goes, once, and stands as it was everywhere else', () => {
+    const map = createCoverMap(), tile = tileOf(50, 200);
+    tile.shape.forEach((_, i) => { if (i % 4 === 2) tile.shape[i] = 160; });
+    map.sync({ version: 1, chunks: new Map([['-1_2', { tile }]]) });
+    const before = map.textures.shape.version, stood = map.tall(-9, 40);
+    expect(stood).toBeCloseTo(1, 1);
+    expect(map.mow(-8.5, 40.5, 0.75, 0.2)).toBe(true);
+    expect(map.tall(-8.5, 40.5)).toBeCloseTo(0.2, 1);
+    expect(map.tall(-6.5, 40.5)).toBe(stood);
+    expect(map.textures.shape.version).toBe(before + 1);
+    expect(map.mow(-8.5, 40.5, 0.75, 0.2), 'the card is sent nothing for grass that is down already').toBe(false);
+    expect(map.textures.shape.version).toBe(before + 1);
+    expect(map.tall(300, 300), 'none grows where nothing is loaded').toBe(0);
+  });
   it('holds a chunk where every shader looks for it, and forgets its grass when it goes, unless another took its place', () => {
     const map = createCoverMap();
     const loaded = { version: 1, chunks: new Map([['-1_2', { tile: tileOf(50, 200) }]]) };
