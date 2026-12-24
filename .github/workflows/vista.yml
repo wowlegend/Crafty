@@ -99,7 +99,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [set-laptop, set-phone]
+        what: [passes, laptop]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -118,9 +118,9 @@ jobs:
             tear) node scripts/vista/tree-check.mjs ../vista-out ;;
             small) node scripts/perf/card-parts.mjs --search '&grass=small' --screens phone --tiers med --places $places,night --rounds 3 --cases 'thick grass,its choosing,its marking,its drawing,its leaves' ;;
             packed) node scripts/vista/packed.mjs ../vista-out ;;
-            passes) node scripts/perf/card-parts.mjs --by-pass --screens phone,laptop --tiers med,high --places field --rounds 3 ;;
+            passes) node scripts/perf/card-parts.mjs --by-pass --screens laptop --tiers high --places field,night --rounds 4 ;;
             grass-night) node scripts/perf/card-parts.mjs --screens phone,laptop --tiers med --places night --rounds 3 --cases 'thick grass,no grass,its choosing,its marking,its drawing,its leaves' ;;
-            laptop) node scripts/perf/card-parts.mjs --screens laptop --tiers high --places field,jungle,lane --rounds 3 --cases "$less" ;;
+            laptop) node scripts/perf/card-parts.mjs --screens laptop --tiers high --places field,lane,night --rounds 3 --cases "$less" ;;
             phone) node scripts/perf/card-parts.mjs --screens phone --tiers med --places field,jungle,lane,night --rounds 4 --cases "$less" ;;
             tablet) node scripts/perf/card-parts.mjs --screens tablet --tiers med,high --places field,lane,night --rounds 2 --cases 'all points,thick grass' ;;
             set-*) here=$(git rev-parse HEAD); git fetch -q --depth 1 origin 09e29bf0dff1ff408c749f33e5c5d63e2702bf89
