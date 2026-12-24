@@ -27,17 +27,21 @@ if (typeof window !== 'undefined' && import.meta.env.DEV) window.__isolatedFailu
  * Say that an isolated reactor or effect threw: a console.error naming where, which an e2e test collects across every
  * load of its page (tests/e2e/_isolatedFailures.js reads the line's prefix), and in a dev server a counter a probe can
  * read (window.__isolatedFailures = { count, last }). Isolation keeps one failure from stranding the rest; it
- * must not also make the failure invisible. The production build drops every console call (the build minifier's drop in vite.config.js), so
- * there is no console to report to there and the counter is dev only.
+ * must not also make the failure invisible. The players' build has no console calls (the build minifier's drop in vite.config.js): there it goes where an
+ * uncaught error goes, to the robots that play that build (tests/robot/run.mjs) and to the diary (render/DiaryKeeper.tsx).
  * `where` names the event or the effect that threw.
  */
 export function reportIsolatedFailure(where: string, error: unknown) {
-  if (!import.meta.env.DEV) return;
+  const last = `${where}: ${error instanceof Error ? error.message : String(error)}`;
+  if (!import.meta.env.DEV) {
+    const told = new Error(last, { cause: error });
+    if (error instanceof Error) told.stack = `${told}\n${error.stack}`;
+    globalThis.reportError?.(told);
+    return;
+  }
   failureCount++;
   console.error(`isolated failure in ${where}:`, error);
-  if (typeof window !== 'undefined') {
-    window.__isolatedFailures = { count: failureCount, last: `${where}: ${error instanceof Error ? error.message : String(error)}` };
-  }
+  if (typeof window !== 'undefined') window.__isolatedFailures = { count: failureCount, last };
 }
 
 /**
