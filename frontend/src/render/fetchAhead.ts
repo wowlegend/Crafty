@@ -18,13 +18,27 @@ export function firstFiles(at: { x: number; z: number } | null | undefined, hero
   return [...(home ? [...Object.values(VILLAGE), ...Object.values(HUB_NPC_MODEL_URLS)] : []), HERO[`./models/hero-${HEROES[hero]!.id}.glb`]!];
 }
 
+/** What is on its way, by its file, until whoever draws it takes it: asked for twice, Safari would bring it twice. */
+const coming = new Map<string, Promise<ArrayBuffer | null>>();
+let left: string[] = [];
+
 export function fetchAhead(get: typeof fetch = fetch) {
-  const files = firstFiles(useGameStore.getState().resumeSpawn, useOwnHero.getState().hero);
+  left = firstFiles(useGameStore.getState().resumeSpawn, useOwnHero.getState().hero);
   const next = async (): Promise<void> => {
-    const file = files.shift();
+    const file = left.shift();
     if (!file) return;
-    try { await (await get(file, { priority: 'low' })).blob(); } catch { /* whoever needs it asks again, and says so */ }
+    // One that is lost on the way is nothing here: whoever needs it asks again, and says so.
+    const one = get(file, { priority: 'low' }).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
+    coming.set(file, one);
+    await one;
     return next();
   };
   for (let i = 0; i < LANES; i++) void next();
+}
+/** The file at `url` where it is on its way or here already, given once. */
+export function takeAhead(url: string): Promise<ArrayBuffer | null> | null {
+  left = left.filter((f) => f !== url);
+  const one = coming.get(url) ?? null;
+  coming.delete(url);
+  return one;
 }
