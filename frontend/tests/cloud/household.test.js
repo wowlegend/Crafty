@@ -170,7 +170,7 @@ class Line extends EventTarget { readyState = 1; sent = []; accept() {} send(d) 
 it('one household cannot use up the relay for all friends', async () => {
   globalThis.WebSocketPair = class { constructor() { this[0] = this[1] = new Line(); } }; globalThis.WebSocket = { OPEN: 1 };
   const coop = async (op, args, a) => (await s.ask('/api/coop', { method: 'POST', body: JSON.stringify({ op, ...args }) }, a)).json();
-  const tick = async (until = () => false) => { for (let i = 0; i < 400 && !until(); i++) await new Promise((d) => setImmediate(d)); };
+  const tick = async (until) => { for (let i = 0; i < (until ? 50_000 : 400) && !until?.(); i++) await new Promise((d) => setImmediate(d)); };
   async function meet(a, b) {
     const { code, secret } = await coop('open', {}, a), { ticket } = await coop('knock', { code, name: { first: 0, second: 0, colour: 0 }, offer: 'v=0\r\n' }, b);
     await coop('answer', { code, secret, slot: ticket.slot, id: ticket.id, sdp: 'v=0\r\n' }, a);
@@ -180,7 +180,10 @@ it('one household cannot use up the relay for all friends', async () => {
     const ok = line.every((l) => l.sent.includes('!ready')); line[0].close(4000); return ok;
   }
   let n = 0;
-  while (n < 200) { if (!await meet('203.0.113.7', '203.0.113.7').catch(() => false)) break; n++; await pass(13_000); }
+  while (n < 200) { const a = `2001:db8:1:${(n * 256).toString(16)}::1`; if (!await meet(a, a)) break; n++; await pass(13_000); } // each time from another part of its net
+  const its = hall().ctx.storage.db.prepare("SELECT sum(usd) AS usd, count(*) AS n FROM houses WHERE purse = 'friends'").get();
+  expect([n, its.n]).toEqual([30, 1]);
+  expect(its.usd, 'and it pays for the hours').toBeGreaterThan(0.9 * n * B.cost({ ms: 300_000 }));
   expect(await meet('198.51.100.1', '198.51.100.2'), 'two friends elsewhere').toBe(true);
 }, 60_000);
 

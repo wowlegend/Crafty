@@ -225,11 +225,28 @@ it('a line that is held after its goodbye is cut, and nobody is cut who hangs up
   ends.friend.link.close();
   await pass(12);
   expect(cut, 'all hung up').not.toHaveBeenCalled();
-  on = 'host'; const rude = new Page(); on = null;
+  on = 'host'; const rude = new Page(`wss://game.test/?to=${'A'.repeat(43)}`); on = null;
   await pass(1);
   rude.server.shut = () => {}; // it answers no goodbye
   await pass(7);
   expect(cut, 'its hello is waited for').not.toHaveBeenCalled();
   await pass(3);
+  expect(cut).toHaveBeenCalled();
+});
+
+it('a friend whose line breaks all evening is not cut off for what the old lines still held, and one line that talks on is', async () => {
+  await both();
+  const olds = [];
+  for (let i = 0; i < 8; i++) {
+    await pass(2, talk());
+    const ws = socketOf('friend'), { server } = ws;
+    olds.push(server);
+    ws.dead = true; server.shut = () => {};
+    await pass(14, talk());
+    for (let k = 0; k < 140; k++) server.tell('message', { data: 'x' }); // nine seconds of play
+  }
+  expect([dials.friend > 8, gone()]).toEqual([true, [false, false]]);
+  expect(cut, 'the friends play').not.toHaveBeenCalled();
+  for (let k = 0; k < 400; k++) olds[0].tell('message', { data: 'x' });
   expect(cut).toHaveBeenCalled();
 });

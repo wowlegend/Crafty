@@ -32,12 +32,12 @@ const AWAKE = cost({ ms: SHARE_MS, asks: 4, rows: 6 }), WORDS = 20_000;
 
 /** How much of today the relay has carried. One object a day. */
 export class Day extends DurableObject<Env> {
-  /** One share more, for two friends at `houses`. */
-  async take(houses: string[]): Promise<boolean> {
+  /** One share more, for two friends who are paid for by `payers`. */
+  async take(payers: string[]): Promise<boolean> {
     const { kv } = this.ctx.storage, now = Date.now(), { n, by } = kv.get<{ n: number; by: Record<string, number> }>('taken') ?? { n: 0, by: {} };
     if (!n) await this.ctx.storage.setAlarm((Math.floor(now / 86_400_000) + 1) * 86_400_000 + 60_000);
-    if (n >= SHARES_A_DAY || houses.some((h) => (by[h] ?? 0) >= SHARES_EACH)) return false;
-    kv.put('taken', { n: n + 1, by: { ...by, ...Object.fromEntries(houses.map((h) => [h, (by[h] ?? 0) + 1])) } });
+    if (n >= SHARES_A_DAY || payers.some((p) => (by[p] ?? 0) >= SHARES_EACH)) return false;
+    kv.put('taken', { n: n + 1, by: { ...by, ...Object.fromEntries(payers.map((p) => [p, (by[p] ?? 0) + 1])) } });
     return true;
   }
   override async alarm() { await this.ctx.storage.deleteAll(); }
@@ -49,12 +49,11 @@ export class Pair extends DurableObject<Env> {
   #open = false;
   #look: ReturnType<typeof setInterval> | null = null;
   #share = 0;
-  /** Whose household each called from, as a mark (cloud/keep.ts houseOf). */
-  #house = { host: '', friend: '' };
+  /** Who pays for each, as a mark (cloud/keep.ts houseOf). */
+  #payer = { host: '', friend: '' };
   #words = 0;
-  /** Lines that were told goodbye and are still up, what they said since, and when that is looked at. */
-  #still = new Set<WebSocket>();
-  #more = 0;
+  /** Lines that were told goodbye and are still up, what each said since, and when that is looked at. */
+  #still = new Map<WebSocket, number>();
   #sweep: ReturnType<typeof setTimeout> | null = null;
   /** When each last said anything, and what it may still say. That is a side's, not a socket's: one shut out for a flood comes back to what it left. */
   #heard = { host: 0, friend: 0 };
@@ -66,19 +65,20 @@ export class Pair extends DurableObject<Env> {
     ws.accept();
     ws.binaryType = 'arraybuffer';
     let side: Side | null = null, asked = false;
-    const house = request.headers.get('x-house') ?? '', place = new URL(request.url).searchParams.get('to');
+    const payer = request.headers.get('x-payer') ?? '', place = new URL(request.url).searchParams.get('to');
     const late = setTimeout(() => this.#shut(ws, ENDS.again), HELLO_MS);
     const gone = (code: number) => { if (side && this.#at.get(side) === ws) { this.#at.delete(side); this.#end(code === ENDS.over ? code : ENDS.again); } };
     ws.addEventListener('close', ({ code }) => { clearTimeout(late); this.#still.delete(ws); gone(code); });
     ws.addEventListener('error', () => gone(ENDS.again));
     ws.addEventListener('message', async ({ data }: MessageEvent) => {
-      if (this.#still.has(ws)) { if ((this.#more += 1) > LAST_WORDS) this.#cut(); return; }
+      const since = this.#still.get(ws);
+      if (since !== undefined) { this.#still.set(ws, since + 1); if (since >= LAST_WORDS) this.#cut(); return; }
       const long = typeof data === 'string' ? data.length > MAX_WORD : data.byteLength > MAX_STATE;
       if (side) {
         if (this.#at.get(side) !== ws) return;
         if (long || this.#past[side]() > 0) { this.#shut(ws, ENDS.no); gone(ENDS.no); return; }
         this.#heard[side] = Date.now();
-        if ((this.#words += 1) % WORDS === 0) void pay(this.env, 'friends', WORDS * PRICE.words).then((paid) => { if (!paid) this.#end(ENDS.spent, 'full'); });
+        if ((this.#words += 1) % WORDS === 0) void this.#bill(WORDS * PRICE.words).then((paid) => { if (!paid) this.#end(ENDS.spent, 'full'); });
         const other = this.#open && this.#at.get(side === 'host' ? 'friend' : 'host');
         if (other) say(other, data);
         return;
@@ -98,7 +98,7 @@ export class Pair extends DurableObject<Env> {
       side = hello.side;
       const old = this.#at.get(side);
       this.#at.set(side, ws);
-      this.#house[side] = house;
+      this.#payer[side] = payer;
       if (old) this.#shut(old, ENDS.again);
       await this.#meet(hello.code, hello.id, side, ws);
     });
@@ -126,11 +126,15 @@ export class Pair extends DurableObject<Env> {
     }, HERE_MS);
   }
 
+  /** Who pays for the two: one household, or two, each its half. */
+  #payers() { return [...new Set(Object.values(this.#payer))]; }
+  async #bill(usd: number) { const who = this.#payers(); return (await Promise.all(who.map((p) => pay(this.env, 'friends', usd / who.length, p)))).every(Boolean); }
+
   /** Theirs is a share of the day, or they are sent away. */
   async #pay(code: string, id: string) {
     if (Date.now() - this.#share > SHARE_MS) {
       this.#share = Date.now();
-      const taken = await orNull(() => pay(this.env, 'friends', AWAKE)) && await orNull(() => this.env.DAYS.get(this.env.DAYS.idFromName(new Date().toISOString().slice(0, 10))).take([...new Set(Object.values(this.#house))].filter(Boolean)));
+      const taken = await orNull(() => this.#bill(AWAKE)) && await orNull(() => this.env.DAYS.get(this.env.DAYS.idFromName(new Date().toISOString().slice(0, 10))).take(this.#payers()));
       if (!taken) {
         this.#share = 0;
         if (taken === null) this.#end(ENDS.again, 'down'); else this.#end(ENDS.spent, 'full');
@@ -143,7 +147,7 @@ export class Pair extends DurableObject<Env> {
 
   #shut(ws: WebSocket, why: number, because?: string) {
     try { ws.close(why, because); } catch { return; /* closed already */ }
-    this.#still.add(ws);
+    if (!this.#still.has(ws)) this.#still.set(ws, 0);
     this.#sweepSoon();
   }
   /** Whether everybody hung up who was told to, once nobody meets here. */

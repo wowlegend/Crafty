@@ -98,9 +98,9 @@ export default {
       const to = searchParams.get('to') ?? '';
       if (request.headers.get('upgrade') !== 'websocket') return new Response(null, { status: 426, headers: { 'cache-control': 'no-store' } });
       if (!sameOrigin(new Request(request, { method: 'POST' })) || !/^[\w-]{43}$/.test(to) || !limit(callerOf(request), 4)) return new Response(null, { status: 403 });
-      const { house, payer } = await houseOf(env, callerOf(request)), on = new Request(request);
+      const { payer } = await houseOf(env, callerOf(request)), on = new Request(request);
       if (!await pay(env, 'friends', DIALS, payer)) return new Response(null, { status: 503 });
-      on.headers.set('x-house', house);
+      on.headers.set('x-payer', payer);
       return env.PAIRS.get(env.PAIRS.idFromName(to)).fetch(on);
     }
     if (pathname === '/api/world') return world(request, env);
