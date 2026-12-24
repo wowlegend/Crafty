@@ -414,7 +414,7 @@ export function buildSaveData(state: Persisted, { position }: { position?: Point
   return {
     version: SAVE_VERSION,
     migrated: Array.isArray(tomb.migrated) ? [...tomb.migrated] : [],
-    save_name: `Save_${new Date().toISOString()}`, // nobody reads it, and a date in a language took a quarter of a second of the first visit
+    save_name: `Save_${new Date().toISOString().slice(0, 19)}`, // nobody reads it, and a date in a language took a quarter of a second of the first visit
     world_data: { blocks: mapEntries(state.worldBlocks) },
     chests: withHeldChests(mapEntries(state.chests), tomb.chests),
     player_data: {
