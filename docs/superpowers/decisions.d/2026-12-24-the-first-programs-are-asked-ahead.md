@@ -20,6 +20,8 @@ What is not on the list, or differs, is built as before, so a wrong list costs t
 browser asked for in its first minute and a half all were on the lists (24 Dec). The phone check says how many were taken up.
 
 Later that day: three builds some programs on the spot (`createRenderPipeline`: the smaller steps of a picture, what draws into a new target), and the
-card does nothing else until such a one is there. With the others of a first visit under way each took up to half a second, and the whole page stood
-still: the longest stop of every visit, one to two seconds after Start, was four of them. The lists hold them too now, before all else, and `handOut`
-gives the one that is built. Asked for before it is, it is built on the spot as before.
+card does nothing else until such a one is there. The lists hold them too now, before all else, and `handOut` gives the one that is built. Asked for
+before it is, it is built on the spot as before. On the rented Mac that takes the sun's, the shafts' and the blur's off the seconds after the world
+shows, and does not shorten a visit's longest stop, which comes one to three seconds after Start: a visit without a single one had it too. In Chrome's
+own trace the card's process is then drawing the page itself, words and panels, and building its own programs for them, more than half of its time.
+Safari does not draw a page that way. Also tried and left out: a fight's programs waiting until the picture lacks none (no difference in two rounds).
