@@ -8,6 +8,7 @@ import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { Motion } from '../motion/pack.ts';
 import type { Ally, Mob } from '../ecs/entity.ts';
 import type { Neighbour } from '../world/npcSpawn.ts';
+import type { HybridId } from '../game/hybrids.ts';
 import smithUrl from './models/hub-smith.glb?url';
 import merchantUrl from './models/hub-merchant.glb?url';
 import guideUrl from './models/hub-guide.glb?url';
@@ -17,6 +18,10 @@ import emberhuskUrl from './models/mob-emberhusk.glb?url';
 import oxUrl from './models/mob-ox.glb?url';
 import boarUrl from './models/mob-boar.glb?url';
 import duskhoundUrl from './models/mob-duskhound.glb?url';
+import dreadweaverUrl from './models/mob-dreadweaver.glb?url';
+import bonehideUrl from './models/mob-bonehide.glb?url';
+import grimhoundUrl from './models/mob-grimhound.glb?url';
+import marrowspinnerUrl from './models/mob-marrowspinner.glb?url';
 import huskUrl from './models/mob-husk.glb?url';
 import mossbruteUrl from './models/mob-mossbrute.glb?url';
 import gloamUrl from './models/boss-gloam.glb?url';
@@ -45,6 +50,11 @@ export const MOB_MODEL_URLS: Readonly<Partial<Record<string, string>>> = {
   cow: oxUrl, pig: boarUrl, spider: spiderUrl, skitterling: skitterlingUrl,
 };
 
+/** What two bound monsters are braided into (game/hybrids.ts). */
+export const HYBRID_MODEL_URLS: Readonly<Record<HybridId, string>> = {
+  dreadweaver: dreadweaverUrl, bonehide_bulwark: bonehideUrl, grimhound: grimhoundUrl, marrowspinner: marrowspinnerUrl,
+};
+
 /** The body of each creature that can be befriended (game/creatureRoster.js), by its type. */
 export const CREATURE_MODEL_URLS = Object.freeze(Object.fromEntries(Object.entries(
   import.meta.glob('./models/creature-*.glb', { query: '?url', import: 'default', eager: true }),
@@ -64,14 +74,15 @@ export const SETTLER_MODEL_URLS: readonly string[] = [settlerAUrl, settlerBUrl];
 
 /**
  * The model URL for a mob entity, or null for the box: a hub neighbour by role, a wild mob by its type, a bound ally as
- * what it was (CharacterBody washes it in the bind's jade). A hybrid keeps the box: its body size and gait are its own
- * (game/hybrids.js gives every hybrid a body size; a gait alone is a mob type's own, as the Duskhound's is).
+ * what it was (CharacterBody washes it in the bind's jade), and two braided into one as what they became. A mission's
+ * own monster with a body size of its own keeps the box.
  */
 export function characterModelUrl(entity: Mob | Ally | null | undefined): string | null {
   if (!entity) return null;
   if (entity.isNPC) return HUB_NPC_MODEL_URLS[entity.role as Neighbour['role']] || null;
   if (entity.warden) return WARDEN_MODEL_URL;
   if (entity.keeper) return GLOAM_MODEL_URL;
+  if (entity.hybridId) return HYBRID_MODEL_URLS[entity.hybridId as HybridId] ?? null;
   if (entity.missionOre) return heartUrl(golemUrl, String(entity.missionOre));
   if (entity.bodySize) return null;
   if (entity.type === 'villager') return SETTLER_MODEL_URLS[Math.abs(Math.floor(Number(entity.id) || 0)) % 2];
