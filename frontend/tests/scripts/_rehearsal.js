@@ -24,7 +24,7 @@ export function rehearsal(files) {
   gitIn(join(top, 'origin.git'), 'config', 'core.logAllRefUpdates', 'always'); // every push, for GitHub's list of them
   git('init', '-q', '-b', 'main');
   for (const [key, value] of [['user.name', 't'], ['user.email', 't@example.com'], ['remote.origin.url', join(top, 'origin.git')], ['remote.origin.fetch', '+refs/heads/*:refs/remotes/origin/*']]) git('config', key, value);
-  const env = isolatedGitEnv({ PATH: `${bin}${delimiter}${process.env.PATH}`, GITHUB_ACTIONS: 'true', GITHUB_REPOSITORY: 'a/b', ...PLAIN });
+  const env = isolatedGitEnv({ PATH: `${bin}${delimiter}${process.env.PATH}`, GITHUB_ACTIONS: 'true', GITHUB_REPOSITORY: 'a/b', TMPDIR: top, ...PLAIN });
   writeFileSync(join(top, 'nofetch.mjs'), 'globalThis.fetch = async () => { throw new Error("no network"); };');
   const run = (...args) => spawnSync(process.execPath, ['--import', join(top, 'nofetch.mjs'), ...args], { cwd: app, encoding: 'utf8', env });
 
