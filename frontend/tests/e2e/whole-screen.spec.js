@@ -21,6 +21,7 @@ test('a finger on Start takes the whole screen, leaving it is remembered, and it
   await seen(page, 'touch-action');
   // The player swipes it away: the page is told afterwards, as it is here.
   await page.evaluate(() => document.exitFullscreen());
+  await page.touchscreen.tap(700, 200); // the other thumb, still at play
   await expect.poll(() => page.evaluate(() => localStorage.getItem('crafty_full_screen'))).toBe('0');
   await page.touchscreen.tap(700, 200);
   await page.waitForTimeout(800);

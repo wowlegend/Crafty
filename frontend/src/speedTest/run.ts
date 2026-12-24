@@ -69,7 +69,7 @@ export async function run(frames: Frames, { quick, left, at, keep }: Asked): Pro
   const tier = store().qualityTier as Tier;
   /** One picture setting from the first scene to the last, and the pace players have. */
   const pin = () => useGameStore.setState({ qualityTier: tier, frameCap: 60 });
-  useGameStore.setState({ setQualityTier: () => {} });
+  useGameStore.setState({ setQualityTier: () => {}, pictureHeld: true, pointsEased: 1 });
   pin();
 
   const chips = async () => {

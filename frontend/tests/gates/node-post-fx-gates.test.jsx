@@ -22,9 +22,10 @@ vi.mock('three/webgpu', async (importOriginal) => {
 });
 const { buildNodeMesh, boundTextures } = await import('./_nodeBuild.js');
 const {
-  buildNodePostChain, disposeChain, brightnessContrastNode, driveNodePost, WorldAndHandsPassNode, AmbientPassNode, AMBIENT_SCALE, driveAmbient, NodePostFX, readNodePostFx, readNodeComposerSize, nodePostBuilds,
-  DepthWriterNode, BLOOM_RADIUS, applyRenderScale,
+  buildNodePostChain, disposeChain, brightnessContrastNode, driveNodePost, WorldAndHandsPassNode, AMBIENT_SCALE, driveAmbient, NodePostFX, readNodePostFx, readNodeComposerSize, nodePostBuilds,
+  DepthWriterNode, applyRenderScale,
 } = await import('../../src/render/nodePostFx.jsx');
+const { AmbientLightNode } = await import('../../src/render/ambientLight.ts');
 const { callTestHook } = await import('../../src/devtest/testBridge.js');
 const { BLOOM_BASE, stepBloomIntensity, bloomIntensityNow } = await import('../../src/render/bloomIntensity.js');
 const { useGameStore } = await import('../../src/store/useGameStore');
@@ -118,13 +119,10 @@ describe('the composed frame (before SMAA)', () => {
   });
 
   it('bloom is taken from the ungraded world, at the composer\'s threshold, smoothing and base intensity', () => {
-    const [bloom] = nodesOf(chain.composed, (n) => n.constructor.name === 'BloomNode');
+    const [bloom] = nodesOf(chain.composed, (n) => n.constructor.name === 'GlowNode');
     expect(bloom).toBe(chain.bloom);
     expect(bloom.inputNode.value ?? bloom.inputNode.node?.value).toBe(chain.world.renderTarget.texture);
     expect([bloom.threshold.value, bloom.smoothWidth.value, bloom.strength.value]).toEqual([BLOOM_THRESHOLD, 0.25, BLOOM_BASE]);
-    // three's wide mips haze the whole frame: the outlines lose their ink and the grey card its neutrality.
-    expect(bloom.radius.value).toBe(BLOOM_RADIUS);
-    expect(BLOOM_RADIUS, 'the bloom hazes the whole frame').toBe(0);
   });
 });
 
@@ -257,7 +255,7 @@ describe('the temporal chain', () => {
   });
 });
 
-// Soft ambient light (three r187's SSGI) on the temporal chain: AO darkens the frame and one bounce tints it by the
+// Soft ambient light (render/ambientLight.ts) on the temporal chain: AO darkens the frame and one bounce tints it by the
 // surface's albedo, at half size, gated by the tier like the shafts.
 describe('the ambient pass', () => {
   const { ambient, world } = temporalChain;
@@ -271,8 +269,7 @@ describe('the ambient pass', () => {
 
   it('reads the world\'s albedo and packed normal at eight bits a channel, and its own depth', () => {
     expect([world.getTexture('diffuseColor').type, world.getTexture('normal').type]).toEqual([W.UnsignedByteType, W.UnsignedByteType]);
-    expect(ambient.pass).toBeInstanceOf(AmbientPassNode);
-    expect(ambient.pass.depthNode.value).toBe(world.getTexture('depth'));
+    expect(ambient.pass).toBeInstanceOf(AmbientLightNode);
     expect(ambient.pass.resolutionScale).toBe(AMBIENT_SCALE);
     expect(AMBIENT_SCALE).toBeLessThan(1);
   });
@@ -284,32 +281,36 @@ describe('the ambient pass', () => {
       const b = await buildNodeMesh(lang === 'glsl' ? W.GLSLNodeBuilder : W.WGSLNodeBuilder, new W.Mesh(new W.PlaneGeometry(2, 2), m), new W.Scene(), undefined, { features: [RG11] });
       expect(b.logged, b.logged.map((l) => l.join(': ')).join('\n')).toEqual([]);
       const textures = boundTextures(b, 'fragment');
-      const [ao, gi] = ambient.pass._ssgiRenderTarget.textures;
+      const [ao, gi] = ambient.pass._target.textures;
       for (const t of [world.getTexture('output'), world.getTexture('diffuseColor'), ao, gi]) expect(textures).toContain(t);
     });
   }
 
-  it('wgsl: the pass\'s own program builds with nothing logged', async () => {
-    const b = await buildNodeMesh(W.WGSLNodeBuilder, new W.Mesh(new W.PlaneGeometry(2, 2), ambient.pass._material), new W.Scene(), undefined, { features: [RG11] });
-    expect(b.logged, b.logged.map((l) => l.join(': ')).join('\n')).toEqual([]);
-    expect(b.fragment.length).toBeGreaterThan(0);
+  it('wgsl: both of its passes build with nothing logged, and what is far out is read from the small copy', async () => {
+    const own = [];
+    for (const material of [ambient.pass._lay, ambient.pass._gather]) {
+      const b = await buildNodeMesh(W.WGSLNodeBuilder, new W.Mesh(new W.PlaneGeometry(2, 2), material), new W.Scene(), undefined, { features: [RG11] });
+      expect(b.logged, b.logged.map((l) => l.join(': ')).join('\n')).toEqual([]);
+      own.push(boundTextures(b, 'fragment'));
+    }
+    const [laid, gathered] = own;
+    for (const t of [world.getTexture('output'), world.getTexture('depth')]) { expect(laid).toContain(t); expect(gathered).not.toContain(t); }
+    for (const t of ambient.pass._small.textures) expect(gathered).toContain(t);
   });
 
   it('draws only while its tier asks for it', () => {
-    const drawn = [];
-    const spy = vi.spyOn(Object.getPrototypeOf(AmbientPassNode.prototype), 'updateBefore').mockImplementation((f) => { drawn.push(f); });
-    try {
-      const frame = { renderer: recordingRenderer() };
-      ambient.on.value = 0;
-      ambient.pass.updateBefore(frame);
-      expect(drawn, 'a gated pass drew').toEqual([]);
-      ambient.on.value = 1;
-      ambient.pass.updateBefore(frame);
-      expect(drawn).toEqual([frame]);
-    } finally {
-      spy.mockRestore();
-      ambient.on.value = 0;
-    }
+    const renderer = Object.assign(recordingRenderer(), {
+      getActiveCubeFace: () => 0, getActiveMipmapLevel: () => 0, getPixelRatio: () => 1, setPixelRatio() {}, getRenderObjectFunction: () => null, setRenderObjectFunction() {},
+      getClearColor: (c) => c, getClearAlpha: () => 1, setClearColor() {}, getScissorTest: () => false, setScissorTest() {},
+    });
+    const into = () => renderer.draws.map((d) => d.target);
+    ambient.on.value = 0;
+    ambient.pass.updateBefore({ renderer, frameId: 0 });
+    expect(into(), 'a gated pass drew').toEqual([]);
+    ambient.on.value = 1;
+    ambient.pass.updateBefore({ renderer, frameId: 1 });
+    expect(into()).toEqual([ambient.pass._small, ambient.pass._target]);
+    ambient.on.value = 0;
   });
 
   it('is on at the high tier only, and follows the camera the frame is drawn from', () => {
@@ -317,8 +318,7 @@ describe('the ambient pass', () => {
     const seen = Object.entries(TIERS).map(([name, q]) => { driveAmbient(ambient, q, cam); return [name, ambient.on.value]; });
     expect(Object.fromEntries(seen)).toEqual({ low: 0, med: 0, high: 1 });
     const p = ambient.pass;
-    expect([p._cameraProjectionMatrix.value, p._cameraProjectionMatrixInverse.value, p._cameraNear.object, p._cameraFar.object, p._camera])
-      .toEqual([cam.projectionMatrix, cam.projectionMatrixInverse, cam, cam, cam]);
+    expect([p._projection.value, p._inverse.value, p._camera]).toEqual([cam.projectionMatrix, cam.projectionMatrixInverse, cam]);
     ambient.on.value = 0;
   });
 });
@@ -599,8 +599,8 @@ describe('the e2e read', () => {
     const c = buildNodePostChain(new W.Scene(), new W.PerspectiveCamera(), viewmodel(), sun, { temporal: true });
     const freed = [], held = {
       world: c.world.renderTarget, history: c.temporal._historyRenderTarget, resolve: c.temporal._resolveRenderTarget,
-      'ambient light': c.ambient.pass._ssgiRenderTarget, 'lit frame': c.ambient.input.renderTarget,
-      bloom: c.bloom._renderTargetBright, sun: c.shafts.sunPass.renderTarget, light: c.shafts.light.renderTarget, rays: c.shafts.rays.renderTarget,
+      'ambient light': c.ambient.pass._target, 'ambient, small': c.ambient.pass._small, 'lit frame': c.ambient.input.renderTarget,
+      bloom: c.bloom._bright, sun: c.shafts.sunPass.renderTarget, light: c.shafts.light.renderTarget, rays: c.shafts.rays.renderTarget,
     };
     for (const [name, target] of Object.entries(held)) target.addEventListener('dispose', () => freed.push(name));
     for (const [name, own] of [['the sun\'s shape', sun.geometry], ['the sun\'s material', sun.material]]) own.addEventListener('dispose', () => freed.push(name));

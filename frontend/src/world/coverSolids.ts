@@ -7,7 +7,7 @@ import type { CoverThings } from './coverProps.ts';
 
 const SIDES = 8;
 /** Rings from foot to top as [height, half-width x, half-width z], metres at scale 1, and the least scale that is solid. */
-const SOLIDS = [
+export const SOLIDS = [
   { kind: K.boulderA, least: 0.7, rings: [[-0.2, 0.62, 0.55], [0.35, 0.66, 0.58], [0.9, 0.42, 0.36]] },
   { kind: K.boulderB, least: 0.7, rings: [[-0.2, 0.45, 0.42], [0.5, 0.48, 0.45], [1.25, 0.3, 0.28]] },
   { kind: K.log, least: 0, rings: [[-0.05, 1.28, 0.2], [0.25, 1.3, 0.28], [0.5, 1.26, 0.16]] },

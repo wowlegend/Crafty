@@ -25,7 +25,6 @@ export async function arriveWithWorlds(): Promise<'menu.brought' | 'menu.noRoom'
   const tab = sessionStore();
   if (landed.ids.length && tab && !bootNoteWaits(tab)) writeBootNote(tab, { world: landed.ids[0], left: true });
   if (landed.full) return 'menu.noRoom';
-  if (!landed.ids.length) return null;
   try { localStorage.setItem(KEY, JSON.stringify([mark, ...before].slice(0, KEPT))); } catch { /* full: at worst it is asked again, and what is here is known by its save */ }
-  return 'menu.brought';
+  return landed.had < landed.ids.length ? 'menu.brought' : null; // each was here already
 }
