@@ -67,10 +67,10 @@ export function SkullSecret({ at: skull, secrets }: { at: Statue; secrets: Secre
   return (
     <group ref={root} position={[skull.x + NOSE.x * c + NOSE.z * s, skull.y + NOSE.up, skull.z - NOSE.x * s + NOSE.z * c]} rotation={[0, face, 0]}>
       <group ref={glint}>
-        <mesh geometry={k.star} material={k.gold} scale={0.15} dispose={null} />
-        <mesh geometry={k.halo} material={own.glint} dispose={null} renderOrder={5} />
+        <mesh geometry={k.star} material={k.gold} scale={0.15} />
+        <mesh geometry={k.halo} material={own.glint} renderOrder={5} />
       </group>
-      <instancedMesh ref={puffs} args={[k.puff, own.air, PUFFS]} visible={false} frustumCulled={false} renderOrder={5} dispose={null} />
+      <instancedMesh ref={puffs} args={[k.puff, own.air, PUFFS]} visible={false} frustumCulled={false} renderOrder={5} />
       <group position={[0, 0, 1.2]}><Burst when={blew} n={40} ring={0.4} up={5.5} out={4.2} size={0.13} secs={2} look={COINS} /></group>
     </group>
   );

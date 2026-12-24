@@ -159,7 +159,7 @@ function TideMarks() {
   return [MID, HIGH].map((h, i) => (
     <group key={h} position={[0.5, h, z]}>
       {Array.from({ length: i + 2 }, (_, k) => (
-        <mesh key={k} position={[0, 0.12 + k * 0.26, 0]} material={glowing(TIDE_GLOW[i + 1], 1.5)} dispose={null}>
+        <mesh key={k} position={[0, 0.12 + k * 0.26, 0]} material={glowing(TIDE_GLOW[i + 1], 1.5)}>
           <boxGeometry args={[5, 0.09, 0.08]} />
         </mesh>
       ))}

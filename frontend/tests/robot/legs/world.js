@@ -85,6 +85,7 @@ export const shrine = {
     for (let i = 0; i < 4 && !(S().litShrines ?? []).includes(at.key); i++) {
       await p.walk(at, { within: 6, limit: 400, what: 'the shrine' });
       await p.fight({ m: 16 });
+      await p.walk(at, { within: 6, limit: 60, what: 'back to the shrine' }); // the fight may have led out of its reach (9 m)
       await p.talk();
       await p.fight({ m: 18, home: at, leash: 13, limit: 60, done: () => (S().litShrines ?? []).includes(at.key) });
       await p.close();

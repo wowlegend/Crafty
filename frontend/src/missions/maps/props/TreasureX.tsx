@@ -43,9 +43,9 @@ export function TreasureX({ dug, earth = '#b08a55' }: { dug: number; earth?: str
   });
   return (
     <>
-      {parts && <mesh ref={a} geometry={parts.shape('cross-a')} material={parts.solid} castShadow receiveShadow dispose={null} />}
-      {parts && <mesh ref={b} geometry={parts.shape('cross-b')} material={parts.solid} castShadow receiveShadow dispose={null} />}
-      <mesh ref={heap} geometry={made.shape} material={made.look} visible={dug > 0} castShadow receiveShadow dispose={null} />
+      {parts && <mesh ref={a} geometry={parts.shape('cross-a')} material={parts.solid} castShadow receiveShadow />}
+      {parts && <mesh ref={b} geometry={parts.shape('cross-b')} material={parts.solid} castShadow receiveShadow />}
+      <mesh ref={heap} geometry={made.shape} material={made.look} visible={dug > 0} castShadow receiveShadow />
     </>
   );
 }

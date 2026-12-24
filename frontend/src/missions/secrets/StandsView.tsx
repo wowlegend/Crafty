@@ -62,9 +62,9 @@ function One({ id, at, stands, shape, skin, glow }: { id: Small; at: ReturnType<
   });
   return (
     <group position={[at.x, at.y, at.z]} rotation={[0, at.yaw, 0]}>
-      <mesh ref={foot} geometry={block()} material={mendedSteps()} castShadow receiveShadow dispose={null} />
-      {up && shape && skin && <mesh ref={figure} name={`small-${id}`} geometry={shape} material={skin} castShadow receiveShadow visible={false} dispose={null} userData={{ moss: wear.moss, mossAmount: 0.35, snow: 0, sand: 0 }} />}
-      {up && <mesh ref={lamp} geometry={over()} material={glow} visible={false} dispose={null} renderOrder={5} />}
+      <mesh ref={foot} geometry={block()} material={mendedSteps()} castShadow receiveShadow />
+      {up && shape && skin && <mesh ref={figure} name={`small-${id}`} geometry={shape} material={skin} castShadow receiveShadow visible={false} userData={{ moss: wear.moss, mossAmount: 0.35, snow: 0, sand: 0 }} />}
+      {up && <mesh ref={lamp} geometry={over()} material={glow} visible={false} renderOrder={5} />}
       <Burst when={() => { const t = stands.age(id); return t > 0 && t < 4000 ? worldNow() - t + 250 : -1; }} n={14} ring={0.42} up={2.4} out={0.9} size={0.07} secs={1.1} look={DUST} position={[0, STAND.h, 0]} />
       <RigidBody key={String(up)} type="fixed" colliders={false}><CylinderCollider args={up ? [0.95, STAND.r - 0.08] : [STAND.h / 2, STAND.r - 0.04]} position={[0, up ? 0.95 : STAND.h / 2, 0]} /></RigidBody>
     </group>

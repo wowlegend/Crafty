@@ -60,7 +60,7 @@ function Prize({ glow, children }: { glow: string; children: ReactNode }) {
     <group ref={all}>
       <group ref={item}>{children}</group>
       <group ref={rays}>
-        {RAYS.map((i) => <mesh key={i} rotation={[0, 0, (i / RAYS.length) * Math.PI * 2]} material={shaft(glow)} geometry={SHAFT} dispose={null} />)}
+        {RAYS.map((i) => <mesh key={i} rotation={[0, 0, (i / RAYS.length) * Math.PI * 2]} material={shaft(glow)} geometry={SHAFT} />)}
       </group>
       <PooledLight position={[0, 2, 0]} intensity={9} distance={12} color={glow} />
     </group>
