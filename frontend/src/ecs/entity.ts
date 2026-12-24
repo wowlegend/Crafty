@@ -5,6 +5,7 @@
  */
 import type { Vector3 } from 'three';
 import type { ItemName } from '../data/items.ts';
+import type { Affix, Trait } from '../game/traits.ts';
 import type { EliteRank } from '../game/eliteRank.ts';
 import type { Flat, Point, Triple } from '../types/place.ts';
 import type { Line } from '../i18n/i18n.ts';
@@ -148,6 +149,21 @@ interface Body extends Marks {
   pressed?: number;
   pressedAt?: number;
   firmUntil?: number;
+  /** What makes it its own fight, and the mark of a rare one (game/traits.ts); when a mender mends next, world; one of the two that another split into. */
+  trait?: Trait | null;
+  affix?: Affix;
+  mendsAt?: number;
+  halfOf?: boolean;
+  /** One with a name and a bar (game/greatOnes.ts): what the player's falls to it are counted under. */
+  great?: string;
+  /** Its balance, 0 to 1, as it was when a blow last went into it; and until when it is down, or stumbles: nothing else holds it. World. */
+  balance?: number;
+  balanceAt?: number;
+  downUntil?: number;
+  /** What has come off it in this moment, as a share of its health, and when that was reckoned; and when a plate of its hide last broke. World. */
+  took?: number;
+  tookAt?: number;
+  plateAt?: number;
   /** Where it last stood on ground it could reach (game/localPath.ts). */
   footX?: number;
   footZ?: number;
@@ -215,6 +231,9 @@ interface Body extends Marks {
   /** The statue whose knight it is (missions/secrets/knight.ts), and whether his blade is lit. */
   missionSworn?: string;
   missionLit?: boolean;
+  /** Its second half has begun (systems/secondAct.ts), and whether the stamp to come is the second of two (missions/bell/warden.ts). */
+  missionAct2?: boolean;
+  missionAgain?: boolean;
   /** How far a mission's big creature strikes, where that is past its kind's own reach (m). */
   missionReach?: number;
   /** When somebody last struck what it sleeps by, world (missions/caves/caves.ts). */

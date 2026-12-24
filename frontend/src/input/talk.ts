@@ -184,7 +184,7 @@ export function actNear(store: GameState): Offer | null {
   const v = nearestVillager(p.x, p.z);
   if (v) return { act: 'talk', role: v.role, who: v.npcName };
   if (chestInReach(store.treasureChestsList, store.playerPosition)) return { act: 'chest' };
-  if (unlitShrineNear(p.x, p.z, store.litShrines)) return { act: 'hold' };
+  if (!store.shrineHold && unlitShrineNear(p.x, p.z, store.litShrines)) return { act: 'hold' };
   return store.fishPrompt ? { act: 'fish' } : null;
 }
 

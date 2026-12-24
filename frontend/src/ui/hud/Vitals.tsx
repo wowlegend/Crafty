@@ -15,6 +15,7 @@ import { weaponMoves } from '../../game/weapons.ts';
 import { padForKey, usePad, type PadButton } from '../../input/pad.ts';
 import { Icon, Key } from '../primitives/index.ts';
 import { Flame } from '../title/Flame.tsx';
+import { Flasks } from './Flasks.tsx';
 import { useHudMode } from '../hudLayout.ts';
 
 /** What each quick spell costs (powers/spells.ts COST). */
@@ -130,7 +131,7 @@ export const Vitals = () => {
       <div className="vitals-bars">
         <div data-testid="powers" className="powers empty:hidden"><FrostCharge /><Elements keys={keys} /><EarnedPowers /></div>
         {keys ? null : <Vital kind="mana" label={t('hud.mana')} value={mana} max={maxMana} />}
-        <Vital kind="health" label={t('hud.health')} value={playerHealth} max={maxHealth} />
+        <div className="vital-row"><Vital kind="health" label={t('hud.health')} value={playerHealth} max={maxHealth} /><Flasks keys={keys} /></div>
         {keys ? <Vital kind="mana" label={t('hud.mana')} value={mana} max={maxMana} /> : null}
       </div>
     </div>

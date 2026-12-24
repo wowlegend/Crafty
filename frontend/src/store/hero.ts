@@ -8,6 +8,7 @@ import { emit, EVENTS } from '../game/eventBus.ts';
 import { hurtStopMs } from '../game/hurtFeel.ts';
 import { playerPoint } from '../game/playerPoint.ts';
 import { deriveMaxStats, xpForLevel } from '../game/progression.ts';
+import { FLASK } from '../game/flasks.ts';
 import { glassTaken } from '../game/relics.ts';
 import { worldNow } from '../game/clock.ts';
 import { atLevel } from '../powers/book.ts';
@@ -27,6 +28,10 @@ export interface HeroFields {
   lastHitDir: { angle: number | null; t: number } | null;
   lastHurtAt: number | null;
   damageLockouts: Record<string, number>;
+  /** The flasks still full (game/flasks.ts), and until when one is being drunk, world; how often each great one has beaten them since they last won. */
+  flasks: number;
+  drinkingUntil: number;
+  fellTo: Readonly<Record<string, number>>;
 }
 export interface HeroTakes {
   grantXP: [xp: number, reason?: string];
@@ -91,6 +96,10 @@ export const hero = (set: SetState, get: GetState) => ({
     return false;
   },
 
+  flasks: FLASK.most,
+  drinkingUntil: 0,
+  fellTo: {},
+
   // When they last rose, or came in from the title: nothing hurts them for five seconds after.
   _spawnTime: Date.now(),
   respawn: () => {
@@ -98,7 +107,8 @@ export const hero = (set: SetState, get: GetState) => ({
     set({
       playerHealth: state.maxHealth,
       mana: state.maxMana,
-      isAlive: true
+      isAlive: true,
+      flasks: FLASK.most, // they rise at a fire
     });
     set({ _spawnTime: Date.now() });
   },

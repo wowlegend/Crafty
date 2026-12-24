@@ -25,9 +25,13 @@ import { titleViewOn } from '../render/titleView.ts';
 import type { GameState } from '../store/gameState.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { notifyDenied } from '../store/denyToast.ts';
+import { drink } from './drink.ts';
+import { chestAhead } from '../game/chestBoard.ts';
+import { Vector3 } from 'three';
 import type { Self } from './self.ts';
 import { swing } from './swing.ts';
 
+const _way = new Vector3();
 const live = () => isInputLive(useGameStore.getState(), getInput().active);
 
 /** What a key holds for as long as it is down. */
@@ -59,6 +63,7 @@ export function installKeys(p: Self): () => void {
       if (code === 'ShiftLeft' || code === 'ShiftRight') setIntent('dodge', true);
       else if (code === 'KeyV' && playerFight.able) otherView();
       else if (code === 'KeyR') GameMethods.powers?.awaken();
+      else if (code === 'KeyZ' && !e.metaKey && !e.ctrlKey) drink();
       else if (code === 'KeyX' && !useGameStore.getState().binds) notifyDenied('bind-shut', `${BIND_LEVEL}`);
     }
     if (code === 'KeyX') setIntent('snare', true);
@@ -101,6 +106,8 @@ export function installKeys(p: Self): () => void {
     // A chest, a neighbour or a mission's own thing before the hero is what the hand means, whatever is in it.
     if ((button === 2 || by === 'use') && !ctx.forcePlace && !(ctx.aimedMobDist < Infinity) && !playerFight.foes.fights(false) && takeAhead(store, p.camera)) return 'interact';
     let verb = by === 'use' ? routeUse(ctx) : routeMouseVerb(button, ctx);
+    // A treasure chest is no block: the button that opens things opens the one looked at, and never builds on it.
+    if (button === 2 && (verb === 'place' || verb === 'interact' || verb === 'cast' && !playerFight.foes.faces(12)) && !getInput().forcePlace && chestAhead(store.treasureChestsList, store.playerPosition, p.camera.getWorldDirection(_way)) && store.openNearbyChest?.()) return 'interact';
     // Neither a giant nor a dragon digs.
     if (button === 0 && GameMethods.powers?.body()) verb = 'attack';
     // The second button guards while a foe is near, and is "use" the rest of the time. A tap has nobody to let it go.

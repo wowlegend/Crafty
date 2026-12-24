@@ -22,6 +22,9 @@ import { isWorldFrozenNow, worldNow } from '../game/worldClock.ts';
 import { act, isNumber, leadsWorld, net, onAct } from '../net/role.ts';
 import { anyPlayerWithin, me, players } from '../net/players.ts';
 import { blowsOf } from '../night/might.ts';
+import { Vector3 } from 'three';
+import { eased, throughPlate } from '../game/greatOnes.ts';
+import { showWord } from '../fight/numbers.ts';
 import { EVENTS, emit, on } from '../game/eventBus.ts';
 import { bossCombat, bossDamage, bossHide, den, dragonPrey, inDragonFight, strainBoss, KNOCKDOWN_MS, RECOVER_IMMUNE_MS } from '../game/bossCombat.ts';
 import { preloadDragon } from './loader.ts';
@@ -118,6 +121,15 @@ function slain(tier: number): Effect[] {
             afterItsDeath(() => { emit(EVENTS.victory); useGameStore.setState({ missionCard: { id, at: worldNow(), grand: true } }); });
         }],
     ];
+}
+
+/** A plate of its hide goes: seen, heard and said at its body. */
+function plateCracks(now: number) {
+    bossCombat.plateAt = now;
+    const s = useGameStore.getState(), { x, y, z } = bossCombat.position;
+    showWord(bossCombat, 'cracked');
+    s.playSpatialSound?.('crustCrack', [x, y, z], 0.9, 60);
+    s.triggerGPUSparks?.(new Vector3(x, y + 0.8, z), '#C9A6FF', 44, 'physical', null, 'blow');
 }
 
 // The leader hears the blows and the staggers its friends land.
@@ -318,10 +330,14 @@ export const useBossSystem = (playerLevel: number) => {
         // Its health is the leader's to count: the blow goes there, and the bar falls when the count comes back.
         if (!leadsWorld()) { act('dragon.hit', { d: amount, s: isPlayerSource(source) ? source : 'ally' }); return; }
         const max = bossTierStats(s.bossTier || 0).health;
-        const dealt = wardedDamage(bossDamage(amount, source, bossCombat, worldNow()), s.litShrines?.length) / bossHide(blowsOf(s, players().filter((p) => p.alive)));
+        const now = worldNow();
+        const worth = wardedDamage(bossDamage(amount, source, bossCombat, now), s.litShrines?.length) / (bossHide(blowsOf(s, players().filter((p) => p.alive))) * eased(s.fellTo.dragon));
+        // One moment of blows breaks one plate of its hide at most, as with every great one (game/greatOnes.ts); the rest shakes it.
+        const { through, rang, cracked } = throughPlate(bossCombat, worth / max, s.bossHealth / max, now), dealt = through * max;
+        if (cracked) plateCracks(now);
         const was = phaseForHealth(s.bossHealth, max);
         const health = Math.round(applyBossDamage(s.bossHealth, dealt).newHealth * 100) / 100;
-        if (health < s.bossHealth) { bossCombat.hitAt = worldNow(); strainBoss(bossCombat, dealt / max, worldNow()); }
+        if (health < s.bossHealth) { bossCombat.hitAt = worldNow(); strainBoss(bossCombat, through + rang * 0.3, now); }
         writeEncounter({ health });
         const phase = phaseForHealth(health, max);
         if (phase > was) {

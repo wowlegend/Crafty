@@ -10,7 +10,7 @@ import { cavesKnown, homeCaves } from '../../world/caves/where.ts';
 import { struck } from '../../world/caves/strike.ts';
 import type { Mob } from '../../ecs/entity.ts';
 import type { SpawnOptions } from '../../store/gameState.ts';
-import { BEEN, GUARD, WON, makeCaves, postOf, prizeOf, recordOf, registerOreheart, strengthOf, wakes } from './caves.ts';
+import { BEEN, GUARD, WON, makeCaves, postOf, prizeOf, recordOf, registerOreheart, wakes } from './caves.ts';
 
 let mobs: Mob[] = [], now = 0, id = 0, full = false;
 const S = useGameStore.getState, paid = { coins: 0, xp: 0, items: {} as Record<string, number> };
@@ -70,7 +70,7 @@ describe('the giant of a cave', () => {
     expect(mobs.length).toBe(3);
     expect(S().missions.caves).toEqual({ [c.id]: BEEN });
     const e = guard();
-    expect(e).toMatchObject({ missionSleeps: true, passive: true, health: strengthOf(c.tier, 3).health });
+    expect(e).toMatchObject({ missionSleeps: true, passive: true, great: `cave:${c.id}` });
     e.health -= 20;
     pass(500);
     expect(e).toMatchObject({ missionSleeps: false, passive: false, isAggro: true });
