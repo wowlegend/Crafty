@@ -181,6 +181,10 @@ it('bows to the knight, meets his guard, opens it, and is paid once for beating 
   useGameStore.setState({ playerPosition: { x: knight.x + 1, y: knight.y + 1, z: knight.z }, treasureChestsList: [{ id: 1, position: [knight.x, knight.y + 1, knight.z] }] });
   expect([secrets.offer(), secrets.use(), mobs.length]).toEqual([null, false, 0]);
   useGameStore.setState({ treasureChestsList: [] });
+  // Nobody wakes him before he can be drawn.
+  secrets.knight.drawable(knight.key, false);
+  expect([secrets.offer(), secrets.use(), mobs.length]).toEqual([null, false, 0]);
+  secrets.knight.drawable(knight.key, true);
   expect(secrets.offer()).toBe('secret.knight.bow');
   expect(secrets.use()).toBe(true);
   secrets.use(); // one at a time
