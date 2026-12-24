@@ -18,20 +18,17 @@ import { PANEL_FLAGS } from '../../src/ui/panelState.js';
 // it. And a panel opened from the title goes back to the title: a tap must not start a game nobody pressed Start for,
 // since that game is never saved. The real menu, HUD and touch layer over the live store, as App mounts them.
 
-const QUEST_STUB = { achievements: [], unlockedAchievements: [], stats: {}, quests: [], notifications: [] };
 function Game() {
   const gameState = useGameStore(useShallow(selectHudState));
   const isAlive = useGameStore((s) => s.isAlive);
   const isPointerLocked = useActiveInput();
-  const gameSystems = { isAlive, respawn: useGameStore.getState().respawn, damageFlash: false, screenShake: 0 };
   return (
     <SoundProvider>
-      {!isAlive && <HUD isPointerLocked={false} isWorldBuilt gameState={gameState} gameSystems={gameSystems} experienceSystem={{}}
-        questSystem={QUEST_STUB} treasureChests={{ chests: [], openedChestIds: new Set() }} bossSystem={{}} />}
+      {!isAlive && <HUD isPointerLocked={false} isWorldBuilt gameState={gameState} treasureChests={{ chests: [], openedChestIds: new Set() }} bossSystem={{}} />}
       <TouchControls />
       <MenuSystem gameState={gameState} showAchievements={false} setShowAchievements={() => {}} showPowers={false}
         setShowPowers={() => {}} isPointerLocked={isPointerLocked} setIsPointerLocked={setActive} showStats={false}
-        setShowStats={() => {}} questSystem={QUEST_STUB} />
+        setShowStats={() => {}} />
     </SoundProvider>
   );
 }
