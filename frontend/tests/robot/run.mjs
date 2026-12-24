@@ -238,15 +238,16 @@ async function main() {
     /** Close the page on a world and open it again: what the title offers and what comes back. */
     const reload = async (name) => {
       const t0 = Date.now(), r = { name, ok: false, error: null, out: {}, game: 0, real: 0, did: {}, said: [] };
-      const before = await page.evaluate(async () => { await window.__robot.wait(20); return { ...window.__robot.keep(), at: window.__robot.at() }; }); // 20 s: an autosave comes every few
+      const before = await page.evaluate(async () => { const from = window.__robot.at(); await window.__robot.wait(20); return { ...window.__robot.keep(), from, at: window.__robot.at() }; }); // 20 s: an autosave comes every few
       await page.reload({ waitUntil: 'domcontentloaded', timeout: 60000 });
       await open();
       const offered = await page.evaluate(() => !!document.querySelector('[data-testid="title-continue"]'));
       const played = offered && await page.evaluate(() => window.__robot.play('title'));
       const after = await page.evaluate(() => ({ ...window.__robot.keep(), at: window.__robot.at() }));
-      const lost = Object.keys(before).filter((k) => k !== 'at' && JSON.stringify(before[k]) !== JSON.stringify(after[k])).map((k) => `${k}: ${JSON.stringify(before[k])} came back as ${JSON.stringify(after[k])}`);
+      const lost = Object.keys(before).filter((k) => k !== 'at' && k !== 'from' && JSON.stringify(before[k]) !== JSON.stringify(after[k])).map((k) => `${k}: ${JSON.stringify(before[k])} came back as ${JSON.stringify(after[k])}`);
       const moved = Math.hypot(before.at.x - after.at.x, before.at.z - after.at.z);
-      if (moved > 4) lost.push(`the player stood ${moved.toFixed(0)} m from where they left`);
+      const spot = (p) => `${p.x.toFixed(1)}, ${p.y.toFixed(1)}, ${p.z.toFixed(1)}`;
+      if (moved > 4) lost.push(`the player stood ${moved.toFixed(0)} m from where they left: at ${spot(after.at)}, and was at ${spot(before.at)}, twenty seconds after ${spot(before.from)}`);
       r.error = !offered ? 'the title does not offer Continue after a reload' : !played.ok ? played.error : lost.join('; ') || null;
       return { ...r, ok: !r.error, out: { moved: +moved.toFixed(1) }, game: 20 + (played?.game ?? 0), real: (Date.now() - t0) / 1000 };
     };

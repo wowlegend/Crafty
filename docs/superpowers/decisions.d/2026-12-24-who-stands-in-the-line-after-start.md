@@ -13,3 +13,14 @@ took more than a few milliseconds.
   of a language's dates loads them), the font of the name plates, and the compass asking how wide it is before the rest of the screen was in.
 - `tests/phone/first-visit.mjs` says when each body came, and for each model when it was asked for, had its turn, was read and packed. The marks come
   from the game itself (`performance.mark('a body')`, `measure('a model')`).
+
+Later that day: a picture of more than a million points goes to the card in pieces, and each piece but the first waited behind the whole line, not in
+a body's place. The dragon's three pictures went there nine times and the hero's six, some ten seconds, and since the pictures of one model go at a
+time, every body behind them waited too. They keep a body's place now. The opening film waits for that dragon, so `tests/phone/first-visit.mjs` says
+when the film begins and when its words, its ring and its dragon were there.
+
+What the film waits for, and the player's own body, go to the head of the line (`turn('first')`): a new player looks at one line on black until the film
+begins, which on the rented Mac was 11 to 32 seconds after Start, twenty in the middle. The dragon was asked for first and had its turn after sixteen
+other bodies, none of which could be seen, and the ring stood behind them all. One that comes first also does not wait for a free place among the two
+models under way. Then come the houses, the trees and the ground's pictures, and the people last, since nobody sees them behind the
+curtain: `letPeopleWait` turns the order round until the film begins, and the film waits for `landLaid`, twelve seconds at the most.

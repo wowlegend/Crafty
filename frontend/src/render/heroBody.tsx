@@ -6,7 +6,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { cloneSkinned } from './cloneSkinned.js';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { characterModel, loadCharacterModel } from './characterModels.js';
+import { characterModel, fetchHero, loadCharacterModel } from './characterModels.js';
 import { drawAs } from './characterInstance.js';
 import { stanceOf } from '../motion/stance.ts';
 import { Cloak, type CloakSpec } from './cloak.ts';
@@ -38,7 +38,7 @@ export function useHero(hero: number): GLTF | null {
   const [gltf, setGltf] = useState<GLTF | null>(() => characterModel(url)?.gltf ?? null);
   useEffect(() => {
     let on = true;
-    loadCharacterModel(url).then((m: { gltf: GLTF } | null) => { if (on && m) setGltf(m.gltf); });
+    loadCharacterModel(url, fetchHero).then((m: { gltf: GLTF } | null) => { if (on && m) setGltf(m.gltf); });
     return () => { on = false; };
   }, [url]);
   return gltf;
