@@ -1,0 +1,30 @@
+// spare.ts: a creature the player could bind is beaten before it is dead. Every one that was wanted used to die of the blow meant to weaken it, of a
+// burn or of the player's own pets (playtest, 24 Dec 2026: "I'm too strong to catch anything"). Once in its life the hit that would kill it leaves
+// it lying at one health for some seconds; whoever wants its hide strikes again. Pure.
+import type { Mob } from '../ecs/entity.ts';
+import type { DamageSource } from '../GameMethods.ts';
+import { isPlayerSource, isPlayersBlow } from '../combat/damageSource.ts';
+import { canBind } from './allegiance.ts';
+
+/** How long it lies there, ms; and how long nothing hurts it, so that the end of a flurry does not finish it. */
+export const BEATEN_MS = 7000, SAFE_MS = 1300;
+
+/** When the player last reached for a creature, world ms: one they have had before is spared too while they mean to have another. */
+export const reached = { at: -Infinity };
+export const REACH_MS = 10_000;
+
+/** When one was last beaten, world ms. */
+export const beaten = { at: -Infinity };
+
+export const isBeaten = (e: Pick<Mob, 'beatenUntil'>, now: number): boolean => now < (e.beatenUntil ?? 0);
+
+/** What of `damage` is dealt to `e`, which is marked beaten here when it would have died. `wanted` is asked only then. */
+export function spared(e: Mob, damage: number, source: DamageSource, now: number, wanted: () => boolean): number {
+  if (isBeaten(e, now)) return isPlayersBlow(source) && now > e.beatenUntil! - BEATEN_MS + SAFE_MS ? damage : 0;
+  if (e.beatenUntil !== undefined || e.health - damage > 0 || !canBind(e) || !(isPlayerSource(source) || source === 'ally') || !wanted()) return damage;
+  beaten.at = now;
+  e.beatenUntil = now + BEATEN_MS;
+  e.staggerUntil = Math.max(e.staggerUntil ?? 0, e.beatenUntil);
+  e.burnUntil = 0;
+  return Math.max(0, e.health - 1);
+}

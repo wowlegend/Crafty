@@ -5,8 +5,8 @@
  *
  * The address before it, crafty-game.vercel.app, stays up and sends players on with their worlds (src/game/newHome.ts). Vercel's free plan
  * holds 10 GB of versions (vercel.com/docs/deployment-storage), 88 MB each, and that was full on 24 Dec 2026: over it Vercel deletes the old
- * ones, all but the last three, and may refuse new ones. So it gets a version only when what it does for players changed (`owes`),
- * and from the guard when the one it has is broken. A push to main deploys there only when vercel.json says so in the very commit
+ * ones, all but the last three, and may refuse new ones. So it gets a version, one in three hours at most, only when what it does for players changed (`owes`):
+ * how it sends them on, or the whole game while that is paused (public/home.json). The guard sends one when the one it has is broken. A push to main deploys there only when vercel.json says so in the very commit
  * it ends on. Every car of the train (train.mjs) ends in two commits, one that deploys and one that does not: main is moved to the first and
  * then to the second when Vercel is to have it, and straight to the second when not.
  */
@@ -16,8 +16,7 @@ import { execFileSync } from 'node:child_process';
 import { REPO, api, git, replaced, tryGit } from './_gh.mjs';
 import { marked, today } from '../dev/names.mjs';
 
-/** Which address is Crafty's main one, so what "live" means (Kevin, 24 Dec 2026: "Yes, move it"). With `vercel` that one gets a version in
- *  three hours, and `go --now` hurries it: the way back, should players ever stay there again. */
+/** Which address is Crafty's main one, so what "live" means (Kevin, 24 Dec 2026: "Yes, move it"). With `vercel` it is the old one again. */
 export const HOME = 'cloudflare';
 const SITES = { vercel: 'https://crafty-game.vercel.app/', cloudflare: 'https://crafty.neondrop.gg/' };
 export const SITE = SITES[HOME];
@@ -129,8 +128,10 @@ const served = (sha) => (tryGit('show', `${sha}:frontend/vercel.json`) || '').re
 const differ = (a, b, files) => tryGit('diff', '--quiet', a, b, '--', ...files, ':(exclude,top)frontend/src/**/*.test.*') === null;
 /** What the old address still does for a player: send them on. */
 const HANDS_OVER = [':/frontend/src/game/newHome.ts'];
-/** Whether Vercel is to have `sha` after `last`: when a player would get anything new from it, or get it in another way (vercel.json's headers). */
-export const owes = (last, sha, home = HOME) => !last || served(last) !== served(sha) || differ(last, sha, home === 'vercel' ? GAME : HANDS_OVER);
+/** Whether players stay at the old address: it is the main one, or the hand-over is paused (public/home.json, src/game/newHome.ts). */
+const stay = (sha, home) => home === 'vercel' || !/"open":\s*true/.test(tryGit('show', `${sha}:frontend/public/home.json`) || '');
+/** Whether Vercel is to have `sha` after `last`: when a player there would get anything new from it, or get it in another way (vercel.json's headers). */
+export const owes = (last, sha, home = HOME) => !last || served(last) !== served(sha) || differ(last, sha, stay(sha, home) ? GAME : HANDS_OVER);
 
 /** PURE. The landing that a commit of the guard's takes back, in its own words, or undefined. */
 export const takesBack = (subject) => /^Revert (\S+): it broke the game on main$/.exec(subject)?.[1];

@@ -17,6 +17,7 @@ import { builtClear } from './coverClear.ts';
 import { trodden as troddenLane } from './villageWays.ts';
 import { trodden as troddenTrail } from './trails.ts';
 import { biomeShares, blendGrass, driftGrass, newGrass, smoothstep } from './coverBiomes.ts';
+import { bloomAt, newBloom } from './blooms.ts';
 
 /** 0 on the bare round of a mission's great stone to 1 clear of it: its steps stand there, and grass grew up through them. */
 const sealClear = (noise2D: Noise, x: number, z: number, landAt: LandAt = landBeforeMissions(noise2D)) => smoothstep(SEAL_M - 0.4, SEAL_M + 2.2, Math.min(sealDistance(noise2D, x, z, landAt), pupSealDistance(noise2D, x + 0.5, z + 0.5), coveStoneDistance(noise2D, x, z, landAt)));
@@ -24,7 +25,7 @@ const sealClear = (noise2D: Noise, x: number, z: number, landAt: LandAt = landBe
 /** The tallest grass a tile's byte can hold, metres. */
 export const GRASS_MAX = 1.6;
 
-const STONE = 3, SAND = 4;
+const DIRT = 2, STONE = 3, SAND = 4, WATER = 9;
 /** The land's own blocks, by the channel of `mat` that says how much of a column's ground they are. */
 const MAT_OF: Partial<Record<number, number>> = { 5: 0, 4: 1, 3: 2, 2: 3 };
 /** How a block's share spreads to the columns round it: two each way, so no edge follows the metre grid. */
@@ -65,12 +66,14 @@ const ROUND = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1,
 /** Rime on a blade, and the snow on a stone (sRGB). */
 const FROST = [0.89, 0.93, 0.98];
 const shares = new Float32Array(BIOME_NAMES.length);
-const grass = newGrass();
+const grass = newGrass(), flowers = newBloom();
 
 /** Whether a column is as generation left it: its natural top cell is still there and nothing stands on it. */
-function untouched(columns: Columns, blocks: Uint8Array, ground: Uint8Array, x: number, z: number) {
+function untouched(columns: Columns, blocks: Uint8Array, ground: Uint8Array, x: number, z: number, boggy: boolean) {
   const top = columns.topY[(z + APRON) * SPAN + (x + APRON)];
-  return isGround(ground, voxelIndex(x, top, z)) && blocks[voxelIndex(x, top + 1, z)] === 0;
+  const over = blocks[voxelIndex(x, top + 1, z)];
+  // At a swamp's edge the smooth ground stands out of the water while its block is still under it.
+  return isGround(ground, voxelIndex(x, top, z)) && (over === 0 || (over === WATER && boggy));
 }
 /** Nearer than this to a cave's air the ground is not the land's but the smooth wall of the way in, metres: under a column's middle, where its
  *  blades stand, and under all of it, where what else grows there may. */
@@ -92,7 +95,7 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground, cave }: {
 }) {
   const n = CHUNK_SIZE * CHUNK_SIZE;
   const height = new Float32Array(n);
-  const shape = new Uint8Array(n * 4), tip = new Uint8Array(n * 4), root = new Uint8Array(n * 4), mat = new Uint8Array(n * 4), wild = new Uint8Array(n * 4);
+  const shape = new Uint8Array(n * 4), tip = new Uint8Array(n * 4), root = new Uint8Array(n * 4), mat = new Uint8Array(n * 4), wild = new Uint8Array(n * 4), bloom = new Uint8Array(n * 4);
   let any = false;
   const landAt = landBeforeMissions(noise2D);
   const biomes = BIOME_NAMES.length;
@@ -113,9 +116,11 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground, cave }: {
       const c = (z + APRON) * SPAN + (x + APRON);
       const { moisture, temperature } = climateAt(noise2D, wx, wz);
       biomeShares(temperature, moisture, noise2D(wx * 0.0011, wz * 0.0011), shares);
+      // A swamp has no beach: its earth goes down into the water, and its sedge with it.
+      const bog = columns.top[c] === DIRT ? shares[I.swamp] : 0;
       // The beach band is sand under any climate: marram stands on it, thinner toward the water.
       // So is all the sand of the pirate sea's islands and its cove, however high it lies.
-      const shore = columns.top[c] === SAND && seaKeepsWhole(noise2D, wx, wz, landAt) ? 1 : 1 - smoothstep(SEA_LEVEL + 1.8, SEA_LEVEL + 4.5, h);
+      const shore = columns.top[c] === SAND && seaKeepsWhole(noise2D, wx, wz, landAt) ? 1 : (1 - smoothstep(SEA_LEVEL + 1.8, SEA_LEVEL + 4.5, h)) * (1 - bog);
       const g = driftGrass(blendGrass(shares, shore, grass), noise2D, wx, wz);
       tip[o + 3] = byte(g.dry);
       root[o + 3] = byte(g.clump);
@@ -124,6 +129,8 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground, cave }: {
       // Blades stand in over a path's edge, thinning as the ground wears bare (world/groundLook.ts lays its earth from about here).
       const stand = clear0 * (1 - smoothstep(0.4, 0.85, trail));
       groundMix(columns, x, z, mix4);
+      // Its earth lies bare along the water only, and under moss and sedge above it.
+      mix4[3] *= 1 - 0.8 * Math.min(1, bog * 1.6) * smoothstep(SEA_LEVEL + 0.2, SEA_LEVEL + 1.1, h);
       // Snow thins into the grass over several metres where the climate turns, not where the grid does.
       const cold = 1 - smoothstep(0.24, 0.36, temperature);
       if (columns.top[c] === 5 ? temperature < 0.3 : columns.top[c] === 1) mix4[0] = Math.max(mix4[0] * 0.5, cold);
@@ -144,9 +151,15 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground, cave }: {
       site.ny[i] = ny;
       site.clear[i] = clear;
       site.dry[i] = g.dry;
-      const stands = untouched(columns, blocks, ground, x, z), lip = fromCave(columns, cave, x, z);
+      const { share, rgb } = bloomAt(noise2D, shares, wx, wz, flowers), blooms = share * (1 - shore) * (1 - frost) * smoothstep(0.7, 0.86, ny);
+      for (let k = 0; k < 3; k++) {
+        const c = Math.pow(rgb[k], 1 / 2.2);
+        bloom[o + k] = byte(c);
+        root[o + k] = byte(root[o + k] / 255 + (c - root[o + k] / 255) * Math.min(1, blooms * 1.6) * stand);
+      }
+      const stands = untouched(columns, blocks, ground, x, z, bog > 0.5), lip = fromCave(columns, cave, x, z);
       site.whole[i] = stands && lip > LIP.all ? 1 : 0;
-      if (h < SEA_LEVEL + 0.9 || !stands || lip <= LIP.middle) continue;
+      if (h < SEA_LEVEL + 0.9 - Math.min(1, bog * 1.6) * 0.85 || !stands || lip <= LIP.middle) continue;
       const steep = 1 - smoothstep(0.55, 0.8, ny);
       // Blades set between a column that has sunk and one that has not would stand in the air: a lip is bare.
       if (ROUND.some(([dx, dz]) => sunk(columns, ground, x + dx, z + dz) > 0)) continue;
@@ -157,10 +170,11 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground, cave }: {
       const density = g.density * (1 - 0.7 * frost) * stone * (1 - 0.85 * steep) * Math.min(1, stand * 1.6);
       shape[o + 2] = byte(tall / GRASS_MAX);
       shape[o + 3] = byte(density);
+      bloom[o + 3] = byte(blooms * Math.min(1, stand * 1.6));
       if (density > 0) any = true;
     }
   }
-  return { height, shape, tip, root, mat, wild, any, site };
+  return { height, shape, tip, root, mat, wild, bloom, any, site };
 }
 
 /** A chunk's tile with what the worker places by, and as the page holds it. */

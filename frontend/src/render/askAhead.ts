@@ -81,8 +81,9 @@ export function handOut(device: object, canvas: string) {
   return { ahead, told, over };
 }
 
-/** How many of what comes after the first picture are built at once, beside what the frames ask for themselves (render/stagedDraws.ts COMPILING). */
-const AFTER = 2;
+/** How many of what comes after the first picture are built at once, beside what the frames ask for themselves (render/stagedDraws.ts COMPILING): two cores
+ *  are left for the film that plays meanwhile. */
+const AFTER = Math.max(2, Math.min(6, (globalThis.navigator?.hardwareConcurrency ?? 4) - 2));
 /** Milliseconds after which nobody comes for them any more. */
 const KEPT = 60_000;
 

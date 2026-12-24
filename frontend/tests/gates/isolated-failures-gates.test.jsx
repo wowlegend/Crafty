@@ -7,6 +7,7 @@ import { useBossSystem } from '../../src/dragon/encounter.ts';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { GameMethods } from '../../src/GameMethods.js';
 import { blightHeartSite } from '../../src/world/blightHeart.js';
+import { woundDragon } from '../_support/woundDragon.js';
 import { bossTierStats } from '../../src/game/bossTier.js';
 import { ISOLATED_PREFIX, isolatedFailureTracker } from '../e2e/_isolatedFailures.js';
 
@@ -167,7 +168,7 @@ describe('the real boss hook reports its isolated effects when they throw', () =
       rerender({ lvl: 10 });
       const arrival = { active: result.current.bossActive, tier: useGameStore.getState().bossTier, lines: lines() };
       errorSpy.mockClear();
-      act(() => useGameStore.getState().damageBoss(1e6));
+      act(() => woundDragon(useGameStore.getState().damageBoss, bossTierStats(0).health + 1));
       rerender({ lvl: 10 });
       return { arrival, kill: { lines: lines(), tier: useGameStore.getState().bossTier } };
     } finally {

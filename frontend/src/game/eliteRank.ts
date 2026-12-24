@@ -3,9 +3,11 @@
 // monsters and the lords that lead them. Health and damage stack on the zone tier's;
 // XP does not scale with tier, because loot already does, so only the rank multiplies it. Coins follow XP (game/killCoins.ts)
 // unless the rank names its own share: a blood moon should pay about three crates in coins and not a level.
-export type EliteRank = 'ember' | 'captain' | 'blood' | 'bloodlord';
+export type EliteRank = 'ember' | 'captain' | 'blood' | 'bloodlord' | 'marked';
 export const ELITE_RANKS: Readonly<Record<EliteRank, Readonly<{ hp: number; damage: number; xp: number; coins?: number }>>> = Object.freeze({
   ember: Object.freeze({ hp: 1.6, damage: 1.15, xp: 2 }),
+  // One with a mark (game/traits.ts): rare, and worth the trouble.
+  marked: Object.freeze({ hp: 2.3, damage: 1.2, xp: 4, coins: 8 }),
   captain: Object.freeze({ hp: 2.4, damage: 1.25, xp: 3 }),
   blood: Object.freeze({ hp: 1.7, damage: 1.3, xp: 3, coins: 2.5 }),
   bloodlord: Object.freeze({ hp: 3.2, damage: 1.5, xp: 8, coins: 4 }),

@@ -21,7 +21,8 @@ describe('the pieces an axe makes of a grown tree', () => {
       expect(heights(top)[0], 'what hung under the cut goes with the tree').toBeLessThanOrEqual(Math.max(heights(whole)[0], cut));
       expect(heights(top, true)[0]).toBeGreaterThan(cut - girth * 0.7);
       expect(heights(top)[1]).toBeCloseTo(heights(whole)[1], 3);
-      expect(heights(log)[1] - heights(log)[0], `${kind} ${v}: a log is longer than it is thick`).toBeGreaterThan(LOG_LENGTH(girth) * 0.95);
+      if (kind !== 'stool') // a low mushroom is all cap, and has no log in it
+        expect(heights(log)[1] - heights(log)[0], `${kind} ${v}: a log is longer than it is thick`).toBeGreaterThan(LOG_LENGTH(girth) * 0.95);
       const wide = (g: Grown) => g.index.reduce((most, i) => Math.max(most, Math.hypot(g.place[i * 5], g.place[i * 5 + 2])), 0);
       expect(wide(log), `${kind} ${v}: a log is its trunk alone, upright`).toBeLessThan(girth * 2.6);
       // The cut is closed: every edge of bark along it is an edge of the wood too.
@@ -43,7 +44,7 @@ describe('the pieces an axe makes of a grown tree', () => {
 describe('a tree on its way down', () => {
   const grown = growTree('oak', 0, 2), around = { ground: (x: number) => x * 0.2, crack: vi.fn(), land: vi.fn(), shed: vi.fn(), taker: () => ({ x: -2, y: 1, z: 0 }), taken: vi.fn() };
   const scene = new Set<THREE.Mesh>();
-  const felling = createFelling({ grownOf: () => [grown], one: (g) => Object.assign(new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(g.place.slice(0, 9), 3))), { share: () => {} }), add: (m) => scene.add(m), remove: (m) => scene.delete(m), around });
+  const felling = createFelling({ grownOf: () => grown, one: (g) => Object.assign(new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(g.place.slice(0, 9), 3))), { share: () => {} }), add: (m) => scene.add(m), remove: (m) => scene.delete(m), around });
   const tree = { x: 0, y: 0, z: 0, kind: TREE_KIND.oak, seed: 0.42, source: 'player' as const };
   const tipped = () => { const [m] = scene; return new THREE.Vector3(0, 1, 0).transformDirection(m.matrix); };
 
@@ -71,11 +72,11 @@ describe('a tree on its way down', () => {
 
   it('a shape that comes late still lands, and a held clock asks for nothing', () => {
     around.land.mockClear();
-    let here: readonly Grown[] | null = null;
+    let here: Grown | null = null;
     const late = createFelling({ grownOf: () => here, one: () => Object.assign(new THREE.Mesh(), { share: () => {} }), add: () => {}, remove: () => {}, around });
     late.fell(tree, 1, 0);
     for (let i = 0; i < 20; i++) late.step(1 / 60);
-    here = [grown];
+    here = grown;
     expect(late.step(1 / 60)).toBe(true);
     expect(late.step(0), 'the sun need not draw a tree that hangs still').toBe(false);
     for (let i = 0; i < 60 * 4; i++) late.step(1 / 60);

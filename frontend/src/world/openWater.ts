@@ -9,14 +9,14 @@ import { useGameStore } from '../store/useGameStore.jsx';
 const ASK_M = 12;
 
 /**
- * The height of the drawn water in the column at (x, z), or null for none. `y` is the body's middle, and `roof(up)` whether
- * anything solid stands within `up` metres over it: a tunnel under the sea and a sealed room on its bed are dry. Looked for
- * only up to the sea's level, so ice laid on it (arms/iceWalk.ts) does not dry out the diver below.
+ * Whether the column at (x, z) holds water for a body whose middle is at `y`. `roof(up)` says whether anything solid stands within `up` metres over it: a
+ * tunnel under the sea and a sealed room on its bed are dry. Looked for only up to the sea's level, so ice laid on it (arms/iceWalk.ts) does not dry out the
+ * diver below.
  */
-export function openWaterFace(x: number, y: number, z: number, roof: (up: number) => boolean): number | null {
-  if (y > SEA_LEVEL + ASK_M || !surfaceBlockUnderfoot(x, z).isWater) return null;
-  return y < SEA_LEVEL && roof(SEA_LEVEL - y) ? null : seaFaceAt(x, z);
-}
+export const openWaterHere = (x: number, y: number, z: number, roof: (up: number) => boolean) =>
+  y <= SEA_LEVEL + ASK_M && surfaceBlockUnderfoot(x, z).isWater && !(y < SEA_LEVEL && roof(SEA_LEVEL - y));
+/** The height of the drawn water there, or null for none. */
+export const openWaterFace = (x: number, y: number, z: number, roof: (up: number) => boolean): number | null => (openWaterHere(x, y, z, roof) ? seaFaceAt(x, z) : null);
 
 const TOLD_KEY = 'crafty_swim_told';
 /** A player's first swim in open water says how to dive, which nothing else in the game shows. */

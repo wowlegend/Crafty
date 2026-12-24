@@ -36,3 +36,10 @@ it('and leaves a scene that stands as it is', async () => {
   expect(state.getState().qualityTier).toBe('low');
   expect(answers).toEqual([60]);
 });
+
+it('goes on with the guess when the test itself is lost on the way: the page would open itself again for it, and end at the error screen', async () => {
+  vi.doMock('../../src/render/deviceTest.ts', () => { throw new Error('Failed to fetch dynamically imported module'); });
+  const state = await visit();
+  await vi.advanceTimersByTimeAsync(3000);
+  expect(state.getState().qualityTier).toBe('low');
+});

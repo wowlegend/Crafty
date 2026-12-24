@@ -45,7 +45,8 @@ import { usePixelBudgetDpr, upscaledDpr } from './render/pixelBudget.js';
 import { leftTier } from './render/deviceTier.ts';
 import { createGovernor, governorDecline, governorEases, governorIncline, governorSamples, governorWarm, renderDistanceFor, settledAfter } from './render/tierGovernor.js';
 import { quietFor } from './utils/turns.ts';
-import { fetchAhead } from './render/fetchAhead.ts';
+import { useOwnHero } from './game/heroes.ts';
+import { fetchAhead, heroAhead } from './render/fetchAhead.ts';
 import { DRAGON_MODEL_URL } from './dragon/model.ts';
 import { registerTestHook } from './devtest/testBridge.ts';
 import { holdLean } from './devtest/leanScene.ts';
@@ -119,8 +120,12 @@ export const GameScene = React.memo(function GameSceneRender({
   bossTier,
   showStats
 }: SceneProps) {
-  // The opening film waits for its dragon (night/opening.ts).
-  useEffect(() => { const { hearthLit, opened } = useGameStore.getState(); fetchAhead(hearthLit === false && !opened && !isRecorded() ? [DRAGON_MODEL_URL] : []); }, []);
+  // The opening film waits for its dragon (night/opening.ts), and the recorded one ends at the player's own hero.
+  useEffect(() => {
+    const { hearthLit, opened } = useGameStore.getState(), films = hearthLit === false && !opened, played = isRecorded();
+    fetchAhead(films && !played ? [DRAGON_MODEL_URL] : []);
+    if (films && played) heroAhead(useOwnHero.getState().hero);
+  }, []);
   const canvasRef = useRef<HTMLCanvasElement>(null); // the canvas (set in onCreated) — the element we pointer-lock
   const withFriends = useGameStore((s) => s.withFriends);
   const qualityTier = useGameStore((s) => s.qualityTier);
@@ -139,7 +144,7 @@ export const GameScene = React.memo(function GameSceneRender({
   const [finePointer] = useState(() => !readDeviceSignals().coarsePointer);
   const focused = useWindowFocused({ finePointer });
   // A player who asked for friends keeps the full rate there: a friend can come in, or be in, while they look at another window.
-  const pace = paceFor({ frameCap, titleCovering, titleIdle, filmCovering, panelCovering, unfocused: !focused && !withFriends });
+  const pace = paceFor({ frameCap, titleCovering, titleIdle, filmCovering, worldDrawn: drawn, panelCovering, unfocused: !focused && !withFriends });
   // The PLAYER's frame cap in force, for the Show Stats readout (render/FrameStats.jsx): the setting.
   // Not `pace.loop`: behind the title, a panel or an unfocused window that is the reduced pace,
   // which the readout's own drawn-frame count already shows, and the cap line names the setting that play will run at.

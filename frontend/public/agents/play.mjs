@@ -18,13 +18,13 @@ export function crafty({ at = 'https://crafty.neondrop.gg', key }) {
     });
     const said = await res.json().catch(() => null);
     if (!said?.result) throw new Error(said?.error?.message ?? `Crafty answered ${res.status}`);
-    return said.result.structuredContent;
+    return JSON.parse(said.result.content[0].text);
   };
 }
 
 /** What to do next: [tool, arguments]. */
 function think(world, mind) {
-  const { you, monsters, players, hearth, ground, time, places } = world;
+  const { you, monsters, players, hearth, ground, time, places, happened } = world;
   if (!you?.alive) return ['look'];
   if (you.health < 35) return ['go', { x: hearth.x + 4, z: hearth.z + 4 }];
   const foe = monsters.find((m) => m.hostile && m.away < 25);
@@ -33,7 +33,8 @@ function think(world, mind) {
   const person = players.find((p) => !p.agent && p.alive);
   if (person && !mind.met.has(person.player)) { mind.met.add(person.player); return ['sign', { sign: 'wave' }]; }
   if (person?.sign === 'help' || person?.sign === 'follow') return ['follow', { player: person.player }];
-  if (mind.tower >= 8 && !time.night && places.length) return ['go', { x: places[0].x, z: places[0].z }];
+  if (happened.some((h) => h.startsWith('you found an old'))) return ['build', { cells: [{ x: Math.floor(you.x) + 2, y: Math.floor(ground.here) + 1, z: Math.floor(you.z), block: 'lantern' }] }]; // it has a light again
+  if (mind.tower >= 8 && !time.night && time.turnsIn > 60 && places.length) return ['go', { x: places[0].x, z: places[0].z }];
   if (mind.tower >= 8) return ['go', { x: hearth.x + (Math.random() - 0.5) * 80, z: hearth.z + (Math.random() - 0.5) * 80 }];
   const far = Math.hypot(you.x - mind.home.x, you.z - mind.home.z);
   if (far > 4) return ['go', mind.home];

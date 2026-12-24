@@ -98,7 +98,6 @@ function Body({ run }: RunProps) {
     }
     for (let i = 0; i < BARNACLES.length; i++) giant.barnacle(i, f && !f.buds[i] ? 'vent' : run.swell[i] ? 'open' : 'shut');
     giant.tier(run.tier());
-    giant.sky(skyFrameRef.current);
     // Asleep in peace it is mended whole; woken for a rematch, only as far as this fight has got.
     giant.gold.run(f ? f.crystal : r.done ? ALL_CRYSTALS : broken, worldDelta(delta));
     giant.gold.light(skyFrameRef.current, camera.position.distanceTo(root.position), t);

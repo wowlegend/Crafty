@@ -65,7 +65,7 @@ const cellOf = (key: unknown) => {
  *  the game reads without looking are here. */
 const SHAPES: { [K in keyof SharedState]?: (v: Record<string, unknown>) => boolean } = {
   siege: (v) => isInt(v.night) && Array.isArray(v.bearings) && Array.isArray(v.halfAngles) && Array.isArray(v.members),
-  shrineHold: (v) => typeof v.key === 'string' && isNumber(v.x) && isNumber(v.z) && isNumber(v.startedAt) && isNumber(v.durationMs),
+  shrineHold: (v) => typeof v.key === 'string' && isNumber(v.x) && isNumber(v.z) && isNumber(v.startedAt) && isInt(v.wave) && isInt(v.left),
   dawnRush: (v) => isInt(v.night) && isNumber(v.startedAt),
   duel: isDuel,
 };
@@ -113,8 +113,10 @@ interface Deps {
   hands?: Hands;
   /** The world is open to strangers. */
   open?: boolean;
+  /** So many blocks that this player put there stand. */
+  built?: ((n: number) => void) | undefined;
 }
-export function createWorldSync({ host, send, friends, mends, stands, hands, open = false }: Deps) {
+export function createWorldSync({ host, send, friends, mends, stands, hands, open = false, built }: Deps) {
   const store = useGameStore;
   let blocks = store.getState().worldBlocks;
   let chests = store.getState().chests;
@@ -382,10 +384,11 @@ export function createWorldSync({ host, send, friends, mends, stands, hands, ope
     cells(from, { c, b, x }) {
       const cells = readCells(c);
       if (b === self()) {
-        const back: TakeId[] = [], gone = new Set(Array.isArray(x) ? x : []);
-        const picked = cells.some(([k]) => owedCells.get(k)?.[0].v === 0), no = cells.filter(([k, v]) => heardOf(k, v, gone.has(k), back)).length;
+        const back: TakeId[] = [], gone = new Set(Array.isArray(x) ? x : []), asked = cells.map(([k]) => owedCells.get(k)?.[0].v);
+        const own = cells.filter(([k, v], i) => v && v === asked[i] && !gone.has(k)).length, no = cells.filter(([k, v]) => heardOf(k, v, gone.has(k), back)).length;
+        if (own) built?.(own);
         if (back.length) undo(back);
-        if (no && open) { notifyDenied('went-back'); if (picked) pickRefused(); } // with friends it is that one was quicker, which is there to see
+        if (no && open) { notifyDenied('went-back'); if (asked.includes(0)) pickRefused(); } // with friends it is that one was quicker, which is there to see
       }
       write(cells.filter(([k]) => !owedCells.has(k)));
     },

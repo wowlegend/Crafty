@@ -16,39 +16,56 @@ export interface TreePainter {
   meshes: [stand: PiecedMesh, cast: PiecedMesh];
   /** One tree by itself, in a mesh of its own that may be turned. */
   one(grown: Grown, tree: Pick<Tree, 'data'>): THREE.Mesh;
-  /** The forest's draws for this frame; `grownOf(shape)` its three levels, or null while they grow, and after them the near two without their leaves, for the
-   *  draws that are `leafy`: theirs are drawn as leaves (render/sward). True when a new shape casts. */
-  all(draws: readonly Draw[], grownOf: (shape: string) => readonly Grown[] | null | undefined, leafy?: (d: Draw) => boolean): boolean;
+  /** The forest's draws for this frame, each from the level `levelOf` says; until that has grown another of its shape stands for it. True when a new shape casts. */
+  all(draws: readonly Draw[], take: Take, levelOf?: (d: Draw) => number): boolean;
   dispose(): void;
 }
+/** Hands over a level of a shape for good, once: the pool keeps it. Null while there is none, and then it is asked for if `ask` says so. */
+export type Take = (shape: string, level: number, ask: boolean) => Grown | null | undefined;
+/** What stands for each level while it grows, the likest first. */
+const OTHERS = [[1, 2], [2, 0], [1, 0]] as const;
 export function treePainter(layers: FoliageTextures, make: MakeMaterials = makeMaterials): TreePainter {
   const { body, shadow } = make(layers);
   const pool = new PiecePool(
     [{ of: Float32Array, stride: 5, parts: [['position', 3, 0], ['uv', 2, 3]] }, { of: Uint8Array, stride: 16, parts: ['facing', 'tint', 'sway', 'skin'].map((name, i) => [name, 4, i * 4] as [string, number, number]) }],
     { stride: INSTANCE_FLOATS, parts: ['treeAt', 'treeTurn', 'treeLook'].map((name, i) => [name, 4, i * 4] as [string, number, number]) },
+    // What stands round the Hearth, with the great trees and the ruins in sight of it. A walk of a kilometre brings it to 200,000 and 540,000.
+    { vertices: 120_000, indices: 320_000, placed: 512 },
   );
   const stand = pool.mesh(body), cast = pool.mesh(shadow);
   stand.name = 'trees'; cast.name = 'tree-shadows';
   stand.receiveShadow = true; cast.castShadow = true;
   cast.castsOnly = true;
   const shapes = new Map<string, Shape>(); // `${shape}-${level}` -> where it lies in the pool
+  let fresh = false;
+  function lies(name: string, level: number, take: Take, ask: boolean) {
+    const key = `${name}-${level}`, known = shapes.get(key), grown = known ? null : take(name, level, ask);
+    if (!grown) return known;
+    const shape = pool.add([grown.place, grown.look], grown.index);
+    shapes.set(key, shape);
+    fresh = true;
+    return shape;
+  }
   return {
     uniforms: body.uniforms,
     meshes: [stand, cast],
     one(grown, tree) {
-      const g = new THREE.InstancedBufferGeometry(), place = new THREE.InterleavedBuffer(grown.place, 5), look = new THREE.InterleavedBuffer(grown.look, 16);
+      const g = new THREE.InstancedBufferGeometry(), place = new THREE.InterleavedBuffer(grown.place, 5), look = new THREE.InterleavedBuffer(grown.look, 16), own = new THREE.InstancedInterleavedBuffer(Float32Array.from(tree.data), INSTANCE_FLOATS);
       g.setAttribute('position', new THREE.InterleavedBufferAttribute(place, 3, 0)); g.setAttribute('uv', new THREE.InterleavedBufferAttribute(place, 2, 3));
       ['facing', 'tint', 'sway', 'skin'].forEach((name, i) => g.setAttribute(name, new THREE.InterleavedBufferAttribute(look, 4, i * 4, true)));
-      ['treeAt', 'treeTurn', 'treeLook'].forEach((name, i) => g.setAttribute(name, new THREE.InstancedBufferAttribute(Float32Array.from(tree.data.slice(i * 4, i * 4 + 4)), 4)));
+      ['treeAt', 'treeTurn', 'treeLook'].forEach((name, i) => g.setAttribute(name, new THREE.InterleavedBufferAttribute(own, 4, i * 4)));
       g.setIndex(new THREE.BufferAttribute(grown.index, 1));
       g.instanceCount = 1;
-      const own = g.getAttribute('treeLook') as THREE.InstancedBufferAttribute;
-      const mesh = Object.assign(new THREE.Mesh(g, body), { share(share: number) { own.array[3] = share; own.needsUpdate = true; } });
-      mesh.castShadow = mesh.receiveShadow = true;
-      return mesh;
+      // Laid out as the pool is, and its shadow cast by a mesh of its own as the forest's is, so that it is drawn by the programs the forest already has: with
+      // others, the first tree a player felled was gone from over its stump until the browser had built them.
+      const mesh = Object.assign(new THREE.Mesh(g, body), { share(share: number) { own.array[INSTANCE_FLOATS - 1] = share; own.needsUpdate = true; } });
+      const its = Object.assign(new THREE.Mesh(g, shadow), { name: 'felled-shadow', castsOnly: true, castShadow: true, matrixAutoUpdate: false, frustumCulled: false });
+      mesh.receiveShadow = true;
+      return mesh.add(its);
     },
-    all(draws, grownOf, leafy = () => false) {
-      let n = 0, fresh = false;
+    all(draws, take, levelOf = (d) => d.level) {
+      let n = 0;
+      fresh = false;
       stand.pieces.count = cast.pieces.count = 0;
       for (const d of draws) n += d.count;
       pool.roomFor(n);
@@ -57,14 +74,8 @@ export function treePainter(layers: FoliageTextures, make: MakeMaterials = makeM
       // The near trees first: what they hide is not shaded.
       for (let level = 0; level < 3; level++) for (const d of draws) {
         if (d.level !== level || d.count === 0) continue;
-        const which = level < 2 && !d.shadow && leafy(d) ? level + 3 : level, key = `${d.shape}-${which}`;
-        let shape = shapes.get(key);
-        if (!shape) {
-          const grown = grownOf(d.shape)?.[which];
-          if (!grown) continue;
-          shapes.set(key, shape = pool.add([grown.place, grown.look], grown.index));
-          fresh = true;
-        }
+        const shape = lies(d.shape, levelOf(d), take, true) ?? lies(d.shape, OTHERS[level]![0], take, false) ?? lies(d.shape, OTHERS[level]![1], take, false);
+        if (!shape) continue;
         for (let i = 0; i < d.count; i++) {
           const o = (at + i) * INSTANCE_FLOATS, from = d.trees[i].data;
           for (let k = 0; k < INSTANCE_FLOATS - 1; k++) a[o + k] = from[k];

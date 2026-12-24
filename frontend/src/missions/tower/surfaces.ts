@@ -3,7 +3,6 @@
 // everywhere; `tile` is how many metres it covers. Colours are set here and nowhere else in the tower.
 import * as THREE from 'three';
 import { clamp01 } from './shapes.ts';
-import { mirrorAgain } from '../../render/graphicsBack.ts';
 
 const files = import.meta.glob<string>('./textures/*.webp', { query: '?url', import: 'default', eager: true });
 
@@ -58,7 +57,7 @@ export function surroundings(): THREE.DataTexture {
   const t = new THREE.DataTexture(data, w, h);
   t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace;
   t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
-  around = mirrorAgain(t);
+  around = t;
   return t;
 }
 

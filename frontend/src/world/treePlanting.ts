@@ -22,7 +22,7 @@ const smooth = (a: number, b: number, v: number) => { const t = clamp01((v - a) 
 /** No flora grows denser: the cheap first cut of the column hash. */
 export const DENSEST = 0.075;
 /** Trees keep this far apart, metres, trunk to trunk. */
-const ROOM: Readonly<{ great: number } & Partial<Record<TreeKind, number>>> = { great: 18, jungle: 4, acacia: 7, willow: 5 };
+const ROOM: Readonly<{ great: number } & Partial<Record<TreeKind, number>>> = { great: 18, jungle: 4, acacia: 7, willow: 5, bigcap: 7 };
 export const ROOM_MOST = 3;
 /** Rise over the four metres round a trunk that nothing grows on. */
 const STEEP = 3.4;
@@ -66,7 +66,7 @@ const WOODS: Readonly<Partial<Record<Flora, Wood>> & Record<'swamp' | 'snow' | '
     kind: (r, w) => (edge(w, -0.5, -0.2) && r < 0.4 ? 'palm' : pick(r, 0.56, 'jungle', 0.72, 'palm', 0.86, 'oak', 1, 'sapling')),
   },
   savanna: { density: (w) => 0.003 + 0.009 * smooth(-0.1, 0.5, w), kind: (r) => pick(r, 0.9, 'acacia', 0.97, 'sapling', 1, 'snag') },
-  swamp: { density: (w) => 0.008 + 0.028 * smooth(-0.4, 0.3, w), kind: (r) => pick(r, 0.7, 'willow', 0.86, 'snag', 1, 'sapling') },
+  swamp: { density: (w) => 0.008 + 0.028 * smooth(-0.4, 0.3, w), kind: (r) => pick(r, 0.34, 'willow', 0.42, 'snag', 0.74, 'bigcap', 1, 'stool') },
   snow: { density: (w) => 0.003 + 0.045 * smooth(-0.25, 0.35, w), kind: (r) => pick(r, 0.965, 'snowpine', 1, 'snag') },
   shore: { density: (w) => 0.003 + 0.022 * smooth(-0.1, 0.4, w), kind: () => 'palm' },
 };
@@ -111,8 +111,17 @@ function greatSite(noise2D: Noise, wx: number, wz: number): Flat | null {
   return { x, z };
 }
 
+const squares = new WeakMap<Noise, Map<number, Flat | null>>(); // of each world: the view asks for the sixty round it with every chunk that comes
 /** The column of the great tree of square (gx, gz), or null where that square has none. */
 export function greatTree(noise2D: Noise, hash: ColumnHash, gx: number, gz: number): Flat | null {
+  let found = squares.get(noise2D);
+  if (!found) squares.set(noise2D, found = new Map());
+  const key = (gx + 0x8000) * 0x10000 + gz + 0x8000;
+  let t = found.get(key);
+  if (t === undefined) found.set(key, t = findGreat(noise2D, hash, gx, gz));
+  return t;
+}
+function findGreat(noise2D: Noise, hash: ColumnHash, gx: number, gz: number): Flat | null {
   if (hash(gx, gz, 90) > GREAT_SHARE) return null;
   for (let i = 0; i < 6; i++) {
     const at = (g: number, salt: number) => g * GREAT_CELL + 24 + hash(gx, gz, salt + i * 2) * (GREAT_CELL - 48);
@@ -170,7 +179,8 @@ export function plantChunk({ noise2D, hash, cx, cz, surfaceAt }: {
     const h = hash(x, z, 1);
     if (h >= DENSEST) continue;
     const { y, block } = surfaceAt(x, z);
-    if (y <= SEA_LEVEL || (block !== GRASS && block !== SNOW && block !== DIRT && block !== SAND)) continue;
+    // A swamp's trees stand in the shallows too.
+    if (y <= (block === DIRT ? SEA_LEVEL - 2 : SEA_LEVEL) || (block !== GRASS && block !== SNOW && block !== DIRT && block !== SAND)) continue;
     if (greats.some((g) => Math.hypot(g.x - x, g.z - z) < ROOM.great)) continue;
     const s = columnSurface(noise2D, x, z);
     if (aboveTreeLine(y, s.n)) continue; // nothing grows above the tree line (world/columnSurface.ts)
@@ -178,7 +188,8 @@ export function plantChunk({ noise2D, hash, cx, cz, surfaceAt }: {
     if (!wood) continue;
     const w = woodland(noise2D, x, z);
     if (h >= wood.density(w)) continue;
-    const kind = wood.kind(hash(x, z, 7), w, noise2D(x * 0.0085 + 77.1, z * 0.0085 + 12.4));
+    let kind = wood.kind(hash(x, z, 7), w, noise2D(x * 0.0085 + 77.1, z * 0.0085 + 12.4));
+    if (kind === 'stool' && y <= SEA_LEVEL + 1) kind = 'bigcap'; // a low one would lie under water: there stands a tall one
     // Of two too close together, the one with the lower draw stands: each column decides alone, so chunks agree.
     const room = ROOM[kind] ?? ROOM_MOST;
     if (crowded(hash, x, z, h, room)) continue;
@@ -198,9 +209,9 @@ export function crowded(hash: ColumnHash, x: number, z: number, h: number, room:
 
 // THE CELLS a tree is in the world's blocks: a trunk to walk into and to fell, and a knot of leaves at its head. The
 // drawn crown (render/trees/growTree.js) is far wider and is passed through, as leaves are.
-const TRUNK = { oak: [4, 3], birch: [6, 3], maple: [4, 2], pine: [6, 4], snowpine: [6, 4], jungle: [9, 4], acacia: [4, 2], willow: [4, 2], palm: [6, 3], snag: [4, 2], sapling: [2, 2], great: [15, 1] } as const satisfies Record<PlantedKind, readonly [least: number, span: number]>;
+const TRUNK = { oak: [4, 3], birch: [6, 3], maple: [4, 2], pine: [6, 4], snowpine: [6, 4], jungle: [9, 4], acacia: [4, 2], willow: [4, 2], palm: [6, 3], snag: [4, 2], sapling: [2, 2], bigcap: [4, 1], stool: [1, 1], great: [15, 1] } as const satisfies Record<PlantedKind, readonly [least: number, span: number]>;
 export type TreeKind = keyof typeof TRUNK;
-const HEAD: Readonly<Record<TreeKind, readonly [reach: number, layers: number]>> = { oak: [1, 3], birch: [1, 2], maple: [2, 1], pine: [1, 3], snowpine: [1, 3], jungle: [2, 2], acacia: [2, 1], willow: [2, 2], palm: [1, 1], snag: [0, 0], sapling: [1, 1], great: [0, 0] };
+const HEAD: Readonly<Record<TreeKind, readonly [reach: number, layers: number]>> = { oak: [1, 3], birch: [1, 2], maple: [2, 1], pine: [1, 3], snowpine: [1, 3], jungle: [2, 2], acacia: [2, 1], willow: [2, 2], palm: [1, 1], snag: [0, 0], sapling: [1, 1], bigcap: [0, 0], stool: [0, 0], great: [0, 0] };
 
 type Offset = [dx: number, dy: number, dz: number];
 /** The cells of a tree of `kind`, offsets from the cell its trunk stands on. */

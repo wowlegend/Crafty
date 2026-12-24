@@ -6,6 +6,8 @@
 //
 // Friends' browsers talk only to the host's, which keeps a record of every mob it does not run (`known`) and passes each
 // friend the ones near them. A record becomes a drawn mob when it is near this browser's player.
+import { isAffix, isTrait } from '../game/traits.ts';
+import { BALANCE, holdGreat } from '../game/greatOnes.ts';
 import { isPlayerSource } from '../combat/damageSource.ts';
 import { isHostile } from '../combat/targeting.ts';
 import { isMighty } from '../powers/elements.ts';
@@ -58,6 +60,9 @@ const AGAIN_MS = 100;
 /** To a server that leads the world, which counts every word, what is said of blows goes together, this often and so many at once. */
 const TOGETHER_MS = 100, MOST_TOGETHER = 120;
 const REACH_M = 90;
+/** In a world of strangers nobody strikes from farther than this, and their blows together do no more in a second than so many of their light ones, eight seconds of
+ *  which are saved up for one that takes a whole wave: a page may say what it likes of itself and of what it did. */
+const STRANGER_M = 40, BLOWS_WORTH = 12, WORTH_S = 8;
 /** The furthest a stranger binds a monster from: the snare's own reach (player/snare.ts), and what a slow line leaves them behind. */
 const SNARED_M = 20;
 /** The furthest a friend's blow throws a mob, metres. */
@@ -88,10 +93,10 @@ const isFlag: Check = (v) => typeof v === 'boolean';
 const isTime: Check = (v) => typeof v === 'number' && v >= 0 && v < 1e12;
 const between = (lo: number, hi: number): Check => (v) => typeof v === 'number' && v >= lo && v <= hi;
 const FACTS: { [K in keyof Mob]?: Check } = {
-  passive: isFlag, natural: isFlag, calmed: isFlag, routed: isFlag, elite: (v) => typeof v === 'string' && Object.hasOwn(ELITE_RANKS, v), legMode: isText, baseType: isText,
+  trait: (v) => v === null || isTrait(v), affix: isAffix, passive: isFlag, natural: isFlag, calmed: isFlag, routed: isFlag, elite: (v) => typeof v === 'string' && Object.hasOwn(ELITE_RANKS, v), legMode: isText, baseType: isText,
   siegeRole: isText, holdKey: isText, siegeWave: between(0, 100), hunts: isFlag, marchX: isAlong, marchZ: isAlong,
   maxHealth: between(1, 60000), speed: between(0, 20), damage: between(0, 500),
-  nameKey: isLine, warden: isFlag, keeper: isFlag, again: between(0, 1000), crusted: isFlag, warnAt: isTime, waveAt: isTime, waveX: isAlong, waveZ: isAlong, missionRung: isTime,
+  nameKey: isLine, great: isText, warden: isFlag, keeper: isFlag, again: between(0, 1000), crusted: isFlag, warnAt: isTime, waveAt: isTime, waveX: isAlong, waveZ: isAlong, missionRung: isTime,
 };
 /** The leader's directors write these on whichever copy they hold, so the leader's word on them goes to the mob's runner. Any other
  *  is its runner's to write. */
@@ -99,7 +104,7 @@ const LED: readonly string[] = ['siegeRole', 'siegeWave', 'hunts', 'holdKey', 'm
 const isLed = (k: string) => LED.includes(k);
 const isRunners = (k: string) => !isLed(k);
 /** What only the leader's own missions put on a mob: nobody else makes a guardian. */
-const isGuardians = (k: string) => k.startsWith('mission') || k === 'keeper' || k === 'warden' || k === 'crusted' || k === 'again' || k === 'nameKey';
+const isGuardians = (k: string) => k.startsWith('mission') || k === 'keeper' || k === 'warden' || k === 'crusted' || k === 'again' || k === 'nameKey' || k === 'great';
 /** Moments on the world's clock. Each browser's clock is its own, so these travel as the leader's. */
 const TIMES = ['warnAt', 'waveAt', 'missionRung'] as const satisfies (keyof Mob)[];
 const MARK = /^(quest|mission)[A-Za-z0-9]{0,24}$/;
@@ -219,9 +224,11 @@ interface Deps {
   mends: (id: PlayerId) => boolean;
   /** The world leads itself (src/open/): its server runs every mob, whoever is near, and no page makes, moves or takes one. */
   led?: boolean;
+  /** There, how hard somebody's light blow is by what their page tells of them. */
+  blowOf?: ((p: Pick<Player, 'level' | 'weapon'>) => number) | undefined;
 }
 
-export function createMobSync({ host, self, send, friends, everyone, mends, led = false }: Deps) {
+export function createMobSync({ host, self, send, friends, everyone, mends, led = false, blowOf = () => 100 }: Deps) {
   const ownerFor: typeof nearestOwner = led ? () => 0 : nearestOwner;
   const known = new Map<number, Known>();
   /** What each peer has been shown: the facts' text sent, by mob. */
@@ -484,6 +491,7 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
       if (m.windup > 0 && !wound) emit(EVENTS.windupStart, e.type, [m.x, m.y, m.z], e);
       if (m.stagger > 0 && now + m.stagger > (e.staggerUntil || 0) + 60) {
         e.staggerUntil = now + m.stagger;
+        if (e.great) e.downUntil = e.staggerUntil;
         e.windupUntil = 0;
         r.seenStagger = e.staggerUntil;
       }
@@ -491,6 +499,14 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
     }
   }
 
+  /** What is left of the harm that a stranger may do now. */
+  const harm = new Map<PlayerId, { left: number; at: number }>();
+  function held(from: PlayerId, d: number) {
+    const p = everyone().find((q) => q.id === from), now = performance.now(), a = blowOf(p ?? {}) * BLOWS_WORTH, was = harm.get(from);
+    const left = Math.min(a * WORTH_S, (was?.left ?? a * WORTH_S) + (was ? (now - was.at) / 1000 : 0) * a), took = Math.min(d, left);
+    harm.set(from, { left: left - took, at: now });
+    return took;
+  }
   const may = (from: PlayerId, of = budgets) => {
     let past = of.get(from);
     if (!past) of.set(from, (past = allowance(MAX_BLOWS_PER_S, () => mends(from))));
@@ -569,13 +585,15 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
       if (r) { if (r.owner !== from) send(r.owner, { t: 'hit', ...blow, b: from }); return; }
       const e = find(blow.id);
       if (!isMine(e) || !(e.health > 0)) return;
-      const { d, k, g, s, l } = blow;
+      const { k, g, s, l } = blow;
       const by = host ? from : isInt(msg.b) ? msg.b : 0;
       // The leader's missions stagger a guardian from wherever the leader is.
-      if (by && !near(by, e.position)) return;
+      if (by && !near(by, e.position, led ? STRANGER_M : REACH_M)) return;
+      const d = led && host ? held(from, Math.min(blow.d, e.health)) : blow.d;
       const now = worldNow();
-      if (s > 0) e.staggerUntil = Math.max(e.staggerUntil || 0, now + s);
-      if (blow.w) e.windupUntil = 0;
+      // A friend's parry throws a great one open for its moment, and no blow of theirs for longer (game/greatOnes.ts).
+      if (s > 0 && e.great) holdGreat(e, now + Math.min(s, BALANCE.opensMs)); else if (s > 0) e.staggerUntil = Math.max(e.staggerUntil || 0, now + s);
+      if (blow.w && !e.great) e.windupUntil = 0;
       if (blow.a) e.isAggro = true;
       if (l) {
         e.spellSlowMult = l[0];
@@ -823,7 +841,7 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
     },
     /** A message from player `from`; whether it was one of this file's. */
     on: (from: PlayerId, msg: { t: string }) => dispatch(handlers, from, msg),
-    left(id: PlayerId) { shown.delete(id); budgets.delete(id); told.delete(id); },
+    left(id: PlayerId) { shown.delete(id); budgets.delete(id); told.delete(id); harm.delete(id); },
     /** The world is one player's again: the host keeps the mobs near them, and the rest go. */
     stop() {
       for (const r of [...known.values()]) { if (host && drawn(r)) adopt(r); else forget(r.id); }

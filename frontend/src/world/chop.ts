@@ -7,7 +7,7 @@ import { useGameStore } from '../store/useGameStore.jsx';
 import { BLOCK_ID } from './blockIds.ts';
 import { chunkOf, CHUNK_SIZE } from './chunkLayout.ts';
 import { loadedTrees } from './loadedTrees.ts';
-import { BLOWS, STUMP, drawOf } from './treeCut.ts';
+import { BLOWS, STUMP, drawOf, isSolid, treeScale } from './treeCut.ts';
 import { TREE_KINDS, TREE_STRIDE, type TreeKind } from './treeKinds.ts';
 import { newTake, pay, recordTaken } from './handPay.ts';
 import type { FelledTree, ToLand } from './landMessages.ts';
@@ -30,6 +30,32 @@ export function treeAtCell(x: number, y: number, z: number, trees = loadedTrees.
     const away = Math.max(Math.abs(x + 0.5 - trees[i]), Math.abs(z + 0.5 - trees[i + 2])), girth = (kind === 'great' ? 2 : 0) + (stump ? 1 : 0);
     if (up < -1.6 || (stump ? up > 2.2 || away > girth : away > girth && (up < 1.4 || away > CROWN))) continue;
     if (away < best) { best = away; found = { x: trees[i], y: trees[i + 1], z: trees[i + 2], kind, seed: trees[i + 4], stump }; }
+  }
+  return found;
+}
+
+/** How wide a sapling is to an axe, metres, and how high, and its stump. */
+const SAPLING_M = 0.35, SAPLING_TALL = 2.2, SAPLING_CUT = 0.6;
+/** The nearest sapling, or what is left of one, that a ray from `from` along `way` (a unit vector) meets within `reach`, and how far off, or null. It
+ *  has no collider, since a body goes through it, so the axe finds it here, as the pick finds ore (caves/strike.ts). */
+export function saplingOnRay(from: Point, way: Point, reach: number, chunks: ReadonlyMap<string, Float32Array> = loadedTrees.chunks): { tree: Standing; toi: number } | null {
+  const flat = way.x * way.x + way.z * way.z;
+  if (flat < 1e-6) return null;
+  let toi = reach, found: { tree: Standing; toi: number } | null = null;
+  const x1 = from.x + way.x * reach, z1 = from.z + way.z * reach;
+  for (let cz = chunkOf(Math.min(from.z, z1) - 1); cz <= chunkOf(Math.max(from.z, z1) + 1); cz++) for (let cx = chunkOf(Math.min(from.x, x1) - 1); cx <= chunkOf(Math.max(from.x, x1) + 1); cx++) {
+    const trees = chunks.get(`${cx}_${cz}`);
+    for (let i = 0; trees && i < trees.length; i += TREE_STRIDE) {
+      const stump = trees[i + 3] >= STUMP, kind = TREE_KINDS[trees[i + 3] - (stump ? STUMP : 0)];
+      if (isSolid(kind)) continue;
+      const dx = trees[i] - from.x, dz = trees[i + 2] - from.z, near = (dx * way.x + dz * way.z) / flat; // where the ray passes its stem
+      const off = Math.hypot(dx - way.x * near, dz - way.z * near), wide = SAPLING_M;
+      if (off > wide) continue;
+      const at = Math.max(0, near - Math.sqrt((wide * wide - off * off) / flat)), y = from.y + way.y * at - trees[i + 1];
+      if (near < 0 || at >= toi || y < -0.2 || y > (stump ? SAPLING_CUT : SAPLING_TALL * treeScale(kind, trees[i + 4]))) continue;
+      toi = at;
+      found = { toi, tree: { x: trees[i], y: trees[i + 1], z: trees[i + 2], kind, seed: trees[i + 4], stump } };
+    }
   }
   return found;
 }

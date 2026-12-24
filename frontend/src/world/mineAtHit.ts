@@ -37,7 +37,7 @@ export function creditBrokenBlock(payload: Omit<BrokenBlock, 'color'>, playBreak
 }
 
 const NOTHING = { tree: null, thing: null };
-type Hit = Pick<BuildRayHit, 'hitPoint' | 'normal' | 'targetedX' | 'targetedY' | 'targetedZ' | 'targetCoords'> & { onGrown?: boolean; ore?: BuildRayHit['ore'] };
+type Hit = Pick<BuildRayHit, 'hitPoint' | 'normal' | 'targetedX' | 'targetedY' | 'targetedZ' | 'targetCoords'> & { onGrown?: boolean; ore?: BuildRayHit['ore']; sapling?: BuildRayHit['sapling'] };
 
 /**
  * Takes what the build ray met, by the worker's postMessage and its batched edit (world/cellEdits.ts). `playBreak` is the
@@ -54,7 +54,7 @@ export function mineAtHit(h: Hit | null, { post, editCells, playBreak }: { post(
     const ty = h.targetedY;
     const tz = h.targetedZ;
 
-    if (net.common?.(tx, tz, h.onGrown ? undefined : ty)) { notifyDenied('village'); return Promise.resolve(0); }
+    if (net.common?.(tx, tz, h.onGrown || h.sapling ? undefined : ty)) { notifyDenied('village'); return Promise.resolve(0); }
     // A mission's stone (missions/) never gives. A block the player put where its sand or its crust was is theirs to take.
     let ward = GameMethods.mission?.ward(tx, ty, tz);
     if (ward !== 'stone' && (store.worldBlocks?.get(h.targetCoords) ?? 0) > 0) ward = null;
@@ -68,7 +68,7 @@ export function mineAtHit(h: Hit | null, { post, editCells, playBreak }: { post(
         strikeOre(h.ore, h.hitPoint, { post, play: playBreak });
         return Promise.resolve(1);
     }
-    const { tree, thing } = h.onGrown ? grownAt({ x: tx, y: ty, z: tz }, h.hitPoint, h.normal) : NOTHING;
+    const { tree, thing } = h.sapling ? { tree: h.sapling, thing: null } : h.onGrown ? grownAt({ x: tx, y: ty, z: tz }, h.hitPoint) : NOTHING;
     if (tree) {
         chop(tree, h.hitPoint, { post, play: playBreak });
         return Promise.resolve(1);

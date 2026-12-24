@@ -12,17 +12,19 @@ import { bossCombat } from '../../src/game/bossCombat.ts';
 import { HEARTH_BRAZIER } from '../../src/world/homeAnchor.ts';
 import { GameMethods } from '../../src/GameMethods.ts';
 import { playerFight } from '../../src/fight/playerFight.ts';
+import { drink } from '../../src/player/drink.ts';
 import { CAST } from '../../src/powers/elements.ts';
 
 /** `reactMs` from a monster's windup to the dodge; `aimDeg` how far off the aim settles; `turn` degrees a second;
  *  `clickMs` between presses; `dodge` the share of windups it answers; `heavy` the share of openings it charges for;
  *  `stand` how close it fights, metres: a new player runs right up, a skilled one swings from outside a husk's 2.5 m.
  *  `guard` the share of windups it meets with the guard, and `lead` how long before the blow it means to raise it, `offMs`
- *  how far it misses that by: a new player has not found the guard yet. `great` the share of casts held for the great spell. */
+ *  how far it misses that by: a new player has not found the guard yet. `great` the share of casts held for the great spell. `drinkAt` the
+ *  share of health under which it reaches for a flask: a new player remembers late. */
 export const SKILLS = {
-  new: { reactMs: 420, aimDeg: 14, turn: 220, clickMs: 420, dodge: 0.1, heavy: 0, cast: 0.15, stand: 1.9, roam: 0.35, guard: 0, lead: 0, offMs: 0, great: 0.05 },
-  steady: { reactMs: 290, aimDeg: 7, turn: 420, clickMs: 300, dodge: 0.3, heavy: 0.15, cast: 0.3, stand: 2.5, roam: 0.6, guard: 0.35, lead: 260, offMs: 200, great: 0.2 },
-  skilled: { reactMs: 210, aimDeg: 3, turn: 700, clickMs: 220, dodge: 0.32, heavy: 0.35, cast: 0.4, stand: 3.2, roam: 0.9, guard: 0.6, lead: 130, offMs: 90, great: 0.35 },
+  new: { reactMs: 420, aimDeg: 14, turn: 220, clickMs: 420, dodge: 0.1, heavy: 0, cast: 0.15, stand: 1.9, roam: 0.35, guard: 0, lead: 0, offMs: 0, great: 0.05, drinkAt: 0.25 },
+  steady: { reactMs: 290, aimDeg: 7, turn: 420, clickMs: 300, dodge: 0.3, heavy: 0.15, cast: 0.3, stand: 2.5, roam: 0.6, guard: 0.35, lead: 260, offMs: 200, great: 0.2, drinkAt: 0.4 },
+  skilled: { reactMs: 210, aimDeg: 3, turn: 700, clickMs: 220, dodge: 0.32, heavy: 0.35, cast: 0.4, stand: 3.2, roam: 0.9, guard: 0.6, lead: 130, offMs: 90, great: 0.35, drinkAt: 0.4 },
 };
 
 const S = () => useGameStore.getState();
@@ -41,8 +43,8 @@ export function makeBot({ skill = 'steady', seed = 1, home = null, leash = 18, t
   // `sight`: how far off it picks a fight, metres. `eager`: it takes the beast form for a single foe, as a player just
   // told of it does; otherwise it keeps it for two or more. `stay`: with nothing to fight it does not go back to its post.
   const mind = { sight: 40, eager: false, stay: false };
-  let nextClick = 0, aimErr = 0, nextErr = 0, seen = new Map(), dodgeAt = 0, dodgeSide = 1, strafe = 1, nextStrafe = 0, holdUntil = 0, held = false, roarUntil = 0, nextCast = 0, nextPower = 0, guardAt = 0, guardTo = 0, casting = -1, castTo = 0, turnOf = 0, ran = null;
-  const m = { swings: 0, casts: 0, dodges: 0, heavies: 0, roars: 0, jumps: 0, powers: 0, guards: 0, parries: 0, greats: 0, finishes: 0 };
+  let nextClick = 0, aimErr = 0, nextErr = 0, seen = new Map(), dodgeAt = 0, dodgeSide = 1, strafe = 1, nextStrafe = 0, holdUntil = 0, held = false, roarUntil = 0, nextCast = 0, nextPower = 0, guardAt = 0, guardTo = 0, casting = -1, castTo = 0, turnOf = 0, ran = null, nextDrink = 0;
+  const m = { swings: 0, casts: 0, dodges: 0, heavies: 0, roars: 0, jumps: 0, powers: 0, guards: 0, parries: 0, greats: 0, finishes: 0, drinks: 0 };
 
   let from = null, fromAt = 0, pushed = false, sideUntil = 0, sideWay = 'moveL', stuck = 0;
   // Walking and getting nowhere: jump, then go round, further each time it fails. What anyone does at a ledge or a wall.
@@ -200,6 +202,9 @@ export function makeBot({ skill = 'steady', seed = 1, home = null, leash = 18, t
       if (nowMs >= holdUntil && t.d < 4.3 && gap < 0.6) { s.releasePrimary?.('mouse'); held = false; m.heavies += 1; nextClick = nowMs + 260; }
       return 'charge';
     }
+    // Hurt, it steps back and drinks; the drink takes a moment, and it does not swing in it.
+    if (s.drinkingUntil > wnow) { for (const i of ['moveF', 'moveL', 'moveR']) setIntent(i, false); setIntent('moveB', true); return 'drink'; }
+    if (s.flasks > 0 && s.playerHealth < s.maxHealth * k.drinkAt && !s.beastFormActive && casting < 0 && !guardTo && nowMs > nextDrink) { nextDrink = nowMs + 1500; m.drinks += 1; drink(); return 'drink'; }
     // Behind the guard, or with a great spell gathering, the blade waits.
     if (guardTo || casting >= 0) return 'guard';
     if (nowMs >= nextClick && gap < 0.7) {

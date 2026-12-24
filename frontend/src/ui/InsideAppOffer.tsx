@@ -1,0 +1,32 @@
+// InsideAppOffer.tsx: the way out of another app's own browser (input/insideApp.ts), said on the title.
+import { useEffect, useState } from 'react';
+import { linkOf, packWorlds, worldsWorthTaking } from '../game/worldCode.ts';
+import { useT } from '../i18n/i18n.ts';
+import { outOf, type Inside } from '../input/insideApp.ts';
+import { Button, Icon } from './primitives/index.ts';
+
+/** What a link may carry on its way to another browser; worlds that need more go by the copied link. */
+const LINK_HOLDS = 60_000;
+/** The title's word to a player whose page is open inside another app (input/insideApp.ts), where nothing they build can be found again: the way to
+ *  their own browser, with the worlds they have here. */
+export function InsideAppOffer({ inside }: { inside: Inside; onClose?: () => void }) {
+  const t = useT();
+  const [up, setUp] = useState(true), [copied, setCopied] = useState(false);
+  const [link, setLink] = useState(() => `${location.origin}/`);
+  useEffect(() => { const ids = worldsWorthTaking(); if (ids.length) void packWorlds(ids).then((code) => { if (code) setLink(linkOf(code)); }, () => {}); }, []);
+  if (!up) return null;
+  const go = () => { const to = outOf(inside, link); if (inside === 'android' || !window.open(to, '_blank')) location.href = to; };
+  const copy = () => { void navigator.clipboard?.writeText(link).then(() => setCopied(true), () => {}); };
+  return (
+    <aside className="cut home-offer" data-testid="inside-app">
+      <img src="/warden-192.webp" alt="" width={56} height={56} />
+      <div>
+        <b>{t(inside === 'ios' ? 'inside.title.ios' : 'inside.title')}</b><p>{t('inside.lead')}</p>
+        {link.length < LINK_HOLDS && <Button size="sm" onClick={go} data-testid="inside-app-go">{t(inside === 'ios' ? 'inside.go.ios' : 'inside.go')}</Button>}{' '}
+        <Button size="sm" variant="secondary" onClick={copy} data-testid="inside-app-copy">{t(copied ? 'home.copied' : 'inside.copy')}</Button>
+        <p>{t('inside.menu')}</p>
+      </div>
+      <button type="button" className="home-offer-no" aria-label={t('home.no')} onClick={() => setUp(false)} data-testid="inside-app-no"><Icon name="close" size={18} /></button>
+    </aside>
+  );
+}
