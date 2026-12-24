@@ -1,0 +1,61 @@
+// The nearest cave: found by its mouth, walked to its end in the dark, its ore won and what sleeps by the best of it met.
+import { homeCaves } from '../../../src/world/caves/where.ts';
+import { climateNoise, seedClimate } from '../../../src/world/climate.js';
+import { CHUNK_SIZE } from '../../../src/world/chunkLayout.js';
+import { SPOT } from '../../../src/world/caves/ore.ts';
+
+/** The ore that stands out of the walls within `m` metres, nearest first. */
+function oreBy(eyes, at, m) {
+  const out = [];
+  for (const [key, spots] of eyes().ore) {
+    const [cx, cz] = key.split('_').map(Number);
+    for (let o = 0; o < spots.length; o += SPOT) {
+      const n = [3, 4, 5].map((k) => spots[o + k]), size = spots[o + 8];
+      const p = { x: cx * CHUNK_SIZE + spots[o] + n[0] * 0.32 * size, y: spots[o + 1] + n[1] * 0.32 * size, z: cz * CHUNK_SIZE + spots[o + 2] + n[2] * 0.32 * size, block: spots[o + 6], out: { x: n[0], z: n[2] } };
+      const d = Math.hypot(p.x - at.x, p.z - at.z);
+      if (d < m && Math.abs(p.y - at.y) < 6) out.push({ ...p, d });
+    }
+  }
+  return out.sort((a, b) => a.d - b.d);
+}
+
+export const cave = {
+  name: 'cave', does: 'the nearest cave is found and walked to its end, and its ore is won', limit: 400,
+  async play(p, { S, body, eyes, count }) {
+    seedClimate(S().worldSeed);
+    const [c] = homeCaves(climateNoise());
+    if (!c) p.fail('no cave in this world');
+    const had = ['coal', 'iron', 'gold', 'diamond'].map(count);
+    await p.walk(c.nodes[0], { within: 2, limit: 200, what: 'the mouth of a cave' });
+    await p.picture('cave-mouth');
+    let won = 0, blows = 0;
+    // A crate that fell on the way opens over the game.
+    const go = async (to, how) => { await p.seconds(0.2); if (S().showCrates) await p.close(); await p.walk(to, how); };
+    const strike = async (m) => {
+      for (let i = 0; i < 40; i++) {
+        const [ore] = oreBy(eyes, body(), m).filter((o) => o.y < body().y + 2.6);
+        if (!ore) return;
+        await go({ x: ore.x + ore.out.x * 1.4, z: ore.z + ore.out.z * 1.4 }, { within: 1.3, limit: 20, what: 'an ore' }).catch(() => p.still());
+        const stands = () => oreBy(eyes, ore, 0.05).length > 0;
+        for (let k = 0; stands(); k++) {
+          if (k >= 14) p.fail(`fourteen blows on ore at ${[ore.x, ore.y, ore.z].map((v) => v.toFixed(1))} and it stands`);
+          blows += 1;
+          // The last blow, or one that took the rock before it: the land is made again.
+          if (await p.dig(ore)) await p.until(() => !stands(), 1.2, 'the ore').catch(() => {});
+        }
+        won += 1;
+        if (won === 1) await p.picture('ore-won');
+      }
+    };
+    for (let i = 1; i <= c.hall; i++) {
+      await go(c.nodes[i], { within: 1.6, limit: 30, what: `the way down, ${i} of ${c.hall}` });
+      if (i === c.gallery) { await p.picture('cave-gallery'); await strike(9); }
+      if (i === c.hall) { await p.picture('cave-hall'); await p.fight({ m: 16, limit: 120 }); await strike(16); }
+    }
+    const now = ['coal', 'iron', 'gold', 'diamond'].map(count), got = now.map((n, i) => n - had[i]);
+    if (got.reduce((a, n) => a + n, 0) !== won) p.fail(`${won} ore came away and ${got} is in the bag`);
+    if (won < 8) p.fail(`only ${won} ore in the nearest cave`);
+    for (let i = c.hall; i >= 0; i -= 2) await go(c.nodes[i], { within: 2, limit: 30, what: `the way out, ${i}` });
+    return { won, blows, coal: got[0], iron: got[1], gold: got[2], diamond: got[3], health: Math.round(S().playerHealth) };
+  },
+};

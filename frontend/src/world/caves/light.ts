@@ -117,7 +117,7 @@ export function skyLight(blocksAt: (slot: number) => Uint8Array | null, topAt: (
 }
 
 /** How bright a place is by its level: the light thins out as the way opens. */
-const BRIGHT = Float32Array.from({ length: REACH + 2 }, (_, l) => (l / (REACH + 1)) ** 1.7);
+export const BRIGHT = Float32Array.from({ length: REACH + 2 }, (_, l) => (l / (REACH + 1)) ** 1.7);
 
 /** The sky's light at a point of the chunk, 0 to 1: between the open cells round it. */
 export function brightAt(light: Uint8Array, open: (x: number, y: number, z: number) => boolean, px: number, py: number, pz: number) {

@@ -64,7 +64,7 @@ export function oreSpots(cells: readonly number[], blocks: Uint8Array, stands: (
     nx /= l; ny /= l; nz /= l;
     let t = 0;
     while (t < 1.7 && at(x + nx * t, y + ny * t, z + nz * t) > 0) t += 0.05;
-    if (t < 1.7) out.push(x + 0.5 + nx * t, y + 0.5 + ny * t, z + 0.5 + nz * t, nx, ny, nz, blocks[cell], cell, (told & RICH ? 1.6 : 1) * (0.85 + cellHash(x, y, z, 6) * 0.45));
+    if (t < 1.7) out.push(x + 0.5 + nx * t, y + 0.5 + ny * t, z + 0.5 + nz * t, nx, ny, nz, blocks[cell], cell, (told & RICH ? 1.55 : 1) * (0.72 + cellHash(x, y, z, 6) * 0.42));
   }
   return Float32Array.from(out);
 }

@@ -35,6 +35,9 @@ import { floorWithSteps } from '../game/mobFloor.ts';
 import { stance } from '../game/stanceState.ts';
 import { travelLead } from '../travel/travel.ts';
 import { lazySlot } from '../utils/late.ts';
+import { askEyeLight } from './caves/eyeLight.ts';
+import { MinersLight } from '../render/MinersLight.tsx';
+import type { ToLand } from './landMessages.ts';
 
 const Chests = lazySlot(() => import('../render/Chests.tsx'));
 const LandmarkModels = lazySlot(() => import('../render/LandmarkModels.tsx'));
@@ -60,6 +63,7 @@ const nextEditSeq = createEditSeq();
 // unmounts before the answer (world/cellEdits.js). A player's lone mine is heard by the break sound MinecraftWorld hands in
 // while it is mounted, its sound hook's; one answered after it unmounts is paid and counted, unheard.
 const breakHeard: { play: ReturnType<typeof useGameSounds>['playBlockBreak'] | null } = { play: null };
+const post = (msg: ToLand) => worker.postMessage(msg);
 const cellEdits = createCellEdits((msg) => worker.postMessage(msg), { onBroken: (b) => creditBrokenBlock(b, breakHeard.play) });
 worker.addEventListener('message', (e) => cellEdits.heard(e.data));
 worker.addEventListener('message', (e) => breakUp(e.data));
@@ -245,6 +249,7 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
         land.mesh.look(chunkOf(x), chunkOf(z), top != null && top > y);
         const p = useGameStore.getState().playerRigidBodyRef?.current?.translation() ?? camera.position;
         land.firm(chunkOf(p.x), chunkOf(p.z));
+        askEyeLight(post, performance.now());
     });
 
     useEffect(() => {
@@ -349,6 +354,7 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
             <GroundCover />
             <TreeField />
             <OreField />
+            <MinersLight />
             <TargetOutline />
             <Chests />
             <HubRender index={ground} />

@@ -6,6 +6,7 @@
 // (tests/gates/terrain-shader-patch-gates.test.js). Terrain.jsx draws every chunk with this material and writes its
 // per-frame uniforms through userData.shader.
 import { CAVE_GLSL } from './caves/look.ts';
+import { eyeLight } from './caves/eyeLight.ts';
 import * as THREE from 'three';
 import { BIOME_TINT, AO_FLOOR, BIOME_NAMES } from './biomeTable.ts';
 import { TERRAIN_SURFACE } from './terrainSurface.ts';
@@ -52,6 +53,8 @@ export function setActiveTerrainMaterial(material: THREE.Material) {
     active = material;
 }
 
+/** What a cave takes from the sky's light where the player stands. */
+const skyTaken = { get value() { return 1 / eyeLight.open; } };
 const compileShader = (shader: THREE.WebGLProgramParametersWithUniforms) => {
     const { voxelTextures, oreGlowTex } = terrainTextures();
     shader.uniforms.mood = { value: 0.0 }; // 0 explore, 1 dusk, 2 obsidian (spec §4)
@@ -62,6 +65,7 @@ const compileShader = (shader: THREE.WebGLProgramParametersWithUniforms) => {
     shader.uniforms.uAoFloor = { value: new THREE.Color(AO_FLOOR, AO_FLOOR, AO_FLOOR) };
     // EXTERNAL-BASELINE #5: cloud shadows. The clock and the sun are written per frame (Terrain.jsx's useFrame).
     shader.uniforms.uTime = { value: 0 };
+    shader.uniforms.uTaken = skyTaken;
     shader.uniforms.uSunDir = { value: sunDirRef.current.clone() };
     shader.uniforms.uCloudCover = { value: cloudCoverRef.current };
     // EXTERNAL-BASELINE-R2 #3: the ore nuggets glow at night (world/oreGlow.js). A static per-layer table.
@@ -135,6 +139,7 @@ const compileShader = (shader: THREE.WebGLProgramParametersWithUniforms) => {
         varying float vWorldY;
         varying float vAO;
         varying vec3 vWorldPos;
+        ${CAVE_GLSL.taken}
         ${CAVE_GLSL.decl}
         #ifndef USE_UV
         varying vec2 vUv;

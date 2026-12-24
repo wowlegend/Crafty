@@ -14,17 +14,19 @@ const v3 = ([r, g, b]: Triple) => `vec3(${r}, ${g}, ${b})`;
 /** The classic material's part: its varying, how the vertex unpacks it, and what the light is multiplied by and given. */
 export const CAVE_GLSL = {
   decl: 'varying vec4 vCave;',
+  /** What the eye's own place took from every light of the sky's (eyeLight.ts), given back. */
+  taken: 'uniform float uTaken;',
   vertex: `
             float caveBits = floor(aAO / 4.0), caveHue = floor(color.g / 32.0), caveRed = mod(caveHue, 128.0) / 127.0, caveGreen = floor(caveHue / 128.0) / 127.0;
             float caveRoot = floor(caveBits / 64.0) / 255.0;
             vCave = vec4(vec3(caveRed, caveGreen, max(0.0, 1.0 - caveRed - caveGreen)) * caveRoot * caveRoot * ${GLOW_MOST.toFixed(1)}, 1.0 - mod(caveBits, 64.0) / 63.0);
             vAO = aAO - caveBits * 4.0;
             vBiome = mod(color.g, 32.0);`,
-  // The lamps in a cave shine among the direct lights here, so the sun is thinned and not put out.
+  // The lamps in a cave shine among the direct lights here, so for an eye outside the sun is thinned and not put out, and for one inside it is thin already.
   lights: `
-        reflectedLight.indirectDiffuse *= vCave.a;
-        reflectedLight.indirectSpecular *= vCave.a;
-        reflectedLight.directDiffuse *= mix(0.25, 1.0, smoothstep(${CAVE_SUN[0]}, ${CAVE_SUN[1]}, vCave.a));
+        reflectedLight.indirectDiffuse *= vCave.a * uTaken;
+        reflectedLight.indirectSpecular *= vCave.a * uTaken;
+        reflectedLight.directDiffuse *= mix(mix(0.95, 0.2, 1.0 / uTaken), 1.0, smoothstep(${CAVE_SUN[0]}, ${CAVE_SUN[1]}, vCave.a));
         reflectedLight.directSpecular *= smoothstep(${CAVE_SUN[0]}, ${CAVE_SUN[1]}, vCave.a);
         reflectedLight.indirectDiffuse += diffuseColor.rgb * (vCave.rgb * ${CAVE_GLOW.toFixed(1)} + ${v3(CAVE_DARK)} * (1.0 - vCave.a));`,
 };

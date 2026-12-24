@@ -18,7 +18,7 @@ import { seaKeepsWhole } from '../sea/seaColumn.ts';
 import { columnSurface, aboveTreeLine } from './columnSurface.ts';
 import { cavesNear } from './caves/where.ts';
 import { carveCaves, pocketVeins, type Hollowed } from './caves/carve.ts';
-import { lightChunk, type LitChunk } from './caves/chunkLight.ts';
+import { brightOf, lightChunk, type LitChunk } from './caves/chunkLight.ts';
 import { isOre } from './caves/ore.ts';
 import { debrisColour } from './debrisColour.ts';
 import { coverTile } from './coverTile.ts';
@@ -222,6 +222,11 @@ self.onmessage = function({ data: { type, payload } }: MessageEvent<ToLand>) {
     for (const [key, [cx, cz]] of named) postChunkMesh(cx, cz, key);
     for (const [key, at] of seams) relit.set(key, at);
     relight(named.keys());
+  }
+  else if (type === 'light_at') {
+    const { cx, cz, x, y, z } = payload, known = smoothGround && loadedKeys.has(`${cx}_${cz}`) && y >= 0;
+    const { at, letIn } = known ? litRound(cx, cz) : { at: [], letIn: null };
+    tell({ type: 'light_is', payload: { bright: known ? brightOf(at, letIn, x, y, z) : 1 } });
   }
   // Cells a friend changed (net/worldSync.ts), wherever they are: every one is kept for when its chunk loads, and only a
   // chunk drawn now is written and meshed again.
@@ -484,6 +489,18 @@ function chunkCover(cx: number, cz: number, key: string, blocks: Uint8Array, cac
   return { tile: sent, props };
 }
 
+/** What the light under a chunk is worked out from (world/caves/chunkLight.ts): it and its eight neighbours, and where a mission's halls let the sky's in. */
+function litRound(cx: number, cz: number, own = chunkBlocks(cx, cz, `${cx}_${cz}`)) {
+  const at: LitChunk[] = [];
+  for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+    const key = `${cx + dx}_${cz + dz}`;
+    at.push({ blocks: dx === 0 && dz === 0 ? own : chunkBlocks(cx + dx, cz + dz, key), ground: groundChunks.get(key), topY: surfaceOf(cx + dx, cz + dz).topY, ore: oreChunks.get(key) ?? [], lanterns: lanternChunks.get(key) ?? [], hall: hallChunks.has(key), opened: hollowChunks.has(key) || chunkModifications.has(key) });
+  }
+  // Asked of a few of its columns first: nearly every chunk is far from every mission.
+  const landAt = landBeforeMissions(noise2D), over = (x: number, z: number) => missionOver(noise2D, landAt, cx * CHUNK_SIZE + x, cz * CHUNK_SIZE + z), few = [-16, 0, 8, 15, 31];
+  return { at, letIn: few.some((z) => few.some((x) => over(x, z))) ? over : null };
+}
+
 /** The chunk's mesh with smooth ground (world/smoothChunk.ts), read from its own blocks and its eight neighbours'. */
 function smoothChunkMesh(cx: number, cz: number, key: string, blocks: Uint8Array, own: Uint8Array) {
   const sources: (Cells | null)[] = [];
@@ -501,15 +518,8 @@ function smoothChunkMesh(cx: number, cz: number, key: string, blocks: Uint8Array
     chunkAt: (dx: number, dz: number) => sources[(dz + 1) * 3 + (dx + 1)], hollowAt: (dx, dz) => hollowChunks.get(`${cx + dx}_${cz + dz}`), generateMesh,
   });
   // The light under the ground, and the ore in its walls.
-  const at: LitChunk[] = [];
-  for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
-    const nkey = `${cx + dx}_${cz + dz}`;
-    at.push({ blocks: dx === 0 && dz === 0 ? blocks : chunkBlocks(cx + dx, cz + dz, nkey), ground: groundChunks.get(nkey), topY: surfaceOf(cx + dx, cz + dz).topY, ore: oreChunks.get(nkey) ?? [], lanterns: lanternChunks.get(nkey) ?? [], hall: hallChunks.has(nkey), opened: hollowChunks.has(nkey) || chunkModifications.has(nkey) });
-  }
-  const landAt = landBeforeMissions(noise2D), x0 = cx * CHUNK_SIZE, z0 = cz * CHUNK_SIZE;
-  // Asked of the corners and the middle first: nearly every chunk is far from every mission.
-  const halls = [-16, 0, 8, 15, 31].some((z) => [-16, 0, 8, 15, 31].some((x) => missionOver(noise2D, landAt, x0 + x, z0 + z)));
-  const { sides, ores } = lightChunk(mesh, at, halls ? (x, z) => missionOver(noise2D, landAt, x0 + x, z0 + z) : null, field, height);
+  const { at, letIn } = litRound(cx, cz, blocks);
+  const { sides, ores } = lightChunk(mesh, at, letIn, field, height);
   const was = lightChunks.get(key);
   if (was) for (let slot = 0; slot < 9; slot++) if (was[slot] !== sides[slot]) relit.set(`${cx + (slot % 3) - 1}_${cz + Math.floor(slot / 3) - 1}`, [cx + (slot % 3) - 1, cz + Math.floor(slot / 3) - 1]);
   lightChunks.set(key, sides);

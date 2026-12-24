@@ -21,6 +21,7 @@ import { skyWeather } from '../render/skyWeather.ts';
 import { SMOOTH_CUT, SMOOTH_MARK } from './smoothSurface.ts';
 import { cloths, farColour, landShadowNode } from './farLandMaps.ts';
 import { turfDrift, rockBed } from './farGround.ts';
+import { eyeLight } from './caves/eyeLight.ts';
 import { CAVE_DARK, CAVE_GLOW, CAVE_SUN } from './caves/look.ts';
 import { BIOMES_ROOM, DARK_STEPS, GLOW_MOST, GLOW_STEPS, HUE_STEPS } from './caves/light.ts';
 import { BLOCK_WEARS, layBlock, layGround } from './groundLook.ts';
@@ -196,10 +197,12 @@ export function createTerrainNodeMaterial() {
   material.colorNode = albedo(); // first of these to run: the rest read what it found
   material.normalNode = normalize(cameraViewMatrix.mul(vec4(found.normal, 0)).xyz);
   material.roughnessNode = found.rough;
-  material.aoNode = found.ao.mul(vCave.w);
+  // What the eye's own place took from every light of the sky's (world/caves/eyeLight.ts) is given back: the land has its own number for that.
+  const taken = uniform(1).onRenderUpdate(() => 1 / eyeLight.open);
+  material.aoNode = found.ao.mul(vCave.w).mul(taken);
   material.emissiveNode = emissive();
   const shade = cloudShadeNode(worldPos, u.uSunDir, u.uTime, u.uCloudCover);
-  material.receivedShadowNode = Fn(([shadow]: [Vec3]) => shadow.mul(shade).mul(vLand.y).mul(smoothstep(...CAVE_SUN, vCave.w))) as unknown as () => Node; // called with the shadow
+  material.receivedShadowNode = Fn(([shadow]: [Vec3]) => shadow.mul(shade).mul(vLand.y).mul(smoothstep(...CAVE_SUN, vCave.w)).mul(taken)) as unknown as () => Node; // called with the shadow
   material.userData.shader = { uniforms: { ...u, uOreGlow: { value: oreGlowK.array } } };
   material.name = 'terrain (node)';
   return material;

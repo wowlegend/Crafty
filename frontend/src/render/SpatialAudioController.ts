@@ -7,6 +7,7 @@ import { useGameStore } from '../store/useGameStore.jsx';
 import { _audioDir } from './_sceneScratch.js';
 import { pickVoice, roomFor, type Bank } from '../audio/voicePick.ts';
 import { canSound } from '../audio/audioRecovery.ts';
+import { inTheDark } from '../world/caves/eyeLight.ts';
 import { wallsBetween } from '../audio/wallsBetween.ts';
 import type { PlaySpatial } from '../audio/voiceNames.ts';
 
@@ -172,22 +173,10 @@ const SpatialAudioController = () => {
 
   useFrame(() => {
     if (audioContext && filterRef.current && camera) {
-      const undergroundLimit = 10;
-      const y = camera.position.y;
-      // Muffle sound as player goes deep underground
-      const targetFreq = y < undergroundLimit
-        ? THREE.MathUtils.lerp(1000, 20000, Math.max(0, y / undergroundLimit))
-        : 20000;
-
-      glide(filterRef.current.frequency, targetFreq, audioContext.currentTime, 0.1);
-
-      // Dynamically modulate cavern echo reverb wetness based on player depth
-      if (wetGainRef.current) {
-        const targetWet = y < undergroundLimit
-          ? THREE.MathUtils.lerp(0.5, 0.0, Math.max(0, y / undergroundLimit)) * volume
-          : 0.0;
-        glide(wetGainRef.current.gain, targetWet, audioContext.currentTime, 0.1);
-      }
+      // The deeper in the dark, the longer a sound hangs in the rock, and the duller what comes from outside.
+      const deep = inTheDark();
+      glide(filterRef.current.frequency, 20000 - 13000 * deep, audioContext.currentTime, 0.1);
+      if (wetGainRef.current) glide(wetGainRef.current.gain, 0.42 * deep * volume, audioContext.currentTime, 0.1);
 
       // Dynamic recursive raycasting audio occlusion calculations
       const activeSounds = activeSpatialSoundsRef.current;
