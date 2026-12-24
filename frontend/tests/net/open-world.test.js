@@ -81,6 +81,17 @@ it('forty monsters alight under a stream of blows is no more than a page may say
   expect(said.most).toBeLessThanOrEqual(40);
 });
 
+it('strangers come and go with no word of each', async () => {
+  const { ann } = w, news = [], names = () => ann.friends().map((f) => f.id).length, before = names();
+  const off = ann.game.session.useCoop.subscribe((s, was) => { if (s.news !== was.news) news.push(s.news.kind); });
+  const cat = await w.newcomer('cat');
+  expect(names(), 'she came').toBe(before + 1);
+  cat.page.close();
+  await w.seconds(2);
+  off();
+  expect([names(), news]).toEqual([before, []]);
+});
+
 describe('what this world has no answer for', () => {
   it('is neither offered nor pointed at', async () => {
     const { ann } = w, { nearestShrine } = await ann.page.load('/src/world/shrines.ts'), { actNear } = await ann.page.load('/src/input/talk.ts');

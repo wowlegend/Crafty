@@ -451,7 +451,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
     mobs.left(f.id);
     party.left(f.id);
     publish();
-    if (f.here || !host) said(how, f);
+    if ((f.here || !host) && !led) said(how, f); // strangers come and go all day, anywhere in the world
     hidden.delete(f.id); // the number may be somebody else's one day
   }
 
