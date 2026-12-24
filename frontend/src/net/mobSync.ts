@@ -253,7 +253,7 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
   const holds = createHoldSync({
     find, send: tellBlow, record: (id) => named(id),
     heeds(from, id) { const r = known.get(id), p = r ?? find(id)?.position; return !host || r?.owner === from || (!!p && near(from, p)); },
-    hearers: (id, from) => (host ? friends().map((f) => f.id).filter((to) => to !== from && (shown.get(to)?.has(id) || known.get(id)?.owner === to)) : from === null ? [0] : []),
+    hearers: (id) => (host ? friends().map((f) => f.id).filter((to) => shown.get(to)?.has(id) || known.get(id)?.owner === to) : [0]),
   });
   /** Into the world with it, holding what was said of it before it was drawn here. */
   const draw = (r: Known, e: Mob) => { ecs.add(e); if (r.held) holds.wear(e, r.held); r.held = null; };
