@@ -43,6 +43,8 @@ export const DENIED = {
   'rift-sheds': 'deny.riftSheds',
   // In another's world: the village of one open to strangers, and what its leader put back (net/worldSync.ts).
   village: 'deny.village',
+  'village-way': 'deny.village.way',
+  'village-both': 'deny.village.both',
   'went-back': 'deny.wentBack',
   // V in a body, or with something in hand, that is seen one way only (fight/viewPick.ts).
   'view-shut': 'deny.viewShut',
@@ -54,10 +56,11 @@ export const DENIED = {
 } as const;
 export type DenyKind = keyof typeof DENIED;
 
-/** `ctx`: the name of the block the line is about, the level the thing comes at, or how many a full squad is. */
+/** `ctx`: the name of the block the line is about, the level the thing comes at, how many a full squad is, or how many metres it is. */
 export function deniedReason(kind: DenyKind, ctx: string | number = ''): string {
   if (kind === 'element-shut' || kind === 'bind-shut') return t(DENIED[kind], { level: ctx });
   if (kind === 'bind-full') return t(DENIED[kind], { n: ctx });
   if (kind === 'no-block' || kind === 'no-block-forge') return t(DENIED[kind], { item: ctx || t('deny.block') });
+  if (kind === 'village' || kind === 'village-way' || kind === 'village-both') return t(DENIED[kind], { m: ctx });
   return t(DENIED[kind]);
 }

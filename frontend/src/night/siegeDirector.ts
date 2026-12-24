@@ -345,6 +345,16 @@ export function planNight({ night, seed = 0, blood = false, landScore = () => 0 
   };
 }
 
+/** `plan` for few: this `share` of each group comes, one at least, and the captain. */
+export function thinned(plan: NightPlan, share: number): NightPlan {
+  if (share >= 1) return plan;
+  const waves = plan.waves.map((w) => {
+    const of = (m: Member) => w.members.filter((o) => o.group === m.group);
+    return { ...w, members: w.members.filter((m) => of(m).indexOf(m) < Math.ceil(of(m).length * share)) };
+  });
+  return { ...plan, waves, total: waves.reduce((s, w) => s + w.members.length, 0) };
+}
+
 /** The night's pace at the horn, `now` in ms of world time. */
 export const hornPace = (now: number): Pace => ({ launched: 0, at: now, thinnedAt: null });
 

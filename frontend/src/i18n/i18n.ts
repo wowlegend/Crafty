@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { useGameStore } from '../store/useGameStore.jsx';
+import { surely } from '../utils/late.ts';
 import { STRINGS, type BootLine, type LinesOf, type Locale } from './strings.ts';
 import type { CreatureLine } from './creatureStrings.ts';
 import type { CounterLine } from './counterStrings.ts';
@@ -58,12 +59,12 @@ export function setTouchStrings(tables: Readonly<Record<Locale, Readonly<Record<
 const readers = new Set<() => void>();
 const readTouch = (tell: () => void) => { readers.add(tell); return () => { readers.delete(tell); }; };
 let fingers = false;
-/** A touch device loads its own lines for copy that names a keyboard key; a desktop never fetches the chunk. A laptop whose hands change
- *  (input/hands.ts) says so here each time. */
+/** A touch device loads its own lines for copy that names a keyboard key, and asks until it has them; a desktop never fetches the chunk.
+ *  A laptop whose hands change (input/hands.ts) says so here each time. */
 export function loadTouchStrings(isTouch: boolean) {
   fingers = isTouch;
   if (!isTouch) { setTouchStrings(null); return null; }
-  return import('./touchStrings.ts').then((m) => { if (fingers) setTouchStrings(m.TOUCH_STRINGS); });
+  return surely(() => import('./touchStrings.ts').then((m) => { if (fingers) setTouchStrings(m.TOUCH_STRINGS); }))();
 }
 
 /** Translate `key` for the current store locale. Fallback: locale -> en -> key. On a touch device a line that names a

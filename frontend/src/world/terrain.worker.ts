@@ -20,6 +20,7 @@ import { seaKeepsWhole } from '../sea/seaColumn.ts';
 import { columnSurface, aboveTreeLine } from './columnSurface.ts';
 import { roofs } from './caveRoof.ts';
 import { cavesNear } from './caves/where.ts';
+import { caveFor, mapFor } from './askedOfLand.ts';
 import { FUNGUS_GLOW_M, fungusGlows } from './caves/growth.ts';
 import { carveCaves, pocketVeins, type Hollowed } from './caves/carve.ts';
 import { brightOf, isOpen, lightChunk, type LitChunk } from './caves/chunkLight.ts';
@@ -42,7 +43,7 @@ import { groundHeight, cubeIsGround, APRON, SPAN } from './smoothMesher.ts';
 import { lanternCells } from './lanternCells.ts';
 import { chunkSurface, chunkColumns, meshSmoothChunk, slotOf, groundMask, isGround, clearGround, type Cells, type Columns, type Surface } from './smoothChunk.ts';
 import { GROUND_SMOOTH } from './groundMode.ts';
-import { CHUNK_SIZE, CHUNK_HEIGHT, CHUNK_VOLUME, CHUNK_AREA, voxelIndex, columnIndex, chunkOf } from './chunkLayout.ts';
+import { CHUNK_SIZE, CHUNK_HEIGHT, CHUNK_VOLUME, CHUNK_AREA, voxelIndex, columnIndex, chunkOf, opensFloor } from './chunkLayout.ts';
 
 // Constants: the chunk geometry and the block layout are chunkLayout.ts's (R7.2/R7.3).
 const VOLUME = CHUNK_VOLUME;
@@ -128,9 +129,6 @@ function clearDerived() {
 }
 
 const tell = (message: FromLand, buffers: Transferable[] = []) => (self as unknown as Worker).postMessage(message, buffers);
-
-/** Whether an edit would open the world's last layer: there is only a fall under it, so nothing takes it, whoever asks. */
-const opensFloor = (index: number, blockType: number) => blockType === 0 && index < CHUNK_AREA;
 
 /** An edit kept for whenever its chunk is made. A lantern's light `waits`, as it was. */
 function keepEdit(key: string, index: number, blockType: number, waits = false) {
@@ -228,6 +226,8 @@ self.onmessage = function({ data: { type, payload } }: MessageEvent<ToLand>) {
     for (const [key, at] of seams) relit.set(key, at);
     relight(named.keys());
   }
+  else if (type === 'map') mapFor(payload, worldSeed, tell);
+  else if (type === 'cave_in') caveFor(payload, worldSeed, tell);
   else if (type === 'light_at') {
     const { cx, cz, x, y, z } = payload, known = smoothGround && loadedKeys.has(`${cx}_${cz}`) && y >= 0;
     const { at, letIn } = known ? litRound(cx, cz) : { at: [], letIn: null };

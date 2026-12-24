@@ -10,7 +10,8 @@
 
 /* Quests */
 .quests { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 48px; }
-.quests:has(.quests-told:empty) { grid-template-columns: minmax(0, 760px); justify-content: center; } .quests-told:empty { display: none; }
+/* Not `:has(:empty)`: with one of those in the page's rules every word that changes anywhere, a metre on the compass, has the whole screen looked through and styled again. */
+.quests:not(:has(.quests-told > *)) { grid-template-columns: minmax(0, 760px); justify-content: center; } .quests-told:empty { display: none; }
 .quests-told { display: grid; gap: 28px; align-content: start; }
 .quests-told > section { display: grid; gap: 14px; }
 .story { display: grid; gap: 12px; padding: 24px 26px; }

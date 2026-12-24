@@ -38,6 +38,18 @@ export function strangersMight(here: readonly Pick<Player, 'level' | 'weapon' | 
   return { hit: Math.max(1, blows[(blows.length - 1) >> 1] / FIRST_BLOW), hold: Math.max(1, deriveMaxStats(level, levelAttributes(level)).maxHealth / FIRST_HEALTH) };
 }
 
+/** What a night asks: as hard as which, the share of its monsters that comes, and how fast the fire goes, times what it does at home. */
+export interface Asks { night: number; share: number; drains: number }
+/** The night that strangers by the Hearth can hold when it is their `night`th, and the `share` of its monsters that come: nobody chose this night, so one who
+ *  stands there alone on their first level has a first night, with about half of it, and a fire that `drains` slower. A second one there brings the next night of theirs, and so on. */
+export function strangersNight(here: readonly Pick<Player, 'level' | 'x' | 'z'>[], from: Flat, night: number): Asks {
+  const near = here.filter((p) => Math.hypot(p.x - from.x, p.z - from.z) < NEAR_M), n = Math.max(1, near.length), all = near.length ? near : here;
+  const level = all.map((p) => p.level ?? 1).sort((a, b) => a - b)[all.length >> 1] ?? 1;
+  return { night: level < GROWN ? Math.min(night, level + n - 1) : night, ...(level < GROWN ? { share: Math.min(1, 0.25 * (1 + n)), drains: Math.min(1, 0.25 * n - 0.05) } : { share: 1, drains: 1 }) };
+}
+/** From this level on they are asked what anybody is. */
+const GROWN = 8;
+
 /** Whoever is here, met as one: the blow is their mean, and what they stand up to is the frailest one's, so a friend on their
  *  first day is not killed by what suits their host. A friend's armour is not known here. */
 export function mightOf(s: GameState, here: readonly Partial<Pick<Player, 'self' | 'level' | 'weapon'>>[]): Might {

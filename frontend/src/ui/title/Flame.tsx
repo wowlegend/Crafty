@@ -10,11 +10,12 @@ const TONGUES = [
 ] as const;
 
 /** The Hearth's fire: three tongues of cut flame, each on its own time (theme/firelight.css `.flame-tongue`). Each is a picture of its
- *  own, so the browser moves it without painting it again: as one drawing it was painted anew every frame of the game. */
+ *  own, so the browser moves it without painting it again: as one drawing it was painted anew every frame of the game, and an
+ *  <svg> that moves itself is styled anew at each. */
 export function Flame({ className, style }: Placed) {
   return (
     <div className={`flame ${className ?? ''}`} style={style} aria-hidden>
-      {TONGUES.map(([fill, d]) => <svg key={fill} viewBox="0 0 40 60" className="flame-tongue"><path fill={fill} d={d} /></svg>)}
+      {TONGUES.map(([fill, d]) => <i key={fill} className="flame-tongue"><svg viewBox="0 0 40 60"><path fill={fill} d={d} /></svg></i>)}
     </div>
   );
 }

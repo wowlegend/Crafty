@@ -63,6 +63,9 @@ const Marks = React.memo(({ setRef, letters }: { setRef: SetRef; letters: boolea
   );
 }));
 
+/** Words in place of the last: `textContent` puts in a new node, and the line is laid out again for it. */
+const write = (el: HTMLElement, words: string) => { const node = el.firstChild as Text | null; if (node) node.data = words; else el.textContent = words; };
+
 export interface CompassSources {
   treasureChests?: Pick<CompassProps, 'chests' | 'openedChestIds'> | null;
   bossSystem?: { bossActive?: boolean } | null;
@@ -119,7 +122,7 @@ export const Compass = React.memo(({ treasureChests, bossSystem }: CompassSource
         const s = slotRefs.current[m.id];
         const w = written[m.id] || (written[m.id] = {});
         if (s?.text && w.text !== m.text) {
-          w.text = m.text; s.text.textContent = m.text;
+          w.text = m.text; write(s.text, m.text);
           const shape = m.text.replace(/\d/g, '0'); // its digits are all as wide (theme/hud.css .num): 43 m needs no measuring after 42 m
           if (w.shape !== shape) { w.shape = shape; w.width = null; }
         }
@@ -136,7 +139,7 @@ export const Compass = React.memo(({ treasureChests, bossSystem }: CompassSource
         const w = written[m.id];
         const held = placed.get(m.id)?.pinned, turn = held ? TURN[held] : '';
         if (w.turn === turn) continue;
-        w.turn = turn; s.turn.textContent = turn;
+        w.turn = turn; write(s.turn, turn);
         w.width = s.label!.offsetWidth; m.labelWidth = w.width; measured = true;
       }
       if (measured) placed = place(markers);

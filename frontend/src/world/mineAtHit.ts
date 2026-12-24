@@ -9,7 +9,7 @@ import { chop } from './chop.ts';
 import { strikeOre } from './caves/strike.ts';
 import { breakThing, grownAt } from './breakThings.ts';
 import { recordingAtClick, editsOwed, takeOwedDrop } from './cellEdits.ts';
-import { notifyDenied } from '../store/denyToast.ts';
+import { notifyCommon, notifyDenied } from '../store/denyToast.ts';
 import { GameMethods } from '../GameMethods.ts';
 import { handPaid, pays } from './handPay.ts';
 import { net } from '../net/company.ts';
@@ -69,7 +69,7 @@ export function mineAtHit(h: Hit | null, { post, editCells, playBreak }: { post(
     const ty = h.targetedY;
     const tz = h.targetedZ;
 
-    if (net.common?.(tx, tz, h.onGrown || h.sapling ? undefined : ty)) { notifyDenied('village'); return Promise.resolve(0); }
+    if (net.common?.(tx, tz, h.onGrown || h.sapling ? undefined : ty)) { notifyCommon(tx, tz, true); return Promise.resolve(0); }
     if (ty <= 0) { notifyDenied('world-floor'); return Promise.resolve(0); }
     // A mission's stone (missions/) never gives. A block the player put where its sand or its crust was is theirs to take.
     let ward = GameMethods.mission?.ward(tx, ty, tz);

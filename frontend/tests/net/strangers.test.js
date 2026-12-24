@@ -212,7 +212,7 @@ it('a program that plays goes on from what it did before: the nights it kept, an
   const news = [];
   const pass = () => { run(700); news.push(...body.look().happened); };
   S().setGameTime(half * 0.5); pass();
-  expect([body.deeds().found, body.look().places.some((p) => p.x === first.x && p.z === first.z)]).toEqual([[chunk], false]);
+  expect([body.deeds().found, body.look().places.filter((p) => p.x === first.x && p.z === first.z).map((p) => p.lit)]).toEqual([[chunk], [false]]);
   S().setGameTime(half * 1.5); pass();
   useGameStore.setState({ hearthLit: true, hearthFlame: 0.4 });
   S().setGameTime(half * 2.1); pass();

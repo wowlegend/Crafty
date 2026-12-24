@@ -25,6 +25,8 @@ import { HEARTH_BRAZIER } from '../world/homeAnchor.ts';
 import { Vector3 } from 'three';
 import type { Land } from './land.ts';
 import { cellKeyParts } from '../utils/cellKey.ts';
+import { STEP_UP } from '../game/localPath.ts';
+import { SEA_LEVEL } from '../world/oceanProfile.ts';
 import { stepTo, wayTo } from './ways.ts';
 
 /** What it builds with. */
@@ -145,6 +147,9 @@ export function makeBody({ land, friends, whose, loose = () => false, maySearch,
 
   /* ---------- what it does ---------- */
 
+  /** The floor in the middle of a stride: not the lintel of a door that it has to stoop for a little on a slope. */
+  const between = (p: Point) => [p.y + STEP_UP, p.y + 0.15].map((from) => land.floor(p.x, p.z, from, 1.8)).find((y) => y !== null && Number.isFinite(y) && y - p.y <= STEP_UP);
+
   /** A stride toward `goal`, round what stands in the way. True once it is within `near`. */
   function walk(goal: Flat, near: number, dt: number, now: number): boolean {
     if (flat(at, goal) <= near) { way = []; return true; }
@@ -164,7 +169,7 @@ export function makeBody({ land, friends, whose, loose = () => false, maySearch,
       if (y === null) { way = []; break; } // somebody built there meanwhile
       const k = Math.min(1, left / Math.max(d, 1e-6));
       at.x += (next.x - at.x) * k; at.z += (next.z - at.z) * k;
-      at.y = k === 1 ? y : land.floor(at.x, at.z, at.y + 1.25, 1.8) ?? at.y;
+      at.y = k === 1 ? y : between(at) ?? at.y;
       left -= d;
       if (k === 1) way.shift(); else break;
     }
@@ -196,13 +201,13 @@ export function makeBody({ land, friends, whose, loose = () => false, maySearch,
     if (key && place.dist <= FOUND_M && !deeds.found.includes(key)) {
       keepFound(key);
       deeds.places += 1;
-      tell(`you found an old ${landmarkStanding(place).kind}, your ${deeds.places}${['th', 'st', 'nd', 'rd'][deeds.places % 100 > 10 && deeds.places % 100 < 14 ? 0 : deeds.places % 10] ?? 'th'}`);
+      tell(`you found an old ${landmarkStanding(place).kind} at (${place.worldX}, ${place.worldZ}): a lantern within ${FOUND_M} m of it lights it again. It is your ${deeds.places}${['th', 'st', 'nd', 'rd'][deeds.places % 100 > 10 && deeds.places % 100 < 14 ? 0 : deeds.places % 10] ?? 'th'}`);
     }
   }
   /** The nearest old places it has not been to. */
   let told: { x: number; z: number; count: number; to: object[] } | null = null;
   function places() {
-    if (told && told.count === deeds.places && flat(told, at) < 8) return told.to;
+    if (told && told.count === deeds.places + (deeds.lit ?? 0) && flat(told, at) < 8) return told.to;
     const skip = new Set(deeds.found), to: object[] = [];
     while (to.length < PLACES) {
       const p = nearestLandmark(at.x, at.z, PLACES_CHUNKS, (key) => skip.has(key));
@@ -210,14 +215,32 @@ export function makeBody({ land, friends, whose, loose = () => false, maySearch,
       skip.add(`${p.cx}_${p.cz}`);
       to.push({ kind: landmarkStanding(p).kind, x: p.worldX, z: p.worldZ, away: Math.round(p.dist) });
     }
-    told = { x: at.x, z: at.z, count: deeds.places, to };
+    // Those it found and nobody lit yet, the nearest: a lantern is all they want.
+    const dark = nearestLandmark(at.x, at.z, 4, (key) => !deeds.found.includes(key) || deeds.found.includes(`*${key}`));
+    if (dark) to.push({ kind: landmarkStanding(dark).kind, x: dark.worldX, z: dark.worldZ, away: Math.round(dark.dist), lit: false });
+    told = { x: at.x, z: at.z, count: deeds.places + (deeds.lit ?? 0), to };
     return to;
   }
 
+  /** What stands on the straight line from it to `goal`, for whoever asks why there is no way. */
+  function blockAt(goal: Flat) {
+    const n = Math.ceil(flat(at, goal) * 2), most = Math.min(n, 80); // the way itself was looked for no farther
+    let y = at.y;
+    for (let i = 1; i <= most; i++) {
+      const x = at.x + (goal.x - at.x) * i / n, z = at.z + (goal.z - at.z) * i / n, next = stepTo(land, Math.floor(x), Math.floor(z), y), here = `at (${Math.floor(x)}, ${Math.floor(z)})`;
+      if (next !== null) { y = next; continue; }
+      const low = land.floor(x, z, y + STEP_UP, 0.5, 6), tall = land.floor(x, z, y + STEP_UP, 1.8, 6);
+      if (low !== null && Number.isFinite(low) && low - y <= STEP_UP && low !== tall && low >= SEA_LEVEL - 1) return `the opening ${here} is too low for you: make it three blocks high`;
+      const top = land.top(x, z) ?? y;
+      if (top < SEA_LEVEL - 0.7) return `deep water ${here}: the sea is at y ${SEA_LEVEL}, and you do not swim`;
+      return top > y ? `something too high to step on stands ${here}` : `it goes down too far ${here}`;
+    }
+    return 'go nearer in shorter walks';
+  }
   function act(dt: number, now: number) {
     if (order.do === 'stop') return;
     if (now - since > ERRAND_MS) { over(`you stopped to ${order.do}: a minute is over`); return; }
-    if (stuck > 4) { over('you found no way there'); wayGoal = null; return; }
+    if (stuck > 4) { over(`you found no way there${wayGoal ? `: ${blockAt(wayGoal)}` : ''}`); wayGoal = null; return; }
     if (order.do === 'go') { const to = order, near = people().some((f) => flat(f, to) < ALOOF_M && !invites(f)) ? ALOOF_M + 0.5 : 1.2; if (walk(order, near, dt, now)) over(near > 2 ? 'you are there, as near as is kind to who stands there' : 'you are there'); return; }
     if (order.do === 'follow') {
       const { player } = order, f = friends.find((o) => o.id === player && o.seen && !shuns.has(o.id));
@@ -368,7 +391,7 @@ export function makeBody({ land, friends, whose, loose = () => false, maySearch,
         you: { player: id, x: round(at.x), y: round(at.y), z: round(at.z), health: Math.round((health / HEALTH) * 100), alive, doing: order.do },
         happened,
         time: { night: !isDayAtUnit(gameTime), turnsIn: Math.round((HALF_CYCLE_UNITS - (gameTime % HALF_CYCLE_UNITS)) / GAME_UNITS_PER_SECOND), nights: nightCount, heldInARow: S().nightsHeld },
-        hearth: { x: HEARTH_BRAZIER.x, z: HEARTH_BRAZIER.z, away: away(HEARTH_BRAZIER), lit: hearthLit, flame: Math.round(hearthFlame * 100) },
+        hearth: { x: HEARTH_BRAZIER.x, z: HEARTH_BRAZIER.z, away: away(HEARTH_BRAZIER), lit: hearthLit && hearthFlame > 0, flame: Math.round(hearthFlame * 100) },
         ground,
         places: places(),
         players: friends.filter((f) => f.seen && f.id !== id && !shuns.has(f.id) && near(f)).map((f) => ({ player: f.id, name: nameText(f.name), agent: !!f.agent, x: round(f.x), z: round(f.z), away: away(f), health: Math.round(f.health * 100), alive: f.alive, ...(f.emote && performance.now() - f.emote.at < 15_000 && { sign: f.emote.kind }) })).sort((a, b) => a.away - b.away),
