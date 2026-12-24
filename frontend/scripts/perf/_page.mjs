@@ -2,9 +2,12 @@
 // the browser, a page with every animation-frame callback timed, and that page in play. It reads no arguments and prints
 // nothing. The scenes are in _scenes.mjs, the arithmetic in _playPerf.mjs and _speed.mjs.
 import { chromium } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
 import { createServer } from 'node:http';
+import { createSecureServer } from 'node:http2';
+import { tmpdir } from 'node:os';
 import { brotliCompressSync, constants } from 'node:zlib';
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
 import { standInPointerLock } from '../visual/_probe.mjs';
 import { profileSeed, seedStorage } from '../visual/_profile.mjs';
@@ -18,11 +21,22 @@ export const LINE = Object.freeze({ downMbps: 50, upMbps: 10, latencyMs: 20 });
 // A page of the host's own to ask the browser for its GPU: navigator.gpu needs a secure context, which about:blank is not.
 const BLANK = '/__blank';
 
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.glb': 'model/gltf-binary', '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.avif': 'image/avif', '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.glb': 'model/gltf-binary', '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg' };
 const SQUEEZED = new Set(['.html', '.js', '.css', '.json', '.webmanifest', '.svg', '.wasm']);
 
-/** The build over HTTP, brotli where the live host sends brotli. Compressed once, before the browser opens. */
-export async function serveBuild(BUILD, port = 0) {
+/** A key and its certificate, for this once: a browser speaks HTTP/2 only over TLS. */
+function ownCertificate() {
+  const dir = mkdtempSync(join(tmpdir(), 'crafty-tls-')), key = join(dir, 'key'), cert = join(dir, 'cert');
+  try {
+    execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '2', '-subj', '/CN=localhost', '-keyout', key, '-out', cert], { stdio: 'ignore' });
+    return { key: readFileSync(key), cert: readFileSync(cert) };
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+}
+
+/** The build over HTTP, brotli where the live host sends brotli. Compressed once, before the browser opens. `many` serves it over
+ *  HTTP/2, as the live host does: a hundred small files at a time and not six, which a line's own delay makes a second of. The
+ *  page then has to take the certificate as it is (ignoreHTTPSErrors). */
+export async function serveBuild(BUILD, port = 0, { many = false } = {}) {
   if (!existsSync(join(BUILD, 'index.html'))) throw new CouldNotMeasure(`no build at ${BUILD}: run npm run build first`);
   const packed = new Map();
   const read = (path) => {
@@ -36,7 +50,7 @@ export async function serveBuild(BUILD, port = 0) {
     packed.set(path, entry);
     return entry;
   };
-  const server = createServer((req, res) => {
+  const server = (many ? (on) => createSecureServer({ ...ownCertificate(), allowHTTP1: true }, on) : createServer)((req, res) => {
     const { pathname } = new URL(req.url, 'http://x');
     if (pathname === BLANK) { res.writeHead(200, { 'content-type': 'text/html' }); res.end('<!doctype html><title>play-perf</title>'); return; }
     const e = read(pathname);
@@ -47,7 +61,7 @@ export async function serveBuild(BUILD, port = 0) {
   await new Promise((r) => server.listen(port, '127.0.0.1', r));
   const html = readFileSync(join(BUILD, 'index.html'), 'utf8');
   for (const m of html.matchAll(/"(\/assets\/[^"]+)"/g)) read(m[1]);
-  return { url: `http://localhost:${server.address().port}`, close: () => server.close() };
+  return { url: `http${many ? 's' : ''}://localhost:${server.address().port}`, close: () => server.close() };
 }
 
 /** IN THE PAGE, before its scripts: every animation-frame callback timed, by frame, and the page's milestones. */
