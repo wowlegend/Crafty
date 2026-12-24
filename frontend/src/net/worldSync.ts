@@ -42,6 +42,8 @@ const GATHER_MS = 100;
 /** In a world open to strangers a cell is told of no oftener than this, ms, and a lantern no oftener than any other in the same LIT_M: what
  *  comes and goes faster is a flash. Who put it there is answered at once, and takes it back when they like. */
 const SEEN_MS = 1000, LIT_M = 32;
+/** However many put lanterns up and take them away, and wherever they stand, a page shows what others did to them this often, ms, all of it at once. */
+const RELIT_MS = 1000;
 /** More of the world's clock at once than a line that was slow brings, in its own units. */
 const LEAP = 20;
 const BLOCKS = new Set([0, ...Object.values(BLOCK_ID)]);
@@ -136,7 +138,7 @@ export function createWorldSync({ host, send, friends, mends, stands, hands, ope
    *  it waits its turn. A cell's last word is the only one kept, as it is the only one that would stand. */
   const waiting = new Map<string, number | null>(), news = new Map<string, { v: number | null; by: PlayerId; spot: string }>();
   const toldAt = new Map<string, number>();
-  let turnAt = -Infinity, timer: ReturnType<typeof setTimeout> | null = null;
+  let turnAt = -Infinity, relitAt = -Infinity, timer: ReturnType<typeof setTimeout> | null = null;
   /** The cell as it stands, written or not. */
   const standing = (k: string) => (waiting.has(k) ? waiting.get(k) ?? undefined : store.getState().worldBlocks.get(k));
 
@@ -145,7 +147,7 @@ export function createWorldSync({ host, send, friends, mends, stands, hands, ope
     const now = performance.now(), ms = turnAt + GATHER_MS - now;
     if (ms > 0) { timer = setTimeout(() => { timer = null; soon(); }, ms); return; }
     turnAt = now;
-    settle();
+    settle(false);
     tellNews(now);
     soon();
   }
@@ -159,6 +161,8 @@ export function createWorldSync({ host, send, friends, mends, stands, hands, ope
     }
   }
   const spotOf = (k: string, v: number | null) => {
+    const was = news.get(k)?.spot; // what a lantern's cell became before that was told waits as the lantern did
+    if (was !== undefined && was !== k) return was;
     if (v !== BLOCK_ID.lantern && standing(k) !== BLOCK_ID.lantern) return k;
     const { x, z } = cellOf(k)!;
     return `lit ${Math.floor(x / LIT_M)}_${Math.floor(z / LIT_M)}`;
@@ -207,11 +211,22 @@ export function createWorldSync({ host, send, friends, mends, stands, hands, ope
     for (const [k, v] of cells) { waiting.delete(k); waiting.set(k, v); }
     soon();
   }
-  /** Write now what waits: into the record, and into the ground if it is loaded here. */
-  function settle() {
-    const s = store.getState();
-    const cells = [...waiting].filter(([k, v]) => s.worldBlocks.get(k) !== v);
-    waiting.clear();
+  /** Write now what waits: into the record, and into the ground if it is loaded here. A lantern stays for its turn where somebody sees it (a world
+   *  with rules of its own runs where nobody does), unless `all` of it is wanted. */
+  function settle(all = true) {
+    const s = store.getState(), now = performance.now(), { lantern } = BLOCK_ID;
+    const held = !all && !hands && now - relitAt < RELIT_MS;
+    const cells: CellEntry[] = [];
+    let relit = false;
+    for (const [k, v] of waiting) {
+      const was = s.worldBlocks.get(k), light = (v === lantern) !== (was === lantern);
+      if (light && held) continue;
+      waiting.delete(k);
+      if (was === (v ?? undefined)) continue;
+      cells.push([k, v]);
+      relit ||= light;
+    }
+    if (relit) relitAt = now;
     if (!cells.length) return;
     // One copy for them all: a copy for each froze a big world for seconds. The last one written is the last in the record
     // (world/blockRecord.ts), and null is a cell nobody changed: the ground as it was made.
