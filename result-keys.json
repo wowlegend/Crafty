@@ -1,0 +1,62 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 916,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.759,
+   "real": 4.153899999999994,
+   "did": {
+    "steps": 23
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/wild/title-keys.jpg"
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "tower",
+    "acts": 376,
+    "buttons": 119,
+    "panels": "Controls Settings Credits Inventory Powers QuestLog BuildingTools Achievements WorldManager FieldGuide Crates PupName",
+    "falls": 0
+   },
+   "game": 244.53,
+   "real": 98.0783,
+   "did": {
+    "steps": 7410,
+    "swings": 5,
+    "casts": 7,
+    "dodges": 2,
+    "jumps": 8,
+    "metres": 1188
+   },
+   "said": [
+    "58s presses anything at tower",
+    "110s taken out of rock at -155.5, 59.0, 386.0"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/wild/anything-goes-keys.jpg"
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.759,
+   "real": 9.315,
+   "did": {},
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/wild/save-and-reload-keys.jpg"
+  }
+ ],
+ "turned": []
+}
