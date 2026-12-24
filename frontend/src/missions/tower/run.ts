@@ -11,11 +11,13 @@ import type { VoiceName } from '../../audio/voiceNames.ts';
 import type { Camera } from 'three';
 import { FRESH, objective, sanitize, step, stoneHome, type TowerStory } from './rules.ts';
 import {
-  ALCOVE, DOOR_Z, ENTRY, FRONT, GATE, GLASSES, GREAT_GLASS, HATCHES, KEEPER, PLATE, PRESS, RAIL, ROOMS, STONE_SIZE, THORNS, TREASURE, copyAt, glassMiddle, inOctagon, otherCopy,
+  ALCOVE, DOOR_Z, ENTRY, FRONT, GATE, GLASSES, GREAT_GLASS, HATCHES, KEEPER, PLATE, PRESS, RAIL, ROOMS, STONE_SIZE, THORNS, TREASURE, copyOf, glassMiddle, inOctagon, otherCopy,
   roomAt, stoneAt, stoneIn, toCopy, toOwn, type Copy, type Own, type RoomName,
 } from './plan.ts';
 import { CLEAR_MS, DIM_MS, ROLL_MS, rollLeft, rollSide, turnVector, turnView } from './turn.ts';
 import { missionKit } from '../kit.ts';
+import { endShot } from '../shot.ts';
+import { shotBegin } from '../../render/shotView.ts';
 import { toWorld } from '../sites.ts';
 import type { BuiltSite, CompassMark, MissionDeps, MissionKit, Rematch } from '../types.ts';
 import { strength } from '../rematch.ts';
@@ -25,7 +27,9 @@ import type { GameState } from '../../store/gameState.ts';
 import { act as request, leadsWorld, onAct } from '../../net/role.js';
 import { me, players } from '../../net/players.js';
 import { placeBody, type PhysicsWorld } from '../../game/kinematicMove.ts';
+import { leaveTravel } from '../../travel/travel.ts';
 import { EYE_HEIGHT_M } from '../../combat/swingOrigin.js';
+import { STANDING } from './solids.ts';
 import type { Line } from '../../i18n/i18n.ts';
 
 interface Xyz { x: number; y: number; z: number }
@@ -55,6 +59,8 @@ export const SLIDE_MS = 380;
 const REACH_M = 40, USE_M = 3.2;
 const THORN_REST_MS = 800, THORN_DAMAGE = 9, CRUSH_DAMAGE = 16;
 
+const BODY_M = 0.45; // half the width a player needs to stand: their capsule and the gap the controller keeps (game/kinematicMove.ts)
+
 const between = (v: number, [a, b]: readonly [number, number], pad = 0) => v > a - pad && v < b + pad;
 const inAlcove = (p: Own, pad = 0) => between(p.x, ALCOVE.x, pad) && p.z > ALCOVE.z[0] - pad && p.z < -8 && between(p.n, ALCOVE.n, 0.3);
 /** Whether a turn takes someone at `p` with it: in a room, the alcove or a hatch's shaft, not in a doorway the other copy walls up. */
@@ -76,13 +82,13 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
   let turnedAt = -Infinity, ledAt = -Infinity, dimAt: number | null = null, pushedAt = -Infinity, stoneFrom: Own | null = null;
   let roll: { at: number; side: number } | null = null; // the view on its way back upright
   let struck = { id: '', at: -Infinity }, shovedAt = 0;
-  let thornAt = -Infinity, landed = true, waveHit: number | null = null;
+  let thornAt = -Infinity, landed = true, waveHit: number | null = null, waveRan = { t: 0, r: 0 }; // `waveRan`: how far the wave had come when it was last looked at
   let overUntil = 0, stompAt = 0, hurt = Infinity, pressAt: number | null = null;
   let films: { at: number; roll: () => void }[] = [], slept = false, skySeen = false, called = 0; // `called`: which time the tortoise that is up was called back
   let show: ((copy: Copy) => void) | null = null; // the scene's: which copy its one tower stands in
 
-  const ownOf = (p: Xyz): { copy: Copy; at: Own } => { const l = kit.local(p.x, p.y, p.z), copy = copyAt(l.h); return { copy, at: toOwn(copy, l) }; };
-  const mine = () => { const l = kit.me(), copy = copyAt(l.h); return { copy, at: toOwn(copy, l) }; };
+  const ownOf = (p: Xyz): { copy: Copy; at: Own } => { const l = kit.local(p.x, p.y, p.z), copy = copyOf(l); return { copy, at: toOwn(copy, l) }; };
+  const mine = () => { const l = kit.me(), copy = copyOf(l); return { copy, at: toOwn(copy, l) }; };
   const place = (copy: Copy, p: Own) => world(toCopy(copy, p));
   const sound = (name: VoiceName, p: Own, rate = 1, reach = 40) => { if (kit.here()) kit.sound(name, toCopy(mine().copy, p), rate, reach); };
   const calm = () => (getState().juiceIntensity ?? 1) === 0;
@@ -192,6 +198,7 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
     const w = place(copy, { x: p.x, z: p.z, n: copy === 'up' ? ROOMS.hall.n[1] : ROOMS.hall.n[0] });
     e.position.set(w.x, w.y + 0.5, w.z);
     e.rotation = rotation;
+    e.setDownAt = now();
     e.snapSync = true;
   }
 
@@ -265,8 +272,17 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
   };
   const chestNear = (m = mine()) => record().keeper && !record().done && m.copy === 'down' && Math.hypot(TREASURE.x - m.at.x, 0.6 - m.at.n, TREASURE.z - m.at.z) < USE_M;
 
-  /** The new floor under someone standing at own (x, z) whose head is at `n`, in the copy they are carried to. */
+  /** What is under someone standing at own (x, z) whose head is at `n`, in the copy they are carried to: the new floor, or the furniture on it. */
   const floorUnder = (copy: Copy, p: Own) => {
+    const down = copy === 'up' ? 1 : -1;
+    let n = stoneUnder(copy, p);
+    for (const { half, at, turnY = 0 } of STANDING[copy]) {
+      const top = at[1] - down * half[1], dx = p.x - at[0], dz = p.z - at[2], c = Math.cos(turnY), s = Math.sin(turnY);
+      if ((top - p.n) * down > 0 && (n - top) * down > 0 && Math.abs(dx * c - dz * s) < half[0] + BODY_M && Math.abs(dx * s + dz * c) < half[2] + BODY_M) n = top;
+    }
+    return n;
+  };
+  const stoneUnder = (copy: Copy, p: Own) => {
     const down = copy === 'up' ? 1 : -1;
     for (const h of ['library', 'works'] as const) {
       const v = HATCHES[h], mid = (v.n[0] + v.n[1]) / 2;
@@ -281,7 +297,10 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
 
   /** Carry this browser's player over: their body, their view, and what they see round them, all at once. */
   const over = ({ camera, world: physics, body: player }: Stage) => {
-    unseeFight(); // it is the hero's eye that goes over, wherever the picture is taken from
+    // It is the hero's eye that goes over, wherever the picture is taken from; and a film was of a place the rooms leave now.
+    unseeFight();
+    shotBegin(camera);
+    endShot();
     const from = carry!.from, to = otherCopy(from), s = site();
     carry = null;
     if (!player || !s) return;
@@ -299,6 +318,7 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
     const h = calm() ? ground + 0.97 : Math.max(ground + 0.97, seen.h - EYE_HEIGHT_M);
     const w = world({ x: seen.x, h, z: seen.z });
     placeBody(physics, player, w);
+    leaveTravel();
     turnView(camera, axis());
     const view = world(toCopy(to, eyeAt));
     if (calm()) { camera.rotation.z = 0; camera.position.set(w.x, w.y + EYE_HEIGHT_M, w.z); }
@@ -548,10 +568,11 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
         }
       }
       if (room === 'hall') shove(copy);
-      const w = wave();
+      const w = wave(), ranFrom = w && w.t === waveRan.t ? waveRan.r : 0;
+      if (w) waveRan = { t: w.t, r: w.r };
       if (w && room === 'hall' && w.copy === copy && waveHit !== w.t) {
         const m = me(), far = Math.hypot(m.x - w.x, m.z - w.z), over_ = m.y - EYE_HEIGHT_M - 0.9 - w.y;
-        if (Math.abs(far - w.r) < 0.45 && over_ < 0.55 && over_ > -1) { waveHit = w.t; s.damagePlayer?.(Math.round(SLABBACK.waveDamage * strength(w.again).damage), 'The Slabback', w, 'slabback-wave'); }
+        if (far > ranFrom - 0.45 && far < w.r + 0.45 && over_ < 0.55 && over_ > -1) { waveHit = w.t; s.damagePlayer?.(Math.round(SLABBACK.waveDamage * strength(w.again).damage), 'The Slabback', w, 'slabback-wave'); }
       }
     },
 

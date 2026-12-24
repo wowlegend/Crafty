@@ -9,7 +9,8 @@ import type { Tier } from './tierGovernor.ts';
 import type { gpuSpeed } from './deviceTest.ts';
 
 export interface Screen { cssWidth: number; cssHeight: number; devicePixelRatio: number; touch: boolean }
-interface Kept { speed: number; at: number; left?: Tier; until?: number }
+/** `sure`: from a test that a busy page cannot fool. One kept before 2026-12-24 may be far too low: it opens this visit and is asked again. */
+interface Kept { speed: number; at: number; sure?: boolean; left?: Tier; until?: number }
 
 export const DEVICE_KEY = 'crafty_device';
 /** Measured again after this long: a browser or a system update can change what a card does. */
@@ -64,7 +65,9 @@ export const cardSpeed = (storage = own()): number | null => kept(storage)?.spee
 
 /** The tier to open on, and whether it was measured rather than guessed. */
 export function openingTier(storage = own(), now = Date.now(), screen = readScreen()): { tier: Tier; measured: boolean } {
-  const k = kept(storage);
+  return tierOf(kept(storage), now, screen);
+}
+function tierOf(k: Kept | null, now: number, screen = readScreen()): { tier: Tier; measured: boolean } {
   const guess = selectTier(readDeviceSignals());
   if (!k) return { tier: guess, measured: false };
   let tier = higher(tierFor(k.speed, screen), guess); // the guess has been played on, the estimate has not
@@ -81,12 +84,18 @@ export function leftTier(tier: Tier, storage = own(), now = Date.now()) {
   keep(storage, { ...k, left: still, until: now + LEFT_DAYS * DAY });
 }
 
+/** Whether the kept speed may stand: nobody has to ask the card. */
+export function cardKnown(storage = own(), now = Date.now()): boolean {
+  const k = kept(storage);
+  return !!k?.sure && now - k.at < SPEED_DAYS * DAY;
+}
+
 /** Asks the card where no answer is kept, or an old one. The tier it can hold, or null with nothing new to say. */
 export async function measureDevice(measure: typeof gpuSpeed, gpu: GPU | undefined, storage = own(), now = Date.now()): Promise<Tier | null> {
-  const k = kept(storage);
-  if (k && now - k.at < SPEED_DAYS * DAY) return null;
+  if (cardKnown(storage, now)) return null;
   const speed = await measure(gpu);
   if (speed === null) return null;
-  keep(storage, { ...k, speed, at: now });
-  return openingTier(storage, now).tier;
+  const k = { ...kept(storage), speed, at: now, sure: true };
+  keep(storage, k);
+  return tierOf(k, now).tier; // not read back: a store that is full kept nothing
 }

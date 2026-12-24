@@ -35,10 +35,10 @@ const additive = { toneMapped: false, transparent: true, blending: THREE.Additiv
 function makeReader() {
   const deed = { speed: 0, ahead: 1, vy: 0, grounded: true, bornAt: 0, strikeAt: 0, hurtAt: 0, powerAt: 0 };
   const out: BeastRead = { deed, side: 0, flash: 0 };
-  const m = { x: NaN, y: 0, z: 0, vx: 0, vz: 0, swings: deeds.swings, health: Infinity };
+  const m = { x: NaN, y: 0, z: 0, vx: 0, vz: 0, swings: deeds.swings, health: NaN }; // NaN: nothing is less than it, so the first look at either tells no blow and no leap
   return {
     out,
-    born(now: number) { deed.bornAt = now; deed.strikeAt = 0; deed.hurtAt = 0; m.swings = deeds.swings; m.health = Infinity; m.x = NaN; },
+    born(now: number) { deed.bornAt = now; deed.strikeAt = 0; deed.hurtAt = 0; m.swings = deeds.swings; m.health = NaN; m.x = NaN; },
     step(at: THREE.Vector3, yaw: number, dt: number, now: number, element: string) {
       if (dt > 0) {
         const jump = !(Math.hypot(at.x - m.x, at.z - m.z) < 6);
