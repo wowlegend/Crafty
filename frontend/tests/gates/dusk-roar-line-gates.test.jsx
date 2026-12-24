@@ -10,7 +10,7 @@ import { tIn } from '../../src/i18n/i18n.js';
 import { setPadHeld } from '../../src/input/pad.ts';
 import { toNotification, notificationText } from '../../src/ui/notifications.js';
 
-// The dusk warning says that a full fire wakes the Heart, and names its key only where there is one to press.
+// The dusk warning says that a full fire wakes the Heart, and names its key only where there is a keyboard.
 
 const h = vi.hoisted(() => ({ touch: false }));
 vi.mock('../../src/input/touchDevice', () => ({ isTouchDevice: () => h.touch }));

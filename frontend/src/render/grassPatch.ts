@@ -5,7 +5,7 @@
 
 import type { Frustum } from 'three';
 import type { CoverMap } from './coverMap.ts';
-import { mulberry32 } from '../game/seededRandom.ts';
+import { seeded } from '../utils/maths.ts';
 
 export const PATCH = 4;
 /** How many places of the player's wake still press the grass, besides the bodies in it (game/grassBend.ts). */
@@ -32,7 +32,7 @@ const GATHER = 0.18;
  * [0, 1) and its own. They follow the R2 low-discrepancy sequence, so any first k of them are spread evenly.
  */
 export function patchBlades(count: number, seed = 7) {
-  const rnd = mulberry32(seed);
+  const rnd = seeded(seed);
   const side = Math.round(PATCH / TUFT), step = PATCH / side;
   const tufts: [x: number, z: number, own: number][] = [];
   for (let z = 0; z < side; z++) for (let x = 0; x < side; x++) tufts.push([(x + 0.12 + 0.76 * rnd()) * step, (z + 0.12 + 0.76 * rnd()) * step, rnd()]);

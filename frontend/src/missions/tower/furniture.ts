@@ -3,12 +3,12 @@
 // Each piece is built in a wall's frame: x along the wall, y up from the room's own floor, z out into the room. All of it is
 // fixed where it stands, so in the copy found on its head it hangs over the player.
 import * as THREE from 'three';
-import { TAU } from './shapes.ts';
 import {
   along, arch, archPath, ball, block, board, circle, from, mesher, morph, pave, ribbon, rod, roundPath, slab, soft, steps, stud, sweep, tube, turned, wood,
 } from './kit.ts';
 import type { Mesher, Place, Point, Put, Shape, Stuff } from './kit.ts';
 import type { V2, V3 } from './shapes.ts';
+import { TAU } from '../../utils/maths.ts';
 
 export const SKY = '#5FB4EA', GOLD_THREAD = '#F0B63C', CREAM = '#FFF0D2', IRON = '#5A5A62', COPPER = '#D8854A', BRICK = '#C65B41';
 
@@ -164,7 +164,7 @@ function openBook(put: Put, x: number, y: number, z: number, turn: number, s = 1
 
 // ---------------------------------------------------------------------------------------------- the lamplighter's room
 
-const leg = (put: Put, x: number, z: number, h: number, r = 0.04, tint = '#ffffff') => put('beam', turned([[r * 0.7, 0], [r, 0.05], [r * 0.6, 0.09], [r * 0.95, h * 0.5], [r * 0.6, h - 0.14], [r, h - 0.1], [r, h]], 7), [x, 0, z], tint);
+const leg = (put: Put, x: number, z: number, h: number, r = 0.04) => put('beam', turned([[r * 0.7, 0], [r, 0.05], [r * 0.6, 0.09], [r * 0.95, h * 0.5], [r * 0.6, h - 0.14], [r, h - 0.1], [r, h]], 7), [x, 0, z], '#ffffff');
 
 export function bed(put: Put): void {
   const W = 0.78, L = 2.4, BLUES = [SKY, CREAM, '#3F86C4', GOLD_THREAD, '#8CCBF2', BRICK];
@@ -241,13 +241,13 @@ export function lampShelf(put: Put, w: number): void {
   put('paint', turned([[0.2, 0], [0.22, 0.02], [0.12, 0.05], [0.11, 0.17], [0, 0.2]], 16), [-w / 2.7, 1.2, 0.18, 0, Math.PI / 2 - 0.25], '#8C5A36');
 }
 /** Curtains drawn back from a window w wide, h high, on a gold rod. */
-export function curtains(put: Put, w: number, h: number, tint = SKY): void {
+export function curtains(put: Put, w: number, h: number): void {
   put('gold', rod(0.022, w + 1.1, 6), [-w / 2 - 0.55, h + 0.3, 0.2, 0, 0, -Math.PI / 2]);
   for (const s of [-1, 1]) {
     put('gold', ball(0.045, 6, 5), [s * (w / 2 + 0.58), h + 0.3, 0.2]);
     // Gathered to a tie two thirds of the way down, loose below it.
     const fall = (x: number, y: number) => { const t = 1 - y / (h + 0.5), q = 0.42 + 0.58 * Math.abs(t - 0.62) ** 0.8 * 1.5; return [s * (w / 2 + 0.42 - (0.5 - x) * 0.55 * q), y - 0.2, 0.19 + 0.035 * Math.cos(x * 25)]; };
-    put('paint', morph(pave(null, steps(0, 0.5, 0.0625), steps(0, h + 0.5, 0.52)), s > 0 ? fall : (x, y) => fall(0.5 - x, y)), [], tint);
+    put('paint', morph(pave(null, steps(0, 0.5, 0.0625), steps(0, h + 0.5, 0.52)), s > 0 ? fall : (x, y) => fall(0.5 - x, y)), [], SKY);
     put('gold', board(0.2, 0.05, 0.1), [s * (w / 2 + 0.3), h * 0.38 - 0.1, 0.2]);
   }
 }
@@ -279,7 +279,8 @@ export function pole(put: Put): void {
   q('iron', tube([[0, 2.75, 0], [0.02, 2.95, 0], [0.16, 2.98, 0], [0.18, 2.85, 0]], 0.012), [], IRON); flame(q, 0, 2.77, 0, 1.3);
 }
 /** A round rug with rings and a fringe. */
-export function rug(put: Put, r: number, cols = [SKY, CREAM, '#2F6FA8', GOLD_THREAD, SKY]): void {
+export function rug(put: Put, r: number): void {
+  const cols = [SKY, CREAM, '#2F6FA8', GOLD_THREAD, SKY];
   cols.forEach((c, k) => { const a = r * (1 - k / cols.length), b = r * (1 - (k + 1) / cols.length); put('paint', turned([...(k ? [] : [[a, 0]]), [a, 0.021], [b, 0.021]], 36), [], c); });
   for (let k = 0; k < 40; k++) { const a = (k / 40) * TAU; put('paint', pave(null, [-0.02, 0.02], [0, 0.09]), [Math.sin(a) * (r - 0.01), 0.012, Math.cos(a) * (r - 0.01), a, Math.PI / 2, 0, 1, -1, 1], CREAM); }
 }
@@ -361,7 +362,7 @@ export function workbench(put: Put, w: number): void {
   for (const x of [-w / 2 + 0.14, w / 2 - 0.14]) for (const z of [0.12, 0.64]) put('beam', board(0.13, 0.82, 0.13), [x, 0.41, z]);
   put('plank', board(w - 0.2, 0.05, 0.6), [0, 0.26, 0.38], '#DDB88C');
   put('beam', wood(w, 1.0, 0.05), [0, 1.62, 0.03], '#D0A67C');
-  const iron = (g: Shape, at: Place, c = '#8B8F98') => put('iron', g, at, c);
+  const iron = (g: Shape, at: Place) => put('iron', g, at, '#8B8F98');
   for (let k = 0; k < 4; k++) { const x = -w / 2 + 0.35 + k * 0.3; put('plank', rod(0.022, 0.3, 8), [x, 1.36, 0.09]); iron(block(k % 2 ? 0.1 : 0.2, 0.09, 0.07, 0.015), [x, 1.7, 0.09]); }
   gear(put.at(w / 2 - 0.45, 1.68, 0.06), 0.28, 14, 0, 0.05); gear(put.at(w / 2 - 0.98, 1.56, 0.06), 0.17, 10, 0, 0.05, 'iron', COPPER);
   gear(put.at(-0.3, 0.915, 0.42, 0, -Math.PI / 2), 0.2, 12, 0, 0.05); gear(put.at(0.12, 0.915, 0.3, 0, -Math.PI / 2), 0.12, 9, 0, 0.05, 'iron', COPPER);
@@ -392,11 +393,11 @@ export const glassLines = (h: number): { w: number; sides: Point[][]; sand: Poin
   return { w, sides: [curve(-1), curve(1)], sand: [...curve(1).slice(0, 5), ...curve(-1).slice(0, 5).reverse()] };
 };
 /** A banner w wide, l long, hung from y = 0 on a gold rod; it sways off the wall in soft folds. */
-export function banner(put: Put, w: number, l: number, base = SKY): void {
+export function banner(put: Put, w: number, l: number): void {
   const seed = put.rand() * 6, fold = (x: number, y: number) => [x, y, 0.1 + 0.035 * Math.sin(x * 7 + seed + y * 0.5) * Math.min(1, -y * 0.6) + 0.03 * Math.sin(y * 1.7 + seed)];
   const tip = 0.55, out = [[-w / 2, -l + tip], [0, -l], [w / 2, -l + tip], [w / 2, 0], [-w / 2, 0]], over = (lift: number) => (x: number, y: number) => { const q = fold(x, y); q[2] += lift; return q; };
   const xs = steps(-w / 2, w / 2, 0.24), ys = steps(-l, 0, 0.55);
-  put('paint', morph(pave(out, xs, ys), over(0)), [], base);
+  put('paint', morph(pave(out, xs, ys), over(0)), [], SKY);
   const band = (x0: number, x1: number, y0: number, y1: number, c: string) => put('paint', morph(pave(out, steps(x0, x1, 0.24), steps(y0, y1, 0.55)), over(0.012)), [], c);
   for (const s of [-1, 1]) {
     band(s < 0 ? -w / 2 : w / 2 - 0.09, s < 0 ? -w / 2 + 0.09 : w / 2, -l + tip, 0, GOLD_THREAD);

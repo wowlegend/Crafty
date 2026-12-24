@@ -4,7 +4,7 @@
 // worker calls it once a column (world/coverTile.ts, world/coverProps.ts).
 import { BIOME_NAMES, type BiomeName } from './biomeTable.ts';
 import type { Noise } from './worldNoise.ts';
-import { smoothstep } from '../utils/curves.ts';
+import { smoothstep } from '../utils/maths.ts';
 
 /** Half-width of a biome's edge in climate units: about 3 m of ground in the home valley, tens of metres in the wild. */
 const EDGE = 0.022;

@@ -4,7 +4,8 @@
 //   scene.tsx   what is drawn while the player is there
 //   words.ts    its lines, voices.ts its sounds
 //   site.ts     where it stands and plan.ts its rooms, if it is built into the land (missions/sites.ts, missions/stamp.ts);
-//               a mission that stands on the land as it is answers for its own place in missions/ward.js sitesHere
+//               a mission that stands on the land as it is answers for its own place in missions/ward.ts sitesHere
+// What a mission gives rides on a press the player already has: a phone has no room for another button.
 import type { Mission } from './types.ts';
 import { makeBell } from './bell/run.ts';
 import { BellFar, BellScene } from './bell/scene.jsx';

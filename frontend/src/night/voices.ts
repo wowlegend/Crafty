@@ -1,13 +1,12 @@
-// voices.ts — the First Night's own voices (W3-A S1): a windup voice for each hostile archetype, played at the mob the
-// moment its windup starts, plus the kindle, the wave call and the dawn swell, and the blood moon's: its horn
-// (ui/DayNightAudio.jsx), its lords' roar (night/bloodPay.ts), and the thud and clink of what they drop (night/spoils.ts). The buffers are synth, registered into the
-// sound bank when the night chunk installs (night.js); the mix by ear is Kevin's.
-import { limitPeak } from '../audio/headroom.ts';
-import { makePhaseAccumulator, sawFromPhase as saw } from '../audio/phase.ts';
+// voices.ts: the night's own voices: a windup for each hostile kind, played at the mob; the kindle, the wave call and the dawn swell; and
+// the blood moon's horn, its lords' roar, and the thud and clink of what they drop.
+import { sawFromPhase as saw } from '../audio/phase.ts';
+import { noise, synth } from '../audio/synth.ts';
 import type { Mob } from '../ecs/entity.ts';
 import { EVENTS, type on as busOn } from '../game/eventBus.ts';
 import type { Place, Point, Triple } from '../types/place.ts';
 import { HEARTH_BRAZIER, HEARTH_Y } from '../world/homeAnchor.ts';
+import { TAU } from '../utils/maths.ts';
 
 /** At most this many windup voices sound at once: a siege of twenty husks is a few clear tells, not a wall of noise. */
 export const MAX_WINDUP_VOICES = 3;
@@ -15,7 +14,7 @@ export const MAX_WINDUP_VOICES = 3;
 export const VOICE_COOLDOWN_MS = 300;
 
 /** Each hostile type's windup voice; both husks share theirs. A type not named here winds up silently. */
-export const WINDUP_VOICE_OF_TYPE: Readonly<Record<string, NightVoice>> = {
+const WINDUP_VOICE_OF_TYPE: Readonly<Record<string, NightVoice>> = {
   zombie: 'windupHusk',
   emberhusk: 'windupHusk',
   skitterling: 'windupSkitterling',
@@ -25,23 +24,6 @@ export const WINDUP_VOICE_OF_TYPE: Readonly<Record<string, NightVoice>> = {
   skeleton: 'windupBowDraw',
 };
 
-const TAU = 2 * Math.PI;
-const noise = () => Math.random() * 2 - 1;
-
-// One mono buffer of `seconds`, each sample `fn(t, k, turn)` (k runs 0..1 over the voice; `turn(f)` is the phase of a pitch
-// that moves, once a sample), guarded to `peak`.
-function synth(ctx: BaseAudioContext, seconds: number, fn: (t: number, k: number, turn: (f: number) => number) => number, peak = 0.9) {
-  if (!ctx) return null;
-  const rate = ctx.sampleRate;
-  const n = Math.floor(rate * seconds);
-  const buffer = ctx.createBuffer(1, n, rate);
-  const d = buffer.getChannelData(0);
-  const turn = makePhaseAccumulator(rate);
-  for (let i = 0; i < n; i++) d[i] = fn(i / rate, i / n, turn);
-  limitPeak(d, peak);
-  return buffer;
-}
-
 // Each voice's length in seconds: the makers read it, and the cap counts a voice as sounding for this long.
 const SECONDS = Object.freeze({
   windupHusk: 0.42, windupSkitterling: 0.3, windupDuskhound: 0.4, windupSpider: 0.36, windupMossBrute: 0.5,
@@ -50,7 +32,7 @@ const SECONDS = Object.freeze({
 });
 type BloodVoice = 'bloodHorn' | 'lordRoar' | 'crateThud' | 'coin';
 type NightVoice = Exclude<keyof typeof SECONDS, BloodVoice>;
-type Maker = (ctx: BaseAudioContext) => AudioBuffer | null;
+type Maker = (ctx: BaseAudioContext) => AudioBuffer;
 
 // A one-pole low-pass, a filter a sample: `lp(x, hz)`.
 function lowpass(rate: number) {
@@ -127,12 +109,11 @@ export const NIGHT_VOICES: Readonly<Record<NightVoice, Maker>> = {
   }),
 };
 
-/** The blood moon's, by name: longer to make and not needed for days, so night.js makes them when the page is idle. */
+/** The blood moon's, by name: longer to make and not needed for days, so night.ts makes them when the page is idle. */
 export const BLOOD_VOICES: Readonly<Record<BloodVoice, Maker>> = {
   // The blood moon's nightfall: two war horns a semitone apart, so they grind against each other, blown twice, the second
   // call falling a tone, over a slow double drum. An octave under the siege's own horn.
   bloodHorn: (ctx) => {
-    if (!ctx) return null;
     const a = lowpass(ctx.sampleRate), b = lowpass(ctx.sampleRate), skin = lowpass(ctx.sampleRate);
     return synth(ctx, SECONDS.bloodHorn, (t, k) => {
       const second = t >= 2.05;
@@ -150,7 +131,6 @@ export const BLOOD_VOICES: Readonly<Record<BloodVoice, Maker>> = {
   },
   // A blood lord coming out of the dark: a chest-deep roar that tears open, holds, and falls away.
   lordRoar: (ctx) => {
-    if (!ctx) return null;
     const throat = lowpass(ctx.sampleRate), air = lowpass(ctx.sampleRate);
     let ph = 0;
     return synth(ctx, SECONDS.lordRoar, (t, k) => {
@@ -165,7 +145,6 @@ export const BLOOD_VOICES: Readonly<Record<BloodVoice, Maker>> = {
   },
   // A crate coming down: the weight in the ground, the boards' knock, the irons settling after it.
   crateThud: (ctx) => {
-    if (!ctx) return null;
     const boards = lowpass(ctx.sampleRate);
     return synth(ctx, SECONDS.crateThud, (t) => {
       const weight = Math.sin(TAU * (44 * t + 1.9 * (1 - Math.exp(-t * 22)))) * Math.exp(-t * 9);
@@ -192,7 +171,7 @@ const dist2 = (a: Point, b: Point) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2 + (a.z
  * held until `defer` runs, then played nearest the listener first, skipping a voice inside its cooldown and stopping once
  * MAX_WINDUP_VOICES sound. `play(voice, [x, y, z])`, `listener()` a position, `now()` ms.
  */
-export function makeWindupVoices({ play, listener, now, defer }: {
+function makeWindupVoices({ play, listener, now, defer }: {
   play(voice: NightVoice, at: Place): void;
   listener(): Place | null | undefined;
   now(): number;

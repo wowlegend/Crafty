@@ -24,11 +24,11 @@ export const TALES: Readonly<Record<Teller, { statue: LandmarkKind; ready: (s: G
   // The knight is the hardest of them, and the one furthest off.
   smith: { statue: 'guardian', ready: (s) => mended(s.missions) > 0 && (s.level ?? 1) >= 4, xp: 160, coins: 40 },
 };
-export const TELLERS = Object.keys(TALES) as Teller[];
+const TELLERS = Object.keys(TALES) as Teller[];
 /** A story's record: the statue it leads to, and how far it is: 1 told, 2 found, 3 ended. */
-export interface Tale { to: string; n: 1 | 2 | 3 }
+interface Tale { to: string; n: 1 | 2 | 3 }
 const FAR_M = 1600, HOME_M = 60;
-export const taleOf = (raw: unknown): Tale | null => {
+const taleOf = (raw: unknown): Tale | null => {
   const r = raw as Partial<Tale> | null | undefined;
   return r && typeof r === 'object' && typeof r.to === 'string' && (r.n === 1 || r.n === 2 || r.n === 3) ? { to: r.to, n: r.n } : null;
 };
@@ -100,8 +100,8 @@ export function makeTales({ getState, setState, now }: Pick<MissionDeps<GameStat
         if (n !== 3 || was === 3) continue;
         const p = me(), s = getState();
         if (Math.hypot(p.x, p.z) > HOME_M * 2 && !leadsWorld()) continue;
-        s.grantXP?.(TALES[who].xp, 'Quest');
-        s.addCoins?.(TALES[who].coins);
+        s.grantXP(TALES[who].xp, 'Quest');
+        s.addCoins(TALES[who].coins);
         if (who === 'guide') { // he blows it, and is answered
           sound('tinWhistle', p, 1, 40);
           later(2200, () => sound('owlCall', { x: p.x + 14, y: p.y + 10, z: p.z - 14 }, 0.92, 90));

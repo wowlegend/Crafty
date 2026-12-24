@@ -1,7 +1,5 @@
-// night.ts — the root of the First Night's own chunk (W3-A task script, U1): the night's code that nothing needs before
-// the world is built rides here, so it costs the boot chunk nothing. night/nightLoader.js fetches it once the world is
-// built and calls installNight once. Named for the chunk it roots: a root called index.js names its chunk
-// index-<hash>.js, which scripts/ci/bundle-budget.mjs cannot tell from the boot chunk.
+// night.ts: the root of the night's own chunk, for what nothing needs before the world is built (nightLoader.ts fetches it). Not called
+// index: scripts/ci/bundle-budget.mjs could not tell its chunk from the boot's.
 import { NIGHT_STRINGS, mergeStrings } from './nightStrings.ts';
 import { registerVoices } from '../audio/SoundManager.jsx';
 import { NIGHT_VOICES, BLOOD_VOICES, installNightVoices } from './voices.ts';
@@ -44,7 +42,7 @@ import { simStream } from '../game/simRandom.ts';
 const _look = new Vector3();
 const _spark = new Vector3();
 
-/** Install the night; called once per page by night/nightLoader.js. Returns the chunk's handle. */
+/** Called once a page, by nightLoader.ts. */
 export function installNight() {
   mergeStrings(NIGHT_STRINGS);
   mergeStrings(STORY_STRINGS);
@@ -74,7 +72,7 @@ export function installNight() {
   useGameStore.setState({ bloodViews: { Tally: BloodTally, Crate: CrateDropRender } });
   // The world's mobs arrive in groups from here on: the spawner hands its anchors to this placer.
   useGameStore.setState({
-    // One Hearth for everyone: whoever presses, its leader lights it (net/role.js act).
+    // One Hearth for everyone: whoever presses, its leader lights it (net/role.ts act).
     kindleHearth: () => act('night.kindle'),
     relightHearth: () => act('night.relight'),
     ambientGroups: makeGroupPlacer({
@@ -104,14 +102,14 @@ export function installNight() {
       show('quake', 1100, { x, y: HEARTH_Y + 0.15, z, r: 13, color: '#FFB050', seed: 0.4, told: true });
       s.triggerGPUSparks?.(new Vector3(x, y, z), '#FFB050', 90, 'fireball');
       s.playSpatialSound?.('ignite', [x, y, z], 0.7, 40);
-      s.triggerCameraShake?.(1);
+      s.triggerCameraShake(1);
     },
     drop: (at) => dropCrate(at),
     crate: () => cratesQuery.first?.position ?? null,
     reveal: ({ position: { x, y, z } }) => {
       const s = useGameStore.getState();
       show('quake', 1100, { x, y: y + 0.15, z, r: 7, color: '#7FBF5A', seed: 0.7, told: true });
-      s.triggerCameraShake?.(1.4);
+      s.triggerCameraShake(1.4);
       s.playSpatialSound?.('roar', [x, y, z], 1, 60);
     },
     coach: (coach, at) => { const s = useGameStore.getState(); if (s.coach !== coach || s.coachAt !== at) useGameStore.setState({ coach, coachAt: at }); },
@@ -143,8 +141,7 @@ export function installNight() {
     if (isWorldFrozenNow() || !leadsWorld()) return;
     for (looking of players()) if (looking.alive) guardians.tick();
   }, 1000);
-  // A hold at a frontier shrine (W3-B): Talk at an unlit one starts it (input/talk.js), stepped four times a second on
-  // the world clock; its ring and bar mount through the boot chunk's slots.
+  // A hold at a frontier shrine: Talk at an unlit one starts it (input/talk.ts), stepped four times a second on the world clock.
   const hold = makeShrineHold({
     getState: useGameStore.getState,
     setState: useGameStore.setState,
@@ -161,12 +158,10 @@ export function installNight() {
   });
   useGameStore.setState({ holdShrine: () => act('night.holdShrine'), holdViews: { Ring: HoldRing, Bar: HoldBar } });
   setInterval(() => { if (!isWorldFrozenNow() && leadsWorld()) hold.tick(); }, 250);
-  // The quest spine (W3-B): the Hearth's people tell the story; a Talk to a villager asks it first (input/talk.js), and
-  // its card and objective mount through the boot chunk's slots.
+  // The story's first beats: a Talk to a villager asks it first (input/talk.ts).
   const spine = makeQuestSpine({ getState: useGameStore.getState, setState: useGameStore.setState, on, events: EVENTS, now: () => performance.now() });
   useGameStore.setState({ spineTalk: spine.talk, spineViews: { Card: SpineCard } });
   useGameStore.subscribe(spine.onStore);
-  // The chunk's name, an inline literal only this chunk carries: scripts/ci/bundle-budget.mjs finds it here and nowhere
-  // in the boot chunk.
+  // scripts/ci/bundle-budget.mjs finds the chunk by this name.
   return { chunk: 'crafty:night-chunk' };
 }

@@ -1,4 +1,4 @@
-// PetScene.jsx — the player's storm pup in the world, and whatever they ride: drawn from petBrain.js and ride.js each frame.
+// PetScene.tsx — the player's storm pup in the world, and whatever they ride: drawn from petBrain.ts and ride.ts each frame.
 import { eyeOf } from '../render/playerEye.ts';
 import React, { useMemo, useState, useSyncExternalStore } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';

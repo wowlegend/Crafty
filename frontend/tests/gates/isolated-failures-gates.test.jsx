@@ -16,7 +16,7 @@ import { ISOLATED_PREFIX, isolatedFailureTracker } from '../e2e/_isolatedFailure
 // console with where it happened, and a DEV counter for the probes.
 
 const INITIAL = useGameStore.getState();
-const seen = () => (typeof window.__isolatedFailures === 'object' ? window.__isolatedFailures.count : 0);
+const seen = () => (window.__isolatedFailures.count);
 
 let errorSpy;
 beforeEach(() => {
@@ -78,6 +78,17 @@ describe('the event bus reports a subscriber that throws, and still runs the res
     expect(out[0]).toContain('Error(quest reactor broke)');
     expect(seen() - before, 'the DEV counter did not rise by one').toBe(1);
   });
+
+  it('a subscriber that throws something other than an Error is reported too', () => {
+    on(EVENTS.victory, () => { throw 'plain string'; });
+    on(EVENTS.victory, () => { throw undefined; });
+    const before = seen();
+    emit(EVENTS.victory);
+    expect(lines().filter((l) => l.includes('victory'))).toHaveLength(2);
+    expect(seen() - before).toBe(2);
+    expect(window.__isolatedFailures.last).toContain('undefined');
+  });
+
 });
 
 describe('runIsolatedEffects reports each failed effect by name and returns the failures', () => {

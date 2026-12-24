@@ -1,6 +1,6 @@
-// petBrain.js — the storm pup in the running world: it follows its player, fights beside them, grows, and at its last
-// stage carries them (ride.js). One body for this browser's own player, a plain record moved every frame and never in the
-// store or the squad, so nothing that ends a squad creature can end it. missions/missions.js installs it.
+// petBrain.ts — the storm pup in the running world: it follows its player, fights beside them, grows, and at its last
+// stage carries them (ride.ts). One body for this browser's own player, a plain record moved every frame and never in the
+// store or the squad, so nothing that ends a squad creature can end it. missions/missions.ts installs it.
 import { GameMethods } from '../GameMethods.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import type { GameState } from '../store/gameState.ts';
@@ -19,6 +19,7 @@ import { film } from '../missions/shot.ts';
 import { blockingSurfaceUp } from '../input/inputLive.js';
 import { fightLook } from '../fight/fightView.ts';
 import { eyeOf } from '../render/playerEye.ts';
+import { wrapAngle } from '../utils/maths.ts';
 
 /** The part of the store the pup and its story use. A floor is a number only where Number.isFinite says so. */
 export type PetGame = Pick<GameState, 'pup' | 'missionShot' | 'missions' | 'isAlive' | 'beastFormActive' | 'gameCamera' | 'getMobFloor' | 'getMobGroundLevel'
@@ -66,9 +67,9 @@ export function playerFeet(): Feet {
 const floorAt = (s: PetGame, x: number, z: number, feet: number): number => groundForMover(s.getMobFloor, s.getMobGroundLevel, x, z, feet, true) ?? NaN;
 
 /** Stand it behind its player on the floor they stand on, `level`; where that spot is a wall or another floor, at their feet. */
-function placeBy(s: PetGame, p: Feet, level: number, behind = 3) {
+function placeBy(s: PetGame, p: Feet, level: number) {
   const a = pet.yaw + Math.PI;
-  const x = p.x + Math.sin(a) * behind, z = p.z + Math.cos(a) * behind;
+  const x = p.x + Math.sin(a) * 3, z = p.z + Math.cos(a) * 3;
   const y = floorAt(s, x, z, level);
   if (!Number.isFinite(y) || Math.abs(y - level) >= STOREY_M) { pet.x = p.x; pet.y = level; pet.z = p.z; } else { pet.x = x; pet.y = y; pet.z = z; }
   pet.placed = true;
@@ -160,7 +161,7 @@ export function stepPet(dt: number) {
   }
   if (f || going) {
     const turn = Math.atan2(dx, dz) - pet.yaw;
-    pet.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 9);
+    pet.yaw += wrapAngle(turn) * Math.min(1, dt * 9);
   }
   pet.mps += (went / dt - pet.mps) * Math.min(1, dt * 12);
 }
@@ -258,7 +259,7 @@ export function touchPet() {
     s.addNotification?.('pup.ride.down', 'info');
     return true;
   }
-  if (!s.pup.name) s.setShowPupName?.(true);
+  if (!s.pup.name) s.setShowPupName(true);
   pet.happyUntil = worldNow() + 1600;
   s.triggerGPUSparks?.({ x: pet.x, y: pet.y + 0.6, z: pet.z }, '#FF9BC2', 24, 'arcane');
   return true;

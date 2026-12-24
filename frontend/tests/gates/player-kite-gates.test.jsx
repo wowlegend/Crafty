@@ -5,10 +5,8 @@ import { render, cleanup } from '@testing-library/react';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 
-/**
- * THE KITE ON THE REAL PLAYER (src/player/Player.tsx, src/travel/): the Player's own frame loop over real Rapier and the real
- * mesher's trimeshes. The unit tests fly the numbers; this proves the loop hands them the body, the keys and the sweep.
- */
+/** The Player's own frame loop over real Rapier and the real mesher's trimeshes. The unit tests fly the numbers; this proves that the loop
+ *  hands them the body, the keys and the sweep. */
 
 const h = vi.hoisted(() => ({ frame: null, camera: null, body: null, world: null, owns: ['glider'] }));
 vi.mock('@react-three/fiber', () => ({
@@ -75,7 +73,7 @@ beforeAll(async () => {
 });
 
 let t = 0, acc = 0;
-/** Terrain.jsx getMobGroundLevel: a ray straight down from y = 255 at (x + 0.1, z + 0.1), the player's body excluded. */
+/** Terrain.tsx getMobGroundLevel: a ray straight down from y = 255 at (x + 0.1, z + 0.1), the player's body excluded. */
 function groundProbe(x, z) {
   const hit = h.world.castRay(new RAPIER.Ray({ x: x + 0.1, y: 255, z: z + 0.1 }, { x: 0, y: -1, z: 0 }), 300, true, undefined, undefined, undefined, h.body);
   return hit ? 255 - hit.timeOfImpact : null;

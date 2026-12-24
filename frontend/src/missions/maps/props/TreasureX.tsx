@@ -5,12 +5,13 @@ import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { worldDelta } from '../../../game/worldClock.js';
 import { useParts } from './parts.ts';
+import { shapeOf } from '../../../utils/shapes.ts';
 
 const RINGS = 22, SIDES = 60, HOLE = 0.95, BANK = 1.35, FOOT = 2.35;
 const lump = (a: number, r: number) => 0.5 * Math.sin(a * 3 + 1) + 0.3 * Math.sin(a * 7 + r * 4) + 0.2 * Math.sin(a * 13 - r * 7);
 /** The dug earth at `dug` 1: a bank round a pit, dark in the middle. Its height scales with the digging. */
-function bank(sand: string) {
-  const pos: number[] = [], col: number[] = [], idx: number[] = [], pale = new THREE.Color(sand), wet = pale.clone().multiplyScalar(0.42), black = pale.clone().multiplyScalar(0.07), c = new THREE.Color();
+function bank() {
+  const pos: number[] = [], col: number[] = [], idx: number[] = [], pale = new THREE.Color('#b08a55'), wet = pale.clone().multiplyScalar(0.42), black = pale.clone().multiplyScalar(0.07), c = new THREE.Color();
   for (let j = 0; j <= RINGS; j++) for (let i = 0; i <= SIDES; i++) {
     const a = i / SIDES * Math.PI * 2, k = j / RINGS, r = k * FOOT * (1 + 0.07 * lump(a, 0) * k), at = (r - HOLE) / (BANK - HOLE);
     // up out of the pit steeply, over the bank, and down in a long slope that thins to nothing
@@ -21,16 +22,16 @@ function bank(sand: string) {
     col.push(c.r, c.g, c.b);
   }
   for (let j = 0; j < RINGS; j++) for (let i = 0; i < SIDES; i++) { const q = j * (SIDES + 1) + i; idx.push(q, q + SIDES + 1, q + 1, q + 1, q + SIDES + 1, q + SIDES + 2); }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
+  const g = shapeOf({ position: pos, color: col }, idx);
+  g.computeVertexNormals();
   return g;
 }
 
-/** Two crossed arms of dark planks 4 m from end to end, and the hole dug through them: `dug` 0 to 1. `earth` is the ground's own colour. */
-export function TreasureX({ dug, earth = '#b08a55' }: { dug: number; earth?: string }) {
+/** Two crossed arms of dark planks 4 m from end to end, and the hole dug through them: `dug` 0 to 1. */
+export function TreasureX({ dug }: { dug: number }) {
   const parts = useParts('isles');
   const heap = useRef<THREE.Mesh>(null), a = useRef<THREE.Mesh>(null), b = useRef<THREE.Mesh>(null), k = useRef(dug);
-  const made = useMemo(() => ({ shape: bank(earth), look: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96 }) }), [earth]);
+  const made = useMemo(() => ({ shape: bank(), look: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96 }) }), []);
   React.useEffect(() => () => { made.shape.dispose(); made.look.dispose(); }, [made]);
   useFrame((_, delta) => {
     k.current += (dug - k.current) * (1 - Math.exp(-(worldDelta(delta) as number) * 5));

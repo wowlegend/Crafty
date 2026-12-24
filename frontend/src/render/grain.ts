@@ -1,7 +1,7 @@
 // grain.ts: the noise every flame, ring and puff is torn by (powers/fx, the monsters' fire), worked out once and kept in a picture. Worked out for each
 // dot on the screen it was two dozen sines a dot, for as many layers of flame as lie over it: most of what a great fight's powers cost the card.
 import * as THREE from 'three';
-import { hash } from '../utils/curves.ts';
+import { roll } from '../utils/maths.ts';
 
 const SIDE = 256;
 /** How many of the noise's own steps the picture holds before it repeats. */
@@ -10,7 +10,7 @@ export const SPAN = 32;
 /** Smooth noise 0 to 1 that repeats every `n` steps. */
 function smooth(x: number, y: number, n: number, salt: number) {
   const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g);
-  const at = (a: number, b: number) => hash((a % n) + salt, (b % n) + salt * 1.7);
+  const at = (a: number, b: number) => roll((a % n) + salt, (b % n) + salt * 1.7);
   return (at(i, j) * (1 - u) + at(i + 1, j) * u) * (1 - v) + (at(i, j + 1) * (1 - u) + at(i + 1, j + 1) * u) * v;
 }
 

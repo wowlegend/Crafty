@@ -16,7 +16,7 @@ export interface Gear {
 }
 type Missions = GameState['missions'] | null | undefined;
 
-export const GEAR = Object.freeze(['glider', 'flown'] as const);
+const GEAR = Object.freeze(['glider', 'flown'] as const);
 
 /** The powers the missions give: the mission, and the flag of its record that says it was given. */
 const PRIZES = Object.freeze({

@@ -11,7 +11,7 @@ const CREAM = [0.93, 0.83, 0.62], EMBER = [0.89, 0.42, 0.16], DUSK = [0.16, 0.36
 const PANELS = [DUSK, CREAM, EMBER, CREAM, DUSK, CREAM, CREAM, DUSK, CREAM, EMBER, CREAM, DUSK]; // span, left to right
 
 /** A point of the wing: u across the span (-1 to 1), v from the leading edge (0) to the trailing one (1). */
-export function wingPoint(u: number, v: number): Triple {
+function wingPoint(u: number, v: number): Triple {
   const a = Math.abs(u);
   const front = WING.front + WING.sweep * Math.pow(a, 1.9);
   const scallop = 0.1 * Math.abs(Math.sin(a * Math.PI * 3)); // the hem bows in between the ribs

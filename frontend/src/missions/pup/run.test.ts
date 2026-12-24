@@ -31,7 +31,7 @@ const load = (record: Partial<PupStory>, at: { x: number; z: number }) => {
   stand(at);
   run.reset();
 };
-/** A quarter of a second, as missions.js drives it. */
+/** A quarter of a second, as missions.ts drives it. */
 const quarter = () => { clock += 250; s.missionHere = run.holds() ? 'pup' : null; run.tick(); for (let i = 0; i < 15; i++) run.frame(1 / 60); };
 
 it('whoever comes on the pup before its mother is filmed the pup, and not her den far off for half a second first', () => {

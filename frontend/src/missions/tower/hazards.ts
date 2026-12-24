@@ -5,8 +5,9 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { clayOf, shaped } from './clay.ts';
 import { plain } from './surfaces.ts';
 import { THORNS, ROOMS, inOctagon } from './plan.ts';
-import { TAU, clamp01, ease, seeded, turned, bar, laid, put, mesh } from './shapes.ts';
+import { turned, bar, laid, put, mesh } from './shapes.ts';
 import type { V3 } from './shapes.ts';
+import { TAU, clamp01, smooth, seeded } from '../../utils/maths.ts';
 
 const lying = -Math.PI / 2;
 // ------------------------------------------------------------------------------------- the library's thorns
@@ -157,7 +158,7 @@ export function buildRing(): { group: THREE.Group; set: (state: { r?: number; k?
   const set = ({ r = 0, k = 0 }: { r?: number; k?: number }) => {
     group.visible = r > 0 && k < 1;
     if (!group.visible) return;
-    const left = 1 - clamp01(k), high = (0.55 + 0.45 * left) * ease(r / 0.8);
+    const left = 1 - clamp01(k), high = (0.55 + 0.45 * left) * smooth(r / 0.8);
     dust.opacity = left ** 0.8; light.opacity = left ** 1.6;
     for (const l of layers) l(r, high);
   };

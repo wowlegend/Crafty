@@ -17,7 +17,7 @@ import { landmarkGrade, type Asker } from './landmarkGrade.ts';
 import { BEACH_BAND_TOP, oceanGroundY } from './oceanProfile.ts';
 import { keepOffSea, missionGrade, missionHold } from '../missions/sites.ts';
 import { climateFields, REGION_FREQ, wildness, LAIR_SITE, type Way } from './wilds.ts';
-import { smoothstep } from '../utils/curves.ts';
+import { smoothstep } from '../utils/maths.ts';
 import { SEA_APART, seaAt, seaColumn, seaKeepsClear, seaPlace, coastColumn, coastContinent, type SeaColumn } from '../sea/seaColumn.ts';
 import type { BlockId } from './blockIds.ts';
 import { bedded, carvedRelief, riverWall } from './carve.ts';

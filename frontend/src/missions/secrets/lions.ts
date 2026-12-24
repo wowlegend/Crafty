@@ -8,7 +8,7 @@ import { fromStatue, OPEN, toStatue, type Kind, type Shared } from './kind.ts';
 import type { Statue } from './statues.ts';
 
 /** Where the lions sit, in front of the ring, and how wide the way between them is, in the statue's frame, metres. */
-export const LIONS = Object.freeze({ x: 4.4, z: 7.2, wide: 4.2 });
+const LIONS = Object.freeze({ x: 4.4, z: 7.2, wide: 4.2 });
 /** The ring: its middle's height, and how wide it is open. */
 export const RING = Object.freeze({ up: 4.4, r: 5 });
 const HEAR_M = 20;
@@ -57,7 +57,7 @@ export function makeLions({ found, ask, last, away, sees, say, sound, once, look
       front = s.key; // and try again
       push({ x: n * PATIENCE.throw, y: PATIENCE.lift, z: c * PATIENCE.throw });
       sound('lionGrowl', at(s), 0.85, 60);
-      useGameStore.getState().triggerCameraShake?.(1.6);
+      useGameStore.getState().triggerCameraShake(1.6);
       say('secret.gate.turned');
     },
     changed(s, n, here) {

@@ -14,7 +14,7 @@ import { LAYER } from './trees/leafLayers.ts';
 import { CARD } from './trees/growTree.ts';
 import { twigWords } from './sward/twigs.ts';
 import { CUTS, type Cut } from './cutLeaf.ts';
-import { clamp01, mix, smoothstep } from '../utils/curves.ts';
+import { clamp01, mix, smoothstep } from '../utils/maths.ts';
 
 const TAU = Math.PI * 2;
 /** A place, a direction or a colour in linear light. */

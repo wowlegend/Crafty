@@ -23,6 +23,7 @@ import { seaCalm } from '../../sea/seaCalm.ts';
 import { SEA_LEVEL } from '../../world/oceanProfile.js';
 import type { VoiceName } from '../../audio/voiceNames.ts';
 import type { GameState } from '../../store/gameState.ts';
+import { wrapAngle } from '../../utils/maths.ts';
 
 type MapsGame = GhostGame & Partial<Pick<GameState, 'missions' | 'missionHere' | 'giantFight' | 'missionCard' | 'addNotification' | 'setShowSeaMap' | 'playerRigidBodyRef' | 'grantXP' | 'addCoins' | 'addToInventory' | 'spawnMob' | 'bossTier' | 'bossDefeated'>>;
 interface Foe { missionAt?: string; health: number; position: Vec }
@@ -36,7 +37,7 @@ const CREW: Record<'wreck' | 'skull', readonly (readonly [type: string, u: numbe
 };
 const WATCH_M = 16, TALK_M = 4.8, BOX_M = 3.6, FUSE_MS = 1500, DIG_REST_MS = 850;
 /** A ship nearer the Sleeper's middle than this is turned by the fog, until the map is whole. */
-export const FOG_M = 112;
+const FOG_M = 112;
 const EYE_UP = 1.7;
 /** The ship is out of reach of a player on foot past this, metres. */
 const STRANDED_M = 85;
@@ -239,7 +240,7 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
     if (sailsHere()) {
       const push = (into < 9 ? 26 : 0) * (0.35 + deep) * dt, turn = Math.atan2(-nx, -nz) - h.yaw;
       h.vx += nx * push; h.vz += nz * push;
-      h.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, 2.2 * dt);
+      h.yaw += wrapAngle(turn) * Math.min(1, 2.2 * dt);
     }
     if (door.aboard() && now() - foggedAt > 14000) { foggedAt = now(); kit.say('mission.maps.said.fog'); sound('fogBreath', { x: h.x, y: h.y, z: h.z }, 1, 60); }
   };

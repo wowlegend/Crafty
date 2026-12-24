@@ -1,16 +1,8 @@
-// dungeonGuardians.js — the cobblestone rooms are guarded (W3-A N9, encounters-siege plan Move G).
-//
-// The worker stamps a room in 2.5% of chunks (world/dungeonStamp.js isDungeonChunk), sealed stone with an altar, and
-// nothing was ever in one. Once a second the watch asks for the room round the player; within GUARD_RADIUS_M of its
-// centre and below GUARD_BELOW_Y it draws the `dungeon` context's group (night/encounters.js) and stands it on the
-// room's floor, so the guardians are in place while the player is still digging toward the room. A guardian slain or
-// bound is gone for the session; one the world drops behind players who went off stands at its post again when they return.
-//
-// Guardians spawn out of sight, past the [28, 85] m visible-safe band the open-air spawns keep: the room is sealed
-// stone, so they cannot be seen arriving. They go through the spawn door (systems/spawnMob.js) as source 'dungeon', so
-// they spend the shared budget and stand at most one room's group past the cap (the refill may have filled it while the
-// player dug down): one the door refuses is asked for again, in order, each second somebody is near.
-// No march anchor holds them: the walls do, and an anchor would cost each a floor grid on every AI tick.
+// dungeonGuardians.ts: the cobblestone rooms are guarded. Once a second the watch asks for the room round the player and stands the
+// `dungeon` group on its floor while they are still digging toward it. One slain or bound is gone for the session; one the world drops
+// behind players who went off stands at its post again when they return.
+// The room is sealed stone, so they may spawn near and unseen. They go through the spawn door (systems/spawnMob.ts) and its budget: one it
+// refuses is asked for again, in order, each second.
 import type { EntityId, Mob } from '../ecs/entity.ts';
 import type { Rng } from '../game/simRandom.ts';
 import type { Flat, Point } from '../types/place.ts';
@@ -55,19 +47,18 @@ export function guardianSpots(site: Flat, n: number): Flat[] {
   return out;
 }
 
-export interface GuardianDeps {
+interface GuardianDeps {
   player: () => Point | null | undefined;
   spawn: Spawn;
   mobs: () => Iterable<Mob>;
   rng?: Rng;
-  chunkSize?: number;
   now?: () => number;
   /** Whether the room the hash puts there was made. */
   built?: (x: number, z: number) => boolean;
 }
 
 /** The watch. `tick()` runs once a second; it returns how many guardians stood this tick. `kill(mob)` hears every mob slain. */
-export function makeDungeonGuardians({ player, spawn, mobs, rng = Math.random, chunkSize = 16, now = worldNow, built = () => true }: GuardianDeps) {
+export function makeDungeonGuardians({ player, spawn, mobs, rng = Math.random, now = worldNow, built = () => true }: GuardianDeps) {
   const rooms = new Map<string, Room>();
 
   const draw = (site: Site): Room => {
@@ -84,7 +75,7 @@ export function makeDungeonGuardians({ player, spawn, mobs, rng = Math.random, c
 
   function tick() {
     const at = player();
-    const site: Site | null = at ? dungeonSiteNear(at.x, at.z, chunkSize) : null;
+    const site: Site | null = at ? dungeonSiteNear(at.x, at.z) : null;
     if (!at || !site || !guardiansDue(at, site) || !built(site.x, site.z)) return 0;
     const room = rooms.get(keyOf(site)) ?? draw(site);
     const watched = now() - room.at < WATCHED_MS;

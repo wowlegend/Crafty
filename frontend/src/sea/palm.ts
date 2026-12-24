@@ -1,9 +1,10 @@
 // palm.ts — a coconut palm, one geometry coloured by the corner: a leaning ringed trunk, a crown of long fronds with every
 // leaflet its own blade, the old ones hanging brown. Made once and stood wherever palmSpots says.
 import * as THREE from 'three';
+import { shapeOf } from '../utils/shapes.ts';
 
 const luck = (i: number, k: number) => { const x = Math.sin(i * 77.1 + k * 31.7) * 7919.77; return x - Math.floor(x); };
-export const PALM_H = 7.6;
+const PALM_H = 7.6;
 /** The trunk's middle at a share `t` of its height: it leans out, then rights itself. */
 const trunkAt = (t: number, out: THREE.Vector3) => out.set(1.5 * Math.pow(t, 1.7), PALM_H * t, 0.25 * Math.sin(t * 2.6));
 
@@ -78,11 +79,7 @@ export function buildPalm(far = false) {
       if (h > 0) idx.push(r0, r1, m0, r1, m1, m0, m0, m1, end); else idx.push(r1, r0, m0, r1, m0, m1, m1, m0, end);
     }
   }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  g.setIndex(idx);
+  const g = shapeOf({ position: pos, normal: nor, color: col }, idx);
   g.computeBoundingSphere();
   return g;
 }

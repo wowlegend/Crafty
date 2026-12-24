@@ -44,8 +44,7 @@ describe('the store is the ONE writer, and it caps', () => {
   afterEach(() => vi.restoreAllMocks());
 
   it('triggerHitstop stacks and caps like the pure rule, on the clock it reads', () => {
-    // The clock is PINNED: two hits in the same instant can never exceed the cap, so an unpinned version of
-    // this test passed a store that ignored the stacking rule entirely.
+    // The clock is pinned: two hits in the same instant can never exceed the cap.
     const clock = vi.spyOn(performance, 'now');
     clock.mockReturnValue(1000);
     useGameStore.getState().triggerHitstop(160);

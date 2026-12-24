@@ -141,7 +141,7 @@ export function makeMissions(deps: MissionDeps<GameState>) {
       return hitsMission(hit, blocks) || all.some((run) => run.bellAhead?.(at, dir));
     },
     softCells,
-    /** Whether a block set down at a cell would not stay there (world/placeAtHit.js). */
+    /** Whether a block set down at a cell would not stay there (world/placeAtHit.ts). */
     sheds: (x, y, z) => { for (const run of all) { const why = run.sheds?.(x, y, z); if (why) return why === true ? 'tower-sheds' : why; } return null; },
     use: () => !awake() ? touchPet() : all.some((run) => run.use?.()) || again.use() || secrets.use() || (ring.onWay() && ring.use()) || touchPet() || ring.use(),
     offer: () => { if (!awake()) return petOffer(); for (const run of all) { const line = run.offer?.(); if (line) return line; } return secrets.offer() ?? (ring.onWay() ? ring.offer() : null) ?? petOffer() ?? ring.offer(); },
@@ -164,9 +164,9 @@ export function makeMissions(deps: MissionDeps<GameState>) {
       for (const run of hereFirst()) { const m = known(run) ? run.mark?.() : null; if (m) return m; }
       return null;
     },
-    /** The places finished missions have mended, for the map to show in gold (ui/RadialMinimap.jsx). */
+    /** The places finished missions have mended, for the map to show in gold (ui/RadialMinimap.tsx). */
     mended: () => all.filter((run) => run.record?.().done).map((run) => run.middle()).filter((at) => at !== null),
-    /** The mission the player's road is at (HUD.jsx ObjectiveTracker): the one they are in, or else the first in the story they
+    /** The mission the player's road is at (HUD.tsx ObjectiveTracker): the one they are in, or else the first in the story they
      *  have heard of and not done. `at` is null while it means the player to find their own way. */
     road() {
       for (const run of hereFirst()) {
@@ -193,7 +193,7 @@ export function makeMissions(deps: MissionDeps<GameState>) {
       for (const [key, chest] of s.chests ?? []) {
         const id = takenByMission(...cell(key));
         if (!id || !due.includes(missionChests(id))) continue;
-        for (const [item, n] of Object.entries(chest?.inventory || {}) as [BagKey, number][]) s.addToInventory?.(item, n);
+        for (const [item, n] of Object.entries(chest?.inventory || {}) as [BagKey, number][]) s.addToInventory(item, n);
         chests.delete(key);
       }
       setState({ _tombstone: { ...s._tombstone, migrated: [...ran, ...due] }, ...(chests.size !== (s.chests?.size ?? 0) && { chests }) });
@@ -245,7 +245,7 @@ const voicesByPlace = () => makeVoicesNear([
   { voices: secretVoices, off: () => { const p = me(); return Math.min(Infinity, ...(GameMethods.mission?.secrets.near() ?? []).map((s) => Math.hypot(p.x - s.x, p.z - s.z))) - STATUE_M; } },
 ]);
 
-/** Install the missions; called once per page by missions/missionLoader.js. */
+/** Install the missions; called once per page by missions/missionLoader.ts. */
 export function installMissions() {
   const callVoices = voicesByPlace();
   makeShapesAhead([...ringShapes, ...sealShapes, ...skullShapes]);

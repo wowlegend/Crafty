@@ -8,12 +8,12 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { worldDelta, worldNow } from '../game/worldClock.ts';
 import { VIEWMODEL } from '../render/viewmodel.js';
 import { travelPose, lineHand, hookCue } from './travel.ts';
+import { smooth } from '../utils/maths.ts';
 
 const LINKS = 30;
 const LINE = new THREE.Color('#FFB65C').multiplyScalar(1.25), LINE_FAR = new THREE.Color('#E8742A');
 const INK = '#1A1410', GOLD = '#FFC46B';
 const REACH_S = 0.09, FLASH_S = 0.34;
-const smooth = (t: number) => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x); };
 
 const paint = (g: THREE.BufferGeometry, hex: string, gain = 1) => {
   const c = new THREE.Color(hex).multiplyScalar(gain), n = g.getAttribute('position').count, a = new Float32Array(n * 3);
@@ -23,7 +23,7 @@ const paint = (g: THREE.BufferGeometry, hex: string, gain = 1) => {
 };
 
 /** Three iron talons round an ember, the points toward -z. */
-export function clawGeometry() {
+function clawGeometry() {
   const parts = [paint(new THREE.OctahedronGeometry(0.085).toNonIndexed(), '#FF9A3C', 2.2), paint(new THREE.CylinderGeometry(0.035, 0.05, 0.2, 6).rotateX(Math.PI / 2).translate(0, 0, 0.12).toNonIndexed(), '#5A4636')];
   for (let i = 0; i < 3; i++) {
     const turn = new THREE.Matrix4().makeRotationZ((i * Math.PI * 2) / 3);
@@ -35,7 +35,7 @@ export function clawGeometry() {
 }
 
 /** The mark: three curved talons closing on a point, each inked so it reads over snow and night alike. */
-export function markGeometry() {
+function markGeometry() {
   const parts = [paint(new THREE.CircleGeometry(0.17, 4), INK), paint(new THREE.CircleGeometry(0.1, 4).translate(0, 0, 0.001), GOLD)];
   for (let i = 0; i < 3; i++) {
     const at = Math.PI / 2 + (i * Math.PI * 2) / 3, w = 0.62;

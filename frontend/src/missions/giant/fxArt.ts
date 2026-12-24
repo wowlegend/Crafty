@@ -2,6 +2,7 @@
 // they take and clear where they end, so a corner's colour tints them. Sand clouds, plumes, grains, water, the glow of
 // crystal, and the marks that warn of a blow.
 import * as THREE from 'three';
+import { smoothstep } from '../../utils/maths.ts';
 
 const CELL_PX = 256, ACROSS = 4, DOWN = 5, WIDE = CELL_PX * ACROSS, HIGH = CELL_PX * DOWN;
 export const CELL = {
@@ -33,7 +34,6 @@ function noise(x: number, y: number, n: number, k: number): number {
 }
 /** Four octaves, 0 to 1, over a unit square that tiles. */
 const cloudy = (u: number, v: number, n: number, k: number): number => noise(u * n, v * n, n, k) * 0.5 + noise(u * n * 2, v * n * 2, n * 2, k + 1) * 0.26 + noise(u * n * 4, v * n * 4, n * 4, k + 2) * 0.15 + noise(u * n * 8, v * n * 8, n * 8, k + 3) * 0.09;
-const step = (a: number, b: number, x: number): number => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 type Paint = (u: number, v: number) => readonly [light: number, alpha: number];
 /** A billow: a heap of round lobes, each lit from above and shaded where it meets the next, frayed at its edge. */
@@ -47,45 +47,45 @@ const billow = (k: number, ragged: number): Paint => {
   };
   return (u, v) => {
     const h = heap(u, v), slope = heap(u, v - 0.02) - heap(u, v + 0.02), n = cloudy(u, v, 6, k + 40);
-    const edge = step(0.5, 0.33, Math.hypot(u - 0.5, v - 0.5) + (n - 0.5) * 0.12);
-    return [Math.min(1, Math.max(0.45, 0.72 + slope * 0.30 + (n - 0.5) * 0.85)), step(0.10, 0.85, h * 0.8 + (n - 0.5) * ragged) * edge];
+    const edge = smoothstep(0.5, 0.33, Math.hypot(u - 0.5, v - 0.5) + (n - 0.5) * 0.12);
+    return [Math.min(1, Math.max(0.45, 0.72 + slope * 0.30 + (n - 0.5) * 0.85)), smoothstep(0.10, 0.85, h * 0.8 + (n - 0.5) * ragged) * edge];
   };
 };
 const PAINTS: Partial<Record<Cell, Paint>> = {
   [CELL.cloud]: billow(3, 1.7), [CELL.cloud2]: billow(11, 2.1),
-  [CELL.wisp]: (u, v) => { const n = cloudy(u, v, 4, 21); return [0.72 + 0.28 * n, step(0.42, 0.72, n) * step(0.5, 0.2, Math.hypot(u - 0.5, v - 0.5)) * 0.8]; },
+  [CELL.wisp]: (u, v) => { const n = cloudy(u, v, 4, 21); return [0.72 + 0.28 * n, smoothstep(0.42, 0.72, n) * smoothstep(0.5, 0.2, Math.hypot(u - 0.5, v - 0.5)) * 0.8]; },
   [CELL.glow]: (u, v) => { const d = Math.hypot(u - 0.5, v - 0.5) * 2; return [1, Math.max(0, 1 - d) ** 2.4 + 0.5 * Math.max(0, 1 - d * 3.2) ** 1.5]; },
   // A ring burnt into sand: a hot seam that wanders, thickens and breaks, embers strewn to either side of it.
   [CELL.rim]: (u, v) => {
     const x = u * 2 - 1, y = v * 2 - 1, d = Math.hypot(x, y), a = Math.atan2(y, x) / 6.2832 + 0.5, n = cloudy(a, d * 0.4, 16, 31), w = noise(a * 26, 3, 26, 33), r = d + (n - 0.5) * 0.13;
-    const thick = 0.022 + 0.045 * w, line = step(thick, thick * 0.35, Math.abs(r - 0.885)), strewn = step(0.60, 0.74, noise(u * 46, v * 46, 46, 34)) * step(0.70, 0.86, r) * step(1.0, 0.93, r), soot = step(0.62, 0.88, r) * step(0.99, 0.9, r) * 0.34;
-    return [Math.min(1, 0.42 + 0.6 * Math.max(line, strewn * 0.7)), Math.min(1, Math.max(line, strewn * 0.8, soot)) * step(1, 0.97, d)];
+    const thick = 0.022 + 0.045 * w, line = smoothstep(thick, thick * 0.35, Math.abs(r - 0.885)), strewn = smoothstep(0.60, 0.74, noise(u * 46, v * 46, 46, 34)) * smoothstep(0.70, 0.86, r) * smoothstep(1.0, 0.93, r), soot = smoothstep(0.62, 0.88, r) * smoothstep(0.99, 0.9, r) * 0.34;
+    return [Math.min(1, 0.42 + 0.6 * Math.max(line, strewn * 0.7)), Math.min(1, Math.max(line, strewn * 0.8, soot)) * smoothstep(1, 0.97, d)];
   },
   // Cracks that glow, spreading through sand from below.
   [CELL.crackle]: (u, v) => {
     const x = u * 2 - 1, y = v * 2 - 1, d = Math.hypot(x, y), N = 7, px = u * N + (cloudy(u, v, 5, 101) - 0.5) * 1.3, py = v * N + (cloudy(u, v, 5, 105) - 0.5) * 1.3;
     let near = 9, next = 9;
     for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const cx = Math.floor(px) + i, cy = Math.floor(py) + j, e = Math.hypot(cx + hash(cx, cy, 102) - px, cy + hash(cx, cy, 103) - py); if (e < near) { next = near; near = e; } else if (e < next) next = e; }
-    const gap = next - near, seam = step(0.13, 0.02, gap), glow = step(0.5, 0.0, gap) * 0.36, out = step(1.0, 0.72, d + (cloudy(u, v, 6, 106) - 0.5) * 0.4);
+    const gap = next - near, seam = smoothstep(0.13, 0.02, gap), glow = smoothstep(0.5, 0.0, gap) * 0.36, out = smoothstep(1.0, 0.72, d + (cloudy(u, v, 6, 106) - 0.5) * 0.4);
     return [Math.min(1, 0.35 + 0.65 * seam), Math.min(1, seam + glow) * out];
   },
-  [CELL.shade]: (u, v) => { const d = Math.hypot(u - 0.5, v - 0.5) * 2, n = cloudy(u, v, 7, 51); return [0.75 + 0.25 * n, step(1, 0.72, d + (n - 0.5) * 0.24) * (0.78 + 0.22 * n)]; },
+  [CELL.shade]: (u, v) => { const d = Math.hypot(u - 0.5, v - 0.5) * 2, n = cloudy(u, v, 7, 51); return [0.75 + 0.25 * n, smoothstep(1, 0.72, d + (n - 0.5) * 0.24) * (0.78 + 0.22 * n)]; },
   // Where something heavy came down: broken sand, darker and damp, cracks running out from it.
   [CELL.crater]: (u, v) => {
     const x = u * 2 - 1, y = v * 2 - 1, d = Math.hypot(x, y), a = Math.atan2(y, x), n = cloudy(u, v, 8, 61);
-    const spoke = Math.abs(Math.sin(a * 5.5 + (cloudy(u, v, 4, 63) - 0.5) * 7)), crack = step(0.10, 0.02, spoke * (0.35 + d)) * step(0.98, 0.4, d);
-    const pit = step(0.62, 0.2, d + (n - 0.5) * 0.35), lip = step(0.42, 0.62, d) * step(0.86, 0.66, d + (n - 0.5) * 0.3);
+    const spoke = Math.abs(Math.sin(a * 5.5 + (cloudy(u, v, 4, 63) - 0.5) * 7)), crack = smoothstep(0.10, 0.02, spoke * (0.35 + d)) * smoothstep(0.98, 0.4, d);
+    const pit = smoothstep(0.62, 0.2, d + (n - 0.5) * 0.35), lip = smoothstep(0.42, 0.62, d) * smoothstep(0.86, 0.66, d + (n - 0.5) * 0.3);
     return [Math.min(1, 0.34 + 0.62 * lip * n + 0.12 * n), Math.min(1, pit * 0.75 + crack * 0.85 + lip * 0.55)];
   },
   // A stroke of old paint, along v: thick where the brush went down, worn through to the stone.
-  [CELL.paint]: (u, v) => { const n = noise(u * 30, v * 5, 30, 111) * 0.5 + cloudy(u, v, 9, 113) * 0.5, side = Math.abs(u - 0.5) * 2 + (noise(u * 3, v * 9, 9, 114) - 0.5) * 0.3, end = Math.abs(v - 0.5) * 2 + (noise(u * 14, 1.5, 14, 115) - 0.5) * 0.16; return [0.62 + 0.5 * n, step(0.95, 0.82, side) * step(1, 0.9, end) * step(0.22, 0.42, n)]; },
+  [CELL.paint]: (u, v) => { const n = noise(u * 30, v * 5, 30, 111) * 0.5 + cloudy(u, v, 9, 113) * 0.5, side = Math.abs(u - 0.5) * 2 + (noise(u * 3, v * 9, 9, 114) - 0.5) * 0.3, end = Math.abs(v - 0.5) * 2 + (noise(u * 14, 1.5, 14, 115) - 0.5) * 0.16; return [0.62 + 0.5 * n, smoothstep(0.95, 0.82, side) * smoothstep(1, 0.9, end) * smoothstep(0.22, 0.42, n)]; },
   // Across a beam: hot in the middle, streaming along it. It tiles along v.
-  [CELL.ray]: (u, v) => { const d = Math.abs(u - 0.5) * 2, n = noise(u * 9, v * 5, 5, 71) * 0.6 + noise(u * 18, v * 10, 10, 72) * 0.4; return [Math.min(1, 0.55 + 0.6 * step(0.5, 0.05, d) + 0.3 * n), step(1, 0.25 + 0.5 * n, d)]; },
+  [CELL.ray]: (u, v) => { const d = Math.abs(u - 0.5) * 2, n = noise(u * 9, v * 5, 5, 71) * 0.6 + noise(u * 18, v * 10, 10, 72) * 0.4; return [Math.min(1, 0.55 + 0.6 * smoothstep(0.5, 0.05, d) + 0.3 * n), smoothstep(1, 0.25 + 0.5 * n, d)]; },
   // What stands on a ring's rim: tongues of fire. It tiles along u.
-  [CELL.veil]: (u, v) => { const n = noise(u * 9, v * 2.2, 9, 81) * 0.62 + noise(u * 23, v * 4, 23, 82) * 0.38, h = n * 1.3 - 0.24 - v * 0.95; return [0.55 + 0.45 * step(0.0, 0.4, h), step(0.0, 0.2, h) * (0.55 + 0.45 * step(0.0, 0.3, v))]; },
+  [CELL.veil]: (u, v) => { const n = noise(u * 9, v * 2.2, 9, 81) * 0.62 + noise(u * 23, v * 4, 23, 82) * 0.38, h = n * 1.3 - 0.24 - v * 0.95; return [0.55 + 0.45 * smoothstep(0.0, 0.4, h), smoothstep(0.0, 0.2, h) * (0.55 + 0.45 * smoothstep(0.0, 0.3, v))]; },
   [CELL.star]: (u, v) => { const x = Math.abs(u - 0.5) * 2, y = Math.abs(v - 0.5) * 2, d = Math.hypot(x, y); return [1, Math.min(1, Math.max(0, 1 - d) * (0.05 / (x + 0.03) + 0.05 / (y + 0.03)) * 0.6 + Math.max(0, 1 - d * 2.2) ** 2)]; },
   // Sand fused where a beam ran: a bright seam in dark glass. It tiles along v.
-  [CELL.scar]: (u, v) => { const n = noise(u * 10, v * 10, 10, 91) * 0.6 + noise(u * 24, v * 24, 24, 92) * 0.4, d = Math.abs(u - 0.5) * 2 + (n - 0.5) * 0.45; return [step(0.62, 0.1, d) * (0.7 + 0.3 * n) + 0.10, step(0.98, 0.7, d)]; },
+  [CELL.scar]: (u, v) => { const n = noise(u * 10, v * 10, 10, 91) * 0.6 + noise(u * 24, v * 24, 24, 92) * 0.4, d = Math.abs(u - 0.5) * 2 + (n - 0.5) * 0.45; return [smoothstep(0.62, 0.1, d) * (0.7 + 0.3 * n) + 0.10, smoothstep(0.98, 0.7, d)]; },
 };
 
 /** Grains, drops and streaks: what is thrown, each fleck its own. */

@@ -12,19 +12,20 @@ import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
 import { wayToFire } from '../world/villageWays.js';
 import { setActive } from '../input/inputState.ts';
 
-/** A marcher on its way to the Hearth heads for the next turn of the way between the houses, or the fire in sight. */
-const onItsWay = (e) => { const w = wayToFire(e.position.x, e.position.z); return [w.x, w.z]; };
 import { recordPlaced } from '../world/blockRecord.js';
 
-// THE NIGHT, RUN: the director over a fake world. Each case drives nightfall and the one-second tick as the game does and
-// reads what the world and the store hold, never the director's insides.
+/** A marcher on its way to the Hearth heads for the next turn of the way between the houses, or the fire in sight. */
+const onItsWay = (e) => { const w = wayToFire(e.position.x, e.position.z); return [w.x, w.z]; };
+
+// The director over a fake world: each case drives nightfall and the one-second tick as the game does and reads what the world and the
+// store hold.
 const deg = (rad) => (rad * 180) / Math.PI;
 const wrap = (d) => ((d + 540) % 360) - 180;
 const bearingFrom = (c, p) => deg(Math.atan2(p.x - c.x, -(p.z - c.z)));
 const apart = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const HOME = { x: 0, z: 0 };
 
-function world({ night = 1, refuse = () => false, landScore = () => 3, day = [], players = [{ x: 0, z: 0 }], worldBlocks = new Map(), flameDrain, seed = 42, health = null } = {}) {
+function world({ night = 1, refuse = () => false, landScore = () => 3, day = [], players = [{ x: 0, z: 0 }], worldBlocks = new Map(), seed = 42, health = null } = {}) {
   let roll = 7;
   const state = { nightCount: night, isDay: false, gameTime: HALF_CYCLE_UNITS, worldSeed: seed, siege: null, hearthLit: true, hearthFlame: 1, lanterns: [],
     worldBlocks, notes: [], addNotification: (m) => state.notes.push(m), rushes: 0, startDawnRush: () => { state.rushes += 1; } };
@@ -38,7 +39,6 @@ function world({ night = 1, refuse = () => false, landScore = () => 3, day = [],
     getState: () => state,
     setState: (patch) => { if ('hearthFlame' in patch) flames.push(patch.hearthFlame); Object.assign(state, patch); },
     mobs: () => mobs,
-    flameDrain,
     spawn: (x, z, type, tag) => {
       if (refuse(x, z)) return null;
       const e = { id: nextId++, type, position: { x, y: 50, z }, health: 1, maxHealth: 1, damage: 1, ...tag };
@@ -551,14 +551,13 @@ describe('the Hearth\'s flame', () => {
     expect(w.standing().every((e) => e.hunts)).toBe(true);
   });
 
-  it('is safe from a hunter fighting beside it, a dead marcher, and the drain switched off', () => {
+  it('is safe from a hunter fighting beside it, and a dead marcher', () => {
     for (const change of [({ e }) => { e.hunts = true; }, ({ e }) => { e.health = 0; }]) {
       const at = atFire();
       change(at);
       at.w.run(20);
       expect(at.w.flames).toEqual([]);
     }
-    expect(atFire({ flameDrain: 0 }).w.run(20).flames).toEqual([]);
   });
 
   it('is whatever a relight made it, from then on', () => {

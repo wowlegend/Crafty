@@ -4,6 +4,8 @@
 import * as THREE from 'three';
 import { mergeGeometries, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { RoomName } from './plan.ts';
+import { TAU } from '../../utils/maths.ts';
+import { shapeOf } from '../../utils/shapes.ts';
 
 export type V2 = readonly [number, number];
 export type V3 = readonly [number, number, number];
@@ -12,23 +14,9 @@ export interface Solid { half: readonly [number, number, number]; at: readonly [
 /** One step of a turned profile: its radius, its height, and how much a carving swells it. */
 export type Ring = readonly [r: number, y: number, carve?: number];
 
-export const TAU = Math.PI * 2;
-export const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
-export const ease = (v: number) => { const k = clamp01(v); return k * k * (3 - 2 * k); };
-/** The same numbers every time: 0..1. */
-export function seeded(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-}
-
 // ------------------------------------------------------------------------------- shapes, every uv in metres
 
-export const soup = (pos: number[], uv: number[], crease: number): THREE.BufferGeometry => {
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  return toCreasedNormals(g, crease);
-};
+export const soup = (position: number[], uv: number[], crease: number): THREE.BufferGeometry => toCreasedNormals(shapeOf({ position, uv }), crease);
 
 /** Turned on the y axis. `profile`, from the bottom up the outside: [radius, y, carve]. A carve swells the ring into
  *  `lobes` lobes (below zero: flutes); `twist` winds them, radians a metre; `arc` turns only part of the way. */
@@ -84,11 +72,7 @@ export function block(w: number, h: number, d: number, b = 0.02): THREE.BufferGe
     }
   }
   for (const x of S) for (const y of S) for (const z of S) tri(corner([x, y, z], 0), corner([x, y, z], 1), corner([x, y, z], 2), 0);
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  return g;
+  return shapeOf({ position: pos, normal: nor, uv });
 }
 
 /** A round bar along `points` ([x, y, z] each), `radius` a number or a function of 0..1 along it. */

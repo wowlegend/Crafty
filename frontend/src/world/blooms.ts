@@ -4,7 +4,7 @@
 // The grass grows them (render/sward), the ground under it takes their colour, and so does the far land (world/farLevels.ts).
 import { BIOME_NAMES, type BiomeName, type Rgb } from './biomeTable.ts';
 import { biomeShares } from './coverBiomes.ts';
-import { smoothstep } from '../utils/curves.ts';
+import { smoothstep } from '../utils/maths.ts';
 import { climateAt } from './heightAt.ts';
 import { hexLinear } from './farPalette.ts';
 import type { Noise } from './worldNoise.ts';

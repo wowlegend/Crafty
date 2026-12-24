@@ -8,7 +8,7 @@ import { computeHeight, landBeforeMissions, type LandColumn } from './heightAt.t
 import { HOME_RING } from './hubLayout.ts';
 import { inMissionBowl, missionIsle, underSeal } from '../missions/sites.ts';
 import { BLOCK_ID, type BlockId } from './blockIds.ts';
-import { smoothstep } from '../utils/curves.ts';
+import { smoothstep } from '../utils/maths.ts';
 import { isCarved, type Noise } from './worldNoise.ts';
 
 // THE ALTITUDE LINES (World W1). The wild lands' ranges climb to about y 200; a peak of grass and broadleaf trees reads

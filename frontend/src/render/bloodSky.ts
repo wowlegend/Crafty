@@ -3,7 +3,7 @@
 // Atmosphere.tsx resolves it once a frame into the sky frame's `blood`, which is what a reader wants.
 import { isBloodNight, tonight, type NightClock } from '../game/bloodMoon.ts';
 import { SCRIPT_KEYS, bloodSky, parseKey } from './colourScript.js';
-import { smoothstep } from '../utils/curves.ts';
+import { smoothstep } from '../utils/maths.ts';
 
 // Cycle fractions (0.5 is nightfall, 1 the dawn): the red starts on the horizon about 20 s before the horn and is whole
 // 10 s after it, and it drains out of the sky through the dawn. At a dawn rush's rate the drain takes about 1.5 s.

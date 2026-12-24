@@ -247,7 +247,7 @@ describe('the Sunken Bell, start to finish', () => {
     const told = [];
     p.store.setState({ addNotification: (key) => { told.push(key); } });
     const slips = () => told.filter((key) => key === 'mission.bell.said.crust').length;
-    // The game's own damage path meets the crust with a clang (systems/CombatSystem.jsx).
+    // The game's own damage path meets the crust with a clang (systems/CombatSystem.tsx).
     const { damageMob } = p.methods;
     p.methods.checkMobsInMeleeCone = (from) => (warden.health > 0 && from.distanceTo(it) < 4 ? [warden] : []);
     p.methods.damageMob = (id, damage) => { if (warden.crusted && id === warden.id) { p.methods.mission.clang(warden, 'player'); return null; } return damageMob(id, damage); };

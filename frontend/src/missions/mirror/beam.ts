@@ -36,7 +36,7 @@ const MAX_LENGTH = 80;
 const BODY_M = 0.7;
 
 /** The unit normal of a mirror standing at `turn` (0 to 3), on the ground plane. */
-export function mirrorNormal(turn: number): Local {
+function mirrorNormal(turn: number): Local {
   const a = (turn * Math.PI) / 4;
   return { x: Math.cos(a), h: 0, z: Math.sin(a) };
 }
@@ -48,7 +48,7 @@ export function reflect(d: P, n: P): Local {
 }
 
 /** How far along a ray from `o` in unit direction `d` the first solid cell lies, up to `max` (a walk over the cells). */
-export function clearRun(o: P, d: P, solid: Solid, max = MAX_LENGTH): number {
+function clearRun(o: P, d: P, solid: Solid, max = MAX_LENGTH): number {
   let x = Math.floor(o.x), h = Math.floor(o.h), z = Math.floor(o.z);
   const step = (v: number) => (v > 0 ? 1 : -1);
   const first = (p: number, c: number, v: number) => (v === 0 ? Infinity : ((v > 0 ? c + 1 - p : p - c) / Math.abs(v)));

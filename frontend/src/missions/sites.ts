@@ -1,6 +1,6 @@
-// sites.js — where each mission's place stands in a world, and how the land lies round it. Pure, and a function of the
+// sites.ts — where each mission's place stands in a world, and how the land lies round it. Pure, and a function of the
 // world's own noise, so the terrain worker, the far field and the main thread all find the same place for any seed, and
-// a new world needs no hand-placed list. world/heightAt.js shapes the land with missionGrade; missions/stamp.ts builds the
+// a new world needs no hand-placed list. world/heightAt.ts shapes the land with missionGrade; missions/stamp.ts builds the
 // place into the voxels; everything the player meets there reads missionSite.
 //
 // A site has its own frame: local (x, z) with +z facing the Hearth, turned by quarter turns so its stone stays on the
@@ -15,6 +15,7 @@ import { CHUNK_SIZE, chunkOf } from '../world/chunkLayout.ts';
 import type { BuiltSite, SitePlan } from './types.ts';
 import type { Flat } from '../types/place.ts';
 import type { LandAt, Noise } from '../world/worldNoise.ts';
+import { smooth } from '../utils/maths.ts';
 
 /** Where a site's frame stands and how it is turned. */
 export type Frame = Pick<BuiltSite, 'x' | 'z' | 'turn'>;
@@ -24,14 +25,14 @@ type Neighbour = Flat & { apart?: number };
 /** Every mission built into the land (types.ts SitePlan says what each field is). Append a new one: a world places them in
  *  this order, each clear of the ones before, so an earlier one never moves. */
 export const MISSION_SITES: readonly SitePlan[] = [BELL_SITE, MIRROR_SITE, TOWER_SITE];
-/** The pirate sea (sea/seaSite.js) was placed after this many of them and keeps clear of those alone; every later one keeps
+/** The pirate sea (sea/seaSite.ts) was placed after this many of them and keeps clear of those alone; every later one keeps
  *  clear of it. So a mission added here moves neither, in any world already begun. */
 export const BEFORE_THE_SEA = 3;
 let seaOf: ((noise2D: Noise, landAt: LandAt) => Neighbour) | null = null;
-/** world/heightAt.js says where the sea lies: { x, z, apart }, `apart` how far from its middle a later site stands. */
+/** world/heightAt.ts says where the sea lies: { x, z, apart }, `apart` how far from its middle a later site stands. */
 export const keepOffSea = (find: NonNullable<typeof seaOf>) => { seaOf = find; };
 
-/** The name a save records once the chests a mission's land buried have given their things back (missions.js clearGround); a
+/** The name a save records once the chests a mission's land buried have given their things back (missions.ts clearGround); a
  *  new world has them all from the start. */
 export const missionChests = (id: string) => `chests.missions.${id}`;
 export const MISSION_CHESTS = Object.freeze(MISSION_SITES.map((p) => missionChests(p.id)));
@@ -40,8 +41,6 @@ export const MISSION_CHESTS = Object.freeze(MISSION_SITES.map((p) => missionChes
 export const SEAL_M = 5, SEAL_EASE_M = 9;
 /** How far from it no tree stands, so it is seen from the way to it. */
 export const SEAL_CLEAR_M = 14;
-
-const smooth01 = (t: number) => { const k = Math.min(1, Math.max(0, t)); return k * k * (3 - 2 * k); };
 
 /** A point of the site's local frame in the world, and back. Quarter turns: 0 leaves +z as +z. */
 export function toWorld(site: Frame, lx: number, lz: number): Flat {
@@ -81,7 +80,7 @@ const reachOf = (plan: SitePlan) => Math.max(Math.abs(plan.box.x0), plan.box.x1,
 /** Two missions' middles keep at least this between them. */
 const APART_M = 190;
 
-/** Whether a shrine or an arch (world/landmarks.js, one to a chunk, at its middle) may stand on the site's own land; on a
+/** Whether a shrine or an arch (world/landmarks.ts, one to a chunk, at its middle) may stand on the site's own land; on a
  *  mountain's slopes it may. */
 function landmarkOn(plan: SitePlan, site: Frame) {
   const c = toWorld(site, (plan.box.x0 + plan.box.x1) / 2, (plan.box.z0 + plan.box.z1) / 2);
@@ -97,7 +96,7 @@ function landmarkOn(plan: SitePlan, site: Frame) {
 }
 
 /** A place found: on dry land or not, out in deep water or not, and what it cost against the others. */
-export interface FoundSite extends BuiltSite { id: string; dry: boolean; afloat: boolean; cost: number }
+interface FoundSite extends BuiltSite { id: string; dry: boolean; afloat: boolean; cost: number }
 
 /**
  * Find the plan's place: of every ring and bearing, the one whose land is driest and levellest, nearest first. The first
@@ -144,7 +143,7 @@ export function findSite(plan: SitePlan, noise2D: Noise, landAt: LandAt, others:
   return Object.freeze(best);
 }
 
-// Keyed by the noise function itself: each side of the game builds one per seed (world/worldNoise.js), so a re-seed
+// Keyed by the noise function itself: each side of the game builds one per seed (world/worldNoise.ts), so a re-seed
 // finds its own sites and an old world's go with its noise.
 const byNoise = new WeakMap<Noise, Record<string, FoundSite>>();
 
@@ -177,20 +176,20 @@ export function shape(plan: SitePlan, site: Frame & { y: number }, land: number,
   const d = boxDistance(plan.box, p.x, p.z);
   if (d >= plan.blend) return null;
   const flat = site.y + 0.5 + (plan.rise ? 0 : Math.min(1, Math.max(-1, (land - site.y) / 7)) * 0.9);
-  let y = flat + (land - flat) * smooth01(d / plan.blend);
+  let y = flat + (land - flat) * smooth(d / plan.blend);
   const b = plan.bowl;
   if (b) {
     const r = Math.hypot(p.x, p.z);
     if (r < b.rim) {
       // The bowl's floor is exact, so the stair's top step under it is too.
-      const k = smooth01((r - b.flat) / (b.rim - b.flat));
+      const k = smooth((r - b.flat) / (b.rim - b.flat));
       y = (site.y - b.depth + 0.5) * (1 - k) + y * k;
     }
   }
   if (plan.seal) {
     // Level under a stone's steps, and eased into the ground round them.
     const r = Math.hypot(p.x - plan.seal.x, p.z - plan.seal.z);
-    if (r < SEAL_EASE_M) y += (site.y + 0.5 - y) * (1 - smooth01((r - SEAL_M) / (SEAL_EASE_M - SEAL_M)));
+    if (r < SEAL_EASE_M) y += (site.y + 0.5 - y) * (1 - smooth((r - SEAL_M) / (SEAL_EASE_M - SEAL_M)));
   }
   return y;
 }
@@ -231,7 +230,7 @@ function siteAt(noise2D: Noise, wx: number, wz: number, landAt: LandAt) {
 export function missionHold(noise2D: Noise, wx: number, wz: number, landAt: LandAt): number {
   const on = siteAt(noise2D, wx, wz, landAt);
   if (!on || on.plan.sea) return 0;
-  return 1 - smooth01(boxDistance(on.plan.box, on.p.x, on.p.z) / on.plan.blend);
+  return 1 - smooth(boxDistance(on.plan.box, on.p.x, on.p.z) / on.plan.blend);
 }
 
 /** Whether a column lies in a mission's bowl: sand there. */

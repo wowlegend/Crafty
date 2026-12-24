@@ -1,5 +1,7 @@
 // seededRandom.ts: keyed [0, 1) streams. One key gives one repeatable sequence, and distinct keys give independent ones.
 
+import { seeded } from '../utils/maths.ts';
+
 const BASE_SEED = 0x9e3779b9; // golden-ratio constant, fixed across all runs
 
 function hashKey(str: string): number {
@@ -14,17 +16,6 @@ function hashKey(str: string): number {
   return (h ^ (h >>> 16)) >>> 0;
 }
 
-/** The stream of a number: mulberry32. */
-export function mulberry32(seed: number): () => number {
-  let a = seed | 0;
-  return () => {
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
 export function makeSeededRandom(key: string | number): () => number {
-  return mulberry32(hashKey(String(key)));
+  return seeded(hashKey(String(key)));
 }

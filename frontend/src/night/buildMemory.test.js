@@ -2,8 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { buildAnchor, BUILD_KEEP, BUILD_CLUSTER_M, BUILD_MIN } from './buildMemory.js';
 import { recordPlaced } from '../world/blockRecord.js';
 
-// THE BUILD ANCHOR (W3-A N7): the siege marches on where the player is building now. Each case builds the store's
-// worldBlocks the way the game does (recordPlaced for a place, a 0 for a mine) and reads the anchor.
+// The store's worldBlocks as the game writes them: recordPlaced for a place, a 0 for a mine.
 const STONE = 3;
 const wall = (x0, z, n, y = 10) => Array.from({ length: n }, (_, i) => `${x0 + i}_${y}_${z}`);
 const near = { nearX: 0, nearZ: 0 };
@@ -36,7 +35,7 @@ describe('buildAnchor', () => {
   it('keeps the newest BUILD_KEEP placements: older ones beside the newest build no longer weigh on its centre', () => {
     let blocks = recordPlaced(new Map(), wall(12, 20, 8), STONE);
     for (let i = 0; i < BUILD_KEEP; i++) blocks = recordPlaced(blocks, [`${20}_${10 + i}_${20}`], STONE);
-    expect(buildAnchor(blocks, { ...near, radius: 60 })).toEqual({ kind: 'build', x: 20.5, z: 20.5 });
+    expect(buildAnchor(blocks, near)).toEqual({ kind: 'build', x: 20.5, z: 20.5 });
   });
 
   it('a wall raised on ground the player cleared earlier is the newest build, not the older one (the delete in recordPlaced)', () => {

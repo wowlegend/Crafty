@@ -14,7 +14,7 @@ const OF_THE_DARK = new Set(['zombie', 'skeleton', 'duskhound', 'skitterling']);
 
 type Game = Pick<GameState, 'playSpatialSound' | 'triggerCameraShake' | 'triggerGPUSparks'>;
 /** What a mission is told of a flash: whether it falls on a point of the world. */
-export type FallsOn = (p: Point, more?: number) => boolean;
+type FallsOn = (p: Point, more?: number) => boolean;
 interface Lit { flash?(on: FallsOn): void; flashed?(mob: Mob): boolean }
 
 /** @param runs the missions, whose own eyes and keepers answer first */

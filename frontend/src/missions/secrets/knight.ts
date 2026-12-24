@@ -17,7 +17,7 @@ import type { Statue } from './statues.ts';
 import { eyeAt, fromStatue, OPEN, type Kind, type Shared } from './kind.ts';
 
 /** What he is to the rest of the game: a kind of monster that only this place stands up (weight 0), known by his own line. */
-export const SWORN: MobType = { bank: 0, color: '#A9A698', health: 260, speed: 2.4, damage: 15, xp: 60, passive: false, bodySize: [1, 2.1, 0.8], headSize: [0.6, 0.6, 0.6], weight: 0, displayName: 'Kneeling Knight' };
+const SWORN: MobType = { bank: 0, color: '#A9A698', health: 260, speed: 2.4, damage: 15, xp: 60, passive: false, bodySize: [1, 2.1, 0.8], headSize: [0.6, 0.6, 0.6], weight: 0, displayName: 'Kneeling Knight' };
 export const registerSworn = () => { MOB_TYPES.sworn = SWORN; };
 
 /** How long he takes to get up; how long his salute at half his strength; how much quicker lit; and his health, in light blows of whoever is

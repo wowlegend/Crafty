@@ -1,15 +1,15 @@
-// glows.ts: the light the statues' secrets are drawn with: shapes that carry their own falling off in their colours, so no
-// picture is fetched, and the one material that shows them.
+// glows.ts: light in the air: shapes that carry their own falling off in their colours, so no picture is fetched, and the one
+// material that shows them.
 import * as THREE from 'three';
 
 export const GOLD = '#FFC24A';
-export const smooth = (t: number) => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x); };
 /** A repeatable 0 to 1 from a number and a salt. */
 export const roll = (i: number, k: number) => { const s = Math.sin(i * 91.7 + k * 47.3) * 43758.5453; return s - Math.floor(s); };
 
-const shaded = (g: THREE.BufferGeometry, bright: (x: number, y: number) => number) => {
+/** `g`, each corner as bright as `bright` says. */
+export const shaded = (g: THREE.BufferGeometry, bright: (x: number, y: number, z: number) => number) => {
   const p = g.getAttribute('position'), c = new Float32Array(p.count * 3);
-  for (let i = 0; i < p.count; i++) c.fill(bright(p.getX(i), p.getY(i)), i * 3, i * 3 + 3);
+  for (let i = 0; i < p.count; i++) c.fill(bright(p.getX(i), p.getY(i), p.getZ(i)), i * 3, i * 3 + 3);
   return g.setAttribute('color', new THREE.BufferAttribute(c, 3));
 };
 /** A soft patch a metre in radius, full in its middle and nothing at its edge. */

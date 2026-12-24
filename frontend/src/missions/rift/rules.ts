@@ -1,16 +1,16 @@
-// rules.ts — the Ember Rift's record and its waves, pure. The record is the world's (missions/kit.js): { heard, seen, best,
+// rules.ts — the Ember Rift's record and its waves, pure. The record is the world's (missions/kit.ts): { heard, seen, best,
 // run }. A run is { id, wave, phase }: `fight` until the wave has fallen, `rest` while everyone there picks a power.
+import { readable, set, whole } from '../record.ts';
 
 export interface Run { readonly id: number; readonly wave: number; readonly phase: 'fight' | 'rest' }
 export interface RiftStory { readonly heard: boolean; readonly seen: boolean; readonly best: number; readonly run: Run | null }
 export const FRESH: RiftStory = Object.freeze({ heard: false, seen: false, best: 0, run: null });
 
-const whole = (v: unknown, most: number) => (Number.isInteger(v) && (v as number) > 0 ? Math.min(most, v as number) : 0);
 const MOST = 999;
 
 /** A record from a save or a friend: anything may stand in it. */
 export function sanitize(raw: { readonly [K in keyof RiftStory]?: unknown } | null | undefined): RiftStory {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return FRESH;
+  if (!readable(raw)) return FRESH;
   const r = raw.run as { id?: unknown; wave?: unknown; phase?: unknown } | null | undefined;
   const wave = whole(r?.wave, MOST), id = whole(r?.id, Number.MAX_SAFE_INTEGER);
   const best = whole(raw.best, MOST);
@@ -19,7 +19,7 @@ export function sanitize(raw: { readonly [K in keyof RiftStory]?: unknown } | nu
 
 export function step(s: RiftStory, event: string, arg?: unknown): RiftStory {
   switch (event) {
-    case 'heard': return s.heard ? s : { ...s, heard: true };
+    case 'heard': return set(s, 'heard');
     case 'seen': return s.seen ? s : { ...s, heard: true, seen: true };
     case 'begin': return s.run || !whole(arg, Number.MAX_SAFE_INTEGER) ? s : { ...s, heard: true, seen: true, run: { id: arg as number, wave: 1, phase: 'fight' } };
     case 'clear': return s.run?.phase === 'fight' && s.run.wave === arg ? { ...s, best: Math.max(s.best, s.run.wave), run: { ...s.run, phase: 'rest' } } : s;

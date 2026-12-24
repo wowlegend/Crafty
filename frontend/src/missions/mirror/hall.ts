@@ -42,27 +42,27 @@ const FOOT: Section = [[0, 0], [0.34, 0], [0.34, 0.44], [0.3, 0.5], [0.33, 0.6],
 const FRAME: Section = [[0, -0.02], [0, 0.14], [0.06, 0.2], [0.16, 0.2], [0.19, 0.13], [0.3, 0.13], [0.34, 0.24], [0.44, 0.24], [0.5, 0.1], [0.5, -0.02]];
 
 /** A sun in gold on a face: a disc, and `n` rays from `r0` to `r1`, over the half turn over it or all round. */
-function sun(m: Mason, face: Face, s: number, t: number, r0: number, r1: number, n: number, { half = false, proud = 0.07, tone = GOLD }: { half?: boolean; proud?: number; tone?: Tone } = {}) {
+function sun(m: Mason, face: Face, s: number, t: number, r0: number, r1: number, n: number, { half = false, proud = 0.07 }: { half?: boolean; proud?: number } = {}) {
   const out = lookOf(face), whole = half ? Math.PI : Math.PI * 2, p = (a: number, r: number, o: number) => face(s + Math.cos(a) * r, t + Math.sin(a) * r, o), sides = half ? 8 : 16;
-  m.flat('bronze', Array.from({ length: half ? sides + 1 : sides }, (_, k) => p((k / sides) * whole, r0 * 0.78, proud)), out, tone);
+  m.flat('bronze', Array.from({ length: half ? sides + 1 : sides }, (_, k) => p((k / sides) * whole, r0 * 0.78, proud)), out, GOLD);
   run(n, (k) => {
     const a = ((k + 0.5) / n) * whole, w = (whole / n) * 0.36, long = k % 2 ? r1 * 0.8 : r1;
     // Each ray has a ridge, so one of its sides is always the brighter.
-    m.flat('bronze', [p(a - w, r0, proud - 0.02), p(a, r0 * 0.95, proud + 0.03), p(a, long, proud)], out, dim(tone, 0.8));
-    m.flat('bronze', [p(a + w, r0, proud - 0.02), p(a, r0 * 0.95, proud + 0.03), p(a, long, proud)], out, dim(tone, 1.1));
+    m.flat('bronze', [p(a - w, r0, proud - 0.02), p(a, r0 * 0.95, proud + 0.03), p(a, long, proud)], out, dim(GOLD, 0.8));
+    m.flat('bronze', [p(a + w, r0, proud - 0.02), p(a, r0 * 0.95, proud + 0.03), p(a, long, proud)], out, dim(GOLD, 1.1));
   });
 }
 /** A pilaster in the middle of `s`: a foot, a shaft with four grooves and a gilded head of leaves. */
-function pilaster(m: Mason, face: Face, s: number, top: number, w = 0.74, tone: Tone = IVORY) {
-  const h = w / 2, out = lookOf(face), across = ([[-h, -0.02], [-h, 0.2]] as [number, number][]);
+function pilaster(m: Mason, face: Face, s: number, top: number) {
+  const w = 0.74, h = w / 2, out = lookOf(face), across = ([[-h, -0.02], [-h, 0.2]] as [number, number][]);
   for (let k = 0; k < 3; k++) { const a = -h + 0.12 + (k * (w - 0.24)) / 3 + 0.02, b = a + (w - 0.24) / 3 - 0.04; across.push([a, 0.2], [a + 0.04, 0.14], [b - 0.04, 0.14], [b, 0.2]); }
   across.push([h, 0.2], [h, -0.02]);
-  moulding(m, 'carved', face, s - h - 0.09, s + h + 0.09, 0, FOOT, dim(tone, 0.96));
+  moulding(m, 'carved', face, s - h - 0.09, s + h + 0.09, 0, FOOT, dim(IVORY, 0.96));
   const n = Math.max(1, Math.round((top - 1.6) / 2)), rows = Array.from({ length: n + 1 }, (_, k) => 0.8 + ((top - 0.62 - 0.8) * k) / n);
-  for (let k = 1; k <= n; k++) m.loft('carved', [rows[k - 1], rows[k]].map((t) => across.map(([a, o]) => face(s + a, t, o))), dim(tone, 0.94 + 0.12 * dice(s, k, top)), { inside: () => face(s, (rows[k - 1] + rows[k]) / 2, -0.6) });
+  for (let k = 1; k <= n; k++) m.loft('carved', [rows[k - 1], rows[k]].map((t) => across.map(([a, o]) => face(s + a, t, o))), dim(IVORY, 0.94 + 0.12 * dice(s, k, top)), { inside: () => face(s, (rows[k - 1] + rows[k]) / 2, -0.6) });
   moulding(m, 'bronze', face, s - h - 0.03, s + h + 0.03, top - 0.64, [[0, 0], [0.24, 0], [0.27, 0.05], [0.24, 0.1], [0, 0.1]], GOLD);
-  moulding(m, 'carved', face, s - h, s + h, top - 0.54, [[0, 0], [0.2, 0], [0.22, 0.2], [0.3, 0.4], [0, 0.4]], tone);
-  moulding(m, 'carved', face, s - h - 0.12, s + h + 0.12, top - 0.14, [[0, 0], [0.36, 0], [0.36, 0.14], [0, 0.14]], dim(tone, 1.04));
+  moulding(m, 'carved', face, s - h, s + h, top - 0.54, [[0, 0], [0.2, 0], [0.22, 0.2], [0.3, 0.4], [0, 0.4]], IVORY);
+  moulding(m, 'carved', face, s - h - 0.12, s + h + 0.12, top - 0.14, [[0, 0], [0.36, 0], [0.36, 0.14], [0, 0.14]], dim(IVORY, 1.04));
   for (const [row, count, tall] of [[0, 4, 0.3], [1, 3, 0.4]] as const) run(count, (k) => {
     const c = s - h + ((k + 0.5) * w) / count, lw = (w / count) * 0.46, t = top - 0.54, lean = 0.12 + row * 0.02, up = (a: number, q: number, o: number) => face(c + a * lw, t + q * tall, 0.215 + o + (row ? 0 : 0.025));
     for (const e of [-1, 1]) {
@@ -86,7 +86,7 @@ function dress(m: Mason, { face, long, h: H, open, fill = () => 'panel', seed }:
   for (const d of [...doors, { s0: long, s1: long }]) { if (d.s0 - from > 0.05) spans.push([from, d.s0]); from = d.s1; }
   for (const d of doors) {
     const lo = Math.max(0, d.s0), hi = Math.min(long, d.s1);
-    frameOn(m, 'carved', face, lo, hi, d.h, FRAME, CREAM);
+    frameOn(m, face, lo, hi, d.h, FRAME, CREAM);
     if (top - d.h > 0.9) { const c = (lo + hi) / 2, t = d.h + 0.52; moulding(m, 'carved', face, lo - 0.62, hi + 0.62, d.h + 0.42, [[0, 0], [0.2, 0], [0.3, 0.1], [0.34, 0.2], [0, 0.22]], IVORY); if (big && H < 8) continue; sun(m, (s, q, o) => face(s, q, o + 0.02), c, t + 0.1, 0.34, 1.1, 11, { half: true }); }
   }
   // The wall over a doorway, and behind everything, thin slabs.
@@ -163,12 +163,12 @@ function clip(pts: readonly (readonly [number, number])[], x0: number, x1: numbe
 }
 const UP: P3 = [0, 1, 0], DOWN: P3 = [0, -1, 0];
 /** Two marbles laid cornerwise in a dark border with a gold line, over a bed of mortar. */
-function theFloor(m: Mason, { x: [x0, x1], z: [z0, z1] }: Room, square = 1.15) {
+function theFloor(m: Mason, { x: [x0, x1], z: [z0, z1] }: Room) {
   const at = (h: number) => ([x, z]: readonly [number, number]): P3 => [x, h, z], ring = (d: number, h: number) => ([[x0 + d, z0 + d], [x1 - d, z0 + d], [x1 - d, z1 - d], [x0 + d, z1 - d]] as const).map(at(h));
   m.flat('floor', ring(0, 0.002), UP, dim(SLATE, 0.5));
   const border = 0.86;
   for (const [a, b, h, stuff, tone] of [[0, 0.7, 0.014, 'floor', SLATE], [0.72, 0.82, 0.018, 'bronze', GOLD]] as const) { const o = ring(a, h), i = ring(b, h); run(4, (k) => { const j = (k + 1) % 4, n = Math.max(1, Math.round(Math.hypot(o[j][0] - o[k][0], o[j][2] - o[k][2]) / 2.2)); run(n, (q) => m.flat(stuff, [lerp3(o[k], o[j], q / n), lerp3(o[k], o[j], (q + 1) / n), lerp3(i[k], i[j], (q + 1) / n), lerp3(i[k], i[j], q / n)], UP, dim(tone, 0.92 + 0.16 * dice(k, q, a)))); }); }
-  const d = square * Math.SQRT1_2, n = Math.ceil((x1 - x0 + z1 - z0) / d);
+  const d = 1.15 * Math.SQRT1_2, n = Math.ceil((x1 - x0 + z1 - z0) / d);
   for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) {
     if ((i + j) % 2) continue;
     const cx = (x0 + x1) / 2 + i * d, cz = (z0 + z1) / 2 + j * d, q = d - 0.012;
@@ -274,8 +274,8 @@ function outside(m: Mason) {
   const eaves = (x: number, h: number, z: number) => (h > 3 && !solid(x, h + 1, z) ? EAVES : null);
   dressPlan(m, (...f) => skip(...f) || inWay(f[0], f[1], f[2]), eaves);
   const front: Face = (s, t, o) => [s, t, 14 + o], back: Face = (s, t, o) => [s, t, -37 - o];
-  frameOn(m, 'carved', front, -1, 2, 4, FRAME, CREAM);
-  frameOn(m, 'carved', back, -1, 2, 4, FRAME, CREAM);
+  frameOn(m, front, -1, 2, 4, FRAME, CREAM);
+  frameOn(m, back, -1, 2, 4, FRAME, CREAM);
   sun(m, front, 0.5, 4.75, 0.34, 0.95, 11, { half: true, proud: 0.12 });
   for (const x of PORCH) pier(m, [x, x + 2], [15, 17], 6);
   // Its windows from without, dark but for the sky in them.

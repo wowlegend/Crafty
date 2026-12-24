@@ -1,5 +1,5 @@
-// scene.jsx — the Lost Pup's place: the storm round the player, the prints on the snow, the standing stones, the den and the
-// hollow log, the pup before it is anyone's and its mother. Drawn from the run (missions/pup/run.js) each frame.
+// scene.tsx — the Lost Pup's place: the storm round the player, the prints on the snow, the standing stones, the den and the
+// hollow log, the pup before it is anyone's and its mother. Drawn from the run (missions/pup/run.ts) each frame.
 import React, { useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
@@ -16,6 +16,7 @@ import { Post, Rock, Worn, type Look } from '../pieces.tsx';
 import { STEP_M, stonesOf, type Spot } from './trail.ts';
 import { LAST, LEGS, sanitize } from './rules.ts';
 import { windOver, type PupRun } from './run.ts';
+import { shapeOf } from '../../utils/shapes.ts';
 
 type At = [number, number, number];
 type Disc = [x: number, z: number, rx: number, rz: number];
@@ -90,11 +91,7 @@ function printShape(discs: Disc[]) {
     for (let i = 0; i < n; i++) pos.push(x + Math.cos((i / n) * Math.PI * 2) * rx, 0, z + Math.sin((i / n) * Math.PI * 2) * rz);
     for (let i = 0; i < n; i++) idx.push(at, at + 1 + ((i + 1) % n), at + 1 + i);
   }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
-  g.setIndex(idx);
-  return g;
+  return shapeOf({ position: pos, normal: pos.map((_, i) => (i % 3 === 1 ? 1 : 0)) }, idx);
 }
 const PAW: Disc[] = [[0, -0.05, 0.13, 0.11], [-0.14, 0.1, 0.05, 0.07], [-0.05, 0.17, 0.05, 0.075], [0.05, 0.17, 0.05, 0.075], [0.14, 0.1, 0.05, 0.07]];
 const HOOF: Disc[] = [[-0.075, 0, 0.06, 0.17], [0.075, 0, 0.06, 0.17]];
