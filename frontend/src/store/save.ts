@@ -1,5 +1,6 @@
 // save.ts: which world this page plays, and its save: opening one, beginning one, and writing it. What a save turns back into is in
 // load.ts, what one is made of in game/saveSchema.ts, and where the saves lie in game/worldSaves.ts.
+import { lyingAbout } from '../ecs/lying.ts';
 import { GameMethods } from '../GameMethods.ts';
 import { MISSION_CHESTS } from '../missions/sites.ts';
 import { rewardParts } from '../game/rewardNotice.ts';
@@ -99,6 +100,9 @@ export const save = (set: SetState, get: GetState, store: StoreApi<GameState>) =
     if (owed.xp > 0) s.grantXP(owed.xp, 'Quest Reward');
     if (owed.coins > 0) s.addCoins(owed.coins);
     for (const it of owed.items) s.addToInventory(it.item, it.count);
+    // The wisps that hung about as it was saved.
+    const wisps = Number(saveData.progression?.lyingXP);
+    if (wisps > 0 && wisps < 1e6) s.grantXP(wisps, 'Looted');
     if (owed.paidTitles.length) {
       s.addNotification?.('notice.questRewardFor', 'reward', { vars: { titles: owed.paidTitles, parts: rewardParts(owed.xp, owed.coins, owed.items) }, each: true });
     }
@@ -145,7 +149,7 @@ export const save = (set: SetState, get: GetState, store: StoreApi<GameState>) =
     if (get()._slotDeleted) return false;
     if (net.save) return net.save(position); // in a friend's world: the character goes home, the world stays theirs
     GameMethods.ship?.mark();
-    const built = buildSaveData(get(), { position });
+    const built = buildSaveData(get(), { position, lying: lyingAbout() });
     // The dead are saved as a rise would leave them, so a reload on the death screen is no way back to life where they fell.
     const data = get().isAlive === false ? asRespawned(built) : built;
     const owned = get()._sessionWorldId;

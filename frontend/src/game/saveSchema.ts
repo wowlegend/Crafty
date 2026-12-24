@@ -12,6 +12,7 @@ import { BASE_CAPSULE } from './beasts.js';
 import { asTalents } from './soulbind.ts';
 import { CRATE } from './crates.js';
 import { keptSiege } from './cutSiege.ts';
+import type { Lying } from '../ecs/lying.ts';
 import type { Chest, GameState, QuestSpine } from '../store/gameState.ts';
 import type { Point } from '../types/place.ts';
 import type { BagKey } from '../data/items.ts';
@@ -405,13 +406,17 @@ export function savePosition(state: Pick<GameState, 'playerRigidBodyRef' | 'play
   return { x: t.x, y: t.y + lift, z: t.z };
 }
 
-/** The bag as a save records it: a crate that has dropped and lies in the world is the player's already. */
-function withCratesOut({ inventory, cratesOut = 0 }: Persisted) {
-  if (!inventory || !(cratesOut > 0)) return inventory;
-  return { ...inventory, blocks: { ...inventory.blocks, [CRATE]: (inventory.blocks?.[CRATE] || 0) + cratesOut } };
+/** The bag as a save records it: a crate or a drop that lies in the world is the player's already. */
+function withWhatLies({ inventory, cratesOut = 0 }: Persisted, items: Lying['items'] = []) {
+  if (!inventory || (!(cratesOut > 0) && !items.length)) return inventory;
+  const blocks: GameState['inventory']['blocks'] = { ...inventory.blocks };
+  if (cratesOut > 0) blocks[CRATE] = (blocks[CRATE] || 0) + cratesOut;
+  for (const item of items) blocks[item] = (blocks[item] || 0) + 1;
+  return { ...inventory, blocks };
 }
 
-export function buildSaveData(state: Persisted, { position }: { position?: Point } = {}) {
+/** `lying`: what lies about and is not in the bag yet (ecs/lying.ts), where the page that saves has a world. */
+export function buildSaveData(state: Persisted, { position, lying }: { position?: Point; lying?: Lying } = {}) {
   const tomb: Tombstone = state._tombstone ?? {};
   return {
     version: SAVE_VERSION,
@@ -421,7 +426,7 @@ export function buildSaveData(state: Persisted, { position }: { position?: Point
     chests: withHeldChests(mapEntries(state.chests), tomb.chests),
     player_data: {
       position: position || { x: 0, y: 18, z: 0 },
-      inventory: withHeldInventory(withCratesOut(state), tomb.inventory),
+      inventory: withHeldInventory(withWhatLies(state, lying?.items), tomb.inventory),
       health: wound(state.playerHealth, state.maxHealth),
       mana: wound(state.mana, state.maxMana),
       // `stats` DELETED 2026-08-11: setPlayerStats had zero callers, so this wrote four zeros into every
@@ -456,7 +461,9 @@ export function buildSaveData(state: Persisted, { position }: { position?: Point
       unlockedTalents: asTalents(state.binds ?? 0),
       // The runes, the Heart and the choices still to make (powers/book.ts).
       runeBook: state.runeBook,
-      coins: state.coins,
+      coins: lying?.coins ? (state.coins ?? 0) + lying.coins : state.coins,
+      // The experience that hung about in wisps: a load pays it, since it may bring a level (store/save.ts).
+      lyingXP: lying?.xp || undefined,
       // Siege progression: nightCount drives siege intensity AND dawn-reward scaling;
       // lastRewardedNight is the once-per-night reward guard. Both must persist so the
       // "harder every night" loop + its reward guard survive a reload (the coins it
