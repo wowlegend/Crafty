@@ -17,6 +17,7 @@ import { moveVector } from './locomotion.js';
 import { rampVelocity, ACCEL_RATE, DECEL_RATE } from './gameFeel.js';
 import { MOB_TYPES } from './mobTypes.js';
 import { MAX_FRAME_STEP_SEC } from './frameStep.js';
+import { DECOY, here } from './mobPrey.ts';
 
 describe('the stance caps, derived from the roster (Task 2)', () => {
   it('derives retreat 2.0 / strafe 6.5 / advance 6.5 from today\'s roster (husk 3.0 slowest, spider 6.0 fastest)', () => {
@@ -163,6 +164,14 @@ describe('stanceStep — engage, calm, blend (Task 4)', () => {
     expect(once(mob({ x: 5, aggro: false }))).toBe(false);
     expect(once(mob({ x: 5, health: 0 }))).toBe(false);
     expect(once(mob({ x: 5, dyingUntil: 123 }))).toBe(false);
+  });
+
+  it('one that is after a friend, or after the likeness a rune left, holds nobody else', () => {
+    const after = (prey) => once({ ...mob({ x: 5 }), prey });
+    expect([undefined, 0, 2, DECOY].map(after)).toEqual([true, true, false, false]);
+    here.id = 2;
+    expect([0, 2].map(after), 'on that friend\'s own page').toEqual([false, true]);
+    here.id = 0;
   });
 
   it('a skeleton never engages', () => {

@@ -291,7 +291,7 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
         id: e.id, x: e.position.x, y: e.position.y, z: e.position.z, rotation: e.rotation, health: e.health,
         flags: (e.isAggro ? M.aggro : 0) | (e.isMoving ? M.moving : 0),
         windup: Math.max(0, (e.windupUntil || 0) - now), stagger: Math.max(0, (e.staggerUntil || 0) - now),
-        struck: e.lastAttackTime ? now - e.lastAttackTime : 1020,
+        struck: e.lastAttackTime ? now - e.lastAttackTime : 1020, prey: e.prey,
       });
     }
     if (host) for (const r of known.values()) if (r.owner !== peer.id && seen.has(r.id) && r.at) out.push(r);
@@ -443,6 +443,7 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
       // Lured here and its browser not told yet (untold): it stays so till it is.
       e.isAggro = !!(m.flags & M.aggro) || (!!e.isAggro && calm && now - (r.roused ?? -Infinity) > 500);
       e.isMoving = !!(m.flags & M.moving);
+      e.prey = m.prey;
       // A blow struck here shows at once; its browser's count catches up a moment later, so it is not raised meanwhile.
       if (m.health < e.health || wall - r.blowAt > 500) e.health = Math.max(1, m.health);
       if (hurt && wall - r.blowAt > 500) e.lastHit = wall;

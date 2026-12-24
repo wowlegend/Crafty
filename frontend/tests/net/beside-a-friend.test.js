@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { twoFriends } from '../_support/friendsInMissions.js';
 import { holdProgress } from '../../src/night/shrineHold.js';
+import { DECOY } from '../../src/game/mobPrey.ts';
 
 /** What the world shares that is no mission's: its moments, its nights, its monsters' voices and what the ground does to them. */
 let g;
@@ -58,6 +59,16 @@ describe('a monster the host runs', () => {
     expect(e.slide?.x).toBeCloseTo(x, 3);
     expect(e.foiledAt, 'out of the air, its leap bites nobody').toBe(7);
     expect(theirs.slide ?? null, 'and it is not thrown twice').toBe(null);
+  });
+
+  it('says on a friend\'s screen whom it is after: them, the host, or a likeness', () => {
+    const e = near({ isAggro: true });
+    const [theirs] = g.guest.mobsQuery.entities;
+    for (const prey of [undefined, 0, 1, DECOY]) {
+      e.prey = prey;
+      g.run(200);
+      expect([theirs.isAggro, theirs.prey]).toEqual([true, prey]);
+    }
   });
 
   it('is held by a friend\'s ice as long as the ice says, however long either has stood in a menu', () => {

@@ -21,6 +21,7 @@ import { archetypeFor } from './mobArchetypes.ts';
 import { kindOf } from './mobMoves.ts';
 import { BASE_MOVE_SPEED } from './locomotion.ts';
 import { CLIMBERS } from './localPath.ts';
+import { huntsMe } from './mobPrey.ts';
 import { LEAP_RANGE, mobSensePoint } from './mobSenses.ts';
 import { rampVelocity, ACCEL_RATE, DECEL_RATE } from './gameFeel.ts';
 import { isHostile } from '../combat/targeting.ts';
@@ -224,9 +225,9 @@ const _sweep = (a: StallAnchor, id: number) => { if (a.seen !== _tag) _anchors.d
  * `atS` is the game time this frame's step starts at and `stepS` its length, so (playerX, playerZ) over atS is the body's
  * own speed in game time, which the e2e measures (a wall-clock sample of the camera is neither).
  *
- * A mob QUALIFIES when it is hostile (isHostile: not protected, passive or dead/dying), aggro'd, not a NON_PURSUER,
- * within ENGAGE_RADIUS_M horizontally and engageDyM(type) vertically, and not stalled. The threat is the current one
- * while it qualifies, unless another is more than THREAT_SWITCH_M nearer; else the nearest. With no qualifier the
+ * A mob QUALIFIES when it is hostile (isHostile: not protected, passive or dead/dying), aggro'd, after this player and not a
+ * friend or a likeness (huntsMe), not a NON_PURSUER, within ENGAGE_RADIUS_M horizontally and engageDyM(type) vertically, and
+ * not stalled. The threat is the current one while it qualifies, unless another is more than THREAT_SWITCH_M nearer; else the nearest. With no qualifier the
  * last threat's position is kept, so the calm and the exit blend still clamp against where the fight was, while the
  * threat lives. A threat that is dead or gone with nothing else qualifying ends the fight at once (w 0, no calm): a
  * walk over the corpse must not be held to the retreat cap, and the walk ramp eases the speed back. `gap` is the
@@ -245,7 +246,7 @@ export function stanceStep(state: Stance, mobs: readonly Mob[], player: Point, n
     const m = mobs[i];
     const hostile = isHostile(m);
     if (hostile && m.id === state.threatId) threatLives = true;
-    if (!hostile || !m.isAggro || m.type in NON_PURSUERS) continue;
+    if (!hostile || !m.isAggro || m.type in NON_PURSUERS || !huntsMe(m)) continue;
     const mx = m.position.x, mz = m.position.z;
     const dx = px - mx, dz = pz - mz;
     const d = Math.hypot(dx, dz);
