@@ -28,7 +28,8 @@ import { SHARED_STATE, SHARED_MOMENTS } from './shared.ts';
  *  since. */
 const REACH_M = 32;
 const MAX_CELLS = 600; // a message's, and what one friend may change in a second
-const KEY = /^(-?\d{1,7})_(\d{1,3})_(-?\d{1,7})$/;
+/** A cell has one name: under another ('03_52_4') the chest in it, and what the record says of it, would not be found. */
+const KEY = /^(0|-?[1-9]\d{0,6})_(0|[1-9]\d{0,2})_(0|-?[1-9]\d{0,6})$/;
 const BLOCKS = new Set([0, ...Object.values(BLOCK_ID)]);
 
 const cellOf = (key: unknown) => {
