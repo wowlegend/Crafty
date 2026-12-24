@@ -1,6 +1,7 @@
 import React, { type ReactElement } from 'react';
 import App from './App.jsx';
 import { ErrorBoundary } from './ui/ErrorBoundary.tsx';
+import { codeLost } from './ui/lazyScene.ts';
 import { useGameStore } from './store/useGameStore.jsx';
 import { bootBroke, bootWorld, bootNoteWaits } from './game/worldBoot.js';
 import { sessionStore } from './game/worldSwitch.ts';
@@ -14,7 +15,7 @@ import { invitedTo, toOpenWorld } from './net/invited.ts';
  */
 export function startGame(root: { render(el: ReactElement): void }) {
   const play = () => root.render(
-    <ErrorBoundary onCrash={() => bootBroke(sessionStore(), useGameStore.getState()._bootAttempt)}>
+    <ErrorBoundary onCrash={(error) => { if (!codeLost(error)) bootBroke(sessionStore(), useGameStore.getState()._bootAttempt); }}>
       <App />
     </ErrorBoundary>
   );

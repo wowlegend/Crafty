@@ -60,7 +60,8 @@ import { BootSettle } from '../../src/systems/BootSettle.jsx';
 // The 3D world, stood in: it breaks as it mounts when it holds the world `__crashWorld` names (the throw reaches the real
 // ErrorBoundary, as R3F's Canvas rethrows a scene error to its parent, @react-three/fiber 9.5 Canvas), and otherwise it
 // runs, which takes back the boot's attempt as the real world's first frame does (systems/BootSettle.jsx).
-vi.mock('../../src/render/rendererBackend.ts', () => ({ cardFound: Promise.resolve(true) }));
+// `__codeLost`: a part of the world's own code did not come.
+vi.mock('../../src/render/rendererBackend.ts', () => ({ get cardFound() { return globalThis.__codeLost ? Promise.reject(new Error('Failed to fetch dynamically imported module')) : Promise.resolve(true); } }));
 vi.mock('../../src/GameScene', () => ({
   GameScene: () => {
     const s = globalThis.__pageStore?.getState();
@@ -282,6 +283,23 @@ describe('a world that breaks as it mounts does not trap the tab in a reload loo
     expect(await whenLoaded(() => at().crash), 'the world the note asked for did not mount').toBe(true);
     p.unload();
   }, 60000);
+
+  it("the game's own code, lost on the way, says nothing of the world: after a refresh of a slow start and a crash screen, the next goes on with it", async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    seedWorld('local_keep', 'Skyhold Keep', 40);
+    sessionStorage.setItem(ATTEMPT, JSON.stringify({ world: 'local_keep' })); // the page before was refreshed as the world mounted
+    sessionStorage.setItem('crafty_opened_again', '2'); // and this one has opened itself again as often as it does
+    globalThis.__codeLost = true;
+    let p;
+    try {
+      p = await pageLoad();
+      expect(await whenLoaded(() => at().crash), 'SETUP: no crash screen').toBe(true);
+      p.unload();
+    } finally { globalThis.__codeLost = false; }
+    p = await pageLoad();
+    expect([at().held, p.S()._sessionWorldId]).toEqual([null, 'local_keep']);
+    p.unload();
+  }, 30000);
 
   describe('a page that ends before its world has run', () => {
     const world = () => buildSaveData({ ...useGameStore.getInitialState(), coins: 9 }, { position: { x: 0, y: 40, z: 0 } });
