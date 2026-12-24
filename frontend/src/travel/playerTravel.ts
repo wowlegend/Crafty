@@ -1,5 +1,6 @@
 // playerTravel.ts: the Player loop's side of travel (player/Player.tsx): reads the world for travel.ts and says what the
 // player should hear.
+import { sprung } from './springs.ts';
 import { reshaped } from '../powers/form.ts';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { Vector3, type Camera } from 'three';
@@ -173,6 +174,8 @@ function climb(tr: Travel, now: Now, press: boolean) {
 }
 
 const borneBy = { x: 0, y: 0, z: 0 }, BORNE: Trip = { on: true, vel: borneBy, opened: false, closed: null, hook: null, borne: true };
+/** Off a mushroom's cap: one frame, and then they fly as after any leap. */
+const THROWN: Trip = { on: true, vel: borneBy, opened: false, closed: null, hook: null };
 let borneNow = false, borneFor = false; // this frame, and the one before
 /** How fast they go about in a wind that carries them, and leave the ground in it, m/s. */
 const DRIFT_MPS = 5, LIFTS_OFF = 3;
@@ -187,6 +190,11 @@ function borne(tr: Travel, now: Now, press: boolean) {
     borneBy.y = now.grounded ? Math.max(along.y, LIFTS_OFF) : along.y;
     borneNow = true;
     return BORNE;
+  }
+  const thrown = now.live ? sprung(now.pos, now.vy, now.dt) : 0;
+  if (thrown) {
+    borneBy.x = now.vx; borneBy.y = thrown; borneBy.z = now.vz;
+    return THROWN;
   }
   const up = GameMethods.mission?.lift?.(now.pos) ?? 0, soft = up || now.grounded || now.vy > -1 ? Infinity : GameMethods.mission?.soft?.(now.pos) ?? Infinity;
   if (!up && now.vy > -soft * 0.96) return null;

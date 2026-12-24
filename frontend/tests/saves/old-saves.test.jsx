@@ -42,6 +42,7 @@ const { deriveMaxStats } = await import('../../src/game/progression.js');
 const { litLights } = await import('../../src/game/lights.js');
 const { fromOld, newBook } = await import('../../src/powers/book.ts');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
+const { savedSeed } = await import('../../src/world/worldMint.ts');
 
 const SAVES = Object.entries(import.meta.glob('./*.json', { eager: true, import: 'default' })).map(([path, save]) => [path.slice(2, -5), save]);
 
@@ -62,7 +63,7 @@ function asItWas(save) {
   // The current format carries what this version no longer reads, for the version before to find; an older one leaves it.
   const over = (now, was = {}) => ({ ...now, ...Object.fromEntries(Object.entries(was).filter(([k]) => k in now || save.version === SAVE_VERSION)) });
   const { blocks, tools, magic } = save.player_data.inventory;
-  const game = over(fresh.game, save.game_state);
+  const game = { ...over(fresh.game, save.game_state), ...savedSeed(save.game_state, save.world_data.blocks, save.player_data.position) };
   return {
     blocks: save.world_data.blocks, chests: save.chests ?? [], bag: { blocks, tools, magic }, health: save.player_data.health, mana: save.player_data.mana,
     quests: save.questState ?? null, progression: over(fresh.progression, save.progression), game: { ...game, bossState: { ...game.bossState, active: false } }, // however they left the fight, the dragon waits at its lair
@@ -133,7 +134,7 @@ const DAYS_LATER = {
   selectedBlock: 'stone', activeSpell: 'iceball', gameTime: 7900, isDay: false, siege: liveSiege({ night: 7, wave: 2, felled: [0, 3] }, { isDay: false, nightCount: 7, worldSeed: 1 }), hearthLit: false, gameWon: true,
   reachedShrines: ['2_-6', '9_9'], rewardedShrines: ['9_9'], litShrines: ['9_9'], questSpine: { index: 5, accepted: true, done: false }, missions: { bell: { tide: 1, seen: true }, giant: { done: true } },
   bossActive: true, bossHealth: 800, bossDefeated: false, bossTier: 1, bossKillNight: 2, dragonCalled: true, playerHealth: 55, mana: 31,
-  pup: { name: 'Gale', stage: 2, wins: 14 }, travelGear: { glider: true, flown: true }, fishBook: { perch: { n: 3, best: 31 } }, ship: { x: 140, z: -310, yaw: 1.2 }, ringAt: [29, 55.05, 0], cavesShut: ['home1', '3,-2'],
+  pup: { name: 'Gale', stage: 2, wins: 14 }, travelGear: { glider: true, flown: true }, fishBook: { perch: { n: 3, best: 31 } }, ship: { x: 140, z: -310, yaw: 1.2 }, ringAt: [29, 55.05, 0], cavesShut: ['home1', '3,-2'], landKept: true,
   runeBook: { ...newBook(), open: ['fire', 'void'], owned: { 'steel-blow': 2 }, worn: { blow: 'steel-blow' }, owed: ['any'] },
   cratesOut: 2, bloodTally: { night: 7, felled: 9, coins: 60, crates: 1 }, flasks: 1, fellTo: { dragon: 2 },
   lords: { coming: { night: 7, type: 'pyrehorn', name: [8, 3], natures: ['veiled', 'stone'], saw: null, beat: 1, how: 'fell' }, marks: [{ name: [1, 5], natures: ['twice'], night: 4, beat: 0 }], tally: { blade: 12 } },

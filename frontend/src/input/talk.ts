@@ -1,6 +1,6 @@
 // talk.js — the talk verb: G on a keyboard, the prompt itself on touch (ui/hud/ActPrompt.jsx). One routine for both, so a
 // tablet reaches every villager a keyboard does.
-import { Vector3, type Camera } from 'three';
+import type { Camera } from 'three';
 import { mobsQuery } from '../ecs/world.ts';
 import type { Mob } from '../ecs/entity.ts';
 import type { GameState, ShrineKey } from '../store/gameState.ts';
@@ -204,12 +204,12 @@ export function talk(store: GameState): Told | null {
   return result;
 }
 
+/** A mission's things that the button takes too. Not a mirror: the spell it throws turns whichever mirror is aimed at. */
+const HANDS = new Set(['hoard', 'glass', 'captain', 'hand']);
 /** What is ahead has to be this near the middle of the view, as the cosine of an angle on the ground plane; what is underfoot is ahead anyway. */
-const HANDS = new Set(['hoard', 'mirror', 'glass', 'captain', 'hand']);
 const AHEAD = 0.72, UNDERFOOT_M = 1.4;
-const _way = new Vector3();
 /**
- * The second button on what the talk key would open or greet, where the player looks at it: a chest, a neighbour, a mission's own chest or mirror. A
+ * The second button on what the talk key would open or greet, where the player looks at it: a chest, a neighbour, a mission's own chest. A
  * press meant for a chest once put blocks of grass on it, eight in a row, and the chest never said why (playtest, 24 Dec 2026). True when it was that.
  */
 export function takeAhead(store: GameState, camera: Camera): boolean {
@@ -220,9 +220,11 @@ export function takeAhead(store: GameState, camera: Camera): boolean {
   else if (near.act === 'talk') at = nearestVillager(p.x, p.z)?.position ?? null;
   else if (!HANDS.has(near.act)) return false; // a fire, a shrine's fight, a way to travel: those are asked for by their own key
   if (at) {
-    camera.getWorldDirection(_way);
-    const dx = at.x - p.x, dz = at.z - p.z, far = Math.hypot(dx, dz), flat = Math.hypot(_way.x, _way.z) || 1;
-    if (far > UNDERFOOT_M && (dx * _way.x + dz * _way.z) / (far * flat) < AHEAD) return false;
+    // Where the camera looks, read off its matrix: this file comes with the title, which waits for no three.
+    camera.updateWorldMatrix(true, false);
+    const m = camera.matrixWorld.elements, wx = -m[8], wz = -m[10];
+    const dx = at.x - p.x, dz = at.z - p.z, far = Math.hypot(dx, dz), flat = Math.hypot(wx, wz) || 1;
+    if (far > UNDERFOOT_M && (dx * wx + dz * wz) / (far * flat) < AHEAD) return false;
   }
   if (talkOpenedPanel(talk(store)) && isTouchDevice()) setActive(false);
   return true;

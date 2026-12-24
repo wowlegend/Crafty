@@ -68,7 +68,7 @@ export function installNight() {
     mergeStrings(LORD_STRINGS);
     for (const [name, make] of Object.entries(LORD_VOICES)) idle(() => registerVoices({ [name]: make }));
   }
-  startSiegeDirector(lordsOn ? installLords() : undefined);
+  startSiegeDirector({ lord: lordsOn ? installLords() : undefined });
   if (lordsOn) useGameStore.setState({ lordViews: { World: LordWorld, Bar: LordBar, Tonight: TonightCard } });
   // After the siege's own dawn handler, so the marchers it releases are free for the payoff's rout.
   startDawnPayoff({ store: useGameStore, mobs: () => mobsQuery.entities, later: (fn, ms) => setTimeout(fn, ms) });

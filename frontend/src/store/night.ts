@@ -9,6 +9,9 @@ import type { ComponentType } from 'react';
 import type { Book } from '../night/lords/rules.ts';
 import type { Amount, GetState, Published, SetState, ShrineHold, ShrineKey, Siege, Slice } from './gameState.ts';
 
+/** What a night among strangers pays at most: as this one at home. */
+const STRANGERS_NIGHT = 5;
+
 export interface NightFields {
   reachedShrines: ShrineKey[];
   rewardedShrines: ShrineKey[];
@@ -32,7 +35,7 @@ export interface NightFields {
   lordViews: { World: ComponentType; Bar: ComponentType; Tonight: ComponentType } | null;
 }
 export interface NightTakes {
-  grantDawnReward: [night: number];
+  grantDawnReward: [night: number, amongStrangers?: boolean];
   reachShrine: [key: ShrineKey];
   rewardShrine: [key: ShrineKey];
   lightShrine: [key: ShrineKey];
@@ -82,10 +85,11 @@ export const night = (set: SetState, get: GetState) => ({
   // The highest night paid for at dawn, saved, so that no reload pays one twice. A blood moon's coins come with its monsters
   // (night/bloodPay.ts), and the morning after adds none.
   lastRewardedNight: 0,
-  grantDawnReward: (nightNumber) => {
+  // An open world's nights go round, and began long before this player came: one pays as the early nights at home do, however far they have come.
+  grantDawnReward: (nightNumber, amongStrangers = false) => {
     const state = get();
-    if (nightNumber <= state.lastRewardedNight) return null;
-    const reward = dawnReward(nightNumber, isBloodNight(state.worldSeed ?? 0, nightNumber));
+    if (amongStrangers ? nightNumber === state.lastRewardedNight : nightNumber <= state.lastRewardedNight) return null;
+    const reward = dawnReward(amongStrangers ? Math.min(nightNumber, STRANGERS_NIGHT) : nightNumber, isBloodNight(state.worldSeed ?? 0, nightNumber));
     state.grantXP(reward.xp, 'Survived the night');
     state.addCoins(reward.coins);
     state.addToInventory(reward.lootItem, 1);

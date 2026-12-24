@@ -33,6 +33,8 @@ interface Methods {
   captureMob(id: EntityId): Mob | null;
   /** A great one's balance is gone (game/greatOnes.ts): it is heard and felt. */
   toppled(mob: Mob): void;
+  /** A plate of the dragon's hide goes (dragon/encounter.ts, which comes with the title and so knows no three). */
+  dragonPlate(now: number): void;
   /** Set it alight: `dps` for `secs` (systems/BurnSystem.tsx). */
   burnMob(id: EntityId, secs: number, dps: number): void;
   /** Lets a beast form's own power go (arms/beastPower.ts): false while the last one rests. */

@@ -88,7 +88,8 @@ export async function houseOf(env: Env, caller: string) {
   const net = `${a}:${b}:${c}`, [payer, its] = await Promise.all([name(net), name(`${net}:${Number(d) >> 8}`)]);
   return { house: `${payer}.${its}`, payer };
 }
-/** Whether whoever asks is signed in as the hero of who keeps this site, whose word puts somebody out of an open world at once. */
+/** Whether whoever asks is signed in as the hero of who keeps this site, whose word puts somebody out of an open world at once and whose hand takes
+ *  down what was built. */
 export async function isKeeper(env: Env, request: Request): Promise<boolean> {
   const [mine, secret] = (COOKIE_OF.exec(request.headers.get('cookie') ?? '') ?? []).slice(1), sign = seal(env);
   if (!env.KEEPER || !mine || (await sign(`mark ${mine}`)).slice(0, 16) !== env.KEEPER || !(await sign(`hero ${mine.slice(0, 32)}`)).startsWith(mine.slice(32))) return false;

@@ -233,18 +233,22 @@ export const CombatSystem = () => {
       const now = worldNow(), full = e.maxHealth || e.health, store = useGameStore.getState();
       const { through, rang, cracked } = throughPlate(e, damage / full, e.health / full, now);
       const at: Triple = [e.position.x, e.position.y + 1, e.position.z];
-      if (cracked) {
-        e.plateAt = now;
-        showWord(e, 'cracked');
-        store.playSpatialSound?.('crustCrack', at, 1.25, 34);
-        store.triggerGPUSparks?.(new THREE.Vector3(...at), '#D9CDB8', 34, 'physical', null, 'blow');
-      }
+      if (cracked) plateCracks(e, now);
       if (seeps || isDown(e, now) || !(e.health > through * full)) return Math.max(1, Math.round(through * full));
       const mine = isPlayerSource(source) || source === 'friend', raised = (e.windupUntil ?? 0) > now;
       const blows = (damage / playerBlow(store)) * (mine ? 1 : 0.4) * (raised ? BALANCE.counter : 1);
       if (tips(e, blows / BLOWS_TO_TIP + (rang > 0 ? 0.08 : 0), now)) toppled(e, at);
       return Math.max(1, Math.round(through * full));
     };
+    /** A plate goes: seen, heard and said at the body. The dragon's hide is darker and its plates are greater. */
+    const plateCracks = (e: Mob | typeof bossCombat, now: number) => {
+      e.plateAt = now;
+      showWord(e, 'cracked');
+      const s = useGameStore.getState(), dragon = e === bossCombat, { x, y, z } = e.position;
+      s.playSpatialSound?.('crustCrack', [x, y + 1, z], dragon ? 0.9 : 1.25, dragon ? 60 : 34);
+      s.triggerGPUSparks?.(new THREE.Vector3(x, y + 1, z), dragon ? '#C9A6FF' : '#D9CDB8', dragon ? 44 : 34, 'physical', null, 'blow');
+    };
+    GameMethods.dragonPlate = (now: number) => plateCracks(bossCombat, now);
     const toppled = (e: Mob, at: Triple) => {
       const store = useGameStore.getState();
       showWord(e, 'down');

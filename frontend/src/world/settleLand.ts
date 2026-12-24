@@ -12,8 +12,8 @@ export function settleLand(ring: RingSpot, shut: readonly string[]) {
 }
 
 /** Those of a saved world, whose player was left at `stood`. A save from before one of them had its place names none: it keeps clear of what was built. The save keeps both from
- *  then on, so what is built or dug later moves the ring nowhere and shuts no cave. */
-export function savedLand(saved: { ringAt?: unknown; cavesShut?: unknown } | null | undefined, blocks: ReadonlyMap<string, number>, stood: Point | null = null): { ringAt: RingSpot; cavesShut: readonly string[] } {
-  const noise = climateNoise();
-  return { ringAt: liveRing(saved?.ringAt) ?? findRing(blocks, landBeforeMissions(noise)), cavesShut: liveShut(saved?.cavesShut) ?? clearOf(noise, blocks, stood) };
+ *  then on, so what is built or dug later moves the ring nowhere and shuts no cave. `carved`: its mountains have only now been, and the caves in them with them. */
+export function savedLand(saved: { ringAt?: unknown; cavesShut?: unknown } | null | undefined, blocks: ReadonlyMap<string, number>, stood: Point | null = null, carved = false): { ringAt: RingSpot; cavesShut: readonly string[] } {
+  const noise = climateNoise(), shut = liveShut(saved?.cavesShut);
+  return { ringAt: liveRing(saved?.ringAt) ?? findRing(blocks, landBeforeMissions(noise)), cavesShut: shut && !carved ? shut : [...new Set([...shut ?? [], ...clearOf(noise, blocks, stood)])] };
 }

@@ -175,3 +175,24 @@ it('music is served to a class of children, and not to a machine that asks witho
   for (let i = 0; i < 2000; i++) ok += Number((await s.ask('/music/day.mp3', { headers: { range: 'bytes=0-1' } })).status === 206);
   expect([ok, read]).toEqual([600, 600]);
 });
+
+it('three who want somebody gone send them out for a day, and what they built stays', async () => {
+  const kid = await s.come('198.51.100.8', who(9)), all = [kid];
+  for (let i = 0; i < 3; i++) all.push(await s.come(`203.0.113.${i}`, who(i)));
+  await pass(6 * 60_000, all);
+  const id = (n) => String(row('open-1', `SELECT id FROM people WHERE key = '${who(n)}'`)[0].id), world = s.game().last;
+  for (let i = 0; i < 20; i++) { world.blocks.set(`${100 + i}_40_100`, 3); world.rules.dug(id(9), [[`${100 + i}_40_100`, 3]]); }
+  for (let i = 0; i < 3; i++) world.report(id(i), id(9));
+  await pass(13_000, all);
+  expect([kid.ws.open, row('open-1', 'SELECT count(*) AS n FROM cells')[0].n]).toEqual([false, 20]);
+});
+
+it('an agent that only ever leaves pays for it itself', async () => {
+  const a = await s.come('198.51.100.1', who(1)); await pass(1000, [a]); a.leave(); await pass(30_000);
+  const usd = () => s.env.HALLS.objects.get('open').ctx.storage.kv.get('used').usd, was = usd().worlds, o = s.env.WORLDS.objects.get('open-1');
+  for (let i = 0; i < 50; i++) { await o.agent('open-1', { key: 'x', card: {}, slip: 'agent one' }, { do: 'leave' }, 0); await pass(12_000); }
+  expect(usd().agents).toBeGreaterThan(10 * (usd().worlds - was));
+  let fast = 0;
+  for (let i = 0; i < 60; i++) if (!('error' in await o.agent('open-1', { key: 'x', card: {}, slip: 'agent one' }, { do: 'leave' }, 0))) fast += 1;
+  expect(fast).toBeLessThan(35);
+});

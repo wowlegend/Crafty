@@ -39,9 +39,10 @@ describe('its balance', () => {
     expect(isDown(e, up)).toBe(false);
     expect(tips(e, 1, up), 'down again at once').toBe(false);
   });
-  it('one that has beaten them twice and more is gentler, and never by half', () => {
-    expect([undefined, 0, 1].map(eased)).toEqual([1, 1, 1]);
-    expect(eased(2)).toBeLessThan(1);
+  it('one that has beaten them is gentler each time, and never by half', () => {
+    expect([undefined, 0].map(eased)).toEqual([1, 1]);
+    expect(eased(1)).toBeLessThan(1);
+    expect(eased(2)).toBeLessThan(eased(1));
     expect(eased(99)).toBeGreaterThan(0.5);
   });
 });

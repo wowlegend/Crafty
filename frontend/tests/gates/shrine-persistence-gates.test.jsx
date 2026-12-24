@@ -16,7 +16,7 @@ import { tIn } from '../../src/i18n/i18n.js';
 import { setNetRole } from '../../src/net/role.js';
 
 // A new world draws its own land; here it draws the first world's, whose shrine the player stands at.
-vi.mock('../../src/world/worldMint.ts', async () => { const { DEFAULT_WORLD_SEED } = await import('../../src/world/worldSeed.js'); return { mintWorldSeed: () => DEFAULT_WORLD_SEED }; });
+vi.mock('../../src/world/worldMint.ts', async (real) => { const { FIRST_WORLD_SEED } = await import('../../src/world/worldSeed.js'); return { ...await real(), mintWorldSeed: () => FIRST_WORLD_SEED }; });
 
 /**
  * A WORLD REMEMBERS ITS SHRINES (deep audit 2026-10-30, lane L3; AUDIT:debt:shrine-facts-session-scoped, the persistence
