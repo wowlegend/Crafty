@@ -67,7 +67,8 @@ export function routeMouseVerb(button: number, ctx: Readonly<ClickAim>): Verb | 
     //
     // Gated on HAS ITEMS, not on being a chest, so removing an empty chest you placed still works (§5-12).
     // Reached only when the chest is nearer than any mob — the through-mob guard above already returned.
-    if (chestTargeted && chestHasItems) return 'interact';
+    // In a fight a press is a blow here too: the chest opened its page over the foe who was striking, and a swing takes nothing out of it.
+    if (chestTargeted && chestHasItems) return fighting ? 'attack' : 'interact';
     if (terrainDist < Infinity) return fighting && !ore ? 'attack' : 'mine';
     return 'attack';                                 // unreachable for well-formed numbers; NaN fallback
   }
