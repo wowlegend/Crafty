@@ -38,6 +38,7 @@ const plan = await import('../../src/missions/tower/plan.ts');
 const { SLABBACK, HALL_SAND_MS } = await import('../../src/missions/tower/run.ts');
 const { STANDING, movingSolids } = await import('../../src/missions/tower/solids.ts');
 const { setIntent } = await import('../../src/input/inputState');
+const { sceneStands } = await import('../../src/missions/solid.ts');
 
 let run = null;
 /** The scene's boxes in the site's frame: the found copy's are turned over, which turns their yaw about. */
@@ -297,6 +298,33 @@ describe('the Upside-Down Tower, start to finish', () => {
     const to = plan.stoneAt(record().stone, 'down'), f = feet();
     expect(f.copy).toBe('down');
     expect(Math.max(Math.abs(f.x - to.x), Math.abs(f.z - to.z)), `from the stone's middle, at ${JSON.stringify(f)}`).toBeGreaterThan(plan.STONE_SIZE / 2 + 0.3);
+  });
+
+  it('a page opened again on a hatch\'s bars or on a bookcase stands the player on them, though they come a second after the ground', () => {
+    /** Where the feet are after a load with the feet at own (x, n, z), the scene a second late. */
+    const opened = (story, { x, n, z }) => {
+      p.act(() => { useGameStore.setState({ missions: { ...useGameStore.getState().missions, tower: { seen: true, turned: true, turns: 1, ...story } } }); p.changed(); });
+      const l = plan.toCopy('down', { x, n: n + 0.95, z }), w = at(l.x, l.h, l.z);
+      p.stand(false);
+      useGameStore.setState({ resumeSpawn: { x: w.x, y: w.y, z: w.z } });
+      seconds(1);
+      p.stand(true);
+      const gone = sceneStands('tower');
+      seconds(1);
+      gone();
+      return feet();
+    };
+    expect(opened({}, { x: 0.5, n: 23.16, z: 4.5 }).n, 'the library\'s bars').toBeCloseTo(23.16, 0);
+    expect(opened({ library: true }, { x: -3.5, n: 11.16, z: 2.5 }).n, 'the works\' bars').toBeCloseTo(11.16, 0);
+    expect(record().works, 'and its puzzle is still to be done').toBe(false);
+    expect(opened({ library: true }, { x: 6.5, n: 28, z: 2.42 }).n, 'a bookcase').toBeCloseTo(28, 0);
+  });
+
+  it('a load goes on when a mission\'s scene never comes', () => {
+    const l = plan.toCopy('down', { x: 3, n: 1, z: 3 }), w = at(l.x, l.h, l.z);
+    useGameStore.setState({ resumeSpawn: { x: w.x, y: w.y, z: w.z } });
+    seconds(11);
+    expect(useGameStore.getState().resumeSpawn).toBe(null);
   });
 
   it('a fall in the tower rises at its door, and nothing can be built in it', () => {

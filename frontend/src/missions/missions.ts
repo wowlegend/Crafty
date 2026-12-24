@@ -204,10 +204,14 @@ export function makeMissions(deps: MissionDeps<GameState>) {
     }
   };
 
-  const tick = () => {
+  /** Whose ground the player is on, and so whose scene is up. */
+  const look = () => {
     const id = here();
     const was = getState().missionHere;
     if (id !== was) { if (was) missionRuns()[was]?.away?.(); setState({ missionHere: id }); if (id && !awake() && !sleeps) { sleeps = true; getState().addNotification?.('mission.sleeps', 'info'); } }
+  };
+  const tick = () => {
+    look();
     for (const run of all) run.tick();
     again.tick();
     mend.tick();
@@ -223,7 +227,7 @@ export function makeMissions(deps: MissionDeps<GameState>) {
       goalWas = goal;
     }
   };
-  return { door, tick, changed: () => { all.forEach((run) => run.changed?.()); again.changed(); mend.changed(told); ring.changed(told?.mend); secrets.changed(told); caves.changed(); told = getState().missions; }, reset: () => { again.reset(); mend.reset(); ring.reset(); secrets.reset(); caves.reset(); told = getState().missions; goalWas = null; resetPet(); sunstone.reset(); all.forEach((run) => run.reset?.()); clearGround(); } };
+  return { door, look, tick, changed: () => { all.forEach((run) => run.changed?.()); again.changed(); mend.changed(told); ring.changed(told?.mend); secrets.changed(told); caves.changed(); told = getState().missions; }, reset: () => { again.reset(); mend.reset(); ring.reset(); secrets.reset(); caves.reset(); told = getState().missions; goalWas = null; resetPet(); sunstone.reset(); all.forEach((run) => run.reset?.()); clearGround(); } };
 }
 
 /** The one place that takes a search, found between frames before the missions ask for it. */
@@ -256,7 +260,7 @@ export function installMissions() {
     if (m.voices) registerVoices(m.voices);
   }
   const store = useGameStore;
-  const { door, tick, changed, reset } = makeMissions({
+  const { door, look, tick, changed, reset } = makeMissions({
     getState: store.getState,
     setState: store.setState,
     methods: GameMethods,
@@ -280,7 +284,10 @@ export function installMissions() {
     if (entity) { door.secrets.killed(entity); door.caves.killed(entity); }
     if (source === 'player' || source === 'ally') growPet(true);
   });
-  setInterval(() => { if (!isWorldFrozenNow()) { tick(); callVoices(); } }, TICK_MS);
+  setInterval(() => {
+    if (!isWorldFrozenNow()) { tick(); callVoices(); }
+    else if (store.getState().resumeSpawn) look(); // a load waits for the scene it is to stand in (player/place.ts), and the game for the load
+  }, TICK_MS);
   registerTestHook('missions', missionRuns);
   return { chunk: 'crafty:missions-chunk' };
 }
