@@ -56,12 +56,12 @@ export const crowns = {
   },
   /** The card has a new list, with nothing in it. */
   forget() { sent.fill(0); },
-  /** This frame `share` of this tree is drawn, or so much more of it. False when there is no room for it. */
+  /** This frame `share` of this tree is drawn, or so much more of it; below 0, all that the same share above 0 leaves (forest.ts, levelShares). False when there is no room for it. */
   add(tree: Leafy, share: number) {
-    const s = shapes.get(tree.shape);
+    const s = shapes.get(tree.shape), mine = share < 0 ? 1 + share : share;
     if (!s) return false;
     let at = slots.get(tree);
-    if (at && at.first >= 0) { for (let p = 0; p < at.parts; p++) data[(at.first + p) * TREE_WORDS + 11] += Math.abs(share); return true; }
+    if (at && at.first >= 0) { for (let p = 0; p < at.parts; p++) data[(at.first + p) * TREE_WORDS + 11] += mine; return true; }
     // Afar fewer twigs stand for all of them, and fewer, larger leaves on each: twigs come in no order, so any first part of them is the whole crown.
     const [x, y, z, size] = tree.data, off = Math.max(Math.hypot(x - from.x, y + 5 - from.y, z - from.z) - 4, 0.3);
     const keep = Math.min(1, Math.max(0.012, ((0.09 * size) / (off * 2.4 * this.least)) ** 2)), part = Math.min(1, Math.max(0.16, keep * 4));
@@ -73,7 +73,7 @@ export const crowns = {
     for (let p = 0; p < parts; p++) {
       const o = this.count++ * TREE_WORDS;
       for (let k = 0; k < 11; k++) data[o + k] = tree.data[k];
-      data[o + 11] = Math.abs(share); whole[o + 12] = s.start + p * TWIGS; whole[o + 13] = Math.min(TWIGS, count - p * TWIGS); whole[o + 14] = at.places[p]; data[o + 15] = part; data[o + 16] = keep;
+      data[o + 11] = mine; whole[o + 12] = s.start + p * TWIGS; whole[o + 13] = Math.min(TWIGS, count - p * TWIGS); whole[o + 14] = at.places[p]; data[o + 15] = part; data[o + 16] = keep;
     }
     return true;
   },
