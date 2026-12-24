@@ -20,4 +20,3 @@ export { Bottle, MapPiece } from './MapPiece.tsx';
 export { TreasureX } from './TreasureX.tsx';
 /** The bank of fog round the treasure island: a ring `r` metres in radius, standing on the water. `thick` 1 to 0 as it lifts. */
 export { FogBank } from './FogBank.tsx';
-export { preloadParts } from './parts.ts';

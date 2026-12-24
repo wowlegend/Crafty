@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 
 const luck = (i: number, k: number) => { const x = Math.sin(i * 77.1 + k * 31.7) * 7919.77; return x - Math.floor(x); };
-export const PALM_H = 7.6;
+const PALM_H = 7.6;
 /** The trunk's middle at a share `t` of its height: it leans out, then rights itself. */
 const trunkAt = (t: number, out: THREE.Vector3) => out.set(1.5 * Math.pow(t, 1.7), PALM_H * t, 0.25 * Math.sin(t * 2.6));
 

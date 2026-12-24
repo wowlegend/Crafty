@@ -38,7 +38,7 @@ const LANDS_M = 5;
 const TURNS = [0, 0.4, -0.4, 0.8, -0.8, 1.3, -1.3, 2, -2, Math.PI];
 
 type Stage = 'husk' | 'pack' | 'brute' | 'crate' | 'after' | 'done';
-export interface FirstFightDeps {
+interface FirstFightDeps {
   getState: () => GameState;
   /** Whether the game runs under the player's hand. */
   playing: () => boolean;

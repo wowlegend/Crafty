@@ -10,7 +10,7 @@ import { GameMethods } from '../GameMethods.ts';
 type Box = readonly [number, number, number];
 
 /** The cells, `[x, y, z]`, a door's box fills in the world: across its opening, and one deep where it is thinner than one. */
-export function doorCells(box: THREE.Box3): [number, number, number][] {
+function doorCells(box: THREE.Box3): [number, number, number][] {
   const from = [box.min.x, box.min.y, box.min.z], to = [box.max.x, box.max.y, box.max.z];
   const span = from.map((lo, i) => {
     if (to[i] - lo < 1) { const k = Math.floor((lo + to[i]) / 2); return [k, k]; }

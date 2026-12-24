@@ -75,7 +75,7 @@ function cast(now: Now, o: Readonly<Point>, d: Readonly<Point>, reach: number) {
 }
 
 /** Where a hook thrown along the gaze would bite, or null: the first of hook.ts AIM_RINGS that meets anything in reach. */
-export function aimHook(now: Now, rings = AIM_RINGS): Bite | null {
+function aimHook(now: Now, rings = AIM_RINGS): Bite | null {
   const eye = now.camera.position;
   now.camera.getWorldDirection(_dir);
   _right.set(1, 0, 0).applyQuaternion(now.camera.quaternion);

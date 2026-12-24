@@ -84,13 +84,8 @@ function walkFrom(den: Spot, bearing: number, noise2D: Noise2D, ground: Ground, 
   return { points, cost, cold };
 }
 
-/** The world's trail: { x, z, points, cold, cost }, (x, z) the den. `others` are the places it keeps clear of. */
-export function findTrail(noise2D: Noise2D, ground: Ground, others: readonly Spot[]): Trail | null {
-  const search = trailSteps(noise2D, ground, others);
-  for (;;) { const step = search.next(); if (step.done) return step.value; }
-}
-
-/** findTrail a den at a time, for a caller with frames to draw between them: the whole of it is a tenth of a second. */
+/** The world's trail, (x, z) its den, clear of the places `others`: found a den at a time, for a caller with frames to draw between
+ *  them, since the whole of it is a tenth of a second. */
 export function* trailSteps(noise2D: Noise2D, ground: Ground, others: readonly Spot[]): Generator<void, Trail | null> {
   const first = Math.floor((noise2D(1333.1, 77.9) * 0.5 + 0.5) * BEARINGS);
   let best: Pick<Trail, 'x' | 'z' | 'points' | 'cold' | 'cost'> | null = null;

@@ -42,7 +42,7 @@ function* siteSteps(noise2D: Noise2D): Generator<void, void> {
   byNoise.set(noise2D, trail && Object.freeze({ ...trail, seal: besideRest(trail, ground), ground: (x: number, z: number) => columnSurface(noise2D, x, z).groundY }));
 }
 
-/** The Lost Pup's place in the world of `noise2D`: trail.ts findTrail's answer, with `ground(x, z)` the land's height. */
+/** The Lost Pup's place in the world of `noise2D`: trail.ts trailSteps's answer, with `ground(x, z)` the land's height. */
 export function pupSite(noise2D: Noise2D): PupSite | null {
   if (!byNoise.has(noise2D)) for (const search = siteSteps(noise2D); !search.next().done;);
   return byNoise.get(noise2D) as PupSite | null;

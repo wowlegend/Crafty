@@ -36,7 +36,7 @@ const called = () => {
 };
 const smash = (x: number, y: number, z: number, r: number, n: number) => destroyVoxelsInRadius(new THREE.Vector3(x, y, z), r, n);
 
-export interface DragonStep { tier: number; phase: number; speed: number; damage: number; /** The eye of the player at this page. */ eye: Point; /** Nobody at this page is there to be struck. */ away?: boolean }
+interface DragonStep { tier: number; phase: number; speed: number; damage: number; /** The eye of the player at this page. */ eye: Point; /** Nobody at this page is there to be struck. */ away?: boolean }
 /** What came of a step. `prey`: the feet of whom it hunts; `player`: this page's own. */
 export interface DragonStepped { ground: number; met: 'landed' | null; events: DragonEvent[]; hunts: boolean; prey: Point; player: Point }
 

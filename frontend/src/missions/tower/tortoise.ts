@@ -424,11 +424,11 @@ const eye = () => dots(EMBLEM, (x, y) => { const r = hypot(x, y) / 0.86, slit = 
 const STRIDE = 0.95, PLANTED = 0.72; // metres a leg covers from step to step; the share of it a foot is on the ground
 const SOLE = Array.from({ length: 6 }, (_, i) => V(sin(i / 6 * TAU) * 0.27, -0.2, cos(i / 6 * TAU) * 0.29));
 
-export interface TortoisePose {
+interface TortoisePose {
   t?: number; dt?: number; speed?: number; gait?: number; side?: number;
   windup?: number; strike?: number; asleep?: number; hurt?: number; over?: number; rise?: number; dead?: number;
 }
-export interface Tortoise { group: THREE.Group; pose: (p: TortoisePose) => void; shade: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>; head: THREE.Object3D; heart: THREE.Object3D }
+interface Tortoise { group: THREE.Group; pose: (p: TortoisePose) => void; shade: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>; head: THREE.Object3D; heart: THREE.Object3D }
 const TURNS = 180;
 /** Its shapes, and `low`: how low the shell reaches under its middle at each angle of roll, so it always rests on the
  *  ground and never in it. */

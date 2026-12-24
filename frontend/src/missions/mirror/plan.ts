@@ -13,7 +13,7 @@ import type { Local } from '../types.ts';
 const T = BLOCK_ID.tidestone;
 
 /** The beam runs this high over the floor: a hand's height, the middle of the second cell. */
-export const BEAM_H = 1.5;
+const BEAM_H = 1.5;
 
 const BOUNDS = { x: [-15, 21], h: [-3, 17], z: [-40, 20] } as const;
 

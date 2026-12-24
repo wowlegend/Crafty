@@ -13,7 +13,7 @@ export type Trick = 'double' | 'spitfast' | 'beam' | 'spin' | 'storm';
 export const TRICKS: readonly Trick[] = ['double', 'spitfast', 'beam', 'spin', 'storm'];
 
 export interface Reward { xp: number; coins: number; items: ReadonlyArray<readonly [item: ItemName, n: number]> }
-export interface GiantTier {
+interface GiantTier {
   tier: number;
   /** Its name, a key of tierWords.ts and what fills it. */
   name: { key: Line; vars?: { roman: string; n: number } };

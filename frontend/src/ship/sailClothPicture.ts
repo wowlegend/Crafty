@@ -10,9 +10,6 @@ type RGB = readonly [number, number, number];
 const CLOTHS: readonly (readonly [number, number, number, number, number])[] = [[0, 0, 1024, 612, 1], [0, 612, 344, 1024, 1], [344, 612, 752, 1024, 0.45], [752, 612, 1024, 764, 0.8]];
 const PX = 1024;
 
-/** Every suit of sails she can be given: `sails` in her look is a place in this list, and 0 is her own. */
-export const SAILS = Object.freeze(['hers', 'night', 'sunset', 'lagoon', 'scarlet', 'storm'] as const);
-
 interface Dye { cloth: (t: number, u: number) => RGB; stripe: RGB; ink: RGB; more?: (g: CanvasRenderingContext2D) => void }
 const hex = (h: string): RGB => { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
 const mix = (a: RGB, b: RGB, k: number): RGB => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
@@ -23,6 +20,7 @@ function star(g: CanvasRenderingContext2D, x: number, y: number, r: number, poin
   for (let i = 0; i < points * 2; i++) { const a = -Math.PI / 2 + i / points * Math.PI, q = i % 2 ? r * waist : r; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); }
   g.closePath(); g.fill();
 }
+/** Every suit of sails she can be given: `sails` in her look is a place in this list, and 0 is her own. The others are night, sunset, lagoon, scarlet and storm. */
 const DYES: readonly (Dye | null)[] = [
   null,
   { cloth: (t) => mix(hex('#1d2c62'), hex('#33559c'), t), stripe: hex('#24397a'), ink: hex('#ffd76e'), more: (g) => {
@@ -89,7 +87,7 @@ function* strokes(out: PaintedTexture, dye: Dye, keep: ((x: number, y: number, t
 }
 
 const suits = new WeakMap<THREE.Texture, Map<number, Painting>>();
-/** The suit of sails `n` (SAILS), painted the first time it is worn: null while it is, so ask again each frame. */
+/** The suit of sails `n` (DYES), painted the first time it is worn: null while it is, so ask again each frame. */
 export function sailSuit(picture: THREE.Texture, n: number): THREE.Texture | null {
   const dye = DYES[n];
   if (!dye) return picture;

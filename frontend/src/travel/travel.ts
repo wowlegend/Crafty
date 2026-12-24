@@ -15,7 +15,7 @@ import type { RigidBody } from '@dimforge/rapier3d-compat';
 import { HOOK, throwHook, biteHook, stepHaul, flingFrom, leapFrom, mantle, stepFling, speedOf, type Anchor, type Hook } from './hook.ts';
 
 /** A way of travelling while it is on. */
-export type TravelMode = 'glide' | 'haul' | 'hang' | 'fling' | 'climb';
+type TravelMode = 'glide' | 'haul' | 'hang' | 'fling' | 'climb';
 /** What the hook did this frame, for the ear. */
 export type HookWord = 'thrown' | 'missed' | 'bit' | 'arrived' | 'hung' | 'leapt' | 'let';
 

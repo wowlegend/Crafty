@@ -88,7 +88,7 @@ export class Mason {
 
 /** A face of a block that is about to be dressed: the block's cell, and the way it looks. */
 export type Side = readonly [i: number, j: number, k: number];
-export interface Laying {
+interface Laying {
   plan: Blueprint;
   /** The block that is dressed; every other stays the land's to draw. */
   block: number;

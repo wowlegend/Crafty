@@ -39,13 +39,13 @@ export interface Stage { camera: Camera; world: object; body: Body | null; dt: n
 /** One of the three stones a player picks from. */
 export interface Offer extends Xyz { id: BoonId; /** How long they have stood in it, 0 to 1. */ taking: number }
 /** Where the ground is about to split. */
-export interface Vent extends Xyz { at: number; blown: boolean }
+interface Vent extends Xyz { at: number; blown: boolean }
 /** One player's part in a run. */
 interface Part { id: number; wave: number; cleared: number; coins: number; crates: number; relics: number; kills: number; boons: Boons; risen: number; over: boolean; /** The world's best when they came in. */ before: number }
 type Way = 'fell' | 'left';
 
 export const VENT = Object.freeze({ r: 2.9, fuseMs: 1250, damage: 16 });
-export const RIDE_MS = 2300;
+const RIDE_MS = 2300;
 /** Where the beam sets a player down: on the lip above, and beside its foot below. */
 const UP_Z = 21.5, DOWN_Z = BEAM.z + 5;
 const BODY_M = 0.97; // the body's middle over the ground it stands on
@@ -332,7 +332,6 @@ export function makeRift(deps: MissionDeps<GameState>) {
     inside: upThere,
     middle: () => { const s = site(); return s && { x: s.x, z: s.z }; },
     near: (m: number) => !!site() && kit.near(me(), m),
-    upHere: () => upThere(me()),
     ground: footY,
     offers: () => offers as readonly Offer[],
     vents: () => vents as readonly Vent[],

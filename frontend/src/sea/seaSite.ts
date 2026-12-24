@@ -19,9 +19,9 @@ export const SHORE_EDGE = 90;
 /** No column nearer the Hearth than this is the sea's to touch, metres. */
 export const HOME_KEEP = 285;
 /** The sea's middle lies this far from the Hearth, and at least this far from the dragon's lair. */
-export const SEA_NEAR = 900;
+const SEA_NEAR = 900;
 export const SEA_FAR = 1100;
-export const LAIR_CLEAR = SEA_R + SHORE_WANDER + SHORE_EDGE + LAIR_CALM_INNER;
+const LAIR_CLEAR = SEA_R + SHORE_WANDER + SHORE_EDGE + LAIR_CALM_INNER;
 /** The cove's beach in the sea's frame: +z is home. */
 export const COVE_Z = 445;
 
@@ -40,7 +40,7 @@ const missionReach = ({ box, blend }: SitePlan) => {
 };
 
 /** Where a world's sea lies, and how good a place that is. */
-export interface FoundSea extends Frame {
+interface FoundSea extends Frame {
   /** How much of its disc was sea already. */
   share: number;
   /** Metres of water on the straight walk from the Hearth to the cove. */

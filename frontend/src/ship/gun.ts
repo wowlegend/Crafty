@@ -21,7 +21,7 @@ export interface Ball {
 
 const REST_S = 0.85, RECOIL_S = 0.5;
 const NEAR_M = 22, FAR_M = 150, BALL_MPS = 74, DROP = 16;
-export const BLAST_M = 5;
+const BLAST_M = 5;
 const DAMAGE = 90;
 /** The leader has no more than a note of an ordinary mob this far from its own player (net/mobSync.ts SHOW_M). */
 const LEADER_SEES_M = 96;

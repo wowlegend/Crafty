@@ -39,7 +39,7 @@ interface Rules<Story, Event extends string> {
 /** What it reads of the store and asks of it. */
 type Game = Partial<Pick<GameState, 'missions' | 'missionHere' | 'missionCard' | 'spineCard' | 'questSpine' | 'travelGear' | 'bossTier' | 'bossDefeated' | 'grantXP' | 'addCoins' | 'addToInventory' | 'addNotification' | 'playSpatialSound' | 'spawnMob'>>;
 /** A film's cut (missions/shot.ts) with its places in the site's frame. */
-export type LocalCut = { [K in keyof Cut]: K extends 'ms' | 'title' ? Cut[K] : Local };
+type LocalCut = { [K in keyof Cut]: K extends 'ms' | 'title' ? Cut[K] : Local };
 export interface Reward { xp?: number; coins?: number; item?: ItemName }
 
 /** @param onChange hears of every move of the record, on every browser */

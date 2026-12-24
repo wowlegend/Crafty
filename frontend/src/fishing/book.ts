@@ -3,7 +3,7 @@
 import type { CatchId } from './fish.ts';
 
 /** How many of one kind, and the longest in centimetres. */
-export interface Entry { n: number; best: number }
+interface Entry { n: number; best: number }
 export type Book = Readonly<Partial<Record<CatchId, Entry>>>;
 
 /** The book with one more catch in it, a new object. `first` and `record` say what is new. */

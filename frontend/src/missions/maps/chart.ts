@@ -15,7 +15,7 @@ const N = (2 * HALF_M) / CELL_M + 1;
 export const SHEET = 1000;
 const INK = '#4a2f1c', FAINT = 'rgba(74,47,28,0.42)', RED = '#b3261e';
 
-export interface Survey { up: Float32Array; done: number; site: MapsSite }
+interface Survey { up: Float32Array; done: number; site: MapsSite }
 let last: Survey | null = null;
 /** This world's soundings, begun if they are not. */
 export function surveyOf(site: MapsSite): Survey {

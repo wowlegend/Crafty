@@ -47,7 +47,7 @@ export function guardianSpots(site: Flat, n: number): Flat[] {
   return out;
 }
 
-export interface GuardianDeps {
+interface GuardianDeps {
   player: () => Point | null | undefined;
   spawn: Spawn;
   mobs: () => Iterable<Mob>;

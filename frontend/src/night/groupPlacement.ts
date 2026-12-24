@@ -21,7 +21,7 @@ export function fitToCap<M>(members: M[], free: number): M[] {
 
 /** The door a mob enters the world by (systems/spawnMob.ts). */
 export type Spawn = NonNullable<GameState['spawnMob']>;
-export interface PlacerDeps {
+interface PlacerDeps {
   getState: () => GameState;
   spawn: Spawn;
   mobs: () => Iterable<Mob>;

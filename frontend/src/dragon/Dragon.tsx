@@ -25,7 +25,6 @@ import { HOLD_RAMP, stepHeld } from './held.ts';
 import { Lava, stepLava } from './Lava.tsx';
 import { dragonModel, loadDragonModel } from './model.ts';
 import { HEAD_REST_GLOW, stepBreath, stepGlow } from './mouth.ts';
-import { readDragon } from './readings.ts';
 import { makeSelf, STAGGER_PITCH, type Frame, type Self } from './self.ts';
 import { clearShots, Fireballs, stepFireballs, stepRain } from './shots.tsx';
 
@@ -101,7 +100,6 @@ export const Dragon = React.memo(({ bossActive, dying = false, bossPositionRef, 
     bossCombat.nextAt = worldNow() + ENTERS_MS;
     return () => { resetBossCombat(bossCombat); };
   }, []);
-  useEffect(() => readDragon(d), [d]);
 
   const away = useRef<(dt: number) => void>(() => {});
   away.current = (dt) => {

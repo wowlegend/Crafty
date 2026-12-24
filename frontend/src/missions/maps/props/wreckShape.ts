@@ -2,7 +2,7 @@ import { clamp01, mix, smooth } from '../../../utils/maths.ts';
 // wreckShape.ts: the wreck's own numbers, which her model is built to (scripts/art/maps/) and her walls are solid by
 // (Wreck.tsx). She lies heeled over with her keel to the sea: x along her (bow at -x), -z the sea, +y up, y 0 the sand at her
 // middle. Her hull is first a ship standing upright: `a` across her (+ the side that is uppermost now), `b` up from the keel. Pure.
-export const HEEL = 46 * Math.PI / 180;
+const HEEL = 46 * Math.PI / 180;
 /** How deep her keel lies in the sand, and how far to the sea's side of her middle. */
 export const SUNK = 1.0, KEEL_Z = -2.5;
 export const BOW_X = -10.2, STERN_X = 9.4;

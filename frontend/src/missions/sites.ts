@@ -96,7 +96,7 @@ function landmarkOn(plan: SitePlan, site: Frame) {
 }
 
 /** A place found: on dry land or not, out in deep water or not, and what it cost against the others. */
-export interface FoundSite extends BuiltSite { id: string; dry: boolean; afloat: boolean; cost: number }
+interface FoundSite extends BuiltSite { id: string; dry: boolean; afloat: boolean; cost: number }
 
 /**
  * Find the plan's place: of every ring and bearing, the one whose land is driest and levellest, nearest first. The first

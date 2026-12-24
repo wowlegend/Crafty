@@ -25,7 +25,7 @@ export interface ShrineSite extends Flat { key: ShrineKey; tier?: number }
 /** A hold as its rules see it: the store's own, and how much of it has been sent. */
 export interface Hold extends Readonly<Omit<ShrineHold, 'y'>> { readonly tier: number; readonly wavesSent: number }
 export type Refusal = 'dead' | 'busy' | 'lit' | 'dragon' | 'far';
-export interface HoldStep { ev: Hold; waves: number[]; outcome: 'lit' | 'failed' | null; reason: 'fell' | 'left' | null }
+interface HoldStep { ev: Hold; waves: number[]; outcome: 'lit' | 'failed' | null; reason: 'fell' | 'left' | null }
 
 // The waves by zone tier, each at most 4, harder further out.
 const WAVES = Object.freeze([

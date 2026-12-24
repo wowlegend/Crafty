@@ -8,7 +8,7 @@ import { EVENTS, emit } from '../game/eventBus.ts';
 /** How near the brazier a marcher drains the flame, metres across the ground. */
 export const FLAME_REACH_M = 3;
 /** Flame lost per marcher-second within FLAME_REACH_M: a quarter is gone after nine, all of it after thirty-six. */
-export const FLAME_DRAIN = 1 / 36;
+const FLAME_DRAIN = 1 / 36;
 export const DOUSED_NOTICE = 'notice.hearthDoused';
 export const RELIT_NOTICE = 'notice.hearthRelit';
 

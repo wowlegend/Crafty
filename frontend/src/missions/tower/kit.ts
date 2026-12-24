@@ -34,7 +34,7 @@ export interface Put {
   rand: () => number;
 }
 export type Shade = (x: number, y: number, z: number) => number;
-export interface Bin { p: number[]; n: number[]; u: number[]; c: number[]; i: number[] }
+interface Bin { p: number[]; n: number[]; u: number[]; c: number[]; i: number[] }
 export interface Kit { hand: (frame: THREE.Matrix4, shade?: Shade | null) => Put; bins: Map<Stuff, Bin> }
 
 export const T = (x = 0, y = 0, z = 0, ry = 0, rx = 0, rz = 0, sx = 1, sy = sx, sz = sx) => new THREE.Matrix4().compose(

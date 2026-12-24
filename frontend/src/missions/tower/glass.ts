@@ -158,7 +158,7 @@ function greatFrame() {
     turned([[0.08, 2.9], [0.125, 2.94], [0.14, 3], [0.125, 3.06], [0.08, 3.1]], 16)] };
 }
 
-export interface GlassState { t?: number; down?: number; run?: number; ready?: number; struck?: number }
+interface GlassState { t?: number; down?: number; run?: number; ready?: number; struck?: number }
 /** What of an hourglass stands still: its frame, its vessel and, on the great one, the ring of light that rides up and down it. */
 export function glassClay(great = false) {
   const v = great ? GREAT : SMALL, vessel: Ring[] = [];

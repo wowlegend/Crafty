@@ -42,7 +42,7 @@ export const DRAGON_WALK_MPS = 4;
 
 export interface DragonPose { loop: DragonLoop; rate: number; held: DragonHeld | null; t: number }
 /** What a body remembers of the frames before: how it moved, which loop it would take and for how long, the move in hand. */
-export interface DragonMemory {
+interface DragonMemory {
   has: boolean; x: number; y: number; z: number; speed: number; climb: number;
   loop: DragonLoop; candidate: DragonLoop; candidateFor: number;
   move: DragonMove | null; until: number; released: DragonMove | null; releasedAt: number;

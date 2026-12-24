@@ -36,7 +36,7 @@ const CREW: Record<'wreck' | 'skull', readonly (readonly [type: string, u: numbe
 };
 const WATCH_M = 16, TALK_M = 4.8, BOX_M = 3.6, FUSE_MS = 1500, DIG_REST_MS = 850;
 /** A ship nearer the Sleeper's middle than this is turned by the fog, until the map is whole. */
-export const FOG_M = 112;
+const FOG_M = 112;
 const EYE_UP = 1.7;
 /** The ship is out of reach of a player on foot past this, metres. */
 const STRANDED_M = 85;

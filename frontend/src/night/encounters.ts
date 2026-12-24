@@ -9,7 +9,7 @@ import type { Rng } from '../game/simRandom.ts';
 
 /** Who draws a row: the ambient refill by day or by night, or a dungeon's guard. */
 export type Context = 'day' | 'night' | 'dungeon';
-export interface EncounterRow {
+interface EncounterRow {
   readonly id: string;
   readonly contexts: readonly Context[];
   /** The lowest and the highest zone tier it is drawn at. */

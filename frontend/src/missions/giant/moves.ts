@@ -131,7 +131,7 @@ export function sweepAt(f: Fight, s: number): number | null {
   return mix(1.75, -0.12, rise(s, BEAT.sweep.from, BEAT.sweep.to));
 }
 
-export interface ArmPose {
+interface ArmPose {
   /** The wrist, and which way the claw points from it and its broad side faces; where the elbow leans. */
   wrist: V3; dir: V3; broad: V3; elbow: V3;
   /** The claw: 0 shut, 1 gaping. */
@@ -155,7 +155,6 @@ const v3 = (x = 0, y = 0, z = 0): V3 => ({ x, y, z });
 const arm = (): ArmPose => ({ wrist: v3(), dir: v3(), broad: v3(), elbow: v3(), open: 0 });
 export const makePose = (): Pose => ({ x: 0, z: 0, yaw: 0, y: 0, pitch: 0, roll: 0, arms: [arm(), arm()], sunk: 1, eyes: 0, heat: 0, look: 0, mouth: 0, crown: 0, shudder: 0, quick: 6 });
 
-const put = (v: V3, x: number, y: number, z: number): void => { v.x = x; v.y = y; v.z = z; };
 const blend = (v: V3, x: number, y: number, z: number, k: number): void => { v.x = mix(v.x, x, k); v.y = mix(v.y, y, k); v.z = mix(v.z, z, k); };
 /** An arm as numbers for its left side; the right is its mirror. */
 type Reach = readonly [wrist: readonly [number, number, number], dir: readonly [number, number, number], broad: readonly [number, number, number], elbow: readonly [number, number, number], open: number];
@@ -345,4 +344,3 @@ export function lean(from: Pose, to: Pose, k: number): Pose {
   return from;
 }
 export const copyPose = (from: Pose, to: Pose): Pose => lean(from, to, 1);
-export { put as setV3 };

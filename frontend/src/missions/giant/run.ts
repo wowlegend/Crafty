@@ -8,8 +8,8 @@ import { GameMethods } from '../../GameMethods.ts';
 import type { World } from '@dimforge/rapier3d-compat';
 import { Matrix4, Quaternion, Vector3 } from 'three';
 import { ALL_CRYSTALS, FRESH, sanitize, step as stepStory, type GiantStory } from './rules.ts';
-import { CLAW_BLOWS, CRUST, CROWN_R, OWN_GOAL, begin, crystalBlows, crystalFoot, nextAct, wakeFight, type Foe } from './brain.ts';
-import { BEAT, REACH, beamAt, clawDown, copyPose, fromStance, into, lean, looseAt, makePose, marksOf, over, poseOf, standAt, sweepAt, underClaw, waveAt, type Act, type Fight, type Flat, type Mark, type Stand } from './moves.ts';
+import { CRUST, CROWN_R, OWN_GOAL, begin, crystalBlows, crystalFoot, nextAct, wakeFight, type Foe } from './brain.ts';
+import { BEAT, REACH, beamAt, clawDown, copyPose, into, lean, looseAt, makePose, marksOf, over, poseOf, standAt, sweepAt, underClaw, waveAt, type Act, type Fight, type Flat, type Mark, type Stand } from './moves.ts';
 import { ARMS, BARNACLES, BELLY, CRYSTALS, EYES, footOf, heightAt, shellAt, shellPoint, shellTop } from './plan.ts';
 import { giantAwakens, giantTier } from './tiers.ts';
 import type { GiantSite as Site } from './where.ts';
@@ -52,7 +52,7 @@ const VENT = Object.freeze({ r: 1.5, everyMs: 700 });
 const SPIT = Object.freeze({ reach: 11, swellMs: 900, restMs: 4200, anyMs: 1800, mps: 11, r: 0.7 });
 
 /** A barnacle's shot at this browser's own player, in the shell's frame. */
-export interface Spit { from: Xyz; to: Xyz; at: number; ms: number }
+interface Spit { from: Xyz; to: Xyz; at: number; ms: number }
 export type GiantRun = ReturnType<typeof makeGiant>;
 
 export function makeGiant(deps: MissionDeps<GiantGame>) {
@@ -699,4 +699,3 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
 }
 /** Where the chest lies half in the ground of the crown while it sleeps: over the mark a map would show. */
 export const CHEST: Xyz = Object.freeze({ x: 3.1, y: shellTop(3.1, 0), z: 0 });
-export { CLAW_BLOWS, fromStance };

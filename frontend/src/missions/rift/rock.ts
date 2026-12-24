@@ -5,7 +5,7 @@ import { mergeGeometries, toCreasedNormals } from 'three/examples/jsm/utils/Buff
 import { LIP, RADIUS, edgeAt } from './site.ts';
 
 /** The golden cracks' picture lies over this many metres (scripts/art/bake-rift.py). */
-export const CRACKS_M = 56;
+const CRACKS_M = 56;
 /** The rock is drawn this far past the voxels it hides, and stands this much over them. */
 const PAST = 0.75, PROUD = 0.05;
 const TURNS = 132;

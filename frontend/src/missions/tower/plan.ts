@@ -24,7 +24,7 @@ type Pair = readonly [number, number];
 interface Room { a: number; n: Pair }
 interface Hole { x: Pair; z: Pair; n: Pair }
 /** A part fixed to a face: `n` its plane, `up` 1 where it rises toward +n and -1 where it hangs toward -n. */
-export interface Fixed extends Own { up: 1 | -1 }
+interface Fixed extends Own { up: 1 | -1 }
 export interface Glass extends Fixed { id: string; room: RoomName }
 export type RoomName = 'attic' | 'library' | 'works' | 'hall';
 type Write = BoxWrite & { copy?: Copy };

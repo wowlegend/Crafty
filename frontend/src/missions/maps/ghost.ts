@@ -21,7 +21,7 @@ const whole = Math.round;
 const WAKE_M = 420, MINDS_M = 150;
 /** Between two volleys, seconds, and before the first; and how long a blow keeps the next from telling. */
 const REST_S = 5, FIRST_S = 4.5, REEL_S = 2.4;
-export const SHOT_DAMAGE = 9;
+const SHOT_DAMAGE = 9;
 /** How long she takes to go under, seconds, and when her bottle bobs up. */
 export const SINK_S = 8, BOTTLE_S = 5;
 const RAM_MPS = 17, HULL_R = 8.4;
@@ -216,4 +216,3 @@ export function makeGhost({ getState, now, reef, ship, blows, blow }: {
     reset() { up = false; volley = null; judged = true; minding = met = false; reelAt = sunkAt = ramAt = metAt = -Infinity; rest = FIRST_S; seen.clear(); landed.length = 0; },
   };
 }
-export type Ghost = ReturnType<typeof makeGhost>;

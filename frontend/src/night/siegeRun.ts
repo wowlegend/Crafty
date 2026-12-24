@@ -60,7 +60,7 @@ const nearestOf = (x: number, z: number, list: readonly Flat[]) => {
 };
 
 /** What a siege director runs over: the game's own, or a test's. */
-export interface SiegeDeps extends Pick<StoreApi<GameState>, 'getState' | 'setState'> {
+interface SiegeDeps extends Pick<StoreApi<GameState>, 'getState' | 'setState'> {
   mobs: () => Iterable<Mob>;
   spawn: (x: number, z: number, type: string, tag: Pick<Mob, 'siegeRole' | 'siegeWave' | 'elite' | 'hunts'>) => Mob | null;
   /** The living, one at least. */

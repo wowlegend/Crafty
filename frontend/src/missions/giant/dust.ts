@@ -18,15 +18,15 @@ type Tint = keyof typeof TINT;
 
 /** A fleck: a billboard, or one with a foot on the ground (`plume`), drawn out along its flight (`streak`), or a
  *  light at the ground that lights the ground too (`flash`). */
-export interface Fleck {
+interface Fleck {
   how: 'ball' | 'plume' | 'streak' | 'flash'; glows: boolean; cell: Cell; tint: Tint;
   x: number; y: number; z: number; vx: number; vy: number; vz: number;
   drag: number; fall: number; at: number; life: number; from: number; to: number; alpha: number; spin: number; turn: number; floor: number;
 }
 /** A lump of stone or a splinter of crystal: drawn as itself. */
-export interface Lump { kind: 'stone' | 'splinter'; x: number; y: number; z: number; vx: number; vy: number; vz: number; at: number; life: number; size: number; seed: number; floor: number }
+interface Lump { kind: 'stone' | 'splinter'; x: number; y: number; z: number; vx: number; vy: number; vz: number; at: number; life: number; size: number; seed: number; floor: number }
 /** The mark a blow leaves in the sand. */
-export interface Scuff { x: number; z: number; r: number; at: number; life: number; turn: number }
+interface Scuff { x: number; z: number; r: number; at: number; life: number; turn: number }
 
 const FLECKS = 460, LUMPS = 48, SCUFFS = 14;
 let seed = 1;
@@ -244,7 +244,7 @@ export type Dust = ReturnType<typeof makeDust>;
 
 const _m = new Matrix4(), _v = new Vector3();
 /** The point `up` metres along claw `i` from its wrist, in the world. */
-export function clawAt(run: GiantRun, i: 0 | 1, up: number, out: Xyz): Xyz {
+function clawAt(run: GiantRun, i: 0 | 1, up: number, out: Xyz): Xyz {
   const site = run.site()!;
   _v.set(0, up, 0).applyMatrix4(_m.copy(run.rig.body).multiply(run.rig.limbs[`arm${i}_claw`]));
   out.x = _v.x + site.x; out.y = _v.y + site.floor; out.z = _v.z + site.z;

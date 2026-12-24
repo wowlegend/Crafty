@@ -50,7 +50,7 @@ const level = (up: number, d: number, r: number, soft: number, at: number) => (d
 
 /** What a shape makes of a column: its height, the block it asks for (0: what the climate grows there), and whether trees
  *  may stand. */
-export interface IsleColumn { up: number; paint: 0 | typeof SAND | typeof STONE | typeof DIRT; grove: boolean }
+interface IsleColumn { up: number; paint: 0 | typeof SAND | typeof STONE | typeof DIRT; grove: boolean }
 // The last one's. One object, rewritten: the terrain worker asks this of every column of the sea.
 const made: IsleColumn = { up: 0, paint: 0, grove: false };
 

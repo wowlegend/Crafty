@@ -14,8 +14,6 @@ import { seaPlace, type SeaPlace } from './seaColumn.ts';
 import type { LandAt, Noise } from '../world/worldNoise.ts';
 import type { Flat, Point } from '../types/place.ts';
 
-export { seaAt, seaKeepsWhole, seaTreeless } from './seaColumn.ts';
-
 const { stone: STONE, dirt: PATH } = BLOCK_ID;
 
 const at = (sea: SeaPlace, lx: number, lz: number): Flat => { const p = toWorld(sea, lx, lz); return { x: p.x, z: p.z }; };
@@ -61,7 +59,7 @@ function recordOf(sea: SeaPlace) {
   return Object.freeze({ ...sea, yaw, r: SEA_R, edge: SHORE_EDGE, cove, islands: Object.freeze(islands) });
 }
 
-export type PirateSea = ReturnType<typeof recordOf>;
+type PirateSea = ReturnType<typeof recordOf>;
 const records = new WeakMap<SeaPlace, PirateSea>();
 
 /** The world's pirate sea. `landAt` is the world's land before any mission or sea shapes it (world/heightAt.ts landBeforeMissions). */

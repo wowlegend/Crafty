@@ -14,9 +14,9 @@ export const MOUNTS = Object.freeze({
 });
 const GO = 15, BRAKE = 30, COAST = 11, BACK = -4;
 
-export type MountKind = keyof typeof MOUNTS;
+type MountKind = keyof typeof MOUNTS;
 /** The walk's keys, those a mount answers to. */
-export interface RideKeys { moveF?: boolean; moveB?: boolean; moveL?: boolean; moveR?: boolean }
+interface RideKeys { moveF?: boolean; moveB?: boolean; moveL?: boolean; moveR?: boolean }
 export interface Ride {
   on: MountKind | null;
   heading: number;

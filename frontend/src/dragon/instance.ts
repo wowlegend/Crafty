@@ -3,9 +3,9 @@ import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { makeLayers, stepLayers, type Layers } from '../render/clipLayers.ts';
 import type { DragonPose } from './pose.ts';
 
-export const DRAGON_LOOPS = ['idle', 'walk', 'glide', 'flap', 'hover'] as const;
+const DRAGON_LOOPS = ['idle', 'walk', 'glide', 'flap', 'hover'] as const;
 export type DragonLoop = typeof DRAGON_LOOPS[number];
-export const DRAGON_HELD = ['windup_bite', 'bite', 'windup_breath', 'breath', 'roar', 'hit', 'stagger', 'death'] as const;
+const DRAGON_HELD = ['windup_bite', 'bite', 'windup_breath', 'breath', 'roar', 'hit', 'stagger', 'death'] as const;
 export type DragonHeld = typeof DRAGON_HELD[number];
 const RATES = { fade: 3, take: 16, give: 7 };
 

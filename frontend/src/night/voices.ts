@@ -14,7 +14,7 @@ export const MAX_WINDUP_VOICES = 3;
 export const VOICE_COOLDOWN_MS = 300;
 
 /** Each hostile type's windup voice; both husks share theirs. A type not named here winds up silently. */
-export const WINDUP_VOICE_OF_TYPE: Readonly<Record<string, NightVoice>> = {
+const WINDUP_VOICE_OF_TYPE: Readonly<Record<string, NightVoice>> = {
   zombie: 'windupHusk',
   emberhusk: 'windupHusk',
   skitterling: 'windupSkitterling',
@@ -171,7 +171,7 @@ const dist2 = (a: Point, b: Point) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2 + (a.z
  * held until `defer` runs, then played nearest the listener first, skipping a voice inside its cooldown and stopping once
  * MAX_WINDUP_VOICES sound. `play(voice, [x, y, z])`, `listener()` a position, `now()` ms.
  */
-export function makeWindupVoices({ play, listener, now, defer }: {
+function makeWindupVoices({ play, listener, now, defer }: {
   play(voice: NightVoice, at: Place): void;
   listener(): Place | null | undefined;
   now(): number;

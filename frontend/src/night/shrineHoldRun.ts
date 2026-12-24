@@ -22,7 +22,7 @@ export const HOLD_NOTICE = Object.freeze({
 /** How far round the ring a member looks for clear ground, radians: about 2 m. */
 const RING_STEP = 0.11;
 
-export interface HoldDeps extends Pick<StoreApi<GameState>, 'getState' | 'setState'> {
+interface HoldDeps extends Pick<StoreApi<GameState>, 'getState' | 'setState'> {
   spawn: Spawn;
   mobs: () => Iterable<Mob>;
   /** World ms. */

@@ -320,7 +320,8 @@ export const useBossSystem = (playerLevel: number) => {
         useGameStore.setState({ damageBoss: damageBoss, suspendBossEncounter: suspendEncounter });
         useGameStore.setState({ getBossPosition: () => bossPositionRef.current });
         if (import.meta.env.DEV) {
-            // Wake the dragon at a place, at a phase's health (tests/e2e/coop.spec.js, scripts/play/_scenes.js).
+            // For tests/e2e/coop.spec.js and scripts/play/_scenes.js: where it is, and to wake it at a place, at a phase's health.
+            registerTestHook('readDragon', () => ({ active: bossCombat.active, position: { ...bossCombat.position } }));
             registerTestHook('spawnDragonAt', (pos: Triple, { phase = 0 }: { phase?: number } = {}) => {
                 preloadDragon();
                 bossSpawned.current = true;

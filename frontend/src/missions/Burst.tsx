@@ -10,7 +10,7 @@ import { roll } from '../utils/maths.ts';
 
 const m = new THREE.Matrix4(), q = new THREE.Quaternion(), at = new THREE.Vector3(), size = new THREE.Vector3(), spin = new THREE.Euler();
 
-export interface BurstShape {
+interface BurstShape {
   /** When it went off, on the world's clock, or anything below 0 for never. */
   when: () => number;
   n: number;

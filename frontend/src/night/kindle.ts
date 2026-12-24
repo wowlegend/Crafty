@@ -12,7 +12,7 @@ import { LEND_NOTICE } from './hearthLend.ts';
 export const KINDLE_SWELL_MS = 650;
 export const EMBER_SLEEPS_NOTICE = 'notice.emberSleeps';
 /** The first form ends: the lent fire is spent, so say once how the bar fills again. */
-export function watchLentRoar(store: Pick<StoreApi<GameState>, 'subscribe'>) {
+function watchLentRoar(store: Pick<StoreApi<GameState>, 'subscribe'>) {
   const off = store.subscribe((s, p) => {
     if (p.beastFormActive && !s.beastFormActive) {
       off();

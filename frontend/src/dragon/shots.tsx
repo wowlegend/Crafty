@@ -17,8 +17,6 @@ import { finite, type Fireball, type Frame, type Self } from './self.ts';
 const DAMAGE = 18;
 /** Its mark is as bright as a windup's at its strike, until it bursts. */
 const MARK_OPACITY = 0.75;
-/** The bursts a spec can read. */
-const BURST_LOG = 8;
 
 export function throwFireball(d: Self, from: Point, at: Point) {
   const flight = launchFireball(from, at), ground = useGameStore.getState().getMobGroundLevel?.(at.x, at.z);
@@ -65,10 +63,6 @@ function burst(d: Self, { position: { x, y, z }, flight }: Fireball, hit: boolea
     s.damagePlayer?.(tierDamage(DAMAGE, tier), 'Dragon Fireball impact', fireballSource(flight));
     s.triggerCameraShake?.(1.4);
   }
-  if (!import.meta.env.DEV) return;
-  d.bursts.count += 1;
-  d.bursts.log.push({ x: flight.x, z: flight.z, hit, at: { x: flight.at.x, z: flight.at.z } });
-  if (d.bursts.log.length > BURST_LOG) d.bursts.log.shift();
 }
 
 /** The fight is over: nothing of it stays in the air or on the ground. */

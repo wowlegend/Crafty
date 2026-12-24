@@ -25,8 +25,8 @@ import { smoothstep } from '../../utils/maths.ts';
 
 export type LimbName = `leg${0 | 1 | 2 | 3 | 4 | 5}_${'upper' | 'lower'}` | `arm${0 | 1}_${'upper' | 'fore' | 'claw' | 'thumb'}`;
 type SkyFrame = ReturnType<typeof makeSkyFrame>;
-export type CrystalState = 'crusted' | 'bare' | 'broken';
-export type BarnacleState = 'shut' | 'open' | 'vent';
+type CrystalState = 'crusted' | 'bare' | 'broken';
+type BarnacleState = 'shut' | 'open' | 'vent';
 export interface GiantBody {
   /** Put at the giant's frame (origin: middle of the shell at the rim's level, +z out of the face, y up). Holds everything. */
   root: THREE.Group;

@@ -15,7 +15,7 @@ export interface Foe extends Flat { on: boolean; r: number; shell: Flat | null; 
 export const HOME: Stand = Object.freeze({ x: 0, z: 0, yaw: 0 });
 /** What a crystal takes, in light blows of a plain sword: its crust, and itself; the great one last. */
 export const CRUST = 4;
-export const CRYSTAL_BLOWS = [13, 15, 17, 24] as const;
+const CRYSTAL_BLOWS = [13, 15, 17, 24] as const;
 export const BARNACLE_BLOWS = 3, CLAW_BLOWS = 7;
 /** Blows a swat costs the crystal it lands beside. */
 export const OWN_GOAL = 4;

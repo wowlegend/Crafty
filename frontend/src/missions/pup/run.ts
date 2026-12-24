@@ -27,7 +27,7 @@ interface Mother extends Body { placed: boolean; leaving: number; howlUntil: num
 
 export const REWARD = Object.freeze({ pet: { xp: 200 }, home: { xp: 400, coins: 200 } });
 /** The wind: a gust every `everyMs`, `forMs` long, that pushes at `mps`. A stone keeps it off for `lee` metres behind it. */
-export const GUST = Object.freeze({ everyMs: 6500, forMs: 3000, mps: 13, lee: 4.5 });
+const GUST = Object.freeze({ everyMs: 6500, forMs: 3000, mps: 13, lee: 4.5 });
 const STORM_IN = 48, STORM_OUT = 80; // metres off the trail the storm is full at, and gone by
 const HOME_M = 24;
 const CRY_MS = 4200, CALL_REST_MS = 900;

@@ -48,7 +48,7 @@ export const chainTo = (n: number) => 1 + 2 * n;
 export const meteorSecs = (n: number) => [0, 11, 8, 6][Math.min(3, n)];
 export const holeKills = (n: number) => [0, 12, 9, 6][Math.min(3, n)];
 export const frostSecs = (n: number) => [0, 12, 9, 7][Math.min(3, n)];
-export const feastHeal = (n: number) => 15 * n;
+const feastHeal = (n: number) => 15 * n;
 
 /** The number in a power's words, once `n` of it are held. */
 export function boonNumber(id: BoonId, n: number): number {

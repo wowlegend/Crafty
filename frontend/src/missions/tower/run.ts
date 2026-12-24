@@ -35,7 +35,7 @@ import type { Line } from '../../i18n/i18n.ts';
 interface Xyz { x: number; y: number; z: number }
 type TowerGame = Partial<Pick<GameState, 'missions' | 'missionHere' | 'level' | 'isAlive' | 'juiceIntensity' | 'damagePlayer' | 'playSpatialSound' | 'triggerCameraShake' | 'addNotification' | 'playerRigidBodyRef'>>;
 /** The tortoise as the mob it is. */
-export type Keeper = Mob;
+type Keeper = Mob;
 interface Body { translation(): Xyz; setTranslation(to: Xyz, wakeUp: boolean): void }
 /** What the frame hands over before anything else in it has run: the scene's own useFrame, or a test. */
 export interface Stage { camera: Camera; world: PhysicsWorld; body: Body | null }
@@ -55,7 +55,7 @@ const FALL = 26; // m/s^2, how the stone falls when the tower turns
 const PUSH_REST_MS = 420;
 /** Before the way in, clear of the balcony over it. */
 export const RISE_Z = 19;
-export const SLIDE_MS = 380;
+const SLIDE_MS = 380;
 const REACH_M = 40, USE_M = 3.2;
 const THORN_REST_MS = 800, THORN_DAMAGE = 9, CRUSH_DAMAGE = 16;
 

@@ -58,11 +58,11 @@ export const FISH_BY_ID: Readonly<Partial<Record<string, Fish<FishId>>>> = Objec
 export const TIDEWYRM = { id: 'tidewyrm', rarity: 'mythic', cm: [3200, 5600], coins: 250, chance: 0.08, pull: 0.85, stamina: 4 } as const;
 
 /** What is not a fish and comes up all the same. */
-export const FLOTSAM = [
+const FLOTSAM = [
   { id: 'soggyboot', rarity: 'common', coins: 2, chance: 0.05 },
   { id: 'corkedbottle', rarity: 'rare', coins: 60, chance: 0.025 },
 ] as const;
-export type FlotsamId = (typeof FLOTSAM)[number]['id'];
+type FlotsamId = (typeof FLOTSAM)[number]['id'];
 /** Whatever a line can bring up. Its name is `fish.<id>` in the words (strings.ts). */
 export type CatchId = FishId | FlotsamId | typeof TIDEWYRM.id;
 

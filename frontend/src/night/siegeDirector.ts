@@ -11,7 +11,7 @@ import { SEA_LEVEL } from '../world/oceanProfile.js';
 import { WARD_RADIUS_M } from '../game/lights.ts';
 
 /** Where a side comes from: a bearing on the compass, radians, and how far to each side of it a member may stand. */
-export interface Sector { bearing: number; halfAngle: number }
+interface Sector { bearing: number; halfAngle: number }
 export interface Member {
   type: string;
   role: 'wave' | 'lord' | 'captain';

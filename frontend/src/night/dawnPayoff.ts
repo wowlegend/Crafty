@@ -59,7 +59,7 @@ function rout(mobs: Iterable<Mob>, later: Payoff['later']) {
   }
 }
 
-export interface Payoff {
+interface Payoff {
   store: Pick<StoreApi<GameState>, 'getState'>;
   mobs: () => Iterable<Mob>;
   later: (fn: () => void, ms: number) => unknown;
@@ -81,7 +81,7 @@ export const dawnPayoffBeat: readonly (readonly [name: string, step: (ctx: Payof
 ];
 
 /** Run the payoff once, at a dawn crossing. */
-export function runDawnPayoff(ctx: Payoff) {
+function runDawnPayoff(ctx: Payoff) {
   runIsolatedEffects(dawnPayoffBeat.map(([name, fn]) => [`dawn:${name}`, () => fn(ctx)]));
 }
 

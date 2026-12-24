@@ -154,7 +154,7 @@ export interface Rematch {
 }
 
 /** Why a block set down does not stay (game/deniedReason.ts). */
-export type Shed = 'tower-sheds' | 'rift-sheds';
+type Shed = 'tower-sheds' | 'rift-sheds';
 /** What a cell of a mission is to a pick: never, by a heavy blow, or by hand. */
 export type Ward = 'stone' | 'crack' | 'soft';
 /** What the build ray found (world/buildRay.ts), or null for nothing in reach. */
