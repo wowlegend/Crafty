@@ -104,6 +104,7 @@ const GAME = [
   ["Rapier's own ground flag", 'if (kcc.computedGrounded()) jump();', 'if (supportedGround(kcc)) jump();'],
   ['a fragmentNode set', 'm.fragmentNode = n;', 'm.colorNode = n;'],
   ['a fragmentNode passed', 'new M({ fragmentNode: n });', 'new M({ colorNode: n });'],
+  ['a lost lift heard in its own way', "window.addEventListener('blur', drop);", 'onFingerLost(drop);'],
   ['a theme colour in rgba()', "const glow = 'rgba(var(--ui-accent), 0.5)';", "const glow = 'rgb(var(--ui-accent) / 0.5)';"],
   ['a theme colour with no rgb()', "const shadow = '3px 3px 0 var(--ui-ink)';", "const shadow = '3px 3px 0 rgb(var(--ui-ink))';"],
   ['a word on screen', 'export const X = () => <b>\n  Locked\n</b>;', "export const X = () => <b>{t('talent.locked')}</b>;"],
