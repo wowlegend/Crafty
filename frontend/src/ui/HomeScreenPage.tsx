@@ -18,7 +18,7 @@ const ICON_HOLDS = 600_000;
 const Step = ({ n, picture, name, what, children }: { n: number; picture: ReactNode; name: string; what: string; children?: ReactNode }) => (
   <li className="cut lit-row home-step"><span className="home-pic">{picture}</span><div><b><i>{n}</i>{name}</b><small>{what}</small></div>{children}</li>
 );
-const Mark = () => <img src="/icon-192.png" alt="" width={56} height={56} />;
+const Mark = () => <img src="/warden-192.webp" alt="" width={56} height={56} />;
 
 /** The page's address with the worlds behind it, for as long as this is on. The icon opens it, since such a browser is given no manifest (index.html). */
 function carryInAddress(code: string) {

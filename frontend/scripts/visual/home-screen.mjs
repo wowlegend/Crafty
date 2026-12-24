@@ -22,7 +22,7 @@ import { delay, reason, run, serve, shrink } from './safari.mjs';
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : d; };
 const PORT = probePort(import.meta.url), OUT = resolve(arg('out', join(tmpdir(), 'icon-out')));
 const HERE = new URL('./icon/', import.meta.url).pathname;
-const ICON = readFileSync(new URL('../../public/apple-touch-icon.png', import.meta.url));
+const ICON = readFileSync(new URL('../../public/apple-touch-icon.jpg', import.meta.url));
 
 /** A new iPhone, booted; `close` throws it away. */
 async function phone(say) {
@@ -96,14 +96,14 @@ async function probe(it) {
   const heard = [];
   // Its picture by address, and in the page itself. With no manifest an icon kept 24,000, 150,000 and 600,000 characters whole on
   // 2026-12-24; with one it opened the manifest's address, also when the page had taken it off before the icon was made.
-  const cases = [['Long', 90000, '/apple-touch-icon.png'], ['Data', 24000, `data:image/png;base64,${ICON.toString('base64')}`]];
+  const cases = [['Long', 90000, '/apple-touch-icon.jpg'], ['Data', 24000, `data:image/jpeg;base64,${ICON.toString('base64')}`]];
   const server = createServer(async (req, res) => {
     const { pathname } = new URL(req.url, 'http://x');
     if (pathname === '/said') { let text = ''; for await (const d of req) text += d; heard.push(JSON.parse(text)); say(`page: ${text.slice(0, 500)}`); res.writeHead(204).end(); return; }
     const made = cases.find(([name]) => pathname === `/${name}`);
     if (!made) {
       say(`asked for: ${pathname} by ${(req.headers['user-agent'] ?? '').slice(-60)}`);
-      if (pathname === '/apple-touch-icon.png') res.writeHead(200, { 'content-type': 'image/png' }).end(ICON); else res.writeHead(404).end();
+      if (pathname === '/apple-touch-icon.jpg') res.writeHead(200, { 'content-type': 'image/jpeg' }).end(ICON); else res.writeHead(404).end();
       return;
     }
     res.writeHead(200, { 'content-type': 'text/html', 'cache-control': 'no-store' }).end(probePage(made[0], made[2]));
