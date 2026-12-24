@@ -135,6 +135,15 @@ describe('two who meet by the relay', () => {
     await both();
     expect(n).toBeGreaterThan(3);
   });
+
+  it('try again when the store could not say whether one was let in', async () => {
+    serve();
+    let looks = 0;
+    const { mayMeet } = rooms;
+    rooms.mayMeet = async (knock) => { if ((looks += 1) === 2) throw new Error('a bad moment'); return mayMeet(knock); };
+    const { host, friend } = await both();
+    expect([looks > 2, host.closed, friend.closed]).toEqual([true, false, false]);
+  });
 });
 
 describe('a friend who says nothing', () => {
