@@ -43,17 +43,20 @@ export const powers = {
     const met = eyes().met, was = { ...met }, came = (what) => (met[what] ?? 0) - (was[what] ?? 0);
     for (let i = 0; i < 60 && !(came('grow') && came('burst:fire')); i++) {
       if (!S().isAlive) await p.rise();
-      const f = foes(60, 40).filter((x) => !x.boss && there(x.e)).sort((a, b) => a.d - b.d - (a.e.health - b.e.health) / 40)[0]; // near, and not one that falls at a touch
+      const f = foes(60, 40).filter((x) => !x.boss && x.e.type !== 'emberhusk' && there(x.e)).sort((a, b) => a.d - b.d - (a.e.health - b.e.health) / 40)[0]; // near, not one that falls at a touch, nor one of fire, which no fire lights
       if (!f) { await p.fight({ home: HEARTH, m: 24, limit: 5 }); continue; }
       const { e } = f, at = () => ({ x: e.position.x, y: e.position.y + 0.5, z: e.position.z });
       if (f.d > 9) await p.walk(() => e.position, { within: 8, limit: 60, fight: false, what: `a ${e.type}` }).catch(() => p.still());
       if (!there(e)) continue;
       await p.shoot(at); seen.casts += 1;
       if (burns(e)) seen.lit += 1;
-      for (const blow of [came('grow') ? null : 'hit', 'heavy']) {
-        if (!blow || !burns(e) || !there(e)) continue;
+      // A great blow is lost to whatever strikes the hero while it gathers, as it should be: it begins when nobody's arm is up.
+      const quiet = async () => { for (let t = 0; t < 2.5 && foes(4).some((x) => (x.e.windupUntil ?? 0) > now()); t += 0.1) await p.seconds(0.1); };
+      for (const blow of [came('grow') ? null : 'hit', 'heavy', 'heavy']) {
+        if (!blow || (blow === 'heavy' && came('burst:fire')) || !burns(e) || !there(e)) continue;
         // A knife reaches a metre and a half: from two it cut the air, sixteen times over.
         await p.walk(() => e.position, { within: 1.3, limit: 8, fight: false, what: `the burning ${e.type}` }).catch(() => p.still());
+        if (blow === 'heavy') await quiet();
         await p[blow](at); seen[blow === 'hit' ? 'blows' : 'greats'] += 1;
       }
     }
