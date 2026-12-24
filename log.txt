@@ -1,0 +1,10 @@
+ok   title (21 s played in 18 s) {} {"steps":645}
+ok   first fight (29 s played in 13 s) {"weapon":"Tidepiercer","dug":0} {"steps":871,"swings":15,"casts":9,"dodges":6,"roars":1,"metres":158}
+  ... anything goes, 45 s: 5327 steps, {"at":[-110.9,44.9,316.3],"health":"240/240","alive":true,"level":3,"coins":56,"day":true,"night":0,"story":{"index":0},"missionHere":"tower","goal":"mission.tower.go.find","local":[-50.1,-14,71.7],"record":{"heard":false,"seen":false,"turned":false,"library":false,"works":false,"hall":false,"keeper":false,"done":false,"stone":{"ix":0,"iz":0},"turns":0,"from":"up"},"foes":["spider 8.5 m"],"panel":[]}
+ok   anything goes (273 s played in 79 s) {"where":"tower","acts":358,"buttons":22,"panels":"Inventory BuildingTools","falls":2} {"steps":8282,"jumps":9,"falls":2,"metres":1651}
+       121s presses anything at tower
+       286s fell: {"at":[-62.3,55.2,323.7],"health":"0/260","alive":false,"level":4,"coins":75,"day":false,"night":1,"story":{"index":0},"missionHere":null,"foes":["zombie 1.2 m","zombie 3 m","zombie 3.5 m","emberhusk 4.1 m"],"panel":[]}
+       325s fell: {"at":[10,53.8,-1.1],"health":"0/260","alive":false,"level":4,"coins":75,"day":false,"night":1,"story":{"index":0},"missionHere":null,"foes":["zombie 0.8 m","zombie 3 m","zombie 3 m","emberhusk 6.5 m"],"panel":[]}
+ok   save and reload (20 s played in 11 s) {"moved":0} {}
+
+robot (touch, dice 925): 4 of 4 legs, 6 min of play in 2.0 min
