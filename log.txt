@@ -1,0 +1,8 @@
+ok   title (0 s played in 2 s) {} {"steps":15}
+  ... anything goes, 45 s: 1219 steps, {"at":[-125.6,49.1,302.6],"health":"315/315","alive":true,"level":8,"coins":774,"day":true,"night":3,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+  ... anything goes, 90 s: 3687 steps, {"at":[-159.2,59,393.5],"health":"325/325","alive":true,"level":8,"coins":775,"day":true,"night":3,"story":{"index":3},"missionHere":"tower","goal":"mission.tower.go.turn","local":[-1.8,0.1,-5.5],"record":{"heard":false,"seen":true,"turned":true,"library":false,"works":false,"hall":false,"keeper":false,"done":false,"stone":{"ix":0,"iz":0},"turns":2,"from":"down"},"foes":[],"panel":["showSettings"]}
+ok   anything goes (267 s played in 113 s) {"where":"tower","acts":391,"buttons":111,"panels":"Settings Inventory Controls BuildingTools FieldGuide Powers Achievements QuestLog WorldManager Credits PupName","falls":0} {"steps":8098,"swings":3,"casts":4,"dodges":3,"jumps":3,"films":2,"metres":1070}
+       50s presses anything at tower
+ok   save and reload (20 s played in 7 s) {"moved":0} {}
+
+robot (keys, dice 1343): 3 of 3 legs, 5 min of play in 2.0 min
