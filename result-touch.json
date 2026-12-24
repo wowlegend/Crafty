@@ -1,0 +1,81 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 880,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 21.516,
+   "real": 21.686100000000007,
+   "did": {
+    "steps": 652
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mash/title-touch.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Wood Axe",
+    "dug": 0
+   },
+   "game": 27.687,
+   "real": 9.571200000000012,
+   "did": {
+    "steps": 839,
+    "swings": 17,
+    "casts": 6,
+    "dodges": 2,
+    "heavies": 1,
+    "roars": 1,
+    "metres": 134
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mash/first-fight-touch.jpg"
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "home",
+    "acts": 371,
+    "buttons": 29,
+    "panels": "Inventory",
+    "falls": 1
+   },
+   "game": 235.257,
+   "real": 56.57189999999999,
+   "did": {
+    "steps": 7129,
+    "falls": 1,
+    "metres": 1351
+   },
+   "said": [
+    "74s presses anything at home",
+    "285s fell: {\"at\":[77.9,54.6,53.1],\"health\":\"0/210\",\"alive\":false,\"level\":3,\"coins\":60,\"day\":false,\"night\":1,\"story\":{\"index\":0},\"missionHere\":\"bell\",\"goal\":\"mission.bell.go.dig\",\"local\":[-3.9,23.7,61.1],\"record\":{\"tide\":2,\"heard\":false,\"seen\":false,\"low\":false,\"power\":false,\"tolled\":false,\"warden\":false,\"done\":false},\"foes\":[\"zombie 1.2 m\",\"zombie 1.9 m\",\"zombie 2.1 m\",\"skeleton 3.4 m\"],\"panel\":[]}"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mash/anything-goes-touch.jpg"
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 11.338,
+   "did": {},
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mash/save-and-reload-touch.jpg"
+  }
+ ],
+ "turned": []
+}
