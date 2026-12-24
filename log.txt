@@ -1,0 +1,11 @@
+ok   title (4 s played in 13 s) {} {"steps":109,"films":1}
+ok   first fight (29 s played in 11 s) {"weapon":"Militia Sword","dug":0} {"steps":877,"swings":14,"casts":9,"dodges":3,"roars":1,"jumps":1,"metres":149}
+ok   first errand (65 s played in 2 s) {"level":3,"coins":64,"at":"9","left":16} {"steps":149,"metres":29}
+       110s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (8 s played in 2 s) {"stone":15,"bought":"goods:chest","weapon":"Militia Sword"} {"steps":236,"metres":38}
+ok   works (23 s played in 3 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":6,"broken":6} {"steps":690,"jumps":2,"metres":33}
+ok   watchtower (12 s played in 3 s) {"metres":46,"steps":62,"health":215} {"steps":372,"jumps":2,"metres":96}
+ok   powers (1347 s played in 12 s) {"casts":8,"lit":2,"blows":1,"grown":2,"greats":0,"burst":2,"felled":2} {"steps":4452,"casts":8,"jumps":32,"metres":74}
+       1522s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (touch, dice 1): 7 of 7 legs, 25 min of play in 0.8 min
