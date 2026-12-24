@@ -20,7 +20,7 @@ import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { api, ciRuns, ciVerdict, failedJobs, git, ownRed, sh, sleep, tryGit } from '../ci/_gh.mjs';
+import { api, ciRuns, ciVerdict, cut, cutOff, failedJobs, git, jobs, notes, ownRed, replaced, sh, sleep, tryGit } from '../ci/_gh.mjs';
 import { isSwitch, ledger, liveCommit, next, setLive, SITE } from '../ci/live.mjs';
 import { mergeRegistry, REGISTRY } from '../ci/registry-merge.mjs';
 import { putRight, setNames } from './names.mjs';
@@ -41,10 +41,12 @@ const unlabel = (n, name) => { try { sh('gh', ['api', '-X', 'DELETE', `repos/${R
 export function health() {
   const runs = api(`repos/${REPO}/actions/workflows/full.yml/runs?branch=main&per_page=20`).workflow_runs;
   const now = runs.find((r) => r.status === 'in_progress');
-  const going = now ? ` (running on ${now.head_sha.slice(0, 10)})` : '';
+  let going = now ? ` (running on ${now.head_sha.slice(0, 10)})` : '';
   for (const r of runs) {
-    const s = r.status === 'completed' && r.conclusion !== 'cancelled' && statusOf(r.head_sha, 'full suite');
+    if (r.status !== 'completed' || replaced(r)) continue;
+    const s = statusOf(r.head_sha, 'full suite');
     if (s) return `full suite  ${s.state === 'success' ? 'good' : 'BROKEN'} at ${r.head_sha.slice(0, 10)}: ${s.description}${going}`;
+    if (r.conclusion === 'failure' || cutOff(r)) going = `; ${r.conclusion === 'failure' ? 'RED' : 'CUT OFF by its time limit'} at ${r.head_sha.slice(0, 10)}, not judged yet${going}`;
   }
   return `full suite  no verdict yet${going}`;
 }
@@ -53,11 +55,14 @@ export function health() {
 function speed() {
   let runs = [];
   try { runs = api(`repos/${REPO}/actions/workflows/speed.yml/runs?branch=main&status=completed&per_page=10`).workflow_runs; } catch { /* not on main yet */ }
+  let since = '';
   for (const r of runs) {
+    if (replaced(r)) continue;
     const s = statusOf(r.head_sha, 'speed');
-    if (s) return `speed       ${{ success: 'good', failure: 'SLOWER', error: 'NOT TIMED' }[s.state] ?? s.state} at ${r.head_sha.slice(0, 10)}: ${s.description}`;
+    if (s) return `speed       ${{ success: 'good', failure: 'SLOWER', error: 'NOT TIMED' }[s.state] ?? s.state} at ${r.head_sha.slice(0, 10)}: ${s.description}${since}`;
+    if (cutOff(r)) since = `; CUT OFF by its time limit at ${r.head_sha.slice(0, 10)}${since}`;
   }
-  return 'speed       no verdict yet';
+  return `speed       no verdict yet${since}`;
 }
 
 /** What else plays or looks at main after a landing, and what orient calls it. */
@@ -67,11 +72,13 @@ function watcher([file, name]) {
   const says = name.padEnd(12);
   let run = null, titles = [];
   try {
-    run = api(`repos/${REPO}/actions/workflows/${file}/runs?branch=main&status=completed&per_page=20`).workflow_runs.find((r) => ['success', 'failure', 'timed_out'].includes(r.conclusion));
+    run = api(`repos/${REPO}/actions/workflows/${file}/runs?branch=main&status=completed&per_page=20`).workflow_runs.find((r) => ['success', 'failure', 'timed_out'].includes(r.conclusion) || cutOff(r));
     if (!run) return `${says}no verdict yet`;
     if (run.conclusion === 'success') return `${says}good at ${run.head_sha.slice(0, 10)}`;
-    const red = api(`repos/${REPO}/actions/runs/${run.id}/jobs?per_page=50`).jobs.filter((j) => j.conclusion !== 'success' && j.conclusion !== 'skipped');
-    titles = red.flatMap((j) => { const own = api(`repos/${REPO}/check-runs/${j.id}/annotations`).filter((a) => a.annotation_level === 'failure' && a.title).map((a) => a.title); return own.length ? own : [`${j.name}: ${j.conclusion}`]; });
+    titles = jobs(run).filter((j) => j.conclusion !== 'success' && j.conclusion !== 'skipped').flatMap((j) => {
+      const said = notes(j), own = said.filter((a) => a.title).map((a) => a.title);
+      return own.length ? own : [`${j.name}: ${cut(j, said) ? 'stopped at its time limit' : j.conclusion}`];
+    });
   } catch (e) { if (!run) return `${says}cannot be read: ${e.message.split('\n')[0]}`; }
   return `${says}RED at ${run.head_sha.slice(0, 10)}: ${[...new Set(titles)].slice(0, 4).join('; ') || run.html_url}`;
 }
@@ -96,7 +103,7 @@ export async function liveLine(sha = 'origin/main') {
 
 /** What the train's last run died of, or nothing: while it crashes no PR boards and nothing goes live. */
 function crashed() {
-  const last = api(`repos/${REPO}/actions/workflows/land.yml/runs?per_page=30`).workflow_runs.find((r) => r.status === 'in_progress' || ['success', 'failure', 'timed_out'].includes(r.conclusion));
+  const last = api(`repos/${REPO}/actions/workflows/land.yml/runs?per_page=30`).workflow_runs.find((r) => r.status === 'in_progress' || ['success', 'failure', 'timed_out'].includes(r.conclusion) || cutOff(r));
   return !last || last.status === 'in_progress' || last.conclusion === 'success' ? [] : [`train       CRASHED at ${last.updated_at.slice(11, 16)} UTC, so nothing lands: ${last.html_url}`];
 }
 
