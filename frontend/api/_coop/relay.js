@@ -182,7 +182,8 @@ export function createRelay({ rooms, lives = SHARE_MS }) {
     if (rooms.over() && !(purses.get(key)?.left > 0)) { turnAway(ENDS.spent, 'full'); return; }
     // One that could not be looked up may well have been let in: they come again.
     const mayMeet = (side === 'host' || side === 'friend') && await ask(() => rooms.mayMeet(knock)).catch(() => null);
-    if (!mayMeet) { close(ws, mayMeet === null ? ENDS.again : ENDS.no); return; }
+    if (mayMeet === null) { close(ws, ENDS.again, 'down'); return; }
+    if (!mayMeet) { close(ws, ENDS.no); return; }
     if (ws.readyState !== 1) return;
     ws.resume();
     // One of a pair that is already carried is back: its old socket is dead, or about to be, and the other may not know.
