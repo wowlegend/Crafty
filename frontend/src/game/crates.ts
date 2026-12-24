@@ -23,6 +23,8 @@ export interface Crates {
   mythic: number;
   /** Weapons won outright (the Ember Rift's prizes) and not had yet: each raises one crate, whatever the counts come to. */
   owed?: readonly Prize[];
+  /** The first fight's own crate is not won yet: a page opened again takes that fight up (night/firstFight.ts). */
+  first?: true;
 }
 export type Prize = 'legendary' | 'mythic';
 type Kept = 'rare' | 'legendary' | 'mythic';
@@ -46,7 +48,7 @@ export function liveCrates(saved: unknown): Crates {
   if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return EMPTY_CRATES;
   const s: { [K in keyof Crates]?: unknown } = saved;
   const owed = Array.isArray(s.owed) ? s.owed.filter((r): r is Prize => r === 'legendary' || r === 'mythic').slice(0, 9) : [];
-  return { opened: whole(s.opened), gift: s.gift !== false, rare: whole(s.rare), legendary: whole(s.legendary), mythic: whole(s.mythic), ...(owed.length && { owed }) };
+  return { opened: whole(s.opened), gift: s.gift !== false, rare: whole(s.rare), legendary: whole(s.legendary), mythic: whole(s.mythic), ...(owed.length && { owed }), ...(s.first === true && { first: true as const }) };
 }
 
 /** Saved tempers, each a giant's name and a whole number up to TEMPER_MAX; anything else is dropped. */

@@ -3,7 +3,7 @@
 // a pack comes over the ridge to be roared at; then a brute, and the brute drops a weapon crate.
 //
 // Stepped four times a second on the world clock by night/night.js, and only by the browser that leads the world. It runs
-// for a Hearth that was cold when the night's chunk came in, once; a page left halfway does not take it up again.
+// for a Hearth that was cold when the night's chunk came in, once; a page left halfway takes it up again at the pack.
 import type { EntityId, Mob } from '../ecs/entity.ts';
 import type { GameState } from '../store/gameState.ts';
 import type { Flat, Point, Triple } from '../types/place.ts';
@@ -53,14 +53,17 @@ export interface FirstFightDeps {
   /** Leaves its crate in the world, and says where that lies now. */
   drop: (at: Triple) => void;
   crate: () => Flat | null;
+  /** Writes in the save that the fight's crate is still to be won, or that it is had. */
+  owe: (crate: boolean) => void;
   /** What to do now, for the line under the compass (ui/hud/Way.jsx); null once the fight has no more to teach. */
   coach: (line: Line | null, at: { x: number; z: number; foe: boolean } | null) => void;
   /** Lets a big one be felt and heard as it comes. */
   reveal: (foe: Mob) => void;
 }
 
-export function makeFirstFight({ getState, playing, now, player, mobs, kindle, drop, crate, coach, reveal }: FirstFightDeps) {
-  let stage: Stage = getState().hearthLit === false ? 'husk' : 'done';
+export function makeFirstFight({ getState, playing, now, player, mobs, kindle, drop, crate, owe, coach, reveal }: FirstFightDeps) {
+  const met = getState();
+  let stage: Stage = met.hearthLit === false ? 'husk' : !met.crates?.first ? 'done' : (met.inventory?.blocks?.[CRATE] ?? 0) > 0 ? 'crate' : 'pack';
   let at: number | null = null; // when this stage began, set at its first step
   let spark: (Point & { to: number; since: number }) | null = null; // the husk's fire on its way to the brazier
   let bodies: EntityId[] = [];
@@ -69,7 +72,10 @@ export function makeFirstFight({ getState, playing, now, player, mobs, kindle, d
   let cameAt = -Infinity; // when the brute did
   let marked: EntityId | null = null; // the one the compass holds, till it falls
 
-  const go = (to: Stage) => { stage = to; at = null; bodies = []; };
+  const go = (to: Stage) => {
+    stage = to; at = null; bodies = [];
+    if (to === 'pack' || to === 'after') owe(to === 'pack');
+  };
   const alive = () => { const ids = new Set(bodies); return mobs().filter((e) => ids.has(e.id) && e.health > 0); };
   /** Whether what was sent still stands, within `far` metres of the player. */
   const about = (far: number) => { const p = player(); return mobs().some((e) => bodies.includes(e.id) && Math.hypot(e.position.x - p.x, e.position.z - p.z) < far); };
@@ -94,8 +100,8 @@ export function makeFirstFight({ getState, playing, now, player, mobs, kindle, d
         const u = Math.min(1, (now() - spark.since) / SPARK_MS);
         if (u < 1) return;
         spark = null;
-        kindle();
         go('pack');
+        kindle();
         return;
       }
       if (t < HUSK_AFTER_MS || (bodies.length && !comesAgain())) return;
