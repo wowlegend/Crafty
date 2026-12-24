@@ -1,0 +1,5 @@
+ok   title (16 s played in 32 s) {} {"steps":485}
+ok   first fight (29 s played in 14 s) {"weapon":"Everfrost","dug":0} {"steps":876,"swings":13,"casts":11,"dodges":6,"roars":1,"metres":168}
+ok   first errand (66 s played in 4 s) {"level":3,"coins":58,"at":"12","left":16} {"steps":183,"metres":48}
+       127s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (7 s played in 5 s) {"stone":15,"bought":"goods:chest","weapon":"Everfrost"} {"steps":219,"metres":31}
