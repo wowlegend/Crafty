@@ -276,8 +276,10 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
   albedo.mulAssign(sward.tint);
   // Slow light and dark over all of it, and the large rise and fall of dunes and drifts.
   albedo.mulAssign(mix(mix(float(0.88), float(1.1), broad.r).mul(mix(float(0.95), float(1.05), small.a)), 1, snow.mul(0.75)));
-  // WET ground is darker and shines; standing water gathers in the low places of the level.
-  const pool = smoothstep(0.62, 0.78, wetland.mul(0.75).add(small.r.sub(0.5).mul(0.6)).sub(high.sub(0.5).mul(0.5))).mul(smoothstep(0.03, 0.008, slope)).mul(float(1).sub(max(snow, sand))).toVar();
+  // WET ground is darker and shines; standing water gathers in the low places of the level. Not under grass: what the eye
+  // sees there is blades, and a mirror among them throws the low sun back as a white sheet.
+  const bladed = kept.mul(float(1).sub(bare)).mul(turf.a).toVar();
+  const pool = smoothstep(0.62, 0.78, wetland.mul(0.75).add(small.r.sub(0.5).mul(0.6)).sub(high.sub(0.5).mul(0.5))).mul(smoothstep(0.03, 0.008, slope)).mul(float(1).sub(max(snow, sand))).mul(smoothstep(0.7, 0.2, bladed)).toVar();
   const soaked = max(wetland, pool).mul(float(1).sub(snow.mul(0.8))).toVar();
   albedo.mulAssign(mix(float(1), float(0.6), soaked));
   lean.mulAssign(float(1).sub(pool.mul(0.95)));
@@ -292,7 +294,7 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
   // A leaning texel never turns its back on the eye: seen from behind, its highlight has no bound and sparks white.
   const toEye = normalize(cameraPosition.sub(p)).toVar(), leant = normalize(n.add(lean.mul(laid).mul(lying)).add(sward.bend).add(crystal.mul(glint))).toVar();
   out.normal.assign(normalize(leant.add(toEye.mul(max(float(0.14).sub(dot(leant, toEye) as N), 0)))));
-  out.rough.assign(clamp(mix(mix(rough.mul(0.55).add(0.42), 0.32, soaked), 0.06, pool), 0.05, 1).mul(float(1).sub(glint.mul(0.75))));
+  out.rough.assign(clamp(mix(mix(rough.mul(0.55).add(0.42), 0.32, soaked.mul(bladed.oneMinus())), 0.06, pool), 0.05, 1).mul(float(1).sub(glint.mul(0.75))));
   out.ao.assign(mix(float(1), ao, laid));
 }
 

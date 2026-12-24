@@ -95,11 +95,11 @@ jobs:
   price:
     if: contains(github.event.head_commit.message, '[price]')
     runs-on: macos-26
-    timeout-minutes: 25
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        what: [set-laptop, set-phone, shots]
+        what: [ab-flowers, ab-mountain]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -124,11 +124,21 @@ jobs:
             laptop) node scripts/perf/card-parts.mjs --screens laptop --tiers high --places field,lane,night --rounds 3 --cases "$less" ;;
             phone) node scripts/perf/card-parts.mjs --screens phone --tiers med --places field,open,night --rounds 5 --search '&grass=small' --cases "$less,no ambient,no glow" ;;
             tablet) node scripts/perf/card-parts.mjs --screens tablet --tiers med,high --places field,lane,night --rounds 2 --cases 'all points,thick grass' ;;
-            set-*) git fetch -q --deepen 12; old=956c0df63dec5488b153d113d2a57fdaf2ef6996
-              git worktree add -q --detach ../old $old && ln -s "$PWD/node_modules" ../old/frontend/node_modules && (cd ../old/frontend && npm run -s build | tail -1)
-              [ $what = set-phone ] && how='--screens phone --tiers low,med --places blooms,slope --search &grass=small' || how='--screens laptop --tiers high --places blooms,slope'
-              for b in ../old/frontend/build build build ../old/frontend/build ../old/frontend/build build; do echo "== $b"; node scripts/perf/card-parts.mjs --build $b $how --rounds 3 --cases 'all points'; done
-              node scripts/perf/card-parts.mjs --build build --screens laptop --tiers high --places first,lane --rounds 3 --cases 'without the range,without the crown,without the far plain,no fog,without sky' ;;
+            # The same place in several builds of the game, turn about, and one of them twice over under another name: what that pair differs by is the machine's own noise.
+            ab-*) git fetch -q --deepen 40; mkdir -p ../b
+              made() { git worktree add -q --detach ../w-$1 $2 && ln -s "$PWD/node_modules" ../w-$1/frontend/node_modules && (cd ../w-$1/frontend && eval "$3" && git diff --stat && npm run -s build | tail -1) && mv ../w-$1/frontend/build ../b/$1; }
+              if [ $what = ab-flowers ]; then
+                made was 956c0df63dec5488b153d113d2a57fdaf2ef6996 true; made now HEAD true
+                made no-ground HEAD "sed -i '' 's/return smoothstep(0.1, 0.32, most/return float(0) as unknown as Float; return smoothstep(0.1, 0.32, most/' src/world/farSward.ts"
+                made no-blades HEAD "sed -i '' 's/let blooms = lot </let blooms = false \&\& lot </' src/render/sward/swardShaders.ts"
+                turns='was now no-ground no-blades twin now no-blades no-ground was now twin'
+              else
+                made was ecfadad71dcd6b52621d6fe389025bee4c4e552c true; made now 956c0df63dec5488b153d113d2a57fdaf2ef6996 true
+                made no-range 956c0df63dec5488b153d113d2a57fdaf2ef6996 "sed -i '' 's/  shown().then(/  new Promise<void>(() => {}).then(/' src/world/farRange.ts"
+                turns='was now no-range twin now no-range was now twin no-range'
+              fi
+              cp -R ../b/was ../b/twin; ls ../b
+              for b in $turns; do echo "== $b"; node scripts/perf/card-parts.mjs --build ../b/$b --screens laptop --tiers high --places first,blooms --rounds 3 --cases 'without the crown'; done ;;
             shots) node scripts/perf/card-parts.mjs --shots ../vista-out --cases 'all points' --screens laptop,phone --tiers high,low --places first,blooms ;;
           esac
           uptime
