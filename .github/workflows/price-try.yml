@@ -1,0 +1,42 @@
+name: price, a try
+# For one measurement on this branch; it never lands.
+on:
+  push:
+    branches: ['claude/project-thread-rrnlo8']
+    paths: ['.github/workflows/price-try.yml']
+permissions:
+  contents: read
+defaults:
+  run:
+    working-directory: frontend
+jobs:
+  price:
+    name: price (${{ matrix.how }})
+    runs-on: macos-26
+    timeout-minutes: 60
+    concurrency: { group: "${{ contains(matrix.how, 'look') && 'mac-pictures' || 'mac-measure' }}", queue: max }
+    strategy:
+      fail-fast: false
+      matrix:
+        how: ['phone med time', 'laptop med time', 'laptop med look', 'phone low look']
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 400 }
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install chromium chromium-headless-shell
+      - name: A before the carved land, B now
+        run: |
+          i=0; for sha in 038b4999e0a09265293f68ea813183b869ce2675 4e72943b39054d026e1453e7ed08d9f3f57ca2ec; do
+            i=$((i+1)); n=$(echo ABC | cut -c$i); case "${{ matrix.how }}$n" in *lookA) continue;; esac; git worktree add -q --detach ../$n $sha; ln -s "$PWD/node_modules" ../$n/frontend/node_modules; (cd ../$n/frontend && npm run -s build | tail -1)
+          done
+      - shell: bash --noprofile --norc {0}
+        run: |
+          set -- ${{ matrix.how }}; sleep 20
+          if [ $3 = look ]; then node scripts/perf/card-parts.mjs --build ../B/frontend/build --screens $1 --tiers $2 --places field,hills,above-west,above-east,marsh,loft,loft-top,temple,cherry,bridge,whale,gallery,hall --shots shots --cases none; exit 0; fi
+          for n in A B B A; do echo "== $n"; node scripts/perf/card-parts.mjs --build ../$n/frontend/build --screens $1 --tiers $2 --places field,above-west,above-east,snow --rounds 3 --cases 'all points'; done
+          echo "== B"; node scripts/perf/card-parts.mjs --build ../B/frontend/build --screens $1 --tiers $2 --places marsh,loft,loft-top,temple,cherry,whale,gallery,hall --rounds 3 --cases 'all points'
+      - uses: actions/upload-artifact@v7
+        if: always() && contains(matrix.how, 'look')
+        with: { name: 'shots ${{ matrix.how }}', path: frontend/shots, if-no-files-found: ignore }
