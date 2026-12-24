@@ -19,7 +19,7 @@ beforeEach(() => {
   setActive(true);
   read();
 });
-afterEach(() => { for (const t of ['keydown', 'keyup', 'mousedown', 'mouseup']) window.removeEventListener(t, hear); reader.letGo(); resetInput(); setPadHeld(null); useGameStore.setState({ missionShot: null }); padPlay.look = padPlay.heavy = padPlay.fight = null; document.body.innerHTML = ''; });
+afterEach(() => { for (const t of ['keydown', 'keyup', 'mousedown', 'mouseup']) window.removeEventListener(t, hear); reader.letGo(); resetInput(); setPadHeld(null); useGameStore.setState({ missionShot: null, targetEntity: null }); padPlay.look = padPlay.heavy = padPlay.fight = padPlay.near = null; document.body.innerHTML = ''; });
 
 describe('in play', () => {
   it('a button is its key, for as long as it is held', () => {
@@ -33,14 +33,28 @@ describe('in play', () => {
   it('the left trigger makes the four buttons the four elements, and by itself throws the last one', () => {
     read([B.l2]); read([B.l2, B.west]); read([B.l2]); read();
     expect(heard()).toBe('+Digit2 -Digit2');
-    read([B.l2]); read();
+    read([B.l2]); read([B.l2], undefined, 300); read();
     expect(heard()).toBe('+KeyF -KeyF');
+    read([B.l2]); read([B.l2], undefined, 900); read(); // looked for one, and thought better of it
+    expect(heard()).toBe('');
   });
   it('X talks at a tap and binds when held', () => {
     read([B.west]); read();
     expect(heard()).toBe('+KeyG -KeyG');
     read([B.west]); read([B.west], undefined, 300); read();
     expect(heard()).toBe('+KeyX -KeyX');
+  });
+  it('X pressed slowly beside someone to talk to talks and braids nobody, but binds a weakened monster that is looked at', () => {
+    padPlay.near = () => true;
+    read([B.west]);
+    expect(heard()).toBe('+KeyG');
+    read([B.west], undefined, 300); read();
+    expect(heard()).toBe('-KeyG');
+    useGameStore.setState({ targetEntity: { id: 1, type: 'zombie', health: 5, maxHealth: 100, isAlly: false, binds: true } });
+    read([B.west]); read([B.west], undefined, 300); read();
+    expect(heard()).toBe('+KeyX -KeyX');
+    read([B.west]); read();
+    expect(heard()).toBe('+KeyG -KeyG');
   });
   it('every hint of a key names the buttons that send it', () => {
     padPlay.fight = { ready: true, foes: { target: { x: 1, z: 0 } }, me: { x: 0, z: 0 } } as unknown as typeof padPlay.fight; // near a foe the left bumper guards

@@ -25,7 +25,9 @@ export const padPlay: {
   tiles: (() => void) | null;
   /** Whether a friend asks something: the D-pad's up then says no, as its down says yes. */
   asked: (() => boolean) | null;
-} = { look: null, heavy: null, fight: null, tiles: null, asked: null };
+  /** Whether the talk key would do something from here: someone to talk to, a chest, the fire, a line in the water. */
+  near: (() => boolean) | null;
+} = { look: null, heavy: null, fight: null, tiles: null, asked: null, near: null };
 
 /** Pressed on its own, held as long as the button is. */
 const KEY: Readonly<Record<number, string>> = { [B.south]: 'Space', [B.east]: 'ShiftLeft', [B.north]: 'KeyQ', [B.select]: 'Tab', [B.up]: 'KeyV', [B.down]: 'KeyO', [B.left]: 'KeyY', [B.right]: 'KeyN' };
@@ -33,6 +35,8 @@ const WAYS: Readonly<Record<number, Way>> = { [B.up]: 'up', [B.down]: 'down', [B
 /** With the left trigger down the four buttons are the four elements, as they lie on the powers' own rose. */
 const ELEMENT: Readonly<Record<number, string>> = { [B.south]: 'Digit1', [B.west]: 'Digit2', [B.north]: 'Digit3', [B.east]: 'Digit4' };
 const TAP_MS = 230, GUARD_M = 7.5;
+/** The left trigger, let go this soon with no element chosen, throws the last one again: a trigger pulled calmly takes half a second. Held longer it was for a choice. */
+const PULL_MS = 600;
 /** How fast a stick held right over turns the view, pixels of a mouse a second; and how much more once it has been held there a while. */
 const TURN = 1700, TILT = 1050, SPIN = 0.45, SPIN_S = 0.45;
 const REPEAT_FIRST_MS = 380, REPEAT_MS = 120;
@@ -87,7 +91,7 @@ export class PadReader {
       this.full = look.far > 0.97 ? this.full + dt : 0;
       const spin = 1 + SPIN * Math.min(1, Math.max(0, this.full - 0.12) / SPIN_S);
       if (look.far) padPlay.look?.(look.x * TURN * spin * dt, look.y * TILT * dt);
-      // Held on a weakened monster it binds; let go sooner it talks and opens.
+      // Held where nothing is at hand, or on a weakened monster, it binds and braids; let go sooner it talks and opens.
       if (now[B.west] && !this.stale.has(B.west) && !this.bound && !this.ends.has(B.west) && at - this.since[B.west] >= TAP_MS) { this.bound = true; this.hold(B.west, 'KeyX'); }
     } else if (state.missionShot) {
       if (fresh(B.south) || fresh(B.east) || fresh(B.start)) tap('Space'); // go on: a film hears keys, a click and a finger (missions/ShotView.tsx)
@@ -124,7 +128,12 @@ export class PadReader {
       return;
     }
     if (i === B.l2) { this.cast = false; return; }
-    if (i === B.west) { this.bound = false; return; }
+    if (i === B.west) {
+      this.bound = false;
+      // What the screen offers to do here it does at once, however slowly the button is pressed, and a fish is reeled in for as long as it is held.
+      if (!store.targetEntity?.binds && padPlay.near?.()) this.hold(i, 'KeyG');
+      return;
+    }
     if ((i === B.l3 || i === B.r3) && now[B.l3] && now[B.r3]) { tap('KeyR'); return; }
     if (i === B.start) { releasePointerLock(); setActive(false); return; }
     // With the trigger down the D-pad turns through what is in hand.
@@ -133,9 +142,9 @@ export class PadReader {
   }
 
   private lift(i: number, at: number) {
-    const short = at - this.since[i] < TAP_MS;
-    if (i === B.l2 && short && !this.cast) tap('KeyF'); // the last element again
-    if (i === B.west && short && !this.bound && !this.ends.has(i)) tap('KeyG');
+    const held = at - this.since[i];
+    if (i === B.l2 && held < PULL_MS && !this.cast) tap('KeyF'); // the last element again
+    if (i === B.west && held < TAP_MS && !this.bound && !this.ends.has(i)) tap('KeyG');
   }
 
   private menu(now: readonly boolean[], fresh: (i: number) => boolean, stick: { x: number; y: number }, at: number) {

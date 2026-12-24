@@ -18,6 +18,7 @@ import { clearHeldIntents, getInput, setActive, setIntent, type Intent } from '.
 import { onAway } from '../input/letGo.ts';
 import { releasePointerLock } from '../input/pointerLock.ts';
 import { installPrimaryInput } from '../input/primaryInput.ts';
+import { actNear } from '../input/talk.ts';
 import { routeMouseVerb, routeUse } from '../input/verbRouter.ts';
 import { titleViewOn } from '../render/titleView.ts';
 import type { GameState } from '../store/gameState.ts';
@@ -127,6 +128,7 @@ export function installKeys(p: Self): () => void {
   registerTestHook('readCompatMouse', () => ({ dropped: mouse.dropped(), presses: primary.presses(), verbs: primary.verbs() }));
   padPlay.heavy = (at) => { playerFight.hand.mean(); primary.pressKey(at); };
   padPlay.fight = playerFight;
+  padPlay.near = () => { const s = useGameStore.getState(); return s.fishing || !!actNear(s); };
   playerFight.shake.felt = rumble;
 
   /** Input is live while the pointer is locked: the one place the player's loop hears of the lock. */
@@ -163,7 +165,7 @@ export function installKeys(p: Self): () => void {
     document.removeEventListener('pointerlockerror', onLockRefused);
     stay();
     mouse.remove();
-    padPlay.heavy = padPlay.fight = playerFight.shake.felt = null;
+    padPlay.heavy = padPlay.fight = padPlay.near = playerFight.shake.felt = null;
     primary.remove();
   };
 }
