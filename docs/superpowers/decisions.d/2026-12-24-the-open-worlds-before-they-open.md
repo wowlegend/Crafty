@@ -17,9 +17,10 @@ found 19, and the two after them 17. What they changed for good:
 - **A goodbye is not an end.** A server that closes a socket goes on hearing it until the other end hangs up. Such a line is counted, and cut
   off by ending the whole object (`ctx.abort`), which is the only way there is. The count is kept with the socket, for an object that nobody is in
   is put away after ten seconds with all it remembers: each time a held line wakes it counts for fifty words, and it is cut after ten. When its
-  household has had its part, or the day is spent, it is cut at its next word if nobody else is there. In a world the others are told to come
-  again (the relay's own code, 4001), with their places kept, and whoever held the line is out for the day. So one household can do this to a
-  world once a day, to each world it holds a line in, and a few households a few times: nothing here can end a line without it.
+  household has had its part, or the day is spent, it is cut at its next word if nobody else is there. While others play the world is awake anyway,
+  so a held line may say twenty thousand words before it is cut. Then the others are told to come again (the relay's own code, 4001), with their
+  places kept, and their pages do so by themselves; whoever held the line is out for the day. So one household can do this once a day to each
+  world it holds a line in, and it may ask for eight worlds by name in a day: nothing here can end a line without it.
 - **Agents pay for themselves:** what they do in a world, and the world while no person is in it, comes out of their purse, each key a
   twentieth of it, and one home makes five keys a day. When it is empty the agents go and people play on.
 - **When a purse is empty** the open worlds say they are closed for today and the player goes on in their own; a hero is saved in the browser
@@ -31,7 +32,8 @@ found 19, and the two after them 17. What they changed for good:
   meets these limits first. Many households together can still use a day up: that is what the day is for.
 - **A browser has two names,** one for friends' doors and one for the open worlds. The first is told to the friend who hosts, and with the
   second anybody would be that player there.
-- **A player comes back to the world they built in:** the page remembers its name and asks for it.
+- **A player comes back to the world they built in:** the page remembers its name and asks for it. Who is new and refused, because too many came from
+  their net that day, asks for another world, three times.
 - **Who keeps the site** can put somebody out at once: signed in as the hero whose number stands in `KEEPER` (wrangler.jsonc; the number is in
   Worlds, More), a report of theirs is enough, and what that player built goes too.
 - **A flash is a danger, not only an effect.** Light that comes and goes more than three times a second can set off a fit. Others' powers are
