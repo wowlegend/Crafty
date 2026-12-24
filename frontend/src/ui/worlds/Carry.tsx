@@ -2,7 +2,7 @@
 // account and no server: the link holds the world itself.
 import { useEffect, useRef, useState } from 'react';
 import { useT, type Line } from '../../i18n/i18n.ts';
-import { keepAsFile, landWorlds, linkOf, packWorlds, type Landed } from '../../game/worldCode.ts';
+import { keepAsFile, landWorlds, linkOf, packWorlds, toClipboard, type Landed } from '../../game/worldCode.ts';
 import { isTouchDevice } from '../../input/touchDevice.ts';
 import { Button, Icon } from '../primitives/index.ts';
 
@@ -13,7 +13,7 @@ export function TakeWorld({ id, name, say, onDone }: { id: string; name: string;
   const t = useT();
   const [code, setCode] = useState<string | null>(null);
   useEffect(() => { void packWorlds([id]).then((made) => { if (made) setCode(made); else say(false, 'worlds.gone'); }); }, [id, say]);
-  const copy = () => { if (code) void navigator.clipboard.writeText(linkOf(code)).then(() => { say(true, 'worlds.linkCopied'); onDone(); }, () => say(false, 'worlds.noClipboard')); };
+  const copy = () => { if (code) void toClipboard(linkOf(code)).then((ok) => { say(ok, ok ? 'worlds.linkCopied' : 'worlds.noClipboard'); if (ok) onDone(); }); };
   const keep = () => { if (code) void keepAsFile(code, isTouchDevice()).then((ok) => { if (ok) onDone(); }); };
   return (
     <div className="world-ask" role="group" aria-label={t('worlds.take')}>

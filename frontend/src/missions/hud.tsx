@@ -42,7 +42,7 @@ export function MissionCard() {
     return () => clearTimeout(id);
   }, [shown]);
   if (!shown) return <RiftFlash />;
-  if (shown.grand) return <><RiftFlash /><GrandCard key={shown.at} id={shown.id as CardId} /></>;
+  if (shown.grand) return <><RiftFlash /><GrandCard key={shown.at} id={shown.id as CardId} prize={shown.prize} /></>;
   return (
     <>
       <RiftFlash />
@@ -57,7 +57,7 @@ export function MissionCard() {
 
 /** A card for the few moments a player tells of afterwards (`grand`): a line of light across the sky over the fight, with
  *  the game going on under it. */
-function GrandCard({ id }: { id: CardId }) {
+function GrandCard({ id, prize }: { id: CardId; prize?: Line }) {
   const t = useT();
   return (
     <m.div data-testid="mission-card" data-mission-card={id} data-grand
@@ -68,6 +68,7 @@ function GrandCard({ id }: { id: CardId }) {
         <div className="mx-auto h-px w-3/5" style={{ background: 'linear-gradient(90deg, transparent, rgb(var(--ui-accent)), transparent)' }} />
         <div className="px-4 pt-2 font-display font-bold text-accent-raise" style={{ fontSize: 'clamp(29px, 4.6vw, 60px)', lineHeight: 1.05, textShadow: '0 2px 0 rgb(66 26 8 / 0.7), 0 0 34px rgb(var(--ui-ember) / 0.6)' }}>{t(id)}</div>
         <div className="mx-auto max-w-[36em] px-4 pb-2 pt-1 text-md text-text" style={{ textWrap: 'balance' }}>{t(`${id}.text`)}</div>
+        {prize && <div data-testid="card-prize" className="mx-auto flex max-w-[36em] items-center justify-center gap-3 px-4 pb-2 text-lg font-bold text-rarity-legendary" style={{ textWrap: 'balance' }}><Icon name="crown" size={44} className="shrink-0" />{t(prize)}</div>}
         <div className="mx-auto h-px w-3/5" style={{ background: 'linear-gradient(90deg, transparent, rgb(var(--ui-accent)), transparent)' }} />
       </div>
     </m.div>

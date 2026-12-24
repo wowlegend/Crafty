@@ -141,7 +141,8 @@ export function forgeable(state: Holder): Forging[] {
       const temper = whole(state?.weaponTemper?.[giant]);
       if (copies > 0 && temper < TEMPER_MAX) out.push({ rank: rank(w.rarity), name: w.name, giant, kind: 'temper', copies, usesHeld: inBag < 1, temper: temper + 1 });
     } else if (copies >= 2) {
-      out.push({ rank: rank(w.rarity), name: w.name, giant, kind: 'giant', copies, usesHeld: inBag < 2, temper: 0 });
+      // One kept in a chest has its temper in the same count, so this one comes out as far along.
+      out.push({ rank: rank(w.rarity), name: w.name, giant, kind: 'giant', copies, usesHeld: inBag < 2, temper: whole(state?.weaponTemper?.[giant]) });
     }
   }
   return out.sort((a, b) => b.rank - a.rank).map(({ rank: _, ...f }) => f);
@@ -173,18 +174,22 @@ export function forgeCopies(state: Pick<GameState, 'inventory' | 'equipment' | '
   return { offer, inventory, equipment, weaponTemper };
 }
 
-/** The spares the merchant buys: every weapon in the bag, `{ name, have, price }`, dearest first. The one in hand is not
- *  listed. */
+/** The spares the merchant buys: every weapon in the bag, `{ name, have, price, prized }`, dearest first. The one in hand is not
+ *  listed. `prized`: one a player would miss, a legendary, a mythic or a giant, so the counter asks before it goes. */
 export function spares(state: Holder) {
   return (Object.keys(state?.inventory?.blocks || {}) as BagKey[])
-    .map((name) => ({ name, have: bagged(state?.inventory, name), price: weaponByName(name)?.resale || 0 }))
+    .map((name) => { const w = weaponByName(name); return { name, have: bagged(state?.inventory, name), price: w?.resale || 0, prized: !!w && (w.giant || rank(w.rarity) >= rank('legendary')) }; })
     .filter((r) => r.have > 0 && r.price > 0)
     .sort((a, b) => b.price - a.price);
 }
 
-/** Sell one spare: the bag and the coins after it, or null. */
-export function sellSpare(state: Pick<GameState, 'inventory' | 'coins'>, name: string) {
+/** Sell one spare: the bag, the coins and the tempers after it, or null. A giant's temper goes with the last of it, so the next one Mara
+ *  makes is new. */
+export function sellSpare(state: Pick<GameState, 'inventory' | 'coins' | 'equipment' | 'weaponTemper'> & Partial<Pick<GameState, 'chests'>>, name: string): { inventory: Inventory; coins: number; weaponTemper: Record<string, number> } | null {
   const w = weaponByName(name);
   const inventory = w ? take(state.inventory, w.name) : null;
-  return w && inventory ? { inventory, coins: whole(state.coins) + w.resale } : null;
+  if (!w || !inventory) return null;
+  const left = copiesOf({ inventory, equipment: state.equipment }, w.name) > 0 || [...state.chests?.values() ?? []].some((c) => whole(c.inventory?.[w.name]) > 0);
+  const weaponTemper = left ? state.weaponTemper : Object.fromEntries(Object.entries(state.weaponTemper).filter(([giant]) => giant !== w.name));
+  return { inventory, coins: whole(state.coins) + w.resale, weaponTemper };
 }

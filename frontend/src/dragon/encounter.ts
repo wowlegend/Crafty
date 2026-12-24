@@ -98,7 +98,10 @@ function slain(tier: number): Effect[] {
         ['notify', () => !first && bossNotice('notice.bossDefeated', { boss: bossNameKey(tier), xp: stats.xpReward })],
         ['grantXP', () => GameMethods.grantXP && GameMethods.grantXP(stats.xpReward, `${stats.name} Defeated!`)],
         ['heart', () => GameMethods.powers?.won('dragon')],
-        ['loot', () => { if (store.addToInventory) for (const [item, qty] of stats.loot) store.addToInventory(item, qty); }],
+        ['loot', () => {
+            for (const [item, qty] of stats.loot) store.addToInventory(item, qty);
+            store.addNotification?.('notice.mobDropped', 'loot', { vars: { items: stats.loot.flatMap(([item, qty]) => Array<string>(qty).fill(item)) }, each: true });
+        }],
         // A freeze, then the slow motion from its end (game/slowMo.js), at most once per 10 s, and a flash.
         ['hitstop', () => useGameStore.getState().triggerHitstop(HITSTOP.boss)],
         ['slowmo', () => {
@@ -111,7 +114,7 @@ function slain(tier: number): Effect[] {
         ['victory', () => {
             if (!first) return;
             const left = PIECES.length - mended(store.missions), id = !left ? 'mission.dragon.fell' : left === 1 && !treasureTaken(store.missions) ? 'mission.dragon.fellFirst' : 'mission.dragon.fellEarly';
-            afterItsDeath(() => { emit(EVENTS.victory); useGameStore.setState({ missionCard: { id, at: worldNow(), grand: true } }); });
+            afterItsDeath(() => { emit(EVENTS.victory); useGameStore.setState({ missionCard: { id, at: worldNow(), grand: true, prize: 'mission.dragon.crown' } }); });
         }],
     ];
 }

@@ -129,4 +129,13 @@ describe('two of a kind', () => {
     expect(sellSpare(s, 'Reaver').coins).toBeGreaterThan(0);
     expect(sellSpare(bag({}, 'Reaver'), 'Reaver')).toBeNull();
   });
+
+  it('a tempered giant takes its temper with it when it is sold, and the next one is new', () => {
+    const s = bag({ Reaver: 3, 'Giant Reaver': 1 }, null, { weaponTemper: { 'Giant Reaver': 5, 'Giant Everfrost': 2 } });
+    const sold = { ...s, ...sellSpare(s, 'Giant Reaver') };
+    expect(sold.weaponTemper).toEqual({ 'Giant Everfrost': 2 });
+    expect({ ...sold, ...forgeCopies(sold, 'Reaver') }.weaponTemper['Giant Reaver'] ?? 0).toBe(0);
+    const twin = { ...s, chests: new Map([['0_0_0', { inventory: { 'Giant Reaver': 1 } }]]) };
+    expect(sellSpare(twin, 'Giant Reaver').weaponTemper['Giant Reaver'], 'its twin in a chest lost its temper').toBe(5);
+  });
 });

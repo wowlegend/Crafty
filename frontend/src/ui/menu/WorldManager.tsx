@@ -8,7 +8,7 @@ import { listWorlds, readWorld, writeWorld, renameWorld, unnamed, deleteWorld as
 import { goToWorld, sessionStore } from '../../game/worldSwitch.ts';
 import { writeBootNote } from '../../game/worldBoot.ts';
 import { reloadPage } from '../../game/pageReload.ts';
-import { net } from '../../net/role.ts';
+import { inSession, leadsWorld, net } from '../../net/role.ts';
 import { keptBeforeVisit, putBackBeforeVisit } from '../../net/beforeVisit.ts';
 import { lastPlayedText } from '../lastPlayed.ts';
 import { worldName } from '../worldName.ts';
@@ -35,7 +35,7 @@ function readWorlds(playing: string | null) {
 }
 
 /** What a world's row can be asked for besides being played. */
-type Doing = 'rename' | 'delete' | 'putBack' | 'take';
+type Doing = 'play' | 'rename' | 'delete' | 'putBack' | 'take';
 
 /** One line that is typed into: a new world's name, or a world's next one. */
 function NameLine({ value = '', placeholder, done, onDone, onCancel, testId }: { value?: string; placeholder: string; done: string; onDone: (name: string) => void; onCancel: () => void; testId: string }) {
@@ -62,6 +62,10 @@ export const WorldManager = ({ onClose, onBack, onPlay }: { onClose: () => void;
   const [open, setOpen] = useState<'new' | 'bring' | { id: string; doing: Doing } | null>(null);
   const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null);
   const say = useCallback((ok: boolean, key: Line) => setSaid({ ok, text: t(key) }), [t]);
+  // Nobody has played what the title holds, so there is nothing of it to save: a save there made it the last one played.
+  const inPlay = useGameStore((s) => s.gameStarted);
+  // Friends are in the world this page would leave, and the page takes them home with it.
+  const hosting = inSession() && leadsWorld(), alsoFriends = (text: string, leaves = true) => (hosting && leaves ? `${text} ${t('worlds.friendsGo')}` : text);
   const refresh = () => { setWorlds(readWorlds(playingId)); setOpen(null); };
 
   const saveNow = () => {
@@ -97,9 +101,10 @@ export const WorldManager = ({ onClose, onBack, onPlay }: { onClose: () => void;
   const enter = (w: World) => {
     if (w.playing) { (onPlay ?? onClose)(); return; }
     if (!readWorld(w.id)) { refresh(); say(false, 'worlds.gone'); return; }
+    if (hosting && doing(w) !== 'play') { setOpen({ id: w.id, doing: 'play' }); return; }
     // A world switch: save the world in play, then reload into this one (game/worldBoot.js).
     const refused = goToWorld({ world: w.id });
-    if (refused) say(false, refused);
+    if (refused) { setOpen(null); say(false, refused); }
   };
 
   const rename = (w: World, name: string) => {
@@ -182,7 +187,7 @@ export const WorldManager = ({ onClose, onBack, onPlay }: { onClose: () => void;
       <p className={`counter-said worlds-said ${said ? (said.ok ? 'text-success' : 'text-danger') : ''}`} role="status">{said && <><Icon name={said.ok ? 'check' : 'warning'} size={18} />{said.text}</>}</p>
       <div className="menu-scroll worlds">
         {open === 'new'
-          ? <div className="cut lit-row world"><NameLine placeholder={t('worlds.namePlaceholder')} done={t('worlds.create')} testId="world-name-field" onDone={create} onCancel={() => setOpen(null)} /></div>
+          ? <div className="cut lit-row world"><NameLine placeholder={t('worlds.namePlaceholder')} done={t('worlds.create')} testId="world-name-field" onDone={create} onCancel={() => setOpen(null)} />{hosting && <p className="counter-note">{t('worlds.friendsGo')}</p>}</div>
           : <button type="button" className="cut lit-row world world-new" data-testid="world-create-new" onClick={() => setOpen('new')}><Icon name="plus" size={26} className="text-accent" />{t('menu.newWorld')}</button>}
         {open === 'bring'
           ? <div className="cut lit-row world"><BringWorlds say={say} onLanded={landed} onDone={() => setOpen(null)} /></div>
@@ -191,8 +196,9 @@ export const WorldManager = ({ onClose, onBack, onPlay }: { onClose: () => void;
         {worlds.map((w) => (
           <div key={w.id} className="cut lit-row world" aria-current={w.playing || undefined} data-testid={`world-${w.id}`}>
             {doing(w) === 'rename' ? <NameLine value={w.named} placeholder={t('worlds.namePlaceholder')} done={t('worlds.save')} testId="world-rename-field" onDone={(name) => rename(w, name)} onCancel={() => setOpen(null)} />
-              : doing(w) === 'delete' ? ask(t('worlds.deleteAsk', { name: nameOf(w) }), t('worlds.keep'), t('worlds.delete'), () => remove(w), { variant: 'danger', 'data-testid': `world-delete-yes-${w.id}` })
-              : doing(w) === 'putBack' ? ask(t('worlds.putBackAsk', { name: nameOf(w), when: visitedAgo(w) }), t('worlds.cancel'), t('worlds.putBack'), () => putBack(w), { variant: 'primary', 'data-testid': `world-put-back-yes-${w.id}` })
+              : doing(w) === 'delete' ? ask(alsoFriends(t('worlds.deleteAsk', { name: nameOf(w) }), w.playing), t('worlds.keep'), t('worlds.delete'), () => remove(w), { variant: 'danger', 'data-testid': `world-delete-yes-${w.id}` })
+              : doing(w) === 'play' ? ask(alsoFriends(t('worlds.playAsk', { name: nameOf(w) })), t('worlds.cancel'), t('worlds.play'), () => enter(w), { variant: 'primary', 'data-testid': `world-play-yes-${w.id}` })
+              : doing(w) === 'putBack' ? ask(alsoFriends(t('worlds.putBackAsk', { name: nameOf(w), when: visitedAgo(w) }), w.playing), t('worlds.cancel'), t('worlds.putBack'), () => putBack(w), { variant: 'primary', 'data-testid': `world-put-back-yes-${w.id}` })
               : doing(w) === 'take' ? <TakeWorld id={w.id} name={nameOf(w)} say={say} onDone={() => setOpen(null)} />
               : <>
                 <Icon name={w.won ? 'crown' : 'hearth'} size={34} className={w.playing || w.won ? 'text-accent' : 'text-text-muted'} />
@@ -201,7 +207,7 @@ export const WorldManager = ({ onClose, onBack, onPlay }: { onClose: () => void;
                   <small>{[w.playing && t('worlds.here'), t('ui.level', { n: w.level }), t(w.nights === 1 ? 'worlds.night' : 'worlds.nights', { n: w.nights }), lastPlayedText(w.at, Date.now(), locale)].filter(Boolean).join(' · ')}</small>
                 </div>
                 <div className="world-do">
-                  {w.playing && <Button variant="ghost" size="icon" className="w-11 h-11" title={t('worlds.saveNow')} aria-label={t('worlds.saveNow')} data-testid="world-save" onClick={saveNow}><Icon name="save" size={20} /></Button>}
+                  {w.playing && inPlay && <Button variant="ghost" size="icon" className="w-11 h-11" title={t('worlds.saveNow')} aria-label={t('worlds.saveNow')} data-testid="world-save" onClick={saveNow}><Icon name="save" size={20} /></Button>}
                   <Button variant="ghost" size="icon" className="w-11 h-11" title={t('worlds.rename')} aria-label={`${t('worlds.rename')}: ${nameOf(w)}`} data-testid={`world-rename-${w.id}`} onClick={() => setOpen({ id: w.id, doing: 'rename' })}><Icon name="pencil" size={20} /></Button>
                   <Button variant="ghost" size="icon" className="w-11 h-11" title={t('worlds.take')} aria-label={`${t('worlds.take')}: ${nameOf(w)}`} data-testid={`world-take-${w.id}`} onClick={() => take(w)}><Icon name="share" size={20} /></Button>
                   <Button variant="ghost" size="icon" className="w-11 h-11" title={t('worlds.delete')} aria-label={`${t('worlds.delete')}: ${nameOf(w)}`} data-testid={`world-delete-${w.id}`} onClick={() => setOpen({ id: w.id, doing: 'delete' })}><Icon name="trash" size={20} /></Button>

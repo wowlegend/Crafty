@@ -160,6 +160,11 @@ export function takeHabits({ habits }: Parcel) {
   }
 }
 
+/** Whether `text` is on the clipboard now. Call it inside a press; a browser that has none, or gives it to nobody, answers false. */
+export async function toClipboard(text: string): Promise<boolean> {
+  try { await navigator.clipboard.writeText(text); return true; } catch { return false; }
+}
+
 /** The code as a file, handed to the phone's share sheet where a finger is at work, or saved. Call it inside a press. */
 export async function keepAsFile(code: string, byFinger: boolean): Promise<boolean> {
   const file = new File([code], 'crafty-worlds.txt', { type: 'text/plain' });

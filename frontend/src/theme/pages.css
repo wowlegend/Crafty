@@ -32,7 +32,8 @@
 .bounty-icon { display: grid; place-items: center; width: 52px; height: 52px; color: rgb(var(--ui-accent-raise)); background: radial-gradient(closest-side, rgb(var(--ui-ember) / 0.4), transparent); }
 .bounty h4 { font: 600 21px/1.2 theme('fontFamily.display'); }
 .bounty-words > p { font-size: 17px; line-height: 1.35; } .bounty-words > .bounty-lore { margin-top: 5px; font-size: 16px; color: rgb(var(--ui-text-muted)); text-wrap: pretty; } .bounty small { font-size: 15px; color: rgb(var(--ui-text-muted)); }
-.bounty-far { display: grid; justify-items: end; gap: 5px; } .bounty-far b { font: 600 22px/1.2 theme('fontFamily.display'); font-variant-numeric: tabular-nums; white-space: nowrap; } .bounty-far small { color: rgb(var(--ui-accent-raise)); white-space: nowrap; }
+.bounty-words > .bounty-pays { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-top: 7px; font: 600 17px/1.2 theme('fontFamily.display'); color: rgb(var(--ui-accent-raise)); } .bounty-pays > span { display: inline-flex; align-items: center; gap: 6px; }
+.bounty-far { display: grid; justify-items: end; gap: 5px; } .bounty-far b { font: 600 22px/1.2 theme('fontFamily.display'); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .bounty-bar, .feat-far > i { display: block; height: 4px; background: rgb(var(--ui-line) / 0.6); } .bounty-bar { position: absolute; left: 4px; right: 4px; bottom: 6px; }
 .bounty-bar > i, .feat-far > i > i { display: block; height: 100%; transform-origin: left; background: rgb(var(--ui-accent)); }
 

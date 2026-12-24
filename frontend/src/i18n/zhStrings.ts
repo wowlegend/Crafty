@@ -45,6 +45,7 @@ export const ZH_STRINGS: Readonly<Record<BootLine, string>> = {
   'notice.achievementUnlocked': '新成就：{title}',
   'notice.questComplete': '任务完成：{title}！',
   'notice.questReward': '奖励：{parts}',
+  'notice.gearWon': '{item}归你了！在背包里穿上它{how}。',
   'notice.questRewardFor': '{titles}：{parts}',
   'notice.xp': '+{n} 经验',
   'notice.coins': '+{n} 金币',
@@ -78,6 +79,7 @@ export const ZH_STRINGS: Readonly<Record<BootLine, string>> = {
   
   'ui.level': '等级 {n}',
   'ui.locale': 'EN',
+  'ui.localeComing': '中文 正在下载…',
   'ui.backpack': '背包',
   'ui.level_short': '等级',
   'stat.atk': '攻击',
