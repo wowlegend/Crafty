@@ -74,6 +74,7 @@ export class GreatBodyNodeMaterial extends MobRealNodeMaterial {
 }
 /** The body the player wears: the hero's, a beast's, a dragon's. */
 export class OwnBodyNodeMaterial extends MobRealNodeMaterial {
+  override name = 'hero'; // whom the player waits for: its program is asked for before the houses' (scripts/assets/first-programs.mjs)
   override customProgramCacheKey() { return `${super.customProgramCacheKey()}|own`; }
   override opens() { return gone({ own: true }); }
 }
