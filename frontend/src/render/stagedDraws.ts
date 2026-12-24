@@ -32,8 +32,9 @@ export interface Passes { has(material: object): boolean }
 export interface Stage {
   /** A frame of play: `BUILD_MS` goes to what is new. Until this is first called a frame builds everything it meets. */
   play(): void;
-  /** A frame nobody sees: it builds for `ms`, `quads`' full-screen passes too, and draws nothing of either. */
-  warm(ms: number, quads: Passes): void; // the passes whatever they cost: one that waits hides what it reads
+  /** A frame nobody sees: it builds for `ms`, `quads`' full-screen passes too, and draws nothing of either. With `first` it leaves whatever that
+   *  says no to alone, and does not count it as waited for. */
+  warm(ms: number, quads: Passes, first?: (object: object) => boolean): void; // the passes whatever they cost: one that waits hides what it reads
   /** What the last frame met and has not built yet, or is still compiling. */
   waiting(): ReadonlySet<object>;
 }
@@ -61,7 +62,7 @@ export function stageDraws(renderer: StagedRenderer, scenes: object[], now = () 
   const staged = new WeakSet(scenes);
   const drawn = new WeakMap<object, WeakSet<object>>(); // by where it draws: the world's target, each shadow map
   const missed = new Set<object>(), compiling = new Map<object, number>();
-  let left = Infinity, warming = false, passes = NONE;
+  let left = Infinity, warming = false, passes = NONE, only: ((object: object) => boolean) | undefined;
   const compiled = (what: object) => { const n = compiling.get(what)! - 1; if (n > 0) compiling.set(what, n); else compiling.delete(what); };
   function drawOrStage(this: StagedRenderer, ...draw: Draw) {
     const [object, material, scene, camera, lights, group, clipping, pass] = draw;
@@ -74,6 +75,7 @@ export function stageDraws(renderer: StagedRenderer, scenes: object[], now = () 
       const known = here.has(what);
       // Out of sight, what was built is looked at again: a step of the tier behind the title brings other lights to all of it.
       if (!known || warming) {
+        if (warming && mine && !known && only && !only(object)) return;
         if (left <= 0 && !known && !quad) { missed.add(what); return; }
         const o = this._objects.get(object, material, scene, camera, lights, this._currentRenderContext, clipping, pass);
         if (left !== Infinity && !this._pipelines.get(o).pipeline) {
@@ -99,10 +101,10 @@ export function stageDraws(renderer: StagedRenderer, scenes: object[], now = () 
   }
   const over = () => { direct = renderer._renderObjectDirect; renderer._renderObjectDirect = drawOrStage; };
   over();
-  const begin = (ms: number, quads: Passes | null) => { left = ms; warming = quads !== null; passes = quads ?? NONE; missed.clear(); };
+  const begin = (ms: number, quads: Passes | null, first?: typeof only) => { only = first; left = ms; warming = quads !== null; passes = quads ?? NONE; missed.clear(); };
   const stage: Stage = {
     play: () => begin(BUILD_MS, null),
-    warm: (ms, quads) => begin(ms, quads),
+    warm: (ms, quads, first) => begin(ms, quads, first),
     waiting: () => new Set([...missed, ...compiling.keys()]),
   };
   staging.set(renderer, { stage, whole: () => begin(Infinity, null), over });
