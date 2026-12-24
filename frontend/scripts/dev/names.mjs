@@ -10,7 +10,10 @@
  *   node scripts/dev/names.mjs --message <file> take a tool's lines out of a message (.githooks/commit-msg)
  */
 import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { deflateSync } from 'node:zlib';
 import { git, tryGit } from '../ci/_gh.mjs';
 
 export const NAME = 'wowlegend';
@@ -35,17 +38,38 @@ export function mine(raw, parent = (sha) => sha) {
   return next.slice(0, end + 1).replace(/^gpgsig.*\n( .*\n)*/m, '') + next.slice(end + 1);
 }
 
-// Byte for byte: a message can hold anything.
-const store = (args, input) => execFileSync('git', args, { encoding: 'latin1', maxBuffer: 64 << 20, input, stdio: ['pipe', 'pipe', 'pipe'] });
-/** The commit that holds what `sha` holds, with every commit that is not on `base` yet under Kevin's name: `sha` itself when they
- *  all are. The files are the same. */
-export function putRight(sha, base = 'origin/main') {
-  const to = new Map();
-  for (const old of git('rev-list', '--topo-order', '--reverse', sha, '--not', base).split('\n').filter(Boolean)) {
-    const was = store(['cat-file', 'commit', old]), now = mine(was, (p) => to.get(p) ?? p);
-    if (now !== was) to.set(old, store(['hash-object', '-w', '-t', 'commit', '--stdin'], Buffer.from(now, 'latin1')).trim());
+/** Every one of these commits as git stores it, byte for byte: a message can hold anything. */
+function read(shas) {
+  const all = execFileSync('git', ['cat-file', '--batch'], { input: shas.join('\n'), maxBuffer: 1 << 30, stdio: ['pipe', 'pipe', 'pipe'] });
+  let at = 0;
+  return shas.map(() => {
+    const line = all.indexOf(10, at), from = line + 1, size = Number(all.toString('latin1', at, line).split(' ')[2]);
+    at = from + size + 1;
+    return all.toString('latin1', from, from + size);
+  });
+}
+/** Store a commit in git, as git does, without a process for each: an old branch can hold thousands. */
+function store(text, objects) {
+  const body = Buffer.concat([Buffer.from(`commit ${Buffer.byteLength(text, 'latin1')}\0`), Buffer.from(text, 'latin1')]);
+  const id = createHash('sha1').update(body).digest('hex'), dir = join(objects, id.slice(0, 2)), file = join(dir, id.slice(2));
+  if (!existsSync(file)) {
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(`${file}.new`, deflateSync(body), { mode: 0o444 });
+    renameSync(`${file}.new`, file);
   }
-  const head = git('rev-parse', sha);
+  return id;
+}
+/** The commit that holds what `sha` holds, with every commit that is not on `base` yet under Kevin's name: `sha` itself when they
+ *  all are. The files are the same. The same commits give the same answer everywhere, so a branch from before main's own history
+ *  was put right (24 Dec 2026) comes out on the main there is now. */
+export function putRight(sha, base = 'origin/main') {
+  const head = git('rev-parse', sha), to = new Map();
+  const shas = git('rev-list', '--topo-order', '--reverse', head, '--not', base).split('\n').filter(Boolean);
+  const objects = git('rev-parse', '--path-format=absolute', '--git-path', 'objects');
+  read(shas).forEach((was, i) => {
+    const now = mine(was, (p) => to.get(p) ?? p);
+    if (now !== was) to.set(shas[i], store(now, objects));
+  });
   return to.get(head) ?? head;
 }
 
