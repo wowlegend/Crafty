@@ -87,7 +87,7 @@ function Body({ run }: RunProps) {
     for (const [n, bone] of limbs) { bone.matrix.copy(rig.limbs[n]); bone.matrixWorldNeedsUpdate = true; }
 
     const r = run.record(), blink = Math.sin(t * 0.7) > 0.985 ? 0.1 : 1;
-    giant.eyes(pose.eyes * blink, pose.heat, pose.look, f?.act === 'swat' ? 0.5 : f?.act === 'volley' ? 0.3 : -0.1);
+    giant.eyes(pose.eyes * blink, pose.heat, f?.act === 'swat' ? 0.5 : f?.act === 'volley' ? 0.3 : -0.1);
     giant.mouth(pose.mouth * 0.9 + (f ? 0.08 + 0.07 * Math.sin(t * 9) : 0));
     giant.crown(pose.crown);
     const broken = run.broken(), beam = f?.act === 'beam' || f?.act === 'storm';

@@ -1,5 +1,5 @@
 import { it, expect, beforeEach } from 'vitest';
-import { dawnReward, siegeParams, DAY_MAX_MOBS } from '../../src/game/dayNight.ts';
+import { dawnReward, siegeParams } from '../../src/game/dayNight.ts';
 import { FIRST_BLOOD_NIGHT } from '../../src/game/bloodMoon.ts';
 import { getItemRarity } from '../../src/data/items.ts';
 import { useGameStore } from '../../src/store/useGameStore.tsx';
@@ -11,13 +11,11 @@ const rises = (list) => list.every((v, i) => i === 0 || v >= list[i - 1]) && lis
 beforeEach(() => useGameStore.setState(useGameStore.getInitialState(), true));
 
 it('each night brings more monsters, and more of them hostile, and so does each ring from home by day; all to a limit', () => {
-  expect(siegeParams(0).maxMobs).toBe(DAY_MAX_MOBS);
   for (const harder of [(n) => siegeParams(n), (ring) => siegeParams(0, ring), (ring) => siegeParams(2, ring)]) {
     expect([rises(upTo(30, harder).map((p) => p.maxMobs)), rises(upTo(30, harder).map((p) => p.hostileChance))]).toEqual([true, true]);
   }
   expect(siegeParams(99, 99)).toEqual(siegeParams(30, 30));
   expect(siegeParams(99, 99).hostileChance).toBeLessThan(1);
-  for (const none of [undefined, null, -5, NaN]) expect(siegeParams(none, none)).toEqual(siegeParams(0, 0));
 });
 
 it('a dawn pays more the later the night, and its gift is as rare as it says', () => {

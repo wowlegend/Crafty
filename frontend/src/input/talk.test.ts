@@ -163,7 +163,7 @@ it('a chest in reach opens in a new player\'s first fight too, by the key and by
   let opened = 0;
   useGameStore.setState({
     gameCamera: camera, coach: 'coach.pack', playerPosition: { x: 200, y: 50, z: 200 }, openNearbyChest: () => { opened += 1; return true; },
-    treasureChestsList: [{ id: 1, position: [200, 50, 197], opened: false, resolved: true }],
+    treasureChestsList: [{ id: 1, position: [200, 50, 197], resolved: true }],
   });
   expect(actNear(S())).toEqual({ act: 'chest' });
   expect(talkToNearest(S())).toBe('chest');

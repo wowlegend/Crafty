@@ -264,7 +264,7 @@ describe('a give-up at the lair leaves the player standing in a quiet lair', () 
     expect(importer, 'SETUP: the first load and its retries').toHaveBeenCalledTimes(1 + DRAGON_RETRIES);
   };
 
-  // Six minutes, the length of the probe that found a lair re-armed by a timer at 70 s (REVIEW:w3b:give-up-gate-gaps):
+  // Six minutes, the length of the probe that found a lair re-armed by a timer at 70 s:
   // a minute's stand passed that build. Three give-up cycles (each a load and its retries) fit in it many times over.
   const STAND_S = 360;
   it('standing still six minutes after the give-up: no second wake, no further fetch, one entrance, one give-up', async () => {

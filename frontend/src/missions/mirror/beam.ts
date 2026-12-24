@@ -21,8 +21,6 @@ export interface Beam {
   thrown: Set<string>;
   /** The holder caught it. */
   held: boolean;
-  /** The mirrors it met. */
-  turned: Set<string>;
 }
 
 /** A mirror's glass stands in one of four ways, an eighth of a turn apart; the beam turns at the slanted two, runs along the
@@ -75,7 +73,7 @@ export function passes(o: P, d: P, p: P, r: number): { t: number; off: number } 
 
 /** Trace the light from `source` through the hall. */
 export function traceBeam(source: { at: P; dir: P }, { mirrors = [], eyes = [], holder = null, bodies = [], solid }: Hall): Beam {
-  const out: Beam = { segments: [], lit: new Set(), bodies: new Set(), thrown: new Set(), held: false, turned: new Set() };
+  const out: Beam = { segments: [], lit: new Set(), bodies: new Set(), thrown: new Set(), held: false };
   let o = source.at, d = source.dir;
   let left = MAX_LENGTH;
   let skip: Mirror | Holder | null = null; // what the beam has just left: it does not meet it again at once
@@ -88,7 +86,7 @@ export function traceBeam(source: { at: P; dir: P }, { mirrors = [], eyes = [], 
       if (m === skip) continue;
       // Edge-on, the glass is a line and the light goes by it.
       if (Math.abs(dot(d, mirrorNormal(m.turn))) < 0.05) continue;
-      nearer(passes(o, d, m.at, TOUCH), () => { out.turned.add(m.id); skip = m; o = { ...m.at }; d = reflect(d, mirrorNormal(m.turn)); return true; });
+      nearer(passes(o, d, m.at, TOUCH), () => { skip = m; o = { ...m.at }; d = reflect(d, mirrorNormal(m.turn)); return true; });
     }
     // An eye lies flat in its wall, so a slanted beam reaches the stone beside its middle first: that is still the eye.
     for (const e of eyes) { const hit = passes(o, d, e.at, e.r ?? TOUCH); if (hit) nearer({ t: hit.t - EYE_DEPTH }, () => { out.lit.add(e.id); return false; }); }

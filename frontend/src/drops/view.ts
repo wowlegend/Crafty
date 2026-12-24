@@ -39,7 +39,7 @@ class Tail {
 
 /** A speck that flies by itself: below zero of its age it has yet to start. */
 interface Bit { x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; life: number; size: number; drag: number; fall: number; c: Tint; /** It goes with the player. */ held: boolean; /** The place of the body it has yet to leave. */ of: Point | null }
-interface Flash { x: number; y: number; z: number; age: number; life: number; size: number; cell: number; c: Tint; flat: boolean; held: boolean }
+interface Flash { x: number; y: number; z: number; age: number; life: number; size: number; c: Tint; held: boolean }
 
 const MOST_BITS = 160, MOST_FLASHES = 24;
 const _r = new THREE.Vector3(), _u = new THREE.Vector3(), _f = new THREE.Vector3(), _eye = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _d = new THREE.Vector3(), _w = new THREE.Vector3(), _from = new THREE.Vector3(), _to = new THREE.Vector3(), _spot = new THREE.Vector3();
@@ -199,7 +199,7 @@ export function makeDropsView() {
     breathed(at: Point) {
       if (fightLook.out < 0.5) { flare = Math.min(1.6, flare + 0.4); return; } // in the hero's own eyes only its light is seen
       const me = playerPoint(at), x = (at.x - me.x) * 0.5, z = (at.z - me.z) * 0.5;
-      flash({ x, y: -0.5, z, age: 0, life: 0.22, size: 0.3, cell: STAR, c: PALE, flat: false, held: true });
+      flash({ x, y: -0.5, z, age: 0, life: 0.22, size: 0.3, c: PALE, held: true });
       for (let i = 0; i < 3; i++) { const a = Math.random() * TAU; speck(x + Math.cos(a) * 0.16, -0.6 + Math.random() * 0.3, z + Math.sin(a) * 0.16, Math.cos(a) * 0.5, 0.9 + Math.random() * 0.8, Math.sin(a) * 0.5, 0.4 + Math.random() * 0.3, 0.024, GOLD, 0, 1.5, 0, true); }
       flare = Math.min(1.6, flare + 0.45);
     },
@@ -208,7 +208,7 @@ export function makeDropsView() {
       const c = new THREE.Color(colour), top = Math.max(c.r, c.g, c.b, 0.01), tint: Tint = [(c.r / top) ** 1.5 * 1.3, (c.g / top) ** 1.5 * 1.3, (c.b / top) ** 1.5 * 1.3];
       if (fightLook.out < 0.5) return;
       const me = playerPoint(at), x = (at.x - me.x) * 0.5, z = (at.z - me.z) * 0.5;
-      flash({ x, y: -0.6, z, age: 0, life: 0.3, size: 0.42, cell: STAR, c: tint, flat: false, held: true });
+      flash({ x, y: -0.6, z, age: 0, life: 0.3, size: 0.42, c: tint, held: true });
       for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU + Math.random() * 0.5, v = 1.1 + Math.random(); speck(x, -0.6, z, Math.cos(a) * v, 0.7 + Math.random() * 1.4, Math.sin(a) * v, 0.35 + Math.random() * 0.25, 0.03, tint, 0, 2.4, 2, true); }
     },
     /** What it was leaves a body as it falls: a breath of motes off it, wherever it has been thrown to by then. */
@@ -267,7 +267,7 @@ export function makeDropsView() {
         const f = flashes[i], t = (f.age += dt) / f.life;
         if (t >= 1) { flashes.splice(i, 1); continue; }
         const x = f.x + (f.held ? me.x : 0), y = f.y + (f.held ? me.y : 0), z = f.z + (f.held ? me.z : 0), s = f.size * (0.35 + 0.65 * (1 - (1 - t) ** 3)), k = (1 - t) ** 1.8 * day * smoothstep(0.6, 1.6, near(x, y, z));
-        if (f.flat) light.put(f.cell, x, y, z, _a.copy(EAST).multiplyScalar(s), _b.copy(NORTH).multiplyScalar(s), f.c, k); else facing(f.cell, x, y, z, s, f.c, k, 0.15 * k, f.cell === STAR ? 0.4 + t : 0);
+        facing(STAR, x, y, z, s, f.c, k, 0.15 * k, 0.4 + t);
       }
       for (let i = bits.length - 1; i >= 0; i--) {
         const b = bits[i];

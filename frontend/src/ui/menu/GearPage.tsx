@@ -103,7 +103,7 @@ export const Inventory = ({ onClose }: { onClose: () => void }) => {
   const shelves = SHELVES.map((id) => [id, have.filter(([name]) => shelfOf(name) === id)
     .sort(([a], [b]) => RARITY_ORDER.indexOf(getItemRarity(b)) - RARITY_ORDER.indexOf(getItemRarity(a)))] as const).filter(([, items]) => items.length);
   const shown = look && (worn(look) || blocks[look]) ? look : null;
-  const act = shown && (worn(shown) && !(blocks[shown] && !getItemSlot(shown)) ? { label: t('gear.takeOff'), run: () => takeOff(getItemSlot(shown)!), off: true } : actOn(shown));
+  const act = shown && (worn(shown) ? { label: t('gear.takeOff'), run: () => takeOff(getItemSlot(shown)!), off: true } : actOn(shown));
   // A crown can be worn or cashed in: the card offers the second as well.
   const also = shown && getItemSlot(shown) && isConsumable(shown) && blocks[shown] ? { label: t('gear.use'), run: () => consume(shown) } : null;
 

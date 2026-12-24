@@ -4,7 +4,7 @@ import type { GameState } from '../../store/gameState.ts';
 import type { Point } from '../../types/place.ts';
 import type { Force, Material } from '../../fight/types.ts';
 import { fightLine } from '../../audio/fightLine.ts';
-import { SLOWMO, slowMoAllowed } from '../../game/slowMo.ts';
+import { slowMoAllowed } from '../../game/slowMo.ts';
 
 export type Struck = 'crust' | 'crystal' | 'bud' | 'claw' | 'beam' | 'eye';
 const OF: Readonly<Record<Struck, { material: Material; hold: number; shake: number; colour: string }>> = {
@@ -24,7 +24,6 @@ export function makeFeel(getState: () => Game) {
     if (slowMoAllowed(now, s.slowMoStart ?? 0, s.juiceIntensity ?? 1)) s.triggerSlowMo?.(Math.max(now, s.hitstopUntil || 0));
   };
   return {
-    slow, slowed: SLOWMO.ms,
     /** This player's own blow meets `what` at `w`, going `dir`. */
     lands(what: Struck, heavy: boolean, w: Point, dir?: Point) {
       const s = getState(), k = OF[what], force: Force = heavy ? 4 : 2, at = [w.x, w.y, w.z] as const;

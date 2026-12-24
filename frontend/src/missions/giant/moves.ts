@@ -145,7 +145,7 @@ export interface Pose extends Stand {
   arms: [ArmPose, ArmPose];
   /** How deep the legs and claws are under the sand, 0 to 1. */
   sunk: number;
-  eyes: number; heat: number; look: number; mouth: number; crown: number;
+  eyes: number; heat: number; mouth: number; crown: number;
   /** How hard it all shudders, metres. */
   shudder: number;
   /** How fast the body takes the pose up, per second. */
@@ -155,7 +155,7 @@ export interface Pose extends Stand {
 const CLAW_M = ARMS[0]!.claw - 0.3;
 const v3 = (x = 0, y = 0, z = 0): V3 => ({ x, y, z });
 const arm = (): ArmPose => ({ wrist: v3(), dir: v3(), broad: v3(), elbow: v3(), open: 0 });
-export const makePose = (): Pose => ({ x: 0, z: 0, yaw: 0, y: 0, pitch: 0, roll: 0, arms: [arm(), arm()], sunk: 1, eyes: 0, heat: 0, look: 0, mouth: 0, crown: 0, shudder: 0, quick: 6 });
+export const makePose = (): Pose => ({ x: 0, z: 0, yaw: 0, y: 0, pitch: 0, roll: 0, arms: [arm(), arm()], sunk: 1, eyes: 0, heat: 0, mouth: 0, crown: 0, shudder: 0, quick: 6 });
 
 const blend = (v: V3, x: number, y: number, z: number, k: number): void => { v.x = mix(v.x, x, k); v.y = mix(v.y, y, k); v.z = mix(v.z, z, k); };
 /** An arm as numbers for its left side; the right is its mirror. */
@@ -204,7 +204,7 @@ function swatArm(a: ArmPose, p: Flat, side: number, body: Pose, hit: number, k: 
 /** How it stands `s` seconds into `f`'s act; asleep for no fight, its crown `open` where a treasure waits. `t` is the clock, for its breath. */
 export function poseOf(f: Fight | null, s: number, t: number, out: Pose, open = false): Pose {
   const w = t / 1000;
-  out.shudder = 0; out.mouth = 0; out.look = 0; out.crown = 0; out.quick = 6;
+  out.shudder = 0; out.mouth = 0; out.crown = 0; out.quick = 6;
   if (!f) {
     out.x = out.z = out.yaw = 0;
     out.y = STAND.asleep; out.pitch = out.roll = 0; out.sunk = 1; out.eyes = 0; out.heat = 0; out.crown = open ? 1 : 0;
@@ -336,7 +336,7 @@ export const knows = (tricks: readonly Trick[], trick: Trick): boolean => tricks
 /** Copy a pose toward `to` by `k`, each number: how the body takes one up without a jump between two acts. */
 export function lean(from: Pose, to: Pose, k: number): Pose {
   from.x = to.x; from.z = to.z; from.yaw = to.yaw; // the ground it covers is exact: every browser's giant stands on one spot
-  for (const n of ['y', 'pitch', 'roll', 'sunk', 'eyes', 'heat', 'look', 'mouth', 'crown'] as const) from[n] = mix(from[n], to[n], k);
+  for (const n of ['y', 'pitch', 'roll', 'sunk', 'eyes', 'heat', 'mouth', 'crown'] as const) from[n] = mix(from[n], to[n], k);
   from.shudder = to.shudder; from.quick = to.quick;
   for (const i of [0, 1] as const) {
     const a = from.arms[i], b = to.arms[i];

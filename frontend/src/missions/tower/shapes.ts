@@ -3,14 +3,13 @@
 // (kit.ts), which works in plain arrays.
 import * as THREE from 'three';
 import { mergeGeometries, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import type { RoomName } from './plan.ts';
 import { TAU } from '../../utils/maths.ts';
 import { shapeOf } from '../../utils/shapes.ts';
 
 export type V2 = readonly [number, number];
 export type V3 = readonly [number, number, number];
 /** A box to walk into or stand on, in the tower's own frame: half sizes, middle, and a turn about n. */
-export interface Solid { half: readonly [number, number, number]; at: readonly [number, number, number]; turnY?: number; room?: RoomName }
+export interface Solid { half: readonly [number, number, number]; at: readonly [number, number, number]; turnY?: number }
 /** One step of a turned profile: its radius, its height, and how much a carving swells it. */
 export type Ring = readonly [r: number, y: number, carve?: number];
 

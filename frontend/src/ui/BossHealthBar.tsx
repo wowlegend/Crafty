@@ -36,10 +36,9 @@ function Balance() {
     );
 }
 
-export const BossHealthBar = React.memo(({ bossActive, bossMaxHealth, bossTier = 0, shrinesLit = 0 }: { bossActive: boolean; bossMaxHealth: number; bossTier?: number; shrinesLit?: number }) => {
+export const BossHealthBar = React.memo(({ bossMaxHealth, bossTier = 0, shrinesLit = 0 }: { bossMaxHealth: number; bossTier?: number; shrinesLit?: number }) => {
   const t = useT();
   const bossHealth = useGameStore((s) => s.bossHealth);
-  if (!bossActive) return null;
   const frac = Math.max(0, Math.min(1, bossHealth / bossMaxHealth));
   const name = bossNameKey(bossTier);
   return (

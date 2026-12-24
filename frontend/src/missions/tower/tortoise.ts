@@ -427,7 +427,7 @@ interface TortoisePose {
   t?: number; dt?: number; speed?: number; gait?: number; side?: number;
   windup?: number; strike?: number; asleep?: number; hurt?: number; over?: number; rise?: number; dead?: number;
 }
-interface Tortoise { group: THREE.Group; pose: (p: TortoisePose) => void; shade: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>; head: THREE.Object3D; heart: THREE.Object3D }
+interface Tortoise { group: THREE.Group; pose: (p: TortoisePose) => void; shade: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> }
 const TURNS = 180;
 /** Its shapes, and `low`: how low the shell reaches under its middle at each angle of roll, so it always rests on the
  *  ground and never in it. */
@@ -438,8 +438,7 @@ export function tortoiseClay() {
   return { stone: clayOf(stone), gold: clayOf(gold), moss: clayOf(moss), leaf: clayOf(leaf), crystal: clayOf(crystal), seams: clayOf(seams), hide: clayOf(skin()), brows: clayOf(brow()), leather: scales(), heart: heart(), eye: eye(), low };
 }
 /** The keeper. `pose(p)` takes { t, dt, speed, gait } and, each 0..1, { windup, strike, asleep, hurt, over, rise, dead };
- *  `side` (1 or -1, 1 if left out) says which way it falls over. `head` and `heart` move with the body: their world places
- *  are where it bites from and where it is hit; `shade` lies on the floor under it, for the scene to stand there. */
+ *  `side` (1 or -1, 1 if left out) says which way it falls over. `shade` lies on the floor under it, for the scene to stand there. */
 export function buildTortoise(made = tortoiseClay()): Tortoise {
   const own = (name: SurfaceName, more: { roughness?: number } = {}) => { const m = surface(name, { vertexColors: true }).clone(); m.color.set('#FFFFFF'); return Object.assign(m, more); };
   const std = (o: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial(o);
@@ -553,5 +552,5 @@ export function buildTortoise(made = tortoiseClay()): Tortoise {
   disc.setAttribute('color', new THREE.BufferAttribute(Float32Array.from({ length: n * 4 }, (_, i) => (i === 3 ? 1 : 0)), 4)); // the middle alone is dark
   const shade = new THREE.Mesh(disc, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false }));
   shade.scale.set(2.5, 1, 2.5); shade.name = 'slabback-shade';
-  return { group, pose, shade, head: bones[BONE.head], heart };
+  return { group, pose, shade };
 }

@@ -64,7 +64,7 @@ export function HomeScreenPage({ onClose }: { onClose: () => void }) {
 }
 
 /** The title's one word about it (keepWorlds.ts). */
-export function HomeScreenOffer({ onOpen }: { onOpen: () => void; onClose?: () => void }) {
+export function HomeScreenOffer({ onOpen }: { onOpen: () => void }) {
   const t = useT();
   const [word, setWord] = useState(homeWord);
   if (!word) return null;

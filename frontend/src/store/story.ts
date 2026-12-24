@@ -9,7 +9,7 @@ import type { AddNotification, Published, QuestSpine, SetState, ShrineKey, Slice
 
 export interface StoryFields {
   /** The treasure in the wild, shut (drops/useTreasureChests.ts); `resolved` once the ground under it was known. */
-  treasureChestsList: { id: number; position: Triple; opened?: boolean; resolved?: boolean; shrine?: boolean; shrineKey?: ShrineKey }[];
+  treasureChestsList: { id: number; position: Triple; resolved?: boolean; shrine?: boolean; shrineKey?: ShrineKey }[];
   openNearbyChest: Published<() => unknown>;
   /** The Journal as it is saved (quests/journal.ts). */
   questState: Partial<Journal> | null;

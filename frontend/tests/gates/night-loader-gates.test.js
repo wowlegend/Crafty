@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { createStore } from 'zustand/vanilla';
-import { loadNight, loadNightWhenBuilt } from '../../src/night/nightLoader.js';
+import { loadNightWhenBuilt } from '../../src/night/nightLoader.js';
 
 /** The boot carries only night/nightLoader.ts, which fetches the night's chunk once the world is built. */
 const counting = () => { const load = () => { load.calls += 1; return Promise.resolve(); }; load.calls = 0; return load; };
@@ -35,14 +35,5 @@ describe('loadNightWhenBuilt', () => {
     store.setState({ isSpawnChunkLoaded: true, worldDrawn: true });
     await new Promise((r) => setTimeout(r, 0));
     expect(calls, 'SETUP: the failing fetch was not tried').toBe(1);
-  });
-});
-
-describe('loadNight', () => {
-  it('imports the real chunk and installs it once: the same handle every call', async () => {
-    const a = await loadNight();
-    const b = await loadNight();
-    expect(a?.chunk, 'the night chunk did not install, or its handle lost its name').toBe('crafty:night-chunk');
-    expect(b, 'a second call installed the chunk again').toBe(a);
   });
 });

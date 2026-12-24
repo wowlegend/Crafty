@@ -3,10 +3,10 @@
 /** Within this many px of where it came down a thumb walks nowhere. */
 export const DEFAULT_DEADZONE = 8;
 
-/** The four ways as a stick points at them (+x right, +y down), one or two that meet, never two opposite. */
-export function joystickToMove(vecX: number, vecY: number, deadzone = DEFAULT_DEADZONE) {
+/** The four ways as a stick points at them (+x right, +y down; 1 is its full length), one or two that meet, never two opposite. */
+export function joystickToMove(vecX: number, vecY: number) {
   const out = { moveF: false, moveB: false, moveL: false, moveR: false };
-  if (Math.hypot(vecX, vecY) < deadzone) return out;
+  if (Math.hypot(vecX, vecY) < 0.05) return out;
   // atan2(-y, x): 0=right(E), 90=up(N/forward), ±180=left(W), -90=down(S/back).
   const deg = Math.atan2(-vecY, vecX) * 180 / Math.PI;
   let s = Math.round(deg / 45);      // -4..4 (eight 45° sectors)

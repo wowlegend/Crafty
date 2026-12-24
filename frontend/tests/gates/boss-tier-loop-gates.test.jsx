@@ -26,20 +26,6 @@ const notices = () => (useGameStore.getState().addNotification?.mock?.calls ?? [
  * what a tier IS; this says the fight actually becomes one: the kill bumps the tier, the win still lands, the
  * dragon does not wake early, and when it does it has the tier's health.
  *
- * Mutation-Proof: via scripts/dev/mutate.sh against src/dragon/encounter.ts, each observed RED:
- *   B1 the kill never bumps the tier                    B2 plausible-wrong: the return ignores the nights
- *   B3 plausible-wrong: the return ignores the level     B4 the return spawns at tier 0's health
- *   B5 the tier bump placed AFTER a throwing reward, un-isolated (the win-strand shape)
- *   B6 the reawakening announced every poll              B7 plausible-wrong: rewards read from tier 0
- *   B8 BossEntity reads BOSS_CONFIG.phases again (structural)
- *   B9 the return's entrance says "the Shadow Dragon" again   B10 = B4 re-proven on the refactored line
- *   (review #4, R5.5 — VICTORY is now an EVENT, endingPending, raised by an isolated kill effect when the
- *   dragon slain was tier 0; it replaced R4.5's showsVictory, which re-derived it from saved state:)
- *   V3 the victory effect raises it on every kill (a return kill announces the win again)
- *   V4 plausible-wrong: raised from the tier AFTER the kill (a throwing tier step strands it again)
- *   V5 endingPending saved with the game (a reload resurrects VICTORY)
- *   V6 loadWorldData leaves a pending VICTORY in place (it shows over another world — review #5, R6.5)
- *
  * BLIND SPOT: BossEntity's per-phase speed/damage come from bossTierStats(bossTier) by source shape only
  * (a structural check at the end); whether the tier-2 dragon FEELS harder is a person-playing question.
  */

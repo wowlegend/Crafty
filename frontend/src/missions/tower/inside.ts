@@ -350,7 +350,7 @@ type Stood = readonly [room: RoomName, wall: number, along: number, out: number,
 export const insideSolids: readonly Solid[] = ([
   ...Object.values(ROOM).flatMap((r) => [1, 3, 5, 7].map((k): Solid => {
     const q = (k * Math.PI) / 4, d = r.dist(k) + 0.25;
-    return { room: r.name, half: [r.half(k) + 0.2, r.H / 2, 0.25], at: [Math.sin(q) * d, (r.n[0] + r.n[1]) / 2, Math.cos(q) * d], turnY: q };
+    return { half: [r.half(k) + 0.2, r.H / 2, 0.25], at: [Math.sin(q) * d, (r.n[0] + r.n[1]) / 2, Math.cos(q) * d], turnY: q };
   })),
   ...([
     ['attic', 2, 0, 0.1, 1.66, 0.72, 2.44], ['attic', 5, 0.15, 0.12, 1.5, 0.82, 0.72], ['attic', 1, 0.55, 0.14, 1.1, 0.68, 0.66], ['attic', 3, 0.1, 0.12, 0.7, 2.4, 0.44], ['attic', 7, 0, 0.12, 2.4, 1.55, 0.48],
@@ -359,10 +359,10 @@ export const insideSolids: readonly Solid[] = ([
     ['works', 2, 0.1, 0, 3.1, 0.94, 0.76],
   ] satisfies Stood[]).map(([room, k, u, out, w, h, d, from = 0]: Stood): Solid => {
     const r = ROOM[room], q = (k * Math.PI) / 4, f = r.dist(k) - out - d / 2;
-    return { room, half: [w / 2, h / 2, d / 2], at: [Math.sin(q) * f - Math.cos(q) * u, r.n[0] + from + h / 2, Math.cos(q) * f + Math.sin(q) * u], turnY: q };
+    return { half: [w / 2, h / 2, d / 2], at: [Math.sin(q) * f - Math.cos(q) * u, r.n[0] + from + h / 2, Math.cos(q) * f + Math.sin(q) * u], turnY: q };
   }),
-  { room: 'attic', half: [0.45, 0.4, 0.45], at: [3.75, 37.4, 2.75], turnY: -2.5 },
-  { room: 'library', half: [1.36, 0.42, 0.53], at: [3.55, 24.44, -3.45], turnY: -Math.PI / 4 + 0.08 },
+  { half: [0.45, 0.4, 0.45], at: [3.75, 37.4, 2.75], turnY: -2.5 },
+  { half: [1.36, 0.42, 0.53], at: [3.55, 24.44, -3.45], turnY: -Math.PI / 4 + 0.08 },
 ] satisfies Solid[]).map((b) => Object.freeze(b));
 export interface Lamp { room: RoomName; at: V3; color: string; intensity: number; reach: number }
 /** Where the rooms' light comes from: in front of the glowing things, halfway up, so that floor and ceiling get the same. */

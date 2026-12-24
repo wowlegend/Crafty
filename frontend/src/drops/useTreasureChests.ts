@@ -59,7 +59,6 @@ export const useTreasureChests = () => {
             const newChest: Chest = {
                 id: chestId.current++,
                 position: [x, y, z],
-                opened: false,
                 resolved,
             };
 
@@ -80,7 +79,7 @@ export const useTreasureChests = () => {
 
             const { y, resolved } = standsAt(x, z);
 
-            setChests([{ id: chestId.current++, position: [x, y, z], opened: false, resolved }]);
+            setChests([{ id: chestId.current++, position: [x, y, z], resolved }]);
         }
         // DEPS ARE [] AND THAT IS THE WHOLE FIX. They used to be [chests.length], which reads as "spawn one
         // at the start" and actually means "there shall always be at least one chest" — re-evaluated on
@@ -120,7 +119,7 @@ export const useTreasureChests = () => {
 
             const altar = altarOf(key as ShrineKey), { y, resolved } = altar ? { y: altar.y + 1, resolved: true } : standsAt(s.worldX, s.worldZ);
             // EXEMPT from the periodic spawner's 5-cap: a guaranteed, once-per-shrine reward.
-            setChests(prev => [...prev, { id: chestId.current++, position: [s.worldX, y, s.worldZ], opened: false, resolved, shrine: true, shrineKey: key }]);
+            setChests(prev => [...prev, { id: chestId.current++, position: [s.worldX, y, s.worldZ], resolved, shrine: true, shrineKey: key }]);
         }, 3000);
         return () => clearInterval(interval);
     }, []);
@@ -232,5 +231,5 @@ export const useTreasureChests = () => {
         useGameStore.setState({ treasureChestsList: chests.filter(c => !openedChestIds.has(c.id)) });
     }, [checkChestProximity, openChest, chests, openedChestIds]);
 
-    return { chests, openedChestIds, checkChestProximity, openChest };
+    return { chests, openedChestIds, openChest };
 };

@@ -8,10 +8,10 @@ import { GameMethods } from '../../GameMethods.ts';
 import type { World } from '@dimforge/rapier3d-compat';
 import { Matrix4, Quaternion, Vector3 } from 'three';
 import { ALL_CRYSTALS, FRESH, sanitize, step as stepStory, type GiantStory } from './rules.ts';
-import { CLAW_BLOWS, CRUST, CROWN_R, OWN_GOAL, begin, crystalBlows, crystalFoot, nextAct, wakeFight, type Foe } from './brain.ts';
+import { CRUST, CROWN_R, OWN_GOAL, begin, crystalBlows, crystalFoot, nextAct, wakeFight, type Foe } from './brain.ts';
 import { wrapAngle } from '../../utils/maths.ts';
 import {
-  BEAT, REACH, beamAt, boltAt, clawDown, copyPose, fromStance, into, lean, looseAt, makePose, marksOf, over, poseOf, standAt, sweepAt, underClaw, waveAt,
+  BEAT, REACH, beamAt, boltAt, clawDown, copyPose, into, lean, looseAt, makePose, marksOf, over, poseOf, standAt, sweepAt, underClaw, waveAt,
   type Act, type Fight, type Flat, type Mark, type Stand,
 } from './moves.ts';
 import { ARMS, BARNACLES, BELLY, CRYSTALS, EYES, footOf, heightAt, shellAt, shellPoint, shellTop } from './plan.ts';
@@ -588,7 +588,6 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
     hollow: () => hollow,
     /** 1 as this player's blow lands on it, gone in a third of a second. */
     jolt: () => Math.exp(-(now() - struckAt) / 110),
-    awake: () => fight() !== null, beaten: () => record().beaten,
     middle: () => { const s = site(); return s ? { x: s.x, z: s.z } : null; },
     /** The scene's: the bodies, in this physics world. Answers the way to take them out. */
     attach(world: World, rapier: Parameters<typeof makeColliders>[1]) {
@@ -702,4 +701,3 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
 }
 /** Where the chest lies half in the ground of the crown while it sleeps: over the mark a map would show. */
 export const CHEST: Xyz = Object.freeze({ x: 3.1, y: shellTop(3.1, 0), z: 0 });
-export { CLAW_BLOWS, fromStance };

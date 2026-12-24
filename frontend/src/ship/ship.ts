@@ -74,16 +74,15 @@ export function fromShip(p: Vec, out: THREE.Vector3) {
   return out.set(p.x - hull.x, p.y - hull.y, p.z - hull.z).applyQuaternion(_i.copy(turn).invert());
 }
 
-/** Things that stand in the sea which are not ground: circles and boxes she is kept off (the dock, a wreck). */
-export interface Stand { x: number; z: number; r?: number; half?: readonly [number, number]; yaw?: number }
+/** Things that stand in the sea which are not ground: boxes she is kept off (the dock, a wreck). */
+export interface Stand { x: number; z: number; half: readonly [number, number]; yaw?: number }
 const stands = new Map<string, readonly Stand[]>();
 /** Each caller's own list, replaced by its next: name yourself (`who`) and yours is added to the others'. */
-export const setStands = (list: readonly Stand[], who = 'story') => { stands.set(who, list); };
+export const setStands = (list: readonly Stand[], who: string) => { stands.set(who, list); };
 function stoodOn(x: number, z: number) {
   for (const list of stands.values()) for (const s of list) {
     const dx = x - s.x, dz = z - s.z;
-    if (s.r !== undefined) { if (dx * dx + dz * dz < s.r * s.r) return true; continue; }
-    const c = Math.cos(s.yaw ?? 0), n = Math.sin(s.yaw ?? 0), h = s.half!;
+    const c = Math.cos(s.yaw ?? 0), n = Math.sin(s.yaw ?? 0), h = s.half;
     if (Math.abs(dx * c - dz * n) < h[0] && Math.abs(dx * n + dz * c) < h[1]) return true;
   }
   return false;
@@ -594,7 +593,6 @@ export const shipDoor = Object.freeze({
   /** Her turn in the world. */
   turn,
   onShip, fromShip, setStands,
-  eye: EYE_HEIGHT_M,
 });
 export type ShipDoor = typeof shipDoor;
 loadGun({ hull: shipHull, onShip });

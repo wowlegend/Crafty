@@ -117,7 +117,7 @@ const Purse = React.memo(() => {
   return <div data-testid="coin-readout" className="purse num halo"><span key={coins} className="purse-pop"><Coin size={28} /></span>{coins}</div>;
 });
 
-type BossSystem = Omit<ComponentProps<typeof BossHealthBar>, 'bossActive'> & { bossActive: boolean };
+type BossSystem = ComponentProps<typeof BossHealthBar> & { bossActive: boolean };
 const inDragonsFight = (s: { dragonHere: boolean }) => s.dragonHere;
 
 function GiantBarSlot() {
@@ -137,7 +137,7 @@ export const Fight = ({ bossSystem, news }: { bossSystem: BossSystem; news?: Rea
     {/* Lazy and in its own boundary: the HUD never waits on it. */}
     {useGameStore(inDragonsFight) && (
       <React.Suspense fallback={null}>
-        <BossHealthBar bossActive bossMaxHealth={bossSystem.bossMaxHealth} bossTier={bossSystem.bossTier} shrinesLit={bossSystem.shrinesLit || 0} />
+        <BossHealthBar bossMaxHealth={bossSystem.bossMaxHealth} bossTier={bossSystem.bossTier} shrinesLit={bossSystem.shrinesLit || 0} />
       </React.Suspense>
     )}
     {news}
