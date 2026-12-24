@@ -1,0 +1,451 @@
+{
+ "area": "foes",
+ "hands": "touch",
+ "results": [
+  {
+   "id": "foes-husk-slam",
+   "does": "a Husk has two blows: a swing, and a slam that costs far more and that a step back escapes",
+   "proves": [
+    "foes-husk-slam"
+   ],
+   "limit": 210,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ODD",
+   "bad": [],
+   "notes": [],
+   "out": {
+    "falls": [
+     17,
+     12,
+     10,
+     12,
+     10,
+     12,
+     10,
+     12,
+     17,
+     12,
+     10
+    ],
+    "acts": [
+     "slam",
+     "lunge",
+     "close",
+     "swing"
+    ]
+   },
+   "game": 29.733,
+   "real": 16.093700000000013,
+   "first": [
+    "it did swing, lunge, close",
+    "its blows cost 10, 12, 10, 12, 10, 12, 10, 12, 10, 12, 10"
+   ]
+  },
+  {
+   "id": "foes-bind",
+   "does": "a weak Husk is bound by holding Bind on it, follows and fights",
+   "proves": [
+    "foes-bind-pad-hold"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "34s fell: {\"at\":[130.7,49.4,73.4],\"health\":\"276/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 2.9 m\"],\"panel\":[]}"
+   ],
+   "game": 3.135,
+   "real": 2.5021000000000058
+  },
+  {
+   "id": "foes-bind-says-healthy",
+   "does": "Bind on a monster that is too healthy says why nothing comes of it",
+   "proves": [
+    "foes-bind-too-healthy"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "37s fell: {\"at\":[131.5,47.7,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 6.1 m\"],\"panel\":[]}"
+   ],
+   "out": {
+    "said": [
+     ": Too strong still: strike it until its bar turns green"
+    ]
+   },
+   "game": 3.861,
+   "real": 3.4456999999999827
+  },
+  {
+   "id": "foes-bind-says-full",
+   "does": "Bind with a full squad says so, and there is a way to let one go",
+   "proves": [
+    "foes-squad-let-go"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "41s fell: {\"at\":[131.5,47.7,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 3 m\"],\"panel\":[]}"
+   ],
+   "out": {
+    "said": [
+     ": Your squad is full, 2 of 2. Tap again to let one go"
+    ]
+   },
+   "game": 9.801,
+   "real": 6.834800000000017
+  },
+  {
+   "id": "foes-fuse-unasked",
+   "does": "a tap of Bind at a Husk that is too healthy leaves the two who follow the hero as they are",
+   "proves": [
+    "foes-fuse-by-accident",
+    "foes-mix-fuse-in-siege"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "BAD",
+   "bad": [
+    "the squad never came"
+   ],
+   "notes": [],
+   "game": 9.735,
+   "real": 14.663899999999964,
+   "first": [
+    "the squad never came"
+   ]
+  },
+  {
+   "id": "foes-skill-slagrunner",
+   "does": "slagrunner in the squad goes at who is near with its own skill",
+   "proves": [
+    "foes-slagrunner-skill"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "BAD",
+   "bad": [
+    "it never came"
+   ],
+   "notes": [],
+   "game": 11.748,
+   "real": 20.496,
+   "first": [
+    "it never came"
+   ]
+  },
+  {
+   "id": "foes-skill-frostkit",
+   "does": "frostkit in the squad goes at who is near with its own skill",
+   "proves": [
+    "foes-frostkit-skill"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "BAD",
+   "bad": [
+    "it never came"
+   ],
+   "notes": [],
+   "game": 11.715,
+   "real": 15.935,
+   "first": [
+    "it never came"
+   ]
+  },
+  {
+   "id": "foes-skill-jackalumen",
+   "does": "jackalumen in the squad goes at who is near with its own skill",
+   "proves": [
+    "foes-jackalumen-skill"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "BAD",
+   "bad": [
+    "it never came"
+   ],
+   "notes": [],
+   "game": 11.748,
+   "real": 20.39629999999999,
+   "first": [
+    "it never came"
+   ]
+  },
+  {
+   "id": "foes-squad-spares-the-catch",
+   "does": "a wild creature struck once is still there to be bound a few seconds later, whoever is in the squad",
+   "proves": [
+    "foes-mix-squad-calm-creature"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "BAD",
+   "bad": [
+    "the squad never came"
+   ],
+   "notes": [],
+   "game": 11.748,
+   "real": 21.66479999999999,
+   "first": [
+    "the squad never came"
+   ]
+  },
+  {
+   "id": "foes-creature-at-home",
+   "does": "a wild creature struck near the fire by day fights back and does not walk off to be cut down",
+   "proves": [
+    "foes-mix-calm-turns-creature"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "19s fell: {\"at\":[131.5,47.7,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 2.871,
+   "real": 6.298700000000012
+  },
+  {
+   "id": "foes-settler-trade",
+   "does": "a settler met in the wild trades",
+   "proves": [
+    "foes-settler-trade",
+    "world-village-settler-talk"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "22s fell: {\"at\":[2.4,52.9,3.9],\"health\":\"404/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"frostkit 0.8 m\"],\"panel\":[]}"
+   ],
+   "game": 2.904,
+   "real": 4.396200000000012
+  },
+  {
+   "id": "foes-pup-howl",
+   "does": "a grown pup howls lightning down on those round it",
+   "proves": [
+    "foes-pup-howl"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "25s fell: {\"at\":[131.5,47.7,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 0.858,
+   "real": 1.3922000000000117
+  },
+  {
+   "id": "foes-pup-swims",
+   "does": "the pup is ridden into the sea and out again without losing its rider",
+   "proves": [
+    "foes-mix-pup-water"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "BAD",
+   "bad": [
+    "nobody got into the saddle"
+   ],
+   "notes": [],
+   "game": 23.529,
+   "real": 31.145599999999977,
+   "first": [
+    "in the water the hero is: \"swim\", not \"ride\""
+   ]
+  },
+  {
+   "id": "foes-lair-early",
+   "does": "the lair says something to who comes there too early",
+   "proves": [
+    "foes-dragon-too-early"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "31s fell: {\"at\":[-365.5,29.6,-151.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":\"maps\",\"goal\":\"mission.maps.go.captain\",\"record\":{\"heard\":false,\"seen\":false,\"wreck\":false,\"m1\":false,\"m2\":false,\"m3\":false,\"island\":false,\"dig\":false,\"done\":false,\"crews\":0,\"eyes\":0,\"ghost\":0,\"bottle\":null,\"digs\":0,\"hoards\":0,\"sail\":0},\"foes\":[],\"panel\":[]}"
+   ],
+   "out": {
+    "said": [
+     "notice.dragonSleeps: The dragon is fast asleep. Come back at level 5, and it will wake!"
+    ]
+   },
+   "game": 10.791,
+   "real": 9.001100000000035
+  },
+  {
+   "id": "foes-dragon-one-ball",
+   "does": "the dragon wakes for who comes to the lair, and a fireball hurts it once, as an ice spear does",
+   "proves": [
+    "powers-who-dragon-runes",
+    "foes-dragon-balance"
+   ],
+   "limit": 240,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "42s fell: {\"at\":[711,42.2,711],\"health\":\"250/250\",\"alive\":false,\"level\":4,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "out": {
+    "fire": [
+     [
+      8.220000000000027
+     ],
+     [
+      8.220000000000027
+     ],
+     [
+      8.219999999999914
+     ],
+     [
+      12.340000000000032
+     ],
+     [
+      8.219999999999914
+     ]
+    ],
+    "frost": [
+     [
+      7.1299999999999955
+     ],
+     [
+      7.1299999999999955
+     ],
+     [
+      10.690000000000055
+     ],
+     [
+      7.1299999999999955
+     ],
+     [
+      7.1299999999999955
+     ]
+    ]
+   },
+   "game": 25.608,
+   "real": 14.559599999999977
+  },
+  {
+   "id": "foes-dragon-great-rune",
+   "does": "the great rune the hero wears comes against the dragon alone as well",
+   "proves": [
+    "powers-cata-dragon",
+    "powers-who-dragon-runes"
+   ],
+   "limit": 210,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "68s fell: {\"at\":[714.1,42.2,709.7],\"health\":\"392/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":3,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"dragon 2 m\"],\"panel\":[]}"
+   ],
+   "game": 7.59,
+   "real": 4.066599999999977
+  },
+  {
+   "id": "foes-dusk",
+   "does": "dusk falls, the night comes with its monsters, and one of them that is weak can be bound",
+   "proves": [
+    "foes-bind-marcher"
+   ],
+   "limit": 240,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "75s fell: {\"at\":[710.3,42.2,709.7],\"health\":\"392/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":3,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"dragon 7.5 m\"],\"panel\":[]}"
+   ],
+   "out": {
+    "came": 4
+   },
+   "game": 10.527,
+   "real": 11.3835
+  },
+  {
+   "id": "foes-relight",
+   "does": "the fire is lit again by a press beside it, also with a Husk about",
+   "proves": [
+    "foes-mix-fire-pup-talk"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "BAD",
+   "bad": [
+    "the prompt \"Light the Hearth\", the answer : Not in a fight! Get clear of it, then light the Hearth, and the fire is out"
+   ],
+   "notes": [],
+   "game": 4.851,
+   "real": 11.427400000000024,
+   "first": [
+    "the prompt \"Light the Hearth\", the answer : Not in a fight! Get clear of it, then light the Hearth, and the fire is out"
+   ]
+  },
+  {
+   "id": "foes-boxed-in",
+   "does": "a closed box of blocks keeps monsters and arrows out",
+   "proves": [
+    "world-build-monsters-wall"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ODD",
+   "bad": [],
+   "notes": [],
+   "game": 21.747,
+   "real": 17.703,
+   "first": [
+    "one stands 1.1 m from the hero"
+   ]
+  }
+ ]
+}
