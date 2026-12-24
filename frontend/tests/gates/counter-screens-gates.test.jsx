@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, cleanup, fireEvent, act } from '@testing-library/react';
-import { SoundProvider } from '../../src/SoundManager.jsx';
+import { SoundProvider } from '../../src/audio/SoundManager.jsx';
 import '../../src/ui/panels/panelBundle.js'; // merges the counters' lines
 import { CratePanel } from '../../src/ui/crates/CratePanel.jsx';
 import { EMPTY_CRATES, ODDS, forgeable } from '../../src/game/crates.js';

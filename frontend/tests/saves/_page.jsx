@@ -9,7 +9,7 @@ import { loadTerrainWorker, workerVerbIo } from '../_support/terrainWorker.js';
 import { raycastFloor, raycastTop } from '../_support/rapierGroundProbes.js';
 
 const { Player } = await import('../../src/player/Player.tsx');
-const { useQuestSystem } = await import('../../src/QuestSystem.jsx');
+const { useQuestSystem } = await import('../../src/quests/useQuestSystem.js');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 const { GameMethods } = await import('../../src/GameMethods.js');
 const { bootWorld, saveWorldInPlay } = await import('../../src/game/worldBoot.js');
