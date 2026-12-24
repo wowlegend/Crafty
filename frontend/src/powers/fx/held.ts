@@ -55,7 +55,7 @@ export function useHeldPowers(looks: Looks) {
     const g = bladeGlow(), arm = grip.R ?? getViewmodel().hands.getObjectByName('hand-right-anchor')?.children.find((c: THREE.Object3D) => c.userData.rest) as THREE.Object3D | undefined;
     if (arm && kit.on !== arm) { kit.on = arm; arm.add(kit.mesh); }
     const steel = heldBlade(useGameStore.getState().equipment?.weapon);
-    kit.mesh.visible = !!arm && !!steel && !!g.el && g.glow > 0.01;
+    kit.mesh.visible = !!arm && !(grip.R && grip.bare) && !!steel && !!g.el && g.glow > 0.01;
     if (kit.mesh.visible && g.el && steel) {
       const big = woken('blade'), from = steel.edge[0] * 0.8, to = steel.edge[1];
       kit.look.uTime.value = now / 1000 % 600;

@@ -124,6 +124,9 @@ export function makeHero(gltf: GLTF, colour: string) {
     /** What the frame says of it: seen from afar, whitened by a blow, dimmed while its player is away. */
     far: false, flash: 0, light: 1,
 
+    /** Shuts both hands on a rod, the left one as far as `left`, 0 to 1. */
+    clasp(left: number) { R.shut(FIST); if (left > 0.05) L.shut(EASY + (FIST - EASY) * left); },
+
     /** After the body is posed: hair and cloth follow through, `dt` seconds of its own time on. */
     loose(dt: number) {
       for (const s of springs) s.bone.quaternion.identity();

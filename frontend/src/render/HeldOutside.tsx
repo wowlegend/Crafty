@@ -42,10 +42,10 @@ function Fists({ model, blade, right, left, size, away }: { model: Model; blade:
   // Under WebGPU the scene's own light is the sky (render/skyLightNode.ts); a painted one beside it would light the blade twice.
   const sky = useWebGPUCanvas() ? null : heldSky().texture;
   const k = size * (blade?.scale ?? 1);
-  const held = useRef<THREE.Group>(null);
-  useFrame(() => { if (held.current && away) held.current.visible = built && !away(); });
+  const held = useRef<(THREE.Group | null)[]>([]);
+  useFrame(() => { if (away) for (const g of held.current) if (g) g.visible = built && !away(); });
   const inFist = (fist: Fist, mirror: number) => createPortal(
-    <group ref={mirror > 0 ? held : undefined} name="held-outside" visible={built} position={fist.position} rotation={OUT} scale={[k, k, k * mirror]}>
+    <group ref={(g) => { held.current[mirror > 0 ? 0 : 1] = g; }} name="held-outside" visible={built} position={fist.position} rotation={OUT} scale={[k, k, k * mirror]}>
       <Held gltf={model.gltf} sky={sky} shadow />
       {!blade && <WandGem material={gem} />}
     </group>, fist.bone as unknown as THREE.Scene);

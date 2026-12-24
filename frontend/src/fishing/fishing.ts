@@ -12,6 +12,7 @@ import type { VoiceName } from '../audio/voiceNames.ts';
 import { registerVoices } from '../audio/SoundManager.jsx';
 import { mergeStrings } from '../night/nightStrings.js';
 import { emit, EVENTS } from '../game/eventBus.ts';
+import { playerFight } from '../fight/playerFight.ts';
 import { isCalm } from '../game/vitality.ts';
 import { deeds } from '../game/playerDeeds.ts';
 import { talkIsTaken } from '../input/talk.js';
@@ -73,7 +74,7 @@ function clear(eye: Point, to: Point) {
 }
 
 /** Whether the player has the hands to fish, and (free) the peace. */
-const hands = (s: GameState) => s.isAlive !== false && !s.beastFormActive && !s.beastCharging && !riding() && !travelPose.mode && travelPose.line === 0;
+const hands = (s: GameState) => s.isAlive !== false && playerFight.doing !== 'swim' && !s.beastFormActive && !s.beastCharging && !riding() && !travelPose.mode && travelPose.line === 0;
 const free = (s: GameState) => hands(s) && isCalm(getStance(), s.lastHurtAt, worldNow());
 
 function look() {
