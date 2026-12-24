@@ -2,31 +2,41 @@
 // every beach. Drawn with the ship's own chunk, and only while the player is near enough to see it.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { CuboidCollider, CylinderCollider, RigidBody } from '@react-three/rapier';
-import { TIMBER } from '../world/structureColliders.ts';
+import { CuboidCollider, CylinderCollider, RigidBody, useRapier } from '@react-three/rapier';
+import { TIMBER, postCollider } from '../world/structureColliders.ts';
 import * as THREE from 'three';
+import { MeshStandardNodeMaterial } from 'three/webgpu';
 import { useGameStore } from '../store/useGameStore';
 import { realDelta, worldNow } from '../game/worldClock.js';
 import { PooledLight } from '../render/lightPool.jsx';
 import { surface } from '../render/surface.ts';
+import { opens } from '../render/seeThroughNode.ts';
 import { GameMethods } from '../GameMethods';
 import { seaHere } from './seaHere.js';
 import { palmSpots, seaToWorld } from './pirateSea.js';
 import { BELL, buildBell, buildDock, dockEnd, dockSolids, dockStand, LAMPS, PILES, planks } from './dock.ts';
 import { rung } from '../ship/ship.ts';
-import { buildPalm } from './palm.ts';
+import { SUNK_M, buildPalm, trunkOf, type Stood } from './palm.ts';
 
 /** Past this the haze has them. */
 const PALMS_M = 700;
 /** Nearer than this a palm has every leaflet, and sways. */
 const CLOSE_M = 60;
 
-interface Palm { x: number; y: number; z: number; scale: number; yaw: number }
+/** Their trunks, for as long as the player is about the sea. */
+function useTrunks(spots: readonly Stood[], about: boolean) {
+  const { world, rapier } = useRapier();
+  useEffect(() => {
+    if (!about) return undefined;
+    const trunks = spots.flatMap((p) => trunkOf(p).map(({ a, b, r }) => postCollider(world, rapier, a, b, r)));
+    return () => { for (const c of trunks) if (c.isValid()) world.removeCollider(c, false); };
+  }, [spots, about, world, rapier]);
+}
 
-function Palms({ spots }: { spots: readonly Palm[] }) {
+function Palms({ spots }: { spots: readonly Stood[] }) {
   const meshes = [useRef<THREE.InstancedMesh>(null), useRef<THREE.InstancedMesh>(null)];
   const camera = useThree((s) => s.camera);
-  const { shapes, material } = useMemo(() => ({ shapes: [buildPalm(), buildPalm(true)], material: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72, side: THREE.DoubleSide }) }), []);
+  const { shapes, material } = useMemo(() => ({ shapes: [buildPalm(), buildPalm(true)], material: opens(new MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.72, side: THREE.DoubleSide })) }), []);
   useEffect(() => () => { shapes.forEach((g) => g.dispose()); material.dispose(); }, [shapes, material]);
   const t = useMemo(() => ({ m: new THREE.Matrix4(), q: new THREE.Quaternion(), e: new THREE.Euler(0, 0, 0, 'ZXY'), p: new THREE.Vector3(), s: new THREE.Vector3() }), []);
   useFrame(() => {
@@ -36,7 +46,7 @@ function Palms({ spots }: { spots: readonly Palm[] }) {
       if (off > PALMS_M || !it) continue;
       const sway = k === 0 ? 1 : 0;
       t.e.set(sway * 0.022 * Math.sin(now * 0.9 + p.x * 0.13), p.yaw, sway * 0.028 * Math.sin(now * 0.7 + p.z * 0.11 + 1));
-      it.setMatrixAt(n[k]++, t.m.compose(t.p.set(p.x, p.y - 0.15, p.z), t.q.setFromEuler(t.e), t.s.setScalar(p.scale)));
+      it.setMatrixAt(n[k]++, t.m.compose(t.p.set(p.x, p.y - SUNK_M, p.z), t.q.setFromEuler(t.e), t.s.setScalar(p.scale)));
     }
     meshes.forEach(({ current: it }, k) => {
       if (!it) return;
@@ -89,10 +99,10 @@ function Dock() {
 const NEAR_M = 300;
 export function Cove() {
   const world = useGameStore((s) => s.worldLoadedAt);
-  const [near, setNear] = useState(false);
+  const [near, setNear] = useState(false), [about, setAbout] = useState(false);
   const camera = useThree((s) => s.camera);
   // The sea is the world's own, so a new world is a new sea.
-  const { sea, palms } = useMemo(() => { const here = seaHere(); return { sea: here, palms: palmSpots(here) as Palm[] }; }, [world]);
+  const { sea, palms } = useMemo(() => { const here = seaHere(); return { sea: here, palms: palmSpots(here) as Stood[] }; }, [world]);
   useEffect(() => {
     const stand = (s: { x: number; z: number; half: readonly [number, number] }) => ({ ...seaToWorld(sea, s.x, s.z), half: s.half, yaw: sea.yaw as number });
     GameMethods.ship?.setStands([stand(dockStand), stand(dockEnd)], 'cove');
@@ -100,7 +110,10 @@ export function Cove() {
   useFrame(() => {
     const here = Math.hypot(camera.position.x - sea.cove.x, camera.position.z - sea.cove.z) < NEAR_M;
     if (here !== near) setNear(here);
+    const by = Math.hypot(camera.position.x - sea.x, camera.position.z - sea.z) < sea.r + PALMS_M / 4;
+    if (by !== about) setAbout(by);
   });
+  useTrunks(palms, about);
   return (
     <>
       <Palms spots={palms} />
