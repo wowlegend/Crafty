@@ -515,6 +515,13 @@ export function NodePostFX({ sunMesh = null, withGodRays = false, withAmbient = 
   return <NodePostChain key={`${sun ? sun.uuid : 'no-shafts'}${withAmbient ? '-ambient' : ''}`} sun={sun} withAmbient={withAmbient} budgetDpr={budgetDpr} />;
 }
 
+/** What the first picture waits for, by name: the land and what is over and under it, and the player's hands. All else joins in the frames after
+ *  it. Asked for with the rest, on a cold card these stood in line behind the grass and every lantern: twice the wait. */
+const FIRST = new Set(['sky', 'sunlight', 'land', 'water', 'far-land', 'far-land-edge', 'far-trees', 'forest', 'viewmodel']);
+function comesFirst(object: object) {
+  for (let o: THREE.Object3D | null = object as THREE.Object3D; o; o = o.parent) if (FIRST.has(o.name)) return true;
+  return false;
+}
 /** Milliseconds a frame behind the title may build for, and how often one is drawn all the same. */
 const WARM_MS = 10, UNSEEN_MS = 500;
 /** Frames after the land stands before what is seen from there is asked for: the player is put on it, and the camera follows. */
@@ -538,7 +545,7 @@ function warm(chain: StagedChain, gl: WebGPURenderer) {
   const { stage, built, pipeline } = chain;
   if (chain.gone || !stage || !built) return;
   let quads = quadMaterials(chain);
-  stage.warm(WARM_MS, { has: (m) => quads.has(m) || (quads = quadMaterials(chain)).has(m) });
+  stage.warm(WARM_MS, { has: (m) => quads.has(m) || (quads = quadMaterials(chain)).has(m) }, useGameStore.getState().worldDrawn ? undefined : comesFirst);
   pipeline.render();
   chain.warmed = true;
   const left = stage.waiting().size > 0;

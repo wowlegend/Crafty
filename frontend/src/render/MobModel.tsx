@@ -316,7 +316,8 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
           <bodyModel.Body gltf={bodyModel.gltf} motion={bodyModel.motion} outline={!!q.charOutline} entity={entity}
             onReady={markBodyReady} />
         </>)}
-        {!bodyReady && bodyModelUrl && !failed && (
+        {/* Whoever means you harm is seen before their body is here; a neighbour made of shade is only a fault. */}
+        {!bodyReady && bodyModelUrl && !failed && hasHostileEyes(entity, mobConfig) && (
           <mesh name="mob-shade" position={[0, (bodyH + headH) / 2 - 0.3, 0]}>
             <capsuleGeometry args={[bodyW * 0.45, Math.max(0.1, bodyH + headH - bodyW * 0.5), 4, 12]} />
             <meshBasicMaterial color="#1E1A34" transparent opacity={0.45} depthWrite={false} />
