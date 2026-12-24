@@ -3,6 +3,7 @@ import { firstTime } from './firstTime.ts';
 import type { Tree } from '../trees/forest.ts';
 import type { Tier } from '../tierGovernor.ts';
 import { TREES, TREE_WORDS, TWIGS } from './leafShaders.ts';
+import { SMALL } from './swardShaders.ts';
 import { TWIG_WORDS } from './twigs.ts';
 
 /** Shapes whose twigs the card holds. */
@@ -68,7 +69,7 @@ export const crowns = {
     if (at && at.first >= 0) { for (let p = 0; p < at.parts; p++) data[(at.first + p) * TREE_WORDS + 11] += share; return true; }
     // Afar fewer twigs stand for all of them, and fewer, larger leaves on each: twigs come in no order, so any first part of them is the whole crown; a fir has twice an oak's, and does with half of them sooner.
     const [x, y, z, size] = tree.data, off = Math.max(Math.hypot(x - from.x, y + 5 - from.y, z - from.z) - 4, 0.3);
-    const keep = Math.min(1, Math.max(0.012, ((0.09 * size) / (off * 2.1 * this.least)) ** 2)), part = Math.min(1, Math.max(0.16, keep * Math.min(4, Math.max(2, 2800 / s.count))));
+    const fir = s.count >= 1400, thin = fir && SMALL, keep = Math.min(thin ? 0.75 : 1, Math.max(0.012, ((0.09 * size) / (off * 2.1 * this.least)) ** 2 * (thin ? 0.5 : 1))), part = Math.min(1, Math.max(0.16, keep * (fir ? 2 : Math.min(4, 2800 / s.count))));
     const count = Math.ceil(s.count * part), parts = Math.ceil(count / TWIGS);
     if (this.count + parts > TREES) return false;
     if (!at) slots.set(tree, at = { places: [], first: -1, parts: 0 });
