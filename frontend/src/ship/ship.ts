@@ -29,14 +29,14 @@ import type { Flat } from '../types/place.ts';
 import { travelPose } from '../travel/travel.js';
 import { dismount, riding } from '../pets/ride.ts';
 import { newHull, stepSail, stepTold, headway, SAIL, type HelmKeys, type Hull, type News } from './sail.ts';
-import { PLACES, aboard, atWheel, floorAt, walkDeck, type Footing } from './deck.ts';
+import { NEST, PLACES, aboard, atWheel, floorAt, walkDeck, type Footing } from './deck.ts';
 import { NOBODY, askWheel, count, helm, lastShot, leaderAway, mindTheWheel, sailsHere, setHelm, shareShip, told } from './crew.ts';
 import { showShot, stepSeen } from './shots.ts';
 import { BELL, plankAt, planks } from '../sea/dock.ts';
 import { anchorage } from './anchorage.ts';
 import { buildsInWater } from './builds.ts';
 import { seaToWorld, worldToSea } from '../sea/pirateSea.js';
-import { DECK, GUN, HELM } from './shipShape.js';
+import { DECK, GUN, HELM, MAST } from './shipShape.js';
 import { loadGun, fire, stepGun, gun } from './gun.ts';
 
 interface Vec { x: number; y: number; z: number }
@@ -330,7 +330,8 @@ function begin({ camera, dt, world: physics, body, ready }: Frame) {
     const p = body.translation();
     if (Math.abs(p.x - hull.x) < 14 && Math.abs(p.z - hull.z) < 14) {
       fromShip({ x: p.x, y: p.y - FEET_M, z: p.z }, _d);
-      if (_d.y < 5 + DECK.quarter && landed(_d)) come(_d, body);
+      if (inNest(_d)) come({ x: _d.x, y: Math.max(_d.y, NEST.y), z: _d.z }, body);
+      else if (_d.y < 5 + DECK.quarter && landed(_d)) come(_d, body);
     }
     if (!ashore) joinHer(p, body);
     const near = besideHer(p) < REACH_M && p.y < hull.y + 9, now = performance.now();
@@ -405,6 +406,13 @@ function landed(p: Vec) {
   const falling = p.y <= lastY + 0.02;
   lastY = p.y;
   return falling && aboard(p, 0.8) && !aboard({ x: p.x, y: p.y - 0.75, z: p.z }, 0.8 - 0.25);
+}
+let overNest = -Infinity;
+/** Feet at `p` have come down into the crow's nest this frame. Whoever hangs by it on the hook's line has not. */
+function inNest(p: Vec) {
+  const was = overNest;
+  overNest = p.y;
+  return was >= NEST.y - 0.1 && was - p.y < 3 && p.y <= was + 0.02 && p.y < NEST.y + 0.15 && Math.hypot(p.x - MAST.x, p.z - MAST.z) < NEST.r && travelPose.mode !== 'hang' && travelPose.mode !== 'haul';
 }
 function come(p: Vec, body: Body) {
   if (riding()) dismount();

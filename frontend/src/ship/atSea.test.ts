@@ -5,7 +5,9 @@ import { GameMethods } from '../GameMethods';
 import { setActive, setIntent } from '../input/inputState.ts';
 import { buildSaveData } from '../game/saveSchema.ts';
 import { shipDoor } from './ship.ts';
-import { DECK } from './shipShape.ts';
+import { DECK, MAST } from './shipShape.ts';
+import { NEST } from './deck.ts';
+import { travelPose } from '../travel/travel.ts';
 import { buildsInWater } from './builds.ts';
 import { SEA_LEVEL } from '../world/oceanProfile.ts';
 import { dockSolids, planks } from '../sea/dock.ts';
@@ -112,6 +114,27 @@ it('turned about where she lies, and nowhere else, she is kept as she lies now',
   setIntent('moveL', false);
   for (let i = 0; i < 80; i++) frame();
   expect(kept(), 'and when she has come to rest').toBeLessThan(0.02);
+});
+
+it('whoever comes down in the crow\'s nest stands in it; hanging beside it on the hook\'s line they are not aboard', () => {
+  GameMethods.ship = shipDoor;
+  useGameStore.setState({ isAlive: true, resumeSpawn: null });
+  shipDoor.moor({ x: seaHere().x, z: seaHere().z, yaw: 0.7 });
+  const feet = new THREE.Vector3(), fall = (from: number, step: number) => {
+    shipDoor.leave();
+    for (let up = from; up > NEST.y - 1.2 && !shipDoor.aboard(); up -= step) {
+      shipDoor.onShip({ x: 0.5, y: up, z: MAST.z + 0.2 }, feet);
+      Object.assign(at, { x: feet.x, y: feet.y + 0.95, z: feet.z });
+      camera.position.set(at.x, at.y, at.z);
+      frame(0);
+    }
+    return shipDoor.aboard() && Math.round(shipDoor.deckPlace()!.y * 10) / 10;
+  };
+  expect([fall(NEST.y + 3, 0.1), fall(NEST.y + 3, 0.9)]).toEqual([NEST.y, NEST.y]);
+  travelPose.mode = 'hang';
+  expect(fall(NEST.y + 0.1, 0.02)).toBe(false);
+  travelPose.mode = null;
+  shipDoor.leave();
 });
 
 it('a wall that players built in the water stops her, a bridge over her sailors\' heads does not, and a bed they dug deeper lets her in', () => {
