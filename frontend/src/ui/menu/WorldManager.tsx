@@ -2,6 +2,7 @@ import React, { useCallback, useState, type ComponentProps } from 'react';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { useT, type Line } from '../../i18n/i18n.ts';
 import { mintWorldSeed } from '../../world/worldMint.ts';
+import { readPrologueEligible } from '../../game/prologueFlags.ts';
 import { buildSaveData, savePosition } from '../../game/saveSchema.ts';
 import { listWorlds, readWorld, writeWorld, renameWorld, unnamed, deleteWorld as deleteWorldSave, mintWorldId, type WorldEntry } from '../../game/worldSaves.ts';
 import { goToWorld, sessionStore } from '../../game/worldSwitch.ts';
@@ -77,6 +78,7 @@ export const WorldManager = ({ onClose, onBack, onPlay }: { onClose: () => void;
     // one's dragon, quests, chests and squad.
     const blob = buildSaveData(useGameStore.getInitialState(), { position: { x: 0, y: 18, z: 0 } });
     blob.game_state.worldSeed = mintWorldSeed(); // land nobody has seen (world/worldMint.ts)
+    blob.game_state.hearthLit = !readPrologueEligible(); // as startNewWorld: a refresh before Start loads this blob
     if (!writeWorld(id, { name, created_at: new Date().toISOString(), is_owner: true }, blob)) {
       deleteWorldSave(id);
       say(false, 'worlds.saveFailed');
