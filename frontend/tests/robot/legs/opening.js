@@ -45,8 +45,10 @@ export const firstFight = {
       await p.seconds(1);
     }
     if (S().crates.opened < 1) p.fail('the first fight ended with no crate opened');
+    const dug = S().worldBlocks.size;
     await p.play();
-    return { weapon: S().equipment.weapon, dug: S().worldBlocks.size };
+    if (S().worldBlocks.size > dug) p.fail('the press that went back to play dug the ground');
+    return { weapon: S().equipment.weapon, dug };
   },
 };
 

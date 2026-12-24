@@ -62,6 +62,8 @@ const REACH_M = 7.5, RUNS_M = 14;
 const THROW_M = 12;
 /** At arm's length a press is a blow; and so it is with one in plain sight this near. */
 const ARM_M = 3.4, NEAR_M = 7;
+/** And for so long after: the hand that felled the last one has often begun another. */
+const AFTER_S = 1.2;
 /** Faster ahead than this is a run: near a foe the hero goes no faster than 6.5. */
 const RUNS_MPS = 4.6;
 /** A press waits this long for its turn. */
@@ -545,7 +547,12 @@ export class PlayerFight {
   }
 
   /** A press is a blow now, wherever the ground is: a sword that dug at each step a monster was out of its reach made a pit where neither could strike the other. */
-  fights(): boolean { return this.ready && (this.faces(ARM_M) || this.throws() || this.meets()); }
+  fights(): boolean {
+    if (!this.ready) return false;
+    if (this.faces(ARM_M) || this.throws() || this.meets()) this.metAt = this.clock;
+    return this.clock - this.metAt < AFTER_S;
+  }
+  private metAt = -1e9;
 
   /** One who means harm is a few steps off, before the eye and in the open. Who looks down at their feet digs. */
   private meets(): boolean {
