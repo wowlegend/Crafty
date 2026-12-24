@@ -1,0 +1,5 @@
+yes  one press and a passkey keep a hero
+NO   page.waitForFunction: Timeout 30000ms exceeded.
+page: Failed to load resource: the server responded with a status of 426 (Upgrade Required)
+beside: Merry Otter Swift Badger Gentle Hare Lucky Owl Clever Robin
+it walked 4.3 m in the others' eyes
