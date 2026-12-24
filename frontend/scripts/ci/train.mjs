@@ -246,19 +246,25 @@ function send(on, sha) {
     setStatus(on, 'success', 'ci ok', `the same game as ${sha.slice(0, 10)}, which passed`);
     publish(on);
     log(`${on.slice(0, 10)} goes live`);
-    mirror(on);
+    mirror(on, log);
     return true;
   } catch (e) {
     log(`${on.slice(0, 10)} DID NOT GO LIVE: ${String(e.stderr || e.message).trim().split('\n').pop()}`);
     return false;
   }
 }
-/** With no car on the line, main goes live as it stands, when it is time: no landing is coming that would take it along.
- *  True when it went, or with `idle` when it is still to go: this script has nothing else to do and waits for it. */
+let looked = 0, later = false; // whether the second address still waited when the ledger was last read
+/** With no car on the line, main goes live as it stands, when it is time: no landing is coming that would take it along. Once Vercel
+ *  has it, the second address gets it too, when its hour is over. True when it went, or with `idle` when it is still to go: this
+ *  script has nothing else to do and waits for it. */
 function rest(idle = false) {
   const sha = git('rev-parse', 'origin/main');
   const now = due(sha);
-  if (!now && !(idle && books && owes(books.last, sha))) return false;
+  if (books && !owes(books.last, sha)) {
+    if (looked !== read) { looked = read; later = mirror(sha, log, { good: books.good }); }
+    return idle && later;
+  }
+  if (!now && !(idle && books)) return false;
   if (api(`repos/${REPO}/commits/${sha}/status`).statuses.find((s) => s.context === 'ci ok')?.state !== 'success') return false;
   if (!now) return true;
   git('checkout', '--quiet', '--force', '--detach', sha);
