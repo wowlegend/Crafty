@@ -1,0 +1,7 @@
+  ... title, 45 s: 559 steps, {"at":[0,53,0],"health":"170/170","alive":true,"level":1,"coins":0,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   title (21 s played in 47 s) {} {"steps":645}
+ok   first fight (35 s played in 24 s) {"weapon":"Mason's Maul","dug":0} {"steps":1067,"swings":27,"casts":8,"dodges":4,"roars":1,"jumps":4,"metres":157}
+  holds 265 MB and 557 MB on the card (557 at the most), with 49 models, before: 176.0 MB in 33 of 1024x1024 RGBA8; 106.7 MB in 20 of 1024x1024 SRGB8_ALPHA8; 54.5 MB in 1240 of buffers of under 1 MB; 42.7 MB in 2 of 2048x2048 RGBA8; 24.0 MB in 2 of 1536x1536 RGBA8; 23.7 MB in 18 of 512x512 RGBA8; 21.3 MB in 1 of 2048x2048 SRGB8_ALPHA8; 16.0 MB in 12 of 512x512 SRGB8_ALPHA8
+  ... long haul, 45 s: 3966 steps, {"at":[86.8,52.2,190.2],"health":"220/220","alive":true,"level":3,"coins":59,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+  holds 310 MB and 653 MB on the card (653 at the most), with 65 models, round 1, after the run: 197.3 MB in 37 of 1024x1024 RGBA8; 117.3 MB in 22 of 1024x1024 SRGB8_ALPHA8; 78.4 MB in 2154 of buffers of under 1 MB; 42.7 MB in 2 of 2048x2048 RGBA8; 36.0 MB in 27 of 512x512 SRGB8_ALPHA8; 35.7 MB in 27 of 512x512 RGBA8; 24.0 MB in 2 of 1536x1536 RGBA8; 21.3 MB in 1 of 2048x2048 SRGB8_ALPHA8
+  ... long haul, 90 s: 6779 steps, {"at":[101.3,45.7,-184.8],"health":"220/220","alive":true,"level":3,"coins":59,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
