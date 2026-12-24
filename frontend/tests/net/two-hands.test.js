@@ -30,9 +30,9 @@ beforeEach(() => {
 });
 afterEach(() => { sync.stop(); vi.useRealTimers(); });
 /** This player leads the world, with two friends beside them, or is a guest in it. */
-function session(host) {
+function session(host, more) {
   sync?.stop();
-  sync = createWorldSync({ host, send: (to, m) => sent.push({ to, ...m }), friends: () => (host ? [1, 3].map((id) => ({ id, ...c })) : []), mends: () => false, stands: () => ({}) });
+  sync = createWorldSync({ ...more, host, send: (to, m) => sent.push({ to, ...m }), friends: () => (host ? [1, 3].map((id) => ({ id, ...c })) : []), mends: () => false, stands: () => ({}) });
   if (!host) sync.as(() => ME);
 }
 
@@ -102,6 +102,20 @@ it('a chest is where its block is: none where a friend was first, theirs is left
   io.answer();
   await Promise.all(placed);
   expect([chests(), bag('dirt'), bag('chest')]).toEqual([[], 5, 1]);
+});
+
+it('what a player built in an open world is what stands as they set it, by their own hand', () => {
+  const { dirt, sand } = BLOCK_ID, at = (n) => `${c.x + n}_${c.y}_${c.z}`;
+  let built = 0;
+  session(false, { open: true, built: (n) => { built += n; } });
+  const set = (...cells) => S().setWorldBlocks(new Map([...S().worldBlocks, ...cells])), hears = (cells, x) => { built = 0; sync.on(0, { t: 'cells', c: cells, b: ME, x }); return built; };
+  set([at(0), dirt], [at(1), dirt], [at(2), dirt], [at(3), 0]);
+  expect(hears([[at(0), dirt], [at(1), dirt], [at(2), dirt], [at(3), 0]], [at(1)]), 'one of them another set first').toBe(2);
+  set([at(4), dirt], [at(5), dirt]);
+  expect(hears([[at(4), dirt], [at(5), sand]]), 'one was refused').toBe(1);
+  set([at(6), dirt]);
+  set([at(6), 0]);
+  expect(hears([[at(6), sand]]), 'refused, and struck again since').toBe(0);
 });
 
 describe('one block, struck by two', () => {
