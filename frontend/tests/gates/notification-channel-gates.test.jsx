@@ -121,8 +121,9 @@ describe('the notification channel', () => {
       expect(said).toEqual(['notice.questComplete']);
     });
 
-    it('that the game cannot save is told to whoever comes back to the tab, however late, and stays long enough to be read', () => {
+    it('that the game cannot save is told to whoever comes back to the tab, however late, before all else, and stays long enough to be read', () => {
       tab(false);
+      say('notice.questComplete', 'quest', { vars: { title: 'Hunter' }, each: true });
       say('save.failed', 'warning');
       seconds(200);
       expect(said).toEqual([]);

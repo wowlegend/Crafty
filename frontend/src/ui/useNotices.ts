@@ -8,7 +8,7 @@ import type { AddNotification, GameState, NoticeKind, NoticeOptions } from '../s
 import { settled } from '../game/road.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { hudModeNow, useHudMode } from './hudLayout.ts';
-import { WAIT_MS, admits, hushed, joined, joins, lifeOf, stillNews, toNotification, waits, type Notification } from './notifications.ts';
+import { WAIT_MS, admits, grave, hushed, joined, joins, lifeOf, stillNews, toNotification, waits, type Notification } from './notifications.ts';
 
 type Notice = ReturnType<typeof toNotification> & { id: number; timestamp: number };
 
@@ -80,7 +80,8 @@ export function useNotices() {
             const { runeBook, isDay } = useGameStore.getState(), now = Date.now();
             // A rune chosen in the meantime (the menu's page is open to anyone) is no longer one to choose.
             waiting.current = waiting.current.filter(({ args, at }) => (args[0] !== 'notice.rune' || runeBook.owed.length) && stillNews(toNotification(...args), now - at, isDay));
-            const i = waiting.current.findIndex(({ args }) => !tellLater(toNotification(...args)));
+            const first = (which: (n: Notification) => boolean) => waiting.current.findIndex(({ args }) => { const n = toNotification(...args); return which(n) && !tellLater(n); });
+            const worst = first(grave), i = worst < 0 ? first(() => true) : worst; // before a tip, for whoever closes the page now loses all of it
             if (i < 0) return false;
             addNotification(...waiting.current.splice(i, 1)[0]!.args);
             return true;

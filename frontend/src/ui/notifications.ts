@@ -21,7 +21,7 @@ export const TOAST_MS = 4000;
 export const LOOT_MS = 2600;
 /** That nothing is saved any more: two sentences, and all that is played from here on. */
 const GRAVE_MS = 12_000;
-const grave = (n: Pick<Notification, 'key'>) => n.key === 'save.failed';
+export const grave = (n: Pick<Notification, 'key'>) => n.key === 'save.failed';
 export const lifeOf = (n: Pick<Notification, 'type' | 'key'>) => (grave(n) ? GRAVE_MS : n.type === 'loot' ? LOOT_MS : TOAST_MS);
 
 /** PURE. The notice on screen that `n` joins instead of standing under it, or null: a loot line joins the loot line of its
