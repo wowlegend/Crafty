@@ -1,0 +1,73 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 880,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 21.054,
+   "real": 38.57670000000001,
+   "did": {
+    "steps": 638
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/full/title-phone.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Sunsplitter",
+    "dug": 0
+   },
+   "game": 30.855,
+   "real": 22.59890000000002,
+   "did": {
+    "steps": 935,
+    "swings": 29,
+    "casts": 6,
+    "dodges": 4,
+    "heavies": 1,
+    "roars": 1,
+    "jumps": 3,
+    "metres": 128
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/full/first-fight-phone.jpg"
+  },
+  {
+   "name": "death",
+   "ok": true,
+   "error": null,
+   "out": {
+    "fellAt": [
+     -11,
+     30
+    ],
+    "roseAt": [
+     2,
+     2
+    ],
+    "coinsLost": 0,
+    "mobs": 16
+   },
+   "game": 3.201,
+   "real": 1.8107000000000117,
+   "did": {
+    "steps": 97,
+    "falls": 1,
+    "metres": 3
+   },
+   "said": [
+    "114s fell: {\"at\":[-10.6,50.3,29.8],\"health\":\"0/255\",\"alive\":false,\"level\":3,\"coins\":53,\"day\":true,\"night\":0,\"story\":{\"index\":0},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/full/death-phone.jpg"
+  }
+ ],
+ "turned": []
+}
