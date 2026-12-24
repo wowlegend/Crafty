@@ -38,7 +38,7 @@ export function timber() {
   const round = normalize(x.mul(b.y).sub(y.mul(a.y)).mul(turn.sign())), along = normalize(y.mul(a.x).sub(x.mul(b.x)).mul(turn.sign())), s = relief.xy.mul(2).sub(1).mul(sawn.oneMinus());
   m.normalNode = normalize(normalView.add(round.mul(s.x)).add(along.mul(s.y)));
   m.roughnessNode = float(0.78);
-  m.emissiveNode = lightOf(m, mix(vec3(0.34, 0.25, 0.17).mul(photo), vec3(0.5, 0.36, 0.22).mul(photo.g.mul(0.4).add(0.6)), sawn).mul(dice.mul(0.3).add(0.85)), 0.12);
+  m.emissiveNode = lightOf(m, mix(vec3(0.52, 0.4, 0.28).mul(photo), vec3(0.82, 0.61, 0.39).mul(photo.g.mul(0.4).add(0.6)), sawn).mul(dice.mul(0.3).add(0.85)), 0.12);
   return opens(m); // round the hero, where it stands between them and the lens
 }
 

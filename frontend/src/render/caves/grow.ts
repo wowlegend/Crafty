@@ -71,7 +71,7 @@ export function growCave({ cave, gone, glows, fine }: Ask): Grown {
   };
 
   /** Dripstone about an upright line from `top` down to `low`: `wide(t)` its radius from its root 0 to its tip 1. */
-  const drip = (x: number, z: number, root: number, tip: number, wide: (t: number) => number, sides: number, rings: number, flutes: number, dice: number, meets = false) => {
+  const drip = (x: number, z: number, root: number, tip: number, wide: (t: number) => number, sides: number, rings: number, flutes: number, dice: number, meets = false, slope: ((k: number, t: number, wide: number) => number) | null = null) => {
     const lean = (dice * 13.7 % 1) * TAU, sway = Math.min(0.12, Math.abs(tip - root) * 0.045) * (dice * 5.1 % 1), axis = (t: number): Triple => [x + Math.cos(lean) * sway * Math.sin(t * 3), mix(root, tip, t), z + Math.sin(lean) * sway * Math.sin(t * 3)];
     const long = Math.abs(tip - root), lobes = 4 + Math.floor(dice * 97) % 5, at = (r: number) => (r / rings) ** 0.85;
     stone.loft(Array.from({ length: rings + 1 }, (_, r) => {
@@ -85,7 +85,7 @@ export function growCave({ cave, gone, glows, fine }: Ask): Grown {
           if (low > 0) return [px, mix(cy, Math.min(floorAt(cave, px, half, pz) - 0.1 + (1 - low) * 0.5, half), k2), pz];
           if (high > 0) return [px, mix(cy, Math.max((roofAt(px, half, pz)?.y ?? cy) + 0.1 - (1 - high) * 0.6, half), k2), pz];
         }
-        return [px, cy, pz];
+        return [px, slope ? cy + slope(k, t, q) : cy, pz];
       });
     }), paintOf(dice, (r) => at(r) * Math.abs(tip - root)), (r) => { const [cx, cy, cz] = axis(at(r)), end = r === rings ? Math.sign(root - tip) * 0.05 : 0; return [cx, cy + end, cz]; });
   };
@@ -94,14 +94,19 @@ export function growCave({ cave, gone, glows, fine }: Ask): Grown {
     const dice = roll(), top = roofAt(x, y, z);
     if (!top || !offVeins(cave, top, long > 0.5 ? 0.4 : -0.6)) return 0;
     const n = outOf(cave, top.x, top.y, top.z);
-    if (n.y > -0.45) return 0;
+    if (n.y > -0.5) return 0;
     const low = floorAt(cave, x, y, z), tight = insideOf(cave, x, low + 1.2, z) < 0.5, room = top.y - low - (tight ? 0.7 : HEAD_M);
     const l = Math.min(long, room);
     if (l < 0.1) return 0;
     if (!begin(into(top, n), x, z, stone)) return 0;
-    const w = l * (0.07 + dice * 0.05) + 0.022, sink = 0.12 + w * 0.7;
+    const w = l * (0.07 + dice * 0.05) + 0.022, sink = 0.14 + w * 1.5, sides = w < 0.045 ? 5 : w < 0.1 ? 7 : fine ? 12 : 9, far = w * 1.7;
     const wide = (t: number) => { const d = Math.max(0, t * (l + sink) - sink); return w * ((1 - t) ** 0.8 * 0.92 + 0.07 + 1.15 * Math.exp((-d * 3.2) / (w + 0.05)) * (1 - t)); };
-    drip(x, z, top.y + sink, top.y - l, wide, w < 0.045 ? 5 : w < 0.1 ? 7 : fine ? 12 : 9, l < 0.3 ? 4 : l < 0.9 ? 7 : fine ? 14 : 9, w > 0.09 ? 0.1 : 0.05, dice);
+    // Its root runs up and down the rock with it, however that leans, so that no edge of it stands out in the air.
+    const rise = Array.from({ length: sides }, (_, k) => {
+      const a = (k / sides) * TAU, px = x + Math.cos(a) * far, pz = z + Math.sin(a) * far, from = top.y - Math.max(0.25, far * 1.6), y1 = insideOf(cave, px, from, pz) > 0.05 ? rockAlong(cave, { x: px, y: from, z: pz }, { x: 0, y: 1, z: 0 }, far * 6)?.y : from;
+      return Math.min(far * 3, (y1 ?? top.y + far * 3) - top.y);
+    });
+    drip(x, z, top.y + sink, top.y - l, wide, sides, l < 0.3 ? 4 : l < 0.9 ? 7 : fine ? 14 : 9, w > 0.09 ? 0.1 : 0.05, dice, false, (k, t, q) => { const d = Math.max(0, t * (l + sink) - sink); return rise[k] * (q / far) * Math.exp(-d / (far * 1.1)); });
     return l;
   };
   /** What the drops have built up on the floor at a place. */
