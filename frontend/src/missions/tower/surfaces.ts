@@ -44,17 +44,17 @@ let around: THREE.DataTexture | null = null;
  *  and tall cool windows is painted once. */
 export function surroundings(): THREE.DataTexture {
   if (around) return around;
-  const w = 256, h = 128, data = new Uint8Array(w * h * 4);
+  const w = 256, h = 128, lit = new Float32Array(w * h * 4);
   const lights = [[30, 74, 9, 26, 255, 246, 224], [92, 78, 5, 30, 214, 232, 250], [128, 70, 8, 22, 255, 206, 140], [186, 76, 10, 28, 235, 246, 255], [232, 72, 5, 24, 255, 214, 150], [150, 112, 60, 8, 176, 196, 214]];
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const up = y / h, o = (y * w + x) * 4;
-    let r = 40 + 52 * up, g = 38 + 62 * up, b = 38 + 74 * up;
-    for (const [cx, cy, rx, ry, lr, lg, lb] of lights) {
-      const dx = Math.abs(((x - cx + w * 1.5) % w) - w / 2) / rx, dy = Math.abs(y - cy) / ry, k = clamp01(1.6 - 1.1 * Math.max(dx, dy, (dx + dy) * 0.62));
-      r += (lr - r) * k; g += (lg - g) * k; b += (lb - b) * k;
+  for (let i = 0; i < w * h; i++) { const up = Math.floor(i / w) / h, o = i * 4; lit[o] = 40 + 52 * up; lit[o + 1] = 38 + 62 * up; lit[o + 2] = 38 + 74 * up; lit[o + 3] = 255; }
+  for (const [cx, cy, rx, ry, ...colour] of lights) {
+    const far = 1.6 / 1.1; // past this many of its half widths a lamp adds nothing
+    for (let y = Math.max(0, Math.ceil(cy - ry * far)); y < Math.min(h, cy + ry * far); y++) for (let x = Math.ceil(cx - rx * far); x < cx + rx * far; x++) {
+      const dx = Math.abs(x - cx) / rx, dy = Math.abs(y - cy) / ry, k = clamp01(1.6 - 1.1 * Math.max(dx, dy, (dx + dy) * 0.62)), o = (y * w + ((x + w) % w)) * 4;
+      for (let i = 0; i < 3; i++) lit[o + i] += (colour[i] - lit[o + i]) * k;
     }
-    data[o] = r; data[o + 1] = g; data[o + 2] = b; data[o + 3] = 255;
   }
+  const data = Uint8Array.from(lit);
   const t = new THREE.DataTexture(data, w, h);
   t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace;
   t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true;

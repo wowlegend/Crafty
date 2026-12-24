@@ -3,7 +3,7 @@
 import type { BufferGeometry, Group, Material, Mesh, SkinnedMesh } from 'three';
 import { buildInside } from './inside.ts';
 import { buildOutside } from './outside.ts';
-import { buildBars, buildChest, buildDoor, buildGate, buildGlass, buildPlate, buildRails, buildRing, buildStone, buildThorns } from './parts.ts';
+import { buildBars, buildChest, buildDoor, buildGate, buildGlasses, buildPlate, buildRails, buildRing, buildStone, buildThorns } from './parts.ts';
 import { buildTortoise } from './tortoise.ts';
 import { CLAY, type ClayName } from './makers.ts';
 import type { Clay, Lumps } from './clay.ts';
@@ -18,8 +18,8 @@ const MAKERS = {
   outside: buildOutside,
   up: (made?: Record<string, Clay>) => buildInside('up', made),
   down: (): Group => buildInside('down', undefined, built.up),
-  great: () => buildGlass({ great: true }),
-  glasses: () => GLASSES.map(() => buildGlass()),
+  great: (made?: Parameters<typeof buildGlasses>[2]) => buildGlasses(1, true, made)[0],
+  glasses: (made?: Parameters<typeof buildGlasses>[2]) => buildGlasses(GLASSES.length, false, made),
   plate: buildPlate, thorns: buildThorns, library: bars('library'), works: bars('works'),
   stone: buildStone, rails: buildRails,
   gate: () => buildGate({ width: GATE.width, height: GATE.height }),
@@ -31,7 +31,7 @@ export type Models = { [K in keyof Makers]?: ReturnType<Makers[K]> };
 const NAMES = Object.keys(MAKERS) as (keyof Makers)[];
 
 /** The big ones, whose shapes a worker makes: which part each is for. */
-const BIG = { outside: 'outside', up: 'inside', thorns: 'thorns', tortoise: 'tortoise' } as const satisfies { [K in keyof Makers]?: ClayName };
+const BIG = { outside: 'outside', up: 'inside', great: 'great', glasses: 'glass', thorns: 'thorns', stone: 'stone', chest: 'chest', tortoise: 'tortoise' } as const satisfies { [K in keyof Makers]?: ClayName };
 
 const built: Models = {}, fired: Partial<Record<ClayName, Lumps>> = {};
 /** Some of the rooms are built, or asked for. */
