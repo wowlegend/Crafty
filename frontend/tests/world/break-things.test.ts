@@ -29,6 +29,7 @@ describe('a pick on what lies on the land', () => {
     breakThing(it, at, { post, play });
     expect(post, 'it stands until the last').not.toHaveBeenCalled();
     breakThing(it, at, { post, play });
+    breakThing(it, at, { post, play }); // before the worker's new chunk is here
     expect(play).toHaveBeenCalledTimes(3);
     expect(S().inventory.blocks.stone).toBe(had + 5);
     expect([...S().worldBlocks]).toEqual([['20_41_-4', 0]]);

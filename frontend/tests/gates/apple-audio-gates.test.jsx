@@ -174,6 +174,10 @@ describe.each(['iphone', 'ipad'])('the soundtrack on an %s', (device) => {
     await advance(1000);
     expect(playing(tracks), `no track is playing after Start: ${state(tracks)}`).toEqual(['day.mp3']);
     expect(ios.audible(day), `the day track plays but reaches the speakers at 0: ${state(tracks)}`).toBeGreaterThan(0);
+    // The other tracks are allowed to play from here on, and none of them was downloaded for it.
+    const others = tracks.filter((el) => el !== day);
+    expect(others.flatMap((el) => el.asked).filter((src) => !src.startsWith('data:'))).toEqual([]);
+    expect(others.every((el) => /\.(mp3|ogg)$/.test(el.src)), state(tracks)).toBe(true);
   });
 });
 

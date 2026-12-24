@@ -3,6 +3,7 @@ import React from 'react';
 import { useGameStore } from '../store/useGameStore';
 import { PetScene } from '../pets/PetScene.tsx';
 import { GameMethods } from '../GameMethods';
+import { Later } from '../utils/late.ts';
 import { SunFlash } from './SunFlash.tsx';
 import { CallStones } from './CallStones.tsx';
 import { Shot } from './ShotView.tsx';
@@ -31,13 +32,13 @@ export function MissionScene() {
       })}
       {MISSIONS.map((m) => {
         const far = missionRuns()[m.id]?.site();
-        return m.Far && far ? <group name={`mission-${m.id}`} key={`${m.id}:${far.x}:${far.z}`}><m.Far run={runOf(m.id)} /></group> : null;
+        return m.Far && far ? <group name={`mission-${m.id}`} key={`${m.id}:${far.x}:${far.z}`}><Later><m.Far run={runOf(m.id)} /></Later></group> : null;
       })}
       <PetScene />
       <Shot />
-      {GameMethods.mission?.mend && <Seals mend={GameMethods.mission.mend} />}
-      {GameMethods.mission?.ring && <HomeRingScene ring={GameMethods.mission.ring} />}
-      {GameMethods.mission?.secrets && <SecretsScene secrets={GameMethods.mission.secrets} />}
+      {GameMethods.mission?.mend && <Later><Seals mend={GameMethods.mission.mend} /></Later>}
+      {GameMethods.mission?.ring && <Later><HomeRingScene ring={GameMethods.mission.ring} /></Later>}
+      {GameMethods.mission?.secrets && <Later><SecretsScene secrets={GameMethods.mission.secrets} /></Later>}
       {won && GameMethods.mission?.stones && <CallStones stones={GameMethods.mission.stones} />}
       {sun && GameMethods.mission?.flashFx && <SunFlash fx={GameMethods.mission.flashFx} />}
     </>
