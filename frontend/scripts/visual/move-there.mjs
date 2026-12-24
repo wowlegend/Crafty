@@ -34,10 +34,13 @@ async function open(name, say) {
   if (['chrome', 'firefox', 'webkit'].includes(name)) { // webkit: Safari's own engine, as an iPhone shows it, on a machine that is no Mac
     const by = await import('@playwright/test'), { softCard, takeSoftCard } = await import('../../tests/_support/softCard.js');
     const soft = process.platform === 'linux' && name === 'chrome' ? softCard() : null, engine = { chrome: by.chromium, firefox: by.firefox, webkit: by.webkit }[name];
-    const browser = await engine.launch(soft ?? { headless: process.platform === 'linux' }), page = await (await browser.newContext(name === 'webkit' ? by.devices['iPhone 15 Pro Max'] : { viewport: { width: 1200, height: 760 } })).newPage();
-    if (soft) await page.addInitScript(takeSoftCard);
+    const browser = await engine.launch(soft ?? { headless: process.platform === 'linux' }), context = await browser.newContext(name === 'webkit' ? by.devices['iPhone 15 Pro Max'] : { viewport: { width: 1200, height: 760 } });
+    if (soft) await context.addInitScript(takeSoftCard);
+    let page = await context.newPage();
     page.on('pageerror', (e) => say(`the page threw: ${reason(e)}`));
     return {
+      /** Away from a game that is played: a machine with no card takes minutes over the frames it has begun. */
+      again: async () => { const was = page; page = await context.newPage(); await was.close(); },
       system: `${name} ${browser.version()}`, to: (url) => page.goto(url, { waitUntil: 'commit' }).catch((e) => { if (!/interrupted|aborted/i.test(e.message)) throw e; }),
       js: (script, args = []) => page.evaluate(([s, a]) => new Function(...a.map((_, i) => `a${i}`), s.replaceAll(/arguments\[(\d)\]/g, 'a$1'))(...a), [script, args]),
       picture: (file) => page.screenshot({ path: file, timeout: 60_000 }), press: (selector) => page.click(selector, { timeout: 60_000 }), close: () => browser.close(),
@@ -74,6 +77,7 @@ async function move(name) {
       const first = await b.js('const w = JSON.parse(localStorage.getItem("crafty_world_saves"))[0]; return [w.id, w.saved_at]');
       await b.press('[data-testid="title-continue"]');
       await until(`JSON.parse(localStorage.getItem('crafty_world_saves')).some((w) => w.id === '${first[0]}' && w.saved_at !== '${first[1]}')`, 'save of the world played there', 150).then(() => say('played there, and saved'), (e) => say(`not played there: ${reason(e)}`));
+      await b.again?.();
     }
     const before = await kept(OLD), count = Object.keys(byAge(before)).length;
     writeFileSync(join(OUT, `${name}-before.json`), JSON.stringify(before));
@@ -87,8 +91,9 @@ async function move(name) {
       await b.press('[data-testid="title-continue"]');
       await until(`!!document.querySelector('.hud, [data-touch-layer], [data-testid="resume-button"]')`, 'world to go on in', 200);
       await delay(6000);
-      await shoot('2-plays');
+      if (!b.again || process.platform !== 'linux') await shoot('2-plays');
       say('the world goes on there');
+      await b.again?.();
     }
     /** The keys of `a` whose value `z` does not hold whole. */
     const same = (a, z) => Object.keys(a).filter((k) => { try { const was = JSON.parse(a[k]); return Array.isArray(was) || typeof was !== 'object' ? a[k] !== z[k] : !isDeepStrictEqual(was, Object.fromEntries(Object.keys(was).map((f) => [f, JSON.parse(z[k])[f]]))); } catch { return a[k] !== z[k]; } });
