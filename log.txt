@@ -1,0 +1,11 @@
+ok   title (6 s played in 12 s) {} {"steps":170,"films":1}
+ok   first fight (30 s played in 12 s) {"weapon":"Bramble Blade","dug":0} {"steps":917,"swings":15,"casts":8,"dodges":4,"roars":1,"jumps":1,"metres":194}
+ok   first errand (66 s played in 1 s) {"level":3,"coins":63,"at":"7","left":16} {"steps":179,"metres":35}
+       113s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (8 s played in 2 s) {"stone":15,"bought":"goods:chest","weapon":"Bramble Blade"} {"steps":241,"metres":39}
+ok   works (25 s played in 4 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":3,"broken":3} {"steps":760,"jumps":1,"metres":41}
+ok   watchtower (11 s played in 2 s) {"metres":31,"steps":61,"health":225} {"steps":336,"jumps":1,"metres":80}
+ok   powers (1324 s played in 14 s) {"casts":2,"lit":1,"blows":0,"grown":2,"greats":0,"burst":2,"felled":1} {"steps":3772,"casts":2,"jumps":2,"metres":67}
+       1517s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (touch, dice 1): 7 of 7 legs, 25 min of play in 0.8 min
