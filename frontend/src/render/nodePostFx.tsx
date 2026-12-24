@@ -8,7 +8,7 @@ import type { Float, Vec2, Vec3, Vec4 } from '../types/nodes.ts';
 import {
   Fn, Loop, uniform, vec2, vec3, vec4, float, int, uv, distance, smoothstep, min, mix, clamp, pow, step, select, nodeObject,
   toneMappingExposure, renderOutput, mrt, output as colourOutput, velocity, diffuseColor, normalViewGeometry, packNormalToRGB,
-  unpackRGBToNormal, sample, rtt,
+  unpackRGBToNormal, sample, rtt, texture,
 } from 'three/tsl';
 import GaussianBlurNode from 'three/examples/jsm/tsl/display/GaussianBlurNode.js';
 import { smaa } from 'three/examples/jsm/tsl/display/SMAANode.js';
@@ -34,6 +34,7 @@ import { handOver } from './behindNodes.ts';
 import { registerTestHook } from '../devtest/testBridge.ts';
 import { crisp } from './crisp.ts';
 import { GlowNode } from './glow.ts';
+import { lean, scattered } from './leanColour.ts';
 
 // The post chain for three's WebGPURenderer (`?renderer=webgpu`; docs/superpowers/plans/
 // 2026-12-01-webgpu-renderer-plan.md, step 3). GameScene's PostFX is pmndrs postprocessing, which is WebGL only; this is
@@ -328,11 +329,11 @@ export function buildSunShafts(world: WorldAndHandsPassNode, sun: THREE.Mesh, ca
   };
   const sunPass = new SunPassNode(sun, camera, u.on);
   const shown = sunPass.getTextureNode('output').rgb.mul(step(sunPass.getTextureNode('depth').r, world.getTextureNode('depth').r));
-  const light = new GatedRTT(nodeObject(vec4(shown, 1)), null, null, { resolutionScale: SHAFT_SCALE });
+  const light = new GatedRTT(nodeObject(vec4(shown, 1)), null, null, { resolutionScale: SHAFT_SCALE, depthBuffer: false });
   light.gate = u.on;
   const blur = new GatedBlur(light, null, SHAFT_BLUR_SIGMA, { resolutionScale: 1 });
   blur.gate = u.on;
-  const rays = new GatedRTT(nodeObject(sunShaftsNode(blur.getTextureNode(), u.sunUv, u.samples)), null, null, { resolutionScale: SHAFT_SCALE });
+  const rays = new GatedRTT(nodeObject(sunShaftsNode(blur.getTextureNode(), u.sunUv, u.samples)), null, null, { resolutionScale: SHAFT_SCALE, depthBuffer: false });
   rays.gate = u.on;
   return { sunPass, light, blur, rays, uniforms: u };
 }
@@ -407,10 +408,12 @@ export function buildNodePostChain(
     const surface = world.getTextureNode('diffuseColor');
     const open = mix(float(1), pow(pass.getAONode().r, u.occlusion), surface.a);
     const lit = beauty.rgb.mul(open).add(surface.rgb.mul(pass.getGINode().rgb).mul(u.bounce));
-    beauty = vec4(select(on.greaterThan(0), lit, beauty.rgb), beauty.a);
+    beauty = vec4(select(on.greaterThan(0), lit, beauty.rgb), 1);
     // TAAU jitters the camera by a pixel of its input's render target, so the ambient-lit frame gets a target of its
     // own, scaled with the world pass (applyRenderScale), where convertToTexture's would follow the canvas.
-    ambient = { pass, on, frame: beauty, input: rtt(beauty, null, null, { type: THREE.HalfFloatType }) };
+    ambient = { pass, on, frame: beauty, input: rtt(vec4(scattered(beauty.rgb), 1), null, null, { depthBuffer: false }) };
+    lean(ambient.input.value); // nothing is blended into this one, as smoke and spells are into the world's
+    beauty = texture(ambient.input.value) as Node as Vec4; // drawn by the time anything below reads it: TAAU asks for it
   }
   let resolved = null;
   let frame = beauty, clear: Vec3 = beauty.rgb;
@@ -515,6 +518,13 @@ export function NodePostFX({ sunMesh = null, withGodRays = false, withAmbient = 
   return <NodePostChain key={`${sun ? sun.uuid : 'no-shafts'}${withAmbient ? '-ambient' : ''}`} sun={sun} withAmbient={withAmbient} budgetDpr={budgetDpr} />;
 }
 
+/** What the first picture waits for, by name: the land and what is over and under it, and the player's hands. All else joins in the frames after
+ *  it. Asked for with the rest, on a cold card these stood in line behind the grass and every lantern: twice the wait. */
+const FIRST = new Set(['sky', 'sunlight', 'land', 'water', 'far-land', 'far-land-edge', 'far-trees', 'forest', 'viewmodel']);
+function comesFirst(object: object) {
+  for (let o: THREE.Object3D | null = object as THREE.Object3D; o; o = o.parent) if (FIRST.has(o.name)) return true;
+  return false;
+}
 /** Milliseconds a frame behind the title may build for, and how often one is drawn all the same. */
 const WARM_MS = 10, UNSEEN_MS = 500;
 /** Frames after the land stands before what is seen from there is asked for: the player is put on it, and the camera follows. */
@@ -538,7 +548,7 @@ function warm(chain: StagedChain, gl: WebGPURenderer) {
   const { stage, built, pipeline } = chain;
   if (chain.gone || !stage || !built) return;
   let quads = quadMaterials(chain);
-  stage.warm(WARM_MS, { has: (m) => quads.has(m) || (quads = quadMaterials(chain)).has(m) });
+  stage.warm(WARM_MS, { has: (m) => quads.has(m) || (quads = quadMaterials(chain)).has(m) }, useGameStore.getState().worldDrawn ? undefined : comesFirst);
   pipeline.render();
   chain.warmed = true;
   const left = stage.waiting().size > 0;

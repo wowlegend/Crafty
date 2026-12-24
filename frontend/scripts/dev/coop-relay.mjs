@@ -34,6 +34,7 @@ async function met() {
   await ask('close', { code, secret });
 
   let tries = 0;
+  const began = Date.now();
   const { Agent } = SITE.startsWith('https') ? https : http;
   const agent = new Agent({ proxyEnv: process.env });
   globalThis.location = { origin: SITE };
@@ -43,11 +44,10 @@ async function met() {
       tries += 1;
       this.on('unexpected-response', (_, res) => { console.log('refused:', res.statusCode, res.headers['x-vercel-error'] ?? ''); this.terminate(); });
       this.on('error', (err) => console.log('socket:', err.message));
-      this.on('close', (why) => console.log('closed:', why));
+      this.on('close', (why, because) => console.log(`${Math.round((Date.now() - began) / 1000)} s, a socket closed:`, why, String(because)));
     }
   };
   const { relayLink } = await import('../../src/net/relay.ts');
-  const began = Date.now();
   const sides = ['host', 'friend'].map((side) => ({ link: relayLink(code, ticket.id, side), words: [], states: 0, over: false }));
   for (const s of sides) Object.assign(s.link, { onMessage: (m) => { s.words.push(m.n); }, onFast: () => { s.states += 1; }, onClose: () => { s.over = true; } });
   const up = await Promise.race([Promise.all(sides.map((s) => s.link.open)).then(() => true), sleep(40_000).then(() => false)]);
@@ -64,8 +64,9 @@ async function met() {
   await sleep(2000);
   const lost = sides.map((s) => n - s.words.filter((w, i) => w === i).length);
   console.log(`TALKED: ${n} words each way, ${lost.join(' and ')} lost or out of order; ${sides.map((s) => s.states).join(' and ')} states; ${Math.round(sides[0].link.rtt)} ms there and back; ${tries} sockets in all.`);
-  for (const { link } of sides) link.close();
-  return !lost.some(Boolean);
+  const cut = sides.some((s) => s.over);
+  if (cut) console.log('CUT SHORT: the link ended by itself.');
+  return !cut && !lost.some(Boolean);
 }
 
 /** In each page: no straight link finds a way. */

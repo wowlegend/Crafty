@@ -257,7 +257,7 @@ describe('the HTTP face', () => {
 describe('the relay\'s day', () => {
   /** Rooms with nothing between: what api/_coop/relay.js asks. */
   const at = (store) => createRooms({ store });
-  const ask = async (rooms, n = 1) => (await run(Promise.all(Array.from({ length: n }, () => rooms.takeShare())))).filter(Boolean).length;
+  const ask = async (rooms, n = 1) => (await run(Promise.all(Array.from({ length: n }, () => rooms.takeShare())))).filter((said) => said === 'taken').length;
 
   it('has so many shares and no more, on every server, to all who ask at once, and as many again the next day', async () => {
     const store = laggingStore();

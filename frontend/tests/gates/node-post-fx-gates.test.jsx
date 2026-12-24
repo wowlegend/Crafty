@@ -269,6 +269,8 @@ describe('the ambient pass', () => {
 
   it('reads the world\'s albedo and packed normal at eight bits a channel, and its own depth', () => {
     expect([world.getTexture('diffuseColor').type, world.getTexture('normal').type]).toEqual([W.UnsignedByteType, W.UnsignedByteType]);
+    // what smoke and spells are blended into keeps its precision
+    expect([world.getTexture('output').type, world.getTexture('output').internalFormat]).toEqual([W.HalfFloatType, null]);
     expect(ambient.pass).toBeInstanceOf(AmbientLightNode);
     expect(ambient.pass.resolutionScale).toBe(AMBIENT_SCALE);
     expect(AMBIENT_SCALE).toBeLessThan(1);
