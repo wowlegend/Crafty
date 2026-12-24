@@ -1,0 +1,25 @@
+ok   title (1 s played in 6 s) {} {"steps":16}
+ok   death (3 s played in 11 s) {"fellAt":[273,-115],"roseAt":[44,-77],"coinsLost":0,"mobs":5} {"steps":102,"falls":1,"metres":5}
+       8s fell: {"at":[272.5,94.9,-114.5],"health":"0/325","alive":false,"level":7,"coins":1470,"day":true,"night":3,"story":{"index":3},"missionHere":"mirror","goal":"mission.mirror.go.climb","local":[-3.5,8,-4.5],"record":{"turns":{"a":2,"b":0,"c":1,"d":2},"heard":false,"seen":false,"first":false,"hand":false,"power":false,"court":false,"keeper":false,"done":false},"foes":[],"panel":[]}
+ok   shrine (50 s played in 21 s) {"metres":28,"level":7} {"steps":1514,"swings":8,"casts":5,"dodges":1,"metres":85}
+  ... bell, 45 s: 4944 steps, {"at":[152.5,41,57.8],"health":"325/325","alive":true,"level":7,"coins":1486,"day":true,"night":3,"story":{"index":3},"missionHere":"bell","goal":"mission.bell.go.toll","local":[0.8,10.1,-13.5],"record":{"tide":2,"heard":true,"seen":true,"low":true,"power":true,"tolled":false,"warden":false,"done":false},"foes":[],"panel":[]}
+ok   bell (1326 s played in 63 s) {"walked":182,"level":8,"picks":3,"falls":1} {"steps":3822,"swings":2,"casts":2,"jumps":10,"films":4,"metres":439}
+       95s walked 182 m to the bell
+       1333s put away for 20 minutes in the Sunken Bell, and all stood as it was left
+ok   mirror (66 s played in 39 s) {"walked":169,"level":8,"falls":1} {"steps":1990,"swings":6,"casts":4,"dodges":1,"jumps":2,"films":7,"metres":342}
+       1434s walked 169 m to the mirror
+  ... pup, 45 s: 10544 steps, {"at":[276.9,50.9,-22.5],"health":"243/365","alive":true,"level":9,"coins":1950,"day":false,"night":4,"story":{"index":3},"missionHere":"mirror","goal":null,"local":[88.5,-36,-8.9],"record":{"turns":{"a":1,"b":3,"c":3,"d":1},"heard":false,"seen":true,"first":true,"hand":true,"power":true,"court":true,"keeper":true,"done":true},"foes":["emberhusk 1.6 m","zombie 2.7 m","emberhusk 4.9 m","zombie 7.2 m"],"panel":[]}
+  ... pup, 90 s: 12921 steps, {"at":[56.4,50,453.1],"health":"358/365","alive":true,"level":9,"coins":2074,"day":true,"night":4,"story":{"index":3},"missionHere":"pup","goal":"mission.pup.go.wind","record":{"heard":true,"seen":true,"found":false,"pack":false,"pet":false,"done":false,"way":4,"calm":0},"foes":[],"panel":[]}
+ok   pup (201 s played in 125 s) {"metres":513,"rode":456,"rodeFor":28} {"steps":6085,"swings":147,"casts":22,"dodges":22,"heavies":4,"roars":2,"jumps":8,"films":5,"metres":1614}
+  ... tower, 45 s: 17890 steps, {"at":[-157.2,79.9,393.4],"health":"385/385","alive":true,"level":10,"coins":2290,"day":true,"night":4,"story":{"index":3},"missionHere":"tower","goal":"mission.tower.go.stone","local":[-3.8,21,-5.4],"record":{"heard":true,"seen":true,"turned":true,"library":true,"works":false,"hall":false,"keeper":false,"done":false,"stone":{"ix":4,"iz":0},"turns":4,"from":"down"},"foes":[],"panel":[]}
+ok   tower (145 s played in 74 s) {"walked":400,"level":10,"falls":1} {"steps":4398,"swings":4,"casts":4,"dodges":1,"roars":1,"jumps":10,"films":9,"metres":730}
+       1754s walked 400 m to the tower
+  ... dragon, 45 s: 22495 steps, {"at":[498.5,58.1,651.3],"health":"385/385","alive":true,"level":10,"coins":2626,"day":true,"night":4,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+  ... dragon, 90 s: 25009 steps, {"at":[238.3,28.8,433.6],"health":"385/385","alive":true,"level":10,"coins":2675,"day":false,"night":5,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   dragon (231 s played in 119 s) {"tries":2,"level":10,"weapon":"Iron Sword"} {"steps":7009,"swings":102,"casts":17,"dodges":23,"heavies":2,"roars":2,"jumps":17,"falls":1,"films":1,"metres":2071}
+       1903s a blow dug the ground, at a duskhound 2.1 m off, -1.2 m up, with 67 left
+       2011s fell: {"at":[728.5,47.4,726.7],"health":"0/385","alive":false,"level":10,"coins":2675,"day":false,"night":5,"story":{"index":3},"missionHere":null,"foes":["dragon 1.4 m","emberhusk 2.5 m","moss_brute 3.8 m","moss_brute 4.8 m"],"panel":[]}
+       2093s a blow dug the ground, at a undefined 1.7 m off, -0.3 m up, with 35 left
+ok   save and reload (20 s played in 18 s) {"moved":0} {}
+
+robot (touch, dice 1003): 9 of 9 legs, 34 min of play in 7.9 min
