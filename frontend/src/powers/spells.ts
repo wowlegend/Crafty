@@ -12,11 +12,13 @@ import { useGameStore } from '../store/useGameStore.jsx';
 import { mobsQuery } from '../ecs/world.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { floorUnderPoint } from '../game/mobFloor.ts';
+import { BASE_CAPSULE, BEAST_FORMS } from '../game/beasts.ts';
 import { slideMob } from '../game/mobSlide.ts';
 import { notifyDenied } from '../store/denyToast.js';
 import { bodyRadius } from '../game/mobSlide.ts';
 import { canPlayerDamage } from '../combat/targeting.ts';
 import { feetUnderEye } from '../combat/blowPath.ts';
+import { BOSS_BODY_RADIUS, bossCombat, type BossCombat } from '../game/bossCombat.ts';
 import { freezeSea } from '../arms/iceWalk.ts';
 import { deeds } from '../game/playerDeeds.ts';
 import { me } from '../net/players.ts';
@@ -41,8 +43,10 @@ export const COST: Readonly<Record<Cast, { quick: number; great: number }>> = Ob
 });
 /** An awakened Heart casts for nothing. */
 const pay = (n: number) => woken() || !!S().useMana?.(n);
+/** Whom a rune's great spell falls on: a monster, or the nearest of the dragon. */
+export interface Quarry { position: Point }
 /** What the runes make of a spell (moments.ts, which builds on this and so hands itself in). */
-export const hooks: { thrown(el: Cast): boolean; arrived(el: Cast): void; replaces(el: Cast): boolean; sent(el: Cast, on: Mob | null): void; planted(e: Mob, el: Cast, n: number): void } = { thrown: () => false, arrived: () => {}, replaces: () => false, sent: () => {}, planted: () => {} };
+export const hooks: { thrown(el: Cast): boolean; arrived(el: Cast): void; replaces(el: Cast, somebody: boolean): boolean; sent(el: Cast, on: Quarry | null): void; planted(e: Mob | BossCombat, el: Cast, n: number): void } = { thrown: () => false, arrived: () => {}, replaces: () => false, sent: () => {}, planted: () => {} };
 /** Between two quick spells, and how long a press is held before it means the great one. */
 const PACE_MS = 330;
 export const HOLD_MS = 240;
@@ -51,10 +55,15 @@ const _a = new THREE.Vector3(), _b = new THREE.Vector3();
 const S = () => useGameStore.getState();
 export const playerBody = () => S().playerRigidBodyRef?.current ?? null;
 export const floorAt = (x: number, z: number, y: number) => { const s = S(); const g = floorUnderPoint(s.getMobFloor, s.getMobGroundLevel, x, z, y); return Number.isFinite(g) ? (g as number) : null; };
+/** How high over the ground the middle of the player's body is as it stands: a beast's is its own. */
+export const stands = () => { const { activeBeastForm } = S(), c = activeBeastForm ? BEAST_FORMS[activeBeastForm] : BASE_CAPSULE; return c.halfHeight + c.radius + 0.05; };
 const chest = (e: Mob): Point => middle(e, heightOf(e));
+const spot = (on: Mob | Point): Point => ('position' in on ? chest(on) : on);
 
 /** Whether a wall leaves the player's eye a way to it. */
 const inSight = (e: Mob) => opens(eye.at, e, feetUnderEye(eye.at.y));
+/** Of what a quick spell is worth on a monster, what it is on the dragon, which gives it more to meet: about one blow, whichever it is. */
+const ON_DRAGON = 1.3;
 /** The hostile body nearest the middle of the view within `far` metres and `wide` radians, and behind no wall, or null. */
 export function aimed(far: number, wide: number): Mob | null {
   let best: Mob | null = null, score = wide;
@@ -69,6 +78,17 @@ export function aimed(far: number, wide: number): Mob | null {
   }
   return best;
 }
+/** The part of the dragon that is nearest the middle of the view, by the same measure. */
+function dragonAimed(far: number, wide: number): Quarry | null {
+  if (!bossCombat.active || !(bossCombat.health > 0)) return null;
+  let best: Quarry | null = null, score = wide;
+  for (const p of bossCombat.hitPoints) {
+    const d = _a.set(p.x - eye.at.x, p.y - eye.at.y, p.z - eye.at.z).length(), off = _a.angleTo(eye.dir) - Math.atan(BOSS_BODY_RADIUS / d);
+    if (d <= far + BOSS_BODY_RADIUS && off < score) { score = off; best = { position: { ...p } }; }
+  }
+  return best;
+}
+const quarry = () => aimed(24, 0.45) ?? dragonAimed(24, 0.45);
 /** Where the view meets the ground or a wall, or `far` metres on. */
 function looksAt(far: number): Point {
   const hit = GameMethods.castWorldRay?.(eye.at, eye.dir, far);
@@ -103,19 +123,19 @@ const fly = (f: Partial<Flight> & Pick<Flight, 'kind' | 'el' | 'vx' | 'vy' | 'vz
 };
 
 /**
- * The quick spells. `k` is how strong this one is, `on` whom it is for (else who is in view), `from` where it leaves from
+ * The quick spells. `k` is how strong this one is, `on` whom or what it is for (else who is in view), `from` where it leaves from
  * (else the hand): the runes throw them too.
  */
-export const QUICK: Record<Cast, (k?: number, on?: Mob | null, from?: Point) => void> = {
+export const QUICK: Record<Cast, (k?: number, on?: Mob | Point | null, from?: Point) => void> = {
   fire(k = 1, on = null, from = eye.hand) {
-    const e = on ?? aimed(34, 0.07), to = e ? chest(e) : looksAt(34), size = 0.6 + 0.4 * k;
+    const e = on ?? aimed(34, 0.07), to = e ? spot(e) : looksAt(34), size = 0.6 + 0.4 * k;
     from = sendsFrom(from, to);
     _a.set(to.x - from.x, to.y - from.y, to.z - from.z).normalize().multiplyScalar(30);
     fly({ kind: 'ball', el: 'fire', vx: _a.x, vy: _a.y + 0.6, vz: _a.z, life: 1700, r: 0.55, worth: k, size }, from);
     sound('ignite', from, 1.1, 20);
   },
   frost(k = 1, on = null, from = eye.hand) {
-    const e = on ?? aimed(40, 0.05), to = e ? chest(e) : looksAt(40);
+    const e = on ?? aimed(40, 0.05), to = e ? spot(e) : looksAt(40);
     from = sendsFrom(from, to);
     _a.set(to.x - from.x, to.y - from.y, to.z - from.z).normalize().multiplyScalar(52);
     fly({ kind: 'spear', el: 'frost', vx: _a.x, vy: _a.y, vz: _a.z, life: 850, r: 0.75, worth: k, size: 0.6 + 0.4 * k }, from);
@@ -123,8 +143,8 @@ export const QUICK: Record<Cast, (k?: number, on?: Mob | null, from?: Point) => 
     sound('freeze', from, 2, 14);
   },
   storm(k = 1, on = null, from = eye.hand) {
-    let e = on ?? aimed(28, 0.13);
-    const blow = world.blow('player') * QUICK_SHARE.storm * k, to = e ? chest(e) : { ...looksAt(26) }, way = _a.set(to.x - from.x, to.y - from.y, to.z - from.z), far = way.length();
+    let e = on && !('position' in on) ? null : on ?? aimed(28, 0.13);
+    const blow = world.blow('player') * QUICK_SHARE.storm * k, to = e ? chest(e) : { ...(on as Point | null) ?? looksAt(26) }, way = _a.set(to.x - from.x, to.y - from.y, to.z - from.z), far = way.length();
     // It ends at the first thing on its way: a mission's own, the dragon, or one it was not sent at, a crust or an ox.
     let rang = false;
     const end = along(from, way.normalize(), far, (p) => {
@@ -136,7 +156,7 @@ export const QUICK: Record<Cast, (k?: number, on?: Mob | null, from?: Point) => 
     show('bolt', 'storm', { ...from }, 260, 0.75 + 0.4 * k, to);
     sound('zap', from, 0.8, 30);
     meetsRival(from, to, 1.2);
-    if (!rang && woundDragon(to, 2.2, blow, 'storm')) return;
+    if (!rang && woundDragon(to, 2.2, blow * ON_DRAGON, 'storm')) return;
     show('burst', 'storm', to, 260, 0.9);
     if (!e || rang) return;
     world.hurt(e, blow, { el: 'storm', by: 'player', force: 2, stagger: 260 });
@@ -149,7 +169,7 @@ export const QUICK: Record<Cast, (k?: number, on?: Mob | null, from?: Point) => 
     }
   },
   void(k = 1, on = null, from = eye.hand) {
-    if (on) { const c = chest(on); _a.set(c.x - from.x, c.y - from.y, c.z - from.z).normalize(); } else _a.copy(eye.dir);
+    if (on) { const c = spot(on); _a.set(c.x - from.x, c.y - from.y, c.z - from.z).normalize(); } else _a.copy(eye.dir);
     fly({ kind: 'star', el: 'void', vx: _a.x * 11, vy: _a.y * 11, vz: _a.z * 11, life: 1500, r: 2 + 3 * k, worth: k, size: 0.6 + 0.4 * k }, from);
     sound('rune', from, 0.7, 24);
   },
@@ -180,7 +200,7 @@ function stream() {
     slideMob(e, eye.dir.x, eye.dir.z, 0.1, now);
   }
   if (now - seared >= STREAM.rivalMs && net.swing?.(eye.at, eye.dir, STREAM.m, STREAM.arc, 'spell')) seared = now;
-  woundDragon(_b.copy(eye.dir).multiplyScalar(5).add(eye.at), 4.5, world.blow('player') * STREAM.worth, 'fire');
+  woundDragon(_b.copy(eye.dir).multiplyScalar(5).add(eye.at), 4.5, world.blow('player') * STREAM.worth, 'fire', true);
   // It licks the ground where it falls, and a mission's own thing in it takes it as a blow, though not at every breath.
   const hit = GameMethods.castWorldRay?.(eye.at, eye.dir, STREAM.m);
   if (now >= rangAt && along(eye.hand, eye.dir, hit?.toi ?? STREAM.m, rings) !== null) rangAt = now + 600;
@@ -197,7 +217,7 @@ function ridge() {
   const dx = eye.dir.x / flat, dz = eye.dir.z / flat, b = playerBody()?.translation();
   if (!b) return;
   const seen = new Set<Mob>();
-  let y = b.y - 0.9, rang = false, met = false;
+  let y = b.y - 0.9, rang = false, met = false, dragon = false;
   sound('freeze', b, 0.8, 40);
   S().triggerCameraShake?.(1.1);
   for (let m = 1.8, i = 0; m <= RIDGE.m; m += RIDGE.everyM, i++) {
@@ -228,7 +248,7 @@ function ridge() {
         lightUp(e, 'frost', 'player', 1);
       }
       met ||= meetsRival(at, at, 1.8);
-      woundDragon(at, 1.6, world.blow('player') * RIDGE.worth, 'frost');
+      dragon ||= woundDragon(at, 1.6, world.blow('player') * 1.8, 'frost');
       rang ||= rings({ x, y: at.y + 0.9, z });
     });
   }
@@ -238,24 +258,37 @@ function ridge() {
 const STEP = { m: 17, wide: 1.7, worth: 1.15, ring: 3.4, ringWorth: 0.8, ms: 95 };
 /** The storm step under way: from and to, for PowersRig to carry the body and the drawing to follow. */
 export const step: { on: boolean; from: THREE.Vector3; to: THREE.Vector3; at: number; onto: Mob | null } = { on: false, from: new THREE.Vector3(), to: new THREE.Vector3(), at: 0, onto: null };
-const _from = new THREE.Vector3(), _way = new THREE.Vector3();
-/** Where a step would end: before the monster in view, else as far as the way is clear. */
+const _from = new THREE.Vector3(), _way = new THREE.Vector3(), _level = new THREE.Vector3();
+/** How far the way is clear for the feet, the middle and the head. A rise of the land under the feet is gone over, as one walks over it. */
+function clearFor(way: THREE.Vector3, far: number) {
+  for (const dy of [-0.55, 0, 0.6]) {
+    const hit = GameMethods.castWorldRay?.({ x: _from.x, y: _from.y + dy, z: _from.z }, way, far + 0.6);
+    if (!hit) continue;
+    const m = hit.toi + 0.3, y = _from.y + dy + way.y * m, g = dy < 0 ? floorAt(_from.x + way.x * m, _from.z + way.z * m, y + 0.6) : null;
+    if (g === null || g < y - 0.2 || g > y + 0.7) far = Math.min(far, Math.max(0, hit.toi - 0.6));
+  }
+  return far;
+}
+/** Where a step would end: before the monster in view, else where the look ends, as far as the way is clear. */
 function stepTo(out: THREE.Vector3): Mob | null {
   const b = playerBody()?.translation();
   if (!b) return null;
   _from.set(b.x, b.y, b.z);
   const e = aimed(STEP.m + 2, 0.2);
-  let far: number;
-  if (e) {
-    _way.set(e.position.x - b.x, e.position.y + 0.4 - b.y, e.position.z - b.z);
-    far = Math.max(0, _way.length() - 1.7 - bodyRadius(e));
-    _way.normalize();
-  } else { _way.copy(eye.dir); far = STEP.m; }
-  // Clear for the feet, the middle and the head.
-  for (const dy of [-0.55, 0, 0.6]) {
-    const hit = GameMethods.castWorldRay?.({ x: b.x, y: b.y + dy, z: b.z }, _way, far + 0.6);
-    if (hit) far = Math.min(far, Math.max(0, hit.toi - 0.6));
+  if (e) _way.set(e.position.x - b.x, e.position.y + 0.4 - b.y, e.position.z - b.z);
+  else {
+    // As the body stands there: a glance at the ground ahead is a way along it, and not into it.
+    const to = looksAt(STEP.m), g = floorAt(to.x, to.z, to.y + 0.5);
+    _way.set(to.x - b.x, Math.max(to.y - eye.at.y, g === null || g > to.y + 0.5 ? -Infinity : g + stands() - b.y), to.z - b.z);
   }
+  let far = e ? Math.max(0, _way.length() - 1.7 - bodyRadius(e)) : Math.min(STEP.m, _way.length());
+  _way.normalize();
+  const clear = clearFor(_way, far), flat = Math.hypot(_way.x, _way.z);
+  // Down over an edge: level out past it first.
+  if (clear < far - 0.5 && _way.y < 0 && flat > 0.1) {
+    const past = clearFor(_level.set(_way.x / flat, 0, _way.z / flat), far * flat);
+    if (past > clear) { _way.copy(_level); far = past; } else far = clear;
+  } else far = clear;
   const dragon = along(_from, _way, far, (p) => nearDragon(p, 1.2));
   if (dragon !== null) far = Math.max(0, dragon - 0.5);
   setDown(out, _from, _way, far);
@@ -266,10 +299,16 @@ function stepTo(out: THREE.Vector3): Mob | null {
 export function setDown(out: THREE.Vector3, from: THREE.Vector3, way: THREE.Vector3, far: number) {
   for (let m = far; m > 0; m -= 0.5) {
     out.copy(from).addScaledVector(way, m);
-    const g = floorAt(out.x, out.z, out.y), up = g === null ? 0 : g + 0.95 - out.y;
+    const g = floorAt(out.x, out.z, out.y), up = g === null ? 0 : g + stands() - out.y;
     if (up < STEP_UP) { out.y += Math.max(0, up); return; }
   }
   out.copy(from);
+}
+/** A body that is carried goes over what rises under it, and not through. */
+export function overGround(p: THREE.Vector3) {
+  const g = floorAt(p.x, p.z, p.y), up = g === null ? 0 : g + stands() - p.y;
+  if (up > 0 && up < STEP_UP) p.y += up;
+  return p;
 }
 export const STEP_UP = 1.2;
 function stormStep() {
@@ -325,7 +364,7 @@ export function carryStep() {
   const b = playerBody();
   if (!b || !S().isAlive) { step.on = false; return; }
   const u = Math.min(1, (worldNow() - step.at) / STEP.ms);
-  _a.lerpVectors(step.from, step.to, u);
+  overGround(_a.lerpVectors(step.from, step.to, u));
   GameMethods.carry?.({ x: _a.x, y: _a.y, z: _a.z });
   if (u >= 1) arrive();
 }
@@ -383,7 +422,7 @@ export function callOff() {
 
 function begin(el: Cast) {
   // A rune's own great spell wants somebody to fall on, or a thing of the mission's that takes a blow, the giant's back or a bell.
-  const own = !(hooks.replaces(el) && (aimed(24, 0.45) || GameMethods.mission?.aimsPast?.(eye.at, eye.dir, null)));
+  const own = !hooks.replaces(el, !!quarry() || !!GameMethods.mission?.aimsPast?.(eye.at, eye.dir, null));
   // The hand is paid for as it takes hold; the others as they are let go.
   if (el === 'void' && own && !pay(COST.void.great)) { delete down.void; notifyDenied('no-mana'); return; }
   held.el = el;
@@ -400,7 +439,7 @@ function letGo(el: Cast) {
   if (el === 'void' && held.own) { throwHeld(eye.dir); return; }
   if (!pay(COST[el].great)) { notifyDenied('no-mana'); return; }
   setsOut();
-  if (!held.own) hooks.sent(el, aimed(24, 0.45)); else if (el === 'frost') ridge(); else stormStep();
+  if (!held.own) hooks.sent(el, quarry()); else if (el === 'frost') ridge(); else stormStep();
   cast(el);
 }
 
@@ -458,7 +497,7 @@ function aimedPast(but: Mob | null) {
   }
   return best;
 }
-/** Every frame it holds something: before the eye, and never through the ground. */
+/** Every frame it holds something: before the eye, and never through the ground or a wall. */
 function carryHeld(dt: number) {
   if (hand.wants) {
     const e = hand.wants, way = hand.toss, late = worldNow() - hand.since > WAIT_MS;
@@ -467,11 +506,12 @@ function carryHeld(dt: number) {
     if (way) throwHeld(way);
   }
   if (!hand.mob && !hand.rock) return;
-  const far = HAND_M + (hand.mob ? bodyRadius(hand.mob) : 0.3), x = eye.at.x + eye.dir.x * far, z = eye.at.z + eye.dir.z * far;
+  const r = hand.mob ? bodyRadius(hand.mob) : 0.3, before = GameMethods.castWorldRay?.(eye.at, eye.dir, HAND_M + 2 * r)?.toi ?? Infinity;
+  const far = Math.max(0.6, Math.min(HAND_M + r, before - r)), x = eye.at.x + eye.dir.x * far, z = eye.at.z + eye.dir.z * far;
   const g = floorAt(x, z, eye.at.y) ?? -Infinity, y = Math.max(g + 0.9, eye.at.y + eye.dir.y * far - 0.4 + Math.sin(worldNow() * 0.005) * 0.1), k = 1 - Math.exp(-dt * 12);
-  if (hand.mob) { if (!heldAt(hand.mob, x, y, z, k)) { hand.mob = null; if (held.el === 'void') held.el = null; } return; }
-  const r = hand.rock!;
-  r.x += (x - r.x) * k; r.y += (y - r.y) * k; r.z += (z - r.z) * k;
+  if (hand.mob) { if (!heldAt(hand.mob, x, y, z, k)) { hand.mob = null; if (held.el === 'void') held.el = null; delete down.void; } return; } // it died there: the next one is a new press
+  const it = hand.rock!;
+  it.x += (x - it.x) * k; it.y += (y - it.y) * k; it.z += (z - it.z) * k;
 }
 
 const _to = new THREE.Vector3();
@@ -484,7 +524,7 @@ export function stepHeld(dt: number) {
   if (!held.el) return;
   if (!held.own) return;
   if (held.el === 'fire') stream();
-  else if (held.el === 'storm') { stepTo(_to); held.to = { x: _to.x, y: _to.y - 0.9, z: _to.z }; }
+  else if (held.el === 'storm') { stepTo(_to); held.to = { x: _to.x, y: _to.y - stands() + 0.05, z: _to.z }; }
 }
 
 // ---- what flies
@@ -506,7 +546,7 @@ function endBall(f: Flight, on?: Mob) {
     world.hurt(e, blow * (near ? QUICK_SHARE.fire : 0.7), { el: 'fire', by: f.by, force: near ? 3 : 2, from: at, stagger: 350 });
     lightUp(e, 'fire', f.by);
   }
-  woundDragon(at, r, blow * QUICK_SHARE.fire, 'fire');
+  woundDragon(at, r, blow * QUICK_SHARE.fire * ON_DRAGON, 'fire');
 }
 function endStar(f: Flight) {
   f.over = true;
@@ -516,7 +556,7 @@ function endStar(f: Flight) {
   goesOff('void', 1.6, at);
   if (!f.worth) return;
   for (const e of inOpen(at, 3.4, 4)) { world.hurt(e, world.blow(f.by) * QUICK_SHARE.void, { el: 'void', by: f.by, force: 2 }); lightUp(e, 'void', f.by); }
-  woundDragon(at, 3, world.blow(f.by), 'void');
+  woundDragon(at, 3, world.blow(f.by) * f.worth * ON_DRAGON, 'void');
 }
 
 /** A stone, a seed or a running beast comes to its end. */
@@ -627,11 +667,16 @@ function followFlights(dt: number) {
           if (el) lightUp(e, el, f.by);
         }
       }
-      if (!f.over && f.worth && f.dragon !== true && woundDragon(f, f.r, world.blow(f.by) * f.worth * 1.2, f.el)) { f.dragon = true; if (f.kind === 'ball') endBall(f); }
-      if (!f.over && f.theirs !== undefined && f.kind === 'ball' && nearDragon(f, f.r)) endBall(f);
+      if (f.over) break;
+      if (f.kind === 'ball') { if (nearDragon(f, f.r)) endBall(f); }
+      else if (f.worth && f.dragon !== true && woundDragon(f, f.r, world.blow(f.by) * f.worth * ON_DRAGON, f.el)) {
+        f.dragon = true;
+        if (f.kind === 'seed') { hooks.planted(bossCombat, f.el as Cast, f.size); f.over = true; }
+      }
     }
     if (f.kind === 'star' && !f.over) {
       if (f.worth) for (const e of nearest(f, f.r, undefined, 5)) {
+        if (!opens(f, e)) continue; // it draws nobody through a wall
         const x = f.x - e.position.x, z = f.z - e.position.z, d = Math.hypot(x, z);
         if (d > 0.9) { if (e.gripped) nudge(e, (x / d) * 14 * dt, 0, (z / d) * 14 * dt); else slideMob(e, x, z, Math.min(d, 1.5) * 0.5, now); }
       }

@@ -12,6 +12,7 @@ import { isProtected, isHostile, canPlayerDamage } from '../../src/combat/target
 import { useGameStore } from '../../src/store/useGameStore';
 import { useEmberAccrual } from '../../src/world/accrualHooks';
 import { useQuestSystem } from '../../src/quests/useQuestSystem';
+import { EVENTS, on } from '../../src/game/eventBus.js';
 
 // B1 — FRIEND/FOE. The 18-domain review's #1 CRITICAL: the player could permanently kill all four hub
 // questgivers (merchant / smith / healer / guide) with 2.7 seconds of holding left-click, deleting
@@ -184,6 +185,19 @@ describe('the NEUTRAL tier banks no Aspect power', () => {
     const day = spawn({ id: 9205, type: 'zombie', pos: [0, 0, -4] });
     GameMethods.damageMob(day.id, 9999, 'physical', 'player');
     expect(useGameStore.getState().ember, 'the same instrument cannot see a day kill, so the zero above proves nothing').toBe(16);
+  });
+
+  it('a captain you fought is your kill, whoever strikes last; one you never touched is not', () => {
+    const killers = [];
+    const off = on(EVENTS.mobKill, (_type, _at, source) => killers.push(source));
+    for (const [id, touched] of [[9206, true], [9207, false]]) {
+      const captain = spawn({ id, type: 'zombie', pos: [0, 0, -2], elite: 'captain' });
+      if (touched) GameMethods.damageMob(id, 1, 'physical', 'player');
+      GameMethods.damageMob(id, 9999, 'physical', 'ally');
+      expect(captain.health, 'SETUP: the ally did not kill it').toBeLessThanOrEqual(0);
+    }
+    off();
+    expect(killers).toEqual(['player', 'ally']);
   });
 
   it('a Settler kill drops no XP; a Husk or a Boar kill drops its whole declared worth', () => {

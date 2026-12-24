@@ -5,6 +5,7 @@
 // next direct hit shatters it: a common monster dies of it, a ranked one loses a share of its health. Pure.
 import type { Mob } from '../ecs/entity.ts';
 import { isHostile } from '../combat/tiers.ts';
+import { isMighty } from './eliteRank.ts';
 
 /** The share of a ranked monster's health a shatter takes, on top of the blow. */
 const RANKED_SHARE: Record<string, number> = { ember: 0.4, captain: 0.3, blood: 0.4, bloodlord: 0.25 };
@@ -19,9 +20,23 @@ export const SHARD_DELAY_MS = 110;
 
 export const isFrozen = (e: Pick<Mob, 'frozenUntil'> | null | undefined, now: number) => !!e && (e.frozenUntil ?? 0) > now;
 
-/** Freeze `e` for `ms` from world time `now`; a longer hold it is already under stays. False for what does not freeze. */
-export function freezeMob(e: Mob, now: number, ms: number): boolean {
+/** After ice or hanging a body is safe from both for this long. */
+export const FIRM_MS = 5000;
+const SLOW_MS = 2600;
+/** Cold on a mighty one: it slows, and its balance cracks at the next break. False while it is still steady from the last time. */
+export function chillMighty(e: Mob, now: number): boolean {
+  if ((e.steadyUntil ?? 0) > now) return false;
+  e.spellSlowMult = 0.45;
+  e.spellSlowUntil = now + SLOW_MS;
+  e.crackedUntil = now + SLOW_MS + 1500;
+  e.steadyUntil = now + SLOW_MS + FIRM_MS;
+  return true;
+}
+/** Freeze `e` for `ms` from world time `now`; a longer hold it is already under stays. False for what does not freeze. Only Everfrost's own cold (`deep`)
+ *  holds a mighty one: a cataclysm, a relic or a stamp that did it again and again would leave no fight. */
+export function freezeMob(e: Mob, now: number, ms: number, deep = false): boolean {
   if (!isHostile(e) || e.crusted) return false;
+  if (!deep && isMighty(e)) return chillMighty(e, now);
   e.frozenUntil = Math.max(e.frozenUntil || 0, now + ms);
   e.staggerUntil = Math.max(e.staggerUntil || 0, e.frozenUntil);
   e.windupUntil = 0;

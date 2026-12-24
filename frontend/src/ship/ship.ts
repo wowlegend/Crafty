@@ -180,12 +180,12 @@ function getOff() {
   publish();
 }
 
-/** What the screen shows of her: `shipState`, 'wheel' with it in hand, 'near' the wheel, 'board' or 'join' (a friend has the
+/** What the screen shows of her, and nothing to a giant or a dragon, who has no use of her (use): `shipState`, 'wheel' with it in hand, 'near' the wheel, 'board' or 'join' (a friend has the
  *  wheel) beside her, 'bell' or 'call' where a player she is far from can have her come, or null. */
 let shown: 'wheel' | 'near' | 'board' | 'join' | 'bell' | 'call' | null = null;
 function publish(near = false, far: 'bell' | 'call' | null = null) {
   const sails = worldHears('ship'), free = sails && helm() === NOBODY; // in strangers' worlds she only lies at her dock, to be climbed
-  const word = rider.steering ? 'wheel' : rider.on ? (atWheel(rider.at) && free ? 'near' : null) : near ? (free ? 'board' : 'join') : sails ? far : null;
+  const word = rider.steering ? 'wheel' : reshaped() ? null : rider.on ? (atWheel(rider.at) && free ? 'near' : null) : near ? (free ? 'board' : 'join') : sails ? far : null;
   if (word === shown) return;
   shown = word;
   useGameStore.setState({ shipState: word });

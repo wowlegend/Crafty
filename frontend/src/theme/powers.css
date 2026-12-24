@@ -60,7 +60,7 @@
 .choice-card.cut:is(:hover, :focus-visible) { transform: translateY(-8px); filter: brightness(1.12) drop-shadow(0 0 22px color-mix(in srgb, var(--tone) 45%, transparent)); outline: none; --edge: var(--tone); }
 .choice-card small { font-size: 16px; font-weight: 700; color: rgb(var(--ui-text-muted)); } .choice-art { color: color-mix(in srgb, var(--tone) 70%, #fff); padding: 8px 0 4px; }
 .choice-card b { font: 600 27px/1.05 theme('fontFamily.display'); } .choice-what { font-size: 17px; line-height: 1.35; min-height: 4.1em; text-wrap: balance; } .choice-family, .choice-again { display: flex; align-items: center; gap: 7px; font-size: 16px; font-weight: 700; color: var(--tone); } .choice-again { color: rgb(var(--ui-text)); font-size: 15px; } .choice-key { margin-top: auto; }
-.choice-later { flex: none; min-height: 44px; margin-top: 10px; }
+.choice-later { flex: none; min-height: 44px; margin-top: 10px; } .choice-back { flex: none; min-height: 48px; width: 100%; }
 @keyframes choice-in { from { opacity: 0; transform: translateY(34px) scale(0.96); } }
 
 @media (max-width: 1060px) { .powers-page { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(280px, 340px); gap: 14px 20px; } .elements { grid-column: 1 / -1; flex-direction: row; } .element { width: auto; flex: 1; padding: 8px 12px; } .families { display: none; } }

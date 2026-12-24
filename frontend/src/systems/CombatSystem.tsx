@@ -23,7 +23,7 @@ import { glassDealt } from '../game/relics.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { spillPurse, spillWisps } from '../drops/spill.ts';
 import { playerSensePoint } from './playerSensePoint.ts';
-import { isBloodRank } from '../game/eliteRank.ts';
+import { isBloodRank, isMighty } from '../game/eliteRank.ts';
 import { bossCombat, BOSS_TARGET_ID } from '../game/bossCombat.js';
 import { leadsWorld, net } from '../net/role.ts';
 import { fightLine } from '../audio/fightLine.ts';
@@ -44,6 +44,8 @@ export const CombatSystem = () => {
   useEffect(() => {
     /** A mob's death as this browser shows and pays it: the motes and the drops of `source`'s kill, the burst, the event. */
     const killMob = (entity: Mob, source: DamageSource = 'player') => {
+      // Who leads a night or guards a place is the prize of whoever fought it: a pet's bite, a friend's or a fire's at the very end takes nothing away.
+      if (entity.fought && isMighty(entity)) source = 'player';
       // Its experience is drawn out of it as wisps, few enough to follow with the eye, its purse is thrown out as coins, and gold motes rise
       // off it as it falls (drops/). Only for the player's own kills, a burn's too: an ally's would farm them. A blood monster's coins
       // are its own (night/bloodPay.ts, off the kill event), so its wisps are fewer and larger.
@@ -200,7 +202,7 @@ export const CombatSystem = () => {
 
     // A hit on the dragon: its damage through damageBoss (the riposte for the player's sources, dragon/encounter.ts), and
     // the player-feel effects a mob's hit gets: a direct hit's freeze, the hit sound and sparks at its body. Returns the
-    // record while the dragon fights, else null, so a burn on a dead dragon stops (game/burnManager.js).
+    // record while the dragon fights, else null, for who asks whether it met anything.
     const hitDragon = (damage: number, type: DamageKind, source: DamageSource, seeps: boolean) => {
       const store = useGameStore.getState();
       if (!bossCombat.active || !(bossCombat.health > 0) || typeof store.damageBoss !== 'function') return null;

@@ -31,7 +31,7 @@ beforeEach(() => {
   calls = [];
   useGameStore.setState({ playerRigidBodyRef: body as never, gameCamera: { getWorldDirection: (v: THREE.Vector3) => v.set(0, 0, -1), position: new THREE.Vector3(0, 1.6, 0), rotation: { y: 0 } } as never, bossActive: false });
   GameMethods.damageMob = ((mob: number, damage: number) => { const e = mobsQuery.entities.find((m) => m.id === mob); if (e) e.health -= damage; return e ?? null; }) as never;
-  GameMethods.powers = { ...moments,
+  GameMethods.powers = { ...moments, body: () => null,
     done: (landed: boolean) => { calls.push(`done ${landed}`); moments.done(landed); } } as never;
 });
 afterEach(() => { for (const e of [...mobsQuery.entities]) ecs.remove(e); clearStage(); delete GameMethods.damageMob; delete GameMethods.powers; });
@@ -55,7 +55,7 @@ it('a swing that meets nobody is over too, and says so once', () => {
 });
 
 it('a blow that a rune takes for its own goes through nobody besides', () => {
-  GameMethods.powers = { down: () => true, done: () => calls.push('done') } as never;
+  GameMethods.powers = { down: () => true, body: () => null, done: () => calls.push('done') } as never;
   expect(books.swung(heavy)).toBe(true);
   books.over();
   expect(calls).toEqual([]);

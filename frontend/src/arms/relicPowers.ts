@@ -7,13 +7,14 @@ import type { GameState } from '../store/gameState.ts';
 import type { Point, Triple } from '../types/place.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { GameMethods } from '../GameMethods.ts';
-import { mobsQuery } from '../ecs/world.ts';
 import { EVENTS, on } from '../game/eventBus.ts';
 import { isHostile } from '../combat/targeting.ts';
 import { playerBlow as blow } from '../combat/damage.js';
 import { freezeMob } from '../game/frost.ts';
 import { bodyRadius, slideMob } from '../game/mobSlide.ts';
+import { whoStruck } from '../game/whoStruck.ts';
 import { worldNow } from '../game/worldClock.ts';
+import { weaponMoves } from '../game/weapons.ts';
 import { ALL_RELICS, RELIC_MAX_TIER, isRelic, relicTier, wornPower, type RelicName } from '../game/relics.ts';
 import { bossCombat, BOSS_TARGET_ID } from '../game/bossCombat.ts';
 import { relicEffectText, TIER_NUMERAL } from '../ui/relicText.ts';
@@ -23,6 +24,8 @@ import { inSession } from '../net/role.ts';
 import { reached, dragonOnLine, lightning, show, strikeLater } from './armsWorld.ts';
 import { stagger } from './strike.ts';
 
+/** Of the player's health, percent. */
+const LEECH = 8;
 const STORM_M = 9;
 const BURST_M = 4.5;
 const WINTER_M = 8;
@@ -86,13 +89,13 @@ function burst(s: GameState, at: Triple, e: Mob, share: number) {
 }
 
 function thorns(from: string, amount: number, times: number) {
-  const id = /^mob:(.+)$/.exec(String(from))?.[1];
-  const e = id && mobsQuery.entities.find((m) => String(m.id) === id);
-  const p = body();
+  const e = whoStruck(String(from)), p = body();
   if (!e || !p) return;
   GameMethods.damageMob?.(e.id, Math.round(amount * times), 'physical', 'player-dot');
-  if (e.health > 0) stagger(e, 700);
-  slideMob(e, e.position.x - p.x, e.position.z - p.z, 1.2, worldNow(), 0.3);
+  if (e !== bossCombat) {
+    if (e.health > 0) stagger(e as Mob, 700);
+    slideMob(e as Mob, e.position.x - p.x, e.position.z - p.z, 1.2, worldNow(), 0.3);
+  }
   const s = useGameStore.getState();
   if (s.riftPowers?.bloodthorn) s.healPlayer?.(Math.max(1, Math.round(amount * 0.6)));
 }
@@ -148,7 +151,8 @@ export function startRelics() {
     on(EVENTS.mobKill, (type, at, source, entity) => {
       if (source !== 'player' || !at || !entity || entity.passive) return;
       const s = useGameStore.getState();
-      const blood = wornPower(s, 'blood'), share = wornPower(s, 'burst');
+      // Gravecleaver drinks of every kill of theirs, and the Blood Cup beside it.
+      const blood = wornPower(s, 'blood') + (weaponMoves(s.equipment?.weapon).art === 'leech' ? LEECH : 0), share = wornPower(s, 'burst');
       if (blood) s.healPlayer?.(Math.round(s.maxHealth * blood / 100));
       if (share) burst(s, at, entity, share);
       dry += 1;

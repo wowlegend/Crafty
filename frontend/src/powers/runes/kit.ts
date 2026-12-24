@@ -2,11 +2,12 @@
 import * as THREE from 'three';
 import type { Mob } from '../../ecs/entity.ts';
 import type { Flat, Point } from '../../types/place.ts';
+import type { BossCombat } from '../../game/bossCombat.ts';
 import { HITSTOP } from '../../game/trauma.js';
 import type { Moves } from '../../game/weapons.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { lightUp, nearest, woundDragon, world } from '../deeds.ts';
-import { floorAt, playerBody } from '../spells.ts';
+import { floorAt, playerBody, type Quarry } from '../spells.ts';
 import type { Cast, Element } from '../elements.ts';
 import type { By, Way } from '../states.ts';
 
@@ -27,7 +28,11 @@ export interface Deed {
   thrown?(el: Cast, n: number): boolean;
   /** Whether it takes the great spell of `el` for its own, and what it makes of it when it is let go at `on`. */
   replaces?(el: Cast): boolean;
-  sent?(el: Cast, on: Mob | null, n: number): void;
+  /** Whether it does so with nobody in view, too. */
+  alone?(el: Cast): boolean;
+  sent?(el: Cast, on: Quarry | null, n: number): void;
+  /** A heavy met the dragon, which holds nothing that a break could burst out of it. */
+  onDragon?(n: number): void;
   /** A dodge begins, goes on, and ends. */
   rolls?(n: number): void;
   rolling?(n: number): void;
@@ -35,7 +40,7 @@ export interface Deed {
   /** A blow was parried, or dodged at the last moment; by whom, when that is known, else `from` where it came from (an arrow, a flame). */
   parried?(by: Mob | null, n: number, from?: Flat | null): void;
   /** One got through. */
-  hurt?(by: Mob | null, amount: number, n: number): void;
+  hurt?(by: Mob | BossCombat | null, amount: number, n: number): void;
   /** Something fell to the player's own hand. It still holds what it held. */
   killed?(e: Mob, n: number): void;
   step?(dt: number, n: number): void;
@@ -43,6 +48,8 @@ export interface Deed {
 }
 
 export const S = () => useGameStore.getState();
+/** What is of use before anybody comes is called with nobody there, but not in place of what carries the player: the ridge is a bridge and the step a leap. */
+export const early = (el: Cast) => el === 'fire' || el === 'void';
 export const me = () => playerBody()?.translation() ?? null;
 /** The ground under a place, a little over it, or the place itself. */
 export const onFloor = (p: Point): Point => ({ x: p.x, y: (floorAt(p.x, p.z, p.y + 0.6) ?? p.y) + 0.02, z: p.z });

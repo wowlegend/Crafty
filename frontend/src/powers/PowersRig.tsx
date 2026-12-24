@@ -9,6 +9,7 @@ import type { Flat, Point } from '../types/place.ts';
 import { mobsQuery } from '../ecs/world.ts';
 import { EVENTS, on } from '../game/eventBus.ts';
 import { GameMethods } from '../GameMethods.ts';
+import { whoStruck } from '../game/whoStruck.ts';
 import { worldDelta, worldNow } from '../game/worldClock.ts';
 import { CREATURE_MODEL_URLS, loadCharacterModel } from '../render/characterModels.ts';
 import { PooledLight } from '../render/lightPool.jsx';
@@ -20,9 +21,9 @@ import { makeFx } from './fx/draw.ts';
 import type { Looks } from './fx/looks.ts';
 import { fling, hang, stepBodies } from './bodies.ts';
 import { bladeHolds, inHand } from './caster.ts';
-import { world, mayHold } from './deeds.ts';
+import { lightUp, world, mayHold } from './deeds.ts';
 import { CAST, LIGHT } from './elements.ts';
-import { arrived, awaken, clearMoments, dodging, done, down, dress, floats, hurt, killed, meets, met, parried, replaces, sent, stepMoments, thrown, type Blow } from './moments.ts';
+import { arrived, awaken, clearMoments, dodging, done, down, dress, floats, hurt, killed, meets, met, onDragon, parried, replaces, sent, stepMoments, thrown, type Blow } from './moments.ts';
 import { plant } from './runes/wild.ts';
 import { stepCarry } from './carry.ts';
 import { awake, build, putOn, woken } from './build.ts';
@@ -60,6 +61,8 @@ export interface PowersDoor {
   /** `b` is the blow, where it is not the last to have come down. */
   meets(e: Mob, way: Way, b?: Blow): void;
   met(e: Mob, way: Way, b?: Blow): void;
+  /** A heavy blow met the dragon. */
+  onDragon(): void;
   done(landed: boolean, b?: Blow): void;
   dodging(on: boolean): void;
   /** The player's blow that was held for, `held` stages long, has gone as far as its blade does, from the soles at `at` going `way` (unleashed.ts). */
@@ -125,19 +128,21 @@ export function PowersRig({ looks }: { looks: Looks }) {
     const door: PowersDoor = {
       press(n) { if (n === undefined) held = CAST.indexOf(inHand()); press(CAST[n ?? held!]); },
       release(n) { if (n !== undefined) release(CAST[n]); else if (held !== null) { release(CAST[held]); held = null; } },
-      releaseAll: callOff, down, meets, met, done, dodging, unleashed, awaken, floats, parried, fooled, bears, strikes, flies, strides, won: win, tells, tellAgain, shows, forget,
+      releaseAll: callOff, down, meets, met, onDragon, done, dodging, unleashed, awaken, floats, parried, fooled, bears, strikes, flies, strides, won: win, tells, tellAgain, shows, forget,
       rest() { awake.until = Math.min(awake.until, worldNow()); },
       body: () => (woken('giant') ? 'giant' : woken('dragon') ? 'dragon' : null),
       hung(e, ms) { hang(e, ms, 'friend'); }, flung(e, way, size) { fling(e, { ...way, y: 0.12 }, 'friend', size); },
     };
     GameMethods.powers = door;
+    const burnMob = GameMethods.burnMob = (e: Mob) => { lightUp(e, 'fire'); };
     const offs = [
       giveLessons(),
       on(EVENTS.mobKill, (_type, _at, source, e) => { if (e && (source === 'player' || source === 'player-dot')) killed(e); }),
-      on(EVENTS.playerHurt, (from, amount) => { const id = /^mob:(.+)$/.exec(String(from))?.[1]; hurt((id && mobsQuery.entities.find((m) => String(m.id) === id)) || null, amount); }),
+      on(EVENTS.playerHurt, (from, amount) => { hurt(whoStruck(String(from)), amount); }),
     ];
     return () => {
       if (GameMethods.powers === door) delete GameMethods.powers;
+      if (GameMethods.burnMob === burnMob) delete GameMethods.burnMob;
       for (const off of offs) off();
       Object.assign(hooks, { thrown: () => false, arrived() {}, replaces: () => false, sent() {}, planted() {} });
       clearSpells(); clearMoments(); forget(); clearStage();
@@ -163,7 +168,7 @@ export function PowersRig({ looks }: { looks: Looks }) {
 
   useFrame((_, delta) => {
     const dt = worldDelta(delta), now = worldNow(), s = useGameStore.getState();
-    readEye(camera);
+    readEye(camera, playerBody()?.translation() ?? null);
     // The key's release may have gone to another window, so what is held goes with the input.
     if (!isInputLive(s, getInput().active) || GameMethods.ship?.steering()) callOff();
     if (!s.isAlive && keep.current.wasAlive) { clearSpells(); clearMoments(); }

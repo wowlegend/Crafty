@@ -10,7 +10,7 @@ import type { Place } from '../runes.ts';
 import { eye } from '../eye.ts';
 import { aimed } from '../spells.ts';
 import { flights, later, show } from '../stage.ts';
-import { me, onFloor, shake, type Deed } from './kit.ts';
+import { early, me, onFloor, shake, type Deed } from './kit.ts';
 import { sound } from '../weight.ts';
 
 const lift = (e: Mob, ms: number) => {
@@ -74,6 +74,7 @@ export const pull: Record<Place, Deed> = {
   /** Mantle: you wear it, and whoever comes close is touched. */
   great: {
     replaces: () => true,
+    alone: early,
     sent(el, _on, n) {
       const p = me();
       Object.assign(mantle, { el, until: worldNow() + 6000 + 2000 * n, next: 0, n });

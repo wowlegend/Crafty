@@ -116,6 +116,8 @@ interface Body extends Marks {
   iceShare?: number;
   /** When lightning last ran through it. */
   ranAt?: number;
+  /** When fire last melted the ice off it. */
+  thawedAt?: number;
   /** When it last steamed. */
   steamedAt?: number;
   spellSlowMult?: number;

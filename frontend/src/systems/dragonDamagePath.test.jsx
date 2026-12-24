@@ -11,9 +11,8 @@ import { GameMethods } from '../GameMethods';
 import { bossCombat, bossTargets, resetBossCombat, BOSS_TARGET_ID } from '../game/bossCombat.js';
 import { applyZoneEffects, BURN_TICK } from '../game/elementZones.js';
 import { stepSquad } from '../game/squadAI.js';
-import { makeBurnManager } from '../game/burnManager.js';
 import { STAGGER_MS } from '../game/perfectDodge.js';
-import { worldNow, tickWorldClock } from '../game/worldClock.js';
+import { worldNow } from '../game/worldClock.js';
 
 /** What a beginner's blow is divided by. */
 const BOSS_HIDE = bossHide(1);
@@ -23,7 +22,7 @@ const BOSS_HIDE = bossHide(1);
 // over a restored fight at 300 HP; the dragon's record stands at a known place; then each way the Aspect kits deal
 // damage is driven through the pure step its system runs, with the target list its system builds (bossTargets), and
 // the HP read back from the hook. NOT CHECKED: that the systems themselves (SquadAISystem, ElementZoneSystem,
-// the burns in BurnSystem) build that list in the running game.
+// the powers' fire) build that list in the running game.
 //
 // Mutation-Proof: each observed RED, an identity mutant (a comment edit) GREEN:
 //   P1 damageMob does not route the dragon's id (CombatSystem.jsx) -> every case
@@ -62,12 +61,12 @@ describe('each Aspect kit lowers the dragon\'s HP through damageMob', () => {
     expect(hp()).toBe(293);
   });
 
-  it('an element zone burns it while it stands in the zone (a hazard: no riposte)', () => {
+  it('an element zone burns it while it stands in the zone (the player\'s own fire: the riposte applies)', () => {
     bossCombat.staggerUntil = worldNow() + STAGGER_MS;
     act(() => applyZoneEffects([{ pos: { x: AT.x + 3, y: AT.y, z: AT.z }, radius: 2.5 }],
       bossTargets([], bossCombat, GROUND_ONLY), GameMethods.damageMob));
     settle();
-    expect(hp()).toBeCloseTo(300 - BURN_TICK / BOSS_HIDE, 1);
+    expect(hp()).toBeCloseTo(300 - (1.5 * BURN_TICK) / BOSS_HIDE, 1);
   });
 
   it('a squad ally beside it strikes it (an ally\'s hit is never a riposte)', () => {
@@ -104,24 +103,12 @@ describe('each Aspect kit lowers the dragon\'s HP through damageMob', () => {
   });
 
   it('a burn ticks on it, the player\'s damage: the riposte applies while it is staggered', () => {
-    const burns = makeBurnManager();
-    // The frame loop as the game runs it: the world clock ticks, then BurnSystem pumps the burns.
-    const frames = (ms) => act(() => {
-      for (let t = 0; t < ms; t += 20) { vi.advanceTimersByTime(20); tickWorldClock(performance.now()); burns.pump(); }
-    });
-    tickWorldClock(performance.now());
-    burns.start(BOSS_TARGET_ID, 2, 10, () => GameMethods.damageMob);
-    frames(1000);
-    settle();
+    const tick = () => { act(() => { GameMethods.damageMob(BOSS_TARGET_ID, 10, 'fireball', 'player-dot', true); }); settle(); };
+    tick();
     expect(hp()).toBeCloseTo(300 - 10 / BOSS_HIDE, 1);
     bossCombat.staggerUntil = worldNow() + 60000;
-    frames(1000);
-    settle();
+    tick();
     expect(hp(), 'the second tick on a staggered dragon is a riposte').toBeCloseTo(300 - 25 / BOSS_HIDE, 1);
-    frames(3000);
-    settle();
-    expect(hp(), 'the burn outlived its two ticks').toBeCloseTo(300 - 25 / BOSS_HIDE, 1);
-    burns.stopAll();
   });
 
   it('zones and allies cannot reach it in the air; the systems\' lists leave it out', () => {
