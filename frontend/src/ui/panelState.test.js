@@ -167,7 +167,6 @@ describe('Show Stats on, then ESC: a way back exists', () => {
 // counts only if the REAL MenuSystem, rendered with that flag on and the input dead, shows a close control that closes
 // THAT panel (its setter called with false). A flag that renders nothing closable — the readout, if it is ever listed
 // again — is therefore no way back, and the exhaustive loop reports the stranded state.
-const QUEST_STUB = { achievements: [], unlockedAchievements: [], stats: {}, quests: [] };
 const setterOf = (flag) => `set${flag[0].toUpperCase()}${flag.slice(1)}`;
 async function closesItself(flag) {
   const close = vi.fn();
@@ -185,7 +184,6 @@ async function closesItself(flag) {
     showPowers: false, setShowPowers: NOOP,
     showStats: false, setShowStats: NOOP,
     isPointerLocked: false, setIsPointerLocked: NOOP,
-    questSystem: QUEST_STUB,
     ...flags,
   })));
   const controls = await whenLoaded(() => screen.queryAllByRole('button', { name: /^(close|×)$/i }));

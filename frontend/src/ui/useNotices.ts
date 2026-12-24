@@ -1,5 +1,6 @@
 // useNotices.ts: the lines at the side of the screen: which are said, which join one that is up, and which wait for play.
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { create } from 'zustand';
+import { useCallback, useEffect, useRef } from 'react';
 import { useActiveInput } from '../input/useActiveInput.ts';
 import type { AddNotification, NoticeKind, NoticeOptions } from '../store/gameState.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
@@ -7,10 +8,12 @@ import { WAIT_MS, admits, hushed, joined, joins, lifeOf, toNotification, waits }
 
 type Notice = ReturnType<typeof toNotification> & { id: number; timestamp: number };
 
+/** The lines that are up, for whoever draws them (ui/hud/News.tsx). */
+export const useShownNotices = create<{ notices: readonly Notice[] }>()(() => ({ notices: [] }));
+
 /** One a page: the quest log mounts it and publishes `addNotification` to the store, which is how everything else speaks. */
 export function useNotices() {
-    const [notifications, setNotifications] = useState<Notice[]>([]);
-    const shown = useRef<Notice[]>([]); // the same list, read by the next notice before React has drawn this one
+    const notifications = useShownNotices((s) => s.notices);
     const leaving = useRef(new Map<number, ReturnType<typeof setTimeout>>()); // id -> the timer that takes it down
     const notifId = useRef(0);
     // The one notification channel (ui/notifications.js): a dictionary key or a plain string; a key is dropped when the
@@ -29,18 +32,18 @@ export function useNotices() {
         const now = Date.now();
         if (!admits(recentNotifications.current, n.dedupe, now)) return;
         if (n.dedupe != null) recentNotifications.current.set(n.dedupe, now);
-        const twin = joins(shown.current, n);
+        const shown = useShownNotices.getState().notices;
+        const twin = joins(shown, n);
         const id = twin ? twin.id : notifId.current++;
-        const next = twin ? shown.current.map((x) => (x === twin ? joined(x, n) : x)) : [...shown.current, { id, ...n, timestamp: now }];
-        const show = (list: Notice[]) => { shown.current = list; setNotifications(list); };
-        show(next);
+        const next = twin ? shown.map((x) => (x === twin ? joined(x, n) : x)) : [...shown, { id, ...n, timestamp: now }];
+        useShownNotices.setState({ notices: next });
         clearTimeout(leaving.current.get(id));
         leaving.current.set(id, setTimeout(() => {
             leaving.current.delete(id);
-            show(shown.current.filter((x) => x.id !== id));
+            useShownNotices.setState((s) => ({ notices: s.notices.filter((x) => x.id !== id) }));
         }, lifeOf(n)));
     }, []);
-    useEffect(() => { const timers = leaving.current; return () => timers.forEach(clearTimeout); }, []);
+    useEffect(() => { const timers = leaving.current; return () => { timers.forEach(clearTimeout); useShownNotices.setState({ notices: [] }); }; }, []);
     const active = useActiveInput();
     const inPlay = useGameStore((s) => s.isSpawnChunkLoaded) && active;
     const coached = useGameStore((s) => !!s.coach || s.showCrates);

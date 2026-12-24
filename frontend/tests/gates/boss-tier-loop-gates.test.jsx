@@ -133,7 +133,7 @@ describe('C3 — the slain dragon waits, then returns at its tier', () => {
     poll();
     const s = useGameStore.getState();
     expect(s).toMatchObject({ bossActive: true, bossDefeated: false, bossTier: 1 });
-    expect(hook.result.current.bossHealth).toBe(bossTierStats(1).health);
+    expect(useGameStore.getState().bossHealth).toBe(bossTierStats(1).health);
     act(() => useGameStore.getState().damageBoss(99999 * BOSS_HIDE));
     hook.rerender({ l: BOSS_BASE_LEVEL });
     poll(); poll();
@@ -148,7 +148,7 @@ describe('C3 — the slain dragon waits, then returns at its tier', () => {
     const s = useGameStore.getState();
     expect(s.bossActive).toBe(true);
     expect(s.bossDefeated).toBe(false);
-    expect(hook.result.current.bossHealth).toBe(bossTierStats(1).health);
+    expect(useGameStore.getState().bossHealth).toBe(bossTierStats(1).health);
     expect(hook.result.current.bossMaxHealth).toBe(bossTierStats(1).health);
     expect(hook.result.current.bossName).toBe(bossTierStats(1).name);
     // The ENTRANCE names the tier too (review 2026-09-22: it still said "the Shadow Dragon awakens").
@@ -175,7 +175,7 @@ describe('C3 — the slain dragon waits, then returns at its tier', () => {
     arm({ bossActive: true, bossDefeated: false, bossTier: 1, bossKillNight: 4, bossHealth: 200, gameWon: true, nightCount: 9 });
     const hook = renderHook(({ l }) => useBossSystem(l), { initialProps: { l: due } });
     poll();
-    expect(hook.result.current.bossHealth, 'the reload refilled a wounded return fight').toBe(200);
+    expect(useGameStore.getState().bossHealth, 'the reload refilled a wounded return fight').toBe(200);
     expect(useGameStore.getState().bossActive).toBe(true);
   });
 

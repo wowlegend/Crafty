@@ -36,7 +36,7 @@ const GROUND_ONLY = { groundOnly: true };
 const AT = { x: 40, y: 20, z: 40 };
 
 let hook;
-const hp = () => hook.result.current.bossHealth;
+const hp = () => useGameStore.getState().bossHealth;
 const settle = () => act(() => { hook.rerender(); });
 
 beforeEach(() => {

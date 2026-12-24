@@ -7,12 +7,17 @@ import { render, act, cleanup, fireEvent, screen } from '@testing-library/react'
 // is a HUD to read it on. The store's requester stands in for the scene's; the browser's grant is the `active` gate, as
 // player/Player.tsx sets it.
 const said = vi.hoisted(() => ({ now: [] }));
+const scene = vi.hoisted(() => ({ drawn: 0 }));
 vi.mock('../../src/input/touchDevice', async (orig) => ({ ...(await orig()), isTouchDevice: () => false, isTouchUIMode: () => false }));
-vi.mock('../../src/GameScene', () => ({ GameScene: () => null }));
-vi.mock('../../src/ui/HUD', () => ({ HUD: ({ isPointerLocked, questSystem }) => {
-  said.now = isPointerLocked ? questSystem.notifications.map((n) => n.key || n.text) : [];
-  return null;
-} }));
+vi.mock('../../src/GameScene', () => ({ GameScene: () => { scene.drawn += 1; return null; } })); // with no memo, as often as App
+vi.mock('../../src/ui/HUD', async () => {
+  const { useShownNotices } = await import('../../src/ui/useNotices.js');
+  return { HUD: ({ isPointerLocked }) => {
+    const { notices } = useShownNotices();
+    said.now = isPointerLocked ? notices.map((n) => n.key || n.text) : [];
+    return null;
+  } };
+});
 vi.mock('../../src/ui/DebugOverlay', () => ({ DebugOverlay: () => null }));
 vi.mock('../../src/devtest/PerfProbeRunner', () => ({ PerfProbeRunner: () => null }));
 vi.mock('../../src/devtest/devBridge.js', () => ({ installDevBridge: () => {} }));
@@ -138,5 +143,33 @@ describe('a right click on a chest, on Windows, where the menu comes at the rele
     const openChest = async () => { await act(async () => { useGameStore.setState({ showInventory: true }); setActive(false); }); };
     expect(await rightClick(openChest)).toBe(true);
     expect(await rightClick()).toBe(false);
+  });
+});
+
+describe('a fight', () => {
+  it('draws the pieces that show it, and never the whole screen anew', async () => {
+    await mount();
+    await build();
+    await press('title-start');
+    await grant();
+    await wait(100);
+    const S = () => useGameStore.getState();
+    useGameStore.setState({ mana: 10 });
+    await wait(10);
+    const drew = {};
+    const during = async (what, does) => { const was = scene.drawn; await act(async () => { does(); }); drew[what] = scene.drawn - was; };
+    await during('a spell cast', () => { S().onSpellCast(); S().onSpellHit(); });
+    await during('a block broken', () => S().onBlockBreak());
+    await during('a block picked up', () => S().addToInventory('dirt', 1));
+    await during('a kill\'s XP', () => S().grantXP(5, 'kill'));
+    await during('a blow taken', () => useGameStore.setState({ playerHealth: 40 }));
+    await during('a blow on the dragon', () => useGameStore.setState({ bossHealth: S().bossHealth - 20 }));
+    await during('a notice', () => S().addNotification('notice.dusk'));
+    const was = scene.drawn, had = S().mana;
+    await wait(1000);
+    expect(S().mana, 'SETUP: no mana came back').toBeGreaterThan(had);
+    drew['a second of mana'] = scene.drawn - was;
+    expect(Object.entries(drew).filter(([, n]) => n)).toEqual([]);
+    expect(S().questState.stats, 'SETUP: the quest log counted nothing').toMatchObject({ spells: 1, blocks_broken: 1 });
   });
 });
