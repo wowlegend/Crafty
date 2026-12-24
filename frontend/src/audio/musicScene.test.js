@@ -4,11 +4,11 @@ import { FIGHT_LINGER_MS, MUSIC, countHunters, fightSize, musicScene } from './m
 
 describe('which music plays', () => {
   it('puts a boss over a fight, a fight over a place, a place over the hour', () => {
-    expect(musicScene({ bossActive: true, fightSize: 2, missionHere: 'bell', isDay: true }).track).toBe('boss');
+    expect(musicScene({ dragonHere: true, fightSize: 2, missionHere: 'bell', isDay: true }).track).toBe('boss');
     expect(musicScene({ fightSize: 1, missionHere: 'bell', isDay: true }).track).toBe('fight');
     expect(musicScene({ missionHere: 'bell', isDay: true }).track).toBe('temple');
     expect(musicScene({ missionHere: null, isDay: false }).track).toBe('night');
-    expect(musicScene({ endingPending: true, bossActive: true, fightSize: 3, isDay: false }), 'the ending over them all').toEqual({ track: 'day', level: 1 });
+    expect(musicScene({ endingPending: true, dragonHere: true, fightSize: 3, isDay: false }), 'the ending over them all').toEqual({ track: 'day', level: 1 });
     // At the wheel of the ship: the shanty was made for it, and no mission is called 'pirate'.
     expect(musicScene({ missionHere: null, shipState: 'wheel', isDay: true }).track).toBe('pirate');
     expect(musicScene({ missionHere: null, shipState: 'near', isDay: true }).track).toBe('day');

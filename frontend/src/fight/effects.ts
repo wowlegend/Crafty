@@ -522,9 +522,9 @@ export class Effects {
       if (t.left === 2 && f.ms >= m.live[m.live.length - 1][1]) { t.left = 3; this.cuts.leave(m, m.held, f, space, glow, core); }
     }
     if (this.splits.length) this.stepSplits(dt);
-    this.cutMarks.step(dt, light, camera.getWorldPosition(this.eye));
+    this.cutMarks.step(dt, light, camera.getWorldPosition(this.eye)); // asked once a frame: each ask walks up the camera's parents and turns its matrix round
     camera.matrixWorld.extractBasis(_r, _u, _f); this.ahead.copy(_f).negate();
-    this.stepHolding(dt, { light, thing, clouds: this.clouds, eye: camera.getWorldPosition(this.eye), right: _r, up: _u, across: 1 / camera.projectionMatrix.elements[0], tall: 1 / camera.projectionMatrix.elements[5], day, bright: this.bright });
+    this.stepHolding(dt, { light, thing, clouds: this.clouds, eye: this.eye, right: _r, up: _u, across: 1 / camera.projectionMatrix.elements[0], tall: 1 / camera.projectionMatrix.elements[5], day, bright: this.bright });
     for (let i = this.flashes.length - 1; i >= 0; i--) {
       const s = this.flashes[i];
       if (s.age < 0) { s.age += dt; continue; }
@@ -533,11 +533,11 @@ export class Effects {
       if (t >= 1) { this.flashes.splice(i, 1); continue; }
       const grow = s.cell === RING ? 0.25 + 0.75 * (1 - (1 - t) ** 3) : Math.min(1, 0.45 + t * 3.2), fade = (1 - t) ** (s.cell === LENS ? 1.1 : 1.7);
       // One that goes off in front of the eye is no bigger to it than one across the room.
-      const near = Math.min(1, Math.max(0.16, camera.getWorldPosition(_f).distanceTo(_v.set(s.x, s.y, s.z)) / 2.6)) * (s.cell === STAR && !s.on ? 0.8 : 1);
+      const near = Math.min(1, Math.max(0.16, this.eye.distanceTo(_v.set(s.x, s.y, s.z)) / 2.6)) * (s.cell === STAR && !s.on ? 0.8 : 1);
       if (s.face) { _a.copy(_r).multiplyScalar(s.size * grow * near); _b.copy(_u).multiplyScalar(s.size * grow * near); } else {
         // Along the cut, its width across the eye's line; it draws itself out the way the blade went.
         _a.copy(s.a).normalize();
-        _b.crossVectors(_a, _v.set(s.x, s.y, s.z).sub(camera.getWorldPosition(_f))).normalize().multiplyScalar(s.size * s.wide * (1 - t * 0.6) * 2.6 * (0.3 + 0.7 * near));
+        _b.crossVectors(_a, _v.set(s.x, s.y, s.z).sub(this.eye)).normalize().multiplyScalar(s.size * s.wide * (1 - t * 0.6) * 2.6 * (0.3 + 0.7 * near));
         _a.multiplyScalar(s.size * (0.55 + grow) * (0.35 + 0.65 * near));
       }
       const o = s.face ? 0 : (grow - 0.6) * s.size * 0.5;
@@ -570,12 +570,12 @@ export class Effects {
       } else if (p.kind === 'spark') {
         const v = Math.hypot(p.vx, p.vy, p.vz) || 1, len = p.size + Math.min(0.22, v * 0.016);
         _a.set(p.vx / v, p.vy / v, p.vz / v);
-        _b.crossVectors(_a, _v.set(p.x, p.y, p.z).sub(camera.getWorldPosition(_f))).normalize().multiplyScalar(p.size * 1.6);
+        _b.crossVectors(_a, _v.set(p.x, p.y, p.z).sub(this.eye)).normalize().multiplyScalar(p.size * 1.6);
         light.add(p.x, p.y, p.z, _a.multiplyScalar(len), _b, GLOW, p.r, p.g * (1 - t * 0.45), p.b * (1 - t * 0.7), (1 - t) ** 0.7);
       } else {
         const c = Math.cos(p.turn), s = Math.sin(p.turn), size = p.size, flat = p.kind === 'bit' ? Math.abs(Math.cos(p.tilt + p.turn * 0.7)) * 0.8 + 0.2 : 1;
         // Nothing flies in the player's own eyes.
-        const clear = Math.min(1, Math.max(0, camera.getWorldPosition(_f).distanceTo(_v.set(p.x, p.y, p.z)) * 1.6 - 0.8));
+        const clear = Math.min(1, Math.max(0, this.eye.distanceTo(_v.set(p.x, p.y, p.z)) * 1.6 - 0.8));
         if (clear <= 0) continue;
         _a.copy(_r).multiplyScalar(c * size).addScaledVector(_u, s * size);
         _b.copy(_r).multiplyScalar(-s * size * flat).addScaledVector(_u, c * size * flat);

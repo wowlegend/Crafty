@@ -4,19 +4,24 @@ import { getAudioBridge } from '../audio/audioBridge.ts';
 
 type Nodes = { ctx: AudioContext; src: AudioBufferSourceNode; filter: BiquadFilterNode; gain: GainNode };
 
+/** The noise itself, SECONDS of it, and the last tenth of it fades into the first, so that the loop has no click. */
+const SECONDS = 3, SEAM = SECONDS / 10;
+function hiss(ctx: AudioContext) {
+  const len = Math.floor(ctx.sampleRate * SECONDS), buffer = ctx.createBuffer(1, len, ctx.sampleRate), d = buffer.getChannelData(0);
+  let low = 0;
+  for (let i = 0; i < len; i++) { low += (Math.random() * 2 - 1 - low) * 0.35; d[i] = low; }
+  const seam = Math.floor(ctx.sampleRate * SEAM);
+  for (let i = 0; i < seam; i++) { const k = i / seam; d[len - seam + i] = d[len - seam + i] * (1 - k) + d[i] * k; }
+  return buffer;
+}
+
 export function makeWindBed() {
   let nodes: Nodes | null = null, quietAt = 0;
+  let noise: AudioBuffer | null = null; // kept: every haul on the hook is a flight, and making it takes the frame they leap in
   const build = (ctx: AudioContext, to: AudioNode): Nodes => {
-    const len = Math.floor(ctx.sampleRate * 3);
-    const buffer = ctx.createBuffer(1, len, ctx.sampleRate);
-    const d = buffer.getChannelData(0);
-    let low = 0;
-    for (let i = 0; i < len; i++) { low += (Math.random() * 2 - 1 - low) * 0.35; d[i] = low; }
-    // The seam: the last tenth fades into the first, so the loop has no click.
-    const seam = Math.floor(len / 10);
-    for (let i = 0; i < seam; i++) { const k = i / seam; d[len - seam + i] = d[len - seam + i] * (1 - k) + d[i] * k; }
+    if (noise?.sampleRate !== ctx.sampleRate) noise = hiss(ctx);
     const src = ctx.createBufferSource();
-    src.buffer = buffer; src.loop = true; src.loopStart = seam / ctx.sampleRate; src.loopEnd = len / ctx.sampleRate;
+    src.buffer = noise; src.loop = true; src.loopStart = SEAM; src.loopEnd = SECONDS;
     const filter = ctx.createBiquadFilter();
     filter.type = 'bandpass'; filter.Q.value = 0.7; filter.frequency.value = 300;
     const gain = ctx.createGain();

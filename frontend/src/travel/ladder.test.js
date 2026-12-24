@@ -63,6 +63,10 @@ describe('the watchtower is climbed by walking at its ladder', () => {
     expect(path.some(reachesKite)).toBe(true);
     expect(end.y).toBeCloseTo(W.y + W.floor, 0);
   });
+  it('by a stick or a thumb held a third of the way, as by one held right over', () => {
+    const path = walk(foot, 12, (p) => (p.y > W.y + W.floor - 0.1 && p.z > W.z ? null : { x: 0, z: 0.33 }));
+    expect(path.at(-1).y).toBeGreaterThan(W.y + W.floor - 0.2);
+  });
   it('from a poor angle too, and not from beside it', () => {
     const slant = { x: 0.6, z: 0.8 };
     expect(Math.max(...walk({ x: W.x - 0.6, y: W.y, z: W.z - 2.3 }, 2.6, () => slant).map((p) => p.y))).toBeGreaterThan(W.y + 5);

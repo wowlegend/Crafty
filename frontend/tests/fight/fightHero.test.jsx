@@ -19,6 +19,7 @@ const { begin } = await import('../../src/fight/fighter.ts');
 const { Dust } = await import('../../src/fight/dust.ts');
 const { GameMethods } = await import('../../src/GameMethods.ts');
 const { ecs } = await import('../../src/ecs/world.ts');
+const { emitMobKill } = await import('../../src/game/mobKillBus.ts');
 const { form } = await import('../../src/powers/form.ts');
 const { tickWorldClock } = await import('../../src/game/worldClock.ts');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
@@ -155,6 +156,19 @@ describe('whoever has the picture', () => {
     await step(0.05);
     expect(drawn()).toBe('arms');
   });
+});
+
+it('a monster that a friend\'s browser runs goes down as the player\'s blow threw it once that one says it fell, and not before', () => {
+  const husk = (x) => ecs.add({ isMob: true, id: 70 + x, type: 'zombie', remote: true, position: new THREE.Vector3(x, 0.55, 1.5), rotation: 0, health: 1, maxHealth: 100 });
+  const [struck, stood] = [husk(0), husk(4)];
+  playerFight.ours.felt(struck, { x: 0, z: 0 });
+  const before = struck.felled;
+  struck.position.x += 0.5; // it was moved on a little meanwhile
+  for (const e of [struck, stood]) emitMobKill(e.type, e.position.toArray(), 'player', e);
+  ecs.remove(struck); ecs.remove(stood);
+  expect([before, stood.felled]).toEqual([undefined, undefined]); // the other fell of something else
+  expect(struck.felled.dir.z).toBeGreaterThan(0.5);
+  expect(struck.felled.at.x).toBeCloseTo(0.5);
 });
 
 it('the poses a slipped blow leaves go out, whatever body the player puts on meanwhile', async () => {

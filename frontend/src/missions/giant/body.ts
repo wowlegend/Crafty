@@ -20,6 +20,7 @@ import lightColor from './model/light.color.webp?url';
 import grainUrl from './model/grain.webp?url';
 import goldUrl from './model/gold.bin.gz?url';
 import { dataCopy, lendPicture, letGo } from '../../render/letGo.ts';
+import { turn as itsTurn } from '../../utils/turns.ts';
 import { makeGold, type Gold } from './gold.ts';
 
 export type LimbName = `leg${0 | 1 | 2 | 3 | 4 | 5}_${'upper' | 'lower'}` | `arm${0 | 1}_${'upper' | 'fore' | 'claw' | 'thumb'}`;
@@ -204,6 +205,9 @@ async function picture(url: string, colour: boolean): Promise<THREE.Texture> {
   return t;
 }
 
+/** So many corners are set before the frame goes on: it is made anew at every return to its sea, and in one go that is a stall. */
+const CORNERS_A_TURN = 6000;
+
 export async function loadGiantBody(): Promise<GiantBody> {
   const [gltf, net, cc, cn, co, lc, ln, lo, fc, gc, grain] = await Promise.all([unzipped(modelUrl).then((b) => new GLTFLoader().parseAsync(b, '')), unzipped(goldUrl), picture(chitinColor, true), picture(chitinNormal, false), picture(chitinOrm, false),
     picture(landColor, true), picture(landNormal, false), picture(landOrm, false), picture(leafColor, true), picture(lightColor, true), picture(grainUrl, false)]);
@@ -268,12 +272,16 @@ export async function loadGiantBody(): Promise<GiantBody> {
   }
   for (const d of DRAWS) heaps[d].room(...need[d]);
   const lit = new Map<number, Array<[number, number]>>(); // what gives light, by bone: runs of vertices
+  let laid = 0;
   for (const p of puts) {
+    if (laid > CORNERS_A_TURN) { laid = 0; await itsTurn(); }
+    laid += p.g.getAttribute('position')!.count;
     const from = heaps[p.draw].verts;
     heaps[p.draw].add(p.g, p.m, p.bone, p.uv, p.tint);
     if (p.draw === 'light') lit.set(p.bone, [...lit.get(p.bone) ?? [], [from, heaps.light.verts]]);
   }
   for (const o of list) o.geometry.dispose();
+  await itsTurn();
 
   const mirror = heldSky();
   const materials: Record<Draw, THREE.MeshStandardMaterial | THREE.MeshBasicMaterial> = {
@@ -293,6 +301,7 @@ export async function loadGiantBody(): Promise<GiantBody> {
   }
   const gold = await makeGold(net, skeleton, (n) => at.get(n)!);
   root.add(gold.mesh);
+  await itsTurn();
 
   // Every frame poses these, so each is found once, and what has not changed is left alone.
   const get = (name: string): THREE.Bone => bones[at.get(name)!]!;
@@ -393,7 +402,7 @@ export async function loadGiantBody(): Promise<GiantBody> {
     },
     dispose() {
       tier = -1;
-      root.traverse((o) => { if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).geometry.dispose(); });
+      root.traverse((o) => { if ((o as THREE.Mesh).isMesh) { (o as THREE.Mesh).geometry.dispose(); (o as THREE.Mesh).dispose(); } });
       for (const m of Object.values(materials)) m.dispose();
       gold.dispose();
       for (const t of [cc, cn, co, lc, ln, lo, fc, gc, grain, ...coats]) t.dispose();

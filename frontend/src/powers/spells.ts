@@ -491,22 +491,23 @@ export function stepHeld(dt: number) {
 
 function endBall(f: Flight, on?: Mob) {
   f.over = true;
-  const r = 2.9, at = { x: f.x, y: f.y, z: f.z }, blow = world.blow(f.by) * f.worth;
-  show('burst', 'fire', at, 520, r);
-  show('ring', 'fire', at, 420, r);
-  show('flash', 'fire', at, 130, 1.8);
-  goesOff('fire', 1, at);
+  // Orbit sends lightning and the void as balls too.
+  const el = f.el as Cast, share = QUICK_SHARE[el], r = 2.9, at = { x: f.x, y: f.y, z: f.z }, blow = world.blow(f.by) * f.worth;
+  show('burst', el, at, 520, r);
+  show('ring', el, at, 420, r);
+  show('flash', el, at, 130, 1.8);
+  goesOff(el, 1, at);
   if (!f.worth) return;
   // A crust or an ox: the blast leaves them alone, but not what struck them.
-  if (on && !mayHold(on)) world.hurt(on, blow * QUICK_SHARE.fire, { el: 'fire', by: f.by, force: 3, from: at });
+  if (on && !mayHold(on)) world.hurt(on, blow * share, { el, by: f.by, force: 3, from: at });
   const g = floorAt(f.x, f.z, f.y + 0.5);
-  if (g !== null && f.y - g < 1.8) lay('fire', { x: f.x, y: g, z: f.z }, 1.7, 5200, f.by);
+  if (el === 'fire' && g !== null && f.y - g < 1.8) lay('fire', { x: f.x, y: g, z: f.z }, 1.7, 5200, f.by);
   for (const e of inOpen(at, r, 3)) {
     const near = Math.hypot(e.position.x - at.x, e.position.z - at.z) < 1.2;
-    world.hurt(e, blow * (near ? QUICK_SHARE.fire : 0.7), { el: 'fire', by: f.by, force: near ? 3 : 2, from: at, stagger: 350 });
-    lightUp(e, 'fire', f.by);
+    world.hurt(e, blow * (near ? share : Math.min(0.7, share)), { el, by: f.by, force: near ? 3 : 2, from: at, stagger: 350 });
+    lightUp(e, el, f.by);
   }
-  woundDragon(at, r, blow * QUICK_SHARE.fire, 'fire');
+  woundDragon(at, r, blow * share, el);
 }
 function endStar(f: Flight) {
   f.over = true;
@@ -589,7 +590,7 @@ function followFlights(dt: number) {
         Object.assign(f, { x, y, z });
         if (f.kind === 'ball') endBall(f);
         else if (f.kind === 'rock' || f.kind === 'seed') endHeavy(f);
-        else if (f.kind === 'crescent' || f.el === 'steel') { f.over = true; show('burst', f.el, f, 260, 0.9); } else {
+        else if (f.el !== 'frost' || f.kind === 'crescent') { f.over = true; show('burst', f.el, f, 260, 0.9); } else {
           f.over = true;
           show('burst', 'frost', f, 380, 1);
           sound('freezeShatter', f, 1.6, 20);
@@ -607,10 +608,12 @@ function followFlights(dt: number) {
         if (f.kind === 'seed') { hooks.planted(e, f.el as Cast, f.size); world.hurt(e, world.blow(f.by) * f.worth, { el: f.el as Cast, by: f.by, force: 1 }); lightUp(e, f.el as Cast, f.by, 0.5); f.over = true; break; }
         if (f.kind === 'spear' && f.el === 'steel') { world.hurt(e, world.blow(f.by) * f.worth, { el: null, by: f.by, force: 2 }); show('burst', 'steel', chest(e), 240, 0.8); continue; }
         if (f.kind === 'spear') {
-          world.hurt(e, world.blow(f.by) * f.worth, { el: 'frost', by: f.by, force: 2, from: { x: f.x - f.vx, y: f.y, z: f.z - f.vz } });
-          show('burst', 'frost', chest(e), 300, 0.8);
+          // Bearers sends blades of whatever the sword holds.
+          const el = f.el as Cast;
+          world.hurt(e, world.blow(f.by) * f.worth, { el, by: f.by, force: 2, from: { x: f.x - f.vx, y: f.y, z: f.z - f.vz } });
+          show('burst', el, chest(e), 300, 0.8);
           bites(e, 'point', 2);
-          lightUp(e, 'frost', f.by, 0.6);
+          lightUp(e, el, f.by, 0.6);
         } else if (f.kind === 'rock' || f.kind === 'beast') {
           const el = f.el === 'steel' || f.el === 'dust' ? null : f.el;
           world.hurt(e, world.blow(f.by) * f.worth, { el, by: f.by, force: 4, from: { x: f.x - f.vx, y: f.y, z: f.z - f.vz }, toss: f.kind === 'beast' ? 1.4 : 0.8, stagger: 800 });

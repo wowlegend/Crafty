@@ -20,10 +20,12 @@ export function Curtain() {
     const from = worldNow(), id = setInterval(() => { if (worldNow() - from >= LONGEST_MS) useGameStore.setState({ opened: true }); }, 250);
     return () => clearInterval(id);
   }, [down]);
-  return down ? (
-    <div className="curtain" role="status" data-testid="curtain">
-      <svg viewBox="0 0 32 32" aria-hidden="true">{ARCS.map(({ id, d }, i) => <path key={id} d={d} style={{ animationDelay: `${i * 420}ms` }} />)}</svg>
-      {!told && <span>{t('story.open.ring')}</span>}
+  // Its box stays in the page once it has gone up: a finger is told of only through what it came down on, and a thumb set down on
+  // the black would steer nothing till it was lifted. Nor may the black let it through, on to a Pause or a Bag that nobody sees.
+  return (
+    <div className="curtain" role="status" hidden={!down} data-testid={down ? 'curtain' : undefined}>
+      {down && <svg viewBox="0 0 32 32" aria-hidden="true">{ARCS.map(({ id, d }, i) => <path key={id} d={d} style={{ animationDelay: `${i * 420}ms` }} />)}</svg>}
+      {down && !told && <span>{t('story.open.ring')}</span>}
     </div>
-  ) : null;
+  );
 }

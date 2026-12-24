@@ -8,6 +8,9 @@ import { tickWorldClock, worldNow } from '../game/worldClock.ts';
 import * as THREE from 'three';
 import { createHoldSync, type Held } from './holdSync.ts';
 import { setFriends } from './players.ts';
+import { hang, stepBodies } from '../powers/bodies.ts';
+import type { World } from '../powers/states.ts';
+import { useGameStore } from '../store/useGameStore.jsx';
 import type { Message } from './messages.ts';
 import { net } from './role.ts';
 
@@ -184,4 +187,25 @@ it('one that is thrown while a word on it waits is thrown at once, and only once
   expect([flung.mock.calls.length, has(e)]).toEqual([1, '']);
   pass(600, sync);
   expect([flung.mock.calls.length, has(e), e.liftedUntil]).toEqual([1, 'frozenUntil', 0]);
+});
+
+it('one that a friend\'s blade throws up flies as high as by one\'s own, and is the void\'s again when the void lifts it after', () => {
+  const store = useGameStore.getState(), nothing = { blow: () => 1, hurt() {} } as unknown as World;
+  useGameStore.setState({ getMobFloor: () => 9.5, getMobGroundLevel: () => 9.5 } as never);
+  GameMethods.powers = { hung: (e: Mob, ms: number) => { hang(e, ms, 'friend'); } } as unknown as typeof GameMethods.powers;
+  const { sync: friend, out } = side([0]), { sync } = side([]), copy = husk(50, true), run = husk(51);
+  /** How high it goes where it is run, once the friend has lifted their copy of it: by a blade, or by the void. */
+  const lifts = (up: boolean) => {
+    out.length = 0;
+    if (hang(copy, 1900, 'player', up)) copy.liftedUntil = worldNow() + 1900;
+    friend.step(false);
+    sync.heard(1, { ...out.find(({ msg }) => msg.t === 'holds' && msg.id === copy.id)!.msg, id: run.id } as never);
+    let top = 0;
+    for (let i = 0; i < 90; i++) { vi.advanceTimersByTime(33); tickWorldClock(wall += 33); stepBodies(0.033, nothing); top = Math.max(top, run.position.y - 10); }
+    return top;
+  };
+  expect(lifts(true)).toBeGreaterThan(2.7);
+  expect(lifts(false)).toBeLessThan(2);
+  expect(copy.thrownUp).toBe(false);
+  useGameStore.setState({ getMobFloor: store.getMobFloor, getMobGroundLevel: store.getMobGroundLevel });
 });

@@ -23,7 +23,7 @@ import { worldNow } from '../game/worldClock.ts';
 import { damageArgsForAttack } from '../game/mobDamage.ts';
 import { HARDEST, hops } from '../game/mobMoves.ts';
 import { retireMob } from '../game/retireMob.js';
-import { throwMob } from '../game/mobSlide.ts';
+import { drawnOver, throwMob } from '../game/mobSlide.ts';
 import { EVENTS, emit } from '../game/eventBus.ts';
 import { noticeCry, painVoice } from '../audio/voicePick.ts';
 import { allowance } from './allowance.ts';
@@ -53,6 +53,8 @@ const MAX_BLOW = 5000;
 const MAX_BLOWS_PER_S = 280;
 /** What only ticks waits this long for more of the same before it is told. */
 const TICKS_MS = 150;
+/** What goes on in every frame, a stagger that a hole holds up, the pull itself, is told again this long after. */
+const AGAIN_MS = 100;
 /** To a server that leads the world, which counts every word, what is said of blows goes together, this often and so many at once. */
 const TOGETHER_MS = 100, MOST_TOGETHER = 120;
 const REACH_M = 90;
@@ -182,6 +184,9 @@ interface Known extends MobState {
   /** The stagger and the slow already told, so each is told once; and when it was last said to have turned on someone. */
   seenStagger?: number;
   seenSlow?: number;
+  /** Where it was last thrown or drawn to with no blow, `on` when again and again; and when its runner was last told of such. */
+  pull?: Flat & { on: boolean } | null;
+  pulledAt?: number;
   roused?: number;
 }
 const isShove = (k: unknown): k is [number, number] => Array.isArray(k) && k.length === 2 && k.every(isNumber);
@@ -697,11 +702,23 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
     const { spellSlowUntil = 0, spellSlowMult = 1, staggerUntil = 0 } = e;
     const l: [number, number] | null = spellSlowUntil > now && spellSlowUntil !== r.seenSlow ? [spellSlowMult, spellSlowUntil - now] : null;
     if (l) r.seenSlow = spellSlowUntil;
-    const s = staggerUntil > now && staggerUntil !== r.seenStagger ? staggerUntil - now : 0;
+    const s = staggerUntil > now && staggerUntil > (r.seenStagger ?? 0) + AGAIN_MS ? staggerUntil - now : 0;
     if (s) r.seenStagger = staggerUntil;
     const a = e.isAggro && !(r.flags & M.aggro) && now - (r.roused ?? -Infinity) > 500;
     if (a) r.roused = now;
     return { s, w: s > 0, l, a };
+  }
+
+  /** What moves it with no blow, a hole that draws it in or a gust: the first of it at once, and what draws at it in every frame in words that
+   *  each stand for the frames till the next. */
+  function pulled(r: Known, e: Mob, wall: number): [number, number] | null {
+    if (e.slide) { r.pull = { x: e.slide.x, z: e.slide.z, on: !!r.pull }; e.slide = null; }
+    const since = wall - (r.pulledAt ?? -Infinity);
+    if (!r.pull || since < AGAIN_MS) return null;
+    const { x, z, on } = r.pull, k = on ? drawnOver(since) : 1;
+    r.pull = null;
+    r.pulledAt = wall;
+    return [x * k, z * k];
   }
 
   /** One of `blows` to whoever runs the mob it landed on. */
@@ -794,11 +811,12 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
       for (const [key, b] of blows) if (wall >= b.due || b.e.knockback || b.e.slide || !known.has(b.e.id)) blowOut(key, b, now);
       rolled += 1;
       holds.step(rolled % 15 === 0);
-      // What is done to a mob with no blow is told too: a dodge that staggered it, ice under it, a lure that turned it.
+      // What is done to a mob with no blow is told too: a dodge that staggered it, ice under it, a lure that turned it, a hole that draws it in.
       for (const r of known.values()) {
         const e = drawn(r);
-        const mark = e && untold(r, e, now);
-        if (mark && (mark.s || mark.l || mark.a)) tellBlow(r.owner, { t: 'hit', id: r.id, d: 0, y: 'physical', k: null, ...mark });
+        if (!e) continue;
+        const mark = untold(r, e, now), g = pulled(r, e, wall);
+        if (mark.s || mark.l || mark.a || g) tellBlow(r.owner, { t: 'hit', id: r.id, d: 0, y: 'physical', k: null, g, ...mark });
       }
       if (saved.length && wall - savedAt >= TOGETHER_MS) tellSaved(wall);
       show();
