@@ -1,5 +1,5 @@
 import {
-  Fn, If, property, uniform, texture, vec4, dFdx, dFdy, vec2, vec3, float, int, abs, dot, exp, max, mix, normalize, smoothstep, sin, cos,
+  Fn, If, property, uniform, texture, varying, positionWorld, vec4, dFdx, dFdy, vec2, vec3, float, int, abs, dot, exp, max, mix, normalize, smoothstep, sin, cos,
 } from 'three/tsl';
 import { TOPS, cloths } from './farLandMaps.js';
 import { ROOF_SPAN } from './farTextures.js';
@@ -13,6 +13,7 @@ import type { Float, Vec3 } from '../types/nodes.ts';
 import type { Rgb } from './biomeTable.ts';
 import type { TreeKind } from './treeKinds.ts';
 import { skyFrameRef } from '../render/mood.js';
+import { waterKind } from '../render/waterNodes.ts';
 
 // The far land's paint: a point's biome colour, slope and height in, a painted surface out. Biomes lie in broad brush
 // patches; steep ground is rock, laid in ledges and combed by water; loose stone gathers under it; snow keeps to what
@@ -144,7 +145,7 @@ export function paintLand({ p, n, g, snow, arid, bare, trees, conifer, far, view
 
   // SAND along the water, darker where it is wet.
   const shore = p.y.add(mid.r.sub(0.5).mul(2.4)).add(slope.mul(5));
-  const sand = float(1).sub(smoothstep(FAR_SEA_Y + 1.7, FAR_SEA_Y + 2.7, shore)).mul(float(1).sub(steep)).toVar('sand');
+  const sand = float(1).sub(smoothstep(FAR_SEA_Y + 1.7, FAR_SEA_Y + 2.7, shore)).mul(float(1).sub(steep)).mul(float(1).sub(varying(waterKind(positionWorld.xz).z, 'vBog'))).toVar('sand'); // no beach on a swamp
   const beach = mix(capped, c3('#EBD8AC').mul(mix(0.92, 1.05, fine.r)).mul(mix(0.72, 1, smoothstep(FAR_SEA_Y + 0.1, FAR_SEA_Y + 0.9, p.y))), sand);
   // Under water: sand near the shore, silt and weed below.
   const deep = float(1).sub(smoothstep(FAR_SEA_Y - 8, FAR_SEA_Y - 1.5, p.y));

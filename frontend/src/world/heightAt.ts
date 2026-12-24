@@ -16,7 +16,7 @@ import { HOME_RING, RING_AHEAD } from './hubLayout.ts';
 import { landmarkGrade, type Asker } from './landmarkGrade.ts';
 import { BEACH_BAND_TOP, oceanGroundY } from './oceanProfile.ts';
 import { keepOffSea, missionGrade, missionHold } from '../missions/sites.ts';
-import { climateFields, smooth01, wildness, LAIR_SITE, type Way } from './wilds.ts';
+import { climateFields, REGION_FREQ, smooth01, wildness, LAIR_SITE, type Way } from './wilds.ts';
 import { SEA_APART, seaAt, seaColumn, seaKeepsClear, seaPlace, coastColumn, coastContinent, type SeaColumn } from '../sea/seaColumn.ts';
 import type { BlockId } from './blockIds.ts';
 import { bedded, carvedRelief, riverWall } from './carve.ts';
@@ -116,7 +116,7 @@ function naturalHeight(noise2D: Noise, worldX: number, worldZ: number, landAt: L
   const n = heightNoise(noise2D, worldX, worldZ);
 
   const highland = Math.max(0, noise2D(worldX * 0.0018, worldZ * 0.0018) - HIGHLAND_THRESHOLD);
-  const wild = 40 + n * 18 + highland * highland * HIGHLAND_AMP + wildRelief(noise2D, worldX, worldZ, continent);
+  const wild = sunkMarsh(noise2D, worldX, worldZ, continent, 40 + n * 18 + highland * highland * HIGHLAND_AMP + wildRelief(noise2D, worldX, worldZ, continent));
   const land = missionGrade(noise2D, hearthGrade(wild, worldX, worldZ), worldX, worldZ, landAt);
   const river = riverAt(noise2D, worldX, worldZ, continent);
   const share = river.strength > 0 && land > RIVER_BED_Y ? riverCut(river, land) : 0, cut = land - (land - RIVER_BED_Y) * share;
@@ -144,7 +144,7 @@ export function landBeforeMissions(noise2D: Noise): LandAt {
       const continent = noise2D(x * 0.0011, z * 0.0011);
       const n = heightNoise(noise2D, x, z);
       const highland = Math.max(0, noise2D(x * 0.0018, z * 0.0018) - HIGHLAND_THRESHOLD);
-      const wild = 40 + n * 18 + highland * highland * HIGHLAND_AMP + wildRelief(noise2D, x, z, continent);
+      const wild = sunkMarsh(noise2D, x, z, continent, 40 + n * 18 + highland * highland * HIGHLAND_AMP + wildRelief(noise2D, x, z, continent));
       // The last land before the shore reads as beach, so nothing is built at the water's edge.
       if (continent < -0.3) return Math.min(BEACH_BAND_TOP + 2, oceanGroundY(wild, n, continent));
       return isCarved(noise2D) ? bedded(noise2D, x, z, wild, wildness(x, z)) : wild;
@@ -206,6 +206,22 @@ export function wildRelief(noise2D: Noise, worldX: number, worldZ: number, conti
   }
   const foothills = (noise2D(worldX * 0.0036 + 2909, worldZ * 0.0036 + 1663) * 0.5 + 0.5) * FOOTHILL_AMP;
   return wild * inland * (peaks + foothills);
+}
+
+// MARSHES. A swamp stood as high and dry as any meadow. In a carved world its heart lies at the sea's own level: hummocks a metre or three over
+// the water with still pools and winding leads between them, reached down a long slope from the land about it. The hills in it stay, as islands.
+/** Ground height in a marsh, metres over the sea on the whole, and how much its hummocks and pools rise and fall about that. */
+const MARSH_OVER = 0.6, HUMMOCK_M = 2;
+function sunkMarsh(noise2D: Noise, x: number, z: number, continent: number, land: number) {
+  if (continent > 0.1 || land > 95 || !isCarved(noise2D)) return land;
+  const wild = wildness(x, z);
+  if (wild < 0.35) return land;
+  // The climate without the frayed edge that its biomes have: a border may break into tongues, a slope may not.
+  const wet = noise2D(x * REGION_FREQ + 4441, z * REGION_FREQ - 2719) * 0.5 + 0.5, warm = noise2D(x * REGION_FREQ - 6151, z * REGION_FREQ + 3389) * 0.5 + 0.5;
+  const k = smooth01(0.65, 0.735, wet) * smooth01(0.39, 0.455, warm) * (1 - smooth01(0.665, 0.73, warm)) * (1 - smooth01(-0.13, 0.1, continent)) * smooth01(0.35, 0.85, wild) * (1 - smooth01(62, 95, land));
+  if (k === 0) return land;
+  const swell = noise2D(x * 0.016 + 731, z * 0.016 - 419) + noise2D(x * 0.047 - 87, z * 0.047 + 233) * 0.6;
+  return land + (RIVER_SEA_LEVEL + MARSH_OVER + swell * HUMMOCK_M - land) * k;
 }
 
 // RIVERS (World W2; REVIEW:world-w1:rivers). A river runs where a low-frequency noise crosses zero, so it is a line that
