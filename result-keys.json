@@ -1,0 +1,146 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 6,
+ "of": 7,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 7.887,
+   "real": 10.672799999999988,
+   "did": {
+    "steps": 239,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Twin Knives",
+    "dug": 0
+   },
+   "game": 35.541,
+   "real": 19.308300000000017,
+   "did": {
+    "steps": 1077,
+    "swings": 33,
+    "casts": 8,
+    "dodges": 4,
+    "roars": 1,
+    "jumps": 7,
+    "metres": 73
+   },
+   "said": []
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 3,
+    "coins": 62,
+    "at": "10",
+    "left": 17
+   },
+   "game": 69.372,
+   "real": 2.9875,
+   "did": {
+    "steps": 284,
+    "jumps": 2,
+    "metres": 5
+   },
+   "said": [
+    "120s put away for 1 minutes on open ground, and all stood as it was left",
+    "125s talking to the smith opened showTradingInterface"
+   ]
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "goods:chest",
+    "weapon": "Twin Knives"
+   },
+   "game": 9.042,
+   "real": 1.6608000000000174,
+   "did": {
+    "steps": 274,
+    "jumps": 2,
+    "metres": 7
+   },
+   "said": []
+  },
+  {
+   "name": "works",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tree": "oak",
+    "chops": 4,
+    "wood": 5,
+    "dug": 10,
+    "built": 4,
+    "broken": 4
+   },
+   "game": 29.469,
+   "real": 5.721899999999994,
+   "did": {
+    "steps": 893,
+    "swings": 4,
+    "jumps": 4,
+    "metres": 42
+   },
+   "said": []
+  },
+  {
+   "name": "watchtower",
+   "ok": false,
+   "error": "walking to the end of the board (-13, 12) took over 15 s | {\"at\":[-18.9,92.5,25.5],\"health\":\"235/235\",\"alive\":true,\"level\":4,\"coins\":67,\"day\":true,\"night\":0,\"story\":{\"index\":2},\"missionHere\":null,\"foes\":[],\"panel\":[]}",
+   "out": null,
+   "game": 21.087,
+   "real": 32.791399999999996,
+   "did": {
+    "steps": 639,
+    "jumps": 1,
+    "metres": 316
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/keys/watchtower-keys.jpg",
+   "first": "walking to the watchtower's floor (-9, 12) took over 25 s | {\"at\":[-11,53.1,13.3],\"health\":\"235/235\",\"alive\":true,\"level\":4,\"coins\":67,\"day\":true,\"night\":0,\"story\":{\"index\":2},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+  },
+  {
+   "name": "powers",
+   "ok": true,
+   "error": null,
+   "out": {
+    "casts": 5,
+    "lit": 2,
+    "blows": 0,
+    "grown": 1,
+    "greats": 0,
+    "burst": 1,
+    "felled": 2
+   },
+   "game": 1346.817,
+   "real": 73.01390000000002,
+   "did": {
+    "steps": 4449,
+    "casts": 5,
+    "jumps": 2,
+    "metres": 49
+   },
+   "said": [
+    "1335s put away for 20 minutes in a fight, and all stood as it was left"
+   ]
+  }
+ ],
+ "turned": []
+}
