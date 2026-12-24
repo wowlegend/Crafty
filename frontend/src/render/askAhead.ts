@@ -11,15 +11,17 @@ import type { Tier } from './tierGovernor.ts';
 /** What makes a thing on the card and of what. In a description, a thing that was made before stands as `{ $: Made }`. */
 type Value = string | number | boolean | null | Value[] | { [k: string]: Value };
 export type Made = [how: string, what: Value];
-/** build/first-programs.json: the programs, the longest to build first, and which of them each tier draws its first picture with. */
-export interface FirstPrograms { programs: Made[]; at: Record<Tier, number[]> }
+/** build/first-programs.json, and build/next-programs.json for what comes in after the first picture: programs, and which of them each tier draws
+ *  with, in the order to ask for them. */
+export interface Programs { programs: Made[]; at: Record<Tier, number[]> }
 type Maker = (what: object) => object;
 
 const PARTS = ['createShaderModule', 'createBindGroupLayout', 'createPipelineLayout'], PROGRAMS = ['createRenderPipelineAsync', 'createComputePipelineAsync'];
 /** In the list, whatever the browser likes its canvas to be. */
 export const CANVAS = 'the canvas';
 
-/** From now on `device` hands out what `ahead` has asked it for to whoever asks it for the same, until `over`. */
+/** From now on, until `over`, `device` makes one of each kind: who asks for what was asked for before gets that, and so does the renderer
+ *  what `ahead` asked for. */
 export function handOut(device: object, canvas: string) {
   const at = device as Record<string, Maker>, real: Record<string, Maker> = {}, made = new Map<string, object>(), names = new WeakMap<object, number>();
   const told = { asked: 0, taken: 0 };
@@ -27,10 +29,12 @@ export function handOut(device: object, canvas: string) {
   const key = (v: unknown): string => {
     if (!v || typeof v !== 'object') return JSON.stringify(v) ?? '';
     if (names.has(v)) return `#${names.get(v)}`;
+    if (/^\[object GPU/.test(Object.prototype.toString.call(v))) { names.set(v, count++); return key(v); } // made before this began
     if (Array.isArray(v)) return `[${v.map(key).join()}]`;
     const o = v as Record<string, unknown>;
     return `{${Object.keys(o).filter((k) => k !== 'label' && o[k] !== undefined).sort().map((k) => `${k}:${key(o[k])}`).join()}}`;
   };
+  /** The thing by that description: the one there is, or a new one, whoever asks. */
   const make = (how: string, what: object) => {
     const name = how + key(what);
     let thing = made.get(name);
@@ -51,22 +55,24 @@ export function handOut(device: object, canvas: string) {
   const own = [...PARTS, ...PROGRAMS], over = () => { for (const how of own) delete at[how]; made.clear(); };
   for (const how of own) {
     real[how] = at[how]!;
-    at[how] = function asked(what) {
-      const thing = made.get(how + key(what));
-      if (thing && PROGRAMS.includes(how)) told.taken += 1;
-      return thing ?? real[how]!.call(device, what);
+    at[how] = (what) => {
+      const before = made.size, thing = make(how, what);
+      if (made.size === before && PROGRAMS.includes(how)) told.taken += 1;
+      return thing;
     };
   }
-  const ahead = ([how, what]: Made) => { told.asked += 1; make(how, alive(what) as object); };
+  const ahead = ([how, what]: Made) => { told.asked += 1; return make(how, alive(what) as object) as Promise<object>; };
   return { ahead, told, over };
 }
 
 /** PURE. Which to ask for at once: the tier's own, or while the card's speed is still being measured only those that the tier above draws with too. */
-export function sure({ at }: FirstPrograms, tier: Tier, measured: boolean) {
+export function sure({ at }: Programs, tier: Tier, measured: boolean) {
   const above = { low: at.med, med: at.high, high: at.high }[tier];
   return measured ? at[tier] : at[tier].filter((i) => above.includes(i));
 }
 
+/** How many of what comes after the first picture are built at once: a core is left for the frames (render/stagedDraws.ts COMPILING). */
+const AFTER = 2;
 /** Milliseconds after which nobody comes for them any more. */
 const KEPT = 60_000;
 
@@ -76,15 +82,22 @@ export async function askAhead() {
   try {
     const device = await window.__device, first = device && await window.__first;
     if (!device || !first) return;
-    const { ahead, told, over } = handOut(device, navigator.gpu.getPreferredCanvasFormat()), asked = new Set<number>();
-    const ask = (which: number[]) => { for (const i of which) if (!asked.has(i)) { asked.add(i); ahead(first.programs[i]!); } };
+    const { ahead, told, over } = handOut(device, navigator.gpu.getPreferredCanvasFormat()), asked = new Map<number, Promise<unknown>>();
+    const ask = (which: number[]) => { for (const i of which) if (!asked.has(i)) asked.set(i, ahead(first.programs[i]!).catch(() => {})); };
     window.__askedAhead = told;
-    const { tier, measured } = openingTier();
+    let open = true;
+    setTimeout(() => { open = false; over(); }, KEPT);
+    const { tier, measured } = openingTier(), tierNow = () => useGameStore.getState().qualityTier;
     ask(sure(first, tier, measured));
     await askDevice();
-    ask(first.at[useGameStore.getState().qualityTier]);
+    ask(first.at[tierNow()]);
     // The card's answer may still come while the title is up.
-    const still = useGameStore.subscribe((s, was) => { if (s.qualityTier !== was.qualityTier && !s.worldDrawn) ask(first.at[s.qualityTier]); });
-    setTimeout(() => { still(); over(); }, KEPT);
+    useGameStore.subscribe((now, was) => { if (open && now.qualityTier !== was.qualityTier && !now.worldDrawn) ask(first.at[now.qualityTier]); });
+    const next = await fetch('/next-programs.json').then((r) => r.json() as Promise<Programs>), begun = new Set<number>();
+    await Promise.all(asked.values());
+    const follow = async () => {
+      for (let i; open && (i = next.at[tierNow()].find((n) => !begun.has(n))) !== undefined;) { begun.add(i); await ahead(next.programs[i]!).catch(() => {}); }
+    };
+    for (let k = 0; k < AFTER; k++) void follow();
   } catch { /* they are built when they are needed */ }
 }

@@ -2,8 +2,8 @@
 /**
  * first-programs.mjs: what the game asks of the graphics card before its first picture, written down for the page to ask at once
  * (src/render/askAhead.ts). `npm run build` ends with it. It runs the whole game, from the title to the world, in Node: no browser and no card, but a
- * page that is only a tree of elements and a card that says yes to everything and keeps what it is asked. About ten seconds.
- *   node scripts/assets/first-programs.mjs [build]     writes build/first-programs.json
+ * page that is only a tree of elements and a card that says yes to everything and keeps what it is asked. Forty seconds.
+ *   node scripts/assets/first-programs.mjs [build]     writes build/first-programs.json and build/next-programs.json
  * One tier in a process of its own, since the game is made to be started once. A tier that cannot be written is left out, and said: the game is then
  * as slow to start as it was, and no worse. tests/phone/first-visit.mjs says how many of them a real browser took up.
  */
@@ -17,6 +17,10 @@ import { brotliCompressSync } from 'node:zlib';
 const APP = resolve(dirname(fileURLToPath(import.meta.url)), '../..'), HERE = fileURLToPath(import.meta.url);
 /** Each tier, and how fast a phone's card is that opens on it (src/render/deviceTier.ts). */
 const TIERS = { low: 0.1, med: 5, high: 1000 }, PATIENCE = 60_000;
+/** How long the game runs on after its first picture, ms: until nothing new was asked for in `quiet`, `most` at most. */
+const ON = { quiet: 5000, most: process.env.GITHUB_WORKFLOW === 'CI' ? 0 : 25_000 }; // a landing does not wait for the second list
+/** What a player misses most once the world shows, first to last; the rest follow. */
+const MISSED = [/^surface-/, /^far land/, /^place/, /^crowd|^MeshStandard/, /^Glow/, /^grass|^sward|^trees|^cover/];
 /** src/render/askAhead.ts CANVAS. */
 const CANVAS = 'the canvas';
 /** An iPhone held sideways: what is asked is the same on any screen. */
@@ -28,16 +32,20 @@ else {
   const lists = await Promise.all(Object.keys(TIERS).map((tier) => new Promise((done) => {
     execFile(process.execPath, ['--no-warnings', HERE, '--one', tier], { cwd: APP, timeout: PATIENCE + 20_000, maxBuffer: 1e8 }, (e, said, errors) => {
       if (e) console.log(`first programs, ${tier}: NOT WRITTEN, a first visit waits longer for its world. ${(errors || e.message).trim().split('\n').slice(0, 12).join('\n')}`);
-      done([tier, e ? [] : JSON.parse(said)]);
+      done([tier, e ? { at: [], after: [] } : JSON.parse(said)]);
     });
   })));
-  // The longest to build first: the picture waits for the last of them.
-  const programs = [...new Set(lists.flatMap(([, list]) => list))].sort((a, b) => b.length - a.length);
-  const at = Object.fromEntries(lists.map(([tier, list]) => [tier, list.map((p) => programs.indexOf(p)).sort((a, b) => a - b)]));
-  const text = `{"programs":[${programs.join()}],"at":${JSON.stringify(at)}}`;
-  writeFileSync(join(resolve(process.argv[2] ?? join(APP, 'build')), 'first-programs.json'), text);
-  for (const [tier, list] of lists) if (list.length) console.log(`first programs, ${tier}: ${at[tier].map((i) => JSON.parse(programs[i])[1].label).join(', ')}`);
-  console.log(`first programs: ${programs.length}, ${Math.round(brotliCompressSync(text).length / 1024)} KB on the line, ${(performance.now() / 1000).toFixed(1)} s`);
+  const label = (program) => JSON.parse(program)[1].label, longest = (a, b) => b.length - a.length;
+  const missed = (program) => { const n = MISSED.findIndex((what) => what.test(label(program))); return n < 0 ? MISSED.length : n; };
+  // The first picture waits for the last of its own, so the longest to build goes first.
+  for (const [file, of, order] of [['first', 'at', longest], ['next', 'after', (a, b) => missed(a) - missed(b) || longest(a, b)]]) {
+    const programs = [...new Set(lists.flatMap(([, list]) => list[of]))].sort(order);
+    const at = Object.fromEntries(lists.map(([tier, list]) => [tier, programs.flatMap((p, i) => (list[of].includes(p) ? [i] : []))]));
+    const text = `{"programs":[${programs.join()}],"at":${JSON.stringify(at)}}`;
+    writeFileSync(join(resolve(process.argv[2] ?? join(APP, 'build')), `${file}-programs.json`), text);
+    console.log(`${file} programs: ${lists.map(([tier]) => `${at[tier].length} at ${tier}`).join(', ')}, ${Math.round(brotliCompressSync(text).length / 1024)} KB on the line\n  ${[...new Set(programs.map(label))].join(', ')}`);
+  }
+  console.log(`  ${(performance.now() / 1000).toFixed(1)} s`);
 }
 
 /** What answers to any name: a call gives another such thing. */
@@ -50,8 +58,8 @@ function anything(own = {}) {
   } });
 }
 
-/** A card that keeps what it is asked for, in `list`, while `counts` says so. */
-function card(list, counts) {
+/** A card that keeps what it is asked for: in the list that `where` gives at the time. */
+function card(where) {
   const from = new WeakMap();
   const written = (v) => {
     if (!v || typeof v !== 'object') return v;
@@ -78,11 +86,23 @@ function card(list, counts) {
     return thing;
   };
   for (const how of ['createRenderPipelineAsync', 'createComputePipelineAsync']) device[how] = async (what) => {
-    if (counts() && what.label) list.push([how, written(what)]); // the speed test's own (render/deviceTest.ts) has no name
+    if (what.label) where().push([how, written(what)]); // the speed test's own (render/deviceTest.ts) has no name
     return anything({ label: what.label });
   };
   const adapter = { features: device.features, limits: device.limits, info: { vendor: '', architecture: '', device: '', description: '', isFallbackAdapter: false }, isFallbackAdapter: false, requestDevice: async () => device };
   return { device, adapter };
+}
+
+/** A picture's width and height, from its own first bytes: AVIF, WebP, PNG or JPEG. */
+function sizeOf(bytes) {
+  const b = Buffer.from(bytes), ispe = b.indexOf('ispe'), kind = b.toString('latin1', 12, 16);
+  if (ispe > 0) return [b.readUInt32BE(ispe + 8), b.readUInt32BE(ispe + 12)];
+  if (b.toString('latin1', 1, 4) === 'PNG') return [b.readUInt32BE(16), b.readUInt32BE(20)];
+  if (kind === 'VP8X') return [b.readUIntLE(24, 3) + 1, b.readUIntLE(27, 3) + 1];
+  if (kind === 'VP8 ') return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
+  if (kind === 'VP8L') { const n = b.readUInt32LE(21); return [(n & 0x3fff) + 1, ((n >> 14) & 0x3fff) + 1]; }
+  for (let i = 2; b[0] === 0xff && i < b.length - 9; i += 2 + b.readUInt16BE(i + 2)) if (b[i + 1] >= 0xc0 && b[i + 1] <= 0xc3) return [b.readUInt16BE(i + 7), b.readUInt16BE(i + 5)];
+  return [256, 256];
 }
 
 /** The parts of a page the game looks for. */
@@ -98,7 +118,8 @@ async function page({ device, adapter }) {
   Object.defineProperty(navigator, 'gpu', { value: { requestAdapter: async () => adapter, getPreferredCanvasFormat: () => CANVAS, wgslLanguageFeatures: new Set() } });
   for (const [k, value] of Object.entries({ navigator, localStorage, sessionStorage })) Object.defineProperty(globalThis, k, { value, configurable: true });
   const class_ = (o) => class { constructor(...how) { o.begin?.call(this, ...how); } observe(el) { o.observe?.call(this, el); } unobserve() {} disconnect() {} };
-  const bitmap = () => ({ width: 256, height: 256, data: new Uint8ClampedArray(256 * 256 * 4), close() {} });
+  // What is on a picture changes no program.
+  const bitmap = (bytes) => { const [width, height] = sizeOf(bytes); return { width, height, data: new Uint8ClampedArray(width * height * 4), close() {} }; };
   const pixels = (width, height) => ({ width, height, data: new Uint8ClampedArray(width * height * 4) });
   const drawing = () => anything({ measureText: () => ({ width: 10 }), getImageData: (_x, _y, w, h) => pixels(w, h), createImageData: pixels });
   let screen;
@@ -126,12 +147,13 @@ async function page({ device, adapter }) {
       const found = file(url);
       return found ? new Response(readFileSync(found), { headers: { 'content-type': found.endsWith('.wasm') ? 'application/wasm' : 'application/octet-stream' } }) : new Response(null, { status: 404 });
     },
-    // What is on a picture changes no program.
-    createImageBitmap: async () => bitmap(),
+    createImageBitmap: async (blob) => bitmap(blob.arrayBuffer ? await blob.arrayBuffer() : []),
+    Path2D: function Path2D() { return anything(); },
+    ImageData: class { constructor(data, width, height) { Object.assign(this, { data, width, height }); } },
     OffscreenCanvas: class { constructor(width, height) { Object.assign(this, { width, height }); } getContext(kind) { return kind === '2d' ? drawing() : null; } },
   });
   const THREE = await import('three/webgpu');
-  THREE.ImageLoader.prototype.load = (_url, done) => { const img = bitmap(); setImmediate(() => done?.(img)); return img; };
+  THREE.ImageLoader.prototype.load = (url, done) => { const found = file(url), img = bitmap(found ? readFileSync(found) : []); setImmediate(() => done?.(img)); return img; };
 }
 
 /** The game's modules, as vite gives them to a browser, and its workers run here between its own steps. */
@@ -163,14 +185,15 @@ async function modules() {
 }
 
 async function one(tier) {
-  const list = [];
+  const at = [], after = [];
   let store = null;
   const drawn = () => { const s = store?.getState(); return !!s && s.worldDrawn && s.isSpawnChunkLoaded; };
-  await page(card(list, () => !store?.getState().worldDrawn));
+  await page(card(() => (store?.getState().worldDrawn ? after : at)));
   const load = await modules();
   const said = new Set();
   for (const k of ['warn', 'error']) console[k] = (...a) => said.add(a.map((x) => x?.stack ?? String(x)).join(' ').slice(0, 400));
-  process.on('unhandledRejection', (e) => said.add(String(e?.stack ?? e).slice(0, 400)));
+  // What this page lacks, some corner of the game trips over, as it would in a poor browser: the rest goes on.
+  for (const k of ['unhandledRejection', 'uncaughtException']) process.on(k, (e) => said.add(String(e?.stack ?? e).slice(0, 400)));
   localStorage.setItem('crafty_device', JSON.stringify({ speed: TIERS[tier], at: Date.now() }));
   store = (await load('/src/store/useGameStore.tsx')).useGameStore;
   await load('/src/index.tsx');
@@ -178,10 +201,15 @@ async function one(tier) {
     await new Promise((r) => { setTimeout(r, 30); });
     document.querySelector('[data-testid="title-start"]')?.click();
   }
-  const at = store.getState().qualityTier;
-  if (!drawn() || at !== tier || !list.length) { process.stderr.write(`drawn ${drawn()}, at ${at}, ${list.length} programs\n${[...said].join('\n')}\n`); process.exit(1); }
+  for (let n = 0, end = Date.now() + ON.most, last = Date.now(); drawn() && Date.now() < end && Date.now() - last < ON.quiet;) {
+    await new Promise((r) => { setTimeout(r, 100); });
+    if (after.length > n) [n, last] = [after.length, Date.now()];
+  }
+  const opened = store.getState().qualityTier;
+  if (!drawn() || opened !== tier || !at.length) { process.stderr.write(`drawn ${drawn()}, at ${opened}, ${at.length} programs\n${[...said].join('\n')}\n`); process.exit(1); }
   // The count of materials made so far, which three writes after a name, is nobody's.
-  const text = JSON.stringify(list.map(([how, what]) => JSON.stringify([how, { ...what, label: what.label.replace(/^renderPipeline_|_\d+$/g, '') }])).filter((p, i, all) => all.indexOf(p) === i));
+  const once = (list, but = []) => [...new Set(list.map(([how, what]) => JSON.stringify([how, { ...what, label: what.label.replace(/^renderPipeline_|_\d+$/g, '') }])))].filter((p) => !but.includes(p));
+  const text = JSON.stringify({ at: once(at), after: once(after, once(at)) });
   await new Promise((done) => { process.stdout.write(text, done); });
   process.exit(0);
 }
