@@ -7,7 +7,8 @@
  *   npm run read                    how much of the game's code landed since the last read, by area
  *   npm run read -- --out <dir>     the same, with each reader's list of files in <dir>/<area>.txt
  *   npm run read -- --done <file>   a batch is over: writes memory/reads/<day>-<commit>.json from <file>'s words
- *                                   ({ readers, minutes, found, real, fixed, left: [...], notRead: [...] }) and this range
+ *                                   ({ to, readers, minutes, found, real, fixed, left: [...], notRead: [...] }), `to` the commit
+ *                                   of main that they read: what landed while they did is not read
  *
  * A file that only moved counts for nothing: a line counts when it was added or changed. Read-only but for --out and --done.
  */
@@ -112,7 +113,11 @@ if (import.meta.main) {
   const now = unread();
   if (flag === '--done') {
     const said = JSON.parse(readFileSync(resolve(arg), 'utf8')), at = new Date().toISOString();
-    const to = git('rev-parse', said.to ?? now.to), tree = git('rev-parse', `${to}^{tree}`);
+    if (!said.to || !onMain(said.to)) {
+      console.error(`${arg} needs "to", the commit of main that was read: ${said.to ? `${said.to} is not on main` : 'what landed since is not read'}`);
+      process.exit(1);
+    }
+    const to = git('rev-parse', `${said.to}^{commit}`), tree = git('rev-parse', `${to}^{tree}`);
     const file = join(READS, `${at.slice(0, 10)}-${to.slice(0, 8)}.json`);
     writeFileSync(file, `${JSON.stringify({ ...said, from: now.from, to, tree, at }, null, 2)}\n`);
     console.log(`wrote ${file.slice(ROOT.length + 1)}: commit it with the fixes`);

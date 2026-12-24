@@ -34,7 +34,7 @@ describe('what nobody has read yet', () => {
   });
 });
 
-it('is counted in a clone of the last few commits too, and after main got new ids', () => {
+it('is counted in a clone of the last few commits too, after main got new ids, and up to what was read', () => {
   const top = mkdtempSync(join(tmpdir(), 'read-')), all = join(top, 'all');
   const git = (...a) => fixtureGit(all, '-c', 'user.name=t', '-c', 'user.email=t@example.com', ...a);
   const land = (n) => { writeFileSync(join(all, 'frontend/src/a.ts'), Array.from({ length: n }, (_, i) => `const n${i} = ${i};\n`).join('')); git('add', '.'); git('commit', '-qm', `Land #${n}: x`); };
@@ -44,9 +44,9 @@ it('is counted in a clone of the last few commits too, and after main got new id
     git('init', '-q', '-b', 'main');
     land(1);
     const read = (to) => { writeFileSync(join(all, 'memory/reads/one.json'), JSON.stringify({ to, tree: git('rev-parse', 'HEAD^{tree}'), at: '2026-12-24T01:01:00.000Z' })); };
-    const run = (name) => {
+    const run = (name, ...args) => {
       fixtureGit(top, 'clone', '-q', '--depth', '4', `file://${all}`, name);
-      return spawnSync(process.execPath, ['frontend/scripts/dev/read.mjs'], { cwd: join(top, name), env: isolatedGitEnv(), encoding: 'utf8' });
+      return spawnSync(process.execPath, ['frontend/scripts/dev/read.mjs', ...args], { cwd: join(top, name), env: isolatedGitEnv(), encoding: 'utf8' });
     };
     read(git('rev-parse', 'HEAD'));
     for (let n = 2; n < 12; n++) land(n);
@@ -55,6 +55,8 @@ it('is counted in a clone of the last few commits too, and after main got new id
     writeFileSync(join(all, 'memory/reads/one.json'), git('show', 'HEAD:memory/reads/one.json').replace(/"to":"\w+"/, `"to":"${'1'.repeat(40)}"`));
     land(12);
     expect(run('renamed').stdout).toMatch(/^not read yet: 11 new lines of 11 landings/);
+    writeFileSync(join(top, 'said.json'), '{ "readers": 5 }');
+    expect(run('done', '--done', join(top, 'said.json'))).toMatchObject({ status: 1, stderr: expect.stringContaining('needs "to"') });
   } finally {
     rmSync(top, { recursive: true, force: true });
   }
