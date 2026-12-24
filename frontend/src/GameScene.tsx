@@ -29,6 +29,7 @@ import { LazyDragon, dragonMounted } from './render/dragonLoader.js';
 import { e2eDpr } from './devtest/e2eDpr.js';
 import { WorldClockTicker } from './systems/WorldClockTicker.jsx';
 import { FrameCap, governorBounds } from './render/FrameCap.ts';
+import { beat } from './render/browserBeat.ts';
 import { DiaryKeeper } from './render/DiaryKeeper.tsx';
 import { FrameStats } from './ui/panels/lazyPanels.js';
 import { lazySlot } from './utils/late.ts';
@@ -372,7 +373,7 @@ export const GameScene = React.memo(function GameSceneRender({
               // (governorStep ignores it; render/tierGovernor.js rule 4).
               key={qualityTier}
               // render/FrameCap.jsx governorBounds: under the frame cap, a 60 Hz display's bounds, whatever drei has seen.
-              bounds={(refreshrate) => governorBounds(refreshrate, frameCap)}
+              bounds={(refreshrate) => governorBounds(refreshrate, frameCap, beat.halved)}
               factor={0.5}
               onDecline={(api) => governorStep('decline', api)}
               onIncline={(api) => governorStep('incline', api)}
@@ -386,7 +387,7 @@ export const GameScene = React.memo(function GameSceneRender({
         {import.meta.env.DEV && <FrameStall />}
         <DiaryKeeper playing={pace.governor && governorSamples(pace, frameCap)} />
         {/* FRAME CAP (render/FrameCap.jsx): paces the 'demand' loop the Canvas prop above switches on. */}
-        <FrameCap fps={pace.fps} active={pace.loop === 'demand'} testHooks drivesHud />
+        <FrameCap fps={pace.fps} active={pace.loop === 'demand'} testHooks drivesHud asksBeat={qualityTier !== 'low'} />
 
         <Atmosphere shadowConfig={shadowConfig} cascadeSplits={cascadeSplits} />
         {/* The fixed per-tier set of point lights every chest beacon, cast, impact, beast core and boss light borrows
