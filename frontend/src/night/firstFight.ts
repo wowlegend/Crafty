@@ -5,14 +5,13 @@
 // Stepped four times a second on the world clock by night/night.js, and only by the browser that leads the world. It runs
 // for a Hearth that was cold when the night's chunk came in, once; a page left halfway does not take it up again.
 import type { EntityId, Mob } from '../ecs/entity.ts';
-import type { GameState, NoticeKind } from '../store/gameState.ts';
-import type { Point, Triple } from '../types/place.ts';
+import type { GameState } from '../store/gameState.ts';
+import type { Flat, Point, Triple } from '../types/place.ts';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
 import { blockingSurfaceUp } from '../input/inputLive.ts';
 import { MOB_TYPES } from '../game/mobTypes.ts';
 import { ROAR_COST } from '../game/ember.js';
 import { CRATE } from '../game/crates.ts';
-import { ONBOARDING_TIPS } from '../game/onboardingTips.js';
 import type { Line } from '../i18n/i18n.ts';
 
 /** What comes over the ridge once the fire is lit, in this order, one each PACK_GAP_MS. */
@@ -50,7 +49,7 @@ export interface FirstFightDeps {
   /** Leaves a pickup in the world. */
   drop: (at: Triple) => void;
   /** What to do now, for the line under the compass (ui/hud/Way.jsx); null once the fight has no more to teach. */
-  coach: (line: Line | null) => void;
+  coach: (line: Line | null, at: { x: number; z: number; foe: boolean } | null) => void;
 }
 
 export function makeFirstFight({ getState, playing, now, player, mobs, kindle, drop, coach }: FirstFightDeps) {
@@ -66,7 +65,6 @@ export function makeFirstFight({ getState, playing, now, player, mobs, kindle, d
   const about = (far: number) => { const p = player(); return mobs().some((e) => bodies.includes(e.id) && Math.hypot(e.position.x - p.x, e.position.z - p.z) < far); };
   /** The world drops a monster left a hundred metres behind (systems/SpawnerSystem.tsx): another comes once the player is back by the fire. */
   const comesAgain = () => { const p = player(); return !about(Infinity) && Math.hypot(p.x - HEARTH_BRAZIER.x, p.z - HEARTH_BRAZIER.z) < RIDGE_M; };
-  const say = (line: Line, kind: NoticeKind) => getState().addNotification?.(line, kind);
 
   /** One of `type`, `far` metres off and `turn` from the way the player looks, already after them. Its id, or null. */
   const send = (type: string, far: number, turn: number, tag?: Partial<Mob>) => {
@@ -126,7 +124,7 @@ export function makeFirstFight({ getState, playing, now, player, mobs, kindle, d
     },
     after(t) {
       if (getState().showCrates) at = now();
-      else if (t > 1500) { say(ONBOARDING_TIPS[1].text, ONBOARDING_TIPS[1].type); go('done'); }
+      else if (t > 600) go('done');
     },
   };
 
@@ -138,6 +136,15 @@ export function makeFirstFight({ getState, playing, now, player, mobs, kindle, d
     if (stage === 'pack') return s.beastFormActive ? 'coach.beast' : (s.ember ?? 0) >= ROAR_COST ? 'coach.roar' : 'coach.pack';
     if (stage === 'brute') return 'coach.brute';
     return stage === 'crate' && !s.inventory?.blocks?.[CRATE] ? 'coach.crate' : null;
+  };
+
+  let lay: Flat | null = null; // where the brute fell
+  const shown = { x: 0, z: 0, foe: true };
+  /** What the line is about: the nearest of what was sent, or what it dropped. */
+  const where = () => {
+    if (stage === 'crate') return lay && Object.assign(shown, { x: lay.x, z: lay.z, foe: false });
+    const p = player(), far = (e: Mob) => Math.hypot(e.position.x - p.x, e.position.z - p.z), near = alive().sort((a, b) => far(a) - far(b))[0];
+    return near ? Object.assign(shown, { x: near.position.x, z: near.position.z, foe: true }) : null;
   };
 
   return {
@@ -156,7 +163,8 @@ export function makeFirstFight({ getState, playing, now, player, mobs, kindle, d
       if (stage === 'done' || !playing()) return;
       at ??= now();
       steps[stage](now() - at);
-      coach(advice());
+      const line = advice();
+      coach(line, line && where());
     },
     /** A monster fell at `pos` ([x, y, z]); `entity` is it. */
     fell(entity: Pick<Mob, 'id' | 'passive'>, pos: Triple) {
@@ -164,6 +172,7 @@ export function makeFirstFight({ getState, playing, now, player, mobs, kindle, d
         spark = { x: pos[0], y: pos[1] + 1, z: pos[2], to: pos[1] + 1.4, since: now() };
       } else if (stage === 'brute' && bodies.includes(entity.id)) {
         drop(pos);
+        lay = { x: pos[0], z: pos[2] };
         go('crate');
       }
     },

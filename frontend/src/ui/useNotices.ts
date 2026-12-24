@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import { gameIsUp } from '../input/inputLive.ts';
 import { useActiveInput } from '../input/useActiveInput.ts';
 import type { AddNotification, NoticeKind, NoticeOptions } from '../store/gameState.ts';
+import { settled } from '../game/road.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { hudModeNow, useHudMode } from './hudLayout.ts';
 import { WAIT_MS, admits, hushed, joined, joins, lifeOf, toNotification, waits, type Notification } from './notifications.ts';
@@ -32,8 +33,8 @@ export function useNotices() {
     const begun = useRef(false);
     const addNotification: AddNotification = useCallback((message: string, type: NoticeKind = 'info', opts: NoticeOptions = {}) => {
         const n = toNotification(message, type, opts);
-        const { coach, spineCard, atTitle, gameStarted } = useGameStore.getState();
-        if (hushed(n, coach)) return;
+        const state = useGameStore.getState(), { coach, spineCard, atTitle, gameStarted } = state;
+        if (hushed(n, coach, !settled(state))) return;
         if (waits(n, coach) || spokenOver(n, spineCard) || (!begun.current && (atTitle || gameStarted))) { waiting.current.push([message, type, opts]); return; }
         const now = Date.now();
         if (!admits(recentNotifications.current, n.dedupe, now)) return;

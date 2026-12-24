@@ -18,6 +18,9 @@ import { npcName } from '../i18n/npcName.js';
 import { t } from '../i18n/i18n.ts';
 import { landmarkAt } from '../world/shrines.js';
 import { SHRINE_START_M } from '../game/frontier.ts';
+import { goalOf } from '../game/road.ts';
+import { inSession, leadsWorld } from '../net/role.ts';
+import type { Flat } from '../types/place.ts';
 import { chestInReach } from '../game/chestBoard.ts';
 import { chunkOf } from '../world/chunkLayout.ts';
 
@@ -25,6 +28,9 @@ import { chunkOf } from '../world/chunkLayout.ts';
 export const TALK_RANGE = 4;
 /** How near the cold brazier the talk verb kindles it instead, metres on the ground plane (W3-A D2). */
 export const KINDLE_RANGE = 3;
+/** Whether the player stands at the fire with nothing left to do but wait for the first night (game/road.ts). */
+const waitsForNight = (store: GameState, p: Flat | null | undefined): boolean => !!p && goalOf(store) === 'night' && !!store.isDay && !store.dawnRush && leadsWorld() && !inSession()
+  && Math.hypot(p.x - HEARTH_BRAZIER.x, p.z - HEARTH_BRAZIER.z) <= KINDLE_RANGE + 1;
 
 let kindling = false;
 
@@ -89,7 +95,7 @@ export function nearestVillager(x: number, z: number): Mob | null {
   return nearest;
 }
 
-type Told = 'kindle' | 'forge' | 'trade' | 'heal' | 'busy' | 'mission' | 'ship' | 'hint' | 'chest' | 'hold' | 'spine' | 'fish';
+type Told = 'kindle' | 'night' | 'forge' | 'trade' | 'heal' | 'busy' | 'mission' | 'ship' | 'hint' | 'chest' | 'hold' | 'spine' | 'fish';
 /**
  * Talk to the nearest villager, routed by role: the smith opens Mara's Forge, the healer heals on the spot, the warden
  * gives a hint, and the merchant (and any role-less villager) opens trading. With nobody in range it opens a chest
@@ -100,10 +106,12 @@ type Told = 'kindle' | 'forge' | 'trade' | 'heal' | 'busy' | 'mission' | 'ship' 
 export function talkToNearest(store: GameState): Told | null {
   if (GameMethods.fishing?.out()) return GameMethods.fishing.use() ? 'fish' : null; // a line in the water has the hands
   if (kindleIfNear(store)) return 'kindle';
+  if (waitsForNight(store, playerPoint(store.gameCamera?.position))) { store.startDuskRush?.(); return 'night'; }
   // The wheel in hand is let go before anything else is reached for; what stands on the shore comes before boarding.
   if (GameMethods.ship?.steering() && GameMethods.ship.use()) return 'ship';
   if (GameMethods.mission?.use()) return 'mission';
   if (GameMethods.ship?.use()) return 'ship';
+  if (store.coach) return null; // a new player's first fight: nobody stops to chat
   const at = playerPoint(store.gameCamera?.position); // the body's: a form's camera is behind it
   const villager = at ? nearestVillager(at.x, at.z) : null;
   if (!villager) {
@@ -115,12 +123,9 @@ export function talkToNearest(store: GameState): Told | null {
   // A snapshot, not the live entity: the selection is store state, and the entity's fields are the frame loop's.
   store.setSelectedVillager({ id: villager.id, type: villager.type, role: villager.role, npcName: villager.npcName, position: [p.x, p.y, p.z] });
   const who = npcName(t, villager.role, villager.npcName);
-  // The quest spine (night/questSpineRun.js) answers first when the story stands at this villager's beat: an offer, a
-  // take or a hand-in is the whole Talk; an open beat shows its reminder and lets the villager's own action follow, except
-  // Pike's, whose hint the reminder replaces. A story of their own that ends at a statue comes next, and an open beat, which
-  // can stay open for days, holds back only its reminder.
-  const told = store.spineTalk?.(villager.role, who);
-  if (told === 'took' || GameMethods.mission?.tell?.(villager.role, told === 'wait') || (told === 'wait' && villager.role === 'guide')) return 'spine';
+  // The story answers first where it stands at this villager's beat (night/questSpineRun.ts), and then a story of their own
+  // that ends at a statue.
+  if (store.spineTalk?.(villager.role, who) === 'took' || GameMethods.mission?.tell?.(villager.role)) return 'spine';
   if (villager.role === 'smith') {
     store.setShowForge(true);
     return 'forge';
@@ -155,11 +160,13 @@ export function actNear(store: GameState): Offer | null {
   if (!p || store.fishing) return null; // a line in the water has the hands, and its own words
   const out = store.hearthLit === false || (store.hearthLit === true && !(store.hearthFlame > 0) && isCalm(getStance(), store.lastHurtAt, worldNow()));
   if (out && Math.hypot(p.x - HEARTH_BRAZIER.x, p.z - HEARTH_BRAZIER.z) <= KINDLE_RANGE) return { act: 'kindle' };
+  if (waitsForNight(store, p)) return { act: 'night' };
   // A mission's chest, mirror or beast (missions/types.ts offer): on a thumb screen this prompt is the only way to press it.
   const line = GameMethods.ship?.steering() ? null : GameMethods.mission?.offer();
   if (line) return { act: line.slice('act.'.length), line };
   if (store.callStone) return { act: 'stone', line: 'rematch.ask', vars: { boss: store.callStone.name, n: store.callStone.tier } };
   if (store.shipState) return { act: 'ship', line: `ship.word.${store.shipState}` };
+  if (store.coach) return null;
   const v = nearestVillager(p.x, p.z);
   if (v) return { act: 'talk', role: v.role, who: v.npcName };
   if (chestInReach(store.treasureChestsList, store.playerPosition)) return { act: 'chest' };

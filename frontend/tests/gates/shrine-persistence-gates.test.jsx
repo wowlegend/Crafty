@@ -6,7 +6,6 @@ import * as THREE from 'three';
 import { useQuestSystem } from '../../src/quests/useQuestSystem.js';
 import { useTreasureChests } from '../../src/drops/useTreasureChests.js';
 import { QUEST_LIST } from '../../src/quests/list.js';
-import { followed } from '../../src/ui/following.js';
 import { useGameStore } from '../../src/store/useGameStore';
 import { nearestLandmark, nearestShrine } from '../../src/world/shrines.js';
 import { buildSaveData } from '../../src/game/saveSchema.js';
@@ -24,14 +23,13 @@ vi.mock('../../src/world/worldMint.ts', async () => { const { DEFAULT_WORLD_SEED
  * half).
  *
  * Which frontier shrines the player has reached, and which shrine chests they have opened, lived in two hook refs and
- * one session flag. So every reload sent the HUD objective back to "Reach the frontier shrine" for a player who had
- * reached one, and re-armed every shrine's reward chest, and a shrine reached before Pilgrimage was offered never
+ * one session flag. So every reload re-armed every shrine's reward chest, and a shrine reached before Pilgrimage was offered never
  * counted for it (persisting the set alone would make that permanent: the quest must be credited from the set).
  *
- * Each page runs the real quest and chest hooks and what the compass follows over the real store; a reload is the
+ * Each page runs the real quest and chest hooks over the real store; a reload is the
  * real boot (game/worldBoot.js) from the real localStorage index into a fresh store, with the hooks mounted after it, as
  * startGame does. The player stands at a real shrine (world/shrines.js, the live hash). Presence first: on a first
- * visit the chest spawns and the tracker names the shrine, so an absence after the reload is the record, not a dead poll.
+ * visit the chest spawns, so an absence after the reload is the record, not a dead poll.
  *
  * Mutation-Proof: via scripts/dev/mutate.sh on src/QuestSystem.jsx, src/store/useGameStore.jsx, src/game/saveSchema.js
  * and the tracker, receipts in the commit.
@@ -57,14 +55,12 @@ function page(at, { boot = true } = {}) {
   if (boot) bootWorld({ store: useGameStore, session: sessionStorage, saves: worldSaves });
   useGameStore.setState({
     playerPosition: at, getMobGroundLevel: () => 59,
-    gameCamera: { matrixWorld: new THREE.Matrix4() },
+    gameCamera: { matrixWorld: new THREE.Matrix4() }, questSpine: { index: 3 }, // past the first night, whose story is told alone
   });
   const view = render(<Harness />);
   return view;
 }
 const poll = () => act(() => { vi.advanceTimersByTime(POLL_MS); });
-/** What the compass has the player follow (ui/following.js). */
-const objective = () => followed(useGameStore.getState(), useGameStore.getState().playerPosition, {})?.kind;
 const shrineChests = () => globalThis.__c.chests.filter((c) => c.shrine && !globalThis.__c.openedChestIds.has(c.id));
 const save = () => {
   const s = useGameStore.getState();
@@ -94,34 +90,30 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 describe('a reached shrine and an opened shrine chest survive a reload', () => {
-  it('reach, open, save, reload, revisit: the objective is the Blight Heart and no second chest spawns', () => {
-    let view = page(AT_SHRINE, { boot: false });
-    expect(objective(), 'SETUP: a first visit\'s tracker does not name the shrine').toBe('shrine');
+  it('reach, open, save, reload, revisit: no second chest spawns', () => {
+    page(AT_SHRINE, { boot: false });
     poll();
     expect(useGameStore.getState().reachedShrines, 'standing on the shrine did not reach it').toEqual([KEY]);
     expect(shrineChests(), 'SETUP: the shrine\'s chest did not spawn on the first visit').toHaveLength(1);
     act(() => { globalThis.__c.openChest(shrineChests()[0].id); });
     expect(useGameStore.getState().rewardedShrines, 'opening the shrine\'s chest did not record it').toEqual([KEY]);
-    expect(objective(), 'the tracker did not move on to the Blight Heart').toBe('blight');
     save();
     expect(worldSaves.readWorld(ID).game_state.shrines, 'the save does not hold the shrine record').toEqual({ reached: [KEY], rewarded: [KEY], lit: [] });
 
-    view = page(AT_SHRINE);
+    page(AT_SHRINE);
     expect(useGameStore.getState()._sessionWorldId, 'SETUP: the reload did not boot the saved world').toBe(ID);
-    expect(objective(), 'after the reload the objective went back to the shrine already reached').toBe('blight');
     poll();
     poll();
     expect(shrineChests(), 'the reload re-armed the shrine\'s chest the player had opened').toHaveLength(0);
   });
 
-  it('a stone arch pays its chest and is no shrine: the objective still names one', () => {
+  it('a stone arch pays its chest and is no shrine', () => {
     const arch = nearestLandmark(0, 0);
     expect(arch.type, 'SETUP: the landmark nearest home is no arch any more').toBe(1);
-    const view = page({ x: arch.worldX, y: 60, z: arch.worldZ }, { boot: false });
+    page({ x: arch.worldX, y: 60, z: arch.worldZ }, { boot: false });
     poll();
     expect(shrineChests(), 'the arch gave no chest').toHaveLength(1);
     expect(useGameStore.getState().reachedShrines, 'the arch counted as a shrine reached').toEqual([]);
-    expect(objective(view)).toBe('shrine');
   });
 
   it('the shrine chest opened and the page closed before a drop is picked up: the reload holds its loot with the record', () => {
@@ -168,34 +160,10 @@ describe('a reached shrine and an opened shrine chest survive a reload', () => {
     act(() => { globalThis.__c.openChest(shrineChests()[0].id); });
     save();
     writeBootNote(sessionStorage, { fresh: true });
-    const view = page(AT_SHRINE);
+    page(AT_SHRINE);
     expect(useGameStore.getState().reachedShrines, 'the new world inherited the old world\'s shrines').toEqual([]);
-    expect(objective()).toBe('shrine');
     poll();
     expect(shrineChests(), 'the new world\'s shrine gave no chest').toHaveLength(1);
-  });
-});
-
-describe('a save from before the shrine record whose Pilgrimage is done (REVIEW:l3:pilgrimage-done-shows-shrine-objective)', () => {
-  // The record began with lane L3; a save from before it holds no game_state.shrines and reads as having reached none
-  // (saveSchema.js liveShrines). A completed Pilgrimage proves the world reached a shrine, though not which one.
-  const writeOldWorld = (completed) => {
-    const s = buildSaveData(useGameStore.getInitialState(), { position: AWAY });
-    s.questState = { quests: [], completedQuestIds: completed, stats: null, unlockedAchievements: ['first_step'] };
-    delete s.game_state.shrines;
-    expect(worldSaves.writeWorld(ID, { name: 'Old Pilgrim', is_owner: true, created_at: '2026-10-20T09:00:00.000Z' }, s), 'SETUP').toBe(true);
-  };
-
-  it('Pilgrimage done: the objective is the Blight Heart, away from every shrine; not done, it is the shrine', () => {
-    writeOldWorld(['first_blood']);
-    let view = page(AWAY);
-    // PRESENCE: the same old save without Pilgrimage done still names the shrine, so the tracker can show either.
-    expect(objective(), 'SETUP: an old save with no shrine reached does not name the shrine').toBe('shrine');
-    writeOldWorld(['first_blood', 'pilgrim']);
-    sessionStorage.removeItem('crafty.bootAttempt'); // the first page's world ran (systems/BootSettle.jsx)
-    view = page(AWAY);
-    expect(useGameStore.getState().reachedShrines, 'SETUP: the old save loaded a shrine record').toEqual([]);
-    expect(objective(), 'a world whose Pilgrimage is done was sent to reach a shrine again').toBe('blight');
   });
 });
 
