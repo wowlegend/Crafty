@@ -41,7 +41,7 @@ let t = 1;
 const run = (s, dt = 1 / 60) => { for (let left = s; left > 1e-6; left -= dt) act(() => { h.world.step(); t += dt; tickWorldClock(t * 1000); for (const f of [...h.frames]) f({ camera: h.camera, clock: { elapsedTime: t } }, dt); }); };
 const key = (type, code) => act(() => window.dispatchEvent(new KeyboardEvent(type, { code, key: code, bubbles: true })));
 const button = (type, n) => act(() => window.dispatchEvent(new MouseEvent(type, { button: n, bubbles: true })));
-const Keys = () => { useInputManager(null, null); return null; };
+const Keys = () => { useInputManager(true); return null; };
 
 beforeAll(() => RAPIER.init());
 beforeEach(() => {

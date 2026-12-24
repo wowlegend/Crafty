@@ -54,7 +54,6 @@ afterEach(() => {
 const tick = () => act(() => { emitHudTick(0); });
 const HUNT = { id: 'zombie_slayer', mobType: 'zombie', title: 'Zombie Slayer', description: 'Defeat 10 Zombies', icon: 'zombie',
   progress: 3, target: 10, completed: false, claimed: false };
-const HUD_STATE = { selectedBlock: null, inventory: { blocks: {} }, setSelectedBlock: () => {}, setShowSettings: () => {} };
 const HUNT_DONE = { ...HUNT, progress: 10, completed: true };
 const TOASTS = [
   { id: 1, type: 'warn', key: 'notice.dusk', vars: { how: '' } },
@@ -90,7 +89,7 @@ function renderAll() {
   };
   take('objective line', render(<ObjectiveLine quests={[HUNT]} />).container);
   take('prompt', render(<ActPrompt />).container);
-  take('hotbar level', render(<Belt gameState={HUD_STATE} level={4} xpProgress={30} />).getByTestId('hotbar-xp-row'));
+  take('hotbar level', render(<Belt />).getByTestId('hotbar-xp-row'));
   const compass = render(<Compass treasureChests={{ chests: [], openedChestIds: new Set() }} bossSystem={{ bossActive: false }} />);
   tick();
   take('compass', compass.getByTestId('hud-compass'));

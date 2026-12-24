@@ -15,15 +15,14 @@ import { PANEL_FLAGS } from '../../src/ui/panelState.js';
 // ON A THUMB SCREEN A PANEL'S CLOSE GOES STRAIGHT BACK TO THE GAME. Opening one there switches input off (a panel's own
 // buttons need the finger), and with no pointer lock to ask for, the close must switch it on again itself: one that does not
 // leaves the player under "Tap to play" while the monsters go on. The desktop half is close-relock-gates.
-const QUESTS = { achievements: [], unlockedAchievements: [], stats: {}, quests: [] };
 function Menu() {
   const gameState = useGameStore(useShallow(selectHudState));
-  const im = useInputManager({ isAlive: true });
+  const im = useInputManager(true);
   return (
     <SoundProvider>
       <MenuSystem gameState={gameState} showAchievements={im.showAchievements} setShowAchievements={im.setShowAchievements}
         showPowers={im.showPowers} setShowPowers={im.setShowPowers} isPointerLocked={useActiveInput()}
-        setIsPointerLocked={setActive} showStats={false} setShowStats={() => {}} questSystem={QUESTS} />
+        setIsPointerLocked={setActive} showStats={false} setShowStats={() => {}} />
     </SoundProvider>
   );
 }

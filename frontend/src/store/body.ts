@@ -1,4 +1,5 @@
 // body.ts: the player as a thing in the world: their body and their eye, what they look at, and the three doors every press goes through.
+import { shallow } from 'zustand/shallow';
 import type { EliteRank } from '../game/eliteRank.ts';
 import type { Line } from '../i18n/i18n.ts';
 import type { Point } from '../types/place.ts';
@@ -29,7 +30,8 @@ export const body = (set: SetState) => ({
   setPlayerPosition: (pos) => set({ playerPosition: pos }),
   // The monster or neighbour in view, for the nameplate (ui/TargetFrame.tsx), written a few times a second (player/mirror.ts).
   targetEntity: null,
-  setTargetEntity: (t) => set({ targetEntity: t }),
+  // Asked six times a second (player/mirror.ts): the same one, as it was, is no news to anybody.
+  setTargetEntity: (t) => set((s) => (shallow(s.targetEntity, t) ? s : { targetEntity: t })),
   // The canvas's lock request (GameScene.tsx).
   requestPointerLock: null,
   // The primary action (input/primaryInput.ts): the touch overlay and the controller press and release through these.
