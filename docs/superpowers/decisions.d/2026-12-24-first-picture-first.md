@@ -10,4 +10,3 @@ stood idle meanwhile.
 - The page waits ten seconds for WebGPU's answer, not one and a half: half the cold visits had given up on a card that
   answered a moment later, and played the visit on WebGL.
 - What can wait (the missions' shapes) takes one turn every 120 ms, not one a frame.
-- A neighbour whose body is not here yet is not drawn as a grey shape. A foe still is: it can hurt you.
