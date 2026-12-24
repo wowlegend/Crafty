@@ -1,0 +1,5 @@
+ok   title (0 s played in 3 s) {} {"steps":15}
+ok   first fight (28 s played in 8 s) {"weapon":"Sunsplitter"} {"steps":841,"swings":22,"casts":5,"dodges":4,"roars":1,"jumps":2,"metres":127}
+ok   first errand (70 s played in 2 s) {"level":3,"coins":63,"at":"9","left":20} {"steps":291,"jumps":4,"metres":23}
+       109s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (10 s played in 2 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Sunsplitter"} {"steps":294,"metres":53}
