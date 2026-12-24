@@ -168,6 +168,7 @@ export function strikes(e: Mob, damage: number, type: DamageKind, source: Damage
   const { damage: left, deeds } = judge(natures, mood, { damage, type, light, front, seeps });
   const at = chest(e);
   for (const d of deeds) {
+    if (source === 'ally' && (d === 'feeds' || d === 'throws')) continue; // a pet that breathes fire does no harm to anyone
     if (!friend) {
       if (d === 'feeds') { say('feeds'); sound('ignite', at, 0.7, 500); if (!seeps) show('burst', 'fire', at, 420, 2.2); }
       else if (d === 'throws' && now - (o?.thrownAt ?? heard.get('throws') ?? -Infinity) > THROW.everyMs) {
@@ -184,7 +185,7 @@ export function strikes(e: Mob, damage: number, type: DamageKind, source: Damage
   if (!(take > 0)) return 0;
   o.litUntil = now + VEIL.litMs;
   if (o.thirstEnd && isGreat({ damage, type, light, seeps })) o.aloneAt = 0;
-  if (natures.includes('thieving') && !e.missionStolen && !seeps && type !== 'physical' && (o.hits[type] = (o.hits[type] ?? 0) + 1) >= STEAL.after) {
+  if (natures.includes('thieving') && !e.missionStolen && !seeps && source !== 'ally' && type !== 'physical' && (o.hits[type] = (o.hits[type] ?? 0) + 1) >= STEAL.after) {
     e.missionStolen = type; o.stoleAt = now; o.tossAt = now + 1200;
     sound('snatch', at, 0.7, 0);
     show('implode', castOf(type), at, 620, 3);

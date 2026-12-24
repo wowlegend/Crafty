@@ -51,6 +51,8 @@ describe('struck', () => {
   it('the Unburnt is healed and grows by fire, and three touches of frost make it brittle and small again', () => {
     const e = lord('unburnt');
     e.health = 500;
+    expect(strikes(e, 30, 'fireball', 'ally', false, worldNow())).toBe(0); // a pet's fire is only wasted
+    expect(e.missionSize).toBe(1.7);
     for (let i = 0; i < 12; i++) expect(hit(e, 1.5, 'fireball')).toBe(0);
     expect(e.health).toBeGreaterThan(500);
     expect(Number(e.missionSize)).toBeGreaterThan(1.7);
