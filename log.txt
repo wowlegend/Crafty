@@ -1,0 +1,13 @@
+ok   title (3 s played in 14 s) {} {"steps":93,"films":1}
+ok   first fight (34 s played in 37 s) {"weapon":"Reaver","dug":0} {"steps":1032,"swings":33,"casts":7,"dodges":3,"heavies":1,"roars":1,"jumps":6,"metres":117}
+ok   first errand (67 s played in 4 s) {"level":3,"coins":63,"at":"7","left":16} {"steps":210,"metres":39}
+       112s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (7 s played in 3 s) {"stone":15,"bought":"goods:chest","weapon":"Reaver"} {"steps":202,"metres":40}
+ok   works (23 s played in 6 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":5,"broken":5} {"steps":701,"jumps":1,"metres":31}
+ok   watchtower (10 s played in 3 s) {"metres":35,"steps":61,"health":225} {"steps":300,"jumps":1,"metres":81}
+  ... powers, 45 s: 9002 steps, {"at":[1.5,53,-0.2],"health":"210/265","alive":true,"level":5,"coins":171,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 4.4 m","zombie 5.2 m","zombie 5.4 m","emberhusk 6.8 m"],"panel":[]}
+ok   powers (1385 s played in 53 s) {"casts":22,"lit":8,"blows":0,"grown":4,"greats":0,"burst":1,"felled":6} {"steps":5598,"swings":9,"casts":23,"dodges":1,"roars":1,"jumps":8,"metres":171}
+       1522s put away for 20 minutes in a fight, and all stood as it was left
+       1577s a blow dug the ground, at a emberhusk 2.2 m off, -0.5 m up, with 178 left
+
+robot (keys, dice 1): 7 of 7 legs, 25 min of play in 2.0 min
