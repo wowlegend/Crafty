@@ -9,8 +9,9 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 //   - lastHurtAt: the WORLD clock (game/worldClock.js worldNow) at the last hit, so a frozen world holds it.
 //   - lanterns: the placed lanterns' cells, kept with worldBlocks by a place, a mine and a load (world/lanternIndex.js).
 //     No lantern block exists until unit L2 (block 16), so this file gives BLOCK_ID one, as L2 will.
-//   - hearthFlame (full until H1 drains it), dawnRush and startDawnRush(): never saved; a load resets them.
-//   - siege: its night, its wave and who has fallen are saved, and a load into that night brings it back (game/cutSiege.ts).
+//   - dawnRush and startDawnRush(): never saved; a load resets them.
+//   - siege: its night, its wave, who has fallen, what is left of the Hearth's flame and whether its captain fell are saved, and a load into
+//     that night brings it back (game/cutSiege.ts): since the siege goes on, a whole fire at every reload was the cheapest relight there was.
 // Mutation-proven in the commit that adds it (its Mutation-Proof trailer).
 // NOT CHECKED HERE: the readers (the units that build them), and the bus events at the same crossings (night-bus-gates).
 vi.mock('../../src/world/blockIds.js', async (orig) => {
@@ -161,7 +162,7 @@ describe('the night\'s unsaved fields', () => {
       lastHurtAt: 123, lanterns: [{ x: 1, y: 2, z: 3 }] });
     const save = buildSaveData(s());
     const keys = keysDeep(save);
-    const unsaved = ['dawnRush', 'hearthFlame', 'lastNightfall', 'lastHurtAt', 'lanterns'];
+    const unsaved = ['dawnRush', 'lastNightfall', 'lastHurtAt', 'lanterns'];
     expect(keys.has('hearthLit'), 'SETUP: the key walk does not reach game_state').toBe(true);
     expect(unsaved.filter((k) => keys.has(k) || PERSISTED_KEYS.includes(k)), 'an unsaved night field is in the save').toEqual([]);
     const text = JSON.stringify(save);
@@ -175,8 +176,12 @@ describe('the night\'s unsaved fields', () => {
     save.progression.nightCount = 1;
     s().loadWorldData(save);
     expect(s().siege, 'a load into the night lost its siege').toMatchObject({ night: 1, wave: 2, felled: [0, 101], captainId: null, members: [] });
+    expect([s().hearthFlame, s().dawnRush], 'the fire was lit again by the reload').toEqual([0.25, null]);
+    save.game_state.siege.won = true; // its captain fell in the seconds before the page closed
+    s().loadWorldData(save);
+    expect([s().siege.broken, s().dawnRush], 'a won night ran on').toEqual([true, { night: 1, startedAt: HALF_CYCLE_UNITS + 40 }]);
     delete save.game_state.siege; // as every save before it was
     s().loadWorldData(save);
-    expect(s().siege).toBeNull();
+    expect([s().siege, s().hearthFlame, s().dawnRush]).toEqual([null, 1, null]);
   });
 });

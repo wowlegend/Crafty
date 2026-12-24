@@ -203,7 +203,7 @@ const EN = {
     'relic.snare.two': 'Your snare\'s aim is twice as wide.',
     'inspect.block': 'A block to build with.',
     'inspect.blockForge': 'A block to build with, and a price Mara\'s Forge takes.',
-    'inspect.lantern': 'A light: place it, and nothing wild spawns within {m} m of it at night.',
+    'inspect.lantern': 'A light: nothing wild spawns within {m} m of it, and at night it holds up those who come for the Hearth.',
     'inspect.chest': 'A storage chest: place it and keep items in it.',
 
     'inspect.noUse': 'Nothing in the game uses it yet.',

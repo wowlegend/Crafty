@@ -627,11 +627,14 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
       const r = named(id);
       if (r) {
         if (host && r.owner !== from) send(r.owner, { t: 'bound', id: r.id });
+        if (host && near(from, r)) emit(EVENTS.mobBound, r.id);
         forget(r.id);
         return;
       }
       const e = find(id);
-      if (isMine(e) && (!host || near(from, e.position))) retireMob(e);
+      if (!isMine(e) || host && !near(from, e.position)) return;
+      emit(EVENTS.mobBound, e.id);
+      retireMob(e);
     },
     // Only what a hand can lift is given: no guardian, and none in another's (powers/bodies.ts grip lifts it for a minute).
     take(from, { id, b }) {

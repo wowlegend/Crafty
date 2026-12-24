@@ -11,6 +11,7 @@ import { readSnareState } from '../game/snareChannel.ts';
 import { canPlayerDamage, damageableInCone, nearestDamageable } from '../combat/targeting.ts';
 import { isPlayerSource, isDirectPlayerHit, isPlayersBlow, attributionSource } from '../combat/damageSource.ts';
 import { sparkFor, hitKnockback } from '../game/mobHitFx.ts';
+import { EVENTS, emit } from '../game/eventBus.ts';
 import { emitMobKill } from '../game/mobKillBus.ts';
 import { killXP } from '../game/killReward.ts';
 import { killCoins } from '../game/killCoins.ts';
@@ -232,7 +233,7 @@ export const CombatSystem = () => {
       const entity = mobsQuery.entities.find(e => e.id === id);
       if (!entity || entity.health <= 0) return null;
       const ally = convertMobToAlly(ecs, entity);
-      if (ally) net.taken?.(ally);
+      if (ally) { net.taken?.(ally); emit(EVENTS.mobBound, ally.id); }
       return ally;
     };
 

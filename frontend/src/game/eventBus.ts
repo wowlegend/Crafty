@@ -18,6 +18,8 @@ import { reportIsolatedFailure } from './isolatedEffects.js';
 export interface Events {
   /** A mob died: `mob` is the dying one itself, or null from an emitter that has none. */
   mobKill: [type: string, at: Triple, source: DamageSource, mob?: Mob | null];
+  /** A mob was bound into somebody's squad, here or at a friend's: it fell to nobody, and is gone from the crowd. Heard where the world is led. */
+  mobBound: [id: number];
   levelUp: [level: number];
   /** An achievement unlocked or a quest completed. */
   reward: [];
@@ -56,7 +58,7 @@ export interface Events {
 export type EventName = keyof Events;
 
 export const EVENTS: Readonly<{ [K in EventName]: K }> = Object.freeze({
-  mobKill: 'mobKill', levelUp: 'levelUp', reward: 'reward', victory: 'victory', nightfall: 'nightfall', dawn: 'dawn',
+  mobKill: 'mobKill', mobBound: 'mobBound', levelUp: 'levelUp', reward: 'reward', victory: 'victory', nightfall: 'nightfall', dawn: 'dawn',
   windupStart: 'windupStart', siegeWave: 'siegeWave', siegeBroken: 'siegeBroken', caveWon: 'caveWon', kindle: 'kindle', dragonSlain: 'dragonSlain',
   risen: 'risen', forgeBought: 'forgeBought', verbUsed: 'verbUsed', frostNova: 'frostNova', crateOpened: 'crateOpened', playerHurt: 'playerHurt',
 });

@@ -170,7 +170,7 @@ export const ZH_STRINGS: Readonly<Record<BootLine, string>> = {
   'relic.snare.two': '你的束缚瞄准范围扩大到原来的两倍。',
   'inspect.block': '可用来建造的方块。',
   'inspect.blockForge': '可用来建造的方块，也是玛拉锻炉收取的材料。',
-  'inspect.lantern': '一盏灯：放下后，夜里 {m} 米内不会生出野兽。',
+  'inspect.lantern': '一盏灯：{m} 米内不会生出野兽，夜里还能把冲着火塘来的怪物拖住一会儿。',
   'inspect.chest': '储物箱：放置后可存放物品。',
 
   'inspect.noUse': '游戏里暂时没有用到它。',

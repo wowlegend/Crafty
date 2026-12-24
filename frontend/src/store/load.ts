@@ -7,7 +7,7 @@ import { statsWith } from '../game/equipment.ts';
 import { normalizeRelicTiers } from '../game/relics.ts';
 import { placesAt, placesOf } from '../game/soulbind.ts';
 import { liveTally } from '../game/bloodTally.ts';
-import { liveSiege } from '../game/cutSiege.ts';
+import { keptFlame, liveSiege } from '../game/cutSiege.ts';
 import { liveCrates, liveTempers } from '../game/crates.ts';
 import { liveBlocks, liveChests, liveEquipment, liveInventory, liveMissions, liveQuestState, liveShrines, loadedVital, splitTombstone, talentsOf, type migrateRetired, type migrateSaveData } from '../game/saveSchema.ts';
 import { isDayAtUnit } from '../game/dayNight.ts';
@@ -34,6 +34,7 @@ export function fromSave(save: ReturnType<typeof migrateSaveData>, owed: ReturnT
   const gameTime = game?.gameTime ?? state.gameTime;
   const isDay = isDayAtUnit(gameTime);
   const nightCount = prog?.nightCount ?? state.nightCount;
+  const siege = liveSiege(game?.siege, { isDay, nightCount, worldSeed });
   const shrines = liveShrines(game?.shrines);
 
   // The dragon's fight and not only whether it was won (game/bossPersistence.ts holds it to what can be). A win that is not the treasure's
@@ -91,9 +92,11 @@ export function fromSave(save: ReturnType<typeof migrateSaveData>, owed: ReturnT
     nightCount,
     lastRewardedNight: prog?.lastRewardedNight ?? state.lastRewardedNight,
     hearthLit: game?.hearthLit !== false, // a save without it reads lit
-    hearthFlame: 1,
-    siege: liveSiege(game?.siege, { isDay, nightCount, worldSeed }),
-    lastNightfall: null, shrineHold: null, dawnRush: null, fightSize: 0,
+    hearthFlame: siege ? keptFlame(game?.siege) : 1,
+    siege,
+    // A night whose captain has fallen is won: the sun was already on its way.
+    dawnRush: siege?.broken ? { night: nightCount, startedAt: gameTime } : null,
+    lastNightfall: null, shrineHold: null, fightSize: 0,
     reachedShrines: shrines.reached,
     rewardedShrines: shrines.rewarded,
     litShrines: shrines.lit,
