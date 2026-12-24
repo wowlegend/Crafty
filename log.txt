@@ -1,0 +1,14 @@
+ok   title (1 s played in 3 s) {} {"steps":17}
+ok   first fight (29 s played in 16 s) {"weapon":"Stormcaller","dug":0} {"steps":885,"swings":15,"casts":8,"dodges":5,"roars":1,"jumps":1,"metres":140}
+ok   first errand (63 s played in 1 s) {"level":3,"coins":62,"at":"9","left":16} {"steps":103,"metres":12}
+       115s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (10 s played in 3 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Stormcaller"} {"steps":301,"metres":54}
+  ... works, 45 s: 3079 steps, {"at":[22.4,54.5,-8],"health":"260/260","alive":true,"level":3,"coins":67,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   works (24 s played in 60 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":5,"broken":4} {"steps":713,"jumps":1,"metres":31}
+ok   watchtower (11 s played in 4 s) {"metres":30,"steps":63,"health":260} {"steps":343,"jumps":3,"metres":82}
+  ... powers, 45 s: 8157 steps, {"at":[-10.8,52.8,-3.1],"health":"265/280","alive":true,"level":4,"coins":79,"day":false,"night":1,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 2 m","zombie 2.2 m","zombie 3 m"],"panel":[]}
+ok   powers (1380 s played in 68 s) {"casts":16,"lit":7,"blows":0,"grown":2,"greats":0,"burst":2,"felled":4} {"steps":5458,"swings":6,"casts":17,"dodges":1,"roars":1,"jumps":2,"falls":1,"metres":135}
+       1524s put away for 20 minutes in a fight, and all stood as it was left
+       1576s fell: {"at":[-6,53,-1.6],"health":"0/300","alive":false,"level":5,"coins":173,"day":false,"night":1,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":["emberhusk 2.7 m","zombie 3 m","zombie 3.4 m","zombie 5 m"],"panel":[]}
+
+robot (keys, dice 1): 7 of 7 legs, 25 min of play in 2.6 min
