@@ -490,13 +490,17 @@ export const powers = [
     id: 'powers-heart-prism', proves: ['powers-heart-prism-spell', 'powers-heart-prism-ring'], from: heart('prism'),
     does: 'the Prism awake: rings touch who is near, and one spell brings two more',
     async play(_p, _s, t) {
-      const e = post(t, { d: 3 }), f = post(t, { d: 14 });
-      await t.wake(); await t.seconds(1.5);
+      await t.wake();
+      const e = post(t, { d: 3 }); // after the wave of the waking, which strikes all near by itself
+      await t.seconds(1.5);
       t.ok(lost(e) > 0, 'the rings touch nobody 3 m off');
+      t.alone();
+      const f = post(t, { d: 8 }); // out of the rings, with nobody in the way
       t.lookAt(t.chest(f)); await t.step(2);
-      const hp = await t.during(() => f.health, () => t.cast('fire'), 1.5);
-      const falls = hp.slice(1).map((v, i) => hp[i] - v).filter((v) => v > 1);
-      t.ok(falls.length >= 2, `one press hurt it ${falls.length} times`);
+      const blasts = t.met('blast');
+      await t.cast('fire');
+      t.ok(await t.soon(() => t.met('blast') > blasts, 1.2), 'no lightning came with the fire to go up in it');
+      t.ok(await t.soon(() => t.holds(f, 'lifted'), 2.5), 'no star came after them to lift it');
     },
   },
   {
