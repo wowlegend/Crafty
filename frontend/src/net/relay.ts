@@ -14,7 +14,7 @@ const MEET_MS = 30_000;
  *  so they are told about as soon as on a straight link (link.ts SILENT_MS). The host's world goes on, so it keeps their place for
  *  longer: a phone that looked at a message is back in half a minute. */
 const BROKEN_MS = { host: 28_000, friend: 15_000 };
-/** That much of a break is over when the server says so: it finds out by a ping that nobody answers (api/_coop/relay.js DEAD_MS). */
+/** That much of a break is over when the server says so: it notices one who is gone (DEAD_MS in api/_coop/relay.js and cloud/pair.ts). */
 const NOTICED_MS = 8000;
 /** A break shorter than this is not worth a word on the screen. */
 const SHOWN_MS = 2000;
