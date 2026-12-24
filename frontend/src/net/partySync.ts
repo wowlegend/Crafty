@@ -1,4 +1,5 @@
-// partySync.js — what a friend brings with them, on this screen: their squad at their side and what their powers do.
+// partySync.js — what a friend brings with them, on this screen: their squad at their side, what their powers do, and what they ride, throw and
+// fish with (net/ways.ts).
 //
 // Both belong to the browser that made them. A friend's squad member is drawn and nothing else: it is no mob and no ally
 // of this player's, so nothing here aims at it, counts it or orders it. A friend's spell flies and bursts here, and the
@@ -13,6 +14,7 @@ import type { Triple } from '../types/place.ts';
 import { allowance } from './allowance.ts';
 import { dispatch, isInt, isPlace } from './messages.ts';
 import type { Handlers, Message, PackMember, PlayerId } from './messages.ts';
+import { isWay, isWayName, waysTold, type Way, type WayName } from './ways.ts';
 
 const EVERY_MS = 100;
 const MAX_PACK = 6;
@@ -41,12 +43,13 @@ function bodyOf(type: string, id: string, at: THREE.Vector3): Ally | null {
 
 /**
  * `tell` reaches every other player but the one named; the `host` passes a friend's on to the others. `mends`: what this player says
- * may come late and all at once (net/allowance.ts).
+ * may come late and all at once (net/allowance.ts). `goes`: friend `id` does so now, or no longer.
  */
-export function createPartySync({ host, mends, tell }: { host: boolean; mends: (id: PlayerId) => boolean; tell: (msg: Message, but?: PlayerId) => void }) {
+export function createPartySync({ host, mends, tell, goes }: { host: boolean; mends: (id: PlayerId) => boolean; tell: (msg: Message, but?: PlayerId) => void; goes: (id: PlayerId, k: WayName, a: Way | null) => void }) {
   const packs = new Map<PlayerId, Companion[]>();
   const heard = new Map<PlayerId, ReturnType<typeof allowance>>();
   let sentAt = -Infinity, fxAt = -Infinity, sent = '[]';
+  const said = new Map<WayName, string>();
 
   const drop = (p: Companion | undefined) => { if (p?.entity && ecs.has(p.entity)) ecs.remove(p.entity); };
   function wear(fid: PlayerId, list: PackMember[]) {
@@ -73,6 +76,12 @@ export function createPartySync({ host, mends, tell }: { host: boolean; mends: (
       wear(who, list);
       if (host) tell({ t: 'pack', i: from, a: list }, from);
     },
+    way(from, { i, k, a }) {
+      const who = host ? from : i, of = isWay(a) ? a : null;
+      if (!isInt(who) || !isWayName(k)) return;
+      goes(who, k, of);
+      if (host) tell({ t: 'way', i: from, k, a: of }, from);
+    },
     fx(from, { i, o, a }) {
       const who = host ? from : i;
       if (!isInt(who) || !isPlace(o) || !Array.isArray(a) || !a.length) return;
@@ -98,6 +107,12 @@ export function createPartySync({ host, mends, tell }: { host: boolean; mends: (
           for (const e of alliesQuery.entities) e.toldAttack = e.lastAllyAttack;
           tell({ t: 'pack', i: 0, a });
         }
+        for (const [k, read] of waysTold()) {
+          const w = read(), now_ = w ? w.join() : '';
+          if (now_ === (said.get(k) ?? '')) continue;
+          said.set(k, now_);
+          tell({ t: 'way', i: 0, k, a: w });
+        }
       }
       if (now - fxAt >= FX_MS) { fxAt = now; const told = GameMethods.powers?.tells(); if (told) tell({ t: 'fx', i: 0, ...told }); }
       const k = 1 - Math.exp(-10 * Math.min(dt, 0.1));
@@ -121,7 +136,7 @@ export function createPartySync({ host, mends, tell }: { host: boolean; mends: (
       }
     },
     /** For a friend who has just come: they know of none yet. */
-    again() { sent = ''; GameMethods.powers?.tellAgain(); },
+    again() { sent = ''; for (const [k, was] of said) if (was) said.set(k, '?'); GameMethods.powers?.tellAgain(); },
     on: (from: PlayerId, msg: { t: string }) => dispatch(handlers, from, msg),
     left(id: PlayerId) { for (const p of packs.get(id) ?? []) drop(p); packs.delete(id); heard.delete(id); GameMethods.powers?.forget(id); },
     stop() { for (const id of [...packs.keys()]) this.left(id); GameMethods.powers?.forget(); },

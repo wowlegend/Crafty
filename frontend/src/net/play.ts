@@ -29,6 +29,7 @@ import { createMobSync } from './mobSync.ts';
 import { createPartySync } from './partySync.ts';
 import { createDuelRun } from './duelRun.ts';
 import { createWorldSync, type Hands } from './worldSync.ts';
+import type { Ways } from './ways.ts';
 import { createVesselSync, isVesselPacket } from './vesselSync.ts';
 import { GameMethods } from '../GameMethods';
 import { playerFight } from '../fight/playerFight.ts';
@@ -108,6 +109,8 @@ export interface Friend extends Player, Acting {
   here?: boolean;
   /** What they last said they wear, for whoever comes later. */
   look?: Messages['look'];
+  /** What they ride, hang from or fish with, as they last told it. */
+  ways: Ways;
   // Not drawn: the packets still to be shown, how the friend's clock stands to this one, the counts last seen.
   track: Moment[];
   /** What is left of the step from her deck to the world's ground, or back, m. */
@@ -151,7 +154,7 @@ function newFriend({ id, name, colour, a }: { id: PlayerId; name?: unknown; colo
     id, agent: a === true, self: false, name: cleanName(name), colour: isColour(colour) ? colour : id % COLOURS.length,
     x: 0, y: 0, z: 0, yaw: 0, pitch: 0, alive: false, grounded: true, dodging: false, gliding: false, away: false,
     beast: null, hero: 0, weapon: null, level: 1, health: 1, spell: null, swingAt: 0, swingStep: 0, guard: 0, heavy: false, castAt: 0, hurtAt: 0, act: 0, acts: 0, actMs: 0,
-    emote: null, deck: null, seen: false,
+    emote: null, deck: null, seen: false, ways: {},
     track: [], slip: { x: 0, y: 0, z: 0 }, ahead: Infinity, behind: BEHIND_MS, swings: null, casts: null, hurts: null, emoteAt: -Infinity, pointAt: -Infinity,
   };
 }
@@ -193,13 +196,17 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
   const world = createWorldSync({ host, send, friends: linked, mends, stands, hands: led?.hands });
   dragonFeed.reset();
   if (host) net.dragonMove = (m, a, w) => { for (const f of friends) send(f.id, { t: 'dragon', m, a, w }); };
-  const party = createPartySync({ host, mends, tell: (msg, but) => { if (!host) send(0, msg); else for (const f of friends) if (f.id !== but && f.here) send(f.id, msg); } });
+  const party = createPartySync({
+    host, mends,
+    tell: (msg, but) => { if (!host) send(0, msg); else for (const f of friends) if (f.id !== but && f.here) send(f.id, msg); },
+    goes: (who, k, a) => { const f = friend(who); if (!f) return; if (a) f.ways[k] = a; else delete f.ways[k]; },
+  });
   const duel = createDuelRun();
   const vessels = createVesselSync({ host, self: () => id, peers: () => [...links].filter(([k]) => !host || friend(k)?.seen).map(([k, { link }]) => ({ id: k, link })) });
   let tickedAt = 0, glidedAt = 0;
   /** Whom this player does not want to see, in a world open to strangers. */
   const hidden = new Set<PlayerId>();
-  const publish = () => { setFriends(friends, id); changed(friends, hidden); };
+  const publish = () => { for (const f of friends) f.hidden = hidden.has(f.id); setFriends(friends, id); changed(friends, hidden); };
 
   /* ---------- what this player does ---------- */
 

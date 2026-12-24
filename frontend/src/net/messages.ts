@@ -10,6 +10,7 @@ import type { SHARED_MOMENTS, SHARED_STATE } from './shared.ts';
 import type { GameState, Chest } from '../store/gameState.ts';
 import type { HazardKind } from '../game/mobHazards.ts';
 import type { Triple } from '../types/place.ts';
+import type { Way, WayName } from './ways.ts';
 
 /** What both browsers must speak: a build that changes a message's meaning adds one, and the two are told to reload. What
  *  else must agree is worked out from the game itself (net/sameGame.ts). */
@@ -45,6 +46,8 @@ export interface Messages {
   emote: { i?: PlayerId; k: string };
   ping: { i?: PlayerId; p: Triple };
   pack: { i: PlayerId; a: PackMember[] };
+  /** What they do beside walking and fighting (net/ways.ts), null once it is over. */
+  way: { i: PlayerId; k: WayName; a: Way | null };
   /** In a world open to strangers, to its server alone: what this player does about another. From it, 'hide': somebody they hid is back. */
   about: { i: PlayerId; y: 'hide' | 'show' | 'report' };
   /** Somebody has just come in: say again what stands and is worn. */
