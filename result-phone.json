@@ -1,0 +1,120 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 2.286,
+   "did": {
+    "steps": 15
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/long/title-phone.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Wood Axe",
+    "dug": 0
+   },
+   "game": 29.403,
+   "real": 28.77609999999998,
+   "did": {
+    "steps": 891,
+    "swings": 19,
+    "casts": 7,
+    "dodges": 6,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 166
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/long/first-fight-phone.jpg"
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 4,
+      "crowd": 6,
+      "run": {
+       "page": 320,
+       "card": 619,
+       "cardMost": 619,
+       "models": 68
+      },
+      "dawn": {
+       "page": 321,
+       "card": 619,
+       "cardMost": 627,
+       "models": 69
+      }
+     },
+     {
+      "minutes": 5,
+      "crowd": 9,
+      "run": {
+       "page": 327,
+       "card": 660,
+       "cardMost": 660,
+       "models": 72
+      },
+      "dawn": {
+       "page": 328,
+       "card": 670,
+       "cardMost": 670,
+       "models": 72
+      }
+     },
+     {
+      "minutes": 5,
+      "crowd": 9,
+      "run": {
+       "page": 327,
+       "card": 695,
+       "cardMost": 695,
+       "models": 74
+      },
+      "dawn": {
+       "page": 330,
+       "card": 688,
+       "cardMost": 695,
+       "models": 74
+      }
+     }
+    ],
+    "most": 695,
+    "mobs": 16
+   },
+   "game": 909.117,
+   "real": 450.32069999999993,
+   "did": {
+    "steps": 27549,
+    "swings": 370,
+    "casts": 84,
+    "dodges": 79,
+    "heavies": 7,
+    "roars": 11,
+    "jumps": 85,
+    "falls": 1,
+    "metres": 6430
+   },
+   "said": [
+    "975s fell: {\"at\":[6,53,-3.5],\"health\":\"0/310\",\"alive\":false,\"level\":8,\"coins\":538,\"day\":false,\"night\":3,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[\"moss_brute 1.5 m\"],\"panel\":[]}"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/long/long-haul-phone.jpg"
+  }
+ ],
+ "turned": []
+}
