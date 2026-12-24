@@ -24,17 +24,28 @@ function fake(costMs: number) {
 const thing = (name: string) => ({ name, geometry: { drawRange: {} } });
 
 describe('things seen for the first time', () => {
-  it('join over the next frames, a frame building only what its budget holds, and never leave again', () => {
+  it('join over the next frames, a frame building only what its budget holds, and never leave again', async () => {
     const world = {}, three = fake(BUILD_MS * 0.6);
     const { play } = stageDraws(three.renderer, [world], three.now);
     const land = thing('land'), site = [thing('a'), thing('b'), thing('c')];
     expect(three.frame(world, [land])).toEqual(['land']); // the first frame builds all it meets
     play();
     expect(three.frame(world, [land, ...site])).toEqual(['land']); // a and b are compiling, c waits
-    three.compiled(); play();
+    three.compiled(); await Promise.resolve(); play();
     expect(three.frame(world, [land, ...site])).toEqual(['land', 'a', 'b']);
-    three.compiled(); play();
+    three.compiled(); await Promise.resolve(); play();
     expect(three.frame(world, [land, ...site])).toEqual(['land', 'a', 'b', 'c']);
+  });
+
+  it('are handed to the browser two at a time, so that a core is left for the frames', async () => {
+    const world = {}, three = fake(0), stage = stageDraws(three.renderer, [world], three.now), site = ['a', 'b', 'c', 'd', 'e'].map(thing);
+    stage.play();
+    three.frame(world, site);
+    three.compiled(); // the promises of the first two are not heard yet
+    stage.play();
+    expect(three.frame(world, site)).toEqual(['a', 'b']);
+    await Promise.resolve(); stage.play(); three.frame(world, site); three.compiled(); await Promise.resolve(); stage.play();
+    expect(three.frame(world, site)).toEqual(['a', 'b', 'c', 'd']);
   });
 
   it('are staged once on a renderer, however often the post chain is built, and the world does not go out while one takes over', () => {
