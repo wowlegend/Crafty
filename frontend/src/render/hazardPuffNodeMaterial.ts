@@ -2,7 +2,7 @@ import { MeshBasicNodeMaterial } from 'three/webgpu';
 import type { Node } from 'three/webgpu';
 import {
   Fn, If, Discard, abs, attribute, cameraProjectionMatrix, cameraViewMatrix, clamp, cos, exp, float, floor, fract, length, max, min, mix,
-  modelViewMatrix, positionGeometry, positionLocal, pow, dot, select, sin, smoothstep, texture, uniform, uv, varying, vec2, vec3, vec4,
+  modelViewMatrix, positionGeometry, positionLocal, pow, select, sin, smoothstep, texture, uniform, uv, varying, varyingProperty, vec2, vec3, vec4,
 } from 'three/tsl';
 import * as THREE from 'three';
 import { PREMULTIPLIED } from './hazardMarkMaterial.ts';
@@ -52,10 +52,12 @@ export function createHazardPuffNodeMaterial(): HazardMaterial<PuffUniforms> {
   const way = select(drag.greaterThan(0), float(1).sub(exp(drag.negate().mul(t))).div(max(drag, 0.001)), t);
   const at = aFrom.xyz.add(aMove.xyz.mul(way)).add(vec3(0, aMove.w.mul(t).mul(t).mul(0.5), 0));
   const middle = modelViewMatrix.mul(vec4(at, 1)).xyz;
-  const far = max(length(sight.xyz), 0.001), along = dot(middle, sight.xyz).div(far);
-  const vClear = varying(float(1).sub(sight.w.mul(0.86).mul(float(1).sub(smoothstep(far.sub(1.1), far.sub(0.2), along))).mul(float(1).sub(smoothstep(0.6, 1.7, length(middle.sub(sight.xyz.mul(along.div(far)))))))).mul(smoothstep(0.4, sight.w.mul(1.4).add(1.2), length(middle))), 'vClear'); // at the lens one would be the whole picture
+  const born = mix(aLook.z, aLook.w, float(1).sub(float(1).sub(k).mul(float(1).sub(k))));
+  const vClear = varying(smoothstep(0.4, sight.w.mul(1.4).add(1.2), length(middle)), 'vClear');
+  // Where this corner stands from the hero's middle, brought to the hero's own distance; z, how far it is drawn before them.
+  const vHero = varyingProperty('vec3', 'vHero');
   const clip = Fn(() => {
-    const size = mix(aLook.z, aLook.w, float(1).sub(float(1).sub(k).mul(float(1).sub(k))));
+    const size = born;
     const mv = middle.toVar();
     const turn = seed.mul(6.283).add(k.mul(seed.sub(0.5)).mul(1.6));
     const p = positionGeometry;
@@ -66,6 +68,8 @@ export function createHazardPuffNodeMaterial(): HazardMaterial<PuffUniforms> {
     }).Else(() => {
       mv.addAssign(vec3(p.x.mul(cos(turn)).sub(p.y.mul(sin(turn))), p.x.mul(sin(turn)).add(p.y.mul(cos(turn))), 0).mul(size));
     });
+    const before = float(1).sub(smoothstep(0, 0.5, length(middle).sub(size.mul(0.4)).sub(length(sight.xyz))));
+    vHero.assign(vec3(mv.xy.mul(sight.z.div(min(mv.z, -0.05))).sub(sight.xy), before));
     mv.mulAssign(float(1).sub(min(0.4, size.mul(0.4).div(max(0.5, length(mv))))));
     return select(t.greaterThanEqual(0).and(t.lessThan(life)), cameraProjectionMatrix.mul(vec4(mv, 1)), vec4(0, 0, -99999, 1));
   })();
@@ -112,7 +116,8 @@ export function createHazardPuffNodeMaterial(): HazardMaterial<PuffUniforms> {
       color.assign(vTone.xyz.mul(3));
       cover.assign(0.2);
     });
-    a.mulAssign(vClear);
+    const over = float(1).sub(smoothstep(0.42, 1, length(vec2(vHero.x, max(abs(vHero.y).sub(0.6), 0)))));
+    a.mulAssign(vClear.mul(float(1).sub(sight.w.mul(0.88).mul(vHero.z).mul(over)))); // fire burns round the hero, never over them
     If(a.lessThan(0.004), () => { Discard(); });
     return vec4(color.mul(a), cover.mul(a));
   })();
