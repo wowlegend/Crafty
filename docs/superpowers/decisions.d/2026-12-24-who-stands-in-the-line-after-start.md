@@ -31,4 +31,8 @@ they were meant to, its file is the first that is fetched, and no other model is
 
 The slowest of the eight, 23 seconds, waited for the missions, whose clock begins the film: their file was there after 5.5 seconds and they began at
 20.8. In between the way to the lost pup was looked for four milliseconds at a time, some eighty turns, and on a page that slow a turn comes every
-fifth of a second. While nobody sees the world (`outOfSight`) it takes thirty milliseconds at a time.
+fifth of a second. While nobody sees the world (`outOfSight`) it takes a hundred milliseconds
+at a time: with thirty, a software card, where a turn comes every two seconds, still waited for the missions until 28 seconds after Start.
+
+And the film took the ring to be there fifteen frames after it was put in, up to three seconds of a slow page. It asks now whether any of its stones
+still waits for a program (`stillToCome`), and those fifteen are the most.
