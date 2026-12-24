@@ -1,0 +1,54 @@
+ok   title (1 s played in 2 s) {} {"steps":16}
+ok   first fight (33 s played in 8 s) {"weapon":"Emberbrand"} {"steps":1000,"swings":21,"casts":11,"dodges":3,"roars":1,"jumps":1,"metres":149}
+  turned upright on open ground: nothing wrong, 1.25 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.25 dots a pixel
+  turned upright while Old Pike talks: covered: "Good. You can hold a line. Mara has steel fo" (spine-card) by "I" (crosshair)
+  turned sideways while Old Pike talks: crossed: "Good. You can hold a line. Mara has steel fo" (spine-card) and "The Sunken Bell" (mission-card); crossed: "Done: The first horror. +40 XP" (spine-card) and "Far off, a bell rings under the ground. Foll" (mission-card)
+ok   first errand (81 s played in 23 s) {"level":3,"coins":67,"at":"13","left":16} {"steps":633,"metres":65}
+       142s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.25 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.25 dots a pixel
+ok   mine and forge (14 s played in 9 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Emberbrand"} {"steps":425,"metres":57}
+ok   works (23 s played in 42 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":5,"broken":4} {"steps":684,"metres":29}
+ok   watchtower (11 s played in 3 s) {"metres":29,"steps":61,"health":245} {"steps":343,"jumps":3,"metres":81}
+ok   first night (149 s played in 27 s) {"night":1,"level":6,"flameLow":1,"lit":true} {"steps":4516,"swings":81,"casts":23,"dodges":12,"heavies":1,"roars":2,"jumps":5,"metres":388}
+ok   save and reload (21 s played in 8 s) {"moved":0} {}
+ok   death (3 s played in 1 s) {"fellAt":[8,8],"roseAt":[2,2],"coinsLost":0,"mobs":16} {"steps":101,"falls":1,"metres":3}
+       14s fell: {"at":[8.3,53,8.3],"health":"0/305","alive":false,"level":6,"coins":242,"day":true,"night":1,"story":{"index":3,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  turned upright in a fight: nothing wrong, 1.25 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.25 dots a pixel
+STOP powers (1431 s played in 43 s) {} {"steps":7001,"casts":19,"falls":1,"metres":80}
+       1421s put away for 20 minutes in a fight, and all stood as it was left
+       1457s fell: {"at":[-0.9,52.9,-2.4],"health":"0/305","alive":false,"level":6,"coins":288,"day":false,"night":2,"story":{"index":3,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 0.9 m","duskhound 5.4 m","spider 14.2 m","spider 14.9 m"],"panel":[]}
+::warning title=The robot stopped at "powers" the first time (phone)::no touch-action on the screen%0AError: no touch-action on the screen%0A    at reach (<anonymous>:2760:18)%0A    at button (<anonymous>:3005:26)%0A    at Object.primary (<anonymous>:3058:21)%0A    at strike (<anonymous>:4404:10)%0A    at async Object.play (<anonymous>:5144:6)%0A    at async Object.play (<anonymous>:7714:11)%0A    at async <anonymous>:381:23
+  turned upright in a fight: nothing wrong, 1.25 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.25 dots a pixel
+  ... powers, 45 s: 6650 steps, {"at":[2.5,52.9,-8.8],"health":"32/305","alive":true,"level":6,"coins":265,"day":false,"night":2,"story":{"index":3,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 3.4 m","zombie 3.9 m","zombie 4.1 m","duskhound 5.3 m"],"panel":[]}
+STOP powers (1611 s played in 78 s) {} {"steps":12454,"casts":32,"jumps":39,"metres":223}
+       1394s put away for 20 minutes in a fight, and all stood as it was left
+::error title=The robot stopped at "powers" (phone)::great blows on burning monsters and nothing burst: {"casts":32,"lit":11,"blows":1,"grown":3,"greats":12,"burst":0} | {"at":[13.9,53,12.8],"health":"325/325","alive":true,"level":7,"coins":397,"day":true,"night":2,"story":{"index":3,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+STOP shrine (148 s played in 23 s) {} {"steps":4480,"swings":22,"casts":14,"dodges":8,"roars":3,"metres":307}
+::warning title=The robot stopped at "shrine" the first time (phone)::no act-prompt on the screen%0AError: no act-prompt on the screen%0A    at reach (<anonymous>:2760:18)%0A    at tap (<anonymous>:3009:26)%0A    at Object.talk (<anonymous>:3069:5)%0A    at async Object.talk (<anonymous>:4441:4)%0A    at async Object.play (<anonymous>:5174:5)%0A    at async Object.play (<anonymous>:7714:11)%0A    at async <anonymous>:381:23
+ok   shrine (197 s played in 31 s) {"metres":113,"level":7} {"steps":5962,"swings":18,"casts":11,"dodges":5,"roars":2,"jumps":2,"metres":410}
+ok   bell (1316 s played in 23 s) {"walked":143,"level":7,"picks":3,"falls":0} {"steps":3517,"swings":3,"casts":4,"jumps":15,"metres":413}
+       237s walked 143 m to the bell
+       1474s put away for 20 minutes in the Sunken Bell, and all stood as it was left
+ok   mirror (59 s played in 14 s) {"walked":168,"level":8,"falls":0} {"steps":1780,"swings":6,"casts":5,"dodges":1,"jumps":5,"metres":327}
+       1565s walked 168 m to the mirror
+ok   pup (179 s played in 37 s) {"metres":372,"rode":456,"rodeFor":27} {"steps":5424,"swings":98,"casts":21,"dodges":23,"roars":3,"jumps":18,"metres":1509}
+ok   tower (130 s played in 26 s) {"walked":400,"level":9,"falls":0} {"steps":3951,"swings":14,"casts":6,"dodges":1,"roars":1,"jumps":11,"metres":692}
+       1854s walked 400 m to the tower
+ok   captain (204 s played in 40 s) {"night":3,"level":10,"flameLow":1,"lit":true} {"steps":6196,"swings":105,"casts":33,"dodges":25,"heavies":3,"roars":4,"jumps":9,"metres":962}
+ok   dragon (158 s played in 33 s) {"tries":1,"level":10,"weapon":"Emberbrand"} {"steps":4783,"swings":69,"casts":21,"dodges":7,"heavies":2,"roars":1,"jumps":12,"metres":1298}
+  ... maps, 45 s: 39760 steps, {"at":[63.7,36.8,-368],"health":"405/405","alive":true,"level":11,"coins":1989,"day":true,"night":4,"story":{"index":5,"accepted":true,"done":true},"missionHere":"maps","goal":"mission.maps.go.captain","record":{"heard":true,"seen":false,"wreck":false,"m1":false,"m2":false,"m3":false,"island":false,"dig":false,"done":false,"eyes":0,"ghost":0,"bottle":null,"digs":0,"hoards":0,"sail":0},"foes":[],"panel":[]}
+  turned upright while the captain talks: nothing wrong, 1.25 dots a pixel
+  turned sideways while the captain talks: nothing wrong, 1.25 dots a pixel
+  turned upright at the ship's wheel: nothing wrong, 1.25 dots a pixel
+  turned sideways at the ship's wheel: nothing wrong, 1.25 dots a pixel
+  ... maps, 90 s: 43607 steps, {"at":[290.9,31.2,-750.4],"health":"405/405","alive":true,"level":11,"coins":2056,"day":true,"night":4,"story":{"index":5,"accepted":true,"done":true},"missionHere":"maps","goal":"mission.maps.go.path","record":{"heard":true,"seen":true,"wreck":true,"m1":true,"m2":false,"m3":false,"island":false,"dig":false,"done":false,"eyes":3,"ghost":0,"bottle":null,"digs":0,"hoards":0,"sail":0},"foes":[],"panel":[]}
+ok   maps (1671 s played in 130 s) {"captain":203,"kegBalls":1,"wreck":1461,"eyeBalls":2,"skull":1551,"shown":1,"ghostBalls":9,"ghost ship":1614,"bottle":1633,"the X":1671,"level":11} {"steps":14265,"swings":108,"casts":31,"dodges":25,"heavies":3,"roars":3,"jumps":31,"metres":5146}
+       3745s put away for 20 minutes at the ship's wheel, and all stood as it was left
+ok   giant (114 s played in 33 s) {"acts":{"stomp":4,"stand":22,"buck":9,"reel":3,"walk":4,"swat":4},"falls":0,"thrown":0,"level":11} {"steps":3458,"swings":80,"jumps":1,"metres":785}
+       4113s the giant lies down: {"acts":{"stomp":4,"stand":22,"buck":9,"reel":3,"walk":4,"swat":4},"falls":0,"thrown":0}
+
+robot (phone): 18 of 19 legs, 100 min of play in 9.5 min, "shrine" at the second try; stopped at "powers"
