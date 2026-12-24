@@ -2,6 +2,7 @@
 import React from 'react';
 import { m } from 'framer-motion';
 import { useGameStore } from '../../store/useGameStore';
+import { amongStrangers } from '../../net/company.ts';
 import { nightsSurvived } from '../../game/bloodMoon.ts';
 import { useT, type Line } from '../../i18n/i18n.ts';
 import { Button } from '../primitives/index.js';
@@ -11,7 +12,7 @@ import { onTap } from '../../input/touchTap.ts';
 
 const Run = () => {
   const t = useT();
-  const s = useGameStore.getState(), { level } = s, nights = nightsSurvived(s); // the run's own numbers, as they stood when the screen came up
+  const s = useGameStore.getState(), { level } = s, nights = amongStrangers() ? 0 : nightsSurvived(s); // the run's own numbers, as they stood when the screen came up
   return (
     <div className="over-run">
       <span>{t('hud.levelReached', { level })}</span>

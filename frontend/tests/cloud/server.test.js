@@ -196,3 +196,12 @@ it('an agent that only ever leaves pays for it itself', async () => {
   for (let i = 0; i < 60; i++) if (!('error' in await o.agent('open-1', { key: 'x', card: {}, slip: 'agent one' }, { do: 'leave' }, 0))) fast += 1;
   expect(fast).toBeLessThan(35);
 });
+
+it('a home that had its share is told that, and not that all is closed', async () => {
+  const { shut } = await import('../../cloud/purse.ts'), ask = () => s.ask('/api/world?why', {}, '198.51.100.77');
+  expect((await ask()).status).toBe(426);
+  const { houseOf } = await import('../../cloud/keep.ts'), { payer } = await houseOf(s.env, '198.51.100.77');
+  shut('worlds', payer);
+  const r = await ask();
+  expect([r.status, r.headers.get('x-part')]).toEqual([429, 'yes']);
+});

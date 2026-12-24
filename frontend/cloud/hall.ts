@@ -78,9 +78,9 @@ export class Hall extends DurableObject<Env> {
   }
 
   /** Why somebody was not let in just now, or null when nothing stands against it. */
-  async why(payer: string): Promise<{ until: number } | null> {
-    const now = Date.now(), used = this.#used(now);
-    return spent(used, 'worlds', now) || this.#over('worlds', payer) ? { until: fullAgain(used, now) } : null;
+  async why(payer: string): Promise<{ until: number; part: boolean } | null> {
+    const now = Date.now(), used = this.#used(now), all = spent(used, 'worlds', now);
+    return all || this.#over('worlds', payer) ? { until: fullAgain(used, now), part: !all } : null;
   }
 
   /** Whether an agent may come back into world `name`, where it was before. */
