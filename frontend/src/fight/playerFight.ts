@@ -41,6 +41,7 @@ export class PlayerFight extends Hero {
     if (on) return;
     const { me } = this;
     me.move = me.reaction = null; me.guard.up = false; me.held = me.slide.x = me.slide.z = 0;
+    this.ran = 0; // or the first cut after a ride is the leap of the run before it
     me.target = this.open = null;
     this.edge.stops();
     // The guard's button may still be down (a pad and a mouse say so once): it goes up again on the feet, and is no fresh one then.
