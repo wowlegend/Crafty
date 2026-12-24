@@ -1,0 +1,16 @@
+ok   title (24 s played in 8 s) {} {"steps":737}
+       29s the opening film was not ready in time
+ok   first fight (28 s played in 28 s) {"weapon":"Wood Axe","dug":0} {"steps":839,"swings":15,"casts":8,"heavies":1,"roars":1,"metres":135}
+ok   first errand (66 s played in 2 s) {"level":3,"coins":62,"at":"12","left":16} {"steps":169,"metres":34}
+       128s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (7 s played in 3 s) {"stone":15,"bought":"goods:chest","weapon":"Wood Axe"} {"steps":199,"metres":31}
+ok   works (22 s played in 9 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":4,"broken":4} {"steps":677,"metres":33}
+STOP watchtower (21 s played in 9 s) {} {"steps":634,"jumps":1,"metres":307}
+::warning title=The robot stopped at "watchtower" the first time (keys)::walking to the end of the board (-13, 12) took over 15 s | {"at":[-18.5,92.4,25.8],"health":"215/215","alive":true,"level":3,"coins":67,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+STOP watchtower (21 s played in 20 s) {} {"steps":628,"jumps":2,"metres":297}
+::error title=The robot stopped at "watchtower" (keys)::walking to the end of the board (-13, 12) took over 15 s | {"at":[-4.1,64,-0.9],"health":"215/215","alive":true,"level":3,"coins":67,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+  ... powers, 45 s: 3882 steps, {"at":[4.4,53,1.2],"health":"215/215","alive":true,"level":3,"coins":67,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+ok   powers (1352 s played in 52 s) {"casts":5,"lit":5,"blows":1,"grown":2,"greats":1,"burst":3,"felled":2} {"steps":4599,"casts":5,"jumps":3,"metres":56}
+       1337s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (keys, dice 1): 6 of 7 legs, 25 min of play in 2.0 min; stopped at "watchtower"
