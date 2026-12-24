@@ -230,7 +230,7 @@ export function broke(files, report, crash = new Set()) {
 }
 const died = (report) => (report.errors || []).some((e) => !/No tests found/.test(e.message || ''));
 /** PURE. Which of the files crashed in this report though it is something else that fails in them on the head: whether that did here cannot be told. */
-export function hides(files, report, crash = new Set()) {
+function hides(files, report, crash = new Set()) {
   const ran = verdicts([report]), crashed = crashes([report]);
   return files.filter((f) => !crash.has(f) && (ran.has(f) ? crashed.has(f) : died(report)));
 }
