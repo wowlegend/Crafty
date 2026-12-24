@@ -1,0 +1,181 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1376,
+ "reached": 5,
+ "of": 5,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 4.455,
+   "real": 5.147799999999814,
+   "did": {
+    "steps": 135,
+    "films": 1
+   },
+   "said": [
+    "12s the opening film was not ready in time"
+   ]
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Gravecleaver",
+    "dug": 0
+   },
+   "game": 41.481,
+   "real": 12.68909999999986,
+   "did": {
+    "steps": 1257,
+    "swings": 42,
+    "casts": 12,
+    "dodges": 4,
+    "heavies": 1,
+    "roars": 2,
+    "jumps": 6,
+    "metres": 86
+   },
+   "said": []
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 4,
+    "coins": 68,
+    "at": "14",
+    "left": 16
+   },
+   "game": 82.935,
+   "real": 13.769799999999814,
+   "did": {
+    "steps": 695,
+    "jumps": 2,
+    "metres": 4
+   },
+   "said": [
+    "132s put away for 1 minutes on open ground, and all stood as it was left"
+   ]
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "goods:chest",
+    "weapon": "Gravecleaver"
+   },
+   "game": 14.652,
+   "real": 2.8728000000000464,
+   "did": {
+    "steps": 444,
+    "jumps": 4,
+    "metres": 12
+   },
+   "said": []
+  },
+  {
+   "name": "powers",
+   "ok": true,
+   "error": null,
+   "out": {
+    "casts": 3,
+    "lit": 1,
+    "blows": 1,
+    "grown": 2,
+    "greats": 0,
+    "burst": 2,
+    "felled": 1
+   },
+   "game": 1357.245,
+   "real": 58.2775,
+   "did": {
+    "steps": 4765,
+    "casts": 3,
+    "metres": 31
+   },
+   "said": [
+    "1354s put away for 20 minutes in a fight, and all stood as it was left"
+   ],
+   "first": "the phone was put away for 20 minutes in a fight: the hero is 2.3 m from where they were left | {\"at\":[-0.3,53,5.8],\"health\":\"229/265\",\"alive\":true,\"level\":4,\"coins\":72,\"day\":false,\"night\":1,\"story\":{\"index\":2},\"missionHere\":null,\"foes\":[\"zombie 0.7 m\",\"zombie 1.1 m\",\"zombie 1.6 m\",\"zombie 12.9 m\"],\"panel\":[]}"
+  }
+ ],
+ "turned": [
+  {
+   "name": "on open ground",
+   "way": "upright",
+   "dots": 1.875,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "on open ground",
+   "way": "sideways",
+   "dots": 1.8744769874476988,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "while Old Pike talks",
+   "way": "upright",
+   "dots": 1.875,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "while Old Pike talks",
+   "way": "sideways",
+   "dots": 1.8744769874476988,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "with the bag open",
+   "way": "upright",
+   "dots": 1.875,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "with the bag open",
+   "way": "sideways",
+   "dots": 1.8744769874476988,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "in a fight",
+   "way": "upright",
+   "dots": 1.875,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "in a fight",
+   "way": "sideways",
+   "dots": 1.8744769874476988,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "in a fight",
+   "way": "upright",
+   "dots": 1.875,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "in a fight",
+   "way": "sideways",
+   "dots": 1.8744769874476988,
+   "faults": [],
+   "file": null
+  }
+ ]
+}
