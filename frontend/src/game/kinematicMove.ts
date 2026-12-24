@@ -40,9 +40,10 @@ const UPRIGHT = Object.freeze({ x: 0, y: 0, z: 0, w: 1 });
  *   flags      the KCC's filterFlags (Rapier QueryFilterFlags): the player's controller passes EXCLUDE_DYNAMIC
  *   ride       what carries the player (game/movingGround.ts), with the Rapier world as `ride.world`: its move is added to
  *              theirs, and is no part of the movement returned
+ *   coming     how the body comes at a roof (letThrough)
  * Returns the movement taken (the KCC's swept path from the body's current position, cut short at an unindexed collider).
  */
-export function moveKinematic(body: RigidBody, kcc: KinematicCharacterController, collider: Collider, d: Point, filter: ((c: Collider) => boolean) | undefined = undefined, unindexed: readonly Collider[] | undefined = undefined, flags: QueryFilterFlags | undefined = undefined, ride: Ride | undefined = undefined): Vector3 {
+export function moveKinematic(body: RigidBody, kcc: KinematicCharacterController, collider: Collider, d: Point, filter: ((c: Collider) => boolean) | undefined = undefined, unindexed: readonly Collider[] | undefined = undefined, flags: QueryFilterFlags | undefined = undefined, ride: Ride | undefined = undefined, coming: Coming = 'afoot'): Vector3 {
   const at = body.translation();
   const next = body.nextTranslation();
   _d.x = d.x + next.x - at.x;
@@ -54,7 +55,7 @@ export function moveKinematic(body: RigidBody, kcc: KinematicCharacterController
     _d.x -= g.x; _d.y -= g.y; _d.z -= g.z;
     ride.given.x = ride.given.y = ride.given.z = 0;
   }
-  const air = letThrough(collider);
+  const air = letThrough(collider, coming);
   kcc.computeColliderMovement(collider, _d, flags, undefined, air ? (c) => !air.has(c) && (!filter || filter(c)) : filter);
   const m = kcc.computedMovement();
   if (unindexed && unindexed.length > 0) cutAtUnindexed(kcc, collider, m, unindexed);
@@ -64,32 +65,30 @@ export function moveKinematic(body: RigidBody, kcc: KinematicCharacterController
   return m;
 }
 
-/** The trimeshes that are shells open below, as the village's roofs are: nobody under one is in the rock (formFit.ts). */
-export const shells = new Set<Collider>();
-const ROOF_UP_M = 12, ROOF_DOWN_M = 3;
-const _down = { origin: { x: 0, y: 0, z: 0 }, dir: { x: 0, y: -1, z: 0 } };
+/** The trimeshes that are shells open below, as the village's roofs are, each with how high its lowest edge is: nobody under one is in the rock
+ *  (formFit.ts). */
+export const shells = new Map<Collider, number>();
+/** How a body comes at a roof: on its feet; from the air, with no floor under it or a way of travelling to carry it; or on its feet and walking for
+ *  seconds without getting anywhere. */
+export type Coming = 'afoot' | 'aloft' | 'shut in';
+const LOW_M = 1.6; // a roof this near over the middle of a body is over its head
+const _open = new Set<Collider>(), _over = { origin: { x: 0, y: 0, z: 0 } as Point, dir: { x: 0, y: 1, z: 0 } };
 
 /**
- * A ROOF HOLDS WHOEVER IS OVER IT, and nobody else: a glider lands on it, and whoever stands under its edge, beside it or halfway through it goes on as
- * if it were air. Between a floor and a roof's low edge the controller turned a move from one to the other until nothing was left of it: heroes on the
- * lodge's porch and on the counters of Bram's stall walked for eighty seconds and came nowhere (tests/gates/never-held-gates.test.jsx). Over it means
- * that the highest face in its column lies under the capsule's round foot, and that the foot is clear of the roof. The roofs that let `collider` through, or null.
+ * A ROOF IS AIR TO WHOEVER WALKS IN UNDER ITS EDGE, AND SOLID TO ALL OTHERS. Between a floor and a roof's low edge the controller turned a move from one to
+ * the other until nothing was left of it: heroes on the lodge's porch and on the counters of Bram's stall walked for eighty seconds and came nowhere
+ * (tests/gates/never-held-gates.test.jsx). So it opens to one on their feet and lower than its lowest edge, and stays open for as long as they are in it.
+ * Whoever comes from the air, on the hook's line, under a kite, in a leap or off another roof, lands on it or is stopped by it, and never ends up inside.
+ * Where two roofs close in a corner it opens to one who is shut in there. The roofs that let `collider` through, or null.
  */
-function letThrough(collider: Collider): Set<Collider> | null {
-  let out: Set<Collider> | null = null;
-  const foot = collider.translation(), o = _down.origin;
-  foot.y -= collider.halfHeight();
-  o.x = foot.x; o.y = foot.y + ROOF_UP_M; o.z = foot.z;
-  for (const roof of shells) {
-    if (!roof.isValid()) { shells.delete(roof); continue; }
-    const deep = roof.castRay(_down as Ray, ROOF_UP_M + ROOF_DOWN_M, false); // -1: no roof there
-    if (deep > ROOF_UP_M) {
-      const q = roof.projectPoint(foot, false)?.point;
-      if (q && Math.hypot(q.x - foot.x, q.y - foot.y, q.z - foot.z) >= collider.radius()) continue;
-    }
-    (out ??= new Set()).add(roof);
+function letThrough(collider: Collider, coming: Coming): Set<Collider> | null {
+  const at = _over.origin = collider.translation(), feet = at.y - collider.halfHeight() - collider.radius();
+  for (const [roof, eaves] of shells) {
+    if (!roof.isValid()) { shells.delete(roof); _open.delete(roof); }
+    else if ((coming !== 'aloft' && feet < eaves) || (coming === 'shut in' && roof.castRay(_over as Ray, LOW_M, false) >= 0)) _open.add(roof);
+    else if (_open.has(roof) && !roof.intersectsShape(collider.shape, at, UPRIGHT)) _open.delete(roof);
   }
-  return out;
+  return _open.size ? _open : null;
 }
 
 /** The ride's move for a player who has moved `m` from `at`: the carrier's own, cut where anything else is in the way. */
