@@ -125,6 +125,18 @@ it('a friend asked to leave cannot knock again with the code they have; with a n
   expect(atTheDoor()).toEqual([[1, false]]);
 });
 
+it.each([[15, true], [13 * 60, false]])('a host whose page stood still for %i minutes: the link they sent opens their world again is %s, else they are told of the new one', async (minutes, same) => {
+  const { code } = host.coop(), told = [], otter = await browser([1, 1]);
+  host.store.setState({ addNotification: (key) => told.push(key) });
+  vi.setSystemTime(Date.now() + minutes * 60_000);
+  await pass(8000);
+  expect(host.coop().code === code).toBe(same);
+  expect(told).toEqual(same ? [] : ['coop.newCode.ranOut']);
+  otter.join();
+  await pass(5000);
+  expect(atTheDoor()).toEqual([[1, false]]);
+});
+
 it('someone turned away may ask once more, and then no longer', async () => {
   const otter = await browser([1, 1]);
   for (const again of [false, true]) {

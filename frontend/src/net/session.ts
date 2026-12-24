@@ -215,8 +215,10 @@ async function answerDoor(r: Room) {
       showDoor();
       if (get().problem === 'offline') set({ problem: null });
     } catch (err) {
-      if (whyOf(err) === 'gone') { await newCode(r); return; }
-      set({ problem: 'offline' }); // those already in play on; asked again below
+      // Nobody renews the room of a page that stands still in another app: the code its host sent is theirs to open again.
+      const why = whyOf(err) === 'gone' ? await renewRoom(r).then(() => null, whyOf) : 'offline';
+      if (why === 'gone') { await newCode(r, true); return; }
+      if (why && room === r) set({ problem: 'offline' }); // those already in play on; asked again below
     }
     await sleep(Date.now() - quietSince > 600_000 ? POLL_IDLE_MS : POLL_MS);
   }
@@ -237,9 +239,9 @@ function refuse(k: Caller, why?: 'full') {
   if (room) answerKnock(room, k, null, why).catch(() => {}).finally(() => doors.delete(k.id));
 }
 
-/** A new code for the same world, when the host asks for one or the room `r` ran out while they slept. The old code and its
- *  link open nothing any more, for whoever has them; the friends who are in stay. */
-export async function newCode(r = room) {
+/** A new code for the same world, when the host asks for one, or, `ranOut`, when they were away too long to have the old one back. The old
+ *  code and its link open nothing any more, for whoever has them; the friends who are in stay. */
+export async function newCode(r = room, ranOut = false) {
   if (!r || room !== r) return;
   try {
     const next = await openRoom();
@@ -250,8 +252,9 @@ export async function newCode(r = room) {
     doors.clear();
     refusals.clear();
     set({ code: next.code, link: inviteLink(next.code), requests: [], problem: null });
+    if (ranOut) useGameStore.getState().addNotification?.('coop.newCode.ranOut', 'warning');
     answerDoor(next);
-  } catch { set({ problem: 'offline' }); setTimeout(() => newCode(r), 10_000); }
+  } catch { set({ problem: 'offline' }); setTimeout(() => newCode(r, ranOut), 10_000); }
 }
 
 /** Where a friend arrives: where the host last stood on ground, so nobody arrives in the air under a glider. */
