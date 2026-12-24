@@ -55,7 +55,8 @@ export const bell = missionLeg('bell', {
     await s.go(4, -14, { h: 10 });
     await s.go(0.5, -13.5, { h: 10 });
     await s.go(0.5, -16.2, { h: 10, within: 0.9 });
-    for (let i = 0; i < 3 && !s.record().tolled; i++) await p.heavy(s.at(0.5, 10.5, -20.5));
+    // The next is not begun while the last is still falling: it would be taken for the same press.
+    for (let i = 0; i < 4 && !s.record().tolled; i++) { await p.heavy(s.at(0.5, 10.5, -20.5)); for (let k = 0; k < 8 && !s.record().tolled; k++) await p.seconds(0.2); }
     await p.until(() => s.record().tolled, 3, 'the great bell to answer');
     await p.seconds(5);
     // The Warden: its crust comes off to a heavy blow, and it is hurt while it is off.

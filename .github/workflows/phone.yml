@@ -28,6 +28,7 @@ jobs:
   safari:
     if: github.event_name != 'pull_request' || github.event.label.name == 'phone'
     name: an iPhone's Safari
+    concurrency: { group: mac-other, queue: max } # look.yml says why
     runs-on: macos-26
     timeout-minutes: 35
     permissions:

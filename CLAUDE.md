@@ -17,8 +17,8 @@ something a player would notice is a cost: delete it.
 ## Landing: a PR, then one command
 
 1. Branch, commit, push, open a PR. Its own checks (`ci.yml`) take about two minutes: lint, types, the build, the shipped
-   bundle booting, and the logic tests. The car that lands it also boots, plays, saves and loads the game; every other play
-   spec runs on main, minutes after.
+   bundle booting, and the logic tests. The car that lands it also has the robot play the build: the title, the first fight, a
+   reload. Every play spec runs on main, minutes after.
 2. `cd frontend && node scripts/dev/land.mjs go --wait`. The train (`.github/workflows/land.yml`) puts a
    ready PR in a car within a minute, checks up to three cars side by side, each on top of the ones ahead of it, and
    moves main as they pass. **Landed is not live:** Vercel gives a hundred deployments a day, so main goes live every
@@ -29,7 +29,7 @@ something a player would notice is a cost: delete it.
    A rewrite of many files goes with `go --first`: a PR that changes the same lines then waits for it.
    It loses that place when its check is red or nothing moves on it for ten minutes; `go --first` again gives it back.
 3. Stopped means a conflict or a red check: merge `origin/main` into the branch, fix it, push, `go` again.
-4. After the landing `full.yml` runs every spec on a real GPU. When something broke, the guard finds the landing that did
+4. After the landing `full.yml` runs every spec, what draws on a real GPU. When something broke, the guard finds the landing that did
    it. A game that cannot be played is reverted by itself; anything else is named on main's `full suite` status and the PR
    gets `broke-main`: **if it is yours, fix the game or the spec next, before new work.**
 5. A landing that touches the picture or the frame loop is timed on a Mac against the last good build (`speed.yml`, about a
