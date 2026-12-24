@@ -251,6 +251,8 @@ function halo(mid: Vec, w: number, h: number, n: Vec, c: Colour) {
   }
 }
 
+/** The blocks that lie in the sand before the way in: x, z and how big. */
+const FALLEN = [[3.9, 12.6, 1], [-4.4, 11.9, 1.3], [-3.7, 14.1, 0.7], [5.2, 14.4, 0.8], [4.4, 16.4, 0.5]];
 function entry() {
   // The passage through the broken wall, lined a hand's breadth inside the stone cells so none of them shows.
   for (const s of [-1, 1]) {
@@ -275,7 +277,7 @@ function entry() {
   for (const s of [-1, 1]) lantern(s * 3.95, 39.75 + (s > 0 ? 0.3 : 0), 10.1);
   halo(V(0, 42.93, 9.6), 4.6, 6.4, V(0, -1, 0), [0.14, 0.07, 0.018]);
   halo(V(0, 41, 7.2), 3, 2.6, V(0, 0, 1), [0.36, 0.18, 0.05]);
-  for (const [x, z, k] of [[3.9, 12.6, 1], [-4.4, 11.9, 1.3], [-3.7, 14.1, 0.7], [5.2, 14.4, 0.8], [4.4, 16.4, 0.5]]) put('trim', block(1.1 * k, 0.8 * k, 0.85 * k, 0.08, 0.08), at(x, 43 - 0.18 * k, z, rnd(3), rnd(-0.3, 0.3), rnd(-0.3, 0.3)), [0.98, 0.86, 0.66]);
+  for (const [x, z, k] of FALLEN) put('trim', block(1.1 * k, 0.8 * k, 0.85 * k, 0.08, 0.08), at(x, 43 - 0.18 * k, z, rnd(3), rnd(-0.3, 0.3), rnd(-0.3, 0.3)), [0.98, 0.86, 0.66]);
 }
 
 function porch() {
@@ -501,4 +503,7 @@ export const outsideSolids: readonly Solid[] = [
   { half: [1.2, 2.4, 1.1], at: [-5, 40.4, 10.2] }, { half: [1.2, 2.4, 1.1], at: [5, 40.4, 10.2] },
   { half: [0.18, 0.5, 1.95], at: [3.95, 4.5, 14.1] }, { half: [0.18, 0.5, 1.95], at: [-3.95, 4.5, 14.1] },
   { half: [1.2, 0.5, 0.18], at: [2.8, 4.5, 15.95] }, { half: [1.2, 0.5, 0.18], at: [-2.8, 4.5, 15.95] },
+  // Either side of the front door two columns and a pier; before the way in a leaning beam and the blocks that a step does not clear.
+  ...[-1, 1].flatMap((s): Solid[] => [{ half: [1.17, 2.5, 0.53], at: [s * 3.28, 2.5, 11.93] }, { half: [0.36, 1.25, 0.7], at: [s * 3.35, 41.75, 10.65] }]),
+  ...FALLEN.filter(([, , k]) => k > 0.6).map(([x, z, k]): Solid => ({ half: [0.48 * k, 0.4 * k, 0.48 * k], at: [x, 43 - 0.18 * k, z] })),
 ];

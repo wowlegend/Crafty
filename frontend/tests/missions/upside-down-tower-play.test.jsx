@@ -254,6 +254,9 @@ describe('the Upside-Down Tower, start to finish', () => {
     go(0, 14.6);
     seconds(0.3);
     expect(Math.abs(feet().n - plan.BALCONY.n[0]), 'on the balcony').toBeLessThan(0.3);
+    const column = here({ x: 3.15, n: 0, z: 11.9 });
+    expect(p.walkTo(column.x, column.z, { limit: 2, jump: false }), 'the columns by the door are stone').toBe(false);
+    expect(feet().z).toBeGreaterThan(12.4);
     delete p.methods.hasPower;
   });
 
