@@ -4,7 +4,7 @@ import * as THREE from 'three';
 
 const V = () => new THREE.Vector3();
 const Q = () => new THREE.Quaternion();
-const _a = V(), _b = V(), _c = V(), _d = V(), _x = V(), _y = V(), _z = V(), _t = V(), _p = V();
+const _a = V(), _b = V(), _c = V(), _d = V(), _x = V(), _y = V(), _z = V(), _p = V();
 const _q = Q(), _r = Q(), _s = Q();
 const _m = new THREE.Matrix4();
 

@@ -3,7 +3,6 @@ import type { Mob } from '../../ecs/entity.ts';
 import { worldNow } from '../../game/worldClock.ts';
 import { slideMob } from '../../game/mobSlide.ts';
 import { again, hang, isLoose } from '../bodies.ts';
-import { bladeHolds } from '../caster.ts';
 import { nearest, ringsRound, world } from '../deeds.ts';
 import { mantle, open, orbs, type Orb } from '../fields.ts';
 import type { Place } from '../runes.ts';
@@ -107,4 +106,3 @@ export const pull: Record<Place, Deed> = {
     clear() { orbs.splice(0, orbs.length, ...orbs.filter((o) => !o.rock)); },
   },
 };
-export { bladeHolds };

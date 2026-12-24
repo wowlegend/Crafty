@@ -38,8 +38,8 @@ export interface Fighter extends Stand {
   answers: Readonly<Partial<Record<string, Move>>> | null;
   /** The ground speed it walks at, body space. */
   vx: number; vz: number;
-  /** Off the ground: how high, and how fast it rises. */
-  up: number; vy: number;
+  /** How high off the ground. */
+  up: number;
   poise: number;
   guard: { up: boolean; since: number };
   dead: boolean;
@@ -57,7 +57,7 @@ export function person(tall: number, wide: number): Capsule[] {
 export function makeFighter(id: FighterId, side: number, o: Partial<Fighter> = {}): Fighter {
   return {
     id, side, x: 0, y: 0, z: 0, yaw: 0, shape: person(1.8, 0.62), mass: 1, material: 'flesh', move: null, ms: 0, met: new Set(), brushed: null, target: null,
-    held: 0, creep: 0, rush: 0, back: 0, slide: { x: 0, z: 0 }, reaction: null, answers: null, vx: 0, vz: 0, up: 0, vy: 0, poise: 0, guard: { up: false, since: 1e9 }, dead: false, ...o,
+    held: 0, creep: 0, rush: 0, back: 0, slide: { x: 0, z: 0 }, reaction: null, answers: null, vx: 0, vz: 0, up: 0, poise: 0, guard: { up: false, since: 1e9 }, dead: false, ...o,
   };
 }
 
@@ -179,22 +179,6 @@ export function stepFighter(f: Fighter, dt: number, others: readonly Fighter[], 
     if (then) { begin(f, then, null); f.reaction!.then = undefined; } else f.move = null;
   }
   return own;
-}
-
-/** Two who face each other keep this much between their middles, metres: a blade needs its room, and so does the eye. */
-const ROOM = 1.02;
-/** Nobody stands in anybody: whoever weighs less gives more way, and one who is held gives none. */
-export function keepApart(all: readonly Fighter[], dt: number) {
-  for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
-    const a = all[i], b = all[j];
-    if (a.dead || b.dead || Math.abs(a.y + a.up - b.y - b.up) > 1.4) continue;
-    const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz) || 1e-3, over = ROOM - d;
-    if (over <= 0) continue;
-    const k = Math.min(over, over * 14 * dt), wa = a.held > 0 ? 0 : b.mass, wb = b.held > 0 ? 0 : a.mass, w = wa + wb;
-    if (w <= 0) continue;
-    a.x -= (dx / d) * k * (wa / w); a.z -= (dz / d) * k * (wa / w);
-    b.x += (dx / d) * k * (wb / w); b.z += (dz / d) * k * (wb / w);
-  }
 }
 
 /** The way `dir` (world) goes in `f`'s own space. */

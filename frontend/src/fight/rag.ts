@@ -95,7 +95,6 @@ export class Rag {
   }
 }
 
-const _v = new THREE.Vector3();
 /** The same from the bones themselves, whatever posed them: world. */
 export function pointsOfBones(root: THREE.Object3D): THREE.Vector3[] {
   root.updateWorldMatrix(true, true);

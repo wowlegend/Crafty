@@ -2,9 +2,9 @@
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { Group, Object3D } from 'three';
-import { HERO_SHAPES, HUSK_SHAPES, armShapes } from '../../src/fight/moves/shapes.ts';
+import { HERO_SHAPES, armShapes } from '../../src/fight/moves/shapes.ts';
 import { movesOf } from '../../src/fight/recorded.ts';
-import type { Move } from '../../src/fight/types.ts';
+import type { Move, Reaction } from '../../src/fight/types.ts';
 import type { Style } from '../../src/game/weapons.ts';
 import { joinMotion, readMotion } from '../../src/motion/pack.ts';
 
@@ -28,4 +28,10 @@ export const STYLES: Style[] = ['sword', 'knives', 'spear', 'axe', 'great', 'ham
 export const KITS = Object.fromEntries(STYLES.map((s) => [s, kit(s)])) as Record<Style, Record<string, Move>>;
 export const SWORD = KITS.sword;
 const old = body('mob-husk');
+const CLAW = [-0.1, 0.2] as const, least: Reaction = 'stagger';
+const HUSK_SHAPES = {
+  swipeR: { turn: 2.6, edge: CLAW, blow: { damage: 1, force: 3, poise: 30, kind: 'claw', push: 0.8, least } },
+  slam: { turn: 1.8, edge: CLAW, next: 1500, out: 1800, blow: { damage: 2.2, force: 4, poise: 80, kind: 'blunt', push: 1.6, guard: 'heavy', least } },
+  flinchF: {}, flinchB: {}, flinchL: {}, flinchR: {}, staggerF: {}, staggerB: {}, staggerL: {}, staggerR: {}, knockF: { clip: 'knockdown' }, rise: {}, daze: { clip: 'kneel', hold: 900 },
+} as const;
 export const HUSK = movesOf('husk', HUSK_SHAPES, old.stand, old.root, pack('mob-husk'), { bone: 'hand_R', shaft: [0, -1, 0] }) as Record<string, Move>;

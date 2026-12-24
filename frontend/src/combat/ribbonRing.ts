@@ -1,14 +1,4 @@
-/**
- * ribbonRing.ts — the swing-trail point history, as plain numbers in a fixed array.
- *
- * IT USED TO BE AN ARRAY OF OBJECTS REBUILT EVERY FRAME. Each swing frame pushed `{ tip, base, time }`
- * with two freshly-allocated (and freshly cloned) THREE.Vector3s, and the expiry ran `Array.filter`,
- * which builds a NEW array every frame whether or not anything expired — including on frames with no
- * swing at all, when the list is empty and there is nothing to do.
- *
- * A ring of six numbers per point (tip xyz, base xyz) plus a time has no allocation at all after the
- * first frame, and expiry becomes a shift of a small window rather than a rebuild.
- */
+// ribbonRing.ts: where the blade has just been, for its trail: plain numbers in arrays made once, since it changes every frame of a swing.
 
 import type { Point } from '../types/place.ts';
 
@@ -31,7 +21,7 @@ export function makeTrailRing(capacity = TRAIL_CAPACITY): TrailRing {
   };
 }
 
-/** Append one point-pair. At capacity the oldest is dropped, which is what the expiry would do anyway. */
+/** Append one point-pair; at capacity the oldest goes. */
 export function pushTrailPoint(ring: TrailRing, tipVec: Point, baseVec: Point, time: number) {
   if (ring.count === ring.capacity) dropOldest(ring, 1);
   const i = ring.count++;
@@ -50,10 +40,7 @@ function dropOldest(ring: TrailRing, n: number) {
   ring.count = keep;
 }
 
-/**
- * Drop every point older than `life`. Points are appended in time order, so the expired ones are always a
- * PREFIX — no scan of the whole array and no rebuild. Returns how many were dropped.
- */
+/** Drops every point older than `life`, which are the first ones, and says how many. */
 export function dropExpiredTrailPoints(ring: TrailRing, now: number, life = TRAIL_LIFE_SEC): number {
   let n = 0;
   while (n < ring.count && now - ring.time[n] >= life) n++;

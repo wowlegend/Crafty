@@ -104,7 +104,7 @@ export class Edge {
     if (f?.clip !== 'finish' || !w || w.dead || me.met.has(w.id) || me.ms < f.live[f.live.length - 1][1]) return;
     me.met.add(w.id);
     const far = Math.hypot(w.x - me.x, w.z - me.z) || 1;
-    this.ours.landed(me, w, { ms: me.ms, at: { x: w.x, y: w.y + w.shape[0].b[1], z: w.z }, dir: { x: ((w.x - me.x) / far) * 0.8, y: -0.6, z: ((w.z - me.z) / far) * 0.8 }, along: 0.7, part: 'body' });
+    this.ours.landed(me, w, { ms: me.ms, at: { x: w.x, y: w.y + w.shape[0].b[1], z: w.z }, dir: { x: ((w.x - me.x) / far) * 0.8, y: -0.6, z: ((w.z - me.z) / far) * 0.8 }, part: 'body' });
   }
 
   /** Whom the blade is about to meet, as everyone stands now: what else this blow throws them by, its quake, a gust or a crescent, waits for that. */
@@ -138,7 +138,7 @@ export class Edge {
       r.met.add(f.id);
       if (own) me.met.add(f.id); // the blade that is still coming round does not strike them again
       const d = Math.hypot(dx, dz) || 1, w = r.ring ? { x: dx / d, z: dz / d } : r.way, up = r.ring ? 0.45 : 0.12, h = f.y + f.shape[0].b[1];
-      const hit = { ms: me.ms, at: { x: f.x - w.x * wide, y: h, z: f.z - w.z * wide }, dir: { x: w.x * (1 - up * up), y: up, z: w.z * (1 - up * up) }, along: 1, part: 'body' as const };
+      const hit = { ms: me.ms, at: { x: f.x - w.x * wide, y: h, z: f.z - w.z * wide }, dir: { x: w.x * (1 - up * up), y: up, z: w.z * (1 - up * up) }, part: 'body' as const };
       this.ours.landed(me, f, hit, { ...r.m, blow: { ...r.m.blow, damage: r.m.blow.damage * r.share, force: 4, kind: r.ring ? 'blunt' : r.m.blow.kind } }, r.toss);
     }
     me.held = held; // the blade is not in these: the hand goes on
