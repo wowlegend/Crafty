@@ -8,3 +8,5 @@ Medium and high draw the meadow blade by blade on every device now; low keeps th
   16 bytes a shaded point. A phone's view had at most 4,700 tufts, 18,000 blades a level, 12,000 twigs and 62,000 leaves in it, so nothing is left
   out. The world's packed pictures (`2026-12-24-world-pictures-packed.md`) free twice that.
 - On a touch screen the high tier reaches as far as medium does, since the shorter lists hold no wider field; its blades are finer.
+- **Not seen in Safari.** GitHub's Mac gives Safari no WebGPU card, on the Mac or in its iPhone simulator. So its first three pictures are watched: at any
+  complaint from the card the grass goes for good and the painted patches stay (`Sward.clean`, `broke`). A shader that does not build never gets that far.

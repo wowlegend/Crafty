@@ -3,7 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { WebGPURenderer } from 'three/webgpu';
 import { crowns } from './crowns.ts';
-import { SWARD_TIERS, Sward } from './sward.ts';
+import { FIRST, SWARD_TIERS, Sward } from './sward.ts';
 import { useGameStore } from '../../store/useGameStore.tsx';
 import { SwardMaterial } from './swardMaterial.ts';
 
@@ -36,7 +36,8 @@ export function SwardView({ bodies, shown, onStands }: { bodies: THREE.Vector4[]
       if (worldDrawn && !titleCovering) sward.update(gl, camera as THREE.PerspectiveCamera, gl.getRenderTarget() as THREE.RenderTarget | null);
     };
     // Its own light is held back until its shader is built (stagedDraws.ts), and three says nothing of that.
-    mesh.onAfterRender = () => { if (!mesh.userData.stands && calls() > drawn && sward.ready) { mesh.userData.stands = true; onStands(true); } };
+    mesh.onAfterRender = () => { if (!mesh.userData.stands && calls() > drawn && sward.clean === FIRST) { mesh.userData.stands = true; onStands(true); } };
+    sward.broke = () => { if (!gone) setHere(false); };
     sward.load((gl.backend as unknown as { device: GPUDevice }).device).then(() => { if (!gone) setHere(true); }, (e) => console.warn('The thick grass did not load; the plain grass stays.', e));
     return () => { gone = true; setHere(false); onStands(false); crowns.on = mesh.userData.stands = false; sward.dispose(); };
   }, [sward, bodies, onStands, gl, mesh]);

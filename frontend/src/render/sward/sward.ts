@@ -26,6 +26,9 @@ export const SWARD_TIERS = { low: { reach: 11, end: 30, least: 1.9 }, med: { rea
 /** Which fields a draw takes: all, or for the price of a part of it only the leaves, none, or all with no point of theirs filled in. */
 const DRAWS: Record<'draw' | 'empty' | 'points' | 'leaves', [number, number]> = { draw: [0, 2], empty: [0, 0], points: [0, 2], leaves: [1, 2] };
 
+/** The pictures it is watched for: the first has no last one to look at, and what reads that comes with the second. */
+export const FIRST = 3;
+
 export class Sward {
   /** Colour and how much sun a blade lets through; its lie, how high up the tuft and how tall that is; and how far off. */
   readonly target = Object.assign(new THREE.RenderTarget(4, 4, { count: 2, format: THREE.RGBAFormat, type: THREE.UnsignedByteType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false, depthTexture: new THREE.DepthTexture(4, 4, THREE.FloatType) }), { name: 'sward' });
@@ -51,6 +54,10 @@ export class Sward {
   private maps: { key: GPUTexture; group: GPUBindGroup } | null = null;
   /** The tufts are here and it draws. */
   ready = false;
+  /** Its first pictures the card drew without complaint. Until then nobody takes the plain grass away, and at a complaint it stops for good and says so to `broke`. */
+  clean = 0;
+  broke: (() => void) | null = null;
+  private watched = 0;
 
   /** Everything it draws with, off the page: a frame of play never waits for it. */
   async load(device: GPUDevice) {
@@ -110,6 +117,7 @@ export class Sward {
     data.set([set.least * Math.max(1, h / 1000), set.reach, wind.time, wind.strength, w, h, set.end, sightline.value.w], 36); whole.set([Math.floor(eye[12] / CELL) - SIDE / 2, Math.floor(eye[14] / CELL) - SIDE / 2, ++this.frame, set.all ? 1 : 0], 44); this.bodies.forEach((q, i) => q.toArray(data, 52 + i * 4)); const { leaf } = skyFrameRef.current; data.set([leaf.r, leaf.g, leaf.b, 0], 48); device.queue.writeBuffer(kit.frame, 0, data);
     crowns.least = data[36] / data[19];
     if (this.told < 0) crowns.forget(); if (this.told !== crowns.version && crowns.twigs) { this.told = crowns.version; device.queue.writeBuffer(kit.twigs, 0, crowns.twigs, 0, crowns.told * TWIG_WORDS); } const fresh = crowns.count && crowns.fresh(); if (fresh) device.queue.writeBuffer(kit.trees, 0, crowns.data, 0, fresh);
+    const watched = this.watched < FIRST; if (watched) { this.watched++; device.pushErrorScope('validation'); }
     const enc = device.createCommandEncoder({ label: 'sward' });
     // what was seen is kept for six pictures and then six more, in two books that take turns
     if (this.frame % 6 === 0) { this.book = 1 - this.book; for (const { b } of fields) enc.clearBuffer(b.seen[this.book]); }
@@ -127,9 +135,10 @@ export class Sward {
     for (const kind of kinds) {
     const pass = enc.beginRenderPass({ label: 'sward', colorAttachments: [colour, lie, this.ids].map((t) => ({ view: t.createView(), clearValue: [0, 0, 0, 0], loadOp: 'clear' as const, storeOp: 'store' as const })), depthStencilAttachment: { view: depth.createView(), depthClearValue: 1, depthLoadOp: 'clear', depthStoreOp: 'store' } });
     if (kind === 'points') pass.setScissorRect(0, 0, 1, 1); for (const f of fields.slice(...DRAWS[kind])) { pass.setBindGroup(0, f.draw); f.draws.forEach(({ pipe, indices }, i) => { pass.setPipeline(pipe); pass.setIndexBuffer(indices, 'uint16'); pass.drawIndexedIndirect(f.b.args, i * 20); }); } pass.end(); } device.queue.submit([enc.finish()]); this.ready = true;
+    if (watched) void device.popErrorScope().then((error) => { if (this.kit !== kit) return; if (!error) { this.clean++; return; } console.warn('The card cannot draw the thick grass; the plain grass stays.', error.message); this.kit = null; this.drop(kit); this.broke?.(); }, () => {});
   }
 
   private drop(kit: Awaited<ReturnType<Sward['make']>>) { for (const q of [kit.frame, kit.tufts, kit.twigs, kit.trees, ...kit.fields.flatMap((f) => [...Object.values(f.b).flat(), ...f.draws.map((d) => d.indices)])]) q.destroy(); }
 
-  dispose() { this.turn++; this.told = -1; if (this.kit) this.drop(this.kit); this.ids?.destroy(); this.none?.destroy(); this.target.dispose(); this.none = this.depths = null; this.kit = null; this.ids = null; this.marks = this.maps = null; this.ready = false; }
+  dispose() { this.turn++; this.told = -1; this.watched = this.clean = 0; if (this.kit) this.drop(this.kit); this.ids?.destroy(); this.none?.destroy(); this.target.dispose(); this.none = this.depths = null; this.kit = null; this.ids = null; this.marks = this.maps = null; this.ready = false; }
 }
