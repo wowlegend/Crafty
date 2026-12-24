@@ -109,7 +109,7 @@ export const ZH_STRINGS: Readonly<Record<BootLine, string>> = {
   'diag.dpr': '像素比',
   'diag.frameCap': '帧率上限',
   'diag.gpu': '显卡',
-  'diag.contextLosses': 'WebGL 上下文丢失次数',
+  'diag.contextLosses': '图形丢失次数',
   'panel.soundEffects': '音效',
   'a11y.soundEffects': '音效音量',
   'ui.music': '音乐',
