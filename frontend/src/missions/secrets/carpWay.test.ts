@@ -5,7 +5,7 @@ import { behind, borneUp, enters, gateOf, leapAt } from './carpWay.ts';
 
 // A mountain of 110 metres that drops into a lake on every side.
 const at = (x: number, z: number) => { const d = Math.hypot(x - 200, z - 200); return d < 60 ? 118 - d * 0.12 : Math.max(SEA_LEVEL - 6, 111 - (d - 60) * 2.6); };
-const fall = (): Torrent => { const g = torrentIn(0, 0, at, 5); for (;;) { const n = g.next(); if (n.done) return n.value!; } };
+const fall = (): Torrent => torrentIn(0, 0, at, 5)!;
 
 test('whoever swims in at the foot of a fall is taken to its top and over it, off the cliff all the way', () => {
   const g = gateOf('0_0', fall())!, p = { x: g.foot.x + g.out.x * 3, y: SEA_LEVEL, z: g.foot.z + g.out.z * 3 }, v = { x: 0, y: 0, z: 0 };

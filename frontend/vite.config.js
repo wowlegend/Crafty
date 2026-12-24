@@ -177,8 +177,8 @@ const iconInPage = () => ({
 // ordered hook digests the bytes shipped.
 const PUBLIC = new URL('./public', import.meta.url);
 // A model, the recorded moves of one (src/motion/packs; the hero's own moves are needed from the first step), or a film. And the sheets the land, the leaves
-// and the houses are cut from, whose names change with them: which of them a device draws is its own affair. The title's picture is precached.
-const MET = /\.(glb|mp4)$|\/(boss|creature|form|mob|pet)-[^/]+\.bin$|\/(?!meadow-)[^/]+\.avif$/;
+// and the houses are cut from, whose names change with them: which of them a device draws is its own affair. The title's picture is precached, its bare sky is not.
+const MET = /\.(glb|mp4)$|\/(boss|creature|form|mob|pet)-[^/]+\.bin$|\/(?!meadow-(?!\w+-sky))[^/]+\.avif$/;
 // `three` in the build is its core, which three/webgpu stands on too. Its front door also brings WebGLRenderer, 350 KB that nothing here draws with and that
 // React Three Fiber, which holds on to all of `three`, would keep. three-stdlib (the physics takes one function of it) names more, and is shaken out.
 const THREE_CORE = fileURLToPath(new URL('./node_modules/three/build/three.core.js', import.meta.url));

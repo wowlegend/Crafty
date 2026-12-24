@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import * as THREE from 'three';
 import { StandardDrawingPipeline } from 'three/webgpu';
 import { OneWalk, settle } from './oneWalk.ts';
@@ -79,4 +79,31 @@ test('everything seen stands where three has it, and what was hidden does once i
     b.updateMatrixWorld();
     a.traverseVisible((o) => expect(o.matrixWorld.elements).toEqual(theirs[mine.indexOf(o)]!.matrixWorld.elements));
   }
+});
+
+test('what stood still is left alone, and all that three would have moved is moved', () => {
+  const [a, b] = [world(), world()], all = (w: THREE.Object3D) => { const out: THREE.Object3D[] = []; w.traverse((o) => { out.push(o); }); return out; };
+  const [mine, three] = [all(a), all(b)], places = (list: THREE.Object3D[]) => list.map((o) => o.matrixWorld.elements.map((n) => +n.toFixed(6)));
+  for (const o of [...mine, ...three]) o.visible = true;
+  let seed = 5;
+  const roll = (n: number) => { seed = (seed * 16807) % 2147483647; return seed % n; };
+  for (let frame = 0; frame < 60; frame++) {
+    for (let k = 0; k < 4; k++) {
+      const i = 1 + roll(mine.length - 1), way = roll(6), x = roll(9), to = roll(mine.length);
+      for (const list of [mine, three]) {
+        const o = list[i]!;
+        if (way === 0) o.position.x = x; else if (way === 1) o.rotation.y = x; else if (way === 2) o.scale.setScalar(1 + x / 9);
+        else if (way === 3) { const y = o.position.y; o.position.y = 99; o.updateWorldMatrix(true, false); o.position.y = y; } // asked where it would be, and put back
+        else if (way === 4) { let up: THREE.Object3D | null = list[to]!; while (up && up !== o) up = up.parent; if (!up) list[to]!.add(o); }
+        else { o.position.z = x; o.updateMatrixWorld(); }
+      }
+    }
+    settle(a);
+    b.updateMatrixWorld();
+    expect(places(mine)).toEqual(places(three));
+  }
+  const compose = vi.spyOn(THREE.Matrix4.prototype, 'compose'), multiply = vi.spyOn(THREE.Matrix4.prototype, 'multiplyMatrices');
+  settle(a);
+  expect(compose.mock.calls.length + multiply.mock.calls.length).toBe(0);
+  vi.restoreAllMocks();
 });

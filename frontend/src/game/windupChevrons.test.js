@@ -139,20 +139,13 @@ describe('offscreenWindups', () => {
     expect(out[1].id).toBe(two[0].id);
   });
 
-  it('ramp rises from 0 to 1 across the windup', () => {
+  it('ramp rises from 0 to 1 across the monster\'s own windup, however long that is', () => {
     const out = pool();
-    const ramps = [380, 285, 190, 95, 1].map((d) => {
-      offscreenWindups([mob({ z: 4, windupIn: d })], PLAYER, 0, pinhole(0), NOW, out);
-      return out[0].ramp;
-    });
-    expect(ramps[0]).toBe(0);
-    expect(ramps[1]).toBeCloseTo(0.25, 9);
-    expect(ramps[2]).toBeCloseTo(0.5, 9);
-    expect(ramps[3]).toBeCloseTo(0.75, 9);
-    expect(ramps[4]).toBeCloseTo(1 - 1 / 380, 9);
-    // a planted windup due 2 s out has not begun to ramp
-    offscreenWindups([mob({ z: 4, windupIn: 2000 })], PLAYER, 0, pinhole(0), NOW, out);
-    expect(out[0].ramp).toBe(0);
+    const ramp = (windupIn, windupMs) => { offscreenWindups([{ ...mob({ z: 4, windupIn }), windupMs }], PLAYER, 0, pinhole(0), NOW, out); return out[0].ramp; };
+    for (const ms of [380, 900]) {
+      [1, 0.75, 0.5, 0.25].forEach((left, i) => expect(ramp(left * ms, ms), `${ms} ms, ${left} of it to go`).toBeCloseTo(i / 4, 9));
+      expect(ramp(2000, ms), 'due 2 s out, it has not begun').toBe(0);
+    }
   });
 
   it('turns with the camera: yaw pi puts the mob behind the old view ahead of the new one', () => {

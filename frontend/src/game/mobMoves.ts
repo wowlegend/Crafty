@@ -140,7 +140,7 @@ export const KINDS: Readonly<Record<string, Kind>> = {
   // The giant round a heart of ore (missions/caves/caves.ts): one arm and then the other, both fists into the ground, and a run down the
   // length of its hall. Each move is named for its recording; it is open for as long as it takes to stand up out of the last two.
   oreheart: {
-    pool: 'melee', hold: 4.2, sway: 0.12, run: 2.6, near: 1.7,
+    pool: 'melee', hold: 4.2, sway: 0.12, run: 2.6, near: 2.3,
     moves: {
       swipeR: { how: 'swing', from: 0, to: 2.9, reach: 3.5, windup: 720, rest: 620, cool: 500, weight: 2.4, then: ['swipeL', 0.6] },
       swipeL: { how: 'swing', from: 0, to: 3.2, reach: 3.5, windup: 560, rest: 900, cool: 650, weight: 0.3 },
