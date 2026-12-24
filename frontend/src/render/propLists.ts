@@ -12,6 +12,13 @@ export interface PropChunk { cx: number; cz: number; props: CoverThings; seen: b
 /** A list for each of a kind's two models. */
 export const propLists = () => COVER_KINDS.map((): [near: PropList, far: PropList] => [{ data: new Float32Array(PROP_STRIDE * 64), count: 0 }, { data: new Float32Array(PROP_STRIDE * 64), count: 0 }]);
 
+function add(list: PropList, data: Float32Array, from: number, n: number) {
+  const need = (list.count + n) * PROP_STRIDE;
+  if (need > list.data.length) { const b = new Float32Array(Math.max(need, list.data.length * 2)); b.set(list.data); list.data = b; }
+  for (let i = from * PROP_STRIDE, o = list.count * PROP_STRIDE; o < need;) list.data[o++] = data[i++];
+  list.count += n;
+}
+
 /**
  * Fill `lists` for an eye at (x, z). A
  * kind that casts a shadow is listed all round within `castReach` metres, so turning round never drops a shadow in view.
@@ -26,11 +33,11 @@ export function listProps(lists: ReturnType<typeof propLists>, chunks: readonly 
       if (n === 0) continue;
       const kind = COVER_KINDS[k];
       if (d >= kind.reach * scale || !(seen || (kind.casts && d < castReach))) continue;
-      const list = lists[k][d < kind.lod * scale ? 0 : 1];
-      const need = (list.count + n) * PROP_STRIDE;
-      if (need > list.data.length) { const b = new Float32Array(Math.max(need, list.data.length * 2)); b.set(list.data); list.data = b; }
-      list.data.set(props.data.subarray(from * PROP_STRIDE, (from + n) * PROP_STRIDE), list.count * PROP_STRIDE);
-      list.count += n;
+      const near = d < kind.lod * scale, [close, far] = lists[k];
+      if (!near || !kind.share) { add(near ? close : far, props.data, from, n); continue; }
+      // small and many: each by its own distance, or a whole chunk of flowers is drawn petal by petal for the nearest one's sake
+      const r2 = (kind.lod * scale) ** 2;
+      for (let i = from; i < from + n; i++) add((props.data[i * PROP_STRIDE] - x) ** 2 + (props.data[i * PROP_STRIDE + 2] - z) ** 2 < r2 ? close : far, props.data, i, 1);
     }
   }
 }
