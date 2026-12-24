@@ -52,7 +52,7 @@ export function noPicture(on = true) {
       return own;
     };
     // What is written waits here until something is really drawn, and of what is written again only the last goes up: a frame writes a megabyte or two.
-    const { writeBuffer, writeTexture, copyExternalImageToTexture } = GPUQueue.prototype, waiting = new WeakMap(), where = new WeakMap(), BIG = 1 << 18;
+    const { writeBuffer, writeTexture, copyExternalImageToTexture } = GPUQueue.prototype, waiting = new WeakMap(), where = new WeakMap(), BIG = 1 << 18, MANY = 64;
     const listsOf = (queue) => { if (!waiting.has(queue)) waiting.set(queue, { numbers: new Map(), pictures: new Map() }); return waiting.get(queue); };
     const bytesOf = (data, from = 0, count) => {
       const wide = data.BYTES_PER_ELEMENT ?? 1, at = (data.byteOffset ?? 0) + from * wide;
@@ -81,7 +81,10 @@ export function noPicture(on = true) {
         both.set(bytes, start - lo);
         bytes = both; start = lo;
       }
-      numbers.set(buffer, [...all.filter((w) => !meets.includes(w)), { at: start, bytes }]);
+      const now = [...all.filter((w) => !meets.includes(w)), { at: start, bytes }];
+      // Many small ones that never meet are no sooner looked through than sent.
+      if (now.length > MANY) { for (const w of now) writeBuffer.call(this, buffer, w.at, w.bytes); numbers.delete(buffer); return; }
+      numbers.set(buffer, now);
       where.set(buffer, numbers);
     };
     GPUQueue.prototype.writeTexture = function write(to, data, layout, size) {
@@ -90,6 +93,7 @@ export function noPicture(on = true) {
       const all = pictures.get(texture) ?? new Map();
       all.delete(key); all.set(key, [{ texture, ...structuredClone(place) }, bytesOf(data), { ...layout }, structuredClone(size)]);
       pictures.set(texture, all); where.set(texture, pictures);
+      if (all.size > MANY) before(this, texture);
     };
     GPUQueue.prototype.copyExternalImageToTexture = function write(from, to, size) {
       before(this, to.texture);
