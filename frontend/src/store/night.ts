@@ -67,7 +67,7 @@ export const night = (set: SetState, get: GetState) => ({
     return { gameTime, isDay: isDayAtUnit(gameTime) };
   }),
 
-  // The siege as its director holds it (night/siegeRun.ts), or null.
+  // The siege as its director holds it (night/siegeRun.ts), or null. A save keeps how far it had come (game/cutSiege.ts).
   siege: null,
   // The rush to day that the captain's death starts; the crossing into day ends it.
   dawnRush: null,
