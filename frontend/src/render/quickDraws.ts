@@ -178,9 +178,12 @@ class SharedGroup {
   }
 }
 
+/** Whether three has let a record of its own go. */
+interface Life { over: boolean }
+
 /** All that a draw of one object, with one material, into one target needs. */
 class Card {
-  live = true;
+  life: Life = { over: false };
   /** Anything about it only three's own backend draws: batches, indirect draws, stencils. */
   plain = true;
   passAge = 0;
@@ -238,6 +241,7 @@ export let drawsPieces = false;
 export function installQuickDraws(renderer: QuickRenderer) {
   const { backend, _nodes: nodes, _geometries: geometries, _bindings: bindings, _pipelines: pipelines, _textures: textures, _objects: objects } = renderer;
   const cards = new WeakMap<object, Card[]>();
+  const lives = new WeakMap<RenderObject, Life>();
   const materials = new WeakMap<object, MaterialState>();
   const passes = new WeakMap<object, WeakMap<object, PassState>>();
   const sharedUpdates = new WeakMap<object, [before: SharedUpdates, updates: SharedUpdates]>();
@@ -350,14 +354,20 @@ export function installQuickDraws(renderer: QuickRenderer) {
       card.indexData = backend.get(card.index);
       card.indexFormat = card.index.array instanceof Uint16Array ? 'uint16' : 'uint32';
     }
-    const forget = o.onDispose;
-    o.onDispose = () => { card.live = false; forget(); };
+    // Once for a record of three's, however often its card is written: one wrapped round the last for each would keep them all.
+    let life = lives.get(o);
+    if (!life) {
+      const mine = { over: false }, forget = o.onDispose;
+      lives.set(o, life = mine);
+      o.onDispose = () => { mine.over = true; forget(); };
+    }
+    card.life = life;
     return card;
   }
 
   /** Whether the card still says what three would find. */
   function holds(card: Card, object: Mesh, material: Material, scene: object, clipping: Clipping | null, at: PassState, renderId: number): boolean {
-    if (!card.live || card.passAge !== at.age || card.side !== material.side || card.transparent !== material.transparent || card.receiveShadow !== object.receiveShadow) return false;
+    if (card.life.over || card.passAge !== at.age || card.side !== material.side || card.transparent !== material.transparent || card.receiveShadow !== object.receiveShadow) return false;
     const { state, o } = card;
     state.look(renderId);
     if (state.age !== card.materialAge) return false;
@@ -556,7 +566,7 @@ export function installQuickDraws(renderer: QuickRenderer) {
     if (slot >= 0) mine!.splice(slot, 1);
     if (card) {
       if (!mine) cards.set(object, mine = []);
-      for (let i = mine.length - 1; i >= 0; i--) if (!mine[i]!.live) mine.splice(i, 1);
+      for (let i = mine.length - 1; i >= 0; i--) if (mine[i]!.life.over) mine.splice(i, 1);
       mine.push(card);
       if (object.pieces && card.plain) send(card, object, at); // three drew none of them
     }
