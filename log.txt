@@ -1,0 +1,75 @@
+yes  one press and a passkey keep a hero
+NO   locator.waitFor: Timeout 30000ms exceeded.
+Call log:
+  - waiting for getByTestId('hero-kept') to be visible
+
+page: Failed to load resource: the server responded with a status of 426 (Upgrade Required)
+page: Failed to load resource: the server responded with a status of 426 (Upgrade Required)
+beside: Merry Otter Swift Badger Gentle Hare Lucky Owl Clever Robin
+it walked 3.6 m in the others' eyes
+locator.click: Timeout 30000ms exceeded.
+Call log:
+  - waiting for getByTestId('coop-friend').nth(1).getByTestId('coop-report')
+    - locator resolved to <button type="button" data-testid="coop-report" class="btn cut btn-ghost gap-1.5 text-sm px-3 py-1.5">Report</button>
+  - attempting click action
+    2 × waiting for element to be visible, enabled and stable
+      - element is visible, enabled and stable
+      - scrolling into view if needed
+      - done scrolling
+      - <div class="over" role="alertdialog" aria-label="You fell" data-testid="death-screen">…</div> intercepts pointer events
+    - retrying click action
+    - waiting 20ms
+    2 × waiting for element to be visible, enabled and stable
+      - element is visible, enabled and stable
+      - scrolling into view if needed
+      - done scrolling
+      - <div class="over" role="alertdialog" aria-label="You fell" data-testid="death-screen">…</div> intercepts pointer events
+    - retrying click action
+      - waiting 100ms
+    - waiting for element to be visible, enabled and stable
+    - element is visible, enabled and stable
+    - scrolling into view if needed
+    - done scrolling
+    - <div class="over" role="alertdialog" aria-label="You fell" data-testid="death-screen">…</div> intercepts pointer events
+  - retrying click action
+    - waiting 500ms
+    - waiting for element to be visible, enabled and stable
+ You fell
+
+The fire still needs its keeper.
+
+Level 1
+Respawn
+Play with friends
+
+Play with whoever is there, with your own hero. Nobody can type here, and nobody can touch what you build.
+
+You are in the open world
+Back to the Hearth
+Go back to my world
+In this world
+Merry Otter
+Level 1
+Show again
+Report
+Swift Badger
+Level 1
+Hide
+Report
+Gentle Hare
+Level 1
+Hide
+Report
+Lucky Owl
+Level 1
+Hide
+Report
+Clever Robin
+Level 1
+Hide
+Report
+
+Y
+Say something
+N
+Point at something
