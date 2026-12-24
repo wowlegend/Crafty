@@ -1,0 +1,464 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 974,
+ "reached": 16,
+ "of": 20,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 16.269,
+   "real": 28.158399999999993,
+   "did": {
+    "steps": 493,
+    "films": 1
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/touch/title-touch.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Mason's Maul",
+    "dug": 0
+   },
+   "game": 28.875,
+   "real": 13.98329999999999,
+   "did": {
+    "steps": 875,
+    "swings": 11,
+    "casts": 12,
+    "dodges": 4,
+    "roars": 1,
+    "jumps": 2,
+    "metres": 140
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/touch/first-fight-touch.jpg"
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 3,
+    "coins": 66,
+    "at": "13",
+    "left": 16
+   },
+   "game": 66.303,
+   "real": 4.075,
+   "did": {
+    "steps": 191,
+    "metres": 53
+   },
+   "said": [
+    "129s put away for 1 minutes on open ground, and all stood as it was left"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/touch/first-errand-touch.jpg"
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "goods:chest",
+    "weapon": "Mason's Maul"
+   },
+   "game": 7.062,
+   "real": 4.763199999999983,
+   "did": {
+    "steps": 214,
+    "metres": 32
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/touch/mine-and-forge-touch.jpg"
+  },
+  {
+   "name": "works",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tree": "oak",
+    "chops": 4,
+    "wood": 3,
+    "dug": 14,
+    "built": 5,
+    "broken": 4
+   },
+   "game": 23.958,
+   "real": 167.8835,
+   "did": {
+    "steps": 726,
+    "jumps": 1,
+    "metres": 33
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/touch/works-touch.jpg"
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 30,
+    "steps": 64,
+    "health": 225
+   },
+   "game": 11.385,
+   "real": 8.044,
+   "did": {
+    "steps": 345,
+    "jumps": 3,
+    "metres": 82
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/touch/watchtower-touch.jpg"
+  },
+  {
+   "name": "first night",
+   "ok": true,
+   "error": null,
+   "out": {
+    "night": 1,
+    "level": 6,
+    "flameLow": 0.5,
+    "lit": true,
+    "lost": 0
+   },
+   "game": 74.31599999999997,
+   "real": 24.319400000000023,
+   "did": {
+    "steps": 2252,
+    "swings": 91,
+    "casts": 29,
+    "dodges": 25,
+    "heavies": 2,
+    "roars": 3,
+    "jumps": 1,
+    "metres": 454
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/touch/first-night-touch.jpg"
+  },
+  {
+   "name": "cave",
+   "ok": true,
+   "error": null,
+   "out": {
+    "won": 15,
+    "blows": 45,
+    "fought": 3,
+    "coal": 0,
+    "iron": 19,
+    "gold": 0,
+    "diamond": 0,
+    "health": 285
+   },
+   "game": 65.043,
+   "real": 147.47370000000006,
+   "did": {
+    "steps": 1971,
+    "swings": 9,
+    "casts": 2,
+    "dodges": 1,
+    "heavies": 1,
+    "jumps": 3,
+    "films": 1,
+    "metres": 262
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/touch/cave-touch.jpg"
+  },
+  {
+   "name": "save and reload",
+   "ok": false,
+   "error": "story: {\"index\":3} came back as {\"index\":3,\"held\":true}",
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 11.68,
+   "did": {},
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/touch/save-and-reload-touch.jpg"
+  },
+  {
+   "name": "death",
+   "ok": true,
+   "error": null,
+   "out": {
+    "fellAt": [
+     57,
+     62
+    ],
+    "roseAt": [
+     2,
+     2
+    ],
+    "coinsLost": 0,
+    "mobs": 15
+   },
+   "game": 3.333,
+   "real": 5.131599999999977,
+   "did": {
+    "steps": 101,
+    "falls": 1,
+    "metres": 3
+   },
+   "said": [
+    "6s fell: {\"at\":[56.5,48.1,61.6],\"health\":\"0/285\",\"alive\":false,\"level\":6,\"coins\":340,\"day\":true,\"night\":1,\"story\":{\"index\":3,\"held\":true},\"missionHere\":null,\"foes\":[\"duskhound 9.8 m\"],\"panel\":[]}"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/touch/death-touch.jpg"
+  },
+  {
+   "name": "powers",
+   "ok": true,
+   "error": null,
+   "out": {
+    "casts": 19,
+    "lit": 10,
+    "blows": 0,
+    "grown": 0,
+    "greats": 0,
+    "burst": 0,
+    "felled": 8
+   },
+   "game": 1383.051,
+   "real": 49.913599999999974,
+   "did": {
+    "steps": 5547,
+    "casts": 19,
+    "metres": 89
+   },
+   "said": [
+    "1364s put away for 20 minutes in a fight, and all stood as it was left"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/touch/powers-touch.jpg"
+  },
+  {
+   "name": "shrine",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 104,
+    "level": 8
+   },
+   "game": 61.578,
+   "real": 14.675300000000046,
+   "did": {
+    "steps": 1866,
+    "swings": 22,
+    "casts": 6,
+    "dodges": 7,
+    "metres": 235
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/touch/shrine-touch.jpg"
+  },
+  {
+   "name": "bell",
+   "ok": false,
+   "error": "walking to (13.5, 0, -20.5) of the bell (160, 71) took over 20 s | {\"at\":[159.5,33.3,66.5],\"health\":\"325/325\",\"alive\":true,\"level\":8,\"coins\":567,\"day\":true,\"night\":2,\"story\":{\"index\":3,\"held\":true},\"missionHere\":\"bell\",\"goal\":\"mission.bell.go.plug\",\"local\":[9.5,2.4,-20.5],\"record\":{\"tide\":0,\"heard\":true,\"seen\":true,\"low\":true,\"power\":false,\"tolled\":false,\"warden\":false,\"done\":false},\"foes\":[],\"panel\":[]}",
+   "out": null,
+   "game": 1296.096,
+   "real": 31.18970000000007,
+   "did": {
+    "steps": 2912,
+    "swings": 5,
+    "casts": 1,
+    "dodges": 3,
+    "roars": 1,
+    "jumps": 15,
+    "metres": 414
+   },
+   "said": [
+    "19s walked 181 m to the bell",
+    "1256s put away for 20 minutes in the Sunken Bell, and all stood as it was left"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/touch/bell-touch.jpg",
+   "first": "walking to (13.5, 0, -20.5) of the bell (160, 71) took over 20 s | {\"at\":[159.5,31,66.5],\"health\":\"325/325\",\"alive\":true,\"level\":8,\"coins\":569,\"day\":true,\"night\":2,\"story\":{\"index\":3,\"held\":true},\"missionHere\":\"bell\",\"goal\":\"mission.bell.go.plug\",\"local\":[9.5,0.1,-20.5],\"record\":{\"tide\":0,\"heard\":true,\"seen\":true,\"low\":true,\"power\":false,\"tolled\":false,\"warden\":false,\"done\":false},\"foes\":[],\"panel\":[]}"
+  },
+  {
+   "name": "mirror",
+   "ok": false,
+   "error": "waited 2 s for the second door to wake | {\"at\":[275.1,87,-118.7],\"health\":\"325/325\",\"alive\":true,\"level\":8,\"coins\":566,\"day\":true,\"night\":2,\"story\":{\"index\":3,\"held\":true},\"missionHere\":\"mirror\",\"goal\":\"mission.mirror.go.three\",\"local\":[-7.7,0.1,-7.1],\"record\":{\"turns\":{\"a\":1,\"b\":0,\"c\":3,\"d\":0},\"heard\":false,\"seen\":true,\"first\":true,\"hand\":false,\"power\":false,\"court\":false,\"keeper\":false,\"done\":false},\"foes\":[],\"panel\":[]}",
+   "out": null,
+   "game": 100.749,
+   "real": 32.882400000000025,
+   "did": {
+    "steps": 3053,
+    "swings": 3,
+    "casts": 2,
+    "jumps": 30,
+    "metres": 413
+   },
+   "said": [
+    "7s taken out of rock at 46.5, 49.8, -102.3",
+    "62s walked 180 m to the mirror"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/touch/mirror-touch.jpg",
+   "first": "the game took the hero out of rock 4 times in 6 s: they are held | {\"at\":[47.7,46.6,-103.2],\"health\":\"325/325\",\"alive\":true,\"level\":8,\"coins\":559,\"day\":true,\"night\":2,\"story\":{\"index\":3,\"held\":true},\"missionHere\":\"rift\",\"goal\":null,\"record\":{\"heard\":true,\"seen\":true,\"best\":0,\"run\":null},\"foes\":[],\"panel\":[]}"
+  },
+  {
+   "name": "pup",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 463,
+    "rode": 457,
+    "rodeFor": 29
+   },
+   "game": 127.611,
+   "real": 44.59730000000005,
+   "did": {
+    "steps": 3867,
+    "swings": 11,
+    "casts": 5,
+    "dodges": 3,
+    "roars": 1,
+    "jumps": 15,
+    "films": 5,
+    "metres": 1188
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/touch/pup-touch.jpg"
+  },
+  {
+   "name": "tower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 400,
+    "level": 9,
+    "falls": 0
+   },
+   "game": 137.676,
+   "real": 42.970199999999956,
+   "did": {
+    "steps": 4172,
+    "swings": 26,
+    "casts": 4,
+    "dodges": 2,
+    "jumps": 3,
+    "films": 9,
+    "metres": 696
+   },
+   "said": [
+    "194s walked 400 m to the tower"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/touch/tower-touch.jpg"
+  },
+  {
+   "name": "another night",
+   "ok": true,
+   "error": null,
+   "out": {
+    "night": 3,
+    "level": 9,
+    "flameLow": 1,
+    "lit": true,
+    "lost": 0
+   },
+   "game": 112.728,
+   "real": 43.5993999999999,
+   "did": {
+    "steps": 3416,
+    "swings": 47,
+    "casts": 17,
+    "dodges": 10,
+    "heavies": 1,
+    "roars": 2,
+    "jumps": 11,
+    "falls": 1,
+    "films": 1,
+    "metres": 597
+   },
+   "said": [
+    "361s fell: {\"at\":[-81.5,53.1,155.7],\"health\":\"0/345\",\"alive\":false,\"level\":9,\"coins\":1095,\"day\":false,\"night\":3,\"story\":{\"index\":3,\"held\":true},\"missionHere\":null,\"foes\":[\"skitterling 0.1 m\",\"skitterling 0.8 m\",\"skitterling 2.1 m\",\"skitterling 2.8 m\"],\"panel\":[]}"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/touch/another-night-touch.jpg"
+  },
+  {
+   "name": "dragon",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tries": 1,
+    "level": 9,
+    "weapon": "Mason's Maul"
+   },
+   "game": 161.865,
+   "real": 50.87819999999995,
+   "did": {
+    "steps": 4905,
+    "swings": 62,
+    "casts": 16,
+    "dodges": 10,
+    "heavies": 1,
+    "roars": 1,
+    "jumps": 17,
+    "films": 1,
+    "metres": 1395
+   },
+   "said": [
+    "579s a blow dug the ground, at a undefined 1.1 m off, 1.3 m up, with 361 left"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/touch/dragon-touch.jpg"
+  },
+  {
+   "name": "maps",
+   "ok": true,
+   "error": null,
+   "out": {
+    "captain": 129,
+    "kegBalls": 1,
+    "wreck": 1404,
+    "eyeBalls": 2,
+    "skull": 1519,
+    "shown": 1,
+    "ghostBalls": 9,
+    "ghost ship": 1582,
+    "bottle": 1600,
+    "the X": 1639,
+    "level": 10
+   },
+   "game": 1639.296,
+   "real": 192.26980000000006,
+   "did": {
+    "steps": 13312,
+    "swings": 42,
+    "casts": 21,
+    "dodges": 6,
+    "heavies": 1,
+    "roars": 1,
+    "jumps": 35,
+    "metres": 4991
+   },
+   "said": [
+    "1941s put away for 20 minutes at the ship's wheel, and all stood as it was left"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/touch/maps-touch.jpg"
+  },
+  {
+   "name": "giant",
+   "ok": false,
+   "error": "waited 6 s for the giant to wake at the last spade, every place being mended and the dragon slain | {\"at\":[26.4,47.2,-1173.1],\"health\":\"365/365\",\"alive\":true,\"level\":10,\"coins\":2088,\"day\":true,\"night\":4,\"story\":{\"index\":3,\"held\":true},\"missionHere\":\"maps\",\"goal\":\"mission.maps.go.secrets\",\"record\":{\"heard\":true,\"seen\":true,\"wreck\":true,\"m1\":true,\"m2\":true,\"m3\":true,\"island\":true,\"dig\":true,\"done\":true,\"eyes\":3,\"ghost\":5,\"bottle\":{\"x\":-175,\"z\":59},\"digs\":3,\"hoards\":0,\"sail\":0},\"foes\":[],\"panel\":[]}",
+   "out": null,
+   "game": 6.006,
+   "real": 4.4431000000000935,
+   "did": {
+    "steps": 182
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/touch/giant-touch.jpg",
+   "first": "waited 6 s for the giant to wake at the last spade, every place being mended and the dragon slain | {\"at\":[26.5,47.2,-1173.1],\"health\":\"365/365\",\"alive\":true,\"level\":10,\"coins\":2088,\"day\":true,\"night\":4,\"story\":{\"index\":3,\"held\":true},\"missionHere\":\"maps\",\"goal\":\"mission.maps.go.secrets\",\"record\":{\"heard\":true,\"seen\":true,\"wreck\":true,\"m1\":true,\"m2\":true,\"m3\":true,\"island\":true,\"dig\":true,\"done\":true,\"eyes\":3,\"ghost\":5,\"bottle\":{\"x\":-175,\"z\":59},\"digs\":3,\"hoards\":0,\"sail\":0},\"foes\":[],\"panel\":[]}"
+  }
+ ],
+ "turned": []
+}
