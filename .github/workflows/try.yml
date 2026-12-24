@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [first-step plain, tiers]
+        mode: [profile, tiers]
     defaults:
       run:
         working-directory: frontend
@@ -26,7 +26,10 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npx playwright install chromium
       - run: npx vite build | tail -1
-      - run: mkdir -p try && node scripts/try/$(echo '${{ matrix.mode }}' | sed 's/ /.mjs /; t; s/$/.mjs/')
+      - if: matrix.mode == 'tiers'
+        run: node scripts/try/tiers.mjs
+      - if: matrix.mode == 'profile'
+        run: node tests/robot/run.mjs --hands keys --seed 1 --legs "title,first fight,first errand,works,first night" --profile --pictures stops --out try
       - uses: actions/upload-artifact@v7
         if: always()
         with:
