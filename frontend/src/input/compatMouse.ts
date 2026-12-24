@@ -20,7 +20,7 @@
  * THE COST, stated: on a device with both a touchscreen and a mouse, a real click within COMPAT_MOUSE_WINDOW_MS of a
  * touch is dropped. A mouse-only desktop never sees a touch event, so it is never filtered.
  *
- * Pure wiring like blurReset.ts: the clock is injected, and every installer takes the target, so it is jsdom-testable.
+ * Pure wiring: the clock is injected, and every installer takes the target, so it is jsdom-testable.
  * installPrimaryMouse is the whole DOM wiring player/keys.ts uses (review round 2): the filter, its touch listeners and the
  * mousedown / mouseup pair, so a test can drive real window events through exactly what the game installs.
  */

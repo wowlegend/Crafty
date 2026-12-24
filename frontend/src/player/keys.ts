@@ -10,12 +10,12 @@ import { otherView } from '../fight/viewPick.ts';
 import { cancelHeavy } from '../game/heavyAttack.ts';
 import { BIND_LEVEL } from '../game/soulbind.ts';
 import { aimContext } from '../input/aimContext.ts';
-import { installBlurReset } from '../input/blurReset.ts';
 import { installPrimaryMouse } from '../input/compatMouse.ts';
 import { routeExpressVerb } from '../input/expressVerbs.ts';
 import { padPlay, rumble } from '../input/gamepad.ts';
 import { blockingSurfaceUp, isInputLive } from '../input/inputLive.ts';
 import { clearHeldIntents, getInput, setActive, setIntent, type Intent } from '../input/inputState.ts';
+import { onAway } from '../input/letGo.ts';
 import { releasePointerLock } from '../input/pointerLock.ts';
 import { installPrimaryInput } from '../input/primaryInput.ts';
 import { routeMouseVerb, routeUse } from '../input/verbRouter.ts';
@@ -71,13 +71,15 @@ export function installKeys(p: Self): () => void {
     }
   };
 
+  const letGo = () => { clearHeldIntents(); cancelHeavy(); playerFight.guard(false); GameMethods.powers?.releaseAll(); };
+
   const onUp = (e: KeyboardEvent) => {
     const { code } = e;
     if (code === 'KeyF') GameMethods.powers?.release();
     else if (/^Digit[1-4]$/.test(code)) GameMethods.powers?.release(Number(code[5]) - 1);
     // macOS sends no keyup for a key let go while Cmd is down (Mozilla bug 1299553): the player ran on by themselves until
     // W was pressed again. What is still held when Cmd comes up is let go here; a key really held repeats itself back.
-    if (code === 'MetaLeft' || code === 'MetaRight') { clearHeldIntents(); cancelHeavy(); playerFight.guard(false); GameMethods.powers?.releaseAll(); }
+    if (code === 'MetaLeft' || code === 'MetaRight') letGo();
     if (code === 'KeyT') primary.releasePrimary('key', e.timeStamp);
     if (code === 'KeyE') playerFight.guard(false);
     if (code === 'Space') { setIntent('kite', false); setIntent('jump', false); }
@@ -145,24 +147,21 @@ export function installKeys(p: Self): () => void {
     if (castHeld) { castHeld = false; GameMethods.powers?.release(); }
     playerFight.guard(false);
   };
-  const onBlur = () => { playerFight.guard(false); GameMethods.powers?.releaseAll(); }; // the other window gets the key's release
 
   onLock();
   window.addEventListener('keydown', onDown);
   window.addEventListener('keyup', onUp);
   window.addEventListener('mouseup', onSecondUp);
-  window.addEventListener('blur', onBlur);
   document.addEventListener('pointerlockchange', onLock);
   document.addEventListener('pointerlockerror', onLockRefused);
-  const removeBlurReset = installBlurReset();
+  const stay = onAway(letGo);
   return () => {
     window.removeEventListener('keydown', onDown);
     window.removeEventListener('keyup', onUp);
     window.removeEventListener('mouseup', onSecondUp);
-    window.removeEventListener('blur', onBlur);
     document.removeEventListener('pointerlockchange', onLock);
     document.removeEventListener('pointerlockerror', onLockRefused);
-    removeBlurReset();
+    stay();
     mouse.remove();
     padPlay.heavy = padPlay.fight = playerFight.shake.felt = null;
     primary.remove();

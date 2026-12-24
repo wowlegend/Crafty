@@ -6,6 +6,7 @@ import type { playerFight } from '../fight/playerFight.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { isInputLive } from './inputLive.ts';
 import { getInput, setActive, setStick } from './inputState.ts';
+import { onAway } from './letGo.ts';
 import { makerOf, padHeld, setPadHeld } from './pad.ts';
 import { releasePointerLock, requestGameLock } from './pointerLock.ts';
 
@@ -244,7 +245,7 @@ export function startPads(): () => void {
   };
   const opts = { capture: true, passive: true };
   window.addEventListener('gamepadconnected', begin);
-  window.addEventListener('blur', rest);
+  const stay = onAway(rest);
   window.addEventListener('keydown', other, opts);
   window.addEventListener('pointerdown', other, opts);
   if (navigator.getGamepads().some(Boolean)) begin();
@@ -252,7 +253,7 @@ export function startPads(): () => void {
     cancelAnimationFrame(raf);
     reader.letGo();
     window.removeEventListener('gamepadconnected', begin);
-    window.removeEventListener('blur', rest);
+    stay();
     window.removeEventListener('keydown', other, opts);
     window.removeEventListener('pointerdown', other, opts);
   };

@@ -19,6 +19,7 @@ import { talkIsTaken } from '../input/talk.js';
 import { getStance } from '../game/combatStance.js';
 import { worldNow } from '../game/worldClock.js';
 import { getInput } from '../input/inputState.js';
+import { onAway } from '../input/letGo.ts';
 import { eyeOf, gazeOf } from '../render/playerEye.ts';
 import { riding } from '../pets/ride.ts';
 import { travelPose } from '../travel/travel.ts';
@@ -195,7 +196,7 @@ export function installFishing() {
   // The use key held is the rod's button held: its verb is a press alone (input/talk.js).
   window.addEventListener('keydown', (e) => { if (e.code === 'KeyG') keyHeld = !!line; });
   window.addEventListener('keyup', (e) => { if (e.code === 'KeyG') keyHeld = false; });
-  window.addEventListener('blur', () => { keyHeld = held = false; });
+  onAway(() => { keyHeld = held = false; });
   let loadedAt = state().worldLoadedAt;
   useGameStore.subscribe((s) => { if (s.worldLoadedAt !== loadedAt) { loadedAt = s.worldLoadedAt; if (line) stop(); } });
   useGameStore.setState({ fishViews: { Air: FishingAir, View: FishingView, Card: CatchCard, Gauge: LineGauge } });
