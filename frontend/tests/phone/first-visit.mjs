@@ -5,7 +5,7 @@
  * a real card, with the machine to itself (phone.yml, GitHub's Mac), because what stops a first visit is the card's own
  * building of what it draws. Twice, each in a browser that has seen nothing: by one who presses Start at once, and by one who
  * looks at the title for ten seconds.
- *   npm run build && node tests/phone/first-visit.mjs [--build build] [--out phone-out] [--measure]
+ *   npm run build && node tests/phone/first-visit.mjs [--build build] [--out phone-out] [--measure] [--untraced]
  * Beside each it tells where the wait went: when the land stood, what the card built and what the line carried.
  * Exit 0 within the limits, 1 over one of them (each said), 3 this machine has no card to try it on.
  */
@@ -166,6 +166,6 @@ try {
   }
   writeFileSync(join(OUT, 'first-visit.json'), JSON.stringify(results, null, 1));
   // Once more with Chrome's own trace running, which slows it: judged by nobody, it says who was busy meanwhile.
-  console.log(`Start pressed at once, looked at thread by thread until the world showed:\n${await visit(server.url, 0, undefined, true).catch((e) => `    not this time: ${e.message}`)}`);
+  if (!process.argv.includes('--untraced')) console.log(`Start pressed at once, looked at thread by thread until the world showed:\n${await visit(server.url, 0, undefined, true).catch((e) => `    not this time: ${e.message}`)}`);
 } finally { server.close(); }
 process.exit(bad && !MEASURE ? 1 : 0);
