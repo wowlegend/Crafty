@@ -10,8 +10,8 @@ import { HALVE_WGSL, packWgsl } from './packWgsl.ts';
 
 const SLOTS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap'] as const;
 type Kit = { device: GPUDevice; format: THREE.CompressedPixelFormat; halve: GPUComputePipeline; pack: GPUComputePipeline };
-type Picture = { width: number; height: number; colour: boolean; /** Puts it, plain, where the chip can read it. */ lay(on: GPUTexture, device: GPUDevice): void; /** How many steps `lay` puts there itself; the chip makes the others. */ laid?: number; steps?: number; /** Its pixels are the browser's, who takes far longer to hand them over. */ slow?: boolean };
-const ofImage = (image: ImageBitmap, colour: boolean): Picture => ({ width: image.width, height: image.height, colour, slow: true, lay: (texture, { queue }) => queue.copyExternalImageToTexture({ source: image }, { texture }, [image.width, image.height]) });
+type Picture = { width: number; height: number; colour: boolean; /** Puts it, plain, where the chip can read it. */ lay(on: GPUTexture, device: GPUDevice): void; /** How many steps `lay` puts there itself; the chip makes the others. */ laid?: number; steps?: number };
+const ofImage = (image: ImageBitmap, colour: boolean): Picture => ({ width: image.width, height: image.height, colour, lay: (texture, { queue }) => queue.copyExternalImageToTexture({ source: image }, { texture }, [image.width, image.height]) });
 type Packed = { mips: { data: Uint8Array<ArrayBuffer>; width: number; height: number }[] };
 
 let kit: Promise<Kit | null> | null = null, madeFor: GPUDevice | null = null;
@@ -36,7 +36,7 @@ async function theKit(): Promise<Kit | null> {
 }
 
 const BLOCK = 16; // bytes for 4 by 4 texels
-const A_FRAME = 2 ** 22; // texels handed over in one
+const A_FRAME = 2 ** 20; // texels handed over in one: more, and the page waits until the card's process has taken them in
 const blocksOf = (n: number) => Math.ceil(n / 4);
 
 /** The pictures packed, each with every smaller step of it, read back so that three can hand them over again after a lost card. */
@@ -59,8 +59,8 @@ async function pack({ device, halve, pack: squeeze }: Kit, pictures: Picture[]):
     const back = keep(device.createBuffer({ size: bytes, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST }));
     // A few to a frame: a hero's nine handed over together held the page for a tenth of a second.
     let held = Infinity;
-    for (const [n, { colour, lay, laid = 1, slow, ...size }] of pictures.entries()) {
-      const texels = size.width * size.height * (slow ? 4 : 1);
+    for (const [n, { colour, lay, laid = 1, ...size }] of pictures.entries()) {
+      const texels = size.width * size.height;
       if (held + texels > A_FRAME) { held = 0; await turn(); }
       held += texels;
       const steps = plans[n]!, go = device.createCommandEncoder({ label: 'pack a picture' });
