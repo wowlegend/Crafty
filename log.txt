@@ -1,0 +1,10 @@
+ok   title (0 s played in 4 s) {} {"steps":15}
+  ... anything goes, 45 s: 434 steps, {"at":[163.7,55.8,-72.3],"health":"170/170","alive":true,"level":1,"coins":0,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+  ... anything goes, 90 s: 2046 steps, {"at":[223.5,80.2,-93.2],"health":"170/170","alive":true,"level":1,"coins":0,"day":true,"night":0,"story":{"index":0},"missionHere":"mirror","goal":"mission.mirror.go.one","local":[17.8,-6.7,44.5],"record":{"turns":{"a":0,"b":0,"c":1,"d":2},"heard":false,"seen":true,"first":false,"hand":false,"power":false,"court":false,"keeper":false,"done":false},"foes":[],"panel":["showQuestLog"]}
+  ... anything goes, 135 s: 7028 steps, {"at":[169.5,50.9,-81.8],"health":"170/170","alive":true,"level":2,"coins":3,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":["showBuildingTools"]}
+ok   anything goes (259 s played in 142 s) {"where":"mirror","acts":411,"buttons":90,"panels":"Controls Powers QuestLog Inventory Settings BuildingTools Achievements FieldGuide WorldManager Credits","falls":0} {"steps":7858,"metres":975}
+       26s presses anything at mirror
+       196s taken out of rock at 185.4, 50.6, -100.4
+ok   save and reload (20 s played in 15 s) {"moved":0} {}
+
+robot (keys, dice 1113): 3 of 3 legs, 5 min of play in 2.7 min

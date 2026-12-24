@@ -1,0 +1,55 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1113,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 3.8131999999999824,
+   "did": {
+    "steps": 15
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "mirror",
+    "acts": 411,
+    "buttons": 90,
+    "panels": "Controls Powers QuestLog Inventory Settings BuildingTools Achievements FieldGuide WorldManager Credits",
+    "falls": 0
+   },
+   "game": 259.31399999999996,
+   "real": 142.11139999999997,
+   "did": {
+    "steps": 7858,
+    "metres": 975
+   },
+   "said": [
+    "26s presses anything at mirror",
+    "196s taken out of rock at 185.4, 50.6, -100.4"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 15.123,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}
