@@ -7,6 +7,7 @@ import { useGameStore } from '../store/useGameStore.tsx';
 import { askDevice } from './askDevice.ts';
 import { livingDevice } from './pageDevice.ts';
 import type { Tier } from './tierGovernor.ts';
+import { building } from '../utils/turns.ts';
 
 /** What makes a thing on the card and of what. In a description, a thing that was made before stands as `{ $: Made }`. */
 type Value = string | number | boolean | null | Value[] | { [k: string]: Value };
@@ -77,6 +78,8 @@ export function handOut(device: object, canvas: string) {
 
 /** How many of what comes after the first picture are built at once, beside what the frames ask for themselves (render/stagedDraws.ts COMPILING). */
 const AFTER = 2;
+/** How often it looks whether the picture still waits for a program, ms. */
+const LOOK_MS = 200;
 /** Milliseconds after which nobody comes for them any more. */
 const KEPT = 60_000;
 
@@ -104,7 +107,10 @@ export async function askAhead(again = true) {
     await Promise.all(asked.values());
     const follow = async (_: unknown, k: number) => {
       for (let i; open && (i = next.at[tierNow()].find((n) => !begun.has(n))) !== undefined;) {
-        if (k > 0 && i >= next.soon) return; // a fight's sparks come one at a time: by then somebody plays
+        if (i >= next.soon) { // a fight's sparks come one at a time, and after all that the picture waits for: by then somebody plays
+          if (k > 0) return;
+          while (open && building()) await new Promise((go) => { setTimeout(go, LOOK_MS); });
+        }
         begun.add(i);
         await ahead(next, i).catch(() => {});
       }
