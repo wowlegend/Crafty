@@ -9,14 +9,16 @@ import { loadBlockTexels } from '../world/blockTexels.js';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { attemptBoot } from '../game/worldBoot.js';
 import { sessionStore } from '../game/worldSwitch.ts';
+import { reloadPage } from '../game/pageReload.ts';
+import { lineAnswers, orOpenAgain } from '../utils/openAgain.ts';
 
 // Asked for as this module runs, not at the first render of <GameScene>: the title draws while it loads.
 // The post chain waits its turn: the page fetches it beside the scene, and both import three.
-const scene = Promise.all([import('../GameScene.jsx'), askDevice().then(() => rendererChosen), loadBlockTexels()]).then(async ([m, webgpu]) => {
+const scene = orOpenAgain(Promise.all([import('../GameScene.jsx'), askDevice().then(() => rendererChosen), loadBlockTexels()]).then(async ([m, webgpu]) => {
   if (!webgpu) await import('../render/postChain.jsx');
   return m.GameScene;
-});
-// A fetch that fails is thrown where the scene is rendered, to the error boundary; nothing else waits on it.
+}), { session: sessionStore(), reload: reloadPage, answers: lineAnswers });
+// What is still lost after that is thrown where the scene is rendered, to the error boundary; nothing else waits on it.
 scene.catch(() => {});
 // The bars, the compass and the notices stand over the world, so they come beside it and not before the title.
 const hud = import('../HUD.tsx').then((m) => ({ default: m.HUD }));
