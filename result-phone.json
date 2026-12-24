@@ -1,0 +1,42 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 966,
+ "reached": 1,
+ "of": 5,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 17.292,
+   "real": 13.603800000000017,
+   "did": {
+    "steps": 524,
+    "films": 1
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/line/title-phone.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": false,
+   "error": "touch-jump at 860,168 is covered by div.crate-stage\nError: touch-jump at 860,168 is covered by div.crate-stage\n    at reach (<anonymous>:2775:10)\n    at button (<anonymous>:3021:26)\n    at Object.jump (<anonymous>:3070:18)\n    at Object.walk (<anonymous>:4391:21)\n    at async Object.play (<anonymous>:4974:50)\n    at async Object.play (<anonymous>:9126:11)\n    at async <anonymous>:381:23",
+   "out": null,
+   "game": 54.879,
+   "real": 17.693600000000007,
+   "did": {
+    "steps": 1663,
+    "swings": 31,
+    "casts": 8,
+    "dodges": 2,
+    "roars": 1,
+    "jumps": 6,
+    "metres": 204
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/line/first-fight-phone.jpg"
+  }
+ ],
+ "turned": []
+}
