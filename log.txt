@@ -1,0 +1,15 @@
+ok   title (1 s played in 2 s) {} {"steps":17}
+ok   first fight (30 s played in 12 s) {"weapon":"Reaver"} {"steps":902,"swings":14,"casts":11,"dodges":5,"roars":1,"metres":211}
+ok   first errand (63 s played in 1 s) {"level":3,"coins":68,"at":"9","left":16} {"steps":98,"metres":11}
+       112s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (10 s played in 3 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Reaver"} {"steps":301,"metres":54}
+  ... works, 45 s: 3157 steps, {"at":[22.7,54.7,-7.3],"health":"245/245","alive":true,"level":4,"coins":68,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   works (23 s played in 45 s) {"tree":"oak","chops":4,"wood":3,"dug":13,"built":5,"broken":5} {"steps":682,"metres":28}
+ok   powers (1364 s played in 29 s) {"casts":6,"lit":2,"blows":0,"grown":1,"greats":1,"burst":1,"felled":0} {"steps":4971,"casts":6,"jumps":6,"metres":43}
+       1524s put away for 20 minutes in a fight, and all stood as it was left
+STOP watchtower (44 s played in 10 s) {} {"steps":1339,"swings":17,"casts":7,"dodges":3,"roars":1,"jumps":13,"falls":1,"metres":138}
+       1597s fell: {"at":[-7.2,53,13.1],"health":"0/265","alive":false,"level":5,"coins":193,"day":false,"night":1,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 1.5 m","zombie 3.1 m","zombie 3.6 m","zombie 3.7 m"],"panel":[]}
+::warning title=The robot stopped at "watchtower" the first time (keys)::walking to the watchtower's floor (-9, 12) took over 25 s | {"at":[-7.3,53,11.9],"health":"265/265","alive":true,"level":5,"coins":195,"day":false,"night":1,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":["emberhusk 0 m","zombie 3.2 m","zombie 3.9 m","zombie 3.9 m"],"panel":[]}
+ok   watchtower (35 s played in 12 s) {"metres":29,"steps":61,"health":265} {"steps":1046,"swings":7,"casts":2,"roars":1,"jumps":11,"metres":226}
+
+robot (keys): 7 of 7 legs, 25 min of play in 1.7 min, "watchtower" at the second try
