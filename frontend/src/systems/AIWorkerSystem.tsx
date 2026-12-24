@@ -147,7 +147,7 @@ export const AIWorkerSystem = () => {
     const worker = workerRef.current = sureWorker(() => new AIWorker(), false);
 
     worker.onmessage = (e: MessageEvent<MindReply>) => {
-      const { type, updates, attacks } = e.data;
+      const { type, now: asked, updates, attacks } = e.data;
       if (type === 'TICK_RESULT') {
         const store = useGameStore.getState();
 
@@ -181,7 +181,7 @@ export const AIWorkerSystem = () => {
             // latch only work if they come back next tick, which is what the shared list guarantees.
             const windupBefore = entity.windupUntil;
             const { x: slidX, y: gripY, z: slidZ } = entity.position;
-            applyMobUpdate(entity, update);
+            applyMobUpdate(entity, update, asked);
             // A blow is throwing it (game/mobSlide.js): this reply was computed from where it stood before.
             if (isSliding(entity) || entity.gripped) { entity.position.x = slidX; entity.position.z = slidZ; }
             holdStagger(entity, worldNow()); // a reply from before a perfect dodge must not relight its windup (R8.1)

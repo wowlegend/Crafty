@@ -9,8 +9,10 @@ import { mobEntity } from '../../game/mobTypes.js';
 import { useGameStore } from '../../store/useGameStore';
 import { PerspectiveCamera, Vector3 } from 'three';
 import { worldNow } from '../../game/worldClock.js';
+import { applyMobUpdate, buildMobPayload } from '../../game/mobStateSync.ts';
 import { setActive } from '../../input/inputState.js';
 import { shotEnd } from '../../render/shotView.ts';
+import type { Mob } from '../../ecs/entity.ts';
 
 const push = (s: typeof FRESH, copy: 'up' | 'down', by: number) => step(s, 'push', { copy, by });
 
@@ -110,6 +112,19 @@ describe('the tower with friends in it', () => {
     rematches.beaten = (id) => { fell = id; };
     run.killed(run.keeper()!);
     expect(fell).toBe('tower');
+  });
+
+  it('the tortoise falls to the same spot of the hall, though the mind\'s word on where it stood comes after the turn', () => {
+    inHall({ works: true });
+    const e = mobs[0] as never as Mob, own = () => { const l = run.local(e.position.x, e.position.y, e.position.z); return toOwn(copyAt(l.h), l); };
+    Object.assign(e.position, run.world({ x: 4, h: 0.5 - 52, z: 1 }));
+    const word = { ...buildMobPayload(e), x: e.position.x - 0.1, z: e.position.z }; // it has taken a step
+    run.ask('turn', 'down');
+    run.changed();
+    applyMobUpdate(e, word as never, 5000);
+    expect(own()).toMatchObject({ x: expect.closeTo(4, 2), z: expect.closeTo(1, 2) });
+    applyMobUpdate(e, { ...word, x: e.position.x + 0.1 } as never, 5067);
+    expect(own().x, 'and walks on').toBeCloseTo(3.9, 2);
   });
 
   it('a film that runs as a friend turns the tower ends, and its player looks on at what they looked at', () => {
