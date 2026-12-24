@@ -1,0 +1,17 @@
+ok   title (16 s played in 16 s) {} {"steps":479,"films":1}
+ok   first fight (30 s played in 9 s) {"weapon":"Twin Knives","dug":0} {"steps":897,"swings":19,"casts":9,"dodges":4,"roars":1,"metres":164}
+ok   first errand (67 s played in 3 s) {"level":4,"coins":68,"at":"12","left":16} {"steps":212,"metres":54}
+       132s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (7 s played in 2 s) {"stone":15,"bought":"goods:chest","weapon":"Twin Knives"} {"steps":217,"metres":31}
+  ... works, 45 s: 3414 steps, {"at":[30,54.7,-3.3],"health":"235/235","alive":true,"level":4,"coins":68,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+  ... works, 90 s: 3651 steps, {"at":[24.7,55.4,-8.6],"health":"235/235","alive":true,"level":4,"coins":68,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+ok   works (24 s played in 99 s) {"tree":"oak","chops":7,"wood":3,"dug":14,"built":5,"broken":5} {"steps":720,"metres":32}
+ok   watchtower (11 s played in 2 s) {"metres":30,"steps":64,"health":235} {"steps":343,"jumps":3,"metres":85}
+  ... first night, 45 s: 14504 steps, {"at":[1.9,53,1.9],"health":"275/275","alive":true,"level":6,"coins":247,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   first night (421 s played in 66 s) {"night":1,"level":7,"flameLow":0.5,"lit":true,"lost":1} {"steps":12751,"swings":295,"casts":52,"dodges":75,"heavies":9,"roars":6,"jumps":8,"metres":1114}
+       314s the fire went out in night 1
+ok   cave (69 s played in 33 s) {"won":15,"blows":45,"fought":10,"coal":0,"iron":19,"gold":0,"diamond":0,"health":315} {"steps":2091,"swings":14,"casts":3,"dodges":1,"heavies":1,"jumps":3,"films":1,"metres":275}
+STOP save and reload (20 s played in 8 s) {"moved":0} {}
+::error title=The robot stopped at "save and reload" (touch)::story: {"index":3} came back as {"index":3,"held":true}
+ok   death (3 s played in 3 s) {"fellAt":[55,63],"roseAt":[2,2],"coinsLost":0,"mobs":14} {"steps":101,"falls":1,"metres":3}
+       5s fell: {"at":[54.6,48,62.7],"health":"0/315","alive":false,"level":8,"coins":466,"day":true,"night":2,"story":{"index":3,"held":true},"missionHere":null,"foes":["spider 10.9 m","zombie 11.5 m","spider 12 m","skeleton 12.9 m"],"panel":[]}
