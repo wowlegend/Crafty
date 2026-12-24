@@ -1,7 +1,7 @@
 """The Husk: a drowned farmhand that swings its arms like wet rope."""
 from cut import Cut
 
-BODY, PACK, WEAPON, BLADE = 'mob-husk', 'mob-husk', None, 0.28
+BODY, PACK, BLADE = 'mob-husk', 'mob-husk', 0.28
 
 
 def jaw(*keys):

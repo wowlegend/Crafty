@@ -2,7 +2,7 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "entry": [
     "src/workers/ai.worker.ts!",
-    "src/world/terrain.worker.js!",
+    "src/world/terrain.worker.ts!",
     "src/pwa/sw.js!",
     "api/coop.js!",
     "tests/**/*.{test,spec}.{js,jsx,ts,tsx}",
@@ -20,11 +20,9 @@
   ],
   "ignoreExportsUsedInFile": true,
   "ignoreBinaries": [
-    "gcc",
-    "magick"
+    "gcc"
   ],
   "ignoreDependencies": [
-    "@huggingface/transformers",
     "sharp"
   ]
 }

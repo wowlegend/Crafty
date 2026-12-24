@@ -2,7 +2,6 @@
 half a hedgerow in her satchel."""
 from _village import *  # noqa: F401,F403
 from _village import LOOK, Folk, matter
-from smith import _along
 
 SKIN, BLUSH, LIP, SHADE = '#DDB195', '#D48A74', '#B4675C', '#A87860'
 HAIR, HAIR2, HAIR3, BROW = '#6A4128', '#8C5A36', '#B98252', '#5E3B26'

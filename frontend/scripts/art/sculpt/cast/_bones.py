@@ -3,8 +3,7 @@ import numpy as np
 
 from _made import V
 from human import Worn
-from matter import smooth
-from sdf import Prim, ball, bezier, box, cone, ell, noise, rot, shift, without  # noqa: F401
+from sdf import Prim, ball, bezier, box, cone, ell, noise, rot, shift  # noqa: F401
 
 
 def unit(a):

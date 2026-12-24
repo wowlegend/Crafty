@@ -6,7 +6,7 @@
   ZCOOL XiaoWei         Chinese headings     PuHuiTi 3.0    Chinese text
 
 The Chinese faces come in two files each: -core holds the characters src/ uses today, -rest the other common ones
-(GB 2312 level 1). They stand behind each other in the font stack (theme/tokens.js), so a browser fetches -core at the
+(GB 2312 level 1). They stand behind each other in the font stack (theme/tokens.ts), so a browser fetches -core at the
 first Chinese character and -rest only for one -core lacks: a new line of Chinese needs no new file. Run this again now
 and then to move new characters into -core.
 

@@ -35,7 +35,8 @@ type Flags = Partial<Pick<GameState, 'gameStarted' | 'isAlive'>> & { active?: bo
  * "Pointer lock must be exited if ... the user agent, window, or tab loses focus"). On touch nothing clears the gate
  * when the page is hidden (input/blurReset.js clears only held intents), so a hidden page is read as a pause of its own
  * (pausedIn): whoever answers a message comes back to the moment they left.
- * A world with friends in it never stops for one of them. The world behind the title keeps running, and the death screen is not a pause.
+ * A world with friends in it never stops for one of them. The world behind the title keeps running, though nothing in it hunts
+ * or hurts whoever has not come in yet (store.atTitle), and the death screen is not a pause.
  */
 export function isPlayPaused(s: Flags = {}, active = s.active) {
   return !!s.gameStarted && s.isAlive !== false && !inSession() && !gameIsUp(s, !!active);

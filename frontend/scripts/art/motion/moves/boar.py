@@ -2,7 +2,7 @@
 from _beast import alert, flat, joy, keyed, reactions
 from cut import Cut
 
-BODY, PACK, WEAPON, BLADE = 'mob-boar', 'mob-boar', None, 0.22
+BODY, PACK, BLADE = 'mob-boar', 'mob-boar', 0.22
 STIFF = {'hips': 0.75, 'spine': 0.45, 'chest': 0.5, 'neck': 0.45, 'head': 0.5, 'tail': 0.4}
 CUTS = [
     Cut('idle', 'Dog_Idle', [(0, 540), (4200, 788)], loop=True, fps=20, also=alert(4200), give=STIFF,

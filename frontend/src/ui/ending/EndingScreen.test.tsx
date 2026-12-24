@@ -106,6 +106,12 @@ describe('the ways on', () => {
   });
 });
 
+it.each([['en', 'Grimhound'], ['zh-CN', '狰犬']])('in %s the one at the player\'s side is called as its nametag calls it, a fused one too', (locale, name) => {
+  useGameStore.setState({ locale, pup: null, squad: [{ type: 'grimhound' }] } as never);
+  open();
+  expect(screen.getByTestId('ending-screen').textContent).toContain(name);
+});
+
 describe('with friends', () => {
   it('a friend wins too, in a world that is not theirs to mark, and may only stay or go home', async () => {
     setNetRole('guest');

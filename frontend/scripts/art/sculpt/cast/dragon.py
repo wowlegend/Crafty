@@ -1,6 +1,6 @@
 """The Shadow Dragon: a lean beast of prey in plate, a long neck under a crown of horns, torn wings over long fingers, and a fire inside
 that shows between the plates of its throat and chest and in the cracks of its hide. It faces +Z; the game's origin is 0.8 m over its feet, as the fight has
-always had it (render/BossEntity.jsx). What glows is a mesh of its own (`APART`), which the fight brightens to tell a blow.
+always had it (dragon/Body.tsx). What glows is a mesh of its own (`APART`), which the fight brightens to tell a blow.
 
 The clips are of two kinds. Loops: idle, walk (at DRAGON_WALK_MPS), glide, flap, hover. Held poses, which the game scrubs from the
 fight's own timers and lays over a loop on the bones they move: windup_bite, bite, windup_breath, breath, roar, hit, stagger,

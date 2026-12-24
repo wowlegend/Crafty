@@ -1,7 +1,7 @@
 """The sword. Frames are the recording's, at 30 a second."""
 from cut import Cut
 
-BODY, PACK, WEAPON, BLADE = 'hero-warden', 'hero-sword', 'arm-militia-sword', (0.12, 0.79)
+BODY, PACK, BLADE = 'hero-warden', 'hero-sword', (0.12, 0.79)
 TWO = (-0.11, 0.34)     # the second fist under the first, while the recording's hands are close
 CUTS = [
     Cut('ready', 'Sword_And_Shield_Idle_4', [(0, 0), (2533, 76)], loop=True, fps=30),

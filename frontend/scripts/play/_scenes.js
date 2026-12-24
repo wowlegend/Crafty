@@ -2,21 +2,21 @@
 // through its own doors, plays it with _bot.js on the stepped clock (_steppedClock.js) and returns plain numbers.
 import { makeBot, mobsQuery, S, body, bossCombat, HEARTH_BRAZIER, isHostile } from './_bot.js';
 import { ecs, lootDropsQuery, xpOrbsQuery } from '../../src/ecs/world.ts';
-import { useGameStore } from '../../src/store/useGameStore.jsx';
+import { useGameStore } from '../../src/store/useGameStore.tsx';
 import { on, EVENTS } from '../../src/game/eventBus.ts';
-import { subscribeMobKill } from '../../src/game/mobKillBus.js';
-import { HALF_CYCLE_UNITS } from '../../src/game/dayNight.js';
-import { worldNow } from '../../src/game/worldClock.js';
-import { setSimSeed } from '../../src/game/simRandom.js';
+import { subscribeMobKill } from '../../src/game/mobKillBus.ts';
+import { HALF_CYCLE_UNITS } from '../../src/game/dayNight.ts';
+import { worldNow } from '../../src/game/worldClock.ts';
+import { setSimSeed } from '../../src/game/simRandom.ts';
 import { mightOf } from '../../src/night/might.ts';
 import { fierceness, toughness } from '../../src/night/siegeDirector.ts';
-import { loadNight } from '../../src/night/nightLoader.js';
-import { currentBeat, PAYS } from '../../src/night/questSpine.js';
+import { loadNight } from '../../src/night/nightLoader.ts';
+import { currentBeat, PAYS } from '../../src/night/questSpine.ts';
 import { placesAt } from '../../src/game/soulbind.ts';
 import { isOpen } from '../../src/powers/book.ts';
 import { HEART_OF, PLACES, WAKES, runeOf } from '../../src/powers/runes.ts';
 import { CRATE } from '../../src/game/crates.ts';
-import { onBlow } from '../../src/fight/playerFight.ts';
+import { onBlow } from '../../src/fight/strike.ts';
 
 const clock = window.__clock;
 const now = () => performance.now();
@@ -29,18 +29,24 @@ const DEATH_SCREEN_MS = 3000;
 /** Everything that happens to the player in a run, counted as it happens. */
 function watch() {
   const w = { t0: now(), told: 0, lowest: 1, taken: 0, hits: 0, kills: [], deaths: 0, by: {}, met: {}, landed: 0, engaged: 0, longestLull: 0, lull: 0, nearSum: 0, nearTicks: 0, coins: S().coins || 0 };
-  let hp = S().playerHealth, alive = S().isAlive;
+  let hp = S().playerHealth, alive = S().isAlive, told = 0;
   const offKill = subscribeMobKill((type) => w.kills.push({ t: since(w.t0), type }));
   // What became of each blow at the player: hit, guarded, guardBroke, parried, dodged.
   // And of the player's own: how many bodies its blade met.
   const offBlow = onBlow((l) => { if (l.to.id === 'me') w.met[l.answer] = (w.met[l.answer] || 0) + 1; else if (l.by.id === 'me') w.landed += 1; });
   const offTell = on(EVENTS.windupStart, () => { w.told += 1; });
   const offStore = useGameStore.subscribe((s) => {
-    if (s.playerHealth < hp - 0.01) { w.taken += hp - s.playerHealth; w.hits += 1; const by = s.lastDamageSource || 'hit'; w.by[by] = Math.round((w.by[by] || 0) + hp - s.playerHealth); }
+    if (s.playerHealth < hp - 0.01) { w.taken += hp - s.playerHealth; w.hits += 1; }
     hp = s.playerHealth;
     w.lowest = Math.min(w.lowest, hp / (s.maxHealth || 1));
     if (alive && !s.isAlive) w.deaths += 1;
     alive = s.isAlive;
+  });
+  // Whose it was, said once the health is down: a monster by its kind.
+  const offHurt = on(EVENTS.playerHurt, (from) => {
+    const by = mobsQuery.entities.find((e) => from === `mob:${e.id}`)?.type ?? from;
+    w.by[by] = Math.round((w.by[by] || 0) + w.taken - told);
+    told = w.taken;
   });
   w.tick = (dt) => {
     const p = body();
@@ -51,6 +57,7 @@ function watch() {
   w.end = () => {
     offKill?.();
     offTell?.();
+    offHurt();
     offBlow();
     offStore();
     return { sec: since(w.t0), kills: w.kills.length, told: w.told, hits: w.hits, taken: Math.round(w.taken), lowest: +Math.max(0, w.lowest).toFixed(2), deaths: w.deaths, by: w.by, met: w.met, landed: w.landed, coins: S().coins - w.coins,
@@ -154,7 +161,7 @@ async function duel({ skill, seed, stepMs, tune, group = ['zombie'], level = 1, 
 
 const pressTalk = () => window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyG', key: 'g', bubbles: true }));
 
-/** A new profile's first minutes, played as the game asks (night/firstFight.js): the husk, the pack, the brute, its crate,
+/** A new profile's first minutes, played as the game asks (night/firstFight.ts): the husk, the pack, the brute, its crate,
  *  then Old Pike, who makes them the fire's keeper: it ends there. */
 async function opening({ skill, seed, stepMs, tune, seconds = 240 }) {
   setSimSeed(seed);
@@ -253,8 +260,7 @@ async function dragon({ skill, seed, stepMs, tune, level = 6, weapon = 'Iron Swo
   window.__craftyTest.call('spawnDragonAt', [p.x, p.y + 14, p.z - 18]);
   const phases = [];
   const moves = {};
-  const hurtBy = {};
-  let last = null, hp = S().playerHealth;
+  let last = null;
   const bot = makeBot({ skill, seed, tune });
   const out = await run({
     bot, seconds, stepMs, until: (w) => w.deaths > 0 || S().bossDefeated,
@@ -270,12 +276,10 @@ async function dragon({ skill, seed, stepMs, tune, level = 6, weapon = 'Iron Swo
       if (bossCombat.staggerUntil > worldNow()) ph.down += stepMs / 1000;
       if (bossCombat.move && bossCombat.move !== last) moves[bossCombat.move] = (moves[bossCombat.move] || 0) + 1;
       last = bossCombat.move;
-      if (S().playerHealth < hp - 0.5) { const by = S().lastDamageSource || 'hit'; hurtBy[by] = (hurtBy[by] || 0) + Math.round(hp - S().playerHealth); }
-      hp = S().playerHealth;
     },
   });
   delete window.__dragonMax;
-  const result = { won: !!S().bossDefeated, bossLeft: Math.round(S().bossHealth), phases: phases.map((q) => q && { sec: r1(q.sec), reach: +(q.reach / q.sec).toFixed(2), down: r1(q.down), strain: q.strain }), moves, hurtBy, ...out };
+  const result = { won: !!S().bossDefeated, bossLeft: Math.round(S().bossHealth), phases: phases.map((q) => q && { sec: r1(q.sec), reach: +(q.reach / q.sec).toFixed(2), down: r1(q.down), strain: q.strain }), moves, ...out };
   S().setBossEncounter({ health: 0, active: false, defeated: false, tier: 0 });
   await settle(3500, stepMs);
   useGameStore.setState({ endingPending: false, gameWon: false });

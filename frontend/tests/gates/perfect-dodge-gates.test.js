@@ -50,6 +50,14 @@ describe('the numbers are the design, and they fit the telegraph they answer', (
 });
 
 describe('perfectDodgeTargets — which mobs a dodge pressed NOW staggers', () => {
+  it('none that only hops away, and of those after a friend only one that shakes the ground', () => {
+    const at = (type, act, more) => perfectDodgeTargets([mob({ type, act, prey: 0, ...more })], player, NOW).length;
+    expect([at('skeleton', 'shoot'), at('skeleton', 'hop')]).toEqual([1, 0]);
+    const flying = { windupUntil: 0, rushing: true, actPhase: 'go', actX: -4, actZ: 0 };
+    expect([at('zombie', 'swing'), at('zombie', 'lunge', flying), at('moss_brute', 'slam')]).toEqual([1, 1, 1]);
+    expect([at('zombie', 'swing', { prey: 2 }), at('zombie', 'lunge', { ...flying, prey: 2 }), at('moss_brute', 'slam', { prey: 2 })]).toEqual([0, 0, 1]);
+  });
+
   it('a mob in range whose strike is due inside the window', () => {
     expect(perfectDodgeTargets([mob()], player, NOW).map((m) => m.id)).toEqual(['m']);
   });

@@ -65,7 +65,7 @@ export function makeShrineHold({ getState, setState, spawn, mobs, now, wallNow =
     const alive = list.filter((e) => e.health > 0).length;
     const cap = siegeParams(s.isDay ? 0 : s.nightCount, zoneTier(p.x, p.z)).maxMobs;
     const ids = new Set(hornClearance(
-      list.map((e) => ({ id: e.id, x: e.position.x, z: e.position.z, isStatic: e.isStatic, isAggro: e.isAggro, siegeRole: e.siegeRole ?? e.holdKey, health: e.health })),
+      list.map((e) => ({ id: e.id, x: e.position.x, z: e.position.z, isAggro: e.isAggro, natural: e.natural, health: e.health })),
       { px: p.x, pz: p.z, free: cap - alive, need },
     ));
     for (const e of list) if (ids.has(e.id)) retireMob(e, wallNow());
