@@ -34,6 +34,16 @@ try {
   page.on('pageerror', (e) => console.log(`page error: ${e.message}`));
   const shot = (name) => page.screenshot({ path: `${OUT}/${name}.png`, timeout: 60_000 });
   await page.goto(AT);
+  // The title has their door, on a phone held either way too.
+  const door = page.getByTestId('title-everyone');
+  await door.waitFor({ timeout: 90_000 });
+  for (const [name, width, height] of [['title-upright', 390, 844], ['title-sideways', 844, 390], ['title', 1280, 720]]) {
+    await page.setViewportSize({ width, height });
+    await sleep(700);
+    await shot(name);
+    const box = await door.boundingBox();
+    if (!box || box.y < 0 || box.y + box.height > height) throw new Error(`the door is not on the screen of ${width} by ${height}`);
+  }
   await page.getByTestId('title-friends').click({ timeout: 90_000 });
   await page.getByTestId('coop-world').waitFor({ timeout: 30_000 });
   await shot('0-way');
