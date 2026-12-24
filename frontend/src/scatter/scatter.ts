@@ -303,8 +303,8 @@ export class Scatter {
           break;
         }
         case ARC: {
-          // It is somewhere else every fortieth of a second.
-          const n = Math.floor(b.age / 0.026) + b.seed * 40, a = k * (1 - t) ** 0.5 * (0.6 + 0.6 * hash(n));
+          // It is somewhere else every fortieth of a second, and as bright: it fades and does not flicker.
+          const n = Math.floor(b.age / 0.026) + b.seed * 40, a = k * 0.9 * (1 - t) ** 0.5;
           for (let j = 0; j < 3; j++) _hot[j] = b.c[j] * 0.8 + 1;
           const v = Math.hypot(b.vx, b.vy, b.vz) || 1, far0 = b.size * 0.4;
           _from.set(x - (b.vx / v) * far0, y - (b.vy / v) * far0, z - (b.vz / v) * far0);
