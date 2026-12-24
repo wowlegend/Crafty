@@ -181,15 +181,17 @@ describe('a refresh continues the world the tab was playing', () => {
     expect(p.S()._sessionWorldId, 'the reload after the delete was not a plain visit to the world left').toBe('local_other');
   }, 30000);
 
-  it('a world that never ran a frame: no note, so the next load holds it on the title (the boot\'s hold)', async () => {
+  it('a world that had not run a frame yet is gone on with; the second time in a row there is no note, and the title holds it', async () => {
     await put(REAL, { coins: 50 });
-    let p = await pageLoad({ runs: false });
-    expect(p.S()._sessionWorldId, 'SETUP: the boot did not load the world').toBe(REAL);
-    expect(await whenLoaded(() => sessionStorage.getItem('crafty.bootAttempt')?.includes(REAL)), 'SETUP: the scene never mounted').toBe(true);
-    leave();
-    expect(note(), 'a world that never ran was noted').toBeNull();
-    p = await pageLoad();
-    expect(p.S().bootHeld, 'the next load opened the world whose last load never ran').toMatchObject({ id: REAL, reason: 'stopped' });
+    for (const time of [1, 2]) {
+      const p = await pageLoad({ runs: false });
+      expect(p.S()._sessionWorldId, `load ${time} did not open the world`).toBe(REAL);
+      expect(await whenLoaded(() => sessionStorage.getItem('crafty.bootAttempt')?.includes(REAL)), 'SETUP: the scene never mounted').toBe(true);
+      leave();
+    }
+    expect(note(), 'a world that stopped twice was noted').toBeNull();
+    const p = await pageLoad();
+    expect(p.S().bootHeld, 'the next load opened the world whose last two loads never ran').toMatchObject({ id: REAL, reason: 'stopped' });
   }, 30000);
 
   it('a title that loaded nothing and never started: no note, so the next load continues what another tab saved since', async () => {

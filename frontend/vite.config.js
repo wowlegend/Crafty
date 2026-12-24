@@ -164,7 +164,7 @@ const iconInPage = () => ({
 });
 
 // The offline copy (src/pwa/sw.js): a build emits that file as /sw.js behind one line naming what to precache, which is
-// the page, every file the bundle wrote under assets/ (lazy chunks and workers included) but the models and their moves, which are
+// the page, every file the bundle wrote under assets/ (lazy chunks and workers included) but the models, their moves and the land's sheets, which are
 // listed apart and kept as they are met, and the files of public/ a page shows at once: the fonts fonts.css loads at boot, read from it so the two cannot drift, the title's wordmark, and
 // the manifest and icons. The CJK fonts load only once a player picks that language, and the music streams in Range requests that pass
 // through, so neither is precached.
@@ -176,8 +176,9 @@ const iconInPage = () => ({
 // index.html and vite:build-import-analysis rewrites each chunk's preload list in plain generateBundle hooks, so only an
 // ordered hook digests the bytes shipped.
 const PUBLIC = new URL('./public', import.meta.url);
-// A model, the recorded moves of one (src/motion/packs; the hero's own moves are needed from the first step), or a film.
-const MET = /\.(glb|mp4)$|\/(boss|creature|form|mob|pet)-[^/]+\.bin$/;
+// A model, the recorded moves of one (src/motion/packs; the hero's own moves are needed from the first step), or a film. And the sheets the land, the leaves
+// and the houses are cut from, whose names change with them: which of them a device draws is its own affair. The title's picture is precached.
+const MET = /\.(glb|mp4)$|\/(boss|creature|form|mob|pet)-[^/]+\.bin$|\/(?!meadow-)[^/]+\.avif$/;
 // `three` in the build is its core, which three/webgpu stands on too. Its front door also brings WebGLRenderer, 350 KB that nothing here draws with and that
 // React Three Fiber, which holds on to all of `three`, would keep. three-stdlib (the physics takes one function of it) names more, and is shaken out.
 const THREE_CORE = fileURLToPath(new URL('./node_modules/three/build/three.core.js', import.meta.url));
