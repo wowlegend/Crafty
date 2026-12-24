@@ -6,7 +6,7 @@ import { useGameSounds } from '../../audio/SoundManager.jsx';
 import { Button, Icon, Panel, RarityPips, Slot } from '../primitives/index.ts';
 import { useT, type Say } from '../../i18n/i18n.ts';
 import { getItemRarity, held, type BagKey } from '../../data/items.ts';
-import { forgeOffers, bestBlade, WEAPON_LINE, type Buyer, type Offer } from '../../game/forge.ts';
+import { forgeOffers, bestBlade, stock, WEAPON_LINE, type Buyer, type Offer } from '../../game/forge.ts';
 import { relicTier, RELIC_MAX_TIER } from '../../game/relics.ts';
 import { relicEffectText, TIER_NUMERAL } from '../relicText.ts';
 import { Counter, PriceChip, PricePart, type Said } from '../menu/Counter.tsx';
@@ -37,11 +37,13 @@ function offerLine(t: Say, offer: Offer) {
 
 const giantRow = (offer: Forging) => `giant:${offer.name}`;
 
+/** A price's part as the counter names it: she wants diamonds, dug or won. */
+const asked = <K extends string>(key: K) => (key === 'diamond' ? 'Diamond' : key);
+
 /** What the price takes, each part with what the player holds of it. */
 function priceParts(state: Buyer, offer: Offer) {
-  const whole = (v: unknown) => Math.max(0, Math.floor(Number(v)) || 0);
-  const parts: { item: BagKey | 'coins'; need: number; have: number }[] = held(offer.price.blocks).map(([item, need]) => ({ item, need, have: whole(state.inventory?.blocks?.[item]) }));
-  if (offer.price.coins > 0) parts.push({ item: 'coins', need: offer.price.coins, have: whole(state.coins) });
+  const parts: { item: BagKey | 'coins'; need: number; have: number }[] = held(offer.price.blocks).map(([item, need]) => ({ item: asked(item), need, have: stock(state, item) }));
+  if (offer.price.coins > 0) parts.push({ item: 'coins', need: offer.price.coins, have: Math.max(0, Math.floor(Number(state.coins)) || 0) });
   return parts;
 }
 
@@ -155,7 +157,7 @@ export const ForgePanel = React.memo(({ onClose }: { onClose: () => void }) => {
       const slot = offer.line === 'weapon' ? 'weapon' : offer.line === 'armour' ? offer.slot : null;
       setSaid({ n, ok: true, text: t(slot && r.state.equipment[slot] !== offer.give ? 'forge.kept' : 'forge.bought', { give: itemName(t, offer.give) }) });
     } else if (r.reason === 'short') {
-      const list = r.short.map((s) => t('forge.held', { need: s.need, item: s.key === 'coins' ? t('forge.coins') : itemName(t, s.key), have: s.have })).join(t('notice.listSep'));
+      const list = r.short.map((s) => t('forge.held', { need: s.need, item: s.key === 'coins' ? t('forge.coins') : itemName(t, asked(s.key)), have: s.have })).join(t('notice.listSep'));
       setSaid({ n, ok: false, text: t('forge.short', { list }) });
     }
   };

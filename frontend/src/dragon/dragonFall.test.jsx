@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // The first dragon's death: it pays, says what is left to do, and the game goes on.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, renderHook } from '@testing-library/react';
+import { act, cleanup, render, renderHook, screen } from '@testing-library/react';
 import { DYING_MS, useBossSystem } from './encounter.ts';
 import { blightHeartSite } from '../world/blightHeart.js';
 import { useGameStore } from '../store/useGameStore';
@@ -10,6 +10,8 @@ import { bossTierStats, BOSS_BASE_LEVEL } from '../game/bossTier.js';
 import { coveringSurfaceUp } from '../ui/panelState.js';
 import { on, EVENTS } from '../game/eventBus.js';
 import { PIECES } from '../game/story.ts';
+import { MissionCard } from '../missions/hud.tsx';
+import { tIn } from '../i18n/i18n.ts';
 
 vi.mock('./loader.ts', () => ({ preloadDragon: () => {}, shouldPreloadAtMount: () => false }));
 
@@ -50,6 +52,13 @@ describe('the first dragon falls, with the giant still to come', () => {
     expect({ tier: S().bossTier, slain: S().bossDefeated, won: S().gameWon, ending: S().endingPending, covered: coveringSurfaceUp(S()) })
       .toEqual({ tier: 1, slain: true, won: false, ending: false, covered: false });
     expect(sting, 'it fell without its sting').toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the crown it leaves on the card that tells of its fall, and names the scales too', () => {
+    slay();
+    expect(S().addNotification).toHaveBeenCalledWith('notice.mobDropped', 'loot', expect.objectContaining({ vars: { items: ['Crown of the Dragon King', ...Array(3).fill('Dragon Scale')] } }));
+    render(<MissionCard />);
+    expect(screen.getByTestId('card-prize').textContent).toBe(tIn('en', 'mission.dragon.crown'));
   });
 
   const done = (...ids) => Object.fromEntries(ids.map((id) => [id, { done: true }]));

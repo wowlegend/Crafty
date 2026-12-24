@@ -17,7 +17,7 @@ vi.mock('../../src/game/simRandom.js', () => ({ simStream: () => () => Math.rand
  * THE XP A CHEST ITEM PAYS OVER ITS LIFE: the pickup every chest item pays, plus its own XP once, when it is Used
  * (DECISIONS 2026-10-31, lane L7; registry AUDIT:numeric:xp-token-pays-twice).
  *
- * A chest's XP tokens (Diamond, Star Fragment, Golden Crown) dropped carrying their own XP as the pickup's, and the bag's
+ * A chest's XP tokens (Star Fragment, Golden Crown) dropped carrying their own XP as the pickup's, and the bag's
  * Use paid it again: a Golden Crown was worth 400 XP, and the choice its design names, wear it or cash it in, cost
  * nothing. The ledger follows each CHEST_LOOT row through the real chest (useTreasureChests openChest, every row rolled)
  * to the drop it spawns, then through the real Inventory's Use; the pickup half is the drop's XP, which
@@ -71,14 +71,14 @@ describe('a chest item pays the chest\'s pickup, then its own XP once when Used'
       useGameStore.setState({ inventory: { blocks: { [row.item]: 1 }, tools: {}, magic: {} } });
       render(<Inventory onClose={() => {}} />);
       fireEvent.focus(document.querySelector(`[data-item="${row.item}"]`));
-      const use = screen.queryByRole('button', { name: /^use$/i });
-      expect(use, `SETUP: the bag shows no Use for a ${row.item}`).toBeTruthy();
-      fireEvent.click(use);
+      const use = screen.queryByRole('button', { name: /^(use|give it up for 200 xp)$/i });
+      expect(!!use, `the bag's Use for a ${row.item}`).toBe(row.item !== 'Diamond'); // Mara's, not XP
+      if (use) fireEvent.click(use);
       const onUse = granted.reduce((n, g) => n + g.xp, 0);
       ledger[row.item] = { pickup: pickupOf[row.item], onUse, life: pickupOf[row.item] + onUse };
     }
     const tokens = CHEST_LOOT.filter((r) => consumeEffect(r.item)?.xp > 0);
-    expect(tokens.length, 'SETUP: the chest table holds no XP token').toBe(3);
+    expect(tokens.length, 'SETUP: the chest table holds no XP token').toBe(2);
     const expected = Object.fromEntries(CHEST_LOOT.map((r) => {
       const own = consumeEffect(r.item)?.xp || 0;
       return [r.item, { pickup: reference, onUse: own, life: reference + own }];

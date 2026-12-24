@@ -69,6 +69,7 @@ const EN = {
     'notice.achievementUnlocked': 'New feat: {title}',
     'notice.questComplete': 'Quest Complete: {title}!',
     'notice.questReward': 'Reward: {parts}',
+    'notice.gearWon': '{item} is yours! Wear it from your bag{how}.',
     'notice.questRewardFor': '{titles}: {parts}',
     'notice.xp': '+{n} XP',
     'notice.coins': '+{n} coins',
@@ -102,6 +103,7 @@ const EN = {
     'boss.weakenedN': 'Weakened by {n} lit shrines',
     'ui.level': 'Level {n}',
     'ui.locale': '中文',
+    'ui.localeComing': '中文 正在下载…', // read by whoever just asked for Chinese
     'ui.backpack': 'Backpack',
     'ui.level_short': 'LV',
     'stat.atk': 'ATK',

@@ -117,8 +117,8 @@ export const Inventory = ({ onClose }: { onClose: () => void }) => {
     .sort(([a], [b]) => RARITY_ORDER.indexOf(getItemRarity(b)) - RARITY_ORDER.indexOf(getItemRarity(a)))] as const).filter(([, items]) => items.length);
   const shown = look && (worn(look) || blocks[look]) ? look : null;
   const act = shown && (worn(shown) && !(blocks[shown] && !getItemSlot(shown)) ? { label: t('gear.takeOff'), run: () => takeOff(getItemSlot(shown)!), off: true } : actOn(shown));
-  // A crown can be worn or cashed in: the card offers the second as well.
-  const also = shown && getItemSlot(shown) && isConsumable(shown) && blocks[shown] ? { label: t('gear.use'), run: () => consume(shown) } : null;
+  // A crown can be worn or cashed in: the card offers the second as well, and says that the crown goes.
+  const also = shown && getItemSlot(shown) && isConsumable(shown) && blocks[shown] ? { label: t('gear.giveUp', { n: consumeEffect(shown)?.xp ?? 0 }), run: () => consume(shown) } : null;
 
   return (
     <MenuPage testId="inventory-modal" label={t('ui.inventory')} onClose={onClose}>
