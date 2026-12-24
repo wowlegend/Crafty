@@ -14,3 +14,11 @@ it('another mission\'s card waits for whoever is in the giant\'s fight, and not 
   act(() => useGameStore.setState({ missionHere: 'bell' }));
   expect(screen.getByTestId('mission-card')).toBeTruthy();
 });
+
+it('an adventure is announced once the villager has said their words, not under them', () => {
+  useGameStore.setState({ spineCard: { index: 0, mode: 'offer', at: 1 }, missionCard: { id: 'mission.bell.heard', at: 1, title: 'mission.bell.title', text: 'mission.bell.heard' } });
+  render(<MissionCard />);
+  expect(screen.queryByTestId('mission-card')).toBeNull();
+  act(() => useGameStore.setState({ spineCard: null }));
+  expect(screen.getByTestId('mission-card')).toBeTruthy();
+});
