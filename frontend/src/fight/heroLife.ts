@@ -6,7 +6,7 @@ import type { Motion } from '../motion/pack.ts';
 import { bonesOf, type Bend, type Bones } from './bend.ts';
 import type { Fighter } from './fighter.ts';
 import { filled } from './charge.ts';
-import type { Deed } from './playerFight.ts';
+import type { Deed } from './hero.ts';
 import type { Move } from './types.ts';
 
 const _q = new THREE.Quaternion(), _e = new THREE.Euler();
