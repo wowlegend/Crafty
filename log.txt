@@ -1,0 +1,8 @@
+ok   title (6 s played in 15 s) {} {"steps":170,"films":1}
+ok   first fight (49 s played in 18 s) {"weapon":"Gravecleaver","dug":1} {"steps":1494,"swings":58,"casts":12,"dodges":8,"heavies":1,"roars":1,"jumps":10,"metres":103}
+       49s a blow dug the ground, at a moss_brute 3.0 m off, -0.4 m up, with 220 left
+ok   first errand (68 s played in 2 s) {"level":3,"coins":67,"at":"15","left":16} {"steps":252,"jumps":3,"metres":9}
+       140s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (12 s played in 4 s) {"stone":15,"bought":"goods:chest","weapon":"Gravecleaver"} {"steps":376,"jumps":3,"metres":13}
+STOP works (19 s played in 3 s) {} {"steps":583,"jumps":4,"metres":17}
+::warning title=The robot stopped at "works" the first time (touch)::no touch-use on the screen%0AError: no touch-use on the screen%0A    at reach (<anonymous>:3029:18)%0A    at tap (<anonymous>:3291:26)%0A    at Object.use (<anonymous>:3341:15)%0A    at Object.put (<anonymous>:4871:10)%0A    at async Object.play (<anonymous>:9640:7)%0A    at async Object.play (<anonymous>:9860:11)%0A    at async <anonymous>:381:23
