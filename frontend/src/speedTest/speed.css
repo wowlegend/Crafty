@@ -46,7 +46,7 @@
 @media (max-width: 480px) { .speed-page .btn { padding: 12px 15px; font-size: 19px; } .speed-page .speed-press { gap: 8px 10px; } }
 @media (min-width: 1000px) and (min-height: 700px) { .speed-page { zoom: 1.25; } }
 @media (max-height: 480px) and (min-aspect-ratio: 1/1) {
-  .speed-page { gap: 8px 32px; padding-top: 10px; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+  .speed-page { gap: 8px 32px; padding-top: max(10px, env(safe-area-inset-top)); padding-bottom: max(8px, env(safe-area-inset-bottom)); }
   .speed-page h1 { font-size: 21px; } .speed-page header p { font-size: 15px; margin: 0; }
   .speed-scenes { gap: 5px; } .speed-scene { padding-bottom: 5px; } .speed-scene h2 { font-size: 17px; } .speed-scene > b { font-size: 18px; } .speed-scene small { font-size: 14px; }
   .speed-press { margin-top: 0; } .speed-press .btn { padding-block: 7px; }

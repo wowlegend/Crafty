@@ -30,9 +30,9 @@ const KEEP = ['Crafty', 'Safari', 'WebGPU', 'WebGL', 'FPS', 'fps', 'HP', 'XP', '
 
 const HANDS = [
   { name: 'a keyboard', touch: false, sizes: [[1280, 720], [1024, 768], [1920, 1080]] },
-  // Full screen, as from the home screen: an iPhone 16 Pro Max both ways up with its notch and home bar, the smallest iPhone,
-  // that phone sideways inside Safari and its bars, an iPad.
-  { name: 'fingers', touch: true, sizes: [[440, 956, { top: 62, bottom: 34 }], [375, 667], [956, 440, { left: 62, right: 62, bottom: 21 }], [956, 330, { left: 62, right: 62 }], [820, 1180, { top: 24, bottom: 20 }], [1180, 820, { top: 24, bottom: 20 }]] },
+  // Full screen, as from the home screen: an iPhone 17 Pro Max both ways up with its notch and home bar (on their side the phones of 2025
+  // keep 20 free along the top too), the smallest iPhone, the big one sideways inside Safari and its bars, an iPad.
+  { name: 'fingers', touch: true, sizes: [[440, 956, { top: 62, bottom: 34 }], [375, 667], [956, 440, { top: 20, left: 62, right: 62, bottom: 20 }], [956, 330, { left: 62, right: 62 }], [820, 1180, { top: 24, bottom: 20 }], [1180, 820, { top: 24, bottom: 20 }]] },
 ];
 
 /** Up, and two reads of every box alike: whatever slid or scaled in has come to rest. What never rests (a fire, a drifting
