@@ -305,7 +305,7 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
   /** Press until `want()`, three times at most: the first press may be somebody else's, like a pet's or a trader's who has just walked up: `nearer` goes round them. */
   async function press(want, what, nearer = () => seconds(4)) {
     const said = [];
-    for (let i = 0; i < 3 && !want(); i++) { said.push(await talk()); for (let k = 0; k < 50 && !want(); k++) await step(); if (!want() && openPanel().length) { await close(); await nearer(); } }
+    for (let i = 0; i < 3 && !want(); i++) { said.push(await talk()); for (let k = 0; k < 50 && !want(); k++) await step(); if (!want()) { if (openPanel().length) await close(); await nearer(); } }
     if (said.length > 1) log(`${what} took ${said.length} presses: ${said.map((x) => `"${x}"`).join(', ')}`);
     if (!want()) fail(`${what}: pressed ${said.map((x) => `"${x}"`).join(', ')} and nothing came`);
   }
