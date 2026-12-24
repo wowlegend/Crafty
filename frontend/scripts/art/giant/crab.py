@@ -161,7 +161,6 @@ def limb(atlas, key, lo, density, rows, cols, seed, collar, end, marks=(), cream
     H, W = lo.H, lo.W
     lo.close()
     P = lo.P
-    y = P[..., 1]
     N = normals(P)
     Q = P + seed * 5.0
     n1 = noise(Q, 1.6, 3, 61)
@@ -187,7 +186,6 @@ def limb(atlas, key, lo, density, rows, cols, seed, collar, end, marks=(), cream
 
 def limbs(atlas, q, only=None):
     """Every limb part. `q` scales the fine grids, 1 for the real thing."""
-    S = lambda n: int(n * q)
     parts = []
 
     def make(key, keys, size, **kw):
@@ -526,7 +524,6 @@ def mouthparts(atlas, form):
     L = 9.5
     lo = Loft([[-0.2, 0.05, 0.05, 0.05, 0, 2], [0, 0.26, 0.26, 0.26, 0, 2], [0.8, 0.22, 0.22, 0.22, 0.05, 2], [0.95, 0.13, 0.13, 0.13, 0.08, 2], [3.5, 0.10, 0.10, 0.10, 1.0, 2], [6.5, 0.06, 0.06, 0.06, 2.0, 2], [L, 0.015, 0.015, 0.015, 2.2, 2]], H, W)
     whip = limb(atlas, 'whip', lo, None, 18, 5, 12, -1, 99, marks=(0.88,), cream=0.0, moss=0, crust=0)
-    z = form.point(27.4, -0.9, 3 * D)[2]
     for i, s in enumerate((1, -1)):  # its bone lays it down along the shell while the crab sleeps
         parts.append(Part('whip', 'chitin', f'whip{i}', whip.v, whip.n, whip.uv, whip.t))
     # The rings the legs' first joints sit in, seen from below.

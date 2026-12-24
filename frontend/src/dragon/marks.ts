@@ -1,14 +1,17 @@
-// marks.ts: what the dragon's ground marks show for each windup (GroundMarks.tsx draws them). Every size and angle comes from the move
-// machine (game/dragonMoves.ts), so a mark covers exactly the ground its move lands on.
+// marks.ts: what the dragon's ground decals show for each windup (DECISIONS 2026-10-30 item 124). Pure; the
+// pool of decal meshes is dragon/Dragon.tsx's, shown and hidden from its one frame loop. Every size and angle comes
+// from the move machine (game/dragonMoves.js), so a decal covers exactly the ground its move lands on.
 import type { BufferGeometry, Object3D } from 'three';
 import type { Flat } from '../types/place.ts';
 import { windupRamp } from '../game/attackTelegraph.ts';
 import { DRAGON_MOVES, type DragonMove } from '../game/dragonMoves.ts';
 import { DECAL_LIFT, DRAPE_STEP } from '../render/groundDrape.ts';
 
-/** Each shape's unit geometry, scaled by the mark's radius: RingGeometry's inner, outer, theta segments, rings, theta start and length. The
- *  filled ones are rings from the centre in eight bands and no fan, so the vertices they drape over the ground (placeDecal) lie inside them
- *  too. */
+/** The unit geometry of each decal shape (scaled by the decal's radius), as RingGeometry argument lists (inner, outer,
+ *  theta segments, rings, theta start, theta length), shared by the meshes and the gate that proves them: the roar's and
+ *  the summons' ring an outline a tenth of its radius wide, the fireball's mark a filled disc, the bite's a filled sector
+ *  of its arc from the dragon out, centred on its local +X. The filled shapes are rings from the centre in eight bands,
+ *  not three's CircleGeometry fan, so the vertices they drape over the ground (placeDecal) lie inside them too. */
 const sector = (arc: number, segments: number) => [0, 1, segments, 8, -arc / 2, arc] as const;
 /** A lane's width over its length: a dash's reach to either side of its line. */
 const LANE = (DRAGON_MOVES.charge.touch * 2) / DRAGON_MOVES.charge.length;
@@ -29,7 +32,7 @@ export { DECAL_LIFT, DRAPE_STEP };
 /** Samples a drape walks from a decal's centre to its rim; the filled shapes' rings fall on them. */
 const DRAPE_SAMPLES = 8;
 
-/** The mark for a windup, with the dragon at `boss`, or null. */
+/** The decal for a windup event from game/dragonMoves.js windUp, with the dragon at `boss` ({ x, z }), or null. */
 export function decalFor(ev: { move: DragonMove; at: Flat; radius: number; heading?: number }, boss: Flat | null): Decal | null {
   const { x, z } = boss ?? ev.at, at = { x, z, radius: ev.radius };
   switch (ev.move) {
@@ -50,13 +53,21 @@ export function decalOpacity(now: number, until: number, windupMs: number) {
   return 0.25 + 0.5 * windupRamp(now, until, windupMs);
 }
 
-/** The z rotation that points a flat sector, centred on its local +X, along `heading` (0 is +Z, PI/2 is +X). */
+/**
+ * The z rotation that points a flat sector (three's Ring- or CircleGeometry, centred on its local +X, laid flat by an x
+ * rotation of -PI/2) along `heading` (world radians: 0 is +Z, PI/2 is +X, the dragon's own convention).
+ */
 export function decalSpin(heading: number) {
   return Math.atan2(-Math.cos(heading), Math.sin(heading));
 }
 
-/** Lay mark `d` at height `y`. With `groundAt` each vertex is lifted onto the ground under it, or the depth test would hide it in every
- *  hill; without, all lie flat at `y`. A mesh is used again across windups, so every call writes every vertex. */
+/**
+ * Lay decal `d` (decalFor's) at height `y` (its centre's ground plus DECAL_LIFT): `obj` is any three Object3D carrying
+ * DECAL_GEOMETRY. With `groundAt(x, z)` (the store's getMobGroundLevel) each vertex of `obj`'s geometry is lifted onto the
+ * ground under it, so on smooth hills and on a step the decal lies on the ground the move lands on instead of passing
+ * under it, where the depth test hid it; without it every vertex lies flat at `y`. A mesh is reused across windups, so
+ * every call writes every vertex.
+ */
 export function placeDecal(obj: Object3D & { geometry?: BufferGeometry }, d: Decal, y: number, groundAt?: ((x: number, z: number) => number | null) | null) {
   obj.position.set(d.x, y, d.z);
   obj.scale.setScalar(d.radius);

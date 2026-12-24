@@ -1,7 +1,8 @@
-import React, { useRef, useState, useEffect, useMemo } from 'react';
+import React, { useRef, useState, useEffect, useLayoutEffect, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Html } from '@react-three/drei/web/Html.js';
 import { Outlines } from './Outlines.tsx';
+import { ownLook } from './ownLook.ts';
 import * as THREE from 'three';
 import type { Ally, Mob } from '../ecs/entity.ts';
 import { useGameStore } from '../store/useGameStore';
@@ -10,17 +11,19 @@ import { hasHostileEyes } from '../game/mobFeatures';
 import { flinchTilt } from '../game/mobHitFx';
 import { windupRamp, WINDUP_MS } from '../game/attackTelegraph';
 import { isStaggered, staggerPose } from '../game/perfectDodge.js';
+import { BEATEN_MS, isBeaten } from '../game/spare.ts';
 import { isFrozen } from '../game/frost.js';
 import { heldByIce } from '../game/freeze.js';
 import { tossHeight } from '../game/mobSlide.js';
 import { dissolvePose, DEATH_DISSOLVE_MS } from '../game/deathFx';
-import { worldDelta, worldNow } from '../game/worldClock.js';
+import { realDelta, worldDelta, worldNow } from '../game/worldClock.js';
 import { Panel, Icon } from '../ui/primitives/index.js';
 import { MobToonMaterial } from './MobToonMaterial.tsx';
 import { OUTLINE } from './characterStyle.ts';
 import { TIERS } from './quality.js';
 import { mobLook, applyMobLook, type Contact, type MobLook } from './feedbackGrammar.ts';
 import { mobTones, HOSTILE_EYE } from './mobTones.ts';
+import { TraitLook } from './TraitLook.tsx';
 import { rankStature } from '../night/eliteLook.ts';
 import { featureColor, mobFeatures, type FeatureBox } from '../game/mobFeatures.ts';
 import { useT, type Line } from '../i18n/i18n.ts';
@@ -35,6 +38,9 @@ import { settlerLine } from '../game/road.ts';
 
 /** A mob's look this frame, as mobLook fills it, and what writes it into one of its meshes. */
 interface Look extends MobLook { seq: Contact; visit(child: THREE.Object3D): void }
+
+/** How long a mob whose body came after it takes to rise out of the ground, seconds. */
+const RISE_S = 0.45;
 
 const _over = new THREE.Vector3();
 /** Where a villager's words stand: over their head, and never up in the compass and the goal at the top of the screen. */
@@ -83,8 +89,8 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
   }, []);
 
   // A character with an authored body (render/characterModels.js: the hub NPCs and the mob types in its table) draws it once
-  // loaded; until then a shade of its size stands there. The box is for a kind with no body yet,
-  // and for one whose body failed to load.
+  // loaded; until then it is not drawn and does nothing, and then a monster rises out of the ground. The box is for a kind with
+  // no body yet, and for one whose body failed to load.
   const bodyModelUrl = characterModelUrl(entity);
   const [bodyModel, setBodyModel] = useState<CharacterModel | null>(() => (bodyModelUrl ? characterModel(bodyModelUrl) : null));
   const [failed, setFailed] = useState(false);
@@ -95,6 +101,15 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
     return () => { live = false; };
   }, [bodyModelUrl, bodyModel]);
   const bodyReady = !!bodyModel;
+  const unmade = !!bodyModelUrl && !failed && !bodyReady && !entity.missionBody;
+  const risen = useRef(unmade ? 0 : 1); // of the way up; one whose model was here when it came simply stands there
+  if (bodyModel?.crawls || entity.passive) risen.current = 1; // its feet hold the ground they were put on (motion/crawl.ts), or it is no monster: it is simply there
+  const riseRef = useRef<THREE.Group>(null);
+  useLayoutEffect(() => {
+    if (!unmade) return undefined;
+    entity.unmade = true;
+    return () => { entity.unmade = false; };
+  }, [entity, unmade]);
   const authored = useRef(false); // read in the frame loop: which body is drawn
   authored.current = bodyReady;
   const recorded = useRef(false); // it moves by recorded clips (motion/), which reel and give way by themselves
@@ -104,6 +119,7 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
 
   useEffect(() => {
     if (entity.type !== 'villager') return undefined;
+    let said: Line | null = null;
 
     const interval = setInterval(() => {
       const playerPos = useGameStore.getState().playerPosition;
@@ -117,13 +133,17 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
       const near = dist < 3.5;
       if (!entity.isNPC) entity.met = near; // a settler waves with its greeting; a neighbour's is the systems' to say (AIWorkerSystem)
       const s = useGameStore.getState();
-      setDialogue(near && !entity.isNPC && !s.spineCard && !s.missionCard && !s.missionShot ? settlerLine(s) : null); // a neighbour has their Talk, and nobody speaks over the story
+      const line = near && !entity.isNPC && !s.spineCard && !s.missionCard && !s.missionShot ? settlerLine(s) : null; // a neighbour has their Talk, and nobody speaks over the story
+      setDialogue(line);
+      if (line !== said) { said = line; if (line) entity.speaksUntil = worldNow() + 2200; }
     }, 250);
 
     return () => clearInterval(interval);
   }, [entity.position, entity.type, entity.isNPC]);
 
-  const sizeRef = useRef<THREE.Group>(null), sized = useRef(entity.missionSize || 1);
+  // No two of a kind are quite one size; a mission's giant is as large as it says.
+  const own = useMemo(() => ownLook(entity.type, entity.id), [entity]);
+  const sizeRef = useRef<THREE.Group>(null), sized = useRef(entity.missionSize || own.size);
   useFrame((state, frameDelta) => {
     const delta = worldDelta(frameDelta); // the whole model holds through a hitstop (R2.6)
     // The windup telegraph and the leg cycle read the WORLD clock — the worker stamps windupUntil in it (R2.7).
@@ -131,12 +151,18 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
     const wnow = worldNow();
     if (!groupRef.current) return;
     // One that grows, or shrinks back (powers/hearts.ts), does it in a breath.
-    const size = entity.missionSize || 1;
+    const size = entity.missionSize || own.size;
     if (sizeRef.current && sized.current !== size) {
       sized.current += (size - sized.current) * (1 - Math.exp(-delta * 9));
       if (Math.abs(size - sized.current) < 0.01) sized.current = size;
       sizeRef.current.scale.setScalar(sized.current);
       sizeRef.current.position.y = (sized.current - 1) / 2;
+    }
+
+    if (risen.current < 1 && !unmade && riseRef.current) {
+      risen.current = Math.min(1, risen.current + realDelta(frameDelta) / RISE_S);
+      const left = (1 - risen.current) ** 2;
+      riseRef.current.position.y = -left * (bodyH + headH + 0.4);
     }
 
     // 1. Sync position/rotation from the ECS entity (No React State!). The AI worker ticks at
@@ -223,6 +249,11 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
           modelRef.current.rotation.x = -0.2 * wave;
           modelRef.current.rotation.z = 0;
         }
+      } else if (isBeaten(entity, wnow)) {
+        // Beaten, on its side, breathing: it can be bound (game/spare.ts).
+        const down = Math.min(1, (BEATEN_MS - (entity.beatenUntil! - wnow)) / 260), up = Math.min(1, (entity.beatenUntil! - wnow) / 400), k = Math.min(down, up);
+        modelRef.current.scale.set(1, 1 + Math.sin(wnow * 0.006) * 0.03 * k, 1);
+        modelRef.current.rotation.set(0, 0, 1.25 * k * k * (3 - 2 * k));
       } else if (isStaggered(entity, wnow)) {
         // The perfect dodge's STAGGER: reeling, so the riposte window reads from across the fight.
         const sp = staggerPose(wnow);
@@ -304,19 +335,13 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
     // name and userData.entity: which live mob this model draws, for a tool that reads the scene.
     <group ref={groupRef} name="mob" userData={{ entity }} position={[entity.position.x, entity.position.y, entity.position.z]} rotation={[0, entity.rotation, 0]}>
       {/* A giant of its kind (missionSize) grows from its feet, half a metre under the mob's own point. */}
-      <group ref={sizeRef} scale={entity.missionSize || 1} position={[0, ((entity.missionSize || 1) - 1) / 2, 0]}>
-      <group ref={modelRef}><group {...rankStature(entity.elite)}>
+      <group ref={sizeRef} scale={entity.missionSize || own.size} position={[0, ((entity.missionSize || own.size) - 1) / 2, 0]}>
+      <group ref={modelRef}><group ref={riseRef} position={[0, risen.current < 1 ? -(bodyH + headH + 0.4) : 0, 0]}><group {...rankStature(entity.elite)}>
         {/* A mission's own guardian is drawn by its mission's scene (missions/tower/scene.tsx). */}
         {entity.missionBody ? null : (<>
         {bodyModel && (<>
-          <bodyModel.Body gltf={bodyModel.gltf} motion={bodyModel.motion} outline={!!q.charOutline} entity={entity} />
+          <bodyModel.Body gltf={bodyModel.gltf} motion={bodyModel.motion} outline={!!q.charOutline} entity={entity} look={own} />
         </>)}
-        {!bodyReady && bodyModelUrl && !failed && (
-          <mesh name="mob-shade" position={[0, (bodyH + headH) / 2 - 0.3, 0]}>
-            <capsuleGeometry args={[bodyW * 0.45, Math.max(0.1, bodyH + headH - bodyW * 0.5), 4, 12]} />
-            <meshBasicMaterial color="#1E1A34" transparent opacity={0.45} depthWrite={false} />
-          </mesh>
-        )}
         {!bodyReady && (!bodyModelUrl || failed) && (<>
         {/* Body */}
         <mesh castShadow receiveShadow position={[0, bodyH / 2, 0]}>
@@ -388,7 +413,8 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
         {features.map(featureMesh)}
         </>)}
         </>)}
-      </group></group>
+      </group></group></group>
+      {(entity.trait || entity.affix) && <TraitLook entity={entity} />}
       </group>
       {/* The floating HP bar is now owned by render/Nametags.jsx (token-colored, LOD-culled,
           name-only for passives/allies) — the legacy plane HealthBar was deleted to stop the

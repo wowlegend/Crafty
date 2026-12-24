@@ -23,7 +23,7 @@ export function installSteppedClock() {
   performance.now = () => (running ? (told = Math.max(told, virtual + (real.now() - lastReal))) : virtual);
   Date.now = () => Math.floor(epoch + performance.now());
 
-  // An event's own time too: the game times a held button by it (input/primaryInput.js).
+  // An event's own time too: the game times a held button by it (input/primaryInput.ts).
   Object.defineProperty(Event.prototype, 'timeStamp', { configurable: true, get: () => performance.now() });
 
   const add = (fn, ms, args, every) => {
@@ -100,7 +100,7 @@ export function installSteppedClock() {
     constructor(fn) { super((...a) => { if (!hidden) fn(...a); }); }
   };
 
-  // Math.random, replayable: the game's own rolls follow game/simRandom.js, but what draws on this one (a loot scatter, a
+  // Math.random, replayable: the game's own rolls follow game/simRandom.ts, but what draws on this one (a loot scatter, a
   // spark) also moves later calls about.
   let roll = 1;
   Math.random = () => { roll = (roll + 0x6d2b79f5) | 0; let t = Math.imul(roll ^ (roll >>> 15), 1 | roll); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };

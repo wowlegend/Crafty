@@ -18,7 +18,7 @@ BLUSH, MOUTH = '#FF9C8A', '#5A2340'
 COPPER, COPPER2, BRASS, GROOVE = '#FF9C63', '#FFC49A', '#FFD873', '#A8502A'
 BOLT, HOT = '#35D9FF', '#D9FAFF'
 SCLERA, IRIS, IRIS2, PUPIL, GLINT = '#1B2250', '#FF9A2E', '#C2410F', '#10132A', '#FFFFFF'
-MATTER = {BODY: 'smooth', SIDE: 'smooth', PALE: 'smooth', FRILL: 'smooth', SPOT: 'smooth', FOLD: 'smooth', BLUSH: 'smooth', MOUTH: 'flesh', COPPER: 'copper', COPPER2: 'copper', BRASS: 'copper', GROOVE: 'copper', '*': 'smooth'}
+MATTER = {BODY: 'slug', SIDE: 'slug', PALE: 'slug', FRILL: 'slug', SPOT: 'slug', FOLD: 'slug', BLUSH: 'slug', MOUTH: 'flesh', COPPER: 'copper', COPPER2: 'copper', BRASS: 'copper', GROOVE: 'copper', '*': 'smooth'}
 
 # Clean metal, new from the drawing plate: matter.py's own is an old bronze, greened and pitted.
 matter.TABLE['copper'] = (lambda S: S.k * (.0012 * noise(S.p, .050 * S.k, 3) + .0004 * noise(S.p, .011 * S.k, 4)), .002, (.22, .38), .70, .10, (.72, .46, .36))

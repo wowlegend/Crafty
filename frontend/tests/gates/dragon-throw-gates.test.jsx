@@ -3,12 +3,12 @@ import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest';
 import { mountBoss } from '../_support/mountBoss.jsx';
 
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
-// drei resolves its own copy of the fiber, whose hooks see no root here.
+// drei resolves its own copy of the fiber, whose hooks see no root here; the outline draws nothing this gate reads.
 vi.mock('../../src/render/Outlines.jsx', () => ({ Outlines: () => null }));
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
-// A phase breaking and the dragon's takeoff throw the player back and take no health: a blow of 0 handed to damagePlayer took 1, with the
-// red flash and the cry of a real hit.
+// A phase breaking and the dragon's takeoff throw the player back and take no health (game/dragonMoves.ts, `hit: 0`), in
+// the real BossEntity frame loop: a blow of 0 handed to damagePlayer took 1, with the red flash and the cry of a real hit.
 const GROUND = 20;
 const EYE = 1.62;
 const hits = [];

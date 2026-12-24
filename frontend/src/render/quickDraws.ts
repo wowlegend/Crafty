@@ -7,7 +7,7 @@
 //
 // The nodes' own update functions still run for every object, in three's order, so a material that computes a uniform for
 // each object works as it does without this.
-import type { Pieces } from './pieces.ts';
+import { poolsLieOn, type Pieces } from './pieces.ts';
 import { Node, type BufferAttribute, type BufferGeometry, type Camera, type Material, type Object3D, type Texture } from 'three/webgpu';
 
 /* What this reads of three's renderer (r188). Its own types leave these private. */
@@ -34,7 +34,7 @@ interface RenderObject {
   getNodeBuilderState(): BuilderState; getBindings(): BindGroup[]; getAttributes(): BufferAttribute[]; getVertexBuffers(): BufferAttribute[];
   getIndex(): BufferAttribute | null; getIndirect(): object | null; getDrawParameters(): Drawn | null;
 }
-type Mesh = Object3D & { geometry: BufferGeometry & { indirect?: object | null }; isBatchedMesh?: boolean; occlusionTest?: boolean; pieces?: Pieces; castsOnly?: boolean };
+type Mesh = Object3D & { geometry: BufferGeometry & { indirect?: object | null }; isBatchedMesh?: boolean; isInstancedMesh?: boolean; count?: number; instanceMatrix?: BufferAttribute; occlusionTest?: boolean; pieces?: Pieces; castsOnly?: boolean };
 interface Context { occlusionQueryCount: number; stencil: boolean }
 interface Backend {
   get(key: object): any; has(key: object): boolean; draw(o: RenderObject, info: object): void; updateBinding(b: Binding): void;
@@ -47,7 +47,7 @@ export interface QuickRenderer {
   _renderObjectDirect(...draw: Draw): void;
   _objects: { get(object: object, material: object, scene: object, camera: object, lights: object, context: object, clipping: object | null, pass?: string | null): RenderObject };
   _nodes: { nodeFrame: Frame; updateBefore(o: RenderObject): void; updateForRender(o: RenderObject): void; updateAfter(o: RenderObject): void; getCacheKey(scene: object, lights: object): number };
-  _geometries: { updateForRender(o: RenderObject): void; attributes: { has(a: object): boolean, get(a: object): { version: number }, disposeVersion: number } };
+  _geometries: { updateForRender(o: RenderObject): void; attributes: { has(a: object): boolean, delete(a: object): void, get(a: object): { version: number }, disposeVersion: number } };
   _bindings: { updateForRender(o: RenderObject): void; _update(g: BindGroup, all: BindGroup[]): void };
   _pipelines: { updateForRender(o: RenderObject): void; isReady(o: RenderObject): boolean };
   _textures: { updateTexture(t: Texture): number };
@@ -237,6 +237,7 @@ export const quickCounts = { quick: 0, slow: 0 };
 
 export function installQuickDraws(renderer: QuickRenderer) {
   const { backend, _nodes: nodes, _geometries: geometries, _bindings: bindings, _pipelines: pipelines, _textures: textures, _objects: objects } = renderer;
+  poolsLieOn(geometries.attributes);
   const cards = new WeakMap<object, Card[]>();
   const lives = new WeakMap<RenderObject, Life>();
   const materials = new WeakMap<object, MaterialState>();
@@ -525,6 +526,8 @@ export function installQuickDraws(renderer: QuickRenderer) {
   const direct = renderer._renderObjectDirect;
   renderer._renderObjectDirect = function quickDraw(object, material, scene, camera, lights, group, clipping, pass) {
     if (object.castsOnly && renderer._currentSourceMaterial === null) return; // in the sun's maps three draws a material of its own in this one's place
+    // Asked for one copy more than a mesh has places for, the card draws nothing of the whole picture (WebGPU: the pass is invalid).
+    if (object.isInstancedMesh && object.count! > object.instanceMatrix!.count) object.count = object.instanceMatrix!.count;
     const context = renderer._currentRenderContext;
     if (renderer._currentRenderBundle !== null || camera.isArrayCamera || context.occlusionQueryCount > 0) { direct.call(this, object, material, scene, camera, lights, group, clipping, pass); return; }
     const { renderId } = nodes.nodeFrame;

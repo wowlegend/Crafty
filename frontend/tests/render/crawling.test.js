@@ -35,7 +35,7 @@ function crawler(name) {
 const tipOf = (l) => l.home.clone().sub(l.hip).sub(l.bones[1].position).sub(l.bones[2].position).sub(l.bones[0].parent.position);
 const heights = (h) => h.feet().map((f) => f.y - h.c.slope * f.z);
 
-for (const name of ['spider', 'skitterling']) {
+for (const name of ['spider', 'skitterling', 'dreadweaver', 'marrowspinner']) {
   it(`${name}: its feet are where it stands, and a foot that is down does not slide`, () => {
     const h = crawler(name);
     h.c.slope = 0.25; h.entity.isAggro = false;
@@ -51,7 +51,7 @@ for (const name of ['spider', 'skitterling']) {
   });
 
   it(`${name}: comes down from its leap onto the ground, and bites with its front legs up first`, () => {
-    const h = crawler(name), leap = name === 'spider' ? 'leap' : 'nip';
+    const h = crawler(name), leap = name === 'skitterling' ? 'nip' : 'leap';
     h.c.slope = 0;
     h.go(0.3);
     Object.assign(h.entity, { act: leap, windupUntil: h.c.t + 450 });

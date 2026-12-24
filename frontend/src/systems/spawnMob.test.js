@@ -4,6 +4,11 @@ import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
 import { siegeParams } from '../game/dayNight.js';
 import { MOB_TYPES } from '../game/mobTypes.js';
 import { PACK } from '../night/firstFight.js';
+import { floorInColumn } from '../game/mobFloor.ts';
+import { climateNoise } from '../world/climate.ts';
+import { landBeforeMissions } from '../world/heightAt.ts';
+import { overRock, riftSite } from '../missions/rift/site.ts';
+import { toLocal } from '../missions/sites.ts';
 
 function seeded(seed) {
   let a = seed >>> 0;
@@ -157,6 +162,19 @@ describe('the spawn door (W3-A N2)', () => {
     expect(log).toHaveLength(64);
     expect(log[0]).toMatchObject({ source: 'ambient', type: 'pig', x: 46, isDay: true, tier: 0 });
     expect(log.at(-1).x).toBe(109);
+  });
+
+  it('stands those who come for a light under the Ember Rift\'s island on the land there, not on the island over it', () => {
+    const w = world({ isDay: false, nightCount: 1 }), noise = climateNoise(), rift = riftSite(noise, landBeforeMissions(noise));
+    const faces = (x, z) => { const p = toLocal(rift, x + 0.1, z + 0.1); return overRock(p.x, p.z) ? [98, 90, 46] : [46]; };
+    Object.assign(w.state, { getMobGroundLevel: (x, z) => faces(x, z)[0], getMobFloor: (x, z, feet, room, reach) => floorInColumn(faces(x, z), feet, room, reach) });
+    let t = 0;
+    for (const [x, z] of [[rift.x, rift.z], [rift.x + 9, rift.z - 9], [rift.x + 21.5, rift.z]]) for (const source of ['shrine', 'siege']) {
+      w.added.length = 0;
+      w.at(t += 1000);
+      w.spawnMob(x, z, 'zombie', null, { source });
+      expect(w.added.map((m) => m.position.y), `${source} at ${x}, ${z}`).toEqual([46.5]);
+    }
   });
 
   it('draws the night\'s hostile share and its cap from siegeParams', () => {

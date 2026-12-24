@@ -8,8 +8,12 @@ import { GameMethods } from '../../GameMethods.ts';
 import type { World } from '@dimforge/rapier3d-compat';
 import { Matrix4, Quaternion, Vector3 } from 'three';
 import { ALL_CRYSTALS, FRESH, sanitize, step as stepStory, type GiantStory } from './rules.ts';
-import { CRUST, CROWN_R, OWN_GOAL, begin, crystalBlows, crystalFoot, nextAct, wakeFight, type Foe } from './brain.ts';
-import { BEAT, REACH, beamAt, clawDown, copyPose, into, lean, looseAt, makePose, marksOf, over, poseOf, standAt, sweepAt, underClaw, waveAt, type Act, type Fight, type Flat, type Mark, type Stand } from './moves.ts';
+import { CLAW_BLOWS, CRUST, CROWN_R, OWN_GOAL, begin, crystalBlows, crystalFoot, nextAct, wakeFight, type Foe } from './brain.ts';
+import { wrapAngle } from '../../utils/maths.ts';
+import {
+  BEAT, REACH, beamAt, boltAt, clawDown, copyPose, fromStance, into, lean, looseAt, makePose, marksOf, over, poseOf, standAt, sweepAt, underClaw, waveAt,
+  type Act, type Fight, type Flat, type Mark, type Stand,
+} from './moves.ts';
 import { ARMS, BARNACLES, BELLY, CRYSTALS, EYES, footOf, heightAt, shellAt, shellPoint, shellTop } from './plan.ts';
 import { giantAwakens, giantTier } from './tiers.ts';
 import type { GiantSite as Site } from './where.ts';
@@ -34,7 +38,6 @@ import { STAGES } from '../../pets/pup.ts';
 import { hasPower } from '../powers.ts';
 import { getWeaponBaseDamage } from '../../game/equipment.ts';
 import { fightHurts } from '../../fight/hurts.ts';
-import { wrapAngle } from '../../utils/maths.ts';
 
 interface Xyz { x: number; y: number; z: number }
 type GiantGame = Partial<Pick<GameState, 'giantFight' | 'markGameWon' | 'isAlive' | 'maxHealth' | 'nightCount' | 'juiceIntensity' | 'weaponTemper' | 'equipment' | 'pup' | 'missions' | 'missionHere' | 'bossTier' | 'bossDefeated'
@@ -52,7 +55,7 @@ const VENT = Object.freeze({ r: 1.5, everyMs: 700 });
 const SPIT = Object.freeze({ reach: 11, swellMs: 900, restMs: 4200, anyMs: 1800, mps: 11, r: 0.7 });
 
 /** A barnacle's shot at this browser's own player, in the shell's frame. */
-interface Spit { from: Xyz; to: Xyz; at: number; ms: number }
+export interface Spit { from: Xyz; to: Xyz; at: number; ms: number }
 export type GiantRun = ReturnType<typeof makeGiant>;
 
 export function makeGiant(deps: MissionDeps<GiantGame>) {
@@ -194,7 +197,7 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
         const out = B.volley.first + i * B.volley.every;
         return [[out, () => sound('hurl', face(), 0.7, 70)] as const, [out + B.volley.fly, () => land({ ...p }, 'rock', REACH.rock, HURT.rock)] as const];
       }).sort((a, b) => a[0] - b[0]);
-      case 'storm': return f.spots.map((p, i) => [B.storm.first + i * B.storm.every, () => land({ ...p }, 'bolt', REACH.bolt, HURT.bolt)] as const);
+      case 'storm': return f.spots.map((p, i) => [boltAt(i), () => land({ ...p }, 'bolt', REACH.bolt, HURT.bolt)] as const);
       case 'beam': return [[0.05, () => sound('rune', bodyTop(), 0.5, 110)], [B.beam.warn, () => { sound('magicExplosion', bodyTop(), 0.6, 110); quake(pose, 0.8, 140); }]];
       case 'buck': return [
         [0.05, () => { sound('gateOpen', { ...at0(), y: 8 }, 0.9, 70); shudderFelt(); }],
@@ -507,14 +510,14 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
 
   /** How hard a swing of this player's lands, in light blows of a plain sword: a better blade counts, a little. */
   const might = (heavy: boolean) => { const s = getState(), base = Number(getWeaponBaseDamage(s.equipment?.weapon as never, s.weaponTemper as never)) || 8; return (heavy ? HEAVY : 1) * Math.min(2, Math.max(0.7, Math.sqrt(base / 20))); };
-  /** What a blow from `p` along `dir`, the world's, would meet. */
-  function aimed(p: Xyz, dir: Xyz): { what: 'crystal' | 'bud' | 'claw'; i?: number; at: Xyz } | null {
+  /** What a blow from `p` along `dir`, the world's, would meet within `reach`. */
+  function aimed(p: Xyz, dir: Xyz, reach = 3.4): { what: 'crystal' | 'bud' | 'claw'; i?: number; at: Xyz } | null {
     const f = fight();
     if (!f || !site() || !near(p, 90)) return null;
     const q = onBody(toArena(p)), e = _v.set(dir.x, dir.y, dir.z).transformDirection(_m.copy(rig.body).invert()), dx = e.x, dy = e.y, dz = e.z;
     const meets = (foot: Xyz, h: number, wide: number): Xyz | null => {
       const x = foot.x - q.x, z = foot.z - q.z, d = Math.hypot(x, z), y = Math.min(foot.y + h, Math.max(foot.y, q.y + dy * d));
-      if (d - wide > 3.4 || Math.abs(y - q.y - dy * Math.min(d, 2)) > 2.4) return null;
+      if (d - wide > reach || Math.abs(y - q.y - dy * Math.min(d, 2)) > 2.4) return null;
       if (d > wide + 0.5 && (x * dx + z * dz) / (d * (Math.hypot(dx, dz) || 1)) < 0.35) return null;
       const k = d > 0.1 ? Math.max(0, d - wide) / d : 0;
       return { x: q.x + x * k, y, z: q.z + z * k };
@@ -575,7 +578,7 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
     /** The island is its own from the moment the map has been followed, though it lies in the pirates' sea: its sand, and round a
      *  fight as far as that reaches. The nearest secret island, 185 m off, is the maps'. */
     claims: () => { const f = fight() !== null; return !!site() && !mapped() && near(me(), (f ? WAKE_M : 115) + (kit.here() ? 20 : 0)); }, pose, rig, fight, puffs, spits, swell, chestAt,
-    clock, bodyWorld,
+    bodyWorld,
     into: () => { const f = fight(); return f ? into(f, clock()) : 0; },
     marks: () => { const f = fight(); return f ? marksOf(f, marks) : (marks.length = 0, marks); },
     /** The crystal that is next, in the shell's frame, and how far the stomp's wave has run. */
@@ -699,3 +702,4 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
 }
 /** Where the chest lies half in the ground of the crown while it sleeps: over the mark a map would show. */
 export const CHEST: Xyz = Object.freeze({ x: 3.1, y: shellTop(3.1, 0), z: 0 });
+export { CLAW_BLOWS, fromStance };

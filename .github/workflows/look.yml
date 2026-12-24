@@ -1,18 +1,13 @@
 name: look (real GPU)
 
-# The look on a real GPU, on every change a player can see. The cloud sessions and the Ubuntu runners have no GPU, so a
-# look change used to land unseen (DECISIONS item 600's owed frames). GitHub's macOS arm64 runners are free for a public
-# repo and their Chromium draws through ANGLE on Metal on the VM's paravirtual Apple GPU: measured 2026-12-13 on
-# macos-26 by scripts/visual/runner-gpu-probe.mjs, "ANGLE Metal Renderer: Apple Paravirtual device", a 1 GFLOP fill
-# frame in 9.2 ms against SwiftShader's 178 ms on the same machine. The lookbook refuses a software renderer (exit 3),
-# so a runner image that loses the GPU fails here loudly instead of shooting SwiftShader frames.
+# The look on a real GPU. A cloud session and the Ubuntu runners have none; GitHub's macOS runners are free for a public repository and their Chromium
+# draws on the machine's paravirtual Apple GPU. The lookbook refuses a software renderer (exit 3), so a runner image that loses the GPU fails here.
 #
-# `look frames` shoots the lookbook's eye, hero and wild sets on the production build; `look judge` scores them against the
-# storybook reference and main's last frames (scripts/visual/look-judge.mjs) and publishes them. Advice, never a check: a
-# landing does not wait for it. The frames are for reading.
+# It shoots the lookbook's eye, hero and wild sets on the production build and pushes them to refs/look/<sha>. Never a check, no landing waits for it: the
+# frames are for reading.
 #
-# The account has five macOS runners and the full suite needs three after every landing. So main is shot once an hour, as
-# the baseline, and a PR only when somebody will read its frames: it carries `look`.
+# The account has five macOS runners and the full suite needs three after every landing. So main is shot once an hour, and a
+# PR only when somebody will read its frames: it carries `look`.
 on:
   pull_request:
     branches: [main]
@@ -22,7 +17,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write # pushes the sheet to refs/look/<sha>, outside refs/heads
   actions: write # a run whose PR has landed cancels itself
   pull-requests: read
 
@@ -36,7 +31,7 @@ jobs:
     if: >-
       github.event_name != 'pull_request' || (contains(github.event.pull_request.labels.*.name, 'look')
       && (github.event.action != 'labeled' || github.event.label.name == 'look'))
-    # The account has five Macs. One takes pictures, whoever asks, in turn; `mac-other` (coop.yml, specs.yml, lab.yml, phone.yml,
+    # The account has five Macs. One takes pictures, whoever asks, in turn; `mac-other` (coop.yml, specs.yml, phone.yml,
     # browsers.yml) has another and `mac-measure` (perf.yml) a third when it is asked for, so the full suite and the guard
     # always find two. A job without a group takes theirs: a break then stays live a quarter of an hour longer. Give a new one a group.
     concurrency: { group: mac-pictures, queue: max }
@@ -64,8 +59,6 @@ jobs:
         run: npx playwright install chromium chromium-headless-shell
       - name: Build
         run: npm run build
-      - name: Which renderer this runner gives
-        run: mkdir -p ../look && node scripts/visual/runner-gpu-probe.mjs --json ../look/gpu-probe.json
       # Standing still at the two places that ask most of a GPU, this change beside main, and what each part of the picture
       # costs (scripts/perf/play-perf.mjs). Two builds on one machine compare; two machines do not. The numbers are this
       # step's log.
@@ -86,9 +79,7 @@ jobs:
       - name: Shoot the lookbook (eye, hero and wild sets)
         run: node scripts/visual/lookbook.mjs --out ../look/frames-webgpu --targets chromium-1280x800 --sets eye,hero,wild --tier high
       # The dragon arena (lookbook --sets dragon) is shot only when a PR touches the dragon, the guiding beams that stand
-      # over its lair (world/beaconFade.js) or this file, so the
-      # authored dragon gets seen on a real GPU (REVIEW:v2:dragon-real-gpu-look) without every look run paying for it.
-      # Unjudged: no baseline holds it. look-publish puts it on the sheet as frames-dragon/ with each frame's verdict.
+      # over its lair (world/beaconFade.ts) or this file: every other look run need not pay for it.
       - name: Does this change touch the dragon
         id: dragon
         if: github.event_name == 'pull_request'
@@ -104,93 +95,21 @@ jobs:
         continue-on-error: true
         timeout-minutes: 20
         run: node scripts/visual/lookbook.mjs --out ../look/frames-dragon --targets chromium-1280x800 --sets dragon --tier high
-      # The artifact service's host can fail to resolve for a moment on the macOS runner (ENOTFOUND on
-      # CreateArtifact, PR #125 run 49172870060) though the frames are good: one more try after a pause.
-      - id: upload
-        uses: actions/upload-artifact@v7
-        if: always()
-        continue-on-error: true
-        with:
-          name: look-frames
-          path: look/
-          retention-days: 30
-      - name: Wait before the second upload
-        if: always() && steps.upload.outcome == 'failure'
-        run: sleep 30
-      - uses: actions/upload-artifact@v7
-        if: always() && steps.upload.outcome == 'failure'
-        with:
-          name: look-frames
-          path: look/
-          retention-days: 30
-          overwrite: true
-
-  judge:
-    name: look judge
-    needs: frames
-    if: always() && needs.frames.result != 'skipped'
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write # pushes the look sheet to refs/look/<sha>, outside refs/heads
-      actions: read
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-      - name: Install
-        run: npm install --no-audit --no-fund
-      # CLIP on the CPU. Not a game dependency: about 750 MB with onnxruntime, so only this job installs it.
-      - name: Install the judge's model runtime
-        run: npm install --no-save --no-audit --no-fund @huggingface/transformers@4.3.2
-      - uses: actions/download-artifact@v7
-        with:
-          name: look-frames
-          path: look
-      - name: main's last frames (the baseline)
-        if: github.event_name == 'pull_request'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        # A landing's run is started by hand (workflow_dispatch), not by a push. The newest main run that left frames, not the newest green one: a judge or publish failure after the
-        # frames were shot must not leave PRs judged without a baseline.
-        run: |
-          id=""
-          for r in $(gh api "repos/${{ github.repository }}/actions/workflows/look.yml/runs?branch=main&status=completed&per_page=20" --jq '.workflow_runs[] | select(.event != "pull_request") | .id'); do
-            n=$(gh api "repos/${{ github.repository }}/actions/runs/$r/artifacts?name=look-frames" --jq '[.artifacts[] | select(.expired | not)] | length')
-            if [ "$n" -gt 0 ]; then id=$r; break; fi
-          done
-          if [ -n "$id" ]; then gh run download "$id" -R "${{ github.repository }}" -n look-frames -D ../baseline && echo "baseline: run $id"; else echo "no main run yet: judging without a baseline"; fi
-      # Advice: a person or a session reads the frames; no landing waits for this verdict.
-      - name: Judge
-        run: node scripts/visual/look-judge.mjs --frames ../look/frames-webgpu --baseline ../baseline/frames-webgpu --summary "$GITHUB_STEP_SUMMARY" --report-only
-      # The cloud sessions cannot download artifacts but can fetch refs: the sheet (800 px JPEGs, the verdict, the
-      # renderer) goes to refs/look/<head sha>, read with `git fetch origin refs/look/<sha>` (look-publish.mjs).
+      # A cloud session cannot download an artifact but can fetch a ref: `git fetch origin refs/look/<sha>` (look-publish.mjs).
       - name: Publish the look sheet
         if: always() && hashFiles('look/frames*/lookbook.json') != '' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
         env:
           SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
-          node scripts/visual/look-publish.mjs --frames ../look/frames-webgpu --frames-dragon ../look/frames-dragon --probe ../look/gpu-probe.json --out ../look-sheet
+          npm install --no-save --no-audit --no-fund sharp@0.35.1
+          node scripts/visual/look-publish.mjs --frames ../look/frames-webgpu --dragon ../look/frames-dragon --out ../look-sheet | tee -a "$GITHUB_STEP_SUMMARY"
           export GIT_DIR="$GITHUB_WORKSPACE/.git" GIT_INDEX_FILE="$RUNNER_TEMP/look-index"
           git read-tree --empty
           (cd ../look-sheet && git --work-tree=. add -A .)
-          tree=$(git write-tree)
-          commit=$(git -c user.name=wowlegend -c user.email=36414223+wowlegend@users.noreply.github.com commit-tree "$tree" -m "look sheet for $SHA")
-          # A PR that lands by fast-forward already published this sha's sheet from the same code: keep that one.
-          # GitHub can be unreachable for a minute while the verdict is already in: retry rather than red a passed judge.
+          commit=$(git -c user.name=wowlegend -c user.email=36414223+wowlegend@users.noreply.github.com commit-tree "$(git write-tree)" -m "look sheet for $SHA")
+          # GitHub can be unreachable for a minute, and main shot twice at one commit keeps its first sheet.
           for try in 1 2 3 4 5; do
-            git ls-remote origin "refs/look/$SHA" > "$RUNNER_TEMP/look-ref" && break
-            [ "$try" = 5 ] && exit 1
-            sleep $((try * 20))
-          done
-          if [ -s "$RUNNER_TEMP/look-ref" ]; then
-            echo "Look sheet for $SHA already published by an earlier run: kept" >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          for try in 1 2 3 4 5; do
+            if [ -n "$(git ls-remote origin "refs/look/$SHA")" ]; then echo "the sheet of $SHA is there already"; exit 0; fi
             git push origin "$commit:refs/look/$SHA" && break
             [ "$try" = 5 ] && exit 1
             sleep $((try * 20))

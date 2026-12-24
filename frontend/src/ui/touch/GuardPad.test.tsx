@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { playerFight } from '../../fight/playerFight.ts';
+import { turn } from '../../../tests/_support/turn.ts';
 import { GuardPad } from './GuardPad.tsx';
 
 let ready = true;
@@ -64,6 +65,20 @@ describe('the guard under a thumb', () => {
     expect(playerFight.guardHeld).toBe(false);
     fireEvent.pointerDown(shield()!, { pointerId: 3 });
     unmount();
+    expect(playerFight.guardHeld).toBe(false);
+  });
+
+  it('comes down as the phone is turned, which may take the thumb and tell nobody, and hears the next one', () => {
+    foe(true);
+    render(<GuardPad live />);
+    pass(200);
+    fireEvent.pointerDown(shield()!, { pointerId: 1 });
+    act(turn);
+    pass(5000);
+    expect(playerFight.guardHeld).toBe(false);
+    fireEvent.pointerDown(shield()!, { pointerId: 2 });
+    expect(playerFight.guardHeld).toBe(true);
+    fireEvent.pointerUp(shield()!, { pointerId: 2 });
     expect(playerFight.guardHeld).toBe(false);
   });
 });

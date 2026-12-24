@@ -20,10 +20,11 @@
  * THE COST, stated: on a device with both a touchscreen and a mouse, a real click within COMPAT_MOUSE_WINDOW_MS of a
  * touch is dropped. A mouse-only desktop never sees a touch event, so it is never filtered.
  *
- * Pure wiring like blurReset.ts: the clock is injected, and every installer takes the target, so it is jsdom-testable.
+ * Pure wiring: the clock is injected, and every installer takes the target, so it is jsdom-testable.
  * installPrimaryMouse is the whole DOM wiring player/keys.ts uses (review round 2): the filter, its touch listeners and the
  * mousedown / mouseup pair, so a test can drive real window events through exactly what the game installs.
  */
+import { padPresses } from './pad.ts';
 import type { PrimaryInput } from './primaryInput.ts';
 
 /** How long after a touch a mouse event is treated as its echo, ms. Covers the legacy ~300 ms tap delay with margin. */
@@ -68,7 +69,7 @@ export function makeMouseHandlers(filter: Pick<CompatMouseFilter, 'isCompat'>, p
   const dropped = { mousedown: 0, mouseup: 0 };
   return {
     onMouseDown(e: Press) {
-      const echo = filter.isCompat(e);
+      const echo = !padPresses.has(e) && filter.isCompat(e);
       downWasCompat.set(e.button, echo);
       if (echo) dropped.mousedown += 1;
       else pressPrimary(e.button, 'mouse', e.timeStamp);

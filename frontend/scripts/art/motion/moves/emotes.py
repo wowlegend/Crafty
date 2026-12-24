@@ -1,8 +1,8 @@
-"""What a friend says with the body (src/net/ui/emotes.js), 2.5 s each, and how one sits who has stepped away. The right hand holds a
+"""What a friend says with the body (src/net/ui/emotes.ts), 2.5 s each, and how one sits who has stepped away. The right hand holds a
 weapon, so what one hand does the left one does."""
 from cut import Cut
 
-BODY, PACK, WEAPON, BLADE = 'hero-warden', 'hero-emotes', None, (0.12, 0.79)
+BODY, PACK, BLADE = 'hero-warden', 'hero-emotes', (0.12, 0.79)
 
 
 def arm(*keys):

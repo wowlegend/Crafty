@@ -11,7 +11,10 @@ import { openRoom, renewRoom, pollRoom, answerKnock, closeRoom, knock, leaveDoor
 import type { Knock, Room, Ticket } from './signal.ts';
 import { offerLink, answerLink } from './link.ts';
 import type { Link } from './link.ts';
-import { openLink, openToAll } from './openLink.ts';
+import type { GameState } from '../store/gameState.ts';
+import { openWorldOf } from './invited.ts';
+import { openLink, openToAll, rememberWorld } from './openLink.ts';
+import { buildsIn, openWho } from './openSelf.ts';
 import { relayLink } from './relay.ts';
 import { keepBeforeVisit, keptBeforeVisit } from './beforeVisit.ts';
 import { worldPart, readWorldPart } from './guestSave.ts';
@@ -45,16 +48,18 @@ const WAIT_MS = 5 * 60_000;
 const WAIT_POLL_MS = 2000;
 /** Checks at the door that may fail in a row: a phone in a lift, or a class behind one address asking too often. */
 const MISSES = 6;
+const TOLD = 'crafty.openTold';
 const WHO_KEY = 'crafty.friendWho';
 
 const sleep = (ms: number) => new Promise<void>((done) => { setTimeout(done, ms); });
 const whyOf = (err: unknown) => (err instanceof SignalError ? err.kind : null);
 
-/** This browser at a friend's door, so that a host can turn it away for good (rooms.js knock). Nobody else is told it. */
+/** This browser at a friend's door, so that a host can turn it away for good (rooms.js knock): that host is told it. In the open worlds it
+ *  goes by another, which only their server is told (openSelf.ts): with it anybody would be this player there, and could take down what they built. */
 function readWho(): string {
   try {
     const kept = localStorage.getItem(WHO_KEY);
-    if (kept && /^[\w-]{16}$/.test(kept)) return kept;
+    if (kept && kept.length === 16 && /^[\w-]+$/.test(kept)) return kept;
   } catch { /* unreadable: a new one */ }
   const who = Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, '0')).join('');
   try { localStorage.setItem(WHO_KEY, who); } catch { /* this visit only */ }
@@ -63,7 +68,7 @@ function readWho(): string {
 
 /** Why the last thing failed or ended; 'link': the two networks would not connect; 'relay': and today's relay is used up;
  *  'noanswer': nobody came to the door. */
-export type Problem = 'offline' | 'relay' | 'busy' | 'gone' | 'refused' | 'noanswer' | 'link' | 'version' | 'full' | 'lost' | 'closed' | 'removed' | 'left';
+export type Problem = 'offline' | 'relay' | 'busy' | 'gone' | 'refused' | 'noanswer' | 'link' | 'version' | 'full' | 'lost' | 'closed' | 'removed' | 'spent' | 'used' | 'left';
 export type NewsKind = 'join' | 'left' | 'lost' | 'spent' | 'emote' | 'ping' | 'knock' | 'missed' | 'wentAway' | 'noRoom' | 'shut' | 'version' | 'self';
 
 /** What the screens show. */
@@ -467,7 +472,7 @@ export async function joinWorld(asked: string): Promise<Visit | null> {
 }
 
 /** Say hello over a link that is up, and take what whoever leads the world sends. */
-async function moveIn(link: Link, hello: Message, still: () => boolean, fail: (problem: Problem) => null): Promise<Visit | null> {
+async function moveIn(link: Link, hello: Message, still: () => boolean, fail: (problem: Problem, world?: unknown) => null): Promise<Visit | null> {
   const reply = new Promise<({ t: string } & Heard<'welcome'> & Heard<'no'>) | null>((done) => {
     link.onMessage = (m) => { if (m.t === 'welcome' || m.t === 'no') { link.onMessage = null; done(m); } }; // the rest waits in the link
     link.onClose = () => done(null); // the host's page went away
@@ -478,23 +483,44 @@ async function moveIn(link: Link, hello: Message, still: () => boolean, fail: (p
   if (!w) { link.close(); return fail('lost'); }
   const world = w.t === 'welcome' && w.v === SPEAKS ? readWorldPart(w.world, SHARED_STATE) : null;
   const { id, players, state } = w, open = w.led === true;
+  const name = open && typeof w.name === 'string' ? w.name : '', elsewhere = !!name && rememberWorld(name, isInt(w.mine) ? w.mine : 0);
+  let laid = 0;
   const { x, y, z } = isObject(w.at) ? w.at : {};
   const at = [x, y, z];
   if (!world || !isInt(id) || !isPlace(at)) {
     link.close();
-    return fail(w.t === 'no' ? (w.why === 'full' ? 'full' : 'version') : 'version');
+    return fail(w.t === 'no' ? (w.why === 'full' ? 'full' : 'version') : 'version', w.name);
   }
   if (isInt(w.colour) && COLOURS[w.colour]) set({ card: { ...get().card, colour: w.colour } });
-  set({ status: 'loading', role: 'guest', open });
+  set({ status: 'loading', role: 'guest', open, link: name ? `${location.origin}/?open=${name}` : null });
   const enter = () => {
-    const p = play = createPlay({ host: false, led: open ? {} : undefined, card: get().card, changed, said: say, ended: end });
+    const p = play = createPlay({ host: false, led: open ? { built: (n) => buildsIn(name, laid += n) } : undefined, card: get().card, changed, said: say, ended: end });
     p.enter(link, { id, players, state });
-    link.onClose = () => end(link.spent ? 'relay' : 'lost');
+    if (open) welcomeAmong(name, elsewhere);
+    link.onClose = () => { end(link.spent ? 'relay' : 'lost'); if (open && get().problem === 'lost') void comeBack(); };
     keepGoing(p);
     window.addEventListener('pagehide', leaveWorld);
   };
   const host = (Array.isArray(players) ? players : []).find((p) => p?.id === 0) ?? {};
   return { world, at: { x: at[0], y: at[1], z: at[2] }, slot: typeof w.slot === 'string' ? w.slot : null, host: open ? null : { name: cleanName(host.name), colour: isInt(host.colour) ? host.colour : 0 }, enter, leave: link.close };
+}
+
+/** What somebody is told who comes in: which world it is when it is not the one they wanted, and the first time what the game is about. */
+function welcomeAmong(name: string, elsewhere: boolean) {
+  const say = (...line: Parameters<NonNullable<GameState['addNotification']>>) => useGameStore.getState().addNotification?.(...line);
+  if (openWorldOf && openWorldOf !== name) say('coop.world.other', 'info'); else if (elsewhere && !openWorldOf) say('coop.homeFull', 'info');
+  try { if (localStorage.getItem(TOLD) || localStorage.getItem('crafty_onboarded')) return; localStorage.setItem(TOLD, '1'); } catch { return; }
+  setTimeout(() => say('notice.tip.loop', 'info'), 4000);
+  setTimeout(() => say('notice.tip.dodge', 'info'), 12_000);
+}
+/** To the door of the open worlds again by itself once they answer, not all at the same moment; once in five minutes, or a world that keeps putting them out would never let go. */
+async function comeBack() {
+  const KEY = 'crafty.cameBack';
+  try { if (Date.now() - Number(sessionStorage.getItem(KEY)) < 300_000) return; sessionStorage.setItem(KEY, String(Date.now())); } catch { return; }
+  for (let i = 0; i < 40 && get().status === 'ended'; i++) {
+    await sleep(1000 + Math.random() * 2000);
+    if (get().status === 'ended' && await openToAll().catch(() => false)) return knockAgain();
+  }
 }
 
 /** Into a world open to strangers, whichever has room. Null when it did not happen; `useCoop` says why. */
@@ -506,10 +532,19 @@ export async function joinOpenWorld(): Promise<Visit | null> {
   try {
     ourGame();
     if (!await openToAll()) return fail('closed');
-    const link = await openLink();
-    if (!link) return fail('full');
-    if (!still()) { link.close(); return null; }
-    return await moveIn(link, { t: 'hello', v: SPEAKS, g: ourGame(), who: readWho(), card: get().card }, still, fail);
+    // A world takes only so many new people from one place in a day, a school's or a phone company's too: another one may have room for them.
+    const not: string[] = [];
+    for (;;) {
+      const link = await openLink(not, not.length ? null : openWorldOf), tries = not.length;
+      if (typeof link === 'string') return fail(link);
+      if (!still()) { link.close(); return null; }
+      const visit = await moveIn(link, { t: 'hello', v: SPEAKS, g: ourGame(), who: openWho(), card: get().card }, still, (problem, world) => {
+        if (problem !== 'full' || typeof world !== 'string' || !/^open-\d{1,4}$/.test(world) || not.includes(world) || tries === 3) return fail(problem);
+        not.push(world);
+        return null;
+      });
+      if (not.length === tries) return visit;
+    }
   } catch (err) {
     console.warn('coop: no way into the open world', err);
     return fail('offline');

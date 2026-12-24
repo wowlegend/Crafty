@@ -28,9 +28,9 @@ export default async ({ THREE, scene, camera }) => {
       if (/-far$/.test(o.name)) { o.visible = false; return; }
       o.frustumCulled = false; o.skeleton.update();
       if (o.material.emissiveMap) o.material.emissiveIntensity = 1.2;
-      for (let k = 0; k < o.geometry.attributes.position.count; k += 5) box.expandByPoint(o.getVertexPosition(k, v).applyMatrix4(o.matrixWorld));
+      for (let k = 0; k < o.geometry.attributes.position.count; k++) box.expandByPoint(o.getVertexPosition(k, v).applyMatrix4(o.matrixWorld));
     });
-    const s = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3()), k = 0.94 / Math.max(s.x, s.y);
+    const s = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3()), k = 0.9 / Math.max(s.x, s.y);
     cell.scale.setScalar(k);
     cell.position.set((i % COLS) - (COLS - 1) / 2 - c.x * k, (ROWS - 1) / 2 - Math.floor(i / COLS) - c.y * k, -c.z * k);
   }

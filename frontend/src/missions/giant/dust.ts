@@ -219,7 +219,7 @@ export function makeDust() {
       for (let n = count(`spout${i}`, 17, dt); n > 0; n--) { const a = rnd() * 6.283, v = between(0.8, 2.8); add({ cell: rnd() < 0.7 ? CELL.drops : CELL.wisp, tint: 'foam', x: w.x, y: w.y - between(0, 1), z: w.z, vx: Math.cos(a) * v, vy: between(0.5, 3), vz: Math.sin(a) * v, fall: 9.5, from: 0.35, to: 0.8, life: between(0.6, 1.05), alpha: 0.85 }); }
     });
     for (const p of run.spits) {
-      const k = Math.min(1, (run.clock() - p.at) / p.ms), arc = 4 * k * (1 - k) * 1.3, w = run.bodyWorld({ x: p.from.x + (p.to.x - p.from.x) * k, y: p.from.y + (p.to.y - p.from.y) * k + arc, z: p.from.z + (p.to.z - p.from.z) * k });
+      const k = Math.min(1, (now - p.at) / p.ms), arc = 4 * k * (1 - k) * 1.3, w = run.bodyWorld({ x: p.from.x + (p.to.x - p.from.x) * k, y: p.from.y + (p.to.y - p.from.y) * k + arc, z: p.from.z + (p.to.z - p.from.z) * k });
       for (let n = count('drip', 34, dt); n > 0; n--) add({ cell: CELL.drops, tint: 'foam', x: w.x, y: w.y, z: w.z, vx: between(-0.8, 0.8), vy: between(-0.5, 0.8), vz: between(-0.8, 0.8), fall: 9, from: 0.2, to: 0.42, life: between(0.3, 0.6), alpha: 0.9 });
     }
   }

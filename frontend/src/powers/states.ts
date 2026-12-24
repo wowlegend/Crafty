@@ -52,6 +52,8 @@ export const charged = (e: Mob, now: number) => holds(e.chargedUntil, now);
 export const wet = (e: Mob, now: number) => holds(e.wetUntil, now);
 export const iced = (e: Mob, now: number) => holds(e.frozenUntil, now);
 export const hanging = (e: Mob, now: number) => holds(e.liftedUntil, now);
+/** How cold it is, 0 to 1, for as long as it is slowed by it: `chill` itself stays, for the next touch of frost to add to. */
+export const chilled = (e: Mob, now: number) => (now - (e.chillAt ?? -Infinity) < SLOW_MS ? e.chill ?? 0 : 0);
 /** Whether a break would burst anything out of it. */
 export const lit = (e: Mob, now: number) => burning(e, now) || charged(e, now) || iced(e, now) || hanging(e, now) || wet(e, now);
 /** The size of what it holds, 1 to 3. */

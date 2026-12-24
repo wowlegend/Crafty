@@ -31,17 +31,27 @@ describe('many shapes drawn as one thing', () => {
   });
 
   it('holds a forest: near shapes first, shadows apart, a shape that is still growing left out', () => {
-    const grown = (from: number) => [0, 1, 2].map((l) => ({ place: Float32Array.from({ length: 15 }, () => from + l), look: new Uint8Array(48), index: new Uint16Array([0, 1, 2]) }));
-    const shapes: Record<string, ReturnType<typeof grown> | null> = { 'oak-0': grown(10), 'pine-1': null };
+    const grown = (at: number) => ({ place: new Float32Array(15).fill(at), look: new Uint8Array(48), index: new Uint16Array([0, 1, 2]) });
+    const here = new Map([['oak-0-0', grown(10)], ['oak-0-1', grown(11)], ['oak-0-2', grown(12)]]), asked = new Set<string>();
+    const take = (shape: string, level: number, ask: boolean) => { const key = `${shape}-${level}`, g = here.get(key); here.delete(key); if (!g && ask) asked.add(key); return g; };
     const painter = treePainter(new THREE.Texture() as never, () => ({ body: Object.assign(new THREE.MeshBasicMaterial(), { uniforms: {} }), shadow: new THREE.MeshBasicMaterial() }) as never);
     const tree = (x: number) => ({ data: [x, ...Array(11).fill(0)] });
     const draw = (shape: string, level: number, shadow: boolean, ...x: number[]) => ({ shape, level, shadow, trees: x.map(tree), shares: x.map(() => 1), count: x.length });
-    const fresh = painter.all([draw('oak-0', 2, false, 5), draw('oak-0', 0, false, 1, 2), draw('oak-0', 1, true, 1), draw('pine-1', 0, false, 3)], (s: string) => shapes[s]);
+    const fresh = painter.all([draw('oak-0', 2, false, 5), draw('oak-0', 0, false, 1, 2), draw('oak-0', 1, true, 1), draw('pine-1', 0, false, 3)], take);
     const [stand, cast] = painter.meshes as PiecedMesh[];
     const first = (m: PiecedMesh) => Array.from({ length: m.pieces.count }, (_, i) => { const [, n, at, base, from] = m.pieces.list.subarray(i * 5, i * 5 + 5) as unknown as number[]; const g = m.geometry; return [g.getAttribute('position').getX(g.index!.array[at!]! + base!), Array.from({ length: n! }, (_, k) => g.getAttribute('treeAt').getX(from! + k))]; });
     expect(fresh).toBe(true);
     expect(first(stand!)).toEqual([[10, [1, 2]], [12, [5]]]);
     expect(first(cast!)).toEqual([[11, [1]]]);
-    expect(painter.all([draw('oak-0', 0, false, 1)], (s: string) => shapes[s])).toBe(false);
+    expect([...asked]).toEqual(['pine-1-0']);
+    expect(painter.all([draw('oak-0', 0, false, 1)], take), 'and what it has it never asks for again').toBe(false);
+    // Walked up to, a tree seen from afar stands as it was until its near shape has grown.
+    here.set('pine-1-2', grown(22));
+    painter.all([draw('pine-1', 2, false, 3)], take);
+    painter.all([draw('pine-1', 0, false, 3)], take);
+    expect(first(stand!)).toEqual([[22, [3]]]);
+    here.set('pine-1-0', grown(20));
+    expect(painter.all([draw('pine-1', 0, false, 3)], take)).toBe(true);
+    expect(first(stand!)).toEqual([[20, [3]]]);
   });
 });

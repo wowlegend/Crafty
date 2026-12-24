@@ -18,7 +18,7 @@ export interface SkyWeather extends Weather {
  * whose country this is.
  */
 export const skyWeather: SkyWeather = {
-  kind: 'fair', storm: 0, cover: -0.24, deck: 0, anvil: 0, cirrus: 0.6, rain: 0, fog: 0, rainbow: 0, lightning: 0,
+  kind: 'fair', storm: 0, cover: -0.24, deck: 0, anvil: 0, cirrus: 0.6, rain: 0, fog: 0, lightning: 0,
   snow: 0, dust: 0, wetness: 0, cold: 0, dry: 0,
   held: null,
   leaps: 0,

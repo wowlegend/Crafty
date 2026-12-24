@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import { HOTBAR_BLOCKS } from '../world/Blocks.js';
 import { getInput, digitsTaken } from './inputState.ts';
 import { isAnyPanelOpen, coveringSurfaceUp } from '../ui/panelState.ts';
+import { holdBlock } from './inHand.ts';
 import { isInputLive } from './inputLive.ts';
 import { isTextEntry } from './textEntry.ts';
 import { talk } from './talk.ts';
@@ -31,6 +32,7 @@ export function useInputManager(isAlive: boolean) {
       if (!isInputLive(state, getInput().active)) return;
       const dir = step(event);
       if (!dir) return;
+      if (!state.building) { holdBlock(); return; } // the first notch takes the block in hand, the next goes on to another
       const next = nextHotbarSlot(HOTBAR_BLOCKS.indexOf(state.selectedBlock), dir, HOTBAR_BLOCKS.length);
       state.setSelectedBlock(HOTBAR_BLOCKS[next]);
     };
@@ -72,6 +74,8 @@ export function useInputManager(isAlive: boolean) {
         if (!state.atTitle) requestGameLock(useGameStore.getState());
         return;
       }
+
+      if (event.metaKey || event.ctrlKey) return; // the browser's: Cmd+1 turns to its first tab, and throws no fire
 
       // Tab in any other dialog is that dialog's: it reaches the focus trap (ui/primitives/Modal.jsx). It only closes
       // Character, whose key it is.

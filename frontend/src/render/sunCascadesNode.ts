@@ -1,7 +1,9 @@
 import { CSMShadowNode } from 'three/addons/csm/CSMShadowNode.js';
 import { CASCADE_FOV_DEG, cascadeData, type LiveSplits, type ShadowStand } from './sunCascades.ts';
 import type { DirectionalLight, Light, Object3D, PerspectiveCamera } from 'three';
+import type { Node, NodeBuilder } from 'three/webgpu';
 import { fitShadowBias } from './sunShadowFilter.ts';
+import { islebackShadeNode } from './islebackShade.ts';
 
 /** three sizes the cascades to the camera's view only when it is told to: these also follow the window's shape. Each
  *  cascade's step off the surface is cut to its own texel whenever they are fitted. */
@@ -9,6 +11,11 @@ class SunCascades extends CSMShadowNode {
   aspect = 0;
 
   get view() { return this.camera as PerspectiveCamera; }
+
+  /** And what swims far over all the cascades throws its own shadow, near and far. */
+  override setup(builder: NodeBuilder) {
+    return (super.setup(builder) as unknown as Node<'vec4'>).mul(islebackShadeNode());
+  }
 
   override _updateShadowBounds() {
     super._updateShadowBounds();

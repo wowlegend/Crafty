@@ -17,6 +17,7 @@ HORN, HORN2, BRONZE, GILT = '#7E5F52', '#B08A6C', '#C98A4A', '#FFD07A'
 HOOF, COAL, MAW, TONGUE = '#5A4C5E', '#5E4A50', '#6A2436', '#FF9A98'
 IRIS, DEEP = '#FFB728', '#C2500E'
 DEPTH = .30
+STRANDS = {'hairs': 26, 'wide': (0.010, 0.024), 'spread': 0.90, 'blunt': 0.12}
 MATTER = {WOOL: 'wool', ROOT: 'wool', RUST: 'fur', RUST2: 'fur', SOOT: 'down', MUZZLE: 'down', NOSE: 'skin', INNER: 'skin', HORN: 'bone', HORN2: 'bone',
           BRONZE: 'metal', GILT: 'metal', HOOF: 'chitin', COAL: 'stone', MAW: 'flesh', TONGUE: 'flesh', IRIS: 'smooth', DEEP: 'smooth',
           '#2A1420': 'smooth', '#140A12': 'smooth', '#FFFFFF': 'smooth', '*': 'down'}

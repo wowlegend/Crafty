@@ -55,3 +55,10 @@ export function packMesh({ positions, normals, colors, uvs, indices, ao, surface
     surfaceIndexCount, drawnIndexCount, sections, sphere: boundingSphere(positions),
   };
 }
+
+/** Every typed array's buffer in a message, to hand over rather than copy. */
+export function arrayBuffers(value: unknown, out: ArrayBuffer[] = []) {
+  if (ArrayBuffer.isView(value)) out.push(value.buffer as ArrayBuffer);
+  else if (value && typeof value === 'object') for (const v of Object.values(value)) arrayBuffers(v, out);
+  return out;
+}

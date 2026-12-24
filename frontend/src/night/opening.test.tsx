@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { act, cleanup, render } from '@testing-library/react';
 
 const model = vi.hoisted(() => ({ asked: 0 }));
+vi.mock('../render/heroBody.tsx', async (real) => ({ ...await real<object>(), heroHere: () => true }));
 vi.mock('../dragon/model.ts', () => ({ loadDragonModel: async () => { model.asked++; return null; }, dragonModel: () => null, DRAGON_MODEL_URL: '' }));
 
 /** Start is pressed, and nothing has come in yet: `nightComes` is the night's part, `ring` the missions' and the dragon. */
@@ -74,4 +75,58 @@ it('who puts the phone away while they wait comes back to the film, which is sho
   g.endShot(); // a press
   g.seconds(10);
   expect([g.look(), g.holds()]).toEqual([PLAYS, false]);
+});
+
+/** The recording of its first three cuts (night/recorded), in a browser that plays it, or whose line never brings it. */
+async function withRecording(comes = true) {
+  const g = await start(), [{ Recorded }, rec, { useGameStore }] = await Promise.all([import('./recorded/RecordedView.tsx'), import('./recorded/recorded.ts'), import('../store/useGameStore.tsx')]);
+  const V = HTMLMediaElement.prototype;
+  vi.spyOn(V, 'canPlayType').mockReturnValue('probably');
+  vi.spyOn(V, 'pause').mockReturnValue(undefined);
+  vi.spyOn(V, 'play').mockImplementation(function (this: HTMLMediaElement) { if (comes) queueMicrotask(() => { this.dispatchEvent(new Event('playing')); }); return comes ? Promise.resolve() : new Promise(() => {}); });
+  render(<Recorded />);
+  await act(async () => { rec.playRecorded(true); await Promise.resolve(); });
+  return { ...g, rec, film: () => document.querySelector('video'), shot: () => useGameStore.getState().missionShot, ends: () => { act(() => { document.querySelector('video')!.dispatchEvent(new Event('ended')); }); } };
+}
+
+it('is recorded up to the player\'s own cut, which the game films itself: no dragon is fetched for it', async () => {
+  const g = await withRecording();
+  g.nightComes();
+  g.seconds(9);
+  expect([g.look().film, g.holds(), model.asked, g.film() !== null]).toEqual([false, true, 0, true]);
+  g.ends();
+  g.seconds(1);
+  expect([g.shot()?.cuts.map((c) => c.title), model.asked]).toEqual([['story.open.you'], 0]);
+  expect(g.film(), 'its last picture stands until then, and no longer').toBeNull();
+});
+
+it('a press ends the recording, and the game after it', async () => {
+  const g = await withRecording();
+  g.seconds(1);
+  act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space' })); });
+  expect([g.film(), g.look()]).toEqual([null, WAITS]);
+  g.nightComes();
+  g.seconds(1);
+  expect([g.look(), g.holds(), model.asked]).toEqual([PLAYS, false, 0]);
+});
+
+it('a recording that does not come is filmed on the spot', async () => {
+  const g = await withRecording(false);
+  g.nightComes();
+  g.seconds(5);
+  g.ring();
+  g.seconds(1);
+  expect([g.shot()?.cuts.length, model.asked]).toEqual([4, 1]);
+});
+
+it('a thumb set down on the black goes on being told of as the game begins', async () => {
+  const g = await start(), black = document.querySelector<HTMLElement>('.curtain')!, moved = vi.fn();
+  expect(black.hidden).toBe(false);
+  g.seconds(25);
+  expect(g.look()).toEqual(PLAYS);
+  expect(black.hidden).toBe(true);
+  window.addEventListener('touchmove', moved);
+  black.dispatchEvent(new Event('touchmove', { bubbles: true }));
+  window.removeEventListener('touchmove', moved);
+  expect(moved).toHaveBeenCalledOnce();
 });

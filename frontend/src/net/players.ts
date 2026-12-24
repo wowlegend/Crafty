@@ -2,6 +2,7 @@
 //
 // A trigger, a target or a spawn that reads one position belongs to one browser. Read these instead: alone they hold the
 // player at this browser, with friends they hold them all, whichever browser asks.
+import { here } from '../game/mobPrey.ts';
 import { playerPoint } from '../game/playerPoint.js';
 import { useGameStore } from '../store/useGameStore.jsx';
 import type { Point } from '../types/place.ts';
@@ -27,8 +28,6 @@ export interface Player extends Point {
   weapon?: string | null;
 }
 
-/** The id of the player at this browser: 0 for whoever leads the world. */
-let selfId = 0;
 const self: Player = { id: 0, self: true, x: 0, y: 0, z: 0, alive: true };
 let alone = [self];
 let all = alone;
@@ -38,7 +37,7 @@ export const leadWithNoBody = () => { all = alone = []; };
 function readSelf() {
   const s = useGameStore.getState();
   const p = playerPoint(s.gameCamera?.position ?? s.playerPosition);
-  self.id = selfId;
+  self.id = here.id;
   self.x = p.x;
   self.y = p.y;
   self.z = p.z;
@@ -79,7 +78,7 @@ export const anyPlayerWithin = (x: number, z: number, r: number) => nearestPlaye
 
 /** The session's friends, records it moves in place, and this browser's own id among them. */
 export function setFriends(friends: Player[], id: PlayerId = 0) {
-  selfId = id;
+  here.id = id;
   all = friends.length ? [...alone, ...friends] : alone;
   company.friends = friends.length;
 }

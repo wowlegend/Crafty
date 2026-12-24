@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest';
-import { flameStep, flameShown, relightHearth, RELIT_NOTICE } from './hearthFlame.js';
+import { flameStep, flameShown, relightHearth, FLAME_DRAIN, RELIT_NOTICE } from './hearthFlame.js';
 import { EVENTS, on } from '../game/eventBus.js';
 
+// THE HEARTH'S FLAME (W3-A H1): the pure drain, the quarters the store shows, and the relight.
 describe('flameStep', () => {
   it('two marchers on the brazier douse a full flame in 18 s, and never below 0', () => {
     let f = 1;
@@ -13,8 +14,10 @@ describe('flameStep', () => {
     expect(flameStep(0.01, 2, 10)).toBe(0);
   });
 
-  it('no marchers drain nothing', () => {
+  it('no marchers, or the bet switched off, drain nothing', () => {
     expect(flameStep(0.6, 0, 100)).toBe(0.6);
+    expect(flameStep(0.6, 5, 100, 0)).toBe(0.6);
+    expect(flameStep(1, 1, 6)).toBeCloseTo(1 - 6 * FLAME_DRAIN, 9);
   });
 });
 

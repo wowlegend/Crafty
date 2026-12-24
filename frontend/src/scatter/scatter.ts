@@ -4,6 +4,8 @@
 // All that is light or dust is quads in one draw (drops/light.ts), every piece an instance of one stone (Chips); nothing here has a body in
 // the physics world, and with nothing in the air it costs nothing.
 import * as THREE from 'three';
+import { raise, sinks, type Whose } from '../game/flashes.ts';
+import { mayLightHere } from '../net/gentle.ts';
 import type { DamageKind } from '../GameMethods.ts';
 import type { Point, Triple } from '../types/place.ts';
 import { FLAME as TONGUE, GLOW, HEART, Light, PUFF as LUMP, RING, STAR, TAIL, type Tint } from '../drops/light.ts';
@@ -11,7 +13,6 @@ import { Dust } from '../fight/dust.ts';
 import { makeLightRequest } from '../render/lightPool.tsx';
 import { Chips } from './chips.ts';
 import { stuffOf } from './stuff.ts';
-import { TAU, clamp01, roll, smoothstep } from '../utils/maths.ts';
 
 /** What something at (x, z) and height `y` would come down on: null inside something solid, or where no ground is known. */
 export type Floor = (x: number, z: number, y: number) => number | null;
@@ -26,10 +27,17 @@ export interface Fire { id: number; pos: Point; radius: number; expiresAt: numbe
 const SCORCH_S = 16, SCORCHES = 12, BLOTS = 9;
 
 const MOST = 640;
+/** A flash of a hit further off than this is a speck in the view, m. */
+const FAR_M = 25;
+const TAU = Math.PI * 2;
+const clamp = (v: number) => Math.min(1, Math.max(0, v));
+const smooth = (a: number, b: number, v: number) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
+const hash = (n: number) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
 const _c = new THREE.Color(), _r = new THREE.Vector3(), _u = new THREE.Vector3(), _f = new THREE.Vector3(), _eye = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _from = new THREE.Vector3(), _to = new THREE.Vector3(), _v = new THREE.Vector3(), _w = new THREE.Vector3(), _s = new THREE.Vector3(), _q = new THREE.Vector3();
 const FIRE = [1.3, 0.36, 0.05], SPRAY = [0.8, 0.92, 0.97], SMOKE = [0.2, 0.18, 0.17], JADE: Tint = [0.12, 1.25, 0.6], PALE_JADE: Tint = [0.9, 1.7, 1.3], SOOT: [number, number, number] = [0, 0, 0];
 const _hot: [number, number, number] = [0, 0, 0], _cold: [number, number, number] = [0, 0, 0];
 
+const JADE_LIGHT: Tint = [0.2, 1.35, 0.85];
 export class Scatter {
   readonly group = new THREE.Group();
   readonly light = new Light(1500);
@@ -70,8 +78,9 @@ export class Scatter {
     b.c[0] = c[0]; b.c[1] = c[1]; b.c[2] = c[2];
   }
 
-  /** A burst of `kind` in `colour`; `amount` 6 for a tick of a fuse, 25 for a hit, 100 and more for something great. `dir` leans it one way. */
-  burst(at: Point, colour: THREE.ColorRepresentation, amount = 25, kind: DamageKind = 'physical', dir: Point | Triple | null = null) {
+  /** A burst of `kind` in `colour`; `amount` 6 for a tick of a fuse, 25 for a hit, 100 and more for something great. `dir` leans it one way; a light
+   *  of nobody's own blow is a glint. */
+  burst(at: Point, colour: THREE.ColorRepresentation, amount = 25, kind: DamageKind = 'physical', dir: Point | Triple | null = null, whose: Whose = 'blow') {
     const R = this.random, big = Math.min(2.4, 0.55 + Math.sqrt(amount) * 0.09), { x, y, z } = at;
     _c.set(colour);
     const most = Math.max(_c.r, _c.g, _c.b, 0.05), c: Tint = [_c.r / most * 1.25, _c.g / most * 1.25, _c.b / most * 1.25];
@@ -84,8 +93,10 @@ export class Scatter {
       }
     };
     const some = (share: number, most: number) => Math.ceil(Math.min(most, amount * share) * this.much);
-    const flash = (size: number, life: number, k: number) => this.bit(FLASH, x, y, z, 0, 0, 0, life, size, 0, 0, c, k);
-    const lit = (k: number) => { this.lamp.color.setRGB(c[0], c[1], c[2]); this.lamp.anchor?.position.set(x, y + 0.2, z); this.lamp.intensity = Math.max(this.lamp.intensity, k * Math.min(9, 1 + amount * 0.09)); };
+    const may = () => mayLightHere(whose, at, big);
+    // Of a quick chain of hits the first flashes, and the rest throw their sparks.
+    const flash = (size: number, life: number, k: number) => { if (Math.hypot(x - _eye.x, y - _eye.y, z - _eye.z) > FAR_M || may()) this.bit(FLASH, x, y, z, 0, 0, 0, life, size, 0, 0, c, k); };
+    const lit = (k: number) => { if (raise(this.lamp, k * Math.min(9, 1 + amount * 0.09), may)) { this.lamp.color.setRGB(c[0], c[1], c[2]); this.lamp.anchor?.position.set(x, y + 0.2, z); } };
     switch (kind) {
       case 'fireball':
         throwOut(STREAK, some(0.45, 60), 4.8 * big, 4.8, 0.46, 0.015, 1.5, 10);
@@ -212,6 +223,10 @@ export class Scatter {
   tether(from: Point, to: Point, done: number) { Object.assign(this.held, { on: true, from, to, done }); }
   private readonly held = { on: false, from: { x: 0, y: 0, z: 0 } as Point, to: { x: 0, y: 0, z: 0 } as Point, done: 0 };
 
+  /** One that can be bound now lies or stands at `at`, `wide` metres round: a ring of the binding's light breathes on the ground about it. */
+  bindable(at: Point, wide: number) { Object.assign(this.ready, { on: true, wide }); Object.assign(this.ready.at, { x: at.x, y: at.y, z: at.z }); }
+  private readonly ready = { on: false, wide: 1, at: { x: 0, y: 0, z: 0 } as Point };
+
   /** A creature joins the player: light winds up round it. */
   joined(at: Point, colour: THREE.ColorRepresentation) {
     this.burst({ x: at.x, y: at.y + 0.5, z: at.z }, colour, 30, 'arcane');
@@ -233,16 +248,16 @@ export class Scatter {
   step(dt: number, { camera, day, out }: Sight) {
     this.chips.step(dt, camera);
     this.clouds.step(dt);
-    this.lamp.intensity = this.lamp.intensity < 0.05 ? 0 : this.lamp.intensity * Math.exp(-dt * (7 + day * 9)); // by day it is over in a blink
+    sinks(this.lamp, Math.exp(-dt * (7 + day * 9))); // by day it is over in a blink
     const { light, bits } = this;
     light.clear();
     this.time += dt;
-    if (this.live || this.scorched.length || this.held.on) {
+    if (this.live || this.scorched.length || this.held.on || this.ready.on) {
       camera.updateWorldMatrix(true, false);
       camera.matrixWorld.extractBasis(_r, _u, _f);
       _eye.setFromMatrixPosition(camera.matrixWorld);
     }
-    const glow = 0.45 + 0.55 * clamp01(day * 1.1), lit = Math.max(0.08, day * (0.5 + 0.42 * day));
+    const glow = 0.45 + 0.55 * clamp(day * 1.1), lit = Math.max(0.08, day * (0.5 + 0.42 * day));
     for (let i = this.scorched.length - 1; i >= 0; i--) {
       const s = this.scorched[i];
       if (!s.alight && (s.age += dt) > SCORCH_S) { this.scorched.splice(i, 1); continue; }
@@ -251,6 +266,13 @@ export class Scatter {
       for (const b of s.blots) light.put(LUMP, b.x, b.y, b.z, _a.set(b.ax, b.ay, b.az), _b.set(b.bx, b.by, b.bz), SOOT, k, 1);
     }
     if (this.held.on) this.strands(glow);
+    if (this.ready.on) {
+      const { at, wide } = this.ready, beat = this.time * 1.1 % 1, k = 0.9 + 0.25 * Math.sin(this.time * 5);
+      light.put(RING, at.x, at.y + 0.08, at.z, _a.set(wide, 0, 0), _b.set(0, 0, wide), JADE_LIGHT, k, 0.6);
+      const out = wide * (1.5 - beat * 0.5);
+      light.put(RING, at.x, at.y + 0.08, at.z, _a.set(out, 0, 0), _b.set(0, 0, out), JADE_LIGHT, k * beat * (1 - beat) * 2.4, 0.4);
+      this.ready.on = false;
+    }
     for (let i = this.n - 1; i >= 0; i--) {
       const b = bits[i];
       b.age += dt;
@@ -261,7 +283,7 @@ export class Scatter {
       b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
       const { x, y, z } = b, d = Math.hypot(x - _eye.x, y - _eye.y, z - _eye.z);
       // Nothing flies in the player's own face, and what is far off is never thinner than the eye can hold.
-      const clear = out < 0.5 ? smoothstep(0.7, 1.8, d) : smoothstep(0.4, 1.2, d), far = Math.max(1, d / 8);
+      const clear = out < 0.5 ? smooth(0.7, 1.8, d) : smooth(0.4, 1.2, d), far = Math.max(1, d / 8);
       if (clear <= 0.01) continue;
       const k = clear * glow;
       switch (b.kind) {
@@ -276,7 +298,7 @@ export class Scatter {
         }
         case EMBER: {
           b.x += Math.sin(b.age * 5 + b.seed * 7) * dt * 0.5; b.z += Math.cos(b.age * 4.1 + b.seed * 5) * dt * 0.5;
-          const flick = 0.65 + 0.35 * Math.sin(b.age * 23 + b.seed * 9), a = k * flick * smoothstep(0, 0.08, t) * (1 - t) ** 0.8;
+          const flick = 0.65 + 0.35 * Math.sin(b.age * 23 + b.seed * 9), a = k * flick * smooth(0, 0.08, t) * (1 - t) ** 0.8;
           for (let j = 0; j < 3; j++) { _hot[j] = b.c[j] * 1.3 + 0.55 * (1 - t); _cold[j] = b.c[j] * (1 - t * 0.3 * j); }
           this.facing(GLOW, x, y, z, b.size * 3.4 * far, _cold, a * 0.55, 0.12);
           this.facing(HEART, x, y, z, b.size * 1.4 * far * (1 - t * 0.5), _hot, a * 1.7, 0.8);
@@ -293,14 +315,14 @@ export class Scatter {
           break;
         }
         case ARC: {
-          // It is somewhere else every fortieth of a second.
-          const n = Math.floor(b.age / 0.026) + b.seed * 40, a = k * (1 - t) ** 0.5 * (0.6 + 0.6 * roll(n));
+          // It is somewhere else every fortieth of a second, and as bright: it fades and does not flicker.
+          const n = Math.floor(b.age / 0.026) + b.seed * 40, a = k * 0.9 * (1 - t) ** 0.5;
           for (let j = 0; j < 3; j++) _hot[j] = b.c[j] * 0.8 + 1;
           const v = Math.hypot(b.vx, b.vy, b.vz) || 1, far0 = b.size * 0.4;
           _from.set(x - (b.vx / v) * far0, y - (b.vy / v) * far0, z - (b.vz / v) * far0);
           for (let s = 0; s < 4; s++) {
             const g = far0 + b.size * 0.32, w = b.size * 0.26;
-            _to.set(_from.x + (b.vx / v) * g * 0.8 + (roll(n + s * 3) - 0.5) * w * 2, _from.y + (b.vy / v) * g * 0.8 + (roll(n + s * 3 + 1) - 0.5) * w * 2, _from.z + (b.vz / v) * g * 0.8 + (roll(n + s * 3 + 2) - 0.5) * w * 2);
+            _to.set(_from.x + (b.vx / v) * g * 0.8 + (hash(n + s * 3) - 0.5) * w * 2, _from.y + (b.vy / v) * g * 0.8 + (hash(n + s * 3 + 1) - 0.5) * w * 2, _from.z + (b.vz / v) * g * 0.8 + (hash(n + s * 3 + 2) - 0.5) * w * 2);
             this.thread(0.055 * far * (1 - s * 0.18), 0.8, b.c, b.c, a * 0.5, a * 0.4, 0);
             this.thread(0.016 * far * (1 - s * 0.18), 0.8, _hot, _hot, a * 1.5, a * 1.3, 0.5);
             _from.copy(_to);
@@ -310,7 +332,7 @@ export class Scatter {
         case MOTE: {
           // It winds upward round where it began.
           const w = 2.6 * dt, vx = b.vx; b.vx += -b.vz * w; b.vz += vx * w;
-          const wink = Math.max(0, Math.sin(b.age * 9 + b.seed * 9)) ** 4, a = k * smoothstep(0, 0.1, t) * (1 - t) ** 0.7;
+          const wink = Math.max(0, Math.sin(b.age * 9 + b.seed * 9)) ** 4, a = k * smooth(0, 0.1, t) * (1 - t) ** 0.7;
           for (let j = 0; j < 3; j++) _hot[j] = b.c[j] * 1.1 + 0.75;
           this.facing(GLOW, x, y, z, b.size * 4 * far, b.c, a * 0.5);
           this.facing(HEART, x, y, z, b.size * 1.35 * far, _hot, a * 1.1, 0.6);

@@ -2,6 +2,7 @@ import { MeshBasicNodeMaterial, MeshStandardNodeMaterial, MeshToonNodeMaterial, 
 import { materialReference, vec3, vec4, float, pow, dot, clamp, mix, step, normalize, normalView, positionViewDirection, lightTargetDirection, diffuseColor, min } from 'three/tsl';
 import * as THREE from 'three';
 import { gone } from './seeThroughNode.ts';
+import { BodyLight } from './bodyLight.ts';
 import type { Float, Vec3 } from '../types/nodes.ts';
 import { getToonGradient, REAL_RIM, rimUniforms, type RimUniforms } from './characterStyle.ts';
 
@@ -54,6 +55,8 @@ export class MobRealNodeMaterial extends MeshStandardNodeMaterial {
   override setupDiffuseColor(builder: NodeBuilder) { this.opens().discard(); super.setupDiffuseColor(builder); }
   opens() { return gone(BODY); }
 
+  override setupLightingModel() { return new BodyLight(); }
+
   /** The sky it mirrors is the scene's own sky light (render/skyLightNode.ts). */
   override setupEnvironment() { return null; }
 
@@ -71,11 +74,17 @@ export class GreatBodyNodeMaterial extends MobRealNodeMaterial {
 }
 /** The body the player wears: the hero's, a beast's, a dragon's. */
 export class OwnBodyNodeMaterial extends MobRealNodeMaterial {
+  override name = 'hero'; // whom the player waits for: its program is asked for before the houses' (scripts/assets/first-programs.mjs)
   override customProgramCacheKey() { return `${super.customProgramCacheKey()}|own`; }
   override opens() { return gone({ own: true }); }
 }
 /** What glows on a body of a common size: eyes, embers. */
 export class BodyGlowNodeMaterial extends MeshBasicNodeMaterial {
+  override customProgramCacheKey() { return `${super.customProgramCacheKey()}|body`; }
+  override setupDiffuseColor(builder: NodeBuilder) { gone(BODY).discard(); super.setupDiffuseColor(builder); }
+}
+/** What a rank wears on such a body (RankWear.tsx): a crown, a banner on its pole. */
+export class BodyWearNodeMaterial extends MeshStandardNodeMaterial {
   override customProgramCacheKey() { return `${super.customProgramCacheKey()}|body`; }
   override setupDiffuseColor(builder: NodeBuilder) { gone(BODY).discard(); super.setupDiffuseColor(builder); }
 }

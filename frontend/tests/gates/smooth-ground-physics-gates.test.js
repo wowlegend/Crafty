@@ -10,6 +10,7 @@ import { placeAtHit } from '../../src/world/placeAtHit.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { createGroundIndex } from '../../src/world/groundIndex.js';
 import { seedClimate } from '../../src/world/climate.js';
+import { caveTook, homeCaves } from '../../src/world/caves/where.ts';
 
 // MINING, PLACING AND MOB FLOORS ON SMOOTH GROUND (World W2 U4; brief docs/superpowers/plans/2026-12-13-world-w2-smooth-land-brief.md).
 // The terrain worker builds a chunk with smooth land on; its mesh becomes a Rapier trimesh as Terrain.jsx makes it, and
@@ -139,6 +140,16 @@ describe('a click on smooth ground', () => {
     expect(smoothHitCell(low, n, 1, edits([T, 0])).y, 'a mined top is air to build in').toBe(T);
     expect(smoothHitCell(low, n, 1, edits([T + 1, 14])).y, 'not up into a block the player placed').toBe(T);
   });
+
+  it("a block set on the floor of a cave's way in stands on it, though no edit says that the cave took the top away", () => {
+    const { mouth } = homeCaves(noise2D)[0], cut = [];
+    for (let x = Math.floor(mouth.x) - 14; x < mouth.x + 14; x++) for (let z = Math.floor(mouth.z) - 14; z < mouth.z + 14; z++) {
+      const T = topOf(x, z);
+      if (caveTook(noise2D, x, T, z) && !caveTook(noise2D, x, T - 1, z)) cut.push({ x, y: T, z });
+    }
+    expect(cut.length, 'SETUP: the way in is nowhere one block deep').toBeGreaterThan(3);
+    for (const c of cut) expect(smoothHitCell({ x: c.x + 0.5, y: c.y + 0.2, z: c.z + 0.5 }, { x: 0.1, y: 0.99, z: 0 }, 1, new Map())).toEqual(c);
+  });
 });
 
 /** The highest smooth surface over world (x, z), from the chunk's own triangles. */
@@ -190,29 +201,22 @@ describe('on cube ground the hit rules are the cubes\' own', () => {
 });
 
 describe('a mob on smooth ground', () => {
-  it('stands on the ground in the open and under a canopy, not on the canopy', () => {
+  it('stands on the ground between the trunks, with no leaves to stand on', () => {
     const index = createGroundIndex();
     index.setChunk(CX, CZ, mesh);
-    const { topAt: top, floorAt: floor } = index;
-    let open = 0, canopy = 0;
+    let open = 0;
     const wrong = [];
     for (let z = 2; z < CHUNK_SIZE - 2; z++) {
       for (let x = 2; x < CHUNK_SIZE - 2; x++) {
-        const wx = CX * CHUNK_SIZE + x, wz = CZ * CHUNK_SIZE + z;
-        const g = groundAt(wx + 0.1, wz + 0.1);
-        const t = top(wx, wz);
-        // A canopy is a top and a bottom face with room under it; a lone face over the ground is a bush the mob is in.
-        const over = facesAbove(wx, wz, g + 1.5);
-        const under = over.length >= 2 && over.length % 2 === 0;
-        if (Math.abs(t - g) < 1e-3) open++;
-        else if (under) canopy++;
-        else continue;
-        const f = floor(wx, wz, g + 0.05);
-        if (!(Math.abs(f - g) < 1e-3)) wrong.push(`${wx},${wz}: floor ${f}, ground ${g.toFixed(3)}${under ? ' (canopy)' : ''}`);
+        const wx = CX * CHUNK_SIZE + x, wz = CZ * CHUNK_SIZE + z, g = groundAt(wx + 0.1, wz + 0.1);
+        if (Math.abs(index.topAt(wx, wz) - g) < 1e-3) open++;
+        else if (facesAbove(wx, wz, g + 1.5).length > 1) wrong.push(`${wx},${wz}: something hangs over it`);
+        else continue; // a trunk or a boulder
+        const f = index.floorAt(wx, wz, g + 0.05);
+        if (!(Math.abs(f - g) < 1e-3)) wrong.push(`${wx},${wz}: floor ${f}, ground ${g.toFixed(3)}`);
       }
     }
-    expect(open, 'SETUP: open columns').toBeGreaterThan(80);
-    expect(canopy, 'SETUP: columns under a canopy').toBeGreaterThan(3);
+    expect(open, 'SETUP: open columns').toBeGreaterThan(100);
     expect(wrong).toEqual([]);
   });
 });

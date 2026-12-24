@@ -7,6 +7,7 @@ import type { Camera, Group } from 'three';
 import { dragonFoe } from '../fight/dragonFoe.ts';
 import { bossCombat, resetBossCombat } from '../game/bossCombat.ts';
 import { bossTierStats } from '../game/bossTier.ts';
+import { mayLight } from '../game/flashes.ts';
 import { isWorldFrozen, worldDelta, worldNow } from '../game/worldClock.ts';
 import { whileAway } from '../net/heartbeat.ts';
 import { dragonEdge } from '../render/characterStyle.ts';
@@ -25,6 +26,7 @@ import { HOLD_RAMP, stepHeld } from './held.ts';
 import { Lava, stepLava } from './Lava.tsx';
 import { dragonModel, loadDragonModel } from './model.ts';
 import { HEAD_REST_GLOW, stepBreath, stepGlow } from './mouth.ts';
+import { readDragon } from './readings.ts';
 import { makeSelf, STAGGER_PITCH, type Frame, type Self } from './self.ts';
 import { clearShots, Fireballs, stepFireballs, stepRain } from './shots.tsx';
 
@@ -90,7 +92,7 @@ export const Dragon = React.memo(({ bossActive, dying = false, bossPositionRef, 
 
   const lastHealth = useRef(bossHealth);
   useEffect(() => {
-    if (bossHealth < lastHealth.current) d.flash = FLASH_S;
+    if (bossHealth < lastHealth.current && mayLight('glint')) d.flash = FLASH_S;
     lastHealth.current = bossHealth;
   }, [bossHealth, d]);
 
@@ -100,6 +102,7 @@ export const Dragon = React.memo(({ bossActive, dying = false, bossPositionRef, 
     bossCombat.nextAt = worldNow() + ENTERS_MS;
     return () => { resetBossCombat(bossCombat); };
   }, []);
+  useEffect(() => readDragon(d), [d]);
 
   const away = useRef<(dt: number) => void>(() => {});
   away.current = (dt) => {

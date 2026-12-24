@@ -7,6 +7,7 @@ import type { DragonEvent, DragonMove } from '../game/dragonMoves.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import type { Triple } from '../types/place.ts';
 import { showMark } from './GroundMarks.tsx';
+import { hurts } from './hurts.ts';
 import { pourLava } from './Lava.tsx';
 import { decalFor } from './marks.ts';
 import type { Frame, Self } from './self.ts';
@@ -22,7 +23,7 @@ const STRIKE_SOURCE: Partial<Record<DragonMove, string>> = { bite: 'Shadow Drago
 export function tellDeeds(d: Self, f: Frame) {
   const { x, y, z, yaw } = d.place, at: Triple = [x, y, z], s = useGameStore.getState();
   const felt = Math.hypot(f.camera.position.x - x, f.camera.position.z - z) < FELT_M;
-  const shake = (weight: number) => { if (felt) s.triggerCameraShake(weight); };
+  const shake = (weight: number) => { if (felt) s.triggerCameraShake?.(weight); };
   const slam = (rate: number) => s.playSpatialSound?.('slam', at, rate, DRAGON_HEARD_M);
   for (const ev of f.did.events) {
     const voice = dragonVoice(ev);
@@ -62,6 +63,6 @@ function strike(d: Self, ev: Extract<DragonEvent, { type: 'strike' }>, at: Tripl
   const s = useGameStore.getState();
   // The wind of its takeoff and of its rage throws and does not hurt; a blow of 0 handed on would take 1, the least any does.
   fightHurts.stood = false;
-  if (ev.damage > 0) s.damagePlayer(ev.damage, STRIKE_SOURCE[ev.move], at, ev.move === 'breath' ? `breath ${d.lick = 1 - d.lick}` : undefined);
+  if (ev.damage > 0) s.damagePlayer?.(hurts(ev.damage), STRIKE_SOURCE[ev.move], at, ev.move === 'breath' ? `breath ${d.lick = 1 - d.lick}` : undefined);
   if (ev.knockback && !fightHurts.stood) s.playerRigidBodyRef?.current?.applyImpulse(ev.knockback, true);
 }

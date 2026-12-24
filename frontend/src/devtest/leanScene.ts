@@ -14,6 +14,7 @@ interface Drawer {
   shadowMap?: { autoUpdate?: boolean };
   userData?: { blind?: boolean; seeAgain?(): void };
   render(scene: Object3D, camera: Camera): unknown;
+  getRenderTarget?(): unknown;
 }
 
 /** The scenery a rules spec never reads, by name (render/trees/treePainter.ts, CoverProps.tsx, GroundCover.tsx, LandmarkModels.tsx, world/FarLand.tsx, FarTreesView.tsx). */
@@ -40,15 +41,17 @@ export function applyLean(scene: Object3D | null | undefined, renderer: Drawer |
  * Draw nothing: `renderer.render` keeps only what three's own render does to `scene` before it draws, every world matrix (a camera's update sets its
  * inverse), so a system that reads a matrix after the frame reads the value it would have, and no draw call is made. What the game asks the renderer to
  * draw is the last pass of its chain (render/nodePostFx.tsx), which would draw the scene on its way. For a spec that reads no pixel and no draw: the
- * frame loop, the store, Rapier and every useFrame still run. Returns whether it took effect (once per renderer).
+ * frame loop, the store, Rapier and every useFrame still run. Returns whether it took effect (once per renderer). `aside`: what is drawn once and kept, into a
+ * picture of its own (the clouds, the far trees), is drawn all the same: a film that sees again later would show it empty.
  */
-export function blindRender(renderer: Drawer | null | undefined, scene: Object3D, camera: () => Camera) {
+export function blindRender(renderer: Drawer | null | undefined, scene: Object3D, camera: () => Camera, { aside = false } = {}) {
   if (!renderer || renderer.userData?.blind) return false;
   const kept = renderer.userData = renderer.userData || {};
   kept.blind = true;
   const drawn = renderer.render;
   kept.seeAgain = () => { renderer.render = drawn; kept.blind = false; };
-  renderer.render = function blindFrame() {
+  renderer.render = function blindFrame(...what: unknown[]) {
+    if (aside && what[0] !== scene && renderer.getRenderTarget?.()) { drawn.apply(renderer, what as Parameters<typeof drawn>); return; }
     if (scene.matrixWorldAutoUpdate) scene.updateMatrixWorld();
     const eye = camera();
     if (eye.parent === null && eye.matrixWorldAutoUpdate) eye.updateMatrixWorld();

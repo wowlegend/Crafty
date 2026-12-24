@@ -41,7 +41,7 @@ export class Goods {
     });
     if (!from) return;
     const m = (from as THREE.MeshStandardMaterial).clone();
-    Object.assign(m, { envMap: heldSky().texture, emissiveIntensity: 1.1, name: 'drops' });
+    Object.assign(m, { envMap: heldSky(), emissiveIntensity: 1.1, name: 'drops' });
     this.material = installValueFloor(m, 0.3);
   }
 

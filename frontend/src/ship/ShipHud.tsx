@@ -4,12 +4,13 @@ import { useEffect, useState } from 'react';
 import { useGameStore } from '../store/useGameStore';
 import { useT } from '../i18n/i18n.js';
 import { isTouchDevice } from '../input/touchDevice.js';
+import { keyName, usePad } from '../input/pad.ts';
 
 const TAUGHT = 'crafty_helm_taught', TIMES = 3, SHOW_MS = 16000;
 const taught = () => { try { return Number(localStorage.getItem(TAUGHT)) || 0; } catch { return 0; } };
 
 export function ShipHud() {
-  const t = useT();
+  const t = useT(), pad = usePad();
   const state = useGameStore((s: { shipState?: string | null }) => s.shipState) as string | null;
   const [teach, setTeach] = useState(false);
   useEffect(() => {
@@ -21,5 +22,7 @@ export function ShipHud() {
     const id = setTimeout(() => setTeach(false), SHOW_MS);
     return () => clearTimeout(id);
   }, [state]);
-  return teach ? <div data-testid="ship-keys" role="status" className="travel-hint ship-keys halo">{t(isTouchDevice() ? 'ship.keys.touch' : 'ship.keys')}</div> : null;
+  if (!teach) return null;
+  const keys = pad ? t('ship.keys.pad', { gust: keyName('Shift'), leap: keyName('Space'), fire: keyName('LMB') }) : t(isTouchDevice() ? 'ship.keys.touch' : 'ship.keys');
+  return <div data-testid="ship-keys" role="status" className="travel-hint ship-keys halo">{keys}</div>;
 }

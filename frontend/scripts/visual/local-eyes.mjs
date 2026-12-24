@@ -244,6 +244,10 @@ async function main() {
       await setCycle(page, s.cycle);
       await turn();
       for (const m of s.mobs ?? []) await page.evaluate((o) => window.__craftyLookbook.stage(o), m);
+      if (s.mobs) { // each comes up out of the ground once its model is here (src/render/MobModel.tsx)
+        await page.waitForFunction(() => { let here = true; window.__craftyLookbook.three().scene.traverse((o) => { if (o.name === 'mob' && o.userData.entity.unmade) here = false; }); return here; }, null, { timeout: 60000 });
+        await page.waitForTimeout(700);
+      }
       if (s.hazard) await page.evaluate((h) => window.__craftyLookbook.hazard(h), s.hazard);
       await frames(page, s.mobs || s.hazard ? 6 : 2);
       if (process.argv.includes('--hud')) await page.screenshot({ path: join(out, `${s.name}.png`), timeout: 60000 });

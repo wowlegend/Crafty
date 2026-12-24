@@ -14,7 +14,7 @@ BACK, BACK2, SKY, NIGHT, BREAST, SHADE, FACE = '#3D63C9', '#6C95EE', '#A9CBFF', 
 COPPER, COPPER2, DARK = '#FF9C63', '#FFC49A', '#A8502A'
 BEAK, BEAK2, MASK = '#FFB52E', '#FFE08A', '#3A3C7C'
 CLOUD, STORM = '#FFFFFF', '#7484DC'
-SPARK, WARM = '#FFC41C', '#FFEB90'
+SPARK = '#FFC41C'
 IRIS, IRIS2 = '#FFD02E', '#E8741A'
 MATTER = {BACK: 'plume', BACK2: 'plume', SKY: 'plume', SHADE: 'plume', NIGHT: 'hair', BREAST: 'plume', COPPER: 'copper', COPPER2: 'copper', DARK: 'copper', BEAK: 'horn', BEAK2: 'horn', CLOUD: 'cloud', STORM: 'cloud', MASK: 'down', FACE: 'down', '*': 'smooth'}
 FINE = {'head': .6}
@@ -202,7 +202,6 @@ def moves(r, tip):
     pitch = lambda d: np.degrees(np.arctan2(d[2], d[1]))  # noqa: E731  from straight up, toward +Z
     line = [*NECK, r.at('head')]
     REST = [pitch(b - a) for a, b in zip(line, line[1:])]
-    BEAK_REST = 90 + np.degrees(np.arctan2(.085, 1.13))
 
     def body(y=0.0, x=0.0, zz=0.0, nod=0.0, chest=0.0):
         p = Pose(r)

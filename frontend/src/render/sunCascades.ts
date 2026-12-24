@@ -82,7 +82,6 @@ export function cascadeWidth(near: number, far: number, fovDeg = CASCADE_FOV_DEG
 }
 
 /**
- * @internal Read by the cascade tests to hold each tier's sharpness; the game needs only the splits.
  * PURE. Texels a metre in each cascade of a tier, nearest first, for a map `mapSize` texels wide.
  */
 export function cascadeTexelsPerMetre(splits: readonly number[], mapSize: number, cameraNear = 0.1) {

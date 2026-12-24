@@ -61,16 +61,16 @@ describe('every kind fights', () => {
     expect(Math.min(...waits)).toBeGreaterThanOrEqual(0.25);
   });
 
-  it('a player who walks backward in the fighting stance is still caught, by every one that hunts', () => {
-    const got = pursuers().map((type) => {
+  it('a player who walks backward in the fighting stance is still caught, by every one that hunts and from however far off', () => {
+    const got = pursuers().flatMap((type) => [4.4, 5.2, 7].map((gap) => {
       const at = { x: 0, y: EYE, z: 0 };
-      const m = mob(type, 7, 0);
+      const m = mob(type, gap, 0);
       const blows = fight([m], { seconds: 14, at, player: () => {
         const d = off(m, at) || 1; at.x -= ((m.position.x - at.x) / d) * STANCE_CAPS.retreat * DT; at.z -= ((m.position.z - at.z) / d) * STANCE_CAPS.retreat * DT;
       } });
-      return [type, blows.some((b) => b.damage > 0)];
-    });
-    expect(got.length).toBeGreaterThan(5);
+      return [`${type} from ${gap} m`, blows.some((b) => b.damage > 0)];
+    }));
+    expect(got.length).toBeGreaterThan(15);
     expect(got.filter(([, hit]) => !hit)).toEqual([]);
   });
 });
@@ -197,6 +197,14 @@ describe('what each one is', () => {
     expect(slam?.warnMs).toBeGreaterThan(800);
     expect(slam.r).toBeGreaterThan(3);
     expect(KINDS.moss_brute.moves.slam.rest).toBeGreaterThan(800);
+  });
+
+  it.each(['moss_brute', 'oreheart'])('a %s back from its charge slams the ground: what tires a move tires no other', (type) => {
+    const m = mob(type, 8, 0, { id: 3 });
+    const began = {};
+    fight([m], { seconds: 12, each: (t) => { if (m.actPhase === 'windup') began[m.act] ??= t; } });
+    expect(began.charge, 'SETUP: it charged').toBeLessThan(1);
+    expect(began.slam - began.charge).toBeLessThan(KINDS[type].moves.charge.again / 1000);
   });
 
   it('an ember husk throws fire from where a sword does not reach', () => {

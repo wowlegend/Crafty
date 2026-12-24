@@ -114,7 +114,7 @@ export class Scars {
       if (!mesh.visible) continue;
       mesh.geometry.setDrawRange(0, Infinity);
       mesh.material.opacity = Math.min(1, s.age * 24, (LASTS - s.age) / GOES);
-      mesh.material.emissiveIntensity = s.hot * 6 * Math.exp(-s.age * 1.1) * (0.86 + 0.14 * Math.sin(s.age * 27));
+      mesh.material.emissiveIntensity = s.hot * 6 * Math.exp(-s.age * 1.1) * (0.86 + 0.14 * Math.sin(s.age * 15));
     }
   }
 }

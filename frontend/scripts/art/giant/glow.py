@@ -6,7 +6,7 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage as ndi
 
-from kit import D, Part, cells, lin, mix, noise, patch, ramp, srgb, step, unit
+from kit import Part, cells, lin, mix, noise, patch, ramp, srgb, step, unit
 from crab import EYE_R
 
 GEM = [(0.0, '#063b4c'), (0.35, '#0f8a97'), (0.65, '#3fd2cb'), (0.9, '#b5fbf0'), (1.0, '#ffffff')]

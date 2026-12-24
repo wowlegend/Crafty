@@ -10,7 +10,7 @@ py=${BPY_PYTHON:-python3}
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 bad=0
-for kind in lodge forge stall watchtower cabin house farmhouse hearth plaza terrace props chest; do
+for kind in lodge forge stall watchtower cabin house hearth plaza terrace props chest; do
   name="building-$kind"
   "$py" -I "$here/build-building.py" "$kind" "$tmp/$name.glb" >/dev/null 2>&1 || { echo "FAILED to build $kind"; bad=1; continue; }
   if cmp -s "$tmp/$name.glb" "$models/$name.glb"; then echo "ok $name"; else echo "DIFFERS $name"; bad=1; fi

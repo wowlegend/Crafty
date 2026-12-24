@@ -27,6 +27,12 @@ vi.mock('../../net/role.ts', () => {
   return { leadsWorld: () => net.leads, onAct: (name: string, fn: () => void) => { does[name] = fn; }, act: (name: string, args: unknown) => { does[name](args, net.at); return true; } };
 });
 vi.mock('../../net/players.ts', () => ({ me: () => net.at, players: () => [net.at], anyPlayerWithin: (x: number, z: number, r: number) => Math.hypot(net.at.x - x, net.at.z - z) <= r }));
+/** How often the land has been looked over for a mile about: some ms each, longer than a frame has to spare on a phone. */
+const far = vi.hoisted(() => ({ looks: 0 }));
+vi.mock('./statues.ts', async (load) => {
+  const real = await load<typeof import('./statues.ts')>();
+  return { ...real, statuesNear: (...a: Parameters<typeof real.statuesNear>) => { if (a[1] > 1000) far.looks++; return real.statuesNear(...a); } };
+});
 
 const owls = () => statuesNear({ x: 0, z: 0 }, 1500, ['owl']);
 let mobs: any[] = [];
@@ -57,6 +63,13 @@ it('sleeps by day, and by night leads a player to a rune in three runs', () => {
   expect(secrets.use()).toBe(true);
   expect([secrets.found(owl.key), state.runeBook.owed, secrets.offer()]).toEqual([OPEN, ['spell'], null]);
   expect(said.filter((k) => k === 'secret.owl.rune')).toHaveLength(1);
+});
+
+it('an owl that comes in sight holds up no frame, and has its mouse a few turns later', async () => {
+  const [owl] = owls();
+  expect(secrets.owl.seen(owl), 'thirty milliseconds of trees are not grown while it is drawn').toBe(null);
+  for (let i = 0; i < 20; i++) await Promise.resolve();
+  expect(secrets.owl.seen(owl)).toMatchObject(hidesOf(owl)[0]);
 });
 
 it('gives a rune once in a world, and coins at every owl after', () => {
@@ -122,6 +135,19 @@ it('has the king over the Sunken Bell ask his riddles too, but not of a player i
   expect(secrets.found(king.key)).toBe(1);
 });
 
+it('a friend who answers the king takes nobody\'s eyes or card in the halls under him, and all are paid', () => {
+  const at = toWorld(sitesHere().bell as BuiltSite, FALLEN_KING.x, FALLEN_KING.z), [king] = statuesNear(at, 1, ['king']), fighting = { id: 'mission.bell.card.warden', at: 1 } as never;
+  for (const under of [0, 24]) {
+    useGameStore.setState({ missionCard: fighting, missionShot: null });
+    state.missions = { secrets: { [king.key]: 2 } }; secrets.reset(); said.length = 0;
+    stand(fromStatue(king, { x: 1, z: 6 })); net.at.y -= under;
+    state.missions = { secrets: { [king.key]: OPEN } }; secrets.changed();
+    const shot = useGameStore.getState().missionShot;
+    run(8000);
+    expect([!!shot, useGameStore.getState().missionCard === fighting, said], `${under} m under him`).toEqual([!under, !!under, ['secret.king.rune', 'notice.rune']]);
+  }
+});
+
 it('breathes a wind that carries a kite past every dream in one flight', () => {
   const [head] = statuesNear({ x: 0, z: 0 }, 900, ['head']), air = fromStatue(head, AIR);
   const p = { x: air.x, y: head.y + 2, z: air.z }, g = openGlide(0, 0, 0, 0), v = { x: 0, y: 0, z: 0 }, left = new Set([0, 1, 2, 3, 4]);
@@ -168,6 +194,12 @@ it('tells a story that begins with Old Pike, turns at the owl and ends with him'
   stand({ x: 0, z: 0 }); const had = state.coins;
   expect(secrets.tales.talk('guide')).toBe(true);
   expect([state.spineCard.mode, state.coins > had, secrets.tales.leads(), secrets.tales.talk('guide')]).toEqual(['done', true, null, false]);
+});
+
+it('looks the land over once for a story that waits to be heard, and not at every tick', () => {
+  state.missions = { bell: { done: true } };
+  stand({ x: 0, z: 0 }); far.looks = 0; run(10000);
+  expect([said, far.looks]).toEqual([['tale.guide.heard'], 1]);
 });
 
 it('bows to the knight, meets his guard, opens it, and is paid once for beating him', () => {

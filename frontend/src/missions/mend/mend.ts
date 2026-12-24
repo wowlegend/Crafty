@@ -112,11 +112,11 @@ export function makeMend({ getState, setState, now, mobs, remove }: MissionDeps<
       const { x, z } = world(p, -1.5, 0, 9), to = world(p, 1, 0, 0);
       return { x, y: ground(x, z) + 1.2, z, yaw: Math.atan2(x - to.x, z - to.z) };
     },
-    /** Four times a second. */
+    /** Four times a second, on a page nobody looks at too while friends are in: what is worth seeing waits for them to look again. */
     tick() {
       const all = places();
       for (const at of all) {
-        if (!done(at.id) || record()[at.id] === true || !by(at, SEE_M) || getState().missionShot || blockingSurfaceUp(getState()) || getState().isAlive === false) { if (!getState().missionShot) delete ready[at.id]; continue; }
+        if (!done(at.id) || record()[at.id] === true || !by(at, SEE_M) || me().away || getState().missionShot || blockingSurfaceUp(getState()) || getState().isAlive === false) { if (!getState().missionShot) delete ready[at.id]; continue; }
         // A breath after whatever came before: the treasure, or the walk up to it.
         ready[at.id] ??= now();
         if (now() - ready[at.id] < 700) continue;

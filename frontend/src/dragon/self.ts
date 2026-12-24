@@ -46,6 +46,8 @@ export function makeSelf(at: RefObject<Triple | null>) {
     pools: drawn<Pool, Glow>(),
     /** What the next of them is called: random names met in React's keys. */
     next: 0,
+    /** The last bursts, for a spec to read. */
+    bursts: { count: 0, log: [] as { x: number; z: number; hit: boolean; at: { x: number; z: number } }[] },
   };
 }
 export type Self = ReturnType<typeof makeSelf>;

@@ -1,4 +1,5 @@
-// smash.ts: the ground blocks inside a sphere broken, up to a count, in the worker and in the store's record.
+// The Shadow Dragon's terrain smash: the ground blocks inside a sphere broken, up to a count, in the worker and in the
+// store's record.
 import type { Point } from '../types/place.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { chunkOf, CHUNK_SIZE } from '../world/loadedChunks.ts';
@@ -20,7 +21,7 @@ export const destroyVoxelsInRadius = (centerPos: Point, radius: number, maxCount
     const minZ = Math.floor(centerPos.z - radius);
     const maxZ = Math.ceil(centerPos.z + radius);
 
-    // The block each column stands on, inside the sphere (world/smoothHit.ts groundCellUnder reads it off the ground
+    // The block each column stands on, inside the sphere (world/smoothHit.js groundCellUnder reads it off the ground
     // probe on either ground). One block a column, a crater one deep. A chest is a player's, so the smash leaves it.
     for (let x = minX; x <= maxX; x++) {
         for (let z = minZ; z <= maxZ; z++) {
@@ -50,12 +51,12 @@ export const destroyVoxelsInRadius = (centerPos: Point, radius: number, maxCount
 
     const newBlocks = new Map(store.worldBlocks);
     chosen.forEach(b => {
-        const cx = chunkOf(b.x);
+        const cx = chunkOf(b.x); // the ONE chunk index (world/loadedChunks.js, review #5 R6.7)
         const cz = chunkOf(b.z);
         const lx = b.x - cx * CHUNK_SIZE;
         const lz = b.z - cz * CHUNK_SIZE;
 
-        // A hazard's: its block_broken pays, counts and sounds nothing (world/mineAtHit.ts creditBrokenBlock).
+        // A hazard's: its block_broken pays, counts and sounds nothing (world/mineAtHit.js creditBrokenBlock).
         worker.postMessage({
             type: 'update_block',
             payload: { cx, cz, x: lx, y: b.y, z: lz, blockType: 0, source: 'dragon' }

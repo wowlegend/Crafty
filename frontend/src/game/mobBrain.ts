@@ -9,6 +9,7 @@
 import { senseFor, archetypeFor, marching } from './mobArchetypes.ts';
 import { clampMove, findLocalPath, CLIMBERS, gridOrigin, cellCentre } from './localPath.ts';
 import { armsLength, kindOf, poolOf } from './mobMoves.ts';
+import { AFFIX_STATS, kindFor, pounceOf } from './traits.ts';
 import type { Kind, Move, Pool } from './mobMoves.ts';
 import { DECOY, pickPrey } from './mobPrey.ts';
 import type { Prey } from './mobPrey.ts';
@@ -87,7 +88,8 @@ function drop(m: MobPayload) {
   m.rushing = false;
 }
 
-function rest(m: MobPayload, now: number) {
+function rest(m: MobPayload, move: Move, now: number) {
+  if (move.again) m.tired = { ...m.tired, [m.act]: now + move.again };
   m.actPhase = 'rest';
   m.actAt = now;
   m.windupUntil = 0;
@@ -119,7 +121,7 @@ export function think({ playerPos, players, now, delta, mobs, wanderSeed = null,
     if (m.passive || !m.isAggro || !was) drop(m);
     const held = m.staggerUntil > now || m.slow === 0;
     if (held && m.act) { drop(m); m.readyAt = Math.max(m.readyAt, now + 250); }
-    return { m, foe, dx, dy, dz, flat: Math.hypot(dx, dz), kind: kindOf(m.type), up: nature.verticalReach, held };
+    return { m, foe, dx, dy, dz, flat: Math.hypot(dx, dz), kind: kindFor(m.type, m.trait), up: nature.verticalReach, held };
   });
 
   const rings = new Map<number, Ring>();
@@ -147,9 +149,9 @@ export function think({ playerPos, players, now, delta, mobs, wanderSeed = null,
     type: 'TICK_RESULT',
     now,
     attacks,
-    updates: mobs.map(({ id, x, z, rotation, isAggro, isMoving, targetX, targetZ, lastAttackTime, windupUntil, moveTimer, wanderRoll, prey, act, actPhase, actAt, actX, actZ, actHit, readyAt, againAt, windupMs, rushing }) => ({
+    updates: mobs.map(({ id, x, z, rotation, isAggro, isMoving, targetX, targetZ, lastAttackTime, windupUntil, moveTimer, wanderRoll, prey, act, actPhase, actAt, actX, actZ, actHit, readyAt, tired, windupMs, rushing }) => ({
       id, x, z, rotation, isAggro, isMoving, targetX, targetZ, lastAttackTime, windupUntil, moveTimer, wanderRoll, prey,
-      act, actPhase, actAt, actX, actZ, actHit, readyAt, againAt, windupMs, rushing,
+      act, actPhase, actAt, actX, actZ, actHit, readyAt, tired, windupMs, rushing,
     })),
   };
 }
@@ -256,6 +258,8 @@ function fight(k: Mind, ring: Ring, walk: Walk, now: number, attacks: MobAttack[
   const move = m.act && m.act !== CLOSE ? kind.moves[m.act] : null;
   if (move) { perform(k, move, ring, walk, now, attacks); return; }
 
+  // One that leaps at whoever holds a blow back does it there and then, whoever's turn it is.
+  if (m.trait === 'pounce' && foeHolds(k, now)) { begin(k, pounceOf(m.type), ring, walk, now, attacks, 0.9); return; }
   if (now >= m.readyAt) {
     const next = choose(k, ring, now);
     if (next) { begin(k, next, ring, walk, now, attacks); return; }
@@ -282,11 +286,17 @@ function fight(k: Mind, ring: Ring, walk: Walk, now: number, attacks: MobAttack[
   wait(k, ring, walk, now);
 }
 
+/** Whether its foe stands there with a great blow held back, near enough to be leapt at, and it is not still resting from the last time. */
+const foeHolds = ({ m, foe, flat, dy, kind }: Mind, now: number) => {
+  const name = pounceOf(m.type), move = kind.moves[name];
+  return !!foe.holds && !tiredOf(m, name, now) && now >= m.readyAt - 600 && flat >= move.from && flat <= move.to && !m.walled && Math.abs(dy) < 5;
+};
 const paceOf = (k: Mind) => k.m.speed * (k.flat > RUN_M ? k.kind.run : k.kind.near);
 /** How near it comes: both bodies are to be seen, so as far off as its shortest arm still lands from; or what a body too wide for that needs. */
 const standsAt = (k: Mind) => k.m.standoff || armsLength(k.kind);
+const tiredOf = (m: MobPayload, name: string, now: number) => now < (m.tired[name] ?? 0);
 /** Whether coming closer would give it something to do: all of its moves but the ones it is tired of. */
-const inwards = (k: Mind, now: number) => Object.values(k.kind.moves).some((v) => v.how !== 'hop' && v.to < k.flat && (!v.again || now >= k.m.againAt));
+const inwards = (k: Mind, now: number) => Object.entries(k.kind.moves).some(([name, v]) => v.how !== 'hop' && v.to < k.flat && !tiredOf(k.m, name, now));
 
 /** The move it makes now, or null: one whose distance is right, that it is not tired of, with a turn free for it. */
 function choose(k: Mind, ring: Ring, now: number): string | null {
@@ -294,7 +304,7 @@ function choose(k: Mind, ring: Ring, now: number): string | null {
   let sum = 0;
   const open: [string, number][] = [];
   for (const [name, v] of Object.entries(kind.moves)) {
-    if (flat < v.from || flat > v.to + longer(m, v) || (v.again && now < m.againAt)) continue;
+    if (flat < v.from || flat > v.to + longer(m, v) || tiredOf(m, name, now)) continue;
     const far = v.how === 'shoot' || v.how === 'lob';
     if (!far && Math.abs(dy) > (v.lift ? Math.max(k.up, 5) : k.up)) continue;
     if (far && m.blind) continue;
@@ -327,7 +337,7 @@ function begin(k: Mind, name: string, ring: Ring, walk: Walk, now: number, attac
   m.actPhase = 'windup';
   m.actAt = now;
   m.actHit = false;
-  m.windupMs = Math.round(Math.min(1000, move.windup * slow * quick));
+  m.windupMs = Math.round(Math.min(1000, move.windup * slow * quick * (m.quick ? AFFIX_STATS.quick.windup : 1)));
   m.windupUntil = now + m.windupMs;
   aim(k, move, now);
   walk.stand();
@@ -391,8 +401,7 @@ function perform(k: Mind, move: Move, ring: Ring, walk: Walk, now: number, attac
       begin(k, next, ring, walk, now, attacks, 0.66);
       return;
     }
-    rest(m, now);
-    if (move.again) m.againAt = now + move.again;
+    rest(m, move, now);
     return;
   }
 
@@ -410,10 +419,7 @@ function perform(k: Mind, move: Move, ring: Ring, walk: Walk, now: number, attac
         attacks.push({ id: m.id, prey: foe.id, position: [m.x, m.y, m.z], damage: blow(m, move), type: 'melee' });
       }
     }
-    if (left - step < 0.1 || got < 0.4 * step || t > DASH_MAX_MS) {
-      rest(m, now);
-      if (move.again) m.againAt = now + move.again;
-    }
+    if (left - step < 0.1 || got < 0.4 * step || t > DASH_MAX_MS) rest(m, move, now);
     return;
   }
 

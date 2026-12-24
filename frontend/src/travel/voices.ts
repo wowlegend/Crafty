@@ -8,6 +8,14 @@ const cloth = (seconds: number, shape: (t: number) => { cut: number; loud: numbe
 };
 
 export const TRAVEL_VOICES = {
+  // A great soft drum with a skin that sings: down as it gives, up as it throws, and a puff of spores after.
+  capSpring: (ctx: BaseAudioContext) => {
+    let p = 0;
+    return cloth(0.75, (t) => {
+      p += (2 * Math.PI * (t < 0.06 ? 150 - 900 * t : 96 + 210 * (1 - Math.exp(-(t - 0.06) * 9)) + 9 * Math.sin(t * 74) * Math.exp(-t * 5))) / ctx.sampleRate;
+      return { cut: 0.22, loud: 0.3 * Math.exp(-(((t - 0.09) / 0.05) ** 2)) + 0.05 * Math.exp(-t * 6), thump: (Math.sin(p) + 0.28 * Math.sin(2 * p)) * 0.62 * Math.min(1, t * 90) * Math.exp(-t * 6.2) };
+    })(ctx);
+  },
   // Cloth catching the wind: a soft rush, a taut snap with a low thump under it, two flutters after.
   kiteOpen: cloth(0.7, (t) => {
     const snap = Math.exp(-Math.pow((t - 0.11) / 0.022, 2)), rush = Math.exp(-Math.pow((t - 0.08) / 0.07, 2));

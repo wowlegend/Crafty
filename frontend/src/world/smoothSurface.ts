@@ -6,3 +6,6 @@ export const SMOOTH_MARK = 0.5;
 /** On the land as generation left it, and beside a cell that was dug or raised, whose walls are earth however steep (a hole in a meadow showed
  *  torn edges of grey cliff). */
 export const SMOOTH_WHOLE = 1, SMOOTH_CUT = 0.75;
+/** On a block's face: a lantern whose pane gives no light yet. The greedy mesher writes it for a block that carries PANE_DARK over its id. */
+export const UNLIT = 0.25;
+export const PANE_DARK = 128;

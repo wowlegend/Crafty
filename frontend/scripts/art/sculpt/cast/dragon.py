@@ -1,6 +1,6 @@
-"""The Shadow Dragon: four strong legs, a long neck under a crown of horns, wings of skin over long fingers, and a fire inside
-that shows between the plates of its throat and chest. It faces +Z; the game's origin is 0.8 m over its feet, as the fight has
-always had it (render/BossEntity.jsx). What glows is a mesh of its own (`APART`), which the fight brightens to tell a blow.
+"""The Shadow Dragon: a lean beast of prey in plate, a long neck under a crown of horns, torn wings over long fingers, and a fire inside
+that shows between the plates of its throat and chest and in the cracks of its hide. It faces +Z; the game's origin is 0.8 m over its feet, as the fight has
+always had it (dragon/Body.tsx). What glows is a mesh of its own (`APART`), which the fight brightens to tell a blow.
 
 The clips are of two kinds. Loops: idle, walk (at DRAGON_WALK_MPS), glide, flap, hover. Held poses, which the game scrubs from the
 fight's own timers and lays over a loop on the bones they move: windup_bite, bite, windup_breath, breath, roar, hit, stagger,
@@ -10,24 +10,28 @@ import numpy as np
 from _beast import Beast, State
 from build import Character
 from _made import Made
+from _scutes import Scutes
 from rig import Pose, bake, ease, ease_in, ease_out, keys, wave
-from sdf import Shell, V, ball, box, cone, curve, ell, plane, rot, srgb
+from sdf import Shell, V, ball, box, cone, curve, ell, noise, plane, rot, shift, srgb
 
 # Every colour of it, here.
-SCALE, BACK, DEEP, BELLY, BELLY2 = '#5B45C8', '#33239A', '#241A6B', '#F0B65A', '#D98A3C'
-SAIL, SAIL_EDGE, SPAR = '#C02BB0', '#FF7A6B', '#4A34B0'
-HORN, HORN_TIP, CLAW, SPIKE = '#EADFC8', '#7A5A8C', '#1E1830', '#8E4FE0'
-SOCKET, MAW, TONGUE, TOOTH = '#120C22', '#5E1730', '#C2415E', '#FBF4E0'
-EYE, EMBER, FIRE = '#E9B8FF', '#FF7A2A', '#FFD27A'
+SCALE, BACK, DEEP, BELLY, BELLY2 = '#4B3F78', '#2B2350', '#1D1838', '#A77C62', '#8A6150'
+PLATE, PLATE_TIP = '#5A4E92', '#A79BE0'
+SAIL, SAIL_EDGE, SPAR = '#6E1F63', '#FF6A4A', '#3A3064'
+HORN, HORN_ROOT, HORN_TIP, CLAW, SPIKE, SPIKE_TIP = '#CBB591', '#4A3B4E', '#F3E6C8', '#1E1830', '#5A3FA0', '#D9C2FF'
+SOCKET, MAW, TONGUE, TOOTH = '#120C22', '#5E1730', '#C2415E', '#F2E6C6'
+EYE, EMBER, FIRE = '#FFB45A', '#FF7A2A', '#FFD27A'
+CRACK = ((.30, .035, .010), (.95, .22, .030), (1.0, .62, .20))
 
 APART = True
-FINE = {'*': 2.3, 'head': 1.25, 'jaw': 1.25, 'horns': 1.6, 'teeth': .8, 'sail': 2.6, 'claws': 1.0}
+FINE = {'*': 2.3, 'head': 1.25, 'jaw': 1.25, 'horns': 1.6, 'teeth': .8, 'sail': 2.6, 'claws': 1.0, 'mail': 1.3}
+GLOW_FINE = 2
 
 
 def painted(**colours):
     """The same dragon in other colours: names from the lists above. Returns what each is made of."""
     globals().update(colours)
-    return {SCALE: 'scales', BACK: 'scales', DEEP: 'scales', BELLY: 'chitin', BELLY2: 'chitin', SAIL: 'sail', SAIL_EDGE: 'sail', SPAR: 'scales', HORN: 'bone',
+    return {PLATE: 'chitin', PLATE_TIP: 'chitin', HORN_ROOT: 'bone', SPIKE_TIP: 'chitin', SCALE: 'scales', BACK: 'scales', DEEP: 'scales', BELLY: 'chitin', BELLY2: 'chitin', SAIL: 'sail', SAIL_EDGE: 'sail', SPAR: 'scales', HORN: 'bone',
             HORN_TIP: 'bone', CLAW: 'smooth', SPIKE: 'chitin', SOCKET: 'leather', MAW: 'flesh', TONGUE: 'flesh', TOOTH: 'smooth', '*': 'scales'}
 
 
@@ -130,10 +134,11 @@ def mix(a, b, k):
 class Sail(Made):
     """A wing's skin: panels hung between two ribs, sagging, scalloped at the free edge, thin, with two sides."""
 
-    def panel(self, A, B, wa, wb, scallop, sag, nu=9, nv=7, x=1):
+    def panel(self, A, B, wa, wb, scallop, sag, nu=8, nv=13, x=1):
         s, t = np.meshgrid(np.linspace(0, 1, nv), np.linspace(0, 1, nu))
         s, t = s.ravel(), t.ravel()
-        reach = 1 - scallop * np.sin(np.pi * s) ** .8
+        rag = np.abs(noise(np.stack([s * 7 + 13.1 * scallop, 0 * s, 0 * s + sag * 9], 1), 1.0, 4)) + .6 * np.abs(noise(np.stack([s * 17, 0 * s + scallop, 0 * s], 1), 1.0, 9))
+        reach = 1 - scallop * np.sin(np.pi * s) ** .8 - .22 * rag * np.sin(np.pi * s) ** .35
         P = np.array([A(q) for q in t * reach]) * (1 - s)[:, None] + np.array([B(q) for q in t * reach]) * s[:, None]
         P[:, 1] -= sag * np.sin(np.pi * s) * np.sqrt(t)
         G = P.reshape(nu, nv, 3)
@@ -174,13 +179,31 @@ def wings(sail):
     for x in (1, -1):
         sail.panel(rib[0], rib[1], on[0], on[1], .24, .16, x=x)
         sail.panel(rib[1], rib[2], on[1], on[2], .22, .20, x=x)
-        sail.panel(rib[2], spur, on[2], lambda q: {'wspur_L': np.clip(q * 4, 0, 1), 'wfore_L': 1 - np.clip(q * 4, 0, 1)}, .20, .24, nv=10, x=x)
-        sail.panel(spur, root, lambda q: {'wspur_L': np.clip(q * 4, 0, 1), 'wing_L': 1 - np.clip(q * 4, 0, 1)}, body, .16, .22, nv=10, x=x)
+        sail.panel(rib[2], spur, on[2], lambda q: {'wspur_L': np.clip(q * 4, 0, 1), 'wfore_L': 1 - np.clip(q * 4, 0, 1)}, .20, .24, nv=15, x=x)
+        sail.panel(spur, root, lambda q: {'wspur_L': np.clip(q * 4, 0, 1), 'wing_L': 1 - np.clip(q * 4, 0, 1)}, body, .16, .22, nv=15, x=x)
         # The skin before the arm, from the shoulder to the wrist.
         arm = lambda q: SH + (EL - SH) * min(1, q * 2) + (WR - EL) * max(0, q * 2 - 1)  # noqa: E731
         fore = lambda q: arm(q) * .45 + (SH + V(0, .05, .35) + (WR - SH) * q) * .55  # noqa: E731
         w = lambda q: {'wing_L': np.clip((.62 - q) / .24, 0, 1), 'wfore_L': 1 - np.clip((.62 - q) / .24, 0, 1)}  # noqa: E731
         sail.panel(arm, fore, w, w, 0, .02, nv=4, x=x)
+
+
+def heat(p):
+    """How near the fire lies under the hide, 0 to 1: the breast, the throat's sides, the flanks behind the arm."""
+    x, y, z = np.abs(p[:, 0]), p[:, 1], p[:, 2]
+    h = 1.1 * np.exp(-(((y - 1.75) / .75) ** 2 + ((z - .95) / .85) ** 2)) + .75 * np.exp(-(((y - 1.65) / .45) ** 2 + ((z + .1) / .95) ** 2))
+    h = np.maximum(h, .85 * np.exp(-(((y - 3.1) / .9) ** 2 + ((z - 1.95) / .50) ** 2)))
+    return np.clip(h + .28 * noise(p, .42, 5) - .10, 0, 1) * np.clip(1.4 - x / 1.1, 0, 1)
+
+
+def burn(p):
+    """The fire in the cracks between its scales."""
+    from matter import cells, smooth
+    q = p + .05 * np.stack([noise(p, .22, s) for s in (21, 22, 23)], 1)
+    h = heat(p)
+    k = np.maximum(1 - smooth(0, .030 + .055 * h, cells(q * [1, .8, 1], .30, 3)[1]), .75 * (1 - smooth(0, .055, cells(q, .13, 8)[1])) * smooth(.45, 1, h))
+    t = np.clip(k * h * 1.25 - .08, 0, 1)
+    return np.stack([np.interp(t, (0, .30, .65, 1), (0, *[c[i] for c in CRACK])) for i in range(3)], 1)
 
 
 def make(name='boss-dragon', scale=1.0, lift=-.8, burning=False):
@@ -189,56 +212,85 @@ def make(name='boss-dragon', scale=1.0, lift=-.8, burning=False):
     r = b.rig
     A = r.at
     necks = [V(*CHEST) + V(0, .10, .25), *map(V, NECK), V(*HEAD)]
-    thick = [.62, .50, .39, .33, .31]
+    thick = [.62, .47, .35, .30, .31]
 
-    # --- The trunk: a deep keel of a chest, a drawn-in waist, haunches; the neck and the tail grow out of it.
-    s = Shell('body', .040, 9000, soft=.16, edge=.05)
-    k = .34
-    s.add(ell((0, 2.06, .55), (.74, .86, .98)), SCALE, 'chest', k)
-    s.add(cone((0, 2.05, .2), (0, 2.02, -.9), .66, .54, flat=((1, 0, 0), .92)), SCALE, 'spine', k)
-    s.add(ell((0, 1.98, -1.28), (.60, .64, .80)), SCALE, 'hips', k)
+    # --- The trunk: a deep keel of a chest over a waist drawn in like a hound's, haunches; the neck and the tail grow out of it.
+    s = Shell('body', .036, 12500, soft=.16, edge=.05)
+    k = .26
+    s.add(ell((0, 2.12, .55), (.66, .80, .96)), SCALE, 'chest', k)
+    s.add(ell((0, 1.62, .72), (.36, .46, .78)), SCALE, 'chest', k)                                              # the keel
+    s.add(ell((.33, 1.74, .98), (.32, .50, .40), rot(-14, 10, 8)), SCALE, 'chest', .12, sym=True)               # breast muscle
+    s.add(ell((0, 2.72, .18), (.30, .30, .66)), SCALE, 'chest', .24)                                            # withers
+    s.add(cone((0, 2.12, .2), (0, 2.16, -.95), .62, .41, flat=((1, 0, 0), .90)), SCALE, 'spine', k)
+    for i in range(5):                                                                                          # ribs
+        z = .18 - .20 * i
+        s.add(curve([(.30, 2.62, z + .10), (.60 - .03 * i, 2.22, z), (.52 - .04 * i, 1.72, z - .10)], (.045, .062, .035), 6), SCALE, 'spine', .07, sym=True)
+    s.add(ell((0, 2.02, -1.28), (.50, .56, .74)), SCALE, 'hips', k)
     for i, n in enumerate(('chest', 'neck', 'neck1', 'neck2')):
-        s.add(cone(necks[i], necks[i + 1], thick[i], thick[i + 1]), SCALE, n, .22)
+        s.add(cone(necks[i], necks[i + 1], thick[i], thick[i + 1]), SCALE, n, .20)
+    for i, n in enumerate(('neck', 'neck1', 'neck2')):                                                          # the two cords of the neck
+        s.add(cone(necks[i + 1] + V(.26 - .05 * i, .04, .04), necks[i + 2] + V(.20 - .03 * i, .02, .02), .17 - .025 * i, .145 - .025 * i), SCALE, n, .07, sym=True)
     tail = [V(p) for p in TAIL] + [V(0, .74, -7.30)]
-    tw = [.50, .39, .30, .225, .165, .115, .075, .035]
+    tw = [.47, .37, .29, .22, .165, .12, .08, .04]
     for i in range(7):
-        s.add(cone(tail[i], tail[i + 1], tw[i], tw[i + 1]), SCALE, f'tail{i}', .16)
+        s.add(cone(tail[i], tail[i + 1], tw[i], tw[i + 1]), SCALE, f'tail{i}', .14)
     # Shoulders and haunches, legs, the root of each wing.
-    s.add(ell((.60, 1.92, .66), (.34, .58, .46)), SCALE, 'arm_L', .24, sym=True)
-    s.add(cone(A('arm_L') + V(.06, -.05, 0), A('fore_L'), .36, .22), SCALE, 'arm_L', .16, sym=True)
-    s.add(cone(A('fore_L'), A('hand_L') + V(0, .06, -.04), .215, .155), SCALE, 'fore_L', .12, sym=True)
-    s.add(cone(A('fore_L') + V(.02, .10, -.10), A('fore_L') + V(.10, .02, -.42), .10, .012), SPIKE, 'fore_L', .05, sym=True)
-    s.add(ell((.60, 1.74, -1.14), (.36, .66, .58)), SCALE, 'thigh_L', .24, sym=True)
-    s.add(cone(A('thigh_L') + V(.06, -.2, .10), A('shin_L'), .42, .26), SCALE, 'thigh_L', .16, sym=True)
-    s.add(cone(A('shin_L'), A('hock_L'), .25, .155), SCALE, 'shin_L', .12, sym=True)
-    s.add(cone(A('hock_L'), A('foot_L') + V(0, .04, -.04), .155, .140), SCALE, 'hock_L', .10, sym=True)
-    s.add(cone(A('hock_L') + V(0, .02, -.06), A('hock_L') + V(.02, .10, -.36), .09, .012), SPIKE, 'hock_L', .05, sym=True)
-    s.add(cone(SH + V(-.10, -.10, 0), SH + V(.35, .10, -.10), .30, .20), SCALE, {'chest': .5, 'wing_L': .5}, .20, sym=True)
-    # Feet: a palm and four toes.
+    a_, f_, h_ = A('arm_L'), A('fore_L'), A('hand_L')
+    s.add(ell((.62, 2.02, .60), (.27, .56, .40), rot(-10, 0, 6)), SCALE, 'arm_L', .16, sym=True)
+    s.add(cone(a_ + V(.06, -.05, 0), f_, .31, .185), SCALE, 'arm_L', .12, sym=True)
+    s.add(ell((a_ + f_) / 2 + V(.05, .10, -.16), (.19, .38, .20), rot(18, 0, -10)), SCALE, 'arm_L', .10, sym=True)
+    s.add(cone(f_, h_ + V(0, .06, -.04), .17, .115), SCALE, 'fore_L', .10, sym=True)
+    s.add(ell(f_ * .72 + h_ * .28 + V(.03, 0, .04), (.17, .30, .19), rot(-22, 0, 0)), SCALE, 'fore_L', .10, sym=True)
+    s.add(cone(f_ + V(.02, .06, -.10), f_ + V(.12, .20, -.56), .11, .012), SPIKE, 'fore_L', .05, sym=True)
+    t_, n_, o_ = A('thigh_L'), A('shin_L'), A('hock_L')
+    s.add(ell((.58, 1.76, -1.10), (.30, .66, .56), rot(8, 0, 4)), SCALE, 'thigh_L', .20, sym=True)
+    s.add(cone(t_ + V(.06, -.2, .10), n_, .36, .20), SCALE, 'thigh_L', .12, sym=True)
+    s.add(ell(n_ + V(0, .22, .10), (.20, .30, .17), rot(20, 0, 0)), SCALE, 'thigh_L', .08, sym=True)
+    s.add(cone(n_, o_, .20, .115), SCALE, 'shin_L', .10, sym=True)
+    s.add(ell(n_ * .66 + o_ * .34 + V(0, .02, -.09), (.15, .28, .17), rot(52, 0, 0)), SCALE, 'shin_L', .10, sym=True)
+    s.add(cone(o_, A('foot_L') + V(0, .04, -.04), .125, .12), SCALE, 'hock_L', .08, sym=True)
+    s.add(cone(o_ + V(0, .02, -.04), o_ + V(.03, .22, -.46), .09, .012), SPIKE, 'hock_L', .05, sym=True)
+    s.add(cone(SH + V(-.10, -.10, 0), SH + V(.35, .10, -.10), .28, .19), SCALE, {'chest': .5, 'wing_L': .5}, .20, sym=True)
+    # Feet: a palm and four toes, knuckled.
+    toes = ((-.16, -20, .46), (0, 0, .56), (.16, 20, .46))
     for n, z in (('hand_L', .06), ('foot_L', .08)):
         c = A(n) * [1, 0, 1]
-        s.add(ell(c + V(0, .15, z), (.23, .15, .27)), SCALE, n, .08, sym=True)
-        for x, a, l in ((-.15, -16, .42), (0, 0, .50), (.15, 16, .42)):
+        s.add(ell(c + V(0, .16, z), (.20, .14, .25)), SCALE, n, .07, sym=True)
+        for x, a, l in toes:
             d = rot(0, a, 0) @ V(0, 0, 1)
-            s.add(cone(c + V(x, .13, z + .08), c + V(x, .085, z + .08) + d * l, .105, .078), SCALE, n, .05, sym=True)
-        s.add(cone(c + V(0, .12, z - .12), c + V(0, .08, z - .42), .09, .06), SCALE, n, .05, sym=True)
+            q0 = c + V(x, .15, z + .08)
+            s.add(curve([q0, q0 + d * l * .55 + V(0, .055, 0), q0 + d * l + V(0, -.065, 0)], (.095, .082, .062), 5), SCALE, n, .04, sym=True)
+            s.add(ball(q0 + d * l * .52 + V(0, .035, 0), .096), SCALE, n, .03, sym=True)
+        s.add(cone(c + V(0, .12, z - .12), c + V(0, .08, z - .42), .08, .055), SCALE, n, .05, sym=True)
     s.keep(plane((0, .004, 0), (0, -1, 0)), .02)
-    # Paint: a dark saddle, deeper toward the feet, the belly's gold under it all.
+    # Paint: a dark saddle, darker still toward the feet.
     s.paint(cone((0, 3.05, .7), (0, 2.75, -1.5), .62, .56), BACK, .40)
     for i in range(3):
         s.paint(cone(necks[i + 1] + V(0, .20, -.30), necks[i + 2] + V(0, .16, -.27), .30, .24), BACK, .22)
     for i in range(7):
         s.paint(cone(tail[i] + V(0, tw[i] * .9, 0), tail[i + 1] + V(0, tw[i + 1] * .9, 0), tw[i] * .8, tw[i + 1] * .9 + .02), BACK, .14)
-    s.paint(ell((1.0, .15, .9), (.7, .55, .9)), DEEP, .5, sym=True)
-    s.paint(ell((1.0, .15, -1.3), (.7, .60, .9)), DEEP, .5, sym=True)
+    s.paint(ell((1.0, .15, .9), (.7, .62, .9)), DEEP, .5, sym=True)
+    s.paint(ell((1.0, .15, -1.3), (.7, .68, .9)), DEEP, .5, sym=True)
+    s.burn = burn
+
+    # --- Its armour: great plates over the back and the shoulders, smaller ones down the neck, the limbs and the tail.
+    def plated(p, n):
+        x, y, z = np.abs(p[:, 0]), p[:, 1], p[:, 2]
+        necky, tailed, leg = (y > 2.55) & (z > .95), z < -1.75, (y < 1.45) & (x > .42) & (z > -2.6)
+        up = n[:, 1]
+        trunk = np.interp(up, (-.35, .1, .9), (0, .25, .36))
+        nape = np.interp(n @ (V(0, .5, -.86)), (-.25, .1, .9), (0, .17, .27))
+        along = np.interp(-z, (1.75, 4.0, 7.2), (.28, .19, .085)) * (up > -.35)
+        outer = np.where(leg, n[:, 0] * np.sign(p[:, 0]), 0)
+        limb = np.interp(outer + .35 * n[:, 2] * (z > 0), (.05, .7), (0, .20)) * np.clip((y - .34) / .5, 0, 1)
+        out = np.where(necky, nape, np.where(tailed, along, np.where(leg, limb, trunk)))
+        return np.where(out < .09, 0, out)
+    mail = Scutes('mail', s, plated, grain, (PLATE, PLATE_TIP), tris=11000, gap=.62, soft=.05, ao=.9)
 
     # --- The plates of throat, chest and belly, each over the next.
     belly = Shell('plates', .028, 4200, soft=.16, edge=.02)
-    path = curve([(0, 3.86, 2.62), (0, 3.20, 2.36), (0, 2.42, 1.92), (0, 1.42, 1.62), (0, 1.26, .70), (0, 1.36, -.4), (0, 1.40, -1.3), (0, 1.50, -2.2), (0, 1.22, -3.2), (0, .92, -4.2)], (.1, .1), 40)
-    from sdf import bezier  # noqa: F401
     pts = spline([(0, 3.80, 2.56), (0, 3.34, 2.36), (0, 2.80, 2.02), (0, 2.18, 1.74), (0, 1.62, 1.42), (0, 1.27, .80), (0, 1.24, .1), (0, 1.36, -.6), (0, 1.40, -1.3), (0, 1.46, -2.0), (0, 1.32, -2.75), (0, 1.12, -3.5), (0, .95, -4.25), (0, .80, -5.0)], 34)
-    half = np.interp(np.linspace(0, 1, 34), [0, .12, .3, .42, .55, .68, .8, 1], [.20, .24, .36, .50, .48, .36, .24, .10])
-    del path
+    half = np.interp(np.linspace(0, 1, 34), [0, .12, .3, .42, .55, .68, .8, 1], [.18, .22, .32, .46, .42, .30, .22, .10])
     for i in range(34):
         d = pts[min(i + 1, 33)] - pts[max(i - 1, 0)]
         d /= np.linalg.norm(d)
@@ -246,105 +298,134 @@ def make(name='boss-dragon', scale=1.0, lift=-.8, burning=False):
         M = np.stack([V(1, 0, 0), up, d], 1)
         near = lambda n: np.linalg.norm(A(n) - pts[i])  # noqa: E731, B023
         bone = min(('neck2', 'neck1', 'neck', 'chest', 'spine', 'hips', 'tail0', 'tail1', 'tail2', 'tail3'), key=near)
-        belly.add(ell(pts[i], (half[i], .13 + half[i] * .22, .19), M @ rot(-16)), BELLY if i % 2 else BELLY2, bone, .015)
+        belly.add(ell(pts[i], (half[i], .13 + half[i] * .22, .19), M @ rot(-20)), BELLY if i % 2 else BELLY2, bone, .012)
+        belly.add(cone(pts[i] - M @ V(0, .10 + half[i] * .20, .10), pts[i] - M @ V(0, .12 + half[i] * .24, -.12), .05, .02), BELLY, bone, .05)   # a keel on each
+        if i < 20:                                                                                               # and a barb at either end
+            belly.add(cone(pts[i] + M @ V(half[i] * .86, -.02, 0), pts[i] + M @ V(half[i] * 1.22, .06, -.15), .05, .008), BELLY2, bone, .03, sym=True)
 
-    # --- The head, `at` in half-widths of the skull.
+    # --- The head, `at` in half-widths of the skull: a wedge under a heavy brow, hooked at the lip.
     H, C = .40, V(0, 4.20, 2.72)
     at = lambda x, y, z: C + H * V(x, y, z)  # noqa: E731
-    head = Shell('head', .017, 7500, soft=.03, edge=.018)
-    head.add(ell(at(0, 0, 0), H * V(1.0, .92, 1.15)), SCALE, 'head', 0)
-    head.add(cone(at(0, .02, .5), at(0, -.16, 2.9), H * .80, H * .46, flat=((0, 1, 0), .82)), SCALE, 'head', H * .5)
-    head.add(ell(at(0, -.05, 3.05), H * V(.52, .38, .48)), SCALE, 'head', H * .3)                       # the nose
-    head.add(cone(at(0, .52, .4), at(0, .22, 2.7), H * .26, H * .16), BACK, 'head', H * .3)             # its ridge
-    head.add(ell(at(.30, .20, 3.02), H * V(.19, .15, .26)), SCALE, 'head', H * .12, sym=True)           # nostrils
-    head.cut(ell(at(.40, .24, 3.22), H * V(.10, .075, .16)), H * .06, SOCKET, sym=True)
-    head.add(cone(at(.42, .56, 1.25), at(.86, .62, .05), H * .22, H * .17), BACK, 'head', H * .16, sym=True)    # brows
-    head.add(cone(at(.72, -.10, .55), at(.96, -.18, -.35), H * .34, H * .30), SCALE, 'head', H * .3, sym=True)  # cheekbones
-    head.cut(ell(at(.70, .30, .92), H * V(.26, .19, .34), rot(0, 18, -14)), H * .08, SOCKET, sym=True)
-    head.cut(box(at(0, -1.04, 1.9), H * V(1.6, .52, 1.75), H * .06), H * .06, MAW)
-    for i, z in enumerate((.9, 1.35, 1.8, 2.25)):
-        head.add(cone(at(.18, .60 - .10 * i, z), at(.20, .86 - .13 * i, z - .22), H * .11, H * .015), SPIKE, 'head', H * .05, sym=True)
+    head = Shell('head', .016, 9000, soft=.03, edge=.018)
+    head.add(ell(at(0, .04, -.10), H * V(.84, .74, 1.05)), SCALE, 'head', 0)
+    head.add(cone(at(0, .04, .5), at(0, -.12, 3.0), H * .70, H * .36, flat=((0, 1, 0), .82)), SCALE, 'head', H * .4)
+    head.add(ell(at(0, -.10, 3.12), H * V(.42, .31, .42)), SCALE, 'head', H * .2)                        # the nose
+    head.add(curve([at(0, -.02, 3.30), at(0, -.22, 3.60), at(0, -.72, 3.66)], (H * .22, H * .16, H * .02), 5), BACK, 'head', H * .10)   # its hook
+    head.add(curve([at(0, .74, .0), at(0, .52, 1.3), at(0, .30, 2.8)], (H * .22, H * .17, H * .13), 6), BACK, 'head', H * .16)          # the ridge
+    head.add(curve([at(.62, .02, 1.05), at(.50, .10, 2.0), at(.34, .06, 2.95)], (H * .15, H * .12, H * .11), 6), SCALE, 'head', H * .10, sym=True)
+    head.add(curve([at(.70, -.42, .7), at(.56, -.40, 1.9), at(.36, -.40, 3.0)], (H * .13, H * .10, H * .08), 6), BACK, 'head', H * .07, sym=True)  # the lip
+    head.add(ell(at(.30, .12, 3.08), H * V(.19, .15, .25)), SCALE, 'head', H * .08, sym=True)            # nostrils
+    head.cut(ell(at(.41, .15, 3.24), H * V(.11, .07, .17), rot(0, 0, 24)), H * .05, SOCKET, sym=True)
+    head.add(curve([at(.30, .56, 1.95), at(.66, .74, 1.15), at(1.02, .74, .15)], (H * .11, H * .22, H * .22), 6), BACK, 'head', H * .10, sym=True)  # brows
+    head.add(curve([at(1.00, .76, .25), at(1.26, 1.02, -.35), at(1.34, 1.42, -1.05)], (H * .17, H * .11, H * .012), 5), HORN, 'head', H * .05, sym=True)
+    head.add(ell(at(.74, -.24, .10), H * V(.32, .50, .62), rot(0, 0, -8)), SCALE, 'head', H * .16, sym=True)        # the jaw's muscle
+    head.add(cone(at(.74, .02, 1.15), at(1.02, -.06, .05), H * .17, H * .19), BACK, 'head', H * .10, sym=True)      # cheekbones
+    head.cut(ell(at(.74, .33, .95), H * V(.26, .17, .36), rot(0, 18, -24)), H * .06, SOCKET, sym=True)
+    head.cut(box(at(0, -1.02, 1.9), H * V(1.6, .50, 1.75), H * .06), H * .05, MAW)
+    for i, z in enumerate((1.0, 1.4, 1.8, 2.2, 2.55)):
+        head.add(cone(at(.14, .60 - .08 * i, z), at(.17, .92 - .12 * i, z - .34), H * .11, H * .012), SPIKE, 'head', H * .04, sym=True)
     head.paint(ell(at(0, .75, .2), H * V(.75, .55, 2.6)), BACK, H * .5)
-    head.paint(ell(at(0, -.62, 1.9), H * V(.9, .22, 1.7)), BELLY, H * .22, .8)
-    jaw = Shell('jaw', .016, 2600, soft=.03, edge=.018, ao=.8)
-    jaw.add(cone(at(0, -.72, .10), at(0, -.80, 2.85), H * .56, H * .30, flat=((0, 1, 0), .62)), SCALE, 'jaw', 0)
-    jaw.add(cone(at(.62, -.40, .0), at(.44, -.74, 1.2), H * .30, H * .20), SCALE, 'jaw', H * .25, sym=True)
+    head.burn = lambda p: burn(p) * np.exp(-(np.linalg.norm((p - at(0, -.35, .2)) / (H * V(1.3, .55, 1.3)), axis=1)) ** 4)[:, None]
+    jaw = Shell('jaw', .015, 3200, soft=.03, edge=.018, ao=.8)
+    jaw.add(cone(at(0, -.72, .10), at(0, -.78, 2.85), H * .48, H * .25, flat=((0, 1, 0), .56)), SCALE, 'jaw', 0)
+    jaw.add(cone(at(.62, -.42, .0), at(.42, -.72, 1.3), H * .26, H * .16), SCALE, 'jaw', H * .16, sym=True)
     jaw.cut(plane(at(0, -.56, 0), (0, -1, -.02)), H * .05, MAW)
-    jaw.cut(ell(at(0, -.55, 1.5), H * V(.34, .16, 1.30)), H * .06, MAW)
-    jaw.add(curve([at(0, -.66, .2), at(0, -.52, 1.2), at(0, -.60, 2.2)], (H * .22, H * .20, H * .06), 6, flat=((0, 1, 0), .5)), TONGUE, 'jaw', H * .04)
-    for z, l in ((2.3, .42), (1.5, .52), (.7, .46)):
-        jaw.add(cone(at(.16, -.95, z), at(.20, -.95 - l, z - .42), H * .11, H * .015), SPIKE, 'jaw', H * .06, sym=True)
-    jaw.paint(ell(at(0, -1.0, 1.4), H * V(.5, .30, 1.9)), BELLY, H * .2)
+    jaw.cut(ell(at(0, -.55, 1.5), H * V(.31, .16, 1.30)), H * .06, MAW)
+    jaw.add(curve([at(0, -.66, .2), at(0, -.50, 1.2), at(0, -.60, 2.2)], (H * .20, H * .18, H * .05), 6, flat=((0, 1, 0), .5)), TONGUE, 'jaw', H * .04)
+    for i, (z, l) in enumerate(((2.75, .40), (2.1, .24), (1.5, .32), (.9, .24))):
+        jaw.add(curve([at(.12 + .05 * i, -.90, z), at(.15 + .06 * i, -.98 - l * .6, z - .10), at(.18 + .07 * i, -.95 - l, z - .42)], (H * .075, H * .055, H * .008), 4), HORN, 'jaw', H * .04, sym=True)
+    for y, z, l in ((-.62, .15, .85), (-.80, .45, .60)):                                                # a fan at the hinge
+        jaw.add(cone(at(.60, y, z), at(.72 + l * .5, y - .20, z - l), H * .13, H * .012), HORN, 'jaw', H * .05, sym=True)
     teeth = Shell('teeth', .010, 2600, 'face', ao=.5)
-    for i, z in enumerate(np.linspace(3.28, 1.0, 11)):
-        x = np.interp(z, [1.0, 2.6, 3.0, 3.3], [.66, .50, .42, .16])
-        l = (.30, .46, .30, .22, .26, .34, .24, .20, .22, .20, .16)[i]
-        teeth.add(cone(at(x, -.50, z), at(x * .96, -.50 - l, z - .05), H * .075, H * .010), TOOTH, 'head', 0, sym=True)
-    for i, z in enumerate(np.linspace(2.98, 1.0, 9)):
-        x = np.interp(z, [1.0, 2.5, 3.0], [.52, .36, .14])
-        l = (.30, .44, .28, .22, .24, .28, .20, .18, .16)[i]
-        teeth.add(cone(at(x, -.60, z), at(x * 1.04, -.60 + l, z - .04), H * .068, H * .010), TOOTH, 'jaw', 0, sym=True)
+    for i, z in enumerate(np.linspace(3.30, 1.0, 12)):
+        x = np.interp(z, [1.0, 2.6, 3.0, 3.35], [.62, .46, .36, .16])
+        l = (.24, .56, .30, .20, .28, .44, .22, .18, .26, .20, .16, .14)[i]
+        teeth.add(curve([at(x, -.44, z), at(x * 1.05, -.48 - l * .6, z + .02), at(x * .96, -.48 - l, z - .10)], (H * .072, H * .055, H * .006), 4), TOOTH, 'head', 0, sym=True)
+    for i, z in enumerate(np.linspace(2.95, 1.0, 10)):
+        x = np.interp(z, [1.0, 2.5, 3.0], [.48, .32, .13])
+        l = (.26, .52, .26, .20, .24, .34, .20, .16, .18, .14)[i]
+        teeth.add(curve([at(x, -.62, z), at(x * 1.10, -.60 + l * .6, z + .01), at(x * 1.04, -.60 + l, z - .08)], (H * .066, H * .050, H * .006), 4), TOOTH, 'jaw', 0, sym=True)
 
-    horns = Shell('horns', .022, 5200, soft=.04, edge=.03)
-    horns.add(curve([at(.52, .55, -.35), at(.95, 1.25, -1.5), at(1.45, 1.35, -3.1), at(1.35, 2.15, -4.5)], (H * .34, H * .29, H * .19, H * .02), 12), HORN, 'head', 0, sym=True)
-    horns.add(curve([at(.86, .10, -.55), at(1.45, .20, -1.4), at(1.90, .05, -2.3), at(1.95, .55, -3.0)], (H * .20, H * .16, H * .10, H * .015), 9), HORN, 'head', 0, sym=True)
-    horns.add(curve([at(.92, -.30, -.35), at(1.40, -.45, -1.0), at(1.72, -.70, -1.7)], (H * .15, H * .10, H * .012), 7), HORN, 'head', 0, sym=True)
-    horns.add(cone(at(0, .10, 3.10), at(0, .82, 2.86), H * .17, H * .015), HORN, 'head', 0)
-    for c0, e in (((1.40, 1.75, -3.8), 1.0), ((1.93, .3, -2.65), .5), ((1.6, -.58, -1.4), .4), ((0, .7, 2.9), .3)):
-        horns.paint(ell(at(*c0), H * V(e, e, e)), HORN_TIP, H * .8, sym=True)
-    # The crest: blades down the neck, the back and the tail, tall over the shoulders.
-    crest = Shell('crest', .022, 5200, 'glow' if burning else 'body', soft=.05, edge=.02)
-    spine = spline([at(0, .70, -.5), necks[3] + V(0, .20, -.30), necks[2] + V(0, .20, -.46), necks[1] + V(0, .42, -.42), (0, 2.98, .45), (0, 2.74, -.5), (0, 2.66, -1.3), tail[0] + V(0, .52, 0), tail[1] + V(0, .40, 0), tail[2] + V(0, .31, 0),
-                    tail[3] + V(0, .23, 0), tail[4] + V(0, .17, 0), tail[5] + V(0, .12, 0), tail[6] + V(0, .08, 0)], 30)
-    tall = np.interp(np.linspace(0, 1, 30), [0, .10, .30, .42, .6, .8, 1], [.26, .34, .44, .58, .44, .30, .16])
-    for i in range(29):
-        d = spine[min(i + 1, 29)] - spine[max(i - 1, 0)]
+    # --- The crown: five pairs, the longest swept back over the neck and turned up at the end, ringed as they grew.
+    horns = Shell('horns', .020, 6500, soft=.04, edge=.03)
+    crown = (([(.50, .55, -.30), (.98, 1.30, -1.5), (1.34, 1.50, -3.2), (1.10, 2.45, -5.1)], (.36, .31, .20, .012), 14),
+             ([(.80, .30, -.45), (1.46, .66, -1.6), (1.98, .74, -2.9), (2.06, 1.42, -4.1)], (.25, .20, .13, .010), 11),
+             ([(.90, -.08, -.45), (1.56, -.02, -1.3), (2.06, -.06, -2.3), (2.24, .34, -3.1)], (.19, .15, .09, .008), 9),
+             ([(.88, -.46, -.20), (1.46, -.74, -.90), (1.78, -1.10, -1.75)], (.16, .11, .008), 7),
+             ([(.20, .78, -.30), (.36, 1.36, -1.2), (.40, 1.86, -2.5)], (.17, .12, .008), 7))
+    for path, radii, n in crown:
+        P = [at(*q) for q in path]
+        long = np.linalg.norm(P[-1] - P[0])
+        rings = lambda p, o=P[0], d=(P[-1] - P[0]) / long, w=radii[0] * H: w * .07 * np.cos(((p - o) @ d) / (w * .62) * 2 * np.pi) * np.clip(1 - ((p - o) @ d) / long, 0, 1)  # noqa: E731
+        horns.add(shift(curve(P, tuple(H * q for q in radii), n), rings), HORN, 'head', 0, sym=True)
+        horns.paint(ball(P[0], long * .30), HORN_ROOT, long * .45, sym=True)
+        horns.paint(ball(P[-1], long * .22), HORN_TIP, long * .30, sym=True)
+    horns.add(curve([at(0, .32, 2.80), at(0, .84, 2.62), at(0, 1.20, 2.10)], (H * .14, H * .10, H * .008), 5), HORN, 'head', 0)
+
+    # The crest: blades down the neck, the back and the tail, tall over the shoulders, no two alike.
+    crest = Shell('crest', .026, 6500, 'glow' if burning else 'body', soft=.05, edge=.02)
+    spine = spline([at(0, .70, -.5), necks[3] + V(0, .18, -.28), necks[2] + V(0, .18, -.44), necks[1] + V(0, .40, -.40), (0, 2.98, .45), (0, 2.70, -.5), (0, 2.58, -1.3), tail[0] + V(0, .48, 0), tail[1] + V(0, .37, 0), tail[2] + V(0, .29, 0),
+                    tail[3] + V(0, .22, 0), tail[4] + V(0, .165, 0), tail[5] + V(0, .12, 0), tail[6] + V(0, .08, 0)], 34)
+    tall = np.interp(np.linspace(0, 1, 34), [0, .10, .30, .42, .6, .8, 1], [.30, .44, .60, .80, .54, .36, .18]) * np.where(np.arange(34) % 2, .62, 1.0)
+    for i in range(33):
+        d = spine[min(i + 1, 33)] - spine[max(i - 1, 0)]
         d /= np.linalg.norm(d)
         up = np.cross(d, [1, 0, 0])
-        up = up if up[1] > 0 or i < 4 else -up
-        if up @ (spine[i] - V(0, 2.0, -.2 if i > 10 else 2.4)) < 0:
+        up = up if up[1] > 0 or i < 5 else -up
+        if up @ (spine[i] - V(0, 2.0, -.2 if i > 11 else 2.4)) < 0:
             up = -up
         bone = min((n for n in r.names if n.startswith(('neck', 'chest', 'spine', 'hips', 'tail', 'head'))), key=lambda n: np.linalg.norm(A(n) - spine[i]))
         l = tall[i]
-        crest.add(cone(spine[i] - up * .08, spine[i] + up * l + d * l * .75, l * .36, .012, flat=((1, 0, 0), .34)), SPIKE, bone, 0)
-    for a in (-1, 1):  # the tail's blade
-        crest.add(cone(tail[6] + V(0, 0, .1), tail[7] + V(a * .42, .02, .05), .10, .012, flat=((0, 1, 0), .4)), SPIKE, 'tail6', .02)
-        crest.add(cone(tail[6] + V(0, 0, -.2), tail[7] + V(a * .16, .02, -.55), .12, .012, flat=((0, 1, 0), .4)), SPIKE, 'tail6', .02)
+        crest.add(curve([spine[i] - up * .08, spine[i] + up * l * .62 + d * l * .30, spine[i] + up * l + d * l * 1.05], (l * .30, l * .20, .008), 5, flat=((1, 0, 0), .32)), SPIKE, bone, 0)
+        crest.paint(ball(spine[i] + up * l + d * l * 1.05, l * .38), SPIKE_TIP, l * .5, .8)
+        if 2 <= i <= 26 and i % 2 == 0:                                                                          # a lesser row to either side
+            q, w = spine[i] + V(l * .34 + .05, -.09, 0), l * .52
+            crest.add(cone(q - up * .06, q + up * w * .8 + d * w * .9 + V(w * .55, 0, 0), w * .22, .008, flat=((1, 0, 0), .5)), SPIKE, bone, 0, sym=True)
+    for z, l in ((.10, .62), (-.16, .46), (-.40, .30)):                                                          # the tail's mace
+        crest.add(cone(tail[6] + V(0, 0, z), tail[6] + V(l * .95, .10, z - l * .75), .10, .008, flat=((0, 1, 0), .45)), SPIKE, 'tail6', .02, sym=True)
+        crest.paint(ball(tail[6] + V(l * .95, .10, z - l * .75), l * .4), SPIKE_TIP, l * .5, .8, sym=True)
     if burning:
-        for i in range(29):
+        for i in range(33):
             crest.paint(ball(spine[i], tall[i] * .55), FIRE, tall[i] * .3)
-    claws = Shell('claws', .014, 3200)
+    claws = Shell('claws', .018, 3200)
     for n, z in (('hand_L', .06), ('foot_L', .08)):
         c = A(n) * [1, 0, 1]
-        for x, a, l in ((-.15, -16, .42), (0, 0, .50), (.15, 16, .42)):
+        for x, a, l in toes:
             d = rot(0, a, 0) @ V(0, 0, 1)
-            e = c + V(x, .10, z + .06) + d * l
-            claws.add(curve([e, e + d * .16 + V(0, .05, 0), e + d * .30 + V(0, -.085, 0)], (.075, .055, .008), 5), CLAW, n, 0, sym=True)
+            e = c + V(x, .10, z + .05) + d * l
+            claws.add(curve([e, e + d * .20 + V(0, .075, 0), e + d * .40 + V(0, -.090, 0)], (.072, .056, .005), 6), CLAW, n, 0, sym=True)
         e = c + V(0, .09, z - .40)
-        claws.add(curve([e, e + V(0, .03, -.10), e + V(0, -.07, -.20)], (.055, .042, .008), 5), CLAW, n, 0, sym=True)
-    claws.add(curve([WR + V(-.02, .03, .05), WR + V(-.10, .16, .30), WR + V(-.16, .02, .52)], (.085, .065, .010), 6), CLAW, 'wfore_L', 0, sym=True)
+        claws.add(curve([e, e + V(0, .04, -.12), e + V(0, -.075, -.25)], (.055, .042, .005), 5), CLAW, n, 0, sym=True)
+    claws.add(curve([WR + V(-.02, .03, .05), WR + V(-.10, .22, .36), WR + V(-.18, .02, .68)], (.090, .070, .008), 6), CLAW, 'wfore_L', 0, sym=True)
 
     # --- The wings' bones.
     arms = Shell('arms', .026, 5200, soft=.07, edge=.03)
-    arms.add(cone(SH + V(.05, 0, 0), EL, .21, .125), SCALE, 'wing_L', 0, sym=True)
+    arms.add(cone(SH + V(.05, 0, 0), EL, .20, .115), SCALE, 'wing_L', 0, sym=True)
     arms.add(ell(SH + (EL - SH) * .42 + V(0, .02, 0), (.44, .17, .19), rot(0, 20, 17)), SCALE, 'wing_L', .1, sym=True)
-    arms.add(cone(EL, WR, .135, .100), SCALE, 'wfore_L', .06, sym=True)
-    arms.add(ball(WR, .135), SPAR, 'wfore_L', .06, sym=True)
+    arms.add(cone(EL, WR, .125, .090), SCALE, 'wfore_L', .06, sym=True)
+    arms.add(ell(EL * .68 + WR * .32, (.30, .125, .135), rot(0, -28, 12)), SCALE, 'wfore_L', .08, sym=True)
+    arms.add(ball(EL, .14), SPAR, {'wing_L': .5, 'wfore_L': .5}, .05, sym=True)
+    arms.add(ball(WR, .13), SPAR, 'wfore_L', .06, sym=True)
+    arms.add(cone(EL + V(0, .04, -.02), EL + V(.06, .34, -.34), .085, .008), SPIKE, 'wing_L', .03, sym=True)
     arms.add(cone(EL, SPUR, .055, .012), SPAR, 'wspur_L', .03, sym=True)
     for f, tip in zip(FINGERS, TIPS):
         for i in range(6):
             q, p = bow(WR, tip, i / 6), bow(WR, tip, (i + 1) / 6)
-            w = lambda u: .078 * (1 - u) + .014  # noqa: E731
+            w = lambda u: .074 * (1 - u) + .014  # noqa: E731
             arms.add(cone(q, p, w(i / 6), w((i + 1) / 6)), SPAR, f'{f}a_L' if i < 3 else f'{f}b_L', .02, sym=True)
+            if i in (2, 4):
+                arms.add(ball(q, w(i / 6) * 1.35), SPAR, f'{f}a_L' if i < 3 else f'{f}b_L', .02, sym=True)
+        d = tip - bow(WR, tip, .9)
+        arms.add(cone(tip - d * .2, tip + d * .55, .030, .006), CLAW, f'{f}b_L', 0, sym=True)
     sail = Sail('sail', ao=.3)
     wings(sail)
 
     # --- What glows: the eyes, the fire in the throat, and the light between the plates.
     glow = Shell('eyes', .010, 1400, 'glow', ao=0)
-    glow.add(ell(at(.735, .285, .93), H * V(.17, .115, .25), rot(0, 18, -14)), EYE, 'head', 0, sym=True)
-    glow.paint(ell(at(.80, .285, 1.00), H * V(.25, .125, .045), rot(0, 18, -14)), '#2A0838', H * .02, sym=True)
+    glow.add(ell(at(.765, .31, .97), H * V(.15, .095, .26), rot(0, 18, -24)), EYE, 'head', 0, sym=True)
+    glow.paint(ell(at(.84, .31, 1.03), H * V(.25, .125, .038), rot(0, 18, -14)), '#2A0838', H * .02, sym=True)
     fire = Shell('fire', .022, 1500, 'glow', ao=0)
-    fire.add(ell(at(0, -.45, .55), H * V(.42, .20, .45)), EMBER, 'head', 0)
+    fire.add(ell(at(0, -.45, .55), H * V(.40, .20, .45)), EMBER, 'head', 0)
     fire.paint(ell(at(0, -.45, .65), H * V(.22, .12, .3)), FIRE, .05)
     for i in range(2, 17):
         g = (pts[i] + pts[i + 1]) / 2
@@ -354,9 +435,9 @@ def make(name='boss-dragon', scale=1.0, lift=-.8, burning=False):
         M = np.stack([V(1, 0, 0), up, d], 1)
         bone = min(('neck2', 'neck1', 'neck', 'chest', 'spine'), key=lambda n: np.linalg.norm(A(n) - g))
         h = (half[i] + half[i + 1]) / 2
-        fire.add(ell(g, (h * .97, (.13 + h * .22) * .955, .050), M), EMBER, bone, 0)
+        fire.add(ell(g, (h * .97, (.13 + h * .22) * .94, .050), M), EMBER, bone, 0)
         fire.paint(ell(g, (h * .5, .5, .06), M), FIRE, .10)
-    sh = [s, belly, head, jaw, teeth, horns, crest, claws, arms, sail, glow, fire]
+    sh = [s, mail, belly, head, jaw, teeth, horns, crest, claws, arms, sail, glow, fire]
     return Character(name, r, sh, moves(b), scale=scale, lift=lift, size=1.0, extras={'walkMps': WALK_MPS * scale})
 
 

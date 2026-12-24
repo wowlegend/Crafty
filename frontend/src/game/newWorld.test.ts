@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { CARVED } from '../world/worldSeed.ts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { bootWorld } from './worldBoot.js';
@@ -18,7 +19,7 @@ const boot = () => {
 beforeEach(() => {
   localStorage.clear(); sessionStorage.clear(); reload.mockClear();
   // A finished world in play, in a slot of its own, on a land of its own.
-  useGameStore.setState({ ...useGameStore.getInitialState(), gameStarted: true, level: 17, coins: 900, worldSeed: 777, gameWon: true, _sessionWorldId: 'won' }, true);
+  useGameStore.setState({ ...useGameStore.getInitialState(), gameStarted: true, level: 17, coins: 900, worldSeed: 777 + CARVED, gameWon: true, _sessionWorldId: 'won' }, true);
   writeWorld('won', { name: 'Skyhold', created_at: '2026-12-01T00:00:00Z', is_owner: true }, buildSaveData(S()));
 });
 afterEach(() => { useGameStore.setState(useGameStore.getInitialState(), true); vi.restoreAllMocks(); });
@@ -26,7 +27,7 @@ afterEach(() => { useGameStore.setState(useGameStore.getInitialState(), true); v
 describe('a new world beside the one that was won', () => {
   it('is day one in the land asked for, and the won world is saved and listed', () => {
     useGameStore.setState({ coins: 950 }); // earned since the last autosave
-    expect(startWorld({ name: 'Skyhold', seed: 777, keep: 'Skyhold' })).toBe(true);
+    expect(startWorld({ name: 'Skyhold', seed: 777 + CARVED, keep: 'Skyhold' })).toBe(true);
     expect(reload).toHaveBeenCalledTimes(1);
     expect(listWorlds().map((w) => w.name).sort()).toEqual(['Skyhold', 'Skyhold II']);
     expect(readWorld('won')!.progression).toMatchObject({ level: 17, coins: 950 });
@@ -34,16 +35,16 @@ describe('a new world beside the one that was won', () => {
     const id = listWorlds().find((w) => w.name === 'Skyhold II')!.id;
     expect(boot()).toEqual({ kind: 'fresh', id });
     expect({ seed: S().worldSeed, level: S().level, coins: S().coins, won: S().gameWon, night: S().nightCount, slot: S()._sessionWorldId })
-      .toEqual({ seed: 777, level: 1, coins: 0, won: false, night: 0, slot: id });
+      .toEqual({ seed: 777 + CARVED, level: 1, coins: 0, won: false, night: 0, slot: id });
   });
 
   it('keeps its land through a refresh before it was ever played', () => {
-    startWorld({ name: 'A New Land', seed: 4001, keep: 'Skyhold' });
+    startWorld({ name: 'A New Land', seed: 4001 + CARVED, keep: 'Skyhold' });
     boot();
     const id = S()._sessionWorldId;
     sessionStorage.setItem('crafty.boot', JSON.stringify({ world: id })); // the note a page leaves as it goes (leaveTabNote)
     boot();
-    expect(S().worldSeed).toBe(4001);
+    expect(S().worldSeed).toBe(4001 + CARVED);
   });
 
   it('has a cold Hearth for a player who never lit one, and a lit one for who has', () => {
@@ -70,6 +71,11 @@ describe('a new world beside the one that was won', () => {
     expect(nextName('Skyhold', ['Skyhold'])).toBe('Skyhold II');
     expect(nextName('Skyhold II', ['Skyhold', 'Skyhold II'])).toBe('Skyhold III');
     expect(nextName('A', ['A', ...Array.from({ length: 9 }, (_, i) => `A ${['II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][i]}`)])).toBe('A 11');
+  });
+
+  it('keeps the name its player gave, though it ends in a number of its own', () => {
+    expect(['Area 51', 'Henry VIII', 'Skyhold II'].map((name) => nextName(name, ['Skyhold']))).toEqual(['Area 51', 'Henry VIII', 'Skyhold II']);
+    expect(['Area 51', 'Skyhold 2', 'Henry VIII', 'Louis XIV', 'Vitamin'].map((name) => nextName(name, [name]))).toEqual(['Area 52', 'Skyhold 3', 'Henry IX', 'Louis XIV II', 'Vitamin II']);
   });
 
   it('leaves a world its player never named under a name they can find again, and theirs alone', () => {

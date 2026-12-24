@@ -1,6 +1,6 @@
 import { test, expect } from './_fixtures.js';
 import { PNG } from 'pngjs';
-import { UNPLAYABLE, bootDev, startPlayActive } from './_boot.js';
+import { UNPLAYABLE, bootDev, shaderFaults, startPlayActive } from './_boot.js';
 
 // THE CARD TAKES ITS GRAPHICS BACK, as phones and tablets do under memory pressure, and the player goes on in the same world. The world is
 // drawn; the graphics are lost and come back by themselves (game/contextRecovery.ts onDeviceLost); lost again at
@@ -66,7 +66,7 @@ test('lost graphics come back by themselves, and lost again a tap opens the same
   const drawnBy = await page.evaluate(() => window.__craftyTest.call('readRenderer'));
   console.log(`graphics-lost: drawn by ${drawnBy}`);
   // A shader that does not compile draws nothing: the land's would leave the world without ground.
-  const shaders = errors.filter((e) => /Shader Error|error while parsing WGSL|Invalid (ShaderModule|RenderPipeline)/i.test(e));
+  const shaders = shaderFaults(errors);
   expect(shaders, `a shader failed to compile:\n${shaders.join('\n')}`).toEqual([]);
 
   const lose = () => page.evaluate(() => window.__craftyTest.call('loseGraphics'));

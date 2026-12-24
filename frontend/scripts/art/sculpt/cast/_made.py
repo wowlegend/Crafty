@@ -62,10 +62,6 @@ class Made(Shell):
             rows, heart = warp(rows.reshape(-1, 3)).reshape(rows.shape), warp(heart)
         return self._grid(rows, col, bone, heart)
 
-    def disc(self, c, axis, q, half, col, bone, seg=12):
-        """A coin, a button: pillowed, so that it needs few triangles to catch the light."""
-        return self.lathe(c, axis, [(0, -half), (q, -half * 0.5), (q, half * 0.5), (0, half)], col, bone, seg)
-
     def sweep(self, pts, radii, col, bone, seg=6, n=10, face=None, thin=1.0, smooth_=True):
         """A tube through pts, closed at both ends. face: the direction (or one a station) it is thin in, by the factor thin."""
         Q = bezier(pts, n) if smooth_ else np.array(pts, float)

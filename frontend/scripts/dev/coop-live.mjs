@@ -16,7 +16,7 @@ import { chromium } from '@playwright/test';
 import { noPicture } from '../../tests/_support/noPicture.js';
 import { softCard, takeSoftCard } from '../../tests/_support/softCard.js';
 
-const SITE = process.env.COOP_SITE || 'https://crafty-game.vercel.app';
+const SITE = process.env.COOP_SITE || 'https://crafty.neondrop.gg';
 const REF = `refs/coop-code/${process.env.GITHUB_RUN_ID || 'local'}`;
 const SHOTS = process.env.COOP_SHOTS;
 const side = process.argv[2];

@@ -2,21 +2,22 @@
 // through its own doors, plays it with _bot.js on the stepped clock (_steppedClock.js) and returns plain numbers.
 import { makeBot, mobsQuery, S, body, bossCombat, HEARTH_BRAZIER, isHostile } from './_bot.js';
 import { ecs, lootDropsQuery, xpOrbsQuery } from '../../src/ecs/world.ts';
-import { useGameStore } from '../../src/store/useGameStore.jsx';
+import { useGameStore } from '../../src/store/useGameStore.tsx';
 import { on, EVENTS } from '../../src/game/eventBus.ts';
-import { subscribeMobKill } from '../../src/game/mobKillBus.js';
-import { HALF_CYCLE_UNITS } from '../../src/game/dayNight.js';
-import { worldNow } from '../../src/game/worldClock.js';
-import { setSimSeed } from '../../src/game/simRandom.js';
-import { mightOf } from '../../src/night/might.ts';
+import { subscribeMobKill } from '../../src/game/mobKillBus.ts';
+import { HALF_CYCLE_UNITS } from '../../src/game/dayNight.ts';
+import { worldNow } from '../../src/game/worldClock.ts';
+import { setSimSeed } from '../../src/game/simRandom.ts';
+import { metBy, mightOf } from '../../src/night/might.ts';
+import { players } from '../../src/net/players.ts';
 import { fierceness, toughness } from '../../src/night/siegeDirector.ts';
-import { loadNight } from '../../src/night/nightLoader.js';
-import { currentBeat, PAYS } from '../../src/night/questSpine.js';
+import { loadNight } from '../../src/night/nightLoader.ts';
+import { currentBeat, PAYS } from '../../src/night/questSpine.ts';
 import { placesAt } from '../../src/game/soulbind.ts';
 import { isOpen } from '../../src/powers/book.ts';
 import { HEART_OF, PLACES, WAKES, runeOf } from '../../src/powers/runes.ts';
 import { CRATE } from '../../src/game/crates.ts';
-import { onBlow } from '../../src/fight/playerFight.ts';
+import { onBlow } from '../../src/fight/strike.ts';
 
 const clock = window.__clock;
 const now = () => performance.now();
@@ -29,18 +30,24 @@ const DEATH_SCREEN_MS = 3000;
 /** Everything that happens to the player in a run, counted as it happens. */
 function watch() {
   const w = { t0: now(), told: 0, lowest: 1, taken: 0, hits: 0, kills: [], deaths: 0, by: {}, met: {}, landed: 0, engaged: 0, longestLull: 0, lull: 0, nearSum: 0, nearTicks: 0, coins: S().coins || 0 };
-  let hp = S().playerHealth, alive = S().isAlive;
+  let hp = S().playerHealth, alive = S().isAlive, told = 0;
   const offKill = subscribeMobKill((type) => w.kills.push({ t: since(w.t0), type }));
   // What became of each blow at the player: hit, guarded, guardBroke, parried, dodged.
   // And of the player's own: how many bodies its blade met.
   const offBlow = onBlow((l) => { if (l.to.id === 'me') w.met[l.answer] = (w.met[l.answer] || 0) + 1; else if (l.by.id === 'me') w.landed += 1; });
   const offTell = on(EVENTS.windupStart, () => { w.told += 1; });
   const offStore = useGameStore.subscribe((s) => {
-    if (s.playerHealth < hp - 0.01) { w.taken += hp - s.playerHealth; w.hits += 1; const by = s.lastDamageSource || 'hit'; w.by[by] = Math.round((w.by[by] || 0) + hp - s.playerHealth); }
+    if (s.playerHealth < hp - 0.01) { w.taken += hp - s.playerHealth; w.hits += 1; }
     hp = s.playerHealth;
     w.lowest = Math.min(w.lowest, hp / (s.maxHealth || 1));
     if (alive && !s.isAlive) w.deaths += 1;
     alive = s.isAlive;
+  });
+  // Whose it was, said once the health is down: a monster by its kind.
+  const offHurt = on(EVENTS.playerHurt, (from) => {
+    const by = mobsQuery.entities.find((e) => from === `mob:${e.id}`)?.type ?? from;
+    w.by[by] = Math.round((w.by[by] || 0) + w.taken - told);
+    told = w.taken;
   });
   w.tick = (dt) => {
     const p = body();
@@ -51,6 +58,7 @@ function watch() {
   w.end = () => {
     offKill?.();
     offTell?.();
+    offHurt();
     offBlow();
     offStore();
     return { sec: since(w.t0), kills: w.kills.length, told: w.told, hits: w.hits, taken: Math.round(w.taken), lowest: +Math.max(0, w.lowest).toFixed(2), deaths: w.deaths, by: w.by, met: w.met, landed: w.landed, coins: S().coins - w.coins,
@@ -124,7 +132,7 @@ async function outfit({ level, weapon, stepMs, family = null }) {
 const SPELL_FOR = { fire: 'fireball', ice: 'iceball', lightning: 'lightning', arcane: 'arcane' };
 
 /** A group stands up round the player on open ground and is fought to the end. */
-async function duel({ skill, seed, stepMs, tune, group = ['zombie'], level = 1, weapon = null, dist = 9, seconds = 60, form = null, family = null, ember = 80, asNight = 0 }) {
+async function duel({ skill, seed, stepMs, tune, group = ['zombie'], level = 1, weapon = null, dist = 9, seconds = 60, form = null, family = null, ember = 80, asNight = 0, asDay = false, still = false }) {
   await freshDuel(seed, stepMs);
   await outfit({ level, weapon, stepMs, family });
   useGameStore.setState({ ember }); // 80: short of an awakening, and a fight fills the rest
@@ -139,6 +147,8 @@ async function duel({ skill, seed, stepMs, tune, group = ['zombie'], level = 1, 
       if (e && Math.abs(e.position.y - p.y) < 2.5) {
         // As tough and as fierce as that night would send them against this player.
         if (asNight) { const { hit, hold } = mightOf(S(), [{ self: true }]); e.health = e.maxHealth = Math.round(e.maxHealth * toughness(asNight, hit)); e.damage = Math.round(e.damage * fierceness(asNight, hold)); }
+        // As the day's roaming packs are (night/groupPlacement.ts).
+        if (asDay) { const { tough, fierce } = metBy(S(), players()); e.health = e.maxHealth = Math.round(e.maxHealth * tough); e.damage = Math.round(e.damage * fierce); }
         ids.push(id);
         return;
       }
@@ -147,6 +157,7 @@ async function duel({ skill, seed, stepMs, tune, group = ['zombie'], level = 1, 
   });
   const bot = makeBot({ skill, seed, tune });
   bot.mind.eager = !!form;
+  if (still) bot.tick = () => 'still'; // what they do to somebody who only stands there
   const left = () => mobsQuery.entities.filter((e) => ids.includes(e.id) && e.health > 0).length;
   const out = await run({ bot, seconds, stepMs, until: (w) => left() === 0 || w.deaths > 0 });
   return { placed: ids.length, left: left(), ...out };
@@ -154,7 +165,7 @@ async function duel({ skill, seed, stepMs, tune, group = ['zombie'], level = 1, 
 
 const pressTalk = () => window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyG', key: 'g', bubbles: true }));
 
-/** A new profile's first minutes, played as the game asks (night/firstFight.js): the husk, the pack, the brute, its crate,
+/** A new profile's first minutes, played as the game asks (night/firstFight.ts): the husk, the pack, the brute, its crate,
  *  then Old Pike, who makes them the fire's keeper: it ends there. */
 async function opening({ skill, seed, stepMs, tune, seconds = 240 }) {
   setSimSeed(seed);
@@ -253,8 +264,7 @@ async function dragon({ skill, seed, stepMs, tune, level = 6, weapon = 'Iron Swo
   window.__craftyTest.call('spawnDragonAt', [p.x, p.y + 14, p.z - 18]);
   const phases = [];
   const moves = {};
-  const hurtBy = {};
-  let last = null, hp = S().playerHealth;
+  let last = null;
   const bot = makeBot({ skill, seed, tune });
   const out = await run({
     bot, seconds, stepMs, until: (w) => w.deaths > 0 || S().bossDefeated,
@@ -270,12 +280,10 @@ async function dragon({ skill, seed, stepMs, tune, level = 6, weapon = 'Iron Swo
       if (bossCombat.staggerUntil > worldNow()) ph.down += stepMs / 1000;
       if (bossCombat.move && bossCombat.move !== last) moves[bossCombat.move] = (moves[bossCombat.move] || 0) + 1;
       last = bossCombat.move;
-      if (S().playerHealth < hp - 0.5) { const by = S().lastDamageSource || 'hit'; hurtBy[by] = (hurtBy[by] || 0) + Math.round(hp - S().playerHealth); }
-      hp = S().playerHealth;
     },
   });
   delete window.__dragonMax;
-  const result = { won: !!S().bossDefeated, bossLeft: Math.round(S().bossHealth), phases: phases.map((q) => q && { sec: r1(q.sec), reach: +(q.reach / q.sec).toFixed(2), down: r1(q.down), strain: q.strain }), moves, hurtBy, ...out };
+  const result = { won: !!S().bossDefeated, bossLeft: Math.round(S().bossHealth), phases: phases.map((q) => q && { sec: r1(q.sec), reach: +(q.reach / q.sec).toFixed(2), down: r1(q.down), strain: q.strain }), moves, ...out };
   S().setBossEncounter({ health: 0, active: false, defeated: false, tier: 0 });
   await settle(3500, stepMs);
   useGameStore.setState({ endingPending: false, gameWon: false });
@@ -326,4 +334,110 @@ async function rift({ skill, seed, stepMs, tune, level = 3, weapon = 'Iron Sword
   return { level, reached: waves.at(-1)?.wave ?? 0, waves: waves.map((w) => `${w.wave}: ${w.sec}s -${w.taken}`), picks, card: S().missionCard, ...out };
 }
 
-export const SCENES = { duel, opening, night, dragon, rift };
+const allHostile = () => mobsQuery.entities.filter((e) => isHostile(e) && e.health > 0 && !e.dyingUntil);
+
+/** A great one on open ground, awake, from its first blow to its end or the player's: a cave's giant (`giant`), the Silt
+ *  Warden (`warden`: its crust is cracked for them as soon as they stand near, as the Toll does) or the Gloam (`gloam`: its dark
+ *  tears as soon as it has been back for a moment). */
+async function great({ skill, seed, stepMs, tune, level = 7, weapon = 'Iron Sword', family = null, relic = null, seconds = 420, who = 'giant', zone = 1, ember = 80, fell = 0 }) {
+  await freshDuel(seed, stepMs);
+  await outfit({ level, weapon, stepMs, family });
+  useGameStore.setState({ ember, ...(relic ? { equipment: { ...S().equipment, relic }, relicTiers: { [relic]: 3 } } : null), ...(fell ? { fellTo: { [who === 'giant' ? 'cave' : who === 'warden' ? 'bell' : 'mirror']: fell } } : null) });
+  const p = body(), x = p.x, z = p.z - 9, now0 = worldNow();
+  const { registerOreheart, guardTag } = await import('../../src/missions/caves/caves.ts');
+  const { wardenTag, wardenFrame, crackCrust, WARDEN } = await import('../../src/missions/bell/warden.ts');
+  const { KEEP, gloamTag } = await import('../../src/missions/mirror/run.ts');
+  registerOreheart();
+  const tag = who === 'giant' ? { ...guardTag(zone, S()), missionSleeps: false, passive: false, isAggro: true, readyAt: now0 + 600 }
+    : who === 'warden' ? { ...wardenTag(S(), now0), mission: 'trial', isAggro: true } : { ...gloamTag(S()), mission: 'trial', isAggro: true };
+  const id = S().spawnMob(x, z, who === 'giant' ? 'oreheart' : who === 'warden' ? 'moss_brute' : 'duskhound', null, { source: 'mission', group: 'trial', tag });
+  const e = mobsQuery.entities.find((m) => m.id === id);
+  if (!e) return { placed: 0 };
+  const bot = makeBot({ skill, seed, tune });
+  let biggest = 0, was = e.health, back = 0, open = 0, waved = 0;
+  const took = [];
+  const out = await run({
+    bot, seconds, stepMs, until: (w) => w.deaths > 0 || !(e.health > 0) || e.dyingUntil,
+    each: () => {
+      const t = worldNow(), me = body(), d = Math.hypot(e.position.x - me.x, e.position.z - me.z);
+      if (was - e.health > 0) { took.push([t, was - e.health]); let sum = 0; for (let i = took.length - 1; i >= 0 && t - took[i][0] < 700; i--) sum += took[i][1]; biggest = Math.max(biggest, sum); }
+      was = e.health;
+      if ((e.staggerUntil || 0) > t) open += stepMs / 1000;
+      if (who === 'warden') {
+        wardenFrame(e, { now: t, targets: [{ x: me.x, z: me.z, alive: S().isAlive }] });
+        if (e.crusted) { back ||= t; if (t - back > 1800 && d < 6 && crackCrust(e, t)) { e.staggerUntil = Math.max(e.staggerUntil || 0, t + 1400); back = 0; } }
+        // Its wave, which the mission's own frame lands: half of them are jumped, or three in four by a skilled hand.
+        if (e.waveAt && waved !== e.waveAt && t - e.waveAt > (d / WARDEN.waveMps) * 1000) { waved = e.waveAt; const roll = Math.abs(Math.sin(e.waveAt * 12.9898)) % 1; if (d < WARDEN.waveReach && roll > { new: 0.25, steady: 0.55, skilled: 0.85 }[skill]) S().damagePlayer(Math.round(e.damage * WARDEN.waveHurt), 'Silt Warden', { x: e.waveX, y: me.y, z: e.waveZ }, 'silt-warden-wave'); }
+      }
+      if (who === 'gloam') {
+        if (e.crusted) { back ||= t; if (t - back > 2600) { e.crusted = false; e.staggerUntil = Math.max(e.staggerUntil || 0, t + 1600); e.windupUntil = 0; e.bareUntil = t + KEEP.bareMs; back = 0; } } else if (t > (e.bareUntil ?? 0)) e.crusted = true;
+      }
+    },
+  });
+  const left = Math.max(0, e.health) / e.maxHealth;
+  delete out.killTimes;
+  return { won: left <= 0 || !!e.dyingUntil, left: +left.toFixed(2), of: e.maxHealth, hits1: e.damage, biggest: +(biggest / e.maxHealth).toFixed(3), open: r1(open), mine: S().maxHealth, ...out };
+}
+
+/** A hold at a frontier shrine, on open ground, from the press to the light or the player's fall. */
+async function shrine({ skill, seed, stepMs, tune, level = 6, weapon = 'Iron Sword', family = null, zone = 1, seconds = 240 }) {
+  await freshDuel(seed, stepMs);
+  await outfit({ level, weapon, stepMs, family });
+  const { makeShrineHold } = await import('../../src/night/shrineHoldRun.ts');
+  const p = body(), site = { key: '900_900', x: p.x, z: p.z - 4, y: p.y - 0.9 };
+  const hold = makeShrineHold({ getState: S, setState: useGameStore.setState, spawn: (...a) => S().spawnMob(...a), mobs: () => mobsQuery.entities, now: worldNow, tier: () => zone });
+  const said = [];
+  const offs = S().addNotification;
+  useGameStore.setState({ addNotification: (key, ...r) => { said.push(key); return offs?.(key, ...r); } });
+  hold.begin(site);
+  const bot = makeBot({ skill, seed, tune, home: { x: site.x, z: site.z }, leash: 24 });
+  let ended = null, next = 0;
+  const waves = [];
+  const out = await run({
+    bot, seconds, stepMs, until: (w) => w.deaths > 0 || ended !== null,
+    each: (_d, w, t) => {
+      if (worldNow() >= next) { next = worldNow() + 250; ended = hold.tick() ?? ended; }
+      const n = S().shrineHold?.wave ?? 0;
+      if (n !== waves.length) waves.push(r1(t));
+    },
+  });
+  useGameStore.setState({ addNotification: offs, shrineHold: null, litShrines: S().litShrines.filter((k) => k !== site.key) });
+  delete out.killTimes;
+  return { ended, waves, said, left: allHostile().length, ...out };
+}
+
+/** The best burst a build has: all four spells cast at one great body of no kind's armour, then one full heavy with a Glass
+ *  Fang worn. What came off it in the second and a half round the heavy, in blows and in points. */
+async function burst({ seed, stepMs, level = 7, weapon = 'Iron Sword', runes = null, heart = 'void', relic = 'Glass Fang', who = null }) {
+  await freshDuel(seed, stepMs);
+  await outfit({ level, weapon, stepMs, family: 'none' });
+  const worn = runes ?? { spell: 'pull-spell', heavy: 'pull-heavy', great: 'weave-great', kill: 'pull-kill' };
+  useGameStore.setState((s) => ({ runeBook: { ...s.runeBook, open: ['fire', 'frost', 'storm', 'void'], worn, owned: Object.fromEntries(Object.values(worn).map((r) => [r, 3])), heart }, equipment: { ...s.equipment, relic }, relicTiers: { [relic]: 1 } }));
+  await settle(300, stepMs);
+  const { GameMethods } = await import('../../src/GameMethods.ts');
+  const { playerBlow } = await import('../../src/combat/damage.ts');
+  const { registerOreheart, guardTag } = await import('../../src/missions/caves/caves.ts');
+  registerOreheart();
+  const p = body(), big = who === 'giant' ? guardTag(1, S()) : { health: 1e6, maxHealth: 1e6, damage: 0 };
+  const id = S().spawnMob(p.x, p.z - 3, 'oreheart', null, { source: 'mission', group: 'trial', tag: { ...big, mission: 'trial', missionSleeps: false, passive: false, isAggro: true, staggerUntil: worldNow() + 60000 } });
+  const e = mobsQuery.entities.find((m) => m.id === id);
+  const bot = makeBot({ skill: 'skilled', seed });
+  const start = e.health;
+  const log = [];
+  let was = e.health;
+  const go = async (ms) => { for (let t = 0; t < ms; t += stepMs) { e.staggerUntil = worldNow() + 5000; e.position.x = p.x; const cam = S().gameCamera; cam.rotation.order = 'YXZ'; cam.rotation.set(-0.12, 0, 0); useGameStore.setState({ mana: 500, playerHealth: S().maxHealth }); await clock.step(stepMs); if (e.health < was) log.push([worldNow(), was - e.health]); was = e.health; } };
+  bot.release();
+  for (let i = 0; i < 4; i++) { GameMethods.powers.press(i); await go(80); GameMethods.powers.release(i); await go(420); }
+  const at0 = worldNow(), before = e.health;
+  S().pressPrimary?.(0, 'mouse');
+  await go(1900);
+  S().releasePrimary?.('mouse');
+  await go(1600);
+  let best = 0;
+  for (let i = 0; i < log.length; i++) { let sum = 0; for (let j = i; j < log.length && log[j][0] - log[i][0] < 700; j++) sum += log[j][1]; best = Math.max(best, sum); }
+  const blow = playerBlow(S());
+  ecs.remove(e);
+  return { blow: Math.round(blow), all: Math.round(start - was), spells: Math.round(start - before), best: Math.round(best), bestInBlows: +(best / blow).toFixed(1), one: Math.round(Math.max(0, ...log.map((l) => l[1]))), of: start, share: +(best / start).toFixed(3), t: Math.round(worldNow() - at0) };
+}
+
+export const SCENES = { duel, opening, night, dragon, rift, great, shrine, burst };

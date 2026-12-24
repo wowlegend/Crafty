@@ -16,11 +16,13 @@ import { greatOnesFound, landmarksInSight, type Mark } from '../world/landmarkFi
 import { nearestShrine } from '../world/shrines.ts';
 import { LANDMARK_DESIGNS, LANDMARK_WEAR, placedLandmarksVersion, type LandmarkKind } from '../world/landmarkDesigns.ts';
 import { loadPlace } from './placeModels.ts';
+import { untilItComes } from '../utils/askAgain.ts';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import type { Triple } from '../types/place.ts';
 import type { GameState } from '../store/gameState.ts';
 import { modelCollider, bodyInStone } from '../world/structureColliders.ts';
 import { me } from '../net/players.ts';
+import { worldHears } from '../net/role.ts';
 import { createPlaceNodeMaterial } from './placeNodeMaterial.ts';
 import { lairStands } from './lair/Lair.ts';
 import { isRuin, leavesFromAfar, ruinShape, ruinsHere, type RuinHere } from './trees/ruinsHere.ts';
@@ -59,7 +61,7 @@ function bareStone(g: THREE.BufferGeometry) {
   out.boundingSphere = g.boundingSphere;
   return out;
 }
-/** Each kind's geometries, asked for once: null while they load or if they failed. */
+/** Each kind's geometries, asked for until they come: null while they load. */
 function createLibrary(onLoad: () => void) {
   const kinds = new Map<LandmarkKind, { parts: Parts | null }>();
   return {
@@ -70,7 +72,7 @@ function createLibrary(onLoad: () => void) {
         k = made;
         kinds.set(kind, made);
         const file = FILES[`./models/landmark-${kind}.glb`];
-        (file ? loadPlace(file) : Promise.reject(new Error('no model file')))
+        (file ? untilItComes(() => loadPlace(file)) : Promise.reject(new Error('no model file')))
           .then(({ near, far, solid }) => {
             if (!near || !far || !solid) throw new Error('a mesh of it is missing');
             made.parts = { near, far, solid, ...(isRuin(kind) ? { bare: bareStone(far) } : {}) };
@@ -157,7 +159,7 @@ export default function LandmarkModels() {
     let stars = 0;
     // The next shrine still dark is what the player is led to: it stands on the skyline however far, its light awake by day.
     const lit: readonly string[] = litShrines || [];
-    const next = nearestShrine(p.x, p.z, GUIDE_CHUNKS, lit.length ? (k) => lit.includes(k) : null);
+    const next = worldHears('night.holdShrine') && nearestShrine(p.x, p.z, GUIDE_CHUNKS, lit.length ? (k) => lit.includes(k) : null);
     const guide = next ? `${next.cx}_${next.cz}` : null;
     for (const m of landmarksInSight(p.x, p.z, lit, guide)) {
       m.guide = m.key === guide;

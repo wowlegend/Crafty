@@ -3,8 +3,8 @@ width is one turn's share), and the same relief that shades a cliff also pushes 
 drawn. Boulders, palms' trunks, planks, barnacles and the crystals' crust are cut from the rest of the same picture."""
 import numpy as np
 
-from kit import D, Part, blur, cavity, cells, grid_tris, lin, mix, noise, normals, patch, picture, ramp, shards, step, tap, unit
-from shellform import along, rounded
+from kit import Part, blur, cells, grid_tris, lin, mix, noise, normals, picture, ramp, shards, step, tap, unit
+from shellform import rounded
 
 TURN = 34.0       # metres of ground across the picture, at a strip's own middle
 GRASS = [(0.0, '#31591a'), (0.3, '#527f26'), (0.55, '#7ba63a'), (0.8, '#a9c855'), (1.0, '#d9e08a')]
@@ -397,7 +397,6 @@ def ground(atlas, form):
     p, s = rounded(line, 2000, 0.16)
     lip, end = float(np.interp(-12.85, -p[:, 0], s)), s[-1]
     ys = np.concatenate([[0, 0.35], np.linspace(0.6, lip - 0.35, 11), lip + np.array([-0.1, 0.15, 0.45, 0.9]), np.linspace(lip + 2.0, end, 4)])
-    keys = ['inner' if y < lip + 0.9 else 'outer' for y in ys]
     cut = lip + 0.9
     # Past the edge it is the same turf as below: the strip changes under a row that is kept twice.
     a_ys = np.array([y for y in ys if y <= cut + 1e-6])

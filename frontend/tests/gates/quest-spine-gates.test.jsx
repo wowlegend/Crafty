@@ -15,6 +15,7 @@ import { GameMethods } from '../../src/GameMethods.ts';
 import { makeTales } from '../../src/missions/secrets/tales.ts';
 import { seedClimate } from '../../src/world/climate.ts';
 import { goalOf, settled } from '../../src/game/road.ts';
+import { company } from '../../src/net/company.ts';
 import { notificationText } from '../../src/ui/notifications.ts';
 import { TOLD } from '../_support/told.ts';
 import beforeTheCut from '../saves/2026-10-28-before-the-cut.json';
@@ -84,6 +85,26 @@ it('a night behind them brings what it brings, though Pike or Mara still waits: 
     act(() => S().loadWorldData(save));
     expect([S().nightCount, settled(S()), goalOf(S())]).toEqual([3, true, 'shield']);
   }
+});
+
+it('a night held in a friend\'s world is held: Mara\'s shield asks for no other, and what a night gives comes, there or at home', () => {
+  const paid = () => S().grantXP.mock.calls.filter(([xp]) => xp === 120).length;
+  try {
+    company.role = 'guest';
+    useGameStore.setState({ questSpine: { index: 1 }, nightCount: 4 });
+    busEmit(EVENTS.dawn, 4, 0);
+    useGameStore.setState({ isDay: false });
+    talkTo('smith');
+    expect([goalOf(S()), paid()], 'the night that is on is still to be held').toEqual(['night', 0]);
+    // A save from when nobody was told of it: they went home, where nights went by too.
+    company.role = 'solo';
+    act(() => S().loadWorldData(buildSaveData({ ...S(), nightCount: 2, isDay: true }, { position: { x: 0, y: 20, z: 0 } })));
+    expect([S().questSpine, S().missionCard?.id, paid()]).toEqual([{ index: 3 }, 'story.dawn', 1]);
+    company.role = 'guest';
+    useGameStore.setState({ questSpine: { index: 1, held: true }, isDay: true, missionCard: null });
+    talkTo('smith');
+    expect([S().questSpine, S().missionCard?.id, paid()]).toEqual([{ index: 3 }, 'story.dawn', 2]);
+  } finally { company.role = 'solo'; }
 });
 
 it('whoever mended a place before Mara or the night, and closed the page, is still given what both give', () => {

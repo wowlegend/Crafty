@@ -14,6 +14,7 @@ import { Vitals } from './hud/Vitals.tsx';
 import { Belt } from './hud/Belt.tsx';
 import { Way } from './hud/Way.tsx';
 import { News } from './hud/News.tsx';
+import { PrizeCard, PrizeKeeper } from './hud/Prize.tsx';
 import { ActPrompt } from './hud/ActPrompt.tsx';
 import { DeathScreen } from './hud/Over.tsx';
 import { Curtain } from './Curtain.tsx';
@@ -21,6 +22,7 @@ import { Crosshair } from './Crosshair.tsx';
 import { ControlsCardUntilSeen } from './CombatInstructions.tsx';
 import { EndingSlot } from './ending/EndingSlot.tsx';
 import { useHush } from './useHush.ts';
+import { WordKeeper, useWords } from '../store/words.ts';
 import { Coin } from './primitives/index.ts';
 import { useT } from '../i18n/i18n.ts';
 import DamageDirection, { DamageFlash } from './DamageDirection.tsx';
@@ -40,6 +42,7 @@ const loadLate = onceRetrying(() => import('./hudLate.ts'));
 const late = (name: keyof typeof import('./hudLate.ts')) => lazySlot(() => loadLate().then((m) => ({ default: m[name] })));
 const TargetFrame = late('TargetFrame');
 const RadialMinimap = late('RadialMinimap');
+const GreatBar = late('GreatBar');
 
 // The windup chevrons (combat-stance Task 7) load behind a lazy boundary: the combat-stance lane's share of the index
 // chunk is +9,000 B (plan Global Constraints and Task 12 Step 3), and the build with it in the boot chunk measured
@@ -58,6 +61,12 @@ function HoldBarSlot() {
 function MissionCardSlot() {
   const Card = useGameStore((s) => (s.missionCard || s.riftPowers ? s.missionViews?.Card : null));
   return Card ? <Card /> : null;
+}
+/** The same news as one line while there is somebody to fight (store/words.ts). */
+function ToldSlot() {
+  const line = useWords((w) => w.card === 'line');
+  const Line = useGameStore((s) => (s.missionCard ? s.missionViews?.Told : null));
+  return line && Line ? <Line /> : null;
 }
 function JourneySlot() {
   const Light = useGameStore((s) => s.missionViews?.Journey);
@@ -114,6 +123,7 @@ const Purse = React.memo(() => {
 });
 
 type BossSystem = Omit<ComponentProps<typeof BossHealthBar>, 'bossActive'> & { bossActive: boolean };
+const inDragonsFight = (s: { dragonHere: boolean }) => s.dragonHere;
 
 /** The fight, under the way: a hold at a shrine, the one aimed at, the dragon; on a phone the news too, since its left edge has
  *  no room of its own. */
@@ -124,11 +134,13 @@ function GiantBarSlot() {
 
 export const Fight = ({ bossSystem, news }: { bossSystem: BossSystem; news?: ReactNode }) => (
   <div className="fight">
+    <ToldSlot />
     <HoldBarSlot />
     <TargetFrame />
+    <GreatBar />
     <GiantBarSlot />
     {/* Lazy and in its own boundary: the HUD never waits on it. */}
-    {bossSystem.bossActive && (
+    {useGameStore(inDragonsFight) && (
       <React.Suspense fallback={null}>
         <BossHealthBar bossActive bossMaxHealth={bossSystem.bossMaxHealth} bossTier={bossSystem.bossTier} shrinesLit={bossSystem.shrinesLit || 0} />
       </React.Suspense>
@@ -152,7 +164,7 @@ export function HUD({ isPointerLocked, isWorldBuilt, gameState, treasureChests, 
   const mode = useHudMode();
   const playing = isPointerLocked && gameState.isAlive && isWorldBuilt;
   const hush = useHush(playing, isTouchUIMode());
-  const news = <News max={newsMax(mode, bossSystem.bossActive)} />;
+  const news = <News max={newsMax(mode, useGameStore(inDragonsFight))} />;
   return (
     <>
       <AnimatePresence>
@@ -168,9 +180,11 @@ export function HUD({ isPointerLocked, isWorldBuilt, gameState, treasureChests, 
             <BloodTallySlot mode={mode} />
             <RadialMinimap />
             <ActPrompt />
+            <WordKeeper />
             <SpineCardSlot />
             <MissionCardSlot />
             <JourneySlot />
+            <PrizeCard />
             <TravelHint live={playing} />
             <FishingHudSlot live={playing} />
             <ShipHudSlot />
@@ -181,6 +195,7 @@ export function HUD({ isPointerLocked, isWorldBuilt, gameState, treasureChests, 
         )}
       </AnimatePresence>
 
+      <PrizeKeeper />
       <DamageFlash />
       <LowHealthVignette />
       <DamageDirection />

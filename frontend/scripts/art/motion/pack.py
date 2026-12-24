@@ -6,9 +6,32 @@ import struct
 
 import numpy as np
 
-from take import quats
-
 PLACE = 1 / 4096     # metres a step, for the hips
+
+
+def quats(R):
+    """(..., 4) x y z w of (..., 3, 3)."""
+    m = R.reshape(-1, 3, 3)
+    q = np.empty((len(m), 4))
+    t = np.stack([m[:, 0, 0] - m[:, 1, 1] - m[:, 2, 2], m[:, 1, 1] - m[:, 0, 0] - m[:, 2, 2], m[:, 2, 2] - m[:, 0, 0] - m[:, 1, 1], m[:, 0, 0] + m[:, 1, 1] + m[:, 2, 2]], 1)
+    k = t.argmax(1)
+    for c in range(4):
+        s = k == c
+        if not s.any():
+            continue
+        a = m[s]
+        big = np.sqrt(np.maximum(1 + t[s, c], 1e-12)) * 2
+        if c == 3:
+            q[s] = np.stack([(a[:, 2, 1] - a[:, 1, 2]) / big, (a[:, 0, 2] - a[:, 2, 0]) / big, (a[:, 1, 0] - a[:, 0, 1]) / big, big / 4], 1)
+        else:
+            i, j, l = c, (c + 1) % 3, (c + 2) % 3
+            v = np.empty((len(a), 4))
+            v[:, i] = big / 4
+            v[:, j] = (a[:, j, i] + a[:, i, j]) / big
+            v[:, l] = (a[:, l, i] + a[:, i, l]) / big
+            v[:, 3] = (a[:, l, j] - a[:, j, l]) / big
+            q[s] = v
+    return q.reshape(*R.shape[:-2], 4)
 
 
 def three(q):
@@ -20,9 +43,9 @@ def three(q):
     return k, np.round(v * np.sqrt(2) * 2047).astype(int)
 
 
-def pack(path, body, made, joints=None):
+def pack(path, body, made):
     """made: {name: Made}. Joints that no clip moves are left out; one a clip holds still is written once."""
-    names = [j for j in (joints or body.names) if any(np.abs(p.R[body.i(j)] - np.eye(3)).max() > 1e-4 for d in made.values() for p in d.poses)]
+    names = [j for j in body.names if any(np.abs(p.R[body.i(j)] - np.eye(3)).max() > 1e-4 for d in made.values() for p in d.poses)]
     ix, hips = [body.i(j) for j in names], body.i('hips')
     clips, blob = {}, bytearray()
     for name, d in made.items():

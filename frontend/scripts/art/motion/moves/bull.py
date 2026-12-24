@@ -3,7 +3,7 @@ from _beast import alert, flat, keyed, reactions
 from cut import Cut
 from ox import STIFF
 
-BODY, PACK, WEAPON, BLADE = 'form-bull', 'form-bull', None, 0.4
+BODY, PACK, BLADE = 'form-bull', 'form-bull', 0.4
 LOW = {'neck': (16, 0, 0), 'head': (18, 0, 0)}      # horns first
 CUTS = [
     Cut('idle', 'Dog_Idle', [(0, 540), (4800, 788)], loop=True, fps=20, also=alert(4800), give=STIFF,

@@ -90,7 +90,6 @@ export function serveVite(port, { cwd, preview = false, outDir = null } = {}) {
  * script under scripts/visual or scripts/perf starts; the e2e (4179) and prod-smoke (4180) servers are outside it.
  */
 export const PROBE_PORTS = Object.freeze({
-  'travel-eyes.mjs': 4227,
   'look-e2e.mjs': 4212,
   'lookbook.mjs': 4213,
   'media.mjs': 4218,

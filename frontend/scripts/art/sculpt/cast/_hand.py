@@ -6,7 +6,7 @@ import numpy as np
 
 from build import Character
 from rig import Pose, Rig, bake, ease_in, ease_out, keys, wave
-from sdf import MIRROR, Prim, Shell, V, ball, both, box, cone, ell, noise, plane, rot, shift, torus, without
+from sdf import MIRROR, Prim, Shell, V, ball, both, box, cone, ell, noise, rot, shift, torus, without
 
 STEEL, THREAD = '#A9B0B5', '#C9AE86'
 # Each hero's own: skin, knuckle, glove, its rolled edge, bracer, its edge, sleeve and its cuff (none: a bare arm wound in linen).

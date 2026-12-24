@@ -13,7 +13,7 @@ export type PadPress = readonly (PadButton | '+' | '\u2192')[];
 const PAD_FOR_KEY: Record<string, PadPress> = {
   WASD: ['lstick'], Space: ['south'], 'Space, Space': ['south', '\u2192', 'south'], Shift: ['east'], G: ['west'], X: ['west'], Q: ['north'], LMB: ['r1'], T: ['r2'], RMB: ['l1'], E: ['l1'],
   F: ['l2'], 1: ['l2', '+', 'south'], 2: ['l2', '+', 'west'], 3: ['l2', '+', 'north'], 4: ['l2', '+', 'east'], '1\u20134': ['l2', '+', 'south', 'west', 'north', 'east'],
-  R: ['l3', '+', 'r3'], Tab: ['select'], K: ['select', '\u2192', 'r1'], ESC: ['start'], V: ['up'], O: ['down'], Y: ['left'], N: ['right'],
+  R: ['l3', '+', 'r3'], Z: ['r3'], Tab: ['select'], K: ['select', '\u2192', 'r1'], ESC: ['start'], V: ['up'], U: ['l2', '+', 'up'], O: ['down'], Y: ['left'], N: ['right'],
 };
 
 /** Xbox letters, PlayStation shapes (drawn in Pad.tsx), Nintendo's letters the other way round. */
@@ -37,6 +37,9 @@ export function keyName(key: string): string {
   const press = held && padForKey(key);
   return press ? press.map((b) => (b === '+' || b === '\u2192' ? b : PAD_WORD[held!][b] ?? PAD_LABEL[held!][b] ?? b)).join(' ') : key;
 }
+
+/** The mouse presses a controller makes: none of them is the echo of a finger on the glass (compatMouse.ts). */
+export const padPresses = new WeakSet<object>();
 
 /** Whose controller it is, by the name the browser gives it (054c is Sony's number, 057e Nintendo's). */
 export const makerOf = (id: string): PadMaker => (/054c|playstation|dualsense|dualshock|wireless controller/i.test(id) && !/xbox/i.test(id) ? 'playstation'

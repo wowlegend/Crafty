@@ -5,7 +5,6 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from beast import Beast
-from rig import Pose, rot
 from source import Source
 from wear import Wearer, between, grip_path
 
@@ -62,7 +61,6 @@ class Cut:
     reach: float = 1.0
     give: dict = None               # a beast's: how much of the dog's bend a joint of its trunk takes (beast.py)
     hand: str = 'R'                 # what strikes: a hand, or 'J', the jaws
-    note: str = ''
 
 
 LEGS = {s + b for s in ('Left', 'Right') for b in ('Leg', 'Foot', 'ToeBase', 'Toe_End')}

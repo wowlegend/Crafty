@@ -1,6 +1,6 @@
 # How fast Crafty runs on a real phone, tablet or laptop
 
-No machine of ours is a phone. So the game tests itself: **crafty-game.vercel.app/?speed**, or Settings, Picture, Speed test.
+No machine of ours is a phone. So the game tests itself: **crafty.neondrop.gg/?speed**, or Settings, Picture, Speed test.
 One press, and it plays by itself for about two minutes: the first seconds after Start, a walk out of the village, a fight, a crowded night, the parts of the
 picture one by one, the walk again, the three picture settings. Then one screen with the result and a button that copies it as
 text. It plays a world that nobody keeps, touches no save, and sends nothing anywhere. The code is `frontend/src/speedTest/`.

@@ -117,6 +117,6 @@ export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leav
   const material = new CoverNodeMaterial('cover props', place, paint, true);
   material.normalNode = normalize(cameraViewMatrix.mul(vec4(facet(), 0)).xyz);
   material.maskNode = select(worn, texel.a.greaterThan(0.5).or(barked), cut.x.greaterThan(0));
-  material.userData = { eye, kinds, leafy: true };
+  Object.assign(material.userData, { eye, kinds, leafy: true });
   return material;
 }

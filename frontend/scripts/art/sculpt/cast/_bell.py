@@ -17,12 +17,28 @@ from sdf import Prim, Shell, V, ball, bezier, cone, curve, ell, noise, rot, srgb
 
 CLOUD, SHADE, STORM = '#FFFFFF', '#C4D2FF', '#6E7BC4'
 JELLY, LIGHT, RIM, THREAD = '#B07CFF', '#E9CCFF', '#7A48E0', '#9A66F2'
-FRILL, GOLD, GOLD2 = '#FFC2E6', '#FFC22E', '#FFE07A'
+FRILL, GOLD, GOLD2 = '#FFC2E6', '#B98A3E', '#D9B26A'
 SPARK, WARM = '#FFC41C', '#FFEB90'
 IRIS, IRIS2 = '#FFC62E', '#E0701A'
 MATTER = {CLOUD: 'cloud', SHADE: 'cloud', STORM: 'cloud', '#8E9BE0': 'cloud', '#4E57A8': 'cloud', '#A9B8F2': 'cloud', GOLD: 'gold', GOLD2: 'gold', MOUTH: 'flesh', '*': 'jelly'}
 matter.TABLE['cloud'] = (lambda S: S.k * (.0060 * matter.fbm(S.p, .085 * S.k, 3, 3, .42)), .014, (.95, 1.0), 0.0, .02, (.93, .95, 1.0))
-matter.TABLE['jelly'] = (lambda S: S.k * (.0010 * noise(S.p, .06 * S.k, 5)), .002, (.16, .24), 0.0, .04, (.9, .8, 1.0))
+
+
+def _jelly(S):
+    """Clear flesh over threads: fine canals that run from the crown to the lip, and a skin like a wet grape's."""
+    p, k = S.p, S.k
+    long = noise(p * [1, .16, 1], .020 * k, 5)
+    return k * (.0010 * noise(p, .06 * k, 5) + .0012 * np.abs(long) + .0004 * noise(p, .008 * k, 6) - .0008)
+
+
+def _jelly_tint(S, t):
+    p, k = S.p, S.k
+    vein = np.exp(-np.abs(noise(p * [1, .16, 1], .020 * k, 5)) * 7) * matter.smooth(-.3, .4, noise(p, .12 * k, 7))
+    deep = noise(p, .11 * k, 8)
+    return t * (1 - .26 * vein)[:, None] * (1 + .12 * deep[:, None] * np.array([.6, 1.0, .1]))
+
+
+matter.TABLE['jelly'], matter.TINTS['jelly'] = (_jelly, .002, (.24, .40), 0.0, .10, (.80, .70, .96)), _jelly_tint
 matter.TABLE['gold'] = (lambda S: S.k * .0008 * noise(S.p, .040 * S.k, 3), .002, (.18, .30), .38, .04, (.85, .66, .42))
 LOOK = (.14, -.02, 1)
 RIMS = 6

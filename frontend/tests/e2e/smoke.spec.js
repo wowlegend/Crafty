@@ -1,5 +1,5 @@
 import { test, expect } from './_fixtures.js';
-import { bootDev, holdOffMonsters, seesWorld, startPlayActive } from './_boot.js';
+import { bootDev, holdOffMonsters, seesWorld, shaderFaults, startPlayActive } from './_boot.js';
 
 // THE GAME COMES UP: the page boots, the world is built and drawn (not a blank canvas), the player's hands are in the
 // picture, and nothing throws of the kinds this game has shipped: a render-tree hook, an undefined symbol, a shader that
@@ -12,13 +12,19 @@ test('boots, renders a non-blank canvas, and enters play with no runtime errors'
   await holdOffMonsters(page);
   const errors = await bootDev(page, { withErrors: true });
   await startPlayActive(page);
-  // The player's hands arrive after the world does: without them the player fights with nothing on the screen.
+  // Whoever looks through the hero's eyes sees the hands: they come then, and without them the player fights with nothing on the screen.
+  const look = async (out) => {
+    await page.waitForFunction((from) => { const f = window.__craftyTest.call('readFight'); return f?.ready && f.out === from; }, 1 - out, { timeout: 60000, polling: 250 });
+    await page.evaluate(() => { for (const type of ['keydown', 'keyup']) window.dispatchEvent(new KeyboardEvent(type, { code: 'KeyV', bubbles: true })); });
+  };
+  await look(0);
   await page.waitForFunction(() => {
-    let n = -1;
-    window.__craftyTest.call('viewmodel')?.hands.traverse(() => { n += 1; });
+    let n = 0;
+    window.__craftyTest.call('viewmodel')?.hands.traverse((o) => { if (o.isMesh) n += 1; });
     return n > 0;
   }, null, { timeout: 90000, polling: 250 }).catch((e) => { throw new Error(`no hand was ever mounted in front of the camera: ${e.message}`); });
   expect(lost, 'SETUP: the hands\' script was never asked for').toBeGreaterThan(1);
+  await look(1);
   // The hero draws a blow back, lets it go and rolls, once. What throws in a move throws in every frame of it, and nothing else that a landing
   // waits for makes a move: on 24 December a roll that threw was live for twenty minutes.
   const did = await page.evaluate(async () => {
@@ -60,6 +66,6 @@ test('boots, renders a non-blank canvas, and enters play with no runtime errors'
     /TypeError|is not a function|is not defined|Rendered (more|fewer) hooks|Maximum update depth|setTranslation|Cannot read prop/.test(e)
   );
   expect(fatal, `runtime errors during boot+play:\n${errors.join('\n') || '(none)'}`).toEqual([]);
-  // A program that does not link draws nothing, and three only logs it: fogged ground, mobs or sprites would be missing.
-  expect(errors.filter((e) => /Shader Error/.test(e)), 'a shader failed to compile').toEqual([]);
+  // Monsters, hands or the trail of a blow would be missing: they are first drawn in play.
+  expect(shaderFaults(errors), 'a shader failed to compile').toEqual([]);
 });

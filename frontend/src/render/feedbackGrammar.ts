@@ -2,14 +2,17 @@
 // M1). Every bright thing on a mob means something. A windup heats the ink outline and the rim's colour toward DANGER
 // over the ramp squared (the coil's own ease), and the body keeps its two toon bands, so the threat reads from the edge
 // at any distance, hour and tier; the old whole-body emissive flood hid the bands exactly when the mob had to be read.
-// PURE: no React, no store. MobModel writes what mobLook returns into its materials' uniforms.
+// No React, no store. MobModel writes what mobLook returns into its materials' uniforms.
 import * as THREE from 'three';
 import { windupRamp, WINDUP_MS } from '../game/attackTelegraph.ts';
 import { isStaggered } from '../game/perfectDodge.ts';
 import { spellSlowFactor } from '../game/freeze.ts';
+import { mayLightHere } from '../net/gentle.ts';
 import { OUTLINE, REAL_RIM, RIM } from './characterStyle.ts';
 import { skyFrameRef } from './mood.ts';
 import { isBloodRank } from '../game/eliteRank.ts';
+import { me } from '../net/players.ts';
+import type { Point } from '../types/place.ts';
 import type { Mob } from '../ecs/entity.ts';
 import type { RimUniforms } from './characterStyle.ts';
 
@@ -29,6 +32,8 @@ export const FLASH_MS = 70;
 /** How far toward white it goes: a glint on the lit side. All the way, a body that burns turns to paper at every tick. */
 export const FLASH_SHARE = 0.3;
 const MIN_FLASH_FRAMES = 1;
+/** A body's half, by which it whitens the view or, far off, does not. */
+const BODY_M = 1;
 export const SQUASH_MS = 50;
 export const MIN_SQUASH_FRAMES = 2;
 const SQUASH_AMPS = [1, 0.6, 0.25] as const; // the squash curve's knots at a third and two thirds of its window, 0 at its end
@@ -51,14 +56,15 @@ export interface Contact { stamp?: number; squashStart?: number; flashFrames?: n
 type Phase = 'flash' | 'squash' | 'rest';
 
 /** One mob's contact sequence for this frame. `seq` is the mob's own record ({} at mount),
- *  advanced here; a new `lastHit` stamp restarts FLASH. */
-export function hitSequence(seq: Contact, now: number, lastHit: number | undefined): Phase {
+ *  advanced here; a new `lastHit` stamp restarts FLASH, or SQUASH alone where the second has no room for more light: a crowd struck out of
+ *  step would flicker white. */
+export function hitSequence(seq: Contact, now: number, lastHit: number | undefined, at: Point = me()): Phase {
   if (lastHit && lastHit !== seq.stamp) {
     // A stamp first seen a second after it was struck (a mob drawn after the hit) is spent, not replayed.
     const spent = now - lastHit > 1000;
     seq.stamp = lastHit;
     seq.flashFrames = seq.squashFrames = spent ? MIN_SQUASH_FRAMES : 0;
-    seq.squashStart = spent ? lastHit : 0;
+    seq.squashStart = spent ? lastHit : mayLightHere('glint', at, BODY_M, now) ? 0 : now;
   }
   if (!seq.stamp) return 'rest';
   if (!seq.squashStart) {
@@ -85,7 +91,7 @@ export interface MobLook {
   phase: Phase; telegraph: number; flash: number; squash: number; chill: number; blood: boolean; red: number;
   outline: THREE.Color; rim: THREE.Color;
 }
-type Seen = Pick<Mob, 'lastHit' | 'heldUntil' | 'dyingUntil' | 'windupUntil' | 'windupMs' | 'elite' | 'staggerUntil' | 'spellSlowUntil' | 'spellSlowMult'>;
+type Seen = Partial<Pick<Mob, 'position'>> & Pick<Mob, 'lastHit' | 'heldUntil' | 'dyingUntil' | 'windupUntil' | 'windupMs' | 'elite' | 'staggerUntil' | 'spellSlowUntil' | 'spellSlowMult'>;
 
 /**
  * The look this frame, into `out`. `now` is the wall
@@ -98,7 +104,7 @@ type Seen = Pick<Mob, 'lastHit' | 'heldUntil' | 'dyingUntil' | 'windupUntil' | '
  */
 export function mobLook<L extends MobLook>(entity: Seen, now: number, wnow: number, juice: number, seq: Contact, out: L): L {
   // A blow of the player's own blade is told by the body it bends and holds (fight/bend.ts), and needs no edge.
-  out.phase = (entity.heldUntil ?? 0) > entity.lastHit ? 'rest' : hitSequence(seq, now, entity.lastHit);
+  out.phase = (entity.heldUntil ?? 0) > entity.lastHit ? 'rest' : hitSequence(seq, now, entity.lastHit, entity.position);
   const flash = out.phase === 'flash';
   // A dying mob threatens nothing: one killed mid-windup keeps its windupUntil, and its edge would stay hot through the
   // dissolve.

@@ -13,7 +13,7 @@ from sdf import Shell, noise
 VARIANTS = 4
 
 
-def strands(size=512, seed=3, hairs=30, wide=(0.022, 0.040), spread=0.74, blunt=0.0):
+def strands(size=512, seed=3, hairs=46, wide=(0.011, 0.024), spread=0.86, blunt=0.35):
     """(alpha, light) of VARIANTS tufts side by side, root at v = 0 and tip at v = 1: tapering hairs, thick at the root.
     hairs, wide: finer hair is more of them, each a smaller share of the tuft. blunt: how far along they all still go."""
     rng = np.random.default_rng(seed)

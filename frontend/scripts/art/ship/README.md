@@ -4,10 +4,8 @@ The player's pirate sloop, written in numbers: no modelling program, a rebuild i
 
     python3 frontend/scripts/art/ship/textures.py <texture library>/textures frontend/src/ship/textures   # numpy, pillow; 3 s
     node frontend/scripts/art/ship/build.mjs                                                              # 20 s; --no-ao for 1 s
-    node frontend/scripts/art/ship/sheet.mjs /tmp/ship.png --shots helm,front,stern,wheel --time 0.25     # 5 s, --renderer webgpu
 
-`sheet.mjs` draws the game's own `shipModel.ts` in the game's daylight; its shots are at the top of `sheetPage.js`, or give `--eye x,y,z
---at x,y,z --fov 40`, `--look '{"set":0}'`, `--time 0.75` for midnight.
+See her with `npm run draw`, from a scene that calls `loadShip` and `makeShip` (`src/ship/shipModel.ts`).
 
 - **The contract** is `src/ship/shipShape.ts` (decks, rail, steps, wheel, gun) and `src/ship/shipRig.ts` (spars, sails, what stands on
   her decks). Change a number there and rebuild: the walking, the steering and the model read the same one. `shipBody.test.js` holds the

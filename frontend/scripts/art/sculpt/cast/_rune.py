@@ -14,8 +14,8 @@ import mesh
 from _beast import Beast
 from build import Character
 from fur import Fur
-from rig import back as back_, Pose, bake, ease, ease_in, ease_out, keys, wave
-from sdf import bezier, Prim, Shell, V, ball, both, cone, curve, ell, noise, plane, rot, srgb
+from rig import back as back_, bake, ease, ease_in, ease_out, keys, wave
+from sdf import bezier, Prim, Shell, V, ball, both, cone, ell, noise, plane, rot, srgb
 
 COAT, PALE, CREAM, DEEP = '#A585F2', '#CDB6FF', '#FFF6F4', '#5B3CC4'
 INNER, NOSE, MOUTH = '#FF9CC6', '#E65C9C', '#6A2A5C'
@@ -28,6 +28,7 @@ MATTER = {COAT: 'down', PALE: 'down', CREAM: 'down', DEEP: 'down', INNER: 'skin'
           RIM: 'smooth', GLINT: 'smooth', HOOF: 'smooth', '*': 'down'}
 FINE = {'lids': .3, 'head': .6, 'ears': .6, 'paws': .6, 'feet': .6, 'nose': .5}
 DEPTH = .22
+STRANDS = {'hairs': 26, 'wide': (0.010, 0.024), 'spread': 0.90, 'blunt': 0.12}
 
 
 # --- Two materials of these lines' own. Old bronze goes green; what these are made of is kept polished, and is bright on grass.
@@ -47,10 +48,6 @@ matter.TINTS['plank'] = lambda S, t: t * (1 + .10 * matter._strand(S, .0062, 60,
 def unit(v):
     v = np.asarray(v, float)
     return v / max(np.linalg.norm(v), 1e-9)
-
-
-def mirror(v):
-    return V(v) * [-1, 1, 1]
 
 
 def solid(c, N, s, r, worn):

@@ -9,4 +9,4 @@ const EARTHS: Readonly<Partial<Record<string, Earth>>> = Object.freeze({
   snow: { dust: 0xf2f6fc, crumbs: 0xe8eef6, under: 0x6a7f96 },
 });
 export const ROCK: Earth = { dust: 0xb5b0a8, crumbs: 0x8a8781, under: 0x35322f };
-export const earthAt = (x: number, z: number): Earth => EARTHS[footstepTypeAt(x, z)] ?? ROCK;
+export const earthAt = (x: number, z: number, y: number): Earth => EARTHS[footstepTypeAt(x, z, y)] ?? ROCK;

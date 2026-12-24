@@ -10,6 +10,6 @@ export function realMaterial(like: MeshStandardMaterial | null, props: MeshStand
     for (const k of ['map', 'normalMap', 'aoMap', 'roughnessMap', 'metalnessMap'] as const) m[k] = like[k];
     m.normalScale.copy(like.normalScale);
   }
-  m.userData = { rim: rimUniforms(REAL_RIM), told: [REAL_RIM.strength, REAL_RIM.told] };
+  Object.assign(m.userData, { rim: rimUniforms(REAL_RIM), told: [REAL_RIM.strength, REAL_RIM.told] });
   return m as Rimmed<typeof m>;
 }

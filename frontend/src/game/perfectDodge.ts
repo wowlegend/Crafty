@@ -8,9 +8,12 @@
 // Pure: the dodge start (player/dodge.ts) calls perfectDodgeTargets, the worker and the strike filter read
 // isStaggered, CombatSystem.damageMob applies riposteDamage. All times are the WORLD clock (game/worldClock.js),
 // the one the worker stamps windupUntil in — so a hitstop holds the window and the stagger alike.
+import { answered } from './greatOnes.ts';
 import type { Mob } from '../ecs/entity.ts';
 import type { Point } from '../types/place.ts';
-import { kindOf } from './mobMoves.ts';
+import { hops, kindOf } from './mobMoves.ts';
+import { huntsMe } from './mobPrey.ts';
+import { kindFor } from './traits.ts';
 import { LEAP_RANGE } from './mobSenses.ts';
 import { HITSTOP } from './trauma.js';
 import { isDefeated } from '../combat/targeting.ts';
@@ -19,7 +22,7 @@ import { heldByIce } from './freeze.ts';
 /** The late part of the windup a dodge must land in: generous, for web input latency. */
 export const PERFECT_WINDOW_MS = 220;
 /**
- * Reach of the check, across and up. Every windup is aimed at the player and starts only when its attack can reach,
+ * Reach of the check, across and up. Every such windup starts only when its attack can reach,
  * so this is a sanity bound, and it must cover the LONGEST wound-up attack: the spider's leap (review #7, R8.6 —
  * it was 3.4, the widest melee swing, and a leap from 3.4-6 m could never be perfectly dodged).
  */
@@ -32,22 +35,26 @@ export const RIPOSTE_MULT = 1.5;
 export const PERFECT_HITSTOP_MS = HITSTOP.heavy;
 
 /** What a dodge can answer: a mob, or the dragon's record (game/bossCombat.ts). */
-type Foe = Pick<Mob, 'passive' | 'health' | 'windupUntil' | 'staggerUntil'> & Partial<Pick<Mob, 'type' | 'rushing' | 'act' | 'actPhase' | 'actHit' | 'actX' | 'actZ'>> & { position: Point; bodyRadius?: number };
+type Foe = Pick<Mob, 'passive' | 'health' | 'windupUntil' | 'staggerUntil'> & Partial<Pick<Mob, 'trait' | 'great' | 'balance' | 'balanceAt' | 'downUntil' | 'firmUntil' | 'type' | 'rushing' | 'act' | 'actPhase' | 'actHit' | 'actX' | 'actZ' | 'prey'>> & { position: Point; bodyRadius?: number };
 /** How long until a monster already flying at the player gets to them, ms; none where it is not, or has gone by. */
 function arrives(m: Foe, player: Point) {
   if (!m.rushing || m.actPhase !== 'go' || m.actHit || !m.act) return NaN;
-  const move = kindOf(m.type ?? '').moves[m.act];
+  const move = kindFor(m.type ?? '', m.trait).moves[m.act];
   if (move?.how !== 'dash') return NaN;
   const x = player.x - m.position.x, z = player.z - m.position.z;
   if (x * (m.actX! - m.position.x) + z * (m.actZ! - m.position.z) <= 0) return NaN;
   return Math.max(1, ((Math.hypot(x, z) - (move.reach ?? 1)) / (move.speed ?? 12)) * 1000);
 }
 
+/** Whether what it tells of could meet the player at this browser: not a hop, and of the blows meant for somebody else only the
+ *  one that shakes the ground round it. */
+export const comesHere = (m: { type?: string; act?: string; prey?: number }) => !hops(m) && (huntsMe(m) || kindOf(m.type ?? '').moves[m.act ?? '']?.how === 'slam');
+
 /** The mobs a dodge pressed at `now` perfectly answers: their strike is due within the window, and they can reach. */
 export function perfectDodgeTargets<T extends Foe>(mobs: Iterable<T> | null | undefined, player: Point, now: number): T[] {
   const out: T[] = [];
   for (const m of mobs || []) {
-    if (!m || m.passive || !(m.health > 0) || isStaggered(m, now)) continue;
+    if (!m || m.passive || !(m.health > 0) || isStaggered(m, now) || !comesHere(m)) continue;
     const due = m.windupUntil ? m.windupUntil - now : arrives(m, player);
     if (!(due > 0 && due <= PERFECT_WINDOW_MS)) continue;
     const dx = m.position.x - player.x, dz = m.position.z - player.z;
@@ -65,6 +72,7 @@ export function perfectDodgeTargets<T extends Foe>(mobs: Iterable<T> | null | un
 export function applyPerfectDodge<T extends Foe>(mobs: Iterable<T> | null | undefined, player: Point, now: number): T[] {
   const targets = perfectDodgeTargets(mobs, player, now);
   for (const m of targets) {
+    if (m.great) { answered(m, 'dodge', now); m.windupUntil = 0; continue; }
     m.staggerUntil = now + STAGGER_MS;
     m.windupUntil = 0;
   }
@@ -80,18 +88,18 @@ export function staggerPose(now: number) {
   return { scaleXZ: 1.04, scaleY: 0.9, pitch: -0.28, roll: 0.25 * sway };
 }
 
-/** Is `e` staggered at world time `now`? */
-export function isStaggered(e: Pick<Mob, 'staggerUntil'> | null | undefined, now: number) {
-  return !!e?.staggerUntil && e.staggerUntil > now;
+/** Is `e` staggered at world time `now`? A great one only by what may hold it (game/greatOnes.ts). */
+export function isStaggered(e: Pick<Mob, 'staggerUntil' | 'great' | 'downUntil'> | null | undefined, now: number) {
+  return !!e && ((e.great ? e.downUntil : e.staggerUntil) ?? 0) > now;
 }
 
 /** Damage dealt to `e` at `now`: the riposte multiplier while it is staggered — a whole number, as every hit is (R8.2). */
-export function riposteDamage(damage: number, e: Pick<Mob, 'staggerUntil'> | null | undefined, now: number) {
+export function riposteDamage(damage: number, e: Pick<Mob, 'staggerUntil' | 'great' | 'downUntil'> | null | undefined, now: number) {
   return isStaggered(e, now) ? Math.round(damage * RIPOSTE_MULT) : damage;
 }
 
-/** Whether `e` can do nothing at world time `now`: it reels, or an iceball froze it solid. */
-export const isHeld = (e: Mob, now: number) => isStaggered(e, now) || heldByIce(e, now);
+/** Whether `e` can do nothing at world time `now`: it reels, an iceball froze it solid, or its body is not here yet. */
+export const isHeld = (e: Mob, now: number) => isStaggered(e, now) || heldByIce(e, now) || !!e.unmade;
 
 /**
  * Keep a held mob's windup cancelled (AIWorkerSystem, after each reply). A reply computed from a payload sent

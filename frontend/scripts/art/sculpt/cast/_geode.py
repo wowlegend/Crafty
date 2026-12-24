@@ -25,12 +25,14 @@ def _snow(S):
 
 
 def _hide(S):
-    """Small round scales, soft with age: no creases to look dirty at a distance."""
-    _, e = matter.cells(S.p, .020 * S.k, 221)
-    return S.k * (.0022 * matter.smooth(.0, .30, e) + .0016 * noise(S.p, .07 * S.k, 222))
+    """Small round scales, soft with age, one here and there larger."""
+    _, e = matter.cells(S.p, .024 * S.k, 221)
+    return S.k * (.0030 * matter.smooth(.0, .34, e) + .0016 * noise(S.p, .07 * S.k, 222) + .0003 * noise(S.p, .005 * S.k, 223) - .0020)
 
 
-matter.TABLE['hide'] = (_hide, .004, (.46, .66), 0.0, .05, (.78, .92, .98))
+matter.TABLE['hide'] = (_hide, .0026, (.44, .66), 0.0, .12, (.62, .78, .86))
+
+
 def _scute(S):
     """Horn laid down a winter at a time: faint wandering bands under a satin polish."""
     p, k = S.p, S.k

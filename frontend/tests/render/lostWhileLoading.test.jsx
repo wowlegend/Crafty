@@ -2,7 +2,7 @@
 // The page asks for the card in its first line, seconds before the code that draws is here. A phone that is put away meanwhile loses it, and three then draws
 // nothing for good: at every moment until the scene stands, there has to be another card, and the world on it.
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { DataArrayTexture } from 'three';
+import { DataArrayTexture, Group, Mesh, MeshStandardMaterial, Texture } from 'three';
 import { fakeDevice } from '../_support/fakeCard.js';
 import { whenDrawn } from '../_support/whenLoaded.js';
 
@@ -11,9 +11,10 @@ vi.mock('@react-three/rapier', () => ({ RigidBody: () => null, CylinderCollider:
 
 const { createWebGPURenderer, reopenWebGPU } = await import('../../src/render/webgpuRenderer.ts');
 const { watchDeviceLoss } = await import('../../src/render/glDiagnostics.ts');
+const { NoDevice } = await import('../../src/render/pageDevice.ts');
 const { askAhead } = await import('../../src/render/askAhead.ts');
 const { packWith } = await import('../../src/render/packer.ts');
-const { packArray } = await import('../../src/render/packPictures.ts');
+const { packArray, packPictures } = await import('../../src/render/packPictures.ts');
 
 const tick = () => new Promise((r) => { setTimeout(r, 0); });
 /** A card that can be taken away, and one the browser gives to whoever asks after. */
@@ -57,6 +58,18 @@ it('one lost before the code came is never drawn with: another is, asked for onc
   expect([gl.backend.device === next, gl._isDeviceLost, heard.times]).toEqual([true, false, 0]);
 });
 
+it('one lost before the code came, and no other to be had for a few seconds, is said as that and not as a fault of the game', async () => {
+  requestAdapter.mockResolvedValue(null);
+  lose();
+  vi.useFakeTimers({ toFake: ['setTimeout'] }); // the renderers before go on asking for frames
+  try {
+    const made = renderer().catch((error) => error);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(await made).toBeInstanceOf(NoDevice);
+    expect(requestAdapter.mock.calls.length, 'given up at the first no').toBeGreaterThan(3);
+  } finally { vi.useRealTimers(); }
+});
+
 it.each([
   // three listens for a loss, and then for the card's complaints: this is inside its init().
   ['while the renderer is made', () => Object.defineProperty(first, 'onuncapturederror', { set() { lose(); } }), () => {}],
@@ -71,6 +84,25 @@ it.each([
   expect(heard.times, 'nobody was told: the world is black for good').toBe(1);
   expect(await heard.back).toBe(true);
   expect([gl.backend.device === next, gl._isDeviceLost, heard.times]).toEqual([true, false, 1]);
+});
+
+it('a card that went while the player looked at another app is told from one that went in front of them, however late anybody asks', async () => {
+  const look = (at) => { sight.mockReturnValue(at); document.dispatchEvent(new Event('visibilitychange')); };
+  const clock = vi.spyOn(performance, 'now'), from = performance.now();
+  const gl = await renderer();
+  look('hidden');
+  lose();
+  await tick();
+  look('visible');
+  clock.mockReturnValue(from + 60_000);
+  const heard = vi.fn(), again = () => { gl.onDeviceLost({ api: 'WebGPU', message: 'gone' }); };
+  watchDeviceLoss(gl, heard);
+  look('hidden');
+  look('visible');
+  again(); // it went meanwhile, and a page hears of it once it runs again
+  clock.mockReturnValue(from + 70_000);
+  again();
+  expect(heard.mock.calls).toEqual([[true], [true], [false]]);
 });
 
 it('the programs a lost card was building are asked of the one in its place, and nothing waits for the old', async () => {
@@ -93,14 +125,21 @@ it('the programs a lost card was building are asked of the one in its place, and
   expect([lands.length, requestAdapter.mock.calls.length], 'built once, on one card').toEqual([1, 1]);
 });
 
-it('the ground\'s pictures wait for the card in its place, and are not kept plain, four times as large, on a phone that has just lost one', async () => {
-  first.createComputePipelineAsync = async () => { throw new Error('the card is gone'); };
-  const gl = await renderer();
+it('pictures that a card was packing as it went, and those that come while there is none, are packed by the one in its place, not kept plain, four times as large', async () => {
+  // As the standard has it: the loss first, then no to whoever waits for an answer.
+  const buffer = first.createBuffer, asked = vi.fn(() => first.lost.then(() => { throw new DOMException('the device was lost', 'AbortError'); }));
+  first.createBuffer = (d) => Object.assign(buffer(d), { mapAsync: asked });
+  const gl = await renderer(), heard = sceneStands(gl);
+  packWith(gl);
+  const ground = () => packArray(new DataArrayTexture(new Uint8Array(8 * 8 * 4), 8, 8, 1));
+  const picture = { width: 8, height: 8, close: vi.fn() }, material = new MeshStandardMaterial({ map: new Texture(picture) }), scene = new Group().add(new Mesh(undefined, material));
+  const before = [ground(), packPictures({ scene })];
+  await whenDrawn(() => asked.mock.calls.length === 2, tick);
   lose();
   await tick();
-  const { back } = sceneStands(gl);
-  packWith(gl);
-  const ground = packArray(new DataArrayTexture(new Uint8Array(8 * 8 * 4), 8, 8, 1));
-  await back;
-  expect((await ground).isCompressedTexture).toBe(true);
+  const after = ground();
+  expect(await heard.back).toBe(true);
+  const [laid] = await Promise.all(before);
+  expect([laid, material.map, await after].map((t) => !!t.isCompressedTexture)).toEqual([true, true, true]);
+  expect(picture.close, 'its unpacked copy is let go').toHaveBeenCalledTimes(1);
 });

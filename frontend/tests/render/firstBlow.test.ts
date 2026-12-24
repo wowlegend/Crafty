@@ -4,7 +4,12 @@ import * as THREE from 'three';
 import { fakeDevice } from '../_support/fakeCard.js';
 import { Effects } from '../../src/fight/effects.ts';
 import { bringGraphicsBack } from '../../src/render/graphicsBack.ts';
+import { installQuickDraws, type QuickRenderer } from '../../src/render/quickDraws.ts';
 import { restage, stageDraws, type StagedRenderer } from '../../src/render/stagedDraws.ts';
+import { growTree } from '../../src/render/trees/growTree.ts';
+import { LAYERS } from '../../src/render/trees/leafLayers.ts';
+import { leafTexture } from '../../src/render/trees/treeGeometry.ts';
+import { treePainter } from '../../src/render/trees/treePainter.ts';
 import { useGameStore } from '../../src/store/useGameStore.tsx';
 
 // The real renderer, on a card that draws nothing and takes its time over a program. What a blow throws up lives for a fifth of a second: were its
@@ -14,12 +19,13 @@ vi.stubGlobal('navigator', Object.assign(navigator, { gpu: { getPreferredCanvasF
 
 /** Frames the browser takes over a program. */
 const TAKES = 6;
-async function game() {
+async function game({ quick = false } = {}) {
   const { device, canvas } = fakeDevice(), under: { left: number; done: () => void }[] = [];
-  let answers = true, most = 0;
-  device.createRenderPipelineAsync = () => new Promise((done) => { if (answers) under.push({ left: TAKES, done: () => done({ getBindGroupLayout: () => ({}) }) }); });
+  let answers = true, most = 0, asked = 0;
+  device.createRenderPipelineAsync = () => new Promise((done) => { asked++; if (answers) under.push({ left: TAKES, done: () => done({ getBindGroupLayout: () => ({}) }) }); });
   const gl = new WebGPURenderer({ device: device as never, canvas: canvas as never, antialias: false });
   await gl.init();
+  if (quick) installQuickDraws(gl as unknown as QuickRenderer);
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, 1.3, 0.1, 100), fx = new Effects(() => 0.5), shown = new Set<object>();
   scene.add(fx.group);
   camera.position.set(0, 1.6, 4);
@@ -43,7 +49,7 @@ async function game() {
     return shown;
   };
   return {
-    gl, scene, frame, most: () => most,
+    gl, scene, frame, most: () => most, asked: () => asked,
     async walk(seconds: number) { for (let i = 0; i < seconds * 60; i++) await frame(); },
     /** The ground breaks under a blow that struck stone: which of its own things are there to be seen, and which are seen. */
     async blow() {
@@ -64,6 +70,24 @@ async function game() {
     },
   };
 }
+it('the first tree of a visit that is felled is seen to fall, with its shadow: the wood is drawn by the same programs', async () => {
+  const { gl, scene, walk, frame, asked } = await game({ quick: true }), sun = new THREE.DirectionalLight();
+  gl.shadowMap.enabled = true;
+  sun.castShadow = true; sun.position.set(30, 60, 20);
+  const layer = () => leafTexture([{ data: new Uint8Array(4 * 4 * 4 * LAYERS.length), width: 4, height: 4 }]);
+  const painter = treePainter({ detail: layer(), relief: layer() } as never), grown = growTree('oak', 0, 2), tree = { data: [0, 0, -6, 1, 1, 0, 0, 0, 0, 1, 0.5, 1] };
+  scene.add(sun, sun.target, ...painter.meshes);
+  painter.all([false, true].map((shadow) => ({ key: '', shape: 'oak-0', level: 2, shadow, trees: [tree], shares: [1], count: 1 })) as never, () => grown);
+  await walk(1);
+  const before = asked(), falls = painter.one(grown, tree);
+  scene.add(falls);
+  (gl as unknown as { _nodes: { nodeFrame: { update(): void } } })._nodes.nodeFrame.update(); // the browser's next frame: the sun's map is drawn once in each
+  const seen = await frame();
+  expect(before, 'SETUP: the wood and its shadow stand').toBeGreaterThan(1);
+  expect([seen.has(falls), seen.has(falls.children[0])]).toEqual([true, true]);
+  expect(asked()).toBe(before);
+});
+
 /** The `n`th of many things with a program each. */
 const kind = (n: number) => new THREE.Mesh(new THREE.PlaneGeometry(), new MeshBasicNodeMaterial({ transparent: !!(n & 1), depthWrite: !(n & 2), depthTest: !(n & 4), side: n & 8 ? THREE.BackSide : THREE.FrontSide, polygonOffset: true, polygonOffsetFactor: n }));
 

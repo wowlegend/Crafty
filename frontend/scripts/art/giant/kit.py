@@ -24,7 +24,6 @@ def _kernels():
 
 
 _C = _kernels()
-_F = np.ctypeslib.ndpointer(np.float32, flags='C')
 
 
 def _pts(P):
@@ -276,10 +275,6 @@ class Part:
         self.name, self.mesh, self.bone, self.at = name, mesh, bone, at
         self.v, self.n, self.uv, self.t = np.asarray(v, float), unit(np.asarray(n, float)), np.asarray(uv, float), np.asarray(t, int)
         self.c = np.ones((len(self.v), 3)) if c is None else np.asarray(c, float)
-
-    @property
-    def copies(self):
-        return 1 if self.at is None else len(self.at)
 
 
 def grid_tris(R, C, wrap=False):

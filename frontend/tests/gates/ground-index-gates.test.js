@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { createGroundIndex } from '../../src/world/groundIndex.js';
+import { keepUnchanged } from '../../src/world/chunkStreamer.ts';
 import { createPlacedCellColliders, createEditSeq } from '../../src/world/placedCellColliders.js';
 import { generateMesh } from '../../src/world/mesher.js';
 import { floorInColumn, columnFaces } from '../../src/game/mobFloor.js';
@@ -64,13 +65,14 @@ function twoGrounds(ground) {
   /** Lands every mesh the worker has posted; returns how many. */
   const land = () => {
     const landed = posted.splice(0).filter((m) => m.type === 'chunk_mesh').map((m) => m.payload);
-    for (const p of landed) {
+    for (const news of landed) {
+      const p = keepUnchanged(news, meshes.get(`${news.cx}_${news.cz}`)?.whole);
       drop(p.cx, p.cz);
       const body = world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(p.cx * CHUNK_SIZE, 0, p.cz * CHUNK_SIZE));
       const parts = [p, p.treeShape].filter((m) => m?.indices.length);
       for (const m of parts) { const c = world.createCollider(RAPIER.ColliderDesc.trimesh(m.positions, m.indices), body); if (m !== p) trees.add(c); }
       bodies.set(`${p.cx}_${p.cz}`, body);
-      meshes.set(`${p.cx}_${p.cz}`, { cx: p.cx, cz: p.cz, parts });
+      meshes.set(`${p.cx}_${p.cz}`, { cx: p.cx, cz: p.cz, parts, whole: p });
       index.setChunk(p.cx, p.cz, p);
     }
     world.step();
@@ -205,8 +207,9 @@ it('what grows on the land opens no way through it: the rock under a tree is roc
   g.generate(-2, 2, -2, 2);
   for (const { cx, cz, parts } of g.meshes.values()) bare.setChunk(cx, cz, { positions: parts[0].positions, indices: parts[0].indices });
   const seen = { trees: 0, air: 0 }, wrong = [];
-  for (let i = 0; i < 30000; i++) {
-    const x = (rnd() * 5 - 2) * CHUNK_SIZE, z = (rnd() * 5 - 2) * CHUNK_SIZE, land = bare.topAt(x, z);
+  const posts = [...g.meshes.values()].flatMap(({ cx, cz, parts }) => Array.from({ length: (parts[1]?.positions.length ?? 0) / 3 }, (_, i) => [cx * CHUNK_SIZE + parts[1].positions[i * 3], cz * CHUNK_SIZE + parts[1].positions[i * 3 + 2]]));
+  for (let i = 0; i < 6000; i++) {
+    const at = posts[Math.floor(rnd() * posts.length)], x = at[0] + rnd() * 0.8 - 0.4, z = at[1] + rnd() * 0.8 - 0.4, land = bare.topAt(x, z);
     if (land === null || !(g.index.topAt(x, z) > land + 0.5)) continue;
     const feet = rnd() * (land - 6), a = bare.floorAt(x, z, feet), b = g.index.floorAt(x, z, feet);
     seen.trees++;

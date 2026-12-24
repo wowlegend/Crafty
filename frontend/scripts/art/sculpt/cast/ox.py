@@ -7,7 +7,7 @@ from scipy.spatial.transform import Rotation
 from _beast import Beast, ease
 from build import Character
 from rig import bake, ease_in, ease_out, keys, wave
-from sdf import Prim, Shell, V, ball, both, cone, curve, ell, plane, rot, shift, smin
+from sdf import Shell, V, ball, both, cone, curve, ell, plane, rot, shift, smin
 
 HIDE, HIDE_DEEP, WOOL, WOOL_DEEP, WOOL_LIT, CREAM = '#A2582F', '#7E4229', '#B96B38', '#8F4C2C', '#DDA25E', '#F0D9AE'
 NOSE, HORN, HORN_TIP, HOOF, EYE = '#C98F80', '#EADDBB', '#6B5548', '#5B4B48', '#2A1B1C'
@@ -118,7 +118,8 @@ def blink(r, p, shut, sides=('_L', '_R')):
 
 
 # --- The ox -----------------------------------------------------------------------------------------------------------
-def make():
+def make(name='mob-ox', dress=None):
+    """dress(rig, shells) may repaint, add and take away: what is braided with it (_braid.py)."""
     EYE_AT = (0.152, 1.065, 1.100)
 
     def more(r):
@@ -251,9 +252,11 @@ def make():
     sh.append(t)
     eyes(sh, r, EYE_AT, (0.70, 0.10, 0.70), 0.045, HIDE)
 
+    if dress:
+        sh = dress(r, sh)
     clips = motion(b, sh)
-    sh += fur.over(sh, {'hide': (1100, .060), 'mantle': (1900, .130), 'hair': (480, .100)}, grain, width=.38, lift=18, droop=16)
-    return Character('mob-ox', r, sh, clips, lift=-0.6, extras={'walkMps': WALK_MPS, 'runMps': RUN_MPS}, size=1.4)
+    sh += fur.over(sh, {'hide': (1250, .066), 'mantle': (2150, .145), 'hair': (520, .105)}, grain, width=.30, lift=18, droop=16)
+    return Character(name, r, sh, clips, lift=-0.6, extras={'walkMps': WALK_MPS, 'runMps': RUN_MPS}, size=1.4)
 
 
 def motion(b, sh):
@@ -397,5 +400,5 @@ def motion(b, sh):
 
 # What each colour is made of (matter.py).
 MATTER = {HIDE: 'fur', HIDE_DEEP: 'fur', WOOL: 'fur', WOOL_DEEP: 'fur', WOOL_LIT: 'fur', CREAM: 'fur', NOSE: 'leather', HORN: 'bone', HORN_TIP: 'bone', HOOF: 'bone', EYE: 'smooth', '*': 'fur'}
-STRANDS = {'hairs': 46, 'wide': (0.011, 0.024), 'spread': 0.86, 'blunt': 0.35}
+STRANDS = {'hairs': 26, 'wide': (0.010, 0.024), 'spread': 0.90, 'blunt': 0.12}
 COAT_ROUGH, DEPTH = 0.86, 0.6

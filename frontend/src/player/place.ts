@@ -11,12 +11,15 @@ import { cancelHeavy } from '../game/heavyAttack.ts';
 import { placeBody } from '../game/kinematicMove.ts';
 import { litLights } from '../game/lights.ts';
 import { endString } from '../game/meleeString.ts';
-import { SPAWN_FREEZE_Y, SPAWN_PROBE_MAX_SEC, anchorGround, followBlindDrop, isVoidFall, resolveResumeSpawn, resolveSpawnGround, respawnAnchor, resumeBesideEmptyColumn, resumeColumnProbe, returnToSpawn, spawnHold, spawnSpot } from '../game/spawnPlacement.ts';
+import { SPAWN_FREEZE_Y, SPAWN_PROBE_MAX_SEC, anchorGround, followBlindDrop, isVoidFall, resolveResumeSpawn, resolveSpawnGround, respawnAnchor, resumeBesideEmptyColumn, resumeColumnProbe, returnToSpawn, riseGround, spawnHold, spawnSpot } from '../game/spawnPlacement.ts';
 import { deeds } from '../game/playerDeeds.ts';
 import { stuckInRock } from '../game/stuckInRock.ts';
+import { sceneAbout } from '../missions/solid.ts';
+import { net } from '../net/company.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { resetTravel } from '../travel/travel.ts';
 import type { Point } from '../types/place.ts';
+import { surfaceBlockAt } from '../world/climate.ts';
 import { endDodge } from './dodge.ts';
 import { unindexed } from './probe.ts';
 import { STOPPED, type Frame, type Self } from './self.ts';
@@ -50,11 +53,16 @@ export function lieDead(p: Self, { body }: Frame) {
   eye.z = THREE.MathUtils.lerp(eye.z, at.z, 0.85);
 }
 
-/** The fallen rise at the lit light nearest where they fell, or at the door of the mission they fell in. The chunks that load follow the
- *  camera, so it goes there with the body. */
+/** Where one who fell at `fell` rises: the lit light nearest there, or the door of the mission they fell in. Null is home, and so it always is among
+ *  strangers: a page does not know whose a lantern is, and one may stand at the foot of a pit. */
+export const risesAt = (fell: Point) => (net.common ? null : GameMethods.mission?.riseAt(fell) ?? respawnAnchor(fell.x, fell.z, litLights(useGameStore.getState())));
+
+/** The fallen rise. The chunks that load follow the camera, so it goes there with the body. */
 export function rise(p: Self) {
   const body = p.body.current, fell = body?.translation();
-  const anchor = fell ? GameMethods.mission?.riseAt(fell) ?? respawnAnchor(fell.x, fell.z, litLights(useGameStore.getState())) : null;
+  const light = fell ? risesAt(fell) : null;
+  // A light that names no floor, a shrine or a mended place, stands on the land.
+  const anchor = light && { ...light, y: light.y ?? surfaceBlockAt(light.x, light.z).groundY };
   returnToSpawn(p.world, body, p.camera, EYE_HEIGHT_M, p.spawn, anchor);
   // The siege about that light routs (night/siegeRun.ts), so the rise is not among the mobs that made the fall.
   if (anchor) emit(EVENTS.risen, anchor.kind, anchor.x, anchor.z);
@@ -94,7 +102,8 @@ export function place(p: Self, f: Frame): boolean {
 /**
  * A loaded save stands the player where they were saved, once that column's colliders exist; a load in play comes here too, and the body
  * is held until the new world's column is in. The camera waits there with it, for the chunks that load follow it. Until the old world's
- * wipe has committed (store worldReloading) the ground is not asked. False where there is no such spot to go to.
+ * wipe has committed (store worldReloading) the ground is not asked. On a mission's ground its scene is waited for too. False where there is no
+ * such spot to go to.
  */
 function resume(p: Self, f: Frame): boolean {
   const store = useGameStore.getState(), r = store.resumeSpawn;
@@ -106,20 +115,31 @@ function resume(p: Self, f: Frame): boolean {
   // A saved column with nothing in it, once its chunks have answered: the spot beside it.
   const beside = probe && !Number.isFinite(probeY) ? resumeBesideEmptyColumn(probe, answered, r) : null;
   const found = resolveResumeSpawn(r, probeY, p.resumeWait, f.dt, beside);
-  if (found.hold) {
-    p.resumeWait += f.dt;
+  if (found.hold || (found.place && awaitsScene(p, r, f.dt))) {
+    if (found.hold) p.resumeWait += f.dt;
     hold(f, { x: r.x, y: r.y, z: r.z });
     eyeOver(p, r);
     return true;
   }
   useGameStore.setState({ resumeSpawn: null }); // once: placed, or given up for home below
   p.resumeWait = 0;
+  p.scene = { waited: 0, stood: 0 };
   if (found.place) {
     // A save on disk can hold a spot in a wall or under the ground (the old Save button's rounded camera): the nearest clear one.
     standAt(p, f, fitLoadedSpot(p.world, p.rapier, f.body, found.place, store.getMobGroundLevel, { unindexed: unindexed() }));
     p.spawn.placed.current = true;
   } else returnToSpawn(p.world, f.body, p.camera, EYE_HEIGHT_M, p.spawn); // its ground never came: home, its whole wait again
   return true;
+}
+
+/** The longest a load is held for a mission's scene, and how long after it stands, for the world to have stepped with it: seconds. */
+const SCENE_WAIT_MAX_SEC = 10, SCENE_SETTLES_SEC = 0.15;
+/** Whether what a mission stands about the saved spot is still to come, which may be the very thing the player stood on. */
+function awaitsScene({ scene }: Self, at: Point, dt: number): boolean {
+  const stands = useGameStore.getState().journey ? null : sceneAbout(at); // the light sets a traveller down on the land
+  if (stands === null || (stands && !scene.waited) || (scene.waited += dt) > SCENE_WAIT_MAX_SEC) return false;
+  scene.stood = stands ? scene.stood + dt : 0;
+  return scene.stood < SCENE_SETTLES_SEC;
 }
 
 /**
@@ -129,7 +149,8 @@ function resume(p: Self, f: Frame): boolean {
  * beast form outlives the fall out of the world.
  */
 function spawn(p: Self, f: Frame) {
-  const probe = useGameStore.getState().getMobGroundLevel, anchor = p.spawn.anchor.current;
+  const { getMobGroundLevel, getMobFloor } = useGameStore.getState(), anchor = p.spawn.anchor.current;
+  const probe = riseGround(anchor, getMobGroundLevel, getMobFloor);
   const ground = probe ? anchorGround(probe, anchor) : null;
   const found = resolveSpawnGround(null, ground ? ground.y : null, p.spawn.probeWait.current, !!probe, f.dt);
   if (found.incFails) p.spawn.probeWait.current += f.dt;
@@ -145,11 +166,11 @@ function spawn(p: Self, f: Frame) {
 /** A body left in the rock is stood clear where it is, never sent home: after a blind drop, on that column's ground once it answers;
  *  anywhere else, once its middle has read solid for a fifth of a second. */
 function freeFromRock(p: Self, f: Frame): boolean {
-  const { getMobGroundLevel } = useGameStore.getState(), follow = p.blindFollow;
+  const { getMobGroundLevel, getMobFloor } = useGameStore.getState(), follow = p.blindFollow;
   let at: (Point & { by?: string }) | null = null;
   if (follow.left > 0) {
     const c = f.body.collider(0);
-    const ground = getMobGroundLevel ? anchorGround(getMobGroundLevel, follow.anchor) : null;
+    const probe = riseGround(follow.anchor, getMobGroundLevel, getMobFloor), ground = probe ? anchorGround(probe, follow.anchor) : null;
     const y = followBlindDrop(follow, ground ? ground.y : null, f.at, c.halfHeight() + c.radius(), f.dt, spawnHold(follow.anchor));
     if (ground && y !== null) at = { x: ground.x, y, z: ground.z };
   }

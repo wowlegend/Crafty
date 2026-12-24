@@ -95,6 +95,8 @@ export interface MissionRun {
   sheds?(x: number, y: number, z: number): boolean | Shed;
   /** The next step's line, or null when there is none. */
   goal?(): Line | null;
+  /** Whether it is done and its line still has to say how the player gets away from here: before that the road's "go home" is no help. */
+  leaving?(): boolean;
   /** The height of its water's face over a point, or null where it holds none. */
   waterFace?(x: number, y: number, z: number): number | null;
   /** A spell reached `p`, as hard as `weight` quick ones. True when something of the mission took it; 'wall' when it only stopped it. */
@@ -187,7 +189,7 @@ export interface MissionDoor extends Required<Pick<MissionRun, 'waterFace' | 'st
   /** This player cast a spell of `el` from `at` along `dir`. */
   cast: Secrets['cast'];
   /** How fast the air rises at a point, m/s, where something of the missions breathes. */
-  air: Secrets['air'];
+  air: Secrets['air']; lift: Secrets['lift']; soft: Secrets['soft']; carry: Secrets['carry']; leave: Secrets['leave'];
   /** The villager of `role` was talked to: true when a story of theirs was the whole of it (missions/secrets/tales.ts). */
   tell: Secrets['tales']['talk'];
   /** Where the village story under way leads. */

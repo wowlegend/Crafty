@@ -2,13 +2,13 @@
 /**
  * LAND. Say a PR is ready and the train takes it: .github/workflows/land.yml merges every ready PR onto main together,
  * checks the result once (ci.yml, about two minutes) and moves main. No lock, no queue to poll. LANDED IS NOT LIVE: main
- * goes live once in three hours at most (../ci/live.mjs), at the second address once an hour. `go` and `status` say which commit the live address serves.
+ * goes live once an hour at most (../ci/live.mjs). `go` and `status` say which commit the live address serves.
  *
  *   node scripts/dev/land.mjs go [--wait]   this branch's PR is ready. --wait polls up to 9 minutes in the one call:
  *                                           exit 0 landed, 1 stopped (it prints why), 3 still riding: call it again
  *   ... go --first                          for a rewrite of many files: it rides alone and before the others, and a PR that
  *                                           changes the same lines waits until it landed. Say it before you merge main.
- *   ... go --now                            only for a fix to a live game that cannot be played, or the hand-over: live as it lands
+ *   ... go --now                            only for a fix to a live game that cannot be played: live as it lands
  *   node scripts/dev/land.mjs status        what is waiting, what was stopped and why, and whether main is healthy
  *
  * A stopped PR did not land: it conflicts, or it is red. Merge origin/main into the branch, fix it, push, `go` again.
@@ -24,7 +24,7 @@ import { fileURLToPath } from 'node:url';
 import { api, ciRuns, ciVerdict, cut, cutOff, failedJobs, git, jobs, notes, ownRed, replaced, sh, sleep, tryGit } from '../ci/_gh.mjs';
 import { HOME, isSwitch, ledger, liveCommit, next, setLive, SITE, standing, turn } from '../ci/live.mjs';
 import { mergeRegistry, REGISTRY } from '../ci/registry-merge.mjs';
-import { putRight, setNames } from './names.mjs';
+import { putRight, setNames, today } from './names.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const REPO = 'wowlegend/Crafty';
@@ -87,7 +87,7 @@ function watcher([file, name]) {
 
 /** What the live address serves, read from the page itself, and whether `sha` is in it. */
 export async function liveLine(sha = 'origin/main') {
-  const live = await liveCommit();
+  const live = today(await liveCommit());
   if (!live) return `live        ${SITE} does not say which commit it is, or cannot be reached from here`;
   git('fetch', '--quiet', 'origin', 'main');
   const since = tryGit('log', '--first-parent', '--format=%s', `${live}..origin/main`);
@@ -101,8 +101,9 @@ export async function liveLine(sha = 'origin/main') {
   if (HOME === 'cloudflare') {
     const { asked, at, next: from } = turn();
     const how = asked && standing(tryGit('merge-base', '--is-ancestor', asked, live) !== null, Date.now() - at);
-    const now = { building: `Cloudflare builds ${asked?.slice(0, 10)} since ${clock(at)}. `, missing: `Cloudflare has NOT BUILT ${asked?.slice(0, 10)}, asked for at ${clock(at)}. ` }[how] ?? '';
-    return `${not}${now}The next version goes out ${from > Date.now() ? `from ${clock(from)}` : 'with the next landing, or once no car is on the line'}`;
+    const now = { building: `Cloudflare builds ${asked?.slice(0, 10)} since ${clock(at)}. `, missing: `Cloudflare has NOT BUILT ${asked?.slice(0, 10)}, on the branch live since ${clock(at)}. ` }[how] ?? '';
+    const when = from > Date.now() ? `from ${clock(from)}` : 'with the next landing, or once no car is on the line';
+    return `${not}${now}The next version goes out ${when}${ledger().good ? '' : ', once the full suite or the guard calls main good: it cannot be played'}`;
   }
   const books = ledger(), at = next(books);
   const no = books.refused ? `Vercel REFUSED ${books.asked.slice(0, 10)} at ${clock(books.refused)}: ${books.why}. ` : '';
@@ -235,6 +236,7 @@ async function go(wait, first, now) {
   for (const [asked, label] of [[first, FIRST], [now, NOW]]) if (asked && !has(pr, label)) api(`repos/${REPO}/issues/${pr.number}/labels`, '-X', 'POST', '-f', `labels[]=${label}`);
   if (git('diff', '--name-only', `origin/main...HEAD`, '--', ':/.github/workflows')) {
     if (!wait) return console.log('this PR edits a workflow, so it lands from here: run go --wait'), 1;
+    if (now) console.log('it goes live by its hour all the same, since it edits a workflow: land what mends the game in a PR of its own');
     return byHand(pr, until);
   }
   if (tryGit('merge-tree', '--write-tree', 'HEAD', 'origin/main') === null) throw new Error('main conflicts with this branch, so no run would start: merge origin/main, resolve, push, go again');

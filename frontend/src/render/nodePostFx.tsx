@@ -28,12 +28,15 @@ import { Crowd } from './crowd.ts';
 import { pointsShare } from './points.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { AmbientLightNode } from './ambientLight.ts';
+import { isHouse, villageToCome } from './firstVillage.ts';
+import { onGraphicsBack } from './graphicsBack.ts';
 import { stageDraws, untilBuilt, type StagedRenderer } from './stagedDraws.ts';
 import { realDelta } from '../game/worldClock.ts';
 import { markShadowWorldChanged } from './shadowSchedule.ts';
 import { handOver } from './behindNodes.ts';
 import { registerTestHook } from '../devtest/testBridge.ts';
 import { crisp } from './crisp.ts';
+import { OneWalk, settle } from './oneWalk.ts';
 import { GlowNode } from './glow.ts';
 import { lean, scattered } from './leanColour.ts';
 
@@ -95,14 +98,17 @@ export class WorldAndHandsPassNode extends PassNode {
     // world's twice and each shadow map from it. Nothing moves in between, so once is enough.
     const { scene: world } = this;
     const auto = world.matrixWorldAutoUpdate;
-    if (auto) world.updateMatrixWorld();
+    if (auto) settle(world);
     world.matrixWorldAutoUpdate = false;
     // three brings the camera up to date as it draws, which is too late for who is in its view.
     if (this.camera.parent === null) this.camera.updateMatrixWorld();
     this.crowd.gather(this.camera, renderer.getDrawingBufferSize(_size).height * this.getResolutionScale() / Math.sqrt(this.share));
     const onto = renderer.getRenderTarget(), under = renderer.getMRT(), { opaque, transparent } = renderer;
+    const walk = renderer.drawingPipeline instanceof OneWalk ? renderer.drawingPipeline : null; // a test's own renderer has none
+    walk?.open(world);
     try {
       super.updateBefore(frame);
+      walk?.again();
       if (this.transparentMRT !== null) this.drawTransparents(renderer);
     } catch (e) {
       // A draw that throws (a texture whose picture is not here yet) leaves three on the world's four targets, and every
@@ -113,6 +119,7 @@ export class WorldAndHandsPassNode extends PassNode {
       Object.assign(renderer, { opaque, transparent });
       throw e;
     } finally {
+      walk?.close();
       world.matrixWorldAutoUpdate = auto;
     }
     const { hands, scene, camera } = this.viewmodel;
@@ -252,7 +259,7 @@ const SHAFT_SCALE = 0.5;
 const SHAFT_BLUR_SIGMA = 0.5;
 
 interface Draws { updateBefore(frame: NodeFrame): boolean | undefined }
-/** A node whose render work runs only while `gate` is above 0: no shafts at night. */
+/** A node whose render work runs only while `gate` is above 0: no shafts at night, nor while the sun is out of the picture. */
 const gated = <B extends new (...args: any[]) => Draws>(Base: B) => class extends Base {
   gate!: Gate;
   override updateBefore(frame: NodeFrame): boolean | undefined {
@@ -337,7 +344,7 @@ export function buildSunShafts(world: WorldAndHandsPassNode, sun: THREE.Mesh, ca
   blur.gate = u.on;
   const rays = new GatedRTT(nodeObject(sunShaftsNode(blur.getTextureNode(), u.sunUv, u.samples)), null, null, { resolutionScale: SHAFT_SCALE, depthBuffer: false });
   rays.gate = u.on;
-  return { sunPass, light, blur, rays, uniforms: u };
+  return { sunPass, light, blur, rays, uniforms: u, /** This tier casts them at this hour, whichever way the eye looks. */ casts: false };
 }
 
 const _sunAt = new THREE.Vector3();
@@ -351,11 +358,25 @@ export function sunScreenUv(sun: THREE.Mesh, camera: THREE.Camera, out: THREE.Ve
   return out.set(clampUv((_sunAt.x + 1) / 2), clampUv(1 - (_sunAt.y + 1) / 2));
 }
 
-/** One frame of PostTierDriver for the shafts: on when the tier casts them and the sun is up, at the tier's samples,
- *  blending at `strength` (sunShafts.js shaftStrength), as GameScene's GodRays blends at its opacity. */
-export function driveSunShafts(shafts: ReturnType<typeof buildSunShafts>, q: Pick<TierRow, 'godRays' | 'godRaySamples'>, sunAboveHorizon: boolean, camera: THREE.Camera, strength = 1) {
+const _view = new THREE.Matrix4(), _frustum = new THREE.Frustum(), _face = new THREE.Sphere();
+/** The sun's face is taken this much larger than it is, so that the passes run from before the first of its points is in the picture. */
+const FACE = 1.15;
+function inPicture(sun: THREE.Mesh, camera: THREE.Camera) {
+  if (sun.geometry.boundingSphere === null) sun.geometry.computeBoundingSphere();
+  sun.updateWorldMatrix(true, false);
+  _face.copy(sun.geometry.boundingSphere!).applyMatrix4(sun.matrixWorld).radius *= FACE;
+  return _frustum.setFromProjectionMatrix(_view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem, camera.reversedDepth).intersectsSphere(_face);
+}
+
+/** One frame of the shafts: on when the tier casts them, the sun is up and its face is in the picture, at the tier's samples, blending at `strength`
+ *  (sunShafts.ts shaftStrength). They are cast from the face as the camera draws it: out of the picture it is black, and five passes with sixty reads a point laid
+ *  black over the frame in two ways of three that a player can turn. Nothing steps as it comes in: its first points are next to no light. `anyway` draws them
+ *  wherever it is, for their programs to be built. */
+export function driveSunShafts(shafts: ReturnType<typeof buildSunShafts>, q: Pick<TierRow, 'godRays' | 'godRaySamples'>, sunAboveHorizon: boolean, camera: THREE.Camera, strength = 1, anyway = false) {
   const u = shafts.uniforms;
-  u.on.value = q.godRays && sunAboveHorizon ? strength : 0;
+  shafts.casts = q.godRays && sunAboveHorizon && strength > 0;
+  camera.updateWorldMatrix(true, false); // three does it as it draws the world, which is too late to say what is in its view
+  u.on.value = shafts.casts && (anyway || inPicture(shafts.sunPass.sun, camera)) ? strength : 0;
   if (q.godRaySamples > 0) u.samples.value = q.godRaySamples;
   shafts.sunPass.camera = camera;
   if (u.on.value > 0) sunScreenUv(shafts.sunPass.sun, camera, u.sunUv.value);
@@ -466,7 +487,7 @@ export function readNodePostFx(chain: PostChain | null, gl: { info: { memory: { 
   const mem = gl?.info?.memory;
   return {
     builds: { ...builds },
-    godRays: chain?.shafts ? chain.shafts.uniforms.on.value > 0 : null,
+    godRays: chain?.shafts ? chain.shafts.casts : null,
     bloomThreshold: chain ? chain.bloom.threshold.value : null,
     handDraws: chain?.world ? chain.world.handDraws : null,
     textures: mem ? mem.textures : null,
@@ -492,6 +513,9 @@ export function readNodeComposerSize(chain: PostChain | null, gl: Pick<THREE.Web
 export function disposeChain({ pipeline, world, temporal, ambient, bloom: glow, shafts }: PostChain & { pipeline: RenderPipeline }) {
   const nodes: ({ dispose(): void } | null | undefined)[] = [temporal, ambient?.input, ambient?.pass, glow, shafts?.rays, shafts?.blur, shafts?.light, shafts?.sunPass, world];
   for (const node of nodes) node?.dispose();
+  // Of everything that stood in the world, and in the hands, three keeps a record for every chain that drew it, some 15 KB each, until the thing itself goes.
+  const { _objects: { _renderObjects: records } = { _renderObjects: [] } } = (pipeline.renderer ?? {}) as { _objects?: { _renderObjects: Iterable<{ context: { mrt: object | null }; dispose(): void }> } }; // the tests' stand-ins have none
+  for (const record of [...records]) if (record.context.mrt !== null && (record.context.mrt === world.getMRT() || record.context.mrt === world.transparentMRT)) record.dispose();
   pipeline.dispose();
 }
 
@@ -504,11 +528,12 @@ export function NodePostFX({ sunMesh = null, withGodRays = false, withAmbient = 
   return <NodePostChain key={`${sun ? sun.uuid : 'no-shafts'}${withAmbient ? '-ambient' : ''}`} sun={sun} withAmbient={withAmbient} budgetDpr={budgetDpr} />;
 }
 
-/** What the first picture waits for, by name: the land and what is over and under it, and the player's hands,
+/** What the first picture waits for, by name: the land and what is over and under it, the houses at home, and the player's hands,
  *  though not the block in one: that is two programs of its own. All else joins in the frames after
  *  it. Asked for with the rest, on a cold card these stood in line behind the grass and every lantern: twice the wait. */
 const FIRST = new Set(['sky', 'sunlight', 'land', 'water', 'far-land', 'far-land-edge', 'far-trees', 'forest', 'viewmodel']);
 function comesFirst(object: object) {
+  if (isHouse(object)) return true;
   for (let o: THREE.Object3D | null = object as THREE.Object3D; o; o = o.parent) if (FIRST.has(o.name)) return true; else if (o.name === 'held-block') return false;
   return false;
 }
@@ -529,7 +554,10 @@ function quadMaterials({ temporal, ambient, bloom: glow, shafts, world, pipeline
   return found;
 }
 
-type StagedChain = PostChain & { pipeline: RenderPipeline; stage: ReturnType<typeof stageDraws> | null; built: (() => boolean) | null; gone: boolean; again: boolean; warmed: boolean; stood: number };
+const scheduler = (globalThis as { scheduler?: { postTask?(run: () => void, how: { priority: 'background' }): Promise<void> } }).scheduler;
+const whenNothingWaits = (run: () => void) => { if (scheduler?.postTask) void scheduler.postTask(run, { priority: 'background' }); else setTimeout(run, 0); };
+
+type StagedChain = PostChain & { pipeline: RenderPipeline; stage: ReturnType<typeof stageDraws> | null; built: (() => boolean) | null; gone: boolean; again: boolean; warmed: boolean; stood: number; /** Frames in which it still draws all it has, in sight or not. */ young: number };
 /** Builds some of what the picture waits for, and goes on between frames until nothing does. */
 function warm(chain: StagedChain, gl: WebGPURenderer) {
   const { stage, built, pipeline } = chain;
@@ -542,16 +570,17 @@ function warm(chain: StagedChain, gl: WebGPURenderer) {
   chain.warmed = true;
   const left = stage.waiting().size > 0;
   markShadowWorldChanged(); // a shadow map draws nothing it is not due to, and this frame's drew nothing at all
-  if (!useGameStore.getState().worldDrawn && chain.stood > STANDS && built()) { useGameStore.setState({ worldDrawn: true }); stage.play(late(chain)); return; }
+  if (!useGameStore.getState().worldDrawn && chain.stood > STANDS && built() && !villageToCome()) { useGameStore.setState({ worldDrawn: true }); stage.play(late(chain)); return; }
   if (!left || chain.again) return;
   chain.again = true;
-  setTimeout(() => {
+  // Behind all else that waits for the page: what the picture is made of comes in many short steps, and each stood behind one of these.
+  whenNothingWaits(() => {
     chain.again = false;
     const { worldDrawn, titleCovering } = useGameStore.getState();
     if (worldDrawn && !titleCovering) return;
     (gl as unknown as { _nodes: { nodeFrame: { update(): void } } })._nodes.nodeFrame.update(); // a pass draws once for each of these
     warm(chain, gl);
-  }, 0);
+  });
 }
 
 /** Seconds the glow takes to come in. The first picture does not wait for its six programs, a quarter of what it used to. */
@@ -566,6 +595,9 @@ function showGlow(chain: StagedChain, delta: number) {
   if (!materials.some((m) => waiting.has(m))) shown.value = Math.min(1, shown.value + delta / GLOW_IN);
 }
 
+/** A chain that takes over in play, or draws on a card that came back, builds its programs in its first frames, those of the shafts with the sun behind it too: built when
+ *  the player first turned to it, they would hold that frame up. */
+const YOUNG = 2;
 /** The chain, built once per mount; it renders the frame (priority 1). */
 function NodePostChain({ sun, withAmbient, budgetDpr }: { sun: THREE.Mesh | null; withAmbient: boolean; budgetDpr: number | null }) {
   const get = useThree((s) => s.get);
@@ -588,7 +620,7 @@ function NodePostChain({ sun, withAmbient, budgetDpr }: { sun: THREE.Mesh | null
     if (useGameStore.getState().worldDrawn && !useGameStore.getState().titleCovering) c.bloom.shown.value = 1;
     const three = canvas as unknown as Partial<StagedRenderer>; // the tests' stand-ins have nothing to build ahead
     const stage = three._renderObjectDirect ? stageDraws(three as StagedRenderer, [scene, c.world.viewmodel.scene]) : null;
-    return { ...c, pipeline, stage, built: stage && untilBuilt(stage.waiting), gone: false, again: false, warmed: false, stood: 0 };
+    return { ...c, pipeline, stage, built: stage && untilBuilt(stage.waiting), gone: false, again: false, warmed: false, stood: 0, young: YOUNG };
   });
   const tier = useGameStore((s) => s.qualityTier);
   // What the picture waits for is asked anew: another chain has targets of its own, another tier other lights.
@@ -596,6 +628,7 @@ function NodePostChain({ sun, withAmbient, budgetDpr }: { sun: THREE.Mesh | null
     chain.built = chain.stage && untilBuilt(chain.stage.waiting);
     if (!useGameStore.getState().gameStarted) useGameStore.setState({ worldDrawn: !chain.stage });
   }, [chain, tier]);
+  useEffect(() => onGraphicsBack(() => { chain.young = YOUNG; }), [chain]);
   useEffect(() => { chain.gone = false; return () => { chain.gone = true; disposeChain(chain); }; }, [chain]);
   useEffect(() => {
     if (!import.meta.env.DEV) return;
@@ -620,7 +653,9 @@ function NodePostChain({ sun, withAmbient, budgetDpr }: { sun: THREE.Mesh | null
     const q = off ? { ...tier, ambient: tier.ambient && !off.has('ambient'), godRays: tier.godRays && !off.has('shafts') } : tier;
     if (chain.ambient) driveAmbient(chain.ambient, q, state.camera);
     if (chain.shafts) {
-      driveSunShafts(chain.shafts, q, st.sunAboveHorizon, state.camera, shaftStrength(skyFrameRef.current.sunDir[1]) * (1 - inTheDark()));
+      const unseen = !st.worldDrawn || st.titleCovering;
+      driveSunShafts(chain.shafts, q, st.sunAboveHorizon, state.camera, shaftStrength(skyFrameRef.current.sunDir[1]) * (1 - inTheDark()), unseen || chain.young > 0);
+      if (!unseen && chain.shafts.casts && chain.young > 0) chain.young -= 1;
     }
     chain.bloom.updateBeforeType = off?.has('glow') ? 'none' : 'frame';
     if (!chain.stage) { chain.bloom.shown.value = 1; chain.pipeline.render(); return; }

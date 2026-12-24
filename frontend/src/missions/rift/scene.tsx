@@ -17,11 +17,13 @@ import { BOONS, boonWords, held, isGold } from './boons.ts';
 import { shapesOf } from './icons.ts';
 import { FACE, lines } from './lines.ts';
 import { plates } from './plates.ts';
-import { ROOT, STONES, WALL_H, curtain, drift, islandGreen, islandTop, islandUnder, markAt, stones, wall } from './rock.ts';
+import { ROOT, STONES, WALL_H, curtain, markAt, wall } from './rock.ts';
+import { receive } from '../../render/placeFile.ts';
+import { workOf } from '../halls/quarry.ts';
 import { clothes } from '../../world/landMesh.ts';
-import { turn } from '../../utils/turns.ts';
 import { VENT, type Offer, type RiftRun } from './run.ts';
-import { metresTo } from '../away.ts';
+import cracks from './pictures/cracks.webp?url';
+import tear from './pictures/tear.webp?url';
 
 interface RunProps { run: RiftRun }
 type Light = { intensity: number };
@@ -31,11 +33,12 @@ const CLIFF = { color: '#C6C1B6', tile: 7, shaded: true, rough: 0.85 };
 const STONE = { color: '#C6C1B6', tile: 3.4, shaded: true, rough: 0.85 };
 const GOLD = '#FFB23E';
 
+const FILES = { cracks, tear };
 const loader = new THREE.TextureLoader();
 const pictures = new Map<string, THREE.Texture>();
-function picture(name: string) {
+function picture(name: keyof typeof FILES) {
   let p = pictures.get(name);
-  if (!p) { p = loader.load(`/rift/${name}.webp`); p.colorSpace = THREE.SRGBColorSpace; p.anisotropy = 4; pictures.set(name, p); }
+  if (!p) { p = loader.load(FILES[name]); p.colorSpace = THREE.SRGBColorSpace; p.anisotropy = 4; pictures.set(name, p); }
   return p;
 }
 /** Light laid over what is there: no fog, no shade, and as bright as `color` says. */
@@ -93,15 +96,24 @@ function shaft(r: number, h: number, top = 0) {
 }
 
 const once = <T,>(make: () => T) => { let made: T | undefined; return Object.assign(() => (made ??= make()), { made: () => made !== undefined }); };
-/** Its shapes, a tenth of a second of work: each is made in a frame of its own, and at once for whoever cannot wait. */
-const shapes = { top: once(islandTop), under: once(islandUnder), green: once(islandGreen), stones: once(stones), inner: once(() => drift(0)), outer: once(() => drift(1)) };
-async function shaped() { for (const s of Object.values(shapes)) if (!s.made()) { await turn(); s(); } }
-/** The one set of shapes and stuffs, made the first time anyone comes in sight of it. */
+/** Its shapes, made off the page: here, all of them for whoever came near before they were ready, they were the longest frame of a new player's first walk. */
+async function made() {
+  const { top, under, green, stones, drift } = await workOf('rift');
+  return { island: { top: receive(top), under: receive(under), green: receive(green) }, stones: receive(stones), drift: drift.map((d) => ({ stone: receive(d.stone), green: receive(d.green) })) };
+}
+let shapes: Awaited<ReturnType<typeof made>> | null = null, coming: Promise<void> | undefined;
+const shaped = () => (coming ??= made().then((all) => { shapes = all; }));
+function useShaped() {
+  const [are, setAre] = useState(!!shapes);
+  useEffect(() => { let on = true; if (!are) void shaped().then(() => { if (on) setAre(true); }); return () => { on = false; }; }, [are]);
+  return are;
+}
+/** The one set of shapes and stuffs, made the first time anyone comes in sight of it; once its shapes are here. */
 const kit = once(() => {
   const beam = streaks(), glow = round(0), ring = round(0.9);
   beam.repeat.set(2, 5);
   return {
-    island: { top: shapes.top(), under: shapes.under(), green: shapes.green() }, stones: shapes.stones(), drift: [shapes.inner(), shapes.outer()], beam, ring,
+    ...shapes!, beam, ring,
     plates: plates(), floor: inlay(), belly: inlay(), green: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }), tear: light(picture('tear'), { side: THREE.DoubleSide }),
     // What is seen through the tear is darker than any sky.
     dark: new THREE.MeshBasicMaterial({ map: deep(), color: '#140309', transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide }),
@@ -110,6 +122,10 @@ const kit = once(() => {
   };
 });
 
+const away = (run: RiftRun) => {
+  const s = run.site(), p = useGameStore.getState().playerPosition as { x: number; z: number } | null;
+  return s && p ? Math.hypot(p.x - s.x, p.z - s.z) : Infinity;
+};
 const pulse = (now: number, ms: number, k = 0) => 0.5 + 0.5 * Math.sin((now / ms) * Math.PI * 2 + k);
 /** How bright the island's gold burns: low until a run, higher with every wave, and a surge as each begins. */
 const heatOf = (run: RiftRun, now: number) => {
@@ -131,7 +147,7 @@ export function RiftFar({ run }: RunProps) {
   }, -1);
   useFrame((_, delta) => {
     if (!root.current) return;
-    const d = metresTo(run.site()), now = worldNow(), k = kit(), dt = worldDelta(delta);
+    const d = away(run), now = worldNow(), k = kit(), dt = worldDelta(delta);
     root.current.visible = d < SEEN_M;
     if (d >= SEEN_M) return;
     for (const g of [k.island, ...k.drift]) g.green.setDrawRange(0, d < BLADES_M ? Infinity : g.green.userData.stay);
@@ -212,7 +228,7 @@ const Shaft = React.memo(function Shaft({ h }: { h: number }) {
 
 /** What is there only for whoever is near: it mounts as the player comes up to the beam. */
 export function RiftScene({ run }: RunProps) {
-  const site = run.site()!;
+  const site = run.site()!, are = useShaped();
   return (
     <>
       <group position={[site.x, site.floor, site.z]} rotation={[0, siteYaw(site), 0]}>
@@ -220,14 +236,11 @@ export function RiftScene({ run }: RunProps) {
           {STONES.map((s, i) => <CuboidCollider key={i} args={[s.w * 0.7, s.h / 2, s.w * 0.45]} position={[s.x, s.h / 2, s.z]} rotation={[0, s.a, 0]} />)}
           <ConeCollider args={[ROOT.deep / 2, ROOT.wide]} position={[0, ROOT.y - ROOT.deep / 2, 0]} rotation={[Math.PI, 0, 0]} />
         </RigidBody>
-        <Wall run={run} />
-        <Heart run={run} />
-        <Embers run={run} />
+        {are && <><Wall run={run} /><Heart run={run} /><Embers run={run} /></>}
         <PooledLight position={[0, 7, 0]} intensity={22} distance={34} color="#FFC05A" />
         <PooledLight position={[0, 3, 27]} intensity={5} distance={14} color="#FFC766" />
       </group>
-      <Offers run={run} />
-      <Vents run={run} />
+      {are && <><Offers run={run} /><Vents run={run} /></>}
     </>
   );
 }
@@ -392,7 +405,7 @@ function Vents({ run }: RunProps) {
   useEffect(() => () => { column.dispose(); ring.dispose(); fill.dispose(); }, [column, ring, fill]);
   useFrame(() => {
     const vents = run.vents(), now = worldNow();
-    ring.color.setRGB(2.6, 0.75, 0.2).multiplyScalar(0.8 + 0.5 * pulse(now, 210));
+    ring.color.setRGB(2.6, 0.75, 0.2).multiplyScalar(0.8 + 0.5 * pulse(now, 480));
     fill.color.setRGB(2.4, 0.6, 0.15);
     kit().blast.color.setRGB(3, 1.4, 0.5);
     for (let i = 0; i < VENTS; i++) {

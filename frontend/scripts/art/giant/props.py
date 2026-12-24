@@ -2,8 +2,8 @@
 the crown's petals. Their pictures share the ground's sheet."""
 import numpy as np
 
-from kit import D, Part, blur, cavity, cells, grid_tris, lin, mix, noise, normals, patch, picture, ramp, shards, step, tap, unit
-from land import BEACH, CLIFF, ROCK, TURN, MOSS, flat_lum, strip_uv
+from kit import Part, cells, grid_tris, lin, mix, noise, normals, patch, picture, ramp, shards, step, tap, unit
+from land import BEACH, MOSS, flat_lum, strip_uv
 import land
 
 BARK = [(0.0, '#4a3a2b'), (0.35, '#84705a'), (0.7, '#b9a68b'), (1.0, '#e0d3bb')]
@@ -279,7 +279,6 @@ PETALS, PETAL_R = 6, 2.85
 def petals(atlas):
     """The crown's middle, cut like a cake: each slice a slab of the same stone, its underside a lining of small crystals."""
     x, y, W, H = atlas.at['petal']
-    a = np.linspace(-1, 1, W) * np.pi / PETALS
     # The picture: the left two thirds the top, the rest the lining.
     u, v = np.meshgrid(np.arange(W) / W * 5.0, np.arange(H) / H * 2.8)
 

@@ -35,6 +35,15 @@ export interface Motion { readonly joints: readonly string[]; readonly clips: Re
 interface Head { joints: string[]; place: number; clips: Record<string, { at: number; n: number; fps: number; still: number[]; loop?: 1; two?: 1; both?: [number, number][]; mps?: number; live?: [number, number][]; next?: number; out?: number; step?: [number, number][]; yaw?: [number, number][] }> }
 const STEP = 1 / (2047 * Math.SQRT2);
 
+type Numbers = Pick<Clip, 'turns' | 'place'>;
+/** `about` a clip, with its numbers read as it is first played: of a weapon's hundred moves most wait for a fight that calls for them, and all of them
+ *  together held the page still at the press on Start. */
+export function whenPlayed(about: Omit<Clip, 'turns' | 'place'>, read: () => Numbers): Clip {
+  let made: Numbers | null = null;
+  const of = (k: keyof Numbers) => ({ enumerable: true, get: () => (made ??= read())[k] });
+  return Object.defineProperties({}, { ...Object.getOwnPropertyDescriptors(about), turns: of('turns'), place: of('place') }) as Clip;
+}
+
 /** Read an unzipped pack. */
 export function readMotion(raw: ArrayBuffer): Motion {
   const size = new DataView(raw).getUint32(0, true);
@@ -42,24 +51,27 @@ export function readMotion(raw: ArrayBuffer): Motion {
   const bytes = new Uint8Array(raw, 4 + size);
   const J = head.joints.length, clips = new Map<string, Clip>();
   for (const [name, c] of Object.entries(head.clips)) {
-    const { n } = c, still = new Set(c.still);
-    const rows = head.joints.map((_, j) => (still.has(j) ? 1 : n));
-    const tops = rows.reduce((a, b) => a + b, 0), count = tops * 3 + n * 3;
-    let top = c.at, low = c.at + tops;
-    // Each number is its change since the last frame, folded so that small changes either way are small, low bytes first.
-    const next = () => { const z = bytes[low] | (bytes[low + count] << 8); low++; return (z >>> 1) ^ -(z & 1); };
-    const turns = new Float32Array(n * J * 4), place = new Float32Array(n * 3), three = [0, 0, 0].map(() => new Float32Array(n));
-    for (let j = 0; j < J; j++) {
-      for (const t of three) { let v = 0; for (let i = 0; i < rows[j]; i++) { v += next(); t[i] = v * STEP; } }
-      for (let i = 0; i < n; i++) {
-        const r = i < rows[j] ? i : 0, k = bytes[top + r], a = three[0][r], b = three[1][r], d = three[2][r], at = (i * J + j) * 4;
-        // The largest of the four is left out and always positive.
-        for (let q = 0, s = 0; q < 4; q++) turns[at + q] = q === k ? Math.sqrt(Math.max(0, 1 - a * a - b * b - d * d)) : three[s++][r];
+    const { n } = c;
+    clips.set(name, whenPlayed({ name, frames: n, fps: c.fps, ms: ((n - 1) / c.fps) * 1000, loop: !!c.loop, two: !!c.two, both: c.both ?? null, mps: c.mps ?? 0, live: c.live ? [c.live[0][0], c.live[c.live.length - 1][1]] : null, edges: c.live ?? [], next: c.next ?? 0, out: c.out ?? 0, step: c.step ?? null, yaw: c.yaw ?? null }, () => {
+      const still = new Set(c.still);
+      const rows = head.joints.map((_, j) => (still.has(j) ? 1 : n));
+      const tops = rows.reduce((a, b) => a + b, 0), count = tops * 3 + n * 3;
+      let top = c.at, low = c.at + tops;
+      // Each number is its change since the last frame, folded so that small changes either way are small, low bytes first.
+      const next = () => { const z = bytes[low] | (bytes[low + count] << 8); low++; return (z >>> 1) ^ -(z & 1); };
+      const turns = new Float32Array(n * J * 4), place = new Float32Array(n * 3), three = [0, 0, 0].map(() => new Float32Array(n));
+      for (let j = 0; j < J; j++) {
+        for (const t of three) { let v = 0; for (let i = 0; i < rows[j]; i++) { v += next(); t[i] = v * STEP; } }
+        for (let i = 0; i < n; i++) {
+          const r = i < rows[j] ? i : 0, k = bytes[top + r], a = three[0][r], b = three[1][r], d = three[2][r], at = (i * J + j) * 4;
+          // The largest of the four is left out and always positive.
+          for (let q = 0, s = 0; q < 4; q++) turns[at + q] = q === k ? Math.sqrt(Math.max(0, 1 - a * a - b * b - d * d)) : three[s++][r];
+        }
+        top += rows[j];
       }
-      top += rows[j];
-    }
-    for (let q = 0; q < 3; q++) for (let i = 0, v = 0; i < n; i++) { v += next(); place[i * 3 + q] = v * head.place; }
-    clips.set(name, { name, frames: n, fps: c.fps, ms: ((n - 1) / c.fps) * 1000, loop: !!c.loop, two: !!c.two, both: c.both ?? null, mps: c.mps ?? 0, live: c.live ? [c.live[0][0], c.live[c.live.length - 1][1]] : null, edges: c.live ?? [], next: c.next ?? 0, out: c.out ?? 0, step: c.step ?? null, yaw: c.yaw ?? null, turns, place });
+      for (let q = 0; q < 3; q++) for (let i = 0, v = 0; i < n; i++) { v += next(); place[i * 3 + q] = v * head.place; }
+      return { turns, place };
+    }));
   }
   return { joints: head.joints, clips };
 }
@@ -108,12 +120,14 @@ export function joinMotion(...parts: readonly Motion[]): Motion {
     const from = joints.map((j) => p.joints.indexOf(j)), J = joints.length, W = p.joints.length;
     for (const [name, c] of p.clips) {
       if (same) { clips.set(name, c); continue; }
-      const turns = new Float32Array(c.frames * J * 4);
-      for (let i = 0; i < c.frames; i++) for (let j = 0; j < J; j++) {
-        const to = (i * J + j) * 4, at = (i * W + from[j]) * 4;
-        if (from[j] < 0) turns[to + 3] = 1; else turns.set(c.turns.subarray(at, at + 4), to);
-      }
-      clips.set(name, { ...c, turns });
+      clips.set(name, whenPlayed(c, () => {
+        const turns = new Float32Array(c.frames * J * 4), own = c.turns;
+        for (let i = 0; i < c.frames; i++) for (let j = 0; j < J; j++) {
+          const to = (i * J + j) * 4, at = (i * W + from[j]) * 4;
+          if (from[j] < 0) turns[to + 3] = 1; else turns.set(own.subarray(at, at + 4), to);
+        }
+        return { turns, place: c.place };
+      }));
     }
   }
   return { joints, clips };

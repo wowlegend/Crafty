@@ -281,7 +281,7 @@ describe('the talk verb', () => {
       at(100, 100);
       now.mockReturnValue(1e9);
       expect(talk(S()), 'a talk with nothing in reach reported something').toBe(null);
-      expect(notes, 'a G press with nothing in reach said nothing').toEqual([['Nobody near enough to talk to', 'warn']]);
+      expect(notes, 'a G press with nothing in reach said nothing').toEqual([['Nobody to talk to here, and nothing to open', 'warn']]);
       useGameStore.setState({ openNearbyChest: () => { opened++; return true; } });
       now.mockReturnValue(2e9);
       expect(talk(S()), 'a chest beside the player did not open on the talk verb').toBe('chest');

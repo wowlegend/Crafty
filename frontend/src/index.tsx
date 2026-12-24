@@ -59,6 +59,8 @@ import { applyThemeVars } from './theme/cssVars.ts';
 import { startGame } from './startGame.tsx';
 import { startTerrain } from './world/terrainStream.js';
 import { useGameStore } from './store/useGameStore.jsx';
+import { firstWords } from './ui/title/firstWords.ts';
+import { readControls } from './game/controlsSeen.ts';
 import { GameMethods } from './GameMethods.ts';
 import { parseLookbookParam } from './render/lookbookState.js';
 import { loadNightWhenBuilt } from './night/nightLoader.ts';
@@ -74,6 +76,7 @@ import { isTextEntry } from './input/textEntry.ts';
 import { spare, worldSeen } from './utils/turns.ts';
 import { askAhead } from './render/askAhead.ts';
 import { registerServiceWorker } from './pwa/registerServiceWorker.ts';
+import { fromIcon } from './input/fullScreen.ts';
 
 void askAhead();
 applyThemeVars(); // write --ui-* onto :root before first paint
@@ -136,7 +139,8 @@ if (typeof window !== 'undefined' && parseLookbookParam(window.location?.search)
 } else if (typeof window !== 'undefined' && /[?&]speed\b/.test(window.location?.search ?? '')) {
   import('./speedTest/page.tsx').then(({ openSpeedTest }) => openSpeedTest(() => boot(null))).catch(() => location.replace('/')); // and never the game itself: its storage may be the test's by now
 } else {
-  const start = () => { boot(null); loadNightWhenBuilt(useGameStore, registerServiceWorker); };
+  const begin = () => { useGameStore.setState(readControls()); boot(null); loadNightWhenBuilt(useGameStore, registerServiceWorker); };
+  const start = () => { const words = firstWords(); return words ? words.then(begin) : begin(); };
   // A link that carries worlds (game/worldArrival.ts) puts them here before the page looks for one to play.
   // The cookie stays where a browser throws away what a page kept, as Safari does after a week without a visit.
   const keepsHero = () => { try { return localStorage.getItem('crafty_kept_hero') !== null || /(^|; )hero_here=1/.test(document.cookie); } catch { return false; } };
@@ -148,10 +152,23 @@ if (typeof window !== 'undefined' && parseLookbookParam(window.location?.search)
   };
   const carries = () => location.hash.startsWith('#CRAFTY1.');
   window.addEventListener('hashchange', () => { if (carries()) location.reload(); }); // pasted over the address of a game that is open
-  if (carries()) {
-    import('./game/worldArrival.ts').then(({ arriveWithWorlds }) => arriveWithWorlds())
-      .then((said) => { if (said) useGameStore.setState({ titleNotice: said }); }).catch(() => {}).then(heroComes).then(start); // a home screen icon opens such a link every time
-  } else if (keepsHero()) {
-    heroComes().then(start);
-  } else start();
+  /** Whether this page goes elsewhere: from the address the game had to the one it has, or back there for the worlds that one link did not hold. */
+  const goesOn = async () => {
+    const next = location.search.includes('moved=') ? (await import('./game/newHome.ts')).nextTrip() : null;
+    if (carries()) { // a home screen icon opens such a link every time
+      const said = await import('./game/worldArrival.ts').then(({ arriveWithWorlds }) => arriveWithWorlds()).catch(() => null);
+      if (said) useGameStore.setState({ titleNotice: said });
+    }
+    if (next) { location.replace(next); return true; }
+    if (!window.__home) return false;
+    return (await import('./game/newHome.ts')).moveHome(fromIcon());
+  };
+  /** The title's way to worlds of theirs at another address; it comes when it is known, and holds nothing up. */
+  const others = () => {
+    try { if (!window.__home && !localStorage.getItem('crafty_left_behind')) return; } catch { return; } // storage blocked
+    void import('./game/newHome.ts').then(({ titleWay }) => titleWay()).then((way) => { if (way) useGameStore.setState({ titleWay: way }); });
+  };
+  if (carries() || window.__home) goesOn().catch(() => false).then((gone) => (gone ? undefined : heroComes().then(start).then(others)));
+  else if (keepsHero()) heroComes().then(start);
+  else { void start(); others(); }
 }

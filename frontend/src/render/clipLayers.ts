@@ -93,9 +93,10 @@ export type Layers = ReturnType<typeof makeLayers>;
 
 /**
  * Advance by `dt` world seconds to `pose`: the loops fade toward pose.loop, played at pose.rate; then pose.held, if any, is
- * read at pose.t seconds and laid over them. A step of no time takes its pose at once. Allocates nothing.
+ * read at pose.t seconds and laid over them, `atOnce` where nobody has seen it yet. A step of no time, the world held still by a blow, leaves all as it is.
+ * Allocates nothing.
  */
-export function stepLayers(inst: Layers, dt: number, pose: LayerPose, rates: LayerRates) {
+export function stepLayers(inst: Layers, dt: number, pose: LayerPose, rates: LayerRates, atOnce = false) {
   const k = Math.min(1, dt * rates.fade);
   for (const name in inst.loops) {
     const target = name === pose.loop ? 1 : 0;
@@ -116,7 +117,7 @@ export function stepLayers(inst: Layers, dt: number, pose: LayerPose, rates: Lay
     for (const { of, at } of next.tracks) { of.to.fromArray(at.evaluate(t) as number[]); of.on = true; }
   }
   for (const b of inst.kept) {
-    if (dt === 0) b.weight = b.on ? 1 : 0;
+    if (atOnce) b.weight = b.on ? 1 : 0;
     else b.weight += ((b.on ? 1 : 0) - b.weight) * Math.min(1, dt * (b.on ? rates.take : rates.give));
     if (b.weight < 1e-3) { b.weight = 0; continue; }
     if (b.weight > 0.999) (b.value as THREE.Quaternion).copy(b.to as THREE.Quaternion);

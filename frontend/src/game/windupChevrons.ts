@@ -13,7 +13,7 @@ import { hitDirection } from './damageDirection.ts';
 import type { Mob } from '../ecs/entity.ts';
 import type { Point } from '../types/place.ts';
 import { windupRamp, WINDUP_MS } from './attackTelegraph.ts';
-import { isStaggered } from './perfectDodge.ts';
+import { comesHere, isStaggered } from './perfectDodge.ts';
 import { isHostile } from '../combat/targeting.ts';
 import { ENGAGE_RADIUS_M } from './combatStance.ts';
 import { MOB_TYPES } from './mobTypes.ts';
@@ -69,7 +69,7 @@ export function offscreenWindups(mobs: Iterable<Mob>, player: Point, yaw: number
   let count = 0;
   const r2 = CHEVRON_RANGE_M * CHEVRON_RANGE_M;
   for (const m of mobs) {
-    if (!isHostile(m) || !m.windupUntil || !(m.windupUntil > worldNowMs) || isStaggered(m, worldNowMs)) continue;
+    if (!isHostile(m) || !m.windupUntil || !(m.windupUntil > worldNowMs) || isStaggered(m, worldNowMs) || !comesHere(m)) continue;
     const p = m.position;
     const dx = p.x - player.x, dy = p.y - player.y, dz = p.z - player.z;
     if (dx * dx + dy * dy + dz * dz > r2) continue;

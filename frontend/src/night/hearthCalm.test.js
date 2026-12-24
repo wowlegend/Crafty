@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { turnAwayFromCalm, CALM_OUT_M, CALM_RELEASE_M } from './hearthCalm.js';
+import { turnAwayFromCalm, calmExit, CALM_OUT_M, CALM_RELEASE_M } from './hearthCalm.js';
 import { KINDLE_CALM_M } from '../systems/spawnMob.js';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
 
@@ -10,12 +10,13 @@ const mob = (dx, extra = {}) => ({
 const DAY_LIT = { hearthLit: true, hearthFlame: 1, isDay: true };
 const NIGHT_LIT = { hearthLit: true, hearthFlame: 1, isDay: false };
 
-describe('the Hearth\'s calm turns the day\'s hostiles away', () => {
+describe('the Hearth\'s calm turns the day\'s hostiles away (W3-A)', () => {
   it('turns a natural hostile inside the calm on nobody and walks it out along its own bearing', () => {
     const e = mob(15);
     expect(turnAwayFromCalm([e], DAY_LIT)).toBe(1);
     expect(e.routed).toBe(true);
     expect([e.marchX, e.marchZ]).toEqual([HEARTH_BRAZIER.x + CALM_OUT_M, HEARTH_BRAZIER.z]);
+    expect(calmExit(HEARTH_BRAZIER.x, HEARTH_BRAZIER.z - 5).z).toBeCloseTo(HEARTH_BRAZIER.z - CALM_OUT_M);
   });
 
   it('holds while the Hearth is cold too, and not at night or when doused', () => {

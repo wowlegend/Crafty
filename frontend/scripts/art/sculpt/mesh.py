@@ -62,7 +62,8 @@ def _net(shell):
     return verts, np.concatenate(quads)
 
 
-def _decimate(verts, quads, tris):
+def _decimate(verts, quads, tris, fine=None):
+    """fine: which corners matter more than their shape says (an edge that is seen against something else)."""
     me = bpy.data.meshes.new('clay')
     me.from_pydata(verts.tolist(), [], quads.tolist())
     ob = bpy.data.objects.new('clay', me)
@@ -70,6 +71,11 @@ def _decimate(verts, quads, tris):
     mod = ob.modifiers.new('d', 'DECIMATE')
     mod.ratio = min(1.0, tris / (2 * len(quads)))
     mod.use_collapse_triangulate = True
+    if fine is not None and fine.any():
+        g = ob.vertex_groups.new(name='less')
+        g.add(np.nonzero(~fine)[0].tolist(), 1.0, 'REPLACE')
+        g.add(np.nonzero(fine)[0].tolist(), 0.5, 'REPLACE')
+        mod.vertex_group, mod.vertex_group_factor = 'less', 1.0
     out = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh()
     v = np.empty(len(out.vertices) * 3)
     out.vertices.foreach_get('co', v)

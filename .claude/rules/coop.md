@@ -20,6 +20,8 @@ world does; the others show it. Alone, every helper below is the single player's
    is always a player, the leader's own on their press or when alone. Check that `by` stands where the press can be made (by the
    relay it may be heard half a minute late, and `by` is where they stood when they pressed). A
    mission names in its kit's `leads` the events only the leader sees for itself, and a friend's word on those is not heard.
+   A world open to strangers (`src/open/`) hears only `LED_ACTS` (`net/shared.ts`): what offers a press asks `worldHears(name)` first.
+   What a page says of a blow goes there in one `blows` word a tenth of a second, since that server shuts a page that says too much.
 5. **There is no "the player" in the world's rules.** A trigger, target or spawn reads `players()`, `nearestPlayer(x, z)`
    or `anyPlayerWithin(x, z, r)` (`net/players.ts`), not `playerPosition` or the camera.
 6. **Mobs:** enter through `store.spawnMob` with a source, are hurt only through `GameMethods.damageMob`, and keep their state as

@@ -19,6 +19,21 @@ export function countedAnew(code: string) {
   return code.replace(/\bfn(\d+)\b/g, (_, n: string) => { if (!met.has(n)) met.set(n, met.size); return `fn${met.get(n)}`; });
 }
 
+/** PURE. What three keeps for the whole program, a hundred values and more, becomes the main function's own, but for what another function reads too.
+ *  A Mac hands the first kind from function to function by pointers, and takes a twelfth longer to build the program. */
+export function ownVars(code: string) {
+  const main = /^@(?:vertex|fragment)\s+fn main/m.exec(code)?.index;
+  if (main === undefined) return code;
+  const own: string[] = [], before = code.slice(0, main), fns = before.slice(before.search(/^\s*fn /m) >>> 0);
+  const rest = before.replace(/^[ \t]*var<private> (\w+)( : [^;]+;)/gm, (all, name: string, type: string) => {
+    if (new RegExp(`\\b${name}\\b`).test(fns)) return all;
+    own.push(`\tvar ${name}${type}`);
+    return '';
+  });
+  const at = code.indexOf('{', main) + 1;
+  return `${rest}${code.slice(main, at)}\n${own.join('\n')}${code.slice(at)}`;
+}
+
 let rounded = false;
 export function installSamePrograms(renderer: WebGPURenderer) {
   if (!rounded) {
@@ -36,7 +51,7 @@ export function installSamePrograms(renderer: WebGPURenderer) {
     const builder = begin.apply(this, of), write = builder.buildCode;
     builder.buildCode = function buildCode() {
       write.call(this);
-      for (const k of ['vertexShader', 'fragmentShader', 'computeShader'] as const) if (this[k]) this[k] = countedAnew(this[k]);
+      for (const k of ['vertexShader', 'fragmentShader', 'computeShader'] as const) if (this[k]) this[k] = ownVars(countedAnew(this[k]));
     };
     return builder;
   };

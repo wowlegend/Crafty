@@ -93,7 +93,8 @@ export function stepTold(h: Hull, way: Way, leap: boolean, w: Waters, dt: number
   NEWS.gust = way.gust > h.gust + 0.5;
   const { x, z, yaw, vx, vz, spin, rudder, gust, set } = way;
   Object.assign(h, { x, z, yaw, vx, vz, spin, rudder, gust, set });
-  if (leap) leapUp(h);
+  // Off the water already, she does not leap again, whatever a friend's page says.
+  if (leap && h.vy < SAIL.leap * 0.6 && h.y < w.face(x, z) + 2) leapUp(h);
   const run = headway(h);
   for (let left = Math.min(dt, 0.25); left > 1e-6; left -= STEP_S) float(h, w, Math.min(left, STEP_S), run);
   return NEWS;

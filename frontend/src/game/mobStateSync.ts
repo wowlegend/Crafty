@@ -20,7 +20,7 @@ import type { Prey } from './mobPrey.ts';
 export const MOB_STATE_FIELDS = [
   'targetX', 'targetZ', 'isMoving', 'lastAttackTime', 'windupUntil', 'moveTimer', 'wanderRoll',
   'prey', // the id of the player it goes for (game/mobPrey.ts)
-  'act', 'actPhase', 'actAt', 'actX', 'actZ', 'actHit', 'readyAt', 'againAt', 'windupMs', 'rushing', // its move (game/mobBrain.ts)
+  'act', 'actPhase', 'actAt', 'actX', 'actZ', 'actHit', 'readyAt', 'tired', 'windupMs', 'rushing', // its move (game/mobBrain.ts)
 ] as const satisfies readonly (keyof Mob)[];
 type Kept = (typeof MOB_STATE_FIELDS)[number];
 
@@ -70,6 +70,7 @@ export interface Seen {
   now?: number;
 }
 
+const FRESH: NonNullable<Mob['tired']> = Object.freeze({});
 export function buildMobPayload(e: Mob, { slow = 1, heightGrid = null, way = null, walled = false, now = 0 }: Seen = {}) {
   return {
     id: e.id,
@@ -82,8 +83,9 @@ export function buildMobPayload(e: Mob, { slow = 1, heightGrid = null, way = nul
     isMoving: e.isMoving,
     isAggro: e.isAggro,
     lastAttackTime: e.lastAttackTime,
-    windupUntil: e.windupUntil || 0,
-    staggerUntil: e.staggerUntil || 0, // MAIN-thread-owned (the perfect dodge stamps it); the worker only reads it
+    // A spell puts a monster's arm down. A great one's stays up (game/greatOnes.ts): only what holds it stops its blow.
+    windupUntil: e.great && e.actPhase === 'windup' && !((e.downUntil ?? 0) > now) ? Math.max(e.windupUntil || 0, (e.actAt || 0) + (e.windupMs || 0)) : e.windupUntil || 0,
+    staggerUntil: (e.great ? e.downUntil : e.staggerUntil) || 0, // MAIN-thread-owned (the perfect dodge stamps it); the worker only reads it
     still: (e.stillUntil ?? 0) > now, // MAIN-thread-owned (fight/theirBlows.ts)
     // MAIN-thread-owned too: a siege marcher's anchor (night/siegeRun.js writes it at 1 Hz), null for every other mob.
     marchX: Number.isFinite(e.marchX) ? e.marchX : null,
@@ -103,12 +105,14 @@ export function buildMobPayload(e: Mob, { slow = 1, heightGrid = null, way = nul
     actZ: e.actZ || 0,
     actHit: e.actHit === true || (e.foiledAt != null && e.foiledAt === e.actAt),
     readyAt: e.readyAt || 0,
-    againAt: e.againAt || 0,
+    tired: e.tired ?? FRESH,
     windupMs: e.windupMs || 0,
     rushing: e.rushing === true,
     /** It hunts the players, wherever the night set it down. */
     hunts: e.hunts === true,
     /** It leads others: its blows are the ones that come late. */
+    trait: e.trait ?? null,
+    quick: e.affix === 'quick',
     leader: e.elite === 'captain' || e.elite === 'bloodlord',
     blind: (e.blindUntil || 0) > now,
     way: way ? way.dist : null,

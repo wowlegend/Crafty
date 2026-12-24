@@ -9,8 +9,10 @@ import { chop } from './chop.ts';
 import { strikeOre } from './caves/strike.ts';
 import { breakThing, grownAt } from './breakThings.ts';
 import { recordingAtClick, editsOwed, takeOwedDrop } from './cellEdits.ts';
-import { notifyDenied } from '../store/denyToast.ts';
+import { notifyCommon, notifyDenied } from '../store/denyToast.ts';
 import { GameMethods } from '../GameMethods.ts';
+import { handPaid, pays } from './handPay.ts';
+import { net } from '../net/company.ts';
 import type { BuildRayHit } from './buildRay.ts';
 import type { EditCells } from './cellEdits.ts';
 import type { BrokenBlock, ToLand } from './landMessages.ts';
@@ -22,11 +24,13 @@ type PlayBreak = (at: Point, block: number) => void;
 
 /** The blocks a removal took go into the inventory as themselves (an ore drops its ore, world/blockIds.ts), with one
  *  inventory write per kind of block, not per block. */
-function payBrokenBlocks(broken: readonly Pick<BrokenBlock, 'blockType'>[]) {
+function payBrokenBlocks(broken: readonly Pick<BrokenBlock, 'blockType' | 'x' | 'y' | 'z'>[]) {
     const counts = new Map<BlockName, number>();
     for (const b of broken) {
         const blockName = blockForId(b.blockType);
-        if (blockName) counts.set(blockName, (counts.get(blockName) || 0) + 1);
+        if (!blockName) continue;
+        counts.set(blockName, (counts.get(blockName) || 0) + 1);
+        handPaid([`${b.x}_${b.y}_${b.z}`], blockName, 1);
     }
     const store = useGameStore.getState();
     for (const [blockName, n] of counts) store.addToInventory(blockName, n);
@@ -39,15 +43,16 @@ function payBrokenBlocks(broken: readonly Pick<BrokenBlock, 'blockType'>[]) {
  */
 export function creditBrokenBlock(payload: Omit<BrokenBlock, 'color'>, playBreak?: PlayBreak | null) {
     if (payload.source !== 'player') return;
-    const store = useGameStore.getState();
-    if (payload.drop === 'chest') store.addToInventory('chest', 1);
+    const store = useGameStore.getState(), key = `${payload.x}_${payload.y}_${payload.z}`;
+    if (!pays(key)) return;
+    if (payload.drop === 'chest') { store.addToInventory('chest', 1); handPaid([key], 'chest', 1); }
     else payBrokenBlocks([payload]);
     playBreak?.({ x: payload.x + 0.5, y: payload.y + 0.5, z: payload.z + 0.5 }, payload.blockType);
     store.onBlockBreak?.();
 }
 
 const NOTHING = { tree: null, thing: null };
-type Hit = Pick<BuildRayHit, 'hitPoint' | 'normal' | 'targetedX' | 'targetedY' | 'targetedZ' | 'targetCoords'> & { onGrown?: boolean; ore?: BuildRayHit['ore'] };
+type Hit = Pick<BuildRayHit, 'hitPoint' | 'normal' | 'targetedX' | 'targetedY' | 'targetedZ' | 'targetCoords'> & { onGrown?: boolean; ore?: BuildRayHit['ore']; sapling?: BuildRayHit['sapling'] };
 
 /**
  * Takes what the build ray met, by the worker's postMessage and its batched edit (world/cellEdits.ts). `playBreak` is the
@@ -64,6 +69,7 @@ export function mineAtHit(h: Hit | null, { post, editCells, playBreak }: { post(
     const ty = h.targetedY;
     const tz = h.targetedZ;
 
+    if (net.common?.(tx, tz, h.onGrown || h.sapling ? undefined : ty)) { notifyCommon(tx, tz, true); return Promise.resolve(0); }
     // A mission's stone (missions/) never gives. A block the player put where its sand or its crust was is theirs to take.
     let ward = GameMethods.mission?.ward(tx, ty, tz);
     if (ward !== 'stone' && (store.worldBlocks?.get(h.targetCoords) ?? 0) > 0) ward = null;
@@ -77,7 +83,7 @@ export function mineAtHit(h: Hit | null, { post, editCells, playBreak }: { post(
         strikeOre(h.ore, h.hitPoint, { post, play: playBreak });
         return Promise.resolve(1);
     }
-    const { tree, thing } = h.onGrown ? grownAt({ x: tx, y: ty, z: tz }, h.hitPoint, h.normal) : NOTHING;
+    const { tree, thing } = h.sapling ? { tree: h.sapling, thing: null } : h.onGrown ? grownAt({ x: tx, y: ty, z: tz }, h.hitPoint) : NOTHING;
     if (tree) {
         chop(tree, h.hitPoint, { post, play: playBreak });
         return Promise.resolve(1);

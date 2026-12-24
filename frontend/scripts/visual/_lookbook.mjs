@@ -68,7 +68,7 @@ export const LOOKBOOK_SETS = Object.freeze(['hero', 'eye', 'wild', 'dragon']);
  * THE WILD SET (--sets wild): three places past the home valley, on seed 12345, each chosen from the generator for the
  * one thing it shows; a world change that moves the thing away shows in the frame, and the place is then picked again:
  *   wild-river   above a river 2.4 km east, looking down it toward the coast: the water, its banks and the cut valley;
- *   wild-vista   on a snow peak 2.3 km out, looking 1.65 km across the wild lands at a great landmark: the regions, the
+ *   wild-vista   over a snow peak 2.3 km out, looking 1.65 km across the wild lands at a great landmark: the regions, the
  *                far field and a landmark seen from afar;
  *   wild-hollow  at the mouth of a dry jungle gully 1.3 km west, looking up it at its 58 m head wall: the smooth
  *                ground's occlusion in a hollow.
@@ -76,8 +76,8 @@ export const LOOKBOOK_SETS = Object.freeze(['hero', 'eye', 'wild', 'dragon']);
  */
 export const WILD_PLACES = Object.freeze([
   { id: 'wild-river', position: [2328, 62, 806], lookAt: [2365, 28, 1043] },
-  { id: 'wild-vista', position: [355, 199, 2080], lookAt: [-568, 164, 712] },
-  { id: 'wild-hollow', position: [-1261, 86, 374], lookAt: [-1208, 92, 283] },
+  { id: 'wild-vista', position: [355, 190, 2080], lookAt: [-568, 140, 712] },
+  { id: 'wild-hollow', position: [-1261, 72, 374], lookAt: [-1208, 84, 283] },
 ]);
 /** How long the wild set waits, at most, for the ground under a place's look point to load, and how long after. */
 export const WILD_STREAM = Object.freeze({ maxMs: 45000, pollMs: 1000, afterMs: 4000 });
@@ -266,12 +266,6 @@ function offStand(body, stand, when) {
   return d <= STAND_TOLERANCE_M ? null : `the body ${Number.isFinite(d) ? d.toFixed(2) : '?'} m from the stand ${when}`;
 }
 
-/** The hands' node count from a seam info() reading: the viewmodel's `handNodes` where the build reports it, else the
- *  camera's subtree, where a build from before the viewmodel hung the hands. */
-export function handCount(info) {
-  return info?.handNodes ?? info?.cameraNodes;
-}
-
 /** Why a heading reading is not the asked-for bearing, or null. */
 function offHeading(reading, heading, when) {
   const at = Number(reading);
@@ -292,7 +286,7 @@ export function eyeShotVerdict({ cycle, heading, stand, before, after, handsBase
   const near = after?.hostiles?.nearestM;
   if (!after?.hostiles) why.push('hostiles not checked');
   else if (near != null && near < OBSTRUCTION_M) why.push(`a hostile ${near.toFixed(1)} m from the eye: a fight, not the view`);
-  const hands = handCount(after);
+  const hands = after?.handNodes;
   if (!Number.isFinite(handsBaseline)) why.push('hands not checked: no baseline with them hidden');
   else if (!(hands > handsBaseline)) why.push(`hands not mounted (${hands} nodes; ${handsBaseline} with them hidden)`);
   if (hud !== true) why.push('HUD not on screen');
@@ -332,7 +326,7 @@ export function classifyRenderer(s) {
 
 /**
  * Flags for a browser that is to draw the game. Chromium keeps WebGPU off on a GPU its blocklist does not know, which a VM's
- * paravirtual device can be; these lift that (runner-gpu-probe.mjs measures with and without them).
+ * paravirtual device can be; these lift that.
  */
 export const WEBGPU_LAUNCH_ARGS = Object.freeze(['--enable-unsafe-webgpu', '--ignore-gpu-blocklist']);
 

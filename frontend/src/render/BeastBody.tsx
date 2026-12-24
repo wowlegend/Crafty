@@ -10,8 +10,9 @@ import { BEASTS, beastPose, faceWay, makeBeastPose, type BeastDeed, type Element
 import { makeLayers, stepLayers } from './clipLayers.ts';
 import { characterModel, loadCharacterModel } from './characterModels.js';
 import { drawAs } from './characterInstance.js';
+import { wantPictures } from './nearPictures.ts';
 import { makeSprings, stepSprings } from './springBones.js';
-import { MobRealMaterial } from './MobRealMaterial.jsx';
+import { BodyGlowMaterial, MobRealMaterial } from './MobRealMaterial.jsx';
 import { skyLevel } from './skyLight.js';
 import { worldDelta, worldNow } from '../game/worldClock.js';
 
@@ -43,16 +44,19 @@ function useBeast(el: Element): Model | null {
   return got?.url === url ? got.model : null;
 }
 
-export function BeastBody({ element, read, seen, legend = null }: {
+export function BeastBody({ element, read, seen, own = false, legend = null }: {
   element: Element; read: () => BeastRead | null; seen?: (camera: THREE.Camera) => boolean;
+  /** The player's own: the lens is behind it. A friend's opens before that lens as any body does. */
+  own?: boolean;
   /** A bound legendary's own light, which its element's beast burns with. */
   legend?: string | null;
 }) {
   const model = useBeast(element);
-  return model && <Body key={element} gltf={model.gltf} motion={model.motion ?? null} element={element} read={read} seen={seen} legend={legend} />;
+  return model && <Body key={element} gltf={model.gltf} motion={model.motion ?? null} element={element} read={read} seen={seen} own={own} legend={legend} />;
 }
 
-function Body({ gltf, motion, element, read, seen, legend }: { gltf: GLTF; motion: Motion | null; element: Element; read: () => BeastRead | null; seen?: (camera: THREE.Camera) => boolean; legend: string | null }) {
+function Body({ gltf, motion, element, read, seen, own, legend }: { gltf: GLTF; motion: Motion | null; element: Element; read: () => BeastRead | null; seen?: (camera: THREE.Camera) => boolean; own: boolean; legend: string | null }) {
+  const Glow = own ? 'meshBasicMaterial' : BodyGlowMaterial;
   const root = useRef<THREE.Group>(null), turn = useRef<THREE.Group>(null), glow = useRef<THREE.MeshBasicMaterial>(null), body = useRef<THREE.SkinnedMesh>(null);
   const it = useMemo(() => {
     const { loops, held } = BEASTS[element];
@@ -67,14 +71,17 @@ function Body({ gltf, motion, element, read, seen, legend }: { gltf: GLTF; motio
     return { layers, moves: motion && new BeastMotion(layers.root, motion, element), meshes, springs, loose: springs.map((s) => ({ bone: s.bone, q: s.bone.quaternion.clone() })), pose: makeBeastPose(), far: false, yaw: 0, lift: 0, pitch: 0, bank: 0, began: false };
   }, [gltf, motion, element]);
 
+  useEffect(() => () => { for (const { mesh } of it.meshes) mesh.skeleton.dispose(); }, [it]); // the card holds its bones as a picture
+
   useFrame(({ camera }, delta) => {
     const g = turn.current, now = read();
     if (!g || !now) return;
-    const dt = it.began ? worldDelta(delta) : 0;
+    wantPictures(gltf);
+    const first = !it.began, dt = first ? 0 : worldDelta(delta); // the world's own time stands still for a blow
     it.began = true;
     const wnow = worldNow();
     const pose = beastPose(element, now.deed, performance.now(), wnow, it.pose);
-    const ease = dt === 0 ? 1 : 1 - Math.exp(-8 * dt);
+    const ease = first ? 1 : 1 - Math.exp(-8 * dt);
     const was = it.yaw;
     it.yaw = faceWay(it.yaw, now.deed, now.side, pose.held !== null && pose.held !== 'roar' && pose.held !== 'hit', dt);
     it.lift += (pose.lift - it.lift) * ease;
@@ -84,7 +91,7 @@ function Body({ gltf, motion, element, read, seen, legend }: { gltf: GLTF; motio
     g.position.y = it.lift;
     g.rotation.set(it.pitch, it.yaw, it.bank, 'YXZ');
     for (const s of it.loose) s.bone.quaternion.copy(s.q);
-    if (it.moves) it.moves.step(now.deed, pose, dt, performance.now(), wnow); else stepLayers(it.layers, dt, pose, RATES);
+    if (it.moves) it.moves.step(now.deed, pose, dt, performance.now(), wnow); else stepLayers(it.layers, dt, pose, RATES, first);
     g.getWorldPosition(_at);
     const off = _at.distanceTo(camera.position);
     it.far = off > DETAIL_M;
@@ -118,7 +125,7 @@ function Body({ gltf, motion, element, read, seen, legend }: { gltf: GLTF; motio
               }}
               onBeforeShadow={() => drawAs(geometry, 'far')}
               onUpdate={(m) => m.bind(mesh.skeleton, mesh.bindMatrix)}>
-              {part === 'glow' ? <meshBasicMaterial ref={glow} vertexColors toneMapped={false} /> : <MobRealMaterial own like={like} vertexColors={!!geometry.getAttribute('color')} emissiveIntensity={LIT_BY_ITSELF} />}
+              {part === 'glow' ? <Glow ref={glow} vertexColors toneMapped={false} /> : <MobRealMaterial own={own} like={like} vertexColors={!!geometry.getAttribute('color')} emissiveIntensity={LIT_BY_ITSELF} />}
             </skinnedMesh>
           );
         })}

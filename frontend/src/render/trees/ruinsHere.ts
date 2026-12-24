@@ -4,7 +4,7 @@ import type { Point } from '../../types/place.ts';
 import type { BiomeName } from '../../world/biomeTable.ts';
 
 /** Roughly how tall and how wide each of them's green stands about its landmark's middle, metres. */
-export const RUIN_SPAN = { temple: [50, 45], eldertree: [62, 38], bridge: [47, 47], gate: [11, 9], head: [11, 14], king: [11, 12], spirit: [9, 12] } as const satisfies Partial<Record<string, readonly [tall: number, wide: number]>>;
+export const RUIN_SPAN = { temple: [50, 45], eldertree: [62, 38], bridge: [47, 47], gate: [11, 9], head: [11, 14], king: [11, 12], spirit: [9, 12], loft: [52, 24] } as const satisfies Partial<Record<string, readonly [tall: number, wide: number]>>;
 export type RuinKind = keyof typeof RUIN_SPAN;
 export const isRuin = (kind: string): kind is RuinKind => Object.hasOwn(RUIN_SPAN, kind);
 

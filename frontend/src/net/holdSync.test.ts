@@ -4,14 +4,18 @@ import type { Mob } from '../ecs/entity.ts';
 import { shatter } from '../game/frost.ts';
 import { mobEntity } from '../game/mobTypes.ts';
 import { GameMethods } from '../GameMethods.ts';
-import { worldNow } from '../game/worldClock.ts';
+import { tickWorldClock, worldNow } from '../game/worldClock.ts';
 import * as THREE from 'three';
 import { createHoldSync, type Held } from './holdSync.ts';
 import { setFriends } from './players.ts';
+import { hang, stepBodies } from '../powers/bodies.ts';
+import type { World } from '../powers/states.ts';
+import { useGameStore } from '../store/useGameStore.jsx';
 import type { Message } from './messages.ts';
 import { net } from './role.ts';
 
 const mobs: Mob[] = [];
+let wall = 0; // the world's clock goes on from one test to the next, and never back
 const husk = (id: number, remote = false) => { const e = mobEntity('zombie', id, new THREE.Vector3(id, 10, 0)); if (remote) e.remote = true; ecs.add(e); mobs.push(e); return e; };
 beforeEach(() => { vi.useFakeTimers(); });
 afterEach(() => { vi.useRealTimers(); for (const e of mobs.splice(0)) ecs.remove(e); delete GameMethods.powers; });
@@ -19,7 +23,7 @@ afterEach(() => { vi.useRealTimers(); for (const e of mobs.splice(0)) ecs.remove
 /** One browser's part of it. `far` are the mobs it has only heard of, `deaf` the players it does not heed. */
 function side(others: number[], far: Record<number, { held?: Held | null }> = {}, deaf: number[] = []) {
   const out: { to: number; msg: Message }[] = [];
-  const sync = createHoldSync({ find: (id) => mobs.find((e) => e.id === id) ?? null, record: (id) => far[id as number], heeds: (from) => !deaf.includes(from), hearers: (_e, from) => others.filter((o) => o !== from), send: (to, msg) => { out.push({ to, msg }); } });
+  const sync = createHoldSync({ find: (id) => mobs.find((e) => e.id === id) ?? null, record: (id) => far[id as number], heeds: (from) => !deaf.includes(from), hearers: () => others, send: (to, msg) => { out.push({ to, msg }); } });
   return { sync, out };
 }
 
@@ -121,4 +125,87 @@ it("a friend's decoy stands where they stood, for whoever runs the monster", () 
   sync.heard(1, { id: 20, h: [0, 0, 0, 0, 0, 1500], z: 1, f: null });
   expect(e.lureAt).toEqual({ x: 7, y: 11, z: 3 });
   setFriends([]);
+});
+
+it('a crowd that a page freezes and thaws, lights and puts out at every word turns twice a second at most, and the last word stands', () => {
+  const { sync, out } = side([1, 2]), crowd = Array.from({ length: 5 }, (_, i) => husk(30 + i));
+  const was = crowd.map(() => false), turns = crowd.map(() => 0);
+  const see = () => crowd.forEach((e, i) => { const on = (e.frozenUntil ?? 0) > worldNow(); if (on !== was[i]) { turns[i] += 1; was[i] = on; } });
+  for (let t = 0; t < 4000; t += 50) {
+    const on = t % 100 === 0;
+    for (const e of crowd) sync.heard(1, { id: e.id, h: on ? [5000, 0, 0, 5000, 0, 0] : [0, 0, 0, 0, 0, 0], z: 1, i: 1, f: null });
+    see(); vi.advanceTimersByTime(50); tickWorldClock(wall += 50); sync.step(false); see();
+  }
+  for (const n of turns) { expect(n).toBeGreaterThan(3); expect(n).toBeLessThanOrEqual(9); }
+  const told = out.filter((m) => m.to === 2 && m.msg.t === 'holds' && m.msg.id === 30).map((m) => (m.msg as { h: number[] }).h[3] > 0);
+  expect(told.filter((on, i) => i > 0 && on !== told[i - 1]).length).toBeLessThanOrEqual(9);
+  sync.heard(1, { id: 30, h: [0, 0, 0, 5000, 0, 0], z: 1, i: 1, f: null });
+  pass(600, sync);
+  expect(crowd[0].frozenUntil).toBeGreaterThan(worldNow() + 3000);
+  expect(out.at(-1)!.msg).toMatchObject({ id: 30, h: [0, 0, 0, expect.any(Number), 0, 0] });
+});
+
+/** So long of the world. */
+function pass(ms: number, sync: ReturnType<typeof side>['sync']) { for (let t = 0; t < ms; t += 50) { vi.advanceTimersByTime(50); tickWorldClock(wall += 50); sync.step(false); } }
+const has = (e: Mob) => (['burnUntil', 'chargedUntil', 'wetUntil', 'frozenUntil'] as const).filter((k) => (e[k] ?? 0) > worldNow() + 500).join();
+
+it('a fire that was put out and lit again too soon can still be put out', () => {
+  const { sync } = side([1, 2]), e = husk(40), burn = (ms: number) => { sync.heard(1, { id: 40, h: [ms, 0, 0, 0, 0, 0], z: 1, i: 1, f: null }); pass(100, sync); };
+  for (const ms of [9000, 0, 9500, 0]) burn(ms);
+  pass(1000, sync);
+  expect(has(e)).toBe('');
+});
+
+it('what two friends do to one monster while a word waits is all on it, and whoever lacks a part of it is told', () => {
+  const { sync, out } = side([1, 2, 3]), e = husk(41), say = (from: number, h: number[], f: [number, number, number] | null = null) => sync.heard(from, { id: 41, h, z: 1, i: 1, f });
+  say(1, [0, 0, 8000, 0, 0, 0]);
+  pass(200, sync);
+  say(1, [0, 0, 7800, 6000, 0, 0]); // ice, which waits, and which the second does not know of
+  pass(100, sync);
+  say(2, [0, 8000, 7700, 0, 0, 0]);
+  expect(has(e)).toBe('wetUntil');
+  out.length = 0;
+  pass(500, sync);
+  expect(has(e)).toBe('chargedUntil,wetUntil,frozenUntil');
+  expect(out.map((m) => m.to)).toEqual([1, 2, 3]);
+  // What the second then does that begins nothing is done at once, and takes nothing from what waits.
+  say(1, [0, 0, 7000, 5000, 0, 0]);
+  say(2, [0, 20000, 7000, 5000, 0, 0]);
+  expect(e.chargedUntil! - worldNow()).toBeGreaterThan(19000);
+  pass(600, sync);
+  expect(e.chargedUntil! - worldNow(), 'and is the last word on that').toBeGreaterThan(19000);
+});
+
+it('one that is thrown while a word on it waits is thrown at once, and only once', () => {
+  const flung = vi.fn();
+  GameMethods.powers = { hung: vi.fn(), flung } as unknown as typeof GameMethods.powers;
+  const { sync } = side([1, 2]), e = husk(42);
+  sync.heard(1, { id: 42, h: [0, 0, 0, 0, 2700, 0], z: 1, i: 1, f: null });
+  pass(100, sync);
+  sync.heard(1, { id: 42, h: [0, 0, 0, 5000, 2600, 0], z: 1, i: 1, f: null });
+  sync.heard(2, { id: 42, h: [0, 0, 0, 0, 0, 0], z: 1, i: 1, f: [1, 0, 2] });
+  expect([flung.mock.calls.length, has(e)]).toEqual([1, '']);
+  pass(600, sync);
+  expect([flung.mock.calls.length, has(e), e.liftedUntil]).toEqual([1, 'frozenUntil', 0]);
+});
+
+it('one that a friend\'s blade throws up flies as high as by one\'s own, and is the void\'s again when the void lifts it after', () => {
+  const store = useGameStore.getState(), nothing = { blow: () => 1, hurt() {} } as unknown as World;
+  useGameStore.setState({ getMobFloor: () => 9.5, getMobGroundLevel: () => 9.5 } as never);
+  GameMethods.powers = { hung: (e: Mob, ms: number) => { hang(e, ms, 'friend'); } } as unknown as typeof GameMethods.powers;
+  const { sync: friend, out } = side([0]), { sync } = side([]), copy = husk(50, true), run = husk(51);
+  /** How high it goes where it is run, once the friend has lifted their copy of it: by a blade, or by the void. */
+  const lifts = (up: boolean) => {
+    out.length = 0;
+    if (hang(copy, 1900, 'player', up)) copy.liftedUntil = worldNow() + 1900;
+    friend.step(false);
+    sync.heard(1, { ...out.find(({ msg }) => msg.t === 'holds' && msg.id === copy.id)!.msg, id: run.id } as never);
+    let top = 0;
+    for (let i = 0; i < 90; i++) { vi.advanceTimersByTime(33); tickWorldClock(wall += 33); stepBodies(0.033, nothing); top = Math.max(top, run.position.y - 10); }
+    return top;
+  };
+  expect(lifts(true)).toBeGreaterThan(2.7);
+  expect(lifts(false)).toBeLessThan(2);
+  expect(copy.thrownUp).toBe(false);
+  useGameStore.setState({ getMobFloor: store.getMobFloor, getMobGroundLevel: store.getMobGroundLevel });
 });

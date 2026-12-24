@@ -23,7 +23,7 @@ function oreBy(eyes, at, m, up = 6) {
 const HEART = 4;
 
 export const cave = {
-  name: 'cave', does: 'the nearest cave is found and walked to its end, and its ore is won', limit: 400,
+  name: 'cave', does: 'the nearest cave is found and walked to its end, and its ore is won', limit: 900,
   async play(p, { S, body, eyes, count }) {
     seedClimate(S().worldSeed);
     const [c] = homeCaves(climateNoise());
@@ -67,11 +67,21 @@ export const cave = {
         await p.until(() => won_() || guard(), 6, 'the guard of the hall');
         await p.picture('cave-hall');
         const from = p.now();
-        await p.until(() => guard()?.missionSleeps === false, 4, 'the guard to wake').catch(async () => { await go(guard().position, { within: 4, limit: 20, what: 'the sleeper' }); });
-        await p.picture('cave-guard');
-        await p.until(() => !S().missionShot, 6, 'the end of its waking');
-        for (let k = 0; k < 12 && !won_(); k++) await p.fight({ m: 22, limit: 40 });
-        if (!won_()) { const e = guard(), b = body(); p.fail(e ? `the guard stands ${Math.hypot(e.position.x - b.x, e.position.z - b.z).toFixed(1)} m off and ${(e.position.y - b.y).toFixed(1)} up, ${Math.round(e.health)} of ${e.maxHealth}, ${e.missionSleeps ? 'asleep' : e.routed ? 'on its way home' : 'awake'}` : 'the guard is gone, and nobody won'); }
+        // It may win: whoever fell comes back down, and it is a little gentler each time (src/game/greatOnes.ts eased).
+        for (let falls = 0; !won_(); falls++) {
+          if (falls > 3) { const e = guard(); p.fail(`the guard of the hall won ${falls} times; ${e ? `${Math.round(e.health)} of ${e.maxHealth} of it is left, ${e.missionSleeps ? 'asleep' : e.routed ? 'on its way home' : 'awake'}` : 'it is gone'}`); }
+          if (falls) {
+            await p.rise();
+            p.log(`the guard of the hall won, ${falls} so far`);
+            for (let k = 0; k <= c.hall; k++) await go(c.nodes[k], { within: 2, limit: k ? 30 : 200, what: `the way back down, ${k} of ${c.hall}` });
+          }
+          await p.until(() => won_() || guard(), 6, 'the guard of the hall');
+          await p.until(() => guard()?.missionSleeps === false, 4, 'the guard to wake').catch(async () => { await go(guard().position, { within: 4, limit: 20, what: 'the sleeper' }); });
+          if (!falls) await p.picture('cave-guard');
+          await p.until(() => !S().missionShot, 6, 'the end of its waking');
+          for (let k = 0; k < 12 && !won_() && S().isAlive; k++) await p.fight({ m: 22, limit: 40 });
+          if (S().isAlive && !won_()) { const e = guard(), b = body(); p.fail(e ? `the guard stands ${Math.hypot(e.position.x - b.x, e.position.z - b.z).toFixed(1)} m off and ${(e.position.y - b.y).toFixed(1)} up, ${Math.round(e.health)} of ${e.maxHealth}, ${e.missionSleeps ? 'asleep' : e.routed ? 'on its way home' : 'awake'}` : 'the guard is gone, and nobody won'); }
+        }
         fought = Math.round((p.now() - from) / 1000);
         await p.until(() => count('iron') > 0, 2, 'its heart');
         await strike(16);

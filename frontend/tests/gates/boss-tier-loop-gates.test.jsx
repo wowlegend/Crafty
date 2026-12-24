@@ -6,8 +6,8 @@ import { DYING_MS, useBossSystem } from '../../src/dragon/encounter.ts';
 import { useGameStore } from '../../src/store/useGameStore';
 import { GameMethods } from '../../src/GameMethods';
 import { blightHeartSite } from '../../src/world/blightHeart';
+import { woundDragon } from '../_support/woundDragon.js';
 import { bossTierStats, RETURN_NIGHTS, LEVEL_STEP, BOSS_BASE_LEVEL } from '../../src/game/bossTier.js';
-import { buildSaveData } from '../../src/game/saveSchema.js';
 import { tIn } from '../../src/i18n/i18n.js';
 import { notificationText } from '../../src/ui/notifications.js';
 
@@ -18,6 +18,31 @@ const BOSS_HIDE = bossHide(1);
 const notices = () => (useGameStore.getState().addNotification?.mock?.calls ?? [])
   .map(([key, , o]) => notificationText({ key, vars: o?.vars }, (k, v) => tIn('en', k, v)));
 
+/**
+ * THE DRAGON RETURNS — through the REAL hook (QUEUE C3, plan Task 3).
+ *
+ * Drives useBossSystem to the real spawn condition (the level, standing at the lair, the 1500 ms arrival
+ * poll), kills it, then advances nights and levels and walks back. The pure tier table (boss-tier-gates) says
+ * what a tier IS; this says the fight actually becomes one: the kill bumps the tier, the win still lands, the
+ * dragon does not wake early, and when it does it has the tier's health.
+ *
+ * Mutation-Proof: via scripts/dev/mutate.sh against src/dragon/encounter.ts, each observed RED:
+ *   B1 the kill never bumps the tier                    B2 plausible-wrong: the return ignores the nights
+ *   B3 plausible-wrong: the return ignores the level     B4 the return spawns at tier 0's health
+ *   B5 the tier bump placed AFTER a throwing reward, un-isolated (the win-strand shape)
+ *   B6 the reawakening announced every poll              B7 plausible-wrong: rewards read from tier 0
+ *   B8 BossEntity reads BOSS_CONFIG.phases again (structural)
+ *   B9 the return's entrance says "the Shadow Dragon" again   B10 = B4 re-proven on the refactored line
+ *   (review #4, R5.5 — VICTORY is now an EVENT, endingPending, raised by an isolated kill effect when the
+ *   dragon slain was tier 0; it replaced R4.5's showsVictory, which re-derived it from saved state:)
+ *   V3 the victory effect raises it on every kill (a return kill announces the win again)
+ *   V4 plausible-wrong: raised from the tier AFTER the kill (a throwing tier step strands it again)
+ *   V5 endingPending saved with the game (a reload resurrects VICTORY)
+ *   V6 loadWorldData leaves a pending VICTORY in place (it shows over another world — review #5, R6.5)
+ *
+ * BLIND SPOT: BossEntity's per-phase speed/damage come from bossTierStats(bossTier) by source shape only
+ * (a structural check at the end); whether the tier-2 dragon FEELS harder is a person-playing question.
+ */
 const lair = blightHeartSite();
 const atLair = { x: lair.x, y: 40, z: lair.z };
 const poll = () => act(() => { vi.advanceTimersByTime(1600); });
@@ -34,12 +59,12 @@ const fightAndKill = (lvl) => {
   const hook = renderHook(({ l }) => useBossSystem(l), { initialProps: { l: lvl } });
   poll();
   expect(useGameStore.getState().bossActive, 'the dragon never spawned — the scenario did not happen').toBe(true);
-  act(() => useGameStore.getState().damageBoss(99999 * BOSS_HIDE));
+  act(() => woundDragon(useGameStore.getState().damageBoss, bossTierStats(0).health + 1));
   hook.rerender({ l: lvl });
   return hook;
 };
 
-describe('a kill makes the next dragon a tier stronger', () => {
+describe('C3 — a kill makes the next dragon a tier stronger', () => {
   let grantXP;
   beforeEach(() => { vi.useFakeTimers(); arm({ endingPending: false }); grantXP = GameMethods.grantXP; GameMethods.grantXP = vi.fn(); });
   afterEach(() => { cleanup(); vi.useRealTimers(); GameMethods.grantXP = grantXP; });
@@ -58,6 +83,7 @@ describe('a kill makes the next dragon a tier stronger', () => {
 
   it('the TIER step itself throwing still says it fell', () => {
     const setBossEncounter = useGameStore.getState().setBossEncounter;
+    // Only the TIER write throws: the hook's per-change sync (bossSystem.js) calls the same action without a tier.
     useGameStore.setState({
       setBossEncounter: (e) => { if (e.tier !== undefined) throw new Error('tier write blew up'); return setBossEncounter(e); },
     });
@@ -79,7 +105,7 @@ describe('a kill makes the next dragon a tier stronger', () => {
   });
 });
 
-describe('the slain dragon waits, then returns at its tier', () => {
+describe('C3 — the slain dragon waits, then returns at its tier', () => {
   let grantXP;
   beforeEach(() => { vi.useFakeTimers(); arm(); grantXP = GameMethods.grantXP; GameMethods.grantXP = vi.fn(); });
   afterEach(() => { cleanup(); vi.useRealTimers(); GameMethods.grantXP = grantXP; });
@@ -109,7 +135,7 @@ describe('the slain dragon waits, then returns at its tier', () => {
     const s = useGameStore.getState();
     expect(s).toMatchObject({ bossActive: true, bossDefeated: false, bossTier: 1 });
     expect(useGameStore.getState().bossHealth).toBe(bossTierStats(1).health);
-    act(() => useGameStore.getState().damageBoss(99999 * BOSS_HIDE));
+    act(() => woundDragon(useGameStore.getState().damageBoss, bossTierStats(1).health + 1, { tier: 1 }));
     hook.rerender({ l: BOSS_BASE_LEVEL });
     poll(); poll();
     expect(useGameStore.getState(), 'one call is one fight').toMatchObject({ bossActive: false, dragonCalled: false, bossTier: 2 });
@@ -125,6 +151,8 @@ describe('the slain dragon waits, then returns at its tier', () => {
     expect(s.bossDefeated).toBe(false);
     expect(useGameStore.getState().bossHealth).toBe(bossTierStats(1).health);
     expect(hook.result.current.bossMaxHealth).toBe(bossTierStats(1).health);
+    expect(hook.result.current.bossName).toBe(bossTierStats(1).name);
+    // The ENTRANCE names the tier too (review 2026-09-22: it still said "the Shadow Dragon awakens").
     expect(notices()).toContain(`The ${bossTierStats(1).name} awakens!`);
   });
 
@@ -135,14 +163,16 @@ describe('the slain dragon waits, then returns at its tier', () => {
     hook.rerender({ l: due });
     poll();
     GameMethods.grantXP = vi.fn();
-    act(() => useGameStore.getState().damageBoss(99999 * BOSS_HIDE));
+    act(() => woundDragon(useGameStore.getState().damageBoss, bossTierStats(1).health + 1, { tier: 1 }));
     hook.rerender({ l: due });
     expect(useGameStore.getState().bossTier).toBe(2);
     expect(useGameStore.getState().bossKillNight).toBe(8);
     expect(GameMethods.grantXP).toHaveBeenCalledWith(bossTierStats(1).xpReward, `${bossTierStats(1).name} Defeated!`);
   });
 
-  it('a reload DURING a return fight keeps the dragon\'s HP', () => {
+  it('a reload DURING a return fight keeps the dragon\'s HP (review 2026-09-22: it refilled)', () => {
+    // The store hydrates an active tier-1 fight at 200 HP; the hook mounts with nothing spawned, the arrival
+    // poll re-places the dragon at the lair — and must not treat it as a fresh return.
     arm({ bossActive: true, bossDefeated: false, bossTier: 1, bossKillNight: 4, bossHealth: 200, gameWon: true, nightCount: 9 });
     const hook = renderHook(({ l }) => useBossSystem(l), { initialProps: { l: due } });
     poll();
@@ -161,16 +191,18 @@ describe('the slain dragon waits, then returns at its tier', () => {
   });
 });
 
-describe('the ending is told once, in the world it belongs to', () => {
-  it('an ending not yet dismissed does not follow the player into another world', () => {
+describe('VICTORY is an EVENT of the first kill, not a state a reload can re-derive (review #4, R5.5)', () => {
+  it('an undismissed VICTORY does not follow the player into ANOTHER world they load (review #5, R6.5)', async () => {
+    const { buildSaveData } = await import('../../src/game/saveSchema');
     useGameStore.setState({ endingPending: false, gameWon: false, bossTier: 0, bossDefeated: false });
     const other = JSON.parse(JSON.stringify(buildSaveData(useGameStore.getState(), { position: { x: 0, y: 18, z: 0 } })));
-    useGameStore.setState({ endingPending: true });
+    useGameStore.setState({ endingPending: true }); // the first dragon just died; the player did not dismiss it
     useGameStore.getState().loadWorldData(other);
     expect(useGameStore.getState().endingPending, 'the win screen appeared over an unrelated world').toBe(false);
   });
 
-  it('a won game loaded again does not tell it again', () => {
+  it('a won game RELOADED does not raise VICTORY again — the flag is never saved', async () => {
+    const { buildSaveData } = await import('../../src/game/saveSchema');
     useGameStore.setState({ endingPending: true, gameWon: true, bossTier: 1, bossDefeated: true, bossHealth: 0 });
     const save = JSON.parse(JSON.stringify(buildSaveData(useGameStore.getState(), { position: { x: 0, y: 18, z: 0 } })));
     expect(JSON.stringify(save)).not.toMatch(/endingPending/);

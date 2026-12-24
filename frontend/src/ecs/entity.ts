@@ -5,6 +5,7 @@
  */
 import type { Vector3 } from 'three';
 import type { ItemName } from '../data/items.ts';
+import type { Affix, Trait } from '../game/traits.ts';
 import type { EliteRank } from '../game/eliteRank.ts';
 import type { Flat, Point, Triple } from '../types/place.ts';
 import type { Line } from '../i18n/i18n.ts';
@@ -72,6 +73,8 @@ interface Body extends Marks {
   windupUntil?: number;
   /** It neither moves nor strikes until then, world. */
   staggerUntil?: number;
+  /** Beaten, and spared: it lies there until then, world, for whoever would bind it (game/spare.ts); set once in its life. */
+  beatenUntil?: number;
   /** Held or thrown (powers/bodies.ts): the main thread owns where it is. */
   gripped?: boolean;
   /** This browser's player has struck it, so its spoils are theirs too, whoever ends it (night/bloodPay.ts). */
@@ -80,6 +83,8 @@ interface Body extends Marks {
   frozenUntil?: number;
   /** Its ice broke with it inside: the shards are the body. */
   inPieces?: boolean;
+  /** Its model is still on its way: it is not drawn, and it holds still until it is. */
+  unmade?: boolean;
   // What it holds of the elements, and until when, world (powers/states.ts); one size, 1 to 3, for all of it
   burnUntil?: number;
   chargedUntil?: number;
@@ -127,9 +132,9 @@ interface Body extends Marks {
   actZ?: number;
   /** This dash has met its player. */
   actHit?: boolean;
-  /** Its next move, and its next great one, not before; world. */
+  /** Its next move, not before; and each move it is tired of, not before; world. */
   readyAt?: number;
-  againAt?: number;
+  tired?: Readonly<Record<string, number>>;
   /** How long the tell it is in takes, ms. */
   windupMs?: number;
   /** When the dash began that a blow of the player's met in the air (game/mobSlide.ts): it hurts nobody. */
@@ -144,6 +149,21 @@ interface Body extends Marks {
   pressed?: number;
   pressedAt?: number;
   firmUntil?: number;
+  /** What makes it its own fight, and the mark of a rare one (game/traits.ts); when a mender mends next, world; one of the two that another split into. */
+  trait?: Trait | null;
+  affix?: Affix;
+  mendsAt?: number;
+  halfOf?: boolean;
+  /** One with a name and a bar (game/greatOnes.ts): what the player's falls to it are counted under. */
+  great?: string;
+  /** Its balance, 0 to 1, as it was when a blow last went into it; and until when it is down, or stumbles: nothing else holds it. World. */
+  balance?: number;
+  balanceAt?: number;
+  downUntil?: number;
+  /** What has come off it in this moment, as a share of its health, and when that was reckoned; and when a plate of its hide last broke. World. */
+  took?: number;
+  tookAt?: number;
+  plateAt?: number;
   /** Where it last stood on ground it could reach (game/localPath.ts). */
   footX?: number;
   footZ?: number;
@@ -186,6 +206,8 @@ interface Body extends Marks {
   toward?: number;
   /** The player stands near enough to be greeted. */
   met?: boolean;
+  /** They are saying something until then, world: their mouth moves (render/gaze.ts). */
+  speaksUntil?: number;
 
   // The player's squad
   hybridId?: string;
@@ -209,6 +231,11 @@ interface Body extends Marks {
   /** The statue whose knight it is (missions/secrets/knight.ts), and whether his blade is lit. */
   missionSworn?: string;
   missionLit?: boolean;
+  /** It is a shade of the one with this id (systems/secondAct.ts), and is gone when that one is. */
+  shadeOf?: EntityId;
+  /** Its second half has begun (systems/secondAct.ts), and whether the stamp to come is the second of two (missions/bell/warden.ts). */
+  missionAct2?: boolean;
+  missionAgain?: boolean;
   /** How far a mission's big creature strikes, where that is past its kind's own reach (m). */
   missionReach?: number;
   /** When somebody last struck what it sleeps by, world (missions/caves/caves.ts). */

@@ -1,10 +1,11 @@
 import {
-  Fn, If, property, uniform, texture, vec4, dFdx, dFdy, vec2, vec3, float, int, abs, dot, exp, max, mix, normalize, smoothstep, sin, cos,
+  Fn, If, property, uniform, texture, varying, positionWorld, vec4, dFdx, dFdy, vec2, vec3, float, int, abs, dot, exp, max, mix, normalize, smoothstep, sin, cos,
 } from 'three/tsl';
 import { TOPS, cloths } from './farLandMaps.js';
 import { ROOF_SPAN } from './farTextures.js';
 import { cliffMacro, laid, rockColour } from './groundLook.ts';
-import { farSward } from './farSward.ts';
+import { bedAt, mesaBy, painted } from './paintedHills.ts';
+import { farSward, flowering } from './farSward.ts';
 import { FAR_SEA_Y } from './farLevels.js';
 import { hexLinear, FAR_BIOME } from './farPalette.js';
 import * as THREE from 'three';
@@ -13,6 +14,7 @@ import type { Float, Vec3 } from '../types/nodes.ts';
 import type { Rgb } from './biomeTable.ts';
 import type { TreeKind } from './treeKinds.ts';
 import { skyFrameRef } from '../render/mood.js';
+import { waterKind } from '../render/waterNodes.ts';
 
 // The far land's paint: a point's biome colour, slope and height in, a painted surface out. Biomes lie in broad brush
 // patches; steep ground is rock, laid in ledges and combed by water; loose stone gathers under it; snow keeps to what
@@ -53,13 +55,13 @@ export const turfDrift = (g: Node<'vec3'>, broad: Node<'vec4'>, mid: Node<'vec4'
 export const rockBed = (p: Node<'vec3'>, broad: Node<'vec4'>) => smoothstep(0.36, 0.66, texture(cloths.cloth, vec2(p.y.add(broad.a.mul(36)).div(150), broad.r.mul(0.35).add(0.5))).level(float(0)).r);
 
 /** The cliff's photograph on the two upright faces at `p`: `rel` its colour over its mean, `lean` along the face and up. */
-function facePhoto(p: Node<'vec3'>, rocky: Node<'bool'>, wx: Node<'float'>, share: Node<'float'>) {
+function facePhoto(p: Node<'vec3'>, rocky: Node<'bool'>, wx: Node<'float'>, share: Node<'float'>, drift: Node<'vec4'>) {
   const all = Fn(() => {
     const dx = dFdx(p).toVar(), dy = dFdy(p).toVar(), c = vec3(0).toVar(), l = vec2(0).toVar();
     const on = share.mul(laid as Node<'float'>).toVar();
     If(rocky.and(on.greaterThan(0.01)), () => {
       const take = (w: Node<'float'>, uv: Node<'vec2'>, ux: Node<'vec2'>, uy: Node<'vec2'>) => If(w.greaterThan(0.1), () => {
-        const m = cliffMacro(uv, ux, uy);
+        const m = cliffMacro(uv, ux, uy, drift);
         c.addAssign(m.c.rgb.mul(4).sub(1).mul(w)); l.addAssign(m.d.xy.mul(2).sub(1).mul(w));
       });
       take(wx, p.zy, dx.zy, dy.zy);
@@ -87,9 +89,11 @@ export function paintLand({ p, n, g, snow, arid, bare, trees, conifer, far, view
 
   // GRASS AND SOIL. Hue wanders between a yellower and a bluer green, and value a little, in patches.
   const warm = smoothstep(0.32, 0.68, broad.r.mul(0.6).add(mid.a.mul(0.4)));
-  const turf0 = g.mul(turfDrift(g, broad, mid)).mul(mix(0.88, 1.1, fine.r));
+  const red = mesaBy(arid).toVar('red') as Node<'float'>, ddx = dFdx(p).toVar('acrossX'), ddy = dFdy(p).toVar('acrossY');
+  const strata = Fn(() => { const s = vec3(0).toVar(); If(red.greaterThan(0.01), () => { s.assign(bedAt(p, ddx, ddy)); }); return s; })().toVar('strata');
+  const turf0 = painted(g.mul(turfDrift(g, broad, mid)), strata, red, slope).mul(mix(0.88, 1.1, fine.r)) as Node<'vec3'>;
   // Worn earth shows where the turf thins on a slope.
-  const soil = mix(c3('#987B61'), c3('#BE8A5E'), arid);
+  const soil = painted(mix(c3('#987B61'), c3('#BE8A5E'), arid), strata, red, slope) as Node<'vec3'>;
   const turf = mix(turf0, soil, smoothstep(0.075, 0.2, slope.add(fine.g.sub(0.5).mul(0.12))).mul(0.42).mul(float(1).sub(snow))).toVar('turf');
 
   // ROCK. Read on the two upright planes it faces, so nothing smears down a cliff: ledges level across the face, a few
@@ -110,8 +114,8 @@ export function paintLand({ p, n, g, snow, arid, bare, trees, conifer, far, view
   const course = sin(lift.mul(1.9).add(lump.b.mul(5))).mul(0.5).add(0.5);
   // The cliff's photograph, as large as the near ground lays it far off (world/groundLook.ts), so a face keeps its cracks
   // and ledges where the loaded land gives out.
-  const photo = facePhoto(p, rocky, wx, smoothstep(1100, 500, far));
-  const bareRock = rockColour(rockBed(p, broad), arid).mul(photo.rel).mul(mix(0.78, 1.1, smoothstep(0.22, 0.72, streak.g)))
+  const photo = facePhoto(p, rocky, wx, smoothstep(1100, 500, far), fine);
+  const bareRock = (painted(rockColour(rockBed(p, broad), arid), strata, red.mul(0.85), slope) as Node<'vec3'>).mul(photo.rel).mul(mix(0.78, 1.1, smoothstep(0.22, 0.72, streak.g)))
     .mul(mix(1, mix(0.78, 1.06, smoothstep(0.02, 0.42, ledge)), bedded))
     .mul(mix(1, mix(0.86, 1.05, smoothstep(0.05, 0.5, course)), near)).toVar('bareRock');
   // Moss and lichen on the kinder faces.
@@ -131,7 +135,7 @@ export function paintLand({ p, n, g, snow, arid, bare, trees, conifer, far, view
   const stony = max(stony0, crest).toVar('stony');
   // SCREE: a pale apron of broken stone below the rock, in tongues.
   const scree = smoothstep(0.105, 0.17, slope.add(rough.mul(1.3))).mul(float(1).sub(stony)).mul(smoothstep(0.46, 0.62, streak.r.mul(0.6).add(fine.g.mul(0.4)))).mul(0.65);
-  const rubble = mix(c3('#A89F90'), c3('#D3AE80'), arid).mul(mix(0.85, 1.12, fine.b));
+  const rubble = (painted(mix(c3('#A89F90'), c3('#D3AE80'), arid), strata, red, slope) as Node<'vec3'>).mul(mix(0.85, 1.12, fine.b));
 
   const high = mix(rock, c3('#77716F').mul(photo.rel).mul(mix(0.8, 1.15, streak.g)), alpine.mul(arid.oneMinus()).mul(0.7));
   const land = mix(mix(turf, rubble, scree), high, stony);
@@ -144,13 +148,13 @@ export function paintLand({ p, n, g, snow, arid, bare, trees, conifer, far, view
 
   // SAND along the water, darker where it is wet.
   const shore = p.y.add(mid.r.sub(0.5).mul(2.4)).add(slope.mul(5));
-  const sand = float(1).sub(smoothstep(FAR_SEA_Y + 1.7, FAR_SEA_Y + 2.7, shore)).mul(float(1).sub(steep)).toVar('sand');
+  const sand = float(1).sub(smoothstep(FAR_SEA_Y + 1.7, FAR_SEA_Y + 2.7, shore)).mul(float(1).sub(steep)).mul(float(1).sub(varying(waterKind(positionWorld.xz).z, 'vBog'))).toVar('sand'); // no beach on a swamp
   const beach = mix(capped, c3('#EBD8AC').mul(mix(0.92, 1.05, fine.r)).mul(mix(0.72, 1, smoothstep(FAR_SEA_Y + 0.1, FAR_SEA_Y + 0.9, p.y))), sand);
   // Under water: sand near the shore, silt and weed below.
   const deep = float(1).sub(smoothstep(FAR_SEA_Y - 8, FAR_SEA_Y - 1.5, p.y));
   // Grass keeps its nap all the way out (farSward.ts). A desert, a mesa or a beach is known by its colour: sand has twice the blue for its green.
-  const green = smoothstep(0.35, 0.5, g.z.div(max(g.y, 1e-3))).oneMinus();
-  const sward = farSward({ p, n, dx: dFdx(p).toVar() as Vec3, dy: dFdy(p).toVar() as Vec3, far, grown: green.mul(max(stony, scree).oneMinus()).mul(white.oneMinus()).mul(sand.oneMinus()).mul(deep.oneMinus()) as Float });
+  const green = max(smoothstep(0.35, 0.5, g.z.div(max(g.y, 1e-3))).oneMinus(), flowering(g as Vec3));
+  const sward = farSward({ p, n, dx: dFdx(p).toVar() as Vec3, dy: dFdy(p).toVar() as Vec3, far, grown: green.mul(max(stony, scree).oneMinus()).mul(white.oneMinus()).mul(sand.oneMinus()).mul(deep.oneMinus()) as Float, land: g as Vec3 });
   const albedo = mix(beach, mix(c3('#A79A72'), c3('#6E8259'), mid.r), deep).mul(sward.tint).mul(mix(1, flank.a, alpine)).toVar('landAlbedo');
 
   // THE SHAPE the light sees: the cloth's slopes, gentle on turf, hard on rock.

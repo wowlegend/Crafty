@@ -2,7 +2,7 @@
 A fight's moves (hero.py and the weapons) are laid over these. Every gait begins as the left foot lands, so any two can be mixed."""
 from cut import Cut
 
-BODY, PACK, WEAPON, BLADE = 'hero-warden', 'hero-life', 'arm-militia-sword', (0.12, 0.79)
+BODY, PACK, BLADE = 'hero-warden', 'hero-life', (0.12, 0.79)
 
 
 def gait(name, src, n, ms, **more):

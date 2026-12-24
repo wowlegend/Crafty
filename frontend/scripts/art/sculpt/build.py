@@ -2,7 +2,7 @@
 
     python3 -I frontend/scripts/art/sculpt/build.py <who> <out.glb>      (needs Blender's module: pip install bpy scipy)
 
-Each file in cast/ is one character: `make()` returns a Character. The game's side is render/CharacterBody.jsx."""
+Each file in cast/ is one character: `make()` returns a Character. The game's side is render/CharacterBody.tsx."""
 import importlib
 import os
 import sys

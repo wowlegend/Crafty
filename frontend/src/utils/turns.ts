@@ -32,7 +32,7 @@ const take = () => firsts.shift() ?? (peopleLast ? thing() ?? bodies.shift() : b
 function next() {
   if (going || !seen || !(waits() || (idle.length && rest === undefined))) return;
   going = true;
-  let rested = false, frame = 0;
+  let rested = false, frame = 0, undrawn: ReturnType<typeof setTimeout> | undefined;
   const serve = () => {
     cancelAnimationFrame(frame);
     clearTimeout(undrawn);
@@ -49,7 +49,9 @@ function next() {
     if (rest === undefined) { rest = setTimeout(() => { rest = undefined; next(); }, REST_MS); idle.shift()?.(); }
     next();
   };
-  const undrawn = setTimeout(serve, UNDRAWN_MS);
+  // Nobody misses a frame: one piece after another, each past all it does at once.
+  if (peopleLast) { setTimeout(serve, 0); return; }
+  undrawn = setTimeout(serve, UNDRAWN_MS);
   const look = (at: number) => {
     const took = at - before, long = took > usual * LONG;
     before = at;
@@ -78,10 +80,11 @@ export function worldSeen(yes: boolean | null, pressed = false) {
 /** Whether a player still looks at the title or waits behind it: what the first picture can do without need not be made yet. */
 export const unseen = () => seen === false;
 /** What goes before the rest. `body`: anybody's. The ground is there in its plain colours, and a village without people is not. `first`: the player's own
- *  body, and what the opening film waits for (night/opening.ts): until it begins a new player sees one line on black, and none of the others. */
-export type Rank = 'first' | 'body';
-export const turn = (rank?: Rank) => (seen || held !== undefined ? new Promise<void>((go) => {
-  (rank === 'first' ? firsts : rank === 'body' ? bodies : things).push(go);
+ *  body, and what the opening film waits for (night/opening.ts): until it begins a new player sees one line on black, and none of the others. `picture`:
+ *  what the first picture itself waits for (render/firstVillage.ts), so it waits for none, and only lets the page breathe between two pieces; after it, it goes first. */
+export type Rank = 'first' | 'body' | 'picture';
+export const turn = (rank?: Rank) => (rank === 'picture' && seen === false ? new Promise<void>((go) => { setTimeout(go, 0); }) : seen || held !== undefined ? new Promise<void>((go) => {
+  (rank === 'first' || rank === 'picture' ? firsts : rank === 'body' ? bodies : things).push(go);
   next();
 }) : Promise.resolve());
 export const shown = () => (seen === false ? new Promise<void>((go) => { later.push(go); }) : Promise.resolve());

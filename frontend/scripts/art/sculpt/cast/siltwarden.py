@@ -592,8 +592,6 @@ def moves(r, corners=None, more=None):
         return put(off(d, fR=(0, 0.09 * step, 0, 0), hL=(0, 0.06 * step, 0, 0, 0, 0)))
 
     # Down on the right knee, the great fist for a crutch, the chest left open.
-    KNELT = table(hips=(-0.03, -0.55, 0.0, 4, -12, -5), spine=(8, 0, -4), chest=(6, 4, -5), head=(12, 6, 20), lintel=(1, 0, -3), apron=(-50,), fL=(0.12, 0, 0.46, 0), fR=(-0.08, 0.29, -0.50, 66),
-                  hL=(1.10, 0.55, 0.62, 0, -10, 0), hR=(-0.92, 0.50, 0.36, -12, 0, -4), pL=(1, 0.1, -0.7), pR=(-0.8, 0, -1))
 
     clips = [bake(r, 'idle', 4.0, idle, True), bake(r, 'walk', WALK_S, walk, True), bake(r, 'windup', 0.5, windup), bake(r, 'strike', 0.6, strike), bake(r, 'stampup', 1.1, stampup),
              bake(r, 'stamp', 0.6, stamp), bake(r, 'hit', 0.4, hit), bake(r, 'stagger', 1.2, stagger)]

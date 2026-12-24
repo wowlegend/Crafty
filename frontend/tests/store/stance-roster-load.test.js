@@ -5,7 +5,7 @@ import { describe, it, expect, vi, afterAll } from 'vitest';
 // loads (game/combatStance.js deriveStanceCaps), and that module is on App's import chain (through GameScene ->
 // the player), so a throw there boots the game to a blank page. A husk-shaped pursuer at speed 1.0
 // pursues at 1.5 m/s, a retreat cap of 0.5, under RETREAT_FLOOR: the stance must load, hold the retreat at the floor
-// and name the mob. tests/gates/stance-roster-gates.test.js is what refuses such a roster before it ships.
+// and name the mob. src/game/combatStance.test.js is what refuses such a roster before it ships.
 //
 // The store is imported FIRST: combatStance.js imports worldClock.js, which imports the store, so importing the stance
 // first would load the store inside the stance's own import and hide a store that needs the stance to load.

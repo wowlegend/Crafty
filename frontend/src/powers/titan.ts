@@ -58,9 +58,9 @@ export const giant: Deed & { wakes?(): void } = {
     if (now > looked) { looked = now + 250; room = roofOver(p); }
   },
   /** The blade goes round at the height of their chests; a great one comes down, and the ground opens before it. */
-  down(b: Blow) {
+  down(b: Blow, _n: number, taken: boolean) {
     const p = me();
-    if (!p) return false;
+    if (!p || taken) return false;
     const el = bladeHolds(), blow = world.blow('player'), k = form.tall / TALL, reach = Math.max(4, REACH_M * k), at = onFloor(p);
     slash(3, p);
     if (b.heavy) {

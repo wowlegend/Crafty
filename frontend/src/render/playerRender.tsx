@@ -224,8 +224,8 @@ function takeOver(hold: Hold, hand: THREE.Object3D, kind: string, since: number,
   hold.q.copy(hand.quaternion);
 }
 
-// The hero's own hands, in view space (the viewmodel camera sits at the origin looking down -z).
-export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime }: { selectedBlock: string | null; attackType: 'melee' | 'spell' | null; attackStartTime: RefObject<number> }) => {
+// The hero's own hands, in view space (the viewmodel camera sits at the origin looking down -z). `wanted`: whether their models are worth a megabyte yet.
+export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime, wanted = true }: { wanted?: boolean; selectedBlock: string | null; attackType: 'melee' | 'spell' | null; attackStartTime: RefObject<number> }) => {
   const activeSpell = useGameStore(state => state.activeSpell) || 'fireball';
   const equippedWeapon = useGameStore(state => state.equipment?.weapon);
   // A held lookbook pose shows the cast's orb and the swing's trail as the attack it stands for; null in play.
@@ -242,10 +242,10 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime }:
   const orbColor = useMemo(() => new THREE.Color(currentSpellColor).multiplyScalar(ORB_GAIN), [currentSpellColor]);
 
   const hands = HERO_HANDS[useOwnHero((s) => s.hero)] ?? HERO_HANDS[0];
-  const rightModel = useHeldModel(hands.right);
-  const leftModel = useHeldModel(hands.left);
+  const rightModel = useHeldModel(wanted ? hands.right : '');
+  const leftModel = useHeldModel(wanted ? hands.left : '');
   const blade = heldBlade(equippedWeapon);
-  const heldModel = useHeldModel(blade ? blade.model : WAND.model);
+  const heldModel = useHeldModel(!wanted ? '' : blade ? blade.model : WAND.model);
   const gemMat = useMemo(() => new THREE.MeshBasicMaterial(), []);
   useEffect(() => () => gemMat.dispose(), [gemMat]);
   useEffect(() => { gemMat.color.set((WAND_CONFIGS[activeSpell] || WAND_CONFIGS.fireball).gemColor).multiplyScalar(GEM_GAIN); }, [gemMat, activeSpell]);
@@ -310,7 +310,7 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime }:
       const sw = still ? stillSweep
         : handSwing(swingLatch.current, attackStartTime.current, attackType === 'melee', performance.now(), swingElapsed);
       const isSwingingMelee = sw !== null;
-      const onLine = lineHand.k > 0 || travelPose.mode === 'glide'; // the left hand is on a cord, its block or its knife put away
+      const onLine = lineHand.k > 0 || fishPose.rod > 0 || travelPose.mode === 'glide'; // the left hand is on a cord or a reel, its block or its knife put away
       const leftCuts = isSwingingMelee && !!blade?.pair && sw.dir < 0 && !onLine;
       if (isSwingingMelee) cuts.current = leftCuts ? 'left' : 'right';
       const isCastingSpell = still ? still.kind === 'cast' : attackType === 'spell' && swingElapsed < CAST_S;
@@ -415,6 +415,8 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime }:
         leftHandRef.current.position.lerp(_line.set(lineHand.x, lineHand.y, lineHand.z), lineHand.k);
         leftHandRef.current.rotation.x += 0.5 * lineHand.k;
       }
+
+      if (fishPose.rod > 0) leftHandRef.current.position.lerp(_line.set(fishPose.crank.x, fishPose.crank.y, fishPose.crank.z), fishPose.rod); // on the reel
 
       const charging = !isSwingingMelee && !isCastingSpell && (still?.kind === 'charge' || heavyChargeLevel(performance.now()) > 0);
       const kind = isSwingingMelee ? `swing${swingLatch.current.startS}` : isCastingSpell ? 'cast' : charging ? 'charge' : '';

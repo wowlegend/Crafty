@@ -36,7 +36,7 @@ describe('dust', () => {
 describe('a slam', () => {
   it('lays the meadow it lands on low, and not one over the cave it lands in or under the roof it lands on', () => {
     const n = CHUNK_SIZE * CHUNK_SIZE, four = (v) => new Uint8Array(n * 4).fill(v);
-    coverMap.sync({ version: 1, chunks: new Map([['0_0', { tile: { height: new Float32Array(n).fill(50), shape: four(160), tip: four(90), root: four(90), mat: four(0), wild: four(0) } }]]) });
+    coverMap.sync({ version: 1, chunks: new Map([['0_0', { tile: { height: new Float32Array(n).fill(50), shape: four(160), tip: four(90), root: four(90), mat: four(0), wild: four(0), bloom: four(0) } }]]) });
     const fx = new Effects(), stood = coverMap.tall(8, 8);
     for (const y of [20, 56]) { fx.shock({ x: 8, y, z: 8 }, 3, () => y); expect(coverMap.tall(8, 8)).toBe(stood); }
     fx.shock({ x: 8, y: 50, z: 8 }, 3, () => 50);

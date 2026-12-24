@@ -5,7 +5,6 @@ import { DRAGON_MOVES } from '../game/dragonMoves.ts';
 import type { Point } from '../types/place.ts';
 import { dragonStep } from './step.ts';
 import type { Frame, Self } from './self.ts';
-import { wrapAngle } from '../utils/maths.ts';
 
 /** The tail goes all the way round in this long. */
 const SWEEP_MS = 380;
@@ -27,9 +26,9 @@ export function stepFlight(d: Self, f: Frame, { speed, damage }: Strength, eye: 
   f.did = dragonStep(at, { tier: f.tier, phase: f.phase, speed, damage, eye }, now, delta);
   d.at.current = [at.x, at.y, at.z];
   group.position.set(at.x, at.y, at.z);
-  const turned = wrapAngle(at.yaw - was), { lean } = d;
+  const turned = Math.atan2(Math.sin(at.yaw - was), Math.cos(at.yaw - was)), { lean } = d;
   if (delta > 0) {
-    const flying = rec.stance === 'sky' || rec.airborne, k = Math.min(1, delta * 6);
+    const flying = rec.airborne, k = Math.min(1, delta * 6); // its stance is the leader's alone to know
     lean.roll += ((flying ? Math.max(-0.6, Math.min(0.6, -turned / delta * 0.28)) : 0) - lean.roll) * k;
     lean.pitch += ((flying ? Math.max(-0.5, Math.min(0.7, -(at.y - y) / delta * 0.045)) : 0) - lean.pitch) * k;
   }

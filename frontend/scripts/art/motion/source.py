@@ -6,7 +6,6 @@ import numpy as np
 
 MADE = Path(__file__).resolve().parent / 'made'  # moves nobody recorded, made from words and key poses for the hands (NVIDIA Kimodo)
 HOME = Path(os.environ.get('MOTION_HOME', Path.home() / '.cache/crafty-motion'))
-SWAP = [('Left', 'Right')]
 FLIP = np.diag([-1.0, 1, 1])
 
 

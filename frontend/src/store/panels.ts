@@ -9,6 +9,8 @@ import type { Flag, SetState, Slice } from './gameState.ts';
 
 export interface PanelsFields {
   titleNotice: Line | null;
+  /** Where more of the player's worlds are, for the title to offer (game/newHome.ts). */
+  titleWay: { say: Line; to: string; href: string } | null;
   /** The open chest's key in `chests`, 'x_y_z'. */
   activeChestCoords: string | null;
   selectedVillager: { id: EntityId; type: string; role?: NeighbourRole; npcName?: string; position: Triple } | null;
@@ -94,7 +96,8 @@ export const panels = (set: SetState) => ({
   worldWaking: false,
   // What went wrong at the title (a refused world switch, a panel that did not load), for the title to say.
   titleNotice: null,
-  // Set the first time the player enters play, and never unset.
+  titleWay: null,
+  // Set the first time the player enters play, and never unset. Whatever came near while the title was up waits a moment more.
   gameStarted: false,
-  markGameStarted: () => set((state) => (state.gameStarted ? {} : { gameStarted: true })),
+  markGameStarted: () => set((state) => (state.gameStarted ? {} : { gameStarted: true, _spawnTime: Date.now() })),
 }) satisfies Slice;

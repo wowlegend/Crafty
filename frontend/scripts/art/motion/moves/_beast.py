@@ -48,7 +48,6 @@ def reactions(size=1.0, base=None, slow=1.0):
     def k(name, *keys, **more):
         return keyed(name, *((round(ms * slow), d) for ms, d in keys), size=size, base=base, **more)
     jaw, rest = {'jaw': (26, 0, 0), 'ear_L': (-34, 0, 0), 'ear_R': (-34, 0, 0), 'shut': (.9, 0, 0)}, {'shut': (.1, 0, 0)}
-    back = (round(520 * slow), 'idle')
     return [
         k('flinchF', (0, rest), (80, {'place': (0, -.02, -.10), 'chest': (-7, 0, 0), 'neck': (-14, 0, 0), 'head': (22, 0, 8), **jaw}), (180, {'place': (0, -.03, -.06), 'neck': (6, 0, 0), 'head': (-6, 0, -4)}), (360, rest)),
         k('flinchB', (0, rest), (80, {'place': (0, -.05, .08), 'hips': (-9, 0, 0), 'neck': (-10, 0, 0), 'head': (-14, 0, 0), **jaw}), (180, {'place': (0, -.03, .03), 'hips': (-3, 0, 0)}), (360, rest)),

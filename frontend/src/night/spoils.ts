@@ -75,7 +75,7 @@ const stepCrate: DropStep = (crate, delta, ctx) => {
 function landed({ position: p }: LootDrop, playerPos: Flat) {
   const s = useGameStore.getState();
   s.playSpatialSound?.('crateThud', [p.x, p.y, p.z], 1, 40, false);
-  GameMethods.scatter?.dust(p.x, p.y, p.z, earthAt(p.x, p.z).dust, 1.05, 13);
+  GameMethods.scatter?.dust(p.x, p.y, p.z, earthAt(p.x, p.z, p.y).dust, 1.05, 13);
   s.triggerGPUSparks?.({ x: p.x, y: p.y + 0.3, z: p.z }, EMBER, 34, 'fireball');
   if (Math.hypot(playerPos.x - p.x, playerPos.z - p.z) < FELT_M) s.triggerCameraShake?.(0.7);
 }

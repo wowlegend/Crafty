@@ -9,14 +9,33 @@ import { buildSaveData } from '../../src/game/saveSchema.js';
 import { bootWorld, settleBoot } from '../../src/game/worldBoot.js';
 import * as worldSaves from '../../src/game/worldSaves.js';
 
-// For three days a build wrote its mount-time dragon (700 HP, inactive, not defeated) over the loaded one, keeping the tier and the kill
-// night. A save holding that shape loads its dragon slain, once per save, for a slot made before the fault was fixed.
+/**
+ * A SAVE THE CONTEXT-LOSS RESUME WIPED GETS ITS SLAIN DRAGON BACK (DECISIONS 2026-10-31 item 250; deep audit lane L3's
+ * one-way door).
+ *
+ * From the deploy of 2026-10-28T10:41:29Z to that of 2026-10-31T07:09:42Z the resume loaded its world after the dragon
+ * hook had mounted, and the hook's mirror wrote its mount-time encounter (700 HP, inactive, not defeated) over the
+ * loaded one, keeping the tier and the kill night. A slain tier-1 dragon was saved as `{ health: 700, active: false,
+ * defeated: false, tier: 1, killNight }`, and once the hook seeds from the loaded store, that save wakes a 700 HP tier-1
+ * dragon at the lair whose return is not due. The repair loads it slain, once per save, for a slot created before the
+ * window closed.
+ *
+ * The production order: the save is written to the real localStorage index, the real boot (game/worldBoot.js) loads it
+ * into the real store before the hook mounts, and the real hook runs its arrival poll with the player at the lair. The
+ * save written after is read back from disk. Presence first: a slot created after the window keeps its shape, and that
+ * fight wakes at the lair, so a quiet lair in the repaired case is the repair, not a dead poll. A save that build wrote is
+ * in tests/saves.
+ *
+ * Mutation-Proof: via scripts/dev/mutate.sh on src/game/saveSchema.js and src/store/useGameStore.jsx, receipts in the
+ * commit.
+ */
+
 const lair = blightHeartSite();
 const AT_LAIR = { x: lair.x, y: 40, z: lair.z };
 const WIPED = Object.freeze({ health: 700, active: false, defeated: false, tier: 1, killNight: 4 });
 const IN_WINDOW = '2026-10-29T12:00:00.000Z';
 const AFTER_WINDOW = '2026-10-31T08:00:00.000Z';
-const REPAIR = 'boss.resumeWipe'; // as the save's record keeps it
+const REPAIR = 'boss.resumeWipe'; // the name the save's record keeps: renaming it re-runs the repair on every save
 const ID = 'local_wiped';
 
 /** A save as the window's builds wrote it: by default a won tier-1 world at level 9 on night `nightCount`, at the lair. */
@@ -45,7 +64,7 @@ const encounterIn = (s) => ({ health: s.bossHealth, active: s.bossActive, defeat
 const disk = () => worldSaves.readWorld(ID);
 const saveNow = () => expect(useGameStore.getState().saveActiveWorld(AT_LAIR), 'SETUP: the save did not write').toBe(true);
 
-describe('a save the resume wiped loads its slain dragon', () => {
+describe('a save the resume wiped loads its slain dragon (item 250)', () => {
   beforeEach(() => { vi.useFakeTimers(); localStorage.clear(); sessionStorage.clear(); });
   afterEach(() => { cleanup(); vi.useRealTimers(); });
 
@@ -98,7 +117,7 @@ describe('a save the resume wiped loads its slain dragon', () => {
     expect(encounterIn(useGameStore.getState()), 'the wipe was not repaired (the encounter after the boot and the poll)')
       .toEqual({ health: 0, active: false, defeated: true, tier: 1, killNight: 4 });
     expect(hook.result.current.bossActive, `a 700 HP tier-1 dragon woke with its return not due: ${JSON.stringify(notices())}`).toBe(false);
-    expect(useGameStore.getState().bossDefeated).toBe(true);
+    expect(hook.result.current.bossDefeated).toBe(true);
     expect(notices(), 'the return was announced before it was due').not.toContain('notice.bossReturns');
     saveNow();
     const saved = disk();

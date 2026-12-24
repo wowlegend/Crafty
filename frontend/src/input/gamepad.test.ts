@@ -2,6 +2,7 @@
 // A controller plays by the same presses the keys and the mouse send, and walks a menu by where things lie.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useGameStore } from '../store/useGameStore.tsx';
+import { installPrimaryMouse } from './compatMouse.ts';
 import { B, eased, nearest, padPlay, PadReader, startPads } from './gamepad.ts';
 import { getInput, resetInput, setActive, setStick } from './inputState.ts';
 import { padForKey, padHeld, setPadHeld } from './pad.ts';
@@ -19,7 +20,7 @@ beforeEach(() => {
   setActive(true);
   read();
 });
-afterEach(() => { for (const t of ['keydown', 'keyup', 'mousedown', 'mouseup']) window.removeEventListener(t, hear); reader.letGo(); resetInput(); setPadHeld(null); useGameStore.setState({ missionShot: null }); padPlay.look = padPlay.heavy = padPlay.fight = null; document.body.innerHTML = ''; });
+afterEach(() => { for (const t of ['keydown', 'keyup', 'mousedown', 'mouseup']) window.removeEventListener(t, hear); reader.letGo(); resetInput(); setPadHeld(null); useGameStore.setState({ missionShot: null, targetEntity: null }); padPlay.look = padPlay.heavy = padPlay.fight = padPlay.near = null; document.body.innerHTML = ''; });
 
 describe('in play', () => {
   it('a button is its key, for as long as it is held', () => {
@@ -30,17 +31,38 @@ describe('in play', () => {
     read([B.r1]); read();
     expect(heard()).toBe('+mouse0 -mouse0');
   });
+  it('its first press after a finger on the glass strikes, and is not taken for that finger\'s echo', () => {
+    const pressed: number[] = [], mouse = installPrimaryMouse({ pressPrimary: (b) => { pressed.push(b); return 'attack'; }, releaseHeavySwing() {}, now: () => performance.now() });
+    window.dispatchEvent(new Event('touchend')); // Resume
+    read([B.r1]); read();
+    mouse.remove();
+    expect(pressed).toEqual([0]);
+  });
   it('the left trigger makes the four buttons the four elements, and by itself throws the last one', () => {
     read([B.l2]); read([B.l2, B.west]); read([B.l2]); read();
     expect(heard()).toBe('+Digit2 -Digit2');
-    read([B.l2]); read();
+    read([B.l2]); read([B.l2], undefined, 300); read();
     expect(heard()).toBe('+KeyF -KeyF');
+    read([B.l2]); read([B.l2], undefined, 900); read(); // looked for one, and thought better of it
+    expect(heard()).toBe('');
   });
   it('X talks at a tap and binds when held', () => {
     read([B.west]); read();
     expect(heard()).toBe('+KeyG -KeyG');
     read([B.west]); read([B.west], undefined, 300); read();
     expect(heard()).toBe('+KeyX -KeyX');
+  });
+  it('X pressed slowly beside someone to talk to talks and braids nobody, but binds a weakened monster that is looked at', () => {
+    padPlay.near = () => true;
+    read([B.west]);
+    expect(heard()).toBe('+KeyG');
+    read([B.west], undefined, 300); read();
+    expect(heard()).toBe('-KeyG');
+    useGameStore.setState({ targetEntity: { id: 1, type: 'zombie', health: 5, maxHealth: 100, isAlly: false, binds: true } });
+    read([B.west]); read([B.west], undefined, 300); read();
+    expect(heard()).toBe('+KeyX -KeyX');
+    read([B.west]); read();
+    expect(heard()).toBe('+KeyG -KeyG');
   });
   it('every hint of a key names the buttons that send it', () => {
     padPlay.fight = { ready: true, foes: { target: { x: 1, z: 0 } }, me: { x: 0, z: 0 } } as unknown as typeof padPlay.fight; // near a foe the left bumper guards
@@ -105,6 +127,23 @@ describe('a menu', () => {
 it('a stick is still in its middle and whole at its end', () => {
   expect(eased(0.1, 0.05, 0.16, 1).far).toBe(0);
   expect(Math.hypot(eased(0.7, 0.7, 0.16, 1).x, eased(0.7, 0.7, 0.16, 1).y)).toBeCloseTo(1);
+});
+
+it.each([['alone', false], ['with another on the sofa', true]])('a controller that goes flat in the hands, %s, stops the game', (_, another) => {
+  let frame: FrameRequestCallback | null = null, pads: (Gamepad | null)[] = [];
+  const raf = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((f) => { frame = f; return 1; });
+  const one = (index: number, buttons: number[] = [], axes?: number[]) => ({ ...pad(buttons, axes), index, connected: true, mapping: 'standard' }) as unknown as Gamepad;
+  const next = (first: Gamepad | null) => { pads = another ? [first, one(1)] : [first]; const f = frame; frame = null; f?.(performance.now()); };
+  Object.assign(navigator, { getGamepads: () => pads });
+  try {
+    pads = [one(0)];
+    const stop = startPads();
+    next(one(0, [B.south])); next(one(0, [], [0, -1, 0, 0]));
+    expect([padHeld(), getInput().moveF, getInput().active], 'SETUP: it plays').toEqual(['xbox', true, true]);
+    next(null);
+    expect([getInput().moveF, getInput().active]).toEqual([false, false]);
+    stop();
+  } finally { raf.mockRestore(); delete (navigator as { getGamepads?: unknown }).getGamepads; }
 });
 
 it('a page with no controller asks for no frames', () => {

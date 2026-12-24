@@ -4,10 +4,25 @@ import {
 } from '../../src/game/bossTier.js';
 import { BOSS_CONFIG, BOSS_LOOT } from '../../src/game/bossConfig.js';
 
+/**
+ * THE DRAGON RETURNS, STRONGER (QUEUE C3; spec 2026-09-22-crafty-boss-tiers-design, plan Task 1).
+ *
+ * Tier n = dragons slain so far. Tier 0 is today's fight exactly, and its kill is still the game's win; each
+ * later tier waits at the lair until the player has survived RETURN_NIGHTS more nights AND gained LEVEL_STEP
+ * more levels. Pure, so every boundary is driven here.
+ *
+ * Mutation-Proof: via scripts/dev/mutate.sh against src/game/bossTier.js, each observed RED:
+ *   T1 tier 0 scaled like the rest (today's fight drifts)   T2 speed uncapped
+ *   T3 the crown drops every tier                            T4 plausible-wrong: `>` on the night boundary
+ *   T5 the level step ignored after tier 1                   T6 tier 0 "returns"
+ *   T7 damage flat across tiers                              T8 plausible-wrong: phase thresholds scaled
+ *
+ * BLIND SPOT: whether a tier-3 dragon is FUN — winnable, and worth the walk — is a person-playing question.
+ */
 const TIERS = [0, 1, 2, 3, 4, 5];
 const S = TIERS.map(bossTierStats);
 
-describe('the first dragon', () => {
+describe('tier 0 is today\'s fight, exactly', () => {
   it('same health, XP, phases and loot as BOSS_CONFIG', () => {
     const t0 = bossTierStats(0);
     expect(t0.health).toBe(BOSS_CONFIG.health);

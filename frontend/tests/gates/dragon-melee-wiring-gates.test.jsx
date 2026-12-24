@@ -5,9 +5,24 @@ import { render, cleanup, act } from '@testing-library/react';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 
-/** The real Player on the real Rapier, its frame callback driven by hand at 60 Hz and its swings through the real window listeners: T's
- *  keydown swings and starts the charge, its keyup lets it go. performance.now is the test's own wall clock. The knockdown chain runs with
- *  the world held, so the stagger that the first heavy needs cannot run out across the holds. */
+/**
+ * THE SWORD AGAINST THE DRAGON, THROUGH THE REAL PLAYER (registry REVIEW:w3b:melee-wiring-untested). The pure parts are
+ * proven elsewhere (game/bossCombat.test.js: bossHitByCone K4, registerBossHeavy K2/K3); this proves the swing's boss
+ * branch in player/swing.ts wires them: a swing reaches the dragon through ANY of its three hit points (head, chest,
+ * hips) with its centre outside the cone, and only a HEAVY feeds the knockdown chain; a light swing on a staggered
+ * dragon chains nothing.
+ *
+ * The real Player mounts with the real Rapier, as tests/gates/verbs-hold-through-pause-gates.test.jsx does (R3F stubbed so
+ * the test drives the frame callback), and the swings go through the real window listeners: T's keydown swings (and
+ * starts the charge), its keyup releases it (input/primaryInput.js). performance.now is the test's wall clock, so a
+ * hold's length is the frames it spans. The chain runs with the world held (a hitstop, as the dragon-fight e2e holds
+ * it), so the stagger the first heavy needs cannot run out across the holds: the chain counts the hits, not the clock.
+ *
+ * Mutation-Proof: see the commit trailer (CN: the boss branch tests the dragon's centre only; P0: it tests only the
+ * first hit point; HV: the 'heavy &&' guard dropped from the chain).
+ * BLIND SPOT: the frames are the loop's callback driven by hand at 60 Hz, not R3F's loop; the dragon is a record, not
+ * the lazy BossEntity (the e2e dragon-fight.spec.js drives that one).
+ */
 
 const h = vi.hoisted(() => ({ frame: null, camera: null, body: null, world: null, wall: 0 }));
 vi.mock('@react-three/fiber', () => ({
@@ -124,7 +139,7 @@ function stageDragon(ahead) {
   bossCombat.hitPoints.forEach((p, i) => Object.assign(p, i === ahead ? { x: 0, y, z: -3 } : off.shift()));
 }
 
-describe('the sword reaches the dragon through its head, chest and hips, not only its centre', () => {
+describe('INVARIANT: the sword reaches the dragon through its head, chest and hips, not only its centre', () => {
   for (const [ahead, part] of [[0, 'head'], [1, 'chest'], [2, 'hips']]) {
     it(`a swing at the dragon's ${part}, its centre outside the arc, hits it`, () => {
       stageDragon(ahead);
@@ -134,14 +149,14 @@ describe('the sword reaches the dragon through its head, chest and hips, not onl
     });
   }
 
-  it('a swing with every hit point off the arc misses it', () => {
+  it('CONTROL: a swing with every hit point off the arc misses it', () => {
     stageDragon(-1);
     tap();
     expect(hits, 'a swing at nothing hit the dragon: the stage does not separate a hit point from a miss').toEqual([]);
   });
 });
 
-describe('only a heavy feeds the dragon\'s knockdown chain', () => {
+describe('INVARIANT: only a heavy feeds the dragon\'s knockdown chain', () => {
   /** Staggered, with the world held so the stagger cannot lapse between the swings. */
   const staggerAndHold = () => {
     stageDragon(0);

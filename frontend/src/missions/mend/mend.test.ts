@@ -5,7 +5,7 @@ import { TREE_KIND } from '../../world/treeKinds.js';
 import { makeMend, MEND } from './mend.ts';
 
 vi.mock('../../net/role.ts', () => { const does: Record<string, (args: object) => void> = {}; return { act: (name: string, args: object) => does[name](args), onAct: (name: string, fn: () => void) => { does[name] = fn; } }; });
-const at = vi.hoisted(() => ({ x: 900, y: 60, z: 900 }));
+const at = vi.hoisted(() => ({ x: 900, y: 60, z: 900, away: false }));
 vi.mock('../../net/players.ts', async (load) => ({ ...await load<object>(), me: () => at }));
 
 const SITE = { x: 200, z: -60, y: 60, turn: 1 };
@@ -36,7 +36,10 @@ it('waits for someone to see it, then mends once and stays mended', () => {
   // Not from a hall far under it, where a treasure can lie.
   stand(mend, 10); at.y -= 50; run(mend, 3000);
   expect(mend.age('bell')).toBe(-1);
-  at.y += 50; run(mend, 1000);
+  // Nor from a page that nobody looks at.
+  at.y += 50; at.away = true; run(mend, 3000);
+  expect(mend.age('bell')).toBe(-1);
+  at.away = false; run(mend, 1000);
   expect(state.missions.mend.bell).toBe(true);
   expect(mend.age('bell')).toBeLessThan(1000);
   run(mend, MEND.over);

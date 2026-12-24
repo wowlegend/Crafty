@@ -6,7 +6,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 from scipy import ndimage as ndi
 
-from kit import D, LIB, Part, grid_tris, lin, mix, noise, ramp, srgb, step, unit
+from kit import LIB, Part, grid_tris, lin, mix, noise, ramp, srgb, step, unit
 
 SHEET = 1024
 VINE = [(0.0, '#2e5f0e'), (0.35, '#5d9c1c'), (0.65, '#93cf34'), (0.9, '#c9ee68'), (1.0, '#eefaa8')]
@@ -56,7 +56,6 @@ def lay(sheet, leaf, x, y, size, turn, light=1.0, shadow=0.45):
     if shadow:
         # Darken what is already there, never the air.
         al = pad.getchannel('A').filter(ImageFilter.GaussianBlur(size * 0.05))
-        dark = Image.new('RGBA', sheet.size, (0, 0, 0, 0))
         m = Image.new('L', sheet.size, 0)
         m.paste(al, (at[0] + int(size * 0.03), at[1] + int(size * 0.07)))
         s = np.asarray(sheet).astype(np.float32)
@@ -263,7 +262,6 @@ def rope(sheet, name, length, half, free):
     to its edges. y runs up it, z stands off the face. A free one thins to a point below."""
     V, N, U, T = [], [], [], []
     many = 32 if free else 22
-    rng = np.random.default_rng(len(name))
     lines = [(0.30 * half, 1.5, k * 2 * np.pi / 3, 0.16, 0.15) for k in range(3)] + [(0.62 * half, 3.4, 0.6, 0.085, 0.04), (0.66 * half, 3.9, 3.5, 0.085, 0.04)]
     for amp, turn_, ph, r, z in lines:
         seg, side = (many, 5) if r > 0.1 else (many * 5 // 8, 3)

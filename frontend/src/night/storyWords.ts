@@ -4,9 +4,7 @@ import type { LinesOf } from '../i18n/strings.ts';
 
 export const STORY_STRINGS = {
   en: {
-    // The opening film (night/opening.ts); its first line, read while the land wakes, is in i18n/strings.ts.
-    'story.open.dragon': 'The Shadow Dragon broke it.',
-    'story.open.fire': 'Now the last fire has gone out.',
+    // The opening film's last line (night/opening.ts); those before it, read while the land wakes, are in i18n/strings.ts.
     'story.open.you': 'You are its new keeper. Light the fire. Mend the ring.',
     // What the village says.
     'story.pike.says': 'You lit it! I kept this fire for forty years, and now I am too old. You are its keeper. The dark comes for it every night.',
@@ -30,11 +28,14 @@ export const STORY_STRINGS = {
     'road.night.falls': 'The sun goes down. Stand by the fire!',
     'road.night.dark': 'Keep them off the fire until dawn',
     'road.night.out': 'The fire is out! Light it again',
+    'road.led': 'Build your house and gather what you need: the dark comes tonight',
+    'road.led.held': 'The fire here has lived through {n} nights. Get ready for the next',
     'road.home': 'Go home and see the ring rise',
     'road.ring': 'Mend the great ring',
     'road.bell': 'Find the Sunken Bell',
     'road.mirror': 'Find the Mirror Shrine',
     'road.pup': 'Find who howls in the snow',
+    'road.pup.home': 'Bring the pup home to the Hearth',
     'road.tower': 'Find the Upside-Down Tower',
     'road.maps': 'Find the old pirate by the sea',
     'road.dragon': 'End the Shadow Dragon',
@@ -68,8 +69,6 @@ export const STORY_STRINGS = {
     'settler.free': 'Look at it shine! They came again last night, and I slept right through. You had the fire.',
   },
   'zh-CN': {
-    'story.open.dragon': '暗影巨龙打碎了它。',
-    'story.open.fire': '如今，最后的炉火也熄灭了。',
     'story.open.you': '你是新的守火人。点燃炉火，修复巨环。',
     'story.pike.says': '你把它点着了！这团火我守了四十年，现在我老了，你就是守火人。每到夜里，黑暗都会冲着它来。',
     'story.pike.next': '接下来：铁匠玛拉有一面盾牌给你。',
@@ -91,11 +90,14 @@ export const STORY_STRINGS = {
     'road.night.falls': '太阳落山了，守在炉火边！',
     'road.night.dark': '天亮之前，别让它们靠近炉火',
     'road.night.out': '炉火灭了！快重新点燃',
+    'road.led': '盖房子，收集材料：今晚黑暗会来',
+    'road.led.held': '这里的炉火已经连续撑过 {n} 夜。为下一夜做好准备',
     'road.home': '回家，看巨环升起',
     'road.ring': '修复巨环',
     'road.bell': '寻找沉没之钟',
     'road.mirror': '寻找镜之祠',
     'road.pup': '看看是谁在雪里嚎叫',
+    'road.pup.home': '带小狼回到炉火边',
     'road.tower': '寻找倒立之塔',
     'road.maps': '去海边找老海盗',
     'road.dragon': '打败暗影巨龙',

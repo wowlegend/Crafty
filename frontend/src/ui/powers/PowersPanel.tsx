@@ -21,7 +21,7 @@ export function PowersPanel({ onClose }: { onClose: () => void }) {
   // 1 to 3 take one, as the cards say.
   useEffect(() => {
     if (!offer) return;
-    const key = (e: KeyboardEvent) => { const r = offer[Number(/^Digit([1-3])$/.exec(e.code)?.[1]) - 1]; if (r && !e.repeat) { e.stopImmediatePropagation(); act.takeRune?.(r); } };
+    const key = (e: KeyboardEvent) => { const r = offer[Number(/^Digit([1-3])$/.exec(e.code)?.[1]) - 1]; if (r && !e.repeat && !e.metaKey && !e.ctrlKey) { e.stopImmediatePropagation(); act.takeRune?.(r); } };
     window.addEventListener('keydown', key, true);
     return () => window.removeEventListener('keydown', key, true);
   }, [offer, act]);

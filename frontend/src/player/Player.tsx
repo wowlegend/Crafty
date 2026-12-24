@@ -8,6 +8,7 @@ import type { PerspectiveCamera } from 'three';
 import { GameMethods } from '../GameMethods.ts';
 import { mobsQuery } from '../ecs/world.ts';
 import { FishingSlot } from '../fishing/FishingSlot.tsx';
+import { fishPose } from '../fishing/fishPose.ts';
 import { fightLook } from '../fight/fightView.ts';
 import { playerFight } from '../fight/playerFight.ts';
 import { formLocomotion } from '../game/beasts.ts';
@@ -33,6 +34,7 @@ import { lazySlot } from '../utils/late.ts';
 import { ElementZoneSystem } from '../world/ElementZoneSystem.tsx';
 import { SquadAISystem } from '../world/SquadAISystem.tsx';
 import { startDodge } from './dodge.ts';
+import { drinkWalk, stepDrink } from './drink.ts';
 import { posed, stepFilmed } from './film.ts';
 import { climbLedge, noteJump, stepGround, stepRise, stepWater } from './footing.ts';
 import { Hands, clockHands } from './Hands.tsx';
@@ -77,7 +79,8 @@ function stepPlayer(p: Self, f: Frame, state: RootState, raw: number): boolean {
   f.asBeast = !!beastFormActive;
   f.mounted = rideLoco();
   f.loco = f.mounted ?? GameMethods.powers?.strides() ?? formLocomotion(beastFormActive ? activeBeastForm : null);
-  f.walkMult = heavyWalkMult(now) * stringWalkMult(now); // charging a heavy, or throwing a swing, slows the walk
+  stepDrink(p);
+  f.walkMult = heavyWalkMult(now) * stringWalkMult(now) * drinkWalk(); // charging a heavy, or throwing a swing, slows the walk
   f.speed = moveSpeed(f.loco) * f.walkMult;
   f.at = body.translation();
   // Once a fight is joined you cannot outwalk it (game/combatStance.ts). Measured from nextTranslation: a move given on a frame that took
@@ -108,8 +111,9 @@ function stepPlayer(p: Self, f: Frame, state: RootState, raw: number): boolean {
 
   stepView(p, f);
   fightLook.staged = p.formCam.active;
-  // Behind the hero on foot, under the kite, in the water and in the saddle; a rod is held in one's own eyes.
-  p.afoot = playerFight.able && !f.asBeast && !f.aboard?.steering && !p.formCam.active && !GameMethods.fishing?.out();
+  fightLook.angling = !!GameMethods.fishing?.out() || fishPose.shows;
+  // Behind the hero on foot, under the kite, in the water and in the saddle.
+  p.afoot = playerFight.able && !f.asBeast && !f.aboard?.steering && !p.formCam.active;
   clockHands(p, state.clock.elapsedTime);
   return true;
 }

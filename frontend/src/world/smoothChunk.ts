@@ -262,7 +262,8 @@ function inOrder(cubes: LandMesh, clothed: Clothed | null): LandMesh {
 
 /**
  * The field in and round a cave with a mouth: its walls are drawn where its own rock ends (world/caves/shape.ts insideOf is a distance as the
- * field is), and not in steps of a cell. A cell that was dug or filled since reads as it did.
+ * field is), and not in steps of a cell. A cell that was dug or filled since reads as it did: a block set in the cave leaves its wall as it was, or
+ * the chunk across a seam, which is not made again for it, would no longer meet this one.
  */
 function hollowField(s: Float32Array, kind: Uint8Array, topY: Int16Array, height: number, hollowAt: (dx: number, dz: number) => Hollowed | undefined) {
   for (let sz = -1; sz <= 1; sz++) for (let sx = -1; sx <= 1; sx++) {
@@ -273,7 +274,7 @@ function hollowField(s: Float32Array, kind: Uint8Array, topY: Int16Array, height
         const c = columnIndex(x - sx * CHUNK_SIZE, z - sz * CHUNK_SIZE), top = topY[(z + APRON) * SPAN + (x + APRON)];
         for (let y = h.y0; y < Math.min(h.y1, height); y++) {
           const d = h.inside[(y - h.y0) * CHUNK_SIZE * CHUNK_SIZE + c], f = fieldIndex(x, y, z);
-          if (kind[f] === SMOOTH ? d < 0 : y > top || (kind[f] === AIR && d >= 0)) s[f] = Math.min(y > top || kind[f] === SMOOTH ? s[f] : 1, Math.max(-1, -d));
+          if (kind[f] === SMOOTH ? d < 0 : y > top || (d >= 0 && s[f] === -1)) s[f] = Math.min(y > top || kind[f] === SMOOTH ? s[f] : 1, Math.max(-1, -d));
         }
       }
     }

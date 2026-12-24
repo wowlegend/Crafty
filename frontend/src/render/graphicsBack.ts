@@ -4,7 +4,7 @@
 // starts its own bookkeeping afresh: every buffer, picture and pipeline goes up again in the next frame, and the world, the
 // fight and the players in it stand where they stood.
 import type { WebGPURenderer } from 'three/webgpu';
-import { whenGraphicsAreBack } from './pageDevice.ts';
+import { whenGraphicsAreBack } from './pageSight.ts';
 
 /** three's renderer (r188), as far as this reaches into it. */
 interface Inside {
@@ -27,16 +27,11 @@ export function onGraphicsBack(fn: () => void): () => void {
   return () => { redraws.delete(fn); };
 }
 
-/** For a sky that surfaces mirror: three filters it on the card, and keeps the filtered one for as long as the renderer lives. */
-export function mirrorAgain<T extends { needsPMREMUpdate: boolean }>(texture: T): T {
-  onGraphicsBack(() => { texture.needsPMREMUpdate = true; });
-  return texture;
-}
-
 /** Opens a new device under `renderer`. `dress` puts back what the game adds to three. False when there is none to be had. */
 export async function bringGraphicsBack(renderer: WebGPURenderer, dress: (renderer: WebGPURenderer) => void): Promise<boolean> {
   const inside = renderer as unknown as Inside;
   const { parameters, constructor: Backend } = inside.backend;
+  inside._isDeviceLost = true; // the last one may have gone while it was being opened: nothing is drawn meanwhile
   inside._getFallback = null; // the canvas is WebGPU's now, and WebGL can't have it
   // Left alone the old counter would tick on beside the new one, and what was drawn would hang on every material for good.
   inside._animation.dispose();

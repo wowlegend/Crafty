@@ -17,7 +17,6 @@ from scipy.spatial.transform import Rotation
 from rig import Pose, Rig, ease, keys
 from sdf import V, rot
 
-FEET = ('hand_L', 'hand_R', 'foot_L', 'foot_R')
 # Each of our joints and the borrowed one that turns it.
 FROM = {'hips': 'Back', 'spine': 'Torso', 'chest': 'Torso3', 'neck': 'Neck2', 'head': 'Head', 'ear_L': 'Ear1.L', 'ear_R': 'Ear1.R'}
 

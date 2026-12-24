@@ -192,6 +192,8 @@ it('the marks', () => {
   const rain = barrageMarks({ x: 5, y: 0, z: 5 });
   expect(rain).toEqual(barrageMarks({ x: 5, y: 0, z: 5 })); // every browser told of it sees the same rain
   expect(rain[0]).toMatchObject({ x: 5, z: 5 });
+  const falls = [...new Set(rain.map((m) => m.afterMs))]; // each burst lights the ground: never more than three a second (game/flashes.ts)
+  for (const from of falls) expect(falls.filter((t) => t >= from && t < from + 1000).length).toBeLessThanOrEqual(3);
   expect(breathLands({ position: { x: 0, y: 0.8, z: 0 }, yaw: 0 }, { x: 0, y: 0, z: 12 })).toBe(true);
   expect(breathLands({ position: { x: 0, y: 0.8, z: 0 }, yaw: 0 }, { x: 8, y: 0, z: 8 })).toBe(false);
 });

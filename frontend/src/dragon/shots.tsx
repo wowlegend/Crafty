@@ -3,7 +3,9 @@
 import { Fragment, useLayoutEffect, useState } from 'react';
 import { DoubleSide, Vector3, type Mesh } from 'three';
 import { tierDamage } from '../game/bossTier.ts';
+import { hurts } from './hurts.ts';
 import { DRAGON_MOVES, fireballSource, launchFireball, stepFireball } from '../game/dragonMoves.ts';
+import { mayLightHere } from '../net/gentle.ts';
 // Each fireball's light mounts with it: from the fixed light pool (render/lightPool.tsx).
 import { PooledLight } from '../render/lightPool.tsx';
 import { useGameStore } from '../store/useGameStore.tsx';
@@ -15,8 +17,12 @@ import { finite, type Fireball, type Frame, type Self } from './self.ts';
 
 /** Its burst at tier 0; a returning dragon's scales with its tier. */
 const DAMAGE = 18;
+/** How much light its burst throws, as the view has it: with no room for it (net/gentle.ts) it bursts in small sparks. */
+const BURST_LIT_M = 2;
 /** Its mark is as bright as a windup's at its strike, until it bursts. */
 const MARK_OPACITY = 0.75;
+/** The bursts a spec can read. */
+const BURST_LOG = 8;
 
 export function throwFireball(d: Self, from: Point, at: Point) {
   const flight = launchFireball(from, at), ground = useGameStore.getState().getMobGroundLevel?.(at.x, at.z);
@@ -57,12 +63,17 @@ export function stepFireballs(d: Self, { delta, tier, did }: Frame) {
 
 function burst(d: Self, { position: { x, y, z }, flight }: Fireball, hit: boolean, tier: number) {
   const s = useGameStore.getState();
-  d.fire.burst(x, y - 0.6, z, 22, 7, 2, 0.6);
+  const lit = mayLightHere('glint', { x, y, z }, BURST_LIT_M);
+  d.fire.burst(x, y - 0.6, z, 22, 7, lit ? 2 : 0.8, 0.6);
   s.playSpatialSound?.('magicExplosion', [x, y, z], 0.9, 25);
   if (hit) {
-    s.damagePlayer(tierDamage(DAMAGE, tier), 'Dragon Fireball impact', fireballSource(flight));
-    s.triggerCameraShake(1.4);
+    s.damagePlayer?.(hurts(tierDamage(DAMAGE, tier)), 'Dragon Fireball impact', fireballSource(flight));
+    s.triggerCameraShake?.(1.4);
   }
+  if (!import.meta.env.DEV) return;
+  d.bursts.count += 1;
+  d.bursts.log.push({ x: flight.x, z: flight.z, hit, at: { x: flight.at.x, z: flight.at.z } });
+  if (d.bursts.log.length > BURST_LOG) d.bursts.log.shift();
 }
 
 /** The fight is over: nothing of it stays in the air or on the ground. */

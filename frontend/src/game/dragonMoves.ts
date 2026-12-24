@@ -319,7 +319,7 @@ export function barrageMarks(aim: Point) {
   const turn = (aim.x * 12.9898 + aim.z * 78.233) % (Math.PI * 2);
   return Array.from({ length: m.count }, (_, i) => {
     const a = turn + i * 2.39996, r = i === 0 ? 0 : m.spread * Math.sqrt(i / (m.count - 1));
-    return { x: aim.x + Math.cos(a) * r, y: aim.y, z: aim.z + Math.sin(a) * r, afterMs: i * 180 };
+    return { x: aim.x + Math.cos(a) * r, y: aim.y, z: aim.z + Math.sin(a) * r, afterMs: Math.floor(i / 2) * 360 }; // two at a time: one after another they would light the ground five times a second
   });
 }
 

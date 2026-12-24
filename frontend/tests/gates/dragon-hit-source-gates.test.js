@@ -4,7 +4,9 @@ import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { setPlayerPoint, clearPlayerPoint } from '../../src/game/playerPoint.ts';
 import { launchFireball, stepFireball, fireballSource, lavaBurns } from '../../src/game/dragonMoves.js';
 
-// The player faces north (camera yaw 0), so a hit from the east reads at +90 degrees and one from the west at -90.
+// AUDIT:ultra-1101:5-render-2: the dragon's fireball and lava hits point the damage glow at where they came from,
+// through the real store's damagePlayer and the same pure steps and source points BossEntity uses. The player faces
+// north (camera yaw 0), so a hit from the east reads at +90 degrees and one from the west at -90.
 const EAST = Math.PI / 2;
 const WEST = -Math.PI / 2;
 const angle = () => useGameStore.getState().lastHitDir?.angle;

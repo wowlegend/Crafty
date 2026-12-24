@@ -11,7 +11,7 @@ import { SEA_LEVEL } from '../world/oceanProfile.js';
 import { WARD_RADIUS_M } from '../game/lights.ts';
 
 /** Where a side comes from: a bearing on the compass, radians, and how far to each side of it a member may stand. */
-interface Sector { bearing: number; halfAngle: number }
+export interface Sector { bearing: number; halfAngle: number }
 export interface Member {
   type: string;
   role: 'wave' | 'lord' | 'captain';
@@ -34,9 +34,10 @@ export interface NightPlan {
 export interface Pace { launched: number; at: number; thinnedAt: number | null }
 /** What the horn reads of a mob. */
 export interface HornRow extends Flat {
-  id: EntityId; health: number; isStatic?: boolean; isAggro?: boolean; natural?: boolean; passive?: boolean;
-  /** Of the siege, or of a shrine's hold: never sent off. */
-  siegeRole?: string;
+  id: EntityId; health: number; isAggro?: boolean; passive?: boolean;
+  /** One of the day's own (systems/spawnMob.ts). Whoever was put somewhere, a mission's or a room's guards, a shrine's hold, the
+   *  siege itself, is never sent off: a guard taken from its post is stood up again, or counts as beaten. */
+  natural?: boolean;
 }
 /** How a marcher's way has gone so far. */
 export interface Track {
@@ -94,7 +95,7 @@ export const NIGHTS: Readonly<Record<string, Night>> = Object.freeze({
       [['zombie', 3], ['emberhusk', 2], ['moss_brute', 1], ['zombie', 2, FIRE]],
     ],
   },
-  // The blood moon: fewer, each far tougher and worth far more (game/eliteRank.ts), under three lords.
+  // The blood moon: fewer, each far tougher and worth far more (game/eliteRank.js), under three lords.
   blood: {
     captain: 'moss_brute', breath: 3, wait: 30,
     waves: [
@@ -211,11 +212,21 @@ export const CLEAR_BEYOND_M = 30;
 /** A marcher that moves less than `moveM` in `windowMs` of world time sidesteps `sideM` for `sideMs`; after `tries`
  *  sidesteps it gives its goal up. */
 export const STUCK = Object.freeze({ moveM: 1.5, windowMs: 6000, sideM: 8, sideMs: 4000, tries: 2 });
-/** A marcher this near its goal has arrived, metres: it holds, and the Hearth's flame drains (night/hearthFlame.ts). */
+/** A marcher this near its goal has arrived, metres: it holds, and the Hearth's flame drains (night/hearthFlame.js). */
 export const ARRIVED_M = 3;
 /** A rise at a light routs the siege about it: every marcher within `radiusM` runs for `ms`, toward a point `runM` out,
  *  so a player does not rise among the marchers that killed them. */
 export const ROUT = Object.freeze({ radiusM: WARD_RADIUS_M, ms: 8000, runM: 24 });
+
+/** Where a marcher at (x, z) routed from the light at `from` runs to: straight out from it, ROUT.runM away. */
+export function routPoint(x: number, z: number, from: Flat): Flat {
+  const dx = x - from.x;
+  const dz = z - from.z;
+  const d = Math.hypot(dx, dz);
+  const ux = d > 1e-6 ? dx / d : 1;
+  const uz = d > 1e-6 ? dz / d : 0;
+  return { x: from.x + ux * ROUT.runM, z: from.z + uz * ROUT.runM };
+}
 
 /** A seeded generator in [0, 1) (Park-Miller), from the world's seed and the night. */
 function rngFor(seed: number, night: number): Rng {
@@ -287,7 +298,11 @@ export function chooseBearings({ night, seed = 0, landScore }: { night: number; 
   return (landed.length ? landed : best.pair).map((p) => ({ bearing: p.bearing, halfAngle: SECTOR_HALF.widened }));
 }
 
-/** Night `night` in the world of `seed`. The captain is the last member of the last wave. */
+/**
+ * Night `night` in the world of `seed`: { night, theme, blood, sectors, breath, wait, waves, total }, breath and wait in seconds.
+ * A wave is { index, members }, a member { type, role: 'wave' | 'lord' | 'captain', hunts, elite, group, side, afterS }: `side` picks its sector, `group` whom it comes with, `afterS` how long after its wave's launch. The captain
+ * is the last member of the last wave.
+ */
 export function planNight({ night, seed = 0, blood = false, landScore = () => 0 }: { night: number; seed?: number; blood?: boolean; landScore?: (bearing: number) => number }): NightPlan {
   const theme = themeFor({ night, seed, blood });
   const { captain, breath, wait, waves: rows, grow = [] } = NIGHTS[theme];
@@ -330,6 +345,16 @@ export function planNight({ night, seed = 0, blood = false, landScore = () => 0 
   };
 }
 
+/** `plan` for few: this `share` of each group comes, one at least, and the captain. */
+export function thinned(plan: NightPlan, share: number): NightPlan {
+  if (share >= 1) return plan;
+  const waves = plan.waves.map((w) => {
+    const of = (m: Member) => w.members.filter((o) => o.group === m.group);
+    return { ...w, members: w.members.filter((m) => of(m).indexOf(m) < Math.ceil(of(m).length * share)) };
+  });
+  return { ...plan, waves, total: waves.reduce((s, w) => s + w.members.length, 0) };
+}
+
 /** The night's pace at the horn, `now` in ms of world time. */
 export const hornPace = (now: number): Pace => ({ launched: 0, at: now, thinnedAt: null });
 
@@ -352,12 +377,12 @@ export function nextWave(plan: Pick<NightPlan, 'waves' | 'wait' | 'breath'>, pac
 
 /**
  * Room for the night's waves: the ids of the mobs to retire (through the death dissolve, no kill) so that `free` slots
- * become `need`. Only a mob the player is not fighting and will not miss: farther than CLEAR_BEYOND_M, the farthest first.
+ * become `need`. Only the day's own that the player is not fighting and will not miss: farther than CLEAR_BEYOND_M, the farthest first.
  */
 export function hornClearance(mobs: readonly HornRow[], { px, pz, free, need }: { px: number; pz: number; free: number; need: number }) {
   const dist = (m: HornRow) => Math.hypot(m.x - px, m.z - pz);
   return mobs
-    .filter((m) => !m.isStatic && !m.isAggro && !m.siegeRole && m.health > 0 && dist(m) > CLEAR_BEYOND_M)
+    .filter((m) => m.natural && !m.isAggro && m.health > 0 && dist(m) > CLEAR_BEYOND_M)
     .sort((a, b) => dist(b) - dist(a))
     .slice(0, Math.max(0, need - free))
     .map((m) => m.id);
@@ -367,8 +392,7 @@ export function hornClearance(mobs: readonly HornRow[], { px, pz, free, need }: 
  *  pressure is this file's to set, so what the day happened to leave standing does not add to it. */
 export function hornSweep(mobs: readonly HornRow[], { px, pz }: { px: number; pz: number }) {
   return mobs
-    .filter((m) => m.natural && !m.passive && !m.isStatic && !m.isAggro && !m.siegeRole && m.health > 0
-      && Math.hypot(m.x - px, m.z - pz) > CLEAR_BEYOND_M)
+    .filter((m) => m.natural && !m.passive && !m.isAggro && m.health > 0 && Math.hypot(m.x - px, m.z - pz) > CLEAR_BEYOND_M)
     .map((m) => m.id);
 }
 

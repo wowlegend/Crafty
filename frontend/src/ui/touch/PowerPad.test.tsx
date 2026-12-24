@@ -5,6 +5,7 @@ import { GameMethods } from '../../GameMethods.ts';
 import { setActive } from '../../input/inputState.ts';
 import { CAST, SPELL, type Cast } from '../../powers/elements.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
+import { turn } from '../../../tests/_support/turn.ts';
 import { FANS } from './fightPad.ts';
 import { LINGER_MS, PowerPad } from './PowerPad.tsx';
 
@@ -116,6 +117,15 @@ describe('the power under a thumb', () => {
     expect(view.rotation.y).toBeGreaterThan(0.15);
     lift(-60, -5);
     expect(said).toEqual(['+fire', '-fire']);
+  });
+
+  it('what it holds is called off as the phone is turned, and it hears the next thumb', () => {
+    down();
+    wait(200);
+    act(turn); // and the lift is never told
+    fireEvent.pointerDown(pad(), at(0, 0, 2));
+    fireEvent.pointerUp(pad(), at(0, 0, 2));
+    expect(said).toEqual(['+fire', 'off', '+fire', '-fire']);
   });
 
   it('is still while a moment is filmed, as every other control is', () => {

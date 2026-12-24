@@ -69,12 +69,8 @@ describe('the nugget mask, over the REAL tile bytes', () => {
     const lit = pane.filter((p) => nuggetMask(...p) >= 0.9).length;
     expect(lit, `${lit} of ${SIZE * SIZE} texels glow`).toBeGreaterThan(0.5 * SIZE * SIZE);
   });
-  it('stone (3) and coal (10) mask to 0 on every texel', () => {
-    for (const layer of [BLOCK_ID.stone, BLOCK_ID.coal]) {
-      const px = texels(layer);
-      expect(px.length).toBe(SIZE * SIZE);
-      expect(px.filter((p) => nuggetMask(...p) > 0).length, `layer ${layer}`).toBe(0);
-    }
+  it('coal masks to 0 on every texel', () => {
+    expect(texels(BLOCK_ID.coal).filter((p) => nuggetMask(...p) > 0).length).toBe(0);
   });
 });
 

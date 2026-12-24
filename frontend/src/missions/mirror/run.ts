@@ -14,10 +14,12 @@ import {
 import { aimFrom, traceBeam, type Beam, type Hall, type Holder, type Solid } from './beam.ts';
 import { AIR, UNTOUCHED, cellAt, planCell } from '../blueprint.ts';
 import { missionKit } from '../kit.ts';
+import { STORY, stepDone } from '../../game/story.ts';
 import { hasPower } from '../powers.ts';
 import { UNVEIL_MS } from '../shot.ts';
 import { strength } from '../rematch.ts';
-import { MOB_TYPES } from '../../game/mobTypes.ts';
+import { holdGreat } from '../../game/greatOnes.ts';
+import { madeFor, type Reads } from '../../night/might.ts';
 import { act as request, leadsWorld, onAct } from '../../net/role.js';
 import { me, players } from '../../net/players.js';
 import type { Line } from '../../i18n/i18n.ts';
@@ -35,11 +37,16 @@ const inDoor = ({ at, across, width, height }: Door, x: number, h: number, z: nu
 const inCourt = (p: Local, by = 0) => p.x > COURT.x[0] - by && p.x < COURT.x[1] + by && p.z > COURT.z[0] - by && p.z < COURT.z[1] - 1 + by && p.h > -1 && p.h < 11;
 /** The keeper of the court: how long the light must hold it before its dark tears, how long it then stays bare, and how
  *  much it can take. */
-export const KEEP = Object.freeze({ tearMs: 450, bareMs: 4200, wakeMs: 1200, health: 300, perLevel: 22 });
+export const KEEP = Object.freeze({ tearMs: 450, bareMs: 4200, wakeMs: 1200, /** Light blows of whoever is here. */ blows: 165, /** Of their health, its plainest blow. */ share: 0.105 });
 /** Where the light falls in the court, by how much of the keeper is left: it moves as the keeper weakens. */
 export const SPOTS = Object.freeze([SHAFT.at.x, -4.5, 5.5]);
 /** The sun mirror's blaze: how long after the chest opens, and how long the beam stands over the land. */
 export const BLAZE = Object.freeze({ afterMs: UNVEIL_MS + 400, ms: 9000 });
+/** What the keeper is born with, for whoever is here, called back for the `again`th time. */
+export function gloamTag(s: Reads, again = 0): Partial<Mob> {
+  const by = strength(again), { health, damage } = madeFor(s, players(), { blows: KEEP.blows * by.health, share: KEEP.share * by.damage }, 'mirror');
+  return { great: 'mirror', keeper: true, crusted: true, bareUntil: 0, npcName: 'The Gloam', nameKey: 'rematch.mirror', health, maxHealth: health, damage };
+}
 const USE_M = 2.6;
 const TURN_REST_MS = 260;
 const REACH_M = 75;
@@ -83,7 +90,7 @@ export function makeMirror(deps: MissionDeps<Game>) {
   /** The treasure is lifted once its light has been seen, and the great mirror throws the sun over the land to the next one. */
   function blaze() {
     fx.blaze = now() + BLAZE.afterMs;
-    const next = Object.entries(sites()).find(([of, at]) => at && of !== id && !getState().missions?.[of]?.done)?.[1];
+    const ahead = STORY.find((of) => of !== id && sites()[of] && !stepDone(getState(), of)), next = ahead && sites()[ahead];
     const p = next ? local(next.x, 0, next.z) : { x: 60, z: 90 };
     // Out of the glass's near face, no further aside than its frame lets it.
     const out = p.z < 7.5 ? -1 : 1, aside = Math.max(-0.75, Math.min(0.75, (p.x - 0.5) / Math.max(1, Math.abs(p.z - 7.5))));
@@ -150,8 +157,7 @@ export function makeMirror(deps: MissionDeps<Game>) {
   function tear(e: Mob) {
     if (e.crusted) {
       e.crusted = false;
-      e.staggerUntil = Math.max(e.staggerUntil || 0, now() + 1600);
-      e.windupUntil = 0;
+      holdGreat(e, now() + 1600);
     }
     e.bareUntil = now() + KEEP.bareMs;
   }
@@ -176,13 +182,15 @@ export function makeMirror(deps: MissionDeps<Game>) {
     const lit = (['b', 'c', 'd'] as const).filter((k) => ends.some((e) => Math.hypot(e.x - MIRRORS[k].at.x, e.z - MIRRORS[k].at.z) < 0.5));
     return MIRRORS[lit.at(-1) ?? 'a'].at;
   };
+  /** The first room's mirror has been turned away since its door opened: no light comes into the long room, or to anybody in it. */
+  const dark = () => beams.length > 0 && !beams[0].segments.some(({ from, to }) => Math.min(from.z, to.z) < 1);
   /** Where the step `goal` is done, for a player who has not found it (missions/guide.ts). */
   const whereOf = (goal: Line) => {
     switch (goal) {
       case 'mission.mirror.go.one': return MIRRORS.a.at;
       case 'mission.mirror.go.three': return nextMirror();
       case 'mission.mirror.go.chest': return POWER_CHEST;
-      case 'mission.mirror.go.high': return { x: 0.5, z: -1 };
+      case 'mission.mirror.go.high': return dark() ? MIRRORS.a.at : { x: 0.5, z: -1 };
       case 'mission.mirror.go.keeper': return { x: SPOTS[spotOf(keeper())], z: SHAFT.at.z };
       case 'mission.mirror.go.treasure': return TREASURE;
       default: return null;
@@ -198,9 +206,8 @@ export function makeMirror(deps: MissionDeps<Game>) {
     if (r.hand && !r.power && by(POWER_CHEST)) return 'power';
     return r.keeper && !r.done && by(TREASURE) ? 'treasure' : null;
   };
-  const maxHealth = () => KEEP.health + KEEP.perLevel * Math.max(1, getState().level || 1);
   const rise = (tag: Partial<Mob>) => {
-    kit.place('duskhound', KEEPER, { staggerUntil: now() + 2300, keeper: true, crusted: true, bareUntil: 0, npcName: 'The Gloam', nameKey: 'rematch.mirror', ...tag });
+    kit.place('duskhound', KEEPER, { staggerUntil: now() + 2300, downUntil: now() + 2300, ...tag });
     kit.sound('shadeWake', KEEPER, 1, 50);
   };
   /** The Gloam again, once the game is won (missions/rematch.ts): its stone stands by the court's east wall. */
@@ -208,7 +215,7 @@ export function makeMirror(deps: MissionDeps<Game>) {
     name: 'rematch.mirror',
     at: () => (site() ? world({ x: 9, h: 0, z: -19.5 }) : null),
     live: () => !!keeper(),
-    start: (tier) => { const by = strength(tier), health = Math.round(maxHealth() * by.health); rise({ again: tier, health, maxHealth: health, damage: Math.round(MOB_TYPES.duskhound.damage * by.damage) }); },
+    start: (tier) => rise({ again: tier, ...gloamTag(getState(), tier) }),
   };
   const ahead = (at: Point, dir: Point) => (near(at, REACH_M) ? mirrorBy(local(at.x, at.y, at.z), 4.2, kit.localDir(dir)) : null);
 
@@ -278,7 +285,8 @@ export function makeMirror(deps: MissionDeps<Game>) {
       if (r.court && !r.keeper && !e && inside.some((p) => inCourt(p))) {
         keeperAt ||= t + KEEP.wakeMs;
         if (t > keeperAt) {
-          rise({ health: Math.min(hurt, maxHealth()), maxHealth: maxHealth() });
+          const tag = gloamTag(getState());
+          rise({ ...tag, health: Math.min(hurt, tag.health!) });
           keeperAt = 0;
         }
       }

@@ -2,7 +2,7 @@
 from _beast import alert, flat, keyed, reactions
 from cut import Cut
 
-BODY, PACK, WEAPON, BLADE = 'boss-gloam', 'boss-gloam', None, 0.3
+BODY, PACK, BLADE = 'boss-gloam', 'boss-gloam', 0.3
 B = 1.45        # its keys are longer than a hound's by this
 CUTS = [
     Cut('idle', 'Dog_Idle', [(0, 540), (6400, 788)], loop=True, fps=20, also=alert(6400),

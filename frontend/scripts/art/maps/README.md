@@ -9,6 +9,6 @@ sheet and her one material: a mesh a part, no textures of its own.
   basket, bottle, the X) and `jaw.mjs` (Skull Rock's gate; clay). `cove.glb`: `tavern.mjs`.
 - `tavern-stone`, `jaw` and `jaw-teeth` are stone: they carry only their shade, and the game lays `render/surface.ts`'s rock on them.
 - `../ship/pack.mjs` bakes the shade and packs the file; `light: true` keeps places and colours coarser than the ship's, a third off the size.
-- The old captain is a sculpture (`../sculpt/cast/captain.py`): `bake.py captain ../../../src/missions/maps/props/models/captain.glb --size 512
-  --tris 12500`. His clips are `idle`, `wave` and `joy`, which is his talk.
+- The old captain (`captain.glb`) has no script any more: he was clay, from before the villagers stood on real bodies, and his is in the git history
+  (`git log -- '*cast/captain.py'`). To change him, make him anew as `../sculpt/cast/merchant.py` is made. His clips are `idle`, `wave` and `joy`, which is his talk.
 - Coins, fire, fog, glints and the torn map are the game's own (`src/missions/maps/props/`): drawn many times or painted in memory.

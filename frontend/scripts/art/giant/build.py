@@ -3,7 +3,8 @@
     CRAFTY_LIBRARY=<folder> python3 -I frontend/scripts/art/giant/build.py [--quick] [--out DIR]     (numpy, scipy, pillow, gcc, Node 24)
 
 80 seconds; `--quick` draws the pictures at half size in 30. The same input gives the same bytes. CRAFTY_LIBRARY is the surface
-library (textures/ and leaves/; NOTICE says what is taken from it), NODE24 a node that runs .ts. See it with preview.mjs.
+library (textures/ and leaves/; NOTICE says what is taken from it), NODE24 a node that runs .ts. See it with `npm run draw`,
+from a scene that calls loadGiantBody (src/missions/giant/body.ts), as gold.ts does.
 
 kit.py is the bench (noise, the patch that is both mesh and picture, atlases), crab.py the animal, land.py the ground, props.py
 what stands on it, leaf.py the green, glow.py what gives light, scene.py where everything goes, pack.mjs the file. Then gold.ts lays the gold in the new model's cracks."""

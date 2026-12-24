@@ -18,7 +18,6 @@ export class HeroLife {
   private was: Move | null = null;
   private wasMs = 0;
   private deed: Deed | null = null;
-  private guards = false;
   private fell = false;
 
   constructor(root: THREE.Object3D, motion: Motion, bend: Bend) {
@@ -62,8 +61,7 @@ export class HeroLife {
       if (deed !== this.deed) { this.deed = deed; if (deed) body.act(deed.name, { at: Math.max(0, now - deed.at), rate: deed.rate ?? 1 }); }
       if (guard && body.acting) body.act(null);
       if (body.acting && deed?.until && now > deed.until) body.act(null);
-      if (guard !== this.guards && !body.acting) body.wear(guard ? 'guard' : null);
-      this.guards = guard;
+      if (guard !== (body.worn === 'guard') && !body.acting) body.wear(guard ? 'guard' : null);
     }
     body.go(dt, told);
     this.bend.step(dt, real);

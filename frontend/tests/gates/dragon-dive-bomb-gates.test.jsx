@@ -3,12 +3,24 @@ import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest';
 import { mountBoss } from '../_support/mountBoss.jsx';
 
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
-// drei resolves its own copy of the fiber, whose hooks see no root here.
+// drei resolves its own copy of the fiber, whose hooks see no root here; the outline draws nothing this gate reads.
 vi.mock('../../src/render/Outlines.jsx', () => ({ Outlines: () => null }));
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
-/** The dive-bomb's promise is its disc: the body lands where the disc was drawn, a player still on it is hit, and one who left it is not.
- *  The dragon starts high and far, at a bearing each trial turns. */
+/**
+ * A RISEN DRAGON'S DIVE-BOMB COMES DOWN ON ITS DISC, in the real BossEntity frame loop (R3F createRoot, frameloop
+ * 'never').
+ *
+ * The dive-bomb is the first trick a returning dragon learns (game/dragonMoves.js LEARNED): from high in the air it marks
+ * the player's feet with a disc, flies down onto it through the windup and breaks the ground there. Its promise is the
+ * disc: the body lands where the disc was drawn, a player still on the disc is hit, and a player who left it is not. The
+ * dragon starts high and far (phase 0, unpinned, tier 1) at bearings each trial turns, and the frames step the world
+ * clock; the frame the move resolves is read for the body's place and the hit.
+ *
+ * Mutation-Proof: via scripts/dev/mutate.sh against src/dragon/Dragon.tsx, observed RED:
+ *   MB2 the dive-bomb does not fly to its mark ('DRAGON_MOVES[rec.move].flyToAim)' cut to 'false)')
+ *   MB3 the flight is not paced to the windup ('arriveIn = Math.max(' cut to 'arriveIn = 0 * Math.max(')
+ */
 const GROUND = 20;
 const PLAYER_EYE_M = 1.62;
 const LANDED_Y = 0.8;

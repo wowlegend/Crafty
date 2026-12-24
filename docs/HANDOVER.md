@@ -34,8 +34,8 @@ Crafty pull requests may be merged without asking (that rule lives in the accoun
   virtue. A level gained fills health and mana on purpose.
 - **Money:** nothing in the game is sold today. Crates cost coins that are earned by playing, their chances are shown, and a repeat becomes useful.
 - **Friends** come by a private link and there is no open chat.
-- **The main address** moves from crafty-game.vercel.app to crafty.neondrop.gg; the old one stays up, hands its saved worlds over and sends
-  players on.
+- **The main address** is crafty.neondrop.gg. The one before, crafty-game.vercel.app, stays up, hands its saved worlds over and sends players on
+  as long as `frontend/public/home.json` says so.
 
 ## Only its owner
 
@@ -50,12 +50,12 @@ Each works on a branch of its own and lands in small PRs. "Next" is in order.
 
 | Line | Where it is | Next |
 |---|---|---|
-| **The world's picture** | Live: grass, firs, jungle, mountains, halls of the missions, the dragon's lair, blue nights, overgrown ruins. Caves that have grown: #611, waits for its time on a phone (`scripts/perf/card-parts.mjs`: under 16.7 ms in the cave's hall with the giant awake) | #611; the mountains' crests (`claude/blender-match-hj801z`, last commits); land carved by water |
+| **The world's picture** | Live: grass, firs, jungle, rivers of flowers, halls of the missions, the dragon's lair, blue nights, overgrown ruins, caves that have grown and are cut in split rock; mountains cut by rain and swamps that hold water (a new land version, `CARVED` in `world/worldSeed.ts`: an old save keeps its land), each kind of land with its own air; far builds seen from afar; the broken mountain, the Isleback, the hill in the sky, the sky whale, falling stars, mushrooms as tall as houses | time every new place on a Mac (`scripts/perf/card-parts.mjs`, under 16.7 ms on a phone); a fog round the Isleback that shows no cut edge on a real card; more places that look odd from afar and pay off when you get there |
 | **Characters** | Heroes, villagers, monsters in recorded motion are live. #443 (less memory for bodies far off) is agreed to; it lands when `look frames` and `two players · real GPU` pass on it merged with main | #443; the rod and the sea serpent; four new hybrids; real skin for the 28 creatures |
 | **Speed** | A first visit shows the world 5 to 6 s after Start on a rented Mac, its film after about 11 s; a returning player 2 s | why the film waits; the page's own work a frame (18 to 33 ms on that Mac); the up to 2 s stop as a first visit begins, which is Chrome's own there and unknown on an iPhone |
 | **Open worlds** | Built and shut. #606 mends what fresh readers found before anybody may come in | #606, then fresh readers once more, then a proof that a day's bill ends, then the owner's yes |
-| **The address** | crafty.neondrop.gg serves the game. Vercel is still "live" (`HOME` in `scripts/ci/live.mjs`) and gets one version in three hours | saved worlds come over; Cloudflare builds by itself from the branch `live`; `HOME` becomes `cloudflare`; the links change |
-| **Landing** | The train, the guard and the full suite run by themselves | follow the address |
+| **The address** | crafty.neondrop.gg serves the game, from the branch `live`, which follows main once an hour (`scripts/ci/live.mjs`). The old address sends players on with their worlds | Cloudflare builds `live` by itself: until its GitHub app may see this repository, each build is started by hand |
+| **Landing** | The train, the guard and the full suite run by themselves | keep them quick |
 | **Tests and robots** | Nine robots play the whole game after every landing | every behaviour of the game, one by one |
 | **Reading** | Every landing is read by somebody who did not write it (`memory/reads/`) | the next batch, then the whole source |
 | **How fun it is** | Begun 24 December | play for hours, find where a player would stop, build the boldest few answers |

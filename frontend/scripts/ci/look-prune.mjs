@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /**
- * look-prune.mjs — deletes look sheets (refs/look/<sha>, look.yml's judge job) and First Night takes
+ * look-prune.mjs — deletes look sheets (refs/look/<sha>, look.yml) and First Night takes
  * (refs/first-night/<sha>-take-<n>), two-player pictures (refs/coop/<sha>, coop.yml) and the robot player's
- * (refs/robot/<sha>-<hands>, robot.yml), the changed specs' (refs/specs/<sha>), the picture check's (refs/pictures/<sha>), the phone's (refs/phone/<sha>) and
+ * (refs/robot/<sha>-<hands>, robot.yml), the changed specs' (refs/specs/<sha>), the picture check's (refs/pictures/<sha>), the phone's (refs/phone/<sha>), films (refs/lab/<day>-<sha>-film, film.yml) and
  * the ones played by hand (refs/by-hand/<pr>) that nothing reads any more.
  *
  * Every look run on a PR and on main pushes about 2 MB of 800 px JPEGs to refs/look/<head sha>, and a ref is never
  * garbage: the repo grows by every sheet forever unless something deletes them. A sheet is read by a session judging
- * its PR (days) and by a session comparing main's look over time (look-judge calibration used two weeks). So a sheet
+ * its PR (days) and by a session comparing main's look over time. So a sheet
  * goes once it is older than KEEP_DAYS, except the sheets of main's last KEEP_MAIN look pushes, which stay as the
  * record of where the look stands whatever their age.
  *
@@ -52,7 +52,7 @@ if (import.meta.main) {
   const dir = mkdtempSync(join(tmpdir(), 'look-prune-'));
   sh('git', 'init', '--quiet', '--bare', dir);
   sh('git', '-C', dir, 'remote', 'add', 'origin', sh('git', 'remote', 'get-url', 'origin'));
-  sh('git', '-C', dir, 'fetch', '--quiet', '--no-tags', '--filter=tree:0', 'origin', ...['look', 'first-night', 'coop', 'robot', 'specs', 'pictures', 'by-hand', 'phone'].map((ns) => `+refs/${ns}/*:refs/${ns}/*`));
+  sh('git', '-C', dir, 'fetch', '--quiet', '--no-tags', '--filter=tree:0', 'origin', ...['look', 'first-night', 'coop', 'robot', 'specs', 'pictures', 'by-hand', 'phone', 'lab'].map((ns) => `+refs/${ns}/*:refs/${ns}/*`));
   const sheets = sh('git', '-C', dir, 'for-each-ref', '--format=%(refname) %(committerdate:iso-strict)').split('\n').filter(Boolean).map((l) => {
     const [ref, date] = l.split(' ');
     return { ref, date };

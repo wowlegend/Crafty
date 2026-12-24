@@ -53,6 +53,8 @@ const COLLECT_DIST = 1.1;
 const HANG_S = 0.55, WAIT_M = 0.6;
 /** A thing lies this high (its middle), and this long before it lifts off. */
 const LIE_M = 0.16, REST_S = 0.12;
+/** Ground this much higher than where a thrown thing was is a wall. */
+const WALL_M = 0.8;
 /** With no ground known under it, it is taken to have landed after this; and however it bounces, it lies where it next strikes after so long. */
 const AIR_S = 1.2, BOUNCES_S = 2.5;
 /** The floor under one that lies or waits is asked again this often: somebody may dig it away. */
@@ -148,8 +150,12 @@ function stepThing(o: Pickup, delta: number, ctx: StepCtx, reach: number): Step 
   if (dist > PICKUP_CULL_RANGE && !o.called) return BANKED;
   if (o.landedAt === undefined && o.flying === undefined) {
     v.y -= 15 * delta;
+    const { x, y: from, z } = p;
     p.x += v.x * delta; p.y += v.y * delta; p.z += v.z * delta;
-    const y = floorOf(o, ctx, 0);
+    let y = floorOf(o, ctx, 0);
+    // In the rock, whose top may be the hill overhead: down the near side of the wall, or off the ceiling.
+    if (y !== undefined && y > from + WALL_M) { p.x = x; p.z = z; v.x = v.z = 0; y = floorOf(o, ctx, 0); }
+    if (y !== undefined && y > from + WALL_M) { p.y = from; v.y = 0; y = floorOf(o, ctx, 0); }
     if (y === undefined) { if (o.age > AIR_S) o.landedAt = o.age; return WAITING; }
     if (p.y > y + LIE_M || v.y > 0) return WAITING;
     p.y = y + LIE_M;

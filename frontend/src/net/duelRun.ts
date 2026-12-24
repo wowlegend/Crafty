@@ -2,9 +2,10 @@
 // it lands this player's blows on the others, keeps this player from real harm while they fight, and lets them feel a hit.
 import { useGameStore } from '../store/useGameStore.jsx';
 import { isPointInCone } from '../combat/cone.js';
+import { inDragonFight } from '../game/bossCombat.ts';
 import { deeds } from '../game/playerDeeds.js';
 import type { GameState } from '../store/gameState.ts';
-import type { Point } from '../types/place.ts';
+import type { Flat, Point } from '../types/place.ts';
 import { eyeOf } from '../render/playerEye.ts';
 import { playerFight } from '../fight/playerFight.ts';
 import { BLOWS, HEARTS, OPEN_MS, ASK_M, ASK_MS, COUNT_MS, OVER_MS, ROUND_MS, answer, ask, begin, fight, leave, outside, strike, timeUp } from './duel.ts';
@@ -16,10 +17,10 @@ import { act, leadsWorld, net, onAct } from './role.ts';
 const TICK_MS = 200;
 const PUSH: Record<Blow, number> = { light: 7, finisher: 16, heavy: 24, spell: 9 };
 
-/** Whether something is up that a friendly battle, in which nobody is hurt, would be a shield from: a night's siege, the dragon, the giant. */
-const atWar = (s: Pick<GameState, 'siege' | 'bossActive' | 'giantFight'>) => !!(s.siege && !s.siege.broken) || s.bossActive || !!s.giantFight;
-/** Whether a battle may start now. */
-export const mayDuel = (s: Pick<GameState, 'duel' | 'siege' | 'bossActive' | 'giantFight'>) => !s.duel && !atWar(s);
+/** Whether something is up at `at` that a friendly battle, in which nobody is hurt, would be a shield from: a night's siege, the dragon, the giant. */
+const atWar = (s: Pick<GameState, 'siege' | 'bossActive' | 'giantFight'>, at: Flat) => !!(s.siege && !s.siege.broken) || s.bossActive && inDragonFight(at.x, at.z) || !!s.giantFight;
+/** Whether a battle may start now, asked for from `at`. */
+export const mayDuel = (s: Pick<GameState, 'duel' | 'siege' | 'bossActive' | 'giantFight'>, at: Flat) => !s.duel && !atWar(s, at);
 /** The friends near enough to be asked. */
 export const nearby = (by: Point & { id: number }, all: readonly Player[]) => all.filter((p) => p.id !== by.id && p.alive && !p.away && Math.hypot(p.x - by.x, p.z - by.z) <= ASK_M);
 
@@ -39,7 +40,7 @@ export function createDuelRun() {
   const offs = [
     onAct('duel.ask', (_, by) => {
       const from = by && all().find((p) => p.id === by.id);
-      if (from?.alive && mayDuel(store.getState())) write(ask(from, nearby(from, all())));
+      if (from?.alive && mayDuel(store.getState(), from)) write(ask(from, nearby(from, all())));
     }),
     onAct('duel.answer', (yes: unknown, by) => { if (by) write(answer(duel(), by.id, yes === true, all())); }),
     onAct('duel.quit', (_, by) => { if (by) write(leave(duel(), by.id)); }),
@@ -115,7 +116,7 @@ export function createDuelRun() {
       if (!d || !leadsWorld()) return;
       const s = store.getState();
       const here = all();
-      if (d.phase !== 'over' && atWar(s)) { write(null); return; }
+      if (d.phase !== 'over' && here.some((p) => d.in.includes(p.id) && atWar(s, p))) { write(null); return; }
       let next: Duel | null = d;
       for (const id of d.in) if (!here.find((p) => p.id === id)?.alive) next = leave(next, id);
       const age = now - since;

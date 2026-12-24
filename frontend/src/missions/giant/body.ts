@@ -7,7 +7,6 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { ARMS, BARNACLES, CRYSTALS, EYES, LEGS, footOf, shellPoint } from './plan.ts';
 import type { V3 } from '../../game/movingGround.ts';
 import { heldSky } from '../../render/heldLook.js';
-import type { makeSkyFrame } from '../../render/mood.js';
 import modelUrl from './model/giant.glb.gz?url';
 import chitinColor from './model/chitin.color.webp?url';
 import chitinNormal from './model/chitin.normal.webp?url';
@@ -20,13 +19,12 @@ import lightColor from './model/light.color.webp?url';
 import grainUrl from './model/grain.webp?url';
 import goldUrl from './model/gold.bin.gz?url';
 import { dataCopy, lendPicture, letGo } from '../../render/letGo.ts';
+import { turn as itsTurn } from '../../utils/turns.ts';
 import { makeGold, type Gold } from './gold.ts';
-import { smoothstep } from '../../utils/maths.ts';
 
 export type LimbName = `leg${0 | 1 | 2 | 3 | 4 | 5}_${'upper' | 'lower'}` | `arm${0 | 1}_${'upper' | 'fore' | 'claw' | 'thumb'}`;
-type SkyFrame = ReturnType<typeof makeSkyFrame>;
-type CrystalState = 'crusted' | 'bare' | 'broken';
-type BarnacleState = 'shut' | 'open' | 'vent';
+export type CrystalState = 'crusted' | 'bare' | 'broken';
+export type BarnacleState = 'shut' | 'open' | 'vent';
 export interface GiantBody {
   /** Put at the giant's frame (origin: middle of the shell at the rim's level, +z out of the face, y up). Holds everything. */
   root: THREE.Group;
@@ -45,9 +43,6 @@ export interface GiantBody {
   crown(open: number): void;
   /** The jaws' small doors: 0 shut, 1 apart. They chew while it fights, and gape when it roars. */
   mouth(open: number): void;
-  /** What wet shell and crystal mirror. Give it the sky's frame (render/mood.ts skyFrameRef.current) each frame: it repaints only
-   *  when the sky has changed. Without it they are lit, but dry. */
-  sky(frame: SkyFrame): void;
   /** Gold in its cracks, a quarter of the net for each crystal broken (gold.ts). */
   gold: Pick<Gold, 'run' | 'light'>;
   dispose(): void;
@@ -152,6 +147,7 @@ async function repainted(of: THREE.Texture, paint: (px: Uint8ClampedArray<ArrayB
   t.anisotropy = 8; t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true;
   return letGo(t, dataCopy([t.image], async () => [new Uint8Array((await read()).data.buffer)]));
 }
+const smooth = (a: number, b: number, x: number): number => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 /** The shell's picture in another coat: coral goes to the coat's own colours by how light it was, cream to its pale ones; what is
  *  neither (crystal, eye, weed) stays. Through a table of 15-bit colours, so four million texels take a moment. */
@@ -170,10 +166,10 @@ function recoat(source: THREE.Texture, coat: (typeof COATS)[number]): Promise<TH
     const r = ((i & 31) + 0.5) / 32, gr = ((i >> 5 & 31) + 0.5) / 32, b = ((i >> 10) + 0.5) / 32;
     const max = Math.max(r, gr, b), min = Math.min(r, gr, b), sat = (max - min) / Math.max(max, 1e-3), light = 0.34 * r + 0.56 * gr + 0.10 * b;
     const warm = r >= gr && gr >= b * 0.82 ? 1 : 0, green = gr > r * 0.99 && gr > b * 1.15 ? 1 : 0;
-    const red = warm * smoothstep(0.42, 0.62, sat), dull = warm * (1 - smoothstep(0.42, 0.62, sat));
-    along(coat.shell, smoothstep(0.02, 0.86, light) * 0.5 + light * 0.5, shell); along(coat.pale, light, pale);
+    const red = warm * smooth(0.42, 0.62, sat), dull = warm * (1 - smooth(0.42, 0.62, sat));
+    along(coat.shell, smooth(0.02, 0.86, light) * 0.5 + light * 0.5, shell); along(coat.pale, light, pale);
     if (coat.moss) along(coat.moss, light, moss);
-    const m = coat.moss ? green * smoothstep(0.2, 0.45, sat) : 0;
+    const m = coat.moss ? green * smooth(0.2, 0.45, sat) : 0;
     const f = (n: number, was: number) => was * (1 - red - dull - m) + shell[n]! * red + pale[n]! * dull + (m ? moss[n]! * m : 0);
     table[i] = Math.round(f(0, r) * 255) | Math.round(f(1, gr) * 255) << 8 | Math.round(f(2, b) * 255) << 16 | 0xff000000;
   }
@@ -186,7 +182,7 @@ function recoat(source: THREE.Texture, coat: (typeof COATS)[number]): Promise<TH
 /** Fire in the shell's cracks: where its occlusion is deep. */
 const embers = (orm: THREE.Texture) => repainted(orm, (p) => {
   for (let i = 0; i < p.length; i += 4) {
-    const k = smoothstep(0.80, 0.42, p[i]! / 255);
+    const k = smooth(0.80, 0.42, p[i]! / 255);
     p[i] = 255 * Math.min(1, k * 1.5); p[i + 1] = 255 * k * k * 0.42; p[i + 2] = 255 * k ** 4 * 0.10;
   }
 });
@@ -203,6 +199,9 @@ async function picture(url: string, colour: boolean): Promise<THREE.Texture> {
   if (colour) t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
+
+/** So many corners are set before the frame goes on: it is made anew at every return to its sea, and in one go that is a stall. */
+const CORNERS_A_TURN = 6000;
 
 export async function loadGiantBody(): Promise<GiantBody> {
   const [gltf, net, cc, cn, co, lc, ln, lo, fc, gc, grain] = await Promise.all([unzipped(modelUrl).then((b) => new GLTFLoader().parseAsync(b, '')), unzipped(goldUrl), picture(chitinColor, true), picture(chitinNormal, false), picture(chitinOrm, false),
@@ -268,17 +267,20 @@ export async function loadGiantBody(): Promise<GiantBody> {
   }
   for (const d of DRAWS) heaps[d].room(...need[d]);
   const lit = new Map<number, Array<[number, number]>>(); // what gives light, by bone: runs of vertices
+  let laid = 0;
   for (const p of puts) {
+    if (laid > CORNERS_A_TURN) { laid = 0; await itsTurn(); }
+    laid += p.g.getAttribute('position')!.count;
     const from = heaps[p.draw].verts;
     heaps[p.draw].add(p.g, p.m, p.bone, p.uv, p.tint);
     if (p.draw === 'light') lit.set(p.bone, [...lit.get(p.bone) ?? [], [from, heaps.light.verts]]);
   }
   for (const o of list) o.geometry.dispose();
+  await itsTurn();
 
-  const mirror = heldSky();
   const materials: Record<Draw, THREE.MeshStandardMaterial | THREE.MeshBasicMaterial> = {
     land: over(new THREE.MeshStandardMaterial({ map: lc, normalMap: ln, aoMap: lo, roughnessMap: lo, roughness: 1, metalness: 0, vertexColors: true }), GRAIN.land),
-    chitin: over(new THREE.MeshStandardMaterial({ map: cc, normalMap: cn, aoMap: co, roughnessMap: co, roughness: 1, metalness: 0, vertexColors: true }), GRAIN.chitin),
+    chitin: over(new THREE.MeshStandardMaterial({ map: cc, normalMap: cn, aoMap: co, roughnessMap: co, roughness: 1, metalness: 0, vertexColors: true, envMap: heldSky(), envMapIntensity: 0.55 }), GRAIN.chitin),
     leaf: new THREE.MeshStandardMaterial({ map: fc, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.9, metalness: 0, vertexColors: true }),
     // Light added over what it shines from: its tint is how bright it is, so one draw serves every eye and crystal.
     light: new THREE.MeshBasicMaterial({ map: gc, vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
@@ -293,6 +295,7 @@ export async function loadGiantBody(): Promise<GiantBody> {
   }
   const gold = await makeGold(net, skeleton, (n) => at.get(n)!);
   root.add(gold.mesh);
+  await itsTurn();
 
   // Every frame poses these, so each is found once, and what has not changed is left alone.
   const get = (name: string): THREE.Bone => bones[at.get(name)!]!;
@@ -370,12 +373,6 @@ export async function loadGiantBody(): Promise<GiantBody> {
         shell.needsUpdate = true;
       }, () => { if (tier === t) tier = -1; }); // asked again next frame
     },
-    sky(frame) {
-      // The one the hands and everything else that shines mirror: three filters each such picture in a hundred passes.
-      mirror.paint(frame);
-      const shell = materials.chitin as THREE.MeshStandardMaterial;
-      if (shell.envMap !== mirror.texture) { shell.envMap = mirror.texture; shell.envMapIntensity = 0.55; shell.needsUpdate = true; }
-    },
     crown(open) {
       if (open === crowned) return;
       crowned = open;
@@ -393,7 +390,7 @@ export async function loadGiantBody(): Promise<GiantBody> {
     },
     dispose() {
       tier = -1;
-      root.traverse((o) => { if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).geometry.dispose(); });
+      root.traverse((o) => { if ((o as THREE.Mesh).isMesh) { (o as THREE.Mesh).geometry.dispose(); (o as THREE.Mesh).dispose(); } });
       for (const m of Object.values(materials)) m.dispose();
       gold.dispose();
       for (const t of [cc, cn, co, lc, ln, lo, fc, gc, grain, ...coats]) t.dispose();

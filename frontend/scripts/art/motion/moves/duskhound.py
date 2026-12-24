@@ -2,7 +2,7 @@
 from _beast import alert, flat, keyed, reactions
 from cut import Cut
 
-BODY, PACK, WEAPON, BLADE = 'mob-duskhound', 'mob-duskhound', None, 0.18
+BODY, PACK, BLADE = 'mob-duskhound', 'mob-duskhound', 0.18
 CUTS = [
     Cut('idle', 'Dog_Idle', [(0, 540), (5200, 788)], loop=True, fps=20, also=alert(5200),
         lean=[(0, {}), (900, {'neck': (3, 9, 0), 'head': (2, 12, 4)}), (1700, {'neck': (4, 10, 0), 'head': (0, 14, 3)}), (2500, {'neck': (12, 0, 0), 'head': (6, -2, 0)}), (3300, {'neck': (14, -8, 0), 'head': (4, -12, -3)}), (4300, {'neck': (0, -4, 0), 'head': (-4, -4, 0)}), (5200, {})]),

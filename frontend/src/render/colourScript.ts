@@ -17,7 +17,8 @@
 // conversion every colour in the game takes). Intensities are BEFORE `exposure`; render/mood.js applies exposure to
 // the rig's intensities and the dome's colours (decision 6). A `sun` or `moon` colour at intensity 0 is never seen:
 // it only keeps the colour channel continuous through the keys where that body is down, so each one is the colour of
-// the neighbouring key where the body is up.
+// the neighbouring key where the body is up. The sun still has a strength at twilight, where it is as little seen
+// (render/keyLight.ts takes the moon by then): so its last minutes over the ground are as strong as the hour before, and redder.
 //
 // THE VALUES ARE A LIGHT BALANCE, judged on the drawn frame (render/toneCurve.ts shows a dark colour as it was lit). The
 // sun is about three times the sky's fill and warm (the finish deepens the shade from there), the fill is the sky's blue, and what comes from below is the land's own
@@ -70,7 +71,7 @@ const AUTHORED = {
     stars: 1, motes: 1, exposure: 1.7,
   },
   preDawn: {
-    sun: { color: '#FFB870', intensity: 0 },
+    sun: { color: '#FFA45C', intensity: 3.6 },
     moon: { color: '#BCC8FF', intensity: 0.86 },
     ambient: { color: '#6A88C0', intensity: 0.24 },
     hemi: { sky: '#7CA6FF', ground: '#5E7C98', intensity: 1.55 },
@@ -81,10 +82,10 @@ const AUTHORED = {
     stars: 0.14, motes: 0.3, exposure: 1.4,
   },
   sunrise: {
-    sun: { color: '#FFB478', intensity: 3.5 },
+    sun: { color: '#FFB26A', intensity: 6 },
     moon: { color: '#B4C4FF', intensity: 0 },
     ambient: { color: '#E8BCA0', intensity: 0.3 },
-    hemi: { sky: '#C9C4E6', ground: '#BC9078', intensity: 1.5 },
+    hemi: { sky: '#B4BCE8', ground: '#BC9078', intensity: 1.35 },
     fog: { color: '#E8C2A8', density: 0.0006 },
     sky: { top: '#3A5CA8', mid: '#9AA8D0', horizon: '#FFB8A0' },
     glow: { color: '#FFC08A', strength: 0.55 },
@@ -103,10 +104,10 @@ const AUTHORED = {
     stars: 0, motes: 0, exposure: 1.0,
   },
   sunset: {
-    sun: { color: '#FFAA62', intensity: 3.7 },
+    sun: { color: '#FF9C4A', intensity: 6.4 },
     moon: { color: '#B4C4FF', intensity: 0 },
     ambient: { color: '#E8BC90', intensity: 0.34 },
-    hemi: { sky: '#CDC2E0', ground: '#C08E64', intensity: 1.55 },
+    hemi: { sky: '#B0B4E6', ground: '#C08E64', intensity: 1.35 },
     fog: { color: '#E8C6A0', density: 0.0006 },
     sky: { top: '#3A5CA8', mid: '#8FA8D0', horizon: '#FFC27A' },
     glow: { color: '#FFB060', strength: 0.60 },
@@ -114,7 +115,7 @@ const AUTHORED = {
     stars: 0, motes: 0, exposure: 1.0,
   },
   dusk: {
-    sun: { color: '#FFAA62', intensity: 0 },
+    sun: { color: '#FF8A40', intensity: 3.6 },
     moon: { color: '#C6CCFF', intensity: 0.86 },
     ambient: { color: '#6A84C4', intensity: 0.24 },
     hemi: { sky: '#7CA2FF', ground: '#5E789C', intensity: 1.7 },

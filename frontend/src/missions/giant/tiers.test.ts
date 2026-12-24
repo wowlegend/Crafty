@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { boltAt, stormLen } from './moves.ts';
 import { REST_NIGHTS, TRICKS, giantAwakens, giantTier } from './tiers.ts';
 import { NAME_TO_ID } from '../../data/items.js';
 
@@ -43,4 +44,12 @@ describe('the giant\'s rematches', () => {
     expect(giantAwakens({ beaten: 3, nightCount: 4 }), 'a record with no night').toBe(true);
     expect(giantAwakens({ beaten: 3, lastNight: 40, nightCount: 4 }), 'a night still to come').toBe(true);
   });
+});
+
+it('a storm of bolts lights the sands up less than three times in any second, at every size', () => {
+  for (let n = 7; n <= 12; n++) {
+    const at = [...new Set(Array.from({ length: n }, (_, i) => boltAt(i)))];
+    for (const t of at) expect(at.filter((o) => o >= t && o < t + 1).length).toBeLessThanOrEqual(3);
+    expect(Math.max(...at)).toBeLessThan(stormLen(n) - 0.5);
+  }
 });

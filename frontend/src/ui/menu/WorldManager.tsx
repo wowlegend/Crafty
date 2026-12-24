@@ -17,6 +17,8 @@ import { Button, Icon } from '../primitives/index.ts';
 import { BringWorlds, TakeWorld } from '../worlds/Carry.tsx';
 import { KeepHero } from '../worlds/KeepHero.tsx';
 import type { Landed } from '../../game/worldCode.ts';
+import { keepStorage } from '../../game/keepStorage.ts';
+import { byDock, onlyCopiesKeep, safariForgets } from '../keepWorlds.ts';
 
 /** The worlds this browser keeps, the one in play first and then the latest played, each with what its save holds of the
  *  player. `named` is the player's own name for it, '' for none; `visited` is when friends came into the one that can be put
@@ -53,7 +55,7 @@ function NameLine({ value = '', placeholder, done, onDone, onCancel, testId }: {
 }
 
 /** Every world of the player's, and the way to another. `onPlay` goes into the one this tab already holds. */
-export const WorldManager = ({ onClose, onBack, onPlay }: { onClose: () => void; onBack?: () => void; onPlay?: () => void }) => {
+export const WorldManager = ({ onClose, onBack, onPlay, onOpenHomeScreen }: { onClose: () => void; onBack?: () => void; onPlay?: () => void; onOpenHomeScreen?: () => void }) => {
   const t = useT();
   const locale = useGameStore((s) => s.locale) || 'en';
   const playingId = useGameStore((s) => s._sessionWorldId);
@@ -69,6 +71,7 @@ export const WorldManager = ({ onClose, onBack, onPlay }: { onClose: () => void;
     // newer save from another tab.
     const s = useGameStore.getState();
     const saved = s.saveActiveWorld(savePosition(s));
+    if (saved) keepStorage(true);
     refresh();
     say(saved, saved ? 'worlds.saved' : useGameStore.getState().slotConflict ? 'save.otherTab' : 'worlds.saveFailed');
   };
@@ -188,6 +191,13 @@ export const WorldManager = ({ onClose, onBack, onPlay }: { onClose: () => void;
           ? <div className="cut lit-row world"><BringWorlds say={say} onLanded={landed} onDone={() => setOpen(null)} /></div>
           : <button type="button" className="cut lit-row world world-new" data-testid="world-bring" onClick={() => setOpen('bring')}><Icon name="to-home" size={26} className="text-accent" />{t('worlds.bring')}</button>}
         <KeepHero say={say} onCame={heroCame} />
+        {onOpenHomeScreen && worlds.length > 0 && safariForgets() && (
+          <div className="cut lit-row world" data-testid="worlds-safari">
+            <Icon name="to-home" size={30} className="text-accent" />
+            <div className="world-ask"><p>{t(byDock() ? 'home.forgets.dock' : 'home.forgets')}</p><Button variant="secondary" onClick={onOpenHomeScreen} data-testid="worlds-safari-how">{t('home.how')}</Button></div>
+          </div>
+        )}
+        {worlds.length > 0 && onlyCopiesKeep() && <div className="cut lit-row world" data-testid="worlds-safari"><Icon name="share" size={30} className="text-accent" /><div className="world-ask"><p>{t('home.forgets.copy')}</p></div></div>}
         {worlds.map((w) => (
           <div key={w.id} className="cut lit-row world" aria-current={w.playing || undefined} data-testid={`world-${w.id}`}>
             {doing(w) === 'rename' ? <NameLine value={w.named} placeholder={t('worlds.namePlaceholder')} done={t('worlds.save')} testId="world-rename-field" onDone={(name) => rename(w, name)} onCancel={() => setOpen(null)} />

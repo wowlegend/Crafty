@@ -1,7 +1,15 @@
-// groupPlacement.ts: the world's mobs arrive in groups. The ambient refill and the boot ring hand an anchor to `place`, which draws a group
-// (encounters.ts) and stands it round the anchor, leader first, through the spawn door (systems/spawnMob.ts). A group too big for what is
-// left of this tick's budget waits whole for the next; one too big for the cap is cut to fit, leader kept. In a lit light's ward only
-// passive rows are drawn, since the door would refuse every hostile there.
+// groupPlacement.js — the world's mobs arrive in groups (W3-A N2/N3, encounters-siege plan Move B).
+//
+// The ambient refill and the boot ring hand an anchor to `place`, which draws a group from the encounter table
+// (night/encounters.js) and stands its members within SPREAD_M of the anchor, leader first, through the spawn door
+// (systems/spawnMob.js), which still holds the budget, the cap and the ward. A group too big for what is left of this
+// tick's budget waits whole for the next tick rather than arriving in pieces; one too big for the free slots under the
+// cap is cut to fit, leader kept. An anchor inside a lit light's ward draws from the passive rows only, since the door
+// would refuse every hostile there. The creature roster's own pick comes first, by the lands of the column. Members
+// wear their zone tier's health and damage, and an elite its affix.
+import { dress, rollAffix, rollTrait } from '../game/traits.ts';
+import { metBy } from './might.ts';
+import { players } from '../net/players.ts';
 import type { Mob } from '../ecs/entity.ts';
 import type { Rng } from '../game/simRandom.ts';
 import type { GameState, GroupOptions } from '../store/gameState.ts';
@@ -21,14 +29,18 @@ export function fitToCap<M>(members: M[], free: number): M[] {
 
 /** The door a mob enters the world by (systems/spawnMob.ts). */
 export type Spawn = NonNullable<GameState['spawnMob']>;
-interface PlacerDeps {
+export interface PlacerDeps {
   getState: () => GameState;
   spawn: Spawn;
   mobs: () => Iterable<Mob>;
   rng?: Rng;
+  /** What decides who is out of the common (game/traits.ts): nobody, unless it is given. */
+  dice?: Rng;
+  /** The lights that keep monsters off. */
+  lights?: typeof litLights;
 }
 
-export function makeGroupPlacer({ getState, spawn, mobs, rng = Math.random }: PlacerDeps) {
+export function makeGroupPlacer({ getState, spawn, mobs, rng = Math.random, dice = () => 1, lights = litLights }: PlacerDeps) {
   let pending: Group | null = null;
   let serial = 0;
 
@@ -52,26 +64,31 @@ export function makeGroupPlacer({ getState, spawn, mobs, rng = Math.random }: Pl
     for (let k = 0; k < TRIES; k++) {
       let added = null as Mob | null;
       const at = first && k === 0 ? [ax, az] : [ax + (rng() * 2 - 1) * SPREAD_M, az + (rng() * 2 - 1) * SPREAD_M];
+      const s = getState(), affix = member.elite || !first ? null : rollAffix(member.type, s.level, dice(), dice()), elite = affix ? 'marked' as const : member.elite;
       const id = spawn(at[0], at[1], member.type, null, {
-        source, group, tag: member.elite ? { elite: member.elite } : undefined, onAdd: (m) => { added = m; },
+        source, group, tag: elite ? { elite } : undefined, onAdd: (m) => { added = m; },
       });
       if (id == null || !added) continue;
-      const stats = scaledStats(member.type, tier, member.elite);
-      added.health = stats.health;
-      added.maxHealth = stats.health;
-      added.damage = stats.damage;
+      const stats = scaledStats(member.type, tier, elite), by = metBy(s, players());
+      added.health = added.maxHealth = Math.round(stats.health * by.tough);
+      added.damage = Math.round(stats.damage * by.fierce);
+      // From the second day on a few of them have an answer of their own.
+      dress(added, affix ? null : rollTrait(member.type, s.nightCount ?? 0, dice(), dice()), affix);
       return added;
     }
     return null;
   };
 
-  /** Place a group at (x, z): at most `tickLeft` members and never more than `capFree`. Returns how many stood, or null when none did (no
-   *  ground for the leader, or the group waits for the next tick). */
+  /**
+   * Place a group at the anchor (x, z) for `source` ('ambient' or 'boot'): at most `tickLeft` members, never more than
+   * `capFree`. Returns how many stood, or null when none did (the anchor's ground refused the leader, or the group waits
+   * for the next tick).
+   */
   function place(x: number, z: number, { source, tickLeft = Infinity, capFree = Infinity }: GroupOptions): number | null {
-    // The creature roster's own pick comes first, alone.
+    // The creature roster keeps its own pick, by the lands of the column, ahead of the table: alone, as before.
     if (!pending && tickLeft >= 1 && capFree >= 1
       && spawn(x, z, null, null, { source, group: 'creature', creatureOnly: true }) != null) return 1;
-    const warded = isWarded(x, z, litLights(getState()));
+    const warded = isWarded(x, z, lights(getState()));
     // A waiting group stands at the next anchor outside a ward; inside one, the anchor draws its own passives.
     const group = pending && !warded ? pending : draw(x, z, warded);
     if (!group) return null;

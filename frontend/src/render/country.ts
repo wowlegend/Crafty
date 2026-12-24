@@ -1,6 +1,7 @@
 // country.ts — the open country as one thing that can be left out of the picture: its land far off, its sky and sea, its grass,
 // woods and landmarks. In a room without a view all of it was still drawn, behind the walls, and it is most of a frame.
 import type { Object3D, Scene } from 'three';
+import { seesNoWayOut } from '../world/caves/eyeLight.ts';
 import { markShadowWorldChanged } from './shadowSchedule.ts';
 
 /** What it is made of, by the names the game gives its parts. The land near by stays: rooms are dug in it. */
@@ -27,3 +28,5 @@ export function leaveCountryOut(scene: Scene, out: boolean, inside: Object3D | n
   }
   left = out;
 }
+/** Whether no sky is seen from here, nor what the sun does under it: in a room without a view, or deep in a cave. */
+export const noSky = () => left || seesNoWayOut();

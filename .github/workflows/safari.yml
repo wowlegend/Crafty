@@ -11,7 +11,7 @@ name: safari
 # of a branch named below (`[icon]` there: the home screen icon alone).
 on:
   push:
-    branches: ['claude/project-thread-agtodd', 'claude/iphone-findings-dpyz9c']
+    branches: ['cloud/**', 'mac/**', 'claude/**']
   workflow_dispatch:
     inputs:
       query: { description: 'what the address asks for: `speed` runs the game''s own speed test in each instead', default: '' }

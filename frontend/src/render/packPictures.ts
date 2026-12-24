@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { letGo, parkedCopy } from './letGo.ts';
+import { mayGoSmall } from './nearPictures.ts';
 import { packer } from './packer.ts';
 import { onGraphicsBack } from './graphicsBack.ts';
 import { turn, type Rank } from '../utils/turns.ts';
@@ -13,22 +14,26 @@ const SLOTS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emi
 const A_FRAME = 2 ** 20; // texels handed over in one: more, and the page waits until the card's process has taken them in
 type Kit = { device: GPUDevice; format: THREE.CompressedPixelFormat; halve: GPUComputePipeline; pack: GPUComputePipeline };
 type Picture = { width: number; height: number; colour: boolean; /** Puts it, plain, where the chip can read it. */ lay(on: GPUTexture, device: GPUDevice, rank?: Rank): void | Promise<void>; /** How many steps `lay` puts there itself; the chip makes the others. */ laid?: number; steps?: number };
-const ofImage = (image: ImageBitmap, colour: boolean): Picture => ({ width: image.width, height: image.height, colour, lay: async (texture, { queue }, rank) => {
+/** `flipY` as a texture has it: its first row lies at the foot. A model's never are. */
+const ofImage = (image: ImageBitmap, colour: boolean, flipY = false): Picture => ({ width: image.width, height: image.height, colour, lay: async (texture, { queue }, rank) => {
   const { width, height } = image, wide = Math.max(4, Math.floor(A_FRAME / height)); // a panorama goes a piece a frame
   for (let x = 0; x < width; x += wide) {
     if (x) await turn(rank); // behind all the ground's pictures, the dragon's twelve pieces took ten seconds, and every body after it waited
-    queue.copyExternalImageToTexture({ source: image, origin: [x, 0] }, { texture, origin: [x, 0] }, [Math.min(wide, width - x), height]);
+    queue.copyExternalImageToTexture({ source: image, origin: [x, 0], flipY }, { texture, origin: [x, 0] }, [Math.min(wide, width - x), height]);
   }
 } });
 type Packed = { mips: { data: Uint8Array<ArrayBuffer>; width: number; height: number }[] };
 
+/** The card that draws. While there is none the next is waited for; `gone` is one known to be lost, whether three has heard of it or not. */
+async function theCard(gone?: GPUDevice): Promise<GPUDevice | undefined> {
+  if (!globalThis.navigator?.gpu) return undefined;
+  const gl = await packer as unknown as { _isDeviceLost?: boolean; backend?: { device?: GPUDevice } };
+  if (gl._isDeviceLost || (gone && gl.backend?.device === gone)) await new Promise<void>((back) => { const heard = onGraphicsBack(() => { heard(); back(); }); }); // kept plain meanwhile, they would lie four times as large on the next
+  return gl.backend?.device;
+}
 let kit: Promise<Kit | null> | null = null, madeFor: GPUDevice | null = null;
 /** What packs, or null where nothing does: a picture then stays plain. */
-async function theKit(): Promise<Kit | null> {
-  if (!globalThis.navigator?.gpu) return null;
-  const gl = await packer as unknown as { _isDeviceLost?: boolean; backend?: { device?: GPUDevice } };
-  if (gl._isDeviceLost) await new Promise<void>((back) => { const heard = onGraphicsBack(() => { heard(); back(); }); }); // kept plain meanwhile, they would lie four times as large on the next
-  const { device } = gl.backend ?? {};
+async function theKit(device: GPUDevice | undefined): Promise<Kit | null> {
   if (!device) return null;
   if (madeFor !== device) { // a card that was lost and came back is another device
     madeFor = device;
@@ -41,6 +46,20 @@ async function theKit(): Promise<Kit | null> {
     })();
   }
   return kit;
+}
+
+/** A browser may say that the card is lost a moment after the work on it has failed. */
+const HEARD_MS = 500;
+/** What `work` makes with the kit, or null where nothing packs. What a card had in its hands goes with it when it is lost, and is begun again on the next. */
+async function onTheCard<T>(work: (use: Kit) => Promise<T>, gone?: GPUDevice): Promise<T | null> {
+  const device = await theCard(gone);
+  try {
+    const use = await theKit(device);
+    return use && await work(use);
+  } catch (error) {
+    if (!await Promise.race([device!.lost, new Promise<null>((late) => { setTimeout(late, HEARD_MS, null); })])) throw error;
+    return onTheCard(work, device);
+  }
 }
 
 const BLOCK = 16; // bytes for 4 by 4 texels
@@ -101,14 +120,12 @@ async function pack({ device, halve, pack: squeeze }: Kit, pictures: Picture[], 
 
 let last: Promise<unknown> = Promise.resolve();
 /** `gltf` with its pictures packed, or as it was where the device can't. The pictures of one model at a time, so that a village's worth of them never lies
- *  plain at once (one that comes `first` waits for no other); the next goes on while the card still packs the last. */
+ *  plain at once (a player's own waits for no other); the next goes on while the card still packs the last. */
 export function packPictures(gltf: GLTF, rank: Rank = 'body'): Promise<GLTF> {
   let handed = () => {};
-  const before = rank === 'first' ? Promise.resolve() : last;
-  if (rank !== 'first') last = new Promise<void>((go) => { handed = go; });
-  return before.then(async () => {
-    const use = await theKit();
-    if (!use) return;
+  const waits = rank === 'body', before = waits ? last : Promise.resolve();
+  if (waits) last = new Promise<void>((go) => { handed = go; });
+  return before.then(() => onTheCard(async (use) => {
     const mats = new Set<THREE.MeshStandardMaterial>();
     gltf.scene.traverse((o) => { if (o.isMesh) for (const m of [(o as THREE.Mesh).material].flat()) mats.add(m as THREE.MeshStandardMaterial); });
     const pictures = new Map<THREE.Texture['source'], Picture>(), images = new Set<ImageBitmap>();
@@ -127,20 +144,22 @@ export function packPictures(gltf: GLTF, rank: Rank = 'body'): Promise<GLTF> {
       if (!p) {
         worn.set(t, p = new THREE.CompressedTexture(mips, mips[0]!.width, mips[0]!.height, use.format));
         Object.assign(p, { name: t.name, colorSpace: t.colorSpace, wrapS: t.wrapS, wrapT: t.wrapT, magFilter: t.magFilter, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: t.anisotropy, channel: t.channel, needsUpdate: true });
-        letGo(p, parkedCopy(mips));
+        const copy = parkedCopy(mips);
+        letGo(p, copy);
+        mayGoSmall(gltf, p, copy);
       }
       m[slot] = p;
     }
     for (const image of images) image.close?.();
-  }).catch((error) => { console.error('A model keeps its pictures plain:', error); }).then(() => { handed(); return gltf; });
+  })).catch((error) => { console.error('A model keeps its pictures plain:', error); }).then(() => { handed(); return gltf; });
 }
 
 /** One size of an array: every picture's bytes, one after another. */
 export interface Level { data: Uint8Array<ArrayBuffer>; width: number; height: number }
 /** `levels` of an array of `depth` pictures, packed a picture at a time, and what as; null where the device can't. Given one level, the chip makes the smaller. */
-export async function packLevels(levels: readonly Level[], depth: number, colour: boolean): Promise<{ levels: Level[]; format: THREE.CompressedPixelFormat } | null> {
-  const use = await theKit(), { width, height } = levels[0]!;
-  if (!use || width % 4 || height % 4) return null;
+export const packLevels = (levels: readonly Level[], depth: number, colour: boolean) => onTheCard(async (use): Promise<{ levels: Level[]; format: THREE.CompressedPixelFormat } | null> => {
+  const { width, height } = levels[0]!;
+  if (width % 4 || height % 4) return null;
   const all = Array.from({ length: depth }, (_, i): Picture => ({
     width, height, colour, laid: levels.length, steps: levels.length > 1 ? levels.length : undefined,
     lay: (texture, { queue }) => levels.forEach((l, mipLevel) => {
@@ -154,11 +173,11 @@ export async function packLevels(levels: readonly Level[], depth: number, colour
     layers.forEach(({ mips }, i) => data.set(mips[m]!.data, i * step.data.length));
     return { width: step.width, height: step.height, data };
   }) };
-}
+});
 
-/** A picture the card itself has drawn, every step of it, packed; null where the device can't. */
+/** A picture the card itself has drawn, every step of it, packed; null where the device can't. Lost with its card, it is drawn anew by whoever drew it. */
 export async function packDrawn(gl: object, drawn: THREE.Texture): Promise<THREE.Texture | null> {
-  const use = await theKit(), { width, height } = drawn.image as { width: number; height: number };
+  const use = await theKit(await theCard()), { width, height } = drawn.image as { width: number; height: number };
   if (!use || width % 4 || height % 4) return null;
   const from = (gl as { backend: { get(t: THREE.Texture): { texture: GPUTexture } } }).backend.get(drawn).texture;
   const lay: Picture['lay'] = (texture, device) => {
@@ -174,9 +193,11 @@ export async function packDrawn(gl: object, drawn: THREE.Texture): Promise<THREE
 /** One picture as it came, packed with every smaller step of it, or as it was where the device can't. `colour` as for an array. */
 export async function packPhoto(t: THREE.Texture<ImageBitmap>, colour = t.colorSpace === THREE.SRGBColorSpace): Promise<THREE.Texture> {
   try {
-    const use = await theKit(), { image } = t;
-    if (!use || image.width % 4 || image.height % 4) return t;
-    const { mips } = (await pack(use, [ofImage(image, colour)]))[0]!, p = new THREE.CompressedTexture(mips, image.width, image.height, use.format);
+    const { image } = t;
+    if (image.width % 4 || image.height % 4) return t;
+    const packed = await onTheCard(async (use) => ({ mips: (await pack(use, [ofImage(image, colour, t.flipY)]))[0]!.mips, format: use.format }));
+    if (!packed) return t;
+    const { mips, format } = packed, p = new THREE.CompressedTexture(mips, image.width, image.height, format);
     Object.assign(p, { name: t.name, colorSpace: t.colorSpace, wrapS: t.wrapS, wrapT: t.wrapT, magFilter: t.magFilter, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: t.anisotropy, needsUpdate: true });
     image.close();
     return letGo(p, parkedCopy(mips));

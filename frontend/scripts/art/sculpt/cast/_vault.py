@@ -14,8 +14,8 @@ from build import Character
 from rig import Pose, Rig, bake, back, ease, ease_in, ease_out, keys, wave
 from sdf import Prim, Shell, V, ball, both, box, cone, bezier, curve, ell, plane, rot, torus, without
 
-WOOD, WOOD2, BRASS, BRASS2 = '#B4602C', '#D98B45', '#FFAC2E', '#FFCB6B'
-STEEL, STEEL2, GOLD = '#86A3DE', '#B4C9F2', '#FFB931'
+WOOD, WOOD2, BRASS, BRASS2 = '#B4602C', '#D98B45', '#B98A3E', '#D9B26A'
+STEEL, STEEL2, GOLD = '#86A3DE', '#B4C9F2', '#B98A3E'
 PLUM, PLUM2, TONGUE, TONGUE2, IVORY = '#5B2F86', '#7A46AE', '#FF7D9F', '#E8557F', '#FFF4DC'
 IRIS, IRIS2, PUPIL, RIM = '#FFE056', '#F28A26', '#26102A', '#3A1B3E'
 DUSK = '#3C1A8E'      # the light inside, where it is far
@@ -41,9 +41,9 @@ SMALL = NS(who='coffret', w=.315, h=.330, d=.235, low=.120, dome=.215, open=36, 
            size=.55, vox=.0068, walk=(1.05, .44), run=(3.1, .36), tongue=(.125, .135, .043), fang=0, scale=1.08)
 MID = NS(who='lockjaw', w=.430, h=.400, d=.310, low=.400, dome=.270, open=46, wall=.052, band=.044, at=.265, eye=(.175, .135, .080, .130), lids=40, wide=26, skin='#A9502B', skin2='#D07C3C', trim=BRASS, trim2=BRASS2,
          size=.85, vox=.0088, walk=(1.25, .62), run=(3.8, .42), tongue=(.170, .310, .066), fang=1, scale=1.0)
-BIG = NS(who='vaultmaw', w=.700, h=.640, d=.500, low=.600, dome=.430, open=46, wall=.085, band=.070, at=.440, eye=(.275, .215, .130, .205), lids=42, wide=24, skin=STEEL, skin2=STEEL2, trim=GOLD, trim2='#FFD07A',
+BIG = NS(who='vaultmaw', w=.700, h=.640, d=.500, low=.600, dome=.430, open=46, wall=.085, band=.070, at=.440, eye=(.275, .215, .130, .205), lids=42, wide=24, skin=STEEL, skin2=STEEL2, trim=GOLD, trim2='#D9B26A',
          size=1.35, vox=.0140, walk=(1.4, .95), run=(4.0, .56), tongue=(.330, .400, .100), fang=2, scale=1.0)
-MATTER.update({MID.skin: 'plank', MID.skin2: 'plank', '#FFD07A': 'gilt'})
+MATTER.update({MID.skin: 'plank', MID.skin2: 'plank', '#D9B26A': 'gilt'})
 
 
 def turned(prim, pivot, R):
@@ -451,7 +451,6 @@ def wheel(r, sh, gem, L):
 def lively(r, L, legs, stage, floor):
     h, d, big = L.low + L.h, L.d, stage == 3
     OPEN = L.open
-    turns = [0.0]
 
     def stand(x=0, y=0, z=0, rx=0, ry=0, rz=0, lid=0.0, look=(0, 0), lids=0.0, feet=None, lick=0.0, dial=0.0, box_=(0, 0, 0), brow=0.0):
         """lid: how far from ajar, in degrees: OPEN shuts it, less than 0 opens it wider. look: the eyes, (left, down)."""

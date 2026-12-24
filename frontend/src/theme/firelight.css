@@ -122,7 +122,8 @@ button.lit-row:hover, button.lit-row:focus-visible, .lit-row[aria-pressed='true'
 
 /* The fire: three tongues of cut flame and the cubes that leave it (ui/title/Flame.jsx) */
 .flame:not(.absolute) { position: relative; }
-.flame-tongue { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; transform-origin: 50% 100%; will-change: transform; animation: flame 1.1s ease-in-out infinite alternate; }
+.flame-tongue { position: absolute; inset: 0; transform-origin: 50% 100%; will-change: transform; animation: flame 1.1s ease-in-out infinite alternate; }
+.flame-tongue > svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .flame-tongue:nth-child(2) { transform-origin: 48.75% 100%; animation-duration: 0.83s; animation-delay: -0.4s; }
 .flame-tongue:nth-child(3) { transform-origin: 48.75% 100%; animation-duration: 0.61s; animation-delay: -0.2s; }
 @keyframes flame {

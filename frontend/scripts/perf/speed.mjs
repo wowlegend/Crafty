@@ -12,7 +12,7 @@
 //
 //   node scripts/perf/speed.mjs [--accept] [--self]                    in the workflow. --self: this build against itself, the noise
 //   node scripts/perf/speed.mjs --find <good>..<slow> --tiers med --scenes walk    which landing between the two made that scene slower;
-//        on the Mac: push a commit to a claude/ branch that touches this folder and says [find <good>..<slow> walk med]
+//        on the Mac: push a commit to a branch (cloud/, mac/) that touches this folder and says [find <good>..<slow> walk med]
 //   node scripts/perf/speed.mjs --was <build> --now <build>            two builds that are already there; tells nobody
 //        [--tiers high,med] [--scenes walk,night] [--pairs 4] [--seconds 2.5] [--size 1280x800] [--no-card] [--large 2560x1600,3840x2400] [--allow-software] [--chromium <path>]
 //   On a machine with no card, --undrawn: nothing is sent to be drawn, and the page's own work is what is compared.
@@ -23,6 +23,7 @@ import { existsSync, symlinkSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import os from 'node:os';
 import { git, setStatus, sh, tryGit, sleep } from '../ci/_gh.mjs';
+import { today } from '../dev/names.mjs';
 import { CouldNotMeasure, cardOf, census, clocks, delay, launch, openPlay, serveBuild, watch } from './_page.mjs';
 import { SCENES } from './_scenes.mjs';
 import { drawnFrames, summarizeFrames } from './_playPerf.mjs';
@@ -293,14 +294,15 @@ async function main() {
   try {
     const ref = onMain ? 'refs/speed/last' : 'refs/speed/try';
     const { at, state } = lastRun(ref);
+    const last = today(state?.good), seen = today(state?.head);
     const known = (sha) => sha && tryGit('merge-base', '--is-ancestor', sha, head) !== null;
-    const good = has('--self') ? head : onMain ? git('rev-parse', known(state?.good) ? state.good : 'HEAD^1') : git('merge-base', 'origin/main', head);
+    const good = has('--self') ? head : onMain ? git('rev-parse', known(last) ? last : 'HEAD^1') : git('merge-base', 'origin/main', head);
     log(`${head.slice(0, 10)} against ${good.slice(0, 10)}`);
     const now = buildOf(head), was = buildOf(good);
     await delay(15_000); // the builds' own load
     const r = await timeAll(was, now);
     const { old, fresh } = sortFindings(r.found, onMain ? state?.slow : []);
-    for (const f of fresh) Object.assign(f, { by: onMain ? await blame(f, good, head, known(state?.head) ? state.head : null) : [has('--self') ? 'nothing, the two are one build' : 'this branch'], since: head });
+    for (const f of fresh) Object.assign(f, { by: onMain ? await blame(f, good, head, known(seen) ? seen : null) : [has('--self') ? 'nothing, the two are one build' : 'this branch'], since: head });
     const slow = [...old, ...fresh].map(({ grew: _, ...f }) => f), held = onMain ? state?.held ?? 0 : 0, v = verdict({ slow, crept: r.crept, missing: r.missing, threw: r.threw, held });
     console.log(`\n${table(r.all)}`);
     for (const f of slow) log(`SLOWER ${words(f)}: ${f.by.join(' or ')}${f.since === head ? '' : `, told at ${f.since.slice(0, 10)}`}`);

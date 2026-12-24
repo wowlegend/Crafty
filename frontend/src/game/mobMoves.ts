@@ -49,7 +49,8 @@ export interface Kind {
   hold: number;
   /** How fast it goes round the player while it waits, radians a second. */
   sway: number;
-  /** Times its own speed: from afar, and near. The near one is also what the player's combat stance is measured by. */
+  /** Times its own speed: from afar, and near. The player's pace in a fight is measured by the near one (combatStance.ts):
+   *  their own speed times it, 3 m/s at the least or they are outwalked, 6 at the most or the player is outpaced. */
   run: number;
   near: number;
   moves: Readonly<Record<string, Move>>;
@@ -110,7 +111,7 @@ export const KINDS: Readonly<Record<string, Kind>> = {
 
   // Little ones, and many: quick bites from every side at once.
   skitterling: {
-    pool: 'swarm', hold: 2.9, sway: 1.1, run: 2.6, near: 1.7,
+    pool: 'swarm', hold: 2.9, sway: 1.1, run: 2.6, near: 1.55,
     moves: {
       nip: { how: 'dash', from: 1.4, to: 3.6, reach: 0.85, speed: 11, past: 0.9, lift: 0.5, windup: 320, rest: 280, cool: 800, lead: 0.3, weight: 2 },
       bite: { how: 'swing', from: 0, to: 1.6, reach: 2, windup: 280, rest: 240, cool: 700 },
@@ -119,7 +120,7 @@ export const KINDS: Readonly<Record<string, Kind>> = {
 
   // Round and round, then straight through, and its fellow from the other side a moment after.
   duskhound: {
-    pool: 'melee', hold: 7, sway: 1.15, run: 3.3, near: 1.9,
+    pool: 'melee', hold: 7, sway: 1.15, run: 3.3, near: 1.85,
     moves: {
       rush: { how: 'dash', from: 3.6, to: 9.5, reach: 1.15, speed: 19, past: 5, windup: 430, rest: 260, cool: 1100, lead: 0.45, weight: 3 },
       bite: { how: 'swing', from: 0, to: 2.1, reach: 2.5, windup: 330, rest: 300, cool: 700 },
@@ -128,7 +129,7 @@ export const KINDS: Readonly<Record<string, Kind>> = {
 
   // Slow, and the ground belongs to it: a slam to leave or jump, a charge to step out of.
   moss_brute: {
-    pool: 'melee', hold: 3.8, sway: 0.15, run: 3.2, near: 1.7,
+    pool: 'melee', hold: 3.8, sway: 0.15, run: 3.2, near: 2.5,
     moves: {
       slam: { how: 'slam', from: 0, to: 4.2, reach: 4.6, windup: 980, rest: 950, cool: 700, again: 2600, hurt: 1.1, weight: 2 },
       back: { how: 'swing', from: 0, to: 3, reach: 3.4, windup: 680, rest: 500, cool: 700, hurt: 0.8 },
@@ -153,6 +154,9 @@ export const KINDS: Readonly<Record<string, Kind>> = {
 const PLAIN: Kind = { ...HUSK, moves: { swing: { how: 'swing', from: 0, to: 2.2, reach: 2.5, windup: 460, rest: 400, cool: 900 } } };
 
 export const kindOf = (type: string): Kind => KINDS[type] ?? PLAIN;
+
+/** Whether the move it has begun only takes it away: a tell of nothing to come. */
+export const hops = (m: { type?: string; act?: string }) => kindOf(m.type ?? '').moves[m.act ?? '']?.how === 'hop';
 
 /** As far off as every blow of its arms still begins from, and no nearer than two bodies need to be told apart. */
 export const armsLength = (kind: Kind) => Math.min(1.7, ...Object.values(kind.moves).filter((m) => m.how === 'swing').map((m) => m.to - 0.15));

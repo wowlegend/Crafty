@@ -14,6 +14,9 @@ export type Beat = (typeof BEATS)[number];
  *  of yet; `free` the story is told. */
 export type Goal = 'fight' | Beat | 'home' | 'ring' | Step | 'free';
 
+/** Whether the world the player is in tells the story: strangers' worlds do not (net/role.ts setNetRole says so), and their own waits at home. */
+export const story = { told: true };
+
 export type Traveller = Partial<Pick<GameState, 'questSpine' | 'missions' | 'bossTier' | 'bossDefeated' | 'hearthLit' | 'coach' | 'missionHere'>>;
 
 const record = (s: Traveller, id: string) => (s.missions?.[id] ?? {}) as { heard?: boolean; seen?: boolean; done?: boolean };
@@ -29,6 +32,7 @@ export function goalOf(s: Traveller): Goal | null {
   if (s.coach || s.hearthLit === false) return 'fight';
   const beat = BEATS[s.questSpine.index];
   if (beat) return beat;
+  if (!story.told) return 'free';
   const next = STORY.find((id) => !stepDone(s, id));
   const known = next && (next === 'dragon' || record(s, next).heard === true || record(s, next).seen === true);
   if (pieceWaits(s.missions) && (!known || next === 'dragon')) return 'home';
@@ -45,6 +49,6 @@ export function ground(s: Traveller): Step | null {
 
 /** What a settler on the road has to say (`settler.*`): something of what the player looks for now, or nothing before they are looking. */
 export function settlerLine(s: Traveller): `settler.${'ring' | Step | 'free'}` | null {
-  const goal = goalOf(s);
+  const goal = story.told ? goalOf(s) : null;
   return !goal || goal === 'fight' || goal === 'pike' || goal === 'shield' || goal === 'night' ? null : `settler.${goal === 'home' ? 'ring' : goal}`;
 }

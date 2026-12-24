@@ -1,7 +1,7 @@
 // The player's fight as the controller and the store use it: who is struck, how often, and what a guard keeps out.
 import { begin } from '../../src/fight/fighter.ts';
 import { PerspectiveCamera, Vector3 } from 'three';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Mob } from '../../src/ecs/entity.ts';
 import { GameMethods } from '../../src/GameMethods.ts';
 import { damageBy } from '../../src/arms/bladeBooks.ts';
@@ -19,7 +19,8 @@ import { weaponMoves, type Style } from '../../src/game/weapons.ts';
 import { bossCombat } from '../../src/game/bossCombat.ts';
 import { dragonFoe } from '../../src/fight/dragonFoe.ts';
 import { stepSlides } from '../../src/game/mobSlide.ts';
-import { worldNow } from '../../src/game/worldClock.ts';
+import { tickWorldClock, worldNow } from '../../src/game/worldClock.ts';
+import { Shake } from '../../src/fight/shake.ts';
 import { onThud } from '../../src/fight/thuds.ts';
 import { KITS, STYLES } from './kits.ts';
 
@@ -126,6 +127,40 @@ describe('a blow slipped at the last moment', () => {
     const held = (e: Mob) => [(e.heldUntil ?? 0) > performance.now() + 250, (e.stillUntil ?? 0) > worldNow() + 250];
     expect([slipped, idle, striking, leaping, afar].map(held)).toEqual([[true, true], [true, true], [false, false], [false, false], [false, false]]);
     expect(striking.windupUntil).toBe(now + 300);
+  });
+  it('is shown once, by however many it was struck, and when the blow meets the roll itself', () => {
+    const { f, run } = fighter(), pack = [husk(1.2), husk(1.6), husk(2)];
+    let told = 0;
+    const off = onBlow((l) => { if (l.answer === 'dodged') told++; }), most = () => { let fov = 0; for (let i = 0; i < 40; i++) fov = Math.max(fov, Math.abs(f.shake.step(1 / 60).fov)); return fov; };
+    run(0.05);
+    f.theirs.slipped(pack[0]);
+    const one = most();
+    run(0.05);
+    for (const e of pack) f.theirs.slipped(e);
+    expect(told).toBe(2);
+    expect(most()).toBeCloseTo(one, 1);
+    run(0.05);
+    f.dodge(0, 1); run(0.15);
+    expect(f.theirs.receive(8, 'melee', { x: 0, y: 1, z: 1.2 }, `mob:${pack[0].id}`, 100)).toBe(0);
+    expect(told).toBe(3);
+    off();
+  });
+});
+
+describe('who was thrown up', () => {
+  it('is heard to come down once, not again each time they step near', () => {
+    let now = performance.now();
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => now);
+    const { f } = fighter(), e = husk(4), falls: number[] = [], off = onThud((t) => { falls.push(t.weight); });
+    const run = (seconds: number) => { for (let i = 0; i < seconds * 60; i++) { now += 1000 / 60; tickWorldClock(now); f.step(1 / 60, HERE, 0, 0, 0, 0); } };
+    run(0.1);
+    e.toss = { at: worldNow(), h: 0.8, ms: 500 };
+    run(1);
+    expect(falls).toHaveLength(1);
+    e.position.z = 9; run(0.2);
+    e.position.z = 6; run(0.2);
+    expect(falls).toHaveLength(1);
+    off(); clock.mockRestore();
   });
 });
 
@@ -631,4 +666,9 @@ describe('on the move', () => {
     f.hand.mean(); f.hand.letGo(); run(0.05);
     expect(f.me.move?.clip).toBe('heavy');
   });
+});
+
+it('a blade that grazes a wall throws the view less than the same one in a monster', () => {
+  const most = (force: number) => { const s = new Shake(); s.land({ x: 1, y: 0, z: 0 }, force); let far = 0; for (let i = 0; i < 30; i++) far = Math.max(far, Math.abs(s.step(1 / 60).yaw)); return far; };
+  for (const force of [1, 2, 3]) expect(most(force * 0.55), `${force}`).toBeLessThan(most(force)); // fight/edge.ts
 });

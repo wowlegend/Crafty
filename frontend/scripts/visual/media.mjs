@@ -11,7 +11,7 @@
  * It films the dev server's game, where a shot can reach any module of it. Writes <out>/<shot>/0000.jpg and on, and <out>/<shot>.mp4 of them for
  * media-encode.mjs; --still draws that one moment of each shot (0 to 1) as <out>/<shot>.jpg. On a Mac it draws on the card, elsewhere on the
  * processor (local-eyes.mjs), which takes four of them about fifteen minutes a film at --scale 1.25.
- * --sound puts the game's own sound under it. On the Mac: push a commit to a claude/ branch that says [film <shot> ...] (.github/workflows/film.yml).
+ * --sound puts the game's own sound under it. On the Mac: push a commit to a branch (cloud/, mac/) that says [film <shot> ...] (.github/workflows/film.yml).
  * Exit 0 = every shot made; 3 = could not, with the reason.
  */
 import { chromium } from '@playwright/test';
@@ -81,7 +81,7 @@ async function open(browser, url, [width, height], query = '') {
     }
     (await use('/src/utils/turns.ts')).worldSeen(null); // what comes in takes a frame each of a game that runs by itself; this one stands until all of it is there
     clock.take({ hide: false });
-    window.__film = { L, clock, tools: { L, clock, store, S: () => store.getState(), use }, blind: () => blindRender(gl, L.three().scene, () => L.three().camera), see: () => gl.userData?.seeAgain?.() };
+    window.__film = { L, clock, tools: { L, clock, store, S: () => store.getState(), use }, blind: () => blindRender(gl, L.three().scene, () => L.three().camera, { aside: true }), see: () => gl.userData?.seeAgain?.() };
   });
   say('standing in the world');
   return page;

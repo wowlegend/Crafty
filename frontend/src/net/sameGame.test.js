@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 
-afterEach(() => { vi.doUnmock('../missions/sites.js'); vi.doUnmock('../world/blockIds.js'); });
+afterEach(() => { for (const path of ['../missions/sites.js', '../world/blockIds.js', '../world/caves/where.ts', '../world/caves/shape.ts']) vi.doUnmock(path); });
 
 /** The mark a page makes whose copy of `path` reads as `changed`. */
 async function mark(path, changed) {
@@ -9,7 +9,7 @@ async function mark(path, changed) {
   return (await import('./sameGame.ts')).gameMark();
 }
 
-it('two copies of one game agree, and a mission moved or a block renumbered does not', async () => {
+it('two copies of one game agree, and a mission moved, a block renumbered or a cave that is not there does not', async () => {
   const here = await mark();
   expect(await mark()).toBe(here);
   expect(await mark('../missions/sites.js', ({ missionSites }) => ({
@@ -17,6 +17,19 @@ it('two copies of one game agree, and a mission moved or a block renumbered does
   }))).not.toBe(here);
   vi.doUnmock('../missions/sites.js');
   expect(await mark('../world/blockIds.js', ({ BLOCK_ID }) => ({ BLOCK_ID: { ...BLOCK_ID, sand: BLOCK_ID.snow, snow: BLOCK_ID.sand } }))).not.toBe(here);
+  vi.doUnmock('../world/blockIds.js');
+  // A friend whose page is from before the caves would walk through the rock that they are cut out of here; so would one whose caves are narrower.
+  expect(await mark('../world/caves/where.ts', () => ({ homeCaves: () => [], cavesNear: () => [] }))).not.toBe(here);
+  vi.doUnmock('../world/caves/where.ts');
+  expect(await mark('../world/caves/shape.ts', ({ insideOf }) => ({ insideOf: (...a) => insideOf(...a) - 0.5 }))).not.toBe(here);
+});
+
+it('a world that does without a cave holds the same game', async () => {
+  const here = await mark();
+  vi.resetModules();
+  const { shutCaves } = await import('../world/caves/where.ts');
+  shutCaves(['home0', '-1,1']);
+  expect((await import('./sameGame.ts')).gameMark()).toBe(here);
 });
 
 it('two browsers whose sines differ in the last digit hold the same game', async () => {

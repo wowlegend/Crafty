@@ -42,3 +42,20 @@ describe('a pause in a thunderstorm', () => {
     await r.unmount();
   });
 });
+
+it('in a storm the sky and the far clouds together light up less than three times in any second', async () => {
+  let clock = 1e6;
+  vi.spyOn(performance, 'now').mockImplementation(() => clock);
+  const r = await mountR3F(<LightningDriver />), rises = [];
+  useGameStore.setState({ gameStarted: true });
+  pause(false);
+  skyWeather.lightning = 1;
+  const was = [0, 0], up = [false, false];
+  for (let i = 0; i < 60 * 120; i++) {
+    clock += 1000 / 60; tickWorldClock(clock); await r.step(1, 1 / 60);
+    [lightningFlashRef.current, strikeNow.sheet.flash].forEach((v, k) => { const rising = v > was[k]; if (rising && !up[k]) rises.push(clock); if (v !== was[k]) up[k] = rising; was[k] = v; });
+  }
+  expect(rises.length).toBeGreaterThan(15);
+  for (const t of rises) expect(rises.filter((o) => o >= t && o < t + 1000).length).toBeLessThan(3);
+  await r.unmount();
+});

@@ -1,7 +1,7 @@
 // lookbookSeam.js — the ONE production-reachable door the lookbook probe uses (scripts/visual/lookbook.mjs).
 //
 // WHY A PROD SEAM AT ALL. Looks are judged on REAL-GPU, MOTION-ON frames of the SHIPPED bundle, and the DEV test bridge is
-// compiled out of it. So the tools (scripts/visual/lookbook.mjs, local-eyes.mjs, travel-eyes.mjs, media.mjs, scripts/perf/
+// compiled out of it. So the tools (scripts/visual/lookbook.mjs, local-eyes.mjs, media.mjs, scripts/perf/
 // play-perf.mjs, scripts/ci/prod-smoke.mjs) need to pose the camera, stand the player and turn their head, set the time
 // of day, make input live, clear the hostiles in the player's face, list the mobs a frame could show, wake the dragon, and
 // stage a mob held in one combat moment (a windup, a hit) with the world frozen around it, and nothing else. A method no

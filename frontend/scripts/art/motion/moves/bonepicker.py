@@ -2,10 +2,9 @@
 from _monster import always, falls, gape, reactions
 from cut import Cut
 
-BODY, PACK, WEAPON, BLADE = 'mob-bonepicker', 'mob-bonepicker', None, 0.55
+BODY, PACK, BLADE = 'mob-bonepicker', 'mob-bonepicker', 0.55
 STOOP = {'spine': (13, 0, 0), 'chest': (11, 0, 0), 'neck': (-9, 0, 0), 'head': (-13, 0, 0)}
 JAW = 5
-IDLE = {**STOOP, 'jaw': (JAW, 0, 0)}
 CUTS = [
     Cut('idle', 'Crouch_Torch_Idle_01', [(0, 0), (6800, 205)], loop=True, fps=30, lean=always(6800, {'jaw': (JAW, 0, 0)})),
     Cut('walk', 'Sneak_Walk', [(0, 0), (900, 27)], loop=True, fps=30, lean=always(900, {'jaw': (JAW, 0, 0)})),

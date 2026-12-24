@@ -6,6 +6,7 @@ import { useBossSystem } from '../../src/dragon/encounter.ts';
 import { useGameStore } from '../../src/store/useGameStore';
 import { GameMethods } from '../../src/GameMethods';
 import { blightHeartSite } from '../../src/world/blightHeart';
+import { woundDragon } from '../_support/woundDragon.js';
 import { bossTierStats, BOSS_BASE_LEVEL } from '../../src/game/bossTier.js';
 import { HITSTOP } from '../../src/game/trauma.js';
 import { SLOWMO } from '../../src/game/slowMo.js';
@@ -17,7 +18,17 @@ import { bossCombat } from '../../src/game/bossCombat.js';
 /** What a beginner's blow is divided by. */
 const BOSS_HIDE = bossHide(1);
 
-/** The kill holds the world for its hitstop, then runs it at 0.15x rising to 1x over 600 ms, through the real world clock, store and hook. */
+/**
+ * THE SLOW-MOTION KILLING BLOW (Shadow Dragon plan, Unit 6), through the real world clock, the real store and the real
+ * boss hook: the kill holds the world for the boss hitstop, then runs it at 0.15x rising to 1x over 600 ms; the world
+ * clock never runs backwards across it and loses exactly the freeze plus the ramp; no hitstop cuts the ramp short; the
+ * slain dragon stays mounted, dying, through it; and a second kill within 10 s, or the juice dial at 0, takes none.
+ *
+ * Mutation-Proof: see the commit trailer.
+ *
+ * BLIND SPOT: the collapse pose itself (dragon/Dragon.tsx, game/slowMo.js dragonFalls) is drawn only in a browser;
+ * its numbers are slowMo.test.js's.
+ */
 const lair = blightHeartSite();
 const atLair = { x: lair.x, y: 40, z: lair.z };
 const poll = () => act(() => { vi.advanceTimersByTime(1600); });
@@ -35,7 +46,7 @@ const fightAndKill = (lvl = BOSS_BASE_LEVEL) => {
   poll();
   expect(useGameStore.getState().bossActive, 'the dragon never spawned').toBe(true);
   tickWorldClock(performance.now());
-  act(() => useGameStore.getState().damageBoss(99999 * BOSS_HIDE));
+  act(() => woundDragon(useGameStore.getState().damageBoss, bossTierStats(0).health + 1));
   hook.rerender({ l: lvl });
   return hook;
 };
@@ -126,7 +137,7 @@ describe('the kill', () => {
   it('a hit that costs the dragon health stamps its flinch clock on the shared record', () => {
     const hook = renderHook(({ l }) => useBossSystem(l), { initialProps: { l: BOSS_BASE_LEVEL } });
     poll();
-    bossCombat.hitAt = 0;
+    bossCombat.hitAt = bossCombat.took = 0;
     act(() => useGameStore.getState().damageBoss(10 * BOSS_HIDE));
     expect(bossCombat.hitAt, 'a hit left no flinch clock').toBeGreaterThan(0);
     hook.unmount();

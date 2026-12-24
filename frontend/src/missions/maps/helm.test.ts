@@ -6,7 +6,7 @@ import { pirateSea } from '../../sea/pirateSea.js';
 import { SEA_LEVEL } from '../../world/oceanProfile.js';
 import { newHull, stepSail, headway, type HelmKeys } from '../../ship/sail.ts';
 import { BLOWS } from './rules.ts';
-import { FLIGHT_S, LEASH_M, RING_M, SHIP_HIT_M, broadside, nearestShot, shotsOf, steer, type Mark } from './helm.ts';
+import { FLIGHT_S, LEASH_M, RING_M, SHIP_HIT_M, broadside, lookOut, nearestShot, shotsOf, steer, type Course, type Mark } from './helm.ts';
 
 const DT = 1 / 20;
 interface Sea { x: number; z: number; islands: readonly { id: string; x: number; z: number }[] }
@@ -32,7 +32,7 @@ describe('the ghost ship\'s helmsman', () => {
       const h = newHull({ x: reef.x + Math.cos(a) * RING_M, z: reef.z + Math.sin(a) * RING_M, yaw: a });
       const keys: HelmKeys = {};
       const prey: Mark = { x: reef.x + 60, z: reef.z + 90, vx: 0, vz: 0 };
-      let knock = 0, where = '', went = 0, sides = 0, far = 0;
+      let course: Course = { yaw: 0, pace: 0, ahead: 0 }, knock = 0, where = '', went = 0, sides = 0, far = 0;
       for (let t = 0; t < 300; t += DT) {
         // A player who wanders: round the reef too, in and out, sometimes stopped.
         const chase = t > 60 && t < 260;
@@ -41,7 +41,8 @@ describe('the ghost ship\'s helmsman', () => {
         prey.vx = (nx - prey.x) / DT; prey.vz = (nz - prey.z) / DT;
         if (t === 0) prey.vx = prey.vz = 0;
         prey.x = nx; prey.z = nz;
-        steer(h, reef, chase ? prey : null, depth, keys);
+        if (Math.round(t / DT) % 2 === 0) course = lookOut(h, reef, chase ? prey : null, depth); // as often as in play (ghost.ts)
+        steer(h, course, keys);
         const news = stepSail(h, keys, w, DT);
         if (news.bump > knock) { knock = news.bump; where = `${t.toFixed(0)} s, ${(h.x - reef.x).toFixed(0)}, ${(h.z - reef.z).toFixed(0)}`; }
         went += Math.abs(headway(h)) * DT;

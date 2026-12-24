@@ -59,6 +59,8 @@ function hash(a: number, b: number, salt: number) {
 /** What a world's land says of a place, and what a cave keeps off. */
 interface Land {
   height(x: number, z: number): number;
+  /** Lets go of the heights it has answered: a cave once decided asks for none of them again. */
+  forget(): void;
   /** What stands on the surface, or hangs under it, and how near a cave may come to it. */
   taken: readonly (Flat & { r: number })[];
   wet(x: number, z: number): boolean;
@@ -79,6 +81,7 @@ function landOf(noise2D: Noise): Land {
       }
       return y;
     },
+    forget: () => heights.clear(),
     taken,
     wet: (x, z) => seaAt(noise2D, Math.round(x), Math.round(z), landAt) !== null,
     trail: (x, z) => trailWithin(noise2D, x, z, 12),
@@ -221,7 +224,7 @@ function openOne(land: Land, id: string, tier: number, spots: readonly (Flat & {
   return best;
 }
 
-interface World { land: Land; home: Cave[]; fields: Map<string, Cave | null>; crossed: Map<string, boolean> }
+interface World { land: Land; home: Cave[]; fields: Map<string, Cave | null>; crossed: Map<string, boolean>; /** The square another thread looks over, and since when. */ sent: { id: string; at: number } | null }
 const byNoise = new WeakMap<Noise, World>();
 let shut: ReadonlySet<string> = new Set(), named = '';
 /** The caves this world does without, because something was built or dug where they would be (`clearOf`). */
@@ -251,7 +254,8 @@ function worldOf(noise2D: Noise): World {
     }
     if (cave) home.push(cave);
   }
-  byNoise.set(noise2D, world = { land, home, fields: new Map(), crossed: new Map() });
+  land.forget();
+  byNoise.set(noise2D, world = { land, home, fields: new Map(), crossed: new Map(), sent: null });
   return world;
 }
 
@@ -270,16 +274,34 @@ function fieldCave(world: World, i: number, j: number): Cave | null {
     if (cave && world.home.some((c) => Math.hypot(c.mouth.x - cave!.mouth.x, c.mouth.z - cave!.mouth.z) < 170)) cave = null;
   }
   world.fields.set(id, cave);
+  world.land.forget(); // the next square's are others: kept, they came to 2 MB for every kilometre walked, here and again in the land's worker
   return cave;
 }
 
-/** Whether every square within `m` of (x, z) has been looked over. False looks one more over, which takes some milliseconds: ask again next frame. */
+/** The cave of a square, for a thread that looks for another. */
+export const caveIn = (noise2D: Noise, i: number, j: number) => fieldCave(worldOf(noise2D), i, j);
+let scout: ((noise2D: Noise, i: number, j: number) => boolean) | null = null;
+/** Who looks a square over for this thread and answers with `caveFound` (world/terrainStream.ts): false where they can't. On the page the ten or thirty
+ *  milliseconds one takes were a frame that came late, every hundred metres of a walk. */
+export const lookedOverBy = (who: typeof scout) => { scout = who; };
+export function caveFound(noise2D: Noise, i: number, j: number, cave: Cave | null) {
+  const world = worldOf(noise2D), id = `${i},${j}`;
+  if (!world.fields.has(id)) world.fields.set(id, cave);
+  if (world.sent?.id === id) world.sent = null;
+}
+/** Unanswered for so long, ms, it is looked over here. */
+const LOST_MS = 4000;
+
+/** Whether every square within `m` of (x, z) has been looked over. False has one more looked over: ask again next frame. */
 export function cavesKnown(noise2D: Noise, x: number, z: number, m: number) {
   const world = worldOf(noise2D), reach = m + 90;
   let asked = false;
   for (let j = Math.floor((z - reach) / FIELD_M); j <= Math.floor((z + reach) / FIELD_M); j++) for (let i = Math.floor((x - reach) / FIELD_M); i <= Math.floor((x + reach) / FIELD_M); i++) {
     if (world.fields.has(`${i},${j}`)) continue;
     if (asked) return false;
+    if (world.sent && performance.now() - world.sent.at < LOST_MS) return false;
+    if (!world.sent && scout?.(noise2D, i, j)) { world.sent = { id: `${i},${j}`, at: performance.now() }; return false; }
+    world.sent = null;
     fieldCave(world, i, j);
     asked = true;
   }
@@ -307,6 +329,10 @@ export function cavesNear(noise2D: Noise, x: number, z: number, m: number, all =
   return out;
 }
 
+/** Whether a cave took the rock of a cell away (carve.ts). No edit says so. */
+export const caveTook = (noise2D: Noise, x: number, y: number, z: number) =>
+  cavesNear(noise2D, x + 0.5, z + 0.5, 0).some((c) => insideOf(c, x + 0.5, y + 0.5, z + 0.5) >= 0);
+
 /** How far from the cut that leads into a cave no tree stands, metres. */
 const MOUTH_CLEAR = 3, CLEAR_OUT = 22;
 /** Whether a column lies at a cave's mouth, where no tree stands: in the way in, or in front of it where it is seen from. */
@@ -320,10 +346,10 @@ function atMouth({ nodes, roof, mouth, into }: Cave, x: number, z: number, more:
   return out > 0 && out < CLEAR_OUT + more && side < 4 + out * 0.2 + more;
 }
 
-/** The three round home, nearest first. */
-export function homeCaves(noise2D: Noise): Cave[] {
+/** The three round home, nearest first; with `all`, as cavesNear's. */
+export function homeCaves(noise2D: Noise, all = false): Cave[] {
   const world = worldOf(noise2D);
-  return world.home.filter((c) => !shut.has(c.id) && !trodden(world, c));
+  return world.home.filter((c) => all || (!shut.has(c.id) && !trodden(world, c)));
 }
 
 /** How near to a cave's walls something built or dug before it was there keeps it shut, metres; and a mine, whose way may go on through a
