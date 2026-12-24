@@ -1,0 +1,10 @@
+ok   title (0 s played in 2 s) {} {"steps":15}
+ok   first fight (28 s played in 8 s) {"weapon":"Militia Sword"} {"steps":838,"swings":14,"casts":8,"dodges":4,"roars":1,"jumps":2,"metres":145}
+ok   first errand (76 s played in 3 s) {"level":3,"coins":57,"at":"12","left":17} {"steps":480,"jumps":9,"metres":25}
+       109s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (10 s played in 2 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Militia Sword"} {"steps":292,"metres":56}
+ok   works (23 s played in 30 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":4,"broken":3} {"steps":692,"jumps":1,"metres":31}
+ok   powers (1343 s played in 19 s) {"casts":3,"lit":2,"blows":1,"grown":1,"greats":1,"burst":2,"felled":0} {"steps":4325,"casts":3,"jumps":2,"metres":38}
+       1521s put away for 20 minutes in a fight, and all stood as it was left
+STOP watchtower (49 s played in 9 s) {} {"steps":1478,"swings":33,"casts":6,"dodges":7,"heavies":1,"roars":2,"jumps":9,"metres":243}
+::warning title=The robot stopped at "watchtower" the first time (keys)::walking to the watchtower's floor (-9, 12) took over 25 s | {"at":[-7.3,53,11.4],"health":"189/255","alive":true,"level":5,"coins":197,"day":false,"night":1,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 1.9 m","emberhusk 2.4 m","zombie 4.3 m"],"panel":[]}
