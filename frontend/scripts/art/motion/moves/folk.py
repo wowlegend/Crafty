@@ -32,7 +32,7 @@ def turns(**k):
 
 STRUCK, UP = {'hand_R': (44, 0, 0)}, {'hand_R': (26, 0, 0)}
 SMITH = [
-    loop('idle', 'Neutral_Idle', 0, 90),
+    loop('idle', 'Dwarf_Idle', 0, 133),
     walk('Standard_Walk', 36, 1167),
     once('wave', 'Waving', 20, 120, rate=1.3, mirror=True, then=(2100, 'idle')),
     # One full blow on the anvil in front of her, and the hammer's own bounce, then up again from the hips.
@@ -64,7 +64,7 @@ MERCHANT = [
     *turns(free=True),
 ]
 HEALER = [
-    loop('idle', 'Breathing_Idle', 0, 120, free=True),
+    loop('idle', 'Old_Man_Idle', 0, 120, mirror=True, free=True),
     walk('Female_Walk', 36, 1167, free=True),
     once('wave', 'Standing_Greeting', 20, 120, rate=1.35, free=True, then=(2050, 'idle')),
     loop('work', 'Pick_Fruit', 0, 186, free=True),       # at the end of her garden: a leaf from here, a leaf from there
@@ -83,7 +83,7 @@ A_SETTLER = [
     *turns(free=True),
 ]
 B_SETTLER = [
-    loop('idle', 'Dwarf_Idle', 0, 133, free=True),
+    loop('idle', 'Breathing_Idle', 0, 120, free=True),
     walk('Female_Walk', 36, 1100, free=True),
     *A_SETTLER[2:],
 ]
