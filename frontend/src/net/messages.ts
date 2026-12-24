@@ -94,7 +94,10 @@ export interface Messages {
   /** A mob put a mark on the ground or threw fire (game/mobHazards.ts), `k` at `p`: reach, ms to its strike, damage, the mob;
    *  where it comes from, ms its fire burns, ms between burns, how high it flies, what a burn costs. */
   hazard: { k: HazardKind; p: Triple; r?: number; w?: number; d?: number; o: number | null; f: Triple | null; l?: number; i?: number; h?: number; b?: number };
-  bound: { id: number };
+  /** It was bound into the squad of whoever says so, or of `b` when the leader passes it on. */
+  bound: { id: number; b?: PlayerId };
+  /** Not so: somebody else had bound it first. To its runner's leader, `b` is whose word that answers. */
+  lost: { id: number; b?: PlayerId };
   /** A player's hand is to carry it, so give it to them: `b` whose, when the leader passes it on. */
   take: { id: number; b?: PlayerId };
 }
