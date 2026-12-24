@@ -37,7 +37,7 @@ GitHub is dark, night has fallen on the village. And it mends as you read.
     <picture>
       <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/mend.jpg">
       <source type="image/avif" srcset="docs/media/mend.avif">
-      <img src="docs/media/mend.jpg" width="100%" alt="A great stone lies in pieces beside a leafless tree. The pieces lift, close, and join along lines of gold, and the tree comes out in blossom.">
+      <img src="docs/media/mend.jpg" width="100%" alt="A great stone lies in pieces in the snow beside a leafless tree. The pieces lift, close, and join along lines of gold, and the tree comes out in blossom.">
     </picture>
   </a>
 </p>
@@ -88,7 +88,7 @@ matter: you name it, you raise it, and one day it carries you.
     <picture>
       <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/blood-moon.jpg">
       <source type="image/avif" srcset="docs/media/blood-moon.avif">
-      <img src="docs/media/blood-moon.jpg" width="100%" alt="A red moon over snowy firs. Out of the wood come violet hounds, a spider the size of a cart, burning husks, and a brute made of moss and rock.">
+      <img src="docs/media/blood-moon.jpg" width="100%" alt="A huge red moon over a grassy valley, the trees red in its light. Down the hill come violet hounds, a spider the size of a cart, a husk on fire, and two brutes made of moss and rock.">
     </picture>
   </a>
 </p>

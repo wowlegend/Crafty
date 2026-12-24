@@ -116,6 +116,7 @@ const allDrawn = (page) => page.evaluate(async () => {
   const { tools } = window.__film;
   const [{ cloudMap }, { crowns, thickOn }] = await Promise.all(['/src/render/cloudMapNode.ts', '/src/render/sward/crowns.ts'].map(tools.use));
   if (cloudMap.fresh || cloudMap.hurry || (thickOn(tools.S().qualityTier) && !crowns.on)) return false;
+  cloudMap.rise.value = 1; // gathered, as over a land that has stood a while
   Object.defineProperty(cloudMap, 'marching', { configurable: true, get: () => true, set() {} });
   return true;
 });
@@ -143,10 +144,14 @@ async function stage(page, shot, t) {
   await page.evaluate(async () => { const f = window.__film; await f.ready?.(f.tools); f.each = f.next; });
   for (let ms = 0; ms < (shot.wait ?? 0); ms += 100) { await step(page, still); await new Promise((r) => { setTimeout(r, 100); }); }
   await see(page);
-  // What eases in (light, leaves, the frames laid one over another) has settled before the first picture.
-  for (let i = 0; i < Number(arg('settle', TRY || process.argv.includes('--look') ? 12 : 170)); i++) await step(page, { ...still, ms: 1000 / 30 });
+  // A processor draws the wait small, since only the sky's picture and the programs matter in it, and gives them its time: it is asked once a second.
   let whole = TRY;
-  for (let i = 0; i < 300 && !whole; i++) { whole = await allDrawn(page); if (!whole) await step(page, { ...still, ms: 1000 / 30 }); }
+  const small = !whole && process.platform !== 'darwin' && shot.size;
+  if (small) await page.setViewportSize({ width: 240, height: 120 });
+  for (let i = 0; i < 600 && !whole; i++) { await step(page, { ...still, ms: 1000 / 30 }); whole = await allDrawn(page); if (!whole) await new Promise((r) => { setTimeout(r, i < 20 ? 0 : 1000); }); }
+  if (small) await page.setViewportSize({ width: shot.size[0], height: shot.size[1] });
+  // What eases in (light, leaves, the frames laid one over another) has settled before the first picture.
+  for (let i = 0; i < Number(arg('settle', TRY || process.argv.includes('--look') ? 12 : 60)); i++) await step(page, { ...still, ms: 1000 / 30 });
   say(`drawn ${whole ? 'whole' : 'WITHOUT all of its sky or grass'} at ${await page.evaluate(async () => { const { tools } = window.__film; const { crowns } = await tools.use('/src/render/sward/crowns.ts'); return `${tools.S().qualityTier}, grass by the blade ${crowns.on ? 'on' : 'off'}`; })}`);
   await page.evaluate(() => { const f = window.__film; return f.begin?.(f.tools); });
   return { still, place };
@@ -159,15 +164,16 @@ async function film(page, name, shot) {
   mkdirSync(join(OUT, name), { recursive: true });
   const total = Math.round((shot.seconds + (shot.loop ?? 0)) * FPS), from = await page.evaluate(() => window.__hear?.now() ?? 0);
   let n = 0;
-  if (TRY) await page.evaluate(() => window.__film.blind());
+  // The game steps twice for a picture and is drawn once: only what is kept.
+  await page.evaluate(() => window.__film.blind());
   for (let k = 0; k < total; k++) {
     if (k / FPS > TO) break;
     const wanted = k % SHEET === 0 && k / FPS >= FROM;
     for (const half of HALVES) {
       const t = (k + half) / (shot.seconds * FPS), take = half === HALVES.at(-1) && wanted;
-      if (TRY && take) await page.evaluate(() => window.__film.see());
+      if (take) await page.evaluate(() => window.__film.see());
       const data = await step(page, { pose: poseAt(shot, t, place), cycle: shot.at, at: ((k + half) * 1000) / FPS, t, ms: 1000 / FPS / HALVES.length, take });
-      if (TRY && take) await page.evaluate(() => window.__film.blind());
+      if (take) await page.evaluate(() => window.__film.blind());
       if (data) save(join(OUT, name, `${String(n++).padStart(4, '0')}.jpg`), data);
     }
   }

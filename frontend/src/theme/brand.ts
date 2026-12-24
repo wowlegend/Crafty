@@ -15,7 +15,7 @@ export const BRAND = Object.freeze({
   ink: UI.color.text,
   inkMuted: UI.color.textMuted,
   // Describes public/og-image.jpg; it changes whenever that card is re-shot.
-  ogImageAlt: 'A hero in a red cloak cuts through three Husks in the grass, storm leaping from the blade. Behind them a village stands under a floating island and golden leaves, with the Crafty wordmark beside the fight.',
+  ogImageAlt: 'A hero in a red cloak cuts into two Husks in deep grass, storm leaping from the blade. Behind them a village stands under a floating island and golden leaves, with the Crafty wordmark beside the fight.',
 });
 
 // `glyphRadius` is the radius, as a share of the icon size, of the circle that holds the corners of the
