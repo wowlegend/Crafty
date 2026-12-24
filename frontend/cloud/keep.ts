@@ -12,9 +12,9 @@ import { pay } from './purse.ts';
 const ASK_MS = 5 * 60_000;
 /** A code for another device is short, works once and not for long. The one that is written down is long and works until another is made. */
 const DEVICE_MS = 10 * 60_000, DEVICE_CODE = 8, WRITTEN_CODE = 20;
-/** New heroes in a day, from one address or one house of them, and all together. */
+/** New heroes in a day, from one net, and all together. */
 const NEW_AN_ADDRESS = 30, NEW_A_DAY = 20_000;
-/** New keys for agents in a day, from one address: each may use a part of the agents' day (budget.ts). */
+/** New keys for agents in a day, from one net: each may use a part of the agents' day (budget.ts). */
 const AGENTS_AN_ADDRESS = 5;
 const DAY_MS = 86_400_000;
 /** Nothing that is mistaken for something else when a child copies it by hand. */
@@ -79,12 +79,14 @@ async function endAgent(env: Env, slip: string, stays = false, forget = false): 
   return world;
 }
 
-/** One household, and the net it pays with, as names that say nothing of an address. A home has 256 of the newer internet's nets as a rule, each
- *  a caller of its own (rooms.js callerAt), and some have 65,536; but as many phones of strangers may share those, so only money goes by them. */
+/** One household, and the net it pays with, as names that say nothing of an address; the first begins with the second. A home has 256 of the newer
+ *  internet's nets as a rule, each a caller of its own (rooms.js callerAt), and some have 65,536. As many phones of strangers may share those, so
+ *  seats go by the household, and whatever else there is a part of for each goes by the net. */
 export async function houseOf(env: Env, caller: string) {
-  const [a, b, c, d] = caller.split(':'), sign = seal(env), name = async (text: string) => (await sign(text)).slice(0, 16);
-  const [house, payer] = await Promise.all([name(`house ${c === undefined ? caller : `${a}:${b}:${c}:${Number(d) >> 8}`}`), name(`house ${c === undefined ? caller : `${a}:${b}:${c}`}`)]);
-  return { house, payer };
+  const [a, b, c, d] = caller.split(':'), name = async (text: string) => (await seal(env)(`house ${text}`)).slice(0, 16);
+  if (c === undefined) { const payer = await name(caller); return { house: payer, payer }; }
+  const net = `${a}:${b}:${c}`, [payer, its] = await Promise.all([name(net), name(`${net}:${Number(d) >> 8}`)]);
+  return { house: `${payer}.${its}`, payer };
 }
 /** Whether whoever asks is signed in as the hero of who keeps this site, whose word puts somebody out of an open world at once. */
 export async function isKeeper(env: Env, request: Request): Promise<boolean> {
@@ -118,7 +120,7 @@ export async function keepHero(request: Request, env: Env, limit: (who: string, 
   const [mine, secret] = (COOKIE_OF.exec(request.headers.get('cookie') ?? '') ?? []).slice(1);
   const ours = !!mine && await sign(`hero ${mine.slice(0, 32)}`).then((s) => s.startsWith(mine.slice(32)));
   if (!limit(ours && !['ask', 'make', 'open', 'redeem'].includes(op) ? `hero ${mine}` : caller, COST[op]) || !slowly(caller, COST[op])) return no('slow', 429);
-  const { house, payer } = await houseOf(env, caller), paid = (rows: number) => pay(env, 'heroes', rows * PRICE.rows + 5 * PRICE.asks, payer);
+  const { payer } = await houseOf(env, caller), paid = (rows: number) => pay(env, 'heroes', rows * PRICE.rows + 5 * PRICE.asks, payer);
   // Looking up who is signed in is a question too; nothing else is asked, or paid for, before what was said makes sense.
   if (ours && op !== 'out' && op !== 'forget' && !await paid(ROWS.about)) return no('spent', 429);
   const session = ours ? await hash(secret) : '', known = ours ? await hero(mine).knows(session) : null, me = known ? mine : null;
@@ -168,7 +170,7 @@ export async function keepHero(request: Request, env: Env, limit: (who: string, 
       if (credential.id.length > 1400 || credential.publicKey.length > 2000) return no('passkey', 403);
       if (!add) {
         const day = new Date().toISOString().slice(0, 10);
-        if (!await slip(`new ${await sign(`${day} ${house}`)}`).count(NEW_AN_ADDRESS, DAY_MS) || !await slip(`new ${day}`).count(NEW_A_DAY, DAY_MS)) return no('busy', 429);
+        if (!await slip(`new ${await sign(`${day} ${payer}`)}`).count(NEW_AN_ADDRESS, DAY_MS) || !await slip(`new ${day}`).count(NEW_A_DAY, DAY_MS)) return no('busy', 429);
       }
       const r = random(16), id = add ? q.who : `${r}${(await sign(`hero ${r}`)).slice(0, 16)}`;
       if (!await slip(name).put(id)) return no('passkey', 409);
@@ -236,7 +238,7 @@ export async function keepHero(request: Request, env: Env, limit: (who: string, 
   if (!await hero(me).proved(session)) return no('prove', 403);
   if (op !== 'forget' && !await pays()) return no('spent', 429);
   if (op === 'agent') { // a key for the one agent that plays for this hero; without `make`, none does from now
-    if (asked.make === true && !await slip(`agents ${await sign(`${new Date().toISOString().slice(0, 10)} ${house}`)}`).count(AGENTS_AN_ADDRESS, DAY_MS)) return no('busy', 429);
+    if (asked.make === true && !await slip(`agents ${await sign(`${new Date().toISOString().slice(0, 10)} ${payer}`)}`).count(AGENTS_AN_ADDRESS, DAY_MS)) return no('busy', 429);
     const front = `crafty_${draw(24)}`, key = `${front}${endOf(await sign(`agent ${front}`))}`, name = `agent ${await sign(key)}`, make = asked.make === true, c = asked.card as { name?: unknown; colour?: unknown } | undefined;
     const card = { name: Array.isArray(c?.name) ? c.name.slice(0, 2).map(Number) : [0, 0], colour: Number(c?.colour) || 0 }; // the world knows which there are
     const was = await hero(me).agent(make ? name : null), world = was ? await endAgent(env, was, make) : undefined;

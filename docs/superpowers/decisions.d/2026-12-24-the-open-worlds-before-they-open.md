@@ -25,9 +25,10 @@ found 19, and the two after them 17. What they changed for good:
 - **When a purse is empty** the open worlds say they are closed for today and the player goes on in their own; a hero is saved in the browser
   and goes to the server the next day; deleting a hero and signing out always work.
 - **One household has a part of every purse** (20 cents of the worlds'), eight seats in a world and sixteen in all, thirty shares of the relay,
-  and may bring twelve new players a day into a world. It is one IPv4 address, or a /56 of IPv6; money goes by the /48, since some homes are given
-  that much, and seats do not, since phones of strangers share one. A school meets that limit first. Many
-  households together can still use a day up: that is what the day is for.
+  and may bring twelve new players a day into a world. It is one IPv4 address, or of IPv6 a /56 for seats and those twelve, and the /48 round it
+  for everything else: money, the relay, reports, new heroes, agents' keys, the ground there is to build on. Some homes are given a whole /48 and
+  would count as 256 of them. Phones of strangers may share one too, so it has 64 seats in all and 48 new players a day in a world. A school
+  meets these limits first. Many households together can still use a day up: that is what the day is for.
 - **A browser has two names,** one for friends' doors and one for the open worlds. The first is told to the friend who hosts, and with the
   second anybody would be that player there.
 - **A player comes back to the world they built in:** the page remembers its name and asks for it.

@@ -22,8 +22,9 @@ const DEAF_MS = 60_000;
 /** Whom so many players report within a day is put out for a day; an agent sooner. Only who has played a while here counts, and all
  *  behind one address count once: one person with three pages open puts nobody out. */
 const REPORTS = 3, REPORTS_AGENT = 2, DAY_MS = 86_400_000, KNOWN_MS = 5 * 60_000;
-/** The most who were never here before that may come from one address in a day: a new name brings new land with it (src/open/rules.ts). */
-const NEW_A_HOUSE = 12;
+/** The most who were never here before that may come from one address in a day, and from one net, which phones of strangers may share: a new
+ *  name brings new land with it (src/open/rules.ts). */
+const NEW_A_HOUSE = 12, NEW_A_NET = 48;
 /** Who has played for less than this has nothing here that is worth more than the peace of the others who sent them out. */
 const NEWCOMER_MS = 60 * 60_000;
 /** An agent that asks nothing for so long has gone. */
@@ -166,17 +167,17 @@ export class World extends DurableObject<Env> {
       const { who, card } = hello as { who?: unknown; card?: unknown };
       const mine = typeof who === 'string' && /^[\w-]{16,64}$/.test(who) ? who : null;
       const was = mine === null ? undefined : this.#sql<Row>('SELECT id, x, y, z, out, played FROM people WHERE key = ?', mine)[0];
-      const world = mine === null || (was && was.out > Date.now()) || (!was && !this.#mayBeNew(house, now)) ? null : this.#by(payer, () => this.#wake().world);
+      const world = mine === null || (was && was.out > Date.now()) || (!was && !this.#mayBeNew(caller, now)) ? null : this.#by(payer, () => this.#wake().world);
       const no = world ? world.refuses(hello, was && String(was.id)) : 'full';
       if (no || mine === null || !world) {
         link.send({ t: 'no', why: no });
         setTimeout(() => link.close(), 500);
         return;
       }
-      if (!was) { this.#sql('INSERT INTO people (key, seen) VALUES (?, ?)', mine, now); this.#isNew(house, now); }
+      if (!was) { this.#sql('INSERT INTO people (key, seen) VALUES (?, ?)', mine, now); this.#isNew(caller, now); }
       caller.key = String(was?.id ?? this.#sql<{ id: number }>('SELECT id FROM people WHERE key = ?', mine)[0].id);
-      world.join(link, { key: caller.key, card, at: was && was.x !== null ? { x: was.x, y: was.y, z: was.z } : null, world: this.#name, played: was?.played ?? 0, home: house });
-      this.#house(caller, now); // a mark of a household is kept for a day, and from now something sees to that
+      world.join(link, { key: caller.key, card, at: was && was.x !== null ? { x: was.x, y: was.y, z: was.z } : null, world: this.#name, played: was?.played ?? 0, home: payer });
+      this.#mark(payer, now); // a mark of a household is kept for a day, and from now something sees to that
       this.#tell();
     };
   }
@@ -236,8 +237,7 @@ export class World extends DurableObject<Env> {
 
   /** One household as a number that says nothing of its address. What the number is made with is drawn anew after a day, and what was
    * counted by it goes with it. */
-  #house({ key, house }: Pick<Caller, 'key' | 'house'>, now: number) {
-    if (this.env.CROWD === 'yes') return Number(key);
+  #mark(house: string, now: number) {
     let salt = this.ctx.storage.kv.get<{ at: number; text: string }>('salt');
     if (!salt || now - salt.at >= DAY_MS) {
       this.#unsalt();
@@ -255,16 +255,16 @@ export class World extends DurableObject<Env> {
     this.#sql('DELETE FROM reports');
   }
   /** Whether somebody who was never here may come from there. A new name costs nothing: so many in a day, and none until the day is over
-   * once somebody was put out who came from there. Who was here before comes and goes. */
-  #mayBeNew(house: string, now: number) {
+   * once somebody was put out who came from that net. Who was here before comes and goes. */
+  #mayBeNew({ house, payer }: Caller, now: number) {
     if (this.env.CROWD === 'yes') return true;
-    const n = this.#house({ key: null, house }, now), { kv } = this.ctx.storage;
-    return !(kv.get<number[]>('barred') ?? []).includes(n) && (kv.get<Record<number, number>>('new')?.[n] ?? 0) < NEW_A_HOUSE;
+    const its = this.#mark(house, now), net = this.#mark(payer, now), { kv } = this.ctx.storage, all = kv.get<Record<number, number>>('new') ?? {};
+    return !(kv.get<number[]>('barred') ?? []).includes(net) && (all[its] ?? 0) < NEW_A_HOUSE && (all[net] ?? 0) < NEW_A_NET;
   }
-  #isNew(house: string, now: number) {
+  #isNew({ house, payer }: Caller, now: number) {
     if (this.env.CROWD === 'yes') return;
-    const n = this.#house({ key: null, house }, now), all = this.ctx.storage.kv.get<Record<number, number>>('new') ?? {};
-    this.#keep('new', { ...all, [n]: (all[n] ?? 0) + 1 });
+    const marks = [...new Set([this.#mark(house, now), this.#mark(payer, now)])], all = this.ctx.storage.kv.get<Record<number, number>>('new') ?? {};
+    this.#keep('new', { ...all, ...Object.fromEntries(marks.map((n) => [n, (all[n] ?? 0) + 1])) });
   }
   #report(by: string, of: string, now: number) {
     const caller = [...this.#callers.values()].find((c) => c.key === by), agent = this.#agents.has(of);
@@ -272,7 +272,7 @@ export class World extends DurableObject<Env> {
     if (caller.keeper) { this.#putOut(of, now, true); return; }
     const played = this.#sql<{ played: number }>('SELECT played FROM people WHERE id = ?', Number(by))[0]?.played ?? 0;
     if (played + now - Math.max(this.#placedAt, caller.came) < KNOWN_MS && this.env.CROWD !== 'yes') return;
-    const house = this.#house(caller, now);
+    const house = this.#mark(this.env.CROWD === 'yes' ? by : caller.payer, now);
     this.#sql('INSERT OR REPLACE INTO reports VALUES (?, ?, ?, ?)', Number(by), house, Number(of), now);
     this.#sql('DELETE FROM reports WHERE at < ?', now - DAY_MS);
     this.ctx.waitUntil(this.#alarmBy(now + DAY_MS + 1000));
@@ -289,8 +289,8 @@ export class World extends DurableObject<Env> {
     this.#sql('UPDATE people SET out = ? WHERE id = ?', now + DAY_MS, Number(key));
     this.#sql('DELETE FROM reports WHERE of = ?', Number(key));
     if (caller) {
-      const house = this.#house(caller, now), all = this.ctx.storage.kv.get<number[]>('barred') ?? [];
-      if (!all.includes(house)) this.#keep('barred', [...all, house].slice(-500));
+      const net = this.#mark(caller.payer, now), all = this.ctx.storage.kv.get<number[]>('barred') ?? [];
+      if (!all.includes(net)) this.#keep('barred', [...all, net].slice(-500));
     }
     if (agent) this.#agentGone(key); else this.#world?.remove(key);
     if (razed) this.#world?.raze(key);

@@ -14,6 +14,8 @@ const pass = (ms) => vi.advanceTimersByTimeAsync(ms), usd = () => s.used()?.usd 
 const post = (path, body, address) => s.ask(path, { method: 'POST', body: JSON.stringify(body) }, address);
 const phone = () => { globalThis.fetch = (url, init) => s.ask(new URL(url).pathname, init); return device(s.AT); };
 
+/** An address in the `n`th part of one net, each part as large as a home has. */
+const part = (n, k = 0) => `2001:db8:1:${(n * 256 + k).toString(16)}::1`;
 it('a home with thousands of nets of the newer internet is one home', async () => {
   const all = [];
   for (let n = 0; n < 30; n++) { const c = await s.come(`2001:db8:1:${(0x1100 + n).toString(16)}::1`, who(n)); if (c.ws) all.push(c); await pass(500); for (const p of all) if (p.ws.open) p.echo(); }
@@ -39,10 +41,39 @@ it('what makes no sense costs nothing, and one address closes nothing for others
 
 it('phones of strangers that share a net each have a seat, and pay together', async () => {
   const all = [];
-  for (let n = 0; n < 40; n++) { all.push((await s.come(`2001:db8:1:${(n * 256).toString(16)}::1`, who(n))).status); await pass(200); }
-  expect(all.every((r) => r === 101)).toBe(true);
+  for (let n = 0; n < 40; n++) { all.push(await s.come(part(n), who(n))); await pass(200); }
+  await pass(1000);
+  expect(all.every((c) => c.ws?.open)).toBe(true);
   await pass(61_000);
   expect(Object.keys(s.used().houses).length).toBe(1);
+});
+
+it('one net cannot take the seats, the new names and the ground of everybody by calling from all its parts', async () => {
+  const seen = new Set(), ground = new Set(); let names = 0;
+  for (let n = 0; n < 740; n++) { const { world } = await s.come(part(Math.floor(n / 8), n % 8)); if (world) seen.add(world); }
+  expect(seen.size).toBeLessThan(5);
+  await pass(20_000);
+  for (let n = 0; n < 80; n++) {
+    const c = await s.come(part(n), who(n), { world: 'open-1' }); await pass(700);
+    if (!c.ws?.open) continue;
+    names += 1; for (const h of globalThis.cloudGame.last.here.values()) ground.add(h.home);
+    c.leave();
+  }
+  expect([names, ground.size]).toEqual([48, 1]);
+  expect((await s.come('198.51.100.1', who(99), { world: 'open-1' })).status).toBe(101);
+});
+
+it('three who call from parts of one net put nobody out, and three from three nets do', async () => {
+  for (const [from, stays] of [[part, true], [(n) => `198.51.100.${n}`, false]]) {
+    vi.resetModules(); s = await site();
+    const them = []; for (let i = 0; i < 3; i++) { them.push(await s.come(from(i), who(i))); await pass(300); }
+    const all = [...them, await s.come('203.0.113.7', who(9))];
+    for (let t = 0; t < 310; t++) { await pass(1000); for (const c of all) c.echo(); }
+    const w = globalThis.cloudGame.last, keys = [...w.here.values()].map((h) => h.key);
+    for (const k of keys.slice(0, 3)) w.report(k, keys[3]);
+    await pass(3000);
+    expect(all[3].ws.open).toBe(stays);
+  }
 });
 
 it('who goes on talking after the goodbye is counted, cut off, and out for the day', async () => {
@@ -229,7 +260,7 @@ it('one household cannot use up the relay for all friends', async () => {
     const ok = line.every((l) => l.sent.includes('!ready')); line[0].close(4000); return ok;
   }
   let n = 0;
-  while (n < 200) { const a = `2001:db8:1:${(n * 256).toString(16)}::1`; if (!await meet(a, a)) break; n++; await pass(13_000); } // each time from another part of its net
+  while (n < 200) { if (!await meet(part(n), part(n))) break; n++; await pass(13_000); } // each time from another part of its net
   const its = hall().ctx.storage.db.prepare("SELECT sum(usd) AS usd, count(*) AS n FROM houses WHERE purse = 'friends'").get();
   expect([n, its.n]).toEqual([30, 1]);
   expect(its.usd, 'and it pays for the hours').toBeGreaterThan(0.9 * n * B.cost({ ms: 300_000 }));
@@ -238,7 +269,7 @@ it('one household cannot use up the relay for all friends', async () => {
 
 const db = (w = 'open-1') => s.env.WORLDS.objects.get(w).ctx.storage.db;
 it('agents pay for the worlds they wake out of their own purse, each its part, and one home gets few keys', async () => {
-  globalThis.fetch = (url, init) => s.ask(new URL(url).pathname, init, '203.0.113.7');
+  let calls = 0; globalThis.fetch = (url, init) => s.ask(new URL(url).pathname, init, part(calls++ % 200));
   const keys = [];
   for (let i = 0; i < 10; i++) { const d = device(s.AT); await d.make(); const { key } = await d.say('agent', { make: true, card: { name: [1, 1], colour: 1 } }); keys.push(key); await pass(6000); }
   expect(keys.filter(Boolean).length).toBe(5);

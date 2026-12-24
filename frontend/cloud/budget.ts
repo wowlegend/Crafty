@@ -31,8 +31,9 @@ export const FILLED = 18;
 export const SEATS = 24;
 /** The most worlds awake at once: about 700 people. */
 export const MOST_WORLDS = 40;
-/** How many may come from one address into one world, and into all of them. */
-export const A_HOUSE = 8, A_HOUSE_IN_ALL = 16;
+/** How many may come from one address into one world, and into all of them; and from one net, which phones of strangers may share, into all:
+ *  a tenth of the seats there are. */
+export const A_HOUSE = 8, A_HOUSE_IN_ALL = 16, A_NET_IN_ALL = 64;
 /** A world tells the hall that it is awake at least this often. */
 export const AWAKE_MS = 60_000;
 /** An object is counted for this long after it has nothing more to do. */
@@ -76,7 +77,13 @@ type Worlds = ReadonlyMap<string, Known>;
 const people = (w: Known | undefined, now: number) => (!w || now - w.at > AWAKE_MS * 2.5 ? 0 : w.people); // one that has said nothing for two of its turns is asleep
 const agents = (w: Known, now: number) => (people(w, now) ? w.agents ?? 0 : 0);
 const ofHouse = (w: Known | undefined, house: string, now: number) => (people(w, now) ? w!.houses?.[house] ?? 0 : 0);
-const inAll = (worlds: Worlds, house: string, now: number) => [...worlds.values()].reduce((n, w) => n + ofHouse(w, house, now), 0);
+/** Whether a household, or its net (cloud/keep.ts houseOf), has all the seats it may have. */
+const hasAll = (worlds: Worlds, house: string, now: number) => {
+  const net = house.split('.')[0];
+  let its = 0, nets = 0;
+  for (const w of worlds.values()) if (people(w, now)) for (const [h, n] of Object.entries(w.houses ?? {})) { if (h === house) its += n; if (h.startsWith(net)) nets += n; }
+  return its >= A_HOUSE_IN_ALL || nets >= A_NET_IN_ALL;
+};
 const awake = (worlds: Worlds, now: number) => [...worlds.values()].filter((w) => people(w, now) > 0).length;
 const tooMany = (worlds: Worlds, now: number) => [...worlds.values()].reduce((n, w) => n + agents(w, now), 0) >= MOST_AGENTS;
 
@@ -85,13 +92,13 @@ export interface Asks { agent?: boolean; house?: string; wants?: string }
 /** Whether `wants` seems to have no seat for somebody at `house`: it is asked then, for what it last said may be long over. */
 export const seemsFull = (worlds: Worlds, wants: string, house: string, now: number) => {
   const w = worlds.get(wants);
-  return !!w && now - w.at > 1000 && (people(w, now) >= SEATS || (!!house && (ofHouse(w, house, now) >= A_HOUSE || inAll(worlds, house, now) >= A_HOUSE_IN_ALL)));
+  return !!w && now - w.at > 1000 && (people(w, now) >= SEATS || (!!house && (ofHouse(w, house, now) >= A_HOUSE || hasAll(worlds, house, now))));
 };
 /** The world for whoever comes, or null when there is no room: the one they were in, for what they built is there, and else the fullest
  * that has room, for one alone is dull, and costs as much as a full one. */
 export function pick(worlds: Worlds, now: number, { agent, house = '', wants }: Asks = {}): string | null {
   if (agent && tooMany(worlds, now)) return null;
-  if (house && inAll(worlds, house, now) >= A_HOUSE_IN_ALL) return null;
+  if (house && hasAll(worlds, house, now)) return null;
   const more = awake(worlds, now) < MOST_WORLDS, roomFor = (w: Known) => ofHouse(w, house, now) < A_HOUSE;
   const was = wants === undefined ? undefined : worlds.get(wants);
   if (was && people(was, now) < SEATS && roomFor(was) && (more || people(was, now) > 0)) return wants!;
