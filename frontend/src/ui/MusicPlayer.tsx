@@ -13,6 +13,10 @@ const VOL = 0.4;
 const FADE_PER_SEC = 0.04 / 0.06;
 // Fetched ahead: the hour's own and the fight, which cannot wait for a download. The rest load when they are first wanted.
 const AHEAD: readonly Track[] = ['day', 'night', 'fight'];
+/** So long after the world stands: on a first visit the line is busy with its houses and people until then. */
+const AHEAD_MS = 15_000;
+/** Eight milliseconds of silence: what a track plays to be allowed to play. */
+const SILENCE = `data:audio/wav;base64,UklGRmQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YUAAAA${'CAgI'.repeat(21)}CA`;
 
 /** A track and the gain it sounds through: `target` is where the gain is going, `primed` once a gesture has played it. */
 interface Playing { el: HTMLAudioElement; source: MediaElementAudioSourceNode; gain: GainNode; target: number; primed: boolean }
@@ -63,16 +67,17 @@ export default function MusicPlayer() {
     tracksRef.current = tracks;
     // A track is as big as the game's code, and one fetched at mount shared the line with it. Until the world stands, a
     // track is fetched only by being played.
+    let ahead: ReturnType<typeof setTimeout> | undefined;
     const stream = (s: GameState) => {
-      if (s.isSpawnChunkLoaded) for (const key of AHEAD) tracks[key].el.preload = 'auto';
+      if (s.isSpawnChunkLoaded) ahead = setTimeout(() => { for (const key of AHEAD) tracks[key].el.preload = 'auto'; }, AHEAD_MS);
       return s.isSpawnChunkLoaded;
     };
     let offBuilt = () => {};
     if (!stream(useGameStore.getState())) offBuilt = useGameStore.subscribe((s) => { if (stream(s)) offBuilt(); });
     // A play() refused outside a gesture (iOS, and a first visit in Chrome) is asked for again inside the next one, the
     // Start tap included. The same gesture plays and pauses each other track once, because WebKit lifts an element's
-    // gesture restriction when it is played inside one (HTMLMediaElement::play), so a later dusk or boss crossfade can
-    // start its track from a timer. A permitted play() clears `paused` before it returns and a refused one leaves it set
+    // gesture restriction when it is played inside one (HTMLMediaElement::play), whatever it plays, so a later dusk or boss
+    // crossfade can start its track from a timer. It plays silence: with their own sound the tap asked for all six at once. A permitted play() clears `paused` before it returns and a refused one leaves it set
     // (HTML, the play() method), so an event that carries no activation, a finger's pointerdown, primes nothing.
     // While no track can be heard (music off, Mute All, the slider at 0) a gesture plays no element, as before the tracks
     // went through Web Audio, so nothing decodes for a soundtrack nobody hears; the first gesture with a track wanted
@@ -82,13 +87,15 @@ export default function MusicPlayer() {
       for (const [key, t] of Object.entries(tracks)) {
         const wanted = key === wantRef.current;
         if (!t.el.paused || (t.primed && !wanted)) continue;
+        if (!wanted) t.el.src = SILENCE;
         playTrack(t);
         if (!t.el.paused) t.primed = true;
-        if (!wanted) t.el.pause();
+        if (!wanted) { t.el.pause(); t.el.src = MUSIC[key as Track]; }
       }
     });
     return () => {
       offBuilt();
+      clearTimeout(ahead);
       offGesture();
       cancelAnimationFrame(fadeRef.current);
       for (const t of Object.values(tracks)) { t.el.pause(); t.source.disconnect(); t.gain.disconnect(); }
