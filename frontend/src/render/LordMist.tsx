@@ -1,6 +1,6 @@
 // LordMist.tsx — the red mist a blood lord walks in (night/eliteLook.js): a handful of large soft puffs that drift about
-// its feet. They are the light motes' own material (render/moteMaterial.js, with its node twin), so this costs one draw a
-// lord and no program, and they fade out near the eye as the motes do, so a lord in your face is not behind a fog. It lifts
+// its feet. They are drawn as the light motes are under WebGL (render/moteMaterial.ts, with a node twin of their own), one draw a
+// lord, and they fade out near the eye as the motes do, so a lord in your face is not behind a fog. It lifts
 // as the lord falls: the puffs are sized in the view, so a dissolving body would draw them together into one bright ball.
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
@@ -8,11 +8,12 @@ import * as THREE from 'three';
 import type { Mob } from '../ecs/entity.ts';
 import { makeSeededRandom } from '../game/seededRandom.ts';
 import { worldDelta, worldNow } from '../game/worldClock.ts';
-import { makeMoteMaterial } from './moteMaterial.js';
+import { makeMistMaterial } from './moteMaterial.ts';
 
 const PUFFS = 24;
 const RING_M = 1.1; // how far out a puff's own place lies; its sway (MOTE_SWAY_AMP) carries it further
-const LOW_M = -0.42; // the ground, from a mob's origin
+const FEET_M = 0.5, SCALE = 0.62; // a mob's origin over the ground (night/eliteLook.ts), and what the puffs are scaled by
+const LOW_M = -0.42;
 const HIGH_M = 0.2;
 const OPACITY = 0.2;
 const LIFTS = 5; // a second
@@ -32,7 +33,7 @@ const [seeds, phases] = (() => {
 export function LordMist({ entity }: { entity: Pick<Mob, 'dyingUntil'> }) {
   const mesh = useRef<THREE.InstancedMesh>(null);
   const material = useMemo(() => {
-    const m = makeMoteMaterial();
+    const m = makeMistMaterial(-FEET_M / SCALE);
     m.uniforms.uColor.value.copy(COLOR);
     m.uniforms.uScale.value = 4.6;
     m.uniforms.uOpacity.value = OPACITY;
@@ -50,7 +51,7 @@ export function LordMist({ entity }: { entity: Pick<Mob, 'dyingUntil'> }) {
     if (entity.dyingUntil) u.uOpacity.value *= Math.exp(-LIFTS * worldDelta(frameDelta));
   });
   return (
-    <instancedMesh ref={mesh} args={[undefined, undefined, PUFFS]} scale={0.62} frustumCulled={false} renderOrder={2} material={material}>
+    <instancedMesh ref={mesh} args={[undefined, undefined, PUFFS]} scale={SCALE} frustumCulled={false} renderOrder={2} material={material}>
       <planeGeometry args={[0.5, 0.5]} />
     </instancedMesh>
   );

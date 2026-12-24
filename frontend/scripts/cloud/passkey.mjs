@@ -18,7 +18,7 @@ export function device(AT) {
   const keys = [];
   const say = async (op, args = {}, origin = AT) => {
     const res = await fetch(`${AT}/api/hero`, { method: 'POST', headers: { origin, cookie, 'content-type': 'application/json' }, body: JSON.stringify({ op, ...args }) });
-    const set = res.headers.get('set-cookie');
+    const set = res.headers.getSetCookie().find((c) => c.startsWith('__Host-hero='));
     if (set) { cookie = set.split(';')[0]; flags.add(set.split('; ').slice(1).filter((f) => !f.startsWith('Max-Age')).join(' ')); }
     return { status: res.status, ...(await res.json().catch(() => ({}))) };
   };

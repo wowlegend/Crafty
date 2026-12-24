@@ -88,6 +88,7 @@ clearInterval(timer);
 const s = (performance.now() - began) / 1000, sorted = ticks.toSorted((a, b) => a - b), kb = (b) => (b / 1024 / s).toFixed(1);
 if (ticks.length) console.log(`the server: ${(ticks.reduce((a, b) => a + b, 0) / ticks.length).toFixed(2)} ms a tick, ${sorted[Math.floor(sorted.length * 0.95)].toFixed(2)} at the 95th, ${slowest.toFixed(1)} at most, of 50; ${world.monsters()} monsters, ${world.size()} cells changed`);
 console.log(`out to all: ${(out.states / s).toFixed(0)} states (${kb(out.stateBytes)} KB) and ${(out.words / s).toFixed(0)} words (${kb(out.wordBytes)} KB) a second; in: ${(into.states / s).toFixed(0)} and ${(into.words / s).toFixed(0)} (${kb(into.stateBytes + into.wordBytes)} KB)`);
+for (let k = 0; k < 10; k++) { for (const p of guests) p.tick(); await sleep(50); } // what was built in the last moment is still on its way
 const seen = guests.map((p) => p.friends().filter((f) => f.seen).length), blocks = guests.map((p) => p.S().worldBlocks.size);
 const off = guests.flatMap((p) => p.friends().map((f) => { const q = guests.find((g) => g.id === f.id); return q && f.seen ? Math.hypot(f.x - q.at.x, f.z - q.at.z) : NaN; })).filter(Number.isFinite).sort((a, b) => a - b);
 console.log(`each sees ${Math.min(...seen)} to ${Math.max(...seen)} others, ${off[Math.floor(off.length / 2)]?.toFixed(2)} m from where they are; monsters in sight ${Math.min(...guests.map((p) => p.mobs().length))} to ${Math.max(...guests.map((p) => p.mobs().length))}; cells ${Math.min(...blocks)} to ${Math.max(...blocks)}`);

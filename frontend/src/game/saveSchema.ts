@@ -11,6 +11,7 @@ import { resolveWorldSeed } from '../world/worldSeed.js';
 import { BASE_CAPSULE } from './beasts.js';
 import { asTalents } from './soulbind.ts';
 import { CRATE } from './crates.js';
+import { keptSiege } from './cutSiege.ts';
 import type { Chest, GameState, QuestSpine } from '../store/gameState.ts';
 import type { Point } from '../types/place.ts';
 import type { BagKey } from '../data/items.ts';
@@ -363,7 +364,7 @@ export const PERSISTED_KEYS = Object.freeze([
   '_tombstone', 'worldBlocks', 'chests', 'inventory', 'questState',
   'level', 'currentXP', 'totalXP', 'equipment', 'relicTiers', 'crates', 'weaponTemper', 'cratesOut', 'bloodTally', 'binds', 'runeBook', 'coins',
   'nightCount', 'lastRewardedNight', 'ember', 'emberBuildDay', 'squad', 'fieldGuide', 'pup',
-  'worldSeed', 'ringAt', 'cavesShut', 'selectedBlock', 'activeSpell', 'isDay', 'gameTime', 'gameWon', 'hearthLit', 'reachedShrines', 'rewardedShrines', 'litShrines',
+  'worldSeed', 'ringAt', 'cavesShut', 'selectedBlock', 'activeSpell', 'isDay', 'gameTime', 'gameWon', 'hearthLit', 'siege', 'reachedShrines', 'rewardedShrines', 'litShrines',
   'questSpine', 'missions', 'travelGear', 'fishBook', 'ship',
   'bossActive', 'bossHealth', 'bossDefeated', 'bossTier', 'bossKillNight', 'dragonCalled',
   'playerHealth', 'maxHealth', 'mana', 'maxMana',
@@ -486,6 +487,8 @@ export function buildSaveData(state: Persisted, { position }: { position?: Point
       gameWon: state.gameWon, // S9c: the win-state survives a reload
       // Whether the Hearth has been kindled (W3-A). A save from before the field loads it lit (store loadWorldData).
       hearthLit: state.hearthLit,
+      // How far tonight's siege had come (game/cutSiege.ts).
+      siege: keptSiege(state.siege),
       // The frontier shrines this world has reached, and those whose reward chest has been opened (drops/useTreasureChests.ts).
       shrines: { reached: state.reachedShrines, rewarded: state.rewardedShrines, lit: state.litShrines },
       // Each mission's record (missions/): its puzzles, and the power it gave.

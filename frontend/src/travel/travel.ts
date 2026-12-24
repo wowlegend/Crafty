@@ -88,6 +88,9 @@ export function tossPlayer(v: Readonly<Point>, hard = false) { toss = { x: v.x, 
 /** A throw that found the player's hands full comes to nothing. */
 export function dropToss() { toss = null; }
 export const tossDue = () => toss !== null;
+let elsewhere = false;
+/** This browser's player has been set down in another place: the line they hung on, the hook on its way and the kite stay where they were. */
+export function leaveTravel() { elsewhere = true; }
 const NO_LEAN = Object.freeze({ wish: false, wx: 0, wz: 0 });
 
 /** What the Player loop tells of one frame. */
@@ -408,9 +411,18 @@ export function foldTravel(tr: Travel) {
   clearPose();
 }
 
+/** At the head of the player's frame: whoever was set down elsewhere since the last one lets go. */
+export function leftBehind(tr: Travel) {
+  if (!elsewhere) return;
+  elsewhere = false;
+  foldTravel(tr);
+  tr.next = null;
+}
+
 /** Death, a respawn, a load: nothing is carried through. */
 export function resetTravel(tr: Travel) {
   tr.next = toss = null;
+  elsewhere = false;
   leaveRide(tr.ride);
   tr.pressed = tr.hookPressed = false;
   takePress('kite'); takePress('hook');

@@ -17,9 +17,10 @@ what they find took nine fixers 20 to 45 minutes. Under 700 new lines, let more 
    the reader's brief below. Never the author's reasons, the PR's text or what you suspect: a reader who is told what to find finds that.
 3. **Prove it.** A finding is a claim until it was seen to fail: a test that is red for the right reason, or the running game. Whoever fixes it is somebody
    else than who found it. What cannot be shown is dropped, or listed as not shown.
-4. **Fix it**, one fixer a group of files, each in a worktree of its own (**no `git stash`: all worktrees share one**). The smallest right fix at the cause, the same
+4. **Fix it**, one fixer a group of files, each in a worktree of its own (**no `git stash`: all worktrees share one**; no wildcard in `/tmp`). The smallest right fix at the cause, the same
    mistake looked for elsewhere, one commit each. What would rewrite something somebody is working on goes to them. A mistake that a selector
    can see gets a lint rule. Order by what hurts a player most, and land the worst at once by itself.
+   Fixes break things too: what mends what is drawn or built waits for the speed run after its landing, whose log names what a build threw.
 5. **Record it.** `npm run read -- --done <file>` with `{"to": "<the frozen commit>", "readers", "minutes", "found", "real", "fixed", "left": [...], "notRead": [...]}` and commit
    the file it writes in `memory/reads/` with the fixes. `left` and `notRead` are honest: the next batch starts at `to` and never looks back.
    What is left for later is a row in `memory/registry.jsonl`.
@@ -28,6 +29,8 @@ what they find took nine fixers 20 to 45 minutes. Under 700 new lines, let more 
 > You are a fresh reader: nobody tells you why the code is as it is. Look for **real bugs a player would meet**. Read the rule files for your area in `.claude/rules/`, then
 > every file on your list with eight or more new lines **whole**, and the others' diff. Follow a call out of your area when a claim hangs on it. In a file that was split or
 > moved, compare the order of steps, the early returns, the refs and the clean-ups with the old one.
+>
+> The player who matters most has an iPhone 17 Pro Max: weigh memory that climbs, touch, coming back from another app and a long frame first.
 >
 > Hunt for: saves lost or damaged, a field written and never read back; a throw in a frame or an event (one in a `useFrame` can take the game down to the title);
 > what grows and is never given back (listeners, timers, maps, meshes, materials, pictures; a phone ends a page that holds too much), and what is used again after it was let go;

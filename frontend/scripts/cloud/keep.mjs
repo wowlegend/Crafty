@@ -45,7 +45,9 @@ expect('and is put out by who has the first passkey, with all that it made', (aw
 const phonesCookie = phone.cookie, sister = await phone.make('Swift Owl', { anew: true });
 const sistersCookie = phone.cookie;
 expect('a sister on the same tablet has a hero of her own', sister.status === 200 && sister.rev === 0 && (await phone.say('load')).save === null && phonesCookie !== sistersCookie);
+const hers = await phone.say('about');
 phone.cookie = phonesCookie;
+expect('her passkey does not answer for his hero, and the two are told apart', await phone.open(phone.keys[1], { same: true, alone: true }).then((r) => r.error === 'other') && phone.cookie === phonesCookie && (await phone.say('about')).mark !== hers.mark);
 expect('and his is as it was', await phone.say('about').then((r) => r.rev === 13 && r.keys.length === 1));
 {
   const { ask, options } = await phone.say('ask', { make: true });
@@ -85,5 +87,5 @@ await phone.say('forget');
 expect('what is deleted is gone, on every device and by every way in', (await found.say('load')).status === 401 && (await device().open(phone.keys[0])).status === 404 && (await device().say('redeem', { code: last })).status === 404 && (await device().say('redeem', { code: late })).status === 404);
 phone.cookie = sistersCookie;
 expect('and the sister has hers', (await phone.say('about')).signedIn);
-expect('no script reads the cookie, and no other site sends it', flags.size === 1 && [...flags][0] === 'Path=/ Secure HttpOnly SameSite=Strict');
+expect('no script reads the cookie, and no other site sends it', flags.size === 1 && [...flags][0] === 'HttpOnly Path=/ Secure SameSite=Strict');
 process.exit(said.every(Boolean) ? 0 : 1);

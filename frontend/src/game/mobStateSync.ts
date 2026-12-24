@@ -54,7 +54,8 @@ export interface MindTick {
   /** How many may attack one player at a time. */
   turns?: number;
 }
-export interface MindReply { type: 'TICK_RESULT'; updates: MobUpdate[]; attacks: MobAttack[] }
+/** `now` is its tick's. */
+export interface MindReply { type: 'TICK_RESULT'; now: number; updates: MobUpdate[]; attacks: MobAttack[] }
 
 /** What the caller works out for a mob on the main thread: its ground, how slowed it is, and its way to its player. */
 export interface Seen {
@@ -132,11 +133,14 @@ export type MobPayload = ReturnType<typeof buildMobPayload>;
  * Store one worker update on its entity: the moved position and heading, the aggro flag, and every
  * worker-owned state field. Side effects that depend on the OLD value (the aggro growl edge) and on
  * main-thread services (ground snapping) stay with the caller, which runs them around this.
+ * `asked` is the reply's `now`: one that was set down elsewhere since then stays where it was put.
  */
-export function applyMobUpdate(entity: Mob, u: MobUpdate) {
-  entity.position.x = u.x;
-  entity.position.z = u.z;
-  entity.rotation = u.rotation;
+export function applyMobUpdate(entity: Mob, u: MobUpdate, asked = Infinity) {
+  if (!((entity.setDownAt ?? -Infinity) >= asked)) {
+    entity.position.x = u.x;
+    entity.position.z = u.z;
+    entity.rotation = u.rotation;
+  }
   entity.isAggro = u.isAggro;
   for (const f of MOB_STATE_FIELDS) (entity as Record<Kept, unknown>)[f] = u[f];
 }

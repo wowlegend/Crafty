@@ -88,6 +88,16 @@ export function stampRift(blocks: Uint8Array, cx: number, cz: number, terrainPas
   }
 }
 
+/** Which cells of chunk (cx, cz), chunk-local, are its rock, all of it under a model (rock.ts); null where none is. */
+export function riftClothes(noise2D: Noise2D, landAt: LandAt, cx: number, cz: number) {
+  const site = riftSite(noise2D, landAt), bx = cx * CHUNK_SIZE + 0.5, bz = cz * CHUNK_SIZE + 0.5;
+  if (!near(site, bx + CHUNK_SIZE / 2, bz + CHUNK_SIZE / 2, LIP.to + CHUNK_SIZE)) return null;
+  return (x: number, y: number, z: number) => {
+    const p = toLocal(site, bx + x, bz + z);
+    return cellOf(p.x, y - site.floor, p.z) !== UNTOUCHED;
+  };
+}
+
 /** Its own cells, and the air over them a player could wall themselves up in (missions/stamp.js madeAt). */
 export function riftMadeAt(noise2D: Noise2D, landAt: LandAt, wx: number, y: number, wz: number): number | null {
   if (y < TOP_Y - DEEP || y > TOP_Y + 24) return null;

@@ -329,6 +329,7 @@ export function smoothMesh(s: Float32Array, type: Uint8Array, biome: Uint8Array 
     ao,
     indices,
     surfaceIndexCount,
+    drawnIndexCount: n,
   };
 }
 

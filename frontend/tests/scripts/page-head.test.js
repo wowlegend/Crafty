@@ -9,9 +9,8 @@ import { PNG } from 'pngjs';
 const PUBLIC = resolve(import.meta.dirname, '../../public');
 const html = readFileSync(resolve(PUBLIC, '../index.html'), 'utf8');
 const head = new Map([...html.matchAll(/<(?:meta|link)\s[^>]*?(?:property|name|rel)="([^"]+)"[^>]*?(?:content|href)="([^"]*)"/g)].map((m) => [m[1], m[2]]));
-const opaquePng = (path) => {
+const pngSize = (path) => {
   const png = PNG.sync.read(readFileSync(resolve(PUBLIC, path.replace(/^\//, ''))));
-  expect(png.data.every((v, i) => i % 4 !== 3 || v === 255), `${path} has see-through pixels`).toBe(true);
   return [png.width, png.height];
 };
 
@@ -27,7 +26,7 @@ const jpegSize = (path) => {
 describe('the page\'s head', () => {
   it('names only files that ship', () => {
     const local = [...[...head.values()].filter((v) => /^\/[^/]/.test(v)), /'(\/[\w.]*webmanifest)'/.exec(html)[1]]; // the manifest's link is made by a script
-    expect(local).toEqual(expect.arrayContaining(['/favicon.svg', '/apple-touch-icon.png', '/manifest.webmanifest']));
+    expect(local).toEqual(expect.arrayContaining(['/apple-touch-icon.jpg', '/manifest.webmanifest']));
     // A file of src/ is one the build ships under its own name.
     expect(local.filter((v) => !existsSync(resolve(PUBLIC, v.startsWith('/src/') ? `..${v}` : v.slice(1))))).toEqual([]);
   });
@@ -39,7 +38,19 @@ describe('the page\'s head', () => {
     expect(jpegSize(card.pathname)).toEqual([Number(head.get('og:image:width')), Number(head.get('og:image:height'))]);
   });
 
-  it('the iPad home-screen icon is an opaque 180 px picture', () => {
-    expect(opaquePng(head.get('apple-touch-icon'))).toEqual([180, 180]);
+  it('the iPhone home-screen icon is an opaque 180 px picture', () => {
+    expect(jpegSize(head.get('apple-touch-icon'))).toEqual([180, 180]);
+  });
+
+  it('every icon ships at the size it is said to have', () => {
+    const tab = [...html.matchAll(/<link rel="icon"[^>]*sizes="(\d+)x\d+" href="([^"]+)"/g)];
+    expect(tab.length, 'control: the head names icons for a tab').toBeGreaterThan(1);
+    for (const [, size, file] of tab) expect(pngSize(file), file).toEqual([Number(size), Number(size)]);
+    const { icons } = JSON.parse(readFileSync(resolve(PUBLIC, 'manifest.webmanifest'), 'utf8'));
+    expect(icons.map((i) => i.purpose)).toContain('maskable');
+    for (const { src, sizes } of icons) {
+      const b = readFileSync(resolve(PUBLIC, src.slice(1))); // a WebP without see-through pixels: its frame says its size
+      expect([b.toString('latin1', 8, 16), b.readUInt16LE(26), b.readUInt16LE(28)], src).toEqual(['WEBPVP8 ', ...sizes.split('x').map(Number)]);
+    }
   });
 });

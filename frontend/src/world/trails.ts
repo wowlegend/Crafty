@@ -1,6 +1,7 @@
 // The trodden trails round the Hearth: from the village's paving to the nearest standing stones, wandering as feet do. Grass
 // stands off them (world/coverTile.js) and the ground on them is packed earth and pebbles (world/terrainNodeMaterial.js). Pure.
-import { isLandmarkChunk } from './landmarks.js';
+import { getClimateSeed } from './climate.ts';
+import { landmarkAt } from './shrines.ts';
 import { CHUNK_SIZE } from './chunkLayout.js';
 import { HEARTH_RADIUS } from './homeAnchor.js';
 
@@ -12,14 +13,14 @@ const HALF = 0.6;
 const FRAY = 1.1;
 
 interface Trail { x: number; z: number; ux: number; uz: number; length: number; phase: number }
-let trails: Trail[] | null = null;
+let trails: Trail[] = [], laidFor: number | null = null;
 function lay(): Trail[] {
   const stones: { x: number; z: number; d: number }[] = [];
   const n = Math.ceil(REACH / CHUNK_SIZE);
   for (let cx = -n; cx < n; cx++) {
     for (let cz = -n; cz < n; cz++) {
       const x = (cx + 0.5) * CHUNK_SIZE, z = (cz + 0.5) * CHUNK_SIZE, d = Math.hypot(x, z);
-      if (d < REACH && isLandmarkChunk(cx, cz)) stones.push({ x, z, d });
+      if (d < REACH && landmarkAt(cx, cz)) stones.push({ x, z, d });
     }
   }
   return stones.sort((a, b) => a.d - b.d).slice(0, MOST).map(({ x, z }) => {
@@ -34,7 +35,8 @@ function lay(): Trail[] {
 /** How trodden the ground at (x, z) is, 0 to 1. */
 export function trodden(x: number, z: number): number {
   if (Math.abs(x) > REACH || Math.abs(z) > REACH) return 0;
-  trails ??= lay();
+  const seed = getClimateSeed(); // where a stone stands is the world's: another has it under the sea
+  if (seed !== laidFor) { trails = lay(); laidFor = seed; }
   let most = 0;
   for (const t of trails) {
     const dx = x - t.x, dz = z - t.z, along = dx * t.ux + dz * t.uz;

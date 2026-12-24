@@ -4,7 +4,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
-import { CuboidCollider, RigidBody, useRapier } from '@react-three/rapier';
+import { ConeCollider, CuboidCollider, RigidBody, useRapier } from '@react-three/rapier';
 import { useGameStore } from '../../store/useGameStore';
 import { worldDelta, worldNow } from '../../game/worldClock.js';
 import { PaintedTexture } from '../../render/paintedTexture.ts';
@@ -15,12 +15,17 @@ import { siteYaw } from '../sites.ts';
 import { BEAM } from './site.ts';
 import { BOONS, boonWords, held, isGold } from './boons.ts';
 import { shapesOf } from './icons.ts';
-import { STONES, WALL_H, curtain, drift, island, markAt, stones, wall } from './rock.ts';
+import { FACE, lines } from './lines.ts';
+import { ROOT, STONES, WALL_H, curtain, drift, islandGreen, islandTop, islandUnder, markAt, stones, wall } from './rock.ts';
+import { clothes } from '../../world/landMesh.ts';
+import { turn } from '../../utils/turns.ts';
 import { VENT, type Offer, type RiftRun } from './run.ts';
 
 interface RunProps { run: RiftRun }
 type Light = { intensity: number };
-const SEEN_M = 1100, NEAR_M = 160;
+const SEEN_M = 1100, NEAR_M = 160, BLADES_M = 60;
+/** The island's own rock is a hill's, so its picture is laid larger than on a stone one can touch. */
+const CLIFF = { color: '#C6C1B6', tile: 7, shaded: true, rough: 0.85 };
 const STONE = { color: '#C6C1B6', tile: 3.4, shaded: true, rough: 0.85 };
 const GOLD = '#FFB23E';
 
@@ -85,21 +90,23 @@ function shaft(r: number, h: number, top = 0) {
   return g.setAttribute('color', new THREE.BufferAttribute(c, 3));
 }
 
+const once = <T,>(make: () => T) => { let made: T | undefined; return Object.assign(() => (made ??= make()), { made: () => made !== undefined }); };
+/** Its shapes, a tenth of a second of work: each is made in a frame of its own, and at once for whoever cannot wait. */
+const shapes = { top: once(islandTop), under: once(islandUnder), green: once(islandGreen), stones: once(stones), inner: once(() => drift(0)), outer: once(() => drift(1)) };
+async function shaped() { for (const s of Object.values(shapes)) if (!s.made()) { await turn(); s(); } }
 /** The one set of shapes and stuffs, made the first time anyone comes in sight of it. */
-let kept: ReturnType<typeof make> | null = null;
-function make() {
+const kit = once(() => {
   const beam = streaks(), glow = round(0), ring = round(0.9);
   beam.repeat.set(2, 5);
   return {
-    island: island(), stones: stones(), drift: [drift(0), drift(1)], beam, ring,
-    floor: inlay(), belly: inlay(), tear: light(picture('tear'), { side: THREE.DoubleSide }),
+    island: { top: shapes.top(), under: shapes.under(), green: shapes.green() }, stones: shapes.stones(), drift: [shapes.inner(), shapes.outer()], beam, ring,
+    floor: inlay(), belly: inlay(), green: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }), tear: light(picture('tear'), { side: THREE.DoubleSide }),
     // What is seen through the tear is darker than any sky.
     dark: new THREE.MeshBasicMaterial({ map: deep(), color: '#140309', transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide }),
     shaft: light(beam, { vertexColors: true, side: THREE.DoubleSide }), halo: light(glow, { color: GOLD }), foot: light(ring, { color: '#FFCB70' }),
     runes: light(null, { color: '#FFFFFF' }), blast: light(beam, { vertexColors: true, side: THREE.DoubleSide, color: '#FFCB70' }),
   };
-}
-const kit = () => { kept ??= make(); return kept; };
+});
 
 const away = (run: RiftRun) => {
   const s = run.site(), p = useGameStore.getState().playerPosition as { x: number; z: number } | null;
@@ -118,7 +125,8 @@ export function RiftFar({ run }: RunProps) {
   const [here, setHere] = useState(false), [ground, setGround] = useState<number | null>(null);
   const root = useRef<THREE.Group>(null), tear = useRef<THREE.Group>(null), rocks = useRef<(THREE.Group | null)[]>([]), runes = useRef<THREE.InstancedMesh>(null);
   const foot = useRef<THREE.Group>(null), looked = useRef(0);
-  useEffect(() => { let on = true; surfacesHere(['rock']).then(() => { if (on) setHere(true); }); return () => { on = false; }; }, []);
+  useEffect(() => { let on = true; Promise.all([surfacesHere(['rock']), shaped()]).then(() => { if (on) setHere(true); }); return () => { on = false; }; }, []);
+  useEffect(() => { clothes.on = here; return () => { clothes.on = false; }; }, [here]);
   // Before the lights, the player and the picture: a ride moves the player here.
   useFrame((_, delta) => {
     run.frame({ camera, world, body: useGameStore.getState().playerRigidBodyRef?.current as never ?? null, dt: worldDelta(delta) });
@@ -128,6 +136,7 @@ export function RiftFar({ run }: RunProps) {
     const d = away(run), now = worldNow(), k = kit(), dt = worldDelta(delta);
     root.current.visible = d < SEEN_M;
     if (d >= SEEN_M) return;
+    for (const g of [k.island, ...k.drift]) g.green.setDrawRange(0, d < BLADES_M ? Infinity : g.green.userData.stay);
     if (++looked.current % 40 === 1 && d < NEAR_M) { const y = run.ground(); if (y !== null && y !== ground) setGround(y); }
     const heat = heatOf(run, now), r = run.record().run;
     k.floor.color.setScalar(1.7 * heat);
@@ -158,16 +167,17 @@ export function RiftFar({ run }: RunProps) {
     m.instanceMatrix.needsUpdate = true;
   }, [here]);
   if (!here) return null;
-  const k = kit(), rock = surface('rock', STONE), low = ground ?? 50;
+  const k = kit(), rock = surface('rock', STONE), cliff = surface('rock', CLIFF), low = ground ?? 50;
   return (
     <group ref={root} position={[site.x, site.floor, site.z]} rotation={[0, siteYaw(site), 0]}>
       <mesh geometry={k.island.top} material={rock} receiveShadow />
-      <mesh geometry={k.island.under} material={rock} castShadow receiveShadow />
+      <mesh geometry={k.island.under} material={cliff} castShadow receiveShadow />
       <mesh geometry={k.island.under} material={k.belly} scale={[1.004, 1.006, 1.004]} renderOrder={3} />
       <mesh geometry={k.island.top} material={k.floor} position={[0, 0.03, 0]} renderOrder={3} />
+      <mesh geometry={k.island.green} material={k.green} receiveShadow />
       <mesh geometry={k.stones} material={rock} castShadow receiveShadow />
       <instancedMesh ref={runes} args={[undefined, undefined, STONES.length]} material={k.runes} frustumCulled={false} renderOrder={4}><planeGeometry args={[1, 1]} /></instancedMesh>
-      {k.drift.map((g, i) => <group key={i} ref={(o) => { rocks.current[i] = o; }}><mesh geometry={g} material={rock} receiveShadow /></group>)}
+      {k.drift.map((g, i) => <group key={i} ref={(o) => { rocks.current[i] = o; }}><mesh geometry={g.stone} material={rock} receiveShadow /><mesh geometry={g.green} material={k.green} receiveShadow /></group>)}
       <group ref={tear} position={[0, 13.5, 0]}>
         <mesh material={k.halo} scale={[21, 25, 1]} position={[0, 0, -0.4]} renderOrder={5}><planeGeometry args={[1, 1]} /></mesh>
         <mesh material={k.dark} scale={[6.4, 14.4, 1]} position={[0, 0, -0.2]} renderOrder={5}><planeGeometry args={[1, 1]} /></mesh>
@@ -210,6 +220,7 @@ export function RiftScene({ run }: RunProps) {
       <group position={[site.x, site.floor, site.z]} rotation={[0, siteYaw(site), 0]}>
         <RigidBody type="fixed" colliders={false}>
           {STONES.map((s, i) => <CuboidCollider key={i} args={[s.w * 0.7, s.h / 2, s.w * 0.45]} position={[s.x, s.h / 2, s.z]} rotation={[0, s.a, 0]} />)}
+          <ConeCollider args={[ROOT.deep / 2, ROOT.wide]} position={[0, ROOT.y - ROOT.deep / 2, 0]} rotation={[Math.PI, 0, 0]} />
         </RigidBody>
         <Wall run={run} />
         <Heart run={run} />
@@ -333,20 +344,11 @@ function writing(o: Offer, have: number) {
     const name = t(`rift.boon.${o.id}`);
     do { c.font = `600 ${px}px Grenze, "XiaoWei Core", "XiaoWei Rest", "Songti SC", serif`; px -= 4; } while (c.measureText(name).width > 440 && px > 30);
     c.fillText(name, 256, 462);
-    c.font = '600 50px "Alegreya Sans", "PuHuiTi Core", "PuHuiTi Rest", "PingFang SC", "Microsoft YaHei", sans-serif';
+    c.font = `600 ${FACE.px}px "Alegreya Sans", "PuHuiTi Core", "PuHuiTi Rest", "PingFang SC", "Microsoft YaHei", sans-serif`;
     c.fillStyle = '#FBEFDD';
-    lines(c, t(...boonWords(o.id, have + 1)), 452).slice(0, 4).forEach((line, i) => c.fillText(line, 256, 532 + i * 52));
+    lines((w) => c.measureText(w).width, t(...boonWords(o.id, have + 1)), FACE.wide).slice(0, FACE.lines).forEach((line, i) => c.fillText(line, 256, 532 + i * 52));
     for (let i = 0; i < have; i++) { c.fillStyle = color; c.beginPath(); c.arc(256 + (i - (have - 1) / 2) * 34, 728, 9, 0, 7); c.fill(); }
   });
-}
-/** `text` in lines no wider than `wide`: broken at spaces, or anywhere in a language without them. */
-function lines(c: CanvasRenderingContext2D, text: string, wide: number) {
-  const words = /\s/.test(text) ? text.split(/(?<=\s)/) : [...text], out = [''];
-  for (const w of words) {
-    if (out.at(-1) && c.measureText(out.at(-1)! + w.trimEnd()).width > wide) out.push('');
-    out[out.length - 1] += w;
-  }
-  return out.map((l) => l.trim());
 }
 
 function Offers({ run }: RunProps) {
