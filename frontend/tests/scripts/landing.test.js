@@ -6,7 +6,7 @@ import { fixtureGit } from './_isolatedGit.js';
 import { afterRed, isDue, loses, reach, word } from '../../scripts/ci/train.mjs';
 import { isBlind, pieces, seconds } from '../../scripts/ci/full-suite.mjs';
 import { mergeRegistry } from '../../scripts/ci/registry-merge.mjs';
-import { builtFrom, isSwitch, ledger, mirror, next, owes, playable, room } from '../../scripts/ci/live.mjs';
+import { builtFrom, isSwitch, ledger, mirror, next, owes, playable, refusal, room } from '../../scripts/ci/live.mjs';
 import { health, landingLines } from '../../scripts/dev/land.mjs';
 import { UNPLAYABLE } from '../e2e/_boot.js';
 import { sameNames } from '../../scripts/dev/same-names.mjs';
@@ -205,14 +205,22 @@ describe('what goes live', () => {
   const now = Date.parse('2026-12-23T12:00:00Z');
   const ago = (minutes) => now - minutes * 60_000;
 
-  it('is one version every twenty minutes, later when Vercel refused or the game is broken', () => {
-    expect(room({ made: [ago(19), ago(40)] }, now)).toBe(false);
-    expect(room({ made: [ago(21), ago(40)] }, now)).toBe(true);
+  it('is one version an hour, later when Vercel refused or the game is broken, and at once for a repair', () => {
+    expect(room({ made: [ago(59), ago(140)] }, now)).toBe(false);
+    expect(room({ made: [ago(61), ago(140)] }, now)).toBe(true);
     expect(room({ made: [ago(90)], refused: ago(5) }, now)).toBe(false);
-    expect(room({ made: [ago(90)], refused: ago(21) }, now)).toBe(true);
-    expect(room({ made: [ago(30)], good: false }, now)).toBe(false);
-    expect(room({ made: [ago(61)], good: false }, now)).toBe(true);
-    expect(next({ made: [ago(90)], refused: ago(5) })).toBe(now + 15 * 60_000);
+    expect(room({ made: [ago(90)], refused: ago(61) }, now)).toBe(true);
+    expect(room({ made: [ago(90)], good: false }, now)).toBe(false);
+    expect(room({ made: [ago(121)], good: false }, now)).toBe(true);
+    expect(room({ made: [ago(1)], good: false }, now, true)).toBe(true);
+    expect(room({ made: [ago(90)], refused: ago(5) }, now, true)).toBe(false);
+    expect(next({ made: [ago(90)], refused: ago(5) })).toBe(now + 55 * 60_000);
+  });
+
+  it('counts a version as refused when Vercel says no, or says nothing more for longer than a build takes', () => {
+    const said = (state, minutes) => refusal({ state, updated_at: new Date(ago(minutes)).toISOString() }, now);
+    expect([said('failure', 1), said('error', 1), said('pending', 16)]).toEqual([true, true, true]);
+    expect([said('success', 90), said('pending', 2), refusal(undefined, now)]).toEqual([false, false, false]);
   });
 
   // A repository of its own and a `gh` that reads its answers from files, for what the scripts ask of the two themselves.
