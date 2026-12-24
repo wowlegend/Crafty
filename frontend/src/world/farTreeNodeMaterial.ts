@@ -17,14 +17,14 @@ import { sunDirRef, cloudCoverRef, skyFrameRef } from '../render/mood.js';
 import { windTime } from '../render/windNode.js';
 
 // One far tree: a square that faces the eye, showing the picture of its own shape (world/farTreeAtlas.js) taken from the side
-// and height nearest to where the eye stands, under the near trees' own light. WebGPU path only.
+// and height nearest to where the eye stands, under the near trees' own light.
 
 class FarTreeMaterial extends NodeMaterial {
   surface!: TreeSurface; // createFarTreeNodeMaterial, below
 
   constructor() {
     super();
-    this.name = 'far trees (node)';
+    this.name = 'far trees';
     this.lights = true;
     this.fog = true;
     this.side = THREE.DoubleSide;

@@ -3,13 +3,14 @@
 // words as on a player's phone, so the two can be set side by side. docs/PERF-PROTOCOL.md says what each number is.
 //
 //   npm run build && node scripts/perf/speed-test.mjs [--build <dir>] [--screens mac,iphone,ipad] [--tier high] [--quick]
-//        [--locale zh-CN] [--shots <dir>] [--renderer webgl] [--software]
+//        [--locale zh-CN] [--shots <dir>] [--software]
 //
 // A screen is a size and a sharpness alone: the chip is this machine's. --software: no card here, for trying it out.
 import { join, resolve } from 'node:path';
 import { chromium } from '@playwright/test';
 import { delay, serveBuild } from './_page.mjs';
 import { WEBGPU_LAUNCH_ARGS } from '../visual/_lookbook.mjs';
+import { takeSoftCard } from '../../tests/_support/softCard.js';
 
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : d; };
 const has = (k) => process.argv.includes(k);
@@ -25,7 +26,7 @@ async function browserHere() {
   if (!has('--software')) return chromium.launch({ channel: 'chromium', headless: true, args: WEBGPU_LAUNCH_ARGS });
   const { llvmpipeChromium, localChromium, softwareLaunch } = await import('../visual/local-eyes.mjs');
   const bin = localChromium(), quick = llvmpipeChromium(bin);
-  return chromium.launch(softwareLaunch(quick ?? bin, 'webgpu', quick ? 'llvmpipe' : 'swiftshader'));
+  return chromium.launch(softwareLaunch(quick ?? bin, quick ? 'llvmpipe' : 'swiftshader'));
 }
 
 const host = await serveBuild(resolve(arg('--build', 'build')));
@@ -38,8 +39,8 @@ try {
     page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text().slice(0, 300)); });
     if (LOCALE) await page.addInitScript((locale) => localStorage.setItem('crafty_settings', JSON.stringify({ locale })), LOCALE);
     const from = Date.now(), shoot = async (what) => { if (SHOTS) await page.screenshot({ path: join(SHOTS, `speed-${name}-${what}.png`), timeout: 120_000 }).catch((e) => console.log(`no picture of ${what}: ${e.message.split('\n')[0]}`)); };
-    const renderer = arg('--renderer', has('--software') ? 'webgpu' : null);
-    await page.goto(`${host.url}/?speed${has('--quick') ? '=quick' : ''}${renderer ? `&renderer=${renderer}` : ''}`, { waitUntil: 'commit' });
+    if (has('--software')) await page.addInitScript(takeSoftCard);
+    await page.goto(`${host.url}/?speed${has('--quick') ? '=quick' : ''}`, { waitUntil: 'commit' });
     await page.waitForFunction(() => window.__craftySpeed, null, { timeout: 60_000 });
     if (TIER) await page.waitForFunction(() => window.useGameStore?.getState().isSpawnChunkLoaded, null, { timeout: 120_000, polling: 100 }).then(() => page.evaluate((tier) => window.useGameStore.setState({ qualityTier: tier, setQualityTier: () => {} }), TIER));
     let step = '';

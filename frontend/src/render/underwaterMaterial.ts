@@ -13,7 +13,7 @@ import { windTime } from './windNode.ts';
 import type { Vec3 } from '../types/nodes.ts';
 
 // Below the surface: the water between the eye and what it looks at (createDepthsMaterial, a sheet over the whole screen),
-// and the surface seen from beneath (createUndersideMaterial). WebGPU path only.
+// and the surface seen from beneath (createUndersideMaterial).
 
 const lin = (hex: string) => vec3(...new THREE.Color(hex).toArray());
 const MURK = lin('#249FC4'), MURK_LAKE = lin('#2C7F86'), MURK_BOG = lin('#4A5A2C');

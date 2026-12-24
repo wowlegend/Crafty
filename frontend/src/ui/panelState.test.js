@@ -121,7 +121,7 @@ describe('shouldShowResumeOverlay — the recovery surface for a REFUSED pointer
 
   it('is SUPPRESSED by the ending and the lost-context panel — each is its own way back, and the overlay would cover it', () => {
     expect(shouldShowResumeOverlay({ ...live, endingPending: true }), 'a second scrim over Keep exploring').toBe(false);
-    expect(shouldShowResumeOverlay({ ...live, isWebGLContextLost: true }), 'a second scrim over the recovery tap').toBe(false);
+    expect(shouldShowResumeOverlay({ ...live, graphicsLost: true }), 'a second scrim over the recovery tap').toBe(false);
   });
 
   it('does NOT show over a world still waking — Start was pressed early, nothing runs, and no lock can be taken yet', () => {
@@ -197,7 +197,7 @@ async function closesItself(flag) {
 // The two covering surfaces that are not panels (coveringSurfaceUp): each suppresses the resume overlay and the pause
 // panel, so each must render its own way back. The ending's Keep exploring dismisses it; the lost-context panel's tap runs the
 // recovery (a save and a reload).
-const SURFACE_FLAGS = ['endingPending', 'isWebGLContextLost'];
+const SURFACE_FLAGS = ['endingPending', 'graphicsLost'];
 async function surfaceDismisses(flag) {
   if (flag === 'endingPending') {
     const { EndingScreen } = await import('./ending/EndingScreen.tsx');
@@ -210,12 +210,12 @@ async function surfaceDismisses(flag) {
   }
   const { ContextLossPanel } = await import('./ContextLossPanel.jsx');
   const reload = vi.fn();
-  useGameStore.setState({ isWebGLContextLost: true });
+  useGameStore.setState({ graphicsLost: true });
   render(createElement(ContextLossPanel, { reload }));
   const resume = screen.queryByTestId('context-loss-resume');
   if (resume) fireEvent.click(resume);
   cleanup();
-  useGameStore.setState({ isWebGLContextLost: false });
+  useGameStore.setState({ graphicsLost: false });
   return reload.mock.calls.length > 0;
 }
 

@@ -13,7 +13,7 @@ import { shotBegin, shotEnd } from '../render/shotView.ts';
 import { titleViewBegin, titleViewEnd, titleViewOn } from '../render/titleView.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import type { Point } from '../types/place.ts';
-import { sweepCamera, waterAt } from './probe.ts';
+import { lensStops, sweepCamera, veiled, waterAt } from './probe.ts';
 import type { Frame, Self } from './self.ts';
 
 /**
@@ -49,14 +49,15 @@ export function stepFilmed(p: Self, f: Frame, state: RootState, frameDelta: numb
     const deck = GameMethods.ship?.footing?.() && GameMethods.ship, face = (at: Point) => (deck ? deck.planksUnder(at) : waterAt(p, at));
     if (away || !body) skipFight(eye);
     else seeFight(eye, p.afoot, real, useGameStore.getState().juiceIntensity ?? 1, {
-      sweep: (from, dir, far) => sweepCamera(p, from, dir, far),
+      sweep: (from, dir, far) => sweepCamera(p, from, dir, far, lensStops),
+      veiled: (from, dir, far) => veiled(p, from, dir, far, 0.2),
       ahead: (from, dir, far) => world.castRay(new rapier.Ray(from, dir), far, true, rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, undefined, undefined, body)?.timeOfImpact ?? null,
       face,
     });
     // Under water is where the picture is taken, which may be over a diver's head.
     if (stepped && !away && fightLook.out) p.under = !deck && eye.position.y < (face(eye.position) ?? -Infinity);
   }
-  // Whether the view drawn is under open water: the sea's look and the mix's (render/Ocean.tsx, SoundManager.tsx) go by
+  // Whether the view drawn is under open water: the sea's look and the mix's (render/WaterSurface.tsx, SoundManager.tsx) go by
   // it. The title's and a film's are not, wherever the player's own eye is.
   const { submerged, missionShot, beastFormActive } = useGameStore.getState(), staged = !!missionShot || titleViewOn();
   if (submerged !== (p.under && !staged)) useGameStore.setState({ submerged: !submerged });

@@ -4,35 +4,24 @@ import React from 'react';
 import * as W from 'three/webgpu';
 
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
-// drei's real Outlines, imported through the ESM fiber above (the form-gauntlet gate's mapping), for the default.
-vi.mock('@react-three/drei', async () => ({ Outlines: (await import('@react-three/drei/core/Outlines.js')).Outlines }));
 const { mountR3F } = await import('./_r3f.jsx');
-const { NodeOutlines, createOutlineNodeMaterial } = await import('../../src/render/outlineNode.jsx');
-const { Outlines, setOutlinesComponent, outlinesComponent } = await import('../../src/render/Outlines.jsx');
+const { Outlines, createOutlineNodeMaterial } = await import('../../src/render/Outlines.tsx');
 const { buildNodeMesh, referenceValue } = await import('./_nodeBuild.js');
 
-/**
- * THE INK OUTLINE UNDER THE WEBGPU RENDERER (docs/superpowers/plans/2026-12-01-webgpu-renderer-plan.md, step 2). drei's
- * <Outlines> draws its hull with a ShaderMaterial, which three's WebGPURenderer does not draw: no mob, boss, prop or
- * gauntlet had its ink line under the flag. render/outlineNode.jsx is the same hull with a node material. No GPU here:
- * the material is built by three's GLSL (WebGL 2 backend) and WGSL (WebGPU) node builders and the programs are read,
- * and the component is mounted through R3F's own reconciler (tests/gates/_r3f.jsx).
- */
+/** THE INK OUTLINE (render/Outlines.tsx): drei's hull with a material of its own. Built by three's own builder and read, and mounted through R3F's own reconciler. */
 
 const VALUES = { thickness: ['float', 2.5], size: ['vec2', new W.Vector2(1280, 800)], color: ['color', new W.Color('#1A1A1F')], opacity: ['float', 1] };
 
 const built = {};
 const mats = [];
 beforeAll(async () => {
-  for (const [name, Builder] of [['glsl', W.GLSLNodeBuilder], ['wgsl', W.WGSLNodeBuilder]]) {
-    for (const instanced of [false, true]) {
-      const material = createOutlineNodeMaterial();
-      mats.push(material);
-      const mesh = instanced ? new W.InstancedMesh(new W.BoxGeometry(), material, 4) : new W.Mesh(new W.BoxGeometry(), material);
-      const scene = new W.Scene();
-      scene.add(mesh);
-      built[`${name}${instanced ? '-instanced' : ''}`] = await buildNodeMesh(Builder, mesh, scene);
-    }
+  for (const instanced of [false, true]) {
+    const material = createOutlineNodeMaterial();
+    mats.push(material);
+    const mesh = instanced ? new W.InstancedMesh(new W.BoxGeometry(), material, 4) : new W.Mesh(new W.BoxGeometry(), material);
+    const scene = new W.Scene();
+    scene.add(mesh);
+    built[instanced ? 'instanced' : 'one'] = await buildNodeMesh(mesh, scene);
   }
 });
 
@@ -45,7 +34,7 @@ describe('the outline node material', () => {
     expect(m.uniforms.color.value.isColor && m.uniforms.size.value.isVector2).toBe(true);
   });
 
-  for (const key of ['glsl', 'glsl-instanced', 'wgsl', 'wgsl-instanced']) {
+  for (const key of ['one', 'instanced']) {
     it(`${key}: builds with nothing logged, and every outline reads its own thickness, buffer size, colour and opacity`, () => {
       expect(built[key].logged, built[key].logged.map((l) => l.join(': ')).join('\n')).toEqual([]);
       // Every outline shares the one program: what it draws must be the drawn outline's values, not the first one's.
@@ -71,7 +60,7 @@ const hullsIn = (scene) => {
 describe('the outline component', () => {
   it('hangs a creased hull on the outlined mesh, with the props\' thickness and colour and the drawing buffer\'s size', async () => {
     const h = await mountR3F(
-      <mesh><boxGeometry /><meshBasicMaterial /><NodeOutlines thickness={2.5} color="#1A1A1F" toneMapped={false} /></mesh>,
+      <mesh><boxGeometry /><meshBasicMaterial /><Outlines thickness={2.5} color="#1A1A1F" toneMapped={false} /></mesh>,
     );
     const [hull, ...rest] = hullsIn(h.three().scene);
     expect(rest).toEqual([]);
@@ -91,7 +80,7 @@ describe('the outline component', () => {
   });
 
   it('on an instanced mesh the hull is instanced on the same matrices', async () => {
-    const h = await mountR3F(<instancedMesh args={[null, null, 3]}><boxGeometry /><meshBasicMaterial /><NodeOutlines /></instancedMesh>);
+    const h = await mountR3F(<instancedMesh args={[null, null, 3]}><boxGeometry /><meshBasicMaterial /><Outlines /></instancedMesh>);
     const [hull] = hullsIn(h.three().scene);
     const outlined = hull.parent.parent;
     expect(hull.isInstancedMesh && hull.count).toBe(3);
@@ -99,24 +88,4 @@ describe('the outline component', () => {
     await h.unmount();
   });
 
-  // The node hull is drawn only in a canvas the WebGPU renderer draws: the title screen's diorama is a WebGL canvas that
-  // stays up through the world build, and a WebGLRenderer cannot compile a node material (it threw on every frame).
-  it('the game\'s <Outlines> draws the node hull only in a WebGPU canvas, once that renderer installs it', async () => {
-    const dreiDefault = outlinesComponent();
-    const mount = async (webgpu) => {
-      const h = await mountR3F(<mesh><boxGeometry /><meshBasicMaterial /><Outlines thickness={2} /></mesh>, { webgpu });
-      const [hull] = hullsIn(h.three().scene);
-      const node = hull.material.isNodeMaterial === true;
-      await h.unmount();
-      return node;
-    };
-    expect([await mount(false), await mount(true)]).toEqual([false, false]);
-    setOutlinesComponent(NodeOutlines);
-    try {
-      expect(await mount(true)).toBe(true);
-      expect(await mount(false), 'a WebGL canvas would get a node hull it cannot compile').toBe(false);
-    } finally {
-      setOutlinesComponent(dreiDefault);
-    }
-  });
 });

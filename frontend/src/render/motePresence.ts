@@ -27,25 +27,3 @@ export function motePresence(frame: Partial<SkyFrame> | null | undefined) {
   const m = Number(frame?.motes);
   return Number.isFinite(m) ? Math.min(1, Math.max(0, m)) : 0;
 }
-
-/** The fade for a mote `distance` metres from the camera: smoothstep over MOTE_NEAR. */
-/** @internal The JS twin of a shader formula, for its parity test. */
-export function moteNearFade(distance: unknown) {
-  const d = Number(distance);
-  if (!Number.isFinite(d)) return 0;
-  const t = Math.min(1, Math.max(0, (d - MOTE_NEAR[0]) / (MOTE_NEAR[1] - MOTE_NEAR[0])));
-  return t * t * (3 - 2 * t);
-}
-
-/** The same fade as GLSL, generated from MOTE_NEAR so the shader cannot drift from it. `d` is a float expression. */
-export function moteNearFadeGlsl(d = 'd') {
-  return `smoothstep(${MOTE_NEAR[0].toFixed(3)}, ${MOTE_NEAR[1].toFixed(3)}, ${d})`;
-}
-
-/** Whether a program three built from the motes' node material fades a mote over MOTE_NEAR. three's node builders write
- *  the two edges as float literals in a smoothstep, in GLSL and in WGSL alike, at whatever precision they print. */
-/** @internal Read by mote-node-material-gates. */
-export function nodeProgramFadesNear(source: unknown) {
-  const num = (n: number) => String(n).replace('.', '\\.');
-  return new RegExp(`smoothstep\\s*\\(\\s*${num(MOTE_NEAR[0])}\\d*\\s*,\\s*${num(MOTE_NEAR[1])}\\d*`).test(String(source ?? ''));
-}

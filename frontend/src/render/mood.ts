@@ -24,6 +24,8 @@ export const moodRef = { current: 0 };
 export const sunDirRef = { current: new THREE.Vector3(0.3, 0.6, 0.3).normalize() };
 // The cloud cover, 0..1. The terrain's cloud shadows read it so there is never a shadow under a sky with no cloud in it.
 export const cloudCoverRef = { current: 1 };
+/** The clock the clouds' shadows cross the land by, seconds: the land and what grows on it take the one, so a shadow crosses both together. */
+export const landClock = { current: 0 };
 // The storm-lightning flash this frame (game/lightning.js flashLight; 0 = none) — <Atmosphere> adds it to the dome and,
 // as white light, to the hemisphere's sky term (hemiWithFlash). Written by <LightningDriver> once per frame, read by
 // <Atmosphere> — a transient ref, so a flash never re-renders React (Game-Loop Isolation).
@@ -48,9 +50,8 @@ export const MOOD_SCALARS: Readonly<Record<MoodState, Scalars>> = {
 // S1-D-M3: THE MAGIC-HOUR COLOUR SCRIPT (per-mood grade — Kevin taste-gate).
 //
 // This replaces the old GLOBAL static grade (HueSaturation 0.22 + BrightnessContrast
-// 0.04/0.08) with a per-mood grade lerped on the continuous `mood`. It is delivered
-// through the EXISTING composer effects (HueSaturation + BrightnessContrast), driven by
-// the sampled-mood `grade` block below via refs in GameScene's <MoodGradeDriver>.
+// 0.04/0.08) with a per-mood grade lerped on the continuous `mood`. render/nodePostFx.tsx applies
+// the sampled mood's `grade` block below.
 //
 // DESIGN INTENT (premium, NOT candy):
 //   explore  = MAGIC-HOUR — warm, gently LIFTED shadows (brightness +), tasteful (not

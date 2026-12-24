@@ -26,7 +26,7 @@ const server = createServer((req, res) => {
   res.end(readFileSync(f));
 }).listen(0);
 const bin = localChromium(), lvp = llvmpipeChromium(bin);
-const browser = await chromium.launch(softwareLaunch(lvp ?? bin, o.renderer, lvp ? 'llvmpipe' : 'swiftshader'));
+const browser = await chromium.launch(softwareLaunch(lvp ?? bin, lvp ? 'llvmpipe' : 'swiftshader'));
 try {
   const page = await browser.newPage();
   page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') console.error('page:', m.text().slice(0, 600)); });

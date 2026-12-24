@@ -1,4 +1,4 @@
-// node.ts: the powers' materials for three's WebGPURenderer (fx/looks.ts says what each draws).
+// node.ts: the powers' materials (fx/looks.ts says what each draws).
 import { MeshBasicNodeMaterial } from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import * as THREE from 'three';
@@ -24,7 +24,7 @@ const made = (name: string, uTime: { value: number }, vertex: Any, colour: Any) 
   });
   if (vertex) m.vertexNode = vertex;
   m.colorNode = colour;
-  m.name = `powers ${name} (node)`;
+  m.name = `powers ${name}`;
   return Object.assign(m, { uTime });
 };
 

@@ -29,7 +29,7 @@
  * Needs a production build: `npm run build` first, or --build-dir. To look at one thing while working on it,
  * local-eyes.mjs is the quicker tool.
  * Usage:  node scripts/visual/lookbook.mjs [--out <dir>] [--targets chromium-1280x800,webkit-1180x820,webkit-820x1180]
- *           [--sets hero,eye,wild,dragon] [--cycles 0.02,0.25,0.5,0.75] [--tier high] [--off clouds] [--renderer webgl|webgpu]
+ *           [--sets hero,eye,wild,dragon] [--cycles 0.02,0.25,0.5,0.75] [--tier high] [--off clouds]
  *           [--build-dir <dir>] [--allow-software] [--headed]
  */
 import { trackGpuMemory, gpuMemory } from '../perf/_gpuMemory.mjs';
@@ -66,12 +66,7 @@ const ALLOW_SOFTWARE = flag('--allow-software');
 // --tier pins the game's quality tier through the seam (pinTier) before the world builds: a CI runner's GPU or core
 // count would boot or step the game to a lower tier than the player's device runs. Absent: the game picks, as a player's.
 const TIER = arg('--tier', null);
-// --renderer webgl|webgpu: the game's own `?renderer=` choice (render/rendererBackend.js), so one machine shoots each
-// backend. Absent: the game picks, as a player's would. Asked for webgpu, a game that drew on anything but a WebGPU device
-// (none, or three's WebGL 2 fallback backend) is COULD NOT MEASURE, never frames labelled WebGPU.
-const RENDERER = arg('--renderer', null);
-if (RENDERER && !['webgl', 'webgpu'].includes(RENDERER)) couldNot(`--renderer ${RENDERER}: give webgl or webgpu`);
-const QUERY = `?lookbook=1${RENDERER ? `&renderer=${RENDERER}` : ''}`;
+const QUERY = '?lookbook=1';
 const WANT = arg('--targets', TARGETS.map((t) => t.id).join(',')).split(',');
 const SETS = arg('--sets', 'hero,eye').split(',');
 let CYCLES;
@@ -364,7 +359,7 @@ let code = 0;
 try {
   await waitReady();
   await assertServedBuild();
-  const report = { generatedAt: new Date().toISOString(), url, build: buildIdentity(), sets: SETS, rendererAsked: RENDERER, chromiumCandidates: null, targets: [] };
+  const report = { generatedAt: new Date().toISOString(), url, build: buildIdentity(), sets: SETS, chromiumCandidates: null, targets: [] };
 
   let chromiumLaunch = null, chromiumLaunchId = null;
   if (WANT.some((id) => id.startsWith('chromium'))) {
@@ -384,9 +379,7 @@ try {
       console.log(`  -> ${chromiumLaunchId || 'NONE gives a hardware renderer'}`);
     }
     // The software check after the shots still refuses a SwiftShader adapter these flags might let through.
-    if (chromiumLaunch && RENDERER === 'webgpu') {
-      chromiumLaunch = { ...chromiumLaunch, args: [...(chromiumLaunch.args || []), ...WEBGPU_LAUNCH_ARGS] };
-    }
+    if (chromiumLaunch) chromiumLaunch = { ...chromiumLaunch, args: [...(chromiumLaunch.args || []), ...WEBGPU_LAUNCH_ARGS] };
   }
 
   for (const id of WANT) {
@@ -419,13 +412,8 @@ try {
     for (const [m, n] of msgs.slice(0, 8)) console.log(`    ${String(n).padStart(4)}x  ${m}`);
     for (const n of r.notes) console.log(`  ${n}`);
     if (r.notes.some((n) => n.startsWith('COULD NOT MEASURE'))) code = 3;
-    if (RENDERER === 'webgpu' && !drewOnWebGPU(r.renderer)) {
-      r.notes.push(`COULD NOT MEASURE: --renderer webgpu was asked for and the game drew on ${r.renderer ?? 'nothing it named'}`);
-      console.log(`  ${r.notes[r.notes.length - 1]}`);
-      code = 3;
-    }
-    if (RENDERER === 'webgl' && /^WebGPU/.test(String(r.renderer ?? '').trim())) {
-      r.notes.push(`COULD NOT MEASURE: --renderer webgl was asked for and the game drew with ${r.renderer}`);
+    if (target.engine === 'chromium' && !drewOnWebGPU(r.renderer)) {
+      r.notes.push(`COULD NOT MEASURE: the game drew on ${r.renderer ?? 'nothing it named'}`);
       console.log(`  ${r.notes[r.notes.length - 1]}`);
       code = 3;
     }

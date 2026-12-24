@@ -3,8 +3,7 @@ import { sharedVoxelTextures, ORE_TILES, LAYER_TILING } from '../../src/world/pr
 import { NUGGET_CHROMA } from '../../src/world/oreGlow.js';
 import { BLOCK_ID } from '../../src/world/blockIds.js';
 import {
-  FACE_ROLE, FACE_VARIANTS, LIP_TEXELS, BLOCK_LAYER_COUNT, TEXTURE_LAYER_COUNT, buildGrammar, faceLayer, faceLayerGlsl,
-  faceRoleOfNormal, variantLayer,
+  FACE_ROLE, FACE_VARIANTS, LIP_TEXELS, BLOCK_LAYER_COUNT, TEXTURE_LAYER_COUNT, buildGrammar, faceLayer, variantLayer,
 } from '../../src/world/materialGrammar.js';
 import { layerStats, chromaOf } from '../world/_textureStats.js';
 import BEFORE from '../world/material-before-2026-10-28.json';
@@ -18,13 +17,10 @@ import BEFORE from '../world/material-before-2026-10-28.json';
  * The reference means are a fixture frozen from the generator before that repaint
  * (scripts/visual/freeze-material-before.mjs, which refuses to overwrite it); nothing here regenerates them.
  *
- * THE FACE GRAMMAR: which layer a block's top, sides and underside show, the generated shader table that picks it, and
+ * THE FACE GRAMMAR: which layer a block's top, sides and underside show, and
  * the face variants (turf over dirt, snow over stone, bark) painted from their parents' tiles.
  *
- * NOT CHECKED HERE: whether a layer looks good, and whether the GPU runs the generated GLSL as the JS reading of it
- * below does. Variation, seams and means hold structure and value; prod-smoke (CI) links and draws the shipped
- * terrain program; frames judge the look (the eye-level lookbook on a GPU, scripts/visual/tile-preview.mjs without
- * one).
+ * NOT CHECKED HERE: whether a layer looks good. Variation, seams and means hold structure and value; pictures judge the look.
  */
 const tex = sharedVoxelTextures();
 // The layers the frozen reference holds (a block added since has no "before" to keep).
@@ -151,17 +147,6 @@ describe('the painted grammar on the array the terrain samples', () => {
 });
 
 const { top, side, bottom } = FACE_ROLE;
-const AXIS_NORMALS = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
-
-/** The generated vertex GLSL, read as JavaScript: its two statements are valid JS once `int` declares with `let`. */
-function runFaceVertex(glsl, normal, colorR) {
-  const table = glsl.vertexDecl.match(/const float FACE_LAYER\[(\d+)\] = float\[\1\]\(([^)]*)\);/);
-  const FACE_LAYER = table[2].split(',').map(Number);
-  const body = glsl.vertex.replace(/^int faceRole =/m, 'let faceRole =');
-  const run = new Function('normal', 'color', 'FACE_LAYER', 'int', 'clamp', `let vTexLayer; ${body} return vTexLayer;`);
-  return run({ x: normal[0], y: normal[1], z: normal[2] }, { r: colorR, g: 0, b: 0 }, FACE_LAYER, Math.trunc,
-    (v, lo, hi) => Math.min(hi, Math.max(lo, v)));
-}
 
 describe('the face grammar: which layer each face of each block shows', () => {
   it('the face table is the declared grammar, checked against literals', () => {
@@ -183,40 +168,6 @@ describe('the face grammar: which layer each face of each block shows', () => {
     expect(checks.length).toBe(9 + 12);
     expect(VARIANTS, 'the variants sit right above the id space, in declared order').toEqual([BLOCK_LAYER_COUNT, BLOCK_LAYER_COUNT + 1, BLOCK_LAYER_COUNT + 2]);
     expect(FACE_VARIANTS.map((v) => v.name)).toEqual(['grass_side', 'snow_side', 'wood_side']);
-  });
-
-  it('a face\'s role comes from its normal: up is the top, down the underside, every horizontal normal a side', () => {
-    expect(AXIS_NORMALS.map(([, ny]) => faceRoleOfNormal(ny))).toEqual([side, side, top, bottom, side, side]);
-  });
-
-  it('the generated vertex stage picks the face table\'s layer for every block and every axis normal', () => {
-    const glsl = faceLayerGlsl();
-    let checked = 0;
-    for (let b = 0; b < BLOCK_LAYER_COUNT; b++) {
-      for (const n of AXIS_NORMALS) {
-        expect(runFaceVertex(glsl, n, b), `block ${b}, normal ${n}`).toBe(faceLayer(b, faceRoleOfNormal(n[1])));
-        checked++;
-      }
-    }
-    expect(checked).toBe(BLOCK_LAYER_COUNT * 6);
-    expect(runFaceVertex(glsl, [0, 1, 0], 250), 'an out-of-range block reads the last block\'s entry').toBe(faceLayer(BLOCK_LAYER_COUNT - 1, top));
-  });
-
-  it('the shader table is generated from the JS table, and the GLSL reads the normal and colour.r, never colour.b', () => {
-    const glsl = faceLayerGlsl();
-    const m = glsl.vertexDecl.match(/const float FACE_LAYER\[(\d+)\] = float\[\1\]\(([^)]*)\);/);
-    const entries = m[2].split(',').map(Number);
-    expect(Number(m[1])).toBe(BLOCK_LAYER_COUNT * 3);
-    let checked = 0;
-    for (let b = 0; b < BLOCK_LAYER_COUNT; b++) {
-      for (const r of [top, side, bottom]) { expect(entries[b * 3 + r]).toBe(faceLayer(b, r)); checked++; }
-    }
-    expect(checked).toBe(BLOCK_LAYER_COUNT * 3);
-    const all = Object.values(glsl).join('\n');
-    expect(all).toMatch(/\bnormal\.y\b/);
-    expect(all).toMatch(/\bcolor\.r\b/);
-    expect(all, 'colour.b marks smooth ground (world/smoothSurface.js), never a block face\'s layer').not.toMatch(/\bcolor\.b\b/);
-    expect(all).not.toContain('`');
   });
 
   it('a grammar naming a block the id space lacks throws, naming it, rather than dropping the write', () => {

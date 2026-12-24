@@ -178,16 +178,16 @@ export async function holdActive(page) {
   }
 }
 
-/** The world itself is in the picture, `by` this renderer. Without the hero's hands, which a pass of their own draws, over a black world too. */
-export async function seesWorld(page, by) {
+/** The world itself is in the picture. Without the hero's hands, which a pass of their own draws, over a black world too. */
+export async function seesWorld(page) {
   const hands = (on) => page.evaluate((shown) => { const v = window.__craftyTest.call('viewmodel'); if (v) v.hands.visible = shown; }, on);
   await hands(false);
   const from = await page.evaluate(() => window.__craftyTest.call('readFrameloop').frames);
   await page.waitForFunction((n) => window.__craftyTest.call('readFrameloop').frames >= n, from + 8, { timeout: 60000 })
-    .catch((e) => { throw new Error(`${UNPLAYABLE} the ${by} renderer draws no more frames: ${e.message}`); });
+    .catch((e) => { throw new Error(`${UNPLAYABLE} the renderer draws no more frames: ${e.message}`); });
   const spread = await worldSpread(page);
   await hands(true);
-  if (spread <= BLANK) throw new Error(`${UNPLAYABLE} the ${by} renderer drew a blank world: its lightest and darkest are ${spread} of 255 apart`);
+  if (spread <= BLANK) throw new Error(`${UNPLAYABLE} the renderer drew a blank world: its lightest and darkest are ${spread} of 255 apart`);
 }
 
 /** Read a value out of the live store. */

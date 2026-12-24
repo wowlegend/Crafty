@@ -5,8 +5,7 @@ import { letGo, pictureCopy } from './letGo.ts';
 /**
  * Pictures that are ready before they are wanted. three's TextureLoader hands over an <img>, and the browser unpacks it
  * inside the first draw that uses it, on the page's own thread: 25 to 50 milliseconds for each picture of 1024 pixels,
- * wherever the player happens to be. An ImageBitmap is unpacked beside the page as it arrives. For WebGPU alone: WebGL
- * takes no notice of `flipY` on a bitmap.
+ * wherever the player happens to be. An ImageBitmap is unpacked beside the page as it arrives.
  */
 export function installPictureLoader() {
   THREE.TextureLoader.prototype.load = function load(url: string, onLoad?: (t: THREE.Texture<HTMLImageElement>) => void, _onProgress?: unknown, onError?: (e: unknown) => void) {

@@ -4,7 +4,7 @@
  * in the air over a place, Space opens the kite, and each step looks somewhere for some drawn frames and takes a shot.
  *
  * Needs a build: `npx vite build --outDir <dir>`.
- * Usage: node scripts/visual/travel-eyes.mjs --build-dir <dir> [--renderer webgpu|webgl] [--out <dir>] [--size 960x540]
+ * Usage: node scripts/visual/travel-eyes.mjs --build-dir <dir> [--out <dir>] [--size 960x540]
  *          [--at x,up,z] [--heading 90] [--cycle 0.25] [--seed N] [--steps "0:6,-25:8,20:6,0/40:6"] [--query "&x=1"]
  *   --via x,z stands there first, for a place past the land loaded at the start.
  *   --dice N makes every roll N (0 to 1).
@@ -23,6 +23,7 @@ import { join, resolve } from 'node:path';
 import { serveVite, probePort } from './_serve.mjs';
 import { initArgs, initScript, clearHostiles, holdActive, info, restingBody, setCycle } from './_lookbookPage.mjs';
 import * as eyes from './local-eyes.mjs';
+import { takeSoftCard } from '../../tests/_support/softCard.js';
 
 const PORT = probePort(import.meta.url);
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : d; };
@@ -32,7 +33,6 @@ const frames = (page, n) => page.evaluate((k) => new Promise((done) => {
 }), n);
 
 async function main() {
-  const renderer = arg('--renderer', 'webgpu');
   const out = resolve(arg('--out', '/tmp/crafty-travel'));
   const [width, height] = arg('--size', '960x540').split('x').map(Number);
   const [x, up, z] = arg('--at', '30,45,30').split(',').map(Number);
@@ -47,12 +47,13 @@ async function main() {
     await server.waitReady();
     const bin = eyes.localChromium();
     const lvp = eyes.llvmpipeChromium?.(bin); // PR #171's faster driver, where it is there
-    browser = await chromium.launch(eyes.softwareLaunch(lvp ?? bin, renderer, lvp ? 'llvmpipe' : undefined));
+    browser = await chromium.launch(eyes.softwareLaunch(lvp ?? bin, lvp ? 'llvmpipe' : undefined));
     const page = await browser.newPage({ viewport: { width, height }, ...(process.argv.includes('--touch') ? { hasTouch: true, isMobile: true } : {}) });
     page.on('pageerror', (e) => { const k = String(e.message).slice(0, 200); errors.set(k, (errors.get(k) ?? 0) + 1); });
     page.on('console', (m) => { if (m.type() === 'error') { const k = m.text().slice(0, 200); errors.set(k, (errors.get(k) ?? 0) + 1); } });
     // On the faster driver a page screenshot leaves the WebGPU canvas out, so the canvas is read back itself.
-    const grab = lvp && renderer === 'webgpu' ? await import('./_grab.mjs').catch(() => null) : null;
+    const grab = lvp ? await import('./_grab.mjs').catch(() => null) : null;
+    await page.addInitScript(takeSoftCard);
     if (grab) await page.addInitScript(grab.grabInit);
     await page.addInitScript(() => {
       // The page's clock and its frames' stamps, stepped by hand once __frameMs is set: a frame that takes this machine
@@ -66,7 +67,7 @@ async function main() {
       });
     });
     await page.addInitScript(initScript, initArgs());
-    await page.goto(`${server.url}/?lookbook=1${process.argv.includes('--found') ? '' : '&travel=1'}&renderer=${renderer}&seed=${arg('--seed', '12345')}${arg('--query', '')}`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`${server.url}/?lookbook=1${process.argv.includes('--found') ? '' : '&travel=1'}&seed=${arg('--seed', '12345')}${arg('--query', '')}`, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => window.__craftyLookbook, null, { timeout: 30000 });
     await page.evaluate((t) => window.__craftyLookbook.pinTier(t), arg('--tier', 'med'));
     await page.waitForFunction(() => window.__craftyLookbook.info().worldBuilt, null, { timeout: 90000, polling: 500 });

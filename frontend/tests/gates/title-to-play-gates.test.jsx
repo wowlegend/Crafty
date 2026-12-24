@@ -9,6 +9,7 @@ import { render, act, cleanup, fireEvent, screen } from '@testing-library/react'
 const said = vi.hoisted(() => ({ now: [] }));
 const scene = vi.hoisted(() => ({ drawn: 0 }));
 vi.mock('../../src/input/touchDevice', async (orig) => ({ ...(await orig()), isTouchDevice: () => false, isTouchUIMode: () => false }));
+vi.mock('../../src/render/rendererBackend.ts', () => ({ cardFound: Promise.resolve(true) }));
 vi.mock('../../src/GameScene', () => ({ GameScene: () => { scene.drawn += 1; return null; } })); // with no memo, as often as App
 vi.mock('../../src/ui/HUD', async () => {
   const { useShownNotices } = await import('../../src/ui/useNotices.js');

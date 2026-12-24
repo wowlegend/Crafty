@@ -1,5 +1,4 @@
-// looks.ts: the five materials everything here is drawn with, for whichever renderer draws: fx/node.ts for WebGPU, fx/classic.ts
-// for WebGL. Each is one draw however many there are of it: every one's place, colour and age are instance attributes, and
+// looks.ts: the five materials everything here is drawn with (fx/node.ts makes them). Each is one draw however many there are of it: every one's place, colour and age are instance attributes, and
 // the card works out where it is now from `uTime`. All of them write light already weighed by its alpha, so one draw holds
 // both what glows (alpha 0: added) and what hides (alpha 1: laid over), and a flame still reads over sunlit grass.
 //

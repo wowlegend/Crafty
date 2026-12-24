@@ -36,7 +36,7 @@ what they find took nine fixers 20 to 45 minutes. Under 700 new lines, let more 
 > what grows and is never given back (listeners, timers, maps, meshes, materials, pictures; a phone ends a page that holds too much), and what is used again after it was let go;
 > what stays set after death, a new world, a friend's leaving, a mission given up; two clocks mixed, a rate that hangs on the frame rate, a hidden tab, a long frame;
 > a rule that runs on every browser and not on the leader alone, a reward paid twice or never, a word from a friend's browser believed; what a key can do and a thumb or a
-> controller cannot; WebGPU and WebGL twins that differ; an order of events that makes a thing miss (a push before the blade is there); words on screen that say what the code does not do;
+> controller cannot; an order of events that makes a thing miss (a push before the blade is there); words on screen that say what the code does not do;
 > code that is never reached.
 >
 > Try to **disprove** each suspicion first: find the guard, the clean-up, the caller that never passes that value. A scratch test in a folder of your own settles many: one file at a time,

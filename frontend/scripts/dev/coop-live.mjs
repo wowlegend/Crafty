@@ -13,6 +13,8 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { chromium } from '@playwright/test';
+import { noPicture } from '../../tests/_support/noPicture.js';
+import { softCard, takeSoftCard } from '../../tests/_support/softCard.js';
 
 const SITE = process.env.COOP_SITE || 'https://crafty-game.vercel.app';
 const REF = `refs/coop-code/${process.env.GITHUB_RUN_ID || 'local'}`;
@@ -22,9 +24,10 @@ const git = (...a) => execFileSync('git', a, { encoding: 'utf8', stdio: ['pipe',
 const sleep = (ms) => new Promise((done) => { setTimeout(done, ms); });
 
 const gpu = process.platform === 'darwin';
-const browser = await chromium.launch({ channel: 'chromium', args: gpu ? ['--use-angle=metal', '--ignore-gpu-blocklist'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const browser = await chromium.launch(gpu ? { channel: 'chromium', args: ['--use-angle=metal', '--ignore-gpu-blocklist'] } : softCard());
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  if (!gpu) { await page.addInitScript(takeSoftCard); await page.addInitScript(noPicture); }
   page.on('console', (m) => { if (m.type() === 'error' || /coop/.test(m.text())) console.log(`[${side}] ${m.text().slice(0, 300)}`); });
   page.on('pageerror', (e) => console.log(`[${side}] pageerror ${e.message}`));
   const see = (id, ms) => page.getByTestId(id).first().waitFor({ state: 'visible', timeout: ms });

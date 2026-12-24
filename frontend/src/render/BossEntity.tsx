@@ -25,7 +25,6 @@ import { windupRamp } from '../game/attackTelegraph.ts';
 import { DRAGON_HEARD_M, dragonVoice } from '../audio/dragonVoice.ts';
 import { lookbookDragonHold } from './lookbookState.ts';
 import { dragonModel, loadDragonModel } from './dragonModel.ts';
-import { shadersBuiltBefore } from './useShadersBuilt.ts';
 import { decalFor, decalOpacity, decalSpin, placeDecal, DECAL_GEOMETRY, DECAL_LIFT } from './dragonTelegraphs.ts';
 import { UI } from '../theme/tokens.ts';
 import { registerTestHook } from '../devtest/testBridge.ts';
@@ -149,11 +148,10 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
     // membership transition, never per frame, so Game-Loop-Isolation holds: a boss hit is a rare event, not a
     // per-frame one.
     const [isFlashing, setIsFlashing] = useState(false);
-    // The authored dragon (render/dragonModel.js) replaces the box parts once it loads and its shaders are built. Until then only
+    // The authored dragon (render/dragonModel.js) replaces the box parts once it loads. Until then only
     // its eyes are there in the dark; the box is for a load that failed.
     const [model, setModel] = useState(dragonModel);
-    const [bodyReady, setBodyReady] = useState(() => !!model && shadersBuiltBefore(model.gltf));
-    const markBodyReady = useCallback(() => setBodyReady(true), []);
+    const bodyReady = !!model;
     const [failed, setFailed] = useState(false);
     useEffect(() => {
         if (model) return undefined;
@@ -593,7 +591,6 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
                         glowIntensity={HEAD_REST_GLOW}
                         headMatRef={headMatRef}
                         holdRamp={HOLD_RAMP}
-                        onReady={markBodyReady}
                     />
                 )}
                 {!bodyReady && !failed && [-0.3, 0.3].map((x) => (

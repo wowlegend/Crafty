@@ -12,7 +12,6 @@ vi.mock('@react-three/rapier', () => ({ RigidBody: () => null, CylinderCollider:
 const { createWebGPURenderer, reopenWebGPU } = await import('../../src/render/webgpuRenderer.ts');
 const { watchDeviceLoss } = await import('../../src/render/glDiagnostics.ts');
 const { askAhead } = await import('../../src/render/askAhead.ts');
-const { useGameStore } = await import('../../src/store/useGameStore.tsx');
 const { packWith } = await import('../../src/render/packer.ts');
 const { packArray } = await import('../../src/render/packPictures.ts');
 
@@ -35,7 +34,7 @@ const renderer = () => createWebGPURenderer({ canvas }, { antialias: false });
 /** GameScene's onCreated, which R3F calls once the scene stands. */
 function sceneStands(gl) {
   const heard = { times: 0, back: null };
-  watchDeviceLoss(gl, useGameStore, { lost: () => { heard.times += 1; heard.back = reopenWebGPU(gl); } });
+  watchDeviceLoss(gl, () => { heard.times += 1; heard.back = reopenWebGPU(gl); });
   return heard;
 }
 
@@ -55,7 +54,7 @@ it('one lost before the code came is never drawn with: another is, asked for onc
   document.dispatchEvent(new Event('visibilitychange'));
   const gl = await made, heard = sceneStands(gl);
   await tick();
-  expect([gl.backend.isWebGPUBackend, gl.backend.device === next, gl._isDeviceLost, heard.times]).toEqual([true, true, false, 0]);
+  expect([gl.backend.device === next, gl._isDeviceLost, heard.times]).toEqual([true, false, 0]);
 });
 
 it.each([

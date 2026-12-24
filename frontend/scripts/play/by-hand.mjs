@@ -56,11 +56,12 @@ async function act() {
 /** The game's end, on the runner. */
 async function host() {
   const { chromium } = await import('@playwright/test');
+  const { softCard, takeSoftCard } = await import('../../tests/_support/softCard.js');
   const { bundleRobot, openPage, serve } = await import('../../tests/robot/run.mjs');
   const pr = arg('pr'), hands = arg('hands', 'keys'), until = Date.now() + Number(arg('minutes', 100)) * 60000;
-  const code = await bundleRobot();
+  const code = await bundleRobot(), soft = softCard();
   const server = await serve(resolve(ROOT, 'build'));
-  const browser = await chromium.launch({ args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio', '--autoplay-policy=no-user-gesture-required'] });
+  const browser = await chromium.launch({ ...soft, args: [...soft.args, '--mute-audio', '--autoplay-policy=no-user-gesture-required'] });
   const out = join(ROOT, 'by-hand-out');
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out);
@@ -83,13 +84,14 @@ async function host() {
   try {
     const { page } = await openPage(browser, hands); // fingers are a phone's, held sideways
     page.on('pageerror', (e) => console.error(`page error: ${e.message}`));
+    await page.addInitScript(takeSoftCard);
     await page.addInitScript(code);
-    await page.goto(`${server.url}/?renderer=webgl`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+    await page.goto(`${server.url}/`, { waitUntil: 'domcontentloaded', timeout: 60000 });
     await page.waitForFunction(() => window.useGameStore?.getState().isSpawnChunkLoaded, null, { timeout: 120000, polling: 250 });
     await page.evaluate((h) => { window.__robot.begin({ hands: h, skill: 'steady', seed: 1 }); }, hands === 'phone' ? 'touch' : hands);
     const show = publish(page);
     done = (await turn())?.n ?? 0; // whatever an earlier game was told
-    await page.evaluate(() => window.__robot.step(4));
+    await page.evaluate(async () => { await window.__robot.step(4); window.__robot.blind(false); await window.__robot.step(2); });
     await show({ n: done });
     console.log(`ready, after turn ${done}`);
     while (Date.now() < until) {

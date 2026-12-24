@@ -8,13 +8,28 @@ import { billowNode } from './cloudFieldNode.ts';
 import { cloudMap } from './cloudMapNode.ts';
 import { makeSkyPalette, type SkyPalette } from './skyPalette.ts';
 import { MOON_NOON } from './keyLight.ts';
-import { BLOOD_MOON, type DomeUniforms } from './skyDome.ts';
 import type { Float, Tint, Vec2, Vec3, Vec4 } from '../types/nodes.ts';
 
-// THE SKY, for the WebGPU renderer: the hour's colours, the sun, the night (stars, the Milky Way, the moon, a rare
+// THE SKY: the hour's colours, the sun, the night (stars, the Milky Way, the moon, a rare
 // aurora, the blood moon), the rainbow, and over them the clouds of cloudMapNode.js, lit by the hour. Everything here is worked out per
-// pixel from the view direction; by day it costs two texture reads. Only the WebGPU path imports it
-// (render/webgpuRenderer.js), so three's node build stays out of the boot bundle.
+// pixel from the view direction; by day it costs two texture reads.
+
+/**
+ * THE BLOOD MOON, in the numbers it is painted by. Colours are
+ * linear light. `sinR` is the disc's radius, 8 degrees, two and three quarter times the pale moon's. The face runs from
+ * `hot` at its upper left to `deep` at its lower right, as an eclipsed moon's does, with darker seas, and only its hot
+ * edge clears the bloom's threshold: a disc that bloomed all over would be a lamp with no face. `ember` is the light
+ * along the horizon, strongest under the moon, and `halo` the glow round it.
+ */
+export const BLOOD_MOON = {
+  sinR: Math.sin((8 * Math.PI) / 180),
+  hot: [1.4, 0.14, 0.08],
+  deep: [0.5, 0.022, 0.03],
+  sea: [0.24, 0.16, 0.4], // a sea's share of the light round it: darker, and colder
+  ember: [0.52, 0.045, 0.02],
+  halo: [0.7, 0.045, 0.04],
+  clear: 0.7, // how much of the cloud in front of it is held back
+} as const;
 
 /** Half the sun's and the moon's width in the sky, radians: far larger than life, as a painter draws them. */
 const SUN_R = 0.026;
@@ -58,8 +73,7 @@ const starLayer = Fn(([d, cells, share, size, gain, px, time]: [Vec3, Float, Flo
 });
 
 const palette = Object.fromEntries(Object.entries(makeSkyPalette()).map(([k, c]) => [k, uniform(c)])) as unknown as Record<keyof SkyPalette, Tint>;
-/** The dome's uniforms, one set for the page: the classic dome's under their own names, which Atmosphere.jsx writes each
- *  frame, and the sky driver's (render/skyDriver.js) beside them. */
+/** The dome's uniforms, one set for the page: Atmosphere.tsx writes the hour's each frame, and the sky driver (render/skyDriver.ts) the rest. */
 export const skyUniforms = {
   topColor: uniform(new THREE.Color('#2E4A7A')) as unknown as Tint,
   midColor: uniform(new THREE.Color('#6FB7C9')) as unknown as Tint,
@@ -84,7 +98,7 @@ export const skyUniforms = {
   meteor: uniform(new THREE.Vector2(0, 0)), // how far along, how bright
   strike: uniform(new THREE.Vector4(0, 1, 0, 0)), // where lightning is, and how bright
   sheet: uniform(new THREE.Vector4(0, 1, 0, 0)),
-} satisfies DomeUniforms & Record<string, { value: unknown }>;
+};
 
 /** The band low in the sky that a view direction meets, warmer on the sun's side: 1 toward the sun, 0 away. */
 const sunward = (dir: Vec3) => {
@@ -211,7 +225,7 @@ export function createSkyDomeNodeMaterial() {
       });
     });
 
-    // THE BLOOD MOON in the pale one's place (render/skyDome.js has its numbers and the same picture in GLSL): the ember
+    // THE BLOOD MOON in the pale one's place (BLOOD_MOON): the ember
     // along the horizon under it, its halo, and a huge painted face with ragged seas and one crater.
     const moonClear = float(0).toVar(), moonLit = float(0).toVar();
     If(u.uBlood.greaterThan(0.001), () => {
@@ -281,6 +295,6 @@ export function createSkyDomeNodeMaterial() {
 
   const material = new MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false });
   material.colorNode = sky();
-  material.name = 'sky dome (node)';
+  material.name = 'sky dome';
   return Object.assign(material, { uniforms: u });
 }

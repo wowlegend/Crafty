@@ -21,7 +21,7 @@ let browser = null, code = 0;
 try {
   mkdirSync(out, { recursive: true });
   await server.waitReady();
-  browser = await chromium.launch(process.platform === 'darwin' ? {} : softwareLaunch(localChromium(), 'webgl', 'swiftshader'));
+  browser = await chromium.launch(process.platform === 'darwin' ? {} : softwareLaunch(localChromium()));
   const page = await browser.newPage({ viewport: { width: 1400, height: 1000 }, deviceScaleFactor: Number(arg('scale', 2)) });
   page.on('pageerror', (e) => console.error(String(e)));
   await page.goto(`${server.url}/scripts/visual/readme.html?part=${arg('part', 'mark')}${arg('query', '')}`);
