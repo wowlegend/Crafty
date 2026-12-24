@@ -1,0 +1,140 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 6,
+ "of": 7,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 10.89,
+   "real": 12.041800000000046,
+   "did": {
+    "steps": 330,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Gravecleaver",
+    "dug": 0
+   },
+   "game": 31.581,
+   "real": 40.74439999999991,
+   "did": {
+    "steps": 957,
+    "swings": 19,
+    "casts": 11,
+    "dodges": 5,
+    "roars": 1,
+    "metres": 170
+   },
+   "said": []
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 4,
+    "coins": 66,
+    "at": "9",
+    "left": 16
+   },
+   "game": 65.016,
+   "real": 2.7234000000000234,
+   "did": {
+    "steps": 152,
+    "metres": 27
+   },
+   "said": [
+    "120s put away for 1 minutes on open ground, and all stood as it was left"
+   ]
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "goods:chest",
+    "weapon": "Gravecleaver"
+   },
+   "game": 6.864,
+   "real": 4.175199999999953,
+   "did": {
+    "steps": 208,
+    "metres": 40
+   },
+   "said": []
+  },
+  {
+   "name": "works",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tree": "oak",
+    "chops": 4,
+    "wood": 3,
+    "dug": 13,
+    "built": 3,
+    "broken": 3
+   },
+   "game": 21.945,
+   "real": 11.657900000000023,
+   "did": {
+    "steps": 665,
+    "metres": 33
+   },
+   "said": []
+  },
+  {
+   "name": "watchtower",
+   "ok": false,
+   "error": "walking to the end of the board (-13, 12) took over 15 s | {\"at\":[-17,75.2,13.3],\"health\":\"265/265\",\"alive\":true,\"level\":4,\"coins\":70,\"day\":true,\"night\":0,\"story\":{\"index\":2},\"missionHere\":null,\"foes\":[],\"panel\":[]}",
+   "out": null,
+   "game": 21.747,
+   "real": 29.068600000000092,
+   "did": {
+    "steps": 659,
+    "jumps": 4,
+    "metres": 277
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/keys/watchtower-keys.jpg",
+   "first": "walking to the end of the board (-13, 12) took over 15 s | {\"at\":[-16,89.8,6.4],\"health\":\"265/265\",\"alive\":true,\"level\":4,\"coins\":70,\"day\":true,\"night\":0,\"story\":{\"index\":2},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+  },
+  {
+   "name": "powers",
+   "ok": true,
+   "error": null,
+   "out": {
+    "casts": 2,
+    "lit": 2,
+    "blows": 1,
+    "grown": 1,
+    "greats": 1,
+    "burst": 3,
+    "felled": 0
+   },
+   "game": 1353.45,
+   "real": 51.107399999999906,
+   "did": {
+    "steps": 4650,
+    "casts": 2,
+    "jumps": 2,
+    "metres": 34
+   },
+   "said": [
+    "1347s put away for 20 minutes in a fight, and all stood as it was left"
+   ]
+  }
+ ],
+ "turned": []
+}
