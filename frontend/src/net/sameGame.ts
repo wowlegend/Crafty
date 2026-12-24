@@ -10,7 +10,7 @@ import { columnSurface } from '../world/columnSurface.js';
 import { landBeforeMissions } from '../world/heightAt.js';
 import { stampHomeAnchor, stampHub } from '../world/homeAnchor.js';
 import { makeWorldNoise } from '../world/worldNoise.js';
-import { DEFAULT_WORLD_SEED } from '../world/worldSeed.js';
+import { FIRST_WORLD_SEED } from '../world/worldSeed.ts';
 import { missionSites } from '../missions/sites.js';
 import { missionRooms } from '../missions/stamp.ts';
 import { encodeState } from './codec.ts';
@@ -61,4 +61,4 @@ function markOf(seed: number, lists: string): string {
 let mark: string | null = null;
 /** This page's game, as a friend's must also be. Worked out once, in some tens of milliseconds, so ask early (net/session.ts).
  *  `lists`: the names that cross as numbers. */
-export const gameMark = (lists = '') => (mark ??= markOf(DEFAULT_WORLD_SEED, lists));
+export const gameMark = (lists = '') => (mark ??= markOf(FIRST_WORLD_SEED, lists));

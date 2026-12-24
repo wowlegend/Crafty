@@ -9,7 +9,7 @@ import type { LandWorker, ToLand } from '../world/landMessages.ts';
 import { lanternsIn } from '../world/lanternIndex.ts';
 import { CHUNK_SIZE, chunkOf } from '../world/loadedChunks.ts';
 import { ringSpot, type RingSpot } from '../world/ringSpot.ts';
-import { DEFAULT_WORLD_SEED } from '../world/worldSeed.ts';
+import { FIRST_WORLD_SEED } from '../world/worldSeed.ts';
 import type { GameState, GetState, Published, SetState, Slice } from './gameState.ts';
 
 /** The land worker's `load_modifications` for the player's blocks (`x_y_z` -> block id) and the world's seed. The worker puts this in place
@@ -51,6 +51,8 @@ export interface GroundFields {
   buildingMode: BuildMode;
   /** Where the great ring stands in this world (world/ringSpot.ts). */
   ringAt: import('../world/ringSpot.ts').RingSpot;
+  /** This world was made before mountains were carved (world/carve.ts), and keeps the ground its houses stand on. */
+  landKept: boolean;
   /** The caves this world does without, for what was built where they would be (world/caves/where.ts clearOf). */
   cavesShut: readonly string[];
 }
@@ -105,7 +107,8 @@ export const ground = (set: SetState, get: GetState) => ({
   lanterns: lanternsIn(null),
   setWorldBlocks: (blocks) => set((s) => ({ worldBlocks: blocks, lanterns: lanternsIn(blocks, BLOCK_ID.lantern, s.lanterns) })),
   // A first visit plays 12345, New World draws another (world/worldMint.ts), and a load brings the save's own.
-  worldSeed: DEFAULT_WORLD_SEED,
+  worldSeed: FIRST_WORLD_SEED,
+  landKept: false,
   // Where the great ring stands (world/ringSpot.ts).
   ringAt: ringSpot(),
   cavesShut: [],

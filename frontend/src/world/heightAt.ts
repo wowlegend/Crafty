@@ -19,7 +19,8 @@ import { keepOffSea, missionGrade, missionHold } from '../missions/sites.ts';
 import { climateFields, smooth01, wildness, LAIR_SITE, type Way } from './wilds.ts';
 import { SEA_APART, seaAt, seaColumn, seaKeepsClear, seaPlace, coastColumn, coastContinent, type SeaColumn } from '../sea/seaColumn.ts';
 import type { BlockId } from './blockIds.ts';
-import type { LandAt, Noise } from './worldNoise.ts';
+import { bedded, carvedRelief } from './carve.ts';
+import { isCarved, type LandAt, type Noise } from './worldNoise.ts';
 
 export { wildness, HOME_CALM_INNER, HOME_CALM_OUTER, LAIR_CALM_INNER, LAIR_CALM_OUTER, LAIR_SITE, REGION_FREQ, EDGE_FREQ, EDGE_AMP } from './wilds.ts';
 
@@ -118,7 +119,8 @@ function naturalHeight(noise2D: Noise, worldX: number, worldZ: number, landAt: L
   const wild = 40 + n * 18 + highland * highland * HIGHLAND_AMP + wildRelief(noise2D, worldX, worldZ, continent);
   const land = missionGrade(noise2D, hearthGrade(wild, worldX, worldZ), worldX, worldZ, landAt);
   const river = riverAt(noise2D, worldX, worldZ, continent);
-  const baseHeight = river.strength > 0 && land > RIVER_BED_Y ? land - (land - RIVER_BED_Y) * riverCut(river, land) : land;
+  const share = river.strength > 0 && land > RIVER_BED_Y ? riverCut(river, land) : 0, cut = land - (land - RIVER_BED_Y) * share;
+  const baseHeight = isCarved(noise2D) ? bedded(noise2D, worldX, worldZ, cut, wildness(worldX, worldZ), 4 * share * (1 - share)) : cut;
 
   const own: LandColumn = { continent, moisture, temperature, n, baseHeight, river, block: 0 };
   return sea !== null ? coastColumn(sea, noise2D, worldX, worldZ, own) : own;
@@ -140,7 +142,8 @@ export function landBeforeMissions(noise2D: Noise): LandAt {
       const highland = Math.max(0, noise2D(x * 0.0018, z * 0.0018) - HIGHLAND_THRESHOLD);
       const wild = 40 + n * 18 + highland * highland * HIGHLAND_AMP + wildRelief(noise2D, x, z, continent);
       // The last land before the shore reads as beach, so nothing is built at the water's edge.
-      return continent < -0.3 ? Math.min(BEACH_BAND_TOP + 2, oceanGroundY(wild, n, continent)) : wild;
+      if (continent < -0.3) return Math.min(BEACH_BAND_TOP + 2, oceanGroundY(wild, n, continent));
+      return isCarved(noise2D) ? bedded(noise2D, x, z, wild, wildness(x, z)) : wild;
     };
     naturals.set(noise2D, f);
   }
@@ -179,6 +182,7 @@ export function wildRelief(noise2D: Noise, worldX: number, worldZ: number, conti
   // Inland only: ranges fade out over the last stretch of continent before the shore ramp (oceanProfile.ts -0.35).
   const inland = smooth01(-0.3, 0.05, continent);
   if (inland === 0) return 0;
+  if (isCarved(noise2D)) return wild * inland * carvedRelief(noise2D, worldX, worldZ);
   // Where massifs stand: about a third of the land, in blobs a kilometre or two across.
   const massif = smooth01(0.0, 0.5, noise2D(worldX * 0.00045 + 7919, worldZ * 0.00045 - 3571));
   let peaks = 0;
