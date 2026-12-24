@@ -6,7 +6,7 @@ import { useGameStore } from '../store/useGameStore.jsx';
 import { buildSaveData, savePosition } from '../game/saveSchema.js';
 import { deeds } from '../game/playerDeeds.js';
 import { tickWorldClock } from '../game/worldClock.js';
-import type { Point, Triple } from '../types/place.ts';
+import type { Point, SavedSpot, Triple } from '../types/place.ts';
 import { openRoom, renewRoom, pollRoom, answerKnock, closeRoom, knock, leaveDoor, waitAnswer, STRAIGHT, inviteLink, normalizeCode, SignalError } from './signal.ts';
 import type { Knock, Room, Ticket } from './signal.ts';
 import { offerLink, answerLink } from './link.ts';
@@ -380,7 +380,7 @@ let leaveTheDoor = () => {};
 export interface Visit {
   world: WorldPart;
   /** Where to stand in it. */
-  at: Point;
+  at: SavedSpot;
   /** The host's own save of it, to know the host's other tab by. */
   slot: string | null;
   /** Whose it is: null for a world that is open to all. */
@@ -480,7 +480,7 @@ async function moveIn(link: Link, hello: Message, still: () => boolean, fail: (p
   const world = w.t === 'welcome' && w.v === SPEAKS ? readWorldPart(w.world, SHARED_STATE) : null;
   const { id, players, state } = w, open = w.led === true;
   if (open && typeof w.name === 'string') rememberWorld(w.name);
-  const { x, y, z } = isObject(w.at) ? w.at : {};
+  const { x, y, z, stood: firm } = isObject(w.at) ? w.at : {};
   const at = [x, y, z];
   if (!world || !isInt(id) || !isPlace(at)) {
     link.close();
@@ -496,7 +496,7 @@ async function moveIn(link: Link, hello: Message, still: () => boolean, fail: (p
     window.addEventListener('pagehide', leaveWorld);
   };
   const host = (Array.isArray(players) ? players : []).find((p) => p?.id === 0) ?? {};
-  return { world, at: { x: at[0], y: at[1], z: at[2] }, slot: typeof w.slot === 'string' ? w.slot : null, host: open ? null : { name: cleanName(host.name), colour: isInt(host.colour) ? host.colour : 0 }, enter, leave: link.close };
+  return { world, at: { x: at[0], y: at[1], z: at[2], ...(firm === true && { stood: true as const }) }, slot: typeof w.slot === 'string' ? w.slot : null, host: open ? null : { name: cleanName(host.name), colour: isInt(host.colour) ? host.colour : 0 }, enter, leave: link.close };
 }
 
 /** Into the open world again by itself, not all at the same moment; once in five minutes, or a world that keeps putting them out would never let go. */

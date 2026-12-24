@@ -129,10 +129,11 @@ export function initSettingsPersistence(store: Pick<GameStore, 'getState' | 'set
   store.getState().setLocale?.(locale);
   let prev = pick(store.getState());
   return store.subscribe((state) => {
-    const cur = pick(state);
-    if (!sameSettings(prev, cur)) {
-      prev = cur;
-      saveSettings(cur, storage);
-    }
+    const cur = pick(state), was = prev;
+    if (sameSettings(was, cur)) return;
+    prev = cur;
+    // Only the dials that were turned here go over what is stored: another tab may have turned the rest since.
+    const turned = Object.fromEntries(Object.entries(cur).filter(([k, v]) => v !== was[k as keyof Picked]));
+    saveSettings({ ...cur, ...loadSettings(storage), ...turned }, storage);
   });
 }

@@ -23,6 +23,7 @@ export const ZH_STRINGS: Readonly<Record<BootLine, string>> = {
   'noCard.take': '把我的世界带走',
   'ui.graphicsReturning': '设备重置了画面，正在恢复…',
   'ui.contextLost': '设备重置了画面。点“继续”会保存世界并重新载入。',
+  'notice.padSilent': '还没有声音：点一下屏幕，或按一下键盘，就能听见了',
   'notice.panelLoadFailed': '面板加载失败。请检查网络；如果游戏刚刚更新，请刷新页面。',
   'notice.dragonLoadFailed': '巨龙加载失败，正在重试……',
   'notice.dragonLoadGaveUp': '巨龙加载失败。请刷新页面（尤其是游戏刚刚更新的时候），或者离开巢穴再回来重试。它的生命值会保留。',

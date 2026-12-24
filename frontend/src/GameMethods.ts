@@ -9,7 +9,7 @@ import type { BuildHit, MissionDoor } from './missions/types.ts';
 import type { PowersDoor } from './powers/PowersRig.tsx';
 import type { Scatter } from './scatter/scatter.ts';
 import type { ShipDoor } from './ship/ship.ts';
-import type { Point, Triple } from './types/place.ts';
+import type { Point, SavedSpot, Triple } from './types/place.ts';
 import type { createCellEdits } from './world/cellEdits.js';
 import type { FelledTree } from './world/landMessages.ts';
 import type { createPlacedCellColliders } from './world/placedCellColliders.js';
@@ -79,6 +79,8 @@ interface Methods {
   roar(): boolean;
   /** Put the player's body, and its collider with it, at `p`: a power carries it. */
   carry(p: Point): void;
+  /** Where a player who fell at `fell` will rise, or null for home (player/place.ts). */
+  wakesAt(fell: Point): SavedSpot | null;
 
   // systems/MobHazardSystem.tsx
   /** Plays the monsters' marks and fire on by `ms`, for a look at one moment of them (render/lookbookSeam.js). */

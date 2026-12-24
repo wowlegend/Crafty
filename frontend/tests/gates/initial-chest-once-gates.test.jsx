@@ -16,12 +16,14 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act, cleanup } from '@testing-library/react';
 import { useTreasureChests } from '../../src/drops/useTreasureChests.js';
+import { buildSaveData } from '../../src/game/saveSchema.ts';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 
-describe('the initial chest spawns ONCE per session, not once per empty board', () => {
+describe('the initial chest spawns ONCE per world, not once per empty board', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     useGameStore.setState({
+      firstChestOpened: false,
       playerPosition: { x: 0, y: 60, z: 0 },
       getMobGroundLevel: () => 64,
       addNotification: () => {},
@@ -76,5 +78,13 @@ describe('the initial chest spawns ONCE per session, not once per empty board', 
     act(() => { vi.advanceTimersByTime(5001); });
     act(() => { vi.advanceTimersByTime(20000); });
     expect(result.current.chests.length).toBe(0);
+  });
+
+  it('waits on the next page while it is shut, and is not there again once it was opened', () => {
+    const page = () => { cleanup(); useGameStore.getState().loadWorldData(JSON.parse(JSON.stringify(buildSaveData(useGameStore.getState())))); return renderHook(() => useTreasureChests()).result; };
+    expect(page().current.chests.length).toBe(1);
+    const it = page();
+    act(() => { it.current.openChest(it.current.chests[0].id); });
+    expect(page().current.chests.length, 'a reload is a free chest').toBe(0);
   });
 });

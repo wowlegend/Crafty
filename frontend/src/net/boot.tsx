@@ -1,6 +1,7 @@
 // boot.jsx — a page opened from an invite (`/?join=CODE`): the join screen first, then the host's world with this
 // player's own character in it, and the character's own save under it (net/guestSave.js).
 import React, { type ReactElement } from 'react';
+import { lyingAbout } from '../ecs/lying.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { buildSaveData, asRespawned, type Stored } from '../game/saveSchema.ts';
 import { listWorlds, readWorld, writeWorld, mintWorldId, emptyPlaceholder } from '../game/worldSaves.js';
@@ -33,7 +34,7 @@ export function saveHome(home: Home, slot: string | null) {
   return (position?: Point): boolean => {
     const st = useGameStore.getState();
     if (!st.gameStarted || !home) return false;
-    const built = buildSaveData(st, { position });
+    const built = buildSaveData(st, { position, lying: lyingAbout() });
     const live = st.isAlive === false ? asRespawned(built) : built;
     if (!home.id) home.id = mintWorldId();
     const entry = listWorlds().find((w) => w.id === home.id);

@@ -12,7 +12,6 @@ vi.mock('@react-three/fiber', () => ({
 import { SoundProvider, useSounds } from '../../src/audio/SoundManager';
 import { PositionTracker } from '../../src/systems/PositionTracker';
 import { useGameStore } from '../../src/store/useGameStore';
-import { biomeAmbience } from '../../src/audio/biomeAmbience.js';
 import { surfaceBlockAt, seedClimate } from '../../src/world/climate.js';
 import { SEA_LEVEL } from '../../src/world/oceanProfile.js';
 import { loadTerrainWorker, sendToWorker as send, workerVoxel, pickEdgeColumns } from '../_support/terrainWorker.js';
@@ -22,10 +21,10 @@ import { loadTerrainWorker, sendToWorker as send, workerVoxel, pickEdgeColumns }
  * sampler, `ambienceAt`, answers for the column a position is in. That says nothing about which position the sound
  * layer hands it: the store's `playerPosition` is the camera rounded to whole metres (systems/PositionTracker.jsx), and
  * the rounded point is the next column over whenever the player is at or past the middle of a block, so a wind bed fed
- * the store sounds underwater on dry sand however right the sampler is.
+ * the store sounds of the sea on dry sand however right the sampler is.
  *
  * This drives the whole chain with no model of its links: the camera at a float position, the real PositionTracker
- * frame callback writing the real store, the real SoundProvider's 8 s step interval, and the cutoff it ramps the wind
+ * frame callback writing the real store, the real SoundProvider's step interval, and the cutoff it ramps the wind
  * bed's bandpass filter to. The one modelled link is the Player publishing the R3F camera as `gameCamera`
  * (player/Player.tsx, `useGameStore.setState({ gameCamera: camera })`): the same object PositionTracker reads through
  * useThree. The truth is what the real terrain worker put above the column the camera stands in (Math.floor of x and z:
@@ -38,8 +37,8 @@ const SEEDS = [12345, 777];
 const PER_CLASS = 8;
 const SUBDIV = 4;
 const CLASSES = [SEA_LEVEL - 1, SEA_LEVEL, SEA_LEVEL + 1];
-const UNDERWATER_CUTOFF = biomeAmbience(0, true).cutoff;
-const STEP_MS = 8000; // SoundManager's step interval
+const SEA_CUTOFF = 1150; // audio/biomeAmbience.ts: the wind over water, where the ear is over it
+const STEP_MS = 1000; // SoundManager's step interval
 
 // The one fake is the AudioContext (jsdom has none): every node keeps its own params, and frequency ramps are logged.
 const nodes = [];
@@ -141,10 +140,15 @@ describe.each(SEEDS)('seed %i: the wind bed the game plays inside a shore column
     expect(storeWrong.length, 'positions where the store\'s point is in a column of the other water state').toBeGreaterThan(0);
   });
 
-  it('the wind bed sounds underwater exactly where the worker put water above the column the camera stands in', () => {
+  it('the wind is the sea\'s exactly where the worker put water above the column the camera is over', () => {
     const wrong = readings
-      .filter((r) => (r.cutoff === UNDERWATER_CUTOFF) !== r.workerWater)
+      .filter((r) => (r.cutoff === SEA_CUTOFF) !== r.workerWater)
       .map((r) => `camera (${r.px}, ${r.pz}) in column (${r.x}, ${r.z}) surfaceY ${r.surfaceY}: worker water ${r.workerWater}, store (${r.store.x}, ${r.store.z}), cutoff ${r.cutoff}`);
     expect(wrong.length, `${wrong.length} of ${readings.length} positions: ${wrong.slice(0, 3).join('; ')}`).toBe(0);
+    // On a deck or under the kite the ear is over the water: only a head that is in it hears it from inside.
+    useGameStore.setState({ submerged: true });
+    vi.advanceTimersByTime(STEP_MS);
+    expect(ramps.findLast((r) => r.node === bed).v).toBeLessThan(500);
+    useGameStore.setState({ submerged: false });
   });
 });

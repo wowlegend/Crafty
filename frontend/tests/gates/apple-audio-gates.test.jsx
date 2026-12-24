@@ -449,4 +449,18 @@ describe('the soundtrack on a bad line', () => {
     expect(playing(tracks)).toEqual(['day.mp3']);
     vi.restoreAllMocks();
   });
+
+  it('a boss\'s music that is still on its way leaves the floor to what plays, and takes it when it sounds', async () => {
+    const tracks = bootGame('iphone');
+    act(() => ios.tap(screen.getByRole('button', { name: /start adventure/i })));
+    await advance(2000);
+    const [day, boss] = [track(tracks, 'day.mp3'), track(tracks, 'boss.mp3')];
+    boss.late();
+    act(() => useGameStore.setState({ bossActive: true }));
+    await advance(3000);
+    expect(ios.audible(day), 'silence where the entrance should be').toBeGreaterThan(0.3);
+    act(() => boss.sounds());
+    await advance(2000);
+    expect([ios.audible(day), ios.audible(boss) > 0.3]).toEqual([0, true]);
+  });
 });

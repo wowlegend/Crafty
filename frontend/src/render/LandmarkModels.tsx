@@ -142,7 +142,7 @@ export default function LandmarkModels() {
 
   useFrame(() => {
     const g = group.current;
-    const { playerPosition: p, litShrines } = useGameStore.getState();
+    const { playerPosition: p, litShrines, resumeSpawn } = useGameStore.getState();
     if (!g || !p) return;
     for (const [mesh, since] of state.mending) {
       const k = mesh.userData.mended = Math.min(1, (worldNow() - since) / MENDS_MS);
@@ -205,8 +205,8 @@ export default function LandmarkModels() {
       const wall = state.walls.get(m.key);
       if (near && !wall) {
         const at: Triple = [m.x, m.y, m.z];
-        // A save, or a friend's call, can stand a player inside the stone: it closes once they are out.
-        if (bodyInStone(parts.solid, at, m.yaw, me())) state.stale = true;
+        // A save, or a friend's call, can stand a player inside the stone: it closes once they are out. One who stood on it is held until it is there.
+        if (!resumeSpawn?.stood && bodyInStone(parts.solid, at, m.yaw, me())) state.stale = true;
         else state.walls.set(m.key, modelCollider(world, rapier, parts.solid, at, m.yaw));
       } else if (!near && wall) {
         if (world.getCollider(wall.handle)) world.removeCollider(wall, false);

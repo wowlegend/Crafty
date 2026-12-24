@@ -44,6 +44,8 @@ const EN = {
     'noCard.again': 'Try again',
     'noCard.worlds': 'Your worlds are safe in this browser, and you can take them along to another one.',
     'noCard.take': 'Take my worlds along',
+    // For who plays by a controller alone where the browser does not count its buttons (audio/padSilence.ts).
+    'notice.padSilent': 'No sound yet: click, tap or press a key once to wake it',
     'notice.panelLoadFailed': 'That panel could not load. Check your connection, or reload if the game just updated.',
     // The dragon's own chunk (dragon/loader.ts): retried, then the fight is suspended with its HP kept.
     'notice.dragonLoadFailed': 'The dragon could not be loaded. Trying again...',

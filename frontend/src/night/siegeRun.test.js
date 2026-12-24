@@ -475,7 +475,7 @@ describe('a night cut off by a reload', () => {
   it('is over with its captain, by day and in another night, and a save with nonsense in it opens', () => {
     const at = { isDay: false, nightCount: 4, worldSeed: 42 }, was = { night: 4, wave: 2, felled: [1, 1, 'x', -3, null] };
     expect(liveSiege(was, at)).toMatchObject({ night: 4, wave: 2, felled: [1], blood: true });
-    expect(keptSiege({ ...was, broken: true })).toBeUndefined();
+    expect(liveSiege(keptSiege({ ...was, broken: true }), at)).toBeNull();
     for (const [saved, now] of [[was, { ...at, isDay: true }], [was, { ...at, nightCount: 5 }], [undefined, at], [[], at], ['4', at], [{ night: 4, wave: 1e9 }, at]]) expect(liveSiege(saved, now)).toBeNull();
     const w = world({ night: 4 });
     w.state.siege = liveSiege(was, at);

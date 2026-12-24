@@ -51,6 +51,7 @@ export function stepGround(p: Self, f: Frame) {
   stepCarriers(f.state.clock.elapsedTime, moved);
 
   deeds.grounded = f.grounded;
+  deeds.firm = f.grounded && !f.aboard && !ride.on;
   deeds.dodging = p.dodge.isActive;
   GameMethods.powers?.dodging(p.dodge.isActive);
   if (f.grounded) p.lastGroundedAt = now;

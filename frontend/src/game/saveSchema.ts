@@ -12,8 +12,10 @@ import { BASE_CAPSULE } from './beasts.js';
 import { asTalents } from './soulbind.ts';
 import { CRATE } from './crates.js';
 import { keptSiege } from './cutSiege.ts';
+import { deeds } from './playerDeeds.ts';
+import type { Lying } from '../ecs/lying.ts';
 import type { Chest, GameState, QuestSpine } from '../store/gameState.ts';
-import type { Point } from '../types/place.ts';
+import type { SavedSpot } from '../types/place.ts';
 import type { BagKey } from '../data/items.ts';
 import { cellKeyParts } from '../utils/cellKey.ts';
 
@@ -360,9 +362,9 @@ export function splitTombstone(saveData: Stored, paidQuestIds: string[] = []): T
  */
 export const PERSISTED_KEYS = Object.freeze([
   '_tombstone', 'worldBlocks', 'chests', 'inventory', 'questState',
-  'level', 'currentXP', 'totalXP', 'equipment', 'relicTiers', 'crates', 'weaponTemper', 'cratesOut', 'bloodTally', 'binds', 'runeBook', 'coins',
+  'level', 'currentXP', 'totalXP', 'equipment', 'relicTiers', 'crates', 'weaponTemper', 'cratesOut', 'bloodTally', 'sevenHeld', 'binds', 'runeBook', 'coins',
   'nightCount', 'lastRewardedNight', 'ember', 'emberBuildDay', 'squad', 'fieldGuide', 'pup',
-  'worldSeed', 'ringAt', 'cavesShut', 'selectedBlock', 'activeSpell', 'isDay', 'gameTime', 'gameWon', 'hearthLit', 'siege', 'reachedShrines', 'rewardedShrines', 'litShrines',
+  'worldSeed', 'ringAt', 'cavesShut', 'selectedBlock', 'activeSpell', 'isDay', 'gameTime', 'gameWon', 'hearthLit', 'hearthFlame', 'siege', 'reachedShrines', 'rewardedShrines', 'firstChestOpened', 'litShrines',
   'questSpine', 'missions', 'travelGear', 'fishBook', 'ship',
   'bossActive', 'bossHealth', 'bossDefeated', 'bossTier', 'bossKillNight', 'dragonCalled',
   'playerHealth', 'maxHealth', 'mana', 'maxMana',
@@ -392,24 +394,28 @@ export const loadedVital = (v: unknown, max: number, min: number) => (typeof v =
  * body is in the sky freeze over the origin until the world is built, then held, and a save then wrote the freeze over
  * the place the world was saved at.
  */
-export function savePosition(state: Pick<GameState, 'playerRigidBodyRef' | 'playerPosition' | 'resumeSpawn'>): Point {
+export function savePosition(state: Pick<GameState, 'playerRigidBodyRef' | 'playerPosition' | 'resumeSpawn'>): SavedSpot {
   const r = state.resumeSpawn;
-  if (r && [r.x, r.y, r.z].every(Number.isFinite)) return { x: r.x, y: r.y, z: r.z };
+  if (r && [r.x, r.y, r.z].every(Number.isFinite)) return { ...r };
   const rb = state.playerRigidBodyRef && state.playerRigidBodyRef.current;
   const t = rb && rb.translation ? rb.translation() : null;
   if (!t) return state.playerPosition;
   const c = rb && typeof rb.collider === 'function' ? rb.collider(0) : null;
   const lift = c ? BASE_CAPSULE.halfHeight + BASE_CAPSULE.radius - c.halfHeight() - c.radius() : 0;
-  return { x: t.x, y: t.y + lift, z: t.z };
+  return { x: t.x, y: t.y + lift, z: t.z, ...(deeds.firm && { stood: true }) };
 }
 
-/** The bag as a save records it: a crate that has dropped and lies in the world is the player's already. */
-function withCratesOut({ inventory, cratesOut = 0 }: Persisted) {
-  if (!inventory || !(cratesOut > 0)) return inventory;
-  return { ...inventory, blocks: { ...inventory.blocks, [CRATE]: (inventory.blocks?.[CRATE] || 0) + cratesOut } };
+/** The bag as a save records it: a crate or a drop that lies in the world is the player's already. */
+function withWhatLies({ inventory, cratesOut = 0 }: Persisted, items: Lying['items'] = []) {
+  if (!inventory || (!(cratesOut > 0) && !items.length)) return inventory;
+  const blocks: GameState['inventory']['blocks'] = { ...inventory.blocks };
+  if (cratesOut > 0) blocks[CRATE] = (blocks[CRATE] || 0) + cratesOut;
+  for (const item of items) blocks[item] = (blocks[item] || 0) + 1;
+  return { ...inventory, blocks };
 }
 
-export function buildSaveData(state: Persisted, { position }: { position?: Point } = {}) {
+/** `lying`: what lies about and is not in the bag yet (ecs/lying.ts), where the page that saves has a world. */
+export function buildSaveData(state: Persisted, { position, lying }: { position?: SavedSpot; lying?: Lying } = {}) {
   const tomb: Tombstone = state._tombstone ?? {};
   return {
     version: SAVE_VERSION,
@@ -419,7 +425,7 @@ export function buildSaveData(state: Persisted, { position }: { position?: Point
     chests: withHeldChests(mapEntries(state.chests), tomb.chests),
     player_data: {
       position: position || { x: 0, y: 18, z: 0 },
-      inventory: withHeldInventory(withCratesOut(state), tomb.inventory),
+      inventory: withHeldInventory(withWhatLies(state, lying?.items), tomb.inventory),
       health: wound(state.playerHealth, state.maxHealth),
       mana: wound(state.mana, state.maxMana),
       // `stats` DELETED 2026-08-11: setPlayerStats had zero callers, so this wrote four zeros into every
@@ -447,12 +453,16 @@ export function buildSaveData(state: Persisted, { position }: { position?: Point
       crates: state.crates,
       weaponTemper: state.weaponTemper,
       bloodTally: state.bloodTally,
+      // The day of the seven's last rescue, once a day for each player (missions/secrets/stands.ts).
+      sevenHeld: state.sevenHeld,
       // The binding and its places, as the version before keeps them: talents, with none left to spend.
       talentPoints: 0,
       unlockedTalents: asTalents(state.binds ?? 0),
       // The runes, the Heart and the choices still to make (powers/book.ts).
       runeBook: state.runeBook,
-      coins: state.coins,
+      coins: lying?.coins ? (state.coins ?? 0) + lying.coins : state.coins,
+      // The experience that hung about in wisps: a load pays it, since it may bring a level (store/save.ts).
+      lyingXP: lying?.xp || undefined,
       // Siege progression: nightCount drives siege intensity AND dawn-reward scaling;
       // lastRewardedNight is the once-per-night reward guard. Both must persist so the
       // "harder every night" loop + its reward guard survive a reload (the coins it
@@ -485,10 +495,13 @@ export function buildSaveData(state: Persisted, { position }: { position?: Point
       gameWon: state.gameWon, // S9c: the win-state survives a reload
       // Whether the Hearth has been kindled (W3-A). A save from before the field loads it lit (store loadWorldData).
       hearthLit: state.hearthLit,
+      // What the night's marchers have left of its flame: a siege goes on where a reload cut it, and so does the fire it was at.
+      hearthFlame: state.hearthFlame,
       // How far tonight's siege had come (game/cutSiege.ts).
       siege: keptSiege(state.siege),
       // The frontier shrines this world has reached, and those whose reward chest has been opened (drops/useTreasureChests.ts).
       shrines: { reached: state.reachedShrines, rewarded: state.rewardedShrines, lit: state.litShrines },
+      firstChestOpened: state.firstChestOpened,
       // Each mission's record (missions/): its puzzles, and the power it gave.
       missions: state.missions,
       // Where the ship was left (ship/ship.ts checks it when it reads it).
@@ -502,19 +515,18 @@ export function buildSaveData(state: Persisted, { position }: { position?: Point
 }
 
 /**
- * The save of a player who is dead: the world as Respawn leaves it (HUD.jsx: respawn, then the quest system's
- * onPlayerDeath). No position, so the load stands the player at the origin spawn, as Respawn does (store loadWorldData:
- * a save with no position sets no resumeSpawn), no health or mana, so the load stands the player at full as Respawn
- * does, and the death counted in the quest stats. Without it a refresh on the death screen resumes the player alive
- * where they fell.
+ * The save of a player who is dead: the world as a rise leaves it (HUD.jsx: respawn, then the quest system's onPlayerDeath). It stands them
+ * where they would rise (`at`, player/place.ts wakesAt), or with none at home, as a save with no position does; no health or mana, which a
+ * load reads as full; and the death counted in the quest stats. Without it a refresh on the death screen resumes the player alive where
+ * they fell.
  */
-export function asRespawned(saveData: SaveData) {
+export function asRespawned(saveData: SaveData, at: SavedSpot | null = null) {
   const { position: _fell, health: _hp, mana: _mana, ...player } = saveData.player_data || {};
   const qs = saveData.questState;
   const stats = isPlainObject(qs) && isPlainObject(qs.stats) ? qs.stats : null;
   return {
     ...saveData,
-    player_data: player,
+    player_data: at ? { ...player, position: at } : player,
     questState: stats ? { ...qs, stats: { ...stats, deaths: (Number(stats.deaths) || 0) + 1 } } : qs,
   };
 }

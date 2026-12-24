@@ -29,7 +29,7 @@ export const useTreasureChests = () => {
     const addNotification = useGameStore(state => state.addNotification);
     const [chests, setChests] = useState<Chest[]>([]);
     const [openedChestIds, setOpenedChestIds] = useState(new Set<number>());
-    const chestId = useRef(0);
+    const chestId = useRef(0), first = useRef(-1);
     // live mirrors so the mount-once spawner interval reads current counts without resetting its cadence (#41)
     const chestsRef = useRef(chests); chestsRef.current = chests;
     const openedRef = useRef(openedChestIds); openedRef.current = openedChestIds;
@@ -68,8 +68,8 @@ export const useTreasureChests = () => {
 
     // Spawn initial chest near player
     useEffect(() => {
-        const playerPos = useGameStore.getState().playerPosition;
-        if (playerPos && chests.length === 0) {
+        const { playerPosition: playerPos, firstChestOpened } = useGameStore.getState();
+        if (playerPos && chests.length === 0 && !firstChestOpened) {
             const angle = CHEST_PLACE() * Math.PI * 2;
             const home = Math.hypot(playerPos.x, playerPos.z) < 25; // in the village it lies by the road, not in a wall
             const x = home ? FIRST_CHEST.x : playerPos.x + Math.cos(angle) * 15;
@@ -77,9 +77,11 @@ export const useTreasureChests = () => {
 
             const { y, resolved } = standsAt(x, z);
 
-            setChests([{ id: chestId.current++, position: [x, y, z], opened: false, resolved }]);
+            first.current = chestId.current++;
+            setChests([{ id: first.current, position: [x, y, z], opened: false, resolved }]);
         }
-        // DEPS ARE [] AND THAT IS THE WHOLE FIX. They used to be [chests.length], which reads as "spawn one
+        // ONCE A WORLD, AND NOT ONCE A PAGE: the board is no part of a save, so every reload found it empty and lay the chest there again, full.
+        // DEPS ARE [] AND THAT IS THE REST OF THE FIX. They used to be [chests.length], which reads as "spawn one
         // at the start" and actually means "there shall always be at least one chest" — re-evaluated on
         // every transition to zero. The board hits zero by design (opening a chest schedules its removal
         // 5s later), so the loop was: open, loot, wait five seconds, a fresh chest appears 15 units away,
@@ -143,6 +145,7 @@ export const useTreasureChests = () => {
     // Open a chest
     const openChest = useCallback((chestIdToOpen: number) => {
         setOpenedChestIds(prev => new Set([...prev, chestIdToOpen]));
+        if (chestIdToOpen === first.current) useGameStore.setState({ firstChestOpened: true });
 
         const chest = chests.find(c => c.id === chestIdToOpen);
         const position: Triple = chest ? chest.position : [0, 15, 0];
@@ -191,6 +194,11 @@ export const useTreasureChests = () => {
         if (addNotification) {
             addNotification(paid ? 'notice.looted' : 'notice.chestDropped', 'loot', { vars: { items: loot.map(l => l.item) }, each: true });
         }
+
+        // The latch and the lid; and out of a shrine's, whose things go straight into the bag, its light a moment behind them.
+        const play = () => useGameStore.getState().playSpatialSound;
+        play()?.('crate', position, 1, 16);
+        if (paid) setTimeout(() => play()?.('rareDrop', position, 1, 30, false), 380);
 
         // Notify quest system
         useGameStore.getState().onChestOpen?.();

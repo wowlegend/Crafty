@@ -72,6 +72,8 @@ export function makeSelf(rapier: typeof Rapier, world: Rapier.World, camera: Per
     /** Whether the eye was last left under open water (store.submerged). */
     under: false,
     lastStep: 0,
+    /** The last footfall of a gallop was the second of its pair (view.ts). */
+    gathered: false,
     prevGrounded: true,
     /** How fast it was coming down the frame before. */
     fell: 0,
@@ -101,7 +103,7 @@ export function makeSelf(rapier: typeof Rapier, world: Rapier.World, camera: Per
 
     // Where it rises (place.ts; game/spawnPlacement.ts returnToSpawn takes the first three)
     spawn: { placed: { current: false }, probeWait: { current: 0 }, anchor: { current: null as Anchor | null } },
-    resumeWait: 0,
+    resumeWait: 0, floorWait: 0,
     blindFollow: { left: 0, anchor: null as Anchor | null },
     stuckWatch: makeStuckWatch(),
     worldBuilt: false,

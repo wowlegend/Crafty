@@ -36,7 +36,6 @@ export function standAt(i: number): Point & { yaw: number } {
 
 export function makeStands({ getState, setState, now }: Pick<MissionDeps<GameState>, 'getState' | 'setState' | 'now'>, { say, sound }: Pick<Shared, 'say' | 'sound'>) {
   let came: { at: number; ids: Small[] } | null = null, since: number | null = null;
-  let spent = NaN; // the day of this player's last rescue
   let laid = '', at: ReturnType<typeof standAt>[] = [];
 
   const missions = () => getState().missions ?? {};
@@ -83,20 +82,19 @@ export function makeStands({ getState, setState, now }: Pick<MissionDeps<GameSta
     /** How long ago one began to come up, ms: Infinity for one that stood before, -1 for an empty stand. */
     age: (id: Small) => { const i = came?.ids.indexOf(id) ?? -1; return i >= 0 ? now() - came!.at - i * COME.each : up(id) ? Infinity : -1; },
     /** Whether the seven would hold this player up today. */
-    ready: () => all() && spent !== day(),
+    ready: () => all() && getState().sevenHeld !== day(),
     offer(): Line | null { const id = nearest(); return id && (up(id) ? `act.stand.${id}` : 'act.stand'); },
     use() {
       const id = nearest();
       if (!id) return false;
       say(up(id) ? `stands.${id}` : `stands.${id}.hint`);
-      if (all()) say(spent === day() ? 'stands.rest' : 'stands.ready');
+      if (all()) say(getState().sevenHeld === day() ? 'stands.rest' : 'stands.ready');
       return true;
     },
     /** The blow that would fell this player: once a day the seven take it. */
     catches() {
-      if (!all() || spent === day()) return false;
-      spent = day();
-      setState({ playerHealth: Math.max(1, Math.round((getState().maxHealth || 100) * LEFT)), _spawnTime: Date.now() - (5000 - SAFE_MS) });
+      if (!all() || getState().sevenHeld === day()) return false;
+      setState({ sevenHeld: day(), playerHealth: Math.max(1, Math.round((getState().maxHealth || 100) * LEFT)), _spawnTime: Date.now() - (5000 - SAFE_MS) });
       say('stands.held');
       sound('riftRise', me(), 0.8, 40);
       return true;
@@ -118,7 +116,7 @@ export function makeStands({ getState, setState, now }: Pick<MissionDeps<GameSta
       const was = before?.stands as Record<string, unknown> | undefined, ids = SEVEN.filter((id) => up(id) && was?.[id] !== true && !came?.ids.includes(id));
       if (ids.length && home() && !getState().missionShot && getState().isAlive !== false) show(ids);
     },
-    reset() { came = null; since = null; spent = NaN; asked = true; laid = ''; },
+    reset() { came = null; since = null; asked = true; laid = ''; },
   };
 }
 export type Stands = ReturnType<typeof makeStands>;

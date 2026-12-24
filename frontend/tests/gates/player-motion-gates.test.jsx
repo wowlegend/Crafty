@@ -192,6 +192,26 @@ describe.each([60, 120, 144])('at %i Hz', (hz) => {
   });
 });
 
+it('a step is heard as what is trodden on, and a great beast\'s falls lower and heavier', () => {
+  const heard = [];
+  useGameStore.setState({ playSpatialSound: (name, _at, rate) => heard.push([name, rate]), worldBlocks: new Map(Array.from({ length: 40 }, (_, i) => [`${-i - 1}_${TOP - 1}_0`, 6])) });
+  standPlayer({ x: 0, y: STAND, z: 0.5 });
+  const steps = () => { heard.length = 0; run(1.5); return [...new Set(heard.map(([name, rate]) => `${name} ${rate}`))]; };
+  setIntent('moveF', true);
+  run(0.2);
+  expect(steps()).toEqual(['footstep:wood 1']);
+  useGameStore.setState({ worldBlocks: new Map() });
+  expect(steps(), 'the floor lies twenty metres under the land').toEqual(['footstep:stone 1']);
+  setIntent('moveF', false);
+  useGameStore.setState({ ember: 100, activeSpell: 'iceball' });
+  setIntent('roar', true);
+  run(1.2);
+  setIntent('roar', false);
+  setIntent('moveF', true);
+  run(0.5);
+  expect(steps(), 'as the bull').toEqual(['land:stone 0.68']);
+});
+
 it('a heavy blade on its way down when the player falls does not land after they rise', () => {
   const landed = [];
   const none = () => null;

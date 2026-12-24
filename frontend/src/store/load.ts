@@ -7,7 +7,7 @@ import { statsWith } from '../game/equipment.ts';
 import { normalizeRelicTiers } from '../game/relics.ts';
 import { placesAt, placesOf } from '../game/soulbind.ts';
 import { liveTally } from '../game/bloodTally.ts';
-import { liveSiege } from '../game/cutSiege.ts';
+import { liveSiege, wonTonight } from '../game/cutSiege.ts';
 import { liveCrates, liveTempers } from '../game/crates.ts';
 import { liveBlocks, liveChests, liveEquipment, liveInventory, liveMissions, liveQuestState, liveShrines, loadedVital, splitTombstone, talentsOf, type migrateRetired, type migrateSaveData } from '../game/saveSchema.ts';
 import { isDayAtUnit } from '../game/dayNight.ts';
@@ -22,6 +22,9 @@ import { treasureTaken } from '../game/story.ts';
 import { BLOCK_ID } from '../world/blockIds.ts';
 import { lanternsIn, NO_WAIT } from '../world/lanternIndex.ts';
 import type { GameState } from './gameState.ts';
+
+/** The Hearth's flame by its quarters (night/hearthFlame.ts), whole in a save that says nothing of it. */
+const liveFlame = (v: unknown) => (typeof v === 'number' && v >= 0 && v < 1 ? Math.ceil(v * 4) / 4 : 1);
 
 export function fromSave(save: ReturnType<typeof migrateSaveData>, owed: ReturnType<typeof migrateRetired>, state: GameState, worldSeed: number) {
   const { game_state: game, player_data: player, progression: prog } = save;
@@ -91,13 +94,15 @@ export function fromSave(save: ReturnType<typeof migrateSaveData>, owed: ReturnT
     nightCount,
     lastRewardedNight: prog?.lastRewardedNight ?? state.lastRewardedNight,
     hearthLit: game?.hearthLit !== false, // a save without it reads lit
-    hearthFlame: 1,
+    hearthFlame: liveFlame(game?.hearthFlame),
     siege: liveSiege(game?.siege, { isDay, nightCount, worldSeed }),
-    lastNightfall: null, shrineHold: null, dawnRush: null, fightSize: 0,
+    lastNightfall: null, shrineHold: null, dawnRush: wonTonight(game?.siege, { isDay, nightCount }) ? { night: nightCount, startedAt: gameTime } : null, fightSize: 0,
     reachedShrines: shrines.reached,
     rewardedShrines: shrines.rewarded,
+    firstChestOpened: game?.firstChestOpened !== false, // a world from before the field has had its first long ago
     litShrines: shrines.lit,
     bloodTally: liveTally(prog?.bloodTally),
+    sevenHeld: Number.isInteger(prog?.sevenHeld) ? prog!.sevenHeld as number : null,
     cratesOut: 0,
 
     squad: liveSquad(prog?.squad),

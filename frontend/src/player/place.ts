@@ -11,13 +11,13 @@ import { cancelHeavy } from '../game/heavyAttack.ts';
 import { placeBody } from '../game/kinematicMove.ts';
 import { litLights } from '../game/lights.ts';
 import { endString } from '../game/meleeString.ts';
-import { SPAWN_FREEZE_Y, SPAWN_PROBE_MAX_SEC, anchorGround, followBlindDrop, isVoidFall, resolveResumeSpawn, resolveSpawnGround, respawnAnchor, resumeBesideEmptyColumn, resumeColumnProbe, returnToSpawn, riseGround, spawnHold, spawnSpot } from '../game/spawnPlacement.ts';
+import { RESUME_PROBE_MAX_SEC, SPAWN_FREEZE_Y, SPAWN_PROBE_MAX_SEC, anchorGround, followBlindDrop, isVoidFall, resolveResumeSpawn, resolveSpawnGround, respawnAnchor, resumeBesideEmptyColumn, resumeColumnProbe, returnToSpawn, riseGround, spawnHold, spawnSpot } from '../game/spawnPlacement.ts';
 import { deeds } from '../game/playerDeeds.ts';
 import { stuckInRock } from '../game/stuckInRock.ts';
 import { net } from '../net/company.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { resetTravel } from '../travel/travel.ts';
-import type { Point } from '../types/place.ts';
+import type { Point, SavedSpot } from '../types/place.ts';
 import { surfaceBlockAt } from '../world/climate.ts';
 import { endDodge } from './dodge.ts';
 import { unindexed } from './probe.ts';
@@ -55,6 +55,13 @@ export function lieDead(p: Self, { body }: Frame) {
 /** Where one who fell at `fell` rises: the lit light nearest there, or the door of the mission they fell in. Null is home, and so it always is among
  *  strangers: a page does not know whose a lantern is, and one may stand at the foot of a pit. */
 export const risesAt = (fell: Point) => (net.common ? null : GameMethods.mission?.riseAt(fell) ?? respawnAnchor(fell.x, fell.z, litLights(useGameStore.getState())));
+
+/** The same place as a spot a save can hold, for whoever closes the page while they lie there: half a metre over its floor, since a load
+ *  stands them on the nearest clear one. Null for home. */
+export function wakesAt(fell: Point): SavedSpot | null {
+  const at = risesAt(fell);
+  return at && { x: at.x, y: (at.y ?? surfaceBlockAt(at.x, at.z).groundY + 0.5) + 1.45, z: at.z, stood: true };
+}
 
 /** The fallen rise. The chunks that load follow the camera, so it goes there with the body. */
 export function rise(p: Self) {
@@ -98,6 +105,14 @@ export function place(p: Self, f: Frame): boolean {
   return freeFromRock(p, f);
 }
 
+const FLOOR_M = 2;
+/** Whether what the player stood on there is still to come. The village, the old stones and a mission's rooms are made solid seconds after
+ *  the land, and a player stood on a roof before that fell through where it would be. One that never comes is waited for no longer. */
+function floorToCome({ world, rapier, floorWait, others }: Self, { body, dt }: Frame, r: SavedSpot) {
+  if (!r.stood || floorWait + dt >= RESUME_PROBE_MAX_SEC) return false;
+  return !world.castRay(new rapier.Ray(r, { x: 0, y: -1, z: 0 }), FLOOR_M, true, rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, undefined, undefined, body, others);
+}
+
 /**
  * A loaded save stands the player where they were saved, once that column's colliders exist; a load in play comes here too, and the body
  * is held until the new world's column is in. The camera waits there with it, for the chunks that load follow it. Until the old world's
@@ -113,14 +128,15 @@ function resume(p: Self, f: Frame): boolean {
   // A saved column with nothing in it, once its chunks have answered: the spot beside it.
   const beside = probe && !Number.isFinite(probeY) ? resumeBesideEmptyColumn(probe, answered, r) : null;
   const found = resolveResumeSpawn(r, probeY, p.resumeWait, f.dt, beside);
-  if (found.hold) {
-    p.resumeWait += f.dt;
+  const floorless = !!found.place && !beside && floorToCome(p, f, r);
+  if (found.hold || floorless) {
+    p[floorless ? 'floorWait' : 'resumeWait'] += f.dt;
     hold(f, { x: r.x, y: r.y, z: r.z });
     eyeOver(p, r);
     return true;
   }
   useGameStore.setState({ resumeSpawn: null }); // once: placed, or given up for home below
-  p.resumeWait = 0;
+  p.resumeWait = p.floorWait = 0;
   if (found.place) {
     // A save on disk can hold a spot in a wall or under the ground (the old Save button's rounded camera): the nearest clear one.
     standAt(p, f, fitLoadedSpot(p.world, p.rapier, f.body, found.place, store.getMobGroundLevel, { unindexed: unindexed() }));

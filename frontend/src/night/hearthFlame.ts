@@ -1,7 +1,7 @@
 // hearthFlame.js — the Hearth's flame (W3-A H1, a bet the task script keeps or cuts on two lived nights). The siege's
 // marchers at the brazier drain it; at 0 the Hearth is doused and leaves the lit lights (game/lights.js), so it wards no
 // ground, lends no roar and draws no siege, and the dawn reads "survived", not "held". G or Talk at a doused brazier when
-// calm relights it (input/talk.js). Not saved: a reload restores it. The siege director ticks it at 1 Hz and writes the
+// calm relights it (input/talk.js), and one that held is whole again at dawn (store/night.ts). Saved by its quarter. The siege director ticks it at 1 Hz and writes the
 // store only when its quarter changes (the brazier's light and glow read that one field, world/Terrain.jsx).
 import type { StoreApi } from 'zustand';
 import type { GameState } from '../store/gameState.ts';
