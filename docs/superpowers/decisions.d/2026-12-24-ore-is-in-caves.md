@@ -20,3 +20,7 @@ veins to be spotted in caves, something guarding the best ones, and no such chor
 - **Old worlds.** A cave that would run through something built or dug gives way: the list is made the first time such a save opens and is kept in it
   (`cavesShut`), so what is dug later shuts none. Ore still in the ground of an old world is gone from there and stands in the caves; what
   was mined or built is untouched.
+
+**What ore is made of** (same day). The first ore was flat-coloured facets that glowed evenly, and beside photographed rock it read as folded paper.
+A crystal's light now comes from inside it: a cloud read as deep as the eye looks in, growth lines and worn edges worked into its faces, dark and
+red where it goes into the wall; the rock at its foot is lit by the crystals. `render/ore/oreLook.ts` holds the numbers, both renderers read them.
