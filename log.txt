@@ -1,0 +1,18 @@
+ok   title (24 s played in 10 s) {} {"steps":737}
+       28s the opening film was not ready in time
+ok   first fight (36 s played in 14 s) {"weapon":"Wood Axe","dug":0} {"steps":1079,"swings":37,"casts":7,"dodges":4,"roars":1,"jumps":7,"metres":73}
+STOP first errand (62 s played in 0 s) {} {"steps":59}
+::warning title=The robot stopped at "first errand" the first time (keys)::the phone was put away for 1 minutes on open ground: the hero is 3.5 m from where they were left | {"at":[8.5,52.8,-0.3],"health":"210/210","alive":true,"level":3,"coins":55,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   first errand (66 s played in 9 s) {"level":4,"coins":65,"at":"8","left":16} {"steps":182,"metres":37}
+       70s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (8 s played in 8 s) {"stone":15,"bought":"goods:chest","weapon":"Wood Axe"} {"steps":235,"metres":43}
+ok   works (22 s played in 9 s) {"tree":"oak","chops":4,"wood":5,"dug":14,"built":3,"broken":3} {"steps":661,"metres":32}
+STOP watchtower (22 s played in 9 s) {} {"steps":656,"jumps":3,"metres":280}
+::warning title=The robot stopped at "watchtower" the first time (keys)::walking to the end of the board (-13, 12) took over 15 s | {"at":[-17.2,89,14.7],"health":"235/235","alive":true,"level":4,"coins":65,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+STOP watchtower (22 s played in 27 s) {} {"steps":658,"jumps":4,"metres":291}
+::error title=The robot stopped at "watchtower" (keys)::walking to the end of the board (-13, 12) took over 15 s | {"at":[-3.9,72.2,12.5],"health":"235/235","alive":true,"level":4,"coins":65,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+  ... powers, 45 s: 2424 steps, {"at":[3.4,53,0.7],"health":"235/235","alive":true,"level":4,"coins":65,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+ok   powers (1339 s played in 72 s) {"casts":2,"lit":1,"blows":1,"grown":1,"greats":1,"burst":3,"felled":0} {"steps":4207,"casts":2,"jumps":2,"metres":36}
+       1335s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (keys, dice 1): 6 of 7 legs, 25 min of play in 2.5 min, "first errand" at the second try; stopped at "watchtower"
