@@ -62,7 +62,6 @@ const patchedChunk = () => {
 describe('height fog — the patched fog_vertex reads only what every fogged stock shader declares', () => {
   it('installs a fog_vertex chunk at all — otherwise everything below is vacuous', () => {
     const src = patchedChunk();
-    expect(typeof src).toBe('string');
     expect(src.length).toBeGreaterThan(40);
     expect(src, 'the height varying is gone; this is not the patched chunk').toContain('vFogWorldY');
   });

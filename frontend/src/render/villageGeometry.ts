@@ -121,9 +121,9 @@ export function mergeVillage(parts: readonly Part[], lights: readonly Lamp[], fi
 }
 
 /**
- * The village's geometries: { near, floor, far, smoke }, and `ways`, which makes the lanes. `models` has every prop under its
- * own name; a kind that failed to load is left out. `far` is the houses alone, simply; `smoke` the chimney
- * mouths.
+ * The village's geometries, and `ways`, which makes the lanes. `models` has every prop under its own name; a kind that failed to
+ * load is left out. Each of `houses` is a geometry of its own, so that one behind the eye is not drawn; `about` is all that stands
+ * between them, `far` the houses together, simply; `smoke` the chimney mouths.
  */
 export function buildVillage(models: Models, ground: Ground, top: number) {
   const things = villageThings(ground, top);
@@ -137,10 +137,12 @@ export function buildVillage(models: Models, ground: Ground, top: number) {
     const from = models[kind] && HUB_SMOKE[kind as BuildingKind];
     return from ? [{ p: new THREE.Vector3(...from.at).applyMatrix4(matrix), size: from.size }] : [];
   });
+  const isHouse = (kind: ThingKind) => kind in HUB_WALLS;
   return {
     /** The trodden ways, once the land they lie on is in: `drawn(x, z)` its own height. */
     ways: (drawn: Ground) => mergeVillage(villageGround(drawn), lights, fire),
-    near: mergeVillage(pick('near', (kind) => !FLAT.has(kind)), lights, fire),
+    houses: things.filter(({ kind }) => isHouse(kind) && models[kind]?.near).map(({ kind, matrix }) => ({ kind, geometry: mergeVillage([{ geometry: models[kind]!.near!, matrix }], lights, fire) })),
+    about: mergeVillage(pick('near', (kind) => !FLAT.has(kind) && !isHouse(kind)), lights, fire),
     floor: mergeVillage(pick('near', (kind) => FLAT.has(kind)), lights, fire),
     far: mergeVillage(pick('far'), lights, fire),
     smoke,

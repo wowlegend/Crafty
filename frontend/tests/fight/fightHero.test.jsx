@@ -9,6 +9,7 @@ vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-
 const { modelsFromDisk } = await import('../render/_modelsFromDisk.js');
 modelsFromDisk();
 const { mountR3F } = await import('../gates/_r3f.jsx');
+const { whenDrawn } = await import('../_support/whenLoaded.js');
 const { default: FightHero } = await import('../../src/fight/FightHero.tsx');
 const { fightLook } = await import('../../src/fight/fightView.ts');
 const { setView } = await import('../../src/fight/viewPick.ts');
@@ -41,7 +42,7 @@ beforeEach(async () => {
   root = await mountR3F(<FightHero body={body} wallAt={() => null} />);
   ({ scene, camera } = root.three());
   fightLook.out = 1;
-  await vi.waitFor(async () => { await step(0.1); if (!playerFight.kit) throw new Error('its moves have not come'); }, { timeout: 15000 });
+  await whenDrawn(() => playerFight.kit, () => step(0.1));
   playerFight.afoot(true);
 }, 20000);
 afterEach(async () => {

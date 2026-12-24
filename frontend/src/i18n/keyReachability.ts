@@ -69,6 +69,19 @@ export function dynamicPrefixes(sources: readonly string[]) {
   return [...out];
 }
 
+/** The files that quote each word: every pattern above wants the whole key between quotes, so it is looked for in these alone. */
+function quotedIn(files: readonly string[]) {
+  const by = new Map<string, string[]>();
+  for (const file of files) {
+    for (const word of new Set(file.match(/(?<=['"`])[^'"`]+(?=['"`])/g))) {
+      const named = by.get(word);
+      if (named) named.push(file);
+      else by.set(word, [file]);
+    }
+  }
+  return (key: string) => by.get(key) ?? [];
+}
+
 export const KINDS = ['literal', 'dynamic', 'table', 'fixture', 'dead'] as const;
 export type Reach = (typeof KINDS)[number];
 
@@ -79,15 +92,16 @@ export type Reach = (typeof KINDS)[number];
 export function classifyKeys(keys: readonly string[], srcFiles: readonly string[], testFiles: readonly string[] = []) {
   const src = srcFiles.map(stripComments);
   const tests = testFiles.map(stripComments);
+  const inSrc = quotedIn(src), inTests = quotedIn(tests);
   const prefixes = dynamicPrefixes(src);
   const out: Record<string, Reach> = {};
   for (const key of keys) {
     const lit = literalCallRe(key);
     const bare = bareKeyRe(key);
-    if (src.some((s) => lit.test(s))) out[key] = 'literal';
+    if (inSrc(key).some((s) => lit.test(s))) out[key] = 'literal';
     else if (prefixes.some((p) => key.startsWith(p))) out[key] = 'dynamic';
-    else if (src.some((s) => bare.test(s))) out[key] = 'table';
-    else if (tests.some((s) => bare.test(s) || lit.test(s))) out[key] = 'fixture';
+    else if (inSrc(key).some((s) => bare.test(s))) out[key] = 'table';
+    else if (inTests(key).some((s) => bare.test(s) || lit.test(s))) out[key] = 'fixture';
     else out[key] = 'dead';
   }
   return out;

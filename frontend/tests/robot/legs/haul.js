@@ -4,9 +4,10 @@ import { HEARTH } from './opening.js';
 
 const ROUND_M = 230, CORNERS = 6;
 /** A phone is closed on a page that holds too much, so what is held is bounded, and must not be more after the last round than
- *  after the one before: the same ways were gone and the same nights fought. The bounds are what it holds today and a tenth:
- *  they go down with it. */
+ *  after the one before: the same ways were gone and the same nights fought. A kind of monster met for the first time brings
+ *  its model, which stays (A_BODY, MB). The bounds are what it holds today and a tenth: they go down with it. */
 const CARD_MB = { webgl: 920, webgpu: 620 }, PAGE_MB = 450, CLIMB = 1.05, ROUNDS = 3;
+const A_BODY = { card: { webgl: 17, webgpu: 5 }, page: { webgl: 2, webgpu: 6 } };
 
 export const haul = {
   name: 'long haul', limit: 1500, does: 'three rounds of a long run over the land and a night\'s horde, and the page holds no more after the last than after the one before',
@@ -37,8 +38,9 @@ export const haul = {
     }
     const [one, two] = out.rounds.slice(-2), wrong = [], kind = window.__gpuMemory?.held.size ? 'webgpu' : 'webgl';
     if (!one.dawn) return { ...out, weighed: false };
+    const met = two.dawn.models - one.dawn.models;
     for (const [part, bound, what] of [['card', CARD_MB[kind], 'the graphics card'], ['page', PAGE_MB, 'the page\'s own memory']]) {
-      if (two.dawn[part] > one.dawn[part] * CLIMB + 4) wrong.push(`${what} holds ${two.dawn[part]} MB after the last round and held ${one.dawn[part]} after the one before`);
+      if (two.dawn[part] > one.dawn[part] * CLIMB + 4 + met * A_BODY[part][kind]) wrong.push(`${what} holds ${two.dawn[part]} MB after the last round and held ${one.dawn[part]} after the one before, with ${met} new models`);
       const peak = Math.max(...weights.map((w) => w[part === 'card' ? 'cardMost' : 'page']));
       if (peak > bound) wrong.push(`${what} held ${peak} MB, and ${bound} is as much as it may`);
     }

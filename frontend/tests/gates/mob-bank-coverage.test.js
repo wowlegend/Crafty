@@ -16,7 +16,7 @@ import { emberForKill } from '../../src/game/ember.js';
 //
 // The duplication IS the root cause: a new mob type had to be remembered in three separate places, and a
 // silent fallback meant forgetting produced a plausible number instead of an error. So the fix is one
-// derivation from MOB_TYPES, and this gate asserts COVERAGE — the check none of the three had.
+// derivation from MOB_TYPES, whose type asks each mob for its bank; what this gate asserts is the amounts.
 describe('every mob type banks a declared amount — no silent fallback', () => {
   const types = Object.keys(MOB_TYPES);
 
@@ -25,9 +25,7 @@ describe('every mob type banks a declared amount — no silent fallback', () => 
     expect(types.length).toBeGreaterThanOrEqual(10);
   });
 
-  it.each(types)('%s has an explicit bank value, not the fallback', (type) => {
-    expect(MOB_TYPES[type], `${type} has no bank field — it would silently take the default`).toHaveProperty('bank');
-    expect(typeof MOB_TYPES[type].bank).toBe('number');
+  it.each(types)('%s never takes from the bank', (type) => {
     expect(MOB_TYPES[type].bank).toBeGreaterThanOrEqual(0);
   });
 

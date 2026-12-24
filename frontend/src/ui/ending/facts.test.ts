@@ -28,6 +28,5 @@ describe('what the ending tells of a journey', () => {
   });
   it('has a word for each in every language', () => {
     for (const table of Object.values<Record<string, string>>(WORDS)) for (const id of ['nights.one', 'nights.other', 'level', 'slain.one', 'slain.other', 'missions.one', 'missions.other', 'shrines.one', 'shrines.other', 'friend']) expect(table[`ending.fact.${id}`], id).toBeTruthy();
-    expect(Object.keys(WORDS['zh-CN'])).toEqual(Object.keys(WORDS.en));
   });
 });

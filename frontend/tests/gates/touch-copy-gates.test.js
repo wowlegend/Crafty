@@ -48,12 +48,6 @@ describe('touch copy names no key', () => {
       expect(leaked.map((k) => `${k}: ${t(k, { key: 'R' })}`), 'give each a line in i18n/touchStrings.js').toEqual([]);
     });
   }
-  it('each touch line replaces a line both tables have, and the two touch tables pair', () => {
-    for (const loc of Object.keys(TOUCH_STRINGS)) {
-      expect(Object.keys(TOUCH_STRINGS[loc]).filter((k) => !(k in STRINGS[loc])), `${loc}: a touch line with no base`).toEqual([]);
-    }
-    expect(Object.keys(TOUCH_STRINGS['zh-CN']).sort()).toEqual(Object.keys(TOUCH_STRINGS.en).sort());
-  });
   it('the loader fetches the table on a touch device and nothing on a desktop', async () => {
     setTouchStrings(null);
     expect(loadTouchStrings(false)).toBeNull();

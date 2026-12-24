@@ -2,9 +2,8 @@
 // standalone data module so the loot-coverage gate (tests/gates/loot-coverage-gates.test.js)
 // can assert "every hostile MOB_TYPES key drops something" against pure data — no React import.
 //
-// Every `item` string MUST be a valid display name in src/data/items.js (ITEMS / NAME_TO_ID) so
-// the spawned pickup renders a real icon + rarity and carries no broken downstream identity. The
-// loot-coverage gate enforces that invariant; add new drop items to the ITEMS registry first.
+// Every `item` is a name in src/data/items.ts (ItemName), so the spawned pickup has an icon and a rarity: add a new
+// drop there first.
 
 import type { ItemName } from './items.ts';
 
