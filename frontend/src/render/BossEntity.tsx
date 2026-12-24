@@ -295,6 +295,7 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
             }
             bossCombat.active = false;
             bossCombat.move = null;
+            showDecal(null, 0, 0); // the blow it warned of will not come
             if (!bossCombat.dyingAt) {
                 bossCombat.dyingAt = worldNow();
                 useGameStore.getState().playSpatialSound?.('death:dragon', bossPositionRef.current, 1, DRAGON_HEARD_M);
