@@ -1,0 +1,15 @@
+ok   title (1 s played in 3 s) {} {"steps":17}
+ok   first fight (29 s played in 16 s) {"weapon":"Gravecleaver","dug":0} {"steps":886,"swings":21,"casts":10,"dodges":5,"roars":1,"metres":147}
+ok   first errand (63 s played in 1 s) {"level":3,"coins":66,"at":"11","left":19} {"steps":92,"jumps":1,"metres":6}
+       114s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (10 s played in 3 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Gravecleaver"} {"steps":296,"metres":56}
+  ... works, 45 s: 2945 steps, {"at":[28.6,54.8,-3.9],"health":"250/265","alive":true,"level":4,"coins":66,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... works, 90 s: 3094 steps, {"at":[22.5,54.5,-7.8],"health":"259/265","alive":true,"level":4,"coins":70,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   works (23 s played in 106 s) {"tree":"oak","chops":4,"wood":3,"dug":11,"built":3,"broken":3} {"steps":682,"jumps":1,"metres":33}
+ok   watchtower (13 s played in 4 s) {"metres":30,"steps":65,"health":265} {"steps":383,"jumps":3,"metres":82}
+  ... powers, 45 s: 8364 steps, {"at":[0.6,52.9,3.3],"health":"32/265","alive":true,"level":4,"coins":80,"day":false,"night":1,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 5.9 m"],"panel":[]}
+ok   powers (1372 s played in 57 s) {"casts":15,"lit":5,"blows":0,"grown":2,"greats":0,"burst":1,"felled":5} {"steps":5213,"swings":4,"casts":16,"dodges":1,"roars":1,"jumps":2,"falls":1,"metres":127}
+       1528s put away for 20 minutes in a fight, and all stood as it was left
+       1553s fell: {"at":[-4.2,53,-5.6],"health":"0/265","alive":false,"level":4,"coins":102,"day":false,"night":1,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 0.3 m","zombie 3 m","zombie 3.2 m","emberhusk 6.4 m"],"panel":[]}
+
+robot (keys, dice 1): 7 of 7 legs, 25 min of play in 3.2 min
