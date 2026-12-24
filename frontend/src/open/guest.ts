@@ -1,6 +1,5 @@
-// guest.ts: a player with no screen, for the crowd that tries a world (scripts/cloud/crowd.mjs) and for a program that plays
-// (cloud/agents.ts). It is the game's own friend (net/play.ts): what it says is what a page would, and it is held to the same.
-import { EYE_HEIGHT_M } from '../combat/swingOrigin.ts';
+// guest.ts: a player with no screen, for the crowd that tries a world (scripts/cloud/crowd.mjs, player.mjs). It is the game's own friend
+// (net/play.ts): what it says is what a page would, and it is held to the same. An AI agent has a door of its own (src/open/body.ts).
 import { mobsQuery } from '../ecs/world.ts';
 import { isHostile } from '../combat/targeting.ts';
 import { setActive } from '../input/inputState.ts';
@@ -9,7 +8,7 @@ import { deeds } from '../game/playerDeeds.ts';
 import { readWorldPart } from '../net/guestSave.ts';
 import { makeLink, type Link } from '../net/link.ts';
 import { SPEAKS, type Card } from '../net/messages.ts';
-import { createPlay, listsTold } from '../net/play.ts';
+import { createPlay, EYE_OVER_SOLES_M, listsTold } from '../net/play.ts';
 import { act, net } from '../net/role.ts';
 import { gameMark } from '../net/sameGame.ts';
 import { SHARED_STATE } from '../net/shared.ts';
@@ -27,7 +26,7 @@ export async function enter(link: Link, card: Card, who: string) {
   const world = readWorldPart(w.world, SHARED_STATE)!;
   const land = makeLand(world.game_state.worldSeed);
   const at = { ...w.at } as { x: number; y: number; z: number };
-  const place = () => ({ position: { x: at.x, y: at.y + EYE_HEIGHT_M, z: at.z }, rotation: { x: 0, y: 0, z: 0 }, getWorldDirection: () => ({ x: 0, y: 0, z: -1 }) });
+  const place = () => ({ position: { x: at.x, y: at.y + EYE_OVER_SOLES_M, z: at.z }, rotation: { x: 0, y: 0, z: 0 }, getWorldDirection: () => ({ x: 0, y: 0, z: -1 }) });
   const camera = place();
   store.setState({
     worldSeed: world.game_state.worldSeed, worldBlocks: new Map(world.world_data.blocks), chests: new Map(world.chests), gameStarted: true, gameCamera: camera as never,
@@ -45,7 +44,7 @@ export async function enter(link: Link, card: Card, who: string) {
     mobs: () => mobsQuery.entities.filter((e) => e.health > 0),
     foes: () => mobsQuery.entities.filter((e) => e.health > 0 && isHostile(e)),
     /** Move the body to (x, z), feet on the ground. */
-    stand(x: number, z: number) { at.x = x; at.z = z; const y = land.floor(x, z, at.y); if (y !== null && Number.isFinite(y)) at.y = y; camera.position.x = x; camera.position.z = z; camera.position.y = at.y + EYE_HEIGHT_M; },
+    stand(x: number, z: number) { at.x = x; at.z = z; const y = land.floor(x, z, at.y); if (y !== null && Number.isFinite(y)) at.y = y; camera.position.x = x; camera.position.z = z; camera.position.y = at.y + EYE_OVER_SOLES_M; },
     swing() { deeds.swings = ((deeds.swings ?? 0) + 1) & 255; },
     strike(id: number, damage: number) { const e = mobsQuery.entities.find((m) => m.id === id); if (e) net.hit?.(e, damage, 'physical', 'player', false); },
     set(key: string, block: number) { const next = new Map(S().worldBlocks); next.set(key, block); S().setWorldBlocks(next); },

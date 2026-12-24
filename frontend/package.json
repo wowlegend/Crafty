@@ -11,6 +11,7 @@
     "@react-three/fiber": "^9.8.2",
     "@react-three/postprocessing": "^3.2.2",
     "@react-three/rapier": "^2.2.0",
+    "@simplewebauthn/server": "^14.2.1",
     "@vercel/functions": "^4.0.7",
     "framer-motion": "^14.14.0",
     "miniplex": "^2.0.0",

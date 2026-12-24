@@ -20,7 +20,7 @@ import { MAGIC, UI } from '../../theme/tokens.js';
 import { GameMethods } from '../../GameMethods.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { casterMoved, markShadowCastersChanged } from '../../render/shadowSchedule.js';
-import { colourHex, nameText } from '../names.ts';
+import { colourHex, whoText } from '../names.ts';
 import { deckOf, type Friend as Known } from '../play.ts';
 import { BONES, HeroBody, HIP_M, makeHero, SHIN_M, stepLoose, THIGH_M, useHero } from '../../render/heroBody.tsx';
 import type { Style } from '../../game/weapons.ts';
@@ -631,7 +631,7 @@ function Friend({ f }: { f: Known }) {
       const na = Array.isArray(n) ? n[0] : 0, nb = Array.isArray(n) ? n[1] : 0;
       if (s.a !== na || s.b !== nb || s.level !== level || s.locale !== locale || s.colour !== colour) {
         s.a = na; s.b = nb; s.level = level; s.locale = locale; s.colour = colour;
-        label.redraw(nameText(n, locale), level, colour);
+        label.redraw(whoText(f, locale), level, colour);
       }
       tag.current.position.set(x, top + 0.28 * size, z);
       tag.current.quaternion.copy(_q);

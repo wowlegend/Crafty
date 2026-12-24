@@ -17,6 +17,12 @@ const MOST_A_SECOND = 90;
 const SOCKETS = 32, AN_ADDRESS = 8;
 /** A page that has not answered for so long no longer reads what it is sent, and it would pile up here. */
 const DEAF_MS = 60_000;
+/** An agent that asks nothing for so long has gone. */
+const QUIET_MS = 3 * 60_000;
+/** While only agents are in it, it is asked for this often, and tells the hall what it used at least this often. */
+const UP_MS = 45_000, UNTOLD_MS = 30_000;
+/** What a call of an agent's costs beside a page's words: a request is twenty of them. */
+const A_CALL = 20;
 /** A hole nobody built by closes again after this long. */
 const HEALS_MS = 3 * 86_400_000;
 /** A world this full lets go of what those built who have not been back for so long; of who hardly played, sooner. */
@@ -30,6 +36,8 @@ export class World extends DurableObject<Env> {
   #world: Game | null = null;
   #clock: ReturnType<typeof setInterval> | null = null;
   #callers = new Map<WebSocket, Caller>();
+  /** The agents in it: when each last asked for something. */
+  #agents = new Map<string, number>();
   #savedAt = 0;
   #placedAt = 0;
   #name = '';
@@ -38,6 +46,8 @@ export class World extends DurableObject<Env> {
   #toldAt = 0;
   #lookedAt = 0;
   #failed = 0;
+  /** Everybody was told goodbye. */
+  #ending = false;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -57,7 +67,7 @@ export class World extends DurableObject<Env> {
   override async fetch(request: Request): Promise<Response> {
     this.#name = new URL(request.url).searchParams.get('world') ?? '';
     const address = request.headers.get('cf-connecting-ip') ?? '', same = [...this.#callers.values()].filter((c) => c.address === address).length;
-    if (this.#callers.size >= SOCKETS || (same >= AN_ADDRESS && this.env.CROWD !== 'yes')) return new Response(null, { status: 503 });
+    if (this.#ending || this.#callers.size >= SOCKETS || (same >= AN_ADDRESS && this.env.CROWD !== 'yes')) return new Response(null, { status: 503 });
     const { 0: theirs, 1: ws } = new WebSocketPair();
     this.ctx.acceptWebSocket(ws); // so that the object may be put away once nobody is here
     this.#greet(ws, address);
@@ -78,7 +88,7 @@ export class World extends DurableObject<Env> {
       const { who, card } = hello as { who?: unknown; card?: unknown };
       const mine = typeof who === 'string' && /^[\w-]{16,64}$/.test(who) ? who : null;
       const was = mine === null ? undefined : this.ctx.storage.sql.exec<{ id: number; x: number | null; y: number; z: number; out: number }>('SELECT id, x, y, z, out FROM people WHERE key = ?', mine).toArray()[0];
-      const no = mine === null || (was && was.out > Date.now()) ? 'full' : world.refuses(hello, { key: was && String(was.id) });
+      const no = mine === null || (was && was.out > Date.now()) ? 'full' : world.refuses(hello, was && String(was.id));
       if (no || mine === null) {
         link.send({ t: 'no', why: no });
         setTimeout(() => link.close(), 500);
@@ -115,7 +125,50 @@ export class World extends DurableObject<Env> {
     if (c.key) this.#place([c.key]);
     shut(ws);
     // After the game has let them go, which it does when this returns.
-    queueMicrotask(() => { if (!this.#callers.size) this.#sleep(); else if (c.key) this.#tell(); });
+    queueMicrotask(() => { this.#rest(); if (c.key && this.#world) this.#tell(); });
+  }
+
+  /* ---------- an agent ---------- */
+
+  /** An agent's hero does `order` here, coming in for it when it is not in yet, and the agent is told what is round it once that is done,
+   * or after `ms`. `full`: there is no room for it here. */
+  async agent(name: string, { key: theirs, card, slip }: { key: string; card: unknown; slip: string }, order: { do?: string } | null, ms: number): Promise<object> {
+    this.#name = name;
+    if (this.#ending) return { error: 'this world is closing: try again in a moment' };
+    this.#use.words += A_CALL;
+    const was = this.ctx.storage.sql.exec<{ id: number; x: number | null; y: number; z: number; out: number }>('SELECT id, x, y, z, out FROM people WHERE key = ?', `agent-${theirs}`).toArray()[0];
+    if (was && was.out > Date.now()) return { error: 'you were sent out of this world' };
+    const key = was && String(was.id);
+    if (order?.do === 'leave') { if (key) this.#agentGone(key); return { left: true }; }
+    if (!key || !this.#agents.has(key)) {
+      // It comes in: is there room in the day for it, and does its key still stand?
+      const [may, stands] = await Promise.all([this.env.HALLS.get(this.env.HALLS.idFromName('open')).agentMay(name), this.env.SLIPS.get(this.env.SLIPS.idFromName(slip)).read()]);
+      if (!stands) return { error: 'this key is no longer good' };
+      if (!may || this.#ending) return { full: true };
+    }
+    const { world } = this.#wake();
+    if (!world.room(key, true)) { this.#rest(); return { full: true }; }
+    if (!was) this.#write('INSERT INTO people (key, seen) VALUES (?, ?)', `agent-${theirs}`, Date.now());
+    const mine = key ?? String(this.ctx.storage.sql.exec<{ id: number }>('SELECT id FROM people WHERE key = ?', `agent-${theirs}`).one().id);
+    const body = world.body({ key: mine, card, at: was && was.x !== null ? { x: was.x, y: was.y, z: was.z } : null });
+    const came = !this.#agents.has(mine);
+    this.#agents.set(mine, Date.now());
+    if (came || Date.now() - this.#toldAt > UNTOLD_MS) this.#tell();
+    if (came) await this.ctx.storage.setAlarm(Date.now() + UP_MS);
+    const result = order ? body.take(order) : null, until = Date.now() + ms;
+    const here = () => this.#agents.has(mine) && this.#world === world;
+    while (order && !body.idle() && Date.now() < until && here()) await new Promise((done) => { setTimeout(done, 100); });
+    if (!here()) return { error: 'you left the world' };
+    this.#agents.set(mine, Date.now());
+    return { ...(result && { result }), ...body.look() };
+  }
+  /** An agent asks minutes apart, and what nobody asks anything of may be put away with all that is in it: this asks. */
+  override async alarm() { if (this.#agents.size) await this.ctx.storage.setAlarm(Date.now() + UP_MS); }
+  #agentGone(key: string) {
+    if (!this.#agents.delete(key)) return;
+    this.#place([key]);
+    this.#world?.remove(key);
+    this.#rest();
   }
 
   /* ---------- the world ---------- */
@@ -160,6 +213,7 @@ export class World extends DurableObject<Env> {
     if (now - this.#toldAt >= AWAKE_MS) this.#tell();
     if (now - this.#lookedAt < 1000) return;
     this.#lookedAt = now;
+    for (const [key, at] of this.#agents) if (now - at > QUIET_MS) this.#agentGone(key);
     for (const c of [...this.#callers.values()]) if (now - c.answered > DEAF_MS || (!c.key && now - c.came > HELLO_MS)) c.link.close();
   }
 
@@ -194,6 +248,8 @@ export class World extends DurableObject<Env> {
     }
   }
 
+  /** Put away, when nobody is here. */
+  #rest() { if (!this.#callers.size && !this.#agents.size) this.#sleep(); }
   /** Nobody is here: what changed is kept, and the world stops until somebody comes. */
   #sleep() {
     const world = this.#world;
@@ -207,9 +263,11 @@ export class World extends DurableObject<Env> {
   }
   /** Everybody out. */
   #end(why: 'spent' | 'closed') {
+    this.#ending = true;
     this.#save();
     this.#world?.stop(why); // the word gets out first
-    setTimeout(() => { for (const c of [...this.#callers.values()]) c.link.close(); }, 300);
+    this.#agents.clear();
+    setTimeout(() => { for (const c of [...this.#callers.values()]) c.link.close(); this.#rest(); this.#ending = false; }, 300);
   }
 
   /** The hall hears how many are here and what was used; when the day is used up, it is over for all. */
@@ -218,8 +276,8 @@ export class World extends DurableObject<Env> {
     const now = Date.now(), use = { ...this.#use, ms: now - this.#toldAt + more }, people = this.#world?.people() ?? 0;
     this.#use = { words: 0, rows: 0 };
     this.#toldAt = now;
-    this.ctx.waitUntil(this.env.HALLS.get(this.env.HALLS.idFromName('open')).heard(this.#name, people, use)
-      .then((on) => { if (!on) this.#end('spent'); }, (err) => { console.error('the hall did not hear', err); }));
+    this.ctx.waitUntil(this.env.HALLS.get(this.env.HALLS.idFromName('open')).heard(this.#name, people, this.#agents.size, use)
+      .then((on) => { if (!on) this.#end('spent'); else if (on === 'people' && this.#agents.size === people) for (const key of [...this.#agents.keys()]) this.#agentGone(key); }, (err) => { console.error('the hall did not hear', err); }));
   }
 }
 

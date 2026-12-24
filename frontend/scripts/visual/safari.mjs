@@ -44,7 +44,7 @@ async function patiently(ask) {
 }
 const PORT = probePort(import.meta.url), DRIVER_PORT = PORT + 100;
 const BUILD = resolve(arg('build', 'build')), OUT = resolve(arg('out', join(tmpdir(), 'safari-out')));
-export const URL_ = `http://127.0.0.1:${PORT}/${arg('query', '') && `?${arg('query', '')}`}`;
+export const URL_ = `${arg('site', `http://127.0.0.1:${PORT}`)}/${arg('query', '') && `?${arg('query', '')}`}`;
 const BUDGET_MS = Number(arg('minutes', '7')) * 60000;
 const PICTURE_KB = 40;
 export class CannotTry extends Error {}

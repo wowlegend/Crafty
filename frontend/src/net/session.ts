@@ -84,10 +84,10 @@ export interface Coop {
   open: boolean;
   /** Who is at the door; `refused`: turned away once already, so the next no is for good. */
   requests: ({ id: string; refused: boolean } & Card)[];
-  friends: ({ id: PlayerId; level: number; here: boolean } & Card)[];
+  friends: ({ id: PlayerId; level: number; here: boolean; /** A program plays them. */ agent: boolean } & Card)[];
   /** Grows whenever that list changes. */
   version: number;
-  news: { id: number; kind: NewsKind; name: Card['name']; colour: string; at: Triple | null; emote: string | null } | null;
+  news: { id: number; kind: NewsKind; name: Card['name']; agent?: boolean; colour: string; at: Triple | null; emote: string | null } | null;
 }
 export const useCoop = create<Coop>(() => ({
   role: 'solo', status: 'idle', problem: null, code: null, link: null, card: readCard(), open: false, requests: [], friends: [], version: 0, news: null,
@@ -133,9 +133,9 @@ export function setCard({ name, colour }: Partial<Card>) {
 }
 
 let newsId = 0;
-const say = (kind: NewsKind, f: Said) => set({ news: { id: (newsId += 1), kind, name: f.name, colour: colourHex(f.colour), at: f.at ?? null, emote: f.emote?.kind ?? null } });
+const say = (kind: NewsKind, f: Said) => set({ news: { id: (newsId += 1), kind, name: f.name, agent: f.agent, colour: colourHex(f.colour), at: f.at ?? null, emote: f.emote?.kind ?? null } });
 const changed = (friends: Friend[]) => set({
-  friends: friends.map((f) => ({ id: f.id, name: f.name, colour: f.colour, level: f.level, here: f.seen })), version: get().version + 1,
+  friends: friends.map((f) => ({ id: f.id, name: f.name, colour: f.colour, level: f.level, here: f.seen, agent: f.agent })), version: get().version + 1,
 });
 
 /** The page draws nothing while it is hidden, so a beat of its own keeps the world and its clock going between friends. */

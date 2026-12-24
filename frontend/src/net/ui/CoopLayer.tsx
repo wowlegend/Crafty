@@ -17,7 +17,7 @@ import { padPlay } from '../../input/gamepad.ts';
 import { usePad } from '../../input/pad.ts';
 import { GameMethods } from '../../GameMethods.ts';
 import { useGameSounds } from '../../audio/SoundManager.jsx';
-import { colourHex, nameText } from '../names.ts';
+import { colourHex, nameText, whoText } from '../names.ts';
 import { arrive, currentPlay, emote, goHome, knockAgain, letIn, ping, turnAway, useCoop, type NewsKind } from '../session.ts';
 import { EMOTES, EMOTE_KINDS, type EmoteKind } from './emotes.ts';
 import { COOP_STRINGS, type CoopLine } from './coopStrings.ts';
@@ -70,7 +70,7 @@ function Party() {
     <div className="party halo" data-testid="coop-party">
       {friends.filter((f) => f.here).map((f) => (
         <div key={f.id} className="mate" style={{ '--who': colourHex(f.colour) }}>
-          <div className="mate-name"><Gem colour={f.colour} /><span>{nameText(f.name, locale)}</span></div>
+          <div className="mate-name"><Gem colour={f.colour} /><span>{whoText(f, locale)}</span></div>
           <div className="mate-line"><div ref={(el) => { if (el) bars.current.set(f.id, el); else bars.current.delete(f.id); }} style={{ width: '100%' }} /></div>
         </div>
       ))}
@@ -126,7 +126,7 @@ export function CoopLayer() {
 
   useEffect(() => {
     if (!news) return undefined;
-    const vars = { name: nameText(news.name, useGameStore.getState().locale) };
+    const vars = { name: whoText(news, useGameStore.getState().locale) };
     const line = NEWS[news.kind];
     if (line) useGameStore.getState().addNotification?.(line, 'info', { vars, each: true });
     if (news.kind === 'join' || news.kind === 'knock') playUIOpen();
