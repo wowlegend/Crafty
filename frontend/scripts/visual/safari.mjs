@@ -140,13 +140,13 @@ async function mac() {
 
 /** A new simulator of the first kind this Xcode has on `wanted`'s list, thrown away after. */
 const simulator = (family, wanted) => async (say) => {
-  const { runtimes } = JSON.parse(await run('xcrun', ['simctl', 'list', '-j', 'runtimes'], 90000));
+  const { runtimes } = JSON.parse(await run('xcrun', ['simctl', 'list', '-j', 'runtimes'], 300000)); // the first word to a new Mac's simulators can take minutes
   const ios = runtimes.filter((r) => r.isAvailable && /iOS/.test(r.name)).sort((a, b) => b.version.localeCompare(a.version, 'en', { numeric: true }))[0];
   if (!ios) throw new CannotTry('this Xcode has no iOS simulator');
   const kinds = ios.supportedDeviceTypes.map((t) => ({ name: t.name, id: t.identifier }));
   const kind = wanted.map((w) => kinds.findLast((k) => w.test(k.name))).find(Boolean);
   if (!kind) throw new CannotTry(`${ios.name} has no ${family} simulator`);
-  const udid = (await run('xcrun', ['simctl', 'create', `crafty ${family}`, kind.id, ios.identifier], 60000)).trim();
+  const udid = (await run('xcrun', ['simctl', 'create', `crafty ${family}`, kind.id, ios.identifier], 180000)).trim();
   let driver = null, noDriver = null, window_ = false;
   const close = async () => {
     await driver?.close();
