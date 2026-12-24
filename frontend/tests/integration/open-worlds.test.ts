@@ -106,6 +106,13 @@ describe('what strangers may do to a world', () => {
     const hut = lay(kid, 'kid', 30, 0, 70), held = all.filter((k) => kid.keeps('kid', k)).length;
     const woke = makeRules([...all, ...hut].map((k): Placed => [k, 3, 'kid']), [], () => now, { book: JSON.parse(JSON.stringify(kid.book())) });
     expect([held, all.filter((k) => woke.keeps('kid', k)).length]).toEqual([all.length, all.length]);
+    // Nor does a heap beyond what somebody may hold take a house's place, though they are no newcomer.
+    const old = makeRules([], [], () => now);
+    old.came('old', 10 * 3_600_000);
+    const houses: string[] = [];
+    for (let i = 0; i < 24; i++) houses.push(...lay(old, 'old', i * 2, 40, 13));
+    const heap = lay(old, 'old', 60, 40, 60), again = makeRules([...houses, ...heap].map((k): Placed => [k, 3, 'old']), [], () => now, { book: JSON.parse(JSON.stringify(old.book())) });
+    expect(houses.filter((k) => again.keeps('old', k)).length).toBe(houses.filter((k) => old.keeps('old', k)).length);
   });
 
   it('lets nobody wall the village in, or anybody out of it: not one who has built for an hour, not five new names, not a hundred', () => {

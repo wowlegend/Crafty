@@ -12,7 +12,7 @@ import type { Knock, Room, Ticket } from './signal.ts';
 import { offerLink, answerLink } from './link.ts';
 import type { Link } from './link.ts';
 import { openLink, openToAll, rememberWorld } from './openLink.ts';
-import { builtIn, openWho } from './openSelf.ts';
+import { buildsIn, openWho } from './openSelf.ts';
 import { relayLink } from './relay.ts';
 import { keepBeforeVisit, keptBeforeVisit } from './beforeVisit.ts';
 import { worldPart, readWorldPart } from './guestSave.ts';
@@ -481,7 +481,7 @@ async function moveIn(link: Link, hello: Message, still: () => boolean, fail: (p
   const world = w.t === 'welcome' && w.v === SPEAKS ? readWorldPart(w.world, SHARED_STATE) : null;
   const { id, players, state } = w, open = w.led === true;
   const name = open && typeof w.name === 'string' ? w.name : '', elsewhere = !!name && rememberWorld(name, isInt(w.mine) ? w.mine : 0);
-  let mine = isInt(w.mine) ? w.mine : 0;
+  let laid = 0;
   const { x, y, z } = isObject(w.at) ? w.at : {};
   const at = [x, y, z];
   if (!world || !isInt(id) || !isPlace(at)) {
@@ -491,7 +491,7 @@ async function moveIn(link: Link, hello: Message, still: () => boolean, fail: (p
   if (isInt(w.colour) && COLOURS[w.colour]) set({ card: { ...get().card, colour: w.colour } });
   set({ status: 'loading', role: 'guest', open });
   const enter = () => {
-    const p = play = createPlay({ host: false, led: open ? { built: (n) => builtIn(name, mine += n) } : undefined, card: get().card, changed, said: say, ended: end });
+    const p = play = createPlay({ host: false, led: open ? { built: (n) => buildsIn(name, laid += n) } : undefined, card: get().card, changed, said: say, ended: end });
     p.enter(link, { id, players, state });
     if (elsewhere) useGameStore.getState().addNotification?.('coop.homeFull', 'info');
     link.onClose = () => { end(link.spent ? 'relay' : 'lost'); if (open && link.cut) comeBack(); };

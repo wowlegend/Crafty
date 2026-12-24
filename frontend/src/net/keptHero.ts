@@ -35,6 +35,8 @@ interface Met {
   line: Record<string, string[]>;
   /** Who its player was in the open worlds when it was last left here. */
   self?: OpenSelf | null;
+  /** The same as the server's last save has it; and whether the hero was made in this browser, whose number there is then its own. */
+  told?: string; made?: boolean;
   /** Deleted on some device. */
   gone: Record<string, string>;
   /** Of a world that was played in two places at once: the other's, as it stands beside it here. */
@@ -65,7 +67,7 @@ function leave() {
 function enter(hero: string) {
   leave();
   const m = { ...nothingYet(hero), ...before()[hero] }, had = Object.keys(m.worlds).filter((id) => readWorld(id) !== null);
-  if (before()[hero]) become(m.self, true);
+  become(m.self, !m.made);
   // What was taken out of this browser while the hero was not open was not deleted by its player: it comes in again.
   return meet(had.length < Object.keys(m.worlds).length ? { ...m, rev: 0, worlds: Object.fromEntries(had.map((id) => [id, m.worlds[id]])) } : m);
 }
@@ -283,7 +285,8 @@ async function pull(signal?: AbortSignal): Promise<string[]> {
   for (const id of Object.keys(m.worlds)) if (!theirs.has(id) && (here(id) !== null || parcel.gone?.[id] !== undefined)) delete m.worlds[id];
   for (const id of Object.keys(m.line)) if (here(id) === null) delete m.line[id];
   for (const id of Object.keys(m.copies)) if (here(m.copies[id].id) === null) delete m.copies[id];
-  become(parcel.self, m.rev === 0 && !(m.hero in before()));
+  become(parcel.self, false);
+  m.told = JSON.stringify(parcel.self ?? null);
   if (isNew && changed.length) { takeHabits(parcel); readHeroAgain(); }
   if (!meet({ ...m, rev: save.rev, away, gone: parcel.gone ?? {}, sent: {} })) noRoom();
   cameIn.push(...changed);
@@ -316,10 +319,10 @@ async function push(): Promise<string[]> {
     const m = met(), ids = listWorlds().filter((w) => look(w, true).worth).map((w) => w.id);
     if (!m) return changed;
     asIfAway(m);
-    const gone = { ...m.gone };
+    const gone = { ...m.gone }, self = JSON.stringify(openSelf());
     for (const id of Object.keys(m.worlds)) if (here(id) === null) gone[id] = m.worlds[id];
     const known = (id: string) => (m.left[id] ?? m.worlds[id]) === here(id);
-    if ((m.rev > 0 || !ids.length) && ids.every(known) && Object.keys(gone).every((id) => id in m.gone)) return changed;
+    if ((m.rev > 0 || !ids.length) && ids.every(known) && Object.keys(gone).every((id) => id in m.gone) && (m.told ?? 'null') === self) return changed;
     let more: Worlds = [], held: Record<string, string[]> = {};
     if (Object.keys(m.away).length) {
       const save = must(await ask('load')).save as { rev: number; body: string } | null, parcel = save && await openParcel(save.body);
@@ -333,7 +336,7 @@ async function push(): Promise<string[]> {
     for (;;) {
       now = Object.fromEntries(ids.slice(0, n).map((id) => [id, here(id) ?? '']));
       const line = Object.fromEntries(Object.entries(now).map(([id, as]) => [id, lineHere(m, id, as)]));
-      code = await packKept(ids.slice(0, n), { more, gone: Object.fromEntries(Object.entries(gone).filter(([id]) => !(id in now)).slice(-200)), was: { ...held, ...line }, self: openSelf() });
+      code = await packKept(ids.slice(0, n), { more, gone: Object.fromEntries(Object.entries(gone).filter(([id]) => !(id in now)).slice(-200)), was: { ...held, ...line }, self: JSON.parse(self) as unknown });
       if (code.length <= LONGEST) break;
       if (n === 1) throw new Refused('big');
       n = Math.max(1, Math.min(n - 1, Math.floor(n * LONGEST / code.length)));
@@ -346,7 +349,7 @@ async function push(): Promise<string[]> {
     if (said.status === 401) { leave(); set({ state: 'out' }); return changed; }
     if (said.status !== 200) refuse(said);
     const left = Object.fromEntries(ids.slice(n).map((id) => [id, here(id) ?? '']));
-    meet({ ...m, byCode: met()?.byCode === true, rev: num(said.rev), worlds: now, left, sent: {}, line: Object.fromEntries(ids.map((id) => [id, id in now ? lineHere(m, id, now[id]) : m.line[id] ?? []])), gone: Object.fromEntries(Object.entries(gone).filter(([id]) => !(id in now)).slice(-200)) });
+    meet({ ...m, told: self, byCode: met()?.byCode === true, rev: num(said.rev), worlds: now, left, sent: {}, line: Object.fromEntries(ids.map((id) => [id, id in now ? lineHere(m, id, now[id]) : m.line[id] ?? []])), gone: Object.fromEntries(Object.entries(gone).filter(([id]) => !(id in now)).slice(-200)) });
     set({ state: 'in', at: num(said.at), problem: null, short: n < ids.length ? 'there' : more.length ? 'here' : null });
     return changed;
   }
@@ -401,7 +404,7 @@ export async function arriveWithHero(late?: AbortSignal): Promise<string[]> {
 /** A new hero of its own, kept from now on. */
 export const keepHere = (name: string) => trying(async () => {
   if (!meet(nothingYet())) throw new Refused('room'); // before the passkey is made: nothing would follow it
-  try { await makePasskey(name, true); } catch (err) { meet(null); throw err; }
+  try { await makePasskey(name, true); const m = met(); giveBack(); if (m) meet({ ...m, made: true }); } catch (err) { meet(null); throw err; }
   await alone(push);
   return true;
 });

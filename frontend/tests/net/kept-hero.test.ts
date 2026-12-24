@@ -5,8 +5,8 @@ import { useOwnHero, chooseHero } from '../../src/game/heroes.ts';
 import { deleteWorld, listWorlds, readWorld, writeWorld, type WorldSave } from '../../src/game/worldSaves.ts';
 import { landWorlds, openParcel, packWorlds } from '../../src/game/worldCode.ts';
 import { net } from '../../src/net/role.ts';
-import { openWho } from '../../src/net/openSelf.ts';
-import { arriveWithHero, openHere, ownPasskey, stopAgent, syncNow, useKeptHero } from '../../src/net/keptHero.ts';
+import { builtIn, openHome, openWho } from '../../src/net/openSelf.ts';
+import { arriveWithHero, keepHere, openHere, ownPasskey, stopAgent, syncNow, useKeptHero } from '../../src/net/keptHero.ts';
 
 class Store {
   m = new Map<string, string>();
@@ -174,13 +174,41 @@ describe('a kept hero', () => {
   });
   it('is one player in the open worlds on every device, and leaves a borrowed one its own', async () => {
     on(phone); play('a', 1); const who = openWho();
-    await meetAt(phone);
+    await keepHere('x');
     on(tablet); const owner = openWho();
     await meetAt(tablet);
     expect(openWho()).toBe(who);
     out = true; await arriveWithHero(); out = false;
     expect(openWho()).toBe(owner);
     await meetAt(tablet); // nothing new on the server this time
+    expect(openWho()).toBe(who);
+  });
+
+  it('is not the owner of a borrowed browser, though nothing of the hero was saved yet', async () => {
+    on(tablet); const owner = openWho();
+    await meetAt(tablet);
+    expect(openWho()).not.toBe(owner);
+  });
+
+  it('keeps the house in the open worlds that it built before it was kept, or signed out, on the device it is from', async () => {
+    on(phone); play('a', 1);
+    await keepHere('x');
+    out = true; await arriveWithHero(); out = false;
+    const who = openWho(); builtIn('open-1', 400);
+    await meetAt(phone);
+    expect(openWho()).toBe(who);
+    // The server hears of it though no world of theirs changed, and a tablet where they were new there meanwhile takes it over.
+    await meetAt(tablet);
+    expect([openWho(), openHome()?.n]).toEqual([who, 400]);
+  });
+
+  it('of two houses of one hero on two devices the greater stays', async () => {
+    on(phone); play('a', 1); await meetAt(phone); await meetAt(tablet);
+    on(phone); const who = openWho(); builtIn('open-1', 400);
+    on(tablet); openWho(); play('a', 2); await syncNow();
+    await meetAt(phone);
+    expect(openWho()).toBe(who);
+    await meetAt(tablet);
     expect(openWho()).toBe(who);
   });
 

@@ -340,7 +340,7 @@ export function createWorldSync({ host, send, friends, mends, stands, hands, ope
       if (b === self()) {
         const back: Record<string, number> = {};
         const picked = cells.some(([k]) => owedCells.get(k)?.[0] === 0), no = cells.filter(([k, v]) => heardOf(k, v, back)).length;
-        if (!no) built?.(cells.filter(([, v]) => v).length - cells.filter(([, v]) => v === 0).length);
+        if (!no) built?.(cells.filter(([, v]) => v).length);
         if (Object.keys(back).length) repay(back);
         if (no && open) { notifyDenied('went-back'); if (picked) pickRefused(); } // with friends it is that one was quicker, which is there to see
       }
