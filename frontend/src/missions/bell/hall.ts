@@ -3,6 +3,7 @@
 // what is stood on, by the masons every mission shares (halls/mason.ts). Pure: a worker makes it.
 import { BLOCK_ID } from '../../world/blockIds.js';
 import { Mason, courses, dice, dim, layPlan, lerp3, solidIn, type Face, type Lamp, type Light, type P3, type Side, type Tone } from '../halls/mason.ts';
+import { archOn, leaded, mix } from '../halls/carving.ts';
 import { HALL_Z, HIGH, LAND_H, MID, bellPlan } from './plan.ts';
 
 /** The hall's middle, half its width between two straight walls, and how far off the slanted ones stand (u + v on them). */
@@ -14,7 +15,6 @@ const CORNERS: readonly (readonly [number, number])[] = [[A, -FLAT], [A, FLAT], 
 const corner = (k: number, h: number, r = 1): P3 => { const [u, v] = CORNERS[(k + 8) % 8]; return [C.x + u * r, h, C.z + v * r]; };
 
 const SAND: Tone = [1.12, 0.88, 0.58], PALE: Tone = [1.16, 1, 0.76], ALGAE: Tone = [0.42, 0.66, 0.46], DEEP: Tone = [0.24, 0.5, 0.46], BRONZE: Tone = [0.85, 0.62, 0.32], LAPIS: Tone = [0.1, 0.42, 0.6], SHELL: Tone = [0.95, 0.93, 0.86];
-const mix = (a: Tone, b: Tone, k: number): Tone => { const q = Math.max(0, Math.min(1, k)); return [a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q, a[2] + (b[2] - a[2]) * q]; };
 const wave = (x: number, z: number) => 0.8 * Math.sin(x * 0.7 + z * 0.31) + 0.5 * Math.sin(z * 0.9 - x * 0.23);
 /** Pale above the high water, and under it as green as whatever stands in the sea, in runs that hang down from the mark. */
 const stained = ([x, h, z]: P3, base: Tone = SAND): Tone => {
@@ -68,9 +68,10 @@ function theWalls(m: Mason) {
     const a = corner(k, 0), b = corner(k + 1, 0), long = Math.hypot(b[0] - a[0], b[2] - a[2]), d: P3 = [(b[0] - a[0]) / long, 0, (b[2] - a[2]) / long], n: P3 = [-d[2], 0, d[0]], into = n[0] * (C.x - a[0]) + n[2] * (C.z - a[2]) > 0 ? 1 : -1;
     const face: Face = (s, t, o) => [a[0] + d[0] * s + n[0] * into * (o + 0.04), t, a[2] + d[2] * s + n[2] * into * (o + 0.04)];
     courses(m, face, 0, long, 0, SPRING + 0.6, (p) => stained(p), { seed: k * 101, long: 1.7 });
+    // Behind its stones, mortar, past both its ends and into the floor: the blocks it hides are brighter than the hall.
+    m.flat('wall', [[-0.4, -0.3], [long + 0.4, -0.3], [long + 0.4, SPRING + 0.6], [-0.4, SPRING + 0.6]].map(([q, t]) => face(q, t, -0.03)), n.map((c) => c * into) as unknown as P3, [0.2, 0.19, 0.15]);
   }
   const band = [[0, -0.16], [0.07, -0.16], [0.07, -0.06], [0.13, -0.02], [0.13, 0.1], [0.05, 0.18], [0, 0.2]] as const;
-  const solid = solidIn({ plan: bellPlan(), ground: LAND_H });
   for (const [h, r] of [[MID, 1], [HIGH, 1], [SPRING - 0.1, 1.7]] as const) for (let k = 0; k < 8; k++) {
     const a = corner(k, h), b = corner(k + 1, h), long = Math.hypot(b[0] - a[0], b[2] - a[2]), d: P3 = [(b[0] - a[0]) / long, 0, (b[2] - a[2]) / long], cells = Math.round(long * 2);
     const mid: P3 = [(a[0] + b[0]) / 2 - C.x, 0, (a[2] + b[2]) / 2 - C.z], ml = Math.hypot(mid[0], mid[2]), n: P3 = [-mid[0] / ml, 0, -mid[2] / ml];
@@ -88,33 +89,20 @@ function wallFace(k: number, off = 0.05): Face {
   const a = corner(k, 0), b = corner(k + 1, 0), long = Math.hypot(b[0] - a[0], b[2] - a[2]), d: P3 = [(b[0] - a[0]) / long, 0, (b[2] - a[2]) / long], mid = lerp3(a, b, 0.5), l = Math.hypot(C.x - mid[0], C.z - mid[2]), n: P3 = [(C.x - mid[0]) / l, 0, (C.z - mid[2]) / l];
   return (s, t, o) => [mid[0] + d[0] * s + n[0] * (o + off), t, mid[2] + d[2] * s + n[2] * (o + off)];
 }
-/** A round-headed frame on a wall: `w` wide inside and `top` high from `foot`, its section [out from the opening, out of the wall]. */
-function archOn(m: Mason, face: Face, w: number, foot: number, top: number, section: readonly (readonly [number, number])[], tone: (at: P3) => Tone, stones = 0) {
-  const r = w / 2, spring = top - r, path: [number, number, number, number][] = [[-r, foot, -1, 0], ...Array.from({ length: 4 }, (_, k): [number, number, number, number] => [-r, foot + ((spring - foot) * (k + 1)) / 4, -1, 0]), ...Array.from({ length: 17 }, (_, k): [number, number, number, number] => { const a = Math.PI * (1 - k / 16); return [r * Math.cos(a), spring + r * Math.sin(a), Math.cos(a), Math.sin(a)]; }), ...Array.from({ length: 4 }, (_, k): [number, number, number, number] => [r, spring - ((spring - foot) * (k + 1)) / 4, 1, 0])];
-  const ring = ([x, y, a, b]: readonly number[]) => section.map(([o, z]) => face(x + a * o, y + b * o, z));
-  for (let k = 1; k < path.length; k++) { const p = path[k], at = face(p[0], p[1], 0); m.loft('carved', [ring(path[k - 1]), ring(p)], dim(tone(at), stones && k % stones === 0 ? 0.88 : 1), { inside: () => face(p[0] * 0.98 + p[2] * section[1][0] * 0.5, p[1] + p[3] * section[1][0] * 0.5, -0.5) }); }
-}
 const FRAME = [[0, -0.05], [0, 0.16], [0.07, 0.22], [0.16, 0.22], [0.2, 0.14], [0.3, 0.14], [0.36, 0.2], [0.44, 0.2], [0.5, 0.1], [0.5, -0.05]] as const;
 
 /** Sea-glass windows high in the slanted walls, a wave and a sun in each, and great blind arches on the straight ones. */
 function theWindows(m: Mason) {
   for (const k of [1, 3, 5, 7]) {
-    const face = wallFace(k, 0.12), w = 3.2, foot = 10.75, top = 13.35, r = w / 2, spring = top - r;
+    const face = wallFace(k, 0.12), w = 3.2, foot = 10.75, top = 13.35, r = w / 2;
     archOn(m, face, w, foot, top, FRAME, (p) => stained(p, PALE));
     m.loft('carved', [-r - 0.6, r + 0.6].map((s) => [[-0.05, foot - 0.22], [0.26, foot - 0.22], [0.3, foot - 0.1], [0.3, foot], [-0.05, foot + 0.02]].map(([o, h]) => face(s, h, o))), PALE, { inside: () => face(0, foot - 0.1, -0.5) });
     // The glass, in leaded pieces: rows that follow a wave, and rays round a low sun.
-    const nx = 14, ny = 11, sun = [0.35 * (k % 4 === 1 ? 1 : -1), foot + 1.35];
-    for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) {
-      const at = (a: number, b: number): [number, number] => { const s = -r + (w * a) / nx, t = foot + ((top - foot) * b) / ny + (b > 0 && b < ny ? 0.1 * Math.sin(s * 3.1 + b * 0.8 + k) : 0); return [s, t]; };
-      const cap = ([s, t]: [number, number]): [number, number] => { const lim = Math.abs(s) >= r ? spring : spring + Math.sqrt(Math.max(0, r * r - s * s)); return [s, Math.min(t, lim)]; };
-      const q = ([[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]] as const).map(([a, b]) => cap(at(a, b))), mid = [(q[0][0] + q[2][0]) / 2, (q[0][1] + q[2][1]) / 2];
-      if (q[3][1] - q[0][1] < 0.03 && q[2][1] - q[1][1] < 0.03) continue;
-      const d = Math.hypot(mid[0] - sun[0], mid[1] - sun[1]), high = (mid[1] - foot) / (top - foot), ray = Math.floor((Math.atan2(mid[1] - sun[1], mid[0] - sun[0]) / Math.PI) * 9 + 20) % 2;
-      const tone: Tone = d < 0.42 ? [1.6, 1.15, 0.45] : high < 0.42 + 0.06 * Math.sin(mid[0] * 4) ? mix([0.01, 0.16, 0.34], [0.03, 0.42, 0.42], dice(i, j, k)) : ray ? mix([0.55, 0.8, 0.7], [0.95, 0.85, 0.5], dice(i, j, 3)) : mix([0.05, 0.4, 0.62], [0.16, 0.6, 0.72], dice(i, j, 4));
-      const inner = q.map(([s, t]) => face(s + (mid[0] - s) * 0.09, t + (mid[1] - t) * 0.09, 0.03));
-      m.flat('glass', inner, [face(0, 0, 1)[0] - face(0, 0, 0)[0], 0, face(0, 0, 1)[2] - face(0, 0, 0)[2]], dim(tone, 0.8 + 0.4 * dice(i, j, k, 7)));
-      m.flat('bronze', q.map(([s, t]) => face(s, t, 0.015)), [face(0, 0, 1)[0] - face(0, 0, 0)[0], 0, face(0, 0, 1)[2] - face(0, 0, 0)[2]], [0.12, 0.12, 0.12]);
-    }
+    const sun = 0.35 * (k % 4 === 1 ? 1 : -1), low = foot + 1.35;
+    leaded(m, face, w, foot, top, k, (x, y, i, j) => {
+      const d = Math.hypot(x - sun, y - low), high = (y - foot) / (top - foot), ray = Math.floor((Math.atan2(y - low, x - sun) / Math.PI) * 9 + 20) % 2;
+      return d < 0.42 ? [1.6, 1.15, 0.45] : high < 0.42 + 0.06 * Math.sin(x * 4) ? mix([0.01, 0.16, 0.34], [0.03, 0.42, 0.42], dice(i, j, k)) : ray ? mix([0.55, 0.8, 0.7], [0.95, 0.85, 0.5], dice(i, j, 3)) : mix([0.05, 0.4, 0.62], [0.16, 0.6, 0.72], dice(i, j, 4));
+    });
   }
   for (const k of [2, 4, 6]) archOn(m, wallFace(k, 0.03), 5, k === 2 || k === 0 ? HIGH : k === 4 ? MID : 0, 13.1, [[0, -0.05], [0, 0.1], [0.08, 0.17], [0.3, 0.17], [0.36, 0.24], [0.48, 0.24], [0.54, 0.1], [0.54, -0.05]], (p) => stained(p, PALE), 2);
   archOn(m, wallFace(0, 0.03), 5, HIGH, 13.1, [[0, -0.05], [0, 0.1], [0.08, 0.17], [0.3, 0.17], [0.36, 0.24], [0.48, 0.24], [0.54, 0.1], [0.54, -0.05]], (p) => stained(p, PALE), 2);
@@ -150,7 +138,6 @@ function theShafts(m: Mason) {
 /** The floor round the bell: rings of wedge stones, a bronze line, and a band of glazed waves. */
 function theFloor(m: Mason) {
   const inside = (u: number, v: number) => Math.abs(u) <= A && Math.abs(v) <= A && Math.abs(u) + Math.abs(v) <= SLANT + 0.6;
-  const solid = solidIn({ plan: bellPlan(), ground: LAND_H });
   const wedge = (r0: number, r1: number, n: number, off: number, tone: (q: number) => Tone, stuff: 'floor' | 'bronze' | 'glaze' = 'floor', proud = 0.012) => {
     for (let q = 0; q < n; q++) {
       const a0 = ((q + off) / n) * Math.PI * 2, a1 = ((q + 1 + off) / n) * Math.PI * 2, mid = (r0 + r1) / 2, am = (a0 + a1) / 2, u = Math.sin(am) * mid, v = Math.cos(am) * mid;
@@ -167,7 +154,7 @@ function theFloor(m: Mason) {
     }
   };
   // Under it all a bed of dark mortar, seen where two rings' stones do not quite meet.
-  m.flat('floor', CORNERS.map((_, k): P3 => corner(k, 0.002, 0.999)), [0, 1, 0], [0.3, 0.28, 0.22]);
+  m.flat('floor', CORNERS.map((_, k): P3 => corner(k, 0.002, 1.02)), [0, 1, 0], [0.3, 0.28, 0.22]);
   const stone = (r: number) => (q: number) => dim(mix(SAND, [0.7, 0.78, 0.74], 0.35), 0.84 + 0.28 * dice(q, r));
   wedge(0.02, 1.1, 8, 0, (q) => (q % 2 ? BRONZE : dim(BRONZE, 0.8)), 'bronze');
   wedge(1.1, 2.5, 12, 0.5, stone(1));
@@ -239,7 +226,7 @@ export const BELL_LIGHT: Light = { lamps: LAMPS, solid: solidIn({ plan: bellPlan
 
 /** The great bell in its own frame, its mouth at 0: old bronze, green where the sea lay on it and worn bright on every edge. */
 export function greatBell(radius: number, height: number): Mason {
-  const m = new Mason(), GREEN: Tone = [0.32, 0.74, 0.6], BRIGHT: Tone = [1.3, 0.86, 0.42], n = 64;
+  const m = new Mason(), GREEN: Tone = [0.46, 0.76, 0.46], BRIGHT: Tone = [1.3, 0.86, 0.42], n = 64;
   const outline = [[0.86, 0.012], [0.985, 0], [1.02, 0.018], [1.02, 0.045], [0.965, 0.07], [0.945, 0.078], [0.955, 0.088], [0.94, 0.1], [0.9, 0.118], [0.845, 0.17], [0.8, 0.225], [0.815, 0.232], [0.815, 0.25], [0.8, 0.257], [0.775, 0.3], [0.735, 0.4], [0.705, 0.5], [0.69, 0.575], [0.71, 0.582], [0.71, 0.6], [0.695, 0.607], [0.695, 0.655], [0.71, 0.662], [0.71, 0.68], [0.69, 0.688], [0.68, 0.75], [0.645, 0.815], [0.575, 0.872], [0.46, 0.915], [0.32, 0.945], [0.2, 0.96], [0.2, 0.99], [0.24, 1], [0.16, 1.02], [0.02, 1.022]] as const;
   const patina = (r: number, k: number, edge: number): Tone => { const t = (k / n) * Math.PI * 2, old = 0.5 + 0.28 * Math.sin(t * 5 + r * 0.9) + 0.22 * Math.sin(t * 9 - r * 1.7); return mix(mix([0.62, 0.4, 0.2], GREEN, 0.35 + 0.75 * old), BRIGHT, edge); };
   const ring = ([r, h]: readonly [number, number]) => Array.from({ length: n }, (_, k): P3 => { const a = (k / n) * Math.PI * 2; return [Math.sin(a) * r * radius, h * height, Math.cos(a) * r * radius]; });
@@ -278,9 +265,12 @@ export function chain(long: number): Mason {
 }
 
 const EDGE = [[0, 0.02], [0.05, 0.04], [0.05, 0.26], [0.1, 0.32], [0.13, 0.5], [0.22, 0.62], [0.24, 0.66], [0.24, 0.9], [0.18, 0.985], [0.1, 1]] as const;
+const solid = solidIn({ plan: bellPlan(), ground: LAND_H });
+/** A floor one block thick has a moulding along its edge. */
+const lipOf = (x: number, h: number, z: number) => (h > 1 && !solid(x, h + 1, z) && !solid(x, h - 1, z) ? EDGE : null);
 export function bellHall(): Mason {
   const m = new Mason();
-  layPlan(m, { plan: bellPlan(), block: BLOCK_ID.tidestone, ground: LAND_H, skip, edge: EDGE, tone: (at, [, j]) => (j > 0 ? dim(mix(stained(at), [0.72, 0.8, 0.76], 0.25), 0.86) : stained(at)) });
+  layPlan(m, { plan: bellPlan(), block: BLOCK_ID.tidestone, ground: LAND_H, skip, edge: lipOf, tone: (at, [, j]) => (j > 0 ? dim(mix(stained(at), [0.72, 0.8, 0.76], 0.25), 0.86) : stained(at)) });
   theWalls(m); theVault(m); theColumns(m); theWindows(m); theShafts(m); theFloor(m); theBraces(m); theWeed(m);
   return m;
 }

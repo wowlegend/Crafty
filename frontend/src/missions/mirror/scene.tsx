@@ -18,6 +18,8 @@ import { Burst } from '../Burst.tsx';
 import { BLAZE } from './run.ts';
 import { siteYaw } from '../sites.ts';
 import { Stonework } from '../StoneworkView.tsx';
+import { HallView } from '../halls/HallView.tsx';
+import { WEBGPU } from '../../render/rendererBackend.js';
 import { weathered, type Shade } from '../stonework.ts';
 import type { Local } from '../types.ts';
 import { mirrorPlan, DOORS, LENS, MIRRORS, MIRROR_KEYS, OUT, PAST, POWER_CHEST, SHAFT, SUN_MIRROR, TREASURE, type Door as Doorway, type MirrorKey } from './plan.ts';
@@ -28,6 +30,8 @@ interface RunProps { run: MirrorRun }
 
 const STONE: Look = { kind: 'marble', color: '#F4ECDC' }, SLAB: Look = { kind: 'marble', color: '#4FA6C4' };
 const LIGHT = '#FFF0B8', GOLD = '#FFD98A';
+/** No water here, and in the court a dark that lifts when its keeper falls. */
+const SUNLIT = { face: -1e6, strength: 0, dry: true, clean: 0.5 }, COURT_AIR = { ...SUNLIT, dusk: 1 };
 const SEGMENTS = 28;
 const Z = new THREE.Vector3(0, 0, 1);
 
@@ -83,11 +87,13 @@ function StandingMirror({ run, name }: RunProps & { name: MirrorKey }) {
   });
   return (
     <group position={[at.x, 0, at.z]}>
-      <Post r={0.5} r1={0.56} h={0.24} sides={8} look={STONE} position={[0, 0.12, 0]} />
-      <Post r={0.17} r1={0.27} h={0.62} look={STONE} position={[0, 0.54, 0]} />
-      <Ring r={0.2} thick={0.05} look={GILT} position={[0, 0.82, 0]} rotation={[Math.PI / 2, 0, 0]} />
+      {WEBGPU ? <HallView name="mirrorStand" water={SUNLIT} /> : <>
+        <Post r={0.5} r1={0.56} h={0.24} sides={8} look={STONE} position={[0, 0.12, 0]} />
+        <Post r={0.17} r1={0.27} h={0.62} look={STONE} position={[0, 0.54, 0]} />
+        <Ring r={0.2} thick={0.05} look={GILT} position={[0, 0.82, 0]} rotation={[Math.PI / 2, 0, 0]} />
+      </>}
       <group ref={head} position={[0, at.h, 0]}>
-        <Ring r={0.62} thick={0.085} look={BRONZE} rotation={[0, Math.PI / 2, 0]} />
+        {WEBGPU ? <HallView name="mirrorRing" water={SUNLIT} /> : <Ring r={0.62} thick={0.085} look={BRONZE} rotation={[0, Math.PI / 2, 0]} />}
         <Post r={0.58} h={0.05} sides={48} look={GLASS} rotation={[0, 0, Math.PI / 2]} />
         <Glow position={[0, 0.78, 0]} size={0.15} color={GOLD} intensity={1.6} />
       </group>
@@ -146,9 +152,11 @@ function Door({ door, open }: { door: Doorway; open: boolean }) {
   return (
     <group position={[at.x, at.h, at.z]} rotation={[0, across === 'z' ? Math.PI / 2 : 0, 0]}>
       <group ref={slab}>
-        <Block position={[0, height / 2, 0]} size={[width + 0.1, height, 0.5]} look={SLAB} />
-        <Block position={[0, height - 0.5, 0]} size={[width + 0.14, 0.16, 0.56]} look={GILT} />
-        <Block position={[0, 0.4, 0]} size={[width + 0.14, 0.16, 0.56]} look={GILT} />
+        {WEBGPU ? <HallView name="mirrorDoor" water={SUNLIT} /> : <>
+          <Block position={[0, height / 2, 0]} size={[width + 0.1, height, 0.5]} look={SLAB} />
+          <Block position={[0, height - 0.5, 0]} size={[width + 0.14, 0.16, 0.56]} look={GILT} />
+          <Block position={[0, 0.4, 0]} size={[width + 0.14, 0.16, 0.56]} look={GILT} />
+        </>}
       </group>
       {!open && <ShutDoor half={[width / 2 + 0.05, height / 2, 0.25]} at={[0, height / 2, 0]} />}
     </group>
@@ -180,7 +188,7 @@ function Dawn({ run }: RunProps) {
       const k = from < 0 ? 1 : Math.min(1, Math.max(0, (t - from - 250 - i * 170) / DAWN_MS)), wide = FALLS[i][2] * (0.12 + 0.88 * k * k * (3 - 2 * k));
       shaft.visible = k > 0;
       shaft.scale.set(wide, 11, wide);
-      skins[i].opacity = FALLS[i][3] * (1 + 0.1 * Math.sin(t / 900 + i * 2)) * (1 + 1.6 * (1 - k));
+      skins[i].opacity = (WEBGPU ? 0.4 : 1) * FALLS[i][3] * (1 + 0.1 * Math.sin(t / 900 + i * 2)) * (1 + 1.6 * (1 - k));
     });
   });
   return (
@@ -261,12 +269,17 @@ export function MirrorScene({ run }: RunProps) {
   const raw = useGameStore((s) => s.missions?.mirror);
   const r = useMemo(() => sanitize(raw), [raw]);
   useEffect(() => { if (r.hand && !r.keeper) loadCharacterModel(GLOAM_MODEL_URL); }, [r.hand, r.keeper]);
-  useFrame(() => run.frame(0, null, eyeOf(camera).getWorldDirection(look)));
+  useFrame((_, delta) => {
+    run.frame(0, null, eyeOf(camera).getWorldDirection(look));
+    const to = r.keeper ? 0 : 1;
+    COURT_AIR.dusk += Math.max(-1, Math.min(1, to - COURT_AIR.dusk)) * Math.min(1, worldDelta(delta) * 1.6);
+  });
   if (!site) return null;
   return (
     <>
       <group position={[site.x, site.floor, site.z]} rotation={[0, siteYaw(site), 0]}>
-        <Stonework plan={mirrorPlan()} ground={-1} shade={r.keeper ? dayShade : gloamShade} wall={SUN_WALL} floor={SUN_FLOOR} />
+        {WEBGPU ? <><HallView name="mirror" water={SUNLIT} /><HallView name="mirrorCourt" water={COURT_AIR} /></>
+          : <Stonework plan={mirrorPlan()} ground={-1} shade={r.keeper ? dayShade : gloamShade} wall={SUN_WALL} floor={SUN_FLOOR} />}
         <Beams run={run} />
         <SunMirror />
         <group position={[LENS.at.x - 0.05, LENS.at.h, LENS.at.z]} rotation={[0, 0, -Math.PI / 2]}>

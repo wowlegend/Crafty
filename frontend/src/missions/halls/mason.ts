@@ -98,8 +98,10 @@ export interface Laying {
   skip?: (x: number, h: number, z: number, side: Side) => boolean;
   /** The colour of the stone laid at a place. */
   tone: (at: P3, side: Side) => Tone;
-  /** How far the edge of a floor one block thick stands out, as [out, up from its foot]; none leaves its side as wall. */
-  edge?: readonly (readonly [out: number, up: number])[];
+  /** The moulding that a block's side wears in place of wall, as [out, up from its foot], or none. */
+  edge?: (x: number, h: number, z: number) => readonly (readonly [out: number, up: number])[] | null;
+  /** What its walls are cut from. */
+  stuff?: Stuff;
 }
 export const solidIn = ({ plan, ground }: Pick<Laying, 'plan' | 'ground'>) => (x: number, h: number, z: number) => { const b = planCell(plan, x, h, z); return b !== AIR && (b !== UNTOUCHED || h < ground); };
 
@@ -137,7 +139,7 @@ export function courses(m: Mason, face: Face, s0: number, s1: number, t0: number
 const SIDES: readonly Side[] = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]];
 /** Dresses every face of the blueprint's blocks that can be seen: walls in courses, floors and ceilings in slabs, and a moulding along the edge of a floor. */
 export function layPlan(m: Mason, of: Laying) {
-  const { plan, block, tone, edge } = of, solid = solidIn(of), skip = of.skip ?? (() => false);
+  const { plan, block, tone, edge = () => null, stuff = 'wall' } = of, solid = solidIn(of), skip = of.skip ?? (() => false);
   const x1 = plan.x0 + plan.nx, z1 = plan.z0 + plan.nz, h1 = plan.h0 + plan.nh;
   const bare = (x: number, h: number, z: number, side: Side) => planCell(plan, x, h, z) === block && !solid(x + side[0], h + side[1], z + side[2]) && !skip(x + 0.5 + side[0] / 2, h + 0.5 + side[1] / 2, z + 0.5 + side[2] / 2, side);
   for (const side of SIDES) {
@@ -146,20 +148,19 @@ export function layPlan(m: Mason, of: Laying) {
     for (let p = p0; p < p1; p++) for (let h = plan.h0; h < h1; h++) for (let s = s0; s < s1; s++) {
       const [x, z] = cell(p, s);
       if (!bare(x, h, z, side)) continue;
-      const lip = (cx: number, cz: number) => !!edge && !solid(cx, h + 1, cz) && !solid(cx, h - 1, cz) && h > 1;
-      const is = lip(x, z);
+      const is = edge(x, h, z);
       let to = s + 1;
-      for (; to < s1; to++) { const [nx, nz] = cell(p, to); if (!bare(nx, h, nz, side) || lip(nx, nz) !== is) break; }
+      for (; to < s1; to++) { const [nx, nz] = cell(p, to); if (!bare(nx, h, nz, side) || edge(nx, h, nz) !== is) break; }
       const plane = p + (i + k > 0 ? 1 : 0), face: Face = across ? (a, t, o) => [plane + i * o, t, a] : (a, t, o) => [a, t, plane + k * o];
-      if (is && edge) {
+      if (is) {
         // Its ends are mitred: out round a corner that stands free, in where a wall is met.
         const free = (at: number) => { const [cx, cz] = cell(p, at); return !solid(cx, h, cz); }, a = free(s - 1) ? -1 : 0, b = free(to) ? 1 : 0;
         const long = Math.max(1, Math.round((to - s) / 1.5));
         for (let q = 0; q < long; q++) {
-          const ring = (u: number) => [...edge.map(([o, up]) => face(u === 0 ? s + a * o : u === long ? to + b * o : s + ((to - s) * u) / long, h + up, o)), face(u === 0 ? s : u === long ? to : s + ((to - s) * u) / long, h + 1, -0.02)];
+          const ring = (u: number) => [...is.map(([o, up]) => face(u === 0 ? s + a * o : u === long ? to + b * o : s + ((to - s) * u) / long, h + up, o)), face(u === 0 ? s : u === long ? to : s + ((to - s) * u) / long, h + 1, -0.02)];
           m.loft('carved', [ring(q), ring(q + 1)], dim(tone(face((s + to) / 2, h + 0.5, 0), side), 0.96 + 0.1 * dice(p, h, s, q)), { inside: () => face((s + to) / 2, h + 0.5, -0.4) });
         }
-      } else courses(m, face, s, to, h, h + 1, (at) => tone(at, side), { seed: p * 17 + i * 3 + k * 5 });
+      } else courses(m, face, s, to, h, h + 1, (at) => tone(at, side), { seed: p * 17 + i * 3 + k * 5, stuff });
       s = to - 1;
     }
   }
@@ -172,7 +173,7 @@ export function layPlan(m: Mason, of: Laying) {
       const q = dice(x, h, z, up), w = q < 0.6 && x + 1 < x1 && open.has(key(x + 1, z)) ? 2 : 1, d = dice(z, h, x, up) < 0.45 && z + 1 < z1 && open.has(key(x, z + 1)) && (w === 1 || open.has(key(x + 1, z + 1))) ? 2 : 1;
       for (let a = 0; a < w; a++) for (let b = 0; b < d; b++) open.delete(key(x + a, z + b));
       const plane = h + (up > 0 ? 1 : 0), face: Face = (s, t, o) => [s, plane + up * o, t];
-      m.stone(face, x, x + w, z, z + d, { stuff: up > 0 ? 'floor' : 'wall', proud: up > 0 ? 0.004 + 0.012 * q : 0.03 * q, bevel: 0.02 + 0.02 * q, knock: dice(x, z, h, 3) < 0.12 ? Math.floor(q * 3.99) + 0.3 : -1, tone: dim(tone([x + w / 2, plane, z + d / 2], side), 0.9 + 0.2 * dice(z, x, h, 5)) });
+      m.stone(face, x, x + w, z, z + d, { stuff: up > 0 ? 'floor' : stuff, proud: up > 0 ? 0.004 + 0.012 * q : 0.03 * q, bevel: 0.02 + 0.02 * q, knock: dice(x, z, h, 3) < 0.12 ? Math.floor(q * 3.99) + 0.3 : -1, tone: dim(tone([x + w / 2, plane, z + d / 2], side), 0.9 + 0.2 * dice(z, x, h, 5)) });
     }
   }
 }

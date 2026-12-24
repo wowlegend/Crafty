@@ -1,7 +1,7 @@
-// hallNode.ts — a hall's stone for three's WebGPURenderer: a photograph laid from three sides, the colour and the light its mason
+// hallNode.ts — a hall's stone for three's WebGPURenderer: a photograph, the colour and the light its mason
 // worked out for each corner, and the light the water throws on the walls over it. Only the WebGPU path imports it.
 import { MeshStandardNodeMaterial, type Node } from 'three/webgpu';
-import { Fn, abs, attribute, cos, dot, exp, float, fract, length, mix, normalLocal, normalize, positionGeometry, positionWorld, pow, select, sin, smoothstep, texture, time, transformNormalToView, uniform, varying, vec2, vec3, clamp } from 'three/tsl';
+import { Fn, abs, attribute, cos, exp, float, fract, length, mix, normalLocal, normalize, positionGeometry, positionWorld, pow, select, sin, smoothstep, texture, time, transformNormalToView, uniform, varying, vec2, vec3, clamp } from 'three/tsl';
 import { DoubleSide, FrontSide, type Texture } from 'three';
 import { FULL } from './bake.ts';
 import type { Water } from './look.ts';
@@ -22,22 +22,21 @@ const caustic = Fn(([at, t]: [Node<'vec2'>, Node<'float'>]) => {
 export function hallNode({ map, relief, tile, bump, rough, metal, thin = false }: Cut, water: Water) {
   const m = new MeshStandardNodeMaterial({ metalness: metal, side: thin ? DoubleSide : FrontSide });
   const at = varying(positionGeometry, 'vHall'), n = normalize(varying(normalLocal, 'vWay')), way = abs(n);
-  const p = at.div(tile), sharp = pow(way, vec3(8)), w = sharp.div(dot(sharp, vec3(1)));
-  const uv = [p.zy, p.xz.add(0.37), p.xy.add(0.71)];
-  const [ca, cb, cc] = uv.map((u) => texture(map, u).rgb), [ra, rb, rc] = uv.map((u) => texture(relief, u).xyz);
-  const slope = (t: Node<'vec3'>) => t.xy.mul(2).sub(1).mul(bump), a = slope(ra), b = slope(rb), c = slope(rc);
-  const bent = vec3(n.x, a.y.add(n.y), a.x.add(n.z)).mul(w.x).add(vec3(b.x.add(n.x), n.y, b.y.add(n.z)).mul(w.y)).add(vec3(c.x.add(n.x), c.y.add(n.y), n.z).mul(w.z));
-  const photo = ca.mul(w.x).add(cb.mul(w.y)).add(cc.mul(w.z)).mul(2).toVar();
+  // Every stone is a flat face, so it is laid from the one side it looks to most, unstretched, and not from three at once.
+  const p = at.div(tile), up = way.y.greaterThan(way.x).and(way.y.greaterThan(way.z)), east = way.x.mul(1.02).greaterThanEqual(way.z);
+  const uv = select(up, p.xz.add(0.37), select(east, vec2(p.z.div(way.x), p.y), vec2(p.x.div(way.z).add(0.71), p.y)));
+  const photo = mix(texture(map, uv).rgb.mul(2), vec3(1), water.clean ?? 0).toVar(), rel = texture(relief, uv).xyz.toVar(), slope = rel.xy.mul(2).sub(1).mul(bump).toVar();
+  const bent = select(up, vec3(slope.x.add(n.x), n.y, slope.y.add(n.z)), select(east, vec3(n.x, slope.y.add(n.y), slope.x.add(n.z)), vec3(slope.x.add(n.x), slope.y.add(n.y), n.z)));
   const own = attribute<'vec3'>('tone', 'vec3').mul(FULL), lit = attribute<'vec3'>('lit', 'vec3').mul(FULL);
   const face = uniform(water.face).onRenderUpdate(() => water.face), over = positionWorld.y.sub(face);
-  const wet = smoothstep(0.5, -0.1, over);
-  m.colorNode = photo.mul(varying(own)).mul(mix(float(1), 0.72, wet));
+  const wet = smoothstep(0.5, -0.1, over), dusk = uniform(0).onRenderUpdate(() => water.dusk ?? 0);
+  m.colorNode = photo.mul(varying(own)).mul(mix(float(1), 0.72, wet)).mul(mix(vec3(1), vec3(0.24, 0.19, 0.52), dusk));
   m.normalNode = transformNormalToView(normalize(bent));
-  m.roughnessNode = clamp(mix(float(1), ra.z.mul(w.x).add(rb.z.mul(w.y)).add(rc.z.mul(w.z)).mul(2), 0.6).mul(rough).mul(mix(float(1), 0.45, wet)), 0.06, 1);
+  m.roughnessNode = clamp(mix(float(1), rel.z.mul(2), 0.6).mul(rough).mul(mix(float(1), 0.45, wet)), 0.06, 1);
   // Bright under the face and just over it, on whatever looks down or sideways at the water, and gone some metres up.
   const lay = select(way.y.greaterThan(0.6), at.xz, vec2(at.x.add(at.z), at.y.mul(0.7)));
   const near = select(over.greaterThan(0), exp(over.div(-4.2)).mul(clamp(float(0.75).sub(n.y.mul(0.75)), 0, 1)), float(0.85)).mul(uniform(0).onRenderUpdate(() => (water.dry ? 0.25 : 1)));
   const sea = vec3(0.35, 1, 0.86).mul(caustic(lay, time.mul(0.55))).mul(near).mul(water.strength);
-  m.emissiveNode = photo.mul(varying(lit)).add(photo.mul(own).mul(sea));
+  m.emissiveNode = photo.mul(varying(lit)).mul(mix(vec3(1), vec3(0.16, 0.13, 0.3), dusk)).add(photo.mul(own).mul(sea));
   return m;
 }

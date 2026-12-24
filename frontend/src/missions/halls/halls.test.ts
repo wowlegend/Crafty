@@ -1,0 +1,47 @@
+import { describe, expect, it } from 'vitest';
+import { HALLS, type HallName } from './makers.ts';
+import type { Hall } from './bake.ts';
+import { BELL_SOLIDS } from '../bell/hall.ts';
+import { HALL_Z } from '../bell/plan.ts';
+import { DOORS, MIRRORS, OUT, PAST } from '../mirror/plan.ts';
+
+const made = new Map<HallName, Hall>();
+const hall = (name: HallName) => made.get(name) ?? made.set(name, HALLS[name]()).get(name)!;
+const corners = function* (h: Hall) { for (const [stuff, { position: p }] of Object.entries(h)) if (stuff !== 'shaft') for (let i = 0; i < p.length; i += 3) yield [p[i], p[i + 1], p[i + 2]] as const; };
+
+describe('the missions\' halls', () => {
+  it.each(Object.keys(HALLS) as HallName[])('%s is whole: every corner is somewhere, and every triangle has three', (name) => {
+    let triangles = 0;
+    for (const [stuff, b] of Object.entries(hall(name))) {
+      const n = b.position.length / 3;
+      expect(b.position.every(Number.isFinite), stuff).toBe(true);
+      expect(b.index.reduce((a, i) => Math.max(a, i), 0), stuff).toBeLessThan(n);
+      expect(b.normal.length + b.color.length + b.lit.length, stuff).toBe(n * 9);
+      triangles += b.index.length / 3;
+    }
+    expect(triangles).toBeGreaterThan(300);
+    expect(triangles).toBeLessThan(140_000);
+  });
+
+  it('leaves every doorway of the Mirror Shrine free to walk through', () => {
+    for (const { at, across, width, height } of [...Object.values(DOORS).map((d) => d.door), PAST, OUT]) {
+      const blocking = [...corners(hall('mirror')), ...corners(hall('mirrorCourt'))].filter(([x, h, z]) => {
+        const [along, through] = across === 'x' ? [x - at.x, z - at.z] : [z - at.z, x - at.x];
+        return h > 0.1 && h < height - 0.1 && Math.abs(along) < width / 2 - 0.36 && Math.abs(through) < 1;
+      });
+      expect(blocking, `the door at ${at.x}, ${at.z}`).toEqual([]);
+    }
+  });
+
+  it('keeps the way of the light clear round every standing mirror', () => {
+    for (const { at } of Object.values(MIRRORS)) {
+      const near = [...corners(hall('mirror'))].filter(([x, h, z]) => h > 0.1 && h < 3 && Math.hypot(x - at.x, z - at.z) < 1.05);
+      expect(near).toEqual([]);
+    }
+  });
+
+  it('stops a body where the Sunken Bell\'s slanted walls and its columns are seen, and nowhere on the open floor', () => {
+    expect(BELL_SOLIDS).toHaveLength(12);
+    for (const [half, at] of BELL_SOLIDS) { expect(half.every((v) => v > 0)).toBe(true); expect(Math.hypot(at[0] - 0.5, at[2] - HALL_Z - 0.5)).toBeGreaterThan(9); }
+  });
+});

@@ -29,5 +29,5 @@ export function HallView({ name, water }: { name: HallName; water: Water }) {
     });
     return () => { on = false; for (const [, g] of mine) g.dispose(); };
   }, [name, water]);
-  return parts && <group>{parts.map(([stuff, g, m]) => <mesh key={stuff} name={`hall-${stuff}`} geometry={g} material={m} castShadow={stuff === 'wall' || stuff === 'carved' || stuff === 'bronze'} receiveShadow={stuff !== 'shaft'} renderOrder={stuff === 'shaft' ? 6 : 0} />)}</group>;
+  return parts && <group>{parts.map(([stuff, g, m]) => <mesh key={stuff} name={`hall-${stuff}`} geometry={g} material={m} receiveShadow={stuff !== 'shaft'} renderOrder={stuff === 'shaft' ? 6 : 0} />)}</group>;
 }
