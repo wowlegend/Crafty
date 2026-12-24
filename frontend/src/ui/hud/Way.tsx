@@ -5,6 +5,7 @@ import { useT } from '../../i18n/i18n.ts';
 import { questDescription } from '../../game/questText.js';
 import { leadQuest, type Quest } from '../../quests/journal.ts';
 import { keyName, usePad } from '../../input/pad.ts';
+import { goalOf } from '../../game/road.ts';
 import { FireLeft, RoadLine, useRoadLine } from './RoadLine.tsx';
 import { Compass, type CompassSources } from '../Compass.tsx';
 
@@ -16,7 +17,8 @@ export const ObjectiveLine = React.memo(({ quests }: { quests: readonly Quest[] 
   const road = useRoadLine();
   // A place that is mended has said all it had to while the road leads on.
   const Step = useGameStore((s) => (s.missionHere && s.missionViews?.open(s) && (!road || !s.missions?.[s.missionHere]?.done) ? s.missionViews.Objective : null));
-  const lead = leadQuest(quests);
+  const told = useGameStore((s) => goalOf(s) === 'free');
+  const lead = told ? leadQuest(quests) : null;
   // A run of the Ember Rift says its own (missions/rift/hud.tsx).
   const Rift = useGameStore((s) => (s.riftPowers ? s.missionViews?.Rift : null));
   const coach = useGameStore((s) => s.coach);
