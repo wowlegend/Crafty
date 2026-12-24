@@ -1,0 +1,148 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 7,
+ "of": 7,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 24.321,
+   "real": 8.579299999999813,
+   "did": {
+    "steps": 737
+   },
+   "said": [
+    "32s the opening film was not ready in time"
+   ]
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Watchman's Pike",
+    "dug": 0
+   },
+   "game": 34.947,
+   "real": 11.6955,
+   "did": {
+    "steps": 1059,
+    "swings": 38,
+    "casts": 7,
+    "dodges": 5,
+    "roars": 1,
+    "jumps": 6,
+    "metres": 59
+   },
+   "said": []
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 3,
+    "coins": 62,
+    "at": "11",
+    "left": 16
+   },
+   "game": 66.303,
+   "real": 8.647700000000187,
+   "did": {
+    "steps": 191,
+    "metres": 46
+   },
+   "said": [
+    "66s put away for 1 minutes on open ground, and all stood as it was left"
+   ],
+   "first": "the phone was put away for 1 minutes on open ground: the hero is 3.5 m from where they were left | {\"at\":[-3.2,53.2,-12.3],\"health\":\"220/220\",\"alive\":true,\"level\":3,\"coins\":52,\"day\":true,\"night\":0,\"story\":{\"index\":0},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "goods:chest",
+    "weapon": "Watchman's Pike"
+   },
+   "game": 7.227,
+   "real": 2.686700000000186,
+   "did": {
+    "steps": 219,
+    "metres": 35
+   },
+   "said": []
+  },
+  {
+   "name": "works",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tree": "oak",
+    "chops": 4,
+    "wood": 3,
+    "dug": 14,
+    "built": 5,
+    "broken": 5
+   },
+   "game": 22.275,
+   "real": 7.134299999999814,
+   "did": {
+    "steps": 675,
+    "metres": 32
+   },
+   "said": []
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 65,
+    "steps": 133,
+    "health": 225
+   },
+   "game": 13.233,
+   "real": 8.647899999999908,
+   "did": {
+    "steps": 401,
+    "jumps": 2,
+    "metres": 114
+   },
+   "said": [],
+   "first": "walking to the end of the board (-13, 12) took over 15 s | {\"at\":[-19,92.5,25.5],\"health\":\"225/225\",\"alive\":true,\"level\":3,\"coins\":62,\"day\":true,\"night\":0,\"story\":{\"index\":2},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+  },
+  {
+   "name": "powers",
+   "ok": true,
+   "error": null,
+   "out": {
+    "casts": 12,
+    "lit": 3,
+    "blows": 0,
+    "grown": 2,
+    "greats": 0,
+    "burst": 1,
+    "felled": 2
+   },
+   "game": 1337.544,
+   "real": 23.944799999999812,
+   "did": {
+    "steps": 4168,
+    "casts": 12,
+    "jumps": 25,
+    "falls": 1,
+    "metres": 120
+   },
+   "said": [
+    "1329s put away for 20 minutes in a fight, and all stood as it was left",
+    "1340s fell: {\"at\":[-15.6,52.9,5.3],\"health\":\"0/225\",\"alive\":false,\"level\":3,\"coins\":62,\"day\":false,\"night\":1,\"story\":{\"index\":2},\"missionHere\":null,\"foes\":[\"zombie 2 m\",\"zombie 2.6 m\",\"zombie 3.6 m\",\"zombie 18.6 m\"],\"panel\":[]}"
+   ]
+  }
+ ],
+ "turned": []
+}
