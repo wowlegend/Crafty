@@ -1,0 +1,2 @@
+ok   title (0 s played in 7 s) {} {"steps":15}
+  ... anything goes, 45 s: 2114 steps, {"at":[30.8,48.9,31.3],"health":"170/170","alive":true,"level":1,"coins":2,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
