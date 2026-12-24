@@ -1,0 +1,45 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 6,
+ "reached": 2,
+ "of": 2,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.561,
+   "real": 2.6675,
+   "did": {
+    "steps": 17
+   },
+   "said": []
+  },
+  {
+   "name": "tower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 400,
+    "level": 10,
+    "falls": 0
+   },
+   "game": 121.935,
+   "real": 100.67,
+   "did": {
+    "steps": 3695,
+    "swings": 13,
+    "casts": 4,
+    "dodges": 3,
+    "jumps": 8,
+    "metres": 687
+   },
+   "said": [
+    "55s walked 400 m to the tower",
+    "129s a skitterling stands in a wall at -172.1, 335.9: came from -172.5, 350.6, no act "
+   ]
+  }
+ ],
+ "turned": []
+}

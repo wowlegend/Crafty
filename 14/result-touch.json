@@ -1,0 +1,46 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 14,
+ "reached": 1,
+ "of": 2,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.528,
+   "real": 1.261100000000035,
+   "did": {
+    "steps": 16
+   },
+   "said": []
+  },
+  {
+   "name": "tower",
+   "ok": false,
+   "error": "waited 1 s for the library's plate to go down | {\"at\":[-157.4,44.7,391.4],\"health\":\"365/365\",\"alive\":true,\"level\":9,\"coins\":2276,\"day\":true,\"night\":4,\"story\":{\"index\":4,\"accepted\":true,\"done\":true},\"missionHere\":\"tower\",\"goal\":\"mission.tower.go.drop\",\"local\":[-3.6,-14.2,-3.4],\"record\":{\"heard\":true,\"seen\":true,\"turned\":true,\"library\":false,\"works\":false,\"hall\":false,\"keeper\":false,\"done\":false,\"stone\":{\"ix\":0,\"iz\":0},\"turns\":9,\"from\":\"up\"},\"foes\":[],\"panel\":[]}",
+   "out": null,
+   "game": 141.042,
+   "real": 42.961700000000015,
+   "did": {
+    "steps": 4274,
+    "swings": 4,
+    "casts": 8,
+    "dodges": 4,
+    "roars": 1,
+    "jumps": 2,
+    "metres": 576
+   },
+   "said": [
+    "54s walked 400 m to the tower",
+    "69s turned the library from the wrong place: {\"copy\":\"up\",\"x\":-3.2541351318359375,\"n\":42.94994201660156,\"z\":-3.86065673828125}",
+    "84s turned the library from the wrong place: {\"copy\":\"up\",\"x\":-3.1090240478515625,\"n\":42.94990005493164,\"z\":-4.102294921875}",
+    "99s turned the library from the wrong place: {\"copy\":\"up\",\"x\":-2.4258575439453125,\"n\":42.94990005493164,\"z\":-3.50933837890625}",
+    "114s turned the library from the wrong place: {\"copy\":\"up\",\"x\":-3.2298431396484375,\"n\":42.94990005493164,\"z\":-3.68853759765625}"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/14/tower-touch.jpg"
+  }
+ ],
+ "turned": []
+}
