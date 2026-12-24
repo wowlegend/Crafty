@@ -1,0 +1,12 @@
+ok   title (8 s played in 13 s) {} {"steps":230,"films":1}
+ok   first fight (54 s played in 17 s) {"weapon":"Hunting Spear","dug":0} {"steps":1636,"swings":78,"casts":11,"dodges":10,"heavies":1,"roars":2,"jumps":10,"metres":90}
+STOP first errand (61 s played in 0 s) {} {"steps":41}
+::warning title=The robot stopped at "first errand" the first time (touch)::the phone was put away for 1 minutes on open ground: the hero is 3.4 m from where they were left | {"at":[13.8,51.9,31.3],"health":"210/210","alive":true,"level":3,"coins":60,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   first errand (79 s played in 27 s) {"level":4,"coins":79,"at":"7","left":16} {"steps":562,"swings":9,"casts":3,"dodges":3,"roars":1,"metres":91}
+       71s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (8 s played in 5 s) {"stone":15,"bought":"goods:chest","weapon":"Hunting Spear"} {"steps":256,"metres":44}
+ok   works (26 s played in 10 s) {"tree":"oak","chops":4,"wood":5,"dug":14,"built":6,"broken":6} {"steps":789,"jumps":1,"metres":40}
+ok   watchtower (31 s played in 13 s) {"metres":179,"steps":537,"health":235} {"steps":937,"jumps":4,"metres":239}
+STOP powers (1329 s played in 35 s) {} {"steps":3913,"casts":60,"jumps":17,"metres":206}
+       1457s put away for 20 minutes in a fight, and all stood as it was left
+::warning title=The robot stopped at "powers" the first time (touch)::no blow met a burning monster: {"casts":60,"lit":1,"blows":0,"grown":0,"greats":0,"burst":0,"felled":0} | {"at":[-11.3,58.5,1.2],"health":"235/235","alive":true,"level":4,"coins":83,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
