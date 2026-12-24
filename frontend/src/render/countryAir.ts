@@ -40,13 +40,13 @@ export const COUNTRY_AIR: Readonly<Record<BiomeName, CountryAir>> = {
   mesa: air({ light: [1.12, 0.97, 0.8], fill: [1.1, 0.97, 0.92], haze: [1.42, 0.93, 0.62], much: 0.85, sky: 0.5, thick: 0.0014, skim: 0.6 }),
 };
 
-/** The air where the player stands, live. `floor` is the height its mist lies on. */
-export const countryNow = { light: [1, 1, 1], fill: [1, 1, 1], haze: [1, 1, 1], much: 0, sky: 0, thick: 0, mist: 0, deck: 0, wet: 0, colour: 0, wings: 0, wisps: 0, glint: 0, skim: 0, floor: 0 };
+/** The air where the player stands, live. `floor` is the height of the land there, and `valley` of the lowest round about. */
+export const countryNow = { light: [1, 1, 1], fill: [1, 1, 1], haze: [1, 1, 1], much: 0, sky: 0, thick: 0, mist: 0, deck: 0, wet: 0, colour: 0, wings: 0, wisps: 0, glint: 0, skim: 0, floor: 0, valley: 0 };
 /** Seconds in which it goes two thirds of the way to a new country's. */
 const EASE_S = 5;
 
 /** One step toward the mean of the countries round the player. */
-export function breathe(biomes: readonly BiomeName[], ground: number, delta: number, out = countryNow) {
+export function breathe(biomes: readonly BiomeName[], ground: number, valley: number, delta: number, out = countryNow) {
   const k = delta === Infinity ? 1 : 1 - Math.exp(-delta / EASE_S), n = biomes.length;
   for (const f of ['light', 'fill', 'haze'] as const) for (let c = 0; c < 3; c++) {
     let sum = 0;
@@ -58,7 +58,7 @@ export function breathe(biomes: readonly BiomeName[], ground: number, delta: num
     for (const b of biomes) sum += COUNTRY_AIR[b][f];
     out[f] += (sum / n - out[f]) * k;
   }
-  out.floor += (ground - out.floor) * k;
+  out.floor += (ground - out.floor) * k; out.valley += (valley - out.valley) * k;
 }
 
 /** `c` toward the country's haze, `share` of the way it goes there, at the brightness it had. */
