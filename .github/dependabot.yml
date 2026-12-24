@@ -1,7 +1,6 @@
-# Dependency updates. There was no scanning of any kind before 2026-08-12: `npm install --no-audit`, no
-# audit step, no Dependabot — so a CVE in a transitive dep shipped to the live demo on the next push and
-# nothing was looking. The CI job now FAILS on a high/critical advisory; this is the other half, the part
-# that opens the fix.
+# Dependency updates: the part that opens the fix. The other half says that one is needed (frontend/scripts/ci/known-faults.mjs):
+# `npm run orient` names every library with a serious known fault at the start of a session, and ci.yml stops a change to the
+# lockfile that brings one in. A fault made public later stops no landing.
 #
 # TWO-LEVEL REPO: the app manifest is in `frontend/`, not at the root. A `directory: "/"` entry here would
 # find no package.json and silently do nothing — a config that looks like coverage and provides none.
@@ -45,7 +44,7 @@ updates:
     # changelog to read and a peer graph to check, and this repo's owner reviews asynchronously — so an
     # unrequested major PR costs attention at a moment nobody chose. The old list named three packages;
     # the reasoning applied to all of them. Majors stay discoverable via `npm outdated`, and SECURITY
-    # updates bypass this block entirely, which is the whole point of the audit gate in ci.yml.
+    # updates bypass this block entirely: known-faults.mjs says when one is needed.
     #
     # To re-enable majors for a package, delete its wildcard from this list. It is one line, on purpose.
     ignore:

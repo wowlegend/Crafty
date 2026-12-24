@@ -1,4 +1,5 @@
 import { WebGPURenderer } from 'three/webgpu';
+import type { Texture } from 'three';
 import { setActiveTerrainMaterial, terrainTextures } from '../world/terrainMaterial.ts';
 import { createTerrainNodeMaterial } from '../world/terrainNodeMaterial.ts';
 import { setFarLandComponent } from '../world/FarFieldView.tsx';
@@ -10,6 +11,9 @@ import { createGrassNodeMaterial } from './grassNodeMaterial.ts';
 import { createCoverPropNodeMaterial } from './coverPropNodeMaterial.ts';
 import { setSkyDomeMaterialFactory } from './skyDome.ts';
 import { createSkyDomeNodeMaterial } from './skyDomeNodeMaterial.ts';
+import { shown } from '../utils/turns.ts';
+import { buildAhead } from './buildAhead.ts';
+import { skyLight } from './skyLight.ts';
 import { setSkyLife } from './skyLifeSlot.ts';
 import { SkyLife, createSunNodeMaterial } from './SkyLife.tsx';
 import { setMobToonMaterialClass } from './MobToonMaterial.tsx';
@@ -98,7 +102,23 @@ export async function createWebGPURenderer(defaults: object, options: object) {
   setSkyLightInstaller(installSkyLight);
   shareSkyLight(renderer);
   setSurfaceFactory(surfaceNodeMaterial);
+  if (backend?.isWebGPUBackend) void shown().then(() => readyMirrors(renderer));
   return renderer;
+}
+
+/** The first body with metal on it has three blur the sky for it, with programs of its own: built before one comes, or the card stands still for them. */
+function readyMirrors(renderer: WebGPURenderer) {
+  const generator = (renderer as unknown as { getPMREMGenerator(): { fromEquirectangular(sky: Texture, into?: object | null): { dispose(): void } } }).getPMREMGenerator();
+  const blur = generator.fromEquirectangular, early: Texture[] = [];
+  let mine: { dispose(): void } | null = null;
+  const built = buildAhead(renderer, () => { mine = generator.fromEquirectangular(skyLight()); });
+  // One blurred meanwhile, for a body that is here already, is blurred with programs that are not: once more when they are.
+  generator.fromEquirectangular = function meanwhile(sky, into) { early.push(sky); return blur.call(this, sky, into); };
+  return built.then(() => {
+    generator.fromEquirectangular = blur;
+    mine?.dispose();
+    for (const sky of new Set(early)) sky.needsPMREMUpdate = true;
+  });
 }
 
 /** What the game puts over three's own drawing, once the backend has its device. */

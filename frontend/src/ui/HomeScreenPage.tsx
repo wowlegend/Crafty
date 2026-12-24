@@ -13,7 +13,7 @@ import { Button, Icon } from './primitives/index.ts';
 import { homeOffered, markHomeOffered } from './homeOffered.ts';
 
 /** The longest address an icon was seen to keep whole (scripts/visual/home-screen.mjs --probe). Worlds that need more are copied by hand. */
-const ICON_HOLDS = 1_000_000;
+const ICON_HOLDS = 600_000;
 
 const Step = ({ n, picture, name, what, children }: { n: number; picture: ReactNode; name: string; what: string; children?: ReactNode }) => (
   <li className="cut lit-row home-step"><span className="home-pic">{picture}</span><div><b><i>{n}</i>{name}</b><small>{what}</small></div>{children}</li>

@@ -37,6 +37,8 @@ export interface Books {
   ends?(e: Mob, share: number): boolean;
   /** Whether a blow gets from `from`, the soles, to this one, or a wall stops it. */
   reaches?(e: Mob, from: Vec3): boolean;
+  /** Whether open air lies between the eye over `from`, the soles, and this one's head. */
+  sees?(e: Mob, from: Vec3): boolean;
   /** The way to a rival near `from`, the soles, no more than `wide` off `way`, as a body yaw: a rival is no monster of `gather`. */
   toward?(from: Vec3, way: number, wide: number): number | null;
   /** Once a swing, as its edge goes live: the dragon, a bell, a friend, the arts that reach past the blade. True where it struck the monsters too. */
@@ -58,6 +60,10 @@ export type Act = 'light' | 'heavy' | 'early';
 const REACH_M = 7.5, RUNS_M = 14;
 /** An axe goes for whoever is this near and looked at. */
 const THROW_M = 12;
+/** At arm's length a press is a blow; and so it is with one in plain sight this near. */
+const ARM_M = 3.4, NEAR_M = 7;
+/** And for so long after: the hand that felled the last one has often begun another. */
+const AFTER_S = 1.2;
 /** Faster ahead than this is a run: near a foe the hero goes no faster than 6.5. */
 const RUNS_MPS = 4.6;
 /** A press waits this long for its turn. */
@@ -540,8 +546,29 @@ export class PlayerFight {
     return false;
   }
 
+  /** A press is a blow now, wherever the ground is: a sword that dug at each step a monster was out of its reach made a pit where neither could strike the other. */
+  fights(floor = false): boolean {
+    if (!this.ready) return false;
+    if (this.faces(ARM_M) || this.throws() || this.meets(floor)) this.metAt = this.clock;
+    return this.clock - this.metAt < AFTER_S;
+  }
+  private metAt = -1e9;
+
+  /** One who means harm is a few steps off, before the eye and in the open; or closer, whatever stands between, where the press would only dig
+   *  the `floor`: a wall with somebody behind it is there to be dug through. Who looks down at their feet digs. */
+  private meets(floor: boolean): boolean {
+    if (this.pitch < -0.9) return false;
+    const { me } = this;
+    for (const e of mobsQuery.entities as Iterable<Mob>) {
+      const dx = e.position.x - me.x, dz = e.position.z - me.z;
+      const d = Math.hypot(dx, dz), wide = d > 4.5 ? 0.8 : this.behind ? 1.4 : 1; // from over the shoulder, one at the hero's feet stands well off the way the eye looks
+      if (d < NEAR_M && e.health > 0 && isHostile(e) && Math.abs(e.position.y - me.y) < 4 && Math.abs(wrap(Math.atan2(dx, dz) - this.look)) < wide && (floor && d < 4.5 || (this.books?.sees?.(e, me) ?? true))) return true;
+    }
+    return false;
+  }
+
   /** A weapon that is thrown has someone to throw it at, out where the eye looks. */
-  throws(): boolean {
+  private throws(): boolean {
     if (this.kit?.style !== 'axe' || this.pitch < -0.45) return false; // at one's own feet one digs
     const { me } = this;
     for (const e of mobsQuery.entities as Iterable<Mob>) {
@@ -698,7 +725,7 @@ export class PlayerFight {
   /** A leap's blow has struck the ground, `fell` metres down: whoever stands near is thrown off their balance. */
   private quake(m: Move, fell: number) {
     const { me } = this, big = Math.min(1, 0.35 + Math.max(0, fell) * 0.12), at = { x: me.x + Math.sin(me.yaw) * 0.9, y: me.y, z: me.z + Math.cos(me.yaw) * 0.9 };
-    thud({ at, weight: Math.min(3, m.blow.force * 0.5 * (0.6 + big)), loud: true, ...(big > 0.5 && { rolls: 1.4 + big * 1.6 }) });
+    thud({ at, weight: Math.min(3, m.blow.force * 0.5 * (0.6 + big)), loud: true, ...(big > 0.42 && { rolls: 0.8 + big * 2.6 }) });
     this.shake.quake(0.6 + big);
     for (const { f, e, harm } of this.foes.values()) {
       const far = Math.hypot(f.x - at.x, f.z - at.z);

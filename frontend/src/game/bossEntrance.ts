@@ -6,8 +6,7 @@
  * The mood snap is not part of this beat: `bossSystem.js` drives `setDangerLevel(bossActive ? 2 : 0)` (the obsidian
  * danger mood) on its own. What this adds is the physical punch: shake, freeze, bloom.
  *
- * NO ROAR. The sound API exposes `defeat`, `fanfare` and `victory` and nothing that reads as a dragon, so the beat is
- * silent rather than firing `playVictory` at an ENTRANCE because it was the closest thing to hand.
+ * It roars first, deeper than in any of its moves, from where it hangs over its lair.
  *
  * DESIGNED AGAINST THE KILL, not in isolation — they are different emotions and should not be the same
  * shape. The kill is an IMPACT: a sharp 160ms freeze and a 450ms bloom flash, plus six more effects (XP,
@@ -33,6 +32,7 @@ export const ENTRANCE = Object.freeze({
   // i.e. the RED DAMAGE VIGNETTE, so the arrival would paint the cue for taking damage at the moment the beat asks the
   // player to stop and feel dread. A cue that means something else is worse than no cue.
   shakeWeight: 0.8,
+  roarRate: 0.7,    // below the 0.8 to 1.15 of its moves
 });
 
 /**
@@ -46,9 +46,10 @@ export const ENTRANCE = Object.freeze({
  * Every argument is optional: `runIsolatedEffects` tolerates a missing fn, so a caller that has no bloom
  * hook yet degrades to a quieter entrance instead of crashing the spawn path.
  */
-export function bossEntranceBeat({ notify, shake, bloom, hitstop }: Partial<Record<'notify' | 'shake' | 'bloom' | 'hitstop', Effect[1]>> = {}): Effect[] {
+export function bossEntranceBeat({ notify, roar, shake, bloom, hitstop }: Partial<Record<'notify' | 'roar' | 'shake' | 'bloom' | 'hitstop', Effect[1]>> = {}): Effect[] {
   return [
     ['notify', notify],
+    ['roar', roar],
     ['shake', shake],
     ['bloom', bloom],
     ['hitstop', hitstop],

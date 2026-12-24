@@ -49,7 +49,7 @@ export function farSward({ p, dx, dy, far, grown }: { p: Vec3; dx: Vec3; dy: Vec
   // Against the sun its light comes through the tips.
   const through = pow(max(dot(view, keyDir), 0), 3).mul(smoothstep(0.02, 0.2, keyDir.y)).toVar('through');
   const own = mix(vec3(0.88, 1, 1.02), vec3(1.14, 1.02, 0.86), t.w);
-  const tip = mix(vec3(1.3, 1.28, 1.05), vec3(2, 1.85, 0.95), through).mul(own), root = vec3(0.42, 0.55, 0.5);
+  const tip = mix(vec3(1.17, 1.24, 1.02), vec3(1.6, 1.66, 0.92), through).mul(own), root = vec3(0.42, 0.55, 0.5);
   const tint = mix(vec3(1), mix(root, tip, smoothstep(0.1, 0.8, t.z)), on) as unknown as Vec3;
   const bend = vec3(t.x.mul(0.8), 0, t.y.mul(0.8)).add(normalize(keyDir).mul(0.32)).mul(on) as unknown as Vec3;
   return { tint, bend };

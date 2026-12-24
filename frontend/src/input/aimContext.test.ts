@@ -11,13 +11,13 @@ import { reticleState } from './reticle.ts';
 import { routeMouseVerb } from './verbRouter.ts';
 
 /** A player at the origin looking down -z and a little at the ground, which the build ray meets `toi` metres off. */
-const aim = (pitch = -0.2, toi = 5) => {
+const aim = (pitch = -0.2, toi = 5, fighting = false) => {
   const camera = new THREE.PerspectiveCamera();
   camera.rotation.x = pitch;
   camera.updateMatrixWorld();
   const ground = { toi } as BuildHit;
   return aimContext({
-    camera, body: { translation: () => ({ x: 0, y: 40, z: 0 }) }, store: useGameStore.getState(), now: 0, forcePlace: false,
+    camera, body: { translation: () => ({ x: 0, y: 40, z: 0 }) }, store: useGameStore.getState(), now: 0, forcePlace: false, fighting: () => fighting,
     methods: { castBuildRay: () => ground, checkMobsInMeleeCone: (p, d, r, a) => damageableInCone(mobsQuery.entities, p, d, r ?? 4.5, a ?? 1.6) },
   }).ctx;
 };
@@ -43,6 +43,17 @@ describe('a click at a monster down a slope or up a wall', () => {
     ecs.remove(mobsQuery.entities[0]);
     stand(37, -5, { isNPC: true });
     expect(click(-0.6, 7.5)).toEqual(['place', 'mine']);
+  });
+});
+
+describe('a click at the ground in a fight', () => {
+  it('is a blow, and the crosshair says so', () => {
+    const said = (fighting: boolean) => { const ctx = aim(-0.2, 5, fighting); return [routeMouseVerb(0, ctx), reticleState(ctx)]; };
+    expect(said(true)).toEqual(['attack', 'strike']);
+    expect(said(false)).toEqual(['mine', 'mine']);
+    useGameStore.setState({ beastFormActive: true });
+    expect(said(false)).toEqual(['attack', 'strike']);
+    useGameStore.setState({ beastFormActive: false });
   });
 });
 

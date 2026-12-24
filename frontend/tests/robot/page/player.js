@@ -160,7 +160,7 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
   const drop = () => { if (held) hands.primary(false); held = false; };
   /** Fight what is within `m` metres until none has been there for a second, `done()` holds, or `limit` seconds pass. */
   async function fight({ m = 14, limit = 60, done = () => false, home = null, leash = 22, up = 5 } = {}) {
-    let quiet = 0, click = 0, err = 0, errAt = 0, dodgeAt = 0, side = 1, strafe = 1, strafeAt = 0, holdUntil = 0, castAt = 0, roarUntil = 0;
+    let missed = 0, dug = 0, hurt = 0, quiet = 0, click = 0, err = 0, errAt = 0, dodgeAt = 0, side = 1, strafe = 1, strafeAt = 0, holdUntil = 0, castAt = 0, roarUntil = 0;
     const seen = new Map();
     for (let t = 0; t < limit; t += DT) {
       if (done()) break;
@@ -200,9 +200,18 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
       if (held) { if (ms >= holdUntil && f.d < 4.3 && off < 0.6) { drop(); tally.heavies += 1; click = ms + 260; } }
       else if (ms >= click && off < 0.6) {
         if (f.d < 4.4 && !(f.up > 4)) {
+          // A sword that digs while someone is before it ends in a pit where neither can strike the other; and so does one that meets nobody.
+          const ground = S().worldBlocks.size, now = list.reduce((a, o) => a + o.e.health, list.length);
+          missed = now === hurt || S().missionHere ? missed + 1 : 0; hurt = now;
+          if (missed > 80 && !S().missionHere) fail(`${missed} blows in a row at a ${f.e.type} ${f.d.toFixed(1)} m off, ${f.up.toFixed(1)} m up, and nobody was hurt`);
           hands.primary(true); tally.swings += 1; held = true;
           click = ms + k.clickMs * (0.85 + rng() * 0.3);
           if (rng() < k.heavy * 0.3 && !s.beastFormActive) holdUntil = ms + 760; else { await step(); drop(); }
+          if (S().worldBlocks.size > ground) {
+            const at = `at a ${f.e.type} ${f.d.toFixed(1)} m off, ${f.up.toFixed(1)} m up, with ${Math.round(f.e.health)} left`;
+            log(`a blow dug the ground, ${at}`);
+            if ((dug += 1) > 5) fail(`${dug} blows of one fight dug the ground, the last ${at}`);
+          }
         } else if (f.d < 20 && ms > castAt && rng() < k.cast) { hands.cast(); tally.casts += 1; castAt = ms + 700; click = ms + 350; }
         else click = ms + 120;
       }
@@ -225,10 +234,12 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
 
   // ---- one thing at a time ----
   const within = (v) => (typeof v === 'function' ? v() : v);
-  async function strike(p, holdS = 0) { await face(p); hands.primary(true); if (holdS) for (let t = 0; t < holdS; t += DT) { aim(within(p)); await step(); } else await step(2); hands.primary(false); await seconds(0.45); }
+  /** Whoever fell while they took aim stands up first, and strikes no blow this time. */
+  const lives = async () => S().isAlive || (await rise(), false);
+  async function strike(p, holdS = 0) { await face(p); if (!(await lives())) return; hands.primary(true); if (holdS) for (let t = 0; t < holdS; t += DT) { aim(within(p)); await step(); } else await step(2); hands.primary(false); await seconds(0.45); }
   const hit = (p) => strike(p);
   const heavy = (p) => strike(p, 1.15);
-  async function shoot(p) { await face(p, { within: 0.008 }); hands.cast(); tally.casts += 1; await seconds(0.8); }
+  async function shoot(p) { await face(p, { within: 0.008 }); if (!(await lives())) return; hands.cast(); tally.casts += 1; await seconds(0.8); }
   /** A click at a point of the ground or a block; whether the world changed. */
   async function dig(p) { const n = S().worldBlocks.size; await face(p); hands.primary(true); await step(2); hands.primary(false); await seconds(0.25); return S().worldBlocks.size !== n; }
   async function put(p) { const n = S().worldBlocks.size; await face(p); hands.use(); await seconds(0.25); return S().worldBlocks.size !== n; }
