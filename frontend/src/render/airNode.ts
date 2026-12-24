@@ -41,6 +41,7 @@ const quads = (name: string, count: number) => {
 };
 const mesh = (geometry: THREE.InstancedBufferGeometry, material: MeshBasicNodeMaterial, order = 3) => {
   const m = new THREE.Mesh(geometry, material);
+  m.name = 'in-the-air';
   m.frustumCulled = false;
   m.renderOrder = order;
   m.visible = false;
