@@ -16,6 +16,7 @@ import { DRAGON_DEATH_S, slowMoAllowed } from '../game/slowMo.ts';
 import { applyBossDamage, runBossKillEffects } from '../game/bossKill.ts';
 import { runIsolatedEffects, type Effect } from '../game/isolatedEffects.ts';
 import { bossEntranceBeat, ENTRANCE } from '../game/bossEntrance.ts';
+import { DRAGON_HEARD_M } from '../audio/dragonVoice.ts';
 import { phaseForHealth, enteredBefore } from '../game/bossPersistence.ts';
 import { isWorldFrozenNow, worldNow } from '../game/worldClock.ts';
 import { act, isNumber, leadsWorld, net, onAct } from '../net/role.ts';
@@ -74,11 +75,12 @@ function afterItsDeath(then: () => void) {
     return () => clearInterval(interval);
 }
 
-/** The arrival on this screen: the call, the freeze, the swell and the shake. */
+/** The arrival on this screen: the call, the roar, the freeze, the swell and the shake. */
 function entrance(tier: number) {
     const s = useGameStore.getState();
     runIsolatedEffects(bossEntranceBeat({
         notify: () => bossNotice('notice.bossAwakens', { boss: bossNameKey(tier) }),
+        roar: () => s.playSpatialSound?.('roar', overLair(), ENTRANCE.roarRate, DRAGON_HEARD_M * 2),
         // The camera's own shake, never screenShake, which drives the red take-damage vignette.
         shake: () => s.triggerCameraShake?.(ENTRANCE.shakeWeight),
         bloom: () => s.triggerBloomSpike?.(ENTRANCE.bloomMs),
