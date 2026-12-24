@@ -74,6 +74,17 @@ export function useNotices() {
     const calm = useGameStore(settled);
     useEffect(() => {
         if (inPlay) begun.current = true;
+        else {
+            // Whoever opened a page over it may not have read it, and it is said once: it comes again, whole.
+            const up = useShownNotices.getState().notices.find(grave);
+            if (up) {
+                clearTimeout(leaving.current.get(up.id));
+                leaving.current.delete(up.id);
+                recentNotifications.current.delete('save.failed');
+                useShownNotices.setState((s) => ({ notices: s.notices.filter((x) => x !== up) }));
+                waiting.current.push({ args: ['save.failed', up.type], at: Date.now() });
+            }
+        }
         if (!inPlay || coached) return undefined;
         // One after another: together they would share the one four seconds.
         const next = () => {
