@@ -72,6 +72,26 @@ describe('the cover map', () => {
     map.sync({ version: 4, chunks: new Map([['-1_2', { tile }]]) });
     expect(map.tall(-8.5, 40.5)).toBe(stood);
   });
+  it('comes up again a while after it was cut, a little at a time, and then costs nothing', () => {
+    const map = createCoverMap(), tile = tileOf(50, 200), pass = (s) => { for (let t = 0; t < s; t += 0.5) map.grow(0.5); };
+    tile.shape.forEach((_, i) => { if (i % 4 === 2) tile.shape[i] = 160; });
+    map.sync({ version: 1, chunks: new Map([['-1_2', { tile }]]) });
+    const stood = map.tall(-8.5, 40.5);
+    map.mow(-8.5, 40.5, 0.75, 0);
+    pass(40);
+    expect(map.tall(-8.5, 40.5), 'the mark of the fight lies there').toBe(0);
+    pass(25);
+    const half = map.tall(-8.5, 40.5);
+    expect(half).toBeGreaterThan(stood * 0.3);
+    expect(half).toBeLessThan(stood * 0.7);
+    map.sync({ version: 2, chunks: new Map([['-1_2', { tile }]]) }); // dug beside
+    expect(map.tall(-8.5, 40.5)).toBeCloseTo(half, 1);
+    pass(30);
+    expect(map.tall(-8.5, 40.5)).toBe(stood);
+    const sent = map.textures.shape.version;
+    pass(30);
+    expect(map.textures.shape.version).toBe(sent);
+  });
   it('holds a chunk where every shader looks for it, and forgets its grass when it goes, unless another took its place', () => {
     const map = createCoverMap();
     const loaded = { version: 1, chunks: new Map([['-1_2', { tile: tileOf(50, 200) }]]) };
