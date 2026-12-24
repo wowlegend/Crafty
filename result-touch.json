@@ -1,0 +1,151 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 7,
+ "of": 7,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 11.616,
+   "real": 14.256299999999989,
+   "did": {
+    "steps": 352,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Watchman's Pike",
+    "dug": 1
+   },
+   "game": 41.976,
+   "real": 15.014299999999988,
+   "did": {
+    "steps": 1272,
+    "swings": 55,
+    "casts": 8,
+    "dodges": 4,
+    "heavies": 1,
+    "roars": 1,
+    "jumps": 6,
+    "metres": 93
+   },
+   "said": [
+    "54s a blow dug the ground, at a moss_brute 1.9 m off, -1.1 m up, with 16 left"
+   ]
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 4,
+    "coins": 72,
+    "at": "7",
+    "left": 16
+   },
+   "game": 78.414,
+   "real": 19.68420000000001,
+   "did": {
+    "steps": 558,
+    "swings": 8,
+    "casts": 1,
+    "dodges": 1,
+    "roars": 1,
+    "metres": 76
+   },
+   "said": [
+    "67s put away for 1 minutes on open ground, and all stood as it was left"
+   ],
+   "first": "the phone was put away for 1 minutes on open ground: the hero is 3.5 m from where they were left | {\"at\":[22.2,50.2,28.7],\"health\":\"220/220\",\"alive\":true,\"level\":3,\"coins\":54,\"day\":true,\"night\":0,\"story\":{\"index\":0},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "goods:chest",
+    "weapon": "Watchman's Pike"
+   },
+   "game": 7.821,
+   "real": 5.198399999999994,
+   "did": {
+    "steps": 237,
+    "metres": 43
+   },
+   "said": []
+  },
+  {
+   "name": "works",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tree": "oak",
+    "chops": 4,
+    "wood": 5,
+    "dug": 14,
+    "built": 6,
+    "broken": 6
+   },
+   "game": 23.199,
+   "real": 9.535899999999994,
+   "did": {
+    "steps": 703,
+    "metres": 33
+   },
+   "said": []
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 180,
+    "steps": 516,
+    "health": 245
+   },
+   "game": 24.651,
+   "real": 10.7545,
+   "did": {
+    "steps": 747,
+    "jumps": 1,
+    "metres": 228
+   },
+   "said": []
+  },
+  {
+   "name": "powers",
+   "ok": true,
+   "error": null,
+   "out": {
+    "casts": 5,
+    "lit": 2,
+    "blows": 1,
+    "grown": 1,
+    "greats": 0,
+    "burst": 1,
+    "felled": 2
+   },
+   "game": 1295.799,
+   "real": 31.699600000000007,
+   "did": {
+    "steps": 2903,
+    "casts": 5,
+    "jumps": 18,
+    "metres": 208
+   },
+   "said": [
+    "1458s put away for 20 minutes in a fight, and all stood as it was left"
+   ]
+  }
+ ],
+ "turned": []
+}
