@@ -1,0 +1,110 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 2.6160999999999985,
+   "did": {
+    "steps": 15
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/title-phone.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Militia Sword"
+   },
+   "game": 29.634,
+   "real": 6.123,
+   "did": {
+    "steps": 898,
+    "swings": 20,
+    "casts": 8,
+    "dodges": 5,
+    "roars": 1,
+    "jumps": 3,
+    "metres": 119
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-fight-phone.jpg"
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 5,
+      "crowd": 7,
+      "run": {
+       "page": 345,
+       "card": 592,
+       "cardMost": 592
+      },
+      "dawn": {
+       "page": 342,
+       "card": 585,
+       "cardMost": 592
+      }
+     },
+     {
+      "minutes": 5,
+      "crowd": 9,
+      "run": {
+       "page": 351,
+       "card": 613,
+       "cardMost": 613
+      },
+      "dawn": {
+       "page": 346,
+       "card": 629,
+       "cardMost": 629
+      }
+     },
+     {
+      "minutes": 5,
+      "crowd": 13,
+      "run": {
+       "page": 355,
+       "card": 647,
+       "cardMost": 647
+      },
+      "dawn": {
+       "page": 350,
+       "card": 640,
+       "cardMost": 647
+      }
+     }
+    ],
+    "most": 647,
+    "mobs": 16
+   },
+   "game": 919.116,
+   "real": 138.58079999999998,
+   "did": {
+    "steps": 27852,
+    "swings": 394,
+    "casts": 78,
+    "dodges": 75,
+    "heavies": 3,
+    "roars": 11,
+    "jumps": 98,
+    "metres": 6078
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/long-haul-phone.jpg"
+  }
+ ],
+ "turned": []
+}
