@@ -1,6 +1,7 @@
 // useNotices.ts: the lines at the side of the screen: which are said, which join one that is up, and which wait for play.
 import { create } from 'zustand';
 import { useCallback, useEffect, useRef } from 'react';
+import { gameIsUp } from '../input/inputLive.ts';
 import { useActiveInput } from '../input/useActiveInput.ts';
 import type { AddNotification, NoticeKind, NoticeOptions } from '../store/gameState.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
@@ -45,7 +46,7 @@ export function useNotices() {
     }, []);
     useEffect(() => { const timers = leaving.current; return () => { timers.forEach(clearTimeout); useShownNotices.setState({ notices: [] }); }; }, []);
     const active = useActiveInput();
-    const inPlay = useGameStore((s) => s.isSpawnChunkLoaded) && active;
+    const inPlay = useGameStore((s) => s.isSpawnChunkLoaded && gameIsUp(s, active)); // on touch `active` stays true behind a page
     const coached = useGameStore((s) => !!s.coach || s.showCrates);
     useEffect(() => {
         if (inPlay) begun.current = true;
