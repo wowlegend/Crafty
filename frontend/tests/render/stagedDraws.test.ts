@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { stageDraws, untilBuilt, BUILD_MS, type StagedRenderer } from '../../src/render/stagedDraws.ts';
+import { Group, Mesh } from 'three';
+import { stageDraws, stillToCome, untilBuilt, BUILD_MS, type StagedRenderer } from '../../src/render/stagedDraws.ts';
 
 /** three's renderer: a draw shows its object once its pipeline is compiled, and builds what it lacks on the spot. */
 function fake(costMs: number) {
@@ -35,6 +36,18 @@ describe('things seen for the first time', () => {
     expect(three.frame(world, [land, ...site])).toEqual(['land', 'a', 'b']);
     three.compiled(); await Promise.resolve(); play();
     expect(three.frame(world, [land, ...site])).toEqual(['land', 'a', 'b', 'c']);
+  });
+
+  it('are known by what they hang under, so that a film of them begins with the last', async () => {
+    const world = {}, three = fake(BUILD_MS * 2), { play } = stageDraws(three.renderer, [world], three.now), ring = new Group(), piece = Object.assign(new Mesh(), { name: 'piece' });
+    ring.add(piece);
+    play();
+    three.frame(world, [piece]);
+    expect(stillToCome(ring)).toBe(true);
+    expect(stillToCome(new Group())).toBe(false);
+    three.compiled(); await Promise.resolve(); play();
+    three.frame(world, [piece]);
+    expect(stillToCome(ring)).toBe(false);
   });
 
   it('are handed to the browser two at a time, so that a core is left for the frames', async () => {

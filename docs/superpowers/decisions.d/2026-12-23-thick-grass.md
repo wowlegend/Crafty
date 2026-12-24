@@ -1,18 +1,10 @@
-# Grass and leaves by the blade, chosen by the card itself
+# Grass by the blade: what was tried and dropped
 
-The grass and near leaves of medium and high; the low tier keeps the painted patches and the twigs on cards (`grassPatch`, `grassNodeMaterial`). `?grass=thick` shows it on every tier, `?grass=plain` on none.
+`render/sward/` says how it works and what a phone gets of it. `?grass=thick`, `small` and `plain` show it anywhere,
+its phone size, or the painted patches. So that nobody tries these again (December 2026):
 
-- **What it is** (`frontend/src/render/sward/`). Tufts that grew in Blender (`tufts.bin`, fourteen of them, up to 800 blades each) stand
-  where the cover map says grass grows; twigs of trees and bushes carry leaves of their own. Each frame the card picks the tufts and
-  twigs in view, how many blades or leaves each needs at its distance, and of those only the ones that the last pictures showed, with an
-  eighth of the hidden ones in turn. They are drawn into a small picture of colour and lie; one triangle in the world's own pass then
-  lights them once a pixel, with the game's own lights, shadows and fog.
-- **Why not more instances of what we had.** Thirty times the blades as plain instances is thirty times the work, most of it on blades
-  behind other blades. Drawn from what was seen, the work follows the pixels, not the meadow.
-- **Tried and dropped, so nobody tries it again:** grass as shells or as splats (blurs at the feet), hiding blades by the angle they are
-  seen from (whole tufts wink), keeping what was seen for longer (costs, shows nothing), blades bent as straight levers (giant hooks
-  before the lens; they bend in arcs that keep their length now).
-- **The script does nothing for a blade:** near trees and bushes are told once and again only when one comes or goes.
-- **To price it:** `play-perf.mjs --only grass` takes it, the old grass and none in turn within one page, then each part nine times over.
-- **What it holds:** 24 MB of lists, 16 on a touch screen (`2026-12-24-thick-grass-on-phones.md`), and 16 bytes a shaded point.
-- **It takes over only once it is on the screen:** its shaders build off the page, and until its first picture is drawn the patches and the leaves on cards stay.
+- **More plain instances:** thirty times the blades is thirty times the work, most of it on blades behind other blades.
+- **Shells or splats:** they blur at the hero's feet.
+- **Leaving out blades seen edge on:** whole tufts wink.
+- **Remembering for longer which blades were seen:** it costs, and shows nothing.
+- **Blades that bend as straight levers:** giant hooks before the lens. They bend in arcs that keep their length.

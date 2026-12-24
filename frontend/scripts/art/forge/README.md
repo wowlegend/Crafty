@@ -29,4 +29,5 @@ close look at a hilt, `--time 0.75` midnight. Then see it in the game: `local-ey
 - **Rarity is shape first:** black it out and it must still say what it is. Then light, then colour.
 - **A texel is about 0.7 mm.** Nothing under 2 mm shows. Engrave with a stuff's `height`, zone a blade's ground edge with `shape.EDGE`.
 - **Cost:** 80 to 530 KB a weapon, fetched only when it is first held. Triangles cost more than pixels: 2,000 to 6,000.
+- **No free models beside ours:** each has its maker's style. And no rarity colour in an item's picture: the tile behind it says that.
 - Light over 1 turns to pastel in the tone curve: keep a glow's strongest channel near 1 and let white hearts carry the bloom.
