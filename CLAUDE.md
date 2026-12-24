@@ -34,6 +34,8 @@ something a player would notice is a cost: delete it.
    gets `broke-main`: **if it is yours, fix the game or the spec next, before new work.**
 5. A landing that touches the picture or the frame loop is timed on a Mac against the last good build (`speed.yml`, about a
    quarter of an hour). `speed` in `npm run orient` says SLOWER with the scene and whose it is: **if it is yours, look at it.**
+6. Nine robots play the whole game after a landing, in new worlds; `robots`, `pictures`, `iPhone` and `browsers` in `npm run orient` say what
+   each last found on main. **RED since your landing: read it first** (`git fetch origin refs/robot/<sha>-<player>`, then `git show FETCH_HEAD:log.txt`).
 
 Land small and often: a PR that does one thing rides, bisects and reverts cleanly. A big rewrite lands in steps that each
 leave the game playable, behind a `?flag` until it is better than what it replaces; then delete what it replaced.

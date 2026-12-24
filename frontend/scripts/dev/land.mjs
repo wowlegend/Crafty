@@ -60,6 +60,22 @@ function speed() {
   return 'speed       no verdict yet';
 }
 
+/** What else plays or looks at main after a landing, and what orient calls it. */
+const WATCHERS = [['robot.yml', 'robots'], ['pictures.yml', 'pictures'], ['phone.yml', 'iPhone'], ['browsers.yml', 'browsers']];
+/** What its last run on main that ended says, and of a red one what stopped it, by the titles its own `::error` lines have. */
+function watcher([file, name]) {
+  const says = name.padEnd(12);
+  let run = null, titles = [];
+  try {
+    run = api(`repos/${REPO}/actions/workflows/${file}/runs?branch=main&status=completed&per_page=20`).workflow_runs.find((r) => ['success', 'failure', 'timed_out'].includes(r.conclusion));
+    if (!run) return `${says}no verdict yet`;
+    if (run.conclusion === 'success') return `${says}good at ${run.head_sha.slice(0, 10)}`;
+    const red = api(`repos/${REPO}/actions/runs/${run.id}/jobs?per_page=50`).jobs.filter((j) => j.conclusion !== 'success' && j.conclusion !== 'skipped');
+    titles = red.flatMap((j) => { const own = api(`repos/${REPO}/check-runs/${j.id}/annotations`).filter((a) => a.annotation_level === 'failure' && a.title).map((a) => a.title); return own.length ? own : [`${j.name}: ${j.conclusion}`]; });
+  } catch (e) { if (!run) return `${says}cannot be read: ${e.message.split('\n')[0]}`; }
+  return `${says}RED at ${run.head_sha.slice(0, 10)}: ${[...new Set(titles)].slice(0, 4).join('; ') || run.html_url}`;
+}
+
 /** What the live address serves, read from the page itself, and whether `sha` is in it. */
 export async function liveLine(sha = 'origin/main') {
   const live = await liveCommit();
@@ -94,6 +110,7 @@ export function landingLines() {
     ...prs.filter((p) => has(p, STOPPED)).map((p) => `            #${p.number} stopped: ${statusOf(p.head.sha, 'landing')?.description || 'no reason recorded'}`),
     health(),
     speed(),
+    ...WATCHERS.map(watcher),
   ];
 }
 
