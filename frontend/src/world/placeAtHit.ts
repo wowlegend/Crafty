@@ -99,7 +99,8 @@ export function placeAtHit(h: Pick<BuildRayHit, 'hitPoint' | 'normal' | 'directi
     // Held back before anything is spent: a cell outside the world (the worker has no voxel there and drops it), a block
     // the player built, a chest's wood included (store.worldBlocks records every placed cell; the worker would refuse it
     // too), a cell where nothing stays put (missions' `sheds`), and a cell the body fills.
-    if (footprint.some((c) => net.common?.(c.x, c.z, c.y))) { notifyCommon(tx, tz, false); return Promise.resolve(0); }
+    const shared = footprint.find((c) => net.common?.(c.x, c.z, c.y));
+    if (shared) { notifyCommon(shared.x, shared.z, false); return Promise.resolve(0); }
     const shed = footprint.map((c) => GameMethods.mission?.sheds(c.x, c.y, c.z) ?? null), stays = footprint.filter((_, i) => !shed[i]);
     const inWorld = stays.filter((c) => c.y >= 0 && c.y < CHUNK_HEIGHT);
     const open = inWorld.filter((c) => !((store.worldBlocks.get(`${c.x}_${c.y}_${c.z}`) ?? 0) > 0));

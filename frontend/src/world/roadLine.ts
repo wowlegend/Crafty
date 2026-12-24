@@ -10,13 +10,16 @@ const BY_FIRE_M = 12;
 /** So long before dusk strangers are called to it, whatever they are at, seconds. */
 const DUSK_S = 40;
 const byFire = ({ playerPosition: p }: Pick<GameState, 'playerPosition'>) => !!p && Math.hypot(p.x - HUB_FIRE.x, p.z - HUB_FIRE.z) < BY_FIRE_M;
+/** Whether strangers are to be at the fire: by night, and a little before. */
+export const calledToFire = (s: Pick<GameState, 'isDay' | 'gameTime'>) => !s.isDay || HALF_CYCLE_UNITS - (s.gameTime % HALF_CYCLE_UNITS) < DUSK_S * GAME_UNITS_PER_SECOND;
 /** The line for where the player is on the road, or null when the road has nothing to say. */
 export function roadLine(s: Traveller & Pick<GameState, 'isDay' | 'gameTime' | 'playerPosition' | 'hearthFlame' | 'dawnRush' | 'siege'>): Line | null {
   const goal = goalOf(s);
   if (!goal || goal === 'fight') return null;
   if (!story.told) { // among strangers, whatever their own story is at
-    if (!s.isDay) return s.hearthFlame === 0 ? 'road.night.out' : 'road.night.dark';
-    if (HALF_CYCLE_UNITS - (s.gameTime % HALF_CYCLE_UNITS) < DUSK_S * GAME_UNITS_PER_SECOND) return byFire(s) ? 'road.night.here' : 'road.night';
+    const called = calledToFire(s);
+    if (called && s.hearthFlame === 0) return 'road.night.out';
+    if (called) return !s.isDay ? 'road.night.dark' : byFire(s) ? 'road.night.here' : 'road.night';
   }
   if (goal === 'free') return null;
   if (goal === 'pup' && (s.missions?.pup as { pet?: unknown } | undefined)?.pet === true) return 'road.pup.home';

@@ -18,6 +18,6 @@ export function notifyDenied(kind: DenyKind, ctx?: string | number) {
 
 /** The ground at (x, z) is everybody's: how far it is to some that is not. `digs`: for a pick. */
 export function notifyCommon(x: number, z: number, digs: boolean) {
-  const { out, m } = toFree(x, z, digs);
-  notifyDenied(out ? 'village' : 'village-way', m);
+  const { go, m } = toFree(x, z, digs);
+  notifyDenied(({ out: 'village', aside: 'village-way', both: 'village-both' } as const)[go], m);
 }

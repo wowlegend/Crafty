@@ -465,8 +465,8 @@ export function startSiegeDirector(strangers = false) {
     players: () => {
       const living = everyone().filter((p) => p.alive);
       // Strangers who are far out on their own errands neither call the night to them nor keep its captain from who stands by the fire.
-      const home = strangers ? living.filter((p) => far(p, HOME) < NEAR_M) : [];
-      return home.length ? home : living.length ? living : [store.getState().playerPosition ?? HOME];
+      if (strangers && everyone().some((p) => far(p, HOME) < NEAR_M)) { const home = living.filter((p) => far(p, HOME) < NEAR_M); return home.length ? home : [HOME]; }
+      return living.length ? living : [store.getState().playerPosition ?? HOME];
     },
     might: () => (strangers ? strangersMight(everyone(), HOME) : mightOf(store.getState(), everyone())),
     ...(strangers && { meets: (night: number) => strangersNight(everyone().filter((p) => p.alive), HOME, night) }),
