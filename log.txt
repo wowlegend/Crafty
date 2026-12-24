@@ -1,0 +1,20 @@
+ok   title (1 s played in 2 s) {} {"steps":16}
+ok   death (3 s played in 2 s) {"fellAt":[273,-114],"roseAt":[44,-77],"coinsLost":0,"mobs":7} {"steps":102,"falls":1,"metres":5}
+       9s fell: {"at":[272.5,94.9,-114.5],"health":"0/325","alive":false,"level":7,"coins":1470,"day":true,"night":3,"story":{"index":3},"missionHere":"mirror","goal":"mission.mirror.go.climb","local":[-3.5,8,-4.5],"record":{"turns":{"a":2,"b":0,"c":1,"d":2},"heard":false,"seen":false,"first":false,"hand":false,"power":false,"court":false,"keeper":false,"done":false},"foes":[],"panel":[]}
+ok   shrine (52 s played in 15 s) {"metres":28,"level":7} {"steps":1576,"swings":7,"casts":6,"dodges":1,"roars":1,"jumps":2,"metres":130}
+ok   bell (1313 s played in 35 s) {"walked":182,"level":8,"picks":3,"falls":1} {"steps":3435,"swings":6,"casts":2,"jumps":6,"metres":451}
+       103s walked 182 m to the bell
+       1341s put away for 20 minutes in the Sunken Bell, and all stood as it was left
+ok   mirror (51 s played in 22 s) {"walked":170,"level":8,"falls":1} {"steps":1551,"swings":2,"casts":4,"jumps":5,"metres":327}
+       1434s walked 170 m to the mirror
+  ... pup, 45 s: 11225 steps, {"at":[93.9,55.7,210.2],"health":"338/365","alive":true,"level":9,"coins":1986,"day":false,"night":4,"story":{"index":3},"missionHere":null,"foes":["moss_brute 5.6 m"],"panel":[]}
+ok   pup (202 s played in 82 s) {"metres":393,"rode":457,"rodeFor":28} {"steps":6136,"swings":126,"casts":31,"dodges":32,"roars":2,"jumps":26,"metres":1545}
+  ... tower, 45 s: 18229 steps, {"at":[-168,50.2,347.1],"health":"385/385","alive":true,"level":10,"coins":2595,"day":true,"night":4,"story":{"index":3},"missionHere":"tower","goal":null,"local":[7,-8.7,40.9],"record":{"heard":true,"seen":true,"turned":true,"library":true,"works":true,"hall":true,"keeper":true,"done":true,"stone":{"ix":4,"iz":4},"turns":8,"from":"down"},"foes":[],"panel":[]}
+ok   tower (121 s played in 48 s) {"walked":400,"level":10,"falls":1} {"steps":3672,"swings":12,"casts":6,"dodges":1,"roars":1,"jumps":3,"metres":694}
+       1730s walked 400 m to the tower
+  ... dragon, 45 s: 22378 steps, {"at":[733.1,47.4,704],"health":"361/385","alive":true,"level":10,"coins":2614,"day":true,"night":4,"story":{"index":3},"missionHere":null,"foes":["moss_brute 4.2 m","dragon 6.9 m"],"panel":[]}
+ok   dragon (123 s played in 46 s) {"tries":1,"level":10,"weapon":"Iron Sword"} {"steps":3737,"swings":26,"casts":15,"roars":1,"jumps":5,"metres":1165}
+       1936s a blow dug the ground, at a undefined 3.7 m off, 1.1 m up, with 176 left
+ok   save and reload (21 s played in 18 s) {"moved":0.1} {}
+
+robot (touch, dice 864): 9 of 9 legs, 31 min of play in 4.5 min
