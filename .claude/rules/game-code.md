@@ -7,7 +7,7 @@ paths:
 Each line cost a player something once. Change one when you have a better way, and say so in `decisions.d/`.
 
 **Looks**
-- Judge a look in the world with the grade on, never on a studio card or in capture mode. In a cloud session, see it
+- Judge a look in the world with the grade on. In a cloud session, see it
   yourself in a minute: `npx vite build --outDir /tmp/look && node scripts/visual/local-eyes.mjs --build-dir /tmp/look
   --shots eye:120@0.25,hearth@0.5` (its header is the manual; `apt-get install -y mesa-vulkan-drivers libvulkan-dev` first
   makes it five times faster). Shape, colour and light read true there; frame time does not.
@@ -33,7 +33,6 @@ Each line cost a player something once. Change one when you have a better way, a
 - The sun's shadow map is drawn again only when something says so. A thing that moves, casts a shadow and is no mob, ally or
   pickup calls `casterMoved(object)` (`render/shadowSchedule.ts`) each frame after posing it, or its shadow stands still.
 - Combat never edits voxels: a re-mesh in a fight drops frames.
-- Add no `isCaptureMode()` guard to game code. Where one exists, read it inside the callback: capture turns on after mount.
 
 **The world**
 - Key every table over block ids by name through `BLOCK_ID` (`world/blockIds.ts`): a new block shifts the texture layers

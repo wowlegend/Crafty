@@ -2,6 +2,7 @@
 // textures. One plain texel a layer stands in until they have come, so a house is its painted colours first.
 import * as THREE from 'three';
 import { askAgain } from '../utils/askAgain.ts';
+import { dataCopy, letGo } from './letGo.ts';
 
 const LAYERS = 10;
 const base = import.meta.env.BASE_URL;
@@ -25,7 +26,7 @@ export const placeSurfaces = { color: plain([188, 188, 188, 255], true), relief:
 const waiting = new Set<() => void>();
 let asked = false;
 
-async function fetchStrip(name: 'color' | 'relief') {
+async function pixels(name: 'color' | 'relief') {
   const res = await fetch(`${base}surfaces/places.${name}.webp`);
   if (!res.ok) throw new Error(`${res.status}`);
   const bitmap = await createImageBitmap(await res.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
@@ -39,7 +40,11 @@ async function fetchStrip(name: 'color' | 'relief') {
     data = to.getImageData(0, 0, width, height).data;
   }
   bitmap.close();
-  placeSurfaces[name] = strip(data, width, name === 'color');
+  return { data, width };
+}
+async function fetchStrip(name: 'color' | 'relief') {
+  const { data, width } = await pixels(name), t = strip(data, width, name === 'color');
+  placeSurfaces[name] = letGo(t, dataCopy([t.image], async () => [(await askAgain(() => pixels(name))).data]));
 }
 
 /** Calls `then` once the photographs have come, asking for them the first time. */

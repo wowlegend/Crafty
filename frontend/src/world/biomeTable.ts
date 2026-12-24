@@ -23,8 +23,8 @@
 //   tint           — a per-biome vertex-tint hex the M4 mesher folds into the unused color.g/color.b
 //                    vertex channels (the terrain shader currently reads only color.r = blockType).
 //
-// CAPTURE-DETERMINISM: pickBiome is PURE (no RNG, no time) — same (temperature, moisture, continent)
-// always yields the same biome, so the seeded worldgen + visual capture stay reproducible.
+// pickBiome is PURE (no RNG, no time) — same (temperature, moisture, continent)
+// always yields the same biome, so the seeded worldgen stays reproducible.
 //
 // PRESERVED HARD CORNERS (downstream pins depend on these, byte-identical to the old inline branch):
 //   - cold (temperature < 0.3)                       -> snow   (surfaceBlock 5 / secondary 3)

@@ -35,7 +35,7 @@ const meleeBase = () => {
 
 beforeEach(() => {
   useGameStore.setState(useGameStore.getInitialState(), true);
-  useGameStore.setState({ isCaptureMode: false, _sessionWorldId: null });
+  useGameStore.setState({ _sessionWorldId: null });
 });
 
 describe('buyForgeOffer', () => {

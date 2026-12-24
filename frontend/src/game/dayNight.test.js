@@ -79,7 +79,7 @@ describe('dayNight pure module', () => {
   });
 
   describe('shouldAdvanceClock(guards)', () => {
-    const ALL_PASS = { isWorldBuilt: true, active: true, isAlive: true, captureMode: false };
+    const ALL_PASS = { isWorldBuilt: true, active: true, isAlive: true };
 
     it('advances only when ALL guards pass', () => {
       expect(shouldAdvanceClock(ALL_PASS)).toBe(true);
@@ -102,12 +102,8 @@ describe('dayNight pure module', () => {
       expect(shouldAdvanceClock({ ...ALL_PASS, hidden: false })).toBe(true);
     });
 
-    it('pauses in visual-capture mode (determinism guard)', () => {
-      expect(shouldAdvanceClock({ ...ALL_PASS, captureMode: true })).toBe(false);
-    });
-
     it('treats undefined isAlive as alive (advances)', () => {
-      expect(shouldAdvanceClock({ isWorldBuilt: true, active: true, isAlive: undefined, captureMode: false })).toBe(true);
+      expect(shouldAdvanceClock({ isWorldBuilt: true, active: true, isAlive: undefined })).toBe(true);
     });
 
     it('a missing/empty guard object does NOT advance', () => {

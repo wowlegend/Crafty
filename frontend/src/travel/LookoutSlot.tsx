@@ -2,7 +2,6 @@
 // over, and keeps the word on the screen (`travelHint`, drawn by ui/TravelHint.jsx) true. No frame loop: a clock.
 import { useEffect, useState } from 'react';
 import { lazySlot } from '../utils/late.ts';
-import { isCaptureMode } from '../devtest/captureMode';
 import { useGameStore } from '../store/useGameStore';
 import { me } from '../net/players.ts';
 import { hasPower } from './powers.ts';
@@ -25,7 +24,6 @@ export function LookoutSlot() {
     return () => clearTimeout(timer);
   }, [mine]);
   useEffect(() => {
-    if (isCaptureMode()) return undefined;
     let first = false, landed = 0, told = 0, flew = useGameStore.getState().travelGear.flown;
     const look = () => {
       const s = useGameStore.getState();
