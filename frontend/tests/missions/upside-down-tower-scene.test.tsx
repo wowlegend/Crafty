@@ -74,6 +74,34 @@ it('whoever walks up to it from lower ground sees it all the way, and nobody see
   await end();
 }, 30000);
 
+it('whoever wins the hook sees it rise out of its chest, and whoever comes back finds the chest open and empty', async () => {
+  const { at, show, frames, end } = await stage();
+  /** How high the gold over the chest's middle reaches: the hook alone is ever there, the lid lies behind it. */
+  const top = () => {
+    let high = 0;
+    models().chest!.group.traverse((o) => {
+      const p = o instanceof THREE.Mesh && (o.material as THREE.Material).userData.surface === 'gold' ? o.geometry.attributes.position : null;
+      for (let i = 0; p && i < p.count; i++) if (Math.hypot(p.getX(i), p.getZ(i)) < 0.3) high = Math.max(high, p.getY(i));
+    });
+    return high;
+  };
+  const wins = (tower: object) => useGameStore.setState({ missions: { tower } } as never);
+  at(SITE.x, SITE.floor - 52 + 1.6, -9);
+  wins({ keeper: true });
+  await show(true);
+  await frames(30);
+  expect(top(), 'in its chest').toBeLessThan(1);
+  wins({ keeper: true, done: true });
+  await frames(120);
+  expect(top(), 'over it').toBeGreaterThan(1.4);
+  await show(false);
+  await show(true);
+  await frames(3);
+  expect(top(), 'gone').toBeLessThan(0.7);
+  wins({});
+  await end();
+}, 30000);
+
 it('no surface asks for a picture that has not come: WebGPU stops every frame on one', () => {
   for (const name of ['wall', 'gold', 'grass'] as const) {
     const { map, normalMap } = surface(name);

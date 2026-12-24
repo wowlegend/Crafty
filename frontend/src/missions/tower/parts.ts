@@ -271,9 +271,9 @@ function ropeSkin() {
   return new THREE.MeshStandardMaterial({ map: skin(face, THREE.SRGBColorSpace), normalMap: skin(lean, THREE.NoColorSpace), color: '#FFE3B0', roughness: 0.9 });
 }
 
-/** The treasure chest, 1.5 m wide, base at y = 0, front toward +z. set({ t, open, glow }): 0..1 swings the lid back and
- *  lifts the hook up out of it; 0..1 the light inside. */
-export function buildChest(): Part<{ t?: number; open?: number; glow?: number }> {
+/** The treasure chest, 1.5 m wide, base at y = 0, front toward +z. set({ t, open, glow, taken }): 0..1 swings the lid back and
+ *  lifts the hook up out of it; 0..1 the light inside; `taken`: the hook is gone, and its rope. */
+export function buildChest(): Part<{ t?: number; open?: number; glow?: number; taken?: boolean }> {
   const W = 1.5, D = 0.94, H = 0.6, RISE = 0.36, wood: Shape[] = [], gold: Shape[] = [], lidWood: Shape[] = [], lidGold: Shape[] = [], claw: Shape[] = [], S = [-1, 1];
   for (let k = 0; k < 3; k++) {
     const y = 0.09 + 0.17 * k + 0.085;
@@ -321,11 +321,11 @@ export function buildChest(): Part<{ t?: number; open?: number; glow?: number }>
   const mover = (m: THREE.Mesh, from: number, count: number) => {
     const p = m.geometry.getAttribute('position'), n = m.geometry.getAttribute('normal'), p0 = p.array.slice(from * 3, (from + count) * 3), n0 = n.array.slice(from * 3, (from + count) * 3);
     m.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.7, -0.2), 1.6);
-    return (angle: number, lift: number) => {
+    return (angle: number, lift: number, size = 1) => {
       const c = Math.cos(angle), s = Math.sin(angle);
       for (let i = 0; i < count * 3; i += 3) {
-        const o = from * 3 + i, y = p0[i + 1] - hinge.y, z = p0[i + 2] - hinge.z;
-        p.array[o + 1] = hinge.y + y * c - z * s + lift; p.array[o + 2] = hinge.z + y * s + z * c;
+        const o = from * 3 + i, y = (p0[i + 1] - hinge.y) * size, z = (p0[i + 2] - hinge.z) * size;
+        p.array[o] = p0[i] * size; p.array[o + 1] = hinge.y + y * c - z * s + lift; p.array[o + 2] = hinge.z + y * s + z * c;
         n.array[o + 1] = n0[i + 1] * c - n0[i + 2] * s; n.array[o + 2] = n0[i + 1] * s + n0[i + 2] * c;
       }
       p.needsUpdate = n.needsUpdate = true;
@@ -347,16 +347,18 @@ export function buildChest(): Part<{ t?: number; open?: number; glow?: number }>
   lg.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3)); lg.setAttribute('color', new THREE.Float32BufferAttribute(lc, 4));
   const warm = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, blending: THREE.AdditiveBlending });
   const beam = mesh([lg], warm, { cast: false, receive: false }), group = new THREE.Group();
-  group.add(oak, brass, mesh([rope], plain('rope', ropeSkin)), beam);
+  const coil = mesh([rope], plain('rope', ropeSkin));
+  group.add(oak, brass, coil, beam);
   let last = -1;
-  const set = ({ t = 0, open = 0, glow = 0 }: { t?: number; open?: number; glow?: number }) => {
+  const set = ({ t = 0, open = 0, glow = 0, taken = false }: { t?: number; open?: number; glow?: number; taken?: boolean }) => {
     beam.visible = glow > 0.01;
     warm.opacity = glow * (0.9 + 0.1 * Math.sin(t * 2.3));
-    if (open === last) return;
+    if (open === last && coil.visible === !taken) return;
     last = open;
+    coil.visible = !taken;
     const k = ease(open);
     for (const l of lids) l(-1.85 * k, 0);
-    raise(0, 0.72 * k);
+    raise(0, 0.72 * k, taken ? 0 : 1);
   };
   set({});
   return { group, set };
