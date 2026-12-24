@@ -2,6 +2,7 @@
 // ghost ship (ghost.ts), the fog about Sleeper's Isle, the X and what lies under it, and the secret islands. The story's record
 // is the store's `missions.maps` (rules.ts moves it); the parchment that shows it is ui/SeaMapPanel.tsx.
 import { BLOWS, FRESH, HOARDS, PIECES, has, joined, objective, sanitize, step, suits, type MapsStory, type Piece } from './rules.ts';
+import { survey, surveyOf } from './chart.ts';
 import { placesOf, type Flat, type Isle, type MapsSite, type Vec } from './places.ts';
 import { makeGhost, type GhostGame } from './ghost.ts';
 import { missionKit } from '../kit.ts';
@@ -280,6 +281,7 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
   const tick = () => {
     if (!site()) return;
     const r = record(), t = now(), p = me();
+    if (r.heard || kit.here()) survey(surveyOf(site()!), 2); // sounded by the time the map is opened, which would stand still for it
     if (chartAt && t > chartAt) {
       if (!kit.here() || blockingSurfaceUp(getState()) || t > chartAt + 15000) chartAt = 0;
       else if (!ghost.fighting() && !beset()) { chartAt = 0; getState().setShowSeaMap?.(true); }
