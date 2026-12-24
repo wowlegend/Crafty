@@ -53,7 +53,7 @@ describe('groups through the spawn door (W3-A N2/N3)', () => {
   });
 
   it('holds a group too big for the tick whole until the next, and never splits it', () => {
-    const w = world({ seed: 4 });
+    const w = world({ seed: 4 }), after = new Set();
     let waited = 0;
     for (let i = 0; i < 200; i++) {
       w.tick();
@@ -65,11 +65,15 @@ describe('groups through the spawn door (W3-A N2/N3)', () => {
         expect(w.door.recent().length).toBe(before);
         const whole = w.place(...FAR, { source: 'ambient', tickLeft: 3 });
         expect(whole).toBeGreaterThan(1);
+        w.added.forEach((e) => { e.health = 0; });
+        w.place(...FAR, { source: 'ambient', tickLeft: 3 });
+        after.add(w.door.recent().at(-1).group.split('#')[0]);
       } else {
         expect(n).toBe(1);
       }
     }
     expect(waited).toBeGreaterThan(0);
+    expect(after.size, 'whoever waited once comes again for ever').toBeGreaterThan(2);
   });
 
   it('draws only passives at an anchor inside a lit light\'s ward, so every such anchor stands a group', () => {
@@ -89,14 +93,14 @@ describe('groups through the spawn door (W3-A N2/N3)', () => {
     for (let i = 0; i < 40; i++) {
       w.tick();
       w.added.forEach((e) => { e.health = 0; });
+      const had = w.added.length;
       w.place(...at, { source: 'ambient' });
+      for (const e of w.added.slice(had)) {
+        const want = scaledStats(e.type, 2, e.elite);
+        expect([e.health, e.maxHealth, e.damage], e.type).toEqual([want.health, want.health, want.damage]);
+      }
     }
-    const living = w.added.filter((e) => e.maxHealth > 0);
-    expect(living.length).toBeGreaterThan(0);
-    for (const e of living) {
-      const want = scaledStats(e.type, 2, e.elite);
-      expect([e.maxHealth, e.damage]).toEqual([want.health, want.damage]);
-    }
+    expect(w.added.length).toBeGreaterThan(20);
   });
 
   it('places nothing when the leader finds no ground', () => {

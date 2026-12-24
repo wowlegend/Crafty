@@ -48,8 +48,14 @@ describe('the missions\' halls', () => {
     expect(on).toEqual([null, 'first', 'first', 'long', 'long', 'long', 'hand', 'court', 'court', 'last', 'last', null]);
   });
 
-  it('stops a body where the Sunken Bell\'s slanted walls and its columns are seen, and nowhere on the open floor', () => {
+  it('stops a body where the Sunken Bell\'s slanted walls and its columns are seen', () => {
+    const stone = [...corners(hall('bell'))].filter(([, h]) => h > 0.1 && h < 13);
+    /** How much of the drawn stone lies in the face a solid turns to the room, were it `out` metres further from the middle. */
+    const drawn = ([half, at, turn]: (typeof BELL_SOLIDS)[number], out: number) => {
+      const x = at[0] - 0.5, z = at[2] - HALL_Z - 0.5, k = 1 + out / Math.hypot(x, z), s = Math.sin(turn), c = Math.cos(turn);
+      return stone.filter((p) => { const u = p[0] - 0.5 - x * k, v = p[2] - HALL_Z - 0.5 - z * k; return Math.abs(u * c - v * s) < half[0] && Math.abs(u * s + v * c + half[2]) < 0.12; }).length;
+    };
     expect(BELL_SOLIDS).toHaveLength(12);
-    for (const [half, at] of BELL_SOLIDS) { expect(half.every((v) => v > 0)).toBe(true); expect(Math.hypot(at[0] - 0.5, at[2] - HALL_Z - 0.5)).toBeGreaterThan(9); }
+    for (const solid of BELL_SOLIDS) expect(drawn(solid, 0), `the solid at ${solid[1]}`).toBeGreaterThan(1.5 * Math.max(drawn(solid, -0.5), drawn(solid, 0.5)));
   });
 });

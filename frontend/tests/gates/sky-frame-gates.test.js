@@ -87,11 +87,26 @@ describe('the sky frame: the script under the danger overlays', () => {
   it('storm-at-midnight stays readable, as displayed', () => {
     const calm = sampleMood(0, 0.75).fogDensity; // read before the stormy sample: sampleMood returns one shared scratch
     const m = sampleMood(1, 0.75);
-    const lit = oklch(displayed(stoneFaceUnder(m, { normal: UP, keyDir: m.keyDir }), m.grade));
+    const lit = oklch(displayed(stoneFaceUnder(m, { normal: UP, keyDir: m.keyDir }), m, 1));
     expect(lit.L, `stone under the storm at midnight: L ${lit.L.toFixed(3)}`).toBeGreaterThanOrEqual(0.25);
     expect(m.fogDensity).toBeLessThanOrEqual(0.02);
     expect(m.fogDensity).toBeGreaterThan(calm); // and the storm did thicken it
     expect(m.stars).toBe(0);
+  });
+
+  it('the picture does not jump as the sun hands the light to the moon, or takes it back: sky, haze and land, as displayed', () => {
+    const shown = (f) => {
+      const m = sampleMood(0, f, makeSkyFrame());
+      const seen = { horizon: m.skyHorizon.toArray(), 'mid sky': m.skyMid.toArray(), haze: m.fog.toArray(), stone: stoneFaceUnder(m), grass: stoneFaceUnder(m, { albedo: '#4a7a2e' }) };
+      return Object.entries(seen).map(([name, c]) => [name, oklch(displayed(c, m))]);
+    };
+    for (const f of [0.5, 0]) {
+      const after = Object.fromEntries(shown(f + 1e-4));
+      for (const [name, a] of shown((f + 1 - 1e-4) % 1)) {
+        const b = after[name], d = Math.hypot(a.L - b.L, a.a - b.a, a.b - b.b);
+        expect(d, `${name} at ${f ? 'sunset' : 'sunrise'}: ${d.toFixed(3)} in OKLab between two frames`).toBeLessThan(0.01);
+      }
+    }
   });
 
   it('liveCycle: a corrupt gameTime is noon with a lit key, never the key-less dawn', () => {

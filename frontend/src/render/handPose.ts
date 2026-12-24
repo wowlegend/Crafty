@@ -5,6 +5,7 @@
 // FOV and the window's aspect. That alone still carries the fist out of frame where the anchor leaves little room (step
 // 2 sweeps right from an anchor already right of centre; the charge pulls the fist toward the camera, where the frame
 // is narrower), so each gesture is then shrunk, as a whole, until the fist stays inside the frame at every step of it.
+// Only a cut's reach away from the camera keeps its length: that way lies the middle of the picture.
 // No JSX: tests/gates/hand-pose-gates.test.jsx projects the fist at every step of each sweep and at full charge.
 import * as THREE from 'three';
 import type { Cut, Sweep } from '../game/weapons.ts';
@@ -165,7 +166,7 @@ const cutOf = (sweep: Swept) => KEYS[sweep.cut] || (sweep.dir < 0 ? BACK : sweep
 const mix = (rows: Float64Array, i: number, s: number) => rows[i] + (rows[i + ROW] - rows[i]) * s;
 
 /** The step-`t` pose of a sweep { cut, dir, widthMult } (game/meleeString.js slashSweep) from `anchor`, its offset scaled by
- *  `fit`. The cut is fastest through its middle and slows into its end. */
+ *  `fit` but for its reach away from the camera. The cut is fastest through its middle and slows into its end. */
 export function swingPose(t: number, sweep: Swept, anchor: Point, aspect: number, fit = 1, out = makePose()) {
   const k = frameScale(aspect, VIEWMODEL.fov, _k);
   const keys = cutOf(sweep);
@@ -175,7 +176,8 @@ export function swingPose(t: number, sweep: Swept, anchor: Point, aspect: number
   while (a < keys.length - 2 * ROW && at > keys[a + ROW]) a += ROW;
   const b = a + ROW;
   const s = Math.min(1, (at - keys[a]) / (keys[b] - keys[a]));
-  out.position.set(anchor.x + fit * k.x * mix(keys, a + 1, s), anchor.y + fit * k.y * mix(keys, a + 2, s), anchor.z + fit * mix(keys, a + 3, s));
+  const dz = mix(keys, a + 3, s);
+  out.position.set(anchor.x + fit * k.x * mix(keys, a + 1, s), anchor.y + fit * k.y * mix(keys, a + 2, s), anchor.z + (dz > 0 ? fit * dz : dz));
   // The blended turn as XYZ Euler angles, written out: three's own way goes through a matrix.
   let x = mix(keys, a + 4, s), y = mix(keys, a + 5, s), z = mix(keys, a + 6, s), w = mix(keys, a + 7, s);
   const n = 1 / Math.sqrt(x * x + y * y + z * z + w * w);
@@ -213,14 +215,15 @@ const _pose = makePose();
 
 /**
  * The largest fit in [0, 1] at which `shareAt(fit, i)`, the fist's share in frame at sample i, stays at or above
- * FIST_SHARE_MIN at every sample, or at the share the rest of the gesture already has where that is lower (a phone in
- * portrait leaves the resting fist under 0.95 inside), so a gesture never carries the fist further out than its rest.
+ * FIST_SHARE_MIN at every sample, or at the least the turn alone leaves in at any of them where that is lower (a hammer
+ * over the shoulder on an upright screen). One floor for the whole gesture: held to its own share at each sample, a
+ * hammer that travels loses a little at one of them and would not swing at all.
  */
 function largestFit(shareAt: (fit: number, i: number) => number) {
-  const floor: number[] = [];
-  for (let i = 0; i <= FIT_SAMPLES; i++) floor.push(Math.min(FIST_SHARE_MIN, shareAt(0, i)));
+  let least = FIST_SHARE_MIN;
+  for (let i = 0; i <= FIT_SAMPLES; i++) least = Math.min(least, shareAt(0, i));
   const inside = (fit: number) => {
-    for (let i = 0; i <= FIT_SAMPLES; i++) if (shareAt(fit, i) < floor[i]) return false;
+    for (let i = 0; i <= FIT_SAMPLES; i++) if (shareAt(fit, i) < least) return false;
     return true;
   };
   if (inside(1)) return 1;

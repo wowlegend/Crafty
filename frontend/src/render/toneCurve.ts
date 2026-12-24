@@ -36,11 +36,12 @@ export const toneCurveNode: N = Fn(([color]: [N]) => {
  *  deeper shade and not on brighter light. */
 const PIVOT_NIGHT = 0.18, PIVOT_DAY = 0.42, CONTRAST_DAY = 0.45, TOE = 0.06;
 
-/** The moon's colour over its own light, and in w how far the night has the eye to itself. */
+/** The moon's colour over its own light, and in w how far the night has the eye to itself: not at all until the sun has set,
+ *  where a ninth of the daylight is left, for the key light has the sun's colour up to there and the moon's from there on. */
 const moon: N = uniform(new THREE.Vector4(1, 1, 1, 0)).onRenderUpdate((_: unknown, self: N) => {
   const { keyColor: m, daylight } = skyFrameRef.current;
   const light = Math.max(0.2126 * m.r + 0.7152 * m.g + 0.0722 * m.b, 1e-3);
-  return self.value.set(m.r / light, m.g / light, Math.min(m.b / light, 1.4), (1 - Math.min(1, daylight * 3)) * (1 - Math.min(1, Math.max(0, moodRef.current - 1))));
+  return self.value.set(m.r / light, m.g / light, Math.min(m.b / light, 1.4), (1 - Math.min(1, daylight * 9)) * (1 - Math.min(1, Math.max(0, moodRef.current - 1))));
 });
 /** How much of the day's light there is: by day the script's contrast goes further. */
 const daytime: N = uniform(1).onRenderUpdate((_: unknown, self: N) => { self.value = Math.min(1, skyFrameRef.current.daylight * 3); });
