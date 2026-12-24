@@ -21,12 +21,12 @@ import { hasPower } from '../powers.ts';
 import { toWorld } from '../sites.ts';
 import { BLOCK_ID } from '../../world/blockIds.js';
 import { WARDEN, crackCrust, wardenFrame, wardenTag } from './warden.ts';
-import { strength } from '../rematch.ts';
 import { ringSeen } from '../thrown.ts';
 import { NOTE } from '../../powers/notes.ts';
 import { aside } from '../../powers/stage.ts';
+import { holdGreat } from '../../game/greatOnes.ts';
 import { act as request, leadsWorld, onAct } from '../../net/role.js';
-import { levelsOf, me, players } from '../../net/players.js';
+import { me, players } from '../../net/players.js';
 import type { Line } from '../../i18n/i18n.ts';
 
 /** The Toll: how far its ring reaches, metres, what it does to what stands in it, and how long before a heavy rings again
@@ -199,8 +199,7 @@ export function makeBell(deps: MissionDeps<Game>) {
     const e = warden(), t = now();
     // The ring reached it on the screen of whoever rang it; here either may stand a stride from where they did.
     if (!e || Math.hypot(e.position.x - by.x, e.position.z - by.z) > TOLL.reach + 4 || !crackCrust(e, t)) return;
-    e.staggerUntil = Math.max(e.staggerUntil || 0, t + TOLL.staggerMs);
-    e.windupUntil = 0;
+    holdGreat(e, t + TOLL.staggerMs);
   });
 
   /** Break the crusted stone round a local point, by the same edit a pick makes, so the save holds the hole. */
@@ -291,7 +290,7 @@ export function makeBell(deps: MissionDeps<Game>) {
     at: () => (site() ? world({ x: 3.5, h: 0, z: HALL_Z + 4.5 }) : null),
     live: () => !!warden(),
     start: (tier) => {
-      kit.place('moss_brute', { x: -3.5, z: HALL_Z - 2.5 }, wardenTag(levelsOf(players().filter((p) => p.alive && inHall(p))).mean, now(), tier));
+      kit.place('moss_brute', { x: -3.5, z: HALL_Z - 2.5 }, wardenTag(getState(), players().filter((p) => p.alive && inHall(p)), now(), tier));
       sound('greatBell', GREAT_BELL.at, 1, 120);
     },
   };
@@ -428,7 +427,7 @@ export function makeBell(deps: MissionDeps<Game>) {
       }
       const e = warden();
       if (r.tolled && !r.warden && dry && inside.length && now() > wardenAt && !e) {
-        kit.place('moss_brute', RISE, { ...wardenTag(levelsOf(all.filter((p) => p.alive && inHall(p))).mean, now()), staggerUntil: now() + 2600 });
+        kit.place('moss_brute', RISE, { ...wardenTag(s, all.filter((p) => p.alive && inHall(p)), now()), staggerUntil: now() + 2600, downUntil: now() + 2600 });
       }
       if (e) wardenFrame(e, { now: now(), targets: all });
     },
@@ -449,16 +448,16 @@ export function makeBell(deps: MissionDeps<Game>) {
       const far = Math.hypot(feet.x - w.x, feet.z - w.z);
       if (Math.abs(far - w.r) < 0.45 && feet.y < w.y + 0.55) {
         waveHit = w.t;
-        getState().damagePlayer?.(Math.round(WARDEN.waveDamage * strength(w.again).damage), 'Silt Warden', { x: w.x, y: w.y, z: w.z }, `wave:${warden()?.id}`);
+        getState().damagePlayer?.(Math.round(w.hurts), 'Silt Warden', { x: w.x, y: w.y, z: w.z }, `wave:${warden()?.id}`);
       }
     },
 
     /** The Warden's wave as it runs, `r` metres out since `t`: read off its own fields, which every browser holds. */
-    wave(): (Point & { t: number; r: number; again: number }) | null {
+    wave(): (Point & { t: number; r: number; hurts: number }) | null {
       for (const e of mobs()) {
         if (e.mission !== id || !e.warden || !e.waveAt) continue;
         const r = ((now() - e.waveAt) / 1000) * WARDEN.waveMps;
-        if (r >= 0 && r < WARDEN.waveReach) return { x: e.waveX ?? 0, y: world({ x: 0, h: 0, z: 0 }).y, z: e.waveZ ?? 0, t: e.waveAt, r, again: e.again || 0 };
+        if (r >= 0 && r < WARDEN.waveReach) return { x: e.waveX ?? 0, y: world({ x: 0, h: 0, z: 0 }).y, z: e.waveZ ?? 0, t: e.waveAt, r, hurts: e.damage * WARDEN.waveHurt };
       }
       return null;
     },

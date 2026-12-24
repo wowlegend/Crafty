@@ -179,6 +179,8 @@ describe('nothing is made or lost', () => {
 
 /* ---------- 2. every mission, with a friend alone in it ---------- */
 
+/** A good blow: 30, or on somebody with a name and a bar a plate of it. */
+const blow = (e) => Math.max(30, e.great ? (e.maxHealth ?? 0) / 10 : 0);
 /** What a mission needs to be told of here: its record as its creatures come, where to stand, how many there are, how a
  *  player with its trick wins, and what is left to do then. `fight` is asked twice a second. */
 const FIGHTS = {
@@ -189,7 +191,7 @@ const FIGHTS = {
       const { x, z } = warden.position;
       p.go({ x: x + 3, z, y: p.mission('bell').site().floor });
       if (warden.crusted) p.game.methods.GameMethods.mission.swing(p.page.camera.position.clone(), { x: -1, y: 0, z: 0 }, true);
-      else p.hit(warden, 30);
+      else p.hit(warden, blow(warden));
     },
     end: (w, p) => openChest(w, p, 'bell', BELL_TREASURE),
   },
@@ -199,14 +201,14 @@ const FIGHTS = {
     fight(p, [gloam]) {
       const run = p.mission('mirror');
       p.go(inWorld(p, 'mirror', { x: p.game.mirror.SPOTS[run.spotOf(gloam)], h: 0, z: SHAFT.at.z })).look(gloam.position);
-      if (!gloam.crusted) p.hit(gloam, 30);
+      if (!gloam.crusted) p.hit(gloam, blow(gloam));
     },
     end: (w, p) => openChest(w, p, 'mirror', MIRROR_TREASURE),
   },
   pup: {
     record: { heard: true, seen: true, way: 99, found: true }, won: (r) => r.pack, n: 3,
     at: (p) => { const n = p.mission('pup').site().points.at(-1); return { x: n.x, z: n.z, y: p.mission('pup').site().ground(n.x, n.z) }; },
-    fight(p, [hound]) { p.hit(hound, 30); },
+    fight(p, [hound]) { p.hit(hound, blow(hound)); },
     async end(w, p) {
       for (let i = 0; i < 3; i++) { await w.seconds(1); p.game.methods.GameMethods.mission.use(); }
       await w.seconds(1);
@@ -219,7 +221,7 @@ const FIGHTS = {
     stand: tower.toCopy('down', { x: 0, n: 0, z: 2 }),
     fight(p, [slab]) {
       const run = p.mission('tower'), { copy } = run.mine();
-      if (!slab.crusted) { p.hit(slab, 30); return; }
+      if (!slab.crusted) { p.hit(slab, blow(slab)); return; }
       const g = tower.GLASSES.find((x) => x.room === 'hall' && (copy === 'down') === (x.up === 1)), m = tower.glassMiddle(g);
       const l = tower.toCopy(copy, { x: m.x * 0.75, n: copy === 'down' ? 0 : tower.ROOMS.hall.n[1], z: m.z }), eye = run.world({ ...l, h: l.h + 1.57 }), aim = run.place(copy, m);
       p.go({ ...eye, y: eye.y - 1.57 }).look(aim);
@@ -263,8 +265,8 @@ function visit(w, id, hostToo = false) {
   w.friend.go(placeIn(w.friend, id));
   if (hostToo) w.host.go(placeIn(w.host, id));
 }
-/** `p` fights until the mission says it is won, or `limit` seconds have gone. */
-async function win(w, p, id, limit = 30) {
+/** `p` fights until the mission says it is won, or `limit` seconds have gone: a great one loses a plate in two at the most (game/greatOnes.ts). */
+async function win(w, p, id, limit = 60) {
   const { fight, won } = FIGHTS[id];
   for (let i = 0; i < limit * 2 && !won(record(w.host, id)); i++) {
     const seen = p.mobs().filter((e) => e.mission === id);
@@ -354,7 +356,7 @@ describe('two in a mission together', () => {
     const { paid, stop } = pay(w);
     try {
       expect(await win(w, w.friend, id), JSON.stringify(record(w.host, id))).toBe(true);
-      await w.seconds(1);
+      await w.seconds(2.5); // whom it had called goes with it, and takes a moment to
       expect(w.friend.mobs().filter((e) => e.mission === id)).toEqual([]);
       await FIGHTS[id].end(w, w.friend);
       expect(record(w.host, id).done, JSON.stringify(record(w.host, id))).toBe(true);
@@ -575,7 +577,12 @@ describe('the world is one', async () => {
     await w.seconds(1);
     away();
     expect(friend.S().shrineHold?.key, 'the hold has not begun').toBe(shrine.key);
-    await w.seconds(48);
+    // Its three waves and the keeper that walks in with the last fall to the friend, who is who stands there.
+    for (let t = 0; t < 90 && friend.S().shrineHold; t += 0.5) {
+      for (const e of friend.mobs()) if (e.health > 0 && Math.hypot(e.position.x - shrine.x, e.position.z - shrine.z) < 30) friend.hit(e, e.great ? blow(e) : 500);
+      await w.seconds(0.5);
+    }
+    await w.seconds(2);
     for (const p of w.both) expect(p.S().litShrines, `not lit for the ${p.name}`).toContain(shrine.key);
     await w.reload(friend);
     expect(friend.S().litShrines).toContain(shrine.key);
@@ -1276,7 +1283,7 @@ describe('one leaves the other playing', () => {
     await w.seconds(0.5);
     friend.page.close();
     await w.seconds(1);
-    expect([host.coop().friends, host.coop().news.kind]).toEqual([[], 'left']);
+    expect([host.coop().friends, host.coop().news.kind]).toEqual([[], 'page']);
     const back = await w.openInvite(link);
     expect(await w.until(() => back.playing && friend.coop().status === 'playing' && host.friends().some((f) => f.here && f.seen), 20)).toBe(true);
     await back.playing;

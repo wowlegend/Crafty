@@ -1,5 +1,6 @@
 // ground.ts: the land and what the player has built on it: the worker that makes it, what asks where its surface is, the blocks placed and
 // dug, and what the hand will place next.
+import { playNow } from '../game/clock.ts';
 import type { BlockKey } from '../data/items.ts';
 import type { BuildMode } from '../game/buildFootprint.ts';
 import type { SavedSpot } from '../types/place.ts';
@@ -48,6 +49,8 @@ export interface GroundFields {
   /** The loaded chunks by key, for the debug overlay. */
   debugChunks: Record<string, unknown> | null;
   selectedBlock: BlockKey;
+  /** The play clock's time a block was last taken up or placed while one is in hand, or 0: the second button casts (input/inHand.ts). */
+  building: number;
   buildingMode: BuildMode;
   /** Where the great ring stands in this world (world/ringSpot.ts). */
   ringAt: import('../world/ringSpot.ts').RingSpot;
@@ -116,10 +119,11 @@ export const ground = (set: SetState, get: GetState) => ({
   cavesShut: [],
 
   selectedBlock: 'grass',
-  setSelectedBlock: (block) => set({ selectedBlock: block }),
+  building: 0,
+  setSelectedBlock: (block) => set({ selectedBlock: block, building: playNow() || 1 }),
   // The Building Tools panel's, which placing and digging read.
   buildingMode: 'single',
-  setBuildingMode: (mode) => set({ buildingMode: mode }),
+  setBuildingMode: (mode) => set({ buildingMode: mode, building: playNow() || 1 }),
   buildSize: 3,
   setBuildSize: (size) => set({ buildSize: size }),
 }) satisfies Slice;

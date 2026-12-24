@@ -36,6 +36,7 @@ import { lazySlot } from '../utils/late.ts';
 import { ElementZoneSystem } from '../world/ElementZoneSystem.tsx';
 import { SquadAISystem } from '../world/SquadAISystem.tsx';
 import { startDodge } from './dodge.ts';
+import { drinkWalk, stepDrink } from './drink.ts';
 import { posed, stepFilmed } from './film.ts';
 import { climbLedge, noteJump, stepGround, stepRise, stepWater } from './footing.ts';
 import { Hands, clockHands } from './Hands.tsx';
@@ -81,7 +82,8 @@ function stepPlayer(p: Self, f: Frame, state: RootState, raw: number): boolean {
   f.asBeast = !!beastFormActive;
   f.mounted = rideLoco();
   f.loco = f.mounted ?? GameMethods.powers?.strides() ?? formLocomotion(beastFormActive ? activeBeastForm : null);
-  f.walkMult = heavyWalkMult(now) * stringWalkMult(now); // charging a heavy, or throwing a swing, slows the walk
+  stepDrink(p);
+  f.walkMult = heavyWalkMult(now) * stringWalkMult(now) * drinkWalk(); // charging a heavy, or throwing a swing, slows the walk
   f.speed = moveSpeed(f.loco) * f.walkMult;
   f.at = body.translation();
   // Once a fight is joined you cannot outwalk it (game/combatStance.ts). Measured from nextTranslation: a move given on a frame that took

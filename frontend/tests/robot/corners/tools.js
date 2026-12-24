@@ -63,7 +63,7 @@ function placeOfStart(at) {
  *   time    'dawn' 'morning' 'noon' 'dusk' 'night' 'late', or the clock itself; `night` how many nights were begun
  *   level, coins, bag { 'Health Potion': 3 }, weapon, offhand, head, chest, boots, relic, relicTier, temper { weapon: 5 }
  *   runes   { 'steel-blow': 3 } worn and that great; owned the same but not worn; heart 'giant'; open ['fire', ...] the elements known
- *   ember, mana, health             as numbers; full where not said (ember 0)
+ *   ember, mana, health, flasks     as numbers; full where not said (ember 0)
  *   gear { glider: true, hook: true }, pup { name, stage, wins }, squad ['zombie'], binds, lit [shrine keys], missions {...}, boss { tier, defeated, health }, story 0 to 3
  *   quests, and anything else of the save by its own name under `save(data)`, which may change the whole of it
  */
@@ -78,6 +78,7 @@ export function saveOf(from = {}) {
   p.level = from.level ?? 12;
   p.coins = from.coins ?? 0;
   p.ember = from.ember ?? 0;
+  if (from.flasks !== undefined) p.flasks = from.flasks;
   const { weapon = 'Iron Sword', offhand = null, head = null, chest = null, boots = null, relic = null } = from;
   p.equipment = { weapon, offhand, head, chest, boots, relic };
   if (relic) p.relicTiers = { [relic]: from.relicTier ?? 1 };
@@ -323,16 +324,18 @@ export function makeTools(player, see) {
   async function sounds(act, s = 1) { await step(); const since = performance.now(); await step(); await act(); await seconds(s); return sounded.filter((x) => x.at > since).map((x) => x.take); }
   /** The pieces of music that play now, by their files: day, night, fight, boss, temple, pirate. */
   const music = () => [...tunes].filter((el) => !el.paused).map((el) => /\/music\/(\w+)/.exec(el.src)?.[1]).filter(Boolean);
-  /** The potion that is needed most, by its own press in play. */
-  async function drink() {
-    if (hands.kind === 'keys') hands.key('KeyZ'); else if (hands.kind === 'pad') hands.press('l2', 'up'); else await tap('[data-testid="potion"]', 'the potion on the screen');
-    await step(6);
+  /** The second button with the block in hand: it is taken in hand first (src/input/inHand.ts), but by a thumb, which has a button for it. */
+  async function lay() {
+    if (!S().building && hands.kind === 'keys') { hands.key('KeyC'); await step(2); }
+    if (!S().building && hands.kind === 'pad') hands.press('l2', 'l1'); else hands.use();
   }
+  /** A flask, or with none left a potion, by its own press in play; it takes a moment (src/game/flasks.ts). */
+  async function drink() { hands.drink(); await seconds(1.1); }
   /** A blow nobody lives through, whatever else is up. */
   async function fell() { set({ _spawnTime: 0, damageLockouts: {} }); S().damagePlayer(1e6, 'zombie'); await step(3); }
 
   return {
-    onDisk, full, fits, otherTab, turn, size, leaves, sounds, music, drink, fell,
+    onDisk, full, fits, otherTab, turn, size, leaves, sounds, music, lay, drink, fell,
     ok, is, between, say, faults, notes, soon, watch, during, spends, start, down, over, alone, wild, look, lookAt, yaw, ahead, view, put, lift, foe, up, chest, now, holds,
     cast, strike, dodge, jump, run, wake, press, talk, prompt, reads, heard, page, tap, mountUp, set, byId, openPanel, nearestShrine, landAt,
     seconds, step, hands, player, picture: player.picture,

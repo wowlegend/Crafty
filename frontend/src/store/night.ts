@@ -98,6 +98,8 @@ export const night = (set: SetState, get: GetState) => ({
   // Saved, and a save without it reads lit. The flame is 0 to 1 in quarters.
   hearthLit: true,
   hearthFlame: 1,
+  // How many nights in a row the fire lived through, in a world open to strangers, which count it together (open/leader.ts).
+  nightsHeld: 0,
   kindleHearth: null,
   relightHearth: null,
 

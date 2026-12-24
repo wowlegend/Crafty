@@ -13,7 +13,9 @@ export const company = { role: 'solo' as Role, friends: 0,
   /** What a server that leads this world for strangers hears of a press (net/shared.ts LED_ACTS); null where a player leads it, who hears all. */
   hears: null as ReadonlySet<string> | null,
   /** A guest who has never played: their own first night is still ahead of them (net/boot.tsx). */
-  firstGame: false };
+  firstGame: false,
+  /** A guest who was in this world a moment ago and is stood where they were: on their feet somewhere, or aboard the ship, wherever she lies by now. */
+  cameBack: null as 'ashore' | 'aboard' | null };
 
 /** Whether this browser decides what happens to the shared world. False only for a guest. */
 export const leadsWorld = () => company.role !== 'guest';

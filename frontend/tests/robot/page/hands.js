@@ -92,6 +92,7 @@ function mouse() {
     view: () => { keyEvent('keydown', 'KeyV'); keyEvent('keyup', 'KeyV'); },
     roar: (on) => hold('KeyR', on),
     hook: (on) => hold('KeyQ', on),
+    drink: () => { keyEvent('keydown', 'KeyZ'); keyEvent('keyup', 'KeyZ'); },
     talk: async () => { keyEvent('keydown', 'KeyG'); keyEvent('keyup', 'KeyG'); },
     key: (code) => { keyEvent('keydown', code); keyEvent('keyup', code); },
     /** Esc: the browser takes it to end a lock, and the page hears no key. */
@@ -181,6 +182,7 @@ function touch() {
     /** The full fire is a button of its own. */
     roar: (on) => { if (on && byId('touch-awaken')) tap(byId('touch-awaken'), 'touch-awaken'); },
     hook: (on) => button(HOLD, 'touch-hook', on),
+    drink: () => { if (byId('touch-drink')) tap(byId('touch-drink'), 'touch-drink'); },
     /** The prompt on the screen, which comes when there is something to press (ui/hud/ActPrompt.jsx looks five times a second). */
     async talk(step) { for (let i = 0; i < 20 && !byId('act-prompt'); i++) await step(1); tap(byId('act-prompt'), 'act-prompt'); },
     key: () => { throw new Error('a tablet has no keys'); },
@@ -210,7 +212,7 @@ function touch() {
 const PAD = { south: 0, east: 1, west: 2, north: 3, l1: 4, r1: 5, l2: 6, r2: 7, select: 8, start: 9, l3: 10, r3: 11, up: 12, down: 13, left: 14, right: 15 };
 const FACE = [PAD.south, PAD.west, PAD.north, PAD.east]; // with the left trigger: fire, frost, storm, void
 /** What a key does, by the button that does it. */
-const PAD_KEY = { Space: ['south'], ShiftLeft: ['east'], KeyG: ['west'], KeyX: ['west'], KeyQ: ['north'], KeyT: ['r2'], KeyE: ['l1'], KeyF: ['l2'], KeyR: ['l3', 'r3'], Tab: ['select'], Escape: ['start'], KeyV: ['up'], KeyO: ['down'], KeyY: ['left'], KeyN: ['right'] };
+const PAD_KEY = { Space: ['south'], ShiftLeft: ['east'], KeyG: ['west'], KeyX: ['west'], KeyQ: ['north'], KeyT: ['r2'], KeyE: ['l1'], KeyF: ['l2'], KeyR: ['l3', 'r3'], Tab: ['select'], Escape: ['start'], KeyV: ['up'], KeyO: ['down'], KeyY: ['left'], KeyN: ['right'], KeyZ: ['r3'], KeyU: ['l2', 'up'] };
 
 /**
  * A controller: the sticks and the buttons, and nothing else. The game asks for it once a frame (src/input/gamepad.ts), so a button is down for a
@@ -278,6 +280,7 @@ function pad() {
     primary: (on) => hold(PAD.r1, on),
     great: (on) => hold(PAD.r2, on),
     use: () => pulse([PAD.l1]),
+    drink: () => pulse([PAD.r3], 3),
     second: (on) => hold(PAD.l1, on),
     cast: () => pulse([PAD.l2]),
     async spell(n, on, step) { if (on) { hold(PAD.l2, true); await step(1); hold(FACE[n], true); } else { hold(FACE[n], false); await step(2); hold(PAD.l2, false); } },

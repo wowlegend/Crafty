@@ -2,21 +2,24 @@
 // it grows back. Between its blows it stamps, and a low wave runs out across the hall's floor for the player to jump.
 import type { Mob } from '../../ecs/entity.ts';
 import type { Flat } from '../../types/place.ts';
+import { madeFor, type Reads } from '../../night/might.ts';
+import type { Player } from '../../net/players.ts';
 import { strength } from '../rematch.ts';
-import { MOB_TYPES } from '../../game/mobTypes.ts';
 
 export const WARDEN = Object.freeze({
   wakeMs: 3200, // from the great bell to its rising, while the water leaves
   openMs: 8500, // how long it stays open once cracked
   firstStampMs: 5000, stampEveryMs: 7000, stampWarnMs: 1100,
-  waveMps: 8, waveReach: 15, waveDamage: 16,
+  waveMps: 8, waveReach: 15, twiceMs: 1700,
+  /** How many light blows of whoever is here it lasts; what its plainest blow costs them, and its wave, times that. */
+  blows: 190, share: 0.13, waveHurt: 1.1,
 });
 
 /** What the spawned brute wears. Its health grows with the player, so it is a fight at any level; called back for the
  *  `again`th time (missions/rematch.ts) it is stronger still. */
-export function wardenTag(level: number, now: number, again = 0): Partial<Mob> {
-  const health = Math.round((340 + 26 * Math.max(1, level)) * strength(again).health);
-  return { warden: true, again, damage: Math.round(MOB_TYPES.moss_brute.damage * strength(again).damage), crusted: true, crustBackAt: 0, stampAt: now + WARDEN.firstStampMs, warnAt: 0, waveAt: 0, health, maxHealth: health, npcName: 'Silt Warden', nameKey: 'rematch.bell' };
+export function wardenTag(s: Reads, here: readonly Player[], now: number, again = 0): Partial<Mob> {
+  const by = strength(again), { health, damage } = madeFor(s, here, { blows: WARDEN.blows * by.health, share: WARDEN.share * by.damage }, 'bell');
+  return { great: 'bell', warden: true, again, damage, crusted: true, crustBackAt: 0, stampAt: now + WARDEN.firstStampMs, warnAt: 0, waveAt: 0, health, maxHealth: health, npcName: 'Silt Warden', nameKey: 'rematch.bell' };
 }
 
 /** The Toll reached it: whether that cracked a crust it was wearing. */
@@ -41,5 +44,7 @@ export function wardenFrame(e: Mob, { now, targets }: { now: number; targets: re
   }
   if ((e.staggerUntil || 0) > now) { e.warnAt = 0; e.stampAt = now + 3000; return; }
   if (now - e.warnAt < WARDEN.stampWarnMs) return;
-  Object.assign(e, { warnAt: 0, stampAt: now + WARDEN.stampEveryMs, waveAt: now, waveX: e.position.x, waveZ: e.position.z });
+  // From its second half on (systems/secondAct.ts) one stamp is two, and the second comes as the player lands from the first.
+  const twice = !!e.missionAct2 && !e.missionAgain;
+  Object.assign(e, { warnAt: 0, stampAt: twice ? now + WARDEN.twiceMs - WARDEN.stampWarnMs : now + WARDEN.stampEveryMs, missionAgain: twice, waveAt: now, waveX: e.position.x, waveZ: e.position.z });
 }

@@ -139,7 +139,7 @@ const DAYS_LATER = {
   bossActive: true, bossHealth: 800, bossDefeated: false, bossTier: 1, bossKillNight: 2, dragonCalled: true, playerHealth: 55, mana: 31,
   pup: { name: 'Gale', stage: 2, wins: 14 }, travelGear: { glider: true, flown: true }, fishBook: { perch: { n: 3, best: 31 } }, ship: { x: 140, z: -310, yaw: 1.2 }, ringAt: [29, 55.05, 0], cavesShut: ['home1', '3,-2'], landKept: true,
   runeBook: { ...newBook(), open: ['fire', 'void'], owned: { 'steel-blow': 2 }, worn: { blow: 'steel-blow' }, owed: ['any'] },
-  cratesOut: 2, bloodTally: { night: 7, felled: 9, coins: 60, crates: 1 }, sevenHeld: 6,
+  cratesOut: 2, bloodTally: { night: 7, felled: 9, coins: 60, crates: 1 }, sevenHeld: 6, flasks: 1, fellTo: { dragon: 2 },
 };
 /** What the visit itself moved on, the world it stands in, and the two maxima a load works out again. */
 const PLAYED = ['_tombstone', 'worldBlocks', 'chests', 'inventory', 'questState', 'worldSeed', 'maxHealth', 'maxMana'];
@@ -293,6 +293,7 @@ describe.each(SAVES)('%s', (name, save) => {
     expect(ahead, 'nothing to dig on any side').toBeDefined();
     expect(dug()).toBe(was + 1);
     was = left();
+    S().setSelectedBlock(held); // a block is placed once it is in hand (input/inHand.ts)
     expect(p.press(ahead, 2)).toBe('place');
     expect(left()).toBe(was - 1);
     p.mobs.push({ id: 1, type: 'zombie', health: 40, maxHealth: 40, position: { x, y, z: z - 1.5 } });

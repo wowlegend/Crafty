@@ -14,7 +14,7 @@ export const SHARED_STATE = Object.freeze([
   'hearthLit', 'hearthFlame', 'siege', 'shrineHold', 'dawnRush', 'nightCount',
   'reachedShrines', 'litShrines', 'gameWon', 'missions', 'ship', 'helm',
   'bossActive', 'bossHealth', 'bossDefeated', 'bossTier', 'bossKillNight', 'dragonCalled', 'dragonDying',
-  'duel', 'giantFight', 'riftToCome',
+  'duel', 'giantFight', 'riftToCome', 'nightsHeld',
 ] as const satisfies readonly (keyof GameState)[]);
 
 export const SHARED_MOMENTS = Object.freeze(['siegeWave', 'siegeBroken', 'hearthLends', 'struck', 'chestLies', 'kindle', 'dragonSlain'] as const);

@@ -1,7 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { makeShrineHold, HOLD_NOTICE } from './shrineHoldRun.js';
-import { HOLD, shrineWaves } from './shrineHold.js';
-import { outOfReach } from './holdReach.ts';
+import { HOLD, keeperOf, shrineWaves } from './shrineHold.js';
 import { DEATH_DISSOLVE_MS } from '../game/deathFx.js';
 
 const SITE = { key: '2_-6', x: 40, z: -88 };
@@ -56,9 +55,13 @@ describe('the hold, run', () => {
   let r;
   beforeEach(() => { r = rig(); });
 
-  it('begins at the shrine, places wave 1 at once and wave 2 at 44%, aggroed on the crystal through the door as shrine', () => {
+  const fell = (which = () => true) => { for (const m of r.placed) if (which(m)) m.health = 0; };
+  /** Everyone placed falls, and the next wave comes. */
+  const next = (t) => { fell(); r.at(t); r.at(t + HOLD.breathMs); };
+
+  it('begins at the shrine, places wave 1 at once, aggroed on the crystal through the door as shrine, and each next one as the last falls', () => {
     expect(r.run.begin(SITE)).toEqual({ ok: true });
-    expect(r.state.shrineHold).toMatchObject({ key: SITE.key, startedAt: 0, durationMs: HOLD.durationMs, outsideSince: null });
+    expect(r.state.shrineHold).toMatchObject({ key: SITE.key, startedAt: 0, wave: 1, left: 3, outsideSince: null });
     expect(r.state.notes).toEqual([HOLD_NOTICE.begun]);
     const [w1, w2] = shrineWaves(0);
     expect(r.placed.map((m) => m.type)).toEqual([...w1]);
@@ -67,7 +70,7 @@ describe('the hold, run', () => {
     }
     r.at(19750);
     expect(r.placed).toHaveLength(w1.length);
-    r.at(19800);
+    next(20000);
     expect(r.placed.map((m) => m.type)).toEqual([...w1, ...w2]);
     expect(r.state.notes).toEqual([HOLD_NOTICE.begun, HOLD_NOTICE.wave]);
   });
@@ -77,7 +80,7 @@ describe('the hold, run', () => {
     let tree = null;
     r = rig({ refuse: (n, x, z) => { tree ??= [x, z]; return Math.hypot(x - tree[0], z - tree[1]) < 3; } });
     r.run.begin(SITE);
-    for (let t = 250; t <= 20000; t += 250) r.at(t);
+    for (let t = 250; t <= HOLD.longestMs + 1000; t += 250) r.at(t);
     expect(r.placed.map((m) => m.type)).toEqual([...w1, ...w2]);
     for (const m of r.placed) {
       const d = Math.hypot(m.position.x - SITE.x, m.position.z - SITE.z);
@@ -86,22 +89,30 @@ describe('the hold, run', () => {
     }
   });
 
-  it('held to the end: the shrine is lit, its mobs dissolve without a reward, and the hold is over', () => {
+  it('the last wave brings the keeper, named and great; when it falls the shrine is lit and the rest dissolve', () => {
     r.run.begin(SITE);
-    r.at(20000);
-    expect(r.at(45000)).toBe('lit');
+    next(5000); next(10000);
+    const keeper = r.placed.find((m) => m.great);
+    expect(keeper).toMatchObject({ great: 'shrine', type: keeperOf(SITE.key, 0).type, nameKey: keeperOf(SITE.key, 0).nameKey });
+    expect(r.state.notes.at(-1)).toBe(HOLD_NOTICE.keeper);
+    expect(keeper.maxHealth).toBeGreaterThan(5 * Math.max(...r.placed.filter((m) => !m.great).map((m) => m.maxHealth)));
+    expect(r.at(400000)).toBe(null);
+    const rest = r.placed.filter((m) => m.health > 0 && !m.great);
+    expect(rest.length).toBeGreaterThan(0);
+    keeper.health = 0;
+    expect(r.at(400250)).toBe('lit');
     expect(r.state.litShrines).toEqual([SITE.key]);
     expect(r.state.shrineHold).toBe(null);
-    expect(r.placed.map((m) => [m.health, m.dyingUntil])).toEqual(r.placed.map(() => [0, 5000 + DEATH_DISSOLVE_MS]));
+    expect(rest.map((m) => [m.health, m.dyingUntil])).toEqual(rest.map(() => [0, 5000 + DEATH_DISSOLVE_MS]));
     expect(r.state.notes.at(-1)).toBe(HOLD_NOTICE.lit);
   });
 
   it('leaving the ring past the grace fails it, unlit, and the mobs stay to fight', () => {
     r.run.begin(SITE);
-    r.set({ playerPosition: { x: SITE.x + 15, y: 60, z: SITE.z } });
+    r.set({ playerPosition: { x: SITE.x + HOLD.defendRadius + 1, y: 60, z: SITE.z } });
     r.at(1000);
     expect(r.state.shrineHold.outsideSince).toBe(1000);
-    expect(r.at(4000)).toBe('failed');
+    expect(r.at(1000 + HOLD.graceMs)).toBe('failed');
     expect(r.state.litShrines).toEqual([]);
     expect(r.state.shrineHold).toBe(null);
     expect(r.state.notes.at(-1)).toBe(HOLD_NOTICE.left);
@@ -116,16 +127,15 @@ describe('the hold, run', () => {
   });
 
   it('a member the door refuses waits, in order, and the wave line waits for its first mob', () => {
-    let open = 0;
+    let open = 3;
     r = rig({ refuse: (n) => n >= open });
-    open = 3;
     r.run.begin(SITE);
-    r.at(19800);
+    next(5000);
     expect(r.placed).toHaveLength(3);
     expect(r.run.waiting).toBe(shrineWaves(0)[1].length);
     expect(r.state.notes).not.toContain(HOLD_NOTICE.wave);
     open = 5;
-    r.at(20000);
+    r.at(8000); r.at(8250);
     expect(r.placed.map((m) => m.type)).toEqual([...shrineWaves(0)[0], ...shrineWaves(0)[1].slice(0, 2)]);
     expect(r.state.notes).toContain(HOLD_NOTICE.wave);
   });
@@ -156,45 +166,5 @@ describe('the hold, run', () => {
     expect(gone.every((m) => !m.isAggro && !m.mission)).toBe(true);
     const kept = r.mobs.filter((m) => m.id >= 1000 && m.health > 0 && !m.isAggro && !m.mission);
     expect(Math.max(...gone.map((m) => m.position.x))).toBeGreaterThan(Math.max(...kept.map((m) => m.position.x), 0));
-  });
-});
-
-describe('a holder nothing can get at', () => {
-  const LAND = 40, light = { x: 0, z: 0 };
-  /** Flat land with these cells built on it, and the shrine's own stones at (0, 0). */
-  const ground = (cells) => {
-    const built = (x, y, z) => cells.has(`${Math.floor(x)}_${Math.floor(y)}_${Math.floor(z)}`);
-    return { landAt: () => LAND, built, cast: (from, d, far) => { for (let t = 0; t < far; t += 0.05) { const x = from.x + d.x * t, z = from.z + d.z * t; if (built(x, from.y, z) || Math.hypot(x, z) < 1) return t; } return null; } };
-  };
-  /** A wall two high round the block `x0..x1`, `z0..z1`, less the cells in `gap`. */
-  const walls = (x0, x1, z0, z1, gap = []) => {
-    const out = new Set();
-    for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) if (x === x0 || x === x1 || z === z0 || z === z1) for (const y of [LAND, LAND + 1]) out.add(`${x}_${y}_${z}`);
-    for (const k of gap) for (const y of [LAND, LAND + 1]) out.delete(`${k[0]}_${y}_${k[1]}`);
-    return out;
-  };
-  const eye = (x, z, up = 0) => ({ x, y: LAND + up + 1.7, z });
-  const says = (cells, at) => outOfReach(at, light, HOLD.defendRadius, ground(cells));
-
-  it('is up on a tower, a kite or a line, in a hole, or walled in by their own blocks; a wall to fight behind is none of these', () => {
-    expect([says(new Set(), eye(4, 4)), says(new Set(), eye(4, 4, 1.4)), says(new Set(), eye(0.5, 1.5))]).toEqual([null, null, null]);
-    expect([says(new Set(), eye(4, 4, 9)), says(new Set(), eye(4, 4, -4))]).toEqual(['high', 'shut']);
-    expect([says(walls(3, 5, 3, 5), eye(4.5, 4.5)), says(walls(-6, 6, -6, 6), eye(3, 3))]).toEqual(['shut', 'shut']);
-    expect([says(walls(-6, 6, -6, 6, [[-1, 6], [0, 6], [1, 6]]), eye(0.5, 3)), says(walls(3, 3, -5, 5), eye(1.5, 0.5))]).toEqual([null, null]);
-  });
-
-  it('loses the hold after the same grace as one who leaves the ring, is told why, and keeps it by coming back', () => {
-    const at = { x: SITE.x + 3, z: SITE.z, alive: true, out: null }, r = rig({ holder: () => at });
-    r.run.begin(SITE);
-    at.out = 'high';
-    r.at(1000);
-    expect(r.state.shrineHold).toMatchObject({ outsideSince: 1000, away: 'high' });
-    at.out = null;
-    r.at(1000 + HOLD.graceMs - 1);
-    expect(r.state.shrineHold).toMatchObject({ outsideSince: null, away: null });
-    at.out = 'shut';
-    r.at(9000);
-    expect(r.at(9000 + HOLD.graceMs)).toBe('failed');
-    expect(r.state.notes.at(-1)).toBe(HOLD_NOTICE.lost);
   });
 });

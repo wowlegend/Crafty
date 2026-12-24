@@ -35,7 +35,7 @@ declare module 'crafty-game' {
     kept(): void;
     /** Who was reported by whom since it was last asked, by their keys. */
     reported(): { by: string; of: string }[];
-    remove(key: string, why?: 'removed' | 'spent'): void;
+    remove(key: string, why?: 'removed' | 'used'): void;
     /** All that they built is gone. */
     raze(key: string): void;
     stop(why: 'spent' | 'closed'): void;

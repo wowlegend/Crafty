@@ -72,13 +72,15 @@ const JUMPS_MS = 900;
 const VEILED_MS = 5000;
 /** Pings shown, whoever they are from, no closer together than this. */
 const PINGS_APART_MS = 400;
+/** Programs that point have a turn of their own, so that they never take a person's. */
+const mayShow = (f: Friend) => (f.agent ? mayAgain('ping.agent', 5 * PINGS_APART_MS) : mayAgain('ping', PINGS_APART_MS));
 /** What somebody wears changes no oftener: every page draws them anew for it. */
 const DRESS_MS = 500;
 /** How often a level over a head may rise, and by how much: a changed page could count with it, or say a word. */
 const GROWS_MS = 30_000, GROWS_BY = 3;
 /** What a body is changes no oftener than this, ms, whatever its packets say: it comes and goes on the screen with it. What came too soon is
  *  in the next packet still. */
-const TURNS_MS = { alive: 600, gliding: 500, away: 500 } as const;
+const TURNS_MS = { alive: 600, gliding: 500, away: 500 } as const, TURNS = ['alive', 'gliding', 'away'] as const;
 /** And what it does begins no oftener: a hand is raised with each, a beast's heart glows and a dragon breathes. */
 const DEEDS_MS = 330, HURTS_MS = 420;
 /** How much light each throws, m: a spell in the hand, a beast's heart, a dragon's fire. */
@@ -144,6 +146,8 @@ export interface Friend extends Player, Acting {
   grewAt: number;
   /** When each of TURNS_MS last changed. */
   turned: Partial<Record<keyof typeof TURNS_MS, number>>;
+  /** What came too soon after that, and is so once the time is up: a page in the background may say no more. */
+  due: Partial<Record<keyof typeof TURNS_MS, boolean>>;
   asked?: Heard<'look'> | null;
   /** What they ride, hang from or fish with, as they last told it. */
   ways: Ways;
@@ -166,7 +170,7 @@ export interface Friend extends Player, Acting {
 export type Said = Pick<Friend, 'name' | 'colour' | 'gone'> & { id?: PlayerId } & { agent?: boolean } & { emote?: { kind: string } | null; at?: Triple };
 
 /** How a friend went: home, by a line that would not mend, or because the relay's day is used up. */
-type Gone = 'left' | 'lost' | 'spent';
+type Gone = 'left' | 'page' | 'lost' | 'spent';
 interface Deps {
   /** This browser leads. A guest is given its id and the others by the host's welcome. */
   host: boolean;
@@ -178,8 +182,10 @@ interface Deps {
   /** Someone came, left or changed how they look. */
   changed: (friends: Friend[], hidden: ReadonlySet<PlayerId>) => void;
   said?: (what: 'join' | Gone | 'emote' | 'ping', by: Said) => void;
+  /** The host's: a friend's line broke or their page went, before they were seen here too, and they may be back in a moment. */
+  went?: (f: Friend) => void;
   /** The host said goodbye; 'back': for a moment, and may be at the door `code` again. */
-  ended?: (why: 'closed' | 'removed' | 'spent' | 'back', code?: unknown) => void;
+  ended?: (why: 'closed' | 'removed' | 'spent' | 'used' | 'back', code?: unknown) => void;
 }
 
 const isColour = (c: unknown): c is number => isInt(c) && c >= 0 && c < COLOURS.length;
@@ -194,7 +200,7 @@ function newFriend({ id, name, colour, a }: { id: PlayerId; name?: unknown; colo
     x: 0, y: 0, z: 0, yaw: 0, pitch: 0, alive: false, grounded: true, dodging: false, gliding: false, rod: 0, away: false,
     beast: null, hero: 0, weapon: null, level: 1, health: 1, spell: null, swingAt: 0, swingStep: 0, guard: 0, heavy: false, castAt: 0, hurtAt: 0, litAt: 0, whiteAt: 0, fireAt: 0, act: 0, acts: 0, actMs: 0,
     emote: null, deck: null, seen: false, ways: {},
-    track: [], slip: { x: 0, y: 0, z: 0 }, ahead: Infinity, behind: BEHIND_MS, swings: null, casts: null, hurts: null, emoteAt: -Infinity, pointAt: -Infinity, jumpedAt: [-Infinity, -Infinity], dressedAt: -Infinity, grewAt: -Infinity, turned: {},
+    track: [], slip: { x: 0, y: 0, z: 0 }, ahead: Infinity, behind: BEHIND_MS, swings: null, casts: null, hurts: null, emoteAt: -Infinity, pointAt: -Infinity, jumpedAt: [-Infinity, -Infinity], dressedAt: -Infinity, grewAt: -Infinity, turned: {}, due: {},
   };
 }
 
@@ -207,7 +213,7 @@ let lastId = 0;
 export type Play = ReturnType<typeof createPlay>;
 
 /** One session. */
-export function createPlay({ host, led, id = 0, card, changed, said = () => {}, ended = () => {} }: Deps) {
+export function createPlay({ host, led, id = 0, card, changed, said = () => {}, went = () => {}, ended = () => {} }: Deps) {
   const bodiless = host && !!led;
   const friends: Friend[] = [];
   const links = new Map<PlayerId, { link: Link; seq: number | null }>();
@@ -357,7 +363,9 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
   /* ---------- what the others do ---------- */
 
   function turnTo(f: Friend, k: keyof typeof TURNS_MS, on: boolean, now: number, first = false) {
-    if (on === f[k] || (!first && now - (f.turned[k] ?? -Infinity) < TURNS_MS[k])) return;
+    f.due[k] = undefined;
+    if (on === f[k]) return;
+    if (!first && now - (f.turned[k] ?? -Infinity) < TURNS_MS[k]) { f.due[k] = on; return; }
     f[k] = on;
     f.turned[k] = now;
   }
@@ -379,7 +387,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
     f.track.push({ at: time, x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch, deck: p.deck ?? null, act: p.act ?? 0, acts: p.acts ?? 0, actMs: p.actMs ?? 0 });
     if (f.track.length > 24) f.track.shift();
     const first = f.swings === null;
-    for (const k of ['alive', 'gliding', 'away'] as const) turnTo(f, k, !!(p.flags & P[k]), now, first);
+    for (const k of TURNS) turnTo(f, k, !!(p.flags & P[k]), now, first);
     f.grounded = !!(p.flags & P.grounded);
     f.dodging = !!(p.flags & P.dodging);
     f.health = p.health;
@@ -511,7 +519,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
     ping(from, { p }) {
       const f = friend(from);
       if (!f || !isPlace(p) || !mayPoint(f)) return;
-      if (mayAgain('ping', PINGS_APART_MS)) said('ping', { ...f, at: p });
+      if (mayShow(f)) said('ping', { ...f, at: p });
       for (const o of friends) if (o !== f && !veiled(o.id, from)) send(o.id, { t: 'ping', i: from, p });
     },
     about(from, { i, y }) {
@@ -528,14 +536,14 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
     // Somebody hidden before is here again. Said back, for the server to keep this player from them too.
     about(from, { i, y }) { if (!isInt(i) || y !== 'hide') return; if (!hides(i)) send(0, { t: 'about', i, y }); hidden.add(i); party.left(i); publish(); },
     join(from, { f }) { if (isCard(f) && f.id > 0 && !friend(f.id)) { friends.push(newFriend(f)); publish(); } },
-    left(from, { i, l }) { drop(i, l === true ? 'lost' : 'left'); },
+    left(from, { i, l, p }) { drop(i, l === true ? 'lost' : p === true ? 'page' : 'left'); },
     look(from, msg) { dress(friend(msg.i), msg); },
     again() { party.again(); },
     emote(from, { i, k }) { if (!hides(i)) emoted(i, k); },
-    ping(from, { i, p }) { const f = friend(i); if (f && !hides(i) && isPlace(p) && mayAgain('ping', PINGS_APART_MS)) said('ping', { ...f, at: p }); },
+    ping(from, { i, p }) { const f = friend(i); if (f && !hides(i) && isPlace(p) && mayShow(f)) said('ping', { ...f, at: p }); },
     // Known here only by name: the dragon's code may not have loaded, and it checks the name when it takes the move up.
     dragon(from, { m, a, w }) { if (isWord(m) && isPlace(a) && typeof w === 'number' && w >= 0 && w < 5000 && dragonFeed.moves.length < 8) dragonFeed.moves.push({ m, a, w, at: performance.now() }); },
-    bye(from, { r, c }) { ended(r === 'removed' || r === 'spent' || r === 'back' ? r : 'closed', c); },
+    bye(from, { r, c }) { ended(r === 'removed' || r === 'spent' || r === 'used' || r === 'back' ? r : 'closed', c); },
   };
 
   function hear(from: PlayerId, msg: { t: string }) {
@@ -589,8 +597,10 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
       attach(fid, link);
       link.onClose = () => {
         links.delete(fid);
-        drop(fid, link.spent ? 'spent' : f.gone ? 'left' : 'lost');
-        for (const o of friends) send(o.id, { t: 'left', i: fid, ...(!f.gone && { l: true }) });
+        const how = link.spent ? 'spent' : f.gone === 'page' ? 'page' : f.gone ? 'left' : 'lost';
+        if (f.gone !== true) went(f);
+        drop(fid, how);
+        for (const o of friends) send(o.id, { t: 'left', i: fid, ...(!f.gone && { l: true }), ...(how === 'page' && { p: true }) });
       };
       welcome({ id: fid, colour, players: [...(bodiless ? [] : [{ id: 0, ...card }]), ...friends.map(named)], state: world.now() });
       for (const o of friends) send(o.id, { t: 'join', f: named(f) });
@@ -629,7 +639,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
       tickedAt = now;
       mobs.flush();
       if (now - settledAt >= SETTLE_MS) { settledAt = now; mobs.settle(); look(); }
-      if (now - rolledAt >= ROLL_MS) { rolledAt = now; unveil(now); mobs.roll(); for (const f of friends) if (f.asked) dress(f, f.asked); }
+      if (now - rolledAt >= ROLL_MS) { rolledAt = now; unveil(now); mobs.roll(); for (const f of friends) { if (f.asked) dress(f, f.asked); for (const k of TURNS) if (f.due[k] !== undefined) turnTo(f, k, f.due[k], now); } }
       if (now - sentAt >= SEND_MS - 4) { sentAt = now; broadcast(now); }
     },
     /** The page went out of sight or came back. A hidden page runs no mobs, so they go to whoever is near. */

@@ -152,7 +152,7 @@ describe('the Lost Pup, start to finish', () => {
     p.act(() => { for (let i = 0; i < 300; i++) { look(new Vector3(0, h.camera.position.y, 0)); p.hold('moveF', true); p.step(); } });
     const edge = h.body.translation(), rode = Math.hypot(edge.x - set.x, edge.z - set.z);
     expect(rode, 'as far as the land goes').toBeGreaterThan(10);
-    expect(rode, 'and not home by falling through it').toBeLessThan(100); // five seconds at her gallop, with no tree in the way, are 91
+    expect(rode, 'and not home by falling through it').toBeLessThan(105); // five seconds at her gallop, with nothing in the way, are 100
     expect(edge.y, 'on the land').toBeGreaterThan(s.ground(edge.x, edge.z));
     placeBody(h.world, h.body, set);
   });

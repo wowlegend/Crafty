@@ -219,16 +219,28 @@ describe('what each one is after', () => {
   });
 
   it('nothing appears within 12 m of a player, and past the Hearth\'s ground they come round the player', () => {
-    for (const x of [0, 10, 25, 50, 150]) {
+    for (const x of [0, 10, 25, 50]) {
       const w = world({ players: [{ x, z: 0 }] }).run(FIRST_WAVE_S + 1);
       const foes = w.foes();
       expect(foes, `${x} m out`).toHaveLength(4);
       for (const e of foes) expect(apart(e.position, w.players[0]), `${x} m out`).toBeGreaterThanOrEqual(CLEAR_OF_PLAYER_M);
       const round = foes.filter((e) => apart(e.position, w.players[0]) <= standOff(e.type) + STAND_DEPTH_M + 1e-6);
       if (x > 14) expect(round.length, `${x} m out`).toBeGreaterThanOrEqual(2);
-      // Too far for the spawner to keep anything at the Hearth: the fire's own come for the player too.
-      expect(foes.every((e) => e.hunts), `${x} m out`).toBe(x > 60);
+      expect(foes.every((e) => e.hunts), `${x} m out`).toBe(false);
     }
+  });
+
+  it('with nobody home the fire\'s own go for it unseen: the flame sinks, the player hears of it, and they are there when somebody comes', () => {
+    const w = world({ players: [{ x: 150, z: 0 }] }).run(FIRST_WAVE_S + 1);
+    expect(w.foes()).toHaveLength(3);
+    expect(w.foes().every((e) => e.hunts && apart(e.position, w.players[0]) < 60)).toBe(true);
+    w.run(120);
+    expect(w.flames[0]).toBe(0.75);
+    expect(w.state.hearthFlame, 'one raider, unopposed, puts it out in two minutes').toBeGreaterThan(0);
+    const met = w.foes().length;
+    w.players[0].x = 10;
+    w.run(4);
+    expect(w.foes().slice(met).some((e) => !e.hunts)).toBe(true);
   });
 
   it('with friends apart, the groups take turns between them', () => {
@@ -281,15 +293,15 @@ describe('a light that is not the Hearth', () => {
 });
 
 describe('a night that can come for nobody', () => {
-  it('waits for whoever is out at sea or up in the Rift, and begins where it stood once they are back', () => {
+  it('sends nobody after whoever is out at sea or up in the Rift, goes for their fire, and meets them when they are back, a few at a time', () => {
     const at = { x: 150, z: 0 }, w = world({ players: [at], away: (p) => p.x > 100 });
     w.run(120);
-    expect([w.foes(), w.state.siege.wave], 'it came for them all the same').toEqual([[], 0]);
+    expect([w.foes(), w.state.siege.wave > 1, w.state.hearthFlame < 1], 'it came for them all the same').toEqual([[], true, true]);
     at.x = 0;
     w.run(1);
     expect(w.foes().length, 'all that had waited came at once').toBeLessThanOrEqual(PLACE_PER_TICK);
     w.run(4);
-    expect([w.state.siege.wave, w.foes().length > 0]).toEqual([1, true]);
+    expect(w.foes().length).toBeGreaterThan(0);
   });
 
   it('comes for the friends who are ashore, and for nobody\'s ship', () => {

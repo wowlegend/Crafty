@@ -45,7 +45,7 @@ describe('the ring of a hold at a shrine', () => {
     const index = await groundRound(site);
     useGameStore.setState({
       getMobFloor: index.floorAt, getMobGroundLevel: index.topAt,
-      shrineHold: { key: `${cx}_${cz}`, x: site.worldX, y: site.surfaceY + 0.15, z: site.worldZ, startedAt: 0, durationMs: 1, outsideSince: null },
+      shrineHold: { key: `${cx}_${cz}`, x: site.worldX, y: site.surfaceY + 0.15, z: site.worldZ, startedAt: 0, wave: 1, left: 2, outsideSince: null },
     });
     view = await mountR3F(<HoldRing />);
     const mesh = view.three().scene.getObjectByName('hold-ring');
@@ -65,7 +65,7 @@ describe('the ring of a hold at a shrine', () => {
   });
 
   it('it turns red while the player is outside, on the same ring', async () => {
-    useGameStore.setState({ shrineHold: { key: '2_-7', x: 40, y: 45, z: -104, startedAt: 0, durationMs: 1, outsideSince: null } });
+    useGameStore.setState({ shrineHold: { key: '2_-7', x: 40, y: 45, z: -104, startedAt: 0, wave: 1, left: 2, outsideSince: null } });
     view = await mountR3F(<HoldRing />);
     const mesh = view.three().scene.getObjectByName('hold-ring'), inside = mesh.geometry;
     expect(mesh.material.color.getHexString()).toBe('ffffff');

@@ -38,7 +38,7 @@ export interface Messages {
   /** Their world stands and they are in it. */
   here: object;
   join: { f: Named };
-  left: { i: PlayerId; /** Their line broke: they did not go home. */ l?: boolean };
+  left: { i: PlayerId; /** Their line broke: they did not go home. */ l?: boolean; /** Their page went, and may only be loading again. */ p?: boolean };
   /** Why; 'back': the host's page goes and may be here again in a moment, at the door `c` (net/leftOpen.ts); 'page': a friend's does. */
   bye: { r: string; c?: string };
 

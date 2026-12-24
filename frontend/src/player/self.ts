@@ -64,6 +64,8 @@ export function makeSelf(rapier: typeof Rapier, world: Rapier.World, camera: Per
     /** Until when wet feet haul up a steep bank (game/grounding.ts), and whether the controller is set to climb one. */
     haulUntil: 0,
     hauls: false,
+    /** How long something has held up their walk, seconds (stride.ts sweep). */
+    stopped: 0,
     wedge: new Wedge(),
     /** Whether they have walked for two seconds and come nowhere. */
     shut: new Wedge(2, 0.4),

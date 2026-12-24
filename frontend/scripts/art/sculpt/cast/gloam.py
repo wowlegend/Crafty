@@ -11,7 +11,7 @@ from sdf import Prim, Shell, V, cone, ell, noise, srgb
 DARK, DARKER, FRAY = '#2A2440', '#1B1830', '#5A4C8E'
 ASH, PALE, DIM = '#FBF3E2', '#FFFDF6', '#EFC25A'
 DEPTH = .30
-STRANDS = {'hairs': 52, 'wide': (0.011, 0.024), 'spread': 0.84, 'blunt': 0.35}
+STRANDS = {'hairs': 26, 'wide': (0.010, 0.024), 'spread': 0.90, 'blunt': 0.12}
 COAT_ROUGH = 0.86
 GOLD, HOT = '#FFB52E', '#FFF0B8'
 
@@ -69,7 +69,7 @@ def more(r, at, H, body, head, by):
     return out
 
 
-LOOK = look(back=DIM, side=ASH, belly=PALE, face=PALE, sock=PALE, eye='#FFC23D', mane='#F3CF74', coat=.80, bulk=.94, count=2500, slim=1.0, leg=1.0, worn=True, more=more)
+LOOK = look(back=DIM, side=ASH, belly=PALE, face=PALE, sock=PALE, eye='#FFC23D', mane='#F3CF74', coat=1.05, bulk=.94, count=3120, tint=1.05, fine=.84, slim=1.0, leg=1.0, worn=True, more=more)
 MATTER = {**_wolf.matter(LOOK), DARK: 'moss', DARKER: 'moss', '*': 'fur'}
 FINE = SHORT
 

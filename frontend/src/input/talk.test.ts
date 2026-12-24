@@ -7,7 +7,7 @@ import { HUB_NPCS, makeNpcEntity } from '../world/npcSpawn.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.ts';
 import { worldNow } from '../game/worldClock.ts';
-import { actNear, talk, talkToNearest } from './talk.ts';
+import { actNear, takeAhead, talk, talkToNearest } from './talk.ts';
 
 const S = () => useGameStore.getState();
 afterEach(() => { clearPlayerPoint(); ecs.clear(); useGameStore.setState(useGameStore.getInitialState(), true); });
@@ -58,10 +58,26 @@ it('a press that comes to nothing says why: the first fight comes first, a fire 
     useGameStore.setState({ coach: 'coach.pack' });
     expect(press()).toMatch(/line at the top/);
     ecs.clear();
-    expect(press()).toMatch(/Nobody near/);
+    expect(press()).toMatch(/Nobody to talk to/);
     stand(HEARTH_BRAZIER.x, HEARTH_BRAZIER.z + 1);
     useGameStore.setState({ coach: null, hearthLit: true, hearthFlame: 0, lastHurtAt: worldNow() });
     expect(actNear(S()), 'a thumb has no button to be told by').toEqual({ act: 'kindle' });
     expect(press()).toMatch(/light the Hearth/);
   } finally { now.mockRestore(); }
+});
+
+it('a chest in reach opens in a new player\'s first fight too, by the key and by the second button, and nobody stops to chat', () => {
+  setPlayerPoint({ x: 200, y: 50, z: 200 });
+  const camera = new PerspectiveCamera(); // it looks along -z
+  let opened = 0;
+  useGameStore.setState({
+    gameCamera: camera, coach: 'coach.pack', playerPosition: { x: 200, y: 50, z: 200 }, openNearbyChest: () => { opened += 1; return true; },
+    treasureChestsList: [{ id: 1, position: [200, 50, 197], opened: false, resolved: true }],
+  });
+  expect(actNear(S())).toEqual({ act: 'chest' });
+  expect(talkToNearest(S())).toBe('chest');
+  expect(takeAhead(S(), camera)).toBe(true);
+  expect(opened).toBe(2);
+  camera.rotation.y = Math.PI;
+  expect(takeAhead(S(), camera), 'a chest behind them').toBe(false);
 });

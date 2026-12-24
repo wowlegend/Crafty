@@ -2,9 +2,9 @@
 // By the exact name (data/items.ts): a match on a part of it once let a player eat their Diamond Sword. The Diamond itself is
 // for Mara (game/forge.ts), so no press turns it into XP.
 /** What using one gives: health, mana or XP. */
-export interface UseEffect { readonly heal?: number; readonly mana?: number; readonly xp?: number }
+export interface UseEffect { /** A share of all their health. */ readonly heal?: number; readonly mana?: number; readonly xp?: number }
 export const CONSUMABLE_EFFECTS = {
-  'Health Potion': { heal: 30 },
+  'Health Potion': { heal: 0.3 },
   'Mana Potion': { mana: 40 },
   'Golden Crown': { xp: 200 },  // intentionally dual: an equippable helmet OR cash-in for XP
   'Star Fragment': { xp: 100 },

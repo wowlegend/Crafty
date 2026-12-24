@@ -36,7 +36,7 @@ import { MENDING_AT } from '../../ui/touch/fightPad.ts';
 
 mergeStrings(COOP_STRINGS);
 
-const NEWS: Partial<Record<NewsKind, CoopLine>> = { join: 'coop.news.join', left: 'coop.news.left', lost: 'coop.news.lost', spent: 'coop.news.spent', missed: 'coop.news.missed', wentAway: 'coop.news.wentAway', noRoom: 'coop.news.noRoom', shut: 'coop.news.shut', version: 'coop.news.version' };
+const NEWS: Partial<Record<NewsKind, CoopLine>> = { join: 'coop.news.join', left: 'coop.news.left', page: 'coop.news.page', lost: 'coop.news.lost', spent: 'coop.news.spent', missed: 'coop.news.missed', wentAway: 'coop.news.wentAway', noRoom: 'coop.news.noRoom', shut: 'coop.news.shut', version: 'coop.news.version' };
 
 const isEmote = (k: string | null): k is EmoteKind => k !== null && Object.hasOwn(EMOTES, k);
 const EmoteIcon = ({ kind, size = 40 }: { kind: EmoteKind; size?: number }) => (

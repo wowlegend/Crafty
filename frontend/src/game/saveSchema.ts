@@ -362,7 +362,7 @@ export function splitTombstone(saveData: Stored, paidQuestIds: string[] = []): T
  */
 export const PERSISTED_KEYS = Object.freeze([
   '_tombstone', 'worldBlocks', 'chests', 'inventory', 'questState',
-  'level', 'currentXP', 'totalXP', 'equipment', 'relicTiers', 'crates', 'weaponTemper', 'cratesOut', 'bloodTally', 'sevenHeld', 'binds', 'runeBook', 'coins',
+  'level', 'currentXP', 'totalXP', 'equipment', 'relicTiers', 'crates', 'weaponTemper', 'cratesOut', 'bloodTally', 'sevenHeld', 'binds', 'runeBook', 'coins', 'flasks', 'fellTo',
   'nightCount', 'lastRewardedNight', 'ember', 'emberBuildDay', 'squad', 'fieldGuide', 'pup',
   'worldSeed', 'landKept', 'ringAt', 'cavesShut', 'selectedBlock', 'activeSpell', 'isDay', 'gameTime', 'gameWon', 'hearthLit', 'hearthFlame', 'siege', 'reachedShrines', 'rewardedShrines', 'firstChestOpened', 'litShrines',
   'questSpine', 'missions', 'travelGear', 'fishBook', 'ship',
@@ -463,6 +463,9 @@ export function buildSaveData(state: Persisted, { position, lying }: { position?
       coins: lying?.coins ? (state.coins ?? 0) + lying.coins : state.coins,
       // The experience that hung about in wisps: a load pays it, since it may bring a level (store/save.ts).
       lyingXP: lying?.xp || undefined,
+      // The flasks still full, and how often each great one has beaten them (game/flasks.ts).
+      flasks: state.flasks,
+      fellTo: state.fellTo,
       // Siege progression: nightCount drives siege intensity AND dawn-reward scaling;
       // lastRewardedNight is the once-per-night reward guard. Both must persist so the
       // "harder every night" loop + its reward guard survive a reload (the coins it

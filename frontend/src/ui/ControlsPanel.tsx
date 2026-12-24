@@ -38,7 +38,7 @@ export const ControlsPanel = ({ onClose, onBack }: { onClose: () => void; onBack
             <section key={group} data-controls-group={group}>
               <Heading>{t(KEY_GROUP_LABEL_KEYS[group])}</Heading>
               {rows.map((r) => (
-                <div key={r.key} data-controls-key={r.key} className="control"><span><Key>{r.key}</Key></span><span>{t(pad && r.padKey || r.labelKey)}</span></div>
+                <div key={r.key} data-controls-key={r.key} className="control"><span><Key>{r.key}</Key></span><span>{t(r.labelKey)}</span></div>
               ))}
             </section>
           ))}

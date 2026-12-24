@@ -21,6 +21,7 @@ import { sea, seaFaceAt } from '../world/seaFace.ts';
 import { seaHere } from '../sea/seaHere.js';
 import type { VoiceName } from '../audio/voiceNames.ts';
 import { act, leadsWorld, worldHears, type Actor } from '../net/role.ts';
+import { company } from '../net/company.ts';
 import { anyPlayerWithin, me, players } from '../net/players.ts';
 import { playerFight } from '../fight/playerFight.ts';
 import { eyeOf } from '../render/playerEye.ts';
@@ -107,7 +108,7 @@ function settle() {
   const fresh = world !== s.worldLoadedAt;
   known = s.ship;
   world = s.worldLoadedAt;
-  if (fresh) { woke = true; ashore = leadsWorld(); }
+  if (fresh) { woke = true; ashore = leadsWorld() || company.cameBack === 'ashore'; }
   // Whoever sails her says it better (follow), and a friend aboard is never put off her by a word of where she was.
   if (!fresh && (rider.steering || (!leadsWorld() && (rider.on || performance.now() - toldAt < 10000)))) return;
   const at = isBerth(s.ship) && waters.depth(s.ship.x, s.ship.z) > 0.8 ? s.ship : berth();
@@ -348,12 +349,16 @@ function dockOver(p: Vec) {
   const l = worldToSea(seaHere(), p.x, p.z);
   return plankAt(l.x, l.z);
 }
-/** A friend who comes into the world while she is at sea comes aboard: the last ground the host stood on was her deck. */
+/** A friend who comes into the world while she is at sea comes aboard: the last ground the host stood on was her deck. So does one who was aboard
+ *  when their page went, wherever she has sailed since; whoever else comes back to where they stood stays there, in a lake too. */
 let ashore = true;
 function joinHer(p: Vec, body: Body) {
-  if (waters.depth(p.x, p.z) < 0.5 || rider.on) { ashore = true; return; }
-  if (!players().some((q) => !q.self && isAboard(q))) return;
+  if (company.cameBack !== 'aboard') {
+    if (waters.depth(p.x, p.z) < 0.5 || rider.on) { ashore = true; return; }
+    if (!players().some((q) => !q.self && isAboard(q))) return;
+  }
   ashore = true;
+  company.cameBack = null;
   const at = room();
   come({ x: at.x, y: DECK.quarter, z: at.z }, body);
 }

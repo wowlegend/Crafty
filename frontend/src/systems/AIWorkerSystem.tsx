@@ -1,3 +1,6 @@
+import { stepActs } from './secondAct.ts';
+import { stepMenders } from './traitFight.ts';
+import { playerFight } from '../fight/playerFight.ts';
 import { useRef, useEffect } from 'react';
 import type { Mob } from '../ecs/entity.ts';
 import { useFrame, useThree } from '@react-three/fiber';
@@ -265,9 +268,11 @@ export const AIWorkerSystem = () => {
     const sense = playerSensePoint(camera, _sense);
     const everyone = players();
     const awake = everyone.length > 1 ? everyone.filter((p) => p.alive && !p.away) : everyone;
-    const prey = (awake.length ? awake : everyone).map((p) => withPace({ id: p.id, x: p.self ? sense.x : p.x, y: p.self ? sense.y : p.y, z: p.self ? sense.z : p.z, low: (p.health ?? 1) < LOW }, tickDelta));
+    const prey = (awake.length ? awake : everyone).map((p) => withPace({ id: p.id, x: p.self ? sense.x : p.x, y: p.self ? sense.y : p.y, z: p.self ? sense.z : p.z, low: (p.health ?? 1) < LOW, holds: p.self && playerFight.me.move?.clip === 'charge' && playerFight.me.ms > 160 }, tickDelta));
     if (mobsQuery.entities.some(hunts)) _ways.update(prey, now, getMobFloor, store.getGroundRev?.());
 
+    stepMenders();
+    stepActs();
     // Nobody has come in from the title yet: what hunts waits where it stands, or a hero saved among monsters wakes in the midst of them.
     const nobodyYet = store.atTitle && !inCompany(), floors = getMobFloor && withBuilt(getMobFloor, store.worldBlocks);
     const mobs = mobsQuery.entities.filter((e) => e && e.health > 0 && !e.isStatic && !e.remote && !e.missionSleeps && (e.passive || !nobodyYet)).map((e) => {

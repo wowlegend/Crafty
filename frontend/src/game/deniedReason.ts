@@ -5,11 +5,15 @@ export const DENIED = {
   'no-mana': 'deny.noMana',
   // The fire is not full yet (powers/moments.ts awaken).
   'no-ember': 'deny.noEmber',
+  // A drink (game/flasks.ts) with none left, and one nobody needs.
+  'no-flask': 'deny.noFlask',
+  'not-hurt': 'deny.notHurt',
   // An element, and the binding, before the level it comes at.
   'element-shut': 'deny.elementShut',
   'bind-shut': 'deny.bindShut',
-  // Bind, where no thread starts (player/snare.ts): too healthy, one that never binds, a full squad, nobody there.
+  // Bind, where no thread starts (player/snare.ts): too healthy, a calm one nobody has struck, one that never binds, a full squad, nobody there.
   'bind-strong': 'deny.bindStrong',
+  'bind-calm': 'deny.bindCalm',
   'bind-never': 'deny.bindNever',
   'bind-full': 'deny.bindFull',
   'bind-none': 'deny.bindNone',
@@ -42,9 +46,6 @@ export const DENIED = {
   'went-back': 'deny.wentBack',
   // V in a body, or with something in hand, that is seen one way only (fight/viewPick.ts).
   'view-shut': 'deny.viewShut',
-  // The potion's key (player/useUp.ts): nothing that a potion would mend, and none in the bag.
-  full: 'deny.alreadyFull',
-  'no-potion': 'deny.noPotion',
   // The talk verb (input/talk.ts) with no villager and no chest in reach.
   'no-talk': 'deny.noTalk',
   // Somebody is, in the first fight, which waits for no chat; and a Hearth that went out, with the fight still on.

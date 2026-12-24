@@ -15,7 +15,7 @@ import type { Point } from '../types/place.ts';
 import { nameText } from './names.ts';
 import { t } from '../i18n/i18n.ts';
 import { joinOpenWorld, joinWorld, failJoin, useCoop } from './session.ts';
-import { takeWait } from './leftOpen.ts';
+import { dropWait, readWait } from './leftOpen.ts';
 import { JoinScreen } from './ui/JoinScreen.tsx';
 
 /** This player's own latest world, or a new one's: `id` is null until its first save. */
@@ -62,11 +62,11 @@ export function saveHome(home: Home, slot: string | null) {
 export function joinFromInvite(root: { render(el: ReactElement): void }, code: string | null, go: { play(): void; home(): void }) {
   // This page was in that world a moment ago, whose host's page went or whose line broke: it knocks by itself, goes straight in,
   // and stands where it stood.
-  let again = code === null ? null : takeWait(code);
+  const back = code === null ? null : readWait(code);
+  let waits = !!back && !back.asked; // for a host who is loading the game again, once
   const enter = async () => {
-    const back = again;
-    again = null;
-    const found = await (code === null ? joinOpenWorld() : joinWorld(code, !!back && !back.asked));
+    const found = await (code === null ? joinOpenWorld() : joinWorld(code, waits));
+    waits = false;
     if (!found) return;
     const home = homeWorld();
     // The host's own save in this same browser (two tabs of one computer): play, and write nothing over it.
@@ -84,16 +84,18 @@ export function joinFromInvite(root: { render(el: ReactElement): void }, code: s
     const name = found.host ? nameText(found.host.name, store.getState().locale) : t('coop.world.title');
     store.setState({ continueWorld: { id: null, name, level: store.getState().level, savedAt: null } });
     setNetRole('guest');
+    company.cameBack = back?.at ? (back.at.aboard ? 'aboard' : 'ashore') : null;
     company.firstGame = home.data.game_state?.hearthLit === false && store.getState().level === 1;
     net.save = guestOfSelf ? () => true : saveHome(home, found.slot);
     net.home = () => home.id;
     // From here a plain load goes home, to the world this visit saves last.
     const session = sessionStore();
     if (session) takeBootNote(session);
+    dropWait();
     found.enter();
     go.play();
     if (back) store.getState().markGameStarted();
   };
-  root.render(<JoinScreen open={code === null} onJoin={enter} onHome={() => { useCoop.setState({ problem: null, open: false }); go.home(); }} />);
-  if (again) enter();
+  root.render(<JoinScreen open={code === null} onJoin={enter} onHome={() => { dropWait(); useCoop.setState({ problem: null, open: false }); go.home(); }} />);
+  if (back) enter();
 }

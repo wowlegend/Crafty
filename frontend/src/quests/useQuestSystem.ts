@@ -4,18 +4,16 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { dropLoot } from '../drops/mobLoot.ts';
 import { EVENTS, emit, on } from '../game/eventBus.ts';
 import { progressOf, withVerb, type QuestStats } from '../game/feats.ts';
-import { gearWorth, getItemSlot } from '../game/equipment.ts';
 import { killXP } from '../game/killReward.ts';
 import { subscribeMobKill } from '../game/mobKillBus.ts';
 import { reduceClaim } from '../game/questClaim.ts';
 import { questMatches, type QuestType } from '../game/questMatch.ts';
 import { questRewards } from '../game/questRewards.ts';
+import { worthPaying } from '../game/prize.ts';
 import { questTitleVar } from '../game/questText.ts';
 import { rewardParts } from '../game/rewardNotice.ts';
 import { isWorldFrozenNow } from '../game/worldClock.ts';
-import type { ItemName } from '../data/items.ts';
 import type { DamageSource } from '../GameMethods.ts';
-import { isTouchUIMode } from '../input/touchDevice.ts';
 import { leadsWorld } from '../net/role.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import type { Triple } from '../types/place.ts';
@@ -183,18 +181,13 @@ export const useQuestSystem = () => {
 
         // B4: grant the FULL reward bundle (xp + coins + optional item). Paid from the PURE reduction's
         // `claimed`, so batching can never swallow it.
-        const r = questRewards(next.claimed);
         const store = useGameStore.getState();
+        const paid = questRewards(next.claimed), r = { ...paid, item: worthPaying(paid.item, store) }; // never a worse piece than the one on their head
         if (r.xp > 0) store.grantXP(r.xp, 'Quest Reward');
         if (r.coins > 0 && store.addCoins) store.addCoins(r.coins);
         if (r.item && store.addToInventory) store.addToInventory(r.item.item, r.item.count);
         const parts = rewardParts(r.xp, r.coins, r.item ? [r.item] : []);
         if (parts.length) addNotification('notice.questReward', 'reward', { vars: { parts }, each: true });
-        // Gear better than what is on is a prize of its own, and says where it is worn.
-        const won = r.item && getItemSlot(r.item.item) ? r.item.item as ItemName : null, slot = getItemSlot(won);
-        if (won && slot && gearWorth(won) > gearWorth(store.equipment[slot], store.weaponTemper)) {
-            addNotification('notice.gearWon', 'reward', { vars: { item: won, how: isTouchUIMode() ? '' : { key: 'notice.keyHint', vars: { key: 'Tab' } } }, each: true });
-        }
     }, [addNotification, commitQuests]);
 
     // Quests claim themselves on completion (the HUD lane, DECISIONS 2026-10-29 item 96): there is no claim key or button

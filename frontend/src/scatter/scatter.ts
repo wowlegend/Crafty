@@ -37,6 +37,7 @@ const _c = new THREE.Color(), _r = new THREE.Vector3(), _u = new THREE.Vector3()
 const FIRE = [1.3, 0.36, 0.05], SPRAY = [0.8, 0.92, 0.97], SMOKE = [0.2, 0.18, 0.17], JADE: Tint = [0.12, 1.25, 0.6], PALE_JADE: Tint = [0.9, 1.7, 1.3], SOOT: [number, number, number] = [0, 0, 0];
 const _hot: [number, number, number] = [0, 0, 0], _cold: [number, number, number] = [0, 0, 0];
 
+const JADE_LIGHT: Tint = [0.2, 1.35, 0.85];
 export class Scatter {
   readonly group = new THREE.Group();
   readonly light = new Light(1500);
@@ -222,6 +223,10 @@ export class Scatter {
   tether(from: Point, to: Point, done: number) { Object.assign(this.held, { on: true, from, to, done }); }
   private readonly held = { on: false, from: { x: 0, y: 0, z: 0 } as Point, to: { x: 0, y: 0, z: 0 } as Point, done: 0 };
 
+  /** One that can be bound now lies or stands at `at`, `wide` metres round: a ring of the binding's light breathes on the ground about it. */
+  bindable(at: Point, wide: number) { Object.assign(this.ready, { on: true, wide }); Object.assign(this.ready.at, { x: at.x, y: at.y, z: at.z }); }
+  private readonly ready = { on: false, wide: 1, at: { x: 0, y: 0, z: 0 } as Point };
+
   /** A creature joins the player: light winds up round it. */
   joined(at: Point, colour: THREE.ColorRepresentation) {
     this.burst({ x: at.x, y: at.y + 0.5, z: at.z }, colour, 30, 'arcane');
@@ -247,7 +252,7 @@ export class Scatter {
     const { light, bits } = this;
     light.clear();
     this.time += dt;
-    if (this.live || this.scorched.length || this.held.on) {
+    if (this.live || this.scorched.length || this.held.on || this.ready.on) {
       camera.updateWorldMatrix(true, false);
       camera.matrixWorld.extractBasis(_r, _u, _f);
       _eye.setFromMatrixPosition(camera.matrixWorld);
@@ -261,6 +266,13 @@ export class Scatter {
       for (const b of s.blots) light.put(LUMP, b.x, b.y, b.z, _a.set(b.ax, b.ay, b.az), _b.set(b.bx, b.by, b.bz), SOOT, k, 1);
     }
     if (this.held.on) this.strands(glow);
+    if (this.ready.on) {
+      const { at, wide } = this.ready, beat = this.time * 1.1 % 1, k = 0.9 + 0.25 * Math.sin(this.time * 5);
+      light.put(RING, at.x, at.y + 0.08, at.z, _a.set(wide, 0, 0), _b.set(0, 0, wide), JADE_LIGHT, k, 0.6);
+      const out = wide * (1.5 - beat * 0.5);
+      light.put(RING, at.x, at.y + 0.08, at.z, _a.set(out, 0, 0), _b.set(0, 0, out), JADE_LIGHT, k * beat * (1 - beat) * 2.4, 0.4);
+      this.ready.on = false;
+    }
     for (let i = this.n - 1; i >= 0; i--) {
       const b = bits[i];
       b.age += dt;

@@ -10,6 +10,7 @@ import { EQUIPMENT_STATS, getWeaponBaseDamage } from '../game/equipment.ts';
 import { computeEffective } from '../game/progression.ts';
 import { STARTING_BLADE } from '../game/startingBag.ts';
 import { playerBlow } from '../combat/damage.js';
+import { eased } from '../game/greatOnes.ts';
 
 /** Times what a player has at level 1 with the sword they wake with: the blow they give, and the damage they stand up to. */
 export interface Might { hit: number; hold: number }
@@ -48,4 +49,24 @@ export function mightOf(s: GameState, here: readonly Partial<Pick<Player, 'self'
     hold = Math.min(hold, (own ? s.maxHealth : deriveMaxStats(p.level ?? 1, stats).maxHealth) * (1 + (stats.armor || 0) / 100));
   }
   return here.length ? { hit: Math.max(1, blows / here.length / FIRST_BLOW), hold: Math.max(1, hold / FIRST_HEALTH) } : NOVICE;
+}
+
+/** What of a store tells how strong its player is, and how often a great one has beaten them. */
+export type Reads = Partial<Pick<GameState, 'level' | 'equipment' | 'weaponTemper' | 'getEffectiveAttributes' | 'maxHealth' | 'fellTo'>>;
+/** How far a great one follows the people who wake it: a better sword still cuts it down sooner, and more health still stands longer. */
+const FOLLOWS = Object.freeze({ hit: 0.88, hold: 0.88, eachMore: 0.6 });
+/**
+ * A great one for whoever is here, met as it wakes: `blows` light blows of theirs long, and `share` of the health of the frailest is what
+ * its plainest blow costs them. `key` is what their falls to it are counted under: it is a little gentler to one it has beaten more than once.
+ */
+export function madeFor(s: Reads, here: readonly Player[], { blows, share }: { blows: number; share: number }, key: string) {
+  const { hit, hold } = s.getEffectiveAttributes && s.maxHealth ? mightOf(s as GameState, here.length ? here : [{ self: true }]) : NOVICE;
+  const more = 1 + FOLLOWS.eachMore * Math.max(0, here.length - 1), by = eased(s.fellTo?.[key]);
+  return { health: Math.round(blows * FIRST_BLOW * hit ** FOLLOWS.hit * more * by), damage: Math.max(1, Math.round(share * FIRST_HEALTH * hold ** FOLLOWS.hold * by)) };
+}
+
+/** What a common monster's health and damage are multiplied by for whoever is here: less than they have grown, so that growing is felt. */
+export function metBy(s: Reads, here: readonly Player[]) {
+  const { hit, hold } = s.getEffectiveAttributes && s.maxHealth ? mightOf(s as GameState, here.length ? here : [{ self: true }]) : NOVICE;
+  return { tough: hit ** 0.75, fierce: hold ** 0.65 };
 }

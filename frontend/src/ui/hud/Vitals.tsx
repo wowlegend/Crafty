@@ -12,10 +12,10 @@ import { onTap } from '../../input/touchTap.ts';
 import { useT } from '../../i18n/i18n.ts';
 import { EMBER_MAX } from '../../game/ember.ts';
 import { weaponMoves } from '../../game/weapons.ts';
-import { drink, potionFor } from '../../player/useUp.ts';
 import { padForKey, usePad, type PadButton } from '../../input/pad.ts';
 import { Icon, Key } from '../primitives/index.ts';
 import { Flame } from '../title/Flame.tsx';
+import { Flasks } from './Flasks.tsx';
 import { useHudMode } from '../hudLayout.ts';
 
 /** What each quick spell costs (powers/spells.ts COST). */
@@ -99,21 +99,6 @@ export const Elements = React.memo(function Elements({ keys }: { keys: boolean }
   );
 });
 
-/** A potion that would help now, with its key: hurt by a third, or with too little mana for a quick spell. It stands on the end of the health bar,
- *  which is empty by then, so it takes no room of its own on any screen. */
-export const PotionButton = React.memo(function PotionButton({ keys }: { keys: boolean }) {
-  const potion = useGameStore((s) => { const p = potionFor(s); return p && (p === 'Health Potion' ? s.playerHealth < s.maxHealth * 0.67 : s.mana < SPELL_COST.storm) ? p : null; });
-  const left = useGameStore((s) => (potion ? s.inventory.blocks[potion] : 0));
-  const t = useT(), pad = usePad() !== null;
-  if (!potion) return null;
-  return (
-    <button type="button" data-hud-interactive data-testid="potion" data-potion={potion} className={`potion ${potion === 'Mana Potion' ? 'potion-mana' : ''}`} title={t('controls.drink')} aria-label={t('controls.drink')} {...onTap(drink)}>
-      <Icon name="potion" size={22} />{(left ?? 0) > 1 && <i className="num">{left}</i>}
-      {keys && (pad ? <Key pad={padForKey('Z')?.at(-1) as PadButton} className="power-key" /> : <b className="power-key halo">Z</b>)}
-    </button>
-  );
-});
-
 /** Everfrost's gathered cold while it is held (arms/strike.js): a crystal that fills from its foot as the player fights, and
  *  shines once a held blow would freeze everything. */
 export const FrostCharge = React.memo(function FrostCharge() {
@@ -146,9 +131,8 @@ export const Vitals = () => {
       <div className="vitals-bars">
         <div data-testid="powers" className="powers empty:hidden"><FrostCharge /><Elements keys={keys} /><EarnedPowers /></div>
         {keys ? null : <Vital kind="mana" label={t('hud.mana')} value={mana} max={maxMana} />}
-        <Vital kind="health" label={t('hud.health')} value={playerHealth} max={maxHealth} />
+        <div className="vital-row"><Vital kind="health" label={t('hud.health')} value={playerHealth} max={maxHealth} /><Flasks keys={keys} /></div>
         {keys ? <Vital kind="mana" label={t('hud.mana')} value={mana} max={maxMana} /> : null}
-        <PotionButton keys={keys} />
       </div>
     </div>
   );

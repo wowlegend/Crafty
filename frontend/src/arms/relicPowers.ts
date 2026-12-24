@@ -9,7 +9,7 @@ import { useGameStore } from '../store/useGameStore.jsx';
 import { GameMethods } from '../GameMethods.ts';
 import { EVENTS, on } from '../game/eventBus.ts';
 import { isHostile } from '../combat/targeting.ts';
-import { isSpared } from '../game/allegiance.ts';
+import { isSpared } from '../game/spare.ts';
 import { playerBlow as blow } from '../combat/damage.js';
 import { freezeMob } from '../game/frost.ts';
 import { readSnareState } from '../game/snareChannel.ts';

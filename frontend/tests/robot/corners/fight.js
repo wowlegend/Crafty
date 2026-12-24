@@ -246,7 +246,7 @@ export const fight = [
       const blocks = S().worldBlocks.size;
       t.look(0, -0.8); await t.seconds(0.4);
       if (t.hands.kind === 'touch' && !t.byId('touch-use')) return;
-      t.hands.use(); await t.seconds(0.4);
+      await t.lay(); await t.seconds(0.4);
       t.is(S().worldBlocks.size, blocks, 'blocks in the world');
     },
   },
@@ -458,7 +458,7 @@ export const fight = [
         await t.jump();
         await t.soon(() => body().feet > y + 1.05, 0.6);
         if (t.hands.kind === 'touch' && !t.byId('touch-use')) { t.ok(false, 'no hand on the screen to lay it with'); return; }
-        t.hands.use(); await t.seconds(0.9);
+        await t.lay(); await t.seconds(0.9);
         if (S().worldBlocks.size > blocks) laid += 1;
       }
       t.ok(laid >= 3, `six jumps laid ${laid} blocks`);

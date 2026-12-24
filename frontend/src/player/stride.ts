@@ -7,6 +7,7 @@ import { playerFight } from '../fight/playerFight.ts';
 import { addKick, hurtKick, localToWorldKick } from '../game/cameraKick.ts';
 import { dodgeBurst, stanceWalk } from '../game/combatStance.ts';
 import { cancelHeavy, isHeavyHeld } from '../game/heavyAttack.ts';
+import { HAUL_OUT_S } from '../game/grounding.ts';
 import { isNewHit } from '../game/hurtFeel.ts';
 import { moveKinematic } from '../game/kinematicMove.ts';
 import { moveVector } from '../game/locomotion.ts';
@@ -22,9 +23,12 @@ import { movedTravel } from '../travel/travel.ts';
 import { landStands } from '../world/loadedChunks.ts';
 import { rollOn } from './dodge.ts';
 import { unindexed } from './probe.ts';
+import { slipRound } from './slip.ts';
 import { STOPPED, type Frame, type Self } from './self.ts';
 
 const NO_KEYS = Object.freeze({});
+/** How long a walker is stopped before they climb what stops them, seconds. */
+const BANK_S = 0.2;
 
 /** The kite and the hook (travel/travel.ts): while one is out its velocity replaces the walk's and gravity's. As the dragon the player
  *  flies (powers/form.ts), with both put by. */
@@ -143,6 +147,16 @@ export function sweep(p: Self, f: Frame) {
   const asked = { x: move.x + due.x - was.x - given.x, y: move.y + due.y - was.y - given.y, z: move.z + due.z - was.z - given.z };
   const shut = p.shut.held(was, f.bodyDt, !trip?.on && Math.hypot(move.x, move.z) > 1e-4);
   const moved = moveKinematic(body, p.controller, collider, move, p.others, unindexed(), p.rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, ride, !f.grounded || trip?.on ? 'aloft' : shut ? 'shut in' : 'afoot');
+  // Held up on their own feet by something narrow, they go round it.
+  const want = Math.hypot(asked.x, asked.z);
+  const walks = want > 1e-4 && f.live && !trip?.on && !p.dodge.isActive && !ride.on && Math.hypot(p.planar.x, p.planar.z) > 2;
+  if (!walks || moved.x * asked.x + moved.z * asked.z >= want * want * 0.4) p.stopped = 0;
+  else {
+    const way = slipRound(p, collider.shape, was, asked.x / want, asked.z / want, f.bodyDt), far = Math.hypot(move.x, move.z) * 0.8;
+    // A bank too steep to walk up is climbed by whoever keeps at it, as out of the water; a cliff is not.
+    if ((p.stopped += f.bodyDt) > BANK_S && f.grounded && !way) p.haulUntil = f.nowSec + HAUL_OUT_S;
+    if (way) moveKinematic(body, p.controller, collider, { x: way.x * far, y: 0, z: way.z * far }, p.others, unindexed(), p.rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, ride, f.grounded ? 'afoot' : 'aloft');
+  }
   if (trip?.on) movedTravel(p.travel, moved, asked, f.dt);
   else if (f.mounted && Math.hypot(asked.x, asked.z) > 1e-4) rodeInto(Math.min(1, Math.hypot(moved.x, moved.z) / Math.hypot(asked.x, asked.z)), f.bodyDt);
   // A ceiling ends the rise; without this the head stays against it until gravity has run the jump down.

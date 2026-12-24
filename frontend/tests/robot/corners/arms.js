@@ -392,17 +392,18 @@ export const arms = [
   },
   // ---- in the middle of a fight
   {
-    id: 'arms-potion-in-a-fight', proves: ['arms-potion-key'], from: { health: 40, bag: { 'Health Potion': 3 } },
-    does: 'one press drinks a potion in the middle of a fight: no page opens, a hasty second press wastes none, and the next blow lands',
-    async play(player, _s, t) {
+    id: 'arms-potion-in-a-fight', proves: ['arms-potion-key'], from: { health: 40, flasks: 1, bag: { 'Health Potion': 3 } },
+    does: 'one press drinks in the middle of a fight, the flask first and then a potion: no page opens, a hasty second press wastes none, and the next blow lands',
+    async play(_p, _s, t) {
       const e = post(t, {});
       t.lookAt(t.chest(e)); await t.strike(); await t.seconds(0.3);
-      const had = S().playerHealth;
-      for (let i = 0; i < 2; i++) {
-        if (t.hands.kind === 'pad') { t.hands.press('l2', 'up'); await t.step(2); } else if (t.hands.kind === 'keys') await t.press('KeyZ'); else await player.tap('potion');
+      for (const [flasks, potions] of [[0, 3], [0, 2]]) {
+        t.set({ playerHealth: 40 });
+        t.hands.drink(); await t.step(3); t.hands.drink();
+        t.ok(await t.soon(() => S().playerHealth >= 65, 1.4), `health went from 40 to ${S().playerHealth.toFixed(0)}`);
+        t.is([S().flasks, count('Health Potion')], [flasks, potions], 'flasks and potions left');
+        await t.seconds(0.4);
       }
-      t.ok(await t.soon(() => S().playerHealth >= had + 25, 0.6), `health went from ${had.toFixed(0)} to ${S().playerHealth.toFixed(0)}`);
-      t.is(count('Health Potion'), 2, 'potions left');
       t.is(t.openPanel(), [], 'pages open');
       const was = e.health;
       t.lookAt(t.chest(e)); await t.strike(); await t.seconds(0.5);

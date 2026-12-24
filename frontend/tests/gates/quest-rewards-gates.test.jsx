@@ -74,20 +74,6 @@ describe('B4 quest rewards — the full bundle actually LANDS (behavioral)', () 
     expect(addToInventory, 'the gear item must reach the inventory').toHaveBeenCalledWith('Iron Sword', 1);
   });
 
-  it('gear better than what is on is told as a prize to wear; gear that is not, only as pay', () => {
-    const told = (weapon) => {
-      useGameStore.setState({ equipment: { ...useGameStore.getState().equipment, weapon } });
-      const { result, unmount } = renderHook(() => useQuestSystem());
-      act(() => result.current.claimQuest('hunter'));
-      const keys = result.current.notifications.map((n) => n.key);
-      unmount();
-      return keys;
-    };
-    expect(told('Stone Sword')).toEqual(['notice.questReward', 'notice.gearWon']);
-    useGameStore.setState({ questState: { ...useGameStore.getState().questState, quests: [GEAR_QUEST], completedQuestIds: [] } });
-    expect(told('Stormcaller')).toEqual(['notice.questReward']);
-  });
-
   it('an unclaimable quest pays NOTHING (no double-pay on a repeat dispatch)', () => {
     const { result } = renderHook(() => useQuestSystem());
 

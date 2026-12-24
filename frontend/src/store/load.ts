@@ -13,6 +13,7 @@ import { liveBlocks, liveChests, liveEquipment, liveInventory, liveMissions, liv
 import { isDayAtUnit } from '../game/dayNight.ts';
 import { hydrateBossState } from '../game/bossPersistence.ts';
 import { liveSquad } from '../game/squadRoster.ts';
+import { liveFalls, liveFlasks } from '../game/flasks.ts';
 import { liveGuide } from '../game/fieldGuide.ts';
 import { emberFromSave, readBuildDay } from '../game/ember.ts';
 import { liveGear } from '../travel/gear.ts';
@@ -76,6 +77,9 @@ export function fromSave(save: ReturnType<typeof migrateSaveData>, owed: ReturnT
     inventory: liveInventory(player?.inventory || state.inventory),
     chests: save.chests ? new Map(liveChests(save.chests)) : state.chests,
     coins: prog?.coins ?? state.coins,
+    flasks: liveFlasks(prog?.flasks),
+    fellTo: liveFalls(prog?.fellTo),
+    drinkingUntil: 0,
     equipment,
     relicTiers: normalizeRelicTiers(prog ? prog.relicTiers : state.relicTiers),
     crates: liveCrates(prog ? prog.crates : state.crates),

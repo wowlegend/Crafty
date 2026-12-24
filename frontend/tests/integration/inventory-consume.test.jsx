@@ -5,7 +5,6 @@ import { Inventory } from '../../src/ui/panels/panelBundle.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { playerBlow } from '../../src/combat/damage.ts';
 import { QUICK_SHARE } from '../../src/powers/elements.ts';
-import { drink } from '../../src/player/useUp.ts';
 
 // Real consumable-Use wiring (the GamePanels handler at handleConsume): the audit flagged
 // "consumable Use -> heal/destroy never E2E'd". This renders the REAL
@@ -127,13 +126,6 @@ describe('a tap on a bag tile acts on what the item is', () => {
     const onClose = tap('stone');
     expect({ block: useGameStore.getState().selectedBlock, closed: onClose.mock.calls.length }).toEqual({ block: 'stone', closed: 1 });
   });
-});
-
-it('one press in a fight drinks the potion that is needed, and a second tap of it is no second potion', () => {
-  const blocks = () => useGameStore.getState().inventory.blocks;
-  useGameStore.setState({ isAlive: true, playerHealth: 40, maxHealth: 100, mana: 5, maxMana: 100, inventory: { blocks: { 'Health Potion': 2, 'Mana Potion': 1 }, tools: {}, magic: {} } });
-  drink(); drink();
-  expect([useGameStore.getState().playerHealth, blocks()['Health Potion'], blocks()['Mana Potion']]).toEqual([70, 1, 1]);
 });
 
 describe('the numbers in the bag', () => {

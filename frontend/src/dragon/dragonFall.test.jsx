@@ -40,7 +40,7 @@ function slay(over = {}) {
   const hook = renderHook(() => useBossSystem(BOSS_BASE_LEVEL));
   act(() => { vi.advanceTimersByTime(1600); });
   expect(S().bossActive, 'SETUP: the dragon never woke').toBe(true);
-  act(() => S().damageBoss(99999));
+  act(() => { useGameStore.setState({ bossHealth: 1 }); S().damageBoss(99999); }); // its last plate: no one blow goes through ten (game/greatOnes.ts)
   hook.rerender();
   expect(S().missionCard, 'its fall was told over its dying').toBeNull();
   act(() => { vi.advanceTimersByTime(DYING_MS + 100); });

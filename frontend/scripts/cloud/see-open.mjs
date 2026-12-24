@@ -34,6 +34,29 @@ try {
   page.on('pageerror', (e) => console.log(`page error: ${e.message}`));
   const shot = (name) => page.screenshot({ path: `${OUT}/${name}.png`, timeout: 60_000 });
   await page.goto(AT);
+  // The title has their door, on a phone held either way too.
+  const door = page.getByTestId('title-everyone');
+  await door.waitFor({ timeout: 90_000 });
+  for (const [name, width, height] of [['title-upright', 390, 844], ['title-sideways', 844, 390], ['title', 1280, 720]]) {
+    await page.setViewportSize({ width, height });
+    await sleep(700);
+    await shot(name);
+    const box = await door.boundingBox();
+    if (!box || box.y < 0 || box.y + box.height > height) throw new Error(`the door is not on the screen of ${width} by ${height}`);
+  }
+  // The same page inside another app's browser, where a link under a video opens: the way out of it.
+  const app = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148' });
+  if (!mac) { await app.addInitScript(takeSoftCard); await app.addInitScript(noPicture, 'the world alone'); }
+  await app.goto(AT);
+  const way = app.getByTestId('inside-app-go');
+  await way.waitFor({ timeout: 90_000 });
+  for (const [name, width, height] of [['inside-app-upright', 390, 844], ['inside-app-sideways', 844, 390]]) {
+    await app.setViewportSize({ width, height });
+    await sleep(700);
+    await app.screenshot({ path: `${OUT}/${name}.png`, timeout: 60_000 });
+    for (const it of [way, app.locator('.title-play')]) { const box = await it.boundingBox(); if (!box || box.y < 0 || box.y + box.height > height) throw new Error(`something of the title is off the screen inside an app, ${width} by ${height}`); }
+  }
+  await app.close();
   await page.getByTestId('title-friends').click({ timeout: 90_000 });
   await page.getByTestId('coop-world').waitFor({ timeout: 30_000 });
   await shot('0-way');

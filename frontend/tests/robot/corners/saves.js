@@ -254,7 +254,7 @@ export const saves = [
     async after(_p, _s, t, was) { t.ok(count(was.item) >= was.had + was.lies, `${was.had} of ${was.item} in the bag and ${was.lies} on the ground became ${count(was.item)} in the bag`); },
   },
   {
-    id: 'saves-flask-and-health', proves: ['saves-mix-tower-flask'], from: { health: 40, bag: { 'Health Potion': 1 } }, reload: true,
+    id: 'saves-flask-and-health', proves: ['saves-mix-tower-flask'], from: { health: 40, flasks: 0, bag: { 'Health Potion': 1 } }, reload: true,
     does: 'the last potion drunk and the page closed at once: the health is kept and the flask is gone',
     async play(_p, _s, t) {
       await t.seconds(0.4);
@@ -313,7 +313,7 @@ export const saves = [
       for (let i = 0; i < 12 && standing(near.x, near.z); i++) { t.lookAt({ x: near.x, y: body().feet + 1.1, z: near.z }); await t.strike(); await t.seconds(0.7); }
       if (!t.ok(!standing(near.x, near.z), 'twelve blows did not fell it')) return;
       const had = new Set(S().worldBlocks.keys());
-      t.look(t.yaw() + 0.9, -0.8); await t.seconds(0.3); t.hands.use(); await t.seconds(0.5);
+      t.look(t.yaw() + 0.9, -0.8); await t.seconds(0.3); await t.lay(); await t.seconds(0.5);
       const built = [...S().worldBlocks].filter(([k]) => !had.has(k));
       t.ok(built.length > 0, 'nothing was built beside it');
       return { x: near.x, z: near.z, built };

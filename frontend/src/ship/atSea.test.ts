@@ -13,6 +13,8 @@ import { SEA_LEVEL } from '../world/oceanProfile.ts';
 import { dockSolids, planks } from '../sea/dock.ts';
 import { seaHere } from '../sea/seaHere.js';
 import { seaToWorld } from '../sea/pirateSea.js';
+import { company } from '../net/company.ts';
+import { setFriends, type Player } from '../net/players.ts';
 
 const camera = new THREE.PerspectiveCamera();
 const at = { x: 0, y: 0, z: 0 };
@@ -193,4 +195,26 @@ it('who falls on her deck under way lies there while she sails on, and is off he
   useGameStore.setState({ isAlive: true });
   frame();
   expect(shipDoor.aboard()).toBe(false);
+});
+
+it('a friend who comes in while she is at sea comes aboard; one who is back where they swam stays there, and one who was aboard is on her again, wherever she lies', () => {
+  GameMethods.ship = shipDoor;
+  company.role = 'guest';
+  const sea = seaHere(), lies = { x: sea.x, z: sea.z, yaw: 0.4 };
+  /** They come in 60 m from her, `back` or for the first time, with somebody `sailing` her or nobody. */
+  const comesIn = (back: typeof company.cameBack, sailing: boolean) => {
+    shipDoor.leave();
+    company.cameBack = back;
+    setFriends([], 1);
+    useGameStore.setState({ isAlive: true, resumeSpawn: null, ship: lies, worldLoadedAt: Number(st().worldLoadedAt) + 1 });
+    Object.assign(at, { x: lies.x + 60, y: SEA_LEVEL, z: lies.z });
+    frame();
+    const deck = shipDoor.onShip({ x: 0, y: DECK.quarter + 0.9, z: 4 }, new THREE.Vector3());
+    setFriends(sailing ? [{ id: 0, x: deck.x, y: deck.y + 1.6, z: deck.z, alive: true } as Player] : [], 1);
+    for (let i = 0; i < 4; i++) frame();
+    return shipDoor.aboard();
+  };
+  try {
+    expect([comesIn(null, true), comesIn(null, false), comesIn('ashore', true), comesIn('aboard', false)]).toEqual([true, false, false, true]);
+  } finally { company.role = 'solo'; company.cameBack = null; setFriends([], 0); shipDoor.leave(); }
 });

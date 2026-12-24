@@ -18,7 +18,7 @@ async function lay(t, pitch = -0.75) {
   const had = new Map(S().worldBlocks);
   t.look(t.yaw(), pitch); await t.seconds(0.25);
   if (t.hands.kind === 'touch' && !t.byId('touch-use')) return null;
-  t.hands.use(); await t.seconds(0.35);
+  await t.lay(); await t.seconds(0.35);
   return news(had)[0] ?? null;
 }
 const middle = (key) => { const [x, y, z] = key.split('_').map(Number); return { x: x + 0.5, y: y + 0.5, z: z + 0.5 }; };
@@ -490,24 +490,6 @@ export const world = [
       t.is(S().hearthFlame, 1, 'the flame behind its wall');
       const came = await t.soon(() => { rest(); return two.some((e) => far(e.position, body()) < 6); }, 85);
       t.ok(came, `95 seconds later they stand ${two.map((e) => far(e.position, body()).toFixed(0)).join(' and ')} m from the hero: a wall ends the night`);
-    },
-  },
-  {
-    id: 'world-shrine-from-above', proves: ['world-mix-shrine-from-above'], limit: 120,
-    from: () => { const s = shrineOf(42), x = Math.floor(s.x), z = Math.floor(s.z) + 7; return { at: { x: x + 0.5, z: z + 0.5, yaw: 0 }, save: (d) => { for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) d.world_data.blocks.push([`${x + i}_${s.y + 15}_${z + j}`, BLOCK_ID.stone]); } }; },
-    does: 'a shrine is not held from a perch fifteen metres over its ring: the hold is lost, with a word, and the shrine stays dark',
-    async play(_p, _s, t) {
-      const { key, y } = shrineOf(42);
-      if (!t.ok(await offers(t, 'hold', 6), `beside the shrine the prompt is ${act(t) ?? 'empty'}`)) return;
-      await t.talk();
-      if (!t.ok(await t.soon(() => S().shrineHold, 4), 'Talk woke nothing')) return;
-      await t.put({ ...t.spot, y: y + 16 });
-      t.ok(body().feet > y + 14, `the hero stands ${(body().feet - y).toFixed(0)} m over the ring`);
-      const said = await t.heard(() => t.soon(() => !S().shrineHold, 7), 0.5);
-      t.is(S().shrineHold, null, 'the hold, seven seconds on the perch');
-      t.is(S().litShrines.includes(key), false, 'lit');
-      t.ok(said.length > 0, 'and nothing says why');
-      return { said };
     },
   },
   {

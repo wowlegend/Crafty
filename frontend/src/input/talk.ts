@@ -1,6 +1,6 @@
 // talk.js — the talk verb: G on a keyboard, the prompt itself on touch (ui/hud/ActPrompt.jsx). One routine for both, so a
 // tablet reaches every villager a keyboard does.
-import { Vector3 } from 'three';
+import type { Camera } from 'three';
 import { mobsQuery } from '../ecs/world.ts';
 import type { Mob } from '../ecs/entity.ts';
 import type { GameState, ShrineKey } from '../store/gameState.ts';
@@ -23,7 +23,9 @@ import { goalOf } from '../game/road.ts';
 import { roadLine } from '../world/roadLine.ts';
 import { inSession, leadsWorld, worldHears } from '../net/role.ts';
 import type { Flat } from '../types/place.ts';
-import { chestInReach } from '../game/chestBoard.ts';
+import { chestInReach, nearestChest } from '../game/chestBoard.ts';
+import { setActive } from './inputState.ts';
+import { isTouchDevice } from './touchDevice.ts';
 import { chunkOf } from '../world/chunkLayout.ts';
 
 /** How near a villager must stand, in metres on the ground plane, to be talked to. */
@@ -113,14 +115,18 @@ function nearestVillager(x: number, z: number): Mob | null {
   return nearest;
 }
 
-const _way = new Vector3();
+/** Where a camera looks, on the ground plane and a metre long, read off its matrix: this file comes with the title, which waits for no three. */
+function looks(camera: Camera): Flat {
+  camera.updateWorldMatrix(true, false);
+  const m = camera.matrixWorld.elements, flat = Math.hypot(m[8], m[10]) || 1;
+  return { x: -m[8] / flat, z: -m[10] / flat };
+}
 /** Whom the player means: of the villagers in reach the one nearest the middle of their view, for two who stand and talk are both an arm's length away; one behind the
  *  player by how far off they are. */
 export function villagerMeant(store: GameState): Mob | null {
   const p = playerPoint(store.gameCamera?.position), camera = store.gameCamera;
-  if (!p || !camera?.getWorldDirection) return p ? nearestVillager(p.x, p.z) : null;
-  camera.getWorldDirection(_way);
-  const flat = Math.hypot(_way.x, _way.z) || 1, vx = _way.x / flat, vz = _way.z / flat, eye = camera.position; // seen from behind, the view is the camera's and not the body's
+  if (!p || !camera?.updateWorldMatrix) return p ? nearestVillager(p.x, p.z) : null;
+  const { x: vx, z: vz } = looks(camera), eye = camera.position; // seen from behind, the view is the camera's and not the body's
   let meant: Mob | null = null, best = Infinity;
   for (const e of mobsQuery.entities) {
     if (e.type !== 'villager' || !(e.health > 0)) continue;
@@ -148,7 +154,7 @@ export function talkToNearest(store: GameState): Told | null {
   if (GameMethods.ship?.steering() && GameMethods.ship.use()) return 'ship';
   if (GameMethods.mission?.use()) return 'mission';
   if (shipFirst(store) && GameMethods.ship?.use()) return 'ship';
-  if (store.coach) return null; // a new player's first fight: nobody stops to chat
+  if (store.coach) return store.openNearbyChest?.() ? 'chest' : null; // a new player's first fight: nobody stops to chat
   const villager = villagerMeant(store);
   if (!villager) {
     if (store.openNearbyChest?.()) return 'chest';
@@ -205,11 +211,11 @@ export function actNear(store: GameState): Offer | null {
   if (line) return { act: line.slice('act.'.length), line };
   if (store.callStone) return { act: 'stone', line: 'rematch.ask', vars: { boss: store.callStone.name, n: store.callStone.tier } };
   if (store.shipState && shipFirst(store)) return { act: 'ship', line: `ship.word.${store.shipState}` };
-  if (store.coach) return null;
+  if (store.coach) return chestInReach(store.treasureChestsList, store.playerPosition) ? { act: 'chest' } : null;
   const v = villagerMeant(store);
   if (v) return { act: 'talk', role: v.role, who: v.npcName };
   if (chestInReach(store.treasureChestsList, store.playerPosition)) return { act: 'chest' };
-  if (unlitShrineNear(p.x, p.z, store.litShrines)) return { act: 'hold' };
+  if (!store.shrineHold && unlitShrineNear(p.x, p.z, store.litShrines)) return { act: 'hold' };
   if (store.fishPrompt) return { act: 'fish' };
   return atDoused(store) ? { act: 'kindle' } : null; // mid-fight, where a press says why not yet (talk below)
 }
@@ -227,4 +233,27 @@ export function talk(store: GameState): Told | null {
   const p = playerPoint(store.gameCamera?.position);
   notifyDenied(atDoused(store) ? 'fire-later' : store.coach && p && nearestVillager(p.x, p.z) ? 'talk-later' : 'no-talk');
   return null;
+}
+
+/** A mission's things that the button takes too. Not a mirror: the spell it throws turns whichever mirror is aimed at. */
+const HANDS = new Set(['hoard', 'glass', 'captain', 'hand']);
+/** What is ahead has to be this near the middle of the view, as the cosine of an angle on the ground plane; what is underfoot is ahead anyway. */
+const AHEAD = 0.72, UNDERFOOT_M = 1.4;
+/**
+ * The second button on what the talk key would open or greet, where the player looks at it: a chest, a neighbour, a mission's own chest. A
+ * press meant for a chest once put blocks of grass on it, eight in a row, and the chest never said why (playtest, 24 Dec 2026). True when it was that.
+ */
+export function takeAhead(store: GameState, camera: Camera): boolean {
+  const near = actNear(store), p = playerPoint(null);
+  if (!near || !p || (store.coach && near.act !== 'chest')) return false;
+  let at: Flat | null = null;
+  if (near.act === 'chest') { const c = nearestChest(store.treasureChestsList, p); at = c && { x: c.position[0], z: c.position[2] }; }
+  else if (near.act === 'talk') at = villagerMeant(store)?.position ?? null;
+  else if (!HANDS.has(near.act)) return false; // a fire, a shrine's fight, a way to travel: those are asked for by their own key
+  if (at) {
+    const way = looks(camera), dx = at.x - p.x, dz = at.z - p.z, far = Math.hypot(dx, dz);
+    if (far > UNDERFOOT_M && (dx * way.x + dz * way.z) / far < AHEAD) return false;
+  }
+  if (talkOpenedPanel(talk(store)) && isTouchDevice()) setActive(false);
+  return true;
 }

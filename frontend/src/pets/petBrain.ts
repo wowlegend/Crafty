@@ -8,7 +8,7 @@ import type { GameState } from '../store/gameState.ts';
 import type { Line } from '../i18n/i18n.ts';
 import { mobsQuery } from '../ecs/world.ts';
 import type { Mob } from '../ecs/entity.ts';
-import { isSpared } from '../game/allegiance.ts';
+import { isSpared } from '../game/spare.ts';
 import { readSnareState } from '../game/snareChannel.ts';
 import { bossTargets, ON_THE_GROUND } from '../game/bossCombat.js';
 import { groundForMover } from '../game/mobFloor.ts';

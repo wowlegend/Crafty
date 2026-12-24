@@ -14,12 +14,13 @@ import { installPrimaryMouse } from '../input/compatMouse.ts';
 import { routeExpressVerb } from '../input/expressVerbs.ts';
 import { padPlay, rumble } from '../input/gamepad.ts';
 import { onGlass } from '../input/hands.ts';
+import { buildKeyDown, buildKeyUp, holdBlock } from '../input/inHand.ts';
 import { blockingSurfaceUp, isInputLive } from '../input/inputLive.ts';
 import { clearHeldIntents, getInput, setActive, setIntent, type Intent } from '../input/inputState.ts';
 import { onAway } from '../input/letGo.ts';
 import { releasePointerLock } from '../input/pointerLock.ts';
 import { installPrimaryInput } from '../input/primaryInput.ts';
-import { actNear } from '../input/talk.ts';
+import { actNear, takeAhead } from '../input/talk.ts';
 import { routeMouseVerb, routeUse } from '../input/verbRouter.ts';
 import { titleViewOn } from '../render/titleView.ts';
 import type { GameState } from '../store/gameState.ts';
@@ -27,7 +28,7 @@ import { useGameStore } from '../store/useGameStore.tsx';
 import { notifyDenied } from '../store/denyToast.ts';
 import type { Self } from './self.ts';
 import { swing } from './swing.ts';
-import { drink } from './useUp.ts';
+import { drink } from './drink.ts';
 
 const live = () => isInputLive(useGameStore.getState(), getInput().active);
 
@@ -53,7 +54,7 @@ export function installKeys(p: Self): () => void {
     // so any keydown with Cmd or Ctrl down, the modifier's own included, lets go of C: a C pressed with one is copy.
     // Every key that does something with one is the browser's: Cmd+R spent a full fire in the blink before the page went.
     if (e.metaKey || e.ctrlKey) { setIntent('forcePlace', false); return; }
-    if (code === 'KeyC') setIntent('forcePlace', true);
+    if (code === 'KeyC') { setIntent('forcePlace', true); if (first && live()) buildKeyDown(); }
 
     if (first && live()) {
       // Only the press itself rolls, since Windows repeats a held Shift, and only in play, or a Shift pressed in a panel rolls as it closes.
@@ -87,6 +88,7 @@ export function installKeys(p: Self): () => void {
     if (code === 'KeyT') primary.releasePrimary('key', e.timeStamp);
     if (code === 'KeyE') playerFight.guard(false);
     if (code === 'Space') { setIntent('kite', false); setIntent('jump', false); }
+    if (code === 'KeyC') buildKeyUp();
     if (HELD[code]) setIntent(HELD[code], false);
   };
 
@@ -99,6 +101,8 @@ export function installKeys(p: Self): () => void {
 
     // The aim and the build ray's hit, by the same function the crosshair's state is.
     const { ctx, hit } = aimContext({ camera: p.camera, body, store, methods: GameMethods, now: performance.now(), forcePlace: getInput().forcePlace, fighting: (floor) => playerFight.foes.fights(floor) });
+    // A chest, a neighbour or a mission's own thing before the hero is what the hand means, whatever is in it.
+    if ((button === 2 || by === 'use') && !ctx.forcePlace && !(ctx.aimedMobDist < Infinity) && !playerFight.foes.fights(false) && takeAhead(store, p.camera)) return 'interact';
     let verb = by === 'use' ? routeUse(ctx) : routeMouseVerb(button, ctx);
     // Neither a giant nor a dragon digs, and nobody builds or opens a chest with paws or wings: there the second button throws the element in hand.
     const giant = !!GameMethods.powers?.body();
@@ -111,7 +115,7 @@ export function installKeys(p: Self): () => void {
     if (verb === 'attack') swing(p);
     else if (verb === 'cast') { castHeld = button === 2; GameMethods.powers?.press(); }
     else if (verb === 'mine') GameMethods.terrainVerbs?.mine(hit);
-    else if (verb === 'place') GameMethods.terrainVerbs?.place(hit);
+    else if (verb === 'place') { GameMethods.terrainVerbs?.place(hit); holdBlock(); }
     else if (verb === 'interact') GameMethods.terrainVerbs?.open(hit);
     if (verb === 'mine' || verb === 'place') { fightLook.workUntil = performance.now() + 3000; playerFight.act(verb === 'mine' ? 'dig' : 'place', verb === 'mine' ? 420 : 0); }
     return verb;

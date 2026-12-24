@@ -68,7 +68,7 @@ export interface SquadGround {
   beside?: ((ally: Ally) => Point | null) | null;
   /** Whether a blow of the ally's gets to the foe. */
   reaches?: ((ally: Ally, foe: Target) => boolean) | null;
-  /** Whether they keep their hands off it: it could still be bound (game/allegiance.ts isSpared). */
+  /** Whether they keep their hands off it: it could still be bound (game/spare.ts isSpared). */
   spares?: ((foe: Target) => boolean) | null;
   /** The time this tick covers, seconds. */
   tickSec?: number;

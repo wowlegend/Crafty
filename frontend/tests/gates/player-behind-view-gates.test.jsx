@@ -139,16 +139,19 @@ describe('bodies', () => {
   });
 });
 
-it('beside a foe the right button is the guard, though it is aimed at the ground; with C it builds there, and with nobody about', () => {
+it('beside a foe the right button is the guard, though it is aimed at the ground; with C it builds there, and with nobody about and a block in hand', () => {
   GameMethods.castBuildRay = () => ({ toi: 3, normal: { x: 0, y: 1, z: 0 }, targetCoords: '0_50_-3' });
   GameMethods.terrainVerbs = { place: () => {} };
   const press = () => { const did = useGameStore.getState().performVerb(2, 'mouse'), up = playerFight.guardHeld; playerFight.guard(false); return [did, up]; };
+  expect(press()).toEqual(['cast', false]);
+  useGameStore.setState({ building: performance.now() });
   expect(press()).toEqual(['place', false]);
   husk(0.7, -1.9);
   run(0.1);
   expect(press()).toEqual(['guard', true]);
   setIntent('forcePlace', true);
   expect(press()).toEqual(['place', false]);
+  useGameStore.setState({ building: 0 });
   delete GameMethods.castBuildRay; delete GameMethods.terrainVerbs;
 });
 

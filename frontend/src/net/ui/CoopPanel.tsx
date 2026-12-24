@@ -96,7 +96,7 @@ export function CoopPanel({ onClose }: { onClose: () => void }) {
   const solo = role === 'solo';
   const host = friends.find((f) => f.id === 0);
   return (
-    <Counter testId="coop-panel" icon="heart" label={t('coop.title')} title={t('coop.title')} who={t(open ? 'coop.world.about' : 'coop.about')} onClose={onClose} className="friends">
+    <Counter testId="coop-panel" icon="heart" label={t('coop.title')} title={t(open ? 'coop.world.title' : 'coop.title')} who={t(open ? 'coop.world.about' : 'coop.about')} onClose={onClose} className="friends">
       <div className="friends-main">
         {solo && status !== 'ended' && (
           <>

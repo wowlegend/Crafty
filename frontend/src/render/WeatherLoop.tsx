@@ -10,10 +10,9 @@ import { getClimateSeed, surfaceBlockAt } from '../world/climate.ts';
 import { realDelta } from '../game/worldClock.ts';
 import { skyWeather } from './skyWeather.ts';
 import { advanceWeather, holdWeather } from './weatherFront.ts';
-import { breathe } from './countryAir.ts';
+import { breathe, countryAt, type Country } from './countryAir.ts';
 import { SkyLife } from './SkyLife.tsx';
 import type { WeatherKind } from '../game/weather.ts';
-import type { BiomeName } from '../world/biomeTable.ts';
 
 // THE WEATHER, once a frame: the plan for the hour (game/weather.js) over the country the player stands in, into
 // render/skyWeather.js, which everything that shows it reads; the storm's darkening of the light (weatherMoodBoost), its
@@ -26,7 +25,7 @@ const ROUND = [70, 150].flatMap((r, i) => Array.from({ length: 8 }, (_, k) => { 
 const LEAP_M = 60;
 
 export default function WeatherLoop() {
-  const country = useMemo(() => ({ cold: 0, dry: 0, due: 0, known: false, round: [] as BiomeName[], ground: 0, valley: 0, turn: 0, x: 0, z: 0 }), []);
+  const country = useMemo(() => ({ cold: 0, dry: 0, due: 0, known: false, round: [] as Country[], ground: 0, valley: 0, turn: 0, x: 0, z: 0 }), []);
   const bed = useRef<(NonNullable<ReturnType<typeof createStormBed>> & { level?: number; kept?: number }) | null>(null);
   const told = useRef<'fair' | 'rain' | 'snow' | 'dust' | 'clear'>('fair');
   const heard = useRef(0); // the boost the store last heard from here: a value pinned there by a test stands until it changes
@@ -51,7 +50,7 @@ export default function WeatherLoop() {
       country.ground = here.groundY;
       if (country.turn++ % 2 === 0) {
         const about = ROUND.map(([x, z]) => surfaceBlockAt(pos.x + x, pos.z + z));
-        country.round = [...Array<BiomeName>(6).fill(here.biome), ...about.map((p) => p.biome)];
+        country.round = [...Array<Country>(6).fill(countryAt(here)), ...about.map(countryAt)];
         country.valley = about.map((p) => p.groundY).sort((a, b) => a - b)[2]!; // not the very lowest, which may be a pit
       }
       country.cold = falls === 'snow' ? 1 : 0;

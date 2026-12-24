@@ -17,7 +17,7 @@ import { openLink, openToAll, rememberWorld } from './openLink.ts';
 import { buildsIn, openWho } from './openSelf.ts';
 import { relayLink } from './relay.ts';
 import { keepBeforeVisit, keptBeforeVisit } from './beforeVisit.ts';
-import { answerForDoor, dropDoor, heldElsewhere, keepDoor, keepWait, takeDoor } from './leftOpen.ts';
+import { answerForDoor, dropDoor, dropWait, heldElsewhere, keepDoor, keepWait, takeDoor, type Left } from './leftOpen.ts';
 import { worldPart, readWorldPart } from './guestSave.ts';
 import type { WorldPart } from './guestSave.ts';
 import { SHARED_STATE } from './shared.ts';
@@ -57,9 +57,9 @@ const WHO_KEY = 'crafty.friendWho';
 const sleep = (ms: number) => new Promise<void>((done) => { setTimeout(done, ms); });
 const whyOf = (err: unknown) => (err instanceof SignalError ? err.kind : null);
 
-/** This browser at a friend's door, so that a host can turn it away for good (rooms.js knock): that host is told it. In the open worlds it
- *  goes by another, which only their server is told (openSelf.ts): with it anybody would be this player there, and could take down what they built. */
-function readWho(): string {
+/** This browser's own mark, which it tells nobody. In the open worlds it goes by another, which only their server is told (openSelf.ts): with it
+ *  anybody would be this player there, and could take down what they built. */
+function ownMark(): string {
   try {
     const kept = localStorage.getItem(WHO_KEY);
     if (kept && kept.length === 16 && /^[\w-]+$/.test(kept)) return kept;
@@ -69,10 +69,19 @@ function readWho(): string {
   return who;
 }
 
+/** This browser at the door `code`, so that a host can turn it away for good (rooms.js knock), and let it in again unasked: that host is told it. At
+ *  another door it is another, or whoever had a friend in once could walk in as them wherever they are. */
+async function readWho(code: string): Promise<string> {
+  const mark = ownMark();
+  if (!crypto.subtle) return mark; // a page that did not come over https: somebody's own machine
+  const by = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${mark} ${code}`)));
+  return btoa(String.fromCharCode(...by.subarray(0, 12))).replaceAll('+', '-').replaceAll('/', '_');
+}
+
 /** Why the last thing failed or ended; 'link': the two networks would not connect; 'relay': and today's relay is used up;
  *  'noanswer': nobody came to the door; 'back': the host's page went, and may be here again in a moment. */
 export type Problem = 'offline' | 'relay' | 'busy' | 'gone' | 'refused' | 'noanswer' | 'link' | 'version' | 'full' | 'lost' | 'closed' | 'removed' | 'spent' | 'used' | 'left' | 'back';
-export type NewsKind = 'join' | 'left' | 'lost' | 'spent' | 'emote' | 'ping' | 'knock' | 'missed' | 'wentAway' | 'noRoom' | 'shut' | 'version' | 'self';
+export type NewsKind = 'join' | 'left' | 'page' | 'lost' | 'spent' | 'emote' | 'ping' | 'knock' | 'missed' | 'wentAway' | 'noRoom' | 'shut' | 'version' | 'self';
 
 /** What the screens show. */
 export interface Coop {
@@ -167,9 +176,11 @@ function keepGoing(p: Play) {
     p.tick();
   };
   const seen = () => {
-    const hidden = document.visibilityState === 'hidden';
+    const hidden = document.visibilityState === 'hidden', { role, status, code, open } = get();
     p.away(hidden);
     if (hidden === !!stop) return;
+    // A phone drops a page that is out of sight without a word to it: what it would have left is left now.
+    if (role === 'guest' && status === 'playing' && code && !open) { if (hidden) keepWait(code, true, stoodAt()); else dropWait(); }
     stop?.();
     beatAt = performance.now();
     stop = hidden ? heartbeat(beat) : null;
@@ -208,11 +219,8 @@ function holdOpen(r: Room) {
   ourGame(); // now, not while a friend is let in and the world runs
   play = createPlay({
     host: true, card: get().card, changed,
-    said(what, f) {
-      const who = (what === 'left' || what === 'lost' || what === 'spent') && f.gone !== true && f.id !== undefined ? inside.get(f.id) : null;
-      if (who) expected.set(who, Date.now() + EXPECTS_MS); // nobody is asked twice about a friend whose phone was in another app
-      say(what, f);
-    },
+    said: say,
+    went(f) { const who = inside.get(f.id); if (who) expected.set(who, Date.now() + EXPECTS_MS); }, // nobody is asked twice about a friend whose phone was in another app
   });
   set({ role: 'host', status: 'open', problem: null, code: r.code, link: inviteLink(r.code) });
   keepGoing(play);
@@ -476,7 +484,8 @@ export async function joinWorld(asked: string, waits = false): Promise<Visit | n
   const code = normalizeCode(asked);
   if (!code) return fail('gone');
   set({ status: 'asking', problem: null, waits, code });
-  const { name, colour } = get().card, who = readWho();
+  const { name, colour } = get().card, who = await readWho(code);
+  if (!still()) return null;
   let made: Awaited<ReturnType<typeof offerLink>> | null = null;
   let ticket: Ticket | null = null;
   const leave = leaveTheDoor = () => { if (ticket) leaveDoor(ticket); ticket = null; };
@@ -587,7 +596,7 @@ function welcomeAmong(name: string, elsewhere: boolean) {
   setTimeout(() => say('notice.tip.loop', 'info'), 4000);
   setTimeout(() => say('notice.tip.dodge', 'info'), 12_000);
 }
-/** Into the open world again by itself once it answers, not all at the same moment; once in five minutes, or a world that keeps putting them out would never let go. */
+/** To the door of the open worlds again by itself once they answer, not all at the same moment; once in five minutes, or a world that keeps putting them out would never let go. */
 async function backToOpen() {
   const KEY = 'crafty.cameBack';
   try { if (Date.now() - Number(sessionStorage.getItem(KEY)) < 300_000) return; sessionStorage.setItem(KEY, String(Date.now())); } catch { return; }
@@ -655,12 +664,16 @@ export function arrive() {
 
 /** Where this player stands in the friend's world, to come back to: a line that broke, or a host's page that loaded again, takes nobody out of
  *  the hall they are in. The dead come in beside the host. */
-const stoodAt = () => { const s = useGameStore.getState(); return s.isAlive === false ? null : savePosition(s); };
+function stoodAt(): Left | null {
+  const s = useGameStore.getState(), { x, y, z, stood: firm } = savePosition(s);
+  return s.isAlive === false ? null : GameMethods.ship?.bears({ x, y, z }) ? { x, y, z, aboard: true } : { x, y, z, ...(firm && { stood: firm }) };
+}
 
 // The visit is over but the page still stands in the host's world, so the player is told, and goes home by a load.
 function end(why: Problem, moved?: unknown, tell: string = why) {
   if (!play || get().role !== 'guest') return;
   window.removeEventListener('pagehide', pageWent);
+  if (tell !== 'page') dropWait(); // what a page out of sight had left for its next
   play.stop(tell);
   play = null;
   const s = useGameStore.getState();

@@ -430,7 +430,7 @@ export const foes = [
   },
   {
     id: 'foes-night-at-sea', proves: ['foes-mix-siege-sea', 'world-mix-night-at-sea'], from: () => onDeck(42, { out: 150, time: 'night', night: 3 }), limit: 150,
-    does: 'a night out at sea holds its breath: nobody is put on the sea bed under the ship, and its monsters come once the hero is ashore',
+    does: 'a night out at sea sends nobody after the ship: nobody is put on the sea bed under the ship, and its monsters come once the hero is ashore',
     async play(_p, _s, t) {
       if (!t.ok(await t.soon(() => eyes().ship.aboard(), 12), 'the hero is not aboard her')) return;
       besiege(t, 0); await t.step(40);
@@ -461,44 +461,41 @@ export const foes = [
     },
   },
   {
-    id: 'foes-hold-at-night', proves: ['foes-mix-hold-at-night', 'foes-mix-hold-lit-marchers'], from: () => byShrine({ time: 'night', night: 2 }), limit: 180,
-    does: 'a shrine held in the middle of a night, with the night\'s own monsters in the ring as well, lights at the end, and its own waves go',
-    async play(_p, _s, t) {
+    id: 'foes-hold-at-night', proves: ['foes-mix-hold-at-night', 'foes-mix-hold-lit-marchers'], from: () => byShrine({ time: 'night', night: 2 }), limit: 240,
+    does: 'a shrine fought for in the middle of a night, with the night\'s own monsters in the ring as well, lights when its keeper falls, and its own go',
+    async play(player, _s, t) {
       const at = { x: t.spot.x, z: t.spot.z - 7.5 };
       besiege(t, 1); await t.step(30);
       const key = await wakeShrine(t);
       if (!key) return;
-      let both = 0, i = 0;
-      const lit = () => S().litShrines.includes(key);
-      const until = t.now() + 52_000;
+      let both = 0;
+      const lit = () => S().litShrines.includes(key), until = t.now() + 170_000;
       while (t.now() < until && !lit() && S().shrineHold) {
         whole(t);
-        const near = hostile().sort((a, b) => far(a.position, body()) - far(b.position, body()))[0];
         both = Math.max(both, Math.min(hostile().filter((m) => m.holdKey).length, besiegers().length));
-        if (far(body(), at) > 8) { t.lookAt({ ...at, y: body().y }); await t.run({ f: 1 }, 0.35); } else if (near && far(near.position, body()) < 3 && i % 2) { t.lookAt(t.chest(near)); await t.strike(); await t.seconds(0.2); } else await t.seconds(0.3);
-        i += 1;
+        if (far(body(), at) > 9) { t.lookAt({ ...at, y: body().y }); await t.run({ f: 1 }, 0.35); } else await player.fight({ m: 14, limit: 1.5, home: at, leash: 9, done: () => lit() || !S().shrineHold });
       }
       t.ok(both > 0, 'the shrine\'s own and the night\'s were never there together: this says nothing');
-      if (!t.ok(lit(), S().shrineHold ? 'after 52 seconds in its ring the shrine is dark' : 'the hold was lost with the hero alive and in the ring')) return;
+      const left = hostile().find((m) => m.great);
+      if (!t.ok(lit(), S().shrineHold ? `the shrine is dark after 170 seconds, at wave ${S().shrineHold.wave}, ${left ? `its keeper at ${Math.round(left.health)} of ${left.maxHealth}` : 'no keeper'}` : 'the fight for it was lost with the hero alive and in the ring')) return;
       await stands(t, 3);
-      t.is(hostile().filter((m) => m.holdKey).length, 0, 'of the shrine\'s own waves still there three seconds after its light');
+      t.is(hostile().filter((m) => m.holdKey).length, 0, 'of the shrine\'s own still there three seconds after its light');
       return { both };
     },
   },
   {
-    id: 'foes-falls-as-it-lights', proves: ['foes-hold-fell', 'world-shrine-hold-fall'], from: () => byShrine(), limit: 180,
-    does: 'a hero who falls in the last second of a hold has not lit the shrine; it can be held anew',
+    id: 'foes-falls-to-the-keeper', proves: ['foes-hold-fell', 'world-shrine-hold-fall'], from: () => byShrine(), limit: 180,
+    does: 'a hero who falls with the shrine\'s keeper before them has not lit it; it waits for them, and they are told',
     async play(player, _s, t) {
       const key = await wakeShrine(t);
       if (!key) return;
-      const began = S().shrineHold.startedAt, ends = began + S().shrineHold.durationMs;
-      while (S().shrineHold && t.now() < ends - 900) { whole(t); for (const m of hostile()) eyes().mobs.world.remove(m); await t.step(3); }
-      if (!t.ok(S().shrineHold, 'the hold was over before its time')) return;
+      for (const end = t.now() + 90_000; S().shrineHold && !hostile().some((m) => m.great) && t.now() < end;) { whole(t); for (const m of hostile()) if (!m.great) eyes().mobs.world.remove(m); await t.step(3); }
+      if (!t.ok(hostile().some((m) => m.great), S().shrineHold ? `no keeper came, at wave ${S().shrineHold.wave}` : 'it was over before its keeper came')) return;
       S().damagePlayer(99999, 'corner'); await t.step(2);
       t.is(S().isAlive, false, 'alive after a deadly blow');
       await t.seconds(2);
       t.is(S().litShrines.includes(key), false, 'lit by whoever fell before its end');
-      t.is(S().shrineHold, null, 'the hold');
+      t.is(S().shrineHold, null, 'the fight for it');
       // Nothing is said over the fallen: what came meanwhile waits till they are up (src/ui/useNotices.ts).
       const said = await t.heard(() => player.rise(), 6);
       t.ok(said.some((w) => /shrine|神龛/i.test(w)), `back on their feet nothing says that the light was lost: ${said.join(' | ') || 'no word'}`);

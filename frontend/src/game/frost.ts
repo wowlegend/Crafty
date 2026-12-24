@@ -35,6 +35,7 @@ export function chillMighty(e: Mob, now: number): boolean {
  *  holds a mighty one: a cataclysm, a relic or a stamp that did it again and again would leave no fight. */
 export function freezeMob(e: Mob, now: number, ms: number, deep = false): boolean {
   if (!isHostile(e) || e.crusted) return false;
+  if (e.great) { e.spellSlowMult = 0.45; e.spellSlowUntil = now + ms; return false; }
   if (!deep && isMighty(e)) return chillMighty(e, now);
   e.frozenUntil = Math.max(e.frozenUntil || 0, now + ms);
   e.staggerUntil = Math.max(e.staggerUntil || 0, e.frozenUntil);

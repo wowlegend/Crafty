@@ -26,6 +26,7 @@ export const ObjectiveLine = React.memo(({ quests }: { quests: readonly Quest[] 
   const lead = told ? leadQuest(quests) : null;
   // A run of the Ember Rift says its own (missions/rift/hud.tsx).
   const Rift = useGameStore((s) => (s.riftPowers ? s.missionViews?.Rift : null));
+  const held = useGameStore((s) => s.nightsHeld);
   const coach = useGameStore((s) => s.coach);
   usePad(); // keyName's answer changes with it
   if (Rift) return <Rift />;
@@ -34,7 +35,7 @@ export const ObjectiveLine = React.memo(({ quests }: { quests: readonly Quest[] 
   if (idle && (story.told || !told)) return null;
   return (
     <div data-testid="objective-line" className="objective halo">
-      {idle ? <span>{t('road.led')}</span> : Step ? <Step /> : road ? <RoadLine line={road} /> : lead && <><span>{questDescription(t, locale, lead)}</span><small className="num">{lead.progress}/{lead.target}</small></>}
+      {idle ? <span>{held > 1 ? t('road.led.held', { n: held }) : t('road.led')}</span> : Step ? <Step /> : road ? <RoadLine line={road} /> : lead && <><span>{questDescription(t, locale, lead)}</span><small className="num">{lead.progress}/{lead.target}</small></>}
     </div>
   );
 });

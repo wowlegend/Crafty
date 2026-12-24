@@ -34,8 +34,8 @@ export const padPlay: {
 /** Pressed on its own, held as long as the button is. */
 const KEY: Readonly<Record<number, string>> = { [B.south]: 'Space', [B.east]: 'ShiftLeft', [B.north]: 'KeyQ', [B.select]: 'Tab', [B.up]: 'KeyV', [B.down]: 'KeyO', [B.left]: 'KeyY', [B.right]: 'KeyN' };
 const WAYS: Readonly<Record<number, Way>> = { [B.up]: 'up', [B.down]: 'down', [B.left]: 'left', [B.right]: 'right' };
-/** With the left trigger down the four buttons are the four elements, as they lie on the powers' own rose; up is a potion and down the treasure map. */
-const SECOND: Readonly<Record<number, string>> = { [B.south]: 'Digit1', [B.west]: 'Digit2', [B.north]: 'Digit3', [B.east]: 'Digit4', [B.up]: 'KeyZ', [B.down]: 'KeyM' };
+/** With the left trigger down the four buttons are the four elements, as they lie on the powers' own rose; down is the treasure map. */
+const SECOND: Readonly<Record<number, string>> = { [B.south]: 'Digit1', [B.west]: 'Digit2', [B.north]: 'Digit3', [B.east]: 'Digit4', [B.down]: 'KeyM' };
 const TAP_MS = 230;
 /** The left trigger, let go this soon with no element chosen, throws the last one again: a trigger pulled calmly takes half a second. Held longer it was for a choice. */
 const PULL_MS = 600;
@@ -162,6 +162,7 @@ export class PadReader {
     if (i === B.start) { releasePointerLock(); setActive(false); return; }
     // With the trigger down the D-pad turns through what is in hand.
     if (now[B.l2] && (i === B.left || i === B.right)) { this.cast = true; window.dispatchEvent(new WheelEvent('wheel', { deltaY: i === B.right ? 100 : -100 })); return; }
+    if (now[B.l2] && i === B.up) { this.cast = true; this.hold(i, 'KeyU'); return; } // what was just won goes on (ui/hud/Prize.tsx)
     if (KEY[i]) this.hold(i, i === B.up && padPlay.asked?.() ? 'KeyP' : KEY[i]);
   }
 
@@ -169,6 +170,7 @@ export class PadReader {
     const held = at - this.since[i];
     if (i === B.l2 && held < PULL_MS && !this.cast) tap('KeyF'); // the last element again
     if (i === B.west && held < TAP_MS && !this.bound && !this.ends.has(i)) tap('KeyG');
+    if (i === B.r3 && held < TAP_MS && !this.down[B.l3]) tap('KeyZ'); // a drink; with the other stick it is the Heart
   }
 
   private menu(now: readonly boolean[], fresh: (i: number) => boolean, stick: { x: number; y: number }, at: number) {

@@ -390,11 +390,11 @@ export const screens = [
 
   // ---- what is heard
   {
-    id: 'sound-potion-drunk', proves: ['sound-eat'], from: { health: 40, bag: { 'Health Potion': 2 } },
+    id: 'sound-potion-drunk', proves: ['sound-eat'], from: { health: 40, flasks: 0, bag: { 'Health Potion': 2 } },
     does: 'a potion is heard as it is drunk',
     async play(_p, _s, t) {
       const round = new Set(await t.sounds(async () => {}, 2)), left = count('Health Potion');
-      const heard = await t.sounds(() => t.drink(), 0.5);
+      const heard = await t.sounds(() => t.drink(), 0.2);
       t.is(count('Health Potion'), left - 1, 'potions left');
       t.ok(heard.some((take) => !round.has(take)), `${heard.length} sounds came, and none that was not there before`);
     },
