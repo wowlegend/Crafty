@@ -7,7 +7,7 @@
 // from turf to bare earth as it steepens instead of repeating a grass side's lip every metre. A face that looks down
 // (an overhang, a cave roof) shows the underside tile on all three.
 //
-// The marker: the smooth mesher writes colour b 1 on every smooth vertex; the greedy mesher's block faces leave it 0.
+// The marker: the smooth mesher writes colour b over SMOOTH_MARK on every smooth vertex; the greedy mesher's block faces leave it 0.
 // The GLSL here and the node twin in world/terrainNodeMaterial.js are generated from the constants below, and the
 // weight formula has a JS twin (smoothWeightsOf) that the gates run against the generated GLSL.
 import { FACE_ROLE, BLOCK_LAYER_COUNT, faceLayer } from './materialGrammar.js';
@@ -23,6 +23,9 @@ export const SMOOTH_SHARPNESS = 4;
 export const SMOOTH_SKIP = 0.02;
 /** A vertex whose colour b exceeds this is smooth ground. */
 export const SMOOTH_MARK = 0.5;
+/** What the smooth mesher writes there: on the land as generation left it, and beside a cell that was dug or raised, whose
+ *  walls are earth however steep (a hole in a meadow showed torn edges of grey cliff). */
+export const SMOOTH_WHOLE = 1, SMOOTH_CUT = 0.75;
 
 // The block tiles repeat every metre, which on a long slope or a cliff draws the voxel grid back as a lattice of
 // identical squares. Each projection is therefore sampled twice, at the metre tile and at a second copy turned by
