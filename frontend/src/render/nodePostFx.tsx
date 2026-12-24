@@ -14,7 +14,6 @@ import { bloom } from 'three/examples/jsm/tsl/display/BloomNode.js';
 import GaussianBlurNode from 'three/examples/jsm/tsl/display/GaussianBlurNode.js';
 import { smaa } from 'three/examples/jsm/tsl/display/SMAANode.js';
 import { steadyTaau } from './steadyTaau.ts';
-import SSGINode from 'three/examples/jsm/tsl/display/SSGINode.js';
 import * as THREE from 'three';
 import { getViewmodel } from './viewmodel.ts';
 import type { Grade } from './colourScript.ts';
@@ -28,6 +27,7 @@ import { indirectShare } from './skyLightNode.ts';
 import { renderScaleFor } from './pixelBudget.ts';
 import { Crowd } from './crowd.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
+import { AmbientLightNode } from './ambientLight.ts';
 import { stageDraws, untilBuilt, type StagedRenderer } from './stagedDraws.ts';
 import { markShadowWorldChanged } from './shadowSchedule.ts';
 import { handOver } from './behindNodes.ts';
@@ -345,46 +345,12 @@ export function driveSunShafts(shafts: ReturnType<typeof buildSunShafts>, q: Pic
   if (u.on.value > 0) sunScreenUv(shafts.sunPass.sun, camera, u.sunUv.value);
 }
 
-/** Soft ambient light: three r187's SSGI (ambient occlusion and one bounce of light from the screen), at half the
- *  frame's size, its noise resolved by the temporal AA that follows it. `on` is its gate: off, it draws nothing and the
- *  frame passes through, as the shafts' gate does, so a step down and up again costs no rebuild. */
+/** The share of the frame's size the soft ambient light (ambientLight.ts) is worked out at. The temporal AA that follows takes its noise away. */
 export const AMBIENT_SCALE = 0.5;
-export class AmbientPassNode extends SSGINode {
-  on: Gate;
-  // What SSGINode keeps of its camera, which three's types leave out.
-  declare _camera: THREE.Camera;
-  declare _cameraProjectionMatrix: { value: THREE.Matrix4 };
-  declare _cameraProjectionMatrixInverse: { value: THREE.Matrix4 };
-  declare _cameraNear: { object: THREE.Camera };
-  declare _cameraFar: { object: THREE.Camera };
-
-  constructor(beauty: Node, depth: Node, normal: Node, camera: THREE.PerspectiveCamera, on: Gate) {
-    super(beauty, depth, normal, camera);
-    this.on = on;
-    this.resolutionScale = AMBIENT_SCALE;
-    // The low preset three gives for SSGI under temporal filtering.
-    this.sliceCount.value = 1;
-    this.stepCount.value = 12;
-  }
-
-  override updateBefore(frame: NodeFrame): undefined {
-    if (this.on.value > 0) super.updateBefore(frame);
-  }
-
-  /** SSGINode binds its camera's projection and clip planes when it is made; R3F's default camera can change after. */
-  follow(camera: THREE.Camera) {
-    if (this._camera === camera) return;
-    this._camera = camera;
-    this._cameraProjectionMatrix.value = camera.projectionMatrix;
-    this._cameraProjectionMatrixInverse.value = camera.projectionMatrixInverse;
-    this._cameraNear.object = camera;
-    this._cameraFar.object = camera;
-  }
-}
 /** One frame of the tier for the ambient pass: on where the tier asks for it, from this frame's camera. */
-export function driveAmbient(ambient: { on: Gate; pass: Pick<AmbientPassNode, 'follow'> }, q: Pick<TierRow, 'ambient'>, camera: THREE.Camera) {
+export function driveAmbient(ambient: { on: Gate; pass: Pick<AmbientLightNode, 'follow'> }, q: Pick<TierRow, 'ambient'>, camera: THREE.Camera) {
   ambient.on.value = q.ambient ? 1 : 0;
-  ambient.pass.follow(camera);
+  ambient.pass.follow(camera as THREE.PerspectiveCamera);
 }
 
 /** The chain's live values: what GameScene's PostFX drivers write onto pmndrs' effects. */
@@ -413,7 +379,7 @@ export function buildNodePostChain(
   const u = makeNodePostUniforms();
   const world = new WorldAndHandsPassNode(scene, camera, viewmodel);
   let beauty: Vec4 = world.getTextureNode('output') as Node as Vec4;
-  let ambient: { pass: AmbientPassNode; on: Gate; frame: Vec4; input: RTTNode } | null = null;
+  let ambient: { pass: AmbientLightNode; on: Gate; frame: Vec4; input: RTTNode } | null = null;
   if (temporal && !withAmbient) world.setMRT(mrt({ output: colourOutput, velocity: velocityTarget() }));
   if (temporal && withAmbient) {
     world.setMRT(mrt({ output: colourOutput, diffuseColor: vec4(diffuseColor.rgb, indirectShare), normal: packNormalToRGB(normalViewGeometry), velocity: velocityTarget() }));
@@ -422,7 +388,7 @@ export function buildNodePostChain(
     world.getTexture('normal').type = THREE.UnsignedByteType;
     const normal = world.getTextureNode('normal');
     const on = uniform(0).setName('ambientOn');
-    const pass = new AmbientPassNode(beauty, world.getTextureNode('depth'), sample((at) => unpackRGBToNormal(normal.sample(at))), camera, on);
+    const pass = new AmbientLightNode(beauty, world.getTextureNode('depth'), sample((at) => unpackRGBToNormal(normal.sample(at))), camera, on);
     // The occlusion takes light only from what the sky gave (render/skyLightNode.ts indirectShare, in the albedo's alpha):
     // the sun is not dimmed by a crevice it shines straight into. The bounce is tinted by the surface it lands on.
     const surface = world.getTextureNode('diffuseColor');
