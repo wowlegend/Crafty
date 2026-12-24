@@ -1,0 +1,538 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 748,
+ "reached": 19,
+ "of": 19,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 1.6915,
+   "did": {
+    "steps": 15
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/phone/title-phone.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Twin Knives",
+    "dug": 0
+   },
+   "game": 33.759,
+   "real": 33.250099999999975,
+   "did": {
+    "steps": 1023,
+    "swings": 24,
+    "casts": 6,
+    "dodges": 4,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 181
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/phone/first-fight-phone.jpg"
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 3,
+    "coins": 69,
+    "at": "17",
+    "left": 16
+   },
+   "game": 77.622,
+   "real": 57.85330000000002,
+   "did": {
+    "steps": 534,
+    "metres": 33
+   },
+   "said": [
+    "157s put away for 1 minutes on open ground, and all stood as it was left"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/phone/first-errand-phone.jpg"
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "armour:Wooden Shield",
+    "weapon": "Twin Knives"
+   },
+   "game": 14.718,
+   "real": 20.511100000000035,
+   "did": {
+    "steps": 446,
+    "metres": 61
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/phone/mine-and-forge-phone.jpg"
+  },
+  {
+   "name": "works",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tree": "oak",
+    "chops": 4,
+    "wood": 3,
+    "dug": 14,
+    "built": 3,
+    "broken": 3
+   },
+   "game": 22.374,
+   "real": 88.18859999999995,
+   "did": {
+    "steps": 678,
+    "metres": 29
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/phone/works-phone.jpg"
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 30,
+    "steps": 65,
+    "health": 235
+   },
+   "game": 11.385,
+   "real": 6.203399999999907,
+   "did": {
+    "steps": 345,
+    "jumps": 3,
+    "metres": 83
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/phone/watchtower-phone.jpg"
+  },
+  {
+   "name": "first night",
+   "ok": true,
+   "error": null,
+   "out": {
+    "night": 1,
+    "level": 6,
+    "flameLow": 0.75,
+    "lit": true,
+    "lost": 0
+   },
+   "game": 157.344,
+   "real": 69.8103999999999,
+   "did": {
+    "steps": 4768,
+    "swings": 110,
+    "casts": 23,
+    "dodges": 14,
+    "roars": 3,
+    "jumps": 4,
+    "metres": 392
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/phone/first-night-phone.jpg"
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.561,
+   "real": 14.683,
+   "did": {},
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/phone/save-and-reload-phone.jpg"
+  },
+  {
+   "name": "death",
+   "ok": true,
+   "error": null,
+   "out": {
+    "fellAt": [
+     8,
+     10
+    ],
+    "roseAt": [
+     2,
+     2
+    ],
+    "coinsLost": 0,
+    "mobs": 16
+   },
+   "game": 3.333,
+   "real": 2.413099999999977,
+   "did": {
+    "steps": 101,
+    "falls": 1,
+    "metres": 3
+   },
+   "said": [
+    "19s fell: {\"at\":[8.4,53,9.5],\"health\":\"0/275\",\"alive\":false,\"level\":6,\"coins\":244,\"day\":true,\"night\":1,\"story\":{\"index\":3,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/phone/death-phone.jpg"
+  },
+  {
+   "name": "powers",
+   "ok": true,
+   "error": null,
+   "out": {
+    "casts": 19,
+    "lit": 13,
+    "blows": 1,
+    "grown": 2,
+    "greats": 1,
+    "burst": 0,
+    "felled": 8
+   },
+   "game": 1448.589,
+   "real": 98.08169999999996,
+   "did": {
+    "steps": 7533,
+    "casts": 19,
+    "jumps": 2,
+    "falls": 1,
+    "metres": 138
+   },
+   "said": [
+    "1425s put away for 20 minutes in a fight, and all stood as it was left",
+    "1448s fell: {\"at\":[-2.2,52.9,-2],\"health\":\"0/275\",\"alive\":false,\"level\":6,\"coins\":269,\"day\":false,\"night\":2,\"story\":{\"index\":3,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[\"zombie 0 m\",\"zombie 2.1 m\",\"duskhound 15.3 m\"],\"panel\":[]}"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/phone/powers-phone.jpg"
+  },
+  {
+   "name": "shrine",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 105,
+    "level": 8
+   },
+   "game": 82.236,
+   "real": 22.107400000000023,
+   "did": {
+    "steps": 2492,
+    "swings": 27,
+    "casts": 4,
+    "dodges": 3,
+    "heavies": 2,
+    "jumps": 1,
+    "metres": 408
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/phone/shrine-phone.jpg"
+  },
+  {
+   "name": "bell",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 143,
+    "level": 8,
+    "picks": 2,
+    "falls": 2
+   },
+   "game": 1323.321,
+   "real": 33.73170000000007,
+   "did": {
+    "steps": 3737,
+    "swings": 11,
+    "casts": 5,
+    "dodges": 2,
+    "jumps": 12,
+    "metres": 449
+   },
+   "said": [
+    "1618s walked 143 m to the bell",
+    "2848s put away for 20 minutes in the Sunken Bell, and all stood as it was left"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/phone/bell-phone.jpg"
+  },
+  {
+   "name": "mirror",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 172,
+    "level": 8,
+    "falls": 2
+   },
+   "game": 52.305,
+   "real": 17.64620000000007,
+   "did": {
+    "steps": 1585,
+    "swings": 7,
+    "casts": 3,
+    "roars": 1,
+    "jumps": 7,
+    "metres": 326
+   },
+   "said": [
+    "2943s walked 172 m to the mirror",
+    "2974s a spider stands in a wall at 296.0, -108.8: came from 295.4, -108.9, close "
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/phone/mirror-phone.jpg"
+  },
+  {
+   "name": "pup",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 513,
+    "rode": 456,
+    "rodeFor": 28
+   },
+   "game": 208.296,
+   "real": 64.55830000000005,
+   "did": {
+    "steps": 6312,
+    "swings": 146,
+    "casts": 34,
+    "dodges": 32,
+    "heavies": 1,
+    "roars": 4,
+    "jumps": 11,
+    "metres": 1839
+   },
+   "said": [
+    "2978s taken out of rock at 306.8, 85.9, -111.1"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/phone/pup-phone.jpg"
+  },
+  {
+   "name": "tower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 400,
+    "level": 10,
+    "falls": 2
+   },
+   "game": 125.598,
+   "real": 36.601099999999974,
+   "did": {
+    "steps": 3806,
+    "swings": 23,
+    "casts": 4,
+    "dodges": 2,
+    "jumps": 7,
+    "metres": 710
+   },
+   "said": [
+    "3249s walked 400 m to the tower"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/phone/tower-phone.jpg"
+  },
+  {
+   "name": "captain",
+   "ok": true,
+   "error": null,
+   "out": {
+    "night": 4,
+    "level": 10,
+    "flameLow": 0,
+    "lit": true,
+    "lost": 0
+   },
+   "game": 219.648,
+   "real": 62.389900000000026,
+   "did": {
+    "steps": 6656,
+    "swings": 118,
+    "casts": 31,
+    "dodges": 24,
+    "heavies": 4,
+    "roars": 2,
+    "jumps": 12,
+    "metres": 899
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/phone/captain-phone.jpg"
+  },
+  {
+   "name": "dragon",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tries": 1,
+    "level": 11,
+    "weapon": "Twin Knives"
+   },
+   "game": 151.503,
+   "real": 45.94990000000002,
+   "did": {
+    "steps": 4591,
+    "swings": 74,
+    "casts": 24,
+    "dodges": 8,
+    "heavies": 1,
+    "roars": 2,
+    "jumps": 13,
+    "metres": 1417
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/phone/dragon-phone.jpg"
+  },
+  {
+   "name": "maps",
+   "ok": true,
+   "error": null,
+   "out": {
+    "captain": 127,
+    "kegBalls": 1,
+    "wreck": 1398,
+    "eyeBalls": 2,
+    "skull": 1507,
+    "shown": 1,
+    "ghostBalls": 9,
+    "ghost ship": 1569,
+    "bottle": 1587,
+    "the X": 1625,
+    "level": 11
+   },
+   "game": 1625.007,
+   "real": 169.06409999999985,
+   "did": {
+    "steps": 12879,
+    "swings": 33,
+    "casts": 17,
+    "dodges": 6,
+    "roars": 1,
+    "jumps": 34,
+    "metres": 4854
+   },
+   "said": [
+    "5078s put away for 20 minutes at the ship's wheel, and all stood as it was left"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/phone/maps-phone.jpg"
+  },
+  {
+   "name": "giant",
+   "ok": true,
+   "error": null,
+   "out": {
+    "acts": {
+     "stomp": 1,
+     "stand": 19,
+     "buck": 10,
+     "reel": 3,
+     "walk": 3,
+     "swat": 5
+    },
+    "falls": 0,
+    "thrown": 1,
+    "level": 11
+   },
+   "game": 101.64,
+   "real": 37.28339999999991,
+   "did": {
+    "steps": 3080,
+    "swings": 101,
+    "jumps": 1,
+    "metres": 599
+   },
+   "said": [
+    "5463s the giant lies down: {\"acts\":{\"stomp\":1,\"stand\":19,\"buck\":10,\"reel\":3,\"walk\":3,\"swat\":5},\"falls\":0,\"thrown\":1}"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/phone/giant-phone.jpg"
+  }
+ ],
+ "turned": [
+  {
+   "name": "on open ground",
+   "way": "upright",
+   "dots": 1.25,
+   "faults": [],
+   "file": "/home/runner/work/Crafty/Crafty/frontend/robot-out/phone/turned-upright-on-open-ground-phone.jpg"
+  },
+  {
+   "name": "on open ground",
+   "way": "sideways",
+   "dots": 1.25,
+   "faults": [],
+   "file": "/home/runner/work/Crafty/Crafty/frontend/robot-out/phone/turned-sideways-on-open-ground-phone.jpg"
+  },
+  {
+   "name": "while Old Pike talks",
+   "way": "upright",
+   "dots": 1.25,
+   "faults": [],
+   "file": "/home/runner/work/Crafty/Crafty/frontend/robot-out/phone/turned-upright-while-Old-Pike-talks-phone.jpg"
+  },
+  {
+   "name": "while Old Pike talks",
+   "way": "sideways",
+   "dots": 1.25,
+   "faults": [],
+   "file": "/home/runner/work/Crafty/Crafty/frontend/robot-out/phone/turned-sideways-while-Old-Pike-talks-phone.jpg"
+  },
+  {
+   "name": "with the bag open",
+   "way": "upright",
+   "dots": 1.25,
+   "faults": [],
+   "file": "/home/runner/work/Crafty/Crafty/frontend/robot-out/phone/turned-upright-with-the-bag-open-phone.jpg"
+  },
+  {
+   "name": "with the bag open",
+   "way": "sideways",
+   "dots": 1.25,
+   "faults": [],
+   "file": "/home/runner/work/Crafty/Crafty/frontend/robot-out/phone/turned-sideways-with-the-bag-open-phone.jpg"
+  },
+  {
+   "name": "in a fight",
+   "way": "upright",
+   "dots": 1.25,
+   "faults": [],
+   "file": "/home/runner/work/Crafty/Crafty/frontend/robot-out/phone/turned-upright-in-a-fight-phone.jpg"
+  },
+  {
+   "name": "in a fight",
+   "way": "sideways",
+   "dots": 1.25,
+   "faults": [],
+   "file": "/home/runner/work/Crafty/Crafty/frontend/robot-out/phone/turned-sideways-in-a-fight-phone.jpg"
+  },
+  {
+   "name": "while the captain talks",
+   "way": "upright",
+   "dots": 1.25,
+   "faults": [],
+   "file": "/home/runner/work/Crafty/Crafty/frontend/robot-out/phone/turned-upright-while-the-captain-talks-phone.jpg"
+  },
+  {
+   "name": "while the captain talks",
+   "way": "sideways",
+   "dots": 1.25,
+   "faults": [],
+   "file": "/home/runner/work/Crafty/Crafty/frontend/robot-out/phone/turned-sideways-while-the-captain-talks-phone.jpg"
+  },
+  {
+   "name": "at the ship's wheel",
+   "way": "upright",
+   "dots": 1.25,
+   "faults": [],
+   "file": "/home/runner/work/Crafty/Crafty/frontend/robot-out/phone/turned-upright-at-the-ship-s-wheel-phone.jpg"
+  },
+  {
+   "name": "at the ship's wheel",
+   "way": "sideways",
+   "dots": 1.25,
+   "faults": [],
+   "file": "/home/runner/work/Crafty/Crafty/frontend/robot-out/phone/turned-sideways-at-the-ship-s-wheel-phone.jpg"
+  }
+ ]
+}
