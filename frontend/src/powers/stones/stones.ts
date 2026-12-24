@@ -24,13 +24,13 @@ import { floorAt } from '../spells.ts';
 import { show } from '../stage.ts';
 import { sound } from '../weight.ts';
 import type { Point } from '../../types/place.ts';
-import { meant, placesFor, type Ground } from './rules.ts';
+import { aheadOf, meant, placesFor, type Ground } from './rules.ts';
 
 export const RISE_MS = 1150, EACH_MS = 190, SINK_MS = 700, TAKE_MS = 900;
 /** A hostile this near sends them down, and none may be this near as they come. */
 const FOE_M = 11, QUIET_M = 17;
-/** Past this from them the player has gone on. */
-const LEFT_M = 24;
+/** Past this from them the player has gone on, and sooner with their back to them. */
+const LEFT_M = 24, PASSED_M = 9;
 /** How long it must have been quiet, and how long between one three and the next. */
 const QUIET_MS = 1100, REST_MS = 3200;
 
@@ -80,12 +80,12 @@ function quiet(p: Point): boolean {
 
 /** The rune's own three notes, each a little higher than the last: nothing else in the game climbs like that. */
 const NOTES = [0.84, 1.06, 1.26];
-function rise(p: Point, anywhere: boolean): boolean {
+function rise(p: Point, anywhere: boolean, mps: number): boolean {
   const s = S();
   s.offerRunes?.();
   const { runeBook, level } = S(), { offer } = runeBook, soles = { x: p.x, y: p.y - 0.9, z: p.z };
   if (!offer?.length) return false;
-  const at = placesFor(soles, eye.dir, ground, anywhere);
+  const at = placesFor(soles, eye.dir, ground, anywhere, anywhere ? undefined : aheadOf(mps));
   if (!at) return false;
   const now = worldNow();
   // Two that are left stand on either side of the middle.
@@ -112,6 +112,14 @@ function setLook(i: number) {
 }
 
 let rung = 0;
+const was = { x: 0, z: 0, at: 0 };
+/** How fast the player goes the way they look, since it was last asked. */
+function goes(p: Point, now: number) {
+  const dt = (now - was.at) / 1000, d = Math.hypot(eye.dir.x, eye.dir.z) || 1, v = dt > 0 && dt < 1 ? ((p.x - was.x) * eye.dir.x + (p.z - was.z) * eye.dir.z) / d / dt : 0;
+  was.x = p.x; was.z = p.z; was.at = now;
+  return v < 16 ? v : 0; // a journey is no run
+}
+const behind = (p: Point, q: Point) => (q.x - p.x) * eye.dir.x + (q.z - p.z) * eye.dir.z < 0;
 /** One frame. */
 export function stepStones() {
   const now = worldNow(), p = me(), s = S(), { stones } = standing;
@@ -123,16 +131,17 @@ export function stepStones() {
     if (standing.sinks) { if (now - standing.sinks > SINK_MS + (standing.taken < 0 ? 0 : TAKE_MS)) { standing.stones = []; rung = 0; rests = now + REST_MS; } return; }
     const mid = stones[Math.floor(stones.length / 2)];
     // Another choice was made on the page, or another save is in the world.
-    if (s.runeBook.offer?.[0] !== stones[0].c || s.runeBook.offer.length < stones.length || Math.hypot(mid.x - p.x, mid.z - p.z) > LEFT_M || s.isAlive === false || foeWithin(mid, FOE_M) || (bossCombat.active && bossCombat.health > 0)) { sink(); return; }
+    if (s.runeBook.offer?.[0] !== stones[0].c || s.runeBook.offer.length < stones.length || Math.hypot(mid.x - p.x, mid.z - p.z) > (behind(p, mid) ? PASSED_M : LEFT_M) || s.isAlive === false || foeWithin(mid, FOE_M) || (bossCombat.active && bossCombat.health > 0)) { sink(); return; }
     setLook(now - standing.from > RISE_MS * 0.6 && isInputLive(s, getInput().active) && !s.beastFormActive ? meant(stones, { x: p.x, y: p.y - 0.9, z: p.z }, eye.at, eye.dir) : -1);
     return;
   }
   if (now < asked) return;
   asked = now + 250;
+  const mps = goes(p, now);
   if (!choicesNow(s.runeBook, s.level) || now < rests || !quiet(p)) { quietFrom = 0; return; }
   if (!quietFrom) quietFrom = now;
   if (now - quietFrom < QUIET_MS) return;
-  rise(p, now - quietFrom > SETTLES_MS); // with no room here, a few steps on there may be
+  rise(p, now - quietFrom > SETTLES_MS, mps); // with no room here, a few steps on there may be
 }
 
 /** What the talk verb asks (input/talk.ts): whether a press would take a rune, and to take it. */

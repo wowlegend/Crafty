@@ -2,7 +2,7 @@
 import { HOME_RING, HUB_BUILDINGS, HUB_FIRE, standsAt } from '../../world/hubLayout.ts';
 import type { Flat, Point } from '../../types/place.ts';
 
-/** How far ahead they stand, how far apart round the player, and how much room each wants round it and over it. */
+/** How far ahead they stand for one who stands, how far apart round the player there, and how much room each wants round it and over it. */
 export const AHEAD_M = 4.6, APART = 0.5, ROOM_M = 0.75, HIGH_M = 3;
 /** The turns tried from straight ahead when the ground there will not have them, radians. */
 const TURNS = [0, 0.3, -0.3, 0.6, -0.6, 1.2, -1.2, 1.8, -1.8, 2.5, -2.5, Math.PI];
@@ -10,6 +10,9 @@ const TURNS = [0, 0.3, -0.3, 0.6, -0.6, 1.2, -1.2, 1.8, -1.8, 2.5, -2.5, Math.PI
 const IN_VIEW = 5;
 /** The most the ground may rise or fall between the player's feet and a stone's. */
 const STEP_M = 2.6;
+/** Whoever runs has them this many seconds further on, or would be past them before they stood; but never further than this. */
+const LEAD_S = 1.7, FURTHEST_M = 14;
+export const aheadOf = (mps: number) => Math.min(FURTHEST_M, AHEAD_M + Math.max(0, mps) * LEAD_S);
 /** What they keep clear of: the fire's own place, the great ring, a building and the way round it. */
 const FIRE_M = 5, RING_M = 5, BUILDING_M = 5;
 
@@ -27,14 +30,14 @@ export const homely = ({ x, z }: Flat) => Math.hypot(x - HUB_FIRE.x, z - HUB_FIR
   || HUB_BUILDINGS.some((b) => { const m = standsAt(b); return Math.hypot(x - m.x, z - m.z) < BUILDING_M; });
 
 /** Three places in an arc before the soles at `at` of whoever looks along `look`, the left one first; or null where there is no room for them.
- *  `anywhere`: behind them too, once they have waited. */
-export function placesFor(at: Point, look: Flat, g: Ground, anywhere = true): Point[] | null {
-  const facing = Math.atan2(look.z, look.x);
+ *  `anywhere`: behind them too, once they have waited; `ahead`: how far off. */
+export function placesFor(at: Point, look: Flat, g: Ground, anywhere = true, ahead = AHEAD_M): Point[] | null {
+  const facing = Math.atan2(look.z, look.x), k = AHEAD_M / ahead; // as far apart in the end, however far off
   next: for (const turn of anywhere ? TURNS : TURNS.slice(0, IN_VIEW)) {
     const out: Point[] = [];
     for (const side of [-APART, 0, APART]) {
-      const a = facing + turn + side, x = at.x + Math.cos(a) * AHEAD_M, z = at.z + Math.sin(a) * AHEAD_M, y = g.floor(x, z, at.y + 0.6);
-      if (y === null || Math.abs(y - at.y) > STEP_M || homely({ x, z }) || g.taken(x, z)) continue next;
+      const a = facing + turn * k + side * k, x = at.x + Math.cos(a) * ahead, z = at.z + Math.sin(a) * ahead, y = g.floor(x, z, at.y + 0.6);
+      if (y === null || Math.abs(y - at.y) > STEP_M / k || homely({ x, z }) || g.taken(x, z)) continue next;
       // A stone stands on its whole foot, not over an edge.
       for (const [dx, dz] of [[ROOM_M, 0], [-ROOM_M, 0], [0, ROOM_M], [0, -ROOM_M]]) { const e = g.floor(x + dx, z + dz, y + 0.6); if (e === null || Math.abs(e - y) > 0.8) continue next; }
       const eye = { x: at.x, y: at.y + 1, z: at.z }, mid = { x, y: y + 1, z };
