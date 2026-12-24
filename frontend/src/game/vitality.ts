@@ -1,5 +1,5 @@
 // vitality.ts — health that comes back on calm (W3-A task script, unit V2). PURE: the 2 Hz timer that applies it is in
-// GameSystems.jsx, and it reads the stance and the world clock it is handed.
+// systems/useVitality.ts, and it reads the stance and the world clock it is handed.
 //
 // The First Night's player has no potion economy yet, so a fight's cost has to come back between fights or the second
 // wave meets a player the first one already spent. Regeneration waits for calm, not for a timer alone: the stance is not
