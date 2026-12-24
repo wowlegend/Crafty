@@ -20,7 +20,7 @@ on:
       what: { description: 'The live site, by the relay alone or from two networks', type: choice, options: [relay, live], default: relay }
 
 permissions:
-  contents: write # the pictures, outside refs/heads
+  contents: read
 
 defaults:
   run:
@@ -93,6 +93,8 @@ jobs:
     concurrency: { group: mac-other, queue: max } # look.yml says why
     runs-on: macos-26
     timeout-minutes: 20
+    permissions:
+      contents: write # the pictures, outside refs/heads
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -103,18 +105,14 @@ jobs:
         env: { E2E_GPU: '1', COOP_SHOTS: ../coop-shots }
         run: mkdir -p ../coop-shots && npx playwright test tests/e2e/coop.spec.js --retries=0
       - name: Publish the pictures
-        if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        if: always()
         env:
           SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           find test-results -name '*.png' -exec cp {} ../coop-shots/ \; 2>/dev/null || true
           ls ../coop-shots | grep -q png || exit 0
           for f in ../coop-shots/*.png; do sips -s format jpeg -s formatOptions 80 "$f" --out "${f%.png}.jpg" >/dev/null && rm "$f"; done
-          export GIT_DIR="$GITHUB_WORKSPACE/.git" GIT_INDEX_FILE="$RUNNER_TEMP/coop-index"
-          git read-tree --empty
-          (cd ../coop-shots && git --work-tree=. add -A .)
-          commit=$(git -c user.name=wowlegend -c user.email=36414223+wowlegend@users.noreply.github.com commit-tree "$(git write-tree)" -m "two players at $SHA")
-          git push -f origin "$commit:refs/coop/$SHA"
+          scripts/ci/publish-ref.sh ../coop-shots "refs/coop/$SHA"
 
   far-apart:
     name: two players · slow and lossy link

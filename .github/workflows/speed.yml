@@ -17,20 +17,10 @@ on:
   push:
     branches: [main, 'cloud/**', 'mac/**', 'claude/**']
     paths:
-      - 'frontend/src/render/**'
-      - 'frontend/src/world/**'
-      - 'frontend/src/ecs/**'
-      - 'frontend/src/systems/**'
-      - 'frontend/src/missions/**'
-      - 'frontend/src/game/**'
-      - 'frontend/src/fight/**'
-      - 'frontend/src/powers/**'
-      - 'frontend/src/creatures/**'
-      - 'frontend/src/night/**'
-      - 'frontend/src/arms/**'
-      - 'frontend/src/workers/**'
-      - 'frontend/src/*.jsx'
-      - 'frontend/src/*.tsx'
+      - 'frontend/src/**' # what the train goes by, too: DRAWN in frontend/scripts/perf/_speed.mjs
+      - '!frontend/src/i18n/**'
+      - '!frontend/src/data/**'
+      - '!frontend/src/types/**'
       - 'frontend/public/**'
       - 'frontend/vite.config.js'
       - 'frontend/package-lock.json'

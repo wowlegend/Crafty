@@ -95,9 +95,10 @@ async function main() {
   // A piece whose ref was refused: another machine was quicker, and it is listed as taken a moment later, or GitHub takes no
   // such ref. The first run stood still for a quarter of an hour, all six browsers asking for the one piece that was refused.
   const refused = new Map();
-  /** One browser's work. Its token is a commit of its own, so that a second push to a ref is refused. */
+  /** One browser's work. Its token is a commit of its own, so that a second push to a ref is refused. It is empty, because the token of a workflow may
+   *  give a ref no files with other workflows than main has by now. */
   const player = async (n) => {
-    const token = git('-c', 'user.name=wowlegend', '-c', 'user.email=36414223+wowlegend@users.noreply.github.com', 'commit-tree', 'HEAD^{tree}', '-m', `${process.env.RUNNER_NAME} ${process.pid} ${n}`);
+    const token = git('-c', 'user.name=wowlegend', '-c', 'user.email=36414223+wowlegend@users.noreply.github.com', 'commit-tree', git('hash-object', '-t', 'tree', '/dev/null'), '-m', `${process.env.RUNNER_NAME} ${process.pid} ${n}`);
     while (Date.now() - began < LAST_S * 1000) {
       const taken = new Set(refs());
       const free = work.map((_, i) => i).filter((i) => !taken.has(`${mine}/${i}`) && !played.has(i) && (CARD || !drawn(i))).sort((a, b) => drawn(b) - drawn(a));

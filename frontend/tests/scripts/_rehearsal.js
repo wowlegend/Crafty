@@ -78,7 +78,7 @@ export function rehearsal(files) {
       const before = lines(join(top, 'asked')).length;
       if (whole) {
         appendFileSync(join(top, 'statuses'), `${JSON.stringify({ sha, state: 'success', context: 'full suite', description: 'every spec passed' })}\n`);
-        git('push', '-q', '--force', 'origin', 'HEAD:refs/full/green');
+        git('push', '-q', '--force', 'origin', `${git('commit-tree', git('hash-object', '-t', 'tree', '/dev/null'), '-m', sha)}:refs/full/green`);
       } else {
         if (meanwhile) { meanwhile(); git('checkout', '-q', '--force', '--detach', sha); }
         const ended = run([join(APP, 'scripts/ci/guard.mjs'), left]);

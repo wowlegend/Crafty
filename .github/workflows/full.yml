@@ -72,8 +72,9 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          git push --quiet --force origin "$GITHUB_SHA:refs/full/green"
           gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" -f state=success -f context='full suite' -f description='every spec passed'
+          note=$(git -c user.name=wowlegend -c user.email=36414223+wowlegend@users.noreply.github.com commit-tree "$(git hash-object -t tree /dev/null)" -m "$GITHUB_SHA") # guard.mjs lastGreen says why
+          git push --quiet --force origin "$note:refs/full/green"
 
   # In a workflow of its own: finding a landing can take an hour, and the next full suite must not wait for it.
   judge:

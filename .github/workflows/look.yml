@@ -17,9 +17,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write # pushes the sheet to refs/look/<sha>, outside refs/heads
-  actions: write # a run whose PR has landed cancels itself
-  pull-requests: read
+  contents: read
 
 defaults:
   run:
@@ -37,15 +35,23 @@ jobs:
     concurrency: { group: mac-pictures, queue: max }
     runs-on: macos-26
     timeout-minutes: 60
+    permissions: # not to write: it runs sharp, whose parts no lockfile holds
+      contents: read
+      actions: write # a run that nobody needs any more cancels itself
+      pull-requests: read
     steps:
-      # A PR that landed while this waited is shot on main instead, and one that was pushed to has a later run waiting.
-      - name: Still the newest
-        if: github.event_name == 'pull_request'
+      # A PR that landed while this waited is shot on main instead, and one that was pushed to has a later run waiting. Main is not shot
+      # twice when nothing landed in the hour.
+      - name: Still wanted
         working-directory: .
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          [ "$(gh api "repos/$GITHUB_REPOSITORY/pulls/${{ github.event.number }}" -q '.state + .head.sha')" = "open${{ github.event.pull_request.head.sha }}" ] && exit 0
+          case "$GITHUB_EVENT_NAME" in
+            pull_request) [ "$(gh api "repos/$GITHUB_REPOSITORY/pulls/${{ github.event.number }}" -q '.state + .head.sha')" = "open${{ github.event.pull_request.head.sha }}" ] && exit 0 ;;
+            schedule) [ -n "$(git ls-remote "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "refs/look/$GITHUB_SHA")" ] || exit 0 ;;
+            *) exit 0 ;;
+          esac
           gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/cancel"; sleep 60
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -95,23 +101,27 @@ jobs:
         continue-on-error: true
         timeout-minutes: 20
         run: node scripts/visual/lookbook.mjs --out ../look/frames-dragon --targets chromium-1280x800 --sets dragon --tier high
-      # A cloud session cannot download an artifact but can fetch a ref: `git fetch origin refs/look/<sha>` (look-publish.mjs).
-      - name: Publish the look sheet
-        if: always() && hashFiles('look/frames*/lookbook.json') != '' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
-        env:
-          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Make the look sheet
+        if: always() && hashFiles('look/frames*/lookbook.json') != ''
         run: |
           npm install --no-save --no-audit --no-fund sharp@0.35.1
           node scripts/visual/look-publish.mjs --frames ../look/frames-webgpu --dragon ../look/frames-dragon --out ../look-sheet | tee -a "$GITHUB_STEP_SUMMARY"
-          export GIT_DIR="$GITHUB_WORKSPACE/.git" GIT_INDEX_FILE="$RUNNER_TEMP/look-index"
-          git read-tree --empty
-          (cd ../look-sheet && git --work-tree=. add -A .)
-          commit=$(git -c user.name=wowlegend -c user.email=36414223+wowlegend@users.noreply.github.com commit-tree "$(git write-tree)" -m "look sheet for $SHA")
-          # GitHub can be unreachable for a minute, and main shot twice at one commit keeps its first sheet.
-          for try in 1 2 3 4 5; do
-            if [ -n "$(git ls-remote origin "refs/look/$SHA")" ]; then echo "the sheet of $SHA is there already"; exit 0; fi
-            git push origin "$commit:refs/look/$SHA" && break
-            [ "$try" = 5 ] && exit 1
-            sleep $((try * 20))
-          done
-          echo "Look sheet: \`git fetch origin refs/look/$SHA\` ($commit)" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: look-sheet, path: look-sheet, if-no-files-found: ignore, retention-days: 3 }
+
+  # A cloud session cannot download an artifact but can fetch a ref: `git fetch origin refs/look/<sha>` (look-publish.mjs).
+  publish:
+    name: look sheet
+    needs: frames
+    if: always() && needs.frames.result != 'skipped'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write # refs/look/<sha>, outside refs/heads
+    defaults: { run: { working-directory: . } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with: { pattern: look-sheet, path: look-sheet, merge-multiple: true }
+      - run: frontend/scripts/ci/publish-ref.sh look-sheet "refs/look/${{ github.event.pull_request.head.sha || github.sha }}"
