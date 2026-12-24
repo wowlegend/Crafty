@@ -12,6 +12,10 @@ export interface PictureFields {
   /** The best tier this device holds with room to spare (render/deviceTier.ts). */
   qualityCeiling: Tier;
   renderDistancePin: Tier | null;
+  /** Of the points it would shade, how many the world does while this machine is short of time (render/tierGovernor.ts rule 5). */
+  pointsEased: number;
+  /** A probe or the speed test holds the picture as it is. */
+  pictureHeld: boolean;
 }
 export interface PictureTakes {
   setQualityTier: [tier: Tier];
@@ -30,6 +34,8 @@ export const picture = (set: SetState) => ({
   // The tier a phone or an iPad started at, else null: a step of the tier never moves the render distance there
   // (render/tierGovernor.ts renderDistanceFor).
   renderDistancePin: null,
+  pointsEased: 1,
+  pictureHeld: false,
   isWebGLContextLost: false,
   setIsWebGLContextLost: (lost) => set({ isWebGLContextLost: lost }),
   graphicsReturning: false,

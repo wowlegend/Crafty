@@ -19,10 +19,10 @@ import { pixelBudgetDpr } from '../../src/render/pixelBudget.js';
 test.use({ viewport: { width: 1200, height: 800 }, deviceScaleFactor: 2, e2eDprCap: null });
 
 const STEP_FRAMES = 4;
-/** A decline takes two of the monitor's windows after the tier is set (a fresh monitor's first is ignored): at least 40
- *  frames and 5 s. "It never declined" is about the governor only once it has had twice that. */
-const STALL_FRAMES = 80;
-const STALL_MIN_MS = 12000;
+/** What is judged begins 8 to 40 s into play (render/tierGovernor.ts rule 6). Then a decline takes four of the monitor's windows: a fresh monitor's
+ *  first is ignored and two shade fewer points. "It never declined" is about the governor only once it has had twice that. */
+const STALL_FRAMES = 160;
+const STALL_MIN_MS = 60000;
 /** At low (a render distance of 2) the reclaim keeps one ring more, so everything left fits a box 7 chunks a side. */
 const LOW_BOX = 49;
 

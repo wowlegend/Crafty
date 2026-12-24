@@ -134,6 +134,7 @@ function makeAudioClass(world, device) {
       if (!this._paused && v !== 0 && !this.muted && !this.unlocked && !world.inGesture) { this._paused = true; this.autoPaused += 1; }
     }
     play() {
+      (this.asked ??= []).push(this.src);
       this.plays += 1;
       if (this.error) {
         this._paused = false;

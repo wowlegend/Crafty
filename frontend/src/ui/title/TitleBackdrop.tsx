@@ -2,7 +2,7 @@
 // day, with the frost wolf and the mended giant. One picture for a wide screen and one for a tall, each framed for where the
 // wordmark and the list stand (firelight.css turns at the same shape). index.html asks for the one that fits before any
 // script runs; until it is here a picture of a few dots, carried in this file, holds its colours.
-// On the title it comes alive once it stands there (living.ts): leaves, clouds and gold move over it, from the still itself on.
+// On the title it comes alive once it stands there and the world behind it is built (living.ts), so it takes nothing from it: leaves, clouds and gold move over it, from the still itself on.
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { useGameStore } from '../../store/useGameStore.tsx';
 import wide from './meadow-wide.avif';
