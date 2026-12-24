@@ -1,0 +1,9 @@
+ok   title (0 s played in 8 s) {} {"steps":15}
+  ... first fight, 45 s: 307 steps, {"at":[10.4,51.5,24.5],"health":"190/190","alive":true,"level":2,"coins":33,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["emberhusk 7.9 m","zombie 8.6 m","skitterling 17.1 m"],"panel":[]}
+ok   first fight (28 s played in 63 s) {"weapon":"Bramble Blade","dug":0} {"steps":855,"swings":15,"casts":9,"dodges":5,"roars":1,"jumps":1,"metres":141}
+  ... anything goes, 45 s: 3303 steps, {"at":[44.6,51.1,-21.5],"health":"240/240","alive":true,"level":4,"coins":59,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... anything goes, 90 s: 5976 steps, {"at":[157.2,51.4,24],"health":"240/240","alive":true,"level":4,"coins":61,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":"bell","goal":"mission.bell.go.dig","local":[-33,20.5,-18.2],"record":{"tide":2,"heard":true,"seen":false,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":["skeleton 12.6 m"],"panel":[]}
+ok   anything goes (219 s played in 130 s) {"acts":344,"buttons":32,"panels":"Powers Inventory Achievements","falls":0} {"steps":6625,"metres":1535}
+ok   save and reload (20 s played in 34 s) {"moved":0} {}
+
+robot (touch, dice 7): 4 of 4 legs, 4 min of play in 3.9 min

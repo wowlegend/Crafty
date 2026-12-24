@@ -1,0 +1,72 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 9,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.594,
+   "real": 11.294100000000006,
+   "did": {
+    "steps": 18
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Twin Knives",
+    "dug": 0
+   },
+   "game": 35.508,
+   "real": 64.02920000000002,
+   "did": {
+    "steps": 1076,
+    "swings": 20,
+    "casts": 14,
+    "dodges": 2,
+    "roars": 2,
+    "jumps": 7,
+    "metres": 144
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "acts": 379,
+    "buttons": 34,
+    "panels": "Powers Inventory Achievements FieldGuide",
+    "falls": 0
+   },
+   "game": 243.639,
+   "real": 171.013,
+   "did": {
+    "steps": 7383,
+    "metres": 1644
+   },
+   "said": []
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.66,
+   "real": 32.782,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}

@@ -1,0 +1,72 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 8,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 13.451,
+   "did": {
+    "steps": 15
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Reaver",
+    "dug": 0
+   },
+   "game": 36.465,
+   "real": 61.72199999999997,
+   "did": {
+    "steps": 1105,
+    "swings": 28,
+    "casts": 14,
+    "dodges": 6,
+    "roars": 1,
+    "jumps": 2,
+    "metres": 195
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "acts": 370,
+    "buttons": 34,
+    "panels": "Powers Inventory Achievements Settings Credits FieldGuide",
+    "falls": 0
+   },
+   "game": 234.86100000000002,
+   "real": 164.9295,
+   "did": {
+    "steps": 7117,
+    "metres": 1060
+   },
+   "said": []
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.594,
+   "real": 34.985,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}

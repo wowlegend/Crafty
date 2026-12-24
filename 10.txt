@@ -1,0 +1,7 @@
+ok   title (1 s played in 2 s) {} {"steps":16}
+ok   first fight (30 s played in 35 s) {"weapon":"Reaver","dug":0} {"steps":899,"swings":25,"casts":8,"dodges":4,"roars":1,"jumps":1,"metres":176}
+ok   anything goes (230 s played in 43 s) {"acts":363,"buttons":41,"panels":"Inventory BuildingTools Achievements Settings Powers FieldGuide","falls":0} {"steps":6966,"metres":1205}
+STOP save and reload (21 s played in 9 s) {"moved":0} {}
+::error title=The robot stopped at "save and reload" (touch)::missions: {"rift":{"heard":true,"seen":true,"best":3,"run":{"id":1798082517,"wave":3,"phase":"rest"}},"bell":{"tide":2,"heard":true,"seen":false,"low":false,"power":false,"tolled":false,"warden":false,"done":false}} came back as {"rift":{"heard":true,"seen":true,"best":3,"run":null},"bell":{"tide":2,"heard":true,"seen":false,"low":false,"power":false,"tolled":false,"warden":false,"done":false}}
+
+robot (touch, dice 10): 3 of 4 legs, 5 min of play in 1.5 min; stopped at "save and reload"

@@ -1,0 +1,10 @@
+ok   title (1 s played in 11 s) {} {"steps":18}
+  ... first fight, 45 s: 400 steps, {"at":[-13.2,54.1,-5.6],"health":"190/190","alive":true,"level":2,"coins":41,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["emberhusk 0.6 m","zombie 4.2 m"],"panel":[]}
+ok   first fight (36 s played in 64 s) {"weapon":"Twin Knives","dug":0} {"steps":1076,"swings":20,"casts":14,"dodges":2,"roars":2,"jumps":7,"metres":144}
+  ... anything goes, 45 s: 3310 steps, {"at":[-27.9,43.8,-9.6],"health":"210/210","alive":true,"level":3,"coins":60,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... anything goes, 90 s: 5523 steps, {"at":[-15.5,52.6,-6.3],"health":"210/210","alive":true,"level":3,"coins":60,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... anything goes, 135 s: 7327 steps, {"at":[25.9,57.2,-13.5],"health":"230/230","alive":true,"level":4,"coins":63,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   anything goes (244 s played in 171 s) {"acts":379,"buttons":34,"panels":"Powers Inventory Achievements FieldGuide","falls":0} {"steps":7383,"metres":1644}
+ok   save and reload (21 s played in 33 s) {"moved":0} {}
+
+robot (touch, dice 9): 4 of 4 legs, 5 min of play in 4.7 min

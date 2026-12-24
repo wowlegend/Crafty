@@ -1,0 +1,10 @@
+ok   title (0 s played in 3 s) {} {"steps":15}
+  ... first fight, 45 s: 360 steps, {"at":[8.8,52.7,16.3],"health":"190/190","alive":true,"level":2,"coins":37,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["emberhusk 15.8 m"],"panel":[]}
+ok   first fight (30 s played in 63 s) {"weapon":"Reaver","dug":0} {"steps":895,"swings":15,"casts":10,"dodges":4,"roars":1,"jumps":2,"metres":141}
+  ... anything goes, 45 s: 3324 steps, {"at":[-9.8,46.5,-93],"health":"197/220","alive":true,"level":3,"coins":56,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":"rift","goal":null,"record":{"heard":true,"seen":false,"best":0,"run":null},"foes":["skeleton 7.1 m"],"panel":[]}
+  ... anything goes, 90 s: 5374 steps, {"at":[-66.7,54.1,-113.5],"health":"240/240","alive":true,"level":4,"coins":66,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   anything goes (218 s played in 128 s) {"acts":356,"buttons":38,"panels":"Inventory FieldGuide Powers Settings Achievements","falls":0} {"steps":6621,"metres":1258}
+  ... save and reload, 45 s: 1 steps, {"at":[-62,51.6,-109.6],"health":"260/260","alive":true,"level":5,"coins":167,"day":false,"night":1,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   save and reload (21 s played in 48 s) {"moved":0} {}
+
+robot (touch, dice 6): 4 of 4 legs, 4 min of play in 4.0 min
