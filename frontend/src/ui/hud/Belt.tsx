@@ -11,7 +11,6 @@ import { useT } from '../../i18n/i18n.ts';
 import { Slot, Icon, BlockIcon, SpellRing } from '../primitives/index.ts';
 import { BLOCK_TYPES, HOTBAR_BLOCKS } from '../../world/Blocks.js';
 import { itemName, type BlockKey } from '../menu/names.ts';
-import type { HudState } from '../../store/hudState.ts';
 import { spellGlyph } from '../../input/spellPicker.js';
 import { useHudMode } from '../hudLayout.ts';
 import { onTap } from '../../input/touchTap.ts';
@@ -48,11 +47,10 @@ function Level() {
   );
 }
 
-export const Belt = React.memo(({ gameState }: { gameState: Pick<HudState, 'selectedBlock' | 'inventory' | 'setSelectedBlock'> }) => {
+export const Belt = React.memo(() => {
   const t = useT();
   const keys = useHudMode() === 'keys';
-  if (!gameState) return null;
-  const held = gameState.selectedBlock;
+  const held = useGameStore((s) => s.selectedBlock), blocks = useGameStore((s) => s.inventory?.blocks);
   return (
     <div data-hud-interactive data-testid="hotbar" className="belt">
       <BlockName type={held} />
@@ -60,10 +58,10 @@ export const Belt = React.memo(({ gameState }: { gameState: Pick<HudState, 'sele
       <div className="belt-slots">
         {(HOTBAR_BLOCKS as BlockKey[]).map((type) => {
           if (!BLOCK_TYPES[type]) return null;
-          const n = gameState.inventory?.blocks?.[type] || 0;
+          const n = blocks?.[type] || 0;
           return (
             <Slot key={type} selected={held === type} className="belt-slot" data-hotbar-block={type} data-empty={n <= 0}
-              title={`${itemName(t, type)} (${n})`} {...onTap(() => gameState.setSelectedBlock(type))}>
+              title={`${itemName(t, type)} (${n})`} {...onTap(() => useGameStore.getState().setSelectedBlock(type))}>
               <BlockIcon type={type} size={32} />
               <span data-hotbar-count className={`belt-n num halo ${n > 0 ? '' : 'text-text-muted'}`}>{n > 999 ? '999+' : n}</span>
             </Slot>

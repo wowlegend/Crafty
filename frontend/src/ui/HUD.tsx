@@ -13,7 +13,7 @@ import { bloodMoonUp } from '../game/bloodMoon.ts';
 import { Vitals } from './hud/Vitals.tsx';
 import { Belt } from './hud/Belt.tsx';
 import { Way } from './hud/Way.tsx';
-import { NotificationStack } from './hud/News.tsx';
+import { News } from './hud/News.tsx';
 import { ActPrompt } from './hud/ActPrompt.tsx';
 import { DeathScreen } from './hud/Over.tsx';
 import { Crosshair } from './Crosshair.tsx';
@@ -21,7 +21,6 @@ import { ControlsCardUntilSeen } from './CombatInstructions.tsx';
 import { EndingSlot } from './ending/EndingSlot.tsx';
 import { useHush } from './useHush.ts';
 import { Coin } from './primitives/index.ts';
-import type { Quest } from '../quests/journal.ts';
 import { useT } from '../i18n/i18n.ts';
 import DamageDirection, { DamageFlash } from './DamageDirection.tsx';
 import LowHealthVignette from './LowHealthVignette.tsx';
@@ -144,27 +143,26 @@ const newsMax = (mode: HudMode, boss: boolean) => (mode === 'keys' || mode === '
 interface HudProps extends Pick<ComponentProps<typeof Way>, 'treasureChests'> {
   isPointerLocked: boolean;
   isWorldBuilt: boolean;
-  gameState: ComponentProps<typeof Belt>['gameState'] & { isAlive: boolean };
-  questSystem: { quests: readonly Quest[]; notifications: ComponentProps<typeof NotificationStack>['notifications'] };
+  gameState: { isAlive: boolean };
   bossSystem: BossSystem;
 }
 
-export function HUD({ isPointerLocked, isWorldBuilt, gameState, questSystem, treasureChests, bossSystem }: HudProps) {
+export function HUD({ isPointerLocked, isWorldBuilt, gameState, treasureChests, bossSystem }: HudProps) {
   const mode = useHudMode();
   const playing = isPointerLocked && gameState.isAlive && isWorldBuilt;
   const hush = useHush(playing, isTouchUIMode());
-  const news = <NotificationStack notifications={questSystem.notifications} max={newsMax(mode, bossSystem.bossActive)} />;
+  const news = <News max={newsMax(mode, bossSystem.bossActive)} />;
   return (
     <>
       <AnimatePresence>
         {playing && (
           <m.div key="hud" className="hud" data-hud={mode} data-hush={hush || undefined} data-testid="hud" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}>
-            <Way quests={questSystem.quests} treasureChests={treasureChests} bossSystem={bossSystem}>
+            <Way treasureChests={treasureChests} bossSystem={bossSystem}>
               <Fight bossSystem={bossSystem} news={mode === 'phone' ? news : null} />
             </Way>
             {mode === 'phone' ? null : news}
             <Vitals />
-            <Belt gameState={gameState} />
+            <Belt />
             <Purse />
             <BloodTallySlot mode={mode} />
             <RadialMinimap />
