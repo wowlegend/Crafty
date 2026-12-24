@@ -1,0 +1,43 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 1,
+ "of": 19,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.528,
+   "real": 5.676199999999997,
+   "did": {
+    "steps": 16
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/title-keys.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": false,
+   "error": "the page threw: Cannot read properties of undefined (reading '0')",
+   "out": {
+    "weapon": "Twin Knives"
+   },
+   "game": 34.518,
+   "real": 10.22690000000001,
+   "did": {
+    "steps": 1046,
+    "swings": 32,
+    "casts": 10,
+    "dodges": 4,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 142
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-fight-keys.jpg"
+  }
+ ],
+ "turned": []
+}
