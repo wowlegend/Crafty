@@ -12,11 +12,11 @@ defaults:
 jobs:
   price:
     runs-on: macos-26
-    timeout-minutes: 60
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
-        set: ['phone cave A B B A A B', 'laptop cave A B B A A B', 'phone wild A C C A A C', 'laptop wild C A A C C A']
+        set: ['A B B A', 'B A A B']
     steps:
       - uses: actions/checkout@v7
         with: { fetch-depth: 400 }
@@ -24,13 +24,12 @@ jobs:
         with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
       - run: npm install --no-audit --no-fund
       - run: npx playwright install chromium chromium-headless-shell
-      - name: A main, B with the caves, C with the mountains too
+      - name: A before the lair, B with all five
         run: |
-          i=0; for sha in 9849bbe8b971048ea8d23c7dc42300be04f893f8 6edd80e12e77bdc5c2192b26504e71fdf62cef92 e03041978fbcbd783e0db814e4e7e48e4972a132; do
+          i=0; for sha in c7db6dfab43aa2ba1a3cc03b46d23b9769e0e8fb 6edd80e12e77bdc5c2192b26504e71fdf62cef92; do
             i=$((i+1)); n=$(echo ABC | cut -c$i); git worktree add -q --detach ../$n $sha; ln -s "$PWD/node_modules" ../$n/frontend/node_modules; (cd ../$n/frontend && npm run -s build | tail -1)
           done
       - shell: bash --noprofile --norc {0}
         run: |
-          set -- ${{ matrix.set }}; screen=$1; what=$2; shift 2; sleep 30
-          places=cave-mouth,gallery,hall,hall-awake,field; [ $what = wild ] && places=canyon,ranges,crimson,field
-          for n in "$@"; do echo "== $n"; node scripts/perf/card-parts.mjs --build ../$n/frontend/build --screens $screen --tiers med --places $places --rounds 5 --cases 'all points'; done
+          set -- ${{ matrix.set }}; sleep 30
+          for n in "$@"; do echo "== $n"; node scripts/perf/card-parts.mjs --build ../$n/frontend/build --screens laptop --tiers high --places cave-mouth,gallery,hall,hall-awake,field,temple,bridge,lair-floor,village,night --rounds 3 --cases 'all points'; done
