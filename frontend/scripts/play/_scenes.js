@@ -8,6 +8,8 @@ import { subscribeMobKill } from '../../src/game/mobKillBus.js';
 import { HALF_CYCLE_UNITS } from '../../src/game/dayNight.js';
 import { worldNow } from '../../src/game/worldClock.js';
 import { setSimSeed } from '../../src/game/simRandom.js';
+import { mightOf } from '../../src/night/might.ts';
+import { fierceness, toughness } from '../../src/night/siegeDirector.ts';
 import { loadNight } from '../../src/night/nightLoader.js';
 import { currentBeat } from '../../src/night/questSpine.js';
 import { placesAt } from '../../src/game/soulbind.ts';
@@ -122,7 +124,7 @@ async function outfit({ level, weapon, stepMs, family = null }) {
 const SPELL_FOR = { fire: 'fireball', ice: 'iceball', lightning: 'lightning', arcane: 'arcane' };
 
 /** A group stands up round the player on open ground and is fought to the end. */
-async function duel({ skill, seed, stepMs, tune, group = ['zombie'], level = 1, weapon = null, dist = 9, seconds = 60, form = null, family = null, ember = 80 }) {
+async function duel({ skill, seed, stepMs, tune, group = ['zombie'], level = 1, weapon = null, dist = 9, seconds = 60, form = null, family = null, ember = 80, asNight = 0 }) {
   await freshDuel(seed, stepMs);
   await outfit({ level, weapon, stepMs, family });
   useGameStore.setState({ ember }); // 80: short of an awakening, and a fight fills the rest
@@ -134,7 +136,12 @@ async function duel({ skill, seed, stepMs, tune, group = ['zombie'], level = 1, 
       const a = seed * 2.399 + (i / group.length) * Math.PI * 2 + k * 0.35;
       const id = S().spawnMob(p.x + Math.cos(a) * dist, p.z + Math.sin(a) * dist, type);
       const e = id != null && mobsQuery.entities.find((q) => q.id === id);
-      if (e && Math.abs(e.position.y - p.y) < 2.5) { ids.push(id); return; }
+      if (e && Math.abs(e.position.y - p.y) < 2.5) {
+        // As tough and as fierce as that night would send them against this player.
+        if (asNight) { const { hit, hold } = mightOf(S(), [{ self: true }]); e.health = e.maxHealth = Math.round(e.maxHealth * toughness(asNight, hit)); e.damage = Math.round(e.damage * fierceness(asNight, hold)); }
+        ids.push(id);
+        return;
+      }
       if (e) ecs.remove(e);
     }
   });
