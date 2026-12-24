@@ -1,0 +1,60 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 813,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.561,
+   "real": 1.9166000000000059,
+   "did": {
+    "steps": 17
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/wild/title-keys.jpg"
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "shrine",
+    "acts": 355,
+    "buttons": 87,
+    "panels": "Powers Controls Settings Inventory QuestLog Achievements BuildingTools Credits FieldGuide",
+    "falls": 0
+   },
+   "game": 249.942,
+   "real": 49.734899999999996,
+   "did": {
+    "steps": 7574,
+    "casts": 2,
+    "dodges": 1,
+    "jumps": 4,
+    "metres": 1071
+   },
+   "said": [
+    "48s presses anything at shrine"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/wild/anything-goes-keys.jpg"
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.66,
+   "real": 12.249,
+   "did": {},
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/wild/save-and-reload-keys.jpg"
+  }
+ ],
+ "turned": []
+}
