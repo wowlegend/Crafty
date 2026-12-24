@@ -1,0 +1,26 @@
+ok   title (1 s played in 3 s) {} {"steps":16}
+ok   first fight (57 s played in 11 s) {"weapon":"Worldbreaker"} {"steps":1716,"swings":19,"casts":10,"dodges":3,"roars":1,"jumps":2,"metres":167}
+ok   first errand (64 s played in 1 s) {"level":3,"coins":64,"at":"10","left":21} {"steps":114,"metres":18}
+       137s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (10 s played in 2 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Worldbreaker"} {"steps":296,"metres":54}
+ok   works (23 s played in 24 s) {"tree":"oak","chops":4,"wood":3,"dug":13,"built":3,"broken":3} {"steps":697,"metres":30}
+ok   watchtower (11 s played in 2 s) {"metres":29,"steps":65,"health":260} {"steps":343,"jumps":3,"metres":82}
+ok   first night (162 s played in 28 s) {"night":1,"level":6,"flameLow":1,"lit":true} {"steps":4918,"swings":121,"casts":17,"dodges":22,"heavies":2,"roars":2,"jumps":7,"metres":407}
+ok   save and reload (21 s played in 8 s) {"moved":0} {}
+ok   death (3 s played in 1 s) {"fellAt":[7,8],"roseAt":[2,2],"coinsLost":0,"mobs":20} {"steps":104,"falls":1,"metres":3}
+       16s fell: {"at":[7.4,52.7,8.4],"health":"0/320","alive":false,"level":6,"coins":245,"day":true,"night":1,"story":{"index":3,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   powers (1460 s played in 42 s) {"casts":27,"lit":11,"blows":0,"grown":1,"greats":1,"burst":1,"felled":7} {"steps":7873,"swings":2,"casts":30,"dodges":3,"roars":1,"jumps":5,"falls":1,"metres":157}
+       1417s put away for 20 minutes in a fight, and all stood as it was left
+       1439s fell: {"at":[1.2,53.5,-4.6],"health":"0/320","alive":false,"level":6,"coins":255,"day":false,"night":2,"story":{"index":3,"accepted":false,"done":false},"missionHere":null,"foes":["duskhound 0.4 m"],"panel":[]}
+ok   shrine (196 s played in 25 s) {"metres":119,"level":8} {"steps":5942,"swings":46,"casts":15,"dodges":10,"heavies":2,"roars":3,"jumps":1,"metres":528}
+ok   bell (1325 s played in 23 s) {"walked":144,"level":8,"picks":3,"falls":2} {"steps":3791,"swings":3,"casts":7,"dodges":1,"jumps":14,"metres":436}
+       1737s walked 144 m to the bell
+       2976s put away for 20 minutes in the Sunken Bell, and all stood as it was left
+STOP mirror (112 s played in 20 s) {} {"steps":3389,"swings":12,"casts":2,"jumps":41,"metres":608}
+       3114s walked 169 m to the mirror
+::warning title=The robot stopped at "mirror" the first time (keys)::walking to (0.5, -, -38.4) of the mirror (306, -111) took over 10 s | {"at":[60.5,48.9,-22.9],"health":"380/380","alive":true,"level":9,"coins":958,"day":true,"night":2,"story":{"index":4,"accepted":false,"done":false},"missionHere":null,"foes":["skeleton 7.3 m"],"panel":[]}
+ok   mirror (55 s played in 12 s) {"walked":172,"level":9,"falls":0} {"steps":1674,"swings":4,"casts":2,"jumps":15,"metres":321}
+       20s walked 172 m to the mirror
+ok   pup (146 s played in 31 s) {"metres":513,"rode":456,"rodeFor":26} {"steps":4437,"swings":25,"casts":12,"dodges":8,"roars":2,"jumps":12,"metres":1422}
+ok   tower (172 s played in 37 s) {"walked":404,"level":10,"falls":0} {"steps":5213,"swings":99,"casts":19,"dodges":20,"roars":3,"jumps":19,"metres":998}
+       308s walked 404 m to the tower
