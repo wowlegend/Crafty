@@ -1,0 +1,14 @@
+ok   title (24 s played in 8 s) {} {"steps":737}
+       28s the opening film was not ready in time
+ok   first fight (60 s played in 25 s) {"weapon":"Militia Sword","dug":0} {"steps":1826,"swings":38,"casts":9,"dodges":6,"heavies":1,"roars":1,"jumps":5,"metres":80}
+STOP first errand (62 s played in 0 s) {} {"steps":59}
+::warning title=The robot stopped at "first errand" the first time (keys)::the phone was put away for 1 minutes on open ground: the hero is 2.6 m from where they were left | {"at":[-8.1,53,9.2],"health":"210/210","alive":true,"level":3,"coins":54,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   first errand (66 s played in 8 s) {"level":4,"coins":64,"at":"9","left":16} {"steps":191,"jumps":1,"metres":28}
+       68s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (7 s played in 6 s) {"stone":15,"bought":"goods:chest","weapon":"Militia Sword"} {"steps":200,"metres":38}
+ok   works (22 s played in 7 s) {"tree":"oak","chops":4,"wood":5,"dug":14,"built":4,"broken":4} {"steps":674,"metres":33}
+ok   watchtower (26 s played in 9 s) {"metres":179,"steps":521,"health":235} {"steps":776,"metres":231}
+ok   powers (1284 s played in 25 s) {"casts":4,"lit":2,"blows":0,"grown":1,"greats":1,"burst":3,"felled":1} {"steps":2533,"casts":4,"jumps":15,"metres":212}
+       1436s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (keys, dice 1): 7 of 7 legs, 25 min of play in 1.5 min, "first errand" at the second try
