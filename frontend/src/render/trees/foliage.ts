@@ -27,17 +27,18 @@ export const foliageLayers = onceRetrying(readLayers);
 /** Unpacking the two takes over 100 MB, so a card that comes back has them from one read. */
 const readBoth = together(readLayers);
 
-const made = new WeakMap<FoliageLayers, FoliageTextures[]>();
+const made = new WeakMap<FoliageLayers, FoliageTextures>();
 /** The arrays on the card, shared: nobody who asks disposes them. The finest mip is three quarters of the memory, and only
- *  the high tier holds it. */
+ *  a game that began in the high tier holds it: a tier that changes in play keeps the ones that are there, as the forest does. */
 export function foliageTextures(layers: FoliageLayers, tier: string): FoliageTextures {
+  const had = made.get(layers);
+  if (had) return had;
   const from = tier === 'high' || layers.detail[0].width < 512 ? 0 : 1;
-  const held = made.get(layers) ?? [];
-  made.set(layers, held);
   const worn = (name: keyof FoliageLayers, anisotropy?: number) => {
     const all = layers[name], levels = all.slice(from), copy = dataCopy(levels, async () => (await readBoth())[name].slice(from).map((l) => l.data));
     return letGo(leafTexture(levels, anisotropy), { ...copy, drop: dataCopy(all, () => Promise.resolve([])).drop }); // the finest too, where this tier has no use for it
   };
-  held[from] ??= { detail: worn('detail'), relief: worn('relief', 1) };
-  return held[from];
+  const textures = { detail: worn('detail'), relief: worn('relief', 1) };
+  made.set(layers, textures);
+  return textures;
 }

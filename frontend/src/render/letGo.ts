@@ -2,7 +2,8 @@
 // case the card is lost, so everything drawn took its size twice: about 400 MB of a phone's memory, and a phone ends a page
 // that holds too much. Here a picture goes the moment the card has it. When three asks for it again (another card, a second
 // texture of the same picture) the texture is blank until it has come back, from its file or from what the browser keeps
-// beside the page. So nobody reads a texture's own picture: who paints from one asks `lendPicture`.
+// beside the page. So nobody reads a texture's own picture: who paints from one asks `lendPicture`, and who draws from one a
+// single time and keeps what was drawn asks `canDraw` first.
 import type { Texture } from 'three';
 
 /** One picture's copy in the page: whether it is `here`, `drop` lets it go, `bring` puts it back, and `read` unpacks it for somebody else. */
@@ -40,15 +41,27 @@ function fetchBack(texture: Texture, h: Held) {
 }
 
 interface Backend { updateTexture(texture: Texture, options: object): void }
+/** The card that draws now, and the one each picture was last sent to. */
+let card: Backend | null = null;
+const sentTo = new WeakMap<Texture, Backend>();
 /** Over three's own upload, for each device it is given. */
 export function installLetGo(backend: Backend) {
   const upload = backend.updateTexture;
+  card = backend;
   backend.updateTexture = function updateTexture(texture, options) {
     const h = held.get(texture.source);
     if (h && !h.copy.here()) { fetchBack(texture, h); return; }
     upload.call(this, texture, options);
-    h?.copy.drop();
+    if (h) { sentTo.set(texture, backend); h.copy.drop(); }
   };
+}
+
+/** Whether what is drawn from `texture` now shows its picture. Where it is away it is sent for: ask again each frame. */
+export function canDraw(texture: Texture): boolean {
+  const h = held.get(texture.source);
+  if (!h || h.copy.here() || sentTo.get(texture) === card) return true;
+  if (!h.coming) fetchBack(texture, h);
+  return false;
 }
 
 /** Lends `use` the picture of `texture` to paint from: at once where the page has it, else unpacked anew and closed after. */

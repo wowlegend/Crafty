@@ -1,8 +1,20 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
-import { comingBack, dataCopy, installLetGo, letGo, parkedCopy, pictureCopy } from '../../src/render/letGo.ts';
+import { canDraw, comingBack, dataCopy, installLetGo, letGo, parkedCopy, pictureCopy } from '../../src/render/letGo.ts';
+import { foliageLayers, foliageTextures } from '../../src/render/trees/foliage.ts';
+import { atlasLeaves } from '../../src/world/farTreeAtlas.ts';
 import { whenDrawn } from '../_support/whenLoaded.js';
 
+const reads = vi.hoisted(() => ({ leaves: 0 }));
+vi.mock('../../src/render/trees/treeModels.worker.ts?worker', () => ({ default: class {
+  onmessage: ((e: unknown) => void) | null = null;
+  postMessage() {
+    reads.leaves += 1;
+    const levels = () => [512, 256, 128].map((size) => ({ width: size, height: size, data: new Uint8Array(4) }));
+    setImmediate(() => this.onmessage?.({ data: { layers: { detail: levels(), relief: levels() } } }));
+  }
+  terminate() {}
+} }));
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
 
 /** A card that keeps the bytes it was given, and asks for what it has not got, as three's does by `version`. */
@@ -64,6 +76,21 @@ describe('a picture is held once', () => {
     vi.advanceTimersByTime(20_000);
     await whenDrawn(() => second.has.has(t), () => second.draw(t));
     expect(again).toHaveBeenCalledTimes(2);
+  });
+
+  it('leaves stay on the far trees when the tier changes, and one read brings both pictures of them back to a new card', async () => {
+    const layers = await foliageLayers(), { detail, relief } = foliageTextures(layers, 'high'), first = card();
+    first.draw(detail); first.draw(relief);
+    expect(canDraw(atlasLeaves(layers, 128))).toBe(true);
+    expect(canDraw(atlasLeaves(layers, 96)), 'a tier lower').toBe(true);
+    expect(reads.leaves).toBe(1);
+    const second = card();
+    expect(canDraw(atlasLeaves(layers, 96)), 'a card that has no leaves yet').toBe(false);
+    second.draw(detail); second.draw(relief);
+    await whenDrawn(() => canDraw(detail) && canDraw(relief), () => {});
+    second.draw(detail); second.draw(relief);
+    expect([second.has.has(detail), second.has.has(relief), canDraw(detail)]).toEqual([true, true, true]);
+    expect(reads.leaves).toBe(2);
   });
 
   it('gives back what the browser kept', async () => {
