@@ -477,7 +477,7 @@ const GROW: Record<TreeKind, (level: number, v: number) => Tree> = {
     if (level < 2) ringed(r, 4, r() * TAU, (a) => {
       const R = W * (0.35 + 0.5 * r()), y = H * (0.58 + 0.12 * r()), slack = 0.5 + 0.9 * r(), b = a + (r() - 0.5) * 0.7, away = R * (0.45 + 0.75 * r());
       t.tube([[Math.cos(a) * R, y, Math.sin(a) * R], [Math.cos(a) * (R + slack * 0.3), y * 0.62, Math.sin(a) * (R + slack * 0.3)], [Math.cos(b) * (away + slack), y * 0.26, Math.sin(b) * (away + slack)], [Math.cos(b) * away, -0.3, Math.sin(b) * away]],
-        (u: number) => (0.035 + 0.03 * r()) * (1 + 0.5 * u), { sides: level ? 4 : 5, rings: level ? 6 : 10, colour: (_p, u) => mix3(hex('#6A5C40'), hex('#4E5A34'), u) });
+        (u: number) => (0.035 + 0.03 * r()) * (1 + 0.5 * u), { sides: level ? 4 : 5, rings: level ? 9 : 18, colour: (_p, u) => mix3(hex('#6A5C40'), hex('#4E5A34'), u) });
     });
     return t;
   },
