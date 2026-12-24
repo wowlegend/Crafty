@@ -59,7 +59,8 @@ import { surfaceNodeMaterial } from './surfaceNode.ts';
  * patches are installed before it is returned, and so before the Canvas mounts a chunk.
  */
 export async function createWebGPURenderer(defaults: object, options: object) {
-  const renderer = new WebGPURenderer({ ...defaults, ...options });
+  // Only the chain's last picture is drawn to the canvas itself (postFxSlot.tsx ChainDrawsAlone), and that needs no depth.
+  const renderer = new WebGPURenderer({ ...defaults, ...options, depth: (defaults as { depth?: boolean }).depth ?? false });
   const ready = renderer.init();
   terrainTextures(); // built while the browser opens the device, not after
   await ready;

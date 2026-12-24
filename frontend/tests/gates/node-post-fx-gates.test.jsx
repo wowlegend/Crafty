@@ -269,6 +269,8 @@ describe('the ambient pass', () => {
 
   it('reads the world\'s albedo and packed normal at eight bits a channel, and its own depth', () => {
     expect([world.getTexture('diffuseColor').type, world.getTexture('normal').type]).toEqual([W.UnsignedByteType, W.UnsignedByteType]);
+    // the lit world in four bytes; the motion, whose alpha is read, in all of its own
+    expect([world.getTexture('output').internalFormat, world.getTexture('velocity').internalFormat]).toEqual(['rg11b10ufloat', null]);
     expect(ambient.pass).toBeInstanceOf(AmbientLightNode);
     expect(ambient.pass.resolutionScale).toBe(AMBIENT_SCALE);
     expect(AMBIENT_SCALE).toBeLessThan(1);

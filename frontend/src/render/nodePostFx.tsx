@@ -34,6 +34,7 @@ import { handOver } from './behindNodes.ts';
 import { registerTestHook } from '../devtest/testBridge.ts';
 import { crisp } from './crisp.ts';
 import { GlowNode } from './glow.ts';
+import { lean, scattered } from './leanColour.ts';
 
 // The post chain for three's WebGPURenderer (`?renderer=webgpu`; docs/superpowers/plans/
 // 2026-12-01-webgpu-renderer-plan.md, step 3). GameScene's PostFX is pmndrs postprocessing, which is WebGL only; this is
@@ -312,11 +313,11 @@ export function buildSunShafts(world: WorldAndHandsPassNode, sun: THREE.Mesh, ca
   };
   const sunPass = new SunPassNode(sun, camera, u.on);
   const shown = sunPass.getTextureNode('output').rgb.mul(step(sunPass.getTextureNode('depth').r, world.getTextureNode('depth').r));
-  const light = new GatedRTT(nodeObject(vec4(shown, 1)), null, null, { resolutionScale: SHAFT_SCALE });
+  const light = new GatedRTT(nodeObject(vec4(shown, 1)), null, null, { resolutionScale: SHAFT_SCALE, depthBuffer: false });
   light.gate = u.on;
   const blur = new GatedBlur(light, null, SHAFT_BLUR_SIGMA, { resolutionScale: 1 });
   blur.gate = u.on;
-  const rays = new GatedRTT(nodeObject(sunShaftsNode(blur.getTextureNode(), u.sunUv, u.samples)), null, null, { resolutionScale: SHAFT_SCALE });
+  const rays = new GatedRTT(nodeObject(sunShaftsNode(blur.getTextureNode(), u.sunUv, u.samples)), null, null, { resolutionScale: SHAFT_SCALE, depthBuffer: false });
   rays.gate = u.on;
   return { sunPass, light, blur, rays, uniforms: u };
 }
@@ -379,10 +380,12 @@ export function buildNodePostChain(
   let ambient: { pass: AmbientLightNode; on: Gate; frame: Vec4; input: RTTNode } | null = null;
   if (temporal && !withAmbient) world.setMRT(mrt({ output: colourOutput, velocity: velocityTarget() }));
   if (temporal && withAmbient) {
-    world.setMRT(mrt({ output: colourOutput, diffuseColor: vec4(diffuseColor.rgb, indirectShare), normal: packNormalToRGB(normalViewGeometry), velocity: velocityTarget() }));
+    world.setMRT(mrt({ output: vec4(scattered(colourOutput.rgb), 1), diffuseColor: vec4(diffuseColor.rgb, indirectShare), normal: packNormalToRGB(normalViewGeometry), velocity: velocityTarget() }));
     // Eight bits a channel are enough for an albedo and a packed normal, and halve what the pass reads.
     world.getTexture('diffuseColor').type = THREE.UnsignedByteType;
     world.getTexture('normal').type = THREE.UnsignedByteType;
+    world.getTexture('velocity'); // made in the colour's likeness, so before that is made lean
+    lean(world.getTexture('output'));
     const normal = world.getTextureNode('normal');
     const on = uniform(0).setName('ambientOn');
     const pass = new AmbientLightNode(beauty, world.getTextureNode('depth'), sample((at) => unpackRGBToNormal(normal.sample(at))), camera, on);
@@ -391,10 +394,11 @@ export function buildNodePostChain(
     const surface = world.getTextureNode('diffuseColor');
     const open = mix(float(1), pow(pass.getAONode().r, u.occlusion), surface.a);
     const lit = beauty.rgb.mul(open).add(surface.rgb.mul(pass.getGINode().rgb).mul(u.bounce));
-    beauty = vec4(select(on.greaterThan(0), lit, beauty.rgb), beauty.a);
+    beauty = vec4(scattered(select(on.greaterThan(0), lit, beauty.rgb)), 1);
     // TAAU jitters the camera by a pixel of its input's render target, so the ambient-lit frame gets a target of its
     // own, scaled with the world pass (applyRenderScale), where convertToTexture's would follow the canvas.
-    ambient = { pass, on, frame: beauty, input: rtt(beauty, null, null, { type: THREE.HalfFloatType }) };
+    ambient = { pass, on, frame: beauty, input: rtt(beauty, null, null, { depthBuffer: false }) };
+    lean(ambient.input.value);
   }
   let resolved = null;
   let frame = beauty, clear: Vec3 = beauty.rgb;
