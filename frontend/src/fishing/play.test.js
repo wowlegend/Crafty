@@ -14,6 +14,8 @@ const { deeds } = await import('../game/playerDeeds.js');
 const { setActive } = await import('../input/inputState.js');
 const { fishPose } = await import('./fishPose.js');
 const { FISH_BY_ID, TIDEWYRM } = await import('./fish.js');
+const { WEATHER } = await import('../game/weather.ts');
+const { skyWeather } = await import('../render/skyWeather.ts');
 const { SEA_LEVEL } = await import('../world/oceanProfile.js');
 
 const key = (type) => window.dispatchEvent(new KeyboardEvent(type, { code: 'KeyG' }));
@@ -55,6 +57,21 @@ describe('fishing by the key and the button, as the game drives it', () => {
     expect(state().fishBook.thunderfin?.n).toBe(1);
     play(byButton);
     expect(state().fishBook.thunderfin?.n).toBe(2);
+  });
+  it('the Thunderfin bites under thunder, and not on a grey or a rainy day', () => {
+    const roll = vi.spyOn(Math, 'random'), bites = (kind) => {
+      Object.assign(skyWeather, WEATHER[kind]);
+      const seen = new Set();
+      for (let i = 0; i < 400; i++) {
+        roll.mockReturnValue(i / 400);
+        GameMethods.fishing.use();
+        seen.add(fishPose.cast.prey.id);
+        cam.position.x += 50; GameMethods.fishing.step(0.1); cam.position.x -= 50; // walked away from
+      }
+      return seen.has('thunderfin');
+    };
+    expect(['overcast', 'rain', 'storm'].map(bites)).toEqual([false, false, true]);
+    roll.mockRestore();
   });
   it('the reel clicks as line comes in, and is still while it is let go', () => {
     const before = state().playSpatialSound, heard = [];

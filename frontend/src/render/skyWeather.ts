@@ -24,6 +24,9 @@ export const skyWeather: SkyWeather = {
   leaps: 0,
 };
 
+/** Whether it is a thunderstorm, and not only a grey sky or rain: its lightning comes down, and what waits for a storm wakes. */
+export const thunders = (w = skyWeather) => w.lightning > 0.45;
+
 /** The lightning of this moment (render/LightningDriver.jsx): where the last stroke came down, how bright it still is, and
  *  whether it was a bolt to the ground or only a flash inside far cloud (`sheet`). A new `id` is a new stroke. */
 export const strikeNow = { id: 0, bolt: false, x: 0, z: 0, ground: 0, dist: 0, flash: 0, sheet: { x: 0, y: 0.1, z: 1, flash: 0 } };

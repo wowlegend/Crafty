@@ -19,6 +19,7 @@ import { getStance } from '../game/combatStance.js';
 import { worldNow } from '../game/worldClock.js';
 import { getInput } from '../input/inputState.js';
 import { eyeOf, gazeOf } from '../render/playerEye.ts';
+import { thunders } from '../render/skyWeather.ts';
 import { riding } from '../pets/ride.ts';
 import { travelPose } from '../travel/travel.ts';
 import { loadedChunkSet, chunkOf } from '../world/loadedChunks.ts';
@@ -84,7 +85,7 @@ function look() {
 function throwLine(where: Spot) {
   const s = state(), eye = eyeNow()?.position;
   if (!eye) return;
-  const water = { depth: where.depth, fresh: where.fresh, night: !s.isDay, storm: (s.weatherMoodBoost ?? 0) > 0.2 };
+  const water = { depth: where.depth, fresh: where.fresh, night: !s.isDay, storm: thunders() };
   line = castLine(where.dist, takeBait(water, Math.random), Math.random);
   const dx = where.x - eye.x, dz = where.z - eye.z, d = Math.hypot(dx, dz) || 1;
   at = { x: eye.x, y: eye.y, z: eye.z, dx: dx / d, dz: dz / d };
