@@ -272,7 +272,7 @@ async function main() {
     if (upright) for (const way of ['upright', 'sideways', 'upright', 'sideways']) { await turnTo(way); await new Promise((ok) => setTimeout(ok, 700)); } // turned while the world loads
     await open();
     if (upright) { const at = await sharp(); if (Math.abs(at.shape / (at.screen[0] / at.screen[1]) - 1) > 0.02) throw new Error(`turned while the world loads, the picture came up ${at.box} on a screen of ${at.screen}`); }
-    if (save && !await page.evaluate((was) => !!document.querySelector('[data-testid="title-continue"]') && window.useGameStore.getState().level >= was.level, results.kept)) throw new Error('the title does not go on with the save it was given');
+    if (save && !await page.evaluate((was) => !!document.querySelector('[data-testid="title-continue"]') && window.useGameStore.getState().level >= (was?.level ?? 1), results.kept)) throw new Error('the title does not go on with the save it was given');
     const all = await page.evaluate(() => window.__robot.legs);
     const want = arg('legs')?.split(',').map((s) => s.trim()), asked = await page.evaluate(() => window.__robot.asked);
     const legs = want ? want.map((n) => [...all, ...asked].find((l) => l.name === n) ?? { name: n, missing: true }) : all;

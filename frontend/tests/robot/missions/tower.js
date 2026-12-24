@@ -21,9 +21,13 @@ export const tower = missionLeg('tower', {
     await s.go(0, 12, { limit: 30 });
     await s.go(0, 3.4, { limit: 15 });
     await p.until(() => s.record().seen, 3, 'the tower to be seen from inside');
-    await turn('great');
-    // The attic's hole, the library, its plate from under the gallery.
-    await go(-3.5, 0.5, { within: 0.35 }); await p.seconds(1.5);
+    // The attic's hole, once its ceiling is above: whoever is still up there has turned it back, or missed the hole.
+    for (let i = 0; i < 4 && feet().n > 36; i++) {
+      if (feet().copy === 'up') await turn('great');
+      await go(-3.5, 0.5, { within: 0.35 }); await p.seconds(1.5);
+    }
+    if (feet().n > 36) p.fail(`no way down the attic's hole: ${JSON.stringify(feet())}`);
+    // The library, its plate from under the gallery.
     // A turn in the wrong place comes down in the thorns, and back by the other glass: anyone may need a second go.
     for (let i = 0; i < 4 && !s.record().library; i++) {
       await go(0.8, 0.5); await go(0.6, 1); await go(-3, -1.2); await go(-3, -3.4, { within: 0.5 });

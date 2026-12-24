@@ -2,7 +2,7 @@
 // together that nobody would, opens a page in the middle of a jump, presses whatever button it finds there, digs, throws, sails and looks
 // away. What it asks is what any player may ask at any moment: the hero answers, a page closes, the numbers are numbers, and
 // nothing in sight says `undefined`. `--legs "title,anything goes"`, and robot.yml's `wild` and `mash`.
-import { S, body, far, openPanel } from '../page/see.js';
+import { S, body, far, mission, nearestShrine, openPanel } from '../page/see.js';
 
 const ACTS = 420, ASKS_EVERY = 14;
 const KEYS = ['Space', 'ShiftLeft', 'KeyQ', 'KeyC', 'KeyE', 'KeyV', 'KeyT', 'KeyF', 'KeyR', 'KeyX', 'KeyG', 'KeyG', 'KeyB', 'KeyK', 'KeyJ', 'KeyM', 'KeyH', 'Tab', 'F3', 'KeyZ', 'KeyP', 'KeyU', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit7'];
@@ -94,13 +94,22 @@ export const anything = {
       const from = body();
       for (let i = 0; i < 12; i++) {
         hands.move(d.of([{ f: 1 }, { f: -1 }, { s: 1 }, { s: -1 }]));
-        for (let t = 0; t < 24; t++) { hands.jump(t % 8 < 4); await p.step(); }
+        for (let t = 0; t < 24 && S().isAlive; t++) { hands.jump(t % 8 < 4); await p.step(); }
+        if (!S().isAlive) { falls += 1; await p.rise(); return; } // the buttons go with whoever falls
         hands.jump(false); hands.move();
         const at = body();
-        if (!S().isAlive || far(from, at) > 0.6 || Math.abs(at.y - from.y) > 0.4) return;
+        if (far(from, at) > 0.6 || Math.abs(at.y - from.y) > 0.4) return;
       }
       fail('the hero no longer answers: twelve ways walked and jumped, and they stand where they stood');
     };
+
+    // Where: half of them at home, and half at a mission or a shrine, as far as they get.
+    const places = { bell: 0, mirror: 0, pup: 0, tower: 0, maps: 0, rift: 0 };
+    for (const id of Object.keys(places)) places[id] = mission(id)?.mark?.() ?? mission(id)?.middle?.();
+    places.shrine = nearestShrine();
+    const known = Object.keys(places).filter((id) => Number.isFinite(places[id]?.x) && far(places[id], body()) < 500), where = d.roll() < 0.5 && known.length ? d.of(known) : 'home';
+    if (where !== 'home') await p.walk(places[where], { within: 6, limit: 240, what: where }).catch((e) => { p.still(); p.log(`on the way to the ${where}: ${e.message.split(' | ')[0]}`); });
+    p.log(`presses anything at ${where}`);
 
     for (let i = 1; i <= ACTS; i++) {
       const paged = openPanel().length > 0 || document.querySelector('[role="dialog"]');
@@ -112,6 +121,6 @@ export const anything = {
       if (i % ASKS_EVERY === 0) await answers();
     }
     await answers();
-    return { acts: done.length, buttons: pressed.size, panels: [...panels].map((k) => k.slice(4)).join(' '), falls };
+    return { where, acts: done.length, buttons: pressed.size, panels: [...panels].map((k) => k.slice(4)).join(' '), falls };
   },
 };
