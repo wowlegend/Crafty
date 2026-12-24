@@ -165,3 +165,26 @@ it('two of whom one hid the other and let them be seen again each see what the o
   expect(holds()).toEqual(['storm', 'storm']);
   for (const p of [ann, bob]) delete p.game.methods.GameMethods.powers;
 });
+
+describe('one page that says what it likes', () => {
+  it('fells no wave at a word', async () => {
+    const { ann, bob, server } = w;
+    ann.go({ x: 60, z: 60 }); bob.go({ x: 60, z: 66 });
+    await w.seconds(1);
+    server.clear();
+    const ids = Array.from({ length: 12 }, (_, i) => server.spawn('zombie', 66 + (i % 4) * 2, 62 + (i >> 2) * 2, { maxHealth: 1600, health: 1600 })), far = server.spawn('zombie', 130, 60, { maxHealth: 100, health: 100 });
+    await w.seconds(1);
+    for (let t = 0; t < 10; t++) { for (const id of [...ids, far]) ann.hit(id, 4000); await w.seconds(0.1); }
+    await w.seconds(0.5);
+    expect(ids.filter((id) => server.mob(id)).length, 'still up').toBeGreaterThan(8);
+    expect(server.mob(far)?.health, 'seventy metres away').toBe(100);
+  });
+});
+
+it('the nights go round, and a night here pays no newcomer more than an early one at home', async () => {
+  const { ann, server } = w, S = server.S;
+  S().setGameTime(0);
+  ann.store.setState({ lastRewardedNight: 3 });
+  const xp = ann.store.getState().grantDawnReward(12, true), again = ann.store.getState().grantDawnReward(12, true), first = ann.store.getState().grantDawnReward(1, true);
+  expect([xp.xp, again, first.xp]).toEqual([250, null, 50]);
+});

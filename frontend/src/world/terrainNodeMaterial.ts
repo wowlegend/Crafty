@@ -198,7 +198,7 @@ export function createTerrainNodeMaterial() {
     const e = vec3(materialEmissive).toVar();
     e.addAssign(shine);
     // Under the ground: the glow on the rock, and the little that is seen of it in the dark, from over it.
-    const over = found.normal.y.mul(0.35).add(0.65), relief = dot(found.normal, normalize(vNormal.xyz)).max(0).pow(3);
+    const over = found.normal.y.mul(0.35).add(0.65), up = normalize(vNormal.xyz).toVar(), relief = dot(found.normal, normalize(up.add(vec3(0, 0.7, 0).mul(up.y.negate().max(0).oneMinus())))).max(0).pow(2.4).mul(1.35);
     e.addAssign(found.albedo.mul(vCave.xyz.mul(CAVE_GLOW).mul(relief).add(vec3(...CAVE_DARK).mul(vCave.w.oneMinus()).mul(over))).mul(found.ao));
     // And it is wet: along its edges it throws the glow back.
     If(vCave.w.lessThan(0.5), () => {

@@ -838,7 +838,7 @@ const reeds = () => both((m, near) => {
     const a = k * 2.2, x = Math.cos(a) * 0.13, z = Math.sin(a) * 0.13, h = r.in(1.25, 1.7), lean = [r.in(-0.12, 0.12), r.in(-0.12, 0.12)];
     stem(m, x, z, h, lean, { near, r: 0.009, colour: lin('#9DAE66') });
     const at = (t: number) => [x + lean[0] * t * t, h * t, z + lean[1] * t * t];
-    tube(m, near ? [at(0.79), at(0.81), at(0.93), at(0.95)] : [at(0.79), at(0.95)], (t: number) => (near && (t < 0.1 || t > 0.9) ? 0.01 : 0.022), () => lin('#8A5A36'), { sides: near ? 7 : 4, fx: () => [h * 0.55, 0.1, 0, 0] });
+    tube(m, near ? [at(0.79), at(0.81), at(0.93), at(0.95)] : [at(0.79), at(0.95)], (t: number) => (near && (t < 0.1 || t > 0.9) ? 0.01 : 0.022), () => lin('#6E5542'), { sides: near ? 7 : 4, fx: () => [h * 0.55, 0.1, 0, 0] });
   }
 });
 

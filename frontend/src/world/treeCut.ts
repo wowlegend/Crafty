@@ -29,17 +29,17 @@ export const STUMP = 100;
 /** The least and the most a kind is scaled by. */
 export const SCALE: Readonly<Record<TreeKind, readonly [least: number, most: number]>> = {
   oak: [0.82, 1.22], birch: [0.8, 1.18], maple: [0.8, 1.2], pine: [0.72, 1.24], snowpine: [0.7, 1.2], jungle: [0.8, 1.2], acacia: [0.85, 1.25],
-  willow: [0.85, 1.2], palm: [0.8, 1.2], snag: [0.8, 1.3], sapling: [0.7, 1.35], great: [1.2, 1.38], coral: [1.22, 1.22], coralbare: [1.22, 1.22],
+  willow: [0.85, 1.2], palm: [0.8, 1.2], snag: [0.8, 1.3], sapling: [0.7, 1.35], bigcap: [0.8, 1.35], stool: [0.8, 1.2], great: [1.2, 1.38], coral: [1.22, 1.22], coralbare: [1.22, 1.22],
 };
 /** Where a kind is cut, and how thick it is there, metres at scale 1 (render/trees/growTree.ts grows them so). */
 export const CUT: Readonly<Record<TreeKind, readonly [height: number, radius: number]>> = {
   oak: [0.75, 0.42], birch: [0.7, 0.17], maple: [0.7, 0.26], pine: [0.75, 0.28], snowpine: [0.75, 0.26], jungle: [0.95, 0.55], acacia: [0.65, 0.28],
-  willow: [0.7, 0.4], palm: [0.65, 0.25], snag: [0.7, 0.37], sapling: [0.28, 0.06], great: [1.25, 1.9], coral: [0.7, 0.26], coralbare: [0.7, 0.26],
+  willow: [0.7, 0.4], palm: [0.65, 0.25], snag: [0.7, 0.37], sapling: [0.28, 0.06], bigcap: [0.8, 0.62], stool: [0.3, 0.19], great: [1.25, 1.9], coral: [0.7, 0.26], coralbare: [0.7, 0.26],
 };
 /** Blows that fell a kind, and that clear its stump. */
 export const BLOWS: Readonly<Record<TreeKind, readonly [fell: number, clear: number]>> = {
   oak: [4, 2], birch: [3, 1], maple: [3, 2], pine: [4, 2], snowpine: [4, 2], jungle: [5, 3], acacia: [3, 2], willow: [4, 2], palm: [3, 1], snag: [2, 2],
-  sapling: [1, 1], great: [12, 6], coral: [3, 2], coralbare: [3, 2],
+  sapling: [1, 1], bigcap: [3, 1], stool: [1, 1], great: [12, 6], coral: [3, 2], coralbare: [3, 2],
 };
 
 const frac = (v: number) => v - Math.floor(v);
