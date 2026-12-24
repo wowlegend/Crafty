@@ -23,6 +23,7 @@
  */
 import { createServer } from 'node:http';
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
@@ -85,6 +86,12 @@ export function serve(dir, { drops = false } = {}) {
 const THEIRS = { brave: '/Applications/Brave Browser.app/Contents/MacOS/Brave Browser', chrome: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' };
 const openTheirs = (name) => (name === 'firefox' ? firefox.launch({ headless: false }) : chromium.launch({ headless: false, executablePath: THEIRS[name], ignoreDefaultArgs: ['--disable-component-update', '--disable-extensions'] }));
 
+/** Where Playwright's own browser is not (a cloud session), the one scripts/visual/local-eyes.mjs unpacked. */
+function eyes() {
+  const own = process.env.CRAFTY_CHROMIUM || join(homedir(), '.cache/crafty-eyes/158.0.1/chromium');
+  return existsSync(chromium.executablePath()) || !existsSync(own) ? {} : { executablePath: own };
+}
+
 /** IN THE PAGE: what this browser gives the game, for one line beside the others'. */
 async function offers() {
   const gl = document.createElement('canvas').getContext('webgl2'), info = gl?.getExtension('WEBGL_debug_renderer_info');
@@ -143,7 +150,7 @@ async function main() {
   let browser, reached = 0, names = [];
   const theirs = arg('browser'); // somebody else's, on the machine's own card, as it comes
   try {
-    const soft = softCard();
+    const soft = softCard(eyes());
     browser = theirs ? await openTheirs(theirs) : await chromium.launch({ ...soft, args: [...soft.args, '--mute-audio', '--autoplay-policy=no-user-gesture-required'] });
     const { page, held, safe, up, upright, edges } = await openPage(browser, hands);
     page.on('pageerror', (e) => { pageErrors.push(e.message); console.error(`  page error: ${e.message.slice(0, 300)}\n${(e.stack ?? '').split('\n').slice(1, 5).join('\n')}`); });

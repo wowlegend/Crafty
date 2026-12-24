@@ -5,6 +5,7 @@
 // billboard, the grade, the terrain and the far field. It is the ONLY caller of sampleMood (tests/gates/sky-readers-wiring-gates.test.jsx).
 import { setSkyLevel } from './skyLight.ts';
 import { installSkyLight } from './skyLightNode.ts';
+import { followEyeLight } from '../world/caves/eyeLight.ts';
 import { bounceInto, landColour } from './skyAmbient.ts';
 import { softenSunShadow } from './sunShadowFilter.ts';
 import { useRef, useMemo, useEffect, useLayoutEffect } from 'react';
@@ -171,6 +172,9 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }: { shadow
     const cycle = liveCycle(followSkyClock(skyClock, st.gameTime, delta, rate));
     advanceWind(delta, st.weatherMoodBoost);
     const m = sampleMood(moodRef.current, cycle, skyFrameRef.current, bloodSky.at?.(st, cycle)); // what every other reader reads (Sun, MoodGradeDriver, Terrain, FarField)
+    // Under the ground the sky's light is what comes in there. The land wears its own number for it, and is told what this one took (terrainNodeMaterial.ts).
+    const open = followEyeLight(delta);
+    m.hemiIntensity *= open; m.ambientIntensity *= open; m.keyIntensity *= open;
     // The land under the player throws the light back up in its own colour.
     bounceInto(m, landColour(camera.position.x, camera.position.z), 1 - Math.min(1, Math.max(0, moodRef.current - 1)));
     // Above the horizon? The sun's shaft is a screen-space effect whose light source is the sun
