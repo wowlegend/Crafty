@@ -32,7 +32,7 @@ export function burstSeeds() {
     show('burst', s.el, at, 420, 2);
     show('ring', s.el, onFloor(at), 420, 2.8);
     goesOff(s.el, 1 + 0.3 * s.n, at);
-    wave(at, 2.8, 0.55 + 0.15 * s.n, s.el, { force: 3, toss: 0.5, stagger: 400 });
+    wave(at, 2.8, 0.7 + 0.15 * s.n, s.el, { force: 3, toss: 0.5, stagger: 400 });
   });
   seeds.clear();
 }
@@ -45,14 +45,14 @@ const claw = (e: Mob) => {
 };
 
 export const wild: Record<Place, Deed> = {
-  /** Bite: every fifth blow in a row is a leaping bite that heals. */
+  /** Bite: every fourth blow in a row is a leaping bite that heals. */
   blow: {
     done(b, landed, n) {
       const now = worldNow();
       if (!landed || b.heavy) return;
       row = now - rowAt < 2600 ? row + 1 : 1;
       rowAt = now;
-      if (row < 5) return;
+      if (row < 4) return;
       row = 0;
       const e = aimed(8, 0.8) ?? nearest(eye.at, 6)[0];
       if (!e) return;
@@ -129,7 +129,7 @@ export const wild: Record<Place, Deed> = {
       for (const e of nearest(p, 1.5, undefined, 2)) {
         if (rammed.has(e)) continue;
         rammed.add(e);
-        world.hurt(e, world.blow('player') * (0.5 + 0.2 * n), { el: null, by: 'player', force: 4, stagger: 1100 + 200 * n });
+        world.hurt(e, world.blow('player') * (0.65 + 0.2 * n), { el: null, by: 'player', force: 4, stagger: 1100 + 200 * n });
         slideMob(e, e.position.x - p.x, e.position.z - p.z, 3 + n, worldNow(), 1.4);
         show('burst', 'dust', { x: e.position.x, y: e.position.y, z: e.position.z }, 320, 1.6);
         bites(e, 'blunt', 4);

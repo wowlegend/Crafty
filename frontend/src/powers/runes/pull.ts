@@ -56,7 +56,7 @@ export const pull: Record<Place, Deed> = {
       const p = me();
       if (!p || !b.heavy) return;
       const at = onFloor({ x: p.x + b.dir.x * 3.6, y: p.y - 0.6, z: p.z + b.dir.z * 3.6 });
-      open({ ...at, y: at.y + 1.1 }, 6.5 + 0.7 * n, 1900 + 400 * n, 1.1, 0.7 + 0.3 * n);
+      open({ ...at, y: at.y + 1.1 }, 6.5 + 0.7 * n, 1900 + 400 * n, 1.1, 0.5 + 0.25 * n);
       shake(1);
     },
   },
@@ -83,7 +83,7 @@ export const pull: Record<Place, Deed> = {
     clear() { mantle.el = null; },
   },
   /** Slip: where you were, a hole pulls in whoever struck. */
-  dodge: { rolls(n) { const p = me(); if (p) open({ x: p.x, y: p.y, z: p.z }, 4.5 + 0.5 * n, 1100 + 200 * n, 1.2, 0.4 + 0.2 * n); } },
+  dodge: { rolls(n) { const p = me(); if (p) open({ x: p.x, y: p.y, z: p.z }, 4.5 + 0.5 * n, 1100 + 200 * n, 1.2, 0.3 + 0.15 * n); } },
   /** Stillness: a parry stops everything near. */
   guard: {
     parried(_by, n) {
