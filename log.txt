@@ -1,0 +1,15 @@
+ok   title (12 s played in 12 s) {} {"steps":377,"films":1}
+ok   first fight (31 s played in 38 s) {"weapon":"Stormcaller","dug":0} {"steps":945,"swings":18,"casts":11,"dodges":3,"roars":1,"jumps":1,"metres":156}
+ok   first errand (65 s played in 2 s) {"level":3,"coins":62,"at":"9","left":16} {"steps":149,"metres":28}
+       121s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (8 s played in 4 s) {"stone":15,"bought":"goods:chest","weapon":"Stormcaller"} {"steps":232,"metres":39}
+ok   works (21 s played in 10 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":4,"broken":4} {"steps":650,"metres":29}
+STOP watchtower (21 s played in 11 s) {} {"steps":631,"jumps":3,"metres":278}
+::warning title=The robot stopped at "watchtower" the first time (keys)::walking to the end of the board (-13, 12) took over 15 s | {"at":[-16,89.9,6.3],"health":"260/260","alive":true,"level":3,"coins":67,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+STOP watchtower (21 s played in 25 s) {} {"steps":643,"jumps":2,"metres":308}
+::error title=The robot stopped at "watchtower" (keys)::walking to the end of the board (-13, 12) took over 15 s | {"at":[-18.5,92.4,25.8],"health":"260/260","alive":true,"level":3,"coins":67,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+  ... powers, 45 s: 3933 steps, {"at":[4.3,53,1.2],"health":"260/260","alive":true,"level":3,"coins":67,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+ok   powers (1345 s played in 51 s) {"casts":1,"lit":1,"blows":1,"grown":1,"greats":0,"burst":1,"felled":1} {"steps":4386,"casts":1,"jumps":2,"metres":30}
+       1342s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (keys, dice 1): 6 of 7 legs, 25 min of play in 2.4 min; stopped at "watchtower"
