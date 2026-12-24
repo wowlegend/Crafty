@@ -424,7 +424,7 @@ export class PlayerFight {
     this.raise();
     if (!this.guardHeld) me.guard.up = false;
     // A great blow was held for: it waits for the hammer that is still coming down.
-    if (this.want && this.want.act !== 'heavy' && clock - this.want.at > KEEP_MS / 1000 && !(this.want.after && this.want.after === m)) this.want = null;
+    if (this.want && this.want.act !== 'heavy' && clock - this.want.at > KEEP_MS / 1000 && !(this.want.after && (this.want.after === m || !m && free))) this.want = null; // one asked for in a swing that sprang back goes when it has
     const { want } = this;
     if (want && free) {
       const may = !m || !m.live.length && (m.clip === 'charge' || me.ms >= m.next) || m.live.length > 0 && me.ms >= m.next;
