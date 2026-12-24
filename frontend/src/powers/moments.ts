@@ -2,6 +2,7 @@
 // thrown, a dodge, a parry, a wound, a kill. The game calls these through GameMethods.powers (arms/strike.ts, player/dodge.ts);
 // what each rune does is in runes/, and here is only the rule every blade follows with none.
 import type { Mob } from '../ecs/entity.ts';
+import type { BossCombat } from '../game/bossCombat.ts';
 import { wornAdds } from '../game/relics.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { again, dropBodies, fling, isLoose } from './bodies.ts';
@@ -125,7 +126,7 @@ export function parried(by: Mob | null, from?: Flat | null) {
   if (by && el) lightUp(by, el);
   each('parried', (f, n) => f(by, n, from));
 }
-export function hurt(by: Mob | null, amount: number) { each('hurt', (f, n) => f(by, amount, n)); }
+export function hurt(by: Mob | BossCombat | null, amount: number) { each('hurt', (f, n) => f(by, amount, n)); }
 /** Something fell to the player's own hand. */
 export function killed(e: Mob) { each('killed', (f, n) => f(e, n)); }
 

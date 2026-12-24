@@ -9,6 +9,7 @@ import type { Flat, Point } from '../types/place.ts';
 import { mobsQuery } from '../ecs/world.ts';
 import { EVENTS, on } from '../game/eventBus.ts';
 import { GameMethods } from '../GameMethods.ts';
+import { whoStruck } from '../game/whoStruck.ts';
 import { worldDelta, worldNow } from '../game/worldClock.ts';
 import { CREATURE_MODEL_URLS, loadCharacterModel } from '../render/characterModels.ts';
 import { PooledLight } from '../render/lightPool.jsx';
@@ -137,7 +138,7 @@ export function PowersRig({ looks }: { looks: Looks }) {
     const offs = [
       giveLessons(),
       on(EVENTS.mobKill, (_type, _at, source, e) => { if (e && (source === 'player' || source === 'player-dot')) killed(e); }),
-      on(EVENTS.playerHurt, (from, amount) => { const id = /^mob:(.+)$/.exec(String(from))?.[1]; hurt((id && mobsQuery.entities.find((m) => String(m.id) === id)) || null, amount); }),
+      on(EVENTS.playerHurt, (from, amount) => { hurt(whoStruck(String(from)), amount); }),
     ];
     return () => {
       if (GameMethods.powers === door) delete GameMethods.powers;

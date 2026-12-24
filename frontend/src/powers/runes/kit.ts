@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import type { Mob } from '../../ecs/entity.ts';
 import type { Flat, Point } from '../../types/place.ts';
+import type { BossCombat } from '../../game/bossCombat.ts';
 import { HITSTOP } from '../../game/trauma.js';
 import type { Moves } from '../../game/weapons.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
@@ -39,7 +40,7 @@ export interface Deed {
   /** A blow was parried, or dodged at the last moment; by whom, when that is known, else `from` where it came from (an arrow, a flame). */
   parried?(by: Mob | null, n: number, from?: Flat | null): void;
   /** One got through. */
-  hurt?(by: Mob | null, amount: number, n: number): void;
+  hurt?(by: Mob | BossCombat | null, amount: number, n: number): void;
   /** Something fell to the player's own hand. It still holds what it held. */
   killed?(e: Mob, n: number): void;
   step?(dt: number, n: number): void;

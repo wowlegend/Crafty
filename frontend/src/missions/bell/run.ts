@@ -445,7 +445,7 @@ export function makeBell(deps: MissionDeps<Game>) {
       const far = Math.hypot(feet.x - w.x, feet.z - w.z);
       if (Math.abs(far - w.r) < 0.45 && feet.y < w.y + 0.55) {
         waveHit = w.t;
-        getState().damagePlayer?.(Math.round(WARDEN.waveDamage * strength(w.again).damage), 'Silt Warden', { x: w.x, y: w.y, z: w.z }, 'silt-warden-wave');
+        getState().damagePlayer?.(Math.round(WARDEN.waveDamage * strength(w.again).damage), 'Silt Warden', { x: w.x, y: w.y, z: w.z }, `wave:${warden()?.id}`);
       }
     },
 

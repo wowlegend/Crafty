@@ -97,12 +97,6 @@ function artOnHit(s: Strike, e: Mob, damage: number, big: boolean) {
     case 'chill': slow(e, 0.45, 2200); break;
     case 'freeze': slow(e, 0.5, 1600); break;
     case 'burn': if (big && e.health > 0) GameMethods.burnMob?.(e); break;
-    case 'leech': {
-      if (e.health > 0 || e.passive) break;
-      const st = useGameStore.getState();
-      st.healPlayer?.(Math.round(st.maxHealth * 0.08));
-      break;
-    }
   }
 }
 

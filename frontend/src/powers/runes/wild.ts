@@ -7,7 +7,7 @@ import type { Point } from '../../types/place.ts';
 import { worldNow } from '../../game/worldClock.ts';
 import { carried, carryTo } from '../carry.ts';
 import { MANA, bladeHolds, emptyBlade, feed, inHand } from '../caster.ts';
-import { breakIt, lightUp, nearest, world } from '../deeds.ts';
+import { breakIt, lightUp, nearest, woundDragon, world } from '../deeds.ts';
 import type { Cast } from '../elements.ts';
 import type { Place } from '../runes.ts';
 import { eye } from '../eye.ts';
@@ -161,10 +161,11 @@ export const wild: Record<Place, Deed> = {
   guard: {
     hurt(by, amount, n) {
       if (!by) return;
-      const el = bladeHolds() ?? inHand();
-      world.hurt(by, amount * (0.6 + 0.4 * n), { el, by: 'player', force: 2, stagger: 500 });
-      lightUp(by, el);
+      const el = bladeHolds() ?? inHand(), dealt = amount * (0.6 + 0.4 * n);
       show('burst', el, { x: by.position.x, y: by.position.y + 0.5, z: by.position.z }, 280, 1);
+      if (by === bossCombat) { woundDragon(by.position, 9, dealt, el, true); return; }
+      world.hurt(by as Mob, dealt, { el, by: 'player', force: 2, stagger: 500 });
+      lightUp(by as Mob, el);
     },
     parried(by, n) { if (by) { const el = bladeHolds() ?? inHand(); lightUp(by, el); world.hurt(by, world.blow('player') * (0.4 + 0.2 * n), { el, by: 'player', force: 3, stagger: 800 }); } },
   },
