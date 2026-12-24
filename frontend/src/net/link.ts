@@ -49,6 +49,10 @@ export interface Link {
   rtt: number;
   /** When it was last sent a state (net/play.ts). */
   toldAt: number;
+  /** The least time between two states, ms, where each one costs (net/relay.ts). */
+  every?: number;
+  /** It ended because the relay's day is used up. */
+  spent?: boolean;
   /** What the wire itself says, for the browser spec: a page too busy to hear its messages looks like a slow network. */
   wire?(): Promise<{ ms: number; waiting: number[] }>;
   /** `msg` is whatever the other side sent that has a `t`. */
