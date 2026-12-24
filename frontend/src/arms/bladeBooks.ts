@@ -17,7 +17,7 @@ import { getWeaponBaseDamage } from '../game/equipment.ts';
 import { weaponMoves } from '../game/weapons.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
-import { solveMeleeDamage } from '../utils/combat.js';
+import { solveMeleeDamage } from '../combat/damage.js';
 import type { Great } from '../fight/dragonFoe.ts';
 import { callAxe } from './armsWorld.ts';
 import { bladeMeets, bladeOnDragon, bladeRuns, bladeSwings, landNova, type Stance, type Strike } from './strike.ts';

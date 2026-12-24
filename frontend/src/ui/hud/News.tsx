@@ -6,6 +6,7 @@ import { useT } from '../../i18n/i18n.ts';
 import { Icon, Toast } from '../primitives/index.ts';
 import type { IconName } from '../primitives/Icon.tsx';
 import type { NoticeKind } from '../../store/gameState.ts';
+import { useShownNotices } from '../useNotices.ts';
 import { notificationText, type Notification } from '../notifications.ts';
 
 const STATUS: Record<NoticeKind, ComponentProps<typeof Toast>['status']> = { quest: 'success', achievement: 'success', reward: 'success', success: 'success', loot: 'info', info: 'info', warn: 'warn', warning: 'warn', danger: 'danger' };
@@ -29,3 +30,5 @@ export const NotificationStack = React.memo(({ notifications, max = 4 }: { notif
     </div>
   );
 });
+
+export const News = ({ max }: { max: number }) => <NotificationStack notifications={useShownNotices((s) => s.notices)} max={max} />;

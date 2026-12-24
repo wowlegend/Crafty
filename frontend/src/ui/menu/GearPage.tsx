@@ -9,7 +9,7 @@ import { ItemIcon } from '../panels/itemUi.tsx';
 import { getItemRarity, held, CURRENCY_KEYS, type BagKey, type BlockKey, type ItemName } from '../../data/items.ts';
 import { RARITY_ORDER } from '../../theme/tokens.ts';
 import { getItemSlot, getWeaponBaseDamage } from '../../game/equipment.ts';
-import { mindOf, playerBlow } from '../../utils/combat.ts';
+import { mindOf, playerBlow } from '../../combat/damage.ts';
 import { QUICK_SHARE, castOf } from '../../powers/elements.ts';
 import { spellLabelKey } from '../../input/spellPicker.js';
 import { CRATE } from '../../game/crates.ts';

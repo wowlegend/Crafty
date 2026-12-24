@@ -6,4 +6,3 @@ import { tortoiseClay } from './tortoise.ts';
 
 export const CLAY = { outside: outsideClay, inside: insideClay, thorns: thornsClay, tortoise: tortoiseClay };
 export type ClayName = keyof typeof CLAY;
-export type ClayOf<N extends ClayName> = ReturnType<(typeof CLAY)[N]>;

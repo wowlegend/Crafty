@@ -6,7 +6,8 @@ import { loadedCover } from '../world/loadedCover.ts';
 import { COVER_KINDS, PROP_STRIDE } from '../world/coverKinds.ts';
 import { CHUNK_SIZE } from '../world/chunkLayout.ts';
 import { coverModel, leafyModel, LEAFY_KINDS } from './coverModels.ts';
-import { crowns, thickGrass } from './sward/crowns.ts';
+import { crowns, thickOn, type Leafy } from './sward/crowns.ts';
+import { surfacesHere } from './surface.ts';
 import { foliageLayers, foliageTextures, type FoliageTextures } from './trees/foliage.ts';
 import type { CoverMap } from './coverMap.ts';
 import type { createCoverPropNodeMaterial } from './coverPropNodeMaterial.ts';
@@ -15,6 +16,7 @@ import type { Tier } from './tierGovernor.ts';
 import { markShadowCastersChanged } from './shadowSchedule.ts';
 import { TIERS } from './quality.ts';
 import { PiecePool, drawPiece } from './pieces.ts';
+import { drawsPieces } from './quickDraws.ts';
 
 // The flowers, bushes, stones and the rest, drawn: each kind has a near and a far model, all in one pool, and their lists are
 // rebuilt only when the eye has moved or turned enough to matter or a chunk has come or gone (render/propLists.ts).
@@ -30,28 +32,34 @@ const LEAFY_REACH = 22;
 function modelPool(material: THREE.Material) {
   const pool = new PiecePool([{ of: Float32Array, stride: 18, parts: [['position', 3, 0], ['normal', 3, 3], ['color', 4, 6], ['aFx', 4, 10], ['aLeaf', 3, 14], ['aKind', 1, 17]] }],
     { stride: PROP_STRIDE, parts: [['iAt', 4, 0], ['iStand', 4, 4], ['iDye', 4, 8]] });
-  const shapes = COVER_KINDS.map((kind, k) => {
-    const model = coverModel(kind.name);
-    // and a leafy kind's near one without its leaves, for the bushes close enough for leaves of their own
-    const bare = thickGrass() && LEAFY_KINDS.includes(kind.name) ? leafyModel(kind.name) : null;
-    if (bare) crowns.shape(kind.name, bare.twigs);
-    return [model.near, model.far, ...(bare ? [bare.near] : [])].map(({ position, normal, color, fx, leaf, index }) => {
-      const n = position.length / 3, a = new Float32Array(n * 18);
-      for (let i = 0; i < n; i++) {
-        const o = i * 18;
-        for (let c = 0; c < 3; c++) { a[o + c] = position[i * 3 + c]; a[o + 3 + c] = normal[i * 3 + c]; a[o + 14 + c] = leaf[i * 3 + c]; }
-        for (let c = 0; c < 4; c++) { a[o + 6 + c] = color[i * 4 + c]; a[o + 10 + c] = fx[i * 4 + c]; }
-        a[o + 17] = k;
-      }
-      return pool.add([a], index);
-    });
-  });
+  type Model = ReturnType<typeof coverModel>['near'];
+  const put = (k: number, { position, normal, color, fx, leaf, index }: Model) => {
+    const n = position.length / 3, a = new Float32Array(n * 18);
+    for (let i = 0; i < n; i++) {
+      const o = i * 18;
+      for (let c = 0; c < 3; c++) { a[o + c] = position[i * 3 + c]; a[o + 3 + c] = normal[i * 3 + c]; a[o + 14 + c] = leaf[i * 3 + c]; }
+      for (let c = 0; c < 4; c++) { a[o + 6 + c] = color[i * 4 + c]; a[o + 10 + c] = fx[i * 4 + c]; }
+      a[o + 17] = k;
+    }
+    return pool.add([a], index);
+  };
+  const shapes = COVER_KINDS.map((kind, k) => { const { near, far } = coverModel(kind.name); return [put(k, near), put(k, far)]; });
+  let leafy = false;
+  /** And a leafy kind's near one without its leaves, for the bushes close enough for leaves of their own: made once a tier wants them. */
+  const makeLeafy = () => {
+    if (leafy) return;
+    leafy = true;
+    COVER_KINDS.forEach(({ name }, k) => { if (!LEAFY_KINDS.includes(name)) return; const bare = leafyModel(name); crowns.shape(name, bare.twigs); shapes[k][2] = put(k, bare.near); });
+  };
   const stand = pool.mesh(material), cast = pool.mesh(material);
   stand.name = 'cover'; cast.name = 'cover-shadows';
   stand.receiveShadow = cast.receiveShadow = true;
   cast.castShadow = cast.castsOnly = true;
-  return { pool, shapes, stand, cast };
+  return { pool, shapes, stand, cast, makeLeafy };
 }
+
+/** The bushes that wear leaves, and those that did before: a leaf is remembered by its bush (crowns.ts), so one that stays keeps its name. */
+let near = new Map<string, Leafy>(), known = new Map<string, Leafy>();
 
 /** Brings those of a leafy kind that are near enough to the front of its list and tells `crowns` of them; how many. A snowy one keeps its white model. */
 function dealLeaves(kind: string, { data, count }: PropList, eye: THREE.Vector3, reach: number) {
@@ -62,7 +70,9 @@ function dealLeaves(kind: string, { data, count }: PropList, eye: THREE.Vector3,
     const it = data.slice(o, o + PROP_STRIDE), seed = it[7], [r, g, b] = kind === 'rosebush' ? [1, 1, 1] : it.subarray(8, 11);
     data.copyWithin(o, n * PROP_STRIDE, (n + 1) * PROP_STRIDE);
     data.set(it, n++ * PROP_STRIDE);
-    crowns.shrubs.push({ shape: kind, data: [it[0], it[1], it[2], it[3], Math.cos(it[4]), Math.sin(it[4]), 0, 0, (5 * (r - b)) / (r + b), g * (0.9 + 0.2 * ((seed * 13.7) % 1)), seed, 1] });
+    const key = `${kind} ${it[0]} ${it[2]}`, bush = known.get(key) ?? { shape: kind, data: [] };
+    bush.data = [it[0], it[1], it[2], it[3], Math.cos(it[4]), Math.sin(it[4]), 0, 0, (5 * (r - b)) / (r + b), g * (0.9 + 0.2 * ((seed * 13.7) % 1)), seed, 1];
+    near.set(key, bush);
   }
   return n;
 }
@@ -78,7 +88,7 @@ export function CoverProps(props: Given) {
   const [leaves, setLeaves] = useState<FoliageTextures | null>(null);
   useEffect(() => {
     let here = true;
-    foliageLayers().then((layers) => { if (here) setLeaves(foliageTextures(layers, useGameStore.getState().qualityTier)); });
+    Promise.all([foliageLayers(), surfacesHere(['rock'])]).then(([layers]) => { if (here) setLeaves(foliageTextures(layers, useGameStore.getState().qualityTier)); });
     return () => { here = false; };
   }, []);
   return leaves && <Props {...props} leaves={leaves} />;
@@ -90,11 +100,12 @@ function Props({ createMaterial, map, isShown, leaves }: Given & { leaves: Folia
   const held = useMemo(() => ({
     lists: propLists(), chunks: [] as (PropChunk & { y: number; r: number })[], version: -1, leafy: false, tier: null as Tier | null, shown: true, at: new THREE.Vector3(Infinity, 0, 0), ahead: new THREE.Vector3(),
   }), []);
-  useEffect(() => () => { crowns.shrubs = []; models.pool.geometry.dispose(); material.dispose(); }, [models, material]);
+  useEffect(() => () => { crowns.shrubs = []; near.clear(); known.clear(); models.pool.geometry.dispose(); material.dispose(); }, [models, material]);
   useFrame(({ camera }) => {
     const tier = useGameStore.getState().qualityTier;
     camera.getWorldDirection(_ahead);
     const shown = isShown();
+    if (drawsPieces && thickOn(tier)) models.makeLeafy();
     if (held.version === loadedCover.version && held.tier === tier && held.shown === shown && held.leafy === crowns.on && held.at.distanceToSquared(camera.position) < STEP * STEP && held.ahead.dot(_ahead) > TURN_COS) return;
     if (held.version !== loadedCover.version) {
       held.version = loadedCover.version;
@@ -111,7 +122,8 @@ function Props({ createMaterial, map, isShown, leaves }: Given & { leaves: Folia
     held.tier = tier;
     held.shown = shown;
     held.leafy = crowns.on;
-    crowns.shrubs = [];
+    [known, near] = [near, known];
+    near.clear();
     held.at.copy(camera.position);
     held.ahead.copy(_ahead);
     camera.updateMatrixWorld();
@@ -139,6 +151,7 @@ function Props({ createMaterial, map, isShown, leaves }: Given & { leaves: Folia
         at += count;
       }
     });
+    crowns.shrubs = [...near.values()];
     pool.sent(at);
     markShadowCastersChanged();
   });

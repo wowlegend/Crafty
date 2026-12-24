@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import type { Mob } from '../../ecs/entity.ts';
 import type { Point } from '../../types/place.ts';
 import { worldNow } from '../../game/worldClock.ts';
+import { drawnBody } from '../../fight/seen.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { bodyRadius } from '../../game/mobSlide.ts';
 import { LIGHT, type Tint } from '../elements.ts';
@@ -27,7 +28,8 @@ const TAU = Math.PI * 2;
 /** Repeatable noise, 0 to 1. */
 const h1 = (n: number) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
 
-const MOTES = 4096, FLAMES = 320, RINGS = 48, STRIP = 5200, STARS = 8;
+const BURNS = ['foot_L', 'hips', 'fore_R', 'shin_R', 'chest', 'arm_L', 'foot_R', 'head', 'fore_L', 'shin_L', 'arm_R'];
+const MOTES = 4096, FLAMES = 480, RINGS = 48, STRIP = 5200, STARS = 8;
 
 function instanced(count: number, names: readonly string[]) {
   const quad = new THREE.PlaneGeometry(1, 1);
@@ -331,14 +333,36 @@ export function makeFx(looks: Looks) {
   // What sheds motes does it at a rate a second, whatever the frame.
   const chance = (perSecond: number, dt: number) => Math.random() < perSecond * dt;
 
+  /** Where the joints that a body burns from stand off its own place, metres: a two-legged one's by name, of any other ten here and there. */
+  interface Limbs { joints: THREE.Object3D[]; off: Float32Array; next: number }
+  const limbs = new WeakMap<THREE.Object3D, Limbs>(), _at = new THREE.Vector3();
+  const limbsOf = (root: THREE.Object3D, at: THREE.Vector3, now: number) => {
+    let l = limbs.get(root);
+    if (!l) {
+      let joints = BURNS.map((k) => root.getObjectByName(k)).filter((o) => !!o);
+      if (joints.length < 8) { const all: THREE.Object3D[] = []; root.traverse((o) => { if ((o as THREE.Bone).isBone) all.push(o); }); joints = all.filter((_, i) => i % Math.ceil(all.length / 10) === 0); }
+      limbs.set(root, l = { joints, off: new Float32Array(joints.length * 3), next: 0 });
+    }
+    // A joint's place is worked out up its whole chain (render/flatBones.ts), so twenty times a second is enough.
+    if (now >= l.next || now < l.next - 100) {
+      l.next = now + 50;
+      l.joints.forEach((j, i) => { j.getWorldPosition(_at); l.off[i * 3] = _at.x - at.x; l.off[i * 3 + 1] = _at.y - at.y; l.off[i * 3 + 2] = _at.z - at.z; });
+    }
+    return l.off;
+  };
+
   const drawBody = (e: Mob, now: number, dt: number) => {
     const at = e.position, r = bodyRadius(e), h = heightOf(e), y = at.y - 0.5, size = sizeOf(e);
     const t = now / 1000;
     if (burning(e, now) && e.type !== 'emberhusk') {
-      const n = 4 + size, heat = Math.min(1, ((e.burnUntil ?? now) - now) / 700);
+      // A tongue from every limb of it, wherever that is now: it is a body on fire and not a fire, and one that is thrown burns as it flies.
+      // On the side one sees they are small and clear of it.
+      const heat = Math.min(1, ((e.burnUntil ?? now) - now) / 700), root = drawnBody(e)?.root, on = root ? limbsOf(root, at, now) : null, n = on?.length ? on.length / 3 : 8 + 2 * size;
+      const lx = eye.x - at.x, lz = eye.z - at.z, ln = Math.hypot(lx, lz) || 1;
       for (let i = 0; i < n; i++) {
-        const a = (i / n) * TAU + e.id * 1.7, s = h1(e.id * 3 + i);
-        flame(at.x + Math.cos(a) * r * 0.6, y + h * (i % 2 ? 0.34 + 0.2 * s : 0.02), at.z + Math.sin(a) * r * 0.6, r * (1.1 + s * 0.6) * (0.9 + 0.14 * size), h * (0.6 + 0.34 * s) * (0.84 + 0.16 * size), heat * (0.75 + 0.25 * s), s + e.id * 0.13);
+        const s = h1(e.id * 3 + i), near = i % 3 === 0, a = (i / n) * TAU + e.id * 1.7, off = near ? r * 0.8 : 0;
+        const x = at.x + (on ? on[i * 3] : Math.cos(a) * r * 0.6), z = at.z + (on ? on[i * 3 + 2] : Math.sin(a) * r * 0.6), up = on ? at.y + on[i * 3 + 1] : y + h * (i % 2 ? 0.36 : 0.06);
+        flame(x + (lx / ln) * off, up - h * 0.06, z + (lz / ln) * off, Math.min(r, h * 0.5) * (0.7 + 0.5 * s), h * (0.3 + 0.22 * s) * (near ? 0.7 : 1), heat * (0.75 + 0.25 * s), s + e.id * 0.13);
       }
       if (chance(16 + 8 * size, dt)) mote(MOTE.ember, at.x + rand(-r, r), y + rand(0.2, h), at.z + rand(-r, r), rand(-0.5, 0.5), rand(1, 2.6), rand(-0.5, 0.5), TINT.fire.glow, rand(0.05, 0.1), rand(0.7, 1.6), -0.8, 0.5);
       if (chance(7, dt)) mote(MOTE.puff, at.x + rand(-r, r) * 0.5, y + h * 0.95, at.z + rand(-r, r) * 0.5, rand(-0.3, 0.3), rand(0.9, 1.6), rand(-0.3, 0.3), SMOKE, rand(0.7, 1.2) * (0.6 + r), rand(0.9, 1.7), -0.5, 0.4);

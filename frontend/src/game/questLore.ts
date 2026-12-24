@@ -9,16 +9,6 @@
 
 import type { QuestId } from '../quests/list.ts';
 
-/**
- * Quest ids this module writes lore for. EXPORTED so a gate can walk the map's own keys: the first draft
- * of that gate iterated a hardcoded list instead, so renaming a key here just made loreFor return null and
- * the check passed. A denominator that does not come from the thing under test is not a denominator.
- */
-/** @internal Exported for the tests that enumerate it. */
-export function loreQuestIds() {
-  return Object.keys(LORE);
-}
-
 const LORE: Readonly<Partial<Record<QuestId, { readonly giver: string; readonly lore: string }>>> = {
   hunter: { giver: 'Mara the Smith', lore: 'Five more, and I will forge you something worth carrying past the shrines.' },
   pilgrim: { giver: 'Old Pike the Warden', lore: 'Light the frontier shrine. Each one we reclaim weakens the Blight Heart at the edge of the world.' },

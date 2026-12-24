@@ -266,7 +266,3 @@ export function bossHitByCone(rec: BossCombat, origin: Point, dir: Point, range:
 export function bossDamage(amount: number, source: DamageSource, rec: BossCombat, now: number) {
   return isPlayerSource(source) ? riposteDamage(amount, rec, now) : amount;
 }
-
-// A spell projectile reaches the flying dragon anywhere this close to its centre: the body, the wings' sweep and some
-// grace, since a bolt is aimed at a target that moves in the air.
-export const SPELL_DRAGON_REACH = 6.0;
