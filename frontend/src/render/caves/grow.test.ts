@@ -35,9 +35,15 @@ describe('what grows in a cave', () => {
   });
 
   it('loses what held on to rock that is dug away, and its light with it', () => {
-    const cave = caves[0], whole = grow(cave), without = grow(cave, [0, 1, 2]);
-    expect(without.roots).toEqual(whole.roots);
-    expect(without.stone.index.length).toBeLessThan(whole.stone.index.length);
+    const cave = caves[0], whole = grow(cave), n = whole.roots.length / 3, held = rootOf(fungiOf(cave)[0]).join();
+    const fungus = Array.from({ length: n }, (_, i) => i).findLast((i) => whole.roots.subarray(i * 3, i * 3 + 3).join() === held)!; // the timbers come right before the fungi
+    for (const [kind, id] of [['fungi', fungus], ['wood', fungus - 2], ...[37, 210, 400].map((i) => ['stone', i] as const)] as const) {
+      const without = grow(cave, [id]), was = whole[kind].position, now = without[kind].position, less = was.length - now.length, from = now.findIndex((v, i) => v !== was[i]);
+      expect(less, `SETUP: piece ${id} of ${n} is one of the ${kind}`).toBeGreaterThan(0);
+      // What is left is what was there, with one piece out of it, and it holds on where it did.
+      expect(now.subarray(from).findIndex((v, i) => v !== was[from + less + i]), `the ${kind} that is left with piece ${id} gone`).toBe(-1);
+      expect(without.roots, `the pieces left with ${id} gone`).toEqual(whole.roots);
+    }
     const f = fungiOf(cave)[0], [x, y, z] = rootOf(f), cx = chunkOf(f.x), cz = chunkOf(f.z), at = [x - cx * CHUNK_SIZE, y, z - cz * CHUNK_SIZE].join();
     const lit = fungusGlows([cave], cx, cz, () => true), dug = fungusGlows([cave], cx, cz, (...cell) => cell.join() !== at);
     expect(lit.every((l) => l.r === FUNGUS_GLOW_M)).toBe(true);
