@@ -1,0 +1,115 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 4.224,
+   "real": 11.0645,
+   "did": {
+    "steps": 128,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Watchman's Pike",
+    "dug": 0
+   },
+   "game": 44.319,
+   "real": 34.832,
+   "did": {
+    "steps": 1343,
+    "swings": 16,
+    "casts": 9,
+    "dodges": 5,
+    "roars": 1,
+    "jumps": 3,
+    "metres": 218
+   },
+   "said": []
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 4,
+      "crowd": 7,
+      "run": {
+       "page": 362,
+       "card": 835,
+       "cardMost": 835,
+       "models": 66
+      },
+      "dawn": {
+       "page": 362,
+       "card": 835,
+       "cardMost": 835,
+       "models": 66
+      }
+     },
+     {
+      "minutes": 10,
+      "crowd": 10,
+      "run": {
+       "page": 383,
+       "card": 893,
+       "cardMost": 896,
+       "models": 70
+      },
+      "dawn": {
+       "page": 380,
+       "card": 911,
+       "cardMost": 911,
+       "models": 71
+      }
+     },
+     {
+      "minutes": 6,
+      "crowd": 1,
+      "run": {
+       "page": 392,
+       "card": 946,
+       "cardMost": 948,
+       "models": 73
+      },
+      "dawn": {
+       "page": 379,
+       "card": 946,
+       "cardMost": 948,
+       "models": 73
+      }
+     }
+    ],
+    "most": 948,
+    "mobs": 11
+   },
+   "game": 1264.989,
+   "real": 432.2601000000001,
+   "did": {
+    "steps": 38333,
+    "swings": 548,
+    "casts": 103,
+    "dodges": 132,
+    "heavies": 6,
+    "roars": 12,
+    "jumps": 147,
+    "metres": 7485
+   },
+   "said": []
+  }
+ ],
+ "turned": []
+}
