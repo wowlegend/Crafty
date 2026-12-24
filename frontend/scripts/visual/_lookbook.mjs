@@ -87,7 +87,7 @@ export const WILD_STREAM = Object.freeze({ maxMs: 45000, pollMs: 1000, afterMs: 
  * through the seam's dragon() and held in each pose it knows (src/render/lookbookSeam.js DRAGON_POSES), at each time.
  * The camera first hangs over the lair so its chunks stream in (PositionTracker publishes the posed camera as the
  * player), since dragon() refuses until the lair's ground is loaded; the seam wakes the dragon beside the lair, on the
- * side a player walks in from (world/bossSystem.js lookbookDragonSpot). Then the camera stands DRAGON_VIEW.back metres
+ * side a player walks in from (dragon/encounter.ts lookbookDragonSpot). Then the camera stands DRAGON_VIEW.back metres
  * from the dragon ACROSS that bearing (side-on, so the sky and not the lair's black monolith stands behind it),
  * DRAGON_VIEW.up metres off its centre, looking at it.
  */
@@ -98,7 +98,7 @@ export const DRAGON_VIEW = Object.freeze({ back: 16, up: -3, eye: 2.5, bearings:
  *  and the fireball with it in the air, from below against the sky. */
 export const DRAGON_GROUND_POSES = Object.freeze(['bite', 'roar', 'lava', 'summon', 'staggered']);
 export const DRAGON_VIEW_GROUND = Object.freeze({ ...DRAGON_VIEW, back: 16, up: 7 });
-const LANDED_Y = 0.8; // render/BossEntity.jsx: a grounded dragon's centre over its ground
+const LANDED_Y = 0.8; // dragon/Dragon.tsx: a grounded dragon's centre over its ground
 
 /** Where the dragon stands for `pose`, given where the seam woke it (`woke`, in the air) and the `ground` under it, and
  *  the view to shoot it from. */

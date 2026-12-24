@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { makeDragonLoader } from './dragonLoader.js';
+import { makeDragonLoader } from './loader.ts';
 
 // THE DRAGON'S CHUNK LOADER (DECISIONS 2026-10-30 item 121): the code of the fight downloads once a fight is due, at
 // most once while that load is pending or has succeeded, and again after a failure (offline, a CDN hiccup, a tab left
@@ -10,19 +10,19 @@ import { makeDragonLoader } from './dragonLoader.js';
 //   L2 onceRetrying keeps a rejected promise -> "a rejected load is retried by the next call"
 describe('makeDragonLoader', () => {
   it('loads once while pending or loaded', async () => {
-    const importer = vi.fn(() => Promise.resolve({ BossEntity: 'X' }));
+    const importer = vi.fn(() => Promise.resolve({ Dragon: 'X' }));
     const L = makeDragonLoader(importer);
     L.preload(); L.preload(); await L.load();
     expect(importer).toHaveBeenCalledTimes(1);
-    expect(L.loaded()).toEqual({ BossEntity: 'X' });
+    expect(L.loaded()).toEqual({ Dragon: 'X' });
   });
 
   it('a rejected load is retried by the next call', async () => {
-    const importer = vi.fn().mockRejectedValueOnce(new Error('404')).mockResolvedValue({ BossEntity: 'X' });
+    const importer = vi.fn().mockRejectedValueOnce(new Error('404')).mockResolvedValue({ Dragon: 'X' });
     const L = makeDragonLoader(importer);
     await expect(L.load()).rejects.toThrow('404');
     expect(L.loaded()).toBeNull();
-    await expect(L.load()).resolves.toEqual({ BossEntity: 'X' });
+    await expect(L.load()).resolves.toEqual({ Dragon: 'X' });
     expect(importer).toHaveBeenCalledTimes(2);
   });
 
@@ -32,12 +32,12 @@ describe('makeDragonLoader', () => {
 
   it('a failed preload is silent (no unhandled rejection) and asks again by itself', async () => {
     vi.useFakeTimers();
-    const importer = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue({ BossEntity: 'X' });
+    const importer = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue({ Dragon: 'X' });
     const L = makeDragonLoader(importer);
     L.preload();
     await vi.advanceTimersByTimeAsync(5000);
     expect(importer).toHaveBeenCalledTimes(2);
-    expect(L.loaded()).toEqual({ BossEntity: 'X' });
+    expect(L.loaded()).toEqual({ Dragon: 'X' });
     vi.useRealTimers();
   });
 });

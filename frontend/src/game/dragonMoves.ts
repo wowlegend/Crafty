@@ -5,7 +5,7 @@
 // ahead, tail behind, fire or a charge at a distance), then takes off again; in its second phase it never leaves the ground.
 //
 // One move at a time. A move winds up on the WORLD clock (a hitstop holds it) with its aim committed: the decal on the
-// ground (render/dragonTelegraphs.js) and what it hits both come from that aim, so what the player reads is what lands.
+// ground (dragon/marks.ts) and what it hits both come from that aim, so what the player reads is what lands.
 // Then it strikes at once, or, with `strikeMs`, over a while: the breath, and the two dashes that hit what they run into.
 // stepDragon mutates the shared record (game/bossCombat.js) and returns what happened as events the component applies.
 // Parryable windups write windupUntil, which the perfect dodge reads; the rest write castUntil.
@@ -59,7 +59,7 @@ export const DRAGON_MOVES = {
   breath: { stance: 'ground', windupMs: 800, reach: 13, arc: 46 * DEG, reachY: 3, strikeMs: 1760, tickMs: 280, turn: 38 * DEG, cooldownMs: 9000, hit: 0.2, parryable: false },
   charge: { stance: 'ground', holdMs: 650, speed: 17, length: 26, touch: 2.7, windupMs: 1300, strikeMs: 900, cooldownMs: 7000, hit: 1.3, push: 30, lift: 10, parryable: true, dash: true },
   roar: { stance: 'ground', windupMs: 900, radius: 9, cooldownMs: 9000, hit: 0.9, parryable: false },
-  // 750 is the lava zone's own forming ring (render/BossEntity.jsx): placed as the move starts, so its ring is the warning.
+  // 750 is the lava zone's own forming ring (dragon/Dragon.tsx): placed as the move starts, so its ring is the warning.
   lava: { stance: 'ground', windupMs: 750, radius: 2.75, reachY: 2, cooldownMs: 6500, parryable: false, placeAtStart: true },
   summon: { stance: 'ground', windupMs: 700, radius: 7, cooldownMs: 24000, parryable: false },
   // Its wings throw whoever is under them back, and it is up.

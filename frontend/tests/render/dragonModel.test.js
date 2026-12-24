@@ -9,14 +9,14 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { withoutPictures } from './_modelsFromDisk.js';
 import { foldFar } from '../../src/render/characterInstance.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
-import { DRAGON_CLIP_S } from '../../src/render/dragonPose.js';
-import { makeDragonInstance, stepDragonBody } from '../../src/render/dragonInstance.js';
+import { DRAGON_CLIP_S } from '../../src/dragon/pose.ts';
+import { makeDragonInstance, stepDragonBody } from '../../src/dragon/instance.ts';
 
 const FILE = new URL('../../src/render/models/boss-dragon.glb', import.meta.url);
 const BONES = ['root', 'hips', 'spine', 'chest', 'neck', 'neck1', 'neck2', 'head', 'jaw', ...[0, 1, 2, 3, 4, 5, 6].map((i) => `tail${i}`),
   ...['wing', 'wfore', 'wspur', 'f1a', 'f1b', 'f2a', 'f2b', 'f3a', 'f3b', 'arm', 'fore', 'hand', 'thigh', 'shin', 'hock', 'foot'].flatMap((n) => [`${n}_L`, `${n}_R`])];
 // Each clip and its length in seconds: the loops the body moves in, and the held poses a fight scrubs through, at the
-// lengths render/dragonPose.js scrubs them by.
+// lengths dragon/pose.ts scrubs them by.
 const CLIPS = { idle: 4, walk: 1, glide: 2, flap: 1, hover: 20 / 24, ...DRAGON_CLIP_S };
 const LOOPS = ['idle', 'walk', 'glide', 'flap', 'hover'];
 
@@ -141,7 +141,7 @@ describe('the Shadow Dragon model file', () => {
   });
 });
 
-describe('the Shadow Dragon instance (render/dragonInstance.js)', () => {
+describe('the Shadow Dragon instance (dragon/instance.ts)', () => {
   const snap = (inst) => {
     inst.root.updateMatrixWorld(true);
     const out = {};

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { placeAtHit } from '../../src/world/placeAtHit.js';
 import { mineAtHit, creditBrokenBlock } from '../../src/world/mineAtHit.js';
-import { destroyVoxelsInRadius } from '../../src/world/bossSmash.js';
+import { destroyVoxelsInRadius } from '../../src/dragon/smash.ts';
 import { idForBlock, blockForId } from '../../src/world/blockIds.js';
 import { CHUNK_SIZE, voxelIndex } from '../../src/world/chunkLayout.js';
 import { DEFAULT_WORLD_SEED } from '../../src/world/worldSeed.js';

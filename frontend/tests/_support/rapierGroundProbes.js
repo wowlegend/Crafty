@@ -10,20 +10,22 @@ const MAX_FACES = 64, MAX_CASTS = 2 * MAX_FACES, STEP_PAST = 0.01;
  * Collect the faces of one column from the sky down, stopping at the first TOP at or below the feet: the gap it
  * opens is the lowest that can matter. `castDown(y)` returns the first face below y, or null: its height, read as
  * alternating top, bottom, top, ...; or `{ y, entering }`, entering true for a face met from the air side (a top), and
- * such a face is skipped when it does not change the side the walk is on. Of two faces on one plane it meets only one.
+ * such a face is skipped when it does not change the side the walk is on, for its own solid (`of`, a bit) and for all that
+ * stands there. Of two faces on one plane it meets only one.
  * @returns {number[]} the faces, descending — cut at MAX_FACES (then every one lies above the feet, and the rule
  *   answers with a floor above or a wall)
  */
 export function walkFaces(castDown, feet, sky = 255) {
   const faces = [];
   const p = feet + FEET_EPS;
-  let y = sky;
+  let y = sky, inside = 0;
   for (let casts = 0; faces.length < MAX_FACES && casts < MAX_CASTS; casts++) {
     const hit = castDown(y);
     if (hit === null) return faces;
     const at = typeof hit === 'number' ? hit : hit.y;
-    const top = faces.length % 2 === 0; // in the air, the walk's next face is a top; in solid, a bottom
-    if (typeof hit === 'number' || hit.entering === top) {
+    const top = inside === 0, of = hit.of ?? 1; // in the air, the walk's next face is a top; in solid, a bottom
+    inside = (typeof hit === 'number' ? top : hit.entering) ? inside | of : inside & ~of;
+    if (top === (inside !== 0)) {
       faces.push(at);
       if (top && at <= p) return faces; // a TOP at or below the feet
     }
@@ -60,13 +62,13 @@ export function raycastTop(rapier, world) {
   };
 }
 
-/** (x, z, feet, clearance?, reach?) -> the floor under a mover, as world/groundIndex.js floorAt answers it. */
-export function raycastFloor(rapier, world) {
+/** (x, z, feet, clearance?, reach?) -> the floor under a mover, as world/groundIndex.js floorAt answers it. `whose(collider)`: its kind of solid, a bit. */
+export function raycastFloor(rapier, world, whose = () => 1) {
   const ray = new rapier.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 });
   const castDown = (y) => {
     ray.origin.y = y;
     const hit = world.castRayAndGetNormal(ray, y + 512, false, fixedOnly(rapier));
-    return hit && { y: y - hit.timeOfImpact, entering: enteringSolid(rapier, hit.collider, hit.featureId, ray.origin) };
+    return hit && { y: y - hit.timeOfImpact, entering: enteringSolid(rapier, hit.collider, hit.featureId, ray.origin), of: whose(hit.collider) };
   };
   return (x, z, feet, clearance, reach) => {
     ray.origin.x = x + 0.1;

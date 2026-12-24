@@ -64,7 +64,7 @@ function stopStageStamp() {
   _stage.stopStamping = null;
 }
 
-/** The poses dragon() can hold the dragon in: at rest, each attack's tell partway through its windup (render/BossEntity.jsx
+/** The poses dragon() can hold the dragon in: at rest, each attack's tell partway through its windup (dragon/Dragon.tsx
  *  draws its ground decal and its glow), and staggered. */
 export const DRAGON_POSES = ['rest', 'bite', 'fireball', 'roar', 'lava', 'summon', 'staggered'] as const;
 export type DragonHold = typeof DRAGON_POSES[number];
@@ -236,7 +236,7 @@ export interface SeamDeps {
   keyDir?: () => number[];
   /** The objects mounted in the viewmodel's hands group (render/viewmodel.ts handNodeCount). */
   handNodes?: () => number;
-  /** The boss system's lookbook spawn (world/bossSystem.ts); nothing until it has installed one. */
+  /** The boss system's lookbook spawn (dragon/encounter.ts); nothing until it has installed one. */
   spawnDragon?: (o: { position?: Triple }) => unknown;
   /** The world clock (game/worldClock.ts), which a staged windup is planted on. */
   worldNow?: () => number;

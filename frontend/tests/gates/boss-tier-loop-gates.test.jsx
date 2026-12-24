@@ -2,7 +2,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { bossHide } from '../../src/game/bossCombat.js';
 import { renderHook, cleanup, act } from '@testing-library/react';
-import { DYING_MS, useBossSystem } from '../../src/world/bossSystem';
+import { DYING_MS, useBossSystem } from '../../src/dragon/encounter.ts';
 import { useGameStore } from '../../src/store/useGameStore';
 import { GameMethods } from '../../src/GameMethods';
 import { blightHeartSite } from '../../src/world/blightHeart';
@@ -25,7 +25,7 @@ const notices = () => (useGameStore.getState().addNotification?.mock?.calls ?? [
  * what a tier IS; this says the fight actually becomes one: the kill bumps the tier, the win still lands, the
  * dragon does not wake early, and when it does it has the tier's health.
  *
- * Mutation-Proof: via scripts/dev/mutate.sh against src/world/bossSystem.js, each observed RED:
+ * Mutation-Proof: via scripts/dev/mutate.sh against src/dragon/encounter.ts, each observed RED:
  *   B1 the kill never bumps the tier                    B2 plausible-wrong: the return ignores the nights
  *   B3 plausible-wrong: the return ignores the level     B4 the return spawns at tier 0's health
  *   B5 the tier bump placed AFTER a throwing reward, un-isolated (the win-strand shape)

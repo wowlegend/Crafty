@@ -28,7 +28,7 @@ const FORMS: Readonly<Record<string, Form>> = {
   leaves: { ...CRUMB, pieces: 18, size: [0.1, 0.23], shape: [0.8, 0.07, 1.2], bounce: 0, fall: 3.4, drag: 2.6, life: 2.2, puffs: 0 },
   glass: { ...CRUMB, pieces: 15, size: [0.08, 0.26], shape: [0.9, 0.1, 0.7], bounce: 0.34, life: 1.5, puffs: 2, dust: '#dfeef2', clear: true },
 };
-const GREY = ['#8a8781', '#6d6a66', '#a5a29b'];
+const ROCK = ['#8a6f5c', '#6b5345', '#a58d76'];
 /** Ore lies in stone: some of the pieces are its own, and they glitter. */
 const ORES = new Set(['iron', 'gold', 'diamond']);
 
@@ -38,7 +38,7 @@ export function stuffOf(block: number, colour: string): Stuff {
   let s = known.get(key);
   if (!s) {
     const name = BLOCK_NAME[block], form = FORMS[blockMaterial(block)] ?? CRUMB, ore = ORES.has(name);
-    s = { ...form, dust: form.dust ?? colour, colours: ore ? [colour, ...GREY] : name === 'grass' ? [colour, '#6b5239', '#7a5f42'] : [colour], gleam: ore ? colour : form.clear ? '#dff4ff' : undefined };
+    s = { ...form, dust: form.dust ?? colour, colours: ore ? [colour, colour, ...ROCK] : name === 'grass' ? [colour, '#6b5239', '#7a5f42'] : [colour], gleam: ore ? colour : form.clear ? '#dff4ff' : undefined };
     known.set(key, s);
   }
   return s;

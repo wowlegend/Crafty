@@ -2,8 +2,8 @@
 // The first dragon's death: it pays, says what is left to do, and the game goes on.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, renderHook } from '@testing-library/react';
-import { DYING_MS, useBossSystem } from './bossSystem.js';
-import { blightHeartSite } from './blightHeart.js';
+import { DYING_MS, useBossSystem } from './encounter.ts';
+import { blightHeartSite } from '../world/blightHeart.js';
 import { useGameStore } from '../store/useGameStore';
 import { GameMethods } from '../GameMethods';
 import { bossTierStats, BOSS_BASE_LEVEL } from '../game/bossTier.js';
@@ -11,7 +11,7 @@ import { coveringSurfaceUp } from '../ui/panelState.js';
 import { on, EVENTS } from '../game/eventBus.js';
 import { PIECES } from '../game/story.ts';
 
-vi.mock('../render/dragonLoader.js', () => ({ preloadDragon: () => {}, shouldPreloadAtMount: () => false }));
+vi.mock('./loader.ts', () => ({ preloadDragon: () => {}, shouldPreloadAtMount: () => false }));
 
 const lair = blightHeartSite();
 const S = () => useGameStore.getState();

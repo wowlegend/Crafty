@@ -261,3 +261,17 @@ it('a decoy is struck where it stands, and when it is gone the monster turns on 
   expect(late.length).toBeGreaterThan(0);
   expect(late.every((b) => b.prey === 0)).toBe(true);
 });
+
+describe('a breath in which nobody moves', () => {
+  it('keeps who has begun no blow where it stands, and calls off none that is on its way', () => {
+    const begins = (more) => {
+      const m = mob('zombie', 1.2, 0, more), far = mob('zombie', 6, 0, { id: 'far', ...more }), kinds = [];
+      const hits = hurts(fight([m, far], { seconds: 0.3, each: () => kinds.push(m.actPhase) }));
+      return { struck: hits.length, began: kinds.includes('windup'), went: off(far) < 5.99 };
+    };
+    expect(begins({ readyAt: 0 })).toEqual({ struck: 0, began: true, went: true });
+    expect(begins({ readyAt: 0, stillUntil: 100_000 + 320 })).toEqual({ struck: 0, began: false, went: false });
+    const act = Object.entries(KINDS.zombie.moves).find(([, v]) => v.how === 'swing')[0];
+    expect(begins({ act, actPhase: 'windup', actAt: 99_500, windupMs: 600, windupUntil: 100_100, actX: 0, actZ: 0, stillUntil: 100_000 + 320 }).struck).toBeGreaterThan(0);
+  });
+});

@@ -44,7 +44,7 @@ export function oreOnRay(from: Point, way: Point, reach: number, chunks: Readonl
 /** The blows each takes, by its block: coal, iron, gold, diamond. */
 const BLOWS: Readonly<Record<number, number>> = { 10: 2, 11: 3, 12: 3, 13: 4 };
 /** What flies off it. */
-const CHIPS: Readonly<Record<number, readonly [string, string]>> = { 10: ['#2b2a30', '#ff7a2e'], 11: ['#c9714e', '#6b5147'], 12: ['#fff1d6', '#e0ad3f'], 13: ['#bff4ff', '#4fc3ea'] };
+const CHIPS: Readonly<Record<number, readonly [string, string]>> = { 10: ['#2b2a30', '#ff7a2e'], 11: ['#ff6a2c', '#d8481c'], 12: ['#fff1d6', '#e0ad3f'], 13: ['#bff4ff', '#4fc3ea'] };
 
 const taken = new Map<string, number>();
 /** When each was last struck, by its cell, for the picture. */
