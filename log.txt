@@ -1,0 +1,8 @@
+ok   title (16 s played in 22 s) {} {"steps":471,"films":1}
+ok   first fight (29 s played in 12 s) {"weapon":"Militia Sword","dug":0} {"steps":882,"swings":23,"casts":9,"dodges":4,"roars":1,"jumps":1,"metres":150}
+  ... anything goes, 45 s: 5284 steps, {"at":[239.1,52.2,3.2],"health":"230/230","alive":true,"level":4,"coins":69,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   anything goes (258 s played in 73 s) {"where":"mirror","acts":360,"buttons":32,"panels":"Inventory","falls":0} {"steps":7804,"casts":1,"jumps":1,"metres":1699}
+       96s presses anything at mirror
+ok   save and reload (20 s played in 10 s) {"moved":0} {}
+
+robot (touch, dice 950): 4 of 4 legs, 5 min of play in 1.9 min
