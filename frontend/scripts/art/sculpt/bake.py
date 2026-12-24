@@ -55,7 +55,8 @@ class Of:
         return out
 
     def __call__(self, colour, shell):
-        name = self.by.get(tuple(np.round(colour, 4))) or self.rest
+        # What a face is painted with and nobody listed (a paler brow, a shaved jaw) is skin: as 'wet' it shone like an eye.
+        name = self.by.get(tuple(np.round(colour, 4))) or ('skin' if shell.name == 'head' else self.rest)
         return self.names.index(name)
 
 
