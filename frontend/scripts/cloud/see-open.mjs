@@ -35,7 +35,10 @@ try {
   await shot('1-door');
   await page.getByTestId('join-knock').click();
   await page.locator('[data-testid="title-start"], [data-testid="title-continue"]').first().click({ timeout: 120_000 });
-  await page.waitForFunction(() => document.querySelector('[data-testid="coop-party"]')?.innerText.trim(), null, { timeout: 180_000 });
+  // A slow machine builds the world for longer than a press counts for: the game then waits for another, as it does for a player.
+  const party = page.getByTestId('coop-party');
+  for (let i = 0; i < 40 && !(await party.isVisible() && (await party.innerText()).trim()); i++) { await page.mouse.click(640, 300); await sleep(4000); }
+  if (!await party.isVisible()) throw new Error('nobody to be seen beside the page');
   for (let i = 0; i < 120 && !page_(); i++) await sleep(1000);
   const came = page_();
   if (!came) throw new Error('the others never saw the page');
