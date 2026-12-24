@@ -434,7 +434,7 @@ function chunkCover(cx: number, cz: number, key: string, blocks: Uint8Array, tre
   if (!smoothGround || !ground) return null;
   const columns = columnsOf(cx, cz, key);
   const tile = coverTile({ cx, cz, noise2D, columns, blocks, ground });
-  const props = coverProps({ cx, cz, noise2D, columns, blocks, tile, trees, cacti });
+  const props = coverProps({ cx, cz, noise2D, columns, blocks, tile, trees, cacti, edits: chunkModifications.get(key) });
   const { site: _, ...sent } = tile; // what the things were placed by stays here
   return { tile: sent, props };
 }

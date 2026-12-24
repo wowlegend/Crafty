@@ -31,7 +31,7 @@ export const death = {
 export const powers = {
   name: 'powers', does: 'a spell lights a monster, a blow makes the fire grow, and a great blow bursts it', limit: 240,
   async play(p, { S, eyes, foes }) {
-    const seen = { casts: 0, lit: 0, blows: 0, grown: 0, greats: 0, burst: 0 };
+    const seen = { casts: 0, lit: 0, blows: 0, grown: 0, greats: 0, burst: 0, felled: 0 };
     const now = () => eyes().now(), burns = (e) => (e.burnUntil ?? 0) > now(), there = (e) => e.health > 0 && !e.dyingUntil;
     // Few walk the land by day: it waits by the fire for the first of the night's.
     await p.fight({ home: HEARTH, limit: 700, done: () => !S().isDay });
@@ -41,7 +41,7 @@ export const powers = {
     await p.away('in a fight');
     // The game's own count of what came of it (powers/deeds.ts), since a monster can fall to the very blow that is asked about.
     const met = eyes().met, was = { ...met }, came = (what) => (met[what] ?? 0) - (was[what] ?? 0);
-    for (let i = 0; i < 60 && !(came('grow') && came('burst:fire')); i++) {
+    for (let i = 0; i < 60 && !(came('grow') && came('burst:fire')) && seen.felled < 8; i++) {
       if (!S().isAlive) await p.rise();
       const f = foes(60, 40).filter((x) => !x.boss && x.e.type !== 'emberhusk' && there(x.e)).sort((a, b) => a.d - b.d - (a.e.health - b.e.health) / 40)[0]; // near, not one that falls at a touch, nor one of fire, which no fire lights
       if (!f) { await p.fight({ home: HEARTH, m: 24, limit: 5 }); continue; }
@@ -57,13 +57,19 @@ export const powers = {
         // A knife reaches a metre and a half: from two it cut the air, sixteen times over.
         await p.walk(() => e.position, { within: 1.3, limit: 8, fight: false, what: `the burning ${e.type}` }).catch(() => p.still());
         if (blow === 'heavy') await quiet();
-        await p[blow](at); seen[blow === 'hit' ? 'blows' : 'greats'] += 1;
+        // Only a blow that met it and left it standing says anything: a maul fells it with the first, and nothing is left to grow.
+        const had = e.health;
+        let stood = false;
+        await p[blow](() => { stood = there(e); return at(); });
+        if (had - e.health < 30) continue;
+        if (blow === 'hit' ? there(e) : stood) seen[blow === 'hit' ? 'blows' : 'greats'] += 1; else seen.felled += 1;
       }
     }
     Object.assign(seen, { grown: came('grow'), burst: came('burst:fire') });
     if (!seen.lit) p.fail(`no fireball lit anything: ${JSON.stringify(seen)}`);
-    if (!seen.grown) p.fail(`blows on burning monsters and no fire grew: ${JSON.stringify(seen)}`);
-    if (!seen.burst) p.fail(`great blows on burning monsters and nothing burst: ${JSON.stringify(seen)}`);
+    if (!seen.grown && seen.blows) p.fail(`blows on burning monsters and no fire grew: ${JSON.stringify(seen)}`);
+    if (!seen.burst && seen.greats) p.fail(`great blows on burning monsters and nothing burst: ${JSON.stringify(seen)}`);
+    if (!seen.blows && !seen.greats && !seen.felled) p.fail(`no blow met a burning monster: ${JSON.stringify(seen)}`);
     return seen;
   },
 };
