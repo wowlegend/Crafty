@@ -1,0 +1,10 @@
+ok   title (6 s played in 28 s) {} {"steps":182,"films":1}
+ok   first fight (34 s played in 25 s) {"weapon":"Bramble Blade","dug":0} {"steps":1035,"swings":32,"casts":11,"dodges":5,"heavies":1,"roars":1,"jumps":1,"metres":183}
+  ... anything goes, 45 s: 5236 steps, {"at":[90.7,52.2,93.3],"health":"240/240","alive":true,"level":4,"coins":67,"day":true,"night":0,"story":{"index":0},"missionHere":"bell","goal":"mission.bell.go.dig","local":[36.3,21.3,48.3],"record":{"tide":2,"heard":false,"seen":false,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":[],"panel":[]}
+  ... anything goes, 90 s: 8378 steps, {"at":[205.3,45.9,29.9],"health":"102/240","alive":true,"level":4,"coins":67,"day":false,"night":1,"story":{"index":0},"missionHere":"bell","goal":"mission.bell.go.dig","local":[-27.1,15,-66.3],"record":{"tide":2,"heard":false,"seen":false,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":["zombie 5.2 m","zombie 5.6 m","zombie 5.8 m","zombie 8.5 m"],"panel":[]}
+ok   anything goes (278 s played in 100 s) {"where":"bell","acts":388,"buttons":32,"panels":"Inventory Achievements Powers","falls":1} {"steps":8433,"jumps":10,"falls":1,"metres":1491}
+       84s presses anything at bell
+       308s fell: {"at":[206.9,45.6,35.8],"health":"0/240","alive":false,"level":4,"coins":67,"day":false,"night":1,"story":{"index":0},"missionHere":"bell","goal":"mission.bell.go.dig","local":[-21.2,14.7,-67.9],"record":{"tide":2,"heard":false,"seen":false,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":["zombie 1.2 m","zombie 2.3 m","zombie 2.3 m","zombie 3.4 m"],"panel":[]}
+ok   save and reload (21 s played in 10 s) {"moved":0.4} {}
+
+robot (touch, dice 1118): 4 of 4 legs, 6 min of play in 2.7 min

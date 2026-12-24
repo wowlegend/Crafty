@@ -1,0 +1,80 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1118,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 6.006,
+   "real": 27.786700000000188,
+   "did": {
+    "steps": 182,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Bramble Blade",
+    "dug": 0
+   },
+   "game": 34.155,
+   "real": 24.71659999999986,
+   "did": {
+    "steps": 1035,
+    "swings": 32,
+    "casts": 11,
+    "dodges": 5,
+    "heavies": 1,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 183
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "bell",
+    "acts": 388,
+    "buttons": 32,
+    "panels": "Inventory Achievements Powers",
+    "falls": 1
+   },
+   "game": 278.289,
+   "real": 99.84420000000019,
+   "did": {
+    "steps": 8433,
+    "jumps": 10,
+    "falls": 1,
+    "metres": 1491
+   },
+   "said": [
+    "84s presses anything at bell",
+    "308s fell: {\"at\":[206.9,45.6,35.8],\"health\":\"0/240\",\"alive\":false,\"level\":4,\"coins\":67,\"day\":false,\"night\":1,\"story\":{\"index\":0},\"missionHere\":\"bell\",\"goal\":\"mission.bell.go.dig\",\"local\":[-21.2,14.7,-67.9],\"record\":{\"tide\":2,\"heard\":false,\"seen\":false,\"low\":false,\"power\":false,\"tolled\":false,\"warden\":false,\"done\":false},\"foes\":[\"zombie 1.2 m\",\"zombie 2.3 m\",\"zombie 2.3 m\",\"zombie 3.4 m\"],\"panel\":[]}"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0.4
+   },
+   "game": 20.528,
+   "real": 10.298,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}
