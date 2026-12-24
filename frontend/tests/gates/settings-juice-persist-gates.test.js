@@ -11,8 +11,8 @@ import { initSettingsPersistence, SETTINGS_KEY } from '../../src/game/settingsPe
 // screenshake and hitstop came back at the next launch.
 //
 // Each "session" resets the store to its boot defaults (a fresh page load) and calls initSettingsPersistence as App does,
-// against the real store and an injected storage. What this does not cover: App's mount order between this hydrate and
-// its OS reduced-motion listener, which reads the restored choice (settings-a11y-gates pins the listener).
+// against the real store and an injected storage. That App does call it, and before its OS reduced-motion listener, which
+// reads the restored choice, is tests/ui/what-app-starts.test.jsx's.
 
 const S = () => useGameStore.getState();
 const BOOT = { juiceIntensity: 1, juiceIntensityChoice: 1, reducedMotion: false, reducedMotionChoice: null, sfxVolume: 1, musicVolume: 1, masterMuted: false, lookSensitivity: 1, frameCap: 60 };
