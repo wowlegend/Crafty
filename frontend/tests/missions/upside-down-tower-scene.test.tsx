@@ -17,23 +17,31 @@ const { groupOf, models } = await import('../../src/missions/tower/models.ts');
 const { surface } = await import('../../src/missions/tower/surfaces.ts');
 const { useGameStore } = await import('../../src/store/useGameStore');
 
-it('walked up to from far off, and come back to, all of it stands in the scene', async () => {
+const SITE = { x: 500, z: 0, y: 70, floor: 68, turn: 0 };
+const run = makeTower({ getState: useGameStore.getState, setState: useGameStore.setState, now: () => performance.now(), mobs: () => [], remove: () => {}, sites: () => ({ tower: SITE }) } as never);
+/** The tower drawn for a player who is set down where the test says. */
+async function stage() {
   HTMLCanvasElement.prototype.getContext = () => null;
-  const site = { x: 500, z: 0, y: 70, floor: 68, turn: 0 };
-  const run = makeTower({ getState: useGameStore.getState, setState: useGameStore.setState, now: () => performance.now(), mobs: () => [], remove: () => {}, sites: () => ({ tower: site }) } as never);
   const canvas = document.createElement('canvas');
   document.body.append(canvas);
   const gl = { domElement: canvas, render() {}, setPixelRatio() {}, setSize() {}, dispose() {}, forceContextLoss() {}, shadowMap: {}, xr: { addEventListener() {}, removeEventListener() {} } };
   const root = createRoot(canvas);
   await root.configure({ gl: () => gl, size: { width: 100, height: 100, top: 0, left: 0 }, frameloop: 'never' } as never);
   let store: ReturnType<typeof root.render> | null = null, t = 0;
-  const at = (x: number) => useGameStore.setState({ playerPosition: { x, y: 70, z: 13 } } as never);
-  const show = (near: boolean) => act(async () => { store = root.render(<><TowerFar run={run} />{near && <TowerScene run={run} />}</>); });
-  const frames = async (n: number) => { for (let i = 0; i < n; i++) await act(async () => { advance((t += 1 / 60)); }); };
+  return {
+    at: (x: number, y = 70, z = 13) => useGameStore.setState({ playerPosition: { x, y, z } } as never),
+    show: (near: boolean) => act(async () => { store = root.render(<><TowerFar run={run} />{near && <TowerScene run={run} />}</>); }),
+    frames: async (n: number) => { for (let i = 0; i < n; i++) await act(async () => { advance((t += 1 / 60)); }); },
+    scene: () => store!.getState().scene as unknown as THREE.Object3D,
+    end: () => act(async () => { root.unmount(); canvas.remove(); }),
+  };
+}
+
+it('walked up to from far off, and come back to, all of it stands in the scene', async () => {
+  const { at, show, frames, scene, end } = await stage();
   const missing = () => {
-    const m = models(), scene = store!.getState().scene;
-    const parts = Object.entries(m).flatMap(([name, part]) => (Array.isArray(part) ? part : [part]).map((p) => [name, groupOf(p)] as const));
-    return parts.filter(([, g]) => { let o: THREE.Object3D | null = g; while (o && o !== (scene as unknown)) o = o.parent; return !o; }).map(([name]) => name);
+    const parts = Object.entries(models()).flatMap(([name, part]) => (Array.isArray(part) ? part : [part]).map((p) => [name, groupOf(p)] as const));
+    return parts.filter(([, g]) => { let o: THREE.Object3D | null = g; while (o && o !== scene()) o = o.parent; return !o; }).map(([name]) => name);
   };
 
   at(300);
@@ -49,7 +57,21 @@ it('walked up to from far off, and come back to, all of it stands in the scene',
   await show(true);
   await frames(3);
   expect(missing(), 'gone and come back').toEqual([]);
-  await act(async () => { root.unmount(); });
+  await end();
+}, 30000);
+
+it('whoever walks up to it from lower ground sees it all the way, and nobody sees it from the rooms under it', async () => {
+  const { at, show, frames, end } = await stage();
+  await show(false);
+  const seen = async (x: number, y: number, z = 0) => {
+    at(x, y, z);
+    await frames(12);
+    for (let o: THREE.Object3D | null = models().outside!; o; o = o.parent) if (!o.visible) return false;
+    return true;
+  };
+  for (const far of [45, 39, 36, 30, 24]) expect(await seen(SITE.x + far, SITE.floor - 9), `${far} m off, 9 m under its floor`).toBe(true);
+  expect(await seen(SITE.x, SITE.floor - 52 + 1.6), 'in the hall under it').toBe(false);
+  await end();
 }, 30000);
 
 it('no surface asks for a picture that has not come: WebGPU stops every frame on one', () => {

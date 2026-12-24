@@ -11,7 +11,7 @@ import type { VoiceName } from '../../audio/voiceNames.ts';
 import type { Camera } from 'three';
 import { FRESH, objective, sanitize, step, stoneHome, type TowerStory } from './rules.ts';
 import {
-  ALCOVE, DOOR_Z, ENTRY, FRONT, GATE, GLASSES, GREAT_GLASS, HATCHES, KEEPER, PLATE, PRESS, RAIL, ROOMS, STONE_SIZE, THORNS, TREASURE, copyAt, glassMiddle, inOctagon, otherCopy,
+  ALCOVE, DOOR_Z, ENTRY, FRONT, GATE, GLASSES, GREAT_GLASS, HATCHES, KEEPER, PLATE, PRESS, RAIL, ROOMS, STONE_SIZE, THORNS, TREASURE, copyOf, glassMiddle, inOctagon, otherCopy,
   roomAt, stoneAt, stoneIn, toCopy, toOwn, type Copy, type Own, type RoomName,
 } from './plan.ts';
 import { CLEAR_MS, DIM_MS, ROLL_MS, rollLeft, rollSide, turnVector, turnView } from './turn.ts';
@@ -81,8 +81,8 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
   let films: { at: number; roll: () => void }[] = [], slept = false, skySeen = false, called = 0; // `called`: which time the tortoise that is up was called back
   let show: ((copy: Copy) => void) | null = null; // the scene's: which copy its one tower stands in
 
-  const ownOf = (p: Xyz): { copy: Copy; at: Own } => { const l = kit.local(p.x, p.y, p.z), copy = copyAt(l.h); return { copy, at: toOwn(copy, l) }; };
-  const mine = () => { const l = kit.me(), copy = copyAt(l.h); return { copy, at: toOwn(copy, l) }; };
+  const ownOf = (p: Xyz): { copy: Copy; at: Own } => { const l = kit.local(p.x, p.y, p.z), copy = copyOf(l); return { copy, at: toOwn(copy, l) }; };
+  const mine = () => { const l = kit.me(), copy = copyOf(l); return { copy, at: toOwn(copy, l) }; };
   const place = (copy: Copy, p: Own) => world(toCopy(copy, p));
   const sound = (name: VoiceName, p: Own, rate = 1, reach = 40) => { if (kit.here()) kit.sound(name, toCopy(mine().copy, p), rate, reach); };
   const calm = () => (getState().juiceIntensity ?? 1) === 0;
