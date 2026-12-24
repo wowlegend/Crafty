@@ -94,8 +94,8 @@ export class TheirBlows {
   /** A blow reaches the player at last (store damagePlayer), from whomever. Says how much of it gets through, 0 to 1; null for what is no blow. */
   readonly receive = (damage: number, source: string, from: Place | null, key: string | number, full: number): number | null => {
     const { hero, foes, stranger: f } = this, { me } = hero;
+    if (hero.ready && me.move?.clip === 'finish') return 0; // nor does fire
     if (!hero.ready || !from || SEEPS.has(source)) return null;
-    if (me.move?.clip === 'finish') return 0;
     const id = typeof key === 'string' && source === 'melee' && key.startsWith('mob:') ? Number(key.slice(4)) : NaN;
     for (const e of mobsQuery.entities as Iterable<Mob>) if (e.id === id) return this.struck(e, foes.known(e).f, damage, full, undefined, weighs(e));
     for (const g of foes.greats) {

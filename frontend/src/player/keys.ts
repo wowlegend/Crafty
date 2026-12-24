@@ -66,7 +66,7 @@ export function installKeys(p: Self): () => void {
     }
     if (code === 'KeyX') setIntent('snare', true);
     if (titleViewOn()) return;
-    if (code === 'KeyE' && live()) playerFight.guard(true);
+    if (code === 'KeyE' && live()) playerFight.guard(true, first);
     const express = routeExpressVerb(code, useGameStore.getState(), getInput().active);
     if (!express || !first || GameMethods.ship?.verb()) return;
     if (express === 'cast') GameMethods.powers?.press();
