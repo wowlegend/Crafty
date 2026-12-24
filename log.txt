@@ -1,0 +1,36 @@
+chrome [1s] chrome 159.0.8154.6
+chrome [3s] the old address, build 496f4bc9480621056dd9742691a48b9a5a4ca6ac 2026-12-24T16:02:26.256Z, with 8 worlds
+chrome [10s] played there, and saved
+chrome [218s] at the new address after 2.4 s, build 249550430c2c0b8aa17b55b491c20a48fb656f54 2026-12-24T18:03:04.017Z: "Crafty lives here now. Your worlds came along.", address https://crafty.neondrop.gg/
+chrome [368s] the world goes on there
+chrome [370s] 8 worlds came over as they were, and the hero
+chrome [373s] opened again: nothing twice; and the old address keeps all it had
+chrome [376s] by the icon the game plays where it was, and its title says: "null"
+chrome [378s] worlds at both addresses: all four are there, none was written over
+chrome [388s] while the new address does not answer, and after it went halfway, the old one plays on with all its worlds
+firefox [1s] firefox 159.0
+firefox [4s] the old address, build 496f4bc9480621056dd9742691a48b9a5a4ca6ac 2026-12-24T16:02:26.256Z, with 8 worlds
+firefox [6s] at the new address after 2.2 s, build 249550430c2c0b8aa17b55b491c20a48fb656f54 2026-12-24T18:03:04.017Z: "Crafty lives here now. Your worlds came along.", address https://crafty.neondrop.gg/
+firefox [10s] 8 worlds came over as they were, and the hero
+firefox [12s] opened again: nothing twice; and the old address keeps all it had
+firefox [13s] by the icon the game plays where it was, and its title says: "null"
+firefox [15s] worlds at both addresses: all four are there, none was written over
+firefox [25s] while the new address does not answer, and after it went halfway, the old one plays on with all its worlds
+webkit [6s] webkit 27.2
+webkit [8s] the old address, build 496f4bc9480621056dd9742691a48b9a5a4ca6ac 2026-12-24T16:02:26.256Z, with 8 worlds
+webkit [11s] at the new address after 2.3 s, build 249550430c2c0b8aa17b55b491c20a48fb656f54 2026-12-24T18:03:04.017Z: "Crafty lives here now. Your worlds came along.", address https://crafty.neondrop.gg/
+webkit [15s] 8 worlds came over as they were, and the hero
+webkit [17s] opened again: nothing twice; and the old address keeps all it had
+webkit [19s] by the icon the game plays where it was, and its title says: "null"
+webkit [20s] worlds at both addresses: all four are there, none was written over
+webkit [30s] while the new address does not answer, and after it went halfway, the old one plays on with all its worlds
+chrome [1s] chrome 159.0.8154.6
+chrome [3s] the old address, build 496f4bc9480621056dd9742691a48b9a5a4ca6ac 2026-12-24T16:02:26.256Z, with 8 worlds
+chrome [25s] played there, and saved
+chrome [29s] at the new address after 3.5 s, build c25cba2bbc14e4b90fbb27445c495faf86098a09 2026-12-24T18:38:36.969Z: "Crafty lives here now. Your worlds came along.", address https://crafty.neondrop.gg/
+chrome [66s] the world goes on there
+chrome [70s] 8 worlds came over as they were, and the hero
+chrome [72s] opened again: nothing twice; and the old address keeps all it had
+chrome [75s] by the icon the game plays where it was, and its title says: "null"
+chrome [77s] worlds at both addresses: all four are there, none was written over
+chrome [87s] while the new address does not answer, and after it went halfway, the old one plays on with all its worlds
