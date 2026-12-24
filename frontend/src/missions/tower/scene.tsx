@@ -11,7 +11,7 @@ import { WINDUP_MS } from '../../game/attackTelegraph.js';
 import { PooledLight } from '../../render/lightPool.jsx';
 import { siteYaw } from '../sites.ts';
 import { LAMPS } from './inside.ts';
-import { buildNext, builtSoFar, groupOf, models, type Models } from './models.ts';
+import { buildNext, builtSoFar, groupOf, letGo, models, type Models } from './models.ts';
 import { sanitize, stoneHome } from './rules.ts';
 import { SLABBACK, type TowerRun } from './run.ts';
 import { STANDING, movingSolids } from './solids.ts';
@@ -28,7 +28,8 @@ type Request = { intensity: number };
 const middle = ([a, b]: readonly [number, number]) => (a + b) / 2;
 /** Where a copy stands in the site's frame: the tower's own frame as it is, or turned over. */
 const POSE: Record<Copy, { y: number; roll: number }> = { up: { y: TOP_N, roll: Math.PI }, down: { y: -DOWN_H, roll: 0 } };
-const FAR_M = 720, BUILD_M = 300;
+/** Where the outside is drawn from, where the rooms are built from, and from where on they are given back: no spot between the last two does both by turns. */
+const FAR_M = 720, BUILD_M = 300, LEAVE_M = 400;
 
 /** How far this browser's player is from the tower, metres, on the ground plane. */
 const away = (run: TowerRun) => {
@@ -48,7 +49,9 @@ export function TowerFar({ run }: RunProps) {
       const m = d < 40 ? run.mine() : null, room = m && roomAt(m.at);
       group.current.visible = d < FAR_M && !(m && (m.copy === 'down' || room === 'library' || room === 'works'));
     }
-    if (++wait.current % 5 || d > FAR_M) return;
+    if (++wait.current % 5) return;
+    if (d > LEAVE_M && useGameStore.getState().missionHere !== run.id) letGo();
+    if (d > FAR_M) return;
     if (!outside) { buildNext('outside'); setOutside(models().outside ?? null); return; }
     if (d < BUILD_M) buildNext();
   });

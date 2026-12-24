@@ -25,19 +25,18 @@ const SURFACES = {
 } satisfies Record<string, Look>;
 export type SurfaceName = keyof typeof SURFACES;
 
-interface Picture { of: THREE.Texture; copies: THREE.Texture[] }
-const loaded = new Map<string, Picture>();
-function picture(name: string, kind: 'color' | 'normal', srgb: boolean): Picture {
-  const key = `${name}.${kind}`;
-  let p = loaded.get(key);
-  if (!p) {
-    const copies: THREE.Texture[] = [], t = new THREE.TextureLoader().load(files[`./textures/${key}.webp`], () => { for (const c of copies) c.needsUpdate = true; });
-    t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.anisotropy = 4;
-    if (srgb) t.colorSpace = THREE.SRGBColorSpace;
-    loaded.set(key, p = { of: t, copies });
-  }
-  return p;
+const pictures = new Map<string, THREE.Texture>();
+/** One of a surface's two pictures, at its own size: every material of that surface shows this one, for WebGPU sends each texture up by itself. */
+function picture(name: SurfaceName, kind: 'color' | 'normal'): THREE.Texture {
+  const key = `${name}.${kind}`, had = pictures.get(key);
+  if (had) return had;
+  const [file, tile] = SURFACES[name], t = new THREE.TextureLoader().load(files[`./textures/${file}.${kind}.webp`]);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 4;
+  t.repeat.set(1 / tile, 1 / tile);
+  if (kind === 'color') t.colorSpace = THREE.SRGBColorSpace;
+  pictures.set(key, t);
+  return t;
 }
 
 let around: THREE.DataTexture | null = null;
@@ -74,21 +73,10 @@ export function surface(name: SurfaceName, more: THREE.MeshStandardMaterialParam
   const key = more ? `${name}:${JSON.stringify(more)}` : name;
   const had = made.get(key);
   if (had) return had;
-  const [pic, tile, tint, roughness, metalness, bump] = SURFACES[name];
+  const [, , tint, roughness, metalness, bump] = SURFACES[name];
   const m = new THREE.MeshStandardMaterial({ color: tint, roughness, metalness, ...(name === 'gold' ? shine() : null), ...more });
-  // The repeat lives in the texture's matrix, so the pictures are cloned per surface and share one upload.
-  const own = ({ of, copies }: Picture) => {
-    // Not of.clone(): that asks to be sent to the GPU at once, and until the picture has come WebGPU throws on it every frame.
-    const c = new THREE.Texture();
-    c.source = of.source;
-    c.wrapS = of.wrapS; c.wrapT = of.wrapT; c.anisotropy = of.anisotropy; c.colorSpace = of.colorSpace;
-    c.repeat.set(1 / tile, 1 / tile);
-    if (of.image) c.needsUpdate = true; else copies.push(c);
-    return c;
-  };
-  const colour = picture(pic, 'color', true), normal = picture(pic, 'normal', false);
-  m.map = own(colour);
-  m.normalMap = own(normal);
+  m.map = picture(name, 'color');
+  m.normalMap = picture(name, 'normal');
   m.normalScale.set(bump, bump);
   m.userData.surface = name;
   made.set(key, m);
@@ -100,4 +88,18 @@ export function plain(key: string, make: () => THREE.Material): THREE.Material {
   let m = plains.get(key);
   if (!m) plains.set(key, m = make());
   return m;
+}
+
+const shownBy = (m: THREE.Material) => Object.values(m).filter((v): v is THREE.Texture => v instanceof THREE.Texture);
+/** Takes every material of the tower's off the card but those `kept` (`more`: ones made for a single part), and each picture that none of the kept
+ *  shows. Whoever asks for one again has it made anew. */
+export function giveBack(kept: ReadonlySet<THREE.Material>, more: Iterable<THREE.Material>) {
+  const stay = new Set<THREE.Texture | null>([...kept].flatMap(shownBy)).add(around);
+  for (const m of new Set([...more, ...made.values(), ...plains.values()])) {
+    if (kept.has(m)) continue;
+    for (const t of shownBy(m)) if (!stay.has(t)) t.dispose();
+    m.dispose();
+  }
+  for (const list of [made, plains] as Map<string, THREE.Material>[]) for (const [key, m] of list) if (!kept.has(m)) list.delete(key);
+  for (const [key, t] of pictures) if (!stay.has(t)) pictures.delete(key);
 }
