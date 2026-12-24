@@ -150,7 +150,7 @@ export function paintLand({ p, n, g, snow, arid, bare, trees, conifer, far, view
   const deep = float(1).sub(smoothstep(FAR_SEA_Y - 8, FAR_SEA_Y - 1.5, p.y));
   // Grass keeps its nap all the way out (farSward.ts). A desert, a mesa or a beach is known by its colour: sand has twice the blue for its green.
   const green = smoothstep(0.35, 0.5, g.z.div(max(g.y, 1e-3))).oneMinus();
-  const sward = farSward({ p, dx: dFdx(p).toVar() as Vec3, dy: dFdy(p).toVar() as Vec3, far, grown: green.mul(max(stony, scree).oneMinus()).mul(white.oneMinus()).mul(sand.oneMinus()).mul(deep.oneMinus()) as Float });
+  const sward = farSward({ p, n, dx: dFdx(p).toVar() as Vec3, dy: dFdy(p).toVar() as Vec3, far, grown: green.mul(max(stony, scree).oneMinus()).mul(white.oneMinus()).mul(sand.oneMinus()).mul(deep.oneMinus()) as Float });
   const albedo = mix(beach, mix(c3('#A79A72'), c3('#6E8259'), mid.r), deep).mul(sward.tint).mul(mix(1, flank.a, alpine)).toVar('landAlbedo');
 
   // THE SHAPE the light sees: the cloth's slopes, gentle on turf, hard on rock.

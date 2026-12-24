@@ -7,10 +7,12 @@ import { WAKE } from '../grassPatch.ts';
  *  `?grass=small` has it so anywhere. */
 export const SMALL = (globalThis.matchMedia?.('(pointer: coarse)')?.matches ?? false) || /[?&]grass=small/.test(globalThis.location?.search ?? '');
 /** Metres between tufts, and how many a side the field round the eye holds; two layers of them, the tall and what fills in at its foot, and round both a
- *  field of wider tufts further apart. */
-export const CELL = 0.36, FAR_CELL = 0.9, SIDE = SMALL ? 96 : 128, LAYERS = 3, SLOTS = SIDE * SIDE * LAYERS;
+ *  field of wider tufts further apart, and round that, but on a phone, the clumps that stand on the hills. */
+export const CELL = 0.36, FAR_CELL = 0.9, HILL_CELL = 2.1, SIDE = SMALL ? 96 : 128, LAYERS = SMALL ? 3 : 4, SLOTS = SIDE * SIDE * LAYERS;
+/** How far the clumps reach for each metre the wider tufts do. */
+export const HILLS = 2.05;
 /** Blades a word of bits, words a tuft, blades an instance, the most blades one level of detail draws, the most tufts in sight. */
-export const WORDS = 25, GROUP = 256, ROOM = SMALL ? 1 << 16 : 1 << 17, MOST = SMALL ? 8192 : 12288;
+export const WORDS = 25, GROUP = 256, ROOM = SMALL ? 1 << 16 : 1 << 17, MOST = SMALL ? 8192 : 16384;
 /** The levels of detail: rows up the blade, points across a row, and how much wider it is drawn for the area fewer rows leave out. */
 export const LODS = [[6, 3, 1], [4, 2, 1.04], [3, 2, 1.09], [2, 2, 1.22], [1, 2, 1.18]] as const;
 export const trianglesOf = (rows: number, across: number) => (rows - 1) * (across - 1) * 2 + across - 1;
@@ -75,10 +77,12 @@ struct Near { n: atomic<u32>, a: u32, b: u32, c: u32, at: array<Tuft> };
 @group(0) @binding(7) var smooth_: sampler;
 fn high(c: vec2i) -> f32 { return textureLoad(heights, c & vec2i(${COVER_SIZE - 1}), 0).r; }
 fn groundAt(xz: vec2f) -> f32 { let p = xz - .5; let c = vec2i(floor(p)); let f = fract(p); return mix(mix(high(c), high(c + vec2i(1, 0)), f.x), mix(high(c + vec2i(0, 1)), high(c + vec2i(1, 1)), f.x), f.y); }
-@compute @workgroup_size(8, 8, 3) fn choose(@builtin(global_invocation_id) g: vec3u) {
-  let far = g.z == 2u; let apart = select(${CELL}, ${FAR_CELL.toFixed(1)}, far); let slot = vec2i(g.xy); let lo = select(F.grid.xy, vec2i(floor(F.eye.xz / ${FAR_CELL.toFixed(1)})) - ${SIDE / 2}, far); let cell = lo + ((slot - lo) % ${SIDE} + ${SIDE}) % ${SIDE}; let d = dice(vec3u(vec2u(cell + 1048576), g.z)); let e = dice(vec3u(vec2u(cell + 2097152), g.z + 7u)); let xz = (vec2f(cell) + .5 + (d.xy - .5) * 1.1) * apart;
+/** By layer: metres from tuft to tuft, and how much wider one is. */
+const APART = array<f32, 4>(${CELL}, ${CELL}, ${FAR_CELL}, ${HILL_CELL}); const WIDER = array<f32, 4>(1., 1., 2.5, 5.);
+@compute @workgroup_size(8, 8, ${LAYERS}) fn choose(@builtin(global_invocation_id) g: vec3u) {
+  let far = g.z >= 2u; let apart = APART[g.z]; let slot = vec2i(g.xy); let lo = select(F.grid.xy, vec2i(floor(F.eye.xz / apart)) - ${SIDE / 2}, far); let cell = lo + ((slot - lo) % ${SIDE} + ${SIDE}) % ${SIDE}; let d = dice(vec3u(vec2u(cell + 1048576), g.z)); let e = dice(vec3u(vec2u(cell + 2097152), g.z + 7u)); let xz = (vec2f(cell) + .5 + (d.xy - .5) * 1.1) * apart;
   // by how far off it truly is: from high up all of the ground around is in sight at once, and grass so far down is the hill's own
-  let y = groundAt(xz); let away = length(vec3f(xz.x, y, xz.y) - F.eye.xyz); let end = select(F.how.y, F.size.z, far); if (away > end || (far && away < F.how.y * .68) || (g.z == 1u && away > F.how.y * .55)) { return; }
+  let y = groundAt(xz); let away = length(vec3f(xz.x, y, xz.y) - F.eye.xyz); let from_ = select(F.how.y, F.size.z, g.z == 3u); let end = select(F.how.y, from_ * select(F.size.z / F.how.y, ${HILLS}, g.z == 3u), far); if (away > end || (far && away < from_ * .68) || (g.z == 1u && away > F.how.y * .55)) { return; }
   let uv = xz / ${COVER_SIZE}.; let shape = textureSampleLevel(shapes, smooth_, uv, 0.); let tip = textureSampleLevel(tips, smooth_, uv, 0.); let root = textureSampleLevel(roots, smooth_, uv, 0.);
   // where the ground is dry or cold whole tufts are missing
   if (shape.w * 1.15 < mix(d.z * .9, d.z, root.w) + .02) { return; } var tall = shape.z * 1.38 * mix(.72, 1.22, e.x); tall = tall / pow(1. + pow(tall / .85, 3.), 1. / 3.); if (g.z == 1u) { tall = min(tall * .45, .1); } if (tall < .025) { return; }
@@ -87,9 +91,9 @@ fn groundAt(xz: vec2f) -> f32 { let p = xz - .5; let c = vec2i(floor(p)); let f 
   // and round a lens that stands behind the player: a blade before it is a third of the picture
   tall *= mix(1., smoothstep(.7, 2.2, length(vec3f(xz.x, y + tall * .5, xz.y) - F.eye.xyz)), F.size.w); if (tall < .03) { return; }
   // the field sinks at its end into the plainer grass beyond
-  tall *= 1. - smoothstep(select(.72, .6, far), 1., (away + e.y * 1.5) / end); if (far) { tall *= smoothstep(.68, .92, (away + e.y * 1.5) / F.how.y); } if (tall < .02) { return; }
+  tall *= 1. - smoothstep(select(.72, .6, far), 1., (away + e.y * 1.5) / end); if (far) { tall *= smoothstep(.68, .92, (away + e.y * 1.5) / from_); } if (tall < .02) { return; }
   var kind = u32(e.z * 3.999); if (grows > .42) { kind = 8u + u32(e.z * 2.999); } else if (grows > .13) { kind = 4u + u32(e.z * 3.999); } if (tip.w > .55 && grows > .2 && e.w < .5) { kind = 11u + u32(e.z * 2.999); }
-  let own = bitcast<f32>(tufts[kind * 4u + 2u]); let full = clamp(grows / own, .35, 2.2); let up = full * tall / grows; let wide = clamp(mix(full, 1.25, .55), .8, 1.7) * select(1., 2.5, far); let at = vec3f(xz.x, y, xz.y); let reach = .4 * wide + tall;
+  let own = bitcast<f32>(tufts[kind * 4u + 2u]); let full = clamp(grows / own, .35, 2.2); let up = full * tall / grows; let wide = clamp(mix(full, 1.25, .55), .8, 1.7) * WIDER[g.z]; let at = vec3f(xz.x, y, xz.y); let reach = .4 * wide + tall;
   for (var i = 0; i < 4; i++) { if (dot(F.planes[i].xyz, at + vec3f(0., tall * .5, 0.)) + F.planes[i].w < -reach) { return; } }
   let dist = max(length(at - F.eye.xyz) - .3, .3); let px = tall * F.eye.w / dist; let count = f32(tufts[kind * 4u + 1u]); let keep = min(1., .0047 * wide * F.eye.w / dist / F.how.x); let many = max(6., count * keep);
   let lod = select(select(select(select(4u, 3u, px > 10.), 2u, px > 34.), 1u, px > 100.), 0u, dist < 1.6); let n2 = shape.xy * 2. - 1.;

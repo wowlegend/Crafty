@@ -4,6 +4,8 @@ import { LAYER } from '../trees/leafLayers.ts';
 
 /** Twigs whose leaves can be, by the picture they wear otherwise; leafShaders.ts keeps what each kind of leaf is in this order. */
 export const LEAFY: readonly number[] = [LAYER.broad, LAYER.broad2, LAYER.birch, LAYER.maple, LAYER.maple2, LAYER.jungle, LAYER.acacia, LAYER.spray, LAYER.clump];
+/** After those: a fir's shoots with snow on them. */
+export const LADEN = LEAFY.length;
 export const TWIG_WORDS = 9;
 
 type V3 = readonly number[];
@@ -14,6 +16,8 @@ export interface Twig {
   col: V3; ao: number; crown: V3; hue: number; layer: number;
   /** As trees/growTree.js's vertices have it: with the trunk, with its limb, unused, and a phase. */
   sway: V3; through: number;
+  /** Whether snow lies on it. */
+  laden?: boolean;
 }
 
 const float = new Float32Array(1), bits = new Uint32Array(float.buffer);
@@ -27,8 +31,8 @@ const byte = (v: number) => Math.round(Math.min(1, Math.max(0, v)) * 255);
 const four = (a: number, b: number, c: number, d: number) => (byte(a) | (byte(b) << 8) | (byte(c) << 16) | (byte(d) << 24)) >>> 0;
 const root = (v: number) => Math.sqrt(Math.max(v, 0));
 
-export function twigWords(out: number[], { at, stem, face, size, bow, col, ao, crown, hue, layer, sway, through }: Twig) {
+export function twigWords(out: number[], { at, stem, face, size, bow, col, ao, crown, hue, layer, sway, through, laden }: Twig) {
   const [u, v] = oct(crown);
   out.push(f32(at[0]), f32(at[1]), f32(at[2]), (half(size) | (half(bow) << 16)) >>> 0, octed(stem), octed(face), four(root(col[0]), root(col[1]), root(col[2]), ao),
-    four(u * 0.5 + 0.5, v * 0.5 + 0.5, hue * 0.5 + 0.5, LEAFY.indexOf(layer) / 255), four(sway[0], sway[1] / 2, sway[3], through / 1.5));
+    four(u * 0.5 + 0.5, v * 0.5 + 0.5, hue * 0.5 + 0.5, (laden ? LADEN : LEAFY.indexOf(layer)) / 255), four(sway[0], sway[1] / 2, sway[3], through / 1.5));
 }
