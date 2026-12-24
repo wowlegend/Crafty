@@ -139,7 +139,7 @@ describe('the objective line', () => {
     expect(container.textContent).toBe('挖掉 30 个方块2/30');
     rerender(<ObjectiveLine quests={[]} />);
     expect(container.textContent).toBe('');
-    expect(leadQuest(undefined)).toBeNull();
+    expect([leadQuest(undefined), leadQuest({ 0: 'a broken save' }), leadQuest([null])]).toEqual([null, null, null]);
   });
 });
 
