@@ -5,7 +5,7 @@ import { BOW_Z, STERN_Z, HALF_BEAM, DECK, RAIL, halfBeam } from '../../../src/sh
 import { clamp, mix, smooth, v3 } from './kit.mjs';
 
 export const KEEL_Y = -1.15;
-export const MID_F = -1, MID_A = 1;                      // straight sides between them
+const MID_F = -1, MID_A = 1;                      // straight sides between them
 const FULL = 2.45;                                        // the sheer's height over the keel, amidships
 
 /** The line the planks follow: low in the waist, up at both ends. */
