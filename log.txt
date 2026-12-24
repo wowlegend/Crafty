@@ -1,0 +1,6 @@
+ok   title (9 s played in 15 s) {} {"steps":265,"films":1}
+ok   first fight (58 s played in 20 s) {"weapon":"Hunting Spear","dug":0} {"steps":1744,"swings":20,"casts":9,"dodges":3,"roars":1,"jumps":2,"metres":175}
+ok   death (3 s played in 1 s) {"fellAt":[6,-1],"roseAt":[3,3],"coinsLost":0,"mobs":16} {"steps":100,"falls":1,"metres":4}
+       86s fell: {"at":[6.1,52.9,-1.2],"health":"0/210","alive":false,"level":3,"coins":54,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+
+robot (phone, dice 1214): 3 of 3 legs, 1 min of play in 0.6 min
