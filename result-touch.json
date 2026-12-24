@@ -1,0 +1,510 @@
+{
+ "area": "powers",
+ "hands": "touch",
+ "results": [
+  {
+   "id": "powers-step-level",
+   "does": "held Storm with nobody in view throws the hero 17 m the way they look",
+   "proves": [
+    "powers-storm-held-free"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "4s fell: {\"at\":[10.5,52.9,10.5],\"health\":\"300/315\",\"alive\":false,\"level\":8,\"coins\":796,\"day\":true,\"night\":3,\"story\":{\"index\":3},\"missionHere\":\"pup\",\"goal\":null,\"record\":{\"heard\":false,\"seen\":true,\"found\":true,\"pack\":true,\"pet\":true,\"done\":true,\"way\":7,\"calm\":3},\"foes\":[],\"panel\":[]}"
+   ],
+   "out": {
+    "m": 16.90300980701981
+   },
+   "game": 3.63,
+   "real": 5.94679999999993
+  },
+  {
+   "id": "powers-step-onto",
+   "does": "the storm step at a monster ends an arm before it and hurts it",
+   "proves": [
+    "powers-storm-held-free"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "7s fell: {\"at\":[114.7,102,81.4],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 2.409,
+   "real": 3.9362000000000696
+  },
+  {
+   "id": "powers-fire-patch",
+   "does": "the ground burns where a fireball burst, and lights who comes to stand in it",
+   "proves": [
+    "powers-fire-quick-patch"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "10s fell: {\"at\":[131.5,101.9,72.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 2.1 m\"],\"panel\":[]}"
+   ],
+   "game": 8.316,
+   "real": 9.481100000000094
+  },
+  {
+   "id": "powers-bridge",
+   "does": "held Frost at the shore freezes a lane of sea to run along",
+   "proves": [
+    "powers-frost-held-bridge"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "18s fell: {\"at\":[131.5,47.7,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 4.5 m\"],\"panel\":[]}"
+   ],
+   "out": {
+    "m": 18.903686687058425,
+    "fell": 17.430938898148455
+   },
+   "game": 4.191,
+   "real": 9.222300000000047
+  },
+  {
+   "id": "powers-hand-carry",
+   "does": "who is held in the void hand hangs before the hero while they turn, and is thrown when let go",
+   "proves": [
+    "powers-void-held-carry"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "22s fell: {\"at\":[-385,28,-151.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":\"maps\",\"goal\":\"mission.maps.go.captain\",\"record\":{\"heard\":false,\"seen\":false,\"wreck\":false,\"m1\":false,\"m2\":false,\"m3\":false,\"island\":false,\"dig\":false,\"done\":false,\"crews\":0,\"eyes\":0,\"ghost\":0,\"bottle\":null,\"digs\":0,\"hoards\":0,\"sail\":0},\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 4.125,
+   "real": 5.057099999999977
+  },
+  {
+   "id": "powers-hand-dies",
+   "does": "when the held one dies in the hand, the hand is empty and takes no more mana for itself",
+   "proves": [
+    "powers-void-held-dies"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "26s fell: {\"at\":[131.5,47.7,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 19.2 m\"],\"panel\":[]}"
+   ],
+   "game": 4.158,
+   "real": 5.707199999999953
+  },
+  {
+   "id": "powers-gather-hurt",
+   "does": "a blow taken while a great spell gathers does not break it",
+   "proves": [
+    "powers-gather-hurt"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "31s fell: {\"at\":[131.5,47.7,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 6 m\"],\"panel\":[]}"
+   ],
+   "game": 2.475,
+   "real": 4.62670000000007
+  },
+  {
+   "id": "powers-thaw",
+   "does": "fire on a frozen one melts its ice and leaves it wet for the lightning",
+   "proves": [
+    "powers-meet-thaw"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "33s fell: {\"at\":[131.5,47.5,84.9],\"health\":\"393/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 5.9 m\"],\"panel\":[]}"
+   ],
+   "game": 4.554,
+   "real": 6.860300000000047
+  },
+  {
+   "id": "powers-hang-light",
+   "does": "a light blow sends a hanging one flying",
+   "proves": [
+    "powers-light-on-hanging"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "38s fell: {\"at\":[131.5,47.7,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 7.9 m\",\"zombie 9.5 m\"],\"panel\":[]}"
+   ],
+   "game": 4.62,
+   "real": 6.9445
+  },
+  {
+   "id": "powers-ember-meetings",
+   "does": "a meeting fills the fire, another kind of one fills it more, and the same again less",
+   "proves": [
+    "powers-ember-meetings"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "42s fell: {\"at\":[130.5,49,75.6],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 18 m\"],\"panel\":[]}"
+   ],
+   "out": {
+    "gains": [
+     6,
+     8,
+     2,
+     1
+    ]
+   },
+   "game": 4.389,
+   "real": 6.443199999999954
+  },
+  {
+   "id": "powers-rune-sheathe",
+   "does": "Sheathe: a spell goes into the blade, and the next swings throw it",
+   "proves": [
+    "powers-steel-spell"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "47s fell: {\"at\":[131.5,47.7,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 10.5 m\"],\"panel\":[]}"
+   ],
+   "game": 5.412,
+   "real": 8.673800000000046
+  },
+  {
+   "id": "powers-rune-through",
+   "does": "Through: a roll goes through a monster and cuts it",
+   "proves": [
+    "powers-steel-dodge"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "52s fell: {\"at\":[131.2,48,80.8],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 9.6 m\"],\"panel\":[]}"
+   ],
+   "game": 1.782,
+   "real": 5.32
+  },
+  {
+   "id": "powers-rune-orbit",
+   "does": "Orbit: a spell circles the hero and lights whom it meets, and is still there half a minute later",
+   "proves": [
+    "powers-pull-spell",
+    "powers-pull-spell-stays"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "54s fell: {\"at\":[131.3,48.8,76.8],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 4.6 m\"],\"panel\":[]}"
+   ],
+   "game": 27.819,
+   "real": 29.257300000000047
+  },
+  {
+   "id": "powers-rune-pounce",
+   "does": "Pounce: a heavy at one 8 m off leaps onto them",
+   "proves": [
+    "powers-wild-heavy"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "82s fell: {\"at\":[131.5,47.7,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 2.2 m\"],\"panel\":[]}"
+   ],
+   "game": 3.069,
+   "real": 5.2735
+  },
+  {
+   "id": "powers-rune-blood-rush",
+   "does": "Blood Rush: after a kill a dodge toward the next monster flies to it, and one away from it gets the hero away",
+   "proves": [
+    "powers-wild-kill"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "85s fell: {\"at\":[131.5,48.7,77.4],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 4.3 m\"],\"panel\":[]}"
+   ],
+   "game": 2.508,
+   "real": 6.620900000000023
+  },
+  {
+   "id": "powers-rune-rise",
+   "does": "Rise: who falls to the hero gets up and stands on their side a while",
+   "proves": [
+    "powers-many-kill"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "87s fell: {\"at\":[131.1,49.2,74.9],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 0.6 m\"],\"panel\":[]}"
+   ],
+   "game": 13.728,
+   "real": 15.455099999999977
+  },
+  {
+   "id": "powers-relic-runes",
+   "does": "Prism Shard: what a fallen monster held passes to those near it",
+   "proves": [
+    "powers-relic-lodestone",
+    "powers-relic-prism"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "101s fell: {\"at\":[131.4,47.7,83.1],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":3,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "out": {
+    "caught": 2
+   },
+   "game": 2.211,
+   "real": 4.15979999999993
+  },
+  {
+   "id": "powers-heart-prism",
+   "does": "the Prism awake: rings touch who is near, and one spell brings two more",
+   "proves": [
+    "powers-heart-prism-spell",
+    "powers-heart-prism-ring"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "103s fell: {\"at\":[131.5,47.7,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 5.5 m\",\"zombie 6.4 m\",\"zombie 7.4 m\"],\"panel\":[]}"
+   ],
+   "game": 4.521,
+   "real": 6.70079999999993
+  },
+  {
+   "id": "powers-heart-time",
+   "does": "a giant stays one for 20 s of the world's time: a page that is open does not eat it, and R does not end it",
+   "proves": [
+    "powers-heart-time",
+    "powers-heart-again"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "108s fell: {\"at\":[131.5,47.7,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 8.7 m\"],\"panel\":[]}"
+   ],
+   "game": 32.934,
+   "real": 24.41
+  },
+  {
+   "id": "powers-dragon-flies",
+   "does": "as a dragon the hero is in the air, breathes fire on who is below, and beats them away with the wings",
+   "proves": [
+    "powers-dragon-wake",
+    "powers-dragon-breath",
+    "powers-dragon-gust"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "141s fell: {\"at\":[131.5,47.7,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 5.544,
+   "real": 6.961300000000047
+  },
+  {
+   "id": "powers-heart-dies",
+   "does": "one who falls as a dragon in the air wakes at the Hearth as themselves",
+   "proves": [
+    "powers-mix-death-dragon"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "146s fell: {\"at\":[131.5,52.8,79.9],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 8.9 m\"],\"panel\":[]}",
+    "148s fell: {\"at\":[131.5,52.7,83.5],\"health\":\"0/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 5.346,
+   "real": 7.394699999999953
+  },
+  {
+   "id": "powers-beast-told",
+   "does": "the first turn into a beast says what it can do, in the words for these hands, and counts in the Journal",
+   "proves": [
+    "powers-beast-power-told",
+    "powers-feat-roar"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "151s fell: {\"at\":[0,53,0],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "out": {
+    "said": [
+     "notice.achievementUnlocked: New feat: Apprentice",
+     "notice.achievementUnlocked: New feat: Rising Star",
+     "notice.achievementUnlocked: New feat: Shining Star",
+     "notice.achievementUnlocked: New feat: Apprentice"
+    ]
+   },
+   "game": 4.191,
+   "real": 4.2555
+  },
+  {
+   "id": "powers-page-walk",
+   "does": "on the powers page every place, element and Heart can be pressed, a rune changes places, and a Heart is put on",
+   "proves": [
+    "powers-page-pad",
+    "powers-page-element",
+    "powers-heart-choose"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "156s fell: {\"at\":[131.5,47.7,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 5.181,
+   "real": 3.3278000000000465
+  },
+  {
+   "id": "powers-stream-turns",
+   "does": "the stream of fire goes where the hero looks while it is held, walking or turning, in both views",
+   "proves": [
+    "powers-fire-held-turn"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "161s fell: {\"at\":[131.5,47.7,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 6.93,
+   "real": 8.569300000000046
+  },
+  {
+   "id": "powers-three-cards",
+   "does": "the three runes of a gift fit the screen or scroll into it, no word of them is cut, they can wait, and a tap takes one",
+   "proves": [
+    "powers-page-phone"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "168s fell: {\"at\":[131.5,47.7,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 5.676,
+   "real": 6.684599999999977
+  },
+  {
+   "id": "powers-r-at-dawn",
+   "does": "R at the last moment of the night gives the beast or says why not, and after sunrise the fire is out and R says so, or its button is gone from under the thumb",
+   "proves": [
+    "powers-mix-dawn-r"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "173s fell: {\"at\":[131.5,47.7,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 12.672,
+   "real": 7.312599999999977
+  }
+ ]
+}
