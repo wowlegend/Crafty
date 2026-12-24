@@ -19,6 +19,9 @@ Now the lens keeps its place and the world makes room:
   nothing built (`player/probe.ts` `lensFloor`, `sweepLens`). It went through the floor of the watchtower as soon as they looked up, and the picture was
   the underside of its planks. On the land nothing changed by a centimetre: there the ground itself stops the lens.
 
+- **A beast's lens too** (the same evening): it stands on a boom of its own (`player/view.ts`), and nothing opened before that. It goes by the same two
+  rules now (`fightView.ts` `seePast`).
+
 So whatever new thing is solid and can stand behind a hero does two things: its material opens, and `lensStops` lets the lens through. Do only the
 second and the lens is inside it; do only the first and the hero's head fills the picture.
 
