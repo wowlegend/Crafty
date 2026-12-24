@@ -1,7 +1,7 @@
 import { makeWorldNoise, vegRandom as vegRandomFor, type Noise, type Noise3 } from './worldNoise.ts';
 import { DEFAULT_WORLD_SEED, resolveWorldSeed } from './worldSeed.ts';
 import { stampHomeAnchor, stampHub } from './homeAnchor.ts';
-import { seedClimate } from './climate.ts';
+import { climateNoise, seedClimate } from './climate.ts';
 import { forgetBuilt } from './coverClear.ts';
 import { SEA_LEVEL, seaFillsCell } from './oceanProfile.ts';
 import { stampChunkRadius, blueprintHalfExtent, isDungeonChunk, roomCovered, DUNGEON_CENTRE_OFFSET, DUNGEON_FLOOR_Y, DUNGEON_CEILING_Y, DUNGEON_HALF_EXTENT } from './dungeonStamp.ts';
@@ -98,8 +98,9 @@ function vegRandom(worldX: number, worldZ: number, salt: number) {
 // the world it was made in). A world load re-seeds first and then reads its own edits in (load_modifications).
 function seedWorld(seed?: number) {
   worldSeed = resolveWorldSeed(seed);
-  ({ noise2D, noise3D } = makeWorldNoise(worldSeed));
   seedClimate(worldSeed); // where the landmarks stand (world/landmarkGround.ts)
+  noise2D = climateNoise(); // one noise for both: where the sea and the missions lie is kept by which noise it is, and takes long to find
+  ({ noise3D } = makeWorldNoise(worldSeed));
   forgetBuilt();
   chunkModifications.clear();
   lanternChunks.clear();
