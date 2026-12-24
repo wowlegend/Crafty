@@ -26,8 +26,9 @@ const SIZE = 1.5;
 
 export const GUARD = Object.freeze({
   wakeMs: 3300, sizeOf: SIZE,
-  /** How near one may come on running feet, or softly, before it wakes; what running is, m/s; and how near its vein a blow is heard. */
-  hearsM: 9, feelsM: 4.2, runMps: 3.4, veinM: 6,
+  /** How near one may come on running feet, or softly, before it wakes; what running is, m/s; and how near its vein a blow is heard. Keys have one pace, the
+   *  run, and what every hand can slow it with is a heavy blow held ready or the guard: both are soft, and so is a stick pushed two thirds of its way. */
+  hearsM: 9, feelsM: 4.2, runMps: 9, veinM: 6,
   /** How far from its place it follows, and how near that it lies down again. */
   leashM: 23, homeM: 1.6,
   /** Nobody nearer to the cave than this, and those who live in it are gone until somebody comes again. */
@@ -35,6 +36,8 @@ export const GUARD = Object.freeze({
 });
 /** How near a cave is for its people to be stood up, and to be told of what happened in it. */
 const NEAR_M = 34, HERE_M = 60, AGAIN_M = 12;
+/** How far off a sleeping one is told of: from the gallery, where people stop, and not at a run in its own hall. */
+const TELL_M = 28;
 /** Nothing that lurks there stands up nearer than this to the one who comes in. */
 const UNSEEN_M = 8;
 /** How far off one is drawn: its mouth is to be seen across a valley. */
@@ -215,7 +218,7 @@ export function makeCaves({ getState, setState, now, mobs, remove }: Pick<Missio
           if (!all.some((q) => away(q, c.nodes[c.hall]) < GUARD.emptyM)) { remove(e); continue; }
           mind(e, c, all);
         }
-        if (e.missionSleeps) { awake.delete(e.id); if (!slept.has(e.id) && away(p, e.position) < 17 && within(c, p)) { slept.add(e.id); if (!hinted) { hinted = true; getState().addNotification?.('mission.cave.sleeps', 'quest'); } } } else if (!awake.has(e.id)) { awake.add(e.id); if ((e.staggerUntil ?? 0) > t0 || e.remote) seenWaking(e, c); }
+        if (e.missionSleeps) { awake.delete(e.id); if (!slept.has(e.id) && away(p, e.position) < TELL_M && within(c, p)) { slept.add(e.id); if (!hinted) { hinted = true; getState().addNotification?.('mission.cave.sleeps', 'quest'); } } } else if (!awake.has(e.id)) { awake.add(e.id); if ((e.staggerUntil ?? 0) > t0 || e.remote) seenWaking(e, c); }
       }
     },
     killed(e: Mob) { if (e.missionCave && e.missionOre) act('missions.cave', { id: e.missionCave, step: 'won' }); },

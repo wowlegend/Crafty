@@ -2,6 +2,8 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { useGameStore } from '../../store/useGameStore.tsx';
+import { HEAVY_WALK_MULT } from '../../game/heavyAttack.ts';
+import { moveSpeed } from '../../game/locomotion.ts';
 import { mobEntity } from '../../game/mobTypes.ts';
 import { climateNoise, seedClimate } from '../../world/climate.ts';
 import { cavesKnown, homeCaves } from '../../world/caves/where.ts';
@@ -49,10 +51,12 @@ it('says what shines down there to whoever goes into a cave for the first time, 
 describe('the giant of a cave', () => {
   it('wakes at running feet, at a touch and at a blow, and not at somebody who comes softly', () => {
     const e = { health: 10, maxHealth: 10, position: new THREE.Vector3() }, by = (x: number, mps: number, alive = true) => [{ x, y: 1, z: 0, mps, alive }];
-    expect(wakes(e, by(GUARD.hearsM - 1, 5))).toBe(true);
-    expect(wakes(e, by(GUARD.hearsM - 1, 1))).toBe(false);
+    // Keys have one pace: what a player can do about it is to hold a heavy blow, as they are told, or to raise the guard.
+    const runs = moveSpeed({ moveMult: 1 });
+    expect(wakes(e, by(GUARD.hearsM - 1, runs))).toBe(true);
+    for (const soft of [runs * HEAVY_WALK_MULT, runs * 0.5]) expect(wakes(e, by(GUARD.feelsM + 0.1, soft * 1.08))).toBe(false);
     expect(wakes(e, by(GUARD.feelsM - 1, 0))).toBe(true);
-    expect(wakes(e, by(1, 5, false)), 'the dead wake nobody').toBe(false);
+    expect(wakes(e, by(1, runs, false)), 'the dead wake nobody').toBe(false);
     expect(wakes({ ...e, health: 9 }, [])).toBe(true);
   });
 
