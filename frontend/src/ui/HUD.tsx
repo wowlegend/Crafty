@@ -3,41 +3,41 @@
 // refs on ui/hudTicker.js or an interval of the piece's own.
 import React, { type ComponentProps, type ReactNode } from 'react';
 import { m, AnimatePresence } from 'framer-motion';
-import { useGameStore } from './store/useGameStore.jsx';
-import { isTouchDevice, isTouchUIMode } from './input/touchDevice.ts';
-import { setActive } from './input/inputState.ts';
-import { requestGameLock } from './input/pointerLock.ts';
-import { SimpleXPGainVisual, SimpleLevelUpEffect, type LevelGained } from './SimpleExperienceSystem.jsx';
-import { useHudMode, type HudMode } from './ui/hudLayout.ts';
-import { bloodMoonUp } from './game/bloodMoon.ts';
-import { Vitals } from './ui/hud/Vitals.tsx';
-import { Belt } from './ui/hud/Belt.tsx';
-import { Way } from './ui/hud/Way.tsx';
-import { NotificationStack } from './ui/hud/News.tsx';
-import { ActPrompt } from './ui/hud/ActPrompt.tsx';
-import { DeathScreen } from './ui/hud/Over.tsx';
-import { Crosshair } from './ui/Crosshair.tsx';
-import { ControlsCardUntilSeen } from './ui/CombatInstructions.tsx';
-import { EndingSlot } from './ui/ending/EndingSlot.tsx';
-import { useHush } from './ui/useHush.ts';
-import { Coin } from './ui/primitives/index.ts';
-import type { Quest } from './QuestSystem.tsx';
-import { useT } from './i18n/i18n.ts';
-import DamageDirection, { DamageFlash } from './ui/DamageDirection.tsx';
-import LowHealthVignette from './ui/LowHealthVignette.tsx';
-import HeartbeatAudio from './ui/HeartbeatAudio.tsx';
-import DayNightAudio from './ui/DayNightAudio.tsx';
-import DuskWarning from './ui/DuskWarning.tsx';
-import UISounds from './ui/UISounds.tsx';
-import { BossHealthBar } from './ui/panels/lazyPanels.ts';
-import { PanelBoundary, lazySlot, onceRetrying } from './utils/late.ts';
+import { useGameStore } from '../store/useGameStore.jsx';
+import { isTouchDevice, isTouchUIMode } from '../input/touchDevice.ts';
+import { setActive } from '../input/inputState.ts';
+import { requestGameLock } from '../input/pointerLock.ts';
+import { SimpleXPGainVisual, SimpleLevelUpEffect, type LevelGained } from '../systems/SimpleExperienceSystem.jsx';
+import { useHudMode, type HudMode } from './hudLayout.ts';
+import { bloodMoonUp } from '../game/bloodMoon.ts';
+import { Vitals } from './hud/Vitals.tsx';
+import { Belt } from './hud/Belt.tsx';
+import { Way } from './hud/Way.tsx';
+import { NotificationStack } from './hud/News.tsx';
+import { ActPrompt } from './hud/ActPrompt.tsx';
+import { DeathScreen } from './hud/Over.tsx';
+import { Crosshair } from './Crosshair.tsx';
+import { ControlsCardUntilSeen } from './CombatInstructions.tsx';
+import { EndingSlot } from './ending/EndingSlot.tsx';
+import { useHush } from './useHush.ts';
+import { Coin } from './primitives/index.ts';
+import type { Quest } from '../quests/journal.ts';
+import { useT } from '../i18n/i18n.ts';
+import DamageDirection, { DamageFlash } from './DamageDirection.tsx';
+import LowHealthVignette from './LowHealthVignette.tsx';
+import HeartbeatAudio from './HeartbeatAudio.tsx';
+import DayNightAudio from './DayNightAudio.tsx';
+import DuskWarning from './DuskWarning.tsx';
+import UISounds from './UISounds.tsx';
+import { BossHealthBar } from './panels/lazyPanels.ts';
+import { PanelBoundary, lazySlot, onceRetrying } from '../utils/late.ts';
 
 // The music waits for the player's first press anyway.
-const MusicPlayer = lazySlot(() => import('./ui/MusicPlayer.tsx'));
+const MusicPlayer = lazySlot(() => import('./MusicPlayer.tsx'));
 
-const loadLate = onceRetrying(() => import('./ui/hudLate.ts'));
+const loadLate = onceRetrying(() => import('./hudLate.ts'));
 /** A piece of ui/hudLate.js, absent until its chunk is in, and if it never comes. */
-const late = (name: keyof typeof import('./ui/hudLate.ts')) => lazySlot(() => loadLate().then((m) => ({ default: m[name] })));
+const late = (name: keyof typeof import('./hudLate.ts')) => lazySlot(() => loadLate().then((m) => ({ default: m[name] })));
 const TargetFrame = late('TargetFrame');
 const RadialMinimap = late('RadialMinimap');
 
@@ -45,7 +45,7 @@ const RadialMinimap = late('RadialMinimap');
 // chunk is +9,000 B (plan Global Constraints and Task 12 Step 3), and the build with it in the boot chunk measured
 // +9,024 B. The layer is DOM-only and reads nothing until a windup is off screen, so it arriving a moment after the HUD
 // mounts costs nothing a player can see.
-export const WindupChevronsSlot = lazySlot(() => import('./ui/WindupChevrons.tsx'));
+export const WindupChevronsSlot = lazySlot(() => import('./WindupChevrons.tsx'));
 
 // The bar of a hold at a shrine (W3-B): the night chunk's (night/shrineHoldViews.jsx), mounted only while one is live.
 function HoldBarSlot() {

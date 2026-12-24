@@ -9,7 +9,7 @@ vi.mock('@react-three/fiber', () => ({
   useThree: () => ({ camera: r3f.camera }),
 }));
 
-import { SoundProvider, useSounds } from '../../src/SoundManager';
+import { SoundProvider, useSounds } from '../../src/audio/SoundManager';
 import { PositionTracker } from '../../src/systems/PositionTracker';
 import { useGameStore } from '../../src/store/useGameStore';
 import { biomeAmbience } from '../../src/audio/biomeAmbience.js';

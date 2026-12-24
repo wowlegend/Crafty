@@ -16,7 +16,7 @@ export { SettingsPanel } from '../menu/SettingsPage.tsx';
 export { ForgePanel } from './ForgePanel.tsx';
 export { PowersPanel } from '../powers/PowersPanel.tsx';
 export { CreditsScreen } from '../CreditsScreen.tsx';
-export { WorldManager } from '../../WorldManager.jsx';
+export { WorldManager } from '../menu/WorldManager.jsx';
 export { TradingInterface } from '../TradingInterface.tsx';
 export { QuestLog } from '../QuestLog.tsx';
 export { ChestInventoryPanel } from '../ChestInventoryPanel.tsx';

@@ -25,8 +25,9 @@ import { SUN_SHAFTS, shaftStrength } from './sunShafts.ts';
 import { TIERS, type Tier } from './quality.ts';
 import { gradeNode, toneCurveNode } from './toneCurve.ts';
 import { indirectShare } from './skyLightNode.ts';
-import { renderScaleFor } from './pixelBudget.ts';
+import { renderScaleFor, shadedShare } from './pixelBudget.ts';
 import { Crowd } from './crowd.ts';
+import { pointsShare } from './points.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { stageDraws, untilBuilt, type StagedRenderer } from './stagedDraws.ts';
 import { markShadowWorldChanged } from './shadowSchedule.ts';
@@ -60,6 +61,8 @@ export class WorldAndHandsPassNode extends PassNode {
   viewmodel: Viewmodel;
   /** The bodies drawn a kind at a time. */
   crowd: Crowd;
+  /** Of its points, how many are shaded: who is near is told by the picture's size, and not by this. */
+  share = 1;
   /** How many times the hands have been drawn over the world: once a frame, or they are drawn twice or not at all. */
   handDraws = 0;
   /** The targets the world's transparent surfaces draw under, once the temporal chain splits them from the opaque
@@ -90,7 +93,7 @@ export class WorldAndHandsPassNode extends PassNode {
     world.matrixWorldAutoUpdate = false;
     // three brings the camera up to date as it draws, which is too late for who is in its view.
     if (this.camera.parent === null) this.camera.updateMatrixWorld();
-    this.crowd.gather(this.camera, renderer.getDrawingBufferSize(_size).height * this.getResolutionScale());
+    this.crowd.gather(this.camera, renderer.getDrawingBufferSize(_size).height * this.getResolutionScale() / Math.sqrt(this.share));
     const onto = renderer.getRenderTarget(), under = renderer.getMRT();
     try {
       super.updateBefore(frame);
@@ -435,7 +438,7 @@ export function buildNodePostChain(
   }
   let resolved = null;
   let frame = beauty, clear: Vec3 = beauty.rgb;
-  const crispness = pointsShare() === undefined ? null : uniform(0);
+  const crispness = temporal ? uniform(0) : null;
   if (temporal) {
     world.setTransparentMRT(transparentTargets());
     resolved = steadyTaau(ambient ? ambient.input : beauty, world.getTextureNode('depth'), world.getTextureNode('velocity'), camera);
@@ -457,10 +460,6 @@ export function buildNodePostChain(
 }
 
 export type PostChain = ReturnType<typeof buildNodePostChain>;
-
-/** Of the points a frame would shade, how many it does, TAAU rebuilding the rest: `?points=0.67`, or a perf probe's own. Undefined, the game as it is. */
-const POINTS = Number(new URLSearchParams(globalThis.location?.search ?? '').get('points')) || undefined;
-function pointsShare(): number | undefined { return window.__craftyShare ?? POINTS; }
 
 /** How much crisper for each part of the size that is rebuilt (crisp.ts). */
 const CRISP = 0.75;
@@ -625,9 +624,11 @@ function NodePostChain({ sun, withAmbient, budgetDpr }: { sun: THREE.Mesh | null
     chain.world.camera = state.camera;
     if (chain.temporal) chain.temporal.camera = state.camera;
     // The world is shaded at the tier's pixel budget whatever the canvas draws (GameScene's upscaled dpr).
-    const share = Math.min(1, Math.max(0.25, pointsShare() ?? 1)), scale = (budget.current ? renderScaleFor(budget.current, state.viewport.dpr) : 1) * Math.sqrt(share);
+    const full = budget.current ? renderScaleFor(budget.current, state.viewport.dpr) : 1, { width, height } = state.gl.domElement;
+    const share = pointsShare() ?? shadedShare(width * height * full * full), scale = full * Math.sqrt(share);
     applyRenderScale(chain, scale);
-    if (chain.crispness) chain.crispness.value = share < 1 ? (1 - scale) * CRISP : 0;
+    chain.world.share = share;
+    if (chain.crispness) chain.crispness.value = (1 - scale) * CRISP;
     driveNodePost(chain, skyFrameRef.current.grade, bloomIntensityNow);
     const st = useGameStore.getState();
     const off = window.__craftyPasses; // scripts/perf/play-perf.mjs and the speed test, to price one pass

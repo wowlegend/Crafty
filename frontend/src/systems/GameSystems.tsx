@@ -1,12 +1,12 @@
 import { useShallow } from 'zustand/react/shallow';
 import React, { createContext, useContext, useEffect, useRef, type ReactNode } from 'react';
-import type { SpellId } from './game/spells.ts';
-import type { GameState } from './store/gameState.ts';
-import { useGameStore } from './store/useGameStore.jsx';
-import { MAGIC } from './theme/tokens.js';
-import { isWorldFrozenNow, worldNow } from './game/worldClock.ts';
-import { getStance } from './game/combatStance.ts';
-import { regenTick, REGEN_PERIOD_MS } from './game/vitality.ts';
+import type { SpellId } from '../game/spells.ts';
+import type { GameState } from '../store/gameState.ts';
+import { useGameStore } from '../store/useGameStore.jsx';
+import { MAGIC } from '../theme/tokens.js';
+import { isWorldFrozenNow, worldNow } from '../game/worldClock.ts';
+import { getStance } from '../game/combatStance.ts';
+import { regenTick, REGEN_PERIOD_MS } from '../game/vitality.ts';
 
 
 type Vitals = Pick<GameState, 'playerHealth' | 'maxHealth' | 'mana' | 'maxMana' | 'isAlive' | 'damagePlayer' | 'healPlayer' | 'useMana' | 'respawn'> & Partial<Pick<GameState, 'damageFlash' | 'screenShake'>>;

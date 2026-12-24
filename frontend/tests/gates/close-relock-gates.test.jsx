@@ -3,10 +3,10 @@ import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vite
 vi.mock('../../src/input/touchDevice', async (orig) => ({ ...(await orig()), isTouchDevice: () => false, isTouchUIMode: () => false }));
 import { render, screen, cleanup, act, fireEvent } from '@testing-library/react';
 import { useShallow } from 'zustand/react/shallow';
-import { useInputManager } from '../../src/InputManager.jsx';
-import { MenuSystem } from '../../src/MenuSystem.jsx';
-import { HUD } from '../../src/HUD.jsx';
-import { SoundProvider } from '../../src/SoundManager.jsx';
+import { useInputManager } from '../../src/input/InputManager.jsx';
+import { MenuSystem } from '../../src/ui/MenuSystem.jsx';
+import { HUD } from '../../src/ui/HUD.jsx';
+import { SoundProvider } from '../../src/audio/SoundManager.jsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { selectHudState } from '../../src/store/hudState.js';
 import { useActiveInput } from '../../src/input/useActiveInput';
@@ -86,7 +86,7 @@ describe('a panel closed by the player asks for the pointer once it is gone', ()
       cleanup();
     }
     console.log(`[close-relock] ${rows.length} panels by their close control: ${JSON.stringify(rows.map((r) => [r.flag, r.asks]))}`);
-    expect(rows.length, 'the denominator: every PANEL_FLAG').toBe(17);
+    expect(rows.length, 'the denominator: every PANEL_FLAG').toBe(18);
     expect(rows.filter((r) => !r.controls || !r.closed).map((r) => r.flag), 'SETUP: no close control found, or it did not close its panel').toEqual([]);
     expect(rows.filter((r) => r.asks !== 1).map((r) => `${r.flag}: ${r.asks} requests`), 'closed by its own control, the pointer was not asked for once').toEqual([]);
   });
@@ -101,7 +101,7 @@ describe('a panel closed by the player asks for the pointer once it is gone', ()
       rows.push({ flag, closed: !useGameStore.getState()[flag], asks: asks.mock.calls.length });
       cleanup();
     }
-    expect(rows.length, 'the denominator: every PANEL_FLAG').toBe(17);
+    expect(rows.length, 'the denominator: every PANEL_FLAG').toBe(18);
     expect(rows.filter((r) => !r.closed).map((r) => r.flag), 'SETUP: Esc did not close the panel').toEqual([]);
     expect(rows.filter((r) => r.asks !== 1).map((r) => `${r.flag}: ${r.asks} requests`), 'closed by Esc, the pointer was not asked for once').toEqual([]);
   });

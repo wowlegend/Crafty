@@ -6,7 +6,7 @@ import { setActive } from '../input/inputState.js';
 import { MotionProvider } from './MotionProvider.jsx';
 
 const beat = vi.fn();
-vi.mock('../SoundManager', () => ({ useGameSounds: () => ({ playHeartbeat: beat }) }));
+vi.mock('../audio/SoundManager', () => ({ useGameSounds: () => ({ playHeartbeat: beat }) }));
 const { default: HeartbeatAudio } = await import('./HeartbeatAudio.jsx');
 const { default: LowHealthVignette } = await import('./LowHealthVignette.jsx');
 

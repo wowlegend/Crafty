@@ -3,10 +3,10 @@ import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vite
 vi.mock('../../src/input/touchDevice', async (orig) => ({ ...(await orig()), isTouchDevice: () => true, isTouchUIMode: () => true }));
 import { render, screen, cleanup, act, fireEvent } from '@testing-library/react';
 import { useShallow } from 'zustand/react/shallow';
-import { MenuSystem } from '../../src/MenuSystem.jsx';
-import { HUD } from '../../src/HUD.jsx';
+import { MenuSystem } from '../../src/ui/MenuSystem.jsx';
+import { HUD } from '../../src/ui/HUD.jsx';
 import TouchControls from '../../src/ui/TouchControls.jsx';
-import { SoundProvider } from '../../src/SoundManager.jsx';
+import { SoundProvider } from '../../src/audio/SoundManager.jsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { selectHudState } from '../../src/store/hudState.js';
 import { useActiveInput } from '../../src/input/useActiveInput';
