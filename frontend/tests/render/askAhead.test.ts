@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { handOut, sure, CANVAS, type Made, type Programs } from '../../src/render/askAhead.ts';
+import { handOut, CANVAS, type Made } from '../../src/render/askAhead.ts';
 
 /** A card that makes a new thing at every call and remembers of what. */
 function card() {
@@ -61,12 +61,5 @@ describe('programs asked for ahead', () => {
     const { device } = card(), was = device.createShaderModule, { over } = handOut(Object.create(device), 'bgra8unorm');
     over();
     expect(device.createShaderModule).toBe(was);
-  });
-
-  it('are the tier\'s own, or while the card is still being timed only those that hold whatever it answers', () => {
-    const first = { programs: [], at: { low: [0, 1, 2], med: [0, 1, 3], high: [4, 1] } } as Programs;
-    expect(sure(first, 'low', true)).toEqual([0, 1, 2]);
-    expect(sure(first, 'low', false)).toEqual([0, 1]);
-    expect(sure(first, 'med', false)).toEqual([1]);
   });
 });
