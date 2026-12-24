@@ -13,8 +13,8 @@
  *      have meant, so it is only named. Either way: `full suite` on main's commit, and the `broke-main` label and a
  *      comment on the PR, which wakes the session that landed it.
  *
- * A full suite that tested nothing (the game did not build on its machines) is a break too: every other one hides behind it.
- * Its landing is looked for by building, and named the same way.
+ * A full suite whose Macs tested nothing (the game did not build on them) is a break too, though its Linux machines played their share: every
+ * break in what is drawn hides behind it. Its landing is looked for by building, and named the same way.
  *
  *   node scripts/ci/guard.mjs <folder with what the full suite's machines left: results.json files, and how many to expect>
  */
@@ -23,6 +23,7 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { asks, isSwitch, met, playable, setLive } from './live.mjs';
+import { isBlind } from './full-suite.mjs';
 import { REPO, api, dispatch, failedJobs, fullReports, git, ownRed, setStatus, tryGit, waitForCi } from './_gh.mjs';
 import { marked } from '../dev/names.mjs';
 
@@ -209,21 +210,26 @@ export function firstBad(line, ok) {
   return line[lo];
 }
 
-/** The full suite tested nothing. Say so on main, and tell the PR whose landing did it. */
-function untested(head, error, say) {
-  if (builds(head)) return say('failure', 'the full suite tested nothing: its machines stopped before the game ran, though it builds');
-  const from = earlier(head)[0]?.sha;
+/** The Macs of the full suite tested nothing. When the game does not build on one, say so on main, tell the PR whose landing did it, and
+ *  answer true. `others` is what else there is to say when Linux machines played, or null when none did. */
+function untested(head, error, others, say) {
+  if (builds(head)) return others === null && (say('failure', 'the full suite tested nothing: its machines stopped before the game ran, though it builds'), true);
+  const drew = ({ sha, ran }) => [...ran.keys()].some((f) => !isBlind(tryGit('show', `${sha}:frontend/tests/e2e/${f}`) || ''));
+  tryGit('fetch', '--quiet', 'origin', `+${GREEN}:${GREEN}`);
+  const from = earlier(head).find(drew)?.sha ?? tryGit('rev-parse', '-q', '--verify', GREEN);
   const line = from && landings(api(`repos/${REPO}/activity?ref=refs/heads/main&per_page=100`), from, head)?.flatMap(carried);
-  if (!line) return say('failure', 'NOTHING IS TESTED: the game does not build on a Mac, and no landing to look in');
+  // Where the last good one does not build here either it is this machine, or npm: no landing did that.
+  if (!line?.length || !builds(from)) return say('failure', `NOTHING IS TESTED: the game does not build on a Mac, and no landing to look in${others ?? ''}`), true;
   const unit = firstBad(line, builds);
   const pr = unit.pr ?? api(`repos/${REPO}/commits/${unit.after}/pulls`)[0]?.number;
-  say('failure', `NOTHING IS TESTED since ${pr ? `#${pr}` : unit.after.slice(0, 10)}: the game does not build on a Mac`);
-  if (!pr) return;
+  say('failure', `NOTHING IS TESTED since ${pr ? `#${pr}` : unit.after.slice(0, 10)}: the game does not build on a Mac${others ?? ''}`);
+  if (!pr) return true;
   const said = 'The full suite cannot build the game since this landing';
-  if (api(`repos/${REPO}/issues/${pr}/comments?per_page=100`).some((c) => c.body.startsWith(said))) return;
+  if (api(`repos/${REPO}/issues/${pr}/comments?per_page=100`).some((c) => c.body.startsWith(said))) return true;
   api(`repos/${REPO}/issues/${pr}/labels`, '-X', 'POST', '-f', 'labels[]=broke-main');
   const why = error.replace(/\u001b\[[0-9;]*m/g, '').replace(/\/Users\/\S*?\/frontend\//g, '').trim().split('\n').slice(0, 12).join('\n');
   api(`repos/${REPO}/issues/${pr}/comments`, '-X', 'POST', '-f', `body=${said}, so no landing after it is tested. Fix this before anything else.\n\n\`\`\`\n${why}\n\`\`\`\n\nIt builds on Linux: the full suite runs on a Mac, whose disk ignores capitals. Posted by the guard (\`frontend/scripts/ci/guard.mjs\`).`);
+  return true;
 }
 
 /** What the full suites before this one said, the newest first: [{ sha, ran: Map(file, ok), verdict }], back to the fourth with a
@@ -310,10 +316,9 @@ async function main(dir) {
   const head = git('rev-parse', 'HEAD');
   const say = (state, text) => { log(text); setStatus(head, state, 'full suite', text); };
   const left = existsSync(dir) ? readdirSync(dir, { recursive: true }) : [];
-  if (!left.some((f) => f.endsWith('results.json'))) {
-    const stopped = left.find((f) => /(^|\/)stopped$/.test(f));
-    return untested(head, stopped ? readFileSync(join(dir, stopped), 'utf8') : 'No machine of the full suite got as far as the build.', say);
-  }
+  const stopped = left.find((f) => /(^|\/)stopped$/.test(f));
+  const error = stopped ? readFileSync(join(dir, stopped), 'utf8') : 'No Mac of the full suite got as far as the build.';
+  if (!left.some((f) => f.endsWith('results.json'))) return untested(head, error, null, say);
   const want = Number(readFileSync(join(dir, left.find((f) => /(^|\/)pieces$/.test(f))), 'utf8'));
   const reports = left.filter((f) => f.endsWith('results.json')).map((f) => JSON.parse(readFileSync(join(dir, f), 'utf8')));
   const pieces = new Set(left.filter((f) => f.endsWith('results.json')).map((f) => f.split('/').at(-2))).size; // one can be played twice
@@ -325,6 +330,9 @@ async function main(dir) {
     first.set(f.file, f.first);
     if (unplayable(f.errors)) stops.add(f.file);
   }
+  // What no Mac built this one cannot judge either: the next guard asks about what failed on Linux.
+  const dark = pieces < want && (stopped || !left.some((f) => /^results-mac.*results\.json$/.test(f)));
+  if (dark && untested(head, error, all.length ? `; not every spec was judged: ${names(all)}` : '', say)) return;
   if (!failed.length) {
     if (!whole) return say('failure', `${pieces} of ${want} pieces reported, and none named a failed spec`);
     // A machine that came late and played nothing can still end red, on an upload that timed out.
