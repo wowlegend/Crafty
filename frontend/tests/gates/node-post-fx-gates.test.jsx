@@ -461,9 +461,9 @@ describe('the e2e read', () => {
     expect(readNodePostFx(chain, gl, { bloom: 2, godRays: 0 })).toEqual({
       builds: { bloom: 2, godRays: 0 }, godRays: null, bloomThreshold: BLOOM_THRESHOLD, handDraws: chain.world.handDraws, textures: 7, programs: 3,
     });
-    const lit = { ...chain, shafts: { uniforms: { on: { value: 1 } } } };
+    const lit = { ...chain, shafts: { casts: true } };
     expect(readNodePostFx(lit, gl).godRays).toBe(true);
-    lit.shafts.uniforms.on.value = 0;
+    lit.shafts.casts = false;
     expect(readNodePostFx(lit, gl).godRays).toBe(false);
     expect(readNodePostFx(chain, { info: { memory: { textures: 1 } } }).programs, 'a renderer with no program count reads as null, not as a number').toBe(null);
   });

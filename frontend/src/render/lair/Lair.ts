@@ -61,7 +61,8 @@ async function build() {
     if (name === 'floor') mesh.renderOrder = -0.5; // after the sky, and before the land it covers, which then costs nothing
     group.add(mesh);
   }
-  const away = () => { group.removeFromParent(); for (const [, shape] of parts) shape.dispose(); for (const m of own) m.dispose(); for (const t of pictures) t.dispose(); };
+  // Half of what it is made of stays for the whole visit, so the card lets go of each mesh only when that itself says so.
+  const away = () => { group.removeFromParent(); for (const m of group.children as THREE.Mesh[]) m.dispose(); for (const [, shape] of parts) shape.dispose(); for (const m of own) m.dispose(); for (const t of pictures) t.dispose(); };
   return { group, away, seen: false };
 }
 

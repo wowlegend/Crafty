@@ -207,6 +207,26 @@ describe('the drivers', () => {
     expect(u.on.value, 'the low tier casts none').toBe(0);    driveSunShafts(c.shafts, TIERS.med, true, camera, 0.35);
     expect(u.on.value, 'the shafts blend at the strength the sun height gives').toBe(0.35);
   });
+
+  it('draws nothing for them while the sun is out of the picture, and is at it before the first of its face comes in', () => {
+    const s = sunMesh(), eye = new W.PerspectiveCamera(75, 1.6, 0.1, 3000), { shafts: its } = buildNodePostChain(new W.Scene(), eye, viewmodel(), s), at = new W.Vector3();
+    s.geometry.computeBoundingSphere();
+    let unseen = 0, edges = 0, was = null;
+    for (const y of [0.05, 0.3, 0.53]) for (let turn = 0; turn <= 360; turn += 0.25) {
+      eye.rotation.y = turn * Math.PI / 180; // turned, and nobody has worked out its matrices
+      s.position.set(0, y, -Math.sqrt(1 - y * y)).multiplyScalar(382); // the ball is as large as the game's from there
+      driveSunShafts(its, TIERS.high, true, eye);
+      const on = its.uniforms.on.value > 0, w = its.sunPass.sun.geometry.getAttribute('position');
+      let seen = false;
+      for (let i = 0; i < w.count && !seen; i++) { at.fromBufferAttribute(w, i).add(s.position).project(eye); seen = at.z > -1 && at.z < 1 && Math.abs(at.x) < 1 && Math.abs(at.y) < 1; }
+      if (seen) expect(on, `sun at ${y}, turned ${turn}`).toBe(true);
+      if (seen && was === false) edges++;
+      was = seen;
+      if (!on) unseen++;
+    }
+    expect(edges, 'SETUP: it never came in').toBeGreaterThanOrEqual(3);
+    expect(unseen / (3 * 1441), 'of all the ways to look').toBeGreaterThan(0.6);
+  });
 });
 
 describe('the component', () => {
@@ -236,6 +256,7 @@ describe('the component', () => {
       const [rays] = shaftsIn(pipelines[1]);
       expect(rays).toBeDefined();
       useGameStore.setState({ qualityTier: 'med', sunAboveHorizon: true });
+      await act(async () => useGameStore.setState({ worldDrawn: false, titleCovering: true }));
       skyFrameRef.current.sunDir[1] = 0.07;
       await h.step();
       expect(pipelines[1].renders).toBe(1);
@@ -243,11 +264,19 @@ describe('the component', () => {
       skyFrameRef.current.sunDir[1] = 0.54;
       await h.step();
       expect(rays.gate.value, "noon blends them at the sun height's strength").toBeCloseTo(SHAFTS_HIGH, 6);
+      // With the sun behind the player they are drawn behind the title and in the first frames of play, for their programs, and then no more.
+      s.position.copy(h.three().camera.position).z += 500;
+      await h.step();
+      expect(rays.gate.value, 'behind the title').toBeGreaterThan(0);
+      useGameStore.setState({ worldDrawn: true, titleCovering: false });
+      const gates = [];
+      for (let i = 0; i < 4; i++) { await h.step(); gates.push(rays.gate.value > 0); }
+      expect(gates).toEqual([true, true, false, false]);
       useGameStore.setState({ sunAboveHorizon: false });
       await h.step();
       expect(rays.gate.value).toBe(0);
     } finally {
-      useGameStore.setState({ qualityTier: before.qualityTier, sunAboveHorizon: before.sunAboveHorizon });
+      useGameStore.setState({ qualityTier: before.qualityTier, sunAboveHorizon: before.sunAboveHorizon, worldDrawn: before.worldDrawn, titleCovering: before.titleCovering });
       skyFrameRef.current.sunDir[1] = sunY;
       await h.unmount();
     }

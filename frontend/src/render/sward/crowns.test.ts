@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { Frustum, Matrix4, PerspectiveCamera, type Plane } from 'three';
-import { crowns, thickOn } from './crowns.ts';
+import { TWIG_ROOM, crowns, thickOn } from './crowns.ts';
 import { levelShares, type Draw } from '../trees/forest.ts';
 import { growTree } from '../trees/growTree.ts';
 import { LEAVES, TREES, TREE_WORDS, TWIGS } from './leafShaders.ts';
@@ -11,6 +11,13 @@ const tree = (x: number, z = 0, shape = 'oak-0') => ({ shape, data: [x, 0, z, 1,
 type Trees = ReturnType<typeof tree>[];
 const drawn = (trees: Trees, shares = trees.map(() => 1), level = 0) => ({ level, shadow: false, trees, shares, count: trees.length }) as unknown as Draw;
 const frame = (trees: Trees, planes?: readonly Plane[]) => { crowns.begin(EYE, [drawn(trees)], planes); return trees.map((t) => crowns.add(t, 1)); };
+/** What the card has been sent of the twigs, and the foot of each that the first tree in its list wears. */
+const card = new Uint32Array(TWIG_ROOM * TWIG_WORDS), feet = new Float32Array(card.buffer);
+const worn = () => {
+  crowns.send((at, words, from, n) => card.set(words.subarray(from, from + n), at));
+  return Array.from({ length: crowns.count }, (_, t) => t * TREE_WORDS).filter((o) => crowns.data[o] === crowns.data[0] && crowns.data[o + 2] === crowns.data[2])
+    .flatMap((o) => Array.from({ length: whole[o + 13] }, (_, i) => [...feet.subarray((whole[o + 12] + i) * TWIG_WORDS, (whole[o + 12] + i) * TWIG_WORDS + 3)]));
+};
 /** Which places this frame's trees are remembered by. */
 const places = () => Array.from({ length: crowns.count }, (_, i) => whole[i * TREE_WORDS + 14]);
 
@@ -104,9 +111,31 @@ test('afar a pine has leaves up to its top', () => {
   const { twigs: own, height } = growTree('pine', 0, 0, true);
   crowns.shape('pine-0', own!);
   frame([tree(0, -90, 'pine-0')]);
-  const at = new Float32Array(crowns.twigs!.buffer), high = Array.from({ length: twigs() }, (_, i) => at[(whole[12] + i) * TWIG_WORDS + 1] / height);
+  const high = worn().map(([, y]) => y / height);
   expect(high.length).toBeLessThan(own!.length / TWIG_WORDS / 3);
   expect(high.filter((h) => h > 0.6).length).toBeGreaterThan(high.length / 8);
+});
+
+test('however many kinds of trees a walk leads past, each has its own leaves, and those first met have them on the way back', () => {
+  const kind = (k: number) => new Uint32Array(new Float32Array(1500 * TWIG_WORDS).fill(k + 1).buffer), all = Array.from({ length: 60 }, (_, k) => `kind-${k}`);
+  all.forEach((name, k) => crowns.shape(name, kind(k)));
+  expect(60 * 1500).toBeGreaterThan(TWIG_ROOM * 2);
+  for (const k of [...all.keys(), 0, 1, 0]) {
+    expect(frame([tree(3, 0, all[k]), tree(9, 0, all[(k + 1) % 60])])).toEqual([true, true]);
+    const own = worn();
+    expect([own.length > 1000, own.every(([x]) => x === k + 1)], all[k]).toEqual([true, true]);
+  }
+});
+
+test('a card that takes the place of a lost one is sent what is in sight again', () => {
+  const { twigs: own } = growTree('birch', 0, 0, true);
+  crowns.shape('birch-0', own!);
+  frame([tree(3, 0, 'birch-0')]);
+  const before = worn();
+  card.fill(0);
+  crowns.forget();
+  expect(worn()).toEqual(before);
+  expect(before.some(([, y]) => y > 1)).toBe(true);
 });
 
 test('more trees than there are places are told so', () => {

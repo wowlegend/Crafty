@@ -28,7 +28,7 @@ export const looksHere = () => surfacesHere([...new Set(Object.values(LOOKS).map
 function make(water: Water): Record<Stuff, THREE.Material> {
   const made = Object.fromEntries(Object.entries(LOOKS).map(([stuff, { kind, ...l }]) => [stuff, hallNode({ map: photograph(`${kind}.color`, true), relief: photograph(`${kind}.normal`, false), ...l }, water)]));
   // Metal mirrors the sky, as every other piece of it does.
-  Object.assign(made.bronze, { envMap: mirroredSky.texture, envMapIntensity: 0.8 });
+  Object.assign(made.bronze, { envMap: mirroredSky, envMapIntensity: 0.8 });
   const glass = new MeshBasicNodeMaterial();
   glass.colorNode = attribute<'vec3'>('tone', 'vec3').mul(FULL * 1.25).mul(mix(vec3(1), vec3(0.3, 0.2, 0.62), uniform(0).onRenderUpdate(() => water.dusk ?? 0)));
   const shaft = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false });

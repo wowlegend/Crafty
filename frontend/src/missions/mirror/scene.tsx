@@ -17,8 +17,6 @@ import { Burst } from '../Burst.tsx';
 import { BLAZE } from './run.ts';
 import { siteYaw, toLocal } from '../sites.ts';
 import { mirrorRoomAt } from './hall.ts';
-import { mirroredSky } from '../../render/surface.ts';
-import { skyFrameRef } from '../../render/mood.js';
 import { HallView } from '../halls/HallView.tsx';
 import { ShutIn } from '../halls/ShutIn.tsx';
 import type { Local } from '../types.ts';
@@ -260,7 +258,6 @@ export function MirrorScene({ run }: RunProps) {
   useEffect(() => { if (r.hand && !r.keeper) loadCharacterModel(GLOAM_MODEL_URL); }, [r.hand, r.keeper]);
   useFrame((_, delta) => {
     run.frame(0, null, eyeOf(camera).getWorldDirection(look));
-    mirroredSky.paint(skyFrameRef.current, 8);
     const to = r.keeper ? 0 : 1;
     COURT_AIR.dusk += Math.max(-1, Math.min(1, to - COURT_AIR.dusk)) * Math.min(1, worldDelta(delta) * 1.6);
   });

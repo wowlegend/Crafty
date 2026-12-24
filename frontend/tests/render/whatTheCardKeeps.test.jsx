@@ -14,6 +14,13 @@ vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-
 vi.mock('../../src/render/CoverProps.tsx', () => ({ CoverProps: () => null }));
 vi.mock('../../src/render/sward/SwardView.tsx', () => ({ SwardView: () => null, swardShows: () => false }));
 vi.mock('@react-three/rapier', () => ({ RigidBody: () => null, CylinderCollider: () => null, CuboidCollider: () => null, useRapier: () => ({}) }));
+// The dragon's lair takes seconds to work out, and jsdom loads none of its photographs: one corner of each thing in it, then.
+vi.mock('../../src/render/lair/make.ts', () => {
+  const picture = { data: new Uint8Array(4), w: 1, h: 1 }, glass = { position: new Float32Array(9), normal: new Int8Array(12), facet: new Float32Array(6), vein: new Float32Array(12) };
+  const shape = { position: new Float32Array(9), normal: new Float32Array(9), color: new Float32Array(9), index: new Uint32Array([0, 1, 2]) };
+  return { make: () => ({ glass, heart: glass, bones: shape, chains: shape, snags: shape, veins: picture, flakes: picture, split: picture, plates: picture }) };
+});
+vi.mock('../../src/render/surface.ts', async (real) => ({ ...await real(), surfacesHere: async () => [] }));
 modelsFromDisk();
 const { mountR3F } = await import('../gates/_r3f.jsx');
 const { act } = await import('@react-three/fiber');
@@ -24,11 +31,12 @@ const { BEASTS } = await import('../../src/render/beastForms.ts');
 const { useGameStore } = await import('../../src/store/useGameStore.tsx');
 const { WebGPURenderer, MeshStandardNodeMaterial } = await import('three/webgpu');
 
-let renderer, husk;
+let renderer, husk, card;
 beforeAll(async () => {
   husk = await loadCharacter(MOB_MODEL_URLS.zombie);
   await loadCharacterModel(BEASTS.ice.url); // before there is a card, or its pictures are packed for one
-  const { device, canvas } = fakeDevice();
+  const { device, canvas, live } = fakeDevice();
+  card = live;
   Object.defineProperty(navigator, 'gpu', { value: { getPreferredCanvasFormat: () => 'bgra8unorm' }, configurable: true });
   renderer = new WebGPURenderer({ device, canvas, antialias: false });
   await renderer.init();
@@ -113,20 +121,67 @@ describe('what the card keeps of a thing that is gone', () => {
     useGameStore.setState({ qualityTier: before });
   }, 60_000);
 
+  it('the buffers that a wood of many kinds has outgrown', async () => {
+    const { PiecePool, poolsLieOn } = await import('../../src/render/pieces.ts');
+    poolsLieOn(renderer._geometries.attributes); // as render/quickDraws.ts does
+    const pool = new PiecePool([{ of: Float32Array, stride: 3, parts: [['position', 3, 0]] }], { stride: 4, parts: [['at', 4, 0]] }, { vertices: 1024, indices: 1024, placed: 4 });
+    const scene = new THREE.Scene().add(pool.mesh(new MeshStandardNodeMaterial())), before = new Set(card.buffers), held = () => [...card.buffers].filter((b) => !before.has(b) && b.usage & (GPUBufferUsage.VERTEX | GPUBufferUsage.INDEX)).map((b) => b.size);
+    pool.geometry.instanceCount = 1;
+    const sent = vi.spyOn(renderer.backend.device, 'createBuffer');
+    for (let i = 0; i < 12; i++) { for (let k = 0; k <= i % 2; k++) pool.add([new Float32Array(900 * 3)], new Uint16Array(900)); pool.sent(1); renderer.render(scene, camera); }
+    const now = [pool.geometry.getAttribute('position').data.array.byteLength, pool.geometry.index.array.byteLength];
+    expect(held().filter((size) => size > 1000)).toEqual(now);
+    expect(now[0] / (18 * 900 * 12), 'how much larger than what is in it').toBeLessThan(1.3);
+    const sizes = sent.mock.calls.map(([b]) => b.size).filter((size) => size > 1000);
+    expect(new Set(sizes).size, 'what still has room is not sent anew with what has not').toBe(sizes.length);
+    sent.mockRestore();
+  });
+
+  it('the lair of the dragon, however often somebody comes and goes', async () => {
+    const { lairStands } = await import('../../src/render/lair/Lair.ts'), scene = new THREE.Scene(), near = new THREE.Group(), landmark = new THREE.Object3D();
+    const things = () => kept().filter((name) => /^lair-/.test(name)).length;
+    scene.add(near, new THREE.DirectionalLight());
+    for (let visit = 0; visit < 2; visit++) {
+      await new Promise((here) => { lairStands(near, landmark, 10, 320, here); });
+      lairStands(near, landmark, 10, 320, () => {});
+      near.traverse((o) => { o.frustumCulled = false; });
+      renderer.render(scene, camera);
+      expect(things()).toBeGreaterThan(5);
+      lairStands(near, landmark, 700, 320, () => {});
+      expect(things(), `visit ${visit + 1}`).toBe(0);
+    }
+  });
+
+  it('the chain that drew the world before the quality went up', async () => {
+    const { RenderPipeline } = await import('three/webgpu'), { buildNodePostChain, disposeChain } = await import('../../src/render/nodePostFx.tsx');
+    const scene = new THREE.Scene(), hands = new THREE.Group(), stone = new MeshStandardNodeMaterial(), things = () => kept().filter((name) => name === 'a thing').length;
+    const thing = (transparent) => Object.assign(new THREE.Mesh(new THREE.BoxGeometry(), transparent ? new MeshStandardNodeMaterial({ transparent }) : stone), { name: 'a thing', frustumCulled: false });
+    scene.add(new THREE.DirectionalLight(), ...[0, 0, 0, 1].map(thing));
+    hands.add(thing(0));
+    const swap = () => {
+      const chain = buildNodePostChain(scene, camera, { hands, scene: new THREE.Scene().add(hands), camera }, null, { ambient: false }), pipeline = new RenderPipeline(renderer, chain.output);
+      pipeline.render();
+      const drawn = things();
+      disposeChain({ ...chain, pipeline });
+      return [drawn, things()];
+    };
+    expect([swap(), swap()]).toEqual([[5, 0], [5, 0]]);
+  });
+
   it('a tree that was felled and carried off', async () => {
-    const { createFelling } = await import('../../src/render/trees/felling.ts');
-    const scene = new THREE.Scene(), wood = new MeshStandardNodeMaterial(); // the forest's one material
+    const { createFelling } = await import('../../src/render/trees/felling.ts'), { treePainter } = await import('../../src/render/trees/treePainter.ts');
+    const scene = new THREE.Scene(), wood = () => Object.assign(new MeshStandardNodeMaterial(), { uniforms: {} }), painter = treePainter(null, () => ({ body: wood(), shadow: wood() })); // the forest's own two
     const grown = { place: new Float32Array(15), look: new Uint8Array(16 * 40), index: new Uint32Array([0, 1, 2]) };
     const felling = createFelling({
-      grownOf: () => [grown], add: (m) => scene.add(m), remove: (m) => scene.remove(m),
-      one: () => Object.assign(new THREE.Mesh(new THREE.BoxGeometry(), wood), { share() {} }),
+      grownOf: () => grown, add: (m) => scene.add(m), remove: (m) => scene.remove(m),
+      one: painter.one,
       around: { ground: () => 0, crack() {}, land() {}, shed() {}, taker: () => null, taken() {} },
     });
     const felled = () => kept().filter((name) => /^felled/.test(name)).length;
     felling.fell({ x: 0, y: 0, z: 0, kind: 0, seed: 7, source: 'player' }, 1, 0);
     felling.step(0.05);
     renderer.render(scene, camera);
-    expect(felled()).toBeGreaterThan(0);
+    expect(felled(), 'it and its shadow').toBeGreaterThan(1);
     for (let i = 0; i < 400 && felling.count; i++) { felling.step(0.05); renderer.render(scene, camera); }
     expect(felling.count).toBe(0);
     expect(felled()).toBe(0);

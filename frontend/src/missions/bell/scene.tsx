@@ -18,8 +18,6 @@ import { Chest, GlowLamp, SEA_GLOW } from '../props.tsx';
 import { siteYaw, toWorld } from '../sites.ts';
 import { placeLandmark, removeLandmark } from '../../world/landmarkDesigns.ts';
 import { FALLEN_KING } from './site.ts';
-import { mirroredSky } from '../../render/surface.ts';
-import { skyFrameRef } from '../../render/mood.js';
 import { HallView } from '../halls/HallView.tsx';
 import { ShutIn } from '../halls/ShutIn.tsx';
 import { BELL_SOLIDS } from './hall.ts';
@@ -264,7 +262,7 @@ export function BellScene({ run }: RunProps) {
     run.frame(worldDelta(delta), p ? { x: p.x, y: p.y - 0.9, z: p.z } : null);
   });
   const face = run.face;
-  useFrame(() => { SEA_LIGHT.face = (site?.floor ?? 0) + face(); SEA_LIGHT.dry = face() < 0.2; mirroredSky.paint(skyFrameRef.current, 8); });
+  useFrame(() => { SEA_LIGHT.face = (site?.floor ?? 0) + face(); SEA_LIGHT.dry = face() < 0.2; });
   const west = () => (face() > MID ? Math.min(face(), MID + 3.6) : null);
   const joined = () => (run.dug() ? face() : null);
   if (!site) return null;
