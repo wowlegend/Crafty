@@ -1,0 +1,6 @@
+ok   title (0 s played in 3 s) {} {"steps":15}
+ok   first fight (29 s played in 20 s) {"weapon":"Watchman's Pike","dug":0} {"steps":879,"swings":20,"casts":9,"dodges":4,"roars":1,"metres":208}
+ok   death (3 s played in 1 s) {"fellAt":[-7,-9],"roseAt":[2,2],"coinsLost":0,"mobs":16} {"steps":97,"falls":1,"metres":3}
+       81s fell: {"at":[-6.9,52.7,-9],"health":"0/220","alive":false,"level":3,"coins":48,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+
+robot (phone, dice 683): 3 of 3 legs, 1 min of play in 0.4 min
