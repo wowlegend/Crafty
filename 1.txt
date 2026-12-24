@@ -1,0 +1,10 @@
+ok   title (0 s played in 4 s) {} {"steps":15}
+  ... first fight, 45 s: 508 steps, {"at":[30.2,53.7,-19.6],"health":"210/210","alive":true,"level":3,"coins":47,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 5.6 m"],"panel":[]}
+ok   first fight (35 s played in 62 s) {"weapon":"Gravecleaver","dug":0} {"steps":1053,"swings":14,"casts":14,"dodges":3,"roars":1,"jumps":3,"metres":158}
+  ... anything goes, 45 s: 3459 steps, {"at":[42.1,58.1,-4.5],"health":"240/240","alive":true,"level":3,"coins":61,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... anything goes, 90 s: 5482 steps, {"at":[10.6,53,-9.8],"health":"240/240","alive":true,"level":3,"coins":63,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... anything goes, 135 s: 7926 steps, {"at":[-96.1,32.5,-38.8],"health":"260/260","alive":true,"level":4,"coins":87,"day":false,"night":1,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   anything goes (221 s played in 137 s) {"acts":355,"buttons":37,"panels":"Powers Inventory","falls":0} {"steps":6691,"metres":1576}
+ok   save and reload (20 s played in 34 s) {"moved":0} {}
+
+robot (touch, dice 1): 4 of 4 legs, 5 min of play in 4.0 min

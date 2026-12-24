@@ -1,0 +1,74 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 5,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 2.741,
+   "did": {
+    "steps": 15
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Twin Knives",
+    "dug": 0
+   },
+   "game": 28.875,
+   "real": 40.13860000000003,
+   "did": {
+    "steps": 875,
+    "swings": 15,
+    "casts": 9,
+    "dodges": 4,
+    "roars": 1,
+    "metres": 141
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "acts": 386,
+    "buttons": 32,
+    "panels": "Inventory Powers Achievements",
+    "falls": 1
+   },
+   "game": 258.72,
+   "real": 50.47329999999999,
+   "did": {
+    "steps": 7840,
+    "falls": 1,
+    "metres": 1754
+   },
+   "said": [
+    "286s fell: {\"at\":[-39.1,46.3,-109.8],\"health\":\"0/210\",\"alive\":false,\"level\":3,\"coins\":85,\"day\":false,\"night\":1,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[\"zombie 1.5 m\",\"zombie 3.1 m\",\"zombie 3.3 m\",\"zombie 3.8 m\"],\"panel\":[]}"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 11.189,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}

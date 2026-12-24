@@ -1,0 +1,76 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 2,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 5.329999999999993,
+   "did": {
+    "steps": 15
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Wood Axe",
+    "dug": 0
+   },
+   "game": 57.717,
+   "real": 83.5969,
+   "did": {
+    "steps": 1749,
+    "swings": 17,
+    "casts": 11,
+    "dodges": 4,
+    "roars": 1,
+    "jumps": 3,
+    "metres": 200
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "acts": 401,
+    "buttons": 41,
+    "panels": "Powers Inventory Achievements FieldGuide BuildingTools",
+    "falls": 2
+   },
+   "game": 269.511,
+   "real": 199.97109999999998,
+   "did": {
+    "steps": 8167,
+    "falls": 2,
+    "metres": 1318
+   },
+   "said": [
+    "296s fell: {\"at\":[30.1,43.9,73.6],\"health\":\"0/230\",\"alive\":false,\"level\":4,\"coins\":68,\"day\":false,\"night\":1,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[\"zombie 0.7 m\",\"zombie 2.7 m\",\"zombie 3.2 m\",\"zombie 4.6 m\"],\"panel\":[]}",
+    "339s fell: {\"at\":[-8.8,52.9,-8.8],\"health\":\"0/230\",\"alive\":false,\"level\":4,\"coins\":74,\"day\":false,\"night\":1,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[\"zombie 2.2 m\",\"zombie 3.5 m\",\"emberhusk 6.4 m\",\"zombie 10.6 m\"],\"panel\":[]}"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.561,
+   "real": 27.353,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}
