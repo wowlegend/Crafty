@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { PALETTE } from '../theme/tokens.js';
 import { cycleFraction } from '../game/dayPhase.ts';
-import { AO_FLOOR, AO_SKY_STRENGTH, aoFloorColor } from '../world/biomeTable.ts';
+import { aoFloorColor } from '../world/biomeTable.ts';
 import { sampleScript, makeScriptFrame, type Grade } from './colourScript.ts';
 import { resolveKeyLight, makeKeyLight } from './keyLight.ts';
 import type { Dir } from './sunArc.ts';
@@ -163,7 +163,7 @@ export function sampleMood(mood: number, cycle = NOON, out = _scratch, blood = 0
   out.grade.saturation -= LOSS_DESAT * colourLossRef.current;
   out.grade.brightness = lerp(sc.grade.brightness, OB.grade.brightness, t2);
   out.grade.contrast = lerp(sc.grade.contrast, OB.grade.contrast, t2);
-  out.aoFloor.fromArray(aoFloorColor(out.ambient.toArray(_rgb) as typeof _rgb, AO_SKY_STRENGTH, AO_FLOOR, _rgb));
+  out.aoFloor.fromArray(aoFloorColor(out.ambient.toArray(_rgb) as typeof _rgb, _rgb));
 
   return out;
 }

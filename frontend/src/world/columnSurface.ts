@@ -59,7 +59,7 @@ export function columnSurface(noise2D: Noise, worldX: number, worldZ: number): C
   // ambience, its creatures), so a jungle range's cap is not snow dyed green.
   let biome = pickBiome(snowCap ? 0 : temperature, moisture, continent);
   // The pirate sea's beaches are golden, on a rust coast too (biomeTable.ts groundBiomeId turns the rest).
-  if (block === SAND && biome.name === 'mesa') biome = { ...BIOMES.desert };
+  if (block === SAND && biome.name === 'mesa') biome = BIOMES.desert;
   let { surfaceBlock, secondaryBlock } = biome;
   if (block !== 0) {
     surfaceBlock = block; // the pirate sea's sand, rock and paths (sea/seaLand.ts)

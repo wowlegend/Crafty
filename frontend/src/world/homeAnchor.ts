@@ -1,15 +1,6 @@
-// THE HEARTH — the crafted home-anchor plinth at the world origin (World-Design M1).
-// A flat, above-water, fully deterministic platform stamped at chunk-gen time. The spawn probe
-// (game/spawnPlacement.ts resolveSpawnGround/spawnTargetY) resolves ground at (0,0) and drops the player groundY+1.2, so this
-// flat top simply BECOMES the spawn floor — no spawn code changes. Pure coordinate math (NO RNG):
-// the same seed regenerates the identical Hearth every load, zero save data (like the dungeon).
-//
-// HEARTH_Y is the natural origin grade raised just enough to read as a deliberate crafted PAD that
-// nestles FLUSH in the terrain — NOT a podium the player is perched on. W2-T7 (2026-06-17) FLUSHED
-// the pad: was 56 (a 3-11 voxel plinth above the surrounding grade — Kevin "perched on an island").
-// Re-measured under the W2-T7 enlarged continent (seed 12345): the footprint[-7..7] base grade is
-// min 45 / max 53 / avg 49 — so 51 caps ~1.5 above the average and ~2 BELOW the footprint max: a
-// gently-raised pad flush with the land, still well above the water fill (y<=28) so it never floods.
+// homeAnchor.ts: the Hearth, the stone pad at the world's origin where a player comes in, and the terraces of the village round it.
+// Stamped by the worker as it makes the chunk, the same in every world, so no save holds it. HEARTH_Y is the land's own height there
+// (45 to 53, about 49) raised just enough to read as made, and well over the water.
 import { HOME_RING, HUB_BUILDINGS, HUB_FIRE, RING_AHEAD } from './hubLayout.ts';
 import { CHUNK_SIZE, CHUNK_HEIGHT, voxelIndex } from './chunkLayout.ts';
 import type { Flat } from '../types/place.ts';
@@ -21,22 +12,12 @@ const DIRT = 2;
 const GRASS = 1;
 const WOOD = 6;
 const LEAVES = 7;
-/**
- * How far out from the pad the ground is raised into steps of one block, so nothing stands under a wall at its edge:
- * a mob steps up at most game/localPath.ts STEP_UP (1.25 blocks), and the footprint's grade falls as low as 45, six under
- * the cap. Without it the siege's marchers and the player stood for minutes under a two-block ledge on the pad's low
- * sides, unable to reach the brazier (J1 on afff99c4).
- */
+/** How far out from the pad the ground is raised in steps of one block, so that nothing stands under a wall at its edge: a mob steps
+ *  up at most game/localPath.ts STEP_UP, and the land beside the pad falls as low as 45. */
 export const HEARTH_APRON = HEARTH_Y - 45;
 
-/**
- * The fire's point light (render/HubRender.jsx), with `height` its height above the pad's top. The
- * colour gates light the pad with these same values (tests/gates/colour-script-gates.test.js), because the fire's
- * colour on the pad, mixed with the cool night and twilight light, is what reads maroon. It is amber, not orange: in the
- * colour model (gate G2b) an orange fire's red, added to the night light's violet, lands on magenta-red by the brazier,
- * while amber's mix stays near grey. On screen the pad by the brazier still reads maroon at midnight under amber (registry
- * REVIEW:light:midnight-brazier-maroon).
- */
+/** The fire's light (render/HubRender.tsx), with `height` its height above the pad's top. Amber and not orange: an orange fire's red
+ *  over the night's violet turns the stone beside it maroon. */
 export const HEARTH_FIRE = { color: '#FFB050', intensity: 1.6, distance: 9, height: 1.6 } as const;
 
 /**
@@ -53,11 +34,8 @@ export function hearthDistance(x: number, z: number) {
   return squareDistance(x, z, 0, 0, HEARTH_RADIUS);
 }
 
-/**
- * How far out the land eases from the pad's height to its own (world/heightAt.ts hearthGrade). The natural grade round
- * the origin runs 45 to 54, so over 12 m the steepest the eased ground gets is about 0.75 m a metre: walkable, and a
- * slope rather than a step on smooth ground.
- */
+/** How far out the land eases from the pad's height to its own (world/heightAt.ts hearthGrade): over 12 m it is never steeper than
+ *  about 0.75 m a metre, a slope to walk and no step. */
 export const HEARTH_BLEND = 12;
 
 /**
@@ -89,13 +67,10 @@ export function isHearthChunk(cx: number, cz: number) {
 const idx = voxelIndex;
 
 /**
- * How many cells under the cap the pad and the buildings' terraces are stone whatever the land held. A column walked
- * down from the sky meets the stone's top, then its bottom (the cube mesher draws a face where a cube meets natural
- * ground), and no ground surface under it: a shallow plinth read as a slab over the next cave. The plinth lies within the
- * cells where the smooth field takes a cube for ground (world/smoothMesher.ts GROUND_CUBE_DEPTH), or the field draws a
- * surface inside the stone between the two. Stone deeper than a spawn's solid probe
- * (game/mobFloor.ts SPAWN_SOLID_DEPTH, 4) keeps the pad ground to a spawn, an orb and a dropped item; a literal, so the
- * boot bundle does not take the floor module for one number (hearth-ground-gates reads them together).
+ * How many cells under the cap the pad and the terraces are stone whatever the land held. A column walked down from the sky meets the
+ * stone's top and its bottom, and no ground under it: a shallow plinth read as a slab over the next cave. So it is deeper than a
+ * spawn's solid probe (game/mobFloor.ts SPAWN_SOLID_DEPTH, 4), and within the cells where the smooth field takes a cube for ground
+ * (world/smoothMesher.ts GROUND_CUBE_DEPTH), or the field draws a surface inside the stone.
  */
 const PLINTH_DEPTH = 5;
 
@@ -154,13 +129,9 @@ export const HUB_PAD = 3;
 // world, and all but the home valley's skip the five squares.
 const OUTPOST_REACH = Math.max(HEARTH_RADIUS, HOME_RING.level - RING_AHEAD.z, ...HUB_BUILDINGS.map((b) => Math.max(Math.abs(b.pos[0]), Math.abs(b.pos[1])) + HUB_PAD)) + HEARTH_BLEND;
 
-// Flatten a small terrace under EACH frontier-outpost building (world/hubLayout.ts HUB_BUILDINGS) to
-// HEARTH_Y — same fill/cap/clear as stampHomeAnchor. Per-building patches (NOT one big disc) keep the
-// natural terrain + trees BETWEEN buildings, so the outpost reads as a settlement carved into the
-// frontier rather than a bald plaza. The buildings ring the plinth at r≈12-15 (off the [-7,7] core),
-// so without this they float ~several blocks over the lower natural grass. Runs on the hearth chunks
-// only, AFTER stampHomeAnchor + foliage, BEFORE the player-mod replay. NO-RE-MESH (baked into the
-// chunk array, meshed once like all gen output).
+// A terrace at HEARTH_Y under each building of the village (world/hubLayout.ts HUB_BUILDINGS), filled, capped and cleared like the
+// pad: without it the houses would float over lower ground. One for each and not one great disc, so land and trees are left between.
+// After stampHomeAnchor and what grows, before the player's own edits.
 export function stampHub(blocks: Uint8Array, cx: number, cz: number) {
   if (!isHearthChunk(cx, cz)) return;
   const baseX = cx * CHUNK_SIZE;

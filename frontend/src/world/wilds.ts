@@ -1,4 +1,4 @@
-// wilds.ts — how wild a world column is, and its climate. The home valley round the Hearth and the lair's arena are calm;
+// wilds.ts: how wild a world column is, and its climate. The home valley round the Hearth and the lair's arena are calm;
 // past them the wild lands' ranges, rivers and climate regions come in (world/heightAt.ts shapes the land with these; the
 // pirate sea is placed by them, src/sea/). Pure: the caller passes its own seeded `noise2D`.
 
@@ -10,9 +10,9 @@ export const HOME_CALM_INNER = 500;
 export const HOME_CALM_OUTER = 1000;
 /** Metres from the Blight Heart: its arena stays the plain it was built on, ringed by the ranges. */
 export const LAIR_CALM_INNER = 150;
-export const LAIR_CALM_OUTER = 360;
-/** The lair's site (world/blightHeart.ts blightHeartSite: ceil(1024 / sqrt2) on each axis). Typed here, not imported,
- *  so the worker's height formula has no game imports; tests/world/worldShape.test.js pins the two equal. */
+const LAIR_CALM_OUTER = 360;
+/** Where the dragon is (world/blightHeart.ts blightHeartSite), typed here so that the worker's height formula brings no game with
+ *  it; tests/world/land-shape.test.js holds the two equal. */
 export const LAIR_SITE: Readonly<Flat> = { x: 725, z: 725 };
 
 /** 0 at e0, 1 at e1, eased at both ends. */
@@ -28,14 +28,14 @@ export function wildness(worldX: number, worldZ: number) {
   return home * smooth01(LAIR_CALM_INNER, LAIR_CALM_OUTER, Math.hypot(worldX - LAIR_SITE.x, worldZ - LAIR_SITE.z));
 }
 
-// REGIONS. A walk that crosses a biome every hundred metres is a walk through a patchwork, and none of it reads as a place.
+// Regions. A walk that crosses a biome every hundred metres is a walk through a patchwork, and none of it reads as a place.
 // In the home valley the climate is a compass (homeClimate): the pirate cove lies in the warm country, the snow stands behind
 // the village on the other side, one hand is wet and the other dry, and the Hearth is in the green between them. Out in the
 // wild two slow fields take over (REGION_FREQ) and a forest, a savanna or a snowfield is about a kilometre across; a faint
 // finer noise (EDGE_AMP at EDGE_FREQ) frays the borders into tongues tens of metres deep.
-export const REGION_FREQ = 0.0003;
-export const EDGE_FREQ = 0.01;
-export const EDGE_AMP = 0.03;
+const REGION_FREQ = 0.0003;
+const EDGE_FREQ = 0.01;
+const EDGE_AMP = 0.03;
 /** How far the home valley's climate leans at its rim, and how much its borders wander. */
 const LEAN = 0.4, BEND = 0.12;
 

@@ -1,10 +1,9 @@
-// smoothChunk.ts — one chunk's mesh with smooth ground (World W2 U2): which cells are natural ground, the field's inputs
-// over the chunk and its apron, the cubes left once the ground is taken out, and the two meshes made one. Pure, so it is
-// driven in tests; the terrain worker keeps the per-chunk state and calls in.
+// smoothChunk.ts: one chunk's mesh with smooth ground: which cells are natural ground, the field's inputs over the chunk and its
+// apron, the cubes left once the ground is taken out, and the two meshes made one. The terrain worker keeps the chunks and calls in.
 //
-// NATURAL GROUND is a cell that still holds the terrain pass's own block: the worker keeps one bit a cell per chunk
-// (`ground`, 8 KB), set where generation's last byte is the terrain pass's and is solid, cleared by every edit. A dungeon's
-// stone wall, a trunk, the Hearth's cap, a dug cell, a placed block (even one matching the ground it fills) is not ground.
+// Natural ground is a cell that still holds the terrain pass's own block: the worker keeps a bit a cell for it (`ground`), cleared by
+// every edit. A dungeon's stone wall, a trunk, the Hearth's cap, a dug cell, a placed block (even one matching the ground it fills)
+// is not ground.
 import { CHUNK_SIZE, CHUNK_HEIGHT, CHUNK_VOLUME, voxelIndex, columnIndex } from './chunkLayout.ts';
 import { APRON, SPAN, AIR, SMOOTH, CUBE, fieldIndex, buildField, smoothMesh, fieldScale, sampleAir, SKY, CAVE } from './smoothMesher.ts';
 import { sectionMasks } from './caveCull.ts';
@@ -119,12 +118,9 @@ const typeBuf = new Uint8Array(SPAN * SPAN * CHUNK_HEIGHT);
 const fieldBuf = new Float32Array(SPAN * SPAN * CHUNK_HEIGHT);
 
 /**
- * The field's inputs over the chunk and its apron. `chunkAt(dx, dz)` answers { blocks, ground } for the chunk or a
- * neighbour, or null for a neighbour not built, whose apron columns are then read as generation would leave them (the
- * worker builds every neighbour's blocks before it meshes, so that is a fallback, not the path).
- *
- * `height` bounds the field (no
- *   ground lies above the highest natural top), `synthetic` has bit slotOf(dx, dz) set for each neighbour read that way.
+ * The field's inputs over the chunk and its apron, up to `height` (no ground lies above the highest natural top). `chunkAt(dx, dz)`
+ * answers { blocks, ground } for the chunk or a neighbour, or null for a neighbour not built, whose apron columns are then read as
+ * generation would leave them and whose bit in `synthetic` is set (slotOf(dx, dz)).
  */
 export function fieldInputs(columns: Columns, chunkAt: (dx: number, dz: number) => Cells | null) {
   let maxTop = 0;

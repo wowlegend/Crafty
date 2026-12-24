@@ -7,7 +7,7 @@
 // and rivers are left out on purpose: at most 28 m of water, a swim.
 import { makeWorldNoise, type Noise } from './worldNoise.ts';
 import { blightHeartSite } from './blightHeart.js';
-import { landBeforeMissions } from './heightAt.js';
+import { continentAt, landBeforeMissions } from './heightAt.js';
 import { OCEAN_CONTINENT_THRESHOLD } from './oceanProfile.js';
 import { DEFAULT_WORLD_SEED } from './worldSeed.js';
 import { missionSites } from '../missions/sites.ts';
@@ -15,9 +15,6 @@ import { seaPlace } from '../sea/seaColumn.js';
 import { SEA_R } from '../sea/seaSite.js';
 
 interface Spot { x: number; z: number }
-
-/** heightAt.js computeHeight's continent, alone. */
-export const continentAt = (noise2D: Noise, x: number, z: number): number => noise2D(x * 0.0011, z * 0.0011);
 
 /** The continent at which a lowland column goes under the sea: part way down the shore ramp. */
 const WET = OCEAN_CONTINENT_THRESHOLD - 0.07;
