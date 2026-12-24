@@ -86,6 +86,19 @@ describe('things seen for the first time', () => {
     expect(three.frame(world, land.slice(0, 3))).toEqual(['hill', 'trees', 'sky']);
   });
 
+  it('hold back the full-screen passes they are told may come late, and build those off the page too', async () => {
+    const world = {}, three = fake(BUILD_MS), glow = {}, stage = stageDraws(three.renderer, [world], three.now), quad = thing('glow'), land = thing('land');
+    const frame = () => { stage.play(new Set([glow])); const shown = three.frame(world, [land]); return [...shown, ...three.frame({}, [quad], glow)]; };
+    expect(frame()).toEqual([]); // the land takes the frame's time
+    expect(stage.waiting()).toEqual(new Set([land, glow]));
+    three.compiled(); await Promise.resolve();
+    expect(frame()).toEqual(['land']);
+    expect(stage.waiting()).toEqual(new Set([glow]));
+    three.compiled(); await Promise.resolve();
+    expect(frame()).toEqual(['land', 'glow']);
+    expect(stage.waiting().size).toBe(0);
+  });
+
   it('ask only for what comes first while they are told to, and wait for nothing else', async () => {
     const world = {}, three = fake(1), stage = stageDraws(three.renderer, [world], three.now), built = untilBuilt(stage.waiting);
     const all = ['grass', 'land', 'sky'].map(thing), first = (o: object) => o !== all[0], none = { has: () => false };
