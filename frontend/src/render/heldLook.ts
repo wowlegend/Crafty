@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mirrorAgain } from './graphicsBack.ts';
 import { installValueFloor } from './valueFloor.ts';
+import { hash, smoothstep } from '../utils/curves.ts';
 
 const W = 128, H = 64;
 const RGB = ['r', 'g', 'b'] as const;
@@ -16,13 +17,11 @@ const TURN = 0.15;
 const REST_MS = 20000;
 const LEAP = 0.4;
 
-const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-const hash = (x: number, y: number) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
 /** Soft clouds round the horizon, once: a mirror with nothing in it but a gradient looks like plastic. */
 function cloudField() {
   const at = (u: number, v: number, n: number) => {
     const x = u * n, y = v * n * 0.5, i = Math.floor(x), j = Math.floor(y);
-    const fx = smooth(0, 1, x - i), fy = smooth(0, 1, y - j);
+    const fx = smoothstep(0, 1, x - i), fy = smoothstep(0, 1, y - j);
     const h = (a: number, b: number) => hash(((a % n) + n) % n, b);
     return (h(i, j) * (1 - fx) + h(i + 1, j) * fx) * (1 - fy) + (h(i, j + 1) * (1 - fx) + h(i + 1, j + 1) * fx) * fy;
   };
@@ -30,7 +29,7 @@ function cloudField() {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const u = x / W, v = y / H;
     const n = at(u, v, 7) * 0.55 + at(u + 0.31, v, 15) * 0.3 + at(u + 0.7, v, 31) * 0.15;
-    out[y * W + x] = smooth(0.5, 0.66, n);
+    out[y * W + x] = smoothstep(0.5, 0.66, n);
   }
   return out;
 }
@@ -87,14 +86,14 @@ export function makeHeldSky() {
     for (let y = row; y < end; y++) {
       const lat = (y + 0.5) / H * Math.PI - Math.PI / 2; // row 0 looks straight down (a DataTexture's first row is v = 0)
       const up = Math.sin(lat), flat = Math.cos(lat);
-      const toMid = smooth(0.02, 0.3, up), toTop = smooth(0.25, 0.95, up), land = smooth(0.02, -0.06, up);
-      const deep = 1 - 0.5 * smooth(-0.05, -0.9, up);
+      const toMid = smoothstep(0.02, 0.3, up), toTop = smoothstep(0.25, 0.95, up), land = smoothstep(0.02, -0.06, up);
+      const deep = 1 - 0.5 * smoothstep(-0.05, -0.9, up);
       for (let x = 0; x < W; x++) {
         const lon = ((x + 0.5) / W - 0.5) * 2 * Math.PI;
         dir.set(Math.cos(lon) * flat, up, Math.sin(lon) * flat);
         const sun = Math.max(0, dir.dot(key));
         const glow = 0.35 * sun ** 6 + 5 * sun ** 90;
-        const c = clouds[y * W + x] * smooth(0.0, 0.18, up) * smooth(1, 0.55, up) * cloud;
+        const c = clouds[y * W + x] * smoothstep(0.0, 0.18, up) * smoothstep(1, 0.55, up) * cloud;
         const o = (y * W + x) * 4;
         for (let i = 0; i < 3; i++) {
           const p = RGB[i];

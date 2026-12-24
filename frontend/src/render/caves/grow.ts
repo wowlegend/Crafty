@@ -9,6 +9,7 @@ import { floorAt, insideOf, outOf } from '../../world/caves/shape.ts';
 import type { Cave } from '../../world/caves/where.ts';
 import type { Glow } from '../../world/caves/light.ts';
 import type { Point, Triple } from '../../types/place.ts';
+import { mix } from '../../utils/curves.ts';
 import { Skin } from './skin.ts';
 
 /** What a corner's light and its colour are written as shares of. */
@@ -44,7 +45,6 @@ export interface Grown {
 export interface Ask { cave: Cave; /** The pieces whose rock is dug away. */ gone: readonly number[]; /** What shines of itself in there now, in the world. */ glows: readonly Glow[]; /** Finer and more. */ fine: boolean }
 
 const TAU = Math.PI * 2;
-const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 /** How high over the floor what hangs over open ground ends, metres. */
 const HEAD_M = 2.75;
 
