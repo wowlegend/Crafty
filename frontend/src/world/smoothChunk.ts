@@ -12,6 +12,7 @@ import type { LandMesh, generateMesh as Mesher } from './mesher.ts';
 import type { Noise } from './worldNoise.ts';
 import { columnSurface } from './columnSurface.ts';
 import { groundBiomeId } from './biomeTable.ts';
+import type { Hollowed } from './caves/carve.ts';
 
 const WATER = 9;
 const STONE = 3;
@@ -259,19 +260,41 @@ function inOrder(cubes: LandMesh, clothed: Clothed | null): LandMesh {
   return { ...cubes, indices: out, surfaceIndexCount: surface.length * 6, drawnIndexCount: (surface.length + caves.length) * 6 };
 }
 
+/**
+ * The field in and round a cave with a mouth: its walls are drawn where its own rock ends (world/caves/shape.ts insideOf is a distance as the
+ * field is), and not in steps of a cell. A cell that was dug or filled since reads as it did.
+ */
+function hollowField(s: Float32Array, kind: Uint8Array, topY: Int16Array, height: number, hollowAt: (dx: number, dz: number) => Hollowed | undefined) {
+  for (let sz = -1; sz <= 1; sz++) for (let sx = -1; sx <= 1; sx++) {
+    const h = hollowAt(sx, sz);
+    if (!h) continue;
+    for (let z = Math.max(-APRON, sz * CHUNK_SIZE); z < Math.min(CHUNK_SIZE + APRON, (sz + 1) * CHUNK_SIZE); z++) {
+      for (let x = Math.max(-APRON, sx * CHUNK_SIZE); x < Math.min(CHUNK_SIZE + APRON, (sx + 1) * CHUNK_SIZE); x++) {
+        const c = columnIndex(x - sx * CHUNK_SIZE, z - sz * CHUNK_SIZE), top = topY[(z + APRON) * SPAN + (x + APRON)];
+        for (let y = h.y0; y < Math.min(h.y1, height); y++) {
+          const d = h.inside[(y - h.y0) * CHUNK_SIZE * CHUNK_SIZE + c], f = fieldIndex(x, y, z);
+          if (kind[f] === SMOOTH ? d < 0 : y > top || (kind[f] === AIR && d >= 0)) s[f] = Math.min(y > top || kind[f] === SMOOTH ? s[f] : 1, Math.max(-1, -d));
+        }
+      }
+    }
+  }
+}
+
 let cubeBuf: Uint8Array | null = null;
 
 /**
  * The chunk's whole mesh with smooth ground: the cubes (generateMesh over cubeBlocks) and the ground (smoothMesh), in one
  * geometry, its cave triangles last and its section masks with it (caveCull.ts). `synthetic` says which neighbours were read as unbuilt (fieldInputs).
  */
-export function meshSmoothChunk({ cx, cz, blocks, ground, biomeIds, columns, chunkAt, generateMesh, clothed = null }: Cells & {
-  cx: number; cz: number; biomeIds?: Uint8Array | null; columns: Columns; chunkAt: (dx: number, dz: number) => Cells | null; generateMesh: typeof Mesher; clothed?: Clothed | null;
+export function meshSmoothChunk({ cx, cz, blocks, ground, biomeIds, columns, chunkAt, hollowAt, generateMesh, clothed = null }: Cells & {
+  cx: number; cz: number; biomeIds?: Uint8Array | null; columns: Columns; chunkAt: (dx: number, dz: number) => Cells | null;
+  hollowAt?: (dx: number, dz: number) => Hollowed | undefined; generateMesh: typeof Mesher; clothed?: Clothed | null;
 }) {
   if (!cubeBuf || cubeBuf.length !== blocks.length) cubeBuf = new Uint8Array(blocks.length);
   const cubes = generateMesh(cx, cz, cubeBlocks(blocks, ground, cubeBuf), biomeIds);
   const { kind, type, height, synthetic } = fieldInputs(columns, chunkAt);
   const s = buildField({ kind, surface: columns.surface, topY: columns.topY, scale: columns.scale, out: fieldBuf, height });
+  if (hollowAt) hollowField(s, kind, columns.topY, height, hollowAt);
   const surfaceMesh = smoothMesh(s, type, columns.biome, height, columns.topY);
-  return { mesh: { ...mergeMeshes(inOrder(cubes, clothed), surfaceMesh), sections: sectionMasks(blocks) }, synthetic };
+  return { mesh: { ...mergeMeshes(inOrder(cubes, clothed), surfaceMesh), sections: sectionMasks(blocks) }, synthetic, field: s, height };
 }

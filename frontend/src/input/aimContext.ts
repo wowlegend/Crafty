@@ -107,6 +107,7 @@ export function aimContext({ camera, body, store, methods, now, forcePlace, figh
       chestTargeted: !!(hit && hit.chestTargeted),
       chestHasItems: !!(hit && hit.chestHasItems),
       forcePlace,
+      ore: !!hit?.ore,
       fighting: store.beastFormActive || fighting((hit?.normal?.y ?? 0) > 0.6),
     },
   };

@@ -138,12 +138,12 @@ const HUNT = { id: 'zombie_slayer', type: 'kill_type', mobType: 'zombie', title:
 describe('the objective line', () => {
   it('is the lead quest and its count once the story is told, in the player\'s language; nothing with none', () => {
     set(TOLD);
-    const { rerender, container } = render(<ObjectiveLine quests={[{ ...HUNT, claimed: true }, HUNT, { id: 'miner', type: 'block_break', target: 30, progress: 0 }]} />);
+    const { rerender, container } = render(<ObjectiveLine quests={[{ ...HUNT, claimed: true }, HUNT, { id: 'ore_heart', type: 'cave_won', target: 1, progress: 0 }]} />);
     expect(container.textContent).toBe('Defeat 10 Husks3/10');
     set({ locale: 'zh-CN' });
     expect(container.textContent).toBe('击败 10 个尸傀3/10');
-    rerender(<ObjectiveLine quests={[{ id: 'miner', type: 'block_break', description: 'Break 30 blocks', target: 30, progress: 2 }]} />);
-    expect(container.textContent).toBe('挖掉 30 个方块2/30');
+    rerender(<ObjectiveLine quests={[{ id: 'ore_heart', type: 'cave_won', description: 'Beat the giant that guards a cave', target: 1, progress: 0 }]} />);
+    expect(container.textContent).toBe('击败守着洞穴的巨像0/1');
     rerender(<ObjectiveLine quests={[]} />);
     expect(container.textContent).toBe('');
     expect([leadQuest(undefined), leadQuest({ 0: 'a broken save' }), leadQuest([null])]).toEqual([null, null, null]);
