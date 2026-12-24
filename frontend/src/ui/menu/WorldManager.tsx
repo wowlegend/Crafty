@@ -100,7 +100,15 @@ export const WorldManager = ({ onClose, onBack, onPlay }: { onClose: () => void;
     if (refused) say(false, refused);
   };
 
-  const rename = (w: World, name: string) => { const ok = renameWorld(w.id, name); refresh(); say(ok, ok ? 'worlds.renamed' : 'worlds.saveFailed'); };
+  const rename = (w: World, name: string) => {
+    const ok = renameWorld(w.id, name);
+    // The title behind this names the world it opened, or the one it holds back.
+    const { continueWorld, bootHeld } = useGameStore.getState();
+    if (ok && continueWorld?.id === w.id) useGameStore.setState({ continueWorld: { ...continueWorld, name } });
+    if (ok && bootHeld?.id === w.id) useGameStore.setState({ bootHeld: { ...bootHeld, name } });
+    refresh();
+    say(ok, ok ? 'worlds.renamed' : 'worlds.saveFailed');
+  };
 
   const remove = (w: World) => {
     deleteWorldSave(w.id);
