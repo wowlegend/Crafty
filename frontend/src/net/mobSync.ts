@@ -753,6 +753,7 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
     return source === 'friend' ? whose(e, by) : source;
   };
   net.retire = (e) => { const r = known.get(e.id); if (r) send(r.owner, { t: 'retire', id: e.id }); };
+  net.runs = (id) => typeof id === 'number' && known.has(id);
   // A server gives none away, so there the hand takes up a stone at once.
   if (!led) net.takes = (e) => {
     const r = known.get(e.id);
@@ -810,7 +811,7 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
     stop() {
       for (const r of [...known.values()]) { if (host && drawn(r)) adopt(r); else forget(r.id); }
       holds.stop();
-      Object.assign(net, { hit: null, strike: null, arrow: null, hazard: null, throws: null, takes: null, killed: null, taken: null, retire: null, groundFor: null, spawnsHere: null });
+      Object.assign(net, { hit: null, strike: null, arrow: null, hazard: null, throws: null, takes: null, killed: null, taken: null, retire: null, runs: null, groundFor: null, spawnsHere: null });
     },
     /** @internal tests and the dev readout */
     known,

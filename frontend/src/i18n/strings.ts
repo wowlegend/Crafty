@@ -351,6 +351,7 @@ const EN = {
     'deny.village': 'The village and the four ways out of it are everybody\'s: build and dig further off',
     'deny.wentBack': 'It went back: too near somebody\'s house, or too much at once',
     'deny.oldStone': 'Old stone. No pick will mark it.',
+    'deny.worldFloor': 'This is the bottom of the world. No pick goes deeper.',
     'deny.crustedToll': 'Hold your attack beside the crust, then let go: the Toll cracks it.',
     'deny.crustedStone': 'A living crust grips this wall. A pick won\'t do it. Something louder might.',
     'deny.towerSheds': 'Nothing set down in here would stay put.',

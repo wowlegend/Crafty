@@ -128,6 +128,9 @@ function clearDerived() {
 
 const tell = (message: FromLand, buffers: Transferable[] = []) => (self as unknown as Worker).postMessage(message, buffers);
 
+/** Whether an edit would open the world's last layer: there is only a fall under it, so nothing takes it, whoever asks. */
+const opensFloor = (index: number, blockType: number) => blockType === 0 && index < CHUNK_AREA;
+
 /** An edit kept for whenever its chunk is made. A lantern's light `waits`, as it was. */
 function keepEdit(key: string, index: number, blockType: number, waits = false) {
   let edits = chunkModifications.get(key);
@@ -161,7 +164,7 @@ self.onmessage = function({ data: { type, payload } }: MessageEvent<ToLand>) {
     const key = `${cx}_${cz}`;
     const blocks = chunkBlocks(cx, cz, key);
     const index = getIndex(x, y, z);
-    if (index >= 0 && index < VOLUME) {
+    if (index >= 0 && index < VOLUME && !opensFloor(index, blockType)) {
       const prevBlock = blocks[index];
       const groundChanged = writeVoxel(cx, cz, x, z, blocks, index, blockType);
       if (blockType === 0 && prevBlock !== 0) {
@@ -213,7 +216,7 @@ self.onmessage = function({ data: { type, payload } }: MessageEvent<ToLand>) {
       const index = getIndex(x, c.y, z);
       const prevBlock = blocks[index];
       const empty = prevBlock === 0 || prevBlock === 9 || (blockType !== 0 && !!treeChunks.get(key)?.some((rec) => stumpHolds(rec, index, chunkModifications.get(key))));
-      if (blockType === 0 ? empty : !empty) return;
+      if (blockType === 0 ? empty || opensFloor(index, blockType) : !empty) return;
       if (writeVoxel(cx, cz, x, z, blocks, index, blockType)) for (const [ncx, ncz] of seamNeighbours(cx, cz, x, z)) seams.set(`${ncx}_${ncz}`, [ncx, ncz]);
       if (blockType === 0) broken.push(brokenBlock(cx, cz, x, c.y, z, prevBlock));
       applied.push(i);
@@ -250,6 +253,7 @@ self.onmessage = function({ data: { type, payload } }: MessageEvent<ToLand>) {
         were.push([cx, cz, index, chunkBlocks(cx, cz, key)[index], !!ground && !!isGround(ground, index)]);
         for (const [ncx, ncz] of seamNeighbours(cx, cz, lx, lz)) seams.set(`${ncx}_${ncz}`, [ncx, ncz]);
       }
+      if (blockType !== null && opensFloor(index, blockType)) continue;
       if (blockType === null) { chunkModifications.get(key)?.delete(index); lanterns.put(key, index, null, waits); }
       else if (blocks) {
         const was = blocks[index];

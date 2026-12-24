@@ -68,6 +68,7 @@ function stepPlayer(p: Self, f: Frame, state: RootState, raw: number): boolean {
   setPlayerPoint(body.translation());
   body.wakeUp();
   f.live = isInputLive(useGameStore.getState(), getInput().active);
+  f.filmed = !!useGameStore.getState().missionShot;
   f.verbNow = playNow() / 1000;
 
   stepRoar(p, f);

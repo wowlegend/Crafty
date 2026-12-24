@@ -103,6 +103,8 @@ interface Methods {
     use(): boolean;
     /** The line is in the water, and has the hands. */
     out(): boolean;
+    /** Whether the player looks down at water that a cast would reach. */
+    eyed(): boolean;
     step(dt: number): void;
   };
 }

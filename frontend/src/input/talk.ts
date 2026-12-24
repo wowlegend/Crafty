@@ -91,6 +91,10 @@ function holdIfNear(store: GameState): boolean {
   return true;
 }
 
+/** Whether the ship's word is the press's: on a shore she can be called from nearly everywhere, and she lies by the dock, so to look
+ *  down at the water in reach of a cast is to mean the water, and to look up, or at her, is to mean her. */
+const shipFirst = (store: GameState): boolean => store.shipState === 'wheel' || store.shipState === 'near' || !GameMethods.fishing?.eyed();
+
 /** The nearest living villager within TALK_RANGE of (x, z), read live from the ECS, or null. */
 export function nearestVillager(x: number, z: number): Mob | null {
   let nearest: Mob | null = null;
@@ -118,7 +122,7 @@ export function talkToNearest(store: GameState): Told | null {
   // The wheel in hand is let go before anything else is reached for; what stands on the shore comes before boarding.
   if (GameMethods.ship?.steering() && GameMethods.ship.use()) return 'ship';
   if (GameMethods.mission?.use()) return 'mission';
-  if (GameMethods.ship?.use()) return 'ship';
+  if (shipFirst(store) && GameMethods.ship?.use()) return 'ship';
   if (store.coach) return null; // a new player's first fight: nobody stops to chat
   const at = playerPoint(store.gameCamera?.position); // the body's: a form's camera is behind it
   const villager = at ? nearestVillager(at.x, at.z) : null;
@@ -176,7 +180,7 @@ export function actNear(store: GameState): Offer | null {
   const line = GameMethods.ship?.steering() ? null : GameMethods.mission?.offer();
   if (line) return { act: line.slice('act.'.length), line };
   if (store.callStone) return { act: 'stone', line: 'rematch.ask', vars: { boss: store.callStone.name, n: store.callStone.tier } };
-  if (store.shipState) return { act: 'ship', line: `ship.word.${store.shipState}` };
+  if (store.shipState && shipFirst(store)) return { act: 'ship', line: `ship.word.${store.shipState}` };
   if (store.coach) return null;
   const v = nearestVillager(p.x, p.z);
   if (v) return { act: 'talk', role: v.role, who: v.npcName };

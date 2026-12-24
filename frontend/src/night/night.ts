@@ -25,8 +25,13 @@ import { spillCoins, dropCrate } from './spoils.ts';
 import { installBloodSky } from '../render/bloodSky.ts';
 import { fetchCrate } from '../render/CrateModel.tsx';
 import { makeDungeonGuardians } from './dungeonGuardians.ts';
+import { makeRoomPrize } from './roomPrize.ts';
+import { pickRelic } from '../arms/relicPowers.ts';
 import { roomCovered } from '../world/dungeonStamp.ts';
 import { surfaceBlockAt } from '../world/climate.ts';
+import { GameMethods } from '../GameMethods.ts';
+import { HOLD } from './shrineHold.ts';
+import { outOfReach, type Ground } from './holdReach.ts';
 import { makeShrineHold } from './shrineHoldRun.ts';
 import { HoldRing, HoldBar } from './shrineHoldViews.tsx';
 import { makeQuestSpine } from './questSpineRun.ts';
@@ -36,7 +41,7 @@ import { opening } from './opening.ts';
 import { worldNow, isWorldFrozenNow } from '../game/worldClock.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { cratesQuery, mobsQuery } from '../ecs/world.ts';
-import type { Flat } from '../types/place.ts';
+import type { Flat, Point } from '../types/place.ts';
 import { seaWholeHere } from '../sea/seaClear.ts';
 import { Vector3 } from 'three';
 import { simStream } from '../game/simRandom.ts';
@@ -128,6 +133,19 @@ export function installNight() {
       if ((quarter = (quarter + 1) % 5) === 0) first.tick();
     }, 50);
   }
+  // The worker makes no room under the pirate sea, nor over a deep bed.
+  const roomBuilt = (x: number, z: number) => !seaWholeHere(x, z) && roomCovered(x, z, (px, pz) => surfaceBlockAt(px, pz).surfaceY);
+  const prize = makeRoomPrize({
+    getState: useGameStore.getState,
+    setState: useGameStore.setState,
+    player: me,
+    built: roomBuilt,
+    spill: spillCoins,
+    dropCrate: (at) => dropCrate(at),
+    crateComing: fetchCrate,
+    dropRelic: (item, at) => GameMethods.spawnLootDrop?.(item, 0, at),
+    pickRelic,
+  });
   // A room is guarded when anyone nears it: the watch looks from each player in turn.
   let looking: Player | null = null;
   const guardians = makeDungeonGuardians({
@@ -135,22 +153,43 @@ export function installNight() {
     spawn: (...args) => useGameStore.getState().spawnMob?.(...args) ?? null,
     mobs: () => mobsQuery.entities,
     rng: simStream('guardians'),
-    built: (x, z) => !seaWholeHere(x, z) && roomCovered(x, z, (px, pz) => surfaceBlockAt(px, pz).surfaceY), // the worker makes no room under the pirate sea, nor over a deep bed
+    built: roomBuilt,
+    runs: (id) => net.runs?.(id) ?? false,
+    won: prize.won,
+    win: prize.win,
   });
   on(EVENTS.mobKill, (_type, _at, _source, mob) => guardians.kill(mob));
+  useGameStore.subscribe((s, was) => {
+    if (s.worldLoadedAt !== was.worldLoadedAt) { guardians.reset(); prize.reset(); } else if (s.missions !== was.missions) prize.changed();
+  });
   setInterval(() => {
-    if (isWorldFrozenNow() || !leadsWorld()) return;
+    if (isWorldFrozenNow()) return;
+    if (useGameStore.getState().gameStarted) prize.listen();
+    if (!leadsWorld()) return;
     for (looking of players()) if (looking.alive) guardians.tick();
   }, 1000);
   // A hold at a frontier shrine (W3-B): Talk at an unlit one starts it (input/talk.js), stepped four times a second on
   // the world clock; its ring and bar mount through the boot chunk's slots.
+  const reach: Ground = {
+    landAt: (x, z) => surfaceBlockAt(x, z).groundY,
+    cast: (from, dir, far) => GameMethods.castWorldRay?.(from, dir, far)?.toi ?? null,
+    built: (x, y, z) => (useGameStore.getState().worldBlocks.get(`${Math.floor(x)}_${Math.floor(y)}_${Math.floor(z)}`) ?? 0) > 0,
+  };
   const hold = makeShrineHold({
     getState: useGameStore.getState,
     setState: useGameStore.setState,
     spawn: (...args) => useGameStore.getState().spawnMob?.(...args) ?? null,
     mobs: () => mobsQuery.entities,
     now: worldNow,
-    holder: (x, z) => { const { player } = nearestPlayer(x, z); return player ? { x: player.x, z: player.z, alive: true } : { x, z, alive: false }; },
+    // Any of the players keeps it who stands to it; else the word is of the nearest.
+    holder: (x, z) => {
+      const { player, dist } = nearestPlayer(x, z);
+      if (!player) return { x, z, alive: false };
+      const out = (p: Point) => outOfReach(p, { x, z }, HOLD.defendRadius, reach);
+      if (dist > HOLD.defendRadius || !out(player)) return { x: player.x, z: player.z, alive: true };
+      const open = players().find((p) => p.alive && Math.hypot(p.x - x, p.z - z) <= HOLD.defendRadius && !out(p));
+      return open ? { x: open.x, z: open.z, alive: true } : { x: player.x, z: player.z, alive: true, out: out(player) };
+    },
   });
   // The shrine is found again from where the player stands, never taken from their browser's word.
   onAct('night.holdShrine', (a, by) => {

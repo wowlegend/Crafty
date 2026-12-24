@@ -106,7 +106,9 @@ export interface ShrineHold {
   z: number;
   startedAt: number;
   durationMs: number;
+  /** Since when nobody holds it, and why: past the ring, up out of reach, or shut in (night/holdReach.ts). */
   outsideSince: number | null;
+  away?: 'ring' | 'high' | 'shut' | null;
 }
 /** How the story begins (night/questSpine.ts): how many of its beats are behind the hero, and whether a night is, where they went
  *  through one before the story had got that far. */

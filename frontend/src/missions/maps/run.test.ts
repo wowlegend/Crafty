@@ -123,3 +123,20 @@ it('a whistle never takes her from under a friend on her deck, and says so', () 
   Object.assign(friend, { x: away.shore.x, y: away.shore.y + 1.6, z: away.shore.z });
   expect(whistle()).toEqual(['mission.maps.said.whistle', true]);
 });
+
+it('a crew that has fallen is not back after a walk to the ship or a load; one only run from is', () => {
+  Object.assign(s, { spawnMob: (x: number, z: number, type: string, y: number, { tag }: { tag: object }) => mobs.push({ id: mobs.length, type, health: 50, position: { x, y, z }, ...tag }) });
+  const back = () => { stand(site.cove.berth); seconds(1); stand(w.wreck); seconds(1); return mobs.length; };
+  load({ wreck: true }, true);
+  expect(back()).toBe(5);
+  mobs = []; // the sweep's own work is the game's: here the five are put away as they are when nobody is near
+  run.reset();
+  expect(back(), 'run from, or loaded in the middle of the fight').toBe(5);
+  mobs = [];
+  seconds(1);
+  expect(s.said).toEqual(['mission.maps.said.wreckClear']);
+  expect([run.barred('wreck'), back()]).toEqual([false, 0]);
+  s.missions = JSON.parse(JSON.stringify(s.missions));
+  run.reset();
+  expect(back()).toBe(0);
+});

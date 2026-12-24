@@ -312,6 +312,7 @@ export const ZH_STRINGS: Readonly<Record<BootLine, string>> = {
   'deny.village': '村庄和通向四方的路属于大家，请离远一点建造和挖掘。',
   'deny.wentBack': '没能保留：离别人的房子太近，或者一次改动太多。',
   'deny.oldStone': '古老的石头，镐子留不下一点痕迹。',
+  'deny.worldFloor': '这里是世界的底，再挖不下去了。',
   'deny.crustedToll': '站在硬壳旁按住攻击，再松开：鸣震会把它震碎。',
   'deny.crustedStone': '墙上爬满了活的硬壳。镐子没用，得靠更响的东西。',
   'deny.towerSheds': '塔会翻转，放在这里的东西都待不住。',

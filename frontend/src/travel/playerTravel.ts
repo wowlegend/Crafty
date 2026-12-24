@@ -36,6 +36,7 @@ interface Now {
   dt: number;
   grounded: boolean;
   live: boolean;
+  filmed?: boolean;
   /** This frame's press made a jump. */
   jumped: boolean;
   input: Readonly<Input>;
@@ -218,7 +219,8 @@ export function travelPlayer(tr: Travel, now: Now): Readonly<Trip> | null {
   const thrown = noteHook(tr, input.hook, takePress('hook'));
   if (!now.live) tr.pressed = tr.hookPressed = false; // pressed in a panel, meant for the panel
   leftBehind(tr);
-  if (tr.mode && isWorldFrozen()) return HELD; // a pause or a hitstop holds the player where they hang
+  // A pause or a hitstop holds the player where they hang, and a film a kite or a line that would fly on with nobody to see where.
+  if (tr.mode && (isWorldFrozen() || (now.filmed && (tr.mode === 'glide' || tr.mode === 'haul')))) return HELD;
   const s = useGameStore.getState();
   const own = !s.beastFormActive && !s.beastCharging && !riding() && !reshaped();
   if (own && !(hook && thrown)) {

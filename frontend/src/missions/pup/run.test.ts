@@ -8,6 +8,7 @@ import { dismount, mount, riding } from '../../pets/ride.ts';
 import { clearPlayerPoint, setPlayerPoint } from '../../game/playerPoint.js';
 import { setFriends } from '../../net/players.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
+import { SEA_LEVEL } from '../../world/oceanProfile.ts';
 
 const Y = 40;
 const site = pupSite(makeWorldNoise(12345).noise2D)!;
@@ -45,6 +46,19 @@ describe('the way home', () => {
     stand(HEARTH);
     quarter();
     expect(run.record().done).toBe(true);
+  });
+
+  it('a fall on it rises on dry land further back, and does not bring the pup home', () => {
+    load({ pet: true }, HALF_WAY);
+    quarter();
+    for (const fell of [HALF_WAY, { x: 30, z: 3 }, { x: -40, z: 20 }]) {
+      const at = run.riseLate(fell)!, rest = site.points.at(-1)!;
+      expect(at.y).toBeGreaterThan(SEA_LEVEL + 1);
+      expect(Math.hypot(at.x - rest.x, at.z - rest.z)).toBeLessThan(Math.hypot(fell.x - rest.x, fell.z - rest.z) - 20);
+      stand(at);
+      quarter();
+      expect(run.record().done).toBe(false);
+    }
   });
 
   it('a friend who was never on the trail does not end it by standing at the Hearth', () => {

@@ -22,6 +22,8 @@ export const DENIED = {
   'no-room': 'deny.noRoom',
   // A mission's own stone, and the crust only the bell's toll breaks (world/mineAtHit.ts, missions/ward.ts).
   'old-stone': 'deny.oldStone',
+  // The world's last layer, with nothing under it (world/mineAtHit.ts).
+  'world-floor': 'deny.worldFloor',
   'crusted-stone': 'deny.crustedStone',
   'crusted-toll': 'deny.crustedToll',
   // A block set down inside a tower that turns over, or on the Ember Rift's island (missions/types.ts Shed).

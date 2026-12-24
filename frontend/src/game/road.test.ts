@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { goalOf, type Traveller } from './road.ts';
+import { goalOf, lairTold, type Traveller } from './road.ts';
 import { PIECES } from './story.ts';
 
 const done = (...ids: string[]) => Object.fromEntries(ids.map((id) => [id, { heard: true, done: true }]));
@@ -20,4 +20,9 @@ it('there is one thing to do from the first fight to the giant, and each piece w
   const slain = { bossTier: 1 };
   expect(at(3, { ...done(...five), mend: ring(...five), giant: { heard: true } }, slain)).toBe('giant');
   expect(at(3, { ...done(...PIECES), mend: ring(...PIECES) }, slain)).toBe('free');
+});
+
+it('the lair is on no map or compass before a piece of the ring is mended', () => {
+  const told = (index: number, missions: Traveller['missions'], more: Traveller = {}) => lairTold({ questSpine: { index }, missions, ...more });
+  expect([told(3, {}), told(1, done('bell')), told(3, done('bell')), told(3, {}, { bossDefeated: true })]).toEqual([false, false, true, true]);
 });

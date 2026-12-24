@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { Vector3 } from 'three';
 import { waveOf } from './rules.ts';
 import { makeRift, type Stage } from './run.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
@@ -85,4 +86,19 @@ it('shows a monster coming out of the rock once, however many came before and af
   run.tick();
   run.frame(stage);
   expect(pictures.length).toBe(0);
+});
+
+it('keeps the run of whoever flies over the island and out past its rim, and ends that of whoever goes over the edge', () => {
+  const at = (x: number, h: number) => { useGameStore.setState({ playerPosition: { x, y: 98 + h, z: 0 } }); pass(1500); return run.view()?.wave ?? null; };
+  run.use();
+  pass(3000);
+  expect([at(0, 43), at(31, 12), at(12, 1.7)]).toEqual([1, 1, 1]);
+  expect([at(31, -4), card()?.id]).toEqual([null, 'mission.rift.card.left']);
+});
+
+it('begins a run at a blow that meets the burning heart, and not at one struck past it', () => {
+  const at = new Vector3(0, 99.8, 4);
+  expect([run.swing(at, new Vector3(0, 0, 1)), run.record().run]).toEqual([false, null]);
+  expect(run.swing(at, new Vector3(0, 0, -1))).toBe(true);
+  expect(run.record().run).toMatchObject({ wave: 1 });
 });

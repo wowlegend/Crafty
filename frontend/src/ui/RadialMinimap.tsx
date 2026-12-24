@@ -8,7 +8,7 @@ import { useGameStore } from '../store/useGameStore';
 import { blightHeartSite } from '../world/blightHeart.js';
 import { shrinePoint } from '../game/frontier.ts';
 import { darkShrine, followed, type ShrineCache } from './following.ts';
-import { settled } from '../game/road.ts';
+import { lairTold, settled } from '../game/road.ts';
 import { makeTile, TILE_PX, PX_M, REACH_M } from '../world/mapTile.js';
 import { getClimateSeed } from '../world/climate.ts';
 import { SEA_LEVEL } from '../world/oceanProfile.ts';
@@ -147,9 +147,8 @@ export const RadialMinimap = React.memo(() => {
       if (far) {
         for (const chest of s.treasureChestsList || []) place('chest', chest.position[0], chest.position[2], pp, false);
         for (const c of GameMethods.mission?.caves.near() ?? []) place('cave', c.mouth.x, c.mouth.z, pp, false);
-        const bh = blightHeartSite();
-        place('blight', bh.x, bh.z, pp);
       }
+      if (lairTold(s)) { const { x, z } = blightHeartSite(); place('blight', x, z, pp); }
       for (const at of GameMethods.mission?.mended?.() ?? []) { seams(at.x, at.z, pp); place('mended', at.x, at.z, pp, false); }
       for (const { x, z } of (s.litShrines ?? []).map(shrinePoint).filter((p) => p !== null)) { seams(x, z, pp); place('lit', x, z, pp, false); }
       if (shrine) place('shrine', shrine.worldX, shrine.worldZ, pp);

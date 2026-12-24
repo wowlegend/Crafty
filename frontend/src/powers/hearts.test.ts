@@ -127,6 +127,7 @@ it('the dragon goes where it looks, climbs on the jump key, hangs over the groun
   expect(fly({ ahead: 1 }, 0.7, 10).y).toBeGreaterThan(8);
   expect(fly({ up: true }, 0, 10).y).toBeGreaterThan(8);
   expect(fly({}, 0, 0.5).y).toBeGreaterThan(4);
+  expect(fly({ up: true }, 0, 98).y, 'over a cliff it neither climbs nor is dragged down').toBeCloseTo(0, 5);
   expect(fly({}, 0, 10, true).y).toBeLessThan(-7);
   expect(strikes(false)).toBe(false);
   wake('dragon');

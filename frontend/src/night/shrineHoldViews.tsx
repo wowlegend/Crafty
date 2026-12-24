@@ -20,7 +20,7 @@ export function HoldRing() {
   return <GroundRing x={hold.x} y={hold.y ?? 0} z={hold.z} radius={HOLD.defendRadius} tint={hold.outsideSince === null ? '#ffffff' : OUTSIDE_TINT} name="hold-ring" />;
 }
 
-/** The bar: how much of the hold is done and, outside the ring, how long is left to get back. */
+/** The bar: how much of the hold is done and, out of the light, the way back into it and how long is left. */
 export function HoldBar() {
   const t = useT();
   const hold = useGameStore((s) => s.shrineHold);
@@ -44,7 +44,7 @@ export function HoldBar() {
   const outside = hold.outsideSince !== null;
   return (
     <div data-testid="shrine-hold-bar" className="hold halo" data-outside={outside}>
-      {outside ? <>{t('hud.holdOutside')} <span ref={left} className="num" /></> : t('hud.holdLight')}
+      {outside ? <>{t(hold.away === 'high' ? 'hud.holdHigh' : hold.away === 'shut' ? 'hud.holdShut' : 'hud.holdOutside')} <span ref={left} className="num" /></> : t('hud.holdLight')}
       <div className="hold-line"><i ref={fill} /></div>
     </div>
   );
