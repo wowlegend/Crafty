@@ -70,3 +70,18 @@ it('on a first visit nothing of the thick grass is made before the world has bee
     expect(crowns.due).toBe(true);
   } finally { worldSeen(null); }
 });
+
+it('a card that cannot draw the thick grass gets back all that was made for it, and is not asked again', async () => {
+  const load = vi.spyOn(Sward.prototype, 'load').mockResolvedValue(undefined), stands = vi.fn(), given = vi.fn();
+  view = await mountR3F(<On card={newCard('one')}><SwardView bodies={[]} shown={() => true} onStands={stands} /></On>, { webgpu: true });
+  const mesh = () => view.three().scene.getObjectByName('sward');
+  await whenDrawn(mesh, () => view.step());
+  const { sward } = mesh().userData;
+  sward.target.addEventListener('dispose', given);
+  sward.broke(); // its first pictures drew a complaint
+  await view.step(3);
+  expect(given, 'its pictures are as large as the screen').toHaveBeenCalled();
+  comesBack('two');
+  await view.step(3);
+  expect([mesh(), load.mock.calls.length]).toEqual([undefined, 1]);
+});
