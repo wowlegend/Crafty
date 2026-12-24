@@ -6,7 +6,7 @@ export const WORDS = {
   en: {
     'ending.kicker': 'You beat Crafty',
     'ending.title': 'The Frontier Is Yours',
-    'ending.line': 'The giant sleeps again, the sea is calm, and the whole frontier is mended.',
+    'ending.line': 'The great ring is whole, the fire burns, and the dark will not come back.',
     'ending.journey': 'Your journey',
     'ending.fact.nights.one': 'night held',
     'ending.fact.nights.other': 'nights held',
@@ -46,7 +46,7 @@ export const WORDS = {
   'zh-CN': {
     'ending.kicker': '你通关了 Crafty',
     'ending.title': '这片边境属于你',
-    'ending.line': '巨兽重新睡去，大海归于平静，整片边境重获完整。',
+    'ending.line': '巨环完整了，炉火燃着，黑暗再也不会回来。',
     'ending.journey': '你的旅程',
     'ending.fact.nights.one': '守住的夜晚',
     'ending.fact.nights.other': '守住的夜晚',

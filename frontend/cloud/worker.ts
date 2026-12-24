@@ -4,10 +4,14 @@
 import { callerAt, createCoopHandler, createLimiter, drawCode, Refusal, sameOrigin } from '../api/_coop/rooms.js';
 import type { Op } from './door.ts';
 import type { Env } from './env.ts';
+import { agentCall } from './agents.ts';
+import { keepHero, passOf } from './keep.ts';
 
 export { Door } from './door.ts';
 export { Hall } from './hall.ts';
+export { Hero } from './hero.ts';
 export { Day, Pair } from './pair.ts';
+export { Slip } from './slip.ts';
 export { World } from './world.ts';
 
 const limit = createLimiter(); // this server's memory: an address is neither logged nor kept
@@ -68,6 +72,17 @@ export default {
       return env.PAIRS.get(env.PAIRS.idFromName(to)).fetch(request);
     }
     if (pathname === '/api/world') return world(request, env);
+    if (pathname === '/api/agent') {
+      const origin = request.headers.get('origin');
+      if (env.AGENTS !== 'yes' || env.OPEN_WORLDS !== 'yes') return new Response(null, { status: 404, headers: { 'cache-control': 'no-store' } });
+      if (origin !== null && !sameOrigin(request)) return new Response(null, { status: 403 }); // a program has none: this is somebody's page
+      return agentCall(request, env, env.CROWD === 'yes' ? () => true : limit, callerOf(request), (key) => passOf(env, key));
+    }
+    if (pathname === '/api/hero') {
+      if (env.HEROES_KEPT !== 'yes') return new Response(null, { status: 404, headers: { 'cache-control': 'no-store' } });
+      if (request.method !== 'POST' || !sameOrigin(request)) return new Response(null, { status: 403 });
+      return keepHero(request, env, env.CROWD === 'yes' ? () => true : limit, callerOf(request));
+    }
     if (pathname.startsWith('/music/')) return part(request, env);
     return new Response('Not found', { status: 404 });
   },

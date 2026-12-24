@@ -15,3 +15,13 @@ type Records = Record<string, object | undefined> | undefined;
 /** Whether the giant's treasure was taken in this world, which is what wins it. Its record keeps `done` through every
  *  rematch. A world whose save says it was won by its dragon, from before there was a giant, is won again by this. */
 export const treasureTaken = (missions: Records): boolean => (missions?.giant as { done?: unknown } | undefined)?.done === true;
+
+/** The old places that feed the great ring's light, in the story's order: each one mended raises a piece of it (missions/mend/ring.ts). */
+export const PIECES = Object.freeze(['bell', 'mirror', 'pup', 'tower', 'maps', 'giant'] as const);
+const did = (missions: Records, id: string): boolean => (missions?.[id] as { done?: unknown } | undefined)?.done === true;
+export const mended = (missions: Records): number => PIECES.filter((id) => did(missions, id)).length;
+/** Pieces won that have not yet risen: they join the next time the player is home to see it. */
+export const pieceWaits = (missions: Records): boolean => {
+  const joined = ((missions?.mend as { ring?: Record<string, unknown> } | undefined)?.ring ?? {});
+  return PIECES.some((id) => did(missions, id) && joined[id] !== true);
+};

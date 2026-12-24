@@ -5,6 +5,7 @@ import type { Draw, Tree } from '../trees/forest.ts';
 import { rng } from '../trees/leafLayers.ts';
 import type { Tier } from '../tierGovernor.ts';
 import { LEAVES, TREES, TREE_WORDS, TWIGS } from './leafShaders.ts';
+import { SMALL } from './swardShaders.ts';
 import { TWIG_WORDS } from './twigs.ts';
 
 /** Shapes whose twigs the card holds. */
@@ -48,7 +49,9 @@ function ask(tree: Leafy) {
   // Afar fewer twigs stand for all of them, and fewer, larger leaves on each.
   const [x, y, z, size] = tree.data, off = Math.max(Math.hypot(x - from.x, y + 5 - from.y, z - from.z) - 4, 0.3);
   at.asked = frame;
-  at.keep = Math.min(1, Math.max(0.012, ((0.09 * size) / (off * 2.1 * crowns.least)) ** 2)); at.part = Math.min(1, Math.max(0.16, at.keep * 4));
+  // What has twice an oak's twigs, a fir or a willow, does with half of them sooner; on a touch screen a fir has fewer and larger sprays too.
+  const thin = SMALL && s.count >= 1400 && tree.shape.includes('pine');
+  at.keep = Math.min(thin ? 0.75 : 1, Math.max(0.012, ((0.09 * size) / (off * 2.1 * crowns.least)) ** 2 * (thin ? 0.5 : 1))); at.part = Math.min(1, Math.max(0.16, at.keep * Math.min(4, Math.max(2, 2800 / s.count))));
   const most = s.count * at.part / TWIGS;
   asks.trees += 1; asks.twigs += s.count * at.part;
   if (most > 1) { asks.places += most; asks.placesLeast += s.count * at.keep / TWIGS; } // each has its first anyhow

@@ -3,7 +3,7 @@ import { useGameStore } from '../../store/useGameStore';
 import { useT } from '../../i18n/i18n.ts';
 import { Button, Icon, Key, Panel } from '../../ui/primitives/index.ts';
 import { Counter } from '../../ui/menu/Counter.jsx';
-import { nameText } from '../names.ts';
+import { nameText, whoText } from '../names.ts';
 import { closeWorld, goHome, letIn, newCode, openWorld, removeFriend, turnAway, useCoop, type Problem as Why } from '../session.ts';
 import { normalizeCode } from '../signal.ts';
 import { isTouchDevice } from '../../input/touchDevice';
@@ -59,7 +59,7 @@ const Problem = ({ problem }: { problem: Why | null }) => {
 /** The friends page: open the world, see who knocks and who is here; for a guest, the way home. */
 export function CoopPanel({ onClose }: { onClose: () => void }) {
   const t = useT();
-  const { role, status, problem, code, link, requests, friends } = useCoop();
+  const { role, status, problem, code, link, requests, friends, open } = useCoop();
   const locale = useGameStore((s) => s.locale);
   const started = useGameStore((s) => s.gameStarted);
   const solo = role === 'solo';
@@ -79,7 +79,7 @@ export function CoopPanel({ onClose }: { onClose: () => void }) {
         {role === 'guest' && (
           <>
             {host && <Gem colour={host.colour} className="me-gem" />}
-            <div className="me-name">{t('coop.visiting', { name: nameText(host?.name, locale) })}</div>
+            <div className="me-name">{open ? t('coop.world.in') : t('coop.visiting', { name: nameText(host?.name, locale) })}</div>
             <Button variant="secondary" size="lg" onClick={goHome} data-testid="coop-leave">{t('coop.leave')}</Button>
           </>
         )}
@@ -100,7 +100,7 @@ export function CoopPanel({ onClose }: { onClose: () => void }) {
           {friends.map((f) => (
             <Panel key={f.id} variant="base" className="friend" data-testid="coop-friend">
               <Gem colour={f.colour} />
-              <b>{nameText(f.name, locale)}</b>
+              <b>{whoText(f, locale)}</b>
               <small>{f.here ? t('coop.level', { n: f.level }) : t('coop.arriving')}</small>
               {role === 'host' && <Button size="sm" variant="ghost" onClick={() => removeFriend(f.id)}>{t('coop.remove')}</Button>}
             </Panel>
