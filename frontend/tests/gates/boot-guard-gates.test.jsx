@@ -100,14 +100,13 @@ async function pageLoad() {
   const saves = await import('../../src/game/worldSaves.js');
   const climate = await import('../../src/world/climate.js');
   const boot = await import('../../src/game/worldBoot.js');
-  await import('../../src/GameScene'); // the App asks for it late, and on a busy machine it came after the look
   globalThis.__pageStore = store;
   globalThis.__worldRan = () => boot.settleBoot(sessionStorage, store.getState()._bootAttempt);
   let threw = null;
   try {
     await act(async () => { startGame({ render: (el) => render(el) }); });
   } catch (e) { threw = String(e && e.message); }
-  await act(async () => { await Promise.resolve(); });
+  await act(async () => { await vi.dynamicImportSettled(); }); // the scene, which the App asks for late: on a busy machine it came after the look
   return {
     S: () => store.getState(), saves, climate, threw,
     unload: () => { act(() => { window.dispatchEvent(new Event('beforeunload')); }); cleanup(); },
