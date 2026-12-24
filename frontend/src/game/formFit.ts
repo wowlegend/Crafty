@@ -116,8 +116,9 @@ const columnIndexes = new WeakMap<RAPIER.Collider, ColumnIndex>();
 function columnIndex(collider: RAPIER.Collider): ColumnIndex {
   let index = columnIndexes.get(collider);
   if (index) return index;
-  // Terrain.jsx places every chunk and tree trimesh by translation alone (a fixed body at the chunk's corner).
-  const t = collider.translation();
+  // A chunk's stands as it was made; a landmark's or a house's is turned about (world/structureColliders.ts). Read unturned, the stone of
+  // a shrine lay where only air was, and whoever walked in there was stood clear of it three times a second, on the same spot.
+  const t = collider.translation(), q = collider.rotation(), turned = Math.abs(q.w) < 1 - 1e-9;
   const v = collider.vertices();
   const ind = collider.indices() ?? []; // a trimesh always has them
   const corners = new Float64Array(ind.length * 3);
@@ -126,9 +127,14 @@ function columnIndex(collider: RAPIER.Collider): ColumnIndex {
     let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
     for (let k = 0; k < 3; k++) {
       const vi = ind[i + k] * 3, o = (i + k) * 3;
-      corners[o] = v[vi] + t.x;
-      corners[o + 1] = v[vi + 1] + t.y;
-      corners[o + 2] = v[vi + 2] + t.z;
+      let x = v[vi], y = v[vi + 1], z = v[vi + 2];
+      if (turned) {
+        const ax = 2 * (q.y * z - q.z * y), ay = 2 * (q.z * x - q.x * z), az = 2 * (q.x * y - q.y * x);
+        [x, y, z] = [x + q.w * ax + q.y * az - q.z * ay, y + q.w * ay + q.z * ax - q.x * az, z + q.w * az + q.x * ay - q.y * ax];
+      }
+      corners[o] = x + t.x;
+      corners[o + 1] = y + t.y;
+      corners[o + 2] = z + t.z;
       minX = Math.min(minX, corners[o]); maxX = Math.max(maxX, corners[o]);
       minZ = Math.min(minZ, corners[o + 2]); maxZ = Math.max(maxZ, corners[o + 2]);
     }
