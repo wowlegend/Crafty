@@ -2,7 +2,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, within } from '@testing-library/react';
 import { TradingInterface } from '../../src/ui/TradingInterface.jsx';
-import { SoundProvider } from '../../src/SoundManager.jsx';
+import { SoundProvider } from '../../src/audio/SoundManager.jsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 
 // The villager merchant sells consumables for coins, and only that: there is no ore-to-crystal or crystal-to-wand trade

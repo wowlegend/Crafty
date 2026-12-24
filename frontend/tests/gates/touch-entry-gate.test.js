@@ -22,7 +22,7 @@ import { useGameStore } from '../../src/store/useGameStore.jsx';
 // esc-resume-recovery suite already drives it. So tap the button.
 vi.mock('../../src/input/touchDevice', () => ({ isTouchDevice: vi.fn(() => false), isTouchUIMode: vi.fn(() => false) }));
 const { isTouchDevice } = await import('../../src/input/touchDevice');
-const { MenuSystem } = await import('../../src/MenuSystem.jsx');
+const { MenuSystem } = await import('../../src/ui/MenuSystem.jsx');
 
 const NOOP = () => {};
 const QUEST_STUB = { achievements: [], unlockedAchievements: [], stats: {}, quests: [] };

@@ -5,16 +5,17 @@ paths:
 # How the code is laid out
 
 The game is layers, and an import goes down or sideways, never up. Put a new file by what it is, not by what asked for it.
+`npm run lint` counts the ones that go up (`scripts/dev/layers.mjs`): a new one fails, and there are about 125 old ones to cut.
 
 | Layer | Folders | What it is |
 |---|---|---|
 | Words and numbers | `types` `data` `theme` `i18n` `utils` | nothing here knows a game is running |
 | Rules | `game` `combat` `ecs` | plain functions: no React, no picture, no store; what they need is handed in |
 | State | `store` | one store, one file a subject: what it holds, what may be done to it, their types |
-| Machine | `input` `audio` `motion` `world` `render` `net` | the hands, the ears, the ground, the picture, the wire |
-| Parts of play | `player` `fight` `arms` `powers` `missions` `night` `creatures` `drops` `ship` `sea` `travel` `fishing` `pets` `systems` | see below |
-| Screens | `ui` | menus, panels, the HUD |
-| Shell | `index` `startGame` `App` `GameScene` | mounts the rest; nothing imports it |
+| Machine | `input` `audio` `motion` `world` `sea` `render` `net` `ui/primitives` | the hands, the ears, the ground, the water, the picture, the wire, the buttons |
+| Parts of play | `player` `fight` `arms` `powers` `missions` `night` `creatures` `quests` `drops` `scatter` `ship` `travel` `fishing` `pets` `systems` | see below |
+| Screens | `ui` `net/ui` | menus, panels, the HUD |
+| Shell | `index` `startGame` `App` `GameScene` | mounts the rest; nothing imports it, and no other file lies loose beside it |
 
 `GameMethods.ts` is the list of doors: what one part asks of another inside a frame, by name, without importing it.
 

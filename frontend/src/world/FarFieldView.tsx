@@ -113,8 +113,6 @@ let FarLand: FarView | null = null;
 export function setFarLandComponent(Component: FarView | null) {
   FarLand = Component;
 }
-/** @internal No game code calls it; only its tests do, to see what render/webgpuRenderer.js installed. */
-export const farLandComponent = () => FarLand;
 
 // What a frame gives each ring's rebuild, in rows and in milliseconds, whichever ends first: a rebuild (once per 256 m
 // walked for the horizon) spreads over some tens of frames and never lands in one.

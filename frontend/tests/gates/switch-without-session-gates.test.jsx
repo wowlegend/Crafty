@@ -32,12 +32,12 @@ import { COUNTER_STRINGS } from '../../src/i18n/counterStrings.js';
  */
 
 vi.mock('../../src/GameScene', () => ({ GameScene: () => { globalThis.__worldRan?.(); return null; } }));
-vi.mock('../../src/HUD', () => ({ HUD: () => null }));
+vi.mock('../../src/ui/HUD', () => ({ HUD: () => null }));
 vi.mock('../../src/ui/TouchControls', () => ({ default: () => null }));
 vi.mock('../../src/ui/DebugOverlay', () => ({ DebugOverlay: () => null }));
 vi.mock('../../src/devtest/devBridge.js', () => ({ installDevBridge: () => {} }));
 vi.mock('../../src/render/dragonLoader.js', () => ({ preloadDragon: () => {}, shouldPreloadAtMount: () => false }));
-vi.mock('../../src/SoundManager', () => ({
+vi.mock('../../src/audio/SoundManager', () => ({
   SoundProvider: ({ children }) => children,
   useSounds: () => ({ musicEnabled: false, playBackgroundMusic: () => {}, resumeAudio: () => {} }),
   useGameSounds: () => ({ playAttack: () => {}, playSwing: () => {}, playHit: () => {}, playDefeat: () => {} }),
@@ -73,7 +73,7 @@ async function page() {
   return { S, recovery };
 }
 async function openWorldManager() {
-  const { WorldManager } = await import('../../src/WorldManager.jsx');
+  const { WorldManager } = await import('../../src/ui/menu/WorldManager.jsx');
   (await import('../../src/night/nightStrings.js')).mergeStrings(COUNTER_STRINGS);
   render(<WorldManager onClose={() => {}} />);
   await act(async () => { await Promise.resolve(); });

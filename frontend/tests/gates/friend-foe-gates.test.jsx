@@ -10,7 +10,7 @@ import { MOB_TYPES } from '../../src/game/mobTypes';
 import { isProtected, isHostile, canPlayerDamage } from '../../src/combat/targeting';
 import { useGameStore } from '../../src/store/useGameStore';
 import { useEmberAccrual } from '../../src/world/accrualHooks';
-import { useQuestSystem } from '../../src/QuestSystem';
+import { useQuestSystem } from '../../src/quests/useQuestSystem';
 
 // B1 — FRIEND/FOE. The 18-domain review's #1 CRITICAL: the player could permanently kill all four hub
 // questgivers (merchant / smith / healer / guide) with 2.7 seconds of holding left-click, deleting
@@ -25,7 +25,7 @@ import { useQuestSystem } from '../../src/QuestSystem';
 // MUTATION-PROOF: drop the `canPlayerDamage` guard in CombatSystem's damageMob, or swap
 // `damageableInCone` back to a bare `mobsQuery.entities.filter(isPointInCone)`, and these go RED.
 
-vi.mock('../../src/SoundManager', () => ({
+vi.mock('../../src/audio/SoundManager', () => ({
   useGameSounds: () => ({ playHit: () => {} }),
 }));
 
@@ -233,5 +233,21 @@ describe('a kill pays XP and earns kill credit from one reading', () => {
     expect(husk.credit, 'the Husk kill earned no quest credit').toBe(1);
     expect(husk.xp, 'the Husk paid what its entity field says, not what its type declares')
       .toBeGreaterThanOrEqual(MOB_TYPES.zombie.xp);
+  });
+});
+
+// Every tick of fire used to land as a blow does: the monster flashed white, was pushed off and cried out, and a real cut among the ticks was lost.
+describe('fire that burns on is no blow', () => {
+  it('hurts and kills, but neither flashes nor pushes', () => {
+    clearWorld();
+    render(<CombatSystem />);
+    const e = spawn({ id: 9100, type: 'zombie', health: 40, maxHealth: 40, pos: [3, 0, 3] });
+    GameMethods.damageMob(9100, 5, 'fireball', 'player-dot', true);
+    expect([e.health, e.lastHit, e.knockback]).toEqual([35, 0, null]);
+    GameMethods.damageMob(9100, 5, 'fireball', 'player-dot');
+    expect(e.health).toBe(30);
+    expect(e.lastHit).toBeGreaterThan(0);
+    GameMethods.damageMob(9100, 50, 'fireball', 'player-dot', true);
+    expect(e.dyingUntil).toBeGreaterThan(0);
   });
 });

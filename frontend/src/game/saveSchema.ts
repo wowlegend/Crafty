@@ -479,11 +479,11 @@ export function buildSaveData(state: Persisted, { position }: { position?: Point
       isDay: state.isDay,
       gameTime: state.gameTime,
       // `achievements` DELETED 2026-08-11: setAchievements had zero callers and the array zero readers,
-      // so this wrote an empty list into every save. QuestSystem's achievements ride in questState.
+      // so this wrote an empty list into every save. the quest log's achievements ride in questState.
       gameWon: state.gameWon, // S9c: the win-state survives a reload
       // Whether the Hearth has been kindled (W3-A). A save from before the field loads it lit (store loadWorldData).
       hearthLit: state.hearthLit,
-      // The frontier shrines this world has reached, and those whose reward chest has been opened (QuestSystem.jsx).
+      // The frontier shrines this world has reached, and those whose reward chest has been opened (drops/useTreasureChests.ts).
       shrines: { reached: state.reachedShrines, rewarded: state.rewardedShrines, lit: state.litShrines },
       // Each mission's record (missions/): its puzzles, and the power it gave.
       missions: state.missions,

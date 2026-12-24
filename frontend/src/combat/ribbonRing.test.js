@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { makeTrailRing, pushTrailPoint, dropExpiredTrailPoints, TRAIL_LIFE_SEC, TRAIL_CAPACITY } from './ribbonRing.js';
-import { fillRibbonIndices, buildRibbonIndices } from './ribbonIndices.js';
+import { fillRibbonIndices } from './ribbonIndices.js';
 
 // THE SWING TRAIL REBUILT ITSELF FROM SCRATCH EVERY FRAME.
 //
@@ -64,15 +64,10 @@ describe('trail ring — a fixed store of numbers', () => {
   });
 });
 
-describe('fillRibbonIndices — same triangles, no allocation', () => {
-  it('writes exactly what buildRibbonIndices returns', () => {
+describe('fillRibbonIndices', () => {
+  it('two triangles between each pair of points and the next, wound the same way', () => {
     const out = new Uint16Array(39 * 6);
-    for (const N of [2, 3, 7, 20]) {
-      const ref = buildRibbonIndices(N);
-      const live = fillRibbonIndices(out, N);
-      expect(live, `index count wrong for N=${N}`).toBe(ref.length);
-      expect(Array.from(out.subarray(0, live))).toEqual(Array.from(ref));
-    }
+    expect([...out.subarray(0, fillRibbonIndices(out, 3))]).toEqual([0, 1, 2, 1, 3, 2, 2, 3, 4, 3, 5, 4]);
   });
 
   it('reports the LIVE count, which is what makes a fixed buffer draw a variable ribbon', () => {

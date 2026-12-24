@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { solveMeleeDamage, mitigateDamage } from './combat';
+import { solveMeleeDamage, mitigateDamage } from '../combat/damage';
 
 // These cases pin a roll through Math.random; the game draws from its seeded streams (src/game/simRandom.js),
 // so route those streams back to Math.random here.

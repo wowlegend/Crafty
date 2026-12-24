@@ -20,7 +20,6 @@ import { biomeShares, blendGrass, driftGrass, newGrass, smoothstep } from './cov
 /** 0 on the bare round of a mission's great stone to 1 clear of it: its steps stand there, and grass grew up through them. */
 const sealClear = (noise2D: Noise, x: number, z: number, landAt: LandAt = landBeforeMissions(noise2D)) => smoothstep(SEAL_M - 0.4, SEAL_M + 2.2, Math.min(sealDistance(noise2D, x, z, landAt), pupSealDistance(noise2D, x + 0.5, z + 0.5), coveStoneDistance(noise2D, x, z, landAt)));
 
-export const TILE_BYTES = CHUNK_SIZE * CHUNK_SIZE * 4;
 /** The tallest grass a tile's byte can hold, metres. */
 export const GRASS_MAX = 1.6;
 

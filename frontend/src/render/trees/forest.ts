@@ -6,32 +6,30 @@
 import * as THREE from 'three';
 import type { Point } from '../../types/place.ts';
 import { TREE_KINDS, TREE_STRIDE } from '../../world/treeKinds.js';
+import { CUT, STUMP, drawOf as draw, treeScale } from '../../world/treeCut.ts';
 import { VARIANTS } from './growTree.js';
 
-/** By kind: the least and most it is scaled by, the most it leans (metres a metre), and how far its hue wanders. */
+/** By kind: the most it leans (metres a metre), and how far its hue wanders. */
 export type TreeKind = keyof typeof VARIANTS;
-const NATURE: Readonly<Record<TreeKind, readonly [least: number, most: number, lean: number, hue: number]>> = {
-  oak: [0.82, 1.22, 0.06, 0.55], birch: [0.8, 1.18, 0.05, 0.5], maple: [0.8, 1.2, 0.06, 0.6], pine: [0.72, 1.24, 0.025, 0.35], snowpine: [0.7, 1.2, 0.025, 0.25],
-  jungle: [0.8, 1.2, 0.05, 0.45], acacia: [0.85, 1.25, 0.05, 0.4], willow: [0.85, 1.2, 0.04, 0.4], palm: [0.8, 1.2, 0.05, 0.4], snag: [0.8, 1.3, 0.08, 0.2],
-  sapling: [0.7, 1.35, 0.08, 0.7], great: [1.2, 1.38, 0.01, 0.2], coral: [1.22, 1.22, 0.02, 0], coralbare: [1.22, 1.22, 0.02, 0],
+const NATURE: Readonly<Record<TreeKind, readonly [lean: number, hue: number]>> = {
+  oak: [0.06, 0.55], birch: [0.05, 0.5], maple: [0.06, 0.6], pine: [0.025, 0.35], snowpine: [0.025, 0.25], jungle: [0.05, 0.45], acacia: [0.05, 0.4],
+  willow: [0.04, 0.4], palm: [0.05, 0.4], snag: [0.08, 0.2], sapling: [0.08, 0.7], great: [0.01, 0.2], coral: [0.02, 0], coralbare: [0.02, 0],
 };
 /** Roughly how tall and how wide a kind stands, for the first look at whether it can be seen (growTree.js measures the rest). */
 const SPAN: Readonly<Record<TreeKind, readonly [tall: number, wide: number]>> = { oak: [10.8, 6.6], birch: [13, 4], maple: [9.2, 6], pine: [15.2, 4.8], snowpine: [15.2, 4.5], jungle: [18.2, 7.3], acacia: [8.8, 5.8], willow: [9.3, 5.6], palm: [10.7, 5.2], snag: [8.2, 4.2], sapling: [4.1, 2], great: [34.6, 18.4], coral: [9.6, 6.4], coralbare: [9.6, 6.4] };
 
-const frac = (v: number) => v - Math.floor(v);
-/** The n-th draw from a tree's seed. */
-const draw = (seed: number, n: number) => frac(Math.sin((seed + 0.137) * (127.1 + n * 74.7)) * 43758.5453);
-
 /** One tree as the forest keeps it. */
 export interface Tree extends Point {
   kind: TreeKind;
-  /** The grown shape it is drawn with: its kind and which of that kind's. */
+  /** The grown shape it is drawn with: its kind and which of that kind's, and `-stump` for what a feller left of it. */
   shape: string;
   scale: number; tall: number; wide: number;
   /** When it came into the world, seconds, or -1 until it is first dealt; and whether it is up to its size since. */
   born: number; grown: boolean;
   /** What its place in a draw holds (treeGeometry.ts INSTANCE_FLOATS). */
   data: number[];
+  /** A blow has just landed on it: when, seconds, and which way and how far it gave. */
+  struck?: { at: number; x: number; z: number; lean: [number, number] };
   draws?: (Draw | null)[];
 }
 /** One draw of a shape at a level, and the trees dealt to it this frame: the first `count`, each with the share of it that is drawn here. */
@@ -39,15 +37,15 @@ export interface Draw { key: string; shape: string; level: number; shadow: boole
 
 /** The tree of kind `kindNo` at a spot, or null for a kind there is none of. */
 export function makeTree(x: number, y: number, z: number, kindNo: number, seed: number): Tree | null {
-  const kind = TREE_KINDS[kindNo] as TreeKind | undefined;
+  const cut = kindNo >= STUMP, kind = TREE_KINDS[cut ? kindNo - STUMP : kindNo] as TreeKind | undefined;
   if (!kind) return null;
-  const [lo, hi, lean, hue] = NATURE[kind], yaw = draw(seed, 1) * Math.PI * 2, tilt = draw(seed, 2) * Math.PI * 2, lt = lean * draw(seed, 3);
-  const scale = lo + (hi - lo) * draw(seed, 4);
-  const [h, w] = SPAN[kind];
+  const [lean, hue] = NATURE[kind], yaw = draw(seed, 1) * Math.PI * 2, tilt = draw(seed, 2) * Math.PI * 2, lt = lean * draw(seed, 3);
+  const scale = treeScale(kind, seed);
+  const [h, w] = cut ? [CUT[kind][0], CUT[kind][1] * 3] : SPAN[kind];
   // Neighbours share a hue, as one stand grown from one soil does, and each keeps a little of its own.
   const region = Math.sin(x * 0.043 + Math.sin(z * 0.031) * 1.7) * 0.6 + Math.sin(z * 0.057 + 1.3) * 0.4;
   return {
-    kind, shape: `${kind}-${Math.floor(draw(seed, 5) * VARIANTS[kind])}`, x, y, z, scale, tall: h * scale, wide: w * scale, born: -1, grown: false,
+    kind, shape: `${kind}-${Math.floor(draw(seed, 5) * VARIANTS[kind])}${cut ? '-stump' : ''}`, x, y, z, scale, tall: h * scale, wide: w * scale, born: -1, grown: cut,
     data: [x, y, z, scale, Math.cos(yaw), Math.sin(yaw), Math.cos(tilt) * lt, Math.sin(tilt) * lt, hue * (region * 0.6 + (draw(seed, 6) - 0.5) * 1.1), 0.9 + 0.2 * draw(seed, 7), draw(seed, 8), 1],
   };
 }
@@ -83,6 +81,11 @@ export function levelShares(d: number, at: Crossings, out = [0, 1, -1, 0]) {
   }
   return out;
 }
+
+/** Past this from the eye a stump is not drawn. */
+const STUMP_SEEN = 95;
+/** Seconds a struck tree shivers for. */
+const SHIVER = 0.9;
 
 /** Whether a sphere meets the six planes. */
 function meets(planes: readonly THREE.Plane[], x: number, y: number, z: number, r: number) {
@@ -141,6 +144,14 @@ export function createForest() {
       return true;
     },
 
+    /** The tree, or the stump, that stands on (x, z), or null. */
+    at(x: number, z: number) { return all.find((t) => Math.abs(t.x - x) < 0.3 && Math.abs(t.z - z) < 0.3) ?? null; },
+    /** A blow lands on `tree`, driving it along (x, z): it gives, and shivers back. */
+    strike(tree: Tree, x: number, z: number, now: number) {
+      if (tree.struck) [tree.data[6], tree.data[7]] = tree.struck.lean;
+      tree.struck = { at: now, x, z, lean: [tree.data[6], tree.data[7]] };
+    },
+
     /** The great trees in sight, for those whose chunks are not loaded. */
     setGreats(list: readonly (Point & { seed: number })[], kindNo: number) {
       const at = new Set([...chunks].filter(([k]) => k !== GREATS).flatMap(([, c]) => c.trees.filter((t) => t.kind === 'great').map((t) => `${t.x},${t.z}`)));
@@ -171,6 +182,12 @@ export function createForest() {
           t.grown = k === 1;
           growing = true;
         }
+        if (t.struck) {
+          const s = (now - t.struck.at) / SHIVER, a = s >= 1 ? 0 : 0.045 * (1 - s) ** 2 * Math.cos(s * 26);
+          t.data[6] = t.struck.lean[0] + t.struck.x * a; t.data[7] = t.struck.lean[1] + t.struck.z * a;
+          if (s >= 1) delete t.struck;
+        }
+        if (d > STUMP_SEEN && t.tall < 2.2 && t.shape.endsWith('stump')) continue;
         const inView = meets(planes, t.x, cy, t.z, r);
         if (inView) {
           // A taller tree holds its near shape further out: what counts is how big it stands on screen.

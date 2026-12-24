@@ -27,7 +27,7 @@ vi.mock('@react-three/fiber', async (importOriginal) => {
   };
 });
 const heard = vi.hoisted(() => ({ coins: 0, pickups: 0, horns: [] }));
-vi.mock('../../src/SoundManager', () => ({
+vi.mock('../../src/audio/SoundManager', () => ({
   useGameSounds: () => ({ playHit() {}, playPickup() { heard.pickups += 1; }, playWisp() {}, playCoin() { heard.coins += 1; },
     playSiegeHorn() { heard.horns.push('siege'); }, playBloodHorn() { heard.horns.push('blood'); } }),
 }));

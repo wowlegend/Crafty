@@ -12,7 +12,7 @@ import { glassTaken } from '../game/relics.ts';
 import { worldNow } from '../game/clock.ts';
 import { atLevel } from '../powers/book.ts';
 import type { Place } from '../types/place.ts';
-import { mitigateDamage } from '../utils/combat.ts';
+import { mitigateDamage } from '../combat/damage.ts';
 import type { Amount, GetState, Published, SetState, Slice } from './gameState.ts';
 
 /** How long one attacker waits before it can hurt the player again. */

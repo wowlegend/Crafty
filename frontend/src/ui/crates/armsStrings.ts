@@ -149,5 +149,3 @@ const ZH: Record<ArmsLine, string> = {
 };
 Object.assign(STRINGS.en, EN);
 Object.assign(STRINGS['zh-CN'], ZH);
-/** Both tables, for the tests that match them line for line. */
-export const ARMS_STRINGS = { en: EN, 'zh-CN': ZH };

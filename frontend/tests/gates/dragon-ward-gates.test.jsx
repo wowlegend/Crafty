@@ -9,7 +9,7 @@ import { useBossSystem } from '../../src/world/bossSystem';
 import { useGameStore } from '../../src/store/useGameStore';
 import { GameMethods } from '../../src/GameMethods';
 import { blightHeartSite } from '../../src/world/blightHeart';
-import { Fight } from '../../src/HUD.jsx';
+import { Fight } from '../../src/ui/HUD.jsx';
 
 /** What a beginner's blow is divided by. */
 const BOSS_HIDE = bossHide(1);
