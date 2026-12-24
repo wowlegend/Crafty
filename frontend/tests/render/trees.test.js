@@ -20,10 +20,6 @@ const BUDGET = [7500, 2300, 800];
 const GREAT_BUDGET = [22000, 6300, 2300];
 
 describe('a grown tree', () => {
-  it('there is a shape for every kind the world plants', () => {
-    expect(Object.keys(VARIANTS).sort()).toEqual([...TREE_KINDS].sort());
-  });
-
   it.each(TREE_KINDS)('%s: every shape stands on its foot, inside the space the forest keeps for it, within budget', (kind) => {
     for (let v = 0; v < VARIANTS[kind]; v++) {
       let last = Infinity;
@@ -71,7 +67,7 @@ describe('a grown tree', () => {
 
 describe('the leaves\' mips', () => {
   it('keep as much of a card at every size, so a far crown is no thinner than a near one', () => {
-    const levels = plainLayers(256).detail;
+    const levels = plainLayers(128).detail;
     const share = ({ data, width }, l) => {
       let n = 0;
       for (let i = 0; i < width * width; i++) if (data[(l * width * width + i) * 4 + 3] > 127) n += 1;

@@ -1,0 +1,102 @@
+#!/usr/bin/env node
+/**
+ * home-screen.mjs: an iPhone's home screen icon, made and opened by a finger's own way in a simulator (scripts/visual/icon/, an
+ * XCUITest: Safari's Share, Add to Home Screen, the icon). .github/workflows/safari.yml runs it on GitHub's Mac, asked for with
+ * `query: icon-probe`.
+ *
+ *   node scripts/visual/home-screen.mjs --probe [--out dir]     what the icon's own storage holds of what Safari's did, and what of the
+ *                                                               page's address it opens: a small page says, not the game
+ *
+ * Pictures go into the log as safari.mjs's do, and come out the same way (`safari.mjs --read`).
+ */
+import { spawn } from 'node:child_process';
+import { mkdirSync, readFileSync, readdirSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { probePort } from './_serve.mjs';
+import { delay, reason, run, shrink } from './safari.mjs';
+
+const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : d; };
+const PORT = probePort(import.meta.url), OUT = resolve(arg('out', join(tmpdir(), 'icon-out')));
+const HERE = new URL('./icon/', import.meta.url).pathname;
+
+/** A new iPhone, booted; `close` throws it away. */
+async function phone(say) {
+  const { runtimes } = JSON.parse(await run('xcrun', ['simctl', 'list', '-j', 'runtimes'], 90000));
+  const ios = runtimes.filter((r) => r.isAvailable && /iOS/.test(r.name)).sort((a, b) => b.version.localeCompare(a.version, 'en', { numeric: true }))[0];
+  const kind = [/^iPhone 17 Pro Max$/, /^iPhone \d+ Pro Max$/, /^iPhone/].map((w) => ios.supportedDeviceTypes.findLast((k) => w.test(k.name))).find(Boolean);
+  const udid = (await run('xcrun', ['simctl', 'create', 'crafty icon', kind.identifier, ios.identifier], 60000)).trim();
+  say(`${kind.name}, ${ios.name}`);
+  await run('xcrun', ['simctl', 'boot', udid], 90000);
+  await run('xcrun', ['simctl', 'bootstatus', udid, '-b'], 240000);
+  return { udid, close: () => run('xcrun', ['simctl', 'shutdown', udid], 40000).then(() => run('xcrun', ['simctl', 'delete', udid], 40000)).catch((e) => say(reason(e))) };
+}
+
+/** The finger's part. `cases`: [name, what the icon is called, address, buttons of the page's to press first]. */
+export function finger(udid, cases, say, env = {}, minutes = 12) {
+  return new Promise((done) => {
+    const child = spawn('xcodebuild', ['test', '-project', join(HERE, 'Icon.xcodeproj'), '-scheme', 'Icon', '-destination', `id=${udid}`, '-derivedDataPath', join(tmpdir(), 'icon-dd')], {
+      env: { ...process.env, TEST_RUNNER_OUT: OUT, TEST_RUNNER_CASES: cases.map(([name, icon, address, before = []]) => [name, icon, address, before.join(';')].join('|')).join('\n'), ...Object.fromEntries(Object.entries(env).map(([k, v]) => [`TEST_RUNNER_${k}`, v])) },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    const timer = setTimeout(() => { say('the finger took too long'); child.kill('SIGKILL'); }, minutes * 60000);
+    let tail = '';
+    for (const out of [child.stdout, child.stderr]) out.on('data', (d) => {
+      tail = (tail + d).slice(-400000);
+      for (const line of String(d).split('\n')) if (/^ICON |error:|Test Case|\*\* /.test(line)) say(line.trim().slice(0, 300));
+    });
+    child.on('close', (code) => { clearTimeout(timer); done({ code, tail }); });
+  });
+}
+
+/** The pictures the finger took, for the log. */
+export async function pictures() {
+  for (const file of readdirSync(OUT).filter((f) => f.endsWith('.png')).sort()) {
+    const jpg = await shrink(join(OUT, file), join(OUT, file.replace(/png$/, 'jpg')), 330);
+    console.log(`-----IMG ${file.slice(0, -4)}\n${jpg.toString('base64').replace(/.{4000}/g, '$&\n')}\n-----END`);
+  }
+}
+
+const HEAD = '<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="apple-mobile-web-app-capable" content="yes">';
+/** The page that is asked: it leaves its word in every store Safari has, and the one from the icon says which it can read. */
+const probePage = (name, manifest) => `<!doctype html><html><head><title>${name}</title>${HEAD}${manifest ? `<link rel="manifest" href="/m-${name}.json">` : ''}</head><body style="font:20px system-ui"><h1>${name}</h1>
+<button aria-label="Pack it" style="font-size:30px;padding:20px" onclick="pack()">Pack it</button><pre id="o" style="white-space:pre-wrap"></pre><script>
+const icon = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches, say = (o) => { document.getElementById('o').textContent += JSON.stringify(o) + '\\n'; return fetch('/said', { method: 'POST', body: JSON.stringify({ page: '${name}', icon, ...o }) }); };
+const size = Number(new URLSearchParams(location.search).get('size') || 0);
+const db = () => new Promise((ok, no) => { const r = indexedDB.open('probe', 1); r.onupgradeneeded = () => r.result.createObjectStore('s'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+const idb = async (v) => { const d = await db(); return new Promise((ok) => { const s = d.transaction('s', 'readwrite').objectStore('s'); if (v) { s.put(v, 'k'); ok(v); } else { const g = s.get('k'); g.onsuccess = () => ok(g.result ?? null); } }); };
+const safe = async (f) => { try { return await f(); } catch (e) { return 'error ' + e.message; } };
+async function read() { return { local: localStorage.getItem('${name}'), cookie: document.cookie.includes('${name}=safari'), cache: await safe(async () => { const r = await (await caches.open('${name}')).match('/k'); return r ? r.text() : null; }), idb: await safe(() => idb()) }; }
+async function write() { localStorage.setItem('${name}', 'safari'); document.cookie = '${name}=safari; max-age=9999999; path=/'; await safe(async () => (await caches.open('${name}')).put('/k', new Response('safari'))); await safe(() => idb('safari')); }
+function pack() { document.querySelectorAll('link[rel=manifest]').forEach((l) => ${manifest === 'swap'} && l.remove()); history.replaceState(null, '', '#CRAFTY1.' + 'Ab3+'.repeat(size / 4)); say({ packed: location.hash.length }); }
+(async () => { const found = await read(); if (!icon) await write(); await say({ opened: location.href.slice(0, 90), hash: location.hash.length, whole: location.hash === '#CRAFTY1.' + 'Ab3+'.repeat((location.hash.length - 9) / 4), found }); })();
+</script></body></html>`;
+
+async function probe() {
+  mkdirSync(OUT, { recursive: true });
+  const t0 = Date.now(), say = (text) => console.log(`[icon ${Math.round((Date.now() - t0) / 1000)}s] ${text}`), heard = [];
+  // The manifest stays; it is taken off as the page packs; there is none; and codes of more than a big world's length.
+  const cases = [['Keeps', 'keep', 24000], ['Swaps', 'swap', 24000], ['Long', 'swap', 200000], ['Longer', 'swap', 1200000]];
+  const server = createServer(async (req, res) => {
+    const { pathname } = new URL(req.url, 'http://x');
+    if (pathname === '/said') { let text = ''; for await (const d of req) text += d; heard.push(JSON.parse(text)); say(`page: ${text.slice(0, 500)}`); res.writeHead(204).end(); return; }
+    const made = cases.find(([name]) => pathname === `/${name}`), manifest = /^\/m-(\w+)\.json$/.exec(pathname);
+    if (manifest) { res.writeHead(200, { 'content-type': 'application/manifest+json' }).end(JSON.stringify({ name: manifest[1], short_name: manifest[1], start_url: `/${manifest[1]}?from=manifest`, display: 'standalone' })); return; }
+    if (!made) { res.writeHead(404).end(); return; }
+    res.writeHead(200, { 'content-type': 'text/html', 'cache-control': 'no-store' }).end(probePage(made[0], made[1]));
+  });
+  await new Promise((ok) => { server.listen(PORT, '127.0.0.1', ok); });
+  const it = await phone(say);
+  try {
+    await delay(5000);
+    const { code, tail } = await finger(it.udid, cases.map(([name, , size]) => [name, name, `http://127.0.0.1:${PORT}/${name}?size=${size}`, ['Pack it']]), say, { SETTLE: '4', OPENED: '6' });
+    say(`the finger: ${code}`);
+    if (code !== 0) console.log(tail.slice(-60000));
+  } finally { await it.close(); server.closeAllConnections(); server.close(); }
+  await pictures();
+  console.log(`ICON-PROBE ${JSON.stringify(heard)}`);
+  return heard.some((h) => h.icon) ? 0 : 1;
+}
+
+if (process.argv[1] === new URL(import.meta.url).pathname) probe().then((code) => process.exit(code), (e) => { console.error(`home-screen: ${reason(e)}`); process.exit(1); });

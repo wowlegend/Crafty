@@ -3,10 +3,11 @@
 // require of a module that is still loading.
 import 'three';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, fireEvent, act, waitFor, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, act, cleanup } from '@testing-library/react';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import '../../src/ui/panels/panelBundle.js'; // the panels' chunk, here already
 import { GameMethods } from '../../src/GameMethods.ts';
+import { whenLoaded } from '../_support/whenLoaded.js';
 
 // SHOW STATS ON TOUCH LEAVES THE ACTION BUTTON AND THE POWER BUTTON WORKING.
 //
@@ -30,12 +31,12 @@ const presses = [], thrown = [];
 
 async function setShowStats(on) {
   act(() => { useGameStore.getState().setShowSettings(true); });
-  const toggle = await screen.findByTestId('stats-toggle');
+  const toggle = await whenLoaded(() => screen.queryByTestId('stats-toggle'));
   if ((seen.showStats === true) !== on) fireEvent.click(toggle);
   const closes = screen.getAllByRole('button', { name: 'Close' });
   fireEvent.click(closes[closes.length - 1]);
-  await waitFor(() => expect(useGameStore.getState().showSettings).toBe(false));
-  await waitFor(() => expect(seen.showStats, `SETUP: the readout did not turn ${on ? 'on' : 'off'}`).toBe(on));
+  expect(useGameStore.getState().showSettings).toBe(false);
+  expect(seen.showStats, `SETUP: the readout did not turn ${on ? 'on' : 'off'}`).toBe(on);
 }
 
 /** One finger press and lift on the action button: how many presses reached the game. */
@@ -67,14 +68,12 @@ describe('Show Stats on touch, through the real App', () => {
     window.HTMLMediaElement.prototype.play = function () { return Promise.resolve(); };
     window.HTMLMediaElement.prototype.pause = function () {};
     const App = (await import('../../src/App.jsx')).default;
-    // The two chunks App asks for later, here first: a busy machine takes longer over them than a query waits.
-    await Promise.all([import('../../src/ui/HUD.jsx'), import('../../src/ui/panels/lazyPanels.js').then((m) => m.loadPanels())]);
     GameMethods.powers = { press: (n) => thrown.push(n), release() {}, releaseAll() {}, awaken() {} };
     localStorage.setItem('crafty_onboarded', '1');
     render(<App />);
     act(() => { useGameStore.setState({ isSpawnChunkLoaded: true, worldDrawn: true }); });
-    fireEvent.click(await screen.findByTestId('title-start'));
-    await screen.findByTestId('touch-action');
+    fireEvent.click(await whenLoaded(() => screen.queryByTestId('title-start')));
+    await whenLoaded(() => screen.queryByTestId('touch-action'));
     useGameStore.setState({
       pressPrimary: (b, src) => { presses.push([b, src]); return 'attack'; },
       releasePrimary: () => {},

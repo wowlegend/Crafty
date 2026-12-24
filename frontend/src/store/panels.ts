@@ -33,6 +33,7 @@ export interface PanelsTakes {
   setShowControls: [show: boolean];
   setShowPupName: [show: boolean];
   setShowSeaMap: [show: boolean];
+  setShowHomeScreen: [show: boolean];
 }
 
 export const panels = (set: SetState) => ({
@@ -68,6 +69,9 @@ export const panels = (set: SetState) => ({
   // The treasure map of the Three Maps (ui/SeaMapPanel.tsx).
   showSeaMap: false,
   setShowSeaMap: (show) => set({ showSeaMap: !!show }),
+  // The way to an iPhone's whole screen, its home screen icon (ui/HomeScreenPage.tsx).
+  showHomeScreen: false,
+  setShowHomeScreen: (show) => set({ showHomeScreen: !!show }),
   showFriends: false,
   // The friends' part of the game is a download of its own: fetched when the player first asks for it, or comes by an invite.
   withFriends: invitedTo !== null,

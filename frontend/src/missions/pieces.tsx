@@ -29,7 +29,7 @@ const wear = ({ kind, ...look }: Look) => surface(kind, look);
 
 /** Any geometry in a surface. */
 export function Worn({ geometry, look, castShadow = true, ...at }: Placed & { geometry: THREE.BufferGeometry; look: Look }) {
-  return <mesh geometry={geometry} material={wear(look)} castShadow={castShadow} receiveShadow dispose={null} {...at as object} />;
+  return <mesh geometry={geometry} material={wear(look)} castShadow={castShadow} receiveShadow {...at as object} />;
 }
 
 /** A dressed block, `size` metres, its edges worn round. */
@@ -121,7 +121,7 @@ export function glowing(color: string, intensity: number) {
 }
 /** A ball of light: no surface, only its glow. */
 export function Glow({ position, size, color, intensity = 2 }: { position?: Vec3; size: number; color: string; intensity?: number }) {
-  return <mesh position={position} geometry={once('ball', () => new THREE.SphereGeometry(0.5, 20, 14))} material={glowing(color, intensity)} scale={size} dispose={null} />;
+  return <mesh position={position} geometry={once('ball', () => new THREE.SphereGeometry(0.5, 20, 14))} material={glowing(color, intensity)} scale={size} />;
 }
 
 const tube = (r0: number, r1: number, h: number, sides: number) => once(`tube ${r0} ${r1} ${h} ${sides}`, () => new THREE.CylinderGeometry(r0, r1, h, sides));

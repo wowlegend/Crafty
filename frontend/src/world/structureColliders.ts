@@ -15,6 +15,7 @@ export const STRUCTURE_GROUPS = ((STRUCTURE_BIT << 16) | ALL) >>> 0;
 /** A creature's body to walk on: no pick or block is for it, and a spell asks the creature, not makeStructureProbe. */
 export const CREATURE_GROUPS = ((STRUCTURE_BIT << 16) | (ALL - 1)) >>> 0;
 export const LAND_ONLY = ((ALL << 16) | (ALL & ~STRUCTURE_BIT)) >>> 0;
+export const isStructure = (c: RAPIER.Collider) => c.collisionGroups() >>> 16 === STRUCTURE_BIT;
 
 const turned = (rot: number) => ({ x: 0, y: Math.sin(rot / 2), z: 0, w: Math.cos(rot / 2) });
 

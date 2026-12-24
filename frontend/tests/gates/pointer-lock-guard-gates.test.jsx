@@ -10,6 +10,7 @@ import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { installAutosave } from '../../src/game/autosave.js';
 import { setActive, getInput } from '../../src/input/inputState.js';
 import { isAnyPanelOpen } from '../../src/ui/panelState.js';
+import { whenLoaded } from '../_support/whenLoaded.js';
 
 // A DEATH, OR A PANEL KEY, ON A BROWSER WITH NO POINTER LOCK API.
 //
@@ -165,13 +166,13 @@ describe('the real App on a touch device with no Pointer Lock API', () => {
     const App = (await import('../../src/App.jsx')).default;
     render(<ErrorBoundary><App /></ErrorBoundary>);
     act(() => { useGameStore.setState({ isSpawnChunkLoaded: true, worldDrawn: true }); });
-    fireEvent.click(await screen.findByTestId('title-start'));
+    fireEvent.click(await whenLoaded(() => screen.queryByTestId('title-start')));
     expect(getInput().active, 'SETUP: the touch entry did not open the input gate').toBe(true);
     await act(async () => { useGameStore.setState({ _spawnTime: 0 }); useGameStore.getState().damagePlayer(100000, 'gate-mob'); });
-    await act(async () => { await new Promise((r) => setTimeout(r, 300)); });
+    const death = await whenLoaded(() => screen.queryByTestId('death-screen'));
     quiet.mockRestore();
     expect(useGameStore.getState().isAlive, 'SETUP: the lethal hit did not kill').toBe(false);
     expect(screen.queryByTestId('error-boundary'), `a death on iOS showed the crash page: ${crashText()}`).toBeNull();
-    expect(screen.queryByTestId('death-screen'), 'the death screen did not show').not.toBeNull();
+    expect(death, 'the death screen did not show').not.toBeNull();
   }, 60000);
 });

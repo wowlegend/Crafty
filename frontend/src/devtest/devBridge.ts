@@ -8,6 +8,8 @@ import { readString } from '../game/meleeString.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { registerTestHook, installTestBridge } from './testBridge.ts';
 import { loadedTrees } from '../world/loadedTrees.ts';
+import { loadedCover } from '../world/loadedCover.ts';
+import { COVER_KIND, PROP_STRIDE } from '../world/coverKinds.ts';
 import { TREE_STRIDE } from '../world/treeKinds.ts';
 import { requestGameLock } from '../input/pointerLock.ts';
 import type { Tier } from '../render/tierGovernor.ts';
@@ -44,6 +46,8 @@ export function installDevBridge() {
   registerTestHook('worldNow', () => worldNow());
 
   registerTestHook('readTrees', () => [...loadedTrees.chunks.values()].flatMap((t) => Array.from({ length: t.length / TREE_STRIDE }, (_, i) => [...t.slice(i * TREE_STRIDE, (i + 1) * TREE_STRIDE)])));
+  // The boulders a pick can break (world/breakThings.ts): [x, y, z, scale].
+  registerTestHook('readBoulders', () => [...loadedCover.chunks.values()].flatMap(({ props: { data, starts } }) => Array.from({ length: starts[COVER_KIND.boulderA + 1] - starts[COVER_KIND.boulderA] }, (_, i) => { const o = (starts[COVER_KIND.boulderA] + i) * PROP_STRIDE; return [...data.slice(o, o + 4)]; })).filter(([, , , scale]) => scale >= 0.7));
   // `setTimeOfDay` writes the same `isDay` state the day/night cycle reads.
   registerTestHook('setTimeOfDay', (t: number) => useGameStore.getState().setTimeOfDay(t));
   registerTestHook('setQualityTier', (tier: Tier) => useGameStore.getState().setQualityTier(tier));

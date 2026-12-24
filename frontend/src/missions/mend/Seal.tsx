@@ -77,7 +77,7 @@ export function Moss({ ends, rise }: { ends: readonly number[]; rise: number }) 
     }
     if (patches.current) { patches.current.instanceMatrix.needsUpdate = true; patches.current.computeBoundingSphere(); }
   }, [ends, rise]);
-  return <instancedMesh ref={patches} args={[rockShape(1), surface('rock', { color: COLOURS.moss, tile: 0.5, rough: 0.95 }), N]} receiveShadow dispose={null} />;
+  return <instancedMesh ref={patches} args={[rockShape(1), surface('rock', { color: COLOURS.moss, tile: 0.5, rough: 0.95 }), N]} receiveShadow />;
 }
 
 /** Half-sunk stones round the edge of the bare earth, `r` metres out: every other gap is a way in. */
@@ -91,7 +91,7 @@ export function Kerb({ r }: { r: number }) {
     }
     if (stones.current) { stones.current.instanceMatrix.needsUpdate = true; stones.current.computeBoundingSphere(); }
   }, [r, N]);
-  return <instancedMesh ref={stones} args={[rockShape(2), stepLook(), N]} castShadow receiveShadow dispose={null} />;
+  return <instancedMesh ref={stones} args={[rockShape(2), stepLook(), N]} castShadow receiveShadow />;
 }
 
 /** One nobody stands by: three meshes, no shadow, no light of its own. */
@@ -100,9 +100,9 @@ function FarSeal({ place, age }: { place: Place; age: () => number }) {
   useFrame(() => { const now = age() > 0; if (now !== whole) setWhole(now); });
   return (
     <group position={[place.x, place.y, place.z]} rotation={[0, place.yaw, 0]}>
-      <mesh geometry={slabbed()} material={stepLook()} receiveShadow dispose={null} />
-      <mesh geometry={whole ? standing : lying} material={stoneLook()} position={[0, MID, 0]} receiveShadow dispose={null} />
-      {whole && <mesh geometry={seams} material={goldLook()} position={[0, MID, 0]} dispose={null} />}
+      <mesh geometry={slabbed()} material={stepLook()} receiveShadow />
+      <mesh geometry={whole ? standing : lying} material={stoneLook()} position={[0, MID, 0]} receiveShadow />
+      {whole && <mesh geometry={seams} material={goldLook()} position={[0, MID, 0]} />}
     </group>
   );
 }
@@ -184,17 +184,17 @@ export function Seal({ place, age }: { place: Place; age: () => number }) {
 
   return (
     <group position={[place.x, place.y, place.z]} rotation={[0, place.yaw, 0]}>
-      <mesh ref={under} geometry={steps} material={looks.step} castShadow receiveShadow dispose={null} />
+      <mesh ref={under} geometry={steps} material={looks.step} castShadow receiveShadow />
       <Moss ends={STONE.ends} rise={STONE.rise} />
       <Kerb r={5.15} />
       <group position={[0, MID, 0]}>
-        {stone.shards.map((s, i) => <mesh key={i} ref={(e) => { parts.current[i] = e; }} geometry={s.geometry} material={looks.stone} castShadow receiveShadow dispose={null} />)}
-        <mesh ref={gold} geometry={seams} material={looks.gold} visible={false} dispose={null} />
+        {stone.shards.map((s, i) => <mesh key={i} ref={(e) => { parts.current[i] = e; }} geometry={s.geometry} material={looks.stone} castShadow receiveShadow />)}
+        <mesh ref={gold} geometry={seams} material={looks.gold} visible={false} />
       </group>
       <PooledLight ref={(l: { intensity: number } | null) => { lights.current[0] = l; }} position={[0, MID, 1.6]} color="#FFA040" intensity={0} distance={8} />
       <PooledLight ref={(l: { intensity: number } | null) => { lights.current[1] = l; }} position={[0, TOP + 0.4, 1.3]} color="#FFA040" intensity={0} distance={6} />
-      <instancedMesh ref={leaves} args={[leafShape, looks.leaf, LEAVES]} visible={false} frustumCulled={false} dispose={null} />
-      <instancedMesh ref={motes} args={[moteShape, looks.mote, MOTES]} visible={false} frustumCulled={false} dispose={null} />
+      <instancedMesh ref={leaves} args={[leafShape, looks.leaf, LEAVES]} visible={false} frustumCulled={false} />
+      <instancedMesh ref={motes} args={[moteShape, looks.mote, MOTES]} visible={false} frustumCulled={false} />
       <RigidBody type="fixed" colliders={false}>
         {STONE.ends.map((r, i) => <CylinderCollider key={r} args={[(i ? STONE.rise : 2.2) / 2, r]} position={[0, (i + 1) * STONE.rise - (i ? STONE.rise : 2.2) / 2, 0]} />)}
         <Standing age={age} />

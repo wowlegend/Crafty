@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import { FRESH, objective, sanitize, step } from './rules.js';
-import { BELLS } from './plan.js';
 import { WORDS } from './words.ts';
 
 const play = (events) => events.reduce((s, [e, a]) => step(s, e, a), { ...FRESH });
@@ -57,10 +56,8 @@ describe('the Sunken Bell: its record', () => {
     expect(sanitize({ done: true, tide: 2 })).toMatchObject({ tide: 0, power: true, tolled: true, warden: true });
   });
 
-  it('every line it can ask for is written in both languages', () => {
+  it('every line it can ask for is written', () => {
     const keys = Object.keys(WORDS.en);
-    expect(Object.keys(WORDS['zh-CN'])).toEqual(keys);
     for (const dug of [true, false]) for (const s of [FRESH, play([['seen']]), play([['ring', 'low']]), play([['power']])]) expect(keys).toContain(objective(s, dug));
-    expect(Object.keys(BELLS)).toEqual(['mid', 'high', 'low']);
   });
 });

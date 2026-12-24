@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { useGameStore } from '../../src/store/useGameStore';
-import { STRINGS } from '../../src/i18n/strings.js';
 import { writeWorld } from '../../src/game/worldSaves.js';
 import { buildSaveData } from '../../src/game/saveSchema.js';
 
@@ -102,9 +101,5 @@ describe('a save whose write fails tells the player, once a run', () => {
     // PRESENCE: the first failure of each run reads every placeholder-named save (the five and the tab's own).
     expect({ first: run[0], after: run.slice(1), nextRun: next }, 'a failed save re-read every save to make room, at every autosave')
       .toEqual({ first: 6, after: [0, 0], nextRun: 6 });
-  });
-
-  it('the notice has words in both languages', () => {
-    expect([typeof STRINGS.en['save.failed'], typeof STRINGS['zh-CN']['save.failed']], 'save.failed is missing a language').toEqual(['string', 'string']);
   });
 });

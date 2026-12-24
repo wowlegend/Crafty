@@ -1,8 +1,9 @@
 // _speed.mjs: the speed run's judgement (speed.mjs), apart from the browser so a test can drive it. Pure.
 
-/** Where a change can cost a frame time: a landing that touches none of it is neither timed nor blamed (speed.yml lists the
- *  same folders for a landing made by hand). */
-export const DRAWN = Object.freeze([...['render', 'world', 'ecs', 'systems', 'missions', 'game', 'fight', 'powers', 'creatures', 'night', 'arms', 'workers', '*.jsx', '*.tsx'].map((f) => `:(top,glob)frontend/src/${f}${f.includes('*') ? '' : '/**'}`), ':/frontend/public', ':/frontend/vite.config.js', ':/frontend/package-lock.json']);
+/** Where a change can cost a frame time: all of the game but its words, its tables and its tests. A landing that touches none of it is
+ *  neither timed nor blamed. It was a list of folders once, and the player's own frame, the store and the HUD moved out from under it.
+ *  (speed.yml has a shorter list, for a branch that asks with `[speed]`.) */
+export const DRAWN = Object.freeze([':(top)frontend/src', ...['src/i18n/**', 'src/data/**', 'src/types/**', 'src/**/*.test.*'].map((f) => `:(top,exclude,glob)frontend/${f}`), ':/frontend/public', ':/frontend/vite.config.js', ':/frontend/package-lock.json']);
 
 /** A scene is slower when its middle frame costs this much more than the last good build's. Two builds timed in two browsers,
  *  minutes apart on one Mac runner, differ by 24 % (one standard deviation, 18 pairs of the same build in perf.yml's logs of 23

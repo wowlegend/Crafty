@@ -29,8 +29,8 @@ export function JawGate({ open, wide = 6 }: { open: boolean; wide?: number }) {
     <>
       {parts && (
         <group scale={[s, 1, 1]}>
-          <mesh geometry={parts.shape('jaw')} material={surface(STONE.kind, STONE.look)} castShadow receiveShadow dispose={null} />
-          <mesh ref={teeth} geometry={parts.shape('jaw-teeth')} material={surface(STONE.kind, STONE.look)} castShadow receiveShadow dispose={null} />
+          <mesh geometry={parts.shape('jaw')} material={surface(STONE.kind, STONE.look)} castShadow receiveShadow />
+          <mesh ref={teeth} geometry={parts.shape('jaw-teeth')} material={surface(STONE.kind, STONE.look)} castShadow receiveShadow />
         </group>
       )}
       <RigidBody type="fixed" colliders={false}>

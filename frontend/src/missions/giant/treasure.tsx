@@ -47,7 +47,7 @@ const parts = () => made ??= {
 export function Jewel() {
   const m = parts();
   return (
-    <group dispose={null}>
+    <group>
       <mesh geometry={m.stone} material={m.glass} castShadow />
       <mesh geometry={m.band} material={m.gold} position={[0, 0.045, 0]} rotation={[Math.PI / 2, 0, 0]} />
     </group>

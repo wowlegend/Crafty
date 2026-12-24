@@ -2,6 +2,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import React from 'react';
 import { render, act, cleanup, fireEvent, screen } from '@testing-library/react';
+import { whenLoaded } from '../_support/whenLoaded.js';
 
 /**
  * THE SQUAD IS SAVED WITH ITS WORLD (deep audit 2026-10-30, lane L3; AUDIT:verbs:squad-not-saved-and-leaks-across-worlds,
@@ -58,9 +59,8 @@ async function pageLoad() {
   let sceneUp = false;
   globalThis.__worldRan = () => { sceneUp = true; boot.settleBoot(sessionStorage, useGameStore.getState()._bootAttempt); };
   await act(async () => { startGame({ render: (el) => render(el) }); });
-  // The scene is a lazy chunk (ui/lazyScene.js), so it mounts some turns after the title.
-  for (let i = 0; i < 200 && !sceneUp; i++) await act(async () => { await new Promise((r) => { setImmediate(r); }); });
-  expect(sceneUp, 'SETUP: the scene never mounted').toBe(true);
+  // The scene is a lazy chunk (ui/lazyScene.js), so it mounts some time after the title.
+  expect(await whenLoaded(() => sceneUp), 'SETUP: the scene never mounted').toBe(true);
   let nextId = 100;
   /** A mob as the spawner makes one (systems/SpawnerSystem.jsx), wounded to the snare's low HP, beside the player. */
   const mob = (type) => {

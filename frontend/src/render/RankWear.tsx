@@ -99,6 +99,6 @@ export function RankWear({ mesh, worn }: { mesh: Skinned; worn: Worn[] }) {
   return worn.map(({ bone: i, stuff, geometry }) => {
     const bone = mesh.skeleton.bones[i];
     // No shadow: each piece is small, and would add a draw to the shadow map.
-    return <mesh key={i + stuff} name={`rank-${bone.name}-${stuff}`} ref={(o) => ride(o, mesh, i)} geometry={geometry} material={material(stuff)} receiveShadow dispose={null} />;
+    return <mesh key={i + stuff} name={`rank-${bone.name}-${stuff}`} ref={(o) => ride(o, mesh, i)} geometry={geometry} material={material(stuff)} receiveShadow />;
   });
 }

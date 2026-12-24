@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useT } from '../i18n/i18n.ts';
 import { isTouchDevice } from '../input/touchDevice.ts';
 import { Icon, Key } from './primitives/index.ts';
+import { FullScreenButton } from './FullScreenButton.tsx';
 import { MENU_TABS, openTab } from './panelGroups.ts';
 import type { PanelFlag } from './panelState.ts';
 
@@ -38,6 +39,7 @@ export const PanelTabs = ({ flags, onSelect, onClose }: { flags: PanelFlags; onS
         ))}
       </div>
       {keys && <Key aria-hidden pad="r1">E</Key>}
+      <FullScreenButton className="menu-fill" />
       <button type="button" className="menu-close" aria-label={t('ui.close')} data-testid="menu-close" onClick={onClose}>
         <Icon name="close" size={20} />
       </button>

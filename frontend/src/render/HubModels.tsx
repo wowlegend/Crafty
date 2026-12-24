@@ -1,9 +1,10 @@
 // HubModels.tsx: the village at the Hearth, drawn. The models (scripts/art/build-building.py) load once and are set out
-// by render/villageGeometry.ts into three meshes: the houses and everything that stands about, the paving, and a simple
-// version of the houses for a player far off. With them come the walls, the fire, its sparks and the chimneys' smoke.
+// by render/villageGeometry.ts: each house, everything that stands about, the paving, and a simple version of the houses
+// for a player far off. With them come the walls, the fire, its sparks and the chimneys' smoke.
 // One lazy chunk with three's GLTFLoader (HubRender). A model that fails leaves only its own place empty.
 //
-// COST near: 3 draws (about 190,000 triangles), 6 with the fire and the smoke; the houses again into the sun's shadow.
+// COST near: 9 draws (about 150,000 triangles) of which only what is in view is drawn, 12 with the fire and the smoke; the
+// houses again into the sun's shadow.
 // Past FAR_M: one draw of about 5,600 triangles.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
@@ -109,6 +110,8 @@ function Fire({ smoke }: { smoke: readonly Mouth[] }) {
   );
 }
 
+const villageParts = (v: ReturnType<typeof buildVillage>) => [v.about, v.floor, v.far, ...v.houses.map(({ geometry }) => geometry)];
+
 /** `index`: the ground as monsters read it (world/groundIndex.ts). */
 type Village = ReturnType<typeof buildVillage> & { tower?: THREE.BufferGeometry; roofs: THREE.BufferGeometry | null };
 export default function HubModels({ index, load = loadVillageModels }: { index?: Pick<ReturnType<typeof createGroundIndex>, 'setWalls'> | null; load?: () => Promise<Models> }) {
@@ -125,7 +128,7 @@ export default function HubModels({ index, load = loadVillageModels }: { index?:
       const v = buildVillage(models, ground, PAD_TOP);
       await turn();
       const roofs = villageRoofs(models, ground, PAD_TOP);
-      for (const g of [v.near, v.floor, v.far]) paint.prepare(g);
+      for (const g of villageParts(v)) paint.prepare(g);
       await turn();
       if (!live) return;
       setVillage({ ...v, tower: models.watchtower?.solid, roofs });
@@ -152,7 +155,7 @@ export default function HubModels({ index, load = loadVillageModels }: { index?:
     return () => {
       clearInterval(timer);
       for (const c of walls) if (world.getCollider(c.handle)) world.removeCollider(c, false);
-      village.near.dispose(); village.floor.dispose(); village.far.dispose();
+      for (const g of villageParts(village)) g.dispose();
     };
   }, [village, world, rapier, index]);
   // The ways lie on the land as it is drawn, so they wait for its chunks.
@@ -183,7 +186,8 @@ export default function HubModels({ index, load = loadVillageModels }: { index?:
   return (
     <group name={`village-${HUB_BUILDINGS.length}`}>
       <group ref={near}>
-        <mesh name="village" geometry={village.near} material={stands.material} userData={wear} castShadow receiveShadow />
+        {village.houses.map(({ kind, geometry }) => <mesh key={kind} name={`village-${kind}`} geometry={geometry} material={stands.material} userData={wear} castShadow receiveShadow />)}
+        <mesh name="village-about" geometry={village.about} material={stands.material} userData={wear} castShadow receiveShadow />
         <mesh name="village-floor" geometry={village.floor} material={paint.material} userData={wear} receiveShadow />
         {ways && <mesh name="village-ways" geometry={ways} material={paint.material} userData={wear} receiveShadow />}
         <Fire smoke={village.smoke} />

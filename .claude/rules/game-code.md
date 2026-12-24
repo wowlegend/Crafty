@@ -33,6 +33,8 @@ Each line cost a player something once. Change one when you have a better way, a
 - The sun's shadow map is drawn again only when something says so. A thing that moves, casts a shadow and is no mob, ally or
   pickup calls `casterMoved(object)` (`render/shadowSchedule.ts`) each frame after posing it, or its shadow stands still.
 - Combat never edits voxels: a re-mesh in a fight drops frames.
+- A mesh you take out of the scene yourself, you also `dispose()`: WebGPU keeps every mesh it ever drew, with all it holds, until
+  the mesh or its material says so, and materials here are shared for the whole visit (`tests/render/whatTheCardKeeps.test.jsx`).
 
 **The world**
 - Key every table over block ids by name through `BLOCK_ID` (`world/blockIds.ts`): a new block shifts the texture layers

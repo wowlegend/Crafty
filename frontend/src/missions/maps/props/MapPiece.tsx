@@ -34,7 +34,7 @@ export function MapPiece({ piece, still = false }: { piece: 0 | 1 | 2; still?: b
   });
   return (
     <>
-      <group ref={at} position={[0, 0.55, 0]} rotation={[0, Math.PI, 0]}><mesh geometry={shape} material={look} castShadow dispose={null} /></group>
+      <group ref={at} position={[0, 0.55, 0]} rotation={[0, Math.PI, 0]}><mesh geometry={shape} material={look} castShadow /></group>
       {!still && <Glitter count={9} at={[0, 0.5, 0]} spread={[0.5, 0.1, 0.5]} size={0.12} />}
       {!still && <PooledLight position={[0, 0.75, 0]} color="#ffd88a" intensity={3.5} distance={5} decay={1.8} />}
     </>
@@ -56,9 +56,9 @@ export function Bottle() {
   if (!parts || !glass) return null;
   return (
     <group rotation={[0.12, 0, 0]}>
-      <mesh geometry={parts.shape('stopper')} material={parts.solid} castShadow dispose={null} />
-      <mesh geometry={glass.shape} material={glass.inner} position={[0, 0.2, 0]} renderOrder={1} dispose={null} />
-      <mesh geometry={glass.shape} material={glass.skin} position={[0, 0.2, 0]} renderOrder={2} dispose={null} />
+      <mesh geometry={parts.shape('stopper')} material={parts.solid} castShadow />
+      <mesh geometry={glass.shape} material={glass.inner} position={[0, 0.2, 0]} renderOrder={1} />
+      <mesh geometry={glass.shape} material={glass.skin} position={[0, 0.2, 0]} renderOrder={2} />
       <Glitter count={5} at={[0, 0.34, 0]} spread={[0.14, 0.03, 0.4]} size={0.2} />
     </group>
   );

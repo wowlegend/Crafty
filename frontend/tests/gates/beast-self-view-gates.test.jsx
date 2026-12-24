@@ -12,7 +12,8 @@ vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-
 const { modelsFromDisk } = await import('../render/_modelsFromDisk.js');
 modelsFromDisk();
 const { mountR3F } = await import('./_r3f.jsx');
-const { BEAST_ELEMENTS } = await import('../../src/render/beastForms.ts');
+const { BEASTS, BEAST_ELEMENTS } = await import('../../src/render/beastForms.ts');
+const { loadCharacterModel } = await import('../../src/render/characterModels.ts');
 const { BeastAvatar } = await import('../../src/render/BeastAvatar.tsx');
 const { BEAST_FORMS } = await import('../../src/game/beasts.js');
 const { CONTROLLER_OFFSET } = await import('../../src/game/kinematicMove.js');
@@ -20,6 +21,8 @@ const { EYE_HEIGHT_M } = await import('../../src/combat/swingOrigin.js');
 const { BOOM_AIM_Y, BOOM_DIST_M } = await import('../../src/game/transformCam.js');
 const { useGameStore } = await import('../../src/store/useGameStore');
 const { markFollowView } = await import('../../src/render/followView.js');
+// Their moves are unzipped off this thread, so no count of frames says when they are here.
+await Promise.all(BEAST_ELEMENTS.map((el) => loadCharacterModel(BEASTS[el].url)));
 
 let r = null;
 afterEach(async () => {
@@ -35,8 +38,8 @@ async function become(el) {
   r = await mountR3F(<BeastAvatar />);
   const { camera, scene } = r.three();
   camera.rotation.set(0, YAW, 0, 'YXZ');
-  await vi.waitFor(async () => { await r.step(1); if (!scene.getObjectByName('beast-body')) throw new Error('the beast has not loaded'); }, { timeout: 8000 });
   await r.step(90); // past its entrance
+  expect(scene.getObjectByName('beast-body'), 'SETUP: the beast has not loaded').toBeTruthy();
   return { camera, scene };
 }
 /** The meshes of the body, each as the camera at `p` would draw it. */
