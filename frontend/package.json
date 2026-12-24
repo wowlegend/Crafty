@@ -26,7 +26,7 @@
   "scripts": {
     "prepare": "git config core.hooksPath || git config core.hooksPath .githooks; node scripts/dev/names.mjs || true",
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && node scripts/assets/first-programs.mjs",
     "preview": "vite preview",
     "test": "vitest run",
     "test:unit": "vitest run",
