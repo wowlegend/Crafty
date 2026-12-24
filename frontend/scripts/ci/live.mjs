@@ -18,7 +18,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { REPO, api, git, replaced, tryGit } from './_gh.mjs';
-import { marked } from '../dev/names.mjs';
+import { marked, today } from '../dev/names.mjs';
 
 /** Which address is Crafty's main one, so what "live" means. It becomes `cloudflare` once Vercel's hands players' saved worlds over
  *  (Kevin, 24 Dec 2026: "Yes, move it"). From then on Vercel gets a version only for a PR that asks (`land.mjs go --now`). */
@@ -100,7 +100,7 @@ export const asks = (sha) => tryGit('push', '--quiet', '--force', 'origin', `${s
 export async function met(sha, home = 'vercel') {
   const live = await liveCommit(home), asked = home === 'vercel' ? ASKED : MIRROR;
   tryGit('fetch', '--quiet', 'origin', `+${asked}:refs/live/met`);
-  return !live || [live, 'refs/live/met'].some((at) => tryGit('merge-base', '--is-ancestor', sha, at) !== null);
+  return !live || [live, tryGit('rev-parse', '-q', '--verify', 'refs/live/met')].filter(Boolean).map((at) => today(at)).some((at) => tryGit('merge-base', '--is-ancestor', sha, at) !== null);
 }
 
 /** PURE. Whether Vercel did not make a version, by what it says of it: it refused, or it has been at it for longer than any build

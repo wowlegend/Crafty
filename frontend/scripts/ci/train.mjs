@@ -161,9 +161,9 @@ function named(pr) {
 
 /** Merge one PR into the checked-out car. Returns null, or { stop: why }, or { wait: why } for a later car. */
 function board(pr) {
-  if (git('diff', '--name-only', `origin/main...${pr.sha}`, '--', '.github/workflows')) return { stop: 'edits a workflow: land it from its session with land.mjs go --wait' };
-  const no = named(pr);
+  const no = named(pr); // first: until then a branch from main's old history seems to edit all that main ever changed
   if (no) return { stop: no };
+  if (git('diff', '--name-only', `origin/main...${pr.sha}`, '--', '.github/workflows')) return { stop: 'edits a workflow: land it from its session with land.mjs go --wait' };
   const ours = git('rev-parse', 'HEAD');
   try {
     git('merge', '--no-ff', '--no-commit', pr.sha);
