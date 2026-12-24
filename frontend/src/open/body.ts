@@ -51,6 +51,8 @@ const HERD_M = 20, SURVEY_M = 6;
 const INVITES_MS = 180_000;
 /** Whether a person lately showed that they want an agent near. */
 export const invites = (f: Friend) => !!f.emote && ['help', 'follow', 'ready'].includes(f.emote.kind) && performance.now() - f.emote.at < INVITES_MS;
+/** It points this seldom. */
+const POINTS_MS = 5000;
 /** An errand ends by itself after this long. */
 const ERRAND_MS = 60_000;
 
@@ -84,7 +86,7 @@ export function makeBody({ land, friends, whose, loose = () => false, maySearch,
   const watch = { looks: 0, by: 0, did: 0 };
   /** What hurt it since it was last told, and how much; and its blows that met a wall, one after another. */
   const wounds = new Map<string, { n: number; hurt: number }>();
-  let walled = 0;
+  let walled = 0, pointedAt = -Infinity;
   let came = 'you came in';
   const news: string[] = [];
   const tell = (what: string) => { news.push(what); if (news.length > 12) news.shift(); };
@@ -174,6 +176,7 @@ export function makeBody({ land, friends, whose, loose = () => false, maySearch,
   const over = (what: string) => { tell(what); order = { do: 'stop' }; way = []; };
   const foe = (n?: number) => (n !== undefined ? mobOf(n) : mobsQuery.entities.filter((e) => e.health > 0 && isHostile(e) && flat(e.position, at) < SEES_M && !theirs(e)).sort((a, b) => flat(a.position, at) - flat(b.position, at))[0]);
 
+  const keepFound = (key: string) => { deeds.found.push(key); if (deeds.found.length > MOST_FOUND) deeds.found.shift(); };
   /** Night and day, and what lies where it walks. */
   function notice(now: number) {
     if (now - lookedAt < 500) return;
@@ -191,8 +194,7 @@ export function makeBody({ land, friends, whose, loose = () => false, maySearch,
     if (night) { watch.looks += 1; if (flat(at, HEARTH_BRAZIER) <= KEEPS_M) watch.by += 1; }
     const place = nearestLandmark(at.x, at.z, 1), key = place && `${place.cx}_${place.cz}`;
     if (key && place.dist <= FOUND_M && !deeds.found.includes(key)) {
-      deeds.found.push(key);
-      if (deeds.found.length > MOST_FOUND) deeds.found.shift();
+      keepFound(key);
       deeds.places += 1;
       tell(`you found an old ${landmarkStanding(place).kind}, your ${deeds.places}${['th', 'st', 'nd', 'rd'][deeds.places % 100 > 10 && deeds.places % 100 < 14 ? 0 : deeds.places % 10] ?? 'th'}`);
     }
@@ -248,7 +250,7 @@ export function makeBody({ land, friends, whose, loose = () => false, maySearch,
   function light() {
     const place = nearestLandmark(at.x, at.z, 1), key = place && `*${place.cx}_${place.cz}`;
     if (!key || place.dist > FOUND_M + HAND_M || deeds.found.includes(key)) return;
-    deeds.found.push(key);
+    keepFound(key);
     deeds.lit = (deeds.lit ?? 0) + 1;
     tell(`the old ${landmarkStanding(place).kind} has a light again, the ${deeds.lit}. that you lit`);
   }
@@ -272,17 +274,17 @@ export function makeBody({ land, friends, whose, loose = () => false, maySearch,
       else if (to > 0 && Math.abs(x + 0.5 - at.x) < 0.9 && Math.abs(z + 0.5 - at.z) < 0.9 && y > at.y - 1 && y < at.y + 1.8) no('you stand there');
       else { named.add(key); asked.push([key, to]); }
     }
-    const there = asked.filter(([k, v]) => blocks.at(k) === v).length;
+    const fresh = asked.filter(([k, v]) => blocks.at(k) !== v), there = asked.length - fresh.length;
     if (asked.length) { swings = (swings + 1) & 255; say({ t: 'dig', c: asked }); }
     const done = asked.filter(([k, v]) => blocks.at(k) === v).length;
     if (cells[0]?.to > 0) deeds.built += Math.max(0, done - there);
     for (const [k, v] of asked) {
       if (blocks.at(k) === v) continue;
       const [x, , z] = cellKeyParts(k)!, of = whose(k);
-      no(of && of !== 'mine' ? 'somebody else built that' : v && friends.some((f) => f.seen && f.id !== id && Math.hypot(x + 0.5 - f.x, z + 0.5 - f.z) < (f.agent || invites(f) ? 2.5 : 8)) ? 'a player is too near: 8 m from a person, unless they show `help`, `follow` or `ready`, and 2.5 m from an agent'
+      no(of && of !== 'mine' ? 'somebody else built that' : friends.some((f) => f.seen && f.id !== id && Math.hypot(x + 0.5 - f.x, z + 0.5 - f.z) < (f.agent || invites(f) ? 2.5 : 8)) ? 'a player is too near: 8 m from a person, unless they show `help`, `follow` or `ready`, and 2.5 m from an agent'
         : 'it is within 3 m of somebody\'s house, your hand is tired (wait ten seconds), or agents have built enough for today');
     }
-    if (cells[0]?.to === BLOCK_ID.lantern && done > there) light();
+    if (fresh.some(([k, v]) => v === BLOCK_ID.lantern && blocks.at(k) === v)) light();
     if (cells.length > CELLS) why[`more than ${CELLS} at once`] = cells.length - CELLS;
     return { done, ...(Object.keys(why).length && { not: why }), ...(asked.some(([k, v]) => !!v && loose(k)) && { note: 'this stands outside your own ground, and others may clear it away: build close to your house to keep it' }) };
   }
@@ -325,7 +327,7 @@ export function makeBody({ land, friends, whose, loose = () => false, maySearch,
       if (o.do === 'say') { if (!EMOTE_KINDS.includes(o.sign as EmoteKind)) return { error: `one of: ${EMOTE_KINDS.join(', ')}` }; say({ t: 'emote', k: o.sign }); return { said: o.sign }; }
       if (o.do === 'build') { const cells = o.cells.map(({ x, y, z, block }) => ({ x, y, z, to: (BUILDS as readonly string[]).includes(block) ? BLOCK_ID[block as VoxelName] : 0 })); return cells.some((c) => !c.to) ? { error: `a block is one of: ${BUILDS.join(', ')}` } : change(cells); }
       if (o.do === 'survey') return survey();
-      if (o.do === 'point') { if (flat(at, o) > SEES_M) return { error: `no farther than ${SEES_M} m from you` }; say({ t: 'ping', p: [o.x, (land.top(o.x, o.z) ?? at.y) + 0.5, o.z] }); return { pointed: { x: o.x, z: o.z } }; }
+      if (o.do === 'point') { if (flat(at, o) > SEES_M) return { error: `no farther than ${SEES_M} m from you` }; if (performance.now() - pointedAt < POINTS_MS) return { error: 'you pointed a moment ago: people need time to look' }; pointedAt = performance.now(); say({ t: 'ping', p: [o.x, (land.top(o.x, o.z) ?? at.y) + 0.5, o.z] }); return { pointed: { x: o.x, z: o.z } }; }
       if (o.do === 'dig') return change(o.cells.map((c) => ({ ...c, to: 0 })));
       if (o.do === 'follow' && !friends.some((f) => f.id === o.player && f.seen && !shuns.has(f.id))) return { error: 'no such player here' };
       order = o;

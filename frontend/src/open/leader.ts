@@ -56,7 +56,7 @@ interface Here extends Comer { f: Friend; link: Link; body?: AgentBody; /** Whom
 const SEATS = 24;
 /** Of them, the most that agents may take: there is always room for people. */
 export const AGENT_SEATS = 6;
-/** No block is put down nearer than this to another player, metres; an agent's not nearer than this to a person, unless they show that they want company. */
+/** No block is put down nearer than this to another player, metres; an agent builds and digs not nearer than this to a person, unless they show that they want company. */
 const ROOM_M = 2.5, AGENT_ROOM_M = 8;
 /** The nights go round and not up: after so many it is the first again, past noon, when the last has long been paid. A world stands for months, and whoever
  *  steps in is to have a night they can keep. */
@@ -118,7 +118,7 @@ export function openWorld(kept: Kept | null, seed: number) {
         them.body?.shun(from, y === 'hide');
       },
       hands: {
-        dig: (from, k, v, was) => { const key = keyOf(from), h = here.get(from); if (h?.keeper && v === 0 && ![h.key, ''].includes(rules.whose(k)) && thrice(h, k)) return true; return !!key && rules.mayDig(key, k, v, was) && !(v !== null && v > 0 && besideAnother(from, k)); },
+        dig: (from, k, v, was) => { const key = keyOf(from), h = here.get(from); if (h?.keeper && v === 0 && ![h.key, ''].includes(rules.whose(k)) && thrice(h, k)) return true; return !!key && rules.mayDig(key, k, v, was) && !(v !== null && (v > 0 || h?.agent) && besideAnother(from, k)); },
         open: (from, k) => { const key = keyOf(from); return !!key && rules.mayOpen(key, k); },
         dug: (from, cells) => {
           const h = here.get(from);

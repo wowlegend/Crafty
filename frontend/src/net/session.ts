@@ -513,7 +513,7 @@ function welcomeAmong(name: string, elsewhere: boolean) {
   setTimeout(() => say('notice.tip.loop', 'info'), 4000);
   setTimeout(() => say('notice.tip.dodge', 'info'), 12_000);
 }
-/** Into the open world again by itself once it answers, not all at the same moment; once in five minutes, or a world that keeps putting them out would never let go. */
+/** To the door of the open worlds again by itself once they answer, not all at the same moment; once in five minutes, or a world that keeps putting them out would never let go. */
 async function comeBack() {
   const KEY = 'crafty.cameBack';
   try { if (Date.now() - Number(sessionStorage.getItem(KEY)) < 300_000) return; sessionStorage.setItem(KEY, String(Date.now())); } catch { return; }
