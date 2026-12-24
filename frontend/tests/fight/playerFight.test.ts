@@ -20,6 +20,7 @@ import { bossCombat } from '../../src/game/bossCombat.ts';
 import { dragonFoe } from '../../src/fight/dragonFoe.ts';
 import { stepSlides } from '../../src/game/mobSlide.ts';
 import { tickWorldClock, worldNow } from '../../src/game/worldClock.ts';
+import { Shake } from '../../src/fight/shake.ts';
 import { onThud } from '../../src/fight/thuds.ts';
 import { KITS, STYLES } from './kits.ts';
 
@@ -665,4 +666,9 @@ describe('on the move', () => {
     f.hand.mean(); f.hand.letGo(); run(0.05);
     expect(f.me.move?.clip).toBe('heavy');
   });
+});
+
+it('a blade that grazes a wall throws the view less than the same one in a monster', () => {
+  const most = (force: number) => { const s = new Shake(); s.land({ x: 1, y: 0, z: 0 }, force); let far = 0; for (let i = 0; i < 30; i++) far = Math.max(far, Math.abs(s.step(1 / 60).yaw)); return far; };
+  for (const force of [1, 2, 3]) expect(most(force * 0.55), `${force}`).toBeLessThan(most(force)); // fight/edge.ts
 });
