@@ -150,6 +150,22 @@ describe('the buildings at home stand in everyone\'s way', () => {
     expect([...trod].filter((c) => walls.has(c))).toEqual([]);
   });
 
+  it('a house that goes up over a monster sets it down outside, where it can walk and be struck', () => {
+    for (const b of HUB_BUILDINGS) for (const type of ['zombie', 'spider']) for (const footed of [true, false]) {
+      const { x, z } = standsAt(b), bare = home(), e = { type, position: { x: x - 0.3, y: TOP + 0.5, z: z + 0.2 } };
+      if (bare.floorAt(e.position.x, e.position.z, TOP) !== Infinity) continue; // the lodge's hall is open
+      if (footed) { bare.setWalls([], 0, 0); snapMob(e, bare.floorAt, bare.topAt, 0); }
+      const index = home();
+      snapMob(e, index.floorAt, index.topAt, 1);
+      expect(index.floorAt(e.position.x, e.position.z, TOP), `${type} in the ${b.kind}`).toBe(TOP);
+      expect(Math.hypot(e.position.x - x, e.position.z - z), 'no further than beside it').toBeLessThan(6);
+      const from = { ...e.position };
+      e.position.x += (e.position.x > x ? 1 : -1) * 0.3;
+      expect(snapMob(e, index.floorAt, index.topAt, 2), 'and goes on from there').toBe(false);
+      expect(e.position.x).not.toBe(from.x);
+    }
+  });
+
   it('a cellar dug under a house is open, and a drop in a house lies on its floor, not on the roof built over it', () => {
     const index = home(), { x, z } = standsAt(HUB_BUILDINGS.find((b) => b.kind === 'house'));
     const box = (lo, hi) => { index.addCell(Math.floor(x), lo, Math.floor(z)); for (let y = lo + 1; y < hi; y++) index.addCell(Math.floor(x), y, Math.floor(z)); };
