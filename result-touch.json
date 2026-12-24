@@ -1,0 +1,82 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 803,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.561,
+   "real": 2.0042000000000115,
+   "did": {
+    "steps": 17
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mash/title-touch.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Wood Axe",
+    "dug": 0
+   },
+   "game": 40.095,
+   "real": 16.717399999999966,
+   "did": {
+    "steps": 1215,
+    "swings": 21,
+    "casts": 8,
+    "dodges": 6,
+    "heavies": 1,
+    "roars": 2,
+    "jumps": 4,
+    "metres": 244
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mash/first-fight-touch.jpg"
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "home",
+    "acts": 371,
+    "buttons": 29,
+    "panels": "Inventory Powers",
+    "falls": 1
+   },
+   "game": 249.645,
+   "real": 63.708700000000015,
+   "did": {
+    "steps": 7565,
+    "falls": 1,
+    "metres": 1458
+   },
+   "said": [
+    "64s presses anything at home",
+    "180s fell: {\"at\":[-21.2,49.5,33.6],\"health\":\"0/210\",\"alive\":false,\"level\":3,\"coins\":59,\"day\":true,\"night\":0,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[\"emberhusk 1.7 m\",\"emberhusk 4.6 m\",\"emberhusk 5.2 m\"],\"panel\":[]}"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mash/anything-goes-touch.jpg"
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.627,
+   "real": 8.646,
+   "did": {},
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mash/save-and-reload-touch.jpg"
+  }
+ ],
+ "turned": []
+}
