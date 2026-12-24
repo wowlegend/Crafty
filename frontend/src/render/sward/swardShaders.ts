@@ -23,7 +23,7 @@ struct Frame {
   eye: vec4f,                 // w: points a metre covers a metre off
   planes: array<vec4f, 4>,
   how: vec4f,                 // least points across a blade, where the field ends, the wind's time, how strong it blows
-  size: vec4f,                // the picture's, and where the far field ends
+  size: vec4f,                // the picture's, where the far field ends, and how far the lens stands off from the player's own eyes, 0 to 1
   grid: vec4i,                // the least cell of the field, what frame it is, whether all of it is drawn
   wine: vec4f,                // what a red moon's night leaves of the leaves' colour
   bodies: array<vec4f, ${BODIES}>,
@@ -63,6 +63,8 @@ fn groundAt(xz: vec2f) -> f32 { let p = xz - .5; let c = vec2i(floor(p)); let f 
   let uv = xz / ${COVER_SIZE}.; let shape = textureSampleLevel(shapes, smooth_, uv, 0.); let tip = textureSampleLevel(tips, smooth_, uv, 0.); let root = textureSampleLevel(roots, smooth_, uv, 0.);
   // where the ground is dry or cold whole tufts are missing
   if (shape.w * 1.15 < mix(d.z * .9, d.z, root.w) + .02) { return; } var tall = shape.z * 1.38 * mix(.72, 1.22, e.x); tall = tall / pow(1. + pow(tall / .85, 3.), 1. / 3.); if (g.z == 1u) { tall = min(tall * .45, .1); } if (tall < .025) { return; }
+  // and round a lens that stands behind the player: a blade before it is a third of the picture
+  tall *= mix(1., smoothstep(.7, 2.2, length(vec3f(xz.x, groundAt(xz) + tall * .5, xz.y) - F.eye.xyz)), F.size.w); if (tall < .03) { return; }
   // the field sinks at its end into the plainer grass beyond
   tall *= 1. - smoothstep(select(.72, .6, far), 1., (away + e.y * 1.5) / end); if (far) { tall *= smoothstep(.68, .92, (away + e.y * 1.5) / F.how.y); if (tall < .02) { return; } }
   var kind = u32(e.z * 3.999); if (tall > .42) { kind = 8u + u32(e.z * 2.999); } else if (tall > .13) { kind = 4u + u32(e.z * 3.999); } if (tip.w > .55 && tall > .2 && e.w < .5) { kind = 11u + u32(e.z * 2.999); }
