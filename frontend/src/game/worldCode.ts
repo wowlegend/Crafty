@@ -1,8 +1,9 @@
 // worldCode.ts: worlds as one piece of text, to carry from one browser's storage to another's with no account and no server:
 // from Safari to the home screen icon, which iOS gives a storage of its own, from one address of the game to the other, from
-// a phone to a computer. Copied and pasted, or kept as a file; the worlds it was made from are never touched.
+// a phone to a computer. It fits behind the `#` of the game's own address, which no browser sends anywhere: whoever opens
+// that link has the worlds (game/worldArrival.ts). Or it is kept as a file. The worlds it was made from are never touched.
 //
-// `CRAFTY1.` and then the worlds as JSON, deflated, in base64. A build that writes another shape writes another number.
+// `CRAFTY1.` and then the worlds as JSON, deflated, in base64url. A build that writes another shape writes another number.
 import type { WorldEntry, WorldSave } from './worldSaves.ts';
 import { emptyPlaceholder, listWorlds, mintWorldId, readWorld, writeWorld, deleteWorld } from './worldSaves.ts';
 import { SETTINGS_KEY } from './settingsPersist.ts';
@@ -21,8 +22,11 @@ const through = (bytes: BlobPart, by: CompressionStream | DecompressionStream) =
 function toText(bytes: Uint8Array) {
   let out = '';
   for (let i = 0; i < bytes.length; i += 0x8000) out += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  return btoa(out);
+  return btoa(out).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
 }
+
+/** The game's address with `code` behind it: the worlds as a link. */
+export const linkOf = (code: string, address = `${location.origin}/`) => `${address}#${code}`;
 
 /** The worlds worth taking: what a plain visit would continue first, and none that nobody named or earned anything in. */
 export const worldsWorthTaking = () => listWorlds().filter((w) => { const save = readWorld(w.id); return !!save && !emptyPlaceholder(w, save); }).map((w) => w.id);
@@ -43,7 +47,7 @@ const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v =
 async function open(text: string): Promise<Parcel | null> {
   const at = text.indexOf(HEAD);
   if (at < 0) return null;
-  const code = /^[A-Za-z0-9+/=\s]+/.exec(text.slice(at + HEAD.length))?.[0].replace(/\s+/g, '') ?? '';
+  const code = /^[\w\s-]+/.exec(text.slice(at + HEAD.length))?.[0].replace(/\s+/g, '').replaceAll('-', '+').replaceAll('_', '/') ?? '';
   try {
     const bytes = Uint8Array.from(atob(code), (c) => c.charCodeAt(0));
     let size = 0;

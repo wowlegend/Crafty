@@ -22,6 +22,7 @@ import {
 } from './ui/panels/lazyPanels.ts';
 import { Standstill } from './ui/Standstill.tsx';
 import { PanelTabs } from './ui/PanelTabs.tsx';
+import { FullScreenButton } from './ui/FullScreenButton.tsx';
 import { openTab, panelWrites, applyPanelWrites, closeAllPanels } from './ui/panelGroups.ts';
 import { shouldShowTitleMenu, shouldShowResumeOverlay, isAnyPanelOpen, type PanelFlag } from './ui/panelState.ts';
 import type { Quest } from './QuestSystem.tsx';
@@ -375,6 +376,7 @@ export function MenuSystem({
           itself as the world is built and is usually given it. */}
       {resumeOverlayVisible && <Standstill late={!played} testId="resume-overlay" actionTestId="resume-button" title={t(played ? 'ui.paused' : 'ui.awake')}
         text={t(played ? 'ui.resume_hint' : 'ui.awake_hint')} action={t(played ? 'ui.resume' : 'ui.play')} onPress={enterPlay} />}
+      {resumeOverlayVisible && played && <FullScreenButton className="pause-fill" />}
     </>
   );
 }

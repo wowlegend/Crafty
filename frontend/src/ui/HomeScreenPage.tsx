@@ -1,18 +1,30 @@
 // The way to the whole screen on a phone whose browser gives none (input/fullScreen.ts needsIcon): the game's own icon on the
 // home screen. The title offers it once; the steps stay in the settings. iOS gives that icon a storage of its own, so
-// the page takes the player's worlds along first (game/worldCode.ts).
+// while this page is open the game's address carries the player's worlds (game/worldCode.ts), and an icon made of it opens
+// with them (game/worldArrival.ts).
 import { useEffect, useState, type ReactNode } from 'react';
 import { m } from 'framer-motion';
 import { useT } from '../i18n/i18n.ts';
-import { packWorlds, worldsWorthTaking } from '../game/worldCode.ts';
+import { linkOf, packWorlds, worldsWorthTaking } from '../game/worldCode.ts';
 import { MenuPage, Heading } from './menu/MenuPage.jsx';
 import { Button, Icon } from './primitives/index.ts';
 import { homeOffered, markHomeOffered } from './homeOffered.ts';
+
+/** The longest address an icon was seen to keep whole (scripts/visual/home-screen.mjs --probe). Worlds that need more are copied by hand. */
+const ICON_HOLDS = 1_000_000;
 
 const Step = ({ n, picture, name, what, children }: { n: number; picture: ReactNode; name: string; what: string; children?: ReactNode }) => (
   <li className="cut lit-row home-step"><span className="home-pic">{picture}</span><div><b><i>{n}</i>{name}</b><small>{what}</small></div>{children}</li>
 );
 const Mark = () => <img src="/icon-192.png" alt="" width={56} height={56} />;
+
+/** The page's address with the worlds behind it, for as long as this is on. The manifest names an address of its own for the icon, so it steps aside. */
+function carryInAddress(code: string) {
+  const was = location.href, manifest = document.querySelector('link[rel=manifest]');
+  manifest?.remove();
+  history.replaceState(history.state, '', `#${code}`);
+  return () => { history.replaceState(history.state, '', was); if (manifest) document.head.append(manifest); };
+}
 
 export function HomeScreenPage({ onClose, onBack }: { onClose: () => void; onBack?: () => void }) {
   const t = useT();
@@ -21,19 +33,21 @@ export function HomeScreenPage({ onClose, onBack }: { onClose: () => void; onBac
   const [taking] = useState(worldsWorthTaking);
   const [copied, setCopied] = useState(false);
   useEffect(() => { void packWorlds(taking).then(setCode); }, [taking]);
-  const copy = () => { if (code) void navigator.clipboard?.writeText(code).then(() => setCopied(true), () => {}); };
-  const first = taking.length ? 1 : 0;
+  const byHand = !!code && code.length > ICON_HOLDS;
+  useEffect(() => (code && !byHand ? carryInAddress(code) : undefined), [code, byHand]);
+  const copy = () => { if (code) void navigator.clipboard?.writeText(linkOf(code)).then(() => setCopied(true), () => {}); };
+  const first = byHand ? 1 : 0;
   return (
     <MenuPage testId="home-screen-panel" label={t('home.title')} onClose={onClose} onBack={onBack}>
       <Heading>{t('home.title')}</Heading>
       <p className="menu-key">{t('home.lead')}</p>
       <ol className="menu-scroll home-steps">
-        {taking.length > 0 && <Step n={1} picture={<Icon name="globe" size={38} />} name={t('home.take')} what={t('home.take.what')}>
-          <Button variant={copied ? 'secondary' : 'primary'} disabled={!code} onClick={copy} data-testid="home-copy">{copied && <Icon name="check" size={18} />}{t(copied ? 'home.copied' : 'home.copy')}</Button>
+        {byHand && <Step n={1} picture={<Icon name="globe" size={38} />} name={t('home.take')} what={t('home.take.what')}>
+          <Button variant={copied ? 'secondary' : 'primary'} onClick={copy} data-testid="home-copy">{copied && <Icon name="check" size={18} />}{t(copied ? 'home.copied' : 'home.copy')}</Button>
         </Step>}
         <Step n={first + 1} picture={<Icon name="share" size={38} />} name={t('home.share')} what={t('home.share.what')} />
         <Step n={first + 2} picture={<Icon name="to-home" size={38} />} name={t('home.add')} what={t('home.add.what')} />
-        <Step n={first + 3} picture={<Mark />} name={t('home.open')} what={t(taking.length ? 'home.open.bring' : 'home.open.what')} />
+        <Step n={first + 3} picture={<Mark />} name={t('home.open')} what={t(byHand ? 'home.open.bring' : taking.length ? 'home.open.with' : 'home.open.what')} />
       </ol>
     </MenuPage>
   );

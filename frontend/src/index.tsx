@@ -121,6 +121,10 @@ if (typeof window !== 'undefined' && parseLookbookParam(window.location?.search)
 } else if (typeof window !== 'undefined' && /[?&]speed\b/.test(window.location?.search ?? '')) {
   import('./speedTest/page.tsx').then(({ openSpeedTest }) => openSpeedTest(() => boot(null))).catch(() => location.replace('/')); // and never the game itself: its storage may be the test's by now
 } else {
-  boot(null);
-  loadNightWhenBuilt(useGameStore, registerServiceWorker);
+  const start = () => { boot(null); loadNightWhenBuilt(useGameStore, registerServiceWorker); };
+  // A link that carries worlds (game/worldArrival.ts) puts them here before the page looks for one to play.
+  const carries = () => location.hash.startsWith('#CRAFTY1.');
+  window.addEventListener('hashchange', () => { if (carries()) location.reload(); }); // pasted over the address of a game that is open
+  if (carries()) import('./game/worldArrival.ts').then(({ arriveWithWorlds }) => arriveWithWorlds()).catch(() => {}).then(start);
+  else start();
 }
