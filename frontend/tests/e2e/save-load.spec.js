@@ -186,7 +186,6 @@ test('a returning player continues from the title with what they had, and stands
   expect(await page.evaluate(kept), 'the reload brought back another player than the one saved').toEqual({ ...had, coins: MARK });
 
   // 5. Continue, as a player does once it shows, whether or not the world behind the title has finished building.
-  await page.traced?.start();
   await cont.click();
   expect(await page.evaluate(() => window.useGameStore.getState().gameStarted), 'Continue did not start play').toBe(true);
   console.log(`save-load: after the click ${JSON.stringify(await page.evaluate(gates))}`);
@@ -199,7 +198,6 @@ test('a returning player continues from the title with what they had, and stands
     return !!t && s.resumeSpawn === null && Math.hypot(t.x - at.x, t.z - at.z) < 1.5;
   }, saved.at, { timeout: 180000 }).then(() => true, () => false);
   expect(arrived, `the boot never stood the player at the save: ${JSON.stringify(await page.evaluate(gates))}`).toBe(true);
-  await page.traced?.stop();
   const t0 = await page.evaluate(() => performance.now());
   await page.waitForFunction(({ t0, n }) => window.__bodySamples.filter((row) => row[0] >= t0).length >= n,
     { t0, n: FRAMES_AFTER_ARRIVAL }, { timeout: 180000 }).catch(() => {}); // a short count fails below, as SETUP
