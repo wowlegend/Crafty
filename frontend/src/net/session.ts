@@ -527,12 +527,12 @@ export function report(id: PlayerId) { play?.about(id, 'report'); hide(id); }
 /** Back to the village and its fire, from wherever this player is stuck. */
 export const toHearth = () => useGameStore.setState({ resumeSpawn: { x: 0.5, y: HEARTH_Y + 2, z: 6.5 } });
 
-/** Stop knocking. */
+/** Stop knocking. The page may go on with this player's own world, and nothing of the door is to be seen there. */
 export function giveUp() {
   attempt += 1;
   leaveTheDoor();
   turnBack();
-  set({ status: 'idle', problem: null });
+  set({ status: 'idle', problem: null, code: null, open: false });
 }
 
 /** The friend's world is built and they have pressed Start: the others see them from now. */
