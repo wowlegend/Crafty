@@ -6,7 +6,7 @@ import { createHearFight, loadGrains } from './fightAudio.ts';
 import { createFightMixer } from './fightMixer.ts';
 import { contactSound, HOLD_MS } from './fightSound.ts';
 
-const BANK = readFileSync(new URL('../../public/sfx/fight.bin', import.meta.url));
+const BANK = readFileSync(new URL('./fight.bin', import.meta.url));
 
 /** A context that keeps what was started and what each gain was told, on a clock the test turns. */
 function bench() {

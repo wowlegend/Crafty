@@ -92,7 +92,7 @@ export const SoundProvider = ({ children, openAfterMs = 0 }: { children?: ReactN
   // so the bus is rebuilt if the AudioContext is ever swapped, rather than wiring voices into a dead bus.
   const masterBusRef = useRef<Bus | null>(null);
   const recordedFor = useRef<AudioContext | null>(null); // the context the recorded bank was asked for on
-  const askVoicesAgain = useRef(0);
+  const askVoicesAgain = useRef(0), askFightAgain = useRef(0);
   const fightFor = useRef<AudioContext | null>(null); // the context the fight's own sounds were opened on
 
   // M3 #3: the SFX master volume slider + the master mute -> the WebAudio master-bus input gain (effect below).
@@ -174,7 +174,7 @@ export const SoundProvider = ({ children, openAfterMs = 0 }: { children?: ReactN
     if (submerged !== was.submerged && bus?.air) glide(bus.air.frequency, submerged ? UNDER_WATER_HZ : AIR_HZ, bus.ctx.currentTime, submerged ? 0.12 : 0.25);
   }), []);
 
-  useEffect(() => () => { stopWind(); clearTimeout(askVoicesAgain.current); recordedFor.current = fightFor.current = null; }, []);
+  useEffect(() => () => { stopWind(); clearTimeout(askVoicesAgain.current); clearTimeout(askFightAgain.current); recordedFor.current = fightFor.current = null; }, []);
 
   useEffect(() => {
     if (openAfterMs === 0) return startAudio();
@@ -311,7 +311,8 @@ export const SoundProvider = ({ children, openAfterMs = 0 }: { children?: ReactN
       });
   };
 
-  const openFight = () => {
+  // Asked for until it comes, as the other bank is: until then a fight sounds as it did before.
+  const openFight = (wait = 5000) => {
     const ctx = audioContext.current;
     if (!ctx || fightFor.current === ctx || !wantsRecorded()) return;
     getMasterBus();
@@ -323,7 +324,12 @@ export const SoundProvider = ({ children, openAfterMs = 0 }: { children?: ReactN
         ear: () => useGameStore.getState().gameCamera?.position.toArray() ?? null,
         health: () => useGameStore.getState().maxHealth,
       }))
-      .catch(() => { fightFor.current = null; /* a fight sounds as it did before */ });
+      .catch(() => {
+        if (fightFor.current !== ctx) return;
+        fightFor.current = null;
+        clearTimeout(askFightAgain.current);
+        askFightAgain.current = window.setTimeout(() => openFight(Math.min(60000, wait * 2)), wait);
+      });
   };
 
   const playBackgroundMusic = () => {
