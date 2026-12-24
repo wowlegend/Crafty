@@ -1,0 +1,15 @@
+mac [8s] macOS 26.7.3, Safari 27.2
+mac [13s] the old address, build 734ade397d6b50db683bce8ef08c8f8000e648df 2026-12-24T19:07:20.597Z, with 8 worlds
+mac [19s] played there, and saved
+mac [23s] at the new address after 3.3 s, build 1df60653b33c1502cb6db175d14ed73748f70fed 2026-12-24T19:07:44.883Z: "Crafty lives here now. Your worlds came along.", address https://crafty.neondrop.gg/
+mac [230s] WRONG no world to go on in after 200 s ; at https://crafty.neondrop.gg/ | The graphics did not start
+iphone [7s] starting iPhone 17 Pro Max, iOS 26.5
+iphone [194s] iPhone 17 Pro Max simulator, iOS 26.5
+iphone [213s] the old address, build 734ade397d6b50db683bce8ef08c8f8000e648df 2026-12-24T19:07:20.597Z, with 8 worlds
+iphone [225s] at the new address after 10.2 s, build 1df60653b33c1502cb6db175d14ed73748f70fed 2026-12-24T19:07:44.883Z: "Crafty lives here now. Your worlds came along.", address https://crafty.neondrop.gg/
+iphone [341s] WRONG The operation was aborted due to timeout
+mac [15s] macOS 26.7.3, Safari 27.2
+mac [23s] the old address, build 734ade397d6b50db683bce8ef08c8f8000e648df 2026-12-24T19:07:20.597Z, with 8 worlds
+mac [27s] played there, and saved
+mac [31s] at the new address after 2.9 s, build 1df60653b33c1502cb6db175d14ed73748f70fed 2026-12-24T19:07:44.883Z: "Crafty lives here now. Your worlds came along.", address https://crafty.neondrop.gg/
+mac [237s] WRONG no world to go on in after 200 s ; at https://crafty.neondrop.gg/ | The graphics did not start
