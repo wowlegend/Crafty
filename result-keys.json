@@ -1,0 +1,543 @@
+{
+ "area": "saves",
+ "hands": "keys",
+ "results": [
+  {
+   "id": "saves-tower-deck",
+   "does": "a page closed on the watchtower's deck opens with the hero up there, not on the ground under it",
+   "proves": [
+    "saves-odd-roof"
+   ],
+   "limit": 180,
+   "reload": true,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [],
+   "game": 7.853999999999999,
+   "real": 22.58249999999997
+  },
+  {
+   "id": "saves-bell-hall",
+   "does": "a page closed in the Sunken Bell's hall, twelve metres on from the last thing that was saved, opens right there, with the water where it was",
+   "proves": [
+    "saves-odd-bell",
+    "saves-odd-position-lag"
+   ],
+   "limit": 210,
+   "reload": true,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [],
+   "game": 17.061,
+   "real": 56.51859999999998
+  },
+  {
+   "id": "saves-tower-turned",
+   "does": "a page closed in the Upside-Down Tower once it stands the other way up opens in the same room of the same tower",
+   "proves": [
+    "saves-odd-tower"
+   ],
+   "limit": 210,
+   "reload": true,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [],
+   "game": 8.118,
+   "real": 31.35320000000001
+  },
+  {
+   "id": "saves-rift-island",
+   "does": "a page closed on the Ember Rift's island opens up there, and the hero can walk about on it",
+   "proves": [
+    "saves-odd-rift"
+   ],
+   "limit": 210,
+   "reload": true,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [],
+   "game": 7.92,
+   "real": 26.150199999999955
+  },
+  {
+   "id": "saves-warden-again",
+   "does": "a page closed in the middle of the Warden's fight opens on one Warden, whole, and a hero who can move",
+   "proves": [
+    "saves-odd-keeper-fight"
+   ],
+   "limit": 240,
+   "reload": true,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [],
+   "game": 7.095,
+   "real": 36.40069999999996
+  },
+  {
+   "id": "saves-film-cut",
+   "does": "a page closed in the middle of a mission's film opens on the game: no film, no bars, and the hero can walk",
+   "proves": [
+    "saves-not-film"
+   ],
+   "limit": 240,
+   "reload": true,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [],
+   "game": 7.3919999999999995,
+   "real": 31.89760000000009
+  },
+  {
+   "id": "saves-dead-in-hall",
+   "does": "who falls in a mission's hall and closes the page on the death screen wakes at its door, where Rise stands them, alive and whole",
+   "proves": [
+    "saves-odd-dead-in-mission"
+   ],
+   "limit": 210,
+   "reload": true,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "14s fell: {\"at\":[-170.5,41,-65.5],\"health\":\"0/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":\"bell\",\"goal\":\"mission.bell.go.bars\",\"local\":[0.5,10.1,-13.5],\"record\":{\"tide\":1,\"heard\":true,\"seen\":true,\"low\":false,\"power\":false,\"tolled\":false,\"warden\":false,\"done\":false},\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 6.006,
+   "real": 20.2085
+  },
+  {
+   "id": "saves-dead-by-lantern",
+   "does": "who falls beside a lantern far from home and closes the page on the death screen wakes by the lantern, not at home",
+   "proves": [
+    "saves-mix-lantern-dead"
+   ],
+   "limit": 180,
+   "reload": true,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "10s fell: {\"at\":[131.5,47.7,83.5],\"health\":\"0/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 6.006,
+   "real": 9.555599999999977
+  },
+  {
+   "id": "saves-falling",
+   "does": "a page closed in a fall from forty metres opens with the hero over the same place, and they come down alive",
+   "proves": [
+    "saves-odd-midair"
+   ],
+   "limit": 180,
+   "reload": true,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [],
+   "game": 5.379,
+   "real": 8.6405
+  },
+  {
+   "id": "saves-swimming",
+   "does": "a page closed out in the sea opens with the hero swimming in the same place, and nobody drowns",
+   "proves": [
+    "saves-odd-diving"
+   ],
+   "limit": 180,
+   "reload": true,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [],
+   "game": 12.936,
+   "real": 14.098599999999976
+  },
+  {
+   "id": "saves-bull-wades",
+   "does": "a page closed as a beast that stands in the shallows opens on a person who stands or swims there, and lives",
+   "proves": [
+    "saves-mix-form-water"
+   ],
+   "limit": 180,
+   "reload": true,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [],
+   "game": 13.100999999999999,
+   "real": 14.48590000000014
+  },
+  {
+   "id": "saves-three-kilometres",
+   "does": "a world left three kilometres from home opens there, on its ground",
+   "proves": [
+    "saves-odd-far-away"
+   ],
+   "limit": 210,
+   "reload": true,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [],
+   "game": 5.907,
+   "real": 7.73370000000007
+  },
+  {
+   "id": "saves-loot-left-lying",
+   "does": "what a monster dropped far off is the player's though the page closes before they pick it up",
+   "proves": [
+    "saves-not-ground-loot"
+   ],
+   "limit": 210,
+   "reload": true,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [],
+   "game": 6.501,
+   "real": 9.610699999999953
+  },
+  {
+   "id": "saves-flask-and-health",
+   "does": "the last potion drunk and the page closed at once: the health is kept and the flask is gone",
+   "proves": [
+    "saves-mix-tower-flask"
+   ],
+   "limit": 180,
+   "reload": true,
+   "page": false,
+   "known": null,
+   "word": "BAD",
+   "bad": [
+    "potions left: 1, not 0"
+   ],
+   "notes": [],
+   "out": {
+    "health": 266
+   },
+   "game": 3.795,
+   "real": 5.3236999999999535,
+   "first": [
+    "potions left: 1, not 0"
+   ]
+  },
+  {
+   "id": "saves-flame-at-half",
+   "does": "the Hearth a siege has brought to half its flame is no better for closing the page, and the siege goes on",
+   "proves": [
+    "saves-not-hearth-flame"
+   ],
+   "limit": 210,
+   "reload": true,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [],
+   "game": 5.808,
+   "real": 7.97679999999993
+  },
+  {
+   "id": "saves-seven-once-a-day",
+   "does": "the seven stands take the blow that would kill once a day, and closing the page is no new day",
+   "proves": [
+    "saves-not-stand-rescue"
+   ],
+   "limit": 210,
+   "reload": true,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "8s fell: {\"at\":[131.5,47.7,83.5],\"health\":\"0/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":2,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 6.5009999999999994,
+   "real": 8.957099999999976
+  },
+  {
+   "id": "saves-blood-moon",
+   "does": "a page closed under a blood moon opens under the same one, with what was won in it still counted",
+   "proves": [
+    "saves-mix-blood-reload"
+   ],
+   "limit": 210,
+   "reload": true,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [],
+   "game": 5.313,
+   "real": 8.055299999999932
+  },
+  {
+   "id": "saves-felled-stays-down",
+   "does": "where a tree was felled and something built, there is no tree after the page was closed and opened",
+   "proves": [
+    "saves-mix-tree-house"
+   ],
+   "limit": 210,
+   "reload": true,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [],
+   "game": 8.349,
+   "real": 11.234900000000025
+  },
+  {
+   "id": "saves-first-chest-once",
+   "does": "the first chest by the road is heard as it opens, pays, and is not there again after the page was closed",
+   "proves": [
+    "sound-chest-open"
+   ],
+   "limit": 210,
+   "reload": true,
+   "page": true,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [],
+   "game": 16.83,
+   "real": 17.303800000000045
+  },
+  {
+   "id": "saves-worn-behind-a-page",
+   "does": "a helmet put on in the bag is saved while the bag is still open and the world stands",
+   "proves": [
+    "saves-auto-paused"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "10s fell: {\"at\":[5.4,50.3,18.4],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"skitterling 4.9 m\"],\"panel\":[]}"
+   ],
+   "game": 8.547,
+   "real": 4.548099999999977
+  },
+  {
+   "id": "saves-never-six-seconds-old",
+   "does": "a page that dies without a word loses six seconds at the most: the save has where the hero was a moment ago",
+   "proves": [
+    "saves-auto-crash"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "18s fell: {\"at\":[131.5,47.7,83.5],\"health\":\"410/420\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "out": {
+    "worst": 5.5
+   },
+   "game": 20.592,
+   "real": 8.27570000000007
+  },
+  {
+   "id": "saves-big-world-no-hitch",
+   "does": "saving a world with fifty thousand cells built holds the picture for less than an eighth of a second",
+   "proves": [
+    "saves-save-hitch"
+   ],
+   "limit": 210,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "39s fell: {\"at\":[87.9,46.1,65.1],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "out": {
+    "ms": 9
+   },
+   "game": 2.871,
+   "real": 2.92759999999986
+  },
+  {
+   "id": "saves-too-big-for-a-link",
+   "does": "a world too big for a link is offered as a file, and no half of one is copied",
+   "proves": [
+    "saves-take-too-long"
+   ],
+   "limit": 240,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "42s fell: {\"at\":[131.5,47.7,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 2.013,
+   "real": 2.3456999999999533
+  },
+  {
+   "id": "saves-no-room-is-said",
+   "does": "with no room left to save, a crate bought behind a page is followed by the warning once the game is in sight again; and after the page was closed neither the coins nor the weapon changed alone",
+   "proves": [
+    "screens-note-save-failed-hidden",
+    "screens-note-behind-page",
+    "saves-mix-forge-full",
+    "saves-blocked-says"
+   ],
+   "limit": 210,
+   "reload": true,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [],
+   "game": 22.902,
+   "real": 14.536899999999907
+  },
+  {
+   "id": "saves-another-tab-went-on",
+   "does": "a second tab played this world on: this one says so, writes nothing over it, and its button opens the newer save",
+   "proves": [
+    "saves-two-tabs-pad"
+   ],
+   "limit": 210,
+   "reload": "leaves",
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [],
+   "game": 2.607,
+   "real": 4.179399999999907
+  },
+  {
+   "id": "saves-settings-of-two-tabs",
+   "does": "a game muted in a second tab stays muted though the look speed is changed in this older one",
+   "proves": [
+    "screens-set-many-tabs"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "6s fell: {\"at\":[131.3,48.7,77.4],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":777,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 2.508,
+   "real": 4.102099999999861
+  },
+  {
+   "id": "saves-settings-kept",
+   "does": "muted, in Chinese, with calm motion and through the hero's own eyes: all of it is so when the page is opened again",
+   "proves": [
+    "saves-settings-view",
+    "screens-sound-mute-kept"
+   ],
+   "limit": 210,
+   "reload": true,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [],
+   "game": 10.989,
+   "real": 11.615100000000092
+  },
+  {
+   "id": "saves-new-world-is-new",
+   "does": "a new world, made under Worlds with whatever is in the hands: nothing of the old one is in it, the old one is kept as it was left, and the settings stay",
+   "proves": [
+    "saves-wm-name-pad",
+    "saves-new-nothing-old",
+    "saves-settings-not-in-world"
+   ],
+   "limit": 240,
+   "reload": "leaves",
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [],
+   "game": 2.013,
+   "real": 3.616
+  },
+  {
+   "id": "saves-go-to-another",
+   "does": "of sixteen worlds the one in play comes first, the last can be reached and opened, and the one that was left is saved as it was",
+   "proves": [
+    "saves-wm-list",
+    "screens-worlds-many",
+    "saves-wm-twenty"
+   ],
+   "limit": 270,
+   "reload": "leaves",
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [],
+   "game": 2.013,
+   "real": 3.627399999999907
+  },
+  {
+   "id": "saves-last-one-deleted",
+   "does": "the only world deleted leads to a title that offers a first adventure, which begins, and nothing of the old one is written back",
+   "proves": [
+    "saves-wm-delete-last"
+   ],
+   "limit": 240,
+   "reload": "leaves title",
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [],
+   "game": 0.066,
+   "real": 0.4529000000001397
+  },
+  {
+   "id": "saves-win-again-no-room",
+   "does": "the game won and no room left: Live it again says that nothing could be saved, nothing is thrown away, and the player goes on where they are",
+   "proves": [
+    "saves-mix-ending-new"
+   ],
+   "limit": 210,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "3s fell: {\"at\":[0,53,0],\"health\":\"170/170\",\"alive\":false,\"level\":1,\"coins\":0,\"day\":true,\"night\":0,\"story\":{\"index\":0},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 15.576,
+   "real": 11.854399999999908
+  }
+ ]
+}
