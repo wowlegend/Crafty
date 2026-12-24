@@ -102,6 +102,7 @@ export function fromSave(save: ReturnType<typeof migrateSaveData>, owed: ReturnT
     firstChestOpened: game?.firstChestOpened !== false, // a world from before the field has had its first long ago
     litShrines: shrines.lit,
     bloodTally: liveTally(prog?.bloodTally),
+    sevenHeld: Number.isInteger(prog?.sevenHeld) ? prog!.sevenHeld as number : null,
     cratesOut: 0,
 
     squad: liveSquad(prog?.squad),

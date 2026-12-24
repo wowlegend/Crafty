@@ -362,7 +362,7 @@ export function splitTombstone(saveData: Stored, paidQuestIds: string[] = []): T
  */
 export const PERSISTED_KEYS = Object.freeze([
   '_tombstone', 'worldBlocks', 'chests', 'inventory', 'questState',
-  'level', 'currentXP', 'totalXP', 'equipment', 'relicTiers', 'crates', 'weaponTemper', 'cratesOut', 'bloodTally', 'binds', 'runeBook', 'coins',
+  'level', 'currentXP', 'totalXP', 'equipment', 'relicTiers', 'crates', 'weaponTemper', 'cratesOut', 'bloodTally', 'sevenHeld', 'binds', 'runeBook', 'coins',
   'nightCount', 'lastRewardedNight', 'ember', 'emberBuildDay', 'squad', 'fieldGuide', 'pup',
   'worldSeed', 'ringAt', 'cavesShut', 'selectedBlock', 'activeSpell', 'isDay', 'gameTime', 'gameWon', 'hearthLit', 'hearthFlame', 'siege', 'reachedShrines', 'rewardedShrines', 'firstChestOpened', 'litShrines',
   'questSpine', 'missions', 'travelGear', 'fishBook', 'ship',
@@ -449,6 +449,8 @@ export function buildSaveData(state: Persisted, { position }: { position?: Point
       crates: state.crates,
       weaponTemper: state.weaponTemper,
       bloodTally: state.bloodTally,
+      // The day of the seven's last rescue, once a day for each player (missions/secrets/stands.ts).
+      sevenHeld: state.sevenHeld,
       // The binding and its places, as the version before keeps them: talents, with none left to spend.
       talentPoints: 0,
       unlockedTalents: asTalents(state.binds ?? 0),
