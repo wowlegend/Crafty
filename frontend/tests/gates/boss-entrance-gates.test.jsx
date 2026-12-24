@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, cleanup, act } from '@testing-library/react';
-import { useBossSystem, bossCall } from '../../src/world/bossSystem';
+import { useBossSystem, bossCall } from '../../src/dragon/encounter.ts';
 import { useGameStore } from '../../src/store/useGameStore';
 import { blightHeartSite } from '../../src/world/blightHeart';
-import { ENTRANCE } from '../../src/game/bossEntrance';
+import { ENTRANCE } from '../../src/dragon/entrance.ts';
 import { tIn } from '../../src/i18n/i18n.js';
 import { notificationText, toNotification } from '../../src/ui/notifications.js';
 import { STRINGS } from '../../src/i18n/strings.js';

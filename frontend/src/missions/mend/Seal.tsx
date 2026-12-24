@@ -2,7 +2,7 @@
 // round steps, the pieces, the gold in the cracks, its light, and coral leaves and motes adrift round it.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { useFrame, useThree } from '@react-three/fiber';
+import { useFrame } from '@react-three/fiber';
 import { CuboidCollider, CylinderCollider, RigidBody } from '@react-three/rapier';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { realDelta, worldNow } from '../../game/worldClock.ts';
@@ -17,7 +17,7 @@ import { MEND, STONE, TREE, type Mend, type Place } from './mend.ts';
 
 const TOP = STONE.ends.length * STONE.rise, SUNK = 0.14, MID = TOP + STONE.r - SUNK;
 const DRAWN_M = 240, CLOSE_M = 60;
-export const COLOURS = { stone: '#C2B49D', step: '#AFA28C', moss: '#5F7A2C', gold: '#FFC46A', glow: '#FFC27A', glowNew: '#FFBE30', coral: '#FF7E6E', sign: '#6E6456' };
+export const COLOURS = { stone: '#C2B49D', step: '#AFA28C', moss: '#5F7A2C', gold: '#FFC46A', glow: '#FFBE30', coral: '#FF7E6E', sign: '#6E6456' };
 
 export const ease = (k: number) => { const t = Math.min(1, Math.max(0, k)); return t * t * (3 - 2 * t); };
 
@@ -112,7 +112,7 @@ export function Seal({ place, age }: { place: Place; age: () => number }) {
   const { stone, broken } = close(), steps = slabbed();
   const looks = useMemo(() => ({
     stone: stoneLook(), step: mendedSteps(),
-    gold: goldLook().clone() as THREE.MeshStandardMaterial,
+    gold: goldLook().clone(),
     leaf: new THREE.MeshStandardMaterial({ color: COLOURS.coral, emissive: COLOURS.coral, emissiveIntensity: 0.25, side: THREE.DoubleSide, roughness: 0.6 }),
     mote: new THREE.MeshBasicMaterial({ color: '#FFD890', transparent: true, opacity: 0.9, depthWrite: false, toneMapped: false }),
   }), []);
@@ -124,9 +124,6 @@ export function Seal({ place, age }: { place: Place; age: () => number }) {
   const lights = useRef<({ intensity: number } | null)[]>([]), stood = useRef(''), clinked = useRef(0);
   const LEAVES = 22, MOTES = 18;
 
-  const newer = useThree((s) => (s.gl as { isWebGPURenderer?: boolean }).isWebGPURenderer === true);
-  // The two renderers' tone curves part on a bright yellow: each has the colour that comes out as the same gold.
-  useMemo(() => { if (newer) looks.gold.emissive.set(COLOURS.glowNew); }, [newer, looks]);
   useFrame(() => {
     const t = age(), now = worldNow() / 1000, phase = t < 0 ? 'broken' : t > MEND.over ? 'whole' : '';
     // The pieces only move while they are being put together.
@@ -155,7 +152,7 @@ export function Seal({ place, age }: { place: Place; age: () => number }) {
     if (gold.current) {
       gold.current.visible = run > 0;
       seams.setDrawRange(0, Math.floor(((seams.getIndex()?.count ?? 0) / 3) * run) * 3);
-      looks.gold.emissiveIntensity = (night ? 1.7 : 1) * (newer ? 1.5 : 1) * (0.8 + 0.1 * Math.sin(now * 1.25)) * (1 + 1.6 * flash + (run > 0 && run < 1 ? 0.8 : 0));
+      looks.gold.emissiveIntensity = (night ? 1.7 : 1) * 1.5 * (0.8 + 0.1 * Math.sin(now * 1.25)) * (1 + 1.6 * flash + (run > 0 && run < 1 ? 0.8 : 0));
     }
     lights.current.forEach((l, i) => { if (l) l.intensity = run * (night ? 1 : 0.35) * (i ? 2.2 : 3.4) * (1 + flash) * (1 + 0.12 * Math.sin(now * 1.25)); });
     const alive = t < 0 ? 0 : Math.min(1, Math.max(0, (t - MEND.leaf) / 900)), burst = t >= MEND.leaf && t < MEND.over ? (t - MEND.leaf) / 1000 : Infinity;

@@ -11,7 +11,6 @@ import { deeds } from '../game/playerDeeds.ts';
 import { divesNow, isDiving, isSwimming, openWaterVelocity, swimVelocity } from '../game/swim.ts';
 import { isWorldFrozen, worldDelta } from '../game/worldClock.ts';
 import { setIntent } from '../input/inputState.ts';
-import { WEBGPU } from '../render/rendererBackend.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { foldTravel } from '../travel/travel.ts';
 import { SEA_LEVEL } from '../world/oceanProfile.ts';
@@ -77,7 +76,6 @@ export function stepWater(p: Self, f: Frame) {
   const play = useGameStore.getState().playSpatialSound;
   if (now - wet.at > 1) { // a wave that sets the feet down for a moment is no second splash
     play?.('splash', [at.x, face!, at.z], 1, 14);
-    if (!WEBGPU) GameMethods.scatter?.splash(at.x, face!, at.z, Math.min(2, 0.5 - p.fell * 0.12)); // there the water throws it up itself (render/WaterSurface.tsx)
     wet.stroke = now;
     if (f.dives && f.live) sayHowToSwim();
   } else if (!f.diving && now - wet.stroke > STROKE_S && Math.hypot(p.planar.x, p.planar.z) > 2) {

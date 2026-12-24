@@ -202,5 +202,10 @@ export function inBody(f: Stand, dir: Vec3): Vec3 {
   const c = Math.cos(f.yaw), n = Math.sin(f.yaw);
   return { x: dir.x * c - dir.z * n, y: dir.y, z: dir.x * n + dir.z * c };
 }
+/** The way `dir` goes as a view that looks along `yaw` has it: x right, y up, z ahead. */
+export function inView(yaw: number, dir: Vec3): Vec3 {
+  const b = inBody({ x: 0, y: 0, z: 0, yaw }, dir);
+  return { x: -b.x, y: b.y, z: b.z };
+}
 /** The world point `p` in `f`'s own space. */
 export const toBody = (f: Stand, p: Vec3): Vec3 => inBody(f, { x: p.x - f.x, y: p.y - f.y, z: p.z - f.z });

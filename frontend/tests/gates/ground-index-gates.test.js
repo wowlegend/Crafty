@@ -54,7 +54,7 @@ function twoGrounds(ground) {
   posted.length = 0;
   const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
   const index = createGroundIndex();
-  const bodies = new Map(), meshes = new Map();
+  const bodies = new Map(), meshes = new Map(), trees = new WeakSet();
   const drop = (cx, cz) => {
     const key = `${cx}_${cz}`;
     if (bodies.has(key)) world.removeRigidBody(bodies.get(key));
@@ -68,7 +68,7 @@ function twoGrounds(ground) {
       drop(p.cx, p.cz);
       const body = world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(p.cx * CHUNK_SIZE, 0, p.cz * CHUNK_SIZE));
       const parts = [p, p.treeShape].filter((m) => m?.indices.length);
-      for (const m of parts) world.createCollider(RAPIER.ColliderDesc.trimesh(m.positions, m.indices), body);
+      for (const m of parts) { const c = world.createCollider(RAPIER.ColliderDesc.trimesh(m.positions, m.indices), body); if (m !== p) trees.add(c); }
       bodies.set(`${p.cx}_${p.cz}`, body);
       meshes.set(`${p.cx}_${p.cz}`, { cx: p.cx, cz: p.cz, parts });
       index.setChunk(p.cx, p.cz, p);
@@ -77,7 +77,7 @@ function twoGrounds(ground) {
     return landed.length;
   };
   return {
-    index, world, meshes, land,
+    index, world, meshes, land, whose: (c) => (trees.has(c) ? 2 : 1),
     generate(cx0, cx1, cz0, cz1) {
       for (let cx = cx0; cx <= cx1; cx++) for (let cz = cz0; cz <= cz1; cz++) send('generate', { cx, cz });
       return land();
@@ -101,7 +101,7 @@ function everyCrossing(meshes, px, pz) {
   for (const { cx, cz, parts } of meshes.values()) {
     const x = px - cx * CHUNK_SIZE, z = pz - cz * CHUNK_SIZE;
     if (x < -1 || z < -1 || x > CHUNK_SIZE + 1 || z > CHUNK_SIZE + 1) continue;
-    for (const { positions: p, indices: ix } of parts) {
+    for (const { positions: p, indices: ix, treeShape } of parts) {
       for (let t = 0; t < ix.length; t += 3) {
         const [a, b, c] = [ix[t] * 3, ix[t + 1] * 3, ix[t + 2] * 3];
         const up = (p[b + 2] - p[a + 2]) * (p[c] - p[a]) - (p[b] - p[a]) * (p[c + 2] - p[a + 2]);
@@ -110,13 +110,13 @@ function everyCrossing(meshes, px, pz) {
         const l2 = ((p[a + 2] - p[c + 2]) * (x - p[c]) - (p[a] - p[c]) * (z - p[c + 2])) / -up;
         const w = [-l1, -l2, 1 + l1 + l2];
         if (w.some((v) => v < -1e-5)) continue;
-        out.push({ y: w[0] * p[a + 1] + w[1] * p[b + 1] + w[2] * p[c + 1], enters: up > 0 });
+        out.push({ y: w[0] * p[a + 1] + w[1] * p[b + 1] + w[2] * p[c + 1], enters: up > 0, of: treeShape === undefined ? 2 : 1 });
       }
     }
   }
   return out.sort((m, n) => n.y - m.y);
 }
-const floorOfEvery = (all, feet) => floorInColumn(columnFaces(all.map((c) => c.y), all.map((c) => c.enters), all.length, []), feet);
+const floorOfEvery = (all, feet) => floorInColumn(columnFaces(all.map((c) => c.y), all.map((c) => c.enters), all.length, [], all.map((c) => c.of)), feet);
 /** Whether two crossings that face apart lie within a ray's step past a face. */
 const backToBack = (all) => all.some((c, i) => all.slice(i + 1).some((d) => c.y - d.y < 0.0101 && c.enters !== d.enters));
 
@@ -126,13 +126,16 @@ const same = (a, b) => a === b || (a !== null && b !== null && Math.abs(a - b) <
  * Asks both grounds of `n` columns in x0..x1, z0..z1, half at column centres as the AI grids ask, half at random points,
  * from feet near the top and down through the rock. Returns the counts and the answers that no back-to-back pair explains.
  */
-function compare({ index, world, meshes }, [x0, x1, z0, z1], n, rnd) {
-  const top = raycastTop(RAPIER, world), floor = raycastFloor(RAPIER, world);
-  const seen = { asked: 0, floors: 0, walls: 0, buried: 0, none: 0, paired: 0 };
+function compare({ index, world, meshes, whose }, [x0, x1, z0, z1], n, rnd) {
+  const top = raycastTop(RAPIER, world), floor = raycastFloor(RAPIER, world, whose);
+  const seen = { asked: 0, floors: 0, walls: 0, buried: 0, none: 0, early: 0, paired: 0 };
+  // Two chunks share the half cell on each side of their border: until both have come the index says nothing of it, and the ray half a truth.
+  const come = (x, z) => [-0.4999, 0.4999].every((i) => [-0.4999, 0.4999].every((j) => meshes.has(`${chunkOf(x + 0.1 + i)}_${chunkOf(z + 0.1 + j)}`)));
   const wrong = [];
   for (let i = 0; i < n; i++) {
     let x = x0 + rnd() * (x1 - x0), z = z0 + rnd() * (z1 - z0);
     if (i % 2) { x = Math.floor(x) + 0.4; z = Math.floor(z) + 0.4; }
+    if (!come(x, z)) { seen.early++; if (index.topAt(x, z) !== null || index.floorAt(x, z, 30) !== null) wrong.push(`(${x}, ${z}) answers before its land has come`); continue; }
     const t = top(x, z);
     if (!same(t, index.topAt(x, z))) wrong.push(`top (${x}, ${z}): ray ${t}, index ${index.topAt(x, z)}`);
     const feet = i % 3 && t !== null ? t + rnd() * 6 - 5 : rnd() * 60;
@@ -171,11 +174,49 @@ describe('over the worker\'s own ground', () => {
       expect(r.floors, 'SETUP: floors asked for').toBeGreaterThan(5000);
       expect(r.walls, 'SETUP: columns with no floor in reach').toBeGreaterThan(500);
       expect(r.buried, 'SETUP: floors of caves, and under canopies').toBeGreaterThan(200);
-      expect(r.none, 'SETUP: columns off the chunks').toBeGreaterThan(20);
+      expect(r.early, 'SETUP: columns off the chunks, and on their rim').toBeGreaterThan(20);
       expect(r.paired / r.asked, 'answers put down to a pair of faces on one plane').toBeLessThan(0.01);
       g.world.free();
     });
   }
+});
+
+it('land that is still arriving answers as it will when all of it has come, or not at all', () => {
+  // On the rim of what was loaded a cave's floor could come without the land over it, and a monster made there stood 34 m under the hill.
+  const g = twoGrounds('smooth'), alone = createGroundIndex(), rnd = seeded(7), wrong = [], seen = { same: 0, none: 0 };
+  g.generate(-1, 1, -1, 1);
+  const { cx, cz, parts: [land, trees] } = g.meshes.get('0_0');
+  alone.setChunk(cx, cz, { positions: land.positions, indices: land.indices, treeShape: trees });
+  for (let i = 0; i < 20000; i++) {
+    const x = rnd() * (CHUNK_SIZE + 2) - 1, z = rnd() * (CHUNK_SIZE + 2) - 1, feet = rnd() * 60, a = alone.floorAt(x, z, feet), t = alone.topAt(x, z);
+    if (a === null && t === null) seen.none++;
+    else if (same(a, g.index.floorAt(x, z, feet)) && same(t, g.index.topAt(x, z))) seen.same++;
+    else wrong.push(`(${x.toFixed(2)}, ${z.toFixed(2)}) from ${feet.toFixed(1)}: ${a} and ${t} alone, ${g.index.floorAt(x, z, feet)} and ${g.index.topAt(x, z)} with its neighbours`);
+  }
+  expect(wrong.slice(0, 5), `${wrong.length} of ${seen.same + wrong.length}`).toEqual([]);
+  expect(seen.same / 20000, 'SETUP: its middle, 15 m of 18 each way').toBeGreaterThan(0.65);
+  g.world.free();
+});
+
+it('what grows on the land opens no way through it: the rock under a tree is rock, down to every cave', () => {
+  // A trunk stands a little way in the land. Read as the end of all rock, its foot let whoever fought in a cave under a tree walk into the
+  // wall and drop to the bottom of the world: the guard of the first cave went that way, and the cave could not be won.
+  const g = twoGrounds('smooth'), bare = createGroundIndex(), rnd = seeded(42);
+  g.generate(-2, 2, -2, 2);
+  for (const { cx, cz, parts } of g.meshes.values()) bare.setChunk(cx, cz, { positions: parts[0].positions, indices: parts[0].indices });
+  const seen = { trees: 0, air: 0 }, wrong = [];
+  for (let i = 0; i < 30000; i++) {
+    const x = (rnd() * 5 - 2) * CHUNK_SIZE, z = (rnd() * 5 - 2) * CHUNK_SIZE, land = bare.topAt(x, z);
+    if (land === null || !(g.index.topAt(x, z) > land + 0.5)) continue;
+    const feet = rnd() * (land - 6), a = bare.floorAt(x, z, feet), b = g.index.floorAt(x, z, feet);
+    seen.trees++;
+    if (Number.isFinite(a)) seen.air++;
+    if (!same(a, b)) wrong.push(`(${x.toFixed(2)}, ${z.toFixed(2)}) from ${feet.toFixed(1)}: ${b} under the tree, ${a} without it`);
+  }
+  expect(wrong.slice(0, 5), `${wrong.length} of ${seen.trees}`).toEqual([]);
+  expect(seen.trees, 'SETUP: columns under trees').toBeGreaterThan(500);
+  expect(seen.air, 'SETUP: caves under trees').toBeGreaterThan(20);
+  g.world.free();
 });
 
 describe('when the ground changes', () => {
@@ -236,7 +277,7 @@ describe('when the ground changes', () => {
     // A wall among them: level village ground has no column it cannot stand in.
     const foot = Math.floor(g.index.topAt(5.4, 5.4));
     for (let x = 2; x < 9; x++) for (let y = foot; y < foot + 8; y++) g.edit(x, y, 5, 3);
-    const floor = raycastFloor(RAPIER, g.world);
+    const floor = raycastFloor(RAPIER, g.world, g.whose);
     let cells = 0;
     for (let i = 0; i < 60; i++) {
       const x = 2 + rnd() * 26 - 10, z = 2 + rnd() * 26 - 10, feet = g.index.topAt(x, z);

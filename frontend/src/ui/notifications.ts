@@ -41,7 +41,7 @@ export function tally(names: readonly (string | number)[], t: Say) {
 /** PURE. A notification from what a caller hands addNotification: a dictionary key (with `vars`) or a plain string. Its
  *  `dedupe` is `opts.key`, else the key; a plain string without `opts.key` has none, and neither has a key raised with
  *  `opts.each` (a loot line, a quest's completion: each raise is its own news, not a repeat). `opts.boss` marks one of
- *  the dragon's one-off calls (the arrival, the phase changes, the defeat: world/bossSystem.js bossCall). */
+ *  the dragon's one-off calls (the arrival, the phase changes, the defeat: dragon/encounter.ts bossCall). */
 export function toNotification(message: unknown, type: NoticeKind = 'info', opts: NoticeOptions = {}): Notification {
   const isKey = typeof message === 'string' && Object.prototype.hasOwnProperty.call(STRINGS.en, message);
   const base = isKey ? { key: message as Line, vars: opts.vars } : { text: String(message ?? '') };

@@ -73,7 +73,7 @@ function box(x, y, z, hx, hy, hz) {
 }
 
 const initial = useGameStore.getInitialState();
-const CLEAR = { ...Object.fromEntries(PANEL_FLAGS.map((f) => [f, false])), endingPending: false, isWebGLContextLost: false };
+const CLEAR = { ...Object.fromEntries(PANEL_FLAGS.map((f) => [f, false])), endingPending: false, graphicsLost: false };
 beforeEach(() => {
   useGameStore.setState(initial, true);
   h.world = new RAPIER.World({ x: 0, y: -30, z: 0 });
@@ -218,7 +218,7 @@ it('a heavy blade on its way down when the player falls does not land after they
 it('killed by a great blow, the player rises on steady feet', () => {
   playerFight.kit = { style: 'sword', moves: {} };
   standPlayer();
-  playerFight.receive(60, 'slam', { x: 0, y: TOP, z: 2 }, 'hazard:1', 100);
+  playerFight.theirs.receive(60, 'slam', { x: 0, y: TOP, z: 2 }, 'hazard:1', 100);
   expect(playerFight.me.reaction?.kind, 'SETUP: the blow did not fell').toBe('knockdown');
   act(() => { useGameStore.setState({ isAlive: false }); });
   run(1);
@@ -253,7 +253,7 @@ describe('what holds the world holds the body, and it goes on from there', () =>
       standPlayer();
       playerFight.kit = { style: 'sword', moves: { light1: cut } };
       frame(STEP);
-      playerFight.press('light');
+      playerFight.hand.press('light');
       const from = at();
       run(0.15);
       freeze(ms);

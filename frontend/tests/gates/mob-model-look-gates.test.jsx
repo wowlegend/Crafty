@@ -27,10 +27,7 @@ import React from 'react';
 //   K9n the drawn group not naming its mob -> "the drawn model names the mob it draws"
 
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
-vi.mock('@react-three/drei', async () => ({
-  Outlines: (await import('@react-three/drei/core/Outlines.js')).Outlines,
-  Html: () => null,
-}));
+vi.mock('@react-three/drei/web/Html.js', () => ({ Html: () => null }));
 const { mountR3F } = await import('./_r3f.jsx');
 const { MobModel } = await import('../../src/render/MobModel.jsx');
 const { useGameStore } = await import('../../src/store/useGameStore');

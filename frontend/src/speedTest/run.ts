@@ -64,7 +64,7 @@ export async function run(frames: Frames, { quick, left, at, keep }: Asked): Pro
     left.addEventListener('abort', off, { once: true });
   });
   const root = stage(), three = (): RootState => root.getState();
-  let card = openCard(three(), frames, left);
+  let card: Card | null = openCard(three(), frames, left);
   const unfollow = frames.follow(three(), root), fed = keepUp();
   const tier = store().qualityTier as Tier;
   /** One picture setting from the first scene to the last, and the pace players have. */
@@ -139,9 +139,9 @@ export async function run(frames: Frames, { quick, left, at, keep }: Asked): Pro
 
   /** What is going on, for a loss to be told by. */
   let now: Step | Tier = 'walk';
-  const unwatch = useGameStore.subscribe((s, was) => { if (s.isWebGLContextLost && !was.isWebGLContextLost) result.lost.push(now); });
+  const unwatch = useGameStore.subscribe((s, was) => { if (s.graphicsLost && !was.graphicsLost) result.lost.push(now); });
   /** The game gets lost graphics back by itself (game/contextRecovery.ts); page.tsx stops the test when it could not. */
-  const back = async () => { for (let i = 0; store().isWebGLContextLost && i < 100; i++) await wait(0.2); };
+  const back = async () => { for (let i = 0; store().graphicsLost && i < 100; i++) await wait(0.2); };
 
   try {
     at('walk');

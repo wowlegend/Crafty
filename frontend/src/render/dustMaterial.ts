@@ -1,9 +1,15 @@
+import { MeshBasicNodeMaterial } from 'three/webgpu';
+import {
+  Discard, Fn, If, abs, attribute, cameraProjectionMatrix, cameraViewMatrix, clamp, cos, dot, exp, float, fract, length, max, min, mix, modelViewMatrix, normalize,
+  positionGeometry, select, sin, smoothstep, step, texture, uniform, uv, varying, vec2, vec3, vec4,
+} from 'three/tsl';
 import * as THREE from 'three';
 import { PREMULTIPLIED } from './hazardMarkMaterial.ts';
 import type { HazardMaterial } from './hazardMarkMaterial.ts';
 import { grain, SPAN } from './grain.ts';
-import { skyFrameRef } from './mood.js';
-import { sightline } from './seeThrough.ts';
+import { skyFrameRef } from './mood.ts';
+import { sight } from './seeThroughNode.ts';
+import { inTheDark } from '../world/caves/eyeLight.ts';
 
 // The dust a fight throws up (fight/dust.ts): one instanced quad a billow, in one draw. Each is a heap of round lobes with a shape of its own, painted
 // once with which way every bit of it faces, so the sun lights one side of it and its underside stays dark; and it does not fade, it is torn apart from
@@ -48,7 +54,7 @@ export function billows(): THREE.DataTexture {
   return painted;
 }
 
-/** What the fight writes each frame, under one name in both materials: its own clock, and the light on the dust. */
+/** What the fight writes each frame: its own clock, and the light on the dust. */
 export interface DustUniforms {
   uTime: { value: number };
   /** The way to the sun or the moon, world, and what falls from it; what falls from the open sky, and from the ground. */
@@ -64,73 +70,53 @@ export function lightDust(u: DustUniforms) {
   u.uKey.value.set(k.r * key, k.g * key, k.b * key);
   u.uSky.value.set(a.r * i + s.r * h, a.g * i + s.g * h, a.b * i + s.b * h).multiplyScalar(1 / PI);
   u.uGround.value.set(a.r * i + g.r * h, a.g * i + g.g * h, a.b * i + g.b * h).multiplyScalar(1 / PI);
+  // Under the ground what light there is comes off the walls (world/caves/light.ts): with the sky's alone it hung there as black smoke.
+  const under = inTheDark();
+  if (under > 0) { u.uSky.value.add(_wall.set(0.5, 0.33, 0.22).multiplyScalar(under)); u.uGround.value.add(_wall.set(0.3, 0.19, 0.12).multiplyScalar(under)); }
 }
+const _wall = new THREE.Vector3();
 
-const vertexShader = /* glsl */ `
-  uniform float uTime;
-  uniform vec4 uSight;
-  attribute vec4 aFrom; // where and when it was thrown
-  attribute vec4 aMove; // its speed (m/s), and how hard the air holds it
-  attribute vec4 aLook; // its seed, its half size (m) when thrown and when gone (below nothing: it lies on the ground), its life (s)
-  attribute vec4 aTone; // its colour, and how thick it is
-  varying vec2 vAt;
-  varying vec2 vCell;
-  varying vec4 vLook; // cos and sin of its turn, share of its life, seed
-  varying vec4 vTone;
-  void main() {
-    float t = uTime - aFrom.w, k = clamp(t / max(aLook.w, 0.001), 0.0, 1.0), seed = aLook.x;
-    float gone = 1.0 - exp(-aMove.w * t);
-    float size = mix(aLook.y, abs(aLook.z), 1.0 - (1.0 - k) * (1.0 - k) * (1.0 - k));
-    vec3 at = aFrom.xyz + aMove.xyz * (gone / aMove.w) + vec3(0.0, (aLook.z < 0.0 ? size * 0.42 : 0.0) + 0.22 * t * t, 0.0);
-    vec4 mv = modelViewMatrix * vec4(at, 1.0);
-    // It rolls over itself the way it goes.
-    float side = (modelViewMatrix * vec4(aMove.xyz, 0.0)).x;
-    float turn = (fract(seed * 40.0) - 0.5) * (aLook.z < 0.0 ? 0.5 : 6.283) - clamp(side * 0.12, -0.5, 0.5) * gone;
-    float c = cos(turn), s = sin(turn);
-    vAt = uv * 2.0 - 1.0;
-    vCell = vec2(step(0.5, fract(seed * 13.0)), step(0.5, fract(seed * 29.0)));
-    vLook = vec4(c, s, k, seed);
-    float sl = max(length(uSight.xyz), 0.001), sa = dot(mv.xyz, uSight.xyz) / sl;
-    float clear = 1.0 - 0.8 * uSight.w * (1.0 - smoothstep(sl - 0.3, sl + 0.8, sa)) * (1.0 - smoothstep(0.8, 2.1, length(mv.xyz - uSight.xyz * (sa / sl))));
-    clear *= smoothstep(0.4, 1.2 + 1.2 * uSight.w, length(mv.xyz)); // at the lens one would be the whole picture
-    vTone = vec4(aTone.rgb, aTone.w * clear);
-    mv.xy += vec2(position.x * c - position.y * s, position.x * s + position.y * c) * 2.0 * size;
-    mv.xyz *= 1.0 - min(0.3, 0.5 * size / max(0.5, length(mv.xyz))); // nearer on the same ray: the ground does not cut it with a straight edge
-    gl_Position = t >= 0.0 && t < aLook.w ? projectionMatrix * mv : vec4(0.0, 0.0, -99999.0, 1.0);
-  }
-`;
-const fragmentShader = /* glsl */ `
-  uniform sampler2D uBillow; uniform sampler2D uGrain;
-  uniform vec3 uTo; uniform vec3 uKey; uniform vec3 uSky; uniform vec3 uGround;
-  varying vec2 vAt; varying vec2 vCell; varying vec4 vLook; varying vec4 vTone;
-  void main() {
-    vec4 b = texture2D(uBillow, (vAt * 0.49 + 0.5 + vCell) * 0.5);
-    float k = vLook.z;
-    float torn = texture2D(uGrain, (vAt * (2.2 - k * 0.7) + vLook.w * 61.0) / ${SPAN.toFixed(1)}).g;
-    float left = b.a * (0.55 + 0.9 * torn) - k * k * 1.15; // the air eats it from its rim and its thin places
-    float a = smoothstep(0.04, 0.62 + 0.3 * k, left) * vTone.w * smoothstep(0.0, 0.04, k);
-    if (a < 0.004) discard;
-    vec2 f = b.rg * 2.0 - 1.0 + (torn - 0.5) * 0.5;
-    vec3 n = normalize(vec3(f.x * vLook.x - f.y * vLook.y, f.x * vLook.y + f.y * vLook.x, 0.75));
-    vec3 to = normalize((viewMatrix * vec4(uTo, 0.0)).xyz), up = (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
-    float on = clamp(dot(n, to) * 0.62 + 0.38, 0.0, 1.0), deep = 0.3 + 0.7 * b.b;
-    float through = max(0.0, -to.z) * (1.0 - left) * 0.7; // with the sun behind it the thin of it glows
-    vec3 light = uKey * (on * on * 1.25 * deep + through) + mix(uGround, uSky, dot(n, up) * 0.5 + 0.5) * deep;
-    gl_FragColor = vec4(vTone.rgb * light * 1.3 * a, a); // light goes round and round in dust before it leaves
-    #include <tonemapping_fragment>
-    #include <colorspace_fragment>
-  }
-`;
+export function makeDustMaterial(): DustMaterial {
+  const uTime = uniform(0), uTo = uniform(new THREE.Vector3(0, 1, 0)), uKey = uniform(new THREE.Vector3(1, 1, 1)), uSky = uniform(new THREE.Vector3(1, 1, 1)), uGround = uniform(new THREE.Vector3(1, 1, 1));
+  const aFrom = attribute('aFrom', 'vec4'), aMove = attribute('aMove', 'vec4'), aLook = attribute('aLook', 'vec4'), aTone = attribute('aTone', 'vec4');
+  const t = uTime.sub(aFrom.w), k = clamp(t.div(max(aLook.w, 0.001)), 0, 1), seed = aLook.x, young = float(1).sub(k);
+  const gone = float(1).sub(exp(aMove.w.negate().mul(t)));
+  const size = mix(aLook.y, abs(aLook.z), float(1).sub(young.mul(young).mul(young)));
+  const at = aFrom.xyz.add(aMove.xyz.mul(gone.div(aMove.w))).add(vec3(0, select(aLook.z.lessThan(0), size.mul(0.42), float(0)).add(t.mul(t).mul(0.22)), 0));
+  const middle = modelViewMatrix.mul(vec4(at, 1)).xyz;
+  const side = modelViewMatrix.mul(vec4(aMove.xyz, 0)).x;
+  const turn = fract(seed.mul(40)).sub(0.5).mul(select(aLook.z.lessThan(0), float(0.5), float(6.283))).sub(clamp(side.mul(0.12), -0.5, 0.5).mul(gone));
+  const vAt = varying(uv().mul(2).sub(1), 'vAt');
+  const vCell = varying(vec2(step(0.5, fract(seed.mul(13))), step(0.5, fract(seed.mul(29)))), 'vCell');
+  const vLook = varying(vec4(cos(turn), sin(turn), k, seed), 'vLook');
+  const far = max(length(sight.xyz), 0.001), along = dot(middle, sight.xyz).div(far);
+  const clear = float(1).sub(sight.w.mul(0.8).mul(float(1).sub(smoothstep(far.sub(0.3), far.add(0.8), along))).mul(float(1).sub(smoothstep(0.8, 2.1, length(middle.sub(sight.xyz.mul(along.div(far))))))))
+    .mul(smoothstep(0.4, sight.w.mul(1.2).add(1.2), length(middle)));
+  const vTone = varying(vec4(aTone.xyz, aTone.w.mul(clear)), 'vTone');
+  const clip = Fn(() => {
+    const mv = middle.toVar(), p = positionGeometry, c = cos(turn), s = sin(turn);
+    mv.addAssign(vec3(p.x.mul(c).sub(p.y.mul(s)), p.x.mul(s).add(p.y.mul(c)), 0).mul(2).mul(size));
+    mv.mulAssign(float(1).sub(min(0.3, size.mul(0.5).div(max(0.5, length(mv))))));
+    return select(t.greaterThanEqual(0).and(t.lessThan(aLook.w)), cameraProjectionMatrix.mul(vec4(mv, 1)), vec4(0, 0, -99999, 1));
+  })();
 
-export const dustUniforms = (): DustUniforms => ({
-  uTime: { value: 0 }, uTo: { value: new THREE.Vector3(0, 1, 0) }, uKey: { value: new THREE.Vector3(1, 1, 1) }, uSky: { value: new THREE.Vector3(1, 1, 1) }, uGround: { value: new THREE.Vector3(1, 1, 1) },
-});
-function classic(): DustMaterial {
-  const uniforms = { ...dustUniforms(), uSight: sightline, uBillow: { value: billows() }, uGrain: { value: grain() } };
-  return Object.assign(new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms, ...PREMULTIPLIED }), { uniforms });
+  const material = new MeshBasicNodeMaterial(PREMULTIPLIED);
+  material.vertexNode = clip;
+  material.colorNode = Fn(() => {
+    const b = texture(billows(), vAt.mul(0.49).add(0.5).add(vCell).mul(0.5)).toVar();
+    const kk = vLook.z;
+    const torn = texture(grain(), vAt.mul(float(2.2).sub(kk.mul(0.7))).add(vLook.w.mul(61)).div(SPAN)).level(0).g.toVar();
+    const left = b.a.mul(torn.mul(0.9).add(0.55)).sub(kk.mul(kk).mul(1.15)).toVar();
+    const a = smoothstep(0.04, kk.mul(0.3).add(0.62), left).mul(vTone.w).mul(smoothstep(0, 0.04, kk)).toVar();
+    If(a.lessThan(0.004), () => { Discard(); });
+    const f = b.rg.mul(2).sub(1).add(torn.sub(0.5).mul(0.5)).toVar();
+    const n = normalize(vec3(f.x.mul(vLook.x).sub(f.y.mul(vLook.y)), f.x.mul(vLook.y).add(f.y.mul(vLook.x)), 0.75)).toVar();
+    const to = normalize(cameraViewMatrix.mul(vec4(uTo, 0)).xyz).toVar(), up = cameraViewMatrix.mul(vec4(0, 1, 0, 0)).xyz;
+    const on = clamp(dot(n, to).mul(0.62).add(0.38), 0, 1), deep = b.b.mul(0.7).add(0.3);
+    const through = max(0, to.z.negate()).mul(float(1).sub(left)).mul(0.7);
+    const light = uKey.mul(on.mul(on).mul(1.25).mul(deep).add(through)).add(mix(uGround, uSky, dot(n, up).mul(0.5).add(0.5)).mul(deep));
+    return vec4(vTone.xyz.mul(light).mul(1.3).mul(a), a);
+  })();
+  material.name = 'fight dust';
+  return Object.assign(material, { uniforms: { uTime, uTo, uKey, uSky, uGround } }) as unknown as DustMaterial;
 }
-
-// WebGPURenderer draws no ShaderMaterial: render/webgpuRenderer.ts installs the node twin before the scene mounts.
-let make: () => DustMaterial = classic;
-export function setDustMaterialFactory(m: typeof make) { make = m; }
-export const makeDustMaterial = () => make();

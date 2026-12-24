@@ -16,7 +16,7 @@ import { skyFrameRef } from '../render/mood.js';
 
 // The far land's paint: a point's biome colour, slope and height in, a painted surface out. Biomes lie in broad brush
 // patches; steep ground is rock, laid in ledges and combed by water; loose stone gathers under it; snow keeps to what
-// is flat enough to hold it, with a crisp edge; sand runs along the water. Only the WebGPU path imports this module.
+// is flat enough to hold it, with a crisp edge; sand runs along the water.
 
 const c3 = (hex: string) => vec3(...hexLinear(hex));
 /** A crown's mean colour over a green meadow, among pines and under snow: the trees' own, once their pictures are taken. */

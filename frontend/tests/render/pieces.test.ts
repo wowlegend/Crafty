@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { PiecePool, drawPiece, type PiecedMesh } from '../../src/render/pieces.ts';
-import { poolPainter } from '../../src/render/trees/treePainter.js';
+import { treePainter } from '../../src/render/trees/treePainter.js';
 
 const pool = (room?: ConstructorParameters<typeof PiecePool>[2]) => new PiecePool([{ of: Float32Array, stride: 3, parts: [['position', 3, 0]] }], { stride: 2, parts: [['at', 2, 0]] }, room);
 const numbers = (n: number, from: number) => Float32Array.from({ length: n * 3 }, (_, i) => from + i);
@@ -33,7 +33,7 @@ describe('many shapes drawn as one thing', () => {
   it('holds a forest: near shapes first, shadows apart, a shape that is still growing left out', () => {
     const grown = (from: number) => [0, 1, 2].map((l) => ({ place: Float32Array.from({ length: 15 }, () => from + l), look: new Uint8Array(48), index: new Uint16Array([0, 1, 2]) }));
     const shapes: Record<string, ReturnType<typeof grown> | null> = { 'oak-0': grown(10), 'pine-1': null };
-    const painter = poolPainter(new THREE.Texture() as never, () => ({ body: Object.assign(new THREE.MeshBasicMaterial(), { uniforms: {} }), shadow: new THREE.MeshBasicMaterial() }) as never);
+    const painter = treePainter(new THREE.Texture() as never, () => ({ body: Object.assign(new THREE.MeshBasicMaterial(), { uniforms: {} }), shadow: new THREE.MeshBasicMaterial() }) as never);
     const tree = (x: number) => ({ data: [x, ...Array(11).fill(0)] });
     const draw = (shape: string, level: number, shadow: boolean, ...x: number[]) => ({ shape, level, shadow, trees: x.map(tree), shares: x.map(() => 1), count: x.length });
     const fresh = painter.all([draw('oak-0', 2, false, 5), draw('oak-0', 0, false, 1, 2), draw('oak-0', 1, true, 1), draw('pine-1', 0, false, 3)], (s: string) => shapes[s]);

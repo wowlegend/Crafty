@@ -3,11 +3,10 @@ import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PiecedMesh } from '../../src/render/pieces.ts';
 
-vi.mock('../../src/render/quickDraws.ts', () => ({ drawsPieces: true }));
 const { Crowd } = await import('../../src/render/crowd.ts');
 const { crowdMembers, joinCrowd } = await import('../../src/render/crowdMembers.ts');
 const { crowdNumbers, BODY } = await import('../../src/render/crowdNodeMaterial.ts');
-const { MobRealNodeMaterial } = await import('../../src/render/mobToonNodeMaterial.ts');
+const { MobRealNodeMaterial } = await import('../../src/render/mobNodeMaterials.ts');
 const { FlatBones } = await import('../../src/render/flatBones.ts');
 
 const shape = new THREE.BufferGeometry();
@@ -79,12 +78,9 @@ describe('a crowd', () => {
 
   it('gives a body back to be drawn by itself when it leaves, changes its coat or the crowd ends', () => {
     const scene = new THREE.Scene(), crowd = new Crowd(scene), a = body(scene, 0, -4), b = body(scene, 1, -4), c = body(scene, 2, -4);
-    const thins = new MobRealNodeMaterial();
-    thins.alphaHash = true;
-    const veiled = body(scene, 3, -4, thins);
     scene.updateMatrixWorld();
     crowd.gather(camera, 800);
-    expect([a, b, c, veiled].map((o) => o.mesh.layers.mask)).toEqual([0, 0, 0, 1]);
+    expect([a, b, c].map((o) => o.mesh.layers.mask)).toEqual([0, 0, 0]);
     a.leave();
     b.mesh.material = new THREE.MeshBasicMaterial();
     crowd.gather(camera, 800);

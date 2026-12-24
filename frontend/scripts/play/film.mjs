@@ -7,18 +7,18 @@
  *   node scripts/play/film.mjs --weapon "Everfrost" --do heavy --group zombie+zombie+moss_brute --at 0,60,120,200,300,500
  *   options: --do light|heavy|string|none|"js"   --dist 3.5 (metres ahead)  --spread 60 (degrees)  --level N  --night  --hour 12  --health 40 (theirs)
  *            --set '{"frostCharge":1}' (store fields)  --look -8 (pitch, degrees)  --size 640x400  --cols 3  --out sheet.jpg
- *            --url http://... (a server already up)  --renderer webgpu  --query '&powers=steel' (more of the address)
+ *            --url http://... (a server already up)  --query '&powers=steel' (more of the address)
  *            --clip 4 --fps 30 --out fight.mp4 (seconds of it as a film at its true speed, in place of a sheet; needs ffmpeg)
  *   node scripts/play/film.mjs --opening new --at 600,2500,8000,17000     a new profile's first minutes, played by the bot
  *            of that skill (_bot.js), shot at these moments of play
  * `--do "js"` runs with { S, store, methods, mobs, clock } in scope. Times are from the press; a heavy's from its release.
  */
 import { chromium } from '@playwright/test';
-import { existsSync } from 'node:fs';
 import { installSteppedClock } from './_steppedClock.js';
 import { serveVite } from '../visual/_serve.mjs';
 import { llvmpipeChromium, localChromium, softwareLaunch } from '../visual/local-eyes.mjs';
 import { grabInit } from '../visual/_grab.mjs';
+import { takeSoftCard } from '../../tests/_support/softCard.js';
 
 const arg = (k, d = null) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
 const [W, H] = arg('size', '640x400').split('x').map(Number);
@@ -31,20 +31,16 @@ let server = null, browser = null, code = 0;
 try {
   let url = arg('url');
   if (!url) { server = serveVite(Number(arg('port', 4392))); await server.waitReady(); url = server.url; }
-  const renderer = arg('renderer', 'webgl');
-  let launch = { args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] };
-  if (renderer === 'webgpu' || !existsSync(chromium.executablePath())) {
-    const bin = localChromium(), mesa = renderer === 'webgpu' && llvmpipeChromium(bin);
-    launch = softwareLaunch(mesa || bin, renderer, mesa ? 'llvmpipe' : 'swiftshader');
-  }
-  browser = await chromium.launch(launch);
+  const bin = localChromium(), mesa = llvmpipeChromium(bin);
+  browser = await chromium.launch(softwareLaunch(mesa || bin, mesa ? 'llvmpipe' : 'swiftshader'));
   const page = await browser.newPage({ viewport: { width: W, height: H } });
   page.on('pageerror', (e) => { code = 1; console.error(`page error: ${(e.stack || e.message).slice(0, 700)}`); });
-  if (renderer === 'webgpu') await page.addInitScript(grabInit); // its canvas reads black by toDataURL
+  await page.addInitScript(takeSoftCard);
+  await page.addInitScript(grabInit); // its canvas reads black by toDataURL
   await page.addInitScript(installSteppedClock);
   await page.addInitScript(() => { performance.setResourceTimingBufferSize(5000); window.__e2eLean = 'blind'; });
   if (!arg('opening')) await page.addInitScript(() => localStorage.setItem('crafty_onboarded', '1'));
-  await page.goto(`${url}/?renderer=${renderer}&seed=1${arg('query', '')}`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await page.goto(`${url}/?seed=1${arg('query', '')}`, { waitUntil: 'domcontentloaded', timeout: 60000 });
   await page.waitForFunction(() => ((s) => !!s?.isSpawnChunkLoaded && s.worldDrawn !== false)(window.useGameStore?.getState()) && window.__craftyTest?.ready?.(), null, { timeout: 90000, polling: 200 });
   await page.evaluate((q) => { window.__craftyTest.call('setQualityTier', q); }, arg('tier', 'low'));
   await page.waitForFunction(() => {
@@ -69,11 +65,9 @@ try {
     for (const due of o.at) {
       for (; t < due; t += 33) { if (t > 700) bot.tick(performance.now(), 0.033); await clock.step(33); }
       window.__craftyTest.call('leanScene', { see: true });
-      const step = window.__grabStep ? null : clock.step(17);
       t += 17;
-      frames.push(step ? canvas.toDataURL('image/jpeg', 0.86) : await window.__grabStep(() => clock.step(17), 0.9));
+      frames.push(await window.__grabStep(() => clock.step(17), 0.9));
       window.__craftyTest.call('leanScene', { blind: true });
-      await step;
     }
     bot.release();
     return { frames, mobs: [], charge: 0, crates: S().inventory.blocks['Weapon Crate'] || 0 };
@@ -128,11 +122,9 @@ try {
         if (o.act === 'string' && t > next) { next = t + 120; press('mouseup'); press('mousedown'); }
       }
       window.__craftyTest.call('leanScene', { see: true });
-      const step = window.__grabStep ? null : clock.step(o.one);
       t += o.one;
-      frames.push(step ? canvas.toDataURL('image/jpeg', 0.86) : await window.__grabStep(() => clock.step(o.one), 0.9));
+      frames.push(await window.__grabStep(() => clock.step(o.one), 0.9));
       window.__craftyTest.call('leanScene', { blind: true });
-      await step;
     }
     return { frames, mobs: mobs.map((e) => `${e.type} ${Math.round(e.health)}/${e.maxHealth} at ${[e.position.x - p.x, e.position.y - p.y, e.position.z - p.z].map((v) => v.toFixed(1))}`), charge: S().frostCharge };
   }, {

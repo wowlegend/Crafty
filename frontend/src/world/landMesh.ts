@@ -3,8 +3,8 @@
 // 480 draws a frame made, and most of the main thread's frame. Here every chunk's vertices lie in one shared set of buffers
 // and the object draws a range for each chunk a camera sees, which costs the renderer one object a pass.
 //
-// It is a THREE.BatchedMesh to the renderers, for the one thing they give no other mesh: many index ranges from one object
-// (three r188, WebGPUBackend.draw and WebGLRenderer.renderBufferDirect). Its own bookkeeping is not used. It gives each item
+// It is a THREE.BatchedMesh to the renderer, for the one thing it gives no other mesh: many index ranges from one object
+// (three r188, WebGPUBackend.draw). Its own bookkeeping is not used. It gives each item
 // a matrix, where the chunks' vertices are written in world metres and share the identity; and it hands out buffer space it
 // takes back only by repacking everything, where chunks come and go for as long as the player walks.
 import * as THREE from 'three';
@@ -224,17 +224,9 @@ export class LandMesh extends Batch {
   }
 
   // WebGPURenderer asks for the ranges from inside the material (three's nodes/accessors/Batch.js), after any shadow map the
-  // draw waited for, and only where it sees the object changed: this texture's version is what it looks at. WebGLRenderer
-  // has the ranges here.
-  override onBeforeRender(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera) {
-    if (renderer.isWebGPURenderer) this._indirectTexture.needsUpdate = true;
-    else this._updateDrawParameters(camera);
-  }
-
-  override onBeforeShadow(renderer: THREE.WebGLRenderer, object: unknown, camera: THREE.Camera, shadowCamera: THREE.Camera) {
-    if (renderer.isWebGPURenderer) this._indirectTexture.needsUpdate = true;
-    else this._updateDrawParameters(shadowCamera);
-  }
+  // draw waited for, and only where it sees the object changed: this texture's version is what it looks at.
+  override onBeforeRender() { this._indirectTexture.needsUpdate = true; }
+  override onBeforeShadow() { this._indirectTexture.needsUpdate = true; }
 
   /** Nothing picks the land by its triangles here: every ray is Rapier's or the ground index's. */
   override raycast() {}

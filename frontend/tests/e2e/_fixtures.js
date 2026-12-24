@@ -10,14 +10,15 @@ import { fileURLToPath } from 'node:url';
 import { isolatedFailureTracker, gameEntryOf } from './_isolatedFailures.js';
 import { lendLock } from '../_support/lentLock.js';
 import { noPicture } from '../_support/noPicture.js';
+import { takeSoftCard } from '../_support/softCard.js';
 import { DEFAULT_PROFILE, profileSeed, seedStorage } from '../../scripts/visual/_profile.mjs';
-import { rendererFromEnv, withRenderer } from './_renderer.js';
 import { startCpuProfile, summarizeProfile, profileLine, splitMainThread } from './_cpuProfile.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 // The page a test loaded is the game when it requested this: the module script index.html names. In the build that is a
 // bundle, which holds the module that reports an isolated failure too.
 const BUILT = process.env.E2E_DEV !== '1';
+const CARD = process.env.E2E_GPU === '1';
 const gameEntry = () => gameEntryOf(readFileSync(resolve(ROOT, BUILT ? 'build-e2e/index.html' : 'index.html'), 'utf8'));
 
 // THE SUITE'S PIXEL-RATIO CAP (src/devtest/e2eDpr.js; numbers in the note atop playwright.config.js). Written on the page
@@ -27,15 +28,13 @@ const gameEntry = () => gameEntryOf(readFileSync(resolve(ROOT, BUILT ? 'build-e2
 export const E2E_DPR_CAP = 0.5;
 
 // WHERE A SLOW RUNNER'S FRAME GOES (REVIEW:ci:shard-headroom). Every test prints the frames the page drew per wall second
-// since its last load, and the visible scene's meshes and triangles in all and by part: on CI's software rasteriser the
-// triangles a frame submits are CPU work, so a runner twice as slow shows which part to make cheaper before a spec is cut.
+// since its last load, and the visible scene's meshes and triangles in all and by part.
 // Counted by an animation-frame callback of its own (R3F draws on the same callbacks) and read off window.__threeScene.
 const countFrames = () => {
   window.__e2eFrames = 0;
   const tick = () => { window.__e2eFrames += 1; requestAnimationFrame(tick); };
   requestAnimationFrame(tick);
-  // The main thread's share: tasks over 50 ms summed. A page whose frames are slow while its main thread is mostly idle
-  // waits on the rasteriser (cut triangles, passes, shadow casters); one whose main thread is busy waits on its scripts.
+  // The main thread's share: tasks over 50 ms summed. A page whose frames are slow while it is mostly idle waits on the card.
   window.__e2eBusyMs = 0;
   try {
     new PerformanceObserver((list) => { for (const e of list.getEntries()) window.__e2eBusyMs += e.duration; })
@@ -85,14 +84,7 @@ const readCanvases = (page) =>
       .map((c) => `${c.width}x${c.height}/${c.clientWidth}x${c.clientHeight}`),
     backend: (() => {
       try {
-        return window.__craftyTest?.call('readRenderer')?.backend ?? null;
-      } catch {
-        return null;
-      }
-    })(),
-    blockAnisotropy: (() => {
-      try {
-        return window.__craftyTest?.call('readRenderer')?.blockAnisotropy ?? null;
+        return window.__craftyTest?.call('readRenderer') ?? null;
       } catch {
         return null;
       }
@@ -131,33 +123,33 @@ const lockOnTrustedGestureOnly = () => {
   };
 };
 
+/** What a page that a spec opens for itself needs to draw with, where the machine has no card: the `page` of a test has it already. */
+export async function lendCard(page) {
+  if (CARD) return;
+  await page.addInitScript(takeSoftCard);
+  await page.addInitScript(noPicture);
+}
+
 // WHO THE PLAYER IS (scripts/visual/_profile.mjs; DECISIONS 2026-11-01 (W3-A PR C) item 481): a returning player unless a
 // spec says `test.use({ profile: 'fresh' })`, so a spec about something else never meets the first-session beats. An
 // OPTION, written before the page's scripts run, for the same reason as the cap below.
 export const test = base.extend({
   e2eDprCap: [E2E_DPR_CAP, { option: true }],
   profile: [DEFAULT_PROFILE, { option: true }],
-  // WHICH RENDERER DRAWS (tests/e2e/_renderer.js): every game page opens under the renderer E2E_RENDERER names, WebGL unset.
-  // Every navigation a spec makes goes through page.goto, so it is wrapped here rather than in each spec; a reload keeps
-  // the address, and with it the flag.
-  renderer: [rendererFromEnv(), { option: true }],
   // A RULES SPEC'S LEAN SCENE (src/devtest/leanScene.js): `test.use({ lean: true })` in a spec that reads the store, the
   // mobs and the camera but never a pixel, so a slow runner spends its frames on the rules (REVIEW:ci:shard-headroom);
-  // `lean: 'blind'` also draws nothing (_support/noPicture.js), for a spec that reads no draw either. Written before the page's scripts
-  // run, so the game leans from its first frame.
+  // `lean: 'blind'` also asks three for no draw at all, for a spec that reads none either. Written before the page's scripts
+  // run, so the game leans from its first frame. On a machine without a card no spec sees a picture (_support/noPicture.js).
   lean: [false, { option: true }],
-  page: async ({ page, e2eDprCap, hasTouch, profile, renderer, lean }, use, testInfo) => {
+  page: async ({ page, e2eDprCap, hasTouch, profile, lean }, use, testInfo) => {
     await page.addInitScript(seedStorage, profileSeed(profile));
-    if (renderer) {
-      const goto = page.goto.bind(page);
-      page.goto = (url, options) => goto(withRenderer(url, renderer), options);
-    }
     if (e2eDprCap != null) await page.addInitScript((cap) => { window.__craftyE2eDprCap = cap; }, e2eDprCap);
     await page.addInitScript(lendLock);
     if (hasTouch) await page.addInitScript(lockOnTrustedGestureOnly);
     await page.addInitScript(countFrames);
     if (lean) await page.addInitScript((how) => { window.__e2eLean = how; }, lean === 'blind' ? 'blind' : true);
-    if (lean === 'blind') await page.addInitScript(noPicture);
+    await lendCard(page);
+    if (CARD && lean === 'blind') await page.addInitScript(noPicture);
     // What the game's isolated reactors and effects throw while this test runs (src/game/isolatedEffects.js), collected
     // here in Node by listening only: console events and requests keep coming across every reload of the page, and this
     // tracker is this test's alone. Nothing here calls into the page, because a call is a user gesture there
@@ -177,12 +169,8 @@ export const test = base.extend({
     try {
       const canvases = await Promise.race([readCanvases(page), new Promise((r) => setTimeout(() => r(null), 5000))]);
       const shown = canvases === null ? 'unread (the page did not answer in 5 s)' : canvases.ratios.join(' ') || 'none';
-      // And the block array's anisotropy (world/proceduralTextures.js fitFilteringToRenderer): 1 on SwiftShader.
-      const aniso = canvases?.blockAnisotropy == null ? '' : ` · block anisotropy ${canvases.blockAnisotropy}`;
-      console.log(`[e2e-dpr] cap ${e2eDprCap ?? 'off'} · ${testInfo.title.slice(0, 60)} · canvases ${shown}${aniso}`);
-      // Under E2E_RENDERER the denominator is which renderer drew, read off the page: a flag that never reached the
-      // canvas would otherwise pass the whole suite on the WebGL renderer it was meant to replace.
-      if (renderer) console.log(`[e2e-renderer] asked ${renderer} · ${testInfo.title.slice(0, 60)} · drawn by ${canvases?.backend ?? 'unread'}`);
+      console.log(`[e2e-dpr] cap ${e2eDprCap ?? 'off'} · ${testInfo.title.slice(0, 60)} · canvases ${shown}`);
+      console.log(`[e2e-renderer] ${testInfo.title.slice(0, 60)} · drawn by ${canvases?.backend ?? 'unread'}`);
     } catch {
       // A closed or crashed page has nothing to read; the test's own verdict stands.
     }

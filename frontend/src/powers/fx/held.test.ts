@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import * as THREE from 'three';
 import { makeStream } from './held.ts';
-import { looks } from './classic.ts';
+import { looks } from './node.ts';
 
 const DT = 1 / 60;
 /** The sheet of a blade a metre long that turned at `speed` rad/s for a fifth of a second or more and ended level, pointing along +x. */

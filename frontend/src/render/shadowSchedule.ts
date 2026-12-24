@@ -3,10 +3,10 @@
 //
 // The directional light's shadow map (2048^2 at high) re-rendered EVERY frame: every terrain chunk and every caster drawn
 // into it again, 60 or 120 times a second, standing still or not. three r172 skips a light whose
-// `shadow.autoUpdate === false && shadow.needsUpdate === false` (renderers/webgl/WebGLShadowMap.js), so render/Atmosphere
+// `shadow.autoUpdate === false && shadow.needsUpdate === false`, so render/Atmosphere
 // turns autoUpdate off and asks this schedule each frame. A render is due:
 //   - IMMEDIATELY when the world's meshes changed (a chunk mounted, remeshed or left: a placed block must cast within two
-//     frames; a treasure chest came or went). A tier change forces its own render (render/shadowReset.js).
+//     frames; a treasure chest came or went). A tier change forces its own render (render/Atmosphere.tsx).
 //   - otherwise when the map's aim turned or moved (render/shadowAim.js: whole steps of both), or a dynamic caster is
 //     present — and never more often than SHADOW_MAX_HZ.
 //

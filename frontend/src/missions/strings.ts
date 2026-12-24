@@ -5,7 +5,7 @@ import type { LinesOf } from '../i18n/strings.ts';
 export const MISSION_STRINGS = {
   en: {
     'mission.open': 'open the chest: Talk (G)',
-    // The first dragon's fall (world/bossSystem.ts): in its turn, before all the places are mended, and with the ring already whole.
+    // The first dragon's fall (dragon/encounter.ts): in its turn, before all the places are mended, and with the ring already whole.
     'mission.dragon.fellFirst': 'The dragon has fallen',
     'mission.dragon.fellFirst.text': 'The ring is safe from it. One piece is still missing: it lies on the sleeping island.',
     'mission.dragon.fellEarly': 'The dragon has fallen',

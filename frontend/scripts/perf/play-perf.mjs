@@ -2,7 +2,7 @@
 // play-perf.mjs — what a player waits for and what a frame costs, measured on the PRODUCTION build.
 //
 //   npm run build && node scripts/perf/play-perf.mjs [--json <path>] [--tier high|med|low] [--only load,walk,stream,night,village,storm,rift,places,fight,grass] [--passes] [--busy] [--scripts]
-//        [--slow <times>] [--dpr 2] [--renderer webgpu|webgl] [--build <dir>] [--search <what=else>] [--shots <dir>] [--places <a,b>] [--profile] [--allow-software | --undrawn] [--chromium <path>]
+//        [--slow <times>] [--dpr 2] [--build <dir>] [--search <what=else>] [--shots <dir>] [--places <a,b>] [--profile] [--allow-software | --undrawn] [--chromium <path>]
 //
 // LOAD is a cold visit over an emulated home line (LINE below), files compressed as the live host serves them. Each time
 // is from navigation: first paint, the Start button drawn, the world built, the player moving under a held W (the moment
@@ -42,7 +42,6 @@ const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 && proce
 const has = (k) => process.argv.includes(k);
 const BUILD = resolve(arg('--build', join(APP, 'build')));
 const TIER = arg('--tier', 'high');
-const RENDERER = arg('--renderer', 'webgpu');
 // On a machine with no card nothing is sent to be drawn: the page's own work in a frame is what is read.
 const UNDRAWN = has('--undrawn'), SOFTWARE = UNDRAWN || has('--allow-software');
 const ONLY = new Set(arg('--only', 'load,walk,stream,night').split(','));
@@ -71,13 +70,12 @@ const SLOW = Number(arg('--slow', '1'));
 /** Seconds the title is looked at before Start is pressed: a player reads it, and the world warms up behind it. */
 const TITLE_S = Number(arg('--title', '0'));
 const PAGE = { viewport: VIEWPORT, dpr: DPR, slow: SLOW, clocks: BUSY, passes: PASSES, undrawn: UNDRAWN };
-const rendererSearch = RENDERER === 'webgl' ? 'renderer=webgl' : '';
 
 async function measureLoad(browser, url, { profile = false } = {}) {
   const { context, page, net, cdp } = await openPage(browser, { ...PAGE, line: true });
   try {
     if (profile) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 250 }); await cdp.send('Profiler.start'); }
-    await page.goto(`${url}/${rendererSearch ? `?${rendererSearch}` : ''}`, { waitUntil: 'commit' });
+    await page.goto(`${url}/`, { waitUntil: 'commit' });
     await page.waitForFunction(() => 'start' in window.__pp.marks, null, { timeout: 120000, polling: 50 });
     const atStart = { ...net };
     await delay(TITLE_S * 1000);
@@ -251,7 +249,7 @@ function framesByHand() {
 }
 
 async function measureGrass(browser, url, report) {
-  const p = await openPlay(browser, url, { ...PAGE, tier: TIER, renderer: RENDERER, search: '&grass=thick' });
+  const p = await openPlay(browser, url, { ...PAGE, tier: TIER, search: '&grass=thick' });
   const show = (how) => p.page.evaluate((h) => { window.__ppPutBack?.(); window.__ppPutBack = null; (window.__craftyPasses ??= new Set())[h === 'thick' ? 'delete' : 'add']('sward'); }, how).then(() => how === 'none' && p.page.evaluate(without, { part: 'grass', name: PARTS.grass }));
   const frame = (how) => p.page.evaluate((h) => window.__ppFrame(h), how);
   try {
@@ -285,7 +283,7 @@ async function measureGrass(browser, url, report) {
 }
 
 async function measurePlay(browser, url, report) {
-  const p = await openPlay(browser, url, { ...PAGE, tier: TIER, renderer: RENDERER, search: SEARCH });
+  const p = await openPlay(browser, url, { ...PAGE, tier: TIER, search: SEARCH });
   const profile = has('--profile');
   try {
     report.play = { renderer: await p.page.evaluate(() => window.__craftyLookbook.info?.().gl ?? null), view: await p.page.evaluate(viewReading) };
@@ -323,7 +321,7 @@ async function measurePlay(browser, url, report) {
  *  by more than what is being asked. */
 const FIGHT_TURNS = 4;
 async function measureFight(browser, url, report) {
-  const p = await openPlay(browser, url, { ...PAGE, tier: TIER, renderer: RENDERER, search: '&powers=steel' });
+  const p = await openPlay(browser, url, { ...PAGE, tier: TIER, search: '&powers=steel' });
   const took = { blade: [], powers: [], bare: [] }, NAMES = Object.keys(took);
   try {
     await p.page.evaluate(() => {

@@ -1,4 +1,4 @@
-import { test, expect } from './_fixtures.js';
+import { test, expect, lendCard } from './_fixtures.js';
 import { bootDev, startPlay } from './_boot.js';
 import { DEFAULT_PROFILE, profileSeed, seedStorage } from '../../scripts/visual/_profile.mjs';
 
@@ -17,6 +17,7 @@ test('two who cannot link straight meet by the relay, let in once, and see each 
   test.setTimeout(300000);
   const context = await browser.newContext();
   const host = await context.newPage();
+  await lendCard(host);
   await host.addInitScript(seedStorage, profileSeed(DEFAULT_PROFILE));
   await host.addInitScript(() => { window.__craftyE2eDprCap = 0.5; window.__e2eLean = 'blind'; });
   let bytes = 0;

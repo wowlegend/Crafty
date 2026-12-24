@@ -4,7 +4,7 @@
 // What it models, from the light rig to the pixel. Every step is transcribed from the code that runs, and cited:
 //
 //   1. THE RIG (three r172, physically-correct lights). A diffuse face takes `BRDF_Lambert = diffuseColor / PI`
-//      (node_modules/three/src/renderers/shaders/ShaderChunk/common.glsl.js) times its irradiance: the ambient
+//      (three/src/renderers/shaders/ShaderChunk/common.glsl.js) times its irradiance: the ambient
 //      colour x intensity, the hemisphere `mix(ground, sky, 0.5 * dot(n, up) + 0.5)` x intensity
 //      (lights_pars_begin.glsl.js), and the one directional key x max(0, dot(n, L)). The stone is the terrain's
 //      material: MeshStandardMaterial on world/terrainSurface.js (metalness 0), so its diffuse colour is the albedo.
@@ -19,8 +19,8 @@
 //      only ADDS light, in the key's colour. The indirect specular is 0: with no envMap, `RE_IndirectSpecular_Physical`
 //      is fed iblIrradiance = 0 (lights_fragment_maps.glsl.js), so the indirect term is exactly the Lambert below.
 //   2. THE TERRAIN'S AO FLOOR. A fully occluded corner multiplies the ALBEDO by `uAoFloor` before lighting
-//      (world/terrainMaterial.js: `diffuseColor.rgb *= mix(uAoFloor, vec3(1.0), clamp(vAO / 3.0, 0.0, 1.0))`, at vAO = 0).
-//   3. THE AERIAL HAZE at full distance (render/aerialPerspective.js, the same constants imported here).
+//      (world/terrainNodeMaterial.ts, at vAO = 0).
+//   3. THE AIR before land far off (render/air.ts): just over half of what is seen there.
 //   4. THE POST CHAIN, which is what the player sees (GameScene.jsx: HueSaturation -> BrightnessContrast -> Bloom ->
 //      SMAA -> ToneMapping NEUTRAL -> Vignette), postprocessing 6.39.5:
 //        HueSaturation in LINEAR, then `min(color, 1.0)` (node_modules/postprocessing/build/index.js, the
@@ -29,13 +29,12 @@
 //        `sRGBTransferOETF` before it (:15477) and `sRGBToLinear` before the next effect, whose input is linear.
 //        three's OETF takes a negative channel down its linear branch; the model clamps it at 0 first.
 //        NEUTRAL: three r172 `NeutralToneMapping`, transcribed line for line
-//        (node_modules/three/src/renderers/shaders/ShaderChunk/tonemapping_pars_fragment.glsl.js), exposure 1.
+//        (three/src/renderers/shaders/ShaderChunk/tonemapping_pars_fragment.glsl.js), exposure 1.
 //      Bloom adds light only above its threshold; SMAA and vignette are below the gates' resolution at the
 //      centre of the frame. All three are left out. The framebuffer clamps to [0, 1], and so does the model.
 //
 // OKLab/OKLCH from linear sRGB (Ottosson's matrices). Hue in degrees, [0, 360).
 import * as THREE from 'three';
-import { AERIAL_DESAT, AERIAL_HAZE } from '../../src/render/aerialPerspective.js';
 import { TERRAIN_SURFACE } from '../../src/world/terrainSurface.js';
 
 export const STONE_HEX = '#8C8C8C';
@@ -152,10 +151,9 @@ export function aoOccludedStone(frame) {
   return scale(mul(mul(STONE_DIFFUSE, rig.aoFloor), irradiance(rig, [0, 1, 0], null)), 1 / Math.PI);
 }
 
-/** The aerial haze at full distance (aerialGlsl): toward grey by AERIAL_DESAT, then toward the horizon by AERIAL_HAZE. */
+/** Land far off (render/air.ts), as a share of the horizon laid over it. */
 export function hazed(c, horizon) {
-  const alum = c[0] * 0.299 + c[1] * 0.587 + c[2] * 0.114;
-  return mix(mix(c, [alum, alum, alum], AERIAL_DESAT), rgb(horizon), AERIAL_HAZE);
+  return mix(c, rgb(horizon), 0.55);
 }
 
 const oetf = (c) => { const v = Math.max(0, c); return v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 0.41666) - 0.055; };

@@ -4,7 +4,8 @@
 // cone of the weapon's reach and arc (game/weapons.js weaponMoves); a full charge is the weapon's own heavy. Every blow
 // goes through GameMethods.damageMob or the store's damageBoss, so the riposte, the hitstop, the sparks, the kill and its
 // rewards are the ones every other hit gets.
-import { playerFight, type Runs } from '../fight/playerFight.ts';
+import type { Runs } from '../fight/hero.ts';
+import { playerFight } from '../fight/playerFight.ts';
 import { showNumber } from '../fight/numbers.ts';
 import { FLIES } from '../fight/charge.ts';
 import { thud } from '../fight/thuds.ts';
@@ -199,7 +200,7 @@ function hitDragon(s: Strike, store: GameState, base: number, heavy: boolean, fr
   if (!damage || !bp) return false;
   let at: Point = { x: bp[0], y: bp[1] + 0.8, z: bp[2] }, least = Infinity;
   for (const p of bossCombat.hitPoints) { const d = Math.hypot(p.x - from.x, p.y - from.y, p.z - from.z); if (d < least) { least = d; at = p; } }
-  playerFight.feltByGreat({ x: at.x, y: at.y, z: at.z }, from, heavy ? 5 : 3);
+  playerFight.ours.feltByGreat({ x: at.x, y: at.y, z: at.z }, from, heavy ? 5 : 3);
   return true;
 }
 

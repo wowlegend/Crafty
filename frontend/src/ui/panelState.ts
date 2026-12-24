@@ -34,7 +34,7 @@ type None<Left extends never> = Left;
 
 type Panels = { readonly [K in PanelFlag]?: unknown };
 /** What the predicates below read: the store's state, or any object that carries these. A key that is missing is falsy. */
-type Surfaces = Panels & { readonly [K in 'endingPending' | 'isWebGLContextLost' | 'slotConflict' | 'visitOver']?: unknown };
+type Surfaces = Panels & { readonly [K in 'endingPending' | 'graphicsLost' | 'slotConflict' | 'visitOver']?: unknown };
 type Shown = Surfaces & { readonly isPointerLocked?: boolean; readonly gameStarted?: boolean; readonly isAlive?: boolean; readonly isSpawnChunkLoaded?: boolean; readonly worldDrawn?: boolean };
 
 /**
@@ -58,7 +58,7 @@ export function isAnyPanelOpen(flags: Panels | null | undefined): boolean {
  * (input/inputLive.js blockingSurfaceUp counts it in).
  */
 export function coveringSurfaceUp(state: Surfaces | null | undefined): boolean {
-  return !!state && (isAnyPanelOpen(state) || !!state.endingPending || !!state.isWebGLContextLost || !!state.slotConflict || !!state.visitOver);
+  return !!state && (isAnyPanelOpen(state) || !!state.endingPending || !!state.graphicsLost || !!state.slotConflict || !!state.visitOver);
 }
 
 /**

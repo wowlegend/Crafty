@@ -7,8 +7,8 @@
  *   turned        in play, both ways;
  *   away          another app comes to the front for a while, as a call does or the lock: the same world is there after, the
  *                 hero has not walked off or been struck, and the picture moves.
- * A simulator draws with the Mac's own card and offers no WebGPU: how fast a phone is, and what its card can hold, is not
- * told here. Its Safari, its bars and its pages coming and going are the phone's own.
+ * A simulator offers no WebGPU, so the page is lent a card that draws nothing (tests/_support/fakeCard.js): the world, how fast a phone is and
+ * what its card can hold are not told here. Its Safari, its bars and its pages coming and going are the phone's own.
  *   CRAFTY_SAYS=1 npm run build && node tests/phone/run.mjs [--out phone-out] [--away 45]
  * Exit 0 all of it stands, 1 something is wrong (a line for each), 3 this machine could not try.
  */

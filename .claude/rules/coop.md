@@ -41,9 +41,9 @@ world does; the others show it. Alone, every helper below is the single player's
 10. **Nothing stops the world for one player.** With friends in, a panel, a cutscene or a held view does not pause it: keep
     them short, safe to be hit in, and local to the player who sees them.
 11. **A giant is flown by the leader and dodged on every screen.** The leader moves it and starts its moves; each browser is
-    told of the windup and judges the strike against its own player (`net/dragonFeed.ts` and `render/BossEntity.tsx`). A page
+    told of the windup and judges the strike against its own player (`net/dragonFeed.ts` and `dragon/Dragon.tsx`). A page
     nobody looks at draws no frame, so what the leader decides may not hang on one: step it from `whileAway`
-    (`net/heartbeat.ts`) as well, as `game/dragonStep.ts` is.
+    (`net/heartbeat.ts`) as well, as `dragon/step.ts` is.
 12. A notice the leader raises for everyone goes to them too: `net.tell?.(key, kind)` beside `addNotification`.
 13. **Effects and sounds take a place in the world,** not "in front of the camera". A one-off moment every friend should see
     is an event listed in `SHARED_MOMENTS`.
