@@ -1,5 +1,5 @@
 // waking.ts: a Heart or a bond wakes, and it is a moment: light goes up round the player in the colours of what woke it, the ground rings, and one line says what
-// has just changed. It waits for the page to be closed, and one waits for another.
+// has just changed. It waits for the page to be closed and for a fight to be over, and one waits for another.
 import { create } from 'zustand';
 import type { GameState } from '../../store/gameState.ts';
 import { worldNow } from '../../game/worldClock.ts';
@@ -45,7 +45,7 @@ export function stepWaking() {
   const now = worldNow();
   // Its words are in nobody's way in a fight, and once the Heart is used they have been read.
   if (until && (now > until || woken() || (getStance().engaged && now > until - WORDS_MS + LEAST_MS))) { until = 0; useWaking.setState({ now: null }); due = now + 300; }
-  if (until || !waits.length || now < due || !isInputLive(S(), getInput().active)) return;
+  if (until || !waits.length || now < due || getStance().engaged || !isInputLive(S(), getInput().active)) return;
   const w = waits.shift()!, p = me();
   until = now + WORDS_MS;
   useWaking.setState({ now: w });
