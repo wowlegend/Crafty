@@ -44,11 +44,18 @@ await sleep(1500);
 const first = await play('look');
 expect('it stands in the world a person is in', first.you?.alive && first.players?.some((p) => !p.agent), first);
 expect('and that person sees that it is an agent', ann.friends().some((f) => f.agent && f.seen), ann.friends().map((f) => ({ id: f.id, a: f.agent, seen: f.seen })));
-const X = 60 + Math.floor(Math.random() * 60), there = await play('go', { x: X, z: 60 }), more = there.you.doing === 'go' ? await play('go', { x: X, z: 60 }) : there;
-expect('it walks where it says', Math.hypot(more.you.x - X, more.you.z - 60) < 3, more.you);
+// Each run has a land of its own, and in one of twenty a sea lies that way: then it says that it found no way, and goes to the other side of the village.
+let X = 60 + Math.floor(Math.random() * 60), Z = 60, more;
+for (let k = 0; k < 4; k++) {
+  if (k) [X, Z] = [-Z, X];
+  more = await play('go', { x: X, z: Z });
+  for (let i = 0; i < 5 && more.you.doing === 'go'; i++) more = await play('go', { x: X, z: Z });
+  if (!JSON.stringify(more).includes('you found no way there')) break;
+}
+expect('it walks where it says', Math.hypot(more.you.x - X, more.you.z - Z) < 3, more.you);
 let at, built;
 for (let k = 0; k < 4 && built?.result?.done !== 3; k++) { // others may have built there before: a little farther, then
-  const { you, ground } = k ? await play('go', { x: X, z: 60 + k * 9 }) : more;
+  const { you, ground } = k ? await play('go', { x: X, z: Z + k * 9 * Math.sign(Z) }) : more;
   at = { x: Math.floor(you.x) + 3, y: Math.floor(ground.here) + 1, z: Math.floor(you.z) };
   built = await play('build', { cells: [0, 1, 2].map((n) => ({ ...at, y: at.y + n, block: 'stone' })) });
 }
