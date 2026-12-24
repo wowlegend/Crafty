@@ -209,6 +209,16 @@ describe('a lord\'s crate is never lost', () => {
     expect([inHouse(at.x, at.z), at.y]).toEqual([false, GROUND]);
     expect(Math.hypot(at.x - from, at.z)).toBeLessThan(6);
   });
+
+  it('that a house goes up over lies beside it from then on', () => {
+    beatALord([23, 0]);
+    run(3);
+    const was = { ...lying()[0].position };
+    useGameStore.setState({ getMobFloor: (x, z, _feet, clearance, reach) => (clearance === 0 && reach === 0 && x > was.x - 2 && x < was.x + 2 ? Infinity : GROUND) });
+    run(0.2);
+    const at = lying()[0].position;
+    expect([Math.abs(at.x - was.x) >= 2, at.y]).toEqual([true, GROUND]);
+  });
 });
 
 describe('its nightfall', () => {
