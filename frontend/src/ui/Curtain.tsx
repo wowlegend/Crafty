@@ -6,6 +6,7 @@ import { useGameStore } from '../store/useGameStore.jsx';
 import { useT } from '../i18n/i18n.ts';
 import { curtainDown } from '../input/inputLive.ts';
 import { worldNow } from '../game/worldClock.ts';
+import { useRecorded } from '../night/recorded/recorded.ts';
 import { ARCS } from './hud/RoadLine.tsx';
 
 /** With no film by then the game begins without one, ms of play: somebody who paused, or answered a message, has not waited. */
@@ -13,7 +14,7 @@ const LONGEST_MS = 24000;
 
 export function Curtain() {
   const t = useT();
-  const down = useGameStore(curtainDown);
+  const down = useGameStore(curtainDown), told = useRecorded((s) => s.is === 'left');
   useEffect(() => {
     if (!down) return undefined;
     const from = worldNow(), id = setInterval(() => { if (worldNow() - from >= LONGEST_MS) useGameStore.setState({ opened: true }); }, 250);
@@ -22,7 +23,7 @@ export function Curtain() {
   return down ? (
     <div className="curtain" role="status" data-testid="curtain">
       <svg viewBox="0 0 32 32" aria-hidden="true">{ARCS.map(({ id, d }, i) => <path key={id} d={d} style={{ animationDelay: `${i * 420}ms` }} />)}</svg>
-      <span>{t('story.open.ring')}</span>
+      {!told && <span>{t('story.open.ring')}</span>}
     </div>
   ) : null;
 }

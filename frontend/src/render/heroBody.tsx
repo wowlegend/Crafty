@@ -32,6 +32,8 @@ export const BONES = Object.freeze(Object.fromEntries(JOINTS.map((n, i) => [n, i
 export const HIP_M = 0.915, SHIN_M = 0.51, THIGH_M = HIP_M - SHIN_M;
 const HIPS_OVER_HIP_M = 0.04;
 
+/** Whether the body of `hero` can be drawn. */
+export const heroHere = (hero: number) => !!characterModel(MODELS[HEROES[hero].id]);
 /** The hero `hero` (game/heroes.ts), or null while it loads. */
 export function useHero(hero: number): GLTF | null {
   const url = MODELS[HEROES[hero].id];
