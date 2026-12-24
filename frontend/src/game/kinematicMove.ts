@@ -17,7 +17,7 @@
 // trimesh is passed through by the sweep until the next step (world/placedCellColliders.js). Those colliders come in as
 // `unindexed`, and the swept movement is cut where the capsule would meet one, short of it by the controller's offset.
 
-import type { Collider, KinematicCharacterController, QueryFilterFlags, RigidBody, Vector3, World } from '@dimforge/rapier3d-compat';
+import type { Collider, KinematicCharacterController, QueryFilterFlags, Ray, RigidBody, Vector3, World } from '@dimforge/rapier3d-compat';
 import type { Point } from '../types/place.ts';
 import { carryOf, rideDue, type Ride } from './movingGround.ts';
 
@@ -54,13 +54,42 @@ export function moveKinematic(body: RigidBody, kcc: KinematicCharacterController
     _d.x -= g.x; _d.y -= g.y; _d.z -= g.z;
     ride.given.x = ride.given.y = ride.given.z = 0;
   }
-  kcc.computeColliderMovement(collider, _d, flags, undefined, filter);
+  const air = letThrough(collider);
+  kcc.computeColliderMovement(collider, _d, flags, undefined, air ? (c) => !air.has(c) && (!filter || filter(c)) : filter);
   const m = kcc.computedMovement();
   if (unindexed && unindexed.length > 0) cutAtUnindexed(kcc, collider, m, unindexed);
   const c = ride?.on ? carried(ride, ride.on, body, collider, at, m, filter, flags) : _still;
   // oxlint-disable-next-line crafty/never -- the one place that writes it
   body.setNextKinematicTranslation({ x: at.x + m.x + c.x, y: at.y + m.y + c.y, z: at.z + m.z + c.z });
   return m;
+}
+
+/** The trimeshes that are shells open below, as the village's roofs are: nobody under one is in the rock (formFit.ts). */
+export const shells = new Set<Collider>();
+const ROOF_UP_M = 12, ROOF_DOWN_M = 3;
+const _down = { origin: { x: 0, y: 0, z: 0 }, dir: { x: 0, y: -1, z: 0 } };
+
+/**
+ * A ROOF HOLDS WHOEVER IS OVER IT, and nobody else: a glider lands on it, and whoever stands under its edge, beside it or halfway through it goes on as
+ * if it were air. Between a floor and a roof's low edge the controller turned a move from one to the other until nothing was left of it: heroes on the
+ * lodge's porch and on the counters of Bram's stall walked for eighty seconds and came nowhere (tests/gates/never-held-gates.test.jsx). Over it means
+ * that the highest face in its column lies under the capsule's round foot, and that the foot is clear of the roof. The roofs that let `collider` through, or null.
+ */
+function letThrough(collider: Collider): Set<Collider> | null {
+  let out: Set<Collider> | null = null;
+  const foot = collider.translation(), o = _down.origin;
+  foot.y -= collider.halfHeight();
+  o.x = foot.x; o.y = foot.y + ROOF_UP_M; o.z = foot.z;
+  for (const roof of shells) {
+    if (!roof.isValid()) { shells.delete(roof); continue; }
+    const deep = roof.castRay(_down as Ray, ROOF_UP_M + ROOF_DOWN_M, false); // -1: no roof there
+    if (deep > ROOF_UP_M) {
+      const q = roof.projectPoint(foot, false)?.point;
+      if (q && Math.hypot(q.x - foot.x, q.y - foot.y, q.z - foot.z) >= collider.radius()) continue;
+    }
+    (out ??= new Set()).add(roof);
+  }
+  return out;
 }
 
 /** The ride's move for a player who has moved `m` from `at`: the carrier's own, cut where anything else is in the way. */
