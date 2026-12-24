@@ -192,7 +192,7 @@ function behindBody() {
   return { m: Math.hypot(dx, dz), back: dx * d.x + dz * d.z < 0 };
 }
 
-describe('a beast form is held in third person (W3-A B1)', () => {
+describe('a beast form is held in third person', () => {
   it('after the reveal the view holds behind the body for the form, and the player\'s point stays on the body', () => {
     standPlayer();
     roar();

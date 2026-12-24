@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import * as THREE from 'three';
 import React from 'react';
 
-// THE MOUNTED MOB WEARS THE FEEDBACK GRAMMAR (feedback-grammar plan M2 and M4, the siege plan's Move E; W3-A PR A).
+// THE MOUNTED MOB WEARS THE FEEDBACK GRAMMAR.
 // The pure modules (render/feedbackGrammar.js, render/mobTones.js, src/night/eliteLook.js) are gated on their own; this
 // gate drives the REAL MobModel through R3F's own reconciler (tests/gates/_r3f.jsx) with drei's real <Outlines>, so a
 // wire cut between those modules and the mesh is seen: the contact squash on the model, the reduced-motion dial reaching

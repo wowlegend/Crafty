@@ -1,4 +1,4 @@
-// groupPlacement.js — the world's mobs arrive in groups (W3-A N2/N3, encounters-siege plan Move B).
+// groupPlacement.js — the world's mobs arrive in groups.
 //
 // The ambient refill and the boot ring hand an anchor to `place`, which draws a group from the encounter table
 // (night/encounters.js) and stands its members within SPREAD_M of the anchor, leader first, through the spawn door

@@ -40,7 +40,7 @@ function world({ hearthLit = true, isDay = true, nightCount = 0, rng = () => 0.5
 const FAR = [40, 0];
 const NEAR_HEARTH = [HEARTH_BRAZIER.x + 3, HEARTH_BRAZIER.z];
 
-describe('the spawn door (W3-A N2)', () => {
+describe('the spawn door', () => {
   it('returns the new mob\'s id, always truthy, and null when nothing is placed', () => {
     const w = world();
     const id = w.spawnMob(...FAR, 'zombie');

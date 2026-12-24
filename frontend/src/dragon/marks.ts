@@ -1,4 +1,4 @@
-// marks.ts: what the dragon's ground decals show for each windup (DECISIONS 2026-10-30 item 124). Pure; the
+// marks.ts: what the dragon's ground decals show for each windup. Pure; the
 // pool of decal meshes is dragon/Dragon.tsx's, shown and hidden from its one frame loop. Every size and angle comes
 // from the move machine (game/dragonMoves.js), so a decal covers exactly the ground its move lands on.
 import type { BufferGeometry, Object3D } from 'three';

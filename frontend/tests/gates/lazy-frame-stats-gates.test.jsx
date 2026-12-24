@@ -5,7 +5,7 @@ import { render, cleanup } from '@testing-library/react';
 import { whenLoaded } from '../_support/whenLoaded.js';
 
 /**
- * THE SHOW STATS READOUT LOADS WHEN IT IS ASKED FOR (W3-A C0, DECISIONS 2026-11-01 (W3-A PR C) item 480). The readout
+ * THE SHOW STATS READOUT LOADS WHEN IT IS ASKED FOR. The readout
  * left the boot chunk for the lazy panel chunk (ui/panels/lazyPanels.js). scripts/ci/bundle-budget.mjs proves the split
  * on the BUILT bundle; this proves that GameScene mounts the lazy readout in its own <Suspense> and that it resolves to
  * the real FrameStats through the panel chunk's own import, so F3 still shows the readout. The panel chunk is NOT loaded

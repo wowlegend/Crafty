@@ -5,7 +5,7 @@ import { squadOrders, ATTACK_RANGE } from '../../src/game/squadAI.ts';
 import { creatureSkillCasts, CREATURE_SKILLS } from '../../src/game/creatureSkills.js';
 
 /**
- * THE ZONES AND THE SQUAD REACH THE DRAGON (REVIEW:w3b:row25-callers-unit-blind).
+ * THE ZONES AND THE SQUAD REACH THE DRAGON.
  *
  * The element zones' tick is game/elementZones.js tickZoneEffects: a zone paints the ground, so it burns the dragon only
  * while the dragon is down on it. The squad's orders are game/squadAI.js squadOrders: allies fight on foot, so likewise,

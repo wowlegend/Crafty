@@ -158,7 +158,7 @@ export const useBossSystem = (playerLevel: number) => {
     // setBossEncounter, and keeps no copy. A copy seeded at mount and mirrored back reached the save, but no load re-read
     // it: a load into the mounted game left the old fight in the hook where no hit reached it
     // (AUDIT:softlocks:boss-hook-ignores-world-load), and the context-loss resume's mirror wrote the copy over the
-    // world it had just loaded (DECISIONS 2026-10-31 item 250).
+    // world it had just loaded.
     const bossActive = useGameStore((s) => s.bossActive);
     // Never the health itself: App holds this hook, and would redraw at every blow. The dragon and its bar read it where they draw it.
     const standing = useGameStore((s) => s.bossHealth > 0);
@@ -380,7 +380,7 @@ export const useBossSystem = (playerLevel: number) => {
         }
     }, [damageBoss, suspendEncounter, stats]);
 
-    // THE LOOKBOOK'S DRAGON (DECISIONS 2026-10-30 item 122): the production build's one way to wake the dragon without
+    // THE LOOKBOOK'S DRAGON: the production build's one way to wake the dragon without
     // the fight's level and lair gates, installed only when the page URL carries ?lookbook=1 (render/lookbookState.js
     // parseLookbookParam), so the game a player loads has no spawn seam. The lookbook probe shoots the fight on a real
     // GPU through it; its `dragon()` holds the pose.

@@ -1,4 +1,4 @@
-// spawnMob.js — the one door a mob enters the world by (W3-A N2, encounters-siege plan Moves B and C).
+// spawnMob.js — the one door a mob enters the world by.
 //
 // SpawnerSystem publishes the spawnMob this makes on the store. A caller that names a source (ambient, boot, siege,
 // kindle, dungeon, shrine) is a game spawn and meets four rules; a caller that names none is a dev, test or fixture
@@ -10,7 +10,7 @@
 //   down, and a guardian refused at a full cap left the sealed room empty (dungeon-guardians e2e, 11 mobs at its door).
 // - The ward: a natural spawn (ambient, boot) never puts a hostile within a lit light's ward (game/lights.js); the
 //   siege and the kindle are the night's own and are admitted.
-// - The kindle window: while the Hearth is cold (a fresh profile before its kindle, W3-A D2), a natural spawn places
+// - The kindle window: while the Hearth is cold, a natural spawn places
 //   only passives within KINDLE_CALM_M of the brazier, so the first minute is the first fight's own
 //   (the `kindle` source).
 // - A mission's guardians (`mission`) and the first fight (`kindle`, night/firstFight.js) are placed whole, past the

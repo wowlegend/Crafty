@@ -34,7 +34,7 @@ function world({ isDay = true, nightCount = 0, ground = () => 10, seed = 1, crea
 
 const FAR = [40, 0];
 
-describe('groups through the spawn door (W3-A N2/N3)', () => {
+describe('groups through the spawn door', () => {
   it('stands a group together, near its anchor, under one name in the log', () => {
     const w = world();
     let placed = 0;

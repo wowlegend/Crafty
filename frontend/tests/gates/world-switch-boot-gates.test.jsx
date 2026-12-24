@@ -12,7 +12,7 @@ import { whenDrawn, whenLoaded } from '../_support/whenLoaded.js';
 const BOSS_HIDE = bossHide(1);
 
 /**
- * EVERY WORLD SWITCH IS A BOOT (deep audit 2026-10-30, seam S1 and lane L2; DECISIONS 2026-10-30 items 200-203).
+ * EVERY WORLD SWITCH IS A BOOT.
  *
  * A world's state has owners beside the store: the dragon fight and the quest log in hook state seeded at mount, quest
  * chests and shrines in hook refs, allies, mobs, orbs and loot in the ECS. The in-place load reached the store alone:

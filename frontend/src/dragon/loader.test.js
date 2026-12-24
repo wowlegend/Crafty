@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { makeDragonLoader } from './loader.ts';
 
-// THE DRAGON'S CHUNK LOADER (DECISIONS 2026-10-30 item 121): the code of the fight downloads once a fight is due, at
+// THE DRAGON'S CHUNK LOADER: the code of the fight downloads once a fight is due, at
 // most once while that load is pending or has succeeded, and again after a failure (offline, a CDN hiccup, a tab left
 // open across a deploy), never stuck on the failure.
 describe('makeDragonLoader', () => {

@@ -223,7 +223,7 @@ describe.each(HOLDS)('the player stats provider, held by $name', ({ hold, releas
 // timers, a frame every 100 ms, as the game's frame loop does. A tick's first reading after a hold credits nothing.
 const live = (ms) => { for (let t = 0; t < ms; t += 100) { advance(100); tickWorldClock(); } };
 
-describe.each(HOLDS)('health on calm (W3-A V2), held by $name', ({ hold, release }) => {
+describe.each(HOLDS)('health on calm, held by $name', ({ hold, release }) => {
   it('health comes back on calm in play, holds while the world is held, and comes back again on release', async () => {
     tickWorldClock();
     useGameStore.setState({ playerHealth: 40, maxHealth: 100, isAlive: true, lastHurtAt: null });
@@ -239,7 +239,7 @@ describe.each(HOLDS)('health on calm (W3-A V2), held by $name', ({ hold, release
   });
 });
 
-describe('health on calm (W3-A V2): the 4 s after a hit', () => {
+describe('health on calm: the 4 s after a hit', () => {
   it('flat for 4 s of world time after a hit, then back; a hit at 3 s restarts the clock; the dead gain nothing', async () => {
     const { worldNow } = await import('../../src/game/worldClock.js');
     tickWorldClock();

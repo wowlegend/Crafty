@@ -129,7 +129,7 @@ describe('each decal covers exactly the ground its move lands on', () => {
     // Two grounds. A one-metre step east of x = 1.5, rising a quarter metre a metre north of z = 0, with a 9 m tree top
     // over (-3, -1); and a 31-degree hillside, steady for every metre of the roar's 9 m. The ray reads the decal's
     // height where a player stands; a flat decal at the centre's height passed under the step and the hill, where the
-    // depth test hid it (REVIEW:w3b:roar-ring-hidden-by-terrain), and a reach held to the centre's height let the
+    // depth test hid it, and a reach held to the centre's height let the
     // roar's far rim sink into a long slope.
     const tree = (x, z) => Math.hypot(x + 3, z + 1) < 1.5;
     const stepped = (x, z) => (x > 1.5 ? 1 : 0) + Math.max(0, z) * 0.25;
