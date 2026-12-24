@@ -150,12 +150,11 @@
   .ending-ask { flex-direction: column; align-items: stretch; padding: 14px 18px; }
   .ending-ask-buttons .btn { flex: 1; min-width: 0; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .ending-paint { animation: none; }
-  .ending-dawn, .ending-adrift { display: none; }
-  .ending-glow { animation: none; opacity: 0.6; }
-  .ending-kicker, .ending-title, .ending-line, .ending-fact, .ending-choices, .ending-ask { --at: 0s; animation: ending-show 0.4s ease-out both; }
-  .ending-choice { transition: none; }
-  .ending-choice:hover, .ending-choice:focus-visible { transform: none; }
-}
+/* Reduced Motion (ui/MotionProvider.tsx) */
+[data-calm] :is(.ending-paint, .ending-glow) { animation: none; }
+[data-calm] :is(.ending-dawn, .ending-adrift) { display: none; }
+[data-calm] .ending-glow { opacity: 0.6; }
+[data-calm] :is(.ending-kicker, .ending-title, .ending-line, .ending-fact, .ending-choices, .ending-ask) { --at: 0s; animation: ending-show 0.4s ease-out both; }
+[data-calm] .ending-choice { transition: none; }
+[data-calm] .ending-choice:is(:hover, :focus-visible) { transform: none; }
 @keyframes ending-show { from { opacity: 0; } to { opacity: 1; } }
