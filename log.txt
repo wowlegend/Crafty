@@ -1,0 +1,13 @@
+ok   title (12 s played in 11 s) {} {"steps":354,"films":1}
+ok   first fight (33 s played in 20 s) {"weapon":"Stormcaller","dug":1} {"steps":1003,"swings":29,"casts":8,"dodges":5,"roars":1,"metres":191}
+       17s a blow dug the ground, at a zombie 3.9 m off, -1.0 m up, with 80 left
+ok   first errand (72 s played in 3 s) {"level":4,"coins":63,"at":"12","left":16} {"steps":377,"jumps":4,"metres":47}
+       121s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (7 s played in 2 s) {"stone":15,"bought":"goods:chest","weapon":"Stormcaller"} {"steps":215,"metres":34}
+ok   works (24 s played in 5 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":3,"broken":3} {"steps":737,"jumps":1,"metres":44}
+ok   watchtower (12 s played in 3 s) {"metres":36,"steps":62,"health":280} {"steps":363,"metres":86}
+ok   powers (1342 s played in 25 s) {"casts":11,"lit":3,"blows":0,"grown":1,"greats":1,"burst":2,"felled":1} {"steps":4299,"casts":11,"jumps":6,"falls":1,"metres":91}
+       1521s put away for 20 minutes in a fight, and all stood as it was left
+       1549s fell: {"at":[-3.6,52.9,-3.2],"health":"0/280","alive":false,"level":4,"coins":95,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 3.3 m","zombie 3.5 m","zombie 3.5 m","zombie 4.6 m"],"panel":[]}
+
+robot (keys, dice 1): 7 of 7 legs, 25 min of play in 1.1 min
