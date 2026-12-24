@@ -1,0 +1,121 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 4.719,
+   "real": 12.35790000000014,
+   "did": {
+    "steps": 143,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Mason's Maul",
+    "dug": 1
+   },
+   "game": 29.007,
+   "real": 29.96740000000014,
+   "did": {
+    "steps": 879,
+    "swings": 21,
+    "casts": 6,
+    "dodges": 3,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 142
+   },
+   "said": [
+    "19s a blow dug the ground, at a zombie 3.9 m off, -1.0 m up, with 80 left"
+   ]
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 5,
+      "crowd": 7,
+      "run": {
+       "page": 336,
+       "card": 835,
+       "cardMost": 835,
+       "models": 65
+      },
+      "dawn": {
+       "page": 334,
+       "card": 828,
+       "cardMost": 835,
+       "models": 65
+      }
+     },
+     {
+      "minutes": 5,
+      "crowd": 11,
+      "run": {
+       "page": 355,
+       "card": 882,
+       "cardMost": 882,
+       "models": 69
+      },
+      "dawn": {
+       "page": 339,
+       "card": 874,
+       "cardMost": 882,
+       "models": 69
+      }
+     },
+     {
+      "minutes": 6,
+      "crowd": 11,
+      "run": {
+       "page": 359,
+       "card": 908,
+       "cardMost": 910,
+       "models": 71
+      },
+      "dawn": {
+       "page": 348,
+       "card": 901,
+       "cardMost": 910,
+       "models": 71
+      }
+     }
+    ],
+    "most": 910,
+    "mobs": 14
+   },
+   "game": 946.803,
+   "real": 407.5935,
+   "did": {
+    "steps": 28691,
+    "swings": 485,
+    "casts": 91,
+    "dodges": 80,
+    "heavies": 11,
+    "roars": 13,
+    "jumps": 88,
+    "falls": 1,
+    "metres": 6393
+   },
+   "said": [
+    "527s a blow dug the ground, at a spider 3.3 m off, 0.0 m up, with 60 left",
+    "963s fell: {\"at\":[-19.2,51.6,0.2],\"health\":\"0/320\",\"alive\":false,\"level\":8,\"coins\":536,\"day\":false,\"night\":3,\"story\":{\"index\":0,\"held\":true},\"missionHere\":null,\"foes\":[\"moss_brute 1.6 m\",\"moss_brute 2.3 m\",\"zombie 4.8 m\"],\"panel\":[]}"
+   ]
+  }
+ ],
+ "turned": []
+}
