@@ -77,8 +77,9 @@ export default function TouchControlsSurface() {
           if (deg) el.style.background = `conic-gradient(rgb(7 13 18 / 0.74) ${deg}deg, transparent 0)`;
         }
       }
-      // What is in the great blow that is held for, else heavyAttack's own state, never the touch: it stays 0 through the tap window, so a tap never flashes a ring.
-      const heavy = playerFight.filled || heavyChargeLevel(performance.now());
+      // What is in the great blow that is held for; in the saddle, the water or the beast's body heavyAttack's own state, 0 through a tap. One or the other: they count
+      // from different moments, and a ring that went from one to the other would fall back.
+      const heavy = playerFight.ready ? playerFight.filled : heavyChargeLevel(performance.now());
       const ring = heavyRingRef.current, full = String(playerFight.stage === 3);
       if (ring && ring.dataset.full !== full) ring.dataset.full = full;
       paintRing(heavyRingRef.current, heavy > 0 ? chargeRingDeg(heavy) : -1, heavyRing.current);
