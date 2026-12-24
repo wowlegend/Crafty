@@ -1,0 +1,16 @@
+ok   title (0 s played in 3 s) {} {"steps":15}
+ok   first fight (38 s played in 27 s) {"weapon":"Watchman's Pike","dug":0} {"steps":1158,"swings":33,"casts":12,"dodges":7,"roars":3,"jumps":3,"metres":215}
+       29s taken out of rock at -3.7, 48.5, 31.5
+ok   first errand (65 s played in 2 s) {"level":4,"coins":72,"at":"11","left":16} {"steps":141,"metres":31}
+       122s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (11 s played in 5 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Watchman's Pike"} {"steps":338,"metres":56}
+  ... works, 45 s: 3199 steps, {"at":[28.7,54.7,-3.4],"health":"245/245","alive":true,"level":4,"coins":72,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... works, 90 s: 3442 steps, {"at":[22.3,54.4,-7.9],"health":"245/245","alive":true,"level":4,"coins":72,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... works, 135 s: 3490 steps, {"at":[22.3,54.4,-7.9],"health":"245/245","alive":true,"level":4,"coins":72,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   works (23 s played in 135 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":4,"broken":4} {"steps":702,"jumps":1,"metres":32}
+ok   watchtower (11 s played in 5 s) {"metres":30,"steps":66,"health":245} {"steps":340,"jumps":3,"metres":83}
+  ... powers, 45 s: 7751 steps, {"at":[3.4,53,0.4],"health":"245/245","alive":true,"level":4,"coins":72,"day":false,"night":1,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 11.6 m","zombie 12.5 m","zombie 14.1 m"],"panel":[]}
+ok   powers (1314 s played in 55 s) {"casts":4,"lit":2,"blows":0,"grown":1,"greats":1,"burst":1,"felled":1} {"steps":3463,"casts":4,"metres":22}
+       1525s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (keys, dice 1): 7 of 7 legs, 24 min of play in 3.9 min
