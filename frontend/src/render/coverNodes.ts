@@ -9,6 +9,7 @@ import { COVER_SIZE, type CoverMap } from './coverMap.ts';
 import type { Float, Vec2, Vec3, Vec4 } from '../types/nodes.ts';
 import { activeTerrainMaterial } from '../world/terrainMaterial.ts';
 import { moodRef, sunDirRef, cloudCoverRef } from './mood.ts';
+import { looksBack } from './windNode.ts';
 
 // What grass, flowers, leaves and stones share: how they read the ground they stand on, and how light falls on them.
 // WebGPU path only (render/webgpuRenderer.ts), so three's node build stays out of the boot bundle.
@@ -105,10 +106,12 @@ class CoverLighting extends PhongLightingModel {
 
 /** A lit material whose vertex stage places everything itself, from `place()`, and writes `coverVaryings`. */
 export class CoverNodeMaterial extends MeshLambertNodeMaterial {
-  /** `paint(albedo)`, when given, works the colour over in the fragment stage. */
-  constructor(name: string, place: () => Vec3, paint: (c: Vec3) => Vec3 = (c) => c) {
+  private follows: boolean;
+  /** `follows`: `place` itself says where the plant was a frame ago. `paint(albedo)`, when given, works the colour over in the fragment stage. */
+  constructor(name: string, place: () => Vec3, paint: (c: Vec3) => Vec3 = (c) => c, follows = false) {
     super({ side: THREE.DoubleSide });
     this.name = name;
+    this.follows = follows;
     const { albedo, normal, world, fx } = coverVaryings;
     this.positionNode = place();
     this.colorNode = vec4(landGradeNode(paint(albedo), mood), 1);
@@ -124,7 +127,7 @@ export class CoverNodeMaterial extends MeshLambertNodeMaterial {
   override setupPosition(builder: NodeBuilder) {
     const p = super.setupPosition(builder);
     // The temporal filter needs to know that the plant stood here a frame ago, not at its model's origin.
-    if ((builder as NodeBuilder & { needsPreviousData(): boolean }).needsPreviousData()) positionPrevious.assign(positionLocal);
+    if (!this.follows && looksBack(builder)) positionPrevious.assign(positionLocal);
     return p;
   }
 
