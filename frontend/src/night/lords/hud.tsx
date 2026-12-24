@@ -13,7 +13,7 @@ import { lordsUp, naturesOf, said } from './fight.ts';
 import { book, comingIn, moment, SEEN_M } from './run.ts';
 import { stoneAt } from './stones.ts';
 import { SIGNS } from './signs.ts';
-import { calledOf, linesOf, nameOf, titleOf } from './words.ts';
+import { calledOf, hintOf, linesOf, nameOf, titleOf } from './words.ts';
 import type { Lord, Mark, Nature } from './rules.ts';
 import './lords.css';
 
@@ -104,8 +104,9 @@ function End({ t, won, lord }: { t: Say; won: boolean; lord: Lord }) {
   );
 }
 
-const Told = ({ t, lord }: { t: Say; lord: Lord | null }) => (lord ? (
-  <><b>{calledOf(t, lord)}</b><Row natures={lord.natures} size={26} />{linesOf(t, lord).map((l) => <p key={l}>{l}</p>)}</>
+/** By the fire a word is enough, for it stands between the player and what the fire shows; the Journal has it all. */
+const Told = ({ t, lord, brief = false }: { t: Say; lord: Lord | null; brief?: boolean }) => (lord ? (
+  <><b>{calledOf(t, lord)}</b><Row natures={lord.natures} size={26} />{(brief ? [hintOf(t, lord)] : linesOf(t, lord)).map((l) => <p key={l}>{l}</p>)}</>
 ) : <><b>{t('lord.something')}</b><p>{t('lord.something.is')}</p></>);
 
 export function LordBar() {
@@ -120,7 +121,7 @@ export function LordBar() {
   if (now.is === 'fight') return <Fight t={t} seen={now.seen} />;
   if (now.is === 'end') return <End t={t} won={now.won} lord={now.lord} />;
   if (now.is === 'stone') return <div className="lord-told" data-testid="lord-stone"><b className="halo">{titleOf(t, now.mark)}</b><p className="halo">{now.mark.beat ? t('lord.stands.again', { k: now.mark.beat, n: now.mark.night }) : t('lord.stands.fell', { n: now.mark.night })}</p></div>;
-  return <div className="lord-told halo" data-testid="lord-told"><small>{t('lord.tonight')}</small><Told t={t} lord={now.lord} /></div>;
+  return <div className="lord-told halo" data-testid="lord-told"><small>{t('lord.tonight')}</small><Told t={t} lord={now.lord} brief /></div>;
 }
 
 /** The Journal's: who comes tonight, or stands now, and the lords this world has seen fall. */
