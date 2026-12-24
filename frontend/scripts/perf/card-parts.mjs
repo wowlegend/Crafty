@@ -26,6 +26,9 @@ const POSES = {
   bell: { site: 'bell', at: [7, -24, 11.7], look: [-6, -17, 8] }, 'bell-floor': { site: 'bell', at: [-6, -14, 1.7], look: [5, -28, 7] }, mirror: { site: 'mirror', at: [0.5, 12.5, 1.7], look: [0.5, 2, 3] }, court: { site: 'mirror', at: [1.5, -12, 2], look: [0, -26, 4] }, shrine: { site: 'mirror', at: [-14, 27, 3], look: [1, 8, 6] },
   // Where the Shadow Dragon waits, in that landmark's own frame, with it there.
   lair: { lair: true, at: [-12, 16, 2.4], look: [2, -30, 16], dragon: 'rest' }, 'lair-floor': { lair: true, at: [9, 15, 8], look: [-3, -8, 0.5], dragon: 'roar' }, 'lair-gate': { lair: true, at: [0, 48, 2.2], look: [0, -20, 17] },
+  // By the great ruins: a stone tree in flower, temples that a tree broke open, a bridge and a tower.
+  cherry: { by: 'eldertree', position: [2158.2, 83.6, -3069.4], lookAt: [2232, 111.6, -3064] }, temple: { by: 'temple', position: [1560.5, 80, -1590], lookAt: [1560, 92, -1528] }, crimson: { by: 'temple', position: [-559.1, 189.8, -1645.6], lookAt: [-552, 195.8, -1576] },
+  bridge: { by: 'bridge', position: [-761.6, 92.6, -1544.1], lookAt: [-776, 102.6, -1592] }, tower: { by: 'beacon', position: [1396.3, 83.1, 891.2], lookAt: [1400, 93.1, 936] },
 };
 /** IN THE PAGE: where a place inside a mission is in this world. */
 const within = ({ site, at, look }) => {
@@ -44,6 +47,13 @@ async function intoLair(p, { at, look, dragon }) {
   }, { at, look });
   if (dragon) await p.page.evaluate(([pose, position]) => window.__craftyLookbook.dragon({ pose, position }), [dragon, pose.middle]);
   return pose;
+}
+/** Goes to a great ruin until it and the land round it stand there. */
+async function toRuin(p, { by, position, lookAt }) {
+  await p.page.evaluate((at) => { window.__craftyLookbook.setCycle(0.2); window.__craftyLookbook.pose(at); }, { position, lookAt });
+  await p.page.waitForFunction(([by, x, z, at]) => { let near = false; window.__craftyLookbook.three().scene.traverse((o) => { near ||= o.name === `landmark-${by}` && Math.hypot(o.position.x - x, o.position.z - z) < 5 && o.geometry.index.count > 9000; }); return near && window.__craftyLookbook.groundAt({ x: at[0], z: at[2] }) !== null; }, [by, lookAt[0], lookAt[2], position], { timeout: 60000, polling: 250 });
+  await delay(9000);
+  return { position, lookAt };
 }
 /** What is set against the game as it is, or against another (`from`): `share` of the points shaded (without it, as the game has it), whose grass, and a part of it done over (`times`). */
 const thick = { grass: 'thick' }, more = (part) => ({ ...thick, times: { [part]: 2 }, from: thick });
@@ -167,7 +177,7 @@ try {
   for (const screen of list('--screens', 'laptop,phone')) for (const tier of list('--tiers', 'high,med')) {
     const [width, height, dpr] = SCREENS[screen], p = await openPlay(browser, server.url, { viewport: { width, height }, dpr, tier, before: leavePasses, search: arg('--search', '&grass=thick') });
     for (const place of list('--places', 'field,night')) try {
-      if (POSES[place]) { await p.page.evaluate((at) => { window.__craftyLookbook.setCycle(0.2); window.__craftyLookbook.pose(at); }, POSES[place].lair ? await intoLair(p, POSES[place]) : POSES[place].site ? await p.page.evaluate(within, POSES[place]) : POSES[place]); await delay(4000); await settle(p, 30000); if (!POSES[place].lair) await here(p, POSES[place].site); } else { await p.page.evaluate(() => window.__craftyLookbook.clear()); try { await SCENES[place].enter(p); } catch { await delay(3000); await SCENES[place].enter(p); } } // a slow machine may miss the first press
+      if (POSES[place]) { await p.page.evaluate((at) => { window.__craftyLookbook.setCycle(0.2); window.__craftyLookbook.pose(at); }, POSES[place].lair ? await intoLair(p, POSES[place]) : POSES[place].by ? await toRuin(p, POSES[place]) : POSES[place].site ? await p.page.evaluate(within, POSES[place]) : POSES[place]); await delay(4000); await settle(p, 30000); if (!POSES[place].lair && !POSES[place].by) await here(p, POSES[place].site); } else { await p.page.evaluate(() => window.__craftyLookbook.clear()); try { await SCENES[place].enter(p); } catch { await delay(3000); await SCENES[place].enter(p); } } // a slow machine may miss the first press
       if (shots) {
         for (const [name, how] of [['as it is', {}], ...cases]) {
           for (let i = 0; i < Number(arg('--frames', '1')); i++) {
