@@ -148,10 +148,11 @@ export const save = (set: SetState, get: GetState, store: StoreApi<GameState>) =
   saveActiveWorld: (position) => {
     if (get()._slotDeleted) return false;
     if (net.save) return net.save(position); // in a friend's world: the character goes home, the world stays theirs
+    // The dead are saved as a rise would leave them, so a reload on the death screen is no way back to life where they fell.
+    const dead = get().isAlive === false, rise = dead && position ? GameMethods.risesAt?.(position) : null;
     GameMethods.ship?.mark();
     const built = buildSaveData(get(), { position, lying: lyingAbout() });
-    // The dead are saved as a rise would leave them, so a reload on the death screen is no way back to life where they fell.
-    const data = get().isAlive === false ? asRespawned(built) : built;
+    const data = dead ? asRespawned(built, rise) : built;
     const owned = get()._sessionWorldId;
     const id = owned || mintWorldId();
     if (!owned) {

@@ -38,7 +38,7 @@ import { climbLedge, noteJump, stepGround, stepRise, stepWater } from './footing
 import { Hands, clockHands } from './Hands.tsx';
 import { installKeys } from './keys.ts';
 import { mirror } from './mirror.ts';
-import { lieDead, place, rise } from './place.ts';
+import { lieDead, place, rise, risesAt } from './place.ts';
 import { wallAhead } from './probe.ts';
 import { askRoar, followForm, stepRoar, takeForm } from './roar.ts';
 import { feeler } from '../fight/scrape.ts';
@@ -114,7 +114,7 @@ function stepPlayer(p: Self, f: Frame, state: RootState, raw: number): boolean {
   return true;
 }
 
-/** What the powers ask of the body and the hand (powers/PowersRig.tsx). Returns the way to take it back. */
+/** What the powers ask of the body and the hand (powers/PowersRig.tsx), and a save of the dead. Returns the way to take it back. */
 function lendBody(p: Self): () => void {
   const lent = {
     loft: (speed: number) => { p.loft = speed; },
@@ -131,6 +131,7 @@ function lendBody(p: Self): () => void {
       p.velocityY = 0;
     },
     roar: () => askRoar(p),
+    risesAt,
   };
   Object.assign(GameMethods, lent);
   return () => { if (GameMethods.loft === lent.loft) for (const k of Object.keys(lent) as (keyof typeof lent)[]) delete GameMethods[k]; };

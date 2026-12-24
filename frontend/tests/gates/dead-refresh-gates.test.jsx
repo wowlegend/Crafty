@@ -9,8 +9,7 @@ import { render, act, cleanup, fireEvent, screen } from '@testing-library/react'
  * and with nothing pending the reload loaded the last save made alive, a few seconds before the death. Respawn sends
  * the player back to the origin spawn and counts the death (HUD.jsx: respawn, then the quest system's onPlayerDeath).
  * Now the death itself schedules a save (isAlive is an autosave trigger), and a save written while dead is the world
- * as Respawn leaves it (game/saveSchema.js asRespawned): no spot of its own, so the load stands the player at the origin
- * spawn, and the death counted.
+ * as Respawn leaves it (game/saveSchema.js asRespawned): the spot they would rise at, or none for the origin spawn, and the death counted.
  *
  * Each page load is the real entry (startGame.jsx) after vi.resetModules(), jsdom's storage kept as a tab's is; the real
  * autosave, the real quest hook and the real death (store damagePlayer). The HUD, whose Respawn button calls the two
@@ -106,6 +105,19 @@ describe('a refresh on the death screen resumes as Respawn would', () => {
       .toEqual({ alive: true, full: true, mana: true, resumeSpawn: null });
     expect(deaths(s.questState), 'the refresh skipped the death').toBe(1);
     expect(disk().player_data.position, 'the save written while dead holds the spot where the player fell').toBeUndefined();
+    p.unload();
+  }, 30000);
+
+  it('the page closed on a fall in a mission\'s hall: the next one has the player at that mission\'s door', async () => {
+    let p = await playFar();
+    const { GameMethods } = await import('../../src/GameMethods.ts');
+    GameMethods.risesAt = (await import('../../src/player/place.ts')).risesAt;
+    GameMethods.mission = { riseAt: (fell) => (fell.x === FELL.x ? { kind: 'mission', x: 70, y: 33, z: -50 } : null) };
+    act(() => { p.S().damagePlayer(99999, 'gate'); });
+    p.unload();
+    p = await pageLoad();
+    expect(p.S().resumeSpawn, 'the fall in the hall woke the player at home').toMatchObject({ x: 70, z: -50 });
+    expect(p.S().resumeSpawn.y).toBeGreaterThan(33.9); // on that floor, not in it
     p.unload();
   }, 30000);
 

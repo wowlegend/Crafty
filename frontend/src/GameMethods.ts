@@ -79,6 +79,8 @@ interface Methods {
   roar(): boolean;
   /** Put the player's body, and its collider with it, at `p`: a power carries it. */
   carry(p: Point): void;
+  /** Where a player who fell at `fell` will rise, or null for home (player/place.ts). */
+  risesAt(fell: Point): Point | null;
 
   // systems/MobHazardSystem.tsx
   /** Plays the monsters' marks and fire on by `ms`, for a look at one moment of them (render/lookbookSeam.js). */

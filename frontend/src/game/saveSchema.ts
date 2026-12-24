@@ -516,19 +516,18 @@ export function buildSaveData(state: Persisted, { position, lying }: { position?
 }
 
 /**
- * The save of a player who is dead: the world as Respawn leaves it (HUD.jsx: respawn, then the quest system's
- * onPlayerDeath). No position, so the load stands the player at the origin spawn, as Respawn does (store loadWorldData:
- * a save with no position sets no resumeSpawn), no health or mana, so the load stands the player at full as Respawn
- * does, and the death counted in the quest stats. Without it a refresh on the death screen resumes the player alive
- * where they fell.
+ * The save of a player who is dead: the world as a rise leaves it (HUD.jsx: respawn, then the quest system's onPlayerDeath). It stands them
+ * where they would rise (`at`, player/place.ts risesAt), or with none at home, as a save with no position does; no health or mana, which a
+ * load reads as full; and the death counted in the quest stats. Without it a refresh on the death screen resumes the player alive where
+ * they fell.
  */
-export function asRespawned(saveData: SaveData) {
+export function asRespawned(saveData: SaveData, at: Point | null = null) {
   const { position: _fell, health: _hp, mana: _mana, ...player } = saveData.player_data || {};
   const qs = saveData.questState;
   const stats = isPlainObject(qs) && isPlainObject(qs.stats) ? qs.stats : null;
   return {
     ...saveData,
-    player_data: player,
+    player_data: at ? { ...player, position: at } : player,
     questState: stats ? { ...qs, stats: { ...stats, deaths: (Number(stats.deaths) || 0) + 1 } } : qs,
   };
 }

@@ -17,6 +17,7 @@ import { stuckInRock } from '../game/stuckInRock.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { resetTravel } from '../travel/travel.ts';
 import type { Point } from '../types/place.ts';
+import { surfaceBlockAt } from '../world/climate.ts';
 import { endDodge } from './dodge.ts';
 import { unindexed } from './probe.ts';
 import { STOPPED, type Frame, type Self } from './self.ts';
@@ -50,11 +51,20 @@ export function lieDead(p: Self, { body }: Frame) {
   eye.z = THREE.MathUtils.lerp(eye.z, at.z, 0.85);
 }
 
-/** The fallen rise at the lit light nearest where they fell, or at the door of the mission they fell in. The chunks that load follow the
- *  camera, so it goes there with the body. */
+/** The door of the mission they fell in, or the lit light nearest where they fell; null for home. */
+const risingPlace = (fell: Point) => GameMethods.mission?.riseAt(fell) ?? respawnAnchor(fell.x, fell.z, litLights(useGameStore.getState()));
+
+/** The same place as a spot a save can hold, for whoever closes the page while they lie there: half a metre over its floor, since a load
+ *  stands them on the nearest clear one. Null for home. */
+export function risesAt(fell: Point): Point | null {
+  const at = risingPlace(fell);
+  return at && { x: at.x, y: (at.y ?? surfaceBlockAt(at.x, at.z).groundY + 0.5) + 1.45, z: at.z };
+}
+
+/** The fallen rise. The chunks that load follow the camera, so it goes there with the body. */
 export function rise(p: Self) {
   const body = p.body.current, fell = body?.translation();
-  const anchor = fell ? GameMethods.mission?.riseAt(fell) ?? respawnAnchor(fell.x, fell.z, litLights(useGameStore.getState())) : null;
+  const anchor = fell ? risingPlace(fell) : null;
   returnToSpawn(p.world, body, p.camera, EYE_HEIGHT_M, p.spawn, anchor);
   // The siege about that light routs (night/siegeRun.ts), so the rise is not among the mobs that made the fall.
   if (anchor) emit(EVENTS.risen, anchor.kind, anchor.x, anchor.z);
