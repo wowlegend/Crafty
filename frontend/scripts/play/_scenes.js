@@ -289,7 +289,7 @@ async function rift({ skill, seed, stepMs, tune, level = 3, weapon = 'Iron Sword
   await outfit({ level, weapon, stepMs, family });
   const { missionRuns } = await import('../../src/missions/live.ts');
   const { toWorld } = await import('../../src/missions/sites.ts');
-  for (let i = 0; i < 400 && !missionRuns().rift; i++) { await clock.step(stepMs); await fetch(`/favicon.svg?${i}`, { cache: 'no-store' }); }
+  for (let i = 0; i < 400 && !missionRuns().rift; i++) { await clock.step(stepMs); await fetch(`/face-16.png?${i}`, { cache: 'no-store' }); }
   const R = missionRuns().rift, site = R.site(), rb = S().playerRigidBodyRef.current;
   const p = toWorld(site, 0, 8);
   for (let i = 0; i < 12; i++) { rb.setTranslation({ x: p.x, y: site.floor + 1.5, z: p.z }, true); await settle(300, stepMs); }
