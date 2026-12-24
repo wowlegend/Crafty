@@ -12,3 +12,5 @@
 - The Rift's floor is the plates its golden cracks break it into, each its own way round (`rift/plates.ts`, `public/rift/plates.png` from `scripts/art/bake-rift.py`).
   One photograph over fifty metres showed its rows.
 - The Shrine's rooms are made one by one, and only those are drawn that the eye could look into through doors that stand open.
+- In a room without a view the open country is not drawn (`render/country.ts`, `halls/ShutIn.tsx`). It was all still there behind the walls, grass, woods, sky and shadows, and most of a frame.
+  From where the country can be seen is worked out once from the blueprint, every door open and everything diggable dug (`halls/sight.ts`).

@@ -21,8 +21,9 @@ import { mirrorRoomAt } from './hall.ts';
 import { mirroredSky } from '../../render/surface.ts';
 import { skyFrameRef } from '../../render/mood.js';
 import { HallView } from '../halls/HallView.tsx';
+import { ShutIn } from '../halls/ShutIn.tsx';
 import type { Local } from '../types.ts';
-import { DOORS, LENS, MIRRORS, MIRROR_KEYS, OUT, PAST, POWER_CHEST, SHAFT, SUN_MIRROR, TREASURE, type Door as Doorway, type MirrorKey } from './plan.ts';
+import { mirrorPlan, DOORS, LENS, MIRRORS, MIRROR_KEYS, OUT, PAST, POWER_CHEST, SHAFT, SUN_MIRROR, TREASURE, type Door as Doorway, type MirrorKey } from './plan.ts';
 import type { MirrorRun } from './run.ts';
 import { sanitize } from './rules.ts';
 
@@ -37,16 +38,16 @@ type Hall = keyof typeof HALL;
 
 /** The stone of it, room by room: only what the eye could see through the doors that stand open is drawn. */
 function Rooms({ run }: RunProps) {
-  const groups = useRef<Partial<Record<Hall, THREE.Group | null>>>({}), camera = useThree((s) => s.camera);
+  const groups = useRef<Partial<Record<Hall, THREE.Group | null>>>({}), camera = useThree((s) => s.camera), site = run.site();
   useFrame(() => {
-    const site = run.site(), r = run.record();
+    const r = run.record();
     if (!site) return;
     const eye = camera.position, at = toLocal(site, eye.x, eye.z), seen = new Set<Hall>([eye.y < site.floor + 11 ? mirrorRoomAt(at.x, at.z) ?? 'front' : 'front']);
     const ways: readonly (readonly [Hall, Hall, boolean])[] = [['front', 'first', true], ['first', 'long', r.first], ['long', 'hand', r.hand], ['long', 'court', r.court], ['court', 'last', r.keeper], ['last', 'front', r.done]];
     for (let n = 0; n !== seen.size;) { n = seen.size; for (const [a, b, open] of ways) if (open && (seen.has(a) || seen.has(b))) { seen.add(a); seen.add(b); } }
     for (const k of Object.keys(HALL) as Hall[]) { const g = groups.current[k]; if (g) g.visible = seen.has(k); }
   });
-  return <><HallView name="mirrorWays" water={SUNLIT} />{(Object.keys(HALL) as Hall[]).map((k) => <group key={k} ref={(g) => { groups.current[k] = g; }}><HallView name={HALL[k]} water={k === 'court' ? COURT_AIR : SUNLIT} /></group>)}</>;
+  return <>{site && <ShutIn sight="mirrorSight" plan={mirrorPlan()} site={site} shut={() => groups.current.front?.visible === false} />}<HallView name="mirrorWays" water={SUNLIT} />{(Object.keys(HALL) as Hall[]).map((k) => <group key={k} ref={(g) => { groups.current[k] = g; }}><HallView name={HALL[k]} water={k === 'court' ? COURT_AIR : SUNLIT} /></group>)}</>;
 }
 const SEGMENTS = 28;
 const Z = new THREE.Vector3(0, 0, 1);

@@ -22,9 +22,10 @@ import { FALLEN_KING } from './site.ts';
 import { mirroredSky } from '../../render/surface.ts';
 import { skyFrameRef } from '../../render/mood.js';
 import { HallView } from '../halls/HallView.tsx';
+import { ShutIn } from '../halls/ShutIn.tsx';
 import { BELL_SOLIDS } from './hall.ts';
 import { Burst } from '../Burst.tsx';
-import { ARCH, BOWL_H, BARS, BELLS, GATE, GRATE, GREAT_BELL, HALL_Z, HIGH, MID, POWER_CHEST, TREASURE, WATER, WELL_FACE, type BellKey } from './plan.ts';
+import { bellPlan, ARCH, BOWL_H, BARS, BELLS, GATE, GRATE, GREAT_BELL, HALL_Z, HIGH, MID, POWER_CHEST, TREASURE, WATER, WELL_FACE, type BellKey } from './plan.ts';
 import { RISE, TOLL, type BellRun } from './run.ts';
 import { WARDEN } from './warden.ts';
 import { sanitize } from './rules.ts';
@@ -273,6 +274,7 @@ export function BellScene({ run }: RunProps) {
     <>
       <group position={[site.x, site.floor, site.z]} rotation={[0, siteYaw(site), 0]}>
         <HallView name="bell" water={SEA_LIGHT} />
+        <ShutIn sight="bellSight" plan={bellPlan()} site={site} />
         <RigidBody type="fixed" colliders={false}>{BELL_SOLIDS.map(([half, at, turn], i) => <CuboidCollider key={i} args={[...half]} position={[...at]} rotation={[0, turn, 0]} />)}</RigidBody>
         <RoomWater box={WATER.hall} faceAt={face} />
         <RoomWater box={WATER.west} faceAt={west} floor={MID} />

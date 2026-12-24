@@ -6,7 +6,7 @@ import type { Baked } from './bake.ts';
 import { hallLooks, looksHere, type Water } from './look.ts';
 import type { HallName } from './makers.ts';
 import type { Stuff } from './mason.ts';
-import { hallOf } from './quarry.ts';
+import { workOf } from './quarry.ts';
 
 function geometry(b: Baked) {
   const g = new THREE.BufferGeometry();
@@ -22,7 +22,7 @@ export function HallView({ name, water }: { name: HallName; water: Water }) {
   const [parts, setParts] = useState<Parts | null>(null);
   useEffect(() => {
     let on = true, mine: Parts = [];
-    void Promise.all([hallOf(name), looksHere()]).then(([hall]) => {
+    void Promise.all([workOf(name), looksHere()]).then(([hall]) => {
       if (!on) return;
       const looks = hallLooks(water);
       mine = (Object.entries(hall) as [Stuff, Baked][]).map(([stuff, b]) => [stuff, geometry(b), looks[stuff]]);
