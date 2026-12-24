@@ -88,6 +88,34 @@ it('of a world full of strangers the three nearest are shown, and the rest are c
   } finally { vi.useRealTimers(); here.friends = null; useCoop.setState({ open: false }); }
 });
 
+it('who picks in vain at another\'s house is offered the way out of it, by key and by finger, and not again for a while once they said no', async () => {
+  const { pickRefused } = await import('../shutIn.ts'), asked = () => !!at('coop-shut-in'), out = () => useGameStore.getState().resumeSpawn;
+  const picks = (n) => act(async () => { for (let i = 0; i < n; i++) pickRefused(); });
+  let now = 1000;
+  const clock = vi.spyOn(performance, 'now').mockImplementation(() => now);
+  useCoop.setState({ role: 'guest', status: 'playing', open: true });
+  await mount();
+  await picks(2);
+  expect(asked()).toBe(false);
+  await picks(1);
+  expect(asked()).toBe(true);
+  await press('KeyO');
+  expect([asked(), out()]).toEqual([false, expect.objectContaining({ x: 0.5, z: 6.5 })]);
+  useGameStore.setState({ resumeSpawn: null });
+  now += 61_000;
+  await picks(3);
+  await act(async () => { at('coop-shut-in').querySelector('button').click(); });
+  expect([asked(), out()?.z]).toEqual([false, 6.5]);
+  useGameStore.setState({ resumeSpawn: null });
+  now += 61_000;
+  await picks(3);
+  await press('KeyP');
+  await picks(3);
+  expect([asked(), out()]).toEqual([false, null]);
+  clock.mockRestore();
+  useCoop.setState({ open: false });
+});
+
 it('no battle is offered in a world that has none, and its key says so', async () => {
   const said = [];
   useGameStore.setState({ addNotification: (key) => said.push(key) });

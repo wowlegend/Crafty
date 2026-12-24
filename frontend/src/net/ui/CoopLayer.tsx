@@ -18,7 +18,7 @@ import { usePad } from '../../input/pad.ts';
 import { GameMethods } from '../../GameMethods.ts';
 import { useGameSounds } from '../../audio/SoundManager.jsx';
 import { colourHex, nameText, whoText } from '../names.ts';
-import { arrive, currentPlay, emote, goHome, knockAgain, letIn, ping, turnAway, useCoop, type NewsKind } from '../session.ts';
+import { arrive, currentPlay, emote, goHome, knockAgain, letIn, ping, toHearth, turnAway, useCoop, type NewsKind } from '../session.ts';
 import { EMOTES, EMOTE_KINDS, type EmoteKind } from './emotes.ts';
 import { COOP_STRINGS, type CoopLine } from './coopStrings.ts';
 import { sayWhy } from './whyLine.ts';
@@ -26,6 +26,7 @@ import { DuelHud, answerDuel, askForDuel, askedToDuel } from './DuelHud.tsx';
 import { Asks } from './Asks.tsx';
 import { Gem } from './CardPicker.tsx';
 import { act, worldHears } from '../role.ts';
+import { hushShutIn, useShutIn } from '../shutIn.ts';
 import { me } from '../players.ts';
 import type { Friend } from '../play.ts';
 import type { PlayerId } from '../messages.ts';
@@ -122,6 +123,9 @@ function EmoteBar({ keys, onPick }: { keys: boolean; onPick: (k: Pick) => void }
   );
 }
 
+/** The way out of a house that another built round this player (net/shutIn.ts), taken or not. */
+function leaveHouse(yes: boolean) { hushShutIn(); if (yes) toHearth(); }
+
 type Pick = EmoteKind | 'duel' | 'point';
 /** What the bar's tiles do: a greeting, a place pointed out, or the friendly battle, begun or given up. */
 function pick(k: Pick) {
@@ -141,7 +145,7 @@ export function CoopLayer() {
   const mode = useHudMode();
   const [picking, setPicking] = useState(false);
   const [own, setOwn] = useState<EmoteKind | null>(null);
-  const knock = requests[0] ?? null;
+  const knock = requests[0] ?? null, shutIn = useShutIn((s) => s.asks);
   const together = role !== 'solo' && status !== 'ended';
   const { playUIOpen } = useGameSounds();
 
@@ -170,15 +174,16 @@ export function CoopLayer() {
       if (picking && digit && digitsTaken()) { pick(EMOTE_KINDS[Number(digit[1]) - 1] ?? 'duel'); setPicking(false); }
       else if (e.code === 'KeyY') setPicking((v) => !v);
       else if (e.code === 'KeyN') pointAhead();
+      else if (shutIn && (e.code === 'KeyO' || e.code === 'KeyP')) leaveHouse(e.code === 'KeyO');
       else if (knock && e.code === 'KeyO') letIn(knock.id);
       else if (knock && e.code === 'KeyP') turnAway(knock.id);
       else if ((e.code === 'KeyO' || e.code === 'KeyP') && askedToDuel(useGameStore.getState().duel)) answerDuel(e.code === 'KeyO');
     };
     window.addEventListener('keydown', down, true);
     padPlay.tiles = picking ? () => setPicking(false) : null;
-    padPlay.asked = () => !!knock || askedToDuel(useGameStore.getState().duel);
+    padPlay.asked = () => !!knock || shutIn || askedToDuel(useGameStore.getState().duel);
     return () => { window.removeEventListener('keydown', down, true); padPlay.tiles = padPlay.asked = null; };
-  }, [together, picking, knock]);
+  }, [together, picking, knock, shutIn]);
 
   if (status === 'ended') {
     // A phone that slept or changed networks: the host's world may be open still, and the address holds its code.
@@ -197,6 +202,7 @@ export function CoopLayer() {
       <Party keys={keys} />
       <Mending />
       <DuelHud keys={keys} />
+      {shutIn && <Asks testId="coop-shut-in" keys={keys} icon="home" line={t('coop.shutIn')} yes={t('coop.hearth')} no={t('coop.notNow')} onYes={() => leaveHouse(true)} onNo={() => leaveHouse(false)} />}
       {knock && (
         <Asks testId="coop-knock" keys={keys} colour={knock.colour} line={t('coop.wants', { name: nameText(knock.name, locale) })}
           yes={t('coop.letIn')} no={t(knock.refused ? 'coop.block' : 'coop.notNow')} onYes={() => letIn(knock.id)} onNo={() => turnAway(knock.id)} />

@@ -45,4 +45,5 @@ What is kept besides the cells is a small book (`Book` in `rules.ts`): how many 
 yet. Whose plots are whose is worked out from the cells when a world wakes. One player shuts at most a seventh of the land
 within 100 m of the village, a new one a twentieth. Not held: somebody who comes back under key after key,
 four plots each, takes land for building but closes no way; whoever stands in the open while another builds a house right round them has "Back to the
-Hearth".
+Hearth" in the menu, and is offered it on the screen after three picks in vain (`frontend/src/net/shutIn.ts`): a child who is shut in digs, and is told only
+that it went back.

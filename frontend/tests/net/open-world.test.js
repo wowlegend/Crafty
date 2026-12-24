@@ -98,6 +98,18 @@ it('strangers come and go with no word of each', async () => {
   expect([names(), news]).toEqual([before, []]);
 });
 
+it('three picks in vain at a wall that another built round them, and the way out is offered', async () => {
+  const { ann, bob } = w, { useShutIn } = await ann.page.load('/src/net/shutIn.ts'), at = (p, k) => p.S().worldBlocks.get(k);
+  ann.go({ x: 120, z: 120 }); bob.go({ x: 126, z: 120 });
+  await w.seconds(1);
+  const wall = `123_${Math.round(ann.at().y)}_120`, put = (p, v) => p.S().setWorldBlocks(new Map([...p.S().worldBlocks, [wall, v]]));
+  put(bob, 3);
+  await w.seconds(1);
+  expect(at(ann, wall), 'SETUP: she sees it').toBe(3);
+  for (let i = 0; i < 3; i++) { expect(useShutIn.getState().asks).toBe(false); put(ann, 0); await w.seconds(0.5); expect(at(ann, wall)).toBe(3); }
+  expect(useShutIn.getState().asks).toBe(true);
+});
+
 describe('what this world has no answer for', () => {
   it('is neither offered nor pointed at', async () => {
     const { ann } = w, { nearestShrine } = await ann.page.load('/src/world/shrines.ts'), { actNear } = await ann.page.load('/src/input/talk.ts');
