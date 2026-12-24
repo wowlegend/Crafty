@@ -31,9 +31,9 @@ export function Tavern({ night }: { night?: number }) {
     <>
       {parts && glass && (
         <>
-          <mesh geometry={parts.shape('tavern')} material={parts.solid} castShadow receiveShadow dispose={null} />
-          <mesh geometry={parts.shape('tavern-stone')} material={surface('rock', STONE)} castShadow receiveShadow dispose={null} />
-          <mesh geometry={parts.shape('tavern-glow')} material={glass} dispose={null} />
+          <mesh geometry={parts.shape('tavern')} material={parts.solid} castShadow receiveShadow />
+          <mesh geometry={parts.shape('tavern-stone')} material={surface('rock', STONE)} castShadow receiveShadow />
+          <mesh geometry={parts.shape('tavern-glow')} material={glass} />
         </>
       )}
       <PooledLight ref={lamp} position={[-0.9, 1.9, -5.2]} color="#ffb258" intensity={0} distance={15} decay={1.6} />

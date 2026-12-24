@@ -58,12 +58,12 @@ export function SleeperSecret({ at: head, secrets }: { at: Statue; secrets: Secr
   });
   return (
     <>
-      <instancedMesh ref={puffs} args={[k.puff, k.air, PUFFS]} frustumCulled={false} renderOrder={4} dispose={null} />
+      <instancedMesh ref={puffs} args={[k.puff, k.air, PUFFS]} frustumCulled={false} renderOrder={4} />
       <group ref={dreams}>
         {spots.map((_, i) => (
           <group key={i}>
-            <mesh geometry={k.star} material={k.gold} scale={0.85} dispose={null} />
-            <mesh geometry={k.halo} material={k.glow} scale={3.2} dispose={null} renderOrder={5} />
+            <mesh geometry={k.star} material={k.gold} scale={0.85} />
+            <mesh geometry={k.halo} material={k.glow} scale={3.2} renderOrder={5} />
           </group>
         ))}
       </group>

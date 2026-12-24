@@ -65,8 +65,11 @@ export function createFelling({ grownOf, one, add, remove, around }: {
   /** The pieces a tree of this shape falls into, grown before they are wanted. */
   const ready = (tree: Tree) => { for (const part of ['stump', 'top', 'log']) grownOf(partOf(tree, part)); };
 
+  /** Its material is the whole forest's and stays, so the card lets go of the mesh only when the mesh itself says so. */
+  function letGo(mesh: THREE.Mesh) { remove(mesh); mesh.geometry.dispose(); mesh.dispose(); }
+
   function drop(f: Fall) {
-    for (const mesh of [f.mesh, ...(f.logs ?? []).map((l) => l.mesh)]) if (mesh) { remove(mesh); mesh.geometry.dispose(); }
+    for (const mesh of [f.mesh, ...(f.logs ?? []).map((l) => l.mesh)]) if (mesh) letGo(mesh);
     f.mesh = null; f.logs = null;
     falls.splice(falls.indexOf(f), 1);
   }
@@ -166,7 +169,7 @@ export function createFelling({ grownOf, one, add, remove, around }: {
             f.shed += 1;
           }
           f.mesh.share?.(1 - gone);
-          if (gone >= 1 || !f.mesh.share) { remove(f.mesh); f.mesh.geometry.dispose(); f.mesh = null; }
+          if (gone >= 1 || !f.mesh.share) { letGo(f.mesh); f.mesh = null; }
         }
         f.done += dt;
         const to = f.mine ? around.taker() : null;

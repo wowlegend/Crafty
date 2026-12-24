@@ -61,6 +61,12 @@ const GAME = [
     selector: "CallExpression[callee.name='lazy'], CallExpression[callee.object.name='React'][callee.property.name='lazy']",
     message: 'fetch it with lazySlot() (src/utils/late.ts), which asks again; a panel goes in ui/panels/lazyPanels.ts',
   },
+  // R3F never disposes a geometry or material handed over as a prop, so this saves nothing; all it stops is object.dispose(), the
+  // one thing that makes WebGPURenderer let go of a mesh whose material is shared. 113 of these kept every stone and elite for good.
+  {
+    selector: "JSXOpeningElement[name.name!='primitive'] > JSXAttribute[name.name='dispose']",
+    message: 'leave dispose out: shared geometry and materials are safe without it, and with it the graphics card never lets go of the mesh',
+  },
   // A --ui-* colour is three bare numbers, so rgba(var(--ui-x), 0.5) is invalid CSS and the browser drops the whole line in silence.
   {
     selector: 'Literal[value=/rgba\\(\\s*var\\(/], TemplateElement[value.raw=/rgba\\(\\s*var\\(/]',

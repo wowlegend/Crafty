@@ -38,5 +38,5 @@ export function Burst({ when, n, ring, up, out, size: big, secs, look, position 
     }
     parts.instanceMatrix.needsUpdate = true;
   });
-  return <instancedMesh ref={mesh} args={[shape, skin, n]} position={position} visible={false} frustumCulled={false} castShadow dispose={null} />;
+  return <instancedMesh ref={mesh} args={[shape, skin, n]} position={position} visible={false} frustumCulled={false} castShadow />;
 }
