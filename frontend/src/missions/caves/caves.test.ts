@@ -31,6 +31,21 @@ beforeEach(() => {
 const guard = () => mobs.find((e) => e.missionOre)!;
 const home = () => homeCaves(climateNoise())[0];
 
+it('says what shines down there to whoever goes into a cave for the first time, and to nobody because a friend did', () => {
+  const c = home(), way = c.nodes[c.roof + 1];
+  stand(0, 51, 4);
+  pass(3000);
+  expect(caves.near().map((k) => k.id), 'SETUP: its mouth is in sight').toContain(c.id);
+  useGameStore.setState({ missions: { caves: { [c.id]: BEEN } } }); // the leader's word
+  expect(S().missionCard).toBeNull();
+  stand(way.x, way.y + 1.6, way.z);
+  pass(1000);
+  expect(S().missionCard?.id).toBe('mission.cave.found');
+  useGameStore.setState({ missionCard: null });
+  pass(1000);
+  expect(S().missionCard).toBeNull();
+});
+
 describe('the giant of a cave', () => {
   it('wakes at running feet, at a touch and at a blow, and not at somebody who comes softly', () => {
     const e = { health: 10, maxHealth: 10, position: new THREE.Vector3() }, by = (x: number, mps: number, alive = true) => [{ x, y: 1, z: 0, mps, alive }];
