@@ -1,7 +1,7 @@
 import { Fn, If, cameraPosition, clamp, dot, exp2, float, floor, int, log2, max, min, mix, mod, normalize, pow, select, smoothstep, texture, uniform, vec2, vec3, vec4 } from 'three/tsl';
 import * as THREE from 'three';
 import type { Node } from 'three/webgpu';
-import { SMALL } from '../render/sward/swardShaders.ts';
+import { SMALL } from '../render/small.ts';
 import { TUFT_SIDE } from './farTextures.ts';
 import { TOPS, cloths } from './farLandMaps.ts';
 import { skyFrameRef } from '../render/mood.ts';

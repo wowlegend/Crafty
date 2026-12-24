@@ -2,12 +2,13 @@ import { expect, it, vi } from 'vitest';
 import { fetchAhead, firstFiles, takeAhead } from './fetchAhead.ts';
 import { villageThings } from './villageGeometry.ts';
 
-it('fetches the village, its people and your hero ahead, and far from home your hero alone', () => {
+it('fetches the mountains, the village, its people and your hero ahead, and far from home no village', () => {
   const home = firstFiles(null, 0);
   expect(home.filter((f) => f.includes('building-')).length).toBeGreaterThan(6);
   expect(home.filter((f) => f.includes('hub-')).length).toBe(4);
   expect(home.at(-1)).toContain('hero-warden');
-  expect(firstFiles({ x: 900, z: 0 }, 1)).toEqual([expect.stringContaining('hero-wayfinder')]);
+  expect(firstFiles({ x: 900, z: 0 }, 1)).toEqual([...home.slice(0, 3), expect.stringContaining('hero-wayfinder')]);
+  expect(home.slice(0, 3).join()).toMatch(/^\/range\/paint.*light.*seams/);
 });
 
 it('fetches no building that stands nowhere in the village', () => {

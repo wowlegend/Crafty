@@ -1,5 +1,6 @@
 import { LADEN, TWIG_WORDS } from './twigs.ts';
-import { FRAME, HASH, SMALL, WENT, WIND, type Kind } from './swardShaders.ts';
+import { FRAME, HASH, WENT, WIND, type Kind } from './swardShaders.ts';
+import { SMALL } from '../small.ts';
 
 /** The trees whose own leaves are drawn at once, counted in parts of so many twigs. */
 export const TREES = SMALL ? 320 : 512, TWIGS = 256;

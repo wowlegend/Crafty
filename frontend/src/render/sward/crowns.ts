@@ -5,7 +5,7 @@ import type { Draw, Tree } from '../trees/forest.ts';
 import { rng } from '../trees/leafLayers.ts';
 import type { Tier } from '../tierGovernor.ts';
 import { LEAVES, TREES, TREE_WORDS, TWIGS } from './leafShaders.ts';
-import { SMALL } from './swardShaders.ts';
+import { SMALL } from '../small.ts';
 import { TWIG_WORDS } from './twigs.ts';
 
 /** Shapes whose twigs the card holds. */

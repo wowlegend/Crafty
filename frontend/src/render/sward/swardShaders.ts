@@ -2,11 +2,9 @@ import { WIND_DIR } from '../wind.ts';
 import { COVER_SIZE } from '../coverMap.ts';
 import { BEND_SLOTS } from '../../game/grassBend.ts';
 import { WAKE } from '../grassPatch.ts';
+import { SMALL } from '../small.ts';
 
-/** On a phone or a tablet, whose browser closes a page that holds too much, the lists are as long as its smaller view needs: 16 MB in place of 24.
- *  `?grass=small` has it so anywhere. */
-export const SMALL = (globalThis.matchMedia?.('(pointer: coarse)')?.matches ?? false) || /[?&]grass=small/.test(globalThis.location?.search ?? '');
-/** Metres between tufts, and how many a side the field round the eye holds; two layers of them, the tall and what fills in at its foot, and round both a
+/** Metres between tufts (a phone's lists are as long as its smaller view needs: 16 MB in place of 24), and how many a side the field round the eye holds; two layers of them, the tall and what fills in at its foot, and round both a
  *  field of wider tufts further apart, and round that, but on a phone, the clumps that stand on the hills. */
 export const CELL = 0.36, FAR_CELL = 0.9, HILL_CELL = 2.1, SIDE = SMALL ? 96 : 128, LAYERS = SMALL ? 3 : 4, SLOTS = SIDE * SIDE * LAYERS;
 /** How far the clumps reach for each metre the wider tufts do. */
