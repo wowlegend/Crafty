@@ -137,7 +137,12 @@ if (typeof window !== 'undefined' && parseLookbookParam(window.location?.search)
   // A link that carries worlds (game/worldArrival.ts) puts them here before the page looks for one to play.
   // The cookie stays where a browser throws away what a page kept, as Safari does after a week without a visit.
   const keepsHero = () => { try { return localStorage.getItem('crafty_kept_hero') !== null || /(^|; )hero_here=1/.test(document.cookie); } catch { return false; } };
-  const heroComes = () => (keepsHero() ? import('./net/keptHero.ts').then(({ arriveWithHero }) => arriveWithHero()).then(() => {}, () => {}) : Promise.resolve()); // what was played on another device
+  /** What was played on another device, waited for no longer than this even when its code does not come. */
+  const heroComes = async () => {
+    if (!keepsHero()) return;
+    const late = AbortSignal.timeout(9000);
+    await Promise.race([import('./net/keptHero.ts').then(({ arriveWithHero }) => arriveWithHero(late)).catch(() => {}), new Promise((ok) => { late.addEventListener('abort', ok); })]);
+  };
   const carries = () => location.hash.startsWith('#CRAFTY1.');
   window.addEventListener('hashchange', () => { if (carries()) location.reload(); }); // pasted over the address of a game that is open
   if (carries()) {

@@ -185,6 +185,7 @@ export async function keepHero(request: Request, env: Env, limit: (who: string, 
   switch (op) {
     case 'save': {
       if (!isText(asked.body, LONGEST_SAVE) || !asked.body.startsWith('CRAFTY1.') || !Number.isSafeInteger(asked.from)) return no('shape');
+      if (asked.mark !== undefined && asked.mark !== (await sign(`mark ${me}`)).slice(0, 16)) return no('other', 409); // another hero was opened here meanwhile
       const said = await hero(me).save(asked.from as number, asked.body, asked.instead === true);
       return reply(said, said.ok ? 200 : 409);
     }

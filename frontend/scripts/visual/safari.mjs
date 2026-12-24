@@ -44,6 +44,8 @@ async function patiently(ask) {
 }
 const PORT = probePort(import.meta.url), DRIVER_PORT = PORT + 100;
 const BUILD = resolve(arg('build', 'build')), OUT = resolve(arg('out', join(tmpdir(), 'safari-out')));
+/** Play what stands at this address, through this machine, so that the page can be asked things where the driver does not come up. */
+const THROUGH = arg('through', '');
 export const URL_ = `${arg('site', `http://127.0.0.1:${PORT}`)}/${arg('query', '') && `?${arg('query', '')}`}`;
 const BUDGET_MS = Number(arg('minutes', '7')) * 60000;
 const PICTURE_KB = 40;
@@ -68,7 +70,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 
 /** The build, and the door to the page that has it open. `script` runs in it before the game's own; `/other` is a page of another tab. */
 export async function serve(script = '', heard = () => {}) {
-  const index = readFileSync(join(BUILD, 'index.html'), 'utf8').replace('<head>', () => `<head><script>(${inPage.agent})()</script>${script && '<script src="/__safari/script.js"></script>'}`);
+  const index = (THROUGH ? await (await fetch(`${THROUGH}/`)).text() : readFileSync(join(BUILD, 'index.html'), 'utf8')).replace('<head>', () => `<head><script>(${inPage.agent})()</script>${script && '<script src="/__safari/script.js"></script>'}`);
   let jobs = [], waiting = null, open = new Map(), pages = [], next = 0;
   const hand = () => { if (waiting && jobs.length) { waiting.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(jobs.shift())); waiting = null; } };
   const server = createServer(async (req, res) => {
@@ -90,6 +92,13 @@ export async function serve(script = '', heard = () => {}) {
       return;
     }
     if (pathname === '/') { res.writeHead(200, { 'content-type': 'text/html', 'cache-control': 'no-store' }).end(index); return; }
+    if (THROUGH) { // the files of the address, as it gives them
+      try {
+        const got = await fetch(THROUGH + req.url, { headers: { ...(req.headers.range && { range: req.headers.range }) } }), body = Buffer.from(await got.arrayBuffer());
+        res.writeHead(got.status, Object.fromEntries(['content-type', 'content-range', 'accept-ranges', 'cache-control'].flatMap((h) => (got.headers.get(h) ? [[h, got.headers.get(h)]] : [])))).end(body);
+      } catch (e) { console.log(`the address did not give ${pathname}: ${reason(e)}`); res.writeHead(502).end(); }
+      return;
+    }
     const file = join(BUILD, decodeURIComponent(pathname));
     if (!file.startsWith(BUILD) || !existsSync(file) || !statSync(file).isFile()) { res.writeHead(404).end(); return; }
     // Safari plays sound only from a server that gives it a part when it asks for one.
@@ -451,10 +460,10 @@ async function main() {
   const names = arg('only', 'mac,iphone,ipad').split(',');
   const unknown = names.filter((n) => !BROWSERS[n]);
   if (unknown.length) throw new CannotTry(`no browser called ${unknown.join(', ')}: ${Object.keys(BROWSERS).join(', ')}`);
-  if (!existsSync(join(BUILD, 'index.html'))) throw new CannotTry(`no build at ${BUILD}: npm run build`);
+  if (!THROUGH && !existsSync(join(BUILD, 'index.html'))) throw new CannotTry(`no build at ${BUILD}: npm run build`);
   mkdirSync(OUT, { recursive: true });
   // A line of src/render/glDiagnostics.js, gone from a build that drops them.
-  const silent = !readdirSync(join(BUILD, 'assets')).some((f) => f.endsWith('.js') && readFileSync(join(BUILD, 'assets', f), 'utf8').includes('device lost detected'));
+  const silent = !!THROUGH || !readdirSync(join(BUILD, 'assets')).some((f) => f.endsWith('.js') && readFileSync(join(BUILD, 'assets', f), 'utf8').includes('device lost detected'));
   const page = await serve(), results = {};
   try {
     for (const name of names) {

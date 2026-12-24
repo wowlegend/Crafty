@@ -4,7 +4,7 @@ A friend's world has "Remove"; a world with no host needs something that each pl
 
 - **Hide** takes effect on the spot and only for who chose it: the other's body, name, signs and marks are gone from that screen. An agent that is hidden
   no longer sees that player or follows them. The world remembers it while it is awake, so that going out and coming in again does not undo it.
-- **Report** hides, and tells the world's server. Three households within a day put a person out of that world for a day, two an agent. A household is one
+- **Report** hides, and tells the world's server. Three players of three households within a day put a person out of that world for a day, two an agent. A household is one
   address (or one IPv6 /64), kept as a number whose salt is drawn anew after a day, and the reports go with the old one, so that one person with three pages open puts nobody out. Only
   who has played five minutes there counts, and a second report of the same player on one visit is not written down.
 - There is no list of reasons and no text: a child would have to read the first, and the second would be chat.

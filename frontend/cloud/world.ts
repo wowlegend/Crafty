@@ -59,7 +59,7 @@ export class World extends DurableObject<Env> {
       CREATE TABLE IF NOT EXISTS people (id INTEGER PRIMARY KEY, key TEXT UNIQUE, x REAL, y REAL, z REAL, seen INTEGER, played INTEGER DEFAULT 0, out INTEGER DEFAULT 0);
       CREATE TABLE IF NOT EXISTS cells (x INTEGER, y INTEGER, z INTEGER, v INTEGER, who INTEGER, at INTEGER, PRIMARY KEY (x, y, z)) WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS chests (cell TEXT PRIMARY KEY, who INTEGER, body TEXT) WITHOUT ROWID;
-      CREATE TABLE IF NOT EXISTS reports (by INTEGER, of INTEGER, at INTEGER, PRIMARY KEY (by, of)) WITHOUT ROWID;
+      CREATE TABLE IF NOT EXISTS reports (by INTEGER, house INTEGER, of INTEGER, at INTEGER, PRIMARY KEY (by, of)) WITHOUT ROWID;
     `);
   }
 
@@ -153,10 +153,10 @@ export class World extends DurableObject<Env> {
     const played = sql.exec<{ played: number }>('SELECT played FROM people WHERE id = ?', Number(by)).toArray()[0]?.played ?? 0;
     if (played + now - Math.max(this.#placedAt, caller.came) < KNOWN_MS && this.env.CROWD !== 'yes') return;
     const house = this.#house(caller, now);
-    this.#write('INSERT OR REPLACE INTO reports VALUES (?, ?, ?)', house, Number(of), now);
+    this.#write('INSERT OR REPLACE INTO reports VALUES (?, ?, ?, ?)', Number(by), house, Number(of), now);
     this.#write('DELETE FROM reports WHERE at < ?', now - DAY_MS);
     this.ctx.waitUntil(this.ctx.storage.getAlarm().then((at) => (at === null ? this.ctx.storage.setAlarm(now + DAY_MS + 1000) : undefined)));
-    const n = sql.exec<{ n: number }>('SELECT count(*) AS n FROM reports WHERE of = ?', Number(of)).one().n, agent = this.#agents.has(of);
+    const n = sql.exec<{ n: number }>('SELECT min(count(DISTINCT by), count(DISTINCT house)) AS n FROM reports WHERE of = ?', Number(of)).one().n, agent = this.#agents.has(of);
     if (n < (agent ? REPORTS_AGENT : REPORTS)) return;
     console.warn('somebody was put out', { world: this.#name, agent });
     this.#write('UPDATE people SET out = ? WHERE id = ?', now + DAY_MS, Number(of));
