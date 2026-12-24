@@ -25,7 +25,7 @@ export function isDirectPlayerHit(source: DamageSource | null | undefined) {
   return source === 'player';
 }
 
-/** Was it a blow of the player's own, thrown now? A blade's (fight/playerFight.ts) shows and sounds its own contact, so it is no direct hit
+/** Was it a blow of the player's own, thrown now? A blade's (fight/ourBlows.ts) shows and sounds its own contact, so it is no direct hit
  *  for the feel above, and wears poise, breaks ice and is cried out at all the same. */
 export function isPlayersBlow(source: DamageSource | null | undefined) {
   return source === 'player' || source === 'player-blade';

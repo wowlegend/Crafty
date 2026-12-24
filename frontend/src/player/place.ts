@@ -39,7 +39,7 @@ export function lieDead(p: Self, { body }: Frame) {
   endString();
   p.blows.length = 0; // and a heavy blade still on its way down
   resetStance();
-  playerFight.forget(); playerFight.afoot(false); // nor the blow that killed, half felt
+  playerFight.hand.forget(); playerFight.afoot(false); // nor the blow that killed, half felt
   playerFight.doing = 'fallen';
   dropMotion(p);
   p.formCam.active = false;

@@ -102,12 +102,12 @@ export class FriendFight {
     f.held = f.ms - from < 0.5 && !back ? 1 : 0; // held in what it cut: it sheds nothing
     if (near && !back) for (const [a, b] of m.live) {
       if (f.ms < a || from >= b) continue;
-      for (const o of playerFight.bodiesNear(at, 4.5)) {
+      for (const o of playerFight.foes.bodiesNear(at, 4.5)) {
         if (f.met.has(o.id)) continue;
         const hit = sweep(m.path, m.edge, Math.max(a, from), Math.min(b, f.ms), was, f, o.shape, o, 0.1, BITE);
         if (!hit) continue;
         f.met.add(o.id);
-        if (!playerFight.clearTo(o, at)) continue; // a wall stands between
+        if (!playerFight.foes.clearTo(o, at)) continue; // a wall stands between
         const l: Landed = { blow: { ...m.blow, by: f.id, to: o.id, at: hit.at, dir: hit.dir, move: m.id }, answer: 'hit', by: f, to: o, hold: 0, reaction: null };
         for (const h of told) h(l);
       }
@@ -120,7 +120,7 @@ export class FriendFight {
   private struck(answer: Landed['answer'], at: Vec3) {
     const { f } = this;
     let by: Fighter | null = null, least = 3.5;
-    for (const o of playerFight.bodiesNear(at, 3.5)) { const d = Math.hypot(o.x - at.x, o.z - at.z); if (d < least) { least = d; by = o; } }
+    for (const o of playerFight.foes.bodiesNear(at, 3.5)) { const d = Math.hypot(o.x - at.x, o.z - at.z); if (d < least) { least = d; by = o; } }
     const x = by ? (at.x - by.x) / (least || 1) : -Math.sin(f.yaw), z = by ? (at.z - by.z) / (least || 1) : -Math.cos(f.yaw), side = f.met.size + this.n & 1 ? 0.7 : -0.7;
     const dir = { x: (x + z * side) * 0.8, y: -0.15, z: (z - x * side) * 0.8 }, where = { x: at.x - x * 0.34, y: at.y + 1.2, z: at.z - z * 0.34 };
     const l: Landed = { blow: { damage: 0, force: answer === 'broke' || answer === 'guardBroke' ? 4 : 3, poise: 0, kind: 'claw', by: by?.id ?? 'stranger', to: f.id, at: where, dir, move: 'claw' }, answer, by: by ?? STRANGER, to: f, hold: 0, reaction: null };
