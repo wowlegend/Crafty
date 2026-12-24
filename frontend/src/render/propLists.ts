@@ -20,10 +20,10 @@ function add(list: PropList, data: Float32Array, from: number, n: number) {
 }
 
 /**
- * Fill `lists` for an eye at (x, z). A
+ * Fill `lists` for an eye at (x, z). `fine` is the part of its distance within which a small flower is drawn petal by petal. A
  * kind that casts a shadow is listed all round within `castReach` metres, so turning round never drops a shadow in view.
  */
-export function listProps(lists: ReturnType<typeof propLists>, chunks: readonly PropChunk[], { x, z, scale, castReach = 40 }: { x: number; z: number; scale: number; castReach?: number }) {
+export function listProps(lists: ReturnType<typeof propLists>, chunks: readonly PropChunk[], { x, z, scale, fine = 1, castReach = 40 }: { x: number; z: number; scale: number; fine?: number; castReach?: number }) {
   for (const l of lists) { l[0].count = 0; l[1].count = 0; }
   for (const { cx, cz, props, seen } of chunks) {
     const x0 = cx * CHUNK_SIZE, z0 = cz * CHUNK_SIZE;
@@ -36,7 +36,7 @@ export function listProps(lists: ReturnType<typeof propLists>, chunks: readonly 
       const near = d < kind.lod * scale, [close, far] = lists[k];
       if (!near || !kind.share) { add(near ? close : far, props.data, from, n); continue; }
       // small and many: each by its own distance, or a whole chunk of flowers is drawn petal by petal for the nearest one's sake
-      const r2 = (kind.lod * scale) ** 2;
+      const r2 = (kind.lod * scale * fine) ** 2;
       for (let i = from; i < from + n; i++) add((props.data[i * PROP_STRIDE] - x) ** 2 + (props.data[i * PROP_STRIDE + 2] - z) ** 2 < r2 ? close : far, props.data, i, 1);
     }
   }

@@ -46,6 +46,9 @@ declare module 'three/src/nodes/core/Node.js' {
 
 declare global {
   interface Window {
+    /** The graphics card and a device on it, asked for by the page itself before it is painted (index.html); absent where nothing asked. */
+    __card?: Promise<GPUAdapter | null>;
+    __device?: Promise<GPUDevice | undefined>;
     [hook: `__${string}`]: any;
     webkitAudioContext?: typeof AudioContext;
     /** The page's store and verbs, for whoever drives it from outside: the specs, the probes, prod-smoke (index.tsx). */

@@ -33,7 +33,7 @@ export async function chooseWebGPU(search: string | null | undefined, gpu: Pick<
   const late = new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), waitMs); });
   try {
     // Older browsers say it on the adapter itself.
-    const adapter: (GPUAdapter & { isFallbackAdapter?: boolean }) | null = await Promise.race([gpu.requestAdapter({ powerPreference: 'high-performance' }), late]);
+    const adapter: (GPUAdapter & { isFallbackAdapter?: boolean }) | null = await Promise.race([(typeof window !== 'undefined' && window.__card) || gpu.requestAdapter({ powerPreference: 'high-performance' }), late]);
     if (!adapter) return false;
     return !(adapter.info?.isFallbackAdapter ?? adapter.isFallbackAdapter);
   } catch {

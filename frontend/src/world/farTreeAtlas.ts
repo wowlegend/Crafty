@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { PLANTED_KINDS, type PlantedKind } from './treeKinds.ts';
 import { FAR_SHAPES } from './farTrees.ts';
 import { packDrawn } from '../render/packPictures.ts';
+import { buildAhead } from '../render/buildAhead.ts';
 import { foliageTextures, type FoliageLayers } from '../render/trees/foliage.ts';
 import { leafPaint, barkPaint } from '../render/trees/treeNodeMaterial.js';
 import type { growTree } from '../render/trees/growTree.js';
@@ -77,9 +78,9 @@ export const atlasLeaves = (layers: FoliageLayers, size: number) => foliageTextu
 
 /**
  * The two sheets, `size` texels a picture. `shapes` maps `${kind}-${shape}` to growTree's answer and `layers` is the two
- * arrays' mip levels (render/trees/foliage.ts).
+ * arrays' mip levels (render/trees/foliage.ts). Its four programs are built off the page first: drawn at once, they held the picture still.
  */
-export function bakeTreeAtlas(renderer: WebGPURenderer, shapes: ReadonlyMap<string, GrownTree>, layers: FoliageLayers, size: number): TreeAtlas {
+export async function bakeTreeAtlas(renderer: WebGPURenderer, shapes: ReadonlyMap<string, GrownTree>, layers: FoliageLayers, size: number): Promise<TreeAtlas> {
   const rows = ATLAS_KINDS.length;
   const depth = new THREE.DepthTexture(ATLAS_COLUMNS * size, rows * size); // both are drawn with it, and nothing reads it after
   const make = () => {
@@ -149,23 +150,25 @@ export function bakeTreeAtlas(renderer: WebGPURenderer, shapes: ReadonlyMap<stri
   }
 
   const out = { colour: make(), shape: make() };
-  const before = { target: renderer.getRenderTarget(), mrt: renderer.getMRT(), autoClear: renderer.autoClear, shadows: renderer.shadowMap.enabled, tone: renderer.toneMapping };
-  try {
-    renderer.setMRT(null);
-    renderer.autoClear = true;
-    renderer.shadowMap.enabled = false;
-    renderer.toneMapping = THREE.NoToneMapping;
-    for (const name of ['colour', 'shape'] as const) {
-      renderer.setRenderTarget(out[name]);
-      renderer.render(scenes[name], camera);
+  const draw = () => {
+    const before = { target: renderer.getRenderTarget(), mrt: renderer.getMRT(), autoClear: renderer.autoClear, shadows: renderer.shadowMap.enabled, tone: renderer.toneMapping };
+    try {
+      renderer.setMRT(null);
+      renderer.autoClear = true;
+      renderer.shadowMap.enabled = false;
+      renderer.toneMapping = THREE.NoToneMapping;
+      for (const name of ['colour', 'shape'] as const) {
+        renderer.setRenderTarget(out[name]);
+        renderer.render(scenes[name], camera);
+      }
+    } finally {
+      renderer.setRenderTarget(before.target);
+      renderer.setMRT(before.mrt);
+      renderer.autoClear = before.autoClear;
+      renderer.shadowMap.enabled = before.shadows;
+      renderer.toneMapping = before.tone;
     }
-  } finally {
-    renderer.setRenderTarget(before.target);
-    renderer.setMRT(before.mrt);
-    renderer.autoClear = before.autoClear;
-    renderer.shadowMap.enabled = before.shadows;
-    renderer.toneMapping = before.tone;
-    for (const t of trash) t.dispose();
-  }
+  };
+  try { await buildAhead(renderer, draw); draw(); } finally { for (const t of trash) t.dispose(); }
   return { colour: sheetOf(renderer, out.colour), shape: sheetOf(renderer, out.shape), bounds, tones };
 }

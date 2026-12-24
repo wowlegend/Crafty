@@ -4,6 +4,14 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- The card is asked for before anything is painted. The browser paints this page on the same thread that answers, and a first visit's first painting
+         took it four seconds on a phone-sized Mac: asked by the scene's own code, the game waited behind it. src/render/rendererBackend.ts takes it from here. -->
+    <script>
+      if (navigator.gpu && !/[?&]renderer=webgl(&|$)/.test(location.search)) {
+        window.__card = navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
+        window.__device = window.__card.then((a) => (a && !(a.info?.isFallbackAdapter ?? a.isFallbackAdapter) ? a.requestDevice({ requiredFeatures: [...a.features] }) : undefined)).catch(() => {});
+      }
+    </script>
     <!-- BEGIN BRAND (the words are BRAND's, src/theme/brand.ts) -->
     <title>Crafty: an action RPG that opens from a link</title>
     <meta name="description" content="An action RPG in your browser. Mend a broken land in gold, win over its creatures, hold the night, and climb the giant asleep under its last island. Free, and friends join by link." />
@@ -38,12 +46,12 @@
     <meta property="og:image:type" content="image/jpeg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="A hero in a red cloak cuts through three Husks in the grass, storm leaping from the blade. Behind them a village stands under a floating island and golden leaves, with the Crafty wordmark beside the fight." />
+    <meta property="og:image:alt" content="A hero in a red cloak cuts into two Husks in deep grass, storm leaping from the blade. Behind them a village stands under a floating island and golden leaves, with the Crafty wordmark beside the fight." />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Crafty: an action RPG that opens from a link" />
     <meta name="twitter:description" content="An action RPG in your browser. Mend a broken land in gold, win over its creatures, hold the night, and climb the giant asleep under its last island. Free, and friends join by link." />
     <meta name="twitter:image" content="https://crafty-game.vercel.app/og-image.jpg" />
-    <meta name="twitter:image:alt" content="A hero in a red cloak cuts through three Husks in the grass, storm leaping from the blade. Behind them a village stands under a floating island and golden leaves, with the Crafty wordmark beside the fight." />
+    <meta name="twitter:image:alt" content="A hero in a red cloak cuts into two Husks in deep grass, storm leaping from the blade. Behind them a village stands under a floating island and golden leaves, with the Crafty wordmark beside the fight." />
     <!-- END BRAND -->
     <!-- The wordmark's face, the only one the title sets (src/theme/fonts.css): asked for with the page, not once the
          stylesheet has come and the word is about to be drawn. -->
