@@ -132,8 +132,8 @@ export function createForest() {
         for (let i = 0; i + TREE_STRIDE <= from.length; i += TREE_STRIDE) {
           const t = makeTree(from[i], from[i + 1], from[i + 2], from[i + 3], from[i + 4]);
           if (!t) continue;
-          // A chunk meshed again keeps the trees it had: only a new one comes in.
-          const was = old?.trees.find((o) => o.x === t.x && o.z === t.z);
+          // A chunk meshed again keeps the trees it had, and a great tree seen from afar stands already: only a new one comes in.
+          const was = (old ?? (t.kind === 'great' ? chunks.get(GREATS) : null))?.trees.find((o) => o.x === t.x && o.z === t.z);
           if (was) { t.born = was.born; t.grown = was.grown; t.data[3] = was.data[3]; }
           trees.push(t);
         }

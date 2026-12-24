@@ -26,6 +26,7 @@ jobs:
   play:
     if: github.event_name != 'pull_request' || github.event.label.name == 'browsers'
     name: Brave, Firefox and Chrome
+    concurrency: { group: mac-other, queue: max } # look.yml says why
     runs-on: macos-26
     timeout-minutes: 45
     permissions:
