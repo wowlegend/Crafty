@@ -52,6 +52,8 @@ const MAX_BLOW = 5000;
 const MAX_BLOWS_PER_S = 280;
 /** What only ticks waits this long for more of the same before it is told. */
 const TICKS_MS = 150;
+/** To a server that leads the world, which counts every word, what is said of blows goes together, this often and so many at once. */
+const TOGETHER_MS = 100, MOST_TOGETHER = 120;
 const REACH_M = 90;
 /** The furthest a friend's blow throws a mob, metres. */
 const MAX_THROW_M = 12;
@@ -226,6 +228,12 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
   /** The blows landed here and not told yet: those of one kind on one mob go as one. */
   const blows = new Map<string, { e: Mob; d: number; y: DamageKind; own: boolean; seeps: boolean; due: number }>();
 
+  const together = led && !host, saved: Messages['blows']['a'] = [];
+  let savedAt = -Infinity;
+  /** What is said of blows: at once to a friend's browser, and with the rest of its moment to a server. */
+  const tellBlow = (to: PlayerId, msg: Message) => { if (together && (msg.t === 'hit' || msg.t === 'holds')) saved.push(msg); else send(to, msg); };
+  const tellSaved = (now: number) => { savedAt = now; while (saved.length) send(0, { t: 'blows', a: saved.splice(0, MOST_TOGETHER) }); };
+
   const at = ({ position: { x, y, z } }: Mob): Triple => [x, y, z];
   const isMine = (e: Mob | null): e is Mob => !!e && !e.remote && !e.isStatic;
   const mine = () => mobsQuery.entities.filter((e) => isMine(e) && e.health > 0);
@@ -237,7 +245,7 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
   const drawn = (r: Known): Mob | null => (r.entity && ecs.has(r.entity) ? r.entity : (r.entity = null));
 
   const holds = createHoldSync({
-    find, send, record: (id) => named(id),
+    find, send: tellBlow, record: (id) => named(id),
     heeds(from, id) { const r = known.get(id), p = r ?? find(id)?.position; return !host || r?.owner === from || (!!p && near(from, p)); },
     hearers: (id, from) => (host ? friends().map((f) => f.id).filter((to) => to !== from && (shown.get(to)?.has(id) || known.get(id)?.owner === to)) : from === null ? [0] : []),
   });
@@ -622,6 +630,11 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
       spawnHazard({ kind: h.k, x: h.p[0], y: h.p[1], z: h.p[2], r: h.r, warnMs: h.w, damage: h.d, owner: h.o, from: h.f, ttlMs: h.l, tickMs: h.i, height: h.h, burn: h.b });
     },
     holds(from, msg) { if (may(from, told)) holds.heard(from, msg); },
+    // Each is held to what one that came alone is.
+    blows(from, { a }) {
+      if (!host || !Array.isArray(a)) return;
+      for (const one of a.slice(0, MOST_TOGETHER)) if (isObject(one) && (one.t === 'hit' || one.t === 'holds')) dispatch(handlers, from, one as { t: string });
+    },
     // A friend bound this mob into their squad: it is theirs now, and no longer in the crowd.
     bound(from, { id }) {
       const r = named(id);
@@ -730,7 +743,7 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
         if (r && wall < due && !k && !g) continue;
         blows.delete(key);
         if (!r) continue;
-        send(r.owner, { t: 'hit', id: e.id, d, y, o: own, q: seeps || undefined, k: k ? [k[0], k[2]] : null, g: g ? [g.x, g.z] : null, ...untold(r, e, now) });
+        tellBlow(r.owner, { t: 'hit', id: e.id, d, y, o: own, q: seeps || undefined, k: k ? [k[0], k[2]] : null, g: g ? [g.x, g.z] : null, ...untold(r, e, now) });
         // Its runner throws it, and this screen sees it go from there.
         e.knockback = null;
         e.slide = null;
@@ -741,8 +754,9 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
       for (const r of known.values()) {
         const e = drawn(r);
         const mark = e && untold(r, e, now);
-        if (mark && (mark.s || mark.l || mark.a)) send(r.owner, { t: 'hit', id: r.id, d: 0, y: 'physical', k: null, ...mark });
+        if (mark && (mark.s || mark.l || mark.a)) tellBlow(r.owner, { t: 'hit', id: r.id, d: 0, y: 'physical', k: null, ...mark });
       }
+      if (saved.length && wall - savedAt >= TOGETHER_MS) tellSaved(wall);
       show();
     },
     /** A message from player `from`; whether it was one of this file's. */

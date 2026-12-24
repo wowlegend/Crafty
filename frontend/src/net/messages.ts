@@ -94,6 +94,8 @@ export interface Messages {
   /** A mob put a mark on the ground or threw fire (game/mobHazards.ts), `k` at `p`: reach, ms to its strike, damage, the mob;
    *  where it comes from, ms its fire burns, ms between burns, how high it flies, what a burn costs. */
   hazard: { k: HazardKind; p: Triple; r?: number; w?: number; d?: number; o: number | null; f: Triple | null; l?: number; i?: number; h?: number; b?: number };
+  /** All that a page has to say of blows for a moment, to a server that leads the world and counts every word. */
+  blows: { a: ({ t: 'hit' } & Messages['hit'] | { t: 'holds' } & Messages['holds'])[] };
   bound: { id: number };
   /** A player's hand is to carry it, so give it to them: `b` whose, when the leader passes it on. */
   take: { id: number; b?: PlayerId };
