@@ -29,6 +29,10 @@ the next step, not a bigger number here.
 side has said that it came. Before the time is up both open the next socket and move over while the old one still carries. The
 same thing carries a phone from Wi-Fi to its mobile network. Two who land in different servers are told to try again, and do, until one has both.
 
+**A busy page is not a dead one.** The server pings both browsers, which answer even while the page builds its world, and tells
+each that it is there: only who hears nothing from the server dials again. Told by the friend's own words, two slow machines lost
+each other while the world loaded, the first time two browsers played it on the live site.
+
 **It costs half the states.** By the relay each side says where it is ten times a second, not twenty; a friend is drawn a little further behind.
 
 **The host is not asked twice,** as before, and now nothing is knocked again: both sides know the knock that was let in, and both

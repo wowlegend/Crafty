@@ -83,7 +83,7 @@ async function played() {
   try {
     let bytes = 0; // what the two sent the relay
     const open = async () => {
-      const page = await (await browser.newContext()).newPage();
+      const page = await (await browser.newContext({ viewport: { width: 640, height: 360 } })).newPage();
       await page.addInitScript(onlyRelay);
       page.on('websocket', (ws) => { if (ws.url().endsWith('/api/relay')) ws.on('framesent', ({ payload }) => { bytes += payload.length; }); });
       return page;
