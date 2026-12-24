@@ -1,0 +1,7 @@
+ok   title (0 s played in 2 s) {} {"steps":15}
+ok   first fight (31 s played in 14 s) {"weapon":"Sunsplitter","dug":0} {"steps":925,"swings":27,"casts":10,"dodges":7,"roars":1,"metres":178}
+ok   anything goes (216 s played in 45 s) {"where":"home","acts":346,"buttons":39,"panels":"Powers Inventory Settings QuestLog BuildingTools","falls":0} {"steps":6547,"metres":1340}
+       52s presses anything at home
+ok   save and reload (21 s played in 8 s) {"moved":0} {}
+
+robot (touch, dice 791): 4 of 4 legs, 4 min of play in 1.1 min
