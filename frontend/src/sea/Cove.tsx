@@ -106,7 +106,8 @@ function Wood({ made }: { made: Made }) {
   );
 }
 
-const NEAR_M = 300;
+/** Made anew at each return, so whoever sails along the line does not cross it over and over. */
+const NEAR_M = 300, LEAVE_M = 360;
 export function Cove() {
   const world = useGameStore((s) => s.worldLoadedAt);
   const [near, setNear] = useState<false | 'far' | 'close'>(false);
@@ -119,7 +120,7 @@ export function Cove() {
   }, [sea]);
   useFrame(() => {
     const off = Math.hypot(camera.position.x - sea.cove.x, camera.position.z - sea.cove.z);
-    if (off < NEAR_M !== !!near) setNear(off < NEAR_M && (off < 90 ? 'close' : 'far'));
+    if (near ? off > LEAVE_M : off < NEAR_M) setNear(!near && (off < 90 ? 'close' : 'far'));
   });
   return (
     <>
