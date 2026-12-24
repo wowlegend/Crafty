@@ -112,8 +112,11 @@ describe('the giant', () => {
     const saved = { ...p.run.record(), owed: true };
     for (const [missions, times] of [[{ giant: saved }, 1], [{ giant: { ...saved, owed: false } }, 0], [{ giant: { heard: true, seen: true, woke: true, done: true, beaten: 1 } }, 0]]) {
       shown = 0;
-      p.giant({ missions, endingPending: false });
+      p.giant({ missions, endingPending: false, gameStarted: false });
       p.place({ x: 20, y: GROUND, z: 60 });
+      p.seconds(10);
+      expect(shown, 'behind the title, where it would be answered unseen').toBe(0);
+      p.store.setState({ gameStarted: true });
       p.seconds(10);
       expect(shown, JSON.stringify(missions)).toBe(times);
       if (times) { act(() => closeEnding()); expect(p.run.record().owed).toBe(false); }
