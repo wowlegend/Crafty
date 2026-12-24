@@ -1,0 +1,15 @@
+ok   title (1 s played in 3 s) {} {"steps":17}
+ok   first fight (36 s played in 23 s) {"weapon":"Stormcaller","dug":0} {"steps":1088,"swings":25,"casts":11,"dodges":6,"roars":1,"jumps":2,"metres":168}
+ok   first errand (65 s played in 3 s) {"level":3,"coins":67,"at":"10","left":16} {"steps":166,"metres":44}
+       127s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (11 s played in 6 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Stormcaller"} {"steps":324,"metres":53}
+  ... works, 45 s: 2859 steps, {"at":[22.6,54.6,-7.8],"health":"260/260","alive":true,"level":3,"coins":67,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... works, 93 s: 3038 steps, {"at":[22.9,54.7,-7.9],"health":"260/260","alive":true,"level":3,"coins":67,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... works, 135 s: 3278 steps, {"at":[28.4,54.7,-3.1],"health":"260/260","alive":true,"level":3,"coins":67,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... works, 180 s: 3430 steps, {"at":[22.5,54.5,-7.6],"health":"260/260","alive":true,"level":3,"coins":67,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   works (23 s played in 194 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":5,"broken":4} {"steps":687,"metres":29}
+ok   watchtower (19 s played in 6 s) {"metres":139,"steps":308,"health":260} {"steps":575,"jumps":4,"metres":188}
+ok   powers (1302 s played in 28 s) {"casts":2,"lit":1,"blows":1,"grown":2,"greats":0,"burst":2,"felled":1} {"steps":3092,"casts":2,"metres":147}
+       1529s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (touch, dice 1): 7 of 7 legs, 24 min of play in 4.4 min
