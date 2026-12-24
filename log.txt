@@ -1,0 +1,19 @@
+ok   title (7 s played in 12 s) {} {"steps":199,"films":1}
+ok   first fight (32 s played in 11 s) {"weapon":"Hunting Spear","dug":0} {"steps":956,"swings":22,"casts":6,"dodges":5,"roars":1,"metres":178}
+  turned upright on open ground: nothing wrong, 1.88 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.88 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (86 s played in 11 s) {"level":3,"coins":64,"at":"13","left":16} {"steps":792,"jumps":4,"metres":72}
+       124s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.88 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (11 s played in 5 s) {"stone":15,"bought":"goods:chest","weapon":"Hunting Spear"} {"steps":336,"jumps":1,"metres":37}
+  turned upright in a fight: nothing wrong, 1.88 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+ok   powers (1417 s played in 34 s) {"casts":23,"lit":12,"blows":0,"grown":1,"greats":0,"burst":1,"felled":7} {"steps":6574,"casts":23,"jumps":4,"falls":1,"metres":104}
+       1530s put away for 20 minutes in a fight, and all stood as it was left
+       1551s fell: {"at":[-7.4,52.7,3.5],"health":"0/235","alive":false,"level":4,"coins":92,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 0.9 m","zombie 2.8 m","zombie 3.3 m","zombie 11.3 m"],"panel":[]}
+  the line cut 332 files, and 5 never came: /first-programs.bin, /assets/block-texels-BHengDrc.bin, /fonts/alegreya-sans-500.woff2, /fonts/alegreya-sans-700.woff2, /assets/clay.worker-B-TZtsIR.js
+
+robot (phone, dice 1129): 5 of 5 legs, 26 min of play in 1.2 min
