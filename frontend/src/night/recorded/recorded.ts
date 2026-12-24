@@ -3,6 +3,7 @@
 // behind it. Made on the spot they were a new player's first wait: twelve seconds of one line on black, for a ring, a dragon and half a village to
 // be read, packed and built first. The last cut is the player's own body where it stands, and the game makes that one itself.
 import { create } from 'zustand';
+import { getAudioBridge } from '../../audio/audioBridge.ts';
 import { useGameStore } from '../../store/useGameStore.tsx';
 import type { Line } from '../../i18n/i18n.ts';
 
@@ -42,17 +43,27 @@ export function fetchFilm() { if (film && !film.src && files[0]) film.src = file
 export const isRecorded = () => (recorded() === 'none' ? files.length > 0 && !useGameStore.getState().gameStarted : recorded() !== 'missing');
 
 let late: ReturnType<typeof setTimeout> | undefined, stuck: ReturnType<typeof setTimeout> | undefined;
-/** Within the press on Start. True when it is there to be seen at once. */
-export function playRecorded(loud: boolean): boolean {
+/** Within the press on Start, `loud` from 0 to 1. True when it is there to be seen at once. */
+export function playRecorded(loud: number): boolean {
   const el = film;
   if (!el || !files.length || recorded() !== 'none') return false;
   fetchFilm();
   go(el.readyState >= 3 ? 'rolling' : 'plays'); // there already, it needs no word of its own, which would stand in line behind the page's work
   const missed = (coming: boolean) => { if (el.currentTime > 0) filmRolls(); else if (coming) late = setTimeout(missed, SLOW_MS - LATE_MS, false); else if (recordingRuns()) go('missing'); };
   late = setTimeout(() => missed(el.networkState === el.NETWORK_LOADING), LATE_MS);
-  el.muted = !loud;
+  soundsAt(el, loud);
   play(el);
   return recorded() === 'rolling';
+}
+let mixed: HTMLVideoElement | null = null;
+/** As loud as the effects are. An iPhone keeps a film's volume to itself and goes on saying 1: turned down there, it goes out through the effects' own mix,
+ *  whose gain is the slider's. That one runs by then, since the slider took a press of its own. */
+function soundsAt(el: HTMLVideoElement, loud: number) {
+  el.muted = !(loud > 0);
+  el.volume = loud;
+  if (Math.abs(el.volume - loud) < 0.01 || mixed === el) return;
+  const { ctx, busInput } = getAudioBridge();
+  if (ctx?.state === 'running' && busInput) { ctx.createMediaElementSource(el).connect(busInput); mixed = el; }
 }
 /** With its sound where the browser lets it, or without. */
 const play = (el: HTMLVideoElement) => { el.play().catch(() => { el.muted = true; return el.play(); }).catch(() => {}); };
