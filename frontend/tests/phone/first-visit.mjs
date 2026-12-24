@@ -17,9 +17,10 @@ const OUT = resolve(arg('out', 'phone-out')), MEASURE = process.argv.includes('-
 /** An ordinary mobile line. */
 const LINE = { offline: false, downloadThroughput: (20 * 1e6) / 8, uploadThroughput: (5 * 1e6) / 8, latency: 60 };
 /** The most it may take, in milliseconds. `stop` is the longest the picture may stand still, on the title or in the first twenty
- *  seconds of play; `lost` is all the time over a tenth of a second that it stood still in those. They are what this Mac took on
- *  2026-12-24 and a quarter more, by who presses Start: bring them down as it gets quicker. AIM is what a player puts up with. */
-const LIMITS = { 'at once': { start: 3500, world: 15000, stop: 3500, lost: 35000 }, 'after ten seconds': { start: 3500, world: 2500, stop: 1500, lost: 13000 } };
+ *  seconds of play; `lost` is all the time over a tenth of a second that it stood still in those. They are the worst
+ *  of three runs on this rented Mac on 2026-12-24 and half as much again, as much as one run differs from the next: bring them down as it gets
+ *  quicker. AIM is what a player puts up with. */
+const LIMITS = { 'at once': { start: 3500, world: 20000, stop: 4700, lost: 42000 }, 'after ten seconds': { start: 3500, world: 3800, stop: 2500, lost: 17500 } };
 const AIM = { start: 3000, world: 4000, stop: 500, lost: 3000 };
 
 /** IN THE PAGE: every gap between two frames, from the first script on. */
