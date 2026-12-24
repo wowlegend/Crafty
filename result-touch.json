@@ -1,0 +1,546 @@
+{
+ "area": "arms",
+ "hands": "touch",
+ "results": [
+  {
+   "id": "arms-bramble",
+   "does": "Bramble Blade: the last cut of the string roots whom it hits",
+   "proves": [
+    "arms-bramble"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "10s fell: {\"at\":[10.5,53,10.5],\"health\":\"315/315\",\"alive\":false,\"level\":8,\"coins\":796,\"day\":true,\"night\":3,\"story\":{\"index\":3},\"missionHere\":\"pup\",\"goal\":null,\"record\":{\"heard\":false,\"seen\":true,\"found\":true,\"pack\":true,\"pet\":true,\"done\":true,\"way\":7,\"calm\":3},\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 4.191,
+   "real": 25.844600000000007
+  },
+  {
+   "id": "arms-tidepiercer",
+   "does": "Tidepiercer: any hit slows to under half pace",
+   "proves": [
+    "arms-tidepiercer"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "14s fell: {\"at\":[129.5,47.4,83.3],\"health\":\"400/400\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 2.5 m\"],\"panel\":[]}"
+   ],
+   "game": 1.452,
+   "real": 6.764699999999983
+  },
+  {
+   "id": "arms-emberbrand",
+   "does": "Emberbrand: the last cut sets whom it hits alight, and the fire goes on hurting",
+   "proves": [
+    "arms-emberbrand"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "BAD",
+   "bad": [
+    "in 2.5 s after the string it lost 0.0 more",
+    "no flames are on it"
+   ],
+   "notes": [],
+   "game": 6.336,
+   "real": 32.695899999999995,
+   "first": [
+    "in 2.5 s after the string it lost 0.0 more",
+    "no flames are on it"
+   ]
+  },
+  {
+   "id": "arms-reaver",
+   "does": "the Reaver takes far more of who is under two fifths of their health",
+   "proves": [
+    "arms-reaver"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "20s fell: {\"at\":[130.8,47.4,85.5],\"health\":\"420/420\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 2.5 m\"],\"panel\":[]}"
+   ],
+   "game": 4.224,
+   "real": 14.960200000000011
+  },
+  {
+   "id": "arms-maul",
+   "does": "Mason's Maul takes more of the big than of the small",
+   "proves": [
+    "arms-maul"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "BAD",
+   "bad": [
+    "one blow of it fells the small one whatever it takes"
+   ],
+   "notes": [],
+   "out": {
+    "took": [
+     149,
+     0,
+     0
+    ],
+    "big": [
+     432,
+     0,
+     216
+    ]
+   },
+   "game": 15.807,
+   "real": 43.91440000000002,
+   "first": [
+    "one blow of it fells the small one whatever it takes"
+   ]
+  },
+  {
+   "id": "arms-pike",
+   "does": "Watchman's Pike reaches a metre farther than another spear",
+   "proves": [
+    "arms-pike"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "BAD",
+   "bad": [
+    "the pike reaches 4.5 m, a hunting spear 4.5"
+   ],
+   "notes": [],
+   "out": {
+    "pike": 4.5,
+    "spear": 4.5
+   },
+   "game": 16.764,
+   "real": 37.341,
+   "first": [
+    "the pike reaches 4.5 m, a hunting spear 4.5"
+   ]
+  },
+  {
+   "id": "arms-gravecleaver",
+   "does": "Gravecleaver: a kill with the blade gives back a twelfth of all health",
+   "proves": [
+    "arms-gravecleaver"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "29s fell: {\"at\":[131.5,47.7,83.5],\"health\":\"390/390\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 2.112,
+   "real": 10.513399999999965
+  },
+  {
+   "id": "arms-gravecleaver-fire",
+   "does": "Gravecleaver heals for a kill by a spell too, as its words say of every kill",
+   "proves": [
+    "arms-gravecleaver"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "32s fell: {\"at\":[131.4,47.7,83.1],\"health\":\"101/420\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 2.079,
+   "real": 4.005700000000012
+  },
+  {
+   "id": "arms-sunsplitter",
+   "does": "Sunsplitter: a great blow sends a wave of light on that cuts all in its way",
+   "proves": [
+    "arms-sunsplitter"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "34s fell: {\"at\":[131.5,47.7,83.5],\"health\":\"99/420\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 4.323,
+   "real": 9.83879999999993
+  },
+  {
+   "id": "arms-worldbreaker",
+   "does": "Worldbreaker: its quake reaches past another hammer's and tosses whom it meets",
+   "proves": [
+    "arms-worldbreaker"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "BAD",
+   "bad": [
+    "it tosses them 0.7 m up, a maul 2.6"
+   ],
+   "notes": [],
+   "out": {
+    "w": {
+     "took": [
+      853,
+      403,
+      403
+     ],
+     "high": 0.7303110195454963
+    },
+    "m": {
+     "took": [
+      986,
+      385,
+      385
+     ],
+     "high": 2.5929755895545554
+    }
+   },
+   "game": 10.956,
+   "real": 37.0345,
+   "first": [
+    "it tosses them 2.6 m up, a maul 2.6"
+   ]
+  },
+  {
+   "id": "arms-everfrost-water",
+   "does": "with Everfrost in hand the hero walks out over the sea on ice",
+   "proves": [
+    "arms-mix-frost-sea-ship",
+    "arms-mix-belt-sea"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "23s fell: {\"at\":[131.5,47.7,83.5],\"health\":\"400/400\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 8.778,
+   "real": 15.798900000000023
+  },
+  {
+   "id": "arms-axe-flies",
+   "does": "a thrown axe hits one far off and comes home, also to a hand that holds a sword by then, and no weapon is lost",
+   "proves": [
+    "arms-axe-call",
+    "arms-axe-hand",
+    "arms-mix-axe-swap"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "BAD",
+   "bad": [
+    "Wood Axes owned: 2, not 1"
+   ],
+   "notes": [],
+   "game": 8.019,
+   "real": 23.545900000000024,
+   "first": [
+    "Wood Axes owned: 2, not 1"
+   ]
+  },
+  {
+   "id": "arms-bare-hand",
+   "does": "with no weapon worn a blow still lands, for little",
+   "proves": [
+    "arms-bare-hand"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "18s fell: {\"at\":[130.9,47.4,84.9],\"health\":\"390/390\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 2.2 m\"],\"panel\":[]}"
+   ],
+   "game": 5.412,
+   "real": 8.579099999999977
+  },
+  {
+   "id": "arms-swim-swing",
+   "does": "in the saddle a weapon keeps its art",
+   "proves": [
+    "arms-water-saddle"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "BAD",
+   "bad": [
+    "nobody got into the saddle"
+   ],
+   "notes": [],
+   "game": 23.529,
+   "real": 41.18019999999996,
+   "first": [
+    "nobody got into the saddle"
+   ]
+  },
+  {
+   "id": "arms-lodestone",
+   "does": "Lodestone: whoever falls leaves a stone round the hero, and a great blow sends them",
+   "proves": [
+    "arms-lodestone",
+    "powers-relic-lodestone"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "32s fell: {\"at\":[131.5,47.7,83.5],\"health\":\"420/420\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 4.818,
+   "real": 4.633099999999977
+  },
+  {
+   "id": "arms-prism-shard",
+   "does": "Prism Shard: the fire of one that dies jumps to those near it",
+   "proves": [
+    "arms-prism-shard"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "BAD",
+   "bad": [
+    "0 of three beside it caught its fire"
+   ],
+   "notes": [],
+   "game": 2.838,
+   "real": 10.215899999999907,
+   "first": [
+    "0 of three beside it caught its fire"
+   ]
+  },
+  {
+   "id": "arms-thorn-heart",
+   "does": "Thorn Heart: what strikes the hero takes it back",
+   "proves": [
+    "arms-thorn-heart"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "10s fell: {\"at\":[131.4,47.6,83.9],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 3.3 m\",\"zombie 3.3 m\",\"zombie 4.2 m\"],\"panel\":[]}"
+   ],
+   "game": 1.848,
+   "real": 4.380699999999954
+  },
+  {
+   "id": "arms-thorn-heart-stomp",
+   "does": "Thorn Heart answers a brute's stomp as well",
+   "proves": [
+    "arms-thorn-heart"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "12s fell: {\"at\":[131.3,47.6,84.3],\"health\":\"400/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 3.7 m\"],\"panel\":[]}"
+   ],
+   "game": 7.26,
+   "real": 8.117400000000023
+  },
+  {
+   "id": "arms-ghost-tame",
+   "does": "Ghost Blades let a foe that is weak enough to bind live while it is bound",
+   "proves": [
+    "arms-mix-ghost-tame"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "BAD",
+   "bad": [
+    "the blades killed it in the middle of the binding"
+   ],
+   "notes": [],
+   "game": 3.3,
+   "real": 8.30720000000007,
+   "first": [
+    "the blades killed it in the middle of the binding"
+   ]
+  },
+  {
+   "id": "arms-last-word-chain",
+   "does": "Last Word: one kill in a pack of weak ones ends them one after another, and each is paid for once",
+   "proves": [
+    "arms-mix-lastword-frozen"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "12s fell: {\"at\":[131.5,47.7,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "out": {
+    "down": 9,
+    "xp": 316
+   },
+   "game": 5.478,
+   "real": 11.371099999999977
+  },
+  {
+   "id": "arms-blood-cup-beast",
+   "does": "Blood Cup goes on healing in a beast's body",
+   "proves": [
+    "arms-mix-relic-form"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "17s fell: {\"at\":[130.9,47.6,83.1],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":57,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 2.376,
+   "real": 5.073099999999977
+  },
+  {
+   "id": "arms-wear-twice",
+   "does": "two quick presses on Wear leave the thing on",
+   "proves": [
+    "arms-bag-shelves"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "20s fell: {\"at\":[131.5,47.7,83.5],\"health\":\"97/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 2.574,
+   "real": 4.699199999999953
+  },
+  {
+   "id": "arms-sell-twice",
+   "does": "two quick presses on Sell at Bram's sell one weapon, never the next one as well",
+   "proves": [
+    "arms-trade-open"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "22s fell: {\"at\":[131.5,47.7,83.5],\"health\":\"410/420\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 2.343,
+   "real": 2.4214000000000233
+  },
+  {
+   "id": "arms-potion",
+   "does": "a potion in the bag heals and is spent; a full hero keeps it",
+   "proves": [
+    "arms-mix-potion-form"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "25s fell: {\"at\":[131.5,47.7,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":8,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 3.168,
+   "real": 2.279100000000093
+  },
+  {
+   "id": "arms-crate-escape",
+   "does": "a crate opened and the page closed while its reel turns still gives its weapon",
+   "proves": [
+    "arms-crate-safe",
+    "arms-crate-from-bag"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "28s fell: {\"at\":[131.5,47.7,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 2.904,
+   "real": 2.40370000000007
+  },
+  {
+   "id": "arms-drops-at-shore",
+   "does": "what falls out of a monster over the sea can still be picked up",
+   "proves": [
+    "arms-drop-water"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "31s fell: {\"at\":[131.5,47.7,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "out": {
+    "lies": 0
+   },
+   "game": 2.541,
+   "real": 8.261400000000023
+  }
+ ]
+}
