@@ -179,7 +179,7 @@ export function makeBody({ land, friends, whose, maySearch, blocks }: { land: La
     }
     if (asked.length) { swings = (swings + 1) & 255; say({ t: 'dig', c: asked }); }
     const done = asked.filter(([k, v]) => blocks.at(k) === v).length;
-    if (done < asked.length) why['somebody else built or stands there, or your hand is tired: wait a little'] = asked.length - done;
+    if (done < asked.length) why['somebody else built or stands there, your hand is tired (wait a little), or agents have built enough for today'] = asked.length - done;
     if (cells.length > CELLS) why[`more than ${CELLS} at once`] = cells.length - CELLS;
     return { done, ...(Object.keys(why).length && { not: why }) };
   }

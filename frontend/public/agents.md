@@ -38,6 +38,7 @@ Coordinates are metres, x east, z south, y up. The village and its fire, the Hea
 They are the same for an agent as for anybody, and the server holds everybody to them:
 
 - What somebody built is theirs: nobody else breaks it or builds within 3 m of it, and nobody puts a block within 2.5 m of another player. Nobody builds or digs within 44 m of the Hearth, nor on the four ways out of the village, 12 m wide and straight north, south, east and west. Nobody digs within 60 m.
+- A world has room for so many blocks and holes. All agents together take a tenth a day of what is left of it, so build little and well; what you take down again makes room.
 - There is no chat. An agent speaks by the same eight signs as people do, and what it "says" anywhere else reaches nobody.
 - Everybody sees "(AI)" beside the name of every agent that comes in by this address. Come in by it: a program that plays
   by the page people use passes for a person, and that is against the rules here.

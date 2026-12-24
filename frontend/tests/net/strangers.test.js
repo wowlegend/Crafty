@@ -108,6 +108,20 @@ it('a hundred cells in a hundred words are written and told once, and a cell end
   expect(cat.of('cells').length, 'every word of his is answered, and he hears hers').toBe(103);
 });
 
+it('a wall that is taken down again is as if it had never been: it takes no room, and nobody is told twice', () => {
+  const wall = Array.from({ length: 20 }, (_, i) => `${100 + (i % 10)}_66_${11 + Math.floor(i / 10)}`), size = w.size();
+  run(1100, [ann, bob]);
+  bob.say({ t: 'dig', c: wall.map((k) => [k, 3]) });
+  run(1100, [ann, bob]);
+  w.changes(); w.kept();
+  bob.say({ t: 'dig', c: wall.map((k) => [k, 0]) });
+  run(1100, [ann, bob]);
+  ann.words.length = bob.words.length = 0;
+  expect(w.changes().cells.filter(([k]) => wall.includes(k))).toEqual(wall.map((k) => [k, null, '']));
+  run(1100, [ann, bob]);
+  expect([w.size(), ann.of('cells'), bob.of('cells')]).toEqual([size, [], []]);
+});
+
 it('lanterns put up and taken away without end are no flicker to the others, and whoever does it is refused nothing', () => {
   const wall = Array.from({ length: 12 }, (_, i) => `${97 + (i % 4)}_${60 + (i >> 2)}_-9`), heard = [], lit = new Map();
   const dan = page('dan', { x: 104, y: 40, z: 0 });
@@ -131,7 +145,8 @@ it('lanterns put up and taken away without end are no flicker to the others, and
 it('a lantern keeps monsters from a house, and does not empty the land for everybody', () => {
   const { spawnMob, worldBlocks, setWorldBlocks } = useGameStore.getState();
   setWorldBlocks(new Map([...worldBlocks, ['150_60_60', 16]]));
-  const comes = (x) => { run(1000); const id = spawnMob(x, 60, 'zombie', null, { source: 'ambient' }); for (const e of [...mobsQuery.entities]) ecs.remove(e); return id !== null; };
+  // A second in which the land's own spawner, which would use up what may come in it, stands still.
+  const comes = (x) => { vi.advanceTimersByTime(1000); for (const e of [...mobsQuery.entities]) ecs.remove(e); return spawnMob(x, 60, 'zombie', null, { source: 'ambient' }) !== null; };
   expect([comes(145), comes(139), comes(161)]).toEqual([false, true, true]);
   setWorldBlocks(worldBlocks);
 });
