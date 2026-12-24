@@ -52,6 +52,8 @@ interface Session {
   boltHits(at: Point, r: number): boolean;
   /** The middles of the friends this player is battling now, for a click to be aimed at (input/aimContext.ts). */
   rivals(): readonly Point[];
+  /** Whether the ground at (x, z) is the village's, in a world open to strangers: nobody builds or digs there. */
+  common(x: number, z: number): boolean;
   /** The guest's own save, in place of the world's; set for as long as the page shows another's world. */
   save(position: Point): boolean;
   /** That save's world, once it has one. */
@@ -59,5 +61,5 @@ interface Session {
 }
 export const net: { [K in keyof Session]: Session[K] | null } = {
   hit: null, strike: null, arrow: null, hazard: null, killed: null, taken: null, retire: null, tell: null, groundFor: null, spawnsHere: null,
-  dragonMove: null, swing: null, boltHits: null, rivals: null, throws: null, takes: null, save: null, home: null,
+  dragonMove: null, swing: null, boltHits: null, rivals: null, throws: null, takes: null, common: null, save: null, home: null,
 };

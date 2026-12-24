@@ -18,10 +18,9 @@ import { EMOTE_KINDS, type EmoteKind } from '../net/ui/emotes.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import type { Flat, Point } from '../types/place.ts';
 import { BLOCK_ID, type VoxelName } from '../world/blockIds.ts';
-import { HEARTH_BRAZIER } from '../world/homeAnchor.ts';
+import { HEARTH_BRAZIER, VILLAGE_M } from '../world/homeAnchor.ts';
 import { Vector3 } from 'three';
 import type { Land } from './land.ts';
-import { VILLAGE_M } from './rules.ts';
 import { cellKeyParts } from './cells.ts';
 import { stepTo, wayTo } from './ways.ts';
 

@@ -334,6 +334,8 @@ const EN = {
     'deny.deleteRule': 'Remove takes back only blocks you placed, never a chest',
     'deny.alreadyFull': 'Already full: keep it for later',
     'deny.noRoom': 'No room to change shape here',
+    'deny.village': 'The village is everybody\'s: build and dig further out',
+    'deny.wentBack': 'It went back: too near somebody\'s house, or too much at once',
     'deny.oldStone': 'Old stone. No pick will mark it.',
     'deny.crustedToll': 'Hold your attack beside the crust, then let go: the Toll cracks it.',
     'deny.crustedStone': 'A living crust grips this wall. A pick won\'t do it. Something louder might.',

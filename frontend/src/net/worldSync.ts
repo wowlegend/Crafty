@@ -6,6 +6,9 @@
 import { useGameStore } from '../store/useGameStore.jsx';
 import { BLOCK_ID } from '../world/blockIds.js';
 import { CHUNK_HEIGHT } from '../world/chunkLayout.js';
+import { asksAgain, awaitWord, wordOn } from '../world/handPay.ts';
+import { VILLAGE_M } from '../world/homeAnchor.ts';
+import { notifyDenied } from '../store/denyToast.ts';
 import { GameMethods } from '../GameMethods.ts';
 import { EVENTS, emit, on } from '../game/eventBus.ts';
 import type { Events } from '../game/eventBus.ts';
@@ -87,8 +90,10 @@ interface Deps {
   /** A guest's own place, to go with what they do on such a line. */
   stands: () => { p?: Triple };
   hands?: Hands;
+  /** The world is open to strangers. */
+  open?: boolean;
 }
-export function createWorldSync({ host, send, friends, mends, stands, hands }: Deps) {
+export function createWorldSync({ host, send, friends, mends, stands, hands, open = false }: Deps) {
   const store = useGameStore;
   let blocks = store.getState().worldBlocks;
   let chests = store.getState().chests;
@@ -96,7 +101,7 @@ export function createWorldSync({ host, send, friends, mends, stands, hands }: D
   // A guest's own changes on their way to the host and back, by cell and by chest: until one returns, the host has not
   // yet ordered it, and what it sends about that cell came before. A chest's say what their bag gave for each item or,
   // below 0, took.
-  const owedCells = new Map<string, number>();
+  const owedCells = new Map<string, (number | null)[]>();
   const owedChests = new Map<string, { at: number; d: Record<string, number> }[]>();
   const spent = new Map<PlayerId, ReturnType<typeof allowance>>();
   const shared = (s: GameState) => Object.fromEntries(SHARED_STATE.map((k) => [k, s[k]])) as unknown as SharedState;
@@ -105,10 +110,14 @@ export function createWorldSync({ host, send, friends, mends, stands, hands }: D
   let clock: number | null = null;
 
   const tell = (msg: Message, but: PlayerId | null = null) => { for (const f of friends()) if (f.id !== but) send(f.id, msg); };
-  const oweCell = (k: string, n: number) => {
-    const v = (owedCells.get(k) || 0) + n;
-    if (v > 0) owedCells.set(k, v); else owedCells.delete(k);
-  };
+  /** The host's answer on the first thing still asked of cell `k`: it stands as `v`. What the bag gave or took for one that was refused goes back. */
+  function heardOf(k: string, v: number | null, back: Record<string, number>) {
+    const [asked, ...rest] = owedCells.get(k) ?? [];
+    if (rest.length) owedCells.set(k, rest); else owedCells.delete(k);
+    if (asked === undefined || rest.length) return false;
+    for (const { item, n } of wordOn(k, asked !== v, asked === 0)) back[item] = (back[item] ?? 0) + n;
+    return asked !== v;
+  }
 
   /** Every way the store writes its blocks replaces the Map and leaves the old one as it was, so the two can be compared. */
   function changedCells(now: GameState['worldBlocks']) {
@@ -126,7 +135,7 @@ export function createWorldSync({ host, send, friends, mends, stands, hands }: D
         const c = cells.slice(i, i + MAX_CELLS);
         if (host) tell({ t: 'cells', c, b: 0 });
         else {
-          for (const [k] of c) oweCell(k, 1);
+          for (const [k, v] of c) { owedCells.set(k, [...owedCells.get(k) ?? [], v]); asksAgain(k); }
           send(0, { t: 'dig', c, ...stands() });
         }
       }
@@ -262,7 +271,12 @@ export function createWorldSync({ host, send, friends, mends, stands, hands }: D
   const forGuest = (self: () => PlayerId): Handlers => ({
     cells(from, { c, b }) {
       const cells = readCells(c);
-      if (b === self()) for (const [k] of cells) oweCell(k, -1);
+      if (b === self()) {
+        const back: Record<string, number> = {};
+        const no = cells.filter(([k, v]) => heardOf(k, v, back)).length;
+        if (Object.keys(back).length) settle(back);
+        if (no && open) notifyDenied('went-back'); // with friends it is that one was quicker, which is there to see
+      }
       write(cells.filter(([k]) => !owedCells.has(k)));
     },
     chest(from, { k, r, b, x }) {
@@ -302,7 +316,7 @@ export function createWorldSync({ host, send, friends, mends, stands, hands }: D
   let handlers = forHost;
   return {
     /** A guest's own id, which it learns with the world. */
-    as(self: () => PlayerId) { handlers = forGuest(self); },
+    as(self: () => PlayerId) { handlers = forGuest(self); awaitWord(true); if (open) net.common = (x, z) => Math.hypot(x, z) < VILLAGE_M; },
     /** What a friend just let in needs beyond the save: the leader's state now. */
     now: () => shared(store.getState()),
     on: (from: PlayerId, msg: { t: string }) => dispatch(handlers, from, msg),
@@ -314,6 +328,6 @@ export function createWorldSync({ host, send, friends, mends, stands, hands }: D
       for (const { at, d } of [...owedChests.values()].flat()) if (at <= by) settle(d);
       owedChests.clear();
     },
-    stop() { for (const off of offs) off(); net.tell = null; },
+    stop() { for (const off of offs) off(); net.tell = net.common = null; awaitWord(false); },
   };
 }
