@@ -37,7 +37,8 @@ export interface Messages {
   /** Their world stands and they are in it. */
   here: object;
   join: { f: Named };
-  left: { i: PlayerId };
+  /** `r`: their line broke; without it they said goodbye. */
+  left: { i: PlayerId; r?: 'lost' };
   bye: { r: string };
 
   // How a player looks and what they show; `i` is whose, which a friend leaves out of their own

@@ -344,12 +344,11 @@ export function turnAway(id: string) {
 
 /** Ask a friend who is in the world to leave it. Under this code they do not come back. */
 export function removeFriend(id: PlayerId) {
-  const link = play?.link(id), f = play?.friends.find((x) => x.id === id);
-  if (!link || !f || get().role !== 'host') return;
+  const f = play?.friends.find((x) => x.id === id);
+  if (!play || !f || get().role !== 'host') return;
   const who = inside.get(id);
   if (who) { refusals.set(who, FOR_GOOD); say('shut', f); }
-  link.send({ t: 'bye', r: 'removed' });
-  setTimeout(link.close, 200);
+  play.sendHome(id);
 }
 
 export function closeWorld() {

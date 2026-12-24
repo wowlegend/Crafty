@@ -168,7 +168,8 @@ export type Play = ReturnType<typeof createPlay>;
 export function createPlay({ host, led, id = 0, card, changed, said = () => {}, ended = () => {} }: Deps) {
   const bodiless = host && !!led;
   const friends: Friend[] = [];
-  const links = new Map<PlayerId, { link: Link; seq: number | null }>();
+  /** `bade`: a goodbye was said over it, theirs or the host's, so its end is no break. */
+  const links = new Map<PlayerId, { link: Link; seq: number | null; bade?: true }>();
   let seq = 0;
   let sentAt = -Infinity, rolledAt = -Infinity, settledAt = -Infinity;
   let hurts = 0, hurtT: number | null = null;
@@ -422,12 +423,12 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
       for (const o of friends) if (o !== f) send(o.id, { t: 'ping', i: from, p });
     },
     about(from, { i, y }) { if (isInt(i) && i !== from && friend(i) && (y === 'hide' || y === 'show' || y === 'report')) led?.about?.(from, i, y); },
-    bye(from) { links.get(from)?.link.close(); },
+    bye(from) { const l = links.get(from); if (l) { l.bade = true; l.link.close(); } },
   };
   const forGuest: Handlers = {
     about(from, { i, y }) { if (isInt(i) && y === 'hide') { hidden.add(i); party.left(i); publish(); } },
     join(from, { f }) { if (isCard(f) && f.id > 0 && !friend(f.id)) { friends.push(newFriend(f)); publish(); } },
-    left(from, { i }) { drop(i); },
+    left(from, { i, r }) { drop(i, r === 'lost' ? r : 'left'); },
     look(from, msg) { const f = friend(msg.i); if (f && wear(f, msg)) publish(); },
     again() { party.again(); },
     emote(from, { i, k }) { emoted(i, k); },
@@ -482,9 +483,10 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
       const f = newFriend({ id: fid, name, colour, a });
       attach(fid, link);
       link.onClose = () => {
+        const home = links.get(fid)?.bade;
         links.delete(fid);
-        drop(fid, link.spent ? 'spent' : link.mending ? 'lost' : 'left');
-        for (const o of friends) send(o.id, { t: 'left', i: fid });
+        drop(fid, home ? 'left' : link.spent ? 'spent' : 'lost');
+        for (const o of friends) send(o.id, { t: 'left', i: fid, ...(!home && { r: 'lost' }) });
       };
       welcome({ id: fid, colour, players: [...(bodiless ? [] : [{ id: 0, ...card }]), ...friends.map(named)], state: world.now() });
       for (const o of friends) send(o.id, { t: 'join', f: named(f) });
@@ -508,6 +510,14 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
     /** @internal whether this browser sends where it is: a guest only once it is in the world */
     shown: host,
     link: (fid: PlayerId) => links.get(fid)?.link ?? null,
+    /** Ask a friend to leave: their page is told, and then the line is closed. */
+    sendHome(fid: PlayerId) {
+      const l = links.get(fid);
+      if (!l) return;
+      l.bade = true;
+      l.link.send({ t: 'bye', r: 'removed' });
+      setTimeout(l.link.close, 200);
+    },
     /** Whose line is broken, and being mended. */
     mending: () => [...links].filter(([, { link }]) => link.mending).map(([fid]) => fid),
 
