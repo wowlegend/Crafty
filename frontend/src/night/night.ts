@@ -30,8 +30,9 @@ import { surfaceBlockAt } from '../world/climate.ts';
 import { makeShrineHold } from './shrineHoldRun.ts';
 import { HoldRing, HoldBar } from './shrineHoldViews.tsx';
 import { makeQuestSpine } from './questSpineRun.ts';
-import { currentBeat } from './questSpine.ts';
-import { SpineCard, SpineObjective, spineTarget } from './questSpineViews.tsx';
+import { SpineCard } from './questSpineViews.tsx';
+import { STORY_STRINGS } from './storyWords.ts';
+import { opening } from './opening.ts';
 import { worldNow, isWorldFrozenNow } from '../game/worldClock.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { mobsQuery } from '../ecs/world.ts';
@@ -46,6 +47,7 @@ const _spark = new Vector3();
 /** Install the night; called once per page by night/nightLoader.js. Returns the chunk's handle. */
 export function installNight() {
   mergeStrings(NIGHT_STRINGS);
+  mergeStrings(STORY_STRINGS);
   registerVoices(NIGHT_VOICES);
   const idle = globalThis.requestIdleCallback ?? ((fn) => setTimeout(fn, 1000));
   for (const [name, make] of Object.entries(BLOOD_VOICES)) idle(() => registerVoices({ [name]: make }));
@@ -90,7 +92,7 @@ export function installNight() {
   // A new player's first fight, and the spark it lights the Hearth with.
   const first = makeFirstFight({
     getState: useGameStore.getState,
-    playing: () => useGameStore.getState().gameStarted && getInput().active,
+    playing: () => useGameStore.getState().gameStarted && getInput().active && !opening.holds(),
     now: worldNow,
     player: () => { const p = me(), d = useGameStore.getState().gameCamera?.getWorldDirection?.(_look) ?? _look.set(0, 0, -1); return { x: p.x, y: p.y, z: p.z, dx: d.x, dz: d.z }; },
     mobs: () => mobsQuery.entities,
@@ -104,9 +106,16 @@ export function installNight() {
       s.triggerCameraShake?.(1);
     },
     drop: (at) => dropCrate(at),
-    coach: (coach) => { if (useGameStore.getState().coach !== coach) useGameStore.setState({ coach }); },
+    reveal: ({ position: { x, y, z } }) => {
+      const s = useGameStore.getState();
+      show('quake', 1100, { x, y: y + 0.15, z, r: 7, color: '#7FBF5A', seed: 0.7, told: true });
+      s.triggerCameraShake?.(1.4);
+      s.playSpatialSound?.('roar', [x, y, z], 1, 60);
+    },
+    coach: (coach, at) => { const s = useGameStore.getState(); if (s.coach !== coach || s.coachAt !== at) useGameStore.setState({ coach, coachAt: at }); },
   });
   if (first.stage() !== 'done') {
+    if (leadsWorld()) opening.due();
     setTimeout(fetchCrate, 8000); // the brute's is a minute away
     const offKill = on(EVENTS.mobKill, (_type, at, _source, entity) => { if (at && entity) first.fell(entity, at); });
     let quarter = 0;
@@ -153,7 +162,7 @@ export function installNight() {
   // The quest spine (W3-B): the Hearth's people tell the story; a Talk to a villager asks it first (input/talk.js), and
   // its card and objective mount through the boot chunk's slots.
   const spine = makeQuestSpine({ getState: useGameStore.getState, setState: useGameStore.setState, on, events: EVENTS, now: () => performance.now() });
-  useGameStore.setState({ spineTalk: spine.talk, spineViews: { Card: SpineCard, Objective: SpineObjective, target: spineTarget, open: (sp) => !!currentBeat(sp) } });
+  useGameStore.setState({ spineTalk: spine.talk, spineViews: { Card: SpineCard } });
   useGameStore.subscribe(spine.onStore);
   // The chunk's name, an inline literal only this chunk carries: scripts/ci/bundle-budget.mjs finds it here and nowhere
   // in the boot chunk.

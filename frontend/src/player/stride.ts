@@ -104,13 +104,13 @@ export function stepFight(p: Self, f: Frame) {
   if (dt > 0) { f.vx += step.x / dt; f.vz += step.z / dt; }
 }
 
-/** A blow the player took throws the view and breaks a heavy's charge. It comes from the store, which knows no camera: its stamp is
+/** A blow the player took throws the view, and breaks a heavy's charge unless the fight finds it too light to. It comes from the store, which knows no camera: its stamp is
  *  looked at, never subscribed to. */
 export function feelHit(p: Self) {
   const hit = useGameStore.getState().lastHitDir;
   if (!hit || !isNewHit(p.seenHit, hit)) return;
   p.seenHit = hit.t;
-  cancelHeavy();
+  if (!playerFight.steadfast) cancelHeavy();
   if (playerFight.ready) return;
   const way = new THREE.Vector3();
   p.camera.getWorldDirection(way);
