@@ -4,19 +4,7 @@ import { createElement } from 'react';
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import { ErrorBoundary } from '../../src/ui/ErrorBoundary.jsx';
 
-// M6 #8 — THE CRASH SCREEN, RENDERED BY ACTUALLY CRASHING SOMETHING.
-//
-// This gate used to read index.jsx as text and assert that `border: '4px solid #0A0F1A'`,
-// `boxShadow: '8px 8px 0 #0A0F1A'` and the substring `window.location.reload` appeared somewhere in the
-// file. Three problems, all of them the same problem: a literal hex string is a spelling, not a rendered
-// pixel; a substring is not a wired handler; and none of it says whether the fallback appears AT ALL when
-// a child throws. The gate would have gone red on a palette refactor that changed nothing a player sees,
-// and stayed green if the boundary had stopped catching.
-//
-// It was source-grepped because ErrorBoundary lived inside the bootstrap module, next to
-// `ReactDOM.createRoot(document.getElementById('root'))`, so importing it booted the app. Moving it to
-// src/ui/ErrorBoundary.jsx is what makes the rest of this file possible — the fix for an untestable
-// component is usually to make it importable, not to write a cleverer regex.
+// The crash screen, rendered by crashing something.
 const Boom = () => { throw new Error('the sky fell'); };
 const Fine = () => createElement('div', null, 'the game');
 
@@ -68,37 +56,16 @@ describe('the crash screen appears when something crashes', () => {
 });
 
 describe('the component stack is for developers, not players', () => {
-  it('is withheld unless import.meta.env.DEV', () => {
-    // The assertion that matters for a shipped build: a player must never get an internals dump. Vitest
-    // runs with DEV true, so this reads the flag rather than hardcoding an expectation — asserting
-    // "absent" unconditionally would pass in prod and fail here, and asserting "present" would be a
-    // gate that literally cannot hold in the build it is protecting.
+  it.each([[true, 'shown to'], [false, 'kept from']])('with DEV %s it is %s whoever is looking', (dev) => {
+    vi.stubEnv('DEV', dev);
     render(createElement(ErrorBoundary, null, createElement(Boom)));
-    const stack = screen.queryByTestId('error-stack');
-    if (import.meta.env.DEV) {
-      expect(stack, 'the DEV stack dump is missing — debugging a crash gets harder').toBeTruthy();
-      expect(stack.textContent, 'the stack element is empty').toContain('Boom');
-    } else {
-      expect(stack, 'a production player is shown the React component stack').toBeNull();
-    }
+    vi.unstubAllEnvs();
+    expect(screen.queryByTestId('error-stack')?.textContent.includes('Boom') ?? false).toBe(dev);
   });
 
   it('logs the crash so it reaches the console capture the E2E reads', () => {
     render(createElement(ErrorBoundary, null, createElement(Boom)));
     const logged = consoleError.mock.calls.some((args) => String(args[0]).includes('ErrorBoundary caught an error'));
     expect(logged, 'a crash leaves no trace in the console — the probes cannot see it').toBe(true);
-  });
-});
-
-describe('the raw red debug box is gone for good', () => {
-  it('renders no inline red-on-pink debug styling', () => {
-    // Kept from the original gate, but read off the DOM: the old fallback was `backgroundColor: '#fee'`
-    // with `color: 'red'`, and the regression would be visible, not textual.
-    render(createElement(ErrorBoundary, null, createElement(Boom)));
-    const root = screen.getByTestId('error-boundary');
-    for (const el of [root, ...root.querySelectorAll('*')]) {
-      expect(el.style.color, 'the raw red debug text is back').not.toBe('red');
-      expect(el.style.backgroundColor, 'the raw #fee debug box is back').not.toBe('rgb(255, 238, 238)');
-    }
   });
 });

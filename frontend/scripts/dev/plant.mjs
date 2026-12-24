@@ -64,11 +64,15 @@ const dir = mkdtempSync(join(tmpdir(), 'crafty-plant-'));
 process.env.PLANT_DIR = dir;
 const say = (state) => writeFileSync(join(dir, 'now.json'), JSON.stringify(state));
 say({ record: true });
+const planted = (id) => bugs.filter((b) => id.split('?')[0] === resolve(b.file)).sort((a, b) => b.start - a.start);
 const vitest = await createVitest('test', { watch: false, reporters: [{}], setupFiles: [resolve('tests/_support/zhStrings.setup.js'), resolve('scripts/dev/_plantSetup.mjs')] }, {
   plugins: [{
     name: 'plant', enforce: 'pre',
+    // Vitest keeps what it transformed on disk and knows a plugin by its name alone: kept, a file would answer the next run
+    // with this run's bugs under that run's names.
+    configureVitest: ({ defineCacheKeyGenerator }) => defineCacheKeyGenerator(({ id }) => (planted(id).length ? false : null)),
     transform(code, id) {
-      const mine = bugs.filter((b) => id.split('?')[0] === resolve(b.file)).sort((a, b) => b.start - a.start);
+      const mine = planted(id);
       if (!mine.length || /\?(raw|url|worker)/.test(id)) return null;
       return { map: null, code: mine.reduce((s, b) => `${s.slice(0, b.start)}(globalThis.__planted?.(${b.id}) ? (${b.wrong}) : (${s.slice(b.start, b.end)}))${s.slice(b.end)}`, code) };
     },

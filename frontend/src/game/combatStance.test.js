@@ -18,14 +18,17 @@ import { rampVelocity, ACCEL_RATE, DECEL_RATE } from './gameFeel.js';
 import { MOB_TYPES } from './mobTypes.js';
 import { MAX_FRAME_STEP_SEC } from './frameStep.js';
 import { DECOY, here } from './mobPrey.ts';
+import { registerOreheart } from '../missions/caves/caves.ts';
+import { registerSworn } from '../missions/secrets/knight.ts';
 
 describe('the stance caps, derived from the roster (Task 2)', () => {
   it('derives retreat 2.0 / strafe 6.5 / advance 6.5 from today\'s roster (husk 3.0 slowest, spider 6.0 fastest)', () => {
     expect(STANCE_CAPS).toMatchObject({ retreat: 2.0, strafe: 6.5, advance: 6.5, slowest: 'zombie', fastest: 'spider' });
   });
-  it('for EVERY pursuer in the roster, the retreat cap is at least MIN_CLOSING_RATE below its pursuit speed', () => {
+  it('for EVERY pursuer, those the missions bring included, the retreat cap is at least MIN_CLOSING_RATE below its pursuit speed', () => {
+    registerOreheart(); registerSworn();
     const ps = pursuers();
-    expect(ps.length, 'empty denominator').toBe(6); // zombie spider skitterling duskhound moss_brute emberhusk
+    expect(ps.length, 'empty denominator').toBe(8); // zombie spider skitterling duskhound moss_brute emberhusk, and oreheart sworn
     for (const t of ps) expect(pursuitSpeed(t) - STANCE_CAPS.retreat, t).toBeGreaterThanOrEqual(MIN_CLOSING_RATE - 1e-9);
   });
   it('every hostile is either a pursuer or a NAMED non-pursuer; passives are neither', () => {

@@ -45,8 +45,8 @@ const UP = [0, 1, 0];
 // the terrain's haze target and the scene background, which are the same `skyHorizon`. The fog colour is not scaled.
 const dome = (fr, c) => rgb(c).map((v) => v * fr.exposure);
 // Every B-gate reads the DISPLAYED colour.
-const D = (fr, c) => oklch(displayed(c, fr.grade));
-const say = (fr, c) => { const d = D(fr, c); return `L ${d.L.toFixed(3)} C ${d.C.toFixed(3)} h ${d.h.toFixed(0)} bytes ${bytes(displayed(c, fr.grade))}`; };
+const D = (fr, c) => oklch(displayed(c, fr));
+const say = (fr, c) => { const d = D(fr, c); return `L ${d.L.toFixed(3)} C ${d.C.toFixed(3)} h ${d.h.toFixed(0)} bytes ${bytes(displayed(c, fr))}`; };
 // One just-visible difference in OKLab.
 const VISIBLE_STEP = 0.02;
 // MAROON, as displayed: a red-to-magenta hue with a colour to it, below mid lightness. A pink that displays light is not
@@ -206,7 +206,7 @@ describe('the blend between keys, against OKLab', () => {
     let n = 0;
     for (const [a, b] of spans) {
       const f0 = ANCHOR_F[a], f1 = ANCHOR_F[b] < f0 ? ANCHOR_F[b] + 1 : ANCHOR_F[b];
-      const show = (f) => { const fr = sampleScript(f % 1); return lab(displayed(dome(fr, fr.sky.horizon), fr.grade)); };
+      const show = (f) => { const fr = sampleScript(f % 1); return lab(displayed(dome(fr, fr.sky.horizon), fr)); };
       const e0 = show(f0), e1 = show(f1), d = e1.map((v, i) => v - e0[i]), len2 = d.reduce((s, v) => s + v * v, 0);
       for (let i = 0; i <= 40; i++) {
         const f = f0 + (f1 - f0) * (i / 40), p = show(f);

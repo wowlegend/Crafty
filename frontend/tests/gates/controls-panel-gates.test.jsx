@@ -52,6 +52,7 @@ describe('the controls panel', () => {
       const row = [...document.querySelectorAll('[data-controls-key]')].find((el) => el.getAttribute('data-controls-key') === r.key);
       expect(row, `${r.key} is missing from the controls panel`).toBeTruthy();
       expect(row.textContent).toContain(STRINGS.en[r.labelKey]);
+      if (r.code === 'KeyF' || r.code === 'KeyT') expect(row.textContent, 'what the key does, in words').toMatch(r.code === 'KeyF' ? /throw/i : /melee/i);
     }
     expect(document.querySelectorAll('[data-controls-key]').length).toBe(taught.length);
   });

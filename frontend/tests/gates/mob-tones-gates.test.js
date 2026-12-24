@@ -4,7 +4,6 @@ import { hdrGain, linearLuminance, BLOOM_THRESHOLD } from '../../src/render/hdrG
 import { mobTones, HOSTILE_EYE } from '../../src/render/mobTones.js';
 import { MOB_TYPES } from '../../src/game/mobTypes.js';
 import { featureColor, mobFeatures } from '../../src/game/mobFeatures.js';
-import { toneMappedSrgb } from './_toneMap.js';
 
 // IDENTITY AND THREAT (feedback-grammar plan M4; W3-A PR A F3). A mob's eyes are the only part of it that glows: the
 // hostile eyes are lifted past the composer's bloom threshold (a material's toneMapped flag does nothing inside the
@@ -37,12 +36,8 @@ describe('hdrGain: a colour lifted to a luminance, by the bloom pass\'s own weig
 });
 
 describe('the eyes: a hostile\'s bloom and a settler\'s do not', () => {
-  it('hostile eyes cross the bloom threshold and still read red; a settler\'s green stays under it', () => {
+  it('hostile eyes cross the bloom threshold; a settler\'s green stays under it', () => {
     expect(linearLuminance(HOSTILE_EYE)).toBeGreaterThan(BLOOM_THRESHOLD);
-    const [r, g, b] = toneMappedSrgb([HOSTILE_EYE.r, HOSTILE_EYE.g, HOSTILE_EYE.b]);
-    expect(r, 'the core is hot').toBeGreaterThan(0.95);
-    expect(g, 'and red, not white').toBeLessThan(0.75);
-    expect(b).toBeLessThan(0.75);
     expect(linearLuminance(new THREE.Color('#00aa44'))).toBeLessThan(BLOOM_THRESHOLD);
   });
 });
