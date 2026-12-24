@@ -1,0 +1,82 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1113,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 6.237,
+   "real": 32.80829999999999,
+   "did": {
+    "steps": 189,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Emberbrand",
+    "dug": 0
+   },
+   "game": 34.056,
+   "real": 23.887100000000007,
+   "did": {
+    "steps": 1032,
+    "swings": 26,
+    "casts": 11,
+    "dodges": 4,
+    "roars": 1,
+    "metres": 163
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "tower",
+    "acts": 375,
+    "buttons": 22,
+    "panels": "Inventory",
+    "falls": 1
+   },
+   "game": 292.875,
+   "real": 114.71,
+   "did": {
+    "steps": 8875,
+    "swings": 9,
+    "casts": 3,
+    "dodges": 1,
+    "roars": 1,
+    "jumps": 1,
+    "falls": 1,
+    "metres": 1113
+   },
+   "said": [
+    "99s presses anything at tower",
+    "305s fell: {\"at\":[-169.6,59.8,384.4],\"health\":\"0/260\",\"alive\":false,\"level\":4,\"coins\":82,\"day\":false,\"night\":1,\"story\":{\"index\":0},\"missionHere\":\"tower\",\"goal\":\"mission.tower.go.find\",\"local\":[8.6,0.9,3.6],\"record\":{\"heard\":false,\"seen\":false,\"turned\":false,\"library\":false,\"works\":false,\"hall\":false,\"keeper\":false,\"done\":false,\"stone\":{\"ix\":0,\"iz\":0},\"turns\":0,\"from\":\"up\"},\"foes\":[\"zombie 1 m\",\"zombie 2.2 m\",\"zombie 3.1 m\",\"zombie 3.5 m\"],\"panel\":[]}"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.528,
+   "real": 9.706,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}

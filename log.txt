@@ -1,0 +1,10 @@
+ok   title (6 s played in 33 s) {} {"steps":189,"films":1}
+ok   first fight (34 s played in 24 s) {"weapon":"Emberbrand","dug":0} {"steps":1032,"swings":26,"casts":11,"dodges":4,"roars":1,"metres":163}
+  ... anything goes, 45 s: 4838 steps, {"at":[-169.5,59.8,391.3],"health":"260/260","alive":true,"level":4,"coins":76,"day":true,"night":0,"story":{"index":0},"missionHere":"tower","goal":"mission.tower.go.find","local":[8.5,0.9,-3.3],"record":{"heard":false,"seen":false,"turned":false,"library":false,"works":false,"hall":false,"keeper":false,"done":false,"stone":{"ix":0,"iz":0},"turns":0,"from":"up"},"foes":[],"panel":[]}
+  ... anything goes, 90 s: 8835 steps, {"at":[-169.6,61.4,388.3],"health":"35/260","alive":true,"level":4,"coins":82,"day":false,"night":1,"story":{"index":0},"missionHere":"tower","goal":"mission.tower.go.find","local":[8.6,2.5,-0.3],"record":{"heard":false,"seen":false,"turned":false,"library":false,"works":false,"hall":false,"keeper":false,"done":false,"stone":{"ix":0,"iz":0},"turns":0,"from":"up"},"foes":["zombie 0.4 m","zombie 3 m","zombie 3.1 m","zombie 3.3 m"],"panel":[]}
+ok   anything goes (293 s played in 115 s) {"where":"tower","acts":375,"buttons":22,"panels":"Inventory","falls":1} {"steps":8875,"swings":9,"casts":3,"dodges":1,"roars":1,"jumps":1,"falls":1,"metres":1113}
+       99s presses anything at tower
+       305s fell: {"at":[-169.6,59.8,384.4],"health":"0/260","alive":false,"level":4,"coins":82,"day":false,"night":1,"story":{"index":0},"missionHere":"tower","goal":"mission.tower.go.find","local":[8.6,0.9,3.6],"record":{"heard":false,"seen":false,"turned":false,"library":false,"works":false,"hall":false,"keeper":false,"done":false,"stone":{"ix":0,"iz":0},"turns":0,"from":"up"},"foes":["zombie 1 m","zombie 2.2 m","zombie 3.1 m","zombie 3.5 m"],"panel":[]}
+ok   save and reload (21 s played in 10 s) {"moved":0} {}
+
+robot (touch, dice 1113): 4 of 4 legs, 6 min of play in 3.0 min
