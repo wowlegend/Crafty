@@ -244,9 +244,20 @@ export function snapMob(e: Mob, getFloor: FloorAt | null | undefined, getTop: To
   const groundY = groundForMover(getFloor, getTop, e.position.x, e.position.z, feet, liftOut);
   if (groundY === null || Number.isNaN(groundY)) return false;
   const refused = settleOnGround(e, groundY, climber);
-  if (refused && getFloor && stepOut(e, getFloor)) return true;
+  if (refused && getFloor && (stepOut(e, getFloor) || digOut(e, getFloor, getTop))) return true;
   if (refused) turnFromWall(e, tried, now);
   return refused;
+}
+
+/** One deep in rock with no way beside it goes up to the land after all: there it can be met, and here it never could. Whether it did. */
+function digOut(e: Mob, getFloor: FloorAt, getTop: TopAt | null | undefined): boolean {
+  const { x, z } = e.position, top = getTop?.(x, z) ?? NaN;
+  if (getFloor(x, z, e.position.y - 0.5) !== Infinity || !(top - e.position.y > LIFT_M)) return false;
+  e.position.y = top + 0.5;
+  e.footX = x;
+  e.footZ = z;
+  e.snapSync = true;
+  return true;
 }
 
 /** How far out of a house one that stands in it is looked for a way, metres: past the middle of the largest. */
