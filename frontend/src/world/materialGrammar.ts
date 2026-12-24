@@ -1,9 +1,8 @@
 // materialGrammar.js — which texture layer each face of each block shows: a block's top, its sides and its
 // underside can read different tiles (bark on a trunk's sides, a turf lip over dirt on a grass block's sides).
 //
-// The land's vertex stage derives a face's role from its normal and reads the layer from faceLayerTable. Nothing is baked into the mesh. colors.b is 0
-// on a block face and 1 on smooth ground (world/smoothSurface.js); a block-light level, when the lantern's light field
-// writes one, needs a channel of its own or an encoding that keeps that mark.
+// The land's vertex stage derives a face's role from its normal and reads the layer from faceLayerTable. Nothing is baked into the mesh. colors.b
+// carries a mark (world/smoothSurface.ts).
 //
 // Layer index == block code for ids 0..BLOCK_LAYER_COUNT - 1; the face variants sit above the id space, so a new
 // block id moves them up by one with no edit here.

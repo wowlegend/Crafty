@@ -11,6 +11,7 @@ import { isTouchDevice } from '../../input/touchDevice';
 import { mergeStrings } from '../../night/nightStrings.js';
 import { BRAND } from '../../theme/brand.ts';
 import { CardPicker, Gem } from './CardPicker.tsx';
+import { sayWhy } from './whyLine.ts';
 import { COOP_STRINGS } from './coopStrings.ts';
 
 mergeStrings(COOP_STRINGS);
@@ -69,8 +70,8 @@ function OpenWorldWay() {
 }
 
 const Problem = ({ problem }: { problem: Why | null }) => {
-  const t = useT();
-  return problem ? <p className="friends-problem" role="alert">{t(`coop.why.${problem}`)}</p> : null;
+  const t = useT(), open = useCoop((s) => s.open);
+  return problem ? <p className="friends-problem" role="alert">{sayWhy(t, problem, open)}</p> : null;
 };
 
 /** The friends page: open the world, see who knocks and who is here; for a guest, the way home. */
@@ -115,7 +116,7 @@ export function CoopPanel({ onClose }: { onClose: () => void }) {
             </Panel>
           ))}
           <h3 className="menu-h">{t('coop.here')}</h3>
-          {friends.length === 0 && <p className="menu-key">{t('coop.nobody')}</p>}
+          {friends.length === 0 && <p className="menu-key">{t(open ? 'coop.world.nobody' : 'coop.nobody')}</p>}
           {friends.map((f) => (
             <Panel key={f.id} variant="base" className="friend" data-testid="coop-friend">
               <Gem colour={f.colour} />

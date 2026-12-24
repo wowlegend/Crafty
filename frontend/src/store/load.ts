@@ -20,7 +20,7 @@ import { liveBook } from '../fishing/book.ts';
 import { livePup } from '../pets/pup.ts';
 import { treasureTaken } from '../game/story.ts';
 import { BLOCK_ID } from '../world/blockIds.ts';
-import { lanternsIn } from '../world/lanternIndex.ts';
+import { lanternsIn, NO_WAIT } from '../world/lanternIndex.ts';
 import type { GameState } from './gameState.ts';
 
 export function fromSave(save: ReturnType<typeof migrateSaveData>, owed: ReturnType<typeof migrateRetired>, state: GameState, worldSeed: number) {
@@ -58,7 +58,7 @@ export function fromSave(save: ReturnType<typeof migrateSaveData>, owed: ReturnT
     worldLoadedAt: (state.worldLoadedAt || 0) + 1,
 
     worldSeed, worldBlocks, ringAt, cavesShut,
-    lanterns: lanternsIn(worldBlocks, BLOCK_ID.lantern, state.lanterns),
+    lanterns: lanternsIn(worldBlocks, BLOCK_ID.lantern, state.lanterns), lanternsWait: NO_WAIT,
     _worldEditsPending: !state.terrainWorker,
     selectedBlock: game?.selectedBlock || state.selectedBlock,
 

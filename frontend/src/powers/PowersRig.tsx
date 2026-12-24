@@ -40,7 +40,7 @@ import { Shades } from './fx/Shades.tsx';
 import { fooled, stepFields } from './fields.ts';
 import { eye, readEye } from './eye.ts';
 import { callOff, carryStep, clearSpells, held, hooks, playerBody, press, release, stepFlights, stepHeld, stepPatches, step } from './spells.ts';
-import { clearStage, flights, patches, pictures, runDue } from './stage.ts';
+import { clearStage, flights, glows, patches, pictures, runDue } from './stage.ts';
 import { unleashed } from './unleashed.ts';
 import { forget, shows, tellAgain, tells, type Told } from './mirror.ts';
 import type { PlayerId } from '../net/messages.ts';
@@ -234,9 +234,10 @@ function shine(lights: (Lamp | null)[], now: number) {
   };
   for (let i = pictures.length - 1; i >= 0 && n < LIGHTS; i--) {
     const p = pictures[i], u = (now - p.at) / p.life;
+    if (p.calm === 'faint' || p.calm === 'dark') continue;
     if (p.kind === 'flash' || p.kind === 'arrive' || p.kind === 'bolt' || (p.kind === 'burst' && p.el !== 'steel')) put(p.tx ?? p.x, (p.ty ?? p.y) + 0.6, p.tz ?? p.z, p.el, 11 * Math.min(2.4, p.r) * (1 - u) ** 2, 8 + 1.5 * p.r);
   }
-  for (const f of flights) if (n < LIGHTS && f.el !== 'steel') put(f.x, f.y, f.z, f.el, f.kind === 'ball' ? 22 : 12, 11);
+  for (const f of flights) if (n < LIGHTS && f.el !== 'steel' && (f.theirs === undefined || f.shown)) put(f.x, f.y, f.z, f.el, (f.kind === 'ball' ? 22 : 12) * glows(f, now), 11);
   if (n < LIGHTS && held.el && !step.on) { const e = bladeHolds() ?? 'fire'; const h = eyeHand(); put(h.x, h.y, h.z, held.el ?? e, held.el === 'fire' && held.own ? 18 : 6, 12); }
   for (const p of patches) if (n < LIGHTS && p.el === 'fire') put(p.x, p.y + 1, p.z, 'fire', 9 + 2 * Math.sin(now * 0.013 + p.seed * 9), 9);
   for (; n < LIGHTS; n++) { const l = lights[n]; if (l) l.intensity = 0; }
