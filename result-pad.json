@@ -1,0 +1,481 @@
+{
+ "area": "missions",
+ "hands": "pad",
+ "results": [
+  {
+   "id": "missions-giant-strikes-mirror",
+   "does": "a giant's blow at a mirror is a blow to it",
+   "proves": [
+    "missions-mixed-giant-heart-bells"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "6s fell: {\"at\":[10.5,53,10.5],\"health\":\"309/315\",\"alive\":false,\"level\":8,\"coins\":796,\"day\":true,\"night\":3,\"story\":{\"index\":3},\"missionHere\":\"pup\",\"goal\":null,\"record\":{\"heard\":false,\"seen\":true,\"found\":true,\"pack\":true,\"pet\":true,\"done\":true,\"way\":7,\"calm\":3},\"foes\":[],\"panel\":[]}"
+   ],
+   "out": {
+    "blows": 1
+   },
+   "game": 3.795,
+   "real": 16.532100000000007
+  },
+  {
+   "id": "missions-dragon-climbs-the-mother",
+   "does": "the dragon who climbs on the pup's mother is the hero again, and rides on the ground",
+   "proves": [
+    "missions-pup-mother-dragon",
+    "missions-mixed-dragon-heart-mother"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "10s fell: {\"at\":[205.5,86.9,-193.8],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":\"mirror\",\"goal\":\"mission.mirror.go.one\",\"local\":[0.5,0,11.2],\"record\":{\"turns\":{\"a\":3,\"b\":0,\"c\":1,\"d\":2},\"heard\":true,\"seen\":true,\"first\":false,\"hand\":false,\"power\":false,\"court\":false,\"keeper\":false,\"done\":false},\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 5.544,
+   "real": 16.834099999999978
+  },
+  {
+   "id": "missions-tower-turns-a-golem",
+   "does": "a golem who turns the tower over stays a golem, comes down on their feet and can walk",
+   "proves": [
+    "missions-tower-turn-beast"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "15s fell: {\"at\":[321.5,49.4,-82.2],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":\"pup\",\"goal\":\"mission.pup.go.home\",\"record\":{\"heard\":true,\"seen\":true,\"found\":true,\"pack\":true,\"pet\":true,\"done\":false,\"way\":7,\"calm\":3},\"foes\":[],\"panel\":[]}"
+   ],
+   "out": {
+    "freed": 0
+   },
+   "game": 5.643,
+   "real": 13.500599999999977
+  },
+  {
+   "id": "missions-tower-turns-a-giant",
+   "does": "a giant who turns the tower over stays a giant, comes down on their feet and can walk",
+   "proves": [
+    "missions-tower-turn-beast"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "21s fell: {\"at\":[422,80,179],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":\"tower\",\"goal\":\"mission.tower.go.turnback\",\"local\":[3,21.1,3],\"record\":{\"heard\":true,\"seen\":true,\"turned\":true,\"library\":true,\"works\":false,\"hall\":false,\"keeper\":false,\"done\":false,\"stone\":{\"ix\":0,\"iz\":0},\"turns\":4,\"from\":\"down\"},\"foes\":[],\"panel\":[]}"
+   ],
+   "out": {
+    "freed": 0
+   },
+   "game": 5.478,
+   "real": 10.014199999999983
+  },
+  {
+   "id": "missions-hand-mirror-as-a-golem",
+   "does": "a golem in the beam who looks up at the eye throws the light there, and the last door opens",
+   "proves": [
+    "missions-mirror-hold-light-beast"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "26s fell: {\"at\":[420.1,80,180.3],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":\"tower\",\"goal\":\"mission.tower.go.turnback\",\"local\":[4.3,21.1,4.9],\"record\":{\"heard\":true,\"seen\":true,\"turned\":true,\"library\":true,\"works\":false,\"hall\":false,\"keeper\":false,\"done\":false,\"stone\":{\"ix\":0,\"iz\":0},\"turns\":4,\"from\":\"down\"},\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 2.706,
+   "real": 8.590699999999982
+  },
+  {
+   "id": "missions-beast-turns-back-in-deep-water",
+   "does": "a golem in the flooded hall who turns back into the hero comes up in the water and swims",
+   "proves": [
+    "missions-mixed-beast-end-water"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "29s fell: {\"at\":[208,87,-212.4],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":\"mirror\",\"goal\":\"mission.mirror.go.keeper\",\"local\":[3,0.1,-7.4],\"record\":{\"turns\":{\"a\":1,\"b\":3,\"c\":3,\"d\":1},\"heard\":true,\"seen\":true,\"first\":true,\"hand\":true,\"power\":true,\"court\":true,\"keeper\":false,\"done\":false},\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 5.61,
+   "real": 12.76670000000001
+  },
+  {
+   "id": "missions-giant-opens-the-gloam",
+   "does": "the Gloam, called back, is torn out of its dark by the daylight of a giant's great blow",
+   "proves": [
+    "missions-mixed-giant-heart-toll"
+   ],
+   "limit": 210,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "35s fell: {\"at\":[-180.4,39.9,-68.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":\"bell\",\"goal\":\"mission.bell.go.ring\",\"local\":[3.5,9,-23.4],\"record\":{\"tide\":2,\"heard\":true,\"seen\":true,\"low\":false,\"power\":false,\"tolled\":false,\"warden\":false,\"done\":false},\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 12.441,
+   "real": 26.398699999999984
+  },
+  {
+   "id": "missions-stone-before-the-pup",
+   "does": "by a boss's stone the words name the boss whichever way the hero looks, the grown pup at their heels, and the press calls it",
+   "proves": [
+    "missions-rematch-pup-at-heel"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "47s fell: {\"at\":[214.8,86.9,-227.2],\"health\":\"406/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":4,\"story\":{\"index\":3},\"missionHere\":\"mirror\",\"goal\":null,\"local\":[9.8,0,-22.2],\"record\":{\"turns\":{\"a\":2,\"b\":0,\"c\":1,\"d\":2},\"heard\":true,\"seen\":true,\"first\":true,\"hand\":true,\"power\":true,\"court\":true,\"keeper\":true,\"done\":true},\"foes\":[\"duskhound 1.6 m\"],\"panel\":[]}"
+   ],
+   "game": 6.468,
+   "real": 11.767200000000011
+  },
+  {
+   "id": "missions-fallen-to-the-gloam",
+   "does": "whoever falls to a boss they called back rises before the shrine, the stone stands again, and calls it whole and no stronger",
+   "proves": [
+    "missions-mirror-gloam-fall",
+    "missions-rematch-lose"
+   ],
+   "limit": 240,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "54s fell: {\"at\":[-171.6,31,-68.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":4,\"story\":{\"index\":3},\"missionHere\":\"bell\",\"goal\":null,\"local\":[3.5,0.1,-14.6],\"record\":{\"tide\":0,\"heard\":true,\"seen\":true,\"low\":false,\"power\":true,\"tolled\":true,\"warden\":true,\"done\":true},\"foes\":[\"moss_brute 11.3 m\"],\"panel\":[]}",
+    "58s fell: {\"at\":[212.6,87,-224.5],\"health\":\"0/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":4,\"story\":{\"index\":3},\"missionHere\":\"mirror\",\"goal\":null,\"local\":[7.6,0.1,-19.5],\"record\":{\"turns\":{\"a\":2,\"b\":0,\"c\":1,\"d\":2},\"heard\":true,\"seen\":true,\"first\":true,\"hand\":true,\"power\":true,\"court\":true,\"keeper\":true,\"done\":true},\"foes\":[\"duskhound 0.7 m\"],\"panel\":[]}"
+   ],
+   "game": 7.26,
+   "real": 29.16920000000001
+  },
+  {
+   "id": "missions-fall-on-the-way-home",
+   "does": "a fall on the way home with the pup does not bring it home: the hero rises on the way, and its mother is there to be ridden",
+   "proves": [
+    "missions-pup-home-dead"
+   ],
+   "limit": 210,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "61s fell: {\"at\":[212.6,87,-224.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":4,\"story\":{\"index\":3},\"missionHere\":\"mirror\",\"goal\":null,\"local\":[7.6,0.1,-19.5],\"record\":{\"turns\":{\"a\":2,\"b\":0,\"c\":1,\"d\":2},\"heard\":true,\"seen\":true,\"first\":true,\"hand\":true,\"power\":true,\"court\":true,\"keeper\":true,\"done\":true},\"foes\":[\"duskhound 8.7 m\"],\"panel\":[]}",
+    "63s fell: {\"at\":[200,44.5,0],\"health\":\"0/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":\"pup\",\"goal\":\"mission.pup.go.climb\",\"record\":{\"heard\":true,\"seen\":true,\"found\":true,\"pack\":true,\"pet\":true,\"done\":false,\"way\":7,\"calm\":3},\"foes\":[\"zombie 2.1 m\"],\"panel\":[]}"
+   ],
+   "game": 6.336,
+   "real": 32.63629999999999
+  },
+  {
+   "id": "missions-warden-after-a-reload",
+   "does": "a page closed in front of the Warden opens in the dry hall, one Warden rises again, the Toll cracks it, and the mission can be finished",
+   "proves": [
+    "missions-bell-warden-reload"
+   ],
+   "limit": 210,
+   "reload": true,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [],
+   "game": 8.481,
+   "real": 52.09579999999999
+  },
+  {
+   "id": "missions-low-bell-without-mana",
+   "does": "without mana the screen says why no spell comes, and whoever waits by the bars has enough again to ring the bell",
+   "proves": [
+    "missions-bell-low-bars-no-mana"
+   ],
+   "limit": 210,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "35s fell: {\"at\":[-190.7,31,-64.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":150,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":\"bell\",\"goal\":null,\"local\":[-0.5,0.1,-33.7],\"record\":{\"tide\":0,\"heard\":true,\"seen\":true,\"low\":true,\"power\":true,\"tolled\":true,\"warden\":true,\"done\":true},\"foes\":[],\"panel\":[]}"
+   ],
+   "out": {
+    "said": [
+     ": Not enough mana"
+    ]
+   },
+   "game": 9.537,
+   "real": 17.978099999999976
+  },
+  {
+   "id": "missions-tower-by-talk-and-in-a-leap",
+   "does": "Talk by the great hourglass turns the tower, a blow in the middle of a leap turns it back, and neither costs a hair",
+   "proves": [
+    "missions-tower-turn-talk",
+    "missions-tower-turn-in-air"
+   ],
+   "limit": 210,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "44s fell: {\"at\":[-179,36,-50],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":5,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":\"bell\",\"goal\":\"mission.bell.go.plug\",\"local\":[-15,5.1,-22],\"record\":{\"tide\":0,\"heard\":true,\"seen\":true,\"low\":true,\"power\":false,\"tolled\":false,\"warden\":false,\"done\":false},\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 12.573,
+   "real": 38.693400000000025
+  },
+  {
+   "id": "missions-tower-before-the-bell",
+   "does": "with the tower done before any other place its piece rises in the ring, its hook is the hero's, and the bell is told of next",
+   "proves": [
+    "missions-story-any-place-first"
+   ],
+   "limit": 240,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "57s fell: {\"at\":[415.3,59.9,176],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":2,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":\"tower\",\"goal\":\"mission.tower.go.back\",\"local\":[0,1,9.7],\"record\":{\"heard\":true,\"seen\":true,\"turned\":true,\"library\":false,\"works\":false,\"hall\":false,\"keeper\":false,\"done\":false,\"stone\":{\"ix\":0,\"iz\":0},\"turns\":2,\"from\":\"down\"},\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 11.319,
+   "real": 29.79729999999999
+  },
+  {
+   "id": "missions-crew-is-nobodys",
+   "does": "a mission's guard, however weak, is not bound, and the screen says so; nor does the void lift it off its feet",
+   "proves": [
+    "missions-mixed-bind-guards",
+    "missions-mixed-void-throw-guards"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "68s fell: {\"at\":[2.5,53.1,6.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "out": {
+    "said": [
+     "mission.maps.said.whistle: You whistle, and here she comes."
+    ]
+   },
+   "game": 7.656,
+   "real": 23.535300000000046
+  },
+  {
+   "id": "missions-treasure-map-cove",
+   "does": "the pirate's map opens on his shore with any hands, and folds up again",
+   "proves": [
+    "missions-maps-chart-open"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "76s fell: {\"at\":[-661.2,29.2,183.7],\"health\":\"409/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":\"maps\",\"goal\":\"mission.maps.go.crew\",\"record\":{\"heard\":true,\"seen\":true,\"wreck\":true,\"m1\":false,\"m2\":false,\"m3\":false,\"island\":false,\"dig\":false,\"done\":false,\"crews\":0,\"eyes\":0,\"ghost\":0,\"bottle\":null,\"digs\":0,\"hoards\":0,\"sail\":0},\"foes\":[\"zombie 11.4 m\"],\"panel\":[]}"
+   ],
+   "game": 4.158,
+   "real": 14.271300000000046
+  },
+  {
+   "id": "missions-rift-first-wave",
+   "does": "the light lifts the hero to the island before anything told of it, the burning heart calls the first wave, it can be won, pays, and a power is taken",
+   "proves": [
+    "missions-rift-beam-up",
+    "missions-rift-beam-unheard",
+    "missions-rift-heart-walk",
+    "missions-rift-wave-1"
+   ],
+   "limit": 290,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "BAD",
+   "bad": [
+    "a stone was walked into, and powers held: 0, not 1",
+    "no second wave comes"
+   ],
+   "notes": [],
+   "out": {
+    "health": 410
+   },
+   "game": 35.871,
+   "real": 78.71859999999998,
+   "first": [
+    "a stone was walked into, and powers held: 0, not 1",
+    "no second wave comes"
+   ]
+  },
+  {
+   "id": "missions-rift-off-the-rim",
+   "does": "whoever leaps off the rim ends the run, lands on the land below unhurt, and nothing of the wave follows",
+   "proves": [
+    "missions-rift-off-edge"
+   ],
+   "limit": 210,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "BAD",
+   "bad": [
+    "they stand 14 m from the middle, on the rock"
+   ],
+   "notes": [],
+   "game": 11.484,
+   "real": 41.48880000000005,
+   "first": [
+    "they stand 20 m from the middle, on the rock"
+   ]
+  },
+  {
+   "id": "missions-rift-page-closed",
+   "does": "a page closed in the middle of a wave opens with no run and no monsters, the hero on their feet, and another run can be begun",
+   "proves": [
+    "missions-rift-reload"
+   ],
+   "limit": 210,
+   "reload": true,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [],
+   "game": 6.237,
+   "real": 35.53529999999993
+  },
+  {
+   "id": "missions-stone-to-pup",
+   "does": "Talk on the stone goes to the pup's own, the hero stands before it with the pup, and Talk there goes home",
+   "proves": [
+    "missions-way-to-pup"
+   ],
+   "limit": 240,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "11s fell: {\"at\":[0.3,98.9,-105.4],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":77,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":\"rift\",\"goal\":null,\"record\":{\"heard\":true,\"seen\":true,\"best\":4,\"run\":{\"id\":1798141187,\"wave\":1,\"phase\":\"fight\"}},\"foes\":[],\"panel\":[]}",
+    "16s taken out of rock at 0.0, 52.1, -8.0"
+   ],
+   "game": 4.158,
+   "real": 26.42479999999993
+  },
+  {
+   "id": "missions-stone-to-maps",
+   "does": "Talk on the stone goes to the maps's own, the hero stands before it with the pup, and Talk there goes home",
+   "proves": [
+    "missions-way-to-maps"
+   ],
+   "limit": 240,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "16s fell: {\"at\":[0,53,-8],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}",
+    "20s taken out of rock at 0.0, 52.1, -8.0"
+   ],
+   "game": 4.191,
+   "real": 22.817
+  },
+  {
+   "id": "missions-story-of-the-healer",
+   "does": "the healer begins a story, heals as ever while it goes on, and ends it once, with its pay, when the statue has been found",
+   "proves": [
+    "missions-tale-healer-begin",
+    "missions-tale-healer-end",
+    "missions-tale-wait-trade"
+   ],
+   "limit": 240,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "20s fell: {\"at\":[0,53,-8],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 16.5,
+   "real": 17.534600000000093
+  },
+  {
+   "id": "missions-story-of-the-smith",
+   "does": "the smith begins a story, opens her forge as ever while it goes on, and ends it once, with its pay, when the statue has been found",
+   "proves": [
+    "missions-tale-smith-begin",
+    "missions-tale-smith-end",
+    "missions-tale-wait-trade"
+   ],
+   "limit": 240,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ODD",
+   "bad": [],
+   "notes": [],
+   "game": 19.107,
+   "real": 28.464,
+   "first": [
+    "talked to the smith six times without their story | {\"at\":[3.2,53,-6.4],\"health\":\"410/410\",\"alive\":true,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ]
+  },
+  {
+   "id": "missions-treasure-left-open",
+   "does": "the treasure left in the giant's open crown is there nights later; taking it ends the game once, and whoever stays plays on",
+   "proves": [
+    "missions-giant-treasure-later",
+    "missions-ending-pad"
+   ],
+   "limit": 240,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "27s fell: {\"at\":[5.3,52.9,-5.1],\"health\":\"111/410\",\"alive\":false,\"level\":12,\"coins\":40,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 19.272,
+   "real": 15.321
+  }
+ ]
+}
