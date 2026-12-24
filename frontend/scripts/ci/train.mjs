@@ -219,6 +219,7 @@ function depart(ready) {
 let books = null; // live.mjs's ledger, read every two minutes; null when GitHub would not say
 let read = 0;
 let shown = 0; // when a version last went out: Vercel lists it a moment later
+let missed = false; // Vercel never took up the last one
 /** Whether this commit, which passed, goes live now. Not when that cannot be told: a landing does not wait for the answer. */
 function due(sha) {
   if (Date.now() - read > 6 * TICK) {
@@ -226,6 +227,12 @@ function due(sha) {
     try { books = ledger(); } catch (e) {
       books = null;
       log(`when the next version goes out cannot be told: ${String(e.stderr || e.message).trim().split('\n').pop()}`);
+    }
+    if (books?.heard) missed = false;
+    else if (books && shown && !missed && Date.now() - shown > 9 * TICK) {
+      log(`Vercel never took up ${books.asked.slice(0, 10)}: main asks once more`); // it took no room, so there is no wait
+      missed = true;
+      shown = 0;
     }
   }
   return books !== null && room({ ...books, made: [...books.made, shown] }) && owes(books.last, sha);

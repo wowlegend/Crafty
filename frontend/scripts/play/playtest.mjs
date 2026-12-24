@@ -15,6 +15,7 @@
  *            --family steel|weave|pull|wild|many|none (a duel in that family's runes, one in every open place; none: spells
  *            and blade alone)  --ember 0 (how full the fire is at the start: 80 unless said, and 100 awakens)
  *            --as-night 8 (a duel's monsters as tough and as fierce as that night's are for this player)
+ *            --boons '{"frost":3,"winter":2}' (the Rift's powers held as --from begins: play one build's later waves)
  *            --bot '{"cast":0}' (change the skill's numbers: _bot.js SKILLS)  --seconds N  --json out.json
  *            --query '&fight' (the game behind a flag)  --url http://... (a server already up)  --quiet (the medians only)
  *
@@ -78,6 +79,7 @@ async function main() {
   if (arg('ember')) opts.ember = Number(arg('ember'));
   if (arg('as-night')) opts.asNight = Number(arg('as-night'));
   if (arg('group')) opts.group = arg('group').split('+');
+  if (arg('boons')) opts.boons = JSON.parse(arg('boons'));
   if (arg('bot')) opts.tune = JSON.parse(arg('bot'));
   if (arg('seconds')) opts.seconds = Number(arg('seconds'));
   let url = arg('url');

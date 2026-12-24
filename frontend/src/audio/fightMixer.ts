@@ -5,9 +5,10 @@
  */
 import { canSound } from './audioRecovery.ts';
 import type { Dip, Force, Grain, Layer, Sound } from './fightSound.ts';
+import { nextTake, type Takes } from './takes.ts';
 import type { Triple } from '../types/place.ts';
 
-export type Grains = Partial<Record<Grain, { takes: AudioBuffer[]; last?: number }>>;
+export type Grains = Partial<Record<Grain, Takes>>;
 /** What the mixer plays through. `music` and `world` are the two gains a heavy blow dips; `out` is past both. */
 export interface Desk { ctx: AudioContext; out: AudioNode; music: AudioParam | null; world: AudioParam | null; grains: Grains }
 
@@ -19,14 +20,11 @@ const CROWD_MS = 70;       // blows this close together are one swing meeting ma
 const DIP_IN = 0.006;      // the drop has to be down before the body of the hit is
 const FORGET = 1.5;        // seconds: how long a blow counts toward a fight being busy
 
-/** The take to play: never the one before it. */
 function take(grains: Grains, grain: Grain, random: () => number): AudioBuffer | null {
   const g = grains[grain];
-  if (!g?.takes.length) return null;
-  const n = g.takes.length;
-  const i = n < 2 || g.last === undefined ? Math.floor(random() * n) : (g.last + 1 + Math.floor(random() * (n - 1))) % n;
-  g.last = i;
-  return g.takes[i];
+  if (!g) return null;
+  g.heard?.();
+  return nextTake(g, random);
 }
 
 /** A sound under way. `hush` ends it early: the air of a swing stops on the body it meets. */

@@ -33,9 +33,12 @@ it('streams along the way a swung blade came, as long as the blade all the way',
 it('is gone when the blade is out, and starts afresh with the next', () => {
   const { stream } = after(15), hand = new THREE.Group();
   stream.out();
-  expect(stream.mesh.geometry.drawRange.count).toBe(3); // a triangle of nothing, for its shader
+  const at = stream.mesh.geometry.getAttribute('position'), drawn = stream.mesh.geometry.drawRange.count, index = stream.mesh.geometry.getIndex()!;
+  for (let i = 0; i < drawn; i++) expect(at.getX(index.getX(i)), 'what is still drawn, for its shader, is a triangle of nothing').toBe(0);
   hand.position.set(50, 0, 0);
   stream.burn(hand, DT);
-  const at = stream.mesh.geometry.getAttribute('position');
   for (let i = 0; i < at.count; i++) expect(at.getX(i)).toBeCloseTo(50, 5);
+  hand.position.set(-50, 0, 0); // carried off by a door: nothing between
+  stream.burn(hand, DT);
+  for (let i = 0; i < at.count; i++) expect(at.getX(i)).toBeCloseTo(-50, 5);
 });

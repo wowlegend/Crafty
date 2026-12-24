@@ -293,9 +293,9 @@ async function dragon({ skill, seed, stepMs, tune, level = 6, weapon = 'Iron Swo
 
 /** A run of the Ember Rift, from its heart to the player's fall: how long each wave took and what it cost. `picks: 'rough'` takes
  *  the first power there is, anything else the golden one or one already begun. */
-async function rift({ skill, seed, stepMs, tune, level = 3, weapon = 'Iron Sword', seconds = 420, from = 1 }) {
+async function rift({ skill, seed, stepMs, tune, level = 3, weapon = 'Iron Sword', seconds = 420, from = 1, boons = null, family = null }) {
   await freshDuel(seed, stepMs);
-  await outfit({ level, weapon, stepMs });
+  await outfit({ level, weapon, stepMs, family });
   const { missionRuns } = await import('../../src/missions/live.ts');
   const { toWorld } = await import('../../src/missions/sites.ts');
   for (let i = 0; i < 400 && !missionRuns().rift; i++) { await clock.step(stepMs); await fetch(`/favicon.svg?${i}`, { cache: 'no-store' }); }
@@ -305,6 +305,13 @@ async function rift({ skill, seed, stepMs, tune, level = 3, weapon = 'Iron Sword
   const waves = [], picks = [];
   R.use();
   if (from > 1) useGameStore.setState((q) => ({ missions: { ...q.missions, rift: { ...q.missions.rift, run: { ...q.missions.rift.run, wave: from } } } }));
+  // A run already under way has its powers with it: the picks of the waves before, all of one build.
+  if (boons) {
+    const { powersOf } = await import('../../src/missions/rift/powers.ts');
+    for (let i = 0; i < 200 && !R.view(); i++) await clock.step(stepMs);
+    Object.assign(R.view().boons, boons);
+    useGameStore.setState({ riftPowers: powersOf(R.view().boons) });
+  }
   const bot = makeBot({ skill, seed, tune, home: { x: site.x, z: site.z }, leash: 20 });
   bot.mind.sight = 40;
   bot.mind.eager = true;

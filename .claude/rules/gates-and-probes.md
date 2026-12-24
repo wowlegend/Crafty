@@ -52,7 +52,8 @@ rewrite and has caught nothing a player saw. A rule about code belongs in `oxlin
   robot's own phone has the same low screen. `git show refs/phone/<sha>:log.txt`, and the pictures beside it.
 - **What the robot does besides the journey**: it is turned, and put away for twenty minutes, in the middle of a fight, a mission
   and at the wheel; `works` cuts a tree, digs, builds and breaks with a picture at every half; `long haul` runs and fights for
-  half an hour and weighs what the page and the card hold. `p.known(...)` says a fault that has an owner without turning red: the
+  half an hour and weighs what the page and the card hold. In every fight and walk it stops when a monster stands five seconds in a wall, when
+  blows dig, or when eighty of them hurt nobody: what must hold everywhere goes there (`page/player.js`), not in a leg. `p.known(...)` says a fault that has an owner without turning red: the
   fix makes it a `p.fail`.
 - **Brave, Firefox and Chrome** (`run.mjs --browser`, `browsers.yml`, with a landing once a day and by the label `browsers`), as they come, on a Mac.
 - **Pictures** (`node tests/pictures/run.mjs`, `pictures.yml`, two minutes, no browser): the land, each mission's place, every

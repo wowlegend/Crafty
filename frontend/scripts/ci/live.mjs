@@ -97,7 +97,8 @@ export function ledger() {
   }
   // One whose build failed is listed too, but no player has it: what it was to bring is still owed.
   const last = all.find((d) => (d.sha === asked ? said : vercel(d.sha))?.state !== 'failure')?.sha;
-  return { made: all.map((d) => Date.parse(d.created_at)), last, asked, refused, why: refused ? said.description : '', good };
+  const heard = !!said || all.some((d) => d.sha === asked); // Vercel missed one it was asked for on 24 Dec 2026, and said nothing
+  return { made: all.map((d) => Date.parse(d.created_at)), last, asked, heard, refused, why: refused ? said.description : '', good };
 }
 
 const GAME = ['src', 'public', 'api', 'index.html', 'package.json', 'package-lock.json', 'vite.config.js', 'tailwind.config.cjs', 'postcss.config.cjs'].map((f) => `:/frontend/${f}`);
