@@ -1,0 +1,74 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 724,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 2.438600000000093,
+   "did": {
+    "steps": 15
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/full/title-phone.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Mason's Maul",
+    "dug": 0
+   },
+   "game": 28.116,
+   "real": 30.392099999999626,
+   "did": {
+    "steps": 852,
+    "swings": 23,
+    "casts": 6,
+    "dodges": 3,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 143
+   },
+   "said": [
+    "47s a skitterling stands in a wall at 11.8, 3.0: came from 10.9, 6.1, close "
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/full/first-fight-phone.jpg"
+  },
+  {
+   "name": "death",
+   "ok": true,
+   "error": null,
+   "out": {
+    "fellAt": [
+     -4,
+     -4
+    ],
+    "roseAt": [
+     2,
+     2
+    ],
+    "coinsLost": 0,
+    "mobs": 16
+   },
+   "game": 3.135,
+   "real": 2.469,
+   "did": {
+    "steps": 95,
+    "falls": 1,
+    "metres": 3
+   },
+   "said": [
+    "81s fell: {\"at\":[-4.3,53,-4.1],\"health\":\"0/220\",\"alive\":false,\"level\":3,\"coins\":55,\"day\":true,\"night\":0,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/full/death-phone.jpg"
+  }
+ ],
+ "turned": []
+}

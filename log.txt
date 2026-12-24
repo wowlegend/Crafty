@@ -1,0 +1,7 @@
+ok   title (0 s played in 2 s) {} {"steps":15}
+ok   first fight (28 s played in 30 s) {"weapon":"Mason's Maul","dug":0} {"steps":852,"swings":23,"casts":6,"dodges":3,"roars":1,"jumps":1,"metres":143}
+       47s a skitterling stands in a wall at 11.8, 3.0: came from 10.9, 6.1, close 
+ok   death (3 s played in 2 s) {"fellAt":[-4,-4],"roseAt":[2,2],"coinsLost":0,"mobs":16} {"steps":95,"falls":1,"metres":3}
+       81s fell: {"at":[-4.3,53,-4.1],"health":"0/220","alive":false,"level":3,"coins":55,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+
+robot (phone, dice 724): 3 of 3 legs, 1 min of play in 0.6 min
