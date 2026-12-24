@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { shown, spare, turn, worldSeen } from './turns.ts';
+import { atRest, buildsWhile, shown, spare, turn, worldSeen } from './turns.ts';
 
 let frames: ((at: number) => void)[] = [], now = 0;
 /** A frame `ms` after the last, and what its drawing leaves behind it. */
@@ -69,5 +69,22 @@ describe('getting ready while the game is played', () => {
     await vi.advanceTimersByTimeAsync(130);
     await frame(); await frame();
     expect(stones).toBe(2);
+  });
+
+  it('says it is at rest once nothing waits and the card has built what it had to, and never to who has left', async () => {
+    worldSeen(true);
+    let building = true, moves = 0;
+    buildsWhile(() => building);
+    const left = new AbortController();
+    void atRest(new AbortController().signal).then(() => { moves++; });
+    void atRest(left.signal).then(() => { moves += 10; });
+    left.abort();
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(moves).toBe(0);
+    building = false;
+    await vi.advanceTimersByTimeAsync(800);
+    expect(moves).toBe(0);
+    await vi.advanceTimersByTimeAsync(400);
+    expect(moves).toBe(1);
   });
 });

@@ -35,7 +35,15 @@ export function missionLeg(id, { does, limit = 420, foot, play }) {
       }
       const walked = Math.round(Math.hypot(start.x - body().x, start.z - body().z));
       p.log(`walked ${walked} m to the ${id}`);
-      const out = await play(p, site, see);
+      // A blow goes to whoever stands near before it goes to a mirror or a bell: a stray from outside is met first, as anyone would, and then it
+      // is back to where the blow was meant from.
+      const strays = () => see.foes(7).some((f) => !f.boss && f.e.mission !== id);
+      const first = (verb) => async (...a) => {
+        const h = here();
+        for (let i = 0; i < 3 && strays(); i++) { await p.fight({ m: 9, limit: 20, done: () => !strays() }); await site.go(h.x, h.z); }
+        return verb(...a);
+      };
+      const out = await play({ ...p, hit: first(p.hit), shoot: first(p.shoot) }, site, see);
       if (!site.record().done) p.fail(`the ${id} mission was played through and is not done: ${JSON.stringify(site.record())}`);
       return { walked, level: S().level, ...out };
     },

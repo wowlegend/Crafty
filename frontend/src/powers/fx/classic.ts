@@ -149,10 +149,13 @@ export const looks: Looks = {
   stream: () => {
     const own = { uTint: { value: new THREE.Color() }, uCore: { value: new THREE.Color() }, uHow: { value: new THREE.Vector2() } };
     return Object.assign(made('stream', /* glsl */ `
-    varying vec2 vUv; varying float vFar;
-    void main() { vUv = uv; vec4 at = modelViewMatrix * vec4(position, 1); vFar = -at.z; gl_Position = projectionMatrix * at; }`, /* glsl */ `
+    attribute vec4 aWay; varying vec2 vUv; varying float vFar, vFaces;
+    void main() {
+      vUv = uv; vec4 at = modelViewMatrix * vec4(position, 1); vFar = -at.z; gl_Position = projectionMatrix * at;
+      vFaces = aWay.w * smoothstep(0.03, 0.32, abs(dot(normalize((viewMatrix * vec4(aWay.xyz, 0)).xyz), normalize(at.xyz))));
+    }`, /* glsl */ `
     uniform vec3 uTint, uCore; uniform vec2 uHow;
-    varying vec2 vUv; varying float vFar;
+    varying vec2 vUv; varying float vFar, vFaces;
     float thread(float x, float y, float rate, float slip, float thin) {
       return max(0.0, 1.0 - abs(y - (noise(vec2(x * 5.0 + slip, floor(uTime * rate) * 3.7)) * 1.1 - 0.05)) * thin);
     }
@@ -161,7 +164,7 @@ export const looks: Looks = {
       float n = fbm(vec2(y * 3.1 + x * 0.7, x * 1.3 - t * 2.7)), n2 = fbm(vec2(y * 7.3 - x * 1.1 + 9.0, x * 2.6 - t * 4.9));
       float ends = smoothstep(0.0, 0.14, y + (n2 - 0.5) * 0.12) * smoothstep(1.0, 0.86, y + (n - 0.5) * 0.2 + x * 0.1);
       float torn = 1.02 - x * 1.3 + (n - 0.5) * 1.5 + (n2 - 0.5) * 0.95 * (x + 0.25);
-      float rim = smoothstep(0.0, 0.07, x) * smoothstep(1.0, 0.8, x) * ends * uHow.x * smoothstep(0.35, 1.4, vFar);
+      float rim = smoothstep(0.0, 0.07, x) * smoothstep(1.0, 0.8, x) * ends * uHow.x * vFaces * smoothstep(0.35, 1.4, vFar);
       if (IS(uHow.y, 0.0)) {
         float a = smoothstep(0.05, 0.5, torn) * rim, heat = clamp((torn * 0.95 - x * 0.3) * ends, 0.0, 1.0);
         vec3 body = mix(uTint * vec3(0.85, 0.42, 0.5), uTint * 1.25, smoothstep(0.05, 0.4, heat));

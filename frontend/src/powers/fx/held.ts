@@ -147,13 +147,14 @@ function through(out: THREE.Vector3, a: THREE.Vector3, b: THREE.Vector3, c: THRE
 
 /** It goes up from a blade held still and streams behind one that swings, along the way the blade came. Tongues set along it stood like the teeth of a saw. */
 export function makeStream(looks: Looks) {
-  const pos = new THREE.BufferAttribute(new Float32Array(ROWS * COLS * 3), 3), at: number[] = [], index: number[] = [];
+  const pos = new THREE.BufferAttribute(new Float32Array(ROWS * COLS * 3), 3), way = new THREE.BufferAttribute(new Float32Array(ROWS * COLS * 4), 4), at: number[] = [], index: number[] = [];
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
     at.push(c / (COLS - 1), r / (ROWS - 1));
     if (r && c) { const o = r * COLS + c; index.push(o, o - 1, o - COLS, o - 1, o - COLS - 1, o - COLS); }
   }
-  const g = new THREE.BufferGeometry().setAttribute('position', pos).setAttribute('uv', new THREE.Float32BufferAttribute(at, 2)).setIndex(index);
+  const g = new THREE.BufferGeometry().setAttribute('position', pos).setAttribute('aWay', way).setAttribute('uv', new THREE.Float32BufferAttribute(at, 2)).setIndex(index);
   const look = looks.stream(), mesh = new THREE.Mesh(g, look), past: Past[] = [], a = new THREE.Vector3(), foot = new THREE.Vector3(), tip = new THREE.Vector3();
+  const sheet = Array.from({ length: COLS }, () => ({ mid: new THREE.Vector3(), along: new THREE.Vector3(), tip: new THREE.Vector3(), pace: 0 })), side = new THREE.Vector3();
   mesh.name = 'powers-stream';
   mesh.frustumCulled = false;
   mesh.renderOrder = 13;
@@ -197,8 +198,26 @@ export function makeStream(looks: Looks) {
           a.lerpVectors(foot, tip, t);
           pos.setXYZ(r * COLS + c, a.x, a.y + (rises * u * (1.15 - 0.45 * t) - 0.03) * size, a.z);
         }
+        const s = sheet[c];
+        s.tip.copy(tip);
+        s.along.subVectors(tip, foot);
+        s.mid.lerpVectors(foot, tip, 0.5).y += rises * u * 0.92 * size;
       }
-      pos.needsUpdate = true;
+      // Where a swung blade turned back the sheet is folded, and where it bends away from the eye it is seen edge on: cut off as if by scissors. It is
+      // thrown by the blade's speed, so it is thin where the blade was slow, and each corner says which way it faces for the look to thin it by.
+      let most = 0;
+      for (let c = 0; c < COLS; c++) {
+        const b = sheet[Math.max(0, c - 1)], d = sheet[Math.min(COLS - 1, c + 1)];
+        most = Math.max(most, sheet[c].pace = b.tip.distanceTo(d.tip) / (long * (c && c < COLS - 1 ? 2 : 1) / (COLS - 1)));
+      }
+      const swung = THREE.MathUtils.smoothstep(most, 3, 9);
+      for (let c = 0; c < COLS; c++) {
+        const s = sheet[c], slant = side.subVectors(sheet[Math.min(COLS - 1, c + 1)].mid, sheet[Math.max(0, c - 1)].mid).cross(s.along).length();
+        if (slant > 1e-6) side.divideScalar(slant); else side.set(0, 1, 0);
+        const thick = slant > 1e-6 ? 1 - swung * (1 - THREE.MathUtils.smoothstep(s.pace / most, 0.12, 0.75)) : 0;
+        for (let r = 0; r < ROWS; r++) way.setXYZW(r * COLS + c, side.x, side.y, side.z, thick);
+      }
+      pos.needsUpdate = way.needsUpdate = true;
       g.setDrawRange(0, Infinity);
     },
     dispose() { mesh.removeFromParent(); g.dispose(); look.dispose(); },
