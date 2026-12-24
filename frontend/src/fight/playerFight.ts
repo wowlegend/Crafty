@@ -8,7 +8,7 @@ import type { Mob } from '../ecs/entity.ts';
 import type { Place } from '../types/place.ts';
 import { mobsQuery } from '../ecs/world.ts';
 import { materialOf, sizeOf } from '../audio/bodies.ts';
-import { bladeHolds } from '../powers/caster.ts';
+import { bladeBurns } from '../powers/caster.ts';
 import { form } from '../powers/form.ts';
 import { kindOf } from '../game/mobMoves.ts';
 import { fightLine } from '../audio/fightLine.ts';
@@ -483,7 +483,7 @@ export class PlayerFight {
     this.books?.takes?.();
     const weight = act === 'heavy' ? 'charged' : m.blow.force >= 4 ? 'heavy' : 'light';
     const lead = Math.max(0, (m.live[0]?.[0] ?? 0) - 70);
-    setTimeout(() => { if (me.move === m) fightLine.hear?.swing(kit.style, weight, null, null, bladeHolds()); }, lead);
+    setTimeout(() => { if (me.move === m) fightLine.hear?.swing(kit.style, weight, null, null, bladeBurns()); }, lead);
     if (weight !== 'light' || this.step_ === n) fightLine.hear?.effort(weight === 'light' ? 'light' : 'great');
   }
 

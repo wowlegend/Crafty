@@ -27,8 +27,8 @@ const models = () => readdirSync(`${here}../../src/render/models`).filter((f) =>
  */
 const PICTURES = {
   morning: { holds: { sky: 0.03, land: 0.002, sward: 0.04, cover: 0.005, trees: 0.001 } },
-  low: { holds: { sky: 0.03, land: 0.03, grass: 0.003 } },
-  wood: { holds: { sky: 0.005, forest: 0.05, grass: 0.01 } },
+  low: { holds: { sky: 0.03, land: 0.03, grass: 0.003, forest: 0.013 } },
+  wood: { holds: { sky: 0.005, sward: 0.04, cover: 0.003, trees: 0.0007 } },
   night: { holds: { sky: 0.02, sward: 0.06, cover: 0.01, trees: 0.001 }, night: true },
   shore: { holds: { sunlight: 0.1, sky: 0.03, land: 0.02, water: 0.02, 'far-land': 0.01 } },
   bell: { holds: { mission: 0.03 } },
