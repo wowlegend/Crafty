@@ -8,6 +8,24 @@ const lost = (e) => e.maxHealth - e.health;
 const heart = (h, more = {}) => ({ ember: 100, heart: h, ...(h === 'dragon' || h === 'giant' ? { won: [h] } : { runes: { ...Object.fromEntries({ blade: ['steel-guard', 'steel-kill', 'steel-dodge'], prism: ['weave-guard', 'weave-kill', 'weave-dodge'], void: ['pull-guard', 'pull-kill', 'pull-dodge'], pack: ['many-guard', 'many-kill', 'many-dodge'], beast: [] }[h].map((r) => [r, 1])) } }), ...more });
 /** The most `look()` gains from one frame to the next. */
 const leap = (all) => Math.max(0, ...all.slice(1).map((v, i) => v - all[i]));
+/** The mana that `act` and the `s` seconds after it took, whatever came back meanwhile: ten a second do by themselves, all at once, and that is a fireball. */
+async function paid(t, act, s = 0.5) {
+  let n = 0;
+  const off = window.useGameStore.subscribe((now, was) => { n += Math.max(0, was.mana - now.mana); });
+  try { await act(); await t.seconds(s); } finally { off(); }
+  return n;
+}
+/** The mana a blow gives within `s` seconds of `act`. It begins just after the ten that come by themselves once a second, and leaves out the next ones. */
+async function fed(t, act, s) {
+  t.set({ mana: 10 });
+  await t.soon(() => S().mana > 12, 1.5);
+  const had = S().mana, since = performance.now();
+  await act();
+  await t.seconds(s - (performance.now() - since) / 1000);
+  return S().mana - had - 10 * Math.floor(s);
+}
+/** The ground `d` metres ahead as it lies there, for a spell that is to end on it: the meadow goes up and down by a metre. */
+const ground = (t, d) => { const p = t.ahead(d); return { ...p, y: S().getMobFloor?.(p.x, p.z, p.y + 1.5) ?? p.y }; };
 
 export const powers = [
   // ---- the four
@@ -68,21 +86,22 @@ export const powers = [
     id: 'powers-fire-patch', proves: ['powers-fire-quick-patch'], from: {},
     does: 'the ground burns where a fireball burst, and lights who comes to stand in it',
     async play(_p, _s, t) {
-      const p = t.ahead(4.5);
+      const p = ground(t, 4.5);
       t.lookAt(p); await t.step(2);
       await t.cast('fire'); await t.seconds(1);
       const e = post(t, { at: p });
       t.ok(await t.soon(() => t.holds(e, 'burn'), 2.5), 'whoever stands in the burning patch does not catch fire');
       await t.seconds(4);
-      const late = post(t, { at: { ...p, x: p.x + 0.5 } });
-      t.ok(!await t.soon(() => t.holds(late, 'burn') && !t.holds(e, 'burn'), 1), 'the patch burns on after its five seconds');
+      t.alone(); // who burns lights whoever is beside them
+      const late = post(t, { at: p });
+      t.ok(!await t.soon(() => t.holds(late, 'burn'), 1.5), 'the patch burns on after its five seconds');
     },
   },
   {
     id: 'powers-frost-patch', proves: ['powers-frost-quick-patch'], from: {},
     does: 'the ground is frozen where the spear ends, and chills who stands on it',
     async play(_p, _s, t) {
-      const p = t.ahead(4.5);
+      const p = ground(t, 4.5);
       t.lookAt(p); await t.step(2);
       await t.cast('frost'); await t.seconds(0.4);
       const e = post(t, { at: p });
@@ -97,12 +116,11 @@ export const powers = [
       await t.cast('frost', 0.7); await t.seconds(0.8);
       const a = body();
       t.hands.move({ f: 1 });
-      const wet = await t.watch(() => t.hero().doing === 'swim', 1.6);
+      const way = await t.watch(() => ({ m: far(a, body()), swims: t.hero().doing === 'swim' }), 1.6), fell = way.find((w) => w.swims)?.m ?? null, { m } = way.at(-1);
       t.hands.move();
-      const m = far(a, body());
-      t.ok(m > 6, `ran only ${m.toFixed(1)} m out`);
-      t.ok(wet.filter(Boolean).length < 4, 'the hero fell in within the first metres of the ice');
-      return { m };
+      t.ok(m > 10, `ran only ${m.toFixed(1)} m out`);
+      t.ok(fell === null || fell > 10, `the hero fell in ${fell?.toFixed(1)} m out, and the ice goes on for 12`);
+      return { m, fell };
     },
   },
   {
@@ -171,13 +189,10 @@ export const powers = [
       const e = post(t, { d: 2.2 });
       t.lookAt(t.chest(e)); await t.step(2);
       await t.cast('fire'); await t.seconds(0.6);
-      t.set({ mana: 10 });
-      const mana = await t.during(() => S().mana, () => t.strike(), 1);
-      t.between(leap(mana), 3, 6.5, 'mana from a light blow');
+      t.between(await fed(t, () => t.strike(), 0.8), 3, 6.5, 'mana from a light blow');
       if (!t.holds(e, 'burn')) { await t.cast('fire'); await t.seconds(0.6); }
-      t.set({ mana: 10 });
-      const more = await t.during(() => S().mana, () => t.strike(1.3), 1.2);
-      t.between(leap(more), 8, 14, 'mana from a heavy that bursts the fire');
+      t.hands.primary(true); await t.seconds(1.3);
+      t.between(await fed(t, async () => { t.hands.primary(false); }, 1.6), 8, 14, 'mana from a heavy that bursts the fire');
       t.ok(t.met('burst:fire') > 0, 'the heavy did not burst the fire');
     },
   },
@@ -187,12 +202,11 @@ export const powers = [
     async play(_p, _s, t) {
       const e = t.foe('zombie', { d: 1.6, hp: 9000 });
       t.lookAt(t.chest(e)); await t.step(2);
-      await t.hands.spell(1, true, t.step);
-      const hurt = await t.soon(() => S().playerHealth < t.was.health - 1, 9);
-      const mana = S().mana;
-      await t.hands.spell(1, false, t.step); await t.seconds(0.6);
+      await t.hands.spell(1, true, t.step); await t.seconds(0.4); // till it gathers: a press let go sooner is the spear alone
+      const had = S().playerHealth, hurt = await t.soon(() => S().playerHealth < had - 1, 9);
+      const took = await paid(t, () => t.hands.spell(1, false, t.step), 0.6);
       if (!hurt) { t.say('nobody struck the hero in nine seconds'); return; }
-      t.ok(S().mana < mana - 10, 'after a blow the held ice never came');
+      t.ok(took > 12, `after a blow the held ice never came: it took ${took} mana`);
     },
   },
   {
@@ -201,15 +215,16 @@ export const powers = [
     async play(_p, _s, t) {
       const e = post(t, { d: 8 });
       t.lookAt(t.chest(e)); await t.seconds(0.2);
-      t.hands.second(true); await t.step(2); t.hands.second(false); await t.seconds(0.8);
-      t.ok(S().mana < t.was.mana - 5, 'the right button threw nothing at a monster 8 m off');
+      const took = await paid(t, async () => { t.hands.second(true); await t.step(2); t.hands.second(false); }, 0.8);
+      t.ok(took > 5 && lost(e) > 0, `the right button threw nothing at a monster 8 m off: it took ${took} mana, and ${lost(e).toFixed(0)} of its health`);
       const near = post(t, { d: 2.2 });
       t.lookAt(t.chest(near)); await t.seconds(0.3);
-      const mana = S().mana;
-      t.hands.second(true); await t.seconds(0.4);
-      t.is(t.hero().guard, true, 'the guard up against one near');
-      t.hands.second(false); await t.seconds(0.3);
-      t.ok(S().mana >= mana - 1, 'it cost mana to raise the guard');
+      const cost = await paid(t, async () => {
+        t.hands.second(true); await t.seconds(0.4);
+        t.is(t.hero().guard, true, 'the guard up against one near');
+        t.hands.second(false);
+      }, 0.3);
+      t.is(cost, 0, 'mana it cost to raise the guard');
     },
   },
   {
@@ -220,9 +235,7 @@ export const powers = [
       const swims = await t.soon(() => t.hero().doing === 'swim', 14);
       t.hands.move();
       if (!t.ok(swims, 'the hero never got to swim')) return;
-      const mana = S().mana;
-      await t.cast('fire'); await t.seconds(0.3);
-      t.ok(S().mana < mana - 5, 'no spell comes of the press in the water, and nothing says why');
+      t.ok(await paid(t, () => t.cast('fire'), 0.3) > 5, 'no spell comes of the press in the water, and nothing says why');
     },
   },
   // ---- how they meet
@@ -255,7 +268,7 @@ export const powers = [
       await t.strike(); await t.seconds(0.8);
       t.ok(!t.up(e), 'it stands');
       t.ok(e.inPieces, 'its body is not in pieces');
-      t.ok(S().totalXP > xp || S().ember > t.was.ember, 'a kill by shattering pays nothing');
+      t.ok(await t.soon(() => S().totalXP > xp, 4), 'a kill by shattering pays nothing');
     },
   },
   {
@@ -266,8 +279,11 @@ export const powers = [
       t.lookAt(t.chest(e)); await t.step(2);
       await t.cast('void');
       if (!t.ok(await t.soon(() => t.holds(e, 'lifted'), 3), 'the star did not lift it')) return;
+      t.hands.move({ f: 1 }); // the star took it along, eight metres off
+      const near = await t.soon(() => { t.lookAt(e.position); return far(e.position, body()) < 1.9; }, 2);
+      t.hands.move();
+      if (!t.ok(near && t.holds(e, 'lifted'), `it came down before the hero was there, ${far(e.position, body()).toFixed(1)} m off`)) return;
       const a = { x: e.position.x, z: e.position.z };
-      t.lookAt(e.position); await t.step(1);
       await t.strike(); await t.seconds(0.7);
       t.ok(far(a, e.position) > 3, `it went only ${far(a, e.position).toFixed(1)} m`);
     },
@@ -276,17 +292,14 @@ export const powers = [
     id: 'powers-unleashed', proves: ['powers-unleashed-fire', 'powers-unleashed-frost'], from: { at: 'floor', half: 18 },
     does: 'a great blow held to its last light sends what the blade holds along the ground',
     async play(_p, _s, t) {
-      const far6 = post(t, { d: 5.8 }), mark = () => ({ health: far6.health });
-      t.look(0, 0);
-      await t.cast('fire'); await t.seconds(0.9); far6.health = far6.maxHealth; far6.burnUntil = 0;
-      await t.strike(2.3); await t.seconds(1.2);
-      const a = mark();
-      t.ok(a.health < far6.maxHealth, 'the fire along the ground does not reach 6 m');
-      far6.health = far6.maxHealth; far6.burnUntil = far6.frozenUntil = 0; far6.chill = 0;
-      await t.seconds(1);
-      t.look(0, -0.9); await t.cast('frost'); t.look(0, 0); await t.seconds(0.3); far6.health = far6.maxHealth; far6.frozenUntil = 0; far6.chill = 0;
-      await t.strike(2.3); await t.seconds(1.2);
-      t.ok(far6.health < far6.maxHealth || (far6.chill ?? 0) > 0, 'the ice along the ground does not reach 6 m');
+      for (const [el, holds, words] of [['fire', (e) => t.holds(e, 'burn'), 'fire'], ['frost', (e) => (e.chill ?? 0) > 0 || t.holds(e, 'frozen'), 'ice']]) {
+        t.alone();
+        t.look(Math.PI, -0.9); await t.cast(el); await t.seconds(0.5); // into the ground behind: what it leaves there is far from whom the blow goes for
+        t.look(0, 0);
+        const e = post(t, { d: 5.8 });
+        await t.strike(2.3);
+        t.ok(await t.soon(() => holds(e), 1.8), `the ${words} along the ground does not reach 6 m`);
+      }
     },
   },
   {
