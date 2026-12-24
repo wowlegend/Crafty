@@ -12,7 +12,7 @@ test.use({ lean: 'blind' });
 //   the reach:   each button answers at every edge it draws; with the full fire and the binding up, each control owns its centre.
 //   one press:   a tap on the action button is one press, as touch, and its compatibility mousedown is dropped.
 //   the powers:  a flick throws the element it points at and the button keeps it; a tap on the full fire wakes the Heart.
-//   the bag:     a tap opens the menu on the gear, a tap on a Health Potion drinks it, and the last tab is the settings.
+//   the bag:     a tap opens the menu on the gear, a tap on a Health Potion shows it, a second drinks it, and the last tab is the settings.
 //
 // The presses are CDP `Input.dispatchTouchEvent`, the pair Playwright's own touchscreen.tap sends, with a wait between, so
 // Chromium's pipeline makes the pointerdown, the pointerup and the compatibility mouse events. The device's own browser
@@ -224,7 +224,7 @@ test('a finger starts the game without asking for the pointer, sees every contro
     await expect.poll(() => page.evaluate(() => window.useGameStore.getState().beastFormActive), { timeout: 20000, message: 'a tap on the full fire woke nothing' }).toBe(true);
   });
 
-  await test.step('the bag opens on the gear, a tap on a potion drinks it, and the last tab is the settings', async () => {
+  await test.step('the bag opens on the gear, a tap on a potion looks and a second drinks it, and the last tab is the settings', async () => {
     await page.evaluate(() => {
       const s = window.useGameStore.getState();
       s.markGameStarted(); // as the tap on Start does once the world stands: the menu has only its settings before it
@@ -234,13 +234,17 @@ test('a finger starts the game without asking for the pointer, sees every contro
     await page.getByTestId('touch-bag').tap({ timeout: 30000 });
     const bag = page.getByTestId('inventory-modal');
     await expect(bag, 'the bag opened nothing').toBeVisible({ timeout: 15000 });
-    await bag.locator('[title="Health Potion"]').tap({ timeout: 30000 });
+    const potion = bag.locator('[title="Health Potion"]');
+    await potion.tap({ timeout: 30000 });
     const read = () => page.evaluate(() => {
       const s = window.useGameStore.getState();
       return { left: s.inventory.blocks['Health Potion'], healed: s.playerHealth >= 40, block: s.selectedBlock,
         open: !!document.querySelector('[data-testid="inventory-modal"]') };
     });
-    await expect.poll(read, { message: 'a finger on a Health Potion must drink it and do nothing else', timeout: 10000 })
+    await expect(potion, 'the first tap must show what the potion does').toHaveAttribute('aria-current', 'true');
+    expect(await read(), 'a finger that only looks must drink nothing').toEqual({ left: 2, healed: false, block: 'dirt', open: true });
+    await potion.tap({ timeout: 30000 });
+    await expect.poll(read, { message: 'a second tap on a Health Potion must drink it and do nothing else', timeout: 10000 })
       .toEqual({ left: 1, healed: true, block: 'dirt', open: true });
     await page.getByTestId('panel-tab-settings').tap({ timeout: 30000 });
     await expect(page.getByTestId('settings-panel').getByTestId('stats-toggle'), 'the settings tab drew no settings').toBeVisible({ timeout: 15000 });
