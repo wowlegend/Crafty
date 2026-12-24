@@ -1,0 +1,9 @@
+ok   title (1 s played in 3 s) {} {"steps":16}
+ok   death (3 s played in 6 s) {"fellAt":[273,-114],"roseAt":[44,-77],"coinsLost":0,"mobs":7} {"steps":102,"falls":1,"metres":5}
+       16s fell: {"at":[272.5,94.9,-114.5],"health":"0/325","alive":false,"level":7,"coins":1470,"day":true,"night":3,"story":{"index":4,"accepted":true,"done":false},"missionHere":"mirror","goal":"mission.mirror.go.climb","local":[-3.5,8,-4.5],"record":{"turns":{"a":2,"b":0,"c":1,"d":2},"heard":false,"seen":false,"first":false,"hand":false,"power":false,"court":false,"keeper":false,"done":false},"foes":[],"panel":[]}
+ok   shrine (52 s played in 26 s) {"metres":28,"level":7} {"steps":1568,"swings":2,"casts":6,"dodges":3,"metres":133}
+ok   bell (1315 s played in 31 s) {"walked":186,"level":8,"picks":3,"falls":1} {"steps":3476,"swings":4,"casts":2,"heavies":1,"jumps":11,"metres":451}
+       110s walked 186 m to the bell
+       1348s put away for 20 minutes in the Sunken Bell, and all stood as it was left
+ok   mirror (54 s played in 15 s) {"walked":170,"level":8,"falls":1} {"steps":1647,"swings":8,"casts":3,"dodges":1,"jumps":10,"metres":334}
+       1442s walked 170 m to the mirror
