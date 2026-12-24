@@ -156,7 +156,7 @@ jobs:
     name: move, in Safari
     concurrency: { group: mac-other, queue: max } # look.yml says why
     runs-on: macos-26
-    timeout-minutes: 75
+    timeout-minutes: 40
     permissions: *move-writes
     steps:
       - uses: actions/checkout@v7
@@ -164,10 +164,7 @@ jobs:
         with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
       - run: cd frontend && npm install --no-audit --no-fund
       - run: sudo safaridriver --enable || true
-      - name: When does this Mac's Safari give a page no card?
-        run: cd frontend && node scripts/visual/mac-card.mjs
       - name: A player's worlds come along, in the Mac's Safari and an iPhone's
-        if: always()
         env: { SHA: "${{ github.event.pull_request.head.sha }}", ONLY: 'mac,iphone' }
         run: *move-run
 
