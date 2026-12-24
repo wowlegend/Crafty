@@ -16,6 +16,7 @@
 // shape of any form is cut by it as a real stone is, all the way round, for one read a pixel and no picture of its own.
 import * as THREE from 'three';
 import { SIDE, crackBlock } from './crackBlock.ts';
+import { sureWorker } from '../utils/sureWorker.ts';
 
 /** Metres before the cracks repeat, and the furthest distance the block tells. */
 export const CRACK_TILE = 1.9;
@@ -35,7 +36,7 @@ export function crackField(): THREE.Data3DTexture {
   t.needsUpdate = true;
   const here = (data: Uint8Array) => { t.image.data = data as typeof t.image.data; t.needsUpdate = true; };
   if (typeof Worker === 'undefined') { here(crackBlock(CRACK_TILE, CRACK_REACH)); return t; }
-  const worker = new Worker(new URL('./crackWorker.ts', import.meta.url), { type: 'module' });
+  const worker = sureWorker(() => new Worker(new URL('./crackWorker.ts', import.meta.url), { type: 'module' }));
   worker.onmessage = ({ data }: MessageEvent<Uint8Array>) => { here(data); worker.terminate(); };
   worker.postMessage([CRACK_TILE, CRACK_REACH]);
   return t;
