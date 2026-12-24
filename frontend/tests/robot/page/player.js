@@ -73,7 +73,7 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
 
   /** What stands under the thumb, by where: nothing on a keyboard. */
   const thumbs = () => ['pause', 'bag', 'jump', 'dodge', 'action', 'power'].map((n) => byId(`touch-${n}`)).filter(Boolean);
-  /** A filmed moment has the screen (missions/shot.ts): nobody walks, and no button is there to press. It is watched to its end, or ended by a tap as
+  /** A filmed moment has the screen (missions/shot.ts): nobody walks, and no button is there to press. It is watched to its end, or ended by two taps as
    *  soon as one may, just where a button lies unseen: that tap is the film's alone. Then every button is back under the thumb. */
   let filming = false, alone = true; // whoever plays by hand sees to a film themselves
   async function film() {
@@ -85,8 +85,9 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
       await step();
     }
     if (S().missionShot) {
-      hands.at(x, y, true); await step(2); hands.at(x, y, false); await step(2);
-      if (S().missionShot?.at === shotAt) fail(`a tap at ${Math.round(x)}, ${Math.round(y)} did not end the film`);
+      // The first press may be a sword still swinging: the film says how to end it, and the second does.
+      for (let k = 0; k < 2 && S().missionShot?.at === shotAt; k++) { hands.at(x, y, true); await step(2); hands.at(x, y, false); await step(2); }
+      if (S().missionShot?.at === shotAt) fail(`two taps at ${Math.round(x)}, ${Math.round(y)} did not end the film`);
       if (openPanel().length > open) fail(`the tap that ended a film, at ${Math.round(x)}, ${Math.round(y)}, opened ${openPanel()}`);
     }
     const away = () => (openPanel().length || !S().isAlive || S().missionShot ? [] : thumbs().filter((b) => !hands.free(b)).map((b) => b.dataset.testid));
