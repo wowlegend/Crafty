@@ -1,0 +1,13 @@
+ok   title (0 s played in 2 s) {} {"steps":15}
+ok   first fight (26 s played in 10 s) {"weapon":"Twin Knives"} {"steps":799,"swings":13,"casts":7,"dodges":4,"roars":1,"metres":134}
+ok   first errand (65 s played in 1 s) {"level":3,"coins":58,"at":"10","left":16} {"steps":148,"metres":19}
+       109s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (10 s played in 3 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Twin Knives"} {"steps":304,"metres":54}
+ok   works (23 s played in 40 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":5,"broken":4} {"steps":701,"jumps":1,"metres":30}
+ok   powers (1347 s played in 27 s) {"casts":2,"lit":1,"blows":1,"grown":2,"greats":1,"burst":3,"felled":0} {"steps":4444,"casts":2,"metres":28}
+       1522s put away for 20 minutes in a fight, and all stood as it was left
+STOP watchtower (27 s played in 7 s) {} {"steps":813,"jumps":8,"metres":106}
+::warning title=The robot stopped at "watchtower" the first time (keys)::walking to the watchtower's floor (-9, 12) took over 25 s | {"at":[0.1,52.9,2.2],"health":"90/235","alive":true,"level":4,"coins":88,"day":false,"night":1,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 3.4 m","zombie 4.2 m","zombie 4.5 m","zombie 5 m"],"panel":[]}
+ok   watchtower (11 s played in 6 s) {"metres":65,"steps":106,"health":218} {"steps":344,"metres":96}
+
+robot (keys): 7 of 7 legs, 25 min of play in 1.5 min, "watchtower" at the second try
