@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useGameStore } from '../store/useGameStore';
+import { getInput } from '../input/inputState.ts';
 import { stance } from '../game/stanceState.ts';
 
 /** How long a player stands and only looks before the screen clears for the view. */
@@ -11,7 +12,7 @@ const LOOK_EVERY_MS = 500;
 export const atEase = (s: { playerHealth: number; maxHealth?: number; controlsSeen: boolean; controlsCardDone: boolean; targetEntity: unknown; coach?: unknown }, threatened: boolean, touch: boolean) =>
   !threatened && !s.targetEntity && !s.coach && s.playerHealth >= (s.maxHealth ?? 100) * 0.6 && (touch || s.controlsSeen || s.controlsCardDone);
 
-/** True while the player stands in play and only looks: no key, button or finger down for HUSH_MS, and at ease. The mouse
+/** True while the player stands in play and only looks: no key down, no stick held out and nothing pressed for HUSH_MS, and at ease. The mouse
  *  may look round; anything pressed brings the screen back at once. */
 export function useHush(live: boolean, touch: boolean): boolean {
   const [hush, setHush] = useState(false);
@@ -32,7 +33,7 @@ export function useHush(live: boolean, touch: boolean): boolean {
     const id = setInterval(() => {
       const s = useGameStore.getState();
       const calm = atEase(s, stance.engaged || (!!s.giantFight && s.missionHere === 'giant'), touch);
-      if (!calm) wake();
+      if (!calm || getInput().stick) wake(); // a stick held out sends no event
       else if (!down.size && performance.now() - since >= HUSH_MS) setHush(true);
     }, LOOK_EVERY_MS);
     return () => {
