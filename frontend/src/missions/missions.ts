@@ -41,6 +41,7 @@ import { ringShapes } from './mend/RingView.tsx';
 import { hasPower } from './powers.ts';
 import { Journey, MissionCard, MissionObjective, SeaMapButton } from './hud.tsx';
 import { overdue } from './shot.ts';
+import { makeVoicesNear } from './voicesNear.ts';
 import { GiantBar } from './giant/bar.tsx';
 import { MissionScene } from './scene.tsx';
 import { RiftLine } from './rift/hud.tsx';
@@ -204,8 +205,20 @@ export function makeMissions(deps: MissionDeps<GameState>) {
 /** The one place that takes a search, found between frames before the missions ask for it. */
 export const findSites = () => findPupSite(climateNoise());
 
+/** How near a statue the first of its secret is heard: the sleeper's breath, metres. */
+const STATUE_M = 45;
+/** The missions' voices and the statues', each heard where it stands. */
+const voicesByPlace = () => makeVoicesNear([
+  ...MISSIONS.map(({ id, voices = {} }) => ({ voices, off: () => {
+    const run = missionRuns()[id], c = run?.middle();
+    return c ? Math.min(...players().map((p) => Math.hypot(p.x - c.x, p.z - c.z))) - (run?.wake ?? WAKE_M) : Infinity;
+  } })),
+  { voices: secretVoices, off: () => { const p = me(); return Math.min(Infinity, ...(GameMethods.mission?.secrets.near() ?? []).map((s) => Math.hypot(p.x - s.x, p.z - s.z))) - STATUE_M; } },
+]);
+
 /** Install the missions; called once per page by missions/missionLoader.js. */
 export function installMissions() {
+  const callVoices = voicesByPlace();
   makeShapesAhead([...ringShapes, ...sealShapes, ...skullShapes]);
   mergeStrings(MISSION_STRINGS);
   registerVoices(MISSION_VOICES);
@@ -241,7 +254,7 @@ export function installMissions() {
     if (entity) door.secrets.killed(entity);
     if (source === 'player' || source === 'ally') growPet(true);
   });
-  setInterval(() => { if (!isWorldFrozenNow()) tick(); }, TICK_MS);
+  setInterval(() => { if (!isWorldFrozenNow()) { tick(); callVoices(); } }, TICK_MS);
   registerTestHook('missions', missionRuns);
   return { chunk: 'crafty:missions-chunk' };
 }

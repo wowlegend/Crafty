@@ -24,7 +24,7 @@ const SoundContext = createContext<Sounds | null>(null);
 // Voices a lazy chunk adds after boot (the night's, W3-A S1), kept so a bank built later holds them too, and the bank of
 // the mounted provider, which takes one at once.
 const addedVoices: Record<string, Make> = {};
-let liveBank: { hold(name: string, make: Make): void } | null = null; // while a provider with a context is mounted
+let liveBank: { hold(name: string, make: Make): void; makeTheRest(): void } | null = null; // while a provider with a context is mounted
 // The synth voices come right behind boot, not with it: nothing sounds before the page has been up a moment.
 let synth: Readonly<Record<string, Make>> | null = null;
 const synthLoad = import('./synthVoices.ts').then((m) => { synth = m.VOICES; }, () => { synth = {}; });
@@ -42,6 +42,20 @@ export function registerVoices(voices: Readonly<Record<string, Make>>) {
     added.push(name);
   }
   return added;
+}
+
+const resting = new Set<string>();
+/** Voices heard at one place, with nobody there: they are not made ahead, and what was made of them is let go. */
+export function restVoices(names: readonly string[]) {
+  for (const name of names) {
+    resting.add(name);
+    if (name in addedVoices) liveBank?.hold(name, addedVoices[name]);
+  }
+}
+/** Somebody comes there: they are made. */
+export function wakeVoices(names: readonly string[]) {
+  for (const name of names) resting.delete(name);
+  liveBank?.makeTheRest();
 }
 
 /** What a component asks of the sound: its switches, the bank, and the way to play one voice. */
@@ -198,8 +212,8 @@ export const SoundProvider = ({ children, openAfterMs = 0 }: { children?: ReactN
     const voices = sounds.current;
     let stopMaking = () => {};
     const maker = ctx && typeof Worker === 'function' ? createVoiceMaker(ctx) : null;
-    const makeTheRest = () => { stopMaking(); stopMaking = makeVoicesWhenIdle(voices, maker); };
-    const bank = ctx ? { hold: (name: string, make: Make) => { holdVoice(voices, name, make, ctx); makeTheRest(); } } : null;
+    const makeTheRest = () => { stopMaking(); stopMaking = makeVoicesWhenIdle(voices, maker, (name) => resting.has(name)); };
+    const bank = ctx ? { hold: (name: string, make: Make) => { holdVoice(voices, name, make, ctx); makeTheRest(); }, makeTheRest } : null;
     liveBank = bank;
     const holdSynth = () => {
       if (ctx) for (const [name, make] of Object.entries(synth ?? {})) holdVoice(voices, name, make, ctx);
