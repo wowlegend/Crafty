@@ -1,0 +1,7 @@
+ok   title (1 s played in 3 s) {} {"steps":16}
+ok   anything goes (199 s played in 39 s) {"where":"home","acts":356,"buttons":99,"panels":"Settings QuestLog Inventory Controls Achievements FieldGuide Powers Credits WorldManager BuildingTools","falls":0} {"steps":6024,"metres":706}
+       12s presses anything at home
+STOP save and reload (20 s played in 9 s) {"moved":0} {}
+::error title=The robot stopped at "save and reload" (keys)::story: {"index":3} came back as {"index":3,"held":true}
+
+robot (keys, dice 974): 2 of 3 legs, 4 min of play in 0.8 min; stopped at "save and reload"
