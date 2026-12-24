@@ -1,4 +1,4 @@
-// rules.ts — the Ember Rift's record and its waves, pure. The record is the world's (missions/kit.js): { heard, seen, best,
+// rules.ts — the Ember Rift's record and its waves, pure. The record is the world's (missions/kit.ts): { heard, seen, best,
 // run }. A run is { id, wave, phase }: `fight` until the wave has fallen, `rest` while everyone there picks a power.
 
 export interface Run { readonly id: number; readonly wave: number; readonly phase: 'fight' | 'rest' }

@@ -1,4 +1,4 @@
-// shell.js — the shell a player stands on, as triangles: the plan's outline turned round. The model is sculpted over the same
+// shell.ts — the shell a player stands on, as triangles: the plan's outline turned round. The model is sculpted over the same
 // outline, so this stays the giant's collider.
 import type { RigidBody } from '@dimforge/rapier3d-compat';
 import type { V3 } from '../../game/movingGround.ts';
@@ -40,7 +40,7 @@ export function crownPlug(): Float32Array {
   return new Float32Array(v);
 }
 
-/** The vines as holds (travel/climb.js) on `body`. */
+/** The vines as holds (travel/climb.ts) on `body`. */
 export function vineHolds(body: RigidBody): HoldSpec[] {
   return VINES.map((v) => {
     const a = shellPoint(v.from[0], v.from[1], v.a), b = shellPoint(v.to[0], v.to[1], v.a);

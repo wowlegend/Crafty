@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { worldNow } from '../game/worldClock.js';
 import { PooledLight } from '../render/lightPool.jsx';
+import { light } from './glows.ts';
 import { BRONZE, Block, GILT, Glow, Lid, OAK, Post, Rock, type Look } from './pieces.tsx';
 import type { Local } from './types.ts';
 
@@ -35,7 +36,7 @@ SHAFT.setAttribute('color', new THREE.Float32BufferAttribute([1, 1, 1, 0, 0, 0, 
 const shafts = new Map<string, THREE.Material>();
 const shaft = (color: string) => {
   let m = shafts.get(color);
-  if (!m) shafts.set(color, m = new THREE.MeshBasicMaterial({ color, vertexColors: true, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false, fog: false }));
+  if (!m) shafts.set(color, m = light(color, 0.55));
   return m;
 };
 const PRIZE_MS = 5200;

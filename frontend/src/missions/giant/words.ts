@@ -1,4 +1,4 @@
-// The giant's words, in every locale, merged into the table when the missions' chunk installs (missions/missions.js).
+// The giant's words, in every locale, merged into the table when the missions' chunk installs (missions/missions.ts).
 import type { LinesOf } from '../../i18n/strings.ts';
 import { TIER_WORDS } from './tierWords.ts';
 

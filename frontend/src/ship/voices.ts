@@ -1,4 +1,6 @@
-import { TAU, bell, noise, synth } from '../missions/voices.js';
+import { bell } from '../missions/voices.ts';
+import { noise, synth } from '../audio/synth.ts';
+import { TAU } from '../utils/maths.ts';
 
 /** The ship's own voices, `(ctx: BaseAudioContext) => AudioBuffer`, by name. Her creak and the water's splash are recorded ones. */
 export const VOICES = {

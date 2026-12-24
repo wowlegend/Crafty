@@ -1,4 +1,4 @@
-// fishing.js: the root of the fishing chunk: finds the water in front of the player, runs the cast (line.js) on the world's
+// fishing.ts: the root of the fishing chunk: finds the water in front of the player, runs the cast (line.ts) on the world's
 // clock, pays for the catch and keeps the book. The game's door to it is GameMethods.fishing.
 //
 // Anyone may fish any sea or river from its bank; the deep, where the great ones are, takes a ship. What a friend catches is
@@ -191,7 +191,7 @@ export function installFishing() {
     out: () => !!line,
     step,
   };
-  // The use key held is the rod's button held: its verb is a press alone (input/talk.js).
+  // The use key held is the rod's button held: its verb is a press alone (input/talk.ts).
   window.addEventListener('keydown', (e) => { if (e.code === 'KeyG') keyHeld = !!line; });
   window.addEventListener('keyup', (e) => { if (e.code === 'KeyG') keyHeld = false; });
   window.addEventListener('blur', () => { keyHeld = held = false; });

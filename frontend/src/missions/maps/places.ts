@@ -1,4 +1,4 @@
-// places.ts — where everything of the Three Maps stands in this world: the pirate sea's own places (sea/pirateSea.js) and what
+// places.ts — where everything of the Three Maps stands in this world: the pirate sea's own places (sea/pirateSea.ts) and what
 // the mission sets down on them, in world metres. A yaw turns a thing whose front is along -z.
 import { SEA_LEVEL } from '../../world/oceanProfile.js';
 import { surfaceBlockAt } from '../../world/climate.js';

@@ -1,4 +1,4 @@
-// rules.ts — the Upside-Down Tower's story as a record, pure, as missions/bell/rules.js is: every event may come at any time,
+// rules.ts — the Upside-Down Tower's story as a record, pure, as missions/bell/rules.ts is: every event may come at any time,
 // and sets what it proves. A hatch once freed stays free, so no turn of the tower can shut the way back.
 //
 // The record: { heard, seen, turned, library, stone, works, hall, keeper, done, turns, from }. `turned` once the tower has

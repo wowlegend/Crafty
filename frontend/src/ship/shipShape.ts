@@ -1,5 +1,5 @@
-// shipShape.ts — the ship's own numbers, which her model is built to (scripts/art/ship/), her deck is walked by (deck.js)
-// and her hull is steered by (sail.js). The ship's space: the origin on the waterline amidships, -z the bow, +x starboard,
+// shipShape.ts — the ship's own numbers, which her model is built to (scripts/art/ship/), her deck is walked by (deck.ts)
+// and her hull is steered by (sail.ts). The ship's space: the origin on the waterline amidships, -z the bow, +x starboard,
 // +y up, metres. Pure.
 
 export const BOW_Z = -9;

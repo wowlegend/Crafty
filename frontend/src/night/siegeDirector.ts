@@ -94,7 +94,7 @@ export const NIGHTS: Readonly<Record<string, Night>> = Object.freeze({
       [['zombie', 3], ['emberhusk', 2], ['moss_brute', 1], ['zombie', 2, FIRE]],
     ],
   },
-  // The blood moon: fewer, each far tougher and worth far more (game/eliteRank.js), under three lords.
+  // The blood moon: fewer, each far tougher and worth far more (game/eliteRank.ts), under three lords.
   blood: {
     captain: 'moss_brute', breath: 3, wait: 30,
     waves: [
@@ -211,21 +211,11 @@ export const CLEAR_BEYOND_M = 30;
 /** A marcher that moves less than `moveM` in `windowMs` of world time sidesteps `sideM` for `sideMs`; after `tries`
  *  sidesteps it gives its goal up. */
 export const STUCK = Object.freeze({ moveM: 1.5, windowMs: 6000, sideM: 8, sideMs: 4000, tries: 2 });
-/** A marcher this near its goal has arrived, metres: it holds, and the Hearth's flame drains (night/hearthFlame.js). */
+/** A marcher this near its goal has arrived, metres: it holds, and the Hearth's flame drains (night/hearthFlame.ts). */
 export const ARRIVED_M = 3;
 /** A rise at a light routs the siege about it: every marcher within `radiusM` runs for `ms`, toward a point `runM` out,
  *  so a player does not rise among the marchers that killed them. */
 export const ROUT = Object.freeze({ radiusM: WARD_RADIUS_M, ms: 8000, runM: 24 });
-
-/** Where a marcher at (x, z) routed from the light at `from` runs to: straight out from it, ROUT.runM away. */
-export function routPoint(x: number, z: number, from: Flat): Flat {
-  const dx = x - from.x;
-  const dz = z - from.z;
-  const d = Math.hypot(dx, dz);
-  const ux = d > 1e-6 ? dx / d : 1;
-  const uz = d > 1e-6 ? dz / d : 0;
-  return { x: from.x + ux * ROUT.runM, z: from.z + uz * ROUT.runM };
-}
 
 /** A seeded generator in [0, 1) (Park-Miller), from the world's seed and the night. */
 function rngFor(seed: number, night: number): Rng {
@@ -297,11 +287,7 @@ export function chooseBearings({ night, seed = 0, landScore }: { night: number; 
   return (landed.length ? landed : best.pair).map((p) => ({ bearing: p.bearing, halfAngle: SECTOR_HALF.widened }));
 }
 
-/**
- * Night `night` in the world of `seed`: { night, theme, blood, sectors, breath, wait, waves, total }, breath and wait in seconds.
- * A wave is { index, members }, a member { type, role: 'wave' | 'lord' | 'captain', hunts, elite, group, side, afterS }: `side` picks its sector, `group` whom it comes with, `afterS` how long after its wave's launch. The captain
- * is the last member of the last wave.
- */
+/** Night `night` in the world of `seed`. The captain is the last member of the last wave. */
 export function planNight({ night, seed = 0, blood = false, landScore = () => 0 }: { night: number; seed?: number; blood?: boolean; landScore?: (bearing: number) => number }): NightPlan {
   const theme = themeFor({ night, seed, blood });
   const { captain, breath, wait, waves: rows, grow = [] } = NIGHTS[theme];

@@ -1,6 +1,7 @@
-import { TAU, bell, noise, synth } from '../voices.js';
+import { bell } from '../voices.ts';
+import { noise, synth } from '../../audio/synth.ts';
 import type { Voices } from '../types.ts';
-import { smooth } from '../../utils/maths.ts';
+import { TAU, smooth } from '../../utils/maths.ts';
 
 /** A wet, hollow voice singing `notes` ([semitones over 220, seconds from the start, how long]), through a mouth that opens and shuts. */
 function ghostly(ctx: BaseAudioContext, seconds: number, notes: readonly (readonly [number, number, number])[], sag = 0) {

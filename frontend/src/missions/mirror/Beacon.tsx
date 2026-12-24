@@ -7,21 +7,15 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { worldNow } from '../../game/worldClock.ts';
 import { skyFrameRef } from '../../render/mood.ts';
+import { light, shaded } from '../glows.ts';
 import { siteYaw } from '../sites.ts';
 import type { MirrorRun } from './run.ts';
 import { BEACON, SUN_MIRROR } from './plan.ts';
+import { smooth } from '../../utils/maths.ts';
 
 /** Its own light goes no further than this: past it the far land has its own marks. */
 const SEEN_M = 900;
 const SPOKES = 16;
-
-const paint = (g: THREE.BufferGeometry, strength: (x: number, y: number, z: number) => number) => {
-  const p = g.getAttribute('position'), c = new Float32Array(p.count * 3);
-  for (let i = 0; i < p.count; i++) c.fill(strength(p.getX(i), p.getY(i), p.getZ(i)), i * 3, i * 3 + 3);
-  return g.setAttribute('color', new THREE.BufferAttribute(c, 3));
-};
-const ease = (k: number) => k * k * (3 - 2 * k);
-const near = (v: number, from: number, to: number) => ease(Math.min(1, Math.max(0, (v - from) / (to - from))));
 
 /** The sun itself, one metre across its rim: a ring open to the sky round a bright boss, and a crown of slim rays, long and short by turns. */
 function sun() {
@@ -33,17 +27,15 @@ function sun() {
   return mergeGeometries(parts)!;
 }
 /** The light it stands on: a strip two metres wide that turns to whoever looks, a bright core let go to nothing at its edges. */
-const shaft = () => paint(new THREE.PlaneGeometry(2, 1, 24, 12).translate(0, 0.5, 0), (x, y) => (0.35 * (1 - Math.abs(x)) ** 2 + 0.9 * Math.exp(-x * x * 28)) * near(y, 0, 0.04) * (1 - 0.6 * y));
-const halo = () => paint(new THREE.RingGeometry(0, 1, 40, 10), (x, y) => (1 - Math.min(1, Math.hypot(x, y))) ** 2.4);
-
-const lit = (opacity: number) => new THREE.MeshBasicMaterial({ color: '#FFC04A', vertexColors: true, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false, fog: false });
+const shaft = () => shaded(new THREE.PlaneGeometry(2, 1, 24, 12).translate(0, 0.5, 0), (x, y) => (0.35 * (1 - Math.abs(x)) ** 2 + 0.9 * Math.exp(-x * x * 28)) * smooth(y / 0.04) * (1 - 0.6 * y));
+const halo = () => shaded(new THREE.RingGeometry(0, 1, 40, 10), (x, y) => (1 - Math.min(1, Math.hypot(x, y))) ** 2.4);
 
 let kept: ReturnType<typeof make> | null = null;
 function make() {
   return {
     sun: sun(), shaft: shaft(), halo: halo(),
     gold: new THREE.MeshStandardMaterial({ color: '#FFB43A', emissive: '#FF9220', metalness: 0.9, roughness: 0.28, toneMapped: false, fog: false }),
-    beam: lit(1), glow: lit(1),
+    beam: light('#FFC04A', 1), glow: light('#FFC04A', 1),
   };
 }
 

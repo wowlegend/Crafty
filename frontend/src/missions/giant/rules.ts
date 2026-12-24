@@ -1,4 +1,4 @@
-// rules.ts — the giant's story as a record, pure, as missions/bell/rules.js is: every event may come at any time, and sets
+// rules.ts — the giant's story as a record, pure, as missions/bell/rules.ts is: every event may come at any time, and sets
 // what it proves. The fight itself is no part of it (moves.ts Fight): a player who leaves half way finds the crystals they
 // broke still broken, and the giant asleep.
 //

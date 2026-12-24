@@ -1,4 +1,4 @@
-// fishModel.js: a fish's body from its numbers (fish.js `body`): one closed skin of rings along the back, a tail and fins
+// fishModel.ts: a fish's body from its numbers (fish.ts `body`): one closed skin of rings along the back, a tail and fins
 // thin enough to be seen from both sides, eyes, and its colours in the vertices. A metre long, its nose toward -z.
 import * as THREE from 'three';
 import type { Triple } from '../types/place.ts';

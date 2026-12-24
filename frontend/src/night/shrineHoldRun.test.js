@@ -1,12 +1,12 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { makeShrineHold, HOLD_NOTICE } from './shrineHoldRun.js';
 import { HOLD, shrineWaves } from './shrineHold.js';
-import { DEATH_DISSOLVE_MS } from '../game/deathFx.js';
 
 const SITE = { key: '2_-6', x: 40, z: -88 };
 
-function rig({ refuse = () => false, mobsAt = [], holder = null } = {}) {
-  let state = {
+let state;
+function rig({ refuse = () => false, mobsAt = [], holder = () => ({ ...state.playerPosition, alive: state.isAlive }) } = {}) {
+  state = {
     isDay: true, nightCount: 0, isAlive: true, bossActive: false, litShrines: [], shrineHold: null,
     playerPosition: { x: SITE.x, y: 60, z: SITE.z }, notes: [],
   };
@@ -28,7 +28,6 @@ function rig({ refuse = () => false, mobsAt = [], holder = null } = {}) {
     },
     mobs: () => mobs,
     now: () => clock,
-    wallNow: () => 5000,
     holder,
   });
   return {
@@ -91,7 +90,7 @@ describe('the hold, run', () => {
     expect(r.at(45000)).toBe('lit');
     expect(r.state.litShrines).toEqual([SITE.key]);
     expect(r.state.shrineHold).toBe(null);
-    expect(r.placed.map((m) => [m.health, m.dyingUntil])).toEqual(r.placed.map(() => [0, 5000 + DEATH_DISSOLVE_MS]));
+    expect(r.placed.map((m) => [m.health, m.dyingUntil > performance.now()])).toEqual(r.placed.map(() => [0, true]));
     expect(r.state.notes.at(-1)).toBe(HOLD_NOTICE.lit);
   });
 

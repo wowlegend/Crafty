@@ -9,7 +9,7 @@ import { BOOM_Y, DECK, MAST, RAIL, STEPS, STERN_Z, BOW_Z, deckAt, halfBeam } fro
 import { COILS, SOLIDS } from './shipRig.js';
 import { makeCloth, moveCloth } from './sailCloth.js';
 
-// The deck a player walks on is shipShape.js's formula; the deck they see is the model. Where the two part, they sink into
+// The deck a player walks on is shipShape.ts's formula; the deck they see is the model. Where the two part, they sink into
 // the planks or stand on air, and no other check would say so.
 const file = join(dirname(fileURLToPath(import.meta.url)), 'models/ship.glb');
 

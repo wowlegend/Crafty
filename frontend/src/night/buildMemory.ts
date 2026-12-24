@@ -1,7 +1,5 @@
-// buildMemory.js — where the player has been building, for the siege to march on (W3-A N7; the encounters plan's Move F).
-// Walls matter: a night that ignores the player's newest build and walks around it to the Hearth makes building moot.
-// The store's worldBlocks holds every edit in the order it was made (world/blockRecord.js moves a re-placed cell to the
-// end), so the newest placements are the Map's last non-zero entries.
+// buildMemory.ts: where the player has been building, for the siege to march on: a night that walks round the newest walls makes building
+// moot. worldBlocks holds every edit in the order it was made, so the newest are the Map's last (world/blockRecord.ts).
 import { OBJECTIVE_REACH_M, type Objective } from '../game/lights.ts';
 
 /** The newest placements read, at most. */
@@ -11,10 +9,7 @@ export const BUILD_CLUSTER_M = 12;
 /** A build needs this many blocks to draw the siege: a lone pillar or a dug-in step does not. */
 export const BUILD_MIN = 6;
 
-/**
- * The build anchor, { kind: 'build', x, z } at the centre of the newest build within `radius` of (nearX, nearZ), or null
- * when there is none of BUILD_MIN blocks. One pass over the Map; the siege reads it at the horn and at each wave launch.
- */
+/** The centre of the newest build within `radius` of (nearX, nearZ), or null when there is none of BUILD_MIN blocks. */
 export function buildAnchor(blocks: ReadonlyMap<string, number> | null | undefined, { nearX, nearZ, radius = OBJECTIVE_REACH_M }: { nearX: number; nearZ: number; radius?: number }): Objective | null {
   if (!blocks || !blocks.size) return null;
   const r2 = radius * radius;

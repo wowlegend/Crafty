@@ -1,5 +1,5 @@
-// scene.jsx — the Lost Pup's place: the storm round the player, the prints on the snow, the standing stones, the den and the
-// hollow log, the pup before it is anyone's and its mother. Drawn from the run (missions/pup/run.js) each frame.
+// scene.tsx — the Lost Pup's place: the storm round the player, the prints on the snow, the standing stones, the den and the
+// hollow log, the pup before it is anyone's and its mother. Drawn from the run (missions/pup/run.ts) each frame.
 import React, { useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';

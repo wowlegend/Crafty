@@ -1,5 +1,5 @@
 // TravelRig.tsx: what flying looks like. A lazy chunk: it loads once the player owns a way to travel.
-//   TravelView  in the hands' own scene (render/ViewmodelLayer.jsx): the kite over the player's head and its two cords.
+//   TravelView  in the hands' own scene (render/ViewmodelLayer.tsx): the kite over the player's head and its two cords.
 //               The wing keeps the flight's own heading, so a look round finds it where a real one would hang.
 //   TravelAir   in the world: motes the traveller flies through, drawn out by their speed, and what shows where the air rises:
 //               embers over a relit shrine, wisps in the wind before the watchtower.

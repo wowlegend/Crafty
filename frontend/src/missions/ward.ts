@@ -20,7 +20,7 @@ export function wardHere(x: number, y: number, z: number): Ward | null {
 }
 
 /** Whether a mission's stone or sand still stands in the cell at world (x, y, z): the ground's own mesh stops at a buried
- *  wall and starts again under it, so a floor looked up through one reads as open air (world/Terrain.jsx). */
+ *  wall and starts again under it, so a floor looked up through one reads as open air (world/Terrain.tsx). */
 export function builtAt(x: number, y: number, z: number): boolean {
   const c: [x: number, y: number, z: number] = [Math.floor(x), Math.floor(y), Math.floor(z)];
   return wardHere(...c) !== null && useGameStore.getState().worldBlocks?.get(c.join('_')) !== 0;

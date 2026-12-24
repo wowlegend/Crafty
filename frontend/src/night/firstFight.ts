@@ -1,9 +1,8 @@
-// firstFight.js: a new player's first minute, as a fight that builds. One husk comes at them over the cold brazier; what
-// burns in it leaps to the fire when it falls and lights the Hearth (night/kindle.js: the roar, and the ember to use it);
-// a pack comes over the ridge to be roared at; then a brute, and the brute drops a weapon crate.
-//
-// Stepped four times a second on the world clock by night/night.js, and only by the browser that leads the world. It runs
-// for a Hearth that was cold when the night's chunk came in, once; a page left halfway does not take it up again.
+// firstFight.ts: a new player's first minute, as a fight that builds. One husk comes at them over the cold brazier; what burns in it leaps
+// to the fire when it falls and lights the Hearth (kindle.ts); a pack comes over the ridge to be roared at; then a brute, and the brute
+// drops a weapon crate.
+// Stepped four times a second on the world clock (night.ts), by the browser that leads the world, for a Hearth that was cold when the chunk
+// came in. A page left halfway does not take it up again.
 import type { EntityId, Mob } from '../ecs/entity.ts';
 import type { GameState } from '../store/gameState.ts';
 import type { Flat, Point, Triple } from '../types/place.ts';
@@ -53,7 +52,7 @@ export interface FirstFightDeps {
   /** Leaves its crate in the world, and says where that lies now. */
   drop: (at: Triple) => void;
   crate: () => Flat | null;
-  /** What to do now, for the line under the compass (ui/hud/Way.jsx); null once the fight has no more to teach. */
+  /** What to do now, for the line under the compass (ui/hud/Way.tsx); null once the fight has no more to teach. */
   coach: (line: Line | null, at: { x: number; z: number; foe: boolean } | null) => void;
   /** Lets a big one be felt and heard as it comes. */
   reveal: (foe: Mob) => void;
@@ -89,7 +88,7 @@ export function makeFirstFight({ getState, playing, now, player, mobs, kindle, d
 
   const steps: Record<Exclude<Stage, 'done'>, (t: number) => void> = {
     husk(t) {
-      if (getState().hearthLit !== false) { go('pack'); return; } // lit by hand (input/talk.js)
+      if (getState().hearthLit !== false) { go('pack'); return; } // lit by hand (input/talk.ts)
       if (spark) {
         const u = Math.min(1, (now() - spark.since) / SPARK_MS);
         if (u < 1) return;

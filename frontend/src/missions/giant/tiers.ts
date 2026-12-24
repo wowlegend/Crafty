@@ -47,7 +47,7 @@ export function giantTier(beaten: number): GiantTier {
     reward: {
       xp: 800 + 200 * Math.min(n, 11),
       coins: 300 + 100 * Math.min(n, 12),
-      // A diamond is dear and a star is a hundred XP (game/consumables.js): both are worth finding in the sand every time.
+      // A diamond is dear and a star is a hundred XP (game/consumables.ts): both are worth finding in the sand every time.
       items: n === 0 ? [] : [['Star Fragment', Math.min(5, 1 + Math.floor(n / 2))], ['Diamond', Math.min(3, Math.ceil(n / 3))]],
     },
   };

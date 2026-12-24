@@ -21,11 +21,11 @@ import { surfaceBlockAt } from '../world/climate.js';
 import { zoneTier } from '../world/zoneTier.ts';
 import {
   type HornRow, type March, type Member, type NightPlan, type Pace, type Wave, FIRST_WAVE_S,
-  planNight, landScoreFrom, hornPace, nextWave, hornClearance, hornSweep, standOff, STAND_DEPTH_M, marchStep, ROUT, routPoint, toughness, fierceness, nextPress, PRESS,
+  planNight, landScoreFrom, hornPace, nextWave, hornClearance, hornSweep, standOff, STAND_DEPTH_M, marchStep, ROUT, toughness, fierceness, nextPress, PRESS,
 } from './siegeDirector.ts';
 import { type Might, NOVICE, mightOf } from './might.ts';
 import { scaledStats } from './encounters.ts';
-import { LEND_WAVE, LEND_NOTICE, lendsRoar, lendPatch } from './hearthLend.ts';
+import { LEND_WAVE, LEND_NOTICE, lendsRoar } from './hearthLend.ts';
 import { buildAnchor } from './buildMemory.ts';
 import { FLAME_REACH_M, DOUSED_NOTICE, flameStep, flameShown } from './hearthFlame.ts';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
@@ -33,6 +33,8 @@ import { wayToFire } from '../world/villageWays.js';
 import { simStream } from '../game/simRandom.ts';
 import { act, isNumber, leadsWorld, net, onAct } from '../net/role.ts';
 import { players as everyone } from '../net/players.ts';
+import { outFrom } from '../utils/maths.ts';
+import { EMBER_MAX } from '../game/ember.ts';
 
 /** Members placed a second, across every wave (the spawner's own refill rate). */
 export const PLACE_PER_TICK = 4;
@@ -47,7 +49,7 @@ const TRIES = 8;
 const GROUP_SPREAD = 0.14;
 /** The captain missing this many looks running, with no kill, was lost (left far behind, dropped into a pit): it comes again. */
 const LOST_TICKS = 4;
-/** The Hearth's pad is stamped about the world's origin (world/homeAnchor.js): the siege's centre and its compass. */
+/** The Hearth's pad is stamped about the world's origin (world/homeAnchor.ts): the siege's centre and its compass. */
 const HOME = Object.freeze({ x: 0, z: 0 });
 
 const far = (a: Flat, b: Flat) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -72,8 +74,6 @@ export interface SiegeDeps extends Pick<StoreApi<GameState>, 'getState' | 'setSt
   might?: () => Might;
   /** The health of whoever has least of it, 0 to 1. */
   worst?: () => number;
-  /** The Hearth's drain per marcher-second; night/hearthFlame.ts FLAME_DRAIN when absent. */
-  flameDrain?: number;
 }
 /** Some of a wave that come together: whose turn it is to have them come, and the bearing the first of them stood on. */
 interface Company { angle: number | null; turn: number }
@@ -92,8 +92,8 @@ export function createSiegeDirector(deps: SiegeDeps) {
   let lostFor = 0;
   let press = 1; // how hard it leans on them, carried from night to night (siegeDirector.ts nextPress)
   let had = 1, low = 1; // the health of whoever has least: when the last wave came, and at its worst since
-  let build: Objective | null = null; // the build anchor, read at the horn and at each launch (night/buildMemory.js)
-  let flame: number | null = null; // the Hearth's flame, exact; the store holds its quarter (night/hearthFlame.js)
+  let build: Objective | null = null; // the build anchor, read at the horn and at each launch (night/buildMemory.ts)
+  let flame: number | null = null; // the Hearth's flame, exact; the store holds its quarter (night/hearthFlame.ts)
   let flameAt: number | null = null; // the world time of the last drain
   const tracks = new Map<EntityId, March | null>(); // the night's marchers alive, null for a fresh one
   const numbers = new Map<EntityId, number>(); // which of the plan's members each of them is
@@ -104,7 +104,7 @@ export function createSiegeDirector(deps: SiegeDeps) {
     delete e.routFrom;
   };
   // A marcher let go is one of the day's mobs: untagged, a later night's horn may retire it for room, and the Hearth's
-  // calm turns it away by day (night/hearthCalm.js).
+  // calm turns it away by day (night/hearthCalm.ts).
   const release = () => {
     for (const e of mobs()) {
       if (!tracks.has(e.id)) continue;
@@ -255,7 +255,7 @@ export function createSiegeDirector(deps: SiegeDeps) {
   const anchor = (e: Mob, x: number, z: number) => { e.marchX = x; e.marchZ = z; };
 
   /** Point every marcher at its goal: a hunter at the nearest player, the rest at the fire. One already in a fight is
-   *  its own (workers/ai.worker.js); its anchor stands ready for when it loses its foe. */
+   *  its own (workers/ai.worker.ts); its anchor stands ready for when it loses its foe. */
   const march = (t: number) => {
     const lights = litLights(getState());
     const fire = objectiveFor(atHome(), build ? [...lights, build] : lights);
@@ -276,7 +276,7 @@ export function createSiegeDirector(deps: SiegeDeps) {
         continue;
       }
       const step = marchStep(tracks.get(e.id), { x, z, now: t, goal });
-      // To the Hearth's fire it goes between the houses (world/villageWays.js); round a snag, or at a player, straight.
+      // To the Hearth's fire it goes between the houses (world/villageWays.ts); round a snag, or at a player, straight.
       const way = !p && step.mode === 'march' && fire.kind === 'hearth' ? wayToFire(x, z) : null;
       anchor(e, way ? way.x : step.anchorX, way ? way.z : step.anchorZ);
       if (step.mode === 'lost') e.hunts = true; // it cannot reach the fire: it turns on the players, or starts over
@@ -301,7 +301,7 @@ export function createSiegeDirector(deps: SiegeDeps) {
     for (const e of mobs()) {
       if (!e.routed || !tracks.has(e.id)) continue;
       if (e.routFrom && t < (e.routUntil ?? 0)) {
-        const r = routPoint(e.position.x, e.position.z, e.routFrom);
+        const r = outFrom(e.position.x, e.position.z, e.routFrom, ROUT.runM);
         anchor(e, r.x, r.z);
       } else {
         unrout(e);
@@ -321,7 +321,7 @@ export function createSiegeDirector(deps: SiegeDeps) {
     if (s.hearthLit !== true || !(flame > 0)) return;
     let near = 0;
     for (const e of mobs()) if (tracks.has(e.id) && !e.hunts && far(e.position, HEARTH_BRAZIER) <= FLAME_REACH_M) near++;
-    flame = flameStep(flame, near, dt, deps.flameDrain);
+    flame = flameStep(flame, near, dt);
     const next = flameShown(flame);
     if (next === shown) return;
     setState({ hearthFlame: next });
@@ -343,7 +343,7 @@ export function createSiegeDirector(deps: SiegeDeps) {
       night, theme: plan.theme, blood: plan.blood,
       bearings: plan.sectors.map((c) => c.bearing), halfAngles: plan.sectors.map((c) => c.halfAngle),
       wave: come.length, waves: plan.waves.length, felled, alive: 0, members: [], captainId: null,
-      // The night's monsters are this director's alone: the ambient refill waits for dawn (systems/SpawnerSystem.jsx).
+      // The night's monsters are this director's alone: the ambient refill waits for dawn (systems/SpawnerSystem.tsx).
       placing: true,
     } });
     const p = atHome();
@@ -383,11 +383,8 @@ export function createSiegeDirector(deps: SiegeDeps) {
       drain(t);
       if (getState().siege?.alive !== tracks.size) writeSiege({ alive: tracks.size });
     },
-    /**
-     * A mob died (the kill bus). The captain's death breaks the siege here, synchronously: a kill usually lands in a
-     * hitstop, which holds the timer, and the dawn rush should start on the blow. The marchers lose their anchors and go
-     * back to their own ways; the clock then rushes to dawn (game/dayNight.js clockStep).
-     */
+    /** A mob died. The captain's death breaks the siege here and not on the tick: a kill usually lands in a hitstop, which holds the timer, and
+     *  the dawn rush should start on the blow (game/dayNight.ts clockStep). */
     kill(entity: Pick<Mob, 'id'> | null | undefined) {
       const s = getState();
       if (!plan || !s.siege || s.siege.broken || entity?.id == null) return;
@@ -411,7 +408,7 @@ export function createSiegeDirector(deps: SiegeDeps) {
       for (const e of mobs()) {
         if (!tracks.has(e.id) || !(e.health > 0) || far(e.position, from) > ROUT.radiusM) continue;
         Object.assign(e, { routed: true, routUntil: now() + ROUT.ms, routFrom: from });
-        const r = routPoint(e.position.x, e.position.z, from);
+        const r = outFrom(e.position.x, e.position.z, from, ROUT.runM);
         anchor(e, r.x, r.z);
         n++;
       }
@@ -447,8 +444,7 @@ export function startSiegeDirector() {
     lend: (night) => {
       const s = store.getState();
       if (!lendsRoar({ ...s, night })) return;
-      const { ember } = lendPatch();
-      store.setState({ ember });
+      store.setState({ ember: EMBER_MAX });
       s.addNotification?.(LEND_NOTICE, 'success');
     },
   });

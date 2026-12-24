@@ -63,7 +63,7 @@ export function makeRing({ getState, setState, now, mobs, remove }: MissionDeps<
     began = { at: now(), ids };
     const ms = JOIN.over + (ids.length - 1) * JOIN.each, n = PARTS.filter((id) => done(id)).length, mid = spot(0, MIDDLE, 0);
     film([
-      // From inside the village's banners, its flower beds and its fire (world/hubDressing.js).
+      // From inside the village's banners, its flower beds and its fire (world/hubDressing.ts).
       { from: spot(-5.8, 1.3, 7.4), to: spot(-2.8, 1.9, 8.6), look: spot(0, 1.8, 0), lookTo: mid, ms: ms * 0.5 },
       { from: spot(2.6, 2, 9.2), to: spot(0.8, 2.9, 10.2), look: mid, lookTo: spot(0, MIDDLE + 0.3, 0), ms: ms * 0.5, title: `ring.${n as 1 | 2 | 3 | 4 | 5 | 6}` },
     ]);

@@ -16,7 +16,7 @@ import { DRAGON_MOVES, dragonCtx, stepDragon, windUp, windupMsFor, type DragonCt
 import { simStream } from '../game/simRandom.ts';
 
 const SMASH = simStream('boss-smash');
-/** How far above its ground it counts as airborne: zones and allies then cannot reach it (game/bossCombat.js bossTargets). */
+/** How far above its ground it counts as airborne: zones and allies then cannot reach it (game/bossCombat.ts bossTargets). */
 const AIRBORNE_GAP_M = 3;
 /** What a charge is stunned by: ground this much higher, this far ahead of it; and the lair's monolith, which is no ground. */
 const WALL_UP_M = 2.4, WALL_AHEAD_M = 3.4, MONOLITH_M = 7;
@@ -69,7 +69,7 @@ export function dragonStep(at: Flier, { tier, phase, speed, damage, eye, away = 
   chest.x = at.x; chest.y = at.y; chest.z = at.z;
   hips.x = at.x - hx * HIPS_BEHIND_M; hips.y = at.y; hips.z = at.z - hz * HIPS_BEHIND_M;
 
-  // The move machine (game/dragonMoves.js): one move at a time, each with its tell.
+  // The move machine (game/dragonMoves.ts): one move at a time, each with its tell.
   cin.bossTier = tier;
   cin.shrinesLit = s.litShrines?.length || 0;
   cin.phase = phase;

@@ -32,7 +32,7 @@ import { glassDealt } from '../game/relics.ts';
 import type { Line } from '../i18n/i18n.ts';
 
 /** One of the dragon's one-off calls (this hook's: the arrival, the return, the phase changes, the defeat) to the one
- *  notification channel (ui/notifications.js) as a dictionary key, marked `boss`, so where one line holds the notices it
+ *  notification channel (ui/notifications.ts) as a dictionary key, marked `boss`, so where one line holds the notices it
  *  takes that line from any other. A toast there clears itself, so nothing here is left to set state after an unmount. */
 export const bossCall = (key: Line, type: NoticeKind, vars?: NoticeVars) => useGameStore.getState().addNotification?.(key, type, { vars, boss: true });
 const bossNotice = (key: Line, vars?: NoticeVars) => bossCall(key, 'danger', vars);
@@ -99,7 +99,7 @@ function slain(tier: number): Effect[] {
         ['grantXP', () => GameMethods.grantXP && GameMethods.grantXP(stats.xpReward, `${stats.name} Defeated!`)],
         ['heart', () => GameMethods.powers?.won('dragon')],
         ['loot', () => { if (store.addToInventory) for (const [item, qty] of stats.loot) store.addToInventory(item, qty); }],
-        // A freeze, then the slow motion from its end (game/slowMo.js), at most once per 10 s, and a flash.
+        // A freeze, then the slow motion from its end (game/slowMo.ts), at most once per 10 s, and a flash.
         ['hitstop', () => useGameStore.getState().triggerHitstop(HITSTOP.boss)],
         ['slowmo', () => {
             const st = useGameStore.getState();
@@ -159,20 +159,20 @@ export const useBossSystem = (playerLevel: number) => {
     // Never the health itself: App holds this hook, and would redraw at every blow. The dragon and its bar read it where they draw it.
     const standing = useGameStore((s) => s.bossHealth > 0);
     const bossDefeated = useGameStore((s) => s.bossDefeated);
-    // QUEUE C3: the dragon returns, a tier stronger per kill (game/bossTier.js). Tier 0 is the original fight.
+    // QUEUE C3: the dragon returns, a tier stronger per kill (game/bossTier.ts). Tier 0 is the original fight.
     // Every number that used to read BOSS_CONFIG — max health, XP, loot, name — reads the tier's stats.
     const bossTier = useGameStore((s) => s.bossTier || 0);
     const worldLoadedAt = useGameStore((s) => s.worldLoadedAt);
     const stats = useMemo(() => bossTierStats(bossTier), [bossTier]);
-    // The lit shrines that ward the dragon (game/frontier.js shrineWard): its hits land harder and the bar says why.
+    // The lit shrines that ward the dragon (game/frontier.ts shrineWard): its hits land harder and the bar says why.
     const shrinesLit = useGameStore((s) => shrineWard(s.litShrines?.length));
     const bossMaxHealth = stats.health;
-    // Derived from the health, never stored (game/bossPersistence.js phaseForHealth). A phase the player's damage crosses
+    // Derived from the health, never stored (game/bossPersistence.ts phaseForHealth). A phase the player's damage crosses
     // into is announced by damageBoss, so a load or a spawn at a phase's health announces nothing.
     const bossPhase = useGameStore((s) => phaseForHealth(s.bossHealth, bossMaxHealth));
     const bossPositionRef = useRef<Triple | null>(null);
     const wakeAt = (pos: Triple) => { bossPositionRef.current = pos; den.x = pos[0]; den.z = pos[2]; };
-    // On a friend's screen it is drawn from here until the leader's first word on where it is (net/dragonFeed.js).
+    // On a friend's screen it is drawn from here until the leader's first word on where it is (net/dragonFeed.ts).
     if (bossActive && !bossPositionRef.current && !leadsWorld()) wakeAt(overLair());
     const bossSpawned = useRef(false);
     // Bumped by suspendEncounter: the arrival poll below is an effect that returned before arming its interval while a
@@ -183,7 +183,7 @@ export const useBossSystem = (playerLevel: number) => {
     // across a deploy), so the retries are bounded by arrivals, not by a timer.
     const lairDisarmed = useRef(false);
     // A suspended fight was already entered: its next wake resumes it without the entrance beat. So was a fight the page
-    // loaded mid-way (game/bossPersistence.js enteredBefore).
+    // loaded mid-way (game/bossPersistence.ts enteredBefore).
     const resumeQuietly = useRef(enteredBefore(useGameStore.getState()));
     const stopDying = useRef<(() => void) | null>(null);
     useEffect(() => () => stopDying.current?.(), []);
@@ -304,7 +304,7 @@ export const useBossSystem = (playerLevel: number) => {
     // B2h: the damage only computes the new health; the kill's side effects run in the post-commit effect below, so a
     // throwing reward cannot void the win. It reads the store at the call, so two hits in one frame (melee and a spell)
     // both land, and the second sees the first's health. `source` is the damage source CombatSystem uses
-    // (combat/damageSource.js): the player's hits take the riposte while the dragon is staggered (game/bossCombat.js
+    // (combat/damageSource.ts): the player's hits take the riposte while the dragon is staggered (game/bossCombat.ts
     // bossDamage), an ally's or a hazard's never do. The phase a hit crosses into is announced here, where the player
     // caused it, read off the same phaseForHealth the bar uses.
     const damageBoss = useCallback((amount: number, source: DamageSource = 'player', mine = true) => {
@@ -375,7 +375,7 @@ export const useBossSystem = (playerLevel: number) => {
     }, [damageBoss, suspendEncounter, stats]);
 
     // THE LOOKBOOK'S DRAGON (DECISIONS 2026-10-30 item 122): the production build's one way to wake the dragon without
-    // the fight's level and lair gates, installed only when the page URL carries ?lookbook=1 (render/lookbookState.js
+    // the fight's level and lair gates, installed only when the page URL carries ?lookbook=1 (render/lookbookState.ts
     // parseLookbookParam), so the game a player loads has no spawn seam. The lookbook probe shoots the fight on a real
     // GPU through it; its `dragon()` holds the pose.
     useEffect(() => {

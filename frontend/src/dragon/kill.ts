@@ -19,7 +19,7 @@ export function applyBossDamage(prev: number, amount: number) {
 }
 
 /**
- * The kill beat runs its effects in ISOLATION — a throwing reward cannot prevent the win. That guarantee now lives in `game/isolatedEffects.js`, because the boss ENTRANCE beat
+ * The kill beat runs its effects in ISOLATION — a throwing reward cannot prevent the win. That guarantee now lives in `game/isolatedEffects.ts`, because the boss ENTRANCE beat
  * needs it too and calling `runBossKillEffects` from a spawn path would be a name-lie. Re-exported under
  * its original name so existing callers and their gates keep working unchanged.
  */

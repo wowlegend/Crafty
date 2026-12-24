@@ -466,7 +466,7 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
       if (chestNear(m)) return 'act.chest';
       return roomAt(m.at) && glassBy(m.at, USE_M - 0.6) ? 'act.glass' : null;
     },
-    /** Nothing a player sets down stays put in a tower that turns (world/placeAtHit.js). */
+    /** Nothing a player sets down stays put in a tower that turns (world/placeAtHit.ts). */
     sheds(x: number, y: number, z: number) {
       if (!near({ x, z }, REACH_M)) return false;
       const p = ownOf({ x: x + 0.5, y: y + 0.5, z: z + 0.5 }).at;

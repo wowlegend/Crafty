@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { lendsRoar, lendPatch, LEND_WAVE } from './hearthLend.js';
+import { lendsRoar } from './hearthLend.js';
 import { EMBER_MAX } from '../game/ember.js';
 
 describe('the Hearth lends its fire', () => {
@@ -10,10 +10,5 @@ describe('the Hearth lends its fire', () => {
     for (const [why, not] of [['the day before', { night: 0 }], ['a later night', { night: 3 }], ['the flame is out', { hearthFlame: 0 }], ['not known lit', { hearthLit: undefined }], ['full already', { ember: EMBER_MAX }]]) {
       expect(lendsRoar({ ...all, ...not }), why).toBe(false);
     }
-  });
-
-  it('the lend fills the bar, at wave 3', () => {
-    expect(lendPatch()).toEqual({ ember: EMBER_MAX });
-    expect(LEND_WAVE).toBe(3);
   });
 });

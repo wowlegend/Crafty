@@ -1,12 +1,7 @@
-// shrineHoldRun.js — the hold at a frontier shrine, run (W3-B R2). The rules are night/shrineHold.js's, pure; this
-// runs them on the world clock, so a pause or a hit-stop holds the hold too.
-//
-// At the start it makes room for both waves under the night's mob cap (the horn's clearance, night/siegeDirector.js:
-// the day's calm mobs farthest away dissolve without a reward). Each wave's members go through the spawn door
-// (systems/spawnMob.js) as source 'shrine', so they spend the shared budget and never pass the cap; a member the door
-// refuses waits, in order, for a later step, and tries a little further round. They march on the crystal, aggroed. The live hold is the store's
-// shrineHold ({ key, x, z, startedAt, durationMs, outsideSince }), written only when it starts, when the player
-// crosses the ring and when it ends: the HUD bar and the ring read it (night/shrineHoldViews.jsx).
+// shrineHoldRun.ts: the hold at a frontier shrine, run on the world clock (the rules are shrineHold.ts). At the start it makes room for
+// both waves under the night's mob cap (hornClearance). Their members go through the spawn door as source 'shrine'; one it refuses waits,
+// in order, and tries a little further round. The store's `shrineHold` is written only when it starts, when the player crosses the ring and
+// when it ends.
 import type { StoreApi } from 'zustand';
 import type { Mob } from '../ecs/entity.ts';
 import type { GameState, NoticeKind } from '../store/gameState.ts';
@@ -30,21 +25,15 @@ const RING_STEP = 0.11;
 export interface HoldDeps extends Pick<StoreApi<GameState>, 'getState' | 'setState'> {
   spawn: Spawn;
   mobs: () => Iterable<Mob>;
-  /** World ms, and performance ms. */
+  /** World ms. */
   now: () => number;
-  wallNow?: () => number;
-  /** Whoever holds the light at (x, z). */
-  holder?: ((x: number, z: number) => (Flat & { alive: boolean }) | null | undefined) | null;
+  /** Whoever holds the light at (x, z): with friends the one nearest it, so any of them inside the ring keeps it. */
+  holder: (x: number, z: number) => Flat & { alive: boolean };
 }
 
-/**
- * The runner. `begin(site)` starts a hold at { key, x, y, z } (y the ground
- * the ring lies on) and returns
- * canStartHold's verdict; `tick()` steps it.
- */
-export function makeShrineHold({ getState, setState, spawn, mobs, now, wallNow = () => performance.now(), holder = null }: HoldDeps) {
-  /** Whoever holds the light: with friends, the one nearest it, so any of them inside the ring keeps it. */
-  const near = (site: Flat) => holder?.(site.x, site.z) ?? { ...getState().playerPosition, alive: getState().isAlive !== false };
+/** `begin(site)` starts a hold where the ring lies on the ground at `y`, and returns canStartHold's verdict; `tick()` steps it. */
+export function makeShrineHold({ getState, setState, spawn, mobs, now, holder }: HoldDeps) {
+  const near = (site: Flat) => holder(site.x, site.z);
   let ev: Hold | null = null;
   let queue: (Flat & { type: string; wave: number; tries: number })[] = []; // wave by wave, leader first
   const placedIn = new Set<number>(); // the waves at least one member of which stands
@@ -68,7 +57,7 @@ export function makeShrineHold({ getState, setState, spawn, mobs, now, wallNow =
       list.map((e) => ({ id: e.id, x: e.position.x, z: e.position.z, isStatic: e.isStatic, isAggro: e.isAggro, siegeRole: e.siegeRole ?? e.holdKey, health: e.health })),
       { px: p.x, pz: p.z, free: cap - alive, need },
     ));
-    for (const e of list) if (ids.has(e.id)) retireMob(e, wallNow());
+    for (const e of list) if (ids.has(e.id)) retireMob(e);
   };
 
   const place = (ev: Hold) => {
@@ -124,7 +113,7 @@ export function makeShrineHold({ getState, setState, spawn, mobs, now, wallNow =
     const r = stepHold(ev, { now: now(), x: p.x, z: p.z, alive: p.alive });
     if (r.outcome === 'lit') {
       const key = ev.key;
-      for (const e of [...mobs()]) if (e.holdKey === key && e.health > 0) retireMob(e, wallNow());
+      for (const e of [...mobs()]) if (e.holdKey === key && e.health > 0) retireMob(e);
       s.lightShrine?.(key);
       notify(HOLD_NOTICE.lit, 'success');
       end();

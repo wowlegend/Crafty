@@ -48,7 +48,7 @@ const FEET_M: number = BASE_CAPSULE.halfHeight + BASE_CAPSULE.radius + 0.05;
 const REACH_M = 9;
 const SAVE_MS = 1000;
 
-/** What her model is drawn by (ShipBody.jsx). */
+/** What her model is drawn by (ShipBody.tsx). */
 export const look = { set: 0, fill: 0, side: -0.35, wheel: 0, rudder: 0, gunYaw: 0, gunPitch: 0.1, recoil: 0, night: 0, sails: 0 };
 /** Her turn in the world, the last step's, for what is drawn on her. */
 export const turn = new THREE.Quaternion();

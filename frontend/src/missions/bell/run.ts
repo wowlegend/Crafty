@@ -3,7 +3,7 @@
 // is here beside it is only what this browser is showing, and starts again from the record on a load.
 //
 // FRIENDS (.claude/rules/coop.md): a blow on a bell, a Toll and an opened chest are requests the world's leader answers
-// (net/role.js act); only the leader places and removes guardians; every browser hears of a change from the record itself
+// (net/role.ts act); only the leader places and removes guardians; every browser hears of a change from the record itself
 // (`changed`), shows it, and pays its own player.
 import { isPlayersBlow } from '../../combat/damageSource.ts';
 import type { DamageSource } from '../../GameMethods.ts';

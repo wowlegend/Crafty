@@ -6,7 +6,7 @@ import { lendPicture } from '../render/letGo.ts';
 import { clamp01, smoothstep } from '../utils/maths.ts';
 
 type RGB = readonly [number, number, number];
-/** Where each cloth lies on the picture, of 1024 (sailCloth.js BOX), and how much of it a ghost has lost. */
+/** Where each cloth lies on the picture, of 1024 (sailCloth.ts BOX), and how much of it a ghost has lost. */
 const CLOTHS: readonly (readonly [number, number, number, number, number])[] = [[0, 0, 1024, 612, 1], [0, 612, 344, 1024, 1], [344, 612, 752, 1024, 0.45], [752, 612, 1024, 764, 0.8]];
 const PX = 1024;
 

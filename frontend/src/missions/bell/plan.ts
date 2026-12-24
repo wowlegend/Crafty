@@ -22,7 +22,7 @@ export const HALL_Z = -21;
 export const HIGH = 10;
 /** The west ledge, the barred room and the middle water's face. */
 export const MID = 5;
-/** The land over it all is this far above the floor (sites.js BELL.depth), the bowl's sand three under that. */
+/** The land over it all is this far above the floor (sites.ts BELL.depth), the bowl's sand three under that. */
 export const LAND_H = 24;
 export const BOWL_H = 21;
 

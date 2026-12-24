@@ -19,7 +19,7 @@ import { showsAs } from '../../fight/seen.ts';
 import { useGameStore } from '../../store/useGameStore';
 import { Burst } from '../Burst.tsx';
 import { BLADE, DUEL } from './knight.ts';
-import { GOLD, light, streak } from './glows.ts';
+import { GOLD, light, streak } from '../glows.ts';
 import { OPEN } from './kind.ts';
 import type { Statue } from './statues.ts';
 import type { Secrets } from './secrets.ts';

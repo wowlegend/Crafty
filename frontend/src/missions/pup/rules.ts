@@ -1,4 +1,4 @@
-// rules.js — the Lost Pup's story as a record, pure, as missions/bell/rules.js is: every event may come at any time, and sets
+// rules.ts — the Lost Pup's story as a record, pure, as missions/bell/rules.ts is: every event may come at any time, and sets
 // what it proves. The trail only ever moves on, so a player who loses it finds it where it was.
 //
 // The record: { heard, seen, way, found, pack, calm, pet, done }. `way` is the last point of the trail reached.

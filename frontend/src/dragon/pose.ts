@@ -1,5 +1,5 @@
 // What the Shadow Dragon's authored body (render/models/boss-dragon.glb, dragon/Body.tsx) shows each frame, read
-// from the fight's own record (game/bossCombat.js, game/dragonMoves.js) and where the body moved: a loop on the clock
+// from the fight's own record (game/bossCombat.ts, game/dragonMoves.ts) and where the body moved: a loop on the clock
 // (idle, walk, glide, flap, hover) and, over it on the bones it keys, a held clip scrubbed from the fight's timers. The
 // record is read, never written; what it does not keep (that a windup ran out rather than being dodged, that a hit
 // landed, how fast the body moves) this module remembers in its own `mem`. Pure: no three, no React.
@@ -39,7 +39,7 @@ const LOOP_HOLD_S = 0.4;
 const WALK_FROM_MPS = 0.6;
 const HOVER_MPS = 1;
 const CLIMB_MPS = 0.5;
-// The walk clip's stride is authored for this speed: the dragon's tier-0 flight speed (game/bossConfig.js).
+// The walk clip's stride is authored for this speed: the dragon's tier-0 flight speed (game/bossConfig.ts).
 export const DRAGON_WALK_MPS = 4;
 
 export interface DragonPose { loop: DragonLoop; rate: number; held: DragonHeld | null; t: number }
@@ -162,7 +162,7 @@ export function dragonPose(rec: Fight, mem: DragonMemory, now: number, x: number
 }
 
 /**
- * The pose of a dragon the lookbook holds (render/lookbookState.js lookbookDragonHold): 'staggered' sags halfway
+ * The pose of a dragon the lookbook holds (render/lookbookState.ts lookbookDragonHold): 'staggered' sags halfway
  * through the stagger; a held tell (a move's name) is its windup `ramp` of the way through; anything else stands idle.
  * Written into `out` and returned.
  */

@@ -1,13 +1,7 @@
-// shrineHold.js — holding the light at a frontier shrine (W3-B "Relight the frontier", R2), pure.
-//
-// The player stands at an unlit shrine (a type-0 landmark, world/shrines.js) and presses Talk. For HOLD.durationMs of
-// world time they keep within HOLD.defendRadius of its crystal while two waves of the Blight walk in from the ring
-// HOLD.spawnRing out. Held to the end, the shrine is lit for good (game/frontier.js, game/lights.js). Leaving the ring
-// for longer than HOLD.graceMs, or falling, ends the hold and costs nothing: the shrine stays unlit and can be held
-// again. The grace is there because a hit's knockback carries the player outward.
-//
-// This module is the rules; night/shrineHoldRun.js runs them on the world clock and places the waves through the spawn
-// door, which keeps them within the mob cap.
+// shrineHold.ts: holding the light at a frontier shrine, pure. Talk at an unlit shrine starts it; the player keeps within HOLD.defendRadius
+// of its crystal for HOLD.durationMs while two waves walk in. Held to the end, the shrine is lit for good (game/frontier.ts). Leaving the
+// ring for longer than HOLD.graceMs, or falling, ends it and costs nothing. The grace is there because a hit's knockback carries the player
+// outward.
 
 import type { GameState, ShrineHold, ShrineKey } from '../store/gameState.ts';
 import type { Flat } from '../types/place.ts';
@@ -15,7 +9,7 @@ import { SHRINE_START_M } from '../game/frontier.ts';
 
 export const HOLD = Object.freeze({
   durationMs: 45000,
-  /** How near the crystal the Talk press must be, metres on the ground plane (input/talk.js reads the same). */
+  /** How near the crystal the Talk press must be, metres on the ground plane (input/talk.ts reads the same). */
   startRadius: SHRINE_START_M,
   /** The ring the player holds, metres from the crystal. */
   defendRadius: 12,
@@ -33,7 +27,7 @@ export interface Hold extends Readonly<Omit<ShrineHold, 'y'>> { readonly tier: n
 export type Refusal = 'dead' | 'busy' | 'lit' | 'dragon' | 'far';
 export interface HoldStep { ev: Hold; waves: number[]; outcome: 'lit' | 'failed' | null; reason: 'fell' | 'left' | null }
 
-// The waves by zone tier, each at most 4: hostile registry types only (game/mobTypes.js), harder further out.
+// The waves by zone tier, each at most 4, harder further out.
 const WAVES = Object.freeze([
   Object.freeze([Object.freeze(['zombie', 'zombie', 'skitterling']), Object.freeze(['zombie', 'skeleton', 'duskhound', 'skitterling'])]),
   Object.freeze([Object.freeze(['zombie', 'emberhusk', 'skitterling']), Object.freeze(['emberhusk', 'skeleton', 'duskhound', 'spider'])]),
@@ -68,11 +62,8 @@ export function waveSpawnPoints(key: ShrineKey, waveIndex: number, n: number, x:
   return out;
 }
 
-/**
- * Whether a hold can start at `site` ({ key, x, z }) for a player at (px, pz) in `state` (the store's). The reasons:
- * 'dead', 'busy' (a hold is live), 'lit' (already lit), 'dragon' (the dragon is awake:
- * its fight is not to be split), 'far'.
- */
+/** Whether a hold can start at `site` for a player at (px, pz), and if not, why: 'busy' is a hold that is live, 'dragon' the dragon awake,
+ *  whose fight is not to be split. */
 export function canStartHold(state: Pick<GameState, 'isAlive' | 'shrineHold' | 'litShrines' | 'bossActive'>, site: ShrineSite, px: number, pz: number): { ok: true } | { ok: false; reason: Refusal } {
   if (state.isAlive === false) return { ok: false, reason: 'dead' };
   if (state.shrineHold) return { ok: false, reason: 'busy' };
@@ -88,11 +79,8 @@ export function createHold(site: ShrineSite, now: number): Hold {
     durationMs: HOLD.durationMs, outsideSince: null, wavesSent: 0 });
 }
 
-/**
- * One step of the hold at `now` (world ms) with the player at (x, z), `alive` or not. Returns { ev, waves, outcome,
- * reason }: `waves` the indices of the waves due this step (the runtime places them), `outcome` null while it runs,
- * 'lit' held to the end, or 'failed' with reason 'fell' or 'left'. Never mutates `ev`.
- */
+/** One step of the hold at `now` (world ms) with the player at (x, z): `waves` are the indices of the waves due this step, `outcome` null
+ *  while it runs. */
 export function stepHold(ev: Hold, { now, x, z, alive }: { now: number; x: number; z: number; alive: boolean }): HoldStep {
   if (!alive) return { ev, waves: [], outcome: 'failed', reason: 'fell' };
   const elapsed = now - ev.startedAt;

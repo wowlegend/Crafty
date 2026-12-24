@@ -31,7 +31,7 @@ const BEARINGS = 48;
 const GRID = 44;
 const HALF = SEA_FAR + SEA_R + GRID;
 const N = Math.ceil((2 * HALF) / GRID) + 1;
-/** Where the world's own shore ramp has passed under the water (world/oceanProfile.js: it starts at -0.35). */
+/** Where the world's own shore ramp has passed under the water (world/oceanProfile.ts: it starts at -0.35). */
 const WET = -0.4;
 
 /** How far a mission's shaped land reaches from its site, metres. */

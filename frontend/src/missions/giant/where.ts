@@ -1,4 +1,4 @@
-// where.ts: the treasure island of this world's pirate sea (sea/seaLand.js), as the giant's place. The land there is level
+// where.ts: the treasure island of this world's pirate sea (sea/seaLand.ts), as the giant's place. The land there is level
 // sand and nothing else: the hill in its middle is the giant (plan.ts).
 import { landBeforeMissions } from '../../world/heightAt.ts';
 import { pirateSea } from '../../sea/pirateSea.ts';

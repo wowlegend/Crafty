@@ -1,4 +1,4 @@
-// The Ember Rift's words, in every locale, merged into the table when the missions' chunk installs (missions/missions.js).
+// The Ember Rift's words, in every locale, merged into the table when the missions' chunk installs (missions/missions.ts).
 import type { LinesOf } from '../../i18n/strings.ts';
 
 export const WORDS = {

@@ -1,4 +1,4 @@
-// strings.js: fishing's words, merged into the table when its chunk installs.
+// strings.ts: fishing's words, merged into the table when its chunk installs.
 import type { LinesOf } from '../i18n/strings.ts';
 
 export const FISHING_STRINGS = {

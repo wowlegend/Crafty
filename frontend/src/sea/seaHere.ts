@@ -1,4 +1,4 @@
-// seaHere.ts — the pirate sea of the world the player is in, for the main thread (sea/pirateSea.js holds the record).
+// seaHere.ts — the pirate sea of the world the player is in, for the main thread (sea/pirateSea.ts holds the record).
 import { climateNoise } from '../world/climate.ts';
 import { landBeforeMissions } from '../world/heightAt.ts';
 import { pirateSea } from './pirateSea.ts';

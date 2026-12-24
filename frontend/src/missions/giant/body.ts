@@ -45,7 +45,7 @@ export interface GiantBody {
   crown(open: number): void;
   /** The jaws' small doors: 0 shut, 1 apart. They chew while it fights, and gape when it roars. */
   mouth(open: number): void;
-  /** What wet shell and crystal mirror. Give it the sky's frame (render/mood.js skyFrameRef.current) each frame: it repaints only
+  /** What wet shell and crystal mirror. Give it the sky's frame (render/mood.ts skyFrameRef.current) each frame: it repaints only
    *  when the sky has changed. Without it they are lit, but dry. */
   sky(frame: SkyFrame): void;
   /** Gold in its cracks, a quarter of the net for each crystal broken (gold.ts). */

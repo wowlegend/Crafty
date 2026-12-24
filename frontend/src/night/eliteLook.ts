@@ -6,7 +6,7 @@ import { mobFeatures } from '../game/mobFeatures.ts';
 import type { Triple } from '../types/place.ts';
 
 const LORD_SCALE = 1.35;
-const FEET_M = 0.5; // a mob's origin over the ground (systems/spawnMob.js): scaled about it, a lord's feet would sink
+const FEET_M = 0.5; // a mob's origin over the ground (systems/spawnMob.ts): scaled about it, a lord's feet would sink
 interface Stature { scale: number; position: Readonly<Triple> }
 const STATURE: Stature = { scale: 1, position: [0, 0, 0] };
 const LORD_STATURE: Stature = { scale: LORD_SCALE, position: [0, FEET_M * (LORD_SCALE - 1), 0] };
@@ -21,7 +21,7 @@ export const NAMETAG_Y = 2.4;
 // How far over the head what a rank wears stands at most: a crest, or the captain's banner.
 const CREST_M = 0.4, BANNER_M = 0.6;
 
-/** Where `entity`'s nametag (render/Nametags.jsx) sits over its origin: its bar just clears the body that is drawn and what
+/** Where `entity`'s nametag (render/Nametags.tsx) sits over its origin: its bar just clears the body that is drawn and what
  *  its rank wears, or until a sculpted one is in, the size of its kind. */
 export function nametagY(entity: Pick<Mob, 'type' | 'elite' | 'bodySize' | 'headSize' | 'bodyTop'>): number {
   const { scale, position } = rankStature(entity.elite);

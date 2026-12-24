@@ -1,4 +1,4 @@
-// names.js — whether a name for the pup is one to say out loud, in English and in Chinese. Pure, and all of it runs in the
+// names.ts — whether a name for the pup is one to say out loud, in English and in Chinese. Pure, and all of it runs in the
 // browser: a name never leaves the game to be judged.
 //
 // Two lists, because a blunt search for bad words in a name refuses Cassie, Dickens, Shital and Assam. CORE words are refused

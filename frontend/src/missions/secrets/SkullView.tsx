@@ -6,7 +6,7 @@ import { useGameStore } from '../../store/useGameStore';
 import { worldNow } from '../../game/worldClock.ts';
 import { Burst } from '../Burst.tsx';
 import type { Look } from '../pieces.tsx';
-import { light, patch, roll } from './glows.ts';
+import { light, patch, roll } from '../glows.ts';
 import { OPEN } from './kind.ts';
 import { NOSE, SNEEZE } from './skull.ts';
 import type { Statue } from './statues.ts';

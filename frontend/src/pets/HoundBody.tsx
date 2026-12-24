@@ -1,5 +1,5 @@
 // A storm hound in the world: the pup at each of its three ages, and its mother. Each has a body of its own
-// (scripts/art/sculpt/cast/_storm.py), drawn and moved as every sculpted body is (render/CharacterBody.jsx).
+// (scripts/art/sculpt/cast/_storm.py), drawn and moved as every sculpted body is (render/CharacterBody.tsx).
 import React, { useEffect, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';

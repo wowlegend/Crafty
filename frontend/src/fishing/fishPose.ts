@@ -1,5 +1,5 @@
 // fishPose.ts: what fishing looks like now, plain numbers read by the frame loops: the rod, the line, the float, the fish.
-// In the boot chunk, so the hands (render/playerRender.jsx) can put the wand away; the rest of fishing is its own chunk.
+// In the boot chunk, so the hands (render/playerRender.tsx) can put the wand away; the rest of fishing is its own chunk.
 import type { Point } from '../types/place.ts';
 import type { Cast } from './line.ts';
 

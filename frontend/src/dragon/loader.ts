@@ -67,7 +67,7 @@ class DragonBoundary extends Component<Told & { children?: (attempt: number) => 
 
 /**
  * The dragon component over `loader`. Once the chunk is in, it renders the module's Dragon directly: React.lazy
- * suspends on its first render even when its promise has resolved (lazyPanels.js), which would cost a blank beat on
+ * suspends on its first render even when its promise has resolved (lazyPanels.ts), which would cost a blank beat on
  * every fight after the first. Before that, the lazy sits in its OWN <Suspense>: GameScene's boundary also wraps
  * <Physics>, the world, the Player and the post passes, and a lazy that suspends in an already-revealed boundary on a
  * non-transition update hides every sibling and runs their layout-effect cleanups, where R3F's useFrame unsubscribes.

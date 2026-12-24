@@ -1,6 +1,6 @@
-// run.js — the Lost Pup in the running game: the storm and its gusts, the trail as it is walked, the pack round the pup, the
+// run.ts — the Lost Pup in the running game: the storm and its gusts, the trail as it is walked, the pack round the pup, the
 // pup coming to a held-out hand, and its mother, who carries the player home. The story's record is the store's
-// `missions.pup` (missions/pup/rules.js moves it). The mother's body and the storm are each browser's own picture of it.
+// `missions.pup` (missions/pup/rules.ts moves it). The mother's body and the storm are each browser's own picture of it.
 import { CALLS, FRESH, LAST, LEGS, objective, sanitize, step } from './rules.ts';
 import { missionKit } from '../kit.ts';
 import type { CompassMark, MissionDeps, MissionKit } from '../types.ts';
@@ -336,7 +336,7 @@ export function makePup(deps: MissionDeps<PupGame>) {
       play();
       const p = playerFeet(), r = record(), t = now();
       storm += (stormAt(p) - storm) * Math.min(1, dt * 1.2);
-      // The sky darkens and the lightning comes with it (render/LightningDriver.jsx reads the same boost).
+      // The sky darkens and the lightning comes with it (render/LightningDriver.ts reads the same boost).
       const dark = storm > 0.35;
       if (dark !== moody) { moody = dark; getState().setWeatherMoodBoost?.(dark ? 0.8 : 0, 'mission'); }
       stepGust(p, dt);

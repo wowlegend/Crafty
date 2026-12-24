@@ -12,7 +12,7 @@ const LOOK_MS = 150;
 
 const run = () => missionRuns().rift as RiftRun | undefined;
 
-/** The wave and its powers, in the compass's column (ui/hud/Way.jsx), where the next step stands outside a run. */
+/** The wave and its powers, in the compass's column (ui/hud/Way.tsx), where the next step stands outside a run. */
 export function RiftLine() {
   const t = useT();
   const [view, setView] = useState<View>(() => run()?.view() ?? null);

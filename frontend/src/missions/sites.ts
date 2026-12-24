@@ -1,6 +1,6 @@
-// sites.js — where each mission's place stands in a world, and how the land lies round it. Pure, and a function of the
+// sites.ts — where each mission's place stands in a world, and how the land lies round it. Pure, and a function of the
 // world's own noise, so the terrain worker, the far field and the main thread all find the same place for any seed, and
-// a new world needs no hand-placed list. world/heightAt.js shapes the land with missionGrade; missions/stamp.ts builds the
+// a new world needs no hand-placed list. world/heightAt.ts shapes the land with missionGrade; missions/stamp.ts builds the
 // place into the voxels; everything the player meets there reads missionSite.
 //
 // A site has its own frame: local (x, z) with +z facing the Hearth, turned by quarter turns so its stone stays on the
@@ -25,14 +25,14 @@ type Neighbour = Flat & { apart?: number };
 /** Every mission built into the land (types.ts SitePlan says what each field is). Append a new one: a world places them in
  *  this order, each clear of the ones before, so an earlier one never moves. */
 export const MISSION_SITES: readonly SitePlan[] = [BELL_SITE, MIRROR_SITE, TOWER_SITE];
-/** The pirate sea (sea/seaSite.js) was placed after this many of them and keeps clear of those alone; every later one keeps
+/** The pirate sea (sea/seaSite.ts) was placed after this many of them and keeps clear of those alone; every later one keeps
  *  clear of it. So a mission added here moves neither, in any world already begun. */
 export const BEFORE_THE_SEA = 3;
 let seaOf: ((noise2D: Noise, landAt: LandAt) => Neighbour) | null = null;
-/** world/heightAt.js says where the sea lies: { x, z, apart }, `apart` how far from its middle a later site stands. */
+/** world/heightAt.ts says where the sea lies: { x, z, apart }, `apart` how far from its middle a later site stands. */
 export const keepOffSea = (find: NonNullable<typeof seaOf>) => { seaOf = find; };
 
-/** The name a save records once the chests a mission's land buried have given their things back (missions.js clearGround); a
+/** The name a save records once the chests a mission's land buried have given their things back (missions.ts clearGround); a
  *  new world has them all from the start. */
 export const missionChests = (id: string) => `chests.missions.${id}`;
 export const MISSION_CHESTS = Object.freeze(MISSION_SITES.map((p) => missionChests(p.id)));
@@ -80,7 +80,7 @@ const reachOf = (plan: SitePlan) => Math.max(Math.abs(plan.box.x0), plan.box.x1,
 /** Two missions' middles keep at least this between them. */
 const APART_M = 190;
 
-/** Whether a shrine or an arch (world/landmarks.js, one to a chunk, at its middle) may stand on the site's own land; on a
+/** Whether a shrine or an arch (world/landmarks.ts, one to a chunk, at its middle) may stand on the site's own land; on a
  *  mountain's slopes it may. */
 function landmarkOn(plan: SitePlan, site: Frame) {
   const c = toWorld(site, (plan.box.x0 + plan.box.x1) / 2, (plan.box.z0 + plan.box.z1) / 2);
@@ -143,7 +143,7 @@ export function findSite(plan: SitePlan, noise2D: Noise, landAt: LandAt, others:
   return Object.freeze(best);
 }
 
-// Keyed by the noise function itself: each side of the game builds one per seed (world/worldNoise.js), so a re-seed
+// Keyed by the noise function itself: each side of the game builds one per seed (world/worldNoise.ts), so a re-seed
 // finds its own sites and an old world's go with its noise.
 const byNoise = new WeakMap<Noise, Record<string, FoundSite>>();
 

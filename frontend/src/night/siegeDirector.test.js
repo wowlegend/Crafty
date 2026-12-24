@@ -8,8 +8,6 @@ import { isBloodNight, FIRST_BLOOD_NIGHT } from '../game/bloodMoon.js';
 import { MOB_TYPES } from '../game/mobTypes.js';
 import { SEA_LEVEL } from '../world/oceanProfile.js';
 
-// THE NIGHT'S RULES, pure: what each night brings, that its waves follow the fight, the captain last, the blood moon's
-// ranks, that a night fits before its dawn, where it comes from, and a marcher's way round a wall.
 const LAND = () => 3;
 const SEEDS = [1, 7, 42, 12345];
 const plan = (night, seed = 1) => planNight({ night, seed, blood: isBloodNight(seed, night), landScore: LAND });

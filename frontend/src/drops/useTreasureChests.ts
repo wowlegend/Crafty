@@ -41,7 +41,7 @@ export const useTreasureChests = () => {
             const playerPos = useGameStore.getState().playerPosition;
             if (!playerPos) return;
 
-            // Max CHEST_CAP chests at a time IN REACH: one the player walked away from does not hold a slot (game/chestBoard.js)
+            // Max CHEST_CAP chests at a time IN REACH: one the player walked away from does not hold a slot (game/chestBoard.ts)
             if (countNearChests(chestsRef.current, openedRef.current, playerPos) >= CHEST_CAP) return;
 
             // Random position 20-60 blocks from player.
@@ -171,13 +171,13 @@ export const useTreasureChests = () => {
             }
         }
 
-        // Every chest item pays the same pickup XP. An XP token's own XP is paid once, when it is Used (ui/menu/GearPage.jsx).
+        // Every chest item pays the same pickup XP. An XP token's own XP is paid once, when it is Used (ui/menu/GearPage.tsx).
         // The store does not make a Golden Crown's two uses exclusive: it can be worn, and once it is off cashed in, which
         // uses it up, so the cash-in is the one payment.
         const PICKUP_XP = 10;
         const paid = chest && chest.shrineKey;
         if (paid) {
-            // A shrine's loot is banked into the bag, as a drop the player is not there for is (systems/LootSystem.jsx),
+            // A shrine's loot is banked into the bag, as a drop the player is not there for is (systems/LootSystem.tsx),
             // before the record that the shrine has paid: a drop lives in the ECS alone until it is picked up, and a save
             // holding the record would hold no chest to pay it again (DECISIONS 2026-10-31 item 293).
             const s = useGameStore.getState();
@@ -222,7 +222,7 @@ export const useTreasureChests = () => {
     }, []);
 
     // Retire the unopened periodic chests the player has left far behind, so the board is a pool bound by where they are
-    // (game/chestBoard.js). Identity-preserving: a sweep that retires nothing re-renders nothing.
+    // (game/chestBoard.ts). Identity-preserving: a sweep that retires nothing re-renders nothing.
     useEffect(() => {
         const interval = setInterval(() => {
             const playerPos = useGameStore.getState().playerPosition;

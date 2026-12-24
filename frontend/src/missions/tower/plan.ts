@@ -1,4 +1,4 @@
-// plan.ts — the Upside-Down Tower's rooms and where its parts stand. Pure data, as missions/mirror/plan.js is.
+// plan.ts — the Upside-Down Tower's rooms and where its parts stand. Pure data, as missions/mirror/plan.ts is.
 //
 // THE TOWER STANDS IN THE WORLD TWICE. Once as it is found, on its head over the crater (the copy `up`), and once the
 // right way up in the rock under it (the copy `down`), the same stone turned half round a line through the crater's floor.

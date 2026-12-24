@@ -1,6 +1,6 @@
-// petBrain.js — the storm pup in the running world: it follows its player, fights beside them, grows, and at its last
-// stage carries them (ride.js). One body for this browser's own player, a plain record moved every frame and never in the
-// store or the squad, so nothing that ends a squad creature can end it. missions/missions.js installs it.
+// petBrain.ts — the storm pup in the running world: it follows its player, fights beside them, grows, and at its last
+// stage carries them (ride.ts). One body for this browser's own player, a plain record moved every frame and never in the
+// store or the squad, so nothing that ends a squad creature can end it. missions/missions.ts installs it.
 import { GameMethods } from '../GameMethods.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import type { GameState } from '../store/gameState.ts';

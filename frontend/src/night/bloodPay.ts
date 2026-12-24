@@ -1,11 +1,7 @@
-// bloodPay.ts — what the blood moon pays, and only for what the player beats: coins that spill out of its monsters, a whole
-// weapon crate out of each of its lords, and the count of both (night/tally.ts) that the morning reads back. Hiding
-// until dawn pays nothing.
-//
-// The kill event fires on every friend's browser that shows the monster, so each browser pays its own player and no one
-// is handed another's share: a kill that is theirs by the XP's rule (their own, or a friend's beside them: net/mobSync.ts
-// `whose`), or any monster they struck themselves (`fought`, systems/CombatSystem.jsx). The second is what keeps a lord's
-// crate when a pet or a far friend lands the last blow.
+// bloodPay.ts: what the blood moon pays, and only for what the player beats: coins out of its monsters, a weapon crate out of each lord,
+// and the count of both (tally.ts) that the morning reads back.
+// The kill event fires on every friend's browser, so each pays its own player: for a kill that is theirs by the XP's rule (net/mobSync.ts
+// `whose`), or any monster they struck themselves (`fought`), which keeps a lord's crate when a pet or a far friend lands the last blow.
 import type { VoiceName } from '../audio/voiceNames.ts';
 import type { EntityId, Mob } from '../ecs/entity.ts';
 import type { AddNotification, GameState } from '../store/gameState.ts';

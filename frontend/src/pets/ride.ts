@@ -1,5 +1,5 @@
 import { wrapAngle } from '../utils/maths.ts';
-// ride.js — riding: what replaces the walk while the player sits on something with legs. One rider, this browser's own
+// ride.ts — riding: what replaces the walk while the player sits on something with legs. One rider, this browser's own
 // player, so it is a module record and not the store's: the Player loop reads it every frame (player/stride.ts).
 //
 // A mount has weight. Its head comes round to where the player looks over time, less nimbly the faster it goes, and it
@@ -29,13 +29,13 @@ export interface Ride {
 const ride: Ride = { on: null, heading: 0, speed: 0, eye: 0, vel: { x: 0, z: 0 }, loco: null };
 
 const heard = new Set<() => void>();
-/** Hear of every mounting and dismounting, for what draws one (PetScene.jsx). Answers the way to stop. */
+/** Hear of every mounting and dismounting, for what draws one (PetScene.tsx). Answers the way to stop. */
 export const onRide = (cb: () => void) => { heard.add(cb); return () => heard.delete(cb); };
 /** The mount under the player, 'mother' or 'pup', or null on foot. */
 export const riding = (): MountKind | null => ride.on;
 /** The live record: heading (radians, 0 looks down -z, as the camera's yaw does), speed (m/s) and the eye's lift (m). */
 export const rideNow = (): Readonly<Ride> => ride;
-/** The movement multipliers a mount gives the Player loop, in the shape game/beasts.js formLocomotion has, or null. */
+/** The movement multipliers a mount gives the Player loop, in the shape game/beasts.ts formLocomotion has, or null. */
 export const rideLoco = () => (ride.on ? ride.loco : null);
 
 export function mount(kind: MountKind, yaw: number) {

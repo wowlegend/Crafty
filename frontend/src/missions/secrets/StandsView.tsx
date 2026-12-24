@@ -17,7 +17,7 @@ import { me } from '../../net/players.ts';
 import { Burst } from '../Burst.tsx';
 import type { Look } from '../pieces.tsx';
 import { mendedSteps, once } from '../mend/Seal.tsx';
-import { GOLD, light, patch, streak } from './glows.ts';
+import { GOLD, light, patch, streak } from '../glows.ts';
 import { COME, SEVEN, STAND, standAt, type Small, type Stands } from './stands.ts';
 import { smooth } from '../../utils/maths.ts';
 

@@ -1,5 +1,5 @@
-// plan.js — the giant's body as numbers: the crab that sleeps as the hill in the middle of the treasure island. Pure; its
-// collider (shell.js), its moves (pose.js), its rules and its model (scripts/art/giant/) are all read from here, so what a
+// plan.ts — the giant's body as numbers: the crab that sleeps as the hill in the middle of the treasure island. Pure; its
+// collider (shell.ts), its moves (pose.ts), its rules and its model (scripts/art/giant/) are all read from here, so what a
 // player stands on is what they see.
 //
 // Its own frame: metres, y up, +z out of its face, the origin at the middle of the shell on the level of its rim. Asleep

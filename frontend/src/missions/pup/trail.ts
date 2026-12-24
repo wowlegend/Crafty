@@ -1,5 +1,5 @@
-// trail.js — where the Lost Pup's story runs in a world: its mother's den, and the way the pup wandered from it, laid over
-// the land as it lies (nothing here shapes the ground). Pure, and a function of the world's own noise, as sites.js is.
+// trail.ts — where the Lost Pup's story runs in a world: its mother's den, and the way the pup wandered from it, laid over
+// the land as it lies (nothing here shapes the ground). Pure, and a function of the world's own noise, as sites.ts is.
 //
 // `ground(x, z)` answers { y, wet, cold } for a column. The trail is WAYS points STEP_M apart, the den first and the pup's
 // hiding place last, and every step between two of them is a walk.

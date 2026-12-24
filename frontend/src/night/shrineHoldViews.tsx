@@ -1,9 +1,5 @@
-// shrineHoldViews.tsx — what the player sees of a hold at a shrine (W3-B R2): the ring on the ground and the bar on the
-// HUD. They ride the night chunk; the boot chunk mounts them through two slots that read the store's holdViews and
-// render them only while a hold is live (world/Terrain.jsx HoldRingSlot, HUD.jsx HoldBarSlot).
-//
-// Both read the store's shrineHold, which changes only when the hold starts, when the player crosses the ring and when
-// it ends; the bar's fill is written in a rAF from the leader's world clock, a transform only, so nothing re-renders per frame.
+// shrineHoldViews.tsx: what the player sees of a hold at a shrine: the ring on the ground and the bar on the HUD (world/Terrain.tsx
+// HoldRingSlot, ui/HUD.tsx HoldBarSlot). The bar's fill is written in a rAF, so nothing re-renders per frame.
 import React, { useEffect, useRef } from 'react';
 import { useGameStore } from '../store/useGameStore';
 import { leaderNow } from '../game/worldClock.js';

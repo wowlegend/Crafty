@@ -6,7 +6,7 @@ import { useFrame } from '@react-three/fiber';
 import { useGameStore } from '../../store/useGameStore';
 import { worldDelta, worldNow } from '../../game/worldClock.ts';
 import { PooledLight } from '../../render/lightPool.jsx';
-import { light, patch, roll } from './glows.ts';
+import { light, patch, roll } from '../glows.ts';
 import { OPEN } from './kind.ts';
 import { FACE } from './spirit.ts';
 import type { Statue } from './statues.ts';
