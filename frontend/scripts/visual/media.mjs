@@ -94,7 +94,7 @@ const step = (page, o) => page.evaluate(async ({ pose, cycle, at, t, ms, take })
     const [from, look] = [pose.position, pose.lookAt].map(([x, y, z]) => ({ x, y, z }));
     f.L.pose(pose);
     f.tools.store.setState({ missionShot: { at: 0, cuts: [{ from, look, ms: 1e12 }] } });
-  } else if (f.tools.S().missionShot) { f.L.clear(); f.tools.store.setState({ missionShot: null }); }
+  } else if (f.tools.S().missionShot?.cuts[0].ms === 1e12) { f.L.clear(); f.tools.store.setState({ missionShot: null }); }
   f.each?.({ t, ms: at, ...f.tools });
   await window.__hear?.step(ms / 1000);
   return take ? window.__grabStep(() => f.clock.step(ms)) : f.clock.step(ms).then(() => null);
