@@ -53,6 +53,9 @@ export function word(run, jobs = []) {
   return run?.status === 'completed' ? 'slow' : null;
 }
 
+/** PURE. Whether a check that needs a Mac for long is due on main: its last run there is over and began `hours` ago or more. */
+export const isDue = (run, hours, now = Date.now()) => !run || (run.status === 'completed' && now - Date.parse(run.created_at) >= hours * 3600_000);
+
 /** PURE. The car main can move to: the furthest one that is green. -1 when none is. */
 export const reach = (words) => words.lastIndexOf('green');
 
@@ -278,6 +281,8 @@ function arrive(i, labelled) {
   // A push made with the workflow token starts no workflow, so what runs after a landing is started by hand, before anything
   // that can fail.
   for (const w of ['full.yml', 'robot.yml', 'pictures.yml']) try { dispatch(w, 'main'); } catch (e) { log(`${w} did not start: ${e.message.split('\n')[0]}`); }
+  // The iPhone's Safari and the other browsers, now and then. A clock (`schedule`) does not do it: GitHub started not one of them in nine hours.
+  for (const [w, hours] of [['phone.yml', 3], ['browsers.yml', 24]]) try { if (isDue(api(`repos/${REPO}/actions/workflows/${w}/runs?branch=main&per_page=1`).workflow_runs[0], hours)) dispatch(w, 'main'); } catch (e) { log(`${w} did not start: ${e.message.split('\n')[0]}`); }
   // Whether it made the game slower (perf/speed.mjs), when it changed what a frame draws or does.
   try { if (!was || tryGit('diff', '--quiet', was, sha, '--', ...DRAWN) === null) dispatch('speed.yml', 'main'); } catch (e) { log(`speed.yml did not start: ${e.message.split('\n')[0]}`); }
   for (const car of line.splice(0, i + 1)) {
