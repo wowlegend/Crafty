@@ -1,0 +1,9 @@
+ok   title (16 s played in 19 s) {} {"steps":479,"films":1}
+ok   first fight (27 s played in 8 s) {"weapon":"Gravecleaver","dug":0} {"steps":830,"swings":23,"casts":5,"dodges":4,"roars":1,"jumps":1,"metres":109}
+  ... anything goes, 45 s: 6922 steps, {"at":[94.4,52.7,-106.3],"health":"240/240","alive":true,"level":3,"coins":61,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":["skeleton 13.2 m"],"panel":[]}
+ok   anything goes (254 s played in 63 s) {"where":"rift","acts":371,"buttons":21,"panels":"Inventory","falls":1} {"steps":7707,"swings":2,"casts":2,"dodges":1,"falls":1,"metres":1651}
+       76s presses anything at rift
+       295s fell: {"at":[80,53.5,-154.7],"health":"0/240","alive":false,"level":3,"coins":67,"day":false,"night":1,"story":{"index":0},"missionHere":null,"foes":["zombie 0.5 m","zombie 2.4 m","zombie 2.8 m"],"panel":[]}
+ok   save and reload (20 s played in 8 s) {"moved":0} {}
+
+robot (touch, dice 972): 4 of 4 legs, 5 min of play in 1.6 min
