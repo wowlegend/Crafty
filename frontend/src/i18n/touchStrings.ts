@@ -15,6 +15,7 @@ export const TOUCH_STRINGS = {
     'notice.element.void': 'Void is yours: tap the power button, then Void. Hold to pick a monster up and throw it',
     // The names on the elements round the power button (ui/touch/PowerPad.tsx), before the powers page has brought its own.
     'element.fire': 'Fire', 'element.frost': 'Frost', 'element.storm': 'Storm', 'element.void': 'Void',
+    'bind.tag': '{name}',
     'notice.bind': 'You can bind monsters: weaken one, then tap the new button and it fights for you',
     'notice.rune': 'A rune to choose: tap the glowing rune',
     'notice.heart.dragon': 'You are the dragon! Hold jump to rise, hold attack to breathe fire',
@@ -45,6 +46,7 @@ export const TOUCH_STRINGS = {
     'notice.element.storm': '雷电归你了：按力量键，再点“雷”；按住化身闪电',
     'notice.element.void': '虚空归你了：按力量键，再点“空”；按住抓起怪物扔出去',
     'element.fire': '火', 'element.frost': '霜', 'element.storm': '雷', 'element.void': '空',
+    'bind.tag': '{name}',
     'notice.bind': '你能收服怪物了：先削弱它，再点新按钮，它就会为你而战',
     'notice.powersNew': '魔法焕然一新！有 {n} 枚符文等你选择：点发光的符文',
     'notice.rune': '有符文可选：点发光的符文',

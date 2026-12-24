@@ -375,19 +375,3 @@ def edged(m, scalp, flow, colours, count=230, length=0.034, seed=15):
         near = np.min([scalp(p + V(0, d, 0)) for d in (-0.011, 0.011)] + [scalp(p + V(d, 0, 0)) for d in (-0.010, 0.010)], 0)
         return ((scalp(p) > 0) & (near == 0) & (p[:, 2] > z0 - 0.03)).astype(float)
     return Hair('down', m, edge, count, length, flow, colours, width=0.0085, steps=3, lift=0.22, stiff=0.7, weight=0.05, off=0.0016, layers=2, wave=0.0006, seed=seed)
-
-
-def brows(m, colour, thick=1.0, lift=0.0, arch=0.004):
-    from hair import Hair
-    k = marks(m)
-    e = k['eye']
-
-    def where(p):
-        x = np.abs(p[:, 0]) - e[0]
-        y = e[1] + 0.0205 + lift + arch * (1 - (x / 0.02) ** 2) - 0.10 * np.maximum(0, x - 0.006)
-        return ((np.abs(p[:, 1] - y) < 0.0030 * thick * np.clip(1.15 - 14 * np.maximum(0, x), 0.45, 1)) & (x > -0.021) & (x < 0.022) & (p[:, 2] > e[2] - 0.02)).astype(float)
-
-    def flow(p, t, root):
-        sg = np.sign(root[:, 0])
-        return np.stack([sg, 0.25 - 12 * (np.abs(root[:, 0]) - e[0]), 0 * sg - 0.2], 1)
-    return Hair('brows', m, where, int(120 * thick), 0.0085, flow, (colour, colour, colour), width=0.0019, steps=2, lift=0.05, stiff=0.5, weight=0, off=0.0008, layers=1, seed=4)

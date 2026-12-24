@@ -12,6 +12,7 @@ import { titleViewOn } from './titleView.ts';
 import { skipWhileHidden } from './matrixWalk.ts';
 import { t } from '../i18n/i18n.ts';
 import { entityName } from '../game/creatureName.ts';
+import { keyName } from '../input/pad.ts';
 
 const INK = '#0B141C', HEALTH = new THREE.Color('#E0503F'), JADE = new THREE.Color('#3DFFB0'), BACK = new THREE.Color(INK);
 
@@ -54,6 +55,17 @@ const _eye = new THREE.Vector3();
 // Membership-reactive subscription (systems/_npcShared.ts useEntities, SimplifiedNPCSystem's too): re-render only when
 // the entity SET changes, never at render rate, so a freshly spawned mob gets a tag mounted and a removed one loses it.
 
+let tagKey = '';
+const tags = new Map<string, string>();
+/** Made once a name and a key: a tag asks for it every frame. */
+function bindTag(name: string): string {
+  const key = keyName('X');
+  if (key !== tagKey) { tagKey = key; tags.clear(); }
+  let said = tags.get(name);
+  if (said === undefined) tags.set(name, said = t('bind.tag', { key, name }));
+  return said;
+}
+
 type Bearer = Mob | Ally;
 function Tag({ entity, bars }: { entity: Bearer; bars: Bars }) {
   const groupRef = useRef<THREE.Group>(null);
@@ -83,7 +95,9 @@ function Tag({ entity, bars }: { entity: Bearer; bars: Bars }) {
     // The same size on the screen from arm's length out to a few steps, and smaller with the distance after that.
     const away = _eye.setFromMatrixPosition(camera.matrixWorld).distanceTo(g.position) * Math.tan(((camera as THREE.PerspectiveCamera).fov ?? 70) * Math.PI / 360);
     g.scale.setScalar(Math.max(0.12, Math.min(1, away / FULL_M)));
-    if (textRef.current) { textRef.current.visible = text !== ''; textRef.current.text = text; textRef.current.color = color; }
+    // One that can be bound now says so over its own head, by its name and the key.
+    const ready = showBar && color === '#3DFFB0', says = ready ? bindTag(said.current[2]) : text;
+    if (textRef.current) { textRef.current.visible = says !== ''; textRef.current.text = says; textRef.current.color = color; }
     // name-only tags (passive mobs / NPCs / bound allies return showBar:false) have no bar and no board behind one.
     if (!showBar) return;
     bars.lay(g, 0, 0, 1.03, 0.1, BACK);

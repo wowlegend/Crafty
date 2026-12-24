@@ -2,11 +2,13 @@ import { useRef, useEffect } from 'react';
 import * as THREE from 'three';
 import { useGameSounds } from '../audio/SoundManager';
 import { useGameStore } from '../store/useGameStore';
-import { ecs, mobsQuery } from '../ecs/world.ts';
+import { alliesQuery, ecs, mobsQuery } from '../ecs/world.ts';
 import type { EntityId, Mob } from '../ecs/entity.ts';
 import type { Point, Triple } from '../types/place.ts';
 import { GameMethods, type DamageKind, type DamageSource } from '../GameMethods.ts';
-import { convertMobToAlly } from '../game/allegiance.ts';
+import { bound, convertMobToAlly } from '../game/allegiance.ts';
+import { isCreature } from '../game/creatures.ts';
+import { REACH_MS, reached, spared } from '../game/spare.ts';
 import { canPlayerDamage, damageableInCone, nearestDamageable } from '../combat/targeting.ts';
 import { isPlayerSource, isDirectPlayerHit, isPlayersBlow, attributionSource } from '../combat/damageSource.ts';
 import { sparkFor, hitKnockback } from '../game/mobHitFx.ts';
@@ -35,6 +37,13 @@ import { HITSTOP } from '../game/trauma.ts';
 import { showNumber, showWord } from '../fight/numbers.ts';
 
 const _from = { x: 0, y: 0, z: 0 };
+
+/** Whether the player would have this one: they can bind, somebody more can follow them, and it is of a kind they never had, or they have just reached
+ *  for one (game/spare.ts). */
+function wantsIt(entity: Mob): boolean {
+  const { binds, fieldGuide } = useGameStore.getState();
+  return isCreature(entity.type) && bound(alliesQuery.entities).length < binds && (!fieldGuide.bound.includes(entity.type) || worldNow() - reached.at < REACH_MS);
+}
 
 /** Every blow on a monster lands here, and every death is paid here: it installs damageMob, killMob, captureMob and the two
  *  hit tests on GameMethods. */
@@ -92,6 +101,10 @@ export const CombatSystem = () => {
         type = 'iceball';
         throwShards(entity.position, entity.maxHealth || 60);
       } else if (isPlayerSource(source)) damage = riposteDamage(damage, entity, worldNow());
+
+      // A creature the player could bind and never has is beaten before it is dead, once: it lies there to be taken (game/spare.ts).
+      if (!entity.remote) damage = spared(entity, damage, source, worldNow(), () => wantsIt(entity));
+      if (damage <= 0) return entity;
 
       // Phase 9 / S1-D-M1: Visceral Hitstop (micro-freeze for game feel).
       // Was a MAIN-THREAD BUSY-WAIT (a spin loop on the wall clock) that froze
