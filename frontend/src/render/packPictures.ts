@@ -47,7 +47,7 @@ const blocksOf = (n: number) => Math.ceil(n / 4);
 
 /** The pictures packed, each with every smaller step of it, read back so that three can hand them over again after a lost card. */
 async function pack({ device, halve, pack: squeeze }: Kit, pictures: Picture[]): Promise<Packed[]> {
-  const spent: { destroy(): void }[] = [], keep = <T extends { destroy(): void }>(x: T) => { spent.push(x); return x; };
+  const began = performance.now(), spent: { destroy(): void }[] = [], keep = <T extends { destroy(): void }>(x: T) => { spent.push(x); return x; };
   const told = (...v: number[]) => {
     const b = keep(device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }));
     device.queue.writeBuffer(b, 0, new Uint32Array([...v, 0, 0, 0].slice(0, 4)));
@@ -89,7 +89,9 @@ async function pack({ device, halve, pack: squeeze }: Kit, pictures: Picture[]):
       device.queue.submit([go.finish()]);
       plain.destroy(); // once the card is done with it: never all of them at once
     }
+    const handed = performance.now();
     await back.mapAsync(GPUMapMode.READ);
+    ((globalThis as any).__packs ??= []).push([pictures.length, pictures[0]!.width, pictures[0]!.height, began | 0, handed | 0, performance.now() | 0]);
     const all = back.getMappedRange();
     return plans.map((steps) => ({ mips: steps.map(({ width, height, first }) => ({ width, height, data: new Uint8Array(all.slice(first * BLOCK, (first + blocksOf(width) * blocksOf(height)) * BLOCK)) })) }));
   } finally {
