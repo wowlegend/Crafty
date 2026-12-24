@@ -1,0 +1,25 @@
+ok   title (4 s played in 6 s) {} {"steps":135,"films":1}
+       15s the opening film was not ready in time
+ok   first fight (40 s played in 24 s) {"weapon":"Hunting Spear","dug":0} {"steps":1216,"swings":50,"casts":8,"dodges":7,"heavies":1,"roars":2,"jumps":6,"metres":80}
+  turned upright on open ground: nothing wrong, 1.88 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+STOP first errand (68 s played in 18 s) {} {"steps":257,"metres":1}
+::warning title=The robot stopped at "first errand" the first time (phone)::the phone was put away for 1 minutes on open ground: the hero is 3.1 m from where they were left | {"at":[40.4,51.7,21.1],"health":"230/230","alive":true,"level":4,"coins":67,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+  turned upright on open ground: nothing wrong, 1.88 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.88 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (86 s played in 35 s) {"level":4,"coins":83,"at":"12","left":16} {"steps":794,"swings":3,"casts":2,"dodges":1,"jumps":1,"metres":123}
+       75s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.88 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (10 s played in 6 s) {"stone":15,"bought":"goods:chest","weapon":"Hunting Spear"} {"steps":306,"metres":32}
+  turned upright in a fight: nothing wrong, 1.88 dots a pixel
+  ... powers, 45 s: 6406 steps, {"at":[2,52.9,4.1],"health":"201/235","alive":true,"level":4,"coins":83,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 1.4 m","zombie 1.9 m","zombie 3 m","zombie 16.8 m"],"panel":[]}
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+ok   powers (1367 s played in 52 s) {"casts":3,"lit":1,"blows":1,"grown":1,"greats":0,"burst":2,"felled":1} {"steps":5051,"casts":3,"metres":32}
+       1482s put away for 20 minutes in a fight, and all stood as it was left
+  the line cut 356 files, and 1 never came: /next-programs.bin
+STOP the game never asked again for /next-programs.bin
+
+robot (phone, dice 1315): 5 of 5 legs, 25 min of play in 2.0 min, "first errand" at the second try
