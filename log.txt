@@ -1,0 +1,6 @@
+ok   title (11 s played in 13 s) {} {"steps":336,"films":1}
+ok   first fight (29 s played in 11 s) {"weapon":"Reaver","dug":0} {"steps":867,"swings":16,"casts":10,"dodges":5,"roars":2,"jumps":1,"metres":169}
+ok   death (3 s played in 1 s) {"fellAt":[34,20],"roseAt":[2,2],"coinsLost":-1,"mobs":16} {"steps":93,"falls":1,"metres":3}
+       60s fell: {"at":[34.4,51.4,20.1],"health":"0/220","alive":false,"level":3,"coins":58,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+
+robot (phone, dice 1175): 3 of 3 legs, 1 min of play in 0.4 min
