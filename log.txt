@@ -1,0 +1,15 @@
+ok   title (16 s played in 11 s) {} {"steps":478,"films":1}
+ok   first fight (43 s played in 19 s) {"weapon":"Hunting Spear","dug":0} {"steps":1318,"swings":47,"casts":12,"dodges":7,"heavies":1,"roars":2,"jumps":5,"metres":97}
+  turned upright on open ground: nothing wrong, 1.88 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  ... first errand, 45 s: 2316 steps, {"at":[27.5,53.8,23.2],"health":"210/210","alive":true,"level":3,"coins":62,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+  turned upright while Old Pike talks: nothing wrong, 1.88 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (84 s played in 66 s) {"level":4,"coins":72,"at":"15","left":16} {"steps":725,"jumps":3,"metres":6}
+       144s put away for 1 minutes on open ground, and all stood as it was left
+STOP mine and forge (6 s played in 1 s) {} {"steps":187,"jumps":2,"metres":15}
+::warning title=The robot stopped at "mine and forge" the first time (phone)::no touch-use on the screen%0AError: no touch-use on the screen%0A    at reach (<anonymous>:3139:18)%0A    at tap (<anonymous>:3413:26)%0A    at Object.use (<anonymous>:3463:15)%0A    at Object.put (<anonymous>:5268:10)%0A    at async Object.play (<anonymous>:5756:11)%0A    at async Object.play (<anonymous>:10265:11)%0A    at async <anonymous>:381:23
+STOP mine and forge (13 s played in 29 s) {} {"steps":405,"swings":3,"casts":3,"dodges":2,"roars":1,"jumps":3,"metres":79}
+::error title=The robot stopped at "mine and forge" (phone)::no touch-use on the screen%0AError: no touch-use on the screen%0A    at reach (<anonymous>:3139:18)%0A    at tap (<anonymous>:3413:26)%0A    at Object.use (<anonymous>:3463:15)%0A    at Object.put (<anonymous>:5268:10)%0A    at async Object.play (<anonymous>:5756:11)%0A    at async Object.play (<anonymous>:10265:11)%0A    at async <anonymous>:381:23
+STOP works (26 s played in 33 s) {} {"steps":800,"swings":2,"roars":1,"jumps":4,"metres":61}
+::warning title=The robot stopped at "works" the first time (phone)::no touch-use on the screen%0AError: no touch-use on the screen%0A    at reach (<anonymous>:3139:18)%0A    at tap (<anonymous>:3413:26)%0A    at Object.use (<anonymous>:3463:15)%0A    at Object.put (<anonymous>:5268:10)%0A    at async Object.play (<anonymous>:10043:7)%0A    at async Object.play (<anonymous>:10265:11)%0A    at async <anonymous>:381:23
