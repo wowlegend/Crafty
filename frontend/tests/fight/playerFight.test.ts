@@ -381,6 +381,14 @@ describe('a press is a blow, and not a dig', () => {
     expect(at(3.4, -1.5, {}, { reaches: () => false, sees: () => true })).toBe(true);
     expect(at(2.4, 0.05, {}, { reaches: () => false, sees: () => true }, -0.3, 1.2)).toBe(true); // over the shoulder, at one beside the hero's feet
   });
+  it('and for a moment after the last one fell', () => {
+    const e = husk(1.6), { f, run } = fighter();
+    expect(f.fights()).toBe(true);
+    e.health = 0; run(0.6);
+    expect(f.fights()).toBe(true);
+    run(1.2);
+    expect(f.fights()).toBe(false);
+  });
   it('but digs with nobody about, behind the player, behind a wall, or at their own feet', () => {
     expect(at(9)).toBe(false);
     expect(at(-4)).toBe(false);

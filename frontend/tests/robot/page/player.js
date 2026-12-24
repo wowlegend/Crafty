@@ -207,7 +207,11 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
           hands.primary(true); tally.swings += 1; held = true;
           click = ms + k.clickMs * (0.85 + rng() * 0.3);
           if (rng() < k.heavy * 0.3 && !s.beastFormActive) holdUntil = ms + 760; else { await step(); drop(); }
-          if (S().worldBlocks.size > ground && (dug += 1) > 5) fail(`${dug} blows of one fight dug the ground, the last at a ${f.e.type} ${f.d.toFixed(1)} m off, ${f.up.toFixed(1)} m up`);
+          if (S().worldBlocks.size > ground) {
+            const at = `at a ${f.e.type} ${f.d.toFixed(1)} m off, ${f.up.toFixed(1)} m up, with ${Math.round(f.e.health)} left`;
+            log(`a blow dug the ground, ${at}`);
+            if ((dug += 1) > 5) fail(`${dug} blows of one fight dug the ground, the last ${at}`);
+          }
         } else if (f.d < 20 && ms > castAt && rng() < k.cast) { hands.cast(); tally.casts += 1; castAt = ms + 700; click = ms + 350; }
         else click = ms + 120;
       }
