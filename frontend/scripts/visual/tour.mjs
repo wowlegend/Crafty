@@ -24,6 +24,10 @@ const STOPS = [
   { name: 'snow', at: 0.12, eye: [20, 52, 300], look: [60, 46, 350] }, { name: 'snow-night', at: 0.7, eye: [20, 52, 300], look: [60, 46, 350] }, { name: 'swamp', at: 0.03, eye: [590, 56, -250], look: [604, 57, -268] }, { name: 'desert', at: 0.44, eye: [-453, 54, -452], look: [-430, 53, -470] },
   // Weather.
   { name: 'rain', at: 0.2, sky: 'rain', stand: [8, 34, 340, 2] }, { name: 'storm', at: 0.4, sky: 'storm', eye: [0, 62, 75], look: [0, 50, 0] }, { name: 'fog', at: 0.04, sky: 'fog', eye: [52, 50.02, 88], look: [70, 49, 60] },
+  // Water that falls, water that stands, and painted hills.
+  { name: 'falls-jungle', at: 0.13, eye: [-955, 42.5, 511], look: [-1018, 74, 561], wait: 12000 }, { name: 'falls-woods', at: 0.375, eye: [122.6, 42, 1205], look: [133, 82, 1306], wait: 12000 }, { name: 'falls-lake', at: 0.12, eye: [-136, 34, 840], look: [-221, 56, 826], wait: 12000 },
+  { name: 'marsh', at: 0.12, eye: [616, 30.4, -324], look: [632, 30, -308], wait: 9000 }, { name: 'marsh-night', at: 0.7, eye: [616, 30.4, -324], look: [632, 30, -308], wait: 9000 }, { name: 'painted', at: 0.455, eye: [-575, 80, -1000], look: [-520, 55.7, -1140], wait: 12000 }, { name: 'painted-dawn', at: 0.03, over: true, eye: [-545, 2, -1069], look: [-530, 3, -1106], wait: 9000 },
+  { name: 'veils', at: 0.38, eye: [0, 75, -60], look: [-28.4, 89, -156], wait: 9000 }, { name: 'isle', at: 0.2, eye: [30, 34, -1010], look: [24, 44, -1175], wait: 9000 }, { name: 'far-fall', at: 0.03, over: true, eye: [-117, 2, 741], look: [-102, 3, 778], wait: 12000 },
   // Far out.
   { name: 'blooms', at: 0.1, over: true, eye: [4, 2.2, -18], look: [-6, 5, -60] }, { name: 'bluebells', at: 0.12, over: true, eye: [176, 2, -60], look: [190, 1, -100] }, { name: 'crimson', at: 0.3, over: true, eye: [-392, 3, -40], look: [-420, 1, -90] },
   { name: 'glide', at: 0.35, eye: [0, 95, 40], look: [250, 60, -150] }, { name: 'ranges', at: 0.12, eye: [355, 190, 2080], look: [-568, 140, 712], wait: 12000 }, { name: 'lake', at: 0.46, over: true, eye: [530, 14, -880], look: [600, -25, -1078], wait: 12000 },

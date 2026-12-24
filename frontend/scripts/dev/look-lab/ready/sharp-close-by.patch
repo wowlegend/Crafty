@@ -1,0 +1,150 @@
+diff --git a/frontend/src/render/airNode.ts b/frontend/src/render/airNode.ts
+index 8d6772a32..dd9489d53 100644
+--- a/frontend/src/render/airNode.ts
++++ b/frontend/src/render/airNode.ts
+@@ -153,6 +153,8 @@ interface Drifter {
+   hug?: readonly [from: number, to: number] | null;
+   /** Drawn not where it is but as its own image lying in still water, as long as ripples draw out a lamp's. The same name gives it the same places. */
+   gleam?: boolean;
++  /** Metres from the eye between which it comes to be there: what shines must not sit on the lens. */
++  clear?: readonly [from: number, to: number];
+   params?: Parameters<typeof see>[0];
+   wants: Fall['wants'];
+   floor?: number;
+@@ -163,7 +165,7 @@ interface Drifter {
+  * A cloud of small things. `box` the space round the camera they fill, `size` [least, more] metres, `drop` their fall
+  * (up when negative), `drift` how much of the wind they ride, `sway` [metres, speed], `paint` what one looks like.
+  */
+-function drifters(name: string, count: number, { box, size, drop, drift, sway = [0, 1], stretch = 0, tumble = 0, flap = 0, paint, ground = 'rest', above = null, hug = null, gleam = false, params, wants, floor = 0.02 }: Drifter): Fall {
++function drifters(name: string, count: number, { box, size, drop, drift, sway = [0, 1], stretch = 0, tumble = 0, flap = 0, paint, ground = 'rest', above = null, hug = null, gleam = false, clear = [0.5, 1.8], params, wants, floor = 0.02 }: Drifter): Fall {
+   const amount = uniform(0);
+   const b = vec3(...box);
+   const wander = vec3(
+@@ -180,7 +182,7 @@ function drifters(name: string, count: number, { box, size, drop, drift, sway =
+   const eyeOver = cameraPosition.y.sub(SEA_LEVEL).max(0.05), image = mix(cameraPosition.xz, at.xz, eyeOver.div(eyeOver.add(at.y.sub(SEA_LEVEL).max(0.05)))).toVar();
+   const away = at.sub(cameraPosition);
+   const far = length(away);
+-  let there = smoothstep(0.5, 1.8, far).mul(edge);
++  let there = smoothstep(clear[0], clear[1], far).mul(edge);
+   if (hug) there = there.mul(step(-60, g.sub(cameraPosition.y)));
+   else if (ground === 'rest') there = there.mul(step(g, at.y));
+   if (gleam) there = there.mul(float(1).sub(smoothstep(0.02, 0.3, groundEasedNode(image).sub(SEA_LEVEL))));
+@@ -287,15 +289,15 @@ const wisps = (count: number, gleam: boolean) => drifters('wisps', count, {
+     return vec4(mix(vec3(0.24, 1, 0.3), vec3(0.16, 0.8, 1), smoothstep(0.55, 0.75, s.x)).mul(glow).mul(breath), a);
+   },
+ });
+-// Ice too fine to fall, that flashes as it turns in the sun or the moon.
++// Ice too fine to fall, that flashes as it turns in the sun or the moon; none by the eye itself, where one flash would be a white disc on the picture.
+ const glints = (count: number) => drifters('glints', count, {
+-  box: [24, 11, 24], size: [0.04, 0.03], drop: 0.12, drift: 0.2, sway: [0.4, 0.4], params: { blending: THREE.AdditiveBlending }, wants: (s) => s.fair * countryNow.glint,
++  box: [24, 11, 24], clear: [2.5, 9], size: [0.04, 0.03], drop: 0.12, drift: 0.2, sway: [0.4, 0.4], params: { blending: THREE.AdditiveBlending }, wants: (s) => s.fair * countryNow.glint,
+   paint: (q, a, s) => vec4(u.sunlight.mul(0.8).add(u.air.mul(0.5)).mul(sin(u.time.mul(s.x.mul(2.5).add(1.4)).add(s.y.mul(90))).max(0).pow(6).mul(40)), soft(q, 2).mul(a).mul(lit(s))),
+ });
+-// Sand that runs along the dunes on a fair day.
++// Sand that runs along the dunes on a fair day: a stir in the air over them, no paler than the land it came from, so in shade it is no row of stripes.
+ const skims = (count: number) => drifters('skims', count, {
+-  box: [36, 36, 36], size: [0.12, 0.16], drop: 0, drift: 1.7, sway: [0.25, 1.6], stretch: 11, hug: [0.02, 0.45], wants: (s) => s.fair * countryNow.skim,
+-  paint: (q, a) => vec4(u.air.mul(0.4).add(u.sunlight.mul(vec3(0.95, 0.74, 0.48))), soft(q, 2).mul(a).mul(0.24)),
++  box: [36, 36, 36], clear: [2.5, 10], size: [0.12, 0.16], drop: 0, drift: 1.7, sway: [0.25, 1.6], stretch: 11, hug: [0.02, 0.45], wants: (s) => s.fair * countryNow.skim,
++  paint: (q, a) => vec4(u.air.mul(0.55).add(u.sunlight.mul(vec3(0.6, 0.48, 0.33))), soft(q, 2).mul(a).mul(0.17)),
+ });
+ 
+ // ---- birds ----
+diff --git a/frontend/src/render/coverModels.ts b/frontend/src/render/coverModels.ts
+index 22b8c35f3..2a7a35010 100644
+--- a/frontend/src/render/coverModels.ts
++++ b/frontend/src/render/coverModels.ts
+@@ -526,11 +526,20 @@ const rosebush = () => both((m, near) => {
+   }
+ });
+ 
++/** A young tree: one whip that leans to the light with a shorter one beside it, and thin shoots up both, each with a few leaves at its end. A ball on a stick was a toy's. */
+ const sapling = () => both((m, near) => {
+-  const bark = lin('#8A6A4E');
+-  tube(m, [[0, -0.05, 0], [0.03, 0.5, 0.02], [-0.02, 1, 0.03], [0.02, 1.5, 0]], (t: number) => 0.035 * (1 - t * 0.6), (t: number) => mix3(mul(bark, 0.7), bark, t), { sides: near ? 6 : 3, fx: (t: number) => [t * t * 0.18, 0, 0, 0] });
+-  tube(m, [[0.01, 0.75, 0.02], [0.25, 1.05, 0.12]], (t: number) => 0.016 * (1 - t * 0.5), () => bark, { sides: 3, fx: (t: number) => [0.06 + t * 0.06, 0, 0, 0] });
+-  shrubbery(m, near, 47, [{ at: [0.02, 1.6, 0], r: 0.36 }, { at: [0.3, 1.2, 0.14], r: 0.24 }, { at: [-0.24, 1.32, -0.1], r: 0.25 }, { at: [0.06, 1.98, 0.02], r: 0.22 }], 170, { size: 0.34, light: lin('#A6CB45'), dark: lin('#3F7E30'), lift: 0.3, layers: [LAYER.broad2, LAYER.birch] });
++  const bark = lin('#8A6A4E'), stem = (h: number): V3 => [0.07 * Math.sin(h * 1.7), h, 0.05 * Math.sin(h * 2.3 + 1)], small = (h: number): V3 => [0.05 + h * 0.2, h, -0.04 - h * 0.13];
++  const lumps: { at: V3; r: number }[] = [];
++  for (const [line, tall, thick, shoots, own] of [[stem, 2.15, 0.03, 9, 0], [small, 1.35, 0.02, 5, 1.1]] as const) {
++    tube(m, [line(-0.05), line(tall * 0.35), line(tall * 0.7), line(tall)], (t: number) => thick * (1 - t * 0.75), (t: number) => mix3(mul(bark, 0.7), bark, t), { sides: near ? 5 : 3, fx: (t: number) => [t * t * 0.22, 0, 0, 0] });
++    for (let k = 0; k < shoots; k++) {
++      const t = (k + 0.5) / shoots, h = tall * (0.3 + 0.7 * t), a = k * 2.39996 + own * 3, out = tall * 0.23 * (1 - t) ** 0.7 + 0.03, at = add(line(h), [Math.cos(a) * out, 0.05, Math.sin(a) * out]);
++      lumps.push({ at, r: tall * 0.084 * (1.25 - 0.55 * t) });
++      if (near) tube(m, [line(h - out * 0.8), at], (u: number) => 0.011 * (1 - u * 0.5), () => bark, { sides: 3, fx: (u: number) => [0.05 + t * 0.12 + u * 0.05, 0, 0, 0] });
++    }
++  }
++  // From afar every other shoot stands for two.
++  shrubbery(m, near, 47, near ? lumps : lumps.filter((_, i) => i % 2 === 0).map((l) => ({ at: l.at, r: l.r * 1.35 })), 185, { size: 0.3, light: lin('#A6CB45'), dark: lin('#3F7E30'), lift: 0.3, layers: [LAYER.broad2, LAYER.birch] });
+ });
+ 
+ const clover = () => both((m, near) => {
+diff --git a/frontend/src/world/crownFalls.ts b/frontend/src/world/crownFalls.ts
+index 358f8224a..6534d0bb4 100644
+--- a/frontend/src/world/crownFalls.ts
++++ b/frontend/src/world/crownFalls.ts
+@@ -52,9 +52,9 @@ export function fallsShape(away: number): THREE.BufferGeometry {
+   return g;
+ }
+ 
+-/** Degrees round the point across from the sun where the bow stands in the mist. A true one stands at 42, and there the sun never puts it on the mountain: this one passes over the
+- *  veils in the afternoon. */
+-const BOW = 58, BOW_WIDE = 2.4;
++/** Degrees round the point across from the sun where the second bow stands, the fainter one with its colours the other way about. The first never reaches the
++ *  mountain; this one goes over the veils in the first hours of the day, which is when a new world opens. */
++const BOW = 51.6, BOW_WIDE = 2;
+ const bow = uniform(0), sun = uniform(new THREE.Vector3(0, 1, 0)).onFrameUpdate((_, n) => {
+   const { sunDir, storm } = skyFrameRef.current;
+   n.value.fromArray(sunDir);
+@@ -76,7 +76,7 @@ export function fallsMaterial({ rays, dome, time, loose, place, gold, here, low
+   const t = acos(clamp(dot(dir, (sun as unknown as Vec3).negate()), -1, 1)).mul(180 / Math.PI).sub(BOW).div(BOW_WIDE).toVar(), hump = (mid: number) => { const d = t.sub(mid).div(0.42); return exp(d.mul(d).negate()); };
+   // Water in the air is white: it takes the sun from any side and a good deal of the sky. By its lip the mountain's gold is in it.
+   const light = rays.mul(threads.mul(0.5).add(0.62)).add(dome.mul(1.15)).add(vec3(1, 0.56, 0.12).mul(gold).mul(smoothstep(0.2, 0, way)).mul(mist.oneMinus()).mul(0.35))
+-    .add(vec3(hump(0.7), hump(0), hump(-0.7)).mul(rays).mul(bow as unknown as Float).mul(max(open, mist)).mul(0.9));
++    .add(vec3(hump(-0.7), hump(0), hump(0.7)).mul(rays).mul(bow as unknown as Float).mul(max(open, mist)).mul(0.9));
+   const seen = fromAfarNode(light, dir, float(0.8), low);
+   const m = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide });
+   // The wind has it: two slow swings that run down it, wider the farther it has fallen.
+diff --git a/frontend/src/world/groundLook.ts b/frontend/src/world/groundLook.ts
+index 4699b0f43..8b41a6a74 100644
+--- a/frontend/src/world/groundLook.ts
++++ b/frontend/src/world/groundLook.ts
+@@ -11,7 +11,7 @@
+ import { pebbles } from './pebbles.ts';
+ import { farSward } from './farSward.ts';
+ import {
+-  If, Loop, abs, array, cameraPosition, clamp, dot, float, floor, fract, int, max, min, mix, normalize, pow, select, sin, smoothstep, texture, uniform, vec2, vec3, vec4,
++  If, Loop, abs, array, cameraPosition, clamp, dot, float, floor, fract, int, length, max, min, mix, normalize, pow, select, sin, smoothstep, texture, uniform, vec2, vec3, vec4,
+ } from 'three/tsl';
+ import * as THREE from 'three';
+ import SheetWorker from './groundSheets.worker.ts?worker';
+@@ -89,6 +89,8 @@ const read = (uv: N, dx: N, dy: N, layer: N) => {
+ };
+ // The large copy's turn, and how much larger it is.
+ const COS = Math.cos(0.62), SIN = Math.sin(0.62), LARGE = 1 / 4.3;
++/** The finest copy of rock, of `turn`. */
++const GRAIN = 5.2 / LARGE;
+ const turn = (p: N) => vec2(p.x.mul(COS).sub(p.y.mul(SIN)), p.x.mul(SIN).add(p.y.mul(COS))).mul(LARGE);
+ 
+ /**
+@@ -227,6 +229,8 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
+     const grit = select(earth.greaterThan(0.5), float(LAYER.dirt), float(LAYER.crag)).toVar();
+     const rel = vec3(0).toVar(), bent = vec3(0).toVar(), r = float(0).toVar(), o = float(0).toVar(), h = float(0).toVar();
+     const close = float(1).sub(smoothstep(22, 46, far)).toVar(), grand = grandAt(far).toVar();
++    // From a step or two away the crag's own points are as large as the screen's. There it is read once more, turned and a fifth the size, for the grain in its grain.
++    const grain = fine.mul(smoothstep(0.95, 0.4, max(length(dx), length(dy)).mul(CRAG * GROUND_TEXELS))).toVar();
+     // The grain bends with the slow noise, so its tile never lines up with itself.
+     const warp = vec2(broad.r, broad.a).mul(0.55).toVar();
+     // Seen along x, y and z, by one text gone round: written out three times it was a quarter of the land's program, which the first picture waits for.
+@@ -249,6 +253,11 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
+           const s = read(f(uv).add(warp), f(ux), f(uy), grit);
+           mrel.mulAssign(mix(vec3(1), s.c.rgb.mul(4), close));
+           mlean.addAssign(s.d.xy.mul(2).sub(1).mul(close));
++          If(grain.greaterThan(0.02), () => {
++            const t = (q: N) => turn(q).mul(GRAIN), g = read(t(f(uv)), t(f(ux)), t(f(uy)), grit);
++            mrel.mulAssign(mix(vec3(1), g.c.rgb.mul(4), grain.mul(0.75)));
++            mlean.addAssign(g.d.xy.mul(2).sub(1).mul(grain.mul(0.8)));
++          });
+           mrough.assign(mix(mrough, s.d.z, close.mul(0.6))); mao.mulAssign(mix(float(1), s.d.w, close)); mh.assign(mix(mh, s.c.w, close.mul(0.6)));
+         });
+         rel.addAssign(mrel.mul(on)); bent.addAssign(toWorld(mlean).mul(on)); r.addAssign(mrough.mul(on)); o.addAssign(mao.mul(on)); h.addAssign(mh.mul(on));

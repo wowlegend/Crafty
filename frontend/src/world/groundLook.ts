@@ -11,7 +11,7 @@
 import { pebbles } from './pebbles.ts';
 import { farSward } from './farSward.ts';
 import {
-  If, abs, array, cameraPosition, clamp, dot, float, floor, fract, int, max, min, mix, normalize, pow, select, sin, smoothstep, texture, uniform, vec2, vec3, vec4,
+  If, abs, array, cameraPosition, clamp, dot, float, floor, fract, int, length, max, min, mix, normalize, pow, select, sin, smoothstep, texture, uniform, vec2, vec3, vec4,
 } from 'three/tsl';
 import * as THREE from 'three';
 import SheetWorker from './groundSheets.worker.ts?worker';
@@ -88,6 +88,8 @@ const read = (uv: N, dx: N, dy: N, layer: N) => {
 };
 // The large copy's turn, and how much larger it is.
 const COS = Math.cos(0.62), SIN = Math.sin(0.62), LARGE = 1 / 4.3;
+/** The finest copy of rock, of `turn`. */
+const GRAIN = 5.2 / LARGE;
 const turn = (p: N) => vec2(p.x.mul(COS).sub(p.y.mul(SIN)), p.x.mul(SIN).add(p.y.mul(COS))).mul(LARGE);
 
 /**
@@ -226,6 +228,8 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
     const grit = select(earth.greaterThan(0.5), float(LAYER.dirt), float(LAYER.crag)).toVar();
     const rel = vec3(0).toVar(), bent = vec3(0).toVar(), r = float(0).toVar(), o = float(0).toVar(), h = float(0).toVar();
     const close = float(1).sub(smoothstep(22, 46, far)).toVar(), grand = grandAt(far).toVar();
+    // From a step or two away the crag's own points are as large as the screen's. There it is read once more, turned and a fifth the size, for the grain in its grain.
+    const grain = fine.mul(smoothstep(0.95, 0.4, max(length(dx), length(dy)).mul(CRAG * GROUND_TEXELS))).toVar();
     // The grain bends with the slow noise, so its tile never lines up with itself.
     const warp = vec2(broad.r, broad.a).mul(0.55).toVar();
     const face = (on: N, uv: N, ux: N, uy: N, toWorld: (s: N) => N) => If(on.greaterThan(0), () => {
@@ -243,6 +247,11 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
         const s = read(f(uv).add(warp), f(ux), f(uy), grit);
         mrel.mulAssign(mix(vec3(1), s.c.rgb.mul(4), close));
         mlean.addAssign(s.d.xy.mul(2).sub(1).mul(close));
+        If(grain.greaterThan(0.02), () => {
+          const t = (q: N) => turn(q).mul(GRAIN), g = read(t(f(uv)), t(f(ux)), t(f(uy)), grit);
+          mrel.mulAssign(mix(vec3(1), g.c.rgb.mul(4), grain.mul(0.75)));
+          mlean.addAssign(g.d.xy.mul(2).sub(1).mul(grain.mul(0.8)));
+        });
         mrough.assign(mix(mrough, s.d.z, close.mul(0.6))); mao.mulAssign(mix(float(1), s.d.w, close)); mh.assign(mix(mh, s.c.w, close.mul(0.6)));
       });
       rel.addAssign(mrel.mul(on)); bent.addAssign(toWorld(mlean).mul(on)); r.addAssign(mrough.mul(on)); o.addAssign(mao.mul(on)); h.addAssign(mh.mul(on));

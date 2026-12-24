@@ -27,6 +27,12 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      # `[of main]`: the game as main has it at this moment, seen by this branch's own places and shots.
+      - if: contains(github.event.head_commit.message, '[of main]')
+        run: |
+          mkdir -p "$RUNNER_TEMP/own"; cp scripts/visual/tour.mjs scripts/visual/_shots.mjs "$RUNNER_TEMP/own/"
+          git fetch -q --depth 1 origin main; git checkout -q -f FETCH_HEAD; git log -1 --format='%h %s'
+          cp "$RUNNER_TEMP/own"/*.mjs scripts/visual/
       - run: npm install --no-audit --no-fund
       - run: npx playwright install chromium
       - run: which ffmpeg || HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install --quiet ffmpeg
