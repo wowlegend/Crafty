@@ -16,7 +16,7 @@ import type manifest from './fightManifest.json';
 export type Grain = keyof typeof manifest.voices;
 export type Force = 1 | 2 | 3 | 4 | 5;
 export type Weapon = 'sword' | 'knives' | 'spear' | 'axe' | 'great' | 'hammer' | 'fists';
-export type Weight = 'light' | 'heavy' | 'charged';
+export type Weight = 'light' | 'heavy' | 'charged' | 'full';
 export type BlowKind = 'edge' | 'point' | 'blunt' | 'claw' | 'bite' | 'wave';
 export type Material = 'flesh' | 'hide' | 'bone' | 'bark' | 'chitin' | 'stone' | 'metal' | 'ember' | 'ice' | 'spirit';
 export type Result = 'hit' | 'broke' | 'killed' | 'guarded' | 'guardBroke' | 'parried' | 'dodged' | 'immune' | 'missed';
@@ -62,13 +62,19 @@ const LIT: Readonly<Record<Lit, { air: Layer[]; bite: Layer[] }>> = {
 
 /** A swing through the air. A miss is only this, so it has to be worth hearing and still leave room for the hit. */
 export function swingSound(weapon: Weapon, weight: Weight = 'light', lit: Lit | null = null): Sound {
-  const a = ARMS[weapon];
-  const layers = [layer(a.air[weight === 'light' ? 0 : 1], weight === 'light' ? 0 : 2, weight === 'charged' ? a.rate * 0.88 : a.rate)];
+  const a = ARMS[weapon], held = weight === 'charged' || weight === 'full';
+  const layers = [layer(a.air[weight === 'light' ? 0 : 1], weight === 'light' ? 0 : 2, held ? a.rate * (weight === 'full' ? 0.8 : 0.88) : a.rate)];
   if (a.sing) layers.push(layer(a.sing, a.singDb + (weight === 'light' ? 0 : 3), a.rate, 15));
-  if (weight === 'charged') layers.push(layer('air:gust', 1, 1, 0));
-  if (lit) for (const l of LIT[lit].air) layers.push({ ...l, db: l.db + (weight === 'light' ? 0 : 3), rate: l.rate * (weight === 'charged' ? 0.88 : 1) });
+  if (held) layers.push(layer('air:gust', 1, weight === 'full' ? 0.8 : 1, 0));
+  if (weight === 'full') layers.push(layer('air:heavy', -1, 0.72, 70)); // what flies on ahead of the blade
+  if (lit) for (const l of LIT[lit].air) layers.push({ ...l, db: l.db + (weight === 'light' ? 0 : 3), rate: l.rate * (held ? 0.88 : 1) });
   return { layers, hold: weight === 'light' ? undefined : weight === 'heavy' ? { music: -12, world: -14, ms: 90 } : { music: -24, world: -30, ms: 130 } };
 }
+
+/** A great blow being held for reaches a stage: the steel answers, higher each time, and when it is full something locks. No louder than a swing. */
+export const gatherSound = (stage: 1 | 2 | 3, weapon: Weapon): Sound => ({
+  layers: [layer(ARMS[weapon].sing ?? 'sing:broad', -7 + stage * 2, 0.95 + stage * 0.16), layer('air:gust', -12 + stage * 2, 0.5 + stage * 0.12), ...(stage === 3 ? [layer('glint', -2, 0.8, 10), layer('drum', -9, 0.7, 4), layer('low', -8, 0.8, 4)] : [])],
+});
 
 // ---- contact ---------------------------------------------------------------------------------------------------------
 // Milliseconds both fighters hold still on contact, the fight's own table: the low end fills it, the after breaks it.
