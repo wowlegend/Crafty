@@ -18,6 +18,7 @@ import { createPlay, listsTold, type Friend } from '../net/play.ts';
 import { leadWithNoBody } from '../net/players.ts';
 import { net, onAct } from '../net/role.ts';
 import { gameMark } from '../net/sameGame.ts';
+import { EMOTE_KINDS } from '../net/ui/emotes.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import type { Chest } from '../store/gameState.ts';
 import { seedClimate } from '../world/climate.ts';
@@ -88,6 +89,7 @@ export function openWorld(kept: Kept | null, seed: number) {
   const play = createPlay({
     host: true, card: { name: [0, 0], colour: 0 }, changed() {},
     led: {
+      signs: EMOTE_KINDS,
       shows: (from, o, notes) => { const by = here.get(from)?.f; return by?.seen ? shows.pass(from, by, o, notes) : []; },
       about: (from, of, y) => {
         const by = here.get(from), them = here.get(of);
@@ -101,7 +103,7 @@ export function openWorld(kept: Kept | null, seed: number) {
         them.body?.shun(from, y === 'hide');
       },
       hands: {
-        dig: (from, k, v) => { const key = keyOf(from); return !!key && !(v !== null && v > 0 && besideAnother(from, k)) && rules.mayDig(key, k, v, S().worldBlocks.get(k)); },
+        dig: (from, k, v) => { const key = keyOf(from); return !!key && rules.mayDig(key, k, v, S().worldBlocks.get(k)) && !(v !== null && v > 0 && besideAnother(from, k)); },
         open: (from, k) => { const key = keyOf(from); return !!key && rules.mayOpen(key, k); },
         dug: (from, cells) => { const key = keyOf(from); if (key) rules.dug(key, cells); },
       },

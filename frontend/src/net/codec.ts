@@ -2,7 +2,7 @@
 //
 // It goes over the channel that never resends: a lost packet is replaced by the next, so every packet stands alone. It is
 // kept under MAX_BYTES, one network packet, because a split one is lost if either half is. Everything read here came from
-// another player's browser: a short, malformed or absurd packet decodes to null, never to a NaN in the world.
+// another player's browser: a short, malformed or absurd packet decodes to null, and an absurd player to nobody, never to a NaN in the world.
 
 import type { Point } from '../types/place.ts';
 
@@ -123,8 +123,14 @@ function wrap(a: number) {
   return (t < 0 ? t + Math.PI * 2 : t) - Math.PI;
 }
 
-const LIMIT_XZ = 1e6;
-const sane = (x: number, y: number, z: number) => Math.abs(x) < LIMIT_XZ && Math.abs(z) < LIMIT_XZ && Math.abs(y) < 4096; // NaN fails each
+const LIMIT_XZ = 1e6, LIMIT_Y = 4096;
+const sane = (x: number, y: number, z: number) => Math.abs(x) < LIMIT_XZ && Math.abs(z) < LIMIT_XZ && Math.abs(y) < LIMIT_Y; // NaN fails each
+/** Bring a place that was worked out here to where every page will take it. */
+export function hold(p: Point) {
+  p.x = clamp(p.x, 1 - LIMIT_XZ, LIMIT_XZ - 1);
+  p.y = clamp(p.y, 1 - LIMIT_Y, LIMIT_Y - 1);
+  p.z = clamp(p.z, 1 - LIMIT_XZ, LIMIT_XZ - 1);
+}
 
 function deckAt(v: DataView, o: number): DeckPlace | null {
   const kind = v.getUint8(o);
@@ -152,8 +158,7 @@ export function decodeState(buf: unknown): State | null {
       act: v.getUint8(o + 24), acts: v.getUint8(o + 25), actMs: v.getUint8(o + 26) * ACT,
       deck: deckAt(v, o + 28),
     };
-    if (!sane(p.x, p.y, p.z)) return null;
-    out.players.push(p);
+    if (sane(p.x, p.y, p.z)) out.players.push(p); // one who makes no sense takes nobody else's place from them
   }
   for (let i = 0; i < nm; i++, o += MOB) {
     const m = {
