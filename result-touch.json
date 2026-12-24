@@ -1,0 +1,75 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1214,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 10.494,
+   "real": 17.63680000000002,
+   "did": {
+    "steps": 318,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Sunsplitter",
+    "dug": 0
+   },
+   "game": 31.449,
+   "real": 9.527100000000006,
+   "did": {
+    "steps": 953,
+    "swings": 18,
+    "casts": 13,
+    "dodges": 7,
+    "roars": 1,
+    "metres": 196
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "home",
+    "acts": 367,
+    "buttons": 24,
+    "panels": "Inventory",
+    "falls": 0
+   },
+   "game": 230.175,
+   "real": 51.467599999999976,
+   "did": {
+    "steps": 6975,
+    "metres": 1401
+   },
+   "said": [
+    "62s presses anything at home"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 1.4
+   },
+   "game": 20.495,
+   "real": 8.195,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}

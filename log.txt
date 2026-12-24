@@ -1,0 +1,8 @@
+ok   title (10 s played in 18 s) {} {"steps":318,"films":1}
+ok   first fight (31 s played in 10 s) {"weapon":"Sunsplitter","dug":0} {"steps":953,"swings":18,"casts":13,"dodges":7,"roars":1,"metres":196}
+  ... anything goes, 45 s: 7146 steps, {"at":[190.2,54.1,46.9],"health":"275/275","alive":true,"level":4,"coins":91,"day":true,"night":0,"story":{"index":0},"missionHere":"bell","goal":"mission.bell.go.dig","local":[-10.1,23.2,-51.2],"record":{"tide":2,"heard":false,"seen":false,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":[],"panel":[]}
+ok   anything goes (230 s played in 51 s) {"where":"home","acts":367,"buttons":24,"panels":"Inventory","falls":0} {"steps":6975,"metres":1401}
+       62s presses anything at home
+ok   save and reload (20 s played in 8 s) {"moved":1.4} {}
+
+robot (touch, dice 1214): 4 of 4 legs, 5 min of play in 1.4 min
