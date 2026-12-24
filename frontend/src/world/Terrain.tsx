@@ -10,7 +10,6 @@ import { useRapier, useAfterPhysicsStep } from '@react-three/rapier';
 import { startTerrain } from './terrainStream.ts';
 import { breakUp } from './breakUp.ts';
 import { activeTerrainMaterial } from './terrainMaterial.ts';
-import { isCaptureMode } from '../devtest/captureMode.ts';
 import { GameMethods } from '../GameMethods.ts';
 import { getInput } from '../input/inputState.ts';
 import { moodRef, skyFrameRef, sunDirRef, cloudCoverRef } from '../render/mood.ts';
@@ -31,6 +30,7 @@ import { createLand } from './land.ts';
 import { renderDistanceFor } from '../render/tierGovernor.ts';
 import { createGroundIndex } from './groundIndex.ts';
 import { floorWithSteps } from '../game/mobFloor.ts';
+import { stance } from '../game/stanceState.ts';
 import { travelLead } from '../travel/travel.ts';
 import { lazySlot } from '../utils/late.ts';
 
@@ -76,13 +76,14 @@ const TargetOutline = () => {
     const direction = React.useMemo(() => new THREE.Vector3(), []);
 
     useFrame((state) => {
-        if (!meshRef.current || !world || !getInput().active || isCaptureMode() || useGameStore.getState().missionShot) {
+        if (!meshRef.current || !world || !getInput().active || useGameStore.getState().missionShot) {
             if (meshRef.current) meshRef.current.visible = false;
             return;
         }
         // A click that strikes a mob takes no block (input/reticle.js), so the outline does not frame the wall behind it.
         // The next frame that would take one casts at once.
-        if (readReticle() === 'strike') {
+        // In a fight it frames none: a box round the ground under a monster's feet is in the way of it.
+        if (readReticle() === 'strike' || stance.engaged) {
             meshRef.current.visible = false;
             lastCast.current = -Infinity;
             return;
@@ -183,7 +184,7 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
 
     // Update shared terrain shader uniforms (the surviving LAND grade: danger-mood + aerial haze).
     // W2: the water clock (time/timeOfDay) is gone — Ocean.jsx owns the animated surface + its own
-    // capture-frozen wave time now, so the land material has no time-varying term.
+    // wave time now, so the land material has no time-varying term.
     useFrame((state) => {
         const mood = moodRef.current;                                   // smoothed by <Atmosphere>
         // THE PUBLISHED SKY FRAME (render/mood.js skyFrameRef): the one frame <Atmosphere> resolved at the clock's
@@ -198,7 +199,7 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
             // It multiplies the albedo of every occluded corner, so a sky colour here (blue by day, navy at night)
             // would tint them all. Its luminance is AO_FLOOR's; only the hue follows the light.
             opaqueShader.uniforms.uAoFloor.value.copy(frame.aoFloor);
-            // Cloud shadows: the sky dome's clock (the capture clock under capture) and the sun Atmosphere resolved.
+            // Cloud shadows: the sky dome's clock and the sun Atmosphere resolved.
             opaqueShader.uniforms.uTime.value = state.clock.elapsedTime;
             opaqueShader.uniforms.uSunDir.value.copy(sunDirRef.current);
             opaqueShader.uniforms.uCloudCover.value = cloudCoverRef.current;

@@ -10,6 +10,7 @@ import { BEND_SLOTS, INACTIVE as BEND_IDLE } from '../game/grassBend.ts';
 import { GRASS_MAX } from '../world/coverTile.ts';
 import { PATCH, WAKE, THIN } from './grassPatch.ts';
 import { windAt, windTime } from './windNode.ts';
+import { sight } from './seeThroughNode.ts';
 import { coverReader, groundNormal, landUnderGrass, coverVaryings, CoverNodeMaterial, eye } from './coverNodes.ts';
 
 // The grass (render/grassPatch.ts lays its blades out, render/GroundCover.tsx draws them): every blade is placed, grown,
@@ -55,10 +56,12 @@ export function createGrassNodeMaterial(textures: CoverMap['textures']) {
     // Tussocks: where the ground is dry or cold whole tufts are missing, and the ones that stand stand full.
     const stands = smoothstep(0, 0.16, shape.w.mul(1.15).sub(mix(blade, tuft, root.w)));
     const share = pow(clamp(u.near.div(max(d, 0.01)), 0, 1), THIN).toVar();
+    // None stands before the lens, and round one that stands behind the player none for two metres.
+    const behind = sight.w;
     // A blade sinks away over the last quarter of its share, however small the share has become.
     const thin = clamp(float(1).sub(rank.div(max(share, 1e-3))).mul(4).add(select(d.lessThan(u.near), float(1), float(0))), 0, 1);
     const edge = float(1).sub(smoothstep(u.end.mul(0.8), u.end, d.add(blade.mul(4))));
-    const grow = stands.mul(thin).mul(edge).mul(smoothstep(0.25, 0.9, d)).toVar();
+    const grow = stands.mul(thin).mul(edge).mul(smoothstep(mix(float(0.25), float(0.6), behind), mix(float(0.9), float(2), behind), d)).toVar();
     // What a meadow is made of besides blades: here and there, thicker in some stretches than in others, a tall thin stem
     // with a seed head; and low down, the broad short leaves of clover and plantain.
     const field = sin(xz.x.mul(0.083).add(sin(xz.y.mul(0.061)).mul(2.1))).mul(sin(xz.y.mul(0.097).add(sin(xz.x.mul(0.047)).mul(1.7)))).toVar();

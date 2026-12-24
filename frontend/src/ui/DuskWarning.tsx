@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react';
 import { useGameStore } from '../store/useGameStore';
-import { isCaptureMode } from '../devtest/captureMode';
 import { isDuskApproaching } from '../game/dayPhase';
 import { duskNotice } from '../game/ember.ts';
 import { bloodTonight } from '../game/bloodMoon.ts';
@@ -16,19 +15,13 @@ import { isTouchUIMode } from '../input/touchDevice';
  *
  * Game-Loop-safe: gameTime changes every tick, so this POLLS on a 1s interval (a reactive subscription to
  * gameTime would re-render every frame). Fires ONE notification on the rising edge into the dusk window, then
- * re-arms once night has fallen (one warning per day). Capture-safe: no-op under capture (the clock is frozen
- * so the edge never occurs anyway) + renders nothing.
+ * re-arms once night has fallen (one warning per day). Renders nothing.
  */
 export default function DuskWarning() {
   const armed = useRef(true); // ready to warn for the current day; consumed on warn, re-armed at night
 
   useEffect(() => {
     const id = setInterval(() => {
-      // INSIDE the callback, not at setup. The harness calls enterCapture AFTER boot, so a guard placed
-      // on the line above this effect's setInterval runs once at mount with the flag still false, and the
-      // interval then warns all through the capture session. The guard reads as protection and is a no-op.
-      // Not re-arming on this branch: `armed` is consumed only by an actual warn, which cannot happen here.
-      if (isCaptureMode()) return;
       const s = useGameStore.getState();
       if (isDuskApproaching(s.gameTime, s.isDay)) {
         if (armed.current) {

@@ -121,7 +121,7 @@ function marchMaterial(steps: number) {
       // Creases cut deep; heaps swell out by less, or a tower's top breaks into floating shreds.
       const heave = n.x.sub(0.64);
       rough.addAssign(min(heave.mul(0.9), heave.mul(0.58)).add(n.y.sub(0.66).mul(0.28)).mul(grow));
-      rough.assign(min(rough, hh.add(n.x.sub(0.6).mul(mix(float(0.05), float(0.14), max(u.deck, u.boss)))).mul(4)));
+      rough.assign(min(rough, hh.add(n.x.sub(0.6).mul(mix(float(0.08), float(0.14), max(u.deck, u.boss)))).mul(4)));
     });
     return vec4(rough, s, n);
   }).setLayout({
@@ -174,7 +174,9 @@ function marchMaterial(steps: number) {
         const crease = mix(float(0.76), float(1.05), smoothstep(0.42, 0.8, e.z));
         // Under a deck the light comes down through it: pale where it is thin, dark under its heavy folds.
         const under = mix(float(1.3), mix(float(0.5), float(0.3), max(u.anvil, u.boss)), smoothstep(0.04, 0.55, e.y)).mul(mix(mix(float(0.86), float(0.55), u.boss), float(1.12), smoothstep(0.45, 0.8, e.z)));
-        const skyLit = mix(mix(float(0.62), float(1), up).mul(crease), under, max(u.deck, u.boss));
+        // A heap's flat floor: the day comes through its thin rim, its heart hangs dark, and the folds between show.
+        const floorLit = mix(float(1), float(0.4), smoothstep(0.02, 0.5, e.y)).mul(mix(float(0.66), float(1.2), smoothstep(0.44, 0.78, e.z)));
+        const skyLit = mix(mix(floorLit, crease, up), under, max(u.deck, u.boss));
         const air = float(1).sub(exp(s.div(-24000)));
         lit.addAssign(vec3(sunLit, skyLit, air).mul(a).mul(clear));
         clear.mulAssign(float(1).sub(a));

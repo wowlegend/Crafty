@@ -88,8 +88,8 @@ describe('W2-T8 biome variety beyond 3 hard-threshold biomes', () => {
       expect(b.tint, `${k} tint`).toMatch(/^#[0-9a-fA-F]{6}$/);
     }
   });
-  it('continent-aware selection is monotone-stable + deterministic (capture-safe)', () => {
-    // same inputs -> identical pick (deep), required for seeded capture determinism
+  it('continent-aware selection is monotone-stable + deterministic', () => {
+    // same inputs -> identical pick (deep)
     expect(pickBiome(0.6, 0.7, 0.2)).toEqual(pickBiome(0.6, 0.7, 0.2));
     // a coastal temperate-wet column differs from an inland temperate-wet column
     const coast = pickBiome(0.55, 0.75, -0.2);

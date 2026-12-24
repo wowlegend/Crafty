@@ -38,6 +38,7 @@ export const powers = {
     await p.until(() => foes(12).length, 120, 'the night\'s first monsters to come');
     await p.picture('fight');
     await p.turn('in a fight');
+    await p.away('in a fight');
     // The game's own count of what came of it (powers/deeds.ts), since a monster can fall to the very blow that is asked about.
     const met = eyes().met, was = { ...met }, came = (what) => (met[what] ?? 0) - (was[what] ?? 0);
     for (let i = 0; i < 60 && !(came('grow') && came('burst:fire')); i++) {

@@ -1,5 +1,5 @@
-// grain.ts: the noise every flame, ring and puff here is torn by, worked out once and kept in a picture. Worked out for each dot on the
-// screen it was two dozen sines a dot, for as many layers of flame as lie over it: most of what a great fight's powers cost the card.
+// grain.ts: the noise every flame, ring and puff is torn by (powers/fx, the monsters' fire), worked out once and kept in a picture. Worked out for each
+// dot on the screen it was two dozen sines a dot, for as many layers of flame as lie over it: most of what a great fight's powers cost the card.
 import * as THREE from 'three';
 
 const SIDE = 256;

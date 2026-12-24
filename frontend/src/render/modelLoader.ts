@@ -4,4 +4,8 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from './modelDecoder.ts';
 import { packPictures } from './packPictures.ts';
 
-export const loadModel = (url: string) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url).then(packPictures);
+export const loadModel = async (url: string) => {
+  const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url);
+  delete (gltf as { parser?: unknown }).parser; // it holds the whole file, and all that was read out of it on the way
+  return packPictures(gltf);
+};

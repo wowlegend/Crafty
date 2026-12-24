@@ -3,13 +3,16 @@ name: robot player
 # A robot plays the build players get, from the title on, by a keyboard and by fingers (frontend/tests/robot/run.mjs).
 #   on a pull request that touches the game: the first minutes, title to watchtower, about two minutes
 #   on main, and on a pull request with the label `robot`: the whole journey, by keys, on a tablet, on a phone, and on from
-#   an old save, about ten
+#   an old save, about ten; and a long and busy run that weighs what the page holds
 # It is information and not a landing check. A part that stops it is played once more from the save before it, so red is a stop
 # that came twice; one that came once is a warning in the log. When it stops, its log names the leg, what the player could not get past and
 # where they stood; the picture shows it. On a pull request that is for whoever wrote it. On main it is for the landings
 # since the last run that got through (`git log <that sha>..<this sha> --first-parent`): tell the thread whose landing
 # touched that leg's ground, or fix the leg when the game changed on purpose.
 on:
+  push: # a landing by hand (scripts/dev/land.mjs); the train's own starts nothing, so it asks for this
+    branches: [main]
+    paths: ['frontend/**', '.github/workflows/robot.yml']
   pull_request:
     types: [opened, synchronize, reopened, labeled]
     paths: ['frontend/src/**', 'frontend/tests/robot/**', '.github/workflows/robot.yml']
@@ -38,7 +41,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        who: ${{ fromJSON((github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'robot')) && '["keys", "touch", "phone", "save"]' || '["keys", "touch"]') }}
+        who: ${{ fromJSON((github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'robot')) && '["keys", "touch", "phone", "save", "long"]' || '["keys", "touch"]') }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -54,8 +57,8 @@ jobs:
       - name: Play, and publish the log and the pictures
         env:
           REF: refs/robot/${{ github.event.pull_request.head.sha || github.sha }}-${{ matrix.who }}
-          HANDS: ${{ matrix.who == 'save' && 'touch' || matrix.who }}
-          LEGS: ${{ matrix.who == 'save' && 'title,death,shrine,bell,mirror,pup,tower,dragon,save and reload' || github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'robot') && 'title,first fight,first errand,mine and forge,powers,watchtower' || '' }}
+          HANDS: ${{ matrix.who == 'save' && 'touch' || matrix.who == 'long' && 'phone' || matrix.who }}
+          LEGS: ${{ matrix.who == 'long' && 'title,first fight,long haul' || matrix.who == 'save' && 'title,death,shrine,bell,mirror,pup,tower,dragon,save and reload' || github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'robot') && 'title,first fight,first errand,mine and forge,works,powers,watchtower' || '' }}
           SAVE: ${{ matrix.who == 'save' && 'tests/saves/2026-12-20-before-missions.json' || '' }}
         run: |
           mkdir -p robot-out

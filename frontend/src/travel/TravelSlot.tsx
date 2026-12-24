@@ -1,7 +1,6 @@
 // TravelSlot.tsx: mounts the travel rig's chunk once the player owns a way to travel (powers.js), and never before.
 import { useEffect, useState } from 'react';
 import { lazySlot } from '../utils/late.ts';
-import { isCaptureMode } from '../devtest/captureMode.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { t } from '../i18n/i18n.ts';
 import { hasPower, type TravelPower } from './powers.ts';
@@ -30,7 +29,6 @@ export function TravelSlot({ part }: { part: keyof typeof PARTS }) {
     if (part !== 'air') return undefined;
     const due: TravelPower[] = ['glider', 'hook'];
     const ask = () => {
-      if (isCaptureMode()) return;
       for (const name of [...due]) {
         if (!hasPower(name)) continue;
         due.splice(due.indexOf(name), 1);
@@ -44,7 +42,7 @@ export function TravelSlot({ part }: { part: keyof typeof PARTS }) {
   // The power is granted outside React, once: asked twice a second until it is there.
   useEffect(() => {
     if (owned) return undefined;
-    const ask = () => { if (!isCaptureMode() && (hasPower('glider') || hasPower('hook'))) setOwned(true); };
+    const ask = () => { if (hasPower('glider') || hasPower('hook')) setOwned(true); };
     ask();
     const timer = setInterval(ask, 500);
     return () => clearInterval(timer);

@@ -1,8 +1,7 @@
 // settingsPersist.js — persist the player's audio/feedback/look prefs across sessions (local-first,
 // mirrors the worldSaves.js safe-localStorage pattern). The PERSISTABLE surface is exactly the 6 store
 // dials and the locale; everything is sanitized/clamped on the way in AND out so a corrupt or tampered blob can never
-// inject bad state, and only known keys are ever written. Capture-GUARDED at the init seam so the visual
-// harness never reads/writes localStorage (deterministic baselines).
+// inject bad state, and only known keys are ever written.
 import type { GameState, GameStore } from '../store/gameState.ts';
 
 export const SETTINGS_KEY = 'crafty_settings';
@@ -108,13 +107,9 @@ const sameSettings = (a: Picked, b: Picked) =>
   a.lookSensitivity === b.lookSensitivity && a.frameCap === b.frameCap && a.locale === b.locale;
 
 // Glue (called once at boot): hydrate the store from storage, then persist on any dial change.
-// Capture-guarded at BOTH ends: once at boot (for a harness that is already in capture) and again inside
-// the subscriber (for the normal case, where capture is entered after boot). This comment used to claim
-// the no-op property while only the boot check existed, which is the situation it could never cover.
-// `store` is the zustand store (getState/setState/subscribe); `isCapture` gates the storage touch; `storage`
+// `store` is the zustand store (getState/setState/subscribe); `storage`
 // defaults to localStorage but is INJECTABLE so the hydrate+persist glue is unit-testable with a fake store.
-export function initSettingsPersistence(store: Pick<GameStore, 'getState' | 'setState' | 'subscribe'>, isCapture?: () => boolean, storage: Pick<Storage, 'getItem' | 'setItem'> | null = (typeof localStorage !== 'undefined' ? localStorage : null)): () => void {
-  if (typeof isCapture === 'function' && isCapture()) return () => {};
+export function initSettingsPersistence(store: Pick<GameStore, 'getState' | 'setState' | 'subscribe'>, storage: Pick<Storage, 'getItem' | 'setItem'> | null = (typeof localStorage !== 'undefined' ? localStorage : null)): () => void {
   if (!storage) return () => {};
   const loaded: ReturnType<typeof loadSettings> & Partial<Pick<GameState, 'juiceIntensityChoice' | 'reducedMotionChoice'>> = loadSettings(storage);
   // The saved juice is the player's CHOICE (pick, below, persists juiceIntensityChoice), so it restores the choice as well
@@ -129,16 +124,6 @@ export function initSettingsPersistence(store: Pick<GameStore, 'getState' | 'set
   if (locale) store.getState().setLocale?.(locale);
   let prev = pick(store.getState());
   return store.subscribe((state) => {
-    // The LATE check, and it is the load-bearing one. The guard at the top of this function runs at boot,
-    // and the harness enters capture AFTER boot — so that check can only ever answer "we are not in
-    // capture", the one answer it never needed to give. Without this line the subscriber persisted every
-    // dial change for the whole capture session, while the header six lines up claimed the opposite.
-    //
-    // Placed BEFORE the sameSettings comparison so `prev` does not advance while suppressed. Honest
-    // limit: moving it after the comparison was mutation-tested and NO failing sequence could be
-    // constructed — capture is harness-only, so a dial changed under it is never a value a player wanted
-    // kept. The position is kept for clarity of intent, not because a bug depends on it.
-    if (typeof isCapture === 'function' && isCapture()) return;
     const cur = pick(state);
     if (!sameSettings(prev, cur)) {
       prev = cur;

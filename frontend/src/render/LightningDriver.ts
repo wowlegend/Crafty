@@ -5,9 +5,7 @@
 //
 // Game-Loop Isolation: one useFrame, transient refs and getState() only, so a flash never re-renders React. Times are
 // WORLD ms, so a hitstop or a pause holds the next strike and a thunder in flight like the rest of the world. Their light is
-// not: it runs out in real time, or a pause within a third of a second of a strike would leave the land lit white. Under
-// capture the flash is RESET to 0 and every pending strike and thunder dropped (a declared reset, never an early
-// return: capture is entered after boot, mid-storm possibly).
+// not: it runs out in real time, or a pause within a third of a second of a strike would leave the land lit white.
 import { useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useGameStore } from '../store/useGameStore.tsx';
@@ -16,7 +14,6 @@ import { nextStrikeIn, flashLight, thunderDelayMs } from '../game/lightning.ts';
 import { lightningFlashRef, moodRef } from './mood.ts';
 import { skyWeather, strikeNow } from './skyWeather.ts';
 import { surfaceBlockAt } from '../world/climate.ts';
-import { isCaptureMode } from '../devtest/captureMode.ts';
 
 /** How far away a strike lands, m: near enough to feel, far enough that the crack arrives after the flash. */
 const STRIKE_NEAR_M = 250;
@@ -42,25 +39,16 @@ export function LightningDriver() {
   useFrame((_, frameDelta) => {
     const st = useGameStore.getState();
     const now = worldNow();
-    if (isCaptureMode()) {
-      lightningFlashRef.current = 0;
-      strikeNow.flash = 0;
-      strikeNow.sheet.flash = 0;
-      nextAt.current = null;
-      thunder.current.length = 0;
-      lit.current.strike = lit.current.sheet = Infinity;
-      return;
-    }
     const ms = realDelta(frameDelta) * 1000;
     lit.current.strike += ms;
     lit.current.sheet += ms;
     const storm = skyWeather.lightning > 0.45;
     if (!storm) nextAt.current = null;
-    else if (nextAt.current === null) nextAt.current = now + nextStrikeIn(Math.random, { storm, capture: false });
+    else if (nextAt.current === null) nextAt.current = now + nextStrikeIn(Math.random, { storm });
 
     if (nextAt.current !== null && now >= nextAt.current) {
       lit.current.strike = 0;
-      nextAt.current = now + nextStrikeIn(Math.random, { storm, capture: false });
+      nextAt.current = now + nextStrikeIn(Math.random, { storm });
       const dist = STRIKE_NEAR_M + Math.random() * (STRIKE_FAR_M - STRIKE_NEAR_M);
       const look = camera.matrixWorld.elements;
       const a = Math.random() < SEEN_SHARE
