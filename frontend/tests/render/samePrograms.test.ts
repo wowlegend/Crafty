@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { asKept, countedAnew, inOneOrder } from '../../src/render/samePrograms.ts';
+import { asKept, countedAnew, inOneOrder, ownVars } from '../../src/render/samePrograms.ts';
 
 describe('a program is the same text on every visit', () => {
   it('its numbers do not carry what two browsers disagree on', () => {
@@ -16,4 +16,12 @@ describe('a program is the same text on every visit', () => {
     expect(ids([...sun, ...camera])).toEqual([70, 90, 12, 80]);
     expect(ids([camera[0]!, sun[1]!, camera[1]!, sun[0]!])).toEqual([70, 90, 12, 80]);
   });
+});
+
+it("what only the main function reads is the main function's own, and what another reads too stays", () => {
+  const code = ['var<private> output : Out;', 'var<private> a : f32;', 'var<private> b : f32;', 'fn fn0 () -> f32 { return b; }', '@fragment', 'fn main( at : f32 ) -> Out {', '\ta = at + fn0();', '\toutput.m = a;', '\treturn output;', '}'].join('\n');
+  const own = ownVars(code), at = own.indexOf('fn main');
+  expect(own.match(/var<private> \w+/g)).toEqual(['var<private> b']);
+  expect(own.slice(at)).toMatch(/\{\s*var output : Out;\s*var a : f32;\s*a = at/);
+  expect(ownVars('@compute @workgroup_size( 8 )\nfn main() {}')).toBe('@compute @workgroup_size( 8 )\nfn main() {}');
 });
