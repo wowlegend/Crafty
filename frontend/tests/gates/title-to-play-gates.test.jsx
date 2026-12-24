@@ -85,6 +85,8 @@ describe('what a new player is told waits for play', () => {
     expect(said.now).toEqual(['First thing owed']);
     await act(async () => { setActive(false); }); // a menu, before the rest has been told: nothing is told behind it
     await wait(20000);
+    expect(useGameStore.getState().showSettings, 'SETUP: the pause page is not up').toBe(true);
+    await act(async () => { useGameStore.setState({ showSettings: false }); }); // closed: the mouse is not granted behind it (player/keys.ts)
     await grant();
     await wait(50);
     expect(said.now).toEqual(['Second thing owed']);
