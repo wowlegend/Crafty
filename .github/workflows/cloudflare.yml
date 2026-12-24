@@ -2,7 +2,7 @@ name: cloudflare
 
 # The game as Cloudflare serves it (wrangler.jsonc, frontend/cloud/), on this machine: Cloudflare's own server runs here as it does
 # there. Two ends meet at its door and talk by its relay, and the robot plays the title, the first fight and a reload from it.
-# With the label `there`, a Mac plays it at its own address, in Chrome and Firefox.
+# With the label `there`, a Mac plays it at its own address, in Chrome, Firefox, Safari and an iPhone's Safari.
 # With the label `cost`, a Mac also counts what one visit asks of whoever serves the game (frontend/scripts/perf/visit-cost.mjs).
 on:
   pull_request:
@@ -16,6 +16,7 @@ on:
       - 'frontend/scripts/cloud/**'
       - 'frontend/public/_headers'
       - 'frontend/scripts/perf/visit-cost.mjs'
+      - 'frontend/scripts/visual/safari-there.mjs'
       - '.github/workflows/cloudflare.yml'
 
 permissions:
