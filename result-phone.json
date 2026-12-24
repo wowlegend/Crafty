@@ -1,0 +1,121 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 0.9565,
+   "did": {
+    "steps": 15
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/long/title-phone.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Twin Knives",
+    "dug": 0
+   },
+   "game": 26.235,
+   "real": 22.829899999999995,
+   "did": {
+    "steps": 795,
+    "swings": 19,
+    "casts": 5,
+    "dodges": 5,
+    "roars": 1,
+    "metres": 128
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/long/first-fight-phone.jpg"
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 5,
+      "crowd": 8,
+      "run": {
+       "page": 314,
+       "card": 611,
+       "cardMost": 611,
+       "models": 64
+      },
+      "dawn": {
+       "page": 317,
+       "card": 617,
+       "cardMost": 623,
+       "models": 65
+      }
+     },
+     {
+      "minutes": 5,
+      "crowd": 10,
+      "run": {
+       "page": 323,
+       "card": 634,
+       "cardMost": 634,
+       "models": 68
+      },
+      "dawn": {
+       "page": 321,
+       "card": 645,
+       "cardMost": 645,
+       "models": 69
+      }
+     },
+     {
+      "minutes": 7,
+      "crowd": 10,
+      "run": {
+       "page": 324,
+       "card": 692,
+       "cardMost": 692,
+       "models": 71
+      },
+      "dawn": {
+       "page": 322,
+       "card": 685,
+       "cardMost": 692,
+       "models": 71
+      }
+     }
+    ],
+    "most": 692,
+    "mobs": 16
+   },
+   "game": 1030.128,
+   "real": 324.2545,
+   "did": {
+    "steps": 31216,
+    "swings": 706,
+    "casts": 112,
+    "dodges": 136,
+    "heavies": 19,
+    "roars": 10,
+    "jumps": 126,
+    "falls": 3,
+    "metres": 7034
+   },
+   "said": [
+    "1020s fell: {\"at\":[13,54,-10],\"health\":\"0/310\",\"alive\":false,\"level\":8,\"coins\":524,\"day\":false,\"night\":3,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[\"moss_brute 3 m\"],\"panel\":[]}",
+    "1035s fell: {\"at\":[12.9,54.2,-10.2],\"health\":\"0/310\",\"alive\":false,\"level\":8,\"coins\":524,\"day\":false,\"night\":3,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[\"moss_brute 3.2 m\"],\"panel\":[]}",
+    "1060s fell: {\"at\":[12.5,52.9,-10],\"health\":\"0/310\",\"alive\":false,\"level\":8,\"coins\":526,\"day\":false,\"night\":3,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[\"moss_brute 2.3 m\"],\"panel\":[]}"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/long/long-haul-phone.jpg"
+  }
+ ],
+ "turned": []
+}
