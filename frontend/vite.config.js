@@ -161,7 +161,7 @@ const buildMark = () => ({
 const iconInPage = () => ({
     name: 'crafty:icon-in-page',
     apply: 'build',
-    transformIndexHtml: (html) => html.replace('href="/apple-touch-icon.png"', () => `href="data:image/png;base64,${readFileSync(new URL('./public/apple-touch-icon.png', import.meta.url), 'base64')}"`),
+    transformIndexHtml: (html) => html.replace('href="/apple-touch-icon.jpg"', () => `href="data:image/jpeg;base64,${readFileSync(new URL('./public/apple-touch-icon.jpg', import.meta.url), 'base64')}"`),
 });
 
 // The offline copy (src/pwa/sw.js): a build emits that file as /sw.js behind one line naming what to precache, which is
@@ -196,7 +196,7 @@ const isNodeAddon = (id) => {
 const THREE_GLTF_LOADER = /node_modules[\\/]three[\\/]examples[\\/]jsm[\\/](loaders[\\/]GLTFLoader|libs[\\/]meshopt_decoder\.module)\.js$/;
 const fontsCss = readFileSync(new URL('./src/theme/fonts.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 const BOOT_FONTS = [...new Set([...fontsCss.matchAll(/url\(\s*(?:'(\/fonts\/[^']+)'|"(\/fonts\/[^"]+)"|(\/fonts\/[^)\s]+))\s*\)/g)].map((m) => m[1] ?? m[2] ?? m[3]))];
-const PRECACHE_PUBLIC = [...BOOT_FONTS, '/brand/wordmark-stone.webp', '/brand/wordmark-fire.webp', '/manifest.webmanifest', '/favicon.svg', '/apple-touch-icon.png', '/icon-192.png', '/icon-512.png', '/icon-maskable-512.png'];
+const PRECACHE_PUBLIC = [...BOOT_FONTS, '/brand/wordmark-stone.webp', '/brand/wordmark-fire.webp', '/manifest.webmanifest', '/face-16.png', '/face-32.png', '/face-96.png', '/apple-touch-icon.jpg', '/warden-192.webp', '/warden-512.webp', '/warden-round-512.webp'];
 export function serviceWorker({ publicDir = PUBLIC, publicFiles = PRECACHE_PUBLIC, workerSource = new URL('./src/pwa/sw.js', import.meta.url) } = {}) {
     const inPublic = (f) => new URL(`.${f}`, `${publicDir.href.replace(/\/?$/, '/')}`);
     const onDisk = (p) => (p instanceof URL ? fileURLToPath(p) : p);
