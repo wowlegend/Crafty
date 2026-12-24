@@ -1153,6 +1153,22 @@ describe('when the line of two who play by the relay breaks', () => {
     if (news) expect(host.coop().news.kind).toBe(news);
   });
 
+  it('nothing is there twice when it is whole again just after the friend went home', async () => {
+    const { host, friend } = w;
+    await chests(w, CHEST);
+    friend.give('Diamond', 3);
+    await w.seconds(0.5);
+    const was = census(w), mend = breakLine(w);
+    friend.put(CHEST, 'Diamond', 3);
+    await w.seconds(3);
+    friend.game.session.leaveWorld();
+    await w.seconds(0.1);
+    mend();
+    await w.seconds(0.5);
+    expect(host.coop().friends).toEqual([]);
+    expect(wrong(w, was).filter((line) => line.includes(' became ')), 'made or lost').toEqual([]);
+  });
+
   it('and a flood is a flood by the relay too', async () => {
     const { host, friend } = w, link = friend.game.session.currentPlay().link(0);
     host.game.session.currentPlay().link(friend.at().id).mends = true;

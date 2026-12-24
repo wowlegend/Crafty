@@ -533,11 +533,14 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
     stop(why = 'closed') {
       if (over) return;
       // One who goes by choice still has what they last did heard. However else it ends, the line is dead already.
-      if (!host) world.giveBack((why === 'left' || why === 'removed') && !links.get(0)?.link.mending ? DEAD_LINE_MS : 0);
+      const cut = !host && !!links.get(0)?.link.mending;
+      if (!host) world.giveBack((why === 'left' || why === 'removed') && !cut ? DEAD_LINE_MS : 0);
       for (const { link } of links.values()) { link.onClose = null; link.send({ t: 'bye', r: why }); }
       over = true;
       const open = [...links.values()];
-      setTimeout(() => { for (const { link } of open) link.close(); }, 200); // the word gets out first
+      const close = () => { for (const { link } of open) link.close(); };
+      // The word gets out first. By a line that mends itself in that time all that was just given back would, too.
+      if (cut) close(); else setTimeout(close, 200);
       mobs.stop();
       party.stop();
       duel.stop();
