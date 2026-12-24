@@ -1,8 +1,9 @@
 // road.ts: the one road through the game and where the player is on it. Everything that says what to do next (the line under
 // the compass, the compass itself, the Journal) and everything that waits its turn asks here. Pure.
 //
-// The great ring kept the dark away until the Shadow Dragon broke it. The player keeps the last fire: they light it, hold it
-// one night, mend the five old places that feed the ring, end the dragon, and win the last piece from the sleeping giant.
+// The great ring held back the dark until the Shadow Dragon broke it. The player keeps the last fire: they light it, hold it
+// one night, mend the five old places that feed the ring, end the dragon, and win the last piece from the sleeping giant. That ends
+// the dragon's dark. What is left of it still comes at night, on purpose: there is play after the story, and no line may promise peace.
 import type { GameState } from '../store/gameState.ts';
 import { pieceWaits, stepDone, STORY, type Step } from './story.ts';
 
