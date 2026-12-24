@@ -8,7 +8,7 @@ Tests say what somebody thought of. On 2026-12-24 fifteen fresh readers went ove
 105 faults, 104 of them real: memory that only ever climbed on a phone, a monster nobody could kill in a friend's world, rewards that were lost. No landing waits
 for a read: it happens after, in batches, and its fixes land like any other change.
 
-**What it costs:** a reader takes 10 to 17 minutes and about 270,000 tokens; they run side by side, so a batch of any size is read in under twenty minutes. Fixing
+**What it costs:** a reader takes 8 to 17 minutes and 150 to 600 thousand tokens; they run side by side, so a batch of any size is read in under twenty minutes. Fixing
 what they find took nine fixers 20 to 45 minutes. Under 700 new lines, let more land first.
 
 1. **What is unread.** `cd frontend && npm run read -- --out /tmp/areas`: the areas, and a list of files for each reader, with moves left out.
