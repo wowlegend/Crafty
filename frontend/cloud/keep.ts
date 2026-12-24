@@ -71,12 +71,12 @@ export async function passName(env: Env, key: string): Promise<string | null> {
   return `agent ${await seal(env)(key)}`;
 }
 
-/** The agent whose slip that was plays no more; answers the world it was last in. */
-async function endAgent(env: Env, slip: string, stays = false, forget = false): Promise<string | undefined> {
-  const kept = env.SLIPS.get(env.SLIPS.idFromName(slip)), text = await kept.read(), { hero, card, world } = (text ? JSON.parse(text) : {}) as Partial<Pass>;
+/** The agent whose slip that was plays no more; answers what goes with the hero to its next key. */
+async function endAgent(env: Env, slip: string, stays = false, forget = false): Promise<Pick<Pass, 'world' | 'deeds' | 'note'>> {
+  const kept = env.SLIPS.get(env.SLIPS.idFromName(slip)), text = await kept.read(), { hero, card, world, deeds, note } = (text ? JSON.parse(text) : {}) as Partial<Pass>;
   await kept.drop();
   if (world && !stays) await env.WORLDS.get(env.WORLDS.idFromName(world)).agent(world, { key: hero!, card, slip }, { do: 'leave', forget }, 0);
-  return world;
+  return { world, deeds, note };
 }
 
 /** One household, and the net it pays with, as names that say nothing of an address; the first begins with the second. A home has 256 of the newer
@@ -241,8 +241,8 @@ export async function keepHero(request: Request, env: Env, limit: (who: string, 
     if (asked.make === true && !await slip(`agents ${await sign(`${new Date().toISOString().slice(0, 10)} ${payer}`)}`).count(AGENTS_AN_ADDRESS, DAY_MS)) return no('busy', 429);
     const front = `crafty_${draw(24)}`, key = `${front}${endOf(await sign(`agent ${front}`))}`, name = `agent ${await sign(key)}`, make = asked.make === true, c = asked.card as { name?: unknown; colour?: unknown } | undefined;
     const card = { name: Array.isArray(c?.name) ? c.name.slice(0, 2).map(Number) : [0, 0], colour: Number(c?.colour) || 0 }; // the world knows which there are
-    const was = await hero(me).agent(make ? name : null), world = was ? await endAgent(env, was, make) : undefined;
-    if (make) await slip(name).put(JSON.stringify({ hero: (await sign(`body ${me}`)).slice(0, 32), card, world } satisfies Pass)); // the same hero, where it stands
+    const was = await hero(me).agent(make ? name : null), goes = was ? await endAgent(env, was, make) : {};
+    if (make) await slip(name).put(JSON.stringify({ hero: (await sign(`body ${me}`)).slice(0, 32), card, ...goes } satisfies Pass)); // the same hero, where it stands
     return reply(make ? { key } : { agent: false });
   }
   if (op === 'forget') {

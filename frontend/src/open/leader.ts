@@ -24,7 +24,7 @@ import { useGameStore } from '../store/useGameStore.tsx';
 import type { Chest } from '../store/gameState.ts';
 import { seedClimate } from '../world/climate.ts';
 import { HEARTH_BRAZIER, HEARTH_Y } from '../world/homeAnchor.ts';
-import { makeBody, type AgentBody, type Order } from './body.ts';
+import { makeBody, type AgentBody, type Deeds, type Order } from './body.ts';
 import { cellKeyParts } from '../utils/cellKey.ts';
 import { makeLand } from './land.ts';
 import { makeRules, type Book, type Placed } from './rules.ts';
@@ -47,7 +47,7 @@ export interface Kept {
 }
 /** Who comes in: `key` is theirs alone and told to nobody. `played`: how long they have played here before, ms; `home`: a mark of the household they
  *  come from, '' for a program. */
-export interface Comer { key: string; played?: number; home?: string; card: Card; agent?: boolean; at?: { x: number; y: number; z: number } | null; /** The name of this world, by which they may ask for it again. */ world?: string }
+export interface Comer { key: string; played?: number; home?: string; card: Card; agent?: boolean; /** What an agent did before. */ deeds?: Deeds; at?: { x: number; y: number; z: number } | null; /** The name of this world, by which they may ask for it again. */ world?: string }
 interface Here extends Comer { f: Friend; link: Link; body?: AgentBody; /** Whom they reported on this visit. */ told: Set<string> }
 
 const SEATS = 24;
@@ -154,10 +154,10 @@ export function openWorld(kept: Kept | null, seed: number) {
     /** Let somebody in who was not refused. */
     join(link: Link, who: Comer) { enter(link, who); },
     /** A body for a program that was not refused, or the one it has. It plays under its own key's name in the rules, as a page does. */
-    body(who: Comer): Pick<AgentBody, 'take' | 'look' | 'idle'> {
+    body(who: Comer): Pick<AgentBody, 'take' | 'look' | 'idle' | 'deeds'> {
       const has = [...here.values()].find((h) => h.key === who.key)?.body;
       if (has) return has;
-      const body = makeBody({ land, friends: play.friends, blocks: play.world, whose: (k) => { const w = rules.whose(k); return !w ? '' : w === who.key ? 'mine' : 'another'; }, maySearch: () => searches > 0 && (searches -= 1) === 0 });
+      const body = makeBody({ deeds: who.deeds, land, friends: play.friends, blocks: play.world, whose: (k) => { const w = rules.whose(k); return !w ? '' : w === who.key ? 'mine' : 'another'; }, maySearch: () => searches > 0 && (searches -= 1) === 0 });
       const h = enter(body.link, { ...who, agent: true });
       h.body = body;
       body.enter(h.f.id, h.to);
