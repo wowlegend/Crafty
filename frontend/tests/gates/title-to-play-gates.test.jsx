@@ -114,6 +114,17 @@ describe('the title is left by its own buttons', () => {
     expect(asks, 'Start pressed early was forgotten').toHaveBeenCalledTimes(1);
   });
 
+  it('nothing moves behind the painting while the world wakes, and it goes on once it is seen', async () => {
+    const { isWorldFrozenNow } = await import('../../src/game/worldClock.ts');
+    await mount();
+    await press('title-start');
+    await grant();
+    await act(async () => { useGameStore.setState({ isSpawnChunkLoaded: true }); });
+    expect({ painting: !!screen.queryByTestId('world-waking'), held: isWorldFrozenNow() }).toEqual({ painting: true, held: true });
+    await build();
+    expect({ painting: !!screen.queryByTestId('world-waking'), held: isWorldFrozenNow() }).toEqual({ painting: false, held: false });
+  });
+
   it('Esc over a panel goes back to it, and the panel keys open nothing there', async () => {
     await mount();
     await build();

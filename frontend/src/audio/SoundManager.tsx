@@ -24,7 +24,7 @@ const SoundContext = createContext<Sounds | null>(null);
 // Voices a lazy chunk adds after boot (the night's, W3-A S1), kept so a bank built later holds them too, and the bank of
 // the mounted provider, which takes one at once.
 const addedVoices: Record<string, Make> = {};
-let liveBank: { hold(name: string, make: Make): void } | null = null; // while a provider with a context is mounted
+let liveBank: { hold(name: string, make: Make): void; makeTheRest(): void } | null = null; // while a provider with a context is mounted
 // The synth voices come right behind boot, not with it: nothing sounds before the page has been up a moment.
 let synth: Readonly<Record<string, Make>> | null = null;
 const synthLoad = import('./synthVoices.ts').then((m) => { synth = m.VOICES; }, () => { synth = {}; });
@@ -42,6 +42,20 @@ export function registerVoices(voices: Readonly<Record<string, Make>>) {
     added.push(name);
   }
   return added;
+}
+
+const resting = new Set<string>();
+/** Voices heard at one place, with nobody there: they are not made ahead, and what was made of them is let go. */
+export function restVoices(names: readonly string[]) {
+  for (const name of names) {
+    resting.add(name);
+    if (name in addedVoices) liveBank?.hold(name, addedVoices[name]);
+  }
+}
+/** Somebody comes there: they are made. */
+export function wakeVoices(names: readonly string[]) {
+  for (const name of names) resting.delete(name);
+  liveBank?.makeTheRest();
 }
 
 /** What a component asks of the sound: its switches, the bank, and the way to play one voice. */
@@ -92,7 +106,7 @@ export const SoundProvider = ({ children, openAfterMs = 0 }: { children?: ReactN
   // so the bus is rebuilt if the AudioContext is ever swapped, rather than wiring voices into a dead bus.
   const masterBusRef = useRef<Bus | null>(null);
   const recordedFor = useRef<AudioContext | null>(null); // the context the recorded bank was asked for on
-  const askVoicesAgain = useRef(0);
+  const askVoicesAgain = useRef(0), askFightAgain = useRef(0);
   const fightFor = useRef<AudioContext | null>(null); // the context the fight's own sounds were opened on
 
   // M3 #3: the SFX master volume slider + the master mute -> the WebAudio master-bus input gain (effect below).
@@ -174,7 +188,7 @@ export const SoundProvider = ({ children, openAfterMs = 0 }: { children?: ReactN
     if (submerged !== was.submerged && bus?.air) glide(bus.air.frequency, submerged ? UNDER_WATER_HZ : AIR_HZ, bus.ctx.currentTime, submerged ? 0.12 : 0.25);
   }), []);
 
-  useEffect(() => () => { stopWind(); clearTimeout(askVoicesAgain.current); recordedFor.current = fightFor.current = null; }, []);
+  useEffect(() => () => { stopWind(); clearTimeout(askVoicesAgain.current); clearTimeout(askFightAgain.current); recordedFor.current = fightFor.current = null; }, []);
 
   useEffect(() => {
     if (openAfterMs === 0) return startAudio();
@@ -198,8 +212,8 @@ export const SoundProvider = ({ children, openAfterMs = 0 }: { children?: ReactN
     const voices = sounds.current;
     let stopMaking = () => {};
     const maker = ctx && typeof Worker === 'function' ? createVoiceMaker(ctx) : null;
-    const makeTheRest = () => { stopMaking(); stopMaking = makeVoicesWhenIdle(voices, maker); };
-    const bank = ctx ? { hold: (name: string, make: Make) => { holdVoice(voices, name, make, ctx); makeTheRest(); } } : null;
+    const makeTheRest = () => { stopMaking(); stopMaking = makeVoicesWhenIdle(voices, maker, (name) => resting.has(name)); };
+    const bank = ctx ? { hold: (name: string, make: Make) => { holdVoice(voices, name, make, ctx); makeTheRest(); }, makeTheRest } : null;
     liveBank = bank;
     const holdSynth = () => {
       if (ctx) for (const [name, make] of Object.entries(synth ?? {})) holdVoice(voices, name, make, ctx);
@@ -311,7 +325,8 @@ export const SoundProvider = ({ children, openAfterMs = 0 }: { children?: ReactN
       });
   };
 
-  const openFight = () => {
+  // Asked for until it comes, as the other bank is: until then a fight sounds as it did before.
+  const openFight = (wait = 5000) => {
     const ctx = audioContext.current;
     if (!ctx || fightFor.current === ctx || !wantsRecorded()) return;
     getMasterBus();
@@ -323,7 +338,12 @@ export const SoundProvider = ({ children, openAfterMs = 0 }: { children?: ReactN
         ear: () => useGameStore.getState().gameCamera?.position.toArray() ?? null,
         health: () => useGameStore.getState().maxHealth,
       }))
-      .catch(() => { fightFor.current = null; /* a fight sounds as it did before */ });
+      .catch(() => {
+        if (fightFor.current !== ctx) return;
+        fightFor.current = null;
+        clearTimeout(askFightAgain.current);
+        askFightAgain.current = window.setTimeout(() => openFight(Math.min(60000, wait * 2)), wait);
+      });
   };
 
   const playBackgroundMusic = () => {
