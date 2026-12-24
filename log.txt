@@ -1,0 +1,75 @@
+NO   locator.click: Timeout 90000ms exceeded.
+Call log:
+  - waiting for locator('[data-testid="title-worlds"]').first()
+    - locator resolved to <button type="button" class="title-line" data-testid="title-worlds">…</button>
+  - attempting click action
+    2 × waiting for element to be visible, enabled and stable
+      - element is not stable
+    - retrying click action
+    - waiting 20ms
+    - waiting for element to be visible, enabled and stable
+    - element is not stable
+  2 × retrying click action
+      - waiting 100ms
+      - waiting for element to be visible, enabled and stable
+      - element is visible, enabled and stable
+      - scrolling into view if needed
+      - done scrolling
+      - <div aria-modal="true" role="alertdialog" data-testid="no-card" aria-label="Crafty needs a newer browser" class="standstill standstill-solid standstill-first">…</div> intercepts pointer events
+  167 × retrying click action
+        - waiting 500ms
+        - waiting for element to be visible, enabled and stable
+        - element is visible, enabled and stable
+        - scrolling into view if needed
+        - done scrolling
+        - <div aria-modal="true" role="alertdialog" data-testid="no-card" aria-label="Crafty needs a newer browser" class="standstill standstill-solid standstill-first">…</div> intercepts pointer events
+  - retrying click action
+    - waiting 500ms
+
+page: Failed to load resource: the server responded with a status of 426 (Upgrade Required)
+locator.click: Timeout 30000ms exceeded.
+Call log:
+  - waiting for getByTestId('coop-world')
+    - locator resolved to <button type="button" data-testid="coop-world" class="btn cut btn-primary gap-2.5 text-lg px-7 py-3">Step in</button>
+  - attempting click action
+    2 × waiting for element to be visible, enabled and stable
+      - element is visible, enabled and stable
+      - scrolling into view if needed
+      - done scrolling
+      - <div aria-modal="true" role="alertdialog" data-testid="no-card" aria-label="Crafty needs a newer browser" class="standstill standstill-solid standstill-first">…</div> intercepts pointer events
+    - retrying click action
+    - waiting 20ms
+    2 × waiting for element to be visible, enabled and stable
+      - element is visible, enabled and stable
+      - scrolling into view if needed
+      - done scrolling
+      - <div aria-modal="true" role="alertdialog" data-testid="no-card" aria-label="Crafty needs a newer browser" class="standstill standstill-solid standstill-first">…</div> intercepts pointer events
+    - retrying click action
+      - waiting 100ms
+    56 × waiting for element to be visible, enabled and stable
+       - element is visible, enabled and stable
+       - scrolling into view if needed
+       - done scrolling
+       - <div aria-modal="true" role="alertdialog" data-testid="no-card" aria-label="Crafty needs a newer browser" class="standstill standstill-solid standstill-first">…</div> intercepts pointer events
+     - retrying click action
+       - waiting 500ms
+ Crafty needs a newer browser
+
+It is drawn with WebGPU, and this browser offers none here. The newest Chrome, Edge, Safari or Firefox has it, on phones, tablets and computers of the last few years.
+
+Try again
+Play with friends
+
+Up to three friends can join this world. Everyone keeps their own hero, bag and coins.
+
+You will be
+Cheery Lynx
+Another name
+Open my world
+The open world
+
+Play with whoever is there, with your own hero. Nobody can type here, and nobody can touch what you build.
+
+Step in
+Have a code?
+Join
