@@ -158,6 +158,16 @@ it('a deleted hero leaves no agent of its own behind', async () => {
   o.leave();
 });
 
+it('of two keys asked for at once one plays on, and no key outlives the word of its owner', async () => {
+  globalThis.fetch = (url, init) => s.ask(new URL(url).pathname, init);
+  const ann = device(s.AT), card = { name: [1, 1], colour: 1 }, plays = async (key) => (await s.ask('/api/agent', { method: 'POST', headers: { authorization: `Bearer ${key}`, 'content-length': '200' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'note', arguments: { note: 'mine' } } }) })).status;
+  await ann.make();
+  const keys = (await Promise.all([1, 2].map(() => ann.say('agent', { make: true, card })))).map((r) => r.key);
+  expect((await Promise.all(keys.map(plays))).sort()).toEqual([200, 401]);
+  await ann.say('agent', { make: false });
+  expect(await Promise.all(keys.map(plays))).toEqual([401, 401]);
+});
+
 it('music is served to a class of children, and not to a machine that asks without end', async () => {
   let read = 0;
   s.env.ASSETS = { fetch: async () => { read += 1; return new Response(new Uint8Array(1000)); } };

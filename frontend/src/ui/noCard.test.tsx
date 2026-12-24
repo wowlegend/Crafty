@@ -63,6 +63,8 @@ it('once the browser has a card again the page opens anew by itself, and not aga
     render(<NoCard />);
     await pass(20_000);
     expect(page.loads).toBe(1);
+    await pass(120_000);
+    expect(page.loads, 'nor does it give up').toBe(2);
   } finally { vi.useRealTimers(); }
 });
 

@@ -15,7 +15,7 @@ declare module 'crafty-game' {
   export interface State { gameTime: number; nightCount: number; hearthFlame: number; /** What each household built today (src/open/rules.ts Book). */ book?: object }
   /** Who comes in. `played`: how long they have played here before, ms; `home`: a mark of the household they come from, '' for a program. */
   /** What an agent has done (src/open/body.ts); `found`: old places of the world it is in. */
-  export interface Deeds { nights: number; felled: number; fallen: number; built: number; found: string[] }
+  export interface Deeds { nights: number; felled: number; fallen: number; built: number; places: number; found: string[] }
   export interface Who { key: string; card: unknown; agent?: boolean; deeds?: Deeds; at?: { x: number; y: number; z: number } | null; world?: string; played?: number; home?: string }
   export interface World {
     people(): number;

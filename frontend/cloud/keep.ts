@@ -241,8 +241,10 @@ export async function keepHero(request: Request, env: Env, limit: (who: string, 
     if (asked.make === true && !await slip(`agents ${await sign(`${new Date().toISOString().slice(0, 10)} ${payer}`)}`).count(AGENTS_AN_ADDRESS, DAY_MS)) return no('busy', 429);
     const front = `crafty_${draw(24)}`, key = `${front}${endOf(await sign(`agent ${front}`))}`, name = `agent ${await sign(key)}`, make = asked.make === true, c = asked.card as { name?: unknown; colour?: unknown } | undefined;
     const card = { name: Array.isArray(c?.name) ? c.name.slice(0, 2).map(Number) : [0, 0], colour: Number(c?.colour) || 0 }; // the world knows which there are
+    // The new slip is there before the hero is told its name: of two keys asked for at once the one that is forgotten is ended too.
+    if (make) await slip(name).put(JSON.stringify({ hero: (await sign(`body ${me}`)).slice(0, 32), card } satisfies Pass));
     const was = await hero(me).agent(make ? name : null), goes = was ? await endAgent(env, was, make) : {};
-    if (make) await slip(name).put(JSON.stringify({ hero: (await sign(`body ${me}`)).slice(0, 32), card, ...goes } satisfies Pass)); // the same hero, where it stands
+    if (make && was) await slip(name).mend(goes); // the same hero, where it stands
     return reply(make ? { key } : { agent: false });
   }
   if (op === 'forget') {

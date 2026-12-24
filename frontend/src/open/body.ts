@@ -43,8 +43,9 @@ const PLACES = 3, PLACES_CHUNKS = 40, FOUND_M = 14;
 /** An errand ends by itself after this long. */
 const ERRAND_MS = 60_000;
 
-/** What it has done, kept from one stay to the next (cloud/agents.ts). `found`: the old places of the world it is in, by their chunk. */
-export interface Deeds { nights: number; felled: number; fallen: number; built: number; found: string[] }
+/** What it has done, kept from one stay to the next (cloud/agents.ts). `places`: the old places it found, in every world; `found`: the last of those in the one it is in, by
+ *  their chunk. */
+export interface Deeds { nights: number; felled: number; fallen: number; built: number; places: number; found: string[] }
 /** The most places that are kept. */
 const MOST_FOUND = 200;
 
@@ -65,7 +66,7 @@ export function makeBody({ land, friends, whose, maySearch, blocks, deeds: done 
   const shuns = new Set<number>();
   let id = 0, health = HEALTH, alive = true, yaw = 0, seq = 0, swings = 0, hurts = 0, saidAt = 0, hurtAt = -Infinity, fellAt = 0, blowAt = 0, arrowsMade = 0;
   let order: Order = { do: 'stop' }, since = 0, way: Point[] = [], wayAt = 0, wayGoal: Flat | null = null, stuck = 0;
-  const deeds: Deeds = { nights: 0, felled: 0, fallen: 0, built: 0, ...done, found: [...done?.found ?? []] };
+  const deeds: Deeds = { nights: 0, felled: 0, fallen: 0, built: 0, places: 0, ...done, found: [...done?.found ?? []] };
   /** Whether it is night, and whether it was here when the night fell. */
   let dark: boolean | null = null, fromDusk = false, lookedAt = 0;
   let came = 'you came in';
@@ -164,15 +165,17 @@ export function makeBody({ land, friends, whose, maySearch, blocks, deeds: done 
     }
     dark = night;
     const place = nearestLandmark(at.x, at.z, 1), key = place && `${place.cx}_${place.cz}`;
-    if (key && place.dist <= FOUND_M && !deeds.found.includes(key) && deeds.found.length < MOST_FOUND) {
+    if (key && place.dist <= FOUND_M && !deeds.found.includes(key)) {
       deeds.found.push(key);
-      tell(`you found an old ${landmarkStanding(place).kind}: ${deeds.found.length} in this world so far`);
+      if (deeds.found.length > MOST_FOUND) deeds.found.shift();
+      deeds.places += 1;
+      tell(`you found an old ${landmarkStanding(place).kind}, your ${deeds.places}${['th', 'st', 'nd', 'rd'][deeds.places % 100 > 10 && deeds.places % 100 < 14 ? 0 : deeds.places % 10] ?? 'th'}`);
     }
   }
   /** The nearest old places it has not been to. */
-  let told: { x: number; z: number; found: number; to: object[] } | null = null;
+  let told: { x: number; z: number; count: number; to: object[] } | null = null;
   function places() {
-    if (told && told.found === deeds.found.length && flat(told, at) < 8) return told.to;
+    if (told && told.count === deeds.places && flat(told, at) < 8) return told.to;
     const skip = new Set(deeds.found), to: object[] = [];
     while (to.length < PLACES) {
       const p = nearestLandmark(at.x, at.z, PLACES_CHUNKS, (key) => skip.has(key));
@@ -180,7 +183,7 @@ export function makeBody({ land, friends, whose, maySearch, blocks, deeds: done 
       skip.add(`${p.cx}_${p.cz}`);
       to.push({ kind: landmarkStanding(p).kind, x: p.worldX, z: p.worldZ, away: Math.round(p.dist) });
     }
-    told = { x: at.x, z: at.z, found: deeds.found.length, to };
+    told = { x: at.x, z: at.z, count: deeds.places, to };
     return to;
   }
 
@@ -214,19 +217,21 @@ export function makeBody({ land, friends, whose, maySearch, blocks, deeds: done 
 
   /** Cells it changes now, those within its hand; why others were not. */
   function change(cells: { x: number; y: number; z: number; to: number }[]) {
-    const asked: CellEntry[] = [], why: Record<string, number> = {}, no = (w: string) => { why[w] = (why[w] ?? 0) + 1; };
+    const asked: CellEntry[] = [], named = new Set<string>(), why: Record<string, number> = {}, no = (w: string) => { why[w] = (why[w] ?? 0) + 1; };
     for (const { x, y, z, to } of cells.slice(0, CELLS)) {
       const key = `${x}_${y}_${z}`;
       if (!cellKeyParts(key)) no('no such cell');
+      else if (named.has(key)) no('named twice');
       else if (isCommon(x, z)) no(`nobody builds or digs within ${VILLAGE_M} m of the Hearth, or on the four ways out of the village (${WAY_SIDE_M} m either side of x = 0 and of z = 0, out to ${WAY_M} m)`);
       else if (isWhole(x, y, z) && blocks.at(key) === undefined) no(`nobody digs into the land within ${WHOLE_M} m of the Hearth`);
       else if (Math.hypot(x + 0.5 - at.x, y - at.y, z + 0.5 - at.z) > HAND_M) no(`farther than ${HAND_M} m from you`);
       else if (to > 0 && Math.abs(x + 0.5 - at.x) < 0.9 && Math.abs(z + 0.5 - at.z) < 0.9 && y > at.y - 1 && y < at.y + 1.8) no('you stand there');
-      else asked.push([key, to]);
+      else { named.add(key); asked.push([key, to]); }
     }
+    const there = asked.filter(([k, v]) => blocks.at(k) === v).length;
     if (asked.length) { swings = (swings + 1) & 255; say({ t: 'dig', c: asked }); }
     const done = asked.filter(([k, v]) => blocks.at(k) === v).length;
-    if (cells[0]?.to > 0) deeds.built += done;
+    if (cells[0]?.to > 0) deeds.built += Math.max(0, done - there);
     if (done < asked.length) why['somebody else built or stands there, your hand is tired (wait a little), or agents have built enough for today'] = asked.length - done;
     if (cells.length > CELLS) why[`more than ${CELLS} at once`] = cells.length - CELLS;
     return { done, ...(Object.keys(why).length && { not: why }) };
