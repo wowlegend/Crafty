@@ -193,9 +193,9 @@ async function go(wait, first) {
   const pr = mine();
   const right = putRight(pr.head.sha);
   if (right !== pr.head.sha) {
-    // The same files, so nothing in the working tree moves.
+    git('push', '--quiet', `--force-with-lease=refs/heads/${pr.head.ref}:${pr.head.sha}`, 'origin', `${right}:refs/heads/${pr.head.ref}`);
+    // The same files, so nothing in the working tree moves. After the push: one that failed would leave this clone on commits nobody has.
     git('update-ref', '-m', 'land: wowlegend\'s name', 'HEAD', right, pr.head.sha);
-    git('push', '--quiet', `--force-with-lease=refs/heads/${pr.head.ref}:${pr.head.sha}`, 'origin', `HEAD:refs/heads/${pr.head.ref}`);
     console.log(`this branch's commits carry wowlegend's name now: it is at ${right.slice(0, 10)}, the same files`);
     pr.head.sha = right;
   }
