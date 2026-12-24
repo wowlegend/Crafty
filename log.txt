@@ -1,0 +1,6 @@
+ok   title (0 s played in 3 s) {} {"steps":15}
+ok   first fight (28 s played in 10 s) {"weapon":"Wood Axe"} {"steps":845,"swings":24,"casts":4,"dodges":2,"roars":1,"jumps":1,"metres":110}
+ok   death (3 s played in 2 s) {"fellAt":[13,-7],"roseAt":[2,2],"coinsLost":0,"mobs":16} {"steps":97,"falls":1,"metres":3}
+       75s fell: {"at":[12.8,54,-7.4],"health":"0/210","alive":false,"level":3,"coins":53,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+
+robot (phone): 3 of 3 legs, 1 min of play in 0.2 min
