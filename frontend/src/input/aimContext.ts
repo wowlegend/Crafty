@@ -44,7 +44,7 @@ interface Aim {
   /** performance.now(), the string's clock. */
   now: number;
   forcePlace: boolean;
-  /** Whether a fight is on (a beast has come to fight whoever is about), for a press that would dig the `floor` or something that stands on it (fight/playerFight.ts). */
+  /** Whether a fight is on (a beast has come to fight whoever is about), for a press that would dig the `floor` or something that stands on it (fight/foes.ts). */
   fighting: (floor: boolean) => boolean;
 }
 

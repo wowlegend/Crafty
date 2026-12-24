@@ -29,7 +29,7 @@ describe('what crosses', () => {
     const step = (n: number) => { for (let i = 0; i < n; i++) playerFight.step(1 / 60, HERE, 0, 0, 0, 0); };
     step(2);
     const was = ownActing().acts;
-    playerFight.press('light'); step(6);
+    playerFight.hand.press('light'); step(6);
     const one = { ...ownActing() };
     expect(one).toMatchObject({ act: place('sword', 'light1'), acts: was + 1 & 255 });
     expect(one.actMs).toBeGreaterThan(40);
@@ -37,7 +37,7 @@ describe('what crosses', () => {
     expect(ownActing()).toMatchObject({ act: one.act, acts: one.acts });
     step(120);
     expect(ownActing()).toMatchObject({ act: 0, actMs: 0 });
-    playerFight.press('light'); step(6);
+    playerFight.hand.press('light'); step(6);
     expect(ownActing()).toMatchObject({ act: one.act, acts: one.acts + 2 & 255 });
   });
 });

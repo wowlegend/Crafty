@@ -20,7 +20,7 @@ export interface ClickAim {
   /** That chest currently stores something — the difference between removing a chest you placed and destroying one with
    *  your things in it. */
   chestHasItems: boolean;
-  /** A monster is at arm's length or a few steps off in the open (fight/playerFight.ts fights): a press is a blow, not a dig. */
+  /** A monster is at arm's length or a few steps off in the open (fight/foes.ts fights): a press is a blow, not a dig. */
   fighting?: boolean;
   /** It is at ore that stands out of a wall (world/caves/strike.ts): a blow there is meant for it, whoever is about and whatever shape the hero has. */
   ore?: boolean;
