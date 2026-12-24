@@ -5,6 +5,7 @@ import type { Color, Vector3 } from 'three';
 import type { Float, UniformOf, Vec3 } from '../types/nodes.ts';
 import { airOf, makeAir, AIR_BETA, CLEAR, MIST_RISE } from './air.ts';
 import { mistBed } from './mistBed.ts';
+import { skyWeather } from './skyWeather.ts';
 import { skyFrameRef, moodRef } from './mood.ts';
 import { horizonAirNode } from './skyDomeNodeMaterial.ts';
 
@@ -14,7 +15,7 @@ import { horizonAirNode } from './skyDomeNodeMaterial.ts';
 const air = makeAir();
 const each = <V extends number | Color | Vector3,>(value: V, read: () => V) => uniform(value as never).onRenderUpdate(() => read() as never) as unknown as UniformOf<V>;
 const u = {
-  clear: each(1, () => { airOf(skyFrameRef.current, moodRef.current, air); return air.clear; }),
+  clear: each(1, () => { airOf(skyFrameRef.current, moodRef.current, air, skyWeather, mistBed); return air.clear; }),
   // A boss's sky closes the arena in its own murk, which is not the dome's fire at the horizon.
   // Nor is a storm's: its deck of cloud stands before the dome, darker than the horizon would be.
   open: each(1, () => (1 - Math.min(1, Math.max(0, moodRef.current - 1))) * (1 - 0.85 * skyFrameRef.current.storm)),

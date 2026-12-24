@@ -39,15 +39,21 @@ export type Air = ReturnType<typeof makeAir>;
 
 const lum = (c: THREE.Color) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
 
-/** The air for sky frame `f` under `mood` (0 fair, 1 a full storm, 2 a boss's sky) and the weather, into `out`. */
-export function airOf(f: Pick<SkyFrame, 'daylight' | 'sunDir' | 'storm' | 'skyHorizon' | 'fog' | 'glowColor' | 'glowStrength' | 'skyMid'>, mood: number, out: Air, weather = skyWeather) {
+/** The air of the country round the eye (render/mistBed.ts). */
+export interface LandAir { at: number; veil: number; clear: number; tone: number; tint: THREE.Color }
+const _own = new THREE.Color();
+/** `c` as bright as it is, in the country's own colour by `share`. */
+const wearTint = (c: THREE.Color, land: LandAir, share: number) => c.lerp(_own.copy(land.tint).multiplyScalar(lum(c) / Math.max(lum(land.tint), 0.01)), share);
+
+/** The air for sky frame `f` under `mood` (0 fair, 1 a full storm, 2 a boss's sky), the weather and the land, into `out`. */
+export function airOf(f: Pick<SkyFrame, 'daylight' | 'sunDir' | 'storm' | 'skyHorizon' | 'fog' | 'glowColor' | 'glowStrength' | 'skyMid'>, mood: number, out: Air, weather = skyWeather, land: LandAir | null = null) {
   const s = f.sunDir[1] / 0.53; // the sun stands about 32 degrees up at noon (render/sunArc.js)
   const boss = Math.min(1, Math.max(0, mood - 1)), storm = f.storm;
   const rising = f.sunDir[0] * RISE[0] + f.sunDir[2] * RISE[1] > 0;
-  const thin = 1 / pick(CLEAR, s);
+  const thin = 1 / (pick(CLEAR, s) * (land?.clear ?? 1));
   // A storm's reach already holds its rain; fog, a blizzard and a dust storm close in further than that.
   out.clear = 1 / (thin + Math.max(storm / STORM_CLEAR, hazeOf(weather)) * (1 - boss) + (1 / BOSS_CLEAR) * boss);
-  out.mist = MIST_FULL * pick(rising ? MIST_DAWN : MIST_DUSK, s) * (1 - boss) * (1 + storm * 0.5);
+  out.mist = MIST_FULL * (pick(rising ? MIST_DAWN : MIST_DUSK, s) + (land?.veil ?? 0)) * (1 - boss) * (1 + storm * 0.5);
   // By day the sky's palest band lies along the horizon; the air over the land is lit by the blue above it, or hills go to milk;
   // by night still more of it, or they stand paler than the sky behind them.
   // In a fog, a blizzard or a dust storm milk is what it is: no blue reaches the ground through it.
@@ -61,6 +67,10 @@ export function airOf(f: Pick<SkyFrame, 'daylight' | 'sunDir' | 'storm' | 'skyHo
   // Mist is lit by the whole sky: paler and less blue than the air, never brighter than the horizon behind it.
   const y = lum(out.color);
   out.mistColor.setRGB(y, y, y).lerp(out.color, 0.72).multiplyScalar(0.96);
+  if (land) {
+    const share = land.tone * (1 - boss) * (1 - 0.7 * storm);
+    wearTint(out.color, land, share * 0.6); wearTint(out.leeward, land, share * 0.5); wearTint(out.mistColor, land, share);
+  }
   out.sunDir.set(f.sunDir[0], Math.max(0, f.sunDir[1]), f.sunDir[2]).normalize();
   return out;
 }

@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import * as THREE from 'three';
 import * as W from 'three/webgpu';
 import { float } from 'three/tsl';
 import { createHeightFogNode, mistDepthNode } from '../../src/render/heightFogNode.js';
@@ -36,6 +37,22 @@ describe('the hour\'s air', () => {
     for (let f = 0; f < 1; f += 0.01) {
       const a = air(f);
       for (const v of [a.clear, a.mist, a.warmth, ...a.color.toArray(), ...a.mistColor.toArray()]) expect(Number.isFinite(v) && v >= 0).toBe(true);
+    }
+  });
+});
+
+describe('the air of each country', () => {
+  const land = (k) => ({ at: 40, veil: 0, clear: 1, tone: 0, tint: new THREE.Color(1, 1, 1), ...k });
+  const over = (cycle, k, mood = 0) => airOf(sampleMood(mood, cycle), mood, makeAir(), undefined, land(k));
+  it('leaves a meadow the hour\'s own, and a swamp steams at noon', () => {
+    expect(over(0.25, {}).mist).toBe(air(0.25).mist);
+    expect(over(0.25, { veil: 0.8 }).mist).toBeGreaterThan(air(0.25).mist * 10);
+  });
+  it('takes the country\'s colour and none of its light, so that no night glows', () => {
+    const lum = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b, gold = { tone: 1, tint: new THREE.Color('#f0c78c') };
+    for (const f of [0.02, 0.25, 0.5, 0.75]) {
+      expect(lum(over(f, gold).color)).toBeCloseTo(lum(air(f).color), 5);
+      expect(over(f, gold).color.r / over(f, gold).color.b).toBeGreaterThan(air(f).color.r / air(f).color.b);
     }
   });
 });
