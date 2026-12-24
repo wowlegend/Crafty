@@ -106,8 +106,8 @@ export function strike(by: Fighter, to: Fighter, move: Move, hit: Meeting, rules
     const slid = end === 'immune'; // off a crust or a shell: the blade comes back, and what it met stands as it stood
     if (slid) { answer = 'immune'; reaction = null; ms = 80; }
     if (end === 'broke') { answer = 'broke'; if (!reaction || ANSWER[reaction].rank < ANSWER.reel.rank) reaction = 'reel'; }
-    // A light blow does not stop a heavy one on its way, nor any that is already landing. Once it has swung, it is open.
-    const m = to.move, swings = m && !to.back && to.ms < (m.live[m.live.length - 1]?.[1] ?? 0) && (m.tell === 'heavy' || to.ms > m.live[0][0] - 60);
+    // A light blow does not stop a heavy one on its way, held back for or let go, nor any that is already landing. Once it has swung, it is open.
+    const m = to.move, swings = m && !to.back && (m.clip === 'charge' || to.ms < (m.live[m.live.length - 1]?.[1] ?? 0) && (m.tell === 'heavy' || to.ms > m.live[0][0] - 60));
     // One already out on its feet is not brought back by a lighter blow: it only bends.
     const out = reaction && to.reaction && ANSWER[to.reaction.kind].rank > ANSWER[reaction].rank;
     let gone = 0;
