@@ -35,12 +35,14 @@ export async function enter(link: Link, card: Card, who: string) {
   });
   land.heard(world.world_data.blocks.map(([k, v]) => { const [x, y, z] = k.split('_').map(Number); return [x, y, z, v]; }));
   setActive(true);
-  const play = createPlay({ host: false, card, changed() {}, led: {} });
+  let unseen: ReadonlySet<number> = new Set();
+  const play = createPlay({ host: false, card, changed(_, hidden) { unseen = hidden; }, led: {} });
   play.enter(link, { id: w.id, players: w.players, state: w.state });
   play.here();
   return {
     id: w.id as number, at, S, land, play,
     friends: () => play.friends,
+    hides: (id: number) => unseen.has(id),
     mobs: () => mobsQuery.entities.filter((e) => e.health > 0),
     foes: () => mobsQuery.entities.filter((e) => e.health > 0 && isHostile(e)),
     /** Move the body to (x, z), feet on the ground. */

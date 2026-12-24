@@ -10,7 +10,7 @@ const nothing = new Proxy({}, { get: () => () => {} });
 /** One flat quad over the chunk, `y` up. */
 const slab = (y, more) => ({
   cx: 1, cz: 0, positions: new Float32Array([0, y, 0, 0, y, 16, 16, y, 16, 16, y, 0]), normals: new Float32Array(12), uvs: new Float32Array(8),
-  colors: new Float32Array(12), ao: new Float32Array(4), indices: new Uint32Array([0, 1, 2, 0, 2, 3]), surfaceIndexCount: 6, sphere: [8, y, 8, 12], ...more,
+  colors: new Float32Array(12), ao: new Float32Array(4), indices: new Uint32Array([0, 1, 2, 0, 2, 3]), surfaceIndexCount: 6, drawnIndexCount: 6, sphere: [8, y, 8, 12], ...more,
 });
 const make = () => {
   const world = new RAPIER.World({ x: 0, y: 0, z: 0 });

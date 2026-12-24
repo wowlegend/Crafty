@@ -106,8 +106,9 @@ function boot(installSeam: (() => void) | null) {
   startTerrain(); // the ground of that world, built while the scene's code is still arriving
   // From here on what gets the game ready takes turns once there is a picture to hold up (utils/turns.ts).
   const seen = ({ isSpawnChunkLoaded, worldDrawn }: ReturnType<typeof useGameStore.getState>) => isSpawnChunkLoaded && worldDrawn;
-  worldSeen(seen(useGameStore.getState()));
-  useGameStore.subscribe((s, was) => { if (seen(s) !== seen(was)) worldSeen(seen(s)); });
+  const now = useGameStore.getState();
+  worldSeen(seen(now), now.gameStarted);
+  useGameStore.subscribe((s, was) => { if (seen(s) !== seen(was) || s.gameStarted !== was.gameStarted) worldSeen(seen(s), s.gameStarted); });
   // The First Night's chunk, fetched once that world is built (night/nightLoader.js). It and the missions wait for nobody: a
   // game may be saved at dusk, or behind a mission's shut door.
   loadNightWhenBuilt();
@@ -137,10 +138,20 @@ if (typeof window !== 'undefined' && parseLookbookParam(window.location?.search)
 } else {
   const start = () => { boot(null); loadNightWhenBuilt(useGameStore, registerServiceWorker); };
   // A link that carries worlds (game/worldArrival.ts) puts them here before the page looks for one to play.
+  // The cookie stays where a browser throws away what a page kept, as Safari does after a week without a visit.
+  const keepsHero = () => { try { return localStorage.getItem('crafty_kept_hero') !== null || /(^|; )hero_here=1/.test(document.cookie); } catch { return false; } };
+  /** What was played on another device, waited for no longer than this even when its code does not come. */
+  const heroComes = async () => {
+    if (!keepsHero()) return;
+    const late = AbortSignal.timeout(9000);
+    await Promise.race([import('./net/keptHero.ts').then(({ arriveWithHero }) => arriveWithHero(late)).catch(() => {}), new Promise((ok) => { late.addEventListener('abort', ok); })]);
+  };
   const carries = () => location.hash.startsWith('#CRAFTY1.');
   window.addEventListener('hashchange', () => { if (carries()) location.reload(); }); // pasted over the address of a game that is open
   if (carries()) {
     import('./game/worldArrival.ts').then(({ arriveWithWorlds }) => arriveWithWorlds())
-      .then((said) => { if (said) useGameStore.setState({ titleNotice: said }); }).catch(() => {}).then(start);
+      .then((said) => { if (said) useGameStore.setState({ titleNotice: said }); }).catch(() => {}).then(heroComes).then(start); // a home screen icon opens such a link every time
+  } else if (keepsHero()) {
+    heroComes().then(start);
   } else start();
 }
