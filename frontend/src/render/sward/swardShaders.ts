@@ -185,7 +185,7 @@ const TURNS = array<vec2u, 8>(vec2u(0u, 0u), vec2u(2u, 1u), vec2u(1u, 1u), vec2u
 
 const rowsOf = (rows: number) => Array.from({ length: rows + 1 }, (_, i) => i / rows).map((t) => `vec4f(${[t ** 1.7, t ** 3.2, 1.7 * Math.max(t, 0.001) ** 0.7, 3.2 * Math.max(t, 0.001) ** 2.2].map((v) => v.toFixed(5)).join(', ')})`).join(', ');
 /** One level's blades, each as it grew in its tuft: bent, twisted, folded near the eye. What is known of each point is kept for the light (swardMaterial.ts). */
-export const drawShader = (lod: number) => { const [rows, across, wide] = LODS[lod], florets = lod < 3; return FRAME + BLADES + /* wgsl */ `
+export const drawShader = (lod: number) => { const [rows, across, wide] = LODS[lod], florets = lod < 2; return FRAME + BLADES + /* wgsl */ `
 @group(0) @binding(1) var<storage, read> near: Now;
 @group(0) @binding(2) var<storage, read> tufts: array<u32>;
 @group(0) @binding(3) var<storage, read> list: array<u32>;
@@ -210,7 +210,7 @@ const JUNE = vec3f(.25, .43, .047);
   var h = hw.x * me.high; let az = f.x * 6.2584; let tw = f.y * 6.2584; let cs = unpack2x16snorm(me.turn); var lean = f.z * 2.; var droop = f.w; let fold = ${across === 3 ? 'g.x' : '0.'}; let taper = g.y * 4.;
   // so many of the blades are flowers: a bare stalk that stands straighter and higher than the grass, and a spike of colour on it
   let bloom = unpack4x8unorm(me.a); let lot = fract(g.z * 61.7 + f32(me.own & 1023u) * .3819); let blooms = lot < bloom.w * ${FLOWERS};
-  if (blooms) { h *= 1.3 + .3 * lot; lean *= .45; droop *= .25; }
+  if (blooms) { h *= 1.3 + .3 * lot; lean *= .32; droop *= .2; }
   let row = v / ${across}u; let t = select(f32(row) / ${rows}., 1., tip); let ha = vec2f(cos(az), -sin(az)); let sa = vec2f(-sin(az + tw), -cos(az + tw)); let H = vec3f(ha.x * cs.x + ha.y * cs.y, 0., ha.y * cs.x - ha.x * cs.y); let S = vec3f(sa.x * cs.x + sa.y * cs.y, 0., sa.y * cs.x - sa.x * cs.y); let q = ROW[select(row, ${rows}u, tip)];
   let x = lean * h * q.x; let y = h * (t - droop * q.y); let T = normalize(H * lean * h * q.z + vec3f(0., h * (1. - droop * q.w), 0.)); var N = normalize(cross(S, T)); let left = clamp(me.many - f32(k), 0., 1.);
   let foot = vec2f(rt.x * cs.x + rt.y * cs.y, rt.y * cs.x - rt.x * cs.y) * me.scale;
@@ -230,12 +230,16 @@ const JUNE = vec3f(.25, .43, .047);
   let grey = dot(c, vec3f(.3, .6, .1)); c = mix(vec3f(grey), c, 1. + .15 * stray) * mix(.8, 1.2, own) * vec3f(1. + .16 * (stray - .4), 1., 1. - .2 * (stray - .4));
   if (blooms) { c = mix(c, mix(bloom.rgb * bloom.rgb * mix(.72, 1.12, fract(lot * 97.)), vec3f(.92, .9, .95), .34 * smoothstep(.55, 1., t)), ${rows === 1 ? '.85' : 'smoothstep(.3, .44, t)'}); }
   let pos = F.viewProj * vec4f(P, 1.);
-  return V(pos, normalize(N - S * side * fold * .9), vec4f(sqrt(clamp(c, vec3f(0.), vec3f(1.))), 1. - .45 * ground.w), vec2f(high / 1.2, clamp(whole / 1.6, 0., 1.)), entry + 1u, went(pos, before)${florets ? ', vec3f(side, t * 9. * clamp(h, .5, 1.3), select(0., 1., blooms))' : ''});
+  return V(pos, normalize(N - S * side * fold * .9), vec4f(sqrt(clamp(c, vec3f(0.), vec3f(1.))), 1. - .45 * ground.w), vec2f(high / 1.2, clamp(whole / 1.6, 0., 1.)), entry + 1u, went(pos, before)${florets ? ', vec3f(side, t * 24. * clamp(h, .5, 1.3), select(0., 1., blooms))' : ''});
 }
 struct Told { @location(0) a: vec4f, @location(1) b: vec4f, @location(2) id: u32, @location(3) went: vec2f };
 fn oct(n: vec3f) -> vec2f { let p = n.xy / (abs(n.x) + abs(n.y) + abs(n.z)); return select(p, (1. - abs(p.yx)) * select(vec2f(-1.), vec2f(1.), p >= vec2f(0.)), n.z < 0.); }
 @fragment fn told(i: V) -> Told { var c = i.col;
   ${florets ? `// a spike is florets in rings up its stalk, green between them
-  if (i.floret.z > .5) { let f = abs(fract(i.floret.y + select(0., .5, i.floret.x > 0.)) * 2. - 1.); c = vec4f(mix(c.rgb * mix(1.04, .8, f), vec3f(.36, .52, .24), select(0., .85, abs(i.floret.x) > 1.05 - .75 * f * f)), c.a); }` : ''}
+  if (i.floret.z > .5) {
+    let ring = i.floret.y + select(0., .5, i.floret.x > 0.); let f = abs(fract(ring) * 2. - 1.); let own = fract(sin(floor(ring) * 12.99 + f32(i.id & 63u) + select(0., 3., i.floret.x > 0.)) * 437.5); let gap = abs(i.floret.x) > 1.08 - .8 * f * f;
+    ${lod === 0 ? 'if (gap && i.floret.y > 6.) { discard; }' : ''}
+    c = vec4f(mix(c.rgb * mix(1.06, .72, f * f) * mix(.86, 1.12, own), vec3f(.36, .52, .24), select(0., .85, gap)), c.a);
+  }` : ''}
   return Told(c, vec4f(oct(normalize(i.n)) * .5 + .5, i.at), i.id, i.went); }
 `; };

@@ -3,7 +3,8 @@
 // hundreds long, so a hill two valleys off has a stripe of colour on it, and somebody who walks there stands in it to the waist.
 // The grass grows them (render/sward), the ground under it takes their colour, and so does the far land (world/farLevels.ts).
 import { BIOME_NAMES, type BiomeName, type Rgb } from './biomeTable.ts';
-import { smoothstep } from './coverBiomes.ts';
+import { biomeShares, smoothstep } from './coverBiomes.ts';
+import { climateAt } from './heightAt.ts';
 import { hexLinear } from './farPalette.ts';
 import type { Noise } from './worldNoise.ts';
 
@@ -49,4 +50,11 @@ export function bloomAt(noise2D: Noise, shares: ArrayLike<number>, x: number, z:
   if (all > 0) for (let k = 0; k < 3; k++) out.rgb[k] /= all;
   out.share *= inside * smoothstep(0, 0.35, swell);
   return out;
+}
+
+const _shares = new Float32Array(BIOME_NAMES.length);
+/** The same, of a place whose climate nobody has looked up yet. */
+export function bloomOver(noise2D: Noise, x: number, z: number, out: Bloom): Bloom {
+  const { temperature, moisture } = climateAt(noise2D, x, z);
+  return bloomAt(noise2D, biomeShares(temperature, moisture, noise2D(x * 0.0011, z * 0.0011), _shares), x, z, out);
 }
