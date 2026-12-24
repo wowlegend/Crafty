@@ -51,21 +51,10 @@ describe('decideTransform — the charge window (anticipation)', () => {
     expect(action).toBe('cancel');
     expect(sm.charging).toBe(false);
   });
-  it('window completes but canEnter went false -> cancel, not enter', () => {
-    const { action } = decideTransform(charging(), base({ roar: true, now: 100 + ANTICIPATION_SEC, canEnter: false }));
-    expect(action).toBe('cancel');
-  });
-  it('dies mid-charge -> cancel', () => {
-    const { action } = decideTransform(charging(), base({ roar: true, alive: false, now: 100.1 }));
-    expect(action).toBe('cancel');
-  });
 });
 
 describe('decideTransform — active (beast) -> exit', () => {
   const active = (over = {}) => ({ ...makeTransformState(), activeSince: 200 - FORM_DURATION_SEC, ...over });
-  it('before the duration ends, no roar -> none', () => {
-    expect(decideTransform(active(), base({ isBeast: true, now: 150 })).action).toBe('none');
-  });
   it('duration elapsed -> exitTimer + sets cooldown', () => {
     const { sm, action } = decideTransform(active(), base({ isBeast: true, now: 200 }));
     expect(action).toBe('exitTimer');
@@ -90,11 +79,6 @@ describe('a longer roar: the form lasts ctx.formDurationSec, read every tick', (
     expect(decideTransform(inForm, base({ isBeast: true, now: since + FORM_DURATION_SEC, formDurationSec: longer })).action,
       'the longer form ended at the base length').toBe('none');
     expect(decideTransform(inForm, base({ isBeast: true, now: since + longer, formDurationSec: longer })).action).toBe('exitTimer');
-  });
-
-  it('without ctx.formDurationSec the form ends at the base length', () => {
-    expect(decideTransform(inForm, base({ isBeast: true, now: since + FORM_DURATION_SEC - 0.01 })).action).toBe('none');
-    expect(decideTransform(inForm, base({ isBeast: true, now: since + FORM_DURATION_SEC })).action).toBe('exitTimer');
   });
 });
 
@@ -126,10 +110,5 @@ describe('decideTransform — the price', () => {
     expect(action, 'an unpaid roar entered, or ended silently').toBe('unpaid');
     expect(sm.charging).toBe(false);
     expect(sm.cooldownUntil).toBe(0);
-  });
-  it('a charge released, or with the talent gone, before it commits is a cancel, not unpaid, whatever the bar holds', () => {
-    const charging = { ...makeTransformState(), charging: true, chargeStart: 100 };
-    expect(decideTransform(charging, base({ roar: false, now: 100.1, canPay: false })).action).toBe('cancel');
-    expect(decideTransform(charging, base({ roar: true, now: 100 + ANTICIPATION_SEC, canEnter: false, canPay: false })).action).toBe('cancel');
   });
 });

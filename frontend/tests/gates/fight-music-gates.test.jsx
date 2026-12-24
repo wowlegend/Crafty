@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from 'vitest';
-import React from 'react';
 import * as THREE from 'three';
 
 // The real SpawnerSystem counts who hunts the player for the music (audio/musicScene.js), and the count is the world's.

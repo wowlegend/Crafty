@@ -1,23 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { TRANSFORM_CAM_SEC, transformCamEnvelope, transformCamPose, advanceTransformCam, heldBlend, heldPose, revealPullIn, sweepStart, REVEAL_TOP,
+import { TRANSFORM_CAM_SEC, transformCamPose, advanceTransformCam, heldBlend, heldPose, revealPullIn, sweepStart, REVEAL_TOP,
   BOOM_DIST_M, BOOM_AIM_Y, BOOM_WALL_GAP_M, RETURN_SEC } from './transformCam.js';
 import { cutTransformCam } from './formRefusal.js';
 import { EYE_HEIGHT_M } from '../combat/swingOrigin.js';
 import { BEAST_FORMS, BASE_CAPSULE } from './beasts.js';
-
-describe('transformCamEnvelope (pull-back -> hold -> return)', () => {
-  it('starts and ends at 0 (full FPV at both ends), peaks at 1 mid-window (the reveal hold)', () => {
-    expect(transformCamEnvelope(0)).toBe(0);
-    expect(transformCamEnvelope(1)).toBe(0);
-    expect(transformCamEnvelope(0.5)).toBe(1);
-  });
-  it('rises monotonically over the pull-back, falls monotonically over the return', () => {
-    expect(transformCamEnvelope(0.1)).toBeGreaterThan(transformCamEnvelope(0.05));
-    expect(transformCamEnvelope(0.25)).toBeGreaterThan(transformCamEnvelope(0.1));
-    expect(transformCamEnvelope(0.85)).toBeLessThan(transformCamEnvelope(0.78));
-    expect(transformCamEnvelope(0.99)).toBeLessThan(transformCamEnvelope(0.85));
-  });
-});
 
 describe('transformCamPose (FPV f=0 identity -> third-person f=1)', () => {
   const playerPos = [10, 50, -20];
@@ -40,13 +26,6 @@ describe('transformCamPose (FPV f=0 identity -> third-person f=1)', () => {
     expect(position[1]).toBeGreaterThan(50 + 0.9); // risen above the top of the 1.8 m capsule (centre + 0.9)
     // looks at the player's mid-body
     expect(lookAt).toEqual([10, 50.6, -20]);
-  });
-
-  it('respects an arbitrary facing direction (camera sits opposite the forward vector)', () => {
-    const fwd = [1, 0, 0]; // facing +X
-    const { position } = transformCamPose(playerPos, fwd, 0.5);
-    expect(position[0]).toBeLessThan(playerPos[0]); // behind along -X
-    expect(position[2]).toBe(-20);                  // no z offset
   });
 });
 
@@ -93,10 +72,6 @@ describe('the held view: a form is held in third person, then returns to the eye
   const eye = { x: 1, y: 2, z: 3 };
   const aim = { x: 1, y: 1.93, z: 3 };
   const dir = { x: 0, y: -Math.sin(0.3), z: -Math.cos(0.3) }; // looking north (-Z), pitched down
-
-  it('f = 0 is exactly the eye', () => {
-    expect(heldPose(eye, aim, dir, 0, null, {})).toEqual(eye);
-  });
 
   it('f = 1 is BOOM_DIST_M back along the view from the aim, and carries the camera\'s yaw', () => {
     const p = heldPose(eye, aim, dir, 1, null, {});

@@ -1,27 +1,8 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
-import React from 'react';
 import { render, cleanup, act } from '@testing-library/react';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
-
-/**
- * A ROAR WHOSE FORM LOSES ITS ROOM BEFORE THE SWAP COSTS NOTHING (src/player/roar.ts roarPaidRef; game/formRefusal.js).
- *
- * The roar's commit asks whether the form has room before it spends the bar (game/formFit.js formHasRoom), but the swap
- * runs on a later frame, after React's activeBeastForm effect, and a block placed in between can take the room: the swap is
- * refused there, and the bar the roar spent for that form is given back (refuseFormSwap). player/roar.ts carries the price
- * from the spend to the swap in roarPaidRef; the unit (game/formRefusal.test.js) is handed the price, so nothing proved the
- * Player hands it over (registry REVIEW:chaos-play:roar-refund-wiring-unit-only).
- *
- * This mounts the real Player with the real Rapier (@dimforge/rapier3d-compat 0.19.2: a floor, the kinematic capsule body
- * and the loop's own controller) and the real placed-cell registry (world/placedCellColliders.js) as GameMethods.placedCells,
- * and drives the roar with the real input intent on a full bar and the talent. On the frame the roar commits, four cells
- * are placed over the player's head, where the golem's capsule would stand (stand-ins made since the last step, as a click
- * between the two frames makes them); the next frame's swap is refused, and the bar is read.
- * BLIND SPOT: R3F's loop is a stub (the Player's frame is called directly, a world step after it); the click is stood in for
- * by the registry's add; sound and the reveal camera are not read here (formRefusal.test.js reads the camera's cut).
- */
 
 const h = vi.hoisted(() => ({ frame: null, camera: null, body: null, world: null }));
 vi.mock('@react-three/fiber', () => ({
@@ -60,7 +41,6 @@ beforeAll(async () => {
 
 let t = 0, cells = null;
 let wallMs = 0;
-/** One frame of the Player's loop at 60 Hz, then one world step and the registry's afterStep (Terrain.jsx's order). */
 function frame() {
   t += 1 / 60;
   // The world clock ticks first, as systems/WorldClockTicker.jsx does: the Aspect verbs read it. Its wall time only

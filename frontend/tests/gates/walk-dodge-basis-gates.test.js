@@ -2,24 +2,6 @@ import { describe, it, expect } from 'vitest';
 import { moveVector, BASE_MOVE_SPEED } from '../../src/game/locomotion.js';
 import { dodgeDirection } from '../../src/game/dodge.js';
 
-/**
- * ONE FACT, ONE BASIS: WHICH WAY IS "FORWARD"? (AUDIT:ultra:ultra-game-logic-7)
- *
- * A walk and a dodge both turn the camera's direction and the move keys into a world direction. Each had its own copy
- * of the planar basis (forward from the camera's XZ, side its perpendicular, a (0, -1) fallback below a length-squared
- * of 0.001), and locomotion.js carried the comment "same as dodge.planarBasis, unify later". Two copies of a threshold
- * drift: a fix to the degenerate case in one would leave a dodge going where a walk would not.
- *
- * This drives BOTH producers over the same cameras and keys, down to either side of the 0.001 line and the looking-
- * straight-up camera, and holds that the direction a walk goes is the direction a dodge goes. It passes while the two
- * agree, whichever way they are built, and goes red the moment either moves alone; the copy is gone, so one edit moves both.
- *
- * NOT CHECKED: speed (a walk scales to its speed, a dodge is a unit vector; the gate divides it out), and the Player
- * loop's use of either.
- *
- * Mutation-Proof: see the commit trailer.
- */
-
 // Lengths straddle the degenerate line (length-squared 0.001, length 0.03162): below it the camera counts as straight up.
 const LENGTHS = [0, 1e-9, 0.03, 0.0315, 0.0317, 0.04, 0.5, 1, 40];
 const ANGLES = Array.from({ length: 16 }, (_, i) => (i * Math.PI * 2) / 16 + 0.1);

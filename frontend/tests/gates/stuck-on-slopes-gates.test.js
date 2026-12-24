@@ -9,11 +9,6 @@ import { CHUNK_SIZE, chunkOf } from '../../src/world/chunkLayout.js';
 import { surfaceBlockAt } from '../../src/world/climate.js';
 import { loadTerrainWorker, workerVerbIo } from '../_support/terrainWorker.js';
 
-// Nobody who stands or walks on smooth ground is taken for one stuck in the rock (game/stuckInRock.ts): the terrain
-// worker's own land on several seeds, its slopes, its snow and holes dug in it, under the player's own capsule and
-// controller. The rescue moves the player and stops their fall, so one that fires on a slope is a stutter for as long as
-// they stand there. That it still frees who is in the rock is tests/integration/stuck-in-rock-rapier.test.js's.
-
 const DT = 1 / 60;
 let io;
 beforeAll(async () => {

@@ -9,16 +9,6 @@ import { stance } from './stanceState.js';
 import { BASE_CAPSULE, BEAST_FORMS } from './beasts.js';
 import { DEEP_FLOOR } from '../world/oceanProfile.js';
 
-// Pure spawn-placement branch logic extracted from the Player loop (void-fall reset + ground probe with
-// bounded retry/fallback). Characterization-pinned to the old inline behavior; safety-critical (a wrong
-// branch = fall-through-floor or stuck-in-sky).
-
-// A body stands its controller's offset over a floor (player/Player.tsx createCharacterController(0.05)), its centre its
-// reach (half-height plus radius) above that. The world's cells run from y 0 up, so the lowest floor is the top of the
-// cells at y 0, at 1; under the world there is none, and a body standing on the bottom face of those cells, at 0, is out
-// of it too (a body clipped into rock that runs down to y 0 falls through the hollow trimesh to there; over a cave its
-// ceiling stops it first, above the line, and stuckInRock.js stands it clear: DECISIONS 2026-10-30 item 213).
-// Every shape the player can have is read: the line is one height, and a form whose reach crossed it would fail here.
 describe('isVoidFall: the void line lies under every floor of the world, for every shape the player can have', () => {
   const OFFSET = 0.05;
   const shapes = [['base', BASE_CAPSULE], ...Object.values(BEAST_FORMS).map((f) => [f.id, f])];
@@ -158,10 +148,6 @@ describe('spawnCornerGround', () => {
   });
 });
 
-// When the spawn's wait runs out over a corner that answers nothing, the body is stood on the nearest column whose ground
-// answers. The capsule is the body's as it is: a beast form outlives the void guard's reset (returnToSpawn ends none), and
-// the bull's radius (0.62 m) and the golem's (0.5 m) with the controller's offset reach past a column's 0.5 m half-width
-// into the columns round it. Each block is read against the capsule's segment, so a spot inside a column it overhangs fails.
 describe('spawnSpot: the wait run out, the nearest ground that answers, and every column the capsule reaches', () => {
   const CORNER = ['-1,-1', '0,-1', '-1,0', '0,0'];
   // The land at 30 for 8 m round the corner, the corner's four columns dug out (they answer nothing), and `tops` over it.
@@ -191,9 +177,6 @@ describe('spawnSpot: the wait run out, the nearest ground that answers, and ever
     expect(spawnSpot({ blind: true, groundY: SPAWN_FALLBACK_Y }, probe)).toEqual({ x: 1.5, y: spawnTargetY(41), z: 0.5, blind: false });
   });
   it('stands every shape the player can have its controller\'s offset clear of every column, beside one a block higher', () => {
-    // The land round the dug corner with the column west of the nearest one, (-2, -1), a block higher; then, on ground
-    // that answers only there, a column a block higher on each side of the one stood on ((-2, -1), or (1, -1) for its
-    // east side, which at (-2, -1) is the dug corner).
     const cases = [
       { name: 'land, west', probe: land({ '-3,-1': 31 }), stand: [-2, -1] },
       ...[[[-2, -1], [-3, -1]], [[-2, -1], [-2, -2]], [[-2, -1], [-2, 0]], [[1, -1], [2, -1]]].map(([c, n]) => ({
@@ -228,10 +211,6 @@ describe('spawnSpot: the wait run out, the nearest ground that answers, and ever
   });
 });
 
-// A loaded save's column counts as in only once every chunk the load fit reads (game/formFit.js LOAD_FIT_SPAN, 1.82 m
-// round the saved centre) has answered, read chunk by chunk (world/placedCellColliders.js answered).
-// After the blind drop the corner is read again each frame; a body whose lowest point is under its ground once it answers
-// is stood on it (the Player's loop, player/place.ts; tests/gates/stuck-in-rock-gates.test.jsx drives it there).
 describe('followBlindDrop', () => {
   const REACH = BASE_CAPSULE.halfHeight + BASE_CAPSULE.radius;
   it('waits, counting down, while the corner has not answered, and ends when the time is spent', () => {
@@ -334,9 +313,6 @@ describe('resumeBesideEmptyColumn', () => {
     expect(resumeBesideEmptyColumn(streaming(land(dug)), answeredBut([1, 0]), at)).toBeNull();
   });
   it('is null while a chunk the fit reads round the spot beside has not answered (the fit reads as far round it)', () => {
-    // A save at (14, 8.5), on the line between columns 13 and 14, with those two, the four beside them in z and (12, 8)
-    // dug: the nearest ground is column 15, 1.5 m off, in chunk 0, as is the fit's square round the save (x 12.18 to
-    // 15.82), and the fit's square round the spot reaches x 17.32, in chunk (1, 0).
     const at = { x: 14, y: 20, z: 8.5 };
     const dug = [[12, 8], [13, 8], [14, 8], [13, 7], [14, 7], [13, 9], [14, 9]];
     expect(resumeBesideEmptyColumn(land(dug), all, at), 'SETUP: with chunk (1, 0) in, column 15 is the nearest ground').toMatchObject({ x: 15.5, z: 8.5 });

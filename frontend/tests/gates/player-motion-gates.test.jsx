@@ -1,14 +1,8 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
-import React from 'react';
 import { render, cleanup, act } from '@testing-library/react';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
-
-/**
- * HOW THE PLAYER MOVES AND WHAT THE VIEW DOES WITH IT (src/player/Player.tsx): the Player's own loop over real Rapier, stepped at
- * 60, 120 and 144 Hz with @react-three/rapier's 1/60 s accumulator before each frame, on a performance.now the test owns.
- */
 
 const h = vi.hoisted(() => ({ frame: null, camera: null, body: null, world: null }));
 vi.mock('@react-three/fiber', () => ({

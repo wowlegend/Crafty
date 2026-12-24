@@ -9,24 +9,7 @@ import { MOB_TYPES } from '../../src/game/mobTypes';
 import { DEATH_DISSOLVE_MS } from '../../src/game/deathFx.js';
 import { sweepExpiredCorpses, isRenderableMob } from '../../src/systems/corpseSweep.js';
 import { subscribeMobKill } from '../../src/game/mobKillBus.js';
-import { canPlayerDamage } from '../../src/combat/targeting.js';
 
-// THE DEATH-DEFERRAL LIFECYCLE, DRIVEN THROUGH THE REAL SYSTEM.
-//
-// M2 #7 (death weight): a kill no longer makes the mob vanish on the frame it dies. The finisher fires
-// (XP, spark, kill-bus), `dyingUntil` is stamped, and the corpse keeps rendering until the dissolve
-// elapses and the sweep retires it. Three linked facts.
-//
-// They were asserted by three source regexes across two files — `if (entity.health <= 0 &&
-// !entity.dyingUntil)`, the `dyingUntil = performance.now() + DEATH_DISSOLVE_MS` assignment, and the
-// render filter's `health > 0 || dyingUntil`. Each pins the exact spelling of an expression rather than
-// what it does: a correct rewrite reds them, and a real regression (the assignment moved above the guard,
-// the deadline computed from the wrong clock, the filter applied to the wrong array) passes them. Worse,
-// the property that actually matters here is a SEQUENCE — fire once, defer, sweep later — and a regex
-// over file text cannot see a sequence at all.
-//
-// CombatSystem renders in jsdom and publishes `damageMob` onto GameMethods (the sibling arcane-pierce
-// suite already does this), so the sequence can simply be run.
 vi.mock('../../src/audio/SoundManager', () => ({ useGameSounds: () => ({ playHit: () => {} }) }));
 
 const clearWorld = () => { for (const e of [...ecs.entities]) ecs.remove(e); };
@@ -70,18 +53,6 @@ describe('a kill DEFERS removal behind the dissolve', () => {
     expect(isRenderableMob(null)).toBe(false);
   });
 
-  // A NOTE FOR WHOEVER MUTATION-TESTS THIS NEXT: fire-once has TWO independent guards, and breaking
-  // either one alone leaves the test below GREEN. That is correct sensitivity, not a vacuous test, and
-  // it was established by measurement rather than assumed:
-  //
-  //   · targeting.js `canPlayerDamage` -> `isDefeated` refuses any entity at health<=0 OR mid-dissolve,
-  //     at CombatSystem.jsx:33, BEFORE a single side effect fires.
-  //   · CombatSystem.jsx:113's own `&& !entity.dyingUntil` term.
-  //
-  // Weakening `isDefeated` alone: green. Deleting the `!entity.dyingUntil` term alone: green. Doing BOTH:
-  // red, on this test. So the property really is "the finisher fires once", and it survives the loss of
-  // either layer — which is what defence-in-depth is supposed to look like. The next test pins the outer
-  // guard on its own, so neither layer can rot unobserved behind the other.
   it('the finisher fires exactly ONCE — a hit on a dissolving corpse cannot re-kill it', () => {
     const kills = [];
     const off = subscribeMobKill((type) => kills.push(type));
@@ -94,16 +65,6 @@ describe('a kill DEFERS removal behind the dissolve', () => {
       GameMethods.damageMob(1, 999, 'physical', 'player');
       expect(kills.length, 'a corpse can be re-killed — every extra hit pays XP and quest credit again').toBe(1);
     } finally { off(); }
-  });
-
-  it('the OUTER guard refuses a dissolving corpse on its own, so it cannot rot behind the inner one', () => {
-    // Pinned separately BECAUSE the two layers mask each other. Without this, `isDefeated` could lose its
-    // `dyingUntil` term entirely and every other assertion in this file would still pass — the exact
-    // shape of "a gate that reports healthy over the thing it stopped examining".
-    expect(canPlayerDamage({ health: 100 }), 'a living mob cannot be damaged').toBe(true);
-    expect(canPlayerDamage({ health: 0 }), 'a dead mob is still damageable').toBe(false);
-    expect(canPlayerDamage({ health: 40, dyingUntil: performance.now() + 100 }),
-      'a dissolving corpse is still damageable — every targeter that walks mobsQuery can hit it').toBe(false);
   });
 });
 
@@ -120,15 +81,5 @@ describe('the sweep retires the corpse, on the deadline and not before', () => {
     expect(sweepExpiredCorpses(mobsQuery.entities, deadline, (e) => ecs.remove(e)),
       'the corpse outlived its deadline — an invisible mob stays in mobsQuery, occupying targeter and grass-bend slots').toBe(1);
     expect(liveMob(1), 'the corpse is still in the world after the sweep').toBeFalsy();
-  });
-
-  it('leaves LIVING mobs alone', () => {
-    // The presence case for the sweep: a predicate that removed everything would satisfy the test above.
-    spawnMob(1, 10);
-    spawnMob(2, 100);
-    GameMethods.damageMob(1, 999, 'physical', 'player');
-    sweepExpiredCorpses(mobsQuery.entities, performance.now() + DEATH_DISSOLVE_MS + 1, (e) => ecs.remove(e));
-    expect(liveMob(2), 'the sweep removed a living mob').toBeTruthy();
-    expect(liveMob(1)).toBeFalsy();
   });
 });

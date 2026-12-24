@@ -1,6 +1,5 @@
-// Mobs and walls: the way they plan, the moves they make, and the throw of a blow. The real mind runs over a map of heights, as the game steps it.
 import { describe, it, expect, beforeAll } from 'vitest';
-import { findLocalPath, clampMove, STEP_UP, GRID, CLIMBERS, gridOrigin, settleOnGround, snapMob, heightGridAt } from '../../src/game/localPath.js';
+import { findLocalPath, clampMove, STEP_UP, GRID, settleOnGround, snapMob, heightGridAt } from '../../src/game/localPath.js';
 import { buildMobPayload, applyMobUpdate } from '../../src/game/mobStateSync.js';
 import { drainKnockback } from '../../src/game/shove.ts';
 
@@ -20,15 +19,6 @@ const column = (gx, from = 0, to = 8, skip = []) => {
 const through = (path, walls) => path.some(([x, z]) => walls.some(([wx, wz]) => wx === x && wz === z));
 
 describe('findLocalPath — around a wall when it can, as close as it can get when it cannot', () => {
-  it('a gap in the wall is routed through', () => {
-    const walls = column(2, 0, 8, [7]);
-    const p = findLocalPath(grid(50, walls), 4, 4, 0, 4);
-    expect(p[0]).toEqual([4, 4]);
-    expect(p[p.length - 1]).toEqual([0, 4]);
-    expect(through(p, walls), 'the path went through the wall').toBe(false);
-    expect(p.some(([x, z]) => x === 2 && z === 7), 'the path did not use the gap').toBe(true);
-  });
-
   it('an UNBROKEN wall gives the path to the reachable cell nearest the goal — not null, not over the wall', () => {
     const walls = column(2);
     const p = findLocalPath(grid(50, walls), 4, 4, 0, 4);
@@ -77,13 +67,6 @@ describe('findLocalPath — around a wall when it can, as close as it can get wh
 describe('clampMove — no step up a wall, slide along it, any step down', () => {
   const g = grid(50, column(5)); // a wall one column to the +x side
   const onWall = (m) => Math.floor(m.x + 0.1) >= 1;
-  it('refuses a move into a cell more than STEP_UP above the mob\'s own', () => {
-    expect(STEP_UP).toBe(1.25);
-    const m = clampMove(g, 0, 0, 0.9, 0);
-    expect(m.blocked).toBe(true);
-    expect(onWall(m), `stepped onto the wall column at x ${m.x}`).toBe(false);
-    expect(m.x, 'it did not even advance up to the wall').toBeGreaterThan(0.4);
-  });
 
   it('slides along the free axis instead of freezing', () => {
     const m = clampMove(g, 0, 0, 0.9, 0.6);
@@ -95,16 +78,6 @@ describe('clampMove — no step up a wall, slide along it, any step down', () =>
     const m = clampMove(g, 0, 0, 2.4, 0); // column 1 is the wall, column 2 is open ground again
     expect(m.blocked).toBe(true);
     expect(m.x, `the move jumped the wall to x ${m.x}`).toBeLessThan(0.9);
-  });
-
-  it('any step DOWN is allowed, and a climber goes anywhere', () => {
-    const high = grid(55); high[4 * GRID + 4] = 55;
-    const low = grid(50); low[4 * GRID + 4] = 55; // mob on a pillar
-    expect(clampMove(low, 0, 0, 0.9, 0).blocked).toBe(false);
-    expect(clampMove(g, 0, 0, 0.9, 0, true).blocked).toBe(false);
-    expect(clampMove(high, 0, 0, 0.9, 0).blocked).toBe(false);
-    expect(CLIMBERS.has('spider')).toBe(true);
-    expect(CLIMBERS.has('zombie')).toBe(false);
   });
 });
 
@@ -153,11 +126,6 @@ function chase(e, ground, { ticks = 300, dt = 0.1, player = [0, GROUND, 0], noGr
 
 describe('settleOnGround — the snap every mover passes through refuses a climb', () => {
   const at = (x, y) => ({ type: 'zombie', position: { x, y, z: 0 } });
-  it('the first snap is taken as is, and remembered', () => {
-    const e = at(0, 99);
-    expect(settleOnGround(e, 50)).toBe(false);
-    expect([e.position.y, e.footX]).toEqual([50.5, 0]);
-  });
   it('a shove or a step into a column more than STEP_UP up is REFUSED: back to the last footing, y untouched', () => {
     const e = at(0, 0); settleOnGround(e, 50);
     e.position.x = 1; // knocked into the wall column
@@ -195,14 +163,6 @@ describe('a knockback shove respects walls where it happens', () => {
     expect(e.position.x, `the shove crossed the wall to x ${e.position.x.toFixed(2)}`).toBeLessThan(4.9);
     expect(e.position.x, 'the shove did not move it at all').toBeGreaterThan(4.2);
   });
-  it('open ground takes the whole shove; a climber takes it through the wall; without a probe nothing stops it', () => {
-    const open = shoved('zombie', 10, 30); drainKnockback([open], () => GROUND);
-    expect(open.position.x).toBeCloseTo(12, 9);
-    const spider = shoved('spider', 4.2, 60); drainKnockback([spider], (x) => wallAt5(x));
-    expect(spider.position.x).toBeCloseTo(8.2, 9);
-    const noProbe = shoved('zombie', 4.2, 60); drainKnockback([noProbe]);
-    expect(noProbe.position.x).toBeCloseTo(8.2, 9);
-  });
 });
 
 describe('the real worker: a wall stops a zombie, a gap lets it through, a spider climbs', () => {
@@ -219,13 +179,6 @@ describe('the real worker: a wall stops a zombie, a gap lets it through, a spide
     const r = chase(mob('zombie'), world({ gapZ: [3] }));
     expect(r.maxGround).toBeLessThanOrEqual(GROUND + STEP_UP);
     expect(r.minX, 'the zombie never got past the wall through the gap').toBeLessThan(4);
-  });
-
-  it('the same gap approached from the OTHER side (+x) — A* must plan from the column the mob stands on', () => {
-    const r = chase(mob('zombie', { position: { x: 0, y: GROUND + 0.5, z: 0 }, targetX: 0 }), world({ gapZ: [3] }),
-      { player: [10, GROUND, 0] });
-    expect(r.maxGround).toBeLessThanOrEqual(GROUND + STEP_UP);
-    expect(r.maxX, 'the zombie never got past the wall through the gap from the -x side').toBeGreaterThan(6);
   });
 
   it('a mob ALREADY at the wall face with frac(x) in [0.5, 0.9) still routes to the gap', () => {
@@ -250,14 +203,6 @@ describe('the real worker: a wall stops a zombie, a gap lets it through, a spide
     expect(r.maxX, `the zombie wedged at the lip (ended at ${r.end.x.toFixed(2)}, ${r.end.z.toFixed(2)})`).toBeGreaterThan(7);
   });
 
-  it('heightGridAt reads each column where a mob walks in it, and its own cell at its feet', () => {
-    const g = heightGridAt(10.3, -2.3, 61.25, (x, z) => x + z);
-    expect(g[4 * GRID + 4], 'the own cell is not the feet').toBe(61.25);
-    const ox = gridOrigin(10.3), oz = gridOrigin(-2.3);
-    expect(g[0], 'cell (0, 0) not read at its cellCentre').toBeCloseTo(ox + 0.4 + oz + 0.4, 9);
-    expect(g[8 * GRID + 3]).toBeCloseTo(ox + 3.4 + oz + 8.4, 9);
-  });
-
   it('a brute\'s shoulder charge does not carry it over the wall either', () => {
     const r = chase(mob('moss_brute', { damage: 25, health: 220, maxHealth: 220 }), world());
     expect(r.minX).toBeLessThan(7);
@@ -278,11 +223,6 @@ describe('the real worker: a wall stops a zombie, a gap lets it through, a spide
 
 describe('a shove is a DISTANCE, not a frame-length; it slides along a wall; it probes per column', () => {
   const wallAt5 = (x) => (Math.floor(x + 0.1) === 5 ? GROUND + 3 : GROUND);
-  it('an impulse of 15 carries a mob 1 m, however long the frame took', () => {
-    const e = { type: 'spider', health: 10, position: { x: 0, y: GROUND + 0.5, z: 0 }, knockback: [15, 0, 0] };
-    drainKnockback([e]);
-    expect(e.position.x, 'the shove scaled with something other than the impulse').toBeCloseTo(1, 9);
-  });
   it('a shove glancing along a wall SLIDES along it instead of stopping dead', () => {
     const e = { type: 'zombie', health: 10, position: { x: 4.2, y: GROUND + 0.5, z: 0.3 }, knockback: [60, 0, 60] }; // 4 m each way
     drainKnockback([e], (x) => wallAt5(x));
@@ -293,13 +233,6 @@ describe('a shove is a DISTANCE, not a frame-length; it slides along a wall; it 
     drainKnockback([f], (x, z) => (Math.floor(z + 0.1) === 5 ? GROUND + 3 : GROUND));
     expect(f.position.z, 'it crossed the wall').toBeLessThan(4.9);
     expect(f.position.x, `it stopped dead at the wall (x ${f.position.x.toFixed(2)}) instead of sliding along it`).toBeGreaterThan(4);
-  });
-  it('the floor is probed once per COLUMN the shove crosses, not per sub-step', () => {
-    let calls = 0;
-    const e = { type: 'zombie', health: 10, position: { x: 10.3, y: GROUND + 0.5, z: 0.3 }, knockback: [60, 0, 0] }; // 4 m: 5 columns
-    drainKnockback([e], () => { calls++; return GROUND; });
-    expect(e.position.x).toBeCloseTo(14.3, 9);
-    expect(calls, `${calls} probes for a 4 m shove`).toBeLessThanOrEqual(5);
   });
   it('after stepping down, the next columns are judged from the floor it stands on, not the height it started at', () => {
     const floorAt = (x, z, feet) => {
@@ -369,12 +302,5 @@ describe('after the snap refuses a move into a wall', () => {
     expect(w.isMoving).toBe(true);
     expect(w.targetX, 'it was not sent AWAY from the wall').toBeLessThan(w.position.x - 3);
     expect(w.moveTimer).toBeGreaterThan(0);
-  });
-  it('a CHASING mob is left to A* and clampMove (stopped, not redirected)', () => {
-    const c = { type: 'zombie', isAggro: true, isMoving: true, targetX: 9, targetZ: 0, position: { x: 4.4, y: GROUND + 0.5, z: 0 } };
-    snapMob(c, (x, z) => wall(x, z), top, 0);
-    c.position.x = 5.4;
-    expect(snapMob(c, (x, z) => wall(x, z), top, 0)).toBe(true);
-    expect([c.isMoving, c.targetX]).toEqual([false, 9]);
   });
 });

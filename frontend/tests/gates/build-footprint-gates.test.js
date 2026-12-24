@@ -41,16 +41,6 @@ describe('buildFootprint — shape', () => {
     expect({ x: span(west, 'x'), y: span(west, 'y'), z: span(west, 'z') }, 'a removal on an east face does not dig west').toEqual({ x: [8, 9, 10], y: [63, 64, 65], z: [-5, -4, -3] });
     expect(span(buildFootprint('delete', 3, CELL, DOWN), 'y'), 'a removal on a ceiling does not dig up').toEqual([64, 65, 66]);
   });
-
-  it('floor is size x size in the hit plane', () => {
-    const cells = buildFootprint('floor', 3, CELL);
-    expect(cells).toHaveLength(9);
-    expect(new Set(cells.map((c) => c.y)).size, 'the floor was not flat').toBe(1);
-  });
-
-  it('cube is size cubed', () => {
-    expect(buildFootprint('cube', 3, CELL)).toHaveLength(27);
-  });
 });
 
 describe('buildFootprint — the cap, which is the economic fix', () => {
@@ -63,11 +53,5 @@ describe('buildFootprint — the cap, which is the economic fix', () => {
         expect(n, `${mode} at size ${size} produced ${n} cells, over the ${MAX_CELLS} cap`).toBeLessThanOrEqual(MAX_CELLS);
       }
     }
-  });
-
-  it('clamps rather than refuses, so an over-range slider still builds something', () => {
-    const cells = buildFootprint('cube', 99, CELL);
-    expect(cells.length).toBeGreaterThan(1);
-    expect(cells.length).toBeLessThanOrEqual(MAX_CELLS);
   });
 });

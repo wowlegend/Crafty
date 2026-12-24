@@ -1,7 +1,4 @@
 // @vitest-environment jsdom
-// What a monster's blow does to a player who built something, stood somewhere or froze it: the real AI bridge
-// (systems/AIWorkerSystem.jsx) and the real brain (workers/ai.worker.js) in this process, tick for tick, on ground the
-// game's own index reads. The player is still, and what they would lose is written down instead of taken.
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { G, builtLand, hut } from '../_support/builtLand.js';
 

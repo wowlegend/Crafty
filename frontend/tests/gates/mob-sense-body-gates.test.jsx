@@ -3,25 +3,6 @@ import { describe, it, expect, vi, afterEach, beforeAll, afterAll } from 'vitest
 import * as THREE from 'three';
 import { render, cleanup, act } from '@testing-library/react';
 
-/**
- * MOBS SENSE THE BODY, NOT THE CAMERA (game/mobSenses.js mobSensePoint, systems/playerSensePoint.js).
- *
- * The camera carries the walk bob, the shake, the verb kicks and, for the roar, a reveal pose 4.5 m behind and 2.2 m up.
- * When the AI posted the camera as the player's position, a zombie beside the player could not swing during the roar
- * and one beside the reveal camera could. Each case stages the reveal (the camera at transformCamPose's hold) and the
- * body as the Player's loop samples it every live frame (game/combatStance.js stanceFrame), then drives a real reader
- * through R3F (tests/gates/_r3f.jsx):
- *   - the AI tick (systems/AIWorkerSystem.jsx, its Web Worker stubbed): the playerPos it posts, run through the real
- *     worker (workers/ai.worker.ts, its `self` shimmed): a zombie beside the body lands a blow, a moss brute beside the
- *     reveal camera does not;
- *   - the worker's reply: an archer's arrow is aimed at the body's eye, and a spider's leap runs toward the body;
- *   - an arrow in flight (systems/EnemyProjectileSystem.tsx): one flying at the body's eye lands, one flying through the
- *     reveal camera does not;
- *   - the player's blow (systems/CombatSystem.jsx damageMob, mounted with react-dom): the mob is knocked away from the
- *     body.
- * From the camera each verdict flips, so every case tells the two points apart.
- * BLIND SPOT: the Player's own loop is not mounted; the body sample is staged by calling stanceFrame as the loop does.
- */
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
 vi.mock('../../src/audio/SoundManager', () => ({ useGameSounds: () => ({ playHit: () => {} }) }));
 const worker = vi.hoisted(() => ({ posts: [], live: null }));

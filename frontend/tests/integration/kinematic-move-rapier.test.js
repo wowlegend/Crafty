@@ -4,13 +4,6 @@ import { moveKinematic } from '../../src/game/kinematicMove.js';
 import { frameStep, MAX_FRAME_STEP_SEC } from '../../src/game/frameStep.js';
 import { BASE_CAPSULE } from '../../src/game/beasts.js';
 
-// THE PLAYER'S KINEMATIC WRITE AGAINST REAL RAPIER (the @dimforge/rapier3d-compat build the app ships).
-//
-// The app's <Physics> (@react-three/rapier 2.2.0, GameScene.jsx, no timeStep prop) steps the world on a fixed 1/60 s
-// accumulator with the frame's delta clamped to 0.5 s; stepLikePhysics below is that loop. A frame that takes no step
-// leaves the previous kinematic target unapplied, and a plain write replaced it: the player lost that frame's move.
-// The controller's KCC settings are player/Player.tsx's (offset 0.05, autostep 1.05 / 0.2, snap 0.5, 45 degree slope).
-
 const SPEED = 14; // the travel speed, m/s (game/locomotion.js BASE_MOVE_SPEED)
 
 beforeAll(async () => {
@@ -36,7 +29,6 @@ function stepLikePhysics(w, dt) {
   while (w.acc.s >= 1 / 60) { w.world.step(); w.acc.s -= 1 / 60; }
 }
 
-// The plain write the controller used to make, kept as the control that shows this harness can see the loss.
 function plainWrite(w, d) {
   w.kcc.computeColliderMovement(w.collider, d);
   const m = w.kcc.computedMovement(), at = w.body.translation();
@@ -114,10 +106,6 @@ describe('moveKinematic: no frame\'s move is lost to a frame that took no world 
 });
 
 describe('the cut at a collider made since the last step lets a capsule that starts inside it move out (real Rapier)', () => {
-  // A cell's stand-in cuboid made since the last world step (world/placedCellColliders.js), its top 0.2 m above the
-  // capsule's lowest point, as a block placed round the feet or a chunk rebuilt under a form swap leaves it: the sweep
-  // cannot see it, so the cut casts against it. A cast that starts in it must not stop there, or a jump out of it, away
-  // from it, is cut to nothing for the frame (rapier3d-compat 0.19.2 castCollider's stopAtPenetration, false here).
   function inCell() {
     const w = makeWorld();
     const feet = w.body.translation().y - BASE_CAPSULE.halfHeight - BASE_CAPSULE.radius;

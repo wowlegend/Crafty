@@ -5,9 +5,6 @@ import { ROAR_COST, EMBER_MAX } from './ember.js';
 import { TRANSFORM_CAM_SEC } from './transformCam.js';
 import { refuseFormSwap, cutTransformCam } from './formRefusal.js';
 
-// A form the frame's swap refuses (game/formFit.js enterFormFitted: a block placed since the roar's commit took the room)
-// costs nothing and ends its reveal: the roar's price is given back, the transform camera jumps to its return, and the
-// player is told. Round-2 static review F4: the refusal spent the bar and left the camera pulled back.
 describe('a refused form swap', () => {
   beforeEach(() => {
     useGameStore.setState(useGameStore.getInitialState(), true);

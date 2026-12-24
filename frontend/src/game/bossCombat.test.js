@@ -85,7 +85,7 @@ describe('the melee cone and the riposte', () => {
   });
 });
 
-describe('bossTargets: the dragon beside the mobs, for the systems that hit mobs (row 25)', () => {
+describe('bossTargets: the dragon beside the mobs, for the systems that hit mobs', () => {
   it('no live fight hands the mobs back as they are; a live one appends the record, without a new array each call', () => {
     const mobs = [{ id: 1 }, { id: 2 }];
     expect(bossTargets(mobs, createBossCombat())).toBe(mobs);

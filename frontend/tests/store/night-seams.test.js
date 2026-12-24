@@ -1,18 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
-// THE FIRST NIGHT'S STORE SEAMS (W3-A task script, unit U1; DECISIONS 2026-11-01 (W3-A PR C) item 496). The night's later
-// units (the kindle, the siege director, the flame, the dawn rush, regeneration, the lights) read and write the store
-// through these fields, so each is pinned here before any of them exists:
-//   - hearthLit: saved; a save without it reads lit.
-//   - lastNightfall { night, gameTime }: written only by setGameTime's crossing into night; never by a load, a jump of
-//     the clock or a direct nightCount write; nulled by a load.
-//   - lastHurtAt: the WORLD clock (game/worldClock.js worldNow) at the last hit, so a frozen world holds it.
-//   - lanterns: the placed lanterns' cells, kept with worldBlocks by a place, a mine and a load (world/lanternIndex.js).
-//     No lantern block exists until unit L2 (block 16), so this file gives BLOCK_ID one, as L2 will.
-//   - hearthFlame (full until H1 drains it), dawnRush and startDawnRush(): never saved; a load resets them.
-//   - siege: its night, its wave and who has fallen are saved, and a load into that night brings it back (game/cutSiege.ts).
-// Mutation-proven in the commit that adds it (its Mutation-Proof trailer).
-// NOT CHECKED HERE: the readers (the units that build them), and the bus events at the same crossings (night-bus-gates).
 vi.mock('../../src/world/blockIds.js', async (orig) => {
   const real = await orig();
   return { ...real, BLOCK_ID: Object.freeze({ ...real.BLOCK_ID, lantern: 16 }) };

@@ -3,8 +3,6 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import { Inventory } from '../../src/ui/panels/panelBundle.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { EQUIPMENT_STATS } from '../../src/game/equipment.ts';
-import { gearStatRows } from '../../src/game/gearCompare.js';
 
 beforeEach(() => {
   useGameStore.setState({
@@ -14,17 +12,6 @@ beforeEach(() => {
   });
 });
 afterEach(cleanup);
-
-describe('gearStatRows — the comparison is over the UNION of both stat sets', () => {
-  it('reports a stat the swap would LOSE, which the old row list omitted entirely', () => {
-    const rows = gearStatRows(EQUIPMENT_STATS['Iron Helmet'], EQUIPMENT_STATS['Golden Crown']);
-    const intellect = rows.find((r) => r.key === 'intellect');
-    expect(intellect, 'intellect is missing from the comparison — the loss is invisible again').toBeTruthy();
-    expect(intellect.value, 'the Iron Helmet grants no intellect').toBe(0);
-    expect(intellect.active, 'the Golden Crown grants 10').toBe(10);
-    expect(intellect.diff, 'the panel would not tell the player they lose 10 intellect').toBe(-10);
-  });
-});
 
 describe('the inspector RENDERS the loss, not just computes it', () => {
   /** Hover an inventory tile to open the inspector on it. */

@@ -4,31 +4,12 @@ import { useGameStore } from '../../src/store/useGameStore';
 import { listWorlds, readWorld, getActiveWorldId, setActiveWorldId, writeWorld } from '../../src/game/worldSaves';
 import { buildSaveData } from '../../src/game/saveSchema';
 
-// B2a — THE AUTOSAVE DESTROYS THE PLAYER'S WORLD ON THEIR NEXT VISIT.
-// (18-domain review, CRITICAL, confirmed by an independent refuter and re-derived by reading the code.)
-//
-// When this was found, `loadWorldData` had one caller, the World Manager's "Load" button, and nothing resumed a
-// save at boot (the boot does now: game/worldBoot.js, DECISIONS 2026-10-30 item 200). `saveActiveWorld` reused
-// `getActiveWorldId()`, which lives in localStorage and therefore SURVIVES the session. So:
-//
-//   session 1: play to level 15, 3150 coins -> autosave mints world `local_X`, ACTIVE = local_X.
-//   session 2: page loads. Store is fresh (level 1, 0 coins). Player never clicks Load.
-//              First autosave fires -> getActiveWorldId() -> local_X -> writeWorld(local_X, <level 1>).
-//              Session 1 is GONE. Overwritten by a brand-new world.
-//
-// THE INVARIANT: an autosave may only ever write to a world slot THIS SESSION OPENED — one it loaded, or
-// one it created. If the session owns no slot, the autosave MINTS A NEW ONE. A save you never opened is
-// not a save you are allowed to overwrite.
-//
-// MUTATION-PROOF: drop the session-ownership check in `saveActiveWorld` (make it fall back to
-// getActiveWorldId() again) and `the autosave does not overwrite...` goes RED.
-
 const resetStorage = () => {
   localStorage.clear();
   useGameStore.setState({ _sessionWorldId: null });
 };
 
-describe('B2a save-slot ownership — an autosave may not overwrite a world it never opened', () => {
+describe('save-slot ownership — an autosave may not overwrite a world it never opened', () => {
   beforeEach(resetStorage);
 
   it('reproduces the shape of session 1: playing mints a world and makes it active', () => {
@@ -95,9 +76,6 @@ describe('B2a save-slot ownership — an autosave may not overwrite a world it n
   });
 
   it('B2b: "Create New World" creates a NEW world — it does not clone the one you are playing', () => {
-    // The old createWorld wrote a fresh blob to disk but never reset the store and never loaded it, so
-    // the live game kept level 12 / 4321 coins / its blocks — and the next autosave wrote all of that
-    // into the "new" slot. Creating a world CLONED the old one.
     useGameStore.setState({
       level: 12, coins: 4321, currentXP: 900, binds: 2, gameWon: true, nightCount: 7,
       worldBlocks: new Map([['1_2_3', 5], ['4_5_6', 2]]),
@@ -123,10 +101,6 @@ describe('B2a save-slot ownership — an autosave may not overwrite a world it n
   });
 
   it('B2b: the reset is DRIFT-PROOF — every field saveSchema persists comes back to its initial value', () => {
-    // This is the gate that matters. A hand-maintained list of "fields to reset" is exactly what shipped
-    // the clone bug. `startNewWorld` round-trips the store's INITIAL state through buildSaveData, so this
-    // compares the post-reset save blob against a pristine one, key by key. Add a persisted field and
-    // forget to reset it, and this goes RED without anyone having to remember to update the test.
     const pristine = buildSaveData(useGameStore.getInitialState(), { position: { x: 0, y: 18, z: 0 } });
     localStorage.setItem('crafty_onboarded', '1'); // they have lit a Hearth: a first one would be cold
 

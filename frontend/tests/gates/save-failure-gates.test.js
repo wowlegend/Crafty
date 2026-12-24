@@ -4,29 +4,6 @@ import { useGameStore } from '../../src/store/useGameStore';
 import { writeWorld } from '../../src/game/worldSaves.js';
 import { buildSaveData } from '../../src/game/saveSchema.js';
 
-/**
- * A SAVE THAT DOES NOT LAND SAYS SO (the July review's save-write-failure-silent, :937; lane L8). worldSaves.js swallows
- * a storage throw and writeWorld returns false, and the store ignored that false: at the origin's quota (the deep
- * audit's verifier filled it in 814 sessions) or in a browser that refuses storage, every save, the real world's too,
- * stopped with no word, and a player who closed the tab lost everything since the last save that landed. Now a save
- * whose write fails raises one notice (save.failed), once for a run of failures, and again only after a save has
- * landed in between.
- *
- * The real store and the real worldSaves over jsdom's localStorage; Storage.prototype.setItem throws the browser's
- * QuotaExceededError for the keys a case names. The notification channel is a recorder in the store's own slot (the
- * quest system publishes the real one there, and toNotification renders a dictionary key: ui/notifications.js).
- * BLIND SPOT: a real browser's quota (the throw is stood in), and whether a toast over the title can be seen.
- *
- * Mutation-Proof: via scripts/dev/mutate.sh, receipts in the commit:
- *   F1 a failed write raises no notice                                       -> RED expected
- *   F2 plausible-wrong: every failed save raises one (a toast every 5 s)     -> RED expected
- *   F3 plausible-wrong: a landed save does not end the run (a later failure is silent) -> RED expected
- *   F4 the index write's failure is not a failure                            -> RED expected
- *   F5 every failed save of a run prunes again (reads every save, each time) -> RED expected
- *   F6 plausible-wrong: a failed save prunes once per page, not once per run -> RED expected
- *   F0 identity (a comment edit)                                             -> must SURVIVE
- */
-
 const S = () => useGameStore.getState();
 let failKeys = null; // a predicate on the storage key, or null for none
 let notices = [];

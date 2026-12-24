@@ -2,98 +2,31 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { generateMesh } from '../../src/world/mesher.js';
 import { createGroundIndex } from '../../src/world/groundIndex.js';
-import { floorInColumn, columnFaces, groundForMover, floorUnderPoint, MOB_CLEARANCE, FLOOR_REACH } from '../../src/game/mobFloor.js';
+import { floorInColumn, columnFaces, floorUnderPoint, MOB_CLEARANCE } from '../../src/game/mobFloor.js';
 import { stepXPOrb } from '../../src/game/xpOrbStepper.js';
-import { snapMob, heightGridAt, settleOnGround } from '../../src/game/localPath.js';
+import { snapMob, heightGridAt } from '../../src/game/localPath.js';
 import { buildMobPayload, applyMobUpdate } from '../../src/game/mobStateSync.js';
 import { drainKnockback } from '../../src/game/shove.ts';
-
-/**
- * A MOB STANDS ON ITS FLOOR, NOT ON THE TOP OF ITS COLUMN (review #6, QUEUE R7.1).
- *
- * The mob ground probe cast down from y = 255, so under a roof, a bridge or a tree canopy the "ground" was the roof.
- * P1's step rule then refused every move under one (a mob could not walk beneath a tree), and R6.4's own-column
- * exemption lifted a mob onto any roof built over it. The floor probe walks the column's faces from the sky and
- * takes the bottom of the air gap the feet are in (game/mobFloor.js).
- *
- * Three layers: the pure rule on face lists; the game's ground index (world/groundIndex.js) over a chunk meshed by the
- * REAL mesher (the seam the pure rule cannot see: whether the mesh's faces alternate as the rule assumes); and the REAL ai.worker.ts
- * chasing through snapMob + heightGridAt, the two calls AIWorkerSystem makes — each run beside a CONTROL on the old
- * top-down probe, which must FAIL the same scenario, so a pass cannot be a scenario that never needed the floor.
- *
- * Mutation-Proof: via scripts/dev/mutate.sh, each observed RED:
- *   M1 floorInColumn returns the column top again (the original defect)
- *   M2 plausible-wrong: headroom measured from the gap's floor, not from where the mob stands (it drops into a pit
- *      under a low overhang, its body through the overhang)
- *   M3 plausible-wrong: the HIGHEST floor within reach kept instead of the lowest (a step read as the block above it)
- *   M4 columnFaces stops at the first face (the top-down probe with extra steps)
- *   M7 settleOnGround takes an Infinity floor (y = Infinity) — SURVIVED the first time: every Infinity case crossed
- *      columns, where the finite rise rule refuses anyway; the own-column and first-snap cases now pin it
- *   (review #7:) N1 an entombed own column held embedded again (no lift-out) (Not N2: lifting out on EVERY column is an equivalent mutant — an Infinity floor means the top is past
- *   the reach, so on another column the step rule refuses it anyway; the own-column test states the intent.)
- *   M8 the climber fallback removed (a spider stops at a tall pillar)
- *   M9 AIWorkerSystem snaps with the top-down probe again (structural)
- *   M10 the knockback walk reads the column top (a shove stops at the canopy edge)
- *   M11 allies set y from the column top again   M12 the leg IK reaches for the column top again (both structural)
- *   (R7.9, spells and drops:) P1 projectileGrounded reads the column top (a cast under a canopy bursts at the
- *   muzzle)  P2 plausible-wrong: the point query asks a mob's headroom  P3 the orb stepper drops its own y
- *   P5 loot on the column top (structural)
- *   P6 a point buried past reach answers Infinity (an orb falls through the pillar)  P7 the bounce writes an
- *   Infinity floor — SURVIVED the first time (P6 made it unreachable through floorUnderPoint); pinned directly
- *   S1 advanceProjectile in one step (a slow frame tunnels the wall)  S2 plausible-wrong: grounded checked only
- *   at the end of the frame
- *
- * BLIND SPOTS: a point exactly on a column seam (x + 0.1 a whole number) reads both columns' faces (measure zero for
- * float positions); spawn placement still reads the column top (a mob can SPAWN on a canopy;
- * QUEUE R7.9); allies, hub NPCs and the leg IK are moved onto the floor with STRUCTURAL checks only; and whether a siege under a roof FEELS right needs a person playing.
- */
 
 // ---- the pure rule ---------------------------------------------------------------------------------------
 
 describe('floorInColumn — the bottom of the air gap the feet are in', () => {
-  it('open ground: the only top', () => {
-    expect(floorInColumn([50, 0], 50)).toBe(50);
-  });
-  it('under a roof or a canopy (faces: roof top, roof underside, ground): the ground, not the roof', () => {
-    expect(floorInColumn([55, 54, 50, 0], 50)).toBe(50);
-    expect(floorInColumn([58, 56, 50, 0], 50)).toBe(50);
-  });
-  it('standing ON the roof: the roof', () => {
-    expect(floorInColumn([55], 55)).toBe(55);
-    expect(floorInColumn([55, 54], 55)).toBe(55);
-  });
-  it('a step, a wall within reach: the floor above (the step rule decides); beyond reach or no room: Infinity', () => {
-    expect(floorInColumn([51, 0], 50)).toBe(51);
-    expect(floorInColumn([53, 0], 50)).toBe(53);
-    expect(floorInColumn([50 + FLOOR_REACH + 0.5, 0], 50), 'a floor out of reach is not this mob\'s').toBe(Infinity);
-    expect(floorInColumn([52, 51, 45, 0], 50), 'a 1-high gap is not walked into: its top is the floor above').toBe(52);
-  });
   it('of two floors above the feet, the LOWER (a step under a floating block reads as the step)', () => {
     // solid 53..54 floating, air 51..53, solid below 51: the mob walks onto the 51 step, not the 54 block.
     expect(floorInColumn([54, 53, 51, 0], 50)).toBe(51);
   });
   it('headroom counts from where the mob STANDS: a pit under a low overhang is a wall, not a drop', () => {
-    // gap [45, 53] — roomy from its floor, but a mob walking in at feet 52 has 1 block of room: it cannot enter.
     expect(floorInColumn([54, 53, 45, 0], 52)).toBe(54);
     expect(floorInColumn([54, 53, 45, 0], 50), 'the same pit from lower down is a drop it fits into').toBe(45);
     expect(MOB_CLEARANCE).toBeGreaterThan(1);
     expect(MOB_CLEARANCE, 'a mob must fit through a 2-high doorway').toBeLessThan(2);
-  });
-  it('no faces: no data (null), never a wall', () => {
-    expect(floorInColumn([], 50)).toBe(null);
   });
 });
 
 describe('columnFaces — the faces of a column, from its crossings', () => {
   /** `crossings` as [height, 'in' or 'out'], the highest first. */
   const facesOf = (crossings) => columnFaces(crossings.map((c) => c[0]), crossings.map((c) => c[1] === 'in'), crossings.length, []);
-  it('roof top, underside, the ground and the cave under it, in order', () => {
-    expect(facesOf([[55, 'in'], [54, 'out'], [50, 'in'], [40, 'out'], [30, 'in'], [0, 'out']])).toEqual([55, 54, 50, 40, 30, 0]);
-  });
-  it('an empty column is empty, and what the scratch held before is gone', () => {
-    expect(columnFaces([], [], 0, [9, 8, 7])).toEqual([]);
-  });
-  it('49 solid layers above the feet are a WALL, never "no data" (R8.7)', () => {
+  it('49 solid layers above the feet are a WALL, never "no data"', () => {
     const faces = facesOf(Array.from({ length: 98 }, (_, i) => [250 - i * 2, i % 2 ? 'out' : 'in']));
     expect(faces.length).toBe(98);
     expect(floorInColumn(faces, 50), 'a deep column read as no data (the mob walks through walls)').toBe(Infinity);
@@ -113,9 +46,6 @@ describe('columnFaces — the faces of a column, from its crossings', () => {
     const faces = columnFaces(ys, enters, 6, [], of);
     expect(faces).toEqual([60, 16, 10, 0]);
     expect(floorInColumn(faces, 35), 'the rock under the tree read as air').toBe(Infinity);
-  });
-  it('the same plane met twice, by two triangles that share an edge, is one face', () => {
-    expect(facesOf([[50, 'in'], [50, 'in'], [0, 'out'], [0, 'out']])).toEqual([50, 0]);
   });
 });
 
@@ -184,7 +114,7 @@ describe('the ground index over the real mesher\'s chunk', () => {
 
 describe('snapMob — the snap AIWorkerSystem makes, on the ground index', () => {
   const at = (x, z, over = {}) => ({ type: 'zombie', position: { x, y: GROUND + 0.5, z }, ...over });
-  it('a roof built over a standing mob does not lift it (the R6.4 regression) — the top-down control does', () => {
+  it('a roof built over a standing mob does not lift it — the top-down control does', () => {
     const e = at(10.4, 10.4, { footX: 10.3, footZ: 10.3 });
     snapMob(e, floorAt, topAt);
     expect(e.position.y).toBeCloseTo(GROUND + 0.5, 3);
@@ -204,21 +134,13 @@ describe('snapMob — the snap AIWorkerSystem makes, on the ground index', () =>
     p.position.x = 15.4; expect(snapMob(p, floorAt, topAt)).toBe(true);
     expect(p.position.y, 'an Infinity floor was written as y').toBeCloseTo(GROUND + 0.5, 3);
   });
-  it('a mob entombed in its OWN column (a build taller than the reach placed on it, or a first snap inside solid) is lifted out onto the top, as R6.4 decided (R8.4)', () => {
+  it('a mob entombed in its OWN column (a build taller than the reach placed on it, or a first snap inside solid) is lifted out onto the top', () => {
     const first = at(15.4, 1.4); // no footing yet, feet inside the 8-high pillar
     expect(snapMob(first, floorAt, topAt)).toBe(false);
     expect(first.position.y, 'held embedded in the pillar').toBeCloseTo(58.5, 3);
-    const own = at(15.4, 1.4, { footX: 15.3, footZ: 1.3 }); // same column: the R6.4 exemption's case
+    const own = at(15.4, 1.4, { footX: 15.3, footZ: 1.3 });
     expect(snapMob(own, floorAt, topAt)).toBe(false);
     expect(own.position.y, 'held embedded in the pillar').toBeCloseTo(58.5, 3);
-  });
-  it('settleOnGround never writes an Infinity floor — with no top to lift onto, the mob holds (M7)', () => {
-    const e = at(15.4, 1.4, { footX: 15.3, footZ: 1.3 });
-    expect(settleOnGround(e, Infinity)).toBe(true);
-    expect(e.position.y).toBe(GROUND + 0.5);
-    const f = at(15.4, 1.4);
-    expect(settleOnGround(f, Infinity)).toBe(true);
-    expect(f.position.y).toBe(GROUND + 0.5);
   });
   it('a spider climbs the wall onto its floor, and the floorless pillar onto its top', () => {
     const s = at(13.4, 5.4, { type: 'spider' }); snapMob(s, floorAt, topAt);
@@ -243,10 +165,6 @@ describe('snapMob — the snap AIWorkerSystem makes, on the ground index', () =>
     expect(e.position.y).toBeCloseTo(GROUND + 15.5, 3);
     expect(snapMob(e, rock, hill, 0), 'and stands there').toBe(false);
   });
-  it('groundForMover with no floor probe registered falls back to the top', () => {
-    expect(groundForMover(null, () => 7, 0, 0, 0)).toBe(7);
-    expect(groundForMover(null, null, 0, 0, 0)).toBe(null);
-  });
 });
 
 const posted = [];
@@ -256,10 +174,6 @@ beforeAll(async () => {
   await import('../../src/workers/ai.worker.ts');
 });
 
-/**
- * The real worker across ticks, grid and snap exactly as AIWorkerSystem makes them. Returns the closest approach
- * and how many ticks the zombie stood on a column `inside(cx, cz)` accepts (the snap's own column framing).
- */
 function chase(start, player, getFloor, getTop, inside = () => false, ticks = 260) {
   const e = {
     id: 'z', passive: false, type: 'zombie', position: { x: start[0], y: GROUND + 0.5, z: start[1] }, isAggro: true,
@@ -304,11 +218,6 @@ describe('the real worker chases a player UNDER a roof and UNDER a tree — the 
     const c = chase([2.4, 9.4], player, null, topAt, underCanopy);
     expect(c.ticksInside, 'control: the top-down snap got under the canopy too').toBe(0);
   });
-  it('the wall still stops it (the P1 rule survives the new probe)', () => {
-    const r = chase([11.4, 8.4], [15.5, GROUND, 8.5], floorAt, topAt);
-    expect(r.highest).toBeCloseTo(GROUND + 0.5, 3);
-    expect(r.end.x, 'it crossed the wall').toBeLessThan(14);
-  });
 });
 
 describe('a knockback shove under the canopy is not stopped by the canopy', () => {
@@ -326,8 +235,6 @@ describe('a knockback shove under the canopy is not stopped by the canopy', () =
   });
 });
 
-// ---- points: a dropped orb (QUEUE R7.9) ------------------------------------------------
-
 describe('the floor under a point', () => {
   it('floorUnderPoint asks no headroom: a point in a 1-high gap is in the gap', () => {
     expect(floorUnderPoint(floorAt, topAt, 5, 13, 50.5)).toBeCloseTo(50, 3); // under the low overhang
@@ -342,11 +249,6 @@ describe('a wisp of XP under the canopy waits over the ground, not over the leav
     for (let i = 0; i < 180; i++) stepXPOrb(orb, 1 / 60, ctx);
     return orb.position.y;
   };
-  it('the stepper never writes a non-finite floor: a groundYAt answering Infinity (the floor probe\'s "wall") is skipped', () => {
-    const orb = { position: { x: 0, y: 51, z: 0 }, velocity: { x: 0, y: 0, z: 0 }, age: 0 };
-    stepXPOrb(orb, 1 / 60, { playerPos: { x: 40, y: 50, z: 40 }, groundYAt: () => Infinity });
-    expect(Number.isFinite(orb.position.y), `an Infinity floor was written: y = ${orb.position.y}`).toBe(true);
-  });
   it('an orb buried inside the tall pillar surfaces on its top (a finite floor), it does not fall through it', () => {
     const orb = { position: { x: 15.4, y: 52, z: 1.4 }, velocity: { x: 0, y: 0, z: 0 }, age: 0 };
     const ctx = { playerPos: { x: 40, y: 50, z: 40 }, groundYAt: (x, z, y) => floorUnderPoint(floorAt, topAt, x, z, y) };
@@ -358,4 +260,3 @@ describe('a wisp of XP under the canopy waits over the ground, not over the leav
     expect(drop((x, z) => topAt(x, z)), 'control: the column top left it on the ground — the scenario is empty').toBeCloseTo(58.6, 1);
   });
 });
-

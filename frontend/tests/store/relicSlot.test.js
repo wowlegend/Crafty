@@ -5,9 +5,6 @@ import { SNARE_ARC } from '../../src/game/soulbind.js';
 import { getItemSlot } from '../../src/game/equipment.js';
 import { buildSaveData } from '../../src/game/saveSchema.js';
 
-// THE RELIC SLOT (DECISIONS 2026-10-28 W1-H item 6): loot brings relics, one slot holds one, and the one held changes its
-// verb. Driven through the store's own equip actions, the ones the Inventory's
-// item click and slot click call.
 const NAMES = Object.keys(RELICS);
 const BAG = Object.keys(ALL_RELICS);
 const s = () => useGameStore.getState();

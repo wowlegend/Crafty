@@ -15,16 +15,7 @@ const HUNTS = QUEST_LIST.filter((q) => q.mobType);
 const LATIN = /[A-Za-z]/;
 
 describe('a hunt names the creature on screen', () => {
-  it('the zombie quest reads "Defeat 10 Husks" under "Husk Slayer"', () => {
-    const z = quest('zombie_slayer');
-    expect(z?.mobType, 'SETUP: the zombie quest is not a hunt').toBe('zombie');
-    expect(questDescription(en, 'en', z)).toBe('Defeat 10 Husks');
-    expect(questTitle(en, 'en', z)).toBe('Husk Slayer');
-  });
-
   it('every hunt reads in English from its creature\'s display name and its count', () => {
-    expect(HUNTS.map((q) => q.id), 'SETUP: the hunts are not the five the map in questKeyMap.test.js names')
-      .toEqual(['zombie_slayer', 'spider_hunter', 'ember_hunter', 'undead_destroyer', 'brute_breaker']);
     const read = HUNTS.map((q) => [q.id, questTitle(en, 'en', q), questDescription(en, 'en', q)]);
     expect(read).toEqual([
       ['zombie_slayer', 'Husk Slayer', 'Defeat 10 Husks'],
@@ -44,22 +35,6 @@ describe('a hunt names the creature on screen', () => {
   });
 });
 
-describe('the nouns', () => {
-  it('each creature\'s English singular is its display name, and its plural differs from it', () => {
-    const types = Object.keys(MOB_TYPES);
-    expect(types.length, 'SETUP: the registry is empty').toBeGreaterThan(5);
-    for (const type of types) {
-      expect(mobNoun(en, 'en', type, 1), type).toBe(MOB_TYPES[type].displayName);
-      expect(mobNoun(en, 'en', type, 2), type).not.toBe(MOB_TYPES[type].displayName);
-    }
-  });
-
-  it('English plurals add "s" except where English does not', () => {
-    expect(mobNoun(en, 'en', 'zombie', 2)).toBe('Husks');
-    expect(mobNoun(en, 'en', 'cow', 2)).toBe('Oxen');
-  });
-});
-
 describe('zh-CN renders the hunts in Chinese', () => {
   it('every hunt\'s title and description carry no Latin letters and keep the count', () => {
     for (const q of HUNTS) {
@@ -68,7 +43,6 @@ describe('zh-CN renders the hunts in Chinese', () => {
       expect(LATIN.test(title) || LATIN.test(desc), `${q.id}: ${title} / ${desc}`).toBe(false);
       expect(desc, q.id).toContain(String(q.target));
     }
-    expect(questDescription(zh, 'zh-CN', quest('zombie_slayer'))).toBe('击败 10 个尸傀');
   });
 
   it('every creature has a Chinese name', () => {

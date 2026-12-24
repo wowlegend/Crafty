@@ -9,7 +9,6 @@
 // it, so the monsters come to the wall that is nearest on foot and stand there.
 //
 // Nothing is allocated after makeChaseField but what the first few floods grow the queue by.
-// the first few floods grow the queue by.
 import { STEP_UP } from './localPath.ts';
 import { MOB_CLEARANCE } from './mobFloor.ts';
 import type { FloorAt } from './mobFloor.ts';

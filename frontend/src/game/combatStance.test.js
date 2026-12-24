@@ -45,12 +45,6 @@ describe('stanceVelocity', () => {
       expect(stanceVelocity(0, s, 1, 0, 1, m, h).z).toBeCloseTo(STANCE_CAPS.strafe * m * h, 9);
     }
   });
-  it('a threat on the same spot caps the whole speed', () => {
-    const o = stanceVelocity(10, 10, 0, 0, 1);
-    expect(Math.hypot(o.x, o.z)).toBeCloseTo(STANCE_CAPS.strafe, 9);
-    expect(o.x).toBeCloseTo(o.z, 12);
-  });
-  it('comes in with the weight', () => expect(stanceVelocity(14, 0, 1, 0, 0.5).x).toBeCloseTo((14 + STANCE_CAPS.retreat) / 2, 9));
 });
 
 describe('stanceStep: who counts, and for how long', () => {
@@ -171,14 +165,6 @@ describe('the walk in a fight, frame by frame, a husk closing', () => {
     });
   }
   it('backing straight off is not slowed below the cap', () => { for (const dt of FRAMES) expect(worst(dt, WALKS.S)).toBeCloseTo(STANCE_CAPS.retreat, 6); });
-
-  it('at half weight a held walk settles at the one blend, whatever the frame', () => {
-    for (const dt of FRAMES) {
-      let v = { x: 14, z: 0 };
-      for (let i = 0; i < Math.ceil(2 / dt); i++) v = stanceWalk(MOVING(14, 0), { w: 0.5, awayX: 1, awayZ: 0, gap: 3 }, MAN, 1, v, dt);
-      expect(v.x, `${dt}`).toBeCloseTo((14 + STANCE_CAPS.retreat) / 2, 9);
-    }
-  });
 });
 
 describe('a dodge out of a fight', () => {

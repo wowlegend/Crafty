@@ -6,14 +6,6 @@ import { GLUE_VELOCITY, applyGravity } from '../../src/game/locomotion.js';
 import { BASE_CAPSULE } from '../../src/game/beasts.js';
 import { CHUNK_SIZE } from '../../src/world/chunkLayout.js';
 
-// SMOOTH LAND IS WALKED WITHOUT A STOP. The controller steps 1.05 m up and climbs a face up to 45 degrees, so a wall, or a
-// hole in the surface, that the mesher leaves in a slope stops a player or drops them through the world. 5x5 chunks the
-// terrain worker builds, each a Rapier trimesh, and the player's capsule and controller made as player/Player.tsx makes them,
-// driven on the 1/60 s step as the Player drives it (moveKinematic, gravity, the glue, groundUnder), from 25 starts in
-// 8 directions for 2 s at 6 m/s. A walk stalls when it makes less than half its 12 m or falls through the ground.
-//
-// Measured 2026-12-23, seed 12345: none of 200. The cubes this land replaced stalled 65, and were the bound until then.
-
 const DT = 1 / 60;
 const SEED = 12345;
 let worker;

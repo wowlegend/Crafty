@@ -1,18 +1,4 @@
 // @vitest-environment jsdom
-// THE CHAOS-PLAY GATE'S LOADS: WHATEVER WROTE A SAVE, ITS LOAD STANDS THE PLAYER NEAR WHERE THEY SAVED, IN NO SOLID CELL.
-// A load stands the body at the saved position (DECISIONS 2026-10-30 item 154), and a save on disk can hold a position no
-// capsule fits at: the Save button before item 153 wrote the camera rounded to whole metres (into a wall the player stood
-// beside, or the head into a two-high ceiling), the frozen pre-cut fixture holds (3, 21, 6), nine metres into the ground
-// here, and a save made in a narrower or shorter form held a centre the base capsule does not fit at (the comet's stood
-// it 0.13 m into the floor). And a save made over the deep ocean, whose seabed lies under the ground probe's floor of 15,
-// was held 600 frames and then reset to the origin. Each case loads one through the store's loadWorldData into the chaos
-// harness (chaosPlay/harness.js: real Rapier, the real mesher, the game's frame order) and reads I1 (the capsule in no
-// solid cell deeper than TOL), I2 (the eye in no solid cell) and I5 (released within its frame bound, never to the
-// origin) from the release on, that the player stands sideways near the saved spot, and that they can walk away. The
-// random sessions (chaos-play-*.test.jsx) load such saves too; these cases pin one of each where it is known to be bad.
-//
-// WHAT THIS DOES NOT CHECK: player/place.ts's own wiring of the load (tests/e2e/load-hold.spec.js drives it in the game,
-// and tests/gates/player-placement-gates.test.jsx runs its frame at 120 Hz against real Rapier).
 import { describe, it, expect } from 'vitest';
 import PRE_CUT from '../fixtures/pre-cut-save.json';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
@@ -35,9 +21,6 @@ function depthAt(S, p) {
   return d;
 }
 
-/** Load `data`, play the hold out and 30 frames on, and read what the release left: the invariants, whether the player
- *  stands sideways within 0.75 m of the saved spot (the load fit moves the body at most 0.6 m sideways), and whether the
- *  frame after the release took no world step (its sweep starts from wherever the collider was last moved). */
 function loadAndPlay(S, data, streaming) {
   const saved = data.player_data.position;
   const releases = S.stats.loadsReleased;
@@ -77,10 +60,6 @@ describe('chaos play, loads: a save stands the player near where it was made, in
       expect(escape(S).free, 'the player cannot walk away from the load').toBe(true);
     });
 
-    // A save in the ground on a chunk's edge, the chunk across it streamed back 8 frames after the saved column's: the load
-    // fit reads the colliders up to a metre round the saved centre, so the hold must wait until every chunk under that
-    // square answers, not only the saved column's (chaos session origin, 120 Hz, lag 0, seed 5: the neighbouring chunk's
-    // rebuilt trimesh was not yet queryable, and the fit stood the capsule 0.4 m into its ground).
     for (const edge of [
       { x: -8.5, z: 16.05, late: '-1_0' }, { x: -8.5, z: 15.95, late: '-1_1' },
       { x: -15.95, z: 20.5, late: '-2_1' }, { x: -16.05, z: 20.5, late: '-1_1' },
@@ -118,10 +97,6 @@ describe('chaos play, loads: a save stands the player near where it was made, in
       });
     }
 
-    // The tunnel's mouth: a save from the old Save button at (-4, 32, -8), x on the east wall's face and the eye rounded up
-    // into the ceiling. The fit stands the capsule clear, 0.45 m west and 0.95 m down; at 120 Hz the frame after the release
-    // takes no world step on one frame phase of the two, and its sweep starts from where the collider last moved with the
-    // body. Played on both phases, so the case reaches that frame whichever phase the hold ends on.
     it(`a save from the old Save button at the tunnel's mouth, (-4, 32, -8), stands the player clear on either frame phase (${hz} Hz, lag ${lag})`, () => {
       const rows = [0, 1].map((phase) => {
         const S = makeSession({ spot: 'cave', rnd: mulberry32(1016), hz, lag, tol: TOL });
@@ -142,10 +117,6 @@ describe('chaos play, loads: a save stands the player near where it was made, in
       }
     });
 
-    // A save from before the invisible-box fix can hold a block in the eye's cell. In the two-high tunnel nothing within
-    // the near search's 0.6 m clears it (the block is cleared 0.92 m along the tunnel), so the fit's wider search, along
-    // open cells (game/formFit.js LOAD_WIDE), stands the player in the tunnel beside it, not on the column's top through
-    // the roof. The random sessions never reach that branch (the static review of lane L13 part 2's round 2, its N4).
     it(`a save holding a block in the eye's cell in the two-high tunnel stands the player in the tunnel beside it (${hz} Hz, lag ${lag})`, () => {
       const S = makeSession({ spot: 'cave', rnd: mulberry32(21), hz, lag, tol: TOL });
       const t = S.p.body.translation();
@@ -204,9 +175,6 @@ describe('chaos play, loads: a save stands the player near where it was made, in
   }
 });
 
-// The other placement the next frame sweeps on from: the origin spawn after a fall through the world. A player clipping
-// through the floor falls at terminal speed (50 m/s, 0.42 m a frame at 120 Hz) and the spawn stands the capsule 0.3 m over
-// the origin's ground, so the frame after it must sweep from the spawn, not from the sky the void guard held the body in.
 describe('chaos play, the origin spawn: a fall through the world at terminal speed stands the player on the origin column, not in it', () => {
   freshStorePerTest();
 

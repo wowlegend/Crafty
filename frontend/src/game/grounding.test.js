@@ -7,18 +7,6 @@ import { BASE_CAPSULE } from './beasts.js';
 import { generateMesh } from '../world/mesher.js';
 import { CHUNK_SIZE, CHUNK_VOLUME, voxelIndex } from '../world/chunkLayout.js';
 
-// groundUnder against real Rapier (rapier3d-compat 0.19.2) and the real mesher's trimesh, with the controller made as
-// player/Player.tsx makes it, driven the way the Player drives it (moveKinematic on the 1/60 s step accumulator):
-//  - on flat ground a walk loses no ground the controller found: the frames whose sweep met no floor (the snap) are
-//    borne by the cast under the capsule;
-//  - a fall down a one-column shaft 0.03 m off its middle is never ground, while the controller's own flag reads ground on
-//    some of its frames (the defect is present in the run, so its absence below is measured, not assumed);
-//  - on the brink of a ledge, borne only by its edge, the capsule is ground while the edge meets it within 45 degrees of
-//    up (40) and not past it (50), where the controller's flag still reads ground and the cast under the capsule meets the
-//    edge's slanted face (measured 2026-10-31: sweep normal 0.65, cast normal 0.52);
-//  - a frame the controller calls airborne stays airborne (a stand-in controller: the claim is the function's).
-// The Player's use of it (the jump, the glue) is tests/gates/player-wall-ground-gates.test.jsx's.
-
 const DT = 1 / 60;
 const TOP = 30;
 const SHAFT = { x: 8, z: 3, floor: 2 };
@@ -106,9 +94,6 @@ describe('groundUnder: the controller\'s ground, kept only where a walkable face
     expect(read[50].supported, `an edge 50 degrees from up bears the capsule ${JSON.stringify(read)}`).toBe(false);
   });
 
-  // The rule removes grounds and never adds one: a frame the controller calls airborne stays airborne, whatever its sweep
-  // met and the cast under the capsule finds. A stand-in controller and world, since the claim is the function's: one
-  // whose sweep met a floor and whose cast meets one, grounded or not.
   it('a frame the controller calls airborne is airborne, though its sweep met a floor and the cast under it finds one', () => {
     const floor = { normal1: { x: 0, y: 1, z: 0 } };
     const stand = (grounded) => ({

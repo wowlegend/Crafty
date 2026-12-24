@@ -22,10 +22,6 @@ describe('worldSaves localStorage helper', () => {
     expect(readWorld('local_1')).toBeNull();
   });
   it('writeWorld reports failure when the INDEX write fails (quota) — not a false success', () => {
-    // The blob write lands but the index write hits quota. Before the fix writeWorld ignored the
-    // index-write result and returned true, so the caller believed the save succeeded while the world
-    // was orphaned (a blob no index entry points at). MUTATION-PROOF: revert saveIndex/writeWorld to
-    // drop the boolean and this goes RED (ok === true).
     const realSet = Storage.prototype.setItem;
     const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function set(k, v) {
       if (k === 'crafty_world_saves') throw new DOMException('quota', 'QuotaExceededError');
@@ -49,8 +45,6 @@ describe('worldSaves localStorage helper', () => {
   });
 
   it('mintWorldId avoids same-millisecond collisions (base -> _2 -> _3, the id the slice exists to protect)', () => {
-    // Freeze the clock so Date.now() is stable -> two worlds minted in the same ms MUST NOT collide.
-    // MUTATION-PROOF: make mintWorldId return the bare base always and the _2/_3 assertions go RED.
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-07-21T00:00:00Z'));
     try {

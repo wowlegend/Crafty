@@ -6,9 +6,6 @@ import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { playerBlow } from '../../src/combat/damage.ts';
 import { QUICK_SHARE } from '../../src/powers/elements.ts';
 
-// Real consumable-Use wiring (the GamePanels handler at handleConsume): the audit flagged
-// "consumable Use -> heal/destroy never E2E'd". This renders the REAL
-// Inventory panel, clicks Use on a Health Potion, and asserts the player healed + one potion consumed.
 /** Look at `item`, then press the button its card shows. */
 const pressUse = (item, label = 'Use') => {
   fireEvent.focus(document.querySelector(`[data-item="${item}"]`));
@@ -58,9 +55,6 @@ it('under a finger the first tap on a potion looks at it, and the second drinks 
   delete navigator.maxTouchPoints;
 });
 
-// A potion whose whole effect the cap would clamp away is refused, not spent (registry AUDIT:numeric:potion-spent-at-full):
-// at full health or mana, Use spent it for nothing and said nothing. Below the cap it still applies and is spent.
-// The button says so: a notice waits under the menu, where nobody sees it.
 describe('inventory consumable Use at the cap (jsdom) — refused and said, never spent for nothing', () => {
   const use = (potion, label) => {
     render(<Inventory onClose={() => {}} />);
@@ -88,13 +82,6 @@ describe('inventory consumable Use at the cap (jsdom) — refused and said, neve
   });
 });
 
-// A TAP ON THE TILE ACTS ON WHAT THE ITEM IS (AUDIT:ultra-1101:4-ui-1). A tap on a potion's tile made it the build block
-// and closed the bag, and Use showed only on hover, so a touch player could not drink one. Now a potion's tile drinks it,
-// a block's tile selects it and closes the bag, and anything else (a Dragon Scale) only shows its card, the bag open.
-// Use is drawn on the tile at rest, not on hover.
-//
-// Mutation-Proof: T1 a potion tile selects instead of drinking -> "a tap on a Health Potion"; T2 a non-placeable tile
-// selects and closes -> "a Dragon Scale"; T3 Use hidden until hover again -> "Use is drawn at rest"
 describe('a tap on a bag tile acts on what the item is', () => {
   const tap = (name) => {
     const onClose = vi.fn();
