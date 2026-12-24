@@ -1,0 +1,14 @@
+ok   title (1 s played in 3 s) {} {"steps":16}
+ok   first fight (26 s played in 21 s) {"weapon":"Militia Sword"} {"steps":779,"swings":13,"casts":8,"dodges":2,"roars":1,"metres":123}
+ok   first errand (64 s played in 2 s) {"level":3,"coins":63,"at":"10","left":20} {"steps":127,"metres":17}
+       107s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (10 s played in 5 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Militia Sword"} {"steps":297,"metres":53}
+  ... works, 45 s: 2749 steps, {"at":[28.5,54.4,-3.4],"health":"215/215","alive":true,"level":3,"coins":63,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... works, 90 s: 3014 steps, {"at":[22.4,54.5,-7.9],"health":"215/215","alive":true,"level":3,"coins":63,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   works (22 s played in 117 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":3,"broken":3} {"steps":673,"jumps":1,"metres":31}
+ok   watchtower (12 s played in 5 s) {"metres":30,"steps":70,"health":215} {"steps":368,"jumps":4,"metres":81}
+  ... powers, 45 s: 7677 steps, {"at":[2.4,52.9,0.5],"health":"215/215","alive":true,"level":3,"coins":67,"day":false,"night":1,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 12 m","zombie 12.9 m","zombie 14.6 m"],"panel":[]}
+ok   powers (1344 s played in 63 s) {"casts":6,"lit":4,"blows":0,"grown":1,"greats":2,"burst":1,"felled":0} {"steps":4377,"casts":6,"jumps":1,"metres":66}
+       1520s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (keys): 7 of 7 legs, 25 min of play in 3.6 min
