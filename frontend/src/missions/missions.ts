@@ -37,7 +37,7 @@ import { WORDS as caveWords } from './caves/words.ts';
 import { makeSecrets } from './secrets/secrets.ts';
 import { registerSworn } from './secrets/knight.ts';
 import { WORDS as secretWords } from './secrets/words.ts';
-import { VOICES as secretVoices } from './secrets/voices.ts';
+import { STAR_VOICES, VOICES as secretVoices } from './secrets/voices.ts';
 import { sealShapes } from './mend/Seal.tsx';
 import { skullShapes } from './maps/skull.ts';
 import { ringShapes } from './mend/RingView.tsx';
@@ -232,6 +232,7 @@ const voicesByPlace = () => makeVoicesNear([
     const run = missionRuns()[id], c = run?.middle();
     return c ? Math.min(...players().map((p) => Math.hypot(p.x - c.x, p.z - c.z))) - (run?.wake ?? WAKE_M) : Infinity;
   } })),
+  { voices: STAR_VOICES, off: () => (GameMethods.mission?.secrets.stars.near().length ? 0 : Infinity) },
   { voices: secretVoices, off: () => { const p = me(); return Math.min(Infinity, ...(GameMethods.mission?.secrets.near() ?? []).map((s) => Math.hypot(p.x - s.x, p.z - s.z))) - STATUE_M; } },
 ]);
 
@@ -246,6 +247,7 @@ export function installMissions() {
   mergeStrings(secretWords);
   mergeStrings(caveWords);
   registerVoices(secretVoices);
+  registerVoices(STAR_VOICES);
   for (const m of MISSIONS) {
     if (m.words) mergeStrings(m.words);
     if (m.voices) registerVoices(m.voices);
