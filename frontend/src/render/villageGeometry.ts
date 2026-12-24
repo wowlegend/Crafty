@@ -2,6 +2,7 @@
 // of its lanterns and its fire painted onto them. Pure but for three's math: the models and the ground are handed in.
 import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
+import { SMALL } from './sward/swardShaders.ts';
 import type { Point, Triple } from '../types/place.ts';
 import { HUB_BUILDINGS, HUB_FIRE, HUB_FOOT_Y, WATCHTOWER, standsAt, type BuildingKind } from '../world/hubLayout.ts';
 import { villageGround, type Ground, type Part } from './villageGround.ts';
@@ -20,6 +21,8 @@ const ONE = new THREE.Vector3(1, 1, 1);
 /** What lies flat under foot: drawn apart, since it throws no shadow. */
 const FLAT: ReadonlySet<ThingKind> = new Set<ThingKind>(['plaza', 'terrace', 'step', 'step2']);
 const FLAGS_LONG = 7; // building-props.glb's bunting, end to end, metres
+/** Flowers, straw and the grass between the stones are drawn as such within this of a house. */
+const GREEN_M = SMALL ? 22 : 40;
 const FIRE_LIGHT = { up: 1.5, reach: 15, power: 1.7 };
 
 /** Everything that stands in the village.
@@ -87,8 +90,11 @@ export function mergeVillage(parts: readonly Part[], lights: readonly Lamp[], fi
   const I = new Uint32Array(m);
   const v = new THREE.Vector3();
   const nm = new THREE.Matrix3();
-  let o = 0, io = 0;
-  for (const { geometry: g, matrix } of parts) {
+  // What is drawn from far off alone goes first, and what is drawn only close by last (villageGreen.ts).
+  const cuts = parts.map(({ geometry: g }) => { const { marks = 0, own = g.index!.count - marks } = g.userData as { marks?: number; own?: number }; return [0, marks, marks + own, g.index!.count]; });
+  const total = [0, 1, 2].map((k) => cuts.reduce((sum, cut) => sum + cut[k + 1] - cut[k], 0)), next = [0, total[0], total[0] + total[1]];
+  let o = 0;
+  for (const [at, { geometry: g, matrix }] of parts.entries()) {
     const p = g.getAttribute('position') as THREE.BufferAttribute, q = g.getAttribute('normal');
     nm.getNormalMatrix(matrix);
     const box = new THREE.Box3().setFromBufferAttribute(p).applyMatrix4(matrix);
@@ -107,8 +113,8 @@ export function mergeVillage(parts: readonly Part[], lights: readonly Lamp[], fi
     F.set(g.getAttribute('fx').array, o * 4);
     A.set((g.getAttribute('loc') || p).array, o * 3);
     const index = g.index!;
-    for (let i = 0; i < index.count; i++) I[io + i] = index.array[i] + o;
-    o += p.count; io += index.count;
+    for (let k = 0; k < 3; k++) for (let i = cuts[at][k]; i < cuts[at][k + 1]; i++) I[next[k]++] = index.array[i] + o;
+    o += p.count;
   }
   const out = new THREE.BufferGeometry();
   out.setAttribute('position', new THREE.BufferAttribute(P, 3));
@@ -119,7 +125,14 @@ export function mergeVillage(parts: readonly Part[], lights: readonly Lamp[], fi
   out.setAttribute('loc', new THREE.BufferAttribute(A, 3));
   out.setIndex(new THREE.BufferAttribute(I, 1));
   out.computeBoundingSphere();
+  out.userData.grown = { from: total[0], simple: total[0] + total[1] };
   return out;
+}
+
+/** Draws of a merged geometry what is for whoever stands `off` metres from it. */
+export function drawFor(g: THREE.BufferGeometry, off: number) {
+  const { from, simple } = g.userData.grown as { from: number; simple: number };
+  if (off < GREEN_M) g.setDrawRange(from, Infinity); else g.setDrawRange(0, simple);
 }
 
 /**

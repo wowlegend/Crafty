@@ -1,16 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { atRest, buildsWhile, shown, spare, turn, worldSeen } from './turns.ts';
 
-let frames: ((at: number) => void)[] = [], now = 0;
+const frames = new Map<number, (at: number) => void>();
+let asked = 0, now = 0;
 /** A frame `ms` after the last, and what its drawing leaves behind it. */
-const frame = async (ms = 16) => { now += ms; for (const f of frames.splice(0)) f(now); await vi.advanceTimersByTimeAsync(0); };
+const frame = async (ms = 16) => { now += ms; const all = [...frames.values()]; frames.clear(); for (const f of all) f(now); await vi.advanceTimersByTimeAsync(0); };
 
 describe('getting ready while the game is played', () => {
   beforeEach(() => {
     vi.useFakeTimers();
-    frames = []; now = 1000;
-    vi.stubGlobal('requestAnimationFrame', (f: (at: number) => void) => { frames.push(f); return frames.length; });
-    vi.stubGlobal('cancelAnimationFrame', () => { frames = []; });
+    frames.clear(); now = 1000;
+    vi.stubGlobal('requestAnimationFrame', (f: (at: number) => void) => { frames.set(++asked, f); return asked; });
+    vi.stubGlobal('cancelAnimationFrame', (id: number) => { frames.delete(id); });
   });
   afterEach(() => { worldSeen(null); vi.useRealTimers(); vi.unstubAllGlobals(); });
 
@@ -33,8 +34,22 @@ describe('getting ready while the game is played', () => {
     void shown().then(() => { came++; });
     await vi.advanceTimersByTimeAsync(5000); expect(came).toBe(0);
     worldSeen(true);
-    await vi.advanceTimersByTimeAsync(0); expect(came).toBe(2);
+    expect(came, 'the frame that shows it comes first').toBe(0);
+    await frame(); expect(came).toBe(2);
     await shown();
+  });
+
+  it('puts the first picture ahead of what is wanted once Start is pressed, but not for ever', async () => {
+    worldSeen(false);
+    let houses = 0;
+    const house = () => { void turn().then(() => { houses++; }); };
+    house(); await vi.advanceTimersByTimeAsync(0); expect(houses, 'on the title nobody waits').toBe(1);
+    worldSeen(false, true);
+    house(); house(); await vi.advanceTimersByTimeAsync(1000); expect(houses).toBe(1);
+    worldSeen(true, true);
+    await frame(); await frame(); await frame(); expect(houses).toBe(3);
+    worldSeen(false, true); // another world
+    house(); await vi.advanceTimersByTimeAsync(5000); expect(houses, 'a world that does not come').toBe(4);
   });
 
   it('leaves a frame free after a long one, and goes on where frames are always long', async () => {

@@ -4,7 +4,7 @@ import { render, screen, cleanup, fireEvent, act } from '@testing-library/react'
 import { SoundProvider } from '../../src/audio/SoundManager.jsx';
 import '../../src/ui/panels/panelBundle.js'; // merges the counters' lines
 import { CratePanel } from '../../src/ui/crates/CratePanel.jsx';
-import { EMPTY_CRATES, ODDS, forgeable } from '../../src/game/crates.js';
+import { CRATE, EMPTY_CRATES, ODDS, forgeable } from '../../src/game/crates.js';
 import { CRATE_WEAPONS, TEMPER_MAX, giantOf } from '../../src/game/weapons.ts';
 import { ChestInventoryPanel } from '../../src/ui/ChestInventoryPanel.jsx';
 import { WorldManager } from '../../src/ui/menu/WorldManager.tsx';
@@ -16,7 +16,19 @@ beforeEach(() => { localStorage.clear(); });
 afterEach(cleanup);
 
 describe('the crate', () => {
-  const state = (o) => useGameStore.setState({ coins: 0, inventory: { blocks: {} }, crates: { ...EMPTY_CRATES }, ...o });
+  const state = (o) => useGameStore.setState({ coins: 0, inventory: { blocks: {} }, crates: { ...EMPTY_CRATES }, questSpine: { index: 3 }, ...o });
+
+  it('a new player\'s first one shows what it held, with no chances and no shop, and Equip closes it', () => {
+    const close = vi.fn();
+    state({ inventory: { blocks: { [CRATE]: 1 } }, questSpine: { index: 0 }, equipment: { weapon: null } });
+    render(<SoundProvider><CratePanel onClose={close} /></SoundProvider>);
+    fireEvent.click(screen.getByTestId('crate-open'));
+    if (screen.queryByTestId('crate-lid')) fireEvent.click(screen.getByTestId('crate-lid'));
+    fireEvent.click(screen.getByTestId('crate-reel'));
+    expect([screen.queryByTestId('crate-odds'), screen.queryByTestId('crate-open')]).toEqual([null, null]);
+    fireEvent.click(screen.getByTestId('crate-equip'));
+    expect(close).toHaveBeenCalledOnce();
+  });
 
   it('shows every chance before a coin is spent, and only opens one the purse can pay for', () => {
     state({ crates: { ...EMPTY_CRATES, gift: false }, coins: 3 });

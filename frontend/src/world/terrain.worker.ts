@@ -15,6 +15,7 @@ import { settleLand } from './settleLand.ts';
 import { ringSpot } from './ringSpot.ts';
 import { landBeforeMissions } from './heightAt.ts';
 import { missionOver, stampMissions, wardAt } from '../missions/stamp.ts';
+import { riftClothes } from '../missions/rift/site.ts';
 import { seaKeepsWhole } from '../sea/seaColumn.ts';
 import { columnSurface, aboveTreeLine } from './columnSurface.ts';
 import { cavesNear } from './caves/where.ts';
@@ -516,7 +517,7 @@ function smoothChunkMesh(cx: number, cz: number, key: string, blocks: Uint8Array
   }
   const columns = columnsOf(cx, cz, key);
   const { mesh, field, height } = meshSmoothChunk({
-    cx, cz, blocks, ground: own, biomeIds: biomeChunks.get(key), columns,
+    cx, cz, blocks, ground: own, biomeIds: biomeChunks.get(key), columns, clothed: riftClothes(noise2D, landBeforeMissions(noise2D), cx, cz),
     chunkAt: (dx: number, dz: number) => sources[(dz + 1) * 3 + (dx + 1)], hollowAt: (dx, dz) => hollowChunks.get(`${cx + dx}_${cz + dz}`), generateMesh,
   });
   // The light under the ground, and the ore in its walls.

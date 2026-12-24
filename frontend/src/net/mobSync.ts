@@ -25,6 +25,7 @@ import { retireMob } from '../game/retireMob.js';
 import { throwMob } from '../game/mobSlide.ts';
 import { EVENTS, emit } from '../game/eventBus.ts';
 import { noticeCry, painVoice } from '../audio/voicePick.ts';
+import { allowance } from './allowance.ts';
 import { M } from './codec.ts';
 import type { MobState } from './codec.ts';
 import { dispatch, isInt, isNumber, isObject, isPlace } from './messages.ts';
@@ -204,18 +205,20 @@ interface Deps {
   friends: () => Player[];
   /** Every player, this browser's first. */
   everyone: () => Player[];
+  /** Whether what this player says may come late and all at once (net/allowance.ts). */
+  mends: (id: PlayerId) => boolean;
   /** The world leads itself (src/open/): its server runs every mob, whoever is near, and no page makes, moves or takes one. */
   led?: boolean;
 }
 
-export function createMobSync({ host, self, send, friends, everyone, led = false }: Deps) {
+export function createMobSync({ host, self, send, friends, everyone, mends, led = false }: Deps) {
   const ownerFor: typeof nearestOwner = led ? () => 0 : nearestOwner;
   const known = new Map<number, Known>();
   /** What each peer has been shown: the facts' text sent, by mob. */
   const shown = new Map<PlayerId, Map<number, string>>();
   /** The mobs run here, repacked with each roll. */
   const texts = new Map<number, { m: PackedMob; text: string } & Point>();
-  type Budgets = Map<PlayerId, { at: number; n: number }>;
+  type Budgets = Map<PlayerId, ReturnType<typeof allowance>>;
   const budgets: Budgets = new Map(), told: Budgets = new Map();
   let rolled = 0;
   /** Who first told the leader of a mob. */
@@ -460,10 +463,9 @@ export function createMobSync({ host, self, send, friends, everyone, led = false
   }
 
   const may = (from: PlayerId, of = budgets) => {
-    const t = performance.now();
-    let b = of.get(from);
-    if (!b || t - b.at > 1000) of.set(from, (b = { at: t, n: 0 }));
-    return ++b.n <= MAX_BLOWS_PER_S;
+    let past = of.get(from);
+    if (!past) of.set(from, (past = allowance(MAX_BLOWS_PER_S, () => mends(from))));
+    return past() <= 0;
   };
 
   /** Whether player `id` is near enough to have touched what is at `p`. */

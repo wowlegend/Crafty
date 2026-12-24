@@ -36,7 +36,7 @@ export function MissionScene() {
       })}
       {MISSIONS.map((m) => {
         const far = missionRuns()[m.id]?.site();
-        return m.Far && far ? <group name={`mission-${m.id}`} key={`${m.id}:${far.x}:${far.z}`}><Later><m.Far run={runOf(m.id)} /></Later></group> : null;
+        return m.Far && far ? <group name={`mission-${m.id}`} key={`${m.id}:${far.x}:${far.z}`}><Later soon={m.id === 'rift' /* it hangs where a new player first looks */}><m.Far run={runOf(m.id)} /></Later></group> : null;
       })}
       <PetScene />
       <Shot />

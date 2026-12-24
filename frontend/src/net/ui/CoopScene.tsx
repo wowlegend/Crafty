@@ -57,7 +57,7 @@ export function CoopScene() {
   useFrame(() => { currentPlay()?.tick(); }, PRIORITY);
   return (
     <>
-      <Friends friends={() => (currentPlay()?.friends ?? []).filter((f) => f.seen)} version={version} />
+      <Friends friends={() => (currentPlay()?.friends ?? []).filter((f) => f.seen && !useCoop.getState().hidden.has(f.id))} version={version} />
       <DuelRing />
       {pings.map((p) => <Ping key={p.id} at={p.at} colour={p.colour} born={p.born} />)}
     </>

@@ -7,6 +7,7 @@ import { statsWith } from '../game/equipment.ts';
 import { normalizeRelicTiers } from '../game/relics.ts';
 import { placesAt, placesOf } from '../game/soulbind.ts';
 import { liveTally } from '../game/bloodTally.ts';
+import { liveSiege } from '../game/cutSiege.ts';
 import { liveCrates, liveTempers } from '../game/crates.ts';
 import { liveBlocks, liveChests, liveEquipment, liveInventory, liveMissions, liveQuestState, liveShrines, loadedVital, splitTombstone, talentsOf, type migrateRetired, type migrateSaveData } from '../game/saveSchema.ts';
 import { isDayAtUnit } from '../game/dayNight.ts';
@@ -31,6 +32,7 @@ export function fromSave(save: ReturnType<typeof migrateSaveData>, owed: ReturnT
 
   // The clock says whether it is day. 0 is dawn, a real time of day, so only a missing one keeps the session's.
   const gameTime = game?.gameTime ?? state.gameTime;
+  const isDay = isDayAtUnit(gameTime);
   const nightCount = prog?.nightCount ?? state.nightCount;
   const shrines = liveShrines(game?.shrines);
 
@@ -85,12 +87,13 @@ export function fromSave(save: ReturnType<typeof migrateSaveData>, owed: ReturnT
     emberBuildDay: readBuildDay(prog?.emberBuildDay),
 
     gameTime,
-    isDay: isDayAtUnit(gameTime),
+    isDay,
     nightCount,
     lastRewardedNight: prog?.lastRewardedNight ?? state.lastRewardedNight,
     hearthLit: game?.hearthLit !== false, // a save without it reads lit
     hearthFlame: 1,
-    lastNightfall: null, siege: null, shrineHold: null, dawnRush: null, fightSize: 0,
+    siege: liveSiege(game?.siege, { isDay, nightCount, worldSeed }),
+    lastNightfall: null, shrineHold: null, dawnRush: null, fightSize: 0,
     reachedShrines: shrines.reached,
     rewardedShrines: shrines.rewarded,
     litShrines: shrines.lit,
@@ -117,7 +120,7 @@ export function fromSave(save: ReturnType<typeof migrateSaveData>, owed: ReturnT
     gameWon: treasureTaken(missions),
     endingPending: false, // it belongs to the world that was won
     missionHere: null, missionCard: null, missionShot: null, callStone: null, journey: null,
-    riftPowers: null, riftChoosing: false,
+    riftPowers: null, riftChoosing: false, riftToCome: 0,
 
     ship: game?.ship ?? null,
     travelGear: liveGear(prog?.travelGear),

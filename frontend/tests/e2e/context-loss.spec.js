@@ -1,6 +1,6 @@
 import { test, expect } from './_fixtures.js';
 import { PNG } from 'pngjs';
-import { bootDev, startPlayActive } from './_boot.js';
+import { UNPLAYABLE, bootDev, startPlayActive } from './_boot.js';
 import { rendererFromEnv } from './_renderer.js';
 
 // A LOST WEBGL CONTEXT HAS A WAY BACK, AND THE WAY BACK LANDS IN THE SAME WORLD (plan 2026-10-27-crafty-steady-cool,
@@ -79,7 +79,7 @@ test('a lost context shows the panel; a restore clears it and draws again; a tap
   const LIVE = 0.02;
   // Presence first: the instrument sees a drawn, moving world before the loss.
   const lit = await liveness();
-  expect(lit.range, `SETUP: the canvas reads blank before any loss: ${JSON.stringify(lit)}`).toBeGreaterThan(20);
+  expect(lit.range, `${UNPLAYABLE} the canvas is blank before any loss: ${JSON.stringify(lit)}`).toBeGreaterThan(20);
   expect(lit.moved, `SETUP: the world does not move between two shots here — liveness cannot be read: ${JSON.stringify(lit)}`).toBeGreaterThan(LIVE);
 
   // A real loss, then the browser's restore.
@@ -207,7 +207,7 @@ test('a lost context shows the panel; a restore clears it and draws again; a tap
   await page.waitForFunction(
     () => typeof window.useGameStore === 'function' && !!window.__craftyTest && typeof window.__craftyTest.ready === 'function' && window.__craftyTest.ready(),
     null, { timeout: 60000 },
-  ).catch((e) => { throw new Error(`SETUP: the reloaded page never came up (store + test bridge) — ${e.message}`); });
+  ).catch((e) => { throw new Error(`${UNPLAYABLE} the reloaded page never came up (store + test bridge) — ${e.message}`); });
   const after = await page.evaluate(() => ({
     coins: window.useGameStore.getState().coins,
     world: window.useGameStore.getState()._sessionWorldId,
@@ -227,7 +227,7 @@ test('a lost context shows the panel; a restore clears it and draws again; a tap
     const s = window.useGameStore.getState();
     return s.isSpawnChunkLoaded === true && !!s.playerRigidBodyRef?.current;
   }, null, { timeout: 120000 }).catch(() => {
-    throw new Error('SETUP: the resumed world never built (isSpawnChunkLoaded / the player body)');
+    throw new Error(`${UNPLAYABLE} the resumed world never built (isSpawnChunkLoaded / the player body)`);
   });
   await page.waitForFunction((st) => {
     const s = window.useGameStore.getState();

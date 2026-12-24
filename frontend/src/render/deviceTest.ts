@@ -2,16 +2,38 @@
 // laptop's, a cheap tablet draws a tenth of that, and no browser says which it is: Safari names every card "apple" and
 // gives no memory, so an iPhone 16 Pro used to open on the same plain picture as a phone from 2018. Behind the title, on
 // a small device of its own, this draws the kind of work the game's own pixels are (texture reads and arithmetic) for a
-// few hundredths of a second. What comes out is work done per millisecond; quality.js tierFor says what it can carry.
+// tenth of a second. What comes out is work done per millisecond; quality.js tierFor says what it can carry.
 
 /** One pass: this many pixels, each doing ROUNDS rounds of the loop below. */
 const SIDE = 512, ROUNDS = 24;
 /** The unit of speed: a million pixel rounds. */
 const WORK = (SIDE * SIDE * ROUNDS) / 1e6;
-/** The whole test, ms: a card wakes from a low clock, so the first draws count for nothing. */
-const WAKE_MS = 24, TEST_MS = 90, LEAST_MS = 6;
-/** A card this slow is not asked twice. */
-const GIVE_UP_MS = 400;
+/** The test lasts this long at least, ms: a card wakes from a low clock. And no longer than that, sure or not. */
+const TEST_MS = 110, GIVE_UP_MS = 500;
+/** What the larger size takes beyond the trip to the card and back, ms: some browsers' clocks count whole ones. */
+const LEAST_MS = 10;
+/** Past this many draws it is no card that answers. */
+const MOST = 1 << 14;
+
+type Answers = Map<number, number[]>;
+const quickest = (seen: Answers, size: number) => Math.min(...seen.get(size)!);
+/** How far apart two answers may be and still say the same, ms. */
+const near = (took: number) => Math.max(1.5, took * 0.05);
+/** PURE. What `size` draws take the card beyond one draw, ms, or null while that is not sure. The page is busy as this is asked, and a wait of
+ *  its own only ever adds. So the quickest answers count: the line from one draw to `size` draws. Each end has to have been as quick twice, three
+ *  answers past one draw have to lie on the line, and none under it, which one does as soon as either end holds a wait. */
+export function cardAdds(seen: Answers, size: number): number | null {
+  const one = quickest(seen, 1), adds = quickest(seen, size) - one;
+  let first = 0, last = 0, past = 0;
+  for (const [n, all] of seen) for (const took of all) {
+    const line = one + (adds * (n - 1)) / (size - 1), off = took - line;
+    if (off < -near(line)) return null;
+    if (off > near(line)) continue;
+    if (n === 1) first += 1; else past += 1;
+    if (n === size) last += 1;
+  }
+  return first > 1 && last > 1 && past > 2 ? adds : null;
+}
 
 // Each draw adds to the ones under it: a phone's card, and a Mac's, shades only the front one of those that cover each other.
 const ADD = { srcFactor: 'one', dstFactor: 'one' } as const;
@@ -70,22 +92,20 @@ export async function gpuSpeed(gpu: GPU | undefined, now = () => performance.now
       await queue.onSubmittedWorkDone();
       return now() - from;
     };
-    // As much as takes the card some milliseconds: a page's clock is coarse, and a card wakes from a low speed.
-    const start = now();
-    let times = 1, took = await draw(times);
-    while ((took < LEAST_MS || now() - start < WAKE_MS) && took < GIVE_UP_MS) {
-      if (took < LEAST_MS) times *= 2;
-      took = await draw(times);
+    let lost = false; // a lost card answers at once, and would read as endlessly fast
+    device.lost.then(() => { lost = true; }, () => {});
+    // One draw is the trip to the card and back, which is no part of its speed; and as many more as take the card some milliseconds.
+    const seen: Answers = new Map(), start = now();
+    const ask = async (size: number) => { const took = await draw(size); seen.set(size, [...seen.get(size) ?? [], took]); };
+    for (let size = 1; !lost && size <= MOST && now() - start < GIVE_UP_MS;) {
+      await ask(size);
+      const took = quickest(seen, size), trip = Math.min(...[...seen.values()].flat());
+      if (took - trip < LEAST_MS) { size *= took < LEAST_MS / 2 ? 4 : 2; continue; }
+      await ask(1);
+      const adds = now() - start < TEST_MS ? null : cardAdds(seen, size);
+      if (adds !== null && !lost) return (WORK * (size - 1)) / adds;
     }
-    // The trip to the card and back is no part of its speed: two sizes, and what the larger one adds.
-    // The quickest of each, since whatever else the machine is doing only ever adds.
-    let less = Infinity, more = Infinity;
-    const from = now();
-    do {
-      less = Math.min(less, await draw(times));
-      more = Math.min(more, await draw(times * 2));
-    } while (now() - from < TEST_MS && took < GIVE_UP_MS);
-    return more > less ? (WORK * times) / (more - less) : null;
+    return null;
   } catch {
     return null;
   } finally {

@@ -54,6 +54,8 @@ interface Body extends Marks {
   headSize?: Triple;
   /** Drawn at its exact place this frame, not eased to it. */
   snapSync?: boolean;
+  /** Set down in another place then, world: a word on it from before says where it was (game/mobStateSync.ts). */
+  setDownAt?: number;
   /** Its death's dissolve ends then, now; it is dead from the kill on and leaves the world after. */
   dyingUntil?: number;
   /** A blow of the player's holds it still until then, on the wall's clock; its slide waits as long (fight/playerFight.ts). */

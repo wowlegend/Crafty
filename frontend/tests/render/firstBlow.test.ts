@@ -46,7 +46,7 @@ async function game() {
     return shown;
   };
   return {
-    scene, frame, most: () => most,
+    gl, scene, frame, most: () => most,
     async walk(seconds: number) { for (let i = 0; i < seconds * 60; i++) await frame(); },
     /** The ground breaks under a blow that struck stone: which of its own things are there to be seen, and which are seen. */
     async blow() {
@@ -97,4 +97,18 @@ it('another of a kind the card knows is on the screen in its first frame, while 
   const seen = await frame();
   expect(unknown.some((o) => seen.has(o))).toBe(false);
   expect(seen.has(next)).toBe(true);
+});
+
+// A chest that is opened, a tree that is felled, a village left behind before their programs were built: three counted each off as one that used the
+// buffers all drawn things share, the camera's numbers among them, and the last count took those from under what stands on the screen.
+it('what goes before it was ever built takes nothing from what is drawn', async () => {
+  const { gl, scene, frame, walk } = await game(), stands = kind(0), goes = Array.from({ length: 40 }, (_, n) => kind(n + 1));
+  scene.add(stands);
+  await walk(0.5);
+  const queue = (gl.backend as unknown as { device: { queue: { writeBuffer: (to: unknown) => void } } }).device.queue, write = vi.spyOn(queue, 'writeBuffer');
+  scene.add(...goes);
+  for (let i = 0; i < 3; i++) await frame();
+  for (const one of goes) { scene.remove(one); one.geometry.dispose(); one.material.dispose(); }
+  for (let i = 0; i < 20; i++) { stands.position.x = i / 20; expect((await frame()).has(stands)).toBe(true); }
+  expect(write.mock.calls.filter(([to]) => !to)).toHaveLength(0);
 });

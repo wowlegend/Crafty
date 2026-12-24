@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { LandMesh, createSpace, roomForView } from '../../src/world/landMesh.js';
+import { LandMesh, clothes, createSpace, roomForView } from '../../src/world/landMesh.js';
 
 /** A chunk of `n` quads, the first `surface` of them under the sky, whose x of vertex i is i % 16. */
 function chunk(n, surface = n) {
@@ -10,7 +10,7 @@ function chunk(n, surface = n) {
   for (let q = 0; q < n; q++) indices.set([0, 1, 2, 0, 2, 3].map((k) => q * 4 + k), q * 6);
   return {
     positions, normals: new Float32Array(v * 3), uvs: new Float32Array(v * 2), colors: new Float32Array(v * 3).fill(n), ao: new Float32Array(v).fill(3),
-    indices, surfaceIndexCount: surface * 6, sphere: [8, 50, 8, 14],
+    indices, surfaceIndexCount: surface * 6, drawnIndexCount: indices.length, sphere: [8, 50, 8, 14],
   };
 }
 const eye = (x, y, z, tx, ty, tz) => {
@@ -77,6 +77,15 @@ describe('the land as one object', () => {
     sun.updateMatrixWorld();
     land._updateDrawParameters(sun);
     expect(counts().sort()).toEqual([2, 3]);
+  });
+
+  it('draws blocks a model stands over only for an eye up there with them, and only until the model is here', () => {
+    const land = new LandMesh(new THREE.MeshBasicMaterial(), 5000, 5000);
+    land.setChunk(0, 0, { ...chunk(10, 4), drawnIndexCount: 6 * 6 });
+    const counts = (cz, y = 100) => { land.look(0, cz, false); land._updateDrawParameters(eye(8, y, 40, 8, 50, -40)); return drawn(land).map(([, count]) => count / 6); };
+    expect([counts(0), counts(0, 60), counts(9)]).toEqual([[10], [6], [4]]);
+    clothes.on = true;
+    try { expect(counts(0)).toEqual([6]); } finally { clothes.on = false; }
   });
 
   it('keeps every chunk whole while chunks come, change and go, and as the buffers grow', () => {

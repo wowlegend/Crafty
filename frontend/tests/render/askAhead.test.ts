@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { handOut, CANVAS, type Made } from '../../src/render/askAhead.ts';
+import { handOut, CANVAS, type Made, type Programs } from '../../src/render/askAhead.ts';
 
 /** A card that makes a new thing at every call and remembers of what. */
 function card() {
@@ -8,10 +8,11 @@ function card() {
   for (const how of ['createRenderPipelineAsync', 'createComputePipelineAsync']) device[how] = async (what) => { calls.push(how); if ((what as { broken?: boolean }).broken) throw new Error('no such program'); return { of: what }; };
   return { device, calls };
 }
-const program = (code: string, more = {}): Made => ['createRenderPipelineAsync', {
+/** The only one of a list, its text all of the lines but the first. */
+const program = (code: string, more = {}): [Programs, number] => [{ lines: ['//', ...code.split(' ')], at: { low: [], med: [], high: [] }, programs: [['createRenderPipelineAsync', {
   label: 'land', layout: { $: ['createPipelineLayout', { bindGroupLayouts: [{ $: ['createBindGroupLayout', { entries: [{ binding: 0, buffer: {} }] }] }] }] },
-  vertex: { module: { $: ['createShaderModule', { code }] } }, fragment: { targets: [{ format: CANVAS }] }, ...more,
-} as never];
+  vertex: { module: { $: ['createShaderModule', { code: [1, code.split(' ').length] }] } }, fragment: { targets: [{ format: CANVAS }] }, ...more,
+} as never] as Made] }, 0];
 /** What the renderer does: its own parts, in an order and with labels of its own. */
 const renderer = (device: Record<string, (what: object) => object>, code: string, format = 'bgra8unorm') => {
   const layout = device.createPipelineLayout!({ bindGroupLayouts: [device.createBindGroupLayout!({ entries: [{ buffer: {}, binding: 0, texture: undefined }] })] });
@@ -21,8 +22,8 @@ const renderer = (device: Record<string, (what: object) => object>, code: string
 describe('programs asked for ahead', () => {
   it('are handed to the renderer when it asks for the same, and built once', async () => {
     const { device, calls } = card(), { ahead, told } = handOut(device, 'bgra8unorm');
-    ahead(program('land'));
-    const asked = [...calls], got = renderer(device, 'land');
+    ahead(...program('land hills'));
+    const asked = [...calls], got = renderer(device, 'land\nhills');
     expect(calls).toEqual(asked);
     expect(await got).toHaveProperty('of');
     expect(told).toEqual({ asked: 1, taken: 1 });
@@ -30,9 +31,9 @@ describe('programs asked for ahead', () => {
 
   it('are left alone when the renderer wants another, by its text, its layout or the canvas', () => {
     const { device, calls } = card(), { ahead, told } = handOut(device, 'bgra8unorm');
-    ahead(program('land'));
+    ahead(...program('land hills'));
     renderer(device, 'sea');
-    renderer(device, 'land', 'rgba8unorm');
+    renderer(device, 'land\nhills', 'rgba8unorm');
     expect(calls.filter((c) => c === 'createRenderPipelineAsync')).toHaveLength(3);
     expect(told.taken).toBe(0);
   });
@@ -51,9 +52,9 @@ describe('programs asked for ahead', () => {
 
   it('that would not build are asked for again by the renderer, which says what is wrong', async () => {
     const { device, calls } = card(), { ahead } = handOut(device, 'bgra8unorm');
-    ahead(program('land', { broken: true }));
+    ahead(...program('land hills', { broken: true }));
     await new Promise((r) => { setTimeout(r, 0); });
-    void renderer(device, 'land');
+    void renderer(device, 'land\nhills');
     expect(calls.filter((c) => c === 'createRenderPipelineAsync')).toHaveLength(2);
   });
 
