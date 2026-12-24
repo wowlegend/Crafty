@@ -99,6 +99,7 @@ export async function serve(script = '') {
   });
   await new Promise((ok, no) => { server.on('error', no); server.listen(PORT, '127.0.0.1', ok); });
   return {
+    url: `http://127.0.0.1:${PORT}/`,
     get loads() { return pages.length; },
     fresh() { jobs = []; open = new Map(); pages = []; waiting?.destroy(); waiting = null; },
     /** `fn` in the page, with one argument, and what it answered. */

@@ -6,6 +6,8 @@
  *
  *   node scripts/visual/home-screen.mjs --probe [--out dir]     what the icon's own storage holds of what Safari's did, and what of the
  *                                                               page's address it opens: a small page says, not the game
+ *   node scripts/visual/home-screen.mjs --game [--out dir]      the built game: the title's offer, its steps, the icon made of it, and the
+ *                                                               worlds the icon opens with. `--probe --game` does both on one phone
  *
  * Pictures go into the log as safari.mjs's do, and come out the same way (`safari.mjs --read`).
  */
@@ -15,7 +17,7 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { probePort } from './_serve.mjs';
-import { delay, reason, run, shrink } from './safari.mjs';
+import { delay, reason, run, serve, shrink } from './safari.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : d; };
 const PORT = probePort(import.meta.url), OUT = resolve(arg('out', join(tmpdir(), 'icon-out')));
@@ -73,9 +75,10 @@ function pack() { document.querySelectorAll('link[rel=manifest]').forEach((l) =>
 (async () => { const found = await read(); if (!icon) await write(); await say({ opened: location.href.slice(0, 90), hash: location.hash.length, whole: location.hash === '#CRAFTY1.' + 'Ab3+'.repeat(Math.max(0, location.hash.length - 9) / 4), found }); })();
 </script></body></html>`;
 
-async function probe() {
-  mkdirSync(OUT, { recursive: true });
-  const t0 = Date.now(), say = (text) => console.log(`[icon ${Math.round((Date.now() - t0) / 1000)}s] ${text}`), heard = [];
+const t0 = Date.now(), say = (text) => console.log(`[icon ${Math.round((Date.now() - t0) / 1000)}s] ${text}`);
+
+async function probe(it) {
+  const heard = [];
   // The manifest stays; it is taken off as the page packs; there is none; and codes of more than a big world's length.
   const cases = [['Keeps', 'keep', 24000], ['Swaps', 'swap', 24000], ['Long', 'swap', 200000], ['Longer', 'swap', 1200000]];
   const server = createServer(async (req, res) => {
@@ -87,16 +90,60 @@ async function probe() {
     res.writeHead(200, { 'content-type': 'text/html', 'cache-control': 'no-store' }).end(probePage(made[0], made[1]));
   });
   await new Promise((ok) => { server.listen(PORT, '127.0.0.1', ok); });
-  const it = await phone(say);
   try {
-    await delay(5000);
     const { code, tail } = await finger(it.udid, cases.map(([name, , size]) => [name, name, `http://127.0.0.1:${PORT}/${name}?size=${size}`, ['Pack it']]), say, { SETTLE: '4', OPENED: '6' });
     say(`the finger: ${code}`);
     if (code !== 0) console.log(tail.slice(-60000));
-  } finally { await it.close(); server.closeAllConnections(); server.close(); }
-  await pictures();
+  } finally { server.closeAllConnections(); server.close(); }
   console.log(`ICON-PROBE ${JSON.stringify(heard)}`);
-  return heard.some((h) => h.icon) ? 0 : 1;
+  return heard.some((h) => h.icon);
 }
 
-if (process.argv[1] === new URL(import.meta.url).pathname) probe().then((code) => process.exit(code), (e) => { console.error(`home-screen: ${reason(e)}`); process.exit(1); });
+/** In Safari, before the game's own script: a player who comes back, with a world of weeks. The icon's page is left as it is found. */
+const comingBack = (save) => {
+  if (navigator.standalone || localStorage.getItem('crafty_world_saves')) return;
+  for (let i = 0, h = 7; i < 12000; i++) { h = Math.imul(h ^ (h >>> 13), 0x5bd1e995) >>> 0; save.world_data.blocks.push([`${(h % 300) - 150}_${40 + (h % 29)}_${((h >>> 9) % 300) - 150}`, h % 12]); }
+  localStorage.setItem(`crafty_world_save_${save.id}`, JSON.stringify(save));
+  localStorage.setItem('crafty_world_saves', JSON.stringify([{ id: save.id, name: save.name, created_at: save.created_at, saved_at: save.saved_at, is_owner: true }]));
+};
+/** What either page is and holds. */
+const standing = () => ({
+  icon: navigator.standalone === true, hash: location.hash.length, size: [innerWidth, innerHeight], full: document.fullscreenEnabled === true,
+  worlds: JSON.parse(localStorage.getItem('crafty_world_saves') || '[]').map((w) => [w.name, (localStorage.getItem(`crafty_world_save_${w.id}`) || '').length]),
+  says: ['title-start', 'title-continue', 'home-offer', 'home-screen-panel', 'title-notice', 'full-screen'].filter((id) => document.querySelector(`[data-testid="${id}"]`)),
+});
+
+async function game(it) {
+  const save = { ...JSON.parse(readFileSync(new URL('../../tests/saves/2026-12-23-pup-and-glider.json', import.meta.url), 'utf8')), name: 'Greenhollow' };
+  const page = await serve(`(${comingBack})(${JSON.stringify(save)})`), heard = [];
+  let asking = true;
+  const watch = (async () => {
+    for (let was = ''; asking; await delay(2000)) {
+      const now = await page.ask(standing, null, 6000).catch(() => null), text = JSON.stringify(now);
+      if (now && text !== was) { was = text; heard.push(now); say(`the game: ${text}`); }
+    }
+  })();
+  try {
+    const { code, tail } = await finger(it.udid, [['Game', 'Crafty', page.url, ['Show me how']]], say, { SETTLE: '45', OPENED: '45' });
+    say(`the finger: ${code}`);
+    if (code !== 0) console.log(tail.slice(-60000));
+  } finally { asking = false; await watch; page.close(); }
+  const there = heard.filter((h) => h.icon), first = heard.find((h) => !h.icon && h.worlds.length);
+  const came = there.some((h) => h.worlds.length === 1 && h.worlds[0][1] === first?.worlds[0][1] && h.says.includes('title-continue'));
+  console.log(`ICON-GAME ${JSON.stringify({ came, heard })}`);
+  return came;
+}
+
+async function main() {
+  mkdirSync(OUT, { recursive: true });
+  const it = await phone(say);
+  let good = true;
+  try {
+    await delay(5000);
+    for (const part of [probe, game]) if (process.argv.includes(`--${part.name}`)) good = await part(it).catch((e) => { say(reason(e)); return false; }) && good;
+  } finally { await it.close(); }
+  await pictures();
+  return good ? 0 : 1;
+}
+
+if (process.argv[1] === new URL(import.meta.url).pathname) main().then((code) => process.exit(code), (e) => { console.error(`home-screen: ${reason(e)}`); process.exit(1); });
