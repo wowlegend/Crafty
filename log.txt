@@ -1,0 +1,5 @@
+STOP title (26 s played in 31 s) {} {"steps":773,"metres":6}
+::error title=The robot stopped at "title" (phone)::waited 25 s for the opening film | {"at":[-3,53,4],"health":"70/170","alive":true,"level":1,"coins":0,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":["zombie 2 m"],"panel":[]}
+       and could not go on: nothing was saved yet
+
+robot (phone, dice 838): 0 of 19 legs, 0 min of play in 0.5 min; stopped at "title"

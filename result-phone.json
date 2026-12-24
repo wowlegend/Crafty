@@ -1,0 +1,24 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 838,
+ "reached": 0,
+ "of": 19,
+ "legs": [
+  {
+   "name": "title",
+   "ok": false,
+   "error": "waited 25 s for the opening film | {\"at\":[-3,53,4],\"health\":\"70/170\",\"alive\":true,\"level\":1,\"coins\":0,\"day\":true,\"night\":0,\"story\":{\"index\":0},\"missionHere\":null,\"foes\":[\"zombie 2 m\"],\"panel\":[]}",
+   "out": null,
+   "game": 25.509,
+   "real": 30.9077,
+   "did": {
+    "steps": 773,
+    "metres": 6
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/phone/title-phone.jpg"
+  }
+ ],
+ "turned": []
+}
