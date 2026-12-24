@@ -11,8 +11,10 @@ a private world's door, the relay for two friends whose networks shut each other
 - **Two addresses, one build.** Cloudflare's is crafty.neondrop.gg, which Kevin chose. Vercel's stays, and with it the saves, which a browser keeps by address. Whoever comes new can be sent
   to the other, where there is nothing to lose. A world is carried from one to the other by the link that carries it anywhere
   (2026-12-24-the-whole-screen-and-your-worlds-along.md).
-- **Cloudflare builds it itself** from the branch `live`, which the train moves once an hour at most to a version that also went to
-  Vercel. No key is kept in this repository or its settings.
+- **Cloudflare builds it itself** from the branch `live`, which the train moves once an hour at most, to a game that Vercel has too, and
+  after the last landing of a day it stays awake until that hour is over. The guard moves it at once when it takes a broken landing
+  back. Nobody else writes that branch, so it is pushed by force: main's history may be written anew. No key is kept in this
+  repository or its settings.
 - **A door is one object** (`cloud/door.ts`), with the very rules Vercel runs (`api/_coop/rooms.js`). There a write shows late and
   every read is made again; here nothing is late.
 - **The relay is one object for each pair** (`cloud/pair.ts`): both always find each other, and no server's time runs out under them.

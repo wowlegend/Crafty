@@ -477,8 +477,9 @@ const GROW: Record<TreeKind, (level: number, v: number) => Tree> = {
     // And woody ones as thick as an arm, that climbed it once and hang free of it now, down to the ground.
     if (level < 2) ringed(r, 4, r() * TAU, (a) => {
       const R = W * (0.35 + 0.5 * r()), y = H * (0.58 + 0.12 * r()), slack = 0.5 + 0.9 * r(), b = a + (r() - 0.5) * 0.7, away = R * (0.45 + 0.75 * r());
+      const thick = 0.035 + 0.03 * r(); // its one throw: a tube asks how thick it is at every ring, and each level has its own number of rings
       t.tube([[Math.cos(a) * R, y, Math.sin(a) * R], [Math.cos(a) * (R + slack * 0.3), y * 0.62, Math.sin(a) * (R + slack * 0.3)], [Math.cos(b) * (away + slack), y * 0.26, Math.sin(b) * (away + slack)], [Math.cos(b) * away, -0.3, Math.sin(b) * away]],
-        (u: number) => (0.035 + 0.03 * r()) * (1 + 0.5 * u), { sides: level ? 4 : 5, rings: level ? 9 : 18, colour: (_p, u) => mix3(hex('#6A5C40'), hex('#4E5A34'), u) });
+        (u: number) => thick * (1 + 0.5 * u) * (1 + 0.16 * Math.sin(u * 27 + a * 5)), { sides: level ? 4 : 5, rings: level ? 9 : 18, colour: (_p, u) => mix3(hex('#6A5C40'), hex('#4E5A34'), u) });
     });
     return t;
   },

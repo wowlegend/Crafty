@@ -16,9 +16,11 @@ it('takes back the landing that broke the game, asks no hook of a person\'s, and
   main.land(11, other(11));
   main.land(12, BAD);
   main.land(13, other(13));
+  main.git('push', '-q', 'origin', 'HEAD:refs/heads/live'); // the second address has it too, since this very minute
   expect(main.suite().says).toMatch(/^#12 broke the game, reverted in/);
   main.checkout();
   expect(main.read('src/game.txt')).toBe('plays');
+  expect(main.second().at(-1)).toBe(main.git('rev-parse', 'HEAD'));
   const [words] = main.told(12);
   main.git('revert', '--no-edit', /git revert (\w+)/.exec(words)[1]);
   expect(main.read('src/game.txt')).toBe('throws');

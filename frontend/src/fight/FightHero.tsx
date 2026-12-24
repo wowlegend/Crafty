@@ -309,7 +309,7 @@ function Skin({ of, geometry, at, shadow = false }: { of: Hero; geometry: THREE.
   return (
     <skinnedMesh ref={at} geometry={geometry} skeleton={of.skeleton} castShadow={shadow} receiveShadow frustumCulled={false} onUpdate={(m) => m.bind(of.skeleton, IDENTITY)}
       onBeforeRender={shadow ? () => drawAs(geometry, 'near') : undefined} onBeforeShadow={shadow ? () => drawAs(geometry, 'far') : undefined}>
-      <MobRealMaterial like={of.like} vertexColors emissiveIntensity={of.glow} />
+      <MobRealMaterial own like={of.like} vertexColors emissiveIntensity={of.glow} />
     </skinnedMesh>
   );
 }

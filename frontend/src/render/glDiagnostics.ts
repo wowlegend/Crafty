@@ -8,20 +8,25 @@ import type { Tier } from './tierGovernor.ts';
 let _losses = 0;
 let _gl: WebGLRenderer | null = null;
 
-interface Losing { onDeviceLost?(info?: object): void }
+interface Losing { onDeviceLost?(info?: object): void; _isDeviceLost?: boolean }
 /**
- * Graphics the browser took back. three hears it from the card's device and calls
- * `renderer.onDeviceLost`: this counts the loss and tells the game, once three's own handler has stopped the renders.
+ * Graphics the browser took back. three hears it from the card's device and calls `renderer.onDeviceLost`: this counts the loss and tells the
+ * game, once three's own handler has stopped the renders. One lost before this, while the renderer or the scene was being made, was heard by
+ * three alone: it is told now.
  */
 export function watchDeviceLoss(gl: Losing | null | undefined, lost: () => void) {
   if (typeof gl?.onDeviceLost !== 'function') return;
   const three = gl.onDeviceLost;
-  gl.onDeviceLost = function onDeviceLost(info) {
-    three.call(this, info);
+  const tell = () => {
     _losses += 1;
     console.error('the graphics were lost');
     lost();
   };
+  gl.onDeviceLost = function onDeviceLost(info) {
+    three.call(this, info);
+    tell();
+  };
+  if (gl._isDeviceLost) tell();
 }
 
 /** Losses seen this session. */

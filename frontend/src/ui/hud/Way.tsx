@@ -5,19 +5,19 @@ import { useT } from '../../i18n/i18n.ts';
 import { questDescription } from '../../game/questText.js';
 import { leadQuest, type Quest } from '../../quests/journal.ts';
 import { keyName, usePad } from '../../input/pad.ts';
-import { goalOf } from '../../game/road.ts';
+import { goalOf, ground } from '../../game/road.ts';
 import { FireLeft, RoadLine, useRoadLine } from './RoadLine.tsx';
 import { Compass, type CompassSources } from '../Compass.tsx';
 
-/** What to do now, one thing: in a run of the Rift or a new player's first fight, theirs; on a mission's ground its next step
- *  (missions/hud.tsx); else the road's (ui/hud/RoadLine.tsx); and with the story told, the lead bounty's and its count. */
+/** What to do now, one thing: in a run of the Rift or a new player's first fight, theirs; on the ground of a place that leads
+ *  (game/road.ts ground), or by the Rift's light, its next step (missions/hud.tsx); else the road's (ui/hud/RoadLine.tsx); and with
+ *  the story told, whatever the player stands at, or the lead bounty and its count. */
 export const ObjectiveLine = React.memo(({ quests }: { quests: readonly Quest[] }) => {
   const t = useT();
   const locale = useGameStore((s) => s.locale) || 'en';
   const road = useRoadLine();
-  // A place that is mended has said all it had to while the road leads on.
-  const Step = useGameStore((s) => (s.missionHere && s.missionViews?.open(s) && (!road || !s.missions?.[s.missionHere]?.done) ? s.missionViews.Objective : null));
   const told = useGameStore((s) => goalOf(s) === 'free');
+  const Step = useGameStore((s) => ((told || s.missionHere === 'rift' || ground(s)) && s.missionViews?.open(s) ? s.missionViews.Objective : null));
   const lead = told ? leadQuest(quests) : null;
   // A run of the Ember Rift says its own (missions/rift/hud.tsx).
   const Rift = useGameStore((s) => (s.riftPowers ? s.missionViews?.Rift : null));

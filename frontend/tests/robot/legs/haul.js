@@ -5,9 +5,10 @@ import { HEARTH } from './opening.js';
 const ROUND_M = 230, CORNERS = 6;
 /** A phone is closed on a page that holds too much, so what is held is bounded, and must not be more after the last round than
  *  after the one before: the same ways were gone and the same nights fought. A kind of monster met for the first time brings
- *  its model, which stays (A_BODY, MB). The bounds are what it holds today and a tenth: they go down with it. */
-const CARD_MB = 620, PAGE_MB = 450, CLIMB = 1.05, ROUNDS = 3;
-const A_BODY = { card: 5, page: 6 };
+ *  its model, which stays (A_BODY, MB). The bounds are what it holds today and a tenth: they go down with it. A card made of the processor packs no
+ *  pictures (tests/_support/softCard.js), and they take it four to eight times what they take a player's. */
+const PACKS = window.__robotSees, CARD_MB = PACKS ? 620 : 1010, PAGE_MB = 450, CLIMB = 1.05, ROUNDS = 3;
+const A_BODY = { card: PACKS ? 5 : 17, page: 6 };
 
 export const haul = {
   name: 'long haul', limit: 1500, does: 'three rounds of a long run over the land and a night\'s horde, and the page holds no more after the last than after the one before',

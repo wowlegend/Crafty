@@ -19,6 +19,7 @@ const rock = ({ roof = 99, floor = -99, back = 99, aside = 99, face = null as nu
     const near = Math.min(to(roof, p.y, d.y), to(-floor, -p.y, -d.y), to(back, p.z, d.z), to(aside, p.x, d.x), to(aside, -p.x, -d.x));
     return near < far ? near : null;
   },
+  veiled: () => false,
   ahead: () => null,
   face: () => face,
 });

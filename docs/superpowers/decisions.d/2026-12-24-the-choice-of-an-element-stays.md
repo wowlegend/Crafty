@@ -13,3 +13,7 @@ name, and one is taken by a tap on it or by sliding onto it. It is thrown at onc
 
 On a phone on its side the four stand before the hero in a fight, so there they are see-through. Not lower, over the belt: a thumb that
 sweeps a flame to the left passes there, and would take one.
+
+The button that says what Talk would do stood left of the guard too, over the touch layer, so on its side Fire and Frost came up under it, and upright in
+Safari it lay on Fire's upper edge. Now it moves and not they: on its side it hangs over the belt between the stick and the elements, always, not only while
+they are up, since a button that jumps away from a thumb is worse than one a little further off. Its place is worked out from theirs (`ACT_AT`, `fightPad.ts`).

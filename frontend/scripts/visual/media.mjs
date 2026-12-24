@@ -96,17 +96,19 @@ const step = (page, o) => page.evaluate(async ({ pose, cycle, at, t, ms, take })
     const [from, look] = [pose.position, pose.lookAt].map(([x, y, z]) => ({ x, y, z }));
     f.L.pose(pose);
     f.tools.store.setState({ missionShot: { at: 0, cuts: [{ from, look, ms: 1e12 }] } });
-  } else if (f.tools.S().missionShot) { f.L.clear(); f.tools.store.setState({ missionShot: null }); }
+  } else if (f.tools.S().missionShot?.cuts[0].ms === 1e12) { f.L.clear(); f.tools.store.setState({ missionShot: null }); }
   f.each?.({ t, ms: at, ...f.tools });
   await window.__hear?.step(ms / 1000);
   return take ? window.__grabStep(() => f.clock.step(ms)) : f.clock.step(ms).then(() => null);
 }, o);
 
 /** Draw again. The clouds marched while nothing was drawn are not in the sky's picture, so it starts over; on a card in small parts, since every tree
- *  and rock goes to it in the same frame, and a card held too long may drop its work with all that was sent for it. */
+ *  and rock goes to it in the same frame, and a card held too long may drop its work with all that was sent for it. In play what is new joins a few frames late, when its
+ *  program is made (render/stagedDraws.ts): a film's steps are few for the time they take, and it would go on without the hero, so each frame is whole. */
 const see = (page) => page.evaluate(async ([columns, bare]) => {
-  const f = window.__film, { cloudMap } = await f.tools.use('/src/render/cloudMapNode.ts');
+  const f = window.__film, { gl } = f.L.three(), [{ cloudMap }, { stageDraws }] = await Promise.all(['/src/render/cloudMapNode.ts', '/src/render/stagedDraws.ts'].map(f.tools.use));
   f.see();
+  stageDraws(gl, []).play = () => { stageDraws(gl, []); };
   cloudMap.fresh = true;
   Object.defineProperty(cloudMap, 'marching', bare ? { configurable: true, get: () => true, set() {} } : { configurable: true, writable: true, value: false });
   Object.defineProperty(cloudMap, 'slice', { configurable: true, get: () => columns, set() {} });
@@ -169,7 +171,7 @@ async function film(page, name, shot) {
   // The game steps twice for a picture and is drawn once: only what is kept.
   await page.evaluate(() => window.__film.blind());
   for (let k = 0; k < total; k++) {
-    if (k / FPS > TO) break;
+    if (k / FPS > TO || (k % FPS === 0 && await page.evaluate(() => window.__film.over))) break;
     const wanted = k % SHEET === 0 && k / FPS >= FROM;
     for (const half of HALVES) {
       const t = (k + half) / (shot.seconds * FPS), take = half === HALVES.at(-1) && wanted;

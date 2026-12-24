@@ -5,6 +5,7 @@
 // as ever.
 import { useGameStore } from '../store/useGameStore.tsx';
 import { askDevice } from './askDevice.ts';
+import { livingDevice } from './pageDevice.ts';
 import type { Tier } from './tierGovernor.ts';
 
 /** What makes a thing on the card and of what. In a description, a thing that was made before stands as `{ $: Made }`. */
@@ -16,6 +17,8 @@ export interface Programs { programs: Made[]; lines: string[]; at: Record<Tier, 
 type Maker = (what: object) => object;
 
 const PARTS = ['createShaderModule', 'createBindGroupLayout', 'createPipelineLayout'], PROGRAMS = ['createRenderPipelineAsync', 'createComputePipelineAsync'];
+/** Asked for this way the card does nothing else until the program is built: three's smaller steps of a picture, and what draws into a new target. */
+const ON_THE_SPOT = 'createRenderPipeline';
 /** In the list, whatever the browser likes its canvas to be. */
 export const CANVAS = 'the canvas';
 
@@ -28,7 +31,7 @@ const textOf = (runs: number[], lines: string[]) => {
 /** From now on, until `over`, `device` makes one of each kind: who asks for what was asked for before gets that, and so does the renderer
  *  what `ahead` asked for. */
 export function handOut(device: object, canvas: string) {
-  const at = device as Record<string, Maker>, real: Record<string, Maker> = {}, made = new Map<string, object>(), names = new WeakMap<object, number>();
+  const at = device as Record<string, Maker>, real: Record<string, Maker> = {}, made = new Map<string, object>(), built = new Map<string, object>(), names = new WeakMap<object, number>();
   const told = { asked: 0, taken: 0 };
   let count = 0;
   const key = (v: unknown): string => {
@@ -45,7 +48,7 @@ export function handOut(device: object, canvas: string) {
     let thing = made.get(name);
     if (!thing) {
       made.set(name, thing = real[how]!.call(device, what));
-      if (PROGRAMS.includes(how)) (thing as Promise<unknown>).catch(() => made.delete(name)); // the renderer asks for it itself, and says what is wrong
+      if (PROGRAMS.includes(how)) (thing as Promise<object>).then((program) => { built.set(name, program); }, () => made.delete(name)); // the renderer asks for it itself, and says what is wrong
       else names.set(thing, count++);
     }
     return thing;
@@ -57,10 +60,14 @@ export function handOut(device: object, canvas: string) {
     if ('$' in v) { const [how, what] = v.$ as unknown as Made; return make(how, alive(what, lines) as object); }
     return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === 'code' ? textOf(x as number[], lines) : alive(x, lines)]));
   };
-  const own = [...PARTS, ...PROGRAMS], over = () => { for (const how of own) delete at[how]; made.clear(); };
+  const own = [...PARTS, ...PROGRAMS, ON_THE_SPOT], over = () => { for (const how of own) delete at[how]; made.clear(); built.clear(); };
   for (const how of own) {
     real[how] = at[how]!;
-    at[how] = (what) => {
+    at[how] = how === ON_THE_SPOT ? (what) => {
+      const there = built.get(PROGRAMS[0] + key(what));
+      if (there) told.taken += 1;
+      return there ?? real[how]!.call(device, what);
+    } : (what) => {
       const before = made.size, thing = make(how, what);
       if (made.size === before && PROGRAMS.includes(how)) told.taken += 1;
       return thing;
@@ -79,22 +86,25 @@ const AFTER = 2;
 /** Milliseconds after which nobody comes for them any more. */
 const KEPT = 60_000;
 
-/** As the page opens: the card and the list are on their way since its first line (index.html). */
-export async function askAhead() {
-  if (!window.__device) return;
+/** As the page opens: the card and the list are on their way since its first line (index.html). Where the card is lost before the renderer came for it,
+ *  its programs went with it, and all is asked `again`, once, of the one that takes its place. */
+export async function askAhead(again = true) {
   try {
-    const device = await window.__device, first = device && await window.__first;
+    const device = await livingDevice(), first = device && await window.__first;
     if (!device || !first) return;
     const { ahead, told, over } = handOut(device, navigator.gpu.getPreferredCanvasFormat()), asked = new Map<number, Promise<unknown>>();
+    let open = true, still = () => {};
+    const end = () => { open = false; still(); over(); };
+    void device.lost.then(() => { end(); if (again) void askAhead(false); });
     const ask = (which: number[]) => { for (const i of which) if (!asked.has(i)) asked.set(i, ahead(first, i).catch(() => {})); };
     window.__askedAhead = told;
     const tierNow = () => useGameStore.getState().qualityTier;
     await askDevice(); // on a first visit the card is being timed, and is not to be kept busy meanwhile: its answer is kept for a month
+    if (!open) return;
     ask(first.at[tierNow()]);
     // It may still answer while the title is up.
-    const still = useGameStore.subscribe((now, was) => { if (now.qualityTier !== was.qualityTier && !now.worldDrawn) ask(first.at[now.qualityTier]); });
-    let open = true;
-    setTimeout(() => { open = false; still(); over(); }, KEPT);
+    still = useGameStore.subscribe((now, was) => { if (now.qualityTier !== was.qualityTier && !now.worldDrawn) ask(first.at[now.qualityTier]); });
+    setTimeout(end, KEPT);
     const next = await window.__programs!('next'), begun = new Set<number>();
     if (!next) return;
     await Promise.all(asked.values());

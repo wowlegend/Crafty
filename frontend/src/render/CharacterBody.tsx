@@ -6,7 +6,7 @@ import type { HoundMind } from '../pets/HoundBody.tsx';
 import type { Fighter } from './recorded.ts';
 import { Outlines } from './Outlines.tsx';
 import { MobToonMaterial } from './MobToonMaterial.tsx';
-import { MobRealMaterial } from './MobRealMaterial.tsx';
+import { BodyGlowMaterial, MobRealMaterial } from './MobRealMaterial.tsx';
 import { skyLevel } from './skyLight.js';
 import { OUTLINE } from './characterStyle.ts';
 import { BLOOM_THRESHOLD, linearLuminance } from './hdrGain.js';
@@ -20,7 +20,6 @@ import { feetOf } from '../combat/blowPath.ts';
 import { heldByIce } from '../game/freeze.ts';
 import { groundAt } from '../motion/ground.ts';
 import { bendIf } from '../fight/playerFight.ts';
-import { fightLook } from '../fight/fightView.ts';
 import { eyeOf } from './playerEye.ts';
 import { showsAs } from '../fight/seen.ts';
 import { canCrawl } from './crawling.ts';
@@ -48,24 +47,12 @@ import { heartMoves, oreheartOf } from './oreheart.ts';
 /** Whose body it is: a creature's live record, or the stamps of a hound, which is no creature. */
 type Owner = Fighter & HoundMind;
 /** What a body remembers between frames. */
-interface Memory { x: number; z: number; mps: number; vx: number; vz: number; skipped: number; frame: number; crusted: boolean; veil: number }
+interface Memory { x: number; z: number; mps: number; vx: number; vz: number; skipped: number; frame: number; crusted: boolean }
 
 const _at = new THREE.Vector3();
 const _to = new THREE.Vector3();
-const _ray = new THREE.Ray(), _box = new THREE.Box3(), _hit = new THREE.Vector3();
-
-/** This body stands between the lens at `eye` and the hero, whose own eye is at `head`. */
-function hides(root: THREE.Object3D, box: THREE.Box3, eye: THREE.Vector3, head: THREE.Vector3) {
-  _ray.origin.copy(root.worldToLocal(_to.copy(eye)));
-  const to = root.worldToLocal(_to.set(head.x, head.y - 0.45, head.z)), far = to.distanceTo(_ray.origin);
-  _ray.direction.copy(to).sub(_ray.origin).divideScalar(far || 1);
-  _box.copy(box).expandByScalar(0.12);
-  return _box.containsPoint(_ray.origin) || !!_ray.intersectBox(_box, _hit) && _hit.distanceTo(_ray.origin) < far - 0.25;
-}
 const UP = new THREE.Vector3(0, 1, 0);
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
-/** How much of a companion is left to see there. */
-const VEILED = 0.16;
 
 // Past NEAR_M from the eye the loose parts hold still; past FAR_M, or where neither it nor its shadow has been drawn for some frames, a
 // body takes every third frame's step.
@@ -148,8 +135,6 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
   const realRef = useRef<(Skinned | null)[]>([]), glowRef = useRef<THREE.MeshBasicMaterial>(null), lit = useRef(entity?.missionSleeps ? ASLEEP : 1);
   const ally = !!(entity?.isAlly || entity?.isCompanion);
   const bound = ally && !isCreatureType(entity.type); // a creature that befriends you keeps its own colours
-  // The player's own: a hound has no id, being no creature. They never leave the hero's side, so they thin out where they would hide them.
-  const own = ally || !!entity && !('id' in entity);
   const blood = !ally && isBloodRank(entity?.elite);
   const rank = (!ally && entity?.elite) || null;
   const worn = useMemo(() => (rank ? rankWear(inst.body, rank) : null), [inst, rank]);
@@ -158,11 +143,11 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
     const seen = () => { inst.unseen = 0; };
     const leave = inst.meshes.map(({ mesh, real, part, sphere }, i) => {
       const drawn = realRef.current[i];
-      return real && !own && part !== 'face' && drawn ? joinCrowd({ mesh: drawn, root: rootRef.current!, sphere, like: mesh.material, seen }) : null;
+      return real && part !== 'face' && drawn ? joinCrowd({ mesh: drawn, root: rootRef.current!, sphere, like: mesh.material, seen }) : null;
     });
     return () => { for (const l of leave) l?.(); };
-  }, [inst, own]);
-  const me = useRef<Memory>({ x: NaN, z: NaN, mps: 0, vx: 0, vz: 0, skipped: 0, frame: 0, crusted: false, veil: 0 }).current, mind = useRef(makeFolkMind()).current;
+  }, [inst]);
+  const me = useRef<Memory>({ x: NaN, z: NaN, mps: 0, vx: 0, vz: 0, skipped: 0, frame: 0, crusted: false }).current, mind = useRef(makeFolkMind()).current;
 
   useFrame((state, frameDelta) => {
     const root = rootRef.current;
@@ -172,15 +157,6 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
     const eye = state.camera.position;
     const far = _at.distanceTo(eye);
     inst.far = far > DETAIL_M;
-    // One whose body the picture's own eye stands in, behind the hero, is not drawn.
-    root.visible = !(fightLook.out > 0.5 && far < 8 && inst.box.distanceToPoint(root.worldToLocal(_to.copy(eye))) < (root.visible ? 0.2 : 0.45));
-    if (own) {
-      const want = fightLook.out > 0.5 && far < 12 && hides(root, inst.box, eye, eyeOf(state.camera).position) ? 1 : 0;
-      if (want !== me.veil) {
-        me.veil = Math.abs(want - me.veil) < 0.01 ? want : me.veil + (want - me.veil) * (1 - Math.exp(-realDelta(frameDelta) * (want ? 12 : 5)));
-        root.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.Material | undefined; if (m?.alphaHash) m.opacity = 1 - me.veil * (1 - VEILED); });
-      }
-    }
     if (far > FAR_M || ++inst.unseen > UNSEEN) {
       me.skipped += dt;
       if (++me.frame % 3) return;
@@ -266,7 +242,7 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
             boundingSphere={sphere}
             onUpdate={(m) => FlatBones.wear(m, mesh.skeleton, mesh.bindMatrix)}
           >
-            <meshBasicMaterial ref={glowRef} alphaHash={own} vertexColors={!bound} color={bound ? ALLY_GLOW : glow} />
+            <BodyGlowMaterial ref={glowRef} vertexColors={!bound} color={bound ? ALLY_GLOW : glow} />
           </skinnedMesh>
         )
       ) : (
@@ -284,8 +260,8 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
           onUpdate={(m) => FlatBones.wear(m, mesh.skeleton, mesh.bindMatrix)}
         >
           {real
-            ? <MobRealMaterial alphaHash={own} like={mesh.material} vertexColors={!!mesh.geometry.getAttribute('color')} color={bound ? ALLY_TINT : blood ? BLOOD_COAT : '#ffffff'} emissive={bound ? ALLY_GLOW : blood ? bloodGlow(entity?.type ?? '') : '#ffffff'} emissiveIntensity={!eyes ? 0 : blood ? BLOOD_LIFT : lift} />
-            : <MobToonMaterial alphaHash={own} color={bound ? ALLY_TINT : '#ffffff'} vertexColors />}
+            ? <MobRealMaterial like={mesh.material} vertexColors={!!mesh.geometry.getAttribute('color')} color={bound ? ALLY_TINT : blood ? BLOOD_COAT : '#ffffff'} emissive={bound ? ALLY_GLOW : blood ? bloodGlow(entity?.type ?? '') : '#ffffff'} emissiveIntensity={!eyes ? 0 : blood ? BLOOD_LIFT : lift} />
+            : <MobToonMaterial color={bound ? ALLY_TINT : '#ffffff'} vertexColors />}
           {/* angle 0: the hull shares the body's own vertices and smooth normals, where creasing would copy them for every mob. */}
           {outline && inked && !real && <Outlines angle={0} thickness={OUTLINE.mob.thickness} color={OUTLINE.color} toneMapped={false} />}
         </skinnedMesh>
