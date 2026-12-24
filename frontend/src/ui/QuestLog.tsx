@@ -23,7 +23,7 @@ const intoView = (row: HTMLElement | null) => { row?.scrollIntoView?.({ block: '
  *  place nobody has told them of yet is only another broken place. */
 function Path() {
   const t = useT();
-  const game = useGameStore(useShallow(({ questSpine, missions, bossTier, bossDefeated, gameWon, hearthLit, coach, isDay, hearthFlame, playerPosition, spineViews, missionViews }) => ({ questSpine, missions, bossTier, bossDefeated, gameWon, hearthLit, coach, isDay, hearthFlame, playerPosition, spineViews, missionViews })));
+  const game = useGameStore(useShallow(({ questSpine, missions, bossTier, bossDefeated, gameWon, hearthLit, coach, isDay, hearthFlame, dawnRush, playerPosition, spineViews, missionViews }) => ({ questSpine, missions, bossTier, bossDefeated, gameWon, hearthLit, coach, isDay, hearthFlame, dawnRush, playerPosition, spineViews, missionViews })));
   if (!game.spineViews || !game.missionViews) return null; // its words come with the night's chunk and the missions'
   const goal = goalOf(game), lit = game.hearthLit !== false, held = settled(game), now = roadLine(game);
   const steps: { id: string; done: boolean; name: Line; why?: Line; goal?: Line | null }[] = [
