@@ -150,7 +150,7 @@ jobs:
             marsh) node scripts/perf/card-parts.mjs --screens phone --tiers low,med --places swamp,open,isle --rounds 4 --search '&grass=small' --cases 'without water,without trees'
               node scripts/perf/card-parts.mjs --screens laptop --tiers high --places swamp,open,isle --rounds 4 --cases 'without water,without trees' ;;
             # Main as it is and with the patches that wait, turn about; the third is the first again, so what those two differ by is the machine's noise.
-            trees) mkdir -p ../b; mv build ../b/was; cp -R ../b/was ../b/twin; for p in "$RUNNER_TEMP"/own/*.patch; do (cd .. && git apply "$p" && echo "with $(basename "$p")") || exit 1; done
+            trees) mkdir -p ../b; mv build ../b/was; cp -R ../b/was ../b/twin; for p in "$RUNNER_TEMP"/own/*.patch; do (cd .. && { git apply "$p" || git apply -R --check "$p"; } && echo "with $(basename "$p")") || exit 1; done
               npm run -s build | tail -1; mv build ../b/now
               for b in was now twin now was twin; do echo "== $b"; node scripts/perf/card-parts.mjs --build ../b/$b --screens phone --tiers low,med --places open,field,jungle --rounds 3 --search '&grass=small' --cases 'without trees'; done
               for b in was now; do node scripts/perf/card-parts.mjs --build ../b/$b --shots ../vista-out/$b --cases 'all points' --screens phone --tiers low,med --places open,field,jungle; done ;;
@@ -188,7 +188,7 @@ jobs:
       - run: npx playwright install chromium chromium-headless-shell
       - run: |
           npm run -s build | tail -4; mkdir -p ../b; mv build ../b/was
-          for p in "$RUNNER_TEMP"/own/*.patch; do (cd .. && git apply "$p"); done
+          for p in "$RUNNER_TEMP"/own/*.patch; do (cd .. && { git apply "$p" || git apply -R --check "$p"; }); done # or main has it already
           npm run -s build | tail -4; mv build ../b/now; sleep 20; uptime
           for turn in 1 2; do for b in was now; do echo "== $b"; node scripts/visual/arrivals.mjs ../vista-out/$b-laptop-$turn --build ../b/$b --seconds 35; done; done
           for b in was now; do echo "== $b"; node scripts/visual/arrivals.mjs ../vista-out/$b-phone --build ../b/$b --phone --seconds 35; done
@@ -221,7 +221,7 @@ jobs:
           (cd .. && git apply "$RUNNER_TEMP"/*.patch) # the tour asks whether the sky's clouds are whole, and main has no use for that
       # `[with ready]`: and with the patches that wait to land.
       - if: contains(github.event.head_commit.message, '[with ready]')
-        run: cd .. && for p in "$RUNNER_TEMP"/own/*.patch; do git apply "$p"; done
+        run: cd .. && for p in "$RUNNER_TEMP"/own/*.patch; do git apply "$p" || git apply -R --check "$p"; done # or main has it already
       - run: npm install --no-audit --no-fund
       - run: npx playwright install chromium chromium-headless-shell
       - run: npm run build

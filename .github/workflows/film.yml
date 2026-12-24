@@ -36,7 +36,7 @@ jobs:
           (cd .. && git apply "$RUNNER_TEMP"/*.patch) # the tour asks whether the sky's clouds are whole, and main has no use for that
       # `[with ready]`: and with the patches that wait to land.
       - if: contains(github.event.head_commit.message, '[with ready]')
-        run: cd .. && for p in "$RUNNER_TEMP"/own/*.patch; do git apply "$p"; done
+        run: cd .. && for p in "$RUNNER_TEMP"/own/*.patch; do git apply "$p" || git apply -R --check "$p"; done # or main has it already
       - run: npm install --no-audit --no-fund
       - run: npx playwright install chromium
       - run: which ffmpeg || HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install --quiet ffmpeg
