@@ -22,9 +22,10 @@ rewrite and has caught nothing a player saw. A rule about code belongs in `oxlin
   delay and loss, move the clock with `seconds(n)`. A new mission adds its row to `FIGHTS`. A bug that is known and not yet
   fixed is a `known(...)` case with its reason: fix the bug and it goes red until you make it a plain `it`.
 - **Play** (`tests/e2e/*.spec.js`, Playwright): only what needs a browser. One file a theme, one boot a file: a new check
-  joins its theme's file as a `test.step`, and another size is a `setViewportSize`, not another boot. `full.yml` runs them
-  all on main on a real GPU. A landing waits only for the two in `ci.yml` (the game boots, plays, saves): they are the
-  whole wait, so add none.
+  joins its theme's file as a `test.step`, and another size is a `setViewportSize`, not another boot. One that reads no pixel
+  says `test.use({ lean: 'blind' })`: it draws nothing, and any of twenty Linux machines plays it. What draws waits for a Mac.
+  `full.yml` runs them all on main. A landing waits only for the robot's title, first fight and reload, by keys and by fingers
+  (`ci.yml`), half a minute of play: add nothing to it.
 
 - **The robot player** (`node tests/robot/run.mjs`, `robot.yml`): plays the build players get from the title on, by the keys
   or the fingers a player has, and stops at the first thing a player could not get past. It reads the game through one
