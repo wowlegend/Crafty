@@ -50,6 +50,33 @@ it('a world saved in full sail is loaded with her where she was, and its sailor 
   expect(at.y).toBeGreaterThan(shipDoor.hull().y + 1);
 });
 
+it('run onto a shore under full sail, she says so, once, and never in open water', () => {
+  GameMethods.ship = shipDoor;
+  setActive(true);
+  const told: unknown[] = [], real = st().addNotification;
+  useGameStore.setState({ isAlive: true, playerRigidBodyRef: { current: body } as never, gameCamera: camera, addNotification: ((line: unknown) => { told.push(line); }) as never });
+  const { cove, x, z } = seaHere(), berth = { x: cove.berth.x, z: cove.berth.z };
+  const steer = (from: { x: number; z: number }, yaw: number, frames: number) => {
+    shipDoor.moor({ ...from, yaw });
+    frame();
+    Object.assign(at, shipDoor.onShip({ x: HELM.x, y: DECK.quarter + 1, z: HELM.z + 1 }, new THREE.Vector3()));
+    camera.position.set(at.x, at.y, at.z);
+    frame(); frame();
+    expect(shipDoor.use(), 'SETUP: nobody has the wheel').toBe(true);
+    setIntent('moveF', true);
+    for (let i = 0; i < frames; i++) frame();
+    setIntent('moveF', false);
+    shipDoor.use();
+  };
+  // Her bow goes where yaw 0 looks, down -z: at the open sea first, then at the land behind her berth.
+  const land = Math.atan2(x - berth.x, z - berth.z);
+  steer(berth, land + Math.PI, 200);
+  expect(told).toEqual([]);
+  steer(berth, land, 500);
+  expect(told).toEqual(['ship.aground']);
+  useGameStore.setState({ addNotification: real });
+});
+
 it('her planks are found under whoever films over them, on each deck, and none beside her', () => {
   GameMethods.ship = shipDoor;
   frame();

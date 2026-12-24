@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { markersNow, CARDINALS, SIEGE_SLOTS } from '../../src/ui/compassMarkers.js';
 import { HEARTH_BRAZIER } from '../../src/world/homeAnchor.js';
 import { bearingTo } from '../../src/ui/compassLayout.js';
+import { GameMethods } from '../../src/GameMethods.ts';
 import { blightHeartSite } from '../../src/world/blightHeart.js';
 import { ecs } from '../../src/ecs/world.js';
 import { makeNpcEntity, HUB_NPCS } from '../../src/world/npcSpawn.js';
@@ -55,6 +56,16 @@ describe('the compass markers', () => {
     expect(mates[1].bearing, 'behind one who looks north').toBeCloseTo(Math.PI, 6);
     setFriends([]);
     expect(markersNow(TO_DRAGON, pp, NO_PROPS, fresh()).some((m) => m.kind === 'mate')).toBe(false);
+  });
+
+  it('a star that fell tonight, and how far off it lies, until the player stands by it', () => {
+    const was = GameMethods.mission, star = { x: 30, z: 240 };
+    GameMethods.mission = { mark: () => null, caves: { mouth: () => null }, secrets: { stars: { lying: () => star } } };
+    try {
+      const m = byId(markersNow(TO_DRAGON, { x: 30, y: 50, z: 40 }, NO_PROPS, fresh())).star;
+      expect([m.text, m.followed]).toEqual(['200m', false]);
+      expect(byId(markersNow(TO_DRAGON, { x: 30, y: 50, z: 238 }, NO_PROPS, fresh())).star).toBeUndefined();
+    } finally { GameMethods.mission = was; }
   });
 
   it('with the story told, a shrine once lit gives its marker to the next dark one, with no wait', () => {

@@ -64,6 +64,7 @@ let savedAt = 0;
 let drifting = false;
 let creakAt = 0;
 let bumpAt = -Infinity;
+let held = 0, agroundAt = -Infinity;
 
 const _e = new THREE.Euler(0, 0, 0, 'YXZ'), _v = new THREE.Vector3(), _d = new THREE.Vector3(), _i = new THREE.Quaternion();
 
@@ -319,6 +320,9 @@ function begin({ camera, dt, world: physics, body, ready }: Frame) {
   }
   if (rider.steering) {
     rider.since += dt;
+    // Full sail and no way on her: the shore under her has her, and nothing on the picture shows it (playtest, 25 Dec 2026).
+    held = keys?.go && Math.abs(headway(hull)) < 0.8 ? held + dt : 0;
+    if (held > 2.2 && worldNow() - agroundAt > 30_000) { agroundAt = worldNow(); s.addNotification?.('ship.aground', 'warning'); }
     keepAstern(camera, dt, !!keys && Object.values(keys).some(Boolean));
     const v = Math.hypot(hull.vx, hull.vz);
     Object.assign(travelPose, { mode: 'sail', speed: v, heading: hull.yaw, path: 0, bank: 0, vx: hull.vx, vz: hull.vz });
