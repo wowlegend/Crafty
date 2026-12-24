@@ -110,7 +110,7 @@ function sizeOf(bytes) {
 /** The parts of a page the game looks for. */
 async function page({ device, adapter }) {
   const { JSDOM } = await import('jsdom');
-  const { window } = new JSDOM(readFileSync(join(APP, 'index.html'), 'utf8').replace(/<script[\s\S]*?<\/script>/g, ''), { url: 'http://localhost/', pretendToBeVisual: true });
+  const { window } = new JSDOM(readFileSync(join(APP, 'index.html'), 'utf8'), { url: 'http://localhost/', pretendToBeVisual: true });
   const give = (names) => { for (const [k, value] of Object.entries(names)) for (const at of [globalThis, window]) Object.defineProperty(at, k, { value, configurable: true, writable: true }); };
   // Node keeps its own URL, Blob and fetch.
   for (const k of Object.getOwnPropertyNames(window)) if (!(k in globalThis)) Object.defineProperty(globalThis, k, { value: window[k], configurable: true, writable: true });
