@@ -6,6 +6,7 @@
  * building of what it draws. Twice, each in a browser that has seen nothing: by one who presses Start at once, and by one who
  * looks at the title for ten seconds.
  *   npm run build && node tests/phone/first-visit.mjs [--build build] [--out phone-out] [--measure]
+ * Beside each it tells where the wait went: when the land stood, what the card built and what the line carried.
  * Exit 0 within the limits, 1 over one of them (each said), 3 this machine has no card to try it on.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -30,6 +31,36 @@ const watchFrames = () => {
   real(tick);
 };
 
+/** IN THE PAGE: when the land stands and the world is drawn, and from when to when each of the card's programs was built. */
+const watchBuilding = () => {
+  const L = window.__built = { programs: [], marks: {} }, D = window.GPUDevice?.prototype;
+  for (const kind of ['createRenderPipelineAsync', 'createComputePipelineAsync', 'createRenderPipeline', 'createComputePipeline', 'createShaderModule']) {
+    const real = D?.[kind];
+    if (real) D[kind] = function (d) { const one = [kind.replace(/^create|Pipeline|Module/g, ''), d?.label ?? '', performance.now(), null], made = real.call(this, d), over = () => { one[3] = performance.now(); }; L.programs.push(one); if (made?.then) made.then(over, over); else over(); return made; };
+  }
+  const look = () => {
+    const s = window.useGameStore?.getState?.(), at = performance.now(), c = document.querySelector('canvas');
+    for (const [name, yes] of [['the canvas', c], ['the land stands', s?.isSpawnChunkLoaded], ['the world is drawn', s?.isSpawnChunkLoaded && s?.worldDrawn]]) if (yes && !(name in L.marks)) L.marks[name] = at;
+    if (!('the world is drawn' in L.marks)) setTimeout(look, 30);
+  };
+  look();
+};
+/** What the wait was for, in lines: `reqs` what the line carried, `built` the page's own list, both in the page's milliseconds. */
+function howItWent(reqs, built, pressed, world, gaps) {
+  const until = pressed + world, s = (ms) => ((ms - pressed) / 1000).toFixed(1), rows = [];
+  rows.push(Object.entries(built.marks).map(([k, at]) => `${k} ${s(at)} s`).join(', '));
+  const kinds = {};
+  for (const [kind, , from, to] of built.programs) { const k = kinds[kind] ??= [0, 0, Infinity, 0, 0]; if (from > until) { k[4] += 1; continue; } k[0] += 1; k[1] += (to ?? from) - from; k[2] = Math.min(k[2], from); k[3] = Math.max(k[3], to ?? from); }
+  rows.push(Object.entries(kinds).map(([k, [n, ms, from, to, after]]) => `${k}: ${n} before the world shows (${Math.round(ms)} ms added up, ${s(from)} to ${s(to)} s), ${after} after`).join('; '));
+  rows.push(`the slowest: ${built.programs.filter((p) => p[3] && p[2] < until).sort((a, b) => b[3] - b[2] - a[3] + a[2]).slice(0, 12).map(([k, label, from, to]) => `${label || k} ${Math.round(to - from)} ms at ${s(from)}`).join(', ')}`);
+  let before = 0;
+  for (const r of reqs) if (r.done <= until) before += r.bytes;
+  rows.push(`the line carried ${(before / 1e6).toFixed(1)} MB until the world showed, ${(reqs.reduce((n, r) => n + r.bytes, 0) / 1e6).toFixed(1)} MB in all`);
+  for (const r of reqs.filter((r) => r.bytes > 60000).sort((a, b) => a.from - b.from)) rows.push(`  ${s(r.from).padStart(6)} to ${s(r.done).padStart(5)} s ${String(Math.round(r.bytes / 1024)).padStart(5)} KB ${r.name}`);
+  rows.push(`still: ${gaps.filter(([at, ms]) => ms > 250 && at < until + 15000).map(([at, ms]) => `${Math.round(ms)} at ${s(at)}`).join(', ')}`);
+  return rows.map((r) => `    ${r}`).join('\n');
+}
+
 async function visit(url, waits, shoot) {
   // A browser of its own: the last one's card remembers what it built.
   const browser = await launch({ free: false });
@@ -40,6 +71,11 @@ async function visit(url, waits, shoot) {
     await cdp.send('Network.enable');
     await cdp.send('Network.emulateNetworkConditions', LINE);
     await page.addInitScript(watchFrames);
+    const reqs = [], open = new Map();
+    let zero = 0;
+    await page.addInitScript(watchBuilding);
+    cdp.on('Network.requestWillBeSent', (e) => { zero ||= e.timestamp; open.set(e.requestId, { name: e.request.url.split('/').slice(3).join('/').slice(0, 60), from: (e.timestamp - zero) * 1000 }); });
+    cdp.on('Network.loadingFinished', (e) => { const r = open.get(e.requestId); if (r) reqs.push({ ...r, done: (e.timestamp - zero) * 1000, bytes: e.encodedDataLength }); });
     const now = () => page.evaluate(() => performance.now());
     await page.goto(url, { waitUntil: 'commit' });
     await page.waitForFunction(() => {
@@ -58,10 +94,11 @@ async function visit(url, waits, shoot) {
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 190, y: 170 }] });
     await delay(20000);
     const gaps = await page.evaluate(() => window.__gaps), renderer = await page.evaluate(() => (window.useGameStore?.getState?.().isWebGLContextLost ? 'lost' : document.querySelector('canvas') ? 'drawn' : 'none'));
+    const how = howItWent(reqs, await page.evaluate(() => window.__built), pressed, world - pressed, gaps);
     const stood = gaps.filter(([at, ms]) => at + ms > start);
     return {
       start: Math.round(start), world: Math.round(world - pressed), stop: Math.round(Math.max(0, ...stood.map(([, ms]) => ms))), lost: Math.round(stood.reduce((n, [, ms]) => n + ms - 100, 0)),
-      stops: stood.sort((a, b) => b[1] - a[1]).slice(0, 5).map(([at, ms]) => `${Math.round(ms)} ms ${at < pressed ? 'on the title' : `${((at - pressed) / 1000).toFixed(1)} s after Start`}`), renderer, errors,
+      stops: stood.sort((a, b) => b[1] - a[1]).slice(0, 5).map(([at, ms]) => `${Math.round(ms)} ms ${at < pressed ? 'on the title' : `${((at - pressed) / 1000).toFixed(1)} s after Start`}`), renderer, errors, how,
     };
   } finally { await browser.close(); }
 }
@@ -76,6 +113,7 @@ try {
   for (const [who, waits] of [['at once', 0], ['after ten seconds', 10000]]) {
     const r = results[who] = await visit(server.url, waits, (page, name) => page.screenshot({ path: join(OUT, `first-visit-${name}-${waits}.jpg`), type: 'jpeg', quality: 70 }).catch(() => {}));
     console.log(`Start pressed ${who}: it could be pressed after ${r.start} ms, the world showed ${r.world} ms after the press; the picture stood still for ${r.stop} ms at the longest and ${r.lost} ms in all\n    ${r.stops.join('; ')}`);
+    console.log(r.how);
     const most = LIMITS[who];
     const over = Object.keys(most).filter((k) => r[k] > most[k]).map((k) => `${{ start: 'Start could be pressed after', world: 'the world showed, after the press, in', stop: 'the picture stood still for', lost: 'the picture stood still, in all, for' }[k]} ${r[k]} ms, and ${most[k]} is as long as it may`);
     console.log(`    still to win: ${Object.keys(AIM).filter((k) => r[k] > AIM[k]).map((k) => `${k} ${r[k]} to ${AIM[k]} ms`).join(', ') || 'nothing'}`);
