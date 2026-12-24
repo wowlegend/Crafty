@@ -1,0 +1,119 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 2.112,
+   "real": 10.346899999999994,
+   "did": {
+    "steps": 64,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Gravecleaver",
+    "dug": 0
+   },
+   "game": 29.832,
+   "real": 42.957899999999995,
+   "did": {
+    "steps": 904,
+    "swings": 20,
+    "casts": 8,
+    "dodges": 7,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 181
+   },
+   "said": []
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 10,
+      "crowd": 9,
+      "run": {
+       "page": 395,
+       "card": 882,
+       "cardMost": 882,
+       "models": 70
+      },
+      "dawn": {
+       "page": 390,
+       "card": 894,
+       "cardMost": 894,
+       "models": 71
+      }
+     },
+     {
+      "minutes": 5,
+      "crowd": 8,
+      "run": {
+       "page": 396,
+       "card": 900,
+       "cardMost": 900,
+       "models": 71
+      },
+      "dawn": {
+       "page": 394,
+       "card": 894,
+       "cardMost": 900,
+       "models": 71
+      }
+     },
+     {
+      "minutes": 5,
+      "crowd": 5,
+      "run": {
+       "page": 403,
+       "card": 922,
+       "cardMost": 922,
+       "models": 73
+      },
+      "dawn": {
+       "page": 399,
+       "card": 916,
+       "cardMost": 922,
+       "models": 73
+      }
+     }
+    ],
+    "most": 922,
+    "mobs": 16
+   },
+   "game": 1270.995,
+   "real": 560.3875,
+   "did": {
+    "steps": 38515,
+    "swings": 518,
+    "casts": 100,
+    "dodges": 101,
+    "heavies": 8,
+    "roars": 12,
+    "jumps": 156,
+    "films": 1,
+    "metres": 7379
+   },
+   "said": [
+    "383s walking to corner 6 (117, -197) took over 150 s | {\"at\":[39.3,50.3,-173.4],\"health\":\"300/300\",\"alive\":true,\"level\":6,\"co",
+    "836s a blow dug the ground, at a skitterling 4.2 m off, 4.0 m up, with 30 left"
+   ]
+  }
+ ],
+ "turned": []
+}
