@@ -14,9 +14,9 @@ export const trianglesOf = (rows: number, across: number) => (rows - 1) * (acros
 export const TUFTS = 14;
 const BODIES = BEND_SLOTS + WAKE;
 
-export const FRAME_FLOATS = 16 + 4 + 16 + 4 + 4 + 4 + 4 + BODIES * 4 + 16 + 4;
+export const FRAME_FLOATS = 16 + 4 + 16 + 4 + 4 + 4 + 4 + BODIES * 4 + 4 + 16 + 4;
 /** Where in it the last picture's own begins. */
-export const PAST = FRAME_FLOATS - 20;
+export const PAST = FRAME_FLOATS - 20, BLAST = PAST - 4;
 export const FRAME = /* wgsl */ `
 struct Frame {
   viewProj: mat4x4f,
@@ -27,6 +27,7 @@ struct Frame {
   grid: vec4i,                // the least cell of the field, what frame it is, whether all of it is drawn
   wine: vec4f,                // what a red moon's night leaves of the leaves' colour
   bodies: array<vec4f, ${BODIES}>,
+  blast: vec4f,               // wind.ts: what a blow on the ground drives out
   past: mat4x4f,              // the last picture's viewProj
   lens: vec4f,                // what turns its depths into metres, and whether there is one
 };
@@ -41,7 +42,9 @@ export const WIND = /* wgsl */ `
 fn windAt(xz: vec2f) -> vec3f {
   let dir = vec2f(${WIND_DIR[0]}, ${WIND_DIR[1]}); let along = dot(xz, dir); let across = dot(xz, vec2f(-dir.y, dir.x)); let t = F.how.z;
   let front = sin(along * .21 - t * 1.7 + sin(across * .09 + t * .23) * 1.6); let lull = sin(along * .031 - t * .31 + across * .017); let gust = smoothstep(-.7, 1., front * .7 + lull * .5); let turn = sin(across * .05 + t * .4) * .35;
-  return vec3f(dir.x - dir.y * turn, dir.y + dir.x * turn, mix(.25, 1., gust) * F.how.w);
+  let blows = vec3f(dir.x - dir.y * turn, dir.y + dir.x * turn, mix(.25, 1., gust) * F.how.w); if (F.blast.w <= 0.) { return blows; }
+  let off = xz - F.blast.xy; let r = max(length(off), .05); let k = (r - F.blast.z) / .8; let back = k + 1.7; let flow = blows.xy * blows.z + off / r * (exp(-k * k) - .45 * exp(-back * back)) * F.blast.w; let hard = max(length(flow), .001);
+  return vec3f(flow / hard, hard);
 }
 `;
 
