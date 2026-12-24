@@ -37,10 +37,12 @@ const shapes = () => (kept ??= { flat: streak(4.6, BLADE.top - BLADE.up), edge: 
 export function KnightSecret({ at: knight, secrets }: { at: Statue; secrets: Secrets }) {
   const open = useGameStore((s) => { void s.missions; return secrets.found(knight.key) >= OPEN; });
   const own = useMemo(() => light(), []), blade = useRef<THREE.Mesh>(null), lit = useRef(open ? 1 : 0);
-  const [near, setNear] = useState(false), [foe, setFoe] = useState<Mob | null>(null);
+  const [near, setNear] = useState(false), [foe, setFoe] = useState<Mob | null>(null), came = useRef(false);
+  useEffect(() => { secrets.knight.drawable(knight.key, came.current); return () => secrets.knight.drawable(knight.key, true); }, [secrets, knight.key]);
   useFrame(({ camera }, delta) => {
     const d = Math.hypot(camera.position.x - knight.x, camera.position.z - knight.z), now = worldNow();
     if (d < FETCH_M && !near) setNear(true);
+    else if (near && !came.current && d > FETCH_M + 20) setNear(false); // a download that was given up is asked for again
     const e = d < 110 ? secrets.knight.foe(knight) : null;
     if (e && e !== foe) setFoe(e);
     // It warms while he is up, and once he has been beaten it stays lit.
@@ -57,7 +59,7 @@ export function KnightSecret({ at: knight, secrets }: { at: Statue; secrets: Sec
         <mesh ref={blade} geometry={shapes().flat} material={own} position={[BLADE.x, BLADE.up, BLADE.z]} visible={false} renderOrder={5} />
         {open && <PooledLight position={[BLADE.x, BLADE.up + 5, BLADE.z + 4]} intensity={16} distance={22} color={GOLD} />}
       </group>
-      {near && <Sworn foe={foe} secrets={secrets} onGone={() => setFoe(null)} />}
+      {near && <Sworn foe={foe} secrets={secrets} onBody={() => { came.current = true; secrets.knight.drawable(knight.key, true); }} onGone={() => setFoe(null)} />}
     </>
   );
 }
@@ -82,7 +84,7 @@ function stoneOf(hero: Hero) {
   return { geometry: g, like: new THREE.MeshStandardMaterial({ normalMap, normalScale: normalScale.clone().multiplyScalar(1.4), aoMap }) };
 }
 
-function Sworn({ foe, secrets, onGone }: { foe: Mob | null; secrets: Secrets; onGone: () => void }) {
+function Sworn({ foe, secrets, onBody, onGone }: { foe: Mob | null; secrets: Secrets; onBody: () => void; onGone: () => void }) {
   const gltf = useHero(0), [moves, setMoves] = useState<Motion | null>(null);
   useEffect(() => { let on = true; swornMoves().then((m) => { if (on) setMoves(m); }, () => { /* asked for again the next time he is near */ }); return () => { on = false; }; }, []);
   const body = useMemo(() => {
@@ -90,6 +92,8 @@ function Sworn({ foe, secrets, onGone }: { foe: Mob | null; secrets: Secrets; on
     const hero = makeHero(gltf, '#ffffff');
     return { hero, ...stoneOf(hero) };
   }, [gltf, moves]);
+  // oxlint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (body) onBody(); }, [body]);
   return body && moves && foe ? <Body key={foe.id} e={foe} {...body} moves={moves} secrets={secrets} onGone={onGone} /> : null;
 }
 

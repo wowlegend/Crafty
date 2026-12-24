@@ -2,18 +2,20 @@
 import type { Mob } from '../ecs/entity.ts';
 import { isHostile } from '../combat/targeting.ts';
 import { players } from '../net/players.js';
+import { useGameStore } from '../store/useGameStore.tsx';
 import type { MissionId } from './types.ts';
 
 /** A monster this near anyone is a fight, metres; and how long after one the world is quiet again. */
 const LOUD_M = 22;
 const HUSH_MS = 6000;
 
-/** Listens for the moment to speak: `ready` once `due` has stood for `ms` and the last fight is over. */
+/** Listens for the moment to speak: `ready` once `due` has stood for `ms` of play and the last fight is over. The world runs behind
+ *  the title too, where nobody would hear. */
 export function makeEar(now: () => number, mobs: () => Iterable<Mob>) {
   let since: number | null = null, loud = -Infinity;
   return {
     ready(due: boolean, ms: number): boolean {
-      if (!due) return false;
+      if (!due || !useGameStore.getState().gameStarted) return false;
       since ??= now();
       const all = players();
       for (const e of mobs()) {

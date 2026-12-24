@@ -111,6 +111,8 @@ export function stepPet(dt: number) {
   const p = playerFeet(), now = worldNow(), can = STAGES[s.pup.stage];
   if (!grows) pet.stage = s.pup.stage;
   if (riding() === 'pup') { pet.placed = false; return; } // the body under the player is the saddle's to draw
+  // Out of sight while they sail, or it would run along the sea bed under them. What it has earned it grows into ashore.
+  if (GameMethods.ship?.aboard()) { pet.placed = false; if (grows) grows.since = now; return; }
   // The ground under a player who flies, hangs or falls is where it keeps up with them.
   const under = floorAt(s, p.x, p.z, p.y), level = Number.isFinite(under) ? under : pet.placed ? pet.y : p.y;
   const apart = Math.hypot(pet.x - p.x, pet.z - p.z), off = Math.abs(pet.y - level);
