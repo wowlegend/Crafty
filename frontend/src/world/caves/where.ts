@@ -59,6 +59,8 @@ function hash(a: number, b: number, salt: number) {
 /** What a world's land says of a place, and what a cave keeps off. */
 interface Land {
   height(x: number, z: number): number;
+  /** Lets go of the heights it has answered: a cave once decided asks for none of them again. */
+  forget(): void;
   /** What stands on the surface, or hangs under it, and how near a cave may come to it. */
   taken: readonly (Flat & { r: number })[];
   wet(x: number, z: number): boolean;
@@ -79,6 +81,7 @@ function landOf(noise2D: Noise): Land {
       }
       return y;
     },
+    forget: () => heights.clear(),
     taken,
     wet: (x, z) => seaAt(noise2D, Math.round(x), Math.round(z), landAt) !== null,
     trail: (x, z) => trailWithin(noise2D, x, z, 12),
@@ -251,6 +254,7 @@ function worldOf(noise2D: Noise): World {
     }
     if (cave) home.push(cave);
   }
+  land.forget();
   byNoise.set(noise2D, world = { land, home, fields: new Map(), crossed: new Map() });
   return world;
 }
@@ -270,6 +274,7 @@ function fieldCave(world: World, i: number, j: number): Cave | null {
     if (cave && world.home.some((c) => Math.hypot(c.mouth.x - cave!.mouth.x, c.mouth.z - cave!.mouth.z) < 170)) cave = null;
   }
   world.fields.set(id, cave);
+  world.land.forget(); // the next square's are others: kept, they came to 2 MB for every kilometre walked, here and again in the land's worker
   return cave;
 }
 
@@ -306,6 +311,10 @@ export function cavesNear(noise2D: Noise, x: number, z: number, m: number, all =
   for (let j = Math.floor((z - reach) / FIELD_M); j <= Math.floor((z + reach) / FIELD_M); j++) for (let i = Math.floor((x - reach) / FIELD_M); i <= Math.floor((x + reach) / FIELD_M); i++) take(fieldCave(world, i, j));
   return out;
 }
+
+/** Whether a cave took the rock of a cell away (carve.ts). No edit says so. */
+export const caveTook = (noise2D: Noise, x: number, y: number, z: number) =>
+  cavesNear(noise2D, x + 0.5, z + 0.5, 0).some((c) => insideOf(c, x + 0.5, y + 0.5, z + 0.5) >= 0);
 
 /** How far from the cut that leads into a cave no tree stands, metres. */
 const MOUTH_CLEAR = 3, CLEAR_OUT = 22;
