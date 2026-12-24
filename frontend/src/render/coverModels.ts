@@ -353,15 +353,16 @@ const bluebell = () => posy(17, 9, 0.44, (m, near, r, x, z) => {
 const plume = () => posy(41, 6, 0.4, (m, near, r, x, z) => {
   const h = r.in(0.72, 1.02), a = r.in(-0.7, 0.7), lean = [Math.cos(a) * r.in(0.1, 0.26), Math.sin(a) * r.in(0.1, 0.26)];
   const { top, way } = stem(m, x, z, h, lean, { near, r: 0.0024, segs: near ? 4 : 2, curl: 0.05, colour: lin('#A9A763') });
-  const long = r.in(0.115, 0.185), foot = lin('#857B4C'), tip = lin('#D8C99C'), bend = h * h * 1.4;
+  const long = r.in(0.115, 0.185), foot = lin('#857B4C'), tip = lin('#D8C99C'), sways = (p: V3) => (p[1] / top[1]) ** 2 * h * 1.4; // on from its stalk: what went further would be pulled out into a comb
   const s = unit(cross(way, [0, 0, 1])), q = cross(way, s), round = (u: number) => add(mul(s, Math.cos(u)), q, Math.sin(u));
   // Two crossed blades are the brush from afar; near the eye they are its core, and fine hairs stand out of it round and round, the longest in its lower half.
   const at = add(top, way, near ? -long * 0.04 : 0);
-  for (let k = 0; k < 2; k++) leaf(m, { at, way, side: round(k * TAU / 4), long: long * (near ? 0.98 : 1.12), wide: near ? 0.02 : 0.034, segs: 1, belly: 0.4, droop: 0.2, from: foot, to: tip, tint: 1, sap: 0.7, bend, bendTo: bend * 1.3 });
+  for (let k = 0; k < 2; k++) leaf(m, { at, way, side: round(k * TAU / 4), long: long * (near ? 0.98 : 1.12), wide: near ? 0.02 : 0.034, segs: 1, belly: 0.4, droop: 0.2, from: foot, to: tip, tint: 1, sap: 0.7, bend: sways(at), bendTo: sways(add(add(at, way, long), [0, -1, 0], long * 0.2)) });
   if (near) for (let k = 0; k < 64; k++) {
     const t = k / 64, out = round(k * 2.4), full = Math.sin(Math.PI * (0.16 + 0.8 * t)) ** 0.7;
-    const root = add(add(top, way, long * (t * 0.86 - 0.06)), [0, -1, 0], long * 0.2 * t * t), up = unit(add(add(way, out, r.in(0.2, 0.42)), [0, -1, 0], 0.2 * t));
-    leaf(m, { at: root, way: up, side: cross(way, out), long: long * r.in(0.24, 0.32) * (0.5 + 0.7 * full), wide: 0.0042, segs: 1, belly: 0.3, from: mix3(foot, tip, 0.2 + 0.4 * t), to: mix3(tip, foot, r.in(0, 0.25)), tint: 1, sap: 0.8, bend, bendTo: bend * 1.2 });
+    const root = add(add(top, way, long * (t * 0.86 - 0.06)), [0, -1, 0], long * 0.2 * t * t), up = unit(add(add(way, out, r.in(0.24, 0.44) * (1 - 0.8 * t)), [0, -1, 0], 0.2 * t));
+    const hair = long * r.in(0.24, 0.32) * (0.5 + 0.7 * full);
+    leaf(m, { at: root, way: up, side: cross(way, out), long: hair, wide: 0.0042, segs: 1, belly: 0.3, from: mix3(foot, tip, 0.2 + 0.4 * t), to: mix3(tip, foot, r.in(0, 0.25)), tint: 1, sap: 0.8, bend: sways(root), bendTo: sways(add(root, up, hair)) });
   }
 });
 
