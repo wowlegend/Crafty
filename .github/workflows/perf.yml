@@ -114,10 +114,12 @@ jobs:
         if: matrix.what == 'stops'
         shell: bash --noprofile --norc {0}
         run: |
-          git worktree add -q ../../was "$WAS"
-          (cd ../../was/frontend && npm install --no-audit --no-fund --ignore-scripts && CRAFTY_READABLE=1 npx vite build --outDir "$OLDPWD/build-was" --emptyOutDir) || exit 1
-          sleep 20
-          for title in 10 2; do for build in build-was build; do echo "== $build, Start after $title s"; node scripts/perf/stops.mjs --build $build --title $title; done; done
+          sudo mdutil -a -i off > /dev/null
+          out="$PWD"; pairs="639e5cfbd 40c112e60 dc2c68d99 a2fba3a17 9dea441ff 5ae5e63a7 3c6f05d25 9360a4d3d"
+          git worktree add -q --detach ../../was 639e5cfbd; ln -s "$PWD/node_modules" ../../was/frontend/node_modules
+          for c in $pairs; do (cd ../../was && git checkout -q -f $c && cd frontend && npx vite build --outDir "$out/walk-$c" --emptyOutDir > /dev/null 2>&1 || echo "no build of $c"); done
+          sleep 15
+          for i in 1 2 3; do for c in $pairs today; do b=walk-$c; [ $c = today ] && b=build; echo "WALK $i $c $(node scripts/perf/play-perf.mjs --only walk --tier med --build $b 2>&1 | grep '^walk' | cut -c1-700)"; done; done
       # The title's test of the card, and what a frame asks of the same card at each tier and size: quality.js's tiers are
       # given out by the two together (src/render/deviceTier.ts).
       - name: What the card scores and what each tier asks of it
