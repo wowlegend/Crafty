@@ -11,6 +11,9 @@ import { getToonGradient, REAL_RIM, RIM, type RimUniforms } from './characterSty
 // key light. Only the WebGPU path imports this module (render/webgpuRenderer.js), so three's node build stays out of
 // the boot bundle.
 
+/** What any body does before the lens behind the hero: gone within an arm of it, and open round a hero it hides, so that nobody's back is ever the whole picture. Enough is left of a foe there to see it strike. */
+const BODY = { size: 0.62, near: 0.7, ghost: 0.28 };
+
 /**
  * A toon node material with the shared two-band gradient and installRim's rim and flash. Its uniforms are
  * `userData.rim`, under installRim's names and in its shape, whose `.value` MobToonMaterial, the feedback grammar and
@@ -35,6 +38,8 @@ export class MobToonNodeMaterial extends MeshToonNodeMaterial {
     return `${super.customProgramCacheKey()}|mobToonRim`;
   }
 
+  override setupDiffuseColor(builder: NodeBuilder) { gone(BODY).discard(); super.setupDiffuseColor(builder); }
+
   override setupOutput(builder: NodeBuilder, outputNode: Node) {
     return withRim(builder, super.setupOutput(builder, outputNode) as Node<'vec4'>);
   }
@@ -55,6 +60,9 @@ export class MobRealNodeMaterial extends MeshStandardNodeMaterial {
     return `${super.customProgramCacheKey()}|mobRealRim`;
   }
 
+  override setupDiffuseColor(builder: NodeBuilder) { this.opens().discard(); super.setupDiffuseColor(builder); }
+  opens() { return gone(BODY); }
+
   /** The sky it mirrors is the scene's own sky light (render/skyLightNode.ts), not the painted one the WebGL material wears. */
   override setupEnvironment() { return null; }
 
@@ -65,10 +73,20 @@ export class MobRealNodeMaterial extends MeshStandardNodeMaterial {
   edge(): Edge { return ownEdge(); }
 }
 
-/** The twins of a great body's own, and of what glows on it. Thrown away where it is drawn, not as a mask: its shadow stays whole. */
+/** A body great enough to stand over a hero opens wider, and so does what glows on it. Thrown away where it is drawn, not as a mask: its shadow stays whole. */
 export class GreatBodyNodeMaterial extends MobRealNodeMaterial {
-  override customProgramCacheKey() { return `${super.customProgramCacheKey()}|seeThrough`; }
-  override setupDiffuseColor(builder: NodeBuilder) { gone().discard(); super.setupDiffuseColor(builder); }
+  override customProgramCacheKey() { return `${super.customProgramCacheKey()}|great`; }
+  override opens() { return gone(); }
+}
+/** The body the player wears: the hero's, a beast's, a dragon's. */
+export class OwnBodyNodeMaterial extends MobRealNodeMaterial {
+  override customProgramCacheKey() { return `${super.customProgramCacheKey()}|own`; }
+  override opens() { return gone({ own: true }); }
+}
+/** What glows on a body of a common size: eyes, embers. */
+export class BodyGlowNodeMaterial extends MeshBasicNodeMaterial {
+  override customProgramCacheKey() { return `${super.customProgramCacheKey()}|body`; }
+  override setupDiffuseColor(builder: NodeBuilder) { gone(BODY).discard(); super.setupDiffuseColor(builder); }
 }
 export class GreatGlowNodeMaterial extends MeshBasicNodeMaterial {
   override customProgramCacheKey() { return `${super.customProgramCacheKey()}|seeThrough`; }

@@ -6,7 +6,8 @@ import type { HoundMind } from '../pets/HoundBody.tsx';
 import type { Fighter } from './recorded.ts';
 import { Outlines } from './Outlines.tsx';
 import { MobToonMaterial } from './MobToonMaterial.tsx';
-import { MobRealMaterial } from './MobRealMaterial.tsx';
+import { BodyGlowMaterial, MobRealMaterial } from './MobRealMaterial.tsx';
+import { WEBGPU } from './rendererBackend.ts';
 import { skyLevel } from './skyLight.js';
 import { OUTLINE } from './characterStyle.ts';
 import { BLOOM_THRESHOLD, linearLuminance } from './hdrGain.js';
@@ -150,8 +151,9 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
   const realRef = useRef<(Skinned | null)[]>([]), glowRef = useRef<THREE.MeshBasicMaterial>(null), lit = useRef(entity?.missionSleeps ? ASLEEP : 1);
   const ally = !!(entity?.isAlly || entity?.isCompanion);
   const bound = ally && !isCreatureType(entity.type); // a creature that befriends you keeps its own colours
-  // The player's own: a hound has no id, being no creature. They never leave the hero's side, so they thin out where they would hide them.
-  const own = ally || !!entity && !('id' in entity);
+  // On WebGL, which has no bodies that open before the lens (render/mobToonNodeMaterial.ts), the player's own thin out where they would hide
+  // them, and one the lens stands in is not drawn. A hound has no id, being no creature.
+  const own = !WEBGPU && (ally || !!entity && !('id' in entity));
   const blood = !ally && isBloodRank(entity?.elite);
   const rank = (!ally && entity?.elite) || null;
   const worn = useMemo(() => (rank ? rankWear(inst.body, rank) : null), [inst, rank]);
@@ -177,7 +179,7 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
     const far = _at.distanceTo(eye);
     inst.far = far > DETAIL_M;
     // One whose body the picture's own eye stands in, behind the hero, is not drawn.
-    if (built) root.visible = !(fightLook.out > 0.5 && far < 8 && inst.box.distanceToPoint(root.worldToLocal(_to.copy(eye))) < (root.visible ? 0.2 : 0.45));
+    if (built) root.visible = WEBGPU || !(fightLook.out > 0.5 && far < 8 && inst.box.distanceToPoint(root.worldToLocal(_to.copy(eye))) < (root.visible ? 0.2 : 0.45));
     if (own) {
       const want = fightLook.out > 0.5 && far < 12 && hides(root, inst.box, eye, eyeOf(state.camera).position) ? 1 : 0;
       if (want !== me.veil) {
@@ -270,7 +272,7 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
             boundingSphere={sphere}
             onUpdate={(m) => FlatBones.wear(m, mesh.skeleton, mesh.bindMatrix)}
           >
-            <meshBasicMaterial ref={glowRef} alphaHash={own} vertexColors={!bound} color={bound ? ALLY_GLOW : glow} />
+            <BodyGlowMaterial ref={glowRef} alphaHash={own} vertexColors={!bound} color={bound ? ALLY_GLOW : glow} />
           </skinnedMesh>
         )
       ) : (

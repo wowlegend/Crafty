@@ -13,7 +13,7 @@ import { shotBegin, shotEnd } from '../render/shotView.ts';
 import { titleViewBegin, titleViewEnd, titleViewOn } from '../render/titleView.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import type { Point } from '../types/place.ts';
-import { sweepCamera, waterAt } from './probe.ts';
+import { lensStops, sweepCamera, veiled, waterAt } from './probe.ts';
 import type { Frame, Self } from './self.ts';
 
 /**
@@ -49,7 +49,8 @@ export function stepFilmed(p: Self, f: Frame, state: RootState, frameDelta: numb
     const deck = GameMethods.ship?.footing?.() && GameMethods.ship, face = (at: Point) => (deck ? deck.planksUnder(at) : waterAt(p, at));
     if (away || !body) skipFight(eye);
     else seeFight(eye, p.afoot, real, useGameStore.getState().juiceIntensity ?? 1, {
-      sweep: (from, dir, far) => sweepCamera(p, from, dir, far),
+      sweep: (from, dir, far) => sweepCamera(p, from, dir, far, lensStops),
+      veiled: (from, dir, far) => veiled(p, from, dir, far, 0.2),
       ahead: (from, dir, far) => world.castRay(new rapier.Ray(from, dir), far, true, rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, undefined, undefined, body)?.timeOfImpact ?? null,
       face,
     });

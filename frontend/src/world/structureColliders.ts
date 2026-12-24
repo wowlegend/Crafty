@@ -19,6 +19,9 @@ export const LAND_ONLY = ((ALL << 16) | (ALL & ~STRUCTURE_BIT)) >>> 0;
 /** What is made of timber, and who is flesh: a blade that meets them strikes no spark (fight/scrape.ts). A body says so in its userData. */
 export const TIMBER = { made: 'wood' } as const, FLESH = { made: 'flesh' } as const;
 const timbered = new WeakSet<RAPIER.Collider>();
+const built = new WeakSet<RAPIER.Collider>();
+/** The village and the old stones: what is drawn of them opens before the lens behind the hero (render/seeThroughNode.ts opens), so the lens may go through. */
+export const opensForLens = (c: RAPIER.Collider) => built.has(c);
 export const madeOf = (c: RAPIER.Collider) => (timbered.has(c) ? 'wood' : (c.parent()?.userData as { made?: 'wood' | 'flesh' } | undefined)?.made ?? null);
 
 const turned = (rot: number) => ({ x: 0, y: Math.sin(rot / 2), z: 0, w: Math.cos(rot / 2) });
@@ -29,6 +32,7 @@ export function modelCollider(world: RAPIER.World, rapier: typeof RAPIER, geomet
   const index = geometry.index ? Uint32Array.from(geometry.index.array) : Uint32Array.from({ length: p.count }, (_, i) => i);
   const c = world.createCollider(rapier.ColliderDesc.trimesh(new Float32Array(p.array), index)
     .setTranslation(pos[0], pos[1], pos[2]).setRotation(turned(rot)).setCollisionGroups(STRUCTURE_GROUPS));
+  built.add(c);
   if (timber) timbered.add(c);
   return c;
 }
@@ -45,6 +49,7 @@ export function roofCollider(world: RAPIER.World, rapier: typeof RAPIER, geometr
 export interface Wall { p: Point; q: Quaternion; half: Triple }
 export function wallCollider(world: RAPIER.World, rapier: typeof RAPIER, w: Wall) {
   const c = world.createCollider(rapier.ColliderDesc.cuboid(...w.half).setTranslation(w.p.x, w.p.y, w.p.z).setRotation(w.q).setCollisionGroups(STRUCTURE_GROUPS));
+  built.add(c);
   timbered.add(c);
   return c;
 }

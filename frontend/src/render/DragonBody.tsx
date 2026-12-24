@@ -121,7 +121,7 @@ export const DragonBody = React.memo(({ gltf, edgeColor, bossPhase, glowIntensit
           onBeforeShadow={far}
           onUpdate={(m) => m.bind(mesh.skeleton, mesh.bindMatrix)}
         >
-          {like ? <MobRealMaterial like={like} great={boss} emissiveIntensity={LIT_BY_ITSELF} /> : boss ? <GreatGlowMaterial ref={fire} vertexColors toneMapped={false} /> : <meshBasicMaterial ref={fire} vertexColors toneMapped={false} />}
+          {like ? <MobRealMaterial like={like} great={boss} own={!boss} emissiveIntensity={LIT_BY_ITSELF} /> : boss ? <GreatGlowMaterial ref={fire} vertexColors toneMapped={false} /> : <meshBasicMaterial ref={fire} vertexColors toneMapped={false} />}
         </skinnedMesh>
       ))}
     </group>
