@@ -102,7 +102,7 @@ try {
   if (!scenes.length) { console.error(`no scene of "${only ?? area}" for ${hands}`); code_ = 2; }
   const began = Date.now();
   for (const s of scenes) {
-    let r = await tried(s, s.page), was = null;
+    let r = await tried(s, s.page || s.reload), was = null; // what is saved as the page closes is the world the page was opened on
     if (r.bad.length && !r.dead) { was = r; r = await tried(s, true); }
     const word = !r.bad.length ? (was ? 'ODD ' : 'ok  ') : s.known ? 'KNOWN' : 'BAD ';
     results.push({ ...s, word: word.trim(), ...r, ...(was && { first: was.bad }) });

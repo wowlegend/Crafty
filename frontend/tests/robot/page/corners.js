@@ -6,6 +6,7 @@ import { kept, makeTools } from '../corners/tools.js';
 
 const all = Object.entries(AREAS).flatMap(([area, scenes]) => scenes.map((s) => ({ ...s, area })));
 const scene = (id) => all.find((s) => s.id === id);
+const fromOf = (id) => { const { from = {} } = scene(id); return typeof from === 'function' ? from() : from; };
 const twice = all.map((s) => s.id).find((id, i, list) => list.indexOf(id) !== i);
 if (twice) throw new Error(`two scenes are called ${twice}`);
 
@@ -22,9 +23,9 @@ async function part(s, act) {
 
 window.__corners = {
   /** The scenes of an area that these hands can play. */
-  list: (area, hands) => all.filter((s) => (area === 'all' || s.area === area) && (!s.hands || s.hands.includes(hands))).map(({ id, does, proves, limit = 60, reload = false, known = null, page = false }) => ({ id, does, proves, limit, reload, known, page })),
+  list: (area, hands) => all.filter((s) => (area === 'all' || s.area === area) && (!s.hands || s.hands.includes(hands))).map(({ id, does, proves, limit = 60, reload = false, known = null, page = false }) => ({ id, does, proves, limit, reload, page, known: known && typeof known === 'object' ? known[hands] ?? null : known })),
   /** What storage holds for a page opened on the start of this scene. */
-  kept: (id) => kept(scene(id).from ?? {}),
-  play: (id, opened = false) => part(scene(id), async (t, player) => { await t.start(scene(id).from ?? {}, { opened }); return scene(id).play(player, see, t); }),
+  kept: (id) => kept(fromOf(id)),
+  play: (id, opened = false) => part(scene(id), async (t, player) => { await t.start(fromOf(id), { opened }); return scene(id).play(player, see, t); }),
   after: (id, was) => part(scene(id), async (t, player) => { await player.play(); return scene(id).after(player, see, t, was); }),
 };

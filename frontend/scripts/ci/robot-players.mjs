@@ -7,6 +7,7 @@
  *   npm run build && node scripts/ci/robot-players.mjs keys touch [--legs "title,first fight"]
  * With SEED set, all but `keys` and `long` play in a world of their own with that number's dice: the same world every time found nothing the
  * tests had not, and sixty others found two faults in ten minutes. `node tests/robot/run.mjs --hands touch --seed <it>` plays one again.
+ * `corners-<area>-<hands>` is a player of the corners of the game (tests/robot/corners/run.mjs), `corners-powers-pad-2of3` of a third of an area.
  * With SHA set, each one's log and pictures go to refs/robot/<SHA>-<player>, also while it plays: a cloud session cannot
  * download artifacts but can fetch refs. Exit 0 when all got through.
  */
@@ -35,12 +36,19 @@ const PLAYERS = {
   mash: ['--hands', 'touch', '--legs', 'title,first fight,anything goes,save and reload'],
 };
 
+/** The script and what it is told, for `name`; null for nobody. */
+function runOf(name) {
+  const [, area, hands, nth, of] = name.match(/^corners-([a-z]+)-(keys|touch|phone|pad)(?:-(\d+)of(\d+))?$/) ?? [];
+  if (area) return ['tests/robot/corners/run.mjs', '--area', area, '--hands', hands, ...(nth ? ['--part', `${nth}/${of}`] : [])];
+  return PLAYERS[name] ? ['tests/robot/run.mjs', ...PLAYERS[name], ...(legs ? ['--legs', legs] : []), ...(process.env.SEED && !STEADY.includes(name) ? ['--seed', process.env.SEED] : []), ...(process.env.SHA ? ['--keep-going'] : [])] : null;
+}
+
 /** Whose numbers are held against the last run's. */
 const STEADY = ['keys', 'long'];
 
 const at = process.argv.indexOf('--legs'), legs = at > 0 ? process.argv[at + 1] : null;
 const who = process.argv.slice(2).filter((a, i, all) => a !== '--legs' && all[i - 1] !== '--legs');
-if (!who.length || who.some((w) => !PLAYERS[w])) { console.error(`which of ${Object.keys(PLAYERS).join(', ')}?`); process.exit(2); }
+if (!who.length || who.some((w) => !runOf(w))) { console.error(`which of ${Object.keys(PLAYERS).join(', ')}, or corners-<area>-<hands>?`); process.exit(2); }
 
 const root = execFileSync('git', ['rev-parse', '--show-toplevel'], { cwd: FRONTEND, encoding: 'utf8' }).trim();
 function publish(name, out, log) {
@@ -63,9 +71,9 @@ const codes = await Promise.all(who.map(async (name) => {
   await turn;
   const out = join(FRONTEND, 'robot-out', name), log = join(tmpdir(), `robot-${name}.txt`), to = createWriteStream(log);
   mkdirSync(out, { recursive: true });
-  const player = spawn(process.execPath, ['tests/robot/run.mjs', ...PLAYERS[name], ...(legs ? ['--legs', legs] : []), ...(process.env.SEED && !STEADY.includes(name) ? ['--seed', process.env.SEED] : []), '--out', `robot-out/${name}`, ...(process.env.SHA ? ['--keep-going'] : [])], { cwd: FRONTEND, stdio: ['ignore', 'pipe', 'pipe'] });
+  const player = spawn(process.execPath, [...runOf(name), '--out', `robot-out/${name}`], { cwd: FRONTEND, stdio: ['ignore', 'pipe', 'pipe'] });
   for (const s of [player.stdout, player.stderr]) s.pipe(to, { end: false });
-  player.stdout.on('data', (said) => { if (/^(ok|STOP) /m.test(said)) up(); }); // its first part is over
+  player.stdout.on('data', (said) => { if (/^(ok|STOP|BAD|ODD|KNOWN) /m.test(said)) up(); }); // its first part is over
   const telling = process.env.SHA && setInterval(() => publish(name, out, log), 25_000);
   const code = await new Promise((done) => { player.on('close', done); });
   clearInterval(telling);

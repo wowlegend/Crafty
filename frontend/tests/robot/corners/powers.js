@@ -503,7 +503,7 @@ export const powers = [
     },
   },
   {
-    id: 'powers-heart-void', proves: ['powers-heart-void'], from: heart('void'),
+    id: 'powers-heart-void', proves: ['powers-heart-void-circle', 'powers-heart-void-throw'], from: heart('void'),
     does: 'the Void awake: who is near is taken up and circles the hero, and a swing throws one',
     async play(_p, _s, t) {
       const e = post(t, { d: 5 }), f = post(t, { d: 5, side: 4 });
