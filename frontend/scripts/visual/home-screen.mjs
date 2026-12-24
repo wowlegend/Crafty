@@ -35,21 +35,33 @@ async function phone(say) {
   return { udid, close: () => run('xcrun', ['simctl', 'shutdown', udid], 40000).then(() => run('xcrun', ['simctl', 'delete', udid], 40000)).catch((e) => say(reason(e))) };
 }
 
-/** The finger's part. `cases`: [name, what the icon is called, address, buttons of the page's to press first]. */
-export function finger(udid, cases, say, env = {}, minutes = 12) {
+const PROJECT = ['-project', join(HERE, 'Icon.xcodeproj'), '-scheme', 'Icon', '-derivedDataPath', join(tmpdir(), 'icon-dd')];
+function xcodebuild(action, udid, env, say, minutes) {
   return new Promise((done) => {
-    const child = spawn('xcodebuild', ['test', '-project', join(HERE, 'Icon.xcodeproj'), '-scheme', 'Icon', '-destination', `id=${udid}`, '-derivedDataPath', join(tmpdir(), 'icon-dd')], {
-      env: { ...process.env, TEST_RUNNER_OUT: OUT, TEST_RUNNER_CASES: cases.map(([name, icon, address, before = []]) => [name, icon, address, before.join(';')].join('|')).join('\n'), ...Object.fromEntries(Object.entries(env).map(([k, v]) => [`TEST_RUNNER_${k}`, v])) },
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
-    const timer = setTimeout(() => { say('the finger took too long'); child.kill('SIGKILL'); }, minutes * 60000);
+    const child = spawn('xcodebuild', [action, ...PROJECT, '-destination', `id=${udid}`], { env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'] });
+    const timer = setTimeout(() => { say(`${action} took over ${minutes} minutes`); child.kill('SIGKILL'); }, minutes * 60000);
     let tail = '';
     for (const out of [child.stdout, child.stderr]) out.on('data', (d) => {
-      tail = (tail + d).slice(-400000);
-      for (const line of String(d).split('\n')) if (/^ICON |error:|Test Case|\*\* /.test(line)) say(line.trim().slice(0, 300));
+      tail = (tail + d).slice(-60000);
+      for (const line of String(d).split('\n')) if (/^ICON |error:|\*\* /.test(line)) say(line.trim().slice(0, 300));
     });
     child.on('close', (code) => { clearTimeout(timer); done({ code, tail }); });
   });
+}
+/** The finger's part, a case at a time: [name, what the icon is called, address, buttons of the page's to press first]. A phone too
+ *  busy to answer ends a case, so each has three tries. How many went through. */
+async function finger(udid, cases, say, env, minutes) {
+  let went = 0;
+  for (const [name, icon, address, before] of cases) {
+    for (let time = 1; time <= 3; time++) {
+      const r = await xcodebuild('test-without-building', udid, { TEST_RUNNER_OUT: OUT, TEST_RUNNER_CASES: [name, icon, address, before.join(';')].join('|'), ...Object.fromEntries(Object.entries(env).map(([k, v]) => [`TEST_RUNNER_${k}`, v])) }, say, minutes);
+      say(`${name}, try ${time}: ${r.code === 0 ? 'done' : 'not done'}`);
+      if (r.code === 0) { went++; break; }
+      if (time === 3) console.log(r.tail);
+      await delay(10000);
+    }
+  }
+  return went;
 }
 
 /** The pictures the finger took, for the log. */
@@ -91,9 +103,7 @@ async function probe(it) {
   });
   await new Promise((ok) => { server.listen(PORT, '127.0.0.1', ok); });
   try {
-    const { code, tail } = await finger(it.udid, cases.map(([name, , size]) => [name, name, `http://127.0.0.1:${PORT}/${name}?size=${size}`, ['Pack it']]), say, { SETTLE: '4', OPENED: '6' });
-    say(`the finger: ${code}`);
-    if (code !== 0) console.log(tail.slice(-60000));
+    await finger(it.udid, cases.map(([name, , size]) => [name, name, `http://127.0.0.1:${PORT}/${name}?size=${size}`, ['Pack it']]), say, { SETTLE: '4', OPENED: '6' }, 4);
   } finally { server.closeAllConnections(); server.close(); }
   console.log(`ICON-PROBE ${JSON.stringify(heard)}`);
   return heard.some((h) => h.icon);
@@ -124,9 +134,7 @@ async function game(it) {
     }
   })();
   try {
-    const { code, tail } = await finger(it.udid, [['Game', 'Crafty', page.url, ['Show me how']]], say, { SETTLE: '45', OPENED: '45' });
-    say(`the finger: ${code}`);
-    if (code !== 0) console.log(tail.slice(-60000));
+    await finger(it.udid, [['Game', 'Crafty', page.url, ['Show me how']]], say, { SETTLE: '30', OPENED: '45' }, 6);
   } finally { asking = false; await watch; page.close(); }
   const there = heard.filter((h) => h.icon), first = heard.find((h) => !h.icon && h.worlds.length);
   const came = there.some((h) => h.worlds.length === 1 && h.worlds[0][1] === first?.worlds[0][1] && h.says.includes('title-continue'));
@@ -139,8 +147,13 @@ async function main() {
   const it = await phone(say);
   let good = true;
   try {
-    await delay(5000);
-    for (const part of [probe, game]) if (process.argv.includes(`--${part.name}`)) good = await part(it).catch((e) => { say(reason(e)); return false; }) && good;
+    // Safari's own first start, over with while the finger is built.
+    await run('xcrun', ['simctl', 'launch', it.udid, 'com.apple.mobilesafari'], 90000).catch((e) => say(reason(e)));
+    const built = await xcodebuild('build-for-testing', it.udid, {}, say, 12);
+    if (built.code !== 0) { console.log(built.tail); return 1; }
+    say('the finger is built');
+    // The game first: it is the answer. The small page says why, where the answer is no.
+    for (const part of [game, probe]) if (process.argv.includes(`--${part.name}`)) good = await part(it).catch((e) => { say(reason(e)); return false; }) && good;
   } finally { await it.close(); }
   await pictures();
   return good ? 0 : 1;
