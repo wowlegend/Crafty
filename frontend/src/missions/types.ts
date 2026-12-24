@@ -33,9 +33,7 @@ export interface SitePlan {
   box: Readonly<{ x0: number; x1: number; z0: number; z1: number }>;
   /** How far past the box the ground eases back to the land's own. */
   blend: number;
-  /** An island: deep water before it rises, and minY and maxY go unread. */
-  sea?: boolean;
-  /** How high its flat stands over the land round it, or over the sea. */
+  /** How high its flat stands over the land round it. */
   rise: number;
   /** A bowl sunk in its middle: exact to `flat`, back at the land by `rim`. */
   bowl?: Readonly<{ depth: number; flat: number; rim: number }>;

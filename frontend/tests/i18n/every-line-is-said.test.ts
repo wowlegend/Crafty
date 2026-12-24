@@ -6,8 +6,6 @@ import { expect, it } from 'vitest';
 const root = join(import.meta.dirname, '../..');
 /** A line where a table holds it, `'ui.resume': `. The first arm of `on ? 'a.b' : 'a.c'` has a space before its colon. */
 const HELD = /'([a-z][\w-]*\.[^'\n]+)': /g;
-/** Nobody asks for these two: they go from strings.ts and zhStrings.ts, and from here. */
-const LEAVING = ['ui.equip', 'ui.level_short'];
 
 // That every line the game asks for is there, its type says (i18n.ts `Line`). That every line is asked for, no type can.
 it('no line of text is written for nobody', () => {
@@ -22,5 +20,5 @@ it('no line of text is written for nobody', () => {
     .map((m) => new RegExp(`^${m[1]!.split(/\$\{[^}]*\}+/).map((part) => part.replaceAll('.', '\\.')).join('.+')}$`));
   const begun = [...said].filter((text) => /^[a-z][\w-]*\.([\w-]+\.)*$/.test(text));
 
-  expect([...held].filter((key) => !said.has(key) && !LEAVING.includes(key) && !begun.some((b) => key.startsWith(b)) && !made.some((m) => m.test(key)))).toEqual([]);
+  expect([...held].filter((key) => !said.has(key) && !begun.some((b) => key.startsWith(b)) && !made.some((m) => m.test(key)))).toEqual([]);
 });
