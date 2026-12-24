@@ -22,7 +22,7 @@
     "zustand": "^5.1.0"
   },
   "scripts": {
-    "prepare": "git config core.hooksPath || git config core.hooksPath .githooks || true",
+    "prepare": "git config core.hooksPath || git config core.hooksPath .githooks; node scripts/dev/names.mjs || true",
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
