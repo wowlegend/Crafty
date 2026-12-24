@@ -60,6 +60,8 @@ interface Body extends Marks {
   dyingUntil?: number;
   /** A blow of the player's holds it still until then, on the wall's clock; its slide waits as long (fight/ourBlows.ts). */
   heldUntil?: number;
+  /** It stands where it is and begins nothing until then, world: a blow slipped at the last moment (fight/theirBlows.ts). */
+  stillUntil?: number;
   /** How the blow that killed it threw it: its body falls that way (fight/rag.ts). */
   /** `y`: how high its middle is while it falls. */
   felled?: { dir: Point; away: Point; at: Point; force: number; y?: number };

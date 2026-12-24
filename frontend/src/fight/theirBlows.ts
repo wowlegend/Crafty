@@ -53,9 +53,14 @@ export class TheirBlows {
     const at = { x: me.x, y: me.y + 1.1, z: me.z };
     tell({ blow: { damage: 0, force: 3, poise: 0, kind: 'claw', by: f.id, to: me.id, at, dir: { x: 0, y: 0, z: 1 }, move: '' }, answer: 'dodged', by: f, to: me, hold: 0, reaction: null });
     hero.shake.kick({ fov: 7, z: 0.03 });
-    // For a breath nobody moves but the hero.
-    const till = performance.now() + SLIPS_MS;
-    for (const k of foes.all.values()) if (k.harm && !k.f.dead && Math.hypot(k.f.x - me.x, k.f.z - me.z) < 8) k.e.heldUntil = Math.max(k.e.heldUntil ?? 0, till);
+    // For a breath nobody moves but the hero, and whoever is in the middle of a blow, which lands when its arm comes round. One that a friend's
+    // browser moves would slide on over the grass.
+    const till = performance.now() + SLIPS_MS, now = worldNow();
+    for (const k of foes.all.values()) {
+      if (!k.harm || k.f.dead || k.e.remote || k.e.rushing || (k.e.windupUntil ?? 0) > now || Math.hypot(k.f.x - me.x, k.f.z - me.z) > 8) continue;
+      k.e.heldUntil = Math.max(k.e.heldUntil ?? 0, till);
+      k.e.stillUntil = now + SLIPS_MS;
+    }
     // What comes next finds them open.
     hero.open = { until: hero.clock + 1.1, move: 'counter', who: f };
   }

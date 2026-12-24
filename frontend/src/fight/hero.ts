@@ -34,7 +34,7 @@ export interface Books {
   runs?(move: Move, at: Vec3, way: { x: number; z: number }, soles: number): Runs | null;
 }
 /** A blow that goes further than its blade: out ahead of a spear's point, `wide` metres across, or all round where a hammer fell. */
-export interface Runs { ring: boolean; far: number; wide: number; /** Of what the blade itself does. */ share: number; toss: number; /** Metres a second, where it is no faster than it is seen to go. */ pace?: number }
+export interface Runs { ring: boolean; far: number; wide: number; /** Of what the blade itself does. */ share: number; toss: number; /** Metres a second, where it is no faster than it is seen to go. */ pace?: number; /** Whoever stands within the blade's own reach is the blade's, until it is through. */ blade?: true }
 /** What the body is seen to do: a clip by its name. */
 export interface Deed { name: string; at: number; until: number; rate?: number }
 
