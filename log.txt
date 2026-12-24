@@ -1,0 +1,9 @@
+ok   title (8 s played in 19 s) {} {"steps":256,"films":1}
+ok   first fight (38 s played in 14 s) {"weapon":"Reaver","dug":0} {"steps":1146,"swings":40,"casts":9,"dodges":6,"roars":1,"jumps":4,"metres":72}
+  ... anything goes, 45 s: 8426 steps, {"at":[-157.7,52,345.7],"health":"179/240","alive":true,"level":4,"coins":72,"day":true,"night":0,"story":{"index":0},"missionHere":"tower","goal":"mission.tower.go.back","local":[-3.3,-6.9,42.3],"record":{"heard":false,"seen":true,"turned":true,"library":false,"works":false,"hall":false,"keeper":false,"done":false,"stone":{"ix":0,"iz":0},"turns":4,"from":"down"},"foes":["frostkit 0.8 m","zombie 1.4 m"],"panel":[]}
+ok   anything goes (286 s played in 53 s) {"where":"tower","acts":340,"buttons":18,"panels":"Inventory FieldGuide","falls":0} {"steps":8662,"swings":12,"casts":2,"dodges":2,"jumps":2,"films":1,"metres":665}
+       122s presses anything at tower
+STOP save and reload (20 s played in 14 s) {"moved":5.7} {}
+::error title=The robot stopped at "save and reload" (touch)::the player stood 6 m from where they left: at -164.3, 51.8, 341.4, and was at -159.7, 55.8, 338.0, twenty seconds after -159.7, 55.8, 338.0
+
+robot (touch, dice 1355): 3 of 4 legs, 6 min of play in 1.7 min; stopped at "save and reload"
