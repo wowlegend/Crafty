@@ -1,17 +1,14 @@
 #!/usr/bin/env node
 /**
- * look-prune.mjs — deletes look sheets (refs/look/<sha>, look.yml) and First Night takes
- * (refs/first-night/<sha>-take-<n>), two-player pictures (refs/coop/<sha>, coop.yml) and the robot player's
- * (refs/robot/<sha>-<hands>, robot.yml), the changed specs' (refs/specs/<sha>), the picture check's (refs/pictures/<sha>), the phone's (refs/phone/<sha>), films (refs/lab/<day>-<sha>-film, film.yml) and
- * the ones played by hand (refs/by-hand/<pr>) that nothing reads any more.
+ * look-prune.mjs: deletes the logs and pictures that checks leave as refs, once nobody reads them any more. A ref is never garbage: the repository
+ * grows by every one for ever unless something deletes them, and GitHub asks to stay under ten gigabytes, past which git slows down for all.
  *
- * Every look run on a PR and on main pushes about 2 MB of 800 px JPEGs to refs/look/<head sha>, and a ref is never
- * garbage: the repo grows by every sheet forever unless something deletes them. A sheet is read by a session judging
- * its PR (days) and by a session comparing main's look over time. So a sheet
- * goes once it is older than KEEP_DAYS, except the sheets of main's last KEEP_MAIN look pushes, which stay as the
- * record of where the look stands whatever their age.
+ *   KEEP_DAYS   look sheets (refs/look/<sha>, look.yml), films (refs/lab) and First Night takes: they are held against each other over weeks.
+ *               The sheets of main's last KEEP_MAIN look pushes stay whatever their age, as the record of where the look stands.
+ *   SEEN_DAYS   what says how one commit did: the robot's log and pictures, the changed specs', the picture check's, the phone's, two players'
+ *               and those played by hand. They are read when it went wrong, the same day, and are a gigabyte a day (24 Dec 2026).
  *
- *   node scripts/ci/look-prune.mjs [--apply]     (dry run by default; look-prune.yml runs it with --apply)
+ *   node scripts/ci/look-prune.mjs [--apply]     (dry run by default; look-prune.yml runs it with --apply, and the train asks for that once a day)
  *
  * Asks the gh CLI (GH_TOKEN) once, for main's look pushes. Deleting needs contents: write.
  */
@@ -20,24 +17,18 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-export const KEEP_DAYS = 60;
-export const KEEP_MAIN = 10;
-const DAY_MS = 86400000;
+const KEEP_DAYS = 60, SEEN_DAYS = 3, KEEP_MAIN = 10, DAY_MS = 86400000;
+const LONG = ['look', 'first-night', 'lab'], SHORT = ['robot', 'specs', 'pictures', 'phone', 'coop', 'by-hand'];
 
 /**
  * PURE. sheets: [{ ref: 'refs/look/<sha>', date: ISO string of the sheet commit }]; keep: head shas of main's last
- * KEEP_MAIN look pushes. Returns the refs to delete: older than `days`, not kept. A sheet with no readable date stays,
- * since a deletion cannot be undone and a sheet costs only its size.
+ * KEEP_MAIN look pushes. Returns the refs to delete: past their days, not kept. One with no readable date stays,
+ * since a deletion cannot be undone and it costs only its size.
  */
-export function lookRefsToPrune(sheets, keep, now, days = KEEP_DAYS) {
-  const kept = new Set(keep);
-  const cutoff = now - days * DAY_MS;
+export function refsToPrune(sheets, keep, now) {
+  const kept = new Set(keep.map((sha) => `refs/look/${sha}`));
   return sheets
-    .filter((s) => {
-      const sha = s.ref.replace(/^refs\/look\//, '');
-      const t = Date.parse(s.date);
-      return !kept.has(sha) && t < cutoff; // NaN, an unreadable date, compares false: kept
-    })
+    .filter(({ ref, date }) => !kept.has(ref) && Date.parse(date) < now - (SHORT.includes(ref.split('/')[1]) ? SEEN_DAYS : KEEP_DAYS) * DAY_MS)
     .map((s) => s.ref);
 }
 
@@ -52,7 +43,7 @@ if (import.meta.main) {
   const dir = mkdtempSync(join(tmpdir(), 'look-prune-'));
   sh('git', 'init', '--quiet', '--bare', dir);
   sh('git', '-C', dir, 'remote', 'add', 'origin', sh('git', 'remote', 'get-url', 'origin'));
-  sh('git', '-C', dir, 'fetch', '--quiet', '--no-tags', '--filter=tree:0', 'origin', ...['look', 'first-night', 'coop', 'robot', 'specs', 'pictures', 'by-hand', 'phone', 'lab'].map((ns) => `+refs/${ns}/*:refs/${ns}/*`));
+  sh('git', '-C', dir, 'fetch', '--quiet', '--no-tags', '--filter=tree:0', 'origin', ...[...LONG, ...SHORT].map((ns) => `+refs/${ns}/*:refs/${ns}/*`));
   const sheets = sh('git', '-C', dir, 'for-each-ref', '--format=%(refname) %(committerdate:iso-strict)').split('\n').filter(Boolean).map((l) => {
     const [ref, date] = l.split(' ');
     return { ref, date };
@@ -60,8 +51,8 @@ if (import.meta.main) {
   rmSync(dir, { recursive: true, force: true });
   const runs = JSON.parse(sh('gh', 'api', `repos/${repo}/actions/workflows/look.yml/runs?branch=main&per_page=50`));
   const keep = (runs.workflow_runs || []).filter((w) => w.event !== 'pull_request').slice(0, KEEP_MAIN).map((w) => w.head_sha);
-  const gone = lookRefsToPrune(sheets, keep, Date.now());
-  console.log(`look-prune: ${sheets.length} sheets, ${keep.length} kept as main's last look pushes, ${gone.length} older than ${KEEP_DAYS} days${apply ? '' : ' (dry run)'}`);
+  const gone = refsToPrune(sheets, keep, Date.now());
+  console.log(`look-prune: ${sheets.length} refs, ${keep.length} kept as main's last look pushes, ${gone.length} past their days${apply ? '' : ' (dry run)'}`);
   for (const ref of gone) console.log(`  ${apply ? 'delete' : 'would delete'} ${ref}`);
   if (apply) for (let i = 0; i < gone.length; i += 500) sh('git', 'push', '--quiet', 'origin', '--delete', ...gone.slice(i, i + 500));
 }

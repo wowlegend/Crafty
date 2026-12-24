@@ -8,6 +8,7 @@ import { isBlind, pieces, seconds } from '../../scripts/ci/full-suite.mjs';
 import { mergeRegistry } from '../../scripts/ci/registry-merge.mjs';
 import { builtFrom, GAP, isSwitch, ledger, mirror, next, owes, playable, refusal, room, standing } from '../../scripts/ci/live.mjs';
 import { health, landingLines } from '../../scripts/dev/land.mjs';
+import { refsToPrune } from '../../scripts/ci/look-prune.mjs';
 import { ownRed } from '../../scripts/ci/_gh.mjs';
 import { UNPLAYABLE } from '../e2e/_boot.js';
 import { sameNames } from '../../scripts/dev/same-names.mjs';
@@ -186,6 +187,14 @@ describe('the guard', () => {
     const activity = [{ before: 'c', after: 'd' }, { before: 'b', after: 'c' }, { before: 'a', after: 'b' }];
     expect(landings(activity, 'b', 'd')).toEqual([{ before: 'b', after: 'c' }, { before: 'c', after: 'd' }]);
     expect(landings(activity, 'z', 'd')).toBe(null);
+  });
+});
+
+describe('the pictures checks leave', () => {
+  it('go after three days, a look sheet and a film after sixty, and never one of main\'s last ten or one with no date', () => {
+    const now = Date.parse('2026-12-24T12:00:00Z'), of = (ref, days) => ({ ref: `refs/${ref}`, date: new Date(now - days * 86_400_000).toISOString() });
+    const refs = [of('robot/a-keys', 4), of('robot/b-keys', 2), of('pictures/a', 4), of('phone/a', 4), of('look/a', 4), of('look/b', 61), of('look/c', 61), of('lab/day-a-film', 61), { ref: 'refs/specs/a', date: '' }];
+    expect(refsToPrune(refs, ['c'], now)).toEqual(['refs/robot/a-keys', 'refs/pictures/a', 'refs/phone/a', 'refs/look/b', 'refs/lab/day-a-film']);
   });
 });
 
