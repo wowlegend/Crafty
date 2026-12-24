@@ -1,7 +1,7 @@
 // company.ts: what the rest of the game may know of the session without the session: whether friends share this world, who leads it, and what
 // the session lends. It asks nothing of anybody, so the store and the rules may read it; role.ts and players.ts write it.
 import type { DamageKind, DamageSource } from '../GameMethods.ts';
-import type { Mob } from '../ecs/entity.ts';
+import type { EntityId, Mob } from '../ecs/entity.ts';
 import type { ArrowShot } from '../game/enemyProjectiles.ts';
 import type { Hazard } from '../game/mobHazards.ts';
 import type { Line } from '../i18n/i18n.ts';
@@ -39,6 +39,8 @@ interface Session {
   taken(mob: Mob): void;
   /** Take a remote mob out of the world with no kill (game/retireMob.js). */
   retire(mob: Mob): void;
+  /** Whether the mob of this id lives and another browser runs it, near this player or far. */
+  runs(id: EntityId): boolean;
   /** Show the leader's notice on every friend's screen too. */
   tell(key: Line, kind: string): void;
   /** Whether a friend stands near (x, z), so a mob placed there has someone to walk it though the ground is not loaded here. */
@@ -58,6 +60,6 @@ interface Session {
   home(): string | null;
 }
 export const net: { [K in keyof Session]: Session[K] | null } = {
-  hit: null, strike: null, arrow: null, hazard: null, killed: null, taken: null, retire: null, tell: null, groundFor: null, spawnsHere: null,
+  hit: null, strike: null, arrow: null, hazard: null, killed: null, taken: null, retire: null, runs: null, tell: null, groundFor: null, spawnsHere: null,
   dragonMove: null, swing: null, boltHits: null, rivals: null, throws: null, takes: null, save: null, home: null,
 };
