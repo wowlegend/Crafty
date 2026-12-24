@@ -3,6 +3,7 @@
 import { GameMethods } from '../../GameMethods.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { CHUNK_SIZE, chunkOf } from '../chunkLayout.ts';
+import { newTake, recordTaken } from '../takes.ts';
 import { loadedOre } from './loadedOre.ts';
 import { SPOT } from './ore.ts';
 import type { ToLand } from '../landMessages.ts';
@@ -66,9 +67,8 @@ export function strikeOre(ore: OreSpot, at: Point, { post, play }: { post(msg: T
   }
   taken.delete(key);
   GameMethods.scatter?.breakUp(ore.block, bright, ore.x + ore.nx * 0.3 - 0.5, ore.y + ore.ny * 0.3 - 0.5, ore.z + ore.nz * 0.3 - 0.5, 1);
-  const next = new Map(store.worldBlocks);
-  next.set(key, 0);
-  store.setWorldBlocks(next);
+  const take = newTake();
+  recordTaken(new Map([[key, take]]));
   const cx = chunkOf(x), cz = chunkOf(z);
-  post({ type: 'update_block', payload: { cx, cz, x: x - cx * CHUNK_SIZE, y, z: z - cz * CHUNK_SIZE, blockType: 0, source: 'player' } });
+  post({ type: 'update_block', payload: { cx, cz, x: x - cx * CHUNK_SIZE, y, z: z - cz * CHUNK_SIZE, blockType: 0, source: 'player', take } });
 }

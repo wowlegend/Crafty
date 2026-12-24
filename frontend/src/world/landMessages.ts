@@ -4,6 +4,7 @@ import type { packMesh, packIndices } from './chunkPayload.ts';
 import type { groundMode } from './groundMode.ts';
 import type { Cover } from './loadedCover.ts';
 import type { RingSpot } from './ringSpot.ts';
+import type { TakeId } from './takes.ts';
 import type { TreeLeft } from './treeCut.ts';
 
 interface Cell { x: number; y: number; z: number }
@@ -21,11 +22,11 @@ export type ToLand =
   | { type: 'generate'; payload: ChunkAt }
   | { type: 'unload'; payload: ChunkAt }
   /** One cell. `seq` numbers a placement (world/placedCellColliders.ts), `drop` is what a removal owes in the block's place. */
-  | { type: 'update_block'; payload: ChunkAt & Cell & { blockType: number; seq?: number; source?: Breaker; drop?: Drop } }
+  | { type: 'update_block'; payload: ChunkAt & Cell & { blockType: number; seq?: number; source?: Breaker; drop?: Drop; take?: TakeId } }
   /** A batch, answered by `cells_edited` under its `id`: a block fills only air or water, a removal takes only a block. */
   | { type: 'edit_cells'; payload: { id: number; blockType: number; cells: readonly (Cell & { seq?: number })[] } }
   /** The last blow on the tree, or on the stump, whose trunk stands in this column of the chunk: answered by `tree_felled`. */
-  | { type: 'fell'; payload: ChunkAt & { x: number; z: number; /** On a stump: what is left of the tree must still be what the page saw. */ stump: boolean; source?: Breaker } }
+  | { type: 'fell'; payload: ChunkAt & { x: number; z: number; /** On a stump: what is left of the tree must still be what the page saw. */ stump: boolean; source?: Breaker; take?: TakeId } }
   /** How much of the sky's light comes to a place, which need not be a cell's middle: answered by `light_is` (world/caves/eyeLight.ts). */
   | { type: 'light_at'; payload: ChunkAt & Cell }
   /** What friends changed, [x, y, z, block]; null puts a cell back as the world made it. */
@@ -43,8 +44,9 @@ export interface FelledTree extends Cell {
   /** The cells the blow itself cut, for the record: the rest follows from them. */
   cells: [x: number, y: number, z: number][];
   source?: Breaker;
+  take?: TakeId;
 }
-export interface BrokenBlock extends Cell { blockType: number; color: string; source?: Breaker; drop?: Drop }
+export interface BrokenBlock extends Cell { blockType: number; color: string; source?: Breaker; drop?: Drop; /** Which of the player's takes brought it down (world/takes.ts). */ take?: TakeId }
 
 /** A chunk as the page draws it, stands on it and dresses it. */
 export interface ChunkMesh extends ChunkAt, ReturnType<typeof packMesh> {

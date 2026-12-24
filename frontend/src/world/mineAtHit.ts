@@ -9,6 +9,7 @@ import { chop } from './chop.ts';
 import { strikeOre } from './caves/strike.ts';
 import { breakThing, grownAt } from './breakThings.ts';
 import { recordingAtClick, editsOwed, takeOwedDrop } from './cellEdits.ts';
+import { newTake, payTake, recordTaken, type TakeId } from './takes.ts';
 import { notifyDenied } from '../store/denyToast.ts';
 import { GameMethods } from '../GameMethods.ts';
 import type { BuildRayHit } from './buildRay.ts';
@@ -39,9 +40,8 @@ function payBrokenBlocks(broken: readonly Pick<BrokenBlock, 'blockType'>[]) {
  */
 export function creditBrokenBlock(payload: Omit<BrokenBlock, 'color'>, playBreak?: PlayBreak | null) {
     if (payload.source !== 'player') return;
-    const store = useGameStore.getState();
-    if (payload.drop === 'chest') store.addToInventory('chest', 1);
-    else payBrokenBlocks([payload]);
+    const store = useGameStore.getState(), block = payload.drop === 'chest' ? 'chest' : blockForId(payload.blockType);
+    if (block) payTake(payload.take, block, 1);
     playBreak?.({ x: payload.x + 0.5, y: payload.y + 0.5, z: payload.z + 0.5 }, payload.blockType);
     store.onBlockBreak?.();
 }
@@ -97,14 +97,12 @@ export function mineAtHit(h: Hit | null, { post, editCells, playBreak }: { post(
     // chest's voxel is wood and its record is deleted below, before the answer, so what it is owed is said here; a chest
     // still owed its placement's answer has no record yet, and the batch says so (world/cellEdits.ts takeOwedDrop).
     const owedDrop = takeOwedDrop(`${tx}_${ty}_${tz}`);
-    const chest = !!(store.chests && store.chests.has(h.targetCoords)) || owedDrop === 'chest';
-    post({ type: 'update_block', payload: { cx, cz, x: lx, y: ty, z: lz, blockType: 0, source: 'player', drop: chest ? 'chest' : undefined } });
+    const chest = !!(store.chests && store.chests.has(h.targetCoords)) || owedDrop === 'chest', take = newTake();
+    post({ type: 'update_block', payload: { cx, cz, x: lx, y: ty, z: lz, blockType: 0, source: 'player', drop: chest ? 'chest' : undefined, take } });
 
     // Recorded at the click: a placement of this cell still waiting on the worker must not record its block over this.
     recordingAtClick([`${tx}_${ty}_${tz}`]);
-    const newBlocks = new Map(store.worldBlocks);
-    newBlocks.set(`${tx}_${ty}_${tz}`, 0);
-    store.setWorldBlocks(newBlocks);
+    recordTaken(new Map([[`${tx}_${ty}_${tz}`, take]]));
 
     if (chest) {
         const newChests = new Map(store.chests);
@@ -118,19 +116,7 @@ export function mineAtHit(h: Hit | null, { post, editCells, playBreak }: { post(
  *  and not five. One sound and one Miner count a click, and the sand is the player's. */
 function digSoft(cell: Point, h: Hit, store: GameState, editCells: EditCells, playBreak?: PlayBreak): Promise<number> {
     const cells = GameMethods.mission?.softCells(cell, store.worldBlocks) ?? [cell];
-    return new Promise((resolve) => {
-        editCells({ blockType: 0, cells }, (applied, recordable = applied, broken = []) => {
-            if (applied.length === 0) { resolve(0); return; }
-            const s = useGameStore.getState();
-            payBrokenBlocks(broken);
-            const newBlocks = new Map(s.worldBlocks);
-            for (const i of recordable) newBlocks.set(`${cells[i].x}_${cells[i].y}_${cells[i].z}`, 0);
-            s.setWorldBlocks(newBlocks);
-            playBreak?.(h.hitPoint, broken[0]?.blockType);
-            s.onBlockBreak?.();
-            resolve(applied.length);
-        });
-    });
+    return takeBatch(cells, h, editCells, playBreak);
 }
 
 /**
@@ -149,17 +135,25 @@ function mineFootprint(h: Hit, store: GameState, editCells: EditCells, playBreak
     // footprint may hold a chest the player placed, which is never taken. Not while an answer is owed either: a block
     // placed a moment ago is not in the record yet, so the click may be on one the player placed.
     if (cells.length === 0) { if (!editsOwed()) notifyDenied('delete-rule'); return Promise.resolve(0); }
+    return takeBatch(cells, h, editCells, playBreak);
+}
+
+/** Takes these cells in one batch, and answers how many went: paid by the block and recorded when the worker says so, with one break sound and one
+ *  Miner count. */
+function takeBatch(cells: readonly Point[], h: Hit, editCells: EditCells, playBreak?: PlayBreak): Promise<number> {
     return new Promise((resolve) => {
         editCells({ blockType: 0, cells }, (applied, recordable = applied, broken = []) => {
             if (applied.length === 0) { resolve(0); return; }
             const s = useGameStore.getState();
             payBrokenBlocks(broken);
-            const newBlocks = new Map(s.worldBlocks);
-            for (const i of recordable) newBlocks.set(`${cells[i].x}_${cells[i].y}_${cells[i].z}`, 0);
-            s.setWorldBlocks(newBlocks);
+            // Each is a take of its own: a friend may have been first at one of them and not at the others.
+            const was = new Map(broken.map((b) => [keyOf(b), blockForId(b.blockType)])), taken = new Map<string, TakeId>();
+            for (const i of recordable) { const key = keyOf(cells[i]), block = was.get(key); taken.set(key, newTake(block ? { [block]: 1 } : {})); }
+            recordTaken(taken);
             playBreak?.(h.hitPoint, broken[0]?.blockType);
             s.onBlockBreak?.();
             resolve(applied.length);
         });
     });
 }
+const keyOf = (c: Point) => `${c.x}_${c.y}_${c.z}`;

@@ -6,6 +6,7 @@
 import { useGameStore } from '../store/useGameStore.jsx';
 import { BLOCK_ID } from '../world/blockIds.js';
 import { friendsWord } from '../world/cellEdits.ts';
+import { takenNow, undoTake, type TakeId } from '../world/takes.ts';
 import { CHUNK_HEIGHT } from '../world/chunkLayout.js';
 import { GameMethods } from '../GameMethods.ts';
 import { EVENTS, emit, on } from '../game/eventBus.ts';
@@ -29,6 +30,8 @@ import { SHARED_STATE, SHARED_MOMENTS } from './shared.ts';
  *  since. */
 const REACH_M = 32;
 const MAX_CELLS = 600; // a message's, and what one friend may change in a second
+/** Longer than any line holds a friend's word back (net/link.ts BUSY_MS, net/relay.ts BROKEN_MS). */
+const TAKEN_MS = 90_000;
 /** A cell has one name: under another ('03_52_4') the chest in it, and what the record says of it, would not be found. */
 const KEY = /^(0|-?[1-9]\d{0,6})_(0|[1-9]\d{0,2})_(0|-?[1-9]\d{0,6})$/;
 const BLOCKS = new Set([0, ...Object.values(BLOCK_ID)]);
@@ -92,38 +95,46 @@ export function createWorldSync({ host, send, friends, mends, stands, hands }: D
   // A guest's own changes on their way to the host and back, by cell and by chest: until one returns, the host has not
   // yet ordered it, and what it sends about that cell came before. A chest's say what their bag gave for each item or,
   // below 0, took.
-  const owedCells = new Map<string, number>();
+  // A cell's say which of this player's takes emptied it, for the one whose block somebody else had first.
+  const owedCells = new Map<string, (TakeId | undefined)[]>();
   const owedChests = new Map<string, { at: number; d: Record<string, number> }[]>();
   const spent = new Map<PlayerId, ReturnType<typeof allowance>>();
+  // The leader's: by cell, what was taken out of it lately, as the record had it, and whose hand took it last. A friend's word that they struck
+  // that very block may still be on its way, and each page has paid its own player by then.
+  const taken = new Map<string, { at: number; by: Map<number | null, PlayerId> }>();
   const shared = (s: GameState) => Object.fromEntries(SHARED_STATE.map((k) => [k, s[k]])) as unknown as SharedState;
   const first = shared(store.getInitialState());
   let last = shared(store.getState());
   let clock: number | null = null;
 
   const tell = (msg: Message, but: PlayerId | null = null) => { for (const f of friends()) if (f.id !== but) send(f.id, msg); };
-  const oweCell = (k: string, n: number) => {
-    const v = (owedCells.get(k) || 0) + n;
-    if (v > 0) owedCells.set(k, v); else owedCells.delete(k);
+  const took = (k: string, by: PlayerId, was: number | null) => {
+    const at = performance.now(), hands = taken.get(k)?.by ?? new Map<number | null, PlayerId>();
+    taken.delete(k);
+    taken.set(k, { at, by: hands.set(was, by) });
+    for (const [old, t] of taken) if (at - t.at > TAKEN_MS) taken.delete(old); else break;
   };
 
   /** Every way the store writes its blocks replaces the Map and leaves the old one as it was, so the two can be compared. */
   function changedCells(now: GameState['worldBlocks']) {
-    const out: CellEntry[] = [];
-    for (const [k, v] of now) if (blocks.get(k) !== v) out.push([k, v]);
-    return out;
+    const cells: CellEntry[] = [], was: (number | null)[] = [];
+    for (const [k, v] of now) { const old = blocks.get(k); if (old !== v) { cells.push([k, v]); was.push(old ?? null); } }
+    return { cells, was };
   }
 
   function heard(s: GameState) {
     if (applying) return;
     if (s.worldBlocks !== blocks) {
-      const cells = changedCells(s.worldBlocks);
+      const { cells, was } = changedCells(s.worldBlocks), hand = takenNow();
       blocks = s.worldBlocks;
+      // What nobody took, as where the dragon struck, is in nobody's bag.
+      if (host) cells.forEach(([k, v], i) => { if (v === 0) { if (hand?.has(k)) took(k, 0, was[i]); else taken.delete(k); } });
       for (let i = 0; i < cells.length; i += MAX_CELLS) {
         const c = cells.slice(i, i + MAX_CELLS);
         if (host) tell({ t: 'cells', c, b: 0 });
         else {
-          for (const [k] of c) oweCell(k, 1);
-          send(0, { t: 'dig', c, ...stands() });
+          for (const [k] of c) owedCells.set(k, [...owedCells.get(k) ?? [], hand?.get(k)]);
+          send(0, { t: 'dig', c, w: was.slice(i, i + MAX_CELLS), ...stands() });
         }
       }
     }
@@ -206,10 +217,21 @@ export function createWorldSync({ host, send, friends, mends, stands, hands }: D
   };
 
   const forHost: Handlers = {
-    dig(from, { c, p }) {
-      const cells = readCells(c), by = doer(from, p);
-      const near = may(from, cells.length) ? cells.filter(([k]) => reaches(by, k) && !full(k) && !missionStone(k)) : [];
-      const ok = hands ? near.filter(([k, v]) => hands.dig(from, k, v)) : near;
+    dig(from, { c, p, w }) {
+      const cells = readCells(c), by = doer(from, p), heeded = may(from, cells.length), record = store.getState().worldBlocks;
+      // What each cell held when they struck it, as their page had it. An older page does not say, and keeps what it was paid.
+      const struck = Array.isArray(w) && w.length === cells.length ? w.map((v) => (v === null || BLOCKS.has(v) ? v as number | null : undefined)) : [];
+      const ok: CellEntry[] = [], x: string[] = [];
+      cells.forEach((cell, i) => {
+        const [k, v] = cell, here = record.get(k) ?? null, was = struck[i], first = was === undefined ? from : taken.get(k)?.by.get(was) ?? from;
+        // Somebody else took the block they struck, whatever has been put there since.
+        const late = v === 0 && first !== from && here !== was;
+        const done = !late && heeded && reaches(by, k) && !full(k) && !missionStone(k) && (hands?.dig(from, k, v) ?? true);
+        if (done) ok.push(cell);
+        if (v !== 0) taken.delete(k);
+        else if (done) took(k, from, was === undefined ? here : was);
+        else if (late || here === was) x.push(k); // it is in another's bag, or stands here still
+      });
       write(ok);
       if (ok.length) hands?.dug(from, ok);
       // An empty chest goes with its cell, not with the word on its record that follows: what another friend puts in between
@@ -218,7 +240,7 @@ export function createWorldSync({ host, send, friends, mends, stands, hands }: D
       // One refused comes back as it stands here, so the friend's screen is put right.
       const now = store.getState().worldBlocks;
       const back = cells.map(([k]): CellEntry => [k, now.get(k) ?? null]);
-      if (back.length) send(from, { t: 'cells', c: back, b: from });
+      if (back.length) send(from, { t: 'cells', c: back, b: from, ...(x.length && { x }) });
       if (ok.length) tell({ t: 'cells', c: ok, b: from }, from);
     },
     stow(from, { k, r, d, p }) {
@@ -252,9 +274,13 @@ export function createWorldSync({ host, send, friends, mends, stands, hands }: D
   };
 
   const forGuest = (self: () => PlayerId): Handlers => ({
-    cells(from, { c, b }) {
-      const cells = readCells(c);
-      if (b === self()) for (const [k] of cells) oweCell(k, -1);
+    cells(from, { c, b, x }) {
+      const cells = readCells(c), lost = new Set(Array.isArray(x) ? x : []);
+      if (b === self()) for (const [k] of cells) {
+        const [take, ...owed] = owedCells.get(k) ?? [];
+        if (owed.length) owedCells.set(k, owed); else owedCells.delete(k);
+        if (take !== undefined && lost.has(k)) undoTake(take);
+      }
       write(cells.filter(([k]) => !owedCells.has(k)));
     },
     chest(from, { k, r, b, x }) {

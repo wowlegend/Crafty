@@ -7,6 +7,7 @@ import { useGameStore } from '../store/useGameStore.jsx';
 import { BLOCK_ID } from './blockIds.ts';
 import { chunkOf, CHUNK_SIZE } from './chunkLayout.ts';
 import { loadedTrees } from './loadedTrees.ts';
+import { newTake, payTake, recordTaken } from './takes.ts';
 import { BLOWS, STUMP, drawOf } from './treeCut.ts';
 import { TREE_KINDS, TREE_STRIDE, type TreeKind } from './treeKinds.ts';
 import type { FelledTree, ToLand } from './landMessages.ts';
@@ -61,7 +62,7 @@ export function chop(tree: Standing, at: Point, { post, play }: { post: Post; pl
   if (n < need) return;
   blows.delete(key);
   const x = Math.floor(tree.x), z = Math.floor(tree.z), cx = chunkOf(x), cz = chunkOf(z);
-  post({ type: 'fell', payload: { cx, cz, x: x - cx * CHUNK_SIZE, z: z - cz * CHUNK_SIZE, stump: tree.stump, source: 'player' } });
+  post({ type: 'fell', payload: { cx, cz, x: x - cx * CHUNK_SIZE, z: z - cz * CHUNK_SIZE, stump: tree.stump, source: 'player', take: newTake() } });
 }
 
 /** The most a tree gives, however many cells it grew. */
@@ -69,16 +70,14 @@ const MOST_WOOD = 48, MOST_LEAVES = 6;
 
 /** The worker says that a tree is down, or a stump out. */
 export function treeFelled(tree: FelledTree) {
-  const { x, y, z, seed, was, wood, leaves, cells, source } = tree, mine = source === 'player', store = useGameStore.getState();
-  if (mine) {
-    if (cells.length) {
-      // What the blow took is an edit as any other is: the save, friends and the far land read it from here.
-      const blocks = new Map(store.worldBlocks);
-      for (const c of cells) blocks.set(c.join('_'), 0);
-      store.setWorldBlocks(blocks);
-    }
-    if (wood) store.addToInventory('wood', Math.min(MOST_WOOD, wood));
-    if (leaves) store.addToInventory('leaves', Math.min(MOST_LEAVES, Math.ceil(leaves / 10)));
+  const { x, y, z, seed, was, wood, leaves, cells, source, take = 0 } = tree, mine = source === 'player', store = useGameStore.getState();
+  const cut = cells.map((c) => c.join('_'));
+  // A friend's word that they felled it can come between the last blow and this answer: then it is recorded, and theirs.
+  if (mine && !(cut.length && cut.every((k) => store.worldBlocks.get(k) === 0))) {
+    // What the blow took is an edit as any other is: the save, friends and the far land read it from here.
+    if (cut.length) recordTaken(new Map(cut.map((k) => [k, take])));
+    if (wood) payTake(take, 'wood', Math.min(MOST_WOOD, wood));
+    if (leaves) payTake(take, 'leaves', Math.min(MOST_LEAVES, Math.ceil(leaves / 10)));
   }
   if (was !== 'whole') {
     GameMethods.scatter?.breakUp(BLOCK_ID.wood, PALE, x - 0.5, y, z - 0.5, 1);

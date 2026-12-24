@@ -11,6 +11,7 @@ import { brokenAt, COVER_KIND as K, PROP_STRIDE } from './coverKinds.ts';
 import { SOLIDS } from './coverSolids.ts';
 import { loadedCover, type Cover } from './loadedCover.ts';
 import { onFace } from './smoothHit.ts';
+import { newTake, payTake, recordTaken } from './takes.ts';
 import { CUT, treeScale } from './treeCut.ts';
 import type { ToLand } from './landMessages.ts';
 import type { Point } from '../types/place.ts';
@@ -79,10 +80,9 @@ export function breakThing(thing: Thing, at: Point, { post, play }: { post(msg: 
   }
   blows.delete(key);
   GameMethods.scatter?.breakUp(id, dark, thing.x - 0.5, thing.y, thing.z - 0.5, 1);
-  store.addToInventory(block, much(thing.scale));
-  const next = new Map(store.worldBlocks);
-  next.set(key, 0);
-  store.setWorldBlocks(next);
+  const take = newTake();
+  payTake(take, block, much(thing.scale));
+  recordTaken(new Map([[key, take]]));
   const [x, y, z] = thing.cell, cx = chunkOf(x), cz = chunkOf(z);
   post({ type: 'update_block', payload: { cx, cz, x: x - cx * CHUNK_SIZE, y, z: z - cz * CHUNK_SIZE, blockType: 0, source: 'player' } });
 }
