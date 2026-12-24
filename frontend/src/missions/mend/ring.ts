@@ -1,6 +1,6 @@
 // ring.ts: the great broken ring before the Hearth. A piece of it rises and joins for each part of the story that is done, the
-// next time the player is home to see it; the giant's treasure closes it. Before it lie five stones with the same signs: Talk
-// on one whose mission is done goes there, and Talk by a mended place comes home.
+// next time the player is home to see it, once whatever came for the fire that night is beaten; the giant's treasure closes it.
+// Before it lie five stones with the same signs: Talk on one whose mission is done goes there, and Talk by a mended place comes home.
 //
 // Which pieces have joined is the world's, in the missions' records' `mend`, as `ring`. Going somewhere is each player's own.
 import { GameMethods } from '../../GameMethods.ts';
@@ -119,7 +119,7 @@ export function makeRing({ getState, setState, now, mobs, remove }: MissionDeps<
         s.gameCamera?.rotation.set(0, yaw, 0, 'YXZ');
       } else if (j && !leaving && !s.resumeSpawn) setState({ journey: null });
       const ids = waits();
-      if (!ids.length || !home() || s.missionShot || j || s.resumeSpawn || s.siege || blockingSurfaceUp(s) || s.isAlive === false) { since = null; return; }
+      if (!ids.length || !home() || s.missionShot || j || s.resumeSpawn || (s.siege && !s.siege.broken) || blockingSurfaceUp(s) || s.isAlive === false) { since = null; return; }
       since ??= now();
       if (now() - since < 1100) return;
       show(ids);
