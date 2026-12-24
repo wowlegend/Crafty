@@ -1,0 +1,8 @@
+ok   title (0 s played in 6 s) {} {"steps":15}
+  ... anything goes, 45 s: 814 steps, {"at":[253.6,86.4,-132.2],"health":"309/325","alive":true,"level":7,"coins":1470,"day":true,"night":3,"story":{"index":3},"missionHere":"mirror","goal":"mission.mirror.go.one","local":[-21.2,-0.5,14.4],"record":{"turns":{"a":2,"b":0,"c":1,"d":2},"heard":false,"seen":true,"first":false,"hand":false,"power":false,"court":false,"keeper":false,"done":false},"foes":["skitterling 1.8 m"],"panel":[]}
+  ... anything goes, 90 s: 3842 steps, {"at":[180.4,58.6,-143.4],"health":"315/315","alive":true,"level":7,"coins":1471,"day":true,"night":3,"story":{"index":3},"missionHere":"mirror","goal":"mission.mirror.go.one","local":[-32.4,-28.3,87.6],"record":{"turns":{"a":2,"b":0,"c":1,"d":2},"heard":false,"seen":true,"first":false,"hand":false,"power":false,"court":false,"keeper":false,"done":false},"foes":[],"panel":[]}
+ok   anything goes (203 s played in 115 s) {"where":"home","acts":384,"buttons":117,"panels":"Powers QuestLog BuildingTools Settings FieldGuide Controls Inventory Achievements Credits WorldManager","falls":0} {"steps":6151,"metres":708}
+       5s presses anything at home
+ok   save and reload (20 s played in 20 s) {"moved":0} {}
+
+robot (keys, dice 1118): 3 of 3 legs, 4 min of play in 2.3 min
