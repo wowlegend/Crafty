@@ -14,8 +14,8 @@
  * `import.meta.env` branch that only existed in dev, a minifier mangling a name something reflects on.
  *
  * DELIBERATELY A SMOKE TEST, NOT A VISUAL GATE. It asks questions the build cannot answer: does it boot, does it log an error, does the card take
- * every shader the game gives it at the spawn and at the sea (cardVerdict), is the world in the picture, does a setting last, and does the page
- * open with no server. How the build looks is read by a person on the eye-level lookbook (scripts/visual/lookbook.mjs), not here. The card is made
+ * every shader the game gives it at the sea and draw the ground, the water and the sky with them (cardVerdict), does a setting last, and does the
+ * page open with no server. How the build looks is read by a person on the eye-level lookbook (scripts/visual/lookbook.mjs), not here. The card is made
  * of the processor (tests/_support/softCard.js), so nothing is drawn but the one picture.
  *
  *   node scripts/ci/prod-smoke.mjs        (expects `npm run build` to have run first)
@@ -38,37 +38,51 @@ const PORT = 4180;
 /**
  * EVERY SHADER THE GAME BUILDS IS ONE THE CARD TAKES. three reports one that is not through the console, and the production build drops every
  * console call (the build minifier's `drop` in vite.config.js), so the bundle Vercel ships could lose its sea with this file's console channel
- * silent. The card is asked instead. IN THE PAGE, before its scripts: it counts what is built and keeps what is refused, and every fault the device
- * finds with no one asking. The sea is drawn only where it is within reach of the camera, and the spawn is inland, so the camera is posed at the
- * lookbook's coast before the read.
+ * silent. The card is asked instead. IN THE PAGE, before its scripts and before noPicture, which hands on only what is really made and really drawn:
+ * it counts what is built and keeps what is refused, every fault the device finds with no one asking, and the names of what is drawn with. The sea is
+ * drawn only where it is within reach of the camera, and the spawn is inland, so the camera is posed at the lookbook's coast before the read.
  */
 export const OCEAN_STAGE = LOOKBOOK_PLACES.find((p) => p.id === 'coast');
 
 export function watchTheCard(sink = globalThis) {
-  const seen = (sink.__smokeCard = { asked: 0, built: 0, refused: [] });
-  const refuse = (what) => { if (seen.refused.length < 20) seen.refused.push(String(what).replace(/\s+/g, ' ').slice(0, 400)); };
+  const seen = (sink.__smokeCard = { asked: 0, built: 0, refused: [], drawn: [] });
+  const refuse = (what) => { const why = String(what).replace(/\s+/g, ' ').slice(0, 400); if (seen.refused.length < 20 && !seen.refused.includes(why)) seen.refused.push(why); };
   const D = sink.GPUDevice?.prototype, A = sink.GPUAdapter?.prototype;
   for (const kind of ['createRenderPipelineAsync', 'createComputePipelineAsync', 'createRenderPipeline', 'createComputePipeline']) {
     const real = D?.[kind];
     if (!real) continue;
     D[kind] = function watched(d) {
       seen.asked += 1;
+      const name = d.label || kind;
+      this.pushErrorScope('validation'); // three puts one of its own round this, and what that hears the device tells nobody else
       const made = real.call(this, d);
-      if (made?.then) made.then(() => { seen.built += 1; }, (e) => refuse(`${d.label || kind}: ${e.message}`)); else seen.built += 1; // one that is not right is a fault of the device's
+      Promise.all([this.popErrorScope(), made]).then(([fault]) => { if (fault) refuse(`${name}: ${fault.message}`); else seen.built += 1; }, (e) => refuse(`${name}: ${e.message}`));
       return made;
     };
   }
+  const P = sink.GPURenderPassEncoder?.prototype, set = P?.setPipeline;
+  if (set) P.setPipeline = function watched(it) { if (!seen.drawn.includes(it.label)) seen.drawn.push(it.label); set.call(this, it); };
   const open = A?.requestDevice;
   if (open) A.requestDevice = async function watched(...a) { const device = await open.apply(this, a); device.addEventListener('uncapturederror', (e) => refuse(e.error?.message)); return device; };
+}
+
+/** What no picture of the coast is without, by the names of its materials: three calls a pipeline renderPipeline_<name>_<number>, the build's list
+ *  (render/askAhead.ts) by the name alone. */
+const PARTS = { 'the ground': /^terrain$/, 'the sea': /^water \(/, 'the sky': /^sky dome$/ };
+export function partsMissing(seen) {
+  const names = seen.drawn.map((label) => label.replace(/^renderPipeline_|_\d+$/g, ''));
+  return Object.keys(PARTS).filter((part) => !names.some((name) => PARTS[part].test(name)));
 }
 
 /** PURE: the verdict on what `watchTheCard` saw. */
 export function cardVerdict(seen) {
   const fail = (why, control = false) => ({ ok: false, control, line: `shaders: ${why}` });
   if (!seen?.asked) return fail('COULD NOT CHECK: the page built none', true);
-  if (seen.refused.length) return fail(`the card refused ${seen.refused.length} thing(s): ${seen.refused[0]}`);
+  if (seen.refused.length) return fail(`the card refused ${seen.refused.length} thing(s): ${seen.refused.slice(0, 4).join(' | ')}`);
   if (seen.built < seen.asked) return fail(`${seen.asked - seen.built} of ${seen.asked} were never finished`);
-  return { ok: true, line: `shaders: all ${seen.asked} built, and the card found no fault` };
+  const missing = partsMissing(seen);
+  if (missing.length) return fail(`the coast was drawn without ${missing.join(' and ')}; what was drawn: ${seen.drawn.join(', ') || 'nothing'}`, true);
+  return { ok: true, line: `shaders: all ${seen.asked} built, the card found no fault, and the ground, the sea and the sky were drawn` };
 }
 
 /**
@@ -194,25 +208,33 @@ if (import.meta.main) {
       if (!s) return 'no lookbook seam';
       try { s.pinTier('low'); s.play(); s.pose(at); s.setCycle(0.25); return 'posed at the coast'; } catch (e) { return `pose threw: ${String((e && e.message) || e)}`; }
     }, { position: OCEAN_STAGE.position, lookAt: OCEAN_STAGE.lookAt });
-    // What the coast needs is built a few at a time: read once nothing new has come for five looks.
-    let seen = null;
-    for (let i = 0, still = 0, had = -1; i < 40 && still < 5; i += 1) {
-      await new Promise((r) => setTimeout(r, 2000));
-      seen = await page.evaluate(() => window.__smokeCard);
-      still = seen.built === had && seen.built + seen.refused.length >= seen.asked ? still + 1 : 0;
-      had = seen.built;
+    const look = () => page.evaluate(() => window.__smokeCard), moment = (ms) => new Promise((r) => setTimeout(r, ms));
+    // What the coast needs comes in a few at a time. With nothing drawn it is only asked for, which is quick. Twelve seconds are enough: what comes later
+    // the picture asks for itself.
+    for (let i = 0, still = 0, had = -1; i < 6 && still < 2; i += 1) {
+      await moment(2000);
+      const asked = await page.evaluate(() => window.__smokeCard.asked + window.__draw.waiting());
+      still = asked === had ? still + 1 : 0;
+      had = asked;
     }
-    const eye = await page.evaluate(() => window.__craftyLookbook?.info?.().eye ?? null);
-    const cv = cardVerdict(seen);
-    console.log(`prod-smoke: ${cv.line}`);
-    if (!cv.ok) errors.push(cv.control ? `${cv.line} (world built: ${worldBuilt}; ${staged}; eye ${JSON.stringify(eye)})` : cv.line);
+    const finished = async (seconds) => { for (let seen = await look(); seconds > 0 && seen.built + seen.refused.length < seen.asked; seconds -= 1) { await moment(1000); seen = await look(); } };
+    // Then the card makes all of it, seen from here or not, before the picture, which takes such a card seconds a frame.
+    await page.evaluate(() => window.__draw.makeAll());
+    await finished(60);
+    await page.evaluate(() => new Promise((done) => { window.__draw(false); let n = 0; const next = () => { if (++n > 3) done(); else requestAnimationFrame(next); }; requestAnimationFrame(next); setTimeout(done, 40000); }));
+    for (let i = 0, seen = await look(); i < 60 && !seen.refused.length && partsMissing(seen).length; i += 1) { await moment(1000); seen = await look(); }
     // THE WORLD IS IN THE PICTURE: shaders that build can still draw black. It holds no landing before some of GitHub's machines have said what a good
     // build gives here; the full suite's smoke spec asks the same on a real card, and there the guard acts on it.
-    await page.evaluate(() => new Promise((done) => { window.__draw(false); let n = 0; const next = () => { if (++n > 3) done(); else requestAnimationFrame(next); }; requestAnimationFrame(next); setTimeout(done, 40000); }));
     const spread = await worldSpread(page, { timeout: 60000 }).catch((e) => String(e.message).split('\n')[0]);
     console.log(`prod-smoke: the coast's lightest and darkest: ${spread} (of 255 apart)`);
     if (!(spread > BLANK)) console.log(`::warning title=The production build may draw nothing::the coast's picture: ${spread}, and one of a drawn world is over ${BLANK}`);
     await page.evaluate(() => window.__draw('the world alone'));
+    // Only now: what is wrong with a shader is known once it is made, and with what it is fed once it is drawn.
+    await finished(30);
+    const eye = await page.evaluate(() => window.__craftyLookbook?.info?.().eye ?? null);
+    const cv = cardVerdict(await look());
+    console.log(`prod-smoke: ${cv.line}`);
+    if (!cv.ok) errors.push(cv.control ? `${cv.line} (world built: ${worldBuilt}; ${staged}; eye ${JSON.stringify(eye)})` : cv.line);
 
     // THE OFFLINE COPY — see offlineVerdict. The server is stopped here, so this stays last.
     const header = readFileSync(resolve(dist, 'sw.js'), 'utf8').split('\n')[0];

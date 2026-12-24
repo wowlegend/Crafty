@@ -192,6 +192,18 @@ export function packLight(ao: number, bright: number, glow: number) {
 }
 export const packHue = (biome: number, red: number, green: number) => biome + BIOMES_ROOM * (Math.round(red * HUE_STEPS) + (HUE_STEPS + 1) * Math.round(green * HUE_STEPS));
 
+/** The light at a point of the chunk for whoever's eye is there, 0 to 1, as `lightMesh` has it for a wall. */
+export function lightHere(sky: SkyLight, topAt: (x: number, z: number) => number, openAt: Open, x: number, y: number, z: number) {
+  readTops(topAt);
+  return Math.max(0, brightAt(sky.levels, openAt, x, y, z));
+}
+/** Fills `tops`; answers the lowest of them. */
+function readTops(topAt: (x: number, z: number) => number) {
+  let least = Infinity;
+  for (let z = 0; z < SPAN; z++) for (let x = 0; x < SPAN; x++) least = Math.min(least, tops[z * SPAN + x] = topAt(x - APRON, z - APRON));
+  return least;
+}
+
 /** The same where a wall's corner is, looked at from a little off it at (x, y, z), along its normal. */
 function brightBy(light: Uint8Array | null, open: Open, x: number, y: number, z: number, nx: number, ny: number, nz: number) {
   let bright = brightAt(light, open, x, y, z);
@@ -209,8 +221,7 @@ interface Lit { positions: Float32Array; normals: Float32Array; ao: Float32Array
  */
 export function lightMesh({ positions, normals, ao, colors }: Lit, sky: SkyLight, glows: readonly Glow[], topAt: (x: number, z: number) => number, openAt: Open) {
   // Under this there is no telling of a sky that comes nowhere under the ground.
-  let least = Infinity;
-  for (let z = 0; z < SPAN; z++) for (let x = 0; x < SPAN; x++) least = Math.min(least, tops[z * SPAN + x] = topAt(x - APRON, z - APRON));
+  const least = readTops(topAt);
   const deep = sky.levels ? -Infinity : least - FOOT - 2;
   for (let v = 0; v < ao.length; v++) {
     if (positions[v * 3 + 1] < deep && glows.length === 0) { ao[v] = packLight(ao[v], 0, 0); continue; }
