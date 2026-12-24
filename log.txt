@@ -1,0 +1,59 @@
+ok   fight-body-blocks (5 s in 29) the hero who walks at a standing monster stops at its body {"least":0.6228569178302792}
+       18s fell: {"at":[10.5,53,10.5],"health":"315/315","alive":false,"level":8,"coins":796,"day":true,"night":3,"story":{"index":3},"missionHere":"pup","goal":null,"record":{"heard":false,"seen":true,"found":true,"pack":true,"pet":true,"done":true,"way":7,"calm":3},"foes":[],"panel":[]}
+ok   fight-ledge-sideways (1 s in 9) running sideways at a wall two blocks high and jumping climbs it, as running ahead does
+       23s fell: {"at":[124.7,48.8,81.7],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 4.1 m"],"panel":[]}
+ok   fight-ledge-ahead (1 s in 8) running ahead at a wall two blocks high and jumping climbs it
+       24s fell: {"at":[136.2,104.1,81.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   fight-dash-side (3 s in 14) a press while running at one to the side is the same leap cut as ahead
+       25s fell: {"at":[131.5,104,78.6],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   fight-dash-ahead (3 s in 12) a press while running at one ahead is the leap cut
+       28s fell: {"at":[138.6,49.1,84.7],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 1.6 m"],"panel":[]}
+ok   fight-guard-archer (1 s in 4) a guard can be raised against an archer ten metres off
+       30s fell: {"at":[131.8,48.9,76.4],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 0.9 m"],"panel":[]}
+ok   fight-guard-blow (4 s in 8) a real blow of a Husk taken on the guard costs a small part of what it does without {"bare":17,"held":2}
+       31s fell: {"at":[131.5,47.7,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["skeleton 10 m"],"panel":[]}
+BAD  fight-parry (9 s in 38) a guard raised at the last moment turns the blow, and the next press is the answer to it {"tries":3}
+::error title=fight-parry (touch)::the answer was parry
+::error title=fight-parry (touch)::and took nothing
+BAD  fight-perfect-counter (4 s in 29) a roll at the last moment slips the blow, the next press is the counter, and the roll can be had again at once {"tries":1}
+::error title=fight-perfect-counter (touch)::and took nothing
+ok   fight-dead-fall (6 s in 16) a hero killed in the air falls to the ground and lies there
+       19s fell: {"at":[129.5,47.3,85.2],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 1.5 m"],"panel":[]}
+       20s fell: {"at":[131.5,54.6,83.5],"health":"0/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   fight-beast-fire (5 s in 9) the comet strikes whom it faces and breaks no ground {"took":728}
+       24s fell: {"at":[0,53,0],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   fight-beast-frost (6 s in 16) the bull strikes whom it faces and breaks no ground {"took":176}
+       30s fell: {"at":[131.5,101.9,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 4.2 m"],"panel":[]}
+ok   fight-beast-storm (6 s in 18) the hawk strikes whom it faces and breaks no ground {"took":400}
+       35s fell: {"at":[131.5,101.9,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 3 m"],"panel":[]}
+ok   fight-beast-void (6 s in 11) the golem strikes whom it faces and breaks no ground {"took":864}
+       41s fell: {"at":[131.5,50,66.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 3.8 m"],"panel":[]}
+ok   fight-beast-builds (3 s in 5) a beast lays no blocks
+       46s fell: {"at":[131.5,101.9,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 4.2 m"],"panel":[]}
+ok   fight-view-in-form (5 s in 9) V as a beast does not change the view that waits after
+       49s fell: {"at":[131.5,47.7,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+BAD  fight-great-in-air (10 s in 42) a great blow held full and let go in a jump comes with all it held
+::error title=fight-great-in-air (touch)::in the air it took 266, on the ground 1226
+ok   fight-plunge (2 s in 6) a press in the fall is the plunge, and staggers those round where it lands
+       19s fell: {"at":[130.8,47.5,86.9],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 8.9 m"],"panel":[]}
+ok   fight-jump-early (3 s in 3) a jump pressed just before the feet touch leaps on landing
+       21s fell: {"at":[131.5,47.7,83.3],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 2 m","zombie 2.7 m","zombie 2.7 m"],"panel":[]}
+ok   fight-jump-late (4 s in 4) a jump pressed just after running off an edge still leaps, and the fall of fifty metres after it hurts nobody
+       23s fell: {"at":[131.5,101.9,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   fight-roll-in-water (4 s in 13) a roll in deep water darts the swimmer on, and a blow there strikes who is beside them
+       the one put beside the swimmer sank 18.8 m
+       27s fell: {"at":[131.5,50.1,67.9],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   fight-in-saddle (8 s in 10) in the saddle a press strikes who is beside the mount, a spell flies, and a dodge keeps the rider up
+       32s fell: {"at":[-393.4,28.1,-151.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":"maps","goal":"mission.maps.go.captain","record":{"heard":false,"seen":false,"wreck":false,"m1":false,"m2":false,"m3":false,"island":false,"dig":false,"done":false,"crews":0,"eyes":0,"ghost":0,"bottle":null,"digs":0,"hoards":0,"sail":0},"foes":[],"panel":[]}
+BAD  fight-charge-put-away (4 s in 14) the guard raised while a great blow is held puts the blow away, and no blow comes when the button is let go
+::error title=fight-charge-put-away (touch)::letting go of the button under the guard struck all the same
+ok   fight-view-mid-charge (4 s in 9) changing the view while a great blow is held loses nothing of it
+       15s fell: {"at":[131.2,47.5,84.4],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 1.5 m"],"panel":[]}
+ok   fight-in-the-eyes (5 s in 8) through the hero's own eyes a string lands three times, a great blow once, and the guard goes up
+       19s fell: {"at":[131.4,47.8,82.7],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 8.1 m"],"panel":[]}
+BAD  fight-aim-while-holding (3 s in 18) the thumb that holds a great blow turns the view as it slides
+::error title=fight-aim-while-holding (touch)::the view turned 0.000 radians for 120 px
+ok   fight-pillar (4 s in 11) jumping and laying a block under the own feet goes up a pillar, block by block
+       14s fell: {"at":[131,47.4,85.2],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 1.7 m"],"panel":[]}
+
+corners of fight (touch): 22 of 27 as they should be, 5 bad, 0 known, 0 wrong once, in 9.1 min
