@@ -119,24 +119,31 @@ export function skyLight(blocksAt: (slot: number) => Uint8Array | null, topAt: (
 /** How bright a place is by its level: the light thins out as the way opens. */
 export const BRIGHT = Float32Array.from({ length: REACH + 2 }, (_, l) => (l / (REACH + 1)) ** 1.7);
 
-/** The sky's light at a point of the chunk, 0 to 1: between the open cells round it. */
-export function brightAt(light: Uint8Array, open: (x: number, y: number, z: number) => boolean, px: number, py: number, pz: number) {
+/**
+ * The sky's light at a point of the chunk, 0 to 1: between the open cells round it, of which one over its column's natural ground stands in
+ * the sky's own. -1 where no cell round it is open.
+ */
+function brightAt(light: Uint8Array | null, topAt: (x: number, z: number) => number, open: (x: number, y: number, z: number) => boolean, px: number, py: number, pz: number) {
   const x = Math.floor(px - 0.5), y = Math.floor(py - 0.5), z = Math.floor(pz - 0.5), fx = px - 0.5 - x, fy = py - 0.5 - y, fz = pz - 0.5 - z;
   let sum = 0, weight = 0;
   for (let k = 0; k < 8; k++) {
     const cx = x + (k & 1), cy = y + ((k >> 1) & 1), cz = z + (k >> 2);
-    if (cy < 0 || cx < -APRON || cz < -APRON || cx >= CHUNK_SIZE + APRON || cz >= CHUNK_SIZE + APRON || !open(cx, cy, cz)) continue;
+    if (cy < 0 || cx < -APRON || cz < -APRON || cx >= CHUNK_SIZE + APRON || cz >= CHUNK_SIZE + APRON) continue;
+    const sky = cy > topAt(cx, cz);
+    if (!sky && !open(cx, cy, cz)) continue;
     const w = (k & 1 ? fx : 1 - fx) * (k & 2 ? fy : 1 - fy) * (k & 4 ? fz : 1 - fz) + 0.02;
-    sum += w * BRIGHT[light[(cy * SPAN + cz + APRON) * SPAN + cx + APRON]];
+    sum += w * (sky ? 1 : light ? BRIGHT[light[(cy * SPAN + cz + APRON) * SPAN + cx + APRON]] : 0);
     weight += w;
   }
-  return weight > 0 ? sum / weight : 0;
+  return weight > 0 ? sum / weight : -1;
 }
 
 // A VERTEX CARRIES BOTH LIGHTS in the two numbers it had already. The shade in its corner, ao (0 to 3), + 4 * dark (0 to 63) + 256 * strength (0 to 255, a
 // glow's root); and the biome (0 to 31) + 32 * the glow's share of red + 4096 * its share of green (0 to 127 each; the rest is blue). Lit land's
 // numbers are the ao and the biome they always were.
 export const DARK_STEPS = 63, GLOW_STEPS = 255, HUE_STEPS = 127, BIOMES_ROOM = 32;
+/** How deep in the ground a wall's foot may stand and still be lit as the wall is, metres. */
+const FOOT = 6;
 /** What `strength` is of, at its most. */
 export const GLOW_MOST = 1.5;
 export function packLight(ao: number, bright: number, glow: number) {
@@ -156,7 +163,12 @@ export function lightMesh({ positions, normals, ao, colors }: Lit, sky: SkyLight
     const x = positions[p] + nx * 0.6, y = positions[p + 1] + ny * 0.6, z = positions[p + 2] + nz * 0.6;
     const top = topAt(Math.min(CHUNK_SIZE + APRON - 1, Math.max(-APRON, Math.floor(x))), Math.min(CHUNK_SIZE + APRON - 1, Math.max(-APRON, Math.floor(z))));
     if (y > top + 1) continue;
-    const bright = sky.levels ? brightAt(sky.levels, openAt, x, y, z) : 0;
+    let bright = brightAt(sky.levels, topAt, openAt, x, y, z);
+    // The smooth ground dips under its own cells: the air is a little further off. And a wall's foot stands in the ground, whose light is shared
+    // with all of the wall over it: it takes that of the first air above.
+    if (bright < 0) bright = brightAt(sky.levels, topAt, openAt, x + nx * 0.8, y + ny * 0.8, z + nz * 0.8);
+    for (let up = 1; bright < 0 && up <= FOOT; up++) bright = brightAt(sky.levels, topAt, openAt, x, y + up, z);
+    if (bright < 0) bright = 0;
     let r = 0, g = 0, b = 0;
     for (const glow of glows) {
       const dx = glow.x - positions[p], dy = glow.y - positions[p + 1], dz = glow.z - positions[p + 2], d2 = dx * dx + dy * dy + dz * dz;

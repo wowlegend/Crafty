@@ -27,7 +27,7 @@ export function fromSave(save: ReturnType<typeof migrateSaveData>, owed: ReturnT
 
   // The land. A save from before the great ring, or the caves' mouths, names no place for them: they keep clear of what it built.
   const worldBlocks = save.world_data?.blocks ? new Map(liveBlocks(save.world_data.blocks)) : state.worldBlocks;
-  const { ringAt, cavesShut } = savedLand(game, worldBlocks);
+  const { ringAt, cavesShut } = savedLand(game, worldBlocks, player?.position ?? null);
 
   // The clock says whether it is day. 0 is dawn, a real time of day, so only a missing one keeps the session's.
   const gameTime = game?.gameTime ?? state.gameTime;

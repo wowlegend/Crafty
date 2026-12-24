@@ -223,9 +223,11 @@ function openOne(land: Land, id: string, tier: number, spots: readonly (Flat & {
 
 interface World { land: Land; home: Cave[]; fields: Map<string, Cave | null>; crossed: Map<string, boolean> }
 const byNoise = new WeakMap<Noise, World>();
-let shut: ReadonlySet<string> = new Set();
+let shut: ReadonlySet<string> = new Set(), named = '';
 /** The caves this world does without, because something was built or dug where they would be (`clearOf`). */
-export function shutCaves(ids: readonly string[]) { shut = new Set(ids); }
+export function shutCaves(ids: readonly string[]) { shut = new Set(ids); named = ids.join(' '); }
+/** Them in one word, to tell when they change. */
+export const shutKey = () => named;
 export const cavesShut = (): readonly string[] => [...shut];
 /** A saved list of them, or null where a save has none. */
 export const liveShut = (v: unknown): string[] | null => (Array.isArray(v) ? v.filter((id): id is string => typeof id === 'string' && /^(home\d|-?\d{1,4},-?\d{1,4})$/.test(id)).slice(0, 2000) : null);
@@ -271,6 +273,19 @@ function fieldCave(world: World, i: number, j: number): Cave | null {
   return cave;
 }
 
+/** Whether every square within `m` of (x, z) has been looked over. False looks one more over, which takes some milliseconds: ask again next frame. */
+export function cavesKnown(noise2D: Noise, x: number, z: number, m: number) {
+  const world = worldOf(noise2D), reach = m + 90;
+  let asked = false;
+  for (let j = Math.floor((z - reach) / FIELD_M); j <= Math.floor((z + reach) / FIELD_M); j++) for (let i = Math.floor((x - reach) / FIELD_M); i <= Math.floor((x + reach) / FIELD_M); i++) {
+    if (world.fields.has(`${i},${j}`)) continue;
+    if (asked) return false;
+    fieldCave(world, i, j);
+    asked = true;
+  }
+  return true;
+}
+
 /** Whether the pup's trail runs over a cave's mouth: then there is none there. Asked of a cave only once somebody is near it, since finding
  *  the trail takes a fifth of a second. */
 function trodden({ land, crossed }: World, c: Cave) {
@@ -293,15 +308,16 @@ export function cavesNear(noise2D: Noise, x: number, z: number, m: number, all =
 }
 
 /** How far from the cut that leads into a cave no tree stands, metres. */
-const MOUTH_CLEAR = 3;
+const MOUTH_CLEAR = 3, CLEAR_OUT = 22;
 /** Whether a column lies at a cave's mouth, where no tree stands: in the way in, or in front of it where it is seen from. */
 export function caveTreeless(noise2D: Noise, x: number, z: number) {
-  for (const { nodes, roof, mouth, into } of cavesNear(noise2D, x, z, 12)) {
-    for (let i = 0; i <= roof; i++) if (Math.hypot(nodes[i].x - x, nodes[i].z - z) < nodes[i].w + MOUTH_CLEAR) return true;
-    const out = (mouth.x - x) * into.x + (mouth.z - z) * into.z, side = Math.abs((x - mouth.x) * into.z - (z - mouth.z) * into.x);
-    if (out > 0 && out < 22 && side < 4 + out * 0.2) return true;
-  }
-  return false;
+  return cavesNear(noise2D, x, z, CLEAR_OUT).some((c) => atMouth(c, x, z, 0));
+}
+/** Whether (x, z) is within `more` metres of that ground. */
+function atMouth({ nodes, roof, mouth, into }: Cave, x: number, z: number, more: number) {
+  for (let i = 0; i <= roof; i++) if (Math.hypot(nodes[i].x - x, nodes[i].z - z) < nodes[i].w + MOUTH_CLEAR + more) return true;
+  const out = (mouth.x - x) * into.x + (mouth.z - z) * into.z, side = Math.abs((x - mouth.x) * into.z - (z - mouth.z) * into.x);
+  return out > 0 && out < CLEAR_OUT + more && side < 4 + out * 0.2 + more;
 }
 
 /** The three round home, nearest first. */
@@ -310,24 +326,35 @@ export function homeCaves(noise2D: Noise): Cave[] {
   return world.home.filter((c) => !shut.has(c.id) && !trodden(world, c));
 }
 
-/** How near to a cave's walls something built or dug before it was there keeps it shut, metres. */
-const BESIDE = 3.5;
+/** How near to a cave's walls something built or dug before it was there keeps it shut, metres; and a mine, whose way may go on through a
+ *  hollow of the old rock that the cave's walls would fill. */
+const BESIDE = 3.5, MINE = 8;
+const byMine = ({ nodes }: Cave, { x, y, z }: Point) => nodes.some((n) => Math.abs(y - n.y) < MINE + 4 && Math.hypot(n.x - x, n.z - z) < n.w + MINE);
 /**
- * The caves a world does without: `blocks` are its edits (`x_y_z` to a block, 0 dug out). What was built or dug where one would be is
- * kept as it stood. The save keeps the list, so what is dug later never shuts a cave.
+ * The caves a world does without: `blocks` are its edits (`x_y_z` to a block, 0 dug out), and `stood` where its player was left. What was built
+ * or dug where one would be is kept as it stood, and so is what was built in a tree that its mouth would do without. The save keeps the list, so
+ * what is dug later never shuts a cave.
  */
-export function clearOf(noise2D: Noise, blocks: ReadonlyMap<string, number>): string[] {
-  const out = new Set<string>();
+export function clearOf(noise2D: Noise, blocks: ReadonlyMap<string, number>, stood: Point | null = null): string[] {
+  const out = new Set<string>(), { land } = worldOf(noise2D);
   // Whole chunks first: a big world's edits lie close together.
-  const by = new Map<string, Point[]>();
-  for (const key of blocks.keys()) {
-    const [x, y, z] = key.split('_').map(Number), at = `${chunkOf(x)},${chunkOf(z)}`, list = by.get(at);
-    if (list) list.push({ x, y, z }); else by.set(at, [{ x, y, z }]);
-  }
+  const by = new Map<string, (Point & { built: boolean })[]>();
+  const add = (x: number, y: number, z: number, built: boolean) => {
+    const at = `${chunkOf(x)},${chunkOf(z)}`, list = by.get(at);
+    if (list) list.push({ x, y, z, built }); else by.set(at, [{ x, y, z, built }]);
+  };
+  for (const [key, block] of blocks) { const [x, y, z] = key.split('_').map(Number); add(x, y, z, block !== 0); }
+  if (stood) add(Math.floor(stood.x), Math.floor(stood.y), Math.floor(stood.z), false);
   for (const [at, cells] of by) {
     const [cx, cz] = at.split(',').map(Number);
-    for (const cave of cavesNear(noise2D, (cx + 0.5) * CHUNK_SIZE, (cz + 0.5) * CHUNK_SIZE, CHUNK_SIZE, true)) {
-      if (!out.has(cave.id) && cells.some((c) => c.y > cave.y0 && insideOf(cave, c.x + 0.5, c.y + 0.5, c.z + 0.5) > -BESIDE)) out.add(cave.id);
+    for (const cave of cavesNear(noise2D, (cx + 0.5) * CHUNK_SIZE, (cz + 0.5) * CHUNK_SIZE, CHUNK_SIZE + CLEAR_OUT, true)) {
+      if (!out.has(cave.id) && cells.some((c) => {
+        if (c.y > cave.y0 && insideOf(cave, c.x + 0.5, c.y + 0.5, c.z + 0.5) > -BESIDE) return true;
+        const mine = byMine(cave, c), tree = c.built && atMouth(cave, c.x, c.z, 3);
+        if (!mine && !tree) return false;
+        const over = c.y - land.height(c.x, c.z);
+        return (mine && over < -3) || (tree && over > 2);
+      })) out.add(cave.id);
     }
   }
   return [...out];

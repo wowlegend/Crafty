@@ -244,7 +244,7 @@ self.onmessage = function({ data: { type, payload } }: MessageEvent<ToLand>) {
       const blocks = remade.has(key) ? null : chunks.get(key);
       const index = getIndex(lx, y, lz);
       if (remade.has(key) && chunks.has(key)) for (const [ncx, ncz] of seamNeighbours(cx, cz, lx, lz)) seams.set(`${ncx}_${ncz}`, [ncx, ncz]);
-      if (blockType === null) chunkModifications.get(key)?.delete(index);
+      if (blockType === null) { chunkModifications.get(key)?.delete(index); lanternChunks.get(key)?.delete(index); }
       else if (blocks) {
         const was = blocks[index];
         const groundChanged = writeVoxel(cx, cz, lx, lz, blocks, index, blockType);
@@ -257,8 +257,9 @@ self.onmessage = function({ data: { type, payload } }: MessageEvent<ToLand>) {
     }
     for (const key of remade) {
       if (!chunks.has(key)) continue;
-      const [cx, cz] = key.split('_').map(Number);
+      const [cx, cz] = key.split('_').map(Number), lit = lightChunks.get(key);
       dropChunk(key);
+      if (lit) lightChunks.set(key, lit); // so that the chunks beside it hear of the light it loses
       forgetSent(key);
       drawn.set(key, [cx, cz]);
     }

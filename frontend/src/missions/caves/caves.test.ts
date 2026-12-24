@@ -1,15 +1,16 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { useGameStore } from '../../store/useGameStore.tsx';
 import { mobEntity } from '../../game/mobTypes.ts';
 import { climateNoise, seedClimate } from '../../world/climate.ts';
-import { homeCaves } from '../../world/caves/where.ts';
+import { cavesKnown, homeCaves } from '../../world/caves/where.ts';
+import { struck } from '../../world/caves/strike.ts';
 import type { Mob } from '../../ecs/entity.ts';
 import type { SpawnOptions } from '../../store/gameState.ts';
 import { BEEN, GUARD, WON, makeCaves, postOf, prizeOf, recordOf, registerOreheart, strengthOf, wakes } from './caves.ts';
 
-let mobs: Mob[] = [], now = 0, id = 0;
+let mobs: Mob[] = [], now = 0, id = 0, full = false;
 const S = useGameStore.getState, paid = { coins: 0, xp: 0, items: {} as Record<string, number> };
 const eye = new THREE.PerspectiveCamera();
 const stand = (x: number, y: number, z: number) => { eye.position.set(x, y, z); useGameStore.setState({ playerPosition: { x, y, z }, gameCamera: eye }); };
@@ -18,12 +19,13 @@ const caves = make();
 useGameStore.subscribe((s, was) => { if (s.missions !== was.missions) caves.changed(); });
 const pass = (ms: number) => { for (let t = 0; t < ms; t += 250) { now += 250; caves.tick(); } };
 
+beforeAll(() => { seedClimate(12345); while (!cavesKnown(climateNoise(), 0, 0, 900)); });
 beforeEach(() => {
   registerOreheart(); seedClimate(12345);
   mobs = []; now = 1000; id = 0; Object.assign(paid, { coins: 0, xp: 0, items: {} });
   useGameStore.setState({ ...useGameStore.getInitialState(), missions: {}, level: 3, addNotification: vi.fn(), playSpatialSound: vi.fn(),
     addCoins: (n: number) => { paid.coins += n; }, grantXP: (n: number) => { paid.xp += n; }, addToInventory: (k: string, n = 1) => { paid.items[k] = (paid.items[k] ?? 0) + n; },
-    spawnMob: ((x: number, z: number, type: string, y: number, opts: SpawnOptions) => { const e = mobEntity(type, ++id, new THREE.Vector3(x, y + 0.5, z)) as Mob; Object.assign(e, opts.tag); mobs.push(e); return e.id; }) as never }, true);
+    spawnMob: ((x: number, z: number, type: string, y: number, opts: SpawnOptions) => { if (full && opts.source === 'dungeon') return null; const e = mobEntity(type, ++id, new THREE.Vector3(x, y + 0.5, z)) as Mob; Object.assign(e, opts.tag); mobs.push(e); return e.id; }) as never }, true);
   caves.reset();
 });
 const guard = () => mobs.find((e) => e.missionOre)!;
@@ -40,9 +42,11 @@ describe('the giant of a cave', () => {
   });
 
   it('sleeps in its hall, once, with its small ones in the gallery; follows no further than its leash, and lies down whole again', () => {
-    const c = home(), post = postOf(c), way = c.nodes[c.gallery];
+    const c = home(), post = postOf(c), way = c.nodes[c.roof + 1];
     stand(way.x, way.y + 1.6, way.z);
-    pass(2000);
+    full = true; pass(1000);
+    expect(mobs, 'SETUP: the spawner was full').toHaveLength(1);
+    full = false; pass(1000);
     expect(mobs.filter((e) => e.missionOre)).toHaveLength(1);
     expect(mobs.length).toBe(3);
     expect(S().missions.caves).toEqual({ [c.id]: BEEN });
@@ -62,6 +66,17 @@ describe('the giant of a cave', () => {
     stand(post.x + 400, 60, post.z);
     pass(500);
     expect(guard(), 'it is kept with nobody near').toBeUndefined();
+  });
+
+  it('wakes at a blow on the vein it sleeps by, from however far off', () => {
+    const c = home(), v = c.veins.find((w) => w.heart)!, way = c.nodes[c.hall - 2];
+    stand(way.x, way.y + 1.6, way.z);
+    pass(1000);
+    expect(guard().missionSleeps).toBe(true);
+    struck.set([v.x, v.y, v.z].map(Math.floor).join('_'), performance.now());
+    pass(500);
+    struck.clear();
+    expect(guard().missionSleeps).toBe(false);
   });
 
   it('pays its heart once, and a world that is loaded again pays nothing', () => {

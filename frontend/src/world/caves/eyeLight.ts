@@ -1,7 +1,7 @@
 // eyeLight.ts: how much of the sky's light comes to where the player is, 0 to 1: the terrain worker's own answer (light.ts), so what stands in a
 // cave darkens by the same number as its walls. The page asks a few times a second, and the light follows as an eye does.
 import { CHUNK_SIZE, chunkOf } from '../chunkLayout.ts';
-import { useGameStore } from '../../store/useGameStore.jsx';
+import { playerPoint } from '../../game/playerPoint.ts';
 import type { ToLand } from '../landMessages.ts';
 
 const ASK_EVERY_MS = 180;
@@ -20,10 +20,10 @@ let asked = 0;
 
 /** Asks for the player's place, now and then. */
 export function askEyeLight(post: (msg: ToLand) => void, now: number) {
-  const p = useGameStore.getState().playerPosition;
+  const p = playerPoint(null);
   if (!p || now - asked < ASK_EVERY_MS) return;
   asked = now;
-  const x = Math.floor(p.x), y = Math.floor(p.y + 0.6), z = Math.floor(p.z), cx = chunkOf(x), cz = chunkOf(z);
+  const x = Math.floor(p.x), y = Math.floor(p.y), z = Math.floor(p.z), cx = chunkOf(x), cz = chunkOf(z);
   post({ type: 'light_at', payload: { cx, cz, x: x - cx * CHUNK_SIZE, y, z: z - cz * CHUNK_SIZE } });
 }
 

@@ -58,6 +58,16 @@ describe('a world from before the caves', () => {
     expect(homeCaves(noise).map((k) => k.id)).toEqual(['home2']);
     expect(cavesNear(noise, a.mouth.x, a.mouth.z, 5)).toHaveLength(0);
   });
+  it('and so does one whose mine is a few metres off, whose player was left in it, or whose mouth would take the tree a house is in', () => {
+    const noise = world(12345), [a] = homeCaves(noise), n = a.nodes[a.gallery], m = a.mouth, x = Math.round(m.x - a.into.x * 20), z = Math.round(m.z - a.into.z * 20), top = Math.round(computeHeight(noise, x, z).baseHeight);
+    const deep = a.nodes[a.hall], off = Array.from({ length: 24 }, (_, k) => ({ x: Math.floor(deep.x + Math.cos(k / 3.8) * (deep.w + 6)), y: Math.floor(deep.y + 1), z: Math.floor(deep.z + Math.sin(k / 3.8) * (deep.w + 6)) }))
+      .find((p) => insideOf(a, p.x + 0.5, p.y + 0.5, p.z + 0.5) < -4 && p.y < computeHeight(noise, p.x, p.z).baseHeight - 4)!;
+    expect(clearOf(noise, new Map([[`${off.x}_${off.y}_${off.z}`, 0]])), 'a mine beside its hall').toEqual(['home0']);
+    expect(clearOf(noise, new Map([[`${x}_${top + 6}_${z}`, 5]])), 'a floor among the leaves').toEqual(['home0']);
+    const wx = Math.round(m.x - a.into.x * 6 - a.into.z * 14), wz = Math.round(m.z - a.into.z * 6 + a.into.x * 14);
+    expect(clearOf(noise, new Map([[`${wx}_${Math.round(computeHeight(noise, wx, wz).baseHeight) + 1}_${wz}`, 5]])), 'a wall on the grass beside its mouth').toEqual([]);
+    expect(clearOf(noise, new Map(), { x: n.x, y: n.y + 1, z: n.z })).toEqual(['home0']);
+  });
   it('a new world shuts none, and a saved list is taken only for what it is', () => {
     expect(clearOf(world(12345), new Map())).toEqual([]);
     expect(liveShut(undefined)).toBeNull();

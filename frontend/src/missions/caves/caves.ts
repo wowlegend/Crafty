@@ -6,7 +6,7 @@ import { act, leadsWorld, onAct } from '../../net/role.ts';
 import { me, players } from '../../net/players.ts';
 import { MOB_TYPES, type MobType } from '../../game/mobTypes.ts';
 import { climateNoise } from '../../world/climate.ts';
-import { cavesNear, type Cave } from '../../world/caves/where.ts';
+import { cavesKnown, cavesNear, type Cave } from '../../world/caves/where.ts';
 import { floorAt, insideOf } from '../../world/caves/shape.ts';
 import { struck } from '../../world/caves/strike.ts';
 import { t } from '../../i18n/i18n.ts';
@@ -35,6 +35,8 @@ export const GUARD = Object.freeze({
 });
 /** How near a cave is for its people to be stood up, and to be told of what happened in it. */
 const NEAR_M = 34, HERE_M = 60, AGAIN_M = 12;
+/** Nothing that lurks there stands up nearer than this to the one who comes in. */
+const UNSEEN_M = 8;
 /** How far off one is drawn: its mouth is to be seen across a valley. */
 const SEEN_M = 130;
 /** Who lurks in the gallery, by the cave's tier. */
@@ -73,8 +75,9 @@ export type Caves = ReturnType<typeof makeCaves>;
 export function makeCaves({ getState, setState, now, mobs, remove }: Pick<MissionDeps<GameState>, 'getState' | 'setState' | 'now' | 'mobs' | 'remove'>) {
   let from: Flat | null = null, near: readonly Cave[] = [];
   let told: Record<string, number> = {};
-  const lurked = new Set<string>(); // the caves whose small ones have been stood up this session
+  const lurked = new Map<string, number>(); // how many of a cave's small ones have been stood up this session
   const awake = new Set<number>(), slept = new Set<number>(); // the guards this browser has seen asleep, and seen wake
+  const rung = new Map<string, number>(); // when this browser last told of a blow on a cave's best vein
   const last = new Map<number, { x: number; z: number; at: number; mps: number }>();
   const known = new Map<string, Cave>();
   let hinted = false;
@@ -84,6 +87,8 @@ export function makeCaves({ getState, setState, now, mobs, remove }: Pick<Missio
   const move = (id: string, n: number) => { if (stage(id) < n) setState({ missions: { ...getState().missions, caves: { ...record(), [id]: n } } }); };
   const guard = (id: string): Mob | null => { for (const e of mobs()) if (e.missionCave === id && e.missionOre && e.health > 0 && !e.dyingUntil) return e; return null; };
   const around = (p: Flat, m: number) => { const list = cavesNear(climateNoise(), p.x, p.z, m); for (const c of list) known.set(c.id, c); return list; };
+  /** Whether the country round `p` has been looked over for caves: a little of it at a time, or a run stutters. */
+  const looked = (p: Flat) => { const noise = climateNoise(); return cavesKnown(noise, p.x, p.z, SEEN_M) || cavesKnown(noise, p.x, p.z, SEEN_M); };
   const sound = (name: 'stoneRise' | 'gateOpen', p: Point, rate: number, reach: number) => getState().playSpatialSound?.(name, [p.x, p.y, p.z], rate, reach);
 
   onAct('missions.cave', (args, by) => {
@@ -91,37 +96,34 @@ export function makeCaves({ getState, setState, now, mobs, remove }: Pick<Missio
     if (!c || !by || (away(by, c.nodes[c.hall]) > HERE_M * 2 && away(by, c.mouth) > HERE_M)) return;
     if (args?.step === 'been') move(c.id, BEEN);
     if (args?.step === 'won') move(c.id, WON);
+    const e = args?.step === 'rung' ? guard(c.id) : null;
+    if (e?.missionSleeps) e.missionRung = now();
   });
 
   /** On the leader: those who live in a cave somebody is by. */
-  const people = (c: Cave, inIt: boolean) => {
+  const people = (c: Cave, inIt: Flat | null) => {
     const { spawnMob, level } = getState();
     if (!spawnMob) return;
     if (stage(c.id) < WON && !guard(c.id)) {
       const p = postOf(c), { ore } = heartOf(c), { health, damage } = strengthOf(c.tier, level ?? 1);
       spawnMob(p.x, p.z, 'oreheart', p.y, { source: 'mission', group: 'caves', tag: {
         mission: 'caves', missionCave: c.id, missionOre: ore, missionSleeps: true, missionBoss: true, missionSize: SIZE, missionStandoff: 2.4, missionReach: 3.2,
-        nameKey: `mission.cave.${ore}`, passive: true, moveTimer: 1e9, rotation: p.turn, health, maxHealth: health, damage,
+        nameKey: `mission.cave.${ore}`, passive: true, rotation: p.turn, health, maxHealth: health, damage,
       } });
     }
-    if (!inIt || lurked.has(c.id)) return;
-    lurked.add(c.id);
-    const g = c.nodes[c.gallery];
-    LURKERS[Math.min(LURKERS.length - 1, c.tier)].forEach((type, i, all) => {
-      const a = (i / all.length) * Math.PI * 2 + 0.7, x = g.x + Math.cos(a) * g.w * 0.45, z = g.z + Math.sin(a) * g.w * 0.45;
-      spawnMob(x, z, type, floorAt(c, x, g.y + 1.2, z), { source: 'dungeon', group: 'caves' });
-    });
+    // One at a time: the spawner takes so many a second, and none when it is full.
+    const all = LURKERS[Math.min(LURKERS.length - 1, c.tier)], i = lurked.get(c.id) ?? 0;
+    if (!inIt || i >= all.length) return;
+    const g = c.nodes[c.gallery], a = (i / all.length) * Math.PI * 2 + 0.7, x = g.x + Math.cos(a) * g.w * 0.45, z = g.z + Math.sin(a) * g.w * 0.45;
+    if (away(inIt, { x, z }) > UNSEEN_M && spawnMob(x, z, all[i], floorAt(c, x, g.y + 1.2, z), { source: 'dungeon', group: 'caves' }) != null) lurked.set(c.id, i + 1);
   };
 
   /** On whichever browser runs it: its waking, how far it follows, and its lying down again. */
   const mind = (e: Mob, c: Cave, by: readonly (Point & { mps: number; alive?: boolean })[]) => {
     const post = postOf(c), t0 = now();
     if (e.missionSleeps) {
-      const v = heartOf(c);
-      let rung = false;
-      for (const [key, at] of struck) if (performance.now() - at < 1000) { const [x, y, z] = key.split('_').map(Number); if (Math.hypot(x - v.x, y - v.y, z - v.z) < GUARD.veinM) rung = true; }
-      if (!rung && !wakes(e, by)) return;
-      Object.assign(e, { missionSleeps: false, passive: false, isAggro: true, moveTimer: 0, windupUntil: 0, staggerUntil: t0 + GUARD.wakeMs, readyAt: t0 + GUARD.wakeMs + 250 });
+      if (t0 - (e.missionRung ?? -Infinity) > 2000 && !wakes(e, by)) return;
+      Object.assign(e, { missionSleeps: false, passive: false, isAggro: true, windupUntil: 0, staggerUntil: t0 + GUARD.wakeMs, readyAt: t0 + GUARD.wakeMs + 250 });
       return;
     }
     if ((e.staggerUntil ?? 0) > t0) return; // still getting up
@@ -131,7 +133,14 @@ export function makeCaves({ getState, setState, now, mobs, remove }: Pick<Missio
     }
     if (away(e.position, post) > GUARD.homeM) { Object.assign(e, { routed: true, isAggro: false, marchX: post.x, marchZ: post.z }); return; }
     delete e.marchX; delete e.marchZ;
-    Object.assign(e, { routed: false, isAggro: false, passive: true, missionSleeps: true, moveTimer: 1e9, isMoving: false, rotation: post.turn, health: e.maxHealth, lastHit: 0 });
+    Object.assign(e, { routed: false, isAggro: false, passive: true, missionSleeps: true, isMoving: false, rotation: post.turn, health: e.maxHealth, lastHit: 0 });
+  };
+
+  /** Whether this player struck the best vein of `c` just now. */
+  const struckHeart = (c: Cave) => {
+    const v = heartOf(c);
+    for (const [key, at] of struck) if (performance.now() - at < 1000) { const [x, y, z] = key.split('_').map(Number); if (Math.hypot(x - v.x, y - v.y, z - v.z) < GUARD.veinM) return true; }
+    return false;
   };
 
   const seenWaking = (e: Mob, c: Cave) => {
@@ -161,7 +170,7 @@ export function makeCaves({ getState, setState, now, mobs, remove }: Pick<Missio
     /** Four times a second. */
     tick() {
       const p = me();
-      if (!from || away(p, from) > AGAIN_M) { from = { x: p.x, z: p.z };
+      if ((!from || away(p, from) > AGAIN_M) && looked(p)) { from = { x: p.x, z: p.z };
         const next = around(p, SEEN_M);
         if (next.length !== near.length || next.some((c, i) => c !== near[i])) near = next;
       }
@@ -170,14 +179,18 @@ export function makeCaves({ getState, setState, now, mobs, remove }: Pick<Missio
         last.set(q.id, { x: q.x, z: q.z, at: t0, mps });
         return { x: q.x, y: q.y, z: q.z, id: q.id, alive: q.id === p.id ? getState().isAlive !== false : q.alive !== false, mps };
       });
-      for (const c of near) if (within(c, p) && stage(c.id) < BEEN) act('missions.cave', { id: c.id, step: 'been' });
+      for (const c of near) {
+        if (!within(c, p)) continue;
+        if (stage(c.id) < BEEN) act('missions.cave', { id: c.id, step: 'been' });
+        if (guard(c.id)?.missionSleeps && t0 - (rung.get(c.id) ?? -Infinity) > 1000 && struckHeart(c)) { rung.set(c.id, t0); act('missions.cave', { id: c.id, step: 'rung' }); }
+      }
       if (leadsWorld()) {
         const led = new Set<string>();
         for (const who of all) for (const c of who.id === p.id ? near : around(who, HERE_M)) {
           const inIt = within(c, who), hall = c.nodes[c.hall];
           if (led.has(c.id) || !(inIt || (away(who, hall) < NEAR_M && who.y < hall.y + 14))) continue;
           led.add(c.id);
-          people(c, inIt);
+          people(c, inIt ? who : null);
         }
       }
       for (const e of [...mobs()]) {
@@ -210,7 +223,7 @@ export function makeCaves({ getState, setState, now, mobs, remove }: Pick<Missio
     },
     /** Another world was loaded: what it has already given is not given again. */
     reset() {
-      from = null; near = []; hinted = false; known.clear(); lurked.clear(); awake.clear(); slept.clear(); last.clear();
+      from = null; near = []; hinted = false; known.clear(); lurked.clear(); awake.clear(); slept.clear(); last.clear(); rung.clear();
       told = Object.fromEntries(Object.keys(record()).map((k) => [k, stage(k)]));
     },
   };
