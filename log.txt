@@ -1,0 +1,6 @@
+ok   title (1 s played in 8 s) {} {"steps":16}
+  ... anything goes, 47 s: 2471 steps, {"at":[15.7,46.5,-92.7],"health":"148/175","alive":true,"level":1,"coins":6,"day":true,"night":0,"story":{"index":0},"missionHere":"rift","goal":null,"record":{"heard":false,"seen":false,"best":0,"run":null},"foes":["skeleton 10.3 m"],"panel":["showSettings"]}
+  ... anything goes, 90 s: 6161 steps, {"at":[52.6,48.9,-47.6],"health":"190/190","alive":true,"level":2,"coins":41,"day":true,"night":0,"story":{"index":0},"missionHere":"rift","goal":null,"record":{"heard":false,"seen":false,"best":0,"run":null},"foes":[],"panel":[]}
+ok   anything goes (226 s played in 98 s) {"where":"rift","acts":418,"buttons":117,"panels":"QuestLog Achievements BuildingTools FieldGuide Powers Settings Controls Inventory WorldManager","falls":0} {"steps":6835,"swings":1,"casts":1,"metres":984}
+       17s presses anything at rift
+ok   save and reload (20 s played in 19 s) {"moved":0} {}
