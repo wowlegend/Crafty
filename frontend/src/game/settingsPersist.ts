@@ -97,7 +97,7 @@ const pick = (state: GameState) => ({
   masterMuted: state.masterMuted,
   lookSensitivity: state.lookSensitivity,
   frameCap: state.frameCap,
-  locale: state.locale,
+  locale: state.localeChoice,
 });
 
 type Picked = ReturnType<typeof pick>;
@@ -106,10 +106,13 @@ const sameSettings = (a: Picked, b: Picked) =>
   a.musicVolume === b.musicVolume && a.masterMuted === b.masterMuted &&
   a.lookSensitivity === b.lookSensitivity && a.frameCap === b.frameCap && a.locale === b.locale;
 
+/** This browser's storage, or null where there is none. With cookies blocked, reading its name throws. */
+const ours = () => { try { return globalThis.localStorage ?? null; } catch { return null; } };
+
 // Glue (called once at boot): hydrate the store from storage, then persist on any dial change.
 // `store` is the zustand store (getState/setState/subscribe); `storage`
 // defaults to localStorage but is INJECTABLE so the hydrate+persist glue is unit-testable with a fake store.
-export function initSettingsPersistence(store: Pick<GameStore, 'getState' | 'setState' | 'subscribe'>, storage: Pick<Storage, 'getItem' | 'setItem'> | null = (typeof localStorage !== 'undefined' ? localStorage : null)): () => void {
+export function initSettingsPersistence(store: Pick<GameStore, 'getState' | 'setState' | 'subscribe'>, storage: Pick<Storage, 'getItem' | 'setItem'> | null = ours()): () => void {
   if (!storage) return () => {};
   const loaded: ReturnType<typeof loadSettings> & Partial<Pick<GameState, 'juiceIntensityChoice' | 'reducedMotionChoice'>> = loadSettings(storage);
   // The saved juice is the player's CHOICE (pick, below, persists juiceIntensityChoice), so it restores the choice as well

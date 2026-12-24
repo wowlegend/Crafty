@@ -6,7 +6,7 @@ import { STRINGS } from '../../src/i18n/strings.js';
 import { writeWorld } from '../../src/game/worldSaves.js';
 import { ContextLossPanel } from '../../src/ui/ContextLossPanel.jsx';
 import { recoverFromContextLoss, whenDrawnAgain, onContextLost, onContextRestored, onDeviceLost } from '../../src/game/contextRecovery.js';
-import { bootWorld, takeBootNote, BOOT_NOTE_KEY } from '../../src/game/worldBoot.js';
+import { bootWorld, takeBootNote, BOOT_ATTEMPT_KEY, BOOT_NOTE_KEY } from '../../src/game/worldBoot.js';
 import { listWorlds, readWorld } from '../../src/game/worldSaves.js';
 import { shadowWorldEpoch } from '../../src/render/shadowSchedule.js';
 import { resolveResumeSpawn, RESUME_PROBE_MAX_SEC, SPAWN_PROBE_MAX_SEC } from '../../src/game/spawnPlacement.js';
@@ -150,6 +150,11 @@ describe('the loss releases the pointer; a loss before Start only reloads', () =
     expect(recoverFromContextLoss({ getState: () => loaded, storage: s, reload })).toBe('w_title');
     expect(loaded.saveActiveWorld, 'a loss on the title saved a world nobody played').not.toHaveBeenCalled();
     expect(JSON.parse(s.getItem(BOOT_NOTE_KEY)), 'the title\'s loaded world was not noted').toEqual({ world: 'w_title' });
+    // A title that says a world did not finish starting: the next plain visit says so again.
+    recoverFromContextLoss({ getState: () => ({ ...st, bootHeld: { id: 'local_kept', name: 'Kept', reason: 'stopped' } }), storage: s, reload });
+    writeWorld('local_kept', { name: 'Kept', created_at: 'x', is_owner: true }, { id: 'local_kept' });
+    s.setItem(BOOT_ATTEMPT_KEY, JSON.stringify({ world: 'local_kept' }));
+    expect(bootWorld({ store: useGameStore, session: s, saves: { listWorlds, readWorld } }), 'the held world is named nowhere any more').toEqual({ kind: 'held', id: 'local_kept' });
     // Presence: the same call in play does save (the instrument sees the save it is asserting absent above).
     const played = { ...st, gameStarted: true, _sessionWorldId: 'w' };
     recoverFromContextLoss({ getState: () => played, storage: s, reload });

@@ -8,6 +8,7 @@ import type { EntityId, Mob } from '../ecs/entity.ts';
 import type { GameState, NoticeKind } from '../store/gameState.ts';
 import type { Point, Triple } from '../types/place.ts';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
+import { blockingSurfaceUp } from '../input/inputLive.ts';
 import { MOB_TYPES } from '../game/mobTypes.ts';
 import { ROAR_COST } from '../game/ember.js';
 import { CRATE } from '../game/crates.ts';
@@ -119,7 +120,7 @@ export function makeFirstFight({ getState, playing, now, player, mobs, kindle, d
       const s = getState();
       if (!((s.inventory?.blocks?.[CRATE] ?? 0) > 0)) { if (s.crates.opened > 0) go('after'); return; }
       const p = player();
-      if (mobs().some((e) => !e.passive && !e.isAlly && e.health > 0 && Math.hypot(e.position.x - p.x, e.position.z - p.z) < QUIET_M)) return;
+      if (blockingSurfaceUp(s) || mobs().some((e) => !e.passive && !e.isAlly && e.health > 0 && Math.hypot(e.position.x - p.x, e.position.z - p.z) < QUIET_M)) return;
       go('after');
       s.setShowCrates?.(true);
     },

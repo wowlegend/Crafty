@@ -199,6 +199,7 @@ describe('a returning player continues their world from the title', () => {
     const p = await pageLoad(20);
     expect(p.S().continueWorld?.id, 'SETUP: the boot did not load the pre-cut save').toBe(PRE_CUT.id);
     await act(async () => { p.S().setIsSpawnChunkLoaded(true); p.S().markGameStarted(); (await import('../../src/input/inputState.js')).setActive(true); });
+    await act(async () => { (await import('../../src/store/useGameStore')).useGameStore.setState({ worldDrawn: true }); }); // no line is told over the waking painting
     await act(async () => { await vi.advanceTimersByTimeAsync(50); });
     const notices = (await import('../../src/ui/useNotices.js')).useShownNotices.getState().notices.map((n) => n.key || n.message);
     expect(notices.some((k) => /powersNew/.test(String(k))),
