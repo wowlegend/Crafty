@@ -13,6 +13,7 @@ import { useActiveInput } from '../../src/input/useActiveInput';
 import { setActive } from '../../src/input/inputState.js';
 import { PANEL_FLAGS } from '../../src/ui/panelState.js';
 import { endingChoice } from '../_support/ending.js';
+import { whenLoaded } from '../_support/whenLoaded.js';
 
 // EVERY WAY BACK THE PLAYER CLICKS OR PRESSES ASKS FOR THE POINTER ONCE THE SURFACE IS GONE (lane L5).
 //
@@ -52,9 +53,9 @@ function Hud({ isAlive }) {
 
 const closed = Object.fromEntries(PANEL_FLAGS.map((k) => [k, false]));
 let asks;
-beforeAll(async () => {
-  // The panels' chunks first: a busy machine takes longer over them than the search for a close control waits.
-  await Promise.all([import('../../src/ui/panels/lazyPanels.js').then((m) => m.loadPanels()), import('../../src/net/ui/CoopPanel.jsx')]);
+// The panels' chunks, read with the rest of the file: a hook is given up on after ten seconds.
+await Promise.all([import('../../src/ui/panels/lazyPanels.js').then((m) => m.loadPanels()), import('../../src/net/ui/CoopPanel.jsx')]);
+beforeAll(() => {
   // jsdom implements no media playback (play() returns undefined); the HUD's MusicPlayer calls play().catch().
   window.HTMLMediaElement.prototype.play = () => Promise.resolve();
   window.HTMLMediaElement.prototype.pause = () => {};
@@ -76,7 +77,7 @@ describe('a panel closed by the player asks for the pointer once it is gone', ()
     for (const flag of PANEL_FLAGS) {
       open(flag);
       render(<Menu />);
-      const controls = await screen.findAllByRole('button', { name: /^(close|×)$/i }, { timeout: 4000 }).catch(() => []);
+      const controls = await whenLoaded(() => screen.queryAllByRole('button', { name: /^(close|×)$/i }));
       asks.mockClear();
       if (controls.length) act(() => { fireEvent.click(controls[0]); });
       rows.push({ flag, controls: controls.length, closed: !useGameStore.getState()[flag], asks: asks.mock.calls.length });
@@ -107,8 +108,7 @@ describe('a panel closed by the player asks for the pointer once it is gone', ()
 describe('the HUD\'s ways back ask for the pointer once their screen is gone', () => {
   it('Keep exploring on the ending', async () => {
     act(() => { useGameStore.setState({ endingPending: true }); });
-    render(<Hud isAlive />);
-    const button = await endingChoice('stay');
+    const button = await endingChoice('stay', () => { render(<Hud isAlive />); });
     asks.mockClear();
     act(() => { fireEvent.click(button); });
     expect({ endingPending: useGameStore.getState().endingPending, asks: asks.mock.calls.length },

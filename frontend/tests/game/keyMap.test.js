@@ -3,12 +3,10 @@ import { KEY_MAP, KEY_GROUPS } from '../../src/game/keyMap.js';
 import { INTENT_KEYS } from '../../src/input/inputState.js';
 
 describe('KEY_MAP — the binding single-source-of-truth (anti-drift)', () => {
-  it('every row has a non-empty {key, label} in a known group', () => {
+  it('no row has an empty key or label, and each is in a group the panel shows', () => {
     const groups = new Set(KEY_GROUPS);
     for (const r of KEY_MAP) {
-      expect(typeof r.key).toBe('string');
       expect(r.key.length).toBeGreaterThan(0);
-      expect(typeof r.label).toBe('string');
       expect(r.label.length).toBeGreaterThan(0);
       expect(groups.has(r.group), `${r.key} group "${r.group}" must be one of ${KEY_GROUPS}`).toBe(true);
     }

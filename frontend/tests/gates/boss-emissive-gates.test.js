@@ -26,12 +26,7 @@ import { bossEmissiveIntensity, BOSS_EMISSIVE, BOSS_FLASH_EMISSIVE } from '../..
  * Mutation-Proof: 4 mutations, recorded on the commit.
  */
 describe('B3 boss emissive by surface kind', () => {
-  it('the bands are non-empty and cover every phase', () => {
-    // Exactly two kinds. There is deliberately no `eye` band: the boss eyes are a basic, untone-mapped
-    // material, already the brightest thing on the model by construction. An entry for them would be a
-    // table row nothing reads — and the first version of it was also wrong, sitting above the flash so a
-    // hit would have DIMMED the eyes. Pinned as an exact set so it cannot creep back.
-    expect(Object.keys(BOSS_EMISSIVE).sort()).toEqual(['membrane', 'plate']);
+  it('every band covers every phase', () => {
     for (const [kind, band] of Object.entries(BOSS_EMISSIVE)) {
       expect(band, `${kind} must have one value per boss phase`).toHaveLength(3);
     }

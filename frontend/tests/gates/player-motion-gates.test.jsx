@@ -82,7 +82,7 @@ beforeEach(() => {
   h.body = h.world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(0, STAND, 0));
   h.world.createCollider(RAPIER.ColliderDesc.capsule(0.5, 0.4), h.body);
   h.camera = new THREE.PerspectiveCamera(75, 1, 0.1, 500);
-  t = 0; acc = 0;
+  t += 10; acc = 0; // the clock never goes back: a blow of the case before is long over
   vi.spyOn(performance, 'now').mockImplementation(() => t * 1000);
   GameMethods.castWorldRay = (o, d, len) => {
     const hit = h.world.castRay(new RAPIER.Ray(o, d), len, true, undefined, undefined, undefined, h.body);

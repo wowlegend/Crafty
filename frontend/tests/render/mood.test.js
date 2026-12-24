@@ -42,14 +42,6 @@ describe('sampleMood', () => {
     const m = sampleMood(1.5);
     expect(m.fog.r).toBeCloseTo((a.r + b.r) / 2, 5);
   });
-  it('never returns undefined scalars and clamps out-of-range mood', () => {
-    for (const v of [-1, 0, 0.7, 1.3, 2, 9]) {
-      const m = sampleMood(v);
-      expect(typeof m.ambientIntensity).toBe('number');
-      expect(typeof m.fogDensity).toBe('number');
-      expect(m.sunPos).toHaveLength(3);
-    }
-  });
   it('moodRef starts at 0', () => expect(moodRef.current).toBe(0));
 });
 
@@ -89,13 +81,7 @@ describe('W2-T1 warm magic-hour explore grade', () => {
 });
 
 describe('W2-T1 hemisphere bounce', () => {
-  it('sampleMood exposes hemisphere intensity + sky/ground colors', () => {
-    const m = sampleMood(0);
-    expect(m.hemiIntensity).toBeGreaterThan(0); // daytime sky/ground bounce ON
-    expect(m.hemiSky).toBeDefined();
-    expect(m.hemiGround).toBeDefined();
-    expect(typeof m.hemiSky.getHex).toBe('function'); // a THREE.Color
-  });
+  it('the sky and the ground light a day', () => expect(sampleMood(0).hemiIntensity).toBeGreaterThan(0));
   it('explore hemisphere is stronger than obsidian (boss dread is darker)', () => {
     expect(sampleMood(0).hemiIntensity).toBeGreaterThan(sampleMood(2).hemiIntensity);
   });

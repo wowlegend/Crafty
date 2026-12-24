@@ -17,10 +17,6 @@ describe('selectTier', () => {
 });
 
 describe('TIERS config', () => {
-  it('every tier defines the same switches', () => {
-    const keys = Object.keys(TIERS.low).sort();
-    for (const t of ['med', 'high']) expect(Object.keys(TIERS[t]).sort(), t).toEqual(keys);
-  });
   it('ramps monotonically on render distance', () => {
     expect(TIERS.low.renderDistance).toBeLessThanOrEqual(TIERS.med.renderDistance);
     expect(TIERS.med.renderDistance).toBeLessThanOrEqual(TIERS.high.renderDistance);

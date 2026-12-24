@@ -164,8 +164,8 @@ async function main() {
     if (memory) await page.exposeFunction('__robotWeigh', async (what) => {
       await memory.send('HeapProfiler.collectGarbage');
       const [heap, card] = [await memory.send('Runtime.getHeapUsage'), await page.evaluate(() => window.__robot.weight())];
-      const w = { page: Math.round((heap.usedSize + (heap.embedderHeapUsedSize ?? 0) + (heap.backingStorageSize ?? 0)) / 1048576), card: card.now, cardMost: card.most };
-      console.log(`  holds ${w.page} MB and ${w.card} MB on the card (${w.cardMost} at the most) ${what}: ${card.list.join('; ')}`);
+      const w = { page: Math.round((heap.usedSize + (heap.embedderHeapUsedSize ?? 0) + (heap.backingStorageSize ?? 0)) / 1048576), card: card.now, cardMost: card.most, models: card.models };
+      console.log(`  holds ${w.page} MB and ${w.card} MB on the card (${w.cardMost} at the most), with ${w.models} models, ${what}: ${card.list.join('; ')}`);
       return w;
     });
     if (pictures) await page.exposeFunction('__robotPicture', (name) => shoot(name, 0));
@@ -239,7 +239,6 @@ async function main() {
     await open();
     if (upright) { const at = await sharp(); if (Math.abs(at.shape / (at.screen[0] / at.screen[1]) - 1) > 0.02) throw new Error(`turned while the world loads, the picture came up ${at.box} on a screen of ${at.screen}`); }
     if (save && !await page.evaluate((was) => !!document.querySelector('[data-testid="title-continue"]') && window.useGameStore.getState().level >= was.level, results.kept)) throw new Error('the title does not go on with the save it was given');
-    if (theirs) console.log(`  drawn by ${await page.evaluate(() => (window.__gpuMemory?.held.size ? 'WebGPU' : 'WebGL'))}`);
     const all = await page.evaluate(() => window.__robot.legs);
     const want = arg('legs')?.split(',').map((s) => s.trim()), asked = await page.evaluate(() => window.__robot.asked);
     const legs = want ? want.map((n) => [...all, ...asked].find((l) => l.name === n) ?? { name: n, missing: true }) : all;
@@ -272,6 +271,7 @@ async function main() {
       if (why) { console.log(`       and could not go on: ${why}`); if (twice) results.push(r); break; }
       if (twice) i -= 1;
     }
+    if (theirs) console.log(`  drawn by ${await page.evaluate(() => (window.__gpuMemory?.held.size ? 'WebGPU' : 'WebGL'))}`);
   } catch (e) {
     console.error(e.message); process.exitCode = e.code === 2 ? 2 : 1;
   } finally {

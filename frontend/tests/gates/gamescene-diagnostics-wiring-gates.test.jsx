@@ -2,6 +2,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import React from 'react';
 import { render, cleanup } from '@testing-library/react';
+import { whenLoaded } from '../_support/whenLoaded.js';
 
 /**
  * A LOST GPU REACHES THE WAY BACK. A phone that backgrounds the tab, or a driver reset, takes the picture away, and the
@@ -111,8 +112,8 @@ describe('GameScene wires the way back from a lost GPU', () => {
       expect(gl.contextLossCount(), 'a lost device was not counted for the readout').toBe(1);
       expect(useGameStore.getState().isWebGLContextLost, 'a lost device left the panel down: the game froze with no way back')
         .toBe(true);
-      await vi.waitFor(() => expect(exitPointerLock, 'a lost device left the pointer locked: a desktop player cannot click the way back')
-        .toHaveBeenCalledTimes(1), { timeout: 10000 });
+      await whenLoaded(() => exitPointerLock.mock.calls.length);
+      expect(exitPointerLock, 'a lost device left the pointer locked: a desktop player cannot click the way back').toHaveBeenCalledTimes(1);
       expect(useGameStore.getState().graphicsReturning, 'the panel waits for a device that will not come').toBe(false);
     } finally {
       delete document.pointerLockElement;

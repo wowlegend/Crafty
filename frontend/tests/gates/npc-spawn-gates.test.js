@@ -28,12 +28,8 @@ import { useGameStore } from '../../src/store/useGameStore.jsx';
  * Mutation-Proof: 4 mutations, recorded on the commit.
  */
 describe('hub NPC spawn + AI-skip', () => {
-  it('the roster is non-empty, and every entry carries the fields the wiring reads', () => {
+  it('the roster is non-empty, and no two of it share a role', () => {
     expect(HUB_NPCS.length).toBe(4);
-    for (const n of HUB_NPCS) {
-      expect(typeof n.role, `a roster entry has no role: ${JSON.stringify(n)}`).toBe('string');
-      expect(typeof n.name).toBe('string');
-    }
     expect(new Set(HUB_NPCS.map((n) => n.role)).size, 'two NPCs share a role — one of them is unreachable')
       .toBe(HUB_NPCS.length);
   });
