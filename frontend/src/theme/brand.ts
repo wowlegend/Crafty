@@ -1,4 +1,4 @@
-import { UI } from './theme/tokens.ts';
+import { UI } from './tokens.ts';
 
 // The game's public words and colours, for the tools that draw the icons (scripts/visual/make-icons.mjs). index.html's head, the
 // manifest and GitHub's short description say the same words by hand: change them together.

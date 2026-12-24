@@ -59,7 +59,7 @@ vi.mock('../../src/input/touchDevice', async (orig) => ({ ...(await orig()), isT
 
 const { Player } = await import('../../src/player/Player.tsx');
 const { tickWorldClock } = await import('../../src/game/worldClock.js');
-const { WorldManager } = await import('../../src/WorldManager.jsx');
+const { WorldManager } = await import('../../src/ui/menu/WorldManager.jsx');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 const { setIntent, setActive, resetInput, getInput } = await import('../../src/input/inputState');
 const { isInputLive } = await import('../../src/input/inputLive.js');

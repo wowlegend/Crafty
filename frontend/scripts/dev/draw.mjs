@@ -241,7 +241,7 @@ export async function draw(file, { width = 960, height = 540, time = 0, wgsl = f
     console.error = (...a) => { const line = a.map(String).join(' '); if (a.some((x) => x instanceof Error) || /WebGPU \w*Error|TSL:|THREE\.\w+: .*(?:rror|ailed)/.test(line)) { if (broken.has(line)) return; broken.add(line); } told(...a); };
 
     const world = async ({ x = 0, z = 40, eye = null, look = [0, 50, 0], hour = 10, tier = 'high', store = {} } = {}) => {
-      const at = ['/src/world/Terrain', '/src/render/Atmosphere', '/src/render/lightPool', '/src/render/sunCascades', '/src/render/Ocean', '/src/world/FarFieldSlot', '/src/store/useGameStore', '/src/SoundManager', '/src/world/climate', '/src/render/WeatherSystem'];
+      const at = ['/src/world/Terrain', '/src/render/Atmosphere', '/src/render/lightPool', '/src/render/sunCascades', '/src/render/Ocean', '/src/world/FarFieldSlot', '/src/store/useGameStore', '/src/audio/SoundManager', '/src/world/climate', '/src/render/WeatherSystem'];
       const [{ MinecraftWorld }, { Atmosphere }, { PointLightPool }, { CASCADE_SPLITS }, { Ocean }, { FarFieldSlot }, { useGameStore }, { SoundProvider }, { surfaceBlockAt }, { WeatherSystem }] = await Promise.all(at.map(load));
       const [{ createElement: h, Suspense }, { Physics }] = await Promise.all([import('react'), import('@react-three/rapier')]);
       (await load('/src/world/groundLook')).fetchGround();

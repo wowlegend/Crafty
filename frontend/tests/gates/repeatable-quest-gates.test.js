@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { makeRepeatableQuest } from '../../src/QuestSystem.jsx';
+import { makeRepeatableQuest } from '../../src/quests/list.js';
 
 describe('makeRepeatableQuest (pure end-game bounty)', () => {
   it('produces a valid kill-quest with a unique id per sequence', () => {
