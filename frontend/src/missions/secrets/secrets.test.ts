@@ -26,7 +26,7 @@ vi.mock('../../net/role.ts', () => {
   const does: Record<string, (args: unknown, by: unknown) => void> = {};
   return { leadsWorld: () => net.leads, onAct: (name: string, fn: () => void) => { does[name] = fn; }, act: (name: string, args: unknown) => { does[name](args, net.at); return true; } };
 });
-vi.mock('../../net/players.ts', () => ({ me: () => net.at, players: () => [net.at], anyPlayerWithin: (x: number, z: number, r: number) => Math.hypot(net.at.x - x, net.at.z - z) <= r }));
+vi.mock('../../net/players.ts', async (load) => ({ ...await load<object>(), me: () => net.at, players: () => [net.at], anyPlayerWithin: (x: number, z: number, r: number) => Math.hypot(net.at.x - x, net.at.z - z) <= r }));
 
 const owls = () => statuesNear({ x: 0, z: 0 }, 1500, ['owl']);
 let mobs: any[] = [];

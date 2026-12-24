@@ -3,7 +3,7 @@
 // somebody who has got behind him. Half beaten, he salutes, his blade lights up, and he stops being polite.
 import type { Mob } from '../../ecs/entity.ts';
 import { MOB_TYPES, type MobType } from '../../game/mobTypes.ts';
-import { me, players } from '../../net/players.ts';
+import { levelsOf, me, players } from '../../net/players.ts';
 import { kindOf } from '../../game/mobMoves.ts';
 import { chestInReach } from '../../game/chestBoard.ts';
 import { useGameStore } from '../../store/useGameStore.tsx';
@@ -28,7 +28,7 @@ export const BLADE = Object.freeze({ x: 0, up: 4, top: 20, z: -8.4 });
 const BOW_M = 13, TOLD_M = 26, LEAVE_M = 40;
 const YOURS_M = 4.5;
 
-export function makeKnight({ found, since, ask, last, away, say, sound, once, later, mobs, remove, spawn, level }: Shared) {
+export function makeKnight({ found, since, ask, last, away, say, sound, once, later, mobs, remove, spawn }: Shared) {
   const opens = new Map<number, number>(); // until when each is open after his last blow, on this browser's clock
   const seen = new Set<number>(); // whose rising this browser has shown
   const bare = new Set<string>(); // the statues whose man this browser has no body for yet
@@ -78,7 +78,7 @@ export function makeKnight({ found, since, ask, last, away, say, sound, once, la
       if (step === 'won') return n < OPEN ? last('guardian') : null;
       if (step !== 'bow' || foe(s)) return null;
       const spots = SPOTS.map((p) => fromStatue(s, p)), p = spots.find((q) => away(by, q) > YOURS_M) ?? spots[0];
-      const health = SWORN.health + DUEL.perLevel * level();
+      const health = SWORN.health + DUEL.perLevel * levelsOf(players().filter((q) => q.alive && away(q, s) < TOLD_M)).mean;
       spawn(p.x, p.z, 'sworn', {
         mission: 'knight', missionSworn: s.key, missionBody: true, missionBoss: true, nameKey: 'mission.knight.name', isAggro: true,
         rotation: Math.atan2(by.x - p.x, by.z - p.z), staggerUntil: worldNow() + DUEL.wakeMs, health, maxHealth: health,

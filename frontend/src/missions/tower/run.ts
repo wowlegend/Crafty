@@ -25,7 +25,7 @@ import { MOB_TYPES } from '../../game/mobTypes.ts';
 import type { Mob } from '../../ecs/entity.ts';
 import type { GameState } from '../../store/gameState.ts';
 import { act as request, leadsWorld, onAct } from '../../net/role.js';
-import { me, players } from '../../net/players.js';
+import { levelsOf, me, players } from '../../net/players.js';
 import { placeBody, type PhysicsWorld } from '../../game/kinematicMove.ts';
 import { leaveTravel } from '../../travel/travel.ts';
 import { EYE_HEIGHT_M } from '../../combat/swingOrigin.js';
@@ -367,7 +367,7 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
     e.speed = 1.5 + 0.7 * (1 - e.health / e.maxHealth);
   }
 
-  const maxHealth = () => SLABBACK.health + SLABBACK.perLevel * Math.max(1, getState().level || 1);
+  const maxHealth = () => SLABBACK.health + SLABBACK.perLevel * levelsOf(players().filter((p) => p.alive && near(p, REACH_M))).mean;
   /** The tortoise, on the hall's floor of `copy`. */
   function lay(copy: Copy, tag: Partial<Mob>) {
     kit.place('moss_brute', toCopy(copy, { ...KEEPER, n: copy === 'up' ? ROOMS.hall.n[1] : 0 }), { keeper: true, missionBody: true, crusted: true, npcName: 'The Slabback', nameKey: 'mission.tower.card.keeper', speed: 1.5, missionStandoff: SLABBACK.standsM, ...tag });

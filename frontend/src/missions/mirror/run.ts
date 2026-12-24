@@ -20,7 +20,7 @@ import { UNVEIL_MS } from '../shot.ts';
 import { strength } from '../rematch.ts';
 import { MOB_TYPES } from '../../game/mobTypes.ts';
 import { act as request, leadsWorld, onAct } from '../../net/role.js';
-import { me, players } from '../../net/players.js';
+import { levelsOf, me, players } from '../../net/players.js';
 import type { Line } from '../../i18n/i18n.ts';
 
 export const REWARD = Object.freeze({ power: { xp: 140 }, keeper: { xp: 180 }, treasure: { xp: 350, coins: 200 } });
@@ -199,7 +199,7 @@ export function makeMirror(deps: MissionDeps<Game>) {
     if (r.hand && !r.power && by(POWER_CHEST)) return 'power';
     return r.keeper && !r.done && by(TREASURE) ? 'treasure' : null;
   };
-  const maxHealth = () => KEEP.health + KEEP.perLevel * Math.max(1, getState().level || 1);
+  const maxHealth = () => KEEP.health + KEEP.perLevel * levelsOf(players().filter((p) => p.alive && near(p, REACH_M))).mean;
   const rise = (tag: Partial<Mob>) => {
     kit.place('duskhound', KEEPER, { staggerUntil: now() + 2300, keeper: true, crusted: true, bareUntil: 0, npcName: 'The Gloam', nameKey: 'rematch.mirror', ...tag });
     kit.sound('shadeWake', KEEPER, 1, 50);
@@ -286,7 +286,8 @@ export function makeMirror(deps: MissionDeps<Game>) {
       if (r.court && !r.keeper && !e && inside.some((p) => inCourt(p))) {
         keeperAt ||= t + KEEP.wakeMs;
         if (t > keeperAt) {
-          rise({ health: Math.min(hurt, maxHealth()), maxHealth: maxHealth() });
+          const health = maxHealth();
+          rise({ health: Math.min(hurt, health), maxHealth: health });
           keeperAt = 0;
         }
       }

@@ -3,7 +3,7 @@
 // vein, or strikes it. It keeps to its hall. Which caves are won is the world's, in the missions' records' `caves` by the cave's id;
 // what it gives is each player's own.
 import { act, leadsWorld, onAct } from '../../net/role.ts';
-import { me, players } from '../../net/players.ts';
+import { levelsOf, me, players } from '../../net/players.ts';
 import { MOB_TYPES, type MobType } from '../../game/mobTypes.ts';
 import { climateNoise } from '../../world/climate.ts';
 import { cavesKnown, cavesNear, type Cave } from '../../world/caves/where.ts';
@@ -102,10 +102,10 @@ export function makeCaves({ getState, setState, now, mobs, remove }: Pick<Missio
 
   /** On the leader: those who live in a cave somebody is by. */
   const people = (c: Cave, inIt: Flat | null) => {
-    const { spawnMob, level } = getState();
+    const { spawnMob } = getState();
     if (!spawnMob) return;
     if (stage(c.id) < WON && !guard(c.id)) {
-      const p = postOf(c), { ore } = heartOf(c), { health, damage } = strengthOf(c.tier, level ?? 1);
+      const p = postOf(c), { ore } = heartOf(c), { health, damage } = strengthOf(c.tier, levelsOf(players().filter((q) => away(q, p) < SEEN_M)).mean);
       spawnMob(p.x, p.z, 'oreheart', p.y, { source: 'mission', group: 'caves', tag: {
         mission: 'caves', missionCave: c.id, missionOre: ore, missionSleeps: true, missionBoss: true, missionSize: SIZE, missionStandoff: 2.4, missionReach: 3.2,
         nameKey: `mission.cave.${ore}`, passive: true, rotation: p.turn, health, maxHealth: health, damage,

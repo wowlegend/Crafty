@@ -22,7 +22,7 @@ export interface Player extends Point {
   guard?: number;
   /** What is left of it, 0 to 1. */
   health?: number;
-  /** A friend's, as they last said; this browser's own is in the store. */
+  /** A friend's, as they last said. */
   level?: number;
   weapon?: string | null;
 }
@@ -43,6 +43,7 @@ function readSelf() {
   self.y = p.y;
   self.z = p.z;
   self.alive = s.isAlive !== false;
+  self.level = s.level;
   self.health = s.maxHealth > 0 ? s.playerHealth / s.maxHealth : 1;
   return self;
 }
@@ -69,6 +70,16 @@ export function nearestPlayer(x: number, z: number): { player: Player | null; di
     if (d < dist) { dist = d; player = p; }
   }
   return { player, dist };
+}
+
+/**
+ * What the levels of `here`, whoever is in a fight, ask of it: it takes as much as suits their mean, and strikes as hard as suits the least
+ * of them, so a friend on their first day is not killed by what suits their host. With nobody there it is made for everyone.
+ */
+export function levelsOf(here: readonly Pick<Player, 'level'>[]): { mean: number; least: number } {
+  const levels = (here.length ? here : players()).map((p) => Math.max(1, p.level || 1));
+  if (!levels.length) return { mean: 1, least: 1 };
+  return { mean: Math.round(levels.reduce((n, l) => n + l, 0) / levels.length), least: Math.min(...levels) };
 }
 
 /** Whether a friend is in this world, or on their way into it. */

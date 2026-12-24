@@ -19,7 +19,7 @@ import type { Mob } from '../../ecs/entity.ts';
 import type { GameState } from '../../store/gameState.ts';
 import type { VoiceName } from '../../audio/voiceNames.ts';
 import { act as request, inSession, leadsWorld, onAct } from '../../net/role.js';
-import { me, players } from '../../net/players.js';
+import { levelsOf, me, players } from '../../net/players.js';
 import { dismount, riding } from '../../pets/ride.ts';
 import { surfaceBlockAt } from '../../world/climate.js';
 import { leaveTravel } from '../../travel/travel.ts';
@@ -238,7 +238,8 @@ export function makeRift(deps: MissionDeps<GameState>) {
       const near = Math.min(...here.map((q) => Math.hypot(q.x - w.x, q.z - w.z)), 12);
       if (near > best) { best = near; at = p; }
     }
-    const s = strengthOf(wave, getState().level), rank = foe.elite ? ELITE_RANKS[foe.elite] : { hp: 1, damage: 1 };
+    const { mean, least } = levelsOf(inside());
+    const s = { ...strengthOf(wave, mean), damage: strengthOf(wave, least).damage }, rank = foe.elite ? ELITE_RANKS[foe.elite] : { hp: 1, damage: 1 };
     const g = foe.boss, health = Math.min(60000, Math.round((g ? g.health : kind.health * rank.hp * 0.7) * s.health));
     kit.place(type, at, {
       health, maxHealth: health, damage: Math.min(500, Math.round(kind.damage * rank.damage * s.damage * (g ? 0.85 : 1))), speed: kind.speed * s.speed * (g?.speed ?? 1),

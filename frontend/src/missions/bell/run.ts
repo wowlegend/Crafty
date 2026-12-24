@@ -23,7 +23,7 @@ import { BLOCK_ID } from '../../world/blockIds.js';
 import { WARDEN, crackCrust, wardenFrame, wardenTag } from './warden.ts';
 import { strength } from '../rematch.ts';
 import { act as request, leadsWorld, onAct } from '../../net/role.js';
-import { me, players } from '../../net/players.js';
+import { levelsOf, me, players } from '../../net/players.js';
 import type { Line } from '../../i18n/i18n.ts';
 
 /** The Toll: how far its ring reaches, metres, what it does to what stands in it, and how long before a heavy rings again
@@ -287,7 +287,7 @@ export function makeBell(deps: MissionDeps<Game>) {
     at: () => (site() ? world({ x: 3.5, h: 0, z: HALL_Z + 4.5 }) : null),
     live: () => !!warden(),
     start: (tier) => {
-      kit.place('moss_brute', { x: -3.5, z: HALL_Z - 2.5 }, wardenTag(getState().level || 1, now(), tier));
+      kit.place('moss_brute', { x: -3.5, z: HALL_Z - 2.5 }, wardenTag(levelsOf(players().filter((p) => p.alive && inHall(p))).mean, now(), tier));
       sound('greatBell', GREAT_BELL.at, 1, 120);
     },
   };
@@ -424,7 +424,7 @@ export function makeBell(deps: MissionDeps<Game>) {
       }
       const e = warden();
       if (r.tolled && !r.warden && dry && inside.length && now() > wardenAt && !e) {
-        kit.place('moss_brute', RISE, { ...wardenTag(s.level || 1, now()), staggerUntil: now() + 2600 });
+        kit.place('moss_brute', RISE, { ...wardenTag(levelsOf(all.filter((p) => p.alive && inHall(p))).mean, now()), staggerUntil: now() + 2600 });
       }
       if (e) wardenFrame(e, { now: now(), targets: all });
     },
