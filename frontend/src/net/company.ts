@@ -9,7 +9,7 @@ import type { Point, Triple } from '../types/place.ts';
 
 export type Role = 'solo' | 'host' | 'guest';
 /** Who this browser is in the world, and how many friends are in it or on their way. */
-export const company = { role: 'solo' as Role, friends: 0 };
+export const company = { role: 'solo' as Role, friends: 0, /** A guest who has never played: their own first night is still ahead of them (net/boot.tsx). */ firstGame: false };
 
 /** Whether this browser decides what happens to the shared world. False only for a guest. */
 export const leadsWorld = () => company.role !== 'guest';

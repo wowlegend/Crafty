@@ -10,6 +10,10 @@ import { startSiegeDirector } from './siegeRun.ts';
 import { makeGroupPlacer } from './groupPlacement.ts';
 import { runKindle } from './kindle.ts';
 import { makeFirstFight } from './firstFight.ts';
+import { makeGuestCoach } from './guestCoach.ts';
+import { company } from '../net/company.ts';
+import { deeds } from '../game/playerDeeds.ts';
+import { isHostile } from '../combat/targeting.ts';
 import { relightHearth, RELIT_NOTICE } from './hearthFlame.ts';
 import { act, leadsWorld, net, onAct } from '../net/role.ts';
 import { me, nearestPlayer, players, type Player } from '../net/players.ts';
@@ -127,6 +131,19 @@ export function installNight() {
       if (at) useGameStore.getState().triggerGPUSparks?.(_spark.set(...at), '#FFB050', 6, 'fireball');
       if ((quarter = (quarter + 1) % 5) === 0) first.tick();
     }, 50);
+  }
+  if (company.firstGame && !leadsWorld()) {
+    const lessons = makeGuestCoach({
+      getState: useGameStore.getState,
+      playing: () => useGameStore.getState().gameStarted && getInput().active,
+      now: worldNow,
+      deeds,
+      foeWithin: (m) => { const p = me(); return mobsQuery.entities.some((e) => isHostile(e) && e.health > 0 && Math.hypot(e.position.x - p.x, e.position.z - p.z) < m && Math.abs(e.position.y - p.y) < 8); },
+      coach: (coach) => useGameStore.setState({ coach, coachAt: null }),
+    });
+    const timer = setInterval(() => {
+      if (lessons.done() || leadsWorld()) { lessons.stop(); clearInterval(timer); } else lessons.tick();
+    }, 250);
   }
   // A room is guarded when anyone nears it: the watch looks from each player in turn.
   let looking: Player | null = null;

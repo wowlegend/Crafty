@@ -9,6 +9,7 @@ import { sessionStore } from '../game/worldSwitch.js';
 import { readPrologueEligible } from '../game/prologueFlags.ts';
 import { joinedSave, homeSave } from './guestSave.ts';
 import { net, setNetRole } from './role.ts';
+import { company } from './company.ts';
 import type { Point } from '../types/place.ts';
 import { nameText } from './names.ts';
 import { t } from '../i18n/i18n.ts';
@@ -76,6 +77,7 @@ export function joinFromInvite(root: { render(el: ReactElement): void }, code: s
     const name = found.host ? nameText(found.host.name, store.getState().locale) : t('coop.world.title');
     store.setState({ continueWorld: { id: null, name, level: store.getState().level, savedAt: null } });
     setNetRole('guest');
+    company.firstGame = home.data.game_state?.hearthLit === false && store.getState().level === 1;
     net.save = guestOfSelf ? () => true : saveHome(home, found.slot);
     net.home = () => home.id;
     // From here a plain load goes home, to the world this visit saves last.

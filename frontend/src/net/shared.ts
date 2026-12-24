@@ -17,4 +17,4 @@ export const SHARED_STATE = Object.freeze([
   'duel', 'giantFight', 'riftToCome',
 ] as const satisfies readonly (keyof GameState)[]);
 
-export const SHARED_MOMENTS = Object.freeze(['siegeWave', 'siegeBroken', 'kindle', 'dragonSlain'] as const);
+export const SHARED_MOMENTS = Object.freeze(['siegeWave', 'siegeBroken', 'hearthLends', 'struck', 'chestLies', 'kindle', 'dragonSlain'] as const);
