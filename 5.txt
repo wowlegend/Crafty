@@ -1,0 +1,19 @@
+ok   title (1 s played in 3 s) {} {"steps":22}
+  ... first fight, 45 s: 804 steps, {"at":[2,52.8,1.5],"health":"210/210","alive":true,"level":3,"coins":56,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":["showCrates"]}
+ok   first fight (28 s played in 48 s) {"weapon":"Hunting Spear","dug":0} {"steps":855,"swings":14,"casts":9,"dodges":3,"roars":1,"metres":178}
+STOP anything goes (11 s played in 5 s) {} {"steps":328,"metres":40}
+       43s presses anything at home
+       52s taken out of rock at 7.7, 52.0, 12.5
+       53s taken out of rock at 8.4, 53.9, 13.2
+       53s taken out of rock at 9.4, 52.0, 14.2
+       54s taken out of rock at 9.5, 52.1, 14.3
+::warning title=The robot stopped at "anything goes" the first time (touch)::the game took the hero out of rock 4 times in 6 s: they are held | {"at":[9.5,53,14.3],"health":"210/210","alive":true,"level":3,"coins":56,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  no picture: page.evaluate: Stuck: the game took the hero out of rock 4 times in 6 s: they are held | {"at":[9.5,52.9,13.9],"health":"210/210","alive":true,"level":3,"coins":56,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... anything goes, 45 s: 1875 steps, {"at":[76.6,44,-52],"health":"210/210","alive":true,"level":3,"coins":61,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... anything goes, 90 s: 4717 steps, {"at":[129.9,50.6,-52.7],"health":"230/230","alive":true,"level":4,"coins":68,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... anything goes, 135 s: 7518 steps, {"at":[121.9,48.9,-64.3],"health":"24/230","alive":true,"level":4,"coins":75,"day":false,"night":1,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 4.8 m","zombie 6.8 m","zombie 7.1 m"],"panel":[]}
+ok   anything goes (248 s played in 137 s) {"where":"shrine","acts":388,"buttons":29,"panels":"Powers Inventory BuildingTools Achievements","falls":0} {"steps":7526,"swings":4,"casts":2,"dodges":1,"roars":1,"metres":1536}
+       46s presses anything at shrine
+ok   save and reload (21 s played in 36 s) {"moved":0} {}
+
+robot (touch, dice 5): 4 of 4 legs, 5 min of play in 3.7 min, "anything goes" at the second try

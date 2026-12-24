@@ -1,0 +1,10 @@
+ok   title (0 s played in 6 s) {} {"steps":15}
+ok   first fight (29 s played in 33 s) {"weapon":"Wood Axe","dug":0} {"steps":869,"swings":13,"casts":13,"dodges":4,"roars":1,"jumps":1,"metres":172}
+  ... anything goes, 45 s: 2577 steps, {"at":[-33.3,44.7,-12.4],"health":"210/210","alive":true,"level":3,"coins":63,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... anything goes, 90 s: 4611 steps, {"at":[-0.7,50,-83.7],"health":"218/230","alive":true,"level":4,"coins":71,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":"rift","goal":"mission.rift.go.beam","record":{"heard":true,"seen":false,"best":0,"run":null},"foes":["zombie 2.7 m"],"panel":[]}
+  ... anything goes, 135 s: 7905 steps, {"at":[-162.4,28.9,-29.2],"health":"230/230","alive":true,"level":4,"coins":92,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   anything goes (241 s played in 146 s) {"where":"home","acts":387,"buttons":38,"panels":"Inventory Settings Powers Achievements QuestLog","falls":0} {"steps":7304,"metres":1370}
+       45s presses anything at home
+ok   save and reload (21 s played in 32 s) {"moved":0} {}
+
+robot (touch, dice 9): 4 of 4 legs, 5 min of play in 3.6 min

@@ -1,0 +1,9 @@
+ok   title (1 s played in 11 s) {} {"steps":17}
+ok   first fight (30 s played in 43 s) {"weapon":"Wood Axe","dug":0} {"steps":921,"swings":21,"casts":8,"dodges":4,"roars":1,"jumps":2,"metres":129}
+  ... anything goes, 45 s: 4584 steps, {"at":[-103.7,31.1,9.2],"health":"210/210","alive":true,"level":3,"coins":57,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... anything goes, 92 s: 7879 steps, {"at":[-99.5,33.1,77.3],"health":"190/210","alive":true,"level":3,"coins":83,"day":false,"night":1,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["spider 7.1 m"],"panel":[]}
+ok   anything goes (246 s played in 103 s) {"where":"home","acts":397,"buttons":40,"panels":"Inventory Powers","falls":0} {"steps":7465,"metres":1492}
+       48s presses anything at home
+ok   save and reload (20 s played in 25 s) {"moved":0} {}
+
+robot (touch, dice 4): 4 of 4 legs, 5 min of play in 3.0 min

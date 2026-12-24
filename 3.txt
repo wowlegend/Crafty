@@ -1,0 +1,13 @@
+ok   title (0 s played in 4 s) {} {"steps":15}
+ok   first fight (31 s played in 43 s) {"weapon":"Militia Sword","dug":0} {"steps":927,"swings":18,"casts":10,"dodges":6,"roars":1,"jumps":1,"metres":156}
+       23s taken out of rock at 11.9, 51.9, -1.2
+       29s taken out of rock at 15.4, 51.8, 10.5
+  ... anything goes, 45 s: 3534 steps, {"at":[30.8,47,40.4],"health":"210/210","alive":true,"level":3,"coins":57,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... anything goes, 90 s: 7357 steps, {"at":[-45.2,46.8,38.5],"health":"207/230","alive":true,"level":4,"coins":68,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["spider 3.8 m","skeleton 17.1 m","skeleton 18.7 m"],"panel":[]}
+ok   anything goes (259 s played in 130 s) {"where":"home","acts":406,"buttons":32,"panels":"Inventory Powers","falls":1} {"steps":7839,"falls":1,"metres":1498}
+       54s presses anything at home
+       287s fell: {"at":[-20.8,51,4.9],"health":"0/230","alive":false,"level":4,"coins":70,"day":false,"night":1,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 1.4 m","zombie 2.9 m","zombie 3.5 m"],"panel":[]}
+  ... save and reload, 50 s: 0 steps, {"at":[0,120,0],"health":"250/250","alive":true,"level":5,"coins":187,"day":false,"night":1,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   save and reload (21 s played in 53 s) {"moved":0} {}
+
+robot (touch, dice 3): 4 of 4 legs, 5 min of play in 3.8 min

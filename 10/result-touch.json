@@ -1,0 +1,78 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 10,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.561,
+   "real": 1.9424000000000232,
+   "did": {
+    "steps": 17
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Mason's Maul",
+    "dug": 0
+   },
+   "game": 27.918,
+   "real": 32.79390000000002,
+   "did": {
+    "steps": 846,
+    "swings": 15,
+    "casts": 8,
+    "dodges": 2,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 140
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "bell",
+    "acts": 382,
+    "buttons": 52,
+    "panels": "Powers Inventory BuildingTools",
+    "falls": 0
+   },
+   "game": 247.038,
+   "real": 153.60539999999992,
+   "did": {
+    "steps": 7486,
+    "jumps": 1,
+    "metres": 1422
+   },
+   "said": [
+    "72s presses anything at bell",
+    "101s a spider stands in a wall at 136.4, 56.0: came from 136.3, 60.4, no act , tossed",
+    "104s a spider stands in a wall at 138.9, 54.6: came from 138.4, 51.9, no act , tossed"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.594,
+   "real": 40.356,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}

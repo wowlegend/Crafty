@@ -1,0 +1,80 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 3,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 4.355299999999988,
+   "did": {
+    "steps": 15
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Militia Sword",
+    "dug": 0
+   },
+   "game": 30.591,
+   "real": 42.86179999999999,
+   "did": {
+    "steps": 927,
+    "swings": 18,
+    "casts": 10,
+    "dodges": 6,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 156
+   },
+   "said": [
+    "23s taken out of rock at 11.9, 51.9, -1.2",
+    "29s taken out of rock at 15.4, 51.8, 10.5"
+   ]
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "home",
+    "acts": 406,
+    "buttons": 32,
+    "panels": "Inventory Powers",
+    "falls": 1
+   },
+   "game": 258.687,
+   "real": 130.33140000000003,
+   "did": {
+    "steps": 7839,
+    "falls": 1,
+    "metres": 1498
+   },
+   "said": [
+    "54s presses anything at home",
+    "287s fell: {\"at\":[-20.8,51,4.9],\"health\":\"0/230\",\"alive\":false,\"level\":4,\"coins\":70,\"day\":false,\"night\":1,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[\"zombie 1.4 m\",\"zombie 2.9 m\",\"zombie 3.5 m\"],\"panel\":[]}"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.693,
+   "real": 53.397,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}

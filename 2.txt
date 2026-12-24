@@ -1,0 +1,11 @@
+ok   title (1 s played in 6 s) {} {"steps":17}
+  ... first fight, 45 s: 818 steps, {"at":[2.9,53,1.1],"health":"210/210","alive":true,"level":3,"coins":53,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":["showCrates"]}
+ok   first fight (28 s played in 46 s) {"weapon":"Watchman's Pike","dug":0} {"steps":857,"swings":19,"casts":9,"dodges":3,"roars":1,"jumps":2,"metres":144}
+  ... anything goes, 45 s: 4104 steps, {"at":[97.6,44.7,-47.1],"health":"240/240","alive":true,"level":4,"coins":67,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... anything goes, 90 s: 6885 steps, {"at":[15.9,53.2,7.1],"health":"240/240","alive":true,"level":4,"coins":80,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   anything goes (252 s played in 124 s) {"where":"home","acts":383,"buttons":37,"panels":"Powers Inventory","falls":1} {"steps":7632,"falls":1,"metres":1316}
+       47s presses anything at home
+       232s fell: {"at":[98.5,43.7,-65.2],"health":"0/240","alive":false,"level":4,"coins":80,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["duskhound 0.5 m","skitterling 1.2 m","skitterling 2.5 m","skeleton 10.2 m"],"panel":[]}
+ok   save and reload (20 s played in 42 s) {"moved":0} {}
+
+robot (touch, dice 2): 4 of 4 legs, 5 min of play in 3.6 min

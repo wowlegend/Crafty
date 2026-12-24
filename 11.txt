@@ -1,0 +1,10 @@
+ok   title (0 s played in 8 s) {} {"steps":15}
+ok   first fight (29 s played in 36 s) {"weapon":"Reaver","dug":0} {"steps":887,"swings":18,"casts":8,"dodges":4,"roars":1,"metres":162}
+  ... anything goes, 45 s: 4282 steps, {"at":[44.7,47.1,-105.6],"health":"110/220","alive":true,"level":3,"coins":57,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":"rift","goal":null,"record":{"heard":true,"seen":true,"best":0,"run":null},"foes":["spider 1.7 m","skitterling 2.8 m","zombie 3.3 m"],"panel":[]}
+  ... anything goes, 90 s: 7462 steps, {"at":[25.4,53.2,-30.2],"health":"209/240","alive":true,"level":4,"coins":90,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":"rift","goal":null,"record":{"heard":true,"seen":true,"best":0,"run":null},"foes":[],"panel":[]}
+ok   anything goes (228 s played in 100 s) {"where":"home","acts":371,"buttons":30,"panels":"Powers Inventory","falls":0} {"steps":6900,"metres":1449}
+       45s presses anything at home
+       87s taken out of rock at 17.4, 54.2, -61.5
+ok   save and reload (20 s played in 28 s) {"moved":0} {}
+
+robot (touch, dice 11): 4 of 4 legs, 5 min of play in 2.9 min

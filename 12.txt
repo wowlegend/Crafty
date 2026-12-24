@@ -1,0 +1,11 @@
+ok   title (1 s played in 6 s) {} {"steps":19}
+ok   first fight (31 s played in 34 s) {"weapon":"Twin Knives","dug":0} {"steps":939,"swings":22,"casts":5,"dodges":5,"roars":1,"metres":169}
+       27s taken out of rock at 12.7, 51.9, 14.0
+  ... anything goes, 45 s: 4480 steps, {"at":[12.2,53.6,-27.1],"health":"230/230","alive":true,"level":4,"coins":68,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... anything goes, 90 s: 6849 steps, {"at":[54.8,52.9,15.3],"health":"188/230","alive":true,"level":4,"coins":72,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   anything goes (247 s played in 122 s) {"where":"home","acts":369,"buttons":38,"panels":"Inventory BuildingTools QuestLog Powers","falls":0} {"steps":7480,"metres":1369}
+       50s presses anything at home
+       179s taken out of rock at 10.3, 52.9, 14.9
+ok   save and reload (21 s played in 44 s) {"moved":0.6} {}
+
+robot (touch, dice 12): 4 of 4 legs, 5 min of play in 3.4 min

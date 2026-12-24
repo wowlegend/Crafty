@@ -1,0 +1,74 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 6,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.627,
+   "real": 7.03879999999993,
+   "did": {
+    "steps": 19
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Stormcaller",
+    "dug": 0
+   },
+   "game": 29.964,
+   "real": 34.44130000000005,
+   "did": {
+    "steps": 908,
+    "swings": 21,
+    "casts": 9,
+    "dodges": 1,
+    "roars": 1,
+    "metres": 116
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "home",
+    "acts": 349,
+    "buttons": 30,
+    "panels": "Powers Inventory QuestLog Settings",
+    "falls": 0
+   },
+   "game": 218.427,
+   "real": 101.9715,
+   "did": {
+    "steps": 6619,
+    "metres": 1119
+   },
+   "said": [
+    "47s presses anything at home"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 42.912,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}

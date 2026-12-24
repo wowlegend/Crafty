@@ -1,0 +1,79 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 5,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.726,
+   "real": 2.7085999999999766,
+   "did": {
+    "steps": 22
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Hunting Spear",
+    "dug": 0
+   },
+   "game": 28.215,
+   "real": 47.713,
+   "did": {
+    "steps": 855,
+    "swings": 14,
+    "casts": 9,
+    "dodges": 3,
+    "roars": 1,
+    "metres": 178
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "shrine",
+    "acts": 388,
+    "buttons": 29,
+    "panels": "Powers Inventory BuildingTools Achievements",
+    "falls": 0
+   },
+   "game": 248.358,
+   "real": 136.598,
+   "did": {
+    "steps": 7526,
+    "swings": 4,
+    "casts": 2,
+    "dodges": 1,
+    "roars": 1,
+    "metres": 1536
+   },
+   "said": [
+    "46s presses anything at shrine"
+   ],
+   "first": "the game took the hero out of rock 4 times in 6 s: they are held | {\"at\":[9.5,53,14.3],\"health\":\"210/210\",\"alive\":true,\"level\":3,\"coins\":56,\"day\":true,\"night\":0,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.627,
+   "real": 36.158,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}

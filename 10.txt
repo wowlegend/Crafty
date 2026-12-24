@@ -1,0 +1,12 @@
+ok   title (1 s played in 2 s) {} {"steps":17}
+ok   first fight (28 s played in 33 s) {"weapon":"Mason's Maul","dug":0} {"steps":846,"swings":15,"casts":8,"dodges":2,"roars":1,"jumps":1,"metres":140}
+  ... anything goes, 45 s: 3107 steps, {"at":[149.6,55.8,66.5],"health":"240/240","alive":true,"level":4,"coins":66,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":"bell","goal":"mission.bell.go.dig","local":[9.5,24.9,-10.6],"record":{"tide":2,"heard":true,"seen":false,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":[],"panel":[]}
+  ... anything goes, 90 s: 5265 steps, {"at":[173.5,48.2,122.4],"health":"240/240","alive":true,"level":4,"coins":66,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":"bell","goal":"mission.bell.go.dig","local":[65.4,17.3,-34.5],"record":{"tide":2,"heard":true,"seen":false,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":[],"panel":[]}
+  ... anything goes, 135 s: 7939 steps, {"at":[122.7,45.8,142.9],"health":"240/240","alive":true,"level":4,"coins":93,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   anything goes (247 s played in 154 s) {"where":"bell","acts":382,"buttons":52,"panels":"Powers Inventory BuildingTools","falls":0} {"steps":7486,"jumps":1,"metres":1422}
+       72s presses anything at bell
+       101s a spider stands in a wall at 136.4, 56.0: came from 136.3, 60.4, no act , tossed
+       104s a spider stands in a wall at 138.9, 54.6: came from 138.4, 51.9, no act , tossed
+ok   save and reload (21 s played in 40 s) {"moved":0} {}
+
+robot (touch, dice 10): 4 of 4 legs, 5 min of play in 3.8 min

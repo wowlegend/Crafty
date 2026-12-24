@@ -1,0 +1,77 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 14,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 4.692399999999907,
+   "did": {
+    "steps": 15
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Wood Axe",
+    "dug": 0
+   },
+   "game": 57.75,
+   "real": 37.21240000000014,
+   "did": {
+    "steps": 1750,
+    "swings": 19,
+    "casts": 9,
+    "dodges": 3,
+    "roars": 1,
+    "jumps": 4,
+    "metres": 231
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "home",
+    "acts": 358,
+    "buttons": 36,
+    "panels": "Powers Inventory BuildingTools Settings",
+    "falls": 1
+   },
+   "game": 228.723,
+   "real": 53.326300000000046,
+   "did": {
+    "steps": 6931,
+    "falls": 1,
+    "metres": 1272
+   },
+   "said": [
+    "81s presses anything at home",
+    "298s fell: {\"at\":[-41.2,50.7,261.3],\"health\":\"0/230\",\"alive\":false,\"level\":4,\"coins\":75,\"day\":false,\"night\":1,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[\"zombie 1 m\",\"zombie 3.3 m\",\"zombie 3.3 m\",\"zombie 3.4 m\"],\"panel\":[]}"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 17.387,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}

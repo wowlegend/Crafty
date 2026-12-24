@@ -1,0 +1,10 @@
+ok   title (0 s played in 2 s) {} {"steps":15}
+ok   first fight (28 s played in 36 s) {"weapon":"Wood Axe","dug":0} {"steps":851,"swings":17,"casts":10,"dodges":4,"roars":1,"metres":169}
+  ... anything goes, 45 s: 3626 steps, {"at":[82.8,46.3,289.4],"health":"131/230","alive":true,"level":4,"coins":71,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":"pup","goal":"mission.pup.go.plain","record":{"heard":false,"seen":true,"found":false,"pack":false,"pet":false,"done":false,"way":0,"calm":0},"foes":[],"panel":[]}
+  ... anything goes, 90 s: 6489 steps, {"at":[183.2,49.3,387.3],"health":"250/250","alive":true,"level":5,"coins":98,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":"pup","goal":"mission.pup.go.plain","record":{"heard":false,"seen":true,"found":false,"pack":false,"pet":false,"done":false,"way":0,"calm":0},"foes":[],"panel":["showInventory"]}
+  ... anything goes, 135 s: 9074 steps, {"at":[124.9,58.7,435.2],"health":"202/250","alive":true,"level":5,"coins":108,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":"pup","goal":"mission.pup.go.pack","record":{"heard":false,"seen":true,"found":true,"pack":false,"pet":false,"done":false,"way":7,"calm":0},"foes":["duskhound 4.7 m"],"panel":[]}
+ok   anything goes (274 s played in 149 s) {"where":"pup","acts":381,"buttons":44,"panels":"Powers Inventory Settings QuestLog","falls":0} {"steps":8292,"swings":2,"casts":2,"dodges":1,"roars":1,"jumps":6,"metres":1699}
+       78s presses anything at pup
+ok   save and reload (21 s played in 20 s) {"moved":0} {}
+
+robot (touch, dice 8): 4 of 4 legs, 5 min of play in 3.5 min

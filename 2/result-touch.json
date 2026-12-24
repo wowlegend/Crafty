@@ -1,0 +1,77 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 2,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.561,
+   "real": 5.535400000000023,
+   "did": {
+    "steps": 17
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Watchman's Pike",
+    "dug": 0
+   },
+   "game": 28.281,
+   "real": 45.573600000000035,
+   "did": {
+    "steps": 857,
+    "swings": 19,
+    "casts": 9,
+    "dodges": 3,
+    "roars": 1,
+    "jumps": 2,
+    "metres": 144
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "home",
+    "acts": 383,
+    "buttons": 37,
+    "panels": "Powers Inventory",
+    "falls": 1
+   },
+   "game": 251.856,
+   "real": 123.76970000000001,
+   "did": {
+    "steps": 7632,
+    "falls": 1,
+    "metres": 1316
+   },
+   "said": [
+    "47s presses anything at home",
+    "232s fell: {\"at\":[98.5,43.7,-65.2],\"health\":\"0/240\",\"alive\":false,\"level\":4,\"coins\":80,\"day\":true,\"night\":0,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[\"duskhound 0.5 m\",\"skitterling 1.2 m\",\"skitterling 2.5 m\",\"skeleton 10.2 m\"],\"panel\":[]}"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 41.689,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}

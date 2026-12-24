@@ -1,0 +1,9 @@
+ok   title (1 s played in 7 s) {} {"steps":19}
+ok   first fight (30 s played in 34 s) {"weapon":"Stormcaller","dug":0} {"steps":908,"swings":21,"casts":9,"dodges":1,"roars":1,"metres":116}
+  ... anything goes, 45 s: 3586 steps, {"at":[-45.4,45.5,35.9],"health":"255/255","alive":true,"level":3,"coins":62,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... anything goes, 90 s: 6589 steps, {"at":[-143,28.5,-39.5],"health":"275/275","alive":true,"level":4,"coins":64,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["spider 3.1 m"],"panel":[]}
+ok   anything goes (218 s played in 102 s) {"where":"home","acts":349,"buttons":30,"panels":"Powers Inventory QuestLog Settings","falls":0} {"steps":6619,"metres":1119}
+       47s presses anything at home
+ok   save and reload (20 s played in 43 s) {"moved":0} {}
+
+robot (touch, dice 6): 4 of 4 legs, 4 min of play in 3.1 min

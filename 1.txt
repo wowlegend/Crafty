@@ -1,0 +1,10 @@
+ok   title (0 s played in 2 s) {} {"steps":15}
+  ... first fight, 45 s: 933 steps, {"at":[3.9,53,0.7],"health":"210/210","alive":true,"level":3,"coins":50,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":["showCrates"]}
+ok   first fight (32 s played in 46 s) {"weapon":"Watchman's Pike","dug":0} {"steps":970,"swings":15,"casts":10,"dodges":4,"roars":1,"jumps":1,"metres":175}
+  ... anything goes, 45 s: 3892 steps, {"at":[-103.7,31.1,13.4],"health":"220/220","alive":true,"level":3,"coins":61,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... anything goes, 90 s: 6290 steps, {"at":[-163.7,27.2,2.2],"health":"220/220","alive":true,"level":3,"coins":61,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   anything goes (238 s played in 116 s) {"where":"home","acts":387,"buttons":40,"panels":"Powers Inventory FieldGuide","falls":0} {"steps":7198,"metres":1556}
+       52s presses anything at home
+ok   save and reload (21 s played in 38 s) {"moved":0} {}
+
+robot (touch, dice 1): 4 of 4 legs, 5 min of play in 3.4 min
