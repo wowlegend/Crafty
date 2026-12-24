@@ -50,13 +50,16 @@ function held() {
 async function under() {
   const canvas = [...document.querySelectorAll('canvas')].sort((a, b) => b.clientWidth * b.clientHeight - a.clientWidth * a.clientHeight)[0];
   document.getElementById('by-hand-picture')?.remove();
-  if (!canvas || canvas.getContext('webgl2')) return;
-  const src = await window.__grabStep(() => window.__robot.step(1), 0.9).catch(() => null);
-  if (!src) return;
+  if (!canvas) return 'no canvas';
+  if (canvas.getContext('webgl2')) return null;
+  let wrong = null;
+  const src = await window.__grabStep(async () => { for (let i = 0; i < 8 && !window.__grabState.last; i++) await window.__robot.step(1); }, 0.9).catch((e) => { wrong = String(e); return null; });
+  if (!src) return wrong ?? 'nothing drawn';
   const img = Object.assign(document.createElement('img'), { id: 'by-hand-picture', src });
   Object.assign(img.style, { position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' });
   await img.decode();
   canvas.after(img);
+  return null;
 }
 
 async function host() {
@@ -96,7 +99,8 @@ async function host() {
     await page.waitForFunction(() => window.useGameStore?.getState().isSpawnChunkLoaded, null, { timeout: 180000, polling: 250 });
     await page.evaluate((h) => { window.__robot.begin({ hands: h, skill: 'steady', seed: 1 }); }, hands === 'phone' ? 'touch' : hands);
     const show = async (said) => {
-      if (fast) await page.evaluate(under);
+      const unseen = fast ? await page.evaluate(under) : null;
+      if (unseen) appendFileSync(file('log.jsonl'), `${JSON.stringify({ unseen })}\n`);
       await page.screenshot({ path: file(`${said.n}.jpg`), type: 'jpeg', quality: 70, scale: 'css', timeout: 180000 });
       appendFileSync(file('log.jsonl'), `${JSON.stringify({ ...said, ...await page.evaluate(held) })}\n`);
       put('said.json', JSON.stringify(said));
