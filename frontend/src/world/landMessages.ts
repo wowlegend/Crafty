@@ -10,6 +10,8 @@ import type { TreeLeft } from './treeCut.ts';
 interface Cell { x: number; y: number; z: number }
 interface ChunkAt { cx: number; cz: number }
 interface Square { i: number; j: number }
+/** A tile's middle, world metres. */
+interface Middle { mx: number; mz: number }
 /** What a removal owes in place of the block it takes: a chest's voxel is wood. */
 export type Drop = 'chest';
 /** Who took a block: only the player's own is paid, counted and sounded (world/mineAtHit.ts creditBrokenBlock). */
@@ -32,6 +34,8 @@ export type ToLand =
   | { type: 'light_at'; payload: ChunkAt & Cell }
   /** The cave of a square of the country (world/caves/where.ts): answered by `cave_is`. */
   | { type: 'cave_in'; payload: Square }
+  /** The small map's tile round a place (world/mapTile.ts): answered by `map_is`. */
+  | { type: 'map'; payload: Middle }
   /** What friends changed, [x, y, z, block]; null puts a cell back as the world made it. With `waits`, a lantern among them gives no light
    *  yet, and the light of one that is gone lies on the rock still, till `lanterns` names its cell. */
   | { type: 'friend_edits'; payload: { cells: [x: number, y: number, z: number, block: number | null][]; waits?: boolean } }
@@ -82,6 +86,7 @@ export type FromLand =
   | { type: 'cells_edited'; payload: { id: number; applied: number[]; broken: BrokenBlock[] } }
   | { type: 'tree_felled'; payload: FelledTree }
   | { type: 'light_is'; payload: LightIs }
+  | { type: 'map_is'; payload: Middle & { seed: number; data: Uint8ClampedArray<ArrayBuffer> } }
   | { type: 'cave_is'; payload: Square & { seed: number; cave: Cave | null } }
   | { type: 'chunk_mesh'; payload: ChunkNews };
 
