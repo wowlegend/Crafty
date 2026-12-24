@@ -1,0 +1,10 @@
+mac [8s] macOS 26.7.3, Safari 27.2
+mac [11s] the old address, build 496f4bc9480621056dd9742691a48b9a5a4ca6ac 2026-12-24T16:02:26.256Z, with 8 worlds
+mac [16s] played there, and saved
+mac [20s] at the new address after 2.8 s, build 053f4518b9c5da228e65a1d13f439e5c1b4fee55 2026-12-24T18:55:09.555Z: "Crafty lives here now. Your worlds came along.", address https://crafty.neondrop.gg/
+mac [225s] WRONG no world to go on in after 200 s ; at https://crafty.neondrop.gg/ | The graphics did not start
+mac [7s] macOS 26.7.3, Safari 27.2
+mac [12s] the old address, build 734ade397d6b50db683bce8ef08c8f8000e648df 2026-12-24T19:07:20.597Z, with 8 worlds
+mac [16s] played there, and saved
+mac [20s] at the new address after 2.3 s, build 1df60653b33c1502cb6db175d14ed73748f70fed 2026-12-24T19:07:44.883Z: "Crafty lives here now. Your worlds came along.", address https://crafty.neondrop.gg/
+mac [226s] WRONG no world to go on in after 200 s ; at https://crafty.neondrop.gg/ | The graphics did not start
