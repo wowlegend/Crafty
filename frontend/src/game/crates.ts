@@ -141,7 +141,8 @@ export function forgeable(state: Holder): Forging[] {
       const temper = whole(state?.weaponTemper?.[giant]);
       if (copies > 0 && temper < TEMPER_MAX) out.push({ rank: rank(w.rarity), name: w.name, giant, kind: 'temper', copies, usesHeld: inBag < 1, temper: temper + 1 });
     } else if (copies >= 2) {
-      out.push({ rank: rank(w.rarity), name: w.name, giant, kind: 'giant', copies, usesHeld: inBag < 2, temper: 0 });
+      // One kept in a chest has its temper in the same count, so this one comes out as far along.
+      out.push({ rank: rank(w.rarity), name: w.name, giant, kind: 'giant', copies, usesHeld: inBag < 2, temper: whole(state?.weaponTemper?.[giant]) });
     }
   }
   return out.sort((a, b) => b.rank - a.rank).map(({ rank: _, ...f }) => f);
@@ -182,9 +183,13 @@ export function spares(state: Holder) {
     .sort((a, b) => b.price - a.price);
 }
 
-/** Sell one spare: the bag and the coins after it, or null. */
-export function sellSpare(state: Pick<GameState, 'inventory' | 'coins'>, name: string) {
+/** Sell one spare: the bag, the coins and the tempers after it, or null. A giant's temper goes with the last of it, so the next one Mara
+ *  makes is new. */
+export function sellSpare(state: Pick<GameState, 'inventory' | 'coins' | 'equipment' | 'weaponTemper'> & Partial<Pick<GameState, 'chests'>>, name: string): { inventory: Inventory; coins: number; weaponTemper: Record<string, number> } | null {
   const w = weaponByName(name);
   const inventory = w ? take(state.inventory, w.name) : null;
-  return w && inventory ? { inventory, coins: whole(state.coins) + w.resale } : null;
+  if (!w || !inventory) return null;
+  const left = copiesOf({ inventory, equipment: state.equipment }, w.name) > 0 || [...state.chests?.values() ?? []].some((c) => whole(c.inventory?.[w.name]) > 0);
+  const weaponTemper = left ? state.weaponTemper : Object.fromEntries(Object.entries(state.weaponTemper).filter(([giant]) => giant !== w.name));
+  return { inventory, coins: whole(state.coins) + w.resale, weaponTemper };
 }

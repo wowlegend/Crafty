@@ -7,6 +7,7 @@ export const COUNTER_STRINGS = {
   en: {
     ...HERO_STRINGS.en,
     'forge.who': 'Mara works iron, hide and stone into something better.', 'forge.doForge': 'Forge it', 'forge.doTemper': 'Temper it',
+    'forge.inBag': 'Forged: {give}. It is in your bag.', 'forge.kept': 'Forged: {give}. It is in your bag: what you have on is better.',
     'trade.title': 'Merchant', 'trade.who': 'Coins for potions, and a fair price for what the night left behind.', 'trade.wares': 'For sale', 'trade.yours': 'Wants from you',
     'trade.bought': 'Bought 1 {item} for {price} coins', 'trade.sellAll': 'Sell all', 'trade.soldMany': 'Sold {n} {item} for {price} coins', 'trade.sure': 'Sell it for good?', 'trade.yes': 'Yes, sell it',
     'chest.title': 'Chest', 'chest.who': 'What you leave here stays here.', 'chest.inside': 'In the chest', 'chest.put': 'Put {n} {item} in the chest', 'chest.take': 'Take {n} {item}',
@@ -29,6 +30,7 @@ export const COUNTER_STRINGS = {
   'zh-CN': {
     ...HERO_STRINGS['zh-CN'],
     'forge.who': '玛拉能把铁、皮革和石头变成更好的东西。', 'forge.doForge': '锻造', 'forge.doTemper': '淬炼',
+    'forge.inBag': '已锻造：{give}，在你的背包里。', 'forge.kept': '已锻造：{give}，在你的背包里。你身上的那件更好。',
     'trade.title': '商人', 'trade.who': '用金币买药水，夜里的战利品也能卖个好价钱。', 'trade.wares': '出售中', 'trade.yours': '收购',
     'trade.bought': '花 {price} 金币买下 1 瓶{item}', 'trade.sellAll': '全部出售', 'trade.soldMany': '卖出 {n} 个{item}，得 {price} 金币', 'trade.sure': '真的要卖掉吗？卖了就拿不回来。', 'trade.yes': '好，卖掉',
     'chest.title': '箱子', 'chest.who': '放在这里的东西会一直留在这里。', 'chest.inside': '箱子里', 'chest.put': '把 {n} 个{item}放进箱子', 'chest.take': '取出 {n} 个{item}',

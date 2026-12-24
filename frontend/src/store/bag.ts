@@ -144,7 +144,7 @@ export const bag = (set: SetState, get: GetState) => ({
   // Buy what the forge offers (game/forge.ts): its price is spent, or nothing changes and the answer says what is short.
   buyForgeOffer: (offer) => {
     const state = get();
-    const r = forgeBuy({ inventory: state.inventory, coins: state.coins, equipment: state.equipment, relicTiers: state.relicTiers, chests: state.chests }, offer);
+    const r = forgeBuy({ inventory: state.inventory, coins: state.coins, equipment: state.equipment, relicTiers: state.relicTiers, weaponTemper: state.weaponTemper, chests: state.chests }, offer);
     if (!r.ok) return r;
     const { inventory, coins, equipment, relicTiers } = r.state;
     set({ inventory, coins, equipment, relicTiers, ...(equipment !== state.equipment ? worn(state, equipment) : null) });

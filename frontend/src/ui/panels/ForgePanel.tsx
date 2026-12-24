@@ -152,7 +152,8 @@ export const ForgePanel = React.memo(({ onClose }: { onClose: () => void }) => {
       rest('hammer');
       setLook(rowOf(offer));
       playCraft?.();
-      setSaid({ n, ok: true, text: t('forge.bought', { give: itemName(t, offer.give) }) });
+      const slot = offer.line === 'weapon' ? 'weapon' : offer.line === 'armour' ? offer.slot : null;
+      setSaid({ n, ok: true, text: t(slot && r.state.equipment[slot] !== offer.give ? 'forge.kept' : 'forge.bought', { give: itemName(t, offer.give) }) });
     } else if (r.reason === 'short') {
       const list = r.short.map((s) => t('forge.held', { need: s.need, item: s.key === 'coins' ? t('forge.coins') : itemName(t, s.key), have: s.have })).join(t('notice.listSep'));
       setSaid({ n, ok: false, text: t('forge.short', { list }) });
@@ -164,7 +165,7 @@ export const ForgePanel = React.memo(({ onClose }: { onClose: () => void }) => {
     rest('hammer');
     playCraft?.();
     setLook(giantRow(offer));
-    setSaid((was) => ({ n: (was?.n ?? 0) + 1, ok: true, text: t('forge.bought', { give: itemName(t, made.giant) }) }));
+    setSaid((was) => ({ n: (was?.n ?? 0) + 1, ok: true, text: t(made.usesHeld || made.kind === 'temper' ? 'forge.bought' : 'forge.inBag', { give: itemName(t, made.giant) }) }));
   };
   const rows = (line: Offer['line']) => of(line).map((o) => <OfferRow key={o.id} offer={o} state={state} on={o === shown} onLook={setLook} />);
 
