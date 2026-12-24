@@ -178,8 +178,14 @@ const iconInPage = () => ({
 const PUBLIC = new URL('./public', import.meta.url);
 // A model, or the recorded moves of one (src/motion/packs): the hero's own moves are needed from the first step.
 const MET = /\.glb$|\/(boss|creature|form|mob|pet)-[^/]+\.bin$/;
-// three's WebGPU build (three/webgpu) and the TSL module it imports, fetched where WebGPU draws (render/rendererBackend.js):
-// kept out of the `three` vendor chunk below, which every page loads.
+// `three` in the build is its core, which three/webgpu stands on too. Its front door also brings WebGLRenderer, 350 KB that nothing here draws with and that
+// React Three Fiber, which holds on to all of `three`, would keep. three-stdlib (the physics takes one function of it) names more, and is shaken out.
+const THREE_CORE = fileURLToPath(new URL('./node_modules/three/build/three.core.js', import.meta.url));
+const threeCore = () => ({
+    name: 'three-core', apply: 'build', enforce: 'pre',
+    resolveId: { filter: { id: /^three$/ }, handler: (_, from) => (from && !/three-stdlib/.test(from) ? THREE_CORE : null) },
+});
+// three's WebGPU build (three/webgpu) and the TSL module it imports: kept out of the `three` vendor chunk below, which the title loads.
 const THREE_WEBGPU = /node_modules[\\/]three[\\/]build[\\/]three\.(webgpu|tsl|nodes)\.js$/;
 // An addon that imports three/webgpu or three/tsl goes with them: Rolldown pulls a grouped module's imports into its
 // group, so one such addon in the `three` group would carry the whole WebGPU build into the boot chunk.
@@ -268,6 +274,7 @@ const specModules = () => ({
 export default defineConfig(({ command, mode, isPreview }) => ({
     ...(mode === 'e2e' && command === 'build' ? { define: { 'import.meta.env.DEV': 'true', 'import.meta.env.PROD': 'false' } } : {}),
     plugins: [
+        threeCore(),
         react(),
         streamRapier(),
         bakeBlockTexels(),

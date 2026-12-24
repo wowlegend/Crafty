@@ -3,7 +3,7 @@ import type { RefObject } from 'react';
 import { Canvas } from '@react-three/fiber';
 import type { Mesh, WebGLRendererParameters } from 'three';
 import { useGameStore } from './store/useGameStore.jsx';
-import { PerformanceMonitor } from '@react-three/drei';
+import { PerformanceMonitor } from '@react-three/drei/core/PerformanceMonitor.js';
 import { PointerLook } from './render/PointerLook.ts';
 import { SpatialAudioController } from './render/SpatialAudioController.ts';
 import { LightningDriver } from './render/LightningDriver.ts';

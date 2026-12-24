@@ -28,7 +28,7 @@ export async function createWebGPURenderer(defaults: object, options: object) {
   terrainTextures(); // built while the browser opens it, not after
   const device = await asked;
   delete window.__device;
-  const renderer = new WebGPURenderer({ ...defaults, ...options, ...(card ? device && { device } : { forceWebGL: true }), depth: (defaults as { depth?: boolean }).depth ?? false });
+  const renderer = new WebGPURenderer({ ...defaults, ...(card ? device && { device } : { forceWebGL: true }), ...options, depth: (defaults as { depth?: boolean }).depth ?? false });
   await renderer.init();
   installSamePrograms(renderer);
   const backend = renderer.backend as typeof renderer.backend & { isWebGPUBackend?: boolean; parameters: { device?: GPUDevice } };

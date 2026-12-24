@@ -353,9 +353,8 @@ export function webgpuHardwareCandidate(probe) {
 }
 
 /**
- * True when the game's renderer string (render/glDiagnostics.js trackedRenderer) says three's WebGPURenderer drew on a
- * WebGPU device: "WebGPU", or "WebGPU (" and the adapter's names. Its WebGL 2 fallback backend reads "WebGPU renderer
- * (WebGL 2 backend)" and is not WebGPU; nor is any WebGL string.
+ * True when the game's renderer string (render/glDiagnostics.js trackedRenderer) says the game drew on a
+ * WebGPU device: "WebGPU", or "WebGPU (" and the adapter's names. Its WebGL 2 stand-in reads "WebGL 2 (" and the card's.
  */
 export function drewOnWebGPU(s) {
   return typeof s === 'string' && /^WebGPU(?:$| \()/.test(s.trim());

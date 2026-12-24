@@ -37,11 +37,11 @@ const BUDGETS = [
   { name: 'rapier', max: 154_000, actualAtWrite: 142_451 },
   // React Three Fiber, drei and @react-three/rapier.
   { name: 'r3f', max: 227_000, actualAtWrite: 210_390 },
-  // The app code a page loads unasked: every app chunk of the title set and the scene set (both below).
-  { name: 'index', max: 730_000, actualAtWrite: 681_840 },
-  // three 0.187 makes this chunk 73,708 B larger than 0.172 did on the same app source (671,263 -> 744,971 B; DECISIONS
-  // 2026-12-01 item 559). The ceiling is that measure plus the ~8% the others keep.
-  { name: 'three', max: 805_000, actualAtWrite: 744_971 },
+  // The app code a page loads unasked: every app chunk of the title set and the scene set (both below). On 2026-12-24 the node materials and the post
+  // chain, chunks of their own until then, joined it: one way of drawing needs no choice at load, and all the game's scripts together are 473 KB less.
+  { name: 'index', max: 1_250_000, actualAtWrite: 1_157_222 },
+  // three's core alone (vite.config.js threeCore), without its WebGLRenderer.
+  { name: 'three', max: 440_000, actualAtWrite: 406_939 },
 ];
 
 // These must never end up in the same chunk as each other, or every app edit busts the vendor cache.
@@ -267,7 +267,7 @@ for (const marker of NIGHT_MARKERS) {
 // proves the table is built rather than deleted.
 const ZH_MARKERS = ['\u57fa\u4e8e React \u4e0e Three.js \u6784\u5efa\u3002'];
 for (const marker of ZH_MARKERS) {
-  const holders = quotedHoldersOf(marker);
+  const holders = quotedHoldersOf(marker).filter((c) => !/\.worker-/.test(c.file)); // the voices' worker reads the same line aloud
   if (inBoot(holders).length) {
     console.error(`✘ zh-CN: its table's line is in the BOOT set (${inBoot(holders).map((c) => c.file).join(', ')}); src/i18n/zhStrings.ts is statically imported`);
     failed = true;
@@ -340,9 +340,8 @@ const ON_DEMAND_MARKERS = [
   { module: 'render/FrameStats.tsx', marker: 'frame-stats' },
   { module: 'ui/AchievementsPanel.jsx', marker: 'achievements-panel' },
   { module: 'ui/ControlsPanel.jsx', marker: 'controls-panel' },
-  // The far horizon draws nothing a player needs before the near chunks exist (world/FarFieldSlot.jsx); its marker is
-  // the mesh name only its module carries.
-  { module: 'world/FarFieldView.tsx', marker: 'far-field' },
+  // The far horizon draws nothing a player needs before the near chunks exist (world/FarFieldSlot.tsx); its marker is the material's name.
+  { module: 'world/farLandNodeMaterial.ts', marker: 'far land' },
 ];
 const DEV_ONLY_MARKERS = [{ module: 'ui/DebugOverlay.tsx', marker: 'experimental-webgl' }];
 let onDemandSeen = 0;
