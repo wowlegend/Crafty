@@ -50,9 +50,43 @@ describe('what a day may cost', () => {
 
 describe('what strangers may do to a world', () => {
   const at = (x: number, z = 100) => `${x}_40_${z}`;
-  const rules = makeRules([[at(100), 3, 'ann']], [[at(100), 'ann']]);
+  /** A hut of ann's: four by four, its south-east corner at (99, 99). */
+  const hut = Array.from({ length: 16 }, (_, i): [string, number, string] => [at(96 + (i % 4), 96 + (i >> 2)), 3, 'ann']);
+  const rules = makeRules(hut, [[at(99, 99), 'ann']]);
   it('leaves what another built alone, and the ground next to it', () => {
-    expect([rules.mayDig('bob', at(100), 0, 3), rules.mayDig('bob', at(103), 3, 0), rules.mayDig('bob', at(104), 3, 0), rules.mayDig('ann', at(100), 0, 3)]).toEqual([false, false, true, true]);
+    expect([rules.mayDig('bob', at(99, 99), 0, 3), rules.mayDig('bob', at(102, 99), 3, 0), rules.mayDig('bob', at(103, 99), 3, 0), rules.mayDig('ann', at(99, 99), 0, 3)]).toEqual([false, false, true, true]);
+  });
+  it('keeps a small house from its first block, on any ground, for who came a minute ago', () => {
+    const r = makeRules([], []);
+    // Nine metres by nine, over the corner of four plots: each block is safe as soon as it stands, the ground round it once it is a house.
+    for (let i = 0; i < 81; i++) {
+      const k = at(196 + (i % 9), 196 + Math.floor(i / 9));
+      expect(r.mayDig('kid', k, 3, 0)).toBe(true);
+      r.dug('kid', [[k, 3]]);
+      expect(r.mayDig('bob', k, 0, 3)).toBe(false);
+    }
+    expect([r.mayDig('bob', at(194, 200), 3, 0), r.mayDig('bob', at(200, 207), 3, 0), r.mayDig('bob', at(200, 208), 3, 0)]).toEqual([false, false, true]);
+    // What is built and not only begun stands wherever it is; a chest is its owner's anywhere; a block left lying is anybody's to clear.
+    const far = (x: number) => { r.dug('kid', [[at(x), 3]]); return at(x); };
+    for (let i = 0; i < 12; i++) far(400 + (i % 8));
+    for (let i = 0; i < 12; i++) r.dug('kid', [[`${400 + (i % 8)}_41_100`, 3]]);
+    const lone = far(600), chest = far(700);
+    r.mayOpen('kid', chest);
+    expect([r.mayDig('bob', at(400), 0, 3), r.mayDig('bob', lone, 0, 3), r.mayDig('bob', chest, 0, 3)]).toEqual([false, true, false]);
+  });
+  it('lets nobody shut the land round the village, with a block here and there or with heaps', () => {
+    for (const heap of [1, 12]) {
+      let now = 0, asks = 0;
+      const r = makeRules([], [], () => now), spots: [number, number][] = [];
+      for (let x = -280; x <= 280; x += heap > 1 ? 14 : 7) for (let z = -280; z <= 280; z += heap > 1 ? 14 : 7) if (Math.hypot(x, z) > 50) spots.push([x, z]);
+      const shut = (R: number) => { let n = 0, of = 0; for (let x = -R; x <= R; x += 5) for (let z = -R; z <= R; z += 5) if (Math.hypot(x, z) >= 44 && Math.hypot(x, z) <= R) { of += 1; if (!r.mayDig(`new${asks += 1}`, at(x, z), 3, 0)) n += 1; } return n / of; };
+      const grab = () => { for (const [x, z] of spots.sort((a, b) => Math.hypot(...a) - Math.hypot(...b))) for (let i = 0; i < heap; i++) { now += 200; const k = `${x}_${40 + i}_${z}`; if (!r.whose(k) && r.mayDig('eve', k, 3, 0)) r.dug('eve', [[k, 3]]); } };
+      grab();
+      expect(shut(100), 'of the land within 100 m in her first hour').toBeLessThan(0.05);
+      now += 3_600_000;
+      grab();
+      expect(shut(100), 'and ever').toBeLessThan(0.15);
+    }
   });
   it('lets a hand change so many cells at once and no more, and gives them back with time', () => {
     let now = 0;
@@ -70,6 +104,6 @@ describe('what strangers may do to a world', () => {
     expect([r.mayOpen('ann', at(300)), r.mayOpen('bob', at(300))]).toEqual([false, true]);
   });
   it('lets nobody build in the village, or open another\'s chest', () => {
-    expect([rules.mayDig('bob', at(10, 10), 3, 0), rules.mayOpen('bob', at(100)), rules.mayOpen('ann', at(100))]).toEqual([false, false, true]);
+    expect([rules.mayDig('bob', at(10, 10), 3, 0), rules.mayOpen('bob', at(99, 99)), rules.mayOpen('ann', at(99, 99))]).toEqual([false, false, true]);
   });
 });
