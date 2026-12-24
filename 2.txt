@@ -1,0 +1,9 @@
+ok   title (0 s played in 8 s) {} {"steps":15}
+  ... tower, 45 s: 363 steps, {"at":[-49,51.6,104.6],"health":"365/365","alive":true,"level":9,"coins":2256,"day":true,"night":4,"story":{"index":4,"accepted":true,"done":true},"missionHere":null,"foes":[],"panel":[]}
+  ... tower, 90 s: 1547 steps, {"at":[-161.2,59.5,380.5],"health":"365/365","alive":true,"level":9,"coins":2268,"day":true,"night":4,"story":{"index":4,"accepted":true,"done":true},"missionHere":"tower","goal":"mission.tower.go.find","local":[0.2,0.6,7.5],"record":{"heard":true,"seen":false,"turned":false,"library":false,"works":false,"hall":false,"keeper":false,"done":false,"stone":{"ix":0,"iz":0},"turns":0,"from":"up"},"foes":[],"panel":[]}
+  ... tower, 135 s: 3072 steps, {"at":[-158.4,92,391.2],"health":"365/365","alive":true,"level":9,"coins":2268,"day":true,"night":4,"story":{"index":4,"accepted":true,"done":true},"missionHere":"tower","goal":"mission.tower.go.keeper","local":[-2.6,33.1,-3.2],"record":{"heard":true,"seen":true,"turned":true,"library":true,"works":true,"hall":true,"keeper":false,"done":false,"stone":{"ix":4,"iz":4},"turns":6,"from":"down"},"foes":["moss_brute 3.4 m"],"panel":[]}
+ok   tower (134 s played in 162 s) {"walked":400,"level":10,"falls":0} {"steps":4074,"swings":12,"casts":10,"dodges":5,"roars":1,"jumps":13,"metres":745}
+       78s walked 400 m to the tower
+       155s a spider stands in a wall at -151.2, 318.2: came from -151.7, 318.2, no act 
+
+robot (touch, dice 2): 2 of 2 legs, 2 min of play in 2.8 min

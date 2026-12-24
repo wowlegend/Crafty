@@ -1,0 +1,46 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 2,
+ "reached": 2,
+ "of": 2,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 8.005300000000046,
+   "did": {
+    "steps": 15
+   },
+   "said": []
+  },
+  {
+   "name": "tower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 400,
+    "level": 10,
+    "falls": 0
+   },
+   "game": 134.442,
+   "real": 162.1604,
+   "did": {
+    "steps": 4074,
+    "swings": 12,
+    "casts": 10,
+    "dodges": 5,
+    "roars": 1,
+    "jumps": 13,
+    "metres": 745
+   },
+   "said": [
+    "78s walked 400 m to the tower",
+    "155s a spider stands in a wall at -151.2, 318.2: came from -151.7, 318.2, no act "
+   ]
+  }
+ ],
+ "turned": []
+}

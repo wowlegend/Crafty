@@ -1,0 +1,7 @@
+ok   title (1 s played in 4 s) {} {"steps":16}
+  ... tower, 45 s: 320 steps, {"at":[-44.8,50.3,115.3],"health":"365/365","alive":true,"level":9,"coins":2254,"day":true,"night":4,"story":{"index":4,"accepted":true,"done":true},"missionHere":null,"foes":[],"panel":[]}
+  ... tower, 90 s: 1894 steps, {"at":[-157.6,18.9,392],"health":"365/365","alive":true,"level":9,"coins":2259,"day":true,"night":4,"story":{"index":4,"accepted":true,"done":true},"missionHere":"tower","goal":"mission.tower.go.stone","local":[-3.4,-40,-4],"record":{"heard":true,"seen":true,"turned":true,"library":true,"works":false,"hall":false,"keeper":false,"done":false,"stone":{"ix":2,"iz":0},"turns":3,"from":"up"},"foes":[],"panel":[]}
+ok   tower (121 s played in 132 s) {"walked":400,"level":10,"falls":0} {"steps":3654,"swings":8,"casts":4,"dodges":1,"jumps":10,"metres":669}
+       60s walked 400 m to the tower
+
+robot (touch, dice 12): 2 of 2 legs, 2 min of play in 2.3 min

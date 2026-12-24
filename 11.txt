@@ -1,0 +1,8 @@
+ok   title (1 s played in 4 s) {} {"steps":17}
+  ... tower, 45 s: 311 steps, {"at":[-45.7,50.9,112.6],"health":"365/365","alive":true,"level":9,"coins":2254,"day":true,"night":4,"story":{"index":4,"accepted":true,"done":true},"missionHere":null,"foes":[],"panel":[]}
+  ... tower, 90 s: 1182 steps, {"at":[-160.9,60,375.2],"health":"365/365","alive":true,"level":9,"coins":2263,"day":true,"night":4,"story":{"index":4,"accepted":true,"done":true},"missionHere":"tower","goal":"mission.tower.go.find","local":[-0.1,1.1,12.8],"record":{"heard":true,"seen":false,"turned":false,"library":false,"works":false,"hall":false,"keeper":false,"done":false,"stone":{"ix":0,"iz":0},"turns":0,"from":"up"},"foes":[],"panel":[]}
+  ... tower, 135 s: 2374 steps, {"at":[-159.1,25.6,387],"health":"365/365","alive":true,"level":9,"coins":2263,"day":true,"night":4,"story":{"index":4,"accepted":true,"done":true},"missionHere":"tower","goal":null,"local":[-1.9,-33.3,1],"record":{"heard":true,"seen":true,"turned":true,"library":true,"works":false,"hall":false,"keeper":false,"done":false,"stone":{"ix":4,"iz":4},"turns":5,"from":"up"},"foes":[],"panel":[]}
+ok   tower (116 s played in 166 s) {"walked":400,"level":10,"falls":0} {"steps":3529,"swings":5,"casts":5,"dodges":2,"jumps":6,"metres":663}
+       47s walked 400 m to the tower
+
+robot (touch, dice 11): 2 of 2 legs, 2 min of play in 2.8 min

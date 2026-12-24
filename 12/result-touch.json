@@ -1,0 +1,44 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 12,
+ "reached": 2,
+ "of": 2,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.528,
+   "real": 3.7978000000000467,
+   "did": {
+    "steps": 16
+   },
+   "said": []
+  },
+  {
+   "name": "tower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 400,
+    "level": 10,
+    "falls": 0
+   },
+   "game": 120.582,
+   "real": 131.6540000000001,
+   "did": {
+    "steps": 3654,
+    "swings": 8,
+    "casts": 4,
+    "dodges": 1,
+    "jumps": 10,
+    "metres": 669
+   },
+   "said": [
+    "60s walked 400 m to the tower"
+   ]
+  }
+ ],
+ "turned": []
+}
