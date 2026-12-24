@@ -328,7 +328,7 @@ describe('what goes live', () => {
     expect([to(back, 0, { good: false }), there()]).toEqual([false, back]);
     expect(said).toHaveLength(4);
   }));
-  it('has the second address wait for the suite that may call a broken main good, and for GitHub when it will not say', () => standIn(({ answer, commit, git }) => {
+  it('has the second address wait for the suite or the guard that may call a broken main good, and for GitHub when it will not say', () => standIn(({ answer, commit, git }) => {
     const there = () => git('rev-parse', 'refs/heads/live'), to = (sha, at, good) => mirror(sha, () => {}, { ...later(at), good }), one = commit({ 'src/a': '1' });
     to(one, 0);
     // Taken back before the second address ever had it: that is no hurry there.
@@ -336,8 +336,13 @@ describe('what goes live', () => {
     commit({ 'src/a': '1' }, 'Revert #7: it broke the game on main');
     const two = commit({ 'src/a': 'throws again' });
     expect([to(two, 20, false), to(two, 61, false), there()]).toEqual([true, false, one]);
-    answer('actions/workflows/full.yml/runs?branch=main&per_page=5', { workflow_runs: [{ status: 'in_progress' }] });
+    const at = (suite, guard) => { for (const [w, status] of [['full', suite], ['guard', guard]]) answer(`actions/workflows/${w}.yml/runs?branch=main&per_page=5`, { workflow_runs: [{ status }] }); };
+    at('in_progress', 'completed');
     expect([to(two, 61, false), there()]).toEqual([true, one]);
+    at('completed', 'queued'); // the suite ended red, and the guard is still to say whether it is only unsteady
+    expect([to(two, 61, false), there()]).toEqual([true, one]);
+    at('completed', 'completed');
+    expect([to(two, 61, false), there()]).toEqual([false, one]);
     answer('activity?ref=refs/heads/live&per_page=1', null);
     expect([to(two, 61, true), there()], 'it may have moved a minute ago').toEqual([true, one]);
   }));
