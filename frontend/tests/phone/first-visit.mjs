@@ -8,7 +8,7 @@
  * the thick grass and with the painted: judged by nobody, as this card is slower than that phone's.
  *   npm run build && node tests/phone/first-visit.mjs [--build build] [--out phone-out] [--measure] [--untraced | --looked]
  * Beside each it tells where the wait went: when the land stood, what the card built and what the line carried.
- * Exit 0 within the limits, 1 over one of them (each said), 3 this machine has no card to try it on.
+ * Exit 0 within the limits, 1 over one of them (each said) or drawn by WebGL both times, 3 this machine has no card to try it on.
  */
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -208,7 +208,11 @@ async function visitOnce(url, waits, shoot = async () => {}, traced = false, spe
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 190, y: 220 }] });
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 190, y: 170 }] });
     await delay(20000);
-    const gaps = await page.evaluate(() => window.__gaps), renderer = await page.evaluate(() => (window.useGameStore?.getState?.().isWebGLContextLost ? 'lost' : document.querySelector('canvas') ? 'drawn' : 'none'));
+    const gaps = await page.evaluate(() => window.__gaps), renderer = await page.evaluate(() => {
+      if (window.useGameStore?.getState?.().isWebGLContextLost) return 'lost';
+      const c = document.querySelector('canvas[data-engine]'); // three's
+      return !c ? 'none' : c.getContext('webgpu') ? 'WebGPU' : 'WebGL'; // a canvas gives the one kind it has, and null for any other
+    });
     const how = howItWent(reqs, await page.evaluate(() => window.__built), pressed, world - pressed, gaps);
     const stood = gaps.filter(([at, ms]) => at + ms > start);
     return {
@@ -234,9 +238,11 @@ try {
     // One run differs from the next by half, on the same Mac: what is over a limit is looked at again, and counts when both were.
     for (let go = 1; go < 3 && (go === 1 || over.length); go++) {
       const r = results[go === 1 ? who : `${who}, again`] = await visit(server.url, waits, (page, name) => page.screenshot({ path: join(OUT, `first-visit-${name}-${waits}.jpg`), type: 'jpeg', quality: 70 }).catch(() => {}));
-      console.log(`Start pressed ${who}${go > 1 ? ', once more' : ''}: it could be pressed after ${r.start} ms, the world showed ${r.world} ms after the press; the picture stood still for ${r.stop} ms at the longest and ${r.lost} ms in all\n    ${r.stops.join('; ')}`);
+      console.log(`Start pressed ${who}${go > 1 ? ', once more' : ''}: it could be pressed after ${r.start} ms, the world showed ${r.world} ms after the press; the picture stood still for ${r.stop} ms at the longest and ${r.lost} ms in all; drawn by ${r.renderer}\n    ${r.stops.join('; ')}`);
       console.log(r.how);
-      over = Object.keys(most).filter((k) => (slow[k] = Math.min(slow[k] ?? Infinity, r[k])) > most[k]).map((k) => `${{ start: 'Start could be pressed after', world: 'the world showed, after the press, in', stop: 'the picture stood still for', lost: 'the picture stood still, in all, for' }[k]} ${slow[k]} ms at best, and ${most[k]} is as long as it may`);
+      // It gave up on the card. An iPhone draws by WebGPU, so this visit's times are not its: another is made, and one that cannot be had is said.
+      if (r.renderer === 'WebGL') over = ['could not be timed: WebGL drew it, and an iPhone draws by WebGPU'];
+      else over = Object.keys(most).filter((k) => (slow[k] = Math.min(slow[k] ?? Infinity, r[k])) > most[k]).map((k) => `${{ start: 'Start could be pressed after', world: 'the world showed, after the press, in', stop: 'the picture stood still for', lost: 'the picture stood still, in all, for' }[k]} ${slow[k]} ms at best, and ${most[k]} is as long as it may`);
       console.log(`    still to win: ${Object.keys(AIM).filter((k) => r[k] > AIM[k]).map((k) => `${k} ${r[k]} to ${AIM[k]} ms`).join(', ') || 'nothing'}`);
       if (r.renderer === 'lost') over.push('the graphics were lost');
       for (const e of r.errors) over.push(`the page threw: ${e}`);
@@ -246,7 +252,7 @@ try {
   }
   for (const [grass, page] of process.argv.includes('--looked') ? [] : [['thick', ''], ['painted', '/?grass=plain']]) {
     const r = results[`medium, ${grass} grass`] = await visit(server.url + page, 0, (p, name) => p.screenshot({ path: join(OUT, `first-visit-${name}-${grass}.jpg`), type: 'jpeg', quality: 70 }).catch(() => {}), false, MEDIUM).catch((e) => ({ missed: e.message }));
-    console.log(r.missed ? `At medium with ${grass} grass: ${r.missed}` : `At medium with ${grass} grass, Start pressed at once: the world showed ${r.world} ms after the press; the picture stood still for ${r.stop} ms at the longest and ${r.lost} ms in all; at the end it was at ${r.quality}\n    ${r.stops.join('; ')}\n${r.how}`);
+    console.log(r.missed ? `At medium with ${grass} grass: ${r.missed}` : `At medium with ${grass} grass, Start pressed at once: the world showed ${r.world} ms after the press; the picture stood still for ${r.stop} ms at the longest and ${r.lost} ms in all; at the end it was at ${r.quality}, drawn by ${r.renderer}\n    ${r.stops.join('; ')}\n${r.how}`);
   }
   writeFileSync(join(OUT, 'first-visit.json'), JSON.stringify(results, null, 1));
   // Once more with Chrome's own trace running, which slows it: judged by nobody, it says who was busy meanwhile.
