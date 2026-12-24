@@ -2,7 +2,7 @@
 import { MeshBasicNodeMaterial } from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import * as THREE from 'three';
-import { grain, SPAN } from './grain.ts';
+import { grain, SPAN } from '../../render/grain.ts';
 import type { Looks } from './looks.ts';
 
 // The shading language's own types lose track of a vector's size after two sums; the pictures are what is checked here.
