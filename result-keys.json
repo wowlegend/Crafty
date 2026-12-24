@@ -1,0 +1,61 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 780,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 2.0647999999999884,
+   "did": {
+    "steps": 15
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/wild/title-keys.jpg"
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "shrine",
+    "acts": 385,
+    "buttons": 105,
+    "panels": "Settings WorldManager Inventory BuildingTools FieldGuide Powers QuestLog Achievements Credits Controls",
+    "falls": 0
+   },
+   "game": 222.585,
+   "real": 47.38100000000003,
+   "did": {
+    "steps": 6745,
+    "swings": 15,
+    "casts": 6,
+    "dodges": 3,
+    "metres": 807
+   },
+   "said": [
+    "26s presses anything at shrine",
+    "130s taken out of rock at 850.6, 54.6, 751.4"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/wild/anything-goes-keys.jpg"
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.66,
+   "real": 10.149,
+   "did": {},
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/wild/save-and-reload-keys.jpg"
+  }
+ ],
+ "turned": []
+}
