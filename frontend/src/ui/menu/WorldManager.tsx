@@ -15,6 +15,7 @@ import { worldName } from '../worldName.ts';
 import { MenuPage, Heading } from './MenuPage.jsx';
 import { Button, Icon } from '../primitives/index.ts';
 import { BringWorlds, TakeWorld } from '../worlds/Carry.tsx';
+import { KeepHero } from '../worlds/KeepHero.tsx';
 import type { Landed } from '../../game/worldCode.ts';
 
 /** The worlds this browser keeps, the one in play first and then the latest played, each with what its save holds of the
@@ -179,6 +180,7 @@ export const WorldManager = ({ onClose, onBack, onPlay }: { onClose: () => void;
         {open === 'bring'
           ? <div className="cut lit-row world"><BringWorlds say={say} onLanded={landed} onDone={() => setOpen(null)} /></div>
           : <button type="button" className="cut lit-row world world-new" data-testid="world-bring" onClick={() => setOpen('bring')}><Icon name="to-home" size={26} className="text-accent" />{t('worlds.bring')}</button>}
+        <KeepHero say={say} onCame={(ids) => landed({ ids, had: 0, full: 0 })} />
         {worlds.map((w) => (
           <div key={w.id} className="cut lit-row world" aria-current={w.playing || undefined} data-testid={`world-${w.id}`}>
             {doing(w) === 'rename' ? <NameLine value={w.named} placeholder={t('worlds.namePlaceholder')} done={t('worlds.save')} testId="world-rename-field" onDone={(name) => rename(w, name)} onCancel={() => setOpen(null)} />

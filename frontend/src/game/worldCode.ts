@@ -29,7 +29,7 @@ function remember(worlds: readonly (readonly [was: string, id: string])[]) {
 }
 const roomFor = (n: number) => { try { localStorage.setItem('crafty_room', 'x'.repeat(n)); return true; } catch { return false; } finally { try { localStorage.removeItem('crafty_room'); } catch { /* blocked */ } } };
 
-interface Parcel { worlds: { entry: WorldEntry; save: WorldSave }[]; habits: Record<string, string> }
+export interface Parcel { worlds: { entry: WorldEntry; save: WorldSave }[]; habits: Record<string, string> }
 
 const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const kept = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
@@ -61,7 +61,7 @@ const line = (v: unknown, most: number) => (typeof v === 'string' ? v.slice(0, m
 
 /** What a text carries, or null for one that is no code of ours, or a broken one. Anything may stand round the code: a
  *  message it was sent in, the line breaks a mail put into it. */
-async function open(text: string): Promise<Parcel | null> {
+export async function openParcel(text: string): Promise<Parcel | null> {
   const at = text.indexOf(HEAD), rest = at < 0 ? '' : text.slice(at + HEAD.length);
   // As it stands, and then with what follows it, where a mail broke it into lines: words after a whole one would spoil it.
   for (const run of [/^[\w-]+/, /^[\w\s-]+/]) {
@@ -99,7 +99,7 @@ export interface Landed { ids: string[]; had: number; full: number }
  * and stays so; and what comes in late stands behind what was played here since, for the first of the list is the one the title goes on with.
  */
 export async function landWorlds(text: string, { asItWas = false, again = false } = {}): Promise<Landed | null> {
-  const parcel = await open(text);
+  const parcel = await openParcel(text);
   if (!parcel) return null;
   const fresh = listWorlds().length === 0, before = carried(), how = { atAnyCost: false, byAge: again };
   const landed: Landed = { ids: [], had: 0, full: 0 };

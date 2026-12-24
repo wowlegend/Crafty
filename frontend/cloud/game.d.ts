@@ -28,6 +28,8 @@ declare module 'crafty-game' {
     /** What is new since `kept` was last called; a chest that is gone is null. */
     changes(): { cells: Placed[]; chests: [key: string, chest: object | null, whose: string][]; state: State };
     kept(): void;
+    /** Who was reported by whom since it was last asked, by their keys. */
+    reported(): { by: string; of: string }[];
     remove(key: string): void;
     stop(why: 'spent' | 'closed'): void;
   }

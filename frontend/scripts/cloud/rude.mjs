@@ -44,4 +44,19 @@ bob.set(cell, 0);
 await turn([ann, bob], 10);
 expect('what somebody built stands, whoever strikes it', ann.S().worldBlocks.get(cell) === 3 && bob.S().worldBlocks.get(cell) === 3);
 expect('and those who play go on', bob.friends().some((f) => f.seen) && ann.friends().some((f) => f.seen));
+
+/* One who spoils it for others: three say so. */
+const N = 1000 + Math.floor(Math.random() * 1e6), eve = await player(AT, N), eves = await eve.enter(), cat = await (await player(AT, N + 1)).enter();
+eves.stand(X + 3, 48);
+cat.stand(X + 3, 50);
+await turn([ann, bob, cat, eves], 20);
+ann.play.about(eves.id, 'report');
+ann.play.about(eves.id, 'report');
+bob.play.about(eves.id, 'report');
+await turn([ann, bob, cat, eves], 40);
+expect('one who is reported by two, however often, plays on', eve.ws.readyState === 1);
+cat.play.about(eves.id, 'report');
+await turn([ann, bob, cat], 60);
+expect('by three, is out', eve.ws.readyState > 1 && !ann.friends().some((f) => f.id === eves.id));
+expect('and does not come in again', await player(AT, N).then((p) => p.enter()).then(() => false, () => true));
 process.exit(said.every(Boolean) ? 0 : 1);

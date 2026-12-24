@@ -50,7 +50,7 @@ export const AGENT_SEATS = 6;
 /** No block is put down nearer than this to another player, metres. */
 const ROOM_M = 2.5;
 /** What a stranger's page may say here. A friend's may do more: walk a monster, carry one off, answer for one. */
-const HEARD = new Set(['here', 'look', 'emote', 'ping', 'bye', 'dig', 'stow', 'hit', 'holds', 'fx', 'act']);
+const HEARD = new Set(['here', 'look', 'emote', 'ping', 'bye', 'dig', 'stow', 'hit', 'holds', 'fx', 'act', 'about']);
 const ACTS = new Set(['night.relight', 'night.risen']);
 
 export function openWorld(kept: Kept | null, seed: number) {
@@ -75,6 +75,8 @@ export function openWorld(kept: Kept | null, seed: number) {
     const c = cellKeyParts(k);
     return !!c && play.friends.some((f) => f.id !== from && f.seen && Math.hypot(c[0] + 0.5 - f.x, c[2] + 0.5 - f.z) < ROOM_M && Math.abs(c[1] + 0.5 - f.y) < ROOM_M + 1);
   };
+  /** Who was reported by whom, since `reported` was last asked. */
+  let told: { by: string; of: string }[] = [];
   const wild = runWild(land);
   const stopSiege = startSiegeDirector();
   onAct('night.relight', (_, by) => { if (Math.hypot(by.x - HEARTH_BRAZIER.x, by.z - HEARTH_BRAZIER.z) < 12 && relightHearth(store)) net.tell?.(RELIT_NOTICE, 'success'); });
@@ -82,6 +84,12 @@ export function openWorld(kept: Kept | null, seed: number) {
   const play = createPlay({
     host: true, card: { name: [0, 0], colour: 0 }, changed() {},
     led: {
+      about: (from, of, y) => {
+        const by = here.get(from), them = here.get(of);
+        if (!by || !them) return;
+        if (y !== 'report') them.body?.shun(from, y === 'hide');
+        else if (told.length < 100) told.push({ by: by.key, of: them.key });
+      },
       hands: {
         dig: (from, k, v) => { const key = keyOf(from); return !!key && !(v !== null && v > 0 && besideAnother(from, k)) && rules.mayDig(key, k, v, S().worldBlocks.get(k)); },
         open: (from, k) => { const key = keyOf(from); return !!key && rules.mayOpen(key, k); },
@@ -159,6 +167,7 @@ export function openWorld(kept: Kept | null, seed: number) {
         state: { gameTime, nightCount, hearthFlame },
       };
     },
+    reported() { const all = told; told = []; return all; },
     /** What `changes` last answered is kept. */
     kept() { rules.kept(); chestsSaid = S().chests; },
     /** Goodbye to everybody, who go on alone, and an end to what runs by itself. */

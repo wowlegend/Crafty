@@ -44,4 +44,5 @@ answering `/.well-known/webauthn` with the new one in it, or nobody's passkey op
 by its seal, so neither makes anything here. An address, or a house's worth of them, makes 30 heroes a day and all together 20,000. The seal's
 key is drawn by the server the first time and never leaves it. An address is kept only as such a hash, for a day.
 
-**It is shut.** `HEROES_KEPT` is "no" in `wrangler.jsonc`, and no page asks for it yet.
+**It is shut.** `HEROES_KEPT` is "no" in `wrangler.jsonc`; the screen for it (`src/ui/worlds/KeepHero.tsx`, under the player's worlds) shows itself only
+where the server says that heroes are kept.
