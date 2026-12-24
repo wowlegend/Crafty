@@ -109,22 +109,23 @@ export function createFarRange(): FarRange {
     // A ridge's edge is half sky, which would read as thick air and draw a pale line along it: the air is read a little lower.
     const within = rangePicture.sample(uv().add(vec2(0, 4 / 512)));
     // The gold: along a crack as far as it has risen, and at the break itself, where it holds the pieces up from the first.
-    const east = uv().x.mul(360), seam = seams.sample(vec2(east.add(step(east, 180).mul(360)).sub(CROWN.from).div(CROWN.to - CROWN.from), uv().y));
+    const east = uv().x.mul(360), over = east.add(step(east, 180).mul(360)).sub(CROWN.from).div(CROWN.to - CROWN.from).toVar(), seam = seams.sample(vec2(over, uv().y));
     const crack = seam.x.mul(smoothstep(-0.05, 0.02, mended.mul(0.72).add(0.34).sub(seam.y)));
     const off = seam.z.sub(0.5).abs().mul(2 * EDGE).toVar(), rim = max(smoothstep(0.085, 0.035, off), off.mul(-5).exp().mul(0.42));
     const shines = max(crack, rim.mul(mended.mul(0.45).add(0.55))).toVar(), heart = smoothstep(0.55, 0.95, shines).toVar();
     const breath = sin(time.mul(0.6).add(uv().y.mul(9))).mul(0.12).add(1);
-    const glow = mix(vec3(1.5, 0.72, 0.1).mul(min(shines, 0.5).pow(1.5)), vec3(3.4, 1.9, 0.36), heart).mul(gold).mul(breath);
+    const glow = mix(vec3(1.3, 0.7, 0.12).mul(min(shines, 0.5).pow(1.5)), vec3(2.6, 1.62, 0.42), heart).mul(gold).mul(breath);
     // Both pictures hold square roots, so that eight bits do for the dark gullies too.
     const albedo = painted.rgb.mul(painted.rgb), sun = dot(lit.mul(lit), hours) as Float;
     // From high up the land's edge lies under the horizon: the foot of the range goes into the air there, not to a cut.
-    const clean = max(painted.a, max(within.a, 0.35)).mul(smoothstep(-0.0165, 0.004, dir.y)).pow(mix(30, 1, rangeHere)); // it comes out of the haze
+    const clean = max(painted.a, max(within.a, 0.35)).mul(smoothstep(-0.0165, 0.004, dir.y)).pow(mix(30, 1, rangeHere)) // it comes out of the haze
+      .pow(float(1).sub(smoothstep(0, 0.3, over).mul(smoothstep(1, 0.7, over)).mul(0.5))); // and the great mountain stands out of it
     const rays = key as unknown as Node<'vec3'>, dome = sky as unknown as Node<'vec3'>, light = rays.mul(sun).add(dome), shade = rays.mul(0.12).add(dome);
     const stone = deep ? albedo.mul(mix(float(1), float(0.3), deep)).mul(mix(light, shade, deep)) : albedo.mul(light);
-    const from = deep ? glow.add(vec3(1.1, 0.55, 0.09).mul(gold).mul(smoothstep(0.55, 0.1, deep)).mul(smoothstep(0, 0.1, deep))) : glow;
-    const seen = fromAfarNode(stone.mul(heart.mul(0.7).oneMinus()).add(from), dir, clean, low);
+    const from = deep ? glow.add(vec3(0.8, 0.44, 0.08).mul(gold).mul(smoothstep(0.55, 0.1, deep)).mul(smoothstep(0, 0.1, deep))) : glow;
+    const seen = fromAfarNode(stone.mul(heart.mul(0.7).oneMinus()), dir, clean, low);
     const m = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false, side: deep ? THREE.DoubleSide : THREE.FrontSide });
-    m.colorNode = vec4(seen.rgb, seen.a.mul(deep ? max(rangeHides(painted.a), step(0.05, deep)) : rangeHides(painted.a).mul(smoothstep(0.48, 0.52, seam.z))).mul(rangeHere));
+    m.colorNode = vec4(seen.rgb.add(from.mul(clean)), seen.a.mul(deep ? max(rangeHides(painted.a), step(0.05, deep)) : rangeHides(painted.a).mul(smoothstep(0.48, 0.52, seam.z))).mul(rangeHere));
     // It goes with the eye as the dome does: the sky's motion is right for it, and it takes no part in the mask of what the temporal filter leaves alone.
     m.mrtNode = mrt({ velocity: vec4(0) });
     m.name = 'far range';
@@ -160,7 +161,7 @@ export function createFarRange(): FarRange {
       sky.value.r += f.ambient.r * f.ambientIntensity / Math.PI; sky.value.g += f.ambient.g * f.ambientIntensity / Math.PI; sky.value.b += f.ambient.b * f.ambientIntensity / Math.PI;
       time.value += delta;
       mended.value += (crownLive.mended - mended.value) * (Math.abs(crownLive.mended - mended.value) > 0.9 ? 1 : Math.min(1, delta * 0.4));
-      gold.value = 1.3 - 0.2 * f.daylight;
+      gold.value = 1.7 - 0.6 * f.daylight;
       if (mesh.visible) rangeHere.value = (window as { __craftySkyAtOnce?: boolean }).__craftySkyAtOnce ? 1 : Math.min(1, rangeHere.value + delta / FADE_IN);
     },
     dispose() { gone = true; rangeHere.value = 0; rangePicture.value = none; for (const m of [mesh, crown, under]) { m.geometry.dispose(); m.material.dispose(); } for (const t of worn) t.dispose(); },

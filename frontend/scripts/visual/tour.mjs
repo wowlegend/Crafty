@@ -37,6 +37,10 @@ try {
   for (const s of STOPS) {
     if (only.length && !only.includes(s.name)) continue;
     try {
+      if (s.over) { // the ground there first, or there is nothing to stand over
+        await p.page.evaluate(({ eye: [x, , z] }) => window.__craftyLookbook.pose({ position: [x, 160, z], lookAt: [x + 1, 60, z + 1] }), s);
+        await p.page.waitForFunction(({ eye: [x, , z] }) => window.__craftyLookbook.groundAt({ x, z }) !== null, s, { timeout: 40000, polling: 200 });
+      }
       await p.page.evaluate(({ stand, eye, look, over, sky }) => {
         const b = window.__craftyLookbook, up = ([x, y, z]) => [x, over ? Math.max(28.4, b.groundAt({ x, z }) ?? 40) + y : y, z];
         b.weather(sky ?? 'fair');
