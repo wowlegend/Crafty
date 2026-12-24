@@ -161,6 +161,18 @@ export async function packDrawn(gl: object, drawn: THREE.Texture): Promise<THREE
   return letGo(p, parkedCopy(mips));
 }
 
+/** One picture as it came, packed with every smaller step of it, or as it was where the device can't. `colour` as for an array. */
+export async function packPhoto(t: THREE.Texture<ImageBitmap>, colour = t.colorSpace === THREE.SRGBColorSpace): Promise<THREE.Texture> {
+  try {
+    const use = await theKit(), { image } = t;
+    if (!use || image.width % 4 || image.height % 4) return t;
+    const { mips } = (await pack(use, [ofImage(image, colour)]))[0]!, p = new THREE.CompressedTexture(mips, image.width, image.height, use.format);
+    Object.assign(p, { name: t.name, colorSpace: t.colorSpace, wrapS: t.wrapS, wrapT: t.wrapT, magFilter: t.magFilter, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: t.anisotropy, needsUpdate: true });
+    image.close();
+    return letGo(p, parkedCopy(mips));
+  } catch (error) { console.error('A picture stays plain:', error); return t; }
+}
+
 /** An array of pictures (the ground's, the walls'), packed, or as it was where the device can't. */
 export async function packArray(t: THREE.DataArrayTexture): Promise<THREE.Texture> {
   try {

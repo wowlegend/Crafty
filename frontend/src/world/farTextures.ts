@@ -28,7 +28,7 @@ function gradient(x: number, y: number, p: number, seed: number) {
 }
 
 /** Octaves of it over the unit square; `ridge` folds each octave into crests. */
-function octaves(u: number, v: number, base: number, count: number, seed: number, ridge = false) {
+export function octaves(u: number, v: number, base: number, count: number, seed: number, ridge = false) {
   let sum = 0, amp = 1, total = 0, p = base;
   for (let o = 0; o < count; o++) {
     const n = gradient(u * p, v * p, p, seed + o * 17);
