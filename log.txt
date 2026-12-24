@@ -1,0 +1,16 @@
+ok   title (24 s played in 8 s) {} {"steps":737}
+       28s the opening film was not ready in time
+ok   first fight (31 s played in 26 s) {"weapon":"Militia Sword","dug":0} {"steps":937,"swings":19,"casts":11,"dodges":5,"roars":1,"metres":164}
+ok   first errand (66 s played in 2 s) {"level":3,"coins":64,"at":"12","left":16} {"steps":184,"metres":38}
+       131s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (7 s played in 2 s) {"stone":15,"bought":"goods:chest","weapon":"Militia Sword"} {"steps":202,"metres":33}
+ok   works (23 s played in 6 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":6,"broken":6} {"steps":699,"jumps":1,"metres":33}
+STOP watchtower (21 s played in 7 s) {} {"steps":628,"jumps":1,"metres":308}
+::warning title=The robot stopped at "watchtower" the first time (keys)::walking to the end of the board (-13, 12) took over 15 s | {"at":[-18.5,92.4,25.8],"health":"215/215","alive":true,"level":3,"coins":67,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+STOP watchtower (21 s played in 17 s) {} {"steps":645,"jumps":2,"metres":308}
+::error title=The robot stopped at "watchtower" (keys)::walking to the end of the board (-13, 12) took over 15 s | {"at":[-18.5,92.4,25.8],"health":"215/215","alive":true,"level":3,"coins":67,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+  ... powers, 45 s: 3885 steps, {"at":[3.5,52.9,1.9],"health":"215/215","alive":true,"level":3,"coins":67,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 9.6 m","zombie 10.5 m","zombie 12 m"],"panel":[]}
+ok   powers (1336 s played in 50 s) {"casts":1,"lit":1,"blows":1,"grown":2,"greats":0,"burst":2,"felled":1} {"steps":4118,"casts":1,"jumps":2,"metres":30}
+       1333s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (keys, dice 1): 6 of 7 legs, 25 min of play in 1.8 min; stopped at "watchtower"
