@@ -58,11 +58,12 @@ export const powers = {
         await p.walk(() => e.position, { within: 1.3, limit: 8, fight: false, what: `the burning ${e.type}` }).catch(() => p.still());
         if (blow === 'heavy') await quiet();
         // Only a blow that met it and left it standing says anything: a maul fells it with the first, and nothing is left to grow.
-        const had = e.health;
-        let stood = false;
-        await p[blow](() => { stood = there(e); return at(); });
-        if (had - e.health < 30) continue;
-        if (blow === 'hit' ? there(e) : stood) seen[blow === 'hit' ? 'blows' : 'greats'] += 1; else seen.felled += 1;
+        // A press cuts once before it gathers, so what a great blow did is counted from when it was let go.
+        let had = e.health, stood = false;
+        await p[blow](() => { stood = there(e); had = e.health; return at(); });
+        await p.seconds(0.3);
+        if (!stood || (blow === 'hit' && !there(e))) seen.felled += 1;
+        else if (had - e.health >= 30) seen[blow === 'hit' ? 'blows' : 'greats'] += 1;
       }
     }
     Object.assign(seen, { grown: came('grow'), burst: came('burst:fire') });
