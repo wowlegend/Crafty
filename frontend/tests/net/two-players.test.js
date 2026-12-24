@@ -947,7 +947,7 @@ describe('what the leader\'s world does, the friend\'s does', () => {
     }
   });
 
-  it('a friendly battle: asked, agreed to, fought and won on both screens, with nobody hurt', async () => {
+  it('a friendly battle: asked, agreed to, fought and won on both screens, with nobody hurt; a wolf breaks it off', async () => {
     const { host, friend } = w;
     const duel = (p) => p.S().duel;
     friend.go({ x: 3, z: 0 });
@@ -963,8 +963,6 @@ describe('what the leader\'s world does, the friend\'s does', () => {
     await w.seconds(4);
     expect(duel(friend).phase).toBe('fight');
     const real = friend.S().playerHealth;
-    friend.S().damagePlayer(30, 'a wolf');
-    expect(friend.S().playerHealth).toBe(real);
     const swing = (way, kind = 'heavy') => { const at = friend.at(); return friend.game.role.net.swing({ x: at.x, y: at.y - 1, z: at.z }, { x: way, y: 0, z: 0 }, 4.5, 1.6, kind); };
     expect([swing(1), swing(-1)], 'away from them, and at them').toEqual([false, true]);
     await w.seconds(0.4);
@@ -988,6 +986,16 @@ describe('what the leader\'s world does, the friend\'s does', () => {
     await w.seconds(8);
     expect([duel(host), duel(friend)]).toEqual([null, null]);
     expect(friend.S().playerHealth).toBe(real);
+
+    // In the Rift or before the Warden the battle was a shield: nothing could hurt the two for as long as it lasted.
+    host.act('duel.ask');
+    await w.seconds(0.3);
+    friend.act('duel.answer', true);
+    await w.seconds(0.3);
+    friend.S().damagePlayer(30, 'a wolf');
+    expect(friend.S().playerHealth).toBeLessThan(real);
+    await w.seconds(0.3);
+    expect(w.both.map((p) => [duel(p).phase, duel(p).won, duel(p).off, p.S().sparring])).toEqual(Array(2).fill(['over', null, true, false]));
   });
 });
 

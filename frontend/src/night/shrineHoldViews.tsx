@@ -17,7 +17,7 @@ const OUTSIDE_TINT = '#FF3A2A'; // over the ring's own embers: red
 export function HoldRing() {
   const hold = useGameStore((s) => s.shrineHold);
   if (!hold) return null;
-  return <GroundRing x={hold.x} y={hold.y ?? 0} z={hold.z} radius={HOLD.defendRadius} tint={hold.outsideSince === null ? '#ffffff' : OUTSIDE_TINT} name="hold-ring" />;
+  return <GroundRing x={hold.x} y={hold.y} z={hold.z} radius={HOLD.defendRadius} tint={hold.outsideSince === null ? '#ffffff' : OUTSIDE_TINT} name="hold-ring" />;
 }
 
 /** The bar: how much of the hold is done and, outside the ring, how long is left to get back. */
