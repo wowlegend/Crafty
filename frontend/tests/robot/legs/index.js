@@ -10,6 +10,7 @@ import { tower } from '../missions/tower.js';
 import { maps } from '../missions/maps.js';
 import { giant } from '../missions/giant.js';
 import { anything } from './anything.js';
+import { caps } from './caps.js';
 import { cave } from './cave.js';
 import { haul } from './haul.js';
 import { loft } from './loft.js';
@@ -40,4 +41,4 @@ export const LEGS = [
   giant,
 ];
 /** Legs of their own, played when they are asked for by name. */
-export const ASKED = [haul, anything, loft, whale, star];
+export const ASKED = [haul, anything, loft, whale, star, caps];
