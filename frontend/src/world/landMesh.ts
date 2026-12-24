@@ -177,6 +177,19 @@ export class LandMesh extends Batch {
     c.sphere.radius = r;
   }
 
+  /** The same chunk in another light: ore was struck or a lantern hung near it. */
+  relight(key: string, mesh: Pick<ChunkMesh, 'normals' | 'ao' | 'colors'>) {
+    const c = this.chunks.get(key);
+    if (!c) return;
+    for (const [name, size, from] of LAYOUT) {
+      if (from === 'positions' || from === 'uvs') continue;
+      const attribute = this.geometry.getAttribute(name) as THREE.BufferAttribute;
+      attribute.array.set(mesh[from], c.vertex * size);
+      attribute.addUpdateRange(c.vertex * size, mesh[from].length);
+      attribute.needsUpdate = true;
+    }
+  }
+
   dropChunk(key: string) {
     const c = this.chunks.get(key);
     if (!c) return;

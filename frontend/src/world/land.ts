@@ -95,7 +95,12 @@ export function createLand({ world, rapier, material, placedCells, ground, radiu
       if (meshData.ores?.length) loadedOre.set(key, meshData.ores);
       else loadedOre.delete(key);
     }
-    if (was?.meshData.positions === meshData.positions) return; // what grows on it alone changed
+    if (was?.meshData.positions === meshData.positions) { // its shape stands
+      if (was.meshData.ao !== meshData.ao) mesh.relight(key, meshData);
+      if (was.meshData.treeShape !== meshData.treeShape) { ground.setChunk(cx, cz, meshData); markShadowWorldChanged(); }
+      if (!later) settled(meshData, null); // and its collider, which holds every edit up to this one
+      return;
+    }
     const empty = isEmpty(meshData);
     // Out before in: Rapier finds a new collider before its next step only where it takes a removed one's place, and a
     // frame that finds no ground under the player ends in a landing, with its thud and its dip.
