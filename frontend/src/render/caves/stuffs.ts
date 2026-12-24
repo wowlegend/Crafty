@@ -9,6 +9,7 @@ import {
   Fn, Loop, abs, attribute, cameraPosition, cameraProjectionMatrix, clamp, cos, dFdx, dFdy, dot, exp, float, floor, fract, length, max, mix, modelWorldMatrix, normalLocal, normalize, normalView, positionGeometry, positionLocal, positionView, positionViewDirection,
   pow, reflect, screenSize, sin, smoothstep, texture, time, transformNormalToView, uniform, uniformArray, varying, vec2, vec3, vec4,
 } from 'three/tsl';
+import { opens } from '../seeThroughNode.ts';
 import { photograph } from '../surface.ts';
 import { eyeLight } from '../../world/caves/eyeLight.ts';
 import { CAVE_DARK, CAVE_GLOW, CAVE_SUN } from '../../world/caves/look.ts';
@@ -38,7 +39,7 @@ export function timber() {
   m.normalNode = normalize(normalView.add(round.mul(s.x)).add(along.mul(s.y)));
   m.roughnessNode = float(0.78);
   m.emissiveNode = lightOf(m, mix(vec3(0.34, 0.25, 0.17).mul(photo), vec3(0.5, 0.36, 0.22).mul(photo.g.mul(0.4).add(0.6)), sawn).mul(dice.mul(0.3).add(0.85)), 0.12);
-  return m;
+  return opens(m); // round the hero, where it stands between them and the lens
 }
 
 export function wetStone() {
@@ -58,7 +59,7 @@ export function wetStone() {
   m.normalNode = transformNormalToView(normalize(bent));
   m.roughnessNode = clamp(float(0.2).add(run.mul(0.7)).add(photo.mul(0.3)), 0.16, 0.8);
   m.emissiveNode = lightOf(m, colour, 0.2);
-  return m;
+  return opens(m); // round the hero, where it stands between them and the lens
 }
 
 export function fungusFlesh(glow: Triple) {
@@ -75,7 +76,7 @@ export function fungusFlesh(glow: Triple) {
   const through = pow(out, 4).mul(0.5).add(pow(out, 1.4).mul(line).mul(0.14)).add(0.018), rim = smoothstep(0.93, 1, out).mul(0.35);
   const gleam = mix(mix(own.x.mul(0.8), through.add(rim), cap), radius.mul(0.35).add(0.4).mul(gills.mul(0.8).add(0.2)), under).add(flecks.mul(0.22)).mul(breath);
   m.emissiveNode = lightOf(m, colour, 0.25).add(mix(shine, vec3(1), gleam.mul(gleam).mul(0.35)).mul(gleam).mul(1.35));
-  return m;
+  return opens(m); // round the hero, where it stands between them and the lens
 }
 
 /** Threads that hang from the roof, each with a small light at its root: `at` (3) and `like` (length, brightness, dice) of each. */
