@@ -55,7 +55,7 @@ export interface Kind {
   changed(s: Statue, n: number, here: boolean): void;
   /** A player at `by` asked for `step`: the count it goes to, or null for no. */
   asked(s: Statue, n: number, by: Flat, step: string | undefined): number | null;
-  /** How long after its secret is out the prize is given, ms. */
+  /** How long after its secret is out the player is told of the prize, ms: they have had it from the start. */
   readonly prizeIn?: number;
   readonly prize: { readonly rune: Line; readonly coins: Line };
   use?(s: Statue): boolean;

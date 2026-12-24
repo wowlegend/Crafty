@@ -112,8 +112,8 @@ export function PowersRig({ looks }: { looks: Looks }) {
     GameMethods.wallBetween = makeStructureProbe(solid, rapier);
     return () => { delete GameMethods.wallBetween; };
   }, [solid, rapier]);
-  // The dragon's body is two megabytes: only who wears its Heart fetches it.
-  const winged = useGameStore((s) => s.runeBook.heart === 'dragon') || (powersAsked && build.heart === 'dragon');
+  // The dragon's body is two megabytes: only who wears its Heart fetches it. Another Heart put on in the air is for the next fire: this flight keeps its body.
+  const winged = useGameStore((s) => s.runeBook.heart === 'dragon' || form.dragon > 0) || (powersAsked && build.heart === 'dragon');
 
   useEffect(() => {
     hooks.thrown = thrown;
@@ -234,7 +234,7 @@ function shine(lights: (Lamp | null)[], now: number) {
     if (p.kind === 'flash' || p.kind === 'arrive' || p.kind === 'bolt' || (p.kind === 'burst' && p.el !== 'steel')) put(p.tx ?? p.x, (p.ty ?? p.y) + 0.6, p.tz ?? p.z, p.el, 11 * Math.min(2.4, p.r) * (1 - u) ** 2, 8 + 1.5 * p.r);
   }
   for (const f of flights) if (n < LIGHTS && f.el !== 'steel') put(f.x, f.y, f.z, f.el, f.kind === 'ball' ? 22 : 12, 11);
-  if (n < LIGHTS && held.el && !step.on) { const e = bladeHolds() ?? 'fire'; const h = eyeHand(); put(h.x, h.y, h.z, held.el ?? e, held.el === 'fire' ? 18 : 6, 12); }
+  if (n < LIGHTS && held.el && !step.on) { const e = bladeHolds() ?? 'fire'; const h = eyeHand(); put(h.x, h.y, h.z, held.el ?? e, held.el === 'fire' && held.own ? 18 : 6, 12); }
   for (const p of patches) if (n < LIGHTS && p.el === 'fire') put(p.x, p.y + 1, p.z, 'fire', 9 + 2 * Math.sin(now * 0.013 + p.seed * 9), 9);
   for (; n < LIGHTS; n++) { const l = lights[n]; if (l) l.intensity = 0; }
 }

@@ -6,17 +6,19 @@ import { Vector3 } from 'three';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { useT } from '../../i18n/i18n.ts';
 import { mergeStrings } from '../../night/nightStrings.js';
-import { Icon, Key } from '../../ui/primitives/index.ts';
+import { Button, Icon, Key } from '../../ui/primitives/index.ts';
 import '../../theme/fightPad.css'; // the round button's look
 import { Standstill } from '../../ui/Standstill.tsx';
 import { useHudMode } from '../../ui/hudLayout.ts';
 import { getInput, takeDigits } from '../../input/inputState.ts';
 import { isInputLive } from '../../input/inputLive.ts';
 import { useActiveInput } from '../../input/useActiveInput.ts';
+import { padPlay } from '../../input/gamepad.ts';
+import { usePad } from '../../input/pad.ts';
 import { GameMethods } from '../../GameMethods.ts';
 import { useGameSounds } from '../../audio/SoundManager.jsx';
 import { colourHex, nameText } from '../names.ts';
-import { arrive, currentPlay, emote, goHome, letIn, ping, turnAway, useCoop, type NewsKind } from '../session.ts';
+import { arrive, currentPlay, emote, goHome, knockAgain, letIn, ping, turnAway, useCoop, type NewsKind } from '../session.ts';
 import { EMOTES, EMOTE_KINDS, type EmoteKind } from './emotes.ts';
 import { COOP_STRINGS, type CoopLine } from './coopStrings.ts';
 import { DuelHud, answerDuel, askForDuel, askedToDuel } from './DuelHud.tsx';
@@ -78,15 +80,17 @@ function Party() {
 function EmoteBar({ keys, onPick }: { keys: boolean; onPick: (k: Pick) => void }) {
   const t = useT();
   const fighting = useGameStore((s) => s.sparring);
+  const pad = usePad(), bar = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (pad) bar.current?.querySelector('button')?.focus(); }, [pad]);
   return (
-    <div className="emotes" data-testid="coop-emotes">
+    <div ref={bar} className="emotes" data-testid="coop-emotes">
       {EMOTE_KINDS.map((k, i) => (
         <button key={k} type="button" onClick={() => onPick(k)} className="emote cut">
-          {keys && <Key>{i + 1}</Key>}<EmoteIcon kind={k} size={44} />{t(`coop.emote.${k}`)}
+          {keys && !pad && <Key>{i + 1}</Key>}<EmoteIcon kind={k} size={44} />{t(`coop.emote.${k}`)}
         </button>
       ))}
       <button type="button" data-testid="duel-start" onClick={() => onPick('duel')} className="emote emote-duel cut">
-        {keys && <Key>9</Key>}<Icon name="sword" size={44} />{t(fighting ? 'coop.duel.quit' : 'coop.duel')}
+        {keys && !pad && <Key>9</Key>}<Icon name="sword" size={44} />{t(fighting ? 'coop.duel.quit' : 'coop.duel')}
       </button>
       {!keys && <button type="button" data-testid="coop-point" onClick={() => onPick('point')} className="emote cut"><Icon name="eye" size={44} />{t('coop.point')}</button>}
     </div>
@@ -146,11 +150,20 @@ export function CoopLayer() {
       else if ((e.code === 'KeyO' || e.code === 'KeyP') && askedToDuel(useGameStore.getState().duel)) answerDuel(e.code === 'KeyO');
     };
     window.addEventListener('keydown', down, true);
-    return () => window.removeEventListener('keydown', down, true);
+    padPlay.tiles = picking ? () => setPicking(false) : null;
+    padPlay.asked = () => !!knock || askedToDuel(useGameStore.getState().duel);
+    return () => { window.removeEventListener('keydown', down, true); padPlay.tiles = padPlay.asked = null; };
   }, [together, picking, knock]);
 
   if (status === 'ended') {
-    return <Standstill solid role="alertdialog" testId="coop-ended" actionTestId="coop-home" title={t('coop.ended')} text={`${problem ? t(`coop.why.${problem}`) : ''} ${t('coop.ended.body')}`} action={t('coop.leave')} onAction={goHome} />;
+    // A phone that slept or changed networks: the host's world may be open still, and the address holds its code.
+    const again = problem === 'lost';
+    return (
+      <Standstill solid role="alertdialog" testId="coop-ended" title={t('coop.ended')} text={`${problem ? t(`coop.why.${problem}`) : ''} ${t('coop.ended.body')}`}
+        action={t(again ? 'coop.again' : 'coop.leave')} onAction={again ? knockAgain : goHome} actionTestId={again ? 'coop-again' : 'coop-home'}>
+        {again && <Button size="lg" variant="secondary" onClick={goHome} data-testid="coop-home">{t('coop.leave')}</Button>}
+      </Standstill>
+    );
   }
   if (!together || !active) return null;
   const keys = mode === 'keys';

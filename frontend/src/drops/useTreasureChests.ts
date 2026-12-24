@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CHEST_LOOT, type ChestLoot } from '../data/lootTables.ts';
 import { resolveChestHeights } from './chestHeights.ts';
-import { CHEST_CAP, countNearChests, retireFarChests } from '../game/chestBoard.ts';
+import { CHEST_CAP, CHEST_REACH_M, countNearChests, retireFarChests } from '../game/chestBoard.ts';
 import { simStream } from '../game/simRandom.ts';
 import { isWorldFrozenNow } from '../game/worldClock.ts';
 import { GameMethods } from '../GameMethods.ts';
@@ -133,7 +133,7 @@ export const useTreasureChests = () => {
             const dz = playerPos.z - chest.position[2];
             const dist3D = Math.sqrt(dx * dx + dy * dy + dz * dz);
 
-            if (dist3D < 4.5) {
+            if (dist3D < CHEST_REACH_M) {
                 return chest;
             }
         }

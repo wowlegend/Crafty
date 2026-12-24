@@ -1,6 +1,6 @@
 // The player's own blade and the powers (powers/moments.ts): one swing is one blow for them, from the moment its edge goes live until
 // it has gone through everyone.
-import { afterEach, beforeEach, expect, it } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import type { Mob } from '../ecs/entity.ts';
 import { ecs, mobsQuery } from '../ecs/world.ts';
@@ -12,6 +12,10 @@ import * as moments from '../powers/moments.ts';
 import { clearStage } from '../powers/stage.ts';
 import { burning } from '../powers/states.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
+import { marks } from '../fight/numbers.ts';
+import { bossCombat } from '../game/bossCombat.ts';
+import { company } from '../net/company.ts';
+import { pictures } from './armsWorld.ts';
 import { damageBy } from './bladeBooks.ts';
 
 const body = { current: { translation: () => ({ x: 0, y: 1, z: 0 }) } };
@@ -55,4 +59,37 @@ it('a blow that a rune takes for its own goes through nobody besides', () => {
   expect(books.swung(heavy)).toBe(true);
   books.over();
   expect(calls).toEqual([]);
+});
+
+it('the Echo Bell rings a heavy again once, however many it meets, and no light blow', () => {
+  vi.useFakeTimers({ toFake: ['setTimeout'] });
+  const { equipment } = useGameStore.getState(), both = [husk(-1.5), husk(-2)], rung: number[] = [];
+  useGameStore.setState({ equipment: { ...equipment, weapon: 'Militia Sword', relic: 'Echo Bell' } } as never);
+  for (const move of [light, heavy]) {
+    pictures.length = 0;
+    books.swung(move);
+    for (const e of both) books.hurt(e, 1, { ...move.blow, dir: way } as never, move);
+    books.over();
+    vi.advanceTimersByTime(500);
+    rung.push(pictures.filter((p) => p.kind === 'quake').length);
+  }
+  useGameStore.setState({ equipment }); pictures.length = 0;
+  vi.useRealTimers();
+  expect(rung).toEqual([0, 1]);
+});
+
+it('what the blade takes off the dragon is shown, on a friend\'s page too, where its health is not counted', () => {
+  const shown: number[] = [];
+  Object.assign(bossCombat, { active: true, health: 500 });
+  for (const role of ['solo', 'guest'] as const) {
+    company.role = role; marks.length = 0;
+    useGameStore.setState({ bossActive: true, bossHealth: 500, getBossPosition: () => [0, 1, -2], damageBoss: (n: number) => { if (role === 'solo') useGameStore.setState({ bossHealth: 500 - n / 9 }); } } as never);
+    books.swung(light);
+    books.dragon(1, light.blow as never, light);
+    shown.push(marks.filter((m) => m.of === bossCombat && m.amount > 0).length);
+  }
+  company.role = 'solo'; marks.length = 0;
+  Object.assign(bossCombat, { active: false, health: 0 });
+  useGameStore.setState({ bossActive: false, bossHealth: 0, damageBoss: null, getBossPosition: null } as never);
+  expect(shown).toEqual([1, 1]);
 });

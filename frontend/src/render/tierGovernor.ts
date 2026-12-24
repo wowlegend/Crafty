@@ -19,7 +19,7 @@
 //      and every return to the play pace mount a fresh monitor too, and get the same warm-up.
 //   5. fewer points come first (governorEases): where TAAU rebuilds the frame, a slow window makes the world be shaded at four fifths of its points, then
 //      two thirds, which costs no shader and no new light. A step of the tier builds every lit shader again: on a rented Mac the picture stood
-//      still for two seconds, eight seconds into nearly every first visit. There the tier no longer climbs in play either: what the
+//      still for two seconds, eight seconds into nearly every first visit. A step now keeps the lights it had (the store's `litAs`). There the tier no longer climbs in play either: what the
 //      card holds was measured before play (render/deviceTier.ts);
 //   6. nothing is judged while the game is still getting ready (useSettled): bodies, houses and their pictures arrive for some twenty seconds, and a
 //      device read as slow by those was sent a tier down, for three days (deviceTier.ts leftTier).

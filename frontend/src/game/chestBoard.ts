@@ -21,16 +21,22 @@
  *
  * Distances are along the ground (x, z): a chest's height is its column's, and the cap is a question of where the player is.
  */
-import type { Flat } from '../types/place.ts';
+import type { Flat, Point } from '../types/place.ts';
 
 export const CHEST_CAP = 5;
 export const CHEST_COUNT_RADIUS = 120;
 export const CHEST_RETIRE_RADIUS = 240;
 export const CHEST_BOARD_MAX = 10;
+/** How near one is opened from, metres. */
+export const CHEST_REACH_M = 4.5;
 
 interface QuestChest { id: number; position: readonly number[]; shrine?: boolean }
 
 const groundDist = (chest: QuestChest, pos: Flat) => Math.hypot(chest.position[0] - pos.x, chest.position[2] - pos.z);
+
+/** Whether a press of Talk by a player at `pos` would open one of these. */
+export const chestInReach = (chests: readonly Pick<QuestChest, 'position'>[] | undefined, pos: Point | null | undefined): boolean =>
+  !!pos && !!chests?.some(({ position: q }) => Math.hypot(q[0] - pos.x, q[1] - pos.y, q[2] - pos.z) < CHEST_REACH_M);
 
 /**
  * How many unopened chests hold a slot: those within `radius` of the player at `pos`.

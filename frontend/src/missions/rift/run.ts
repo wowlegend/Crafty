@@ -6,7 +6,7 @@
 // already in their bag: each wave pays as it falls.
 import type { Camera, Vector3 } from 'three';
 import { EVENTS, on } from '../../game/eventBus.ts';
-import { CRATE, GUARANTEE } from '../../game/crates.ts';
+import { CRATE, owePrize, type Prize } from '../../game/crates.ts';
 import { ELITE_RANKS } from '../../game/eliteRank.js';
 import { MOB_TYPES } from '../../game/mobTypes.ts';
 import { placeBody } from '../../game/kinematicMove.js';
@@ -18,7 +18,7 @@ import { show } from '../../arms/armsWorld.ts';
 import type { Mob } from '../../ecs/entity.ts';
 import type { GameState } from '../../store/gameState.ts';
 import type { VoiceName } from '../../audio/voiceNames.ts';
-import { act as request, leadsWorld, onAct } from '../../net/role.js';
+import { act as request, inSession, leadsWorld, onAct } from '../../net/role.js';
 import { me, players } from '../../net/players.js';
 import { dismount, riding } from '../../pets/ride.ts';
 import { surfaceBlockAt } from '../../world/climate.js';
@@ -94,7 +94,16 @@ export function makeRift(deps: MissionDeps<GameState>) {
     const a = after.run, b = before.run;
     if (after.heard && !before.heard && !after.seen) getState().addNotification?.('mission.rift.heard', 'quest');
     if (a && (!b || b.id !== a.id || b.wave !== a.wave)) { wavedAt = now(); offers = []; vents = []; ventAt = now() + 6000; if (upThere(me())) sound('riftOpens', { x: 0, h: 3, z: 0 }, waveOf(a.wave).boss ? 0.7 : 1); }
-    if (a && b && a.id === b.id && a.phase === 'rest' && b.phase === 'fight' && fighting() && upThere(me())) cleared(a.wave, after.best > before.best);
+    if (a && b && a.id === b.id && a.phase === 'rest' && b.phase === 'fight') {
+      const first = after.best > before.best, prize = first ? PRIZES.find(([w]) => w === a.wave)?.[1] ?? null : null;
+      if (fighting() && upThere(me())) cleared(a.wave, first, prize);
+      // The world has it once, so it is the leader's own player's too when a friend wins it without them.
+      else if (prize && leadsWorld()) {
+        getState().addToInventory?.(CRATE, 1);
+        if (inSession()) getState().addNotification?.('mission.byFriend', 'quest');
+        win(prize);
+      }
+    }
     if (b && !a) { if (part && !part.over) finish('left'); part = null; setState({ riftPowers: null }); offers = []; vents = []; }
   }
 
@@ -108,17 +117,15 @@ export function makeRift(deps: MissionDeps<GameState>) {
   }
 
   /** The wave fell: pay this player, heal them a little, and set three powers before them. */
-  function cleared(wave: number, first: boolean) {
+  function cleared(wave: number, first: boolean, prize: Prize | null) {
     const p = part!, pay = payOf(wave, first), s = getState();
     p.cleared = wave;
     p.coins += pay.coins;
     kit.pay({ xp: pay.xp, coins: pay.coins });
     if (pay.crate) { p.crates += 1; s.addToInventory?.(CRATE, 1); s.addNotification?.('mission.rift.said.crate', 'reward'); }
-    const prize = first ? PRIZES.find(([w]) => w === wave)?.[1] : null;
     if (prize) {
       if (!pay.crate) { p.crates += 1; s.addToInventory?.(CRATE, 1); }
-      setState({ crates: { ...s.crates, [prize]: Math.max(s.crates[prize], GUARANTEE[prize] - 1) } });
-      s.addNotification?.(`mission.rift.said.${prize}`, 'reward');
+      win(prize);
     }
     if (pay.relic) { p.relics += 1; GameMethods.takeRelic?.(pickRelic(s, Math.random())); }
     s.healPlayer?.(Math.round(s.maxHealth * (0.2 + 0.15 * held(p.boons, 'feast'))));
@@ -128,6 +135,10 @@ export function makeRift(deps: MissionDeps<GameState>) {
     for (const e of [...lootDropsQuery.entities, ...xpOrbsQuery.entities]) if (kit.near(e.position, 40)) e.called = true;
     tellAt = now() + 2200;
     offer();
+  }
+  function win(prize: Prize) {
+    setState({ crates: owePrize(getState().crates, prize) });
+    getState().addNotification?.(`mission.rift.said.${prize}`, 'reward');
   }
   /** Everything the wave left, on one line. */
   function tellLoot() {
@@ -309,6 +320,7 @@ export function makeRift(deps: MissionDeps<GameState>) {
     wake: WAKE_M,
     /** On the island nothing else has the player, however near another mission's ground comes under it. */
     claims: () => upThere(me()),
+    inside: upThere,
     middle: () => { const s = site(); return s && { x: s.x, z: s.z }; },
     near: (m: number) => !!site() && kit.near(me(), m),
     upHere: () => upThere(me()),

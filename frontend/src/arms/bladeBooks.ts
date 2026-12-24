@@ -21,7 +21,7 @@ import { useGameStore } from '../store/useGameStore.jsx';
 import { solveMeleeDamage } from '../combat/damage.js';
 import type { Great } from '../fight/dragonFoe.ts';
 import { callAxe } from './armsWorld.ts';
-import { bladeMeets, bladeOnDragon, bladeRuns, bladeSwings, landNova, type Stance, type Strike } from './strike.ts';
+import { bladeMeets, bladeOnDragon, bladeRuns, bladeSwings, echoRings, landNova, type Stance, type Strike } from './strike.ts';
 
 /** A full charge, which is the weapon's own great blow; and any that throws whom it meets off their feet. */
 const charged = (m: Move) => m.clip === 'charged', great = (m: Move) => !!m.blow.least;
@@ -41,6 +41,7 @@ export function damageBy(body: RefObject<RapierRigidBody | null>, wallAt: Stance
       const reeled = isStaggered(e, worldNow()), s = strikeOf(move);
       s.first = fresh;
       if (!bladeMeets(s, e, Math.round(s.dealt * share * s.moves.might), great(move), blow.dir)) return e.crusted ? 'immune' : null;
+      if (fresh && !met) echoRings(s);
       met = true;
       if (fresh) { fresh = false; GameMethods.blowLanded?.(e); }
       if (!(e.health > 0)) return 'killed';
@@ -49,6 +50,7 @@ export function damageBy(body: RefObject<RapierRigidBody | null>, wallAt: Stance
     dragon(share, _blow, move) {
       const reeled = isStaggered(bossCombat, worldNow()), s = strikeOf(move);
       if (!bladeOnDragon(s, Math.round(s.dealt * share * s.moves.might), great(move))) return null;
+      if (fresh && !met) echoRings(s);
       met = true; fresh = false;
       if (!(useGameStore.getState().bossHealth > 0)) return 'killed';
       return !reeled && isStaggered(bossCombat, worldNow()) ? 'broke' : null;

@@ -256,4 +256,26 @@ describe('the Ember Rift with the host at home', () => {
     expect(run()).toMatchObject({ wave: 2, phase: 'fight' });
     expect(g.guest.living('rift')).toHaveLength(waveOf(2).foes.length);
   });
+
+  it('leaves the compass and the sun alone for whoever only walks under it, once they have been up', () => {
+    g.guest.stand(SITES.rift.x, SITES.rift.floor + 1.6, 12);
+    g.host.store.setState({ isDay: true, missions: { bell: { heard: true }, rift: { heard: true, seen: true } } });
+    const asked = () => { g.run(500); const { mission } = g.host.GameMethods, s = g.host.store.getState(); return [s.missionHere, mission.mark()?.key ?? null, mission.holdsDay()]; };
+    g.host.stand(SITES.rift.x, SITES.rift.floor + 1.6, 0);
+    expect(asked()).toEqual(['rift', null, true]);
+    g.host.stand(SITES.rift.x, 40, 0);
+    expect(asked()).toEqual(['rift', 'compass.bell', false]);
+  });
+
+  it('gives them both a weapon the world has once, when the friend wins it', () => {
+    const fight = { heard: true, seen: true, best: 14, run: { id: 5, wave: 15, phase: 'fight' } };
+    g.guest.stand(SITES.rift.x, SITES.rift.floor + 1.6, 12);
+    g.run(1000);
+    g.host.store.setState({ missions: { rift: fight } });
+    g.run(500);
+    g.host.store.setState({ missions: { rift: { ...fight, best: 15, run: { ...fight.run, phase: 'rest' } } } });
+    g.run(500);
+    for (const b of [g.host, g.guest]) expect([b.store.getState().crates.owed, b.got.items]).toEqual([['legendary'], ['Weapon Crate']]);
+    expect([g.host.said.includes('mission.byFriend'), g.guest.said.includes('mission.byFriend')]).toEqual([true, false]);
+  });
 });

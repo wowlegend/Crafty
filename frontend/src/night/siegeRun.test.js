@@ -1,5 +1,6 @@
-import { describe, it, expect } from 'vitest';
-import { createSiegeDirector, PLACE_PER_TICK, CLEAR_OF_PLAYER_M } from './siegeRun.js';
+import { afterEach, describe, it, expect } from 'vitest';
+import { useGameStore } from '../store/useGameStore.jsx';
+import { createSiegeDirector, startSiegeDirector, PLACE_PER_TICK, CLEAR_OF_PLAYER_M } from './siegeRun.js';
 import { NIGHTS, FIRST_WAVE_S, PRESS, ROUT, fierceness, nextPress, toughness, standOff, STAND_DEPTH_M } from './siegeDirector.js';
 import { LEND_WAVE } from './hearthLend.js';
 import { MOB_TYPES } from '../game/mobTypes.js';
@@ -421,6 +422,24 @@ describe('the Hearth\'s lend', () => {
     v.state.siege = { ...v.state.siege, broken: true };
     v.run(120);
     expect(v.lends).toEqual([]);
+  });
+});
+
+describe('a night that fell before its chunk had come', () => {
+  const S = useGameStore.getState;
+  afterEach(() => useGameStore.setState(useGameStore.getInitialState(), true));
+  /** The siege there is once the director has come, a few units after the clock went over dusk. */
+  const late = (between = () => {}) => {
+    useGameStore.setState({ gameTime: HALF_CYCLE_UNITS - 2, isDay: true, nightCount: 0 });
+    S().setGameTime((t) => t + 5);
+    between();
+    startSiegeDirector()();
+    return S().siege;
+  };
+
+  it('has its siege all the same, and a world loaded in the night has none', () => {
+    expect(late()).toMatchObject({ night: 1, wave: 0 });
+    expect(late(() => useGameStore.setState({ siege: null, lastNightfall: null }))).toBeNull();
   });
 });
 
