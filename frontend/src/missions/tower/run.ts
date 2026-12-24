@@ -61,6 +61,9 @@ const THORN_REST_MS = 800, THORN_DAMAGE = 9, CRUSH_DAMAGE = 16;
 
 const BODY_M = 0.45; // half the width a player needs to stand: their capsule and the gap the controller keeps (game/kinematicMove.ts)
 
+/** How far from its middle the works' stone leaves a body room to stand. */
+const BESIDE_M = STONE_SIZE / 2 + BODY_M;
+
 const between = (v: number, [a, b]: readonly [number, number], pad = 0) => v > a - pad && v < b + pad;
 const inAlcove = (p: Own, pad = 0) => between(p.x, ALCOVE.x, pad) && p.z > ALCOVE.z[0] - pad && p.z < -8 && between(p.n, ALCOVE.n, 0.3);
 /** Whether a turn takes someone at `p` with it: in a room, the alcove or a hatch's shaft, not in a doorway the other copy walls up. */
@@ -309,9 +312,9 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
     const at = toOwn(from, kit.local(was.x, was.y + EYE_HEIGHT_M, was.z)), eyeAt = toOwn(from, eye);
     // Under the works' stone is no place to come down.
     const stone = stoneAt(record().stone, to);
-    if (roomAt(at) === 'works' && Math.abs(at.x - stone.x) < 1.5 && Math.abs(at.z - stone.z) < 1.5) {
-      const x = Math.sign(stone.x || 1) * 1.9, z = Math.sign(stone.z || 1) * 0.6;
-      at.x -= x; at.z -= z; eyeAt.x -= x; eyeAt.z -= z;
+    if (roomAt(at) === 'works' && Math.abs(at.x - stone.x) < BESIDE_M && Math.abs(at.z - stone.z) < BESIDE_M) {
+      const x = stone.x - Math.sign(stone.x || 1) * (BESIDE_M + 0.05); // on the room's side of it
+      eyeAt.x += x - at.x; at.x = x;
     }
     const ground = toCopy(to, { x: at.x, z: at.z, n: floorUnder(to, at) }).h;
     const seen = toCopy(to, at);

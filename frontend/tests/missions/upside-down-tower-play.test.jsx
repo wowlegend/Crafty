@@ -272,6 +272,20 @@ describe('the Upside-Down Tower, start to finish', () => {
     expect(Math.abs(feet().n - 28.05), `on the bookcase, at ${JSON.stringify(feet())}`).toBeLessThan(0.2);
   });
 
+  it('with reduced motion a turn sets whoever stands against the works\' stone down beside it, not in it', () => {
+    const c = plan.stoneAt(record().stone, 'down'), l = plan.toCopy('down', { x: c.x + 1.46, n: plan.ROOMS.works.n[0] + 1.05, z: c.z - 0.5 });
+    p.teleport(at(l.x, l.h, l.z));
+    useGameStore.setState({ juiceIntensity: 0 });
+    seconds(2.5);
+    p.act(() => { run().ask('turn', 'down'); p.changed(); });
+    seconds(1.5);
+    useGameStore.setState({ juiceIntensity: 1 });
+    const f = feet();
+    expect(f.copy).toBe('up');
+    expect(Math.max(Math.abs(f.x - c.x), Math.abs(f.z - c.z)), `from the stone's middle, at ${JSON.stringify(f)}`).toBeGreaterThan(plan.STONE_SIZE / 2 + 0.35);
+    expect(Math.abs(f.n - plan.ROOMS.works.n[1]), 'on the floor').toBeLessThan(0.3);
+  });
+
   it('a fall in the tower rises at its door, and nothing can be built in it', () => {
     const inside = spot({ x: 0, n: 5, z: 0 });
     expect(p.methods.mission.riseAt(inside)).toMatchObject({ kind: 'mission' });
