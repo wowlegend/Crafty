@@ -96,6 +96,7 @@ export function fromSave(save: ReturnType<typeof migrateSaveData>, owed: ReturnT
     lastNightfall: null, shrineHold: null, dawnRush: null, fightSize: 0,
     reachedShrines: shrines.reached,
     rewardedShrines: shrines.rewarded,
+    firstChestOpened: game?.firstChestOpened !== false, // a world from before the field has had its first long ago
     litShrines: shrines.lit,
     bloodTally: liveTally(prog?.bloodTally),
     cratesOut: 0,

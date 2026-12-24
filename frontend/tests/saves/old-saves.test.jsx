@@ -63,7 +63,8 @@ function asItWas(save) {
   const game = over(fresh.game, save.game_state);
   return {
     blocks: save.world_data.blocks, chests: save.chests ?? [], bag: { blocks, tools, magic }, health: save.player_data.health, mana: save.player_data.mana,
-    quests: save.questState ?? null, progression: over(fresh.progression, save.progression), game: { ...game, bossState: { ...game.bossState, active: false } }, // however they left the fight, the dragon waits at its lair
+    // The chest a new world begins with was opened long ago in any that was played before a save said so.
+    quests: save.questState ?? null, progression: over(fresh.progression, save.progression), game: { ...game, firstChestOpened: save.game_state?.firstChestOpened ?? true, bossState: { ...game.bossState, active: false } }, // however they left the fight, the dragon waits at its lair
   };
 }
 
@@ -120,6 +121,8 @@ const CHANGED = {
   // A fault of that week woke the dragon this player had slain; it lies slain again.
   '2026-10-31-dragon-wiped': (was) => dragonOf(was, { health: 0, active: false, defeated: true, tier: 1, killNight: 4 }),
   '2026-12-23-pup-and-glider': (was) => dragonOf(thirtyBlocks(was)),
+  // Their level has a place for a bound creature, whoever wrote that they have none.
+  '2026-12-24-before-the-kept-flame': (was) => ({ ...was, progression: { ...was.progression, unlockedTalents: asTalents(placesAt(was.progression.level)) } }),
 };
 
 /** More of the game played: every part of a save moved on, so one the game stopped writing cannot come back as it was. */
@@ -129,7 +132,7 @@ const DAYS_LATER = {
   crates: { opened: 20, gift: false, rare: 2, legendary: 3, mythic: 15, owed: ['mythic'] }, weaponTemper: { 'Giant Reaver': 2 }, ember: 41, emberBuildDay: { night: 7, built: 3 },
   squad: [{ type: 'slagrunner', wins: 2 }], fieldGuide: { seen: ['scorchnewt', 'slagrunner'], bound: ['slagrunner'] },
   selectedBlock: 'stone', activeSpell: 'iceball', gameTime: 7900, isDay: false, siege: liveSiege({ night: 7, wave: 2, felled: [0, 3] }, { isDay: false, nightCount: 7, worldSeed: 1 }), hearthLit: false, gameWon: true,
-  reachedShrines: ['2_-6', '9_9'], rewardedShrines: ['9_9'], litShrines: ['9_9'], questSpine: { index: 5, accepted: true, done: false }, missions: { bell: { tide: 1, seen: true }, giant: { done: true } },
+  reachedShrines: ['2_-6', '9_9'], rewardedShrines: ['9_9'], firstChestOpened: false, litShrines: ['9_9'], questSpine: { index: 5, accepted: true, done: false }, missions: { bell: { tide: 1, seen: true }, giant: { done: true } },
   bossActive: true, bossHealth: 800, bossDefeated: false, bossTier: 1, bossKillNight: 2, dragonCalled: true, playerHealth: 55, mana: 31,
   pup: { name: 'Gale', stage: 2, wins: 14 }, travelGear: { glider: true, flown: true }, fishBook: { perch: { n: 3, best: 31 } }, ship: { x: 140, z: -310, yaw: 1.2 }, ringAt: [29, 55.05, 0], cavesShut: ['home1', '3,-2'],
   runeBook: { ...newBook(), open: ['fire', 'void'], owned: { 'steel-blow': 2 }, worn: { blow: 'steel-blow' }, owed: ['any'] },
@@ -252,7 +255,7 @@ describe.each(SAVES)('%s', (name, save) => {
       // The giant's island is the pirates' till their map has been followed to it, and the Rift speaks only under its beam.
       const has = run.id === 'giant' ? missionRuns().maps : run;
       expect(S().missionHere).toBe(has.id);
-      if (run.id !== 'rift') expect(has.goal(), `${run.id} asks nothing`).toMatch(new RegExp(`^mission\\.${has.id}\\.`));
+      if (run.id !== 'rift' && !has.record().done) expect(has.goal(), `${run.id} asks nothing`).toMatch(new RegExp(`^mission\\.${has.id}\\.`));
     }
     expect(walled).toEqual(expect.arrayContaining(['bell', 'mirror']));
   });

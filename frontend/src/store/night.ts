@@ -11,6 +11,8 @@ import type { Amount, GetState, Published, SetState, ShrineHold, ShrineKey, Sieg
 export interface NightFields {
   reachedShrines: ShrineKey[];
   rewardedShrines: ShrineKey[];
+  /** The chest a new world begins with, by the road at home, has been opened (drops/useTreasureChests.ts). */
+  firstChestOpened: boolean;
   litShrines: ShrineKey[];
   shrineHold: ShrineHold | null;
   holdShrine: Published<() => unknown>;
@@ -97,6 +99,7 @@ export const night = (set: SetState, get: GetState) => ({
   // (world/shrines.ts), saved. A key already there leaves the list as it was.
   reachedShrines: [],
   rewardedShrines: [],
+  firstChestOpened: false,
   litShrines: [],
   reachShrine: (key) => set((s) => (s.reachedShrines.includes(key) ? s : { reachedShrines: [...s.reachedShrines, key] })),
   rewardShrine: (key) => set((s) => (s.rewardedShrines.includes(key) ? s : { rewardedShrines: [...s.rewardedShrines, key] })),
