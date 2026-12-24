@@ -1,0 +1,17 @@
+yes  one press and a passkey keep a hero
+NO   page.screenshot: Timeout 60000ms exceeded.
+Call log:
+  - taking page screenshot
+  - waiting for fonts to load...
+  - fonts loaded
+
+page: Failed to load resource: the server responded with a status of 426 (Upgrade Required)
+locator.click: Timeout 30000ms exceeded.
+Call log:
+  - waiting for getByTestId('coop-world')
+    - locator resolved to <button type="button" data-testid="coop-world" class="btn cut btn-primary gap-2.5 text-lg px-7 py-3">Step in</button>
+  - attempting click action
+    - waiting for element to be visible, enabled and stable
+    - element is visible, enabled and stable
+    - scrolling into view if needed
+ 
