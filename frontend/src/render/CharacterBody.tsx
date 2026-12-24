@@ -12,10 +12,11 @@ import { OUTLINE } from './characterStyle.ts';
 import { BLOOM_THRESHOLD, linearLuminance } from './hdrGain.js';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { loadModel } from './modelLoader.ts';
-import { realDelta, worldDelta, worldNow } from '../game/worldClock.ts';
+import { leaderNow, realDelta, worldDelta, worldNow } from '../game/worldClock.ts';
 import { combatPose, drawAs, foldFar, lookAt, makeCharacterInstance, stepCharacter, stepCrawlingCharacter, stepRecordedCharacter, type CharacterInstance, type Skinned } from './characterInstance.ts';
 import { FlatBones } from './flatBones.ts';
 import { isFrozen } from '../game/frost.ts';
+import { feetOf } from '../combat/blowPath.ts';
 import { heldByIce } from '../game/freeze.ts';
 import { groundAt } from '../motion/ground.ts';
 import { bendIf } from '../fight/playerFight.ts';
@@ -46,7 +47,7 @@ import { joinCrowd } from './crowdMembers.ts';
 /** Whose body it is: a creature's live record, or the stamps of a hound, which is no creature. */
 type Owner = Fighter & HoundMind;
 /** What a body remembers between frames. */
-interface Memory { x: number; z: number; mps: number; skipped: number; frame: number; crusted: boolean; veil: number }
+interface Memory { x: number; z: number; mps: number; vx: number; vz: number; skipped: number; frame: number; crusted: boolean; veil: number }
 
 const _at = new THREE.Vector3();
 const _to = new THREE.Vector3();
@@ -60,6 +61,8 @@ function hides(root: THREE.Object3D, box: THREE.Box3, eye: THREE.Vector3, head: 
   _box.copy(box).expandByScalar(0.12);
   return _box.containsPoint(_ray.origin) || !!_ray.intersectBox(_box, _hit) && _hit.distanceTo(_ray.origin) < far - 0.25;
 }
+const UP = new THREE.Vector3(0, 1, 0);
+const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 /** How much of a companion is left to see there. */
 const VEILED = 0.16;
 
@@ -158,7 +161,7 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
   }, [inst, own]);
   // A rank's stuff is a program of its own: the first body to wear it builds before it shows, though its model has been seen.
   const built = useShadersBuilt(rootRef, inst, onReady, worn ?? (own ? gltf.scene : gltf)); // and so is one that can thin out
-  const me = useRef<Memory>({ x: NaN, z: NaN, mps: 0, skipped: 0, frame: 0, crusted: false, veil: 0 }).current, mind = useRef(makeFolkMind()).current;
+  const me = useRef<Memory>({ x: NaN, z: NaN, mps: 0, vx: 0, vz: 0, skipped: 0, frame: 0, crusted: false, veil: 0 }).current, mind = useRef(makeFolkMind()).current;
 
   useFrame((state, frameDelta) => {
     const root = rootRef.current;
@@ -186,10 +189,21 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
     // Ground speed in world metres a world second: the patrol moves on the world clock, so a slowed world slows both.
     // Eased, because the drawn body closes on a 15 Hz authority and its raw speed ripples.
     if (dt > 0) {
-      const raw = Number.isNaN(me.x) ? 0 : Math.min(FASTEST_MPS, Math.hypot(_at.x - me.x, _at.z - me.z) / dt);
-      me.mps += (raw - me.mps) * Math.min(1, dt * 12);
+      const first = Number.isNaN(me.x), dx = first ? 0 : _at.x - me.x, dz = first ? 0 : _at.z - me.z, k = Math.min(1, dt * 12);
+      const raw = Math.hypot(dx, dz) / dt, most = Math.min(1, FASTEST_MPS / (raw || 1));
+      me.mps += (raw * most - me.mps) * k;
+      me.vx += ((dx / dt) * most - me.vx) * k;
+      me.vz += ((dz / dt) * most - me.vz) * k;
       me.x = _at.x;
       me.z = _at.z;
+    }
+    const person = inst.recorded?.life ? inst.recorded : null;
+    if (person) {
+      const { stands } = person, { elements: m } = root.matrixWorld;
+      person.drawn = Math.atan2(m[8], m[10]);
+      stands.x = _at.x; stands.y = feetOf({ position: _at }); stands.z = _at.z; stands.vx = me.vx; stands.vz = me.vz;
+      stands.yaw = entity?.toward ?? entity?.rotation ?? person.drawn;
+      stands.floor = far < DETAIL_M ? groundAt : undefined;
     }
     // Held where the player's blade met it, and by nobody else.
     if ((entity?.heldUntil ?? 0) > performance.now()) dt *= 0.03;
@@ -211,7 +225,7 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
     }
     if (inst.crawling) dying = stepCrawlingCharacter(inst, inst.crawling, entity, dt, performance.now(), wnow, far < DETAIL_M ? groundAt : null);
     else if (inst.recorded) {
-      if (entity && (entity.isNPC || entity.type === 'villager')) stepFolk(mind, inst.recorded.body, { met: !!entity.met, stops: !!entity.isNPC, standing: me.mps < 0.1 }, wnow);
+      if (entity && (entity.isNPC || entity.type === 'villager')) stepFolk(mind, inst.recorded.body, { met: !!entity.met, stops: !!entity.isNPC, standing: me.mps < 0.1, doing: entity.doing, turning: !!person && Math.abs(wrap(person.stands.yaw - person.life!.yaw)) > 0.32, first: entity.role === 'smith', clock: leaderNow() }, wnow);
       dying = stepRecordedCharacter(inst, inst.recorded, entity, dt, me.mps, performance.now(), wnow);
     } else {
       pose = combatPose(entity, performance.now(), wnow, inst.strikeMs, inst.pose, inst.hitMs, inst.combat);
@@ -222,7 +236,10 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
     if (bend && !bend.still) { bend.step(dt, realDelta(frameDelta)); bend.lay(inst.bones, 1, !!inst.recorded); }
     if (far > FAR_M) { inst.flat.place(null, dt); return; }
     const watching = !dying && entity && far < (entity.isAggro ? HUNT_M : WATCH_M) && inst.recorded?.body.clip?.name !== 'work';
-    lookAt(inst, dt, watching ? root.worldToLocal(_to.copy(eyeOf(state.camera).position)) : null, inst.headY);
+    const to = watching ? root.worldToLocal(_to.copy(eyeOf(state.camera).position)) : null;
+    // A person's own back and neck go round to what they are to face, before their feet (motion/life.ts).
+    if (to && person) to.applyAxisAngle(UP, -person.root.rotation.y - 0.95 * wrap(person.stands.yaw - person.life!.yaw));
+    lookAt(inst, dt, to, inst.headY);
     inst.flat.place(far < NEAR_M ? root.matrixWorld : null, dt, dying ? 0.25 : 1);
   });
 

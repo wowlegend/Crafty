@@ -21,6 +21,8 @@ export interface Play {
   blend?: number;
   /** The clip's pace: 1 is as recorded. */
   rate?: number;
+  /** A living body (motion/life.ts) holds the clip's last pose till the next is played. */
+  stays?: boolean;
 }
 export interface Loop { clip: Clip; weight: number; want: number }
 
