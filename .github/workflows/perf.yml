@@ -67,6 +67,54 @@ jobs:
         run: |
           npm run build || exit 1
           git worktree add -q ../../was "$WAS"
+          (cd ../../was/frontend && npm install --no-audit --no-fund --ignore-scripts && npx vite build --outDir "$OLDPWD/build-was" --emptyOutDir) || exit 1
+          sleep 30; uptime
+          for i in 1 2 3; do
+            node scripts/perf/play-perf.mjs --only load --loads 3 --label was --build build-was
+            node scripts/perf/play-perf.mjs --only load --loads 3 --label head
+          done
+          for tier in high med high med; do
+            node scripts/perf/play-perf.mjs --tier $tier --only walk,stream,night --label was --build build-was
+            node scripts/perf/play-perf.mjs --tier $tier --only walk,stream,night --label head
+          done
+      - name: Main and this commit, in turn
+        if: matrix.what == 'pair'
+        shell: bash --noprofile --norc {0}
+        run: |
+          npm run build || exit 1
+          git worktree add -q ../../was "$WAS"
+          (cd ../../was/frontend && npm install --no-audit --no-fund --ignore-scripts && npx vite build --outDir "$OLDPWD/build-was" --emptyOutDir) || exit 1
+          sleep 30; uptime
+          for i in 1 2 3; do for build in was head; do
+            node scripts/perf/play-perf.mjs --tier high --only walk,night,places --seconds 6 --label $build --build $([ $build = was ] && echo build-was || echo build)
+          done; done
+      # A player who presses Start at once, after reading the title, and after a while: where does the page stop answering?
+      - name: The first ten seconds after Start
+        if: matrix.what == 'begin'
+        shell: bash --noprofile --norc {0}
+        run: |
+          sleep 20
+          for title in 0 3 8; do node scripts/perf/play-perf.mjs --only load --loads 3 --title $title --label title-$title; done
+      - name: What each pass costs the graphics card
+        if: matrix.what == 'passes'
+        shell: bash --noprofile --norc {0}
+        run: for tier in high med; do node scripts/perf/play-perf.mjs --tier $tier --only walk,night --passes --size 1920x1200 --label head; done
+      - name: Where a frame goes, part by part
+        if: matrix.what == 'split'
+        shell: bash --noprofile --norc {0}
+        run: |
+          git worktree add -q ../../was "$WAS"
+          (cd ../../was/frontend && npm install --no-audit --no-fund --ignore-scripts && CRAFTY_READABLE=1 npx vite build --outDir "$OLDPWD/build-was" --emptyOutDir) || exit 1
+          sleep 20
+          for i in 1 2; do
+            node scripts/perf/split.mjs --scenes night,village --build build-was --parts 'people=skinned;all=.'
+            node scripts/perf/split.mjs --scenes night,village --parts 'people=skinned;all=.'
+          done
+      - name: What stops the game in its first seconds, before and after
+        if: matrix.what == 'stops'
+        shell: bash --noprofile --norc {0}
+        run: |
+          git worktree add -q ../../was "$WAS"
           (cd ../../was/frontend && npm install --no-audit --no-fund --ignore-scripts && CRAFTY_READABLE=1 npm run build && mv build "$OLDPWD/build-was") || exit 1
           for build in build-was build build-was build; do echo "== $build"; node tests/phone/first-visit.mjs --build $build --measure --untraced --out ../phone-$build || true; done
       # The title's test of the card, and what a frame asks of the same card at each tier and size: quality.js's tiers are
