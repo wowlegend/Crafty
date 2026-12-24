@@ -76,7 +76,7 @@ export class OurBlows {
     const { clock } = this.hero;
     this.fell = clock - this.fellAt < 20 ? this.fell + 1 : 1;
     this.fellAt = clock;
-    if (this.fell < 3) return;
+    if (this.fell < 3 || this.foes.greats.some((g) => g.fights)) return;
     for (const o of mobsQuery.entities as Iterable<Mob>) if (o !== e && o.health > 0 && isHostile(o) && !o.passive && Math.hypot(o.position.x - at.x, o.position.z - at.z) < 20 && Math.abs(o.position.y - at.y) < 6) return;
     this.fell = 0;
     this.ends?.(at, dir);
