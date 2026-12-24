@@ -36,6 +36,7 @@ import { runSpawnPlacement, spawnCandidates } from '../systems/spawnPlacement.ts
 import { chunkOf } from '../world/chunkLayout.ts';
 import { zoneTier } from '../world/zoneTier.ts';
 import type { Triple } from '../types/place.ts';
+import { openAir } from './aloft.ts';
 import type { Land } from './land.ts';
 
 const MIND_S = 1 / 15;
@@ -87,6 +88,8 @@ export function runWild(land: Land) {
     if (e.health <= 0) { net.killed?.(e, source); GameMethods.killMob!(e, source); }
     return e;
   };
+
+  const stepAir = openAir();
 
   /* ---------- what they do ---------- */
 
@@ -184,6 +187,7 @@ export function runWild(land: Land) {
       sweepExpiredCorpses(mobsQuery.entities, now, (e) => ecs.remove(e));
       drainKnockback(mobsQuery.entities, land.floor);
       stepSlides(mobsQuery.entities, dt, land.floor);
+      stepAir(dt);
       owed = Math.min(owed + dt, 0.2);
       if (owed >= MIND_S) { mind(owed); owed = 0; }
       if (now - filled >= 1000) { filled = now; refill(); }
