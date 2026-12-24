@@ -12,7 +12,7 @@ export const WARDEN = Object.freeze({
   firstStampMs: 5000, stampEveryMs: 7000, stampWarnMs: 1100,
   waveMps: 8, waveReach: 15, twiceMs: 1700,
   /** How many light blows of whoever is here it lasts; what its plainest blow costs them, and its wave, times that. */
-  blows: 88, share: 0.13, waveHurt: 1.1,
+  blows: 190, share: 0.13, waveHurt: 1.1,
 });
 
 /** What the spawned brute wears. Its health grows with the player, so it is a fight at any level; called back for the

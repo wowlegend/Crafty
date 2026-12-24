@@ -33,10 +33,10 @@ export function throughPlate(e: Plated, share: number, left: number, now: number
 /** Its balance, in light blows of whoever strikes: what fills it, how fast it steadies, how long it is down and how long it then stands firm. */
 export const BALANCE = Object.freeze({
   /** No one blow fills more of it than this: it is three or four good answers at the least. */
-  most: 0.26, counter: 1.6, parry: 0.34, dodge: 0.16,
-  steadyAfterMs: 4500, steadyPerS: 0.05, downMs: 3400, firmMs: 6500,
+  most: 0.26, counter: 1.6, parry: 0.34, dodge: 0.13,
+  steadyAfterMs: 4500, steadyPerS: 0.05, downMs: 3200, firmMs: 9000,
   /** What a parry or a perfect dodge wins by itself: time for one answer. */
-  opensMs: 900,
+  opensMs: 750,
 });
 type Balanced = Pick<Mob, 'great' | 'balance' | 'balanceAt' | 'downUntil' | 'firmUntil' | 'windupUntil' | 'staggerUntil'>;
 /** Its balance as it stands at `now`, 0 to 1. */

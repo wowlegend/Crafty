@@ -126,9 +126,9 @@ export function makeShrineHold({ getState, setState, spawn, mobs, now, wallNow =
     // A load in the hold's middle cleared it (the store's loadWorldData): that world's hold is over, unlit.
     if (!s.shrineHold) { ev = null; queue = []; placedIn.clear(); return 'dropped'; }
     const p = near(ev);
-    let up = 0;
-    for (const e of mobs()) if (e.holdKey === ev.key && e.health > 0 && !e.dyingUntil && !e.isAlly) up += 1;
-    const r = stepHold(ev, { now: now(), x: p.x, z: p.z, alive: p.alive, standing: up + queue.length });
+    let up = 0, keeper = queue.some((q) => q.tag.great);
+    for (const e of mobs()) if (e.holdKey === ev.key && e.health > 0 && !e.dyingUntil && !e.isAlly) { up += 1; keeper ||= !!e.great; }
+    const r = stepHold(ev, { now: now(), x: p.x, z: p.z, alive: p.alive, standing: up + queue.length, keeper });
     if (r.outcome === 'lit') {
       const key = ev.key;
       for (const e of [...mobs()]) if (e.holdKey === key && e.health > 0) retireMob(e, wallNow());

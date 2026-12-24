@@ -6,6 +6,7 @@ import { worldNow } from '../game/worldClock.ts';
 import { isCalm } from '../game/vitality.ts';
 import { getStance } from '../game/combatStance.ts';
 import { playerFight } from '../fight/playerFight.ts';
+import { keyName } from '../input/pad.ts';
 import { me } from '../net/players.ts';
 import { show } from '../powers/stage.ts';
 import { notifyDenied } from '../store/denyToast.ts';
@@ -13,7 +14,7 @@ import { useGameStore } from '../store/useGameStore.tsx';
 import type { Self } from './self.ts';
 
 let until = 0, struckAt: number | null = null;
-let nextLook = 0, filledAt = -Infinity;
+let nextLook = 0, filledAt = -Infinity, knows = false;
 
 /** The key, the button or the pad. */
 export function drink() {
@@ -22,6 +23,7 @@ export function drink() {
   const d = drinkNow(s);
   if (!d.from) { notifyDenied(d.why === 'full' ? 'not-hurt' : 'no-flask'); return; }
   until = now + FLASK.ms;
+  knows = true;
   struckAt = s.lastHurtAt;
   const p = me();
   s.playSpatialSound?.('splash', [p.x, p.y, p.z], 2.1, 12);
@@ -52,6 +54,8 @@ export function stepDrink(p: Self) {
   if (now < nextLook && nextLook - now < 2000) return;
   nextLook = now + 600;
   const s = useGameStore.getState();
+  // Said once, to somebody badly hurt who has not drunk since the page opened.
+  if (!knows && s.isAlive && s.flasks > 0 && s.playerHealth < s.maxHealth * 0.35 && !s.beastFormActive) { knows = true; s.addNotification?.('flask.low', 'warning', { vars: { how: keyName('Z') } }); }
   if (!s.isAlive || s.flasks >= FLASK.most || !isCalm(getStance(), s.lastHurtAt, now)) return;
   const siege = !!s.siege && !s.isDay;
   if (siege && now - filledAt < FLASK.siegeMs) return;

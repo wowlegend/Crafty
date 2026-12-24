@@ -9,7 +9,7 @@ export const TOUCH_STRINGS = {
   en: {
     'gear.hint': 'Tap anything to look at it.',
     'set.stats': 'Performance numbers', 'set.smooth.what': 'As many frames as the screen can show. Off holds 60 and saves the battery.',
-    'ui.resume_hint': 'Tap to go on.',
+    'ui.resume_hint': 'Tap to go on.', 'flask.low': 'You are hurt: tap the flask to drink',
     'notice.element.frost': 'Frost is yours: tap the power button, then Frost. Hold for a wall of ice',
     'notice.element.storm': 'Storm is yours: tap the power button, then Storm. Hold to become the lightning',
     'notice.element.void': 'Void is yours: tap the power button, then Void. Hold to pick a monster up and throw it',
@@ -40,7 +40,7 @@ export const TOUCH_STRINGS = {
   'zh-CN': {
     'gear.hint': '轻点物品即可查看。',
     'set.stats': '性能数据', 'set.smooth.what': '按屏幕能显示的最高帧数运行。关闭时为 60 帧，更省电。',
-    'ui.resume_hint': '点一下画面继续。',
+    'ui.resume_hint': '点一下画面继续。', 'flask.low': '你受伤了：点一下药瓶喝药',
     'notice.element.frost': '冰霜归你了：按力量键，再点“霜”；按住立起冰墙',
     'notice.element.storm': '雷电归你了：按力量键，再点“雷”；按住化身闪电',
     'notice.element.void': '虚空归你了：按力量键，再点“空”；按住抓起怪物扔出去',

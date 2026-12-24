@@ -37,7 +37,7 @@ const inDoor = ({ at, across, width, height }: Door, x: number, h: number, z: nu
 const inCourt = (p: Local, by = 0) => p.x > COURT.x[0] - by && p.x < COURT.x[1] + by && p.z > COURT.z[0] - by && p.z < COURT.z[1] - 1 + by && p.h > -1 && p.h < 11;
 /** The keeper of the court: how long the light must hold it before its dark tears, how long it then stays bare, and how
  *  much it can take. */
-export const KEEP = Object.freeze({ tearMs: 450, bareMs: 4200, wakeMs: 1200, /** Light blows of whoever is here. */ blows: 62, /** Of their health, its plainest blow. */ share: 0.12 });
+export const KEEP = Object.freeze({ tearMs: 450, bareMs: 4200, wakeMs: 1200, /** Light blows of whoever is here. */ blows: 165, /** Of their health, its plainest blow. */ share: 0.12 });
 /** Where the light falls in the court, by how much of the keeper is left: it moves as the keeper weakens. */
 export const SPOTS = Object.freeze([SHAFT.at.x, -4.5, 5.5]);
 /** The sun mirror's blaze: how long after the chest opens, and how long the beam stands over the land. */

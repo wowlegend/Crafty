@@ -49,13 +49,24 @@ export const inOpen = (at: Point, r: number, up?: number) => nearest(at, r, unde
 // The Heart fills from what the player makes happen: the same thing again gives half, something new double.
 const lastFilled: { what: string | null; n: number } = { what: null, n: 0 };
 const FILL: Partial<Record<Meeting, number>> = { steam: 3, thaw: 5, ice: 4, run: 6, blast: 7, 'burst:fire': 3, 'burst:frost': 4, 'burst:storm': 4, 'burst:void': 4, 'burst:water': 1 };
+/** What the spring holds, and what it wells up by in a second: a Heart from meetings alone takes over half a minute without a pause. */
+const SPRING = { most: 30, perS: 2.2 };
+let spring = SPRING.most, sprungAt = 0;
 /** Two elements in one body, which the Journal asks for once; a chain of them is told as one. */
 function fillHeart(what: Meeting) {
   const n = FILL[what];
   if (!n || woken()) return;
+  const now = worldNow();
+  // A pack caught in one burst is one great moment, not a full Heart: meetings pay out of a spring that wells up slowly, or whoever casts all
+  // they have at a crowd wakes the Heart every ten seconds.
+  spring = Math.min(SPRING.most, spring + Math.max(0, now - sprungAt) / 1000 * SPRING.perS);
+  sprungAt = now;
   const share = lastFilled.what === what ? 0.5 ** Math.min(3, ++lastFilled.n) : 2;
   if (lastFilled.what !== what) { lastFilled.what = what; lastFilled.n = 0; }
-  useGameStore.getState().gainEmber?.(n * share);
+  const pays = Math.min(spring, n * share);
+  if (pays < 1) return;
+  spring -= pays;
+  useGameStore.getState().gainEmber?.(pays);
 }
 
 const feet = (e: Mob | Point): Point => ('position' in e ? { x: e.position.x, y: e.position.y - 0.45, z: e.position.z } : e);

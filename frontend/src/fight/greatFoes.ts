@@ -21,6 +21,9 @@ export function greatNear(far = FIGHT_M): Mob | null {
   return best;
 }
 
+/** The one this player last fell to, and how many times it has been now: none for any other fall. */
+export const lastFall: { to: string | null; times: number } = { to: null, times: 0 };
+
 const count = (key: string, n: number) => useGameStore.setState((s) => {
   const { [key]: was = 0, ...rest } = s.fellTo;
   if (n === 0) return was ? { fellTo: rest } : s;
@@ -32,6 +35,8 @@ export function countFalls() {
     if (s.isAlive || !was.isAlive) return;
     const key = greatNear()?.great ?? (s.bossActive ? 'dragon' : null);
     if (key) count(key, 1);
+    lastFall.to = key;
+    lastFall.times = key ? useGameStore.getState().fellTo[key] ?? 1 : 0;
   });
   const offKill = on(EVENTS.mobKill, (_type, _at, _source, e) => { if (e?.great) count(e.great, 0); });
   const offDragon = on(EVENTS.dragonSlain, () => count('dragon', 0));

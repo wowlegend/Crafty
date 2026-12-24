@@ -2,8 +2,8 @@
 //
 // The player stands at an unlit shrine (a type-0 landmark, world/shrines.ts) and presses Talk. Three short waves of the Blight walk in from
 // the ring HOLD.spawnRing out, and with the last of them the one that has kept the shrine dark: it has a name, a bar and a hide in plates
-// (game/greatOnes.ts). Nobody watches a bar fill: the next wave comes when the one before is down, or nearly, and when the last has fallen
-// the shrine is lit for good (game/frontier.ts, game/lights.ts). Leaving the ring for longer than HOLD.graceMs, or falling, ends it and
+// (game/greatOnes.ts). Nobody watches a bar fill: the next wave comes when the one before is down, or nearly, and when the keeper has
+// fallen the light takes the rest and the shrine is lit for good (game/frontier.ts, game/lights.ts). Leaving the ring for longer than HOLD.graceMs, or falling, ends it and
 // costs nothing: the shrine stays unlit and can be tried again. The grace is there because a blow carries the player outward.
 //
 // This module is the rules; night/shrineHoldRun.ts runs them on the world clock and places the waves through the spawn
@@ -102,15 +102,16 @@ export function createHold(site: ShrineSite, now: number): Hold {
 }
 
 /**
- * One step of the hold at `now` (world ms) with the player at (x, z), `alive` or not, and `standing` of its monsters up or still to come.
+ * One step of the hold at `now` (world ms) with the player at (x, z), `alive` or not, `standing` of its monsters up or still to come, and its
+ * `keeper` among them or not.
  * Returns { ev, waves, outcome, reason }: `waves` the indices of the waves due this step (the runtime places them), `outcome` null while it
- * runs, 'lit' when the last has fallen, or 'failed' with reason 'fell' or 'left'. Never mutates `ev`.
+ * runs, 'lit' when the keeper has fallen (the light takes whoever is left), or 'failed' with reason 'fell' or 'left'. Never mutates `ev`.
  */
-export function stepHold(ev: Hold, { now, x, z, alive, standing }: { now: number; x: number; z: number; alive: boolean; standing: number }): HoldStep {
+export function stepHold(ev: Hold, { now, x, z, alive, standing, keeper }: { now: number; x: number; z: number; alive: boolean; standing: number; keeper: boolean }): HoldStep {
   if (!alive) return { ev, waves: [], outcome: 'failed', reason: 'fell' };
   const inside = Math.hypot(x - ev.x, z - ev.z) <= HOLD.defendRadius;
   const outsideSince = inside ? null : (ev.outsideSince ?? now);
-  if (ev.wave === HOLD.waves && standing === 0) return { ev: { ...ev, outsideSince, left: 0 }, waves: [], outcome: 'lit', reason: null };
+  if (ev.wave === HOLD.waves && !keeper) return { ev: { ...ev, outsideSince, left: 0 }, waves: [], outcome: 'lit', reason: null };
   if (outsideSince !== null && now - outsideSince >= HOLD.graceMs) return { ev, waves: [], outcome: 'failed', reason: 'left' };
   const thinnedAt = ev.wave > 0 && standing <= (ev.wave === HOLD.waves - 1 ? 0 : HOLD.thinned) ? ev.thinnedAt ?? now : null; // the keeper comes to an empty ring
   const due = ev.wave === 0 || ev.wave < HOLD.waves && (thinnedAt !== null && now - thinnedAt >= HOLD.breathMs || now - ev.waveAt >= HOLD.longestMs);

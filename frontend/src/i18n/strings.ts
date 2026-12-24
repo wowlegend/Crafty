@@ -164,6 +164,7 @@ const EN = {
     // The death overlay (ui/hud/Over.jsx) and the quest log.
     'ui.respawn': 'Respawn',
     'overlay.deathLine': 'The fire still needs its keeper.',
+    'overlay.fellGreat': 'Now you know how it strikes. You lost nothing, and your flasks are full.', 'overlay.fellAgain': 'It is tiring of you: it hits softer now. Your flasks are full.',
     // The ending's own words come with its chunk (ui/ending/words.ts); this is said when that chunk will not come.
     'ending.unloaded': 'You beat Crafty! The frontier is yours, and everything in it stays. Keep exploring.',
     'panel.questLog': 'Quest Log',

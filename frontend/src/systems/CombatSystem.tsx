@@ -39,7 +39,7 @@ import { showNumber, showWord } from '../fight/numbers.ts';
 
 const _from = { x: 0, y: 0, z: 0 };
 /** The light blows, one after another, that bring a great one to its knee when none of them is an answer to a blow of its own. */
-const BLOWS_TO_TIP = 19;
+const BLOWS_TO_TIP = 24;
 
 /** Every blow on a monster lands here, and every death is paid here: it installs damageMob, killMob, captureMob and the two
  *  hit tests on GameMethods. */
