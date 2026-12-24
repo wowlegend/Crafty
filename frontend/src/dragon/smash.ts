@@ -1,11 +1,10 @@
 // The Shadow Dragon's terrain smash: the ground blocks inside a sphere broken, up to a count, in the worker and in the
-// store's record. Out of render/BossEntity.jsx so the unit suite drives the function the dragon calls
-// (tests/gates/build-edit-order-gates.test.js).
+// store's record.
 import type { Point } from '../types/place.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
-import { chunkOf, CHUNK_SIZE } from './loadedChunks.ts';
-import { recordingAtClick } from './cellEdits.ts';
-import { groundCellUnder } from './smoothHit.ts';
+import { chunkOf, CHUNK_SIZE } from '../world/loadedChunks.ts';
+import { recordingAtClick } from '../world/cellEdits.ts';
+import { groundCellUnder } from '../world/smoothHit.ts';
 import { simStream } from '../game/simRandom.ts';
 
 const SMASH = simStream('boss-smash');

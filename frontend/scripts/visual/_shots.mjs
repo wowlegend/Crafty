@@ -353,7 +353,7 @@ export const SHOTS = {
   ship: { size: [1280, 640], at: 0.44, weather: 'fair', seconds: 5, loop: 0.8, where: atSea, each: sailing, wait: 1500,
     camera: (t, p) => { const run = t * 5 * SAIL_MS; return { eye: inPlace(p, [15 - ease(t) * 3.4, 3.2, -14 - run]), look: inPlace(p, [0, 5, 1 - run]), fov: 56 }; } },
   dragon: { size: [1280, 640], at: 0.52, seconds: 6, loop: 0.8, wait: 1500,
-    where: async ({ use }) => { const [{ lookbookDragonSpot }, { surfaceBlockAt }] = await Promise.all(['/src/world/bossSystem.ts', '/src/world/climate.ts'].map(use)); const [x, z] = lookbookDragonSpot(); return { x, y: surfaceBlockAt(x, z).groundY, z, yaw: Math.atan2(-x, -z) }; },
+    where: async ({ use }) => { const [{ lookbookDragonSpot }, { surfaceBlockAt }] = await Promise.all(['/src/dragon/encounter.ts', '/src/world/climate.ts'].map(use)); const [x, z] = lookbookDragonSpot(); return { x, y: surfaceBlockAt(x, z).groundY, z, yaw: Math.atan2(-x, -z) }; },
     ready: ({ L }) => { L.dragon({ pose: 'roar' }); },
     camera: (t, p) => ({ eye: inPlace(p, [10.5 - t * 2.5, 9.5, 7.5]), look: inPlace(p, [-0.5, 13.6, 0]), fov: 58 }) },
   mend: { size: [1280, 640], at: 0.34, weather: 'fair', seconds: 7, loop: 0.8, where: stone, begin: mend,

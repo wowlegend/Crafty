@@ -2,7 +2,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import React, { Suspense, useLayoutEffect, useState, useEffect } from 'react';
 import { render, cleanup, act } from '@testing-library/react';
-import { makeDragonLoader, makeLazyDragon, DRAGON_RETRIES, DRAGON_RETRY_MS } from './dragonLoader.js';
+import { makeDragonLoader, makeLazyDragon, DRAGON_RETRIES, DRAGON_RETRY_MS } from './loader.ts';
 
 // THE LAZY DRAGON INSIDE THE WORLD'S BOUNDARY (DECISIONS 2026-10-30 item 121). GameScene mounts it inside the one
 // <Suspense> that also wraps <Physics>, the world, the Player and the post passes. A lazy child that suspends in an
@@ -71,7 +71,7 @@ describe('a failed dragon chunk', () => {
   it('a retry after a failure renders the dragon', async () => {
     vi.useFakeTimers();
     let calls = 0;
-    const Lazy = makeLazyDragon(makeDragonLoader(() => (++calls === 1 ? Promise.reject(new Error('404')) : Promise.resolve({ BossEntity: Dragon }))),
+    const Lazy = makeLazyDragon(makeDragonLoader(() => (++calls === 1 ? Promise.reject(new Error('404')) : Promise.resolve({ Dragon }))),
       { notify: vi.fn(), onGiveUp: vi.fn() });
     const err = vi.spyOn(console, 'error').mockImplementation(() => {});
     const h = harness(Lazy);
@@ -107,7 +107,7 @@ describe('a failed dragon chunk', () => {
 
 describe('a loaded dragon', () => {
   it('renders on its first commit once the chunk is in', async () => {
-    const loader = makeDragonLoader(() => Promise.resolve({ BossEntity: Dragon }));
+    const loader = makeDragonLoader(() => Promise.resolve({ Dragon }));
     await loader.load();
     const Lazy = makeLazyDragon(loader);
     const r = render(<Lazy />);

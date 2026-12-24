@@ -58,7 +58,7 @@ vi.mock('../../src/ui/DebugOverlay', () => ({ DebugOverlay: () => null }));
 vi.mock('../../src/devtest/devBridge.js', () => ({ installDevBridge: () => {} }));
 // Whole-module stand-ins only: a mock survives vi.resetModules, so one built from the original module would keep the
 // first page's store. The dragon's chunk has no part in a save.
-vi.mock('../../src/render/dragonLoader.js', () => ({ preloadDragon: () => {}, shouldPreloadAtMount: () => false }));
+vi.mock('../../src/dragon/loader.ts', () => ({ preloadDragon: () => {}, shouldPreloadAtMount: () => false }));
 vi.mock('../../src/audio/SoundManager', () => ({
   SoundProvider: ({ children }) => children,
   useSounds: () => ({ musicEnabled: false, playBackgroundMusic: () => {}, resumeAudio: () => {} }),
@@ -73,7 +73,7 @@ vi.mock('../../src/game/pageReload.js', () => ({
 }));
 
 const AUTOSAVE_MS = 5000; // App.jsx's delay
-const POLL_MS = 1600; // the dragon's arrival poll runs every 1500 ms (world/bossSystem.js)
+const POLL_MS = 1600; // the dragon's arrival poll runs every 1500 ms (dragon/encounter.ts)
 const advance = (ms) => act(() => { vi.advanceTimersByTime(ms); });
 const lair = blightHeartSite();
 

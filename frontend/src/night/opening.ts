@@ -9,7 +9,7 @@ import { getInput } from '../input/inputState.ts';
 import { me } from '../net/players.ts';
 import { HOME_RING, HUB_FIRE } from '../world/hubLayout.ts';
 import { HEARTH_Y } from '../world/homeAnchor.ts';
-import { loadDragonModel } from '../render/dragonModel.ts';
+import { loadDragonModel } from '../dragon/model.ts';
 import { ringShown } from '../missions/mend/RingView.tsx';
 import { JOIN } from '../missions/mend/ring.ts';
 import { film, type Cut, type Spot } from '../missions/shot.ts';

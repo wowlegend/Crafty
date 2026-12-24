@@ -37,7 +37,7 @@ export interface Events {
   caveWon: [];
   /** The cold Hearth took fire (night/kindle.js). */
   kindle: [];
-  /** The dragon of that tier fell (world/bossSystem.js); every player there is paid for it. */
+  /** The dragon of that tier fell (dragon/encounter.ts); every player there is paid for it. */
   dragonSlain: [tier: number];
   /** The player rose after a death at the light at (x, z) (player/place.ts's respawn, game/spawnPlacement.js respawnAnchor); a
    *  rise at the origin spawn sends none. */

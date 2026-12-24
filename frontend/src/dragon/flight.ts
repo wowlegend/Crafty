@@ -1,8 +1,8 @@
-// dragonFlight.ts: where the Shadow Dragon's body goes, from what its machine (game/dragonMoves.js) has it doing. Pure:
-// the component (render/BossEntity.jsx) hands it the dragon's place and draws it where this says.
+// flight.ts: where the Shadow Dragon's body goes, from what its machine (game/dragonMoves.js) has it doing. Pure:
+// the component (dragon/Dragon.tsx) hands it the dragon's place and draws it where this says.
 import type { Point } from '../types/place.ts';
-import type { BossCombat } from './bossCombat.ts';
-import { DRAGON_MOVES, dashUnderWay, dragonYaw, isDash, wrapAngle } from './dragonMoves.ts';
+import type { BossCombat } from '../game/bossCombat.ts';
+import { DRAGON_MOVES, dashUnderWay, dragonYaw, isDash, wrapAngle } from '../game/dragonMoves.ts';
 
 /** How far its middle stands over the ground it is on. */
 export const LANDED_Y = 0.8;

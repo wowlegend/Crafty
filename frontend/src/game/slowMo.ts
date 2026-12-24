@@ -33,7 +33,7 @@ export function slowMoBlocksHitstop(now: number, start: number, { ms }: Pick<Ram
   return start > 0 && now < start + ms;
 }
 
-/** The slain dragon's death clip, seconds of the world's clock (render/dragonPose.js). */
+/** The slain dragon's death clip, seconds of the world's clock (dragon/pose.ts). */
 export const DRAGON_DEATH_S = 36 / 24;
 
 /** How far of the way to the ground the slain dragon has fallen, 0 to 1, `t` world ms after the kill: eased over SLOWMO.ms, so the fall is the slow
