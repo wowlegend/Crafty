@@ -130,7 +130,7 @@ export function poolFrame(reqs: Iterable<LightRequest>, camera: THREE.Camera, li
 
 /** Mount once, at the scene root (world space): the tier's fixed set of point lights, assigned every frame. */
 export function PointLightPool() {
-  const tier = useGameStore((s) => s.qualityTier);
+  const tier = useGameStore((s) => s.litAs ?? s.qualityTier);
   const n = POOL_SIZE[tier] ?? POOL_SIZE.low;
   const lights = useRef<(THREE.PointLight | null)[]>([]);
   useFrame(({ camera }) => {
