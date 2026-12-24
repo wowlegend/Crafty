@@ -37,7 +37,7 @@ export function hewn(seed: number) {
   for (let r = 0; r <= rows; r++) for (let i = 0; i < sides; i++) {
     const v = r / rows, a = (i / sides) * Math.PI * 2 + Math.PI / sides, w = WIDE * 0.5 * (1.1 - 0.2 * v - 0.12 * v ** 5) * (1 + (h(r * 13 + i) - 0.5) * 0.09), d = 0.23 * (1.15 - 0.3 * v) * (1 + (h(r * 7 + i * 3) - 0.5) * 0.16);
     const x = Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** 0.55 * w, z = Math.max(-1, Math.min(1, Math.sin(a) * 1.35)) * d;
-    const y = v * HIGH + (r === rows ? -0.2 * (1 + Math.cos(a + seed * 2.1)) * 0.6 - h(i) * 0.08 : 0) - 0.12;
+    const y = v * HIGH + (r === rows ? -0.2 * (1 + Math.cos(a + seed * 2.1)) * 0.6 - h(i) * 0.08 : 0) - (r ? 0.12 : 0.7); // the foot goes deep, for a slope
     pos.push(x, y, z);
     shade.push(...Array(3).fill(0.62 + 0.38 * Math.min(1, v * 2.4) - 0.12 * h(r + i * 5)));
     if (r < rows) { const o = r * sides + i, n = r * sides + ((i + 1) % sides); index.push(o, o + sides, n, n, o + sides, n + sides); }
@@ -155,12 +155,12 @@ function Column() {
     g.position.set(p.x, p.y - 0.9, p.z);
     g.rotation.y = u * 2.4;
     const k = Math.min(1, u * 9) * (1 - u) ** 1.4;
-    mats.forEach((m, i) => m.color.set(FAMILY_TONE[light.families[i % light.families.length] ?? 'steel']).multiplyScalar(2.1 * k));
+    mats.forEach((m, i) => m.color.set(FAMILY_TONE[light.families[i % light.families.length] ?? 'steel']).multiplyScalar(1.1 * k));
     g.scale.set(1 + u * 1.6, 0.55 + 0.75 * Math.min(1, u * 4), 1 + u * 1.6);
   });
   return (
     <group ref={root} visible={false}>
-      {[0, 1, 2, 3, 4, 5].map((i) => <mesh key={i} geometry={kit().tall} material={mats[i % 2]} rotation={[0, (i / 6) * Math.PI, 0]} position={[Math.sin((i / 6) * Math.PI) * 0.35, 0, Math.cos((i / 6) * Math.PI) * 0.35]} scale={[1.9, 9, 1]} renderOrder={6} />)}
+      {[0, 1, 2, 3, 4, 5].map((i) => <mesh key={i} geometry={kit().tall} material={mats[i % 2]} rotation={[0, (i / 6) * Math.PI, 0]} position={[Math.sin((i / 3) * Math.PI) * 0.4, 0, Math.cos((i / 3) * Math.PI) * 0.4]} scale={[1.9, 9, 1]} renderOrder={6} />)}
     </group>
   );
 }

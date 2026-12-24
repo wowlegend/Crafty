@@ -9,7 +9,7 @@ const TURNS = [0, 0.3, -0.3, 0.6, -0.6, 1.2, -1.2, 1.8, -1.8, 2.5, -2.5, Math.PI
 /** How many of those are before the player's eyes. */
 const IN_VIEW = 5;
 /** The most the ground may rise or fall between the player's feet and a stone's. */
-const STEP_M = 1.1;
+const STEP_M = 2.6;
 /** What they keep clear of: the fire's own place, the great ring, a building and the way round it. */
 const FIRE_M = 5, RING_M = 5, BUILDING_M = 5;
 
@@ -36,7 +36,7 @@ export function placesFor(at: Point, look: Flat, g: Ground, anywhere = true): Po
       const a = facing + turn + side, x = at.x + Math.cos(a) * AHEAD_M, z = at.z + Math.sin(a) * AHEAD_M, y = g.floor(x, z, at.y + 0.6);
       if (y === null || Math.abs(y - at.y) > STEP_M || homely({ x, z }) || g.taken(x, z)) continue next;
       // A stone stands on its whole foot, not over an edge.
-      for (const [dx, dz] of [[ROOM_M, 0], [-ROOM_M, 0], [0, ROOM_M], [0, -ROOM_M]]) { const e = g.floor(x + dx, z + dz, y + 0.6); if (e === null || Math.abs(e - y) > 0.6) continue next; }
+      for (const [dx, dz] of [[ROOM_M, 0], [-ROOM_M, 0], [0, ROOM_M], [0, -ROOM_M]]) { const e = g.floor(x + dx, z + dz, y + 0.6); if (e === null || Math.abs(e - y) > 0.8) continue next; }
       const eye = { x: at.x, y: at.y + 1, z: at.z }, mid = { x, y: y + 1, z };
       if (!g.clear(eye, mid) || !g.clear({ x, y: y + 0.3, z }, { x, y: y + HIGH_M, z })) continue next;
       out.push({ x, y, z });

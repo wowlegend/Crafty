@@ -6,8 +6,10 @@ import { worldNow } from '../../game/worldClock.ts';
 import { getInput } from '../../input/inputState.ts';
 import { isInputLive } from '../../input/inputLive.ts';
 import { GameMethods } from '../../GameMethods.ts';
+import { getStance } from '../../game/combatStance.ts';
 import { heartsOf } from '../book.ts';
 import { familiesOf, type Bond } from '../bonds.ts';
+import { woken } from '../build.ts';
 import type { Curse } from '../curses.ts';
 import { FAMILIES, HEART_OF, type Family, type Heart } from '../runes.ts';
 import { S, me, shake } from '../runes/kit.ts';
@@ -15,7 +17,7 @@ import { show } from '../stage.ts';
 import { goesOff, pounds, sound } from '../weight.ts';
 
 export type Waking = { kind: 'heart'; id: Heart } | { kind: 'bond'; id: Bond } | { kind: 'curse'; id: Curse };
-export const LIGHT_MS = 1700, WORDS_MS = 5200;
+export const LIGHT_MS = 1700, WORDS_MS = 5200, LEAST_MS = 2200;
 /** The light that stands round the player now, for the drawing. */
 export const light: { at: number; families: readonly Family[] } = { at: -Infinity, families: [] };
 /** What the words on the screen say. */
@@ -41,7 +43,8 @@ export const familiesIn = (w: Waking): readonly Family[] => (w.kind === 'bond' ?
 /** One frame: the next that waits, once the last has been read. */
 export function stepWaking() {
   const now = worldNow();
-  if (until && now > until) { until = 0; useWaking.setState({ now: null }); due = now + 300; }
+  // Its words are in nobody's way in a fight, and once the Heart is used they have been read.
+  if (until && (now > until || woken() || (getStance().engaged && now > until - WORDS_MS + LEAST_MS))) { until = 0; useWaking.setState({ now: null }); due = now + 300; }
   if (until || !waits.length || now < due || !isInputLive(S(), getInput().active)) return;
   const w = waits.shift()!, p = me();
   until = now + WORDS_MS;

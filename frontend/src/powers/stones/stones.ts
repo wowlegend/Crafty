@@ -28,7 +28,7 @@ import { meant, placesFor, type Ground } from './rules.ts';
 
 export const RISE_MS = 1150, EACH_MS = 190, SINK_MS = 700, TAKE_MS = 900;
 /** A hostile this near sends them down, and none may be this near as they come. */
-const FOE_M = 15, QUIET_M = 24;
+const FOE_M = 11, QUIET_M = 17;
 /** Past this from them the player has gone on. */
 const LEFT_M = 24;
 /** How long it must have been quiet, and how long between one three and the next. */
@@ -62,10 +62,18 @@ const ground: Ground = {
   taken(x, z) { for (const e of mobsQuery.entities) if (Math.hypot(e.position.x - x, e.position.z - z) < 2.2) return true; return false; },
 };
 
+/** Something of a mission's or the road's is there to press. The pup is always about, and is no reason to wait. */
+const hasOffer = () => { const o = GameMethods.mission?.offer(); return !!o && o !== 'act.pat' && o !== 'act.climb'; };
+/** In a mission's place while it goes on, and in its hall even when it is done. */
+function onMission(p: Point): boolean {
+  const s = S(), id = s.missionHere;
+  if (!id) return false;
+  return !(s.missions as Record<string, { done?: boolean } | undefined> | undefined)?.[id]?.done || !!GameMethods.castWorldRay?.(p, UP, 40);
+}
 /** Whether this is a moment for it: on their feet on open land, with nothing to fight, to hear or to watch. */
 function quiet(p: Point): boolean {
   const s = S();
-  return isInputLive(s, getInput().active) && !s.coach && !s.missionCard && !s.spineCard && !s.missionShot && !s.missionHere && !s.fishing && s.hearthLit !== false && !GameMethods.mission?.offer()
+  return isInputLive(s, getInput().active) && !s.coach && !s.missionCard && !s.spineCard && !s.missionShot && !onMission(p) && !s.fishing && s.hearthLit !== false && !hasOffer()
     && !s.beastFormActive && !s.beastCharging && !reshaped() && !woken() && !riding() && !GameMethods.ship?.steering() && feet.grounded && !playerFight.doing
     && !(bossCombat.active && bossCombat.health > 0) && isCalm(getStance(), s.lastHurtAt, worldNow()) && !chestInReach(s.treasureChestsList, s.playerPosition) && !foeWithin(p, QUIET_M);
 }
