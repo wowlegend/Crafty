@@ -10,6 +10,7 @@ import { BEND_SLOTS, INACTIVE as BEND_IDLE } from '../game/grassBend.ts';
 import { GRASS_MAX } from '../world/coverTile.ts';
 import { PATCH, WAKE, THIN } from './grassPatch.ts';
 import { stirredAt, windTime } from './windNode.ts';
+import { WIND_DIR } from './wind.ts';
 import { sight } from './seeThroughNode.ts';
 import { coverReader, groundNormal, landUnderGrass, coverVaryings, CoverNodeMaterial, eye } from './coverNodes.ts';
 
@@ -80,7 +81,7 @@ export function createGrassNodeMaterial(textures: CoverMap['textures']) {
     const out = foot.zw.div(max(length(foot.zw), 0.02));
     const lean2 = normalize(mix(vec2(cos(turn), sin(turn)), out, 0.45).add(vec2(0.0001, 0))).toVar();
     const wind = stirredAt(xz).toVar();
-    const flutter = sin(windTime.mul(5.5).add(blade.mul(31)).sub(dot(xz, wind.xy).mul(1.4))).mul(wind.z);
+    const flutter = sin(windTime.mul(5.5).add(blade.mul(31)).sub(dot(xz, vec2(...WIND_DIR)).mul(0.5))).mul(wind.z);
     const lean = lean2.mul(mix(0.16, 0.95, pow(fract(blade.mul(7.3)), 1.7)).mul(select(stem, float(0.35), select(broad, mix(float(1.6), float(1), leafless), float(1)))))
       .add(wind.xy.mul(wind.z.mul(0.85).add(0.04)))
       .add(vec2(wind.y.negate(), wind.x).mul(flutter.mul(0.14))).toVar();

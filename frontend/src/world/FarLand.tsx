@@ -13,7 +13,7 @@ import type { FromFar, LevelMap, ToFar, TreesTile } from './farLand.worker.ts';
 import { getClimateSeed } from './climate.ts';
 import { FAR_LEVELS, LEVEL_ARRAYS, levelOrigin } from './farLevels.ts';
 import { MAX_PATCHES, PATCH_STRIDE, patchGrid, selectPatches, type PlacedMap } from './farPatches.ts';
-import { finest, setPlace, setKeyLight, writeCloths, writeLayer } from './farLandMaps.ts';
+import { finest, setPlace, setKeyLight, writeCloths, writeCrags, writeLayer } from './farLandMaps.ts';
 import { createFarLandNodeMaterial } from './farLandNodeMaterial.ts';
 import { LOADED_MASK_SIZE, buildLoadedMask, loadedChunkSet, loadedChunksVersion, chunkOf } from './loadedChunks.ts';
 import { ringSpot } from './ringSpot.ts';
@@ -21,6 +21,8 @@ import { editsSince } from './farEdits.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { skyFrameRef } from '../render/mood.js';
 import { FarTrees } from './FarTreesView.tsx';
+import { createFarRange } from './farRange.ts';
+import { realDelta } from '../game/worldClock.ts';
 
 type Tier = 'low' | 'med' | 'high';
 /** By tier: the grid's stride in cells, and how far single trees stand (all of them, then a thinned share), metres. */
@@ -86,6 +88,7 @@ function createSource() {
   };
   worker.onmessage = ({ data }: MessageEvent<FromFar>) => {
     if (data.type === 'textures') { writeCloths(data); return; }
+    if (data.type === 'crags') { writeCrags(data.crags); return; }
     if (data.generation !== state.generation) return;
     state.timings.push([data.type, data.type === 'level' ? data.level : 0, data.ms]);
     if (state.timings.length > 64) state.timings.shift();
@@ -150,12 +153,15 @@ export function FarLand({ renderDistance }: { renderDistance: number }) {
       open: patchMesh(grid, createFarLandNodeMaterial({ step, forest }), 'far-land'),
     };
   }, [step, forest, cut]);
+  const range = useMemo(createFarRange, []);
+  useEffect(() => () => range.dispose(), [range]);
   const seen = useRef({ camera: new THREE.Matrix4(), projection: new THREE.Matrix4() });
 
   useEffect(() => () => { for (const d of Object.values(draws)) { d.mesh.geometry.dispose(); d.mesh.material.dispose(); } }, [draws]);
   useEffect(() => () => { source.worker.terminate(); cut.tex.dispose(); }, [source, cut]);
 
-  useFrame(() => {
+  useFrame((_, frameDelta) => {
+    range.follow(camera.position, realDelta(frameDelta));
     const s = source, { x, z } = camera.position;
     forest.value.set(trees[0] * 0.62, trees[0] * 1.02);
     setKeyLight(skyFrameRef.current.keyDir);
@@ -207,6 +213,7 @@ export function FarLand({ renderDistance }: { renderDistance: number }) {
 
   return (
     <>
+      <primitive object={range.mesh} />
       <primitive object={draws.open.mesh} />
       <primitive object={draws.edge.mesh} />
       <FarTrees source={source} reach={trees} cut={cut} />

@@ -22,7 +22,7 @@ export const LINE = Object.freeze({ downMbps: 50, upMbps: 10, latencyMs: 20 });
 const BLANK = '/__blank';
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.avif': 'image/avif', '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.glb': 'model/gltf-binary', '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg' };
-const SQUEEZED = new Set(['.html', '.js', '.css', '.json', '.webmanifest', '.svg', '.wasm']);
+const SQUEEZED = new Set(['.html', '.js', '.css', '.json', '.webmanifest', '.svg', '.wasm', '.glb', '.bin']); // as the live site answered on 2026-12-24
 
 /** A key and its certificate, for this once: a browser speaks HTTP/2 only over TLS. */
 function ownCertificate() {
@@ -35,8 +35,8 @@ function ownCertificate() {
 
 /** The build over HTTP, brotli where the live host sends brotli. Compressed once, before the browser opens. `many` serves it over
  *  HTTP/2, as the live host does: a hundred small files at a time and not six, which a line's own delay makes a second of. The
- *  page then has to take the certificate as it is (ignoreHTTPSErrors). */
-export async function serveBuild(BUILD, port = 0, { many = false } = {}) {
+ *  page then has to take the certificate as it is (ignoreHTTPSErrors). `sent` hears of each answer: the file, the bytes, and its size as it is. */
+export async function serveBuild(BUILD, port = 0, { many = false, sent = (_path, _bytes, _raw) => {} } = {}) {
   if (!existsSync(join(BUILD, 'index.html'))) throw new CouldNotMeasure(`no build at ${BUILD}: run npm run build first`);
   const packed = new Map();
   const read = (path) => {
@@ -46,7 +46,7 @@ export async function serveBuild(BUILD, port = 0, { many = false } = {}) {
     const ext = extname(file);
     const raw = readFileSync(file);
     const br = SQUEEZED.has(ext);
-    const entry = { type: TYPES[ext] ?? 'application/octet-stream', br, body: br ? brotliCompressSync(raw, { params: { [constants.BROTLI_PARAM_QUALITY]: 6 } }) : raw };
+    const entry = { type: TYPES[ext] ?? 'application/octet-stream', br, raw: raw.length, body: br ? brotliCompressSync(raw, { params: { [constants.BROTLI_PARAM_QUALITY]: 6 } }) : raw };
     packed.set(path, entry);
     return entry;
   };
@@ -54,7 +54,8 @@ export async function serveBuild(BUILD, port = 0, { many = false } = {}) {
     const { pathname } = new URL(req.url, 'http://x');
     if (pathname === BLANK) { res.writeHead(200, { 'content-type': 'text/html' }); res.end('<!doctype html><title>play-perf</title>'); return; }
     const e = read(pathname);
-    if (!e) { res.writeHead(404); res.end(); return; }
+    if (!e) { sent(pathname, 0, 0); res.writeHead(404); res.end(); return; }
+    sent(pathname, e.body.length, e.raw);
     res.writeHead(200, { 'content-type': e.type, 'content-length': e.body.length, 'cache-control': pathname.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'public, max-age=0, must-revalidate', ...(e.br ? { 'content-encoding': 'br' } : {}) });
     res.end(e.body);
   });

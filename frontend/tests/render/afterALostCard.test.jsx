@@ -15,7 +15,7 @@ vi.mock('../../src/render/trees/treeModels.worker.ts?worker', () => ({ default: 
 vi.mock('../../src/world/farTreeAtlas.ts', async (real) => {
   const own = await real(), sheet = () => ({ dispose() {} });
   // As a card would: the leaves are asked for, and what it draws holds them or does not.
-  return { ...own, bakeTreeAtlas: (gl, _shapes, layers, size) => { const t = own.atlasLeaves(layers, size); gl.card.ask(t); lost.baked.push(gl.card.has.has(t)); return { colour: sheet(), shape: sheet(), bounds: [], tones: {} }; } };
+  return { ...own, bakeTreeAtlas: async (gl, _shapes, layers, size) => { const t = own.atlasLeaves(layers, size); gl.card.ask(t); lost.baked.push(gl.card.has.has(t)); return { colour: sheet(), shape: sheet(), bounds: [], tones: {} }; } };
 });
 vi.mock('../../src/world/farTreeNodeMaterial.ts', () => ({ createFarTreeNodeMaterial: () => ({ isMaterial: true, dispose() {} }) }));
 const { useThree } = await import('@react-three/fiber');

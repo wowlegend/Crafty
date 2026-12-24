@@ -4,6 +4,8 @@
 // Body space, for every fighter: the origin between the feet, +y up, +z ahead, +x its own left, metres. Times are milliseconds on
 // the fighter's own clock, which a blow holds for the two who meet and for nobody else (fighter.ts).
 
+import type { Stage } from './charge.ts';
+
 export interface Vec3 { x: number; y: number; z: number }
 
 /** Where the hand is and which way what it holds points, at a time: [ms, x, y, z, dx, dy, dz]. The direction need not be of length 1. */
@@ -79,6 +81,8 @@ export interface Move {
   /** The part of the weapon that cuts, metres from the grip. A claw's is short. */
   edge: readonly [number, number];
   blow: BlowShape;
+  /** A great blow that was held for: how far, 1 to 3 (charge.ts). */
+  held?: Stage;
   tell?: Tell;
   drawn?: Drawn;
 }

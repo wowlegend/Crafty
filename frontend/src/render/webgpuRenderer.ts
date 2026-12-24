@@ -67,11 +67,15 @@ import { surfaceNodeMaterial } from './surfaceNode.ts';
  */
 export async function createWebGPURenderer(defaults: object, options: object) {
   // Only the chain's last picture is drawn to the canvas itself (postFxSlot.tsx ChainDrawsAlone), and that needs no depth.
-  const renderer = new WebGPURenderer({ ...defaults, ...options, depth: (defaults as { depth?: boolean }).depth ?? false });
-  const ready = renderer.init();
-  terrainTextures(); // built while the browser opens the device, not after
-  await ready;
-  const backend = renderer.backend as typeof renderer.backend & { isWebGPUBackend?: boolean };
+  // The device the page itself asked for (index.html), once: the next one is asked for by three.
+  const asked = window.__device;
+  terrainTextures(); // built while the browser opens it, not after
+  const device = await asked;
+  delete window.__device;
+  const renderer = new WebGPURenderer({ ...defaults, ...options, ...(device && { device }), depth: (defaults as { depth?: boolean }).depth ?? false });
+  await renderer.init();
+  const backend = renderer.backend as typeof renderer.backend & { isWebGPUBackend?: boolean; parameters: { device?: GPUDevice } };
+  delete backend.parameters.device; // a renderer that lost its card asks for another by these
   if (backend?.isWebGPUBackend) {
     quicken(renderer);
     drawInOnePass(renderer as unknown as Parameters<typeof drawInOnePass>[0]);
