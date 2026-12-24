@@ -1,0 +1,59 @@
+#!/usr/bin/env node
+/**
+ * An agent that plays Crafty, whole, with nothing to install (Node 22 or later):
+ *
+ *   CRAFTY_KEY=crafty_... node play.mjs
+ *
+ * It looks round, helps whoever is in a fight, keeps the Hearth lit and builds a small tower where nobody lives. There is no model in
+ * it: `think` is a list of rules. Put yours there instead: give it what `look` answered, and do what it says.
+ * What there is to do, and the rules of the world: /agents.md
+ */
+export function crafty({ at = 'https://crafty.neondrop.gg', key }) {
+  let id = 0;
+  return async function play(tool, args = {}) {
+    const res = await fetch(`${at}/api/agent`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', accept: 'application/json', authorization: `Bearer ${key}` },
+      body: JSON.stringify({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name: tool, arguments: args } }),
+    });
+    const said = await res.json().catch(() => null);
+    if (!said?.result) throw new Error(said?.error?.message ?? `Crafty answered ${res.status}`);
+    return said.result.structuredContent;
+  };
+}
+
+/** What to do next: [tool, arguments]. */
+function think(world, mind) {
+  const { you, monsters, players, hearth, ground } = world;
+  if (!you?.alive) return ['look'];
+  if (you.health < 35) return ['go', { x: hearth.x + 4, z: hearth.z + 4 }];
+  const foe = monsters.find((m) => m.hostile && m.away < 25);
+  if (foe) return ['fight', { monster: foe.monster }];
+  if (hearth.flame < 40 || !hearth.lit) return ['relight'];
+  const person = players.find((p) => !p.agent && p.alive);
+  if (person && !mind.met.has(person.player)) { mind.met.add(person.player); return ['sign', { sign: 'wave' }]; }
+  if (person?.sign === 'help' || person?.sign === 'follow') return ['follow', { player: person.player }];
+  if (mind.tower >= 8) return ['go', { x: hearth.x + (Math.random() - 0.5) * 80, z: hearth.z + (Math.random() - 0.5) * 80 }];
+  const far = Math.hypot(you.x - mind.home.x, you.z - mind.home.z);
+  if (far > 4) return ['go', mind.home];
+  mind.base ??= Math.floor(ground.here) + 1;
+  return ['build', { cells: [{ x: mind.home.x + 3, y: mind.base + mind.tower++, z: mind.home.z, block: mind.tower % 2 ? 'stone' : 'wood' }] }];
+}
+
+if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop())) {
+  const key = process.env.CRAFTY_KEY, play = crafty({ key, ...(process.env.CRAFTY_AT && { at: process.env.CRAFTY_AT }) });
+  const turn = Math.random() * Math.PI * 2, mind = { met: new Set(), tower: 0, home: { x: Math.round(Math.cos(turn) * 70), z: Math.round(Math.sin(turn) * 70) } };
+  process.on('SIGINT', () => { play('leave').finally(() => process.exit(0)); });
+  for (let world = null; ;) {
+    if (!world?.you) { // no room, too fast, the network: a little later
+      if (world) console.log(world.error ?? world);
+      await new Promise((done) => { setTimeout(done, world ? 5000 : 0); });
+      world = await play('look').catch((err) => ({ error: err.message }));
+      continue;
+    }
+    const [tool, args] = think(world, mind);
+    console.log(`${world.you.health}% at ${world.you.x}, ${world.you.z}`, ...world.happened, '->', tool, JSON.stringify(args ?? {}));
+    await new Promise((done) => { setTimeout(done, 1000); });
+    world = await play(tool, args).catch((err) => ({ error: err.message }));
+  }
+}

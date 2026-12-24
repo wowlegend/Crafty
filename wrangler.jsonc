@@ -14,7 +14,7 @@
   "build": { "command": "cd frontend && npm ci --no-audit --no-fund && npm run --silent build && node scripts/cloud/bundle.mjs" },
   // The game as a server runs it (scripts/cloud/bundle.mjs makes it), and whether strangers may come into the worlds it leads.
   "alias": { "crafty-game": "./frontend/cloud/made/leader.js" },
-  "vars": { "OPEN_WORLDS": "no", "CROWD": "no" },
+  "vars": { "OPEN_WORLDS": "no", "HEROES_KEPT": "no", "AGENTS": "no", "CROWD": "no" },
   "assets": { "directory": "frontend/build", "binding": "ASSETS", "run_worker_first": ["/api/*", "/music/*"] },
   "durable_objects": {
     "bindings": [
@@ -22,8 +22,10 @@
       { "name": "PAIRS", "class_name": "Pair" },
       { "name": "DAYS", "class_name": "Day" },
       { "name": "HALLS", "class_name": "Hall" },
-      { "name": "WORLDS", "class_name": "World" }
+      { "name": "WORLDS", "class_name": "World" },
+      { "name": "HEROES", "class_name": "Hero" },
+      { "name": "SLIPS", "class_name": "Slip" }
     ]
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Door", "Pair", "Day"] }, { "tag": "v2", "new_sqlite_classes": ["Hall", "World"] }]
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Door", "Pair", "Day"] }, { "tag": "v2", "new_sqlite_classes": ["Hall", "World"] }, { "tag": "v3", "new_sqlite_classes": ["Hero", "Slip"] }]
 }
