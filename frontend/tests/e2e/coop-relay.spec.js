@@ -10,6 +10,7 @@ const shut = () => {
   const Real = window.RTCPeerConnection;
   window.RTCPeerConnection = class extends Real { constructor() { super({ iceServers: [], iceTransportPolicy: 'relay' }); } };
 };
+const enter = async (page) => { await startPlay(page); await page.evaluate(() => { window.useGameStore.getState().markGameStarted(); }); };
 const friend = (page) => page.evaluate(() => window.__craftyTest.call('readFriends')[0] ?? null);
 
 test('two who cannot link straight meet by the relay, let in once, and see each other walk', async ({ page: guest, browser }) => {
@@ -30,14 +31,14 @@ test('two who cannot link straight meet by the relay, let in once, and see each 
     await host.getByTestId('coop-open').click();
     const code = await host.getByTestId('coop-code').textContent({ timeout: 20000 });
     await host.getByTestId('coop-panel').getByRole('button', { name: 'Close', exact: true }).click();
-    await startPlay(host);
+    await enter(host);
 
     await guest.goto(`/?join=${code}`);
     await guest.getByTestId('join-knock').click();
     await expect(host.getByTestId('coop-knock')).toBeVisible({ timeout: 40000 });
     await host.keyboard.press('KeyO');
     await guest.waitForFunction(() => !!window.__craftyTest?.ready?.(), null, { timeout: 120000 });
-    await startPlay(guest);
+    await enter(guest);
     await expect.poll(async () => (await friend(host))?.seen, { timeout: 60000 }).toBe(true);
     await expect.poll(async () => (await friend(guest))?.seen, { timeout: 30000 }).toBe(true);
     await expect(host.getByTestId('coop-knock'), 'the host is asked once').toBeHidden();
