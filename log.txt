@@ -1,0 +1,15 @@
+ok   title (15 s played in 19 s) {} {"steps":456,"films":1}
+  ... first fight, 45 s: 1370 steps, {"at":[10.2,51.6,24.8],"health":"230/230","alive":true,"level":4,"coins":67,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":["showCrates"]}
+ok   first fight (34 s played in 52 s) {"weapon":"Gravecleaver","dug":0} {"steps":1039,"swings":24,"casts":9,"dodges":7,"roars":2,"metres":214}
+  turned upright on open ground: nothing wrong, 1.88 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.88 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (82 s played in 38 s) {"level":4,"coins":77,"at":"12","left":16} {"steps":680,"metres":82}
+       134s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.88 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (10 s played in 9 s) {"stone":15,"bought":"goods:chest","weapon":"Gravecleaver"} {"steps":310,"metres":32}
+ok   works (25 s played in 14 s) {"tree":"oak","chops":7,"wood":3,"dug":12,"built":3,"broken":3} {"steps":766,"metres":43}
+STOP watchtower (28 s played in 12 s) {} {"steps":842,"jumps":13,"metres":123}
+::warning title=The robot stopped at "watchtower" the first time (phone)::walking to the watchtower's floor (-9, 12) took over 25 s | {"at":[-7.3,55.4,12.3],"health":"265/265","alive":true,"level":4,"coins":77,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
