@@ -1,0 +1,18 @@
+ok   title (17 s played in 15 s) {} {"steps":516,"films":1}
+ok   first fight (35 s played in 12 s) {"weapon":"Wood Axe","dug":0} {"steps":1056,"swings":25,"casts":12,"dodges":6,"roars":2,"jumps":1,"metres":204}
+  turned upright on open ground: nothing wrong, 1.88 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.88 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (83 s played in 11 s) {"level":4,"coins":74,"at":"12","left":16} {"steps":699,"metres":96}
+       137s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.88 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (10 s played in 4 s) {"stone":15,"bought":"goods:chest","weapon":"Wood Axe"} {"steps":309,"metres":31}
+  turned upright in a fight: nothing wrong, 1.88 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+ok   powers (1352 s played in 32 s) {"casts":2,"lit":1,"blows":1,"grown":1,"greats":1,"burst":3,"felled":0} {"steps":4594,"casts":2,"metres":33}
+       1528s put away for 20 minutes in a fight, and all stood as it was left
+  the line cut 331 files, and 5 never came: /first-programs.bin, /assets/block-texels-BHengDrc.bin, /fonts/alegreya-sans-500.woff2, /assets/clay.worker-DHVPYsxw.js, /fonts/alegreya-sans-700.woff2
+
+robot (phone, dice 984): 5 of 5 legs, 25 min of play in 1.2 min
