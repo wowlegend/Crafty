@@ -48,9 +48,11 @@ export function relayLink(code: string, id: string, side: 'host' | 'friend'): Li
   // How long since a word of theirs, how long this socket is silent and the next one on its way, in time that this page was awake:
   // one that builds its world stands still for seconds, and finds what came meanwhile only after its timers.
   let apart = 0, quiet = 0, dialling = 0;
-  // When this page last looked, when it was back from another app, and by the clock when the way was last surely whole: what is
-  // heard in the first moment back may have come before it slept.
-  let lookedAt = Date.now(), wokeAt = 0, wholeAt = lookedAt;
+  // When this page last looked, when it last ran at all, when it was back from another app, and by the clock when the way was last
+  // surely whole: what is heard in the first moment back may have come before it slept. One out of sight looks once a minute, and
+  // hears all the while.
+  let lookedAt = Date.now(), ranAt = lookedAt, wokeAt = 0, wholeAt = lookedAt;
+  const runs = (now: number) => { if (now - ranAt > NOTICED_MS) wokeAt = now; ranAt = now; };
   let retry: ReturnType<typeof setTimeout> | undefined;
   let place = '';
   // The words: ours not yet heard of, the last of theirs in order, and theirs that overtook it on a newer socket.
@@ -102,10 +104,11 @@ export function relayLink(code: string, id: string, side: 'host' | 'friend'): Li
     ws.onmessage = ({ data }) => {
       if (over) return;
       const now = Date.now();
+      runs(now);
       if (ws === live) {
         quiet = 0;
         if (silent) wanted = silent = link.mending = false;
-        if (now - wokeAt > 1000 && now - lookedAt < NOTICED_MS) wholeAt = now;
+        if (now - wokeAt > 1000) wholeAt = now;
       }
       if (typeof data !== 'string' || data[0] !== '!') apart = 0;
       if (typeof data !== 'string') { fast.onmessage?.(new MessageEvent('message', { data })); return; }
@@ -145,7 +148,7 @@ export function relayLink(code: string, id: string, side: 'host' | 'friend'): Li
 
   const watch = setInterval(() => {
     const now = Date.now(), awake = Math.min(now - lookedAt, 1500);
-    if (now - lookedAt > NOTICED_MS) wokeAt = now;
+    runs(now);
     lookedAt = now;
     quiet += awake;
     apart += awake;

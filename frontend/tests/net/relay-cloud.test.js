@@ -196,3 +196,23 @@ it('a pair whose line breaks every four minutes takes no less of the day than on
   expect(gone()).toEqual([false, false]);
   expect(day.take.mock.calls.length).toBeGreaterThan(5);
 });
+
+// Chrome runs a page's repeating timers once a minute when it has been out of sight for five and makes no sound. What a socket brings
+// is heard all the while, and such a host's world goes on (src/net/heartbeat.ts).
+it('a host whose page is out of sight keeps a friend whose line was broken for five seconds', async () => {
+  const real = globalThis.setInterval, second = () => Math.floor(Date.now() / 1000) % 60;
+  vi.stubGlobal('setInterval', (fn, ms) => real(on === 'host' ? () => { if (second() === 0) fn(); } : fn, ms));
+  await both();
+  await pass(120, talk());
+  while (second() !== 57) await pass(0.1, talk());
+  const ws = socketOf('friend');
+  cutOff = 'friend';
+  ws.server.shut(1006);
+  ws.dead = true;
+  as('friend', () => ws.shut(1006))();
+  await pass(5, talk());
+  cutOff = null;
+  await pass(8, talk());
+  await pass(1);
+  expect([gone(), heard()]).toEqual([[false, false], [n, n]]);
+});
