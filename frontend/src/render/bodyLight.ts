@@ -8,6 +8,8 @@ import type { Vec3 } from '../types/nodes.ts';
 const LAMBERT = 1 / Math.PI;
 /** How far round light bleeds under skin: red goes three times as far as green. */
 const BLEED = vec3(0.42, 0.13, 0.06);
+/** How much of the shine three gives any surface skin throws back: it bends light less than what most things are made of. */
+const SKIN_SHINE = 0.7;
 interface Lit { directDiffuse: Vec3; directSpecular: Vec3; indirectDiffuse: Vec3 }
 
 const alive = (builder: NodeBuilder) => !!(builder as unknown as { geometry?: { hasAttribute(n: string): boolean } }).geometry?.hasAttribute('_matter');
@@ -20,10 +22,12 @@ function strand(): Vec3 {
 
 export class BodyLight extends PhysicalLightingModel {
   override direct(input: Parameters<PhysicalLightingModel['direct']>[0], builder: NodeBuilder) {
-    super.direct(input, builder);
-    if (!alive(builder)) return;
+    if (!alive(builder)) return void super.direct(input, builder);
     const { lightDirection, lightColor, reflectedLight } = input as unknown as { lightDirection: Vec3; lightColor: Vec3; reflectedLight: Lit };
-    const m = matter(), nl = normalView.dot(lightDirection), lit = nl.clamp();
+    const before = vec3(reflectedLight.directSpecular).toVar(), m = matter();
+    super.direct(input, builder);
+    reflectedLight.directSpecular.subAssign(reflectedLight.directSpecular.sub(before).mul(m.x).mul(1 - SKIN_SHINE));
+    const nl = normalView.dot(lightDirection), lit = nl.clamp();
     const bled = nl.add(BLEED).div(BLEED.add(1)).clamp().sub(lit).max(0);
     const edge = float(1).sub(normalView.dot(positionViewDirection).clamp());
     const nap = edge.mul(edge).mul(edge).mul(nl.mul(0.5).add(0.5).clamp()).mul(0.55);
