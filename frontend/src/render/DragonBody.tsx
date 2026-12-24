@@ -126,6 +126,6 @@ export const DragonBody = React.memo(({ gltf, edgeColor, bossPhase, glowIntensit
 
 /** Load the dragon model at `url`: the glTF, and this component to draw it (render/dragonModel.js caches the pair). */
 export async function loadDragon(url: string) {
-  const gltf = foldFar(await loadModel(url));
+  const gltf = foldFar(await loadModel(url, 'first'));
   return { gltf, Body: DragonBody };
 }

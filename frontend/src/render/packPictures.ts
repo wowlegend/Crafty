@@ -6,17 +6,17 @@ import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { letGo, parkedCopy } from './letGo.ts';
 import { packer } from './packer.ts';
 import { onGraphicsBack } from './graphicsBack.ts';
-import { turn } from '../utils/turns.ts';
+import { turn, type Rank } from '../utils/turns.ts';
 import { HALVE_WGSL, packWgsl } from './packWgsl.ts';
 
 const SLOTS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap'] as const;
 const A_FRAME = 2 ** 20; // texels handed over in one: more, and the page waits until the card's process has taken them in
 type Kit = { device: GPUDevice; format: THREE.CompressedPixelFormat; halve: GPUComputePipeline; pack: GPUComputePipeline };
-type Picture = { width: number; height: number; colour: boolean; /** Puts it, plain, where the chip can read it. */ lay(on: GPUTexture, device: GPUDevice, body: boolean): void | Promise<void>; /** How many steps `lay` puts there itself; the chip makes the others. */ laid?: number; steps?: number };
-const ofImage = (image: ImageBitmap, colour: boolean): Picture => ({ width: image.width, height: image.height, colour, lay: async (texture, { queue }, body) => {
+type Picture = { width: number; height: number; colour: boolean; /** Puts it, plain, where the chip can read it. */ lay(on: GPUTexture, device: GPUDevice, rank?: Rank): void | Promise<void>; /** How many steps `lay` puts there itself; the chip makes the others. */ laid?: number; steps?: number };
+const ofImage = (image: ImageBitmap, colour: boolean): Picture => ({ width: image.width, height: image.height, colour, lay: async (texture, { queue }, rank) => {
   const { width, height } = image, wide = Math.max(4, Math.floor(A_FRAME / height)); // a panorama goes a piece a frame
   for (let x = 0; x < width; x += wide) {
-    if (x) await turn(body); // behind all the ground's pictures, the dragon's twelve pieces took ten seconds, and every body after it waited
+    if (x) await turn(rank); // behind all the ground's pictures, the dragon's twelve pieces took ten seconds, and every body after it waited
     queue.copyExternalImageToTexture({ source: image, origin: [x, 0] }, { texture, origin: [x, 0] }, [Math.min(wide, width - x), height]);
   }
 } });
@@ -47,7 +47,7 @@ const BLOCK = 16; // bytes for 4 by 4 texels
 const blocksOf = (n: number) => Math.ceil(n / 4);
 
 /** The pictures packed, each with every smaller step of it, read back so that three can hand them over again after a lost card. */
-async function pack({ device, halve, pack: squeeze }: Kit, pictures: Picture[], body = false, handed = () => {}): Promise<Packed[]> {
+async function pack({ device, halve, pack: squeeze }: Kit, pictures: Picture[], rank?: Rank, handed = () => {}): Promise<Packed[]> {
   const spent: { destroy(): void }[] = [], keep = <T extends { destroy(): void }>(x: T) => { spent.push(x); return x; };
   const told = (...v: number[]) => {
     const b = keep(device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }));
@@ -68,14 +68,14 @@ async function pack({ device, halve, pack: squeeze }: Kit, pictures: Picture[], 
     let held = Infinity;
     for (const [n, { colour, lay, laid = 1, ...size }] of pictures.entries()) {
       const texels = size.width * size.height;
-      if (held + texels > A_FRAME) { held = 0; await turn(body); }
+      if (held + texels > A_FRAME) { held = 0; await turn(rank); }
       held += texels;
       const steps = plans[n]!, go = device.createCommandEncoder({ label: 'pack a picture' });
       const plain = keep(device.createTexture({
         size: [size.width, size.height], mipLevelCount: steps.length, format: 'rgba8unorm',
         usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT,
       }));
-      await lay(plain, device, body);
+      await lay(plain, device, rank);
       const work = go.beginComputePass();
       const views = steps.map((_, i) => plain.createView({ baseMipLevel: i, mipLevelCount: 1 })), asColour = told(colour ? 1 : 0);
       const run = (pipeline: GPUComputePipeline, resources: GPUBindingResource[], width: number, height: number) => {
@@ -102,7 +102,7 @@ async function pack({ device, halve, pack: squeeze }: Kit, pictures: Picture[], 
 let last: Promise<unknown> = Promise.resolve();
 /** `gltf` with its pictures packed, or as it was where the device can't. The pictures of one model at a time, so that a village's worth of them never lies
  *  plain at once; the next goes on while the card still packs the last. */
-export function packPictures(gltf: GLTF): Promise<GLTF> {
+export function packPictures(gltf: GLTF, rank: Rank = 'body'): Promise<GLTF> {
   let handed = () => {};
   const before = last;
   last = new Promise<void>((go) => { handed = go; });
@@ -117,7 +117,7 @@ export function packPictures(gltf: GLTF): Promise<GLTF> {
       if (t && image?.width && image.width % 4 === 0 && image.height % 4 === 0) { pictures.set(t.source, ofImage(image, t.colorSpace === THREE.SRGBColorSpace)); images.add(image); }
     }
     if (!pictures.size) return;
-    const packed = await pack(use, [...pictures.values()], true, handed);
+    const packed = await pack(use, [...pictures.values()], rank, handed);
     const made = new Map([...pictures.keys()].map((source, i) => [source, packed[i]!.mips]));
     const worn = new Map<THREE.Texture, THREE.CompressedTexture>();
     for (const m of mats) for (const slot of SLOTS) {
