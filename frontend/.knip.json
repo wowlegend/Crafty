@@ -13,10 +13,7 @@
     "api/**/*.js!",
     "!src/**/*.test.*!",
     "tests/_support/**/*.js",
-    "!src/theme/brand.ts!",
-    "!src/i18n/keyReachability.ts!",
-    "!src/theme/contrast.ts!",
-    "!src/world/detile.ts!"
+    "!src/theme/brand.ts!"
   ],
   "ignoreExportsUsedInFile": true,
   "ignoreBinaries": [
