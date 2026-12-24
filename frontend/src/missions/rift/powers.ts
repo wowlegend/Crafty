@@ -8,7 +8,7 @@ import { useGameStore } from '../../store/useGameStore.jsx';
 import { GameMethods } from '../../GameMethods.ts';
 import { worldNow } from '../../game/worldClock.ts';
 import { freezeMob } from '../../game/frost.ts';
-import { playerBlow } from '../../utils/combat.js';
+import { playerBlow } from '../../combat/damage.js';
 import { reached, lightning, show } from '../../arms/armsWorld.ts';
 import { startCataclysm } from '../../arms/cataclysm.ts';
 import { stagger } from '../../arms/strike.ts';

@@ -13,7 +13,7 @@
     "api/**/*.js!",
     "!src/**/*.test.*!",
     "tests/_support/**/*.js",
-    "!src/brand.ts!",
+    "!src/theme/brand.ts!",
     "!src/i18n/keyReachability.ts!",
     "!src/theme/contrast.ts!",
     "!src/world/detile.ts!"

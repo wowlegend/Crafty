@@ -1,6 +1,6 @@
 import { useRef, useEffect } from 'react';
 import * as THREE from 'three';
-import { useGameSounds } from '../SoundManager';
+import { useGameSounds } from '../audio/SoundManager';
 import { useGameStore } from '../store/useGameStore';
 import { ecs, mobsQuery } from '../ecs/world.ts';
 import type { EntityId, Mob } from '../ecs/entity.ts';
@@ -30,7 +30,7 @@ import { fightLine } from '../audio/fightLine.ts';
 import { showsBlow } from '../fight/friendFight.ts';
 import { hitVoice, painVoice } from '../audio/voicePick.ts';
 import { pressPoise } from '../game/poise.ts';
-import { playerBlow } from '../utils/combat.js';
+import { playerBlow } from '../combat/damage.js';
 import { HITSTOP } from '../game/trauma.ts';
 import { showNumber, showWord } from '../fight/numbers.ts';
 

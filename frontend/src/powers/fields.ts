@@ -117,7 +117,7 @@ export function stepFields(dt: number) {
       for (const e of nearest(o, 0.9, undefined, 2)) {
         if (now - (o.touched.get(e) ?? -Infinity) < 700) continue;
         o.touched.set(e, now);
-        world.hurt(e, world.blow('player') * (o.rock ? 0.5 : 0.35), { el: o.rock ? null : o.el, by: 'player', force: 1 });
+        world.hurt(e, world.blow('player') * (o.rock ? 0.3 : 0.22), { el: o.rock ? null : o.el, by: 'player', force: 1 });
         if (!o.rock) lightUp(e, o.el, 'player', 0.8);
         show('burst', o.rock ? 'dust' : o.el, o, 220, 0.8);
       }

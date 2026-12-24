@@ -4,7 +4,7 @@
  * film is smooth however long a frame takes to draw, and a camera follows its path to the metre.
  *
  *   node scripts/visual/media.mjs [--only home-day,home-night] [--out dir] [--still .3] [--scale 2] [--fps 24] [--chance 1] [--sound]
- *   node scripts/visual/media.mjs --try --only fight [--chance 3] [--sheet 12]     the same film in two minutes: small, every fourth picture (or twelfth), no clouds,
+ *   node scripts/visual/media.mjs --try --only fight [--chance 3] [--sheet 12] [--from 1.1 --to 1.8]     the same film in two minutes: small, every fourth picture (or twelfth), no clouds,
  *                                             and <out>/<shot>-sheet.jpg with all of them
  *   node scripts/visual/media.mjs --look      one page kept open: a line of `shot moment` in, a picture out, _shots.mjs read again each time
  *
@@ -32,6 +32,7 @@ const FPS = Number(arg('fps', 24));
 /** The game steps at least fifty times a second, whatever is kept of it. */
 const HALVES = FPS < 50 ? [0, 0.5] : [0];
 const TRY = process.argv.includes('--try'), SHEET = TRY ? Number(arg('sheet', 4)) : 1, SOUND = process.argv.includes('--sound');
+const FROM = Number(arg('from', 0)), TO = Number(arg('to', 1e9));
 const t0 = Date.now();
 const say = (m) => console.log(`${((Date.now() - t0) / 1000).toFixed(1)}s ${m}`);
 
@@ -155,7 +156,8 @@ async function film(page, name, shot) {
   let n = 0;
   if (TRY) await page.evaluate(() => window.__film.blind());
   for (let k = 0; k < total; k++) {
-    const wanted = k % SHEET === 0;
+    if (k / FPS > TO) break;
+    const wanted = k % SHEET === 0 && k / FPS >= FROM;
     for (const half of HALVES) {
       const t = (k + half) / (shot.seconds * FPS), take = half === HALVES.at(-1) && wanted;
       if (TRY && take) await page.evaluate(() => window.__film.see());

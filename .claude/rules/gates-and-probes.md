@@ -31,7 +31,8 @@ rewrite and has caught nothing a player saw. A rule about code belongs in `oxlin
   read-only door (`src/robotEyes.ts`) and writes nothing. A new mission or system gets a leg: `tests/robot/missions/<id>.js`,
   a walk in the mission's own coordinates. If a leg stops, find out which is wrong, the game or the robot, and fix that one.
   On main it plays the whole journey after every landing, by keys, on a tablet, on a phone and on from an old save; on a pull
-  request the first minutes, and the whole with the label `robot`. `git show refs/robot/<sha>-<keys|touch|phone|save>:log.txt`.
+  request the first minutes, and the whole with the label `robot`. `git show refs/robot/<sha>-<keys|touch|phone|save|long|line|full>:log.txt`.
+  `line` is a first visit over a line that cuts every file off halfway once (`--line drops`), `full` one that can keep nothing (`--storage full`).
 - **Speed** (`speed.yml`, `node scripts/perf/speed.mjs`): two builds take turns in one browser, never one after the other.
   Here, without a card: `--was <build> --now <build> --undrawn --tiers low --size 160x100 --chromium <path>` compares the page's
   own work. A new place that is heavy to draw gets a scene in `scripts/perf/_scenes.mjs`.
@@ -69,7 +70,8 @@ What makes one mean something:
    the file, not in a hook, and take a case that lasts two seconds alone for one to make cheaper.
 
 `tests/e2e/_boot.js` boots the game and enters play (`startPlayActive` for real input). `lean: 'blind'` (`_fixtures.js`)
-stops the page drawing, for a rules spec that reads no pixel: several times the frame rate on CI. `E2E_GPU=1` draws on the
+stops the page drawing, for a rules spec that reads no pixel: several times the frame rate on CI. A page is lent its mouse lock
+(`_support/lentLock.js`): the real one, in Chromium with no screen, floods the page with moves and leaves it a frame a second. `E2E_GPU=1` draws on the
 machine's own GPU. Probes live in `scripts/visual/` and start their server with `_serve.mjs`.
 Real Safari, on a Mac and in iPhone and iPad simulators, is `scripts/visual/safari.mjs` (`safari.yml`, asked for by hand or by
 `[safari]` in a commit); it says what a simulator cannot tell about a phone.

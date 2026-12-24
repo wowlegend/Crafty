@@ -9,7 +9,7 @@ import { idForBlock, type BlockName } from './blockIds.ts';
 import { buildFootprint } from '../game/buildFootprint.js';
 import { CHUNK_HEIGHT } from './chunkLayout.ts';
 import { GOODS } from '../game/forge.ts';
-import { notifyDenied } from '../ui/denyToast.ts';
+import { notifyDenied } from '../store/denyToast.ts';
 import { recordPlaced } from './blockRecord.ts';
 import { placeTarget } from './buildTarget.ts';
 import { GameMethods } from '../GameMethods.ts';
@@ -158,7 +158,7 @@ export function placeAtHit(h: Pick<BuildRayHit, 'hitPoint' | 'normal' | 'directi
             useGameStore.setState({ chests: newChests });
         }
 
-        // One count per place verb, for the Master Builder achievement (the callback is registered by QuestSystem).
+        // One count per place verb, for the Master Builder achievement (the callback is registered by the quest log).
         s.onBlockPlace?.();
         return filled.length;
     }

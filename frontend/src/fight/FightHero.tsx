@@ -22,7 +22,7 @@ import { realDelta, worldDelta, worldNow } from '../game/worldClock.ts';
 import { rideNow } from '../pets/ride.ts';
 import { travelPose } from '../travel/travel.ts';
 import { FriendKite } from '../travel/FriendKite.tsx';
-import { lightHero, makeHero, stepLoose, useHero, type Hero } from '../net/ui/heroBody.tsx';
+import { lightHero, makeHero, stepLoose, useHero, type Hero } from '../render/heroBody.tsx';
 import { drawAs } from '../render/characterInstance.ts';
 import { HeldOutside } from '../render/HeldOutside.tsx';
 import { axeAway } from '../arms/armsWorld.ts';
@@ -41,7 +41,7 @@ import { viewNow } from './viewPick.ts';
 import { OwnArms } from './ownArms.ts';
 import { onBlow, playerFight } from './playerFight.ts';
 import { onFriendBlow } from './friendFight.ts';
-import type { Landed } from './strike.ts';
+import { behind, type Landed } from './strike.ts';
 import { onThud, thud } from './thuds.ts';
 import { earthAt } from './earth.ts';
 import { bodySizeOf, slams } from '../game/mobSlide.ts';
@@ -104,11 +104,12 @@ function Traveller({ gltf, colour, body, wallAt }: Props & { gltf: GLTF; colour:
 
   // What lands is seen and heard.
   useEffect(() => { const seen = (l: Landed) => {
-    fx.landed(l);
+    fx.landed(l, earthAt(l.to.x, l.to.z));
     const hear = fightLine.hear, { at, kind, force } = l.blow, place: [number, number, number] = [at.x, at.y, at.z], mine = l.to === playerFight.me, steel = mine || l.to.side === 0 && l.answer !== 'hit' && l.answer !== 'broke';
     if (!hear || (mine && (l.answer === 'hit' || l.answer === 'broke'))) return; // the hurt itself is the store's to sound
     const mob = mine ? null : (mobsQuery.entities as readonly Mob[]).find((e) => e.id === l.to.id);
-    hear.contact({ kind, force }, steel ? 'metal' : l.to.material, l.answer, place, mob ? sizeOf(mob.type) : l.to.mass > 3 ? 2.6 : 1);
+    // A giant's fist on a blade rings a step deeper than a husk's.
+    hear.contact({ kind, force: l.answer === 'guarded' && behind(l.by) > 1.5 ? 3 : force }, steel ? 'metal' : l.to.material, l.answer, place, mob ? sizeOf(mob.type) : l.to.mass > 3 ? 2.6 : 1);
   }, off = [onBlow(seen), onFriendBlow(seen)]; return () => { for (const f of off) f(); }; }, [fx]);
 
   // What comes down heavily throws up the ground, and who stands near feels it.

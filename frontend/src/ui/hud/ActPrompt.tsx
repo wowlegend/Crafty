@@ -7,7 +7,7 @@ import { setActive } from '../../input/inputState.ts';
 import { onTap } from '../../input/touchTap.ts';
 import { useT, type Line, type Say, type Vars } from '../../i18n/i18n.ts';
 import type { IconName } from '../primitives/Icon.tsx';
-import { npcName } from '../npcName.ts';
+import { npcName } from '../../i18n/npcName.ts';
 import { Icon, Key } from '../primitives/index.ts';
 import { useHudMode } from '../hudLayout.ts';
 

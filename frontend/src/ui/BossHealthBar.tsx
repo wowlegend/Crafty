@@ -2,6 +2,7 @@
 // it. Lazy (ui/panels/lazyPanels.js): fetched with the first fight.
 import React, { useEffect, useRef } from 'react';
 import { useT } from '../i18n/i18n.ts';
+import { useGameStore } from '../store/useGameStore.tsx';
 import { bossNameKey } from '../game/bossTier.ts';
 import { bossCombat, strainNow } from '../game/bossCombat.ts';
 import { worldNow } from '../game/worldClock.ts';
@@ -32,8 +33,9 @@ function Balance() {
     );
 }
 
-export const BossHealthBar = React.memo(({ bossActive, bossHealth, bossMaxHealth, bossTier = 0, shrinesLit = 0 }: { bossActive: boolean; bossHealth: number; bossMaxHealth: number; bossTier?: number; shrinesLit?: number }) => {
+export const BossHealthBar = React.memo(({ bossActive, bossMaxHealth, bossTier = 0, shrinesLit = 0 }: { bossActive: boolean; bossMaxHealth: number; bossTier?: number; shrinesLit?: number }) => {
   const t = useT();
+  const bossHealth = useGameStore((s) => s.bossHealth);
   if (!bossActive) return null;
   const frac = Math.max(0, Math.min(1, bossHealth / bossMaxHealth));
   const name = bossNameKey(bossTier);

@@ -35,6 +35,7 @@ import { setHeightFogNodeFactory } from './heightFog.ts';
 import { createHeightFogNode } from './heightFogNode.ts';
 import { installUniformArena } from './uniformArena.ts';
 import { installQuickDraws } from './quickDraws.ts';
+import { installSharpTextures } from './sharpTextures.ts';
 import { drawInOnePass } from './onePass.ts';
 import { bringGraphicsBack } from './graphicsBack.ts';
 import { restage, type StagedRenderer } from './stagedDraws.ts';
@@ -101,6 +102,7 @@ function quicken(renderer: WebGPURenderer) {
   installUniformArena(renderer.backend as unknown as Parameters<typeof installUniformArena>[0]);
   installLetGo(renderer.backend as unknown as Parameters<typeof installLetGo>[0]);
   installQuickDraws(renderer as unknown as Parameters<typeof installQuickDraws>[0]);
+  installSharpTextures(renderer);
 }
 
 /** A new device under a renderer that lost its own. False when the browser gives none. */

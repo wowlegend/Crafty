@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, renderHook, act, cleanup, screen, fireEvent } from '@testing-library/react';
-import { useInputManager } from '../../src/InputManager.jsx';
-import { MenuSystem } from '../../src/MenuSystem.jsx';
+import { useInputManager } from '../../src/input/InputManager.jsx';
+import { MenuSystem } from '../../src/ui/MenuSystem.jsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { setActive, getInput } from '../../src/input/inputState.js';
 import { shouldShowResumeOverlay, shouldShowTitleMenu, isAnyPanelOpen } from '../../src/ui/panelState.js';
@@ -24,7 +24,6 @@ import { shouldShowResumeOverlay, shouldShowTitleMenu, isAnyPanelOpen } from '..
 // the half of the flow a probe that substitutes document.exitPointerLock() for the native ESC steps over:
 // that is the one path MDN says does NOT trigger the refusal.
 
-const QUEST_STUB = { achievements: [], unlockedAchievements: [], stats: {}, quests: [] };
 const NOOP = () => {};
 
 /** A requestPointerLock that REFUSES, exactly as the browser does right after the player's own ESC. */
@@ -61,7 +60,6 @@ function menuProps(overrides = {}) {
     showPowers: false, setShowPowers: NOOP,
     showStats: false, setShowStats: NOOP,
     isPointerLocked: false, setIsPointerLocked: NOOP,
-    questSystem: QUEST_STUB,
     ...overrides,
     gameState,
   };
@@ -86,7 +84,7 @@ describe('ESC -> pause -> ESC with a REFUSED relock (Kevin 2026-08-05)', () => {
     const requestPointerLock = refusingLock();
     useGameStore.setState({ showSettings: true, requestPointerLock });
 
-    renderHook(() => useInputManager({}));
+    renderHook(() => useInputManager(true));
 
     pressKey('Escape'); // the SECOND ESC — "press esc to quit it"
 

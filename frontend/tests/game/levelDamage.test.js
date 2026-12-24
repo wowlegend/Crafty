@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { solveMeleeDamage } from '../../src/utils/combat.js';
+import { solveMeleeDamage } from '../../src/combat/damage.js';
 import { MOB_TYPES } from '../../src/game/mobTypes.js';
 import { getWeaponBaseDamage } from '../../src/game/equipment.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';

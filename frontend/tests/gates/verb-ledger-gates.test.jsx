@@ -47,7 +47,7 @@ vi.mock('../../src/world/terrain.worker.js?worker', () => ({
     terminate() {}
   },
 }));
-vi.mock('../../src/SoundManager', () => ({
+vi.mock('../../src/audio/SoundManager', () => ({
   useGameSounds: () => ({ playBlockPlace: () => { H.places++; }, playBlockBreak: (pos) => { H.breaks.push(pos); } }),
 }));
 vi.mock('../../src/render/GroundCover.jsx', () => ({ default: () => null }));
@@ -103,7 +103,7 @@ beforeAll(async () => {
   ({ mineTarget } = await import('../../src/world/buildTarget.js'));
   ({ setActive } = await import('../../src/input/inputState.js'));
   const { MinecraftWorld } = await import('../../src/world/Terrain.jsx');
-  const { useQuestSystem } = await import('../../src/QuestSystem.jsx');
+  const { useQuestSystem } = await import('../../src/quests/useQuestSystem.js');
   const { mountR3F } = await import('./_r3f.jsx');
   function RapierProbe() { H.rapier = useRapier(); return null; }
   function QuestProbe() { useQuestSystem(); return null; }

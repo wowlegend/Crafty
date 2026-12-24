@@ -35,7 +35,7 @@ export type Slot = 'head' | 'chest' | 'boots' | 'weapon' | 'offhand' | 'relic';
 /** 'x_z', the chunk a shrine stands in (world/shrines.js). */
 export type ShrineKey = string;
 
-/** What a notice is, for its colour and its glyph (QuestSystem.jsx NOTIF_STATUS, ui/CombatLog.jsx). */
+/** What a notice is, for its colour and its glyph (ui/notifications.ts). */
 export const NOTICE_KINDS = ['info', 'success', 'warn', 'warning', 'danger', 'quest', 'reward', 'achievement', 'loot'] as const;
 export type NoticeKind = (typeof NOTICE_KINDS)[number];
 /** What stands in a notice's `{braces}`: a word or a number, a name by its own line (`or` where its words have not come), or a

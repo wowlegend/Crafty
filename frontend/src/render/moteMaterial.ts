@@ -104,7 +104,5 @@ function makeClassicMoteMaterial(): MoteMaterial {
 // (render/moteNodeMaterial.js) before the scene mounts.
 let make = makeClassicMoteMaterial;
 export function setMoteMaterialFactory(m: () => MoteMaterial) { make = m; }
-/** @internal No game code calls it; only its tests do, to see what render/webgpuRenderer.js installed. */
-export const moteMaterialFactory = () => make;
 /** The motes' material, from whichever factory is installed. */
 export function makeMoteMaterial() { return make(); }

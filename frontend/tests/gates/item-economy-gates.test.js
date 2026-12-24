@@ -11,7 +11,7 @@ import { ALL_WEAPONS } from '../../src/game/weapons.js';
 import { ALL_RELICS } from '../../src/game/relics.js';
 import { BOSS_LOOT } from '../../src/game/bossConfig.js';
 import { bossTierStats } from '../../src/game/bossTier.js';
-import { QUEST_LIST } from '../../src/QuestSystem.jsx';
+import { QUEST_LIST } from '../../src/quests/list.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 
 // EVERY ITEM HAS A SOURCE AND A USE (TRIAGE:item-economy-after-the-cut). The crafting grid's removal left ten pieces of

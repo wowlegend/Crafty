@@ -3,9 +3,9 @@ import { it, expect, vi, afterEach } from 'vitest';
 vi.mock('../../src/input/touchDevice', async (orig) => ({ ...(await orig()), isTouchDevice: () => true, isTouchUIMode: () => true }));
 import { render, screen, cleanup, act, fireEvent } from '@testing-library/react';
 import { useShallow } from 'zustand/react/shallow';
-import { useInputManager } from '../../src/InputManager.jsx';
-import { MenuSystem } from '../../src/MenuSystem.tsx';
-import { SoundProvider } from '../../src/SoundManager.jsx';
+import { useInputManager } from '../../src/input/InputManager.jsx';
+import { MenuSystem } from '../../src/ui/MenuSystem.tsx';
+import { SoundProvider } from '../../src/audio/SoundManager.jsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { selectHudState } from '../../src/store/hudState.js';
 import { useActiveInput } from '../../src/input/useActiveInput';
@@ -17,15 +17,14 @@ import { whenLoaded } from '../_support/whenLoaded.js';
 // ON A THUMB SCREEN A PANEL'S CLOSE GOES STRAIGHT BACK TO THE GAME. Opening one there switches input off (a panel's own
 // buttons need the finger), and with no pointer lock to ask for, the close must switch it on again itself: one that does not
 // leaves the player under "Tap to play" while the monsters go on. The desktop half is close-relock-gates.
-const QUESTS = { achievements: [], unlockedAchievements: [], stats: {}, quests: [] };
 function Menu() {
   const gameState = useGameStore(useShallow(selectHudState));
-  const im = useInputManager({ isAlive: true });
+  const im = useInputManager(true);
   return (
     <SoundProvider>
       <MenuSystem gameState={gameState} showAchievements={im.showAchievements} setShowAchievements={im.setShowAchievements}
         showPowers={im.showPowers} setShowPowers={im.setShowPowers} isPointerLocked={useActiveInput()}
-        setIsPointerLocked={setActive} showStats={false} setShowStats={() => {}} questSystem={QUESTS} />
+        setIsPointerLocked={setActive} showStats={false} setShowStats={() => {}} />
     </SoundProvider>
   );
 }

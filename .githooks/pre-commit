@@ -17,6 +17,7 @@ unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX
 [ -x node_modules/.bin/oxlint ] && [ -x node_modules/.bin/tsc ] || npm install --no-audit --no-fund >/dev/null || exit 1
 npx oxlint $FILES || exit 1
 node scripts/dev/same-names.mjs || exit 1
+node scripts/dev/layers.mjs || exit 1
 # Two branches that are each right can be wrong together, so a merge is asked too.
 if printf '%s\n' "$FILES" | grep -qE '^(src|api)/'; then npm run --silent types || exit 1; fi
 [ -n "$MERGING" ] && exit 0

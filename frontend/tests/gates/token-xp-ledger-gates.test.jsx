@@ -2,7 +2,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import React from 'react';
 import { renderHook, render, screen, fireEvent, act, cleanup } from '@testing-library/react';
-import { useTreasureChests } from '../../src/QuestSystem.jsx';
+import { useTreasureChests } from '../../src/drops/useTreasureChests.js';
 import { Inventory } from '../../src/ui/panels/panelBundle.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { GameMethods } from '../../src/GameMethods';

@@ -9,7 +9,7 @@ import * as saves from '../../src/game/worldSaves.js';
 import { keepBeforeVisit, keptBeforeVisit } from '../../src/net/beforeVisit.ts';
 import { joinedSave, homeSave, readWorldPart, worldPart } from '../../src/net/guestSave.js';
 import { SHARED_STATE } from '../../src/net/shared.js';
-import { WorldManager } from '../../src/WorldManager.jsx';
+import { WorldManager } from '../../src/ui/menu/WorldManager.jsx';
 
 const reload = vi.hoisted(() => vi.fn());
 vi.mock('../../src/game/pageReload.js', () => ({ reloadPage: reload }));

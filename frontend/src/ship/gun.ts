@@ -2,6 +2,7 @@
 // each frame. Where a ball lands is told to whoever asked (onBlast), beside the mobs it hurts.
 import * as THREE from 'three';
 import { GameMethods } from '../GameMethods';
+import { canPlayerDamage } from '../combat/targeting.ts';
 import { mobsQuery } from '../ecs/world.js';
 import { SEA_LEVEL } from '../world/oceanProfile.js';
 import { surfaceBlockAt } from '../world/climate.js';
@@ -129,8 +130,8 @@ function fly(b: Ball, dt: number) {
   if (b.left <= 0 || wet || b.at.y < ground + 0.4 || struck(b.at)) land(b, wet);
 }
 function struck(p: Vec) {
-  for (const e of mobsQuery.entities as Iterable<{ position: Vec; health: number; isAlly?: boolean }>) {
-    if (e.health > 0 && !e.isAlly && Math.hypot(e.position.x - p.x, e.position.y + 0.5 - p.y, e.position.z - p.z) < 1.8) return true;
+  for (const e of mobsQuery.entities) {
+    if (canPlayerDamage(e) && !e.isAlly && Math.hypot(e.position.x - p.x, e.position.y + 0.5 - p.y, e.position.z - p.z) < 1.8) return true;
   }
   return targets.some((t) => t.meets?.(p));
 }

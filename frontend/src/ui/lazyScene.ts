@@ -19,7 +19,7 @@ const world = Promise.all([import('../GameScene.jsx'), askDevice().then(() => re
   return m.GameScene;
 });
 // The bars, the compass and the notices stand over the world, so they come beside it and not before the title.
-const bars = import('../HUD.tsx').then((m) => ({ default: m.HUD }));
+const bars = import('./HUD.tsx').then((m) => ({ default: m.HUD }));
 // Neither waits for the other, and with one of them lost the page opens itself again. What is lost for good is thrown where it
 // is rendered, to the error boundary; nothing else waits on it.
 const both = orOpenAgain(Promise.all([world, bars]), { session: sessionStore(), reload: reloadPage, answers: lineAnswers });

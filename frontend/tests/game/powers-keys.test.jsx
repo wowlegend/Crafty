@@ -30,7 +30,7 @@ vi.mock('../../src/render/lightPool.jsx', () => ({ PooledLight: () => null }));
 const { Player } = await import('../../src/player/Player.tsx');
 const { PowersRig } = await import('../../src/powers/PowersRig.tsx');
 const { held } = await import('../../src/powers/spells.ts');
-const { useInputManager } = await import('../../src/InputManager.tsx');
+const { useInputManager } = await import('../../src/input/InputManager.tsx');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 const { setActive, resetInput } = await import('../../src/input/inputState.ts');
 const { tickWorldClock } = await import('../../src/game/worldClock.ts');
@@ -41,7 +41,7 @@ let t = 1;
 const run = (s, dt = 1 / 60) => { for (let left = s; left > 1e-6; left -= dt) act(() => { h.world.step(); t += dt; tickWorldClock(t * 1000); for (const f of [...h.frames]) f({ camera: h.camera, clock: { elapsedTime: t } }, dt); }); };
 const key = (type, code) => act(() => window.dispatchEvent(new KeyboardEvent(type, { code, key: code, bubbles: true })));
 const button = (type, n) => act(() => window.dispatchEvent(new MouseEvent(type, { button: n, bubbles: true })));
-const Keys = () => { useInputManager(null, null); return null; };
+const Keys = () => { useInputManager(true); return null; };
 
 beforeAll(() => RAPIER.init());
 beforeEach(() => {

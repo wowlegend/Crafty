@@ -29,14 +29,3 @@ export function columnIndex(lx: number, lz: number) {
 export function chunkOf(v: number) {
   return Math.floor(v / CHUNK_SIZE);
 }
-
-/**
- * How many layers of a chunk's block array hold anything (one past the highest cell that is not air): what a pass over the
- * whole chunk can stop at, since three quarters of a chunk is the air over its ground.
- */
-export function layersUsed(blocks: Uint8Array) {
-  const words = new Uint32Array(blocks.buffer, blocks.byteOffset, blocks.length >> 2);
-  let w = words.length - 1;
-  while (w >= 0 && words[w] === 0) w--;
-  return Math.floor((w * 4) / CHUNK_AREA) + 1;
-}
