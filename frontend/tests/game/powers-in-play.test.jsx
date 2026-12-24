@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 // The powers as the game runs them: the real rig, its door, the real wounds, over a flat floor and a body that stands where it is put.
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import React from 'react';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';

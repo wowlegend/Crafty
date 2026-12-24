@@ -1,6 +1,5 @@
-// swim.ts — a body in deep water, pure: it floats with its head out, never sinks past that on its own, and rides the
-// water's face wherever the water goes. The Player loop asks it once a frame, in place of gravity, wherever something
-// says where the water's face is: a mission in its own rooms, world/openWater.ts in the sea and the rivers.
+// swim.ts: a body in deep water: it floats with its head out, never sinks past that by itself, and rides the water's face. The player's loop asks it in place
+// of gravity wherever there is water: a mission's own rooms, or the sea and the rivers (world/openWater.ts).
 
 /** How far the feet hang under the water's face when the body floats, metres: the eye stands about three quarters of a metre over it,
  *  and a ledge level with the water is one step up (the controller's own step is 1.05). */

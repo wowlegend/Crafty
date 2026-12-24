@@ -7,7 +7,7 @@
 // monsters walk by (world/groundIndex.js, the store's getMobFloor), a few kept columns a question and no ray.
 import type { GameState } from '../store/gameState.ts';
 import type { Flat, Point } from '../types/place.ts';
-import { EYE_HEIGHT_M, SWING_APEX_OVER_BODY_M } from './swingOrigin.ts';
+import { BODY_OVER_FEET_M, EYE_HEIGHT_M, SWING_APEX_OVER_BODY_M } from './swingOrigin.ts';
 
 export type FloorAt = GameState['getMobFloor'];
 
@@ -16,14 +16,12 @@ const SHOULDER = 1.5;
 const HIP = 0.6;
 /** How far to either side of the middle a body still offers something to hit. */
 const SIDE = 0.3;
-/** The body's centre over its feet (player/Player.tsx: the capsule and the controller's gap). */
-const BODY_CENTRE_M = 0.95;
-/** Where in a column it is asked: its centre, once the index has added its own tenth (game/localPath.js cellCentre). */
+/** Where in a column it is asked: its centre, once the index has added its own tenth (game/localPath.ts cellCentre). */
 const IN_CELL = 0.4;
 
 /** The player's feet, from where the monsters sense them (their eye) and from where a swing starts (their chest). */
-export const feetUnderEye = (y: number) => y - EYE_HEIGHT_M - BODY_CENTRE_M;
-export const feetUnderSwing = (y: number) => y - SWING_APEX_OVER_BODY_M - BODY_CENTRE_M;
+export const feetUnderEye = (y: number) => y - EYE_HEIGHT_M - BODY_OVER_FEET_M;
+export const feetUnderSwing = (y: number) => y - SWING_APEX_OVER_BODY_M - BODY_OVER_FEET_M;
 /** A monster's feet: its position is half a metre over them. */
 export const feetOf = (mob: { position: Point }) => mob.position.y - 0.5;
 

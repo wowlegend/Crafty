@@ -35,7 +35,7 @@ export interface World {
   ground(el: Element, at: Point, r: number, ms: number, by: By): void;
 }
 
-export const BURN_MS = 6500, CHARGE_MS = 9000, WET_MS = 14000, ICE_MS = 3200, HANG_MS = 2700;
+const BURN_MS = 6500, CHARGE_MS = 9000, WET_MS = 14000, ICE_MS = 3200, HANG_MS = 2700;
 /** After ice or hanging a body is safe from both for this long. */
 const FIRM_MS = 5000;
 const SLOW_MS = 2600;

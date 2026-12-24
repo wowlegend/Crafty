@@ -8,7 +8,7 @@ import { computeHeight, landBeforeMissions, type LandColumn } from './heightAt.t
 import { HOME_RING } from './hubLayout.ts';
 import { inMissionBowl, missionIsle, underSeal } from '../missions/sites.ts';
 import { BLOCK_ID, type BlockId } from './blockIds.ts';
-import { smooth01 } from './wilds.ts';
+import { smoothstep } from '../utils/curves.ts';
 import { isCarved, type Noise } from './worldNoise.ts';
 
 // THE ALTITUDE LINES (World W1). The wild lands' ranges climb to about y 200; a peak of grass and broadleaf trees reads
@@ -36,7 +36,7 @@ export function wanderedLine(line: number, n: number) {
 
 /** The height at which a column's snow begins: the warmer the land, the higher. */
 export function snowLine(n: number, temperature: number) {
-  return wanderedLine(SNOW_LINE, n) + HOT_SNOW_M * smooth01(0.55, 0.7, temperature);
+  return wanderedLine(SNOW_LINE, n) + HOT_SNOW_M * smoothstep(0.55, 0.7, temperature);
 }
 
 /** True when nothing grows on a column whose surface is at `surfaceY` (height noise `n`). */

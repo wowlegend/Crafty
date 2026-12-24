@@ -1,6 +1,6 @@
-// farPalette.js: what each biome's land looks like from afar, as data. The ground colours are the sunlit albedo a slope
+// farPalette.ts: what each biome's land looks like from afar, as data. The ground colours are the sunlit albedo a slope
 // of that biome averages to (grass tips, not soil). The far land
-// (world/farLevels.js) blends these by climate, so a border is a gradient tens of metres wide, never a line.
+// (world/farLevels.ts) blends these by climate, so a border is a gradient tens of metres wide, never a line.
 import { BIOME_NAMES, pickBiome, type BiomeName, type Rgb } from './biomeTable.ts';
 
 /** sRGB ground colour; `arid` 0 grey rock to 1 sandstone and rust; `conifer` how many of its trees are pines. */

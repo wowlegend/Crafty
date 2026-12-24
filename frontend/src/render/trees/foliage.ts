@@ -1,4 +1,4 @@
-// The leaf and bark arrays (leafLayers.js), read and unpacked once for everything that wears them: the forest, the pictures
+// The leaf and bark arrays (leafLayers.ts), read and unpacked once for everything that wears them: the forest, the pictures
 // of the far trees, the bushes and the fallen leaves.
 import type { CompressedArrayTexture } from 'three';
 import { LAYERS, type LeafLayers } from './leafLayers.ts';
@@ -12,7 +12,7 @@ export type FoliageLayers = LeafLayers;
 export interface FoliageTextures { detail: CompressedArrayTexture; relief: CompressedArrayTexture }
 
 const readPlain = () => new Promise<FoliageLayers>((resolve, reject) => {
-  // Its script or its pictures can fail to come: asked for again as a lost chunk is (ui/panels/lazyPanels.js).
+  // Its script or its pictures can fail to come: asked for again as a lost chunk is (ui/panels/lazyPanels.ts).
   const ask = (lost: number) => {
     const worker = new TreeModelsWorker();
     worker.onmessage = ({ data: { layers } }: MessageEvent<{ layers: FoliageLayers }>) => {

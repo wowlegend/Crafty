@@ -1,6 +1,5 @@
-// The merchant's side of the loot economy: what a creature's drop fetches in coins. The Forge takes Leather, String, Iron
-// Nugget and Emerald as armour material (game/forge.js), so the price here sits below what each is worth there; the
-// rest (Bone, Arrow, Spider Eye, Ender Pearl, the dragon's scales) the merchant is the only buyer of. The coins buy potions back.
+// merchant.ts: what a creature's drop fetches in coins. Leather, String, Iron Nugget and Emerald are the Forge's too (game/forge.ts) and are worth more
+// there; the rest only the merchant buys.
 
 import type { ItemName } from '../data/items.ts';
 import type { Counts } from '../store/gameState.ts';
@@ -30,10 +29,7 @@ export function sellable(state: Partial<Purse> | null | undefined) {
     .filter((row) => row.have > 0);
 }
 
-/**
- * Sell one `item` to the merchant. Returns `{ ok: true, state }` with one fewer of it and its price added to the coins,
- * or `{ ok: false, state }` with the same state object when the merchant does not buy it or the player holds none.
- */
+/** Sells one `item`: the state after it, or the same state, not `ok`, when the merchant does not buy it or the player holds none. */
 export function sellLoot<S extends Purse>(state: S, item: ItemName): { ok: boolean; state: S } {
   const price = Object.prototype.hasOwnProperty.call(LOOT_BUY_PRICE, item) ? LOOT_BUY_PRICE[item] : 0;
   const have = held(state, item);

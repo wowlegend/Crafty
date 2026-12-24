@@ -8,7 +8,7 @@ import { tellMs, type DragonMove } from '../game/dragonMoves.ts';
 import { windupRamp } from '../game/attackTelegraph.ts';
 import { DRAGON_DEATH_S } from '../game/slowMo.ts';
 import type { DragonHeld, DragonLoop } from './instance.ts';
-import type { DragonHold } from '../render/lookbookSeam.ts';
+import type { DragonHold } from '../render/lookbookState.ts';
 
 /** The length in seconds of each held clip the model carries (scripts/art/sculpt/cast/dragon.py). */
 export const DRAGON_CLIP_S: Readonly<Record<DragonHeld, number>> = {

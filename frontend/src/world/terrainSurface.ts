@@ -1,7 +1,3 @@
-// The land's surface response under three's MeshStandardMaterial. One value, read by the terrain material
-// (world/terrainNodeMaterial.ts), the light rig's grey card (render/Atmosphere.jsx) and the colour model the light gates measure
-// with (tests/gates/_lightModel.js), so the card and the model cannot drift from the ground they stand in for.
-//
-// Metalness 0: soil and stone are dielectrics. Any metalness scales the diffuse below the albedo creatures and props
-// draw at, and tints the specular with the ground's colour.
+// How the land takes the light: the ground's material and the light rig's grey card share it. Soil and stone are no metal: any
+// metalness would darken them and colour their shine.
 export const TERRAIN_SURFACE = { roughness: 0.85, metalness: 0 } as const;

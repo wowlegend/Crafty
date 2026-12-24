@@ -18,7 +18,7 @@ void loadHub().catch(() => {});
 const HubModels = lazySlot(loadHub, null, 'picture');
 
 /** The Hearth's flame, 0 to 1: nothing before the kindle, then as the night leaves it (night/hearthFlame.ts). */
-export const hearthFlameOf = (s: Pick<GameState, 'hearthLit' | 'hearthFlame'>) => (s.hearthLit === false ? 0 : Math.max(0, Math.min(1, s.hearthFlame ?? 1)));
+const hearthFlameOf = (s: Pick<GameState, 'hearthLit' | 'hearthFlame'>) => (s.hearthLit === false ? 0 : Math.max(0, Math.min(1, s.hearthFlame ?? 1)));
 
 /** `index`: the ground as monsters read it (world/groundIndex.ts), which the houses are walls in. */
 export const HubRender = React.memo(({ index }: { index?: Pick<ReturnType<typeof createGroundIndex>, 'setWalls'> | null }) => {

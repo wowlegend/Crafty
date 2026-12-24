@@ -1,9 +1,7 @@
-// letGo.ts: the page keeps no second copy of a picture. three uploads one and holds it for as long as its texture lives, in
-// case the card is lost, so everything drawn took its size twice: about 400 MB of a phone's memory, and a phone ends a page
-// that holds too much. Here a picture goes the moment the card has it. When three asks for it again (another card, a second
-// texture of the same picture) the texture is blank until it has come back, from its file or from what the browser keeps
-// beside the page. So nobody reads a texture's own picture: who paints from one asks `lendPicture`, and who draws from one a
-// single time and keeps what was drawn asks `canDraw` first.
+// letGo.ts: the page keeps no second copy of a picture. three holds one for as long as its texture lives, in case the card is lost:
+// 400 MB of a phone's memory. Here a picture goes the moment the card has it, and comes back, from its file or from what the browser
+// keeps beside the page, when three asks for it again; until then the texture is blank. So nobody reads a texture's own picture: who
+// paints from one asks `lendPicture`, and who draws from one a single time and keeps what was drawn asks `canDraw` first.
 import type { Texture } from 'three';
 
 /** One picture's copy in the page: whether it is `here`, `drop` lets it go, `bring` puts it back, and `read` unpacks it for somebody else. */

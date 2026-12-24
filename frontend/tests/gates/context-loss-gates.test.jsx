@@ -6,7 +6,7 @@ import { useGameStore } from '../../src/store/useGameStore';
 import { STRINGS } from '../../src/i18n/strings.js';
 import { writeWorld } from '../../src/game/worldSaves.js';
 import { ContextLossPanel } from '../../src/ui/ContextLossPanel.jsx';
-import { recoverFromContextLoss, whenDrawnAgain, onDeviceLost } from '../../src/game/contextRecovery.js';
+import { recoverFromContextLoss, onDeviceLost } from '../../src/game/contextRecovery.js';
 import { graphicsLostAt } from '../../src/render/quality.js';
 import { bootWorld, takeBootNote, BOOT_ATTEMPT_KEY, BOOT_NOTE_KEY } from '../../src/game/worldBoot.js';
 import { listWorlds, readWorld } from '../../src/game/worldSaves.js';
@@ -14,12 +14,6 @@ import { resolveResumeSpawn, RESUME_PROBE_MAX_SEC, SPAWN_PROBE_MAX_SEC } from '.
 import { voxelIndex } from '../../src/world/chunkLayout.js';
 import { DEEP_FLOOR } from '../../src/world/oceanProfile.js';
 
-/**
- * LOST GRAPHICS HAVE A WAY BACK. The world waits while a new device opens and goes on by itself (game/contextRecovery.ts onDeviceLost); where none is to
- * be had, a panel offers one tap: save, leave the tab's note, reload, and the boot (game/worldBoot.ts, before the first render) loads the noted world,
- * its blocks and the place where the player stood. The real panel against the real store, the real recovery and the real boot; that a real loss gets
- * here is the play test's (tests/e2e/graphics-lost.spec.js).
- */
 const memoryStorage = () => {
   const m = new Map();
   return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), _m: m };
@@ -190,9 +184,6 @@ describe('the resumed save spawns the player where they stood', () => {
     }
   });
   it('gives up for the origin spawn when the column never loads, or the save is unusable', () => {
-    // Both waits are seconds, the step taken each frame: the hold ends on the frame whose step reaches the bound, at any
-    // frame rate, and the resume waits the longer (its column may be chunks away). The Player's own hold at 60 and 120 Hz
-    // is tests/gates/player-placement-gates.test.jsx's.
     expect(resolveResumeSpawn(saved, null, RESUME_PROBE_MAX_SEC - 1 / 120, 1 / 120)).toEqual({ place: null, hold: false });
     expect(resolveResumeSpawn(saved, null, RESUME_PROBE_MAX_SEC - 2 / 120, 1 / 120)).toEqual({ place: null, hold: true });
     expect(RESUME_PROBE_MAX_SEC).toBeGreaterThan(SPAWN_PROBE_MAX_SEC);

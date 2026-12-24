@@ -1,11 +1,6 @@
-// loadedChunks.ts: which pieces of land are on screen, as one registry.
-//
-// Terrain registers a chunk when its mesh mounts and drops it when the mesh unmounts; this Set is also what the store's getGeneratedChunks hands to
-// the spawner and the perf probe, so there is ONE loaded set, not a private copy per consumer that can disagree with it.
-// The far land (world/FarLand.tsx) draws the true surface everywhere and leaves out what lies over a loaded chunk: it reads the set as a small mask
-// round the player, rebuilt only when the set's version or the player's chunk changes.
-// The chunk size and chunkOf live in chunkLayout.ts (the terrain worker needs them without this registry); re-exported here so the streamer and block
-// edits keep one import.
+// loadedChunks.ts: which pieces of land are on screen, as one registry: Terrain registers a chunk when its mesh mounts and drops it when that
+// goes. The spawner and the perf probe read the same Set (the store's getGeneratedChunks). The far land draws the true surface everywhere and
+// leaves out what lies over a loaded chunk, by a small mask round the player that is rebuilt only when the set or the player's chunk changes.
 import { CHUNK_SIZE, chunkOf } from './chunkLayout.ts';
 export { CHUNK_SIZE, chunkOf };
 

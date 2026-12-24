@@ -1,194 +1,100 @@
-import { describe, it, expect, vi } from 'vitest';
-import {
-  sanitizeSettings, loadSettings, saveSettings, initSettingsPersistence,
-  SETTINGS_KEY, SETTINGS_DEFAULTS,
-} from './settingsPersist.js';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { useGameStore } from '../store/useGameStore.jsx';
+import { initSettingsPersistence, sanitizeSettings, SETTINGS_KEY } from './settingsPersist.js';
 
-// Anti-tamper settings persistence: only the 5 known dials are ever read/written, each clamped, and a
-// corrupt/tampered/throwing blob can never inject bad state or throw. Storage is injected so this is a
-// pure unit (no jsdom/localStorage needed).
-
-// minimal in-memory Storage stand-in
-const fakeStorage = (init = {}) => {
-  const m = new Map(Object.entries(init));
-  return {
-    getItem: (k) => (m.has(k) ? m.get(k) : null),
-    setItem: (k, v) => m.set(k, String(v)),
-    _dump: () => m,
-  };
+const S = () => useGameStore.getState();
+const BOOT = { juiceIntensity: 1, juiceIntensityChoice: 1, reducedMotion: false, reducedMotionChoice: null, sfxVolume: 1, musicVolume: 1, masterMuted: false, lookSensitivity: 1, frameCap: 60 };
+const browser = (seed) => {
+  const m = new Map(seed === undefined ? [] : [[SETTINGS_KEY, typeof seed === 'string' ? seed : JSON.stringify(seed)]]);
+  return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, v), get kept() { return JSON.parse(m.get(SETTINGS_KEY) ?? '{}'); } };
 };
+let stop = null;
+/** A visit: the store as the page boots it, and what this browser kept. */
+const visit = (storage) => {
+  stop?.();
+  useGameStore.setState(BOOT);
+  stop = initSettingsPersistence(useGameStore, storage);
+};
+afterEach(() => { stop?.(); stop = null; useGameStore.setState(BOOT); });
 
-describe('sanitizeSettings', () => {
-  it('returns {} for non-object input', () => {
-    expect(sanitizeSettings(null)).toEqual({});
-    expect(sanitizeSettings(42)).toEqual({});
-    expect(sanitizeSettings(undefined)).toEqual({});
-  });
-
-  it('coerces masterMuted to a boolean', () => {
-    expect(sanitizeSettings({ masterMuted: 1 })).toEqual({ masterMuted: true });
-    expect(sanitizeSettings({ masterMuted: 0 })).toEqual({ masterMuted: false });
-    expect(sanitizeSettings({ masterMuted: 'yes' })).toEqual({ masterMuted: true });
-  });
-
-  it('clamps numeric dials to their ranges', () => {
-    expect(sanitizeSettings({ sfxVolume: 5 })).toEqual({ sfxVolume: 1 });
-    expect(sanitizeSettings({ sfxVolume: -3 })).toEqual({ sfxVolume: 0 });
-    expect(sanitizeSettings({ juiceIntensity: 0.5 })).toEqual({ juiceIntensity: 0.5 });
-    expect(sanitizeSettings({ lookSensitivity: 99 })).toEqual({ lookSensitivity: 2.5 });
-    expect(sanitizeSettings({ lookSensitivity: 0 })).toEqual({ lookSensitivity: 0.3 }); // lo clamp 0.3
-  });
-
-  it('coerces numeric strings then clamps', () => {
-    expect(sanitizeSettings({ sfxVolume: '0.7' })).toEqual({ sfxVolume: 0.7 });
-  });
-
-  it('drops non-finite numeric values', () => {
-    expect(sanitizeSettings({ sfxVolume: NaN })).toEqual({});
-    expect(sanitizeSettings({ sfxVolume: 'abc' })).toEqual({});
-    expect(sanitizeSettings({ musicVolume: Infinity })).toEqual({});
+describe('what the player set', () => {
+  it('is there at the next visit and the one after, whatever else they change meanwhile', () => {
+    const changes = [
+      ['sfxVolume', () => S().setSfxVolume(0.2), 0.2],
+      ['musicVolume', () => S().setMusicVolume(0.2), 0.2],
+      ['masterMuted', () => S().setMasterMuted(true), true],
+      ['lookSensitivity', () => S().setLookSensitivity(1.7), 1.7],
+      ['frameCap', () => S().setFrameCap(0), 0],
+    ];
+    const st = browser();
+    visit(st);
+    S().setJuiceIntensity(0.4);
+    for (const [name, change, value] of changes) {
+      visit(st);
+      change();
+      visit(st);
+      expect([S().juiceIntensity, S()[name]], name).toEqual([0.4, value]);
+    }
   });
 
-  it('drops unknown keys (only the known dials survive)', () => {
-    expect(sanitizeSettings({ hacker: 'evil', sfxVolume: 0.5 })).toEqual({ sfxVolume: 0.5 });
+  it('what is damaged is brought in range or dropped, and what is no setting is left out', () => {
+    visit(browser({ sfxVolume: 9, musicVolume: -3, lookSensitivity: 0, masterMuted: 1, frameCap: 30, bogus: 9 }));
+    expect(S()).toMatchObject({ sfxVolume: 1, musicVolume: 0, lookSensitivity: 0.3, masterMuted: true, frameCap: 60 });
+    expect('bogus' in S()).toBe(false);
+    visit(browser('{not json'));
+    expect(S()).toMatchObject(BOOT);
   });
 
-  // THE `__proto__: {}` TERM THAT USED TO SIT IN THE TEST ABOVE EXERCISED NOTHING.
-  //
-  // In an object literal, a bare `__proto__:` key SETS THE PROTOTYPE — it does not create an own
-  // property. So the input was just `{ hacker, sfxVolume }` with a plain prototype, and the pollution
-  // defense the term was standing in for was never reached. These do reach it.
-  it('does not inherit a dial from the prototype chain', () => {
-    // The real vector: `sanitizeSettings` decided membership with `k in raw`, and `in` walks the
-    // prototype chain. Any object arriving with a polluted prototype — or a globally polluted
-    // Object.prototype, which is what a pollution attack produces — would have had that value read
-    // straight into the sanitized output, which is the opposite of sanitizing.
-    expect(sanitizeSettings(Object.create({ sfxVolume: 0.9 }))).toEqual({});
-    expect(sanitizeSettings(Object.create({ masterMuted: true }))).toEqual({});
-  });
-
-  it('a JSON payload naming __proto__ cannot pollute Object.prototype', () => {
-    // The path loadSettings actually takes. JSON.parse creates an OWN "__proto__" key rather than
-    // setting the prototype, so this is the shape a stored-settings attack would really have.
-    const parsed = JSON.parse('{"__proto__":{"pwned":1},"sfxVolume":0.5}');
-    expect(sanitizeSettings(parsed)).toEqual({ sfxVolume: 0.5 });
-    expect({}.pwned, 'Object.prototype was polluted').toBeUndefined();
-  });
-
-  it('the defaults are themselves a valid (idempotent) sanitized set', () => {
-    expect(sanitizeSettings(SETTINGS_DEFAULTS)).toEqual(SETTINGS_DEFAULTS);
-  });
-});
-
-describe('loadSettings', () => {
-  it('returns {} when nothing is stored', () => {
-    expect(loadSettings(fakeStorage())).toEqual({});
-  });
-  it('reads + sanitizes a stored blob (clamps + drops unknowns)', () => {
-    const s = fakeStorage({ [SETTINGS_KEY]: JSON.stringify({ sfxVolume: 9, hacker: 1, masterMuted: 1 }) });
-    expect(loadSettings(s)).toEqual({ sfxVolume: 1, masterMuted: true });
-  });
-  it('never throws on invalid JSON -> {}', () => {
-    expect(loadSettings(fakeStorage({ [SETTINGS_KEY]: '{not json' }))).toEqual({});
-  });
-  it('never throws on a throwing storage -> {}', () => {
-    expect(loadSettings({ getItem: () => { throw new Error('blocked'); } })).toEqual({});
-  });
-});
-
-describe('saveSettings', () => {
-  it('writes the SANITIZED dials under SETTINGS_KEY and returns true', () => {
-    const s = fakeStorage();
-    expect(saveSettings({ sfxVolume: 5, hacker: 1 }, s)).toBe(true);
-    const written = JSON.parse(s.getItem(SETTINGS_KEY));
-    expect(written).toEqual({ sfxVolume: 1 }); // clamped, unknown dropped
-  });
-  it('returns false (never throws) when storage write is blocked', () => {
-    expect(saveSettings({ sfxVolume: 0.5 }, { setItem: () => { throw new Error('quota'); } })).toBe(false);
-  });
-});
-
-describe('initSettingsPersistence guards', () => {
-  it('is a safe no-op when localStorage is absent (node env)', () => {
-    const store = { setState: vi.fn(), getState: () => ({}), subscribe: vi.fn() };
-    initSettingsPersistence(store); // node test env has no localStorage
-    expect(store.setState).not.toHaveBeenCalled();
-  });
-  it('lets the game open where the browser blocks site data, and the name itself throws', () => {
+  it('a browser that blocks site data, where the very name throws, still opens the game', () => {
     Object.defineProperty(globalThis, 'localStorage', { configurable: true, get() { throw new DOMException('denied', 'SecurityError'); } });
-    try { expect(() => initSettingsPersistence(fakeStore())).not.toThrow(); } finally { delete globalThis.localStorage; }
+    try { expect(() => initSettingsPersistence(useGameStore)()).not.toThrow(); } finally { delete globalThis.localStorage; }
+    expect(() => visit({ getItem() { throw new Error('blocked'); }, setItem() { throw new Error('blocked'); } })).not.toThrow();
+    expect(() => S().setSfxVolume(0.5)).not.toThrow();
   });
 });
 
-// A minimal zustand-shaped store: getState/setState (merge) + a real subscribe so the persist glue can fire.
-const fakeStore = (initial = {}) => {
-  let state = { juiceIntensity: 1, sfxVolume: 1, musicVolume: 1, masterMuted: false, lookSensitivity: 1, ...initial };
-  const subs = new Set();
-  return {
-    getState: () => state,
-    setState: (patch) => { state = { ...state, ...patch }; },
-    subscribe: (cb) => { subs.add(cb); return () => subs.delete(cb); },
-    _change: (patch) => { state = { ...state, ...patch }; for (const cb of subs) cb(state); }, // fire a store change
-  };
-};
-
-describe('initSettingsPersistence hydrate + persist glue (injected storage)', () => {
-  it('HYDRATES the store from stored prefs on boot (sanitized)', () => {
-    const storage = fakeStorage({ [SETTINGS_KEY]: JSON.stringify({ sfxVolume: 0.4, masterMuted: true, bogus: 9 }) });
-    const store = fakeStore();
-    initSettingsPersistence(store, storage);
-    expect(store.getState().sfxVolume).toBe(0.4);       // MUTATION-PROOF: drop store.setState(loaded) -> RED
-    expect(store.getState().masterMuted).toBe(true);
-    expect('bogus' in store.getState()).toBe(false);    // unknown key never hydrated
+describe('Reduced Motion', () => {
+  it('that the device asks for never becomes the player\'s own, and gives their strength back when it ends', () => {
+    const st = browser({ juiceIntensity: 0.4 });
+    visit(st);
+    S().applyReducedMotion(true);
+    expect(S().juiceIntensity).toBe(0);
+    S().setSfxVolume(0.5);
+    expect(st.kept.juiceIntensity).toBe(0.4);
+    S().applyReducedMotion(false);
+    expect(S().juiceIntensity).toBe(0.4);
   });
 
-  it('PERSISTS a watched-dial change to storage (sanitized)', () => {
-    const storage = fakeStorage();
-    const store = fakeStore();
-    initSettingsPersistence(store, storage);
-    store._change({ sfxVolume: 0.25 });
-    expect(JSON.parse(storage.getItem(SETTINGS_KEY)).sfxVolume).toBe(0.25); // MUTATION-PROOF: drop saveSettings -> RED
+  it('switched on and off gives the player\'s strength back, over a reload too', () => {
+    const st = browser({ juiceIntensity: 0.4 });
+    visit(st);
+    S().setReducedMotion(true);
+    expect(S().juiceIntensity).toBe(0);
+    visit(st);
+    expect([S().reducedMotion, S().juiceIntensity]).toEqual([true, 0]);
+    S().setReducedMotion(false);
+    expect([S().juiceIntensity, st.kept.juiceIntensity]).toEqual([0.4, 0.4]);
   });
 
-  it('does NOT persist when no watched dial changed (the sameSettings guard, no redundant writes)', () => {
-    const storage = fakeStorage();
-    const store = fakeStore();
-    initSettingsPersistence(store, storage);
-    store._change({ unrelated: 42 }); // not one of the 5 dials
-    expect(storage.getItem(SETTINGS_KEY)).toBeNull();
-  });
-
-  it('the returned cleanup unsubscribes (no persist after cleanup)', () => {
-    const storage = fakeStorage();
-    const store = fakeStore();
-    const cleanup = initSettingsPersistence(store, storage);
-    cleanup();
-    store._change({ sfxVolume: 0.9 });
-    expect(storage.getItem(SETTINGS_KEY)).toBeNull();
+  it('is not a strength of 0, and moving the strength under it turns it off', () => {
+    visit(browser());
+    S().setJuiceIntensity(0);
+    expect(S().reducedMotion).toBe(false);
+    S().setReducedMotion(true);
+    S().setJuiceIntensity(0.7);
+    expect([S().reducedMotion, S().juiceIntensity]).toEqual([false, 0.7]);
   });
 });
 
-// The language is a setting like the dials: a player who picks Chinese in Settings finds it after a reload
-// (registry AUDIT:replica-1101:4-ui-10). It is restored through the store's setLocale, which fetches the Chinese lines
-// before it flips, never by writing `locale` raw.
-describe('the language persists', () => {
-  it('keeps en and zh-CN and drops anything else', () => {
-    expect(sanitizeSettings({ locale: 'zh-CN' }).locale, 'a saved Chinese locale was dropped').toBe('zh-CN');
-    expect(sanitizeSettings({ locale: 'en' }).locale).toBe('en');
-    expect('locale' in sanitizeSettings({ locale: 'fr' }), 'an unknown locale was kept').toBe(false);
-    expect('locale' in sanitizeSettings({ locale: 7 })).toBe(false);
-  });
-
-  it('restores a saved locale through setLocale, and saves a change of language', () => {
-    const storage = fakeStorage({ [SETTINGS_KEY]: JSON.stringify({ locale: 'zh-CN' }) });
-    const setLocale = vi.fn();
-    const store = fakeStore({ locale: 'en', setLocale });
-    initSettingsPersistence(store, storage);
-    expect(setLocale, 'the saved locale was not restored through setLocale').toHaveBeenCalledWith('zh-CN');
-    expect(store.getState().locale, 'the locale was written raw, past the lazy line fetch').toBe('en');
-
-    store._change({ localeChoice: 'zh-CN' });
-    store._change({ localeChoice: 'en' });
-    expect(JSON.parse(storage.getItem(SETTINGS_KEY)).locale, 'a change of language was not saved').toBe('en');
-  });
+it('the language comes back through setLocale, which fetches its lines, and a change of it is kept; one we have not is dropped', () => {
+  expect(sanitizeSettings({ locale: 'fr' })).toEqual({});
+  const st = browser({ locale: 'zh-CN' });
+  const setLocale = vi.spyOn(S(), 'setLocale').mockImplementation(() => {});
+  useGameStore.setState({ setLocale });
+  visit(st);
+  expect(setLocale).toHaveBeenCalledWith('zh-CN');
+  useGameStore.setState({ localeChoice: 'zh-CN' });
+  useGameStore.setState({ localeChoice: 'en' });
+  expect(st.kept.locale).toBe('en');
+  useGameStore.setState(useGameStore.getInitialState());
 });

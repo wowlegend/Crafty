@@ -1,4 +1,4 @@
-// farPatches.js: which squares of far land are drawn this frame, and how finely. The land is one grid drawn many times
+// farPatches.ts: which squares of far land are drawn this frame, and how finely. The land is one grid drawn many times
 // over: a patch is FAR_STEP cells of its map a side, patches double in size with distance (a quadtree), and near the end
 // of its ring each vertex slides onto the next coarser grid, so rings meet without a crack or a pop. Pure.
 import type { Plane } from 'three';
@@ -15,10 +15,10 @@ export const MAX_PATCHES = 512;
 /** Numbers per patch: its corner's x and z, its cell and its level. */
 export const PATCH_STRIDE = 4;
 
-/** Where a map in place lies, in its own texels, and its blocks' heights (world/farLevels.js levelBounds). */
+/** Where a map in place lies, in its own texels, and its blocks' heights (world/farLevels.ts levelBounds). */
 export interface PlacedMap { ox: number; oz: number; bounds: Float32Array }
 /** Whether `map` holds everything its ring needs round the eye. */
-export function levelCovers(map: PlacedMap | null, level: number, x: number, z: number) {
+function levelCovers(map: PlacedMap | null, level: number, x: number, z: number) {
   if (!map) return false;
   const u = x / farCell(level) - map.ox, v = z / farCell(level) - map.oz, m = RING_CELLS + 2;
   return u >= m && v >= m && u <= FAR_N - m && v <= FAR_N - m;
@@ -85,7 +85,7 @@ function visit(level: number, ix: number, iz: number, lo: number, hi: number) {
 
 /**
  * Fill `edge` and `open` (Float32Arrays of MAX_PATCHES patches) with the patches in view: `edge` those that share ground
- * with a loaded chunk, whose shader must cut the chunk's square out, `open` the rest, finest first in each. `mask` is world/loadedChunks.js
+ * with a loaded chunk, whose shader must cut the chunk's square out, `open` the rest, finest first in each. `mask` is world/loadedChunks.ts
  * buildLoadedMask's answer. Returns { edge, open } counts, the same object each time.
  */
 export function selectPatches({ x, z, planes, maps, mask, edge, open }: {

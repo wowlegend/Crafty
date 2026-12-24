@@ -22,7 +22,7 @@ const HALF_WIDTH = 0.0135;
 /** How the blades thin with distance (grassPatch.ts bladeShare), and how each widens to cover for the rest. */
 const WIDEN = -0.58;
 /** How far a body presses the grass aside, metres. */
-export const PRESS_RADIUS = 1.5;
+const PRESS_RADIUS = 1.5;
 
 /** Ripe seed, linear. */
 const SEED = vec3(0.62, 0.52, 0.31);

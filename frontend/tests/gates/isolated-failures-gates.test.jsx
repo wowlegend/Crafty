@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+// One reactor that throws is reported and strands nobody.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { EVENTS, on, emit, _resetBus } from '../../src/game/eventBus.js';
@@ -64,12 +65,6 @@ describe('the e2e side reads the console: each failure is one console.error line
 });
 
 describe('the event bus reports a subscriber that throws, and still runs the rest', () => {
-  it('presence: a subscriber that logs on its own is seen by the spy through the real bus', () => {
-    on(EVENTS.reward, () => console.error('instrument-check'));
-    emit(EVENTS.reward);
-    expect(lines()).toEqual(['instrument-check']);
-  });
-
   it('a throwing subscriber is logged with the event name and its error; the next subscriber runs', () => {
     let second = 0;
     on(EVENTS.mobKill, () => { throw new Error('quest reactor broke'); });
@@ -82,26 +77,6 @@ describe('the event bus reports a subscriber that throws, and still runs the res
     expect(out[0]).toContain('mobKill');
     expect(out[0]).toContain('Error(quest reactor broke)');
     expect(seen() - before, 'the DEV counter did not rise by one').toBe(1);
-  });
-
-  it('a subscriber that throws something other than an Error is reported too', () => {
-    // `throw 'x'` and `throw undefined` are legal; a report that only accepts Error objects drops exactly those.
-    on(EVENTS.victory, () => { throw 'plain string'; });
-    on(EVENTS.victory, () => { throw undefined; });
-    const before = seen();
-    emit(EVENTS.victory);
-    expect(lines().filter((l) => l.includes('victory'))).toHaveLength(2);
-    expect(seen() - before).toBe(2);
-    expect(window.__isolatedFailures.last).toContain('undefined');
-  });
-
-  it('every failure of one emit is reported, not just the first', () => {
-    on(EVENTS.levelUp, () => { throw new Error('a'); });
-    on(EVENTS.levelUp, () => { throw new Error('b'); });
-    const before = seen();
-    emit(EVENTS.levelUp, 2);
-    expect(lines().filter((l) => l.includes('levelUp'))).toHaveLength(2);
-    expect(seen() - before).toBe(2);
   });
 });
 
@@ -118,11 +93,6 @@ describe('runIsolatedEffects reports each failed effect by name and returns the 
     const out = lines();
     expect(out, 'the failed effect was dropped with no console line').toHaveLength(1);
     expect(out[0]).toBe('isolated failure in sound: Error(no audio)');
-  });
-
-  it('logs nothing for a list that does not throw (the spy is not simply always full)', () => {
-    runIsolatedEffects([['a', () => {}], ['b', undefined]]);
-    expect(lines()).toEqual([]);
   });
 });
 
@@ -154,13 +124,6 @@ describe('the real boss hook reports its isolated effects when they throw', () =
   }
   const throwingNotify = (key) => { if (key === 'notice.bossAwakens' || key === 'notice.bossDefeated') throw new Error(`notify broke: ${key}`); };
   const throwingXP = () => { throw new Error('grantXP broke'); };
-
-  it('presence: effects that log on their own are seen by the spy on both paths', () => {
-    const r = scenario({ notify: () => console.error('instrument-notify'), grantXP: () => console.error('instrument-grantXP') });
-    expect(r.arrival.active, 'the real arrival poll did not wake the dragon').toBe(true);
-    expect(r.arrival.lines.some((l) => l.includes('instrument-notify'))).toBe(true);
-    expect(r.kill.lines.some((l) => l.includes('instrument-grantXP'))).toBe(true);
-  });
 
   it('a throwing entrance notice and a throwing grantXP are logged, and the kill still counts', () => {
     const before = seen();

@@ -9,7 +9,7 @@ import type { Tier } from './tierGovernor.ts';
 import type { gpuSpeed } from './deviceTest.ts';
 
 export interface Screen { cssWidth: number; cssHeight: number; devicePixelRatio: number; touch: boolean }
-/** `sure`: from a test that a busy page cannot fool. One kept before 2026-12-24 may be far too low: it opens this visit and is asked again. */
+/** `sure`: from a test that a busy page cannot fool. One without it may be far too low: it opens this visit and is asked again. */
 interface Kept { speed: number; at: number; sure?: boolean; left?: Tier; until?: number }
 
 export const DEVICE_KEY = 'crafty_device';
@@ -19,8 +19,7 @@ const LEFT_DAYS = 3;
 const DAY = 86400000;
 
 /** What a frame asks of the card, in deviceTest.ts's units (millions of pixel rounds): whatever its size, and for each
- *  million pixels shaded. Estimates, until scripts/perf/card.mjs has timed the card alone on an M1
- *  (decisions.d/2026-12-23-the-card-is-asked.md). */
+ *  million pixels shaded. Estimates, until scripts/perf/card.mjs has timed the card alone on an M1. */
 const ASKS: Record<'med' | 'high', readonly [fixed: number, perMpx: number]> = { med: [12, 9], high: [35, 30] };
 /** The part of a 60 Hz frame the card may be busy: less on battery and with no fan. */
 const SHARE = { touch: 0.4, desk: 0.6 };

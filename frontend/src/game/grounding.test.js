@@ -1,23 +1,11 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { supportedGround, MAX_SLOPE_CLIMB_RAD } from './grounding.js';
+import { groundUnder, MAX_SLOPE_CLIMB_RAD } from './grounding.js';
 import { moveKinematic } from './kinematicMove.js';
 import { GLUE_VELOCITY, applyGravity } from './locomotion.js';
 import { BASE_CAPSULE } from './beasts.js';
 import { generateMesh } from '../world/mesher.js';
 import { CHUNK_SIZE, CHUNK_VOLUME, voxelIndex } from '../world/chunkLayout.js';
-
-// supportedGround against real Rapier (rapier3d-compat 0.19.2) and the real mesher's trimesh, with the controller made as
-// player/Player.tsx makes it, driven the way the Player drives it (moveKinematic on the 1/60 s step accumulator):
-//  - on flat ground a walk loses no ground the controller found: the frames whose sweep met no floor (the snap) are
-//    borne by the cast under the capsule;
-//  - a fall down a one-column shaft 0.03 m off its middle is never ground, while the controller's own flag reads ground on
-//    some of its frames (the defect is present in the run, so its absence below is measured, not assumed);
-//  - on the brink of a ledge, borne only by its edge, the capsule is ground while the edge meets it within 45 degrees of
-//    up (40) and not past it (50), where the controller's flag still reads ground and the cast under the capsule meets the
-//    edge's slanted face (measured 2026-10-31: sweep normal 0.65, cast normal 0.52);
-//  - a frame the controller calls airborne stays airborne (a stand-in controller: the claim is the function's).
-// The Player's use of it (the jump, the glue) is tests/gates/player-wall-ground-gates.test.jsx's.
 
 const DT = 1 / 60;
 const TOP = 30;
@@ -61,7 +49,7 @@ function play(world, p, hz, sec, move) {
     const v = move(f);
     moveKinematic(p.body, p.kcc, p.collider, { x: v.x / hz, y: vy / hz, z: v.z / hz }, p.filter);
     const kcc = p.kcc.computedGrounded();
-    grounded = supportedGround(p.kcc, world, p.body, p.collider, p.filter);
+    grounded = groundUnder(p.kcc, world, p.body, p.collider, p.filter) !== null;
     n.frames++;
     if (kcc) n.kcc++;
     if (grounded) n.supported++;
@@ -70,7 +58,7 @@ function play(world, p, hz, sec, move) {
   return n;
 }
 
-describe('supportedGround: the controller\'s ground, kept only where a walkable face bears the capsule', () => {
+describe('groundUnder: the controller\'s ground, kept only where a walkable face bears the capsule', () => {
   for (const hz of [60, 120]) {
     it(`${hz} Hz: a walk on flat ground keeps every ground the controller found`, () => {
       const world = makeWorld();
@@ -99,16 +87,13 @@ describe('supportedGround: the controller\'s ground, kept only where a walkable 
       const p = makePlayer(world, { x: 4.5, y: TOP + d * Math.cos(a) + BASE_CAPSULE.halfHeight, z: LEDGE.z + d * Math.sin(a) });
       world.step();
       moveKinematic(p.body, p.kcc, p.collider, { x: 0, y: GLUE_VELOCITY / 60, z: 0 }, p.filter);
-      read[deg] = { kcc: p.kcc.computedGrounded(), supported: supportedGround(p.kcc, world, p.body, p.collider, p.filter) };
+      read[deg] = { kcc: p.kcc.computedGrounded(), supported: groundUnder(p.kcc, world, p.body, p.collider, p.filter) !== null };
     }
     expect(read[50].kcc, `SETUP: the controller does not call the brink ground, so the case measures nothing ${JSON.stringify(read)}`).toBe(true);
     expect(read[40].supported, `an edge 40 degrees from up does not bear the capsule ${JSON.stringify(read)}`).toBe(true);
     expect(read[50].supported, `an edge 50 degrees from up bears the capsule ${JSON.stringify(read)}`).toBe(false);
   });
 
-  // The rule removes grounds and never adds one: a frame the controller calls airborne stays airborne, whatever its sweep
-  // met and the cast under the capsule finds. A stand-in controller and world, since the claim is the function's: one
-  // whose sweep met a floor and whose cast meets one, grounded or not.
   it('a frame the controller calls airborne is airborne, though its sweep met a floor and the cast under it finds one', () => {
     const floor = { normal1: { x: 0, y: 1, z: 0 } };
     const stand = (grounded) => ({
@@ -117,7 +102,7 @@ describe('supportedGround: the controller\'s ground, kept only where a walkable 
     const world = { castShape: () => floor };
     const body = { nextTranslation: () => ({ x: 0, y: TOP + 0.95, z: 0 }) };
     const collider = { shape: {} };
-    const read = { grounded: supportedGround(stand(true), world, body, collider), airborne: supportedGround(stand(false), world, body, collider) };
+    const read = { grounded: groundUnder(stand(true), world, body, collider) !== null, airborne: groundUnder(stand(false), world, body, collider) !== null };
     expect(read.grounded, `SETUP: a grounded frame on a floor is not ground, so the airborne one measures nothing ${JSON.stringify(read)}`).toBe(true);
     expect(read.airborne, `a frame the controller called airborne was made ground ${JSON.stringify(read)}`).toBe(false);
   });

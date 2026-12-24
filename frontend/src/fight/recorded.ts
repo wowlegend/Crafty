@@ -13,12 +13,9 @@ export interface Shape {
   clip?: string;
   blow?: BlowShape;
   edge?: readonly [number, number];
-  /** Another hand than the usual one. */
-  grip?: Grip;
   turn?: number;
   tell?: Tell;
   safe?: readonly [number, number];
-  floor?: number;
   live?: Move['live'];
   next?: number;
   out?: number;
@@ -63,12 +60,12 @@ export function movesOf<K extends string>(kind: string, shapes: Readonly<Record<
   for (const name of Object.keys(shapes) as K[]) {
     const clip = motion.clips.get(shapes[name].clip ?? name), s = shapes[name];
     if (!clip) continue;
-    const path = (g: Grip) => { let p = g === grip ? paths.get(clip) : undefined; if (!p) { p = pathOf(body, root, motion, clip, g); if (g === grip) paths.set(clip, p); } return p; };
+    const path = () => { let p = paths.get(clip); if (!p) paths.set(clip, p = pathOf(body, root, motion, clip, grip)); return p; };
     const live = s.live ?? (clip.live ? (Array.isArray(clip.live[0]) ? clip.live as unknown as Move['live'] : [clip.live]) : []), end = s.hold ?? clip.ms, last = live[live.length - 1]?.[1] ?? 0;
     out[name] = {
       id: `${kind}.${name}`, clip: clip.name, live, next: s.next ?? (clip.next || last || end), out: s.out ?? (clip.out || last || end), end, step: clip.step && !clip.loop ? clip.step : STILL,
-      ...(s.aside && { aside: s.aside }), ...(s.safe && { safe: s.safe }), ...(s.floor && { floor: s.floor }), ...(s.tell && { tell: s.tell }), ...(s.held && { held: s.held }),
-      turn: s.turn ?? 0, edge: s.edge ?? [0, 0.1], blow: s.blow ?? NONE, path: live.length ? path(s.grip ?? grip) : STILL_PATH,
+      ...(s.aside && { aside: s.aside }), ...(s.safe && { safe: s.safe }), ...(s.tell && { tell: s.tell }), ...(s.held && { held: s.held }),
+      turn: s.turn ?? 0, edge: s.edge ?? [0, 0.1], blow: s.blow ?? NONE, path: live.length ? path() : STILL_PATH,
     };
   }
   return out;

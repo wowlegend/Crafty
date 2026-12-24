@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { GameMethods } from '../GameMethods.ts';
 import { aheadOnScreen } from '../fight/fightView.ts';
 import { playerFight } from '../fight/playerFight.ts';
-import { COYOTE_TIME, JUMP_BUFFER, bufferOk, coyoteOk } from '../game/gameFeel.ts';
+import { bufferOk, coyoteOk } from '../game/gameFeel.ts';
 import { HAUL_OUT_RAD, HAUL_OUT_S, MAX_SLOPE_CLIMB_RAD, groundUnder } from '../game/grounding.ts';
 import { GLUE_VELOCITY, VAULT_VELOCITY, applyGravity, jumpVelocity } from '../game/locomotion.ts';
 import { noteRide, stepCarriers } from '../game/movingGround.ts';
@@ -109,7 +109,7 @@ export function climbLedge(p: Self, f: Frame) {
  */
 export function stepRise(p: Self, f: Frame) {
   const { input, live, nowSec: now, bodyDt, waterFace, feetY } = f, rolls = p.dodge.isActive;
-  const graced = p.velocityY <= 0.001 && coyoteOk(f.grounded, now, p.lastGroundedAt, COYOTE_TIME) && bufferOk(p.lastJumpPress, now, JUMP_BUFFER);
+  const graced = p.velocityY <= 0.001 && coyoteOk(f.grounded, now, p.lastGroundedAt) && bufferOk(p.lastJumpPress, now);
   f.jumps = !f.swimming && live && !rolls && !(playerFight.ready && playerFight.lies) && ((f.grounded && input.jump) || graced);
   // A blow's own freeze holds the leap it gives until the body can move.
   const loft = isWorldFrozen() ? null : p.loft;

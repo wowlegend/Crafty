@@ -72,7 +72,7 @@ function GameApp() {
   const withFriends = useGameStore((s) => s.withFriends);
   const landBuilt = useGameStore((s) => s.isSpawnChunkLoaded), worldDrawn = useGameStore((s) => s.worldDrawn);
   const gameStarted = useGameStore((s) => s.gameStarted), isAlive = useGameStore((s) => s.isAlive), isDay = useGameStore((s) => s.isDay);
-  const { musicEnabled, playBackgroundMusic, resumeAudio } = useSounds();
+  const { playBackgroundMusic, resumeAudio } = useSounds();
   const { playSwing, playHit, playDefeat } = useGameSounds();
 
   const [isWorldBuilt, setIsWorldBuilt] = useState(false);
@@ -196,9 +196,9 @@ function GameApp() {
   useEffect(() => {
     if (isPointerLocked) {
       resumeAudio(); // for the sounds, with the music off too
-      if (musicEnabled) playBackgroundMusic();
+      playBackgroundMusic();
     }
-  }, [isPointerLocked, musicEnabled, playBackgroundMusic, resumeAudio]);
+  }, [isPointerLocked, playBackgroundMusic, resumeAudio]);
 
   // The device's own wish for less motion.
   useEffect(() => {

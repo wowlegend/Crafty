@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+// A hunt is shown by its creature's name in the language shown, never by the words a save carried.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, cleanup, renderHook, act } from '@testing-library/react';
 vi.mock('../../src/input/touchDevice', () => ({ isTouchDevice: vi.fn(() => false) }));

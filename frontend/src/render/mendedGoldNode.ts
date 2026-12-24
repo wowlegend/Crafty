@@ -1,5 +1,5 @@
 // mendedGoldNode.ts: the gold in the cracks (mendedGold.ts says what it means and how a mesh wears it), as nodes over
-// whatever a material already is. Only render/webgpuRenderer.js's modules import it.
+// whatever a material already is. Only render/webgpuRenderer.ts's modules import it.
 import type { MeshStandardNodeMaterial } from 'three/webgpu';
 import { Fn, If, abs, clamp, dFdx, dFdy, exp, float, length, materialColor, materialEmissive, materialMetalness, materialRoughness, max, mix, modelScale, positionGeometry, sin, smoothstep, texture3D, time, uniform, varying, vec3, vec4 } from 'three/tsl';
 import * as THREE from 'three';

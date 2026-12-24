@@ -4,8 +4,7 @@ import { makeWorldNoise } from '../../src/world/worldNoise.js';
 import { SPAN, APRON, SMOOTH, CUBE, AIR, fieldIndex } from '../../src/world/smoothMesher.js';
 import { CHUNK_SIZE, CHUNK_HEIGHT, voxelIndex, CHUNK_VOLUME } from '../../src/world/chunkLayout.js';
 
-// World W2 U2: which cells are ground, what the cube mesher is left with, and what a chunk assumes of a neighbour not
-// yet built. The worker's own gate (tests/gates/smooth-ground-worker-gates.test.js) drives the whole of it.
+// Which cells are ground, what the cube mesher is left with, and what a chunk assumes of a neighbour not yet built. The worker's own gate (tests/gates/smooth-ground-worker-gates.test.js) drives the whole of it.
 const GRASS = 1, STONE = 3, WOOD = 6, WATER = 9;
 const TOP = 40;
 

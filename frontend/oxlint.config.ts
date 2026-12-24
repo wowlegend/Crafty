@@ -32,7 +32,7 @@ const GAME = [
   // Above 60 Hz a bare write loses the moves of frames that took no physics step; Rapier's own flag counts a wall as ground.
   {
     selector: 'CallExpression[callee.property.name=/^(setNextKinematicTranslation|computedGrounded)$/]',
-    message: 'use moveKinematic() (src/game/kinematicMove.ts) or supportedGround() (src/game/grounding.ts)',
+    message: 'use moveKinematic() (src/game/kinematicMove.ts) or groundUnder() (src/game/grounding.ts)',
   },
   // Both move the frame clock's last reading to now, so the next frame's delta comes up short by all the work done since
   // this frame began: with 4 ms of it the whole game ran a quarter slow.

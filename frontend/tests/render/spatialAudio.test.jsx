@@ -2,12 +2,12 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import React from 'react';
 
-// The sound that stands in the world (render/SpatialAudioController.jsx) on three's own PositionalAudio, over an audio
-// context that writes down what it is told, in order. Whether it reads well is Kevin's ear.
+// The sound that stands in the world (render/SpatialAudioController.ts) on three's own PositionalAudio, over an audio
+// context that writes down what it is told, in order.
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
-vi.mock('@react-three/rapier', () => ({ useRapier: () => ({}) }));
+vi.mock('@react-three/rapier', () => ({ useRapier: () => ({ rapier: { Ray: class { origin = {}; dir = {}; } }, world: { castRay: () => null } }) }));
 const heard = vi.hoisted(() => ({ value: null }));
-vi.mock('../../src/audio/SoundManager', () => ({ useSounds: () => heard.value }));
+vi.mock('../../src/audio/SoundManager', () => ({ useSounds: () => heard.value, VOICE_LEVEL: 0.5 }));
 const { mountR3F } = await import('../gates/_r3f.jsx');
 const { SpatialAudioController } = await import('../../src/render/SpatialAudioController.ts');
 const { useGameStore } = await import('../../src/store/useGameStore');
@@ -50,7 +50,7 @@ let r;
 const mount = async () => {
   log = [];
   const ctx = audioContext();
-  heard.value = { audioContext: ctx, sounds: { 'hit:flesh': { duration: 0.2 } }, soundEnabled: true, volume: 0.5, getMasterBus: () => null };
+  heard.value = { audioContext: ctx, sounds: { 'hit:flesh': { duration: 0.2 } }, getMasterBus: () => null };
   r = await mountR3F(<SpatialAudioController />);
   await r.step(1);
   log = [];

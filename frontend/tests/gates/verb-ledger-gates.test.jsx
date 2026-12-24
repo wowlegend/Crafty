@@ -7,34 +7,8 @@ import * as THREE from 'three';
 // so route those streams back to Math.random here.
 vi.mock('../../src/game/simRandom.js', () => ({ simStream: () => () => Math.random(), simSeed: () => 0, pinSimRolls: () => {} }));
 
-/**
- * THE VERB LEDGER: every player verb pays, counts and sounds what the world's owner says it did, not what the click asked.
- *
- * The terrain worker owns the voxels; a click only asks. Paid at the click, a mine clicked twice before the worker
- * answered (the trimesh is rebuilt a few milliseconds later, so the second ray meets the old face) played the break sound
- * twice and counted twice toward Miner and Deep Digger for one block (registry AUDIT:numeric:mine-credit-paid-by-click-
- * not-break); an empty chest mined came back as one wood, not the chest the Forge sold for eight
- * (AUDIT:numeric:empty-chest-pickup-returns-wood); the dragon's smash, which no player asks for, paid its blocks into the
- * bag, aimed at the air above the ground and took a chest's wood (AUDIT:numeric:dragon-crater-pays-player-and-aims-at-air).
- *
- * Mounted: the real MinecraftWorld (world/Terrain.jsx) through R3F's own reconciler under the real <Physics> of
- * @react-three/rapier 2.2 (its ESM build, so it shares the reconciler), with the real
- * castBuildRay, castWorldRay, ground probe and target outline, the real mine and place verbs, and the real quest hook. The
- * real terrain worker runs in this process; its replies are delivered when the test pumps them, so a click before the pump
- * is a click inside the window between the click and the worker's answer. Clicks are routed by the real verb router as
- * player/keys.ts performVerb routes them with no mob in reach. Each row compares what the player got against what the
- * worker reported in the same run:
- *  - a mine clicked twice before the worker answers is one break: one block, one count, one sound, heard at the block;
- *  - every block the hotbar holds and every good the Forge sells, placed and mined, comes back as itself;
- *  - the dragon's smash breaks only blocks (never the air above them, never a chest) and pays, counts and sounds nothing;
- *  - before the world steps again, the next click's build ray and the outline meet a cell just placed, while the world's
- *    own query still meets the ground behind it (Terrain.jsx hands world/buildRay.js placedCells.unindexed()).
- *
- * WHAT THIS DOES NOT CHECK: the Player loop's own queries, a real browser's worker timing (the window is made by the pump), the Delete
- * Tool's batched removal (tests/gates/terrain-quest-callback-gates.test.js), and sound mixing.
- *
- * Mutation-Proof: see the commit trailer.
- */
+// Every player verb pays, counts and sounds what the terrain worker says it did, not what the click asked: the worker owns the voxels, and a second click
+// can come before its answer. The real Terrain is mounted, with the worker stood in for so that a test says when it answers.
 
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
 vi.mock('@react-three/rapier', () => import('@react-three/rapier/dist/react-three-rapier.esm.js'));
@@ -327,10 +301,7 @@ describe('the dragon\'s smash is a hazard: it breaks the ground under it and pay
   }, ROW_MS);
 });
 
-// Terrain.jsx's own wiring of the query that sees a cell placed since the last world step (world/buildRay.js
-// castRayNearest): the click's build ray and the target outline each hand it placedCells.unindexed(). Rapier answers a
-// world query from a broad phase only a step updates, so until the next step the world's own ray passes through the new
-// cell's stand-in to the ground behind it, and a second click between one pair of frames aimed there.
+// The click's build ray and the target outline each see a cell placed since the last world step, which the world's own ray passes through.
 describe('a cell placed since the last world step is seen by the next click and by the outline (Terrain.jsx)', () => {
   it('the build ray and the outline meet the new cell before any step, where the world\'s own query meets the ground', async () => {
     const c = SITES[4];
@@ -354,7 +325,7 @@ describe('a cell placed since the last world step is seen by the next click and 
     expect(intoCell, 'SETUP: the camera\'s ray does not cross the new cell').toBeGreaterThan(0);
     expect(bvh?.timeOfImpact, 'SETUP: the world\'s own query already sees the new cell, so this measures nothing')
       .toBeGreaterThan(intoCell + 0.5);
-    // The next click between the same pair of frames: Terrain.jsx's castBuildRay.
+    // The next click between the same pair of frames.
     let next;
     await act(async () => { next = GameMethods.castBuildRay(); });
     // The next frame, of no time (no world step), from a pose a few centimetres along: the outline casts again.
@@ -374,8 +345,7 @@ describe('a cell placed since the last world step is seen by the next click and 
   }, ROW_MS);
 });
 
-// The outline frames the cell a left click takes. Over a mob the click strikes it (input/reticle.js 'strike') and takes
-// no block, so the outline that framed the wall behind the mob promised a mine the click would not make (QUEUE:Q26/a).
+// The outline frames the cell a left click takes. Over a mob the click strikes it and takes no block.
 describe('the outline steps aside while the click would strike a mob (Terrain.jsx, input/reticle.js)', () => {
   it('hidden while the crosshair reads strike, on the aimed cell the frame after it does not', async () => {
     const { setReticle } = await import('../../src/input/reticle.js');
@@ -401,20 +371,15 @@ describe('the outline steps aside while the click would strike a mob (Terrain.js
   }, ROW_MS);
 });
 
-// The placement numbering lives as long as the worker (world/placedCellColliders.js): terrain.worker.js stamps every mesh
-// with the last placement seq it has applied, for as long as it lives, and a mesh retires its chunk's stand-ins numbered at
-// or below its stamp. Terrain.jsx makes the numbering beside the worker, at module scope. Made inside the component, a
-// world mounted again would number from 1 again, under the worker's stamp, and the first mesh of that chunk the worker made
-// before the new placement reached it would retire the new cell's stand-in: the cell open to the player until its own mesh
-// lands (registry REVIEW:fix-invisible-box:cut-argument-ungated).
+// The placements' numbering lives as long as the worker does: numbered from 1 again, a world mounted again would lose its first cells' stand-ins to a mesh
+// made before them.
 describe('a world mounted again over the same worker keeps the cell it places solid until the mesh that holds it (Terrain.jsx)', () => {
   it('a mesh the worker made before the new placement reached it does not retire that placement\'s stand-in', async () => {
     const stamps = (rs) => rs.filter((m) => m.type === 'chunk_mesh').map((m) => m.payload.editSeq);
     const kind = HOTBAR_BLOCKS[0];
     const stock = () => store.setState((s) => ({ selectedBlock: kind, buildingMode: 'single', buildSize: 1,
       inventory: { ...s.inventory, blocks: { ...s.inventory.blocks, [kind]: (s.inventory.blocks[kind] || 0) + 1 } } }));
-    // A placement of its own first, so the worker's stamp numbers something however the file is run (alone, the case had
-    // none to read: the dynamic review of lane L13 part 2, its F4).
+    // A placement of its own first, so that the worker's stamp numbers something when this case runs alone too.
     const [first] = openColumns(1);
     expect(first, 'SETUP: the chunk has no open column').toBeTruthy();
     stock();

@@ -1,5 +1,5 @@
-// GroundRing.tsx — a ring of light laid over the land: the edge of a friendly battle (net/ui/DuelRing.jsx) and of a hold at
-// a shrine (night/shrineHoldViews.jsx). A flat disc at one height is under the ground uphill and in the air downhill.
+// GroundRing.tsx: a ring of light laid over the land: the edge of a friendly battle (net/ui/DuelRing.tsx) and of a hold at a
+// shrine (night/shrineHoldViews.tsx). A flat disc at one height is under the ground uphill and in the air downhill.
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';

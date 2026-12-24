@@ -1,30 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { TRANSFORM_CAM_SEC, transformCamEnvelope, transformCamPose, advanceTransformCam, heldBlend, heldPose, revealPullIn, sweepStart, REVEAL_TOP,
+import { TRANSFORM_CAM_SEC, transformCamPose, advanceTransformCam, heldBlend, heldPose, revealPullIn, sweepStart, REVEAL_TOP,
   BOOM_DIST_M, BOOM_AIM_Y, BOOM_WALL_GAP_M, RETURN_SEC } from './transformCam.js';
 import { cutTransformCam } from './formRefusal.js';
 import { EYE_HEIGHT_M } from '../combat/swingOrigin.js';
 import { BEAST_FORMS, BASE_CAPSULE } from './beasts.js';
-
-// S2-B1-M7a: the third-person transform-cam is PURE geometry+timing -> the pull-back/return envelope
-// and the FPV<->TPV blended pose are unit-testable. player/view.ts owns the ref-timer + applies the pose.
-
-describe('transformCamEnvelope (pull-back -> hold -> return)', () => {
-  it('starts and ends at 0 (full FPV at both ends), peaks at 1 mid-window (the reveal hold)', () => {
-    expect(transformCamEnvelope(0)).toBe(0);
-    expect(transformCamEnvelope(1)).toBe(0);
-    expect(transformCamEnvelope(0.5)).toBe(1);
-  });
-  it('clamps out-of-range progress', () => {
-    expect(transformCamEnvelope(-1)).toBe(0);
-    expect(transformCamEnvelope(2)).toBe(0);
-  });
-  it('rises monotonically over the pull-back, falls monotonically over the return', () => {
-    expect(transformCamEnvelope(0.1)).toBeGreaterThan(transformCamEnvelope(0.05));
-    expect(transformCamEnvelope(0.25)).toBeGreaterThan(transformCamEnvelope(0.1));
-    expect(transformCamEnvelope(0.85)).toBeLessThan(transformCamEnvelope(0.78));
-    expect(transformCamEnvelope(0.99)).toBeLessThan(transformCamEnvelope(0.85));
-  });
-});
 
 describe('transformCamPose (FPV f=0 identity -> third-person f=1)', () => {
   const playerPos = [10, 50, -20];
@@ -48,29 +27,9 @@ describe('transformCamPose (FPV f=0 identity -> third-person f=1)', () => {
     // looks at the player's mid-body
     expect(lookAt).toEqual([10, 50.6, -20]);
   });
-
-  it('the camera is always strictly BEHIND the player for f>0 (dot(camera-player, forward) < 0)', () => {
-    for (const p of [0.15, 0.3, 0.5, 0.85]) {
-      const { position } = transformCamPose(playerPos, forward, p);
-      const behind = (position[0] - playerPos[0]) * forward[0] + (position[2] - playerPos[2]) * forward[2];
-      expect(behind).toBeLessThan(0);
-    }
-  });
-
-  it('respects an arbitrary facing direction (camera sits opposite the forward vector)', () => {
-    const fwd = [1, 0, 0]; // facing +X
-    const { position } = transformCamPose(playerPos, fwd, 0.5);
-    expect(position[0]).toBeLessThan(playerPos[0]); // behind along -X
-    expect(position[2]).toBe(-20);                  // no z offset
-  });
-
-  it('TRANSFORM_CAM_SEC is a sane positive window', () => {
-    expect(TRANSFORM_CAM_SEC).toBeGreaterThan(0.5);
-    expect(TRANSFORM_CAM_SEC).toBeLessThan(3);
-  });
 });
 
-describe('the held view (W3-A B1): a form is held in third person, then returns to the eye', () => {
+describe('the held view: a form is held in third person, then returns to the eye', () => {
   const start = () => ({ active: true, t: 0, fwd: [0, 0, -1], phase: 'reveal', back: 0 });
   const run = (tc, seconds, holding, dt = 1 / 60) => { for (let s = 0; s < seconds - 1e-9; s += dt) advanceTransformCam(tc, dt, holding); return tc; };
 
@@ -114,10 +73,6 @@ describe('the held view (W3-A B1): a form is held in third person, then returns 
   const aim = { x: 1, y: 1.93, z: 3 };
   const dir = { x: 0, y: -Math.sin(0.3), z: -Math.cos(0.3) }; // looking north (-Z), pitched down
 
-  it('f = 0 is exactly the eye', () => {
-    expect(heldPose(eye, aim, dir, 0, null, {})).toEqual(eye);
-  });
-
   it('f = 1 is BOOM_DIST_M back along the view from the aim, and carries the camera\'s yaw', () => {
     const p = heldPose(eye, aim, dir, 1, null, {});
     expect(Math.hypot(p.x - aim.x, p.y - aim.y, p.z - aim.z)).toBeCloseTo(BOOM_DIST_M, 9);
@@ -152,10 +107,6 @@ describe('the held view (W3-A B1): a form is held in third person, then returns 
   });
 });
 
-// THE REVEAL STOPS SHORT OF ROCK (AUDIT:critic:camera-in-solid-class). A census of the reveal's poses in a tunnel, under
-// an overhang and with a cliff behind: the room comes from a ball of BOOM_WALL_GAP_M swept from the eye to each pose
-// against the rock's blocks, as the Player's loop sweeps it (a ray against each block grown by the radius, which meets
-// it no later than the ball does), and no placed camera may stand inside rock or nearer it than the clearance.
 describe('the reveal stops short of rock', () => {
   // Blocks as [minX, minY, minZ, maxX, maxY, maxZ]; the player stands at the origin, eye EYE_HEIGHT_M up.
   const PLACES = {

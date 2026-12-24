@@ -10,7 +10,7 @@ const AI_TICK_SEC = 1 / 15; // the bridge cadence (the SquadAISystem stencil)
 const FX_TICK_SEC = 0.3;    // zone effects at ~3.3Hz — the React-thrash damper (<=4Hz, load-bearing)
 const FX_MIN_GAP_SEC = 0.25; // the damper's bound: two effects ticks are never closer than 4 Hz's period of world time
 
-// the LIVE registry — owned here (M6's render reads it transiently; tests own their own instances)
+// The zones of the world. A test makes a registry of its own.
 const liveZones = makeZoneRegistry();
 export function getLiveZones() { return liveZones; }
 
@@ -26,7 +26,7 @@ export function ElementZoneSystem() {
   const dayMotifPlayedRef = useRef(false); // music-motif v2: the stinger plays on the DAY'S FIRST zone only
 
   useFrame((state, frameDelta) => {
-    const delta = worldDelta(frameDelta); // zones stop ticking through a hitstop (R2.6)
+    const delta = worldDelta(frameDelta); // zones stop ticking through a hitstop
     const store = useGameStore.getState();
 
     // the dawn contract: zones never survive the night->day flip

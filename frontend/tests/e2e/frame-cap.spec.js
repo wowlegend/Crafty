@@ -2,8 +2,10 @@ import { test, expect } from './_fixtures.js';
 import { bootDev, startPlayActive } from './_boot.js';
 import { TITLE_FPS, TITLE_IDLE_FPS } from '../../src/render/canvasPace.js';
 
-// How often the game draws, in a running canvas: the cap a player picks binds and lets go, and what covers or leaves the game slows it. The sums are
-// tests/gates/frame-cap-gates and canvas-pace-gates.
+// HOW OFTEN THE GAME DRAWS, IN THE RUNNING CANVAS: the cap a player picks binds and lets go, the title paces the canvas it
+// covers, a panel and an unfocused window pace it down, and the tier governor judges none of those as a slow machine.
+// tests/render/pace.test.jsx holds the maths over simulated displays; it cannot see that the pacer
+// is mounted (R3F's loop switched to 'demand') or that the loop really draws only as often as it says.
 //
 // Here the screen is no faster than the cap of 60, so the store is told one frame a second, and the frames drawn are counted against the screen's own
 // ticks: under a cap that binds there are few, however slow the machine. The page asks for a frame every tenth of a second, since that once broke the cap.

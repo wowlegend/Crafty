@@ -1,12 +1,9 @@
-/**
- * relics.ts — the relics loot brings and the one relic slot holds (DECISIONS 2026-10-28 W1-H item 6). Each relic changes
- * one Aspect verb: `mod.add` is what it adds at tier I, and it counts once per tier (wornAdds). Keyed by display name, as
- * loot and the inventory are (data/lootTables.js, `inventory.blocks`). Pure data.
- */
+/** relics.ts: the relics loot brings and the one relic slot holds, by display name, as loot and the inventory are. What each does in words is
+ *  ui/relicText.ts. */
 import type { Rune } from '../powers/runes.ts';
 import { SNARE_ARC } from './soulbind.js';
 
-// What each does in words, at the tier it is tempered to, is ui/relicText.js, through the locale.
+/** One that changes a verb: `mod.add` is what it adds at tier I, once for each tier. */
 interface Relic {
   /** The Aspect verb it changes, and how. */
   readonly verb: 'roar' | 'snare';
@@ -23,7 +20,7 @@ export const RELICS = Object.freeze({
 export type BattlePower = 'storm' | 'burst' | 'blood' | 'echo' | 'winter' | 'glass' | 'thorns' | 'blades';
 /** A relic that changes a fight itself (arms/relicPowers.ts): `n` is its number at tiers I, II and III. */
 interface BattleRelic { readonly power: BattlePower; readonly n: readonly number[]; readonly rune?: undefined; readonly verb?: undefined; readonly mod?: undefined }
-export const BATTLE_RELICS = Object.freeze({
+const BATTLE_RELICS = Object.freeze({
   'Storm Anklet': Object.freeze({ power: 'storm', n: Object.freeze([3, 4, 6]) }), // a dodge calls lightning down on the n nearest
   'Last Word': Object.freeze({ power: 'burst', n: Object.freeze([40, 55, 70]) }), // a kill bursts for n% of its health
   'Blood Cup': Object.freeze({ power: 'blood', n: Object.freeze([8, 11, 15]) }), // a kill heals n% of yours
@@ -71,8 +68,7 @@ export function wornAdds(s: Wearer, key: Relic['mod']['key']) {
 export const glassDealt = (s: Wearer) => (1 + wornPower(s, 'glass') / 100) * (1 + (s?.riftPowers?.might ?? 0) / 100);
 export const glassTaken = (s: Wearer) => (wornPower(s, 'glass') ? 1.5 : 1) * (1 - (s?.riftPowers?.hide ?? 0) / 100);
 
-// Mara's Forge tempers a relic (game/forge.js): at tier N its modifier counts N times. The tier belongs to the relic, not
-// the slot, so a relic swapped out keeps it.
+// Mara's Forge tempers a relic (game/forge.ts). The tier is the relic's and not the slot's, so one taken out keeps it.
 export const RELIC_MAX_TIER = 3;
 
 /** The tier of relic `name` in a saved `relicTiers` map: 1 for a relic never tempered or an unreadable entry. */
@@ -82,7 +78,7 @@ export function relicTier(relicTiers: unknown, name: string | null | undefined):
   return Number.isFinite(raw) ? Math.min(RELIC_MAX_TIER, Math.max(1, raw)) : 1;
 }
 
-/** A saved `relicTiers` map kept to the relics that exist, each tier read by relicTier, tier I left out. Pure. */
+/** A saved `relicTiers` map kept to the relics that exist, tier I left out. */
 export function normalizeRelicTiers(relicTiers: unknown) {
   const out: Partial<Record<RelicName, number>> = {};
   for (const name of Object.keys(ALL_RELICS) as RelicName[]) {

@@ -3,10 +3,6 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import { BASE_CAPSULE, BEAST_FORMS } from '../../src/game/beasts.js';
 import { makeStuckWatch, stuckInRock, STUCK_CHECK_SEC, STUCK_CONFIRM_SEC } from '../../src/game/stuckInRock.js';
 
-// The stuck-in-rock recovery's reading and its spot (game/stuckInRock.js), against real Rapier: a block of rock as the
-// mesher makes one, a closed trimesh, with the body put inside it as a clip leaves it. The Player's loop and the real
-// world are tests/gates/stuck-in-rock-gates.test.jsx's.
-
 beforeAll(async () => {
   await RAPIER.init();
 });
@@ -90,6 +86,11 @@ describe('the stuck-in-rock recovery reads the centre at its rate, and moves a b
     }
   });
 
+  it('nor one pressed to its side, where a blow or a corner leaves less air than a walk does', () => {
+    const world = scene();
+    expect(run(world, player(world, { x: 8 + BASE_CAPSULE.radius + 0.004, y: 4.5, z: 0.5 }), 60, 120).spot).toBeNull();
+  });
+
   it('the spot stands the body\'s own shape: a beast form clears the rock by its own reach', () => {
     const golem = BEAST_FORMS.arcane;
     expect(golem.halfHeight + golem.radius, 'SETUP: the form is no taller than the base capsule').toBeGreaterThan(BASE_CAPSULE.halfHeight + BASE_CAPSULE.radius);
@@ -108,11 +109,6 @@ function rockBox(world, x0, x1, y0, y1, z0, z1) {
   ));
 }
 
-// ROCK MADE SINCE THE LAST WORLD STEP IS NOT READ AS OPEN. A chunk's trimesh made between steps is not in the broad phase
-// until the next step (world/placedCellColliders.js), so the fit's cell reads (formFit.js cellSolid) miss it, and a
-// capsule wholly inside it touches none of its faces: a recovery fitted on that frame stood the body inside rock that had
-// just landed beside it (the static review of lane L13 part 2's round 2, its N3). A block fills the body's eye cell and
-// rock walls it in but for its +x side, where the fit stands it clear; the rock that lands there fills that side.
 describe('the stuck-in-rock recovery never stands a body in rock that landed since the last world step', () => {
   for (const hz of [60, 120]) {
     it(`a chunk landing beside the body on the frame of the reading that would move it is read after the step (${hz} Hz)`, () => {

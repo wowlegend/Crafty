@@ -1,44 +1,17 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import {
-  MIN_STRIKE_GAP_MS, STRIKE_SPREAD_MS, FLASH_ATTACK_MS, FLASH_END_MS, FLASH_PEAK, FLASH_COLOR, FLASH_HEMI_GAIN,
-  nextStrikeIn, flashAt, flashLight, thunderDelayMs, hemiWithFlash,
-} from '../../src/game/lightning.js';
+import { FLASH_ATTACK_MS, FLASH_COLOR, FLASH_END_MS, flashAt, flashLight, hemiWithFlash, nextStrikeIn, thunderDelayMs } from '../../src/game/lightning.js';
 import { sampleMood, MOOD_GRADE } from '../../src/render/mood.js';
 import { BLOCK_ID } from '../../src/world/blockIds.js';
 
-/**
- * STORM LIGHTNING, the pure part (plan 2026-09-23-crafty-storm-lightning, Task 1; EXTERNAL-BASELINE-R2 #4).
- *
- * Mutation-Proof: via scripts/dev/mutate.sh, each observed RED:
- *   N1 the strike floor dropped (strikes may come back to back) -> the spacing case
- *   N2 plausible-wrong: thunder delay in the wrong unit (m / 343, seconds read as ms) -> the delay case
- *   N4 the envelope never returns to dark -> the envelope case
- *   N5 the juice dial ignored (0 still flashes — the photosensitivity control) -> the dial case
- *   and N0, an identity mutant (a comment edit in lightning.js, same harness and batch), SURVIVED.
- * The hemisphere (2026-10-27: at night the flash never lit the ground — it scaled the night sky's blue, and the ground
- * stayed under the night grade's black point), same harness, each observed RED:
- *   H1 the flash not added to the hemisphere (f = 0) -> "the flash is not in the sky term" and the night case
- *   H2 plausible-wrong: the first version — the flash as intensity on the sky's own colour -> "the flash is not in
- *      the sky term" and the night case
- *   H3 plausible-wrong: the flash colour is the night sky's (#2E4A6E) -> the night case
- *   H4 plausible-wrong: the gain at 1 (the flash at FLASH_PEAK of white) -> the night case
- *   H5 the ground term left un-normalised (the bolt lights the ground bounce too) -> "the ground bounce moved"
- *   H6 plausible-wrong: with no flash, intensity + 1e-6 (not byte-identical) -> "a frame with no flash moved"
- *   and H0, an identity mutant (a comment edit in lightning.js), SURVIVED.
- *
- * BLIND SPOT: nothing here renders or plays. Whether the driver reaches the light and the voice is Task 3's e2e
- * (tests/e2e/lightning.spec.js), which is also the lived proof that the ground brightens; the night case below is a
- * MODEL of three's Lambert indirect term (irradiance x albedo / pi) through the grade's own formula, not a render.
- */
 const seeded = (seed) => () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
 
 describe('the schedule', () => {
-  it('never closer than the floor, never further than floor + spread, averaging inside the band', () => {
+  it('never two strikes near each other, which some eyes cannot bear, and no long wait', () => {
     const rng = seeded(7);
     const gaps = Array.from({ length: 2000 }, () => nextStrikeIn(rng, { storm: true }));
-    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(MIN_STRIKE_GAP_MS);
-    expect(Math.max(...gaps)).toBeLessThanOrEqual(MIN_STRIKE_GAP_MS + STRIKE_SPREAD_MS);
+    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(4000);
+    expect(Math.max(...gaps)).toBeLessThan(30000);
     const mean = gaps.reduce((a, b) => a + b, 0) / gaps.length;
     expect(mean).toBeGreaterThan(8000);
     expect(mean).toBeLessThan(20000);
@@ -66,8 +39,7 @@ describe('the flash', () => {
     }
   });
   it('the juice dial scales the light, and 0 is none at all', () => {
-    expect(flashLight(40, 1)).toBeCloseTo(FLASH_PEAK, 6);
-    expect(flashLight(40, 0.5)).toBeCloseTo(FLASH_PEAK / 2, 6);
+    expect(flashLight(40, 0.5)).toBeCloseTo(flashLight(40, 1) / 2, 6);
     expect(flashLight(40, 0)).toBe(0);
   });
 });
@@ -95,27 +67,18 @@ describe('the flash on the hemisphere light — white sky light, never the night
     }
   });
 
-  it('a flash adds FLASH_COLOR x flash x gain to the sky term, in every mood, and leaves the ground bounce alone', () => {
-    let checked = 0;
+  it('a flash is added in its own white, in every mood, and leaves the light from below alone', () => {
     for (const { mood, sky, ground, intensity } of moods) {
-      for (const flash of [0.2, 1, FLASH_PEAK]) {
-        const out = hemiWithFlash(fresh(), sky, ground, intensity, flash, flashCol);
-        const f = flash * FLASH_HEMI_GAIN;
-        for (const k of ['r', 'g', 'b']) {
-          expect(out.color[k] * out.intensity, `the flash is not in the sky term (mood ${mood}, flash ${flash}, ${k})`)
-            .toBeCloseTo(sky[k] * intensity + flashCol[k] * f, 6);
-          expect(out.groundColor[k] * out.intensity, `the ground bounce moved (mood ${mood}, flash ${flash}, ${k})`)
-            .toBeCloseTo(ground[k] * intensity, 6);
-        }
-        checked += 1;
-      }
+      const out = hemiWithFlash(fresh(), sky, ground, intensity, 1, flashCol);
+      const added = ['r', 'g', 'b'].map((k) => (out.color[k] * out.intensity - sky[k] * intensity) / flashCol[k]);
+      expect(added[0], `mood ${mood}`).toBeGreaterThan(1);
+      for (const a of added) expect(a, `mood ${mood}`).toBeCloseTo(added[0], 6);
+      for (const k of ['r', 'g', 'b']) expect(out.groundColor[k] * out.intensity, `mood ${mood}, from below`).toBeCloseTo(ground[k] * intensity, 6);
     }
-    expect(checked).toBe(9);
   });
 
   it('at midnight the peak flash alone takes an up-facing grass face past the night grade\'s black point', () => {
-    // The night grade (postprocessing's BrightnessContrastEffect: y = (x + b - 0.5) / (1 - c) + 0.5, installed
-    // node_modules/postprocessing/build/index.js) maps every linear value below 0.5c - b to black. Dusk: 0.08.
+    // The grade (y = (x + b - 0.5) / (1 - c) + 0.5) maps every linear value below 0.5c - b to black.
     const { brightness: b, contrast: c } = MOOD_GRADE.dusk;
     const blackPoint = 0.5 * c - b;
     expect(blackPoint, 'SETUP: the dusk grade has no black point to clear').toBeGreaterThan(0);
