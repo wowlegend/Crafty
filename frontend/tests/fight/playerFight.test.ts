@@ -296,12 +296,26 @@ describe('a blade', () => {
     f.press('light'); run(0.05);
     expect(f.me.target?.id).toBe(by.id);
   });
-  it('comes back off a crust: no hold, no push, and it is told as what it is', () => {
+  it('is told once a swing what of the world its blade met, and goes on', () => {
+    const { f, run } = fighter(), met: string[] = [];
+    f.feel = (from, to) => (to.z > from.z ? { at: to, out: { x: 0, y: 0, z: -1 }, of: 'stone' } : null);
+    f.grazed = (s, m) => { met.push(`${s.of} ${m.id}`); };
+    f.press('light'); run(0.6); f.press('light'); run(1);
+    expect(met).toEqual(['stone sword.light1', 'stone sword.light2']);
+    expect(f.me.move).toBeNull();
+  });
+  it('comes back off a crust: no hold, no push, the swing goes back the way it came, and it is told as what it is', () => {
     const e = husk(1.4, { crusted: true }), { f, run } = fighter('hammer'), told: string[] = [];
+    let met = 0;
     f.books = damageBy({ current: null }, () => 0);
     GameMethods.damageMob = () => null; // as the game answers for a keeper in its crust
-    const off = onBlow((l) => { told.push(l.answer); expect(l.hold).toBeLessThan(100); });
-    f.press('light'); run(1);
+    const off = onBlow((l) => { told.push(l.answer); met = f.me.ms; expect(l.hold).toBeLessThan(100); });
+    f.press('light');
+    for (let i = 0; i < 60 && !met; i++) run(1 / 60);
+    run(0.2);
+    expect(f.me.ms).toBeLessThan(met - 40);
+    run(0.8);
+    expect(f.me.move).toBeNull();
     off(); delete GameMethods.damageMob;
     expect([told, e.slide]).toEqual([['immune'], undefined]);
   });
