@@ -6,7 +6,7 @@ import { loadedCover } from '../world/loadedCover.ts';
 import { COVER_KINDS, PROP_STRIDE } from '../world/coverKinds.ts';
 import { CHUNK_SIZE } from '../world/chunkLayout.ts';
 import type { CoverMade, CoverPiece } from './coverMade.ts';
-import { coverShapes } from './coverShapes.ts';
+import { ahead } from './ahead/ahead.ts';
 import { crowns, thickOn, type Leafy } from './sward/crowns.ts';
 import { surfacesHere } from './surface.ts';
 import { foliageLayers, foliageTextures, type FoliageTextures } from './trees/foliage.ts';
@@ -80,7 +80,7 @@ export function CoverProps(props: Given) {
   const [made, setMade] = useState<Made | null>(null);
   useEffect(() => {
     let here = true;
-    Promise.all([foliageLayers(), surfacesHere(['rock']), coverShapes()]).then(([layers, , shapes]) => {
+    Promise.all([foliageLayers(), surfacesHere(['rock']), ahead('cover')]).then(([layers, , shapes]) => {
       if (here) setMade({ leaves: foliageTextures(layers, useGameStore.getState().qualityTier), shapes });
     });
     return () => { here = false; };

@@ -1,5 +1,6 @@
 // door.ts: the door of one private world, by its invite code. The rules are the ones Vercel runs (api/_coop/rooms.js); what is kept,
-// is kept here in one place that is never late, so nothing is read twice. Ten minutes after the last word it is empty again.
+// is kept here in one place that is never late, so nothing is read twice. Each thing goes when its time is up: what two browsers said of
+// where they are after two minutes, and the invite twelve hours after the host's last word.
 import { DurableObject } from 'cloudflare:workers';
 import { createRooms, Refusal } from '../api/_coop/rooms.js';
 import type { Env } from './env.ts';
@@ -27,7 +28,7 @@ export class Door extends DurableObject<Env> {
         set: async (key, v, seconds) => {
           const exp = Date.now() + seconds * 1000;
           storage.kv.put(key, { v, exp } satisfies Kept);
-          if ((await storage.getAlarm() ?? 0) < exp) await storage.setAlarm(exp);
+          if ((await storage.getAlarm() ?? Infinity) > exp) await storage.setAlarm(exp);
         },
         delete: async (key) => { storage.kv.delete(key); },
       },
@@ -50,8 +51,8 @@ export class Door extends DurableObject<Env> {
 
   override async alarm() {
     const now = Date.now();
-    let last = 0;
-    for (const [key, { exp }] of this.ctx.storage.kv.list<Kept>()) if (exp <= now) this.ctx.storage.kv.delete(key); else last = Math.max(last, exp);
-    if (last) await this.ctx.storage.setAlarm(last); else await this.ctx.storage.deleteAll();
+    let next = Infinity;
+    for (const [key, { exp }] of this.ctx.storage.kv.list<Kept>()) if (exp <= now) this.ctx.storage.kv.delete(key); else next = Math.min(next, exp);
+    if (next < Infinity) await this.ctx.storage.setAlarm(next); else await this.ctx.storage.deleteAll();
   }
 }

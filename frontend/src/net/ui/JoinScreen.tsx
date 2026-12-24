@@ -37,7 +37,7 @@ export function JoinScreen({ open, onJoin, onHome }: { open: boolean; onJoin: ()
               <CardPicker />
               {problem && <p className="title-note friends-problem" role="alert" data-testid="join-problem">{sayWhy(t, problem, open)}</p>}
               <Button variant="primary" size={null} className="title-play" onClick={onJoin} data-testid="join-knock">{t(open ? 'coop.world.go' : 'coop.join.go')}</Button>
-              <button type="button" className="title-line" onClick={onHome} data-testid="join-home"><Icon name="globe" size={22} className="flex-none" /><span>{t('coop.join.home')}</span></button>
+              <button type="button" className="title-line" onClick={() => { giveUp(); onHome(); }} data-testid="join-home"><Icon name="globe" size={22} className="flex-none" /><span>{t('coop.join.home')}</span></button>
             </>
           )}
         </div>

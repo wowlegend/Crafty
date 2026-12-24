@@ -39,7 +39,7 @@ describe('felling', () => {
     for (let i = 1; i < need; i++) chop(oak, at, { post, play });
     expect(post, 'it stands until the last').not.toHaveBeenCalled();
     chop(oak, at, { post, play });
-    expect(post.mock.calls).toEqual([[{ type: 'fell', payload: { cx: 0, cz: 0, x: 3, z: 4, stump: false, source: 'player' } }]]);
+    expect(post.mock.calls).toEqual([[{ type: 'fell', payload: { cx: 0, cz: 0, x: 3, z: 4, stump: false, source: 'player', take: expect.any(Number) } }]]);
     expect(play).toHaveBeenCalledTimes(need);
     expect(GameMethods.trees!.strike).toHaveBeenCalledTimes(need);
     expect(S().onBlockBreak).toHaveBeenCalledTimes(need);

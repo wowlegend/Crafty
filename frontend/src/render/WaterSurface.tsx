@@ -15,7 +15,7 @@ import { WaterSight } from '../world/waterSight.ts';
 import { getClimateSeed } from '../world/climate.ts';
 import { sea } from '../world/seaFace.ts';
 import { openWaterHere } from '../world/openWater.ts';
-import { readDepths } from '../world/seaDepth.ts';
+import { takeDepths } from '../world/seaDepth.ts';
 import { GameMethods } from '../GameMethods.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { mobsQuery, alliesQuery } from '../ecs/world.ts';
@@ -98,7 +98,9 @@ function createMaps(sight: WaterSight): { follow(x: number, z: number): void; di
     if (l.kind) { l.kind.image.data = data.kind; l.kind.needsUpdate = true; }
     l.origin.value.set(data.originX, data.originZ);
     l.ready.value = 1;
-    sight.take(data.level, { ...data, step: l.step });
+    const { seed, tops, originX, originZ } = data, ground = { seed, tops, originX, originZ, step: l.step };
+    sight.take(data.level, ground);
+    takeDepths(data.level, ground);
   };
   worker.postMessage({ tiles: true });
   return {
@@ -117,7 +119,7 @@ function createMaps(sight: WaterSight): { follow(x: number, z: number): void; di
     dispose() {
       worker.terminate();
       water.nearReady.value = water.farReady.value = 0;
-      sight.take('near', null); sight.take('far', null);
+      for (const level of ['near', 'far'] as const) { sight.take(level, null); takeDepths(level, null); }
     },
   };
 }
@@ -208,7 +210,6 @@ export function WaterSurface() {
     const { x, y, z } = camera.position;
     maps.current?.follow(x, z);
     // What floats on the water rides these waves (world/seaFace.ts).
-    readDepths(x, z);
     sea.time = wind.time;
     sea.storm = water.storm.value;
     if (sea.calm.far > 0) water.calm.value.set(sea.calm.x, sea.calm.z, sea.calm.near, sea.calm.far);

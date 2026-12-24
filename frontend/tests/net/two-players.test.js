@@ -517,6 +517,24 @@ describe('the world is one', async () => {
     expect(w.friend.S().worldBlocks.get(`6_${y}_6`)).toBe(w.host.S().worldBlocks.get(`6_${y}_6`));
   });
 
+  it.each(['diamond', 'chest'])('one %s struck by both in the same moment goes to one of them, however often it is set down again', async (block) => {
+    w.wire.delay = 60;
+    const all = () => w.host.bag()[block] + w.friend.bag()[block], y = w.host.page.ground.top(6, 6), key = `6_${y}_6`, rounds = [];
+    for (const p of w.both) { p.give(block, 0); p.go({ x: 8, z: 8 }); }
+    w.host.give(block);
+    const had = all();
+    await w.seconds(0.5);
+    for (let i = 0; i < 3; i++) {
+      await (w.host.bag()[block] ? w.host : w.friend).build(block, 6, y, 6);
+      await w.seconds(0.5);
+      expect(w.friend.S().worldBlocks.get(key), 'SETUP: both see it').toBeGreaterThan(0);
+      for (const p of w.both) p.dig(6, y, 6);
+      await w.seconds(0.5);
+      rounds.push(all());
+    }
+    expect(rounds).toEqual([had, had, had]);
+  });
+
   it('a block the host does not take is back in the bag, and what a pick was not let have is not in it', async () => {
     const { host, friend } = w, S = friend.S, bag = () => ({ ...friend.bag() }), key = (c) => c.join('_');
     for (const p of w.both) p.go({ x: 30, z: 30 });
