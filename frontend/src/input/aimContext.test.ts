@@ -51,6 +51,9 @@ describe('a click at the ground in a fight', () => {
     const said = (fighting: boolean) => { const ctx = aim(-0.2, 5, fighting); return [routeMouseVerb(0, ctx), reticleState(ctx)]; };
     expect(said(true)).toEqual(['attack', 'strike']);
     expect(said(false)).toEqual(['mine', 'mine']);
+    useGameStore.setState({ beastFormActive: true });
+    expect(said(false)).toEqual(['attack', 'strike']);
+    useGameStore.setState({ beastFormActive: false });
   });
 });
 
