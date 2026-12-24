@@ -1,0 +1,10 @@
+ok   title (1 s played in 9 s) {} {"steps":18}
+  ... first fight, 45 s: 2282 steps, {"at":[9.9,53.3,9.4],"health":"201/210","alive":true,"level":3,"coins":78,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 2.7 m"],"panel":[]}
+  ... first fight, 90 s: 5189 steps, {"at":[9.8,55.3,14.5],"health":"201/210","alive":true,"level":3,"coins":78,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 2.5 m"],"panel":[]}
+  ... first fight, 135 s: 8002 steps, {"at":[10.5,52.8,14.9],"health":"230/230","alive":true,"level":4,"coins":87,"day":false,"night":1,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 2.9 m","zombie 18.9 m"],"panel":[]}
+STOP first fight (287 s played in 150 s) {} {"steps":8694,"swings":747,"casts":21,"dodges":16,"heavies":26,"roars":3,"jumps":73,"metres":718}
+::error title=The robot stopped at "first fight" (keys)::this leg ran out of real time | {"at":[5,52.7,10.3],"health":"214/230","alive":true,"level":4,"coins":97,"day":false,"night":1,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 1.4 m","zombie 3.6 m","zombie 4.2 m","zombie 5.4 m"],"panel":[]}
+  no picture: page.evaluate: Stuck: this leg ran out of real time | {"at":[5,52.7,10.4],"health":"214/230","alive":true,"level":4,"coins":97,"day":false,"night":1,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 1.4 m","zombie 3.5 m","zombie 4.3 m","zombie 5.3 m"],"panel":[]}
+       and could not go on: nothing was saved yet
+
+robot (keys): 1 of 7 legs, 5 min of play in 2.7 min; stopped at "first fight"
