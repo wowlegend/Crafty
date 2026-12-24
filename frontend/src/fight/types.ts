@@ -73,8 +73,12 @@ export interface Move {
   aside?: Track;
   /** While it cannot be touched. */
   safe?: readonly [number, number];
+  /** It leaps to whom it is for from as far as this, metres, drawn back all the way. */
+  lunge?: number;
   /** When it strikes the ground, if nothing was in the way. */
   floor?: number;
+  /** Its edge comes down this far to the left of the way the body faces, radians: the body faces past its target by as much. */
+  leads?: number;
   /** How fast it turns to its target until it is live, radians a second. */
   turn: number;
   path: Path;

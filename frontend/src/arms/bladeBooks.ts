@@ -26,8 +26,8 @@ import type { Great } from '../fight/dragonFoe.ts';
 import { callAxe } from './armsWorld.ts';
 import { bladeMeets, bladeOnDragon, bladeRuns, bladeSwings, echoRings, landNova, type Stance, type Strike } from './strike.ts';
 
-/** A full charge, which is the weapon's own great blow; and any that throws whom it meets off their feet. */
-const charged = (m: Move) => m.clip === 'charged', great = (m: Move) => !!m.blow.least;
+/** A full charge, on the ground or out of a leap, which is the weapon's own great blow; and any that throws whom it meets off their feet. */
+const charged = (m: Move) => !!m.held, great = (m: Move) => !!m.blow.least;
 
 /** What leaves the hand has left the blow too, so it takes with it what holding for it gave. */
 const kept = (h: Moves['heavy'], { held }: Move) => (h.kind === 'throw' && held ? { ...h, mult: h.mult * GIVES[held].damage, width: h.width * GIVES[held].reach } : h);

@@ -4,6 +4,7 @@
 // A mount has weight. Its head comes round to where the player looks over time, less nimbly the faster it goes, and it
 // needs a stretch to reach a gallop and another to stop. It jumps far. Everything a sword or a spell does, it does from
 // the saddle.
+import { cm, tellsWay } from '../net/ways.ts';
 
 /** What each mount is like: its gallop, m/s, how high it seats the eye over the walking eye, m, its spring, and how
  *  far behind the eye it stands, so the neck and head run on ahead of the rider. */
@@ -52,6 +53,10 @@ export function dismount() {
 }
 
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+
+/** What carries them is told to friends, who draw it under them (FriendHounds.tsx): which one, how high it seats them, and its heading. */
+export const RIDDEN = ['mother', 'pup'] as const satisfies readonly MountKind[];
+tellsWay('ride', () => (ride.on ? [RIDDEN.indexOf(ride.on), Math.round(ride.eye * 20) * 5, cm(wrap(ride.heading))] : null));
 
 /** How far ahead of it, metres, a mount looks for its footing: what it needs to stop from the gallop it is at. */
 export const rideSight = () => 3 + (ride.speed * ride.speed) / (2 * BRAKE);

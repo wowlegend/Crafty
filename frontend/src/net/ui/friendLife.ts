@@ -5,6 +5,9 @@ import type { Motion } from '../../motion/pack.ts';
 import type { Acting, Shown } from '../../fight/friendFight.ts';
 import { EMOTE_MS } from './emotes.ts';
 
+/** What their body is about while its feet are not its own, and the way it faces then, as a camera's yaw (carried.ts). */
+export interface Doing { doing: string; yaw: number }
+
 /** What of a friend's record (net/play.ts) their body shows. */
 export interface FriendRecord extends Partial<Acting> {
   x: number; y: number; z: number; yaw: number; pitch: number;
@@ -33,8 +36,8 @@ export class FriendLife {
 
   constructor(root: Object3D, motion: Motion) { this.body = new LivingBody(root, motion, root.scale.x); }
 
-  /** One frame: their record, how fast it moved (Friends.tsx eases that), where their soles are, and the ground there for one near enough to see how they stand on it; `face`: the water's, for one who swims in it; `blow`: what they are doing in a fight (fight/friendFight.ts). */
-  step(f: FriendRecord, m: { vx: number; vy: number; vz: number }, feet: number, dt: number, now: number, floor?: Told['floor'], face?: Told['face'], blow: Shown | null = null): void {
+  /** One frame: their record, how fast it moved (Friends.tsx eases that), where their soles are, and the ground there for one near enough to see how they stand on it; `face`: the water's, for one who swims in it; `blow`: what they are doing in a fight (fight/friendFight.ts); `by`: what has their body beside that. */
+  step(f: FriendRecord, m: { vx: number; vy: number; vz: number }, feet: number, dt: number, now: number, floor?: Told['floor'], face?: Told['face'], blow: Shown | null = null, by: Doing | null = null): void {
     const { body, told } = this, alive = f.alive !== false, fresh = (at = 0, was = 0) => at > 0 && at !== was && now - at < FRESH_MS;
     if (!alive && !this.down) { this.down = true; body.act(null); body.play('die', { blend: 90, stays: true }); }
     if (alive && this.down) { this.down = false; body.play('rise', { blend: 260 }); }
@@ -62,10 +65,10 @@ export class FriendLife {
     this.cast = f.castAt ?? 0; if (fights || now - (f.hurtAt ?? 0) > LATE_MS) this.hurt = f.hurtAt ?? 0;
     told.x = num(f.x); told.y = feet; told.z = num(f.z); told.floor = floor; told.face = face;
     told.vx = alive ? m.vx : 0; told.vy = m.vy; told.vz = alive ? m.vz : 0;
-    told.yaw = num(f.yaw) + Math.PI; // a camera looks down -Z, a body faces +Z
+    told.yaw = num(by?.doing ? by.yaw : f.yaw) + Math.PI; // a camera looks down -Z, a body faces +Z
     told.look = alive ? num(f.pitch) : 0;
     told.ground = f.grounded !== false || !alive;
-    told.doing = !alive ? '' : f.gliding ? 'hang' : face ? 'swim' : f.away ? 'away' : '';
+    told.doing = !alive ? '' : by?.doing || (f.gliding ? 'hang' : face ? 'swim' : f.away ? 'away' : '');
     told.fight = alive && (!!fights || guards || now - Math.max(this.swing, this.hurt) < GUARD_MS && Math.max(this.swing, this.hurt) > 0);
     if (fights) { const off = told.yaw - body.yaw; body.yaw += Math.atan2(Math.sin(off), Math.cos(off)) * (1 - Math.exp(-dt * 26)); }
     body.go(dt, told);

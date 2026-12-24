@@ -25,3 +25,10 @@ export function worldName(world: { id?: string | null; name?: string | null }, l
   const a = FIRST[h % 16], b = SECOND[(h >>> 4) % 16];
   return locale === 'zh-CN' ? a[1] + b[1] : `${a[0]} ${b[0]}`;
 }
+
+/** A name to give a world, another one than `not`: a finger or a controller need not spell. */
+export function aName(locale: string, not = ''): string {
+  let name = not;
+  for (let i = 0; i < 9 && name === not; i++) name = worldName({ id: String(Math.random()) }, locale);
+  return name;
+}

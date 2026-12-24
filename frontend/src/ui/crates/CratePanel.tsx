@@ -11,11 +11,12 @@ import { Button, RarityPips, Slot } from '../primitives/index.ts';
 import { useT } from '../../i18n/i18n.ts';
 import { RARITY_ORDER, RARITY_FILL } from '../../theme/tokens.ts';
 import { getAudioBridge } from '../../audio/audioBridge.ts';
-import type { VoiceName } from '../../audio/voiceNames.ts';
+import { atTheEar } from '../../audio/atTheEar.ts';
 import { CRATE, CRATE_PRICE, ODDS, GUARANTEE, cratesUntil, reelStrip, type Crates } from '../../game/crates.ts';
 import { CRATE_RARITIES, TEMPER_MAX, giantOf, type Rarity, type Weapon } from '../../game/weapons.ts';
 import { Counter } from '../menu/Counter.tsx';
 import { itemName } from '../menu/names.ts';
+import { useRest } from '../menu/useRest.ts';
 import { ItemIcon } from '../panels/itemUi.tsx';
 import { itemPicture } from '../panels/itemPictures.ts';
 import { CrateFilm, LID_MS } from './CrateFilm.tsx';
@@ -42,11 +43,8 @@ function tick(rate = 1) {
   o.start();
   o.stop(ctx.currentTime + 0.06);
 }
-const sound = (name: VoiceName) => {
-  const s = useGameStore.getState();
-  const p = s.gameCamera?.position;
-  s.playSpatialSound?.(name, p ? [p.x, p.y, p.z] : [0, 0, 0], 1, 30);
-};
+/** What a weapon sounds like as it is shown, by how rare it is. */
+const cheer = ({ rarity }: Weapon) => { const tier = CRATE_RARITIES.indexOf(rarity); atTheEar(tier >= 3 ? 'victory' : tier === 2 ? 'fanfare' : 'pickup'); };
 /** The slowing of a wheel that nearly stops, then does. */
 const slowing = (u: number) => 1 - (1 - u) ** 4.2;
 
@@ -65,7 +63,7 @@ function LidUp({ quick, onDone }: Turning) {
   useEffect(() => {
     if (still()) { onDone(); return undefined; }
     const rattle = quick ? 90 : 420;
-    const up = setTimeout(() => { setOpen(true); sound('crate'); }, rattle);
+    const up = setTimeout(() => { setOpen(true); atTheEar('crate'); }, rattle);
     const done = setTimeout(onDone, rattle + LID_MS + (quick ? 40 : 320));
     return () => { clearTimeout(up); clearTimeout(done); };
   }, [quick, onDone]);
@@ -184,6 +182,17 @@ export const CratePanel = React.memo(({ onClose }: { onClose: () => void }) => {
   const [turning, setTurning] = useState(false);
   const [lid, setLid] = useState(false); // the crate is opening, the reel not turning yet
   const [quick, setQuick] = useState(false);
+  // Equip it leaves, and the button that pays for another crate comes under the same press.
+  const [resting, rest] = useRest();
+
+  // The weapon is theirs from the press on, so whoever leaves while the reel turns is told what it was going to stop at.
+  const untold = useRef<Weapon | null>(null);
+  useEffect(() => () => {
+    const w = untold.current;
+    if (!w) return;
+    cheer(w);
+    useGameStore.getState().addNotification?.('crate.left', 'reward', { vars: { item: w.name }, each: true });
+  }, []);
 
   const open = () => {
     if (turning) return;
@@ -191,15 +200,16 @@ export const CratePanel = React.memo(({ onClose }: { onClose: () => void }) => {
     setQuick(s.crates.opened >= SLOW_CRATES);
     const r = s.openCrate();
     if (!r) return;
+    untold.current = r.weapon;
     setWon(r);
     setLid(true);
     setTurning(true);
   };
   const lidUp = useCallback(() => setLid(false), []);
   const landed = useCallback(() => {
+    untold.current = null;
     setTurning(false);
-    const tier = won ? CRATE_RARITIES.indexOf(won.weapon.rarity) : 0;
-    sound(tier >= 3 ? 'victory' : tier === 2 ? 'fanfare' : 'pickup');
+    if (won) cheer(won.weapon);
   }, [won]);
   const price = s.crates.gift ? 0 : CRATE_PRICE;
   const short = Math.max(0, price - s.coins);
@@ -218,10 +228,10 @@ export const CratePanel = React.memo(({ onClose }: { onClose: () => void }) => {
       </div>
       {!first && <Odds crates={s.crates} lit={shown ? shown.weapon.rarity : null} />}
       <div className="crate-do">
-        {(!first || s.have > 0) && <Button size="lg" variant={shown && !held ? 'secondary' : 'primary'} disabled={turning || (s.have < 1 && short > 0)} onClick={open} data-testid="crate-open">
+        {(!first || s.have > 0) && <Button size="lg" variant={shown && !held ? 'secondary' : 'primary'} disabled={turning || (s.have < 1 && short > 0)} resting={resting.has('open')} onClick={open} data-testid="crate-open">
           {s.have > 0 ? t(won ? 'crate.again' : 'crate.open') : price ? t('crate.buy', { price }) : t('crate.gift')}
         </Button>}
-        {shown && !held && <Button size="lg" onClick={() => { s.equipItem('weapon', shown.weapon.name); sound('grab'); if (first) onClose(); }} data-testid="crate-equip">{t('crate.equip')}</Button>}
+        {shown && !held && <Button size="lg" onClick={() => { s.equipItem('weapon', shown.weapon.name); rest('open'); atTheEar('grab'); if (first) onClose(); }} data-testid="crate-equip">{t('crate.equip')}</Button>}
         {s.have > 0 && <span className="crate-have" data-testid="crate-have">{t('crate.have', { n: s.have })}</span>}
         {!first && short > 0 && s.have < 1 && !turning && <p className="text-danger" data-testid="crate-short">{t('crate.short', { n: short })}</p>}
       </div>

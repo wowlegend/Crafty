@@ -19,10 +19,9 @@ it('a friend whose line fell silent did not go home, and one who said goodbye or
   news = [];
   links[0].close(); // as net/link.ts does by itself after twelve seconds without a word
   links[1].onMessage({ t: 'bye', r: 'left' });
-  play.sendHome(ids[2]);
-  links[2].close();
+  play.putOut(ids[2]);
   expect(news).toEqual([['lost', 1], ['left', 2], ['left', 3]]);
-  expect(links[3].sent.filter((m) => m.t === 'left')).toEqual([{ t: 'left', i: ids[0], r: 'lost' }, { t: 'left', i: ids[1] }, { t: 'left', i: ids[2] }]);
+  expect(links[3].sent.filter((m) => m.t === 'left')).toEqual([{ t: 'left', i: ids[0], l: true }, { t: 'left', i: ids[1] }, { t: 'left', i: ids[2] }]);
 });
 
 it('a guest is told of a friend who comes once they are there, of nobody who was there before, and of no going by one who never got in', async () => {

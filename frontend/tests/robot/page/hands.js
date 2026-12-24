@@ -82,7 +82,14 @@ function mouse() {
     dodge: (on) => hold('ShiftLeft', on),
     primary: (on) => button(0, on),
     use: () => { button(2, true); button(2, false); },
+    /** The other button, held: a guard near a foe, a spell or a block elsewhere. */
+    second: (on) => button(2, on),
     cast: () => { keyEvent('keydown', 'KeyF'); keyEvent('keyup', 'KeyF'); },
+    /** The key of element `n`, 0 to 3 (fire, frost, storm, void): down, and up again. */
+    spell: async (n, on) => hold(`Digit${n + 1}`, on),
+    guard: (on) => hold('KeyE', on),
+    bind: (on) => hold('KeyX', on),
+    view: () => { keyEvent('keydown', 'KeyV'); keyEvent('keyup', 'KeyV'); },
     roar: (on) => hold('KeyR', on),
     hook: (on) => hold('KeyQ', on),
     drink: () => { keyEvent('keydown', 'KeyZ'); keyEvent('keyup', 'KeyZ'); },
@@ -110,11 +117,11 @@ function touch() {
     const touches = [...down].filter(([k]) => !(type === 'touchend' && k === id)).map(([k, v]) => new Touch({ identifier: k + gone, target: v.target, clientX: v.x, clientY: v.y }));
     return f.target.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, composed: true, changedTouches: [t], touches, targetTouches: touches.filter((q) => q.target === f.target) }));
   };
-  const pointer = (type, id) => { const f = down.get(id); f.target.dispatchEvent(new PointerEvent(type, at(f.x, f.y, { pointerId: id + 10 + gone, pointerType: 'touch', isPrimary: false, button: 0 }))); };
+  const pointer = (type, id) => { const f = down.get(id); f.target.dispatchEvent(new PointerEvent(type, at(f.x, f.y, { pointerId: id + 10 + gone, pointerType: 'touch', isPrimary: false, button: type === 'pointermove' ? -1 : 0, buttons: type === 'pointerup' ? 0 : 1 }))); };
   const press = (id, target, x, y) => { pressed(); down.set(id, { target, x, y }); pointer('pointerdown', id); send('touchstart', id); };
-  const slide = (id, x, y) => { const f = down.get(id); f.x = x; f.y = y; send('touchmove', id); };
+  const slide = (id, x, y) => { const f = down.get(id); f.x = x; f.y = y; pointer('pointermove', id); send('touchmove', id); };
   const lift = (id) => { if (!down.has(id)) return true; pointer('pointerup', id); const free = send('touchend', id); down.delete(id); return free; };
-  const MOVE = 1, LOOK = 2, ACT = 3, JUMP = 4, HOLD = 5, TAP = 6;
+  const MOVE = 1, LOOK = 2, ACT = 3, JUMP = 4, HOLD = 5, TAP = 6, POWER = 7, GUARD = 8;
   const button = (id, name, on) => {
     if (on === down.has(id)) return;
     if (!on) { lift(id); return; }
@@ -156,6 +163,22 @@ function touch() {
     primary: (on) => button(ACT, 'touch-action', on),
     use: () => tap(byId('touch-use'), 'touch-use'),
     cast: () => tap(byId('touch-power'), 'touch-power'),
+    second: () => { throw new Error('a thumb has no second button: the hand is `use`, the shield is `guard`'); },
+    /** Element `n` by the power button: the thumb comes down on it, and slides onto another element where that is not the one in hand. */
+    async spell(n, on, step) {
+      if (!on) { lift(POWER); return; }
+      const { x, y, top } = reach(byId('touch-power'), 'touch-power'), el = ['fire', 'frost', 'storm', 'void'][n], had = byId('pad-power')?.dataset.element;
+      press(POWER, top, x, y);
+      if (el === had) return;
+      await step(1);
+      const petal = byId(`pad-petal-${el}`)?.getBoundingClientRect();
+      if (!petal?.width) { lift(POWER); throw new Error(`no ${el} round the power button`); }
+      for (const k of [0.5, 1]) { slide(POWER, x + (petal.left + petal.width / 2 - x) * k, y + (petal.top + petal.height / 2 - y) * k); await step(1); }
+      await step(5); // a thumb that rests there takes it
+    },
+    guard: (on) => button(GUARD, 'touch-guard', on),
+    bind: (on) => { if (on) tap(byId('touch-bind'), 'touch-bind'); },
+    view: () => tap(byId('touch-view'), 'touch-view'),
     /** The full fire is a button of its own. */
     roar: (on) => { if (on && byId('touch-awaken')) tap(byId('touch-awaken'), 'touch-awaken'); },
     hook: (on) => button(HOLD, 'touch-hook', on),
@@ -185,4 +208,95 @@ function touch() {
   };
 }
 
-export const makeHands = (kind) => ({ free, ...(kind === 'touch' ? touch() : mouse()) });
+/** The buttons as the game counts them (src/input/gamepad.ts). */
+const PAD = { south: 0, east: 1, west: 2, north: 3, l1: 4, r1: 5, l2: 6, r2: 7, select: 8, start: 9, l3: 10, r3: 11, up: 12, down: 13, left: 14, right: 15 };
+const FACE = [PAD.south, PAD.west, PAD.north, PAD.east]; // with the left trigger: fire, frost, storm, void
+/** What a key does, by the button that does it. */
+const PAD_KEY = { Space: ['south'], ShiftLeft: ['east'], KeyG: ['west'], KeyX: ['west'], KeyQ: ['north'], KeyT: ['r2'], KeyE: ['l1'], KeyF: ['l2'], KeyR: ['l3', 'r3'], Tab: ['select'], Escape: ['start'], KeyV: ['up'], KeyO: ['down'], KeyY: ['left'], KeyN: ['right'], KeyZ: ['r3'], KeyU: ['l2', 'up'] };
+
+/**
+ * A controller: the sticks and the buttons, and nothing else. The game asks for it once a frame (src/input/gamepad.ts), so a button is down for a
+ * frame at the least, and what is asked for between two frames is one state of it. In a page there is no pointer: `tap` walks the ring from control to
+ * control with the D-pad, as a thumb does, and presses the one it wants; one it cannot get to is pressed all the same, and goes into `missed`.
+ */
+function pad() {
+  const it = { id: 'Robot pad (STANDARD GAMEPAD Vendor: 045e Product: 028e)', index: 0, connected: true, mapping: 'standard', timestamp: 0, vibrationActuator: null, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) };
+  const held = new Set(), fresh = new Set(), queue = [], ways = new Set(), missed = [];
+  let look = [0, 0], walk = [0, 0], way = null;
+  /** `list` down for `n` frames, and up for one. */
+  const pulse = (list, n = 2) => { queue.push({ list, n }, { list: [], n: 1 }); };
+  const hold = (i, on) => { if (on) { held.add(i); fresh.add(i); } else if (held.delete(i) && fresh.delete(i)) pulse([i], 1); };
+  navigator.getGamepads = () => {
+    it.timestamp = performance.now();
+    if (way?.next().done) way = null;
+    const now = queue[0], on = new Set([...held, ...(now?.list ?? [])]);
+    if (now && (now.n -= 1) <= 0) queue.shift();
+    fresh.clear();
+    it.buttons.forEach((b, i) => { b.pressed = b.touched = on.has(i); b.value = b.pressed ? 1 : 0; });
+    it.axes = [...walk, ...look];
+    look = [0, 0];
+    return [it, null, null, null];
+  };
+  const middle = (el) => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+  /** From control to control until `el` has the ring, then its press. A control left by one side is left by another the next time. */
+  function* to(el, what) {
+    const tried = new Map(), WAYS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+    for (let i = 0; i < 90 && el.isConnected; i++) {
+      const at = document.activeElement;
+      if (at === el || el.contains(at)) { while (queue.length) yield; pulse([PAD.south]); while (queue.length) yield; return; }
+      const been = tried.get(at) ?? tried.set(at, []).get(at), here = at && at !== document.body ? middle(at) : [innerWidth / 2, 0], [x, y] = middle(el);
+      const next = Object.keys(WAYS).map((k) => [k, WAYS[k][0] * (x - here[0]) + WAYS[k][1] * (y - here[1]) - been.filter((b) => b === k).length * 2000]).sort((a, b) => b[1] - a[1])[0][0];
+      been.push(next);
+      pulse([PAD[next]], 1);
+      while (queue.length) yield;
+    }
+    if (!el.isConnected) return;
+    missed.push(what ?? el.textContent?.trim().slice(0, 40));
+    el.click();
+  }
+  const key = (code) => { const b = PAD_KEY[code]; if (!b) throw new Error(`a controller has no button for ${code}`); pulse(b.map((n) => PAD[n])); };
+  window.dispatchEvent(new Event('gamepadconnected'));
+  return {
+    kind: 'pad', missed,
+    /** Whether it is still at what it was asked to do. */
+    busy: () => !!way || queue.length > 0,
+    /** The right stick, as far over as turns the view this much in the next frame, and no further than it goes. */
+    turn(yaw, pitch) {
+      const k = PX * (S().lookSensitivity ?? 1), a = -yaw / k / (1700 / 30.3), b = -pitch / k / (1050 / 30.3), far = Math.hypot(a, b);
+      if (far < 0.004) { look = [0, 0]; return; }
+      const lean = Math.pow(Math.min(0.92, far), 1 / 1.8) * 0.84 + 0.12;
+      look = [(a / far) * lean, (b / far) * lean];
+    },
+    hold(code, on) {
+      if (['KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(code)) { if (on) ways.add(code); else ways.delete(code); this.move({ f: ways.has('KeyW') - ways.has('KeyS'), s: ways.has('KeyD') - ways.has('KeyA') }); return; }
+      if (/^Digit[1-4]$/.test(code)) { void this.spell(Number(code[5]) - 1, on, async () => {}); return; }
+      const b = PAD_KEY[code];
+      if (!b) throw new Error(`a controller has no button for ${code}`);
+      for (const n of b) hold(PAD[n], on);
+    },
+    move({ f = 0, s = 0 } = {}) { const far = Math.hypot(f, s) || 1; walk = [s / far, -f / far]; },
+    jump: (on) => hold(PAD.south, on),
+    dodge: (on) => hold(PAD.east, on),
+    primary: (on) => hold(PAD.r1, on),
+    great: (on) => hold(PAD.r2, on),
+    use: () => pulse([PAD.l1]),
+    drink: () => pulse([PAD.r3], 3),
+    second: (on) => hold(PAD.l1, on),
+    cast: () => pulse([PAD.l2]),
+    async spell(n, on, step) { if (on) { hold(PAD.l2, true); await step(1); hold(FACE[n], true); } else { hold(FACE[n], false); await step(2); hold(PAD.l2, false); } },
+    guard: (on) => hold(PAD.l1, on),
+    bind: (on) => hold(PAD.west, on),
+    view: () => pulse([PAD.up]),
+    roar: (on) => { hold(PAD.l3, on); hold(PAD.r3, on); },
+    hook: (on) => hold(PAD.north, on),
+    talk: async () => pulse([PAD.west]),
+    key,
+    press: (...names) => pulse(names.map((n) => PAD[n])),
+    escape: () => key('Escape'),
+    at() { throw new Error('a controller has no pointer'); },
+    tap(el, what) { reach(el, what); if (way?.el === el) return; const steps = to(el, what); way = Object.assign(steps, { el }); },
+    rest() { held.clear(); fresh.clear(); queue.length = 0; walk = [0, 0]; look = [0, 0]; ways.clear(); way = null; },
+  };
+}
+
+export const makeHands = (kind) => ({ free, ...{ touch, pad, keys: mouse }[kind]() });

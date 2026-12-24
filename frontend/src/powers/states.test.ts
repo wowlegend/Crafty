@@ -40,10 +40,10 @@ const pass = (ms: number) => {
 const seen = (what: string) => log.filter((l) => l === what).length;
 beforeEach(() => { now = 1000; due = []; mobs = []; log = []; flung = []; });
 
-it('ice on one with a boss\'s health breaks for a share of it, whatever froze it', () => {
-  for (const [who, most] of [[{ health: 1200, maxHealth: 1200, mission: 'bell' }, 0.4], [{ health: 900, maxHealth: 900, elite: 'captain' }, 0.5], [{ health: 1000, maxHealth: 1000, elite: 'bloodlord' }, 0.4]] as const) {
+it('ice on a guardian or whoever leads breaks for a share of its health, whatever froze it', () => {
+  for (const [who, most] of [[{ health: 1200, maxHealth: 1200, mission: 'bell', warden: true }, 0.4], [{ health: 900, maxHealth: 900, elite: 'captain' }, 0.5], [{ health: 1000, maxHealth: 1000, elite: 'bloodlord' }, 0.4]] as const) {
     const e = husk(0, 0, who as Partial<Mob>);
-    freezeMob(Object.assign(e, { isHostile: true }), now, 5000);
+    freezeMob(Object.assign(e, { isHostile: true }), now, 5000, true);
     expect(iced(e, now), 'SETUP: it froze').toBe(true);
     burst(e, world, { x: 0, z: 1 });
     expect(e.health).toBeGreaterThan(e.maxHealth! * (1 - most));
@@ -77,6 +77,15 @@ it('frost, fire, storm in a row works on dry land: freeze, burst into water, ele
   pass(600);
   expect(c.health).toBeLessThan(was);
   expect(wet(a, now)).toBe(true); // and again
+});
+
+it('nothing but Everfrost holds a mighty one: a cataclysm, a relic or a stamp slows it and cracks its balance, and not again at once', () => {
+  const boss = Object.assign(husk(0, 0, { elite: 'captain', maxHealth: 900, health: 900 }), { isHostile: true });
+  expect(freezeMob(boss, now, 4000)).toBe(true);
+  expect([iced(boss, now), boss.spellSlowMult, boss.crackedUntil! > now]).toEqual([false, 0.45, true]);
+  pass(4000);
+  expect(freezeMob(boss, now, 4000)).toBe(false);
+  expect(freezeMob(boss, now, 4000, true) && iced(boss, now)).toBe(true);
 });
 
 it('what is wet freezes at once and does not burn', () => {
@@ -141,14 +150,15 @@ it('what hangs, hangs burning, and a break sends it off', () => {
 });
 
 it('no state holds a mighty one, and ice and hanging cannot be kept up on anyone', () => {
-  const boss = husk(0, 0, { mission: 'bell', maxHealth: 900, health: 900 });
+  const boss = husk(0, 0, { mission: 'bell', warden: true, maxHealth: 900, health: 900 });
   for (let i = 0; i < 12; i++) touch(boss, 'frost', world);
   expect(iced(boss, now)).toBe(false);
   burst(boss, world, { x: 1, z: 0 });
   pass(300);
   expect(boss.health).toBeGreaterThan(700);
-  const a = husk(10);
+  const a = husk(10, 0, { maxHealth: 1400, health: 1400 }); // a late night's Husk is a Husk
   touch(a, 'frost', world);
+  expect(iced(a, now)).toBe(true);
   pass(3300);
   expect(iced(a, now)).toBe(false);
   touch(a, 'frost', world); touch(a, 'void', world);

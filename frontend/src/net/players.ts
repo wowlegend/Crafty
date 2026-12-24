@@ -7,7 +7,8 @@ import { playerPoint } from '../game/playerPoint.js';
 import { useGameStore } from '../store/useGameStore.jsx';
 import type { Point } from '../types/place.ts';
 import { company } from './company.ts';
-import type { PlayerId } from './messages.ts';
+import type { Card, PlayerId } from './messages.ts';
+import type { Ways } from './ways.ts';
 
 /** Someone in this world, at eye height. Read one, never keep it: it moves. */
 export interface Player extends Point {
@@ -23,10 +24,22 @@ export interface Player extends Point {
   guard?: number;
   /** What is left of it, 0 to 1. */
   health?: number;
-  /** A friend's, as they last said; this browser's own is in the store. */
+  /** A friend's, as they last said. */
   level?: number;
   weapon?: string | null;
+  name?: Card['name'];
+  colour?: number;
+  /** A program plays them. */
+  agent?: boolean;
+  /** What a friend does beside walking and fighting. */
+  ways?: Ways;
+  /** This player does not want to see them. */
+  hidden?: boolean;
+  /** False for a friend whose page has not said yet where they are: it is still loading the world. */
+  seen?: boolean;
 }
+/** A friend as a map shows them. */
+export type Mate = Player & Card;
 
 const self: Player = { id: 0, self: true, x: 0, y: 0, z: 0, alive: true };
 let alone = [self];
@@ -42,6 +55,7 @@ function readSelf() {
   self.y = p.y;
   self.z = p.z;
   self.alive = s.isAlive !== false;
+  self.level = s.level;
   self.health = s.maxHealth > 0 ? s.playerHealth / s.maxHealth : 1;
   return self;
 }
@@ -58,6 +72,10 @@ export function players(): readonly Player[] {
   return all;
 }
 
+/** The friends a map shows, wherever they are. */
+export const mates = () => (company.friends ? players().filter((p): p is Mate => !p.self && !p.hidden && p.seen !== false && p.name !== undefined && p.colour !== undefined) : NOBODY);
+const NOBODY: Mate[] = [];
+
 /** The living player nearest (x, z) on the ground plane, and how far; null when none lives. */
 export function nearestPlayer(x: number, z: number): { player: Player | null; dist: number } {
   let player: Player | null = null;
@@ -68,6 +86,19 @@ export function nearestPlayer(x: number, z: number): { player: Player | null; di
     if (d < dist) { dist = d; player = p; }
   }
   return { player, dist };
+}
+
+/** Nobody counts as more than this over the least of them, for a level is only what a friend's page says. */
+const APART_LEVELS = 20;
+/**
+ * What the levels of `here`, whoever is in a fight, ask of it: it takes as much as suits their mean, and strikes as hard as suits the least
+ * of them, so a friend on their first day is not killed by what suits their host. With nobody there it is made for everyone.
+ */
+export function levelsOf(here: readonly Pick<Player, 'level'>[]): { mean: number; least: number } {
+  const levels = (here.length ? here : players()).map((p) => Math.max(1, p.level || 1));
+  if (!levels.length) return { mean: 1, least: 1 };
+  const least = Math.min(...levels), most = least + APART_LEVELS;
+  return { mean: Math.round(levels.reduce((n, l) => n + Math.min(l, most), 0) / levels.length), least };
 }
 
 /** Whether a friend is in this world, or on their way into it. */

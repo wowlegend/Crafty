@@ -6,7 +6,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { m } from 'framer-motion';
 import { useT } from '../i18n/i18n.ts';
-import { linkOf, packWorlds, worldsWorthTaking } from '../game/worldCode.ts';
+import { keepAsFile, linkOf, packWorlds, toClipboard, worldsWorthTaking } from '../game/worldCode.ts';
+import { isTouchDevice } from '../input/touchDevice.ts';
 import { savePosition } from '../game/saveSchema.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { MenuPage, Heading } from './menu/MenuPage.jsx';
@@ -34,7 +35,7 @@ export function HomeScreenPage({ onClose, onBack }: { onClose: () => void; onBac
   // Made before the press: the clipboard is given only inside one, and the code takes a moment.
   const [code, setCode] = useState<string | null>(null);
   const [taking] = useState(worldsWorthTaking);
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<boolean | null>(null); // false: this browser gives no clipboard, so they go as a file
   useEffect(() => {
     const s = useGameStore.getState();
     if (s.gameStarted) s.saveActiveWorld(savePosition(s)); // as it is now, not as it was last saved
@@ -43,21 +44,26 @@ export function HomeScreenPage({ onClose, onBack }: { onClose: () => void; onBac
   const [dock] = useState(byDock), forgets = safariForgets();
   const byHand = !!code && (dock || code.length > ICON_HOLDS);
   useEffect(() => (code && !byHand ? carryInAddress(code) : undefined), [code, byHand]);
-  const copy = () => { if (code) void navigator.clipboard?.writeText(linkOf(code)).then(() => setCopied(true), () => {}); };
+  const copy = () => { if (code) void toClipboard(linkOf(code)).then(setCopied); };
+  const [kept, setKept] = useState(false);
+  const keep = () => { if (code) void keepAsFile(code, isTouchDevice()).then(setKept); };
   const first = byHand ? 1 : 0, title = t(forgets ? 'home.keep' : 'home.title');
   return (
     <MenuPage testId="home-screen-panel" label={title} onClose={onClose} onBack={onBack}>
       <Heading>{title}</Heading>
       <p className="menu-key">{forgets && t(dock ? 'home.forgets.dock' : 'home.forgets')} {(!forgets || needsIcon()) && t('home.lead')}</p>
       <ol className="menu-scroll home-steps">
-        {byHand && <Step n={1} picture={<Icon name="globe" size={38} />} name={t('home.take')} what={t(dock ? 'home.take.dock' : 'home.take.what')}>
-          <Button variant={copied ? 'secondary' : 'primary'} onClick={copy} data-testid="home-copy">{copied && <Icon name="check" size={18} />}{t(copied ? 'home.copied' : 'home.copy')}</Button>
+        {byHand && <Step n={1} picture={<Icon name="globe" size={38} />} name={t('home.take')} what={t(copied === false ? 'home.take.file' : dock ? 'home.take.dock' : 'home.take.what')}>
+          {copied === false
+            ? <Button variant={kept ? 'secondary' : 'primary'} onClick={keep} data-testid="home-file">{kept && <Icon name="check" size={18} />}{t('worlds.asFile')}</Button>
+            : <Button variant={copied ? 'secondary' : 'primary'} onClick={copy} data-testid="home-copy">{copied && <Icon name="check" size={18} />}{t(copied ? 'home.copied' : 'home.copy')}</Button>}
         </Step>}
         {dock ? <Step n={first + 1} picture={<Icon name="to-home" size={38} />} name={t('home.dock')} what={t('home.dock.what')} /> : <>
           <Step n={first + 1} picture={<Icon name="share" size={38} />} name={t('home.share')} what={t('home.share.what')} />
           <Step n={first + 2} picture={<Icon name="to-home" size={38} />} name={t('home.add')} what={t('home.add.what')} />
         </>}
-        <Step n={first + (dock ? 2 : 3)} picture={<Mark />} name={t(dock ? 'home.dock.open' : 'home.open')} what={t(byHand ? (dock ? 'home.dock.bring' : 'home.open.bring') : code && taking.length ? 'home.open.with' : 'home.open.what')} />
+        <Step n={first + (dock ? 2 : 3)} picture={<Mark />} name={t(dock ? 'home.dock.open' : 'home.open')}
+          what={t(byHand ? (copied === false ? (dock ? 'home.dock.file' : 'home.open.file') : dock ? 'home.dock.bring' : 'home.open.bring') : code && taking.length ? 'home.open.with' : 'home.open.what')} />
       </ol>
     </MenuPage>
   );

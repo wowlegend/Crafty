@@ -25,7 +25,7 @@ export const FRAME_MS = 1000 / 30;
 /* ---------- the modules ---------- */
 
 const GLOBALS = ['globalThis', 'window', 'self', 'document', 'location', 'history', 'navigator', 'localStorage', 'sessionStorage', 'performance', 'Date', 'Math',
-  'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'requestAnimationFrame', 'cancelAnimationFrame', 'fetch', 'Worker', 'RTCPeerConnection', 'console'];
+  'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'requestAnimationFrame', 'cancelAnimationFrame', 'fetch', 'Worker', 'RTCPeerConnection', 'BroadcastChannel', 'console'];
 const KEYS = [ssrModuleExportsKey, ssrImportMetaKey, ssrImportKey, ssrDynamicImportKey, ssrExportAllKey, ssrExportNameKey];
 const AsyncFunction = (async () => {}).constructor;
 
@@ -155,7 +155,10 @@ function peerConnection(page) {
           const copy = typeof data === 'string' ? data : data.slice(0);
           const at = space.t + delay * (1 + space.roll() * 0.3) + (lost ? 200 + 2 * delay : 0);
           this.lastAt = ordered ? Math.max(at, this.lastAt) : at;
-          space.at((ordered ? this.lastAt : at) - space.t, () => { const c = pc.to?.channels.get(id); if (c?.readyState === 'open' && !pc.to.page.closed) c.onmessage?.({ data: copy }); });
+          space.at((ordered ? this.lastAt : at) - space.t, () => {
+            const comes = () => { const c = pc.to?.channels.get(id); if (c?.readyState === 'open' && !pc.to.page.closed) c.onmessage?.({ data: copy }); };
+            if (pc.to?.page.asleep) pc.to.page.asleep.push(comes); else comes();
+          });
         },
       };
       this.channels.set(id, channel);
@@ -214,7 +217,7 @@ const element = () => ({ ...listening(), style: {}, dataset: {}, classList: { ad
  * both to the next page for a reload. `load(path)` answers a module of the game's, this page's own copy; `log` is its console.
  */
 export async function openPage(space, { search = '', disk = makeStorage(), tab = makeStorage() } = {}) {
-  const page = { space, n: space.pages.length, disk, tab, hidden: false, closed: false, frame: null, connections: [], workers: [], log: [] };
+  const page = { space, n: space.pages.length, disk, tab, hidden: false, closed: false, asleep: null, frame: null, connections: [], workers: [], log: [] };
   space.pages.push(page);
   const opened = space.t - 1500 - page.n * 700; // it took a while to load, each its own
   const now = () => space.t - opened;
@@ -225,6 +228,7 @@ export async function openPage(space, { search = '', disk = makeStorage(), tab =
     const id = (ids += 1);
     const ring = () => {
       if (page.closed) return;
+      if (page.asleep) { page.asleep.push(ring); return; }
       // A tab out of sight has its timers held to one a second.
       const late = page.hidden ? 1000 - ((space.t - page.hiddenAt) % 1000) : 1000;
       if (late > 1 && late < 999) { jobs.set(id, space.at(late, ring)); return; }
@@ -246,14 +250,14 @@ export async function openPage(space, { search = '', disk = makeStorage(), tab =
     createElement: element, createElementNS: element, documentElement: element(), body: element(), head: element(), getElementById: () => null, querySelector: () => null, querySelectorAll: () => [], pointerLockElement: null, activeElement: null,
   };
   const own = {
-    ...listening(), document, location, history: { state: null, replaceState() {}, pushState() {} }, navigator: { userAgent: 'test', language: 'en', languages: ['en'], maxTouchPoints: 0, platform: 'test', hardwareConcurrency: 4 },
+    ...listening(), document, location, history: { state: null, replaceState: (_state, _title, to) => { if (to) location.search = new URL(to, ORIGIN).search; }, pushState() {} }, navigator: { userAgent: 'test', language: 'en', languages: ['en'], maxTouchPoints: 0, platform: 'test', hardwareConcurrency: 4 },
     localStorage: disk, sessionStorage: tab, performance: { now, timeOrigin: EPOCH + opened, mark() {}, measure() {}, getEntriesByType: () => [], getEntriesByName: () => [], clearMarks() {}, clearMeasures() {} },
     Date: PageDate, Math: Object.defineProperties({}, { ...Object.getOwnPropertyDescriptors(Math), random: { value: dice(Math.floor(space.roll() * 2 ** 31)) } }),
     setTimeout: (fn, ms, ...a) => wait(fn, ms, false, a), setInterval: (fn, ms, ...a) => wait(fn, ms, true, a), clearTimeout: stop, clearInterval: stop,
     requestAnimationFrame: (fn) => wait(() => fn(now()), FRAME_MS, false, []), cancelAnimationFrame: stop,
     fetch: space.fetch, matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }),
     console: Object.fromEntries(['log', 'info', 'debug', 'warn', 'error'].map((level) => [level, (...said) => { page.log.push([level, ...said]); }])),
-    innerWidth: 1280, innerHeight: 720, devicePixelRatio: 1, isSecureContext: true, scrollTo() {},
+    innerWidth: 1280, innerHeight: 720, devicePixelRatio: 1, isSecureContext: true, scrollTo() {}, BroadcastChannel: undefined, // Node's would carry words between two tests' computers
   };
   const globals = new Proxy(own, { get: (o, k) => (k in o ? o[k] : globalThis[k]), has: (o, k) => k in o || k in globalThis });
   Object.assign(own, { globalThis: globals, window: globals, self: globals, RTCPeerConnection: peerConnection(page), Worker: worker(page, own) });
@@ -265,6 +269,20 @@ export async function openPage(space, { search = '', disk = makeStorage(), tab =
   /** Another tab is in front, or this one again. */
   page.hide = () => { page.hiddenAt = space.t; page.hidden = true; say(document, 'visibilitychange'); };
   page.show = () => { page.hidden = false; say(document, 'visibilitychange'); };
+  /** A phone puts another app in front: the page stops whole, with what it is sent kept for it, and after five seconds its friends' browsers hear
+   *  nothing of its own any more. */
+  page.sleep = () => {
+    page.hide();
+    const now = page.asleep = [];
+    space.at(5000, () => { if (page.asleep === now) for (const pc of page.connections) if (pc.connectionState === 'connected') pc.to?.turn('disconnected'); });
+  };
+  page.wake = () => {
+    const kept = page.asleep;
+    page.asleep = null;
+    for (const pc of page.connections) if (pc.connectionState === 'connected' && pc.to?.connectionState === 'disconnected') pc.to.turn('connected');
+    for (const fn of kept) fn();
+    page.show();
+  };
   const end = (how) => { page.closed = true; page.frame = null; for (const job of jobs.values()) space.drop(job); jobs.clear(); for (const pc of page.connections) pc[how](); space.pages.splice(space.pages.indexOf(page), 1); };
   /** The tab is closed, reloaded or left for another address. */
   page.close = () => { if (page.closed) return; page.hidden = true; page.hiddenAt = space.t; say(document, 'visibilitychange'); say(own, 'pagehide'); end('close'); };

@@ -6,13 +6,14 @@ import { GameMethods } from '../GameMethods.ts';
 import { registerTestHook } from '../devtest/testBridge.ts';
 import { fightLook } from '../fight/fightView.ts';
 import { playerFight } from '../fight/playerFight.ts';
-import { otherView } from '../fight/viewPick.ts';
+import { turnView } from '../fight/viewPick.ts';
 import { cancelHeavy } from '../game/heavyAttack.ts';
 import { BIND_LEVEL } from '../game/soulbind.ts';
 import { aimContext } from '../input/aimContext.ts';
 import { installPrimaryMouse } from '../input/compatMouse.ts';
 import { routeExpressVerb } from '../input/expressVerbs.ts';
 import { padPlay, rumble } from '../input/gamepad.ts';
+import { onGlass } from '../input/hands.ts';
 import { buildKeyDown, buildKeyUp, holdBlock } from '../input/inHand.ts';
 import { blockingSurfaceUp, isInputLive } from '../input/inputLive.ts';
 import { clearHeldIntents, getInput, setActive, setIntent, type Intent } from '../input/inputState.ts';
@@ -25,13 +26,10 @@ import { titleViewOn } from '../render/titleView.ts';
 import type { GameState } from '../store/gameState.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { notifyDenied } from '../store/denyToast.ts';
-import { drink } from './drink.ts';
-import { chestAhead } from '../game/chestBoard.ts';
-import { Vector3 } from 'three';
 import type { Self } from './self.ts';
 import { swing } from './swing.ts';
+import { drink } from './drink.ts';
 
-const _way = new Vector3();
 const live = () => isInputLive(useGameStore.getState(), getInput().active);
 
 /** What a key holds for as long as it is down. */
@@ -61,7 +59,7 @@ export function installKeys(p: Self): () => void {
     if (first && live()) {
       // Only the press itself rolls, since Windows repeats a held Shift, and only in play, or a Shift pressed in a panel rolls as it closes.
       if (code === 'ShiftLeft' || code === 'ShiftRight') setIntent('dodge', true);
-      else if (code === 'KeyV' && playerFight.able) otherView();
+      else if (code === 'KeyV' && playerFight.able) turnView();
       else if (code === 'KeyR') GameMethods.powers?.awaken();
       else if (code === 'KeyZ' && !e.metaKey && !e.ctrlKey) drink();
       else if (code === 'KeyX' && !useGameStore.getState().binds) notifyDenied('bind-shut', `${BIND_LEVEL}`);
@@ -106,12 +104,13 @@ export function installKeys(p: Self): () => void {
     // A chest, a neighbour or a mission's own thing before the hero is what the hand means, whatever is in it.
     if ((button === 2 || by === 'use') && !ctx.forcePlace && !(ctx.aimedMobDist < Infinity) && !playerFight.foes.fights(false) && takeAhead(store, p.camera)) return 'interact';
     let verb = by === 'use' ? routeUse(ctx) : routeMouseVerb(button, ctx);
-    // A treasure chest is no block: the button that opens things opens the one looked at, and never builds on it.
-    if (button === 2 && (verb === 'place' || verb === 'interact' || verb === 'cast' && !playerFight.foes.faces(12)) && !getInput().forcePlace && chestAhead(store.treasureChestsList, store.playerPosition, p.camera.getWorldDirection(_way)) && store.openNearbyChest?.()) return 'interact';
-    // Neither a giant nor a dragon digs.
-    if (button === 0 && GameMethods.powers?.body()) verb = 'attack';
-    // The second button guards while a foe is near, and is "use" the rest of the time. A tap has nobody to let it go.
-    if (button === 2 && by && verb === 'cast' && playerFight.ready && playerFight.foes.faces(4.5) && !store.beastFormActive) { playerFight.guard(true); return 'guard'; }
+    // Neither a giant nor a dragon digs, and nobody builds or opens a chest with paws or wings: there the second button throws the element in hand.
+    const giant = !!GameMethods.powers?.body();
+    if (button === 0 && giant) verb = 'attack';
+    if (button === 2 && (giant || store.beastFormActive)) verb = by === 'use' ? 'none' : 'cast';
+    // The second button guards while a foe is near, whatever ground it is aimed at, unless C asks for a block there; and is "use" the rest of the
+    // time. A tap has nobody to let it go.
+    if (button === 2 && by && by !== 'use' && (verb === 'cast' || verb === 'place' && !getInput().forcePlace) && playerFight.ready && playerFight.foes.faces(4.5) && !store.beastFormActive) { playerFight.guard(true); return 'guard'; }
 
     if (verb === 'attack') swing(p);
     else if (verb === 'cast') { castHeld = button === 2; GameMethods.powers?.press(); }
@@ -147,7 +146,8 @@ export function installKeys(p: Self): () => void {
     const locked = !!document.pointerLockElement;
     // Called without an event as the player mounts. A lock already held then counts; no lock says nothing, since a
     // finger takes none, and it may have pressed Start while the scene was still downloading (ui/lazyScene.ts).
-    if (!locked && !e) return;
+    // Nor does one let go as a finger comes to a laptop's glass: it plays on without.
+    if (!locked && (!e || onGlass())) return;
     // Asked for before a surface went up, granted after it: with the lock held, nothing on that surface can be clicked.
     if (locked && blockingSurfaceUp(useGameStore.getState())) { releasePointerLock(); return; }
     setActive(locked);

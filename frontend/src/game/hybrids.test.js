@@ -1,5 +1,6 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { HYBRIDS, lookupHybrid, applyFusion } from './hybrids';
+import { natureOf } from './squadAI.ts';
 import { Vector3 } from 'three';
 import { ecs, alliesQuery } from '../ecs/world';
 
@@ -11,6 +12,11 @@ const addAlly = (id, baseType, x = 0) => {
   return e;
 };
 afterEach(() => { while (added.length) { try { ecs.remove(added.pop()); } catch { /* gone */ } } });
+
+it('a fusion fights as hard as the two it is made of, so what it gives is a place', () => {
+  const does = (type) => { const n = natureOf({ type }); return n.blow / n.every; };
+  for (const h of Object.values(HYBRIDS)) expect(does(h.id), h.id).toBeCloseTo(does(h.of[0]) + does(h.of[1]));
+});
 
 describe('S2-B3-M6: the curated hybrid roster', () => {
   it('carries the 3 designed hybrids keyed by sorted base pairs', () => {

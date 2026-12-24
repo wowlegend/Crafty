@@ -11,10 +11,13 @@ import { sky, startCataclysm, type CataclysmKind } from '../arms/cataclysm.ts';
 import { freezeSea } from '../arms/iceWalk.ts';
 import { registerTestHook } from '../devtest/testBridge.ts';
 import { thud } from '../fight/thuds.ts';
+import { FLASH } from '../missions/sunstone.ts';
+import { flashSeen, ringSeen, theirFlash } from '../missions/thrown.ts';
+import { useGameStore } from '../store/useGameStore.jsx';
 import type { Force } from '../audio/fightSound.ts';
 import { worldNow } from '../game/worldClock.ts';
 import type { PlayerId } from '../net/messages.ts';
-import { mayFlash, mayShake } from '../net/gentle.ts';
+import { mayFlash, mayShake, maySound } from '../net/gentle.ts';
 import { me, players } from '../net/players.ts';
 import type { Point, Triple } from '../types/place.ts';
 import { bladeHolds, bladeLit, BORN } from './caster.ts';
@@ -136,6 +139,8 @@ function asideOf(a: Note, p: (at: Point) => number[]): [number, number[]] {
   switch (a[0]) {
     case NOTE.sea: return [70, [NOTE.sea, ...p({ x: a[1], y: 0, z: a[2] }), ten(a[3])]];
     case NOTE.sound: return [12, [NOTE.sound, a[1], ...at(2), ten(a[5]), Math.round(a[6])]];
+    case NOTE.toll: return [85, [NOTE.toll, ...at(1)]];
+    case NOTE.flash: return [85, [NOTE.flash, ...at(1), hundred(a[4]), hundred(a[5]), hundred(a[6])]];
     case NOTE.goesOff: return [45, [NOTE.goesOff, a[1], ...at(2), ten(a[5])]];
     default: return [35, [NOTE.pounds, a[1], ...at(2)]];
   }
@@ -157,11 +162,19 @@ const isElement = (el: Tint): el is Element => el !== 'steel' && el !== 'dust';
 /** The most of one thing a note may ask for, so that a page of another build, or a wrong one, fills nobody's sky. */
 const REACH_M = 16, LASTS_MS = 20000, THRONG = 70, FAR_M = 250;
 /** What is over in a moment: with nobody looking at this page it would all be kept for the moment they are back. */
-const PASSES: ReadonlySet<number> = new Set([NOTE.picture, NOTE.flight, NOTE.shade, NOTE.sky, NOTE.arms, NOTE.thrown, NOTE.sound, NOTE.goesOff, NOTE.pounds]);
+const PASSES: ReadonlySet<number> = new Set([NOTE.picture, NOTE.flight, NOTE.shade, NOTE.sky, NOTE.arms, NOTE.thrown, NOTE.sound, NOTE.goesOff, NOTE.pounds, NOTE.toll, NOTE.flash]);
 /** As `stand`, but one that stands there already only lasts on: it was told again for somebody new. */
 function standOnce<T extends Mirrored & Point & { until: number }>(list: T[], most: number, it: T) {
   const old = list.find((s) => s.theirs === it.theirs && Math.hypot(s.x - it.x, s.y - it.y, s.z - it.z) < 0.15);
   if (old) old.until = it.until; else stand(list, most, it);
+}
+
+/** A friend's Toll or flash is heard where it was made, and shakes this player's view less than theirs, the less the further off. */
+function heard(name: 'toll' | 'sunFlash', at: Point, shakes: number) {
+  const s = useGameStore.getState(), m = me();
+  if (maySound()) s.playSpatialSound?.(name, [at.x, at.y, at.z], 1, 40);
+  const near = 1 - Math.hypot(at.x - m.x, at.y - m.y, at.z - m.z) / 24;
+  if (near > 0 && mayShake()) s.triggerCameraShake?.(shakes * near * 0.45);
 }
 
 /** Stand up what friend `id` told. Notes that make no sense are nothing. */
@@ -227,6 +240,8 @@ function showOne(id: PlayerId, o: Triple, n: Note) {
     }
     case NOTE.sound: sound(pick(VOICES, n[1]), p(2), num(5, 10, 0.2, 3), num(6, 1, 5, 80)); return;
     case NOTE.goesOff: goesOff(pick(TINTS, n[1]), num(5, 10, 1, 3), p(2)); return;
+    case NOTE.toll: { const at = p(1); ringSeen(at, now); heard('toll', at, 1.2); return; }
+    case NOTE.flash: { const at = p(1), dir = new THREE.Vector3(num(4, 100, -1, 1), num(5, 100, -1, 1), num(6, 100, -1, 1)); if (dir.lengthSq() < 0.5 || !mayFlash(at, FLASH.reach)) return; flashSeen(theirFlash, at, dir.normalize(), now); heard('sunFlash', at, 0.6); return; }
     case NOTE.pounds: pounds(p(2), num(1, 1, 1, 5) as Force); return;
   }
   if (!theirs.has(id)) theirs.set(id, { held: null, mantle: null, orbs: [], great: null, lit: null });

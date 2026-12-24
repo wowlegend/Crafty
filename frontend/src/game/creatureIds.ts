@@ -11,5 +11,9 @@ export const CREATURE_TYPES = [
 ] as const;
 export type CreatureId = (typeof CREATURE_TYPES)[number];
 
+/** The four that walk by night, one for each element (creatures/legendWalk.ts). */
+const LEGENDS: readonly unknown[] = ['ashwhale', 'aurorel', 'thunderstilt', 'orrery'] satisfies CreatureId[];
+export const isLegend = (type: unknown): type is CreatureId => LEGENDS.includes(type);
+
 /** Whether `type` is one of the roster's creatures. */
 export const isCreatureType = (type: unknown): type is CreatureId => (CREATURE_TYPES as readonly unknown[]).includes(type);

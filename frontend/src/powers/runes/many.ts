@@ -12,7 +12,7 @@ import { eye } from '../eye.ts';
 import { aimed } from '../spells.ts';
 import { clearOwn, flights, later, middle, show, stand } from '../stage.ts';
 import { heightOf } from '../bodies.ts';
-import { flat, me, onFloor, wave, type Blow, type Deed } from './kit.ts';
+import { early, flat, me, onFloor, wave, type Blow, type Deed } from './kit.ts';
 import { bites, goesOff, pounds, slash, sound } from '../weight.ts';
 import { raiseFallen } from '../../world/squadPersistence.ts';
 
@@ -87,6 +87,7 @@ export const many: Record<Place, Deed> = {
   /** Idol: a statue that casts it for you. */
   great: {
     replaces: () => true,
+    alone: early,
     sent(el, on, n) {
       const p = me();
       if (!p) return;

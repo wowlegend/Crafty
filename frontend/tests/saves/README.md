@@ -14,6 +14,7 @@ gets the same.
 | `2026-12-13-cube-land` | `b6f16d680` | The ember bar, the squad, a lit shrine; made on land of cubes, before the ground was smooth and before Pike's story. A mine, a storeroom and the player where the Sunken Bell stands now |
 | `2026-12-20-before-missions` | `bfe3b292c` | Smooth ground and the story at its fourth beat; a mine under one mission, a tower and the player where the Mirror Shrine's mountain stands now |
 | `2026-12-23-pup-and-glider` | `44b99de36` | Crates, giants, tempered weapons, the dragon's second tier, two missions under way, the storm pup, the glider |
+| `2026-12-24-before-the-kept-flame` | `10f904dd7` | The runes and what is still to choose of them; the pup's story done and the Rift heard of |
 
 ## Add one
 

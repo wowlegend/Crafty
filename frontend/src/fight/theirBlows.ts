@@ -107,7 +107,7 @@ export class TheirBlows {
     f.x = p.x; f.y = me.y; f.z = p.z; f.reaction = null; f.move = null;
     if (Math.hypot(f.x - me.x, f.z - me.z) < 0.3) { f.x = me.x + Math.sin(me.yaw); f.z = me.z + Math.cos(me.yaw); }
     // A stamp that shakes an island: a guard breaks some of it, and no blade ever turns it.
-    hero.raise();
+    this.hand.raises();
     if (!LIGHT.has(source)) me.guard.since = Math.max(me.guard.since, PARRY_MS + 1);
     return this.struck(null, f, damage, full, LIGHT.has(source) ? 'yes' : 'heavy', source === 'slam' ? 'throws' : null);
   };
@@ -129,7 +129,7 @@ export class TheirBlows {
     let through = 1;
     f.move = move;
     // A guard asked for since the last frame counts: pressed just as the blow lands is as well timed as it gets.
-    hero.raise();
+    this.hand.raises();
     // No blow throws one who stands as tall as a house, or flies as a dragon.
     const steady = hero.clock < this.steady || form.tall > 1.5 || form.dragon > 0.5;
     if (steady) { me.poise = 0; move.blow.least = 'flinch'; }

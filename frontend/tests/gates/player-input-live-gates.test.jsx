@@ -11,7 +11,7 @@ import { whenLoaded } from '../_support/whenLoaded.js';
  *
  * The input gate (getInput().active) stays up under two openers: a chest opened from the world on touch (there is no lock
  * to lose) and VICTORY, a store write under a held lock. So the Player's frame reads isInputLive once, and the five Aspect
- * machines (roar, grab, snare, fuse) and the walk, jump and dodge all take that answer, not the gate. This mounts
+ * machines (roar, snare) and the walk, jump and dodge all take that answer, not the gate. This mounts
  * the real Player with the real Rapier, as tests/gates/player-view-hold-gates.test.jsx does (R3F stubbed so the test drives
  * the frame callback; a floor, a kinematic capsule and the loop's own character controller), stands the player on the
  * floor, raises the gate, and then, for each covering surface (every PANEL_FLAG, VICTORY and the lost-context panel, each
@@ -19,8 +19,7 @@ import { whenLoaded } from '../_support/whenLoaded.js';
  * ember bar:
  *   - walk: W held for 20 frames moves the body; jump: Space lifts it; dodge: Shift's intent throws it forward;
  *   - roar starts the transform's charge, snare starts its channel on a weakened mob in the aim
- *     (GameMethods.checkMobsInMeleeCone answers with one), fuse starts its channel between two allies near the player that
- *     have a hybrid.
+ *     (GameMethods.checkMobsInMeleeCone answers with one), and with nobody there the same key opens the squad's page.
  * Each verb is first measured with nothing up, in the same harness (PRESENCE), so a dead instrument cannot pass.
  *
  * And the player's keydown, which listens on the window, so a key typed into a text field reaches it: the binding's
@@ -68,7 +67,7 @@ const { _resetShake } = await import('../../src/game/cameraShakeChannel.js');
 const { EMBER_MAX } = await import('../../src/game/ember.js');
 const { PANEL_FLAGS } = await import('../../src/ui/panelState.js');
 const { readSnareState, clearSnareState } = await import('../../src/game/snareChannel.js');
-const { ecs } = await import('../../src/ecs/world.js');
+const { ecs, alliesQuery } = await import('../../src/ecs/world.js');
 const { GameMethods } = await import('../../src/GameMethods.js');
 
 beforeAll(async () => {
@@ -152,18 +151,17 @@ const VERBS = {
       return readSnareState().channeling;
     },
   },
-  fuse: {
+  squad: {
     run: () => {
-      // Two allies by the player with a hybrid (game/hybrids.js 'spider+zombie'), and no snare target, so X is the fuse.
-      const p = at();
-      useGameStore.setState({ playerPosition: { x: p.x, y: p.y, z: p.z } });
-      for (const [type, dx] of [['spider', 1], ['zombie', -1]]) {
-        allies.push(ecs.add({ isAlly: true, id: `gate-ally-${type}`, type, baseType: type, health: 20, maxHealth: 20, position: { x: p.x + dx, y: p.y, z: p.z } }));
-      }
+      // Nobody in the aim and no fight on: the key opens the page where one of the squad is let go and two are fused.
+      let opened = 0;
+      useGameStore.setState({ setShowFieldGuide: () => { opened += 1; } });
       setIntent('snare', true);
       frames(2);
-      return readSnareState().channeling;
+      useGameStore.setState({ setShowFieldGuide: saved.setShowFieldGuide });
+      return opened;
     },
+    min: 1,
   },
 };
 
@@ -207,6 +205,38 @@ describe('INVARIANT: the Player loop takes no input while a surface covers the g
       `${SURFACES.length} surfaces checked: ${JSON.stringify(under)}; ${ran.length} violations`);
     expect(SURFACES.length, 'the denominator: every PANEL_FLAG, VICTORY and the lost-context panel').toBe(PANEL_FLAGS.length + 2);
     expect(ran, `${verb} behind a covering surface`).toEqual([]);
+  });
+});
+
+describe('a press of Bind is always answered', () => {
+  const press = () => { setIntent('snare', true); frames(2); setIntent('snare', false); frames(2); };
+  const stands = (over) => { const p = at(), e = { id: 'gate-foe', type: 'zombie', health: 100, maxHealth: 100, position: { x: p.x, y: p.y, z: p.z - 3 }, ...over }; GameMethods.checkMobsInMeleeCone = () => [e]; };
+  let opened;
+  beforeEach(() => {
+    opened = 0;
+    standPlayer();
+    act(() => { useGameStore.setState({ binds: 2, setShowFieldGuide: () => { opened += 1; } }); });
+    setActive(true);
+  });
+  afterEach(() => useGameStore.setState({ setShowFieldGuide: saved.setShowFieldGuide }));
+
+  it('one that is too healthy, or that never binds, says so, and no page goes up over it', () => {
+    stands({});
+    press();
+    stands({ health: 1, elite: 'captain' });
+    press();
+    expect([h.denied, opened]).toEqual([['bind-strong', 'bind-never'], 0]);
+  });
+
+  it('a full squad says so, and a second press opens the page to let one go; with two that could fuse beside them nothing is fused', () => {
+    for (const type of ['spider', 'zombie']) allies.push(ecs.add({ isAlly: true, id: `gate-ally-${type}`, type, baseType: type, health: 20, maxHealth: 20, position: new THREE.Vector3(1, 51, 0) }));
+    stands({ health: 1 });
+    press();
+    expect([h.denied, opened, readSnareState().channeling]).toEqual([['bind-full'], 0, false]);
+    press();
+    frames(200);
+    expect([h.denied, opened]).toEqual([['bind-full'], 1]);
+    expect(allies.every((a) => alliesQuery.has(a)), 'a press of Bind took two of the squad').toBe(true);
   });
 });
 

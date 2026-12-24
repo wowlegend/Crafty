@@ -59,10 +59,10 @@ function blast(c: Cataclysm, r: number, mult: number, { shove, toss, color }: { 
   s.triggerCameraShake?.(2);
   s.triggerHitstop?.(HITSTOP.heavy * (s.juiceIntensity ?? 1));
   for (const e of near(c, r)) {
+    if (c.kind === 'burning') GameMethods.burnMob?.(e); // before the blow, which would shatter what the fire melts
     GameMethods.damageMob?.(e.id, Math.round(blow), CATACLYSMS[c.kind].spark);
     if (e.health > 0) stagger(e, 1100);
     slideMob(e, e.position.x - c.x, e.position.z - c.z, shove, worldNow(), toss);
-    if (c.kind === 'burning' && e.health > 0) GameMethods.burnMob?.(e.id, 4, Math.max(4, Math.round(blow * 0.08)));
   }
   if (dragonOnLine(c.x, c.y, c.z, 0, 0, 0, r)) hurtDragon(Math.round(blow * 1.4), CATACLYSMS[c.kind].spark);
 }
@@ -92,7 +92,7 @@ function step() {
       lightning({ x: to.x + (Math.random() - 0.5) * 3, y: c.y + 13, z: to.z + (Math.random() - 0.5) * 3 }, { x: to.x, y: to.y + 0.3, z: to.z }, 2.4);
       const blow = Math.round(playerBlow(s) * k.mult);
       if (!own) { /* their page's */ } else if (e) { GameMethods.damageMob?.(e.id, blow, 'lightning', 'player-dot'); if (e.health > 0) stagger(e, 350); }
-      else if (dragonOnLine(c.x, c.y, c.z, 0, 0, 0, k.r)) hurtDragon(blow, 'lightning', 'player-dot');
+      else if (dragonOnLine(c.x, c.y, c.z, 0, 0, 0, k.r)) hurtDragon(Math.round(blow * 0.3), 'lightning', 'player-dot'); // it is alone, and takes every bolt
       sound('zap', to, 0.8 + Math.random() * 0.4);
     } else if (c.kind === 'resonant') {
       if (own) for (const e of near(c, k.r)) {

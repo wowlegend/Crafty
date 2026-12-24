@@ -3,7 +3,7 @@
 // vein, or strikes it. It keeps to its hall. Which caves are won is the world's, in the missions' records' `caves` by the cave's id;
 // what it gives is each player's own.
 import { act, leadsWorld, onAct } from '../../net/role.ts';
-import { me, players } from '../../net/players.ts';
+import { me, players, type Player } from '../../net/players.ts';
 import { MOB_TYPES, type MobType } from '../../game/mobTypes.ts';
 import { climateNoise } from '../../world/climate.ts';
 import { cavesKnown, cavesNear, type Cave } from '../../world/caves/where.ts';
@@ -66,8 +66,8 @@ export const prizeOf = (tier: number, ore: HeartOre) => ({ ore: ore === 'diamond
 export const strengthOf = (tier: number) => ({ blows: 130 + 13 * tier, share: 0.12 + 0.008 * tier });
 
 /** What the guard of a cave of `tier` is born with, for whoever is here. */
-export const guardTag = (tier: number, s: Reads, key = 'cave'): Partial<Mob> => {
-  const { health, damage } = madeFor(s, players(), strengthOf(tier), key);
+export const guardTag = (tier: number, s: Reads, here: readonly Player[] = [], key = 'cave'): Partial<Mob> => {
+  const { health, damage } = madeFor(s, here, strengthOf(tier), key);
   return { great: key, missionBoss: true, missionSize: SIZE, missionStandoff: 2.4, missionReach: 3.2, health, maxHealth: health, damage };
 };
 
@@ -132,7 +132,7 @@ export function makeCaves({ getState, setState, now, mobs, remove }: Pick<Missio
       const p = postOf(c), { ore } = heartOf(c);
       spawnMob(p.x, p.z, 'oreheart', p.y, { source: 'mission', group: 'caves', tag: {
         mission: 'caves', missionCave: c.id, missionOre: ore, missionSleeps: true,
-        nameKey: `mission.cave.${ore}`, passive: true, rotation: p.turn, ...guardTag(c.tier, getState(), `cave:${c.id}`),
+        nameKey: `mission.cave.${ore}`, passive: true, rotation: p.turn, ...guardTag(c.tier, getState(), players().filter((q) => q.alive && away(q, p) < SEEN_M), `cave:${c.id}`),
       } });
     }
     // One at a time: the spawner takes so many a second, and none when it is full.

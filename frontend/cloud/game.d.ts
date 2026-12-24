@@ -37,7 +37,7 @@ declare module 'crafty-game' {
     reported(): { by: string; of: string }[];
     remove(key: string, why?: 'removed' | 'used'): void;
     /** All that they built is gone. */
-    raze(key: string): void;
+    raze(key: string, among?: ReadonlySet<string>): void;
     stop(why: 'spent' | 'closed'): void;
   }
   export interface Game {

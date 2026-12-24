@@ -32,7 +32,9 @@ afterEach(() => {
 });
 
 describe('inventory consumable Use (jsdom) — heal + decrement', () => {
-  it('clicking Use on a Health Potion heals +30 and removes one', () => {
+  it('clicking Use on a Health Potion heals +30, removes one and is heard', () => {
+    const heard = [];
+    useGameStore.setState({ playSpatialSound: (name) => heard.push(name) });
     render(<Inventory onClose={() => {}} />);
     expect(useGameStore.getState().playerHealth).toBe(10);
     expect(useGameStore.getState().inventory.blocks['Health Potion']).toBe(2);
@@ -42,6 +44,8 @@ describe('inventory consumable Use (jsdom) — heal + decrement', () => {
     const after = useGameStore.getState();
     expect(after.playerHealth).toBe(40); // +30 (CONSUMABLE_EFFECTS['Health Potion'].heal)
     expect(after.inventory.blocks['Health Potion']).toBe(1); // exactly one consumed
+    expect(heard).toEqual(['drink']);
+    useGameStore.setState({ playSpatialSound: null });
   });
 });
 

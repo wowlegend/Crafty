@@ -5,7 +5,7 @@ import React, { useEffect, useRef } from 'react';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { subscribeHudTick } from './hudTicker.ts';
 import { layoutCompass, type Marker, type MarkerKind } from './compassLayout.ts';
-import { markersNow, CARDINALS, CHEST_SLOTS, SIEGE_SLOTS, type CompassCache, type CompassProps } from './compassMarkers.ts';
+import { markersNow, CARDINALS, CHEST_SLOTS, MATE_SLOTS, SIEGE_SLOTS, type CompassCache, type CompassProps } from './compassMarkers.ts';
 import { Icon } from './primitives/index.ts';
 import type { IconName } from './primitives/Icon.tsx';
 
@@ -24,15 +24,18 @@ const KIND_LOOK: Readonly<Record<MarkerKind, { color: string; icon?: IconName }>
   mission: { color: 'rgb(var(--ui-ember))', icon: 'scroll' },
   tale: { color: 'rgb(var(--ui-accent-raise))', icon: 'rune' },
   shrine: { color: 'rgb(var(--ui-magic))', icon: 'shrine' },
+  legend: { color: 'rgb(var(--ui-magic))', icon: 'paw' },
   cave: { color: 'rgb(var(--ui-warn))', icon: 'pickaxe' },
   blight: { color: '#C89BFF', icon: 'dragon' },
   npc: { color: 'rgb(var(--ui-accent-raise))', icon: 'talk' },
   chest: { color: 'rgb(var(--ui-warn))', icon: 'chest-closed' },
+  mate: { color: 'rgb(var(--ui-text))' },
 };
 const SLOTS: readonly { id: string; kind: MarkerKind }[] = [
   ...CARDINALS.map(([key]) => ({ id: `cardinal:${key}`, kind: 'cardinal' as const })),
   ...Array.from({ length: SIEGE_SLOTS }, (_, i) => ({ id: `siege:${i}`, kind: 'siege' as const })),
-  ...(['foe', 'hearth', 'boss', 'home', 'mission', 'tale', 'shrine', 'cave', 'blight', 'npc'] as const).map((kind) => ({ id: kind, kind })),
+  ...(['foe', 'hearth', 'boss', 'home', 'mission', 'tale', 'shrine', 'legend', 'cave', 'blight', 'npc'] as const).map((kind) => ({ id: kind, kind })),
+  ...Array.from({ length: MATE_SLOTS }, (_, i) => ({ id: `mate:${i}`, kind: 'mate' as const })),
   ...Array.from({ length: CHEST_SLOTS }, (_, i) => ({ id: `chest:${i}`, kind: 'chest' as const })),
 ];
 
@@ -43,15 +46,16 @@ const TURN = { left: '\u2039', right: '\u203A' };
 interface Nodes { pip?: HTMLElement | null; label?: HTMLElement | null; text?: HTMLElement | null; turn?: HTMLElement | null }
 type SetRef = (id: string, part: keyof Nodes, node: HTMLElement | null) => void;
 /** What each part was last given. */
-interface Written { text?: string; shape?: string; followed?: boolean; width?: number | null; turn?: string; pip?: string; pipShown?: boolean; label?: string; labelShown?: boolean }
+interface Written { text?: string; shape?: string; followed?: boolean; width?: number | null; turn?: string; pip?: string; pipShown?: boolean; label?: string; labelShown?: boolean; who?: string }
 
 const Marks = React.memo(({ setRef, letters }: { setRef: SetRef; letters: boolean }) => SLOTS.filter((s) => (s.kind === 'cardinal') === letters).map(({ id, kind }) => {
   const look = KIND_LOOK[kind];
   return (
     <React.Fragment key={id}>
       <div ref={(n) => setRef(id, 'label', n)} data-compass-label={kind} data-compass-id={id} className="compass-mark halo" style={{ visibility: 'hidden', color: look.color }}>
-        {look.icon && <span ref={(n) => setRef(id, 'turn', n)} data-compass-chevron className="compass-turn empty:hidden" />}
+        {kind !== 'cardinal' && <span ref={(n) => setRef(id, 'turn', n)} data-compass-chevron className="compass-turn empty:hidden" />}
         {look.icon && <Icon name={look.icon} size={22} />}
+        {kind === 'mate' && <i aria-hidden className="gem" />}
         <span ref={(n) => setRef(id, 'text', n)} className="num empty:hidden" />
       </div>
       <div ref={(n) => setRef(id, 'pip', n)} data-compass-pip={kind} className="compass-pip" style={{ visibility: 'hidden', color: look.color }} />
@@ -122,6 +126,7 @@ export const Compass = React.memo(({ treasureChests, bossSystem }: CompassSource
           const shape = m.text.replace(/\d/g, '0'); // its digits are all as wide (theme/hud.css .num): 43 m needs no measuring after 42 m
           if (w.shape !== shape) { w.shape = shape; w.width = null; }
         }
+        if (s?.label && s.pip && m.who && w.who !== m.who) { w.who = m.who; s.label.style.setProperty('--who', m.who); s.pip.style.color = m.who; }
         if (s?.label && w.followed !== !!m.followed) { w.followed = !!m.followed; s.label.dataset.followed = String(w.followed); w.width = null; }
         if (s?.label && w.width == null) { w.width = s.label.offsetWidth; measured = true; }
         m.labelWidth = w.width || 0;

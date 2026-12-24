@@ -29,6 +29,8 @@ import { isSwimming } from '../../game/swim.ts';
 import { openWaterFace } from '../../world/openWater.ts';
 import { seaFaceAt } from '../../world/seaFace.ts';
 import { FriendLife } from './friendLife.ts';
+import { makeCarried, stepCarried } from './carried.ts';
+import { FriendWays } from './FriendWays.tsx';
 import { FriendFight } from '../../fight/friendFight.ts';
 import { grip } from '../../fight/fightView.ts';
 import { fightEffects } from '../../fight/effects.ts';
@@ -488,6 +490,8 @@ function Friend({ f }: { f: Known }) {
   const flown = useMemo((): Flown => ({ on: 0, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, vx: 0, vy: 0, vz: 0, breathes: false, threwAt: -Infinity }), []);
   const own = useMemo(() => new THREE.Color(colour), [colour]);
   const angles = useCallback(() => f.rod > 0 && f.alive !== false, [f]);
+  const carried = useMemo(makeCarried, []);
+  const top = useMemo(() => hero?.root.getObjectByName('head') ?? null, [hero]);
   const weapon = useCallback(() => (axeAway(f.weapon ?? undefined, f.id) ? null : f.weapon), [f]);
   // The friend as they stand on the ship: the same record but for the place, which is their place on her decks.
   const sailor = useMemo((): Aboard => Object.assign(Object.create(f), { x: 0, y: 0, z: 0, yaw: 0, steers: false, rudder: 0 }), [f]);
@@ -521,6 +525,7 @@ function Friend({ f }: { f: Known }) {
       facing = sailor.yaw + hull.yaw;
     }
     stepMotion(m, ship ? sailor : f, delta, now);
+    const c = stepCarried(carried, f, dt), busy = c.doing !== '';
     const feet = y - EYE_OVER_FEET_M;
     camera.getWorldPosition(_cam);
     camera.getWorldQuaternion(_q);
@@ -581,18 +586,20 @@ function Friend({ f }: { f: Known }) {
         hero.stow.step(true, styleOf(f.weapon), dt);
         l.now.body.yaw = PI;
       } else if (l.now) {
-        const mid = { x, y: feet + 0.95, z }, sea = ship || !alive || f.gliding || f.grounded !== false ? null : openWaterFace(x, mid.y, z, (up) => !!GameMethods.castWorldRay?.(mid, UP, up));
+        const mid = { x, y: feet + 0.95, z }, sea = ship || busy || !alive || f.gliding || f.grounded !== false ? null : openWaterFace(x, mid.y, z, (up) => !!GameMethods.castWorldRay?.(mid, UP, up));
         l.swims = sea !== null && isSwimming(feet, sea, false, l.swims);
         const blow = alive && !ship ? fight.step(f, { x, y: feet, z }, num(f.yaw) + PI, dist < LOOSE_M * 2, s.size) : alive ? fight.step(f, { x, y: feet, z }, facing + PI, false) : null;
-        if (ship) l.now.step(sailor, m, sailor.y, dt, now, undefined, undefined, blow);
-        else l.now.step(f, m, feet, dt, now, dist < FEET_M && s.size < 1.1 ? groundAt : undefined, l.swims ? seaFaceAt : undefined, blow);
-        hero.stow.step((l.swims || !!f.gliding) && !f.rod, styleOf(f.weapon), dt);
+        if (ship) l.now.step(sailor, m, sailor.y, dt, now, undefined, undefined, blow, busy ? { doing: c.doing, yaw: c.yaw - ship.hull().yaw } : null);
+        else l.now.step(f, m, feet, dt, now, dist < FEET_M && s.size < 1.1 && !busy ? groundAt : undefined, l.swims ? seaFaceAt : undefined, blow, c);
+        hero.stow.step((l.swims || !!f.gliding || (busy && !c.on)) && !f.rod, styleOf(f.weapon), dt);
         turnTo(root.current, l.now.body.yaw + (ship ? ship.hull().yaw : 0), !!ship);
         hero.root.position.y = -0.75 * m.sunk;
         // The rod comes with the first line they cast (fishing/friendRod.ts).
         const r = rod.current;
         if (f.rod && !r.asked) { r.asked = true; askAgain(() => import('../../fishing/friendRod.ts')).then((made) => { if (rod.current !== r) return; r.now = new made.FriendRod(hero); world.current.add(r.now.air); }, () => {}); }
         r.now?.step(alive ? f.rod : 0, root.current, facing, dt);
+        // In the saddle their eyes are where the rider's own are (fight/FightHero.tsx).
+        if (c.on && top) { root.current.updateMatrixWorld(true); root.current.position.y += y + c.lift - 0.1 - top.getWorldPosition(_p).y; }
       } else hero.pose(m.pose, m.hipX, m.hipY, m.hipZ, m.cast);
       hero.intent = m.speed > 0.5; hero.shut = alive ? 0 : 0.85; hero.watch = dist < 7 ? _cam : null; // near, they look back at you
       if (dist < LOOSE_M) stepLoose(hero, delta);
@@ -633,7 +640,7 @@ function Friend({ f }: { f: Known }) {
 
     // Over the head. A quad's size follows its distance, so near or far the name reads the same.
     const tall = form ? form.height + 0.6 : s.wings > 0.5 ? 3.4 : 2.35 * s.size;
-    const top = feet + lerp(lerp(tall, 1.8, m.away), 1.3, m.down);
+    const over = feet + c.lift + lerp(lerp(tall, 1.8, m.away), 1.3, m.down);
     const near = 1 - ease((dist - FAR_FROM_M) / (FAR_AT_M - FAR_FROM_M));
     const size = max(1, dist / 7.5);
     const named = !titleViewOn() && !useGameStore.getState().missionShot; // as every other name (render/Nametags.tsx)
@@ -647,7 +654,7 @@ function Friend({ f }: { f: Known }) {
         s.a = na; s.b = nb; s.level = level; s.locale = locale; s.colour = colour;
         label.redraw(whoText(f, locale), level, colour);
       }
-      tag.current.position.set(x, top + 0.28 * size, z);
+      tag.current.position.set(x, over + 0.28 * size, z);
       tag.current.quaternion.copy(_q);
       tag.current.scale.setScalar(size);
       const seen = near * (1 - 0.35 * m.away);
@@ -685,7 +692,7 @@ function Friend({ f }: { f: Known }) {
       mk.scale.set(tall * 0.75, tall, 1);
       mk.material.opacity = 0.9 * ghost;
     } else if (mk.visible) {
-      _to.set(x - _cam.x, top + 0.3 - _cam.y, z - _cam.z);
+      _to.set(x - _cam.x, over + 0.3 - _cam.y, z - _cam.z);
       const reachM = min(dist, MARKER_REACH_M);
       mk.position.copy(_cam).addScaledVector(_to.normalize(), reachM);
       mk.quaternion.copy(_q);
@@ -705,6 +712,7 @@ function Friend({ f }: { f: Known }) {
         {element && <group position={[0, beastLift(element), 0]}><BeastBody element={element} read={() => beast} /></group>}
       </group>
       {winged && <WornDragon read={() => flown} />}
+      <FriendWays f={f} carried={carried} hero={hero} />
       <mesh ref={glow} geometry={parts.quad} visible={false} renderOrder={6}>
         <meshBasicMaterial map={parts.glow} transparent depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} fog={false} />
       </mesh>

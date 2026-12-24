@@ -5,6 +5,7 @@
 import { GameMethods } from '../GameMethods.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { BLOCK_ID, type BlockName } from './blockIds.ts';
+import { isDown, showsBlow, strikes } from './blows.ts';
 import { chunkOf, CHUNK_SIZE } from './chunkLayout.ts';
 import { treeAtCell, type Standing } from './chop.ts';
 import { brokenAt, COVER_KIND as K, PROP_STRIDE } from './coverKinds.ts';
@@ -59,25 +60,24 @@ export function grownAt(cell: Point, at: Point): { tree: Standing | null; thing:
   return { tree: thing ? null : tree, thing };
 }
 
-/** The blows each has taken, by its cell. */
-const blows = new Map<string, number>();
+const cellOf = ({ cell: [x, y, z] }: Thing) => ({ x, y, z });
+showsBlow('lying', ({ x, y, z }, dx, dz) => {
+  const thing = thingAt({ x: x + 0.5, y, z: z + 0.5 });
+  return thing && { block: BLOCK_ID[THINGS[thing.kind].pays[0]], colour: THINGS[thing.kind].pale, at: { x: thing.x - dx * 0.5, y: thing.y + 0.5, z: thing.z - dz * 0.5 } };
+});
 
 /** A blow of the player's lands on `thing` at `at`. */
 export function breakThing(thing: Thing, at: Point, { post, play }: { post(msg: ToLand): void; play?: ((at: Point, block: number) => void) | null }) {
   const { blows: needs, pays: [block, much], pale, dark } = THINGS[thing.kind], store = useGameStore.getState();
   const key = thing.cell.join('_');
   if (store.worldBlocks.get(key) === 0) return; // broken and paid: the worker's new chunk is on its way
-  const n = (blows.get(key) ?? 0) + 1, last = n >= needs(thing.scale), id = BLOCK_ID[block];
+  const n = strikes('lying', cellOf(thing)), last = n >= needs(thing.scale), id = BLOCK_ID[block];
   play?.(at, id);
   store.onBlockBreak?.();
   store.triggerCameraShake?.(last ? 0.3 : 0.18, 0, 0);
   GameMethods.scatter?.breakUp(id, n % 2 ? pale : dark, at.x - 0.5, at.y - 0.5, at.z - 0.5, last ? 1 : 0.5);
-  if (!last) {
-    blows.set(key, n);
-    if (blows.size > 200) blows.delete(blows.keys().next().value!);
-    return;
-  }
-  blows.delete(key);
+  if (!last) return;
+  isDown('lying', cellOf(thing));
   GameMethods.scatter?.breakUp(id, dark, thing.x - 0.5, thing.y, thing.z - 0.5, 1);
   const take = newTake();
   pay(take, block, much(thing.scale));

@@ -25,7 +25,7 @@ import { MOB_TYPES } from '../../game/mobTypes.ts';
 import type { Mob } from '../../ecs/entity.ts';
 import type { GameState } from '../../store/gameState.ts';
 import { act as request, leadsWorld, onAct } from '../../net/role.js';
-import { me, players } from '../../net/players.js';
+import { levelsOf, me, players } from '../../net/players.js';
 import { placeBody, type PhysicsWorld } from '../../game/kinematicMove.ts';
 import { leaveTravel } from '../../travel/travel.ts';
 import { EYE_HEIGHT_M } from '../../combat/swingOrigin.js';
@@ -375,7 +375,7 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
     e.speed = 1.5 + 0.7 * (1 - e.health / e.maxHealth);
   }
 
-  const maxHealth = () => SLABBACK.health + SLABBACK.perLevel * Math.max(1, getState().level || 1);
+  const maxHealth = () => SLABBACK.health + SLABBACK.perLevel * levelsOf(players().filter((p) => p.alive && near(p, REACH_M))).mean;
   /** The tortoise, on the hall's floor of `copy`. */
   function lay(copy: Copy, tag: Partial<Mob>) {
     kit.place('moss_brute', toCopy(copy, { ...KEEPER, n: copy === 'up' ? ROOMS.hall.n[1] : 0 }), { keeper: true, missionBody: true, crusted: true, npcName: 'The Slabback', nameKey: 'mission.tower.card.keeper', speed: 1.5, missionStandoff: SLABBACK.standsM, ...tag });
@@ -597,7 +597,7 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
       if (w) waveRan = { t: w.t, r: w.r };
       if (w && room === 'hall' && w.copy === copy && waveHit !== w.t) {
         const m = me(), far = Math.hypot(m.x - w.x, m.z - w.z), over_ = m.y - EYE_HEIGHT_M - 0.9 - w.y;
-        if (far > ranFrom - 0.45 && far < w.r + 0.45 && over_ < 0.55 && over_ > -1) { waveHit = w.t; s.damagePlayer?.(Math.round(SLABBACK.waveDamage * strength(w.again).damage), 'The Slabback', w, 'slabback-wave'); }
+        if (far > ranFrom - 0.45 && far < w.r + 0.45 && over_ < 0.55 && over_ > -1) { waveHit = w.t; s.damagePlayer?.(Math.round(SLABBACK.waveDamage * strength(w.again).damage), 'The Slabback', w, `wave:${body()?.id}`); }
       }
     },
 

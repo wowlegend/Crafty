@@ -31,6 +31,8 @@ export const SETTINGS_DEFAULTS: Readonly<Settings> = {
   frameCap: 60,
   locale: 'en',
 };
+/** The language of whoever has not chosen one: Chinese where the browser asks for it first, in any of its scripts. */
+export const deviceLocale = (): Locale => (/^zh\b/i.test(globalThis.navigator?.language ?? '') ? 'zh-CN' : 'en');
 const LOCALES: ReadonlySet<unknown> = new Set(['en', 'zh-CN']);
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
@@ -113,7 +115,7 @@ const ours = () => { try { return globalThis.localStorage ?? null; } catch { ret
 // `store` is the zustand store (getState/setState/subscribe); `storage`
 // defaults to localStorage but is INJECTABLE so the hydrate+persist glue is unit-testable with a fake store.
 export function initSettingsPersistence(store: Pick<GameStore, 'getState' | 'setState' | 'subscribe'>, storage: Pick<Storage, 'getItem' | 'setItem'> | null = ours()): () => void {
-  if (!storage) return () => {};
+  if (!storage) { store.getState().setLocale?.(deviceLocale()); return () => {}; }
   const loaded: ReturnType<typeof loadSettings> & Partial<Pick<GameState, 'juiceIntensityChoice' | 'reducedMotionChoice'>> = loadSettings(storage);
   // The saved juice is the player's CHOICE (pick, below, persists juiceIntensityChoice), so it restores the choice as well
   // as the value in effect: the next save of any dial reads the choice.
@@ -121,16 +123,17 @@ export function initSettingsPersistence(store: Pick<GameStore, 'getState' | 'set
   if (Object.prototype.hasOwnProperty.call(loaded, 'reducedMotion')) loaded.reducedMotionChoice = loaded.reducedMotion;
   if (loaded.reducedMotion) loaded.juiceIntensity = 0;
   // The locale goes through setLocale, which fetches the Chinese lines before it flips: a raw write would show their
-  // keys until the fetch, and would leave <html lang> behind.
-  const { locale, ...dials } = loaded;
+  // keys until the fetch, and would leave <html lang> behind. The device's is no choice, so it is not saved until something is.
+  const { locale = deviceLocale(), ...dials } = loaded;
   if (Object.keys(dials).length) store.setState(dials);
-  if (locale) store.getState().setLocale?.(locale);
+  store.getState().setLocale?.(locale);
   let prev = pick(store.getState());
   return store.subscribe((state) => {
-    const cur = pick(state);
-    if (!sameSettings(prev, cur)) {
-      prev = cur;
-      saveSettings(cur, storage);
-    }
+    const cur = pick(state), was = prev;
+    if (sameSettings(was, cur)) return;
+    prev = cur;
+    // Only the dials that were turned here go over what is stored: another tab may have turned the rest since.
+    const turned = Object.fromEntries(Object.entries(cur).filter(([k, v]) => v !== was[k as keyof Picked]));
+    saveSettings({ ...cur, ...loadSettings(storage), ...turned }, storage);
   });
 }

@@ -34,14 +34,18 @@ export function heartsOf(b: Book): Heart[] {
   return HEARTS.filter((h) => h === 'beast' || b.won.includes(h) || FAMILIES.some((f) => HEART_OF[f] === h && n(f) >= WAKES));
 }
 
-const settle = (b: Book): Book => (b.heart && !heartsOf(b).includes(b.heart) ? { ...b, heart: 'beast' } : b);
+/** A Heart whose runes are out goes; another that three runes still wake is worn in its place, or the beast. */
+const settle = (b: Book): Book => {
+  const left = heartsOf(b);
+  return b.heart && !left.includes(b.heart) ? { ...b, heart: left.find((h) => h !== 'beast' && !b.won.includes(h)) ?? 'beast' } : b;
+};
 export function wearRune(b: Book, place: Place, rune: Rune | null): Book {
   const worn = { ...b.worn };
   if (rune && (placeOf(rune) !== place || !b.owned[rune])) return b;
   if (rune) worn[place] = rune; else delete worn[place];
   const before = heartsOf(b), next = { ...b, worn }, woken = heartsOf(next).find((h) => !before.includes(h));
-  // Three of a family wake its Heart, and it is the one you meant.
-  return settle(woken ? { ...next, heart: woken } : next);
+  // Three of a family wake its Heart, and it is the one you meant; but one won from a boss was put on by hand, and stays until another is.
+  return settle(woken && !(b.heart && b.won.includes(b.heart)) ? { ...next, heart: woken } : next);
 }
 export const wearHeart = (b: Book, heart: Heart): Book => (heartsOf(b).includes(heart) ? { ...b, heart } : b);
 
@@ -54,14 +58,17 @@ export function gain(b: Book, rune: Rune, level: number, tiers = 1): Book {
   return isOpen(p, level) && !next.worn[p] ? wearRune(next, p, rune) : next;
 }
 
-/** What levels `from` + 1 to `to` give. */
+/** What levels `from` + 1 to `to` give. A rune that was found or taken before its place opened goes in as it does. */
 export function atLevel(b: Book, from: number, to: number): Book {
   const open = CAST.filter((e) => b.open.includes(e) || to >= ELEMENT_AT[e]), owed = [...b.owed];
+  let next = b;
   for (let l = from + 1; l <= to; l++) {
     const p = PLACES.find((x) => PLACE_AT[x] === l);
     if (p) owed.push(p); else if (l > PLACE_AT.kill) owed.push('any');
+    const [kept] = p && !next.worn[p] ? FAMILIES.map((f) => runeOf(f, p)).filter((r) => b.owned[r]).sort((x, y) => b.owned[y]! - b.owned[x]!) : [];
+    if (p && kept) next = wearRune(next, p, kept);
   }
-  return { ...b, open, owed };
+  return { ...next, open, owed };
 }
 
 /** A choice of runes from the world itself: for any open place, or for the first one while none is open yet. */

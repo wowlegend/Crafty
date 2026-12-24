@@ -39,10 +39,6 @@ const groundDist = (chest: QuestChest, pos: Flat) => Math.hypot(chest.position[0
 /** Whether a press of Talk by a player at `pos` would open one of these. */
 export const chestInReach = (chests: readonly Pick<QuestChest, 'position'>[] | undefined, pos: Point | null | undefined): boolean =>
   !!pos && !!chests?.some(({ position: q }) => Math.hypot(q[0] - pos.x, q[2] - pos.z) < CHEST_REACH_M && Math.abs(q[1] - pos.y) < CHEST_UP_M);
-/** And whether they look at one of those: the second button opens it then, and puts no block on it. */
-export const chestAhead = (chests: readonly Pick<QuestChest, 'position'>[] | undefined, pos: Point | null | undefined, way: Flat): boolean =>
-  !!pos && !!chests?.some((c) => { const x = c.position[0] - pos.x, z = c.position[2] - pos.z, d = Math.hypot(x, z); return chestInReach([c], pos) && (d < 1 || (x * way.x + z * way.z) / (d * (Math.hypot(way.x, way.z) || 1)) > 0.6); });
-
 /** The nearest of them within reach of `pos`, or null. */
 export function nearestChest<C extends Pick<QuestChest, 'position'>>(chests: readonly C[] | undefined, pos: Point | null | undefined): C | null {
   let best: C | null = null, near = CHEST_REACH_M;

@@ -1,21 +1,16 @@
 /**
- * hybrids.ts — S2-B3-M6: the CURATED fusion roster (the spec-locked v1 stance: lookup, never
- * procedural splicing). Keys are sorted baseType pairs; values are COMPLETE parametric MobModel
- * data (the BEAST_FORMS data-driven precedent) — render-ready, role-spread (skirmisher/bruiser/runner/
- * harasser), names with weight. applyFusion consumes two allies and births ONE hybrid ally at the
- * midpoint of their X/Z (Y takes the HIGHER of the two, so it never spawns underground), reusing the
- * first consumed id (unique by construction; no id-allocator needed).
+ * hybrids.ts: what two of the squad can become (world/squadChoices.ts): four pairs, each of them a companion of its own, by name.
  */
 import type { World } from 'miniplex';
 import type { Vector3 } from 'three';
 import type { Ally, Entity, EntityId } from '../ecs/entity.ts';
 import type { Triple } from '../types/place.ts';
 
-export const FUSE_RADIUS = 6; // both allies must be this near the player to fuse
-
 export interface Hybrid {
   readonly id: string;
   readonly name: string;
+  /** The two it is made of, by type. */
+  readonly of: readonly [string, string];
   readonly color: string;
   readonly bodySize: Triple;
   readonly headSize: Triple;
@@ -23,49 +18,41 @@ export interface Hybrid {
   readonly health: number;
   readonly speed: number;
   readonly damage: number;
-  readonly role: string;
 }
 
 export const HYBRIDS = {
   dreadweaver: {
-    id: 'dreadweaver', name: 'Dreadweaver', color: '#2E8B6A',
+    id: 'dreadweaver', name: 'Dreadweaver', of: ['zombie', 'spider'], color: '#5FD6A2',
     bodySize: [1.2, 0.9, 1.5], headSize: [0.7, 0.6, 0.7], legMode: 'spider',
-    health: 140, speed: 2.8, damage: 14, role: 'skirmisher',
+    health: 140, speed: 2.8, damage: 14,
   },
   bonehide_bulwark: {
-    id: 'bonehide_bulwark', name: 'Bonehide Bulwark', color: '#C9CDB8',
+    id: 'bonehide_bulwark', name: 'Bonehide Bulwark', of: ['cow', 'skeleton'], color: '#E9E6D2',
     bodySize: [1.5, 1.3, 1.9], headSize: [0.8, 0.8, 0.9], legMode: 'quad',
-    health: 240, speed: 1.2, damage: 10, role: 'bruiser',
+    health: 240, speed: 1.2, damage: 10,
   },
   grimhound: {
-    id: 'grimhound', name: 'Grimhound', color: '#D8D4C4',
+    id: 'grimhound', name: 'Grimhound', of: ['duskhound', 'skeleton'], color: '#E6E0CC',
     bodySize: [0.9, 0.75, 1.6], headSize: [0.6, 0.55, 0.75], legMode: 'quad',
-    health: 130, speed: 3.4, damage: 16, role: 'runner',
+    health: 130, speed: 3.4, damage: 16,
   },
   marrowspinner: {
-    id: 'marrowspinner', name: 'Marrowspinner', color: '#9FE8C8',
+    id: 'marrowspinner', name: 'Marrowspinner', of: ['skeleton', 'spider'], color: '#C8FFE6',
     bodySize: [0.8, 0.6, 1.3], headSize: [0.55, 0.5, 0.55], legMode: 'spider',
-    health: 90, speed: 3.4, damage: 9, role: 'harasser',
+    health: 90, speed: 3.4, damage: 9,
   },
 } satisfies Record<string, Hybrid>;
 export type HybridId = keyof typeof HYBRIDS;
 
-const PAIRS: Readonly<Partial<Record<string, HybridId>>> = {
-  'spider+zombie': 'dreadweaver',
-  'cow+skeleton': 'bonehide_bulwark',
-  'skeleton+spider': 'marrowspinner',
-  'duskhound+skeleton': 'grimhound', // the mob-variety pass: new types join the FUSE economy day one
-};
+const PAIRS = new Map<string, Hybrid>(Object.values(HYBRIDS).map((h) => [pairKey(...h.of), h]));
+function pairKey(a: string, b: string): string { return [a, b].sort().join('+'); }
 
-export function fuseKey(a: EntityId, b: EntityId): string {
-  return [a, b].sort().join('+');
-}
-
-/** lookupHybrid(baseA, baseB) -> the hybrid def or undefined (no entry = the channel never starts). */
-export function lookupHybrid(a: string, b: string): Hybrid | undefined {
-  const id = PAIRS[fuseKey(a, b)];
-  return id && HYBRIDS[id];
-}
+/** What an `a` and a `b` become, in either order, or undefined. */
+export const lookupHybrid = (a: string, b: string): Hybrid | undefined => PAIRS.get(pairKey(a, b));
+/** What a squad of these `types` could make now. */
+export const readyIn = (types: readonly string[]): Hybrid[] => Object.values(HYBRIDS).filter((h) => h.of.every((t) => types.includes(t)));
+/** What one of `type` can be half of. */
+export const halfOf = (type: string): Hybrid[] => Object.values(HYBRIDS).filter((h) => (h.of as readonly string[]).includes(type));
 
 /** applyFusion(world, allyA, allyB) -> the hybrid ally entity (allyA's id reused) or null. */
 export function applyFusion(world: World<Entity>, a: Ally | null | undefined, b: Ally | null | undefined): Ally | null {
@@ -84,7 +71,7 @@ export function applyFusion(world: World<Entity>, a: Ally | null | undefined, b:
 
 /**
  * The hybrid ally entity for `def` at `position` (a THREE.Vector3): the one a fusion births, and the one a loaded squad
- * rebuilds (game/squadRoster.js).
+ * rebuilds (world/squadPersistence.ts).
  */
 export function hybridAlly(def: Hybrid, id: EntityId, position: Vector3, rotation = 0): Ally {
   return {

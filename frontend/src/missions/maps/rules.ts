@@ -1,8 +1,9 @@
 // rules.ts — the Pirate's Three Maps as a record, pure, as missions/pup/rules.ts is: every event may come at any time and in
 // any order, and sets what it proves, so no save can be stuck and nothing won is ever lost.
 //
-// The record: { heard, seen, wreck, m1, eyes, m2, ghost, bottle, m3, island, digs, dig, done, hoards, sail }. `m1` to `m3` are the
-// three pieces of the map: the wreck's, Skull Rock's and the ghost ship's. `eyes` has a bit for each lit eye, `ghost` counts the
+// The record: { heard, seen, wreck, crews, m1, eyes, m2, ghost, bottle, m3, island, digs, dig, done, hoards, sail }. `m1` to `m3` are the
+// three pieces of the map: the wreck's, Skull Rock's and the ghost ship's. `crews` has a bit for each strongbox whose guards have
+// fallen, `eyes` has a bit for each lit eye, `ghost` counts the
 // blows she has taken, `bottle` is where she left hers (in the sea's frame), `hoards` a bit for each secret island's chest.
 
 import type { Line } from '../../i18n/i18n.ts';
@@ -10,16 +11,16 @@ import type { Line } from '../../i18n/i18n.ts';
 const FLAGS = ['heard', 'seen', 'wreck', 'm1', 'm2', 'm3', 'island', 'dig', 'done'] as const;
 type Flag = typeof FLAGS[number];
 export interface At { readonly x: number; readonly z: number }
-export type MapsStory = Readonly<Record<Flag, boolean> & { eyes: number; ghost: number; bottle: At | null; digs: number; hoards: number; sail: number }>;
+export type MapsStory = Readonly<Record<Flag, boolean> & { crews: number; eyes: number; ghost: number; bottle: At | null; digs: number; hoards: number; sail: number }>;
 
 /** Blows that sink the ghost ship, spades of sand to the treasure, and the secret islands. */
 export const BLOWS = 5, DIGS = 3, HOARDS = 5;
-const BOTH_EYES = 3, ALL_HOARDS = 2 ** HOARDS - 1;
+const BOTH_EYES = 3, BOTH_CREWS = 3, ALL_HOARDS = 2 ** HOARDS - 1;
 /** A bottle floats on the sea: no further than this from its middle, metres. */
 const SEA_M = 470;
 
 export const FRESH: MapsStory = Object.freeze({
-  ...Object.fromEntries(FLAGS.map((f) => [f, false])) as Record<Flag, false>, eyes: 0, ghost: 0, bottle: null, digs: 0, hoards: 0, sail: 0,
+  ...Object.fromEntries(FLAGS.map((f) => [f, false])) as Record<Flag, false>, crews: 0, eyes: 0, ghost: 0, bottle: null, digs: 0, hoards: 0, sail: 0,
 });
 
 const whole = (v: unknown, max: number) => (Number.isInteger(v) && (v as number) > 0 ? Math.min(v as number, max) : 0);
@@ -33,6 +34,7 @@ export function sanitize(raw: { readonly [K in keyof MapsStory]?: unknown } | nu
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { ...FRESH };
   const s = {} as { -readonly [K in keyof MapsStory]: MapsStory[K] };
   for (const f of FLAGS) s[f] = raw[f] === true;
+  s.crews = Number.isInteger(raw.crews) ? (raw.crews as number) & BOTH_CREWS : 0;
   s.eyes = Number.isInteger(raw.eyes) ? (raw.eyes as number) & BOTH_EYES : 0;
   s.ghost = whole(raw.ghost, BLOWS);
   s.bottle = afloat(raw.bottle);
@@ -58,6 +60,10 @@ export type Piece = 'wreck' | 'skull' | 'reef';
 export const PIECES: readonly Piece[] = Object.freeze(['wreck', 'skull', 'reef'] as const);
 const WON: Record<Piece, 'm1' | 'm2' | 'm3'> = { wreck: 'm1', skull: 'm2', reef: 'm3' };
 export const has = (s: MapsStory, piece: Piece) => s[WON[piece]];
+/** The strongboxes that are watched, and whether those who watched one have fallen. */
+export type Watched = Exclude<Piece, 'reef'>;
+const CREW_BIT: Record<Watched, number> = { wreck: 1, skull: 2 };
+export const cleared = (s: MapsStory, where: Watched) => !!(s.crews & CREW_BIT[where]);
 
 /** The suits of sails the player has: her own, and one for each hoard found. */
 export const suits = (s: MapsStory): number[] => [0, 1, 2, 3, 4, 5].filter((n) => !n || s.hoards & (1 << (n - 1)));
@@ -73,6 +79,7 @@ export function step(s: MapsStory, event: string, arg?: unknown): MapsStory {
       const eyes = s.eyes | (1 << arg);
       return eyes === s.eyes ? s : { ...s, heard: true, seen: true, eyes };
     }
+    case 'clear': return (arg === 'wreck' || arg === 'skull') && !cleared(s, arg) ? { ...s, crews: s.crews | CREW_BIT[arg] } : s;
     case 'blow': {
       if (s.ghost >= BLOWS) return s;
       const ghost = s.ghost + 1;

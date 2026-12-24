@@ -6,6 +6,16 @@ const luck = (i: number, k: number) => { const x = Math.sin(i * 77.1 + k * 31.7)
 export const PALM_H = 7.6;
 /** The trunk's middle at a share `t` of its height: it leans out, then rights itself. */
 const trunkAt = (t: number, out: THREE.Vector3) => out.set(1.5 * Math.pow(t, 1.7), PALM_H * t, 0.25 * Math.sin(t * 2.6));
+/** A palm where it stands in the world: its foot, its turn and its size. */
+export interface Stood { x: number; y: number; z: number; scale: number; yaw: number }
+/** How far its foot is sunk in the sand. */
+export const SUNK_M = 0.15;
+/** The trunk of a palm that stands at `p` as straight lengths, from the foot up: what a body, a blade and the hook meet. */
+export function trunkOf(p: Stood): { a: THREE.Vector3; b: THREE.Vector3; r: number }[] {
+  const at = (t: number) => trunkAt(t, new THREE.Vector3()).multiplyScalar(p.scale).applyAxisAngle(UP, p.yaw).add({ x: p.x, y: p.y - SUNK_M, z: p.z } as THREE.Vector3);
+  return [0, 0.4, 0.72].map((t, i, all) => ({ a: at(t), b: at(all[i + 1] ?? 1), r: 0.2 * p.scale }));
+}
+const UP = new THREE.Vector3(0, 1, 0);
 
 /** `far`: the palm as it looks past a stone's throw, a twelfth of the triangles: a plain trunk, and each frond one long blade. */
 export function buildPalm(far = false) {

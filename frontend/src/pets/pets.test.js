@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { checkName, NAME_IDEAS } from './names.ts';
 import { GROW_WINS, livePup, newPup, stageOf } from './pup.ts';
 import { MOUNTS, dismount, mount, rideEye, rideNow, rideSight, riding, stepRide } from './ride.ts';
-import { pet, resetPet, stepPet } from './petBrain.ts';
+import { pet, petOffer, resetPet, stepPet, touchPet } from './petBrain.ts';
+import { form } from '../powers/form.ts';
 import { PerspectiveCamera } from 'three';
 import { fightLook } from '../fight/fightView.ts';
 import { GameMethods } from '../GameMethods.ts';
@@ -111,6 +112,22 @@ describe('riding', () => {
   });
 });
 
+it('full-grown it carries a person, and neither a beast nor a giant nor a dragon, who can still pat it', () => {
+  const was = useGameStore.getState(), at = { x: 0, y: 1.6, z: 0 };
+  setPlayerPoint(at);
+  Object.assign(pet, { placed: true, x: 1, y: 0, z: 0 });
+  useGameStore.setState({ pup: { ...newPup(), stage: 3, name: 'Rex' }, gameCamera: null });
+  const pressed = () => { const line = petOffer(); touchPet(); const on = riding(); dismount(); pet.placed = true; return [line, on]; };
+  expect(pressed()).toEqual(['act.climb', 'pup']);
+  form.tall = 5.6;
+  expect(pressed()).toEqual(['act.pat', null]);
+  form.tall = 1; form.dragon = 1;
+  expect(pressed()).toEqual(['act.pat', null]);
+  form.dragon = 0;
+  useGameStore.setState({ pup: was.pup, gameCamera: was.gameCamera });
+  clearPlayerPoint(); resetPet();
+});
+
 describe('keeping up with its player', () => {
   let ms = 1000;
   /** The land's column at a place, its faces from the sky down. */
@@ -176,6 +193,24 @@ describe('keeping up with its player', () => {
       live(3, () => { beside.push(Math.abs(pet.z)); return { x: -36, y: 20, z: 0 }; });
       expect(Math.min(...beside)).toBeGreaterThan(1.6);
       expect(Math.hypot(pet.x + 36, pet.z)).toBeLessThan(3.5);
+    } finally { fightLook.out = 0; }
+  });
+
+  it('a grown one is in reach of whoever has just opened the page and turns round for it, though the land came late', () => {
+    fightLook.out = 1;
+    try {
+      for (const [x, z] of [[131.5, 83.5], [131.513, 83.477], [-40.07, 12.31], [3.33, -7.77]]) {
+        const gameCamera = new PerspectiveCamera(), seen = [], look = (yaw) => { gameCamera.rotation.set(-0.2, yaw, 0, 'YXZ'); gameCamera.updateMatrixWorld(true); };
+        let land = () => null;
+        start({ pup: { ...newPup(), stage: 3, name: 'Rex' }, gameCamera, getMobFloor: (...at) => land(...at) });
+        look(0);
+        setPlayerPoint({ x, y: 20.9, z });
+        for (let i = 0; i < 20; i++) { if (i === 10) land = () => 20; stepPet(0); } // the title: the land comes, and no time goes by
+        for (let i = 0; i < 26; i++) { look(i * 0.25); live(0.2, () => ({ x, y: 20, z })); seen.push(petOffer()); }
+        expect(seen, `at ${x}, ${z} it is ${Math.hypot(pet.x - x, pet.z - z)} m off`).toContain('act.climb');
+        expect(Math.hypot(pet.x - x, pet.z - z), 'it stands in its player').toBeGreaterThan(1);
+        resetPet();
+      }
     } finally { fightLook.out = 0; }
   });
 

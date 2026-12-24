@@ -85,7 +85,8 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
       await step();
     }
     if (S().missionShot) {
-      hands.at(x, y, true); await step(2); hands.at(x, y, false); await step(2);
+      const press = (on) => (hands.kind === 'pad' ? hands.jump(on) : hands.at(x, y, on));
+      press(true); await step(2); press(false); await step(2);
       if (S().missionShot?.at === shotAt) fail(`a tap at ${Math.round(x)}, ${Math.round(y)} did not end the film`);
       if (openPanel().length > open) fail(`the tap that ended a film, at ${Math.round(x)}, ${Math.round(y)}, opened ${openPanel()}`);
     }
@@ -334,7 +335,7 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
       const back = byId('resume-button');
       if (!S().isAlive) { await rise(); return; } // somebody came while a page was open
       if (back) hands.tap(back, 'Resume');
-      else if (hands.kind === 'touch' ? byId('touch-action') : document.pointerLockElement) return;
+      else if (hands.kind === 'touch' ? byId('touch-action') : hands.kind === 'pad' ? !hands.busy() && !openPanel().length : document.pointerLockElement) return;
       else if (hands.kind === 'keys' && i % 8 === 7) hands.primary(true), hands.primary(false);
       await step(3);
     }
@@ -343,7 +344,7 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
   /** Close whatever is open the way a player does, and take the controls back. */
   async function close() {
     for (let i = 0; i < 4 && openPanel().length; i++) {
-      if (hands.kind === 'keys') hands.key('Escape');
+      if (hands.kind !== 'touch') hands.key('Escape');
       else {
         // The three runes lie over the page and its close button, and have a way out of their own.
         const x = byId('choice-later') ?? [...document.querySelectorAll('[role="dialog"] button, [data-testid$="-close"]')].find((b) => /close|关闭/i.test(b.getAttribute('aria-label') ?? '') || /-close$/.test(b.dataset.testid ?? ''));
@@ -358,7 +359,7 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
   /** A crate that fell on the way opens over the game by itself. */
   const shut = async () => { await seconds(0.2); if (S().showCrates) await close(); };
   const show = (id, limit = 5) => until(() => byId(id), limit, `${id} on the screen`);
-  async function tap(id, limit = 5) { hands.tap(await show(id, limit), id); await step(2); }
+  async function tap(id, limit = 5) { hands.tap(await show(id, limit), id); await step(2); while (hands.busy?.()) await step(); }
 
   // ---- the phone itself ----
   /** The phone is turned upright and back in the middle of `name`, the thumb still on the stick, and looked at both ways (run.mjs
@@ -387,7 +388,7 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
     const running = !openPanel().length && S().shipState !== 'wheel' && S().isAlive;
     if (running) { hands.move({ f: 1 }); await seconds(0.3); }
     const near = () => new Map(foes(30, 12).filter((f) => !f.boss).map((f) => [f.e.id ?? f.e, { ...f.at, health: f.e.health }]));
-    const keep = () => ({ at: body(), health: S().health ?? S().playerHealth, hour: S().gameTime, alive: S().isAlive, near: near() });
+    const keep = () => ({ at: body(), health: S().health ?? S().playerHealth, hour: S().gameTime, alive: S().isAlive, near: near(), coins: S().coins + window.__craftyEyes.lying().coins }); // those that lie about are theirs (src/ecs/lying.ts)
     const was = keep();
     sight('hidden');
     window.dispatchEvent(new Event('blur'));
@@ -412,7 +413,7 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
     if (gone.length) faults.push(`${gone.length} of the ${was.near.size} monsters near are gone`);
     if (ran.length) faults.push(`${ran.length} monsters moved on by up to ${Math.max(...ran.map(([k, v]) => far(is.near.get(k), v))).toFixed(1)} m`);
     if (!save) faults.push('nothing was saved as the page went out of sight');
-    else if ((save.progression?.coins ?? S().coins) !== S().coins) faults.push(`the save made as the page went out of sight has ${save.progression.coins} coins, and the game ${S().coins}`);
+    else if ((save.progression?.coins ?? was.coins) !== was.coins) faults.push(`the save made as the page went out of sight has ${save.progression.coins} coins, and the game had ${was.coins}`);
     if (openPanel().length) await close(); else await play(); // a computer's mouse was let go, and the game stands at its menu
     if (running) {
       const a = body(); await seconds(1); const d = far(a, body());

@@ -10,6 +10,7 @@ import type { SHARED_MOMENTS, SHARED_STATE } from './shared.ts';
 import type { GameState, Chest } from '../store/gameState.ts';
 import type { HazardKind } from '../game/mobHazards.ts';
 import type { Triple } from '../types/place.ts';
+import type { Way, WayName } from './ways.ts';
 
 /** What both browsers must speak: a build that changes a message's meaning adds one, and the two are told to reload. What
  *  else must agree is worked out from the game itself (net/sameGame.ts). */
@@ -37,15 +38,19 @@ export interface Messages {
   /** Their world stands and they are in it. */
   here: object;
   join: { f: Named };
-  /** `r`: their line broke; without it they said goodbye. */
-  left: { i: PlayerId; r?: 'lost' };
-  bye: { r: string };
+  left: { i: PlayerId; /** Their line broke: they did not go home. */ l?: boolean; /** Their page went, and may only be loading again. */ p?: boolean };
+  /** Why; 'back': the host's page goes and may be here again in a moment, at the door `c` (net/leftOpen.ts); 'page': a friend's does. */
+  bye: { r: string; c?: string };
 
   // How a player looks and what they show; `i` is whose, which a friend leaves out of their own
   look: { i?: PlayerId; w: string | null; l: number; b: string | null; /** Which hero they are (game/heroes.ts). */ h?: number };
+  /** Their page went out of sight, or is back. A phone stops it whole a moment later, so it is no matter for the state packets, which may be lost. */
+  away: { v: boolean };
   emote: { i?: PlayerId; k: string };
   ping: { i?: PlayerId; p: Triple };
   pack: { i: PlayerId; a: PackMember[] };
+  /** What they do beside walking and fighting (net/ways.ts), null once it is over. */
+  way: { i: PlayerId; k: WayName; a: Way | null };
   /** In a world open to strangers, to its server alone: what this player does about another. From it, 'hide': somebody they hid is back. */
   about: { i: PlayerId; y: 'hide' | 'show' | 'report' };
   /** Somebody has just come in: say again what stands and is worn. */
@@ -99,7 +104,10 @@ export interface Messages {
   hazard: { k: HazardKind; p: Triple; r?: number; w?: number; d?: number; o: number | null; f: Triple | null; l?: number; i?: number; h?: number; b?: number };
   /** All that a page has to say of blows for a moment, to a server that leads the world and counts every word. */
   blows: { a: ({ t: 'hit' } & Messages['hit'] | { t: 'holds' } & Messages['holds'])[] };
-  bound: { id: number };
+  /** It was bound into the squad of whoever says so, or of `b` when the leader passes it on. */
+  bound: { id: number; b?: PlayerId };
+  /** Not so: somebody else had bound it first. To its runner's leader, `b` is whose word that answers. */
+  lost: { id: number; b?: PlayerId };
   /** A player's hand is to carry it, so give it to them: `b` whose, when the leader passes it on. */
   take: { id: number; b?: PlayerId };
 }

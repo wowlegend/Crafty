@@ -1,6 +1,7 @@
 // sleeper.ts: the great head that fell asleep. Its breath goes up from its mouth as a wind a kite can ride, and its dreams
 // hang in it: five small lights, one above another round the column. Catch all five in one flight and it talks in its sleep.
 // Touch the ground and they drift back. The wind stays after: a place to take off from.
+import { GameMethods } from '../../GameMethods.ts';
 import { me } from '../../net/players.ts';
 import { travelPose } from '../../travel/travel.ts';
 import { hasPower } from '../../travel/powers.ts';
@@ -52,7 +53,7 @@ export function makeSleeper({ found, ask, last, away, sees, say, sound, once, la
       if (found(s.key) >= OPEN) return;
       if (d < HEAR_M && once(`${s.key} heard`)) say(hasPower('glider') ? 'secret.head.breath' : 'secret.head.kite');
       if (d > SNORE_M + 20) { flights.delete(s.key); return; }
-      const flying = travelPose.mode === 'glide';
+      const flying = travelPose.mode === 'glide' || GameMethods.powers?.body() === 'dragon';
       if (flying) flew = now;
       let flight = flights.get(s.key);
       if (!flight) flights.set(s.key, flight = { caught: new Set(), was: null });

@@ -16,8 +16,8 @@ const WAITING: Readonly<Partial<Record<Coop['status'], CoopLine>>> = { asking: '
 /** What an invite opens, in front of the game: who you will be, the knock, and why it did not work when it did not. */
 export function JoinScreen({ open, onJoin, onHome }: { open: boolean; onJoin: () => void; onHome: () => void }) {
   const t = useT();
-  const { status, problem } = useCoop();
-  const waiting = open && status === 'asking' ? 'coop.world.asking' : WAITING[status];
+  const { status, problem, waits } = useCoop();
+  const waiting = status !== 'asking' ? WAITING[status] : open ? 'coop.world.asking' : waits ? 'coop.why.back' : 'coop.join.asking';
   return (
     <div className="title" data-testid="join-screen">
       <TitleBackdrop alive />
@@ -25,11 +25,11 @@ export function JoinScreen({ open, onJoin, onHome }: { open: boolean; onJoin: ()
       <div className="title-stage">
         <div className="title-mark"><Wordmark className="w-full" /></div>
         <div className="title-list join-list">
-          <h2 className="font-display text-3xl text-text">{t(open ? 'coop.world.title' : 'coop.join.title')}</h2>
+          <h2 className="font-display text-3xl text-text">{t(open ? 'coop.world.title' : waits ? 'coop.holdOn' : 'coop.join.title')}</h2>
           {waiting ? (
             <>
               <p className="title-note" role="status" data-testid="join-status">{t(waiting)}</p>
-              {status !== 'loading' && <Button variant="secondary" onClick={giveUp}>{t('coop.join.stop')}</Button>}
+              {status !== 'loading' && <Button variant="secondary" onClick={() => { giveUp(); if (waits) onHome(); }}>{t(waits ? 'coop.leave' : 'coop.join.stop')}</Button>}
             </>
           ) : (
             <>

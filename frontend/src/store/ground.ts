@@ -3,7 +3,7 @@
 import { playNow } from '../game/clock.ts';
 import type { BlockKey } from '../data/items.ts';
 import type { BuildMode } from '../game/buildFootprint.ts';
-import type { Point } from '../types/place.ts';
+import type { SavedSpot } from '../types/place.ts';
 import { BLOCK_ID } from '../world/blockIds.ts';
 import { voxelIndex } from '../world/chunkLayout.ts';
 import type { LandWorker, ToLand } from '../world/landMessages.ts';
@@ -35,7 +35,7 @@ export function loadModificationsMessage(worldBlocks: GameState['worldBlocks'], 
 }
 
 export interface GroundFields {
-  resumeSpawn: Point | null;
+  resumeSpawn: SavedSpot | null;
   terrainWorker: LandWorker | null;
   worldBlocks: Map<string, number>;
   /** The loaded chunks' keys, 'x_z'. */
