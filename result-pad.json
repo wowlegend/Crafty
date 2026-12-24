@@ -1,0 +1,495 @@
+{
+ "area": "powers",
+ "hands": "pad",
+ "results": [
+  {
+   "id": "powers-step-down",
+   "does": "the storm step goes as far when the eye is on the ground ahead, as a player looks who runs",
+   "proves": [
+    "powers-storm-held-free",
+    "powers-storm-held-mark"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "9s fell: {\"at\":[10.5,53,10.5],\"health\":\"315/315\",\"alive\":false,\"level\":8,\"coins\":796,\"day\":true,\"night\":3,\"story\":{\"index\":3},\"missionHere\":\"pup\",\"goal\":null,\"record\":{\"heard\":false,\"seen\":true,\"found\":true,\"pack\":true,\"pet\":true,\"done\":true,\"way\":7,\"calm\":3},\"foes\":[],\"panel\":[]}"
+   ],
+   "out": {
+    "3": 17,
+    "6": 15.4,
+    "12": 7.6
+   },
+   "game": 7.293,
+   "real": 24.406400000000023
+  },
+  {
+   "id": "powers-step-air",
+   "does": "a storm step straight on from a jump stays up there, and the hero falls and lands from it",
+   "proves": [
+    "powers-storm-held-air"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "16s fell: {\"at\":[131.5,102,75.9],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "out": {
+    "up": 13.232475280761719,
+    "hurt": 0
+   },
+   "game": 2.508,
+   "real": 8.754299999999988
+  },
+  {
+   "id": "powers-frost-patch",
+   "does": "the ground is frozen where the spear ends, and chills who stands on it",
+   "proves": [
+    "powers-frost-quick-patch"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ODD",
+   "bad": [],
+   "notes": [],
+   "game": 5.742,
+   "real": 19.09740000000002,
+   "first": [
+    "chill 0 after four seconds on the ice",
+    "the cold does not slow it"
+   ]
+  },
+  {
+   "id": "powers-storm-leap",
+   "does": "lightning leaps on to one more monster near for half as much",
+   "proves": [
+    "powers-storm-quick-leap"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "19s fell: {\"at\":[131.5,47.7,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 4.5 m\"],\"panel\":[]}"
+   ],
+   "game": 1.65,
+   "real": 15.227599999999978
+  },
+  {
+   "id": "powers-hand-slam",
+   "does": "let go while looking down, the held one is slammed into the ground at the feet",
+   "proves": [
+    "powers-void-held-slam"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "BAD",
+   "bad": [
+    "it lies 9.0 m off"
+   ],
+   "notes": [],
+   "game": 3.63,
+   "real": 23.116199999999953,
+   "first": [
+    "it lies 9.0 m off"
+   ]
+  },
+  {
+   "id": "powers-mana-back",
+   "does": "a blow that lands gives mana back at once, and one that bursts what a monster holds gives more",
+   "proves": [
+    "powers-mana-back"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "BAD",
+   "bad": [
+    "mana from a light blow: 14, not 3 to 6.5",
+    "the heavy did not burst the fire"
+   ],
+   "notes": [],
+   "game": 7.062,
+   "real": 43.13480000000005,
+   "first": [
+    "mana from a light blow: 10, not 3 to 6.5",
+    "the heavy did not burst the fire"
+   ]
+  },
+  {
+   "id": "powers-in-the-sea",
+   "does": "a swimmer can cast",
+   "proves": [
+    "powers-spell-swimming"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "BAD",
+   "bad": [
+    "the hero never got to swim"
+   ],
+   "notes": [],
+   "game": 17.061,
+   "real": 46.3515,
+   "first": [
+    "no spell comes of the press in the water, and nothing says why"
+   ]
+  },
+  {
+   "id": "powers-ice-breaks",
+   "does": "one light blow shatters a frozen one, and one that dies of it falls in pieces and still leaves its due",
+   "proves": [
+    "powers-burst-frost-light",
+    "powers-burst-pieces"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "BAD",
+   "bad": [
+    "four spears did not freeze it"
+   ],
+   "notes": [],
+   "game": 5.049,
+   "real": 31.828,
+   "first": [
+    "four spears did not freeze it"
+   ]
+  },
+  {
+   "id": "powers-unleashed",
+   "does": "a great blow held to its last light sends what the blade holds along the ground",
+   "proves": [
+    "powers-unleashed-fire",
+    "powers-unleashed-frost"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "BAD",
+   "bad": [
+    "the fire along the ground does not reach 6 m",
+    "the ice along the ground does not reach 6 m"
+   ],
+   "notes": [],
+   "game": 11.451,
+   "real": 44.343599999999974,
+   "first": [
+    "the ice along the ground does not reach 6 m"
+   ]
+  },
+  {
+   "id": "powers-rune-crescent",
+   "does": "Crescent: the last blow of a string flies on and cuts one far off",
+   "proves": [
+    "powers-steel-blow"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "25s fell: {\"at\":[130.9,102,79.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 9.6 m\"],\"panel\":[]}"
+   ],
+   "game": 2.343,
+   "real": 13.837400000000024
+  },
+  {
+   "id": "powers-rune-great-blade",
+   "does": "Great Blade: the held spell is swung right across all before the hero",
+   "proves": [
+    "powers-steel-great"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "28s fell: {\"at\":[131.3,48,81],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 7.5 m\"],\"panel\":[]}"
+   ],
+   "game": 2.673,
+   "real": 9.018499999999884
+  },
+  {
+   "id": "powers-rune-undertow",
+   "does": "Undertow: each blow that lands draws the others near in",
+   "proves": [
+    "powers-pull-blow"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "30s fell: {\"at\":[131.5,47.7,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 8.9 m\",\"zombie 9 m\",\"zombie 9 m\"],\"panel\":[]}"
+   ],
+   "game": 2.97,
+   "real": 10.3905
+  },
+  {
+   "id": "powers-rune-bite",
+   "does": "Bite: the fourth blow in a row bites hard and heals",
+   "proves": [
+    "powers-wild-blow"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "33s fell: {\"at\":[131.5,48.2,80.3],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 1.6 m\",\"zombie 1.6 m\"],\"panel\":[]}"
+   ],
+   "game": 4.62,
+   "real": 11.557
+  },
+  {
+   "id": "powers-rune-stampede",
+   "does": "Stampede: four beasts run on through all before the hero",
+   "proves": [
+    "powers-wild-great"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "38s fell: {\"at\":[131.8,48.3,79.4],\"health\":\"89/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 2.6 m\"],\"panel\":[]}"
+   ],
+   "game": 3.102,
+   "real": 6.117300000000046
+  },
+  {
+   "id": "powers-rune-rush-away",
+   "does": "Blood Rush leaves a player who dodges away from the next monster alone",
+   "proves": [
+    "powers-wild-kill"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "41s fell: {\"at\":[131.5,47.7,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 8.4 m\",\"zombie 11.2 m\",\"zombie 11.2 m\"],\"panel\":[]}"
+   ],
+   "game": 2.607,
+   "real": 7.285699999999953
+  },
+  {
+   "id": "powers-relic-echo-bell",
+   "does": "Echo Bell: a heavy that lands strikes once more by itself",
+   "proves": [
+    "powers-relic-echo"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "44s fell: {\"at\":[133.3,48.6,90.3],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 14.9 m\"],\"panel\":[]}"
+   ],
+   "game": 4.422,
+   "real": 9.993899999999908
+  },
+  {
+   "id": "powers-heart-blade",
+   "does": "the Blade awake: every swing cuts one far off, and spells are free",
+   "proves": [
+    "powers-heart-blade",
+    "powers-heart-free-spells"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "48s fell: {\"at\":[131.4,47.8,82.3],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 6 m\"],\"panel\":[]}"
+   ],
+   "game": 3.498,
+   "real": 10.403700000000187
+  },
+  {
+   "id": "powers-heart-void",
+   "does": "the Void awake: who is near is taken up and circles the hero, and a swing throws one",
+   "proves": [
+    "powers-heart-void-circle",
+    "powers-heart-void-throw"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "52s fell: {\"at\":[131.3,47.9,81.9],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 10.8 m\"],\"panel\":[]}"
+   ],
+   "game": 3.069,
+   "real": 7.085799999999813
+  },
+  {
+   "id": "powers-giant-blows",
+   "does": "a giant's great blow opens the ground a long way ahead, and he digs and builds nothing",
+   "proves": [
+    "powers-giant-heavy",
+    "powers-giant-no-dig"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "55s fell: {\"at\":[131.4,47.7,83.1],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 6.6 m\",\"zombie 8.1 m\"],\"panel\":[]}"
+   ],
+   "game": 6.039,
+   "real": 13.208
+  },
+  {
+   "id": "powers-dragon-over-sea",
+   "does": "a dragon whose time ends over deep water becomes a swimmer, unhurt",
+   "proves": [
+    "powers-mix-dragon-over-sea"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "61s fell: {\"at\":[131.3,48,81.2],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 11.6 m\"],\"panel\":[]}"
+   ],
+   "game": 20.889,
+   "real": 48.837699999999955
+  },
+  {
+   "id": "powers-beast-spells",
+   "does": "a beast's held flame reaches as far as the hero's does",
+   "proves": [
+    "powers-beast-spells",
+    "powers-beast-saddle"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "82s fell: {\"at\":[-694.5,23.4,-151.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":\"maps\",\"goal\":\"mission.maps.go.captain\",\"record\":{\"heard\":false,\"seen\":false,\"wreck\":false,\"m1\":false,\"m2\":false,\"m3\":false,\"island\":false,\"dig\":false,\"done\":false,\"crews\":0,\"eyes\":0,\"ghost\":0,\"bottle\":null,\"digs\":0,\"hoards\":0,\"sail\":0},\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 4.059,
+   "real": 11.309300000000047
+  },
+  {
+   "id": "powers-beast-saddle",
+   "does": "R in the saddle answers: with the beast, or with words",
+   "proves": [
+    "powers-beast-saddle"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "86s fell: {\"at\":[131.5,47.7,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 7.4 m\"],\"panel\":[]}"
+   ],
+   "game": 6.864,
+   "real": 11.43040000000014
+  },
+  {
+   "id": "powers-heart-kept",
+   "does": "a third rune of a family leaves a won Heart on, or says that it took it off",
+   "proves": [
+    "powers-s-heart-taken-off"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "93s fell: {\"at\":[131.5,47.7,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 2.904,
+   "real": 6.824
+  },
+  {
+   "id": "powers-giant-and-pup",
+   "does": "the Giant wakes out of the pup's saddle on their own feet, and beside the grown pup may pat it and never climbs on",
+   "proves": [
+    "powers-mix-giant-pup"
+   ],
+   "limit": 210,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "BAD",
+   "bad": [
+    "nobody got into the pup's saddle"
+   ],
+   "notes": [],
+   "game": 23.463,
+   "real": 48.15730000000005,
+   "first": [
+    "nobody got into the pup's saddle"
+   ]
+  },
+  {
+   "id": "powers-r-at-dawn",
+   "does": "R at the last moment of the night gives the beast or says why not, and after sunrise the fire is out and R says so",
+   "proves": [
+    "powers-mix-dawn-r"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "38s fell: {\"at\":[131.5,47.7,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 12.903,
+   "real": 21.02390000000014
+  }
+ ]
+}
