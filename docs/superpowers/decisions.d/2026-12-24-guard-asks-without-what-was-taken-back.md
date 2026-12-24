@@ -8,5 +8,6 @@ So a commit between a landing and its revert is now asked with that landing take
 revert itself is made. A crash where an expectation fails now is no answer, not a yes. Where it still hides the answer (somebody
 mended the game by hand, or the patch does not apply) both ends of the dark stretch are found and every landing in it is named, "one of #13, #14 broke b",
 and each is told: a wrong name costs more than two that look.
+A pull request is told once for each spec and not once for good: one of three that may have broken one can alone have broken another.
 
 Given up: naming one at any price. `tests/scripts/guard.test.js` plays the whole guard in a repository of its own.
