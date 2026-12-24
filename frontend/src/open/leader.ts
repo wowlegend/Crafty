@@ -124,6 +124,8 @@ export function openWorld(kept: Kept | null, seed: number) {
         state: { gameTime, nightCount, hearthFlame },
       };
     },
+    /** Goodbye to everybody, who go on alone. */
+    close(why: 'spent' | 'update') { for (const h of here.values()) { h.link.send({ t: 'bye', r: why }); setTimeout(h.link.close, 200); } },
     remove(key: string) { for (const h of here.values()) if (h.key === key) { h.link.send({ t: 'bye', r: 'removed' }); setTimeout(h.link.close, 200); } },
   };
 }

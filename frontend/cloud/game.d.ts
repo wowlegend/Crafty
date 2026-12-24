@@ -23,6 +23,8 @@ declare module 'crafty-game' {
     places(): { key: string; x: number; y: number; z: number }[];
     changes(): { cells: Placed[]; chests: KeptChest[] | null; state: State };
     remove(key: string): void;
+    /** Goodbye to everybody. */
+    close(why: 'spent' | 'update'): void;
   }
   export interface Game {
     makeLink(pipes: { safe: Pipe; fast: Pipe; end?: () => void; wired?: () => boolean }): Link;
