@@ -1,0 +1,19 @@
+ok   title (1 s played in 6 s) {} {"steps":16}
+ok   death (3 s played in 11 s) {"fellAt":[273,-115],"roseAt":[44,-77],"coinsLost":0,"mobs":4} {"steps":102,"falls":1,"metres":5}
+       6s fell: {"at":[272.5,94.9,-114.5],"health":"0/325","alive":false,"level":7,"coins":1470,"day":true,"night":3,"story":{"index":3},"missionHere":"mirror","goal":"mission.mirror.go.climb","local":[-3.5,8,-4.5],"record":{"turns":{"a":2,"b":0,"c":1,"d":2},"heard":false,"seen":false,"first":false,"hand":false,"power":false,"court":false,"keeper":false,"done":false},"foes":[],"panel":[]}
+ok   shrine (50 s played in 20 s) {"metres":28,"level":7} {"steps":1514,"swings":9,"casts":5,"dodges":3,"roars":1,"metres":119}
+ok   bell (1311 s played in 43 s) {"walked":182,"level":8,"picks":3,"falls":1} {"steps":3375,"swings":3,"casts":2,"heavies":1,"jumps":5,"metres":434}
+       95s walked 182 m to the bell
+       1332s put away for 20 minutes in the Sunken Bell, and all stood as it was left
+       1390s a zombie stands in a wall at 193.0, 56.8: came from 195.3, 54.7, close 
+  ... mirror, 45 s: 9566 steps, {"at":[257.4,86.9,-110.6],"health":"210/345","alive":true,"level":8,"coins":1735,"day":false,"night":4,"story":{"index":3},"missionHere":"mirror","goal":"mission.mirror.go.one","local":[0.4,0,10.6],"record":{"turns":{"a":2,"b":0,"c":1,"d":2},"heard":false,"seen":true,"first":false,"hand":false,"power":false,"court":false,"keeper":false,"done":false},"foes":["duskhound 1.9 m","zombie 3.3 m","skeleton 8 m","emberhusk 17.1 m"],"panel":[]}
+STOP mirror (172 s played in 73 s) {} {"steps":5199,"swings":117,"casts":20,"dodges":33,"heavies":1,"roars":2,"jumps":33,"falls":1,"metres":831}
+       1474s walked 168 m to the mirror
+       1503s fell: {"at":[255.6,87,-102.5],"health":"0/345","alive":false,"level":8,"coins":1728,"day":false,"night":4,"story":{"index":3},"missionHere":"mirror","goal":"mission.mirror.go.one","local":[8.5,0.1,12.4],"record":{"turns":{"a":2,"b":0,"c":1,"d":2},"heard":false,"seen":true,"first":false,"hand":false,"power":false,"court":false,"keeper":false,"done":false},"foes":["zombie 1.1 m","zombie 3.5 m","duskhound 5.1 m","skeleton 9.5 m"],"panel":[]}
+::warning title=The robot stopped at "mirror" the first time (touch)::touch-jump at 1176,604 is covered by canvas.%0AError: touch-jump at 1176,604 is covered by canvas.%0A    at reach (<anonymous>:2936:10)%0A    at button (<anonymous>:3173:26)%0A    at Object.jump (<anonymous>:3222:18)%0A    at Object.walk (<anonymous>:4498:21)%0A    at async play (<anonymous>:6159:4)%0A    at async Object.play (<anonymous>:5657:17)%0A    at async Object.play (<anonymous>:9069:11)%0A    at async <anonymous>:381:23
+page.goto: net::ERR_HTTP_RESPONSE_CODE_FAILURE at http://127.0.0.1:40563/nothing.txt
+Call log:
+  - navigating to "http://127.0.0.1:40563/nothing.txt", waiting until "load"
+
+
+robot (touch, dice 958): 4 of 9 legs, 23 min of play in 1.3 min; stopped at the start

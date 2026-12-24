@@ -1,0 +1,94 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 958,
+ "reached": 4,
+ "of": 9,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.528,
+   "real": 5.900200000000011,
+   "did": {
+    "steps": 16
+   },
+   "said": []
+  },
+  {
+   "name": "death",
+   "ok": true,
+   "error": null,
+   "out": {
+    "fellAt": [
+     273,
+     -115
+    ],
+    "roseAt": [
+     44,
+     -77
+    ],
+    "coinsLost": 0,
+    "mobs": 4
+   },
+   "game": 3.366,
+   "real": 10.8855,
+   "did": {
+    "steps": 102,
+    "falls": 1,
+    "metres": 5
+   },
+   "said": [
+    "6s fell: {\"at\":[272.5,94.9,-114.5],\"health\":\"0/325\",\"alive\":false,\"level\":7,\"coins\":1470,\"day\":true,\"night\":3,\"story\":{\"index\":3},\"missionHere\":\"mirror\",\"goal\":\"mission.mirror.go.climb\",\"local\":[-3.5,8,-4.5],\"record\":{\"turns\":{\"a\":2,\"b\":0,\"c\":1,\"d\":2},\"heard\":false,\"seen\":false,\"first\":false,\"hand\":false,\"power\":false,\"court\":false,\"keeper\":false,\"done\":false},\"foes\":[],\"panel\":[]}"
+   ]
+  },
+  {
+   "name": "shrine",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 28,
+    "level": 7
+   },
+   "game": 49.962,
+   "real": 19.677400000000024,
+   "did": {
+    "steps": 1514,
+    "swings": 9,
+    "casts": 5,
+    "dodges": 3,
+    "roars": 1,
+    "metres": 119
+   },
+   "said": []
+  },
+  {
+   "name": "bell",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 182,
+    "level": 8,
+    "picks": 3,
+    "falls": 1
+   },
+   "game": 1311.375,
+   "real": 43.360099999999974,
+   "did": {
+    "steps": 3375,
+    "swings": 3,
+    "casts": 2,
+    "heavies": 1,
+    "jumps": 5,
+    "metres": 434
+   },
+   "said": [
+    "95s walked 182 m to the bell",
+    "1332s put away for 20 minutes in the Sunken Bell, and all stood as it was left",
+    "1390s a zombie stands in a wall at 193.0, 56.8: came from 195.3, 54.7, close "
+   ]
+  }
+ ],
+ "turned": []
+}
