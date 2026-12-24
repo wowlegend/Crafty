@@ -1,0 +1,437 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 913,
+ "reached": 16,
+ "of": 19,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 21.549,
+   "real": 17.7545,
+   "did": {
+    "steps": 653
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/touch/title-touch.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Tidepiercer",
+    "dug": 0
+   },
+   "game": 28.446,
+   "real": 8.799699999999998,
+   "did": {
+    "steps": 862,
+    "swings": 17,
+    "casts": 9,
+    "dodges": 5,
+    "roars": 1,
+    "metres": 157
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/touch/first-fight-touch.jpg"
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 3,
+    "coins": 64,
+    "at": "12",
+    "left": 16
+   },
+   "game": 66.303,
+   "real": 2.3808000000000176,
+   "did": {
+    "steps": 191,
+    "metres": 44
+   },
+   "said": [
+    "133s put away for 1 minutes on open ground, and all stood as it was left"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/touch/first-errand-touch.jpg"
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "goods:chest",
+    "weapon": "Tidepiercer"
+   },
+   "game": 7.293,
+   "real": 2.2482000000000117,
+   "did": {
+    "steps": 221,
+    "metres": 32
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/touch/mine-and-forge-touch.jpg"
+  },
+  {
+   "name": "works",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tree": "oak",
+    "chops": 4,
+    "wood": 3,
+    "dug": 14,
+    "built": 3,
+    "broken": 3
+   },
+   "game": 22.638,
+   "real": 82.6793,
+   "did": {
+    "steps": 686,
+    "metres": 29
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/touch/works-touch.jpg"
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 29,
+    "steps": 63,
+    "health": 245
+   },
+   "game": 12.573,
+   "real": 3.8515,
+   "did": {
+    "steps": 381,
+    "jumps": 3,
+    "metres": 82
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/touch/watchtower-touch.jpg"
+  },
+  {
+   "name": "first night",
+   "ok": true,
+   "error": null,
+   "out": {
+    "night": 1,
+    "level": 6,
+    "flameLow": 1,
+    "lit": true,
+    "lost": 0
+   },
+   "game": 57.222,
+   "real": 12.4595,
+   "did": {
+    "steps": 1734,
+    "swings": 62,
+    "casts": 23,
+    "dodges": 10,
+    "roars": 3,
+    "jumps": 3,
+    "metres": 302
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/touch/first-night-touch.jpg"
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 7.47,
+   "did": {},
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/touch/save-and-reload-touch.jpg"
+  },
+  {
+   "name": "death",
+   "ok": true,
+   "error": null,
+   "out": {
+    "fellAt": [
+     1,
+     1
+    ],
+    "roseAt": [
+     2,
+     2
+    ],
+    "coinsLost": 0,
+    "mobs": 16
+   },
+   "game": 3.333,
+   "real": 1.1385,
+   "did": {
+    "steps": 101,
+    "falls": 1,
+    "metres": 4
+   },
+   "said": [
+    "14s fell: {\"at\":[0.5,53,0.5],\"health\":\"0/305\",\"alive\":false,\"level\":6,\"coins\":245,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/touch/death-touch.jpg"
+  },
+  {
+   "name": "powers",
+   "ok": true,
+   "error": null,
+   "out": {
+    "casts": 10,
+    "lit": 4,
+    "blows": 0,
+    "grown": 1,
+    "greats": 0,
+    "burst": 1,
+    "felled": 2
+   },
+   "game": 1405.524,
+   "real": 24.187099999999976,
+   "did": {
+    "steps": 6228,
+    "casts": 10,
+    "jumps": 1,
+    "metres": 36
+   },
+   "said": [
+    "1415s put away for 20 minutes in a fight, and all stood as it was left"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/touch/powers-touch.jpg"
+  },
+  {
+   "name": "shrine",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 110,
+    "level": 7
+   },
+   "game": 54.747,
+   "real": 10.6295,
+   "did": {
+    "steps": 1659,
+    "swings": 36,
+    "casts": 12,
+    "dodges": 9,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 307
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/touch/shrine-touch.jpg"
+  },
+  {
+   "name": "bell",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 181,
+    "level": 8,
+    "picks": 3,
+    "falls": 1
+   },
+   "game": 1312.233,
+   "real": 18.878700000000013,
+   "did": {
+    "steps": 3401,
+    "swings": 11,
+    "casts": 3,
+    "jumps": 5,
+    "metres": 439
+   },
+   "said": [
+    "1528s walked 181 m to the bell",
+    "2763s put away for 20 minutes in the Sunken Bell, and all stood as it was left"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/touch/bell-touch.jpg"
+  },
+  {
+   "name": "mirror",
+   "ok": false,
+   "error": "touch-jump at 1176,604 is covered by canvas.\nError: touch-jump at 1176,604 is covered by canvas.\n    at reach (<anonymous>:2775:10)\n    at button (<anonymous>:3012:26)\n    at Object.jump (<anonymous>:3061:18)\n    at Object.walk (<anonymous>:4337:21)\n    at async play (<anonymous>:5998:4)\n    at async Object.play (<anonymous>:5496:17)\n    at async Object.play (<anonymous>:8265:11)\n    at async <anonymous>:381:23",
+   "out": null,
+   "game": 50.556,
+   "real": 12.702,
+   "did": {
+    "steps": 1532,
+    "swings": 1,
+    "casts": 4,
+    "jumps": 9,
+    "metres": 302
+   },
+   "said": [
+    "22s walked 174 m to the mirror"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/touch/mirror-touch.jpg",
+   "first": "touch-jump at 1176,604 is covered by canvas.\nError: touch-jump at 1176,604 is covered by canvas.\n    at reach (<anonymous>:2775:10)\n    at button (<anonymous>:3012:26)\n    at Object.jump (<anonymous>:3061:18)\n    at Object.walk (<anonymous>:4337:21)\n    at async play (<anonymous>:5998:4)\n    at async Object.play (<anonymous>:5496:17)\n    at async Object.play (<anonymous>:8265:11)\n    at async <anonymous>:381:23"
+  },
+  {
+   "name": "pup",
+   "ok": false,
+   "error": "touch-dodge at 1111,604 is covered by canvas.\nError: touch-dodge at 1111,604 is covered by canvas.\n    at reach (<anonymous>:2775:10)\n    at tap (<anonymous>:3016:26)\n    at Object.dodge (<anonymous>:3063:13)\n    at Object.fight (<anonymous>:4411:12)\n    at async Object.play (<anonymous>:6092:5)\n    at async Object.play (<anonymous>:8265:11)\n    at async <anonymous>:381:23",
+   "out": null,
+   "game": 57.387,
+   "real": 13.418600000000035,
+   "did": {
+    "steps": 1739,
+    "casts": 2,
+    "dodges": 1,
+    "jumps": 2,
+    "metres": 498
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/touch/pup-touch.jpg",
+   "first": "touch-action at 1141,698 is covered by canvas.\nError: touch-action at 1141,698 is covered by canvas.\n    at reach (<anonymous>:2775:10)\n    at button (<anonymous>:3012:26)\n    at Object.primary (<anonymous>:3065:21)\n    at Object.fight (<anonymous>:4456:13)\n    at async Object.play (<anonymous>:6092:5)\n    at async Object.play (<anonymous>:8265:11)\n    at async <anonymous>:381:23"
+  },
+  {
+   "name": "tower",
+   "ok": false,
+   "error": "touch-jump at 1176,604 is covered by canvas.\nError: touch-jump at 1176,604 is covered by canvas.\n    at reach (<anonymous>:2775:10)\n    at button (<anonymous>:3012:26)\n    at Object.jump (<anonymous>:3061:18)\n    at Object.walk (<anonymous>:4337:21)\n    at async play (<anonymous>:6482:6)\n    at async Object.play (<anonymous>:5496:17)\n    at async Object.play (<anonymous>:8265:11)\n    at async <anonymous>:381:23",
+   "out": null,
+   "game": 88.605,
+   "real": 20.490699999999954,
+   "did": {
+    "steps": 2685,
+    "swings": 1,
+    "casts": 2,
+    "dodges": 1,
+    "jumps": 2,
+    "metres": 602
+   },
+   "said": [
+    "44s walked 466 m to the tower"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/touch/tower-touch.jpg",
+   "first": "touch-jump at 1176,604 is covered by canvas.\nError: touch-jump at 1176,604 is covered by canvas.\n    at reach (<anonymous>:2775:10)\n    at button (<anonymous>:3012:26)\n    at Object.jump (<anonymous>:3061:18)\n    at Object.walk (<anonymous>:4337:21)\n    at async play (<anonymous>:6482:6)\n    at async Object.play (<anonymous>:5496:17)\n    at async Object.play (<anonymous>:8265:11)\n    at async <anonymous>:381:23"
+  },
+  {
+   "name": "another night",
+   "ok": true,
+   "error": null,
+   "out": {
+    "night": 3,
+    "level": 9,
+    "flameLow": 1,
+    "lit": true,
+    "lost": 0
+   },
+   "game": 226.512,
+   "real": 36.37929999999993,
+   "did": {
+    "steps": 6864,
+    "swings": 95,
+    "casts": 27,
+    "dodges": 26,
+    "heavies": 1,
+    "roars": 4,
+    "jumps": 2,
+    "metres": 673
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/touch/another-night-touch.jpg",
+   "first": "touch-jump at 1176,604 is covered by canvas.\nError: touch-jump at 1176,604 is covered by canvas.\n    at reach (<anonymous>:2775:10)\n    at button (<anonymous>:3012:26)\n    at Object.jump (<anonymous>:3061:18)\n    at Object.fight (<anonymous>:4384:13)\n    at async Object.play (<anonymous>:5072:5)\n    at async Object.play (<anonymous>:8265:11)\n    at async <anonymous>:381:23"
+  },
+  {
+   "name": "dragon",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tries": 1,
+    "level": 9,
+    "weapon": "Tidepiercer"
+   },
+   "game": 145.629,
+   "real": 24.14929999999993,
+   "did": {
+    "steps": 4413,
+    "swings": 70,
+    "casts": 14,
+    "dodges": 7,
+    "heavies": 3,
+    "roars": 1,
+    "jumps": 8,
+    "metres": 1302
+   },
+   "said": [
+    "380s a blow dug the ground, at a undefined 2.0 m off, -1.2 m up, with 131 left"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/touch/dragon-touch.jpg"
+  },
+  {
+   "name": "maps",
+   "ok": true,
+   "error": null,
+   "out": {
+    "captain": 197,
+    "kegBalls": 1,
+    "wreck": 1451,
+    "eyeBalls": 2,
+    "skull": 1545,
+    "shown": 1,
+    "ghostBalls": 9,
+    "ghost ship": 1599,
+    "bottle": 1618,
+    "the X": 1655,
+    "level": 10
+   },
+   "game": 1655.004,
+   "real": 121.92820000000007,
+   "did": {
+    "steps": 13788,
+    "swings": 118,
+    "casts": 30,
+    "dodges": 31,
+    "roars": 3,
+    "jumps": 30,
+    "metres": 5088
+   },
+   "said": [
+    "1801s put away for 20 minutes at the ship's wheel, and all stood as it was left"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/touch/maps-touch.jpg"
+  },
+  {
+   "name": "giant",
+   "ok": true,
+   "error": null,
+   "out": {
+    "acts": {
+     "stomp": 4,
+     "stand": 21,
+     "buck": 9,
+     "reel": 3,
+     "walk": 3,
+     "swat": 5
+    },
+    "falls": 1,
+    "thrown": 2,
+    "level": 11
+   },
+   "game": 113.454,
+   "real": 35.07559999999998,
+   "did": {
+    "steps": 3438,
+    "swings": 73,
+    "falls": 1,
+    "metres": 691
+   },
+   "said": [
+    "2133s fell: {\"at\":[40.2,56.4,-1174.8],\"health\":\"0/385\",\"alive\":false,\"level\":10,\"coins\":1392,\"day\":true,\"night\":4,\"story\":{\"index\":3},\"missionHere\":\"giant\",\"goal\":\"mission.giant.go.crack\",\"record\":{\"heard\":true,\"seen\":true,\"woke\":true,\"broken\":3,\"open\":false,\"beaten\":0,\"done\":false,\"owed\":false,\"lastNight\":null},\"foes\":[],\"panel\":[]}",
+    "2161s the giant lies down: {\"acts\":{\"stomp\":4,\"stand\":21,\"buck\":9,\"reel\":3,\"walk\":3,\"swat\":5},\"falls\":1,\"thrown\":2}"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/touch/giant-touch.jpg"
+  }
+ ],
+ "turned": []
+}
