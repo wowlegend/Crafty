@@ -30,6 +30,21 @@ it('a beast talks to who stands before it, not to who stands behind its back', (
   expect(actNear(S())?.act).not.toBe('talk');
 });
 
+it('of two who stand and talk the one looked at answers, though the other is as near', () => {
+  const people = (['smith', 'merchant'] as const).map((role, i) => makeNpcEntity(HUB_NPCS.find((n) => n.role === role)!, i + 1, 51));
+  people[0].position.set(4, 51, -6.75); people[1].position.set(2.65, 51, -6.95); // behind the fire, as world/hubErrands.ts has them
+  for (const e of people) ecs.add(e);
+  const camera = new PerspectiveCamera();
+  useGameStore.setState({ gameCamera: camera });
+  for (const [x, z] of [[1.6, -6.2], [3.2, -6.1], [4.3, -5.4], [3.3, -4.8]]) for (const [back, up] of [[0, 1.6], [3.5, 2.6]]) for (const e of people) {
+    const d = Math.hypot(e.position.x - x, e.position.z - z);
+    setPlayerPoint({ x, y: 52, z });
+    camera.position.set(x - ((e.position.x - x) / d) * back, 51 + up, z - ((e.position.z - z) / d) * back);
+    camera.lookAt(e.position.x, 52, e.position.z);
+    expect([x, z, back, (actNear(S()) as { role?: string }).role]).toEqual([x, z, back, e.role]);
+  }
+});
+
 it('a press that comes to nothing says why: the first fight comes first, a fire waits for the fight to end, or nobody is there', () => {
   const smith = makeNpcEntity(HUB_NPCS.find((n) => n.role === 'smith')!, 1, 51);
   ecs.add(smith);

@@ -1,5 +1,6 @@
 // talk.js — the talk verb: G on a keyboard, the prompt itself on touch (ui/hud/ActPrompt.jsx). One routine for both, so a
 // tablet reaches every villager a keyboard does.
+import { Vector3 } from 'three';
 import { mobsQuery } from '../ecs/world.ts';
 import type { Mob } from '../ecs/entity.ts';
 import type { GameState, ShrineKey } from '../store/gameState.ts';
@@ -101,7 +102,7 @@ function holdIfNear(store: GameState): boolean {
 const shipFirst = (store: GameState): boolean => store.shipState === 'wheel' || store.shipState === 'near' || !GameMethods.fishing?.eyed();
 
 /** The nearest living villager within TALK_RANGE of (x, z), read live from the ECS, or null. */
-export function nearestVillager(x: number, z: number): Mob | null {
+function nearestVillager(x: number, z: number): Mob | null {
   let nearest: Mob | null = null;
   let best = TALK_RANGE;
   for (const e of mobsQuery.entities) {
@@ -112,9 +113,28 @@ export function nearestVillager(x: number, z: number): Mob | null {
   return nearest;
 }
 
+const _way = new Vector3();
+/** Whom the player means: of the villagers in reach the one nearest the middle of their view, for two who stand and talk are both an arm's length away; one behind the
+ *  player by how far off they are. */
+export function villagerMeant(store: GameState): Mob | null {
+  const p = playerPoint(store.gameCamera?.position), camera = store.gameCamera;
+  if (!p || !camera?.getWorldDirection) return p ? nearestVillager(p.x, p.z) : null;
+  camera.getWorldDirection(_way);
+  const flat = Math.hypot(_way.x, _way.z) || 1, vx = _way.x / flat, vz = _way.z / flat, eye = camera.position; // seen from behind, the view is the camera's and not the body's
+  let meant: Mob | null = null, best = Infinity;
+  for (const e of mobsQuery.entities) {
+    if (e.type !== 'villager' || !(e.health > 0)) continue;
+    const dx = e.position.x - p.x, dz = e.position.z - p.z, d = Math.hypot(dx, dz);
+    if (d >= TALK_RANGE) continue;
+    const off = dx * vx + dz * vz > 0 ? Math.abs((e.position.x - eye.x) * vz - (e.position.z - eye.z) * vx) : d;
+    if (off + d * 0.2 < best) { meant = e; best = off + d * 0.2; }
+  }
+  return meant;
+}
+
 type Told = 'kindle' | 'night' | 'forge' | 'trade' | 'heal' | 'busy' | 'mission' | 'ship' | 'hint' | 'chest' | 'hold' | 'spine' | 'fish';
 /**
- * Talk to the nearest villager, routed by role: the smith opens Mara's Forge, the healer heals on the spot, the warden
+ * Talk to the villager who is looked at, or the nearest, routed by role: the smith opens Mara's Forge, the healer heals on the spot, the warden
  * says what to do next, as the screen does, and the merchant (and any role-less villager) opens trading. With nobody in range it opens a chest
  * beside the player instead. Returns what happened: 'kindle' (the cold or doused Hearth, W3-A D2 and H1) | 'forge' | 'trade' (a panel opened) | 'heal' |
  * 'busy' (the healer, mid-fight) | 'mission' (a mission's chest) | 'ship' (her wheel, taken or let go, or aboard) | 'hint' | 'chest' | 'hold' (an unlit shrine, its chest taken first) | 'spine' (the quest spine's
@@ -129,8 +149,7 @@ export function talkToNearest(store: GameState): Told | null {
   if (GameMethods.mission?.use()) return 'mission';
   if (shipFirst(store) && GameMethods.ship?.use()) return 'ship';
   if (store.coach) return null; // a new player's first fight: nobody stops to chat
-  const at = playerPoint(store.gameCamera?.position); // the body's: a form's camera is behind it
-  const villager = at ? nearestVillager(at.x, at.z) : null;
+  const villager = villagerMeant(store);
   if (!villager) {
     if (store.openNearbyChest?.()) return 'chest';
     if (holdIfNear(store)) return 'hold';
@@ -187,7 +206,7 @@ export function actNear(store: GameState): Offer | null {
   if (store.callStone) return { act: 'stone', line: 'rematch.ask', vars: { boss: store.callStone.name, n: store.callStone.tier } };
   if (store.shipState && shipFirst(store)) return { act: 'ship', line: `ship.word.${store.shipState}` };
   if (store.coach) return null;
-  const v = nearestVillager(p.x, p.z);
+  const v = villagerMeant(store);
   if (v) return { act: 'talk', role: v.role, who: v.npcName };
   if (chestInReach(store.treasureChestsList, store.playerPosition)) return { act: 'chest' };
   if (unlitShrineNear(p.x, p.z, store.litShrines)) return { act: 'hold' };
