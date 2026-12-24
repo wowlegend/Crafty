@@ -93,9 +93,12 @@ export class FriendFight {
       const answer = r.actMs < 400 && near && ANSWERS.find(([k]) => name!.startsWith(k))?.[1];
       if (answer) this.struck(answer, at);
     }
-    f.ms = Math.min(m.end, Math.max(from, r.actMs));
-    f.held = f.ms - from < 0.5 ? 1 : 0; // held in what it cut: it sheds nothing
-    if (near) for (const [a, b] of m.live) {
+    // Their clock runs back where the blade springs off what it met: further than a late packet ever takes it.
+    const back = !fresh && from - r.actMs > 45;
+    f.ms = Math.min(m.end, back ? r.actMs : Math.max(from, r.actMs));
+    f.back = back ? 1 : 0;
+    f.held = f.ms - from < 0.5 && !back ? 1 : 0; // held in what it cut: it sheds nothing
+    if (near && !back) for (const [a, b] of m.live) {
       if (f.ms < a || from >= b) continue;
       for (const o of playerFight.bodiesNear(at, 4.5)) {
         if (f.met.has(o.id)) continue;

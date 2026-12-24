@@ -86,7 +86,7 @@ async function main() {
   const refused = new Map();
   /** One browser's work. Its token is a commit of its own, so that a second push to a ref is refused. */
   const player = async (n) => {
-    const token = git('-c', 'user.name=full suite', '-c', 'user.email=actions@users.noreply.github.com', 'commit-tree', 'HEAD^{tree}', '-m', `${process.env.RUNNER_NAME} ${process.pid} ${n}`);
+    const token = git('-c', 'user.name=wowlegend', '-c', 'user.email=36414223+wowlegend@users.noreply.github.com', 'commit-tree', 'HEAD^{tree}', '-m', `${process.env.RUNNER_NAME} ${process.pid} ${n}`);
     while (Date.now() - began < LAST_S * 1000) {
       const taken = new Set(refs());
       const free = work.map((_, i) => i).filter((i) => !taken.has(`${mine}/${i}`) && !played.has(i));
