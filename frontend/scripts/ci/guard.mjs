@@ -21,7 +21,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { asks, isSwitch, liveCommit, setLive } from './live.mjs';
+import { asks, isSwitch, liveCommit, playable, setLive } from './live.mjs';
 import { REPO, api, dispatch, failedJobs, fullReports, git, setStatus, tryGit, waitForCi } from './_gh.mjs';
 
 export const GREEN = 'refs/full/green';
@@ -69,13 +69,22 @@ export function history(file, before) {
     if (!ran.has(file)) continue;
     if (ran.get(file) || named(verdict, 'unsteady: ').includes(name)) return { since: sha };
     const cut = verdict?.description.length >= 138; // by setStatus: it may have named it
-    if (verdict?.state === 'failure' && (cut || named(verdict, 'broke the game \\(|broke |still failing: ').includes(name))) return { old: true };
+    if (verdict?.state === 'failure' && (cut || named(verdict, 'broke the game \\(|broke |cannot be played: |still failing: ').includes(name))) return { old: true };
   }
   return { since: null };
 }
 
 /** PURE. Whether these errors say the game cannot be played, rather than that a test expected something else. */
 export const unplayable = (errors) => /pageerror:|page crashed|Target crashed|SETUP: (bootDev|the world never built)|context lost|Maximum update depth/i.test(errors);
+
+const names = (l) => l.map((f) => f.file.replace('.spec.js', '')).join(', ');
+/** PURE. A suite's verdict. What stops play comes first, since a status cuts the end off, and is said again while it lasts: live.mjs
+ *  holds the next version back on those words. `said` are the new breaks' sentences, `old` the specs that were known to fail. */
+export function summary(said, old) {
+  const worst = old.filter((f) => unplayable(f.errors)), rest = old.filter((f) => !worst.includes(f));
+  return [...said, worst.length && `the game still cannot be played: ${names(worst)}`, rest.length && `still failing: ${names(rest)}`]
+    .filter(Boolean).sort((a, b) => playable(a) - playable(b)).join('; ');
+}
 
 /** PURE. main's landings, oldest first, from its pushes (GitHub's activity list, newest first): { before, after }. */
 export function landings(activity, green, head) {
@@ -269,7 +278,6 @@ async function revert(unit, files) {
 async function main(dir) {
   const head = git('rev-parse', 'HEAD');
   const say = (state, text) => { log(text); setStatus(head, state, 'full suite', text); };
-  const names = (l) => l.map((f) => f.file.replace('.spec.js', '')).join(', ');
   const left = existsSync(dir) ? readdirSync(dir, { recursive: true }) : [];
   if (!left.some((f) => f.endsWith('results.json'))) {
     const stopped = left.find((f) => /(^|\/)stopped$/.test(f));
@@ -297,12 +305,11 @@ async function main(dir) {
   for (const f of all) Object.assign(f, history(f.file, before));
   const old = all.filter((f) => f.old);
   const fresh = failed.filter((f) => !f.old);
-  const still = old.length ? `still failing: ${names(old)}` : '';
-  if (!fresh.length) return say('failure', still);
+  if (!fresh.length) return say('failure', summary([], old));
   // The landings since each one passed. The longest range holds them all.
   const activity = api(`repos/${REPO}/activity?ref=refs/heads/main&per_page=100`);
   const line = [...new Set(fresh.map((f) => f.since ?? green))].map((from) => landings(activity, from, head)).filter(Boolean).sort((a, b) => b.length - a.length)[0]?.flatMap(carried);
-  if (!line) return say('failure', `broke, and no landing to look in: ${names(fresh)}`);
+  if (!line) return say('failure', summary([`broke${fresh.some((f) => unplayable(f.errors)) ? ' the game' : ''}, and no landing to look in: ${names(fresh)}`], old));
   for (const f of fresh) {
     f.lo = Math.max(0, line.findIndex((u) => u.before === (f.since ?? green)));
     f.hi = line.length - 1;
@@ -319,8 +326,8 @@ async function main(dir) {
   const bad = unseen.length ? failing(head, unseen) : [];
   const broken = fresh.filter((f) => f.seen || bad.includes(f.file));
   if (!broken.length) {
-    if (!whole || all.length > failed.length) return say('failure', `not every spec was judged (${pieces} of ${want} pieces reported): ${names(all)}`);
-    if (old.length) return say('failure', `${still}; unsteady: ${names(fresh)}`);
+    if (!whole || all.length > failed.length) return say('failure', summary([`not every spec was judged (${pieces} of ${want} pieces reported): ${names(all.filter((f) => !f.old))}`], old));
+    if (old.length) return say('failure', `${summary([], old)}; unsteady: ${names(fresh)}`);
     setGreen(head);
     return say('success', `nothing broke; unsteady: ${names(fresh)}`);
   }
@@ -349,7 +356,7 @@ async function main(dir) {
     api(`repos/${REPO}/issues/${unit.pr}/labels`, '-X', 'POST', '-f', 'labels[]=broke-main');
     api(`repos/${REPO}/issues/${unit.pr}/comments`, '-X', 'POST', '-f', `body=${report(text, mine, unit, undo)}`);
   }
-  say('failure', [...said, still].filter(Boolean).join('; '));
+  say('failure', summary(said, old));
   if (undone) dispatch('full.yml', 'main');
 }
 

@@ -62,6 +62,9 @@ export function pair() {
   return { on, off: git('rev-parse', 'HEAD') };
 }
 
+/** PURE. Whether the game can be played by these words of the full suite's verdict (guard.mjs writes them). */
+export const playable = (words) => !/broke the game|cannot be played|NOTHING IS TESTED/.test(words);
+
 const vercel = (sha) => api(`repos/${REPO}/commits/${sha}/status`).statuses.find((s) => s.context === 'Vercel');
 /** Move main to a commit that deploys, and wait until Vercel has heard: it builds what main ends on when it looks. */
 export function publish(on) {
@@ -81,7 +84,7 @@ export function ledger() {
   let good = true;
   for (const r of api(`repos/${REPO}/actions/workflows/full.yml/runs?branch=main&status=completed&per_page=20`).workflow_runs) {
     const verdict = r.conclusion !== 'cancelled' && api(`repos/${REPO}/commits/${r.head_sha}/status`).statuses.find((s) => s.context === 'full suite');
-    if (verdict) { good = !/broke the game|NOTHING IS TESTED/.test(verdict.description); break; }
+    if (verdict) { good = playable(verdict.description); break; }
   }
   return { made: all.map((d) => Date.parse(d.created_at)), last: all[0]?.sha, asked, refused, why: refused ? said.description : '', good };
 }
