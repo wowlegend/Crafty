@@ -1,0 +1,16 @@
+ok   title (24 s played in 10 s) {} {"steps":737}
+       32s the opening film was not ready in time
+ok   first fight (43 s played in 12 s) {"weapon":"Bramble Blade","dug":0} {"steps":1291,"swings":45,"casts":11,"dodges":8,"roars":1,"jumps":5,"metres":89}
+STOP first errand (61 s played in 0 s) {} {"steps":41}
+::warning title=The robot stopped at "first errand" the first time (touch)::the phone was put away for 1 minutes on open ground: the hero is 3.5 m from where they were left | {"at":[14.3,51.9,30.9],"health":"220/220","alive":true,"level":3,"coins":57,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   first errand (81 s played in 16 s) {"level":4,"coins":72,"at":"9","left":16} {"steps":626,"swings":3,"casts":1,"roars":1,"metres":74}
+       66s put away for 1 minutes on open ground, and all stood as it was left
+       66s a blow dug the ground, at a skitterling 1.1 m off, -0.4 m up, with 30 left
+       83s talking to the smith opened showTradingInterface
+ok   mine and forge (8 s played in 3 s) {"stone":15,"bought":"goods:chest","weapon":"Bramble Blade"} {"steps":232,"metres":44}
+ok   works (23 s played in 7 s) {"tree":"oak","chops":4,"wood":5,"dug":13,"built":6,"broken":6} {"steps":698,"metres":34}
+ok   watchtower (34 s played in 13 s) {"metres":210,"steps":330,"health":226} {"steps":1029,"jumps":9,"metres":348}
+ok   powers (1270 s played in 21 s) {"casts":2,"lit":1,"blows":1,"grown":1,"greats":0,"burst":2,"felled":1} {"steps":2119,"casts":2,"metres":248}
+       1449s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (touch, dice 1): 7 of 7 legs, 25 min of play in 1.4 min, "first errand" at the second try
