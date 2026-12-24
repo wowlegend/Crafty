@@ -1,0 +1,11 @@
+ok   title (0 s played in 5 s) {} {"steps":15}
+ok   first fight (29 s played in 6 s) {"weapon":"Tidepiercer"} {"steps":893,"swings":15,"casts":11,"dodges":4,"roars":1,"jumps":3,"metres":135}
+ok   first errand (64 s played in 1 s) {"level":3,"coins":66,"at":"10","left":16} {"steps":122,"metres":19}
+       110s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (10 s played in 1 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Tidepiercer"} {"steps":299,"metres":54}
+ok   works (22 s played in 33 s) {"tree":"oak","chops":4,"wood":3,"dug":12,"built":4,"broken":4} {"steps":673,"metres":30}
+ok   powers (1346 s played in 19 s) {"casts":2,"lit":1,"blows":1,"grown":1,"greats":2,"burst":1} {"steps":4432,"casts":2,"metres":31}
+       1519s put away for 20 minutes in a fight, and all stood as it was left
+ok   watchtower (23 s played in 4 s) {"metres":96,"steps":210,"health":207} {"steps":694,"jumps":11,"metres":154}
+
+robot (keys): 7 of 7 legs, 25 min of play in 1.1 min
