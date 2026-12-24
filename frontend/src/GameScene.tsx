@@ -405,7 +405,7 @@ export const GameScene = React.memo(function GameSceneRender({
         {import.meta.env.DEV && <FrameStall />}
         <DiaryKeeper playing={pace.governor && governorSamples(pace, frameCap)} />
         {/* FRAME CAP (render/FrameCap.jsx): paces the 'demand' loop the Canvas prop above switches on. */}
-        <FrameCap fps={pace.fps} active={pace.loop === 'demand'} testHooks drivesHud asksBeat={qualityTier !== 'low'} />
+        <FrameCap fps={pace.fps} active={pace.loop === 'demand'} testHooks drivesHud asksBeat />
 
         <Atmosphere shadowConfig={shadowConfig} cascadeSplits={cascadeSplits} />
         {/* The fixed per-tier set of point lights every chest beacon, cast, impact, beast core and boss light borrows
