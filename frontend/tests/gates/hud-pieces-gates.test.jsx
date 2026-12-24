@@ -170,7 +170,7 @@ describe('the fight', () => {
     set({ targetEntity: { ...MOB, type: 'moss_brute', npcName: 'The Slabback', nameKey: 'mission.tower.card.keeper' } });
     expect(render(<TargetFrame />).container.textContent).toBe('The Slabback');
   });
-  it('a foe the snare would take wears the snare\'s jade; one of rank, a mission\'s own, a boar, and whoever stands before a player who cannot bind yet never do', () => {
+  it('a foe the snare would take wears the snare\'s jade, a boar struck weak too; one of rank, a mission\'s own, and whoever stands before a player who cannot bind yet never do', () => {
     const jade = (type, more, binds = 2) => {
       set({ binds });
       const foe = Object.assign(mobEntity(type, 1, { x: 0, y: 0, z: 0 }, 0, 0), more);
@@ -183,7 +183,7 @@ describe('the fight', () => {
       return on;
     };
     try {
-      expect([jade('zombie', {}), jade('zombie', { share: 1 }), jade('zombie', { elite: 'ember' }), jade('moss_brute', { mission: 'bell' }), jade('pig', {}), jade('zombie', {}, 0)]).toEqual(['true', 'false', 'false', 'false', 'false', 'false']);
+      expect([jade('zombie', {}), jade('zombie', { share: 1 }), jade('zombie', { elite: 'ember' }), jade('moss_brute', { mission: 'bell' }), jade('pig', {}), jade('zombie', {}, 0)]).toEqual(['true', 'false', 'false', 'false', 'true', 'false']);
     } finally { delete GameMethods.checkMobsInMeleeCone; }
   });
   it('the dragon\'s line: its tier\'s name in the player\'s language, its life, and a cut at each phase', () => {

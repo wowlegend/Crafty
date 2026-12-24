@@ -7,6 +7,7 @@ import type { Line } from './i18n.ts';
 
 export const TOUCH_STRINGS = {
   en: {
+    'notice.padSilent': 'No sound yet: tap the screen once to wake it',
     'gear.hint': 'Tap anything to look at it.',
     'set.stats': 'Performance numbers', 'set.smooth.what': 'As many frames as the screen can show. Off holds 60 and saves the battery.',
     'ui.resume_hint': 'Tap to go on.',
@@ -43,6 +44,7 @@ export const TOUCH_STRINGS = {
     'notice.power.glider': 'The Ember Kite is yours! Jump from somewhere high, then tap Jump again to sail. Look down to dive, up to climb.',
   } satisfies Partial<Record<Line, string>>,
   'zh-CN': {
+    'notice.padSilent': '还没有声音：点一下屏幕即可唤醒',
     'gear.hint': '轻点物品即可查看。',
     'set.stats': '性能数据', 'set.smooth.what': '按屏幕能显示的最高帧数运行。关闭时为 60 帧，更省电。',
     'ui.resume_hint': '点一下画面继续。',

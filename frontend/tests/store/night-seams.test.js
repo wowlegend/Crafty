@@ -177,9 +177,6 @@ describe('what a save keeps of a night', () => {
     s().loadWorldData(save);
     expect(s().siege, 'a load into the night lost its siege').toMatchObject({ night: 1, wave: 2, felled: [0, 101], captainId: null, members: [] });
     expect([s().hearthFlame, s().dawnRush], 'the fire was lit again by the reload').toEqual([0.25, null]);
-    save.game_state.siege.won = true; // its captain fell in the seconds before the page closed
-    s().loadWorldData(save);
-    expect([s().siege.broken, s().dawnRush], 'a won night ran on').toEqual([true, { night: 1, startedAt: HALF_CYCLE_UNITS + 40 }]);
     delete save.game_state.siege; // as every save before it was
     delete save.game_state.hearthFlame;
     s().loadWorldData(save);

@@ -166,12 +166,12 @@ describe('the Forge card', () => {
     useGameStore.setState({ equipment: { ...S().equipment, relic: 'Ember Fang' } });
     render(<ForgePanel onClose={() => {}} />);
     look('relic:Ember Fang:2');
-    expect(tid('forge-effect-relic:Ember Fang:2').textContent, 'the tier II offer does not say what tier II does').toBe('Tempered: Your beast lasts 8 s longer.');
+    expect(tid('forge-effect-relic:Ember Fang:2').textContent, 'the tier II offer does not say what tier II does').toBe('Tempered: Your Heart stays awake 8 s longer, whichever you wear.');
     cleanup();
     useGameStore.setState({ relicTiers: { 'Ember Fang': 2 }, locale: 'zh-CN' });
     render(<ForgePanel onClose={() => {}} />);
     look('relic:Ember Fang:3');
-    expect(tid('forge-effect-relic:Ember Fang:3').textContent).toBe('淬炼后：野兽形态多持续 12 秒。');
+    expect(tid('forge-effect-relic:Ember Fang:3').textContent).toBe('淬炼后：不论换上哪颗心，觉醒都多持续 12 秒。');
   });
 });
 

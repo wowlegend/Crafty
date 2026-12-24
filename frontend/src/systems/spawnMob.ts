@@ -15,8 +15,7 @@
 //   (the `kindle` source).
 // - A mission's guardians (`mission`), the first fight (`kindle`, night/firstFight.js) and a legendary on its walk (`legend`,
 //   creatures/legendWalk.ts) are placed whole, past the budget and the cap: a boss refused is a door that never opens.
-// - None stands on the bed of the sea or a lake, or under or on the Ember Rift's island, whose top is the top of its columns:
-//   a siege once shot at a ship out of the water, and filled the arena up there.
+// - None stands on the bed of the sea or a lake: a siege once shot at a ship out of the water.
 // Each game spawn is written to a 64-entry log (`recent()`), which the e2e and the lookbook seam read. It returns the
 // new mob's id, which starts at 1 so it is always truthy, or null.
 import * as THREE from 'three';
@@ -143,7 +142,7 @@ export function makeSpawnMob({ getState, add, liveCount, player, now = () => per
     const source = opts?.source ?? null;
     if (source && refusedUpFront(source, store)) return null;
     if (source && source !== 'mission' && onGiantsIsle(x, z)) return null;
-    if (source && !INDOORS.has(source) && (surfaceBlockAt(x, z).isWater || riftCalmHere(x, z))) return null;
+    if (NATURAL.has(source) && riftCalmHere(x, z) || source && !INDOORS.has(source) && surfaceBlockAt(x, z).isWater) return null;
     const creature = opts?.creatureOnly ? pickCreature(store, x, z) : null;
     if (opts?.creatureOnly && !creature) return null;
     let y = explicitY;

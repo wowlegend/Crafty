@@ -112,9 +112,9 @@ describe('with friends in the world', () => {
       act(() => { emit(EVENTS.dragonSlain, 0); vi.advanceTimersByTime(DYING_MS + 100); });
       return { paid: GameMethods.grantXP.mock.calls.length, frozen: S().triggerHitstop.mock.calls.length, card: !!S().missionCard, told: said() };
     };
-    expect(falls(near)).toEqual({ paid: 1, frozen: 1, card: true, told: [] });
+    expect(falls(near)).toEqual({ paid: 1, frozen: 1, card: true, told: ['notice.mobDropped'] });
     expect(falls(far)).toEqual({ paid: 0, frozen: 0, card: false, told: ['notice.dragonFell'] });
-    expect(falls(near, far), 'one who fell in the fight and woke at home').toEqual({ paid: 1, frozen: 0, card: false, told: ['notice.dragonFell'] });
+    expect(falls(near, far), 'one who fell in the fight and woke at home').toEqual({ paid: 1, frozen: 0, card: false, told: ['notice.dragonFell', 'notice.mobDropped'] });
     expect(S().triggerSlowMo).not.toHaveBeenCalled();
   });
 });

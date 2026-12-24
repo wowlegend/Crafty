@@ -567,7 +567,8 @@ describe('the world is one', async () => {
     const { unlitShrineNear } = await friend.page.load('/src/input/talk.ts');
     let shrine = null;
     for (let r = 60; r < 400 && !shrine; r += 4) for (let a = 0; a < 6.28 && !shrine; a += 4 / r) shrine = unlitShrineNear(Math.cos(a) * r, Math.sin(a) * r);
-    friend.go({ x: shrine.x, z: shrine.z + 1 });
+    const { surfaceBlockAt } = await friend.page.load('/src/world/climate.ts');
+    friend.go({ x: shrine.x, z: shrine.z + 1, y: surfaceBlockAt(shrine.x, shrine.z + 1).groundY });
     await w.seconds(0.5);
     before();
     friend.S().holdShrine();
@@ -1325,7 +1326,8 @@ describe('when the line of two who play by the relay breaks', () => {
     for (let i = 0; i < 100; i++) { for (const id of ids) if (friend.mob(id)) friend.game.methods.GameMethods.damageMob(id, 3, 'fireball', 'player-dot'); await w.seconds(0.1); }
     friend.put(CHEST, 'Diamond', 3);
     friend.go({ x: 150, z: 0 });
-    const y = Math.floor(friend.at().y), cells = Array.from({ length: 900 }, (_, i) => [`${135 + (i % 30)}_${y}_${Math.floor(i / 30) - 15}`, 3]);
+    const y = Math.floor(friend.at().y), ours = ([k]) => !host.game.methods.GameMethods.mission.ward(...k.split('_').map(Number)), // in some worlds a mission's own stones stand there
+      cells = Array.from({ length: 900 }, (_, i) => [`${135 + (i % 30)}_${y}_${Math.floor(i / 30) - 15}`, 3]).filter(ours);
     for (let i = 0; i < 900; i += 300) friend.S().setWorldBlocks(new Map([...friend.S().worldBlocks, ...cells.slice(i, i + 300)]));
     await w.seconds(0.5);
     expect([host.coop().mending, friend.coop().mending]).toEqual([[friend.at().id], [0]]);

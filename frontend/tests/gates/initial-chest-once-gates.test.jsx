@@ -95,7 +95,7 @@ describe('the initial chest spawns ONCE per world, not once per empty board', ()
 describe('with a friend beside the player', () => {
   beforeEach(() => {
     vi.useFakeTimers();
-    useGameStore.setState({ playerPosition: { x: 0, y: 65, z: 0 }, getMobGroundLevel: () => 64, addNotification: () => {}, treasureChestsList: [] });
+    useGameStore.setState({ firstChestOpened: false, playerPosition: { x: 0, y: 65, z: 0 }, getMobGroundLevel: () => 64, addNotification: () => {}, treasureChestsList: [] });
     setFriends([{ id: 1, self: false, x: 3, y: 65, z: 0, alive: true }]);
   });
   afterEach(() => { cleanup(); vi.useRealTimers(); setFriends([]); setNetRole('solo'); net.spawnsHere = null; });
