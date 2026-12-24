@@ -15,6 +15,7 @@ import { floorsFor, heightGridAt, snapMob } from '../game/localPath.ts';
 import { think } from '../game/mobBrain.ts';
 import type { HazardKind } from '../game/mobHazards.ts';
 import { emitMobKill } from '../game/mobKillBus.ts';
+import { provokeCreature } from '../game/mobTypes.ts';
 import { DECOY, LOW, type Prey } from '../game/mobPrey.ts';
 import { isSliding, stepSlides } from '../game/mobSlide.ts';
 import { applyMobUpdate, buildMobPayload, type MobAttack } from '../game/mobStateSync.ts';
@@ -81,6 +82,8 @@ export function runWild(land: Land) {
     if (!e || !canPlayerDamage(e) || e.crusted || !(e.health > 0) || e.dyingUntil) return null;
     if (!seeps && !e.passive && e.health > damage) pressPoise(e, damage, worldNow());
     e.health -= damage;
+    if (!seeps) e.lastHit = performance.now();
+    provokeCreature(e);
     if (e.health <= 0) { net.killed?.(e, source); GameMethods.killMob!(e, source); }
     return e;
   };
