@@ -14,6 +14,7 @@ import { HEARTH_Y } from '../world/homeAnchor.ts';
 import { HUB_FIRE, HUB_BUILDINGS, WATCHTOWER } from '../world/hubLayout.ts';
 import { HUB_LANES } from '../world/hubDressing.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
+import { turn } from '../utils/turns.ts';
 import { loadPlace } from './placeModels.ts';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import type { Point, Triple } from '../types/place.ts';
@@ -118,11 +119,16 @@ export default function HubModels({ index, load = loadVillageModels }: { index?:
   const near = useRef<THREE.Group>(null), far = useRef<THREE.Mesh>(null);
   useEffect(() => {
     let live = true;
-    load().then((models) => {
+    load().then(async (models) => {
+      await turn();
       if (!live) return;
       const v = buildVillage(models, ground, PAD_TOP);
+      await turn();
+      const roofs = villageRoofs(models, ground, PAD_TOP);
       for (const g of [v.near, v.floor, v.far]) paint.prepare(g);
-      setVillage({ ...v, tower: models.watchtower?.solid, roofs: villageRoofs(models, ground, PAD_TOP) });
+      await turn();
+      if (!live) return;
+      setVillage({ ...v, tower: models.watchtower?.solid, roofs });
       markShadowWorldChanged();
     });
     return () => { live = false; };
