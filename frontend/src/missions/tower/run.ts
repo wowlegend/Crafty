@@ -198,6 +198,7 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
     const w = place(copy, { x: p.x, z: p.z, n: copy === 'up' ? ROOMS.hall.n[1] : ROOMS.hall.n[0] });
     e.position.set(w.x, w.y + 0.5, w.z);
     e.rotation = rotation;
+    e.setDownAt = now();
     e.snapSync = true;
   }
 
