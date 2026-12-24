@@ -1,0 +1,118 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 5.742,
+   "real": 11.965100000000005,
+   "did": {
+    "steps": 174,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Militia Sword",
+    "dug": 0
+   },
+   "game": 29.568,
+   "real": 22.45879999999999,
+   "did": {
+    "steps": 896,
+    "swings": 24,
+    "casts": 5,
+    "dodges": 5,
+    "roars": 1,
+    "metres": 172
+   },
+   "said": []
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 10,
+      "crowd": 9,
+      "run": {
+       "page": 391,
+       "card": 858,
+       "cardMost": 858,
+       "models": 67
+      },
+      "dawn": {
+       "page": 368,
+       "card": 868,
+       "cardMost": 874,
+       "models": 68
+      }
+     },
+     {
+      "minutes": 5,
+      "crowd": 7,
+      "run": {
+       "page": 380,
+       "card": 905,
+       "cardMost": 905,
+       "models": 71
+      },
+      "dawn": {
+       "page": 408,
+       "card": 957,
+       "cardMost": 957,
+       "models": 73
+      }
+     },
+     {
+      "minutes": 5,
+      "crowd": 4,
+      "run": {
+       "page": 407,
+       "card": 957,
+       "cardMost": 962,
+       "models": 73
+      },
+      "dawn": {
+       "page": 411,
+       "card": 957,
+       "cardMost": 962,
+       "models": 73
+      }
+     }
+    ],
+    "most": 962,
+    "mobs": 16
+   },
+   "game": 1259.247,
+   "real": 371.6311,
+   "did": {
+    "steps": 38159,
+    "swings": 463,
+    "casts": 96,
+    "dodges": 85,
+    "heavies": 8,
+    "roars": 11,
+    "jumps": 133,
+    "films": 1,
+    "metres": 7128
+   },
+   "said": [
+    "379s walking to corner 6 (117, -197) took over 150 s | {\"at\":[40.8,46.3,-198.9],\"health\":\"270/270\",\"alive\":true,\"level\":6,\"co",
+    "619s a blow dug the ground, at a duskhound 1.1 m off, -3.1 m up, with 176 left"
+   ]
+  }
+ ],
+ "turned": []
+}
