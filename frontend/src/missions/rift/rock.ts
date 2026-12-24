@@ -141,7 +141,7 @@ export function island(): Island {
   return { top, under: cut, green: green() };
 }
 
-const DARK = new THREE.Color('#41631F'), FRESH = new THREE.Color('#9CCB3E'), DRY = new THREE.Color('#B9B45A'), WOOD = new THREE.Color('#5B4632'), LEAF = new THREE.Color('#6FA634');
+const DARK = new THREE.Color('#41631F'), FRESH = new THREE.Color('#9CCB3E'), DRY = new THREE.Color('#B9B45A'), WOOD = new THREE.Color('#8A7153'), LEAF = new THREE.Color('#6FA634');
 const round = (a: number, r: number, y: number) => new THREE.Vector3(Math.sin(a) * r, y, Math.cos(a) * r);
 /** What grows: blades, roots, ivy and small trees, triangle by triangle, each with its own colour. */
 class Growth {
@@ -162,7 +162,8 @@ class Growth {
     for (let k = 0; k < n; k++) for (let e = 0; e < 3; e++) {
       const t0 = thick * (1 - (k / n) * (1 - thin)), t1 = thick * (1 - ((k + 1) / n) * (1 - thin)), o = ring[e].clone().add(ring[e + 1]).normalize();
       const A = line[k].clone().addScaledVector(ring[e], t0), B = line[k].clone().addScaledVector(ring[e + 1], t0), C = line[k + 1].clone().addScaledVector(ring[e + 1], t1), D = line[k + 1].clone().addScaledVector(ring[e], t1);
-      this.tri(o, [A, D, C], WOOD, WOOD, WOOD); this.tri(o, [A, C, B], WOOD, WOOD, WOOD);
+      const up = line[k + 1].y > line[k].y; // a trunk goes up and a root down: each is seen from without
+      this.tri(o, up ? [A, C, D] : [A, D, C], WOOD, WOOD, WOOD); this.tri(o, up ? [A, B, C] : [A, C, B], WOOD, WOOD, WOOD);
     }
   }
   /** A leaf out from `v` along the bearing `b`; lit as `face` says. */
@@ -187,7 +188,11 @@ class Growth {
   }
   /** A root that hangs free from `foot`, `long` metres of it, with ivy down it if it is a thick one. */
   root(foot: THREE.Vector3, out: number, long: number, thick: number, q: number) {
-    const parts = 7, line = Array.from({ length: parts + 1 }, (_, k) => { const u = k / parts; return foot.clone().add(round(out + 0.5 * Math.sin(u * 5 + q), k ? 0.75 + 0.25 * Math.sin(u * 4 + q * 2) : -0.1, -long * u + (k ? 0 : 0.1))); });
+    // It bows over the edge first: straight out and then down, it stood there like bent wire.
+    const parts = 9, bow = [[-0.15, 0.04], [0.22, 0.06], [0.52, -0.12], [0.72, -0.5]], line = Array.from({ length: parts + 1 }, (_, k) => {
+      if (k < bow.length) return foot.clone().add(round(out, bow[k][0], bow[k][1]));
+      const u = (k - bow.length + 1) / (parts - bow.length + 1); return foot.clone().add(round(out + 0.5 * u * Math.sin(u * 5 + q), 0.75 + 0.25 * u * Math.sin(u * 4 + q * 2), -0.5 - (long - 0.5) * u));
+    });
     this.stem(line, thick);
     if (thick < 0.05) return;
     for (let l = 0; l < parts * 6; l++) {
