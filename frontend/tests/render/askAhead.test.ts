@@ -9,7 +9,7 @@ function card() {
   return { device, calls };
 }
 /** The only one of a list, its text all of the lines but the first. */
-const program = (code: string, more = {}): [Programs, number] => [{ lines: ['//', ...code.split(' ')], at: { low: [], med: [], high: [] }, programs: [['createRenderPipelineAsync', {
+const program = (code: string, more = {}): [Programs, number] => [{ soon: 0, lines: ['//', ...code.split(' ')], at: { low: [], med: [], high: [] }, programs: [['createRenderPipelineAsync', {
   label: 'land', layout: { $: ['createPipelineLayout', { bindGroupLayouts: [{ $: ['createBindGroupLayout', { entries: [{ binding: 0, buffer: {} }] }] }] }] },
   vertex: { module: { $: ['createShaderModule', { code: [1, code.split(' ').length] }] } }, fragment: { targets: [{ format: CANVAS }] }, ...more,
 } as never] as Made] }, 0];
