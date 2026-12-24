@@ -21,10 +21,10 @@ const yardstick = () => Math.min(...[1, 2, 3, 4, 5].map(() => { const t = perfor
 /** An ordinary mobile line. */
 const LINE = { offline: false, downloadThroughput: (20 * 1e6) / 8, uploadThroughput: (5 * 1e6) / 8, latency: 60 };
 /** The most it may take, in milliseconds. `stop` is the longest the picture may stand still, on the title or in the first twenty
- *  seconds of play; `lost` is all the time over a tenth of a second that it stood still in those. They are the worst
- *  of three runs on this rented Mac on 2026-12-24 and half as much again, as much as one run differs from the next: bring them down as it gets
- *  quicker. AIM is what a player puts up with. */
-const LIMITS = { 'at once': { start: 3500, world: 20000, stop: 4700, lost: 42000 }, 'after ten seconds': { start: 3500, world: 3800, stop: 2500, lost: 17500 } };
+ *  seconds of play; `lost` is all the time over a tenth of a second that it stood still in those. A fifth over the worst of four runs on this
+ *  rented Mac on 2026-12-24: bring them down as it gets quicker. (After ten seconds the world had 3.8 s before: half of those runs were on
+ *  WebGL, which had given up on the card.) AIM is what a player puts up with. */
+const LIMITS = { 'at once': { start: 3500, world: 9000, stop: 2800, lost: 14000 }, 'after ten seconds': { start: 3500, world: 5500, stop: 3000, lost: 17500 } };
 const AIM = { start: 3000, world: 4000, stop: 500, lost: 3000 };
 
 /** macOS keeps every program it has built for the card, for each app and for good, so a second visit on this Mac was never a first
