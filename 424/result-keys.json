@@ -1,0 +1,124 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 424,
+ "reached": 6,
+ "of": 6,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.528,
+   "real": 5.101400000000023,
+   "did": {
+    "steps": 16
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Gravecleaver",
+    "dug": 0
+   },
+   "game": 29.634,
+   "real": 47.205,
+   "did": {
+    "steps": 898,
+    "swings": 15,
+    "casts": 9,
+    "dodges": 3,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 171
+   },
+   "said": []
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 3,
+    "coins": 64,
+    "at": "10",
+    "left": 16
+   },
+   "game": 63.531,
+   "real": 2.8832000000000115,
+   "did": {
+    "steps": 107,
+    "metres": 13
+   },
+   "said": [
+    "120s put away for 1 minutes on open ground, and all stood as it was left"
+   ]
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "armour:Wooden Shield",
+    "weapon": "Gravecleaver"
+   },
+   "game": 9.933,
+   "real": 5.9968000000000465,
+   "did": {
+    "steps": 301,
+    "metres": 54
+   },
+   "said": []
+  },
+  {
+   "name": "works",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tree": "oak",
+    "chops": 4,
+    "wood": 3,
+    "dug": 14,
+    "built": 6,
+    "broken": 6
+   },
+   "game": 26.103,
+   "real": 16.782400000000024,
+   "did": {
+    "steps": 791,
+    "jumps": 1,
+    "metres": 40
+   },
+   "said": []
+  },
+  {
+   "name": "first night",
+   "ok": true,
+   "error": null,
+   "out": {
+    "night": 1,
+    "level": 6,
+    "flameLow": 1,
+    "lit": true,
+    "lost": 0
+   },
+   "game": 207.306,
+   "real": 145.348,
+   "did": {
+    "steps": 6282,
+    "swings": 77,
+    "casts": 21,
+    "dodges": 13,
+    "roars": 2,
+    "jumps": 7,
+    "metres": 368
+   },
+   "said": []
+  }
+ ],
+ "turned": []
+}

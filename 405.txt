@@ -1,0 +1,5 @@
+ok   title (0 s played in 3 s) {} {"steps":15}
+  ... first fight, 45 s: 776 steps, {"at":[-17.2,52.1,-2.2],"health":"210/210","alive":true,"level":3,"coins":46,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":["showCrates"]}
+ok   first fight (29 s played in 49 s) {"weapon":"Tidepiercer","dug":0} {"steps":891,"swings":15,"casts":7,"dodges":5,"roars":1,"metres":156}
+
+robot (touch): 2 of 2 legs, 0 min of play in 0.9 min

@@ -1,0 +1,12 @@
+ok   title (0 s played in 6 s) {} {"steps":15}
+  ... first fight, 45 s: 632 steps, {"at":[18.4,53.1,-10.6],"health":"197/210","alive":true,"level":3,"coins":50,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   first fight (30 s played in 49 s) {"weapon":"Reaver","dug":0} {"steps":903,"swings":23,"casts":10,"dodges":7,"roars":1,"metres":165}
+ok   first errand (64 s played in 3 s) {"level":4,"coins":67,"at":"9","left":16} {"steps":122,"metres":32}
+       121s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (12 s played in 12 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Reaver"} {"steps":370,"metres":54}
+ok   works (22 s played in 13 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":5,"broken":4} {"steps":672,"metres":29}
+  ... first night, 45 s: 6218 steps, {"at":[4,52.9,3.7],"health":"245/245","alive":true,"level":4,"coins":78,"day":true,"night":0,"story":{"index":2,"accepted":true,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... first night, 90 s: 8690 steps, {"at":[-9.7,52.8,-6.3],"health":"265/265","alive":true,"level":5,"coins":155,"day":false,"night":1,"story":{"index":2,"accepted":true,"done":false},"missionHere":null,"foes":["zombie 4 m"],"panel":[]}
+ok   first night (209 s played in 121 s) {"night":1,"level":6,"flameLow":1,"lit":true,"lost":0} {"steps":6339,"swings":85,"casts":21,"dodges":20,"roars":3,"jumps":6,"metres":364}
+
+robot (touch): 6 of 6 legs, 6 min of play in 3.4 min

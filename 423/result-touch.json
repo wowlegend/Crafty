@@ -1,0 +1,122 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 423,
+ "reached": 6,
+ "of": 6,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 6.471399999999965,
+   "did": {
+    "steps": 15
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Reaver",
+    "dug": 0
+   },
+   "game": 29.799,
+   "real": 48.612799999999986,
+   "did": {
+    "steps": 903,
+    "swings": 23,
+    "casts": 10,
+    "dodges": 7,
+    "roars": 1,
+    "metres": 165
+   },
+   "said": []
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 4,
+    "coins": 67,
+    "at": "9",
+    "left": 16
+   },
+   "game": 64.026,
+   "real": 2.9186000000000347,
+   "did": {
+    "steps": 122,
+    "metres": 32
+   },
+   "said": [
+    "121s put away for 1 minutes on open ground, and all stood as it was left"
+   ]
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "armour:Wooden Shield",
+    "weapon": "Reaver"
+   },
+   "game": 12.21,
+   "real": 11.642600000000035,
+   "did": {
+    "steps": 370,
+    "metres": 54
+   },
+   "said": []
+  },
+  {
+   "name": "works",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tree": "oak",
+    "chops": 4,
+    "wood": 3,
+    "dug": 14,
+    "built": 5,
+    "broken": 4
+   },
+   "game": 22.176,
+   "real": 12.650400000000023,
+   "did": {
+    "steps": 672,
+    "metres": 29
+   },
+   "said": []
+  },
+  {
+   "name": "first night",
+   "ok": true,
+   "error": null,
+   "out": {
+    "night": 1,
+    "level": 6,
+    "flameLow": 1,
+    "lit": true,
+    "lost": 0
+   },
+   "game": 209.187,
+   "real": 120.55109999999998,
+   "did": {
+    "steps": 6339,
+    "swings": 85,
+    "casts": 21,
+    "dodges": 20,
+    "roars": 3,
+    "jumps": 6,
+    "metres": 364
+   },
+   "said": []
+  }
+ ],
+ "turned": []
+}

@@ -1,0 +1,12 @@
+ok   title (0 s played in 7 s) {} {"steps":15}
+  ... first fight, 45 s: 626 steps, {"at":[-7.9,53.6,-3.1],"health":"210/210","alive":true,"level":3,"coins":49,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   first fight (31 s played in 52 s) {"weapon":"Watchman's Pike","dug":0} {"steps":932,"swings":17,"casts":8,"dodges":1,"heavies":1,"roars":1,"metres":176}
+ok   first errand (63 s played in 3 s) {"level":3,"coins":66,"at":"10","left":16} {"steps":76,"metres":8}
+       121s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (11 s played in 9 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Watchman's Pike"} {"steps":325,"metres":54}
+ok   works (22 s played in 13 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":3,"broken":3} {"steps":659,"metres":28}
+  ... first night, 45 s: 5886 steps, {"at":[4,52.9,3.7],"health":"245/245","alive":true,"level":4,"coins":69,"day":true,"night":0,"story":{"index":2,"accepted":true,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... first night, 90 s: 8363 steps, {"at":[-9.2,53.1,-2.4],"health":"265/265","alive":true,"level":5,"coins":142,"day":false,"night":1,"story":{"index":2,"accepted":true,"done":false},"missionHere":null,"foes":["emberhusk 2.8 m","zombie 3.5 m","zombie 3.7 m","zombie 4.6 m"],"panel":[]}
+ok   first night (205 s played in 118 s) {"night":1,"level":6,"flameLow":1,"lit":true,"lost":0} {"steps":6222,"swings":81,"casts":16,"dodges":20,"heavies":1,"roars":4,"jumps":6,"metres":382}
+
+robot (touch): 6 of 6 legs, 6 min of play in 3.4 min

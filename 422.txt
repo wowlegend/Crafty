@@ -1,0 +1,12 @@
+ok   title (0 s played in 5 s) {} {"steps":15}
+  ... first fight, 45 s: 445 steps, {"at":[5.8,52.1,32.1],"health":"190/190","alive":true,"level":2,"coins":40,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["emberhusk 8.5 m"],"panel":[]}
+ok   first fight (27 s played in 57 s) {"weapon":"Sunsplitter","dug":0} {"steps":830,"swings":15,"casts":7,"dodges":5,"roars":1,"metres":128}
+ok   first errand (64 s played in 3 s) {"level":3,"coins":65,"at":"10","left":16} {"steps":134,"metres":28}
+       113s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (10 s played in 4 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Sunsplitter"} {"steps":297,"metres":53}
+ok   works (23 s played in 10 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":6,"broken":6} {"steps":711,"jumps":1,"metres":33}
+  ... first night, 45 s: 5839 steps, {"at":[4,53,3.7],"health":"280/280","alive":true,"level":4,"coins":67,"day":true,"night":0,"story":{"index":2,"accepted":true,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... first night, 90 s: 8093 steps, {"at":[-7.8,52.6,-1.2],"health":"280/280","alive":true,"level":4,"coins":76,"day":false,"night":1,"story":{"index":2,"accepted":true,"done":false},"missionHere":null,"foes":["zombie 9.1 m","zombie 10.4 m","emberhusk 16.3 m"],"panel":[]}
+ok   first night (205 s played in 125 s) {"night":1,"level":6,"flameLow":1,"lit":true,"lost":0} {"steps":6201,"swings":61,"casts":24,"dodges":15,"heavies":1,"roars":3,"jumps":4,"metres":339}
+
+robot (keys): 6 of 6 legs, 6 min of play in 3.4 min

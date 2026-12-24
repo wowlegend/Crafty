@@ -1,0 +1,124 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 422,
+ "reached": 6,
+ "of": 6,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 4.771599999999976,
+   "did": {
+    "steps": 15
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Sunsplitter",
+    "dug": 0
+   },
+   "game": 27.39,
+   "real": 56.780600000000035,
+   "did": {
+    "steps": 830,
+    "swings": 15,
+    "casts": 7,
+    "dodges": 5,
+    "roars": 1,
+    "metres": 128
+   },
+   "said": []
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 3,
+    "coins": 65,
+    "at": "10",
+    "left": 16
+   },
+   "game": 64.422,
+   "real": 2.720099999999977,
+   "did": {
+    "steps": 134,
+    "metres": 28
+   },
+   "said": [
+    "113s put away for 1 minutes on open ground, and all stood as it was left"
+   ]
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "armour:Wooden Shield",
+    "weapon": "Sunsplitter"
+   },
+   "game": 9.801,
+   "real": 4.188200000000012,
+   "did": {
+    "steps": 297,
+    "metres": 53
+   },
+   "said": []
+  },
+  {
+   "name": "works",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tree": "oak",
+    "chops": 4,
+    "wood": 3,
+    "dug": 14,
+    "built": 6,
+    "broken": 6
+   },
+   "game": 23.463,
+   "real": 10.056200000000011,
+   "did": {
+    "steps": 711,
+    "jumps": 1,
+    "metres": 33
+   },
+   "said": []
+  },
+  {
+   "name": "first night",
+   "ok": true,
+   "error": null,
+   "out": {
+    "night": 1,
+    "level": 6,
+    "flameLow": 1,
+    "lit": true,
+    "lost": 0
+   },
+   "game": 204.633,
+   "real": 125.32339999999996,
+   "did": {
+    "steps": 6201,
+    "swings": 61,
+    "casts": 24,
+    "dodges": 15,
+    "heavies": 1,
+    "roars": 3,
+    "jumps": 4,
+    "metres": 339
+   },
+   "said": []
+  }
+ ],
+ "turned": []
+}

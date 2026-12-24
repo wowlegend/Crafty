@@ -1,0 +1,124 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 421,
+ "reached": 6,
+ "of": 6,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 6.7933999999999655,
+   "did": {
+    "steps": 15
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Watchman's Pike",
+    "dug": 0
+   },
+   "game": 30.756,
+   "real": 52.0895,
+   "did": {
+    "steps": 932,
+    "swings": 17,
+    "casts": 8,
+    "dodges": 1,
+    "heavies": 1,
+    "roars": 1,
+    "metres": 176
+   },
+   "said": []
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 3,
+    "coins": 66,
+    "at": "10",
+    "left": 16
+   },
+   "game": 62.508,
+   "real": 2.7837000000000116,
+   "did": {
+    "steps": 76,
+    "metres": 8
+   },
+   "said": [
+    "121s put away for 1 minutes on open ground, and all stood as it was left"
+   ]
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "armour:Wooden Shield",
+    "weapon": "Watchman's Pike"
+   },
+   "game": 10.725,
+   "real": 9.091299999999988,
+   "did": {
+    "steps": 325,
+    "metres": 54
+   },
+   "said": []
+  },
+  {
+   "name": "works",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tree": "oak",
+    "chops": 4,
+    "wood": 3,
+    "dug": 14,
+    "built": 3,
+    "broken": 3
+   },
+   "game": 21.747,
+   "real": 13.39170000000001,
+   "did": {
+    "steps": 659,
+    "metres": 28
+   },
+   "said": []
+  },
+  {
+   "name": "first night",
+   "ok": true,
+   "error": null,
+   "out": {
+    "night": 1,
+    "level": 6,
+    "flameLow": 1,
+    "lit": true,
+    "lost": 0
+   },
+   "game": 205.326,
+   "real": 118.30109999999998,
+   "did": {
+    "steps": 6222,
+    "swings": 81,
+    "casts": 16,
+    "dodges": 20,
+    "heavies": 1,
+    "roars": 4,
+    "jumps": 6,
+    "metres": 382
+   },
+   "said": []
+  }
+ ],
+ "turned": []
+}

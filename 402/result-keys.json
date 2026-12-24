@@ -1,0 +1,42 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 402,
+ "reached": 2,
+ "of": 2,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.561,
+   "real": 3.4,
+   "did": {
+    "steps": 17
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Bramble Blade",
+    "dug": 0
+   },
+   "game": 28.974,
+   "real": 49.605,
+   "did": {
+    "steps": 878,
+    "swings": 21,
+    "casts": 4,
+    "dodges": 5,
+    "heavies": 1,
+    "roars": 1,
+    "metres": 140
+   },
+   "said": []
+  }
+ ],
+ "turned": []
+}

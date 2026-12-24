@@ -1,0 +1,7 @@
+ok   title (0 s played in 5 s) {} {"steps":15}
+  ... first fight, 45 s: 409 steps, {"at":[24.8,54.5,-14.2],"health":"210/210","alive":true,"level":3,"coins":41,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 2 m","zombie 13.4 m"],"panel":[]}
+STOP first fight (24 s played in 57 s) {} {"steps":733,"swings":32,"casts":14,"dodges":4,"roars":2,"jumps":1,"metres":187}
+::error title=The robot stopped at "first fight" (touch)::6 blows of one fight dug the ground, the last at a skitterling 2.0 m off, -0.5 m up | {"at":[13.5,52.9,13.2],"health":"210/210","alive":true,"level":3,"coins":57,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["skitterling 2 m"],"panel":[]}
+       and could not go on: nothing was saved yet
+
+robot (touch): 1 of 2 legs, 0 min of play in 1.0 min; stopped at "first fight"

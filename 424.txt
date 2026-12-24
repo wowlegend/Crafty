@@ -1,0 +1,13 @@
+ok   title (1 s played in 5 s) {} {"steps":16}
+  ... first fight, 45 s: 795 steps, {"at":[3.5,52.8,4.9],"health":"210/210","alive":true,"level":3,"coins":54,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":["showCrates"]}
+ok   first fight (30 s played in 47 s) {"weapon":"Gravecleaver","dug":0} {"steps":898,"swings":15,"casts":9,"dodges":3,"roars":1,"jumps":1,"metres":171}
+ok   first errand (64 s played in 3 s) {"level":3,"coins":64,"at":"10","left":16} {"steps":107,"metres":13}
+       120s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (10 s played in 6 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Gravecleaver"} {"steps":301,"metres":54}
+ok   works (26 s played in 17 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":6,"broken":6} {"steps":791,"jumps":1,"metres":40}
+  ... first night, 45 s: 4640 steps, {"at":[4,53,3.7],"health":"245/245","alive":true,"level":3,"coins":67,"day":true,"night":0,"story":{"index":2,"accepted":true,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... first night, 90 s: 6735 steps, {"at":[4,53,3.7],"health":"245/245","alive":true,"level":3,"coins":67,"day":true,"night":0,"story":{"index":2,"accepted":true,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... first night, 135 s: 8481 steps, {"at":[-15.4,52.5,7.1],"health":"285/285","alive":true,"level":5,"coins":149,"day":false,"night":1,"story":{"index":2,"accepted":true,"done":false},"missionHere":null,"foes":["emberhusk 15.3 m"],"panel":[]}
+ok   first night (207 s played in 145 s) {"night":1,"level":6,"flameLow":1,"lit":true,"lost":0} {"steps":6282,"swings":77,"casts":21,"dodges":13,"roars":2,"jumps":7,"metres":368}
+
+robot (keys): 6 of 6 legs, 6 min of play in 3.7 min
