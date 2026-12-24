@@ -1,0 +1,8 @@
+ok   title (0 s played in 2 s) {} {"steps":15}
+  ... anything goes, 45 s: 961 steps, {"at":[79,50.3,357.8],"health":"320/320","alive":true,"level":7,"coins":1422,"day":true,"night":3,"story":{"index":1,"held":true},"missionHere":"pup","goal":"mission.pup.go.plain","record":{"heard":false,"seen":true,"found":false,"pack":false,"pet":false,"done":false,"way":0,"calm":0},"foes":[],"panel":[]}
+  ... anything goes, 90 s: 5720 steps, {"at":[-7.8,43.7,380],"health":"345/345","alive":true,"level":7,"coins":1429,"day":true,"night":3,"story":{"index":1,"held":true},"missionHere":"pup","goal":"mission.pup.go.plain","record":{"heard":false,"seen":true,"found":false,"pack":false,"pet":false,"done":false,"way":0,"calm":0},"foes":[],"panel":[]}
+ok   anything goes (233 s played in 101 s) {"where":"pup","acts":386,"buttons":102,"panels":"Powers BuildingTools QuestLog Inventory Settings FieldGuide Credits WorldManager Controls Achievements","falls":0} {"steps":7063,"films":1,"metres":1121}
+       34s presses anything at pup
+ok   save and reload (20 s played in 13 s) {"moved":0} {}
+
+robot (keys, dice 1476): 3 of 3 legs, 4 min of play in 1.9 min
