@@ -26,6 +26,9 @@ const KNOCK_TTL = 120;
 export const SHARES_A_DAY = 40;
 export const SHARE_MS = 285_000;
 export const SHARE_BYTES = 4_000_000;
+// Of those, one address may have this many: two hours of a pair, a family's evening, since they take one every 4.4 minutes.
+// The other twelve are 53 minutes that whoever sits at one address cannot take from everybody else.
+export const SHARES_EACH = 28;
 const PAIR_TTL = 900;
 const MAX_SDP = 8192;
 const MAX_BODY = 12288;
@@ -127,30 +130,64 @@ export function createRooms({
 
   const saveRoom = (code, hash) => store.set(roomKey(code), { hash, exp: now() + ROOM_TTL * 1000 }, ROOM_TTL);
 
-  const seen = { day: '', taken: new Set() }; // what this server knows is gone, its own shares among it
-  /**
-   * Take a place in the day that nobody has: 'taken', or why not: the day is 'full', or the store will not keep it ('unkept'). Each share is a key of
-   * its own, taken as a friend takes a place at the door: a read that fails or a write that shows late can cost one share, never
-   * the count.
-   */
-  async function countShare() {
-    const day = new Date(now()).toISOString().slice(0, 10);
-    if (seen.day !== day) Object.assign(seen, { day, taken: new Set() });
-    const places = Array.from({ length: SHARES_A_DAY }, (_, n) => n).filter((n) => !seen.taken.has(n)).map((n) => [random(1)[0], n]).sort((a, b) => a[0] - b[0]);
-    let misses = 0;
-    for (const [, n] of places) {
-      const key = `share:${day}:${n}`;
-      if (await settle(() => store.get(key), MISS_WAITS)) { seen.taken.add(n); continue; }
-      const mark = base64url(random(6));
-      await store.set(key, mark, 2 * 86400);
-      let kept = null;
-      for (const ms of [150, 350]) { await sleep(ms); kept = await store.get(key); }
-      kept ??= await settle(() => store.get(key), [500]);
-      seen.taken.add(n); // a write that never showed may yet
-      if (kept === mark) return 'taken';
-      if (!kept && (misses += 1) === 3) return 'unkept';
+  // THE COUNT OF THE DAY. There is a list of places for everybody, and one for each address; a share takes a place in the first and
+  // in that of each end's address. A place is a key of its own, taken as a friend takes one at the door: a read that fails or a
+  // write that shows late can cost one place, never the count.
+  const ALL = null;
+  const known = { day: '', lists: new Map() }; // this server's own memory of them
+  const today = () => new Date(now()).toISOString().slice(0, 10);
+  function listOf(who) {
+    const day = today();
+    if (known.day !== day) Object.assign(known, { day, lists: new Map() });
+    // `gone`: places the store showed as taken. `mine`: one that this server chose, and may have written, and has not used.
+    if (!known.lists.has(who)) known.lists.set(who, { day, who, most: who === ALL ? SHARES_A_DAY : SHARES_EACH, gone: new Set(), mine: null });
+    return known.lists.get(who);
+  }
+  const isFull = (who) => { const list = known.day === today() && known.lists.get(who); return !!list && list.gone.size >= list.most; };
+
+  /** Choose a place that nobody has, or keep the one chosen before; false when the store has shown every one taken. */
+  async function find(list) {
+    if (list.mine) return true;
+    const whose = list.who === ALL ? '' : `${await sha256(`${list.day} ${list.who}`)}:`; // no address stands in the store
+    const free = Array.from({ length: list.most }, (_, n) => n).filter((n) => !list.gone.has(n)).map((n) => [random(1)[0], n]).sort((a, b) => a[0] - b[0]);
+    for (const [, n] of free) {
+      const key = `share:${list.day}:${whose}${n}`;
+      if (!await settle(() => store.get(key), MISS_WAITS)) { list.mine = { n, key, mark: base64url(random(6)) }; return true; }
+      list.gone.add(n);
     }
-    return misses ? 'unkept' : 'full';
+    return false;
+  }
+  /**
+   * Put this server's mark on the place it chose, and see it there twice: 'taken'. '' when somebody else got there last. When
+   * the store shows nothing it is 'unkept', and the same place is looked at next time: the write may only be late.
+   */
+  async function claim(list) {
+    const { n, key, mark } = list.mine;
+    let kept = await store.get(key);
+    if (!kept) await store.set(key, mark, 2 * 86400);
+    for (const ms of WRITE_WAITS) {
+      const was = kept;
+      await sleep(ms);
+      kept = await store.get(key) ?? kept;
+      if (kept && kept === was) break;
+    }
+    if (!kept) return 'unkept';
+    if (kept === mark) return 'taken';
+    list.gone.add(n);
+    list.mine = null;
+    return '';
+  }
+  async function countShare(callers) {
+    const lists = [ALL, ...new Set(callers)].map(listOf);
+    // Nothing is written before every list has a place, so an address that has had its part costs nobody else one.
+    while ((await Promise.all(lists.map(find))).every(Boolean)) {
+      const said = await Promise.all(lists.map(claim));
+      if (said.includes('unkept')) return 'unkept';
+      if (said.includes('')) continue;
+      for (const list of lists) { list.gone.add(list.mine.n); list.mine = null; }
+      return 'taken';
+    }
+    return 'full';
   }
   let counting = Promise.resolve('');
 
@@ -263,10 +300,16 @@ export function createRooms({
     },
     /** They met, so they may meet again when this server's time is up; the room may be closed or have a new code by then. */
     async met({ code, id }) { await store.set(`pair:${code}:${id}`, 1, PAIR_TTL); },
-    /** One more share of the relay's day: 'taken', or why there is none: 'full', 'unkept' (countShare) or 'down'. */
-    takeShare() {
+    /** Whether the store has shown this server that the day is used up. */
+    over: () => isFull(ALL),
+    /**
+     * One more share of the relay's day, for the addresses of the two ends: 'taken', or why there is none: the day, or an
+     * address's part of it, is 'full', or the store would not keep it ('unkept') or say anything ('down').
+     */
+    async takeShare(callers = []) {
+      if (isFull(ALL) || callers.some(isFull)) return 'full';
       // One after another: all who ask in the same moment would read the same count.
-      counting = counting.catch(() => {}).then(countShare);
+      counting = counting.catch(() => {}).then(() => countShare(callers));
       return counting.catch((err) => { console.error('coop: no share', err?.message); return 'down'; });
     },
   };
