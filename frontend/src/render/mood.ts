@@ -1,120 +1,52 @@
-// Mood/danger atmosphere model (spec §4), over the light and colour script.
-//
-// The world's light and colour come from the CLOCK: render/colourScript.js's six keys on the sun's elevation, with
-// render/keyLight.js choosing the sun or the moon as the one directional light. A continuous `mood ∈ [0,2]` is only the
-// DANGER OVERLAY on top: 0..1 a storm, 1..2 the obsidian boss state (colours from tokens.PALETTE.obsidian). Night is
-// the clock's, not a mood. `sampleMood` resolves the
-// whole frame; Atmosphere resolves it into `skyFrameRef` once per frame for every reader. `moodRef` is the single
-// smoothed "current mood" — written by <Atmosphere>, read by the terrain shader.
+// mood.ts: what the sky and the light are this frame. The hour gives them (render/colourScript.ts's six keys, with
+// render/keyLight.ts choosing the sun or the moon as the one directional light); `mood`, 0 to 2, is only the danger laid over
+// that: up to 1 a storm, from 1 to 2 the dragon's own light. Atmosphere resolves it once a frame into `skyFrameRef`, for
+// everybody else to read.
 import * as THREE from 'three';
 import { PALETTE } from '../theme/tokens.js';
 import { cycleFraction } from '../game/dayPhase.ts';
-import { sampleScript, makeScriptFrame, setAoFloor, type Grade } from './colourScript.ts';
+import { aoFloorColor } from '../world/biomeTable.ts';
+import { sampleScript, makeScriptFrame, type Grade } from './colourScript.ts';
 import { resolveKeyLight, makeKeyLight } from './keyLight.ts';
-import { SUN_ARC_SWING, sunArcDirection, type Dir } from './sunArc.ts';
+import type { Dir } from './sunArc.ts';
 import { RIM } from './characterStyle.js';
 
-// The smoothed current mood (module singleton). <Atmosphere> updates it each
-// frame; src/world/Terrain.jsx reads it to drive the terrain `mood`/`timeOfDay`.
+/** The mood as it is now, on its way to moodTarget. Atmosphere writes it, and the refs below, once a frame. */
 export const moodRef = { current: 0 };
-
-// The sun direction <Atmosphere> resolved this frame (mood and day arc). Written
-// there, once per frame; read by anything that must agree with the sky's sun, such as the terrain's cloud
-// shadows. Re-deriving it elsewhere would duplicate the arc and drift from it.
+/** Where the sky's sun stands, for whatever must agree with it. */
 export const sunDirRef = { current: new THREE.Vector3(0.3, 0.6, 0.3).normalize() };
-// The cloud cover, 0..1. The terrain's cloud shadows read it so there is never a shadow under a sky with no cloud in it.
+/** The cloud cover, 0 to 1: no cloud, no shadow of one on the land. */
 export const cloudCoverRef = { current: 1 };
 /** The clock the clouds' shadows cross the land by, seconds: the land and what grows on it take the one, so a shadow crosses both together. */
 export const landClock = { current: 0 };
-// The storm-lightning flash this frame (game/lightning.js flashLight; 0 = none) — <Atmosphere> adds it to the dome and,
-// as white light, to the hemisphere's sky term (hemiWithFlash). Written by <LightningDriver> once per frame, read by
-// <Atmosphere> — a transient ref, so a flash never re-renders React (Game-Loop Isolation).
+/** The lightning's flash this frame, 0 for none (LightningDriver.ts writes it). */
 export const lightningFlashRef = { current: 0 };
 
 /** How far the world has lost its colour, 0 to 1: beside a broken place (missions/mend/Seal.tsx). Below 0 it is richer than itself. */
 export const colourLossRef = { current: 0 };
 const LOSS_DESAT = 0.5;
 
-const STATES = ['explore', 'dusk', 'obsidian'] as const; // index === integer mood
-export type MoodState = typeof STATES[number];
-
-// Per-state lighting scalars (tunable). Colours are sourced from tokens.PALETTE.
-interface Scalars { ambientIntensity: number; sunIntensity: number; fogDensity: number; hemiIntensity: number; sunPos: Readonly<Dir> }
-export const MOOD_SCALARS: Readonly<Record<MoodState, Scalars>> = {
-  explore:  { ambientIntensity: 0.90, sunIntensity: 1.90, fogDensity: 0.0025, hemiIntensity: 0.55, sunPos: [-55, 48, -52] },
-  dusk:     { ambientIntensity: 0.62, sunIntensity: 0.85, fogDensity: 0.0120, hemiIntensity: 0.30, sunPos: [-30, 40, -50] },
-  obsidian: { ambientIntensity: 0.22, sunIntensity: 2.2, fogDensity: 0.0200, hemiIntensity: 0.8, sunPos: [-50, 30, -50] },
-};
-
-// ─────────────────────────────────────────────────────────────────────────────
-// S1-D-M3: THE MAGIC-HOUR COLOUR SCRIPT (per-mood grade — Kevin taste-gate).
-//
-// This replaces the old GLOBAL static grade (HueSaturation 0.22 + BrightnessContrast
-// 0.04/0.08) with a per-mood grade lerped on the continuous `mood`. render/nodePostFx.tsx applies
-// the sampled mood's `grade` block below.
-//
-// DESIGN INTENT (premium, NOT candy):
-//   explore  = MAGIC-HOUR — warm, gently LIFTED shadows (brightness +), tasteful (not
-//              blown) saturation, soft contrast. The signature premium-warm read.
-//   dusk     = cooler + slightly CRUSHED shadows (brightness −), a touch more contrast,
-//              saturation pulled back so the mood is moodier, not gaudy.
-//   obsidian = near-MONO desaturated, crushed shadows, dramatic contrast (boss dread).
-//
-// TUNING KNOBS (eyeball the explore frame, then nudge these):
-//   saturation  HueSaturation.saturation  — colour intensity. Higher = punchier; too
-//               high reads "candy". Explore 0.30 is the warm magic-hour ceiling (Kevin reversed the
-//               restrained-NEUTRAL lock 2026-06-17 W2; was 0.20).
-//   brightness  BrightnessContrast.brightness — shadow LIFT (+) / crush (−). The
-//               magic-hour "lift" is explore's +0.09 (W2; was +0.05); obsidian crushes to −0.06.
-//   contrast    BrightnessContrast.contrast — tonal punch. Dusk/obsidian add drama.
-// The effect ranges are clamped/blended in MoodGradeDriver; all three are SAFE to retune
-// without touching the shader.
-//
-// The base grade is the colour script's, per key (render/colourScript.js); sampleMood reads only `obsidian` here, as
-// the boss state's grade. tests/render/mood.test.js still pins `explore` against the old neutral lock.
-export const MOOD_GRADE: Readonly<Record<MoodState, Grade>> = {
-  explore:  { saturation: 0.30, brightness: 0.09, contrast: 0.06 }, // magic-hour: warm, lifted, tasteful
-  dusk:     { saturation: 0.10, brightness: -0.02, contrast: 0.12 }, // cooler, slightly crushed, more punch
-  obsidian: { saturation: 0.02, brightness: 0, contrast: 0.08 }, // the arena's dread is in its light, not in a grey wash
-};
+/** The sun at noon in a clear sky, under a storm and over the dragon's fight. */
+export const NOON_SUNS: readonly Readonly<Dir>[] = [[-55, 48, -52], [-30, 40, -50], [-50, 30, -50]];
 
 const lerp = THREE.MathUtils.lerp;
 
-/**
- * Map (dangerLevel, weatherBoost) -> target mood in [0,2]: the larger of the two, clamped.
- *
- * NIGHT IS NOT DANGER. Flooring the mood at 1 by night would make every night the danger palette (a maroon land under
- * an orange horizon). Night is the colour script's, read from the clock (render/colourScript.js); the mood is only the
- * overlay a storm (0..1) or a boss (1..2) lays over it. An `isDay` argument is accepted and ignored.
- */
-export function moodTarget({ dangerLevel = 0, weatherBoost = 0 }: { dangerLevel?: number; weatherBoost?: number } = {}) {
-  return THREE.MathUtils.clamp(Math.max(Number(dangerLevel) || 0, Number(weatherBoost) || 0), 0, 2);
+/** The mood a danger and a storm make: the larger of the two. Night is no danger, it is an hour. */
+export function moodTarget({ dangerLevel = 0, weatherBoost = 0 }: { dangerLevel?: number; weatherBoost?: number }) {
+  return THREE.MathUtils.clamp(Math.max(dangerLevel, weatherBoost), 0, 2);
 }
-
-// The sun's arc lives in render/sunArc.js (it moved there so keyLight.js need not import this module); re-exported so
-// every existing importer of mood.js is unchanged.
-export { sunArcDirection };
-/** @internal Exported for the tests that enumerate it. */
-export { SUN_ARC_SWING };
 
 /** The cycle fraction at noon. */
 const NOON = 0.25;
 
-/**
- * The cycle fraction live play renders at. A non-finite or non-number `gameTime` (a corrupt save, a NaN from a
- * division) is NOON, never `cycleFraction`'s 0: 0 is dawn, where the key light is 0, so a corrupt clock would render a
- * key-less world. `cycleFraction` itself keeps its 0, which two tests pin for the day-phase dial.
- */
+/** The cycle fraction of a game time. One that is no number, from a broken save, is noon: at 0, dawn, the world has no light. */
 export function liveCycle(gameTime: unknown) {
   return typeof gameTime === 'number' && Number.isFinite(gameTime) ? cycleFraction(gameTime) : NOON;
 }
 
-// The storm overlay (mood 0..1, t1): fog density x(1 + STORM_FOG*t1), the sky's colours STORM_SKY_GREY*t1 of the way
-// to their own luminance grey, the key x(1 - STORM_KEY_DIM*t1), stars x(1 - t1), grade saturation -STORM_DESAT*t1.
-export const STORM_FOG = 2;
-export const STORM_SKY_GREY = 0.4;
-export const STORM_KEY_DIM = 0.4;
-export const STORM_DESAT = 0.15;
+// What a full storm does: the fog's density times 1 + STORM_FOG, the sky's colours so far toward their own grey, the key light
+// and the colour down by so much, and the stars gone.
+const STORM_FOG = 2, STORM_SKY_GREY = 0.4, STORM_KEY_DIM = 0.4, STORM_DESAT = 0.15;
 // How much of a blood moon a full storm hides: some of it always shows, because that night is the warning it is.
 const STORM_BLOOD_VEIL = 0.35;
 /** The moonlight along an edge on a blood moon's night (linear, over 1: at the rim's usual strength a crimson no brighter
@@ -125,14 +57,15 @@ const PALE_RIM = new THREE.Color(RIM.color);
  *  one gold thing. The woods go to wine instead. */
 const BLOOD_LEAF = new THREE.Color(0.46, 0.2, 0.4);
 const PLAIN_LEAF = new THREE.Color(1, 1, 1);
-// The boss state (mood 1..2, t2): every colour and scalar lerps to it, so at mood 2 the obsidian look replaces the
-// script at ANY hour. Only the key's DIRECTION stays the clock's (and its intensity keeps the horizon fade).
-// The arena's light: violet from above, ember from the ground, and a hard pale-rose key that cuts the dragon out.
+// The dragon's fight, at any hour: violet from above, ember from the ground, and a hard pale-rose key that cuts the dragon out.
+// Only the key's direction stays the clock's.
 const OB = {
   ambient: new THREE.Color('#6A5AA8'), fog: new THREE.Color(PALETTE.obsidian.fog),
   skyTop: new THREE.Color(PALETTE.obsidian.skyTop), skyMid: new THREE.Color(PALETTE.obsidian.skyMid),
   skyHorizon: new THREE.Color(PALETTE.obsidian.skyHorizon), hemiSky: new THREE.Color('#8A74D8'),
   hemiGround: new THREE.Color('#A8482E'), sun: new THREE.Color('#FFB8A4'),
+  ambientIntensity: 0.22, sunIntensity: 2.2, fogDensity: 0.02, hemiIntensity: 0.8,
+  grade: { saturation: 0.02, brightness: 0, contrast: 0.08 }, // the dread is in the light, not in a grey wash
 };
 
 /** What the sky is this frame: `sampleMood` says what each field means. */
@@ -167,8 +100,9 @@ const _script = makeScriptFrame();
 const _key = makeKeyLight();
 const _noon: Dir = [0, 0, 0];
 const _grey = new THREE.Color();
+const _rgb: [number, number, number] = [0, 0, 0];
 
-// Pull a colour `a` of the way toward its own Rec. 709 luminance grey (the storm's washed-out sky).
+// Pull a colour `a` of the way toward its own luminance grey (Rec. 709).
 function greyToward(c: THREE.Color, a: number) {
   if (a <= 0) return c;
   const y = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
@@ -176,57 +110,37 @@ function greyToward(c: THREE.Color, a: number) {
 }
 
 /**
- * Resolve the SKY FRAME for a continuous mood at a cycle fraction, written into `out` (a shared scratch when omitted: read
- * or copy it before the next call).
- *
- *   the base       render/colourScript.js at `cycle` (omitted -> noon), the key light from render/keyLight.js, and the
- *                  key's exposure on the rig's intensities and the dome's colours (decision 6; the fog colour is not
- *                  scaled). `exposure` is reported for reference; it is already applied.
- *   the storm      mood 0..1, the overlay above.
- *   the boss       mood 1..2, lerped to the obsidian state.
- *
- * Fields: everything the light rig, the dome, the grade and the land read. `keyColor` / `keyIntensity` / `keyDir` are
- * the directional light (the moon at night); `sunDir` / `sunColor` are the SUN at every hour (the billboard, ore glow,
- * leaves, cloud shadows, GodRays). There is no `sun` or `sunIntensity`: a stale reader of those fails loudly
- * (`Color.copy(undefined)` throws) instead of quietly reading the moon as the sun. `aoFloor` is recomputed from the
- * COMPOSED ambient, so the overlays carry it. `sunPos` is the mood's noon vector arced by the cycle, exactly as
- * before; with no cycle it is the noon vector itself. `storm` is the storm overlay's weight (t1, 0..1; a boss state
- * carries 1), which darkens the clouds' sunlit body: `daylight` does not move under a storm.
- *
- * `blood` (0..1, render/bloodSky.ts bloodAt) is how much of a blood moon's night it is. It turns the whole script (the
- * colours in bloodSky.ts) and lowers the moon; the frame carries it on as `blood`, for whoever
- * else shows that night, with `bloodMoon`, the red moon's own presence in the sky (veiled by a storm, gone under the
- * boss), `rim`, the moonlight along an edge, and `leaf`, the tint the woods take.
+ * The sky frame for a `mood` at a `cycle` fraction, written into `out` (a shared scratch when omitted: read it before the next call).
+ * `keyColor`, `keyIntensity` and `keyDir` are the directional light, the moon's at night; `sunDir`, `sunPos` and `sunColor` are the
+ * sun's at every hour. The script's `exposure` is already on the lights and the sky's colours, not on the fog's. `blood`, 0 to 1
+ * (bloodSky.ts), turns the whole script and lowers the moon; `bloodMoon` is how much of the red moon shows, `rim` the moonlight along
+ * an edge, `leaf` the tint the woods take.
  */
-export function sampleMood(mood: unknown, cycle?: number | null, out = _scratch, blood = 0) {
-  const m = THREE.MathUtils.clamp(Number(mood) || 0, 0, 2);
-  const f = cycle === undefined || cycle === null ? NOON : cycle;
-  // The noon sun vector: the three mood states' own, lerped on the mood exactly as before.
-  const i = Math.min(Math.floor(m), 1), t = m - i;
-  const sa = MOOD_SCALARS[STATES[i]].sunPos, sb = MOOD_SCALARS[STATES[i + 1]].sunPos;
-  _noon[0] = lerp(sa[0], sb[0], t); _noon[1] = lerp(sa[1], sb[1], t); _noon[2] = lerp(sa[2], sb[2], t);
-  const sc = sampleScript(f, _script, blood);
-  const k = resolveKeyLight(_noon, f, sc, _key, blood);
+export function sampleMood(mood: number, cycle = NOON, out = _scratch, blood = 0) {
+  const m = THREE.MathUtils.clamp(mood, 0, 2);
+  const i = Math.min(Math.floor(m), 1), a = NOON_SUNS[i], b = NOON_SUNS[i + 1];
+  for (let j = 0; j < 3; j++) _noon[j] = lerp(a[j], b[j], m - i);
+  const sc = sampleScript(cycle, _script, blood);
+  const k = resolveKeyLight(_noon, cycle, sc, _key, blood);
   const t1 = Math.min(m, 1);
   const t2 = Math.max(0, m - 1);
   const e = sc.exposure;
-  const ob = MOOD_SCALARS.obsidian, og = MOOD_GRADE.obsidian;
 
   out.ambient.copy(sc.ambient.color).lerp(OB.ambient, t2);
-  out.ambientIntensity = lerp(sc.ambient.intensity * e, ob.ambientIntensity, t2);
+  out.ambientIntensity = lerp(sc.ambient.intensity * e, OB.ambientIntensity, t2);
   out.hemiSky.copy(sc.hemi.sky).lerp(OB.hemiSky, t2);
   out.hemiGround.copy(sc.hemi.ground).lerp(OB.hemiGround, t2);
-  out.hemiIntensity = lerp(sc.hemi.intensity * e, ob.hemiIntensity, t2);
+  out.hemiIntensity = lerp(sc.hemi.intensity * e, OB.hemiIntensity, t2);
   out.fog.copy(sc.fog.color).lerp(OB.fog, t2);
-  out.fogDensity = lerp(sc.fog.density * (1 + STORM_FOG * t1), ob.fogDensity, t2);
+  out.fogDensity = lerp(sc.fog.density * (1 + STORM_FOG * t1), OB.fogDensity, t2);
   greyToward(out.skyTop.copy(sc.sky.top).multiplyScalar(e), STORM_SKY_GREY * t1).lerp(OB.skyTop, t2);
   greyToward(out.skyMid.copy(sc.sky.mid).multiplyScalar(e), STORM_SKY_GREY * t1).lerp(OB.skyMid, t2);
   greyToward(out.skyHorizon.copy(sc.sky.horizon).multiplyScalar(e), STORM_SKY_GREY * t1).lerp(OB.skyHorizon, t2);
 
   out.keyColor.copy(k.keyColor).lerp(OB.sun, t2);
-  out.keyIntensity = lerp(k.keyIntensity * e * (1 - STORM_KEY_DIM * t1), ob.sunIntensity * k.fade, t2);
+  out.keyIntensity = lerp(k.keyIntensity * e * (1 - STORM_KEY_DIM * t1), OB.sunIntensity * k.fade, t2);
   out.keyIsMoon = k.keyIsMoon;
-  for (let j = 0; j < 3; j++) { out.keyDir[j] = k.keyDir[j]; out.sunDir[j] = k.sunDir[j]; out.moonDir[j] = k.moonDir[j]; }
+  for (let j = 0; j < 3; j++) { out.keyDir[j] = k.keyDir[j]; out.sunDir[j] = k.sunDir[j]; out.moonDir[j] = k.moonDir[j]; out.sunPos[j] = k.sunDir[j]; }
   out.sunColor.copy(sc.sun.color).lerp(OB.sun, t2);
   out.glowColor.copy(sc.glow.color).lerp(OB.sun, t2);
   out.glowStrength = lerp(sc.glow.strength, 0, t2);
@@ -236,27 +150,18 @@ export function sampleMood(mood: unknown, cycle?: number | null, out = _scratch,
   out.rim.copy(PALE_RIM).lerp(BLOOD_RIM, blood);
   out.leaf.copy(PLAIN_LEAF).lerp(BLOOD_LEAF, blood);
   out.stars = sc.stars * (1 - t1);
-  out.storm = t1; // the storm overlay's weight, for the clouds' sunlit body (render/cloudField.js cloudTint)
+  out.storm = t1;
   out.motes = sc.motes * (1 - t2);
   out.daylight = sc.daylight * (1 - t2);
   out.exposure = lerp(e, 1, t2);
-  out.grade.saturation = lerp(sc.grade.saturation - STORM_DESAT * t1, og.saturation, t2);
+  out.grade.saturation = lerp(sc.grade.saturation - STORM_DESAT * t1, OB.grade.saturation, t2);
   out.grade.saturation -= LOSS_DESAT * colourLossRef.current;
-  out.grade.brightness = lerp(sc.grade.brightness, og.brightness, t2);
-  out.grade.contrast = lerp(sc.grade.contrast, og.contrast, t2);
-  setAoFloor(out.aoFloor, out.ambient);
+  out.grade.brightness = lerp(sc.grade.brightness, OB.grade.brightness, t2);
+  out.grade.contrast = lerp(sc.grade.contrast, OB.grade.contrast, t2);
+  out.aoFloor.fromArray(aoFloorColor(out.ambient.toArray(_rgb) as typeof _rgb, _rgb));
 
-  // THE ARC. With a cycle, `sunPos` is the noon vector on its arc (the same unit vector as `sunDir`); with none, the noon
-  // vector itself, the historical fixed bearing, so that call stays additive.
-  if (cycle === undefined || cycle === null) { out.sunPos[0] = _noon[0]; out.sunPos[1] = _noon[1]; out.sunPos[2] = _noon[2]; }
-  else sunArcDirection(_noon, f, out.sunPos);
   return out;
 }
 
-/**
- * THE ONE RESOLVED FRAME: <Atmosphere> resolves it in place once per frame; the dome, the light rig, the sun
- * billboard, the grade and the land read THIS instead of re-sampling the mood with no cycle. A reader that runs before
- * Atmosphere in a frame reads the previous frame's values (the script is continuous).
- * It starts as the noon day frame, so nothing reads zeros before Atmosphere's first frame.
- */
-export const skyFrameRef = { current: sampleMood(0, undefined, makeSkyFrame()) };
+/** The one frame everybody reads. It starts as noon, so nothing reads zeros before Atmosphere's first. */
+export const skyFrameRef = { current: sampleMood(0, NOON, makeSkyFrame()) };

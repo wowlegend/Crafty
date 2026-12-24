@@ -1,12 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { BEASTS, BEAST_ELEMENTS, beastPose, faceWay, makeBeastPose, type BeastDeed } from './beastForms.ts';
+import { BEASTS, beastPose, faceWay, makeBeastPose, type BeastDeed } from './beastForms.ts';
 
 const NOW = 100_000, W = 50_000;
 const deed = (over: Partial<BeastDeed> = {}): BeastDeed => ({ speed: 0, ahead: 1, vy: 0, grounded: true, bornAt: 0, strikeAt: 0, hurtAt: 0, powerAt: 0, ...over });
 
 describe('what a beast plays for what its player does', () => {
   it('every clip it can ask for is one its model carries, whatever the player does', () => {
-    for (const el of BEAST_ELEMENTS) {
+    for (const el of Object.keys(BEASTS) as (keyof typeof BEASTS)[]) {
       const asked = new Set<string>();
       for (const speed of [0, 1, 2, 4, 8, 14, 27]) for (const ahead of [1, 0, -1]) for (const vy of [-20, -3, 0, 6]) for (const grounded of [true, false]) {
         for (const ago of [Infinity, 50, 300, 600, 900]) for (const what of ['bornAt', 'strikeAt', 'hurtAt', 'powerAt'] as const) {
@@ -23,7 +23,7 @@ describe('what a beast plays for what its player does', () => {
   });
 
   it('a strike shows on the frame it lands and lets go, and a run backwards runs backwards', () => {
-    for (const el of BEAST_ELEMENTS) {
+    for (const el of Object.keys(BEASTS) as (keyof typeof BEASTS)[]) {
       expect(beastPose(el, deed({ strikeAt: NOW - 10 }), NOW, W, makeBeastPose()).held).not.toBeNull();
       expect(beastPose(el, deed({ strikeAt: NOW - 900 }), NOW, W, makeBeastPose()).held).toBeNull();
     }

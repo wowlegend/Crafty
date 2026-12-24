@@ -4,7 +4,7 @@ import { makeWorldNoise, type Noise } from './worldNoise.ts';
 import { buildWaterMap } from './waterMap.ts';
 import { rippleTile, webTile } from '../render/waterTextures.js';
 
-/** The two tiling pictures, or one map: `level` near or far, back with it (render/WaterSurface.jsx). */
+/** The two tiling pictures, or one map: `level` near or far, back with it. */
 type Ask = { tiles: true } | { tiles?: undefined; level: string; seed: number; step: number; originX: number; originZ: number };
 
 let seed: number | null = null;

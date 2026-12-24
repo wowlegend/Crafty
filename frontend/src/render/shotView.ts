@@ -1,4 +1,4 @@
-// shotView.ts: the camera of a filmed moment (missions/shot.ts). As the title's does (titleView.js), it borrows the player's
+// shotView.ts: the camera of a filmed moment (missions/shot.ts). As the title's does (titleView.ts), it borrows the player's
 // for the draw and gives it back before the player's next step, so nothing the loop keeps in the camera hears of it, and
 // everything that asks what is in view this frame asks about the film.
 import * as THREE from 'three';

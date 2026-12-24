@@ -3,7 +3,8 @@
 // hundreds long, so a hill two valleys off has a stripe of colour on it, and somebody who walks there stands in it to the waist.
 // The grass grows them (render/sward), the ground under it takes their colour, and so does the far land (world/farLevels.ts).
 import { BIOME_NAMES, type BiomeName, type Rgb } from './biomeTable.ts';
-import { biomeShares, smoothstep } from './coverBiomes.ts';
+import { biomeShares } from './coverBiomes.ts';
+import { smoothstep } from '../utils/curves.ts';
 import { climateAt } from './heightAt.ts';
 import { hexLinear } from './farPalette.ts';
 import type { Noise } from './worldNoise.ts';

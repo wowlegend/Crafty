@@ -12,15 +12,7 @@ import { createGroundIndex } from '../../src/world/groundIndex.js';
 import { seedClimate } from '../../src/world/climate.js';
 import { caveTook, homeCaves } from '../../src/world/caves/where.ts';
 
-// MINING, PLACING AND MOB FLOORS ON SMOOTH GROUND (World W2 U4; brief docs/superpowers/plans/2026-12-13-world-w2-smooth-land-brief.md).
-// The terrain worker builds a chunk with smooth land on; its mesh becomes a Rapier trimesh as Terrain.jsx makes it, and
-// rays cast as the build ray casts them (castRayAndGetNormal, solid) meet the ground. The cell mineTarget names, the one
-// the click mines and the outline frames, must be a ground cell, and the cell placeAtHit sends the worker must be air:
-// on smooth ground a step of a hundredth past the hit can land in the air above the ground, or before it in the ground.
-// And the ground index's walk down a column (game/mobFloor.js) must find the smooth ground under a tree's canopy.
-//
-// WHAT THIS DOES NOT CHECK: the build ray's own cast (world/buildRay.js; tests/e2e/the-cut.spec.js mines through a real
-// click) and the worker's edit (smooth-ground-worker-gates digs and places through it).
+// Mining, placing and mobs' floors on smooth ground: the real worker's chunk as a Rapier mesh, and rays cast as the build ray casts them.
 
 const SEED = 12345;
 const CX = 5, CZ = 2;
@@ -47,7 +39,7 @@ beforeAll(async () => {
   world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
   const body = world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(CX * CHUNK_SIZE, 0, CZ * CHUNK_SIZE));
   groundCollider = world.createCollider(RAPIER.ColliderDesc.trimesh(mesh.positions, mesh.indices), body);
-  // A standing tree is drawn as its model, so its cells collide as the chunk's second trimesh, as Terrain.jsx makes it.
+  // A standing tree is drawn as its model, so its cells collide as a mesh of their own.
   expect(mesh.treeShape, 'SETUP: the chunk grows a tree').toBeTruthy();
   world.createCollider(RAPIER.ColliderDesc.trimesh(mesh.treeShape.positions, mesh.treeShape.indices), body);
   world.step();

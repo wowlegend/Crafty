@@ -16,8 +16,7 @@ export function stepBloomIntensity(current: number, remainingMs: number) {
   return Math.abs(next - BLOOM_BASE) < 0.01 ? BLOOM_BASE : next;
 }
 
-/** This frame's bloom intensity from the store's spike. Both renderers' bloom take it (render/nodePostFx.jsx under the
- *  WebGPU one). */
+/** This frame's bloom intensity from the store's spike. */
 export function bloomIntensityNow(current: number) {
   const until = useGameStore.getState().bloomSpikeUntil || 0;
   return stepBloomIntensity(current, until - performance.now());

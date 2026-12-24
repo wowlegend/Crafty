@@ -3,31 +3,20 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import * as THREE from 'three';
 import { whenLoaded } from '../_support/whenLoaded.js';
 
-/**
- * THE FIST STAYS IN FRAME THROUGH EVERY SWING AND THE HEAVY CHARGE (render/handPose.js).
- *
- * The swing and the charge were authored in metres for the world camera at 75 degrees; the viewmodel draws at 60, and
- * the window runs from a phone in portrait to 32:9. This projects the fist's own box
- * (FIST) through the viewmodel camera at every step of each light-string sweep (slashSweep 1, 2 and the
- * finisher) and at every level of the charge, from the anchors handAnchors gives each aspect, and measures how much of
- * each box's projected extent is inside the frame. A gesture fitted to nothing would pass that, so each one must also
- * still move: the sweeps cross a stated share of the frame and the charge draws the fist toward the camera.
- * The second half mounts StableMagicHands through R3F (tests/gates/_r3f.jsx) at an iPad's portrait aspect and reads
- * back the right hand's pose after a swing frame and at full charge, so the component is shown to play these poses.
- * BLIND SPOT: nothing is drawn; how the swing reads on a GPU is the open REVIEW:w2e:hands-in-motion-unseen.
- */
+// The fist stays in frame through every swing, the cast and the heavy charge (render/handPose.ts), from a phone in portrait to 32:9: its own box is projected
+// through the hands' camera at every step. The real hands are then mounted to show that they take those poses.
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
 // drei's own build reaches a second copy of R3F, whose hooks see no Canvas; the ink outline draws nothing here anyway.
 const { mountR3F } = await import('./_r3f.jsx');
 (await import('../render/_modelsFromDisk.js')).modelsFromDisk();
 const { ViewmodelCamera, handAnchors, HAND_REST_ROT, FIST, VIEWMODEL } = await import('../../src/render/viewmodel.js');
 const { swingPose, swingFit, chargePose, chargeFit, castPose, frameScale, fistShareInFrame, CHARGE, CAST, FIST_SHARE_MIN } = await import('../../src/render/handPose.js');
-/** Halfway through the cast (the Player holds attackType 'spell' 150 ms, render/playerRender.jsx CAST_S). */
+/** Halfway through the cast. */
 const CAST_MID_S = 0.075;
 const { slashSweep, gateSwing, _resetStringForTest } = await import('../../src/game/meleeString.js');
 const { pressHeavy, cancelHeavy, HEAVY_HOLD_MS, HEAVY_CHARGE_MS } = await import('../../src/game/heavyAttack.js');
 const { StableMagicHands, HELD_REST } = await import('../../src/render/playerRender.jsx');
-const { installLookbookSeam, _resetLookbookForTest } = await import('../../src/render/lookbookSeam.js');
+const { setLookbookHandPose } = await import('../../src/render/lookbookState.ts');
 const { act } = await import('react');
 const { useGameStore } = await import('../../src/store/useGameStore');
 
@@ -332,9 +321,6 @@ describe('StableMagicHands plays the fitted poses (mounted through R3F at an iPa
   });
 
   it('a lookbook still holds each pose in place of the clock: step 2, the cast with its orb, the full charge, then rest', async () => {
-    const win = { location: { search: '?lookbook=1' } };
-    installLookbookSeam(win, { store: useGameStore, setActive: () => {}, getActive: () => true, cycleOf: () => 0, glInfo: () => null, contextLosses: () => 0 });
-    const seam = win.__craftyLookbook;
     try {
       r = await mountR3F(<StableMagicHands selectedBlock={null} attackType={null} attackStartTime={{ current: 0 }} />, { width: 820, height: 1180 });
       await r.step(2);
@@ -346,27 +332,27 @@ describe('StableMagicHands plays the fitted poses (mounted through R3F at an iPa
       expect(orbs().length, 'SETUP: no cast, no orb').toBe(0);
 
       const sweep = slashSweep(2);
-      await act(async () => { seam.handPose({ kind: 'swing', step: 2, t: 0.5 }); });
+      await act(async () => { setLookbookHandPose({ kind: 'swing', step: 2, t: 0.5 }); });
       await r.step(1);
       const want = swingPose(0.5, sweep, anchor, aspect, swingFit(sweep, anchor, aspect, REST), undefined, REST);
       expect(right().position.distanceTo(want.position), 'the held swing is not step 2 at its apex').toBeLessThan(0.012);
 
-      await act(async () => { seam.handPose({ kind: 'cast', t: 0.5 }); });
+      await act(async () => { setLookbookHandPose({ kind: 'cast', t: 0.5 }); });
       await r.step(1);
       expect(orbs().length, 'the held cast shows no orb in the left hand').toBe(1);
       expect(right().position.distanceTo(castPose(0.5, anchor, aspect, undefined, REST).position), 'the held cast is not at its peak').toBeLessThan(0.016);
 
-      await act(async () => { seam.handPose({ kind: 'charge', level: 1 }); });
+      await act(async () => { setLookbookHandPose({ kind: 'charge', level: 1 }); });
       await r.step(1);
       const charged = chargePose(1, anchor, aspect, chargeFit(anchor, aspect, REST), undefined, REST);
       expect(right().position.distanceTo(charged.position), 'the held charge is not the full charge').toBeLessThan(0.007);
       expect(orbs().length, 'the orb outlived the cast').toBe(0);
 
-      await act(async () => { seam.handPose(null); });
+      await act(async () => { setLookbookHandPose(null); });
       await r.step(1);
       expect(right().position.distanceTo(anchor), 'released, the hand did not return to rest').toBeLessThan(1e-9);
     } finally {
-      _resetLookbookForTest();
+      setLookbookHandPose(null);
     }
   });
 });

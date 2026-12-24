@@ -7,7 +7,7 @@ import { onPageAway, onUserGesture, pageHidden } from '../audio/audioRecovery.ts
 import { MUSIC, musicScene, type Track } from '../audio/musicScene.ts';
 
 // The background music: audio/musicScene.js says which track and how loud, and this crossfades between them.
-// musicEnabled-gated; renders nothing.
+// Renders nothing.
 const VOL = 0.4;
 // The crossfade's slope, in level per second: a step of 0.04 every 60 ms.
 const FADE_PER_SEC = 0.04 / 0.06;
@@ -32,7 +32,7 @@ export default function MusicPlayer() {
   const { track, level, musicVolume, masterMuted } = useGameStore(useShallow((s) => ({
     ...musicScene(s), musicVolume: s.musicVolume ?? 1, masterMuted: s.masterMuted || false,
   })));
-  const { musicEnabled, audioContext, getMusicBus } = useSounds();
+  const { audioContext, getMusicBus } = useSounds();
   const tracksRef = useRef<Record<Track, Playing> | null>(null);
   const wantRef = useRef<Track | null>(null);
   const fadeRef = useRef(0); // the frame that waits for the fade to end
@@ -117,7 +117,7 @@ export default function MusicPlayer() {
     const tracks = tracksRef.current;
     if (!tracks || !audioContext) return;
     // M3 #3 S3b: the wanted track's level is the music-volume slider * VOL; Mute All wants no track at all.
-    const key = !musicEnabled || masterMuted ? null : track;
+    const key = masterMuted ? null : track;
     wantRef.current = key;
     if (key && tracks[key].el.paused && !pageHidden()) playTrack(tracks[key]);
     // Smooth crossfade: every track's gain ramps from where it is toward its target (VOL * slider for the wanted track, 0
@@ -143,7 +143,7 @@ export default function MusicPlayer() {
       for (const t of Object.values(tracks)) if (t.target === 0 && !t.el.paused) t.el.pause();
     };
     fadeRef.current = requestAnimationFrame(onFrame);
-  }, [track, level, musicEnabled, musicVolume, masterMuted, audioContext]);
+  }, [track, level, musicVolume, masterMuted, audioContext]);
 
   return null;
 }

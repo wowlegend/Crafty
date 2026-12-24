@@ -74,10 +74,10 @@ export function findRing(blocks: ReadonlyMap<string, number>, landAt: LandAt): R
   return best;
 }
 
-/** The road out of the village (world/hubDressing.js HUB_LANES, which boot does not load) runs south to about (2, 30). */
+/** The road out of the village (world/hubDressing.ts HUB_LANES, which boot does not load) runs south to about (2, 30). */
 const onRoad = (x: number, z: number) => Math.hypot(x - 2, Math.max(0, z - 32, -z)) < HOME_RING.level + 3;
 
-/** A landmark (world/landmarks.js, one to a chunk, at its middle) within `m`, whose levelled land would tilt the ring's. */
+/** A landmark (world/landmarks.ts, one to a chunk, at its middle) within `m`, whose levelled land would tilt the ring's. */
 function landmarkBy(x: number, z: number, m: number) {
   for (let cz = chunkOf(z - m); cz <= chunkOf(z + m); cz++) {
     for (let cx = chunkOf(x - m); cx <= chunkOf(x + m); cx++) {

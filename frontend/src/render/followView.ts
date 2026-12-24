@@ -1,12 +1,6 @@
-// Whether the first-person follow placed the game camera this frame (the Player's loop, player/view.ts).
-//
-// The follow puts the camera at the body's steady eye plus the walk bob, the shake and the verb kicks, and a crit's
-// shake alone puts its target a median 1.5 m off the eye (game/trauma.js shakeOffset at trauma 0.8, over 2000 seeds),
-// leaving the camera outside 1 m on three crits in four or more, so where the drawn camera stands
-// cannot say whether the player is looking out of their own eyes; which branch placed it can. The loop clears
-// this at the top of every frame and sets it in the follow branch, so the roar's reveal, a lookbook pose and
-// the death branch leave it clear. Read as the frame draws (render/BeastAvatar.tsx), after every frame callback has
-// run. A module flag on purpose: written and read per frame, never rendered (Game-Loop Isolation).
+// Whether the first-person follow placed the camera this frame (the Player's loop, player/view.ts): the shake of a crit alone puts
+// the camera over a metre off the eye, so where it stands cannot say. The loop clears this at the top of every frame and sets it in
+// the follow, so a reveal, a lookbook pose and death leave it clear. Read as the frame draws (BeastAvatar.tsx).
 
 let _follow = false;
 

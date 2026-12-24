@@ -1,22 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 
-/**
- * THE WORLD'S FLOOR IS SOLID UNDER EVERY CAVE (src/world/terrain.worker.js generateChunkData).
- *
- * The cells at y 0 are the bottom of the world (world/chunkLayout.js): nothing lies under them, and the void guard sends
- * a player who falls past them to the origin (game/spawnPlacement.js isVoidFall). The cave carve once opened them, so in
- * about a fifth of the columns round the spawn a cave's floor was the void (registry REVIEW:l4:caves-open-the-world-floor).
- *
- * This runs the real worker (behind a stand-in `self`, as world-seed-gates does: it assigns self.onmessage at import) on
- * the 6 x 6 chunks round the spawn at the default seed, and reads the meshes it posts: the mesher draws a face wherever a
- * solid cell meets air, the bottom of the world included (world/mesher.js), so a column whose y-0 cell is solid has a
- * downward face at y 0 under it, and one whose y-0 cell is open has none. A cave that reaches the bottom has an upward face
- * at y 1, the top of the floor cell, or (carved through it) no face at y 0: counted either way, that is the presence check,
- * so the caves are still there and reach the bottom, and on a carve that opens the floor the gate goes red on the floor,
- * not on the presence. NOT READ: whether a cave is walkable, the dungeon stamp (y 12 up), any seed but the default, and the
- * cells above y 0 (keeping y 0 solid fills up to 2259 cave cells at y 1 to 6 in the 192 x 192 m round the spawn, where the
- * cave automaton reads it: DECISIONS 2026-11-01 (lane L13 part 2) item 514).
- */
+// The world's floor is solid under every cave: nothing lies under the cells at y 0, and one who falls past them is sent back to the origin.
 let posted, send;
 beforeAll(async () => {
   posted = [];

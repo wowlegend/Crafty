@@ -6,6 +6,7 @@ import { Crawler, type CrawlPlan } from '../motion/crawl.ts';
 import { isStaggered } from '../game/perfectDodge.ts';
 import { kindOf } from '../game/mobMoves.ts';
 import { sideOf, type Fighter } from './recorded.ts';
+import { hash } from '../utils/curves.ts';
 
 interface Kind extends CrawlPlan {
   /** Its size beside the spider's: how far it throws itself about, m. */
@@ -201,4 +202,4 @@ function fidget({ body, kind, alert }: Crawling, t: number, calm: number): void 
   }
 }
 /** A number from -1 to 1 for each whole one. */
-const way = (n: number): number => { const s = Math.sin(n * 127.1) * 43758.5453; return (s - Math.floor(s)) * 2 - 1; };
+const way = (n: number): number => hash(n) * 2 - 1;

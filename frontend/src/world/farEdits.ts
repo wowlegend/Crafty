@@ -8,7 +8,7 @@ import { treeCells, type TreeKind } from './treePlanting.ts';
 /** A cell a player changed: 0 where they left air, null where it is as it was made again. */
 export type FarEdit = [x: number, y: number, z: number, block: number | null];
 /** The block an edit left in a cell, undefined where nobody touched it. */
-export type EditAt = (x: number, y: number, z: number) => number | undefined;
+type EditAt = (x: number, y: number, z: number) => number | undefined;
 
 /** Whether a tree rooted on (x, z), its ground's top cell at `surfaceY`, is down: the terrain worker's rule (world/treeCut.ts), told
  *  from the edits. `roll` is the draw its height came from. A tree is only ever the cells of its own chunk. */

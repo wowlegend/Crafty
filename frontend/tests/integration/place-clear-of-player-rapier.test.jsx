@@ -14,34 +14,8 @@ import { BASE_MOVE_SPEED, JUMP_VELOCITY, GLUE_VELOCITY, applyGravity } from '../
 import { EYE_HEIGHT_M } from '../../src/combat/swingOrigin.js';
 import { SEA_LEVEL } from '../../src/world/oceanProfile.js';
 
-// A RIGHT-CLICK MUST NOT PUT A BLOCK INSIDE THE PLAYER (Kevin, 2026-10-30: "stuck in an invisible box ... near the oceans
-// ... left click / right clicking chaotically"). Pressed against a step or looking down, the place verb's cell can be one
-// the player's own capsule fills. The block is written, its chunk re-meshes, and the new trimesh collider holds the
-// capsule from inside: the KCC moves it nowhere. With the camera inside the cell, every face of the block points away from
-// the eye and the FrontSide terrain material culls them all, so the box cannot be seen; the build ray from inside hits
-// the box's inner face, so a left click mines the cell beyond it and a right click fills the box's own cell again.
-//
-// Real modules wired the way the game wires them: the greedy mesher (world/mesher.js), one fixed body and one trimesh
-// collider per chunk over the drawn positions and indices (Terrain.jsx ChunkMesh), rebuilt on every edit
-// (terrain.worker.js update_block); the player as player/Player.tsx makes it (kinematic body, capsule BASE_CAPSULE, KCC
-// offset 0.05, autostep 1.05 / 0.2, snap 0.5, 45 degree slope), moved once a frame through moveKinematic; the eye
-// EYE_HEIGHT_M over the body; the build ray as world/buildRay.js castBuildRay casts it (8 m, the player's body excluded); and
-// the real placeAtHit against the real store, its batched edit answered as the worker answers it. @dimforge/rapier3d-compat is
-// the build the app ships.
-//
-// A LATE TRIMESH. In the game a placed cell's trimesh lands some frames after the click (the worker re-meshes, the main
-// thread sets the chunk, @react-three/rapier rebuilds the collider in a passive effect), and a player running at 14 m/s
-// covers a cell's width in four frames. So the worker here can land each edit `lag` frames late, between two frames as the
-// passive effect does, with the edit's seq echoed as terrain.worker.js echoes it, and several meshes due together land as
-// one React commit does: every old trimesh removed, then every new one created. The real world/placedCellColliders.js
-// stands in for each placed cell from the click, wired as Terrain.jsx and the Player loop wire it (placeAtHit's `cells`,
-// moveKinematic's `unindexed`, `landed` after the trimesh is built, `afterStep` after each world step).
-//
-// WHAT THIS DOES NOT CHECK: the build ray inside Terrain.jsx itself, the verb router, or React's own effect order and
-// Terrain.jsx's wiring of the colliders (the e2e tests/e2e/place-clear-of-player.spec.js drives real clicks in the booted
-// game and logs the live delay from a click to a solid cell).
-//
-// Mutation-Proof: see the commit trailer.
+// A right click must not put a block inside the player: its chunk's new mesh would hold the capsule from inside, and the player could neither walk out,
+// see the block nor mine it. The real verbs, the real terrain worker's meshes and a real Rapier world, with the Player's own frame order.
 
 const DT = 1 / 60;
 const AIR = 0, SAND = 4, STONE = 3, WATER = 9;
@@ -91,12 +65,8 @@ function makeChunks() {
   return chunks;
 }
 
-/** One React commit of chunk meshes, in React's order: every old trimesh removed (passive cleanups run before passive
- *  setups), then each chunk's subtree in turn, children first. A chunk mounted the first time is mounted as
- *  @react-three/rapier 2.2 mounts it: the TrimeshCollider's effect makes the body (a RigidBodyDesc with no translation,
- *  so at the origin) and the trimesh on it, then the RigidBody's own effect moves the body to the chunk's place with
- *  setTranslation(position, false), which Rapier carries to the body's colliders only at a step or a propagation. Last,
- *  ChunkMesh's effect calls `landed`. */
+/** One React commit of chunk meshes, in React's order: every old trimesh removed, then each chunk's collider and body in turn. A chunk mounted the first
+ *  time is mounted as @react-three/rapier does it: the body stands at the origin until the RigidBody's own effect moves it. */
 function mountChunks(S, landing) {
   const built = landing.map(({ key }) => {
     const [cx, cz] = key.split('_').map(Number);
@@ -196,12 +166,8 @@ function makeScene({ x = 4.5, z = 8.5, edits = [] } = {}) {
   return S;
 }
 
-/** One Player frame at `hz`: grounded from the last sweep, jump / glue / gravity, one moveKinematic write (the colliders
- *  made since the last step handed in, as player/stride.ts hands them), then the world steps @react-three/rapier's fixed
- *  1/60 s accumulator takes in that time (two at 30 Hz), each followed by the after-step callback. The sweep comes BEFORE
- *  the steps here, the worst order: in the game the stepper subscribed first and steps first, so a collider made between
- *  frames is unseen only by the sweep of a frame that takes no step (every other frame at 120 Hz, and at any rate a frame
- *  whose accumulator is under 1/60 s; at most 1/60 s of travel). */
+/** One Player frame at `hz`: one moveKinematic write (the colliders made since the last step handed in), then the world's fixed 1/60 s steps that fall in
+ *  that time (two at 30 Hz), each followed by the after-step callback. The sweep comes before the steps, which is the worst order. */
 function frame(P, { mx = 0, mz = 0, jump = false, hz = 60 } = {}) {
   const dt = 1 / hz;
   const grounded = P.kcc.computedGrounded();
@@ -262,7 +228,7 @@ function rightClick(S, h, lag = 0) {
   return { placed, cells };
 }
 
-/** The left click as Terrain.jsx's mine verb makes it: the cell the build ray targets, mined in the store and the worker. */
+/** The left click as Terrain.tsx's mine verb makes it. */
 function leftClick(S, h, lag = 0) {
   const c = mineTarget(h.hitPoint, h.direction, useGameStore.getState());
   const cx = chunkOf(c.x), cz = chunkOf(c.z);
@@ -702,9 +668,7 @@ describe('a placed cell is solid to the player from the click, however late its 
   });
 
   it('a world mounted again over the same worker numbers its placements on, so a mesh stamped before them never retires their stand-ins', () => {
-    // terrain.worker.js keeps the last placement seq it applied for as long as it lives; Terrain.jsx makes the numbering
-    // beside it, at module scope, and hands it to the registry each mount of the world makes. Handed that way, a second
-    // mount's first placement must number past the first mount's last.
+    // The worker keeps the last placement's number for as long as it lives, so a second mount of the world must number past the first one's.
     const world = new RAPIER.World({ x: 0, y: -30, z: 0 });
     const nextSeq = createEditSeq();
     const first = createPlacedCellColliders(world, RAPIER, nextSeq);

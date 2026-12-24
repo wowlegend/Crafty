@@ -1,4 +1,4 @@
-// How the frame's light becomes the screen's, for the WebGPU chain (render/nodePostFx.jsx). One curve for everything.
+// How the frame's light becomes the screen's. One curve for everything.
 import * as THREE from 'three';
 import { moodRef, skyFrameRef } from './mood.js';
 import { Fn, clamp, smoothstep, uniform, vec3, float, max, mix, exp, dot, select, pow } from 'three/tsl';
@@ -15,10 +15,9 @@ const TO_WHITE = 0.06;
 const BURN = 0.7;
 
 /**
- * Light to screen: as it is up to the shoulder, then bent over so that nothing clips, most of its hue kept and its colour
- * let go a little as it nears white. Picked by eye on one noon frame of the Hearth: AgX drew the sky and the grass as milk,
- * ACES paled the sky and the leaves but had the best fire, and Khronos Neutral kept the colours, turned fire pink and took
- * up to 0.04 off every dark colour, which is most of what open shade holds.
+ * Light to screen: as it is up to the shoulder, then bent over so that nothing clips, most of its hue kept and its colour let go a little as
+ * it nears white. Picked by eye: AgX drew sky and grass as milk, ACES paled the sky and the leaves, and Khronos Neutral turned fire pink and
+ * darkened every dark colour, which is most of what open shade holds.
  */
 export const toneCurveNode: N = Fn(([color]: [N]) => {
   const c: N = max(color, 0).toVar();

@@ -5,30 +5,8 @@ import { render, cleanup } from '@testing-library/react';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 
-/**
- * A BODY LEFT IN THE ROCK IS STOOD CLEAR WHERE IT IS (src/player/place.ts, the Player's loop after its spawn branch).
- *
- * A chunk's trimesh is hollow (world/mesher.js closes each chunk), so a body that clipped into the ground touches no face
- * from inside and falls through the rock until the back of a face stops it. Under most of the world that face is the
- * bottom of the cells at y 0, and the void guard (game/spawnPlacement.js isVoidFall, a centre under y 1.4) resets the
- * player; over a cave it is the cave's ceiling, above the line, and the controller has no depenetration, so nothing moved
- * them (the round-1 review of lane L4 measured 1483 of 6400 columns within 40 m of the spawn with a ceiling between y 1.5
- * and 9). This mounts the real Player with the real Rapier on the real world: the chunks round the spawn made by
- * terrain.worker.js (its default seed, as a fresh game makes them) and their trimeshes, with a copy of the game's ground
- * probe (Terrain.jsx getMobGroundLevel). It reads the capsule against the solid runs of each column the footprint covers,
- * found by the faces a ray up from under the world crosses, never through the code under test:
- *   - a player put in the rock 1.5 m under its top over a cave's ceiling between y 1.5 and 9 (the first, middle and last
- *     such column the scan finds) is stood clear within a metre of where they clipped, standing, and is not reset to the
- *     origin; at 60 and 120 Hz;
- *   - the spawn's blind drop (the wait for the corner's ground ran out: game/spawnPlacement.js SPAWN_PROBE_MAX_SEC) over a
- *     corner whose four chunks land round the falling body, 8 m into their rock or with their top face across the capsule
- *     (the centre over the face and the lowest point under it, which no reading of the centre sees), ends with the player
- *     on the corner's ground, not in it; at 60 and 120 Hz;
- *   - a reading of the centre in solid that clears within 0.15 s moves no one, and the same reading held a second does.
- * BLIND SPOT: R3F's loop is a stub, the frame rate is fixed, and chunk streaming is stood in for (the test mounts the
- * corner's chunks); the transient reading is made by a unit box of trimesh round the centre's cell, a stand-in for any
- * collider set that reads wrong for a moment; mobs, input and the camera's follow are not read.
- */
+// A body left in the rock is stood clear where it is (player/place.ts). A chunk's mesh is hollow, so a body that clipped into the ground touches no face from
+// inside and falls through the rock. The real Player in a real Rapier world on the real worker's land.
 
 const h = vi.hoisted(() => ({ frame: null, camera: null, body: null, world: null }));
 vi.mock('@react-three/fiber', () => ({
@@ -162,7 +140,7 @@ beforeAll(() => {
 const pickCases = () => [CAVES[0], CAVES[Math.floor(CAVES.length / 2)], CAVES[CAVES.length - 1]];
 const pickWalls = () => [WALLS[0], WALLS[Math.floor(WALLS.length / 2)], WALLS[WALLS.length - 1]];
 
-/** Terrain.jsx getMobGroundLevel: a ray straight down from y = 255 at (x + 0.1, z + 0.1), the player's body excluded. */
+/** Terrain.tsx getMobGroundLevel: a ray straight down, the player's body excluded. */
 function groundProbe(x, z) {
   const hit = h.world.castRay(new RAPIER.Ray({ x: x + 0.1, y: 255, z: z + 0.1 }, { x: 0, y: -1, z: 0 }), 300, true, undefined, undefined, undefined, h.body);
   return hit ? 255 - hit.timeOfImpact : null;
