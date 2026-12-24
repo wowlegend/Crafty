@@ -5,7 +5,7 @@
 - In the snow lands the snow lies on those sprays, by the bough and only where one shows its upper side (`LADEN`, `render/sward/twigs.ts`). The painted
   pillows of snow stay for the plain trees and for those afar.
 - A fir has twice an oak's twigs, so from about 25 metres it wears half of them with twice the sprays on each (`ask`, `render/sward/crowns.ts`). How a thick
-  wood shares out what the card's list holds, and why the twigs come in no order, is in the note on trees that stay in leaf.
+  wood shares out what the card's list holds, and why the twigs come in no order, is in `2026-12-24-a-thick-wood-in-leaf.md`.
 - On a phone's size a snow wood asks for 39,000 twigs and more than 131,000 leaves of one level, and a third of the firs stood as bare poles, now that no painted
   snow hides it. A touch screen's fir wears at most three quarters of its sprays, half as many as a computer's from about 12 metres, each larger, and
   a level holds 197,000 leaves: 1 MB more. `DRAW_SEARCH='grass=small'` at `--size 1912x880 --drawn 24` shows it.
