@@ -323,9 +323,9 @@ export const powers = [
     async play(_p, _s, t) {
       const e = post(t, { d: 8 });
       t.lookAt(t.chest(e)); await t.step(2);
-      await t.cast('fire'); await t.seconds(1);
+      const least = Math.min(...await t.during(() => S().mana, () => t.cast('fire'), 1)); // ten a second come back by themselves
       t.is(lost(e), 0, 'lost to the cast itself');
-      t.ok(S().mana < t.was.mana - 5, 'the spell cost nothing');
+      t.ok(least < t.was.mana - 5, 'the spell cost nothing');
       const each = [];
       for (let i = 0; i < 4; i++) { const had = e.health; e.burnUntil = 0; await t.strike(); await t.seconds(0.7); each.push(Math.round(had - e.health)); }
       t.ok(each.slice(0, 3).every((n) => n > 5), `the three swings threw ${each.slice(0, 3).join(', ')}`);
@@ -391,10 +391,10 @@ export const powers = [
     id: 'powers-rune-pounce', proves: ['powers-wild-heavy'], from: { runes: { 'wild-heavy': 1 } },
     does: 'Pounce: a heavy at one 8 m off leaps onto them',
     async play(_p, _s, t) {
-      const e = post(t, { d: 8 });
+      const e = post(t, { d: 8 }), stood = { ...t.chest(e) }; // the leap throws it on
       t.lookAt(t.chest(e)); await t.step(2);
       await t.strike(1.1); await t.seconds(1);
-      t.ok(far(body(), e.position) < 4, `the hero is still ${far(body(), e.position).toFixed(1)} m off`);
+      t.ok(far(body(), stood) < 3, `the hero is still ${far(body(), stood).toFixed(1)} m from where it stood`);
       t.ok(lost(e) > 10, `it took ${lost(e).toFixed(0)}`);
     },
   },
