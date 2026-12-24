@@ -37,6 +37,7 @@ export function mirrorAgain<T extends { needsPMREMUpdate: boolean }>(texture: T)
 export async function bringGraphicsBack(renderer: WebGPURenderer, dress: (renderer: WebGPURenderer) => void): Promise<boolean> {
   const inside = renderer as unknown as Inside;
   const { parameters, constructor: Backend } = inside.backend;
+  inside._isDeviceLost = true; // the last one may have gone while it was being opened: nothing is drawn meanwhile
   inside._getFallback = null; // the canvas is WebGPU's now, and WebGL can't have it
   // Left alone the old counter would tick on beside the new one, and what was drawn would hang on every material for good.
   inside._animation.dispose();

@@ -278,9 +278,9 @@ export const GameScene = React.memo(function GameSceneRender({
           canvasRef.current = canvasEl; // the element requestPointerLock targets (desktop mouse-look)
           // The card took the graphics back: counted for the Show Stats readout (render/glDiagnostics.ts), and brought back or offered a way
           // back by game/contextRecovery.ts.
-          watchDeviceLoss(gl, () => {
-            void onDeviceLost({ gl, getState: useGameStore.getState, reopen: () => import('./render/webgpuRenderer.ts').then((m) => m.reopenWebGPU(gl as unknown as Parameters<typeof m.reopenWebGPU>[0])) })
-              .then((back) => { if (back) useGameStore.setState((s) => ({ qualityCeiling: s.qualityTier })); }); // it does not climb back to what was lost
+          watchDeviceLoss(gl, (away) => {
+            void onDeviceLost({ gl, away, getState: useGameStore.getState, reopen: () => import('./render/webgpuRenderer.ts').then((m) => m.reopenWebGPU(gl as unknown as Parameters<typeof m.reopenWebGPU>[0])),
+              lighter: () => { useGameStore.setState((s) => ({ qualityCeiling: s.qualityTier })); } }); // it does not climb back to what was lost
           });
           configureCreatedRenderer(gl);
           packWith(gl);
