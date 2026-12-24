@@ -3,8 +3,9 @@
 // is saved, and what was played elsewhere comes in when the game opens. Nothing is ever asked about which of two is right: a world that
 // was played on in both places since they last met is there twice (meetWorlds).
 import { create } from 'zustand';
-import { deleteWorld, listWorlds, mintWorldId, readWorld, renameWorld, writeWorld } from '../game/worldSaves.ts';
-import { openParcel, packWorlds, roomBeside, takeHabits, worldsWorthTaking, type Parcel } from '../game/worldCode.ts';
+import { deleteWorld, listWorlds, mintWorldId, readWorld, renameWorld, writeWorld, type WorldEntry } from '../game/worldSaves.ts';
+import { openParcel, packKept, roomBeside, takeHabits, worthTaking, type Parcel } from '../game/worldCode.ts';
+import { readHeroAgain } from '../game/heroes.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import type { Card } from './messages.ts';
 import { net } from './role.ts';
@@ -29,12 +30,16 @@ interface Met {
   away: Record<string, string>; left: Record<string, string>;
   /** Sent, and no answer heard yet: the last few times. */
   sent: Record<string, string[]>;
+  /** What each world here was played on from: how it stood when it went to the server or came from it, the last first. */
+  line: Record<string, string[]>;
   /** Deleted on some device. */
   gone: Record<string, string>;
   /** Of a world that was played in two places at once: the other's, as it stands beside it here. */
   copies: Record<string, { id: string; at: string }>;
+  /** Opened here by a code, and with no passkey of this device's yet. */
+  byCode?: boolean;
 }
-const nothingYet = (hero = ''): Met => ({ hero, rev: 0, worlds: {}, away: {}, left: {}, sent: {}, gone: {}, copies: {} });
+const nothingYet = (hero = ''): Met => ({ hero, rev: 0, worlds: {}, away: {}, left: {}, sent: {}, line: {}, gone: {}, copies: {} });
 const met = (): Met | null => { try { const v = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Met | null; return v && typeof v.rev === 'number' ? { ...nothingYet(), ...v } : null; } catch { return null; } };
 /** False when the browser has no room for even that. */
 const meet = (m: Met | null) => { try { if (m) localStorage.setItem(KEY, JSON.stringify(m)); else localStorage.removeItem(KEY); return true; } catch { return false; } };
@@ -58,18 +63,20 @@ function enter(hero: string) {
 /** What tells this hero from all others, and opens nothing: who keeps the site is known by it (cloud/env.ts KEEPER). */
 export const heroMark = () => met()?.hero ?? '';
 
-export type HeroProblem = 'offline' | 'cancelled' | 'unknown' | 'busy' | 'full' | 'big' | 'room' | 'other' | 'noPasskey';
+export type HeroProblem = 'offline' | 'cancelled' | 'unknown' | 'busy' | 'full' | 'big' | 'room' | 'other' | 'yet' | 'noPasskey';
 interface KeptHero {
   /** null until the server was asked; 'none' where this site keeps none. */
   state: null | 'none' | 'out' | 'in';
   at: number;
   agent: boolean;
-  keys: number;
+  byCode: boolean;
   problem: HeroProblem | null;
   /** Some worlds are only on the server, for want of room 'here', or only here, for want of room 'there'. */
   short: 'here' | 'there' | null;
 }
-export const useKeptHero = create<KeptHero>(() => ({ state: null, at: 0, agent: false, keys: 0, problem: null, short: null }));
+export const useKeptHero = create<KeptHero>(() => ({ state: null, at: 0, agent: false, byCode: false, problem: null, short: null }));
+/** It was told: a page that opens later says nothing of it. */
+export const problemTold = () => set({ problem: null });
 const set = (p: Partial<KeptHero>) => useKeptHero.setState(p);
 
 /* ---------- the server ---------- */
@@ -82,12 +89,13 @@ async function ask(op: string, args: object = {}, ms = 20_000, signal?: AbortSig
 const num = (v: unknown) => (typeof v === 'number' ? v : 0);
 function heard(said: Said) {
   if (said.status !== 200) return;
-  if (said.signedIn === false) { leave(); set({ state: 'out', agent: false, keys: 0, at: 0 }); return; }
+  if (useKeptHero.getState().problem === 'offline') set({ problem: null });
+  if (said.signedIn === false) { leave(); set({ state: 'out', agent: false, byCode: false, at: 0 }); return; }
   if (!said.signedIn) return;
   if (met()?.hero !== said.mark && !enter(String(said.mark))) set({ problem: 'room' }); // another hero, or one this browser forgot
   keepOn();
   const m = met(), any = (v?: object) => Object.keys(v ?? {}).length > 0;
-  set({ state: 'in', at: num(said.at), agent: said.agent === true, keys: Array.isArray(said.keys) ? said.keys.length : 0, short: any(m?.away) ? 'here' : any(m?.left) ? 'there' : null });
+  set({ state: 'in', at: num(said.at), agent: said.agent === true, byCode: m?.byCode === true, short: any(m?.away) ? 'here' : any(m?.left) ? 'there' : null });
 }
 const PROBLEMS: Readonly<Record<number, HeroProblem>> = { 404: 'unknown', 410: 'cancelled', 429: 'busy', 413: 'big', 409: 'full' };
 /** Do it, and say what stood in the way. */
@@ -101,7 +109,7 @@ async function trying<T>(what: () => Promise<T>): Promise<T | null> {
   }
 }
 class Refused extends Error { why: HeroProblem; constructor(why: HeroProblem) { super(why); this.why = why; } }
-const refuse = (said: Said): never => { throw new Refused(said.error === 'other' ? 'other' : PROBLEMS[said.status] ?? 'offline'); };
+const refuse = (said: Said): never => { throw new Refused(said.error === 'other' ? 'other' : said.error === 'prove' ? 'yet' : PROBLEMS[said.status] ?? 'offline'); };
 const must = (said: Said) => { if (said.status !== 200) refuse(said); heard(said); return said; };
 
 /** Whether this site keeps heroes, and whether one is open here. Answers the worlds that came. */
@@ -122,14 +130,16 @@ async function makePasskey(name: string, anew: boolean) {
   const { ask: q, options } = must(await ask('ask', { make: true, anew, name })) as unknown as Asked;
   const made = await navigator.credentials.create({ publicKey: PublicKeyCredential.parseCreationOptionsFromJSON(options) }) as PublicKeyCredential | null;
   if (!made) throw new Refused('cancelled');
-  return must(await ask('make', { ask: q, answer: made.toJSON() }));
+  return ownNow(must(await ask('make', { ask: q, answer: made.toJSON() })));
 }
+/** This device has a passkey of its own from now on. */
+const ownNow = (said: Said) => { const m = met(); if (m?.byCode) { meet({ ...m, byCode: false }); set({ byCode: false }); } return said; };
 /** `same`: it has to be a passkey of the hero that is open here, for two children may have one each on one tablet. */
 async function usePasskey({ out = false, same = false } = {}) {
   const { ask: q, options } = must(await ask('ask')) as unknown as Asked;
   const got = await navigator.credentials.get({ publicKey: PublicKeyCredential.parseRequestOptionsFromJSON(options) }) as PublicKeyCredential | null;
   if (!got) throw new Refused('cancelled');
-  return must(await ask('open', { ask: q, answer: got.toJSON(), alone: out, same }));
+  return ownNow(must(await ask('open', { ask: q, answer: got.toJSON(), alone: out, same })));
 }
 /** `op`, and where the server wants to be sure who asks, the passkey first. */
 async function surely(op: string, args: object = {}) {
@@ -144,7 +154,17 @@ async function surely(op: string, args: object = {}) {
 type Worlds = Parcel['worlds'];
 /** A world as one text that changes when it does: when it was saved, and what it is called. */
 const stamp = (w: { saved_at?: string; name?: string | null } | null) => (w ? `${(w.saved_at ?? '').slice(0, 40)}|${(w.name ?? '').slice(0, 80)}` : null);
-const here = (id: string) => stamp(readWorld(id));
+/** The worlds that are here, and what a look into each said: a great one takes a while to read, and most have not changed since the last look. */
+interface Look { of: string; at: string | null; worth: boolean }
+const looks = new Map<string, Look>();
+function look(w: WorldEntry): Look {
+  const was = looks.get(w.id), of = `${stamp(w)}`;
+  if (was?.of === of) return was;
+  const save = readWorld(w.id), now = { of, at: stamp(save), worth: !!save && worthTaking(w, save) };
+  looks.set(w.id, now);
+  return now;
+}
+const here = (id: string) => { const w = listWorlds().find((e) => e.id === id); return w ? look(w).at : stamp(readWorld(id)); };
 /** The world this page writes to: the one being played, or on a visit the player's own at home. */
 const playing = () => { const s = useGameStore.getState(); return s.gameStarted ? s._sessionWorldId ?? net.home?.() ?? null : null; };
 
@@ -189,21 +209,31 @@ async function pull(signal?: AbortSignal): Promise<string[]> {
   if (!save) { meet({ ...m, rev: 0, worlds: {}, away: {} }); return []; }
   if (!parcel) throw new Refused('offline');
   const theirs = new Map(parcel.worlds.map((w) => [w.entry.id, w])), at = (id: string) => stamp({ ...theirs.get(id)!.save, name: theirs.get(id)!.entry.name ?? null })!;
-  for (const id of theirs.keys()) if (m.sent[id]?.includes(at(id))) m.worlds[id] = at(id); // this browser's own, of which it was not told that it came
+  const from = (id: string): readonly string[] => parcel.was?.[id] ?? [];
+  for (const id of theirs.keys()) {
+    // This browser's own, of which it was not told that it came, or what another device made of that.
+    const own = [here(id), ...(m.sent[id] ?? [])].find((as) => as !== null && (as === at(id) || from(id).includes(as)));
+    if (own) m.worlds[id] = own;
+  }
   const { same, write, beside, behind, named, drop } = meetWorlds(new Map([...theirs.keys()].map((id) => [id, at(id)])), parcel.gone ?? {}, here, m.worlds, playing());
+  // One of the server's others was made of what stands here: another device put it beside its own, and it need not be there twice.
+  const isThere = (id: string) => id !== playing() && [...theirs.keys()].some((x) => x !== id && [at(x), ...from(x)].includes(here(id)!));
+  for (const list of [beside, behind]) for (const id of list.splice(0)) (isThere(id) ? write : list).push(id);
   const isNew = !listWorlds().length, changed: string[] = [], away: Record<string, string> = {};
-  const wrote = (id: string) => { m.worlds[id] = at(id); changed.push(id); };
+  const goesOn = (id: string, as = id) => { m.line[as] = lineOf(at(id), from(id)); };
+  const wrote = (id: string) => { m.worlds[id] = at(id); goesOn(id); changed.push(id); };
   /** What did come in is known, and the rest is tried again: until all is in, nothing here is sent over it. */
   const noRoom = () => { meet(m); throw new Refused('room'); };
-  for (const id of same) m.worlds[id] = at(id);
+  for (const id of same) { m.worlds[id] = at(id); goesOn(id); }
   for (const id of beside) { // played on in both places: theirs stands beside it, in the one copy that is kept of it
     const c = m.copies[id];
     if (c?.at !== at(id)) {
-      // The copy is written again only where nobody wants what stands there: not changed here, on the server or by a deletion.
-      const free = c && here(c.id) === c.at && c.id !== playing() && !drop.includes(c.id) && (!theirs.has(c.id) || same.includes(c.id));
+      // The copy is written again only by what was played on from it, and where nobody wants what stands there: not changed here, on the server or by a deletion.
+      const free = c && from(id).includes(c.at) && here(c.id) === c.at && c.id !== playing() && !drop.includes(c.id) && (!theirs.has(c.id) || same.includes(c.id));
       const copy = free ? c.id : mintWorldId();
       if (!put(theirs.get(id)!, copy)) noRoom();
       m.copies[id] = { id: copy, at: at(id) };
+      goesOn(id, copy);
       changed.push(copy);
     }
     m.worlds[id] = at(id);
@@ -227,36 +257,44 @@ async function pull(signal?: AbortSignal): Promise<string[]> {
   }
   for (const id of drop) { deleteWorld(id); changed.push(id); }
   for (const id of Object.keys(m.worlds)) if (!theirs.has(id) && (here(id) !== null || parcel.gone?.[id] !== undefined)) delete m.worlds[id];
+  for (const id of Object.keys(m.line)) if (here(id) === null) delete m.line[id];
   for (const id of Object.keys(m.copies)) if (here(m.copies[id].id) === null) delete m.copies[id];
-  if (isNew && changed.length) takeHabits(parcel);
+  if (isNew && changed.length) { takeHabits(parcel); readHeroAgain(); }
   meet({ ...m, rev: save.rev, away, gone: parcel.gone ?? {}, sent: {} });
+  behindServer = false;
   set({ at: save.at, short: Object.keys(away).length ? 'here' : null });
   return changed;
 }
+
+/** `at` and what it was played on from, as many as tell it from a branch of its own. */
+const lineOf = (at: string, before: readonly string[]) => [...new Set([at, ...before])].slice(0, 24);
+/** The server had something for this page that did not come in time. */
+let behindServer = false;
 
 /** Send what is here, when it is not what the server has. Answers the worlds that changed here on the way. */
 async function push(): Promise<string[]> {
   const changed: string[] = [];
   for (let tries = 0; tries < 4; tries++) {
-    const m = met(), ids = worldsWorthTaking();
-    if (!m || !ids.length) return changed;
+    const m = met(), ids = listWorlds().filter((w) => look(w).worth).map((w) => w.id);
+    if (!m) return changed;
     const gone = { ...m.gone };
     for (const id of Object.keys(m.worlds)) if (here(id) === null) gone[id] = m.worlds[id];
     const known = (id: string) => (m.left[id] ?? m.worlds[id]) === here(id);
-    if (m.rev > 0 && ids.every(known) && Object.keys(gone).every((id) => id in m.gone)) return changed;
-    let more: Worlds = [];
+    if ((m.rev > 0 || !ids.length) && ids.every(known) && Object.keys(gone).every((id) => id in m.gone)) return changed;
+    let more: Worlds = [], held: Record<string, string[]> = {};
     if (Object.keys(m.away).length) {
       const save = must(await ask('load')).save as { rev: number; body: string } | null, parcel = save && await openParcel(save.body);
       if (save?.rev !== m.rev) { changed.push(...await pull()); continue; }
       if (!parcel) throw new Refused('offline');
       more = parcel.worlds.filter((w) => w.entry.id in m.away);
+      held = Object.fromEntries(more.map(({ entry: { id } }) => [id, parcel.was?.[id] ?? []]));
     }
     // The newest go, as many as fit.
-    let n = ids.length, now: Record<string, string>, code: string | null;
+    let n = ids.length, now: Record<string, string>, code: string;
     for (;;) {
       now = Object.fromEntries(ids.slice(0, n).map((id) => [id, here(id) ?? '']));
-      code = await packWorlds(ids.slice(0, n), { more, gone: Object.fromEntries(Object.entries(gone).filter(([id]) => !(id in now)).slice(-200)) });
-      if (!code) return changed;
+      const line = Object.fromEntries(Object.entries(now).map(([id, as]) => [id, lineOf(as, [...(m.sent[id] ?? []), ...(m.line[id] ?? [])])]));
+      code = await packKept(ids.slice(0, n), { more, gone: Object.fromEntries(Object.entries(gone).filter(([id]) => !(id in now)).slice(-200)), was: { ...held, ...line } });
       if (code.length <= LONGEST) break;
       if (n === 1) throw new Refused('big');
       n = Math.max(1, Math.min(n - 1, Math.floor(n * LONGEST / code.length)));
@@ -267,7 +305,7 @@ async function push(): Promise<string[]> {
     if (said.status === 401) { leave(); set({ state: 'out' }); return changed; }
     if (said.status !== 200) refuse(said);
     const left = Object.fromEntries(ids.slice(n).map((id) => [id, here(id) ?? '']));
-    meet({ ...m, rev: num(said.rev), worlds: now, left, sent: {}, gone: Object.fromEntries(Object.entries(gone).filter(([id]) => !(id in now)).slice(-200)) });
+    meet({ ...m, rev: num(said.rev), worlds: now, left, sent: {}, line: Object.fromEntries(ids.map((id) => [id, id in now ? lineOf(now[id], [...(m.sent[id] ?? []), ...(m.line[id] ?? [])]) : m.line[id] ?? []])), gone: Object.fromEntries(Object.entries(gone).filter(([id]) => !(id in now)).slice(-200)) });
     set({ state: 'in', at: num(said.at), problem: null, short: n < ids.length ? 'there' : more.length ? 'here' : null });
     return changed;
   }
@@ -277,7 +315,7 @@ async function push(): Promise<string[]> {
 const alone = <T>(what: () => Promise<T>, signal?: AbortSignal): Promise<T> => (navigator.locks ? navigator.locks.request('crafty-kept-hero', signal ? { signal } : {}, () => what()) as Promise<T> : what());
 
 /** @internal what goes on by itself every while, at once. */
-export const syncNow = () => alone(push);
+export const syncNow = () => alone(async () => [...(behindServer && !useGameStore.getState().gameStarted ? await pull() : []), ...await push()]);
 
 let since = 0, looking = false;
 /** The title holds a world as it was read when the page opened: when that one changed underneath it, the page opens again. */
@@ -288,7 +326,7 @@ function keepOn() {
   if (looking) return;
   looking = true;
   const go = (now = false) => {
-    if (!met() || (!now && Date.now() - since < EVERY_MS)) return;
+    if (!met() || (!now && !(behindServer && !useGameStore.getState().gameStarted) && Date.now() - since < EVERY_MS)) return;
     since = Date.now();
     quietly(syncNow());
   };
@@ -310,7 +348,7 @@ export async function arriveWithHero(late?: AbortSignal): Promise<string[]> {
     const said = await ask('about', {}, 2500), signal = AbortSignal.any([AbortSignal.timeout(BOOT_MS), ...(late ? [late] : [])]);
     heard(said);
     return news(said) ? await alone(() => pull(signal), signal) : [];
-  } catch (err) { if (err instanceof Refused) set({ problem: err.why }); return []; }
+  } catch (err) { behindServer = !!met(); if (err instanceof Refused) set({ problem: err.why }); return []; }
 }
 
 /* ---------- what a player may do ---------- */
@@ -324,7 +362,12 @@ export const keepHere = (name: string) => trying(async () => {
 });
 /** One that is kept already, by its passkey or by a code. Answers the worlds that came. */
 export const openHere = (code?: string) => trying(async () => {
-  if (code === undefined) await usePasskey(); else must(await ask('redeem', { code }));
+  if (code === undefined) await usePasskey();
+  else {
+    must(await ask('redeem', { code }));
+    const m = met(); // the page may open anew before anybody has said yes to a passkey
+    if (m) { meet({ ...m, byCode: true }); set({ byCode: true }); }
+  }
   const came = await alone(pull);
   return [...came, ...await alone(push)];
 });

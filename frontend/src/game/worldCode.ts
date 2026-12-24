@@ -5,7 +5,7 @@
 //
 // `CRAFTY1.` and then the worlds as JSON, deflated, in base64url. A build that writes another shape writes another number.
 import type { WorldCopy, WorldEntry, WorldSave } from './worldSaves.ts';
-import { dropWorldCopy, emptyPlaceholder, keepWorldCopy, listWorlds, worldCopy, mintWorldId, readWorld, writeWorld, deleteWorld } from './worldSaves.ts';
+import { dropWorldCopy, emptyPlaceholder, keepWorldCopy, listWorlds, worldCopy, mintWorldId, readWorld, worldText, writeWorld, deleteWorld } from './worldSaves.ts';
 import { SETTINGS_KEY } from './settingsPersist.ts';
 
 const HEAD = 'CRAFTY1.';
@@ -33,7 +33,7 @@ const roomFor = (n: number) => { try { localStorage.setItem('crafty_room', 'x'.r
 
 /** `gone`: worlds deleted on some device, each with when it was last saved before that. Only a hero kept on the server says so (net/keptHero.ts).
  *  `copy`: one of the worlds as it was before friends came (net/beforeVisit.ts), when the game moves to another address. */
-export interface Parcel { worlds: { entry: WorldEntry; save: WorldSave }[]; habits: Record<string, string>; gone?: Record<string, string>; copy?: WorldCopy | null }
+export interface Parcel { worlds: { entry: WorldEntry; save: WorldSave }[]; habits: Record<string, string>; gone?: Record<string, string>; /** Of a kept hero's worlds: what each was played on from, the last first. */ was?: Record<string, string[]>; copy?: WorldCopy | null }
 
 const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const kept = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
@@ -49,18 +49,27 @@ function toText(bytes: Uint8Array) {
 export const linkOf = (code: string, address = `${location.origin}/`) => `${address}#${code}`;
 
 /** The worlds worth taking: what a plain visit would continue first, and none that nobody named or earned anything in. */
-export const worldsWorthTaking = () => listWorlds().filter((w) => { const save = readWorld(w.id); return !!save && !emptyPlaceholder(w, save); }).map((w) => w.id);
+export const worldsWorthTaking = () => listWorlds().filter((w) => { const save = readWorld(w.id); return !!save && worthTaking(w, save); }).map((w) => w.id);
+export const worthTaking = (w: WorldEntry, save: WorldSave) => !emptyPlaceholder(w, save);
 
-/** The worlds `ids` as a code, or null when none of them reads. With `kept`, as the server keeps them: with worlds that are not here, and those deleted.
- *  `moving`: all else that is kept here too, and that alone where there is no world. */
-export async function packWorlds(ids: readonly string[], byServer?: { more: Parcel['worlds']; gone: Record<string, string> }, moving = false): Promise<string | null> {
-  const mine = listWorlds().filter((w) => ids.includes(w.id)).flatMap((entry) => { const save = readWorld(entry.id); return save ? [{ entry, save }] : []; }), worlds = [...mine, ...(byServer?.more ?? [])];
-  const habits = Object.fromEntries(HABITS.flatMap((key) => { const v = kept(key); return v === null ? [] : [[key, v]]; })), copy = moving ? worldCopy() : null;
+const habitsHere = () => Object.fromEntries(HABITS.flatMap((key) => { const v = kept(key); return v === null ? [] : [[key, v]]; }));
+const pack = async (json: string) => HEAD + toText(new Uint8Array(await through(json, new CompressionStream('deflate-raw')).arrayBuffer()));
+
+/** The worlds `ids`, all of which read, as the server keeps them: with `more`, which are not here, those deleted, and what each was played on from.
+ *  This runs while somebody plays, so no world is unpacked for it. */
+export function packKept(ids: readonly string[], { more, ...rest }: Required<Pick<Parcel, 'gone' | 'was'>> & { more: Parcel['worlds'] }): Promise<string> {
+  const mine = listWorlds().filter((w) => ids.includes(w.id)).map((entry) => `{"entry":${JSON.stringify(entry)},"save":${worldText(entry.id) ?? 'null'}}`);
+  return pack(`{"worlds":[${[...mine, ...more.map((w) => JSON.stringify(w))].join()}],${JSON.stringify({ habits: habitsHere(), ...rest }).slice(1)}`);
+}
+
+/** The worlds `ids` as a code, or null when none of them reads. `moving`: all else that is kept here too, and that alone where there is no world. */
+export async function packWorlds(ids: readonly string[], moving = false): Promise<string | null> {
+  const worlds = listWorlds().filter((w) => ids.includes(w.id)).flatMap((entry) => { const save = readWorld(entry.id); return save ? [{ entry, save }] : []; });
+  const habits = habitsHere(), copy = moving ? worldCopy() : null;
   if (!worlds.length && !(moving && Object.keys(habits).length)) return null;
-  if (!byServer) remember(worlds.map(({ entry, save }) => [asIt(entry.id, save.saved_at), entry.id]));
-  const parcel: Parcel = { worlds, habits, ...(byServer && { gone: byServer.gone }), ...(copy && ids.includes(copy.id) && { copy }) };
-  const bytes = await through(JSON.stringify(parcel), new CompressionStream('deflate-raw')).arrayBuffer();
-  return HEAD + toText(new Uint8Array(bytes));
+  remember(worlds.map(({ entry, save }) => [asIt(entry.id, save.saved_at), entry.id]));
+  const parcel: Parcel = { worlds, habits, ...(copy && ids.includes(copy.id) && { copy }) };
+  return pack(JSON.stringify(parcel));
 }
 
 const line = (v: unknown, most: number) => (typeof v === 'string' ? v.slice(0, most) : undefined);
@@ -72,7 +81,7 @@ export async function openParcel(text: string, alone = false): Promise<Parcel | 
   // As it stands, and then with what follows it, where a mail broke it into lines: words after a whole one would spoil it.
   for (const run of [/^[\w-]+/, /^[\w\s-]+/]) {
     const parcel = await unfold(run.exec(rest)?.[0].replace(/\s+/g, '').replaceAll('-', '+').replaceAll('_', '/') ?? '');
-    if (parcel && (parcel.worlds.length || alone)) return parcel;
+    if (parcel && (parcel.worlds.length || alone || Object.keys(parcel.gone ?? {}).length)) return parcel;
   }
   return null;
 }
@@ -90,7 +99,7 @@ async function unfold(code: string): Promise<Parcel | null> {
       return [{ entry: { id: w.entry.id, name, created_at, saved_at, is_owner: true }, save: { ...w.save, name, created_at, saved_at } as WorldSave }];
     });
     const copy = isRecord(json.copy) && typeof json.copy.id === 'string' && typeof json.copy.at === 'string' ? json.copy as unknown as WorldCopy : null;
-    return { worlds, copy, habits: isRecord(json.habits) ? json.habits as Record<string, string> : {}, gone: isRecord(json.gone) ? json.gone as Record<string, string> : {} };
+    return { worlds, copy, habits: isRecord(json.habits) ? json.habits as Record<string, string> : {}, gone: isRecord(json.gone) ? json.gone as Record<string, string> : {}, was: isRecord(json.was) ? Object.fromEntries(Object.entries(json.was).filter((e): e is [string, string[]] => Array.isArray(e[1]))) : {} };
   } catch { return null; }
 }
 
