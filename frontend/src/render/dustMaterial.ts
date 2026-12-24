@@ -4,6 +4,7 @@ import type { HazardMaterial } from './hazardMarkMaterial.ts';
 import { grain, SPAN } from './grain.ts';
 import { skyFrameRef } from './mood.js';
 import { sightline } from './seeThrough.ts';
+import { inTheDark } from '../world/caves/eyeLight.ts';
 
 // The dust a fight throws up (fight/dust.ts): one instanced quad a billow, in one draw. Each is a heap of round lobes with a shape of its own, painted
 // once with which way every bit of it faces, so the sun lights one side of it and its underside stays dark; and it does not fade, it is torn apart from
@@ -64,7 +65,11 @@ export function lightDust(u: DustUniforms) {
   u.uKey.value.set(k.r * key, k.g * key, k.b * key);
   u.uSky.value.set(a.r * i + s.r * h, a.g * i + s.g * h, a.b * i + s.b * h).multiplyScalar(1 / PI);
   u.uGround.value.set(a.r * i + g.r * h, a.g * i + g.g * h, a.b * i + g.b * h).multiplyScalar(1 / PI);
+  // Under the ground what light there is comes off the walls (world/caves/light.ts): with the sky's alone it hung there as black smoke.
+  const under = inTheDark();
+  if (under > 0) { u.uSky.value.add(_wall.set(0.5, 0.33, 0.22).multiplyScalar(under)); u.uGround.value.add(_wall.set(0.3, 0.19, 0.12).multiplyScalar(under)); }
 }
+const _wall = new THREE.Vector3();
 
 const vertexShader = /* glsl */ `
   uniform float uTime;
