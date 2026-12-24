@@ -51,6 +51,19 @@ it('calls a crash that does not come again in the suite of the revert itself uns
   expect(main.suite({ once: { a: true } }).says).toBe('nothing broke; unsteady: a');
 });
 
+it('looks as far back as it has to: a new spec that is red at once, and one that passed more pushes ago than GitHub lists on a page', () => {
+  const main = start();
+  main.land(11, { ...MOVED, 'src/a.txt': 'later' });
+  main.land(12, { 'tests/e2e/a.spec.js': 'a.txt later' });
+  for (let n = 13; n < 17; n++) main.land(n, other(n));
+  // The last commit on which all was well is six pushes back.
+  expect(main.suite().says).toBe('#11 broke b: fix the game or the spec');
+  main.land(17, { 'tests/e2e/c.spec.js': 'throws' });
+  const { says, asked } = main.suite();
+  expect(says).toMatch(/^#17 broke the game, reverted in \w+ \(c\); still failing: b$/);
+  expect(asked).toBe(2); // on the head, and once more before it is taken back: where there is no such spec yet nothing runs
+});
+
 it('finds the one that did it among any landings, or all it can be where a crash hides which, in few commits', () => {
   for (let n = 1; n <= 9; n++) for (let bad = 0; bad < n; bad++) for (let from = 0; from <= n; from++) for (let to = from; to < n; to++) {
     // What crashes from `from` until before `to` hides the break of `bad`, which fails from there on.
