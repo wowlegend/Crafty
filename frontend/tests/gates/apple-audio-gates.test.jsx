@@ -302,6 +302,18 @@ describe('the soundtrack obeys the music slider and Mute All on an iPhone, whose
 describe('the recorded sounds', () => {
   afterEach(() => { vi.unstubAllGlobals(); });
 
+  it('the fight\'s own is asked for again when the server fails once', async () => {
+    ios = installIosDocument({ device: 'iphone' });
+    const asked = vi.fn(async () => ({ ok: false }));
+    vi.stubGlobal('fetch', (url) => (String(url).includes('fight') ? asked() : Promise.resolve({ ok: false })));
+    render(createElement(SoundProvider, null, createElement(Probe)));
+    ios.gesture(() => api.resumeAudio());
+    expect(await whenLoaded(() => asked.mock.calls.length)).toBe(1);
+    await advance(5000);
+    await act(() => vi.dynamicImportSettled());
+    expect(asked, 'one failed download leaves every fight with the old thin sounds').toHaveBeenCalledTimes(2);
+  });
+
   it('a download that fails is tried again until it comes, and then no more', async () => {
     const { default: manifest } = await import('../../src/audio/sfxManifest.json');
     await vi.dynamicImportSettled(); // the cases before asked for their banks too, and are answered before this one listens
