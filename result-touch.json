@@ -1,0 +1,77 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1376,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 28.446,
+   "real": 13.351599999999976,
+   "did": {
+    "steps": 862,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Watchman's Pike",
+    "dug": 0
+   },
+   "game": 49.467,
+   "real": 8.300900000000023,
+   "did": {
+    "steps": 1499,
+    "swings": 66,
+    "casts": 8,
+    "dodges": 6,
+    "heavies": 1,
+    "roars": 1,
+    "jumps": 9,
+    "metres": 101
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "home",
+    "acts": 353,
+    "buttons": 20,
+    "panels": "Inventory",
+    "falls": 0
+   },
+   "game": 245.487,
+   "real": 33.173899999999904,
+   "did": {
+    "steps": 7439,
+    "metres": 424
+   },
+   "said": [
+    "97s presses anything at home"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 11.008,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}

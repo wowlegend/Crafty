@@ -1,0 +1,7 @@
+ok   title (28 s played in 13 s) {} {"steps":862,"films":1}
+ok   first fight (49 s played in 8 s) {"weapon":"Watchman's Pike","dug":0} {"steps":1499,"swings":66,"casts":8,"dodges":6,"heavies":1,"roars":1,"jumps":9,"metres":101}
+ok   anything goes (245 s played in 33 s) {"where":"home","acts":353,"buttons":20,"panels":"Inventory","falls":0} {"steps":7439,"metres":424}
+       97s presses anything at home
+ok   save and reload (20 s played in 11 s) {"moved":0} {}
+
+robot (touch, dice 1376): 4 of 4 legs, 6 min of play in 1.1 min
