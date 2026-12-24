@@ -93,3 +93,13 @@ export function wardAt(noise2D: Noise, landAt: LandAt, wx: number, y: number, wz
   const made = madeAt(noise2D, landAt, wx, y, wz);
   return made === 'air' ? null : made;
 }
+
+/** What says whether a column lies over a mission's own halls, whose light is their own (world/caves/light.ts); null for a square of land that none reaches. */
+export function missionsOver(noise2D: Noise, landAt: LandAt, x0: number, z0: number, side: number): ((wx: number, wz: number) => boolean) | null {
+  const sites = missionSites(noise2D, landAt), mid = side / 2;
+  const near = MISSION_SITES.filter(({ id, box }) => Math.hypot(sites[id].x - x0 - mid, sites[id].z - z0 - mid) < Math.hypot(Math.max(-box.x0, box.x1) + 3, Math.max(-box.z0, box.z1) + 3) + side * 0.71);
+  if (near.length === 0) return null;
+  const over = (wx: number, wz: number) => near.some(({ id, box }) => { const p = toLocal(sites[id], wx, wz); return p.x > box.x0 - 3 && p.x < box.x1 + 3 && p.z > box.z0 - 3 && p.z < box.z1 + 3; });
+  for (let z = 0; z <= side; z += 6) for (let x = 0; x <= side; x += 6) if (over(x0 + x, z0 + z)) return over;
+  return null;
+}

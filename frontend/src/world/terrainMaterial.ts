@@ -5,6 +5,8 @@
 // its text. Here a node gate hands onBeforeCompile three's own shader source and reads what three would compile
 // (tests/gates/terrain-shader-patch-gates.test.js). Terrain.jsx draws every chunk with this material and writes its
 // per-frame uniforms through userData.shader.
+import { CAVE_GLSL } from './caves/look.ts';
+import { eyeLight } from './caves/eyeLight.ts';
 import * as THREE from 'three';
 import { BIOME_TINT, AO_FLOOR, BIOME_NAMES } from './biomeTable.ts';
 import { TERRAIN_SURFACE } from './terrainSurface.ts';
@@ -51,6 +53,8 @@ export function setActiveTerrainMaterial(material: THREE.Material) {
     active = material;
 }
 
+/** What a cave takes from the sky's light where the player stands. */
+const skyTaken = { get value() { return 1 / eyeLight.open; } };
 const compileShader = (shader: THREE.WebGLProgramParametersWithUniforms) => {
     const { voxelTextures, oreGlowTex } = terrainTextures();
     shader.uniforms.mood = { value: 0.0 }; // 0 explore, 1 dusk, 2 obsidian (spec §4)
@@ -61,6 +65,7 @@ const compileShader = (shader: THREE.WebGLProgramParametersWithUniforms) => {
     shader.uniforms.uAoFloor = { value: new THREE.Color(AO_FLOOR, AO_FLOOR, AO_FLOOR) };
     // EXTERNAL-BASELINE #5: cloud shadows. The clock and the sun are written per frame (Terrain.jsx's useFrame).
     shader.uniforms.uTime = { value: 0 };
+    shader.uniforms.uTaken = skyTaken;
     shader.uniforms.uSunDir = { value: sunDirRef.current.clone() };
     shader.uniforms.uCloudCover = { value: cloudCoverRef.current };
     // EXTERNAL-BASELINE-R2 #3: the ore nuggets glow at night (world/oreGlow.js). A static per-layer table.
@@ -70,7 +75,7 @@ const compileShader = (shader: THREE.WebGLProgramParametersWithUniforms) => {
     // Vertex Shader: forwards land varyings (blockType, world height/pos, AO) to the fragment. The GLSL here carries
     // no comments, because a template's text ships in the boot bundle; they are on the JS side instead.
     // vBiome: the biome id (color.g), flat because it is per column and never interpolated. aAO: the vertex AO factor
-    // 0..3 (the mesher's cornerAO), forwarded to vAO. vWorldPos: the world position, for the de-tile's per-cell value.
+    // 0..3 (the mesher's cornerAO), forwarded to vAO, with the light under the ground in its high bits (world/caves/light.ts packLight). vWorldPos: the world position, for the de-tile's per-cell value.
     shader.vertexShader = `
         flat varying float vBlockType;
         flat varying float vBiome;
@@ -78,6 +83,7 @@ const compileShader = (shader: THREE.WebGLProgramParametersWithUniforms) => {
         attribute float aAO;
         varying float vAO;
         varying vec3 vWorldPos;
+        ${CAVE_GLSL.decl}
         ${LEAF_GLSL.vertexDecl}
         ${FACE_GLSL.vertexDecl}
         ${SMOOTH_GLSL.vertexDecl}
@@ -94,8 +100,7 @@ const compileShader = (shader: THREE.WebGLProgramParametersWithUniforms) => {
         `
         void main() {
             vBlockType = color.r;
-            vBiome = color.g;
-            vAO = aAO;
+            ${CAVE_GLSL.vertex}
             vUv = uv;
             ${FACE_GLSL.vertex}
             ${SMOOTH_GLSL.vertex}
@@ -134,6 +139,8 @@ const compileShader = (shader: THREE.WebGLProgramParametersWithUniforms) => {
         varying float vWorldY;
         varying float vAO;
         varying vec3 vWorldPos;
+        ${CAVE_GLSL.taken}
+        ${CAVE_GLSL.decl}
         #ifndef USE_UV
         varying vec2 vUv;
         #endif
@@ -209,6 +216,7 @@ const compileShader = (shader: THREE.WebGLProgramParametersWithUniforms) => {
         `
         #include <lights_fragment_end>
         ${CLOUD_SHADOW_GLSL.apply}
+        ${CAVE_GLSL.lights}
         `
     );
 

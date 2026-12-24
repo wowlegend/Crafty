@@ -6,7 +6,7 @@ import { Icon } from './primitives/index.ts';
 import type { IconName } from './primitives/Icon.tsx';
 import { MenuPage, Heading } from './menu/MenuPage.jsx';
 
-const STATS = [['kills', 'sword', 'text-danger'], ['spells', 'magic', 'text-spell-arcane'], ['chests', 'chest-closed', 'text-warn'], ['blocks_placed', 'home', 'text-success'], ['blocks_broken', 'pickaxe', 'text-info'], ['deaths', 'skull', 'text-text-muted']] as const satisfies readonly (readonly [keyof QuestStats, IconName, string])[];
+const STATS = [['kills', 'sword', 'text-danger'], ['spells', 'magic', 'text-spell-arcane'], ['chests', 'chest-closed', 'text-warn'], ['blocks_placed', 'home', 'text-success'], ['caves', 'pickaxe', 'text-info'], ['deaths', 'skull', 'text-text-muted']] as const satisfies readonly (readonly [keyof QuestStats, IconName, string])[];
 
 type Shown = Mark & { readonly kind?: string };
 type Stats = Partial<QuestStats> | null | undefined;

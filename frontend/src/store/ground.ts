@@ -14,7 +14,7 @@ import type { GameState, GetState, Published, SetState, Slice } from './gameStat
 
 /** The land worker's `load_modifications` for the player's blocks (`x_y_z` -> block id) and the world's seed. The worker puts this in place
  *  of its own table of edits, so an empty map clears it. */
-export function loadModificationsMessage(worldBlocks: GameState['worldBlocks'], seed: number, ring: RingSpot): ToLand {
+export function loadModificationsMessage(worldBlocks: GameState['worldBlocks'], seed: number, ring: RingSpot, shut: readonly string[]): ToLand {
   const modifications: [cx: number, cz: number, index: number, block: number][] = [];
   for (const [key, blockType] of worldBlocks.entries()) {
     const [wxStr, wyStr, wzStr] = key.split('_');
@@ -30,7 +30,7 @@ export function loadModificationsMessage(worldBlocks: GameState['worldBlocks'], 
 
     modifications.push([cx, cz, index, blockType]);
   }
-  return { type: 'load_modifications', payload: { modifications, seed, ring } };
+  return { type: 'load_modifications', payload: { modifications, seed, ring, shut } };
 }
 
 export interface GroundFields {
@@ -51,6 +51,8 @@ export interface GroundFields {
   buildingMode: BuildMode;
   /** Where the great ring stands in this world (world/ringSpot.ts). */
   ringAt: import('../world/ringSpot.ts').RingSpot;
+  /** The caves this world does without, for what was built where they would be (world/caves/where.ts clearOf). */
+  cavesShut: readonly string[];
 }
 export interface GroundTakes {
   setIsSpawnChunkLoaded: [loaded: boolean];
@@ -77,7 +79,7 @@ export const ground = (set: SetState, get: GetState) => ({
   setTerrainWorker: (worker) => {
     set({ terrainWorker: worker });
     if (worker && get()._worldEditsPending) {
-      worker.postMessage(loadModificationsMessage(get().worldBlocks, get().worldSeed, get().ringAt));
+      worker.postMessage(loadModificationsMessage(get().worldBlocks, get().worldSeed, get().ringAt, get().cavesShut));
       set({ _worldEditsPending: false });
     }
   },
@@ -106,6 +108,7 @@ export const ground = (set: SetState, get: GetState) => ({
   worldSeed: DEFAULT_WORLD_SEED,
   // Where the great ring stands (world/ringSpot.ts).
   ringAt: ringSpot(),
+  cavesShut: [],
 
   selectedBlock: 'grass',
   setSelectedBlock: (block) => set({ selectedBlock: block }),

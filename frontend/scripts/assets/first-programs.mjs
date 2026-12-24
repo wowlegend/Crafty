@@ -20,7 +20,7 @@ const TIERS = { low: 0.1, med: 5, high: 1000 }, PATIENCE = 60_000;
 /** How long the game runs on after its first picture, ms: until nothing new was asked for in `quiet`, `most` at most. */
 const ON = { quiet: 5000, most: process.env.GITHUB_WORKFLOW === 'CI' ? 0 : 25_000 }; // a landing does not wait for the second list
 /** What a player misses most once the world shows, first to last; the rest follow. */
-const MISSED = [/^surface-/, /^far land/, /^place/, /^crowd|^MeshStandard/, /^Glow/, /^grass|^sward|^trees|^cover/];
+const MISSED = [/picture$/, /^surface-/, /^crowd/, /^far land/, /^place/, /^Glow/, /^MeshStandard/, /^grass|^sward|^trees|^cover/];
 /** src/render/askAhead.ts CANVAS. */
 const CANVAS = 'the canvas';
 /** An iPhone held sideways: what is asked is the same on any screen. */
@@ -51,7 +51,7 @@ else {
       if (out.length && out.at(-2) + out.at(-1) === i) out[out.length - 1] += 1; else out.push(i, 1);
       return out;
     }, []);
-    const packed = gzipSync(JSON.stringify({ programs: programs.map((p) => JSON.parse(p, (k, v) => (k === 'code' ? runs(v) : v))), lines, at }), { level: 9 });
+    const packed = gzipSync(JSON.stringify({ programs: programs.map((p) => JSON.parse(p, (k, v) => (k === 'code' ? runs(v) : v))), lines, at, soon: programs.filter((p) => missed(p) < MISSED.length).length }), { level: 9 });
     writeFileSync(join(resolve(process.argv[2] ?? join(APP, 'build')), `${file}-programs.bin`), packed);
     console.log(`${file} programs: ${lists.map(([tier]) => `${at[tier].length} at ${tier}`).join(', ')}, ${Math.round(packed.length / 1024)} KB on the line\n  ${[...new Set(programs.map(label))].join(', ')}`);
   }

@@ -11,13 +11,18 @@ import { applyCaveCA } from './caveCA.ts';
 const CAVE_CA_RANGE_HEIGHT = 20;
 import { plantChunk, treeCells } from './treePlanting.ts';
 import { treelessAt } from './treeless.ts';
-import { standRing } from './ringSpot.ts';
+import { settleLand } from './settleLand.ts';
+import { ringSpot } from './ringSpot.ts';
 import { landBeforeMissions } from './heightAt.ts';
-import { stampMissions, wardAt } from '../missions/stamp.ts';
+import { missionsOver, stampMissions, wardAt } from '../missions/stamp.ts';
+import { riftClothes } from '../missions/rift/site.ts';
 import { seaKeepsWhole } from '../sea/seaColumn.ts';
 import { columnSurface, aboveTreeLine } from './columnSurface.ts';
-import { oreCodeFor } from './oreGen.ts';
-import { linearRgbToHex } from '../game/colorHex.ts';
+import { cavesNear } from './caves/where.ts';
+import { carveCaves, pocketVeins, type Hollowed } from './caves/carve.ts';
+import { brightOf, lightChunk, type LitChunk } from './caves/chunkLight.ts';
+import { isOre } from './caves/ore.ts';
+import { debrisColour } from './debrisColour.ts';
 import { coverTile } from './coverTile.ts';
 import { coverProps } from './coverProps.ts';
 import type { Cover } from './loadedCover.ts';
@@ -31,7 +36,6 @@ import { packMesh, packIndices } from './chunkPayload.ts';
 import { groundHeight, cubeIsGround, APRON, SPAN } from './smoothMesher.ts';
 import { chunkSurface, chunkColumns, meshSmoothChunk, slotOf, groundMask, isGround, clearGround, type Cells, type Columns, type Surface } from './smoothChunk.ts';
 import { GROUND_SMOOTH } from './groundMode.ts';
-import type { Rgb } from './biomeTable.ts';
 import { CHUNK_SIZE, CHUNK_HEIGHT, CHUNK_VOLUME, CHUNK_AREA, voxelIndex, columnIndex, chunkOf } from './chunkLayout.ts';
 
 // Constants: the chunk geometry and the block layout are chunkLayout.ts's (R7.2/R7.3).
@@ -64,6 +68,15 @@ const groundChunks = new Map<string, Uint8Array>();
 const columnChunks = new Map<string, Columns>();
 // Every chunk's own columns (world/smoothChunk.ts chunkSurface), which its generation and its neighbours' aprons read.
 const surfaceChunks = new Map<string, Surface>();
+// How far in a cave's air every cell is, for the chunks a cave with a mouth runs through (world/caves/carve.ts).
+const hollowChunks = new Map<string, Hollowed>();
+// Each chunk's ore as it was made, whether a dungeon's hall lies under it, where lanterns stand in it, and the light along its borders when it was last meshed (world/caves/chunkLight.ts).
+const oreChunks = new Map<string, readonly number[]>();
+const hallChunks = new Set<string>();
+const lanternChunks = new Map<string, Set<number>>();
+const lightChunks = new Map<string, number[]>();
+/** Neighbours whose light an edit changed, to be meshed again with it. */
+const relit = new Map<string, At>();
 const loadedKeys = new Set<string>();
 // The `seq` of the last placement edit applied (world/placeAtHit.ts numbers each through world/placedCellColliders.ts).
 // Every mesh posted after it holds that edit and every earlier one, since messages are handled in order; the main thread
@@ -90,6 +103,7 @@ function seedWorld(seed?: number) {
   seedClimate(worldSeed); // where the landmarks stand (world/landmarkGround.ts)
   forgetBuilt();
   chunkModifications.clear();
+  lanternChunks.clear();
   chunks.clear();
   biomeChunks.clear();
   treeChunks.clear();
@@ -103,6 +117,10 @@ function clearDerived() {
   treesHeld.clear();
   groundChunks.clear();
   columnChunks.clear();
+  hollowChunks.clear();
+  oreChunks.clear();
+  hallChunks.clear();
+  lightChunks.clear();
 }
 
 const tell = (message: FromLand, buffers: Transferable[] = []) => (self as unknown as Worker).postMessage(message, buffers);
@@ -112,7 +130,12 @@ function keepEdit(key: string, index: number, blockType: number) {
   let edits = chunkModifications.get(key);
   if (!edits) chunkModifications.set(key, edits = new Map());
   edits.set(index, blockType);
+  const lanterns = lanternChunks.get(key);
+  if (blockType !== LANTERN) lanterns?.delete(index);
+  else if (lanterns) lanterns.add(index);
+  else lanternChunks.set(key, new Set([index]));
 }
+const LANTERN = 16;
 
 self.onmessage = function({ data: { type, payload } }: MessageEvent<ToLand>) {
 
@@ -147,7 +170,8 @@ self.onmessage = function({ data: { type, payload } }: MessageEvent<ToLand>) {
       }
       settleGrown(source);
       postChunkMesh(cx, cz, key);
-      if (groundChanged) for (const [ncx, ncz] of seamNeighbours(cx, cz, x, z)) remeshIfLoaded(ncx, ncz);
+      if (groundChanged) for (const [ncx, ncz] of seamNeighbours(cx, cz, x, z)) relit.set(`${ncx}_${ncz}`, [ncx, ncz]);
+      relight([key]);
     }
   }
   // The last blow on a tree or on its stump (world/chop.ts), by the column its trunk stands in: the trunk is cut through just over
@@ -166,6 +190,7 @@ self.onmessage = function({ data: { type, payload } }: MessageEvent<ToLand>) {
     }
     settleGrown(source, { rec, wood, cells: cells.map((i) => [cx * CHUNK_SIZE + (i % CHUNK_SIZE), Math.floor(i / CHUNK_AREA), cz * CHUNK_SIZE + (Math.floor(i / CHUNK_SIZE) % CHUNK_SIZE)]) });
     postChunkMesh(cx, cz, key);
+    relight([key]);
   }
   // A batch of cell edits (world/cellEdits.ts): a cell changes only into the other kind, so a block fills only air or
   // water, or the foot of a stump, which it takes out, and a removal (blockType 0) takes only a solid block. A footprint therefore never replaces one block with
@@ -197,7 +222,13 @@ self.onmessage = function({ data: { type, payload } }: MessageEvent<ToLand>) {
     tell({ type: 'cells_edited', payload: { id, applied, broken } });
     settleGrown();
     for (const [key, [cx, cz]] of named) postChunkMesh(cx, cz, key);
-    for (const [key, [ncx, ncz]] of seams) if (!named.has(key)) remeshIfLoaded(ncx, ncz);
+    for (const [key, at] of seams) relit.set(key, at);
+    relight(named.keys());
+  }
+  else if (type === 'light_at') {
+    const { cx, cz, x, y, z } = payload, known = smoothGround && loadedKeys.has(`${cx}_${cz}`) && y >= 0;
+    const { at, letIn } = known ? litRound(cx, cz) : { at: [], letIn: null };
+    tell({ type: 'light_is', payload: { bright: known ? brightOf(at, letIn, x, y, z) : 1 } });
   }
   // Cells a friend changed (net/worldSync.ts), wherever they are: every one is kept for when its chunk loads, and only a
   // chunk drawn now is written and meshed again.
@@ -214,7 +245,7 @@ self.onmessage = function({ data: { type, payload } }: MessageEvent<ToLand>) {
       const blocks = remade.has(key) ? null : chunks.get(key);
       const index = getIndex(lx, y, lz);
       if (remade.has(key) && chunks.has(key)) for (const [ncx, ncz] of seamNeighbours(cx, cz, lx, lz)) seams.set(`${ncx}_${ncz}`, [ncx, ncz]);
-      if (blockType === null) chunkModifications.get(key)?.delete(index);
+      if (blockType === null) { chunkModifications.get(key)?.delete(index); lanternChunks.get(key)?.delete(index); }
       else if (blocks) {
         const was = blocks[index];
         const groundChanged = writeVoxel(cx, cz, lx, lz, blocks, index, blockType);
@@ -227,14 +258,16 @@ self.onmessage = function({ data: { type, payload } }: MessageEvent<ToLand>) {
     }
     for (const key of remade) {
       if (!chunks.has(key)) continue;
-      const [cx, cz] = key.split('_').map(Number);
+      const [cx, cz] = key.split('_').map(Number), lit = lightChunks.get(key);
       dropChunk(key);
+      if (lit) lightChunks.set(key, lit); // so that the chunks beside it hear of the light it loses
       forgetSent(key);
       drawn.set(key, [cx, cz]);
     }
     settleGrown('friend');
     for (const [key, at] of seams) if (!drawn.has(key)) drawn.set(key, at);
     for (const [key, [cx, cz]] of drawn) if (smoothGround ? loadedKeys.has(key) : chunks.has(key) || remade.has(key)) postChunkMesh(cx, cz, key);
+    relight(drawn.keys());
   }
   else if (type === 'unload') {
     const { cx, cz } = payload;
@@ -251,8 +284,9 @@ self.onmessage = function({ data: { type, payload } }: MessageEvent<ToLand>) {
     const { modifications } = payload;
     // A world load carries that world's seed (the store's loadModificationsMessage).
     if ('seed' in payload) seedWorld(payload.seed);
-    if (payload.ring) standRing(payload.ring);
+    settleLand(payload.ring ?? ringSpot(), payload.shut ?? []);
     chunkModifications.clear();
+    lanternChunks.clear();
     chunks.clear();
     biomeChunks.clear(); // same lockstep as the delete above
     treeChunks.clear();
@@ -282,6 +316,10 @@ function dropChunk(key: string) {
   surfaceChunks.delete(key);
   groundChunks.delete(key);
   columnChunks.delete(key);
+  hollowChunks.delete(key);
+  oreChunks.delete(key);
+  hallChunks.delete(key);
+  lightChunks.delete(key);
 }
 
 /** Whether chunk (cx, cz) or one of its eight neighbours is loaded. */
@@ -316,12 +354,18 @@ function groundCode(ground: Uint8Array, topY: number, blocks: Uint8Array, index:
   return cubeIsGround(b, Math.floor(index / CHUNK_AREA), topY) ? 512 + b : 0;
 }
 
+const shines = (block: number) => isOre(block) || block === LANTERN;
+const GLOW_M = 11, ROUND: readonly At[] = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
 /** One voxel edit: written, and kept in the chunk's edit table. Answers whether the smooth ground there changed, which a
  *  neighbour across a seam has to be meshed again for: a block set on the ground, or a tree felled, changes none. */
 function writeVoxel(cx: number, cz: number, x: number, z: number, blocks: Uint8Array, index: number, blockType: number) {
   const key = `${cx}_${cz}`;
   const ground = groundChunks.get(key), topY = ground ? surfaceOf(cx, cz).topY[columnIndex(x, z)] : 0;
   const before = ground ? groundCode(ground, topY, blocks, index) : 0;
+  // What shone there no longer does, or something new does: on the walls of every chunk it reaches.
+  if (ground && (shines(blocks[index]) || shines(blockType))) for (const [dx, dz] of ROUND) {
+    if (x + 16 * -dx < CHUNK_SIZE + GLOW_M && x + 16 * -dx >= -GLOW_M && z + 16 * -dz < CHUNK_SIZE + GLOW_M && z + 16 * -dz >= -GLOW_M) relit.set(`${cx + dx}_${cz + dz}`, [cx + dx, cz + dz]);
+  }
   blocks[index] = blockType;
   if (ground) clearGround(ground, index);
   keepEdit(key, index, blockType);
@@ -354,12 +398,11 @@ function settleGrown(source?: Breaker, by?: { rec: TreeRecord; wood: number; cel
 
 /** A removed block, for its drop and its debris: where it was, what it was, and its colour. */
 function brokenBlock(cx: number, cz: number, x: number, y: number, z: number, prevBlock: number): BrokenBlock {
-  const colorArray = BLOCK_COLORS[prevBlock] || [1, 1, 1];
   return {
     x: cx * CHUNK_SIZE + x,
     y,
     z: cz * CHUNK_SIZE + z,
-    color: linearRgbToHex(colorArray), // BLOCK_COLORS are LINEAR; encode to sRGB so debris isn't double-darkened
+    color: debrisColour(prevBlock),
     blockType: prevBlock
   };
 }
@@ -380,7 +423,7 @@ function postChunkMesh(cx: number, cz: number, key: string) {
   const ground = smoothGround ? groundChunks.get(key) : undefined;
   const meshData = ground ? smoothChunkMesh(cx, cz, key, blocks, ground) : generateMesh(cx, cz, blocks, biomeChunks.get(key));
   const cover = chunkCover(cx, cz, key, blocks, cacti);
-  const payload: ChunkMesh = { cx, cz, ...packMesh(meshData), editSeq: lastEditSeq, kept: [] };
+  const payload: ChunkMesh = { cx, cz, ...packMesh(meshData), editSeq: lastEditSeq, kept: [], ores: (meshData as { ores?: Float32Array }).ores };
   const held = coverHeld.get(key);
   // What of the cover is solid (a boulder, a log) stands in the trees' trimesh, so a dug tuft alone rebuilds no collider.
   const props = cover ? arraysDigest([cover.props.data]) : 0;
@@ -396,6 +439,16 @@ function postChunkMesh(cx: number, cz: number, key: string) {
   coverHeld.set(key, { tile, props });
   treesHeld.add(key);
   tell({ type: 'chunk_mesh', payload }, arrayBuffers(payload));
+}
+
+/** Meshes again every loaded chunk whose light the last edits changed, and so on out from them, but for those in `done`, which were meshed since. */
+function relight(done: Iterable<string>) {
+  const fresh = new Set(done);
+  while (relit.size > 0) {
+    const waiting = [...relit];
+    relit.clear();
+    for (const [key, [cx, cz]] of waiting) if (!fresh.has(key)) { fresh.add(key); remeshIfLoaded(cx, cz); }
+  }
 }
 
 /** Every typed array's buffer in a message, to hand over rather than copy. */
@@ -439,6 +492,17 @@ function chunkCover(cx: number, cz: number, key: string, blocks: Uint8Array, cac
   return { tile: sent, props };
 }
 
+/** What the light under a chunk is worked out from (world/caves/chunkLight.ts): it and its eight neighbours, and where a mission's halls let the sky's in. */
+function litRound(cx: number, cz: number, own = chunkBlocks(cx, cz, `${cx}_${cz}`)) {
+  const at: LitChunk[] = [];
+  for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+    const key = `${cx + dx}_${cz + dz}`;
+    at.push({ blocks: dx === 0 && dz === 0 ? own : chunkBlocks(cx + dx, cz + dz, key), ground: groundChunks.get(key), topY: surfaceOf(cx + dx, cz + dz).topY, ore: oreChunks.get(key) ?? [], lanterns: lanternChunks.get(key) ?? [], hall: hallChunks.has(key), opened: hollowChunks.has(key) || chunkModifications.has(key) });
+  }
+  const over = missionsOver(noise2D, landBeforeMissions(noise2D), (cx - 1) * CHUNK_SIZE, (cz - 1) * CHUNK_SIZE, CHUNK_SIZE * 3);
+  return { at, letIn: over && ((x: number, z: number) => over(cx * CHUNK_SIZE + x, cz * CHUNK_SIZE + z)) };
+}
+
 /** The chunk's mesh with smooth ground (world/smoothChunk.ts), read from its own blocks and its eight neighbours'. */
 function smoothChunkMesh(cx: number, cz: number, key: string, blocks: Uint8Array, own: Uint8Array) {
   const sources: (Cells | null)[] = [];
@@ -451,11 +515,17 @@ function smoothChunkMesh(cx: number, cz: number, key: string, blocks: Uint8Array
     }
   }
   const columns = columnsOf(cx, cz, key);
-  const { mesh } = meshSmoothChunk({
-    cx, cz, blocks, ground: own, biomeIds: biomeChunks.get(key), columns,
-    chunkAt: (dx: number, dz: number) => sources[(dz + 1) * 3 + (dx + 1)], generateMesh,
+  const { mesh, field, height } = meshSmoothChunk({
+    cx, cz, blocks, ground: own, biomeIds: biomeChunks.get(key), columns, clothed: riftClothes(noise2D, landBeforeMissions(noise2D), cx, cz),
+    chunkAt: (dx: number, dz: number) => sources[(dz + 1) * 3 + (dx + 1)], hollowAt: (dx, dz) => hollowChunks.get(`${cx + dx}_${cz + dz}`), generateMesh,
   });
-  return mesh;
+  // The light under the ground, and the ore in its walls.
+  const { at, letIn } = litRound(cx, cz, blocks);
+  const { sides, ores } = lightChunk(mesh, at, letIn, field, height);
+  const was = lightChunks.get(key);
+  if (was) for (let slot = 0; slot < 9; slot++) if (was[slot] !== sides[slot]) relit.set(`${cx + (slot % 3) - 1}_${cz + Math.floor(slot / 3) - 1}`, [cx + (slot % 3) - 1, cz + Math.floor(slot / 3) - 1]);
+  lightChunks.set(key, sides);
+  return { ...mesh, ores };
 }
 
 /** The chunk's apron columns (world/smoothChunk.ts chunkColumns), kept while the chunk is. */
@@ -568,6 +638,7 @@ function stampStructures(blocks: Uint8Array, cx: number, cz: number, terrainPass
   // chunk and eight of them could not write a block. If a blueprint ever grows past the seam the radius
   // follows it, instead of clipping silently the way the cave automaton once did. See world/dungeonStamp.ts.
   const r = stampChunkRadius(blueprintHalfExtent(DUNGEON_BLUEPRINT), CHUNK_SIZE, DUNGEON_CENTRE_OFFSET);
+  let stamped = false;
   for (let dcx = cx - r; dcx <= cx + r; dcx++) {
     for (let dcz = cz - r; dcz <= cz + r; dcz++) {
       if (isDungeonChunk(dcx, dcz)) {
@@ -576,6 +647,7 @@ function stampStructures(blocks: Uint8Array, cx: number, cz: number, terrainPass
         const dCenterZ = dcz * CHUNK_SIZE + DUNGEON_CENTRE_OFFSET;
         if (!roomCovered(dCenterX, dCenterZ, surfaceTopAt)) continue;
         if (seaKeepsWhole(noise2D, dCenterX, dCenterZ, landBeforeMissions(noise2D))) continue;
+        stamped = true;
 
         for (const [dx, dy, dz, blockType] of DUNGEON_BLUEPRINT) {
           const ax = dCenterX + dx;
@@ -593,6 +665,7 @@ function stampStructures(blocks: Uint8Array, cx: number, cz: number, terrainPass
       }
     }
   }
+  return stamped;
 }
 
 function applyCellularAutomata(blocks: Uint8Array) {
@@ -677,9 +750,8 @@ function generateChunkData(cx: number, cz: number) {
       const c = columnIndex(x, z);
       const surfaceY = surface.topY[c];
       if (surfaceY > highest) highest = surfaceY;
-      // The ground: its surface block, three of the block under it, then stone, deterministically seeded with depth-banded
-      // ores (10 coal .. 13 diamond) so mining has a payoff (S6; position-hashed).
-      for (let y = 0; y < surfaceY - 3; y++) blocks[voxelIndex(x, y, z)] = oreCodeFor(worldX, y, worldZ, surfaceY);
+      // The ground: its surface block, three of the block under it, then stone.
+      for (let y = 0; y < surfaceY - 3; y++) blocks[voxelIndex(x, y, z)] = 3;
       for (let y = Math.max(0, surfaceY - 3); y < surfaceY; y++) blocks[voxelIndex(x, y, z)] = surface.second[c];
       blocks[voxelIndex(x, surfaceY, z)] = surface.top[c];
       // Water up to the sea level over it, air above.
@@ -699,6 +771,12 @@ function generateChunkData(cx: number, cz: number) {
 
   // 2. Smooth Deep Caves via 3D Cellular Automata (below Y < 20)
   applyCellularAutomata(blocks);
+  // 2b. The caves that open in a hillside, with their ore, through whatever the noise left there.
+  const hollow = carveCaves(blocks, cx, cz, cavesNear(noise2D, startX + CHUNK_SIZE / 2, startZ + CHUNK_SIZE / 2, CHUNK_SIZE / 2), surface.topY);
+  if (hollow) hollowChunks.set(`${cx}_${cz}`, hollow);
+  const ores = hollow?.ore ?? [];
+  if (!seaKeepsWhole(noise2D, startX + CHUNK_SIZE / 2, startZ + CHUNK_SIZE / 2, landAt)) pocketVeins(blocks, cx, cz, surface.topY, worldSeed, (x, y, z) => noise3D(x * 0.04, y * 0.08, z * 0.04) - (y < 20 ? 0.3 : 0.45), ores);
+  oreChunks.set(`${cx}_${cz}`, ores);
   // The terrain pass ends here: with smooth ground on, its bytes are what natural ground is (world/smoothChunk.ts). It
   // filled no cell over `highest`, so only the layers up to it are kept.
   const terrainCells = (highest + 1) * CHUNK_AREA;
@@ -706,7 +784,7 @@ function generateChunkData(cx: number, cz: number) {
   if (terrainPass) terrainPass.set(blocks.subarray(0, terrainCells));
 
   // 3. Stamp Asynchronous Blueprint Structures (Cobblestone Dungeon chambers)
-  stampStructures(blocks, cx, cz, terrainPass);
+  if (stampStructures(blocks, cx, cz, terrainPass)) hallChunks.add(`${cx}_${cz}`);
 
   // 4. Spawn Cavern Wooden Support Arch Beams (inside tunnels)
   spawnSupportBeams(blocks, cx, cz);
@@ -803,44 +881,3 @@ function generateChunkData(cx: number, cz: number) {
   if (ground) groundChunks.set(`${cx}_${cz}`, ground);
   return blocks;
 }
-
-// Helper to convert an sRGB hex to linear RGB for the BLOCK_COLORS table (which tints break-debris particles).
-function toLinear(hex: string): Rgb {
-  const r = parseInt(hex.slice(1, 3), 16) / 255;
-  const g = parseInt(hex.slice(3, 5), 16) / 255;
-  const b = parseInt(hex.slice(5, 7), 16) / 255;
-  
-  const linear = (c: number) => c < 0.04045 ? c * 0.0773993808 : Math.pow(c * 0.9478672986 + 0.0521327014, 2.4);
-  
-  return [linear(r), linear(g), linear(b)];
-}
-
-// Map BlockType to RGB colors matching existing Crafty palettes (converted to Linear space)
-const BLOCK_COLORS: Partial<Record<number, Rgb>> = {
-  1: toLinear('#567C35'),   // Grass
-  2: toLinear('#976D4D'),  // Dirt
-  3: toLinear('#707070'), // Stone
-  4: toLinear('#C2B280'), // Sand
-  5: toLinear('#FFFFFF'), // Snow
-  6: toLinear('#5D4037'), // Wood/Trunk
-  7: toLinear('#2E7D32'), // Leaves
-  8: toLinear('#2E7D32'), // Cactus
-  9: toLinear('#3F76E4'), // Water
-  10: toLinear('#2F2F2F'), // Coal ore   (S6 -- debris was shattering WHITE via the [1,1,1] fallback)
-  11: toLinear('#D8AF93'), // Iron ore
-  12: toLinear('#FCEE4B'), // Gold ore
-  13: toLinear('#4FD0E7'), // Diamond ore
-  // R4a: cobblestone + glass were offered in the HOTBAR but had NO voxel id — placing them produced STONE.
-  // Ids must stay in sync with src/world/blockIds.ts AND the texture-array layer index (layer == block code,
-  // proceduralTextures.ts numLayers). block-id-gates.test.js locks the three together.
-  14: toLinear('#7F7F7F'), // Cobblestone
-  15: toLinear('#F0F8FF'), // Glass (renders OPAQUE for now -- see blockIds.ts; true transparency needs a
-  //                          second transparent draw pass, tracked as a follow-up. Correct identity beats
-  //                          a silent substitution to stone.)
-  16: toLinear('#F2A93B'), // Lantern: debris in its flame's amber
-  17: toLinear('#9EBEB2'), // Tidestone
-  18: toLinear('#BC625C'), // Crusted stone
-  255: [1, 1, 1]
-};
-
-
