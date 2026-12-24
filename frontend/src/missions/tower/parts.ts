@@ -5,6 +5,7 @@
 // Each builder returns { group, set }: the game places the group and calls set every frame. A part's own y is the tower's n;
 // the rails and the thorns are already at their places in the tower's frame. Nothing here reads a clock or allocates in set.
 import * as THREE from 'three';
+import { cast, shaped } from './clay.ts';
 import { surface, plain } from './surfaces.ts';
 import { TAU, clamp01, ease, seeded, turned, block, bar, laid, put, mesh, around, ball, emblem } from './shapes.ts';
 import type { V2, V3 } from './shapes.ts';
@@ -12,7 +13,7 @@ import { PLATE, RAIL, PRESS } from './plan.ts';
 
 /** What a builder gives: a group to place, and what sets it for a frame from plain numbers. */
 export interface Part<State> { group: THREE.Group; set: (state: State) => void }
-export { buildGlass } from './glass.ts';
+export { buildGlasses } from './glass.ts';
 export { buildThorns, buildRing } from './hazards.ts';
 
 const iron = () => plain('iron', () => new THREE.MeshStandardMaterial({ color: '#6d727c', roughness: 0.5, metalness: 0.4 }));
@@ -59,9 +60,7 @@ export function buildPlate(): Part<{ t?: number; pressed?: number }> {
 
 const GAUGE = 0.5; // metres from the track's middle to each rail; the stone's rollers are grooved to it
 
-/** The works' stone, 2 m about its origin. It rolls along x on the rollers under it and along z on those over it.
- *  set({ t, lit }): the glow of its carvings, 0..1. */
-export function buildStone(): Part<{ t?: number; lit?: number }> {
+export function stoneClay() {
   const S = [-1, 1], AX = 0.8, stone = [block(1.7, 1.7, 1.7, 0.02)], gold: Shape[] = [], light: Shape[] = [], metal: Shape[] = [];
   for (const a of S) for (const b of S) {
     stone.push(put(block(1.4, 0.3, 0.3, 0.085), 0, a * AX, b * AX), put(block(0.3, 1.4, 0.3, 0.085), a * AX, 0, b * AX), put(block(0.3, 0.3, 1.4, 0.085), a * AX, b * AX, 0));
@@ -76,8 +75,13 @@ export function buildStone(): Part<{ t?: number; lit?: number }> {
     light.push(...e.sand.map((g) => face(put(g, 0, 0, 0.85))));
     for (const a of S) for (const b of S) light.push(face(put(laid(new THREE.OctahedronGeometry(1, 0)), a * 0.49, b * 0.49, 0.85, 0, 0, 0, [0.055, 0.075, 0.035])));
   }
+  return cast({ stone, gold, metal, light });
+}
+/** The works' stone, 2 m about its origin. It rolls along x on the rollers under it and along z on those over it.
+ *  set({ t, lit }): the glow of its carvings, 0..1. */
+export function buildStone(made = stoneClay()): Part<{ t?: number; lit?: number }> {
   const glow = shine(GOLDEN, 1, AMBER), group = new THREE.Group();
-  group.add(mesh(stone, surface('trim', { color: '#F6DDB4' })), mesh(gold, surface('gold')), mesh(metal, iron()), mesh(light, glow, flat));
+  group.add(mesh([shaped(made.stone)], surface('trim', { color: '#F6DDB4' })), mesh([shaped(made.gold)], surface('gold')), mesh([shaped(made.metal)], iron()), mesh([shaped(made.light)], glow, flat));
   const set = ({ t = 0, lit = 0 }: { t?: number; lit?: number }) => { glow.emissiveIntensity = 0.05 + lit * (0.75 + 0.12 * Math.sin(t * 2.1)); };
   set({});
   return { group, set };
@@ -271,10 +275,9 @@ function ropeSkin() {
   return new THREE.MeshStandardMaterial({ map: skin(face, THREE.SRGBColorSpace), normalMap: skin(lean, THREE.NoColorSpace), color: '#FFE3B0', roughness: 0.9 });
 }
 
-/** The treasure chest, 1.5 m wide, base at y = 0, front toward +z. set({ t, open, glow, taken }): 0..1 swings the lid back and
- *  lifts the hook up out of it; 0..1 the light inside; `taken`: the hook is gone, and its rope. */
-export function buildChest(): Part<{ t?: number; open?: number; glow?: number; taken?: boolean }> {
-  const W = 1.5, D = 0.94, H = 0.6, RISE = 0.36, wood: Shape[] = [], gold: Shape[] = [], lidWood: Shape[] = [], lidGold: Shape[] = [], claw: Shape[] = [], S = [-1, 1];
+const W = 1.5, D = 0.94, H = 0.6; // the chest, wide, deep and to its rim
+export function chestClay() {
+  const RISE = 0.36, wood: Shape[] = [], gold: Shape[] = [], lidWood: Shape[] = [], lidGold: Shape[] = [], claw: Shape[] = [], S = [-1, 1];
   for (let k = 0; k < 3; k++) {
     const y = 0.09 + 0.17 * k + 0.085;
     for (const s of S) wood.push(put(block(W - 0.08, 0.166, 0.06, 0.012), 0, y, s * (D / 2 - 0.05)), put(block(D - 0.12, 0.166, 0.06, 0.012), s * (W / 2 - 0.05), y, 0, 0, Math.PI / 2));
@@ -313,8 +316,14 @@ export function buildChest(): Part<{ t?: number; open?: number; glow?: number; t
     claw.push(out(bar([[0.05, 0.48, 0], [0.18, 0.49, 0], [0.265, 0.6, 0], [0.24, 0.74, 0], [0.13, 0.85, 0]], (q) => (q < 0.45 ? 0.036 + 0.02 * q : Math.max(0.002, 0.045 * (1 - ((q - 0.45) / 0.55) ** 1.6))), 6, 9)));
     claw.push(out(put(turned([[0.032, 0], [0, 0.13]], 6), 0.235, 0.52, 0, 0, 0, -2.0)));
   }
-  const brass = mesh([...gold, ...lidGold, ...claw], surface('gold')), oak = mesh([...wood, ...lidWood], surface('plank', { color: '#B98A5C' }));
   const tally = (list: Shape[]) => list.reduce((sum, g) => sum + g.getAttribute('position').count, 0);
+  return { ...cast({ brass: [...gold, ...lidGold, ...claw], oak: [...wood, ...lidWood], rope: [rope] }), tallies: Uint32Array.of(tally(gold), tally(lidGold), tally(claw), tally(wood), tally(lidWood)) };
+}
+/** The treasure chest, 1.5 m wide, base at y = 0, front toward +z. set({ t, open, glow, taken }): 0..1 swings the lid back and
+ *  lifts the hook up out of it; 0..1 the light inside; `taken`: the hook is gone, and its rope. */
+export function buildChest(made = chestClay()): Part<{ t?: number; open?: number; glow?: number; taken?: boolean }> {
+  const brass = mesh([shaped(made.brass)], surface('gold')), oak = mesh([shaped(made.oak)], surface('plank', { color: '#B98A5C' }));
+  const [gold, lidGold, claw, wood, lidWood] = made.tallies;
 
   // The lid and the claw share the chest's two meshes and are moved in place: they move once in the game.
   const hinge = { y: H + 0.01, z: -D / 2 + 0.03 };
@@ -331,7 +340,7 @@ export function buildChest(): Part<{ t?: number; open?: number; glow?: number; t
       p.needsUpdate = n.needsUpdate = true;
     };
   };
-  const lids = [mover(brass, tally(gold), tally(lidGold)), mover(oak, tally(wood), tally(lidWood))], raise = mover(brass, tally(gold) + tally(lidGold), tally(claw));
+  const lids = [mover(brass, gold, lidGold), mover(oak, wood, lidWood)], raise = mover(brass, gold + lidGold, claw);
 
   // A bed of light in the chest and a curtain that rises from its rim, both clear at their edges.
   type Lit = readonly [at: V3, clear: number];
@@ -347,7 +356,7 @@ export function buildChest(): Part<{ t?: number; open?: number; glow?: number; t
   lg.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3)); lg.setAttribute('color', new THREE.Float32BufferAttribute(lc, 4));
   const warm = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, blending: THREE.AdditiveBlending });
   const beam = mesh([lg], warm, { cast: false, receive: false }), group = new THREE.Group();
-  const coil = mesh([rope], plain('rope', ropeSkin));
+  const coil = mesh([shaped(made.rope)], plain('rope', ropeSkin));
   group.add(oak, brass, coil, beam);
   let last = -1;
   const set = ({ t = 0, open = 0, glow = 0, taken = false }: { t?: number; open?: number; glow?: number; taken?: boolean }) => {
