@@ -1,0 +1,21 @@
+ok   title (4 s played in 10 s) {} {"steps":129,"films":1}
+       13s the opening film was not ready in time
+ok   first fight (36 s played in 14 s) {"weapon":"Twin Knives","dug":0} {"steps":1080,"swings":26,"casts":15,"dodges":5,"roars":2,"jumps":1,"metres":215}
+  turned upright on open ground: nothing wrong, 1.88 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.88 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (80 s played in 8 s) {"level":4,"coins":74,"at":"12","left":16} {"steps":606,"jumps":1,"metres":56}
+       127s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.88 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (10 s played in 3 s) {"stone":15,"bought":"goods:chest","weapon":"Twin Knives"} {"steps":316,"metres":34}
+  turned upright in a fight: nothing wrong, 1.88 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+ok   powers (1378 s played in 27 s) {"casts":6,"lit":3,"blows":0,"grown":1,"greats":1,"burst":3,"felled":1} {"steps":5393,"casts":6,"falls":1,"metres":39}
+       1532s put away for 20 minutes in a fight, and all stood as it was left
+       1547s fell: {"at":[3.4,52.9,-1.1],"health":"0/235","alive":false,"level":4,"coins":103,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 0.7 m","zombie 18.8 m","zombie 19.4 m"],"panel":[]}
+  the line cut 350 files, and 7 never came: /first-programs.bin, /assets/block-texels-BKXaw9XF.bin, /fonts/alegreya-sans-500.woff2, /assets/place.worker-B49DNLR_.js, /range/isleback-body.bin, /fonts/alegreya-sans-700.woff2, /assets/clay.worker-B-TZtsIR.js
+STOP the game never asked again for /assets/place.worker-B49DNLR_.js, /range/isleback-body.bin
+
+robot (phone, dice 1236): 5 of 5 legs, 25 min of play in 1.0 min
