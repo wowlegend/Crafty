@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { afterEach, expect, it, vi } from 'vitest';
 import { useGameStore } from '../../store/useGameStore.jsx';
-import { clearStage, flights, show } from '../stage.ts';
+import { mayLight } from '../../game/flashes.ts';
+import { clearStage, flights, pictures, show } from '../stage.ts';
 import { makeFx } from './draw.ts';
 import type { Looks } from './looks.ts';
 
@@ -35,5 +36,24 @@ it('a ring on a hillside lies on it, and one in the air or on the flat lies leve
   const lean = [2, 1, 0].map((i) => [how.getY(i), how.getZ(i)].map((v) => Math.round(v * 100) / 100 + 0));
   expect(lean).toEqual([[-0.2, 0.1], [0, 0], [0, 0]]);
   useGameStore.setState({ getMobFloor: was.getMobFloor, getMobGroundLevel: was.getMobGroundLevel });
+  fx.dispose();
+});
+
+it('a bolt stands and fades and never flickers, and of a crowd that bursts one after another no more than three a second throw light', () => {
+  vi.useFakeTimers();
+  vi.advanceTimersByTime(9000);
+  mayLight('great', -1e9);
+  const fx = makeFx(looks), eye = new THREE.PerspectiveCamera(), tint = ((fx.group.children[3] as THREE.Mesh).geometry).getAttribute('aTint'), lit: number[] = [];
+  show('bolt', 'storm', { x: 0, y: 12, z: -6 }, 280, 2.4, { x: 0, y: 0, z: -6 });
+  for (let i = 0; i < 16; i++) { fx.step(eye, 0.016, []); lit.push(tint.getW(10)); fx.send(); vi.advanceTimersByTime(16); }
+  expect(lit[0]).toBe(1);
+  for (let i = 1; i < lit.length; i++) expect(lit[i]).toBeLessThanOrEqual(lit[i - 1]);
+  clearStage();
+  vi.advanceTimersByTime(2000);
+  for (let i = 0; i < 16; i++) { show('burst', 'fire', { x: i % 4, y: 1, z: -5 }, 560, 4); vi.advanceTimersByTime(130); }
+  const bright = pictures.filter((p) => p.calm !== 'dark').length;
+  expect(pictures).toHaveLength(16);
+  expect(bright).toBeGreaterThan(3);
+  expect(bright).toBeLessThanOrEqual(7);
   fx.dispose();
 });

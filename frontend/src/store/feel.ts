@@ -2,13 +2,16 @@
 import type { DamageKind } from '../GameMethods.ts';
 import type { PlaySpatial } from '../audio/voiceNames.ts';
 import { addShake, decayShake } from '../game/cameraShakeChannel.ts';
+import { mayLight } from '../game/flashes.ts';
 import { stackHitstop } from '../game/hitstop.ts';
 import { slowMoBlocksHitstop, slowMoLost } from '../game/slowMo.ts';
 import type { Point, Triple } from '../types/place.ts';
 import type { GetState, Published, SetState, Slice } from './gameState.ts';
 
-/** The picture lights up no oftener than this, whoever strikes: light that comes and goes more than three times a second can set off a fit. */
-const LIT_APART_MS = 400;
+/** The bloom sinks over its last so many ms (render/bloomIntensity.ts): raised again in them it would be another flash. */
+const SINKS_MS = 80;
+/** It comes up from the dark no oftener than this. A swell as long as the second of these is a great moment's, and comes late sooner than never. */
+const LIT_APART_MS = 420, SWELL_MS = 300;
 let litAt = -Infinity;
 
 export interface FeelFields {
@@ -57,8 +60,14 @@ export const feel = (set: SetState, get: GetState) => ({
   bloomSpikeUntil: 0,
   triggerBloomSpike: (ms = 80) => {
     const now = performance.now(), { bloomSpikeUntil } = get();
-    if (bloomSpikeUntil && now >= bloomSpikeUntil && now - litAt < LIT_APART_MS) return;
-    if (now >= bloomSpikeUntil) litAt = now;
+    if (bloomSpikeUntil - now < SINKS_MS) {
+      const same = now < bloomSpikeUntil && now - litAt < SINKS_MS; // a greater one in the same moment
+      if (!same && (now - litAt < LIT_APART_MS || !mayLight('great', now))) {
+        if (ms >= SWELL_MS) setTimeout(() => get().triggerBloomSpike(ms), LIT_APART_MS / 4);
+        return;
+      }
+      if (!same) litAt = now;
+    }
     set({ bloomSpikeUntil: Math.max(bloomSpikeUntil, now + ms) });
   },
   // The shake itself is in game/cameraShakeChannel.ts and not here: it runs down every frame, and a write a frame would ask every reader of
