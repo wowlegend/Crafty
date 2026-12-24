@@ -14,6 +14,7 @@ import { Vitals } from './hud/Vitals.tsx';
 import { Belt } from './hud/Belt.tsx';
 import { Way } from './hud/Way.tsx';
 import { News } from './hud/News.tsx';
+import { PrizeCard, PrizeKeeper } from './hud/Prize.tsx';
 import { ActPrompt } from './hud/ActPrompt.tsx';
 import { DeathScreen } from './hud/Over.tsx';
 import { Curtain } from './Curtain.tsx';
@@ -180,6 +181,7 @@ export function HUD({ isPointerLocked, isWorldBuilt, gameState, treasureChests, 
             <SpineCardSlot />
             <MissionCardSlot />
             <JourneySlot />
+            <PrizeCard />
             <TravelHint live={playing} />
             <FishingHudSlot live={playing} />
             <ShipHudSlot />
@@ -190,6 +192,7 @@ export function HUD({ isPointerLocked, isWorldBuilt, gameState, treasureChests, 
         )}
       </AnimatePresence>
 
+      <PrizeKeeper />
       <DamageFlash />
       <LowHealthVignette />
       <DamageDirection />

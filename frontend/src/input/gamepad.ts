@@ -128,6 +128,7 @@ export class PadReader {
     if (i === B.start) { releasePointerLock(); setActive(false); return; }
     // With the trigger down the D-pad turns through what is in hand.
     if (now[B.l2] && (i === B.left || i === B.right)) { this.cast = true; window.dispatchEvent(new WheelEvent('wheel', { deltaY: i === B.right ? 100 : -100 })); return; }
+    if (now[B.l2] && i === B.up) { this.cast = true; this.hold(i, 'KeyU'); return; } // what was just won goes on (ui/hud/Prize.tsx)
     if (KEY[i]) this.hold(i, i === B.up && padPlay.asked?.() ? 'KeyP' : KEY[i]);
   }
 

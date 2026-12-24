@@ -342,6 +342,27 @@ button.sea-map.cut { position: absolute; }
 .hud[data-hud='phone'] .earned { top: max(25%, calc(var(--t) + 192px)); } /* under the Map button */
 .hud[data-hud='short'] .earned { top: 15%; width: min(420px, calc(100vw - 420px)); }
 
+/* ── What was just won (ui/hud/Prize.tsx) ── */
+.foe-bind { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 7px; font: 700 18px/1 theme('fontFamily.display'); color: rgb(var(--ui-magic)); animation: page-in 260ms ease-out; }
+.prize { position: absolute; right: var(--r); top: calc(var(--t) + 44px); z-index: 25; display: flex; align-items: center; gap: 14px; width: 318px; padding: 16px 16px 16px 18px; background: linear-gradient(270deg, rgb(var(--ui-ink) / 0.86), rgb(var(--ui-ink) / 0.72) 70%, transparent); animation: prize-in 420ms cubic-bezier(0.2, 1.2, 0.4, 1); }
+@keyframes prize-in { from { opacity: 0; transform: translateX(36px) scale(0.94); } }
+.prize-art { position: relative; flex: none; display: grid; place-items: center; width: 92px; height: 92px; }
+.prize-art > :not(i) { position: relative; filter: drop-shadow(0 0 10px currentColor); }
+.prize-art::before { content: ''; position: absolute; inset: -6px; background: radial-gradient(closest-side, currentColor, transparent); opacity: 0.42; }
+.prize-beam { display: none; position: absolute; left: 50%; bottom: 8px; width: 34px; height: 190px; margin-left: -17px; background: linear-gradient(0deg, currentColor, transparent), radial-gradient(60% 50% at 50% 100%, #fff, transparent); mask: linear-gradient(90deg, transparent, #000 50%, transparent); -webkit-mask: linear-gradient(90deg, transparent, #000 50%, transparent); opacity: 0.75; transform-origin: 50% 100%; animation: prize-beam 900ms cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+:is([data-rarity='epic'], [data-rarity='legendary'], [data-rarity='mythic']) > .prize-art > .prize-beam { display: block; }
+@keyframes prize-beam { from { transform: scaleY(0); opacity: 1; } }
+.prize-told { min-width: 0; } .prize-name { font: 700 23px/1.05 theme('fontFamily.display'); text-wrap: balance; }
+.prize-kind { display: flex; align-items: center; gap: 7px; margin-top: 4px; font-size: 14px; }
+.prize-told p { margin-top: 7px; font-size: 16px; line-height: 1.25; color: rgb(var(--ui-text)); text-wrap: pretty; } .prize-gains { display: flex; flex-wrap: wrap; gap: 1px 12px; font-weight: 700; } .prize-told small { font-size: 14px; color: rgb(var(--ui-text) / 0.8); }
+.prize-wear { display: flex; align-items: center; gap: 8px; margin-top: 9px; font: 600 18px/1 theme('fontFamily.display'); color: rgb(var(--ui-text)); pointer-events: auto; cursor: pointer; }
+.hud:not([data-hud='keys']) .prize-wear { min-height: 44px; padding: 8px 18px; background: rgb(var(--ui-ember) / 0.42); box-shadow: inset 0 0 0 1.5px rgb(var(--ui-accent)); }
+.prize-shut { position: absolute; right: 2px; top: 2px; display: grid; place-items: center; width: 40px; height: 40px; color: rgb(var(--ui-text) / 0.8); pointer-events: auto; }
+.hud[data-hud='tall'] .prize { top: calc(var(--t) + 210px); }
+.hud[data-hud='phone'] .prize { left: 50%; right: auto; top: calc(var(--t) + 150px); width: min(330px, calc(100vw - 24px)); transform: translateX(-50%); animation: none; background: radial-gradient(closest-side, rgb(var(--ui-ink) / 0.9), rgb(var(--ui-ink) / 0.76) 72%, transparent); }
+.hud[data-hud='short'] .prize { left: 50%; right: auto; top: calc(var(--t) + 40px); width: 330px; margin-left: -165px; padding-block: 8px; } .hud[data-hud='short'] .prize-art { width: 66px; height: 66px; }
+[data-calm] :is(.prize, .prize-beam) { animation: none; }
+
 /* ── First steps: the keys a new player needs, once ── */
 .keys-card { position: absolute; left: 50%; bottom: calc(var(--b) + 116px); transform: translateX(-50%); display: flex; align-items: center; gap: 20px; white-space: nowrap; font-size: 17px; line-height: 1; }
 .keys-card > span { display: flex; align-items: center; gap: 7px; }

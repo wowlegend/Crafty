@@ -49,6 +49,9 @@ export function stands(kind: 'says' | 'card', told: Told, need: number, fight: b
 const fighting = (s: GameState, here: Flat | null) => stance.engaged || (!!s.giantFight && s.missionHere === 'giant' && !s.missionCard?.id.startsWith('mission.giant'))
   || (bossCombat.active && !!here && Math.hypot(bossCombat.position.x - here.x, bossCombat.position.z - here.z) < DRAGON_M);
 
+/** The same, for whatever else waits for a calm moment (ui/hud/Prize.tsx). */
+export const inTrouble = () => fighting(useGameStore.getState(), playerPoint(null));
+
 const told = new WeakMap<object, Told>(), lengths = new WeakMap<object, number>();
 /** A card tells the keeper how much there is to read on it: hand this to its element's `ref`. */
 export const measured = (card: object | null) => (el: HTMLElement | null) => { if (card && el) lengths.set(card, readingTime(el.textContent ?? '')); };
