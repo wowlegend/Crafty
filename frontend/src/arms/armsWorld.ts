@@ -33,8 +33,8 @@ export interface Flight extends Point, Mirrored {
   width: number;
   spin: number;
   giant: boolean;
-  /** It is back in the hand. */
-  home?(): void;
+  /** It is back in the hand, which is about `at`. */
+  home?(at: Point): void;
   /** The weapon to draw, of an axe. */
   weapon?: string | null;
   /** `mob` is null for the dragon. */
@@ -156,7 +156,7 @@ function stepFlight(f: Flight, dt: number, player: Point, floorAt: GameState['ge
   if (f.back) {
     const tx = player.x - f.x, ty = player.y + 0.2 - f.y, tz = player.z - f.z;
     const d = Math.hypot(tx, ty, tz);
-    if (d <= step + 0.8) { f.home?.(); return true; }
+    if (d <= step + 0.8) { f.home?.(player); return true; }
     f.dx = tx / d;
     f.dz = tz / d;
     f.y += (ty / d) * step;
