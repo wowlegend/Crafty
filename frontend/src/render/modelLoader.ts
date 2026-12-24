@@ -23,7 +23,7 @@ export const loadModel = async (url: string) => {
     delete (gltf as { parser?: unknown }).parser; // it holds the whole file, and all that was read out of it on the way
     await packPictures(gltf);
     const packed = performance.now();
-    await turn();
+    await turn(true);
     performance.measure('a model', { start: asked, detail: { name: url.split('/').at(-1), placed, read, packed } }); // tests/phone/first-visit.mjs says where a body's wait went
     return gltf;
   } finally { if (placed) leave(); manager.itemEnd(whole); }

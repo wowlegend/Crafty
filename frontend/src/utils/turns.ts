@@ -22,6 +22,7 @@ const REST_MS = 120;
 let seen: boolean | null = null, going = false, before = 0, usual = LONG_MS / LONG; // the last frame looked at, and how long one takes here
 let held: ReturnType<typeof setTimeout> | undefined; // set while Start is pressed and the world not drawn
 let served = 0, rest: ReturnType<typeof setTimeout> | undefined;
+let bodies = 0; // so many of the wanted, the first, are a body's
 const wanted: (() => void)[] = [], idle: (() => void)[] = [], later: (() => void)[] = [];
 
 function next() {
@@ -36,6 +37,7 @@ function next() {
     const give = () => {
       if (!wanted.length || left-- === 0 || performance.now() >= until) { going = false; next(); return; }
       served = performance.now();
+      if (bodies) bodies--;
       wanted.shift()!();
       setTimeout(give, 0); // past all it does at once
     };
@@ -57,7 +59,7 @@ function next() {
 }
 
 const all = (list: (() => void)[]) => { for (const go of list.splice(0)) go(); };
-const letGo = () => { clearTimeout(held); held = undefined; all(wanted); };
+const letGo = () => { clearTimeout(held); held = undefined; bodies = 0; all(wanted); };
 /** Whether the world has been drawn: from then on pieces wait for each other. `pressed`: whether a player waits for it. */
 export function worldSeen(yes: boolean | null, pressed = false) {
   seen = yes;
@@ -72,7 +74,8 @@ export function worldSeen(yes: boolean | null, pressed = false) {
 }
 /** Whether a player still looks at the title or waits behind it: what the first picture can do without need not be made yet. */
 export const unseen = () => seen === false;
-export const turn = () => (seen || held !== undefined ? new Promise<void>((go) => { wanted.push(go); next(); }) : Promise.resolve());
+/** `body`: goes before what is no body's. The ground is there in its plain colours, and a village without people is not. */
+export const turn = (body = false) => (seen || held !== undefined ? new Promise<void>((go) => { if (body) wanted.splice(bodies++, 0, go); else wanted.push(go); next(); }) : Promise.resolve());
 export const shown = () => (seen === false ? new Promise<void>((go) => { later.push(go); }) : Promise.resolve());
 export const spare = () => (seen === null ? Promise.resolve() : new Promise<void>((go) => { idle.push(go); next(); }));
 

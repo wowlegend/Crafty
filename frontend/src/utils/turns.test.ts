@@ -26,6 +26,14 @@ describe('getting ready while the game is played', () => {
     expect(Math.max(...seen.map((n, i) => n - (seen[i - 1] ?? 0)))).toBe(4);
   });
 
+  it('puts a body before what is none', async () => {
+    worldSeen(true);
+    const done: string[] = [];
+    for (const [name, body] of [['wall', false], ['smith', true], ['leaf', false], ['guide', true]] as const) void turn(body).then(() => done.push(name));
+    for (let i = 0; i < 6 && done.length < 4; i++) await frame();
+    expect(done).toEqual(['smith', 'guide', 'wall', 'leaf']);
+  });
+
   it('goes a piece that takes long alone', async () => {
     worldSeen(true);
     let done = 0;
