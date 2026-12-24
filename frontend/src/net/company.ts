@@ -22,7 +22,7 @@ export const inSession = () => company.role === 'guest' || company.friends > 0;
  */
 interface Session {
   /** A blow landed here on a remote mob. */
-  hit(mob: Mob, damage: number, type: DamageKind, source?: DamageSource): void;
+  hit(mob: Mob, damage: number, type: DamageKind, source?: DamageSource, seeps?: boolean): void;
   /** A mob run here struck the friend `prey`. */
   strike(prey: number, attack: { id: number; type: string; damage: number; position: Triple }): void;
   /** An archer run here let fly. */

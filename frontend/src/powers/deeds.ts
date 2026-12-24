@@ -78,7 +78,7 @@ export const world: World = {
     const [blow, tick] = SOURCE[h.by];
     if (!(damage > 0)) return;
     if (h.el && h.by === 'player') damage *= mindOf(useGameStore.getState());
-    const hurt = GameMethods.damageMob?.(e.id, Math.max(1, Math.round(damage)), h.el ? KIND[h.el] : 'physical', h.quiet || ((h.force ?? 1) < 3 && !e.crusted) ? tick : blow); // a crust answers any blow
+    const hurt = GameMethods.damageMob?.(e.id, Math.max(1, Math.round(damage)), h.el ? KIND[h.el] : 'physical', h.quiet || ((h.force ?? 1) < 3 && !e.crusted) ? tick : blow, h.quiet); // a crust answers any blow
     if (hurt && !h.quiet) lands(h.by);
     if (!hurt || e.dyingUntil && !h.from) return;
     const now = worldNow();

@@ -12,6 +12,7 @@ import { LEAVES, TREES, TREE_WORDS, TWIGS, TWIGS_SHADER, leafShader } from './le
 import { TWIG_WORDS } from './twigs.ts';
 import { CELL, CHOOSE, FRAME_FLOATS, GRASS, SIDE, drawShader, expandShader, markShader, type Kind } from './swardShaders.ts';
 import { skyFrameRef } from '../mood.ts';
+import { sightline } from '../seeThrough.ts';
 import tuftsUrl from './tufts.bin?url';
 
 const _m = new THREE.Matrix4(), _frustum = new THREE.Frustum(), _size = new THREE.Vector2();
@@ -77,7 +78,7 @@ export class Sward {
     const [colour, lie] = this.target.textures.map((t) => backend.get(t).texture), depth = backend.get(this.target.depthTexture!).texture, eye = camera.matrixWorld.elements;
     _m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).toArray(data, 0); _frustum.setFromProjectionMatrix(_m, camera.coordinateSystem, camera.reversedDepth);
     data.set([eye[12], eye[13], eye[14], h / 2 * camera.projectionMatrix.elements[5]], 16); for (let i = 0; i < 4; i++) { const p = _frustum.planes[i]; data.set([p.normal.x, p.normal.y, p.normal.z, p.constant], 20 + i * 4); }
-    data.set([set.least * Math.max(1, h / 1000), set.reach, wind.time, wind.strength, w, h, set.end, 0], 36); whole.set([Math.floor(eye[12] / CELL) - SIDE / 2, Math.floor(eye[14] / CELL) - SIDE / 2, ++this.frame, set.all ? 1 : 0], 44); this.bodies.forEach((q, i) => q.toArray(data, 52 + i * 4)); const { leaf } = skyFrameRef.current; data.set([leaf.r, leaf.g, leaf.b, 0], 48); device.queue.writeBuffer(kit.frame, 0, data);
+    data.set([set.least * Math.max(1, h / 1000), set.reach, wind.time, wind.strength, w, h, set.end, sightline.value.w], 36); whole.set([Math.floor(eye[12] / CELL) - SIDE / 2, Math.floor(eye[14] / CELL) - SIDE / 2, ++this.frame, set.all ? 1 : 0], 44); this.bodies.forEach((q, i) => q.toArray(data, 52 + i * 4)); const { leaf } = skyFrameRef.current; data.set([leaf.r, leaf.g, leaf.b, 0], 48); device.queue.writeBuffer(kit.frame, 0, data);
     crowns.least = data[36] / data[19];
     if (this.told !== crowns.version) { this.told = crowns.version; device.queue.writeBuffer(kit.twigs, 0, crowns.twigs, 0, crowns.told * TWIG_WORDS); } const fresh = crowns.count && crowns.fresh(); if (fresh) device.queue.writeBuffer(kit.trees, 0, crowns.data, 0, fresh);
     const enc = device.createCommandEncoder({ label: 'sward' }), run = (pipe: GPUComputePipeline, x: number, y = 1, z = 1, ...g: GPUBindGroup[]) => { const p = enc.beginComputePass(); p.setPipeline(pipe); g.forEach((q, i) => p.setBindGroup(i, q)); p.dispatchWorkgroups(x, y, z); p.end(); };
