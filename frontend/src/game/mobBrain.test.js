@@ -199,6 +199,14 @@ describe('what each one is', () => {
     expect(KINDS.moss_brute.moves.slam.rest).toBeGreaterThan(800);
   });
 
+  it.each(['moss_brute', 'oreheart'])('a %s back from its charge slams the ground: what tires a move tires no other', (type) => {
+    const m = mob(type, 8, 0, { id: 3 });
+    const began = {};
+    fight([m], { seconds: 12, each: (t) => { if (m.actPhase === 'windup') began[m.act] ??= t; } });
+    expect(began.charge, 'SETUP: it charged').toBeLessThan(1);
+    expect(began.slam - began.charge).toBeLessThan(KINDS[type].moves.charge.again / 1000);
+  });
+
   it('an ember husk throws fire from where a sword does not reach', () => {
     const m = mob('emberhusk', 9, 0);
     const lob = fight([m], { seconds: 6 }).find((b) => b.type === 'lob');

@@ -62,7 +62,7 @@ const mobAt = (type, x, y, z) => ({
 });
 /** Two seconds of real worker ticks: does the monster land a blow on `playerPos`? */
 function lands(playerPos, mob) {
-  let m = { ...mob, slow: 1, way: null, open: true, readyAt: 0, againAt: 0, act: '', actPhase: '' };
+  let m = { ...mob, slow: 1, way: null, open: true, readyAt: 0, tired: {}, act: '', actPhase: '' };
   for (let t = 0; t < 2000; t += 66) {
     onmessage({ data: { type: 'TICK', playerPos, now: NOW + t, delta: 0.066, mobs: [m] } });
     const { attacks, updates } = replies[replies.length - 1];

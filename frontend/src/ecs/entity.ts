@@ -127,9 +127,9 @@ interface Body extends Marks {
   actZ?: number;
   /** This dash has met its player. */
   actHit?: boolean;
-  /** Its next move, and its next great one, not before; world. */
+  /** Its next move, not before; and each move it is tired of, not before; world. */
   readyAt?: number;
-  againAt?: number;
+  tired?: Readonly<Record<string, number>>;
   /** How long the tell it is in takes, ms. */
   windupMs?: number;
   /** When the dash began that a blow of the player's met in the air (game/mobSlide.ts): it hurts nobody. */
