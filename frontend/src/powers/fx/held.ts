@@ -8,6 +8,7 @@ import { heldBlade } from '../../render/heldItems.js';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { CAST, LIGHT, type Cast, type Tint } from '../elements.ts';
 import { bearer, theirs } from '../mirror.ts';
+import type { PlayerId } from '../../net/messages.ts';
 import type { Point } from '../../types/place.ts';
 import { bladeGlow } from '../caster.ts';
 import { woken } from '../build.ts';
@@ -43,50 +44,65 @@ function makeSheath(looks: Looks) {
   return { mesh, look };
 }
 
+/** A blade alight: what clings to it, and what streams off it where the body that holds it is drawn. */
+function makeLit(looks: Looks) {
+  const { mesh, look } = makeSheath(looks), stream = makeStream(looks);
+  return {
+    stream,
+    out() { mesh.visible = stream.on = false; stream.out(); },
+    /** `out`: how far its bearer is seen from outside. The blade in a drawn fist points along the hand's +z and is a little longer; the first-person one is the hand's own +y. */
+    burn(hand: THREE.Object3D, weapon: string | null | undefined, el: Cast, glow: number, fist: boolean, big: boolean, out: number, now: number) {
+      const steel = heldBlade(weapon);
+      if (!steel || glow <= 0.01) { this.out(); return; }
+      if (mesh.parent !== hand) hand.add(mesh);
+      mesh.visible = true;
+      const from = steel.edge[0] * 0.8, to = steel.edge[1], k = fist ? 1.15 : 1;
+      look.uTime.value = now / 1000 % 600;
+      look.uTint.value.set(LIGHT[el].glow);
+      look.uCore.value.set(LIGHT[el].core);
+      look.uHow.value.set(glow, CAST.indexOf(el));
+      mesh.rotation.x = fist ? Math.PI / 2 : 0;
+      mesh.position.set(0, fist ? 0 : from, fist ? from * k : 0);
+      // Wider seen from behind, where the blade is a tenth of the picture. Upright and still, a burning one has its fire along it, where the sheet that
+      // streams off it is seen edge on.
+      const long = (to - from) * (big ? 1.75 : 1.22);
+      const wide = el === 'fire' && fist ? (0.18 + 0.14 * Math.abs(_p.set(0, 0, 1).transformDirection(hand.matrixWorld).y)) * (big ? 1.5 : 1)
+        : (el === 'fire' ? 0.3 : 0.2) * (big ? 1.7 : 1) * (1 + 0.6 * out);
+      mesh.scale.set(wide * k, long * k, wide * k);
+      if (!fist) { stream.on = false; stream.out(); return; }
+      stream.look.uTime.value = look.uTime.value;
+      stream.look.uTint.value.copy(look.uTint.value);
+      stream.look.uCore.value.copy(look.uCore.value);
+      stream.look.uHow.value.copy(look.uHow.value);
+      Object.assign(stream, { on: true, from: from * k, to: (to + (big ? 0.5 : 0.05)) * k, size: big ? 1.5 : 1, rises: RISES[el] * (0.4 + 0.6 * out), long: LONG_EYES + (LONG_AGO - LONG_EYES) * out });
+    },
+    dispose() { mesh.removeFromParent(); mesh.geometry.dispose(); look.dispose(); stream.dispose(); },
+  };
+}
+
 /** Draws them; called each frame between the fx's own step and its send. */
 export function useHeldPowers(looks: Looks) {
-  const kit = useMemo(() => ({ ...makeSheath(looks), on: null as THREE.Object3D | null }), [looks]), stream = useMemo(() => makeStream(looks), [looks]);
+  const own = useMemo(() => makeLit(looks), [looks]), friends = useMemo(() => new Map<PlayerId, ReturnType<typeof makeLit>>(), [looks]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    const posed = grip.posed = (hand, dt) => { if (stream.on) stream.burn(hand, dt); };
-    return () => { if (grip.posed === posed) grip.posed = null; kit.mesh.removeFromParent(); kit.mesh.geometry.dispose(); kit.look.dispose(); stream.dispose(); };
-  }, [kit, stream]);
+    const posed = grip.posed = (hand, dt, who) => { const s = (who === undefined ? own : friends.get(who))?.stream; if (s?.on) s.burn(hand, dt); };
+    return () => { if (grip.posed === posed) grip.posed = null; own.dispose(); for (const f of friends.values()) f.dispose(); friends.clear(); };
+  }, [own, friends]);
 
   return (fx: Fx, dt: number) => {
     const now = worldNow();
-    stream.on = false;
-    if (stream.mesh.parent !== fx.group) fx.group.add(stream.mesh);
+    if (own.stream.mesh.parent !== fx.group) fx.group.add(own.stream.mesh);
     // ---- the blade in the hand
     // In the hero's own fist where the body is drawn, else in the first-person hand.
     const g = bladeGlow(), arm = grip.R ?? getViewmodel().hands.getObjectByName('hand-right-anchor')?.children.find((c: THREE.Object3D) => c.userData.rest) as THREE.Object3D | undefined;
-    if (arm && kit.on !== arm) { kit.on = arm; arm.add(kit.mesh); }
-    const steel = heldBlade(useGameStore.getState().equipment?.weapon);
-    kit.mesh.visible = !!arm && !!steel && !!g.el && g.glow > 0.01;
-    if (kit.mesh.visible && g.el && steel) {
-      const big = woken('blade'), from = steel.edge[0] * 0.8, to = steel.edge[1];
-      kit.look.uTime.value = now / 1000 % 600;
-      kit.look.uTint.value.set(LIGHT[g.el].glow);
-      kit.look.uCore.value.set(LIGHT[g.el].core);
-      kit.look.uHow.value.set(g.glow, CAST.indexOf(g.el));
-      // The fist's blade points along its +z and is a little longer; the first-person one is the hand's own +y.
-      const k = grip.R ? 1.15 : 1;
-      kit.mesh.rotation.x = grip.R ? Math.PI / 2 : 0;
-      kit.mesh.position.set(0, grip.R ? 0 : from, grip.R ? from * k : 0);
-      // Wider seen from behind, where the blade is a tenth of the picture.
-      const long = (to - from) * (big ? 1.75 : 1.22), burns = g.el === 'fire' && !!grip.R;
-      // Upright and still, a burning blade has its fire along it, where the sheet that streams off it is seen edge on.
-      const wide = burns ? (0.18 + 0.14 * Math.abs(_p.set(0, 0, 1).transformDirection(grip.R!.matrixWorld).y)) * (big ? 1.5 : 1) : (g.el === 'fire' ? 0.3 : 0.2) * (big ? 1.7 : 1) * (1 + 0.6 * fightLook.out);
-      kit.mesh.scale.set(wide * k, long * k, wide * k);
-      if (grip.R) {
-        stream.on = true;
-        stream.look.uTime.value = kit.look.uTime.value;
-        stream.look.uTint.value.copy(kit.look.uTint.value);
-        stream.look.uCore.value.copy(kit.look.uCore.value);
-        stream.look.uHow.value.copy(kit.look.uHow.value);
-        Object.assign(stream, { from: from * k, to: (to + (big ? 0.5 : 0.05)) * k, size: big ? 1.5 : 1, rises: RISES[g.el] * (0.4 + 0.6 * fightLook.out), long: LONG_EYES + (LONG_AGO - LONG_EYES) * fightLook.out });
-      }
+    if (arm && g.el) own.burn(arm, useGameStore.getState().equipment?.weapon, g.el, g.glow, !!grip.R, woken('blade'), fightLook.out, now); else own.out();
+    // ---- and in friends'. One is made as a friend comes near, so its shaders are ready before their blade is lit.
+    for (const [id, { hand, weapon }] of grip.theirs) {
+      let f = friends.get(id);
+      if (!f) { friends.set(id, f = makeLit(looks)); fx.group.add(f.stream.mesh); }
+      const lit = theirs.get(id)?.lit;
+      if (lit) f.burn(hand, weapon, lit.el, Math.min(1, (now - lit.since) / 160), true, false, 1, now); else f.out();
     }
-
-    if (!stream.on) stream.out();
+    for (const [id, f] of friends) if (!grip.theirs.has(id)) { f.dispose(); friends.delete(id); }
 
     for (const b of breaths) fx.pour(b.from, b.dir, dt, 3);
     breaths.length = 0;
