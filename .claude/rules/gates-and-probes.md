@@ -31,7 +31,8 @@ rewrite and has caught nothing a player saw. A rule about code belongs in `oxlin
   read-only door (`src/robotEyes.ts`) and writes nothing. A new mission or system gets a leg: `tests/robot/missions/<id>.js`,
   a walk in the mission's own coordinates. If a leg stops, find out which is wrong, the game or the robot, and fix that one.
   On main it plays the whole journey after every landing, by keys, on a tablet, on a phone and on from an old save; on a pull
-  request the first minutes, and the whole with the label `robot`. `git show refs/robot/<sha>-<keys|touch|phone|save>:log.txt`.
+  request the first minutes, and the whole with the label `robot`. `git show refs/robot/<sha>-<keys|touch|phone|save|long|line|full>:log.txt`.
+  `line` is a first visit over a line that cuts every file off halfway once (`--line drops`), `full` one that can keep nothing (`--storage full`).
 - **Speed** (`speed.yml`, `node scripts/perf/speed.mjs`): two builds take turns in one browser, never one after the other.
   Here, without a card: `--was <build> --now <build> --undrawn --tiers low --size 160x100 --chromium <path>` compares the page's
   own work. A new place that is heavy to draw gets a scene in `scripts/perf/_scenes.mjs`.

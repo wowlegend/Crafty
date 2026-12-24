@@ -18,7 +18,7 @@ describe("Rapier's WebAssembly streams from its own file", () => {
   const source = readFileSync(id, 'utf8');
   const { filter, handler } = streamRapier().transform;
 
-  it('the shipped script holds none of the base64, and hands its loader the module compiled from the file', () => {
+  it('the shipped script holds none of the base64, and hands its loader the module compiled from the file, asked for again when the line drops it', async () => {
     expect(filter.id.some((re) => re.test(id))).toBe(true);
     const { code } = handler(source, id);
     expect(source.length, 'control: the package as published carries the WebAssembly').toBeGreaterThan(2_000_000);
@@ -27,10 +27,14 @@ describe("Rapier's WebAssembly streams from its own file", () => {
     const url = /^import (\w+) from "([^"]+)\?url";/.exec(code);
     const wasm = readFileSync(url[2]);
     expect(WebAssembly.validate(wasm)).toBe(true);
-    const compiled = /const (\w+) = WebAssembly\.compileStreaming\(fetch\((\w+)\)\)/.exec(code);
-    expect(compiled[2]).toBe(url[1]);
+    const [, start, name] = /^import .*\n(const (\w+) = .*)\n/.exec(code);
     // The one call that took the decoded bytes takes the compiled module.
-    expect(code.split(compiled[1]).length - 1 - code.split(url[1]).length + 1, 'declared, given a catch, and used once').toBe(3);
+    expect(code.split(name).length - 1 - code.split(url[1]).length + 1, 'declared, given a catch, and used once').toBe(3);
+    let asks = 0;
+    const line = async (address) => { asks += 1; if (asks < 3) throw new TypeError('the line dropped it'); return address; };
+    const compiled = new Function('fetch', 'WebAssembly', 'setTimeout', url[1], `${start}\nreturn ${name};`)(line, { compileStreaming: async (file) => `compiled ${await file}` }, (go) => go(), 'rapier.wasm');
+    expect(await compiled).toBe('compiled rapier.wasm');
+    expect(asks).toBe(3);
   });
 
   it("starts Rapier as its script runs, under the key <Physics> waits on", async () => {
