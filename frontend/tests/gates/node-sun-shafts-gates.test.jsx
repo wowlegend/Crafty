@@ -25,18 +25,14 @@ const {
 const { SUN_SHAFTS, SHAFTS_HIGH } = await import('../../src/render/sunShafts.js');
 const { skyFrameRef } = await import('../../src/render/mood.js');
 const { TIERS } = await import('../../src/render/quality.js');
-const { GatedGodRaysEffect } = await import('../../src/render/postFx.jsx');
 const THREE = await import('three');
 const { useGameStore } = await import('../../src/store/useGameStore');
 const { mountR3F } = await import('./_r3f.jsx');
 const { act } = await import('@react-three/fiber');
 
 /**
- * THE SUN'S SHAFTS UNDER THE WEBGPU RENDERER (docs/superpowers/plans/2026-12-01-webgpu-renderer-plan.md, step 3).
- * GameScene's GodRays is pmndrs postprocessing's GodRaysEffect, WebGL only. render/nodePostFx.jsx casts the same shafts
- * on three's node pipeline: the sun drawn alone where nothing nearer stands, blurred, stepped toward the sun with
- * SUN_SHAFTS' density, decay, weight, exposure and clamp (GodRaysMaterial), and screened onto the frame before the grade.
- * No GPU here: each program is built by three's GLSL (WebGL 2 backend) and WGSL (WebGPU) node builders and read.
+ * THE SUN'S SHAFTS (render/nodePostFx.tsx): the sun drawn alone where nothing nearer stands, blurred, stepped toward the sun with SUN_SHAFTS' density, decay, weight,
+ * exposure and clamp, and screened onto the frame before the grade. No GPU here: each program is built by three's own two builders and read.
  */
 
 const viewmodel = () => ({ hands: new W.Group(), scene: new W.Scene(), camera: new W.PerspectiveCamera() });
@@ -89,7 +85,7 @@ describe('the programs', () => {
       expect(b.fragment).toMatch(new RegExp(`\\w+\\.xyz \\* ${V3(`step\\(\\s*${varOf(sunDepth)}(?:\\.x)?,\\s*${varOf(worldDepth)}(?:\\.x)?\\s*\\)`)}`));
     });
 
-    it(`${lang}: the shafts step toward the sun ${'`samples`'} times with GodRaysMaterial's terms`, () => {
+    it(`${lang}: the shafts step toward the sun ${'`samples`'} times with SUN_SHAFTS' terms`, () => {
       const b = built[`${lang}-rays`];
       expect(b.logged, b.logged.map((l) => l.join(': ')).join('\n')).toEqual([]);
       expect(boundTextures(b, 'fragment')).toEqual([shafts.blur.getTextureNode().value]);
@@ -104,10 +100,6 @@ describe('the programs', () => {
   it('the blur takes the light, and the sun, the light and the shafts are drawn at half the frame\'s size', () => {
     expect(shafts.blur.textureNode).toBe(shafts.light);
     expect([shafts.sunPass.getResolutionScale(), shafts.light.getResolutionScale(), shafts.rays.getResolutionScale()]).toEqual([0.5, 0.5, 0.5]);
-  });
-
-  it('GameScene\'s GodRays and these read one set of terms', () => {
-    expect(SUN_SHAFTS).toEqual({ density: 0.97, decay: 0.95, weight: 1.1, exposure: 0.88, clampMax: 1 });
   });
 
   it('with no sun the chain has no shafts and the world is graded as it was', () => {
@@ -196,7 +188,7 @@ describe('the drivers', () => {
   const camera = new W.PerspectiveCamera(90, 1, 0.1, 500);
   camera.updateMatrixWorld();
 
-  it('the sun\'s screen place is in the chain\'s uvs, y down, clamped to [-1, 2] as GodRaysEffect clamps it', () => {
+  it('the sun\'s screen place is in the chain\'s uvs, y down, clamped to [-1, 2]', () => {
     const s = sunMesh();
     const at = (x, y, z) => { s.position.set(x, y, z); return sunScreenUv(s, camera, new W.Vector2()).toArray(); };
     expect(at(0, 0, -100)).toEqual([0.5, 0.5]);
@@ -217,7 +209,7 @@ describe('the drivers', () => {
     expect(u.on.value, 'no shafts below the horizon').toBe(0);
     driveSunShafts(c.shafts, TIERS.low, true, camera);
     expect(u.on.value, 'the low tier casts none').toBe(0);    driveSunShafts(c.shafts, TIERS.med, true, camera, 0.35);
-    expect(u.on.value, 'the shafts blend at the strength the sun height gives, as the WebGL chain does').toBe(0.35);
+    expect(u.on.value, 'the shafts blend at the strength the sun height gives').toBe(0.35);
   });
 });
 

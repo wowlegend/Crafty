@@ -7,7 +7,7 @@ import type { RimUniforms } from './characterStyle.ts';
 import { BODIES, BODY, BONES, BONES_AT, CrowdNodeMaterial, crowdNumbers } from './crowdNodeMaterial.ts';
 import { crowdMembers, type CrowdMember } from './crowdMembers.ts';
 import { drawPiece, type PiecedMesh, type Shape } from './pieces.ts';
-import { MobRealNodeMaterial } from './mobToonNodeMaterial.ts';
+import { MobRealNodeMaterial } from './mobNodeMaterials.ts';
 import { drawsPieces } from './quickDraws.ts';
 
 /** How wide the ball round it has to be in the picture, in its pixels, for a body to be drawn as it was sculpted and not from its

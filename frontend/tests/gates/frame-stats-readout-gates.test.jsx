@@ -63,11 +63,11 @@ beforeEach(() => {
   h.gl = {
     getPixelRatio: () => 1.5,
     domElement: { width: 100, height: 100 },
-    getContext: () => ({
+    backend: { gl: {
       RENDERER: 0x1f01,
       getExtension: () => ({ UNMASKED_RENDERER_WEBGL: UNMASKED }),
       getParameter: () => { if (lost) throw new Error('context lost'); return GPU; },
-    }),
+    } },
   };
   trackRenderer(h.gl);
   vi.spyOn(performance, 'now').mockImplementation(() => clock);
@@ -130,9 +130,9 @@ describe('FrameStats, mounted', () => {
     lost = true;
     render(<FrameStats capActive />);
     frames(1000);
-    expect(readout().textContent.split('\n')[2], 'a lost context reads "unknown"').toBe('GPU unknown');
+    expect(readout().textContent.split('\n')[2], 'a lost context reads "unknown"').toBe('GPU WebGL 2 (unknown)');
     lost = false;
     frames(1300);
-    expect(readout().textContent.split('\n')[2], 'the stuck "unknown" must be re-read once the context answers').toBe(`GPU WebGL (${GPU})`);
+    expect(readout().textContent.split('\n')[2], 'the stuck "unknown" must be re-read once the context answers').toBe(`GPU WebGL 2 (${GPU})`);
   });
 });

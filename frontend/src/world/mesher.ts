@@ -207,7 +207,7 @@ export function generateMesh(cx: number, cz: number, blocks: Uint8Array, biomeId
     // Slice boundary q between voxel coordinate q and q+1 along axis d
     for (let q = qFrom; q < qTo; q++) {
       // 1. The slice's faces: a solid cell at q against air or water at q + 1 faces +d, one at q + 1 against air or water
-      // at q faces -d (Ocean.jsx owns the water's own surface, so water emits none; a seabed cell under water does). The
+      // at q faces -d (render/WaterSurface.tsx owns the water's own surface, so water emits none; a seabed cell under water does). The
       // mask holds a key exactly where a face is, and the greedy pass zeroes every cell it takes, so it is all zeros here.
       let rows = 0;
       const put = (cv: number, u0: number, a: number, b: number) => {

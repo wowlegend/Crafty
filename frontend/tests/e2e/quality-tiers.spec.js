@@ -129,8 +129,8 @@ test('slow frames step the tier down; low gives the chunks back; every tier draw
   await test.step('going round again constructed no effect and left no texture', async () => {
     const where = JSON.stringify({ warm: warm.fx, after: after.fx });
     expect(Math.min(warm.fx.builds.bloom, warm.fx.builds.godRays), `SETUP: an effect was never built during the first round: ${where}`).toBeGreaterThanOrEqual(1);
-    // The effects really follow the tier: Bloom's mip blur is off at low (WebGPU's node chain has none: its shafts are).
-    const on = (r) => (warm.fx.bloomMipmap === null ? r.fx.godRays : r.fx.bloomMipmap);
+    // The effects really follow the tier: low casts no shafts.
+    const on = (r) => r.fx.godRays;
     const at = (tier) => reads.filter((r) => r.tier === tier).map(on);
     expect(at('low'), `SETUP: low never turned its effect off: ${where}`).toContain(false);
     expect(at('med'), `SETUP: med never turned it on: ${where}`).toContain(true);

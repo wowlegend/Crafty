@@ -19,7 +19,7 @@ declare module 'three/src/core/Object3D.js' {
 }
 declare module 'three/src/renderers/WebGLRenderer.js' {
   interface WebGLRenderer {
-    // The canvas may hold a WebGPURenderer instead (render/webgpuRenderer.js).
+    // What the canvas holds is a WebGPURenderer (render/webgpuRenderer.ts), which R3F's own types don't say.
     isWebGPURenderer?: boolean;
     backend?: any;
     onDeviceLost?(info: { api: string; message: string; reason: string; originalEvent: unknown }): void;

@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import * as THREE from 'three';
-import { HueSaturationEffect, BrightnessContrastEffect } from 'postprocessing';
 
 /**
  * THE SKY FRAME'S READERS, DRIVEN.
@@ -16,8 +15,6 @@ import { HueSaturationEffect, BrightnessContrastEffect } from 'postprocessing';
  *                      every s < 0), takes the SUN's colour, and hides once the sun is more than 0.05 under the horizon.
  *                      Read at f 0.512: the sun is just under the horizon and still shown, and the key is the moon, so
  *                      a billboard reading the key is seen in both its direction and its colour.
- *   MoodGradeDriver    the live HueSaturation and BrightnessContrast effects take the frame's grade, all three values,
- *                      at two grades that differ from noon's in every component (midnight's, the boss's).
  *   Atmosphere         the dome's painted moon (uMoonDir) rides the frame's moonDir, read where the moon is far from its
  *                      own noon (the uniform's initial value).
  *
@@ -30,9 +27,7 @@ import { HueSaturationEffect, BrightnessContrastEffect } from 'postprocessing';
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
 const { mountR3F } = await import('./_r3f.jsx');
 const { Sun } = await import('../../src/render/Sun.jsx');
-const { MoodGradeDriver } = await import('../../src/render/MoodGradeDriver.ts');
 const { Atmosphere } = await import('../../src/render/Atmosphere.jsx');
-const { EffectComposerContext } = await import('@react-three/postprocessing');
 const { sampleMood, skyFrameRef, moodRef, MOOD_SCALARS, MOOD_GRADE } = await import('../../src/render/mood.js');
 const { sunArcDirection } = await import('../../src/render/sunArc.js');
 const { moonArcDirection, MOON_NOON } = await import('../../src/render/keyLight.js');
@@ -40,7 +35,6 @@ const { sampleScript } = await import('../../src/render/colourScript.js');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 const { CYCLE_UNITS } = await import('../../src/game/dayNight.js');
 const { TIERS } = await import('../../src/render/quality.js');
-const { setHeightFogNodeFactory } = await import('../../src/render/heightFog.js');
 
 const NOON_SUN = MOOD_SCALARS.explore.sunPos;
 const unit = (v) => { const l = Math.hypot(v[0], v[1], v[2]); return [v[0] / l, v[1] / l, v[2] / l]; };
@@ -75,7 +69,7 @@ describe('the sun billboard reads the SUN from the frame', () => {
     expect(mesh?.isMesh, 'SETUP: Sun mounted no mesh').toBe(true);
     const cam = r.three().camera.position;
     const off = mesh.position.clone().sub(cam);
-    expect(off.length()).toBeCloseTo(380, 6);
+    expect(off.length()).toBeCloseTo(2850, 6);
     expect(angleDeg(off.toArray(), sun), 'the billboard is not along the SUN\'s direction').toBeLessThan(1e-4);
     expect(mesh.material.color.getHex(), 'the billboard is not the SUN\'s colour').toBe(sunColor.getHex());
     expect(mesh.visible, 'the billboard hid while the sun was within 0.05 of the horizon').toBe(true);
@@ -95,26 +89,6 @@ describe('the sun billboard reads the SUN from the frame', () => {
   });
 });
 
-describe('MoodGradeDriver writes the frame\'s grade onto the live effects', () => {
-  it('saturation, brightness and contrast, at two grades that differ from noon\'s in every component', async () => {
-    const hue = new HueSaturationEffect(), bc = new BrightnessContrastEffect();
-    const composer = { passes: [{ effects: [hue, bc] }] };
-    r = await mountR3F(<EffectComposerContext.Provider value={{ composer }}><MoodGradeDriver /></EffectComposerContext.Provider>);
-    let n = 0;
-    for (const [label, mood, f] of [['midnight', 0, 0.75], ['the boss', 2, 0.25]]) {
-      sampleMood(mood, f, skyFrameRef.current);
-      // The grade is a light touch and its keys lie close together, so the frame is given one no hour has.
-      const g = Object.assign(skyFrameRef.current.grade, { saturation: 0.31 + n * 0.1, brightness: 0.05 + n * 0.02, contrast: 0.2 + n * 0.1 });
-      await r.step(1);
-      expect(hue.saturation, `${label}: saturation`).toBeCloseTo(g.saturation, 6);
-      expect(bc.brightness, `${label}: brightness`).toBeCloseTo(g.brightness, 6);
-      expect(bc.contrast, `${label}: contrast`).toBeCloseTo(g.contrast, 6);
-      n++;
-    }
-    expect(n).toBe(2);
-  });
-});
-
 describe('Atmosphere: the dome\'s moon and the height fog', () => {
   const shadowConfig = { mapSize: [TIERS.low.shadowMapSize, TIERS.low.shadowMapSize], extent: 40, camera: { left: -40, right: 40, top: 40, bottom: -40, near: 0.1, far: 400 } };
   const dome = (scene) => {
@@ -126,6 +100,15 @@ describe('Atmosphere: the dome\'s moon and the height fog', () => {
     moodRef.current = 0;
     useGameStore.setState({ weatherMoodBoost: 0, dangerLevel: 0, playerPosition: { x: 0, y: 60, z: 0 }, ...over });
   };
+
+  it('gives the scene its fog, and the node that draws it', async () => {
+    live({ gameTime: 0.25 * CYCLE_UNITS, isDay: true });
+    r = await mountR3F(<Atmosphere shadowConfig={shadowConfig} />);
+    await r.step(2);
+    const { scene } = r.three();
+    expect(scene.fog?.isFogExp2).toBe(true);
+    expect(scene.fogNode?.isNode).toBe(true);
+  });
 
   it('the painted moon rides the frame\'s moonDir (f 0.62: far from the moon\'s own noon)', async () => {
     const f = 0.62;
@@ -142,26 +125,4 @@ describe('Atmosphere: the dome\'s moon and the height fog', () => {
     expect(angleDeg(skyFrameRef.current.moonDir, want), 'the published frame\'s moonDir is not the moon\'s arc').toBeLessThan(1e-4);
   });
 
-  it('sets the installed height fog node beside the scene fog it makes, and none when no node is installed', async () => {
-    // The WebGPU renderer never compiles the patched fog chunks, so its valley mist is this node (render/heightFogNode.js).
-    const made = [];
-    setHeightFogNodeFactory((sceneFog) => { const n = { sceneFog }; made.push(n); return n; });
-    try {
-      live({ gameTime: 0.25 * CYCLE_UNITS, isDay: true });
-      r = await mountR3F(<Atmosphere shadowConfig={shadowConfig} />);
-      await r.step(2);
-      const { scene } = r.three();
-      expect(scene.fog?.isFogExp2, 'SETUP: Atmosphere made no FogExp2').toBe(true);
-      expect(made, 'one fog node, for the one fog').toHaveLength(1);
-      expect(scene.fogNode).toBe(made[0]);
-      expect(made[0].sceneFog).toBe(scene.fog);
-    } finally {
-      setHeightFogNodeFactory(null);
-    }
-    await r.unmount();
-    r = await mountR3F(<Atmosphere shadowConfig={shadowConfig} />);
-    await r.step(1);
-    expect(r.three().scene.fog?.isFogExp2).toBe(true);
-    expect(r.three().scene.fogNode ?? null, 'the WebGL renderer fogs through the patched chunks, with no node').toBeNull();
-  });
 });

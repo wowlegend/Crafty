@@ -9,13 +9,11 @@
   "dependencies": {
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
-    "@react-three/postprocessing": "^3.2.2",
     "@react-three/rapier": "^2.2.0",
     "@simplewebauthn/server": "^14.2.1",
     "@vercel/functions": "^4.0.7",
     "framer-motion": "^14.14.0",
     "miniplex": "^2.0.0",
-    "postprocessing": "6.39.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "simplex-noise": "^4.0.3",
@@ -67,10 +65,5 @@
     "vite": "^8.4.0",
     "vitest": "^5.1.2",
     "yaml": "^2.9.1"
-  },
-  "overrides": {
-    "postprocessing": {
-      "three": "$three"
-    }
   }
 }

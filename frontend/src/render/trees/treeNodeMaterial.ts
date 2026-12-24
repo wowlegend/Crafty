@@ -12,7 +12,7 @@ import { looksBack, windAt, windTime, windTimeWas, windWas } from '../windNode.t
 import { cloudShadeNode } from '../landNodes.js';
 import { skyFrameRef, sunDirRef, cloudCoverRef } from '../mood.js';
 
-// The trees under WebGPU: bark and leaves in one draw a kind, a variant and a level (render/TreeField.jsx). Everything a
+// The trees: bark and leaves in one draw a kind, a variant and a level (render/TreeField.jsx). Everything a
 // tree is comes in three instanced vectors: `treeAt` its foot and size, `treeTurn` its heading and lean, `treeLook` its
 // hue, its value, a phase of its own and which share of a cross-fade it draws (render/trees/forest.ts).
 
@@ -99,7 +99,7 @@ export class TreeNodeMaterial extends NodeMaterial {
 
   constructor(layers: FoliageTextures) {
     super();
-    this.name = 'trees (node)';
+    this.name = 'trees';
     this.userData.leafy = true; // render/sunShadowFilter.ts
     this.lights = true;
     this.fog = true;
@@ -221,7 +221,7 @@ export class TreeNodeMaterial extends NodeMaterial {
 export class TreeShadowNodeMaterial extends TreeNodeMaterial {
   override compose(layers: FoliageTextures) {
     super.compose(layers);
-    this.name = 'tree shadows (node)';
+    this.name = 'tree shadows';
     this.castShadowPositionNode = this.positionNode;
     this.positionNode = Fn(() => { positionPrevious.assign(vec3(0)); return vec3(0); })();
   }

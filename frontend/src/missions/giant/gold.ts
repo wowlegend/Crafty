@@ -3,7 +3,7 @@
 // is one draw on the giant's skeleton; how a line looks is goldLook.ts.
 import * as THREE from 'three';
 import type { makeSkyFrame } from '../../render/mood.js';
-import { goldLook, goldUniforms } from './goldLook.ts';
+import { goldLook, goldUniforms, type GoldUniforms } from './goldLook.ts';
 
 type SkyFrame = ReturnType<typeof makeSkyFrame>;
 /** Seconds for a quarter to run from the crown to the tips, and to drain back when the giant wakes again. */
@@ -38,6 +38,8 @@ export interface Gold {
   /** As bright as white stone in this sky, `off` metres away, `t` seconds. */
   light(sky: SkyFrame, off: number, t: number): void;
   dispose(): void;
+  /** What its material reads. */
+  look: GoldUniforms;
 }
 
 export async function makeGold(raw: ArrayBuffer, skeleton: THREE.Skeleton, boneAt: (name: string) => number): Promise<Gold> {
@@ -67,5 +69,6 @@ export async function makeGold(raw: ArrayBuffer, skeleton: THREE.Skeleton, boneA
       u.breath.value = (t % BREATH_S) / BREATH_S * Math.PI * 2;
     },
     dispose() { mesh.geometry.dispose(); material.dispose(); },
+    look: u,
   };
 }

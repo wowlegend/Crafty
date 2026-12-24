@@ -2,8 +2,10 @@
 // scripts/art/bake-surfaces.py) laid over any mesh from three sides, so it needs no texture map of its own. Sizes are
 // metres: a mesh scaled up shows more stone, not bigger stone.
 import * as THREE from 'three';
-import { heldSky } from './heldLook.js';
-import { CRACK_BLUNT, CRACK_REACH, CRACK_TILE, crackField, mendOf } from './mendedGold.ts';
+import { MeshStandardNodeMaterial, type Node } from 'three/webgpu';
+import { abs, clamp, dot, float, materialColor, materialReference, materialRoughness, mix, modelScale, normalLocal, normalize, positionGeometry, pow, select, texture, transformNormalToView, varying, vec3 } from 'three/tsl';
+import { heldSky } from './heldLook.ts';
+import { wearGold } from './mendedGoldNode.ts';
 
 /** `tile` metres a repeat, `bump` how deep the relief reads, `rough` and `metal` as a standard material has them. */
 const KINDS = {
@@ -36,8 +38,8 @@ export interface SurfaceLook {
   /** It can be mended in gold: `mesh.userData.mended` 0..1 (mendedGold.ts). */
   gold?: boolean;
 }
-/** What a material maker is given: the two pictures and the numbers. */
-export interface SurfaceRecipe { map: THREE.Texture; relief: THREE.Texture; tile: number; bump: number; rough: number; square: boolean; gold: boolean; params: THREE.MeshStandardMaterialParameters }
+/** What a material is made of: the two pictures and the numbers. */
+interface SurfaceRecipe { map: THREE.Texture; relief: THREE.Texture; tile: number; bump: number; rough: number; square: boolean; gold: boolean; params: THREE.MeshStandardMaterialParameters }
 
 const loader = new THREE.TextureLoader();
 const pictures = new Map<string, THREE.Texture>();
@@ -63,77 +65,58 @@ export const surfacesHere = (kinds: readonly SurfaceKind[]) => Promise.all(kinds
  *  such picture in a hundred passes, so there is one. */
 export const mirroredSky = heldSky();
 
-function classic({ map, relief, tile, bump, rough, square, gold, params }: SurfaceRecipe) {
-  const m = new THREE.MeshStandardMaterial({ ...params, roughness: rough });
-  m.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, { uPhoto: { value: map }, uRelief: { value: relief }, uTile: { value: tile }, uBump: { value: bump } });
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vAt;\nvarying vec3 vOut;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt = position * vec3(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz), length(modelMatrix[2].xyz));\nvOut = normal;');
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>
-varying vec3 vAt; varying vec3 vOut;
-uniform sampler2D uPhoto; uniform sampler2D uRelief; uniform float uTile; uniform float uBump; uniform mat3 normalMatrix;
-vec3 photoN; float photoRough;
-`)
-      .replace('#include <color_fragment>', `#include <color_fragment>
-{
-  vec3 p = vAt / uTile, n = normalize(vOut), w = pow(abs(n), vec3(${square ? '40.0' : '6.0'})); w /= w.x + w.y + w.z;
-  vec2 a = p.zy, b = p.xz + 0.37, c = p.xy + 0.71;
-  ${square ? `vec2 one = w.x > 0.5 ? a : w.y > 0.5 ? b : c;
-  vec3 photo = texture2D(uPhoto, one).rgb, ra = texture2D(uRelief, one).xyz, rb = ra, rc = ra;` : `vec3 photo = texture2D(uPhoto, a).rgb * w.x + texture2D(uPhoto, b).rgb * w.y + texture2D(uPhoto, c).rgb * w.z;
-  vec3 ra = texture2D(uRelief, a).xyz, rb = texture2D(uRelief, b).xyz, rc = texture2D(uRelief, c).xyz;`}
-  diffuseColor.rgb *= 2.0 * photo;
-  photoRough = 2.0 * (ra.z * w.x + rb.z * w.y + rc.z * w.z);
-  vec2 sa = (ra.xy * 2.0 - 1.0) * uBump, sb = (rb.xy * 2.0 - 1.0) * uBump, sc = (rc.xy * 2.0 - 1.0) * uBump;
-  photoN = normalize(vec3(n.x, sa.y + n.y, sa.x + n.z) * w.x + vec3(sb.x + n.x, n.y, sb.y + n.z) * w.y + vec3(sc.x + n.x, sc.y + n.y, n.z) * w.z);
-}`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor * mix(1.0, photoRough, 0.6), 0.06, 1.0);')
-      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(normalMatrix * photoN);\n#ifdef DOUBLE_SIDED\nnormal *= faceDirection;\n#endif');
-  };
-  m.customProgramCacheKey = () => `surface ${square} ${gold}`;
-  if (gold) goldClassic(m);
-  return m;
-}
-/** mendedGoldNode.ts for the WebGL renderer. A mesh's `mended` goes with its own material there: three sends a shared
- *  material's numbers once a frame, so the last mesh drawn speaks for all that share it. */
-function goldClassic(m: THREE.MeshStandardMaterial) {
-  const mend = { value: new THREE.Vector3(-1, 0, 1) }, clock = { value: 0 }, laid = m.onBeforeCompile;
-  m.onBeforeRender = (_r, _s, _c, _g, object) => { mendOf(object as THREE.Object3D, mend.value); clock.value = performance.now() / 1000; };
-  m.onBeforeCompile = (shader, renderer) => {
-    laid.call(m, shader, renderer);
-    Object.assign(shader.uniforms, { uMend: mend, uClock: clock, uCracks: { value: crackField() } });
-    shader.vertexShader = shader.vertexShader.replace('varying vec3 vAt;', 'varying vec3 vAt; varying float vRise;').replace('vOut = normal;', 'vOut = normal;\nvRise = position.y;');
-    shader.fragmentShader = shader.fragmentShader
-      .replace('varying vec3 vAt;', 'varying vec3 vAt; varying float vRise; uniform vec3 uMend; uniform float uClock; uniform mediump sampler3D uCracks; vec4 seams;')
-      .replace('#include <roughnessmap_fragment>', `seams = vec4(0.0);
-{
-  float px = max(length(dFdx(vAt)), length(dFdy(vAt)));
-  vec2 f = texture(uCracks, vAt / ${CRACK_TILE.toFixed(3)}).rg;
-  float d = max(f.r * ${CRACK_REACH.toFixed(3)} - ${CRACK_BLUNT.toFixed(5)}, 0.0), across = clamp(max(abs(dFdx(d)), abs(dFdy(d))) / px, 0.0, 1.0);
-  if (uMend.x > -0.5) {
-    float run = uMend.x * 1.12 - clamp((vRise - uMend.y) / (uMend.z - uMend.y), 0.0, 1.0) * 0.72 - f.g * 0.28, here = smoothstep(0.0, 0.05, run);
-    float w = 0.012 * (f.g * 1.1 + 0.5) * (across * 0.65 + 0.35), thin = w * 0.35;
-    float light = (1.0 + 1.6 * (1.0 - smoothstep(0.02, 0.16, run)) * (1.0 - smoothstep(0.96, 1.0, uMend.x))) * (1.0 + 0.13 * sin(uClock * 1.25 + vAt.x));
-    seams.x = (1.0 - smoothstep(max(w - 0.75 * px, 0.0), w + 0.75 * px, d)) * clamp(w * 2.0 / px, 0.0, 1.0) * here;
-    seams.y = (1.0 - smoothstep(max(thin - 0.75 * px, 0.0), thin + 0.75 * px, d)) * clamp(thin * 2.0 / px, 0.0, 1.0) * (1.0 - here);
-    seams.z = clamp(1.0 - d / w, 0.0, 1.0) * light;
-    seams.w = exp(d / -0.035) * here * light;
+// three makes a program for each node graph it has not met, so the looks of one photograph share one graph and differ only
+// in what it reads off the material: a mission's twenty materials are a handful of programs.
+const graphs = new Map<string, ReturnType<typeof graph>>();
+function graph({ map, relief, bump, square }: SurfaceRecipe) {
+  const at = varying(vec3(positionGeometry.mul(modelScale))), tile = float(materialReference('userData.tile', 'float') as never);
+  const p = at.div(tile), n = normalize(varying(normalLocal)), way = abs(n);
+  const uv = [p.zy, p.xz.add(0.37), p.xy.add(0.71)];
+  const slope = (t: Node<'vec3'>) => t.xy.mul(2).sub(1).mul(bump);
+  const bend = [
+    (s: Node<'vec2'>) => vec3(n.x, s.y.add(n.y), s.x.add(n.z)),
+    (s: Node<'vec2'>) => vec3(s.x.add(n.x), n.y, s.y.add(n.z)),
+    (s: Node<'vec2'>) => vec3(s.x.add(n.x), s.y.add(n.y), n.z),
+  ];
+  let photo: Node<'vec3'>, bent: Node<'vec3'>, rough: Node<'float'>;
+  if (square) {
+    // Every face looks down one axis: one way in, two reads and not six.
+    const x = way.x.greaterThan(0.5), y = way.y.greaterThan(0.5), u = select(x, uv[0], select(y, uv[1], uv[2])) as Node<'vec2'>;
+    const r = texture(relief, u).xyz, s = slope(r);
+    photo = texture(map, u).rgb;
+    bent = select(x, bend[0](s), select(y, bend[1](s), bend[2](s))) as Node<'vec3'>;
+    rough = r.z;
+  } else {
+    const sharp = pow(way, vec3(6)), w = sharp.div(dot(sharp, vec3(1)));
+    const [ca, cb, cc] = uv.map((u) => texture(map, u).rgb), [ra, rb, rc] = uv.map((u) => texture(relief, u).xyz);
+    photo = ca.mul(w.x).add(cb.mul(w.y)).add(cc.mul(w.z));
+    bent = bend[0](slope(ra)).mul(w.x).add(bend[1](slope(rb)).mul(w.y)).add(bend[2](slope(rc)).mul(w.z));
+    rough = ra.z.mul(w.x).add(rb.z.mul(w.y)).add(rc.z.mul(w.z));
   }
-}
-vec3 stoneColour = diffuseColor.rgb;
-diffuseColor.rgb = mix(stoneColour, vec3(1.0, 0.66, 0.24), seams.x) * (1.0 - 0.8 * seams.y);
-#include <roughnessmap_fragment>`)
-      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.42, seams.x);\nmetalnessFactor = mix(metalnessFactor, 0.5, seams.x);')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += mix(vec3(0.8, 0.4, 0.09), vec3(1.15, 0.8, 0.38), seams.z) * seams.x + stoneColour * vec3(1.0, 0.5, 0.14) * seams.w * (1.0 - seams.x) * 0.6;');
+  return {
+    colorNode: materialColor.mul(photo).mul(2),
+    normalNode: transformNormalToView(normalize(bent)),
+    roughnessNode: clamp(mix(float(1), rough.mul(2), 0.6).mul(materialRoughness), 0.06, 1),
   };
 }
 
-let make: (r: SurfaceRecipe) => THREE.Material = classic;
-/** render/webgpuRenderer.js puts the node twin (surfaceNode.ts) in before the scene mounts. */
-export function setSurfaceFactory(factory: typeof make) { make = factory; }
+function make(recipe: SurfaceRecipe) {
+  const m = new MeshStandardNodeMaterial({ ...recipe.params, roughness: recipe.rough });
+  m.userData.tile = recipe.tile;
+  const key = `${recipe.map.uuid} ${recipe.square} ${recipe.gold}`;
+  let g = graphs.get(key);
+  if (!g) {
+    g = graph(recipe);
+    if (recipe.gold) {
+      const { colorNode, emissiveNode, roughnessNode, metalnessNode } = wearGold(Object.assign(new MeshStandardNodeMaterial(), g));
+      Object.assign(g, { colorNode, emissiveNode, roughnessNode, metalnessNode });
+    }
+    graphs.set(key, g);
+  }
+  return Object.assign(m, g);
+}
 
-const made = new Map<string, THREE.Material>();
+const made = new Map<string, MeshStandardNodeMaterial>();
 /** The one material of this kind and look, shared by every mesh that asks. */
 export function surface(kind: SurfaceKind, look: SurfaceLook) {
   const key = `${kind}|${JSON.stringify(look)}`;

@@ -11,10 +11,10 @@ import { startTerrain } from './terrainStream.ts';
 import { breakUp } from './breakUp.ts';
 import { grownColliders, treeFelled } from './chop.ts';
 import { grownAt } from './breakThings.ts';
-import { activeTerrainMaterial } from './terrainMaterial.ts';
+import { landMaterial } from './terrainNodeMaterial.ts';
 import { GameMethods } from '../GameMethods.ts';
 import { getInput } from '../input/inputState.ts';
-import { moodRef, skyFrameRef, sunDirRef, cloudCoverRef } from '../render/mood.ts';
+import { moodRef, skyFrameRef, sunDirRef, cloudCoverRef, landClock } from '../render/mood.ts';
 import { HubRender } from '../render/HubRender.tsx';
 import { LookoutSlot } from '../travel/LookoutSlot.tsx';
 import { LAND_ONLY } from './structureColliders.ts';
@@ -189,7 +189,7 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
     useAfterPhysicsStep(() => placedCells.afterStep());
 
     // Update shared terrain shader uniforms (the surviving LAND grade: danger-mood + aerial haze).
-    // W2: the water clock (time/timeOfDay) is gone — Ocean.jsx owns the animated surface + its own
+    // W2: the water clock (time/timeOfDay) is gone — render/WaterSurface.tsx owns the animated surface + its own
     // wave time now, so the land material has no time-varying term.
     useFrame((state) => {
         const mood = moodRef.current;                                   // smoothed by <Atmosphere>
@@ -197,23 +197,21 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
         // cycle, so the land hazes toward the horizon of this hour; a re-sample with no cycle would be noon's. Read
         // now, never retained.
         const frame = skyFrameRef.current;
-        const opaqueShader = activeTerrainMaterial().userData.shader;
-        if (opaqueShader) {
-            opaqueShader.uniforms.mood.value = mood;
-            opaqueShader.uniforms.skyHorizon.value.copy(frame.skyHorizon); // S2 aerial haze target
-            // The AO floor is the frame's `aoFloor`, aoFloorColor of the COMPOSED AMBIENT (the authored shadow tint).
-            // It multiplies the albedo of every occluded corner, so a sky colour here (blue by day, navy at night)
-            // would tint them all. Its luminance is AO_FLOOR's; only the hue follows the light.
-            opaqueShader.uniforms.uAoFloor.value.copy(frame.aoFloor);
-            // Cloud shadows: the sky dome's clock and the sun Atmosphere resolved.
-            opaqueShader.uniforms.uTime.value = state.clock.elapsedTime;
-            opaqueShader.uniforms.uSunDir.value.copy(sunDirRef.current);
-            opaqueShader.uniforms.uCloudCover.value = cloudCoverRef.current;
-        }
+        const u = landMaterial().userData.shader.uniforms;
+        u.mood.value = mood;
+        u.skyHorizon.value.copy(frame.skyHorizon); // S2 aerial haze target
+        // The AO floor is the frame's `aoFloor`, aoFloorColor of the COMPOSED AMBIENT (the authored shadow tint).
+        // It multiplies the albedo of every occluded corner, so a sky colour here (blue by day, navy at night)
+        // would tint them all. Its luminance is AO_FLOOR's; only the hue follows the light.
+        u.uAoFloor.value.copy(frame.aoFloor);
+        // Cloud shadows: the sky dome's clock and the sun Atmosphere resolved.
+        u.uTime.value = landClock.current = state.clock.elapsedTime;
+        u.uSunDir.value.copy(sunDirRef.current);
+        u.uCloudCover.value = cloudCoverRef.current;
     });
     // The chunks that stand, drawn, solid and answering for their floor (world/land.js). Which are asked for, in what order,
     // and when each lands is the streamer's (world/chunkStreamer.js).
-    const land = React.useMemo(() => createLand({ world, rapier, material: activeTerrainMaterial(), placedCells, ground, radius: viewRadius(), from: { cx: chunkOf(camera.position.x), cz: chunkOf(camera.position.z) } }), [world, rapier, placedCells, ground]); // eslint-disable-line react-hooks/exhaustive-deps
+    const land = React.useMemo(() => createLand({ world, rapier, material: landMaterial(), placedCells, ground, radius: viewRadius(), from: { cx: chunkOf(camera.position.x), cz: chunkOf(camera.position.z) } }), [world, rapier, placedCells, ground]); // eslint-disable-line react-hooks/exhaustive-deps
     useEffect(() => {
         let wiped = false;
         const leave = terrain.show({

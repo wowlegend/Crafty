@@ -1,24 +1,21 @@
-// The first-person hands as a viewmodel: their own scene, camera and render pass, drawn by the composer right after
-// the world (GameScene.jsx PostFX), so they take the grade, SMAA, tone mapping and bloom like everything else but never
+// The first-person hands as a viewmodel: their own scene and camera, drawn right after the world in its own pass
+// (render/nodePostFx.tsx), so they take the grade, SMAA, tone mapping and bloom like everything else but never
 // sink into a wall. No JSX here, so the projection, the value floor and the anchors are node-testable
-// (tests/gates/viewmodel-gates.test.js); render/ViewmodelLayer.jsx mounts the hands into this scene.
+// (tests/gates/viewmodel-gates.test.js); render/ViewmodelLayer.tsx mounts the hands into this scene.
 import * as THREE from 'three';
 
-import type { ViewmodelPass } from './viewmodelPass.ts';
 import type { makeSkyFrame } from './mood.js';
 import type { Triple } from '../types/place.ts';
-import { realMaterial } from './realMaterial.ts';
 import { FLASH_COLOR, hemiWithFlash } from '../game/lightning.ts';
 import { TIERS } from './quality.js';
 import { CHUNK_SIZE } from '../world/chunkLayout.ts';
 import { installValueFloor } from './valueFloor.js';
-import { asSkyLight } from './skyLightSlot.ts';
+import { installSkyLight } from './skyLightNode.ts';
 
 /**
  * fov: vertical degrees, fixed, so the main camera's speed FOV (75 to 85) does not stretch the hands.
- * depthSlice: the share of the depth buffer the hands occupy, at its near end. Not a depth clear: the composer copies
- * the depth buffer into the texture GodRays tests the sun against after ViewmodelPass as well (see needsDepthBlit
- * below), so the world's depth and the hands' must both be in the buffer then; a clear would leave the hands' alone and
+ * depthSlice: the share of the depth buffer the hands occupy, at its near end. Not a depth clear: the sun's shafts test
+ * the sun against the depth after the hands are drawn, so the world's depth and the hands' must both be in the buffer then; a clear would leave the hands' alone and
  * the sun would shine through every wall. In the slice the hands are nearer than any world surface beyond
  * near / (1 - depthSlice) of the main camera (0.102 m against its 0.1 m near plane), and still test against each other.
  */
@@ -65,10 +62,10 @@ export function makeHandLightRig() {
   const key = new THREE.DirectionalLight(0xffffff, 1.5);
   key.castShadow = false;
   const points = Array.from({ length: HAND_POINT_LIGHTS }, () => new THREE.PointLight(0xffffff, 0));
-  // Under WebGPU the hands stand in the world's own sky light, turned from the eye's space to the world's.
+  // The hands stand in the world's own sky light, turned from the eye's space to the world's.
   hemi.userData.toWorld = new THREE.Matrix4();
-  const skyLit = asSkyLight(hemi);
-  return { ambient, hemi, key, points, skyLit };
+  installSkyLight(hemi);
+  return { ambient, hemi, key, points };
 }
 
 const _lw = new THREE.Vector3();
@@ -174,12 +171,11 @@ export function mirrorSkyLight(
   return rig;
 }
 
-interface Viewmodel { scene: THREE.Scene; camera: ViewmodelCamera; pass: ViewmodelPass | null; rig: ReturnType<typeof makeHandLightRig>; hands: THREE.Group }
+interface Viewmodel { scene: THREE.Scene; camera: ViewmodelCamera; rig: ReturnType<typeof makeHandLightRig>; hands: THREE.Group }
 let _vm: Viewmodel | null = null;
 
 /** The one viewmodel scene, camera and light rig (process lifetime, like the toon gradient). `hands` is the group the
- *  hands mount into, apart from the rig, so the lookbook can count what is mounted. `pass` is null until the WebGL chain
- *  asks for it (render/viewmodelPass.ts). */
+ *  hands mount into, apart from the rig, so the lookbook can count what is mounted. */
 export function getViewmodel(): Viewmodel {
   if (_vm) return _vm;
   const scene = new THREE.Scene();
@@ -189,7 +185,7 @@ export function getViewmodel(): Viewmodel {
   const hands = new THREE.Group();
   hands.name = 'hands';
   scene.add(rig.ambient, rig.hemi, rig.key, rig.key.target, ...rig.points, hands);
-  _vm = { scene, camera, pass: null, rig, hands };
+  _vm = { scene, camera, rig, hands };
   return _vm;
 }
 
@@ -229,8 +225,3 @@ export const FIST: Readonly<Record<'pos' | 'size', Triple>> = { pos: [-0.012, -0
 /** Each hand's rest rotation (Euler XYZ): the forearm runs back and down toward the camera, the right turned to show the
  *  back of the glove, the left with its palm up for what it carries. */
 export const HAND_REST_ROT: Readonly<Record<Side, Triple>> = { right: [-0.1, 0.2, 0.2], left: [0.32, -0.3, -0.15] };
-
-/** A lit material with the floor, for anything else the hands hold (the selected block). */
-export function makeHeldMaterial(hex: string) {
-  return installValueFloor(realMaterial(null, { color: hex, roughness: 0.9 }));
-}

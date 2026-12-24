@@ -1,4 +1,4 @@
-import React, { useRef, useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useRef, useState, useEffect, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import { Outlines } from './Outlines.tsx';
@@ -25,7 +25,6 @@ import { rankStature } from '../night/eliteLook.ts';
 import { featureColor, mobFeatures, type FeatureBox } from '../game/mobFeatures.ts';
 import { useT, type Line } from '../i18n/i18n.ts';
 import { characterModelUrl, characterModel, loadCharacterModel, type CharacterModel } from './characterModels.ts';
-import { shadersBuiltBefore } from './useShadersBuilt.js';
 import { settlerLine } from '../game/road.ts';
 
 // MobModel + HealthBar — the mob render cluster, extracted BYTE-EXACT from SimplifiedNPCSystem.jsx
@@ -84,7 +83,7 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
   }, []);
 
   // A character with an authored body (render/characterModels.js: the hub NPCs and the mob types in its table) draws it once
-  // loaded and its shaders are built; until then a shade of its size stands there. The box is for a kind with no body yet,
+  // loaded; until then a shade of its size stands there. The box is for a kind with no body yet,
   // and for one whose body failed to load.
   const bodyModelUrl = characterModelUrl(entity);
   const [bodyModel, setBodyModel] = useState<CharacterModel | null>(() => (bodyModelUrl ? characterModel(bodyModelUrl) : null));
@@ -95,9 +94,7 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
     loadCharacterModel(bodyModelUrl).then((model) => { if (!live) return; if (model) setBodyModel(model); else setFailed(true); });
     return () => { live = false; };
   }, [bodyModelUrl, bodyModel]);
-  // A model whose body has built before is drawn at once, and the box never shows (render/useShadersBuilt.js).
-  const [bodyReady, setBodyReady] = useState(() => !!bodyModel && shadersBuiltBefore(bodyModel.gltf));
-  const markBodyReady = useCallback(() => setBodyReady(true), []);
+  const bodyReady = !!bodyModel;
   const authored = useRef(false); // read in the frame loop: which body is drawn
   authored.current = bodyReady;
   const recorded = useRef(false); // it moves by recorded clips (motion/), which reel and give way by themselves
@@ -312,8 +309,7 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
         {/* A mission's own guardian is drawn by its mission's scene (missions/tower/scene.tsx). */}
         {entity.missionBody ? null : (<>
         {bodyModel && (<>
-          <bodyModel.Body gltf={bodyModel.gltf} motion={bodyModel.motion} outline={!!q.charOutline} entity={entity}
-            onReady={markBodyReady} />
+          <bodyModel.Body gltf={bodyModel.gltf} motion={bodyModel.motion} outline={!!q.charOutline} entity={entity} />
         </>)}
         {!bodyReady && bodyModelUrl && !failed && (
           <mesh name="mob-shade" position={[0, (bodyH + headH) / 2 - 0.3, 0]}>

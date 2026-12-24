@@ -3,32 +3,23 @@ import { materialReference, vec3, vec4, float, pow, dot, clamp, mix, step, norma
 import * as THREE from 'three';
 import { gone } from './seeThroughNode.ts';
 import type { Float, Vec3 } from '../types/nodes.ts';
-import { getToonGradient, REAL_RIM, RIM, type RimUniforms } from './characterStyle.ts';
+import { getToonGradient, REAL_RIM, rimUniforms, type RimUniforms } from './characterStyle.ts';
 
-// The mob toon material for three's WebGPURenderer (`?renderer=webgpu`; docs/superpowers/plans/
-// 2026-12-01-webgpu-renderer-plan.md, step 2). That renderer does not run onBeforeCompile, so characterStyle.ts
-// installRim's GLSL patch is written here again as nodes: the fresnel rim and the contact flash on the band facing the
-// key light. Only the WebGPU path imports this module (render/webgpuRenderer.js), so three's node build stays out of
-// the boot bundle.
+// What every body wears: a toon or a physically lit surface, with the two things a fight writes on it, the fresnel edge light and the contact
+// flash on the band facing the key light. Their numbers are `userData.rim` (characterStyle.ts rimUniforms), which MobToonMaterial, the feedback
+// grammar and the dev bridge write.
+//
+// three shares one program among materials whose cache keys match, and a node made in setupOutput is not in that key. So the program reads each
+// value through a material reference, which three points at the drawn material before each draw, as it does a toon's colour: every mob shares the
+// one program and flashes on its own. The key carries the rim, so no plain toon ever draws with this program, nor this material with a plain
+// toon's. Both go on after the fog.
 
-/**
- * A toon node material with the shared two-band gradient and installRim's rim and flash. Its uniforms are
- * `userData.rim`, under installRim's names and in its shape, whose `.value` MobToonMaterial, the feedback grammar and
- * the dev bridge write and read as they do the classic ones.
- *
- * three shares one program among materials whose cache keys match, and a node made in setupOutput is not in that key.
- * So the program reads each value through a material reference, which three points at the drawn material before each
- * draw, as it does a toon's colour: every mob shares the one program and flashes on its own. The key carries the rim,
- * so no plain toon ever draws with this program, nor this material with a plain toon's.
- *
- * The GLSL added both after fog, at the very end of the program, so they go in after setupOutput's fog here; the
- * renderer's tone mapping comes after them in this pipeline (it runs once on the frame), where the GLSL's came before.
- */
+/** The shared two-band toon. */
 export class MobToonNodeMaterial extends MeshToonNodeMaterial {
   constructor() {
     super();
     this.gradientMap = getToonGradient();
-    this.userData.rim = rimUniforms(RIM);
+    this.userData.rim = rimUniforms();
   }
 
   override customProgramCacheKey() {
@@ -43,7 +34,7 @@ export class MobToonNodeMaterial extends MeshToonNodeMaterial {
 /** The edge light and the flash as a shader reads them. */
 export interface Edge { color: Vec3; power: Float; strength: Float; own: Float; flash: Float }
 
-/** The realistic body's twin (render/MobRealMaterial.tsx): the same rim and flash on a physically lit surface. */
+/** The realistic body (render/MobRealMaterial.tsx). */
 export class MobRealNodeMaterial extends MeshStandardNodeMaterial {
   constructor() {
     super();
@@ -55,7 +46,7 @@ export class MobRealNodeMaterial extends MeshStandardNodeMaterial {
     return `${super.customProgramCacheKey()}|mobRealRim`;
   }
 
-  /** The sky it mirrors is the scene's own sky light (render/skyLightNode.ts), not the painted one the WebGL material wears. */
+  /** The sky it mirrors is the scene's own sky light (render/skyLightNode.ts). */
   override setupEnvironment() { return null; }
 
   override setupOutput(builder: NodeBuilder, outputNode: Node) {
@@ -65,7 +56,7 @@ export class MobRealNodeMaterial extends MeshStandardNodeMaterial {
   edge(): Edge { return ownEdge(); }
 }
 
-/** The twins of a great body's own, and of what glows on it. Thrown away where it is drawn, not as a mask: its shadow stays whole. */
+/** A body great enough to stand over a hero, and what glows on it (render/seeThroughNode.ts). Thrown away where it is drawn, not as a mask: its shadow stays whole. */
 export class GreatBodyNodeMaterial extends MobRealNodeMaterial {
   override customProgramCacheKey() { return `${super.customProgramCacheKey()}|seeThrough`; }
   override setupDiffuseColor(builder: NodeBuilder) { gone().discard(); super.setupDiffuseColor(builder); }
@@ -73,16 +64,6 @@ export class GreatBodyNodeMaterial extends MobRealNodeMaterial {
 export class GreatGlowNodeMaterial extends MeshBasicNodeMaterial {
   override customProgramCacheKey() { return `${super.customProgramCacheKey()}|seeThrough`; }
   override setupDiffuseColor(builder: NodeBuilder) { gone().discard(); super.setupDiffuseColor(builder); }
-}
-
-function rimUniforms({ color, power, strength }: { color: string; power: number; strength: number }): RimUniforms {
-  return {
-    uRimColor: { value: new THREE.Color(color) },
-    uRimPower: { value: power },
-    uRimStrength: { value: strength },
-    uRimOwn: { value: 0 },
-    uFlash: { value: 0 },
-  };
 }
 
 function ownEdge(): Edge {
@@ -94,8 +75,8 @@ function withRim(builder: NodeBuilder, out: Node<'vec4'>, { color, power, streng
   const rimDot = float(1).sub(clamp(dot(normalize(normalView), positionViewDirection), 0, 1));
   const rimOwn = mix(vec3(1), min(vec3(1), diffuseColor.rgb.mul(3).add(0.04)), own);
   const lit = out.rgb.add(color.mul(pow(rimDot, power)).mul(strength).mul(rimOwn));
-  // The band facing the key light: the scene's first directional light, as the GLSL's directionalLights[0]. With none,
-  // the whole surface flashes, as the GLSL's NUM_DIR_LIGHTS == 0 branch did.
+  // The band facing the key light: the scene's first directional light. With none,
+  // the whole surface flashes.
   const { lightsNode } = builder as NodeBuilder & { lightsNode?: { getLights(): THREE.Light[] } };
   const key = lightsNode?.getLights().find((l) => (l as THREE.DirectionalLight).isDirectionalLight);
   const fgLit = key ? step(0, dot(normalView, lightTargetDirection(key))) : float(1);

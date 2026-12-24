@@ -288,12 +288,8 @@ export default defineConfig(({ command, mode, isPreview }) => ({
         // For zero-stutter gameplay, we intentionally want these loaded upfront.
         chunkSizeWarningLimit: 4000,
         rolldownOptions: {
-            // n8ao 2.x (a dependency of @react-three/postprocessing 3.2, which the game never mounts: DECISIONS
-            // 2026-10-28 item 29) declares no `sideEffects` and parses a 44 KB JSON of network weights at module top
-            // level, so without this rule the whole package ships in the r3f chunk unused. Nothing imports it but
-            // that package's N8AO component.
             // annotations: devtest/testBridge.js marks its hooks as droppable for the players' build; the e2e build needs them.
-            treeshake: { annotations: mode !== 'e2e', moduleSideEffects: [{ test: /node_modules[\\/]n8ao[\\/]/, sideEffects: false }] },
+            treeshake: { annotations: mode !== 'e2e' },
             output: {
                 minify: buildMinify(command, mode),
                 // Peel the big STABLE leaf libs out of the app entry chunk. They still load upfront (no dynamic
@@ -308,10 +304,7 @@ export default defineConfig(({ command, mode, isPreview }) => ({
                         { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler|zustand|use-sync-external-store)[\\/]|vite\/preload-helper/, priority: 40 },
                         { name: 'rapier', test: /node_modules[\\/]@dimforge[\\/]/, priority: 30 },
                         { name: 'three', test: (id) => /node_modules[\\/](three|three-stdlib)[\\/]/.test(id) && !THREE_WEBGPU.test(id) && !isNodeAddon(id) && !THREE_GLTF_LOADER.test(id), priority: 20 },
-                        { name: 'r3f', test: /node_modules[\\/]@react-three[\\/](?!postprocessing)/, priority: 10 },
-                        // WebGL's post chain, which a WebGPU page never runs (render/postChain.jsx). Under r3f, or it would take
-                        // React Three Fiber, which it imports, with it.
-                        { name: 'postprocessing', test: /node_modules[\\/](@react-three[\\/]postprocessing|postprocessing)[\\/]/, priority: 5 },
+                        { name: 'r3f', test: /node_modules[\\/]@react-three[\\/]/, priority: 10 },
                     ],
                 },
             },

@@ -3,7 +3,6 @@ import {
   cascadesDue, createCascadeSchedule, createShadowSchedule, shadowDue, SHADOW_MAX_HZ, markShadowWorldChanged, shadowWorldEpoch,
 } from '../../src/render/shadowSchedule.js';
 import { aimShadow, makeShadowAim } from '../../src/render/shadowAim.js';
-import { resetShadowForConfig } from '../../src/render/shadowReset.js';
 import { sunArcDirection, MOOD_SCALARS } from '../../src/render/mood.js';
 import { DAY_LENGTH_SECONDS } from '../../src/game/dayNight.js';
 
@@ -15,7 +14,7 @@ import { DAY_LENGTH_SECONDS } from '../../src/game/dayNight.js';
  * `shadow.autoUpdate === false && shadow.needsUpdate === false` (WebGLShadowMap.js:110), so Atmosphere now sets
  * needsUpdate only when this schedule says a render is due:
  *   - IMMEDIATELY when the world's meshes changed (a chunk mounted, remeshed or left — a placed block must cast within
- *     two frames), and on a tier change (shadowReset forces it itself);
+ *     two frames);
  *   - otherwise when the map's aim turned (in steps of 0.5 deg) or moved (render/shadowAim.js), or a dynamic caster is
  *     present — and never more than SHADOW_MAX_HZ (30) times a second.
  * F2: the sun's steps alone are about 723 renders a cycle (measured below with the real arc, not the refute's estimate),
@@ -24,17 +23,6 @@ import { DAY_LENGTH_SECONDS } from '../../src/game/dayNight.js';
  * nothing moves.
  * BLIND SPOT: the dynamic-caster SIGNAL (camera moved, ECS mobs/allies/loot, boss, beast, phantom) is Atmosphere's and is
  * not driven here; the e2e for it is not written in this lane (see the plan's open items).
- *
- * Mutation-Proof: via scripts/dev/mutate.sh on src/render/shadowSchedule.js and src/render/shadowReset.js, receipts in the
- * commit:
- *   S1 no rate cap                                                  -> RED expected (the 30 Hz case)
- *   S2 plausible-wrong: the sun step measured frame to frame          -> RED expected (slow drift never renders)
- *   S3 plausible-wrong: a world change waits for the rate cap         -> RED expected (the two-frame case)
- *   S4 the sun step ignored                                          -> RED expected (the static-scene sun case)
- *   S5 the centre check ignored                                      -> RED expected (the centre case)
- *   S7 the centre's height ignored                                   -> RED (the height case; this branch's commit)
- *   S6 shadowReset no longer forces an update                        -> RED expected
- *   S0 identity (a comment edit)                                     -> must SURVIVE
  */
 const unit = (v) => { const l = Math.hypot(...v); return v.map((x) => x / l); };
 const SUN = unit([-55, 48, -52]);
@@ -117,17 +105,6 @@ describe('shadowDue', () => {
     expect(renders, 'renders per cycle (the step, not the day length, sets this)').toBeGreaterThan(1100);
     expect(renders, 'renders per cycle (the step, not the day length, sets this)').toBeLessThan(1600);
     expect(hz, `${renders} renders over a ${CYCLE_S} s day`).toBeLessThan(3.5);
-  });
-});
-
-describe('a tier change still forces a render', () => {
-  it('resetShadowForConfig drops the map AND asks for a render (autoUpdate is off now)', () => {
-    let disposed = 0;
-    const shadow = { map: { dispose: () => { disposed += 1; } }, camera: { updateProjectionMatrix() {} }, autoUpdate: false, needsUpdate: false };
-    resetShadowForConfig(shadow);
-    expect(disposed).toBe(1);
-    expect(shadow.map).toBeNull();
-    expect(shadow.needsUpdate, 'a tier change left the new map unrendered').toBe(true);
   });
 });
 

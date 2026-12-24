@@ -7,7 +7,7 @@ vi.mock('../../src/render/quickDraws.ts', () => ({ drawsPieces: true }));
 const { Crowd } = await import('../../src/render/crowd.ts');
 const { crowdMembers, joinCrowd } = await import('../../src/render/crowdMembers.ts');
 const { crowdNumbers, BODY } = await import('../../src/render/crowdNodeMaterial.ts');
-const { MobRealNodeMaterial } = await import('../../src/render/mobToonNodeMaterial.ts');
+const { MobRealNodeMaterial } = await import('../../src/render/mobNodeMaterials.ts');
 const { FlatBones } = await import('../../src/render/flatBones.ts');
 
 const shape = new THREE.BufferGeometry();

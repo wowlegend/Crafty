@@ -10,7 +10,7 @@ import type { Float, Vec2, Vec3, Vec4 } from '../types/nodes.ts';
 // Grass from afar. Past the blades that are drawn one by one (render/sward), a meadow is still tufts with dark between them,
 // tips the sun shines through, and a slope that never goes as dark as bare ground would: its blades stand every way, and some
 // always face the light. The near ground (groundLook.ts) and the land past it (farGround.ts) both wear this, so a hill keeps its
-// nap all the way out. Only the WebGPU path imports this module.
+// nap all the way out.
 
 /** A tuft is this many metres across at the least, and this share of its distance from the eye: some ten points wide. */
 const LEAST = 0.55, SEEN = 0.011;
