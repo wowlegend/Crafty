@@ -16,6 +16,7 @@ import { CREATURE_STRINGS } from '../../src/i18n/creatureStrings.js';
 import { MENU_STRINGS } from '../../src/i18n/menuStrings.js';
 import { COUNTER_STRINGS } from '../../src/i18n/counterStrings.js';
 import { POWER_STRINGS } from '../../src/i18n/powerStrings.ts';
+import { BOND_STRINGS } from '../../src/i18n/bondStrings.ts';
 import '../../src/ui/crates/armsStrings.js'; // merges its lines on import
 import { classifyKeys, tallyKinds, deadKeys } from '../../src/i18n/keyReachability.js';
 
@@ -30,6 +31,7 @@ const CREATURES_MERGED = mergeStrings(CREATURE_STRINGS);
 mergeStrings(MENU_STRINGS);
 mergeStrings(COUNTER_STRINGS);
 mergeStrings(POWER_STRINGS);
+mergeStrings(BOND_STRINGS); // the stones that rise, and the bonds (powers/stones, ui/powers)
 mergeStrings(COOP_STRINGS); // the friends' chunk (net/ui)
 mergeStrings(ENDING_WORDS); // the ending's (ui/ending)
 mergeStrings(SPEED_WORDS); // the speed test's page (speedTest/page.tsx)

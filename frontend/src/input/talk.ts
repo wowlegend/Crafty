@@ -117,8 +117,9 @@ export function talkToNearest(store: GameState): Told | null {
   if (waitsForNight(store, playerPoint(store.gameCamera?.position))) { store.startDuskRush?.(); return 'night'; }
   // The wheel in hand is let go before anything else is reached for; what stands on the shore comes before boarding.
   if (GameMethods.ship?.steering() && GameMethods.ship.use()) return 'ship';
-  if (GameMethods.mission?.use()) return 'mission';
+  // A stone that rose for them and is looked at is what they mean.
   if (GameMethods.stones?.here()) return GameMethods.stones.take() ? 'rune' : null;
+  if (GameMethods.mission?.use()) return 'mission';
   if (GameMethods.ship?.use()) return 'ship';
   if (store.coach) return null; // a new player's first fight: nobody stops to chat
   const at = playerPoint(store.gameCamera?.position); // the body's: a form's camera is behind it
@@ -172,10 +173,10 @@ export function actNear(store: GameState): Offer | null {
   const out = (store.hearthLit === false && !huskFirst(store)) || (store.hearthLit === true && !(store.hearthFlame > 0) && isCalm(getStance(), store.lastHurtAt, worldNow()));
   if (out && Math.hypot(p.x - HEARTH_BRAZIER.x, p.z - HEARTH_BRAZIER.z) <= KINDLE_RANGE) return { act: 'kindle' };
   if (waitsForNight(store, p)) return { act: 'night' };
+  if (GameMethods.stones?.here()) return { act: 'rune', line: 'act.rune' };
   // A mission's chest, mirror or beast (missions/types.ts offer): on a thumb screen this prompt is the only way to press it.
   const line = GameMethods.ship?.steering() ? null : GameMethods.mission?.offer();
   if (line) return { act: line.slice('act.'.length), line };
-  if (GameMethods.stones?.here()) return { act: 'rune', line: 'act.rune' };
   if (store.callStone) return { act: 'stone', line: 'rematch.ask', vars: { boss: store.callStone.name, n: store.callStone.tier } };
   if (store.shipState) return { act: 'ship', line: `ship.word.${store.shipState}` };
   if (store.coach) return null;

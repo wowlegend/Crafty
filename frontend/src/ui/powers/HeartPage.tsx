@@ -84,8 +84,7 @@ function PlaceList({ place, view, wear, t }: { place: Place; view: PowersView; w
   );
 }
 
-function HeartList({ view, wake, t }: { view: PowersView; wake: PowersActs['wake']; t: T }) {
-  const n = worn(view);
+function HeartList({ view, wake, t, n }: { view: PowersView; wake: PowersActs['wake']; t: T; n: Record<Family, number> }) {
   const wakes = Object.fromEntries(FAMILIES.map((f) => [HEART_OF[f], f])) as Partial<Record<HeartId, Family>>;
   const rank = (h: HeartId) => (view.hearts.includes(h) ? 0 : 1);
   return (
@@ -147,7 +146,7 @@ export function HeartPage({ view, acts, onClose, bonds = null }: { view: PowersV
         <Wheel view={view} looked={looked} onLook={setLooked} t={t} />
         <div className="powers-side menu-scroll" key={looked.kind + ('id' in looked && looked.kind !== 'bond' ? looked.id : '')}>
           {looked.kind === 'place' ? <PlaceList place={looked.id} view={view} wear={acts.wear} t={t} />
-            : looked.kind === 'heart' ? <HeartList view={view} wake={acts.wake} t={t} />
+            : looked.kind === 'heart' ? <HeartList view={view} wake={acts.wake} t={t} n={n} />
             : looked.kind === 'bond' ? bonds && <BondList view={bonds} acts={{ swap: acts.swap!, lay: acts.lay! }} looked={looked.id} />
               : <ElementLook id={looked.id} view={view} t={t} />}
         </div>

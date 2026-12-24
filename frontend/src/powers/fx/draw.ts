@@ -430,10 +430,10 @@ export function makeFx(looks: Looks) {
   /** A whirlwind: two strands wound up a funnel, turning, and what it has picked up going round in it. */
   const funnel = (w: Twister, now: number, dt: number) => {
     const c = TINT[w.el], on = Math.min(1, (now - w.from) / 350, (w.until - now) / 400), high = 4.2 * on;
-    for (let s = 0; s < 3; s++) {
+    for (let s = 0; s < 4; s++) {
       pts.length = 0;
-      for (let i = 0; i <= 26; i++) { const u = i / 26, a = now * -0.011 + s * TAU / 3 + u * 9, r = (0.28 + 1.35 * u ** 1.4) * (1 + 0.08 * Math.sin(now * 0.02 + i)), sway = Math.sin(now * 0.003 + u * 2.4 + w.seed * 9) * 0.35 * u; pts.push(w.x + Math.cos(a) * r + sway, w.y + 0.05 + u * high, w.z + Math.sin(a) * r); }
-      ribbon((u) => 0.07 + 0.2 * u, (u) => on * (0.95 - 0.6 * u), s === 1 ? c.core : c.glow);
+      for (let i = 0; i <= 26; i++) { const u = i / 26, a = now * -0.011 + s * TAU / 4 + u * 9, r = (0.28 + 1.35 * u ** 1.4) * (1 + 0.08 * Math.sin(now * 0.02 + i)), sway = Math.sin(now * 0.003 + u * 2.4 + w.seed * 9) * 0.35 * u; pts.push(w.x + Math.cos(a) * r + sway, w.y + 0.05 + u * high, w.z + Math.sin(a) * r); }
+      ribbon((u) => 0.09 + 0.26 * u, (u) => on * (0.5 - 0.3 * u), s % 2 ? c.deep : c.glow);
     }
     ring({ x: w.x, y: w.y + 0.03, z: w.z }, 1.7 * on, 0.25 + ((now / 600 + w.seed) % 1) * 0.7, c.glow, w.el === 'fire' ? RING.burn : w.el === 'storm' ? RING.crackle : w.el === 'void' ? RING.pull : RING.frost, w.seed);
     if (w.el === 'fire') for (let i = 0; i < 4; i++) { const a = now * -0.011 + i * TAU / 4, u = (i + 0.5) / 4, r = 0.3 + u; flame(w.x + Math.cos(a) * r, w.y + u * high - 0.4, w.z + Math.sin(a) * r, 0.9 * on, 1.1 * on, on, h1(w.seed + i)); }

@@ -1,10 +1,10 @@
 /* What the screen says of the stones that rise and of what wakes (ui/powers/StoneWords.tsx) */
-.stone-say { position: absolute; left: 50%; bottom: max(calc(var(--b) + 164px), calc(21% + 40px)); z-index: 30; transform: translateX(-50%); width: min(520px, calc(100vw - 36px)); display: grid; justify-items: center; gap: 5px; text-align: center; padding: 20px 40px 14px; pointer-events: none;
+.stone-say { position: absolute; left: 50%; bottom: max(calc(var(--b) + 152px), calc(21% + 30px)); z-index: 30; transform: translateX(-50%); width: min(520px, calc(100vw - 36px)); display: grid; justify-items: center; gap: 4px; text-align: center; padding: 16px 40px 12px; pointer-events: none;
   background: radial-gradient(closest-side, rgb(var(--ui-ink) / 0.8), rgb(var(--ui-ink) / 0.58) 55%, transparent); animation: act-in 160ms cubic-bezier(0.2, 0, 0, 1); }
 .stone-say small { display: flex; align-items: center; gap: 7px; font-size: 16px; font-weight: 700; color: var(--tone); }
-.stone-say p { font-size: 19px; line-height: 1.3; text-wrap: balance; }
+.stone-say p { font-size: 18px; line-height: 1.25; text-wrap: balance; }
 .stone-say b { font: 600 18px/1.2 theme('fontFamily.display'); color: rgb(var(--ui-text-muted)); text-wrap: balance; }
-.stone-say b[data-wakes] { color: rgb(var(--ui-accent-raise)); }
+.stone-say b[data-wakes] { font-size: 20px; color: rgb(var(--ui-accent-raise)); } .stone-say p.stone-wakes { font-size: 17px; color: rgb(var(--ui-text)); }
 .waking { position: absolute; left: 50%; top: 15%; z-index: 31; transform: translateX(-50%); width: min(620px, calc(100vw - 32px)); display: grid; justify-items: center; gap: 4px; padding: 26px 44px 30px; text-align: center; pointer-events: none; color: rgb(var(--ui-text));
   background: radial-gradient(closest-side, rgb(var(--ui-ink) / 0.82), rgb(var(--ui-ink) / 0.6) 52%, transparent); animation: waking-in 520ms cubic-bezier(0.16, 1, 0.3, 1), waking-out 420ms ease-in 4.7s forwards; }
 .waking-art { display: flex; gap: 10px; color: var(--tone); filter: drop-shadow(0 0 16px color-mix(in srgb, var(--tone) 70%, transparent)); }

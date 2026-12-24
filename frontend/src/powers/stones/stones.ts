@@ -41,6 +41,8 @@ export const standing: { stones: readonly Stone[]; from: number; sinks: number; 
 export const useStones = create<{ looked: Stone | null }>()(() => ({ looked: null }));
 
 let quietFrom = 0, rests = 0, asked = 0, look = -1;
+/** Quiet for so long with no room before their eyes, they come up where there is any. */
+const SETTLES_MS = 9000;
 const UP = { x: 0, y: 1, z: 0 };
 const foeWithin = (p: Point, r: number) => { for (const e of mobsQuery.entities) if (isHostile(e) && !e.dyingUntil && e.health > 0 && Math.hypot(e.position.x - p.x, e.position.z - p.z) < r) return true; return false; };
 
@@ -63,19 +65,19 @@ const ground: Ground = {
 /** Whether this is a moment for it: on their feet on open land, with nothing to fight, to hear or to watch. */
 function quiet(p: Point): boolean {
   const s = S();
-  return isInputLive(s, getInput().active) && !s.coach && !s.missionCard && !s.spineCard && !s.missionShot && !s.missionHere && !s.fishing && s.hearthLit !== false
+  return isInputLive(s, getInput().active) && !s.coach && !s.missionCard && !s.spineCard && !s.missionShot && !s.missionHere && !s.fishing && s.hearthLit !== false && !GameMethods.mission?.offer()
     && !s.beastFormActive && !s.beastCharging && !reshaped() && !woken() && !riding() && !GameMethods.ship?.steering() && feet.grounded && !playerFight.doing
     && !(bossCombat.active && bossCombat.health > 0) && isCalm(getStance(), s.lastHurtAt, worldNow()) && !chestInReach(s.treasureChestsList, s.playerPosition) && !foeWithin(p, QUIET_M);
 }
 
 /** The rune's own three notes, each a little higher than the last: nothing else in the game climbs like that. */
 const NOTES = [0.84, 1.06, 1.26];
-function rise(p: Point): boolean {
+function rise(p: Point, anywhere: boolean): boolean {
   const s = S();
   s.offerRunes?.();
   const { runeBook, level } = S(), { offer } = runeBook, soles = { x: p.x, y: p.y - 0.9, z: p.z };
   if (!offer?.length) return false;
-  const at = placesFor(soles, eye.dir, ground);
+  const at = placesFor(soles, eye.dir, ground, anywhere);
   if (!at) return false;
   const now = worldNow();
   // Two that are left stand on either side of the middle.
@@ -122,8 +124,7 @@ export function stepStones() {
   if (!choicesNow(s.runeBook, s.level) || now < rests || !quiet(p)) { quietFrom = 0; return; }
   if (!quietFrom) quietFrom = now;
   if (now - quietFrom < QUIET_MS) return;
-  // No room here: a few steps on there may be.
-  if (!rise(p)) quietFrom = now;
+  rise(p, now - quietFrom > SETTLES_MS); // with no room here, a few steps on there may be
 }
 
 /** What the talk verb asks (input/talk.ts): whether a press would take a rune, and to take it. */

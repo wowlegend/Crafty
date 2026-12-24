@@ -23,11 +23,11 @@ mergeStrings(BOND_STRINGS);
 const tone = (c: string) => ({ '--tone': c }) as CSSProperties;
 
 /** The one line under what it does: what taking it would wake, before what it would cost. */
-export function changes(s: Stone, t: (key: Line, vars?: Record<string, string>) => string): { text: string; wakes: boolean } | null {
+export function changes(s: Stone, t: (key: Line, vars?: Record<string, string>) => string): { text: string; wakes: boolean; what?: string } | null {
   const { c, stir, had } = s;
   if (isCurse(c)) return { text: t('stones.price'), wakes: false };
-  if (stir.heart) return { text: t('stones.heart', { heart: t(`heart.${stir.heart}`) }), wakes: true };
-  if (stir.wakes.length) { const [a, b] = familiesOf(stir.wakes[0]); return { text: t('stones.wakes', { a: t(`family.${a}`), b: t(`family.${b}`), name: t(`bond.${stir.wakes[0]}`) }), wakes: true }; }
+  if (stir.heart) return { text: t('stones.heart', { heart: t(`heart.${stir.heart}`) }), wakes: true, what: t(`heart.${stir.heart}.what`) };
+  if (stir.wakes.length) { const [a, b] = familiesOf(stir.wakes[0]); return { text: t('stones.wakes', { a: t(`family.${a}`), b: t(`family.${b}`), name: t(`bond.${stir.wakes[0]}`) }), wakes: true, what: t(`bond.${stir.wakes[0]}.what`) }; }
   if (had) return { text: had + 1 >= TIERS ? t('stones.whole', { family: t(`family.${familyOf(c)}`) }) : t('stones.greater'), wakes: false };
   const instead = stir.instead ? t('stones.instead', { rune: t(`rune.${stir.instead}`) }) : '';
   if (stir.sleeps.length) return { text: [instead, t('stones.sleeps', { name: t(`bond.${stir.sleeps[0]}`) })].filter(Boolean).join(' \u00B7 '), wakes: false };
@@ -41,6 +41,7 @@ function Looked({ s }: { s: Stone }) {
       <small>{isCurse(c) ? t('curse.title') : <><Drawn glyph={familyGlyph(familyOf(c))} size={15} />{t(`family.${familyOf(c)}`)}{` \u00B7 ${t(`place.${placeOf(c as Rune)}`)}`}</>}</small>
       <p>{t((isCurse(c) ? `curse.${c}.what` : `rune.${c}.what`) as Line)}</p>
       {more && <b data-wakes={more.wakes || undefined}>{more.text}</b>}
+      {more?.what && <p className="stone-wakes">{more.what}</p>}
     </div>
   );
 }

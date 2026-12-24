@@ -82,7 +82,7 @@ export function carve(c: Choice, name: string) {
     ctx.shadowColor = color; ctx.shadowBlur = 12;
     ctx.fillStyle = '#FFF6E6';
     let px = 92;
-    do { ctx.font = `600 ${px}px Grenze, "XiaoWei Core", "XiaoWei Rest", "Songti SC", serif`; px -= 4; } while (ctx.measureText(name).width > 360 && px > 34);
+    do { ctx.font = `600 ${px}px Grenze, "XiaoWei Core", "XiaoWei Rest", "Songti SC", serif`; px -= 4; } while (ctx.measureText(name).width > 336 && px > 34);
     ctx.fillText(name, 256, 628);
   }
   map.take();

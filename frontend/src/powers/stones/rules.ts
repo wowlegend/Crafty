@@ -5,7 +5,9 @@ import type { Flat, Point } from '../../types/place.ts';
 /** How far ahead they stand, how far apart round the player, and how much room each wants round it and over it. */
 export const AHEAD_M = 4.6, APART = 0.5, ROOM_M = 0.75, HIGH_M = 3;
 /** The turns tried from straight ahead when the ground there will not have them, radians. */
-const TURNS = [0, 0.35, -0.35, 0.75, -0.75, 1.2, -1.2, 1.8, -1.8, 2.5, -2.5, Math.PI];
+const TURNS = [0, 0.3, -0.3, 0.6, -0.6, 1.2, -1.2, 1.8, -1.8, 2.5, -2.5, Math.PI];
+/** How many of those are before the player's eyes. */
+const IN_VIEW = 5;
 /** The most the ground may rise or fall between the player's feet and a stone's. */
 const STEP_M = 1.1;
 /** What they keep clear of: the fire's own place, the great ring, a building and the way round it. */
@@ -24,10 +26,11 @@ export interface Ground {
 export const homely = ({ x, z }: Flat) => Math.hypot(x - HUB_FIRE.x, z - HUB_FIRE.z) < FIRE_M || Math.hypot(x - HOME_RING.x, z - HOME_RING.z) < RING_M
   || HUB_BUILDINGS.some((b) => { const m = standsAt(b); return Math.hypot(x - m.x, z - m.z) < BUILDING_M; });
 
-/** Three places in an arc before the soles at `at` of whoever looks along `look`, the left one first; or null where there is no room for them. */
-export function placesFor(at: Point, look: Flat, g: Ground): Point[] | null {
+/** Three places in an arc before the soles at `at` of whoever looks along `look`, the left one first; or null where there is no room for them.
+ *  `anywhere`: behind them too, once they have waited. */
+export function placesFor(at: Point, look: Flat, g: Ground, anywhere = true): Point[] | null {
   const facing = Math.atan2(look.z, look.x);
-  next: for (const turn of TURNS) {
+  next: for (const turn of anywhere ? TURNS : TURNS.slice(0, IN_VIEW)) {
     const out: Point[] = [];
     for (const side of [-APART, 0, APART]) {
       const a = facing + turn + side, x = at.x + Math.cos(a) * AHEAD_M, z = at.z + Math.sin(a) * AHEAD_M, y = g.floor(x, z, at.y + 0.6);

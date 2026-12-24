@@ -15,7 +15,8 @@ import { currentBeat, PAYS } from '../../src/night/questSpine.js';
 import { placesAt } from '../../src/game/soulbind.ts';
 import { gain, isOpen, newBook } from '../../src/powers/book.ts';
 import { isCurse } from '../../src/powers/curses.ts';
-import { HEART_OF, PLACES, WAKES, runeOf } from '../../src/powers/runes.ts';
+import { bonds } from '../../src/powers/on.ts';
+import { HEART_OF, PLACES, WAKES, isRune, runeOf } from '../../src/powers/runes.ts';
 import { CRATE } from '../../src/game/crates.ts';
 import { onBlow } from '../../src/fight/strike.ts';
 
@@ -120,7 +121,8 @@ async function outfit({ level, weapon, stepMs, family = null, wear = null }) {
     return { runeBook: { ...s.runeBook, owed: [], offer: null, worn, owned: Object.fromEntries(Object.values(worn).map((r) => [r, 1])), heart: Object.keys(worn).length >= WAKES ? HEART_OF[family] : 'beast' } };
   });
   // The runes that are named, each in its place, and what they wake; and those with a price.
-  if (wear) useGameStore.setState((s) => ({ runeBook: { ...wear.filter((r) => !isCurse(r)).reduce((b, r) => gain(b, r, 99), { ...newBook(), open: s.runeBook.open }), curses: wear.filter(isCurse) } }));
+  if (wear) bonds.on = !wear.includes('apart');
+  if (wear) useGameStore.setState((s) => ({ runeBook: { ...wear.filter(isRune).reduce((b, r) => gain(b, r, 99), { ...newBook(), open: s.runeBook.open }), curses: wear.filter(isCurse) } }));
   useGameStore.setState((s) => ({ playerHealth: s.maxHealth, mana: s.maxMana ?? s.mana, _spawnTime: 0 }));
 }
 
