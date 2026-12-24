@@ -36,6 +36,15 @@ export const columnHeight = (columns: Columns, x: number, z: number) => {
   return groundHeight(columns.surface[c], columns.topY[c]);
 };
 
+/** How far the ground has gone down since the land was made: a cave's mouth has opened it, or somebody dug. */
+function sunk(columns: Columns, ground: Uint8Array, x: number, z: number) {
+  if (x < 0 || z < 0 || x >= CHUNK_SIZE || z >= CHUNK_SIZE) return 0; // the next chunk's own
+  const top = columns.topY[(z + APRON) * SPAN + (x + APRON)];
+  let y = top;
+  while (y > 0 && !isGround(ground, voxelIndex(x, y, z))) y--;
+  return top - y;
+}
+
 /** What the ground at column (x, z) is made of, blended over five columns: snow, sand, rock, soil; the rest is turf. */
 function groundMix(columns: Columns, x: number, z: number, out: Float32Array) {
   out[0] = out[1] = out[2] = out[3] = 0;
@@ -50,6 +59,8 @@ function groundMix(columns: Columns, x: number, z: number, out: Float32Array) {
 
 const I = Object.fromEntries(BIOME_NAMES.map((n, i) => [n, i])) as Record<BiomeName, number>;
 const mix4 = new Float32Array(4);
+/** The eight columns round one. */
+const ROUND = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]] as const;
 /** Rime on a blade, and the snow on a stone (sRGB). */
 const FROST = [0.89, 0.93, 0.98];
 const shares = new Float32Array(BIOME_NAMES.length);
@@ -127,6 +138,8 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground }: {
       site.whole[i] = untouched(columns, blocks, ground, x, z) ? 1 : 0;
       if (h < SEA_LEVEL + 0.9 || !site.whole[i]) continue;
       const steep = 1 - smoothstep(0.55, 0.8, ny);
+      // Blades set between a column that has sunk and one that has not would stand in the air: a lip is bare.
+      if (ROUND.some(([dx, dz]) => sunk(columns, ground, x + dx, z + dz) > 0)) continue;
       const stone = columns.top[c] === STONE ? 0.25 : 1;
       // A hollow holds water and grows tall; a crest is grazed short.
       const hollow = (columnHeight(columns, x + 2, z) + columnHeight(columns, x - 2, z) + columnHeight(columns, x, z + 2) + columnHeight(columns, x, z - 2)) / 4 - h;
