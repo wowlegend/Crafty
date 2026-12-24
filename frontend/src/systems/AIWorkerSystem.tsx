@@ -4,7 +4,9 @@ import { useFrame, useThree } from '@react-three/fiber';
 import type { Camera } from 'three';
 import { useGameStore } from '../store/useGameStore';
 import { mobsQuery } from '../ecs/world.ts';
-import { routinePositionInto, npcFollowT, turnToward } from '../game/npcRoutine.ts';
+import { makeDay, MEETS, stepDay, type Day } from '../world/villageDay.ts';
+import type { NeighbourRole } from '../world/hubLayout.ts';
+import { talkAction } from '../night/questSpine.ts';
 import { floorsFor, heightGridAt, snapMob } from '../game/localPath.ts';
 import { floorUnderPoint } from '../game/mobFloor.ts';
 import { strikesToApply, holdStagger } from '../game/perfectDodge.ts';
@@ -17,10 +19,9 @@ const _target = { x: 0, y: 0, z: 0 };
 /** The player a mob's attack is meant for: this browser's (null), or a friend's record (net/players.js). */
 const friendPrey = (attack: MobAttack) => players().find((p) => !p.self && p.id === attack.prey) ?? null;
 
-// Per-frame scratch + ground cadence for the ambient hub-NPC routine below: its lerp moves each NPC a few centimetres.
-const _npcTarget = { x: 0, z: 0 };
-const NPC_GREET_M = 4; // a neighbour stops and turns to a player this near
-const NPC_GROUND_PROBE_EVERY = 10; // ~6Hz at 60fps, staggered per NPC
+const _days = new WeakMap<Mob, Day>(); // how far each neighbour is with theirs
+const _four: Partial<Record<NeighbourRole, { e: Mob; day: Day }>> = {};
+const NO_STORY = { index: 0, accepted: false, done: false };
 import { spellSlowFactor } from '../game/freeze.ts';
 import AIWorker from '../workers/ai.worker.ts?worker';
 import { sureWorker } from '../utils/sureWorker.ts';
@@ -42,7 +43,7 @@ import { EVENTS, emit } from '../game/eventBus.ts';
 import { noticeCry } from '../audio/voicePick.ts';
 import { simSeed } from '../game/simRandom.ts';
 import { net } from '../net/role.ts';
-import { players } from '../net/players.ts';
+import { inCompany, players } from '../net/players.ts';
 import { blowLands, feetOf, feetUnderEye } from '../combat/blowPath.ts';
 
 // AIWorkerSystem: hands every mob to its mind in a worker 15 times a second and does what comes back (moves, blows, who it
@@ -205,46 +206,29 @@ export const AIWorkerSystem = () => {
     return () => worker.terminate();
   }, []);
 
-  // M-AMBIENT.2: gentle ambient routine for the static hub NPCs (the AI worker + knockback skip them).
-  // Each isNPC follows its routine (work at its post, a lap round it, home at night; game/npcRoutine.ts), stops and turns
-  // to a player who comes near, and re-reads ground Y so it stays FLUSH even at the patrol extremes (the M-HUB float
-  // class).
+  // The village's four, whom the mind and every shove pass over, go about their day (world/villageDay.ts) and are set on the
+  // ground wherever they stand.
   const npcProbeFrame = useRef(0);
   useFrame((state, frameDelta) => {
     const delta = worldDelta(frameDelta); // hub NPCs hold through a hitstop like the rest of the world (R4.6)
     const store = useGameStore.getState();
-    const isDay = store.isDay;
-    const seconds = leaderNow() / 1000; // one round, on every friend's screen
+    const t = leaderNow() / 1000; // one round, on every friend's screen
     const frame = npcProbeFrame.current++;
-    const player = store.playerPosition;
-    const follow = npcFollowT(delta); // per SECOND, not per frame: the pace no longer depends on the refresh rate
-    let i = 0;
+    const talks = !!(store.spineCard || store.showTradingInterface || store.showForge), people = players();
     for (const e of mobsQuery.entities) {
-      if (!e?.isNPC || e.homeX === undefined || e.homeZ === undefined) continue;
-      routinePositionInto(_npcTarget, e.homeX, e.homeZ, seconds, isDay, e.roam);
-      const px = player ? player.x - e.position.x : 0;
-      const pz = player ? player.z - e.position.z : 0;
-      e.met = !!player && px * px + pz * pz < NPC_GREET_M * NPC_GREET_M;
-      let face = e.met ? Math.atan2(px, pz) : e.facing ?? 0;
-      if (!e.met) {
-        const dx = _npcTarget.x - e.position.x;
-        const dz = _npcTarget.z - e.position.z;
-        e.position.x += dx * follow;
-        e.position.z += dz * follow;
-        if (dx * dx + dz * dz > 0.01) face = Math.atan2(dx, dz);
+      if (!e?.isNPC || e.homeX === undefined || !e.role) continue;
+      let day = _days.get(e);
+      if (!day) { _days.set(e, day = makeDay()); _four[e.role] = { e, day }; }
+      // Each friend is at their own place in the story, so with friends in it keeps nobody home: whoever walks up to a post is met there.
+      const word = inCompany() ? null : talkAction(store.questSpine ?? NO_STORY, e.role), meets = MEETS[e.role];
+      stepDay(day, e, { t, dt: delta, isDay: store.isDay, people, waits: word === 'offer' || word === 'handIn', talks, mate: meets && _four[meets] });
+      // The floor under their feet (one under an awning stays under it, R7.1), asked as a point, every step or so and now and
+      // then at rest: their ways brush the houses, whose columns are a wall to a body (world/groundIndex.ts).
+      if (store.getMobGroundLevel && (day.gone > 0.12 || frame % 60 === 0)) {
+        const floor = floorUnderPoint(store.getMobFloor, store.getMobGroundLevel, e.position.x, e.position.z, e.position.y);
+        if (floor != null && Number.isFinite(floor)) { day.floor = floor + 0.5; day.gone = 0; }
       }
-      e.rotation = turnToward(e.rotation, face, Math.min(1, delta * 4));
-      // At a 0.04 lerp an NPC moves a few centimetres a frame, so asking every frame answers the same question sixty
-      // times a second. Staggered by index so the four hub NPCs do not all ask on the same frame.
-      if (store.getMobGroundLevel && (frame + i) % NPC_GROUND_PROBE_EVERY === 0) {
-        // The floor under its feet (a hub NPC under an awning stays under it, R7.1), asked as a point: the patrol is
-        // scripted, not stepped, and brushes the houses, whose columns are a wall to a body (world/groundIndex.js).
-        const gy = floorUnderPoint(store.getMobFloor, store.getMobGroundLevel, e.position.x, e.position.z, e.position.y);
-        if (gy != null && Number.isFinite(gy)) {
-          e.position.y += ((gy + 0.5) - e.position.y) * 0.1;
-        }
-      }
-      i++;
+      if (Number.isFinite(day.floor)) e.position.y += (day.floor - e.position.y) * (1 - Math.exp(-9 * delta));
     }
   });
 

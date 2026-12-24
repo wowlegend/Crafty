@@ -41,6 +41,7 @@ class Wearer:
     def __init__(self, body, src, second=None, stance=1.0, reach=1.0, soft=0.985, pole=False, upright=0.0, staff=None, free=False):
         self.b, self.s = body, src
         self.upright, self.staff, self.free = upright, staff, free
+        self.plant = 0.0    # how far a pole stays where it stands when the hips go from it, 0 to 1
         self.back = [(ours, theirs) for ours, theirs in SPINE if body.has(ours)]      # a thing of stone has no neck, and few have two joints in the small of the back
         self.pole = pole
         self.second, self.reach, self.soft = second, reach, soft
@@ -133,7 +134,7 @@ class Wearer:
             RR = p.world('hand_R')[0]
             RR = turn(RR @ self.shaft['R'], np.array([0, 1.0, 0])) @ RR
             hips = p.world('hips')[1]
-            self._arm(p, '_R', np.array([hips[0], 0, hips[2]]) + self.staff - RR @ self.grip['R'], self._elbow(p, '_R'), RR)
+            self._arm(p, '_R', np.array([hips[0], 0, hips[2]]) * (1 - self.plant) + self.staff - RR @ self.grip['R'], self._elbow(p, '_R'), RR)
         self.fingers(f, p)
         for s, S in (('_L', 'Left'), ('_R', 'Right')):
             foot = f.R(S + 'Foot')
