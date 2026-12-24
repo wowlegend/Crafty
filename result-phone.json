@@ -1,0 +1,116 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 4.059,
+   "real": 11.348000000000015,
+   "did": {
+    "steps": 123,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Twin Knives",
+    "dug": 0
+   },
+   "game": 57.387,
+   "real": 41.43020000000001,
+   "did": {
+    "steps": 1739,
+    "swings": 21,
+    "casts": 11,
+    "dodges": 4,
+    "roars": 1,
+    "jumps": 3,
+    "metres": 238
+   },
+   "said": []
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 4,
+      "crowd": 6,
+      "run": {
+       "page": 365,
+       "card": 819,
+       "cardMost": 821,
+       "models": 61
+      },
+      "dawn": {
+       "page": 358,
+       "card": 815,
+       "cardMost": 821,
+       "models": 61
+      }
+     },
+     {
+      "minutes": 5,
+      "crowd": 10,
+      "run": {
+       "page": 379,
+       "card": 869,
+       "cardMost": 870,
+       "models": 65
+      },
+      "dawn": {
+       "page": 375,
+       "card": 889,
+       "cardMost": 889,
+       "models": 67
+      }
+     },
+     {
+      "minutes": 5,
+      "crowd": 8,
+      "run": {
+       "page": 391,
+       "card": 913,
+       "cardMost": 913,
+       "models": 68
+      },
+      "dawn": {
+       "page": 385,
+       "card": 924,
+       "cardMost": 924,
+       "models": 69
+      }
+     }
+    ],
+    "most": 924,
+    "mobs": 15
+   },
+   "game": 907.863,
+   "real": 525.4853999999999,
+   "did": {
+    "steps": 27511,
+    "swings": 390,
+    "casts": 101,
+    "dodges": 78,
+    "heavies": 5,
+    "roars": 12,
+    "jumps": 78,
+    "metres": 6470
+   },
+   "said": [],
+   "first": "the page's own memory held 451 MB, and 450 is as much as it may | {\"at\":[-1.1,52.9,5],\"health\":\"350/350\",\"alive\":true,\"level\":10,\"coins\":888,\"day\":true,\"night\":4,\"story\":{\"index\":0,\"held\":true},\"missionHere\":null,\"foes\":[\"emberhusk 2.3 m\"],\"panel\":[]}"
+  }
+ ],
+ "turned": []
+}
