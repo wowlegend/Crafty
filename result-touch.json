@@ -1,0 +1,445 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 18,
+ "of": 19,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.528,
+   "real": 4.841100000000006,
+   "did": {
+    "steps": 16
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/title-touch.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Mason's Maul"
+   },
+   "game": 34.122,
+   "real": 11.2915,
+   "did": {
+    "steps": 1034,
+    "swings": 16,
+    "casts": 12,
+    "dodges": 6,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 189
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-fight-touch.jpg"
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 3,
+    "coins": 63,
+    "at": "11",
+    "left": 16
+   },
+   "game": 62.904,
+   "real": 1.5156999999999972,
+   "did": {
+    "steps": 88,
+    "metres": 11
+   },
+   "said": [
+    "118s put away for 1 minutes on open ground, and all stood as it was left"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-errand-touch.jpg"
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "armour:Wooden Shield",
+    "weapon": "Mason's Maul"
+   },
+   "game": 10.692,
+   "real": 3.488399999999994,
+   "did": {
+    "steps": 324,
+    "metres": 56
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mine-and-forge-touch.jpg"
+  },
+  {
+   "name": "works",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tree": "oak",
+    "chops": 4,
+    "wood": 3,
+    "dug": 14,
+    "built": 3,
+    "broken": 3
+   },
+   "game": 22.539,
+   "real": 108.91459999999996,
+   "did": {
+    "steps": 683,
+    "jumps": 1,
+    "metres": 31
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/works-touch.jpg"
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 29,
+    "steps": 61,
+    "health": 225
+   },
+   "game": 11.253,
+   "real": 4.085400000000023,
+   "did": {
+    "steps": 341,
+    "jumps": 3,
+    "metres": 81
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/watchtower-touch.jpg"
+  },
+  {
+   "name": "first night",
+   "ok": true,
+   "error": null,
+   "out": {
+    "night": 1,
+    "level": 6,
+    "flameLow": 1,
+    "lit": true
+   },
+   "game": 184.866,
+   "real": 43.40779999999999,
+   "did": {
+    "steps": 5602,
+    "swings": 115,
+    "casts": 23,
+    "dodges": 17,
+    "heavies": 6,
+    "roars": 3,
+    "jumps": 10,
+    "falls": 1,
+    "metres": 411
+   },
+   "said": [
+    "362s fell: {\"at\":[-6.5,53,-5],\"health\":\"0/265\",\"alive\":false,\"level\":5,\"coins\":189,\"day\":false,\"night\":1,\"story\":{\"index\":2,\"accepted\":true,\"done\":false},\"missionHere\":null,\"foes\":[\"zombie 1.9 m\",\"zombie 2.1 m\",\"emberhusk 7.6 m\"],\"panel\":[]}"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-night-touch.jpg"
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.528,
+   "real": 14.003,
+   "did": {},
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/save-and-reload-touch.jpg"
+  },
+  {
+   "name": "death",
+   "ok": true,
+   "error": null,
+   "out": {
+    "fellAt": [
+     7,
+     9
+    ],
+    "roseAt": [
+     2,
+     2
+    ],
+    "coinsLost": 0,
+    "mobs": 16
+   },
+   "game": 3.333,
+   "real": 0.9096999999999534,
+   "did": {
+    "steps": 101,
+    "falls": 1,
+    "metres": 3
+   },
+   "said": [
+    "20s fell: {\"at\":[7.3,52.8,8.6],\"health\":\"0/285\",\"alive\":false,\"level\":6,\"coins\":233,\"day\":true,\"night\":1,\"story\":{\"index\":3,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/death-touch.jpg"
+  },
+  {
+   "name": "powers",
+   "ok": false,
+   "error": "blows on burning monsters and no fire grew: {\"casts\":51,\"lit\":24,\"blows\":17,\"grown\":0,\"greats\":4,\"burst\":1} | {\"at\":[0.3,52.9,3.6],\"health\":\"305/305\",\"alive\":true,\"level\":7,\"coins\":397,\"day\":true,\"night\":2,\"story\":{\"index\":3,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[],\"panel\":[]}",
+   "out": null,
+   "game": 1543.596,
+   "real": 84.61709999999998,
+   "did": {
+    "steps": 10412,
+    "casts": 51,
+    "jumps": 4,
+    "falls": 1,
+    "metres": 294
+   },
+   "said": [
+    "1398s put away for 20 minutes in a fight, and all stood as it was left",
+    "1425s fell: {\"at\":[-7.6,52.7,-4.9],\"health\":\"0/285\",\"alive\":false,\"level\":6,\"coins\":245,\"day\":false,\"night\":2,\"story\":{\"index\":3,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[\"spider 1.1 m\",\"zombie 2.7 m\",\"zombie 3.2 m\",\"zombie 3.6 m\"],\"panel\":[]}"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/powers-touch.jpg",
+   "first": "blows on burning monsters and no fire grew: {\"casts\":34,\"lit\":16,\"blows\":13,\"grown\":0,\"greats\":3,\"burst\":0} | {\"at\":[4.3,52.9,3.1],\"health\":\"305/305\",\"alive\":true,\"level\":7,\"coins\":399,\"day\":true,\"night\":2,\"story\":{\"index\":3,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+  },
+  {
+   "name": "shrine",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 113,
+    "level": 6
+   },
+   "game": 201.465,
+   "real": 39.0205,
+   "did": {
+    "steps": 6105,
+    "swings": 21,
+    "casts": 8,
+    "dodges": 6,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 373
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/shrine-touch.jpg"
+  },
+  {
+   "name": "bell",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 143,
+    "level": 7,
+    "picks": 3,
+    "falls": 0
+   },
+   "game": 1321.803,
+   "real": 31.812200000000068,
+   "did": {
+    "steps": 3691,
+    "swings": 2,
+    "casts": 2,
+    "heavies": 1,
+    "jumps": 8,
+    "metres": 416
+   },
+   "said": [
+    "239s walked 143 m to the bell",
+    "1477s put away for 20 minutes in the Sunken Bell, and all stood as it was left"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/bell-touch.jpg"
+  },
+  {
+   "name": "mirror",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 171,
+    "level": 8,
+    "falls": 0
+   },
+   "game": 49.962,
+   "real": 15.3245,
+   "did": {
+    "steps": 1514,
+    "swings": 4,
+    "casts": 2,
+    "jumps": 8,
+    "metres": 312
+   },
+   "said": [
+    "1572s walked 171 m to the mirror"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mirror-touch.jpg"
+  },
+  {
+   "name": "pup",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 372,
+    "rode": 457,
+    "rodeFor": 29
+   },
+   "game": 198.528,
+   "real": 54.980599999999974,
+   "did": {
+    "steps": 6016,
+    "swings": 134,
+    "casts": 14,
+    "dodges": 33,
+    "heavies": 3,
+    "roars": 3,
+    "jumps": 29,
+    "metres": 1544
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/pup-touch.jpg"
+  },
+  {
+   "name": "tower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 401,
+    "level": 9,
+    "falls": 0
+   },
+   "game": 122.067,
+   "real": 37.138,
+   "did": {
+    "steps": 3699,
+    "swings": 16,
+    "casts": 4,
+    "dodges": 1,
+    "roars": 1,
+    "jumps": 7,
+    "metres": 691
+   },
+   "said": [
+    "1866s walked 401 m to the tower"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/tower-touch.jpg"
+  },
+  {
+   "name": "captain",
+   "ok": true,
+   "error": null,
+   "out": {
+    "night": 3,
+    "level": 10,
+    "flameLow": 0.75,
+    "lit": true
+   },
+   "game": 224.598,
+   "real": 68.5845,
+   "did": {
+    "steps": 6806,
+    "swings": 140,
+    "casts": 34,
+    "dodges": 40,
+    "heavies": 2,
+    "roars": 3,
+    "jumps": 8,
+    "metres": 1061
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/captain-touch.jpg"
+  },
+  {
+   "name": "dragon",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tries": 1,
+    "level": 10,
+    "weapon": "Mason's Maul"
+   },
+   "game": 146.619,
+   "real": 44.33589999999991,
+   "did": {
+    "steps": 4443,
+    "swings": 76,
+    "casts": 13,
+    "dodges": 10,
+    "heavies": 1,
+    "jumps": 17,
+    "metres": 1232
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/dragon-touch.jpg"
+  },
+  {
+   "name": "maps",
+   "ok": true,
+   "error": null,
+   "out": {
+    "captain": 235,
+    "kegBalls": 1,
+    "wreck": 1493,
+    "eyeBalls": 2,
+    "skull": 1575,
+    "shown": 1,
+    "ghostBalls": 9,
+    "ghost ship": 1638,
+    "bottle": 1657,
+    "the X": 1694,
+    "level": 11
+   },
+   "game": 1694.109,
+   "real": 214.76849999999988,
+   "did": {
+    "steps": 14973,
+    "swings": 200,
+    "casts": 37,
+    "dodges": 37,
+    "heavies": 2,
+    "roars": 1,
+    "jumps": 29,
+    "metres": 5336
+   },
+   "said": [
+    "3798s put away for 20 minutes at the ship's wheel, and all stood as it was left"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/maps-touch.jpg"
+  },
+  {
+   "name": "giant",
+   "ok": true,
+   "error": null,
+   "out": {
+    "acts": {
+     "stomp": 3,
+     "stand": 23,
+     "buck": 11,
+     "reel": 3,
+     "walk": 3,
+     "swat": 7
+    },
+    "falls": 0,
+    "thrown": 1,
+    "level": 11
+   },
+   "game": 125.235,
+   "real": 63.86830000000005,
+   "did": {
+    "steps": 3795,
+    "swings": 112,
+    "jumps": 1,
+    "metres": 742
+   },
+   "said": [
+    "4169s the giant lies down: {\"acts\":{\"stomp\":3,\"stand\":23,\"buck\":11,\"reel\":3,\"walk\":3,\"swat\":7},\"falls\":0,\"thrown\":1}"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/giant-touch.jpg"
+  }
+ ],
+ "turned": []
+}
