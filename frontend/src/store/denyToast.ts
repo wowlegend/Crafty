@@ -5,9 +5,9 @@ import { deniedReason, type DenyKind } from '../game/deniedReason.ts';
 import { toFree } from '../world/common.ts';
 import { useGameStore } from './useGameStore.jsx';
 
-let _lastDeniedAt = 0;
+let _lastDeniedAt = -Infinity;
 
-/** `ctx`: the block or the Aspect the line names. */
+/** `ctx`: what the line names (game/deniedReason.ts). */
 export function notifyDenied(kind: DenyKind, ctx?: string | number) {
   const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
   if (now - _lastDeniedAt < 1000) return;

@@ -14,11 +14,12 @@ import { reached, dragonOnLine } from '../arms/armsWorld.ts';
 import { hurtDragon } from '../arms/strike.ts';
 import { bodyRadius } from '../game/mobSlide.ts';
 import { burning, charged, touch, wet, type By, type Way, type World } from './states.ts';
-import { isMighty } from './elements.ts';
+import { isMighty } from '../game/eliteRank.ts';
 import { show } from './stage.ts';
 
-/** How high the void hangs one, and how high and how fast a blade throws it. */
-const HANG_M = 1.5, UP_M = 2.5, UP_MPS = 11;
+/** How high the void hangs one, and how high and how fast a blade throws it. A cut from the ground has to reach it: at a metre and a half the sword's
+ *  light one went by under the feet of a Husk for the first second. */
+const HANG_M = 1.3, UP_M = 2.5, UP_MPS = 11;
 const FALL = 20;
 const FLING_MPS = 26;
 /** On the caster's light blow: what one it meets takes, what each costs it, and where it ends. */
@@ -40,7 +41,7 @@ const groundAt = (x: number, z: number, y: number) => {
 };
 
 /** `up`: a blade throws it up, and nothing of the void is in it. A friend's page has said so of one it lifted (net/holdSync.ts). */
-export function hang(e: Mob, ms: number, by: By, up = !!e.thrownUp && (e.liftedUntil ?? 0) > worldNow()) {
+export function hang(e: Mob, ms: number, by: By, up = !!e.thrownUp && (e.liftedUntil ?? 0) > worldNow(), high = up ? UP_M : HANG_M) {
   // The browser that runs it hangs it up, once it hears.
   if (e.remote ? !light(e) : !canLift(e) || (e.gripped && !loose.has(e))) return false;
   e.thrownUp = up;
@@ -49,7 +50,7 @@ export function hang(e: Mob, ms: number, by: By, up = !!e.thrownUp && (e.liftedU
   e.slide = null;
   e.toss = undefined;
   e.windupUntil = 0;
-  loose.set(e, { e, vx: 0, vy: up ? UP_MPS : 2.5, vz: 0, flying: false, until: worldNow() + ms, by, hit: new Set([e.id]), size: 1, dragon: false, phase: Math.random() * 6, high: up ? UP_M : HANG_M });
+  loose.set(e, { e, vx: 0, vy: up ? UP_MPS : 2.5, vz: 0, flying: false, until: worldNow() + ms, by, hit: new Set([e.id]), size: 1, dragon: false, phase: Math.random() * 6, high });
   return true;
 }
 
@@ -103,6 +104,8 @@ export function again(e: Mob, ms: number, x: number, z: number) {
   l.vy = Math.max(l.vy, 1.8);
 }
 
+/** Told of each one the player throws that this browser runs: a bond has it caught again (bondDeeds.ts). */
+export const throws: { told: ((e: Mob) => void) | null } = { told: null };
 export function fling(e: Mob, way: Way, by: By, size: number) {
   if (e.remote) { if (light(e)) net.throws?.(e, way, size); return; }
   let l = loose.get(e);
@@ -117,6 +120,7 @@ export function fling(e: Mob, way: Way, by: By, size: number) {
   l.vz = (way.z / d) * FLING_MPS;
   l.vy = 3 + (way.y ?? 0) * FLING_MPS;
   l.until = worldNow() + 1500;
+  if (by === 'player') throws.told?.(e);
 }
 
 function letGo(l: Loose) {

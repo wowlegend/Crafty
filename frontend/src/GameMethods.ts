@@ -9,7 +9,8 @@ import type { BuildHit, MissionDoor } from './missions/types.ts';
 import type { PowersDoor } from './powers/PowersRig.tsx';
 import type { Scatter } from './scatter/scatter.ts';
 import type { ShipDoor } from './ship/ship.ts';
-import type { Point, Triple } from './types/place.ts';
+import type { LordDoor } from './night/lords/run.ts';
+import type { Flat, Place, Point, SavedSpot, Triple } from './types/place.ts';
 import type { createCellEdits } from './world/cellEdits.js';
 import type { FelledTree } from './world/landMessages.ts';
 import type { createPlacedCellColliders } from './world/placedCellColliders.js';
@@ -30,12 +31,13 @@ interface Methods {
   /** Its death as this browser shows and pays it. */
   killMob(mob: Mob, source?: DamageSource): void;
   captureMob(id: EntityId): Mob | null;
+  /** Fire of the player's touches it, as the powers' own does (powers/states.ts): it burns, or what it holds answers. `amount` is how much fire
+   *  that is, 1 what a man's body takes in at once. */
+  burnMob(e: Mob, amount?: number): void;
   /** A great one's balance is gone (game/greatOnes.ts): it is heard and felt. */
   toppled(mob: Mob): void;
   /** A plate of the dragon's hide goes (dragon/encounter.ts, which comes with the title and so knows no three). */
   dragonPlate(now: number): void;
-  /** Set it alight: `dps` for `secs` (systems/BurnSystem.tsx). */
-  burnMob(id: EntityId, secs: number, dps: number): void;
   /** Lets a beast form's own power go (arms/beastPower.ts): false while the last one rests. */
   /** Puts a relic just picked up where it does the most (arms/relicPowers.ts): false when it is not up yet. */
   takeRelic(name: string): boolean;
@@ -73,6 +75,8 @@ interface Methods {
   wallBetween(a: Point, b: Point): number | null;
   terrainVerbs: { mine(hit: BuildHit): void; place(hit: BuildHit): void; open(hit: BuildHit): void };
 
+  /** powers/stones/stones.ts: a rune's stone that a press of Talk would take. */
+  stones: { here(): boolean; take(): boolean };
   // powers/PowersRig.tsx: the elements, the runes and the Heart. Missing until its chunk is in, and then a blow is a blow.
   powers: PowersDoor;
   /** The hand's gesture for a spell (player/Player.tsx). */
@@ -83,6 +87,8 @@ interface Methods {
   roar(): boolean;
   /** Put the player's body, and its collider with it, at `p`: a power carries it. */
   carry(p: Point): void;
+  /** Where a player who fell at `fell` will rise, or null for home (player/place.ts). */
+  wakesAt(fell: Point): SavedSpot | null;
 
   // systems/MobHazardSystem.tsx
   /** Plays the monsters' marks and fire on by `ms`, for a look at one moment of them (render/lookbookSeam.js). */
@@ -96,6 +102,11 @@ interface Methods {
   riftLoot(item: ItemName): void;
   hasPower(name: Power): boolean;
 
+  // night/lords/run.ts: whoever ends the night, and what a blow does to it
+  lords: LordDoor;
+  // arms/lordGifts.ts: what a lord's gift leaves of a wound, and whether it keeps its wearer from a fall
+  gifts: { bears(wound: number, source: string, from: Place | null): number; catches(): boolean; parried(from: Flat | null): void };
+
   // ship/ship.ts
   ship: ShipDoor;
 
@@ -107,6 +118,8 @@ interface Methods {
     use(): boolean;
     /** The line is in the water, and has the hands. */
     out(): boolean;
+    /** Whether the player looks down at water that a cast would reach. */
+    eyed(): boolean;
     step(dt: number): void;
   };
 }

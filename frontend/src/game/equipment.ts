@@ -64,6 +64,13 @@ export const EQUIPMENT_STATS: Readonly<Partial<Record<ItemName, Stats>>> = {
   'Diamond Boots': { armor: 12, agility: 6, strength: 3 }
 };
 
+/** How good a piece of gear is, for setting it beside another of its slot: a weapon's own blow, or all an armour piece adds; 0 for none. */
+export function gearWorth(item: ItemName | null | undefined, tempers: Record<string, number> | null = null): number {
+  const stats = item && EQUIPMENT_STATS[item];
+  if (!stats) return 0;
+  return getItemSlot(item) === 'weapon' ? getWeaponBaseDamage(item, tempers) + (stats.strength ?? 0) * 1.5 : Object.values(stats).reduce((sum, n) => sum + n, 0);
+}
+
 /** What a player of `level` is worth with `equipment` on: the level's own stats and the gear's. Every blow and every cap is worked out from it. */
 export const statsWith = (level: number, equipment: Partial<Record<Slot, ItemName | null>>) => computeEffective(levelAttributes(level), equipment, EQUIPMENT_STATS);
 /** A new player's caps: level 1's with what they start in. */

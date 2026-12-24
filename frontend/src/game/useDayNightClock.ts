@@ -34,6 +34,7 @@ export function useDayNightClock({ isWorldBuilt, isAlive }: { isWorldBuilt?: boo
       if (!leadsWorld()) return;
       if (!inSession() && !shouldAdvanceClock({ isWorldBuilt, active: getInput().active, isAlive, hidden })) return;
       if (GameMethods.mission?.holdsDay()) return; // the day waits for whoever is inside a mission (missions/missions.js)
+      if (GameMethods.lords?.holdsDawn()) return; // no dawn while its lord still stands (night/lords/run.ts)
       if (isWorldFrozenNow()) return; // a hitstop holds the sky with the rest of the world
       const step = clockStep(useGameStore.getState(), seconds); // the dawn rush's 60 units after the captain falls (W3-A N6a)
       last = now;

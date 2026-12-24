@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { HALF_CYCLE_UNITS, CYCLE_UNITS, GAME_UNITS_PER_SECOND, DAY_LENGTH_SECONDS, crossedHalfCycle, isDayAtUnit, shouldAdvanceClock, gameTimeForTimeOfDay } from './dayNight.js';
+import { HALF_CYCLE_UNITS, CYCLE_UNITS, GAME_UNITS_PER_SECOND, DAY_LENGTH_SECONDS, crossedHalfCycle, isDayAtUnit, shouldAdvanceClock, gameTimeForTimeOfDay, clockStep, FIRST_DAY_WAITS_AT } from './dayNight.js';
+import { isDuskApproaching } from './dayPhase.js';
 
 describe('dayNight pure module', () => {
   describe('constants', () => {
@@ -16,6 +17,15 @@ describe('dayNight pure module', () => {
     it('the ticker step is derived from the one day-length constant', () => {
       expect(GAME_UNITS_PER_SECOND * DAY_LENGTH_SECONDS).toBe(CYCLE_UNITS);
     });
+  });
+
+  it('the first day waits, with no word of dusk, for a Hearth that was never lit, and goes on once it is', () => {
+    const pass = (over, minutes) => { let gameTime = 0; for (let s = 0; s < minutes * 60; s++) gameTime += clockStep({ gameTime, nightCount: 0, ...over }); return gameTime; };
+    expect(pass({ hearthLit: false }, 30)).toBe(FIRST_DAY_WAITS_AT);
+    expect(isDuskApproaching(FIRST_DAY_WAITS_AT, true)).toBe(false);
+    expect(pass({ hearthLit: true }, 5)).toBeGreaterThan(HALF_CYCLE_UNITS);
+    expect(clockStep({ gameTime: FIRST_DAY_WAITS_AT, hearthLit: true, nightCount: 0 })).toBe(GAME_UNITS_PER_SECOND);
+    expect(clockStep({ gameTime: 3000, hearthLit: false, nightCount: 2 }), 'a world that has had its nights').toBe(GAME_UNITS_PER_SECOND);
   });
 
   describe('crossedHalfCycle(prev, next)', () => {

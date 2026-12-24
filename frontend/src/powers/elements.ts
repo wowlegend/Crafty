@@ -1,6 +1,8 @@
 // elements.ts: what the elements are. Four are cast; water comes from the world. Pure.
 import type { DamageKind } from '../GameMethods.ts';
 import type { Mob } from '../ecs/entity.ts';
+import { isMighty } from '../game/eliteRank.ts';
+import { MOB_TYPES } from '../game/mobTypes.ts';
 import type { Art } from '../game/weapons.ts';
 
 export type Element = 'fire' | 'frost' | 'storm' | 'void' | 'water';
@@ -39,16 +41,13 @@ export const elementOfArt = (art: Art | null | undefined): Cast | null => (art ?
 /** What a kind of monster is made of: an Emberhusk is a fire that walks. */
 export const bornOf = (e: Pick<Mob, 'type'>): Element | null => (e.type === 'emberhusk' ? 'fire' : null);
 
-type Ranked = Pick<Mob, 'maxHealth' | 'elite' | 'missionBoss' | 'keeper' | 'warden'>;
 /**
  * How much of a state one touch puts on it: 1 is a man's weight. Small ones fill at once, big ones slowly, and the
- * strongest most slowly, so no state decides the fight with them.
+ * strongest most slowly, so no state decides the fight with them. Its kind says how big it is (as in game/poise.ts), and not the health a night gave
+ * it: from the second night on it took three fireballs to light a Husk that one lit by day.
  */
-export function yields(e: Ranked): number {
+export function yields(e: Parameters<typeof isMighty>[0] & Pick<Mob, 'type'>): number {
   if (isMighty(e)) return 0.2;
   if (e.elite) return 0.6;
-  return Math.min(1.6, Math.max(0.35, 100 / Math.max(1, e.maxHealth || 100)));
+  return Math.min(1.6, Math.max(0.35, 100 / (MOB_TYPES[e.type]?.health || 100)));
 }
-/** Who leads a night, a mission's guardian, a body of a boss's health: slowed and cracked, never held or killed by a state. The rest of what a
- *  mission places is a monster like any other. */
-export const isMighty = (e: Ranked) => e.elite === 'captain' || e.elite === 'bloodlord' || !!(e.missionBoss || e.keeper || e.warden) || (e.maxHealth || 0) >= 600;

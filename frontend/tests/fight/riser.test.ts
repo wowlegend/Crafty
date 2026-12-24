@@ -32,7 +32,7 @@ it('Riser: a heavy throws one up and the hero with them, light blows go on up th
     const e = ecs.add(mobEntity('zombie', 77, new Vector3(0, 0.5, 1.4))) as Mob, hits: string[] = [];
     let vy = 0;
     GameMethods.damageMob = ((_id: number, _n: number, _kind: string, by: string) => { hits.push(by === 'player-blade' ? f.me.move!.clip : by); return e; }) as never;
-    GameMethods.powers = { ...moments, unleashed() {} } as never;
+    GameMethods.powers = { ...moments, body: () => null, unleashed() {} } as never;
     GameMethods.loft = (v) => { vy = v; };
     useGameStore.setState({ playerRigidBodyRef: body, getMobFloor: () => 0, getMobGroundLevel: () => 0, gameCamera: eye, equipment: { ...was.equipment, weapon: NAMED[style] } } as never);
     build.worn = {}; wear('steel', 'heavy');

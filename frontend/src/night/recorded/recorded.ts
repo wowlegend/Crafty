@@ -30,8 +30,10 @@ export const recorded = () => useRecorded.getState().is;
 export const recordingRuns = () => ['plays', 'rolling'].includes(recorded());
 
 let film: HTMLVideoElement | null = null, files: string[] = [];
-/** The one element, there from the title on: a phone lets a film with sound begin only within the press itself. */
+/** The one element, there from the title on: a phone lets a film with sound begin only within the press itself. Once it is gone it covers
+ *  nothing: seen to its end it went on being "over", and a new player's whole first game was drawn as if behind it, three times a second. */
 export function keepFilm(el: HTMLVideoElement | null) {
+  if (!el) leaveFilm();
   film = el;
   files = el ? KINDS.filter(([, type]) => el.canPlayType(type)).flatMap(([kind]) => FILES[`./opening-${innerHeight > innerWidth ? 'tall' : 'wide'}.${kind}.mp4`] ?? []) : [];
 }

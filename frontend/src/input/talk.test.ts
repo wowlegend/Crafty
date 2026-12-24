@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import { PerspectiveCamera } from 'three';
 import { ecs } from '../ecs/world.ts';
 import { clearPlayerPoint, setPlayerPoint } from '../game/playerPoint.ts';
 import { HUB_NPCS, makeNpcEntity } from '../world/npcSpawn.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
-import { actNear, takeAhead, talkToNearest } from './talk.ts';
+import { HEARTH_BRAZIER } from '../world/homeAnchor.ts';
+import { worldNow } from '../game/worldClock.ts';
+import { actNear, takeAhead, talk, talkToNearest } from './talk.ts';
 
 const S = () => useGameStore.getState();
 afterEach(() => { clearPlayerPoint(); ecs.clear(); useGameStore.setState(useGameStore.getInitialState(), true); });
@@ -26,6 +28,42 @@ it('a beast talks to who stands before it, not to who stands behind its back', (
   expect(talkToNearest(S())).toBe('forge');
   stand(-5);
   expect(actNear(S())?.act).not.toBe('talk');
+});
+
+it('of two who stand and talk the one looked at answers, though the other is as near', () => {
+  const people = (['smith', 'merchant'] as const).map((role, i) => makeNpcEntity(HUB_NPCS.find((n) => n.role === role)!, i + 1, 51));
+  people[0].position.set(4, 51, -6.75); people[1].position.set(2.65, 51, -6.95); // behind the fire, as world/hubErrands.ts has them
+  for (const e of people) ecs.add(e);
+  const camera = new PerspectiveCamera();
+  useGameStore.setState({ gameCamera: camera });
+  for (const [x, z] of [[1.6, -6.2], [3.2, -6.1], [4.3, -5.4], [3.3, -4.8]]) for (const [back, up] of [[0, 1.6], [3.5, 2.6]]) for (const e of people) {
+    const d = Math.hypot(e.position.x - x, e.position.z - z);
+    setPlayerPoint({ x, y: 52, z });
+    camera.position.set(x - ((e.position.x - x) / d) * back, 51 + up, z - ((e.position.z - z) / d) * back);
+    camera.lookAt(e.position.x, 52, e.position.z);
+    expect([x, z, back, (actNear(S()) as { role?: string }).role]).toEqual([x, z, back, e.role]);
+  }
+});
+
+it('a press that comes to nothing says why: the first fight comes first, a fire waits for the fight to end, or nobody is there', () => {
+  const smith = makeNpcEntity(HUB_NPCS.find((n) => n.role === 'smith')!, 1, 51);
+  ecs.add(smith);
+  let clock = performance.now();
+  const now = vi.spyOn(performance, 'now').mockImplementation(() => clock);
+  const said: string[] = [];
+  const press = () => { clock += 2000; talk(S()); return said.at(-1); };
+  const stand = (x: number, z: number) => { setPlayerPoint({ x, y: 52, z }); useGameStore.setState({ gameCamera: new PerspectiveCamera(), addNotification: (line: unknown) => { said.push(String(line)); } }); };
+  try {
+    stand(smith.position.x, smith.position.z + 1.5);
+    useGameStore.setState({ coach: 'coach.pack' });
+    expect(press()).toMatch(/line at the top/);
+    ecs.clear();
+    expect(press()).toMatch(/Nobody to talk to/);
+    stand(HEARTH_BRAZIER.x, HEARTH_BRAZIER.z + 1);
+    useGameStore.setState({ coach: null, hearthLit: true, hearthFlame: 0, lastHurtAt: worldNow() });
+    expect(actNear(S()), 'a thumb has no button to be told by').toEqual({ act: 'kindle' });
+    expect(press()).toMatch(/light the Hearth/);
+  } finally { now.mockRestore(); }
 });
 
 it('a chest in reach opens in a new player\'s first fight too, by the key and by the second button, and nobody stops to chat', () => {

@@ -1,28 +1,34 @@
-// Per-biome ambient wind character (interleave). The player's surface block (from
-// world/climate.surfaceBlockUnderfoot) -> a looping wind bed's filter cutoff + gain. SoundManager ramps a
-// noise voice toward these so each biome SOUNDS distinct (rides the M3/M4a biome visuals). Underwater
-// (isWater) muffles everything. Tuned conservatively — the bed is a subtle UNDER-layer, not music.
+// The air about the player, as a looping bed of filtered noise (SoundManager.tsx): each country's wind by the ground it blows over, the sea's
+// out on the water, what is left of either under a roof, the draught of a cave, and the deep when the head is under. It lies some 20 dB under
+// the music: heard when that rests, or is turned down.
 import { surfaceBlockUnderfoot } from '../world/climate.ts';
+import type { Shelter } from './shelter.ts';
 
+/** The middle of the band that is left of the noise, Hz, and how loud it is. A high band of the same noise is far louder to the ear than a low
+ *  one: these are set by LUFS, about -44 on grass to -41 on snow and at sea. */
 interface Ambience { cutoff: number; gain: number; label: string }
 
 const LAND: Readonly<Record<number, Ambience>> = {
-  5: { cutoff: 5200, gain: 0.075, label: 'snow' },   // bright, airy howl
-  4: { cutoff: 2600, gain: 0.060, label: 'desert' },  // dry mid hiss
-  3: { cutoff: 1400, gain: 0.045, label: 'stone' },   // hollow draft
-  1: { cutoff: 900,  gain: 0.050, label: 'plains' },  // soft low rustle
-  2: { cutoff: 900,  gain: 0.050, label: 'plains' },  // dirt -> same as plains
+  5: { cutoff: 5200, gain: 0.038, label: 'snow' },   // bright, airy howl
+  4: { cutoff: 2600, gain: 0.040, label: 'desert' },  // dry mid hiss
+  3: { cutoff: 1400, gain: 0.056, label: 'stone' },   // hollow draft
+  1: { cutoff: 900,  gain: 0.066, label: 'plains' },  // soft low rustle
+  2: { cutoff: 900,  gain: 0.066, label: 'plains' },  // dirt -> same as plains
 };
-const DEFAULT = LAND[1];
-const UNDERWATER: Ambience = { cutoff: 380, gain: 0.085, label: 'underwater' }; // muffled, enveloping
+const SEA: Ambience = { cutoff: 1150, gain: 0.085, label: 'sea' };
+const UNDERWATER: Ambience = { cutoff: 380, gain: 0.16, label: 'underwater' }; // muffled, enveloping
+const CAVE: Ambience = { cutoff: 300, gain: 0.12, label: 'cave' };
+/** What a roof takes of the wind, and how much lower it is through one. */
+const ROOF_TAKES = 0.7, ROOF_LOWERS = 0.45;
 
-export function biomeAmbience(surfaceBlock: number, isWater: boolean): Ambience {
-  if (isWater) return { ...UNDERWATER };
-  return { ...(LAND[surfaceBlock] || DEFAULT) };
+/** The bed for the player at a world position. `submerged`: their head is under water, whatever the column holds. */
+export function ambienceAt(worldX: number, worldZ: number, submerged = false, { roof, deep }: Pick<Shelter, 'roof' | 'deep'> = { roof: 0, deep: 0 }): Ambience {
+  if (submerged) return UNDERWATER;
+  if (deep > 0.5) return CAVE;
+  const { surfaceBlock, isWater } = surfaceBlockUnderfoot(worldX, worldZ), open = isWater ? SEA : LAND[surfaceBlock] ?? LAND[1];
+  return roof > 0.05 ? { ...open, cutoff: open.cutoff * (1 - ROOF_LOWERS * roof), gain: open.gain * (1 - ROOF_TAKES * roof) } : open;
 }
 
-/** The wind bed's character for the player standing at a world position: the one sample SoundManager takes. */
-export function ambienceAt(worldX: number, worldZ: number) {
-  const { surfaceBlock, isWater } = surfaceBlockUnderfoot(worldX, worldZ);
-  return biomeAmbience(surfaceBlock, isWater);
-}
+/** How hard it blows at `seconds`, about 1: slow gusts that never come round the same, and more of them with the weather, 0 to 1. */
+export const gustAt = (seconds: number, weather: number) =>
+  (1 + 0.6 * weather) * (1 + (0.22 + 0.12 * weather) * (Math.sin(seconds * 0.31) + 0.7 * Math.sin(seconds * 0.83 + 1.3) + 0.4 * Math.sin(seconds * 1.71 + 4)));

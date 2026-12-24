@@ -127,3 +127,70 @@ it('a whistle never takes her from under a friend on her deck, and says so, unle
   Object.assign(friend, { x: away.shore.x, y: away.shore.y + 1.6, z: away.shore.z });
   expect(whistle()).toEqual(['mission.maps.said.whistle', true]);
 });
+
+it('a crew that has fallen is not back after a walk to the ship or a load; one only run from is', () => {
+  Object.assign(s, { spawnMob: (x: number, z: number, type: string, y: number, { tag }: { tag: object }) => mobs.push({ id: mobs.length, type, health: 50, position: { x, y, z }, ...tag }) });
+  const back = () => { stand(site.cove.berth); seconds(1); stand(w.wreck); seconds(1); return mobs.length; };
+  load({ wreck: true }, true);
+  expect(back()).toBe(5);
+  mobs = []; // the sweep's own work is the game's: here the five are put away as they are when nobody is near
+  run.reset();
+  expect(back(), 'run from, or loaded in the middle of the fight').toBe(5);
+  mobs = [];
+  seconds(1);
+  expect(s.said).toEqual(['mission.maps.said.wreckClear']);
+  expect([run.barred('wreck'), back()]).toEqual([false, 0]);
+  s.missions = JSON.parse(JSON.stringify(s.missions));
+  run.reset();
+  expect(back()).toBe(0);
+});
+
+it('a fall elsewhere leaves her at the beach of a friend who is ashore there; one from whom she is whistled away is told how to get her back', () => {
+  const hull = shipDoor.hull(), mine = w.isle('wreck').land, theirs = w.isle('reef').land, lies = (at: Flat) => Math.hypot(hull.x - at.x, hull.z - at.z) < 1;
+  const friend = { id: 1, self: false, x: theirs.shore.x, y: theirs.shore.y + 1.6, z: theirs.shore.z, alive: true };
+  load({ m1: true }, true);
+  stand(mine.shore);
+  shipDoor.moor(theirs);
+  setFriends([friend]);
+  const fell = { x: w.isle('wreck').x, y: 34, z: w.isle('wreck').z };
+  expect(run.riseAt(fell)).toMatchObject({ x: mine.shore.x });
+  run.rose(fell);
+  expect(lies(theirs), 'a friend is ashore there').toBe(true);
+  setFriends([{ ...friend, x: 0, z: 0 }]);
+  run.riseAt(fell);
+  expect(lies(theirs), 'where they would rise is only asked').toBe(true);
+  run.rose(fell);
+  expect(lies(mine), 'nobody else needs her').toBe(true);
+
+  // The other way about: she lies by this player, and goes.
+  seconds(1);
+  s.said.length = 0;
+  shipDoor.moor(theirs);
+  seconds(1);
+  expect(s.said).toEqual(['mission.maps.said.gone']);
+});
+
+it('the crew of the wreck wakes for whoever steps ashore, and for nobody who sails by', () => {
+  const hull = shipDoor.hull(), placed: string[] = [], friend = { id: 1, self: false, x: 0, y: 0, z: 0, alive: true };
+  Object.assign(s, { spawnMob: (_x: number, _z: number, type: string) => { placed.push(type); return placed.length; } });
+  load({ wreck: true }, true);
+  stand({ x: w.wreck.x + 200, z: w.wreck.z });
+  shipDoor.moor({ x: w.wreck.x + 12, z: w.wreck.z, yaw: 0 });
+  setFriends([Object.assign(friend, { x: hull.x, y: hull.y + 4, z: hull.z })]);
+  seconds(3);
+  expect(placed).toEqual([]);
+  Object.assign(friend, { x: w.wreck.x + 3, y: w.wreck.y + 1.6 });
+  shipDoor.moor(site.cove.berth);
+  seconds(1);
+  expect(placed.length).toBeGreaterThan(0);
+  delete (s as { spawnMob?: unknown }).spawnMob;
+});
+
+it('the powder throws whoever stands by it to the edge of the blast, whatever set it off, and nobody further away', () => {
+  const thrown: { x: number; z: number }[] = [];
+  Object.assign(s, { playerRigidBodyRef: { current: { applyImpulse: (v: { x: number; z: number }) => thrown.push(v) } } });
+  for (const d of [3, 20]) { load({}, true); stand({ x: w.kegs.x + d, z: w.kegs.z }); run.struckBySpell(w.kegs); }
+  // An eighth of a shove is how far it carries (player/stride.ts).
+  expect(thrown.map((v) => [3 + v.x / 8, v.z])).toEqual([[8, 0]]);
+  delete (s as { playerRigidBodyRef?: unknown }).playerRigidBodyRef;
+});

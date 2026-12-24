@@ -54,6 +54,17 @@ const PLAIN = {
   relic_glass_fang: { name: 'Glass Fang', icon: 'woundatk', rarity: 'legendary' },
   relic_thorn_heart: { name: 'Thorn Heart', icon: 'shield', rarity: 'epic' },
   relic_ghost_blades: { name: 'Ghost Blades', icon: 'sword', rarity: 'legendary' },
+  // What the lords of the dark leave (game/relics.ts LORD_GIFTS).
+  relic_unburnt_coal: { name: 'Unburnt Coal', icon: 'fire', rarity: 'legendary' },
+  relic_mirror_shard: { name: 'Mirror Shard', icon: 'diamond', rarity: 'legendary' },
+  relic_stone_face: { name: 'Stone Face', icon: 'shield', rarity: 'legendary' },
+  relic_hollow_seed: { name: 'Hollow Seed', icon: 'apple', rarity: 'legendary' },
+  relic_dry_gullet: { name: 'Dry Gullet', icon: 'health', rarity: 'legendary' },
+  relic_borrowed_lamps: { name: 'Borrowed Lamps', icon: 'star', rarity: 'legendary' },
+  relic_burrow_claw: { name: 'Burrow Claw', icon: 'dagger', rarity: 'legendary' },
+  relic_night_lamp: { name: 'Night Lamp', icon: 'eye', rarity: 'legendary' },
+  relic_light_fingers: { name: 'Light Fingers', icon: 'arcane', rarity: 'legendary' },
+  relic_second_skin: { name: 'Second Skin', icon: 'hide', rarity: 'legendary' },
   dragon_scale:       { name: 'Dragon Scale',             icon: 'shield', rarity: 'epic' },
   weapon_crate:       { name: 'Weapon Crate',        icon: 'chest-closed', rarity: 'legendary' },
 } as const satisfies Record<string, Item>;

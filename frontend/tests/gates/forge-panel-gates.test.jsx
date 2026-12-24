@@ -25,7 +25,7 @@ import { getWeaponBaseDamage } from '../../src/game/equipment.js';
 
 const sounds = vi.hoisted(() => ({ playCraft: vi.fn() }));
 vi.mock('../../src/audio/SoundManager', () => ({ useGameSounds: () => sounds }));
-const { ForgePanel } = await import('../../src/ui/panels/ForgePanel.jsx');
+const { ForgePanel } = await import('../../src/ui/panels/panelBundle.js'); // with the counters' lines
 
 const S = () => useGameStore.getState();
 const tid = (id) => screen.getByTestId(id);
@@ -95,7 +95,7 @@ describe('the Forge card', () => {
     useGameStore.setState({ coins: 12, locale: 'zh-CN' });
     render(<ForgePanel onClose={() => {}} />);
     expect(tid('forge-look').textContent, 'the Chinese weapon line does not read as the reforge it sells')
-      .toContain('把Stone Sword重铸成Iron Sword');
+      .toContain('把石剑重铸成铁剑');
   });
 
   it('a press on Buy with enough spends the shown price, puts the new blade in hand and sounds', () => {
@@ -146,6 +146,15 @@ describe('the Forge card', () => {
     expect(tid('forge-offer-armour:Iron Helmet'), 'the card did not move on to the next helmet').toBeTruthy();
   });
 
+  it('a piece made stays in the bag, and the card says so, while something better is on', () => {
+    useGameStore.setState({ inventory: { ...S().inventory, blocks: { ...S().inventory.blocks, Leather: 3, String: 2 } }, equipment: { ...S().equipment, head: 'Crown of the Dragon King' } });
+    render(<ForgePanel onClose={() => {}} />);
+    look('armour:Leather Helmet');
+    fireEvent.click(tid('forge-buy-armour:Leather Helmet'));
+    expect([S().equipment.head, S().inventory.blocks['Leather Helmet']]).toEqual(['Crown of the Dragon King', 1]);
+    expect(tid('forge-message').textContent).toBe('Forged: Leather Helmet. It is in your bag: what you have on is better.');
+  });
+
   it('a player who owns the top piece of every slot is told so', () => {
     const top = { offhand: 'Diamond Shield', head: 'Diamond Helmet', chest: 'Diamond Chestplate', boots: 'Diamond Boots' };
     useGameStore.setState({ equipment: { ...S().equipment, ...top } });
@@ -157,12 +166,12 @@ describe('the Forge card', () => {
     useGameStore.setState({ equipment: { ...S().equipment, relic: 'Ember Fang' } });
     render(<ForgePanel onClose={() => {}} />);
     look('relic:Ember Fang:2');
-    expect(tid('forge-effect-relic:Ember Fang:2').textContent, 'the tier II offer does not say what tier II does').toBe('Tempered: Your beast lasts 8 s longer.');
+    expect(tid('forge-effect-relic:Ember Fang:2').textContent, 'the tier II offer does not say what tier II does').toBe('Tempered: Your Heart stays awake 8 s longer, whichever you wear.');
     cleanup();
     useGameStore.setState({ relicTiers: { 'Ember Fang': 2 }, locale: 'zh-CN' });
     render(<ForgePanel onClose={() => {}} />);
     look('relic:Ember Fang:3');
-    expect(tid('forge-effect-relic:Ember Fang:3').textContent).toBe('淬炼后：野兽形态多持续 12 秒。');
+    expect(tid('forge-effect-relic:Ember Fang:3').textContent).toBe('淬炼后：不论换上哪颗心，觉醒都多持续 12 秒。');
   });
 });
 

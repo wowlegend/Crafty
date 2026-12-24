@@ -102,9 +102,11 @@ describe('the Mirror Shrine, start to finish', () => {
     goTo(3, -7.4, { limit: 10 });
     expect(record().court).toBe(false);
     const eye = plan.DOORS.court.eye;
+    p.act(() => { p.store.getState().enterBeastForm('fire'); }); // whatever body the player is in
     look(at(eye.x, eye.h, eye.z));
     seconds(0.5);
     expect(record().court).toBe(true);
+    p.act(() => { p.store.getState().exitBeastForm(); });
   });
 
   it('nothing touches the Gloam until the light does, and its dark comes back', () => {

@@ -68,6 +68,9 @@ export function nameText(value: unknown, locale = 'en'): string {
 /** A player as they are named wherever they are shown: one that a program plays says so. */
 export const whoText = (who: { name: unknown; agent?: boolean }, locale = 'en') => (who.agent ? `${nameText(who.name, locale)} (AI)` : nameText(who.name, locale));
 
+/** The same where there is little room, on a map: "Otter". Their colour tells two of a kind apart. */
+export const shortText = (who: { name: unknown; agent?: boolean }, locale = 'en') => `${NOUNS[cleanName(who.name)[1]][locale === 'zh-CN' ? 1 : 0]}${who.agent ? ' (AI)' : ''}`;
+
 /** A name pair drawn with `rng`, which returns 0 to 1 as Math.random does. */
 export function randomName(rng = Math.random): NamePair {
   const pick = (list: Words) => Math.min(list.length - 1, Math.max(0, Math.floor(rng() * list.length) || 0));

@@ -39,12 +39,12 @@ const { QUICK_SHARE } = await import('../../src/powers/elements.ts');
 const { playerBlow } = await import('../../src/combat/damage.ts');
 const { breakIt, lightUp } = await import('../../src/powers/deeds.ts');
 const { burning, charged, hanging, iced } = await import('../../src/powers/states.ts');
-const { awake } = await import('../../src/powers/build.ts');
 const { gain, wearRune } = await import('../../src/powers/book.ts');
 const { COST, HOLD_MS, hand, held } = await import('../../src/powers/spells.ts');
 const { holes, orbs } = await import('../../src/powers/fields.ts');
 const { plant, seeds } = await import('../../src/powers/runes/wild.ts');
 const { flights, patches } = await import('../../src/powers/stage.ts');
+const { awake } = await import('../../src/powers/build.ts');
 const { deeds: feet } = await import('../../src/game/playerDeeds.ts');
 const { bossCombat } = await import('../../src/game/bossCombat.ts');
 const { resetArms, stepArms } = await import('../../src/arms/armsWorld.ts');
@@ -152,6 +152,20 @@ describe('a great spell held', () => {
     run(400);
     expect([hand.mob, e.gripped, e.position.y < 0.7]).toEqual([null, false, true]);
     expect(Math.hypot(e.position.x, e.position.z), 'it was thrown').toBeLessThan(7);
+  });
+
+  it('a monster that dies in the hand leaves it empty: the next is taken by a new press, and paid for then', () => {
+    const e = mob('zombie', 0, -5);
+    look(0, 1, -5);
+    press(VOID);
+    run(600);
+    expect(hand.mob, 'SETUP: it took nobody').toBe(e);
+    const { mana } = S();
+    act(() => ecs.remove(e));
+    mob('zombie', 0, -6);
+    run(800);
+    expect([hand.mob, hand.rock, held.el, S().mana]).toEqual([null, null, null, mana]);
+    release(VOID);
   });
 
   it('the void hand costs mana, and with none it takes nobody', () => {
@@ -308,7 +322,7 @@ describe('what stands in a spell\'s way', () => {
     for (const [n, el] of [[FIRE, 'fire'], [FROST, 'frost'], [STORM, 'storm'], [VOID, 'void']]) expect(struckBy(n, 100, e), `${el} does not reach it on open ground`).toBeGreaterThan(0);
     run(8000); // what they lit and lifted is over
     e.position.set(0, 0.5, -7);
-    GameMethods.castWorldRay = (_o, d) => ({ toi: 3.2 / -d.z });
+    GameMethods.castWorldRay = (o, d) => (d.z < 0 && o.z > -3 ? { toi: (o.z + 3) / -d.z } : null);
     if (which.startsWith('the')) useGameStore.setState(land);
     else GameMethods.wallBetween = (a, b) => (a.z > -4 && b.z < -4 ? (Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) * (a.z + 4)) / (a.z - b.z) : null);
     for (const [n, el] of [[FIRE, 'fire'], [FROST, 'frost'], [STORM, 'storm'], [VOID, 'void']]) for (const ms of [100, 500]) expect([hand.mob, struckBy(n, ms, e)], `${el}, ${ms > HOLD_MS ? 'held' : 'thrown'}`).toEqual([null, 0]);
@@ -330,6 +344,43 @@ describe('what stands in a spell\'s way', () => {
       expect(GameMethods.damageMob, `the step at ${-z} m`).toHaveBeenCalledTimes(2);
       expect(at.z, 'the step went through it').toBeGreaterThan(z);
     }
+  });
+
+  describe('the dragon', () => {
+    let took = 0;
+    const before = (z) => {
+      at.z = 0;
+      took = 0;
+      Object.assign(bossCombat, { active: true, health: 900, hitPoints: [{ x: 0, y: 2.4, z }, { x: 0, y: 1.8, z: z - 2.6 }, { x: 0, y: 1.5, z: z - 4.6 }] });
+      useGameStore.setState({ mana: 100, bossActive: true, bossHealth: 900, damageBoss: (n) => { took += n / playerBlow(S()); } });
+      look(0, 1.6, z);
+    };
+    const quick = (n) => { before(-10); press(n); run(60); release(n); run(2000); return took; };
+
+    it('takes about one blow of every quick spell, and of a seed once a heavy has set it off', () => {
+      for (const n of [FIRE, FROST, STORM, VOID]) { const worth = quick(n); expect(worth, `spell ${n}`).toBeGreaterThan(1.1); expect(worth, `spell ${n}`).toBeLessThan(1.6); }
+      wear('wild-spell');
+      for (const n of [FIRE, FROST]) {
+        quick(n);
+        act(() => GameMethods.powers.onDragon());
+        run(600);
+        expect(took, `seed ${n}`).toBeGreaterThan(1.1);
+        expect(took, `seed ${n}`).toBeLessThan(1.6);
+      }
+    });
+
+    it.each(['steel', 'weave', 'pull', 'wild', 'many'])('the great rune of %s answers it as it does a monster', async (family) => {
+      const { stepCataclysms } = await import('../../src/arms/cataclysm.ts');
+      wear(`${family}-great`);
+      before(family === 'pull' ? -4 : -8);
+      press(FROST);
+      run(500);
+      expect(held).toMatchObject({ el: 'frost', own: false });
+      took = 0;
+      release(FROST);
+      for (let t = 0; t < 7000; t += 100) { run(100); stepCataclysms(0.1); }
+      expect(took).toBeGreaterThan(1.5);
+    });
   });
 
   it('a mission\'s bell: the greatest spells ring it too, a cataclysm, an idol and the mantle put on', async () => {
@@ -421,6 +472,60 @@ describe('what stands in a spell\'s way', () => {
   });
 });
 
+it.each([['a fireball', 30], ['the stream', 900]])('%s on a frozen monster leaves water, though flames lick at it, and lightning runs through that to the next', (_name, ms) => {
+  const e = mob('zombie', 0, -5), other = mob('zombie', 6, -6);
+  look(0, 1, -5);
+  for (let i = 0; i < 2; i++) lightUp(e, 'frost');
+  expect(iced(e, worldNow()), 'SETUP: it froze').toBe(true);
+  press(FIRE); run(ms); release(FIRE);
+  run(1500);
+  expect([iced(e, worldNow()), burning(e, worldNow()), e.wetUntil > worldNow()]).toEqual([false, false, true]);
+  lightUp(other, 'water');
+  const { health } = other;
+  look(0, 1, -5);
+  press(STORM); release(STORM);
+  run(600);
+  expect(health - other.health).toBeGreaterThan(30);
+});
+
+it('the comet\'s dash sets them alight as any fire of the powers does, and the ground behind it', async () => {
+  const { startBeastPower, stepBeastPower, resetBeastPower } = await import('../../src/arms/beastPower.ts');
+  const { patches } = await import('../../src/powers/stage.ts');
+  const e = mob('zombie', 0, -1.5);
+  look(0, 1, -5);
+  useGameStore.setState({ beastFormActive: true, activeBeastForm: 'fire' });
+  startBeastPower('fire', 40, h.camera);
+  run(16);
+  stepBeastPower(0.016, h.camera);
+  expect(burning(e, worldNow())).toBe(true);
+  expect(patches.some((p) => p.el === 'fire' && p.by === 'player')).toBe(true);
+  resetBeastPower();
+});
+
+it('Mantle and Idol are put up before anybody has come, and frost and storm still carry the player where nobody is', () => {
+  look(0, 1.6, -40);
+  const comes = (rune, n) => { wear(rune); useGameStore.setState({ mana: 100 }); press(n); run(500); const { el, own } = held; release(n); run(500); act(() => GameMethods.powers.releaseAll()); return el && !own; };
+  for (const rune of ['pull-great', 'many-great']) expect([FIRE, FROST, STORM, VOID].map((n) => comes(rune, n)), rune).toEqual([true, false, false, true]);
+  expect(comes('wild-great', FIRE), 'a herd wants somebody to run at').toBe(false);
+});
+
+it('a giant\'s blow is a blow to a mission\'s own things too: the Toll and the guards hear its heavy, and a bell its long arm', () => {
+  const swung = vi.fn(() => false), rung = vi.fn((p) => Math.hypot(p.x, p.y - 3, p.z + 7) < 1.25);
+  GameMethods.mission = { swing: swung, struckBySpell: rung, waterFace: () => null, clang() {} };
+  act(() => useGameStore.setState((s) => ({ ember: 100, runeBook: { ...s.runeBook, won: ['giant'], heart: 'giant' } })));
+  act(() => GameMethods.powers.awaken());
+  run(1200);
+  look(0, 1.6, -7);
+  for (const heavy of [false, true]) {
+    swung.mockClear(); rung.mockClear();
+    swing(heavy);
+    expect(swung.mock.calls.map((c) => c[2])).toEqual([heavy]);
+    expect(rung.mock.results.filter((r) => r.value)).toHaveLength(1);
+  }
+  act(() => GameMethods.powers.rest());
+  delete GameMethods.mission;
+});
+
 it('a thrown axe is a heavy like any other: its rune answers, what it meets breaks and feeds mana, with another swing begun before it is back', () => {
   wear('pull-heavy');
   useGameStore.setState((s) => ({ mana: 20, equipment: { ...s.equipment, weapon: 'Wood Axe' } }));
@@ -510,6 +615,20 @@ it('a player who falls with their Heart awake fills the fire again as soon as th
   act(() => useGameStore.setState({ isAlive: true }));
   run(100);
   expect(burn('storm')).toBeGreaterThan(0);
+});
+
+it('a fire that is full again while a Heart is awake keeps it awake, and Ember Fang does so for every Heart', () => {
+  const lasts = (heart, again, relic = null) => {
+    act(() => useGameStore.setState((s) => ({ ember: 100, equipment: { ...s.equipment, relic }, runeBook: { ...s.runeBook, won: [heart], heart } })));
+    act(() => GameMethods.powers.awaken());
+    if (again) { run(1000); act(() => { useGameStore.setState({ ember: 100 }); GameMethods.powers.awaken(); }); expect(S().ember).toBe(0); }
+    const from = awake.until;
+    act(() => GameMethods.powers.rest());
+    const ms = from - awake.from;
+    run(100);
+    return ms;
+  };
+  for (const [heart, ms] of [['prism', 15000], ['giant', 20000]]) expect([lasts(heart), lasts(heart, true), lasts(heart, false, 'Ember Fang')], heart).toEqual([ms, 2 * ms, ms + 4000]);
 });
 
 it('another Heart put on in the middle of a flight leaves the dragon its body until the flight is over', () => {

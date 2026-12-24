@@ -13,7 +13,7 @@ import { useHudMode } from '../hudLayout.ts';
 import { ACT_AT } from '../touch/fightPad.ts';
 
 const LOOK_MS = 200;
-const ICON: Readonly<Record<string, IconName | undefined>> = { kindle: 'ember', night: 'moon', talk: 'talk', chest: 'chest-open', hold: 'shrine', fish: 'fish', ship: 'ship', stone: 'skull', hoard: 'chest-open', dig: 'pickaxe', whistle: 'ship' };
+const ICON: Readonly<Record<string, IconName | undefined>> = { kindle: 'ember', night: 'moon', talk: 'talk', chest: 'chest-open', hold: 'shrine', fish: 'fish', ship: 'ship', stone: 'skull', hoard: 'chest-open', dig: 'pickaxe', whistle: 'ship', rune: 'magic' };
 type Named = Line | { key: Line; vars?: Vars };
 /** What a press would do: `line` says it, but for what every place offers, which `act.<act>` says. */
 interface Near { act: string; line?: Line; vars?: { boss: Named; n: number }; role?: string; who?: string }

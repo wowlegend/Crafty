@@ -3,7 +3,7 @@
 //
 // An ember-touched elite wears a crest of three coals on its head; the siege captain adds a banner on its back. The blood
 // moon's monsters wear crystal: three ragged shards of blood red out of the head, and on a lord a ring of them as a crown,
-// with more breaking through its shoulders and back. A lord also stands a third taller (night/eliteLook.js rankStature)
+// with more breaking through its shoulders and back. A lord also stands a third taller (night/eliteLook.ts rankStature)
 // and walks in a mist (LordMist.tsx); their red edge is render/feedbackGrammar.js's.
 import * as THREE from 'three';
 import type { Triple } from '../types/place.ts';

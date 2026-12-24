@@ -1,5 +1,6 @@
-// drink.ts: the player drinks (game/flasks.ts): a moment's slow walk, and then the health. A roll or a blow of their own puts the flask
-// away again unspent, and so does being knocked off their feet: nothing is ever lost but the moment.
+// drink.ts: the player drinks (game/flasks.ts): a moment's slow walk, and then the health. Nothing they do themselves stops it: when a blow or a roll did,
+// two players of three pressed the key in the middle of a fight, got nothing and were told nothing (24 Dec 2026). Being knocked off their feet puts the
+// flask away unspent.
 import { lightsNow, stepsFrom } from './fires.ts';
 import { drinkNow, FLASK, POTION } from '../game/flasks.ts';
 import { worldNow } from '../game/worldClock.ts';
@@ -38,7 +39,7 @@ export function stepDrink(p: Self) {
   const now = worldNow();
   if (until > 0) {
     const s = useGameStore.getState(), { me: hero } = playerFight;
-    if (!s.isAlive || s.beastFormActive || p.dodge.isActive || hero.move?.live.length || (s.lastHurtAt !== struckAt && hero.reaction && hero.reaction.kind !== 'flinch')) { stop(); return; }
+    if (!s.isAlive || s.beastFormActive || (s.lastHurtAt !== struckAt && hero.reaction && hero.reaction.kind !== 'flinch')) { stop(); return; }
     if (now >= until) {
       const d = drinkNow(s);
       stop();
@@ -51,6 +52,7 @@ export function stepDrink(p: Self) {
       s.playSpatialSound?.('ignite', [at.x, at.y, at.z], 1.5, 14);
     }
   }
+  if (!p.spawn.placed.current || useGameStore.getState().resumeSpawn) return; // held over the village till the land is there: no load fills them at its fire
   if (now < nextLook && nextLook - now < 2000) return;
   nextLook = now + 600;
   const s = useGameStore.getState();

@@ -36,7 +36,7 @@ describe('who burns in it', () => {
 
   it('who stands in it, once however many zones overlap there, and nobody dead or beside it', () => {
     expect(burnt([{ id: 1, health: 9, position: at(1, 0) }, { id: 2, health: 9, position: at(50, 0) }, { id: 3, health: 0, position: at(0, 0) }]))
-      .toEqual([[1, BURN_TICK, 'fireball', 'hazard', true]]);
+      .toEqual([[1, BURN_TICK, 'fireball', 'player-dot', true]]);
   });
 
   it('the dragon at its edge; a mob the same way off does not', () => {

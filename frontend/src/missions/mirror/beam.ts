@@ -11,11 +11,11 @@ export interface Lit { id: string; at: P; r?: number }
 export interface Mirror { id: string; at: P; turn: number }
 /** The player with the mirror in hand, who sends the light on along `look`. */
 export interface Holder { at: P; look: P; r?: number }
-/** What stands in the light's way: `eyes` stop it and are lit, `bodies` are lit in passing. */
-export interface Hall { mirrors?: Mirror[]; eyes?: Lit[]; holder?: Holder | null; bodies?: Lit[]; solid: Solid }
+/** What stands in the light's way: `eyes` stop it and are lit, `bodies` are lit in passing. `others`: the friends who hold a mirror in it. */
+export interface Hall { mirrors?: Mirror[]; eyes?: Lit[]; holder?: Holder | null; others?: Holder[]; bodies?: Lit[]; solid: Solid }
 export interface Beam {
   segments: { from: P; to: P }[];
-  /** The eyes and the bodies it fell on, and those the holder's own light did. */
+  /** The eyes and the bodies it fell on, and those that light out of a hand did. */
   lit: Set<string>;
   bodies: Set<string>;
   thrown: Set<string>;
@@ -74,9 +74,10 @@ export function passes(o: P, d: P, p: P, r: number): { t: number; off: number } 
 }
 
 /** Trace the light from `source` through the hall. */
-export function traceBeam(source: { at: P; dir: P }, { mirrors = [], eyes = [], holder = null, bodies = [], solid }: Hall): Beam {
+export function traceBeam(source: { at: P; dir: P }, { mirrors = [], eyes = [], holder = null, others = [], bodies = [], solid }: Hall): Beam {
   const out: Beam = { segments: [], lit: new Set(), bodies: new Set(), thrown: new Set(), held: false, turned: new Set() };
   let o = source.at, d = source.dir;
+  const hands = holder ? [holder, ...others] : others;
   let left = MAX_LENGTH;
   let skip: Mirror | Holder | null = null; // what the beam has just left: it does not meet it again at once
   for (let i = 0; i <= MAX_BOUNCES && left > 0.1; i++) {
@@ -92,9 +93,9 @@ export function traceBeam(source: { at: P; dir: P }, { mirrors = [], eyes = [], 
     }
     // An eye lies flat in its wall, so a slanted beam reaches the stone beside its middle first: that is still the eye.
     for (const e of eyes) { const hit = passes(o, d, e.at, e.r ?? TOUCH); if (hit) nearer({ t: hit.t - EYE_DEPTH }, () => { out.lit.add(e.id); return false; }); }
-    if (holder && holder !== skip) nearer(passes(o, d, holder.at, holder.r ?? BODY_M), () => { out.held = true; skip = holder; o = { ...holder.at }; d = holder.look; return true; });
+    for (const h of hands) if (h !== skip) nearer(passes(o, d, h.at, h.r ?? BODY_M), () => { if (h === holder) out.held = true; skip = h; o = { ...h.at }; d = h.look; return true; });
     const to = { x: o.x + d.x * end, h: o.h + d.h * end, z: o.z + d.z * end };
-    for (const b of bodies) { const hit = passes(o, d, b.at, b.r ?? BODY_M); if (hit && hit.t < end + 0.5) { out.bodies.add(b.id); if (holder && skip === holder) out.thrown.add(b.id); } }
+    for (const b of bodies) { const hit = passes(o, d, b.at, b.r ?? BODY_M); if (hit && hit.t < end + 0.5) { out.bodies.add(b.id); if (hands.some((h) => h === skip)) out.thrown.add(b.id); } }
     out.segments.push({ from: o, to });
     left -= end;
     if (!(met as (() => boolean) | null)?.()) break;

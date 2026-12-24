@@ -3,6 +3,7 @@
 import { GameMethods } from '../../GameMethods.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { CHUNK_SIZE, chunkOf } from '../chunkLayout.ts';
+import { isDown, showsBlow, strikes } from '../blows.ts';
 import { loadedOre } from './loadedOre.ts';
 import { SPOT } from './ore.ts';
 import type { ToLand } from '../landMessages.ts';
@@ -10,6 +11,8 @@ import type { Point } from '../../types/place.ts';
 
 /** Ore a blow would land on: where it stands out of the rock, the way out of the wall, and its cell. */
 export interface OreSpot extends Point { nx: number; ny: number; nz: number; block: number; cell: Point }
+
+const mod = (v: number) => ((v % CHUNK_SIZE) + CHUNK_SIZE) % CHUNK_SIZE;
 
 /** How wide ore of size 1 is to a pick, round a point this far out of the wall. */
 const WIDE = 0.62, OUT = 0.32;
@@ -46,8 +49,16 @@ const BLOWS: Readonly<Record<number, number>> = { 10: 2, 11: 3, 12: 3, 13: 4 };
 /** What flies off it. */
 const CHIPS: Readonly<Record<number, readonly [string, string]>> = { 10: ['#2b2a30', '#ff7a2e'], 11: ['#ff6a2c', '#d8481c'], 12: ['#fff1d6', '#e0ad3f'], 13: ['#bff4ff', '#4fc3ea'] };
 
-const taken = new Map<string, number>();
-/** When each was last struck, by its cell: for the picture (render/ore/OreField.tsx, which lets go of each after STRUCK_MS) and the cave's guard. */
+showsBlow('ore', (cell) => {
+  const spots = loadedOre.chunks.get(`${chunkOf(cell.x)}_${chunkOf(cell.z)}`), n = (cell.y * CHUNK_SIZE + mod(cell.z)) * CHUNK_SIZE + mod(cell.x);
+  for (let o = 0; spots && o < spots.length; o += SPOT) {
+    if (spots[o + 7] !== n) continue;
+    const block = spots[o + 6];
+    return { block, colour: CHIPS[block][0], at: { x: chunkOf(cell.x) * CHUNK_SIZE + spots[o] + spots[o + 3] * OUT, y: spots[o + 1] + spots[o + 4] * OUT, z: chunkOf(cell.z) * CHUNK_SIZE + spots[o + 2] + spots[o + 5] * OUT } };
+  }
+  return null;
+});
+/** When this player last struck each, by its cell: for the picture (render/ore/OreField.tsx, which lets go of each after STRUCK_MS) and the cave's guard. */
 export const struck = new Map<string, number>();
 export const STRUCK_MS = 1000;
 
@@ -55,17 +66,13 @@ export const STRUCK_MS = 1000;
 export function strikeOre(ore: OreSpot, at: Point, { post, play }: { post(msg: ToLand): void; play?: ((at: Point, block: number) => void) | null }) {
   const store = useGameStore.getState(), { x, y, z } = ore.cell, key = `${x}_${y}_${z}`;
   if (store.worldBlocks.get(key) === 0) return; // won and paid: the worker's new chunk is on its way
-  const n = (taken.get(key) ?? 0) + 1, last = n >= BLOWS[ore.block], [bright, dull] = CHIPS[ore.block];
+  const n = strikes('ore', ore.cell), last = n >= BLOWS[ore.block], [bright, dull] = CHIPS[ore.block];
   struck.set(key, performance.now());
   play?.(at, ore.block);
   store.triggerCameraShake?.(last ? 0.34 : 0.2, -ore.nx, -ore.nz);
   GameMethods.scatter?.breakUp(ore.block, n % 2 ? bright : dull, at.x - 0.5, at.y - 0.5, at.z - 0.5, last ? 1 : 0.45);
-  if (!last) {
-    taken.set(key, n);
-    if (taken.size > 200) taken.delete(taken.keys().next().value!);
-    return;
-  }
-  taken.delete(key);
+  if (!last) return;
+  isDown('ore', ore.cell);
   GameMethods.scatter?.breakUp(ore.block, bright, ore.x + ore.nx * 0.3 - 0.5, ore.y + ore.ny * 0.3 - 0.5, ore.z + ore.nz * 0.3 - 0.5, 1);
   const next = new Map(store.worldBlocks);
   next.set(key, 0);

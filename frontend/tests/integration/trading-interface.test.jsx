@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, cleanup, within } from '@testing-library/react';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { render, screen, fireEvent, cleanup, within, act } from '@testing-library/react';
 import { TradingInterface } from '../../src/ui/TradingInterface.jsx';
 import { SoundProvider } from '../../src/audio/SoundManager.jsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
@@ -74,6 +74,25 @@ describe('TradingInterface (jsdom) — real trade buttons mutate the store', () 
     fireEvent.click(screen.getByTestId('merchant-sell-all-Leather'));
     const s = useGameStore.getState();
     expect([s.inventory.blocks.Leather, s.coins]).toEqual([0, 10]);
+  });
+
+  it('a second press on Sell sells no other weapon, and a legendary or a giant is asked about first', () => {
+    useGameStore.setState({ coins: 0, inventory: { blocks: { 'Militia Sword': 1, 'Hunting Spear': 1, 'Giant Militia Sword': 1 }, tools: {}, magic: {} } });
+    vi.useFakeTimers();
+    renderTrade();
+    const have = (name) => useGameStore.getState().inventory.blocks[name];
+    // Pressed where the pointer stands: at the right end of whatever weapon is the first of the list now.
+    const press = () => fireEvent.click([...document.querySelector('[data-testid^="merchant-spare-"]').querySelectorAll('button')].at(-1));
+    const later = () => act(() => { vi.advanceTimersByTime(500); });
+    press(); press();
+    expect(have('Giant Militia Sword'), 'a double press sold the giant').toBe(1);
+    later();
+    fireEvent.click(screen.getByTestId('merchant-spare-yes'));
+    expect(have('Giant Militia Sword')).toBe(0);
+    later();
+    press(); press();
+    expect([have('Hunting Spear'), have('Militia Sword')].sort(), 'a double press on a plain weapon sold two').toEqual([0, 1]);
+    vi.useRealTimers();
   });
 
   it('with no drop to sell, the merchant says what they buy', () => {

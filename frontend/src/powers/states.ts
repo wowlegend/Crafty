@@ -6,8 +6,9 @@
 // gives it in the game and a test gives it in a test.
 import type { Mob } from '../ecs/entity.ts';
 import type { Point } from '../types/place.ts';
-import { iceShareOf } from '../game/frost.ts';
-import { bornOf, isMighty, yields, type Element } from './elements.ts';
+import { isMighty } from '../game/eliteRank.ts';
+import { FIRM_MS, chillMighty, iceShareOf } from '../game/frost.ts';
+import { bornOf, yields, type Element } from './elements.ts';
 
 /** Who is behind it: a world's fire pays nobody. */
 export type By = 'player' | 'friend' | 'ally' | 'world';
@@ -36,11 +37,11 @@ export interface World {
 }
 
 export const BURN_MS = 6500, CHARGE_MS = 9000, WET_MS = 14000, ICE_MS = 3200, HANG_MS = 2700;
-/** After ice or hanging a body is safe from both for this long. */
-const FIRM_MS = 5000;
 const SLOW_MS = 2600;
 /** One that has just steamed dry stays dry in the others' steam for this long, or a wet pack would wet each other for ever and never burn. */
 const DRY_MS = 2000;
+/** How long the water of melted ice stands what only licks at it, and the very flame that melted it. */
+const THAWED_MS = 2600, THAWS_MS = 300;
 /** Each step of a chain comes this long after the last, so the eye can follow it. */
 export const STEP_MS = 130;
 /** The most bodies one run of lightning reaches, and how far it leaps. */
@@ -82,10 +83,7 @@ function freeze(e: Mob, w: World, now: number) {
   if (holds(e.steadyUntil, now)) return false;
   if (!lit(e, now)) e.stateSize = 1;
   if (isMighty(e)) {
-    e.spellSlowMult = 0.45;
-    e.spellSlowUntil = now + SLOW_MS;
-    e.crackedUntil = now + SLOW_MS + 1500;
-    e.steadyUntil = now + SLOW_MS + FIRM_MS;
+    chillMighty(e, now);
   } else {
     e.frozenUntil = Math.max(e.frozenUntil ?? 0, now + ICE_MS);
     e.staggerUntil = Math.max(e.staggerUntil ?? 0, e.frozenUntil);
@@ -159,8 +157,12 @@ export function touch(e: Mob, el: Element, w: World, by: By = 'player', amount =
         // The ice goes at once, as a break would burst it, and all that is left is water.
         burst(e, w, { x: 0, z: 0 }, by, 'thaw');
         soak(e, w);
+        w.show('thaw', e, { r: 2.4, by });
+        e.thawedAt = now;
         return 'thaw';
       }
+      // What melted it does not dry it at once, nor the flames it leaves on the ground, or there would be nothing for lightning to run through.
+      if (wet(e, now) && now - (e.thawedAt ?? -Infinity) < (amount < 1 ? THAWED_MS : THAWS_MS)) return null;
       if (wet(e, now)) { e.wetUntil = 0; steam(e, w, by, 0.9 * Math.min(1, amount), 2.4); return 'steam'; }
       e.chill = 0;
       if (charged(e, now)) { blast(e, w, by); return 'blast'; }
@@ -184,7 +186,12 @@ export function touch(e: Mob, el: Element, w: World, by: By = 'player', amount =
         return 'steam';
       }
       if (holds(e.steadyUntil, now)) return null;
-      if (wet(e, now)) { e.wetUntil = 0; return freeze(e, w, now) ? 'ice' : null; }
+      if (wet(e, now)) {
+        e.wetUntil = 0;
+        if (!freeze(e, w, now)) return null;
+        w.show('ice', e, { by });
+        return 'ice';
+      }
       e.chill = Math.min(1, (now - (e.chillAt ?? 0) > 5000 ? 0 : e.chill ?? 0) + amount * yields(e));
       e.chillAt = now;
       e.spellSlowMult = 1 - 0.6 * e.chill;

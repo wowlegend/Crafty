@@ -1,5 +1,5 @@
 // The merchant's side of the loot economy: what a creature's drop fetches in coins. The Forge takes Leather, String, Iron
-// Nugget and Emerald as armour material (game/forge.js), so the price here sits below what each is worth there; the
+// Nugget, Emerald and Diamond as material (game/forge.js), so the price here sits below what each is worth there; the
 // rest (Bone, Arrow, Spider Eye, Ender Pearl, the dragon's scales) the merchant is the only buyer of. The coins buy potions back.
 
 import type { ItemName } from '../data/items.ts';
@@ -15,6 +15,7 @@ export const LOOT_BUY_PRICE: Readonly<Partial<Record<ItemName, number>>> = {
   'Iron Nugget': 3,
   Emerald: 15,
   'Ender Pearl': 25,
+  Diamond: 30,
   'Dragon Scale': 40,
 };
 

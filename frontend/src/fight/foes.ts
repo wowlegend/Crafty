@@ -3,6 +3,9 @@ import type { Mob } from '../ecs/entity.ts';
 import { mobsQuery } from '../ecs/world.ts';
 import { materialOf } from '../audio/bodies.ts';
 import { canPlayerDamage, isHostile } from '../combat/targeting.ts';
+import { bossCombat } from '../game/bossCombat.ts';
+import { ARROW_SPEED } from '../game/enemyProjectiles.ts';
+import { kindOf } from '../game/mobMoves.ts';
 import { bodySizeOf, slideMob } from '../game/mobSlide.ts';
 import { worldNow } from '../game/worldClock.ts';
 import type { Great } from './dragonFoe.ts';
@@ -18,6 +21,16 @@ const ARM_M = 3.4, NEAR_M = 7;
 /** And for so long after: the hand that felled the last one has often begun another. */
 const AFTER_S = 1.2;
 
+/** The dragon's own are to be guarded from this far off. */
+const DRAGON_M = 45;
+const shots = new Map<string, number>();
+/** How far a monster of this kind shoots or throws, 0 for one that does neither. */
+function shotOf(type: string): number {
+  let far = shots.get(type);
+  if (far === undefined) shots.set(type, far = Math.max(0, ...Object.values(kindOf(type).moves).filter((m) => m.how === 'shoot' || m.how === 'lob').map((m) => m.to)));
+  return far;
+}
+
 interface Foe { f: Fighter; e: Mob; seen: number; /** The toss whose end was told. */ fell?: Mob['toss']; /** It means harm: only such a one is fought unasked. */ harm: boolean; /** When a way to it was last looked for, and last found, on the fight's clock. */ asked: number; open: number }
 
 export class Foes {
@@ -25,6 +38,8 @@ export class Foes {
   readonly all = new Map<number, Foe>();
   /** Those of them who stand, and the great ones a blade could meet now. */
   readonly near: Fighter[] = [];
+  /** Whom the hero cannot walk through (shoulders.ts): those who mean harm and stand on their own feet. Friends, animals and the village are in nobody's way. */
+  readonly solid: Fighter[] = [];
   /** Those who are fought and are no monsters of the field (dragonFoe.ts). */
   readonly greats: Great[] = [];
   /** The nearest who means harm, for the head to follow. */
@@ -37,7 +52,7 @@ export class Foes {
 
   great(f: Fighter | null) { return f && this.greats.find((g) => g.f === f); }
   /** Nobody is near. */
-  clear() { this.target = this.looked = null; this.near.length = 0; this.all.clear(); }
+  clear() { this.target = this.looked = null; this.near.length = this.solid.length = 0; this.all.clear(); }
 
   /** Where whom they fight stands from the hero, for the view to stay with (follow.ts): null while they fight nobody. */
   opponent(): { x: number; z: number } | null {
@@ -118,8 +133,8 @@ export class Foes {
 
   /** The monsters near enough to matter, as fighters. */
   gather(at: Vec3, reach: number) {
-    const { all, near, hero } = this, { clock, me } = hero;
-    near.length = 0;
+    const { all, near, solid, hero } = this, { clock, me } = hero;
+    near.length = solid.length = 0;
     let close = Infinity;
     this.target = null;
     for (const e of mobsQuery.entities as Iterable<Mob>) {
@@ -127,6 +142,7 @@ export class Foes {
       if (Math.abs(dx) > reach || Math.abs(dz) > reach || Math.abs(e.position.y - at.y) > 5) continue;
       const k = this.known(e), { f } = k, d = Math.hypot(dx, dz);
       if (!f.dead) near.push(f);
+      if (!f.dead && k.harm && !e.rushing && !e.gripped) solid.push(f);
       if (!f.dead && k.harm && d < close && this.within(k)) { close = d; this.target = f; }
     }
     for (const g of this.greats) {
@@ -173,6 +189,23 @@ export class Foes {
     return k;
   }
 
+  /** Who in sight shoots or throws at the hero from further off than arms reach: whoever draws or whose arrow is on its way, else, unless only those are `coming`, the nearest. */
+  shooter(coming = false): Mob | null {
+    const { me, books } = this.hero, now = worldNow();
+    let first: Mob | null = null, least = Infinity;
+    for (const e of mobsQuery.entities as Iterable<Mob>) {
+      const far = shotOf(e.type), d = Math.hypot(e.position.x - me.x, e.position.z - me.z), comes = (e.windupUntil ?? 0) > now || now - (e.lastAttackTime ?? -Infinity) < (d / ARROW_SPEED) * 1000, cost = d - (comes ? 100 : 0);
+      if (far && (comes || !coming) && d < far + 1 && cost < least && e.isAggro && e.health > 0 && isHostile(e) && Math.abs(e.position.y - me.y) < 12 && (books?.sees?.(e, me) ?? true)) { first = e; least = cost; }
+    }
+    return first;
+  }
+  /** What a hand with one button for the guard and the building goes by: whether anybody could strike or shoot the hero now. */
+  threatens(): boolean {
+    if (this.target) return true;
+    const { me } = this.hero, { position: b, active, health } = bossCombat;
+    return active && health > 0 && Math.hypot(b.x - me.x, b.z - me.z) < DRAGON_M || !!this.shooter();
+  }
+
   /** Whose blow is on its way and comes first, for a guard to turn to. */
   comer(): Fighter | null {
     const { me } = this.hero, now = worldNow();
@@ -187,6 +220,7 @@ export class Foes {
   /** Whom a blow is meant for: near, and nearest the middle of the view. */
   best(): Fighter | null {
     const { me, behind, going, look } = this.hero, way = behind ? going ?? look : me.yaw, wide = behind ? going === null ? 3.2 : 1.7 : 0.95;
+    const most = 4.2 + (this.hero.kit?.more ?? 0);
     let best: Fighter | null = null, least = Infinity;
     for (const f of this.near) {
       if (f.dead) continue;
@@ -194,7 +228,7 @@ export class Foes {
       // Nobody who means no harm is struck for standing near: only where the player looks right at them, and no foe is to be had.
       const k = this.all.get(f.id as number), harm = k?.harm ?? !!this.great(f);
       if (k?.harm && !this.within(k)) continue;
-      if (d > 4.2 || off > wide || !harm && (d > 2.2 || Math.abs(wrap(Math.atan2(dx, dz) - look)) > 0.35)) continue;
+      if (d > most || off > wide || !harm && (d > 2.2 || Math.abs(wrap(Math.atan2(dx, dz) - look)) > 0.35)) continue;
       const cost = d + off * (behind ? 1.5 : 2.6) + (harm ? 0 : 100);
       if (cost < least && (!k || this.reaches(k.e))) { least = cost; best = f; }
     }

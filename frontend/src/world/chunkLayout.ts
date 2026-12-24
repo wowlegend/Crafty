@@ -29,3 +29,6 @@ export function columnIndex(lx: number, lz: number) {
 export function chunkOf(v: number) {
   return Math.floor(v / CHUNK_SIZE);
 }
+
+/** Whether an edit would open the world's last layer: there is only a fall under it, so nothing takes it, whoever asks. */
+export const opensFloor = (index: number, blockType: number) => blockType === 0 && index < CHUNK_AREA;

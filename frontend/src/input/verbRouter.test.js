@@ -82,6 +82,9 @@ describe('verbRouter (#72 — the spec §5 edge table)', () => {
   it('12b: mob in front of a loaded chest -> attack', () => {
     expect(routeMouseVerb(0, { ...base, chestTargeted: true, chestHasItems: true, terrainDist: 6, aimedMobDist: 3 })).toBe('attack');
   });
+  it('12b2: a loaded chest under the sight in a fight -> attack, never its page', () => {
+    expect(routeMouseVerb(0, { ...base, chestTargeted: true, chestHasItems: true, fighting: true, terrainDist: 4 })).toBe('attack');
+  });
   // And it must not leak onto ordinary terrain — mining is otherwise untouched.
   it('12c: loaded-chest flag without a chest target -> mine (no leak onto plain blocks)', () => {
     expect(routeMouseVerb(0, { ...base, chestTargeted: false, chestHasItems: true, terrainDist: 4 })).toBe('mine');

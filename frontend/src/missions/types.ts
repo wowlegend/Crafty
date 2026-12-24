@@ -114,8 +114,13 @@ export interface MissionRun {
   /** The line for what `use` would do from here, or null: a thumb screen's only button for it (ui/hud/ActPrompt.jsx). */
   offer?(): Line | null;
   riseAt?(fell: Point): Rise | null;
+  /** The same, asked once no mission has said that the fall was on its own ground, and no light but the Hearth's is near. */
+  riseLate?(fell: Point): Rise | null;
+  /** They rise there now. `riseAt` only answers: a save asks it too, of one who still lies there. */
+  rose?(fell: Point): void;
   /** The blow that would fell the player: true when the mission takes the fall instead, and answers for their health. */
-  catches?(): boolean;
+  /** `key` is whose blow it was (game/mobDamage.ts). */
+  catches?(key: string): boolean;
   mark?(): CompassMark | null;
   killed?(mob: Mob): void;
   /** The sunstone's flash went off (missions/sunstone.ts): wake what it falls on. */
@@ -164,7 +169,7 @@ export type BuildHit = ReturnType<typeof castBuildRay>;
 export type PlacedBlocks = ReadonlyMap<string, number>;
 
 /** GameMethods.mission, the missions as the rest of the game asks them: the first with an answer gives it. */
-export interface MissionDoor extends Required<Pick<MissionRun, 'waterFace' | 'struckBySpell' | 'clang' | 'use' | 'offer' | 'riseAt' | 'catches'>> {
+export interface MissionDoor extends Required<Pick<MissionRun, 'waterFace' | 'struckBySpell' | 'clang' | 'use' | 'offer' | 'riseAt' | 'riseLate' | 'rose' | 'catches'>> {
   ward(x: number, y: number, z: number): Ward | null;
   /** Whether its stone or sand stands at this point. */
   fills(x: number, y: number, z: number): boolean;
@@ -202,6 +207,8 @@ export interface MissionDoor extends Required<Pick<MissionRun, 'waterFace' | 'st
   road(): { id: MissionId; at: CompassMark | null } | null;
   /** The middles of the places whose missions are done. */
   mended(): Flat[];
+  /** The missions whose ground begins within `m` metres of `p`, told of or not. */
+  nearing(p: Readonly<Flat>, m: number): MissionId[];
   aimsPast(at: Point, dir: Point, hit: BuildHit, blocks?: PlacedBlocks | null): boolean;
   /** The packed sand that falls with `cell`, itself first. */
   softCells(cell: Point, blocks?: PlacedBlocks | null): Point[];

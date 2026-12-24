@@ -13,10 +13,13 @@
  *   node scripts/play/playtest.mjs great --who giant|warden|gloam --level 7 --zone 1 --skill new,steady,skilled --runs 6
  *   node scripts/play/playtest.mjs shrine --level 6 --zone 1 --runs 6
  *   node scripts/play/playtest.mjs burst --level 7      (every spell, then a full heavy: the most one moment can do)
+ *   node scripts/play/playtest.mjs lord --query '&lords=1' --natures stone,twice --body geodolith --n 5 --level 6   (_lordScene.js)
  *   options: --pages 3 (browsers side by side)  --step 33 (ms of game time a step)  --level N --weapon "Iron Sword"
  *            --form fire|ice|lightning|arcane (a duel fought as that beast)
  *            --family steel|weave|pull|wild|many|none (a duel in that family's runes, one in every open place; none: spells
  *            and blade alone)  --ember 0 (how full the fire is at the start: 80 unless said, and 100 awakens)
+ *            --wear steel-blow,steel-heavy,weave-spell,weave-dodge (a duel in just these runes and the bond they wake, `ash` or another
+ *            with a price among them; with `apart` among them the bond sleeps; several to compare, with / between)
  *            --as-night 8 (a duel's monsters as tough and as fierce as that night's are for this player)  --as-day 1 (as a roaming pack is)
  *            --still 1 (the player only stands there)
  *            --boons '{"frost":3,"winter":2}' (the Rift's powers held as --from begins: play one build's later waves)
@@ -76,7 +79,7 @@ const median = (xs) => { const s = xs.filter((x) => typeof x === 'number').sort(
 
 async function main() {
   const scene = process.argv[2];
-  if (!['duel', 'night', 'opening', 'dragon', 'rift', 'great', 'shrine', 'burst'].includes(scene)) { console.error('playtest.mjs duel|night|opening|dragon|rift|great|shrine|burst [options]: see the top of the file'); process.exit(2); }
+  if (!['duel', 'night', 'opening', 'dragon', 'rift', 'great', 'shrine', 'burst', 'lord'].includes(scene)) { console.error('playtest.mjs duel|night|opening|dragon|rift|great|shrine|burst|lord [options]: see the top of the file'); process.exit(2); }
   const runs = Number(arg('runs', 4));
   const skills = arg('skill', 'steady').split(',');
   const opts = { stepMs: Number(arg('step', 33)), level: Number(arg('level', 1)), weapon: arg('weapon') ?? undefined, n: Number(arg('n', 1)) };
@@ -91,6 +94,8 @@ async function main() {
   if (arg('still')) opts.still = true;
   for (const k of ['who', 'relic', 'heart']) if (arg(k)) opts[k] = arg(k);
   for (const k of ['zone', 'fell']) if (arg(k)) opts[k] = Number(arg(k));
+  if (arg('natures')) opts.natures = arg('natures').split(',');
+  if (arg('body')) opts.form = arg('body');
   if (arg('group')) opts.group = arg('group').split('+');
   if (arg('boons')) opts.boons = JSON.parse(arg('boons'));
   if (arg('bot')) opts.tune = JSON.parse(arg('bot'));
@@ -107,25 +112,29 @@ async function main() {
   try {
     // A duel puts the player back as it found them, so each page fights a batch. A night or an opening gets its own page.
     const batch = ['duel', 'great', 'shrine', 'burst'].includes(scene) ? Number(arg('batch', 24)) : 1;
-    const jobs = skills.flatMap((skill) => Array.from({ length: Math.ceil(runs / batch) }, (_, i) => ({
-      skill, seeds: Array.from({ length: Math.min(batch, runs - i * batch) }, (_x, j) => i * batch + j + 1) })));
+    const wears = arg('wear')?.split('/') ?? [null];
+    const jobs = wears.flatMap((wear) => skills.flatMap((skill) => Array.from({ length: Math.ceil(runs / batch) }, (_, i) => ({
+      skill, wear, seeds: Array.from({ length: Math.min(batch, runs - i * batch) }, (_x, j) => i * batch + j + 1) }))));
     const worker = async () => {
       const browser = await chromium.launch(launch);
       browsers.push(browser);
+      let page = null;
       while (jobs.length) {
         const job = jobs.shift();
         const t0 = Date.now();
-        const page = await openGame(browser, url, { seed: job.seeds[0], fresh: scene === 'opening' });
+        page ??= await openGame(browser, url, { seed: job.seeds[0], fresh: scene === 'opening' });
         for (const seed of job.seeds) {
-          const r = await within(300000, page.evaluate(async ([url, s, o]) => (await import(url)).SCENES[s](o), ['/scripts/play/_scenes.js', scene, { ...opts, skill: job.skill, seed }]));
-          out.push({ skill: job.skill, seed, ...r });
+          const r = await within(300000, page.evaluate(async ([url, s, o]) => (await import(url)).SCENES[s](o), [scene === 'lord' ? '/scripts/play/_lordScene.js' : '/scripts/play/_scenes.js', scene, { ...opts, skill: job.skill, wear: job.wear?.split(',') ?? null, seed }]));
+          out.push({ skill: [job.wear, job.skill].filter(Boolean).join(' '), seed, ...r });
           if (!process.argv.includes('--quiet')) console.log(`${job.skill} #${seed} (${((Date.now() - t0) / 1000).toFixed(0)}s) ${JSON.stringify(r)}`);
         }
+        if (scene === 'duel') continue; // which puts the player back as it found them
         await page.context().close();
+        page = null;
       }
     };
     await Promise.all(Array.from({ length: Math.min(Number(arg('pages', 3)), jobs.length) }, worker));
-    for (const skill of skills) {
+    for (const skill of new Set(out.map((r) => r.skill))) {
       const rs = out.filter((r) => r.skill === skill);
       const keys = Object.keys(rs[0] ?? {}).filter((k) => typeof rs[0][k] === 'number' && k !== 'seed');
       console.log(`MEDIAN ${skill} (${rs.length}): ${keys.map((k) => `${k} ${median(rs.map((r) => r[k]))}`).join('  ')}`);

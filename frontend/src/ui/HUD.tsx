@@ -33,8 +33,11 @@ import DuskWarning from './DuskWarning.tsx';
 import UISounds from './UISounds.tsx';
 import { BossHealthBar } from './panels/lazyPanels.ts';
 import { PanelBoundary, lazySlot, onceRetrying } from '../utils/late.ts';
+import { bonds } from '../powers/on.ts';
 
 // The music waits for the player's first press anyway.
+// The words of the stones that rise (powers/stones), where they are on.
+const StoneWords = bonds.on ? lazySlot(() => import('./powers/StoneWords.tsx')) : () => null;
 const MusicPlayer = lazySlot(() => import('./MusicPlayer.tsx'));
 
 const loadLate = onceRetrying(() => import('./hudLate.ts'));
@@ -53,6 +56,12 @@ export const WindupChevronsSlot = lazySlot(() => import('./WindupChevrons.tsx'))
 // The bar of a hold at a shrine (W3-B): the night chunk's (night/shrineHoldViews.jsx), mounted only while one is live.
 function HoldBarSlot() {
   const Bar = useGameStore((s) => (s.shrineHold ? s.holdViews?.Bar : null));
+  return Bar ? <Bar /> : null;
+}
+
+// Who ends the night (night/lords/hud.tsx): its name, what it is and what is left of it; by day, whoever the fire shows.
+function LordBarSlot() {
+  const Bar = useGameStore((s) => s.lordViews?.Bar);
   return Bar ? <Bar /> : null;
 }
 
@@ -136,6 +145,7 @@ export const Fight = ({ bossSystem, news }: { bossSystem: BossSystem; news?: Rea
   <div className="fight">
     <ToldSlot />
     <HoldBarSlot />
+    <LordBarSlot />
     <TargetFrame />
     <GreatBar />
     <GiantBarSlot />
@@ -181,6 +191,7 @@ export function HUD({ isPointerLocked, isWorldBuilt, gameState, treasureChests, 
             <RadialMinimap />
             <ActPrompt />
             <WordKeeper />
+            <StoneWords />
             <SpineCardSlot />
             <MissionCardSlot />
             <JourneySlot />

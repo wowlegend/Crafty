@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
 import React from 'react';
-import { render, cleanup } from '@testing-library/react';
+import { act, render, cleanup } from '@testing-library/react';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 
@@ -39,6 +39,9 @@ const { setIntent, setActive, resetInput } = await import('../../src/input/input
 const { tickWorldClock } = await import('../../src/game/worldClock.js');
 const { PANEL_FLAGS } = await import('../../src/ui/panelState.js');
 const { ecs } = await import('../../src/ecs/world.ts');
+const { isHeavyHeld } = await import('../../src/game/heavyAttack.ts');
+const { setView, viewNow } = await import('../../src/fight/viewPick.ts');
+const { GameMethods } = await import('../../src/GameMethods.ts');
 const { playerFight } = await import('../../src/fight/playerFight.ts');
 const { placeBody } = await import('../../src/game/kinematicMove.js');
 const { WATCHTOWER } = await import('../../src/world/hubLayout.ts');
@@ -98,6 +101,121 @@ describe('beside a foe, where the picture stands round the hero', () => {
     const roll = goes(0.1);
     expect([walk, roll].map((w) => Math.abs(w - round) < 0.06), `walked ${walk.toFixed(2)}, rolled ${roll.toFixed(2)}, the picture stands ${round.toFixed(2)} round`).toEqual([true, true]);
   });
+});
+
+describe('bodies', () => {
+  /** The nearest the hero comes to any of `them` in `seconds` ahead, and how far they get, metres. */
+  const walks = (them, seconds) => {
+    const from = at();
+    let near = Infinity;
+    for (let i = 0; i < seconds * 60; i++) { h.camera.rotation.y = 0; frame(); for (const e of them) near = Math.min(near, Math.hypot(at().x - e.position.x, at().z - e.position.z)); }
+    return { near, far: from.z - at().z };
+  };
+  it('the walk goes round a monster and not through it', () => {
+    const it = husk(0.03, -2);
+    setIntent('moveF', true);
+    const { near, far } = walks([it], 2);
+    expect(near).toBeGreaterThan(0.4);
+    expect(far, 'it held them there').toBeGreaterThan(4);
+  });
+  it('a crowd that has the hero in a corner slows them and does not hold them there', () => {
+    h.world.createCollider(RAPIER.ColliderDesc.cuboid(4, 3, 0.5).setTranslation(at().x, 51, at().z + 1));
+    const all = [-80, -48, -16, 16, 48, 80].map((a) => husk(Math.sin(a * Math.PI / 180) * 0.75, -Math.cos(a * Math.PI / 180) * 0.75));
+    run(1);
+    setIntent('moveF', true);
+    const { far } = walks(all, 1);
+    expect(far).toBeGreaterThan(3);
+  });
+  it('a roll goes through them, and so does a walk through who means no harm', () => {
+    run(0.5); // the last roll has rested
+    const foe = husk(0, -1.4);
+    setIntent('dodge', true);
+    expect(walks([foe], 0.35).far, 'it held the roll').toBeGreaterThan(6);
+    const ox = husk(0, -2.5);
+    ox.passive = true;
+    foe.health = 0;
+    setIntent('moveF', true);
+    expect(walks([ox], 1).near).toBeLessThan(0.2);
+  });
+});
+
+it('beside a foe the right button is the guard, though it is aimed at the ground; with C it builds there, and with nobody about and a block in hand', () => {
+  GameMethods.castBuildRay = () => ({ toi: 3, normal: { x: 0, y: 1, z: 0 }, targetCoords: '0_50_-3' });
+  GameMethods.terrainVerbs = { place: () => {} };
+  const press = () => { const did = useGameStore.getState().performVerb(2, 'mouse'), up = playerFight.guardHeld; playerFight.guard(false); return [did, up]; };
+  expect(press()).toEqual(['cast', false]);
+  useGameStore.setState({ building: performance.now() });
+  expect(press()).toEqual(['place', false]);
+  husk(0.7, -1.9);
+  run(0.1);
+  expect(press()).toEqual(['guard', true]);
+  setIntent('forcePlace', true);
+  expect(press()).toEqual(['place', false]);
+  useGameStore.setState({ building: 0 });
+  delete GameMethods.castBuildRay; delete GameMethods.terrainVerbs;
+});
+
+const becomesBeast = () => {
+  useGameStore.setState({ ember: 100 });
+  GameMethods.roar();
+  run(2.5);
+  expect(useGameStore.getState().beastFormActive, 'SETUP: no beast').toBe(true);
+};
+it.each([['ahead', 'moveF', 0, -1], ['to the side', 'moveR', 1, 0], ['toward the picture', 'moveB', 0, 1]])('a ledge is climbed by a jump at it %s', (_, key, x, z) => {
+  const { y } = at();
+  h.world.createCollider(RAPIER.ColliderDesc.cuboid(12, 1.80, 12).setTranslation(at().x + x * 15, 51.80, at().z + z * 15));
+  run(0.1);
+  setIntent(key, true);
+  setIntent('jump', true);
+  run(0.12);
+  setIntent('jump', false);
+  run(1);
+  expect(at().y - y).toBeCloseTo(3.6, 1);
+});
+
+describe('a hero who is killed', () => {
+  const dies = () => act(() => { useGameStore.setState({ isAlive: false }); useGameStore.getState().exitBeastForm(); });
+  it('in the air comes down, and rises by where the blow found them', () => {
+    placeBody(h.world, h.body, { x: 3, y: 63, z: 0 });
+    run(0.1);
+    dies();
+    run(2.5);
+    expect(at().y).toBeCloseTo(50.95, 1);
+    const door = GameMethods.mission, from = vi.fn(() => null);
+    GameMethods.mission = { ...door, riseAt: from, waterFace: () => null, aimsPast: () => false };
+    act(() => { useGameStore.setState({ isAlive: true }); });
+    expect(from.mock.calls[0][0].y).toBeGreaterThan(60);
+    GameMethods.mission = door;
+  });
+  it('in the beast\'s body is seen lying there, as in their own', () => {
+    becomesBeast();
+    dies();
+    run(1);
+    expect(fightLook.out).toBeGreaterThan(0.9);
+  });
+});
+
+it('in the beast\'s body no block is laid, and the view is left as it was picked', () => {
+  GameMethods.castBuildRay = () => ({ toi: 3, normal: { x: 0, y: 1, z: 0 }, targetCoords: '0_50_-3', chestTargeted: true });
+  becomesBeast();
+  const { performVerb } = useGameStore.getState(), picked = viewNow(), told = vi.fn();
+  useGameStore.setState({ addNotification: told });
+  expect([performVerb(2, 'mouse'), performVerb(2, 'use')]).toEqual(['cast', 'none']);
+  window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyV' }));
+  expect([viewNow(), told.mock.calls.length]).toEqual([picked, 1]);
+  useGameStore.getState().exitBeastForm();
+  run(0.5);
+  window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyV' }));
+  expect(viewNow()).not.toBe(picked);
+  setView(picked);
+  delete GameMethods.castBuildRay;
+});
+
+it('a great blow that is held for by a key is let go of with the app: its release comes to another', () => {
+  window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyT' }));
+  expect(isHeavyHeld(), 'SETUP: T holds nothing').toBe(true);
+  window.dispatchEvent(new Event('blur'));
+  expect(isHeavyHeld()).toBe(false);
 });
 
 it('the hero climbs a ladder, and does not hang from it as from the kite', () => {
