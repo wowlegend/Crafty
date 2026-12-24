@@ -1,10 +1,12 @@
 // villageGeometry.ts: the village (world/hubLayout.ts) set out from its models as a few merged geometries, with the light
 // of its lanterns and its fire painted onto them. Pure but for three's math: the models and the ground are handed in.
 import * as THREE from 'three';
-import { HUB_BUILDINGS, HUB_FIRE, HUB_FOOT_Y, standsAt, type BuildingKind } from '../world/hubLayout.ts';
+import type RAPIER from '@dimforge/rapier3d-compat';
+import type { Point, Triple } from '../types/place.ts';
+import { HUB_BUILDINGS, HUB_FIRE, HUB_FOOT_Y, WATCHTOWER, standsAt, type BuildingKind } from '../world/hubLayout.ts';
 import { villageGround, type Ground, type Part } from './villageGround.ts';
 import { HUB_PROPS, HUB_LIGHTS, HUB_WALLS, HUB_PROP_WALLS, HUB_SMOKE, type Box, type PropKind } from '../world/hubDressing.ts';
-import { wallColumns, type Wall } from '../world/structureColliders.ts';
+import { inStone, inWall, modelCollider, roofCollider, wallCollider, wallColumns, type Wall } from '../world/structureColliders.ts';
 
 /** What stands in the village, by name: each a mesh of the props or a building. */
 type ThingKind = BuildingKind | PropKind | 'bunting' | 'plaza' | 'hearth' | 'terrace';
@@ -186,6 +188,15 @@ export function villageRoofs(models: Models, ground: Ground, top: number): THREE
     }
   }
   return at.length ? new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(at, 3)) : null;
+}
+
+/** What makes the village solid: each part with whether it would close on a body at `p`, whom it waits for (HubModels.tsx). */
+export function villageSolids(world: RAPIER.World, rapier: typeof RAPIER, { tower, roofs }: { tower?: THREE.BufferGeometry; roofs: THREE.BufferGeometry | null }, ground: Ground, top: number) {
+  const at: Triple = [WATCHTOWER.x, WATCHTOWER.y, WATCHTOWER.z];
+  const out = villageWalls(ground, top).map((w) => ({ in: (p: Point) => inWall(w, p), make: () => wallCollider(world, rapier, w) }));
+  if (tower) out.push({ in: (p) => inStone(tower, at, 0, p), make: () => modelCollider(world, rapier, tower, at, 0, true) });
+  if (roofs) out.push({ in: () => false, make: () => roofCollider(world, rapier, roofs) });
+  return out;
 }
 
 /** Between these heights over the stone a house is a wall to a monster's feet: from more than a step under it, so a cellar

@@ -112,6 +112,8 @@ const LINE_OFF_X = 0.0137, LINE_OFF_Z = 0.0071;
 // A chunk's collider is made anew when it re-meshes, so an index never outlives its triangles.
 interface ColumnIndex { corners: Float64Array; byColumn: Map<string, number[]> }
 const columnIndexes = new WeakMap<RAPIER.Collider, ColumnIndex>();
+/** The trimeshes that are shells open below, as the village's roofs are: nobody under one is in the rock. */
+export const shells = new WeakSet<RAPIER.Collider>();
 
 function columnIndex(collider: RAPIER.Collider): ColumnIndex {
   let index = columnIndexes.get(collider);
@@ -175,7 +177,8 @@ export function pointSolid(world: RAPIER.World, rapier: Physics, x: number, y: n
   const px = x + LINE_OFF_X, pz = z + LINE_OFF_Z, py = y;
   let winding = 0;
   world.collidersWithAabbIntersectingAabb({ x: px, y: 0, z: pz }, { x: 0.01, y: 1024, z: 0.01 }, (c) => {
-    if (c.shapeType() !== rapier.ShapeType.TriMesh || carrierOf(c)) return true; // a thing that carries is no ground: the giant's shell has a hollow, and moves
+    // A thing that carries is no ground: the giant's shell has a hollow, and moves. Nor is the village's roofs' shell, with a room under it.
+    if (c.shapeType() !== rapier.ShapeType.TriMesh || carrierOf(c) || shells.has(c)) return true;
     const { corners, byColumn } = columnIndex(c);
     for (const i of byColumn.get(`${Math.floor(px)}_${Math.floor(pz)}`) ?? []) {
       const o = i * 3;
