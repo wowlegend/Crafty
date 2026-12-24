@@ -14,6 +14,7 @@ const { default: FightHero } = await import('../../src/fight/FightHero.tsx');
 const { fightLook } = await import('../../src/fight/fightView.ts');
 const { setView } = await import('../../src/fight/viewPick.ts');
 const { playerFight } = await import('../../src/fight/playerFight.ts');
+const { thud } = await import('../../src/fight/thuds.ts');
 const { GameMethods } = await import('../../src/GameMethods.ts');
 const { tickWorldClock } = await import('../../src/game/worldClock.ts');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
@@ -70,6 +71,18 @@ it('on a screen faster than the world steps, the body stands where the picture i
   next = new THREE.Vector3(0, 0.95, -0.2); // the move this frame gave, which the next step will take
   await step(0.05);
   expect(scene.getObjectByName('fight-hero').position.z).toBeCloseTo(-0.2);
+});
+
+it('a great blow breaks the ground it falls on into earth, and not a deck or a roof over it', async () => {
+  const broken = () => scene.getObjectByName('fight-effects').children.filter((m) => m.geometry.type === 'PlaneGeometry' && m.visible && m.geometry.drawRange.count > 0).map((m) => m.position.y);
+  useGameStore.setState({ getMobFloor: () => -6 }); // the bed of the sea
+  thud({ at: { x: 0, y: 2.4, z: 0 }, weight: 2, rolls: 3 });
+  await step(0.1);
+  expect(broken()).toEqual([]);
+  useGameStore.setState({ getMobFloor: () => 2.2 });
+  thud({ at: { x: 0, y: 2.4, z: 0 }, weight: 2, rolls: 3 });
+  await step(0.1);
+  expect(broken()).toEqual([2.2]);
 });
 
 describe('whoever has the picture', () => {

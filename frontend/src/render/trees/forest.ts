@@ -120,6 +120,8 @@ export function createForest() {
     draws,
     get trees() { return all; },
     get version() { return version; },
+    /** What the last view dealt for lies between. */
+    planes: frustum.planes as readonly THREE.Plane[],
 
     /** Bring the forest up to the loaded chunks. True when it changed. */
     sync(loaded: { chunks: ReadonlyMap<string, Float32Array>; version: number }) {
