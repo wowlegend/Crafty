@@ -91,19 +91,19 @@ export function useHeldPowers(looks: Looks) {
 }
 
 const TONGUES = 7;
-/** Fire on a blade seen from outside goes up from it and not along it, and trails behind its swing. `was`: where each tongue's foot was. */
+/** Fire on a blade seen from outside goes up from it and not along it, and in a swing runs together and trails. `was`: where each tongue's foot was. */
 function licks(fx: Fx, was: THREE.Vector3[], hand: THREE.Object3D, from: number, to: number, glow: number, size: number, dt: number) {
   const lens = useGameStore.getState().gameCamera?.position;
   if (!lens) return;
   hand.updateWorldMatrix(true, false);
   for (let i = 0; i < TONGUES; i++) {
-    const t = (i + 0.5) / TONGUES, s = (Math.sin(i * 12.99) * 0.5 + 0.5) * 0.5 + 0.75;
+    const t = (i + 0.5 + 0.3 * Math.sin(i * 7.7)) / TONGUES, s = (Math.sin(i * 12.99) * 0.5 + 0.5) * 0.5 + 0.75;
     _p.set(0, 0, from + (to - from) * t).applyMatrix4(hand.matrixWorld);
     const w = was[i] ??= _p.clone(), x = lens.x - _p.x, z = lens.z - _p.z, far = Math.hypot(x, z) || 1;
     // How fast its foot goes across the picture: its top is left behind that far.
-    const lean = dt > 0 ? Math.max(-0.4, Math.min(0.4, (-((_p.x - w.x) * z - (_p.z - w.z) * x) / far / dt) * 0.045)) : 0;
+    const lean = dt > 0 ? Math.max(-0.24, Math.min(0.24, (-((_p.x - w.x) * z - (_p.z - w.z) * x) / far / dt) * 0.03)) : 0, fast = dt > 0 ? Math.min(1, w.distanceTo(_p) / dt / 14) : 0;
     w.copy(_p);
-    fx.flame(_p.x, _p.y - 0.07 * size, _p.z, 0.21 * s * size, (0.4 - 0.12 * t) * s * size, glow, i * 0.37 + 0.1, 'fire', lean);
+    fx.flame(_p.x, _p.y - 0.07 * size, _p.z, (0.21 * s + 0.2 * fast) * size, (0.4 - 0.12 * t) * s * (1 - 0.4 * fast) * size, glow * (1 - 0.25 * fast), i * 0.37 + 0.1, 'fire', lean);
   }
 }
 
