@@ -232,8 +232,11 @@ it('bows to the knight, meets his guard, opens it, and is paid once for beating 
   expect(frame(), 'his blow is spent').toBe(false);
   run(1000);
   expect(frame()).toBe(true);
-  secrets.swing({ ...front, y: 0 }, { x: Math.sin(knight.yaw + Math.PI), y: 0, z: Math.cos(knight.yaw + Math.PI) }, true);
-  expect(frame(), 'a great blow breaks it, near enough').toBe(Math.hypot(front.x - he.position.x, front.z - he.position.z) > 4.4);
+  const dir = { x: Math.sin(knight.yaw + Math.PI), y: 0, z: Math.cos(knight.yaw + Math.PI) }, off = (m: number) => ({ x: he.position.x - dir.x * m, y: 0, z: he.position.z - dir.z * m });
+  secrets.swing(off(2.5), dir, false); secrets.swing(off(5), dir, true);
+  expect(frame(), 'neither a light blow nor one from too far').toBe(true);
+  secrets.swing(off(2.5), dir, true);
+  expect(frame(), 'a great blow breaks it').toBe(false);
   he.health = 1; run(250);
   expect(he.missionLit).toBe(true);
   he.dyingUntil = 1; secrets.killed(he); secrets.killed(he); mobs = [];
