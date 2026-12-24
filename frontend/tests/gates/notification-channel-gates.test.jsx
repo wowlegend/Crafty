@@ -12,6 +12,7 @@ import { useSurvivalMode } from '../../src/world/survivalSystem.js';
 import { setActive } from '../../src/input/inputState.ts';
 import { EVENTS, emit } from '../../src/game/eventBus.js';
 import { newBook } from '../../src/powers/book.ts';
+import { giveLessons } from '../../src/powers/lessons.ts';
 
 // ONE NOTIFICATION CHANNEL, driven through the REAL hook that publishes addNotification to the store (the HUD lane's
 // task script, decision 5): the same news twice inside one toast's life shows once, and a dictionary key renders in the
@@ -90,6 +91,35 @@ describe('the notification channel', () => {
     seconds(30);
     off();
     expect(said).toEqual(told);
+  });
+
+  it.each([['in one visit', false], ['when the page was closed in the night', true]])('what a level brings before the first night is over is taught after it, %s', (_how, closed) => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'setInterval', 'clearInterval'] });
+    useGameStore.setState({ isSpawnChunkLoaded: true, gameStarted: true, atTitle: false, isAlive: true, questSpine: { index: 2 }, spineTalk: () => null, level: 2, runeBook: newBook() });
+    setActive(true);
+    const open = () => { const log = renderHook(() => useQuestSystem()), end = giveLessons(); return () => { end(); log.unmount(); }; };
+    let close = open();
+    act(() => { useGameStore.setState({ level: 5 }); emit(EVENTS.levelUp, 5); });
+    if (closed) { close(); close = open(); }
+    const said = [], off = useShownNotices.subscribe((s, was) => { for (const n of s.notices) if (!was.notices.includes(n)) said.push(n.key); });
+    const night = () => { for (let i = 0; i < 30; i++) act(() => { vi.advanceTimersByTime(1000); }); };
+    night();
+    expect(said).toEqual([]);
+    act(() => useGameStore.setState({ questSpine: { index: 3 } }));
+    night();
+    close();
+    expect(said).toEqual(['notice.element.storm', 'notice.element.void', 'notice.bind']);
+    // Whoever comes back later has learnt them, and so has an old save, which the night's chunk puts past its first night as it comes in.
+    for (const saved of [3, 2]) {
+      said.length = 0;
+      useGameStore.setState({ questSpine: { index: saved }, spineTalk: null });
+      close = open();
+      act(() => { useGameStore.setState({ questSpine: { index: 3 } }); useGameStore.setState({ spineTalk: () => null }); });
+      night();
+      close();
+      expect(said).toEqual([]);
+    }
+    off();
   });
 
   it('on an upright phone the news waits for what a villager says, which stands in its place; elsewhere both are up', () => {
