@@ -150,8 +150,8 @@ export function createTreeStage({ group, webgpu, grow }: { group: Pick<Group, 'a
     },
     frame({ camera, loaded, tier, key, now, time, dt = 0 }: StageFrame) {
       clock = now;
-      leafy = webgpu && drawsPieces && thickOn(tier);
-      if (leafy && plainly.size > 0) { // the tier went up: they stand as they are until their twigs are here
+      leafy = webgpu && drawsPieces && crowns.due && thickOn(tier);
+      if (leafy && plainly.size > 0) { // the tier went up, or it is time for them: they stand as they are until their twigs are here
         const waiting = [...plainly];
         plainly.clear();
         waiting.forEach(ask);
