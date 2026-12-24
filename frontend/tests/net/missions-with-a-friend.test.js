@@ -257,6 +257,23 @@ describe('the Ember Rift with the host at home', () => {
     expect(g.guest.living('rift')).toHaveLength(waveOf(2).foes.length);
   });
 
+  it('counts the same number left on both their screens, those still to come among them', () => {
+    for (const [b, z] of [[g.host, 8], [g.guest, 12]]) b.stand(SITES.rift.x, SITES.rift.floor + 1.6, z);
+    g.run(1000);
+    expect(g.guest.run('rift').use()).toBe(true);
+    g.run(1000);
+    g.host.store.setState({ missions: { rift: { heard: true, seen: true, best: 5, run: { id: 7, wave: 6, phase: 'fight' } } } });
+    g.run(400);
+    const left = () => [g.host, g.guest].map((b) => b.run('rift').view()?.left), all = waveOf(6, 2).foes.length;
+    const seen = [left()];
+    for (let i = 0; i < 6; i++) { g.run(1500); seen.push(left()); }
+    expect(seen).toEqual(seen.map(() => [all, all]));
+    expect(g.guest.living('rift').length).toBeLessThan(all);
+    for (const e of g.host.living('rift').slice(0, 3)) g.host.GameMethods.damageMob(e.id, 1e6, 'physical', 'player');
+    g.run(1500);
+    expect(left()).toEqual([all - 3, all - 3]);
+  });
+
   it('leaves the compass and the sun alone for whoever only walks under it, once they have been up', () => {
     g.guest.stand(SITES.rift.x, SITES.rift.floor + 1.6, 12);
     g.host.store.setState({ isDay: true, missions: { bell: { heard: true }, rift: { heard: true, seen: true } } });
