@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
-  createGovernor, governorDecline, governorIncline, governorSamples, governorWarm, renderDistanceFor,
+  createGovernor, governorDecline, governorEases, governorIncline, settledAfter, governorSamples, governorWarm, renderDistanceFor,
   REINCLINE_BLOCK_MS, SETTLE_AFTER_DECLINES, MONITOR_ITERATIONS,
 } from '../../src/render/tierGovernor.js';
 import { paceFor } from '../../src/render/canvasPace.js';
@@ -204,5 +204,28 @@ describe('render distance does not move with a runtime step on a coarse pointer'
       expect(renderDistanceFor(tier, null), `desktop at ${tier}`).toBe(TIERS[tier].renderDistance);
     }
     expect(new Set(['low', 'med', 'high'].map((t) => TIERS[t].renderDistance)).size, 'SETUP: the tiers no longer differ in render distance').toBe(3);
+  });
+});
+
+describe('fewer points come before a lower tier, which stands still while its shaders are built', () => {
+  it('two slow windows shade fewer points and the third has to step the tier', () => {
+    const g = createGovernor();
+    expect([governorEases(g, 'decline', 0), governorEases(g, 'decline', 3 * S), governorEases(g, 'decline', 6 * S)]).toEqual([0.8, 0.65, null]);
+    expect(g.declines, 'a step in points is no step of the tier').toBe(0);
+  });
+  it('gives them back a step at a time once the wait is over, and waits longer after each time it did not hold', () => {
+    const g = createGovernor();
+    governorEases(g, 'decline', 0);
+    expect(governorEases(g, 'incline', 29 * S)).toBe(0.8);
+    expect(governorEases(g, 'incline', 30 * S)).toBe(1);
+    governorEases(g, 'decline', 40 * S);
+    expect(governorEases(g, 'incline', 99 * S)).toBe(0.8);
+    expect(governorEases(g, 'incline', 100 * S)).toBe(1);
+  });
+  it('judges nothing while the game is still getting ready, and not for ever', () => {
+    expect(settledAfter(7 * S, 7 * S)).toBe(false);
+    expect(settledAfter(20 * S, 0), 'bodies are still coming').toBe(false);
+    expect(settledAfter(9 * S, 4 * S)).toBe(true);
+    expect(settledAfter(41 * S, 0)).toBe(true);
   });
 });

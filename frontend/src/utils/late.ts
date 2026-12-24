@@ -2,7 +2,9 @@
 // bare React.lazy keeps its failure for good: one lost request took a player's magic away until they reloaded the page.
 //   lazySlot      a piece of the world or the screen: `const Trees = lazySlot(() => import('./Trees.tsx'))`
 //   surely        a part with no picture of its own, installed when it comes
+//   Later         a piece whose code is here, and whose making would hold a frame up
 //   onceRetrying  what somebody asks for at the moment they need it
+import { spare, turn } from './turns.ts';
 import { lazy, createElement, Component, Suspense, useEffect, useState, type ComponentProps, type ComponentType, type FunctionComponent, type LazyExoticComponent, type ReactNode } from 'react';
 
 /**
@@ -66,7 +68,7 @@ export const SLOT_RETRY_MS = 4000;
  * most once a wait. A React.lazy keeps its rejection for good, so each try mounts a fresh one.
  */
 export function lazySlot<C extends ComponentType<any>>(load: () => Promise<{ default: C }>, fallback: ReactNode = null): FunctionComponent<ComponentProps<C>> {
-  const loadOnce = onceRetrying(load);
+  const loadOnce = onceRetrying(async () => { const part = await load(); await turn(); return part; });
   let Lazy: LazyExoticComponent<C> | null = null, lost = 0, due = 0; // the tries lost in a row, and when the next may be made
   return function Slot(props: ComponentProps<C>) {
     const [failed, setFailed] = useState(() => performance.now() < due);
@@ -89,4 +91,15 @@ export function lazySlot<C extends ComponentType<any>>(load: () => Promise<{ def
     return createElement(PanelBoundary, { onFail },
       createElement(Suspense, { fallback }, createElement(Piece, props)));
   };
+}
+
+/** What the world can do without for a moment longer, mounted in a spare frame of its own (utils/turns.ts). */
+export function Later({ children }: { children?: ReactNode }) {
+  const [due, setDue] = useState(false);
+  useEffect(() => {
+    let on = true;
+    spare().then(() => { if (on) setDue(true); });
+    return () => { on = false; };
+  }, []);
+  return due ? children : null;
 }
