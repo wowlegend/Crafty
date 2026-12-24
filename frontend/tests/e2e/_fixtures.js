@@ -123,6 +123,13 @@ const lockOnTrustedGestureOnly = () => {
   };
 };
 
+/** What a page that a spec opens for itself needs to draw with, where the machine has no card: the `page` of a test has it already. */
+export async function lendCard(page) {
+  if (CARD) return;
+  await page.addInitScript(takeSoftCard);
+  await page.addInitScript(noPicture);
+}
+
 // WHO THE PLAYER IS (scripts/visual/_profile.mjs; DECISIONS 2026-11-01 (W3-A PR C) item 481): a returning player unless a
 // spec says `test.use({ profile: 'fresh' })`, so a spec about something else never meets the first-session beats. An
 // OPTION, written before the page's scripts run, for the same reason as the cap below.
@@ -141,8 +148,8 @@ export const test = base.extend({
     if (hasTouch) await page.addInitScript(lockOnTrustedGestureOnly);
     await page.addInitScript(countFrames);
     if (lean) await page.addInitScript((how) => { window.__e2eLean = how; }, lean === 'blind' ? 'blind' : true);
-    if (!CARD) await page.addInitScript(takeSoftCard);
-    if (!CARD || lean === 'blind') await page.addInitScript(noPicture);
+    await lendCard(page);
+    if (CARD && lean === 'blind') await page.addInitScript(noPicture);
     // What the game's isolated reactors and effects throw while this test runs (src/game/isolatedEffects.js), collected
     // here in Node by listening only: console events and requests keep coming across every reload of the page, and this
     // tracker is this test's alone. Nothing here calls into the page, because a call is a user gesture there
