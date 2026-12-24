@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { flights as armsFlights, pictures as armsPictures, resetArms, stepArms } from '../arms/armsWorld.ts';
 import { sky, stepCataclysms, resetCataclysms } from '../arms/cataclysm.ts';
 import { FriendFight, onFriendBlow } from '../fight/friendFight.ts';
+import { tickWorldClock } from '../game/worldClock.ts';
 import { holes, pillars, stepFields } from '../powers/fields.ts';
 import { forget, shows, theirs } from '../powers/mirror.ts';
 import { NOTE } from '../powers/notes.ts';
@@ -82,6 +83,31 @@ it('what they hold and put away without end does not flicker, and the last word 
   vi.advanceTimersByTime(400);
   runDue();
   expect(theirs.get(2)?.held?.el).toBe('storm');
+});
+
+it('what a friend puts away is put away here too, though a blow of the player\'s own held the world still meanwhile', () => {
+  const held = (n: number[]) => { shows(2, { o: [0, 1, 0], a: [n] }); }, pass = (ms: number) => { for (let t = 0; t < ms; t += 20) { vi.advanceTimersByTime(20); tickWorldClock(); runDue(); } };
+  useGameStore.setState({ gameStarted: true });
+  pass(20);
+  held([NOTE.held, 1, 0, 0, 0]);
+  pass(100);
+  held([NOTE.held, 2, 0, 0, 0]);
+  pass(60);
+  useGameStore.getState().triggerHitstop(120);
+  pass(220);
+  held([NOTE.held, 0]);
+  pass(1000);
+  expect(theirs.get(2)?.held).toBe(null);
+});
+
+it('two friends who call something down in the same moment both have it, one after the other', () => {
+  tickWorldClock();
+  for (const id of [2, 3]) shows(id, { o: [0, 1, 0], a: [[NOTE.sky, 2, 500 * id, 0, 0]] });
+  expect(sky.map((c) => c.theirs)).toEqual([2]);
+  vi.advanceTimersByTime(520);
+  tickWorldClock();
+  runDue();
+  expect(sky.map((c) => c.theirs)).toEqual([2, 3]);
 });
 
 it('one friend\'s spell is seen whole: all that bursts in one moment, and the next blow half a second on', () => {
