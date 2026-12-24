@@ -1,4 +1,4 @@
-"""Everything in the bag that is not a weapon, forged to be photographed: scripts/visual/item-pictures.mjs draws each once, and only the
+"""Everything in the bag that is not a weapon, forged to be photographed (README.md): only the
 picture ships. Sizes are a hand's (about 0.3 m) whatever the thing, so one density of paint serves all. `view` is how it is turned to the
 camera, in degrees: yaw, pitch, roll."""
 import numpy as np

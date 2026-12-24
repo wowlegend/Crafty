@@ -4,7 +4,6 @@
 // that reads at 20 m, and its label is only for the picker. Friends.tsx draws them; a picker draws EMOTES[kind].icon as
 // SVG in a 0 0 64 64 box: a part with `w` is a round-capped stroke that wide, one without is a fill.
 
-import type { CoopLine } from './coopStrings.ts';
 import type { BONES } from '../../render/heroBody.tsx';
 
 /** How long an emote plays, ms. */
@@ -18,23 +17,23 @@ const icon = (...parts: [d: string, c: string, w?: number][]): Picture => Object
 
 export type EmoteKind = 'wave' | 'cheer' | 'help' | 'follow' | 'thanks' | 'laugh' | 'ready' | 'sorry';
 
-export const EMOTES: Readonly<Record<EmoteKind, Readonly<{ labelKey: CoopLine; icon: Picture }>>> = Object.freeze({
-  wave: Object.freeze({ labelKey: 'coop.emote.wave', icon: icon(
+export const EMOTES: Readonly<Record<EmoteKind, Readonly<{ icon: Picture }>>> = Object.freeze({
+  wave: Object.freeze({ icon: icon(
     ['M21 36 L15 19 M30 32 L28 10 M39 32 L42 11 M47 36 L55 21 M20 49 L8 39', '#E8963A', 8.5],
     ['M17 35 Q33 26 51 35 L48 50 Q43 61 33 61 Q22 61 18 50 Z', '#E8963A']) }),
-  cheer: Object.freeze({ labelKey: 'coop.emote.cheer', icon: icon(
+  cheer: Object.freeze({ icon: icon(
     ['M32 4 L40.5 22 L60 24.5 L45.8 38 L49.5 57.5 L32 48 L14.5 57.5 L18.2 38 L4 24.5 L23.5 22 Z', '#F2B01E']) }),
-  help: Object.freeze({ labelKey: 'coop.emote.help', icon: icon(
+  help: Object.freeze({ icon: icon(
     ['M32 11 L32 37', '#D92B4B', 13], ['M32 46 A7.5 7.5 0 1 0 32 61 A7.5 7.5 0 1 0 32 46 Z', '#D92B4B']) }),
-  follow: Object.freeze({ labelKey: 'coop.emote.follow', icon: icon(
+  follow: Object.freeze({ icon: icon(
     ['M9 32 L50 32 M34 14 L52 32 L34 50', '#2468C8', 11]) }),
-  thanks: Object.freeze({ labelKey: 'coop.emote.thanks', icon: icon(
+  thanks: Object.freeze({ icon: icon(
     ['M32 58 C10 42 4 32 4 22 C4 6 25 3 32 17 C39 3 60 6 60 22 C60 32 54 42 32 58 Z', '#E8416B']) }),
-  laugh: Object.freeze({ labelKey: 'coop.emote.laugh', icon: icon(
+  laugh: Object.freeze({ icon: icon(
     [ROUND_FACE, '#F7C52E'], ['M15 27 Q21 18 27 27 M37 27 Q43 18 49 27', INK, 4.5],
     ['M16 35 L48 35 Q46 53 32 53 Q18 53 16 35 Z', INK], ['M24 48 Q32 42 40 48 Q32 54 24 48 Z', '#E8416B']) }),
-  ready: Object.freeze({ labelKey: 'coop.emote.ready', icon: icon(['M10 34 L26 50 L55 15', '#1F9A5A', 12]) }),
-  sorry: Object.freeze({ labelKey: 'coop.emote.sorry', icon: icon(
+  ready: Object.freeze({ icon: icon(['M10 34 L26 50 L55 15', '#1F9A5A', 12]) }),
+  sorry: Object.freeze({ icon: icon(
     [ROUND_FACE, '#8FC4EE'], ['M14 27 L24 22 M50 27 L40 22 M22 49 Q32 38 42 49', INK, 4.5],
     ['M18 32 A3.5 3.5 0 1 0 25 32 A3.5 3.5 0 1 0 18 32 Z M39 32 A3.5 3.5 0 1 0 46 32 A3.5 3.5 0 1 0 39 32 Z', INK],
     ['M47 36 Q55 47 47 51 Q39 47 47 36 Z', '#2468C8']) }),

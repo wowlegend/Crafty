@@ -38,8 +38,6 @@ export async function bootDev(page, { withErrors = false, path = '/' } = {}) {
       if (m.type() === 'error') errors.push(`console.error: ${m.text()}`);
     });
   }
-  // A failure here is a PRECONDITION: the app never came up, so the spec never reached its subject. It says "SETUP:"
-  // so scripts/dev/mutate-e2e.sh reports COULD NOT CHECK — this untagged 30 s wait used to score as a caught mutant.
   try {
     await page.goto(path);
     await page.waitForFunction(
@@ -73,29 +71,15 @@ export async function startPlay(page) {
   await page.evaluate(() => window.__craftyTest.call('forcePlay'));
 }
 
-// E2E_WORLD_TIMEOUT (ms): a longer wait for the world, for a machine busy with other work.
-const DEFAULT_WORLD_TIMEOUT_MS = 90000;
-const WORLD_TIMEOUT_MS =
-  Number(process.env.E2E_WORLD_TIMEOUT) > 0 ? Number(process.env.E2E_WORLD_TIMEOUT) : DEFAULT_WORLD_TIMEOUT_MS;
-
-/** A longer wait for the world adds as much to the running test's own time, or that would end first and name nothing. `testInfo` is for the unit test. */
-async function extendBudgetForWorldWait(worldTimeout, testInfo) {
-  const extra = worldTimeout - DEFAULT_WORLD_TIMEOUT_MS;
-  if (extra <= 0) return;
-  const info = testInfo ?? (await import('@playwright/test')).test.info();
-  if (info.timeout > 0) info.setTimeout(info.timeout + extra); // 0 = no timeout; nothing to extend
-}
-
 /** Into play, with the input proved live: for a spec that presses keys or the mouse. `forcePlay` alone is not enough: once the world is built the game asks for
  *  the mouse by itself, headless Chromium refuses, and the refusal takes the input down again a moment later. So it is raised until it has held for longer
  *  than that, or this throws, naming it. */
-export async function startPlayActive(page, { worldTimeout = WORLD_TIMEOUT_MS, testInfo } = {}) {
-  await extendBudgetForWorldWait(worldTimeout, testInfo);
+export async function startPlayActive(page) {
   // A world that never builds fails here, by its name, and not later as something else.
   await page
-    .waitForFunction(() => ((s) => !!s?.isSpawnChunkLoaded && s.worldDrawn !== false)(window.useGameStore.getState()), null, { timeout: worldTimeout })
+    .waitForFunction(() => ((s) => !!s?.isSpawnChunkLoaded && s.worldDrawn !== false)(window.useGameStore.getState()), null, { timeout: 90000 })
     .catch((e) => {
-      throw new Error(`SETUP: the world never built (isSpawnChunkLoaded) within ${worldTimeout} ms — ${e.message}`);
+      throw new Error(`SETUP: the world never built (isSpawnChunkLoaded) within 90 s — ${e.message}`);
     });
   await pinSuiteTier(page);
   // The player stands still until the spec has the controls, and no monster has them before.
@@ -110,8 +94,7 @@ export async function startPlayActive(page, { worldTimeout = WORLD_TIMEOUT_MS, t
 
 /** Raises the input again until it holds, and says so if it never does: before reading what ends it, since a refusal can come late (see startPlayActive). */
 export async function holdActive(page) {
-  // Two consecutive live reads 250ms apart = 250ms of held gate, which outlives the ~100ms refusal.
-  // One read cannot distinguish "set" from "about to be cleared" — that is the whole defect.
+  // Two live reads 250 ms apart: the browser's refusal of the mouse comes about 100 ms after the first.
   let held = 0;
   for (let i = 0; i < 40 && held < 2; i++) {
     const live = await page.evaluate(() => window.__craftyTest.call('readIntents').active === true);
@@ -125,9 +108,7 @@ export async function holdActive(page) {
   }
   if (held < 2) {
     throw new Error(
-      'SETUP: startPlayActive: getInput().active never held after forcePlay. The world-ready pointer-lock ' +
-        'refusal (App.jsx:130 -> player/keys.ts) is clearing the gate faster than it can be ' +
-        're-asserted, so every input-gated verb in this spec is unreachable.'
+      'SETUP: the input never stayed live after forcePlay: the refused mouse lock takes it down each time.'
     );
   }
 }
@@ -143,7 +124,4 @@ export async function seesWorld(page) {
   await hands(true);
   if (spread <= BLANK) throw new Error(`${UNPLAYABLE} the renderer drew a blank world: its lightest and darkest are ${spread} of 255 apart`);
 }
-
-/** Read a value out of the live store. */
-export const store = (page, fn) => page.evaluate(fn);
 

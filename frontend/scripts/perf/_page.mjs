@@ -217,7 +217,7 @@ export async function openPlay(browser, url, { tier, cap = 0, search = '', befor
   await p.page.waitForFunction(() => ((s) => !!s?.isSpawnChunkLoaded && s.worldDrawn !== false)(window.useGameStore.getState()), null, { timeout: 120000, polling: 100 });
   await delay(300);
   await p.page.evaluate(standInPointerLock);
-  await p.page.evaluate(() => { window.__craftyLookbook.setCycle(0.2); window.useGameStore.setState({ takeDamage: () => {}, damagePlayer: () => {} }); });
+  await p.page.evaluate(() => { window.__craftyLookbook.setCycle(0.2); window.useGameStore.setState({ damagePlayer: () => {} }); });
   await settle(p, 90000);
   return { ...p, errors };
 }

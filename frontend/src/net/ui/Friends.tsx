@@ -358,7 +358,7 @@ const BAR = { x: 106, y: 98, w: 300, h: 26 }; // canvas px, inside the ink
 
 function drawTag(ctx: CanvasRenderingContext2D, name: string, level: number, colour: string) {
   let size = 62;
-  const font = (px: number) => `${px}px ${UI.type.family.display.replace(', system-ui', ", 'Smiley Sans', system-ui")}`;
+  const font = (px: number) => `${px}px ${UI.type.family.display}`;
   const room = TAG_W - 40;
   ctx.font = font(size);
   const wide = ctx.measureText(name).width;
@@ -462,8 +462,6 @@ const Over = React.forwardRef<Quad, ThreeElements['mesh'] & { map?: THREE.Textur
     </mesh>
   );
 });
-
-/** A friend who struck this lately still swings, and their shadow with them, ms. */
 
 function Friend({ f }: { f: Known }) {
   const colour = colourHex(f.colour);

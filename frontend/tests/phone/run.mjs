@@ -110,8 +110,6 @@ async function main() {
     await look('title-upright', TITLE);
     await ask(inPage.press, { kind: 'touch', x: spot.x, y: spot.y });
     await until(async () => { const s = await ask(inPage.state); return s.land && s.body && !s.title && s.started; }, 'the land under the player', 240);
-    const tap = await ask(inPage.where, 'touch-tap-to-play');
-    if (tap.there) await ask(inPage.press, { kind: 'touch', x: tap.x, y: tap.y });
     await until(async () => (await ask(inPage.where, 'touch-action')).clear, 'the touch controls', 120);
     await delay(10000);
     say('in the world');
