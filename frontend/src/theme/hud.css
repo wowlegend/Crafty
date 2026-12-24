@@ -130,6 +130,7 @@
 .compass-needle { width: 0; height: 0; margin-top: 3px; border: 5px solid transparent; border-top: 0; border-bottom: 6px solid rgb(var(--ui-accent-raise)); filter: drop-shadow(0 0 1px rgb(var(--ui-ink))) drop-shadow(0 0 5px rgb(var(--ui-ember))); }
 .objective { display: flex; align-items: baseline; justify-content: center; gap: 8px; margin-top: 5px; font-size: 18px; line-height: 1.2; text-align: center; text-wrap: balance; }
 .ring-glyph { flex: none; align-self: center; overflow: visible; } .ring-glyph path { fill: rgb(var(--ui-text) / 0.34); stroke: rgb(var(--ui-ink) / 0.7); stroke-width: 1.2; }
+.hud[data-hud='phone'] .ring-glyph { width: 17px; height: 17px; }
 .ring-glyph path[data-on] { fill: rgb(var(--ui-mended)); filter: drop-shadow(0 0 3px rgb(var(--ui-mended) / 0.8)); }
 .fire-left { display: flex; align-items: center; justify-content: center; gap: 3px; margin-top: 5px; color: rgb(var(--ui-ember)); }
 .fire-left i { width: 20px; height: 6px; background: rgb(var(--ui-ink) / 0.7); box-shadow: 0 0 0 1px rgb(var(--ui-text) / 0.3); }
