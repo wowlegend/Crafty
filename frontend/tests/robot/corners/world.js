@@ -107,9 +107,7 @@ export const world = [
       if (!t.ok(await fly(t), 'the kite never opened')) return;
       t.hands.dodge(true); await t.step(2); t.hands.dodge(false); await t.seconds(0.4);
       t.ok(await flies(t), 'the dodge folded the kite');
-      const mana = S().mana;
-      await t.cast('fire'); await t.seconds(0.2);
-      t.ok(S().mana < mana - 5, 'no spell from under the kite');
+      t.ok(await t.spends(() => t.cast('fire')) > 5, 'no spell from under the kite');
       await t.strike(); await t.seconds(0.4);
       t.ok(await flies(t), 'after a spell and a blow the kite is folded');
       t.hands.move();
@@ -156,7 +154,7 @@ export const world = [
       t.ok(far(body(), was.at) < 3, `the hero is ${far(body(), was.at).toFixed(1)} m from there`);
       t.ok(await t.soon(() => t.hero()?.grounded, 5), 'they stand on nothing');
       t.ok(await t.soon(() => t.hero()?.ready, 6), 'on foot they cannot fight');
-      t.ok(await t.mountUp(), 'the pup is not there to be ridden again');
+      t.ok(await t.mountUp({ walks: false }), 'the pup is not there to be ridden again');
     },
   },
   {
@@ -193,7 +191,7 @@ export const world = [
     },
   },
   {
-    id: 'world-hook-button', proves: ['world-hook-button'], hands: ['touch'], from: {},
+    id: 'world-hook-button', proves: ['world-hook-button'], hands: ['touch'], from: {}, page: true, // the button never goes again: a page that has seen a hook keeps it, and the game opens a world on a page of its own
     does: 'the hook\'s button comes on the screen as the hook is won',
     async play(_p, _s, t) {
       t.ok(!t.byId('touch-hook'), 'a hook button before there is a hook');
@@ -233,13 +231,15 @@ export const world = [
   },
   {
     id: 'world-settler-struck', proves: ['world-village-settler-hurt'], from: {},
-    does: 'a settler cannot be cut down by the hero',
+    does: 'a settler on the road falls only to a hand that means it, as the animals do (src/combat/targeting.ts, NEUTRAL), and it pays nothing: no XP, no coin, no fire',
     async play(_p, _s, t) {
       const e = t.foe('villager', { d: 2, speed: 0 });
       t.lookAt(t.chest(e, 1)); await t.step(2);
-      for (let i = 0; i < 4; i++) { await t.strike(); await t.seconds(0.4); }
-      await t.cast('fire'); await t.seconds(0.8);
-      t.ok(t.up(e), 'four cuts and a fireball killed a settler');
+      for (let i = 0; i < 8 && t.up(e); i++) { await t.strike(); await t.seconds(0.4); }
+      if (!t.ok(!t.up(e), 'eight blows at them, and they stand')) return;
+      await t.seconds(1.5);
+      t.is([S().totalXP, S().coins, S().ember], [t.was.xp, t.was.coins, t.was.ember], 'XP, coins and fire after it');
+      t.is(eyes().loot.entities.length, 0, 'things that lie where they fell');
     },
   },
   {
@@ -295,7 +295,7 @@ export const world = [
     does: 'whoever comes down on her crow\'s nest from the air stands in it, eleven metres over her deck, and steps off it onto the deck unhurt',
     async play(_p, _s, t) {
       if (!t.ok(await t.soon(aboard, 12), 'the hero is not aboard her')) return;
-      await t.put({ ...onHull(hull(), MAST.x, MAST.z), y: hull().y + MAST.nest + 4 });
+      await t.put({ ...onHull(hull(), MAST.x + 0.78, MAST.z), y: hull().y + MAST.nest + 3 }); // beside the mast, on whose tip one can stand as well
       if (!t.ok(await t.soon(aboard, 4), `nobody stands on her: the hero is ${overKeel().toFixed(1)} m over the water`)) return;
       const held = await t.watch(overKeel, 2);
       t.ok(Math.min(...held.slice(15)) > MAST.nest - 0.6, `they fell through it to ${Math.min(...held).toFixed(1)} m`);
@@ -418,11 +418,12 @@ export const world = [
       t.hands.move({ f: 1 }); await t.seconds(5); t.hands.move();
       await t.talk();
       if (!t.ok(await t.soon(() => S().shipState !== 'wheel', 3), 'the wheel cannot be let go')) return;
-      const a = hull(), mana = S().mana;
+      const a = hull();
       t.look(hull().yaw, 0);
-      const on = await t.during(() => aboard(), async () => { await t.cast('frost', 0.6); await t.seconds(1.2); await t.cast('fire'); await t.seconds(0.4); await t.strike(); await t.seconds(0.6); await t.jump(); }, 1.4);
+      let on = [];
+      const paid = await t.spends(async () => { on = await t.during(() => aboard(), async () => { await t.cast('frost', 0.6); await t.seconds(1.2); await t.cast('fire'); await t.seconds(0.4); await t.strike(); await t.seconds(0.6); await t.jump(); }, 1.4); }, 0);
       t.ok(far(a, hull()) > 5, `she made only ${far(a, hull()).toFixed(1)} m meanwhile: this says nothing`);
-      t.ok(S().mana < mana - 20, 'no spell came on her deck');
+      t.ok(paid > 30, `ice and fire on her deck took ${paid.toFixed(0)} mana`); // 26 for the ridge, 10 for the ball
       t.ok(on.every(Boolean), 'the hero was swept off her');
       t.is(S().playerHealth, t.was.health, 'health');
     },
@@ -551,9 +552,10 @@ export const world = [
     async play(_p, _s, t) {
       if (!t.ok(await fly(t, 45), 'the kite never opened')) return;
       t.look(t.yaw(), 0);
-      const mana = S().mana, at = await t.during(() => body(), () => t.cast('storm', 0.6), 0.5);
+      let at = [];
+      const paid = await t.spends(async () => { at = await t.during(() => body(), () => t.cast('storm', 0.6), 0.5); }, 0);
       const leap = Math.max(...at.slice(12).map((b, i) => far(b, at[i]))); // in 0.4 s, in which the kite alone makes under 8 m
-      t.ok(S().mana < mana - 10, 'no storm came of the held press');
+      t.ok(paid > 20, `the held press took ${paid.toFixed(0)} mana: no storm step`); // 12 for the bolt that begins it and 14 for the step
       t.ok(leap > 12, `the most the hero made in 0.4 s was ${leap.toFixed(1)} m`);
       t.hands.move();
       t.ok(await t.soon(() => t.hero().grounded || t.hero().doing === 'swim', 24), 'they never came down');
