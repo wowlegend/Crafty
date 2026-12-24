@@ -1,0 +1,73 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 631,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 4.5753000000000466,
+   "did": {
+    "steps": 15
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/full/title-phone.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Emberbrand",
+    "dug": 1
+   },
+   "game": 29.073,
+   "real": 31.454100000000093,
+   "did": {
+    "steps": 881,
+    "swings": 22,
+    "casts": 7,
+    "dodges": 5,
+    "roars": 1,
+    "metres": 151
+   },
+   "said": [
+    "74s a blow dug the ground, at a skitterling 3.0 m off, -0.4 m up, with 30 left"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/full/first-fight-phone.jpg"
+  },
+  {
+   "name": "death",
+   "ok": true,
+   "error": null,
+   "out": {
+    "fellAt": [
+     1,
+     15
+    ],
+    "roseAt": [
+     2,
+     2
+    ],
+    "coinsLost": 0,
+    "mobs": 16
+   },
+   "game": 3.267,
+   "real": 1.5643000000000467,
+   "did": {
+    "steps": 99,
+    "falls": 1,
+    "metres": 3
+   },
+   "said": [
+    "105s fell: {\"at\":[0.8,51.2,15.4],\"health\":\"0/240\",\"alive\":false,\"level\":3,\"coins\":61,\"day\":true,\"night\":0,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/full/death-phone.jpg"
+  }
+ ],
+ "turned": []
+}

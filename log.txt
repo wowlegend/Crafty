@@ -1,0 +1,7 @@
+ok   title (0 s played in 5 s) {} {"steps":15}
+ok   first fight (29 s played in 31 s) {"weapon":"Emberbrand","dug":1} {"steps":881,"swings":22,"casts":7,"dodges":5,"roars":1,"metres":151}
+       74s a blow dug the ground, at a skitterling 3.0 m off, -0.4 m up, with 30 left
+ok   death (3 s played in 2 s) {"fellAt":[1,15],"roseAt":[2,2],"coinsLost":0,"mobs":16} {"steps":99,"falls":1,"metres":3}
+       105s fell: {"at":[0.8,51.2,15.4],"health":"0/240","alive":false,"level":3,"coins":61,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+
+robot (phone, dice 631): 3 of 3 legs, 1 min of play in 0.6 min
