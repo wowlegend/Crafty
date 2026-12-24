@@ -155,13 +155,13 @@ export const Inventory = ({ onClose }: { onClose: () => void }) => {
         </div>
 
         <div className="menu-col">
-          <div className="menu-col" style={{ flex: '1 1 auto', minHeight: 0 }}>
-            {shown ? (
-              <ItemLook name={shown} equipment={equipment}>
-                {act && <Button variant={act.off ? 'secondary' : 'primary'} className="w-full mt-1" data-testid="item-act" onClick={act.run}>{act.label}</Button>}
-                {also && <Button variant="secondary" className="w-full" onClick={also.run}>{also.label}</Button>}
-              </ItemLook>
-            ) : <Panel variant="inset" className="look text-text-muted"><Icon name="backpack" size={44} className="opacity-40" /><p className="look-text text-text-muted">{t('gear.hint')}</p></Panel>}
+          {/* What it does scrolls where it is long; what can be done with it always stands under it. */}
+          <div className="menu-col gear-look">
+            {shown ? <>
+              <div className="menu-scroll"><ItemLook name={shown} equipment={equipment} /></div>
+              {act && <Button variant={act.off ? 'secondary' : 'primary'} data-testid="item-act" onClick={act.run}>{act.label}</Button>}
+              {also && <Button variant="secondary" onClick={also.run}>{also.label}</Button>}
+            </> : <Panel variant="inset" className="look text-text-muted"><Icon name="backpack" size={44} className="opacity-40" /><p className="look-text text-text-muted">{t('gear.hint')}</p></Panel>}
           </div>
           <Fighter equipment={equipment} />
           <div className="coins" aria-label={t('gear.coins', { n: coins })}><Coin size={26} />{coins}</div>
