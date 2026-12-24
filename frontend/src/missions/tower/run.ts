@@ -26,6 +26,7 @@ import { act as request, leadsWorld, onAct } from '../../net/role.js';
 import { me, players } from '../../net/players.js';
 import { placeBody, type PhysicsWorld } from '../../game/kinematicMove.ts';
 import { EYE_HEIGHT_M } from '../../combat/swingOrigin.js';
+import { STANDING } from './solids.ts';
 import type { Line } from '../../i18n/i18n.ts';
 
 interface Xyz { x: number; y: number; z: number }
@@ -54,6 +55,8 @@ export const RISE_Z = 19;
 export const SLIDE_MS = 380;
 const REACH_M = 40, USE_M = 3.2;
 const THORN_REST_MS = 800, THORN_DAMAGE = 9, CRUSH_DAMAGE = 16;
+
+const BODY_M = 0.45; // half the width a player needs to stand: their capsule and the gap the controller keeps (game/kinematicMove.ts)
 
 const between = (v: number, [a, b]: readonly [number, number], pad = 0) => v > a - pad && v < b + pad;
 const inAlcove = (p: Own, pad = 0) => between(p.x, ALCOVE.x, pad) && p.z > ALCOVE.z[0] - pad && p.z < -8 && between(p.n, ALCOVE.n, 0.3);
@@ -265,8 +268,17 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
   };
   const chestNear = (m = mine()) => record().keeper && !record().done && m.copy === 'down' && Math.hypot(TREASURE.x - m.at.x, 0.6 - m.at.n, TREASURE.z - m.at.z) < USE_M;
 
-  /** The new floor under someone standing at own (x, z) whose head is at `n`, in the copy they are carried to. */
+  /** What is under someone standing at own (x, z) whose head is at `n`, in the copy they are carried to: the new floor, or the furniture on it. */
   const floorUnder = (copy: Copy, p: Own) => {
+    const down = copy === 'up' ? 1 : -1;
+    let n = stoneUnder(copy, p);
+    for (const { half, at, turnY = 0 } of STANDING[copy]) {
+      const top = at[1] - down * half[1], dx = p.x - at[0], dz = p.z - at[2], c = Math.cos(turnY), s = Math.sin(turnY);
+      if ((top - p.n) * down > 0 && (n - top) * down > 0 && Math.abs(dx * c - dz * s) < half[0] + BODY_M && Math.abs(dx * s + dz * c) < half[2] + BODY_M) n = top;
+    }
+    return n;
+  };
+  const stoneUnder = (copy: Copy, p: Own) => {
     const down = copy === 'up' ? 1 : -1;
     for (const h of ['library', 'works'] as const) {
       const v = HATCHES[h], mid = (v.n[0] + v.n[1]) / 2;
