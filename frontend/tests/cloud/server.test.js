@@ -176,15 +176,19 @@ it('music is served to a class of children, and not to a machine that asks witho
   expect([ok, read]).toEqual([600, 600]);
 });
 
-it('three who want somebody gone send them out for a day, and what they built stays', async () => {
+it('three who want somebody gone send them out for a day, with what they built in the last hour and not what stood before', async () => {
   const kid = await s.come('198.51.100.8', who(9)), all = [kid];
   for (let i = 0; i < 3; i++) all.push(await s.come(`203.0.113.${i}`, who(i)));
   await pass(6 * 60_000, all);
   const id = (n) => String(row('open-1', `SELECT id FROM people WHERE key = '${who(n)}'`)[0].id), world = s.game().last;
-  for (let i = 0; i < 20; i++) { world.blocks.set(`${100 + i}_40_100`, 3); world.rules.dug(id(9), [[`${100 + i}_40_100`, 3]]); }
+  const builds = (z) => { for (let i = 0; i < 20; i++) { world.blocks.set(`${100 + i}_40_${z}`, 3); world.rules.dug(id(9), [[`${100 + i}_40_${z}`, 3]]); } };
+  builds(100);
+  await pass(11_000, all);
+  row('open-1', `UPDATE cells SET at = ${Date.now() - 2 * 60 * 60_000}`); // since longer than an hour
+  builds(130);
   for (let i = 0; i < 3; i++) world.report(id(i), id(9));
   await pass(13_000, all);
-  expect([kid.ws.open, row('open-1', 'SELECT count(*) AS n FROM cells')[0].n]).toEqual([false, 20]);
+  expect([kid.ws.open, row('open-1', 'SELECT DISTINCT z FROM cells').map((c) => c.z)]).toEqual([false, [100]]);
 });
 
 it('an agent that only ever leaves pays for it itself', async () => {

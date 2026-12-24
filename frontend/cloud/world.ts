@@ -21,7 +21,7 @@ const SOCKETS = SEATS + 8;
 const DEAF_MS = 60_000;
 /** Whom so many players report within a day is put out for a day; an agent sooner. Only who has played a while here counts, and all
  *  behind one address count once: one person with three pages open puts nobody out. */
-const REPORTS = 3, REPORTS_AGENT = 2, DAY_MS = 86_400_000, KNOWN_MS = 5 * 60_000;
+const REPORTS = 3, REPORTS_AGENT = 2, RAZED_MS = 60 * 60_000, DAY_MS = 86_400_000, KNOWN_MS = 5 * 60_000;
 /** The most who were never here before that may come from one address in a day, and from one net, which phones of strangers may share: a new
  *  name brings new land with it (src/open/rules.ts). */
 const NEW_A_HOUSE = 12, NEW_A_NET = 48;
@@ -285,8 +285,8 @@ export class World extends DurableObject<Env> {
     const n = this.#sql<{ n: number }>('SELECT min(count(DISTINCT by), count(DISTINCT house)) AS n FROM reports WHERE of = ?', Number(of))[0].n;
     if (n >= (agent ? REPORTS_AGENT : REPORTS)) this.#putOut(of, now);
   }
-  /** Out for a day. What they built goes too by the word of who keeps this site (env KEEPER), and by no other: three phones are three votes, and
-   * a child's first house was theirs to delete for good. */
+  /** Out for a day. By the word of who keeps this site (env KEEPER) all goes that they built. By three homes' only what is younger than an hour: a word
+   * written in blocks goes with its writer, and three phones can't take the house that a child has had since yesterday. */
   #putOut(key: string, now: number, byKeeper = false) {
     this.#place([key]);
     const agent = this.#agents.has(key), caller = [...this.#callers.values()].find((c) => c.key === key);
@@ -298,7 +298,9 @@ export class World extends DurableObject<Env> {
       if (!all.includes(net)) this.#keep('barred', [...all, net].slice(-500));
     }
     if (agent) this.#agentGone(key); else this.#world?.remove(key);
-    if (byKeeper) this.#world?.raze(key);
+    if (byKeeper) { this.#world?.raze(key); return; }
+    this.#save(now); // what they built since the last time is looked for in the table too
+    this.#world?.raze(key, new Set(this.#sql<{ x: number; y: number; z: number }>('SELECT x, y, z FROM cells WHERE who = ? AND at > ?', Number(key), now - RAZED_MS).map((c) => `${c.x}_${c.y}_${c.z}`)));
   }
 
   /* ---------- an agent ---------- */
