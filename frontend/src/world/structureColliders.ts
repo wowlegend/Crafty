@@ -36,7 +36,8 @@ export function modelCollider(world: RAPIER.World, rapier: typeof RAPIER, geomet
 /** The village's roofs (render/villageGeometry.ts villageRoofs), in the world's own metres. */
 export function roofCollider(world: RAPIER.World, rapier: typeof RAPIER, geometry: BufferGeometry) {
   const c = modelCollider(world, rapier, geometry, [0, 0, 0], 0, true);
-  shells.add(c);
+  geometry.computeBoundingBox();
+  shells.set(c, geometry.boundingBox!.min.y);
   return c;
 }
 
