@@ -118,7 +118,7 @@ function Body({ gltf, motion, element, read, seen, legend }: { gltf: GLTF; motio
               }}
               onBeforeShadow={() => drawAs(geometry, 'far')}
               onUpdate={(m) => m.bind(mesh.skeleton, mesh.bindMatrix)}>
-              {part === 'glow' ? <meshBasicMaterial ref={glow} vertexColors toneMapped={false} /> : <MobRealMaterial like={like} vertexColors={!!geometry.getAttribute('color')} emissiveIntensity={LIT_BY_ITSELF} />}
+              {part === 'glow' ? <meshBasicMaterial ref={glow} vertexColors toneMapped={false} /> : <MobRealMaterial own like={like} vertexColors={!!geometry.getAttribute('color')} emissiveIntensity={LIT_BY_ITSELF} />}
             </skinnedMesh>
           );
         })}

@@ -3,22 +3,26 @@
 // each flashes on its own; the maps and the program are shared.
 import type { ColorRepresentation, MeshStandardMaterial } from 'three';
 import { extend, type ThreeElements } from '@react-three/fiber';
-import { GreatBodyNodeMaterial, GreatGlowNodeMaterial, MobRealNodeMaterial } from './mobNodeMaterials.ts';
+import { BodyGlowNodeMaterial, GreatBodyNodeMaterial, GreatGlowNodeMaterial, MobRealNodeMaterial, OwnBodyNodeMaterial } from './mobNodeMaterials.ts';
 
-extend({ MobRealNodeMaterial, GreatBodyNodeMaterial, GreatGlowNodeMaterial });
+extend({ MobRealNodeMaterial, GreatBodyNodeMaterial, GreatGlowNodeMaterial, OwnBodyNodeMaterial, BodyGlowNodeMaterial });
 // Each takes what three's own material of its kind does.
-const GreatGlow = 'greatGlowNodeMaterial' as string as 'meshBasicMaterial';
-const GreatBody = 'greatBodyNodeMaterial' as string as 'meshStandardMaterial';
+const GreatGlow = 'greatGlowNodeMaterial' as string as 'meshBasicMaterial', BodyGlow = 'bodyGlowNodeMaterial' as string as 'meshBasicMaterial';
+const GreatBody = 'greatBodyNodeMaterial' as string as 'meshStandardMaterial', OwnBody = 'ownBodyNodeMaterial' as string as 'meshStandardMaterial';
 const Real = 'mobRealNodeMaterial' as string as 'meshStandardMaterial';
 
+/** What glows by itself on a body of a common size. */
+export function BodyGlowMaterial(props: ThreeElements['meshBasicMaterial']) {
+  return <BodyGlow attach="material" {...props} />;
+}
 /** What glows by itself on a great body. */
 export function GreatGlowMaterial(props: ThreeElements['meshBasicMaterial']) {
   return <GreatGlow attach="material" {...props} />;
 }
 
-/** `like`: the glTF's own material, whose maps this one wears; `great`: it opens round a hero it hides; `emissive` lights only what its glow map paints. */
-export function MobRealMaterial({ like, great = false, emissive = '#ffffff', emissiveIntensity = 1, ...props }: ThreeElements['meshStandardMaterial'] & { like: MeshStandardMaterial; great?: boolean; emissive?: ColorRepresentation }) {
-  const Material = great ? GreatBody : Real;
+/** `like`: the glTF's own material, whose maps this one wears; `great`: it opens wide round a hero it hides; `own`: it is the hero's; `emissive` lights only what its glow map paints. */
+export function MobRealMaterial({ like, great = false, own = false, emissive = '#ffffff', emissiveIntensity = 1, ...props }: ThreeElements['meshStandardMaterial'] & { like: MeshStandardMaterial; great?: boolean; own?: boolean; emissive?: ColorRepresentation }) {
+  const Material = great ? GreatBody : own ? OwnBody : Real;
   return (
     <Material
       attach="material"

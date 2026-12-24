@@ -6,8 +6,10 @@ import { Vector3, Vector4, type PerspectiveCamera } from 'three';
 
 /** Where the hero's middle is from the lens, in the camera's own space; `w`: how far the lens stands off, 0 in the hero's own eyes. */
 export const sightline = { value: new Vector4(0, 0, -1, 0) };
-/** The hole's half width at the hero, metres, and at the lens; how far before the hero it ends; how near the lens nothing is drawn. */
-export const HOLE = { hero: 1.45, lens: 0.2, short: 0.6, near: 1.3, ghost: 0.08 } as const;
+/** How far the hole has opened into a cutaway, 0 to 1: a wall or a roof is in the way, and most of the picture would be of it. */
+export const cutaway = { value: 0 };
+/** The hole's half width at the hero, metres, and at the lens, and how much wider a cutaway is at each; how far before the hero it ends, a cutaway too; how near the lens nothing is drawn. */
+export const HOLE = { hero: 1.45, lens: 0.2, heroCut: 1.5, lensCut: 2.3, short: 0.6, shortCut: -0.1, near: 1.3, ghost: 0.08 } as const;
 
 /** Of a place, what is lower than this from the hero's middle, metres, is what they stand on, and hides nobody. */
 export const FLOOR = -0.75;
