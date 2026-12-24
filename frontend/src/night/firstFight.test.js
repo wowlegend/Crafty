@@ -39,6 +39,8 @@ describe('the first fight', () => {
     expect(state.coach, 'told to do again what they have just done').toBe('coach.pack');
     for (let i = 0; i < 30 && fight.stage() === 'pack'; i++) { run(1000); for (const e of [...mobs]) if (e.type !== 'moss_brute') kill(e); }
     run(3000);
+    expect(state.coach, 'what has come, before what to do about it').toBe('coach.brute.name');
+    run(3000);
     expect(state.coach).toBe('coach.brute');
     kill(mobs.find((e) => e.type === 'moss_brute'));
     run(500);
@@ -119,7 +121,7 @@ describe('the first fight', () => {
 
   it.each([['husk', 'zombie'], ['brute', 'moss_brute']])('walked away from, the %s holds nothing back, and comes again by the fire', (stage, type) => {
     run(2000);
-    if (stage === 'brute') { kill(mobs[0]); run(9000); while (mobs.length) kill(mobs[0]); run(3000); }
+    if (stage === 'brute') { kill(mobs[0]); run(9000); while (mobs.length) kill(mobs[0]); run(6000); }
     expect([fight.stage(), state.coach, mobs.map((e) => e.type)]).toEqual([stage, `coach.${stage}`, [type]]);
     player.x = 160;
     try {
@@ -130,7 +132,7 @@ describe('the first fight', () => {
       expect([mobs.length, state.coach]).toEqual([0, null]);
     } finally { player.x = 0; }
     run(500);
-    expect([state.coach, mobs.map((e) => e.type)]).toEqual([`coach.${stage}`, [type]]);
+    expect([state.coach?.startsWith(`coach.${stage}`), mobs.map((e) => e.type)]).toEqual([true, [type]]);
     run(20000);
     expect(mobs, 'one, and no more').toHaveLength(1);
     kill(mobs[0]);

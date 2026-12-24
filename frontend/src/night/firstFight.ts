@@ -29,8 +29,8 @@ const SIGHT_M = 45;
 const PACK_LEFT = 1;
 const BRUTE_BY_MS = 30000;
 const BRUTE_AFTER_MS = 1200;
-/** What a monster new to this page takes to be drawn, about. */
-const BUILT_MS = 750;
+/** How long the line says what has come before it says what to do about it. */
+const NAMED_MS = 3000;
 /** The crate opens by itself once it is picked up and nothing stands this near. */
 const QUIET_M = 14;
 /** No further from the player than this does the brute leave its crate. */
@@ -54,7 +54,7 @@ export interface FirstFightDeps {
   drop: (at: Triple) => void;
   /** What to do now, for the line under the compass (ui/hud/Way.jsx); null once the fight has no more to teach. */
   coach: (line: Line | null, at: { x: number; z: number; foe: boolean } | null) => void;
-  /** Turns the picture to a monster that has just come, for a moment. */
+  /** Lets a big one be felt and heard as it comes. */
   reveal: (foe: Mob) => void;
 }
 
@@ -65,7 +65,7 @@ export function makeFirstFight({ getState, playing, now, player, mobs, kindle, d
   let bodies: EntityId[] = [];
   let next = 0;
   let roared = false; // they have been the dragon: its flame is lit again soon, and is no longer what to do
-  let showAt: number | null = null; // when the picture turns to the brute
+  let cameAt = -Infinity; // when the brute did
   let marked: EntityId | null = null; // the one the compass holds, till it falls
 
   const go = (to: Stage) => { stage = to; at = null; bodies = []; };
@@ -121,11 +121,8 @@ export function makeFirstFight({ getState, playing, now, player, mobs, kindle, d
         if (id == null) return;
         next = -1;
         bodies = [id];
-        showAt ??= now() + BUILT_MS;
-      }
-      if (showAt && now() >= showAt) {
-        showAt = Infinity; // once, however often it comes again
-        const brute = alive()[0];
+        cameAt = now();
+        const brute = mobs().find((e) => e.id === id);
         if (brute) reveal(brute);
       }
     },
@@ -150,7 +147,7 @@ export function makeFirstFight({ getState, playing, now, player, mobs, kindle, d
     if (stage === 'husk') return spark ? 'coach.light' : 'coach.husk';
     if (s.beastFormActive) roared = true;
     if (stage === 'pack') return s.beastFormActive ? 'coach.beast' : !roared && (s.ember ?? 0) >= ROAR_COST ? 'coach.roar' : 'coach.pack';
-    if (stage === 'brute') return 'coach.brute';
+    if (stage === 'brute') return now() - cameAt < NAMED_MS ? 'coach.brute.name' : 'coach.brute';
     return stage === 'crate' && !s.inventory?.blocks?.[CRATE] ? 'coach.crate' : null;
   };
 
