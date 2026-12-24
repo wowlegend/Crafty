@@ -12,10 +12,9 @@ const LAY_MS = 3;
 interface Dress { kind: SurfaceKind; color: string; tile?: number; rough?: number }
 
 export function Stonework({ plan, ground, shade, wall, floor }: { plan: Parameters<typeof stonework>[0]; ground: number; shade: Shade; wall: Dress; floor: Dress }) {
-  const [part, setPart] = useState<ReturnType<typeof stonework> | null>(null);
+  const [laid, setLaid] = useState<{ part: ReturnType<typeof stonework>; plan: typeof plan; ground: number } | null>(null);
   const laying = useRef<ReturnType<typeof stoneworkSteps> | null>(null);
   useEffect(() => {
-    setPart(null);
     laying.current = stoneworkSteps(plan, BLOCK_ID.tidestone, ground, shade);
   }, [plan, ground, shade]);
   const [here, setHere] = useState(false);
@@ -24,15 +23,17 @@ export function Stonework({ plan, ground, shade, wall, floor }: { plan: Paramete
     surfacesHere([wall.kind, floor.kind]).then(() => { if (on) setHere(true); });
     return () => { on = false; };
   }, [wall.kind, floor.kind]);
-  useEffect(() => () => { part?.floor.dispose(); part?.wall.dispose(); }, [part]);
+  useEffect(() => () => { laid?.part.floor.dispose(); laid?.part.wall.dispose(); }, [laid]);
   useFrame(() => {
     mirroredSky.paint(skyFrameRef.current, 8);
     for (const until = performance.now() + LAY_MS; laying.current && performance.now() < until;) {
       const { done, value } = laying.current.next();
-      if (done) { laying.current = null; setPart(value); }
+      if (done) { laying.current = null; setLaid({ part: value, plan, ground }); }
     }
   });
-  if (!here || !part) return null; // the voxels under it stand in
+  // Until the first is laid the voxels under it stand in. In another shade it stays as it is until the new one is ready.
+  if (!here || laid?.plan !== plan || laid.ground !== ground) return null;
+  const { part } = laid;
   return (
     <group>
       <mesh geometry={part.wall} material={surface(wall.kind, { ...wall, shaded: true, square: true })} castShadow receiveShadow />

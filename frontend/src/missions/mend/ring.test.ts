@@ -2,6 +2,9 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import { HOME_RING, RING_AHEAD } from '../../world/hubLayout.ts';
 import { standRing } from '../../world/ringSpot.ts';
+import { MISSION_STRINGS } from '../strings.ts';
+import { WORDS as MIRROR } from '../mirror/words.ts';
+import { WORDS as TOWER } from '../tower/words.ts';
 import { JOIN, makeRing, PARTS, wayAt } from './ring.ts';
 
 vi.mock('../../net/role.ts', () => { const does: Record<string, (args: object) => void> = {}; return { leadsWorld: () => true, act: (name: string, args: object) => does[name](args), onAct: (name: string, fn: () => void) => { does[name] = fn; } }; });
@@ -44,6 +47,13 @@ it('leads to a place whose mission is done, and home again from it', () => {
   Object.assign(at, { x: 200, y: 61, z: 44 }); state.resumeSpawn = null; run(ring, 500);
   expect([state.journey, ring.offer()]).toEqual([null, 'act.go.home']);
   expect(ring.onWay()).toBe(false);
+});
+
+it('calls the places by the names the rest of the game has for them', () => {
+  for (const at of ['en', 'zh-CN'] as const) {
+    expect(MISSION_STRINGS[at]['act.go.mirror']).toContain(MIRROR[at]['mission.mirror.title'].replace('The ', ''));
+    expect(MISSION_STRINGS[at]['act.go.tower']).toContain(TOWER[at]['mission.tower.title'].replace('The ', ''));
+  }
 });
 
 it('turns with its front to the Hearth where it stands elsewhere: the ways, the steps and coming home', () => {

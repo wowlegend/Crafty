@@ -9,6 +9,7 @@
  *   npm run read -- --done <file>   a batch is over: writes memory/reads/<day>-<commit>.json from <file>'s words
  *                                   ({ to, readers, minutes, found, real, fixed, left: [...], notRead: [...] }), `to` the commit
  *                                   of main that they read: what landed while they did is not read
+ *   node scripts/dev/read.mjs --json   the numbers alone, for `npm run orient`
  *
  * A file that only moved counts for nothing: a line counts when it was added or changed. Read-only but for --out and --done.
  */
@@ -27,7 +28,7 @@ const MOST = 4500, LEAST = 700;
 /** Folders that are read together, because what goes wrong in one shows in the other. The first that fits a path has it. */
 const AREAS = [
   ['saves-and-start', /^src\/(store|pwa|utils|workers|data|types|ui\/title|ui\/menu\/WorldManager)|^src\/game\/(save|autosave|world|new|starting|settings|boss|clock|context|day)|^src\/[^/]+$|^(vite\.config|index\.html|public)/],
-  ['friends', /^(src\/net|api)\//],
+  ['friends', /^(src\/(net|open)|api|cloud)\//],
   ['player-and-input', /^src\/(player|input|travel|fishing|ui\/touch|ui\/Touch)/],
   ['fight', /^src\/(fight|combat|arms)\//],
   ['powers', /^src\/(powers|ui\/powers)\//],
@@ -39,7 +40,7 @@ const AREAS = [
   ['screens', /^src\//],
   ['landing', /./],
 ];
-const COUNTS = ['frontend/src', 'frontend/api', 'frontend/vite.config.js', 'frontend/index.html', 'frontend/scripts/ci', 'frontend/scripts/dev', '.github/workflows', '.githooks'];
+const COUNTS = ['frontend/src', 'frontend/api', 'frontend/cloud', 'frontend/vite.config.js', 'frontend/index.html', 'frontend/scripts/ci', 'frontend/scripts/dev', '.github/workflows', '.githooks'];
 const CODE = /\.(tsx?|jsx?|mjs|cjs|css|html|ya?ml|sh)$|^\.githooks\//;
 
 /** PURE. git's `--numstat` as [{ added, path, was }], tests and pictures left out. */
@@ -99,8 +100,8 @@ function readTo() {
   return sha;
 }
 
-/** What landed since, for `npm run orient`: { from, to, landings, lines, readers }. */
-export function unread() {
+/** What landed since: { from, to, landings, lines, readers }. */
+function unread() {
   const from = readTo(), to = 'origin/main';
   const files = changed(git('-c', 'diff.renameLimit=8000', 'diff', '-M40%', '--numstat', '--diff-filter=ACMR', from, to, '--', ...COUNTS));
   const landings = new Set(git('log', '--format=%s', `${from}..${to}`).split('\n').map((s) => /^Land (#\d+)/.exec(s)?.[1]).filter(Boolean));
@@ -109,6 +110,7 @@ export function unread() {
 
 if (import.meta.main) {
   const [flag, arg] = process.argv.slice(2);
+  process.on('uncaughtException', (e) => { console.error(`read: ${String(e.stderr || e.message).trim()}`); process.exit(1); }); // orient shows its first line
   git('fetch', '--quiet', 'origin', 'main');
   const now = unread();
   if (flag === '--done') {
@@ -121,7 +123,8 @@ if (import.meta.main) {
     const file = join(READS, `${at.slice(0, 10)}-${to.slice(0, 8)}.json`);
     writeFileSync(file, `${JSON.stringify({ ...said, from: now.from, to, tree, at }, null, 2)}\n`);
     console.log(`wrote ${file.slice(ROOT.length + 1)}: commit it with the fixes`);
-  } else {
+  } else if (flag === '--json') console.log(JSON.stringify({ from: now.from, landings: now.landings, lines: now.lines }));
+  else {
     console.log(`not read yet: ${now.lines} new lines of ${now.landings} landings, ${now.from.slice(0, 10)}..${now.to.slice(0, 10)}`);
     if (now.lines < LEAST) console.log(`under ${LEAST} lines is not worth a round: let more land first`);
     for (const r of now.readers) console.log(`${String(r.lines).padStart(6)}  ${r.name} (${r.files.length} files)`);

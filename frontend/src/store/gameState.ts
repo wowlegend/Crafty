@@ -92,8 +92,12 @@ export interface Siege {
   members: { id: number; wave: number; role: 'wave' | 'lord' | 'captain'; hunts: boolean; x: number; z: number }[];
   /** Till dawn: the night's monsters are its own, and no other comes. */
   placing: boolean;
+  /** Who of the night's plan has fallen, by number: a save keeps them, and nobody comes, or pays, twice. */
+  felled: number[];
   /** Its captain fell: the rest flee and the night is won. */
   broken?: boolean;
+  /** A save was made in the middle of it, and its director has yet to take it up (game/cutSiege.ts). */
+  cut?: boolean;
 }
 export interface ShrineHold {
   key: ShrineKey;

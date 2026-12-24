@@ -16,6 +16,10 @@ const { shoveAgainstWalls } = await import('../../src/game/shove.ts');
 const { siteYaw, toWorld } = await import('../../src/missions/sites.js');
 const { DOORS, PAST } = await import('../../src/missions/mirror/plan.js');
 const { GATE } = await import('../../src/missions/bell/plan.js');
+const { Solids } = await import('../../src/missions/tower/scene.tsx');
+const plan = await import('../../src/missions/tower/plan.ts');
+const { createGroundIndex } = await import('../../src/world/groundIndex.js');
+const { useGameStore } = await import('../../src/store/useGameStore');
 
 let scene = null;
 afterEach(async () => { await scene?.unmount(); scene = null; delete GameMethods.placedCells; });
@@ -54,3 +58,33 @@ for (const [name, { at, across, half }] of Object.entries(doors)) {
     }
   });
 }
+
+it('the bars over the tower\'s hatches bear whoever is on them, level with the floor, whichever way up it is and however it is turned', async () => {
+  useGameStore.setState({ missions: { tower: {} } });
+  for (let turn = 0; turn < 4; turn++) {
+    const site = { x: 40, z: -30, turn }, ground = createGroundIndex();
+    GameMethods.placedCells = createPlacedCellColliders({}, {}, createEditSeq(), ground);
+    // The stone round each hatch and under it, as the land has it: the shaft goes down through the slab, and on to the next floor.
+    const floors = plan.COPIES.flatMap((copy) => ['library', 'works'].map((name) => {
+      const { x, z, n } = plan.HATCHES[name], under = copy === 'up' ? 1 : -1, face = under > 0 ? n[0] : n[1];
+      for (let i = x[0] - 2; i < x[1] + 2; i++) for (let k = z[0] - 2; k < z[1] + 2; k++) for (let d = 0; d < 14; d++) {
+        const own = { x: i + 0.5, n: face + under * (d + 0.5), z: k + 0.5 };
+        if (!plan.stoneIn(copy, own)) continue;
+        const c = plan.toCopy(copy, own), w = toWorld(site, c.x, c.z);
+        ground.addCell(Math.floor(w.x), G + Math.floor(c.h), Math.floor(w.z));
+      }
+      const c = plan.toCopy(copy, { x: x[0] + 1.3, n: face, z: z[0] + 1.6 }), w = toWorld(site, c.x, c.z);
+      return { name: `${name}, ${copy}, turn ${turn}`, falls: () => G + c.h - ground.floorAt(w.x, w.z, G + c.h) };
+    }));
+    for (const { name, falls } of floors) expect(falls(), `${name}, open`).toBeGreaterThan(5);
+    let barred = true;
+    scene = await mountR3F(<group position={[site.x, G, site.z]} rotation={[0, siteYaw(site), 0]}><Solids run={{ shut: () => barred }} /></group>);
+    await scene.step(2);
+    for (const { name, falls } of floors) expect(falls(), `${name}, shut`).toBe(0);
+    barred = false;
+    await scene.step(2);
+    for (const { name, falls } of floors) if (name.startsWith('works')) expect(falls(), `${name}, open again`).toBeGreaterThan(5);
+    await scene.unmount();
+    scene = null;
+  }
+});

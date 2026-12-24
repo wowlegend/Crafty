@@ -30,6 +30,21 @@ describe('the tier a device opens on', () => {
     expect(measure).toHaveBeenCalledTimes(2);
   });
 
+  it('asks again about an answer from before the test could tell a busy page from a slow card, and plays on it until then', async () => {
+    const storage = box();
+    storage.setItem(DEVICE_KEY, JSON.stringify({ speed: 1, at: 0 }));
+    expect(openingTier(storage, DAY, phone)).toEqual({ tier: 'low', measured: true });
+    expect(await measureDevice(async () => null, undefined, storage, DAY)).toBeNull();
+    expect(openingTier(storage, DAY, phone).measured).toBe(true);
+    await measureDevice(async () => speedFor('high', phone, 0.2), undefined, storage, DAY);
+    expect(openingTier(storage, 2 * DAY, phone).tier).toBe('high');
+  });
+
+  it('is played at once where the browser can keep nothing', async () => {
+    const full = { getItem: () => null, setItem: () => { throw new Error('full'); } } as unknown as Storage;
+    expect(await measureDevice(async () => 1000, undefined, full, 0)).toBe('high');
+  });
+
   it('stays below a tier that play had to leave, for a few days', async () => {
     const storage = box();
     await measureDevice(async () => speedFor('high', phone, 0.2), undefined, storage, 0);

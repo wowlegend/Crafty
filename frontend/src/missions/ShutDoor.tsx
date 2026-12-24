@@ -1,6 +1,7 @@
 // ShutDoor.tsx — a shut door or gate, as something that stops you. Its box stops the player; and it fills its cells in the
 // land's index, by which every monster walks, a blow or a spell is stopped and the squad stands (world/groundIndex.js),
-// none of which knows a scene's boxes. Mounted while the door is shut, in the place of its slab.
+// none of which knows a scene's boxes. Mounted while the door is shut, in the place of its slab; the bars over a hole
+// in a floor are one too, and what stands on them stands level with that floor.
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { RigidBody, CuboidCollider } from '@react-three/rapier';

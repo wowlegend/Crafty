@@ -1,6 +1,7 @@
 // clay.ts — a shape as plain arrays, so that the tower's big ones can be made in a worker (clay.worker.ts) and handed over
 // without a copy. Made on the page, the outside alone stopped the game for a third of a second just after it began.
 import { BufferAttribute, BufferGeometry } from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 type Numbers = Float32Array | Uint8Array | Uint16Array | Uint32Array;
 export interface Clay { attributes: Record<string, readonly [array: Numbers, size: number]>; index: Numbers | null }
@@ -16,6 +17,8 @@ export const clayOf = (g: BufferGeometry): Clay => ({
   attributes: Object.fromEntries(Object.entries(g.attributes).map(([k, a]) => [k, [a.array as Numbers, a.itemSize]])),
   index: g.index ? g.index.array as Numbers : null,
 });
+/** Lists of shapes, each made one: what a part is drawn as, a material each. */
+export const cast = <K extends string>(lists: Record<K, BufferGeometry[]>) => Object.fromEntries(Object.entries<BufferGeometry[]>(lists).map(([k, list]) => [k, clayOf(list.length > 1 ? mergeGeometries(list) : list[0])])) as Record<K, Clay>;
 export function shaped(c: Clay): BufferGeometry {
   const g = new BufferGeometry();
   for (const [k, [array, size]] of Object.entries(c.attributes)) g.setAttribute(k, new BufferAttribute(array, size));

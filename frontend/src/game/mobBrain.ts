@@ -145,6 +145,7 @@ export function think({ playerPos, players, now, delta, mobs, wanderSeed = null,
 
   return {
     type: 'TICK_RESULT',
+    now,
     attacks,
     updates: mobs.map(({ id, x, z, rotation, isAggro, isMoving, targetX, targetZ, lastAttackTime, windupUntil, moveTimer, wanderRoll, prey, act, actPhase, actAt, actX, actZ, actHit, readyAt, againAt, windupMs, rushing }) => ({
       id, x, z, rotation, isAggro, isMoving, targetX, targetZ, lastAttackTime, windupUntil, moveTimer, wanderRoll, prey,

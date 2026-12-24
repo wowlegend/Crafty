@@ -232,7 +232,9 @@ const SCREENS = {
     await coop(page, { role: 'host', status: 'open', code: 'HEARTH', requests: [{ id: 'k', name: [7, 9], colour: 1 }], friends: MATES });
     await page.waitForSelector('[data-testid="coop-knock"]', { timeout: 60000 });
     await page.waitForTimeout(700); await shot(page, 'coop-knock');
-    await coop(page, { requests: [] });
+    await coop(page, { requests: [], mending: [1] });
+    await page.waitForSelector('[data-testid="coop-mending"]'); await page.waitForTimeout(300); await shot(page, 'coop-mending');
+    await coop(page, { mending: [] });
     if (await page.locator('.coop-say').count()) await page.locator('.coop-say').dispatchEvent('click'); else await page.keyboard.press('KeyY');
     await page.waitForSelector('[data-testid="coop-emotes"]'); await page.waitForTimeout(500); await shot(page, 'coop-emotes');
     const duel = { in: [0, 1], at: [0, 0, 0], wins: { 0: 1, 1: 0 }, hearts: { 0: 74, 1: 38 }, n: 2, won: null, hit: null };
