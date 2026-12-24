@@ -99,7 +99,7 @@ export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leav
     return n;
   });
   const paint = Fn(([albedo]: [Vec3]) => {
-    gone(true, 0, 0.62).discard(); // a boulder between the lens and the hero opens, one they lie against too; one beside them stays stone
+    gone({ stands: true, short: 0, size: 0.62, cuts: true }).discard(); // a boulder between the lens and the hero opens, one they lie against too; one beside them stays stone
     const c = select(barked, barkPaint(albedo.mul(1.5), texel), select(worn, leafPaint(albedo, texel), mix(albedo.mul(cut.y), select(leaf.z.lessThan(-4.5), vec3(0.66, 0.56, 0.36), albedo.mul(1.25).add(vec3(0.05, 0.07, 0.02))), cut.z))).toVar();
     If(stony, () => {
       const broad = mx_noise_float(world.mul(2.1));

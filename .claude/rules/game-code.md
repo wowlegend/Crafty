@@ -14,6 +14,8 @@ Each line cost a player something once. Change one when you have a better way, a
 - **Every GLSL look needs a TSL twin.** Most players draw on WebGPU, which ignores `onBeforeCompile` and
   `THREE.ShaderChunk`; without the twin the look is missing for them and every check stays green. A derivative used
   inside a TSL `If` is assigned at the top of the `Fn` (`smooth-surface-gates`).
+- What is solid and can stand behind the hero opens before the lens: its material calls `gone()` or `opens()` (`render/seeThroughNode.ts`) and
+  `lensStops` (`player/probe.ts`) lets the lens through. Both, or the picture is a wall or the back of a head (`tests/fight/lens.test.ts`).
 - Test a hand-indexed mesh for which way it faces, through a camera pose: a triangle wound backwards is culled while every
   other number passes (`far-field-gates`, "which way the ring faces").
 - **Every surface is Firelight:** it is night on the frontier, and what matters is lit by the Hearth. Night-blue stone,
