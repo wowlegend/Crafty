@@ -47,6 +47,6 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          git config user.name 'crafty train'
-          git config user.email 'actions@users.noreply.github.com'
+          git config user.name wowlegend
+          git config user.email 36414223+wowlegend@users.noreply.github.com
           node frontend/scripts/ci/train.mjs

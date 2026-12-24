@@ -65,7 +65,9 @@ export function streamRapier() {
                 }
                 const compiled = '__craftyRapierModule';
                 return {
-                    code: `import ${compiled}Url from ${JSON.stringify(`${file}?url`)};\nconst ${compiled} = WebAssembly.compileStreaming(fetch(${compiled}Url));\n${compiled}.catch(() => {});\n`
+                    // Asked for again if the line drops it: without it there is no world, only a title whose Start leads nowhere.
+                    code: `import ${compiled}Url from ${JSON.stringify(`${file}?url`)};\n`
+                        + `const ${compiled} = (async () => { for (const ms of [500, 1500, 4000, 10000, 0]) try { return await WebAssembly.compileStreaming(fetch(${compiled}Url)); } catch (e) { if (!ms) throw e; await new Promise((go) => { setTimeout(go, ms); }); } })();\n${compiled}.catch(() => {});\n`
                         + code.slice(0, inline.index) + compiled + code.slice(inline.index + inline[0].length),
                     map: null,
                 };

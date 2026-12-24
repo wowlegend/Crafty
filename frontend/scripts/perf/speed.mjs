@@ -253,7 +253,7 @@ function lastRun(ref) {
 async function keep(ref, before, state, subject) {
   const blob = sh('git', ['hash-object', '-w', '--stdin'], { input: `${JSON.stringify(state, null, 1)}\n`, stdio: ['pipe', 'pipe', 'pipe'] });
   const tree = sh('git', ['mktree'], { input: `100644 blob ${blob}\tspeed.json\n`, stdio: ['pipe', 'pipe', 'pipe'] });
-  const commit = git('-c', 'user.name=speed run', '-c', 'user.email=actions@users.noreply.github.com', 'commit-tree', tree, ...(before ? ['-p', before] : []), '-m', subject);
+  const commit = git('-c', 'user.name=wowlegend', '-c', 'user.email=36414223+wowlegend@users.noreply.github.com', 'commit-tree', tree, ...(before ? ['-p', before] : []), '-m', subject);
   for (let left = 3; ; left--) try { return git('push', '--quiet', 'origin', `${commit}:${ref}`); } catch (e) { if (!left) throw e; await sleep(10_000); }
 }
 

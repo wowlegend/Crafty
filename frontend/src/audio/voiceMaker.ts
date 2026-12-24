@@ -1,6 +1,7 @@
 import VoiceWorker from './voice.worker.ts?worker';
 
 import type { MadeVoice } from './voice.worker.ts';
+import { sureWorker } from '../utils/sureWorker.ts';
 
 type Done = (voice: AudioBuffer | null) => void;
 export interface VoiceMaker { make(name: string): Promise<AudioBuffer | null>; stop(): void }
@@ -12,7 +13,7 @@ export function createVoiceMaker(ctx: BaseAudioContext): VoiceMaker {
   const answer = (name: string, voice: AudioBuffer | null) => { const done = waiting.get(name); waiting.delete(name); done?.(voice); };
   const giveUp = () => { for (const name of [...waiting.keys()]) answer(name, null); };
   const start = () => {
-    const worker = new VoiceWorker();
+    const worker = sureWorker(() => new VoiceWorker());
     worker.onerror = giveUp;
     worker.onmessage = ({ data: { name, channels } }: MessageEvent<MadeVoice>) => {
       if (!channels || ctx.state === 'closed') { answer(name, null); return; }
