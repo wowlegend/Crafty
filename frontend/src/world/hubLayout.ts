@@ -66,11 +66,11 @@ export const FIRST_CHEST: Readonly<Flat> = { x: 5.7, z: 15.6 };
 
 /** Who keeps the outpost. */
 export type NeighbourRole = 'merchant' | 'smith' | 'guide' | 'healer';
-// A person stands where they work, clear of every wall in HUB_WALLS (hubDressing.js), and looks to the square. By day they
-// take a lap by their post, `roam` metres about a point that far south of it (game/npcRoutine.js), clear of the walls too.
-export const HUB_NPC_ANCHORS: readonly { role: NeighbourRole; roam: number; pos: readonly [x: number, z: number]; facing: number }[] = [
-  { role: 'merchant', roam: 0.35, pos: [-11.4, -6.45], facing: facing(-12, -7, -1.5, -2.5) }, // behind his counter, under the awning
-  { role: 'smith', roam: 0.3, pos: [12.3, -6.85], facing: facing(12, -8, 1.5, -2.5) },       // between her fire and her anvil
-  { role: 'guide', roam: 1.0, pos: [-6.1, 9.0], facing: facing(-6.1, 9.0) },                 // at the foot of his tower
-  { role: 'healer', roam: 0.8, pos: [8.5, 9.3], facing: facing(8.5, 9.3) },                  // at the end of her garden
+// A person stands where they work, clear of every wall in HUB_WALLS (hubDressing.ts), and looks to the square. By day they
+// have errands about the village (world/hubErrands.ts).
+export const HUB_NPC_ANCHORS: readonly { role: NeighbourRole; pos: readonly [x: number, z: number]; facing: number }[] = [
+  { role: 'merchant', pos: [-11.4, -6.45], facing: facing(-12, -7, -1.5, -2.5) }, // behind his counter, under the awning
+  { role: 'smith', pos: [12.3, -6.85], facing: facing(12, -8, 1.5, -2.5) },       // between her fire and her anvil
+  { role: 'guide', pos: [-6.1, 9.0], facing: facing(-6.1, 9.0) },                 // at the foot of his tower
+  { role: 'healer', pos: [8.5, 9.3], facing: facing(8.5, 9.3) },                  // at the end of her garden
 ];
