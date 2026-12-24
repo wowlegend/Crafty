@@ -27,7 +27,7 @@ expect('a client of before says hello', old.result?.protocolVersion === '2025-06
 expect('and its notifications are taken', (await post({ jsonrpc: '2.0', method: 'notifications/initialized' })).status === 202);
 const meta = { 'io.modelcontextprotocol/protocolVersion': '2026-07-28', 'io.modelcontextprotocol/clientCapabilities': {} }, now = (method, more = {}) => ({ 'mcp-protocol-version': '2026-07-28', 'mcp-method': method, ...more });
 const tools = await post({ jsonrpc: '2.0', id: 2, method: 'tools/list', params: { _meta: meta } }, now('tools/list'));
-expect('a client of today lists the tools', tools.result?.tools.length === 11 && tools.result.resultType === 'complete' && tools.result.ttlMs > 0, tools);
+expect('a client of today lists the tools', ['look', 'go', 'build', 'survey', 'point', 'leave'].every((name) => tools.result?.tools.some((t) => t.name === name)) && tools.result.resultType === 'complete' && tools.result.ttlMs > 0, tools);
 expect('one whose headers say something else is refused', (await post({ jsonrpc: '2.0', id: 3, method: 'tools/list', params: { _meta: meta } }, now('tools/call'))).error?.code === -32020);
 expect('and one from a time that has not come is told what there is', (await post({ jsonrpc: '2.0', id: 4, method: 'tools/list', params: { _meta: { ...meta, 'io.modelcontextprotocol/protocolVersion': '2030-01-01' } } })).error?.data?.supported.length === 4);
 const call = (name, args = {}, k = key) => post({ jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name, arguments: args } }, { authorization: `Bearer ${k}` });
