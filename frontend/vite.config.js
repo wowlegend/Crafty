@@ -99,11 +99,8 @@ export function bakeBlockTexels() {
 
 // The world's scene is a lazy chunk (src/ui/lazyScene.js), so the browser would learn of it, of three, Rapier and the rest
 // it imports, only once the entry had arrived and run. These tags ask for them beside the entry, at low priority, so they
-// fill the line behind the title's own files. The renderer's own chunks are asked for by a line of script, since a tag cannot
-// ask whether the page has WebGPU: three's node build where it has, pmndrs' post chain where it has not.
-const SCENE_MODULE = '/src/GameScene.tsx';
-const WEBGPU_MODULE = '/src/render/webgpuRenderer.ts';
-const WEBGL_MODULE = '/src/render/postChain.tsx';
+// fill the line behind the title's own files.
+const SCENE_MODULES = ['/src/GameScene.tsx', '/src/render/webgpuRenderer.ts'];
 export function preloadScene() {
     let base = '/';
     return {
@@ -126,18 +123,14 @@ export function preloadScene() {
                     return seen;
                 };
                 const inPage = (f) => html.includes(f);
-                const scene = [...closure(chunkOf(SCENE_MODULE))].filter((f) => !inPage(f));
-                const only = (module) => JSON.stringify([...closure(chunkOf(module))].filter((f) => !inPage(f) && !scene.includes(f)).map((f) => `${base}${f}`));
+                const seen = new Set();
+                for (const module of SCENE_MODULES) closure(chunkOf(module), seen);
+                const scene = [...seen].filter((f) => !inPage(f));
                 const wasm = Object.keys(bundle).find((f) => f.endsWith('.wasm'));
                 if (!wasm) throw new Error('crafty:preload-scene: the build holds no .wasm, so Rapier has nothing to stream');
                 return [
                     { tag: 'link', attrs: { rel: 'preload', as: 'fetch', type: 'application/wasm', crossorigin: true, fetchpriority: 'low', href: `${base}${wasm}` }, injectTo: 'head' },
                     ...scene.map((f) => ({ tag: 'link', attrs: { rel: 'modulepreload', crossorigin: true, fetchpriority: 'low', href: `${base}${f}` }, injectTo: 'head' })),
-                    {
-                        tag: 'script',
-                        children: `for(const f of navigator.gpu&&!/[?&]renderer=webgl(&|$)/.test(location.search)?${only(WEBGPU_MODULE)}:${only(WEBGL_MODULE)})document.head.append(Object.assign(document.createElement('link'),{rel:'modulepreload',crossOrigin:'',fetchPriority:'low',href:f}))`,
-                        injectTo: 'head',
-                    },
                 ];
             },
         },

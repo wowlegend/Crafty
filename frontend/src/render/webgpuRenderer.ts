@@ -1,4 +1,5 @@
 import { WebGPURenderer } from 'three/webgpu';
+import { cardFound } from './rendererBackend.ts';
 import type { Texture } from 'three';
 import { setActiveTerrainMaterial, terrainTextures } from '../world/terrainMaterial.ts';
 import { createTerrainNodeMaterial } from '../world/terrainNodeMaterial.ts';
@@ -68,11 +69,11 @@ import { surfaceNodeMaterial } from './surfaceNode.ts';
 export async function createWebGPURenderer(defaults: object, options: object) {
   // Only the chain's last picture is drawn to the canvas itself (postFxSlot.tsx ChainDrawsAlone), and that needs no depth.
   // The device the page itself asked for (index.html), once: the next one is asked for by three.
-  const asked = window.__device;
+  const asked = window.__device, card = await cardFound;
   terrainTextures(); // built while the browser opens it, not after
   const device = await asked;
   delete window.__device;
-  const renderer = new WebGPURenderer({ ...defaults, ...options, ...(device && { device }), depth: (defaults as { depth?: boolean }).depth ?? false });
+  const renderer = new WebGPURenderer({ ...defaults, ...options, ...(card ? device && { device } : { forceWebGL: true }), depth: (defaults as { depth?: boolean }).depth ?? false });
   await renderer.init();
   const backend = renderer.backend as typeof renderer.backend & { isWebGPUBackend?: boolean; parameters: { device?: GPUDevice } };
   delete backend.parameters.device; // a renderer that lost its card asks for another by these

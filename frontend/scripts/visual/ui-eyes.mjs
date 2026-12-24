@@ -309,7 +309,7 @@ async function main() {
           window.__craftyE2eDprCap = 0.6;
           Element.prototype.requestPointerLock = () => Promise.reject(new DOMException('ui-eyes', 'NotAllowedError'));
         });
-        await page.goto(`${given || server.url}/?renderer=webgl&seed=12345`, { waitUntil: 'domcontentloaded' });
+        await page.goto(`${given || server.url}/?seed=12345`, { waitUntil: 'domcontentloaded' });
         await page.addStyleTag({ content: '.fixed.bottom-4.left-4.z-50.rounded-full{display:none!important}' });
         await page.waitForFunction(() => window.useGameStore && window.__craftyTest?.ready?.(), null, { timeout: 40000 });
         if (locale !== 'en') await page.evaluate((l) => window.useGameStore.getState().setLocale(l), locale);

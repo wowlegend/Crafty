@@ -44,7 +44,7 @@ async function openGame(browser, url, { seed = 1, fresh = false } = {}) {
     window.__e2eLean = 'blind';
     if (!f) localStorage.setItem('crafty_onboarded', '1');
   }, fresh);
-  await page.goto(`${url}/?renderer=webgl&seed=${seed}${arg('query', '')}`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await page.goto(`${url}/?seed=${seed}${arg('query', '')}`, { waitUntil: 'domcontentloaded', timeout: 60000 });
   await page.waitForFunction(() => ((s) => !!s?.isSpawnChunkLoaded && s.worldDrawn !== false)(window.useGameStore?.getState()) && window.__craftyTest?.ready?.(), null, { timeout: 90000, polling: 200 });
   await page.evaluate(() => window.__craftyTest.call('setQualityTier', 'low'));
   // The play clock starts here: the ground under the spawn, then the player standing on it.

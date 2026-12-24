@@ -11,7 +11,6 @@ import { isolatedFailureTracker, gameEntryOf } from './_isolatedFailures.js';
 import { lendLock } from '../_support/lentLock.js';
 import { noPicture } from '../_support/noPicture.js';
 import { DEFAULT_PROFILE, profileSeed, seedStorage } from '../../scripts/visual/_profile.mjs';
-import { rendererFromEnv, withRenderer } from './_renderer.js';
 import { startCpuProfile, summarizeProfile, profileLine, splitMainThread } from './_cpuProfile.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -90,13 +89,6 @@ const readCanvases = (page) =>
         return null;
       }
     })(),
-    blockAnisotropy: (() => {
-      try {
-        return window.__craftyTest?.call('readRenderer')?.blockAnisotropy ?? null;
-      } catch {
-        return null;
-      }
-    })(),
   }));
 
 // A TOUCH CONTEXT GRANTS NO POINTER LOCK THAT NO GESTURE ASKED FOR (DECISIONS 2026-10-31 item 377). Pointer Lock 2.0
@@ -137,21 +129,13 @@ const lockOnTrustedGestureOnly = () => {
 export const test = base.extend({
   e2eDprCap: [E2E_DPR_CAP, { option: true }],
   profile: [DEFAULT_PROFILE, { option: true }],
-  // WHICH RENDERER DRAWS (tests/e2e/_renderer.js): every game page opens under the renderer E2E_RENDERER names, WebGL unset.
-  // Every navigation a spec makes goes through page.goto, so it is wrapped here rather than in each spec; a reload keeps
-  // the address, and with it the flag.
-  renderer: [rendererFromEnv(), { option: true }],
   // A RULES SPEC'S LEAN SCENE (src/devtest/leanScene.js): `test.use({ lean: true })` in a spec that reads the store, the
   // mobs and the camera but never a pixel, so a slow runner spends its frames on the rules (REVIEW:ci:shard-headroom);
   // `lean: 'blind'` also draws nothing (_support/noPicture.js), for a spec that reads no draw either. Written before the page's scripts
   // run, so the game leans from its first frame.
   lean: [false, { option: true }],
-  page: async ({ page, e2eDprCap, hasTouch, profile, renderer, lean }, use, testInfo) => {
+  page: async ({ page, e2eDprCap, hasTouch, profile, lean }, use, testInfo) => {
     await page.addInitScript(seedStorage, profileSeed(profile));
-    if (renderer) {
-      const goto = page.goto.bind(page);
-      page.goto = (url, options) => goto(withRenderer(url, renderer), options);
-    }
     if (e2eDprCap != null) await page.addInitScript((cap) => { window.__craftyE2eDprCap = cap; }, e2eDprCap);
     await page.addInitScript(lendLock);
     if (hasTouch) await page.addInitScript(lockOnTrustedGestureOnly);
@@ -177,12 +161,9 @@ export const test = base.extend({
     try {
       const canvases = await Promise.race([readCanvases(page), new Promise((r) => setTimeout(() => r(null), 5000))]);
       const shown = canvases === null ? 'unread (the page did not answer in 5 s)' : canvases.ratios.join(' ') || 'none';
-      // And the block array's anisotropy (world/proceduralTextures.js fitFilteringToRenderer): 1 on SwiftShader.
-      const aniso = canvases?.blockAnisotropy == null ? '' : ` · block anisotropy ${canvases.blockAnisotropy}`;
-      console.log(`[e2e-dpr] cap ${e2eDprCap ?? 'off'} · ${testInfo.title.slice(0, 60)} · canvases ${shown}${aniso}`);
-      // Under E2E_RENDERER the denominator is which renderer drew, read off the page: a flag that never reached the
-      // canvas would otherwise pass the whole suite on the WebGL renderer it was meant to replace.
-      if (renderer) console.log(`[e2e-renderer] asked ${renderer} · ${testInfo.title.slice(0, 60)} · drawn by ${canvases?.backend ?? 'unread'}`);
+      console.log(`[e2e-dpr] cap ${e2eDprCap ?? 'off'} · ${testInfo.title.slice(0, 60)} · canvases ${shown}`);
+      // What drew, read off the page: a Mac's own card, or three's WebGL 2 fallback where there is none.
+      console.log(`[e2e-renderer] ${testInfo.title.slice(0, 60)} · drawn by ${canvases?.backend ?? 'unread'}`);
     } catch {
       // A closed or crashed page has nothing to read; the test's own verdict stands.
     }

@@ -28,8 +28,6 @@ import { chromium } from '@playwright/test';
 import { serveVite } from '../visual/_serve.mjs';
 import { LOOKBOOK_PLACES } from '../visual/_lookbook.mjs';
 import { createProceduralVoxelTextures } from '../../src/world/proceduralTextures.ts';
-import { TERRAIN_SURFACE } from '../../src/world/terrainSurface.ts';
-import { OCEAN_SURFACE } from '../../src/render/oceanLook.ts';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 // A dedicated port outside _serve.mjs's probe table: e2e=4179, this=4180. Never an ad-hoc port: the one time a probe
@@ -187,39 +185,20 @@ export function mipVerdict(reading, { size, layers, chain }) {
  * because a deleted program has no status. Both are serialized into the page, so neither may reference anything
  * outside its own body.
  *
- * A CANVAS THE PAGE DISCARDS. R3F unmounts a Canvas by calling forceContextLoss() 500 ms after the commit and only then
- * disposing the scene (@react-three/fiber 9.5 unmountComponentAtNode), so every status read on the title diorama's
- * programs after the title leaves returns null, and three's deleteProgram runs on the lost context. Whether the title
- * has gone by the read depends on how fast SwiftShader draws, which made "5 of 89 gave no LINK_STATUS" a flake. So the
- * recorder reads each program's status at its first useProgram (three has read it by then, so nothing new stalls) and
- * remembers each context the page loses through WEBGL_lose_context. A program on such a context keeps its first-use
- * status; one on a context lost any other way still reads as unread, and the verdict says so. A program that kept its
- * first-use status is never counted as drawn and its uniforms are not read: its context is gone, or was restored with
- * new programs (game/contextRecovery.js), and either way the old program answers nothing.
- *
- * The programs this repo patches are named by a line its patch adds (`mark`) and must be linked AND drawn, with the
- * uniforms their materials upload. The ocean draws only where water is within reach of the camera (render/Ocean.jsx,
- * world/oceanVisibility.js), and the spawn is inland, so the camera is posed at the lookbook's coast before the read.
+ * These are the shaders three writes from the game's nodes for its WebGL 2 backend, which draws where there is no graphics card, as here.
+ * A card's own are read on a Mac (full.yml, look.yml). The sea is drawn only where it is within reach of the camera, and the spawn is
+ * inland, so the camera is posed at the lookbook's coast before the read.
  */
-export const WATCHED_PROGRAMS = Object.freeze([
-  // uKeyLight starts at zero (oceanLookUniforms); only the frame loop's writeOceanLight makes it non-zero.
-  { name: 'ocean', mark: 'uniform vec3 uFoamColor;', uniforms: { uKeyLight: 'nonzero', roughness: OCEAN_SURFACE.roughness } },
-  { name: 'terrain', mark: 'uniform sampler2DArray uOreGlowTex;', uniforms: { metalness: TERRAIN_SURFACE.metalness, roughness: TERRAIN_SURFACE.roughness } },
-  { name: 'far ring', mark: 'texture(uLoadedMask,', uniforms: { metalness: TERRAIN_SURFACE.metalness } },
-]);
-
-/** Where the ocean is posed into view: the lookbook's coast hero shot. */
 export const OCEAN_STAGE = LOOKBOOK_PLACES.find((p) => p.id === 'coast');
 
-export function installProgramRecorder(watched = [], proto = globalThis.WebGL2RenderingContext?.prototype, sink = globalThis) {
+export function installProgramRecorder(proto = globalThis.WebGL2RenderingContext?.prototype, sink = globalThis) {
   if (!proto || typeof proto.linkProgram !== 'function') return;
   const programs = (sink.__craftySmokePrograms = sink.__craftySmokePrograms || []);
   const shaderLogs = (sink.__craftySmokeShaderLogs = sink.__craftySmokeShaderLogs || new WeakMap());
   const discarded = (sink.__craftySmokeDiscarded = sink.__craftySmokeDiscarded || []);
-  const sourceOf = new WeakMap();
   const shadersOf = new WeakMap();
   const entryOf = new WeakMap();
-  const { shaderSource, attachShader, linkProgram, useProgram, deleteShader, deleteProgram, getExtension } = proto;
+  const { attachShader, linkProgram, useProgram, deleteShader, deleteProgram, getExtension } = proto;
   if (typeof getExtension === 'function') {
     proto.getExtension = function recordGetExtension(name) {
       const ext = getExtension.call(this, name);
@@ -235,19 +214,12 @@ export function installProgramRecorder(watched = [], proto = globalThis.WebGL2Re
       return ext;
     };
   }
-  proto.shaderSource = function recordShaderSource(shader, source) {
-    sourceOf.set(shader, String(source));
-    return shaderSource.call(this, shader, source);
-  };
   proto.attachShader = function recordAttachShader(program, shader) {
     shadersOf.set(program, [...(shadersOf.get(program) || []), shader]);
     return attachShader.call(this, program, shader);
   };
   proto.linkProgram = function recordLinkProgram(program) {
-    const shaders = shadersOf.get(program) || [];
-    const texts = shaders.map((s) => sourceOf.get(s) || '');
-    const hits = watched.filter((w) => texts.some((t) => t.includes(w.mark))).map((w) => w.name);
-    const entry = { gl: this, program, shaders, hits, used: false, deleted: null };
+    const entry = { gl: this, program, shaders: shadersOf.get(program) || [], used: false, deleted: null };
     programs.push(entry);
     entryOf.set(program, entry);
     return linkProgram.call(this, program);
@@ -274,7 +246,7 @@ export function installProgramRecorder(watched = [], proto = globalThis.WebGL2Re
   };
 }
 
-export function readProgramLinks(watched = [], sink = globalThis) {
+export function readProgramLinks(sink = globalThis) {
   const logs = sink.__craftySmokeShaderLogs;
   const discarded = sink.__craftySmokeDiscarded || [];
   const known = (s) => s === true || s === false;
@@ -283,63 +255,28 @@ export function readProgramLinks(watched = [], sink = globalThis) {
     const live = e.deleted ? e.deleted.linked : gl.getProgramParameter(e.program, gl.LINK_STATUS);
     const retired = !known(live) && discarded.includes(gl);
     const status = known(live) ? live : retired && known(e.atUse) ? e.atUse : null;
-    const out = { hits: e.hits, used: e.used, deleted: !!e.deleted, retired, linked: status };
+    const out = { used: e.used, deleted: !!e.deleted, retired, linked: status };
     if (out.linked === false) {
       const shaderLog = e.shaders.map((s) => (logs && logs.has(s) ? logs.get(s) : gl.isShader(s) ? String(gl.getShaderInfoLog(s) || '') : ''));
       const programLog = e.deleted ? e.deleted.log : String(gl.getProgramInfoLog(e.program) || '');
       out.log = [...shaderLog, programLog].filter(Boolean).join(' | ').replace(/\s+/g, ' ').trim().slice(0, 400);
     }
-    if (out.linked === true && out.used && !out.deleted && !retired) {
-      out.uniforms = {};
-      for (const w of watched) {
-        if (!e.hits.includes(w.name)) continue;
-        for (const name of Object.keys(w.uniforms || {})) {
-          const at = gl.getUniformLocation(e.program, name);
-          const v = at === null ? null : gl.getUniform(e.program, at);
-          out.uniforms[name] = v === null || v === undefined ? null : typeof v === 'number' ? [v] : Array.from(v);
-        }
-      }
-    }
     return out;
   });
 }
 
-const UNIFORM_TOLERANCE = 1e-4; // float32 holds 0.85 as 0.8500000238
-
 /** PURE: the verdict on a readProgramLinks reading. */
-export function programVerdict(readings, watched = WATCHED_PROGRAMS) {
+export function programVerdict(readings) {
   const fail = (why, control = false) => ({ ok: false, control, line: `shader programs: ${why}` });
   if (!Array.isArray(readings) || readings.length === 0) return fail('COULD NOT CHECK — the recorder saw no program linked', true);
   const n = readings.length;
   const failed = readings.filter((r) => r.linked === false);
-  if (failed.length) {
-    const names = failed.map((r) => (r.hits.length ? r.hits.join('+') : 'unwatched')).join(', ');
-    return fail(`${failed.length} of ${n} FAILED to link (${names}): ${failed[0].log || 'no info log'}`);
-  }
+  if (failed.length) return fail(`${failed.length} of ${n} FAILED to link: ${failed[0].log || 'no info log'}`);
   const unread = readings.filter((r) => r.linked !== true && !r.retired).length;
   if (unread) return fail(`COULD NOT CHECK — ${unread} of ${n} gave no LINK_STATUS (a context lost without the page asking reads this way)`, true);
-  const drawnCounts = [];
-  for (const w of watched) {
-    const mine = readings.filter((r) => r.hits.includes(w.name));
-    if (!mine.length) return fail(`COULD NOT CHECK the ${w.name} — no program carrying \`${w.mark}\` was linked`, true);
-    const drawn = mine.filter((r) => r.used && !r.deleted && !r.retired);
-    if (!drawn.length) return fail(`COULD NOT CHECK the ${w.name} — ${mine.length} program(s) linked, none drawn in a live context`, true);
-    for (const r of drawn) {
-      for (const [name, want] of Object.entries(w.uniforms || {})) {
-        const got = r.uniforms?.[name];
-        if (!Array.isArray(got) || got.length === 0) return fail(`the ${w.name} program has no readable uniform ${name}`);
-        const ok = want === 'nonzero' ? got.some((x) => x !== 0) : got.every((x) => Math.abs(x - want) <= UNIFORM_TOLERANCE);
-        if (!ok) return fail(`the ${w.name} program's ${name} is [${got.map((x) => +x.toFixed(4)).join(', ')}], expected ${want === 'nonzero' ? 'non-zero' : want}`);
-      }
-    }
-    drawnCounts.push(`${w.name} x${drawn.length}`);
-  }
-  const deleted = readings.filter((r) => r.deleted).length;
-  const retiredLinked = readings.filter((r) => r.retired && r.linked === true).length;
-  const retiredUnread = readings.filter((r) => r.retired && r.linked !== true).length;
-  const linked = retiredUnread ? `${n - retiredUnread} of ${n} linked, ${retiredUnread} never drawn before the page discarded its canvas` : `all ${n} linked`;
-  const notes = [`${deleted} deleted before the read`, ...(retiredLinked ? [`${retiredLinked} read at first use on a canvas the page discarded`] : [])];
-  return { ok: true, line: `shader programs: ${linked} (${notes.join('; ')}); drawn with their uniforms: ${drawnCounts.join(', ')}` };
+  const drawn = readings.filter((r) => r.used && !r.deleted && !r.retired).length;
+  if (!drawn) return fail(`COULD NOT CHECK — ${n} program(s) linked, none drawn in a live context`, true);
+  return { ok: true, line: `shader programs: all ${n} linked, ${drawn} drawn` };
 }
 
 /**
@@ -403,7 +340,7 @@ if (import.meta.main) {
       if (m.type() === 'error' && isFatalMessage(m.text())) errors.push(`console.error: ${m.text()}`);
     });
     await page.addInitScript(installArrayTextureRecorder);
-    await page.addInitScript(installProgramRecorder, WATCHED_PROGRAMS);
+    await page.addInitScript(installProgramRecorder);
 
     await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 });
 
@@ -527,7 +464,7 @@ if (import.meta.main) {
 
     // The coast is posed through the lookbook's seam, which installs on this parameter only (render/lookbookSeam.js).
     await page.goto(`${url}/?lookbook=1`, { waitUntil: 'domcontentloaded', timeout: 60000 });
-    // EVERY SHADER PROGRAM LINKS — see programVerdict. Noon, so the key light the ocean's glint reads is the sun.
+    // EVERY SHADER PROGRAM LINKS — see programVerdict.
     const worldBuilt = await page.waitForFunction(() => window.__craftyLookbook?.info?.().worldBuilt === true, null, { polling: 1000, timeout: 90000 })
       .then(() => true, () => false);
     const staged = await page.evaluate((at) => {
@@ -535,20 +472,16 @@ if (import.meta.main) {
       if (!s) return 'no lookbook seam';
       try { s.play(); s.pose(at); s.setCycle(0.25); return 'posed at the coast'; } catch (e) { return `pose threw: ${String((e && e.message) || e)}`; }
     }, { position: OCEAN_STAGE.position, lookAt: OCEAN_STAGE.lookAt });
-    await page.waitForFunction(
-      (name) => (globalThis.__craftySmokePrograms || []).some((r) => r.used && r.hits.includes(name)),
-      WATCHED_PROGRAMS[0].name,
-      { polling: 500, timeout: 60000 },
-    ).catch(() => {});
-    // Used is not yet lit: the page draws every program once as it warms them up, before the sea has seen its hour's light.
-    let links;
-    for (let i = 0; i < 20; i += 1) {
-      await new Promise((r) => setTimeout(r, 3000)); // a few SwiftShader frames at ~1 fps
-      links = await page.evaluate(readProgramLinks, WATCHED_PROGRAMS);
-      if (programVerdict(links, WATCHED_PROGRAMS).ok) break;
+    // What the coast needs is built a few at a time: read once nothing new has come for five looks.
+    let links = [];
+    for (let i = 0, still = 0, had = -1; i < 40 && still < 5; i += 1) {
+      await new Promise((r) => setTimeout(r, 2000));
+      links = await page.evaluate(readProgramLinks);
+      still = links.length === had ? still + 1 : 0;
+      had = links.length;
     }
     const eye = await page.evaluate(() => window.__craftyLookbook?.info?.().eye ?? null);
-    const pv = programVerdict(links, WATCHED_PROGRAMS);
+    const pv = programVerdict(links);
     console.log(`prod-smoke: ${pv.line}`);
     if (!pv.ok) errors.push(pv.control ? `${pv.line} (world built: ${worldBuilt}; ${staged}; eye ${JSON.stringify(eye)})` : pv.line);
 

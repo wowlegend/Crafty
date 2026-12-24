@@ -61,7 +61,7 @@ async function open(browser, url, [width, height], query = '') {
   await page.addInitScript((seed) => { let a = seed; Math.random = () => { a = (a + 0x6D2B79F5) | 0; let x = Math.imul(a ^ (a >>> 15), 1 | a); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; }; }, Number(arg('chance', 1)));
   await page.addInitScript(() => performance.setResourceTimingBufferSize(5000));
   await page.addInitScript(initScript, initArgs());
-  await page.goto(`${url}/?lookbook=1&renderer=webgpu&seed=12345${query}`, { waitUntil: 'domcontentloaded' });
+  await page.goto(`${url}/?lookbook=1&seed=12345${query}`, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.__craftyLookbook, null, { timeout: 60000, polling: 200 });
   await page.evaluate(() => window.__craftyLookbook.pinTier('high'));
   await page.waitForFunction(() => window.__craftyLookbook.info().worldBuilt, null, { timeout: 120000, polling: 500 });

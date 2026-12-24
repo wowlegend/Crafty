@@ -31,15 +31,12 @@ describe('prod-smoke refuses a broken bundle', () => {
     expect(mipVerdict({ found: 0 }, expected)).toMatchObject({ ok: false, control: true });
   });
 
-  it('a shader that does not link, a sea that is never drawn, or one drawn unlit', () => {
-    const sea = [{ name: 'ocean', mark: 'x', uniforms: { uKeyLight: 'nonzero', roughness: 0.2 } }];
-    const drawn = { hits: ['ocean'], used: true, deleted: false, retired: false, linked: true, uniforms: { uKeyLight: [1, 1, 1], roughness: [0.2] } };
-    const other = { hits: [], used: true, deleted: false, retired: false, linked: true };
-    expect(programVerdict([drawn, other], sea)).toMatchObject({ ok: true });
-    expect(programVerdict([drawn, { ...other, linked: false, log: 'ERROR: 0:7' }], sea).line).toMatch(/1 of 2 FAILED to link.*0:7/);
-    expect(programVerdict([{ ...drawn, uniforms: { uKeyLight: [0, 0, 0], roughness: [0.2] } }], sea).line).toMatch(/uKeyLight/);
-    for (const unseen of [[], [other], [{ ...drawn, used: false }, other], [drawn, { ...other, linked: null }]]) {
-      expect(programVerdict(unseen, sea), JSON.stringify(unseen)).toMatchObject({ ok: false, control: true });
+  it('a shader that does not link, or a page that drew nothing', () => {
+    const drawn = { used: true, deleted: false, retired: false, linked: true };
+    expect(programVerdict([drawn, drawn])).toMatchObject({ ok: true });
+    expect(programVerdict([drawn, { ...drawn, linked: false, log: 'ERROR: 0:7' }]).line).toMatch(/1 of 2 FAILED to link.*0:7/);
+    for (const unseen of [[], [{ ...drawn, used: false }], [{ ...drawn, deleted: true }], [drawn, { ...drawn, linked: null }]]) {
+      expect(programVerdict(unseen), JSON.stringify(unseen)).toMatchObject({ ok: false, control: true });
     }
   });
 

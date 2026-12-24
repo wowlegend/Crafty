@@ -239,7 +239,7 @@ async function main() {
       r.error = !offered ? 'the title does not offer Continue after a reload' : !played.ok ? played.error : lost.join('; ') || null;
       return { ...r, ok: !r.error, out: { moved: +moved.toFixed(1) }, game: 20 + (played?.game ?? 0), real: (Date.now() - t0) / 1000 };
     };
-    const start = `${server.url}/?${theirs ? '' : 'renderer=webgl&'}${save || from ? '' : `seed=${seed}`}`;
+    const start = `${server.url}/?${save || from ? '' : `seed=${seed}`}`;
     /** Two fingers that part, and two quick taps, where there is nothing to press: the page stays the size it is. */
     const pinched = async () => {
       const cdp = await page.context().newCDPSession(page), { width, height } = page.viewportSize(), faults = [];

@@ -84,7 +84,7 @@ async function host() {
     const { page } = await openPage(browser, hands); // fingers are a phone's, held sideways
     page.on('pageerror', (e) => console.error(`page error: ${e.message}`));
     await page.addInitScript(code);
-    await page.goto(`${server.url}/?renderer=webgl`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+    await page.goto(`${server.url}/`, { waitUntil: 'domcontentloaded', timeout: 60000 });
     await page.waitForFunction(() => window.useGameStore?.getState().isSpawnChunkLoaded, null, { timeout: 120000, polling: 250 });
     await page.evaluate((h) => { window.__robot.begin({ hands: h, skill: 'steady', seed: 1 }); }, hands === 'phone' ? 'touch' : hands);
     const show = publish(page);

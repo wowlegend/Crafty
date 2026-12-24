@@ -108,7 +108,7 @@ jobs:
         if: steps.dragon.outputs.touched == 'yes'
         continue-on-error: true
         timeout-minutes: 20
-        run: node scripts/visual/lookbook.mjs --out ../look/frames-dragon --targets chromium-1280x800 --sets dragon --tier high --renderer webgl
+        run: node scripts/visual/lookbook.mjs --out ../look/frames-dragon --targets chromium-1280x800 --sets dragon --tier high --renderer webgpu
       # The artifact service's host can fail to resolve for a moment on the macOS runner (ENOTFOUND on
       # CreateArtifact, PR #125 run 49172870060) though the frames are good: one more try after a pause.
       - id: upload
