@@ -66,24 +66,27 @@ it('a chest is where its block is: none where a friend was first, theirs is left
   const far = `${c.x}_${c.y + 9}_${c.z}`, chests = () => [...S().chests.keys()], turn = () => { sync.on(3, { t: 'dig', c: [[far, S().worldBlocks.get(far) ? 0 : BLOCK_ID.dirt]] }); };
   const theyBuild = (block) => sync.on(1, { t: 'dig', c: [[key, block]], w: [0] });
   S().addToInventory('chest');
-  turn(); // written now, so that what comes next waits
-  let placed = place('chest');
+  let placed;
+  for (const cell of ['as the land made it', 'emptied before']) {
+    turn(); // written now, so that what comes next waits
+    placed = place('dirt');
+    theyBuild(BLOCK_ID.wood);
+    sync.on(1, { t: 'stow', k: key, r: { inventory: {}, name: 'Wooden Chest' } });
+    strike('single'); // at their own block, which is not in the record yet
+    io.answer();
+    await placed;
+    expect([chests(), bag('dirt'), bag('chest')], cell).toEqual([[key], 5, 1]);
+    written();
+    sync.on(1, { t: 'dig', c: [[key, 0]] });
+    written();
+  }
+
+  turn();
+  placed = place('chest');
   theyBuild(BLOCK_ID.sand);
   io.answer();
   await placed;
   expect([chests(), bag('chest')]).toEqual([[], 1]);
-  written();
-  sync.on(1, { t: 'dig', c: [[key, 0]] });
-  written();
-
-  turn();
-  placed = place('dirt');
-  theyBuild(BLOCK_ID.wood);
-  sync.on(1, { t: 'stow', k: key, r: { inventory: {}, name: 'Wooden Chest' } });
-  strike('single'); // at their own block, which is not in the record yet
-  io.answer();
-  await placed;
-  expect([chests(), bag('dirt'), bag('chest')]).toEqual([[key], 5, 1]);
   written();
   sync.on(1, { t: 'dig', c: [[key, 0]] });
   written();
