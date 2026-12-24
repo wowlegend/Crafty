@@ -1113,13 +1113,13 @@ describe('when the line of two who play by the relay breaks', () => {
     return () => { ends.forEach((l, i) => { l.mending = false; [l.onMessage, l.onFast] = was[i]; }); for (const word of kept) word(); return kept.length; };
   }
 
-  it('what the friend put away, dug and built meanwhile, in a fight and far from where they stood, is done once it is whole; both are shown the break', async () => {
+  it('what the friend put away, dug, built and struck meanwhile, and far from where they stood, is done once it is whole; both are shown the break', async () => {
     const { host, friend } = w, ids = Array.from({ length: 12 }, (_, i) => host.spawn('zombie', 8 + (i % 4), Math.floor(i / 4)));
     await chests(w, CHEST);
     friend.give('Diamond', 3);
     for (const id of ids) Object.assign(host.mob(id), { maxHealth: 5000, health: 5000 });
     await w.seconds(1);
-    const was = census(w), mend = breakLine(w);
+    const was = census(w), mend = breakLine(w), life = () => ids.reduce((sum, id) => sum + host.mob(id).health, 0), whole = life();
     for (let i = 0; i < 100; i++) { for (const id of ids) if (friend.mob(id)) friend.game.methods.GameMethods.damageMob(id, 3, 'fireball', 'player-dot'); await w.seconds(0.1); }
     friend.put(CHEST, 'Diamond', 3);
     friend.go({ x: 150, z: 0 });
@@ -1132,6 +1132,7 @@ describe('when the line of two who play by the relay breaks', () => {
     expect(wrong(w, was), 'made or lost').toEqual([]);
     expect(host.chest(CHEST).Diamond).toBe(3);
     for (const p of w.both) expect(cells.filter(([k, v]) => p.S().worldBlocks.get(k) !== v), p.name).toEqual([]);
+    expect(whole - life(), 'twelve monsters burned for ten seconds').toBeGreaterThan(0.95 * 12 * 100 * 3);
     expect([host.coop().mending, friend.coop().mending]).toEqual([[], []]);
   });
 
