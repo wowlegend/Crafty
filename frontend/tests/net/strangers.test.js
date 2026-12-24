@@ -144,24 +144,26 @@ it('a wall that is taken down again is as if it had never been: it takes no room
   expect([w.size(), ann.of('cells'), bob.of('cells')]).toEqual([size, [], []]);
 });
 
-it('lanterns put up and taken away without end are no flicker to the others, and whoever does it is refused nothing', () => {
-  const wall = Array.from({ length: 12 }, (_, i) => `${97 + (i % 4)}_${60 + (i >> 2)}_-9`), heard = [], lit = new Map();
+it('cells filled and emptied without end are told of once a second each, a lantern at once like any other, and whoever does it is refused nothing', () => {
+  const wall = Array.from({ length: 12 }, (_, i) => `${97 + (i % 4)}_${60 + (i >> 2)}_-9`), told = new Map(), at = (k) => useGameStore.getState().worldBlocks.get(k);
   const dan = page('dan', { x: 104, y: 40, z: 0 });
   run(1100, [ann, dan]);
   let on = 0;
   for (let t = 0; t < 3000; t += 100) {
     ann.words.length = dan.words.length = 0;
-    const v = [16, 0, 3, 0][on++ % 4]; // a stone in its place is its going out too
+    const v = [16, 0, 3, 0][on++ % 4];
     dan.say({ t: 'dig', c: wall.slice(t % 300 / 25).map((k) => [k, v]) });
     expect(dan.of('cells').at(-1).c.every(([, is]) => is === v)).toBe(true);
     run(100, [ann, dan]);
-    let turns = false;
-    for (const [k, is] of ann.of('cells').flatMap((m) => m.c)) { turns ||= (is === 16) !== (lit.get(k) === 16); lit.set(k, is); }
-    if (turns) heard.push(t);
+    for (const [k] of ann.of('cells').flatMap((m) => m.c)) told.set(k, (told.get(k) ?? 0) + 1);
   }
-  expect(heard.length, 'one at once, and one a second').toBeLessThanOrEqual(4);
+  expect(Math.max(...told.values()), 'one at once, and one a second').toBeLessThanOrEqual(4);
   run(1100, [ann, dan]);
-  expect(ann.of('cells').flatMap((m) => m.c).filter(([k, v]) => useGameStore.getState().worldBlocks.get(k) !== v)).toEqual([]);
+  expect(ann.of('cells').flatMap((m) => m.c).filter(([k, v]) => at(k) !== v)).toEqual([]);
+  // One lantern and then another beside it: she hears of both, and does not build where the second stands.
+  ann.words.length = 0;
+  for (const k of ['101_60_-9', '103_60_-9']) { dan.say({ t: 'dig', c: [[k, 16]] }); run(200, [ann, dan]); }
+  expect(ann.of('cells').map((m) => m.c)).toEqual([[['101_60_-9', 16]], [['103_60_-9', 16]]]);
 });
 
 it('a lantern keeps monsters from a house, and does not empty the land for everybody', () => {

@@ -17,13 +17,17 @@ Light that comes and goes more than three times a second, over a good part of th
   threads of storm light writhe in a stream or on a blade, a lamp raised by quick blows stands. The storm rune strikes every
   450 ms, not 300, and half as hard again. Lint finds light drawn at random or swinging faster than three a second.
 - **What another's page says of a body** (`net/play.ts`, `net/holdSync.ts`): there or gone 600 ms apart, a cast or a swing 330, what a monster holds
-  500. The last word always comes, and one that waited changes nothing that has changed here since. A level over a head only rises, three at most in 30 s, since a page could count or signal with it.
+  500. The last word always comes, each state on its own, and one that waited changes nothing that has changed here since. A level over a head only rises, three at most in 30 s, since a page could count or signal with it.
 - **Hiding** (a world open to strangers) goes both ways, at the server (`net/play.ts`): whoever is hidden is sent nothing more of the one who hid
   them, as if they had gone, and to the page that hides they take no light. Let go, they are shown again after five seconds at the soonest.
 
 Given up: in a chain of bursts only every third or so is bright, and a friend's fight beside your own is dimmer than it was. A thrown spell
 lights the land at once only where nothing else has just lit up, and else as it flies. Not held here: small fires, which flicker as fires do.
 
-**Lanterns** that others put up and take away change once a second on a page, all of them together and wherever they stand, and end as they were left
-(`net/worldSync.ts`, RELIT_MS), with friends too. A limit for each cell or each square of land, which the open worlds had alone, is one more flash for
-each square in the view. Given up: a friend's lantern may light up to a second after they set it.
+**Lanterns** that others put up and take away are there or gone at once on every page, for a hand to build on or to take: held back out of the
+record they were lost or paid twice. What waits is their light, which changes once a second on a page, all of them together and wherever they
+stand, and ends as they were left (`net/worldSync.ts` RELIT_MS, `lanternsWait` in the store), with friends too. Their light is three things:
+the lamp out of the pool (`render/LanternLights.tsx`), the shine on the rock in the chunk's mesh, and the lantern's own pane, which at night is
+past the bloom and close by fills the view (`world/lanternCells.ts`). A pane goes with its block, and one that is put back is dark till its
+turn. The open worlds had a limit for each square of land instead, which is one more flash for each square in the view, and held the block back.
+Given up: a friend's lantern may light up to a second after they set it.
