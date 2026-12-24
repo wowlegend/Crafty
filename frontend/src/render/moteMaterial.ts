@@ -102,7 +102,10 @@ function makeClassicMoteMaterial(): MoteMaterial {
 
 // WebGPURenderer draws no ShaderMaterial: render/webgpuRenderer.js installs the node twin
 // (render/moteNodeMaterial.js) before the scene mounts.
-let make = makeClassicMoteMaterial;
-export function setMoteMaterialFactory(m: () => MoteMaterial) { make = m; }
+let make = makeClassicMoteMaterial, makeMist: (floor: number) => MoteMaterial = makeClassicMoteMaterial;
+export function setMoteMaterialFactory(motes: () => MoteMaterial, mist: typeof makeMist) { make = motes; makeMist = mist; }
 /** The motes' material, from whichever factory is installed. */
 export function makeMoteMaterial() { return make(); }
+/** Large soft puffs that lie where their seeds say, in the space of whatever carries them (render/LordMist.tsx); its ground is at `floor` there. Under
+ *  WebGL it is the motes' own. */
+export function makeMistMaterial(floor: number) { return makeMist(floor); }

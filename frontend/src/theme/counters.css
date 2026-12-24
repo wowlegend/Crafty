@@ -113,7 +113,7 @@ button.crate-window { cursor: pointer; }
   .crate-odds { gap: 6px 8px; } .crate-odds li { padding: 4px 6px; } .crate-odds b { font-size: 16px; } .crate-reveal { --prize: clamp(96px, 16.5vh, 180px); grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; gap: 12px; } .crate-light, .crate-burst { left: 50%; top: calc(var(--prize) / 2); } .crate-rarity { justify-content: center; } .crate-until { gap: 8px 18px; } .crate-until span { font-size: 15px; }
 }
 @media (max-height: 480px) and (min-aspect-ratio: 1/1) {
-  .counter-head { padding: 0 0 6px; margin-bottom: 10px; } .counter-head p { display: none; } .counter-head h2 { font-size: 23px; } .counter-sign { width: 38px; height: 38px; } .counter-frame { padding-top: 6px; padding-bottom: 6px; } .counter-said { min-height: 26px; padding-top: 4px; font-size: 16px; }
+  .counter-head { padding: 0 0 6px; margin-bottom: 10px; } .counter-head p { display: none; } .counter-head h2 { font-size: 23px; } .counter-sign { width: 38px; height: 38px; } .counter-frame { padding-top: 6px; padding-bottom: max(6px, env(safe-area-inset-bottom)); } .counter-said { min-height: 26px; padding-top: 4px; font-size: 16px; }
   .counter-body:not(.counter-even, .crate) { grid-template-columns: minmax(0, 1fr) 300px; } .counter-body:not(.crate) { gap: 20px; }
   .ware { grid-template-columns: 52px minmax(0, 1fr) auto; padding: 7px 10px 7px 7px; gap: 8px 10px; } .ware .slot { width: 52px; }
   .counter-look .look { padding: 10px 14px; gap: 4px; } .counter-look .look-art { display: none; } .counter-look .look > .btn { position: sticky; bottom: 0; min-height: 44px; margin-top: 4px; padding-block: 6px; } .price { min-height: 30px; font-size: 16px; }
@@ -125,5 +125,5 @@ button.crate-window { cursor: pointer; }
 /* what was won has a small screen to itself; the odds come back with the next crate */
 @media (max-width: 760px), (max-height: 480px) { .crate:has(.crate-reveal) .crate-foot { display: none; } }
 /* Reduced Motion, the device's or the player's own (ui/MotionProvider.jsx) */
-[data-calm] :is(.counter-frame, .counter-body, .counter-said, .victory, .victory-sun, .victory-body > *, .crate-told, .crate-prize > img, .crate-box-rattle, .crate-box-open, .crate-light) { animation: none; }
+[data-calm] :is(.counter-frame, .counter-body, .counter-said, .victory, .victory-sun, .victory-body > *, .crate-told, .crate-prize > img, .crate-box-rattle, .crate-box-open, .crate-light, .animate-pulse) { animation: none; }
 [data-calm] .crate-burst { display: none; }

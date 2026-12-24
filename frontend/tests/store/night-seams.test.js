@@ -9,7 +9,8 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 //   - lastHurtAt: the WORLD clock (game/worldClock.js worldNow) at the last hit, so a frozen world holds it.
 //   - lanterns: the placed lanterns' cells, kept with worldBlocks by a place, a mine and a load (world/lanternIndex.js).
 //     No lantern block exists until unit L2 (block 16), so this file gives BLOCK_ID one, as L2 will.
-//   - hearthFlame (full until H1 drains it), siege, dawnRush and startDawnRush(): never saved; a load resets them.
+//   - hearthFlame (full until H1 drains it), dawnRush and startDawnRush(): never saved; a load resets them.
+//   - siege: its night, its wave and who has fallen are saved, and a load into that night brings it back (game/cutSiege.ts).
 // Mutation-proven in the commit that adds it (its Mutation-Proof trailer).
 // NOT CHECKED HERE: the readers (the units that build them), and the bus events at the same crossings (night-bus-gates).
 vi.mock('../../src/world/blockIds.js', async (orig) => {
@@ -153,14 +154,14 @@ describe('the night\'s unsaved fields', () => {
     expect(s().dawnRush, 'the crossing into day did not end the rush').toBeNull();
   });
 
-  it('none of them, nor the derived index and the clocks, is saved, and a load resets them', () => {
+  it('of the siege only how far it had come is saved, of the rest nothing, and a load by day resets them', () => {
     const s = () => useGameStore.getState();
-    useGameStore.setState({ siege: { night: 1, bearings: [1.2], wave: 2, captainId: 'SIEGE-MARK' },
+    useGameStore.setState({ siege: { night: 1, bearings: [1.2], wave: 2, felled: [0, 101], captainId: 'SIEGE-MARK' },
       dawnRush: { night: 1, startedAt: 'RUSH-MARK' }, hearthFlame: 0.25, fightSize: 3, lastNightfall: { night: 1, gameTime: 'NIGHTFALL-MARK' },
       lastHurtAt: 123, lanterns: [{ x: 1, y: 2, z: 3 }] });
     const save = buildSaveData(s());
     const keys = keysDeep(save);
-    const unsaved = ['siege', 'dawnRush', 'hearthFlame', 'lastNightfall', 'lastHurtAt', 'lanterns'];
+    const unsaved = ['dawnRush', 'hearthFlame', 'lastNightfall', 'lastHurtAt', 'lanterns'];
     expect(keys.has('hearthLit'), 'SETUP: the key walk does not reach game_state').toBe(true);
     expect(unsaved.filter((k) => keys.has(k) || PERSISTED_KEYS.includes(k)), 'an unsaved night field is in the save').toEqual([]);
     const text = JSON.stringify(save);
@@ -169,5 +170,13 @@ describe('the night\'s unsaved fields', () => {
     s().loadWorldData(save);
     expect({ siege: s().siege, dawnRush: s().dawnRush, hearthFlame: s().hearthFlame, fightSize: s().fightSize },
       'a load kept the last world\'s siege, rush, flame or fight music').toEqual({ siege: null, dawnRush: null, hearthFlame: 1, fightSize: 0 });
+
+    save.game_state.gameTime = HALF_CYCLE_UNITS + 40;
+    save.progression.nightCount = 1;
+    s().loadWorldData(save);
+    expect(s().siege, 'a load into the night lost its siege').toMatchObject({ night: 1, wave: 2, felled: [0, 101], captainId: null, members: [] });
+    delete save.game_state.siege; // as every save before it was
+    s().loadWorldData(save);
+    expect(s().siege).toBeNull();
   });
 });

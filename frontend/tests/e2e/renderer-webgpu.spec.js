@@ -1,6 +1,5 @@
 import { test, expect } from './_fixtures.js';
-import { PNG } from 'pngjs';
-import { bootDev, startPlay } from './_boot.js';
+import { UNPLAYABLE, bootDev, seesWorld, startPlay } from './_boot.js';
 
 // THE GAME UNDER THREE'S WebGPURenderer, WHICH MOST PLAYERS' BROWSERS GET: it comes up, plays and draws, and a lost device
 // has a way back. `?renderer=webgpu` picks it (render/webgpuRenderer.js); where the machine has no GPU it runs on its own
@@ -10,7 +9,7 @@ test('?renderer=webgpu: three’s WebGPURenderer draws the world, play starts an
   const errors = await bootDev(page, { withErrors: true, path: '/?renderer=webgpu' });
   // The hook is registered when the Canvas is created, which waits on the renderer's async init.
   const readRenderer = () => page.evaluate(() => window.__craftyTest.call('readRenderer') ?? null);
-  await expect.poll(readRenderer, { message: 'SETUP: the Canvas was never created (no renderer tracked in 60 s)', timeout: 60000 }).not.toBeNull();
+  await expect.poll(readRenderer, { message: `${UNPLAYABLE} the Canvas was never created (no renderer tracked in 60 s)`, timeout: 60000 }).not.toBeNull();
   const renderer = await readRenderer();
   console.log(`[renderer-webgpu] renderer: ${JSON.stringify(renderer)}`);
   expect(renderer.backend, 'the flag did not reach the Canvas: the game drew with its WebGLRenderer').toMatch(/^WebGPU/);
@@ -20,7 +19,7 @@ test('?renderer=webgpu: three’s WebGPURenderer draws the world, play starts an
 
   await startPlay(page);
   await page.waitForFunction(() => ((s) => !!s?.isSpawnChunkLoaded && s.worldDrawn !== false)(window.useGameStore.getState()), null, { timeout: 90000 })
-    .catch((e) => { throw new Error(`SETUP: the spawn chunk never loaded under the WebGPU renderer — ${e.message}`); });
+    .catch((e) => { throw new Error(`${UNPLAYABLE} the spawn chunk never loaded under the WebGPU renderer — ${e.message}`); });
 
   // Frames advance: the frame cap's counter (render/FrameCap.jsx) counts the renders R3F makes.
   const frames = () => page.evaluate(() => window.__craftyTest.call('readFrameloop')?.frames ?? null);
@@ -46,22 +45,9 @@ test('?renderer=webgpu: three’s WebGPURenderer draws the world, play starts an
     return { f0, f1: f, pageFrames: n, ms: Math.round(performance.now() - t0) };
   }, { f0, ms: 20000, pageFrames: 40 });
   console.log(`[renderer-webgpu] frames after spawn: ${advance.f0} -> ${advance.f1} in ${advance.ms} ms over ${advance.pageFrames} page frames`);
-  expect(advance.f1, `fewer than 10 frames were drawn under the WebGPU renderer in 20 s and 40 page frames: ${JSON.stringify(advance)}`).toBeGreaterThan(f0 + 10);
+  expect(advance.f1, `${UNPLAYABLE} fewer than 10 frames were drawn under the WebGPU renderer in 20 s and 40 page frames: ${JSON.stringify(advance)}`).toBeGreaterThan(f0 + 10);
 
-  // The canvas is not blank: real tonal range in a screenshot of three's canvas alone. The HUD (hotbar, crosshair,
-  // the minimap's 2D canvas) is drawn over it during play and would give a black world tonal range, so every element
-  // but three's canvas (three marks it with data-engine) is hidden for the shot.
-  const onlyCanvas = await page.addStyleTag({ content: 'body * { visibility: hidden !important; } canvas[data-engine] { visibility: visible !important; }' });
-  const png = PNG.sync.read(await page.locator('canvas[data-engine]').screenshot());
-  await onlyCanvas.evaluate((el) => el.remove());
-  let min = 255;
-  let max = 0;
-  for (let i = 0; i < png.data.length; i += 4) {
-    const l = (png.data[i] + png.data[i + 1] + png.data[i + 2]) / 3;
-    if (l < min) min = l;
-    if (l > max) max = l;
-  }
-  expect(max - min, 'the WebGPU renderer drew a blank canvas').toBeGreaterThan(20);
+  await seesWorld(page, 'WebGPU');
 
   const fatal = errors.filter((e) =>
     /TypeError|is not a function|is not defined|Rendered (more|fewer) hooks|Maximum update depth|setTranslation|Cannot read prop/.test(e)

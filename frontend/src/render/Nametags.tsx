@@ -73,7 +73,7 @@ function Tag({ entity, bars }: { entity: Bearer; bars: Bars }) {
     const dist = Math.hypot(dx, dz);
     const locale = st.locale || 'en';
     if (!said.current || said.current[0] !== locale || said.current[1] !== entity.elite) said.current = [locale, entity.elite, entityName(t, entity)];
-    const { visible, text = '', color = '', showBar = false, hpFrac = 1 } = nametagFor(entity, dist, said.current[2]);
+    const { visible, text = '', color = '', showBar = false, hpFrac = 1 } = nametagFor(entity, dist, said.current[2], st.binds > 0);
     // The one aimed at is named at the top of the screen (ui/TargetFrame.jsx), not twice.
     g.visible = visible && entity.health > 0 && st.targetEntity?.id !== entity.id;
     if (!g.visible) return;

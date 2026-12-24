@@ -16,23 +16,28 @@ vi.mock('./link.js', () => {
     Object.defineProperty(l, 'onMessage', { get: () => hear, set: (fn) => { hear = fn; while (hear && early.length) hear(early.shift()); } });
     l.take = (m) => { if (hear) hear(m); else early.push(m); };
     l.send = (m) => { const o = l.other; if (!l.closed && o) queueMicrotask(() => o.take(JSON.parse(JSON.stringify(m)))); };
-    l.close = () => { for (const e of [l, l.other]) if (e && !e.closed) { e.closed = true; e.onClose?.(); } };
-    l.open = new Promise((done) => { l.up = done; });
+    // One that never opened closes alone: nobody is told.
+    l.close = () => { for (const e of l.isUp ? [l, l.other] : [l]) if (!e.closed) { e.closed = true; e.onClose?.(); } };
+    l.open = new Promise((done) => { l.up = () => { l.isUp = true; done(); }; });
     return l;
   };
   ends.make = end;
   return {
-    offerLink: async () => { const link = end(); const id = (wires.n += 1); wires.ends.set(id, link); return { offer: `${SDP}${id}`, link, accept: async () => { if (wires.straight) { link.up(); link.other.up(); } } }; },
+    offerLink: async () => { const link = end(); const id = (wires.n += 1); wires.ends.set(id, link); return { offer: `${SDP}${id}`, link, accept: async () => { if (wires.straight && !link.closed && !link.other.closed) { link.up(); link.other.up(); } } }; },
     answerLink: async (_, offer) => { const link = end(); if (wires.hostSilent) link.send = () => {}; link.other = wires.ends.get(Number(offer.slice(SDP.length))); link.other.other = link; return { answer: SDP, link }; },
   };
 });
 
-/** The relay: the two who come about one knock are joined, unless there is none to be had. */
+/** The relay: the two who come about one knock within half a minute are joined, unless there is none to be had. */
 vi.mock('./relay.js', () => ({
   relayLink: (code, id, side) => {
     const link = ends.make(), there = wires.relays.get(id);
     if (wires.relay !== 'open') { queueMicrotask(() => { link.spent = wires.relay === 'spent'; link.close(); }); return link; }
-    if (!there || there.side === side) { wires.relays.set(id, { link, side }); return link; }
+    if (!there || there.side === side || there.link.closed) {
+      wires.relays.set(id, { link, side });
+      setTimeout(() => { if (!link.isUp) { link.alone = true; link.close(); } }, 30_000);
+      return link;
+    }
     link.other = there.link; there.link.other = link;
     link.up(); there.link.up();
     return link;
@@ -232,6 +237,33 @@ it('a friend who stops waiting is gone from the door', async () => {
   expect(calls.filter((op) => op === 'leave')).toHaveLength(1);
 });
 
+// A phone: the friend knocks and goes back to the chat to say so. Their page stands still, and what it asked last is answered when they are back.
+it.each([[10, true], [35, false], [100, false], [400, false]])('a friend who was in another app for %i s when the host let them in: straight in is %s, else they knock again, and nobody blames the networks', async (away, straightIn) => {
+  const otter = await browser([1, 1]), told = [];
+  host.useCoop.subscribe(({ news }, was) => { if (news !== was.news) told.push(news.kind); });
+  otter.join();
+  await pass(3000);
+  const real = globalThis.fetch;
+  let back;
+  const asleep = new Promise((done) => { back = done; });
+  vi.stubGlobal('fetch', async (path, init) => { if (JSON.parse(init.body).op === 'wait') await asleep; return real(path, init); });
+  await pass(2500);
+  host.letIn(host.coop().requests[0].id);
+  await pass(away * 1000);
+  vi.stubGlobal('fetch', real);
+  back();
+  await pass(7000);
+  if (!straightIn) {
+    expect(atTheDoor()).toEqual([[1, false]]);
+    host.letIn(host.coop().requests[0].id);
+    await pass(3000);
+  }
+  expect([names(host), otter.coop().status, otter.coop().problem]).toEqual([[1], 'loading', null]);
+  await pass(60_000);
+  // One who is back before the host's end gave up was never away for the host; one who is not is not at the door.
+  expect(told.filter((kind) => kind !== 'knock')).toEqual(away > 50 ? ['wentAway'] : []);
+});
+
 it('a friend whose host goes away while the world is on its way is told at once', async () => {
   const otter = await browser([1, 1]);
   otter.join();
@@ -257,12 +289,12 @@ it('two whose networks let no straight link through meet by the relay, and the h
   expect(host.coop().news).toBe(asked);
 });
 
-it.each([['spent', 'relay'], ['shut', 'link']])('with the relay %s, both are told that they could not meet', async (relay, problem) => {
+it.each([['spent', 'relay', 'spent'], ['shut', 'link', 'missed']])('with the relay %s, both are told that they could not meet, and why', async (relay, problem, news) => {
   Object.assign(wires, { straight: false, relay });
   const otter = await browser([1, 1]);
   await comeIn(otter);
   await pass(30_000);
-  expect([names(host), host.coop().news.kind, otter.coop().status, otter.coop().problem]).toEqual([[], 'missed', 'idle', problem]);
+  expect([names(host), host.coop().news.kind, otter.coop().status, otter.coop().problem]).toEqual([[], news, 'idle', problem]);
 });
 
 it.each([

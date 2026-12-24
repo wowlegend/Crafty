@@ -5,7 +5,7 @@ import { PerspectiveCamera } from 'three';
 import { GameMethods } from '../GameMethods.ts';
 import { getInput, resetInput, setActive, setIntent } from '../input/inputState.ts';
 import { travelPlayer } from './playerTravel.ts';
-import { makeTravel } from './travel.ts';
+import { leaveTravel, makeTravel } from './travel.ts';
 
 beforeAll(() => RAPIER.init());
 afterEach(() => { delete GameMethods.hasPower; resetInput(); });
@@ -31,4 +31,28 @@ it('a hook in the hull of a ship a friend sails goes with her', () => {
     if (f >= 20) expect(tr.hook && tr.hook.anchor.x - x, `the claw on her side, frame ${f}`).toBeCloseTo(bitAt, 1);
   }
   expect(tr.mode).toBe('haul');
+});
+
+it('whoever is set down in another place on the line leaves it behind, and the hook they had thrown', () => {
+  GameMethods.hasPower = (name: string) => name === 'hook';
+  const world = new RAPIER.World({ x: 0, y: 0, z: 0 });
+  world.createCollider(RAPIER.ColliderDesc.cuboid(5, 5, 1).setTranslation(0, 0, -13));
+  const body = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased());
+  world.step();
+  const camera = new PerspectiveCamera(), pos = { x: 0, y: 0, z: 0 };
+  camera.updateMatrixWorld();
+  setActive(true);
+  for (const frames of [2, 20]) { // still on its way; bitten
+    const tr = makeTravel();
+    const step = () => travelPlayer(tr, { dt: 1 / 60, grounded: false, live: true, jumped: false, input: getInput(), camera, pos, vx: 0, vy: 0, vz: 0, face: null, world, rapier: RAPIER, body, filter: () => true });
+    setIntent('hook', true);
+    for (let f = 0; f < frames; f++) step();
+    expect([tr.mode, !!tr.next]).toEqual(frames > 2 ? ['haul', false] : [null, true]);
+    setIntent('hook', false);
+    pos.y = 85; // the wall is still there, and they are not
+    leaveTravel();
+    step();
+    expect([tr.mode, tr.hook, tr.next]).toEqual([null, null, null]);
+    pos.y = 0;
+  }
 });

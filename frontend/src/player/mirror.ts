@@ -5,6 +5,7 @@ import { GameMethods } from '../GameMethods.ts';
 import { swingOrigin } from '../combat/swingOrigin.ts';
 import type { Mob } from '../ecs/entity.ts';
 import { playerFight } from '../fight/playerFight.ts';
+import { snareTakes } from '../game/allegiance.ts';
 import { snareRest } from '../game/soulbind.ts';
 import { aimContext, aimedMobs } from '../input/aimContext.ts';
 import { isInputLive } from '../input/inputLive.ts';
@@ -34,7 +35,7 @@ export function mirror(p: Self, f: Frame) {
   // A new player's first fight has one foe to look for, and a boar in the grass is not it.
   if (aimed?.passive && useGameStore.getState().coach) aimed = null;
   useGameStore.getState().setTargetEntity(aimed
-    ? { id: aimed.id, type: aimed.type, npcName: aimed.npcName, nameKey: aimed.nameKey, role: aimed.role, health: aimed.health, maxHealth: aimed.maxHealth, isAlly: !!aimed.isAlly, elite: aimed.elite ?? null }
+    ? { id: aimed.id, type: aimed.type, npcName: aimed.npcName, nameKey: aimed.nameKey, role: aimed.role, health: aimed.health, maxHealth: aimed.maxHealth, isAlly: !!aimed.isAlly, binds: useGameStore.getState().binds > 0 && snareTakes(aimed) }
     : null);
 
   const store = useGameStore.getState();

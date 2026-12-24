@@ -1,0 +1,19 @@
+{
+  "what": "The gap of Dec 23. The first whole read took copies from 05:49 UTC on and main went on landing; the next read began at 31136a7c (10:48 UTC). Of today's lines 41,495 landed between the two; 31,323 stand in files that a later read had whole. The other 10,172, in 242 files, nobody but their author had read, most of them the Upside-Down Tower's.",
+  "from": "31136a7c59063f2ddef54968cbc28520c53e2355",
+  "to": "1735f3a8f515e402ba99ef42516453bc4345e20e",
+  "readers": 6,
+  "minutes": 20,
+  "found": 44,
+  "real": 44,
+  "fixed": 43,
+  "left": [
+    "Robots, pictures and the iPhone check only tell; they hold no landing: known, and on purpose"
+  ],
+  "notRead": [
+    "frontend/tests (72,947 lines): one reader followed what of it can reach a player and read the robot, the pictures' and the phone's checks whole",
+    "frontend/scripts/art (36,281): only what writes a shipped file, run by hand",
+    "frontend/scripts/visual (4,437) and perf (2,481): in part"
+  ],
+  "at": "2026-12-24T09:28:00.000Z"
+}

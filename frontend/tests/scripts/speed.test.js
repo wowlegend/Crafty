@@ -1,4 +1,6 @@
 // The speed run's judgement (scripts/perf/_speed.mjs): what counts as slower on a machine whose own speed wanders, and whose it is.
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { drawnFrames } from '../../scripts/perf/_playPerf.mjs';
 import { compare, drift, fails, marginOf, narrow, sortFindings, tell, turns, verdict } from '../../scripts/perf/_speed.mjs';
@@ -72,6 +74,12 @@ describe('what it says', () => {
     expect(verdict({ slow: [], crept: [slow(-13, [])], held: 2 })).toMatchObject({ state: 'success', good: true });
     expect(verdict({ slow: [], missing: ['rift on high'] })).toMatchObject({ state: 'error', good: false });
     expect(verdict({ slow: [slow(0, ['#1'])], missing: ['rift on high'] })).toMatchObject({ state: 'failure', good: false });
+    expect(verdict({ slow: [], threw: ['x is undefined (med)'] })).toEqual({ state: 'error', good: false, text: 'the page threw: x is undefined (med)' });
+  });
+  it('does not call a build quick whose page throws as it draws', () => {
+    const at = (p) => fileURLToPath(new URL(p, import.meta.url));
+    const said = execFileSync(process.execPath, ['--import', at('./_noBrowser.mjs'), at('../../scripts/perf/speed.mjs'), '--was', '/x/was', '--now', '/x/now', '--tiers', 'high', '--scenes', 'walk', '--no-card'], { encoding: 'utf8' });
+    expect(said.trim().split('\n').at(-1)).toBe('the page threw: boom (high)');
   });
 });
 
