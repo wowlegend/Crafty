@@ -12,7 +12,7 @@ import { form } from '../powers/form.ts';
 import { kindOf } from '../game/mobMoves.ts';
 import { fightLine } from '../audio/fightLine.ts';
 import { canPlayerDamage, isHostile } from '../combat/targeting.ts';
-import { bodySizeOf, slideMob } from '../game/mobSlide.ts';
+import { bladeDue, bladeMet, bladeThrough, bodySizeOf, slideMob } from '../game/mobSlide.ts';
 import { thud } from './thuds.ts';
 import { noteSwing } from '../game/playerDeeds.ts';
 import { worldNow } from '../game/worldClock.ts';
@@ -155,7 +155,7 @@ export class PlayerFight {
     const { me } = this;
     me.move = me.reaction = null; me.guard.up = false; me.held = me.slide.x = me.slide.z = 0;
     this.want = null; this.target = me.target = this.looked = null; this.open = null; this.front = null; this.runsAt = Infinity;
-    if (this.cut) { this.cut = null; this.books?.over(); }
+    if (this.cut) { this.cut = null; bladeThrough(worldNow()); this.books?.over(); }
     this.charging = this.guardHeld = false;
     this.near.length = 0; this.foes.clear();
   }
@@ -350,11 +350,12 @@ export class PlayerFight {
     // What reaches past the blade goes first, as the edge comes live: a hammer's quake has struck whom the hammer then meets.
     if (m && !this.swung && m.live.length && me.held < dt * 1000 && me.ms + dt * 1400 * slow >= m.live[0][0]) {
       this.swung = true;
+      this.foresee(m);
       if (m.clip === 'fall' && this.grounded) this.quake(m, this.from_ - at.y);
       this.books?.over();
       this.cut = m;
       this.runsAt = Infinity;
-      if (this.books?.swung(m)) for (const f of this.near) me.met.add(f.id);
+      if (this.books?.swung(m)) { for (const f of this.near) me.met.add(f.id); bladeThrough(worldNow()); }
       else if (m.clip === 'charged') this.runsAt = furthest(m, kit.style === 'hammer');
     }
     stepFighter(me, dt, this.near, this.landed, slow);
@@ -368,7 +369,10 @@ export class PlayerFight {
       const far = Math.hypot(w.x - me.x, w.z - me.z) || 1;
       this.landed(me, w, { ms: me.ms, at: { x: w.x, y: w.y + w.shape[0].b[1], z: w.z }, dir: { x: ((w.x - me.x) / far) * 0.8, y: -0.6, z: ((w.z - me.z) / far) * 0.8 }, along: 0.7, part: 'body' });
     }
-    if (this.cut && !this.front && (me.move !== this.cut || me.ms > this.cut.live[this.cut.live.length - 1][1])) { this.cut = null; this.books?.over(); }
+    if (this.cut && (me.move !== this.cut || me.ms > this.cut.live[this.cut.live.length - 1][1])) {
+      bladeThrough(worldNow());
+      if (!this.front) { this.cut = null; this.books?.over(); }
+    }
     // Through the player's own eyes no blow turns the body by more than a shoulder's width.
     if (!this.behind) me.yaw = yaw + Math.max(-0.45, Math.min(0.45, wrap(me.yaw - yaw)));
     // The controller moves a dodge itself.
@@ -582,6 +586,13 @@ export class PlayerFight {
   }
   private meet(e: Mob) { return this.known(e).f; }
 
+  /** Whom the blade is about to meet, as everyone stands now: what else this blow throws them by, its quake, a gust or a crescent, waits for that. */
+  private foresee(m: Move) {
+    const { me } = this, last = m.live[m.live.length - 1][1], within = this.near.filter((f) => Math.hypot(f.x - me.x, f.z - me.z) < 5);
+    const f: Fighter = { ...me, met: new Set(), slide: { x: 0, z: 0 }, guard: { ...me.guard }, reaction: null, held: 0 };
+    while (within.length && f.move === m && f.ms < last) stepFighter(f, 1 / 60, within, (_, who) => { const k = this.foes.get(who.id as number); if (k) bladeDue(k.e); });
+  }
+
   /** The blade is as far out as it goes, or in the ground: what is left of the blow runs on without it. */
   private runOn(m: Move) {
     const { me } = this, way = { x: Math.sin(me.yaw), z: Math.cos(me.yaw) }, [, , y, z, , , dz] = m.path.reduce((a, k) => (Math.abs(k[0] - this.runsAt) < Math.abs(a[0] - this.runsAt) ? k : a));
@@ -629,8 +640,11 @@ export class PlayerFight {
       const dx = foe.x - by.x, dz = foe.z - by.z, d = Math.hypot(dx, dz) || 1;
       e.felled = { dir: { ...l.blow.dir }, away: { x: dx / d, y: 0, z: dz / d }, at: { ...l.blow.at }, force: l.blow.force };
     }
+    // What was thrown at them before the blade was there goes with it now, where it is the greater. One that hangs is thrown by nothing.
+    const t = bladeMet(e);
+    if (t && !e.gripped && Math.hypot(t.x, t.z) > Math.hypot(foe.slide.x, foe.slide.z)) { foe.slide.x = t.x; foe.slide.z = t.z; toss = Math.max(toss, t.toss); }
     // The great ones take whoever they meet off their feet.
-    this.spend(e, foe, toss || (l.blow.force >= 5 ? 0.75 : move.blow.least === 'knockdown' ? 0.55 : 0), true);
+    this.spend(e, foe, Math.max(toss, l.blow.force >= 5 ? 0.75 : move.blow.least === 'knockdown' ? 0.55 : 0), true);
     this.shake.land(inView(by.yaw, l.blow.dir), l.answer === 'killed' ? Math.min(5, l.blow.force + 1) : l.answer === 'immune' ? 1 : l.blow.force);
     this.busy = this.clock;
   };
