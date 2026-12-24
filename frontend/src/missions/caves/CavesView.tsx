@@ -15,6 +15,9 @@ import type { Cave } from '../../world/caves/where.ts';
 import { Glow, IRON, Post, Ring, Worn, type Look } from '../pieces.tsx';
 import type { Caves } from './caves.ts';
 import { ASIDE, solidPosts, timbersOf, UP } from './timbers.ts';
+import { MouthRock } from '../MouthRock.tsx';
+import { wayInto } from '../wayIn.ts';
+import { surfaceBlockUnderfoot } from '../../world/climate.ts';
 
 /** It opens before the lens behind the hero, which goes through its posts (world/structureColliders.ts opensForLens). */
 const TIMBER: Look = { kind: 'wood', color: '#7d5a3c', opens: true }, FLAME = '#FF9A3C';
@@ -69,7 +72,8 @@ function VeinLight({ cave, vein }: { cave: Cave; vein: Vein }) {
 }
 
 function CaveView({ cave }: { cave: Cave }) {
-  const wood = useMemo(() => timbers(cave), [cave]), [by, setBy] = useState(false);
+  const wood = useMemo(() => timbers(cave), [cave]), [by, setBy] = useState(false), { x, y, z } = cave.mouth;
+  const way = useMemo(() => wayInto(cave, (wx, wz) => surfaceBlockUnderfoot(wx, wz).groundY), [cave]);
   useEffect(() => () => wood.dispose(), [wood]);
   const middle = cave.nodes[cave.gallery];
   useFrame(({ camera }) => {
@@ -78,7 +82,8 @@ function CaveView({ cave }: { cave: Cave }) {
   });
   return (
     <group name={`cave-${cave.id}`}>
-      <Worn geometry={wood} look={TIMBER} position={[cave.mouth.x, cave.mouth.y, cave.mouth.z]} />
+      <Worn geometry={wood} look={TIMBER} position={[x, y, z]} />
+      <MouthRock way={way} position={[x, y, z]} />
       <Lantern cave={cave} />
       {by && cave.veins.map((v, i) => <VeinLight key={i} cave={cave} vein={v} />)}
     </group>

@@ -3,6 +3,16 @@ import { climateNoise, seedClimate } from '../../src/world/climate.js';
 import { columnSurface } from '../../src/world/columnSurface.ts';
 import { SPOT } from '../../src/world/caves/ore.ts';
 import { homeCaves, floorAt } from '../../src/world/caves/where.ts';
+import { insideOf } from '../../src/world/caves/shape.ts';
+import { eyeLight, followEyeLight, hearEyeLight } from '../../src/world/caves/eyeLight.ts';
+import { setPlayerPoint } from '../../src/game/playerPoint.ts';
+import { EYE_HEIGHT_M } from '../../src/combat/swingOrigin.ts';
+import { landBeforeMissions } from '../../src/world/heightAt.ts';
+import { seaPlace } from '../../src/sea/seaColumn.ts';
+import { ISLANDS } from '../../src/sea/seaLand.ts';
+import { toWorld } from '../../src/missions/sites.ts';
+import { CAVE_FLOOR, MOUTH } from '../../src/missions/maps/cave.ts';
+import { SEA_LEVEL } from '../../src/world/oceanProfile.ts';
 import { loadTerrainWorker, sendToWorker, workerVerbIo } from '../_support/terrainWorker.js';
 
 // The dark under the ground is worked out with a chunk's mesh (world/caves/light.ts) and packed into its corners' shade.
@@ -11,6 +21,9 @@ const io = workerVerbIo({});
 const mesh = (cx, cz) => { io.post({ type: 'generate', payload: { cx, cz } }); return last(cx, cz); };
 const last = (cx, cz) => io.received.findLast((m) => m.type === 'chunk_mesh' && m.payload.cx === cx && m.payload.cz === cz).payload;
 const dark = (m, v) => Math.floor(m.ao[v] / 4) % 64, glows = (m) => m.ao.reduce((n, a) => n + (a >= 256), 0);
+/** What an eye at a place in the world is told. */
+const told = (x, y, z) => { const cx = x >> 4, cz = z >> 4; io.post({ type: 'light_at', payload: { cx, cz, x: x - cx * 16, y, z: z - cz * 16 } }); return io.received.findLast((m) => m.type === 'light_is').payload; };
+const mesh3 = (x, z) => { for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) mesh((x >> 4) + dx, (z >> 4) + dz); };
 
 describe('the light under the ground', () => {
   beforeAll(async () => { await loadTerrainWorker(); seedClimate(SEED); sendToWorker('init', { seed: SEED, ground: 'smooth' }); });
@@ -42,7 +55,7 @@ describe('the light under the ground', () => {
     // The first place where the land goes up more than a cell in one step towards +x, and stays up.
     const place = () => { for (let wz = 0; wz < 1600; wz += 5) for (let wx = 0; wx < 1600; wx += 1) if ((wx & 15) < 11 && [1, 2, 3, 4, 5].every((i) => top(wx + i, wz) > top(wx, wz) + 1)) return [wx, wz]; };
     const [wx, wz] = place(), cx = wx >> 4, cz = wz >> 4, x = wx & 15, z = wz & 15;
-    const y = top(wx, wz) + 1, light = (at) => { io.post({ type: 'light_at', payload: { cx, cz, x: at, y, z } }); return io.received.findLast((m) => m.type === 'light_is').payload.bright; };
+    const y = top(wx, wz) + 1, light = (at) => told(cx * 16 + at + 0.5, y + 0.5, wz + 0.5).bright;
     mesh(cx, cz);
     io.post({ type: 'friend_edits', payload: { cells: [1, 2, 3, 4].map((i) => [wx + i, y, wz, 0]) } });
     const all = [0, 1, 2, 3, 4].map((i) => light(x + i));
@@ -67,6 +80,66 @@ describe('the light under the ground', () => {
       }
     }
     expect(relit, 'SETUP: none of them lit a chunk beside its own').toBeGreaterThan(0);
+  });
+
+  it('is no darker by the wall of an open way in than in its middle', () => {
+    let asked = 0;
+    for (const c of homeCaves(climateNoise())) {
+      mesh3(c.nodes[1].x, c.nodes[1].z);
+      const a = c.nodes[0], b = c.nodes[c.roof - 1], ax = c.into.x, az = c.into.z;
+      for (let t = 0; t < 1; t += 0.05) for (const side of [-1, 1]) {
+        const mx = a.x + (b.x - a.x) * t, mz = a.z + (b.z - a.z) * t, y = floorAt(c, mx, a.y + (b.y - a.y) * t + 1.4, mz) + 1.57;
+        let d = 0; // as near to the wall as a body comes
+        while (d < 8 && insideOf(c, mx - az * (d + 0.05) * side, y, mz + ax * (d + 0.05) * side) > 0.45) d += 0.05;
+        const x = mx - az * d * side, z = mz + ax * d * side;
+        if (d >= 8 || y >= columnSurface(climateNoise(), Math.floor(x), Math.floor(z)).surfaceY || told(mx, y, mz).bright < 1) continue;
+        asked++;
+        expect(told(x, y, z).bright, `${c.id}, ${d.toFixed(1)} m off its middle`).toBeGreaterThan(0.5);
+      }
+    }
+    expect(asked, 'SETUP: such places').toBeGreaterThan(20);
+  });
+
+  it('comes in under the jaw of Skull Rock, whose cave no hill\'s is', () => {
+    const noise = climateNoise(), sea = seaPlace(noise, landBeforeMissions(noise)), rock = ISLANDS.find((i) => i.id === 'skull'), y = SEA_LEVEL + CAVE_FLOOR + 1.6;
+    const at = (v) => { const p = toWorld(sea, rock.x, rock.z + v); return told(p.x, y, p.z).bright; }, mid = toWorld(sea, rock.x, rock.z + 6);
+    mesh3(mid.x, mid.z);
+    expect(at(MOUTH.v)).toBe(1);
+    const down = [9, 7, 5, 3, 1].map(at);
+    expect(down[1], 'a step or two in').toBeGreaterThan(0.6);
+    for (let i = 1; i < 5; i++) expect(down[i]).toBeLessThan(down[i - 1]);
+    expect(down[4]).toBeGreaterThan(0.1);
+    const back = toWorld(sea, rock.x, rock.z - 11), out = toWorld(sea, rock.x, rock.z + 40), { open, share } = lookFrom(back.x, y, back.z);
+    expect(open, 'at the back of its hall').toBeLessThan(0.1);
+    expect(share(out.x, SEA_LEVEL, out.z), 'the sea before it').toBe(1);
+  });
+
+  /** A player's eye comes to a place and stays; answers what the sky's light is times at any other (render/skyLightNode.ts), and at the eye. */
+  const lookFrom = (x, y, z) => {
+    setPlayerPoint({ x, y: y - EYE_HEIGHT_M, z });
+    hearEyeLight(told(x, y, z));
+    followEyeLight(100);
+    const { way, open } = eyeLight, share = (px, py, pz) => Math.min(1, Math.max(open, px * way.x + py * way.y + pz * way.z + way.w));
+    return { open, share, here: share(x, y, z) };
+  };
+  it('is whole on all that is seen from inside past the mouth, and as little on what is in there as the eye has', () => {
+    for (const c of homeCaves(climateNoise())) {
+      const { mouth: m, into, nodes, roof } = c;
+      mesh3(m.x, m.z); mesh3(nodes[roof + 4].x, nodes[roof + 4].z);
+      let darkest = 1;
+      for (let i = roof + 1; i < roof + 6; i++) { // as far in as the mouth is seen from
+        const n = nodes[i], y = floorAt(c, n.x, n.y + 1.4, n.z) + 1.57, { open, share, here } = lookFrom(n.x, y, n.z);
+        darkest = Math.min(darkest, open);
+        for (const far of [5, 12, 30, 90, 600]) for (const side of [-0.35, 0, 0.35]) for (const up of [-0.2, 0, 0.15]) {
+          expect(share(m.x - (into.x - into.z * side) * far, m.y + 1.5 + up * far, m.z - (into.z + into.x * side) * far), `${c.id}: ${far} m out, from ${i - roof} posts in`).toBe(1);
+        }
+        expect(here).toBeLessThan(open + 0.1);
+        const back = nodes[i + 2];
+        expect(share(back.x, back.y + 1, back.z), 'further in').toBeLessThan(open + 0.02);
+      }
+      expect(darkest, 'SETUP: it was dark in there').toBeLessThan(0.1);
+    }
+    expect(lookFrom(8, 90, 8).share(4000, 0, -3000), 'and out under the sky all of it').toBe(1);
   });
 
   it('a lantern its host would not have shines no more', () => {
