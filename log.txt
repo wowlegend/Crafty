@@ -1,0 +1,12 @@
+ok   title (15 s played in 11 s) {} {"steps":458,"films":1}
+ok   first fight (30 s played in 20 s) {"weapon":"Mason's Maul","dug":0} {"steps":920,"swings":27,"casts":8,"dodges":3,"roars":1,"metres":181}
+ok   first errand (66 s played in 1 s) {"level":4,"coins":64,"at":"8","left":16} {"steps":167,"metres":34}
+       121s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (7 s played in 1 s) {"stone":15,"bought":"goods:chest","weapon":"Mason's Maul"} {"steps":204,"metres":37}
+ok   works (21 s played in 4 s) {"tree":"oak","chops":4,"wood":3,"dug":11,"built":3,"broken":3} {"steps":644,"metres":32}
+ok   watchtower (10 s played in 2 s) {"metres":38,"steps":29,"health":245} {"steps":311,"jumps":2,"metres":87}
+ok   powers (1396 s played in 30 s) {"casts":25,"lit":12,"blows":0,"grown":3,"greats":1,"burst":2,"felled":6} {"steps":5925,"swings":11,"casts":27,"dodges":1,"roars":1,"jumps":6,"falls":1,"metres":187}
+       1521s put away for 20 minutes in a fight, and all stood as it was left
+       1580s fell: {"at":[-9.2,53.5,-9.5],"health":"0/265","alive":false,"level":5,"coins":176,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["emberhusk 2.2 m","emberhusk 3.9 m","emberhusk 6.1 m","emberhusk 6.3 m"],"panel":[]}
+
+robot (keys, dice 1): 7 of 7 legs, 26 min of play in 1.2 min
