@@ -174,14 +174,16 @@ describe('the forest', () => {
   it('a great tree is drawn from afar until its own chunk brings it', () => {
     const f = createForest(), l = createLoadedTrees();
     f.sync(l);
-    f.setGreats([{ x: -400, y: 0, z: 0, seed: 0.4 }], TREE_KIND.great);
+    f.setGreats([{ x: -400, y: 0, z: 0, seed: 0.5 }], TREE_KIND.great);
     const c = look(-10, 6, 0);
     f.deal(c, KEY, LEVEL_AT.high, 1);
     expect(dealt(f, false)).toEqual([{ x: -400, level: 2, share: 1 }]);
-    l.set('-25_0', new Float32Array([-400, 0, 0, TREE_KIND.great, 0.4]));
+    l.set('-25_0', new Float32Array([-400, 0, 0, TREE_KIND.great, 0.5]));
     f.sync(l);
-    f.setGreats([{ x: -400, y: 0, z: 0, seed: 0.4 }], TREE_KIND.great);
+    f.setGreats([{ x: -400, y: 0, z: 0, seed: 0.5 }], TREE_KIND.great);
     expect(f.trees.length).toBe(1);
+    f.deal(c, KEY, LEVEL_AT.high, 1.02);
+    expect(f.trees[0].data[3], 'it stands at its full size, and does not grow in again').toBe(f.trees[0].scale);
   });
 });
 
