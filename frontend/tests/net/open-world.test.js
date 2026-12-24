@@ -107,6 +107,17 @@ describe('what this world has no answer for', () => {
     ann.game.role.setNetRole('guest', () => true, LED_ACTS);
   });
 
+  it('is rising at a lantern, which may be a stranger\'s in a pit: home it is', async () => {
+    const { ann } = w, { risesAt } = await ann.page.load('/src/player/place.ts'), { net } = ann.game.role, { common } = net, { lanterns } = ann.S();
+    ann.store.setState({ lanterns: [{ x: 60, y: 55, z: 4 }] });
+    const rises = () => [risesAt({ x: 55, y: 52, z: 4 })?.kind ?? 'home', ann.act('night.risen', { x: 60.5, z: 4.5 })];
+    expect(rises()).toEqual(['home', false]);
+    net.common = null; // in a friend's world
+    expect(rises()[0]).toBe('lantern');
+    net.common = common;
+    ann.store.setState({ lanterns });
+  });
+
   it('is told of once at the first of the old places', async () => {
     const { ann } = w, { sitesHere } = await ann.page.load('/src/missions/ward.ts'), { bell, mirror } = sitesHere();
     ann.page.notices.length = 0;
