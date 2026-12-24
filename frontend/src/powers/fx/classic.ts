@@ -146,6 +146,38 @@ export const looks: Looks = {
       gl_FragColor = vec4(c * lit * 1.25, min(max(dark, pow(smoothstep(1.0, 0.3, d), 1.5) * 0.6) * vHow.x, 1.0));
     }`),
 
+  stream: () => {
+    const own = { uTint: { value: new THREE.Color() }, uCore: { value: new THREE.Color() }, uHow: { value: new THREE.Vector2() } };
+    return Object.assign(made('stream', /* glsl */ `
+    varying vec2 vUv; varying float vFar;
+    void main() { vUv = uv; vec4 at = modelViewMatrix * vec4(position, 1); vFar = -at.z; gl_Position = projectionMatrix * at; }`, /* glsl */ `
+    uniform vec3 uTint, uCore; uniform vec2 uHow;
+    varying vec2 vUv; varying float vFar;
+    float thread(float x, float y, float rate, float slip, float thin) {
+      return max(0.0, 1.0 - abs(y - (noise(vec2(x * 5.0 + slip, floor(uTime * rate) * 3.7)) * 1.1 - 0.05)) * thin);
+    }
+    void main() {
+      float x = vUv.x, y = vUv.y, t = uTime;
+      float n = fbm(vec2(y * 3.1 + x * 0.7, x * 1.3 - t * 2.7)), n2 = fbm(vec2(y * 7.3 - x * 1.1 + 9.0, x * 2.6 - t * 4.9));
+      float ends = smoothstep(0.0, 0.14, y + (n2 - 0.5) * 0.12) * smoothstep(1.0, 0.86, y + (n - 0.5) * 0.2 + x * 0.1);
+      float torn = 1.02 - x * 1.3 + (n - 0.5) * 1.5 + (n2 - 0.5) * 0.95 * (x + 0.25);
+      float rim = smoothstep(0.0, 0.07, x) * smoothstep(1.0, 0.8, x) * ends * uHow.x * smoothstep(0.35, 1.4, vFar);
+      if (IS(uHow.y, 0.0)) {
+        float a = smoothstep(0.05, 0.5, torn) * rim, heat = clamp((torn * 0.95 - x * 0.3) * ends, 0.0, 1.0);
+        vec3 body = mix(uTint * vec3(0.85, 0.42, 0.5), uTint * 1.25, smoothstep(0.05, 0.4, heat));
+        vec3 c = mix(body, vec3(1.5, 0.78, 0.16), smoothstep(0.42, 0.95, heat));
+        gl_FragColor = vec4(c * a * (heat * 0.55 + 0.72), a * 0.78);
+      } else if (IS(uHow.y, 3.0)) {
+        float a = smoothstep(0.1, 0.6, torn) * rim, edge = a * (1.0 - smoothstep(0.35, 0.85, torn));
+        gl_FragColor = vec4(uTint * (edge * 1.5 + a * 0.1), a * 0.72);
+      } else {
+        float l = IS(uHow.y, 1.0) ? smoothstep(0.15, 1.2, torn) * 0.55 + pow(noise(vec2(y * 21.0, x * 11.0 - t * 5.0)), 7.0) * (1.0 - x) * 3.0
+          : (pow(1.0 - x, 2.6) * 0.4 + thread(x, y, 19.0, 0.0, 16.0) * 1.5 + thread(x, y, 27.0, 4.0, 20.0)) * (1.0 - x * 0.6);
+        l *= rim;
+        gl_FragColor = vec4(mix(uTint, uCore, smoothstep(0.5, 1.3, l)) * l * 1.35, min(l * 0.12, 0.5));
+      }
+    }`, own), own);
+  },
   blade: () => {
     const own = { uTint: { value: new THREE.Color() }, uCore: { value: new THREE.Color() }, uHow: { value: new THREE.Vector2() } };
     return Object.assign(made('blade', /* glsl */ `
