@@ -2,7 +2,7 @@
 // ground, one-off pictures, and what is due later. powers/spells.ts and deeds.ts write them, PowersRig.tsx steps and draws
 // them; nothing here touches React.
 import type { EntityId, Mob } from '../ecs/entity.ts';
-import type { Point } from '../types/place.ts';
+import type { Flat, Point } from '../types/place.ts';
 import { worldNow } from '../game/worldClock.ts';
 import type { Element, Tint } from './elements.ts';
 import type { By } from './states.ts';
@@ -87,7 +87,7 @@ export function show(kind: Picture['kind'], el: Tint, at: Point, life: number, r
 
 /** A spell on its way. */
 export interface Flight extends Point, Mirrored {
-  kind: 'ball' | 'spear' | 'star' | 'crescent' | 'rock' | 'seed' | 'beast';
+  kind: 'ball' | 'spear' | 'star' | 'crescent' | 'rock' | 'seed' | 'beast' | 'wheel';
   el: Tint;
   vx: number; vy: number; vz: number;
   born: number;
@@ -109,6 +109,8 @@ export interface Flight extends Point, Mirrored {
   over?: boolean;
   /** Another player's shows once there is room for its light (net/gentle.ts). */
   shown?: boolean;
+  /** The speed a friend's wheel left with: it comes back the way it went. */
+  out?: Flat;
   /** There was room for its light as it left the hand. */
   quick?: boolean;
 }

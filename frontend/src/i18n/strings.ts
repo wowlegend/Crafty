@@ -358,7 +358,7 @@ const EN = {
     'notice.powersNew': 'Magic is new! Runes for you to choose: {n}. Press {key}',
     'deny.noFlask': 'Your flasks are empty. Any lit fire fills them', 'deny.notHurt': 'You are not hurt. Save it',
     'flask.filled': 'The fire fills your flasks', 'flask.low': 'You are hurt: {how} drinks a flask',
-    'deny.noEmber': 'Your fire is not full yet', 'deny.noMana': 'Not enough mana', 'deny.noTalk': 'Nobody to talk to here, and nothing to open',
+    'deny.noEmber': 'Your fire is not full yet', 'deny.noMana': 'Not enough mana', 'deny.noTalk': 'Nobody to talk to here, and nothing to open', 'deny.planted': 'Your feet are planted. Raise your guard instead!',
     'deny.block': 'block', 'deny.noBlock': 'No {item} left', 'deny.noBlockForge': 'No {item} left. Mara\'s Forge makes more.',
     'deny.inTheWay': 'No room: you\'re standing there',
     'deny.offWorld': 'No room: the world ends there',

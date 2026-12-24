@@ -318,7 +318,7 @@ export const ZH_STRINGS: Readonly<Record<BootLine, string>> = {
   'deny.elementShut': '{level} 级时获得这种元素',
   'deny.noFlask': '药瓶空了，任何燃着的火都能灌满它们', 'deny.notHurt': '你没有受伤，留着吧',
   'flask.filled': '火焰灌满了你的药瓶', 'flask.low': '你受伤了：{how}可以喝一瓶药',
-  'deny.noEmber': '火焰还没有满', 'deny.noMana': '魔力不足', 'deny.noTalk': '这里没有人可以说话，也没有东西可以打开',
+  'deny.noEmber': '火焰还没有满', 'deny.noMana': '魔力不足', 'deny.noTalk': '这里没有人可以说话，也没有东西可以打开', 'deny.planted': '你的脚生了根，改用格挡吧！',
   'deny.block': '方块', 'deny.noBlock': '{item}用完了', 'deny.noBlockForge': '{item}用完了，玛拉的锻炉可以再做。',
   'deny.inTheWay': '放不下：你正站在那里',
   'deny.offWorld': '放不下：世界到头了',

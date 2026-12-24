@@ -19,7 +19,9 @@ import { carryStep, clearSpells, hand, QUICK, press, release, spikes, stepFlight
 import { lightBlade } from './caster.ts';
 import { circling } from '../arms/armsWorld.ts';
 import { bearer, forget, shows, tellAgain, tells, theirs, type Told } from './mirror.ts';
-import { mantle, orbs, pillars, raise } from './fields.ts';
+import { clearFields, mantle, orbs, pillars, raise, stepFields, twisters, whirl } from './fields.ts';
+import { coat } from './bondDeeds.ts';
+import { build } from './build.ts';
 import { NOTE } from './notes.ts';
 import { swingGreat } from './runes/steel.ts';
 import { clearStage, flights, patches, runDue } from './stage.ts';
@@ -234,4 +236,25 @@ it('a friend sees the blades that circle who wears the Ghost Blades, as they com
   expect(circling.theirs.get(FRIEND)!.n, 'a page of another build fills nobody\'s sky').toBe(10);
   forget(FRIEND);
   expect(circling.theirs.size).toBe(0);
+});
+
+it('a friend sees which bonds are awake in this hero, what they have caught fire with, and the whirlwind they left, which walks and harms nobody', () => {
+  company();
+  const e = husk(-9, { health: 80 });
+  build.bonds = ['steel-many', 'weave-pull'];
+  Object.assign(coat, { el: 'fire', until: Infinity });
+  whirl('storm', { x: 2, y: 0, z: -3 }, 5000);
+  const told = tells()!;
+  clearFields();
+  shows(FRIEND, told);
+  expect(theirs.get(FRIEND)).toMatchObject({ bonds: ['steel-many', 'weave-pull'], coat: 'fire' });
+  expect(twisters).toMatchObject([{ el: 'storm', theirs: FRIEND }]);
+  for (let i = 0; i < 40; i++) { pass(20); stepFields(0.02); }
+  expect(twisters[0].z).toBeLessThan(-4);
+  expect(e.health).toBe(80);
+  build.bonds = [];
+  coat.el = null;
+  shows(FRIEND, telling(800).find((t) => t.a.some((n) => n[0] === NOTE.bonds))!);
+  pass(400);
+  expect(theirs.get(FRIEND)).toMatchObject({ bonds: [], coat: null });
 });

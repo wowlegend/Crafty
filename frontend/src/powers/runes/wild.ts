@@ -39,7 +39,7 @@ export function burstSeeds() {
 // Whichever rune or Heart strikes the blow: the leap, the slam and the giant's arm break too. One on a body with seeds in it sets them off though it breaks nothing.
 breaks.hear = (e, any) => { if (any ? seeds.size : seeds.has(e)) burstSeeds(); };
 
-const claw = (e: Mob) => {
+export const claw = (e: Mob) => {
   const p = me();
   if (!p) return;
   const dx = e.position.x - p.x, dz = e.position.z - p.z;

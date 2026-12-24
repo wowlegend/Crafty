@@ -106,7 +106,7 @@ export function nearestVillager(x: number, z: number): Mob | null {
   return nearest;
 }
 
-type Told = 'kindle' | 'night' | 'forge' | 'trade' | 'heal' | 'busy' | 'mission' | 'ship' | 'hint' | 'chest' | 'hold' | 'spine' | 'fish';
+type Told = 'kindle' | 'night' | 'forge' | 'trade' | 'heal' | 'busy' | 'mission' | 'ship' | 'hint' | 'chest' | 'hold' | 'spine' | 'fish' | 'rune';
 /**
  * Talk to the nearest villager, routed by role: the smith opens Mara's Forge, the healer heals on the spot, the warden
  * says what to do next, as the screen does, and the merchant (and any role-less villager) opens trading. With nobody in range it opens a chest
@@ -120,6 +120,8 @@ export function talkToNearest(store: GameState): Told | null {
   if (waitsForNight(store, playerPoint(store.gameCamera?.position))) { store.startDuskRush?.(); return 'night'; }
   // The wheel in hand is let go before anything else is reached for; what stands on the shore comes before boarding.
   if (GameMethods.ship?.steering() && GameMethods.ship.use()) return 'ship';
+  // A stone that rose for them and is looked at is what they mean.
+  if (GameMethods.stones?.here()) return GameMethods.stones.take() ? 'rune' : null;
   if (GameMethods.mission?.use()) return 'mission';
   if (GameMethods.ship?.use()) return 'ship';
   if (store.coach) return store.openNearbyChest?.() ? 'chest' : null; // a new player's first fight: nobody stops to chat
@@ -175,6 +177,7 @@ export function actNear(store: GameState): Offer | null {
   const out = (store.hearthLit === false && !huskFirst(store)) || (store.hearthLit === true && !(store.hearthFlame > 0) && isCalm(getStance(), store.lastHurtAt, worldNow()));
   if (out && Math.hypot(p.x - HEARTH_BRAZIER.x, p.z - HEARTH_BRAZIER.z) <= KINDLE_RANGE) return { act: 'kindle' };
   if (waitsForNight(store, p)) return { act: 'night' };
+  if (GameMethods.stones?.here()) return { act: 'rune', line: 'act.rune' };
   // A mission's chest, mirror or beast (missions/types.ts offer): on a thumb screen this prompt is the only way to press it.
   const line = GameMethods.ship?.steering() ? null : GameMethods.mission?.offer();
   if (line) return { act: line.slice('act.'.length), line };

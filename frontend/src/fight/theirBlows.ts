@@ -96,6 +96,7 @@ export class TheirBlows {
     const { hero, foes, stranger: f } = this, { me } = hero;
     if (!hero.ready || !from || SEEPS.has(source)) return null;
     if (me.move?.clip === 'finish') return 0;
+    if (!me.guard.up && GameMethods.powers?.slips()) { fightHurts.stood = true; return 0; }
     const id = typeof key === 'string' && source === 'melee' && key.startsWith('mob:') ? Number(key.slice(4)) : NaN;
     for (const e of mobsQuery.entities as Iterable<Mob>) if (e.id === id) return this.struck(e, foes.known(e).f, damage, full, undefined, weighs(e));
     for (const g of foes.greats) {
@@ -153,6 +154,7 @@ export class TheirBlows {
     } else if (l.answer === 'guarded') {
       through = 0.15;
       fightHurts.stood = true;
+      GameMethods.powers?.guarded(e);
       if (kit.moves.guardHit) begin(me, kit.moves.guardHit, null);
       const w = behind(f);
       hero.shake.kick({ z: -0.05 * w, pitch: 0.012 * w, roll: (w - 1) * 0.02 });
