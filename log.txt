@@ -1,0 +1,9 @@
+ok   title (6 s played in 20 s) {} {"steps":189,"films":1}
+ok   first fight (40 s played in 21 s) {"weapon":"Tidepiercer","dug":0} {"steps":1224,"swings":36,"casts":9,"dodges":4,"roars":3,"metres":228}
+  ... anything goes, 45 s: 5485 steps, {"at":[251.1,82.4,-146.6],"health":"260/260","alive":true,"level":4,"coins":89,"day":true,"night":0,"story":{"index":0},"missionHere":"mirror","goal":"mission.mirror.go.climb","local":[-35.6,-4.5,16.9],"record":{"turns":{"a":2,"b":0,"c":1,"d":2},"heard":false,"seen":false,"first":false,"hand":false,"power":false,"court":false,"keeper":false,"done":false},"foes":[],"panel":[]}
+  ... anything goes, 90 s: 10324 steps, {"at":[276.5,87,-103.6],"health":"280/280","alive":true,"level":5,"coins":90,"day":true,"night":0,"story":{"index":0},"missionHere":"mirror","goal":"mission.mirror.go.three","local":[7.4,0.1,-8.5],"record":{"turns":{"a":1,"b":2,"c":1,"d":2},"heard":false,"seen":true,"first":true,"hand":false,"power":false,"court":false,"keeper":false,"done":false},"foes":[],"panel":[]}
+ok   anything goes (300 s played in 94 s) {"where":"mirror","acts":390,"buttons":71,"panels":"Settings Inventory FieldGuide Powers BuildingTools QuestLog Achievements Credits","falls":0} {"steps":9098,"casts":1,"jumps":9,"metres":1511}
+       99s presses anything at mirror
+ok   save and reload (20 s played in 21 s) {"moved":0} {}
+
+robot (touch, dice 1168): 4 of 4 legs, 6 min of play in 2.6 min

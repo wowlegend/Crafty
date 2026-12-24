@@ -1,0 +1,77 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1168,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 6.237,
+   "real": 20.157899999999994,
+   "did": {
+    "steps": 189,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Tidepiercer",
+    "dug": 0
+   },
+   "game": 40.392,
+   "real": 20.665300000000002,
+   "did": {
+    "steps": 1224,
+    "swings": 36,
+    "casts": 9,
+    "dodges": 4,
+    "roars": 3,
+    "metres": 228
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "mirror",
+    "acts": 390,
+    "buttons": 71,
+    "panels": "Settings Inventory FieldGuide Powers BuildingTools QuestLog Achievements Credits",
+    "falls": 0
+   },
+   "game": 300.234,
+   "real": 94.35170000000001,
+   "did": {
+    "steps": 9098,
+    "casts": 1,
+    "jumps": 9,
+    "metres": 1511
+   },
+   "said": [
+    "99s presses anything at mirror"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 20.765,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}
