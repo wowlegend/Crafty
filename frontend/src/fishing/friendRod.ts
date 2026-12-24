@@ -5,7 +5,7 @@ import { RodArms, type RodHold } from '../fight/rodArms.ts';
 import { seaFaceAt } from '../world/seaFace.ts';
 import { Rod } from './rod.ts';
 
-interface Angler { root: THREE.Object3D; fistL: THREE.Object3D; fistR: THREE.Object3D; clasp(left: number): void }
+interface Angler { root: THREE.Object3D; fistL: THREE.Object3D; fistR: THREE.Object3D; clasp(left: number): void; stow: { home(): void } }
 const CAST_M = 9, FLICK_S = 0.2;
 const _tip = new THREE.Vector3(), _float = new THREE.Vector3(), _pull = new THREE.Vector3();
 
@@ -24,6 +24,7 @@ export class FriendRod {
 
   constructor(hero: Angler) {
     this.hero = hero;
+    hero.stow.home(); // the arms are measured with the fists in the hands
     this.rod = new Rod((m) => m, 1.8);
     this.arms = new RodArms(hero.root, { L: hero.fistL, R: hero.fistR });
     hero.fistR.add(this.rod.group);

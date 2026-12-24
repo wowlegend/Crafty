@@ -7,6 +7,7 @@ import { useGameStore } from '../store/useGameStore';
 import { GameMethods } from '../GameMethods';
 import { worldDelta, worldNow } from '../game/worldClock.ts';
 import { castPoint, fightLook, grip } from '../fight/fightView.ts';
+import { playerFight } from '../fight/playerFight.ts';
 import { realMaterial } from '../render/realMaterial.ts';
 import { handAnchors, installValueFloor, VIEWMODEL } from '../render/viewmodel.js';
 import { SEA_LEVEL } from '../world/oceanProfile.ts';
@@ -185,6 +186,9 @@ export function FishingAir() {
     // The catch: out of the water in an arc, then turning in the air before the player while the card is read.
     const card = useGameStore.getState().fishCard;
     const prey = c?.phase === 'land' && !c.prey.monster ? c.prey : null;
+    // Nobody holds up a fish who has to fight, swims or is down.
+    const { move, reaction, guard } = playerFight.me;
+    if (!prey && (playerFight.doing || move || reaction || guard.up)) s.shown = SHOWN_S;
     const id = prey?.id ?? (card && card.id !== 'tidewyrm' && s.shown < SHOWN_S ? card.id : null);
     fish.current.visible = !!id;
     const inHand = !!id && fightLook.out > 0.35 && castPoint('L', _b);

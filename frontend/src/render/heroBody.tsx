@@ -189,7 +189,7 @@ const _identity = new THREE.Matrix4();
 type Rimmed = THREE.MeshStandardMaterial & { userData: { rim: Record<'uFlash' | 'uRimOwn' | 'uRimStrength', { value: number }> } };
 
 /** The body `hero` in the world, with the weapon that `weapon()` names in its fists (none given, they are empty). */
-export function HeroBody({ hero, weapon }: { hero: Hero; weapon?: () => unknown }) {
+export function HeroBody({ hero, weapon, away }: { hero: Hero; weapon?: () => unknown; /** Something else is in the hands. */ away?: () => boolean }) {
   const { geometry } = hero;
   const body = useRef<THREE.SkinnedMesh>(null);
   useFrame(() => {
@@ -207,7 +207,7 @@ export function HeroBody({ hero, weapon }: { hero: Hero; weapon?: () => unknown 
         onUpdate={(m) => m.bind(hero.skeleton, _identity)}>
         <MobRealMaterial like={hero.like} vertexColors emissiveIntensity={hero.glow} />
       </skinnedMesh>
-      {weapon && <HeldOutside weapon={weapon} size={HELD_SIZE} right={{ bone: hero.fistR, position: [0, 0, 0] }} left={{ bone: hero.fistL, position: [0, 0, 0] }} />}
+      {weapon && <HeldOutside weapon={weapon} away={away} size={HELD_SIZE} right={{ bone: hero.fistR, position: [0, 0, 0] }} left={{ bone: hero.fistL, position: [0, 0, 0] }} />}
     </>
   );
 }
