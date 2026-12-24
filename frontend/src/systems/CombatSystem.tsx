@@ -51,7 +51,7 @@ export const CombatSystem = () => {
       const wisps = totalXP > 0 ? Math.min(blood ? 3 : 6, Math.max(1, Math.round(totalXP / 8))) : 0;
       if (wisps) spillWisps(totalXP, wisps, entity);
       GameMethods.spawnDeathFx?.(entity);
-      const purse = mine && !blood ? Math.round(killCoins(entity.type, entity.elite) * (entity.mission === 'rift' ? 0.25 : 1)) : 0; // up there they come by the dozen
+      const purse = mine && !blood ? Math.round(killCoins(entity.type, entity.elite, !entity.passive) * (entity.mission === 'rift' ? 0.25 : 1)) : 0; // up there they come by the dozen
       if (purse > 0) spillPurse(purse, 3, [entity.position.x, entity.position.y, entity.position.z]);
       emitMobKill(entity.type, [entity.position.x, entity.position.y, entity.position.z], attributionSource(source), entity); // M3.5 fan-out + B3-M1 attribution
       // M2 #7 death weight: defer removal behind a dissolve so a kill has WEIGHT (XP / spark / kill-bus
@@ -187,8 +187,8 @@ export const CombatSystem = () => {
       if (!seeps) entity.lastHit = wall;
       const cry = entity.dyingUntil || !isPlayersBlow(source) && entity.health > 0 ? null : painVoice(entity, wall);
       if (cry) store.playSpatialSound?.(cry, [entity.position.x, entity.position.y + 1, entity.position.z]);
-      // A calm roster creature turns on whoever strikes it, and only then can Soulbind take it (game/creatures.js).
-      provokeCreature(entity);
+      // A calm roster creature turns on whoever strikes it and does not fell it, and only then can Soulbind take it (game/creatures.js).
+      if (entity.health > 0) provokeCreature(entity);
 
       showNumber(entity, damage, { type, big: isCrit && isPlayersBlow(source), small: !isPlayersBlow(source) });
 
