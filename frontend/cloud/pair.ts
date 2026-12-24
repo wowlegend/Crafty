@@ -14,6 +14,9 @@ const HERE_MS = 2000;
 /** One who has said nothing for this long is gone, as on Vercel (api/_coop/relay.js). There the browser is asked by a ping, which a
  *  server cannot send here, so it goes by the page, which says a beat a second: one that stood still for longer dials again. */
 const DEAD_MS = 7000;
+/** A page that is told goodbye hangs up at once. One that does not keeps this place awake, which is paid for, and may still talk to it: when
+ *  nobody meets here any more it is cut off after so long, and sooner when it says so many words more. */
+const GOODBYE_MS = 3000, LAST_WORDS = 500;
 const MAX_WORD = 65536, MAX_STATE = 2048;
 /** The day's carrying is counted in shares of this long, over everybody (Day). */
 export const SHARE_MS = 5 * 60_000;
@@ -38,6 +41,10 @@ export class Pair extends DurableObject<Env> {
   #open = false;
   #look: ReturnType<typeof setInterval> | null = null;
   #share = 0;
+  /** Lines that were told goodbye and are still up, what they said since, and when that is looked at. */
+  #still = new Set<WebSocket>();
+  #more = 0;
+  #sweep: ReturnType<typeof setTimeout> | null = null;
   /** When each last said anything, and what it may still say. That is a side's, not a socket's: one shut out for a flood comes back to what it left. */
   #heard = { host: 0, friend: 0 };
   #past = { host: allowance(WORDS_PER_S, () => true), friend: allowance(WORDS_PER_S, () => true) };
@@ -48,35 +55,36 @@ export class Pair extends DurableObject<Env> {
     ws.accept();
     ws.binaryType = 'arraybuffer';
     let side: Side | null = null, asked = false;
-    const late = setTimeout(() => shut(ws, ENDS.again), HELLO_MS);
+    const late = setTimeout(() => this.#shut(ws, ENDS.again), HELLO_MS);
     const gone = (code: number) => { if (side && this.#at.get(side) === ws) { this.#at.delete(side); this.#end(code === ENDS.over ? code : ENDS.again); } };
-    ws.addEventListener('close', ({ code }) => { clearTimeout(late); gone(code); });
+    ws.addEventListener('close', ({ code }) => { clearTimeout(late); this.#still.delete(ws); gone(code); });
     ws.addEventListener('error', () => gone(ENDS.again));
     ws.addEventListener('message', async ({ data }: MessageEvent) => {
+      if (this.#still.has(ws)) { if ((this.#more += 1) > LAST_WORDS) this.#cut(); return; }
       const long = typeof data === 'string' ? data.length > MAX_WORD : data.byteLength > MAX_STATE;
       if (side) {
         if (this.#at.get(side) !== ws) return;
-        if (long || this.#past[side]() > 0) { shut(ws, ENDS.no); gone(ENDS.no); return; }
+        if (long || this.#past[side]() > 0) { this.#shut(ws, ENDS.no); gone(ENDS.no); return; }
         this.#heard[side] = Date.now();
         const other = this.#open && this.#at.get(side === 'host' ? 'friend' : 'host');
         if (other) say(other, data);
         return;
       }
-      if (asked || long) { shut(ws, ENDS.no); return; }
+      if (asked || long) { this.#shut(ws, ENDS.no); return; }
       asked = true;
       clearTimeout(late);
       const hello = readHello(data);
       // One that could not be looked up may well have been let in: they come again.
       const mayMeet = !!hello && await orNull(() => this.#door(hello.code).mayMeet(hello.code, hello.id));
-      if (mayMeet === null) { shut(ws, ENDS.again, 'down'); return; }
-      if (!mayMeet) { shut(ws, ENDS.no); return; }
+      if (mayMeet === null) { this.#shut(ws, ENDS.again, 'down'); return; }
+      if (!mayMeet) { this.#shut(ws, ENDS.no); return; }
       if (ws.readyState !== WebSocket.OPEN) return;
       // One of the two is back, so its line was dead, and nobody told the other: both begin again, and say what was not heard.
       if (this.#open) this.#end(ENDS.again);
       side = hello.side;
       const old = this.#at.get(side);
       this.#at.set(side, ws);
-      if (old) shut(old, ENDS.again);
+      if (old) this.#shut(old, ENDS.again);
       await this.#meet(hello.code, hello.id, side, ws);
     });
     return new Response(null, { status: 101, webSocket: theirs });
@@ -118,17 +126,34 @@ export class Pair extends DurableObject<Env> {
     this.ctx.waitUntil(this.#door(code).met(code, id));
   }
 
+  #shut(ws: WebSocket, why: number, because?: string) {
+    try { ws.close(why, because); } catch { return; /* closed already */ }
+    this.#still.add(ws);
+    this.#sweepSoon();
+  }
+  /** Whether everybody hung up who was told to, once nobody meets here. */
+  #sweepSoon() {
+    if (this.#sweep || !this.#still.size || this.#open) return;
+    this.#sweep = setTimeout(() => {
+      this.#sweep = null;
+      if (!this.#still.size || this.#open) return;
+      if (this.#at.size) this.#sweepSoon(); else this.#cut();
+    }, GOODBYE_MS);
+  }
+  /** Only the end of the whole place cuts a line that its other end holds. Whoever is here by right dials again. */
+  #cut() { this.ctx.abort('a line was held after its goodbye'); }
+
   #end(why: number, because?: string) {
     this.#open = false;
     clearInterval(this.#look);
-    for (const [side, ws] of [...this.#at]) { this.#at.delete(side); shut(ws, why, because); }
+    for (const [side, ws] of [...this.#at]) { this.#at.delete(side); this.#shut(ws, why, because); }
+    this.#sweepSoon();
   }
 }
 
 /** What another object says, or null when it has a bad moment. */
 async function orNull<T>(ask: () => Promise<T>): Promise<T | null> { try { return await ask(); } catch { return null; } }
 const say = (ws: WebSocket, data: string | ArrayBuffer) => { try { ws.send(data); } catch { /* its close is on the way */ } };
-const shut = (ws: WebSocket, why: number, because?: string) => { try { ws.close(why, because); } catch { /* closed already */ } };
 
 function readHello(data: unknown): { code: string; id: string; side: Side } | null {
   if (typeof data !== 'string' || data.length > 200) return null;
