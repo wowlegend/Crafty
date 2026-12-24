@@ -170,7 +170,7 @@ export function createWorldSync({ host, send, friends, mends, stands, hands, ope
 
   function soon() {
     if (timer !== null || !(waiting.size + news.size + store.getState().lanternsWait.size)) return;
-    const now = performance.now(), ms = turnAt + GATHER_MS - now;
+    const now = performance.now(), ms = Math.ceil(turnAt + GATHER_MS - now); // a sliver of one is over before the clock has moved, and again
     if (ms > 0) { timer = setTimeout(() => { timer = null; soon(); }, ms); return; }
     turnAt = now;
     settle();
