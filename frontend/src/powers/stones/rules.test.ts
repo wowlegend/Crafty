@@ -21,6 +21,11 @@ it('a wall, water or a drop ahead turns them aside, and where nothing will have 
   expect(placesFor(at, north, { ...open, floor: (x, z) => (from({ x, z }) > 2 ? 34 : 40) })).toBeNull();
   expect(placesFor(at, north, { ...open, taken: () => true })).toBeNull();
 });
+it('a hillside has room for them, a cliff has none', () => {
+  const slope = (k: number) => placesFor(at, north, { ...open, floor: (_x, z) => 40 + (at.z - z) * k }, false);
+  expect(slope(0.45)).toHaveLength(3);
+  expect(slope(1.4)).toBeNull();
+});
 it('never at the fire, nor against a house', () => {
   expect(homely(HUB_FIRE)).toBe(true);
   for (const x of [-8, 0, 8]) for (const p of placesFor({ x, y: 40, z: 0 }, north, open) ?? []) expect(homely(p)).toBe(false);
