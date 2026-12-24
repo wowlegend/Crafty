@@ -16,7 +16,8 @@ export type Feel = (from: Vec3, to: Vec3) => Stuff | null;
 const _e = [0, 0, 0, 0, 0, 0], STEP_MS = 14;
 /** The first of the world that the blade of `m` meets between two moments of it. */
 export function scrape(m: Move, from: number, to: number, s: Stand, feel: Feel): Stuff | null {
-  const live = m.live[m.live.length - 1], a = Math.max(from, m.live[0][0]), b = Math.min(to, live[1]);
+  if (!m.live.length) return null; // a dodge, a parry: no edge
+  const a = Math.max(from, m.live[0][0]), b = Math.min(to, m.live[m.live.length - 1][1]);
   for (let ms = a; ms < b; ms += STEP_MS) {
     edgeAt(m.path, [0, m.edge[1]], ms, s, _e);
     const met = feel({ x: _e[0], y: _e[1], z: _e[2] }, { x: _e[3], y: _e[4], z: _e[5] });
