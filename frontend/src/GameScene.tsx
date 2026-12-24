@@ -172,7 +172,7 @@ export const GameScene = React.memo(function GameSceneRender({
     const next = kind === 'decline'
       ? governorDecline(governor, st.qualityTier, now)
       : governorIncline(governor, st.qualityTier, now, st.qualityCeiling);
-    if (next && kind === 'decline') leftTier(st.qualityTier);
+    if (kind === 'decline' && (next || st.qualityTier === 'low')) leftTier(st.qualityTier);
     if (next) { governor.eased = 0; useGameStore.setState({ pointsEased: 1 }); st.setQualityTier(next, st.litAs ?? st.qualityTier); }
     return next;
   }).current;
