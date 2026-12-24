@@ -7,7 +7,7 @@ import { mobEntity } from '../../game/mobTypes.ts';
 import { rosterOf } from '../../game/squadRoster.ts';
 import { tickWorldClock, worldNow } from '../../game/worldClock.ts';
 import { useGameStore } from '../../store/useGameStore.tsx';
-import { clearFields, fooled, shades } from '../fields.ts';
+import { clearFields, fooled, shade, shades } from '../fields.ts';
 import { clearStage, flights, runDue } from '../stage.ts';
 import { many } from './many.ts';
 import { steel } from './steel.ts';
@@ -54,6 +54,15 @@ it('Decoy: who was near goes for the shade, and the shade bursts the moment it i
   fooled([3, 20, 4]);
   expect(shades[0].until).toBeLessThanOrEqual(worldNow());
   for (const e of [near, far]) ecs.remove(e);
+});
+
+it('Decoy: other shades coming up leave it standing', () => {
+  stand(2, 20.5, 4);
+  many.dodge.rolls!(1);
+  const [bait] = shades;
+  for (let i = 0; i < 6; i++) shade({ x: i, y: 20, z: 0, act: 'strike', yaw: 0, el: 'fire', ms: 500 });
+  expect(shades).toContain(bait);
+  expect(shades).toHaveLength(4);
 });
 
 it('Return: an arrow that is parried goes back the way it came', () => {
