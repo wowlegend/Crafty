@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it } from 'vitest';
-import { makePup } from './run.ts';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { makePup, REWARD } from './run.ts';
 import { FRESH, LAST, type PupStory } from './rules.ts';
 import { pupSite } from './where.ts';
 import { makeWorldNoise } from '../../world/worldNoise.js';
@@ -7,6 +7,7 @@ import { newPup } from '../../pets/pup.ts';
 import { dismount, mount, riding } from '../../pets/ride.ts';
 import { clearPlayerPoint, setPlayerPoint } from '../../game/playerPoint.js';
 import { setFriends } from '../../net/players.ts';
+import { setNetRole } from '../../net/role.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { roadLine } from '../../world/roadLine.ts';
 
@@ -72,6 +73,72 @@ describe('the way home', () => {
     quarter(); quarter();
     expect(run.holds()).toBe(false);
     expect(run.record().done).toBe(false);
+  });
+
+  // One at the Hearth, and one who is not.
+  const HOST = { id: 0, self: false, x: 3, y: Y, z: 6, alive: true }, OUT = { id: 1, self: false, x: 210, y: Y, z: 40, alive: true };
+  const minutes = (m: number) => { for (let i = 0; i < m * 240; i++) quarter(); };
+
+  it('a host at the Hearth does not end it in the moments the winner\'s page takes to come back, and does once they have gone', () => {
+    setFriends([OUT]);
+    load({ pet: true }, HEARTH);
+    minutes(0.1);
+    setFriends([]);
+    minutes(0.75);
+    setFriends([OUT]);
+    minutes(5);
+    expect(run.record().done, 'the winner is still out there with the pup').toBe(false);
+    setFriends([]);
+    minutes(2);
+    expect(run.record().done).toBe(true);
+  });
+
+  it('with the winner gone for the day, it ends for the others once all of them have been home for a while', () => {
+    setFriends([HOST]);
+    load({ pet: true }, HEARTH);
+    minutes(0.75);
+    setFriends([OUT]); quarter(); // one of them goes to look for the winner
+    setFriends([HOST]);
+    minutes(1);
+    expect(run.record().done).toBe(false);
+    minutes(1);
+    expect(run.record().done).toBe(true);
+  });
+
+  describe('for a friend in another\'s world', () => {
+    const kept = new Map<string, string>(), asked: string[] = [];
+    let xp = 0;
+    beforeEach(() => {
+      vi.stubGlobal('localStorage', { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => { kept.set(k, v); }, removeItem: (k: string) => { kept.delete(k); } });
+      kept.clear(); asked.length = 0; xp = 0;
+      setNetRole('guest', (_name, args) => { asked.push((args as { event: string }).event); return true; });
+      setFriends([HOST, { ...HOST, id: 2, x: 9 }], 1);
+      Object.assign(s, { grantXP: (n: number) => { xp += n; } });
+    });
+    afterEach(() => { setNetRole('solo'); vi.unstubAllGlobals(); });
+    /** The leader has answered: the record as every friend's page has it. */
+    const answered = (record: Partial<PupStory>) => { s.missions = { pup: { ...FRESH, ...record } }; run.changed(); };
+
+    it('who won the pup and is stood by the Hearth again by a new page, it is theirs to end, and pays them', () => {
+      load({ pet: true }, site.points[LAST]);
+      quarter();
+      load({ pet: true }, HEARTH); // the page anew: a friend arrives beside the host
+      quarter();
+      expect(asked).toContain('home');
+      answered({ pet: true, done: true });
+      minutes(0.2);
+      expect(xp).toBe(REWARD.home.xp);
+    });
+
+    it('who won the pup and comes back once it has ended is paid then, once; who had no part in it is not', () => {
+      load({ pet: true, done: true }, HEARTH);
+      quarter();
+      expect(xp).toBe(0);
+      load({ pet: true }, site.points[LAST]);
+      quarter();
+      for (let page = 0; page < 2; page++) { load({ pet: true, done: true }, HEARTH); quarter(); quarter(); }
+      expect(xp).toBe(REWARD.home.xp);
+    });
   });
 
   it('the road says so too, wherever the player is, and not to look for who howls', () => {

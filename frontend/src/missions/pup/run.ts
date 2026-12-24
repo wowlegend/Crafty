@@ -13,13 +13,14 @@ import { blockingSurfaceUp } from '../../input/inputLive.ts';
 import { leadsWorld } from '../../net/role.js';
 import { me, players } from '../../net/players.js';
 import { groundForMover } from '../../game/mobFloor.js';
+import { getClimateSeed } from '../../world/climate.ts';
 import type { VoiceName } from '../../audio/voiceNames.ts';
 import { newPup } from '../../pets/pup.ts';
 import { pet, playerFeet, resetPet, type PetGame } from '../../pets/petBrain.ts';
 import { dismount, mount, riding } from '../../pets/ride.ts';
 
 /** What the story reads of the store past what the pup does. */
-type PupGame = PetGame & Partial<Pick<GameState, 'playerRigidBodyRef' | 'setWeatherMoodBoost' | 'exitBeastForm'>>;
+type PupGame = PetGame & Partial<Pick<GameState, 'gameStarted' | 'playerRigidBodyRef' | 'setWeatherMoodBoost' | 'exitBeastForm'>>;
 interface Place extends Spot { y: number }
 /** A body the story moves: its mother, or the pup before it is anyone's. */
 interface Body { x: number; y: number; z: number; yaw: number; mps: number }
@@ -34,6 +35,12 @@ const CRY_MS = 4200, CALL_REST_MS = 900;
 const PACK = 3;
 const isHome = (p: Spot) => Math.hypot(p.x, p.z) < HOME_M;
 const MOTHER_MPS = 14;
+/** How long a friend who is gone is waited for, ms: a phone that loads the page anew has them back within it. */
+const GONE_MS = 90_000;
+/** The world (its seed) this browser's player has a part of the way home in, as somebody's friend: it outlives the page, until the story has ended and paid them. */
+const PART_KEY = 'crafty_pup_home';
+const hasPart = () => { try { return localStorage.getItem(PART_KEY) === String(getClimateSeed()); } catch { return false; } };
+const keepPart = (on: boolean) => { try { if (on) localStorage.setItem(PART_KEY, String(getClimateSeed())); else localStorage.removeItem(PART_KEY); } catch { /* storage blocked: this page only */ } };
 const PUP_MS = 4000; // how long the pup is looked at, once it has come to the hand
 
 /** The way the wind blows over a leg: against whoever walks it, a little across. */
@@ -54,6 +61,8 @@ export function makePup(deps: MissionDeps<PupGame>) {
   const cub = { x: 0, y: 0, z: 0, yaw: 0, mps: 0, happyUntil: 0 };
   // Whether this browser's player has a part in the way home: they were on the trail when the pup came, or since.
   let homeward = false;
+  let part = false; // the same, as a guest: kept past the page (PART_KEY)
+  let metAt = -Infinity, outAt = 0; // when somebody else was last in the world, and when one of all here was last away from the Hearth
   let guarded = false, cryAt = 0, calledAt = 0, nameAt = 0, howlAt = 0, storm = 0, moody = false;
   let cry = { at: -Infinity, x: 0, z: 0 };
 
@@ -93,6 +102,7 @@ export function makePup(deps: MissionDeps<PupGame>) {
       mother.placed = false;
     }
     if (won('done')) {
+      if (part && kit.here()) keepPart(part = false);
       kit.pay(REWARD.home);
       kit.card('mission.pup.card.done');
       if (riding() === 'mother' && isHome(me())) dismount(); // a friend behind the first one home rides on in
@@ -303,17 +313,25 @@ export function makePup(deps: MissionDeps<PupGame>) {
         nameAt = t + 700 + PUP_MS + 2600;
       }
       const mine = me();
-      if (r.pet && !r.done) {
-        // A lone player is on the way home wherever they loaded; one of several only once they have been on the trail.
-        if (toTrail(mine) < 90 || players().length < 2) homeward = true;
-        if (homeward && mine.alive && isHome(mine)) { setState({ missionHere: id }); ask('home'); return; }
+      const all = players(), plays = mine.alive && s.gameStarted !== false, visits = !leadsWorld();
+      if (all.length > 1) metAt = t;
+      if (visits || !r.pet || !all.every((p) => !p.alive || isHome(p))) outAt = t;
+      if (!r.pet) homeward = false;
+      else if (!r.done) {
+        // A lone player is on the way home wherever they loaded, but not one whose friend's page is only being opened again; one of several
+        // once they have been on the trail. If whoever that was has gone, the pup is home when everybody still here has been there for a while.
+        if (toTrail(mine) < 90) { homeward = true; if (visits && !part) keepPart(part = true); }
+        else if ((visits && part) || t - (all.length < 2 ? metAt : outAt) > GONE_MS) homeward = true;
+        if (homeward && plays && isHome(mine)) { setState({ missionHere: id }); ask('home'); return; }
       }
+      // It ended while they were out of the world.
+      if (r.done && part && plays && visits) { keepPart(part = false); setState({ missionHere: id }); kit.pay(REWARD.home); kit.card('mission.pup.card.done'); }
       kit.hearOfIt();
       if (!leadsWorld() || r.done) return;
-      const all = players().filter((p) => p.alive && toTrail(p) < 90);
+      const near = all.filter((p) => p.alive && toTrail(p) < 90);
       if (r.pet) return;
-      const close = (q: Spot, m: number) => all.some((p) => by(p, q, m));
-      if (!all.length) { if (guarded) kit.sweep(() => true); guarded = false; return; }
+      const close = (q: Spot, m: number) => near.some((p) => by(p, q, m));
+      if (!near.length) { if (guarded) kit.sweep(() => true); guarded = false; return; }
       if (!r.seen && (close(den(), 7) || close(mouth(), 5))) ask('seen');
       if (r.seen && !r.found) for (let n = LAST - 1; n > r.way; n--) if (close(point(n), 9)) { ask('way', n); break; }
       if (!r.found && close(nook(), 17)) ask('found');
@@ -352,7 +370,7 @@ export function makePup(deps: MissionDeps<PupGame>) {
     },
     away: clearSky,
     reset() {
-      clearSky(); homeward = false; guarded = false; cryAt = 0; calledAt = 0; nameAt = 0; howlAt = 0; coming = []; mother.placed = false; mother.leaving = 0;
+      clearSky(); homeward = false; part = hasPart(); metAt = -Infinity; outAt = now(); guarded = false; cryAt = 0; calledAt = 0; nameAt = 0; howlAt = 0; coming = []; mother.placed = false; mother.leaving = 0;
       cub.x = cub.z = 0; cub.happyUntil = 0; cry = { at: -Infinity, x: 0, z: 0 };
       kit.reset();
     },
