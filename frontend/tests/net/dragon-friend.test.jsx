@@ -5,6 +5,7 @@ import { setNetRole, net } from '../../src/net/role.js';
 import { setAway, setFriends } from '../../src/net/players.js';
 import { dragonFeed } from '../../src/net/dragonFeed.js';
 import { strainNow } from '../../src/game/bossCombat.js';
+import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { worldNow } from '../../src/game/worldClock.js';
 import '../../src/dragon/Dragon.tsx'; // read here and not in the hook below, which has ten seconds on however busy a machine
 
@@ -102,6 +103,25 @@ describe('the dragon on a friend\'s screen', () => {
     dragonFeed.moves.push({ m: 'bite', a: [0, GROUND, 0], w: 400, at: performance.now() });
     await run(30);
     expect(hits).toContain('Shadow Dragon Bite');
+  });
+
+  it('cries out as it falls from the sky and shakes the ground it meets, and what it charges into, once each', async () => {
+    guest();
+    const heard = [], voices = async (frames) => { heard.length = 0; await run(frames); return [...heard]; };
+    useGameStore.setState({ playSpatialSound: (name) => heard.push(name) });
+    says({ x: 0, y: GROUND + 12, z: 9 });
+    await run(60);
+    says({ x: 0, y: GROUND + 12, z: 9, stagger: 3600 });
+    expect(await voices(2)).toEqual(['death:dragon']);
+    says({ x: 0, y: GROUND + 0.8, z: 9, stagger: 3500 });
+    expect(await voices(60)).toEqual(['slam']);
+    says({ x: 0, z: 9 });
+    await run(200); // it is up again
+    dragonFeed.moves.push({ m: 'charge', a: [0, GROUND, 0], w: 700, at: performance.now() });
+    await run(50);
+    says({ x: 0, z: 5, stagger: 3184 });
+    expect(await voices(20)).toEqual(['slam']);
+    useGameStore.setState({ playSpatialSound: null });
   });
 
   it('fills the bar under its life as it fills for the leader', async () => {
