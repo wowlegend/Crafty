@@ -77,8 +77,8 @@ function Tag({ entity, bars }: { entity: Bearer; bars: Bars }) {
     // The one aimed at is named at the top of the screen (ui/TargetFrame.jsx), not twice.
     g.visible = visible && entity.health > 0 && st.targetEntity?.id !== entity.id;
     if (!g.visible) return;
-    if (!lift.current || lift.current[0] !== entity.elite || lift.current[1] !== entity.bodyTop) lift.current = [entity.elite, entity.bodyTop, nametagY(entity) * (entity.missionSize || 1)];
-    g.position.set(entity.position.x, entity.position.y + lift.current[2], entity.position.z);
+    if (!lift.current || lift.current[0] !== entity.elite || lift.current[1] !== entity.bodyTop) lift.current = [entity.elite, entity.bodyTop, nametagY(entity)];
+    g.position.set(entity.position.x, entity.position.y + lift.current[2] * (entity.missionSize || 1), entity.position.z); // a heart makes a giant of one whose tag is up already
     camera.getWorldQuaternion(g.quaternion);
     // The same size on the screen from arm's length out to a few steps, and smaller with the distance after that.
     const away = _eye.setFromMatrixPosition(camera.matrixWorld).distanceTo(g.position) * Math.tan(((camera as THREE.PerspectiveCamera).fov ?? 70) * Math.PI / 360);

@@ -23,7 +23,7 @@ import {
   type HornRow, type March, type Member, type NightPlan, type Pace, type Wave, FIRST_WAVE_S,
   planNight, landScoreFrom, hornPace, nextWave, hornClearance, hornSweep, standOff, STAND_DEPTH_M, marchStep, ROUT, routPoint, toughness, fierceness, nextPress, PRESS,
 } from './siegeDirector.ts';
-import { type Might, NOVICE, mightOf } from './might.ts';
+import { type Might, NEAR_M, NOVICE, mightOf, strangersMight } from './might.ts';
 import { asByDay, scaledStats } from './encounters.ts';
 import { LEND_WAVE, LEND_NOTICE, lendsRoar, lendPatch } from './hearthLend.ts';
 import { buildAnchor } from './buildMemory.ts';
@@ -456,8 +456,8 @@ export function createSiegeDirector(deps: SiegeDeps) {
   };
 }
 
-/** Run the siege in the game: called once by installNight. Returns the stop. */
-export function startSiegeDirector() {
+/** Run the siege in the game: called once by installNight, and by a world of `strangers`. Returns the stop. */
+export function startSiegeDirector(strangers = false) {
   const store = useGameStore;
   const director = createSiegeDirector({
     getState: store.getState,
@@ -473,8 +473,9 @@ export function startSiegeDirector() {
       return living.length ? living : [store.getState().playerPosition ?? HOME];
     },
     away: (p) => { const land = surfaceBlockAt(p.x, p.z); return land.isWater || riftCalmHere(p.x, p.z) && ((p as Partial<Point>).y ?? 0) > land.surfaceY + ALOFT_M; },
-    might: () => mightOf(store.getState(), everyone()),
-    worst: () => Math.min(...everyone().map((p) => (p.alive ? p.health ?? 1 : 0))),
+    might: () => (strangers ? strangersMight(everyone(), HOME) : mightOf(store.getState(), everyone())),
+    // Among strangers the middle one's by the Hearth: neither who fell far away nor a page that calls itself dying makes the night easy for all.
+    worst: () => { const all = everyone().filter((p) => !strangers || far(p, HOME) < NEAR_M).map((p) => (p.alive ? p.health ?? 1 : 0)).sort((a, b) => a - b); return strangers ? all[all.length >> 1] ?? 1 : Math.min(...all); },
     now: worldNow,
     rng: simStream('siege'),
     landScore: landScoreFrom(surfaceBlockAt, HOME.x, HOME.z),

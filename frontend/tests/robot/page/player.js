@@ -384,7 +384,7 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
     const running = !openPanel().length && S().shipState !== 'wheel' && S().isAlive;
     if (running) { hands.move({ f: 1 }); await seconds(0.3); }
     const near = () => new Map(foes(30, 12).filter((f) => !f.boss).map((f) => [f.e.id ?? f.e, { ...f.at, health: f.e.health }]));
-    const keep = () => ({ at: body(), health: S().health ?? S().playerHealth, hour: S().gameTime, alive: S().isAlive, near: near() });
+    const keep = () => ({ at: body(), health: S().health ?? S().playerHealth, hour: S().gameTime, alive: S().isAlive, near: near(), coins: S().coins + window.__craftyEyes.lying().coins }); // those that lie about are theirs (src/ecs/lying.ts)
     const was = keep();
     sight('hidden');
     window.dispatchEvent(new Event('blur'));
@@ -409,7 +409,7 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
     if (gone.length) faults.push(`${gone.length} of the ${was.near.size} monsters near are gone`);
     if (ran.length) faults.push(`${ran.length} monsters moved on by up to ${Math.max(...ran.map(([k, v]) => far(is.near.get(k), v))).toFixed(1)} m`);
     if (!save) faults.push('nothing was saved as the page went out of sight');
-    else if ((save.progression?.coins ?? S().coins) !== S().coins) faults.push(`the save made as the page went out of sight has ${save.progression.coins} coins, and the game ${S().coins}`);
+    else if ((save.progression?.coins ?? was.coins) !== was.coins) faults.push(`the save made as the page went out of sight has ${save.progression.coins} coins, and the game had ${was.coins}`);
     if (openPanel().length) await close(); else await play(); // a computer's mouse was let go, and the game stands at its menu
     if (running) {
       const a = body(); await seconds(1); const d = far(a, body());

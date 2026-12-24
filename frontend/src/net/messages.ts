@@ -33,7 +33,7 @@ export interface Messages {
   // Coming in and going out
   /** The friend's: what it speaks, and the game it holds (net/sameGame.ts). */
   hello: { v: number; g: string; /** To a world that leads itself (src/open/), which has no door that asked: whose they are, told to nobody, and their card. */ who?: string; card?: Card };
-  welcome: { v: number; id: PlayerId; colour: number; players: Named[]; state: SharedState; world: object; at: { x: number; y: number; z: number } | null; slot: string | null; level: number; /** The world leads itself, and is open to strangers (src/open/). */ led?: boolean; /** Such a world's own name. */ name?: string };
+  welcome: { v: number; id: PlayerId; colour: number; players: Named[]; state: SharedState; world: object; at: { x: number; y: number; z: number } | null; slot: string | null; level: number; /** The world leads itself, and is open to strangers (src/open/). */ led?: boolean; /** Such a world's own name. */ name?: string; /** How much they built stands there on ground of theirs. */ mine?: number };
   no: { why: 'version' | 'full' };
   /** Their world stands and they are in it. */
   here: object;

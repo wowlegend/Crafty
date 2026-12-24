@@ -45,7 +45,8 @@ import { usePixelBudgetDpr, upscaledDpr } from './render/pixelBudget.js';
 import { leftTier } from './render/deviceTier.ts';
 import { createGovernor, governorDecline, governorEases, governorIncline, governorSamples, governorWarm, renderDistanceFor, settledAfter } from './render/tierGovernor.js';
 import { quietFor } from './utils/turns.ts';
-import { fetchAhead } from './render/fetchAhead.ts';
+import { useOwnHero } from './game/heroes.ts';
+import { fetchAhead, heroAhead } from './render/fetchAhead.ts';
 import { DRAGON_MODEL_URL } from './dragon/model.ts';
 import { registerTestHook } from './devtest/testBridge.ts';
 import { holdLean } from './devtest/leanScene.ts';
@@ -119,8 +120,12 @@ export const GameScene = React.memo(function GameSceneRender({
   bossTier,
   showStats
 }: SceneProps) {
-  // The opening film waits for its dragon (night/opening.ts).
-  useEffect(() => { const { hearthLit, opened } = useGameStore.getState(); fetchAhead(hearthLit === false && !opened && !isRecorded() ? [DRAGON_MODEL_URL] : []); }, []);
+  // The opening film waits for its dragon (night/opening.ts), and the recorded one ends at the player's own hero.
+  useEffect(() => {
+    const { hearthLit, opened } = useGameStore.getState(), films = hearthLit === false && !opened, played = isRecorded();
+    fetchAhead(films && !played ? [DRAGON_MODEL_URL] : []);
+    if (films && played) heroAhead(useOwnHero.getState().hero);
+  }, []);
   const canvasRef = useRef<HTMLCanvasElement>(null); // the canvas (set in onCreated) — the element we pointer-lock
   const withFriends = useGameStore((s) => s.withFriends);
   const qualityTier = useGameStore((s) => s.qualityTier);

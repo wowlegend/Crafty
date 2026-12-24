@@ -22,6 +22,7 @@ const { mineAtHit, creditBrokenBlock } = await import('../../src/world/mineAtHit
 const { placeAtHit } = await import('../../src/world/placeAtHit.js');
 const { makeMissions } = await import('../../src/missions/missions.ts');
 const { sitesHere } = await import('../../src/missions/ward.ts');
+const { sceneStands } = await import('../../src/missions/solid.ts');
 const { chunkOf, CHUNK_SIZE } = await import('../../src/world/chunkLayout.js');
 
 export const S = () => useGameStore.getState();
@@ -104,6 +105,7 @@ export async function play(h) {
   useGameStore.setState({ playerRigidBodyRef: { current: h.body } });
   GameMethods.mission = missions.door;
   missions.reset();
+  const scenes = ['bell', 'mirror', 'tower'].map(sceneStands); // none is drawn here, and no load waits for one
 
   const quests = {};
   const Page = () => { Object.assign(quests, useQuestSystem()); return <Player isWorldBuilt />; };
@@ -146,6 +148,7 @@ export async function play(h) {
     pick: ({ x, y, z }) => { mineAtHit({ hitPoint: new THREE.Vector3(x + 0.5, y + 1, z + 0.5), normal: { x: 0, y: 1, z: 0 }, targetedX: x, targetedY: y, targetedZ: z, targetCoords: `${x}_${y}_${z}` }, edit); },
     leave() {
       cleanup(); resetInput(); clock.mockRestore();
+      for (const gone of scenes) gone();
       for (const k of ['mission', 'editCells', 'castBuildRay', 'terrainVerbs', 'placedCells', 'checkMobsInMeleeCone', 'damageMob']) delete GameMethods[k];
       h.world.free();
     },

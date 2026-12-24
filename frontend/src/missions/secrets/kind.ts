@@ -24,6 +24,9 @@ export interface Shared {
   /** The count a secret of this kind ends at: the first of its kind a world gives up holds a rune, those after it coins. */
   last(kind: LandmarkKind): number;
   away(p: Flat, q: Flat): number;
+  /** Whether this player is by the statue, `within` metres and not in some hall under it: a friend who is off about something else is paid, and
+   *  told in a line, but keeps their eyes, their hands and the card they were reading. */
+  sees(s: Statue, within?: number): boolean;
   say(key: Line, vars?: Vars): void;
   sound(name: VoiceName, at: Point, rate?: number, reach?: number): void;
   /** Once until another world is loaded: true the first time it is asked of `what`. */
@@ -49,7 +52,7 @@ export interface Kind {
   tick(s: Statue, away: number): void;
   /** The same on the leader, for each with any player near it. */
   lead?(s: Statue): void;
-  /** Its count moved; `here` is whether this player is about to see it. */
+  /** Its count moved; `here` is whether this player is near enough to hear it and be paid. */
   changed(s: Statue, n: number, here: boolean): void;
   /** A player at `by` asked for `step`: the count it goes to, or null for no. */
   asked(s: Statue, n: number, by: Flat, step: string | undefined): number | null;

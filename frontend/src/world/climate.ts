@@ -7,12 +7,12 @@
 import { isSeaColumn } from './oceanProfile.ts';
 import { columnSurface } from './columnSurface.ts';
 import { makeWorldNoise } from './worldNoise.ts';
-import { DEFAULT_WORLD_SEED, resolveWorldSeed } from './worldSeed.ts';
+import { FIRST_WORLD_SEED, resolveWorldSeed } from './worldSeed.ts';
 import type { BiomeName } from './biomeTable.ts';
 import type { BlockId } from './blockIds.ts';
 import type { River } from './heightAt.ts';
 
-let climateSeed = DEFAULT_WORLD_SEED;
+let climateSeed = FIRST_WORLD_SEED; // the world the page opens on, as the store has it
 let noise2D = makeWorldNoise(climateSeed).noise2D;
 
 /** The seed the sampler is on: a cache of anything it computed (shrines.js) is valid for this seed only. */

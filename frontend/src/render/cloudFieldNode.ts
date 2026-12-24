@@ -14,8 +14,9 @@ import { CLOUD_BASE, FIELD_PERIOD, cloudLive } from './cloudShape.ts';
 // (cloudMapNode.js) marches them for the sky, and `cloudShadowNode` reads the same two for the shadows on the land, so a
 // shadow lies under the cloud that casts it.
 
-/** The floored remainder: WGSL's own keeps the sign of a negative number, which would break the repeat at its edge. */
-const wrap = ((v: Vec3, b: Vec3) => v.sub(floor(v.div(b)).mul(b))) as unknown as PerChannel;
+/** The floored remainder of whole numbers: WGSL's own keeps the sign of a negative one, which would break the repeat at its edge. The half is for Apple's
+ *  cards: there 17 over 17 can come to a hair under 1, and the high clouds ended in a straight line across the sky where their picture repeats. */
+const wrap = ((v: Vec3, b: Vec3) => v.sub(floor(v.add(0.5).div(b)).mul(b))) as unknown as PerChannel;
 const hash33 = Fn(([p]: [Vec3]) => {
   const a = fract(p.mul(vec3(0.1031, 0.103, 0.0973))).toVar();
   a.addAssign(dot(a, a.yxz.add(33.33)));
@@ -172,7 +173,7 @@ export function billowNode(p: Vec3) {
   const q = fract(p);
   const z = q.z.mul(N);
   const z0 = floor(z);
-  const tile = vec2(wrap(z0, float(ACROSS)), floor(z0.div(ACROSS)));
+  const tile = vec2(wrap(z0, float(ACROSS)), floor(z0.add(0.5).div(ACROSS)));
   const at = tile.mul(TILE).add(1).add(q.xy.mul(N)).div(SIZE);
   const t = texture(billows.target.texture, at).level(0);
   return mix(t.xz, t.yw, z.sub(z0));

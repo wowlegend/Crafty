@@ -14,6 +14,8 @@ export type Purse = 'worlds' | 'agents' | 'heroes' | 'friends';
 /** The most each may spend in a day, and all of them in a month. */
 export const DAY_USD: Record<Purse, number> = { worlds: 4.5, agents: 1, heroes: 1.5, friends: 1 };
 export const MONTH_USD = 50;
+/** Of a month, what all others leave to those who play with friends or keep a hero: strangers' play closes nothing of theirs. */
+export const KEPT_USD: Partial<Record<Purse, number>> = { friends: 10, heroes: 12 };
 /** The most of a purse's day that goes to one household (of the agents', to one key): of the worlds', some thirty hours of play for eight. */
 export const HOUSE_USD: Record<Purse, number> = { worlds: 0.2, agents: 0.05, heroes: 0.3, friends: 0.1 };
 /** A server takes this much of a purse at once and spends it from its own memory (cloud/purse.ts). What it does not use counts as used. */
@@ -47,16 +49,20 @@ export interface Used {
   day: string;
   /** Dollars today, by purse, and what is left of `day` in them. */
   usd: Partial<Record<Purse, number>>;
-  /** Dollars this month up to yesterday. */
-  before: number;
+  /** Dollars this month up to yesterday, by purse. */
+  past: Partial<Record<Purse, number>>;
 }
 
 export const dayOf = (now: number) => new Date(now).toISOString().slice(0, 10);
-const total = (u: Used) => Object.values(u.usd).reduce((a, b) => a + b, 0);
+const PURSES = Object.keys(DAY_USD) as Purse[];
+/** What a purse has spent this month, and what all have. */
+const inMonth = (u: Used, p: Purse) => (u.past[p] ?? 0) + (u.usd[p] ?? 0), total = (u: Used) => PURSES.reduce((sum, p) => sum + inMonth(u, p), 0);
+/** Whether the month is over for a purse: each leaves the others what is kept for them. */
+const monthIsSpent = (u: Used, purse: Purse) => total(u) + PURSES.reduce((sum, p) => sum + (p === purse ? 0 : Math.max(0, (KEPT_USD[p] ?? 0) - inMonth(u, p))), 0) >= MONTH_USD;
 export function today(kept: Used | undefined, now: number): Used {
-  const day = dayOf(now), used = kept?.usd ? kept : undefined; // one from before it was counted in dollars says nothing
+  const day = dayOf(now), used = kept?.past ? kept : undefined; // one from before it was counted by purse says nothing: only friends had met by then
   if (used?.day === day) return used;
-  return { day, usd: {}, before: used?.day.slice(0, 7) === day.slice(0, 7) ? used.before + total(used) : 0 };
+  return { day, usd: {}, past: used?.day.slice(0, 7) === day.slice(0, 7) ? Object.fromEntries(PURSES.map((p) => [p, inMonth(used, p)])) : {} };
 }
 /** `used`, and these dollars more out of `purse`. */
 export function count(used: Used | undefined, purse: Purse, usd: number, now: number): Used {
@@ -65,12 +71,12 @@ export function count(used: Used | undefined, purse: Purse, usd: number, now: nu
 }
 export function spent(used: Used | undefined, purse: Purse, now: number) {
   const u = today(used, now);
-  return (u.usd[purse] ?? 0) >= DAY_USD[purse] || u.before + total(u) >= MONTH_USD;
+  return (u.usd[purse] ?? 0) >= DAY_USD[purse] || monthIsSpent(u, purse);
 }
 /** When a purse that is empty now is filled again. */
-export function fullAgain(used: Used | undefined, now: number) {
+export function fullAgain(used: Used | undefined, now: number, purse: Purse = 'worlds') {
   const u = today(used, now), d = new Date(now);
-  return u.before + total(u) >= MONTH_USD ? Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1) : Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1);
+  return monthIsSpent(u, purse) ? Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1) : Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1);
 }
 
 type Worlds = ReadonlyMap<string, Known>;

@@ -58,6 +58,9 @@ const AGAIN_MS = 100;
 /** To a server that leads the world, which counts every word, what is said of blows goes together, this often and so many at once. */
 const TOGETHER_MS = 100, MOST_TOGETHER = 120;
 const REACH_M = 90;
+/** In a world of strangers nobody strikes from farther than this, and their blows together do no more in a second than so many of their light ones, eight seconds of
+ *  which are saved up for one that takes a whole wave: a page may say what it likes of itself and of what it did. */
+const STRANGER_M = 40, BLOWS_WORTH = 12, WORTH_S = 8;
 /** The furthest a stranger binds a monster from: the snare's own reach (player/snare.ts), and what a slow line leaves them behind. */
 const SNARED_M = 20;
 /** The furthest a friend's blow throws a mob, metres. */
@@ -219,9 +222,11 @@ interface Deps {
   mends: (id: PlayerId) => boolean;
   /** The world leads itself (src/open/): its server runs every mob, whoever is near, and no page makes, moves or takes one. */
   led?: boolean;
+  /** There, how hard somebody's light blow is by what their page tells of them. */
+  blowOf?: ((p: Pick<Player, 'level' | 'weapon'>) => number) | undefined;
 }
 
-export function createMobSync({ host, self, send, friends, everyone, mends, led = false }: Deps) {
+export function createMobSync({ host, self, send, friends, everyone, mends, led = false, blowOf = () => 100 }: Deps) {
   const ownerFor: typeof nearestOwner = led ? () => 0 : nearestOwner;
   const known = new Map<number, Known>();
   /** What each peer has been shown: the facts' text sent, by mob. */
@@ -494,6 +499,14 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
     }
   }
 
+  /** What is left of the harm that a stranger may do now. */
+  const harm = new Map<PlayerId, { left: number; at: number }>();
+  function held(from: PlayerId, d: number) {
+    const p = everyone().find((q) => q.id === from), now = performance.now(), a = blowOf(p ?? {}) * BLOWS_WORTH, was = harm.get(from);
+    const left = Math.min(a * WORTH_S, (was?.left ?? a * WORTH_S) + (was ? (now - was.at) / 1000 : 0) * a), took = Math.min(d, left);
+    harm.set(from, { left: left - took, at: now });
+    return took;
+  }
   const may = (from: PlayerId, of = budgets) => {
     let past = of.get(from);
     if (!past) of.set(from, (past = allowance(MAX_BLOWS_PER_S, () => mends(from))));
@@ -572,10 +585,11 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
       if (r) { if (r.owner !== from) send(r.owner, { t: 'hit', ...blow, b: from }); return; }
       const e = find(blow.id);
       if (!isMine(e) || !(e.health > 0)) return;
-      const { d, k, g, s, l } = blow;
+      const { k, g, s, l } = blow;
       const by = host ? from : isInt(msg.b) ? msg.b : 0;
       // The leader's missions stagger a guardian from wherever the leader is.
-      if (by && !near(by, e.position)) return;
+      if (by && !near(by, e.position, led ? STRANGER_M : REACH_M)) return;
+      const d = led && host ? held(from, Math.min(blow.d, e.health)) : blow.d;
       const now = worldNow();
       if (s > 0) e.staggerUntil = Math.max(e.staggerUntil || 0, now + s);
       if (blow.w) e.windupUntil = 0;
@@ -844,7 +858,7 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
     },
     /** A message from player `from`; whether it was one of this file's. */
     on: (from: PlayerId, msg: { t: string }) => dispatch(handlers, from, msg),
-    left(id: PlayerId) { shown.delete(id); budgets.delete(id); told.delete(id); },
+    left(id: PlayerId) { shown.delete(id); budgets.delete(id); told.delete(id); harm.delete(id); },
     /** The world is one player's again: the host keeps the mobs near them, and the rest go. */
     stop() {
       for (const r of [...known.values()]) { if (host && drawn(r)) adopt(r); else forget(r.id); }

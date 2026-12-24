@@ -225,6 +225,7 @@ const EN = {
     'menu.start': 'Start adventure',
     'menu.continue': 'Continue',
     'menu.friends': 'Play with friends',
+    'menu.everyone': 'Play with everyone',
     'menu.newWorld': 'New world',
     'menu.worlds': 'Worlds',
     'menu.level': 'Level {n}',

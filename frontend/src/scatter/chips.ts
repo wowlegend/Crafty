@@ -36,7 +36,7 @@ export class Chips {
   constructor(floor: Floor, random: () => number) {
     this.floor = floor;
     this.random = random;
-    this.mesh = new THREE.InstancedMesh(stone(), installValueFloor(new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0, envMap: heldSky().texture }), FLOOR), MOST);
+    this.mesh = new THREE.InstancedMesh(stone(), installValueFloor(new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0, envMap: heldSky() }), FLOOR), MOST);
     this.mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MOST * 3), 3); // there from the start: one added at the first burst would be another program
     this.mesh.name = 'scatter-chips';
     this.mesh.count = 0;

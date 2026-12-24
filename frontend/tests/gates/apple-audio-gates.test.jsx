@@ -456,7 +456,7 @@ describe('the soundtrack on a bad line', () => {
     await advance(2000);
     const [day, boss] = [track(tracks, 'day.mp3'), track(tracks, 'boss.mp3')];
     boss.late();
-    act(() => useGameStore.setState({ bossActive: true }));
+    act(() => useGameStore.setState({ dragonHere: true }));
     await advance(3000);
     expect(ios.audible(day), 'silence where the entrance should be').toBeGreaterThan(0.3);
     act(() => boss.sounds());

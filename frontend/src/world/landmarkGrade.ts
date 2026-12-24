@@ -4,6 +4,9 @@
 // no landmark near answers from one map lookup. Pure in the noise it is handed.
 import { isLandmarkChunk } from './landmarks.ts';
 import { oceanGroundY, oceanBlend, baseForGround, isSeaColumn } from './oceanProfile.ts';
+import { blocks } from './carve.ts';
+import { wildness } from './wilds.ts';
+import { isCarved } from './worldNoise.ts';
 import type { LandColumn } from './heightAt.ts';
 import type { Noise } from './worldNoise.ts';
 import type { Flat, Point } from '../types/place.ts';
@@ -58,15 +61,17 @@ export function landmarkGrade(noise2D: Noise, column: LandColumn, x: number, z: 
   const dry = river.strength > 0 ? Math.min(1, Math.max(0, (river.dist - river.halfWidth - 2) / RIVER_BANK_M)) : 1;
   let best = 0;
   let out = land;
+  // Among carved mountains its shelf has a broken edge, out of the rock on one side and over a buttress on the other.
+  const wild = isCarved(noise2D) ? wildness(x, z) : 0, rough = wild === 0 ? 0 : wild * blocks(noise2D, x + 900, z - 400);
   // The nearest has the last word, so a landmark's own middle keeps exactly its height.
   for (const s of near) {
-    const d = Math.hypot(x - s.x, z - s.z);
+    const at = Math.hypot(x - s.x, z - s.z), d = at - rough * 0.32 * s.pad.blend * Math.min(1, Math.max(0, (at - s.pad.flat) / 12));
     const t = Math.min(1, Math.max(0, (s.pad.flat + s.pad.blend - d) / s.pad.blend));
     const k = t * t * (3 - 2 * t) * dry * free;
     if (k <= 0) continue;
     const own = Math.max(0, 1 - d / 4) * free;
     const share = Math.max(own, k * (1 - best));
-    out += (s.y - out) * share;
+    out += (s.y - out) * share + rough * Math.min(7, Math.abs(s.y - out) * 0.4) * 4 * k * (1 - k);
     best = Math.max(best, k);
   }
   if (best === 0) return column.baseHeight;

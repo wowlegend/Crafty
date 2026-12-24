@@ -1,5 +1,5 @@
 import {
-  Fn, If, property, uniform, texture, vec4, dFdx, dFdy, vec2, vec3, float, int, abs, dot, exp, max, mix, normalize, smoothstep, sin, cos,
+  Fn, If, property, uniform, texture, varying, positionWorld, vec4, dFdx, dFdy, vec2, vec3, float, int, abs, dot, exp, max, mix, normalize, smoothstep, sin, cos,
 } from 'three/tsl';
 import { TOPS, cloths } from './farLandMaps.js';
 import { ROOF_SPAN } from './farTextures.js';
@@ -13,6 +13,7 @@ import type { Float, Vec3 } from '../types/nodes.ts';
 import type { Rgb } from './biomeTable.ts';
 import type { TreeKind } from './treeKinds.ts';
 import { skyFrameRef } from '../render/mood.js';
+import { waterKind } from '../render/waterNodes.ts';
 
 // The far land's paint: a point's biome colour, slope and height in, a painted surface out. Biomes lie in broad brush
 // patches; steep ground is rock, laid in ledges and combed by water; loose stone gathers under it; snow keeps to what
@@ -53,13 +54,13 @@ export const turfDrift = (g: Node<'vec3'>, broad: Node<'vec4'>, mid: Node<'vec4'
 export const rockBed = (p: Node<'vec3'>, broad: Node<'vec4'>) => smoothstep(0.36, 0.66, texture(cloths.cloth, vec2(p.y.add(broad.a.mul(36)).div(150), broad.r.mul(0.35).add(0.5))).level(float(0)).r);
 
 /** The cliff's photograph on the two upright faces at `p`: `rel` its colour over its mean, `lean` along the face and up. */
-function facePhoto(p: Node<'vec3'>, rocky: Node<'bool'>, wx: Node<'float'>, share: Node<'float'>) {
+function facePhoto(p: Node<'vec3'>, rocky: Node<'bool'>, wx: Node<'float'>, share: Node<'float'>, drift: Node<'vec4'>) {
   const all = Fn(() => {
     const dx = dFdx(p).toVar(), dy = dFdy(p).toVar(), c = vec3(0).toVar(), l = vec2(0).toVar();
     const on = share.mul(laid as Node<'float'>).toVar();
     If(rocky.and(on.greaterThan(0.01)), () => {
       const take = (w: Node<'float'>, uv: Node<'vec2'>, ux: Node<'vec2'>, uy: Node<'vec2'>) => If(w.greaterThan(0.1), () => {
-        const m = cliffMacro(uv, ux, uy);
+        const m = cliffMacro(uv, ux, uy, drift);
         c.addAssign(m.c.rgb.mul(4).sub(1).mul(w)); l.addAssign(m.d.xy.mul(2).sub(1).mul(w));
       });
       take(wx, p.zy, dx.zy, dy.zy);
@@ -110,7 +111,7 @@ export function paintLand({ p, n, g, snow, arid, bare, trees, conifer, far, view
   const course = sin(lift.mul(1.9).add(lump.b.mul(5))).mul(0.5).add(0.5);
   // The cliff's photograph, as large as the near ground lays it far off (world/groundLook.ts), so a face keeps its cracks
   // and ledges where the loaded land gives out.
-  const photo = facePhoto(p, rocky, wx, smoothstep(1100, 500, far));
+  const photo = facePhoto(p, rocky, wx, smoothstep(1100, 500, far), fine);
   const bareRock = rockColour(rockBed(p, broad), arid).mul(photo.rel).mul(mix(0.78, 1.1, smoothstep(0.22, 0.72, streak.g)))
     .mul(mix(1, mix(0.78, 1.06, smoothstep(0.02, 0.42, ledge)), bedded))
     .mul(mix(1, mix(0.86, 1.05, smoothstep(0.05, 0.5, course)), near)).toVar('bareRock');
@@ -144,7 +145,7 @@ export function paintLand({ p, n, g, snow, arid, bare, trees, conifer, far, view
 
   // SAND along the water, darker where it is wet.
   const shore = p.y.add(mid.r.sub(0.5).mul(2.4)).add(slope.mul(5));
-  const sand = float(1).sub(smoothstep(FAR_SEA_Y + 1.7, FAR_SEA_Y + 2.7, shore)).mul(float(1).sub(steep)).toVar('sand');
+  const sand = float(1).sub(smoothstep(FAR_SEA_Y + 1.7, FAR_SEA_Y + 2.7, shore)).mul(float(1).sub(steep)).mul(float(1).sub(varying(waterKind(positionWorld.xz).z, 'vBog'))).toVar('sand'); // no beach on a swamp
   const beach = mix(capped, c3('#EBD8AC').mul(mix(0.92, 1.05, fine.r)).mul(mix(0.72, 1, smoothstep(FAR_SEA_Y + 0.1, FAR_SEA_Y + 0.9, p.y))), sand);
   // Under water: sand near the shore, silt and weed below.
   const deep = float(1).sub(smoothstep(FAR_SEA_Y - 8, FAR_SEA_Y - 1.5, p.y));

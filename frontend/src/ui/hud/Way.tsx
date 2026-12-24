@@ -7,7 +7,7 @@ import { isTouchUIMode } from '../../input/touchDevice';
 import { questDescription } from '../../game/questText.js';
 import { leadQuest, type Quest } from '../../quests/journal.ts';
 import { keyName, usePad } from '../../input/pad.ts';
-import { goalOf, ground } from '../../game/road.ts';
+import { goalOf, ground, story } from '../../game/road.ts';
 import { FireLeft, RoadLine, useRoadLine } from './RoadLine.tsx';
 import { Compass, type CompassSources } from '../Compass.tsx';
 
@@ -15,14 +15,14 @@ import { Compass, type CompassSources } from '../Compass.tsx';
 const BUTTON: Partial<Record<Line, string>> = { 'coach.strike': 'LMB', 'coach.cast': 'RMB' };
 
 /** What to do now, one thing: in a run of the Rift or a new player's first fight, theirs; on the ground of a place that leads
- *  (game/road.ts ground), or by the Rift's light, its next step (missions/hud.tsx); else the road's (ui/hud/RoadLine.tsx); and with
- *  the story told, whatever the player stands at, or the lead bounty and its count. */
+ *  (game/road.ts ground), by the Rift's light, or in a place that is done and has to be got out of, its next step (missions/hud.tsx); else
+ *  the road's (ui/hud/RoadLine.tsx); and with the story told, whatever the player stands at, or the lead bounty and its count. */
 export const ObjectiveLine = React.memo(({ quests }: { quests: readonly Quest[] }) => {
   const t = useT();
   const locale = useGameStore((s) => s.locale) || 'en';
   const road = useRoadLine();
   const told = useGameStore((s) => goalOf(s) === 'free');
-  const Step = useGameStore((s) => ((told || s.missionHere === 'rift' || ground(s)) && s.missionViews?.open(s) ? s.missionViews.Objective : null));
+  const Step = useGameStore((s) => ((told || s.missionHere === 'rift' || ground(s) || s.missionViews?.leaving(s)) && s.missionViews?.open(s) ? s.missionViews.Objective : null));
   const lead = told ? leadQuest(quests) : null;
   // A run of the Ember Rift says its own (missions/rift/hud.tsx).
   const Rift = useGameStore((s) => (s.riftPowers ? s.missionViews?.Rift : null));
@@ -30,10 +30,11 @@ export const ObjectiveLine = React.memo(({ quests }: { quests: readonly Quest[] 
   usePad(); // keyName's answer changes with it
   if (Rift) return <Rift />;
   if (coach) return <div data-testid="objective-line" data-coach={coach} className="objective halo">{BUTTON[coach] && !isTouchUIMode() && <Key>{BUTTON[coach]}</Key>}<span>{t(coach, { key: keyName('R') })}</span></div>;
-  if (!Step && !road && !lead) return null;
+  const idle = !Step && !road && !lead;
+  if (idle && (story.told || !told)) return null;
   return (
     <div data-testid="objective-line" className="objective halo">
-      {Step ? <Step /> : road ? <RoadLine line={road} /> : lead && <><span>{questDescription(t, locale, lead)}</span><small className="num">{lead.progress}/{lead.target}</small></>}
+      {idle ? <span>{t('road.led')}</span> : Step ? <Step /> : road ? <RoadLine line={road} /> : lead && <><span>{questDescription(t, locale, lead)}</span><small className="num">{lead.progress}/{lead.target}</small></>}
     </div>
   );
 });

@@ -154,7 +154,7 @@ describe('the Shadow Dragon instance (dragon/instance.ts)', () => {
     const inst = makeDragonInstance(gltf);
     for (let i = 0; i < 60; i++) stepDragonBody(inst, 1 / 30, pose('glide'));
     const gliding = snap(inst);
-    stepDragonBody(inst, 0, pose('glide', 'bite', 0.125));
+    stepDragonBody(inst, 0, pose('glide', 'bite', 0.125), true);
     const biting = snap(inst);
     expect(gliding.head.y - biting.head.y).toBeGreaterThan(0.5);
     expect(biting.f1b_L.distanceTo(gliding.f1b_L)).toBeLessThan(1e-4);
@@ -163,7 +163,7 @@ describe('the Shadow Dragon instance (dragon/instance.ts)', () => {
 
   it('gives every bone back to the loop when the held clip ends, even one only the held clip moved', () => {
     const inst = makeDragonInstance(gltf);
-    const step = (p) => stepDragonBody(inst, 0, p);
+    const step = (p) => stepDragonBody(inst, 0, p, true);
     step(pose('idle'));
     const idle = snap(inst);
     step(pose('idle', 'death', 1.49));
@@ -173,9 +173,21 @@ describe('the Shadow Dragon instance (dragon/instance.ts)', () => {
     for (const name of Object.keys(idle)) expect(back[name].distanceTo(idle[name]), name).toBeLessThan(1e-4);
   });
 
+  it('stands still while the world does, though a blow stops it in the middle of taking its head back or of lowering it', () => {
+    const inst = makeDragonInstance(gltf);
+    for (let i = 0; i < 60; i++) stepDragonBody(inst, 1 / 60, pose('glide'));
+    for (const [clip, at, after] of [['stagger', 0.5, null], ['glide', 0, 'bite']]) {
+      for (let i = 0; i < 30; i++) stepDragonBody(inst, 1 / 60, pose('glide', clip === 'glide' ? null : clip, at));
+      for (let i = 0; i < 3; i++) stepDragonBody(inst, 1 / 60, pose('glide', after, 0.125));
+      const was = snap(inst).head;
+      for (let i = 0; i < 6; i++) stepDragonBody(inst, 0, pose('glide', after, 0.125));
+      expect(snap(inst).head.distanceTo(was), `after ${clip}, metres`).toBeLessThan(1e-3);
+    }
+  });
+
   it('fades from one loop into the next rather than snapping', () => {
     const inst = makeDragonInstance(gltf);
-    stepDragonBody(inst, 0, pose('idle'));
+    stepDragonBody(inst, 0, pose('idle'), true);
     const idle = snap(inst).f1b_L;
     stepDragonBody(inst, 0.1, pose('glide'));
     const between = snap(inst).f1b_L;

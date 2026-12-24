@@ -67,6 +67,10 @@ describe('node materials under the WebGPU world pass', () => {
     ]));
   });
 
+  it('grass, flowers and stones stand in the day for somebody who looks out of a cave: the dark is their own place\'s, and not the meadow\'s', () => {
+    for (const [name, create] of factories) if (/Grass|CoverProp/.test(name)) expect(create(...ARGS[name]()).userData.openSky, name).toBe(true);
+  });
+
   it.each([['the ambient light on', () => world, 4], ['a tier without it', () => plain, 2]])('each writes one output per target of the pass it is drawn in: %s', async (_, passOf, want) => {
     const pass = passOf(), built = [];
     expect(pass.renderTarget.textures).toHaveLength(want);

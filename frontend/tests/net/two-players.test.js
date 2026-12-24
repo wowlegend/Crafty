@@ -1536,3 +1536,22 @@ describe('a friend\'s browser that says anything', () => {
     expect(await stopped(w, host)).toEqual([]);
   });
 });
+
+describe('the way home with the pup', () => {
+  it('waits for the friend who won it while their phone loads the page anew, and is theirs to end and be paid for', async () => {
+    const { host, friend } = w;
+    host.store.setState({ missions: { pup: { ...FIGHTS.pup.record, pack: true, pet: true } } });
+    host.go({ x: 0, z: 0 });
+    friend.go(FIGHTS.pup.at(friend));
+    await w.seconds(1);
+    friend.save();
+    const { coins } = friend.S();
+    friend.page.close();
+    await w.seconds(3);
+    expect(!!record(host, 'pup').done, 'ended by the host, who stood at the Hearth all along').toBe(false);
+    await w.join(); // back where they stood, and then home
+    friend.go({ x: 2, z: 2 });
+    await w.seconds(1);
+    expect([record(host, 'pup').done, friend.S().coins - coins, friend.S().missionCard?.id]).toEqual([true, 200, 'mission.pup.card.done']);
+  });
+});

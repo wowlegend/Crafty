@@ -171,7 +171,7 @@ interface Deps {
   /** This browser leads. A guest is given its id and the others by the host's welcome. */
   host: boolean;
   /** The world leads itself: a server is its host, with no player of its own, and runs every monster (src/open/leader.ts). */
-  led?: { hands?: Hands; /** What a player may show: here a program is told of it. */ signs?: readonly string[]; /** Which of what a player's powers show the others see. */ shows?: Pass; about?: (from: PlayerId, of: PlayerId, what: Messages['about']['y']) => void };
+  led?: { /** So many blocks that this player put there stand. */ built?: (n: number) => void; /** How hard somebody's light blow is there (mobSync.ts). */ blowOf?: (p: Pick<Player, 'level' | 'weapon'>) => number; hands?: Hands; /** What a player may show: here a program is told of it. */ signs?: readonly string[]; /** Which of what a player's powers show the others see. */ shows?: Pass; about?: (from: PlayerId, of: PlayerId, what: Messages['about']['y']) => void };
   id?: PlayerId;
   /** This player's own. */
   card: Card;
@@ -227,12 +227,12 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
   };
   /** Whether what `fid` says may come late and all at once: a guest hears everybody by the host's line. */
   const mends = (fid: PlayerId) => !!links.get(host ? fid : 0)?.link.mends;
-  const mobs = createMobSync({ host, self: () => id, send, friends: () => friends.filter((f) => f.seen), everyone, mends, led: !!led });
+  const mobs = createMobSync({ host, self: () => id, send, friends: () => friends.filter((f) => f.seen), everyone, mends, led: !!led, blowOf: led?.blowOf });
   // The world goes to everyone linked, those still loading it too: what changes meanwhile must not be missed.
   const linked = () => (host ? [...links.keys()].map((k) => friend(k) ?? { id: k, x: 0, y: 0, z: 0 }) : []);
   /** Where this player stands, said with what they do to the world where the host may hear of it only when they are far away. */
   const stands = (): { p?: Triple } => { if (!mends(0)) return {}; const m = me(); return { p: [tenth(m.x), tenth(m.y), tenth(m.z)] }; };
-  const world = createWorldSync({ host, send, friends: linked, mends, stands, hands: led?.hands, open: !!led });
+  const world = createWorldSync({ host, send, friends: linked, mends, stands, hands: led?.hands, open: !!led, built: led?.built });
   dragonFeed.reset();
   if (host) net.dragonMove = (m, a, w) => { for (const f of friends) send(f.id, { t: 'dragon', m, a, w }); };
   // Strangers are not shown each other's squads, nor what they ride and throw: a server that leads the world drops that word, and would count it.

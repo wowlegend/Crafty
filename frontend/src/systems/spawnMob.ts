@@ -27,6 +27,7 @@ import { MOB_TYPES, mobEntity } from '../game/mobTypes.ts';
 import { siegeParams } from '../game/dayNight.ts';
 import { zoneTier } from '../world/zoneTier.ts';
 import { weightedPick } from '../game/spawnWeights.ts';
+import { whaleCalm } from '../missions/secrets/whaleHere.ts';
 import { seaCalm } from '../sea/seaCalm.ts';
 import { onGiantsIsle } from '../sea/seaHere.js';
 import { landTop, riftCalmHere } from '../missions/rift/here.ts';
@@ -142,7 +143,7 @@ export function makeSpawnMob({ getState, add, liveCount, player, now = () => per
     const source = opts?.source ?? null;
     if (source && refusedUpFront(source, store)) return null;
     if (source && source !== 'mission' && onGiantsIsle(x, z)) return null;
-    if (NATURAL.has(source) && riftCalmHere(x, z) || source && !INDOORS.has(source) && surfaceBlockAt(x, z).isWater) return null;
+    if (NATURAL.has(source) && (riftCalmHere(x, z) || whaleCalm(x, z)) || source && !INDOORS.has(source) && surfaceBlockAt(x, z).isWater) return null;
     const creature = opts?.creatureOnly ? pickCreature(store, x, z) : null;
     if (opts?.creatureOnly && !creature) return null;
     let y = explicitY;

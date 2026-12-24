@@ -9,14 +9,15 @@ import type { Point, Triple } from '../types/place.ts';
 /** Further from its caster than this no power reaches, metres. */
 const REACH_M = 60;
 /** Where in a note its place begins; one that has none is worn or held. */
-const PLACE = new Map<number, number>([
-  [NOTE.picture, 3], [NOTE.flight, 3], [NOTE.patch, 2], [NOTE.pillar, 2], [NOTE.hole, 1], [NOTE.shade, 3], [NOTE.idol, 2], [NOTE.spike, 1], [NOTE.sea, 1],
-  [NOTE.sky, 2], [NOTE.arms, 2], [NOTE.thrown, 2], [NOTE.sound, 2], [NOTE.goesOff, 2], [NOTE.pounds, 2], [NOTE.held, 0], [NOTE.worn, 0], [NOTE.great, 0], [NOTE.lit, 0],
-]);
+const PLACES: Record<keyof typeof NOTE, number> = {
+  picture: 3, flight: 3, patch: 2, pillar: 2, hole: 1, shade: 3, idol: 2, spike: 1, sea: 1,
+  sky: 2, arms: 2, thrown: 2, sound: 2, goesOff: 2, pounds: 2, held: 0, worn: 0, great: 0, lit: 0, blades: 0, toll: 1, flash: 1,
+};
+const PLACE = new Map((Object.keys(PLACES) as (keyof typeof NOTE)[]).map((k): [number, number] => [NOTE[k], PLACES[k]]));
 /** How many of each a second: all of them (a page tells 150), what is heard, what bursts, and what is called down on a whole place. */
 const LIMITS: readonly { of(kind: number): boolean; most: number }[] = [
   { of: () => true, most: 180 },
-  { of: (k) => k === NOTE.sound, most: 20 },
+  { of: (k) => k === NOTE.sound || k === NOTE.toll || k === NOTE.flash, most: 20 },
   { of: (k) => k === NOTE.goesOff || k === NOTE.pounds || k === NOTE.arms, most: 8 },
   { of: (k) => k === NOTE.sky || k === NOTE.great || k === NOTE.idol || k === NOTE.hole, most: 2 },
 ];

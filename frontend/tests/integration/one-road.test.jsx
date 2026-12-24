@@ -11,6 +11,7 @@ import { missionRuns } from '../../src/missions/live.ts';
 import { MissionObjective } from '../../src/missions/hud.tsx';
 import { MISSIONS } from '../../src/missions/list.ts';
 import { sitesHere } from '../../src/missions/ward.ts';
+import { toCopy } from '../../src/missions/tower/plan.ts';
 import { mergeStrings } from '../../src/night/nightStrings.ts';
 import { STORY_STRINGS } from '../../src/night/storyWords.ts';
 
@@ -50,7 +51,7 @@ describe('the line, the compass and the Journal name the same next thing', () =>
     const c = at ? missionRuns()[at].middle() : HERE, far = Math.hypot(c.x, c.z) || 1, k = (far - off) / far; // on the village's side of it
     GameMethods.mission = missions.door;
     store.setState({ ...state(more), hearthLit: true, hearthFlame: 1, gameStarted: true, coach: null, missionHere: null, playerPosition: { x: c.x * k, y: 60, z: c.z * k }, spineViews: { Card: () => null },
-      missionViews: { Objective: MissionObjective, open: (s) => !!(s.missionHere && missionRuns()[s.missionHere]?.goal?.()) } });
+      missionViews: { Objective: MissionObjective, open: (s) => !!(s.missionHere && missionRuns()[s.missionHere]?.goal?.()), leaving: (s) => !!missionRuns()[s.missionHere]?.leaving?.() } });
     missions.tick();
     const line = render(<ObjectiveLine quests={[]} />).container.textContent, to = followed(S(), S().playerPosition, {});
     const box = render(<QuestLog quests={[]} onClose={() => {}} />).container, now = box.querySelector('[data-now]') ?? box.querySelector('.story-now');
@@ -85,6 +86,20 @@ describe('the line, the compass and the Journal name the same next thing', () =>
     expect(says(null, 0, { missions: { bell } })).toEqual(rise);
     expect(says('mirror', 70, { missions: { bell } })).toEqual(rise);
     expect(says(null, 0, { missions: { bell, mend: { ring: { bell: true } } } })).toMatchObject({ line: 'Mend the great ring', journal: 'Mend the great ring', row: 'mirror' });
+  });
+  it('at the foot of the tower, its hook just won and no door in that copy of it: how to get out, and once out, home', () => {
+    const won = (at) => {
+      const done = { heard: true, seen: true, done: true }, { x, y, z } = missionRuns().tower.world(at);
+      store.setState({ missionHere: null, playerPosition: { x, y, z }, missions: { bell: done, mirror: done, pup: done, tower: { heard: true, done: true }, mend: { ring: { bell: true, mirror: true, pup: true } } } });
+      missions.tick();
+      const text = render(<ObjectiveLine quests={[]} />).container.textContent;
+      cleanup();
+      return text;
+    };
+    says('tower', 0, {});
+    expect(won(toCopy('down', { x: 0, n: 1.62, z: -7 }))).toMatch(/turn the tower one last time/);
+    expect(won(toCopy('up', { x: 0, n: 10 - 1.62, z: 0 }))).toMatch(/look up at the front door/);
+    expect(won({ x: 0, h: 1.62, z: 22 })).toBe('Go home and see the ring rise');
   });
   it('with the last piece won: home, and only then is the ring whole', () => {
     const all = Object.fromEntries(['bell', 'mirror', 'pup', 'tower', 'maps', 'giant'].map((id) => [id, { done: true }]));

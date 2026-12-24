@@ -1,34 +1,39 @@
-"""Old Pike the Warden (hub NPC, role guide): a lean old lookout with a great white beard, in a hooded pine-green cloak gone soft with
-weather, and the long pike he is named for."""
+"""Old Pike the Warden (hub NPC, role guide): the tallest in the square and thinnest, eighty, a long hollow face with a beak of a nose and pale
+eyes that look past you to the hills, a white beard to his belt, a hooded pine-green cloak gone soft with weather, and the pike he is named for."""
 from _village import *  # noqa: F401,F403
 from _village import LOOK, Folk, matter
 
-SKIN, BLUSH, LIP, SHADE = '#D3A388', '#C0705C', '#9C5A4C', '#7A4A36'
+SKIN, BLUSH, LIP, SHADE = '#CFA083', '#B8664F', '#985848', '#744634'
 HAIR, HAIR2, HAIR3, BROW = '#CFCBC2', '#E4E1D8', '#F3F1EA', '#D8D4CA'
 CLOAK, TUNIC, TROUSER, SHIRT = '#3F6E50', '#7C6A4C', '#5A5144', '#C6B998'
 BOOT, BOOT2, SOLE, LEATHER, LEATHER2, STEEL, WOOD, RED = '#5E4230', '#7B5A40', '#2A211B', '#7A5238', '#54382A', '#A9B0B5', '#8D6B48', '#A63C30'
 globals().update(LOOK)
+PUPPET = 'expression/units/caucasian/'
 
 
 def make():
-    f = Folk('hub-guide', {'gender': 1.0, 'age': 0.96, 'muscle': 0.42, 'weight': 0.26, 'race': {'caucasian': 0.9, 'asian': 0.05, 'african': 0.05}},
-             {'nose/nose-hump-incr': 0.5, 'nose/nose-scale-depth-incr': 0.3, 'cheek/*-cheek-bones-incr': 0.4, 'cheek/*-cheek-volume-decr': 0.4, 'expression/units/caucasian/mouth-corner-puller': 0.2}, 1.80)
+    f = Folk('hub-guide', {'gender': 1.0, 'age': 1.0, 'muscle': 0.35, 'weight': 0.14, 'race': {'caucasian': 1.0, 'asian': 0.0, 'african': 0.0}},
+             {'head/head-rectangular': 0.8, 'head/head-scale-vert-incr': 0.6, 'nose/nose-hump-incr': 1.0, 'nose/nose-scale-depth-incr': 0.8, 'nose/nose-scale-vert-incr': 0.5, 'nose/nose-point-down': 0.5, 'cheek/*-cheek-bones-incr': 1.0,
+              'cheek/*-cheek-volume-decr': 1.0, 'cheek/*-cheek-inner-decr': 0.6, 'eyebrows/eyebrows-trans-forward': 0.6, 'eyebrows/eyebrows-trans-down': 0.4, 'chin/chin-prominent-incr': 0.4, 'ears/*-ear-scale-incr': 0.6, 'eyes/*-eye-height2-incr': 0.8,
+              'eyes/*-eye-scale-incr': 0.6, PUPPET + 'eye-left-opened-up': 0.5, PUPPET + 'eye-right-opened-up': 0.5, PUPPET + 'mouth-corner-puller': 0.45}, 1.90, head=1.05, hands=1.10, stoop=10)
     m, A, k = f.m, f.A, f.k
-    f.head(SKIN, BLUSH, LIP, SHADE, '#5E7F93', BROW, 1.9, arms=1.80, years=1.0)
+    f.head(SKIN, BLUSH, LIP, SHADE, '#8FB4C8', BROW, 2.6, arms=1.80, years=2.4)
     legs = trousers(m, hem=1.34, ease=0.018, key='guide')
-    linen = shirt(m, sleeve=1.88, ease=0.022, open_=0.05, wear=[legs], key='guide')
+    linen = shirt(m, sleeve=1.88, ease=0.016, open_=0.05, wear=[legs], key='guide')
     hem = A['shin_L'][1] + 0.16
-    form = f.bell(hem, 0.25, 0.80)
+    form = f.bell(hem, 0.31)
+
+    trunk = m.short(0.5)
 
     def cut(p):
         slit = (np.abs(p[:, 0]) < 0.10 * np.clip((A['hips'][1] - 0.03 - p[:, 1]) / 0.3, 0, 1)) & (p[:, 1] < A['hips'][1])
         neckline = np.hypot(p[:, 0], (p[:, 2] - 0.010)) > 0.078 - 0.5 * np.maximum(0, f.neck - 0.03 - p[:, 1])
         out = (p[:, 1] < A['hips'][1] - 0.04) & (form(p) > 0.003)
-        return (p[:, 1] > hem) & (m.down(p) < 0.30) & neckline & ~slit & ~out & (p[:, 1] < f.neck + 0.03)
-    tunic = drape(m, cut, ease=0.022, tight=lambda p: 0.26 * gauss(p[:, 1] - f.waist, 0.026) - 0.01, frames=42, stiff=1.8, form=form, neat=14, wear=[linen, legs], key='guide')
+        return (p[:, 1] > hem) & (trunk.down(p) < 0.30) & neckline & ~slit & ~out & (p[:, 1] < f.neck + 0.03)
+    tunic = drape(trunk, cut, ease=0.022, tight=lambda p: 0.26 * gauss(p[:, 1] - f.waist, 0.026) - 0.01, frames=42, stiff=1.8, form=form, neat=14, wear=[linen, legs], key='guide')
     f.wear('trousers', legs, TROUSER, tris=1300, follow=6, hide=covered(tunic, above=A['hips'][1] - 0.03))
-    f.wear('shirt', linen, SHIRT, tris=1900, hide=covered(tunic, margin=0.03))
-    tu = f.wear('tunic', tunic, TUNIC, tris=2600, thick=0.007)
+    f.wear('shirt', linen, SHIRT, tris=1900, hide=covered(tunic, margin=0.03), folds=1.88)
+    tu = f.wear('tunic', tunic, TUNIC, tris=2600, thick=0.007, follow=40, both=0.17)
     lea = Straps(m, 'belts', f.falls, tris=1200, ao=0.8)
     line, out = lea.round((0, f.waist - 0.004, 0), (0.02, 1, 0.05), 0.022, 0.006, LEATHER)
     f.add(lea)
@@ -51,11 +56,12 @@ def make():
     f.hood(CLOAK, apart=0.072)
     clasp = Worn(m, 'clasp', 0.0026, 260, edge=0.001)
     c = V(0.0, f.neck - 0.065, 0.0)
-    c[2] = max((v[:, 2].max() for v in [m.v[(np.abs(m.v[:, 0]) < 0.02) & (np.abs(m.v[:, 1] - c[1]) < 0.02)]]), default=0.1) + 0.030
+    c[2] = max((v[:, 2].max() for v in [m.v[(np.abs(m.v[:, 0]) < 0.02) & (np.abs(m.v[:, 1] - c[1]) < 0.04)]]), default=0.1) + 0.030
     clasp.add(shift(ell(c, (0.021, 0.021, 0.007)), lambda p: 0.0015 * np.sin(np.arctan2(p[:, 0], p[:, 1] - c[1]) * 8)), STEEL, 'chest', 0)
     f.add(clasp)
 
-    f.beard((HAIR, HAIR2, HAIR3), lambda p: 0.10 + 0.17 * np.exp(-(p[:, 0] / 0.040) ** 2) * smooth(mid[1], k['mouth'][1] - 0.02, p[:, 1]), count=460, width=0.019, wave=0.004)
+    f.beard((HAIR, HAIR2, HAIR3), lambda p: 0.10 + 0.17 * np.exp(-(p[:, 0] / 0.050) ** 2) * smooth(mid[1], k['mouth'][1] - 0.02, p[:, 1]), count=460, width=0.021, wave=0.004,
+            flow=lambda p, t, root: np.stack([root[:, 0] * 2.6 * (1 - 1.15 * t), -1.0 - 0.4 * t, 0.50 - 0.75 * t], 1))
     f.moustache((HAIR, HAIR2, HAIR3), 0.105, droop=1.1, count=110, width=0.013)
 
     pike, g, up, edge = f.tool('pike')
@@ -86,4 +92,4 @@ def _leaf(q):
     return np.maximum.reduce([(np.abs(q[:, 0]) - w), (np.abs(q[:, 2]) - t), -q[:, 1] - 0.01, q[:, 1] - 0.32]) * 0.7
 
 
-MATTER = matter(skin=(SKIN, BLUSH, LIP, SHADE), wet=('#5E7F93',), hair=(HAIR, HAIR2, HAIR3, BROW), cloth=(TUNIC, TROUSER, SHIRT, RED), wool=(CLOAK,), leather=(BOOT, BOOT2, SOLE, LEATHER, LEATHER2), steel=(STEEL,), wood=(WOOD,))
+MATTER = matter(skin=(SKIN, BLUSH, LIP, SHADE), wet=('#8FB4C8',), hair=(HAIR, HAIR2, HAIR3, BROW), cloth=(TUNIC, TROUSER, SHIRT, RED), wool=(CLOAK,), leather=(BOOT, BOOT2, SOLE, LEATHER, LEATHER2), steel=(STEEL,), wood=(WOOD,))

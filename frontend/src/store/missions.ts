@@ -23,7 +23,7 @@ export interface MissionsFields {
   riftToCome: number;
   /** The stone the player stands by that calls a fallen boss back (missions/rematch.ts). */
   callStone: CallStone | null;
-  missionViews: { Card: ComponentType; Journey: ComponentType; Objective: ComponentType; Scene: ComponentType; Rift: ComponentType; Giant: ComponentType; SeaMap: ComponentType; open(state: GameState): boolean } | null;
+  missionViews: { Card: ComponentType; Journey: ComponentType; Objective: ComponentType; Scene: ComponentType; Rift: ComponentType; Giant: ComponentType; SeaMap: ComponentType; /** Whether the mission the player is at has a line to say, */ open(state: GameState): boolean; /** and whether it is how to get away from it, now that it is done. */ leaving(state: GameState): boolean } | null;
   /** The giant's fight as it goes (missions/giant/moves.ts), null while it sleeps. */
   giantFight: Fight | null;
 }

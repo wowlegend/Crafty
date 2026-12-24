@@ -13,8 +13,7 @@ import { choicesNow, liveBook as liveRunes } from '../powers/book.ts';
 import type { Point } from '../types/place.ts';
 import { seedClimate } from '../world/climate.ts';
 import { settleLand } from '../world/settleLand.ts';
-import { mintWorldSeed } from '../world/worldMint.ts';
-import { resolveWorldSeed } from '../world/worldSeed.ts';
+import { mintWorldSeed, savedSeed } from '../world/worldMint.ts';
 import type { StoreApi } from 'zustand';
 import type { AddNotification, GameState, GetState, SetState, Slice } from './gameState.ts';
 import { loadModificationsMessage } from './ground.ts';
@@ -79,10 +78,10 @@ export const save = (set: SetState, get: GetState, store: StoreApi<GameState>) =
     const saveData = migrateSaveData(rawSaveData);
     const owed = migrateRetired(saveData);
     // The save's own seed; one from before the field was played on 12345, whatever world is open now.
-    const worldSeed = resolveWorldSeed(saveData.game_state?.worldSeed);
+    const land = savedSeed(saveData.game_state, saveData.world_data?.blocks ?? [], saveData.player_data?.position ?? null), { worldSeed } = land;
     seedClimate(worldSeed);
     set((state) => {
-      const loaded = fromSave(saveData, owed, state, worldSeed);
+      const loaded = fromSave(saveData, owed, state, land);
       settleLand(loaded.ringAt, loaded.cavesShut);
       if (state.terrainWorker) state.terrainWorker.postMessage(loadModificationsMessage(loaded.worldBlocks, worldSeed, loaded.ringAt, loaded.cavesShut));
       return loaded;

@@ -10,6 +10,8 @@ const TRIED_MS = 90 * DAY_MS;
 /** How long a sign-in lasts from its last use: longer than a school year. */
 export const SIGNED_IN_S = 400 * 86_400;
 const KEYS = 10, SESSIONS = 20, SHORT_CODES = 5;
+/** Room for one that was played on a single day so far: its longest save, and those before it only while they fit beside it. */
+const FIRST_DAY = A_HERO + Math.ceil(1_500_000 / BLOCK);
 /** The longest save: a row holds two megabytes. */
 export const LONGEST_SAVE = 1_500_000;
 /** What cannot be taken back wants proof no older than this that whoever asks is the hero's own player: the passkey, or the long code. */
@@ -139,7 +141,8 @@ export class Hero extends DurableObject<Env> {
     if (from !== last.rev) return { ok: false, ...last, grew: 0 };
     const kept = new Map(this.#rows<{ slot: string; at: number; n: number }>('SELECT slot, at, length(CAST(body AS BLOB)) AS n FROM saves').map((s) => [s.slot, s])), aged = (slot: string, ms: number) => now - (kept.get(slot)?.at ?? 0) > ms;
     // Room for the most it can come to: this one, and beside it each of the others or the last one in its place.
-    const n = (slot: string) => kept.get(slot)?.n ?? 0, most = new TextEncoder().encode(body).length + Math.max(n('hour'), n('now')) + Math.max(n('day'), n('hour')) + (instead ? n('now') : n('other'));
+    const n = (slot: string) => kept.get(slot)?.n ?? 0, its = new TextEncoder().encode(body).length, all = its + Math.max(n('hour'), n('now')) + Math.max(n('day'), n('hour')) + (instead ? n('now') : n('other'));
+    const alone = dayOf(kv.get<number>('made') ?? 0) === dayOf(now) && A_HERO + Math.ceil(all / BLOCK) > Math.max(FIRST_DAY, kv.get<number>('blocks') ?? 0), most = alone ? its + n('hour') + n('day') + n('other') : all;
     const grew = Math.max(0, A_HERO + Math.ceil(most / BLOCK) - (kv.get<number>('blocks') ?? 0));
     if (grew) {
       if (!await this.#hall().room(grew)) return { ok: false, ...last, grew: 0, none: true };
@@ -149,8 +152,8 @@ export class Hero extends DurableObject<Env> {
     }
     const copy = (a: string, b: string) => this.#sql.exec('INSERT OR REPLACE INTO saves SELECT ?, rev, at, body FROM saves WHERE slot = ?', b, a);
     this.ctx.storage.transactionSync(() => {
-      if (aged('hour', HOUR_MS)) { if (aged('day', DAY_MS)) copy('hour', 'day'); copy('now', 'hour'); }
-      if (instead) copy('now', 'other');
+      if (!alone && aged('hour', HOUR_MS)) { if (aged('day', DAY_MS)) copy('hour', 'day'); copy('now', 'hour'); }
+      if (instead && !alone) copy('now', 'other');
       this.#sql.exec("INSERT OR REPLACE INTO saves VALUES ('now', ?, ?, ?)", last.rev + 1, now, body);
     });
     if (!last.at || dayOf(last.at) !== dayOf(now)) await this.#opened(); // played on another day than before

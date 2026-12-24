@@ -5,7 +5,6 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { CuboidCollider, CylinderCollider, RigidBody, type RapierRigidBody } from '@react-three/rapier';
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore';
-import { casterMoved } from '../render/shadowSchedule.js';
 import { lazySlot } from '../utils/late.ts';
 import { spare } from '../utils/turns.ts';
 import { ShipBody } from './ShipBody.jsx';
@@ -16,8 +15,6 @@ import { Wake } from './Wake.tsx';
 
 /** Further off than this she is not drawn. */
 const SEEN_M = 900;
-/** Past the sun's shadow at any tier. */
-const SHADOW_M = 80;
 /** Her model is a megabyte: she takes the line after the village and its people, unless the player stands by her. */
 const BY_HER_M = 120;
 
@@ -35,7 +32,6 @@ export function ShipScene() {
       const away = Math.hypot(camera.position.x - h.x, camera.position.z - h.z);
       g.visible = away < SEEN_M;
       if (!wanted && away < BY_HER_M) setWanted(true);
-      if (away < SHADOW_M) casterMoved(g); // or the shadows of her sails slide over the deck and jump back
     }
     // The solid keeps her heading and her height and not her roll: it is for swimmers and for whoever jumps at her.
     const b = body.current;

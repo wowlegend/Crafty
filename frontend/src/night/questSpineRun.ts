@@ -6,6 +6,7 @@ import type { GameState, QuestSpine } from '../store/gameState.ts';
 import type { EVENTS, on as listen } from '../game/eventBus.ts';
 import { BEATS } from '../game/road.ts';
 import { dragonFell, mended } from '../game/story.ts';
+import { amongStrangers } from '../net/company.ts';
 import { leadsWorld } from '../net/role.ts';
 import { nightsSurvived } from '../game/bloodMoon.ts';
 import { currentBeat, fromBefore, onward, PAYS, sanitizeSpine, spineAt } from './questSpine.ts';
@@ -46,7 +47,7 @@ export function makeQuestSpine({ getState, setState, on, events, now }: SpineDep
     if (coins) s.addCoins?.(coins);
   };
   /** The first night was held: what was wrong all along, and what is to be done about it. */
-  const held = () => { past(); setState({ missionCard: { id: 'story.dawn', over: getState().hearthFlame > 0 ? 'story.dawn.over' : 'story.dawn.over.out', title: 'story.dawn', text: 'story.dawn.text', at: now() } }); };
+  const held = () => { past(); if (amongStrangers()) getState().addNotification?.('coop.world.dawn', 'quest'); else setState({ missionCard: { id: 'story.dawn', over: getState().hearthFlame > 0 ? 'story.dawn.over' : 'story.dawn.over.out', title: 'story.dawn', text: 'story.dawn.text', at: now() } }); };
   /** Who held a night before the story asked for it, here or in a friend's world, holds no second one; told by day, for what is on at night is a night to hold. */
   const heldAlready = () => { const s = getState(), at = spine(); if (s.isDay && currentBeat(at) === 'night' && (at!.held || heldHere(s))) held(); };
 
