@@ -139,7 +139,7 @@ function Props({ createMaterial, map, isShown, leaves }: Given & { leaves: Folia
     pool.roomFor(held.lists.reduce((n, [near, far]) => n + near.count + far.count, 0));
     let at = 0;
     COVER_KINDS.forEach((kind, k) => {
-      material.userData.kinds[k].set(kind.reach * scale, kind.drape ? 1 : 0, kind.share ? share : 1, 0);
+      material.userData.kinds[k].set(kind.reach * scale, kind.drape ? 1 : 0, kind.share ? share : 1, kind.casts ? 0 : 1);
       for (let far = 0; far < 2; far++) {
         const { data, count } = held.lists[k][far];
         if (count === 0) continue;

@@ -7,6 +7,7 @@ import { leafPaint } from './trees/treeNodeMaterial.ts';
 import { photograph } from './surface.ts';
 import { windAt, windTime } from './windNode.ts';
 import { coverReader, coverVaryings, CoverNodeMaterial, eye, nightShare } from './coverNodes.ts';
+import { sight } from './seeThroughNode.ts';
 import type { CoverMap } from './coverMap.ts';
 import type { FoliageTextures } from './trees/foliage.ts';
 import type { Vec3, Vec4 } from '../types/nodes.ts';
@@ -18,7 +19,7 @@ import type { Vec3, Vec4 } from '../types/nodes.ts';
 /** `textures` the ground's (render/coverMap.ts), `leaves` the twigs' (render/trees/foliage.ts). */
 export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leaves: Pick<FoliageTextures, 'detail'>) {
   const read = coverReader(textures);
-  // Every kind is in one draw: how far it is seen, whether it lies on the ground and how much of it there is, by kind.
+  // Every kind is in one draw: how far it is seen, whether it lies on the ground, how much of it there is and whether it is a plant that gives way, by kind.
   const kinds = Array.from({ length: COVER_KINDS.length }, () => new THREE.Vector4(60, 0, 1, 0));
   const kind = uniformArray(kinds, 'vec4').element(int(attribute('aKind', 'float'))) as unknown as Vec4;
   const reach = kind.x, drape = kind.y, share = kind.z;
@@ -29,7 +30,9 @@ export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leav
     const seed = stand.w;
     const d = length(at.xz.sub(eye.xz)).add(seed.mul(5)).toVar();
     const grow = float(1).sub(smoothstep(reach.mul(0.84), reach, d)).mul(select(seed.lessThanEqual(share), float(1), float(0)));
-    const size = at.w.mul(grow).toVar();
+    // A flower at the lens is as big as a hero: none stands before one that is behind the player.
+    const clear = mix(float(1), smoothstep(0.8, 2.2, length(at.xyz.sub(eye))), sight.w.mul(kind.w));
+    const size = at.w.mul(grow).mul(clear).toVar();
 
     const up = vec3(stand.y, sqrt(max(float(1).sub(dot(stand.yz, stand.yz)), 0.05)), stand.z).toVar();
     const right = normalize(cross(up, vec3(sin(stand.x), 0, cos(stand.x)))).toVar();
