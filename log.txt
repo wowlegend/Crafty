@@ -1,0 +1,6 @@
+  ... title, 48 s: 455 steps, {"at":[0,53,0],"health":"170/170","alive":true,"level":1,"coins":0,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   title (17 s played in 49 s) {} {"steps":509}
+ok   first fight (30 s played in 21 s) {"weapon":"Gravecleaver","dug":0} {"steps":896,"swings":29,"casts":6,"dodges":1,"roars":1,"metres":157}
+  turned upright on open ground: nothing wrong, 1.88 dots a pixel
+  ... first errand, 45 s: 2002 steps, {"at":[-9.1,53.4,4.1],"health":"240/240","alive":true,"level":3,"coins":52,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
