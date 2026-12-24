@@ -60,8 +60,10 @@ const EN = {
     'notice.siege.ferocious': 'Night {n}. A ferocious siege descends.',
     'notice.siege.relentless': 'Night {n}. The siege is relentless.',
     // The first session's three tips (game/onboardingTips.ts), said again from How to Play.
-    // The opening's first line (ui/Curtain.tsx, night/opening.ts).
+    // The opening (night/opening.ts, night/recorded, ui/Curtain.tsx).
     'story.open.ring': 'A great ring of light held back the dark.',
+    'story.open.dragon': 'The Shadow Dragon broke it.',
+    'story.open.fire': 'Now the last fire has gone out.',
     'notice.tip.loop': 'You keep the last fire. The dark comes for it every night: be home, and hold it until dawn.',
     'notice.tip.goal': 'Mend the great ring, a piece at a time, and end the Shadow Dragon’s dark. The compass shows the way.',
     'notice.tip.dodge': 'Dodge (Shift) just as a foe lunges: it staggers, and your next hits land harder.',
