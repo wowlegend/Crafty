@@ -154,7 +154,8 @@ export const useBossSystem = (playerLevel: number) => {
     // (AUDIT:softlocks:boss-hook-ignores-world-load), and the context-loss resume's mirror wrote the copy over the
     // world it had just loaded (DECISIONS 2026-10-31 item 250).
     const bossActive = useGameStore((s) => s.bossActive);
-    const bossHealth = useGameStore((s) => s.bossHealth);
+    // Never the health itself: App holds this hook, and would redraw at every blow. The dragon and its bar read it where they draw it.
+    const standing = useGameStore((s) => s.bossHealth > 0);
     const bossDefeated = useGameStore((s) => s.bossDefeated);
     // QUEUE C3: the dragon returns, a tier stronger per kill (game/bossTier.js). Tier 0 is the original fight.
     // Every number that used to read BOSS_CONFIG — max health, XP, loot, name — reads the tier's stats.
@@ -166,7 +167,7 @@ export const useBossSystem = (playerLevel: number) => {
     const bossMaxHealth = stats.health;
     // Derived from the health, never stored (game/bossPersistence.js phaseForHealth). A phase the player's damage crosses
     // into is announced by damageBoss, so a load or a spawn at a phase's health announces nothing.
-    const bossPhase = phaseForHealth(bossHealth, bossMaxHealth);
+    const bossPhase = useGameStore((s) => phaseForHealth(s.bossHealth, bossMaxHealth));
     const bossPositionRef = useRef<Triple | null>(null);
     const wakeAt = (pos: Triple) => { bossPositionRef.current = pos; den.x = pos[0]; den.z = pos[2]; };
     // On a friend's screen it is drawn from here until the leader's first word on where it is (net/dragonFeed.js).
@@ -329,7 +330,7 @@ export const useBossSystem = (playerLevel: number) => {
     // so a throwing reward (grantXP, loot) cannot prevent markGameWon. This is the game's win; it must not
     // be strandable by a reward that throws.
     useEffect(() => {
-        if (!bossActive || bossHealth > 0 || bossKilledRef.current || !leadsWorld()) return;
+        if (!bossActive || standing || bossKilledRef.current || !leadsWorld()) return;
         bossKilledRef.current = true;
         runBossKillEffects([
             // The slain dragon stays drawn while it dies: set in the same batch as 'deactivate', so React never commits a
@@ -353,7 +354,7 @@ export const useBossSystem = (playerLevel: number) => {
             }],
             ['tell', () => emit(EVENTS.dragonSlain, bossTier)],
         ]);
-    }, [bossActive, bossHealth, stats, bossTier]);
+    }, [bossActive, standing, stats, bossTier]);
 
     useEffect(() => {
         useGameStore.setState({ damageBoss: damageBoss, suspendBossEncounter: suspendEncounter });
@@ -406,7 +407,7 @@ export const useBossSystem = (playerLevel: number) => {
     }, [bossActive]);
 
     return {
-        bossActive, bossHealth, bossMaxHealth, bossPositionRef,
+        bossActive, bossMaxHealth, bossPositionRef,
         bossDefeated, bossPhase, damageBoss,
         bossTier, bossName: stats.name, shrinesLit,
     };

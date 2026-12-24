@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { fire, gun, loadGun, onBlast, setTargets, stepGun } from './gun.ts';
 import { SEA_LEVEL } from '../world/oceanProfile.js';
+import { ecs } from '../ecs/world.js';
+import type { Mob } from '../ecs/entity.ts';
 import { seaHere } from '../sea/seaHere.js';
 
 const open = seaHere() as { x: number; z: number };
@@ -25,6 +27,26 @@ describe('the bow gun', () => {
     off();
     expect(landed).toHaveLength(1);
     expect(landed[0]).toBeLessThan(2.3);
+  });
+
+  it('flies past a neighbour, whom nothing hurts, and bursts on a monster', () => {
+    const over = (body: { isNPC?: boolean; isAlly?: boolean }) => {
+      const mark = new THREE.Vector3(at.x, SEA_LEVEL, at.z - 60), camera = new THREE.PerspectiveCamera();
+      camera.position.set(at.x, SEA_LEVEL + 8, at.z + 20);
+      camera.lookAt(mark);
+      camera.updateMatrixWorld();
+      for (let i = 0; i < 120; i++) stepGun(1 / 60, camera, true);
+      fire();
+      const ball = gun.balls.find((b) => b.on)!;
+      const way = ball.at.clone().addScaledVector(ball.v, 0.3);
+      const e = ecs.add({ isMob: true, type: 'zombie', health: 500, maxHealth: 500, position: way, ...body } as unknown as Mob);
+      const landed: number[] = [], off = onBlast((p) => landed.push(Math.hypot(p.x - way.x, p.z - way.z)));
+      for (let i = 0; i < 240 && !landed.length; i++) stepGun(1 / 60, camera, true);
+      off();
+      ecs.remove(e);
+      return landed[0] < 3 ? 'burst on it' : 'flew past';
+    };
+    expect([over({}), over({ isNPC: true }), over({ isAlly: true })]).toEqual(['burst on it', 'flew past', 'flew past']);
   });
 
   it('on touch what was picked out stays picked out while the thumb comes off to fire and she turns; a mouse has no need of it', () => {

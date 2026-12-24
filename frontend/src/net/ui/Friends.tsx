@@ -21,7 +21,7 @@ import { useGameStore } from '../../store/useGameStore.jsx';
 import { casterMoved, markShadowCastersChanged } from '../../render/shadowSchedule.js';
 import { colourHex, nameText } from '../names.ts';
 import { deckOf, type Friend as Known } from '../play.ts';
-import { BONES, HeroBody, HIP_M, makeHero, SHIN_M, stepLoose, THIGH_M, useHero } from './heroBody.tsx';
+import { BONES, HeroBody, HIP_M, makeHero, SHIN_M, stepLoose, THIGH_M, useHero } from '../../render/heroBody.tsx';
 import type { Style } from '../../game/weapons.ts';
 import { realDelta } from '../../game/worldClock.ts';
 import { heroMoves, styleOf } from '../../motion/heroMoves.ts';

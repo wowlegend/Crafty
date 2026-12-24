@@ -170,7 +170,7 @@ async function film(page, name, shot) {
   if (TRY) ffmpeg('-i', join(OUT, name, '%04d.jpg'), '-vf', `scale=480:-1,tile=5x${Math.ceil(n / 5)}`, '-frames:v', '1', '-q:v', '3', join(OUT, `${name}-sheet.jpg`));
   else {
     if (SOUND) writeFileSync(join(OUT, `${name}.wav`), Buffer.from(await page.evaluate((s) => window.__hear.wav(s), from), 'base64'));
-    ffmpeg('-framerate', String(FPS), '-i', join(OUT, name, '%04d.jpg'), ...(SOUND ? ['-i', join(OUT, `${name}.wav`), '-c:a', 'aac', '-b:a', '192k'] : []), '-c:v', 'libx264', '-preset', 'fast', '-crf', arg('crf', '8'), '-pix_fmt', 'yuv420p', join(OUT, `${name}.mp4`));
+    ffmpeg('-framerate', String(FPS), '-i', join(OUT, name, '%04d.jpg'), ...(SOUND ? ['-i', join(OUT, `${name}.wav`), '-c:a', 'aac', '-b:a', '192k'] : []), '-c:v', 'libx264', '-preset', 'fast', '-crf', arg('crf', '8'), ...(SOUND ? ['-maxrate', '40M', '-bufsize', '60M'] : []), '-pix_fmt', 'yuv420p', join(OUT, `${name}.mp4`));
   }
   const told = await page.evaluate(() => window.__film.told?.());
   say(`${name}: ${n} pictures${told ? `\n${told}` : ''}`);

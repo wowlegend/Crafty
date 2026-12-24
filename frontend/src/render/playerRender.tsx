@@ -11,11 +11,11 @@ import { lineHand, travelPose } from '../travel/travel.ts';
 import { fishPose } from '../fishing/fishPose.ts';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { SPELL_COLORS } from '../systems/GameSystems';
 import { fillRibbonIndices } from '../combat/ribbonIndices.js';
 import { makeTrailRing, pushTrailPoint, dropExpiredTrailPoints, TRAIL_LIFE_SEC, TRAIL_CAPACITY } from '../combat/ribbonRing.js';
 import { HeldBlock } from './HeldBlock.tsx';
 import { useGameStore } from '../store/useGameStore';
+import { MAGIC } from '../theme/tokens.ts';
 import { WAND_CONFIGS } from '../game/spellVisualProfiles.ts';
 import { makeRibbonMaterial } from './ribbonMaterial.ts';
 import { heavyChargeLevel } from '../game/heavyAttack.ts';
@@ -29,6 +29,9 @@ import { GameMethods } from '../GameMethods';
 import { HERO_HANDS } from './heroHands.ts';
 import { useOwnHero } from '../game/heroes.ts';
 import { frameScale, swingPose, swingFit, chargePose, chargeFit, castPose, ELBOW, type HandPose } from './handPose.ts';
+
+/** The light at the wand's tip, by the spell in hand. */
+const WAND_LIGHT = { fireball: MAGIC.fire, iceball: MAGIC.ice, lightning: MAGIC.lightning, arcane: MAGIC.arcane };
 
 const _line = new THREE.Vector3();
 const _ribbonTip = new THREE.Vector3();
@@ -235,7 +238,7 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime }:
   const swingLatch = useRef<SwingLatch>({ startS: -1, sweep: slashSweep(1), melee: false });
   const slashRef = useRef<THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>>(null); // a crescent for a swing with no blade in the hand, which leaves no trail of its own
 
-  const currentSpellColor = SPELL_COLORS[activeSpell] || SPELL_COLORS.fireball;
+  const currentSpellColor = WAND_LIGHT[activeSpell] || WAND_LIGHT.fireball;
   const orbColor = useMemo(() => new THREE.Color(currentSpellColor).multiplyScalar(ORB_GAIN), [currentSpellColor]);
 
   const hands = HERO_HANDS[useOwnHero((s) => s.hero)] ?? HERO_HANDS[0];

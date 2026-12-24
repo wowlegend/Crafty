@@ -50,16 +50,3 @@ export function flinchTilt(hitDirX: number, hitDirZ: number, facingY: number, wa
   const localZ = hitDirX * s + hitDirZ * c;
   return { pitch: localZ * tilt * wave, roll: -localX * tilt * wave };
 }
-
-/**
- * Bias a horizontal spark velocity (vx,vz) toward a unit hit direction (dirX,dirZ) by `strength`
- * in [0,1], preserving horizontal speed. strength 0 = radial (unchanged); 1 = fully along the dir.
- * Used to spray hit sparks in a cone AWAY from the player along the real hit vector. Pure.
- */
-export function biasAlong(vx: number, vz: number, dirX: number, dirZ: number, strength = 0.6): { vx: number; vz: number } {
-  const dl = Math.hypot(dirX, dirZ);
-  if (dl === 0) return { vx, vz };
-  const ux = dirX / dl, uz = dirZ / dl;
-  const speed = Math.hypot(vx, vz);
-  return { vx: vx * (1 - strength) + ux * speed * strength, vz: vz * (1 - strength) + uz * speed * strength };
-}

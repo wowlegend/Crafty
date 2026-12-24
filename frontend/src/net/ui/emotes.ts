@@ -5,7 +5,7 @@
 // SVG in a 0 0 64 64 box: a part with `w` is a round-capped stroke that wide, one without is a fill.
 
 import type { CoopLine } from './coopStrings.ts';
-import type { BONES } from './heroBody.tsx';
+import type { BONES } from '../../render/heroBody.tsx';
 
 /** How long an emote plays, ms. */
 export const EMOTE_MS = 2500;

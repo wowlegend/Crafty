@@ -15,7 +15,7 @@ import { GREAT, rings, ringsRound } from '../game/spellRings.ts';
 import { slideMob } from '../game/mobSlide.ts';
 import { HITSTOP } from '../game/trauma.ts';
 import { worldNow } from '../game/worldClock.ts';
-import { playerBlow } from '../utils/combat.js';
+import { playerBlow } from '../combat/damage.js';
 import type { PlayerId } from '../net/messages.ts';
 import { stage, stand, type Mirrored } from '../powers/stage.ts';
 import { reached, dragonOnLine, lightning, show } from './armsWorld.ts';

@@ -13,7 +13,7 @@ import { SWING_COOLDOWN_MS, endString, gateSwing, slashSweep, swingShape, takeBu
 import { noteSwing } from '../game/playerDeeds.ts';
 import { SWORD_MOVES, weaponMoves } from '../game/weapons.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
-import { solveMeleeDamage } from '../utils/combat.ts';
+import { solveMeleeDamage } from '../combat/damage.ts';
 import type { Point } from '../types/place.ts';
 import { wallAhead } from './probe.ts';
 import type { Blow, Frame, Self } from './self.ts';

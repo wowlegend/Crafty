@@ -87,7 +87,7 @@ function Game() {
   const [looks, setLooks] = useState(0);
   look = () => setLooks((n) => n + 1);
   const isAlive = useGameStore((s) => s.isAlive);
-  const hook = useInputManager({ isAlive });
+  const hook = useInputManager(isAlive);
   const ref = useRef(hook);
   ref.current = hook;
   im = ref.current;
@@ -341,7 +341,7 @@ describe('the resume overlay, fed as App feeds MenuSystem, stands aside for ever
       <SoundProvider>
         <MenuSystem gameState={gameState} showAchievements={false} setShowAchievements={() => {}} showPowers={false}
           setShowPowers={() => {}} isPointerLocked={false} setIsPointerLocked={setActive} showStats={false}
-          setShowStats={() => {}} questSystem={{ achievements: [], unlockedAchievements: [], stats: {}, quests: [] }} />
+          setShowStats={() => {}} />
       </SoundProvider>
     );
   }

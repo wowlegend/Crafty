@@ -1,6 +1,6 @@
 // stow.ts: what the hands hold goes to the back while they are needed for something else: to swim, to climb, to hang from a kite.
 import * as THREE from 'three';
-import type { Style } from '../../game/weapons.ts';
+import type { Style } from '../game/weapons.ts';
 
 const STOW_S = 0.16;
 /** On the back, over the cloak: where the fist would be from the chest, metres, and the way the weapon points from there. A blade hangs hilt up over the shoulder, a head stands up. */
