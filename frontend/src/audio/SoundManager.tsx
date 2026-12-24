@@ -274,10 +274,11 @@ export const SoundProvider = ({ children, openAfterMs = 0 }: { children?: ReactN
   // modules; only their commentary stayed, so this file documented an API it no longer contained and a
   // reader looking for those generators found paragraphs promising them.
 
-  const playSound = (soundName: VoiceName, playbackRate = 1) => {
+  const playSound = (soundName: VoiceName, playbackRate = 1, waited = false) => {
     const ctx = audioContext.current;
-    const voice = soundEnabled && canSound(ctx) && roomFor(ctx, soundName) ? pickVoice(sounds.current, soundName) : null;
+    const voice = soundEnabled && canSound(ctx) && (waited || roomFor(ctx, soundName)) ? pickVoice(sounds.current, soundName) : null;
     if (!voice || !ctx) return;
+    if (voice.soon) { if (!waited) void voice.soon.then(() => playSound(soundName, playbackRate, true)); return; }
 
     try {
       const source = ctx.createBufferSource();

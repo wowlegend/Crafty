@@ -64,7 +64,8 @@ export function makeBot({ skill = 'steady', seed = 1, home = null, leash = 18, t
   /** The element whose turn it is, by its key: a tap, or held for the great one. */
   const cast = (nowMs, great) => {
     const open = CAST.map((el, i) => (S().runeBook.open.includes(el) ? i : -1)).filter((i) => i >= 0);
-    casting = open[turnOf++ % open.length];
+    const only = k.el ? CAST.indexOf(k.el) : -1; // `el` in its tune: a player of one element
+    casting = open.includes(only) ? only : open[turnOf++ % open.length];
     castTo = nowMs + (great ? 620 : 70);
     GameMethods.powers?.press(casting);
     m.casts += 1; if (great) m.greats += 1;

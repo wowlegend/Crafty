@@ -4,7 +4,7 @@ import manifest from './fightManifest.json';
 import { materialOf, sizeOf } from './bodies.ts';
 import { createHearFight, loadGrains } from './fightAudio.ts';
 import { createFightMixer } from './fightMixer.ts';
-import { contactSound, HOLD_MS } from './fightSound.ts';
+import { contactSound, HOLD_MS, swingSound } from './fightSound.ts';
 
 const BANK = readFileSync(new URL('./fight.bin', import.meta.url));
 
@@ -140,6 +140,16 @@ describe('the sound of a fight', () => {
     expect(thumps(3)).toHaveLength(1);
     expect(thumps(4)).toEqual([1, HOLD_MS[4]]);
     expect(thumps(5)).toEqual([1, HOLD_MS[5]]);
+  });
+
+  it('a blade alight adds to the air it cuts and to a hit that bites, and nothing to one that is turned aside', () => {
+    for (const lit of ['fire', 'frost', 'storm', 'void']) {
+      expect(swingSound('sword', 'light', lit).layers.length).toBeGreaterThan(swingSound('sword').layers.length);
+      const hit = (answer, l) => contactSound({ kind: 'edge', force: 2 }, 'flesh', answer, 1, l).layers;
+      expect(hit('hit', lit).slice(0, hit('hit').length), 'the steel is all still there').toEqual(hit('hit'));
+      expect(hit('hit', lit).length).toBeGreaterThan(hit('hit').length);
+      expect(hit('guarded', lit)).toEqual(hit('guarded'));
+    }
   });
 
   it('knows what a mob is made of and how big it is', () => {

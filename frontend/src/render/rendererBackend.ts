@@ -6,8 +6,9 @@
 // renderer are picked at mount. This module loads with the title, so it holds only the choice and imports nothing; the factory is
 // render/webgpuRenderer.js, fetched only when WebGPU draws, and WebGPU draws only once it is here.
 
-/** How long the adapter request may take before the page goes on with WebGL, ms. */
-export const ADAPTER_WAIT_MS = 1500;
+/** How long the adapter request may take before the page goes on with WebGL, ms. A first visit's own opening is busy: at 1.5 s half of them on a
+ *  rented Mac gave up on a card that answered a moment later, and played the whole visit on the older path. */
+export const ADAPTER_WAIT_MS = 10_000;
 
 /** PURE. True for exactly `renderer=webgpu` in a query string. */
 export function isWebGPUSearch(search?: string | null) {
