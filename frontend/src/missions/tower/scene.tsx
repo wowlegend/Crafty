@@ -11,7 +11,7 @@ import { WINDUP_MS } from '../../game/attackTelegraph.js';
 import { PooledLight } from '../../render/lightPool.jsx';
 import { siteYaw } from '../sites.ts';
 import { LAMPS } from './inside.ts';
-import { buildNext, builtSoFar, groupOf, models, type Models } from './models.ts';
+import { buildNext, builtSoFar, groupOf, letGo, models, type Models } from './models.ts';
 import { sanitize, stoneHome } from './rules.ts';
 import { SLABBACK, type TowerRun } from './run.ts';
 import { STANDING, movingSolids } from './solids.ts';
@@ -28,7 +28,8 @@ type Request = { intensity: number };
 const middle = ([a, b]: readonly [number, number]) => (a + b) / 2;
 /** Where a copy stands in the site's frame: the tower's own frame as it is, or turned over. */
 const POSE: Record<Copy, { y: number; roll: number }> = { up: { y: TOP_N, roll: Math.PI }, down: { y: -DOWN_H, roll: 0 } };
-const FAR_M = 720, BUILD_M = 300;
+/** Where the outside is drawn from, where the rooms are built from, and from where on they are given back: no spot between the last two does both by turns. */
+const FAR_M = 720, BUILD_M = 300, LEAVE_M = 400;
 
 /** How far this browser's player is from the tower, metres, on the ground plane. */
 const away = (run: TowerRun) => {
@@ -48,7 +49,9 @@ export function TowerFar({ run }: RunProps) {
       const m = d < 40 ? run.mine() : null, room = m && roomAt(m.at);
       group.current.visible = d < FAR_M && !(m && (m.copy === 'down' || room === 'library' || room === 'works'));
     }
-    if (++wait.current % 5 || d > FAR_M) return;
+    if (++wait.current % 5) return;
+    if (d > LEAVE_M && useGameStore.getState().missionHere !== run.id) letGo();
+    if (d > FAR_M) return;
     if (!outside) { buildNext('outside'); setOutside(models().outside ?? null); return; }
     if (d < BUILD_M) buildNext();
   });
@@ -63,7 +66,7 @@ export function TowerFar({ run }: RunProps) {
 const Box = ({ solid: { half, at, turnY = 0 } }: { solid: Solid }) => <CuboidCollider args={[half[0], half[1], half[2]]} position={[at[0], at[1], at[2]]} rotation={[0, turnY, 0]} />;
 
 /** What stops a body, in both copies. */
-const Solids = React.memo(function Solids({ run }: RunProps) {
+export const Solids = React.memo(function Solids({ run }: RunProps) {
   const raw = useGameStore((s) => s.missions?.tower);
   const story = useMemo(() => sanitize(raw), [raw]);
   // The hall's bars close behind whoever wakes its tortoise, which no record says.
@@ -75,7 +78,7 @@ const Solids = React.memo(function Solids({ run }: RunProps) {
       {Object.entries(movingSolids(story, copy, (h) => (h === 'works' ? barred : !story.library))).map(([name, [stands, box]]) => {
         if (!stands) return null;
         const key = `${name}:${box.at.join()}`;
-        return name === 'gate' || name === 'door' ? <ShutDoor key={key} {...box} /> : <RigidBody key={key} type="fixed" colliders={false}><Box solid={box} /></RigidBody>;
+        return name === 'stone' ? <RigidBody key={key} type="fixed" colliders={false}><Box solid={box} /></RigidBody> : <ShutDoor key={key} {...box} />;
       })}
     </group>
   ));
@@ -157,6 +160,7 @@ export function TowerScene({ run }: RunProps) {
   const root = useRef<THREE.Group>(null), free = useRef<THREE.Group>(null);
   const lamps = useRef<(Request | null)[]>([]), stood = useRef(0);
   const shown = useRef<Copy | null>(null), ease = useRef({ library: 0, works: 0, gate: 0, door: 0, chest: 0, plate: 0, press: 0 });
+  const taken = useRef(run.record().done); // whoever comes back to the chest carries what was in it
   const veil = useMemo(() => makeVeil(canvas.parentElement), [canvas]);
   const tortoise = useTortoise(run);
 
@@ -217,7 +221,7 @@ export function TowerScene({ run }: RunProps) {
     m.works?.set({ open: e.works });
     m.gate?.set({ open: e.gate });
     m.door?.set({ open: e.door });
-    m.chest?.set({ t: t / 1000, open: e.chest, glow: r.keeper ? 1 : 0.3 });
+    m.chest?.set({ t: t / 1000, open: taken.current ? 1 : e.chest, glow: r.keeper ? 1 : 0.3, taken: taken.current });
     m.plate?.set({ t: t / 1000, pressed: e.plate });
     m.rails?.set({ t: t / 1000, pressed: e.press });
     if (m.stone) { m.stone.group.position.set(stone.x, stone.n, stone.z); m.stone.set({ t: t / 1000, lit: r.works ? 1 : 0.25 }); }

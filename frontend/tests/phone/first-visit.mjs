@@ -180,7 +180,7 @@ async function visitOnce(url, waits, shoot = async () => {}, traced = false, spe
     await cdp.send('Network.emulateNetworkConditions', LINE);
     await page.addInitScript(watchFrames);
     // As if the card had been asked and had answered this (render/deviceTier.ts).
-    if (speed) await page.addInitScript((v) => { localStorage.setItem('crafty_device', JSON.stringify({ speed: v, at: Date.now() })); }, speed);
+    if (speed) await page.addInitScript((v) => { localStorage.setItem('crafty_device', JSON.stringify({ speed: v, at: Date.now(), sure: true })); }, speed);
     let zero = 0;
     await page.addInitScript(watchBuilding);
     cdp.on('Network.requestWillBeSent', (e) => { zero ||= e.timestamp; open.set(e.requestId, { name: e.request.url.split('/').slice(3).join('/').slice(0, 60), from: (e.timestamp - zero) * 1000 }); });
