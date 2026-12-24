@@ -6,16 +6,19 @@
  */
 import { mkdirSync } from 'node:fs';
 import { chromium } from '@playwright/test';
+import { noPicture } from '../../tests/_support/noPicture.js';
+import { softCard, takeSoftCard } from '../../tests/_support/softCard.js';
 
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
 const AT = arg('at', 'http://localhost:8787'), OUT = arg('out', 'keep-out');
 mkdirSync(OUT, { recursive: true });
 const mac = process.platform === 'darwin';
-const browser = await chromium.launch({ channel: 'chromium', args: mac ? ['--use-angle=metal', '--ignore-gpu-blocklist'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const browser = await chromium.launch(mac ? { channel: 'chromium', args: ['--use-angle=metal', '--ignore-gpu-blocklist'] } : softCard());
 
 /** A device of its own: nothing of another's is in it. */
 async function device(name, { passkeys = true, size = { width: 1280, height: 720 } } = {}) {
   const context = await browser.newContext({ viewport: size }), page = await context.newPage();
+  if (!mac) { await page.addInitScript(takeSoftCard); await page.addInitScript(noPicture, 'the world alone'); } // the pictures are of all but the world
   page.on('pageerror', (e) => console.log(`${name}: page error: ${e.message}`));
   page.on('console', (m) => { if (/kept hero/.test(m.text())) console.log(`${name}: ${m.text().slice(0, 300)}`); });
   const cdp = await context.newCDPSession(page);

@@ -23,6 +23,7 @@ import cubeLand from '../saves/2026-12-13-cube-land.json';
 // How the story begins, over the real store, the real talk router with villagers in the ECS and the real event bus: Old Pike hands
 // over the fire, Mara a shield, and the first dawn sends the player to the ring. In the running game: tests/e2e/quest-spine.spec.js.
 
+const OLD_SAVES = Object.entries(import.meta.glob('../saves/*.json', { eager: true, import: 'default' }));
 mergeStrings(NIGHT_STRINGS);
 mergeStrings(STORY_STRINGS);
 let clock = 0, spine, offStore;
@@ -93,9 +94,27 @@ it('whoever mended a place before Mara or the night, and closed the page, is sti
   again(2, { nightCount: 1, gameTime: 1000, isDay: false });
   busEmit(EVENTS.dawn, 1, 0);
   expect(S().missionCard?.id).toBe('story.dawn');
+  // One whose beats are all behind it comes back as it was saved.
+  again(3, { nightCount: 2 });
+  expect(S().questSpine).toEqual({ index: 3 });
   // In a world from before the story the bell was no part of it, and nothing waits for Mara.
   again(1, { questSpine: { index: 1, accepted: true, done: false } });
   expect(goalOf(S())).toBe('home');
+});
+
+it('a story comes back as it was saved, from every version there was, and says no more of a night once its beginning is over', () => {
+  const open = (save) => { act(() => S().loadWorldData(structuredClone(save))); return S().questSpine; };
+  const saved = () => JSON.parse(JSON.stringify(buildSaveData(S(), { position: { x: 0, y: 20, z: 0 } })));
+  expect(OLD_SAVES.length).toBeGreaterThan(6);
+  for (const [name, save] of OLD_SAVES) {
+    const first = open(save);
+    expect(open(saved()), name).toEqual(first);
+    if (first.index === 3) expect(first, name).toEqual({ index: 3 });
+  }
+  // The version of 24 Dec 2026, 12:30 UTC, wrote it into finished ones too.
+  const touched = saved();
+  touched.questState = { ...touched.questState, spine: { index: 3, held: true } };
+  expect(open(touched)).toEqual({ index: 3 });
 });
 
 it('nobody hands over a fire that is out', () => {

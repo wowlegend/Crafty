@@ -52,13 +52,13 @@ it('Riser: a heavy throws one up and the hero with them, light blows go on up th
       }
       return done();
     };
-    f.press('heavy');
+    f.hand.press('heavy');
     expect([style, until(() => at.y > 2)]).toEqual([style, true]);
     expect(Math.hypot(e.position.x - at.x, e.position.z - at.z), `${style}: it hangs over the hero`).toBeLessThan(2.5);
     expect(e.position.y).toBeGreaterThan(2);
-    f.press('light');
+    f.hand.press('light');
     expect([style, until(() => hits.length > 1), hits]).toEqual([style, true, ['charged', 'light1']]);
-    f.press('heavy');
+    f.hand.press('heavy');
     expect([style, until(() => air.slam), until(() => at.y === 0 && !air.on), hits[2]]).toEqual([style, true, true, 'player']);
     ecs.remove(e); moments.clearMoments(); f.afoot(false);
   }

@@ -36,12 +36,13 @@ import { whenLoaded } from '../_support/whenLoaded.js';
  *   T0 identity (a comment edit)                                             -> must SURVIVE
  */
 
+vi.mock('../../src/render/rendererBackend.ts', () => ({ cardFound: Promise.resolve(true) }));
 vi.mock('../../src/GameScene', () => ({ GameScene: () => { globalThis.__worldRan?.(); return null; } }));
 vi.mock('../../src/ui/HUD', () => ({ HUD: () => null }));
 vi.mock('../../src/ui/TouchControls', () => ({ default: () => null }));
 vi.mock('../../src/ui/DebugOverlay', () => ({ DebugOverlay: () => null }));
 vi.mock('../../src/devtest/devBridge.js', () => ({ installDevBridge: () => {} }));
-vi.mock('../../src/render/dragonLoader.js', () => ({ preloadDragon: () => {}, shouldPreloadAtMount: () => false }));
+vi.mock('../../src/dragon/loader.ts', () => ({ preloadDragon: () => {}, shouldPreloadAtMount: () => false }));
 vi.mock('../../src/audio/SoundManager', () => ({
   SoundProvider: ({ children }) => children,
   useSounds: () => ({ musicEnabled: false, playBackgroundMusic: () => {}, resumeAudio: () => {} }),

@@ -46,7 +46,7 @@ export function swing(p: Self, opts?: { heavy?: boolean; bufferedStep?: number }
     return;
   }
   if (playerFight.ready && !beastEl) {
-    playerFight.press(heavy ? 'heavy' : 'light');
+    playerFight.hand.press(heavy ? 'heavy' : 'light');
     if (heavy) emit(EVENTS.verbUsed, 'heavy');
     p.lastAttackTime = performance.now();
     return;

@@ -1,11 +1,9 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import { computeHeight, riverCut, RIVER_BED_Y, HOME_CALM_INNER, LAIR_CALM_INNER, LAIR_SITE, RIVER_SEA_LEVEL, RIVER_WATER_STRENGTH } from '../../src/world/heightAt.js';
+import { computeHeight, riverCut, RIVER_BED_Y, HOME_CALM_INNER, LAIR_CALM_INNER, LAIR_SITE, RIVER_SEA_LEVEL } from '../../src/world/heightAt.js';
 import { columnSurface } from '../../src/world/columnSurface.js';
 import { makeWorldNoise } from '../../src/world/worldNoise.js';
 import { SEA_LEVEL, OCEAN_CONTINENT_THRESHOLD } from '../../src/world/oceanProfile.js';
-import { farRiver, HORIZON_OUTER, HORIZON_SECTORS } from '../../src/world/farField.ts';
-import { waterVisibleNear, OCEAN_SAMPLE_RADIUS } from '../../src/world/oceanVisibility.js';
-import { surfaceBlockAt, riverWaterWithin, seedClimate } from '../../src/world/climate.js';
+import { seedClimate } from '../../src/world/climate.js';
 
 // RIVERS (World W2; registry REVIEW:world-w1:rivers; world/heightAt.js riverAt). Measured on seed 12345 over a 4.8 km
 // square of wild land at 8 m: rivers hold about 3% of its land as water, four fifths of that water is one body with the
@@ -134,68 +132,3 @@ describe('rivers in the wild lands, seed 12345', () => {
   });
 });
 
-describe('a river is seen where its voxels are not read', () => {
-  /** Columns on a river's centre line at full strength, from the grid. */
-  function centres(max) {
-    const out = [];
-    for (let i = 0; i < N && out.length < max; i += 3) {
-      for (let j = 0; j < N && out.length < max; j += 3) {
-        if (strength[i * N + j] < 1 || across[i * N + j] > 0.5) continue;
-        const x = X0 + j * STEP, z = Z0 + i * STEP;
-        const c = columnSurface(noise2D, x, z);
-        if (c.continent >= OCEAN_CONTINENT_THRESHOLD && c.river.dist < 3) out.push([x, z]);
-      }
-    }
-    return out;
-  }
-
-  it('the horizon ring draws water at every vertex within half its spacing of a river, so a river is an unbroken line', () => {
-    const reach = (Math.PI * 2 * HORIZON_OUTER) / HORIZON_SECTORS / 2;
-    const pts = centres(200);
-    expect(pts.length, 'SETUP: river centres found').toBeGreaterThan(100);
-    let drawn = 0, drawnAtZero = 0, total = 0;
-    for (const [x, z] of pts) {
-      for (let k = 0; k < 8; k++) {
-        const a = (k / 8) * Math.PI * 2, d = reach * 0.8;
-        const s = surfaceBlockAt(x + Math.cos(a) * d, z + Math.sin(a) * d);
-        total++;
-        if (s.isWater || farRiver(s.river, reach)) drawn++;
-        if (s.isWater || farRiver(s.river, 0)) drawnAtZero++;
-      }
-    }
-    expect(drawn / total).toBeGreaterThan(0.9);
-    expect(drawnAtZero / total, 'CONTROL: the vertices drawn by the river\'s own width alone').toBeLessThan(0.6);
-  });
-
-  it('the ocean plane shows from every side of a river it can reach', () => {
-    const sample = (x, z) => surfaceBlockAt(x, z).surfaceY;
-    let n = 0;
-    const dry = [];
-    for (const [x, z] of centres(200)) {
-      for (const d of [60, 75, 88]) {
-        for (const a of [0.3, 1.9, 4.4]) {
-          const cx = x + Math.cos(a) * d, cz = z + Math.sin(a) * d;
-          n++;
-          if (!waterVisibleNear(cx, cz, sample, riverWaterWithin, OCEAN_SAMPLE_RADIUS)) dry.push([cx, cz]);
-        }
-      }
-    }
-    expect(n, 'SETUP: river centres found').toBeGreaterThan(900);
-    expect(dry, `of ${n} spots 60 to 88 m from a river`).toEqual([]);
-  });
-
-  it('a gully too weak to hold water is not drawn as water', () => {
-    let dry = 0, drawn = 0;
-    for (let i = 0; i < N; i += 2) {
-      for (let j = 0; j < N; j += 2) {
-        if (strength[i * N + j] <= 0 || across[i * N + j] > 1) continue;
-        const s = surfaceBlockAt(X0 + j * STEP, Z0 + i * STEP);
-        if (s.river.strength <= 0 || s.river.strength >= RIVER_WATER_STRENGTH || s.river.dist > s.river.halfWidth) continue;
-        dry++;
-        if (farRiver(s.river, 0)) drawn++;
-      }
-    }
-    expect(dry, 'SETUP: gully columns found').toBeGreaterThan(10);
-    expect(drawn).toBe(0);
-  });
-});

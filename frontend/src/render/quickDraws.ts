@@ -235,9 +235,6 @@ class Card {
 /** Counts for the measurements: draws that read a card, and that went through three. */
 export const quickCounts = { quick: 0, slow: 0 };
 
-/** Whether the renderer draws a mesh's `pieces` (pieces.ts). */
-export let drawsPieces = false;
-
 export function installQuickDraws(renderer: QuickRenderer) {
   const { backend, _nodes: nodes, _geometries: geometries, _bindings: bindings, _pipelines: pipelines, _textures: textures, _objects: objects } = renderer;
   const cards = new WeakMap<object, Card[]>();
@@ -525,7 +522,6 @@ export function installQuickDraws(renderer: QuickRenderer) {
     renderer.info.update(object, p.vertexCount, p.instanceCount);
   }
 
-  drawsPieces = true;
   const direct = renderer._renderObjectDirect;
   renderer._renderObjectDirect = function quickDraw(object, material, scene, camera, lights, group, clipping, pass) {
     if (object.castsOnly && renderer._currentSourceMaterial === null) return; // in the sun's maps three draws a material of its own in this one's place

@@ -187,7 +187,7 @@ touchscreen the left thumb runs, and the right one looks and fights.
 
 ### How it is made
 
-- **It is a web page.** three.js draws the world, on WebGPU where the browser has it and on WebGL 2 where it does not. React
+- **It is a web page.** three.js draws the world, on WebGPU. React
   draws the panels, and Rapier says what is solid. The game is written in TypeScript.
 - **The land comes out of one number.** Worker threads shape it as you walk: smooth ground you can dig, forests, rivers, caves.
 - **The giant is a creature and a place at once.** You climb a shell that moves under your feet, and four browsers hold the

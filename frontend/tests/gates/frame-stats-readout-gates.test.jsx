@@ -48,8 +48,6 @@ const { FrameStats } = await import('../../src/render/FrameStats.jsx');
 const { trackRenderer, _resetGlDiagnosticsForTest } = await import('../../src/render/glDiagnostics.js');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 
-const UNMASKED = 0x9246;
-const GPU = 'ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max, Unspecified Version)';
 let clock = 0;
 let lost = false;
 
@@ -63,11 +61,7 @@ beforeEach(() => {
   h.gl = {
     getPixelRatio: () => 1.5,
     domElement: { width: 100, height: 100 },
-    getContext: () => ({
-      RENDERER: 0x1f01,
-      getExtension: () => ({ UNMASKED_RENDERER_WEBGL: UNMASKED }),
-      getParameter: () => { if (lost) throw new Error('context lost'); return GPU; },
-    }),
+    backend: { get device() { return lost ? undefined : { adapterInfo: { vendor: 'apple', architecture: 'metal-3' } }; } },
   };
   trackRenderer(h.gl);
   vi.spyOn(performance, 'now').mockImplementation(() => clock);
@@ -126,13 +120,13 @@ describe('FrameStats, mounted', () => {
       .toBe('Tier High · DPR 1.50 · Frame cap Unlimited');
   });
 
-  it('the GPU line follows a context that fails its first read and then recovers (F4)', () => {
+  it('the GPU line follows a card that is gone at its first read and then comes back (F4)', () => {
     lost = true;
     render(<FrameStats capActive />);
     frames(1000);
-    expect(readout().textContent.split('\n')[2], 'a lost context reads "unknown"').toBe('GPU unknown');
+    expect(readout().textContent.split('\n')[2], 'a lost card reads "unknown"').toBe('GPU unknown');
     lost = false;
     frames(1300);
-    expect(readout().textContent.split('\n')[2], 'the stuck "unknown" must be re-read once the context answers').toBe(`GPU WebGL (${GPU})`);
+    expect(readout().textContent.split('\n')[2], 'the stuck "unknown" must be re-read once the card is back').toBe('GPU WebGPU (apple, metal-3)');
   });
 });

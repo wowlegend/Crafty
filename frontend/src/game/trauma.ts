@@ -21,7 +21,7 @@ export function addTrauma(trauma: number, amount: number) {
 }
 
 /**
- * The loudest impact weight any producer passes (BossEntity's phase-1 roar is 1.8).
+ * The loudest impact weight any producer passes (Dragon's phase-1 roar is 1.8).
  *
  * Producers do not speak in trauma; they speak in HOW HARD THE HIT WAS -- 0.4 for a spell that missed,
  * 1.6 for a melee crit. Clamping those to 1.0 at the door would flatten the entire hierarchy the trauma^2

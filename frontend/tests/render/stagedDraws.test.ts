@@ -4,14 +4,14 @@ import { stageDraws, untilBuilt, BUILD_MS, type StagedRenderer } from '../../src
 /** three's renderer: a draw shows its object once its pipeline is compiled, and builds what it lacks on the spot. */
 function fake(costMs: number) {
   let clock = 0;
-  const shown: string[] = [], compiling: (() => void)[] = [];
+  const shown: string[] = [], freed: string[] = [], compiling: (() => void)[] = [];
   const data = new Map<object, { pipeline?: { ready: boolean } }>();
   const of = (o: object) => data.get(o) ?? data.set(o, {}).get(o)!;
   const renderer = {
     _currentRenderContext: {}, _currentRenderBundle: null,
     _objects: { get: (object: object) => object },
     _nodes: { nodeBuilderCache: new Map(), updateBefore() {}, updateForRender() { clock += costMs; } },
-    _geometries: { updateForRender() {} }, _bindings: { updateForRender() {} },
+    _geometries: { updateForRender() {}, deleteNodeAttributes(o: { name: string }) { freed.push(o.name); } }, _bindings: { updateForRender() {} },
     _pipelines: {
       get: of,
       getForRender(o: object, promises: Promise<unknown>[]) { const pipeline = { ready: false }; of(o).pipeline = pipeline; promises.push(Promise.resolve()); compiling.push(() => { pipeline.ready = true; }); },
@@ -19,7 +19,7 @@ function fake(costMs: number) {
     _renderObjectDirect(object: { name: string }) { const d = of(object); d.pipeline ??= { ready: true }; if (d.pipeline.ready) shown.push(object.name); },
   } as unknown as StagedRenderer;
   const frame = (scene: object, objects: object[], material: object = {}) => { shown.length = 0; for (const o of objects) renderer._renderObjectDirect(o as never, material, scene, {}, {}, null, {}); return [...shown]; };
-  return { renderer, frame, now: () => clock, compiled: () => compiling.splice(0).forEach((f) => f()) };
+  return { renderer, frame, freed, now: () => clock, compiled: () => compiling.splice(0).forEach((f) => f()) };
 }
 const thing = (name: string) => ({ name, geometry: { drawRange: {} } });
 
@@ -59,6 +59,15 @@ describe('things seen for the first time', () => {
     expect(three.frame(world, [...land, thing('new light')])).toEqual(['hill', 'trees', 'sky', 'new light']);
     play();
     expect(three.frame(world, [...land, thing('site')])).toEqual(['hill', 'trees', 'sky']);
+  });
+
+  it('have no shader written for them when they go before their turn: three would write it for whatever is drawn into then, and keep it for all of their kind', () => {
+    const three = fake(0);
+    stageDraws(three.renderer, [{}], three.now);
+    const { _geometries } = three.renderer;
+    _geometries.deleteNodeAttributes({ ...thing('in line'), _nodeBuilderState: null } as never);
+    _geometries.deleteNodeAttributes({ ...thing('drawn'), _nodeBuilderState: {} } as never);
+    expect(three.freed).toEqual(['drawn']);
   });
 
   it('leaves the full-screen passes and other scenes alone', () => {

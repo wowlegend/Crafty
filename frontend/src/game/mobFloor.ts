@@ -74,16 +74,17 @@ export function reachesFloor(faces: readonly number[], feet: number) {
  * The faces of one column, descending and alternating top, bottom, top, ..., from its `count` crossings, the highest first:
  * `ys[i]` its height, `entering[i]` whether the line goes from air into solid there. A crossing that does not change the
  * side the walk is on is no face. Two on one plane, back to back, are one solid resting on another: the walk stays in it.
- * `out` is overwritten with the faces and returned.
+ * `of[i]` is whose crossing it is, a bit for each kind of solid: a trunk stands a little way in the land, and the line that
+ * leaves it there is still in rock. `out` is overwritten with the faces and returned.
  */
-export function columnFaces(ys: ArrayLike<number>, entering: ArrayLike<boolean | number>, count: number, out: number[]): number[] {
-  let n = 0;
+export function columnFaces(ys: ArrayLike<number>, entering: ArrayLike<boolean | number>, count: number, out: number[], of?: ArrayLike<number>): number[] {
+  let n = 0, inside = 0;
   for (let i = 0; i < count;) {
-    const inAir = n % 2 === 0;
-    const y = ys[i];
-    let enters = false;
-    for (; i < count && y - ys[i] <= SAME_PLANE; i++) if (entering[i]) enters = true;
-    if (enters === inAir) out[n++] = y;
+    const wasIn = inside !== 0, y = ys[i];
+    let enters = 0, leaves = 0;
+    for (; i < count && y - ys[i] <= SAME_PLANE; i++) { const bit = of ? of[i] : 1; if (entering[i]) enters |= bit; else leaves |= bit; }
+    inside = (inside & ~leaves) | enters;
+    if ((inside !== 0) !== wasIn) out[n++] = y;
   }
   out.length = n;
   return out;

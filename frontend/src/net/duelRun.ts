@@ -69,8 +69,8 @@ export function createDuelRun() {
     feltHit = h;
     const to = players().find((p) => p.id === h.to), by = players().find((p) => p.id === h.by);
     if (!to || !by) return;
-    if (h.by === id && h.a === 'parry') playerFight.turnedAway(OPEN_MS);
-    if (h.to === id && playerFight.sparred({ x: by.x, y: by.y, z: by.z }, BLOWS[h.k] / HEARTS, h.k === 'heavy' || h.k === 'spell', h.a ?? null)) {
+    if (h.by === id && h.a === 'parry') playerFight.theirs.turnedAway(OPEN_MS);
+    if (h.to === id && playerFight.theirs.sparred({ x: by.x, y: by.y, z: by.z }, BLOWS[h.k] / HEARTS, h.k === 'heavy' || h.k === 'spell', h.a ?? null)) {
       if (h.a) return; // held or turned: they stand where they stood
     } else s.playSpatialSound?.(h.a ? 'parry' : 'hit', [to.x, to.y - 0.5, to.z], h.a === 'guard' ? 0.75 : h.k === 'heavy' ? 0.8 : 1, 30);
     if (h.to !== id) return;

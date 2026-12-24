@@ -2,7 +2,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { bossHide, bossCombat, resetBossCombat } from '../../src/game/bossCombat.js';
 import { renderHook, cleanup, act } from '@testing-library/react';
-import { useBossSystem } from '../../src/world/bossSystem';
+import { useBossSystem } from '../../src/dragon/encounter.ts';
 import { useQuestSystem } from '../../src/quests/useQuestSystem.js';
 import { QUEST_LIST } from '../../src/quests/list.js';
 import { useGameStore } from '../../src/store/useGameStore';
@@ -30,7 +30,7 @@ const BOSS_HIDE = bossHide(1);
  * Each case reads the hook, the store and the next save, and walks the player to the lair, so the arrival poll is seen
  * waking a fight (presence) before it is seen staying quiet.
  *
- * Mutation-Proof: via scripts/dev/mutate.sh on src/world/bossSystem.js, src/QuestSystem.jsx and
+ * Mutation-Proof: via scripts/dev/mutate.sh on src/dragon/encounter.ts, src/QuestSystem.jsx and
  * src/store/useGameStore.jsx, receipts in the commit.
  */
 

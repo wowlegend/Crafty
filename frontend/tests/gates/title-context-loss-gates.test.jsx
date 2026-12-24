@@ -18,14 +18,14 @@ beforeEach(() => {
   vi.useFakeTimers();
   reload.mockClear();
   window.sessionStorage.clear();
-  useGameStore.setState({ isWebGLContextLost: false, isSpawnChunkLoaded: true, titleCovering: true, gameStarted: false });
+  useGameStore.setState({ graphicsLost: false, isSpawnChunkLoaded: true, titleCovering: true, gameStarted: false });
 });
-afterEach(() => { cleanup(); vi.useRealTimers(); useGameStore.setState({ isWebGLContextLost: false, titleCovering: false }); });
+afterEach(() => { cleanup(); vi.useRealTimers(); useGameStore.setState({ graphicsLost: false, titleCovering: false }); });
 
 describe('graphics lost behind the title', () => {
   it('no panel covers the title, and the page reloads by itself once a tab', () => {
     mount();
-    act(() => useGameStore.setState({ isWebGLContextLost: true }));
+    act(() => useGameStore.setState({ graphicsLost: true }));
     expect(screen.queryByTestId('context-loss-panel')).toBeNull();
     act(() => vi.advanceTimersByTime(5000));
     expect(reload).toHaveBeenCalledTimes(1);
@@ -37,9 +37,9 @@ describe('graphics lost behind the title', () => {
 
   it('a browser that brings the graphics back in time is left alone', () => {
     mount();
-    act(() => useGameStore.setState({ isWebGLContextLost: true }));
+    act(() => useGameStore.setState({ graphicsLost: true }));
     act(() => vi.advanceTimersByTime(1500));
-    act(() => useGameStore.setState({ isWebGLContextLost: false }));
+    act(() => useGameStore.setState({ graphicsLost: false }));
     act(() => vi.advanceTimersByTime(20000));
     expect(reload).not.toHaveBeenCalled();
   });
@@ -47,7 +47,7 @@ describe('graphics lost behind the title', () => {
   it('Start while they are lost brings them back instead of starting a black game', () => {
     const play = vi.fn();
     mount(play);
-    act(() => useGameStore.setState({ isWebGLContextLost: true }));
+    act(() => useGameStore.setState({ graphicsLost: true }));
     fireEvent.click(document.querySelector('.title-play'));
     expect(play).not.toHaveBeenCalled();
     expect(reload).toHaveBeenCalledTimes(1);

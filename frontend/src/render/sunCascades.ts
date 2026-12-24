@@ -1,9 +1,9 @@
-// The sun's shadow in cascades (three r187's CSMShadowNode, WebGPU only): a small map close to the eye and wider ones
+// The sun's shadow in cascades (three r187's CSMShadowNode): a small map close to the eye and wider ones
 // behind it, so a block's shadow edge at the feet is drawn by several texels while the far ground still has a shadow.
 // One map over the whole loaded square, as before, spent 6 to 14 texels a metre everywhere (render/quality.js
 // shadowMapSize over (renderDistance + 0.5) x 32 m), so the shadows nearest the eye were the coarsest the game showed.
 
-import type { DirectionalLight, DirectionalLightShadow, Object3D } from 'three';
+import type { Object3D } from 'three';
 import type { CSMShadowNode, CSMShadowNodeData } from 'three/addons/csm/CSMShadowNode.js';
 import type { Tier } from './tierGovernor.ts';
 
@@ -29,25 +29,10 @@ export const CASCADE_FOV_DEG = 80;
 /** The screen shape the widths are judged on. */
 export const JUDGED_ASPECT = 16 / 9;
 
-// render/webgpuRenderer.js installs the cascades' maker here after init (render/sunCascadesNode.js): three's WebGPU
-// build stays out of the boot chunk, and under the WebGL renderer there is no maker and the sun keeps its one map.
 /** The splits in force, read through this so that a tier change moves them in place. */
 export interface LiveSplits { splits: readonly number[] }
 /** What stands in for the light where only its place and aim are read. */
 export type ShadowStand = Object3D & { target: Object3D };
-type MakeCascades = (light: DirectionalLight, live: LiveSplits, stand: ShadowStand) => CSMShadowNode;
-let makeCascades: MakeCascades | null = null;
-let soften: ((shadow: DirectionalLightShadow) => void) | null = null;
-/** The soft edge of the sun's shadow (render/sunShadowFilter.ts), for a tier's one map as for the cascades. */
-export function setShadowSoftener(fn: typeof soften) { soften = fn; }
-export function softenShadow(shadow: DirectionalLightShadow | null | undefined) {
-  if (!shadow) return;
-  if (soften) soften(shadow);
-  else shadow.bias = -0.0001;
-}
-export function setSunCascadeFactory(make: MakeCascades | null) { makeCascades = make; }
-export const sunCascadeFactory = () => makeCascades;
-
 /**
  * Free a cascades node and the shadow maps of its lights. three's CSMShadowNode.dispose (r187) takes its lights out of
  * the scene but leaves each cascade's ShadowNode and its shadow target on the GPU, so every mount of the cascades (a

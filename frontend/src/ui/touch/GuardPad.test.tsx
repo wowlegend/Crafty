@@ -5,7 +5,7 @@ import { playerFight } from '../../fight/playerFight.ts';
 import { GuardPad } from './GuardPad.tsx';
 
 let ready = true;
-const foe = (there: boolean) => { playerFight.target = there ? ({} as typeof playerFight.target) : null; };
+const foe = (there: boolean) => { playerFight.foes.target = there ? ({} as typeof playerFight.foes.target) : null; };
 beforeEach(() => { vi.useFakeTimers(); ready = true; vi.spyOn(playerFight, 'ready', 'get').mockImplementation(() => ready); playerFight.guard(false); });
 afterEach(() => { cleanup(); foe(false); vi.restoreAllMocks(); vi.useRealTimers(); });
 const pass = (ms: number) => act(() => { vi.advanceTimersByTime(ms); });

@@ -1,33 +1,16 @@
-// R3F wrapper: a per-instance MeshToonMaterial with the shared 2-band gradient
-// + the fresnel rim baked in at construction (so onBeforeCompile is set before
-// first compile). `rimStrength` defaults to RIM.strength at every tier; a caller may
-// set its own (0 disables the rim cheaply without a recompile). Isolated from the pure
-// characterStyle.ts so the unit test stays renderer-free.
-import { MeshToonMaterial, type ColorRepresentation } from 'three';
+// The toon surface as an element: the shared 2-band gradient and the fresnel rim (render/mobNodeMaterials.ts), one for each body. `rimStrength`
+// defaults to RIM.strength at every tier; a caller may set its own (0: no rim).
+import type { ColorRepresentation } from 'three';
 import { extend, type ThreeElements } from '@react-three/fiber';
-import { getToonGradient, installRim, RIM, type RimUniforms } from './characterStyle.ts';
-import { useWebGPUCanvas } from './webgpuCanvas.js';
-import { skyFrameRef } from './mood.js';
+import { RIM, type RimUniforms } from './characterStyle.ts';
+import { MobToonNodeMaterial } from './mobNodeMaterials.ts';
+import { skyFrameRef } from './mood.ts';
 
-class MobToonMaterialImpl extends MeshToonMaterial {
-  constructor() {
-    super();
-    this.gradientMap = getToonGradient();
-    installRim(this); // strength overridable per-instance via userData.rim
-  }
-}
-// WebGPURenderer does not run onBeforeCompile, so the rim and the flash would be lost: render/webgpuRenderer.js
-// registers the node twin (render/mobToonNodeMaterial.ts) as the WebGPU canvas's element before the scene mounts.
-extend({ MobToonMaterialImpl, MobToonTwinMaterialImpl: MobToonMaterialImpl });
-let twin: new () => object = MobToonMaterialImpl;
-export function setMobToonMaterialClass(Impl: typeof twin) {
-  twin = Impl;
-  extend({ MobToonTwinMaterialImpl: Impl });
-}
+extend({ MobToonNodeMaterial });
+/** It takes what three's own toon material does. */
+const Material = 'mobToonNodeMaterial' as string as 'meshToonMaterial';
 
 export function MobToonMaterial({ color, rimStrength = RIM.strength, rimColor, moonlit = false, ...props }: ThreeElements['meshToonMaterial'] & { rimStrength?: number; rimColor?: ColorRepresentation; moonlit?: boolean }) {
-  // Its own element, registered above, which takes what a toon material does.
-  const Material = (useWebGPUCanvas() ? 'mobToonTwinMaterialImpl' : 'mobToonMaterialImpl') as string as 'meshToonMaterial';
   return (
     <Material
       attach="material"

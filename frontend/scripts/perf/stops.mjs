@@ -42,7 +42,7 @@ try {
     console.log(`  handed to the card: ${up.length} textures, ${(up.reduce((a, u) => a + u[2], 0) / 1e6).toFixed(0)} MB, ${Math.round(up.reduce((a, u) => a + u[1], 0))} ms\n${slow.map(([at, ms, bytes, what]) => `      ${((at - zero) / 1000).toFixed(1)}s ${ms.toFixed(0)} ms ${(bytes / 1e6).toFixed(1)} MB ${what}`).join('\n')}`);
   };
   await watched('TITLE', Number(arg('--title', '8')), async () => {
-    await p.page.goto(`${server.url}/?seed=12345&renderer=webgpu`, { waitUntil: 'commit' });
+    await p.page.goto(`${server.url}/?seed=12345`, { waitUntil: 'commit' });
     await p.page.waitForSelector(START, { timeout: 60000 });
     if (tier) await p.page.evaluate((t) => window.useGameStore?.getState().setQualityTier?.(t), tier);
   });

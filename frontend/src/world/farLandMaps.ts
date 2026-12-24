@@ -10,8 +10,7 @@ import { RING_CELLS } from './farPatches.ts';
 import { TILE_N } from './farTextures.ts';
 
 // The far land's maps on the GPU (world/farLevels.js), and the nodes that read them. One set for the page: the far
-// land, its trees and anything else that wants to know how the hills stand round a point read the same textures. Only the
-// WebGPU path imports this module.
+// land, its trees and anything else that wants to know how the hills stand round a point read the same textures.
 
 /** One layer more than there are maps: a map that moves is written to the spare one and then takes its place whole, so
  *  no frame shows half a map. */

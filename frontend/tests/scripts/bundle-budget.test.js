@@ -8,11 +8,11 @@ import { expect, it } from 'vitest';
 
 const SCRIPT = fileURLToPath(new URL('../../scripts/ci/bundle-budget.mjs', import.meta.url));
 const BUILD = {
-  'assets/index-a.js': 'addEventListener("keydown",f)', 'assets/three.webgpu-b.js': '"WGSLNodeBuilder:";"TSL: Invalid layout type."', 'assets/postprocessing-c.js': '"GodRaysMaterial";"BrightnessContrastEffect"',
-  'assets/GameScene-d.js': 'import"./three-e.js";import"./rapier-f.js";import"./r3f-g.js";', 'assets/three-e.js': '1', 'assets/rapier-f.js': '1', 'assets/r3f-g.js': '1', 'assets/rapier-h.wasm': '1',
+  'assets/index-a.js': 'addEventListener("keydown",f)', 'assets/three.webgpu-b.js': '"WGSLNodeBuilder:";"TSL: Invalid layout type."',
+  'assets/GameScene-d.js': 'import"./three-e.js";import"./three.webgpu-b.js";import"./rapier-f.js";import"./r3f-g.js";', 'assets/three-e.js': '1', 'assets/rapier-f.js': '1', 'assets/r3f-g.js': '1', 'assets/rapier-h.wasm': '1',
   'index.html': '<script type="module" src="/assets/index-a.js"></script><link href="/assets/rapier-h.wasm">',
 };
-const OFFLINE = ['/', '/assets/three.webgpu-b.js', '/assets/postprocessing-c.js', '/assets/rapier-h.wasm'];
+const OFFLINE = ['/', '/assets/three.webgpu-b.js', '/assets/rapier-h.wasm'];
 const judged = (change = {}, offline = OFFLINE) => {
   const dir = mkdtempSync(join(tmpdir(), 'budget-'));
   try {
@@ -24,7 +24,7 @@ const judged = (change = {}, offline = OFFLINE) => {
 };
 
 it('holds a landing whose build would not start offline or has the test bridge in it, and none for what it weighs', () => {
-  const heavy = judged({ 'assets/index-a.js': `${BUILD['assets/index-a.js']}//${'x'.repeat(800_000)}` });
+  const heavy = judged({ 'assets/index-a.js': `${BUILD['assets/index-a.js']}//${'x'.repeat(1_300_000)}` });
   expect(heavy.stderr).toContain('EXCEEDS budget');
   expect(heavy.status).toBe(0);
   for (const [what, said, ...how] of [

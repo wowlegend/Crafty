@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, afterEach } from 'vitest';
+import { describe, it, expect, beforeAll, afterEach, vi } from 'vitest';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { youngBytesPerCall, NO_ALLOCATION_BYTES } from './_youngGrowth.js';
@@ -26,6 +26,10 @@ import { makeArrow, stepEnemyProjectiles } from '../../src/game/enemyProjectiles
  * BLIND SPOT: what the JIT does in a browser is not this process's; a call that allocates only on a path these inputs
  * never take is not seen.
  */
+
+// three as a player's page has it: as published, its own objects make every write to a `{ x, y, z }` allocate (plain-points-gates).
+vi.mock('three/webgpu', async () => (await import('../_support/threeAsBuilt.js')).webgpu());
+vi.mock('three/tsl', async () => (await import('../_support/threeAsBuilt.js')).tsl());
 
 let body = null;
 let world = null;

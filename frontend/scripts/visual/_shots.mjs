@@ -302,8 +302,50 @@ const mining = ({ S, ms }) => {
 const ease = (t) => { const k = Math.min(1, Math.max(0, t)); return k * k * (3 - 2 * k); };
 const lerp = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
 
+/** The lens behind the hero where something is always behind them: right round on the lodge's porch, about the trunks of the wood, and three husks with the
+ *  house at the hero's back. An upright phone, which has the least room of any. */
+const rounds = async ({ S, store, use, clock }) => {
+  const legs = [
+    { until: 5000, from: [-9.3, 2.5], yaw: 0.6, turn: -1.27 },
+    { until: 10000, from: [25.6, -24.2], yaw: 0, way: [[27, -24.9], [29.2, -26], [28.8, -28.2], [26.6, -28], [26, -25.4], [28.4, -24.2], [30.4, -24.2], [32, -22.2], [30.4, -20.8]] },
+    { until: 15500, from: [-9.2, 3.4], yaw: -1.9, foes: [[-6.4, 2.6], [-6.8, 5], [-7, 0.6]] },
+  ];
+  const [{ setIntent }, { mobsQuery, ecs }, { setView }] = await Promise.all(['/src/input/inputState.ts', '/src/ecs/world.ts', '/src/fight/viewPick.ts'].map(use));
+  for (const e of [...mobsQuery.entities]) if (!e.isNPC) ecs.remove(e);
+  store.setState((s) => ({ ambientGroups: { place: () => null }, hearthLit: true, hearthFlame: 1, _spawnTime: 0, level: 5, equipment: { ...s.equipment, weapon: 'Iron Sword' }, maxHealth: 400, playerHealth: 400 }));
+  setView('behind');
+  const stand = ([x, z], yaw) => {
+    const s = S(), cam = s.gameCamera;
+    s.playerRigidBodyRef.current.setTranslation({ x, y: s.getMobGroundLevel(x, z) + 1.6, z }, true);
+    cam.rotation.order = 'YXZ'; cam.rotation.set(-0.06, yaw, 0);
+  };
+  window.__rounds = { legs, leg: -1, at: 0, foes: [], stand, setIntent, come: ([x, z]) => { const id = S().spawnMob(x, z, 'zombie'); return [...mobsQuery.entities].find((e) => e.id === id); } };
+  stand(legs[0].from, legs[0].yaw);
+  for (let i = 0; i < 30; i++) await clock.step(33);
+};
+const rounding = ({ S, ms }) => {
+  const R = window.__rounds, s = S(), cam = s.gameCamera, dt = Math.max(0, ms - (R.ms ?? 0)) / 1000, wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  R.ms = ms;
+  const n = Math.max(0, R.legs.findIndex((l) => ms < l.until)), leg = R.legs[n];
+  if (n !== R.leg) { R.leg = n; R.at = 0; R.next = ms + 500; if (n) R.stand(leg.from, leg.yaw); R.foes = (leg.foes ?? []).map(R.come); }
+  const at = s.playerRigidBodyRef.current.translation(), toward = (x, z, most) => { const way = wrap(Math.atan2(at.x - x, at.z - z) - cam.rotation.y); cam.rotation.y += Math.max(-most * dt, Math.min(most * dt, way * 6 * dt)); return Math.abs(way); };
+  if (leg.turn) cam.rotation.y += leg.turn * dt;
+  if (leg.way) {
+    const [x, z] = leg.way[Math.min(R.at, leg.way.length - 1)];
+    if (Math.hypot(x - at.x, z - at.z) < 0.7 && R.at < leg.way.length - 1) R.at++;
+    R.setIntent('moveF', toward(x, z, 4.5) < 1.2 && R.at < leg.way.length - 1);
+  } else R.setIntent('moveF', false);
+  const foe = R.foes.filter((e) => e?.health > 0 && !e.dying).sort((a, b) => Math.hypot(a.position.x - at.x, a.position.z - at.z) - Math.hypot(b.position.x - at.x, b.position.z - at.z))[0];
+  if (foe) {
+    toward(foe.position.x, foe.position.z, 3.2);
+    if (ms > R.next) { s.pressPrimary(0, 'mouse'); R.lift = ms + 60; R.next = ms + 420; }
+  }
+  if (R.lift && ms > R.lift) { s.releasePrimary('mouse'); R.lift = 0; }
+};
+
 export const SHOTS = {
   fight: { size: [1280, 640], query: '&powers=weave', at: 0.07, weather: 'clear', seconds: 5.4, ready: duel, each: fighting, begin: () => {}, wait: 2500 },
+  rounds: { size: [480, 960], at: 0.12, weather: 'clear', seconds: 15.5, ready: rounds, each: rounding, begin: () => {}, wait: 20000 },
   battle: { size: [1280, 720], at: 0.07, weather: 'clear', seconds: 17, ready: battle, each: dueller, begin: () => {}, wait: 2500 },
   mine: { size: [1280, 720], at: 0.17, weather: 'clear', seconds: 60, ready: mine, each: mining, begin: () => {}, wait: 12000 },
   giant: { size: [1280, 640], at: 0.1, weather: 'fair', seconds: 7.2, loop: 0.8, where: island, begin: wake, wait: 1500,
@@ -311,7 +353,7 @@ export const SHOTS = {
   ship: { size: [1280, 640], at: 0.44, weather: 'fair', seconds: 5, loop: 0.8, where: atSea, each: sailing, wait: 1500,
     camera: (t, p) => { const run = t * 5 * SAIL_MS; return { eye: inPlace(p, [15 - ease(t) * 3.4, 3.2, -14 - run]), look: inPlace(p, [0, 5, 1 - run]), fov: 56 }; } },
   dragon: { size: [1280, 640], at: 0.52, seconds: 6, loop: 0.8, wait: 1500,
-    where: async ({ use }) => { const [{ lookbookDragonSpot }, { surfaceBlockAt }] = await Promise.all(['/src/world/bossSystem.ts', '/src/world/climate.ts'].map(use)); const [x, z] = lookbookDragonSpot(); return { x, y: surfaceBlockAt(x, z).groundY, z, yaw: Math.atan2(-x, -z) }; },
+    where: async ({ use }) => { const [{ lookbookDragonSpot }, { surfaceBlockAt }] = await Promise.all(['/src/dragon/encounter.ts', '/src/world/climate.ts'].map(use)); const [x, z] = lookbookDragonSpot(); return { x, y: surfaceBlockAt(x, z).groundY, z, yaw: Math.atan2(-x, -z) }; },
     ready: ({ L }) => { L.dragon({ pose: 'roar' }); },
     camera: (t, p) => ({ eye: inPlace(p, [10.5 - t * 2.5, 9.5, 7.5]), look: inPlace(p, [-0.5, 13.6, 0]), fov: 58 }) },
   mend: { size: [1280, 640], at: 0.34, weather: 'fair', seconds: 7, loop: 0.8, where: stone, begin: mend,

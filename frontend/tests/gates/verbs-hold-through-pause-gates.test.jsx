@@ -73,7 +73,7 @@ const S = () => useGameStore.getState();
 const saved = useGameStore.getState();
 const closed = Object.fromEntries(PANEL_FLAGS.map((f) => [f, false]));
 const CLEAR = {
-  ...closed, endingPending: false, isWebGLContextLost: false, isAlive: true,
+  ...closed, endingPending: false, graphicsLost: false, isAlive: true,
   beastFormActive: false, activeBeastForm: null, beastCharging: false,
 };
 beforeEach(() => {

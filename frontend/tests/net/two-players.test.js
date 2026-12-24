@@ -603,7 +603,7 @@ describe('each sees the other', () => {
   it('the way their body faces in a fight seen from behind, and not where the picture is taken from', async () => {
     const { host, friend } = w, { camera } = host.page;
     const { playerFight } = await host.page.load('/src/fight/playerFight.ts'), { seeFight, unseeFight } = await host.page.load('/src/fight/fightView.ts'), { eyeIs } = await host.page.load('/src/render/playerEye.ts');
-    const room = { sweep: () => null, ahead: () => null, face: () => null }, me = host.at(), feet = { x: me.x, y: me.y - 1.57, z: me.z };
+    const room = { sweep: () => null, veiled: () => false, ahead: () => null, face: () => null }, me = host.at(), feet = { x: me.x, y: me.y - 1.57, z: me.z };
     playerFight.kit = { style: 'sword', moves: {} };
     camera.rotation.set(0, 0, 0, 'YXZ');
     // The Player's own frame, as far as the fight and its view go.

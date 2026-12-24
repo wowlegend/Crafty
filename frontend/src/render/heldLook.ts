@@ -5,7 +5,6 @@ import * as THREE from 'three';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mirrorAgain } from './graphicsBack.ts';
 import { installValueFloor } from './valueFloor.ts';
-import { WEBGPU } from './rendererBackend.ts';
 
 const W = 128, H = 64;
 const RGB = ['r', 'g', 'b'] as const;
@@ -13,9 +12,8 @@ const RGB = ['r', 'g', 'b'] as const;
 // clock turns slowly, and three filters each picture for rough surfaces in a hundred small draws.
 const DRIFT = 0.04;
 const TURN = 0.15;
-/** It rests this long between two, ms, unless a night was slept through: each is dozens of passes at once, and under WebGL
- *  their surfaces are made anew as well, on the weakest devices. */
-const REST_MS = WEBGPU ? 20000 : 90000;
+/** It rests this long between two, ms, unless a night was slept through: each is dozens of passes at once. */
+const REST_MS = 20000;
 const LEAP = 0.4;
 
 const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -111,8 +109,6 @@ export function makeHeldSky() {
     if (row < H) return false;
     texture.needsUpdate = true;
     texture.needsPMREMUpdate = true;
-    // three's WebGLRenderer filters a picture once and keeps that for as long as the picture lives.
-    if (!WEBGPU) texture.dispose();
     return true;
   }
   mirrorAgain(texture);

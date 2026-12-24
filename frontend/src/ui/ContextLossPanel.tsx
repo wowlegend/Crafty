@@ -5,18 +5,14 @@ import { recoverFromContextLoss } from '../game/contextRecovery.ts';
 import { sessionStore } from '../game/worldSwitch.ts';
 import { reloadPage } from '../game/pageReload.ts';
 
-// THE WAY BACK FROM A LOST WEBGL CONTEXT (plan docs/superpowers/plans/2026-10-27-crafty-steady-cool.md, item e).
-// GameScene marks isWebGLContextLost on `webglcontextlost` and clears it on `webglcontextrestored`; until now nothing
-// read it, so a lost context left a black canvas under a live HUD. This is DERIVED FROM STATE (the resume overlay's
-// rule: a surface that a state predicate shows cannot be bypassed by a path nobody thought of). The whole panel is the
-// tap target: save, leave the note, reload, and the boot loads that world again (game/worldBoot.js).
-// If the browser restores the context on its own, the flag clears — once three has drawn a frame since (GameScene,
-// game/contextRecovery.js whenDrawnAgain) — and the panel goes away.
+// THE WAY BACK FROM LOST GRAPHICS. GameScene marks graphicsLost when the browser takes the card away, and the game asks for another by itself; the
+// flag clears once three has drawn a frame on it (game/contextRecovery.ts). Where that fails, the whole panel is the tap target: save, leave
+// the note, reload, and the boot loads that world again (game/worldBoot.js).
 
 /** `reload` is a seam for the gate; the page reload by default. */
 export function ContextLossPanel({ reload = reloadPage }: { reload?: () => void }) {
   const t = useT();
-  const lost = useGameStore((s) => s.isWebGLContextLost);
+  const lost = useGameStore((s) => s.graphicsLost);
   const returning = useGameStore((s) => s.graphicsReturning);
   // The title has its own way back (ui/title/TitleScreen.jsx), and nothing on it is lost with the graphics.
   const covered = useGameStore((s) => s.titleCovering);
