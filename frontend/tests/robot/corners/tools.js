@@ -94,12 +94,15 @@ export function saveOf(from = {}) {
   if (from.missions) g.missions = from.missions;
   if (from.block) g.selectedBlock = from.block;
   data.questState = { ...data.questState, spine: { index: from.story ?? 3, held: true } };
-  who.inventory = { ...who.inventory, blocks: { ...who.inventory?.blocks, ...Object.fromEntries([weapon, offhand, head, chest, boots, relic].filter(Boolean).map((n) => [n, 1])), ...from.bag } };
+  who.inventory = { ...who.inventory, blocks: { ...who.inventory?.blocks, ...from.bag } }; // what is worn is out of the bag (store/bag.ts equipItem)
   who.health = from.health ?? 1e6; who.mana = from.mana ?? 1e6; // no more than the level gives
   if (half) data.world_data.blocks.push(...floorAt(at.x, at.z, half, from.build));
   from.save?.(data, at);
   return { data, at };
 }
+/** No blow in `act` is a lucky one, which would be worth twice another: for whoever measures blow against blow. */
+export async function fair(act) { const luck = Math.random; Math.random = () => 0.999; try { return await act(); } finally { Math.random = luck; } }
+
 /** What lies in storage for a page that is opened on this start. */
 export function kept(from) {
   const { data } = saveOf(from), entry = { id: SLOT, name: 'Corners', created_at: new Date().toISOString(), is_owner: true, saved_at: new Date().toISOString() };

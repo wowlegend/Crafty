@@ -4,6 +4,7 @@ import { BLOCK_ID } from '../../../src/world/blockIds.ts';
 import { blightHeartSite } from '../../../src/world/blightHeart.ts';
 import { S, body, eyes, far } from '../page/see.js';
 import { landAt, onDeck } from './places.js';
+import { fair } from './tools.js';
 
 const post = (t, more = {}) => t.foe('zombie', { still: true, hp: 9000, d: 2.2, ...more });
 const lost = (e) => e.maxHealth - e.health;
@@ -18,7 +19,9 @@ async function drawn(t, e, before, limit = 14) {
 const clips = async (t, s) => (await t.watch(() => t.hero().move, s)).filter((c, i, l) => c && c !== l[i - 1]);
 /** Into the beast of an element, by R. */
 async function beast(t, el) {
-  await t.cast(el); await t.seconds(0.4);
+  const way = t.yaw();
+  t.look(way + Math.PI, 0.5); await t.cast(el); await t.seconds(0.4); // behind them, or the void's star drags off whoever stands there next
+  t.look(way, 0);
   await t.wake();
   return t.ok(await t.soon(() => S().beastFormActive, 4), 'no beast came of a full fire');
 }
@@ -264,7 +267,7 @@ export const fight = [
   {
     id: 'fight-great-in-air', proves: ['fight-great-air'], from: {},
     does: 'a great blow held full and let go in a jump comes with all it held',
-    async play(_p, _s, t) {
+    play: (_p, _s, t) => fair(async () => {
       const e = post(t, { d: 2.2 });
       t.lookAt(t.chest(e)); await t.step(2);
       t.hands.primary(true); await t.seconds(2.4); t.hands.primary(false); await t.seconds(1.4);
@@ -273,9 +276,11 @@ export const fight = [
       t.lookAt(t.chest(e));
       t.hands.primary(true); await t.seconds(2.4);
       await t.jump(); await t.seconds(0.15);
+      // Two steps off, where the point of the blade comes down: nearer it is hard to miss, and the first blow threw it far away.
+      const p = t.ahead(2.4); e.slide = e.toss = null; e.position.x = p.x; e.position.z = p.z; e.health = e.maxHealth;
       t.hands.primary(false); await t.seconds(1.5);
-      t.ok(lost(e) > ground * 0.6, `in the air it took ${lost(e).toFixed(0)}, on the ground ${ground.toFixed(0)}`);
-    },
+      t.ok(lost(e) > ground * 0.9, `in the air it took ${lost(e).toFixed(0)}, on the ground ${ground.toFixed(0)}`);
+    }),
   },
   {
     id: 'fight-plunge', proves: ['fight-plunge-quake'], from: {},

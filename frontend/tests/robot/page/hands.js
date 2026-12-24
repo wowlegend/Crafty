@@ -116,7 +116,7 @@ function touch() {
     const touches = [...down].filter(([k]) => !(type === 'touchend' && k === id)).map(([k, v]) => new Touch({ identifier: k + gone, target: v.target, clientX: v.x, clientY: v.y }));
     return f.target.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, composed: true, changedTouches: [t], touches, targetTouches: touches.filter((q) => q.target === f.target) }));
   };
-  const pointer = (type, id) => { const f = down.get(id); f.target.dispatchEvent(new PointerEvent(type, at(f.x, f.y, { pointerId: id + 10 + gone, pointerType: 'touch', isPrimary: false, button: 0 }))); };
+  const pointer = (type, id) => { const f = down.get(id); f.target.dispatchEvent(new PointerEvent(type, at(f.x, f.y, { pointerId: id + 10 + gone, pointerType: 'touch', isPrimary: false, button: type === 'pointermove' ? -1 : 0, buttons: type === 'pointerup' ? 0 : 1 }))); };
   const press = (id, target, x, y) => { pressed(); down.set(id, { target, x, y }); pointer('pointerdown', id); send('touchstart', id); };
   const slide = (id, x, y) => { const f = down.get(id); f.x = x; f.y = y; pointer('pointermove', id); send('touchmove', id); };
   const lift = (id) => { if (!down.has(id)) return true; pointer('pointerup', id); const free = send('touchend', id); down.delete(id); return free; };

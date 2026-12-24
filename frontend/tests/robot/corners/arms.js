@@ -1,8 +1,12 @@
 // arms.js: what each weapon and relic is said to do, done; and the bag, the shops and the forge pressed as an impatient hand presses them.
+import { tossHeight } from '../../../src/game/mobSlide.ts';
 import { S, body, count, far, mobs } from '../page/see.js';
+import { fair } from './tools.js';
 
 const post = (t, more = {}) => t.foe('zombie', { still: true, hp: 9000, d: 2.2, ...more });
 const lost = (e) => e.maxHealth - e.health;
+/** Set `e` down `d` metres ahead again, from wherever the last blow threw it. */
+function back(t, e, d) { const p = t.ahead(d); e.slide = e.toss = null; e.position.x = p.x; e.position.z = p.z; }
 const slowed = (t, e) => (e.spellSlowUntil ?? 0) > t.now() ? e.spellSlowMult ?? 1 : 1;
 /** What a string of `n` light blows takes of `e`, one after another. */
 async function string(t, e, n = 3, gap = 0.55) {
@@ -64,16 +68,15 @@ export const arms = [
     id: 'arms-maul', proves: ['arms-maul'], from: { weapon: "Mason's Maul" },
     does: 'Mason\'s Maul takes more of the big than of the small',
     async play(_p, _s, t) {
-      const small = post(t, { hp: 149 }), took = [];
-      for (let i = 0; i < 3; i++) { small.health = 149; t.lookAt(t.chest(small)); await t.strike(); await t.seconds(0.4); took.push(149 - Math.max(0, small.health)); await t.seconds(1.8); }
-      small.health = 0;
-      t.alone();
-      const e = post(t, {}), big = [];
-      for (let i = 0; i < 3; i++) { big.push((await string(t, e, 1, 2.2))[0]); }
-      const a = Math.min(...took.filter((n) => n > 0)), b = Math.min(...big.filter((n) => n > 0));
-      t.ok(a < 149, 'one blow of it fells the small one whatever it takes');
-      t.between(b / a, 1.15, 1.7, 'times as much of the big one');
-      return { took, big };
+      const blows = (e) => fair(async () => { const took = []; for (let i = 0; i < 3; i++) { back(t, e, 2.2); took.push(...await string(t, e, 1, 2.2)); } return took; });
+      const e = post(t, {}); // as much to take as the big one, and no more of a monster than 149 health make
+      e.maxHealth = 149;
+      const small = await blows(e);
+      e.maxHealth = 9000;
+      const big = await blows(e);
+      t.ok([...small, ...big].every((n) => n > 0), 'a blow of it missed one 2 m off');
+      t.between(big[0] / small[0], 1.3, 1.4, 'times as much of the big one'); // a third harder, as its card says
+      return { small, big };
     },
   },
   {
@@ -82,14 +85,14 @@ export const arms = [
     async play(_p, _s, t) {
       const reach = async () => {
         let most = 0;
-        for (const d of [3, 3.5, 4, 4.5, 5]) { const e = post(t, { d }); t.lookAt(t.chest(e)); await t.strike(); await t.seconds(0.9); if (lost(e) > 0) most = d; t.alone(); await t.put(t.spot); t.look(0, 0); }
+        for (const d of [4, 4.4, 4.8, 5.2, 5.6]) { const e = post(t, { d }); t.lookAt(t.chest(e)); await t.strike(); await t.seconds(0.9); if (lost(e) > 0) most = d; t.alone(); await t.put(t.spot); t.look(0, 0); }
         return most;
       };
       const pike = await reach();
       S().addToInventory('Hunting Spear', 1); S().equipItem('weapon', 'Hunting Spear');
       await t.seconds(1.5);
       const spear = await reach();
-      t.ok(pike >= spear + 0.5, `the pike reaches ${pike} m, a hunting spear ${spear}`);
+      t.ok(pike >= spear + 0.7, `the pike reaches ${pike} m, a hunting spear ${spear}`);
       return { pike, spear };
     },
   },
@@ -124,14 +127,14 @@ export const arms = [
     },
   },
   {
-    id: 'arms-worldbreaker', proves: ['arms-worldbreaker'], from: { weapon: 'Worldbreaker' },
+    id: 'arms-worldbreaker', proves: ['arms-worldbreaker'], from: { weapon: 'Worldbreaker', at: 'floor', half: 16 },
     does: 'Worldbreaker: its quake reaches past another hammer\'s and tosses whom it meets',
     async play(_p, _s, t) {
       const quake = async () => {
-        const es = [2.2, 5, 6.6].map((d) => post(t, { d })), high = es.map(() => 0);
+        const es = [2.2, 5, 10.6].map((d) => post(t, { d })), high = es.map(() => 0);
         t.lookAt(t.chest(es[0])); await t.step(2);
         await t.strike(1.4);
-        await t.watch(() => es.forEach((e, i) => { high[i] = Math.max(high[i], e.position.y - t.spot.y - 0.5); }), 2);
+        await t.watch(() => es.forEach((e, i) => { high[i] = Math.max(high[i], tossHeight(e, t.now())); }), 2);
         const r = { took: es.map((e) => Math.round(lost(e))), high: Math.max(...high) };
         t.alone(); await t.put(t.spot); t.look(0, 0);
         return r;
@@ -140,7 +143,7 @@ export const arms = [
       S().addToInventory("Mason's Maul", 1); S().equipItem('weapon', "Mason's Maul");
       await t.seconds(1.5);
       const m = await quake();
-      t.ok(w.took.filter((n) => n > 0).length > m.took.filter((n) => n > 0).length || (w.took[2] > 0), `it reaches those at 2, 5 and 7 m: ${w.took.join(', ')}; a maul ${m.took.join(', ')}`);
+      t.ok(w.took.every((n) => n > 0) && !m.took[2], `of those at 2, 5 and 10.6 m it took ${w.took.join(', ')}; a maul ${m.took.join(', ')}`);
       t.ok(w.high > m.high + 0.3, `it tosses them ${w.high.toFixed(1)} m up, a maul ${m.high.toFixed(1)}`);
       return { w, m };
     },
@@ -260,12 +263,12 @@ export const arms = [
     id: 'arms-ghost-tame', proves: ['arms-mix-ghost-tame'], from: { relic: 'Ghost Blades' },
     does: 'Ghost Blades let a foe that is weak enough to bind live while it is bound',
     async play(_p, _s, t) {
-      const e = post(t, { d: 2, hp: 60 });
+      const e = post(t, { d: 5, hp: 60 });
       e.health = 14;
       t.lookAt(t.chest(e)); await t.step(2);
-      const had = S().squad.length;
-      t.hands.bind(true); await t.seconds(1.5); t.hands.bind(false);
-      t.ok(S().squad.length > had, t.up(e) ? 'it was not bound' : 'the blades killed it in the middle of the binding');
+      // The thread is on it, and it comes on through the blades, which go round 2.4 m off.
+      t.hands.bind(true); await t.seconds(0.3); back(t, e, 2); t.lookAt(t.chest(e)); await t.seconds(1.5); t.hands.bind(false);
+      t.ok(e.isAlly, e.health > 0 ? 'it was not bound' : 'the blades killed it in the middle of the binding');
     },
   },
   {
@@ -308,7 +311,9 @@ export const arms = [
       const tile = document.querySelector('[data-item="Iron Helmet"]');
       if (!t.ok(tile, 'no Iron Helmet in the bag')) return;
       tile.focus(); await t.seconds(0.2);
-      for (let i = 0; i < 2; i++) { const b = t.byId('item-act'); if (b) t.hands.tap(b, 'Wear'); await t.step(4); while (t.hands.busy?.()) await t.step(); }
+      // A controller wears what the ring is on; on the way to the card's button it would look at other things.
+      if (t.hands.kind === 'pad') for (let i = 0; i < 2; i++) { t.hands.press('south'); await t.step(4); }
+      else for (let i = 0; i < 2; i++) { const b = t.byId('item-act'); if (b) t.hands.tap(b, 'Wear'); await t.step(4); while (t.hands.busy?.()) await t.step(); }
       await t.seconds(0.3);
       t.is(slotOf('Iron Helmet'), 'head', 'the helmet is on the');
       await player.close();
@@ -417,7 +422,7 @@ export const arms = [
       await t.seconds(1.5);
       await player.rise();
       t.is(S().equipment.weapon, 'Wood Axe', 'worn after it');
-      t.is(count('Wood Axe'), 1, 'Wood Axes owned');
+      t.is(count('Wood Axe'), 0, 'Wood Axes in the bag beside it');
       await t.soon(() => t.hero().ready, 5);
       const near = post(t, {});
       t.ok((await string(t, near, 2)).some((n) => n > 0), 'two blows with it hit nobody');
