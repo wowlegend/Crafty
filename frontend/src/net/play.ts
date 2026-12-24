@@ -66,6 +66,9 @@ const _at = new Vector3();
 const JUMP_M = 12; // further than anyone moves between two packets: they were put there
 /** One who was put somewhere else twice in so long, gone and there again, stays till it is over: before the eye that is a flicker. */
 const JUMPS_MS = 900;
+/** In a world open to strangers, whoever is hidden sees nothing more of the one who hid them, for at least this long: let go and hidden again
+ *  without end, that one would blink before their eyes. */
+const VEILED_MS = 5000;
 /** Pings shown, whoever they are from, no closer together than this. */
 const PINGS_APART_MS = 400;
 /** What somebody wears changes no oftener: every page draws them anew for it. */
@@ -226,12 +229,30 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
   dragonFeed.reset();
   if (host) net.dragonMove = (m, a, w) => { for (const f of friends) send(f.id, { t: 'dragon', m, a, w }); };
   // Strangers are not shown each other's squads: a server that leads the world drops that word, and would count it.
-  const party = createPartySync({ host, mends, pass: led?.shows, tell: (msg, but) => { if (!host) { if (!led || msg.t !== 'pack') send(0, msg); } else for (const f of friends) if (f.id !== but && f.here) send(f.id, msg); } });
+  const party = createPartySync({ host, mends, pass: led?.shows, tell: (msg, but) => { if (!host) { if (!led || msg.t !== 'pack') send(0, msg); } else for (const f of friends) if (f.id !== but && f.here && !veiled(f.id, but)) send(f.id, msg); } });
   const duel = createDuelRun();
   const vessels = createVesselSync({ host, self: () => id, peers: () => [...links].filter(([k]) => !host || friend(k)?.seen).map(([k, { link }]) => ({ id: k, link })) });
   let tickedAt = 0, glidedAt = 0;
   /** Whom this player does not want to see, in a world open to strangers. */
   const hidden = new Set<PlayerId>(), hides = (i: unknown) => hidden.has(i as PlayerId);
+  /** At the server: who sees nothing of whom, since when, and whether that one has let them see again since. */
+  const veils = new Map<PlayerId, Map<PlayerId, { at: number; ends: boolean }>>(), veiled = (who: PlayerId, of: PlayerId | undefined) => !!veils.get(who)?.has(of!);
+  function veil(who: PlayerId, by: Friend) {
+    const all = veils.get(who) ?? new Map<PlayerId, { at: number; ends: boolean }>(), had = all.get(by.id);
+    veils.set(who, all);
+    all.set(by.id, { at: had?.at ?? performance.now(), ends: false });
+    if (!had) send(who, { t: 'left', i: by.id });
+  }
+  function unveil(now: number) {
+    for (const [who, all] of veils) for (const [i, v] of all) {
+      const by = friend(i);
+      if (!v.ends || !by || now - v.at < VEILED_MS) continue;
+      all.delete(i);
+      send(who, { t: 'join', f: named(by) });
+      if (by.look) send(who, { t: 'look', ...by.look, i });
+      if (veiled(i, who)) send(who, { t: 'about', i, y: 'hide' }); // their page forgot whom it hides when that one went
+    }
+  }
   const publish = () => { setFriends(friends, id); changed(friends, hidden); };
 
   /* ---------- what this player does ---------- */
@@ -286,7 +307,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
     if (JSON.stringify(f.look) === was) return;
     f.dressedAt = now;
     if (moved) publish();
-    if (host) for (const o of friends) if (o !== f) send(o.id, { t: 'look', ...f.look, i: f.id });
+    if (host) for (const o of friends) if (o !== f && !veiled(o.id, f.id)) send(o.id, { t: 'look', ...f.look, i: f.id });
   }
 
   /** The dragon while it fights, for net/codec.js. */
@@ -313,7 +334,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
     if (!host) { state({ id: 0, x: at.x, y: at.y, z: at.z, all: true }, mine); return; }
     for (const f of friends) {
       if (!f.seen) continue;
-      state(f, [...mine, ...friends.filter((o) => o !== f && o.seen).map((o): PlayerState => ({
+      state(f, [...mine, ...friends.filter((o) => o !== f && o.seen && !veiled(f.id, o.id)).map((o): PlayerState => ({
         id: o.id, x: o.x, y: o.y, z: o.z, yaw: o.yaw, pitch: o.pitch, health: o.health, swings: o.swings ?? 0, step: o.swingStep, guard: o.guard, casts: o.casts ?? 0,
         spell: spellIndex(o.spell), hurts: o.hurts ?? 0, deck: o.deck, act: o.act, acts: o.acts, actMs: o.actMs,
         flags: (o.alive ? P.alive : 0) | (o.grounded ? P.grounded : 0) | (o.dodging ? P.dodging : 0) | (o.away ? P.away : 0) | (o.heavy ? P.heavy : 0) | (o.gliding ? P.gliding : 0),
@@ -352,14 +373,15 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
     f.health = p.health;
     f.guard = p.guard;
     if (first) { f.swings = p.swings; f.casts = p.casts; f.hurts = p.hurts; f.spell = SPELLS[p.spell] ?? null; }
+    const lights = (r: number) => !hides(f.id) && mayFlash(f, r); // one who is not drawn takes no light from anybody
     if (p.swings !== f.swings && now - f.swingAt >= DEEDS_MS) { f.swings = p.swings; f.swingAt = now; f.swingStep = p.step; f.heavy = !!(p.flags & P.heavy); }
     if (p.casts !== f.casts && now - f.castAt >= DEEDS_MS) {
       f.casts = p.casts; f.castAt = now; f.spell = SPELLS[p.spell] ?? null;
-      if (mayFlash(f, f.beast ? HEART_M : HAND_M)) f.litAt = now;
+      if (lights(f.beast ? HEART_M : HAND_M)) f.litAt = now;
     }
-    if (p.hurts !== f.hurts && now - f.hurtAt >= HURTS_MS) { f.hurts = p.hurts; f.hurtAt = now; if (f.beast && mayFlash(f, HEART_M)) f.whiteAt = now; }
+    if (p.hurts !== f.hurts && now - f.hurtAt >= HURTS_MS) { f.hurts = p.hurts; f.hurtAt = now; if (f.beast && lights(HEART_M)) f.whiteAt = now; }
     // The fire of one who is a dragon goes on while they say so, and is lit anew only where there is room for its light.
-    if (f.beast === 'dragon' && !f.heavy && now - f.swingAt < BREATH_MS && (now - f.fireAt < BREATH_MS || mayFlash(f, FIRE_M))) f.fireAt = f.swingAt;
+    if (f.beast === 'dragon' && !f.heavy && now - f.swingAt < BREATH_MS && (now - f.fireAt < BREATH_MS || lights(FIRE_M))) f.fireAt = f.swingAt;
   }
 
   /** Put each friend where they were `behind` ms ago, between the two packets either side. */
@@ -464,22 +486,29 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
       party.again();
       for (const o of friends) if (o !== f && o.here) send(o.id, { t: 'again' });
       lastLook = '';
-      for (const o of friends) if (o !== f && o.look) send(from, { t: 'look', ...o.look, i: o.id });
+      for (const o of friends) if (o !== f && o.look && !veiled(from, o.id)) send(from, { t: 'look', ...o.look, i: o.id });
       said('join', f);
     },
     look(from, msg) { dress(friend(from), msg); },
-    emote(from, { k }) { if (emoted(from, k)) for (const o of friends) if (o.id !== from) send(o.id, { t: 'emote', i: from, k }); },
+    emote(from, { k }) { if (emoted(from, k)) for (const o of friends) if (o.id !== from && !veiled(o.id, from)) send(o.id, { t: 'emote', i: from, k }); },
     ping(from, { p }) {
       const f = friend(from);
       if (!f || !isPlace(p) || !mayPoint(f)) return;
       if (mayAgain('ping', PINGS_APART_MS)) said('ping', { ...f, at: p });
-      for (const o of friends) if (o !== f) send(o.id, { t: 'ping', i: from, p });
+      for (const o of friends) if (o !== f && !veiled(o.id, from)) send(o.id, { t: 'ping', i: from, p });
     },
-    about(from, { i, y }) { if (isInt(i) && i !== from && friend(i) && (y === 'hide' || y === 'show' || y === 'report')) led?.about?.(from, i, y); },
+    about(from, { i, y }) {
+      const by = friend(from);
+      if (!led || !by || !isInt(i) || i === from || !friend(i) || (y !== 'hide' && y !== 'show' && y !== 'report')) return;
+      led.about?.(from, i, y);
+      if (y === 'hide') veil(i, by);
+      else if (y === 'show') { const v = veils.get(i)?.get(from); if (v) v.ends = true; }
+    },
     bye(from) { links.get(from)?.link.close(); },
   };
   const forGuest: Handlers = {
-    about(from, { i, y }) { if (isInt(i) && y === 'hide') { hidden.add(i); party.left(i); publish(); } },
+    // Somebody hidden before is here again. Said back, for the server to keep this player from them too.
+    about(from, { i, y }) { if (!isInt(i) || y !== 'hide') return; if (!hides(i)) send(0, { t: 'about', i, y }); hidden.add(i); party.left(i); publish(); },
     join(from, { f }) { if (isCard(f) && f.id > 0 && !friend(f.id)) { friends.push(newFriend(f)); publish(); } },
     left(from, { i }) { drop(i); },
     look(from, msg) { dress(friend(msg.i), msg); },
@@ -505,6 +534,8 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
     publish();
     if ((f.here || !host) && !led) said(how, f); // strangers come and go all day, anywhere in the world
     hidden.delete(f.id); // the number may be somebody else's one day
+    veils.delete(f.id);
+    for (const all of veils.values()) all.delete(f.id);
   }
 
   function attach(fid: PlayerId, link: Link) {
@@ -576,7 +607,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
       tickedAt = now;
       mobs.flush();
       if (now - settledAt >= SETTLE_MS) { settledAt = now; mobs.settle(); look(); }
-      if (now - rolledAt >= ROLL_MS) { rolledAt = now; mobs.roll(); for (const f of friends) if (f.asked) dress(f, f.asked); }
+      if (now - rolledAt >= ROLL_MS) { rolledAt = now; unveil(now); mobs.roll(); for (const f of friends) if (f.asked) dress(f, f.asked); }
       if (now - sentAt >= SEND_MS - 4) { sentAt = now; broadcast(now); }
     },
     /** The page went out of sight or came back. A hidden page runs no mobs, so they go to whoever is near. */

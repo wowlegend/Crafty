@@ -100,6 +100,9 @@ it('one who is hidden waves, points and casts at nobody', () => {
   expect([said, play.friends[0].emote]).toEqual([[], null]);
   tell({ t: 'emote', i: 3, k: 'wave' } as Message);
   expect(said).toEqual(['emote']);
+  // Nor do they take any light from the player: the other one still does.
+  const lit = (id: number) => { play.friends.forEach((f) => { f.litAt = 0; }); run(2000, (n) => ({ casts: n + 1 })); return play.friends.find((f) => f.id === id)!.litAt > 0; };
+  expect([lit(2), lit(3)]).toEqual([false, true]);
 });
 
 it('a monster that burns at another\'s hand is not struck at each tick of it, and is by a blow as small', () => {
