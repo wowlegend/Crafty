@@ -1,0 +1,124 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 16.038,
+   "real": 10.718399999999994,
+   "did": {
+    "steps": 486,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Bramble Blade",
+    "dug": 0
+   },
+   "game": 36.894,
+   "real": 12.128,
+   "did": {
+    "steps": 1118,
+    "swings": 32,
+    "casts": 11,
+    "dodges": 5,
+    "roars": 2,
+    "jumps": 5,
+    "metres": 90
+   },
+   "said": []
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 10,
+      "crowd": 10,
+      "run": {
+       "page": 302,
+       "card": 861,
+       "cardMost": 868,
+       "models": 68
+      },
+      "dawn": {
+       "page": 290,
+       "card": 878,
+       "cardMost": 879,
+       "models": 69
+      }
+     },
+     {
+      "minutes": 13,
+      "crowd": 7,
+      "run": {
+       "page": 299,
+       "card": 941,
+       "cardMost": 942,
+       "models": 72
+      },
+      "dawn": {
+       "page": 300,
+       "card": 935,
+       "cardMost": 943,
+       "models": 72
+      }
+     },
+     {
+      "minutes": 12,
+      "crowd": 11,
+      "run": {
+       "page": 299,
+       "card": 989,
+       "cardMost": 997,
+       "models": 76
+      },
+      "dawn": {
+       "page": 305,
+       "card": 989,
+       "cardMost": 997,
+       "models": 76
+      }
+     }
+    ],
+    "most": 997,
+    "mobs": 16
+   },
+   "game": 2151.138,
+   "real": 460.3840000000001,
+   "did": {
+    "steps": 65186,
+    "swings": 1696,
+    "casts": 145,
+    "dodges": 247,
+    "heavies": 49,
+    "roars": 15,
+    "jumps": 283,
+    "drinks": 6,
+    "falls": 2,
+    "films": 2,
+    "metres": 4201
+   },
+   "said": [
+    "483s a blow dug the ground, at a oreheart 2.4 m off, -2.6 m up, with 392 left",
+    "483s fell: {\"at\":[74.4,33.9,-239.1],\"health\":\"0/280\",\"alive\":false,\"level\":6,\"coins\":211,\"day\":true,\"night\":1,\"story\":{\"index\":0,\"held\":true},\"missionHere\":null,\"foes\":[\"oreheart 2.4 m\"],\"panel\":[]}",
+    "1106s walking to corner 6 (117, -197) took over 150 s | {\"at\":[71.4,37.3,-241.2],\"health\":\"320/320\",\"alive\":true,\"level\":8,\"co",
+    "1860s fell: {\"at\":[50.5,40.9,-210.6],\"health\":\"0/360\",\"alive\":false,\"level\":10,\"coins\":1038,\"day\":false,\"night\":5,\"story\":{\"index\":0,\"held\":true},\"missionHere\":null,\"foes\":[\"moss_brute 2 m\",\"zombie 3.1 m\",\"moss_brute 4.7 m\",\"moss_brute 6.8 m\"],\"panel\":[]}",
+    "1915s walking to corner 6 (117, -197) took over 150 s | {\"at\":[75.1,55.9,-142.4],\"health\":\"345/360\",\"alive\":true,\"level\":10,\"c"
+   ]
+  }
+ ],
+ "turned": []
+}
