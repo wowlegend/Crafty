@@ -64,7 +64,8 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
       default: return false;
     }
   };
-  const kit = missionKit<MapsStory, MapsSite, string>(id, { sanitize, step, fresh: FRESH, leads: ['heard'], reaches }, deps, changedTo);
+  // Whoever leads the world says whether its giant's time has come: a friend's older page always asks for it.
+  const kit = missionKit<MapsStory, MapsSite, string>(id, { sanitize, step: (s, event, arg) => step(s, event, arg === 'giant' && !wakes() ? null : arg), fresh: FRESH, leads: ['heard'], reaches }, deps, changedTo);
   const { record, ask, site } = kit;
   const ship = () => methods.ship ?? null;
   const at = () => placesOf(site()!);

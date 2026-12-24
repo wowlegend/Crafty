@@ -192,6 +192,27 @@ describe('the giant with two in the world', () => {
     await w.seconds(1);
     expect(w.both.map((p) => [fight(p)?.act, fight(p)?.crystal]), 'as it was left').toEqual([['rise', 2], ['rise', 2]]);
   });
+  it('a friend\'s older page always says that its last spade wakes the giant: before its time it finds the chest', async () => {
+    const { host, friend } = w;
+    host.store.setState({ bossTier: 0, bossDefeated: false, missions: { ...BEFORE, maps: { ...DUG, done: false, digs: 2, island: true }, giant: NEW } });
+    await w.seconds(0.5);
+    stand(friend, giant(friend).chestAt());
+    await w.seconds(1);
+    friend.act('missions.maps', { event: 'dig', arg: 'giant' });
+    await w.seconds(1);
+    expect([fight(host), host.S().missions.maps]).toEqual([null, expect.objectContaining({ dig: true, done: false })]);
+  });
+  it('a giant that an older host woke early is a fight on a friend\'s screen too', async () => {
+    const { host, friend } = w;
+    stand(friend, giant(friend).chestAt());
+    await w.seconds(0.6);
+    giant(friend).use();
+    await w.seconds(1);
+    expect(fight(friend)?.act).toBe('rise');
+    host.store.setState({ bossTier: 0, bossDefeated: false });
+    await w.seconds(1);
+    expect(friend.S().missionHere).toBe('giant');
+  });
   it('nobody wakes it, strikes it or takes its treasure from the Hearth', async () => {
     const { host, friend } = w;
     friend.act('giant.wake', {});

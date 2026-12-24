@@ -50,7 +50,7 @@ function Path() {
           </li>
         ))}
       </ol>
-      {!at && <p className="story-now">{t('path.end')}</p>}
+      {!at && (goal === 'free' || now) && <p className="story-now">{t(goal === 'free' ? 'path.end' : now!)}</p>}
     </section>
   );
 }
