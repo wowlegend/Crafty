@@ -1,0 +1,6 @@
+ok   title (8 s played in 16 s) {} {"steps":257,"films":1}
+ok   first fight (59 s played in 30 s) {"weapon":"Twin Knives","dug":0} {"steps":1779,"swings":20,"casts":11,"dodges":5,"roars":1,"metres":267}
+ok   death (3 s played in 1 s) {"fellAt":[2,3],"roseAt":[3,3],"coinsLost":0,"mobs":16} {"steps":98,"falls":1,"metres":4}
+       88s fell: {"at":[2.2,52.9,2.9],"health":"0/210","alive":false,"level":3,"coins":54,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+
+robot (phone, dice 1264): 3 of 3 legs, 1 min of play in 0.8 min
