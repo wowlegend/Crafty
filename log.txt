@@ -1,0 +1,17 @@
+ok   title (1 s played in 1 s) {} {"steps":16}
+ok   first fight (26 s played in 8 s) {"weapon":"Sunsplitter"} {"steps":786,"swings":16,"casts":8,"dodges":3,"roars":1,"metres":145}
+ok   first errand (63 s played in 1 s) {"level":3,"coins":60,"at":"9","left":16} {"steps":99,"metres":23}
+       107s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (11 s played in 2 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Sunsplitter"} {"steps":323,"metres":54}
+  ... works, 45 s: 3063 steps, {"at":[22.1,54.4,-7.6],"health":"260/260","alive":true,"level":3,"coins":60,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   works (24 s played in 49 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":6,"broken":6} {"steps":727,"jumps":1,"metres":33}
+STOP watchtower (28 s played in 5 s) {} {"steps":862,"jumps":15,"metres":125}
+::warning title=The robot stopped at "watchtower" the first time (touch)::walking to the watchtower's floor (-9, 12) took over 25 s | {"at":[-7.2,54.3,13.1],"health":"260/260","alive":true,"level":3,"coins":65,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   watchtower (10 s played in 3 s) {"metres":49,"steps":77,"health":260} {"steps":306,"metres":94}
+ok   first night (180 s played in 26 s) {"night":1,"level":6,"flameLow":1,"lit":true} {"steps":5454,"swings":75,"casts":18,"dodges":12,"heavies":2,"roars":3,"jumps":4,"metres":423}
+ok   save and reload (21 s played in 6 s) {"moved":0} {}
+ok   death (3 s played in 1 s) {"fellAt":[7,8],"roseAt":[2,2],"coinsLost":0,"mobs":16} {"steps":101,"falls":1,"metres":3}
+       14s fell: {"at":[7.4,52.8,8.4],"health":"0/320","alive":false,"level":6,"coins":234,"day":true,"night":1,"story":{"index":3,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   powers (1436 s played in 31 s) {"casts":18,"lit":8,"blows":1,"grown":1,"greats":1,"burst":1,"felled":6} {"steps":7156,"casts":18,"jumps":6,"falls":1,"metres":85}
+       1414s put away for 20 minutes in a fight, and all stood as it was left
+       1443s fell: {"at":[2.1,52.9,2],"health":"0/320","alive":false,"level":6,"coins":259,"day":false,"night":2,"story":{"index":3,"accepted":false,"done":false},"missionHere":null,"foes":["duskhound 0.6 m","zombie 3.4 m","zombie 3.8 m","duskhound 6.5 m"],"panel":[]}
