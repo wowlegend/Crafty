@@ -22,7 +22,7 @@ export const COUNTER_STRINGS = {
     'worlds.brought': 'It is here now', 'worlds.hadIt': 'That world is here already', 'worlds.notOne': 'There was no whole world in that. Copy the link again.', 'worlds.noRoom': 'This browser has no room for it. Delete a world here and try again.',
     'touch.stick': 'Left thumb: walk, push further to run', 'touch.look': 'Drag anywhere at the right: look', 'touch.tray': 'Gear, journal and building',
     'touch.guard': 'While a foe is near. Hold: guard. Raise it just in time: parry', 'touch.bind': 'Tap it at a weakened monster: it joins you',
-    'touch.elements': 'Flick the power button: up fire, left frost, right storm, down void. Hold it: the great one',
+    'touch.elements': 'Tap the power button, then tap an element, or slide onto it. Hold: the great one',
   },
   'zh-CN': {
     'forge.who': '玛拉能把铁、皮革和石头变成更好的东西。', 'forge.doForge': '锻造', 'forge.doTemper': '淬炼',
@@ -43,7 +43,7 @@ export const COUNTER_STRINGS = {
     'worlds.brought': '它已经在这里了', 'worlds.hadIt': '这个世界本来就在这里', 'worlds.notOne': '里面没有完整的世界。请重新复制链接。', 'worlds.noRoom': '浏览器放不下它。请先删除这里的一个世界再试。',
     'touch.stick': '左手拇指：行走，推远一些则奔跑', 'touch.look': '在右侧任意处拖动：环顾', 'touch.tray': '装备、日志与建造',
     'touch.guard': '敌人靠近时出现。按住格挡；在挨打前一刻举起：弹反', 'touch.bind': '对着虚弱的怪物点一下：让它加入你',
-    'touch.elements': '轻扫力量键：上为火，左为霜，右为雷，下为虚空。按住：大法术',
+    'touch.elements': '点力量键，再点一种元素，或滑到它上面。按住：大法术',
   },
 };
 export type CounterLine = LinesOf<typeof COUNTER_STRINGS>;

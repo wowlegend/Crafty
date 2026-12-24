@@ -23,7 +23,7 @@ test('two who cannot link straight meet by the relay, let in once, and see each 
   for (const [who, p] of [['host', host], ['guest', guest]]) {
     await p.addInitScript(shut);
     p.on('console', (m) => { if (/coop/.test(m.text())) console.log(`[${who}] ${m.text().slice(0, 400)}`); });
-    p.on('websocket', (ws) => { if (ws.url().endsWith('/api/relay')) { ws.on('framesent', ({ payload }) => { bytes += payload.length; }); ws.on('close', () => console.log(`[${who}] a relay socket closed`)); } });
+    p.on('websocket', (ws) => { if (ws.url().includes('/api/relay')) { ws.on('framesent', ({ payload }) => { bytes += payload.length; }); ws.on('close', () => console.log(`[${who}] a relay socket closed`)); } });
   }
   try {
     await bootDev(host);
