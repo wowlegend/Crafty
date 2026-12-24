@@ -190,15 +190,16 @@ export function makeRift(deps: MissionDeps<GameState>) {
     tellLoot();
     offers = []; vents = [];
     setState({ riftPowers: null });
-    const best = record().best, next = nextPrize(best);
-    setState({ missionCard: { id: `mission.rift.card.${p.cleared > p.before ? 'best' : way}`, at: now(), vars: { wave: p.cleared, coins: p.coins, crates: p.crates, kills: p.kills, best, next: next?.[0] ?? 0 }, ...(next ? { over: `mission.rift.next.${next[1]}` } : {}) } });
+    const best = record().best, next = nextPrize(best), first = p.cleared > p.before;
+    // The record is of waves beaten; a fall is told by the wave the screen said they were in.
+    setState({ missionCard: { id: `mission.rift.card.${first ? 'best' : way}`, at: now(), vars: { wave: first ? p.cleared : p.wave, coins: p.coins, crates: p.crates, kills: p.kills, best, next: next?.[0] ?? 0 }, ...(next ? { over: `mission.rift.next.${next[1]}` } : {}) } });
   }
 
-  /** Nothing of the last run is left for the next. */
   /** Those still to come, and how many as every friend's screen counts them. */
   const setQueue = (foes: Foe[]) => { queue = foes; if (getState().riftToCome !== foes.length) setState({ riftToCome: foes.length }); };
   /** The wave that has just been called, before any of it stands. */
   const muster = (wave: number) => { setQueue([...waveOf(wave, Math.max(1, inside().length)).foes]); sentAt = now() + BREATH_MS; ready.clear(); restAt = 0; readyAt = 0; };
+  /** Nothing of the last run is left for the next. */
   const clearAway = () => { setQueue([]); sentAt = 0; restAt = 0; readyAt = 0; emptyAt = 0; ready.clear(); };
   /** The leader's part in the waves. */
   function lead() {
