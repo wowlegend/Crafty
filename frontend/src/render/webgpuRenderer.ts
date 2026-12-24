@@ -10,7 +10,7 @@ import { installSharpTextures } from './sharpTextures.ts';
 import { drawInOnePass } from './onePass.ts';
 import { bringGraphicsBack } from './graphicsBack.ts';
 import type { Losing } from './glDiagnostics.ts';
-import { livingDevice } from './pageDevice.ts';
+import { livingDevice, NoDevice } from './pageDevice.ts';
 import { inSight } from './pageSight.ts';
 import { restage, type StagedRenderer } from './stagedDraws.ts';
 import { installLetGo } from './letGo.ts';
@@ -30,7 +30,7 @@ export async function createWebGPURenderer(defaults: object, options: object) {
   const renderer = new WebGPURenderer({ ...defaults, ...options, ...(device && { device }), depth: (defaults as { depth?: boolean }).depth ?? false });
   (renderer as unknown as { _getFallback: null })._getFallback = null; // three's own is WebGL 2, which draws a broken world: a card that is gone says so instead
   hearLosses(renderer as unknown as Required<Losing>);
-  await renderer.init();
+  await renderer.init().catch((cause: unknown) => { throw new NoDevice(String(cause), { cause }); });
   installSamePrograms(renderer);
   delete (renderer.backend as unknown as { parameters: { device?: GPUDevice } }).parameters.device; // a renderer that lost its card asks for another by these
   quicken(renderer);
