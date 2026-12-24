@@ -10,7 +10,7 @@ import numpy as np
 from PIL import Image
 
 APP, SIDE = Path(__file__).resolve().parents[3], 288
-ids = re.findall(r"'(\w+)'", (APP / 'src/game/creatureIds.js').read_text().split('CREATURE_TYPES', 1)[1])
+ids = re.findall(r"'(\w+)'", (APP / 'src/game/creatureIds.ts').read_text().split('CREATURE_TYPES', 1)[1])
 over = {}
 with tempfile.TemporaryDirectory() as tmp:
     for name, behind in (('black', '#000000'), ('white', '#ffffff')):

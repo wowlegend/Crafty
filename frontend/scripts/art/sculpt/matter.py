@@ -128,6 +128,10 @@ def _down(S):
     return S.k * (0.0010 * _strand(S, 0.0050, 25, 7) + 0.0008 * _strand(S, 0.013, 45, 6))
 
 
+def _short(S):
+    return S.k * (0.0017 * _strand(S, 0.0056, 25, 8) + 0.0016 * _strand(S, 0.015, 45, 6))
+
+
 def _hair(S):
     return S.k * (0.0022 * _strand(S, 0.0062, 60, 9) + 0.0046 * _strand(S, 0.018, 70, 7))
 
@@ -238,6 +242,16 @@ def _flesh(S):
 
 
 # relief, how deep `cavity` reads from -h (metres), roughness (raised, sunk), metal, colour swing by large noise, cavity tint
+def _slug(S):
+    """A snail's or a newt's skin: long low beads packed side by side, wet furrows between them, finest where it is thin."""
+    p, k = S.p, S.k
+    bent = p + 0.010 * k * np.stack([noise(p, 0.05 * k, s) for s in (51, 52, 53)], 1)
+    a, e = cells(bent * [1, 0.62, 1], 0.019 * k, 54)
+    b, _ = cells(bent, 0.0060 * k, 55)
+    big = smooth(-0.35, 0.45, noise(p, 0.16 * k, 56))
+    return k * ((0.0014 + 0.0014 * big) * smooth(0.0, 0.42, e) * (1 - 0.6 * a * a) + 0.0001 * (1 - b) + 0.0016 * noise(p, 0.06 * k, 57) - 0.0018)
+
+
 TABLE = {
     'stone': (_stone, 0.006, (0.82, 0.96), 0.0, 0.16, (0.62, 0.62, 0.66)),
     'metal': (_metal, 0.002, (0.34, 0.62), 1.0, 0.10, (0.50, 0.42, 0.36)),
@@ -245,7 +259,7 @@ TABLE = {
     'coral': (_coral, 0.004, (0.70, 0.92), 0.0, 0.14, (0.62, 0.42, 0.48)),
     'moss': (_moss, 0.008, (0.90, 1.00), 0.0, 0.26, (0.40, 0.46, 0.34)),
     'fur': (_fur, 0.006, (0.70, 0.95), 0.0, 0.10, (0.58, 0.52, 0.58)),
-    'down': (_down, 0.004, (0.72, 0.92), 0.0, 0.04, (0.82, 0.78, 0.84)),  # a young or a friendly face: short, soft, even
+    'down': (_short, 0.004, (0.74, 0.94), 0.0, 0.08, (0.74, 0.70, 0.78)),  # a young or a friendly face: short, soft, even
     'hair': (_hair, 0.004, (0.45, 0.80), 0.0, 0.10, (0.52, 0.46, 0.48)),
     'cloth': (_cloth, 0.0035, (0.86, 0.98), 0.0, 0.08, (0.66, 0.64, 0.70)),
     'wool': (_down, 0.004, (0.88, 1.00), 0.0, 0.08, (0.62, 0.60, 0.66)),
@@ -260,6 +274,7 @@ TABLE = {
     'bark': (_bark, 0.010, (0.85, 0.98), 0.0, 0.18, (0.48, 0.42, 0.38)),
     'straw': (_straw, 0.004, (0.72, 0.95), 0.0, 0.12, (0.52, 0.42, 0.28)),
     'smooth': (_smooth, 0.001, (0.28, 0.40), 0.0, 0.0, (0.9, 0.9, 0.9)),
+    'slug': (_slug, 0.0022, (0.34, 0.50), 0.0, 0.10, (0.80, 0.74, 0.84)),
     'wet': (_smooth, 0.001, (0.05, 0.10), 0.0, 0.0, (0.9, 0.9, 0.9)),
     'flesh': (_flesh, 0.002, (0.36, 0.55), 0.0, 0.08, (0.70, 0.44, 0.44)),
 }
@@ -289,7 +304,20 @@ def _fur_tint(S, t):
     return t * (1 + 0.20 * a + 0.18 * b)
 
 
-TINTS = {'husk': _husk_tint, 'scales': _scales_tint, 'sail': _sail_tint, 'hair': _hair_tint, 'fur': _fur_tint, 'stone': _stone_tint, 'coral': _coral_tint, 'metal': _metal_tint, 'steel': _metal_tint}
+def _slug_tint(S, t):
+    """Freckled darker in drifts, the crown of each bead a shade paler."""
+    p, k = S.p, S.k
+    a, e = cells(p + 0.010 * k * np.stack([noise(p, 0.05 * k, s) for s in (51, 52, 53)], 1) * 1.0, 0.016 * k, 58)
+    drift = smooth(-0.1, 0.5, noise(p, 0.10 * k, 59))
+    speck = smooth(0.34, 0.16, a) * (noise(p, 0.030 * k, 60) > 0.05) * drift
+    return 1.06 * t * (1 - 0.18 * speck)[:, None] * (1 + 0.10 * noise(p, 0.045 * k, 61)[:, None] * np.array([1.0, 0.5, -0.4]))
+
+
+def _short_tint(S, t):
+    return t * (1 + 0.15 * _strand(S, 0.0068, 26, 8) + 0.11 * _strand(S, 0.024, 46, 5))[:, None]
+
+
+TINTS = {'down': _short_tint, 'slug': _slug_tint, 'husk': _husk_tint, 'scales': _scales_tint, 'sail': _sail_tint, 'hair': _hair_tint, 'fur': _fur_tint, 'stone': _stone_tint, 'coral': _coral_tint, 'metal': _metal_tint, 'steel': _metal_tint}
 
 
 def sample(name, S, eps):
