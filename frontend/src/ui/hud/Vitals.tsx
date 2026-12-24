@@ -2,6 +2,7 @@
 // beside a bar only when it says something: the bar is not full, or it has just moved.
 import React, { useEffect, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
+import { settled } from '../../game/road.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { choicesNow } from '../../powers/book.ts';
 import { SPELL as SPELL_OF } from '../../powers/elements.ts';
@@ -71,6 +72,7 @@ const Beside = ({ k, children }: { k: string | false; children: React.ReactNode 
  *  before the four, and each wears the button it takes with it. */
 export const Elements = React.memo(function Elements({ keys }: { keys: boolean }) {
   const { open, owed, heart } = useGameStore(useShallow((s) => ({ open: s.runeBook.open, owed: choicesNow(s.runeBook, s.level), heart: s.runeBook.heart })));
+  const calm = useGameStore(settled); // a new player's runes keep till the first night is over
   const inHand = useGameStore((s) => s.activeSpell);
   const short = useGameStore((s) => ELEMENTS.filter((e) => (s.mana || 0) < SPELL_COST[e]).join());
   const full = useGameStore((s) => (s.ember || 0) >= EMBER_MAX && !s.beastFormActive);
@@ -85,7 +87,7 @@ export const Elements = React.memo(function Elements({ keys }: { keys: boolean }
         </span>
       ))}
       {full && heart && keys && <Beside k={pad && 'R'}><span className="power" data-lit data-testid="awaken-key"><Icon name="ember" size={22} />{!pad && <b className="power-key halo">R</b>}</span></Beside>}
-      {owed > 0 && (
+      {calm && owed > 0 && (
         <Beside k={pad && 'K'}>
           <button type="button" data-hud-interactive data-testid="rune-waiting" className="power rune-waiting" title={t('hud.runeWaiting')} aria-label={t('hud.runeWaiting')} {...onTap(() => applyPanelWrites(panelWrites('showPowers'), useGameStore.getState()))}>
             <Icon name="magic" size={22} />{keys && !pad && <b className="power-key halo">K</b>}{owed > 1 && <i className="num">{owed}</i>}

@@ -65,7 +65,7 @@ describe('the vitals', () => {
     expect([fire.getAttribute('aria-label'), fire.getAttribute('aria-valuenow'), fire.dataset.full]).toEqual(['余烬', '40', 'false']);
     const lit = () => fire.querySelector('.fire-lit').style.clipPath;
     expect(lit()).toMatch(/^inset\(60%/);
-    set({ ember: EMBER_MAX });
+    set({ ember: EMBER_MAX, questSpine: { index: 3 } });
     expect(fire.dataset.full).toBe('true');
     expect(lit(), 'a full fire is cut off at its tip').toMatch(/^inset\(-/);
   });
@@ -83,7 +83,7 @@ describe('the vitals', () => {
   });
 
   it('the full fire shows the key that wakes the Heart, and a rune to choose shows the key to its page', () => {
-    set({ ember: EMBER_MAX });
+    set({ ember: EMBER_MAX, questSpine: { index: 3 } });
     book({ owed: ['spell', 'heavy'] });
     render(<Vitals />);
     expect(screen.getByTestId('awaken-key').textContent).toBe('R');
@@ -97,7 +97,7 @@ describe('the vitals', () => {
 
   it('a thumb screen has the elements on its own button, and keeps the rune to choose', () => {
     isTouchUIMode.mockReturnValue(true);
-    set({ ember: EMBER_MAX });
+    set({ ember: EMBER_MAX, questSpine: { index: 3 } });
     book({ open: ['fire', 'frost'], owed: ['spell'] });
     render(<Vitals />);
     expect(keys().map(([id]) => id)).toEqual(['rune-waiting']);
