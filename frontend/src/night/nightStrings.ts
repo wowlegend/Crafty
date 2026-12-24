@@ -1,5 +1,4 @@
-// nightStrings.ts — the night chunk's own lines, and how they join the game's string tables (i18n/strings.js), which t()
-// and tIn() read at the call. It lives in the night chunk, its only caller, so the boot chunk pays nothing for it.
+// nightStrings.ts: the night's own lines, in its own chunk, and how a chunk's lines join the game's string tables.
 import { STRINGS, LOCALES } from '../i18n/strings.ts';
 
 /** The night's lines, merged when the chunk installs. A line a player can need before that belongs in i18n/strings.ts, or its caller awaits
