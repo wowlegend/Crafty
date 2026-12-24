@@ -8,7 +8,8 @@ import { m } from 'framer-motion';
 import { useGameStore } from '../../store/useGameStore';
 import { useT, type Line } from '../../i18n/i18n.ts';
 import { mergeStrings } from '../../night/nightStrings.js';
-import { mobNoun, pluralForm } from '../../game/questText.js';
+import { entityName } from '../../game/creatureName.ts';
+import { pluralForm } from '../../game/questText.js';
 import { EVENTS, emit } from '../../game/eventBus.ts';
 import { savePosition } from '../../game/saveSchema.ts';
 import { givenName, keptName, startWorld } from '../../game/newWorld.ts';
@@ -57,8 +58,8 @@ function useAwake(): { awake: boolean; told: boolean } {
   return { awake, told };
 }
 
-const friendName = (f: NonNullable<Fact['friend']>, t: ReturnType<typeof useT>, locale: string): string =>
-  ('type' in f ? mobNoun(t, locale, f.type, 1) : f.name ?? t('pup.unnamed'));
+const friendName = (f: NonNullable<Fact['friend']>, t: ReturnType<typeof useT>): string =>
+  ('type' in f ? entityName(t, f) : f.name ?? t('pup.unnamed'));
 
 /** Past this many letters (a Chinese one is as wide as two) a name takes a line of its own on a small page. */
 const LONG_NAME = 8;
@@ -68,7 +69,7 @@ function FactTile({ fact, i }: { fact: Fact; i: number }) {
   const t = useT();
   const locale = useGameStore((s) => s.locale);
   const label = `ending.fact.${fact.id}${fact.counted ? `.${pluralForm(locale, fact.n ?? 0)}` : ''}`;
-  const friend = fact.friend && friendName(fact.friend, t, locale);
+  const friend = fact.friend && friendName(fact.friend, t);
   return (
     <li className="ending-fact" style={{ '--i': i } as React.CSSProperties} data-fact={fact.id} data-long={friend && wide(friend) ? '' : undefined}>
       <b><Icon name={fact.icon} size={24} className="ending-fact-icon" />{friend ?? fact.n?.toLocaleString(locale)}</b>
