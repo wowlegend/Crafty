@@ -2,6 +2,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { bossHide, bossCombat, FIGHT_M, resetBossCombat } from '../../src/game/bossCombat.js';
 import { setFriends } from '../../src/net/players.ts';
+import { setNetRole } from '../../src/net/role.ts';
 import React from 'react';
 import { renderHook, render, cleanup, act } from '@testing-library/react';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
@@ -69,6 +70,20 @@ describe('B2g — the hook is seeded from the RESTORED store, not from the confi
     expect(notices()).toEqual([expect.stringMatching(/It is wounded/)]);
     // One of the dragon's calls: the encounter column shows it in the boss bar's line before any other notice.
     expect(useGameStore.getState().addNotification.mock.calls.map(([, type, o]) => [type, o?.boss])).toEqual([['danger', true]]);
+  });
+
+  it('on a friend\'s screen it arrives with its call when it is whole, and comes back wounded without one', () => {
+    setNetRole('guest');
+    try {
+      const { rerender } = renderHook(() => useBossSystem(9));
+      const comes = (health) => { act(() => useGameStore.setState({ bossHealth: health, bossActive: true })); rerender(); };
+      comes(MAX);
+      const called = notices().length;
+      expect(called).toBe(1);
+      act(() => useGameStore.setState({ bossActive: false }));
+      comes(MAX * 0.8);
+      expect(notices()).toHaveLength(called);
+    } finally { setNetRole('solo'); }
   });
 
   it('mounts a fresh encounter at full health when nothing was restored', () => {
