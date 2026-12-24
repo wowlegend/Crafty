@@ -20,6 +20,9 @@ into one geometry. `?ground=cubes` draws every cell as a cube.
   constants carry over; a term changed in one file alone passes every test.
 - **A stamp of a block the rock is made of must clear its cells in `terrainPass`,** as `stampStructures` does, or its walls
   count as ground and are rounded off (`smooth-ground-worker-gates`, the dungeon case).
+- **A tree stands whole or is down** (`treeCut.ts`). What grew is settled from the edits after every one (`fell`, `settleGrown` in the
+  worker): one cell gone from a trunk fells all of it and leaves a stump, whoever took it, so no edit can leave part of a tree
+  in the air and one edit is all a save holds. Never draw a tree's cells as cubes.
 - **A chunk's surface reads two cells into its neighbours** (`APRON`). An edit that near a border re-meshes the neighbour
   too (`seamNeighbours`), and a wider reach needs a wider `APRON`, or the seam cracks (`smooth-ground-worker-gates`).
 - **Cube faces:** +Y and -Y wind in different orders, and on side faces `v` climbs with world Y, so X faces need their own

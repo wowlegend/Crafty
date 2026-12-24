@@ -11,6 +11,7 @@ import type { Scatter } from './scatter/scatter.ts';
 import type { ShipDoor } from './ship/ship.ts';
 import type { Point, Triple } from './types/place.ts';
 import type { createCellEdits } from './world/cellEdits.js';
+import type { FelledTree } from './world/landMessages.ts';
 import type { createPlacedCellColliders } from './world/placedCellColliders.js';
 
 /** What a blow is made of: the colour it bursts in, and what it does to what it hits (systems/CombatSystem.jsx damageMob). */
@@ -53,6 +54,9 @@ interface Methods {
 
   // scatter/ScatterView.tsx: dust, water thrown up, and what a block falls into
   scatter: Scatter;
+
+  // render/TreeField.tsx: a blow that lands on the tree at (x, z), driving it along (dx, dz), and a tree that comes down that way
+  trees: { strike(x: number, z: number, dx: number, dz: number): void; fell(tree: FelledTree, dx: number, dz: number): void };
 
   // world/Terrain.jsx
   /** The colliders of cells placed since the last physics step, which a sweep cannot see yet. */
