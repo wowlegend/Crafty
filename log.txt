@@ -1,0 +1,12 @@
+ok   title (21 s played in 24 s) {} {"steps":645}
+ok   first fight (60 s played in 30 s) {"weapon":"Hunting Spear","dug":0} {"steps":1813,"swings":24,"casts":9,"dodges":3,"heavies":1,"roars":1,"jumps":5,"metres":182}
+  turned upright on open ground: nothing wrong, 1.25 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.25 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.25 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.25 dots a pixel
+  ... first errand, 45 s: 3507 steps, {"at":[10.8,52.9,-6.3],"health":"235/235","alive":true,"level":4,"coins":66,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+ok   first errand (81 s played in 45 s) {"level":4,"coins":66,"at":"12","left":16} {"steps":626,"metres":65}
+       209s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.25 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.25 dots a pixel
+ok   mine and forge (10 s played in 14 s) {"stone":15,"bought":"goods:chest","weapon":"Hunting Spear"} {"steps":308,"metres":31}
