@@ -1,7 +1,7 @@
 // Chests.tsx: the treasure chests lying in the world (the store's treasureChestsList), as one oak-and-iron model
 // (scripts/art/build-building.py chest), each on the ground, or on a landmark's altar, turned its own way.
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
-import type { BufferGeometry } from 'three';
+import { BufferAttribute, type BufferGeometry } from 'three';
 import { useGameStore } from '../store/useGameStore.tsx';
 import type { GameState } from '../store/gameState.ts';
 import { altarOf, landFace } from '../world/chestSpot.ts';
@@ -26,10 +26,12 @@ function standing({ id, position: [x, y, z], shrineKey }: Chest) {
 export default function Chests() {
   const chests = useGameStore((s) => s.treasureChestsList);
   const [shape, setShape] = useState<BufferGeometry | null>(null);
-  const paint = useMemo(() => createPlaceNodeMaterial({ lamps: true, loose: true }), []);
+  const paint = useMemo(() => createPlaceNodeMaterial({ lamps: true }), []);
   useEffect(() => {
     let live = true;
-    void untilItComes(() => loadPlace(url)).then(({ near }) => { if (live && near) setShape(near); });
+    void untilItComes(() => loadPlace(url)).then(({ near }) => { if (!live || !near) return;
+      near.setAttribute('lamp', new BufferAttribute(new Float32Array(near.getAttribute('position').count * 2), 2)); // no lantern lights it: the village's own program then does for it
+      setShape(near); });
     return () => { live = false; paint.dispose(); };
   }, [paint]);
   // A chest is none of the casters Atmosphere watches, so the sun's map is drawn anew when one comes or goes.
