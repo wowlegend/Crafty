@@ -1,7 +1,8 @@
 // player.js: the robot as a player. It turns, walks, fights, digs, builds and talks through its hands (hands.js) on what
 // it sees (see.js), a step of game time at a time. Every wait has a limit in game time and says what it waited for, so a
 // run stops at the first thing a player could not get past, and names it.
-import { S, body, eye, eyes, far, foes, openPanel, state, villager } from './see.js';
+import { S, body, eye, eyes, far, foes, mobs, openPanel, state, villager } from './see.js';
+import { isHostile } from '../../../src/combat/targeting.js';
 import { byId } from './hands.js';
 import { villageWay } from './village.js';
 
@@ -44,10 +45,26 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
   let last = null, wasAlive = true;
   const crumbs = []; // the way that was walked, for whoever has to go back by it
 
+  // Whoever comes to stand in a house's wall is out of every blow's reach: what they did just before is said, and more than a moment of it stops the robot.
+  const was = new WeakMap();
+  function walled() {
+    const p = body(), floor = S().getMobFloor, t = performance.now();
+    if (!p || !floor) return;
+    for (const e of mobs()) {
+      if (!isHostile(e) || !(e.health > 0) || e.gripped || far(e.position, p) > 40) continue;
+      const w = was.get(e) ?? { since: 0, last: 'was not seen before' };
+      if (floor(e.position.x, e.position.z, e.position.y - 0.5) !== Infinity) { w.since = 0; w.last = `came from ${e.position.x.toFixed(1)}, ${e.position.z.toFixed(1)}, ${e.act || 'no act'} ${e.actPhase ?? ''}${e.slide ? ', thrown' : ''}${e.toss ? ', tossed' : ''}${e.liftedUntil > 0 ? ', lifted' : ''}`; }
+      else if (!w.since) { w.since = t; log(`a ${e.type} stands in a wall at ${e.position.x.toFixed(1)}, ${e.position.z.toFixed(1)}: ${w.last}`); }
+      else if (t - w.since > 5000) { const line = `a ${e.type} has stood in a wall for 5 s, at ${e.position.x.toFixed(1)}, ${e.position.z.toFixed(1)}: ${w.last}`; was.set(e, { since: 0, last: line }); fail(line); }
+      was.set(e, w);
+    }
+  }
+
   async function step(n = 1) {
     for (let i = 0; i < n; i++) {
       await clock.step(STEP_MS);
       tally.steps += 1;
+      if (tally.steps % 15 === 0) walled();
       const p = body();
       // Land is meshed on real time in a worker: the ground round the player is waited for, as a slow clock would.
       if (p) {

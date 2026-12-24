@@ -241,8 +241,31 @@ export function snapMob(e: Mob, getFloor: FloorAt | null | undefined, getTop: To
   const groundY = groundForMover(getFloor, getTop, e.position.x, e.position.z, e.position.y - 0.5, liftOut);
   if (groundY === null || Number.isNaN(groundY)) return false;
   const refused = settleOnGround(e, groundY, climber);
+  if (refused && getFloor && stepOut(e, getFloor)) return true;
   if (refused) turnFromWall(e, tried, now);
   return refused;
+}
+
+/** How far out of a house one that stands in it is looked for a way, metres: past the middle of the largest. */
+const OUT_M = 9;
+/**
+ * One whose own footing has become a house's: the village's houses come a few seconds into a visit, and stand where the first monsters
+ * may be. Every step from there is refused and no blow goes through the wall, so it is set down beside the house, on the nearest
+ * side. Whether it was.
+ */
+function stepOut(e: Mob, getFloor: FloorAt): boolean {
+  const { x, z } = e.position, feet = e.position.y - 0.5; // back on its footing, if it had one
+  if (getFloor(x, z, feet) !== Infinity) return false;
+  for (let r = 0.5; r <= OUT_M; r += 0.5) for (let i = 0; i < 16; i++) {
+    const nx = x + Math.cos((i * Math.PI) / 8) * r, nz = z + Math.sin((i * Math.PI) / 8) * r, floor = getFloor(nx, nz, feet);
+    if (floor === null || Number.isNaN(floor) || Math.abs(floor - feet) > STEP_UP) continue;
+    Object.assign(e.position, { x: nx, y: floor + 0.5, z: nz });
+    e.footX = nx;
+    e.footZ = nz;
+    e.snapSync = true;
+    return true;
+  }
+  return false;
 }
 
 /** How far a refused wanderer heads back out from the wall it met, blocks. */

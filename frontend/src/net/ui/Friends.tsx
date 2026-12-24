@@ -583,7 +583,7 @@ function Friend({ f }: { f: Known }) {
       if (dist < LOOSE_M) stepLoose(hero, delta);
     }
     fight.rest();
-    if (hero && dist < DETAIL_M * 3 && alive && !form && root.current.visible) {
+    if (hero && dist < DETAIL_M * 3 && alive && root.current.visible && body.current.visible) {
       const mine = grip.theirs.get(f.id);
       if (mine?.hand === hero.fistR) mine.weapon = weapon(); else grip.theirs.set(f.id, { hand: hero.fistR, weapon: weapon() });
       grip.posed?.(hero.fistR, dt, f.id);
