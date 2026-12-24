@@ -4,7 +4,7 @@ import type { CompressedArrayTexture } from 'three';
 import type { LeafLayers } from './leafLayers.ts';
 import TreeModelsWorker from './treeModels.worker.ts?worker';
 import { leafTexture } from './treeGeometry.ts';
-import { dataCopy, letGo } from '../letGo.ts';
+import { dataCopy, letGo, together } from '../letGo.ts';
 import { SLOT_RETRIES, SLOT_RETRY_MS } from '../../utils/late.ts';
 
 export type FoliageLayers = LeafLayers;
@@ -25,6 +25,8 @@ const readLayers = () => new Promise<FoliageLayers>((resolve) => {
 });
 let coming: Promise<FoliageLayers> | null = null;
 export const foliageLayers = () => { coming ??= readLayers(); return coming; };
+/** Unpacking the two takes over 100 MB, so a card that comes back has them from one read. */
+const readBoth = together(readLayers);
 
 const made = new WeakMap<FoliageLayers, FoliageTextures[]>();
 /** The arrays on the card, shared: nobody who asks disposes them. The finest mip is three quarters of the memory, and only
@@ -34,7 +36,7 @@ export function foliageTextures(layers: FoliageLayers, tier: string): FoliageTex
   const held = made.get(layers) ?? [];
   made.set(layers, held);
   const worn = (name: keyof FoliageLayers, anisotropy?: number) => {
-    const all = layers[name], levels = all.slice(from), copy = dataCopy(levels, async () => (await readLayers())[name].slice(from).map((l) => l.data));
+    const all = layers[name], levels = all.slice(from), copy = dataCopy(levels, async () => (await readBoth())[name].slice(from).map((l) => l.data));
     return letGo(leafTexture(levels, anisotropy), { ...copy, drop: dataCopy(all, () => Promise.resolve([])).drop }); // the finest too, where this tier has no use for it
   };
   held[from] ??= { detail: worn('detail'), relief: worn('relief', 1) };
