@@ -136,7 +136,10 @@ export function createGroundIndex() {
         const wa = bz * qx - bx * qz, wb = qz * ax - qx * az, wc = az * bx - ax * bz;
         const area = wa + wb + wc;
         if (area > 0 ? wa < -ON_EDGE || wb < -ON_EDGE || wc < -ON_EDGE : wa > ON_EDGE || wb > ON_EDGE || wc > ON_EDGE) continue;
-        cross((wa * p[a + 1] + wb * p[b + 1] + wc * p[c + 1]) / area, area > 0, m < chunk.land ? LAND : GROWN);
+        // Its height is read ON the triangle: over the edge a steep one's plane ran 0.2 mm off its neighbour's, the pair came in the wrong order, and a
+        // cave's guard fell 30 m through the rock there.
+        const up = area > 0, ka = up === wa > 0 ? wa : 0, kb = up === wb > 0 ? wb : 0, kc = up === wc > 0 ? wc : 0;
+        cross((ka * p[a + 1] + kb * p[b + 1] + kc * p[c + 1]) / (ka + kb + kc), up, m < chunk.land ? LAND : GROWN);
       }
     }
   }
