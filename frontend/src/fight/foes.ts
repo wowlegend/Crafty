@@ -220,6 +220,7 @@ export class Foes {
   /** Whom a blow is meant for: near, and nearest the middle of the view. */
   best(): Fighter | null {
     const { me, behind, going, look } = this.hero, way = behind ? going ?? look : me.yaw, wide = behind ? going === null ? 3.2 : 1.7 : 0.95;
+    const most = 4.2 + (this.hero.kit?.more ?? 0);
     let best: Fighter | null = null, least = Infinity;
     for (const f of this.near) {
       if (f.dead) continue;
@@ -227,7 +228,7 @@ export class Foes {
       // Nobody who means no harm is struck for standing near: only where the player looks right at them, and no foe is to be had.
       const k = this.all.get(f.id as number), harm = k?.harm ?? !!this.great(f);
       if (k?.harm && !this.within(k)) continue;
-      if (d > 4.2 || off > wide || !harm && (d > 2.2 || Math.abs(wrap(Math.atan2(dx, dz) - look)) > 0.35)) continue;
+      if (d > most || off > wide || !harm && (d > 2.2 || Math.abs(wrap(Math.atan2(dx, dz) - look)) > 0.35)) continue;
       const cost = d + off * (behind ? 1.5 : 2.6) + (harm ? 0 : 100);
       if (cost < least && (!k || this.reaches(k.e))) { least = cost; best = f; }
     }

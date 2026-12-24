@@ -78,8 +78,8 @@ export default function FightHero({ body, wallAt, feel }: Props) {
   return gltf && <Traveller key={gltf.scene.uuid} colour={HEROES[own].cloth} gltf={gltf} body={body} wallAt={wallAt} feel={feel} />;
 }
 
-/** How much further than its kind the weapon in hand reaches: a giant, and the pike with the longest reach there is. */
-const longOf = (m: Moves) => (m.giant ? 1.35 : 1) * (m.art === 'longreach' ? 1.2 : 1);
+/** How much further than its kind the weapon in hand reaches: a giant, and the pike, which goes a metre past any other spear and past every great sword. */
+const longOf = (m: Moves) => (m.giant ? 1.35 : 1) * (m.art === 'longreach' ? 1.8 : 1);
 /** What is not in the hand now: an axe on its way, or anything while the hand holds a rod. */
 const thrown = () => fishPose.rod > 0 || axeAway(weaponMoves(weaponNow()).name);
 const weaponNow = () => useGameStore.getState().equipment?.weapon as string | undefined;
