@@ -1,0 +1,13 @@
+ok   title (0 s played in 4 s) {} {"steps":15}
+ok   first fight (30 s played in 6 s) {"weapon":"Bramble Blade"} {"steps":899,"swings":15,"casts":9,"dodges":5,"roars":1,"jumps":2,"metres":150}
+ok   first errand (66 s played in 1 s) {"level":3,"coins":66,"at":"9","left":16} {"steps":174,"metres":47}
+       110s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (10 s played in 1 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Bramble Blade"} {"steps":299,"metres":53}
+ok   works (22 s played in 25 s) {"tree":"oak","chops":4,"wood":3,"dug":12,"built":4,"broken":4} {"steps":671,"metres":33}
+ok   powers (1363 s played in 21 s) {"casts":7,"lit":4,"blows":1,"grown":1,"greats":1,"burst":1,"felled":1} {"steps":4953,"casts":7,"jumps":6,"metres":53}
+       1523s put away for 20 minutes in a fight, and all stood as it was left
+STOP watchtower (48 s played in 9 s) {} {"steps":1465,"swings":42,"casts":10,"dodges":9,"roars":2,"jumps":2,"metres":470}
+::warning title=The robot stopped at "watchtower" the first time (keys)::walking to the end of the board (-13, 12) took over 15 s | {"at":[-12.9,82.9,25.8],"health":"285/285","alive":true,"level":6,"coins":225,"day":true,"night":1,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   watchtower (10 s played in 3 s) {"metres":19,"steps":61,"health":95} {"steps":305,"jumps":3,"metres":58}
+
+robot (keys): 7 of 7 legs, 25 min of play in 1.0 min, "watchtower" at the second try
