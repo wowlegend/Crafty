@@ -306,6 +306,43 @@ describe('what stands in a spell\'s way', () => {
     }
   });
 
+  describe('the dragon', () => {
+    let took = 0;
+    const before = (z) => {
+      at.z = 0;
+      took = 0;
+      Object.assign(bossCombat, { active: true, health: 900, hitPoints: [{ x: 0, y: 2.4, z }, { x: 0, y: 1.8, z: z - 2.6 }, { x: 0, y: 1.5, z: z - 4.6 }] });
+      useGameStore.setState({ mana: 100, bossActive: true, bossHealth: 900, damageBoss: (n) => { took += n / playerBlow(S()); } });
+      look(0, 1.6, z);
+    };
+    const quick = (n) => { before(-10); press(n); run(60); release(n); run(2000); return took; };
+
+    it('takes about one blow of every quick spell, and of a seed once a heavy has set it off', () => {
+      for (const n of [FIRE, FROST, STORM, VOID]) { const worth = quick(n); expect(worth, `spell ${n}`).toBeGreaterThan(1.1); expect(worth, `spell ${n}`).toBeLessThan(1.6); }
+      wear('wild-spell');
+      for (const n of [FIRE, FROST]) {
+        quick(n);
+        act(() => GameMethods.powers.onDragon());
+        run(600);
+        expect(took, `seed ${n}`).toBeGreaterThan(1.1);
+        expect(took, `seed ${n}`).toBeLessThan(1.6);
+      }
+    });
+
+    it.each(['steel', 'weave', 'pull', 'wild', 'many'])('the great rune of %s answers it as it does a monster', async (family) => {
+      const { stepCataclysms } = await import('../../src/arms/cataclysm.ts');
+      wear(`${family}-great`);
+      before(family === 'pull' ? -4 : -8);
+      press(FROST);
+      run(500);
+      expect(held).toMatchObject({ el: 'frost', own: false });
+      took = 0;
+      release(FROST);
+      for (let t = 0; t < 7000; t += 100) { run(100); stepCataclysms(0.1); }
+      expect(took).toBeGreaterThan(1.5);
+    });
+  });
+
   it('a mission\'s bell: the greatest spells ring it too, a cataclysm, an idol and the mantle put on', async () => {
     const { stepCataclysms, resetCataclysms } = await import('../../src/arms/cataclysm.ts');
     const rung = vi.fn((p) => Math.hypot(p.x, p.y - 3.4, p.z + 11) < 1.25), blows = () => rung.mock.results.flatMap((r, i) => (r.value ? [rung.mock.calls[i][1]] : []));
@@ -393,6 +430,13 @@ describe('what stands in a spell\'s way', () => {
     expect(at.z, 'the step never went').toBeLessThan(-10);
     expect(at.y).toBeLessThan(2);
   });
+});
+
+it('Mantle and Idol are put up before anybody has come, and frost and storm still carry the player where nobody is', () => {
+  look(0, 1.6, -40);
+  const comes = (rune, n) => { wear(rune); useGameStore.setState({ mana: 100 }); press(n); run(500); const { el, own } = held; release(n); run(500); act(() => GameMethods.powers.releaseAll()); return el && !own; };
+  for (const rune of ['pull-great', 'many-great']) expect([FIRE, FROST, STORM, VOID].map((n) => comes(rune, n)), rune).toEqual([true, false, false, true]);
+  expect(comes('wild-great', FIRE), 'a herd wants somebody to run at').toBe(false);
 });
 
 it('a thrown axe is a heavy like any other: its rune answers, what it meets breaks and feeds mana, with another swing begun before it is back', () => {

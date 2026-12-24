@@ -63,7 +63,7 @@ function PlaceList({ place, view, wear, t }: { place: Place; view: PowersView; w
   return (
     <>
       <Heading note={open ? undefined : t('powers.opens', { n: level })}>{t(`place.${place}`)}</Heading>
-      {have.length === 0 && <p className="powers-say">{t('powers.none')}</p>}
+      {have.length === 0 ? <p className="powers-say">{t('powers.none')}</p> : place === 'great' && <p className="powers-say">{t('powers.great.when')}</p>}
       {[...have, ...runes.filter((r) => !view.owned[r])].map((r) => {
         const tier = view.owned[r];
         const body = <><span className="rune-art"><Drawn glyph={runeGlyph(r)} size={40} /></span>

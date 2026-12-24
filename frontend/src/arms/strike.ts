@@ -186,6 +186,7 @@ function cutDragon(s: Strike, store: GameState, base: number, heavy: boolean) {
   if (!bp || !store.damageBoss) return 0;
   const damage = artDamage(s.moves.art, { health: store.bossHealth, maxHealth: bossTierStats(store.bossTier || 0).health }, base);
   hurtDragon(damage, s.sparkType);
+  if (heavy) GameMethods.powers?.onDragon();
   echo(s, BOSS_TARGET_ID, damage);
   if (heavy && registerBossHeavy(bossCombat, worldNow()) === 'knockdown') {
     store.triggerHitstop?.(HITSTOP.crit * (store.juiceIntensity ?? 1));

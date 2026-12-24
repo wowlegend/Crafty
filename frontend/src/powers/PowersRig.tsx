@@ -22,7 +22,7 @@ import { fling, hang, stepBodies } from './bodies.ts';
 import { bladeHolds, inHand } from './caster.ts';
 import { world, mayHold } from './deeds.ts';
 import { CAST, LIGHT } from './elements.ts';
-import { arrived, awaken, clearMoments, dodging, done, down, dress, floats, hurt, killed, meets, met, parried, replaces, sent, stepMoments, thrown, type Blow } from './moments.ts';
+import { arrived, awaken, clearMoments, dodging, done, down, dress, floats, hurt, killed, meets, met, onDragon, parried, replaces, sent, stepMoments, thrown, type Blow } from './moments.ts';
 import { plant } from './runes/wild.ts';
 import { stepCarry } from './carry.ts';
 import { awake, build, putOn, woken } from './build.ts';
@@ -60,6 +60,8 @@ export interface PowersDoor {
   /** `b` is the blow, where it is not the last to have come down. */
   meets(e: Mob, way: Way, b?: Blow): void;
   met(e: Mob, way: Way, b?: Blow): void;
+  /** A heavy blow met the dragon. */
+  onDragon(): void;
   done(landed: boolean, b?: Blow): void;
   dodging(on: boolean): void;
   /** The player's blow that was held for, `held` stages long, has gone as far as its blade does, from the soles at `at` going `way` (unleashed.ts). */
@@ -125,7 +127,7 @@ export function PowersRig({ looks }: { looks: Looks }) {
     const door: PowersDoor = {
       press(n) { if (n === undefined) held = CAST.indexOf(inHand()); press(CAST[n ?? held!]); },
       release(n) { if (n !== undefined) release(CAST[n]); else if (held !== null) { release(CAST[held]); held = null; } },
-      releaseAll: callOff, down, meets, met, done, dodging, unleashed, awaken, floats, parried, fooled, bears, strikes, flies, strides, won: win, tells, tellAgain, shows, forget,
+      releaseAll: callOff, down, meets, met, onDragon, done, dodging, unleashed, awaken, floats, parried, fooled, bears, strikes, flies, strides, won: win, tells, tellAgain, shows, forget,
       rest() { awake.until = Math.min(awake.until, worldNow()); },
       body: () => (woken('giant') ? 'giant' : woken('dragon') ? 'dragon' : null),
       hung(e, ms) { hang(e, ms, 'friend'); }, flung(e, way, size) { fling(e, { ...way, y: 0.12 }, 'friend', size); },

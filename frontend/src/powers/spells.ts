@@ -18,6 +18,7 @@ import { notifyDenied } from '../store/denyToast.js';
 import { bodyRadius } from '../game/mobSlide.ts';
 import { canPlayerDamage } from '../combat/targeting.ts';
 import { feetUnderEye } from '../combat/blowPath.ts';
+import { BOSS_BODY_RADIUS, bossCombat, type BossCombat } from '../game/bossCombat.ts';
 import { freezeSea } from '../arms/iceWalk.ts';
 import { deeds } from '../game/playerDeeds.ts';
 import { me } from '../net/players.ts';
@@ -41,8 +42,10 @@ export const COST: Readonly<Record<Cast, { quick: number; great: number }>> = Ob
 });
 /** An awakened Heart casts for nothing. */
 const pay = (n: number) => woken() || !!S().useMana?.(n);
+/** Whom a rune's great spell falls on: a monster, or the nearest of the dragon. */
+export interface Quarry { position: Point }
 /** What the runes make of a spell (moments.ts, which builds on this and so hands itself in). */
-export const hooks: { thrown(el: Cast): boolean; arrived(el: Cast): void; replaces(el: Cast): boolean; sent(el: Cast, on: Mob | null): void; planted(e: Mob, el: Cast, n: number): void } = { thrown: () => false, arrived: () => {}, replaces: () => false, sent: () => {}, planted: () => {} };
+export const hooks: { thrown(el: Cast): boolean; arrived(el: Cast): void; replaces(el: Cast, somebody: boolean): boolean; sent(el: Cast, on: Quarry | null): void; planted(e: Mob | BossCombat, el: Cast, n: number): void } = { thrown: () => false, arrived: () => {}, replaces: () => false, sent: () => {}, planted: () => {} };
 /** Between two quick spells, and how long a press is held before it means the great one. */
 const PACE_MS = 330;
 export const HOLD_MS = 240;
@@ -54,9 +57,12 @@ export const floorAt = (x: number, z: number, y: number) => { const s = S(); con
 /** How high over the ground the middle of the player's body is as it stands: a beast's is its own. */
 export const stands = () => { const { activeBeastForm } = S(), c = activeBeastForm ? BEAST_FORMS[activeBeastForm] : BASE_CAPSULE; return c.halfHeight + c.radius + 0.05; };
 const chest = (e: Mob): Point => middle(e, heightOf(e));
+const spot = (on: Mob | Point): Point => ('position' in on ? chest(on) : on);
 
 /** Whether a wall leaves the player's eye a way to it. */
 const inSight = (e: Mob) => opens(eye.at, e, feetUnderEye(eye.at.y));
+/** Of what a quick spell is worth on a monster, what it is on the dragon, which gives it more to meet: about one blow, whichever it is. */
+const ON_DRAGON = 1.3;
 /** The hostile body nearest the middle of the view within `far` metres and `wide` radians, and behind no wall, or null. */
 export function aimed(far: number, wide: number): Mob | null {
   let best: Mob | null = null, score = wide;
@@ -71,6 +77,17 @@ export function aimed(far: number, wide: number): Mob | null {
   }
   return best;
 }
+/** The part of the dragon that is nearest the middle of the view, by the same measure. */
+function dragonAimed(far: number, wide: number): Quarry | null {
+  if (!bossCombat.active || !(bossCombat.health > 0)) return null;
+  let best: Quarry | null = null, score = wide;
+  for (const p of bossCombat.hitPoints) {
+    const d = _a.set(p.x - eye.at.x, p.y - eye.at.y, p.z - eye.at.z).length(), off = _a.angleTo(eye.dir) - Math.atan(BOSS_BODY_RADIUS / d);
+    if (d <= far + BOSS_BODY_RADIUS && off < score) { score = off; best = { position: { ...p } }; }
+  }
+  return best;
+}
+const quarry = () => aimed(24, 0.45) ?? dragonAimed(24, 0.45);
 /** Where the view meets the ground or a wall, or `far` metres on. */
 function looksAt(far: number): Point {
   const hit = GameMethods.castWorldRay?.(eye.at, eye.dir, far);
@@ -105,19 +122,19 @@ const fly = (f: Partial<Flight> & Pick<Flight, 'kind' | 'el' | 'vx' | 'vy' | 'vz
 };
 
 /**
- * The quick spells. `k` is how strong this one is, `on` whom it is for (else who is in view), `from` where it leaves from
+ * The quick spells. `k` is how strong this one is, `on` whom or what it is for (else who is in view), `from` where it leaves from
  * (else the hand): the runes throw them too.
  */
-export const QUICK: Record<Cast, (k?: number, on?: Mob | null, from?: Point) => void> = {
+export const QUICK: Record<Cast, (k?: number, on?: Mob | Point | null, from?: Point) => void> = {
   fire(k = 1, on = null, from = eye.hand) {
-    const e = on ?? aimed(34, 0.07), to = e ? chest(e) : looksAt(34), size = 0.6 + 0.4 * k;
+    const e = on ?? aimed(34, 0.07), to = e ? spot(e) : looksAt(34), size = 0.6 + 0.4 * k;
     from = sendsFrom(from, to);
     _a.set(to.x - from.x, to.y - from.y, to.z - from.z).normalize().multiplyScalar(30);
     fly({ kind: 'ball', el: 'fire', vx: _a.x, vy: _a.y + 0.6, vz: _a.z, life: 1700, r: 0.55, worth: k, size }, from);
     sound('ignite', from, 1.1, 20);
   },
   frost(k = 1, on = null, from = eye.hand) {
-    const e = on ?? aimed(40, 0.05), to = e ? chest(e) : looksAt(40);
+    const e = on ?? aimed(40, 0.05), to = e ? spot(e) : looksAt(40);
     from = sendsFrom(from, to);
     _a.set(to.x - from.x, to.y - from.y, to.z - from.z).normalize().multiplyScalar(52);
     fly({ kind: 'spear', el: 'frost', vx: _a.x, vy: _a.y, vz: _a.z, life: 850, r: 0.75, worth: k, size: 0.6 + 0.4 * k }, from);
@@ -125,8 +142,8 @@ export const QUICK: Record<Cast, (k?: number, on?: Mob | null, from?: Point) => 
     sound('freeze', from, 2, 14);
   },
   storm(k = 1, on = null, from = eye.hand) {
-    let e = on ?? aimed(28, 0.13);
-    const blow = world.blow('player') * QUICK_SHARE.storm * k, to = e ? chest(e) : { ...looksAt(26) }, way = _a.set(to.x - from.x, to.y - from.y, to.z - from.z), far = way.length();
+    let e = on && !('position' in on) ? null : on ?? aimed(28, 0.13);
+    const blow = world.blow('player') * QUICK_SHARE.storm * k, to = e ? chest(e) : { ...(on as Point | null) ?? looksAt(26) }, way = _a.set(to.x - from.x, to.y - from.y, to.z - from.z), far = way.length();
     // It ends at the first thing on its way: a mission's own, the dragon, or one it was not sent at, a crust or an ox.
     let rang = false;
     const end = along(from, way.normalize(), far, (p) => {
@@ -138,7 +155,7 @@ export const QUICK: Record<Cast, (k?: number, on?: Mob | null, from?: Point) => 
     show('bolt', 'storm', { ...from }, 260, 0.75 + 0.4 * k, to);
     sound('zap', from, 0.8, 30);
     meetsRival(from, to, 1.2);
-    if (!rang && woundDragon(to, 2.2, blow, 'storm')) return;
+    if (!rang && woundDragon(to, 2.2, blow * ON_DRAGON, 'storm')) return;
     show('burst', 'storm', to, 260, 0.9);
     if (!e || rang) return;
     world.hurt(e, blow, { el: 'storm', by: 'player', force: 2, stagger: 260 });
@@ -151,7 +168,7 @@ export const QUICK: Record<Cast, (k?: number, on?: Mob | null, from?: Point) => 
     }
   },
   void(k = 1, on = null, from = eye.hand) {
-    if (on) { const c = chest(on); _a.set(c.x - from.x, c.y - from.y, c.z - from.z).normalize(); } else _a.copy(eye.dir);
+    if (on) { const c = spot(on); _a.set(c.x - from.x, c.y - from.y, c.z - from.z).normalize(); } else _a.copy(eye.dir);
     fly({ kind: 'star', el: 'void', vx: _a.x * 11, vy: _a.y * 11, vz: _a.z * 11, life: 1500, r: 2 + 3 * k, worth: k, size: 0.6 + 0.4 * k }, from);
     sound('rune', from, 0.7, 24);
   },
@@ -182,7 +199,7 @@ function stream() {
     slideMob(e, eye.dir.x, eye.dir.z, 0.1, now);
   }
   if (now - seared >= STREAM.rivalMs && net.swing?.(eye.at, eye.dir, STREAM.m, STREAM.arc, 'spell')) seared = now;
-  woundDragon(_b.copy(eye.dir).multiplyScalar(5).add(eye.at), 4.5, world.blow('player') * STREAM.worth, 'fire');
+  woundDragon(_b.copy(eye.dir).multiplyScalar(5).add(eye.at), 4.5, world.blow('player') * STREAM.worth, 'fire', true);
   // It licks the ground where it falls, and a mission's own thing in it takes it as a blow, though not at every breath.
   const hit = GameMethods.castWorldRay?.(eye.at, eye.dir, STREAM.m);
   if (now >= rangAt && along(eye.hand, eye.dir, hit?.toi ?? STREAM.m, rings) !== null) rangAt = now + 600;
@@ -199,7 +216,7 @@ function ridge() {
   const dx = eye.dir.x / flat, dz = eye.dir.z / flat, b = playerBody()?.translation();
   if (!b) return;
   const seen = new Set<Mob>();
-  let y = b.y - 0.9, rang = false, met = false;
+  let y = b.y - 0.9, rang = false, met = false, dragon = false;
   sound('freeze', b, 0.8, 40);
   S().triggerCameraShake?.(1.1);
   for (let m = 1.8, i = 0; m <= RIDGE.m; m += RIDGE.everyM, i++) {
@@ -230,7 +247,7 @@ function ridge() {
         lightUp(e, 'frost', 'player', 1);
       }
       met ||= meetsRival(at, at, 1.8);
-      woundDragon(at, 1.6, world.blow('player') * RIDGE.worth, 'frost');
+      dragon ||= woundDragon(at, 1.6, world.blow('player') * 1.8, 'frost');
       rang ||= rings({ x, y: at.y + 0.9, z });
     });
   }
@@ -404,7 +421,7 @@ export function callOff() {
 
 function begin(el: Cast) {
   // A rune's own great spell wants somebody to fall on, or a thing of the mission's that takes a blow, the giant's back or a bell.
-  const own = !(hooks.replaces(el) && (aimed(24, 0.45) || GameMethods.mission?.aimsPast?.(eye.at, eye.dir, null)));
+  const own = !hooks.replaces(el, !!quarry() || !!GameMethods.mission?.aimsPast?.(eye.at, eye.dir, null));
   // The hand is paid for as it takes hold; the others as they are let go.
   if (el === 'void' && own && !pay(COST.void.great)) { delete down.void; notifyDenied('no-mana'); return; }
   held.el = el;
@@ -421,7 +438,7 @@ function letGo(el: Cast) {
   if (el === 'void' && held.own) { throwHeld(eye.dir); return; }
   if (!pay(COST[el].great)) { notifyDenied('no-mana'); return; }
   setsOut();
-  if (!held.own) hooks.sent(el, aimed(24, 0.45)); else if (el === 'frost') ridge(); else stormStep();
+  if (!held.own) hooks.sent(el, quarry()); else if (el === 'frost') ridge(); else stormStep();
   cast(el);
 }
 
@@ -528,7 +545,7 @@ function endBall(f: Flight, on?: Mob) {
     world.hurt(e, blow * (near ? QUICK_SHARE.fire : 0.7), { el: 'fire', by: f.by, force: near ? 3 : 2, from: at, stagger: 350 });
     lightUp(e, 'fire', f.by);
   }
-  woundDragon(at, r, blow * QUICK_SHARE.fire, 'fire');
+  woundDragon(at, r, blow * QUICK_SHARE.fire * ON_DRAGON, 'fire');
 }
 function endStar(f: Flight) {
   f.over = true;
@@ -538,7 +555,7 @@ function endStar(f: Flight) {
   goesOff('void', 1.6, at);
   if (!f.worth) return;
   for (const e of inOpen(at, 3.4, 4)) { world.hurt(e, world.blow(f.by) * QUICK_SHARE.void, { el: 'void', by: f.by, force: 2 }); lightUp(e, 'void', f.by); }
-  woundDragon(at, 3, world.blow(f.by), 'void');
+  woundDragon(at, 3, world.blow(f.by) * f.worth * ON_DRAGON, 'void');
 }
 
 /** A stone, a seed or a running beast comes to its end. */
@@ -648,8 +665,12 @@ function followFlights(dt: number) {
           if (el) lightUp(e, el, f.by);
         }
       }
-      if (!f.over && f.worth && f.dragon !== true && woundDragon(f, f.r, world.blow(f.by) * f.worth * 1.2, f.el)) { f.dragon = true; if (f.kind === 'ball') endBall(f); }
-      if (!f.over && f.theirs !== undefined && f.kind === 'ball' && nearDragon(f, f.r)) endBall(f);
+      if (f.over) break;
+      if (f.kind === 'ball') { if (nearDragon(f, f.r)) endBall(f); }
+      else if (f.worth && f.dragon !== true && woundDragon(f, f.r, world.blow(f.by) * f.worth * ON_DRAGON, f.el)) {
+        f.dragon = true;
+        if (f.kind === 'seed') { hooks.planted(bossCombat, f.el as Cast, f.size); f.over = true; }
+      }
     }
     if (f.kind === 'star' && !f.over) {
       if (f.worth) for (const e of nearest(f, f.r, undefined, 5)) {

@@ -147,10 +147,10 @@ export function nearDragon(at: Point, r: number) {
   const pts = bossCombat.hitPoints.length ? bossCombat.hitPoints : [bossCombat.position];
   return pts.some((p) => Math.hypot(p.x - at.x, p.y - at.y, p.z - at.z) <= r + BOSS_BODY_RADIUS);
 }
-/** The dragon, when its body comes within `r` of a place: it takes the wound and holds nothing yet. */
-export function woundDragon(at: Point, r: number, damage: number, el: Tint) {
+/** The dragon, when its body comes within `r` of a place: it takes the wound and holds nothing yet. `quiet`: again and again, as a tick of something. */
+export function woundDragon(at: Point, r: number, damage: number, el: Tint, quiet = false) {
   if (!nearDragon(at, r)) return false;
-  GameMethods.damageMob?.(BOSS_TARGET_ID, Math.round(damage * (el === 'steel' || el === 'dust' ? 1 : mindOf(useGameStore.getState()))), KIND[el], 'player');
+  GameMethods.damageMob?.(BOSS_TARGET_ID, Math.round(damage * (el === 'steel' || el === 'dust' ? 1 : mindOf(useGameStore.getState()))), KIND[el], quiet ? 'player-dot' : 'player', quiet);
   return true;
 }
 export const v3 = (p: Point) => new THREE.Vector3(p.x, p.y, p.z);

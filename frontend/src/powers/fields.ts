@@ -5,7 +5,8 @@ import type { Point } from '../types/place.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { slideMob } from '../game/mobSlide.ts';
 import { hang, isLoose, nudge } from './bodies.ts';
-import { lightUp, nearest, ringsRound, TOUCH, world } from './deeds.ts';
+import { lightUp, nearDragon, nearest, ringsRound, TOUCH, woundDragon, world } from './deeds.ts';
+import { bossCombat } from '../game/bossCombat.ts';
 import type { Cast, Element, Tint } from './elements.ts';
 import { clearOwn, later, middle, show, stage, stand, type Mirrored } from './stage.ts';
 import { heightOf } from './bodies.ts';
@@ -126,6 +127,7 @@ export function stepFields(dt: number) {
       mantle.next = now + 380;
       if (now >= mantle.rings) { mantle.rings = now + 1500; ringsRound({ x: me.x, y: me.y - 0.9, z: me.z }, 2.6, 3, TOUCH); }
       for (const e of nearest(me, 2.7 + 0.3 * mantle.n, undefined, 3)) { world.hurt(e, world.blow('player') * 0.22, { el: mantle.el, by: 'player', quiet: true }); lightUp(e, mantle.el, 'player', 0.7); }
+      woundDragon(me, 2.7 + 0.3 * mantle.n, world.blow('player') * 0.22, mantle.el, true);
     }
     if (mantle.el && now >= mantle.until) mantle.el = null;
   }
@@ -134,7 +136,7 @@ export function stepFields(dt: number) {
     const d = idols[i];
     if (now > d.until) { idols.splice(i, 1); ends(() => show('burst', d.el, { ...d, y: d.y + 1 }, 420, 1.8)); continue; }
     if (now < d.next || d.theirs !== undefined) continue;
-    const e = nearest(d, 15, undefined, 7)[0];
+    const e = nearest(d, 15, undefined, 7)[0] ?? (nearDragon(d, 22) ? { ...bossCombat.hitPoints[1] ?? bossCombat.position } : null);
     if (!e) {
       const near = ringsRound(d, 3.5, 4, TOUCH);
       if (near) show('ring', d.el, d, 480, 3.5);

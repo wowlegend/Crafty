@@ -79,8 +79,10 @@ export const weave: Record<Place, Deed> = {
       if (!p) return;
       const far = on ? 0 : GameMethods.castWorldRay?.(eye.at, eye.dir, 28)?.toi ?? 11;
       const at = on ? { ...on.position } : { x: p.x + eye.dir.x * far, y: p.y, z: p.z + eye.dir.z * far };
-      startCataclysm(ZONE[el], onFloor(at));
-      later(el === 'fire' ? 640 : 60, () => { wave(onFloor(at), 6, 0, el, { touch: 1 }); if (el === 'fire') lay('fire', onFloor(at), 2.6, 5000, 'player'); });
+      // The dragon in the air is met up there.
+      const low = onFloor(at), to = on && at.y - low.y > 3 ? at : low;
+      startCataclysm(ZONE[el], to);
+      later(el === 'fire' ? 640 : 60, () => { wave(to, 6, 0, el, { touch: 1 }); if (el === 'fire') lay('fire', low, 2.6, 5000, 'player'); });
       if (n > 1) for (let i = 1; i < n; i++) later(500 * i, () => { const o = nearest(at, 14, undefined, 7)[i] ?? null; const q = o ? o.position : { x: at.x + 5 * Math.cos(i * 2.4), y: at.y, z: at.z + 5 * Math.sin(i * 2.4) }; startCataclysm(ZONE[el], onFloor(q)); later(640, () => wave(onFloor(q), 5, 0, el)); });
     },
   },

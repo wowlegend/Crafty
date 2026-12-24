@@ -12,6 +12,7 @@ import type { Cast } from './elements.ts';
 import { clearFields } from './fields.ts';
 import { FAMILIES, PLACES, familyOf, placeOf, runeOf, type Family, type Place, type Rune } from './runes.ts';
 import { S, me, shake, type Blow, type Deed } from './runes/kit.ts';
+import type { Quarry } from './spells.ts';
 import { many } from './runes/many.ts';
 import { pull } from './runes/pull.ts';
 import { air, crescent, steel, swingGreat } from './runes/steel.ts';
@@ -102,9 +103,11 @@ export function thrown(el: Cast): boolean {
   const w = worn('spell');
   return !!w?.[0].thrown?.(el, w[1]);
 }
-/** Whether a rune takes this great spell for its own. */
-export const replaces = (el: Cast) => !!worn('great')?.[0].replaces?.(el);
-export function sent(el: Cast, on: Mob | null) { const w = worn('great'); w?.[0].sent?.(el, on, w[1]); }
+/** Whether a rune takes this great spell for its own. Most want `somebody` to fall on. */
+export function replaces(el: Cast, somebody: boolean) { const f = worn('great')?.[0]; return !!f?.replaces?.(el) && (somebody || !!f.alone?.(el)); }
+export function sent(el: Cast, on: Quarry | null) { const w = worn('great'); w?.[0].sent?.(el, on, w[1]); }
+/** A heavy met the dragon. */
+export function onDragon() { each('onDragon', (f, n) => f(n)); }
 /** The storm step has struck. */
 export function arrived() { const n = wears('steel', 'great'); if (n) swingGreat('storm', n); }
 

@@ -79,7 +79,7 @@ export const giant: Deed & { wakes?(): void } = {
           breakIt(e, { x: b.dir.x, z: b.dir.z, y: 0.5 });
           world.hurt(e, blow * 3.2, { el, by: 'player', force: 6, from: { x: to.x - b.dir.x * 2, y: to.y, z: to.z - b.dir.z * 2 }, toss: 2.4, stagger: 1300 });
         }
-        woundDragon(to, 2.4, blow * 1.1, el ?? 'steel');
+        if (woundDragon(to, 2.4, blow * 1.1, el ?? 'steel')) GameMethods.powers?.onDragon();
       });
       return true;
     }
@@ -142,7 +142,7 @@ export const dragon: Deed & { wakes?(): void } = {
       lightUp(e, 'fire', 'player', 0.5);
       slideMob(e, _way.x, _way.z, 0.16, now);
     }
-    woundDragon(_c.copy(_way).multiplyScalar(8).add(_mouth), 6, blow, 'fire');
+    woundDragon(_c.copy(_way).multiplyScalar(8).add(_mouth), 6, blow, 'fire', true);
     const hit = GameMethods.castWorldRay?.(_mouth, _way, BREATH.m);
     breath.lands = hit?.toi ?? Infinity;
     if (hit) lay('fire', _c.copy(_way).multiplyScalar(hit.toi).add(_mouth), 2.6, 3200, 'player');
