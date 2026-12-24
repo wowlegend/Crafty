@@ -111,7 +111,7 @@ const fragmentShader = /* glsl */ `
       }
       cover = 0.55 + 0.4 * rim;
       float edge = inside * exp(-max(behind, 0.0) * 2.4);
-      a = max(rim * 0.95, 0.1 + mark + inside * (0.2 + 0.26 * n) + edge * 0.5);
+      a = max(rim * 0.95, 0.07 + mark + inside * (0.05 + 0.2 * n) + edge * 0.42);
       // The strike: the whole mark white hot for a blink, then broken up from its thin places.
       if (flash > 0.0) a = smoothstep(0.0, 0.35, n * 0.8 + flash * 1.1 - 0.72) * (0.35 + 0.65 * flash);
       float hot = clamp(edge * 0.9 + rim * 0.3 + flash, 0.0, 1.0);

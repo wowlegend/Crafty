@@ -65,6 +65,12 @@ describe('the cover map', () => {
     expect(map.mow(-8.5, 40.5, 0.75, 0.2), 'the card is sent nothing for grass that is down already').toBe(false);
     expect(map.textures.shape.version).toBe(before + 1);
     expect(map.tall(300, 300), 'none grows where nothing is loaded').toBe(0);
+    // Dug beside, the chunk is written again, and what was cut stays cut; gone and come back, it has grown.
+    map.sync({ version: 2, chunks: new Map([['-1_2', { tile }]]) });
+    expect(map.tall(-8.5, 40.5)).toBeCloseTo(0.2, 1);
+    map.sync({ version: 3, chunks: new Map() });
+    map.sync({ version: 4, chunks: new Map([['-1_2', { tile }]]) });
+    expect(map.tall(-8.5, 40.5)).toBe(stood);
   });
   it('holds a chunk where every shader looks for it, and forgets its grass when it goes, unless another took its place', () => {
     const map = createCoverMap();
