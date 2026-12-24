@@ -145,6 +145,14 @@ describe('two who meet by the relay', () => {
     expect([looks > 2, host.closed, friend.closed]).toEqual([true, false, false]);
   });
 
+  it('and it says so: nobody is told that the other was not there', async () => {
+    serve();
+    rooms.mayMeet = async () => { throw new Error('a bad moment'); };
+    const ws = new Socket(`${origin}/api/relay`, { origin });
+    ws.on('open', () => ws.send(JSON.stringify({ code: CODE, id: ID, side: 'host' })));
+    expect(await new Promise((done) => { ws.on('close', (code, why) => done([code, String(why)])); })).toEqual([ENDS.again, 'down']);
+  });
+
   it('go on with the share they have though it was the day\'s last and the phone of one is on another network now', async () => {
     serve();
     shares = 1;
