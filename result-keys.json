@@ -1,0 +1,462 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 19,
+ "of": 19,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 21.516,
+   "real": 29.531600000000005,
+   "did": {
+    "steps": 652
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/keys/title-keys.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Bramble Blade",
+    "dug": 0
+   },
+   "game": 28.842,
+   "real": 17.5095,
+   "did": {
+    "steps": 874,
+    "swings": 20,
+    "casts": 8,
+    "dodges": 4,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 140
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/keys/first-fight-keys.jpg"
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 3,
+    "coins": 60,
+    "at": "12",
+    "left": 16
+   },
+   "game": 76.566,
+   "real": 5.719300000000017,
+   "did": {
+    "steps": 502,
+    "jumps": 7,
+    "metres": 49
+   },
+   "said": [
+    "138s put away for 1 minutes on open ground, and all stood as it was left"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/keys/first-errand-keys.jpg"
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "goods:chest",
+    "weapon": "Bramble Blade"
+   },
+   "game": 6.237,
+   "real": 3.1245,
+   "did": {
+    "steps": 189,
+    "metres": 31
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/keys/mine-and-forge-keys.jpg"
+  },
+  {
+   "name": "works",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tree": "oak",
+    "chops": 4,
+    "wood": 3,
+    "dug": 14,
+    "built": 3,
+    "broken": 3
+   },
+   "game": 21.747,
+   "real": 112.02339999999997,
+   "did": {
+    "steps": 659,
+    "metres": 29
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/keys/works-keys.jpg"
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 29,
+    "steps": 61,
+    "health": 225
+   },
+   "game": 12.441,
+   "real": 5.231400000000023,
+   "did": {
+    "steps": 377,
+    "jumps": 3,
+    "metres": 81
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/keys/watchtower-keys.jpg"
+  },
+  {
+   "name": "first night",
+   "ok": true,
+   "error": null,
+   "out": {
+    "night": 1,
+    "level": 6,
+    "flameLow": 0.25,
+    "lit": true,
+    "lost": 0
+   },
+   "game": 73.02900000000002,
+   "real": 33.1355,
+   "did": {
+    "steps": 2213,
+    "swings": 114,
+    "casts": 17,
+    "dodges": 27,
+    "roars": 3,
+    "jumps": 2,
+    "metres": 374
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/keys/first-night-keys.jpg"
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.561,
+   "real": 20.494,
+   "did": {},
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/keys/save-and-reload-keys.jpg"
+  },
+  {
+   "name": "death",
+   "ok": true,
+   "error": null,
+   "out": {
+    "fellAt": [
+     3,
+     2
+    ],
+    "roseAt": [
+     2,
+     2
+    ],
+    "coinsLost": 0,
+    "mobs": 20
+   },
+   "game": 3.432,
+   "real": 2.7390999999999766,
+   "did": {
+    "steps": 104,
+    "falls": 1,
+    "metres": 3
+   },
+   "said": [
+    "24s fell: {\"at\":[3.3,53,1.5],\"health\":\"0/285\",\"alive\":false,\"level\":6,\"coins\":244,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/keys/death-keys.jpg"
+  },
+  {
+   "name": "powers",
+   "ok": true,
+   "error": null,
+   "out": {
+    "casts": 23,
+    "lit": 10,
+    "blows": 1,
+    "grown": 1,
+    "greats": 0,
+    "burst": 3,
+    "felled": 8
+   },
+   "game": 1453.473,
+   "real": 108.00370000000007,
+   "did": {
+    "steps": 7681,
+    "casts": 23,
+    "jumps": 6,
+    "falls": 1,
+    "metres": 96
+   },
+   "said": [
+    "1425s put away for 20 minutes in a fight, and all stood as it was left",
+    "1451s fell: {\"at\":[-8.7,53,-8.9],\"health\":\"0/285\",\"alive\":false,\"level\":6,\"coins\":261,\"day\":false,\"night\":2,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 0.8 m\",\"zombie 3.8 m\",\"zombie 3.8 m\",\"spider 5.6 m\"],\"panel\":[]}"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/keys/powers-keys.jpg"
+  },
+  {
+   "name": "shrine",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 104,
+    "level": 7
+   },
+   "game": 58.509,
+   "real": 26.59,
+   "did": {
+    "steps": 1773,
+    "swings": 11,
+    "casts": 7,
+    "dodges": 4,
+    "metres": 201
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/keys/shrine-keys.jpg"
+  },
+  {
+   "name": "bell",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 181,
+    "level": 8,
+    "picks": 3,
+    "falls": 2
+   },
+   "game": 1324.014,
+   "real": 47.98740000000002,
+   "did": {
+    "steps": 3758,
+    "swings": 8,
+    "casts": 3,
+    "jumps": 15,
+    "metres": 436
+   },
+   "said": [
+    "1591s walked 181 m to the bell",
+    "2830s put away for 20 minutes in the Sunken Bell, and all stood as it was left"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/keys/bell-keys.jpg"
+  },
+  {
+   "name": "mirror",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 172,
+    "level": 8,
+    "falls": 2
+   },
+   "game": 59.037,
+   "real": 17.328199999999953,
+   "did": {
+    "steps": 1789,
+    "swings": 5,
+    "casts": 3,
+    "dodges": 2,
+    "roars": 1,
+    "jumps": 14,
+    "metres": 359
+   },
+   "said": [
+    "2930s walked 172 m to the mirror"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/keys/mirror-keys.jpg"
+  },
+  {
+   "name": "pup",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 513,
+    "rode": 457,
+    "rodeFor": 27
+   },
+   "game": 288.981,
+   "real": 90.91409999999998,
+   "did": {
+    "steps": 8757,
+    "swings": 173,
+    "casts": 31,
+    "dodges": 32,
+    "heavies": 2,
+    "roars": 3,
+    "jumps": 67,
+    "metres": 1830
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/keys/pup-keys.jpg"
+  },
+  {
+   "name": "tower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 400,
+    "level": 10,
+    "falls": 0
+   },
+   "game": 132.561,
+   "real": 45.05570000000007,
+   "did": {
+    "steps": 4017,
+    "swings": 16,
+    "casts": 4,
+    "dodges": 5,
+    "roars": 1,
+    "jumps": 15,
+    "metres": 702
+   },
+   "said": [
+    "38s walked 400 m to the tower"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/keys/tower-keys.jpg",
+   "first": "a blow on the glass l3 did not turn the tower | {\"at\":[-160.6,67,384],\"health\":\"327/345\",\"alive\":true,\"level\":9,\"coins\":1216,\"day\":true,\"night\":3,\"story\":{\"index\":3},\"missionHere\":\"tower\",\"goal\":\"mission.tower.go.plate\",\"local\":[-0.4,8.1,4],\"record\":{\"heard\":true,\"seen\":true,\"turned\":true,\"library\":false,\"works\":false,\"hall\":false,\"keeper\":false,\"done\":false,\"stone\":{\"ix\":0,\"iz\":0},\"turns\":2,\"from\":\"down\"},\"foes\":[],\"panel\":[]}"
+  },
+  {
+   "name": "another night",
+   "ok": true,
+   "error": null,
+   "out": {
+    "night": 4,
+    "level": 10,
+    "flameLow": 1,
+    "lit": true,
+    "lost": 0
+   },
+   "game": 189.189,
+   "real": 55.18059999999998,
+   "did": {
+    "steps": 5733,
+    "swings": 100,
+    "casts": 12,
+    "dodges": 17,
+    "heavies": 1,
+    "roars": 1,
+    "jumps": 24,
+    "falls": 1,
+    "metres": 638
+   },
+   "said": [
+    "274s fell: {\"at\":[-54.5,54,102.4],\"health\":\"0/365\",\"alive\":false,\"level\":10,\"coins\":1537,\"day\":false,\"night\":4,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"duskhound 2.2 m\",\"duskhound 4.9 m\",\"zombie 5.6 m\",\"zombie 6.1 m\"],\"panel\":[]}"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/keys/another-night-keys.jpg"
+  },
+  {
+   "name": "dragon",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tries": 1,
+    "level": 10,
+    "weapon": "Bramble Blade"
+   },
+   "game": 141.273,
+   "real": 42.144199999999955,
+   "did": {
+    "steps": 4281,
+    "swings": 73,
+    "casts": 21,
+    "dodges": 5,
+    "heavies": 3,
+    "roars": 1,
+    "jumps": 6,
+    "metres": 1306
+   },
+   "said": [
+    "464s a blow dug the ground, at a undefined 1.5 m off, -0.7 m up, with 618 left",
+    "490s a blow dug the ground, at a undefined 3.6 m off, 0.9 m up, with 108 left"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/keys/dragon-keys.jpg"
+  },
+  {
+   "name": "maps",
+   "ok": true,
+   "error": null,
+   "out": {
+    "captain": 161,
+    "kegBalls": 1,
+    "wreck": 1458,
+    "eyeBalls": 2,
+    "skull": 1558,
+    "shown": 1,
+    "ghostBalls": 9,
+    "ghost ship": 1621,
+    "bottle": 1639,
+    "the X": 1676,
+    "level": 11
+   },
+   "game": 1676.421,
+   "real": 174.5795,
+   "did": {
+    "steps": 14437,
+    "swings": 115,
+    "casts": 23,
+    "dodges": 33,
+    "heavies": 1,
+    "roars": 1,
+    "jumps": 39,
+    "falls": 1,
+    "metres": 5171
+   },
+   "said": [
+    "614s taken out of rock at 256.3, 49.5, -9.1",
+    "683s fell: {\"at\":[18.9,32,-461.8],\"health\":\"0/385\",\"alive\":false,\"level\":11,\"coins\":1709,\"day\":false,\"night\":5,\"story\":{\"index\":3},\"missionHere\":\"maps\",\"goal\":\"mission.maps.go.hull\",\"record\":{\"heard\":true,\"seen\":true,\"wreck\":false,\"m1\":false,\"m2\":false,\"m3\":false,\"island\":false,\"dig\":false,\"done\":false,\"eyes\":0,\"ghost\":0,\"bottle\":null,\"digs\":0,\"hoards\":0,\"sail\":0},\"foes\":[\"zombie 0.4 m\",\"zombie 1.8 m\",\"emberhusk 2.1 m\",\"moss_brute 3.7 m\"],\"panel\":[]}",
+    "1916s put away for 20 minutes at the ship's wheel, and all stood as it was left"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/keys/maps-keys.jpg"
+  },
+  {
+   "name": "giant",
+   "ok": true,
+   "error": null,
+   "out": {
+    "acts": {
+     "stomp": 3,
+     "stand": 19,
+     "buck": 9,
+     "reel": 3,
+     "walk": 2,
+     "swat": 4
+    },
+    "falls": 0,
+    "thrown": 0,
+    "level": 11
+   },
+   "game": 102.762,
+   "real": 52.735100000000095,
+   "did": {
+    "steps": 3114,
+    "swings": 89,
+    "jumps": 1,
+    "metres": 620
+   },
+   "said": [
+    "2191s taken out of rock at 61.5, 30.1, -1191.9",
+    "2281s the giant lies down: {\"acts\":{\"stomp\":3,\"stand\":19,\"buck\":9,\"reel\":3,\"walk\":2,\"swat\":4},\"falls\":0,\"thrown\":0}"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/keys/giant-keys.jpg"
+  }
+ ],
+ "turned": []
+}
