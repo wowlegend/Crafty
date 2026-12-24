@@ -4,10 +4,10 @@ import { act } from '@react-three/fiber';
 
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
 // The far land as the page holds it (world/FarLand.tsx), mounted whole. Its worker says nothing by itself here: the test hands the maps in.
-const made = [];
+const made = [], shapes = [];
 class Quiet { said = []; postMessage(m) { this.said.push(m); } terminate() {} }
 vi.mock('../../src/world/farLand.worker.ts?worker', () => ({ default: class extends Quiet { constructor() { super(); made.push(this); } } }));
-vi.mock('../../src/render/trees/treeModels.worker.ts?worker', () => ({ default: Quiet }));
+vi.mock('../../src/render/trees/treeModels.worker.ts?worker', () => ({ default: class { postMessage(m) { shapes.push(m); } terminate() {} } }));
 const { mountR3F } = await import('../gates/_r3f.jsx');
 const { FarLand } = await import('../../src/world/FarLand.tsx');
 const { bringGraphicsBack } = await import('../../src/render/graphicsBack.ts');
@@ -74,5 +74,16 @@ describe('the land past the chunks', () => {
     await view.step(10);
     expect(written()).toEqual(LEVEL_ARRAYS.map(() => FAR_LEVELS));
     expect(shown()).toBeGreaterThan(0);
+  });
+
+  it('has each shape of its forest grown at the one level its picture is taken of', async () => {
+    const { growTree } = await import('../../src/render/trees/growTree.ts'), grown = [];
+    vi.stubGlobal('self', { postMessage: (m) => grown.push(m) });
+    try {
+      await import('../../src/render/trees/treeModels.worker.ts');
+      globalThis.self.onmessage({ data: shapes.find((ask) => ask.kind === 'pine') });
+    } finally { vi.unstubAllGlobals(); }
+    expect(grown[0].grown).toEqual([growTree('pine', 0, 1)]);
+    expect(new Set(shapes.map((ask) => ask.level))).toEqual(new Set([1]));
   });
 });

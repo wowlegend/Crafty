@@ -20,7 +20,7 @@ import type { ChunkCut } from './farLandNodeMaterial.ts';
 
 /** Texels a side of one picture of a tree, by how far single trees stand. */
 const pictureSize = (reach: number) => (reach >= 600 ? 128 : reach >= 380 ? 96 : 64);
-/** The grown level the pictures are taken of: near enough whole, a quarter of the leaves. */
+/** The grown level the pictures are taken of: near enough whole, a quarter of the leaves. Growing the other two took three quarters of the work. */
 const SAT_FOR = 1;
 
 /** How far the eye goes, each way, before the tiles round it are picked anew, metres. */
@@ -70,11 +70,11 @@ function growShapes() {
   const shapes = new Map<string, GrownTree>();
   const done = new Promise<Grown>((resolve) => {
     worker.onmessage = ({ data }: MessageEvent<FromModels>) => {
-      shapes.set(data.shape, data.grown[SAT_FOR]);
+      shapes.set(data.shape, data.grown[0]);
       if (shapes.size === ATLAS_KINDS.length * FAR_SHAPES) { worker.terminate(); foliageLayers().then((layers) => resolve({ shapes, layers })); }
     };
   });
-  for (const kind of ATLAS_KINDS) for (let variant = 0; variant < FAR_SHAPES; variant++) worker.postMessage({ type: 'shape', kind, variant });
+  for (const kind of ATLAS_KINDS) for (let variant = 0; variant < FAR_SHAPES; variant++) worker.postMessage({ type: 'shape', kind, variant, level: SAT_FOR });
   return { done, stop: () => worker.terminate() };
 }
 
