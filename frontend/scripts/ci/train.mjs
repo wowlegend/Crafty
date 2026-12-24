@@ -192,13 +192,19 @@ function depart(ready) {
   return true;
 }
 
-let books = null; // live.mjs's ledger, read every two minutes
+let books = null; // live.mjs's ledger, read every two minutes; null when GitHub would not say
 let read = 0;
 let shown = 0; // when a version last went out: Vercel lists it a moment later
-/** Whether this commit, which passed, goes live now. */
+/** Whether this commit, which passed, goes live now. Not when that cannot be told: a landing does not wait for the answer. */
 function due(sha) {
-  if (Date.now() - read > 6 * TICK) { books = ledger(); read = Date.now(); }
-  return room({ ...books, made: [...books.made, shown] }) && owes(books.last, sha);
+  if (Date.now() - read > 6 * TICK) {
+    read = Date.now();
+    try { books = ledger(); } catch (e) {
+      books = null;
+      log(`when the next version goes out cannot be told: ${String(e.stderr || e.message).trim().split('\n').pop()}`);
+    }
+  }
+  return books !== null && room({ ...books, made: [...books.made, shown] }) && owes(books.last, sha);
 }
 /** Send a commit out: it is the game that passed as `sha`, with the switch on. No landing waits for one that fails: the next
  *  is tried when a version is due again. */
@@ -220,7 +226,7 @@ function send(on, sha) {
 function rest(idle = false) {
   const sha = git('rev-parse', 'origin/main');
   const now = due(sha);
-  if (!now && !(idle && owes(books.last, sha))) return false;
+  if (!now && !(idle && books && owes(books.last, sha))) return false;
   if (api(`repos/${REPO}/commits/${sha}/status`).statuses.find((s) => s.context === 'ci ok')?.state !== 'success') return false;
   if (!now) return true;
   git('checkout', '--quiet', '--force', '--detach', sha);
