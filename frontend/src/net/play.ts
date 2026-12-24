@@ -25,7 +25,7 @@ import { mayAgain, mayFlash } from './gentle.ts';
 import { net, setNetRole } from './role.ts';
 import { LED_ACTS } from './shared.ts';
 import { dragonFeed } from './dragonFeed.ts';
-import { bossCombat } from '../game/bossCombat.js';
+import { bossCombat, strainNow } from '../game/bossCombat.js';
 import { worldNow } from '../game/worldClock.js';
 import { createMobSync } from './mobSync.ts';
 import { createPartySync, type Pass } from './partySync.ts';
@@ -317,7 +317,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
   function dragon(): BossState | null {
     if (!host || !bossCombat.active || !(bossCombat.health > 0)) return null;
     const t = worldNow();
-    return { ...bossCombat.position, yaw: bossCombat.yaw, stagger: Math.max(0, bossCombat.staggerUntil - t), down: Math.max(0, bossCombat.knockdownUntil - t) };
+    return { ...bossCombat.position, yaw: bossCombat.yaw, stagger: Math.max(0, bossCombat.staggerUntil - t), down: Math.max(0, bossCombat.knockdownUntil - t), strain: strainNow(bossCombat, t) };
   }
 
   function broadcast(now: number) {

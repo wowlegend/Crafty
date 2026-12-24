@@ -4,6 +4,7 @@ import { mountBoss } from '../_support/mountBoss.jsx';
 import { setNetRole, net } from '../../src/net/role.js';
 import { setAway, setFriends } from '../../src/net/players.js';
 import { dragonFeed } from '../../src/net/dragonFeed.js';
+import { strainNow } from '../../src/game/bossCombat.js';
 import { worldNow } from '../../src/game/worldClock.js';
 import '../../src/dragon/Dragon.tsx'; // read here and not in the hook below, which has ten seconds on however busy a machine
 
@@ -101,6 +102,16 @@ describe('the dragon on a friend\'s screen', () => {
     dragonFeed.moves.push({ m: 'bite', a: [0, GROUND, 0], w: 400, at: performance.now() });
     await run(30);
     expect(hits).toContain('Shadow Dragon Bite');
+  });
+
+  it('fills the bar under its life as it fills for the leader', async () => {
+    guest();
+    says({ strain: 0.4 });
+    await run(3);
+    expect(strainNow(boss.bossCombat, worldNow())).toBeCloseTo(0.4);
+    says();
+    await run(3);
+    expect(strainNow(boss.bossCombat, worldNow())).toBe(0);
   });
 
   it('takes up no move it does not know', async () => {

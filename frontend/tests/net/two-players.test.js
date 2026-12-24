@@ -1016,13 +1016,14 @@ describe('what the leader\'s world does, the friend\'s does', () => {
     const { host, friend } = w;
     const [{ bossCombat, resetBossCombat }, { dragonFeed }] = [await host.page.load('/src/game/bossCombat.ts'), await friend.page.load('/src/net/dragonFeed.ts')];
     host.store.setState({ bossActive: true, bossHealth: 420 });
-    Object.assign(bossCombat, { active: true, health: 420, yaw: 1.2, staggerUntil: host.game.clock.worldNow() + 900 });
+    Object.assign(bossCombat, { active: true, health: 420, yaw: 1.2, staggerUntil: host.game.clock.worldNow() + 900, strain: 0.6, strainAt: host.game.clock.worldNow() });
     Object.assign(bossCombat.position, { x: 12.5, y: 33.25, z: -4 });
     await w.seconds(0.4);
     expect(friend.S()).toMatchObject({ bossActive: true, bossHealth: 420 });
     expect(dragonFeed.pose).toMatchObject({ x: 12.5, y: 33.25, z: -4 });
     expect(dragonFeed.pose.yaw).toBeCloseTo(1.2, 2);
     expect(dragonFeed.pose.stagger).toBeGreaterThan(300);
+    expect(dragonFeed.pose.strain, 'how near it is to falling').toBeCloseTo(0.6, 2);
     host.game.role.net.dragonMove('roar', [1, 2, 3], 900);
     await w.seconds(0.2);
     expect(dragonFeed.moves).toMatchObject([{ m: 'roar', a: [1, 2, 3], w: 900 }]);
