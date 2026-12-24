@@ -184,6 +184,7 @@ export const ZH_STRINGS: Readonly<Record<BootLine, string>> = {
   'menu.start': '开始冒险',
   'menu.continue': '继续冒险',
   'menu.friends': '和朋友一起玩',
+  'menu.everyone': '和大家一起玩',
   'menu.newWorld': '新世界',
   'menu.worlds': '世界',
   'menu.level': '等级 {n}',
