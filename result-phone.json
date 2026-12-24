@@ -1,0 +1,71 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1289,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 24.321,
+   "real": 8.067100000000035,
+   "did": {
+    "steps": 737
+   },
+   "said": [
+    "36s the opening film was not ready in time"
+   ]
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Reaver",
+    "dug": 0
+   },
+   "game": 42.603,
+   "real": 8.792600000000036,
+   "did": {
+    "steps": 1291,
+    "swings": 47,
+    "casts": 12,
+    "dodges": 5,
+    "roars": 1,
+    "jumps": 7,
+    "metres": 103
+   },
+   "said": []
+  },
+  {
+   "name": "death",
+   "ok": true,
+   "error": null,
+   "out": {
+    "fellAt": [
+     6,
+     8
+    ],
+    "roseAt": [
+     2,
+     2
+    ],
+    "coinsLost": 0,
+    "mobs": 16
+   },
+   "game": 3.498,
+   "real": 0.48540000000002326,
+   "did": {
+    "steps": 106,
+    "jumps": 1,
+    "falls": 1
+   },
+   "said": [
+    "88s fell: {\"at\":[6,53,7.9],\"health\":\"0/220\",\"alive\":false,\"level\":3,\"coins\":59,\"day\":true,\"night\":0,\"story\":{\"index\":0},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ]
+  }
+ ],
+ "turned": []
+}
