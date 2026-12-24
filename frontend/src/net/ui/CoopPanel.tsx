@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useGameStore } from '../../store/useGameStore';
-import { useT } from '../../i18n/i18n.ts';
+import { useT, type Line } from '../../i18n/i18n.ts';
 import { Button, Icon, Key, Panel } from '../../ui/primitives/index.ts';
 import { Counter } from '../../ui/menu/Counter.jsx';
 import { nameText, whoText } from '../names.ts';
@@ -16,7 +16,7 @@ import { COOP_STRINGS } from './coopStrings.ts';
 
 mergeStrings(COOP_STRINGS);
 
-function Invite({ code, link }: { code: string; link: string }) {
+function Send({ link, says }: { link: string; says?: Line }) {
   const t = useT();
   const [copied, setCopied] = useState(false);
   const share = isTouchDevice() && !!navigator.share;
@@ -27,11 +27,16 @@ function Invite({ code, link }: { code: string; link: string }) {
       setCopied(true);
     } catch { /* closed the sheet, or no clipboard: the code is on the screen */ }
   };
+  return <Button size="lg" onClick={send} data-testid="coop-copy">{copied && <Icon name="check" size={20} />}{t(copied ? 'coop.copied' : says ?? (share ? 'coop.share' : 'coop.copy'))}</Button>;
+}
+
+function Invite({ code, link }: { code: string; link: string }) {
+  const t = useT();
   return (
     <>
       <div className="menu-key">{t('coop.code')}</div>
       <div className="friends-code" data-testid="coop-code">{code}</div>
-      <Button size="lg" onClick={send} data-testid="coop-copy">{copied && <Icon name="check" size={20} />}{t(copied ? 'coop.copied' : share ? 'coop.share' : 'coop.copy')}</Button>
+      <Send link={link} />
       <p>{t('coop.howto')} {t('coop.direct')}</p>
       <div className="friends-new"><Button variant="ghost" onClick={() => newCode()} data-testid="coop-new-code">{t('coop.newCode')}</Button>{t('coop.newCode.about')}</div>
     </>
@@ -98,8 +103,9 @@ export function CoopPanel({ onClose }: { onClose: () => void }) {
         {role === 'guest' && (
           <>
             {host && <Gem colour={host.colour} className="me-gem" />}
-            <div className="me-name">{open ? t('coop.world.in') : t('coop.visiting', { name: nameText(host?.name, locale) })}</div>
-            {open && <Button size="lg" onClick={() => { toHearth(); onClose(); }} data-testid="coop-hearth">{t('coop.hearth')}</Button>}
+            <div className="me-name">{open ? (link ? t('coop.world.name', { n: /\d+$/.exec(link)?.[0] ?? '' }) : t('coop.world.in')) : t('coop.visiting', { name: nameText(host?.name, locale) })}</div>
+            {open && link && <Send link={link} says="coop.world.bring" />}
+            {open && <Button variant="secondary" size="lg" onClick={() => { toHearth(); onClose(); }} data-testid="coop-hearth">{t('coop.hearth')}</Button>}
             <Button variant="secondary" size="lg" onClick={goHome} data-testid="coop-leave">{t('coop.leave')}</Button>
           </>
         )}
