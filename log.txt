@@ -1,0 +1,24 @@
+ok   title (5 s played in 3 s) {} {"steps":155,"films":1}
+ok   first fight (48 s played in 11 s) {"weapon":"Emberbrand","dug":0} {"steps":1469,"swings":45,"casts":14,"dodges":6,"roars":1,"jumps":8,"metres":104}
+  turned upright on open ground: nothing wrong, 1.88 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+STOP first errand (68 s played in 8 s) {} {"steps":257}
+::warning title=The robot stopped at "first errand" the first time (phone)::the phone was put away for 1 minutes on open ground: the hero is 1.8 m from where they were left | {"at":[2,52.7,10.2],"health":"240/240","alive":true,"level":3,"coins":57,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+  turned upright on open ground: nothing wrong, 1.88 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.88 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (81 s played in 15 s) {"level":3,"coins":67,"at":"12","left":16} {"steps":650,"jumps":1,"metres":69}
+       73s put away for 1 minutes on open ground, and all stood as it was left
+STOP mine and forge (6 s played in 3 s) {} {"steps":188,"swings":1,"casts":1,"roars":1,"metres":33}
+::warning title=The robot stopped at "mine and forge" the first time (phone)::no touch-use on the screen%0AError: no touch-use on the screen%0A    at reach (<anonymous>:3139:18)%0A    at tap (<anonymous>:3413:26)%0A    at Object.use (<anonymous>:3463:15)%0A    at Object.put (<anonymous>:5268:10)%0A    at async Object.play (<anonymous>:5756:11)%0A    at async Object.play (<anonymous>:10264:11)%0A    at async <anonymous>:381:23
+  turned upright with the bag open: nothing wrong, 1.88 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (13 s played in 14 s) {"stone":15,"bought":"goods:chest","weapon":"Emberbrand"} {"steps":401,"jumps":3,"metres":42}
+  turned upright in a fight: nothing wrong, 1.88 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+ok   powers (1357 s played in 45 s) {"casts":1,"lit":1,"blows":1,"grown":1,"greats":0,"burst":2,"felled":1} {"steps":4770,"casts":1,"metres":29}
+       1378s put away for 20 minutes in a fight, and all stood as it was left
+  the line cut 364 files, and 0 never came: 
+
+robot (phone, dice 1343): 5 of 5 legs, 25 min of play in 1.5 min, "first errand","mine and forge" at the second try
