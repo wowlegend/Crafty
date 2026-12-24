@@ -14,7 +14,9 @@ function reach(el, what) {
   if (!(r.width > 0 && r.height > 0)) throw new Error(`${what} is there but has no size`);
   const x = Math.min(innerWidth - 1, Math.max(0, r.left + r.width / 2)), y = Math.min(innerHeight - 1, Math.max(0, r.top + r.height / 2));
   const top = document.elementFromPoint(x, y);
-  if (!top || !(el.contains(top) || top.contains(el))) {
+  // A film hides the buttons and lets no press through to them (src/index.css): a finger there lands on the world, and ends the film.
+  const film = document.documentElement.dataset.shot && top?.tagName === 'CANVAS';
+  if (!film && (!top || !(el.contains(top) || top.contains(el)))) {
     const by = top ? `${top.tagName.toLowerCase()}${top.dataset?.testid ? `[${top.dataset.testid}]` : ''}.${String(top.className?.baseVal ?? top.className ?? '').slice(0, 60)}` : 'nothing';
     throw new Error(`${what} at ${Math.round(x)},${Math.round(y)} is covered by ${by}`);
   }
