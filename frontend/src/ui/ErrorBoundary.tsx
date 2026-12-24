@@ -28,6 +28,8 @@ export class ErrorBoundary extends React.Component<{ children?: ReactNode }, Cra
   override componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     console.error('ErrorBoundary caught an error', error, errorInfo);
     this.setState({ errorInfo });
+    // Asked for late: this screen has to stand before the game's own code does.
+    import('../render/thisRun.ts').then(({ diary }) => { diary.trouble(String(error)); diary.keep(true); }).catch(() => {});
   }
 
   override render() {
