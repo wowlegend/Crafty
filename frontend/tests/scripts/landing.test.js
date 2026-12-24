@@ -8,6 +8,7 @@ import { isBlind, pieces, seconds } from '../../scripts/ci/full-suite.mjs';
 import { mergeRegistry } from '../../scripts/ci/registry-merge.mjs';
 import { builtFrom, GAP, isSwitch, ledger, mirror, next, owes, playable, refusal, room, standing } from '../../scripts/ci/live.mjs';
 import { health, landingLines } from '../../scripts/dev/land.mjs';
+import { ownRed } from '../../scripts/ci/_gh.mjs';
 import { UNPLAYABLE } from '../e2e/_boot.js';
 import { sameNames } from '../../scripts/dev/same-names.mjs';
 import { broke, firstBad, split, failedSpecs, history, landings, summary, unplayable, verdicts, spare } from '../../scripts/ci/guard.mjs';
@@ -308,6 +309,14 @@ describe('what goes live', () => {
     expect(robots(ended('b', 'cancelled', 4), ended('a', 'success'))).toBe('robots      good at aaaaaaaaaa');
     answer('check-runs/5/annotations', [{ annotation_level: 'failure', title: '', message: 'Canceling since a higher priority waiting request for robot exists' }]);
     expect(robots(ended('b', 'cancelled', 46), ended('a', 'success'))).toBe('robots      good at aaaaaaaaaa');
+  }));
+
+  it('takes a red where the shipped build is started for a machine\'s doing, at first, and one anywhere else in that job for the commit\'s', () => standIn(({ answer }) => {
+    const red = (step) => { answer('actions/runs/1/jobs?per_page=50', { jobs: [{ name: 'lint · build · boots', conclusion: 'failure', steps: [{ name: 'Set up job', conclusion: 'success' }, { name: step, conclusion: 'failure' }] }, { name: 'ci ok', conclusion: 'failure' }] }); return [ownRed('a'), ownRed('a', true)]; };
+    answer('actions/workflows/ci.yml/runs?head_sha=a&event=workflow_dispatch&per_page=10', { workflow_runs: [{ id: 1, status: 'completed', conclusion: 'failure' }] });
+    expect(red('The production build boots and draws')).toEqual([true, false]);
+    expect(red('Run npm run --silent build')).toEqual([true, true]);
+    expect(red('Run npm install --no-audit --no-fund')).toEqual([false, false]);
   }));
 
   it('is whatever changes what a player gets: the game, its styles and how it is served, but not a test or the switch', () => standIn(({ commit }) => {

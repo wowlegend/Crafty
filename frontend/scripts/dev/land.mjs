@@ -204,8 +204,8 @@ async function byHand(pr, until) {
       continue; // a conflict with a car waits until that one landed or is gone
     }
     const v = ciVerdict(sha);
-    if (v === 'failure' && again !== sha && !ownRed(sha)) {
-      console.log(`a machine let it down, by its time limit or an install (${failedJobs(sha)}): running that once more`);
+    if (v === 'failure' && again !== sha && !ownRed(sha, true)) {
+      console.log(`a machine may have let it down (${failedJobs(sha)}): running that once more`);
       api(`repos/${REPO}/actions/runs/${ciRuns(sha)[0].id}/rerun-failed-jobs`, '-X', 'POST');
       again = sha;
       await sleep(20_000);

@@ -6,7 +6,7 @@
  *
  *   green   main moves to that car, and with it every car ahead: this commit holds them all and passed whole.
  *   red     at the head of the line: a PR red on its own is stopped; with none to blame the failed jobs run once more;
- *           (not lint or logic, which no machine makes red); then a lone PR is stopped, and several ride again in
+ *           (not lint, build or logic, which no machine makes red); then a lone PR is stopped, and several ride again in
  *           smaller cars side by side, behind the others. The cars behind held the red one's commits, so their PRs
  *           board new cars at once. A red car further back waits: the one ahead may be the cause.
  *
@@ -23,7 +23,7 @@
 import { writeFileSync } from 'node:fs';
 import { mergeRegistry, REGISTRY } from './registry-merge.mjs';
 import { goesLive, ledger, mirror, owes, pair, publish, room, watch } from './live.mjs';
-import { REPO, api, dispatch, failedItself, git, setStatus, sh, sleep, tryGit } from './_gh.mjs';
+import { REPO, api, ciRuns, dispatch, failedItself, git, played, setStatus, sh, sleep, tryGit } from './_gh.mjs';
 import { DRAWN } from '../perf/_speed.mjs';
 import { marked, putRight } from '../dev/names.mjs';
 
@@ -103,9 +103,13 @@ function jobsOf(run) {
   seen.set(key, { at: Date.now(), jobs });
   return jobs;
 }
-const wordOf = (sha, event) => word(runOf(sha, event), jobsOf(runOf(sha, event)));
-const HARD = /lint|logic/; // a red here is the commit's own; a play spec can also draw a bad machine
-const redJobs = (sha, event) => jobsOf(runOf(sha, event)).filter((j) => failedItself(j) && !/ ok$/.test(j.name)).map((j) => j.name).join(', ');
+const reds = (sha, event) => jobsOf(runOf(sha, event)).filter((j) => failedItself(j) && !/ ok$/.test(j.name));
+const redJobs = (sha, event) => reds(sha, event).map((j) => j.name).join(', ');
+/** A PR whose own push is red only where the shipped build is started may ride: its car asks that again on another machine, and once more. */
+const wordOf = (sha, event) => {
+  const said = word(runOf(sha, event), jobsOf(runOf(sha, event)));
+  return said === 'red' && event !== CAR && reds(sha, event).every(played) ? 'slow' : said;
+};
 
 let line = []; // the cars, the head first: { n, branch, sha, riders, at, again }
 let firsts = new Map(); // PR number: its head, of the open ones that carry `land:first`
@@ -321,15 +325,15 @@ function judge(labelled) {
   for (const [k, car] of line.entries()) {
     const run = runOf(car.sha, CAR);
     if (!run && Date.now() - car.at > 9 * TICK) { dispatch('ci.yml', car.branch); car.at = Date.now(); }
-    const reds = car.riders.filter((p) => wordOf(p.sha) === 'red');
-    if (reds.length) {
-      drop(k, `${names(reds)} red`);
-      for (const p of reds.filter(same)) stop(p, `red: ${redJobs(p.sha)}`);
+    const own = car.riders.filter((p) => wordOf(p.sha) === 'red');
+    if (own.length) {
+      drop(k, `${names(own)} red`);
+      for (const p of own.filter(same)) stop(p, `red: ${redJobs(p.sha)}`);
       return true;
     }
     if (words[k] !== 'red' && words[k] !== 'slow') continue;
     if (k) continue; // the one ahead may be the cause
-    const hard = HARD.test(redJobs(car.sha, CAR));
+    const hard = !reds(car.sha, CAR).every(played);
     // Several PRs and a red play spec: they ride again apart, which answers sooner than the same machine lottery twice.
     // A lone PR's gets a second try, unless a car behind it, which holds it, is red in the same job on another machine.
     const failed = redJobs(car.sha, CAR);

@@ -56,3 +56,18 @@ it('tries again when crafty.neondrop.gg had a bad moment, and waits beside a pul
   main.train(80);
   expect(given(main)).toEqual(['old', 'new']);
 }, 90_000);
+
+it('lands a sound pull request though a slow machine did not get the shipped build up once, and stops one whose build never comes up', () => {
+  const main = served({ 'src/game.txt': 'old' });
+  main.smokeFalls(1);
+  main.ready(21, { 'src/game.txt': 'new' });
+  main.train(10);
+  main.checkout();
+  expect(main.read('src/game.txt')).toBe('new');
+  main.smokeFalls(2);
+  main.ready(22, { 'src/game.txt': 'newer' });
+  main.train(10);
+  main.checkout();
+  expect(main.read('src/game.txt')).toBe('new');
+  expect([21, 22].map((n) => main.told(n).join())).toEqual(['', expect.stringMatching(/^This did not land: red: lint/)]);
+}, 90_000);
