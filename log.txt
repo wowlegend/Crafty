@@ -1,0 +1,16 @@
+ok   title (24 s played in 8 s) {} {"steps":737}
+       28s the opening film was not ready in time
+ok   first fight (43 s played in 9 s) {"weapon":"Mason's Maul","dug":0} {"steps":1311,"swings":47,"casts":14,"dodges":4,"roars":1,"jumps":6,"metres":89}
+STOP first errand (62 s played in 1 s) {} {"steps":59}
+::warning title=The robot stopped at "first errand" the first time (keys)::the phone was put away for 1 minutes on open ground: the hero is 3.5 m from where they were left | {"at":[21.7,54.2,-7.6],"health":"220/220","alive":true,"level":3,"coins":57,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   first errand (68 s played in 9 s) {"level":3,"coins":67,"at":"10","left":16} {"steps":228,"metres":62}
+       67s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (7 s played in 4 s) {"stone":15,"bought":"goods:chest","weapon":"Mason's Maul"} {"steps":202,"metres":36}
+ok   works (22 s played in 7 s) {"tree":"oak","chops":4,"wood":5,"dug":14,"built":3,"broken":3} {"steps":664,"metres":33}
+ok   watchtower (26 s played in 8 s) {"metres":180,"steps":522,"health":225} {"steps":786,"metres":230}
+ok   powers (1350 s played in 42 s) {"casts":16,"lit":6,"blows":0,"grown":2,"greats":0,"burst":4,"felled":5} {"steps":4534,"swings":4,"casts":16,"roars":1,"jumps":8,"falls":2,"metres":297}
+       213s fell: {"at":[-87.4,41.4,28.1],"health":"0/245","alive":false,"level":4,"coins":70,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":["zombie 0.1 m","skitterling 0.8 m"],"panel":[]}
+       1455s put away for 20 minutes in a fight, and all stood as it was left
+       1483s fell: {"at":[-7.2,52.9,-4.9],"health":"0/245","alive":false,"level":4,"coins":107,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 2 m","zombie 2.5 m","zombie 3.4 m","zombie 3.7 m"],"panel":[]}
+
+robot (keys, dice 1): 7 of 7 legs, 26 min of play in 1.4 min, "first errand" at the second try
