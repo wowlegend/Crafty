@@ -23,8 +23,9 @@ export type Tint = string | number | Color;
 
 interface Methods {
   // systems/CombatSystem.jsx
-  /** The mob it hurt, the dragon's combat record for the dragon, or null when the blow did nothing. */
-  damageMob(id: EntityId, damage?: number, type?: DamageKind, source?: DamageSource): { id?: EntityId; health: number } | null;
+  /** The mob it hurt, the dragon's combat record for the dragon, or null when the blow did nothing. `seeps`: nothing struck it, it burns or
+   *  freezes: it takes the hurt and shows no blow. */
+  damageMob(id: EntityId, damage?: number, type?: DamageKind, source?: DamageSource, seeps?: boolean): { id?: EntityId; health: number } | null;
   /** Its death as this browser shows and pays it. */
   killMob(mob: Mob, source?: DamageSource): void;
   captureMob(id: EntityId): Mob | null;
