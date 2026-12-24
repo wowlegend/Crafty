@@ -3,7 +3,8 @@
 // second and sharpens inward. A newer place overtakes an older one between maps.
 import type { RingSpot } from './ringSpot.ts';
 import { settleLand } from './settleLand.ts';
-import { makeWorldNoise, type Noise } from './worldNoise.ts';
+import { climateNoise, seedClimate } from './climate.ts';
+import type { Noise } from './worldNoise.ts';
 import { FAR_LEVELS, LEVEL_ARRAYS, makeLevel, levelOrigin, moveLevel, mendLevel, levelBounds, type FarChanges, type Level, type LevelArray } from './farLevels.ts';
 import { chunkTrees, tileTrees, TREE_TILE, type TreeTile } from './farTrees.ts';
 import { createFarEdits, type FarEdit } from './farEdits.ts';
@@ -113,7 +114,8 @@ self.onmessage = ({ data }: MessageEvent<ToFar>) => {
     seed = data.seed;
     generation = data.generation;
     settleLand(data.ring, data.shut);
-    noise2D = makeWorldNoise(seed).noise2D;
+    seedClimate(seed); // where the landmarks stand, on whose ground no tree does (world/landmarkGround.ts)
+    noise2D = climateNoise();
     levels = Array.from({ length: FAR_LEVELS }, (_, l) => makeLevel(l));
     tiles = [];
     place = null;
