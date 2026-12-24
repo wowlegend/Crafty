@@ -8,6 +8,7 @@ import { _audioDir } from './_sceneScratch.js';
 import { pickVoice, roomFor, type Bank } from '../audio/voicePick.ts';
 import { canSound } from '../audio/audioRecovery.ts';
 import { wallsBetween } from '../audio/wallsBetween.ts';
+import type { PlaySpatial } from '../audio/voiceNames.ts';
 
 // SpatialAudioController -- bridges the SoundProvider buffers to THREE.PositionalAudio with a cavern
 // reverb delay-feedback network, the walls between a sound and the ear (audio/wallsBetween.ts) and an underground low-pass
@@ -95,60 +96,62 @@ const SpatialAudioController = () => {
 
     // 4. Expose spatial trigger globally with lowpass occlusion node allocation
     useGameStore.setState({
-      playSpatialSound: (soundName, position, playbackRate = 1, distance = 20, jitter = true) => {
-        const ear = listenerRef.current;
-        if (!soundEnabled || !sounds || !ear || !canSound(audioContext)) return;
-        try {
-          const [x, y, z] = 'x' in position ? [position.x, position.y, position.z] : position;
-          // Past here it is half as loud as beside you, and has a room of its own: a friend's fight across the field never
-          // takes the place of the blow that lands on you.
-          const { x: ex, y: ey, z: ez } = camera.position;
-          const far = Math.hypot(x - ex, y - ey, z - ez) > distance * 1.5;
-          const voice = roomFor(audioContext, far ? `${soundName} far` : soundName) ? pickVoice(sounds, soundName) : null;
-          if (!voice) return;
-          const sound = new THREE.PositionalAudio(ear);
-          sound.setBuffer(voice.buffer);
-          sound.setRefDistance(distance);
-          sound.setRolloffFactor(2); // volume falloff roll
-          // +/-7% pitch variation kills the "machine-gun" fatigue of repeated combat/footstep SFX. Stingers/motifs go
-          // through non-spatial playSound; a caller can pass jitter=false to pin pitch.
-          const pitch = playbackRate * voice.rate;
-          const rate = jitter ? pitch * (0.93 + Math.random() * 0.14) : pitch;
-          sound.setPlaybackRate(rate);
-          sound.setVolume(volume);
-
-          const filterNode = audioContext.createBiquadFilter();
-          filterNode.type = 'lowpass';
-          filterNode.frequency.setValueAtTime(20000, audioContext.currentTime);
-          sound.setFilter(filterNode);
-
-          const soundSource = new THREE.Object3D();
-          soundSource.position.set(x, y, z);
-
-          soundSource.add(sound);
-          scene.add(soundSource);
-
-          // Set, not left to three: it only ever ramps the panner from where it is, so the first frame of every sound would
-          // travel in from the middle of the world, and on a slow machine that frame is the whole of a blow.
-          const { panner } = sound;
-          if (panner.positionX) {
-            panner.positionX.value = x; panner.positionY.value = y; panner.positionZ.value = z;
-          } else panner.setPosition(x, y, z);
-          sound.play();
-
-          const activeSoundObj = {
-            sound,
-            filterNode,
-            soundSource,
-            initialVolume: volume,
-            readAgainAt: 0,
-          };
-          activeSpatialSoundsRef.current.push(activeSoundObj);
-        } catch (e) {
-          console.warn('Positional Audio failed:', e);
-        }
-      }
+      playSpatialSound: (soundName, position, playbackRate = 1, distance = 20, jitter = true) => play(false, soundName, position, playbackRate, distance, jitter),
     });
+    function play(waited: boolean, ...[soundName, position, playbackRate = 1, distance = 20, jitter = true]: Parameters<PlaySpatial>) {
+      const ear = listenerRef.current;
+      if (!soundEnabled || !sounds || !ear || !canSound(audioContext)) return;
+      try {
+        const [x, y, z] = 'x' in position ? [position.x, position.y, position.z] : position;
+        // Past here it is half as loud as beside you, and has a room of its own: a friend's fight across the field never
+        // takes the place of the blow that lands on you.
+        const { x: ex, y: ey, z: ez } = camera.position;
+        const far = Math.hypot(x - ex, y - ey, z - ez) > distance * 1.5;
+        const voice = waited || roomFor(audioContext, far ? `${soundName} far` : soundName) ? pickVoice(sounds, soundName) : null;
+        if (!voice) return;
+        if (voice.soon) { if (!waited) void voice.soon.then(() => play(true, soundName, [x, y, z], playbackRate, distance, jitter)); return; }
+        const sound = new THREE.PositionalAudio(ear);
+        sound.setBuffer(voice.buffer);
+        sound.setRefDistance(distance);
+        sound.setRolloffFactor(2); // volume falloff roll
+        // +/-7% pitch variation kills the "machine-gun" fatigue of repeated combat/footstep SFX. Stingers/motifs go
+        // through non-spatial playSound; a caller can pass jitter=false to pin pitch.
+        const pitch = playbackRate * voice.rate;
+        const rate = jitter ? pitch * (0.93 + Math.random() * 0.14) : pitch;
+        sound.setPlaybackRate(rate);
+        sound.setVolume(volume);
+
+        const filterNode = audioContext.createBiquadFilter();
+        filterNode.type = 'lowpass';
+        filterNode.frequency.setValueAtTime(20000, audioContext.currentTime);
+        sound.setFilter(filterNode);
+
+        const soundSource = new THREE.Object3D();
+        soundSource.position.set(x, y, z);
+
+        soundSource.add(sound);
+        scene.add(soundSource);
+
+        // Set, not left to three: it only ever ramps the panner from where it is, so the first frame of every sound would
+        // travel in from the middle of the world, and on a slow machine that frame is the whole of a blow.
+        const { panner } = sound;
+        if (panner.positionX) {
+          panner.positionX.value = x; panner.positionY.value = y; panner.positionZ.value = z;
+        } else panner.setPosition(x, y, z);
+        sound.play();
+
+        const activeSoundObj = {
+          sound,
+          filterNode,
+          soundSource,
+          initialVolume: volume,
+          readAgainAt: 0,
+        };
+        activeSpatialSoundsRef.current.push(activeSoundObj);
+      } catch (e) {
+        console.warn('Positional Audio failed:', e);
+      }
+    }
 
     return () => {
       camera.remove(listener);
