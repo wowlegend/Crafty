@@ -10,7 +10,7 @@ import { TravelSlot } from '../travel/TravelSlot.tsx';
 import type { Attack, Self } from './self.ts';
 
 export function Hands({ p: { hands } }: { p: Self }) {
-  const selectedBlock = useGameStore((s) => s.selectedBlock);
+  const selectedBlock = useGameStore((s) => (s.building ? s.selectedBlock : null));
   const [attack, setAttack] = useState<Attack>(null);
   // One timer for the pose: a new swing's replaces the last (the pose holds to the latest sweep's end).
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);

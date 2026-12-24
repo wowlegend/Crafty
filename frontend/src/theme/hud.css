@@ -91,6 +91,7 @@
 .belt-slots { display: flex; gap: 5px; }
 .belt-slot { width: 46px; cursor: pointer; --edge: rgb(var(--ui-line-raise) / 0.34); --fill: rgb(var(--ui-ink) / 0.5); transition: transform 130ms cubic-bezier(0.2, 0, 0, 1); }
 .belt-slot.slot-lit { transform: translateY(-5px); }
+.belt-slots { transition: opacity 200ms; } .belt[data-stowed] .belt-slots:not(:hover) { opacity: 0.6; } /* the spell has the hand (input/inHand.ts) */
 .belt-slot[data-empty='true'] svg { opacity: 0.32; }
 .belt-n { position: absolute; right: 4px; bottom: 2px; font-size: 16px; line-height: 1; }
 .hud:is([data-hud='phone'], [data-hud='short']) .belt-n { font-size: 19px; }
@@ -100,7 +101,8 @@
 .belt-thread { position: relative; flex: 1; height: 3px; background: rgb(var(--ui-ink) / 0.6); box-shadow: 0 0 0 1px rgb(var(--ui-ink) / 0.45); }
 .belt-thread > i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, rgb(var(--ui-accent-deep)), rgb(var(--ui-accent-raise))); box-shadow: 0 0 8px rgb(var(--ui-ember) / 0.8); transition: width 400ms cubic-bezier(0.2, 0, 0, 1); }
 .belt-thread > i::after { content: ''; position: absolute; right: -2px; top: -1px; width: 5px; height: 5px; background: rgb(var(--ui-accent-raise)); }
-.belt-name { position: absolute; left: 0; right: 0; bottom: calc(100% + 34px); text-align: center; font: 600 19px/1.1 theme('fontFamily.display'); pointer-events: none; animation: belt-name 1.7s ease-in both; }
+.belt-name { position: absolute; left: 0; right: 0; bottom: calc(100% + 34px); text-align: center; font: 600 19px/1.1 theme('fontFamily.display'); pointer-events: none; animation: belt-name 2.6s ease-in both; }
+.belt-name small { display: flex; justify-content: center; align-items: center; gap: 7px; margin-top: 7px; font: 500 15px/1 theme('fontFamily.body'); } .belt-name .keycap { font-size: 13px; }
 @keyframes belt-name { 0% { opacity: 0; transform: translateY(4px); } 9%, 72% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 .belt-spell { position: absolute; left: calc(100% + 16px); bottom: -3px; }
 .hud:not([data-hud='keys']) .belt-slot { width: 48px; }

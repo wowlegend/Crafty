@@ -1,5 +1,6 @@
 // talk.js — the talk verb: G on a keyboard, the prompt itself on touch (ui/hud/ActPrompt.jsx). One routine for both, so a
 // tablet reaches every villager a keyboard does.
+import { Vector3, type Camera } from 'three';
 import { mobsQuery } from '../ecs/world.ts';
 import type { Mob } from '../ecs/entity.ts';
 import type { GameState, ShrineKey } from '../store/gameState.ts';
@@ -22,7 +23,9 @@ import { goalOf } from '../game/road.ts';
 import { roadLine } from '../world/roadLine.ts';
 import { inSession, leadsWorld, worldHears } from '../net/role.ts';
 import type { Flat } from '../types/place.ts';
-import { chestInReach } from '../game/chestBoard.ts';
+import { chestInReach, nearestChest } from '../game/chestBoard.ts';
+import { setActive } from './inputState.ts';
+import { isTouchDevice } from './touchDevice.ts';
 import { chunkOf } from '../world/chunkLayout.ts';
 
 /** How near a villager must stand, in metres on the ground plane, to be talked to. */
@@ -195,4 +198,28 @@ export function talk(store: GameState): Told | null {
   const result = talkToNearest(store);
   if (!result) notifyDenied('no-talk');
   return result;
+}
+
+/** What is ahead has to be this near the middle of the view, as the cosine of an angle on the ground plane; what is underfoot is ahead anyway. */
+const HANDS = new Set(['hoard', 'mirror', 'glass', 'captain', 'hand']);
+const AHEAD = 0.72, UNDERFOOT_M = 1.4;
+const _way = new Vector3();
+/**
+ * The second button on what the talk key would open or greet, where the player looks at it: a chest, a neighbour, a mission's own chest or mirror. A
+ * press meant for a chest once put blocks of grass on it, eight in a row, and the chest never said why (playtest, 24 Dec 2026). True when it was that.
+ */
+export function takeAhead(store: GameState, camera: Camera): boolean {
+  const near = actNear(store), p = playerPoint(null);
+  if (!near || !p || store.coach) return false;
+  let at: Flat | null = null;
+  if (near.act === 'chest') { const c = nearestChest(store.treasureChestsList, p); at = c && { x: c.position[0], z: c.position[2] }; }
+  else if (near.act === 'talk') at = nearestVillager(p.x, p.z)?.position ?? null;
+  else if (!HANDS.has(near.act)) return false; // a fire, a shrine's fight, a way to travel: those are asked for by their own key
+  if (at) {
+    camera.getWorldDirection(_way);
+    const dx = at.x - p.x, dz = at.z - p.z, far = Math.hypot(dx, dz), flat = Math.hypot(_way.x, _way.z) || 1;
+    if (far > UNDERFOOT_M && (dx * _way.x + dz * _way.z) / (far * flat) < AHEAD) return false;
+  }
+  if (talkOpenedPanel(talk(store)) && isTouchDevice()) setActive(false);
+  return true;
 }

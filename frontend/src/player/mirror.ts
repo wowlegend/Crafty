@@ -7,8 +7,10 @@ import type { Mob } from '../ecs/entity.ts';
 import { playerFight } from '../fight/playerFight.ts';
 import { snareTakes } from '../game/allegiance.ts';
 import { snareRest } from '../game/soulbind.ts';
+import { stance } from '../game/stanceState.ts';
 import { aimContext, aimedMobs } from '../input/aimContext.ts';
 import { isInputLive } from '../input/inputLive.ts';
+import { minHand } from '../input/inHand.ts';
 import { getInput } from '../input/inputState.ts';
 import { reticleState, setReticle } from '../input/reticle.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
@@ -38,6 +40,7 @@ export function mirror(p: Self, f: Frame) {
     ? { id: aimed.id, type: aimed.type, npcName: aimed.npcName, nameKey: aimed.nameKey, role: aimed.role, health: aimed.health, maxHealth: aimed.maxHealth, isAlly: !!aimed.isAlly, binds: useGameStore.getState().binds > 0 && snareTakes(aimed) }
     : null);
 
+  minHand(f.at, stance.engaged);
   const store = useGameStore.getState();
   setReticle(isInputLive(store, getInput().active)
     ? reticleState(aimContext({ camera: p.camera, body: f.body, store, methods: GameMethods, now: performance.now(), forcePlace: getInput().forcePlace, fighting: (floor) => playerFight.foes.fights(floor) }).ctx)
