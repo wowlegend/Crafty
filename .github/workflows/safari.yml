@@ -30,7 +30,7 @@ jobs:
     name: play in Safari
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[safari]') || contains(github.event.head_commit.message, '[icon]') || github.event.label.name == 'safari' || github.event.label.name == 'speed-test'
     runs-on: macos-26
-    timeout-minutes: 35
+    timeout-minutes: 48
     env: { QUERY: "${{ inputs.query || (contains(github.event.head_commit.message, '[icon]') && 'icon-probe') || (github.event.label.name == 'speed-test' && 'speed') || '' }}", MINUTES: "${{ (inputs.query || github.event.label.name == 'speed-test') && 6 || 3 }}" }
     steps:
       - uses: actions/checkout@v7
@@ -43,7 +43,7 @@ jobs:
       - run: npm run build
         env: { CRAFTY_SAYS: '1' } # the shipped code, with what it would say to the console
       # The home screen icon alone: a finger in a simulator adds it and opens it (scripts/visual/home-screen.mjs).
-      - { name: The icon, if: "always() && env.QUERY == 'icon-probe'", timeout-minutes: 28, run: node scripts/visual/home-screen.mjs --probe --game --out safari-out }
+      - { name: The icon, if: "always() && env.QUERY == 'icon-probe'", timeout-minutes: 42, run: node scripts/visual/home-screen.mjs --probe --game --out safari-out }
       # Presses that are the browser's own. Without it the page makes them itself, and the report says so.
       - run: sudo safaridriver --enable || true
       # Each has its own limit: a job that runs out of time loses its log, and with it what the other two found.

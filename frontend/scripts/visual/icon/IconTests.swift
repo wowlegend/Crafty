@@ -63,10 +63,16 @@ final class IconTests: XCTestCase {
     sleep(2); shot("\(name)-5-add")
     if !press(safari, ["Add"], 6) { return lost("add", safari) }
     sleep(3)
-    XCUIDevice.shared.press(.home)
-    var found = board.icons[icon].firstMatch
-    _ = found.waitForExistence(timeout: 20)
-    for _ in 0..<4 where !(found.exists && found.isHittable) { board.swipeLeft(); sleep(1); found = board.icons[icon].firstMatch }
+    // The icon is there before the home screen has come to rest, and cannot be pressed until it has; it may be on a page further on.
+    let found = board.icons[icon].firstMatch
+    for look in 0..<4 {
+      XCUIDevice.shared.press(.home)
+      let end = Date().addingTimeInterval(10)
+      while !(found.exists && found.isHittable) && Date() < end { sleep(1) }
+      if found.exists && found.isHittable { break }
+      for _ in 0..<look { board.swipeLeft(); sleep(1) }
+      if found.exists && found.isHittable { break }
+    }
     shot("\(name)-6-board")
     if !(found.exists && found.isHittable) { return lost("icon", board) }
     found.tap()

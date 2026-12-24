@@ -12,7 +12,7 @@
  * Pictures go into the log as safari.mjs's do, and come out the same way (`safari.mjs --read`).
  */
 import { spawn } from 'node:child_process';
-import { mkdirSync, readFileSync, readdirSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -56,6 +56,7 @@ async function finger(udid, cases, say, env, minutes) {
     for (let time = 1; time <= 3; time++) {
       const r = await xcodebuild('test-without-building', udid, { TEST_RUNNER_OUT: OUT, TEST_RUNNER_CASES: [name, icon, address, before.join(';')].join('|'), ...Object.fromEntries(Object.entries(env).map(([k, v]) => [`TEST_RUNNER_${k}`, v])) }, say, minutes);
       say(`${name}, try ${time}: ${r.code === 0 ? 'done' : 'not done'}`);
+      await pictures(); // now, since a job that runs out of time keeps only what is in its log
       if (r.code === 0) { went++; break; }
       if (time === 3) console.log(r.tail);
       await delay(10000);
@@ -64,11 +65,12 @@ async function finger(udid, cases, say, env, minutes) {
   return went;
 }
 
-/** The pictures the finger took, for the log. */
-export async function pictures() {
+/** The pictures the finger took since the last time, for the log. */
+async function pictures() {
   for (const file of readdirSync(OUT).filter((f) => f.endsWith('.png')).sort()) {
     const jpg = await shrink(join(OUT, file), join(OUT, file.replace(/png$/, 'jpg')), 330);
     console.log(`-----IMG ${file.slice(0, -4)}\n${jpg.toString('base64').replace(/.{4000}/g, '$&\n')}\n-----END`);
+    rmSync(join(OUT, file));
   }
 }
 
@@ -91,9 +93,9 @@ const t0 = Date.now(), say = (text) => console.log(`[icon ${Math.round((Date.now
 
 async function probe(it) {
   const heard = [];
-  // With no manifest, a code as long as most worlds', a big one's and one nobody has. (With one, the icon opened the manifest's
-  // address on 2026-12-24, also when the page had taken it off before the icon was made.)
-  const cases = [['Bare', 24000], ['Long', 150000], ['Longer', 600000]];
+  // A big world's code, and more. With no manifest the icon kept 24,000 characters whole on 2026-12-24; with one it opened the
+  // manifest's address, also when the page had taken it off before the icon was made.
+  const cases = [['Long', 90000], ['Longer', 200000], ['Longest', 600000]];
   const server = createServer(async (req, res) => {
     const { pathname } = new URL(req.url, 'http://x');
     if (pathname === '/said') { let text = ''; for await (const d of req) text += d; heard.push(JSON.parse(text)); say(`page: ${text.slice(0, 500)}`); res.writeHead(204).end(); return; }
@@ -111,7 +113,9 @@ async function probe(it) {
 
 /** In Safari, before the game's own script: a player who comes back, with a world of weeks. The icon's page is left as it is found. */
 const comingBack = (save) => {
-  if (navigator.standalone || localStorage.getItem('crafty_world_saves')) return;
+  if (navigator.standalone) return;
+  localStorage.removeItem('crafty_home_offered'); // a try before this one pressed it
+  if (localStorage.getItem('crafty_world_saves')) return;
   for (let i = 0, h = 7; i < 12000; i++) { h = Math.imul(h ^ (h >>> 13), 0x5bd1e995) >>> 0; save.world_data.blocks.push([`${(h % 300) - 150}_${40 + (h % 29)}_${((h >>> 9) % 300) - 150}`, h % 12]); }
   localStorage.setItem(`crafty_world_save_${save.id}`, JSON.stringify(save));
   localStorage.setItem('crafty_world_saves', JSON.stringify([{ id: save.id, name: save.name, created_at: save.created_at, saved_at: save.saved_at, is_owner: true }]));
@@ -155,7 +159,6 @@ async function main() {
     // The game first: it is the answer. The small page says why, where the answer is no.
     for (const part of [game, probe]) if (process.argv.includes(`--${part.name}`)) good = await part(it).catch((e) => { say(reason(e)); return false; }) && good;
   } finally { await it.close(); }
-  await pictures();
   return good ? 0 : 1;
 }
 
