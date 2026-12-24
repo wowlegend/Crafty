@@ -23,6 +23,11 @@ export const castOf = (spell: unknown): Cast => (typeof spell === 'string' && Ob
 /** What the quick spell of each takes from whom it strikes full on, as a share of the player's light blow; the gear page shows it. */
 export const QUICK_SHARE: Readonly<Record<Cast, number>> = Object.freeze({ fire: 1.15, frost: 1, storm: 0.95, void: 0.6 });
 
+/** What each costs in mana. A stream's is a second of it; a great one's is on top of the quick one that began it. */
+export const COST: Readonly<Record<Cast, { quick: number; great: number }>> = Object.freeze({
+  fire: { quick: 10, great: 15 }, frost: { quick: 8, great: 18 }, storm: { quick: 12, great: 14 }, void: { quick: 14, great: 10 },
+});
+
 /** Its light: `core` where it is hottest, `glow` round it, `deep` at its edge (linear colours are made from these). */
 export const LIGHT: Readonly<Record<Tint, { core: string; glow: string; deep: string }>> = Object.freeze({
   steel: { core: '#FFFFFF', glow: '#C9D6E6', deep: '#7C8CA3' },

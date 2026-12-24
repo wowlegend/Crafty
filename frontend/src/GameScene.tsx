@@ -1,4 +1,4 @@
-import React, { Suspense, useMemo, useEffect, useRef, useState } from 'react';
+import React, { Suspense, useMemo, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { RefObject } from 'react';
 import { Canvas } from '@react-three/fiber';
 import type { Mesh, WebGLRendererParameters } from 'three';
@@ -30,6 +30,9 @@ import { LazyDragon, dragonMounted } from './dragon/loader.ts';
 import { e2eDpr } from './devtest/e2eDpr.js';
 import { WorldClockTicker } from './systems/WorldClockTicker.jsx';
 import { FrameCap, governorBounds } from './render/FrameCap.ts';
+import { createStill, hearNews, worldStands } from './render/stillPicture.ts';
+import { startTerrain } from './world/terrainStream.ts';
+import { inCompany, onCompany } from './net/players.ts';
 import { beat } from './render/browserBeat.ts';
 import { DiaryKeeper } from './render/DiaryKeeper.tsx';
 import { FrameStats } from './ui/panels/lazyPanels.js';
@@ -133,18 +136,23 @@ export const GameScene = React.memo(function GameSceneRender({
   // (sunAboveHorizon is no longer subscribed here: it used to re-render this scene to mount/unmount the GodRays pass at
   // every dawn and dusk. render/nodePostFx.tsx reads it as it draws, over a chain built once.)
   const frameCap = useGameStore((s) => s.frameCap);
-  // Written only by MenuSystem (its titleMenuVisible): the opaque title screen covers this canvas.
-  const titleCovering = useGameStore((s) => s.titleCovering);
+  // Written only by MenuSystem: the title's opaque picture covers this canvas, under a page opened from it too.
+  const atTitle = useGameStore((s) => s.atTitle);
   const drawn = useGameStore((s) => s.worldDrawn); // until then a frame's length says how long shaders take to build
   const filmCovering = useRecorded(filmCovers);
-  const titleIdle = useIdle(titleCovering, TITLE_IDLE_MS);
+  // A friend can be in the world of a host who still sits at the title: their monsters walk by this canvas's frames.
+  const friendIn = useSyncExternalStore(onCompany, inCompany);
+  const titleIdle = useIdle(atTitle && !friendIn, TITLE_IDLE_MS);
   // How often this canvas draws — render/canvasPace.js, the one decision.
   // A panel's scrim (MenuSystem publishes it) paces the canvas to 30; an unfocused desktop window to 10 (item g).
   const panelCovering = useGameStore((s) => s.panelCovering);
   const [finePointer] = useState(() => !readDeviceSignals().coarsePointer);
   const focused = useWindowFocused({ finePointer });
   // A player who asked for friends keeps the full rate there: a friend can come in, or be in, while they look at another window.
-  const pace = paceFor({ frameCap, titleCovering, titleIdle, filmCovering, worldDrawn: drawn, panelCovering, unfocused: !focused && !withFriends });
+  const pace = paceFor({ frameCap, titleCovering: atTitle, titleIdle, filmCovering, worldDrawn: drawn, panelCovering, unfocused: !focused && !withFriends });
+  // And whether it draws at all, once a paused world has settled (render/stillPicture.ts).
+  const [still] = useState(() => createStill(() => worldStands() && startTerrain().streamer.pending() === 0));
+  useEffect(() => hearNews(still), [still]);
   // The PLAYER's frame cap in force, for the Show Stats readout (render/FrameStats.jsx): the setting.
   // Not `pace.loop`: behind the title, a panel or an unfocused window that is the reduced pace,
   // which the readout's own drawn-frame count already shows, and the cap line names the setting that play will run at.
@@ -160,7 +168,7 @@ export const GameScene = React.memo(function GameSceneRender({
   // THE TIER GOVERNOR (render/tierGovernor.js): one per canvas, for the session. The one path from a PerformanceMonitor
   // decision (or the DEV signal hook below) to the store.
   const [governor] = useState(() => createGovernor(graphicsLostAt()));
-  const settled = useSettled(drawn && !titleCovering);
+  const settled = useSettled(drawn && !atTitle);
   const governorStep = useRef((kind: 'decline' | 'incline', monitor?: { index: number }) => {
     // A monitor's first window is warm-up (render/tierGovernor.js governorWarm). The DEV signal hook passes no monitor.
     if (monitor && !governorWarm(monitor.index)) return null;
@@ -382,7 +390,7 @@ export const GameScene = React.memo(function GameSceneRender({
         {import.meta.env.DEV && <FrameStall />}
         <DiaryKeeper playing={pace.governor && governorSamples(pace, frameCap)} />
         {/* FRAME CAP (render/FrameCap.jsx): paces the 'demand' loop the Canvas prop above switches on. */}
-        <FrameCap fps={pace.fps} active={pace.loop === 'demand'} testHooks drivesHud asksBeat />
+        <FrameCap fps={pace.fps} active={pace.loop === 'demand'} testHooks drivesHud asksBeat still={still} />
 
         <Atmosphere shadowConfig={shadowConfig} cascadeSplits={cascadeSplits} />
         {/* The fixed per-tier set of point lights every chest beacon, cast, impact, beast core and boss light borrows

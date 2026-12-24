@@ -146,6 +146,28 @@ describe('Show Stats is not a panel: F3 neither paces the canvas nor unmounts th
   });
 });
 
+describe('what else lies over the game', () => {
+  it('the title\'s picture still hides the world under a page opened from it; PAUSED and every page that has the way on do as a panel does', async () => {
+    const React = (await import('react')).default;
+    const { render, cleanup, screen, act } = await import('@testing-library/react');
+    const { MenuSystem } = await import('../../src/ui/MenuSystem.jsx');
+    const { useGameStore } = await import('../../src/store/useGameStore.jsx');
+    const { SoundProvider } = await import('../../src/audio/SoundManager.tsx');
+    const no = () => {};
+    const over = (state) => {
+      act(() => useGameStore.setState({ ...useGameStore.getInitialState(), isSpawnChunkLoaded: true, worldDrawn: true, atTitle: false, panelCovering: false, ...state }, true));
+      const s = useGameStore.getState();
+      render(React.createElement(SoundProvider, null, React.createElement(MenuSystem, { gameState: s, isPointerLocked: false, setIsPointerLocked: no, showAchievements: false, setShowAchievements: no, showPowers: false, setShowPowers: no, showStats: false, setShowStats: no })));
+      const { atTitle, panelCovering } = useGameStore.getState(), paused = !!screen.queryByTestId('resume-overlay'), hidden = !!document.querySelector('.meadow');
+      cleanup();
+      return { atTitle, panelCovering, paused, hidden };
+    };
+    expect(over({ showFriends: true })).toEqual({ atTitle: true, panelCovering: true, paused: false, hidden: true });
+    expect(over({ gameStarted: true })).toEqual({ atTitle: false, panelCovering: true, paused: true, hidden: false });
+    for (const page of [{ endingPending: true }, { visitOver: true }, { slotConflict: { id: 'a' } }]) expect(over({ gameStarted: true, ...page }), JSON.stringify(page)).toEqual({ atTitle: false, panelCovering: true, paused: false, hidden: false });
+  });
+});
+
 describe('the tier governor judges only a rate the machine set', () => {
   // All four combinations, each with its own answer: the governor runs exactly in play.
   it('off behind the title; on in play, capped or Unlimited', () => {

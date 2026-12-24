@@ -27,7 +27,7 @@ import { net } from '../net/role.ts';
 import { EVENTS, emit } from '../game/eventBus.ts';
 import { getInput } from '../input/inputState.ts';
 import { isInputLive } from '../input/inputLive.ts';
-import { QUICK_SHARE, SPELL, type Cast } from './elements.ts';
+import { COST, QUICK_SHARE, SPELL, type Cast } from './elements.ts';
 import { asks, fling as letFly, grip, heightOf, heldAt, nudge, putDown } from './bodies.ts';
 import { lightBlade, takeInHand } from './caster.ts';
 import { eye } from './eye.ts';
@@ -37,10 +37,6 @@ import { build, cursed, woken } from './build.ts';
 import { ELEMENT_AT } from './book.ts';
 import { clearOwn, flights, later, lay, middle, patches, show, stage, stand, type Flight, type Mirrored } from './stage.ts';
 
-/** What each costs. A stream's is a second of it; a great one's is on top of the quick one that began it. */
-export const COST: Readonly<Record<Cast, { quick: number; great: number }>> = Object.freeze({
-  fire: { quick: 10, great: 15 }, frost: { quick: 8, great: 18 }, storm: { quick: 12, great: 14 }, void: { quick: 14, great: 10 },
-});
 /** An awakened Heart casts for nothing. */
 const pay = (n: number) => woken() || (cursed('blood') ? payInBlood(n) : !!S().useMana?.(n));
 /** Blood Price: a spell costs life, a share of it for each mana, and the last of it is not for sale. */

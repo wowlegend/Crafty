@@ -24,8 +24,8 @@ export const FILM_FPS = 12;
 export const FILM_DRAWN_FPS = 3;
 
 // PACING BEYOND THE TITLE (plan docs/superpowers/plans/2026-10-27-crafty-steady-cool.md, item g). A panel covers the
-// canvas with a full-screen bg-ink/75 scrim (ui/menu/GearPage.jsx): the world stays visible through it, so it keeps moving,
-// at half the rate. An unfocused desktop window is not being looked at: 10. Neither ever draws ABOVE the
+// canvas with a full-screen bg-ink/75 scrim (ui/menu/GearPage.jsx), and so do PAUSED and the ending: with friends in it the world goes on under it, at half
+// the rate; alone it stands, and is soon drawn but now and then (stillPicture.ts). An unfocused desktop window is not being looked at: 10. Neither ever draws ABOVE the
 // player's own cap (the frame-cap e2e runs a 1 fps test cap and opens Show Stats under it).
 
 /** Frames a second the game canvas draws behind a panel. */
@@ -38,7 +38,7 @@ const atMost = (fps: number, frameCap: number) => (frameCap > 0 ? Math.min(fps, 
 export interface Pace { loop: 'always' | 'demand'; fps: number; governor: boolean }
 /**
  * PURE. The Canvas `frameloop`, the FrameCap rate, and whether the tier governor may be mounted at all.
- *   frameCap: the player's setting (60, or 0 = unlimited); titleCovering: the title is up; titleIdle: and nobody has touched it for a while; panelCovering: a panel
+ *   frameCap: the player's setting (60, or 0 = unlimited); titleCovering: the title is up, or a page over it; titleIdle: and nobody has touched it for a while; panelCovering: a panel
  *   scrim covers the canvas; unfocused: a desktop window without focus.
  * The answer's fps 0 = not paced. governor: false where the
  *   whole canvas is ours to pace (the title); the player's cap is a display the governor's bounds already

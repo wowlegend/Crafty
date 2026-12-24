@@ -91,6 +91,11 @@ const GAME = [
     selector: "CallExpression[callee.property.name='addEventListener'][arguments.0.value='blur']",
     message: 'hear it with onAway() or, for what a finger holds, onFingerLost() (src/input/letGo.ts): a page put away and a phone turned lose the lift too',
   },
+  // Eight frames of a film threw: three moves the ears by a time of the page's clock, which had been set back.
+  {
+    selector: "CallExpression[callee.property.name='linearRampToValueAtTime'], NewExpression[callee.property.name='AudioListener'], NewExpression[callee.name='AudioListener']",
+    message: "use glide(), makeEar() or, for a sound just made, course() (src/audio/glide.ts), which start from now and never say a time before it: that throws in the middle of a frame",
+  },
   // A --ui-* colour is three bare numbers, so rgba(var(--ui-x), 0.5) is invalid CSS and the browser drops the whole line in silence.
   {
     selector: 'Literal[value=/rgba\\(\\s*var\\(/], TemplateElement[value.raw=/rgba\\(\\s*var\\(/]',

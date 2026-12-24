@@ -29,7 +29,7 @@ import { ISOLATED_PREFIX, isolatedFailureTracker } from '../e2e/_isolatedFailure
 //    both, and the win still lands (the presence cases first: the same path with effects that log are seen by the spy,
 //    so a silent run means silence and not a blind spy);
 //  - the DEV counter an e2e or a probe reads (window.__isolatedFailures) rises once per failure. The production build
-//    drops console calls (vite.config.js, the build's minifier), so the counter is DEV only: there is no console to report to.
+//    drops console calls (vite.config.js, the build's minifier): there the failure is the page's own error.
 //
 // Mutation-Proof: scripts/dev/mutate.sh on this file, receipts in the commit.
 
@@ -81,6 +81,22 @@ describe('the e2e side reads the console: each failure is one console.error line
     expect(page(['/main.js', '/reporter.js'])).toBeNull();
     expect(page(['/main.js', '/reporter.js'], [`${ISOLATED_PREFIX}quests: boom`])).toMatch(/quests: boom/);
     expect(page(['/main.js']), 'the game loaded and its reporter did not').toMatch(/not a pass/);
+  });
+});
+
+describe('in the build players get', () => {
+  afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
+  it('a kill that pays nothing is an error of the page\'s, which the robots and the diary hear, and the rest still get the news', () => {
+    const heard = vi.fn(), paid = vi.fn();
+    vi.stubEnv('DEV', false);
+    vi.stubGlobal('reportError', heard);
+    on(EVENTS.mobKill, () => { throw new Error('no reward'); });
+    on(EVENTS.mobKill, paid);
+    emit(EVENTS.mobKill, 'zombie', [0, 0, 0], 'player');
+    runIsolatedEffects([['dawn:coins', () => { throw 'no purse'; }]]);
+    expect(paid).toHaveBeenCalledTimes(1);
+    expect(heard.mock.calls.map(([e]) => e.message)).toEqual(['the mobKill event: no reward', 'dawn:coins: no purse']);
+    expect(heard.mock.calls[0][0].stack, 'where it was thrown').toMatch(/isolated-failures-gates/);
   });
 });
 

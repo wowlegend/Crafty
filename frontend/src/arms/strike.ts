@@ -9,6 +9,7 @@ import { playerFight } from '../fight/playerFight.ts';
 import { showNumber } from '../fight/numbers.ts';
 import { FLIES } from '../fight/charge.ts';
 import { thud } from '../fight/thuds.ts';
+import { fightLine } from '../audio/fightLine.ts';
 import * as THREE from 'three';
 import type { RapierRigidBody } from '@react-three/rapier';
 import type { EntityId, Mob } from '../ecs/entity.ts';
@@ -212,6 +213,7 @@ function hitMob(s: Strike, e: Mob, base: number, { shove, staggerMs, big, from, 
   if (!GameMethods.damageMob?.(e.id, damage, s.sparkType, s.felt ? 'player-blade' : 'player')) return;
   GameMethods.powers?.met(e, way, s.power);
   s.felt?.(e, from);
+  if (s.sparkType !== 'physical') fightLine.hear?.strikes(e.type, [e.position.x, e.position.y + 0.8, e.position.z], !(e.health > 0)); // a beast's: what sounds a blade's own blow does not know it by its element (systems/CombatSystem.tsx)
   if (hostile && s.moves.art === 'freeze') s.frost = true;
   artOnHit(s, e, damage, big);
   if (staggerMs && e.health > 0) stagger(e, staggerMs);

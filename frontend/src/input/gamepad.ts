@@ -9,6 +9,7 @@ import { useGameStore } from '../store/useGameStore.tsx';
 import { isInputLive } from './inputLive.ts';
 import { getInput, setActive, setStick } from './inputState.ts';
 import { onAway } from './letGo.ts';
+import { pressWentTo } from './ownPress.ts';
 import { makerOf, padHeld, padPresses, setPadHeld } from './pad.ts';
 import { releasePointerLock, requestGameLock } from './pointerLock.ts';
 
@@ -113,7 +114,8 @@ export class PadReader {
     if (here && here !== document.body && here.matches(CONTROLS)) this.ring = { el: here, page: here.closest(PAGE), at: here.getBoundingClientRect() };
     else if (ring) {
       this.ring = null;
-      if (ring.page ? ring.page.isConnected : !document.querySelector(PAGE)) closest(ring.at)?.focus();
+      const next = (ring.page ? ring.page.isConnected : !document.querySelector(PAGE)) ? closest(ring.at) : undefined;
+      if (next) { next.focus(); pressWentTo(next); }
     }
   }
 
@@ -181,7 +183,10 @@ export class PadReader {
     if (fresh(B.select)) tap('Tab');
     const way: Way | '' = now[B.up] || stick.y < -0.55 ? 'up' : now[B.down] || stick.y > 0.55 ? 'down' : now[B.left] || stick.x < -0.55 ? 'left' : now[B.right] || stick.x > 0.55 ? 'right' : '';
     if (way !== this.stepWay) { this.stepWay = way; if (way) { step(way); this.stepAt = at + REPEAT_FIRST_MS; } } else if (way && at >= this.stepAt) { step(way); this.stepAt = at + REPEAT_MS; }
-    if (fresh(B.south)) take();
+    if (fresh(B.south)) {
+      window.dispatchEvent(new PointerEvent('pointerdown')); // a press like any other to whoever waits for the hands to be still
+      take();
+    }
   }
 }
 
@@ -204,7 +209,7 @@ function reachable(el: HTMLElement): boolean {
   return !!top && (seen.contains(top) || top.contains(seen));
 }
 const controls = () => [...document.querySelectorAll<HTMLElement>(CONTROLS)].filter(reachable);
-const first = () => { const all = controls(); return all.find((el) => el.matches('[autofocus], .btn-primary')) ?? all[0]; };
+const first = () => { const all = controls(); return all.find((el) => el.matches('[autofocus], .btn-primary')) ?? all.find((el) => !el.matches('.menu-close, .counter-close')) ?? all[0]; };
 
 /** The next control that way: near along it, and hardly off to the side. Exported for its test. */
 export function nearest(from: DOMRect, way: Way, all: readonly { r: DOMRect }[]): number {
@@ -251,10 +256,10 @@ function readOn(by: number) {
   for (const el of own.length ? own : lists) el.scrollTop += by;
 }
 
-/** Press the control in hand, or take one in hand first. */
+/** Press the control in hand, or take one in hand first: a page that has just come up holds the focus itself, and is none. */
 function take() {
   const here = document.activeElement as HTMLElement | null;
-  if (here && here !== document.body && reachable(here)) here.click(); else first()?.focus();
+  if (here && controls().includes(here)) here.click(); else first()?.focus();
 }
 /** Whether button `i` was for the tiles that `close` puts away. */
 function choose(i: number, close: () => void) {

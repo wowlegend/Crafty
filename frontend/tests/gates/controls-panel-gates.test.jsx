@@ -17,6 +17,7 @@ import { COUNTER_STRINGS } from '../../src/i18n/counterStrings.js';
 import { mergeStrings } from '../../src/night/nightStrings.js';
 import { ControlsCard, ControlsCardUntilSeen, CARD_ON_SCREEN_MS } from '../../src/ui/CombatInstructions.jsx';
 import { ControlsPanel } from '../../src/ui/ControlsPanel.jsx';
+import { PanelTabs } from '../../src/ui/PanelTabs.tsx';
 import { useInputManager } from '../../src/input/InputManager.jsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { setPadHeld } from '../../src/input/pad.ts';
@@ -70,6 +71,21 @@ describe('the controls panel', () => {
     render(<ControlsPanel onClose={() => {}} />);
     vi.mocked(isTouchDevice).mockReturnValue(false);
     expect(labels()).toEqual(expect.arrayContaining([en['touch.guard'], en['touch.elements'], en['controls.awaken'], en['touch.bind'], en['a11y.place']]));
+  });
+
+  it('the menu shows how its pages are turned: by keys, by nothing under a finger, and by a controller held with a tablet', () => {
+    const turns = () => [...document.querySelectorAll('.menu-head > :is(.pad, .keycap)')].map((el) => el.dataset.pad ?? el.textContent);
+    const menu = () => render(<PanelTabs flags={{ showInventory: true }} onSelect={() => {}} onClose={() => {}} />);
+    menu();
+    expect(turns()).toEqual(['Q', 'E']);
+    cleanup();
+    vi.mocked(isTouchDevice).mockReturnValue(true);
+    menu();
+    expect(turns()).toEqual([]);
+    act(() => setPadHeld('xbox'));
+    expect(turns()).toEqual(['l1', 'r1']);
+    act(() => setPadHeld(null));
+    vi.mocked(isTouchDevice).mockReturnValue(false);
   });
 
   it('reads in Chinese with zh-CN selected', () => {

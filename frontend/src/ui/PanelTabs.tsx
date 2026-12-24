@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useT } from '../i18n/i18n.ts';
 import { isTouchDevice } from '../input/touchDevice.ts';
+import { usePad } from '../input/pad.ts';
 import { Icon, Key } from './primitives/index.ts';
 import { FullScreenButton } from './FullScreenButton.tsx';
 import { MENU_TABS, openTab } from './panelGroups.ts';
@@ -12,6 +13,7 @@ type PanelFlags = NonNullable<Parameters<typeof openTab>[1]> & { readonly gameSt
 // turning a page never blinks. Before a game has begun only the settings can be open, and there is nothing to turn to.
 export const PanelTabs = ({ flags, onSelect, onClose }: { flags: PanelFlags; onSelect: (flag: PanelFlag) => void; onClose: () => void }) => {
   const t = useT();
+  const pad = usePad();
   const open = openTab(null, flags);
   const strip = useRef<HTMLDivElement>(null);
   // On a phone the strip is wider than the screen: the lit tab comes to its middle, and stays there when the phone is turned.
@@ -26,7 +28,7 @@ export const PanelTabs = ({ flags, onSelect, onClose }: { flags: PanelFlags; onS
   }, [open]);
   if (!open) return null;
   const tabs = flags.gameStarted === false ? MENU_TABS.filter((tab) => tab.id === open) : MENU_TABS;
-  const keys = tabs.length > 1 && !isTouchDevice();
+  const keys = tabs.length > 1 && (!isTouchDevice() || pad !== null); // fingers have none, the controller held with a tablet has
   return (
     <div className="menu-head" data-testid="panel-tabs">
       {keys && <Key aria-hidden pad="l1">Q</Key>}

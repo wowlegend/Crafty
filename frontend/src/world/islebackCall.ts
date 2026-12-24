@@ -1,5 +1,6 @@
 // The one call of the Isleback (world/isleback.ts), heard across the valley as it comes over the ridge: low, long, and quiet enough to miss.
 import { getAudioBridge } from '../audio/audioBridge.ts';
+import { course } from '../audio/glide.ts';
 
 /** How loud it is close by, and the metres over which that halves. */
 const LOUD = 0.15, HALF = 420;
@@ -21,8 +22,8 @@ export function callOver(away: number) {
   if (!ctx || !busInput || ctx.state !== 'running') return;
   const now = ctx.currentTime + 0.05, out = ctx.createGain(), dry = ctx.createGain(), echo = ctx.createConvolver(), dull = ctx.createBiquadFilter(), swell = ctx.createGain();
   out.gain.value = LOUD * 2 ** (-away / HALF);
-  dry.gain.value = 0.35; echo.buffer = valley(ctx); dull.type = 'lowpass'; dull.frequency.setValueAtTime(260, now); dull.frequency.linearRampToValueAtTime(620, now + 3); dull.frequency.linearRampToValueAtTime(230, now + LASTS);
-  swell.gain.setValueAtTime(0, now); swell.gain.linearRampToValueAtTime(0.5, now + 1.6); swell.gain.linearRampToValueAtTime(1, now + 3.6); swell.gain.linearRampToValueAtTime(0.55, now + 6.6); swell.gain.linearRampToValueAtTime(0, now + LASTS);
+  dry.gain.value = 0.35; echo.buffer = valley(ctx); dull.type = 'lowpass'; course(dull.frequency, now, [[0, 260], [3, 620], [LASTS, 230]]);
+  course(swell.gain, now, [[0, 0], [1.6, 0.5], [3.6, 1], [6.6, 0.55], [LASTS, 0]]);
   const wave = ctx.createPeriodicWave(new Float32Array(TONES.length), new Float32Array(TONES));
   const throats = [0, 7, -5].map((cents) => { // three voices a hair apart, so it beats slowly as a great chest does
     const o = ctx.createOscillator(); o.setPeriodicWave(wave); o.detune.value = cents;
