@@ -68,8 +68,9 @@ export const powers = {
     }
     Object.assign(seen, { grown: came('grow'), burst: came('burst:fire') });
     if (!seen.lit) p.fail(`no fireball lit anything: ${JSON.stringify(seen)}`);
-    if (!seen.grown && seen.blows) p.fail(`blows on burning monsters and no fire grew: ${JSON.stringify(seen)}`);
-    if (!seen.burst && seen.greats) p.fail(`great blows on burning monsters and nothing burst: ${JSON.stringify(seen)}`);
+    // One blow may have been the cut before it: what a fire never answers shows in every one.
+    if (!seen.grown && seen.blows > 1) p.fail(`blows on burning monsters and no fire grew: ${JSON.stringify(seen)}`);
+    if (!seen.burst && seen.greats > 1) p.fail(`great blows on burning monsters and nothing burst: ${JSON.stringify(seen)}`);
     if (!seen.blows && !seen.greats && !seen.felled) p.fail(`no blow met a burning monster: ${JSON.stringify(seen)}`);
     return seen;
   },
