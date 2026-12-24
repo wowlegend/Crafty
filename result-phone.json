@@ -1,0 +1,72 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 834,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 21.285,
+   "real": 22.989100000000036,
+   "did": {
+    "steps": 645
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/full/title-phone.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Wood Axe",
+    "dug": 0
+   },
+   "game": 58.641,
+   "real": 35.939099999999975,
+   "did": {
+    "steps": 1777,
+    "swings": 20,
+    "casts": 11,
+    "dodges": 5,
+    "roars": 2,
+    "jumps": 3,
+    "metres": 233
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/full/first-fight-phone.jpg"
+  },
+  {
+   "name": "death",
+   "ok": true,
+   "error": null,
+   "out": {
+    "fellAt": [
+     3,
+     3
+    ],
+    "roseAt": [
+     2,
+     2
+    ],
+    "coinsLost": 0,
+    "mobs": 17
+   },
+   "game": 3.333,
+   "real": 1.9803000000000466,
+   "did": {
+    "steps": 101,
+    "falls": 1,
+    "metres": 3
+   },
+   "said": [
+    "149s fell: {\"at\":[3,53,2.8],\"health\":\"0/210\",\"alive\":false,\"level\":3,\"coins\":57,\"day\":true,\"night\":0,\"story\":{\"index\":0},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/full/death-phone.jpg"
+  }
+ ],
+ "turned": []
+}
