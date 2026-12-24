@@ -11,7 +11,7 @@
 import { pebbles } from './pebbles.ts';
 import { farSward } from './farSward.ts';
 import {
-  If, abs, array, cameraPosition, clamp, dot, float, floor, fract, int, max, min, mix, normalize, pow, select, sin, smoothstep, texture, uniform, vec2, vec3, vec4,
+  If, Loop, abs, array, cameraPosition, clamp, dot, float, floor, fract, int, max, min, mix, normalize, pow, select, sin, smoothstep, texture, uniform, vec2, vec3, vec4,
 } from 'three/tsl';
 import * as THREE from 'three';
 import SheetWorker from './groundSheets.worker.ts?worker';
@@ -200,20 +200,20 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
   const albedo = vec3(0).toVar(), lean = vec3(0).toVar(), rough = float(0.8).toVar(), ao = float(1).toVar(), high = float(0.5).toVar();
   const lying = float(1).sub(smoothstep(60, 220, far).mul(0.6)).toVar();
   If(bare.lessThan(0.98), () => {
-    const c = vec4(0.25, 0.25, 0.25, 0.5).toVar(), d = vec4(0, 0, 0.7, 1).toVar();
-    layFlat(p.xz, dx.xz, dy.xz, first, away, c, d);
-    albedo.assign(tone(first, c.rgb));
-    lean.assign(vec3(d.x, 0, d.y).mul(BUMP.element(int(first))).mul(float(1).sub(plainness(first).mul(0.65))));
-    rough.assign(d.z); ao.assign(d.w); high.assign(c.w);
     const edge = most.sub(next).toVar();
-    If(edge.lessThan(0.5).and(next.greaterThan(0.02)), () => {
-      const c2 = vec4(0.25, 0.25, 0.25, 0.5).toVar(), d2 = vec4(0, 0, 0.7, 1).toVar();
-      layFlat(p.xz, dx.xz, dy.xz, second, away, c2, d2);
-      // Even at the seam, and each surface's own from half a share off it.
-      const over = smoothstep(float(-0.16).sub(away.mul(0.2)), float(0.16).add(away.mul(0.2)), c2.w.sub(c.w).mul(0.7).mul(laid).sub(edge.mul(0.75))).mul(smoothstep(0.02, 0.1, next)).toVar();
-      albedo.assign(mix(albedo, tone(second, c2.rgb), over));
-      lean.assign(mix(lean, vec3(d2.x, 0, d2.y).mul(BUMP.element(int(second))).mul(float(1).sub(plainness(second).mul(0.65))), over));
-      rough.assign(mix(rough, d2.z, over)); ao.assign(mix(ao, d2.w, over)); high.assign(mix(high, c2.w, over));
+    // The first of them, and over it the second where the two are near each other.
+    Loop(2, ({ i }: { i: N }) => {
+      const again: N = i.equal(1), layer: N = select(again, second, first).toVar();
+      If(i.equal(0).or(edge.lessThan(0.5).and(next.greaterThan(0.02))), () => {
+        const c = vec4(0.25, 0.25, 0.25, 0.5).toVar(), d = vec4(0, 0, 0.7, 1).toVar();
+        layFlat(p.xz, dx.xz, dy.xz, layer, away, c, d);
+        // Even at the seam, and each surface's own from half a share off it.
+        const seam: N = smoothstep(float(-0.16).sub(away.mul(0.2)), float(0.16).add(away.mul(0.2)), c.w.sub(high).mul(0.7).mul(laid).sub(edge.mul(0.75))).mul(smoothstep(0.02, 0.1, next));
+        const over: N = select(again, seam, float(1)).toVar();
+        albedo.assign(mix(albedo, tone(layer, c.rgb), over));
+        lean.assign(mix(lean, vec3(d.x, 0, d.y).mul(BUMP.element(int(layer))).mul(float(1).sub(plainness(layer).mul(0.65))), over));
+        rough.assign(mix(rough, d.z, over)); ao.assign(mix(ao, d.w, over)); high.assign(mix(high, c.w, over));
+      });
     });
   });
 
@@ -229,28 +229,31 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
     const close = float(1).sub(smoothstep(22, 46, far)).toVar(), grand = grandAt(far).toVar();
     // The grain bends with the slow noise, so its tile never lines up with itself.
     const warp = vec2(broad.r, broad.a).mul(0.55).toVar();
-    const face = (on: N, uv: N, ux: N, uy: N, toWorld: (s: N) => N) => If(on.greaterThan(0), () => {
-      const mrel = vec3(1).toVar(), mlean = vec2(0).toVar(), mrough = float(0.7).toVar(), mao = float(1).toVar(), mh = float(0.5).toVar();
-      If(fine.greaterThan(0.5).or(close.lessThan(0.99)), () => {
-        const m = cliffMacro(uv, ux, uy, broad, grand);
-        mrel.assign(mix(m.c.rgb.mul(4), vec3(1), earth.mul(0.8))); mlean.assign(m.d.xy.mul(2).sub(1).mul(float(1).sub(earth.mul(0.7)))); mrough.assign(m.d.z); mao.assign(m.d.w); mh.assign(m.c.w);
-      }).Else(() => {
-        const big = grand.greaterThan(0.5), by = select(big, float(GRAND), float(MACRO)), f = (q: N) => vec2(q.x, q.y.negate()).mul(by);
-        const m = colours.sample(select(big, grandly(uv, broad), f(uv))).depth(LAYER.cliff).grad(f(ux), f(uy)).toVar();
-        mrel.assign(mix(m.rgb.mul(4), vec3(1), earth.mul(0.8))); mh.assign(m.w);
+    // Seen along x, y and z, by one text gone round: written out three times it was a quarter of the land's program, which the first picture waits for.
+    Loop(3, ({ i }: { i: N }) => {
+      const on: N = (share as N).element(i).toVar(), alongX: N = i.equal(0), alongY: N = i.equal(1);
+      const seen = (v: N) => vec2(select(alongX, v.z, v.x), select(alongY, v.z.negate(), v.y)).toVar(), toWorld = (v: N) => vec3(select(alongX, 0, v.x), select(alongY, 0, v.y), select(alongX, v.x, select(alongY, v.y.negate(), 0)));
+      If(on.greaterThan(0), () => {
+        const uv: N = seen(p), ux: N = seen(dx), uy: N = seen(dy);
+        const mrel = vec3(1).toVar(), mlean = vec2(0).toVar(), mrough = float(0.7).toVar(), mao = float(1).toVar(), mh = float(0.5).toVar();
+        If(fine.greaterThan(0.5).or(close.lessThan(0.99)), () => {
+          const m = cliffMacro(uv, ux, uy, broad, grand);
+          mrel.assign(mix(m.c.rgb.mul(4), vec3(1), earth.mul(0.8))); mlean.assign(m.d.xy.mul(2).sub(1).mul(float(1).sub(earth.mul(0.7)))); mrough.assign(m.d.z); mao.assign(m.d.w); mh.assign(m.c.w);
+        }).Else(() => {
+          const big = grand.greaterThan(0.5), by = select(big, float(GRAND), float(MACRO)), f = (q: N) => vec2(q.x, q.y.negate()).mul(by);
+          const m = colours.sample(select(big, grandly(uv, broad), f(uv))).depth(LAYER.cliff).grad(f(ux), f(uy)).toVar();
+          mrel.assign(mix(m.rgb.mul(4), vec3(1), earth.mul(0.8))); mh.assign(m.w);
+        });
+        If(close.greaterThan(0.01), () => {
+          const f = (q: N) => vec2(q.x, q.y.negate()).mul(CRAG);
+          const s = read(f(uv).add(warp), f(ux), f(uy), grit);
+          mrel.mulAssign(mix(vec3(1), s.c.rgb.mul(4), close));
+          mlean.addAssign(s.d.xy.mul(2).sub(1).mul(close));
+          mrough.assign(mix(mrough, s.d.z, close.mul(0.6))); mao.mulAssign(mix(float(1), s.d.w, close)); mh.assign(mix(mh, s.c.w, close.mul(0.6)));
+        });
+        rel.addAssign(mrel.mul(on)); bent.addAssign(toWorld(mlean).mul(on)); r.addAssign(mrough.mul(on)); o.addAssign(mao.mul(on)); h.addAssign(mh.mul(on));
       });
-      If(close.greaterThan(0.01), () => {
-        const f = (q: N) => vec2(q.x, q.y.negate()).mul(CRAG);
-        const s = read(f(uv).add(warp), f(ux), f(uy), grit);
-        mrel.mulAssign(mix(vec3(1), s.c.rgb.mul(4), close));
-        mlean.addAssign(s.d.xy.mul(2).sub(1).mul(close));
-        mrough.assign(mix(mrough, s.d.z, close.mul(0.6))); mao.mulAssign(mix(float(1), s.d.w, close)); mh.assign(mix(mh, s.c.w, close.mul(0.6)));
-      });
-      rel.addAssign(mrel.mul(on)); bent.addAssign(toWorld(mlean).mul(on)); r.addAssign(mrough.mul(on)); o.addAssign(mao.mul(on)); h.addAssign(mh.mul(on));
     });
-    face(share.x, p.zy, dx.zy, dy.zy, (s) => vec3(0, s.y, s.x));
-    face(share.z, p.xy, dx.xy, dy.xy, (s) => vec3(s.x, s.y, 0));
-    face(share.y, vec2(p.x, p.z.negate()), vec2(dx.x, dx.z.negate()), vec2(dy.x, dy.z.negate()), (s) => vec3(s.x, 0, s.y.negate()));
     // What lies on the ledges: the turf or the snow above creeps over the stone that is flat enough to hold it.
     const up = normalize(n.add(bent.mul(1.2))).y;
     const over = smoothstep(0.34, 0.66, bare.add(h.sub(high).mul(0.7).mul(laid).mul(bare).mul(float(1).sub(bare)).mul(4)).sub(smoothstep(0.62, 0.9, up).mul(0.28).mul(float(1).sub(stone))));
