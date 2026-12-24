@@ -1,0 +1,12 @@
+ok   title (0 s played in 3 s) {} {"steps":15}
+ok   first fight (30 s played in 23 s) {"weapon":"Reaver","dug":0} {"steps":918,"swings":22,"casts":7,"dodges":6,"roars":1,"jumps":2,"metres":190}
+  ... anything goes, 45 s: 4035 steps, {"at":[-32.9,45.5,-26.2],"health":"240/240","alive":true,"level":4,"coins":67,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+STOP anything goes (205 s played in 79 s) {} {"steps":6216,"metres":1031}
+       54s presses anything at home
+::warning title=The robot stopped at "anything goes" the first time (touch)::the hero no longer answers: eighteen ways walked and jumped and four walls struck, and they stand where they stood; before that: thumb, thumb, "16", thumb, thumb, thumb, strike 34, thumb, thumb, strike 8, thumb, thumb | {"at":[-10.6,54,-4.7],"health":"240/240","alive":true,"level":4,"coins":68,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... anything goes, 45 s: 5287 steps, {"at":[62.4,45.5,-35.1],"health":"240/240","alive":true,"level":4,"coins":58,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   anything goes (241 s played in 61 s) {"where":"home","acts":394,"buttons":43,"panels":"Powers Settings BuildingTools FieldGuide Inventory QuestLog Achievements","falls":0} {"steps":7300,"metres":1406}
+       12s presses anything at home
+ok   save and reload (21 s played in 14 s) {"moved":0} {}
+
+robot (touch, dice 754): 4 of 4 legs, 5 min of play in 1.7 min, "anything goes" at the second try

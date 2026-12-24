@@ -1,0 +1,80 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 754,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 3.319899999999907,
+   "did": {
+    "steps": 15
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mash/title-touch.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Reaver",
+    "dug": 0
+   },
+   "game": 30.294,
+   "real": 22.926100000000094,
+   "did": {
+    "steps": 918,
+    "swings": 22,
+    "casts": 7,
+    "dodges": 6,
+    "roars": 1,
+    "jumps": 2,
+    "metres": 190
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mash/first-fight-touch.jpg"
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "home",
+    "acts": 394,
+    "buttons": 43,
+    "panels": "Powers Settings BuildingTools FieldGuide Inventory QuestLog Achievements",
+    "falls": 0
+   },
+   "game": 240.9,
+   "real": 61.04360000000009,
+   "did": {
+    "steps": 7300,
+    "metres": 1406
+   },
+   "said": [
+    "12s presses anything at home"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mash/anything-goes-touch.jpg",
+   "first": "the hero no longer answers: eighteen ways walked and jumped and four walls struck, and they stand where they stood; before that: thumb, thumb, \"16\", thumb, thumb, thumb, strike 34, thumb, thumb, strike 8, thumb, thumb | {\"at\":[-10.6,54,-4.7],\"health\":\"240/240\",\"alive\":true,\"level\":4,\"coins\":68,\"day\":true,\"night\":0,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.627,
+   "real": 14.191,
+   "did": {},
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mash/save-and-reload-touch.jpg"
+  }
+ ],
+ "turned": []
+}
