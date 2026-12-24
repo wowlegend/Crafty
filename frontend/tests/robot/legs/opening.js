@@ -48,9 +48,11 @@ export const firstFight = {
         break;
       }
       const box = [...eyes().loot.entities].find((e) => e.item === CRATE);
+      // It opens by itself on the way too, and then there is nowhere left to go.
+      const unless = (at) => () => (S().showCrates ? body() : at());
       // On a cottage's roof, with the crate at the foot of its wall: down again, as anyone would.
-      if (box && body().feet > box.position.y + 2) await p.walk(HEARTH, { within: 5, limit: 30, what: 'the way down from the roof' });
-      if (box) await p.walk(() => ([...eyes().loot.entities].includes(box) ? box.position : body()), { within: 0.5, limit: 40, what: 'the crate' });
+      if (box && body().feet > box.position.y + 2) await p.walk(unless(() => HEARTH), { within: 5, limit: 30, what: 'the way down from the roof' });
+      if (box) await p.walk(unless(() => ([...eyes().loot.entities].includes(box) ? box.position : body())), { within: 0.5, limit: 40, what: 'the crate' });
       await p.seconds(1);
     }
     if (S().crates.opened < 1) p.fail('the first fight ended with no crate opened');
@@ -143,7 +145,8 @@ export const nightAtHearth = (name, first) => ({
     let low = 1, lost = 0, held = false, called = false;
     if (first && S().isDay) {
       await p.walk(HEARTH_BRAZIER, { within: 2.8, limit: 90, what: 'the fire' });
-      await p.press(() => S().dawnRush || !S().isDay, 'calling the night');
+      // Whoever stands closer than the fire is spoken to: right up to it, then.
+      await p.press(() => S().dawnRush || !S().isDay, 'calling the night', () => p.walk(HEARTH_BRAZIER, { within: 1.5, limit: 5, what: 'the fire' }).catch(() => p.still()));
       await p.until(() => !S().isDay, 20, 'the night that was called');
       called = true;
     }

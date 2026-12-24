@@ -91,6 +91,9 @@ function binTriangles({ positions: p, indices: ix }: Triangles) {
   return { positions: p, indices: ix, at, tri, hi };
 }
 
+/** Whose crossing it is (game/mobFloor.ts columnFaces): the land's, what grows on it, or a placed cell's. They stand in one another. */
+const LAND = 1, GROWN = 2, PLACED = 4;
+
 /** How far over a building's wall the question where a walker could stand may still come from, metres. */
 const ASKED_FROM_ABOVE_M = 2.5;
 
@@ -102,16 +105,17 @@ export function createGroundIndex() {
   let walls = new Set<number>(), wallFoot = 0, wallTop = 0;
 
   // One column's crossings, the highest first; scratch, so a question allocates nothing. None under `cut` is taken.
-  const ys: number[] = [], entering: boolean[] = [], faces: number[] = [];
+  const ys: number[] = [], entering: boolean[] = [], of: number[] = [], faces: number[] = [];
   let count = 0, cut = -Infinity, topOnly = false, landOnly = false;
   let changes = 0;
 
-  function cross(y: number, enters: boolean) {
+  function cross(y: number, enters: boolean, whose: number) {
     if (y > SKY || y < cut) return;
     let i = count++;
-    for (; i > 0 && ys[i - 1] < y; i--) { ys[i] = ys[i - 1]; entering[i] = entering[i - 1]; }
+    for (; i > 0 && ys[i - 1] < y; i--) { ys[i] = ys[i - 1]; entering[i] = entering[i - 1]; of[i] = of[i - 1]; }
     ys[i] = y;
     entering[i] = enters;
+    of[i] = whose;
     if (topOnly) cut = ys[0];
   }
 
@@ -132,14 +136,21 @@ export function createGroundIndex() {
         const wa = bz * qx - bx * qz, wb = qz * ax - qx * az, wc = az * bx - ax * bz;
         const area = wa + wb + wc;
         if (area > 0 ? wa < -ON_EDGE || wb < -ON_EDGE || wc < -ON_EDGE : wa > ON_EDGE || wb > ON_EDGE || wc > ON_EDGE) continue;
-        cross((wa * p[a + 1] + wb * p[b + 1] + wc * p[c + 1]) / area, area > 0);
+        cross((wa * p[a + 1] + wb * p[b + 1] + wc * p[c + 1]) / area, area > 0, m < chunk.land ? LAND : GROWN);
       }
     }
   }
 
+  /** Whether the land at a point of chunk (cx, cz) has come, with its neighbour's (sx, sz) where the point lies in the half cell they share. Read too
+   *  soon, the rim of what is loaded had its caves' floors and no land over them: a monster made there was set down on one, and the rock closed round it. */
+  function whole(cx: number, cz: number, sx: number, sz: number) {
+    return chunks.has(keyOf(cx, cz)) && (!sx || chunks.has(keyOf(cx + sx, cz))) && (!sz || chunks.has(keyOf(cx, cz + sz)))
+      && (!(sx && sz) || chunks.has(keyOf(cx + sx, cz + sz)));
+  }
+
   function crossCells(px: number, pz: number) {
     const placed = cells.size ? cells.get(keyOf(Math.floor(px), Math.floor(pz))) : undefined;
-    if (placed) for (const y of placed) { cross(y + 1, true); cross(y, false); }
+    if (placed) for (const y of placed) { cross(y + 1, true, PLACED); cross(y, false, PLACED); }
   }
 
   /** The crossings over world (px, pz) from the sky down to `from`, into the scratch; for `top`, only that the first is right. */
@@ -150,10 +161,12 @@ export function createGroundIndex() {
     const cx = chunkOf(px), cz = chunkOf(pz);
     const lx = px - cx * CHUNK_SIZE, lz = pz - cz * CHUNK_SIZE;
     const sx = lx < 1 ? -1 : lx >= CHUNK_SIZE - 1 ? 1 : 0, sz = lz < 1 ? -1 : lz >= CHUNK_SIZE - 1 ? 1 : 0;
-    crossChunk(cx, cz, lx, lz);
-    if (sx) crossChunk(cx + sx, cz, lx - sx * CHUNK_SIZE, lz);
-    if (sz) crossChunk(cx, cz + sz, lx, lz - sz * CHUNK_SIZE);
-    if (sx && sz) crossChunk(cx + sx, cz + sz, lx - sx * CHUNK_SIZE, lz - sz * CHUNK_SIZE);
+    if (whole(cx, cz, lx < 0.5 ? -1 : lx > CHUNK_SIZE - 0.5 ? 1 : 0, lz < 0.5 ? -1 : lz > CHUNK_SIZE - 0.5 ? 1 : 0)) {
+      crossChunk(cx, cz, lx, lz);
+      if (sx) crossChunk(cx + sx, cz, lx - sx * CHUNK_SIZE, lz);
+      if (sz) crossChunk(cx, cz + sz, lx, lz - sz * CHUNK_SIZE);
+      if (sx && sz) crossChunk(cx + sx, cz + sz, lx - sx * CHUNK_SIZE, lz - sz * CHUNK_SIZE);
+    }
     crossCells(px, pz);
   }
 
@@ -172,13 +185,13 @@ export function createGroundIndex() {
         topOnly = false;
         crossChunk(cx, cz, lx + 0.5, lz + 0.5);
         crossCells(x, z);
-        return (chunk.centres[columnIndex(lx, lz)] = columnFaces(ys, entering, count, []));
+        return (chunk.centres[columnIndex(lx, lz)] = columnFaces(ys, entering, count, [], of));
       }
     }
     crossings(px, pz, feet - FIRST_LOOK);
-    if (reachesFloor(columnFaces(ys, entering, count, faces), feet)) return faces;
+    if (reachesFloor(columnFaces(ys, entering, count, faces, of), feet)) return faces;
     crossings(px, pz, -Infinity);
-    return columnFaces(ys, entering, count, faces);
+    return columnFaces(ys, entering, count, faces, of);
   }
 
   /** A cell came or went over the column. */
