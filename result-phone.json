@@ -1,0 +1,163 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1113,
+ "reached": 5,
+ "of": 5,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 6.501,
+   "real": 15.080799999999988,
+   "did": {
+    "steps": 197,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Gravecleaver",
+    "dug": 0
+   },
+   "game": 31.449,
+   "real": 12.7085,
+   "did": {
+    "steps": 953,
+    "swings": 25,
+    "casts": 8,
+    "dodges": 5,
+    "roars": 1,
+    "metres": 189
+   },
+   "said": []
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 4,
+    "coins": 65,
+    "at": "13",
+    "left": 16
+   },
+   "game": 80.13,
+   "real": 15.620700000000012,
+   "did": {
+    "steps": 610,
+    "jumps": 1,
+    "metres": 53
+   },
+   "said": [
+    "124s put away for 1 minutes on open ground, and all stood as it was left"
+   ]
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "goods:chest",
+    "weapon": "Gravecleaver"
+   },
+   "game": 12.276,
+   "real": 6.871599999999977,
+   "did": {
+    "steps": 372,
+    "jumps": 1,
+    "metres": 36
+   },
+   "said": []
+  },
+  {
+   "name": "powers",
+   "ok": true,
+   "error": null,
+   "out": {
+    "casts": 28,
+    "lit": 11,
+    "blows": 0,
+    "grown": 1,
+    "greats": 0,
+    "burst": 2,
+    "felled": 6
+   },
+   "game": 1419.186,
+   "real": 37.32359999999998,
+   "did": {
+    "steps": 6642,
+    "casts": 28,
+    "jumps": 3,
+    "metres": 104
+   },
+   "said": [
+    "1532s put away for 20 minutes in a fight, and all stood as it was left"
+   ]
+  }
+ ],
+ "turned": [
+  {
+   "name": "on open ground",
+   "way": "upright",
+   "dots": 1.875,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "on open ground",
+   "way": "sideways",
+   "dots": 1.8744769874476988,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "while Old Pike talks",
+   "way": "upright",
+   "dots": 1.875,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "while Old Pike talks",
+   "way": "sideways",
+   "dots": 1.8744769874476988,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "with the bag open",
+   "way": "upright",
+   "dots": 1.875,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "with the bag open",
+   "way": "sideways",
+   "dots": 1.8744769874476988,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "in a fight",
+   "way": "upright",
+   "dots": 1.875,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "in a fight",
+   "way": "sideways",
+   "dots": 1.8744769874476988,
+   "faults": [],
+   "file": null
+  }
+ ]
+}
