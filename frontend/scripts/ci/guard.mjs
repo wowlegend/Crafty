@@ -130,9 +130,13 @@ export function landings(activity, green, head) {
   return at === green ? pushes : null;
 }
 const PUSHES = `repos/${REPO}/activity?ref=refs/heads/main&per_page=100`;
-let page = null;
-/** main's pushes from one commit to another, or null when GitHub's list does not hold them. */
-const pushes = (from, head) => (from ? landings(page ??= api(PUSHES), from, head) : null);
+let page = null, week = null;
+/** main's pushes from one commit to another, or null when neither began one in a week. The first page holds a hundred, which was six hours on 24 Dec
+ *  2026: the rest is read only when that does not go back far enough. */
+function pushes(from, head) {
+  if (!from) return null;
+  return landings(page ??= api(PUSHES), from, head) ?? landings(week ??= api(`${PUSHES}&time_period=week`, '--paginate', '--slurp').flat(), from, head);
+}
 
 /** PURE. Split a push into the PRs it carried. `commits` are the push's, oldest first: { sha, parent, subject }, `parent` the
  *  first one. The train's cars are a chain of `Land #n` merges from the old main; what is left after it is a landing made by
