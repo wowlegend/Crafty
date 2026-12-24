@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client';
 import { mergeStrings } from '../night/nightStrings.js';
 import { setActive } from '../input/inputState.ts';
 import { loadSettings } from '../game/settingsPersist.ts';
+import { readControls } from '../game/controlsSeen.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { borrowStorage } from './borrowed.ts';
 import { watchFrames } from './frames.ts';
@@ -49,6 +50,7 @@ export function openSpeedTest(boot: () => void) {
   const kept = (): SpeedResult | null => { try { const k = JSON.parse(own?.getItem(KEPT) ?? 'null'); return k && Date.now() - k.when < RECENT_MS ? k.result : null; } catch { return null; } };
 
   overTheGame();
+  useGameStore.setState(readControls()); // it was made before the copies stood in: a new player's keys lay over the first scene as it was timed
   mergeStrings(SPEED_WORDS);
   const { locale } = loadSettings(localStorage);
   if (locale) useGameStore.getState().setLocale(locale); // a kept result is shown with no game under it
