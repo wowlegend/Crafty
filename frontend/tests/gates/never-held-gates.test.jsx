@@ -11,7 +11,7 @@ import RAPIER from '@dimforge/rapier3d-compat';
  * NOBODY IS HELD WHERE THERE IS NO ROCK. The real Player on the real land walks and jumps about the landmarks nearest home and in and out of the
  * village's houses, all of it solid as the game makes it, and is never taken out of rock they are not in (game/stuckInRock.ts). A landmark's stone
  * was once read unturned there, and the room under a cottage's roof as rock: the hero was put back where they stood three times a second, and two
- * robots in thirty never got away from a shrine again.
+ * robots in thirty never got away from a shrine again. Nor is anyone jammed between a roof and a floor (game/kinematicMove.ts jammed).
  */
 const h = vi.hoisted(() => ({ frame: null, camera: null, body: null, world: null, wall: 100 }));
 vi.mock('@react-three/fiber', () => ({ useFrame: (cb) => { h.frame = cb; }, useThree: (sel) => (sel ? sel({ camera: h.camera }) : { camera: h.camera }) }));
@@ -142,7 +142,32 @@ it('about every landmark near home', async () => {
   expect(held, 'times the hero was taken out of rock, by landmark').toEqual({});
 }, 60000);
 
-it('in and out of the village\'s houses', async () => {
+/** Of twelve ways from `at`, a second and a half and two jumps each: how many lead a metre off. */
+function waysOut(at) {
+  let out = 0;
+  for (let way = 0; way < 12; way++) {
+    stand(at);
+    const go = (steps, moving) => act(() => {
+      for (let k = 0; k < steps; k++) {
+        const p = h.body.translation(), a = (way * Math.PI) / 6;
+        h.camera.position.set(p.x, p.y + 0.67, p.z);
+        h.camera.lookAt(p.x + Math.cos(a), p.y + 0.67, p.z + Math.sin(a));
+        h.camera.updateMatrixWorld();
+        if (moving) setIntent('moveF', true);
+        if (moving && k % 45 === 20) setIntent('jump', true);
+        step();
+      }
+    });
+    go(20, false);
+    const from = { ...h.body.translation() };
+    go(90, true);
+    const p = h.body.translation();
+    if (Math.hypot(p.x - from.x, p.z - from.z) > 1) out += 1;
+  }
+  return out;
+}
+
+it('in and out of the village\'s houses, and out from under their eaves', async () => {
   land(8, 8, 40);
   const ground = (x, z) => surfaceBlockAt(x - 0.5, z - 0.5).groundY + 0.45;
   const models = await loadVillageModels((url) => model(url.replace(/^\//, '')));
@@ -157,4 +182,7 @@ it('in and out of the village\'s houses', async () => {
     }
   }
   expect(held, 'times the hero was taken out of rock, by house').toEqual({});
+  // Where two robots walked for eighty seconds between a roof's edge and the floor and came nowhere: the lodge's porch, and Bram's counters.
+  const ways = [{ x: -9.1, y: 53.4, z: 4.7 }, { x: -10.9, y: 53.8, z: -7.5 }, { x: -11.8, y: 52.9, z: -5.5 }].map(waysOut);
+  expect(Math.min(...ways), `of twelve ways from each, how many lead out: ${ways}`).toBeGreaterThan(8);
 }, 60000);

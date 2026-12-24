@@ -152,7 +152,6 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
       if (d < within && (y === null || Math.abs(b.feet - y) < 1)) { still(); return true; }
       if (fights && foes(reach).some((f) => !f.boss)) { still(); await fight({ m: reach + 5, limit: 45 }); from = null; bestAt = stallAt = now(); best = Infinity; continue; }
       if (via && (far(b, via) < (back ? 1 : 2) || now() > viaUntil)) {
-        if (now() > viaUntil) back = null; // not that way either: every step of it would cost as long
         via = back?.pop() ?? null; viaUntil = now() + 1500;
         if (!via) back = null;
         from = null; stallAt = now();
