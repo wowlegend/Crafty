@@ -37,6 +37,7 @@ EMBER = Mat('#FFB45A', '#FF9A3C', drift=0.1, glow=0.75, when=pk.NIGHT)
 SOUL = Mat('#FFB347', '#FF9A36', drift=0.0, glow=1.0, when=pk.RELIT)
 BARK = Mat('#D3CABB', '#8F867A', '#CDBEA4', drift=0.3, patch=(1.6, 0.9), grain=2, stone=0.8, skin='bark')
 LEAF = Mat('#8FB24A', '#4C7A3C', '#B4C95C', drift=0.6, patch=(1.6, 0.9), wind=0.2)
+BLOOM = Mat('#F2AFC4', '#B9728C', '#FBD9E2', drift=0.4, patch=(1.6, 0.9), wind=0.2)
 IVY = Mat('#6F9A40', '#3E6A35', '#93B452', drift=0.6, patch=(0.8, 0.8), wind=0.12)
 TIMBER = Mat('#9A6B42', '#5E3E27', '#B07E4C', drift=0.5, patch=(0.7, 0.7), stone=0.0, skin='wood')
 CLOTH = Mat('#E0662E', '#B8452A', '#F08A44', drift=0.3, patch=(0.8, 0.4), skin='cloth')
@@ -50,6 +51,17 @@ BONE = Mat('#CFC0A6', '#7C6C5E', '#D8C49C', drift=0.4, patch=(1.2, 0.8), stone=0
 IRON = Mat('#4A4550', '#221F2A', '#6B4A3E', drift=0.5, patch=(0.8, 0.8), skin='iron')
 CRACK = Mat('#FF5A2A', '#FF2F4A', drift=0.2, glow=0.8, when=pk.ALWAYS)
 VIOLET = Mat('#B44BFF', '#8A2BE8', drift=0.0, glow=1.0, when=pk.ALWAYS)
+
+
+def grows(build):
+    """What lives on a ruin is the simple model's alone, for a kilometre and more off: nearer the game grows it real
+    (render/trees/ruins.ts, by the same numbers)."""
+    def far_off(k, *a, **kw):
+        n = len(k.parts)
+        build(k, *a, **kw)
+        for p in k.parts[n:]:
+            p.far_only = True
+    return far_off
 
 
 def spiral(k, at, r, turns=2.4, w=0.3, facing=(0, -1, 0), depth=0.18, mat=EMBER):
@@ -315,15 +327,25 @@ def eldertree(k):
     top = dais(k, 4.6, steps=2)
     altar(k, top)
     k.ball((0, 0.6, 8.8), 1.7, SOUL, sub=1, squash=(0.85, 0.85, 1.3), crease=20)
-    # Flat pads of living moss on the boughs, and ember fruit under them.
-    for i, (a, z, l) in enumerate(((0.3, 34, 21), (2.4, 38, 23), (4.2, 34, 18), (5.4, 43, 19), (1.3, 46, 17), (3.3, 50, 15), (4.9, 55, 11), (0.2, 56, 9), (2.9, 57, 3))):
+    elder_crown(k)
+    # Ember fruit under the boughs.
+    for i, (a, z, l) in enumerate(PADS):
         x, y = math.cos(a) * l, math.sin(a) * l
-        k.foliage((x, y, z + 0.8), 5.4 - 0.25 * i, LEAF, 1.5, squash=(1.2, 1.05, 0.46), seed=i)
-        k.foliage((x * 0.72 + 2.6 * math.sin(i), y * 0.72 + 2.6 * math.cos(i), z + 1.4), 3.6, LEAF, 1.4, squash=(1.15, 1.1, 0.6), seed=i + 20)
-        k.foliage((x * 1.1 - 2.0 * math.sin(i), y * 1.1 - 2.0 * math.cos(i), z + 0.2), 2.6, LEAF, 1.3, squash=(1.1, 1.1, 0.6), seed=i + 40)
         k.ball((x * 0.9, y * 0.9, z - 2.7), 0.62, EMBER, sub=1)
         k.ball((x * 0.62 + 1.4, y * 0.62 - 1.2, z - 3.4), 0.5, EMBER, sub=1)
     rubble(k, 12, 23, 14, (0.8, 2.4), keep=lambda x, y: abs(x) > 4 or y > 0)
+
+
+PADS = ((0.3, 34, 21), (2.4, 38, 23), (4.2, 34, 18), (5.4, 43, 19), (1.3, 46, 17), (3.3, 50, 15), (4.9, 55, 11), (0.2, 56, 9), (2.9, 57, 3))
+
+
+@grows
+def elder_crown(k):
+    for i, (a, z, l) in enumerate(PADS):
+        x, y = math.cos(a) * l, math.sin(a) * l
+        k.foliage((x, y, z + 0.8), 5.4 - 0.25 * i, BLOOM, 1.5, squash=(1.2, 1.05, 0.46), seed=i)
+        k.foliage((x * 0.72 + 2.6 * math.sin(i), y * 0.72 + 2.6 * math.cos(i), z + 1.4), 3.6, BLOOM, 1.4, squash=(1.15, 1.1, 0.6), seed=i + 20)
+        k.foliage((x * 1.1 - 2.0 * math.sin(i), y * 1.1 - 2.0 * math.cos(i), z + 0.2), 2.6, BLOOM, 1.3, squash=(1.1, 1.1, 0.6), seed=i + 40)
 
 
 def beacon(k):
@@ -442,6 +464,7 @@ def bridge(k):
         k.box((x, y, s * 0.28), (s * 1.3, s, s * 0.8), PALE, r=rot(x=40 * rnd(i, 24) - 20, y=50 * rnd(i, 25) - 25, z=360 * rnd(i, 26)), bevel=s * 0.1, wonk=s * 0.08)
 
 
+@grows
 def ivy(k, path, w, seed=0, mat=IVY):
     """A drape of ivy down `path`: overlapping clumps of leaf that thin to a tail, each lying on the wall."""
     P = [Vector(p) for p in path]
@@ -459,6 +482,7 @@ def ivy(k, path, w, seed=0, mat=IVY):
         k.foliage(tuple(p + off), q, mat, max(0.3, q * 0.8), squash=(1, 1, 1.25), thick=0.4, seed=seed * 50 + i)
 
 
+@grows
 def tree(k, at, h, lean=0.0):
     """A living tree on a ruin: a few big soft masses on a bent trunk."""
     x, y, z = at
@@ -556,7 +580,20 @@ def temple(k):
                 if zz > 17 and hole + (zz - 17) * 0.035 + 0.55 * math.cos(a - 0.5) > 0.42:
                     continue
                 with k.frame((math.cos(a) * r, math.sin(a) * r, zz), rot(z=math.degrees(a)) @ rot(y=-tilt)):
-                    k.box((0, 0, 0), (2.0, 2 * math.pi * r / m * 0.985, 2.05), PALE if (i * 7 + z * 3) % 5 else PALE_DARK, bevel=0.14, wonk=0.06, fine=True)
+                    # Cut as an arch's stones are, wider at the wall's face than at its back: square ones left a gap between every two.
+                    w, out = 2 * math.tan(math.pi / m) * 0.985, 1.0 + 0.16 * rnd(i, z, 2) ** 3
+                    k.box((0, 0, 0), (2.05, w * (r - 1), 1 + out), PALE if (i * 7 + z * 3) % 5 else PALE_DARK, r=rot(y=90), bevel=0.15, wonk=0.06, taper=(1, (r + out) / (r - 1)), fine=True)
+        for i in range(13):  # the arch over the door
+            q = math.radians(-6 + 192 * i / 12)
+            x = math.cos(q) * 4.1
+            with k.frame((x, -math.sqrt(10.4 ** 2 - x * x), 9.7 + math.sin(q) * 4.1), rot(z=math.degrees(math.asin(x / 10.4))) @ rot(y=90 - math.degrees(q))):
+                k.box((0, 0, 0), (0.9, 2.3 if i % 2 else 2.5, 1.5 + 0.16 * (i % 2)), PALE_DARK if i % 3 == 0 else PALE, bevel=0.11, wonk=0.04, taper=(1.46, 1), fine=True)
+        for i in range(26):  # a ledge of fitted stones where the wall ends and the dome begins, some gone
+            a = 2 * math.pi * i / 26
+            if rnd(i, 77) < 0.2 or math.cos(a - 0.5) > 0.35:
+                continue
+            with k.frame((math.cos(a) * 10.5, math.sin(a) * 10.5, 22.9), rot(z=math.degrees(a))):
+                k.box((0, 0, 0), (1.9, 2.46, 0.95), PALE_DARK, bevel=0.12, wonk=0.05, fine=True)
         for i in range(12):  # the colonnade, some columns short
             a = -math.pi / 2 + (i + 0.5) * 2 * math.pi / 12
             h = 13.5 if rnd(i, 5) > 0.34 else 4 + 6 * rnd(i, 6)
@@ -567,18 +604,23 @@ def temple(k):
                 k.beam((x, y, 18.4), (math.cos(b) * 14.2, math.sin(b) * 14.2, 18.4), 2.2, PALE, h=1.7, bevel=0.2)
         for s in (-1, 1):
             spiral(k, (s * 5.7, -9.05, 10.2), 1.5, turns=2.3, w=0.36, facing=(s * 0.55, -1, 0), depth=0.3)
-        # The tree, up through the dome.
-        k.tube([(0.5, 0.5, 2), (0.2, 0.8, 12), (1.6, 0.4, 22), (3.0, 0.6, 31), (3.4, 0.2, 37)], [3.4, 2.5, 2.3, 2.0, 1.2], TIMBER, seg=10)
-        for i, (x, y, z, s) in enumerate(((3, 0, 42.5, 8.0), (-4.5, 2.5, 38, 6.0), (10.5, -2, 38, 6.4), (4, -7.5, 37.5, 5.6), (5, 7.5, 38, 5.8), (-1, -3, 43, 5.2), (9.5, 4.5, 42, 4.8), (13.5, 1.5, 33, 3.9))):
-            k.foliage((x, y, z), s, LEAF, 1.6, squash=(1.1, 1.1, 0.82), seed=i)
-        for i in range(7):
-            a = 0.2 + i * 0.86
-            r = 10.0
-            k.tube([(math.cos(a) * 5.5, math.sin(a) * 5.5, 30), (math.cos(a) * r, math.sin(a) * r, 24.5), (math.cos(a) * (r + 0.8), math.sin(a) * (r + 0.8), 17), (math.cos(a) * (r + 1.0), math.sin(a) * (r + 1.0), 9 + 4 * rnd(i, 7))], [0.7, 0.75, 0.6, 0.25], TIMBER, seg=6)
-            ivy(k, [(math.cos(a + 0.2) * r, math.sin(a + 0.2) * r, 26), (math.cos(a + 0.2) * (r + 0.5), math.sin(a + 0.2) * (r + 0.5), 11 + 7 * rnd(i, 8))], 1.3, i)
+        temple_tree(k)
     k.ball((0, 16.0, 8.6), 1.2, EMBER, sub=1, squash=(0.9, 0.9, 1.2), crease=20)
     lions(k, 7.6, 3.9, 2.3, 780)
     rubble(k, 8, 27, 24, (0.9, 3.0), keep=lambda x, y: (abs(x) > 11 or y < -9) and math.hypot(x, y - 25) > 18.5)
+
+
+@grows
+def temple_tree(k):
+    """Up through the dome, its roots down over the walls."""
+    k.tube([(0.5, 0.5, 2), (0.2, 0.8, 12), (1.6, 0.4, 22), (3.0, 0.6, 31), (3.4, 0.2, 37)], [3.4, 2.5, 2.3, 2.0, 1.2], TIMBER, seg=10)
+    for i, (x, y, z, s) in enumerate(((3, 0, 42.5, 8.0), (-4.5, 2.5, 38, 6.0), (10.5, -2, 38, 6.4), (4, -7.5, 37.5, 5.6), (5, 7.5, 38, 5.8), (-1, -3, 43, 5.2), (9.5, 4.5, 42, 4.8), (13.5, 1.5, 33, 3.9))):
+        k.foliage((x, y, z), s, LEAF, 1.6, squash=(1.1, 1.1, 0.82), seed=i)
+    for i in range(7):
+        a = 0.2 + i * 0.86
+        r = 10.0
+        k.tube([(math.cos(a) * 5.5, math.sin(a) * 5.5, 30), (math.cos(a) * r, math.sin(a) * r, 24.5), (math.cos(a) * (r + 0.8), math.sin(a) * (r + 0.8), 17), (math.cos(a) * (r + 1.0), math.sin(a) * (r + 1.0), 9 + 4 * rnd(i, 7))], [0.7, 0.75, 0.6, 0.25], TIMBER, seg=6)
+        ivy(k, [(math.cos(a + 0.2) * r, math.sin(a + 0.2) * r, 26), (math.cos(a + 0.2) * (r + 0.5), math.sin(a + 0.2) * (r + 0.5), 11 + 7 * rnd(i, 8))], 1.3, i)
 
 
 def gate(k):

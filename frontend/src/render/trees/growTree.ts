@@ -13,15 +13,15 @@ import { LEAFY, STRANDS, twigWords } from '../sward/twigs.ts';
 
 const TAU = Math.PI * 2;
 /** A place, a direction or a colour in linear light. */
-type V3 = readonly number[];
-type Leaf = { deep: V3; body: V3; tip: V3 };
+export type V3 = readonly number[];
+export type Leaf = { deep: V3; body: V3; tip: V3 };
 type Bark = { layer: number; moss: number; colour: V3; tile: number; stretch: number; open?: number; heart?: V3 };
 /** A round mass of leaves: its middle, its three radii, how thick it is, where its sway starts, and where its branches do. */
 type Mass = { c: V3; r: V3; density: number; phase: number; hub?: V3 };
-const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const smooth = (a: number, b: number, v: number) => { const t = clamp01((v - a) / (b - a)); return t * t * (3 - 2 * t); };
-const add = (a: V3, b: V3, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+export const add = (a: V3, b: V3, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 const sub = (a: V3, b: V3) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a: V3, b: V3) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -30,7 +30,7 @@ const norm = (a: V3) => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2
 const mix3 = (a: V3, b: V3, t: number) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
 
 /** An sRGB hex as linear light. */
-const hex = (h: string) => [1, 3, 5].map((i: number) => { const c = parseInt(h.slice(i, i + 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
+export const hex = (h: string) => [1, 3, 5].map((i: number) => { const c = parseInt(h.slice(i, i + 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
 
 /** How a level thins the crown: the share of the cards it keeps, how much each grows to cover for the rest, and how many
  *  leaf clusters a card then holds across, so a leaf is a leaf's size at every distance. */
@@ -76,13 +76,13 @@ class Mesh {
 }
 
 /** A point along a list of points, `t` 0 to 1, with a soft curve through them (Catmull-Rom). */
-function along(pts: readonly V3[], t: number) {
+export function along(pts: readonly V3[], t: number) {
   const n = pts.length - 1, f = clamp01(t) * n, i = Math.min(n - 1, Math.floor(f)), k = f - i;
   const a = pts[Math.max(0, i - 1)], b = pts[i], c = pts[i + 1], d = pts[Math.min(n, i + 2)];
   return [0, 1, 2].map((x) => 0.5 * (2 * b[x] + (c[x] - a[x]) * k + (2 * a[x] - 5 * b[x] + 4 * c[x] - d[x]) * k * k + (3 * b[x] - a[x] - 3 * c[x] + d[x]) * k * k * k));
 }
 
-class Tree {
+export class Tree {
   m = new Mesh();
   masses: Mass[] = [];
   H = 1;
@@ -199,7 +199,7 @@ class Tree {
         const L = len(sub(end, hub));
         // Out of the hub upward, then over and down.
         const branch = [hub, add(mix3(hub, end, 0.42), [0, 1, 0], L * 0.16), add(mix3(hub, end, 0.76), [0, 1, 0], L * 0.1), add(end, [0, -1, 0], L * hang * 0.3)];
-        if (this.level === 0) this.tube(branch, (t: number) => lerp(wood * (0.6 + 0.5 * L), 0.007, t), { sides: 3, rings: 3, swing: swing * 0.6, phase: b.phase });
+        if (this.level === 0 && wood > 0) this.tube(branch, (t: number) => lerp(wood * (0.6 + 0.5 * L), 0.007, t), { sides: 3, rings: 3, swing: swing * 0.6, phase: b.phase });
         for (let j = 0; j < each; j++) {
           const t = j === each - 1 ? 0.9 : lerp(0.34, 0.92, (j + 0.6 * r()) / (each - 1)), at = along(branch, t);
           const way = norm(sub(along(branch, Math.min(1, t + 0.08)), along(branch, t - 0.08)));
@@ -347,7 +347,7 @@ class Tree {
 const SKY_RAYS: [V3, number][] = [[[0, 1, 0], 1.3], ...[0, 1, 2, 3, 4].map((i): [V3, number] => [norm([Math.cos(i * TAU / 5), 0.9, Math.sin(i * TAU / 5)]), 1]),
   ...[0, 1, 2, 3].map((i): [V3, number] => [norm([Math.cos(i * TAU / 4 + 0.4), 0.12, Math.sin(i * TAU / 4 + 0.4)]), 0.6])];
 
-const BARK = {
+export const BARK = {
   oak: { layer: LAYER.barkOak, moss: 0.9, colour: hex('#8C8075'), tile: 1.05, stretch: 1 },
   birch: { layer: LAYER.barkBirch, moss: 0.12, open: 0.5, colour: hex('#F5F2EA'), tile: 0.8, stretch: 1.1 },
   maple: { layer: LAYER.barkOak, moss: 0.7, colour: hex('#80766D'), tile: 0.8, stretch: 1.1 },
@@ -360,7 +360,7 @@ const BARK = {
 };
 
 /** Colours are sRGB as painted: deep in the crown, its body, and its young outer leaves. */
-const LEAF = {
+export const LEAF = {
   oak: { deep: hex('#24541D'), body: hex('#578D2A'), tip: hex('#AABB41') },
   oakWarm: { deep: hex('#2F541D'), body: hex('#6E922B'), tip: hex('#BCC348') },
   birch: { deep: hex('#396423'), body: hex('#7BA432'), tip: hex('#C5CC56') },
@@ -594,7 +594,7 @@ const GROW: Record<TreeKind, (level: number, v: number) => Tree> = {
 };
 
 /** A curtain of leaves hanging `drop` metres from `at`, facing out along `a`. */
-function hang(t: Tree, at: V3, a: number, drop: number, width: number, layer: number, leaf: Leaf, inward = 0.1) {
+export function hang(t: Tree, at: V3, a: number, drop: number, width: number, layer: number, leaf: Leaf, inward = 0.1) {
   const { r } = t, o = [Math.cos(a), 0, Math.sin(a)], w = [-o[2] + (r() - 0.5) * 0.7, 0, o[0] + (r() - 0.5) * 0.7];
   const pts = [at, add(at, [o[0] * inward, -drop * 0.3, o[2] * inward]), add(at, [o[0] * inward, -drop * 0.65, o[2] * inward]), add(at, [o[0] * inward * 0.4, -drop, o[2] * inward * 0.4])];
   const dim = 0.72 + 0.28 * r();
@@ -686,8 +686,12 @@ let wantsTwigs = false;
  *  those as `twigs`, for leaves of their own (the near or the mid level). */
 export function growTree(kind: TreeKind, variant: number, level: number, apart = false) {
   if (!Object.hasOwn(VARIANTS, kind)) throw new RangeError(`no such tree: ${kind}`);
+  return grown(() => GROW[kind](level, variant), apart);
+}
+/** What `grow` grows, as growTree gives it. */
+export function grown(grow: () => Tree, apart = false) {
   wantsTwigs = apart;
-  const t = GROW[kind](level, variant), a = t.m.arrays();
+  const t = grow(), a = t.m.arrays();
   wantsTwigs = false;
   let height = 0, reach = 0;
   for (let i = 0; i < a.place.length; i += 5) { height = Math.max(height, a.place[i + 1]); reach = Math.max(reach, Math.hypot(a.place[i], a.place[i + 2])); }
