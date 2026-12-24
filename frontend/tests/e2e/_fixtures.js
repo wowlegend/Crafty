@@ -169,7 +169,35 @@ export const test = base.extend({
     page.on('request', (request) => isolated.onRequest(request.url()));
 
     // A retry samples where the page's main thread goes (tests/e2e/_cpuProfile.js): the first try runs unsampled.
-    const cpu = testInfo.retry >= 1 || process.env.E2E_TRY ? await startCpuProfile(page, { intervalUs: 5000 }) : null;
+    const cpu = testInfo.retry >= 1 ? await startCpuProfile(page, { intervalUs: 5000 }) : null;
+    let traced = null;
+    if (process.env.E2E_TRY) { // the 25 s after Continue: what the page's main thread is in, by name
+      const cdp = await page.context().newCDPSession(page), events = [];
+      cdp.on('Tracing.dataCollected', ({ value }) => events.push(...value));
+      page.on('request', (r) => { if (/\?|\/$/.test(r.url()) && r.isNavigationRequest()) console.log(`nav ${r.url()} ${Date.now()}`); });
+      traced = { start: () => cdp.send('Tracing.start', { transferMode: 'ReportEvents', traceConfig: { includedCategories: ['toplevel', 'cc', 'gpu', 'viz', 'blink', 'devtools.timeline', 'disabled-by-default-devtools.timeline', 'disabled-by-default-gpu.service', 'v8', 'ipc', 'mojom'] } }),
+        stop: async () => {
+          const done = new Promise((r) => { cdp.once('Tracing.tracingComplete', r); });
+          await cdp.send('Tracing.end'); await done;
+          const names = new Map(events.filter((e) => e.name === 'thread_name').map((e) => [`${e.pid}:${e.tid}`, e.args.name]));
+          const threads = new Map();
+          for (const e of events) if (e.ph === 'X') { const k = `${e.pid}:${e.tid}`; if (!threads.has(k)) threads.set(k, []); threads.get(k).push(e); }
+          for (const [k, list] of threads) {
+            list.sort((a, b) => a.ts - b.ts || b.dur - a.dur);
+            const self = new Map(), stack = []; let busy = 0;
+            const add = (n, d) => self.set(n, (self.get(n) ?? 0) + d);
+            for (const e of list) {
+              while (stack.length && stack.at(-1).ts + stack.at(-1).dur <= e.ts) stack.pop();
+              const d = e.dur ?? 0;
+              const what = `${e.name}${e.args?.src_func ? `(${e.args.src_func})` : e.args?.data?.type ? `(${e.args.data.type})` : ''}`;
+              if (stack.length) add(stack.at(-1).what, -d); else busy += d;
+              add(what, d); stack.push({ ts: e.ts, dur: d, what });
+            }
+            if (busy > 2e6) console.log(`[trace] ${names.get(k) ?? k} ${(busy / 1e3).toFixed(0)} ms: ${[...self].sort((a, b) => b[1] - a[1]).slice(0, 9).map(([n, d]) => `${n} ${(d / 1e3).toFixed(0)}`).join(' | ')}`);
+          }
+        } };
+      page.traced = traced;
+    }
 
     await use(page);
 
