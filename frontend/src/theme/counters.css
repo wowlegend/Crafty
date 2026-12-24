@@ -50,7 +50,7 @@
 .world-name, .world-ask { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 10px; min-width: 0; } .world-name .btn, .world-ask .btn { min-height: 44px; }
 .world-ask p { flex: 1 1 240px; font-size: 18px; }
 .hero-link { color: rgb(var(--ui-accent-raise)); text-decoration: underline; text-underline-offset: 3px; }
-.hero-code { flex: 1 1 100%; user-select: text; -webkit-user-select: text; overflow-wrap: anywhere; font: 700 clamp(20px, 3vw, 30px)/1.2 theme('fontFamily.display'); letter-spacing: 0.06em; }
+.hero-code { flex: 1 1 100%; user-select: text; -webkit-user-select: text; overflow-wrap: anywhere; font: 700 clamp(26px, 3.4vw, 34px)/1.2 theme('fontFamily.display'); letter-spacing: 0.06em; }
 .hero-more { display: flex; flex: 1 1 100%; flex-wrap: wrap; align-items: center; gap: 10px; }
 /* a row that can be put back as it was before a visit says so on a line of its own */
 .world:has(> .world-visited) { flex-wrap: wrap; row-gap: 8px; } .world-visited { flex: 1 0 100%; min-height: 44px; white-space: normal; }

@@ -123,6 +123,7 @@ jobs:
   cost:
     if: github.event.action == 'labeled' && github.event.label.name == 'cost'
     concurrency: { group: mac-other, queue: max } # look.yml says why
+    strategy: { fail-fast: false, matrix: { who: [phone, laptop] } }
     runs-on: macos-26
     timeout-minutes: 25
     defaults: { run: { working-directory: frontend } }
@@ -133,4 +134,4 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npm run --silent build
       - run: npx playwright install chromium
-      - run: node scripts/perf/visit-cost.mjs
+      - run: node scripts/perf/visit-cost.mjs --who ${{ matrix.who }}
