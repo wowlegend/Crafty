@@ -11,12 +11,13 @@ import { cancelHeavy } from '../game/heavyAttack.ts';
 import { placeBody } from '../game/kinematicMove.ts';
 import { litLights } from '../game/lights.ts';
 import { endString } from '../game/meleeString.ts';
-import { SPAWN_FREEZE_Y, SPAWN_PROBE_MAX_SEC, anchorGround, followBlindDrop, isVoidFall, resolveResumeSpawn, resolveSpawnGround, respawnAnchor, resumeBesideEmptyColumn, resumeColumnProbe, returnToSpawn, spawnHold, spawnSpot } from '../game/spawnPlacement.ts';
+import { SPAWN_FREEZE_Y, SPAWN_PROBE_MAX_SEC, anchorGround, followBlindDrop, isVoidFall, resolveResumeSpawn, resolveSpawnGround, respawnAnchor, resumeBesideEmptyColumn, resumeColumnProbe, returnToSpawn, riseGround, spawnHold, spawnSpot } from '../game/spawnPlacement.ts';
 import { deeds } from '../game/playerDeeds.ts';
 import { stuckInRock } from '../game/stuckInRock.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { resetTravel } from '../travel/travel.ts';
 import type { Point } from '../types/place.ts';
+import { surfaceBlockAt } from '../world/climate.ts';
 import { endDodge } from './dodge.ts';
 import { unindexed } from './probe.ts';
 import { STOPPED, type Frame, type Self } from './self.ts';
@@ -54,7 +55,9 @@ export function lieDead(p: Self, { body }: Frame) {
  *  camera, so it goes there with the body. */
 export function rise(p: Self) {
   const body = p.body.current, fell = body?.translation();
-  const anchor = fell ? GameMethods.mission?.riseAt(fell) ?? respawnAnchor(fell.x, fell.z, litLights(useGameStore.getState())) : null;
+  const light = fell ? GameMethods.mission?.riseAt(fell) ?? respawnAnchor(fell.x, fell.z, litLights(useGameStore.getState())) : null;
+  // A light that names no floor, a shrine or a mended place, stands on the land.
+  const anchor = light && { ...light, y: light.y ?? surfaceBlockAt(light.x, light.z).groundY };
   returnToSpawn(p.world, body, p.camera, EYE_HEIGHT_M, p.spawn, anchor);
   // The siege about that light routs (night/siegeRun.ts), so the rise is not among the mobs that made the fall.
   if (anchor) emit(EVENTS.risen, anchor.kind, anchor.x, anchor.z);
@@ -129,7 +132,8 @@ function resume(p: Self, f: Frame): boolean {
  * beast form outlives the fall out of the world.
  */
 function spawn(p: Self, f: Frame) {
-  const probe = useGameStore.getState().getMobGroundLevel, anchor = p.spawn.anchor.current;
+  const { getMobGroundLevel, getMobFloor } = useGameStore.getState(), anchor = p.spawn.anchor.current;
+  const probe = riseGround(anchor, getMobGroundLevel, getMobFloor);
   const ground = probe ? anchorGround(probe, anchor) : null;
   const found = resolveSpawnGround(null, ground ? ground.y : null, p.spawn.probeWait.current, !!probe, f.dt);
   if (found.incFails) p.spawn.probeWait.current += f.dt;
@@ -145,11 +149,11 @@ function spawn(p: Self, f: Frame) {
 /** A body left in the rock is stood clear where it is, never sent home: after a blind drop, on that column's ground once it answers;
  *  anywhere else, once its middle has read solid for a fifth of a second. */
 function freeFromRock(p: Self, f: Frame): boolean {
-  const { getMobGroundLevel } = useGameStore.getState(), follow = p.blindFollow;
+  const { getMobGroundLevel, getMobFloor } = useGameStore.getState(), follow = p.blindFollow;
   let at: (Point & { by?: string }) | null = null;
   if (follow.left > 0) {
     const c = f.body.collider(0);
-    const ground = getMobGroundLevel ? anchorGround(getMobGroundLevel, follow.anchor) : null;
+    const probe = riseGround(follow.anchor, getMobGroundLevel, getMobFloor), ground = probe ? anchorGround(probe, follow.anchor) : null;
     const y = followBlindDrop(follow, ground ? ground.y : null, f.at, c.halfHeight() + c.radius(), f.dt, spawnHold(follow.anchor));
     if (ground && y !== null) at = { x: ground.x, y, z: ground.z };
   }

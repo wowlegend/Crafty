@@ -108,6 +108,7 @@ export class CoverNodeMaterial extends MeshLambertNodeMaterial {
   constructor(name: string, place: () => Vec3, paint: (c: Vec3) => Vec3 = (c) => c, follows = false) {
     super({ side: THREE.DoubleSide });
     this.name = name;
+    this.userData.openSky = true; // render/skyLightNode.ts
     this.follows = follows;
     const { albedo, normal, world, fx } = coverVaryings;
     this.positionNode = place();

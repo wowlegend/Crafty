@@ -2,10 +2,12 @@
 //
 // Only the seed and the edits cross to a friend: each page makes the ground from its own code. The game is deployed many times
 // a day, so a build's number would keep out friends whose games agree. This says what must agree instead: the ground a seed
-// gives, the blocks' numbers, the state packet's layout and what is told by its place in a list. Two pages whose marks differ would
+// gives and the caves in it, the blocks' numbers, the state packet's layout and what is told by its place in a list. Two pages whose marks differ would
 // each stand in the other's hills.
 import { BLOCK_ID } from '../world/blockIds.js';
-import { CHUNK_VOLUME } from '../world/chunkLayout.js';
+import { carveCaves, pocketVeins } from '../world/caves/carve.ts';
+import { FIELD_M, cavesNear, homeCaves } from '../world/caves/where.ts';
+import { CHUNK_AREA, CHUNK_VOLUME, chunkOf } from '../world/chunkLayout.js';
 import { columnSurface } from '../world/columnSurface.js';
 import { landBeforeMissions } from '../world/heightAt.js';
 import { stampHomeAnchor, stampHub } from '../world/homeAnchor.js';
@@ -44,6 +46,18 @@ function markOf(seed: number, lists: string): string {
     for (const v of [x, z, turn, floor]) add(v);
     const rooms = missionRooms(id);
     if (rooms) cells(rooms.data);
+  }
+
+  // And what is hollowed out of it: where each cave runs, those round home and one of the country's, and one hall as it is carved, with the ore in
+  // its walls and in the rock about it. All of them, also those that the world this page stands in does without.
+  const caves = [...homeCaves(noise2D, true), ...cavesNear(noise2D, -FIELD_M / 2, FIELD_M * 1.5, FIELD_M / 8, true)];
+  for (const { nodes, veins } of caves) for (const n of [...nodes, ...veins]) for (const v of [n.x, n.y, n.z]) add(Math.round(v * 4));
+  if (caves[0]) {
+    const { x, z } = caves[0].nodes[caves[0].hall], [cx, cz] = [chunkOf(x), chunkOf(z)], top = new Uint8Array(CHUNK_AREA).fill(200);
+    blocks.fill(BLOCK_ID.stone);
+    carveCaves(blocks, cx, cz, [caves[0]], top);
+    pocketVeins(blocks, cx, cz, top, seed, () => -0.05, []);
+    cells(blocks);
   }
 
   const at = { x: 1, y: 2, z: 3 };

@@ -8,7 +8,7 @@ import { EYE_HEIGHT_M } from '../combat/swingOrigin.ts';
 import { mobsQuery } from '../ecs/world.ts';
 import type { PlayerId } from '../net/messages.ts';
 import { standsOff } from '../render/playerEye.ts';
-import { cutaway, lookPast, sightline } from '../render/seeThrough.ts';
+import { cutaway, lookPast, MIDDLE, sightline } from '../render/seeThrough.ts';
 import { moveSight } from '../input/reticle.ts';
 import { playerFight } from './playerFight.ts';
 import type { Off } from './shake.ts';
@@ -279,7 +279,7 @@ export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, jui
     _at.set(p.x + look.x * d, p.y + look.y * d, p.z + look.z * d);
   } else { fightLook.round = roundV = climb = wantClimb = clears = tilt = stretch = pan = 0; tight = false; }
 
-  const hx = p.x, hy = p.y + lift * 0.4 - 0.5, hz = p.z; // the hero's middle: the camera is still in their head
+  const hx = p.x, hy = p.y - EYE_M + MIDDLE + lift * 0.4, hz = p.z; // the hero's middle: the camera is still in their head
   _head.copy(p);
   laid.x = c * right - s * ahead; laid.y = up; laid.z = -s * right - c * ahead;
   laid.yaw = yaw; laid.pitch = pitch; laid.roll = o.roll + DRAWS.roll * drawnIn * juice;
@@ -293,6 +293,14 @@ export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, jui
     _p.copy(_at).project(camera);
     moveSight(_p.z < 1 ? _p.x * k : 0, _p.z < 1 ? _p.y * k : 0);
   } else { sightline.value.w = 0; moveSight(0, 0); }
+}
+
+/** After seeFight, for a lens that stands behind them on a boom that is not the fight's, a beast's (player/view.ts): what is before it opens as well. `at`: their
+ *  middle; `share`: how far it is out, 0 in their eyes to 1. */
+export function seePast(camera: PerspectiveCamera, at: P3, share: number, dt: number, room: Room) {
+  camera.updateMatrixWorld();
+  lookPast(camera, at.x, at.y, at.z, Math.max(share, sightline.value.w));
+  cut(at, camera.position, dt, room);
 }
 
 /** How far off what the hero aims at is: rock, or a body on the line. */
