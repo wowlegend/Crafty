@@ -49,8 +49,8 @@ const SEATS = 24;
 export const AGENT_SEATS = 6;
 /** No block is put down nearer than this to another player, metres. */
 const ROOM_M = 2.5;
-/** What a stranger's page may say here. A friend's may do more: walk a monster, carry one off, answer for one. */
-const HEARD = new Set(['here', 'look', 'emote', 'ping', 'bye', 'dig', 'stow', 'hit', 'holds', 'blows', 'fx', 'act', 'about']);
+/** What a stranger's page may say here. A friend's may do more: walk a monster, throw one about in the hand, answer for one. */
+const HEARD = new Set(['here', 'look', 'emote', 'ping', 'bye', 'dig', 'stow', 'hit', 'holds', 'blows', 'bound', 'fx', 'act', 'about']);
 const ACTS = new Set(['night.relight', 'night.risen']);
 
 export function openWorld(kept: Kept | null, seed: number) {
