@@ -1,0 +1,386 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 10,
+ "of": 19,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 1.2035,
+   "did": {
+    "steps": 15
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/title-phone.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Twin Knives"
+   },
+   "game": 27.027,
+   "real": 10.419900000000023,
+   "did": {
+    "steps": 819,
+    "swings": 16,
+    "casts": 9,
+    "dodges": 5,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 150
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-fight-phone.jpg"
+  },
+  {
+   "name": "first errand",
+   "ok": false,
+   "error": "page.setViewportSize: Protocol error (Browser.setWindowBounds): To resize minimized/maximized/fullscreen window, restore it to normal state first.\nError: page.setViewportSize: Protocol error (Browser.setWindowBounds): To resize minimized/maximized/fullscreen window, restore it to normal state first.\npage.setViewportSize: Protocol error (Browser.setWindowBounds): To resize minimized/maximized/fullscreen window, restore it to normal state first.\n    at turnTo (/home/runner/work/Crafty/Crafty/frontend/tests/robot/run.mjs:180:18)\n    at async file:///home/runner/work/Crafty/Crafty/frontend/tests/robot/run.mjs:192:7",
+   "out": null,
+   "game": 0.396,
+   "real": 0.303,
+   "did": {
+    "steps": 12,
+    "metres": 4
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-errand-phone.jpg",
+   "first": "page.setViewportSize: Protocol error (Browser.setWindowBounds): To resize minimized/maximized/fullscreen window, restore it to normal state first.\nError: page.setViewportSize: Protocol error (Browser.setWindowBounds): To resize minimized/maximized/fullscreen window, restore it to normal state first.\npage.setViewportSize: Protocol error (Browser.setWindowBounds): To resize minimized/maximized/fullscreen window, restore it to normal state first.\n    at turnTo (/home/runner/work/Crafty/Crafty/frontend/tests/robot/run.mjs:180:18)\n    at async file:///home/runner/work/Crafty/Crafty/frontend/tests/robot/run.mjs:192:7"
+  },
+  {
+   "name": "mine and forge",
+   "ok": false,
+   "error": "page.setViewportSize: Protocol error (Browser.setWindowBounds): To resize minimized/maximized/fullscreen window, restore it to normal state first.\nError: page.setViewportSize: Protocol error (Browser.setWindowBounds): To resize minimized/maximized/fullscreen window, restore it to normal state first.\npage.setViewportSize: Protocol error (Browser.setWindowBounds): To resize minimized/maximized/fullscreen window, restore it to normal state first.\n    at turnTo (/home/runner/work/Crafty/Crafty/frontend/tests/robot/run.mjs:180:18)\n    at async file:///home/runner/work/Crafty/Crafty/frontend/tests/robot/run.mjs:192:7",
+   "out": null,
+   "game": 6.402,
+   "real": 3.253400000000023,
+   "did": {
+    "steps": 194,
+    "jumps": 1,
+    "metres": 40
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mine-and-forge-phone.jpg",
+   "first": "page.setViewportSize: Protocol error (Browser.setWindowBounds): To resize minimized/maximized/fullscreen window, restore it to normal state first.\nError: page.setViewportSize: Protocol error (Browser.setWindowBounds): To resize minimized/maximized/fullscreen window, restore it to normal state first.\npage.setViewportSize: Protocol error (Browser.setWindowBounds): To resize minimized/maximized/fullscreen window, restore it to normal state first.\n    at turnTo (/home/runner/work/Crafty/Crafty/frontend/tests/robot/run.mjs:180:18)\n    at async file:///home/runner/work/Crafty/Crafty/frontend/tests/robot/run.mjs:192:7"
+  },
+  {
+   "name": "works",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tree": "birch",
+    "chops": 3,
+    "wood": 7,
+    "dug": 14,
+    "built": 4,
+    "broken": 4
+   },
+   "game": 28.809,
+   "real": 42.02609999999998,
+   "did": {
+    "steps": 873,
+    "swings": 3,
+    "casts": 1,
+    "jumps": 1,
+    "metres": 46
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/works-phone.jpg"
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 29,
+    "steps": 61,
+    "health": 210
+   },
+   "game": 12.045,
+   "real": 2.9115,
+   "did": {
+    "steps": 365,
+    "jumps": 3,
+    "metres": 79
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/watchtower-phone.jpg"
+  },
+  {
+   "name": "first night",
+   "ok": false,
+   "error": "talked to the healer six times without the dawn errand | {\"at\":[8.4,53,8.4],\"health\":\"210/210\",\"alive\":true,\"level\":3,\"coins\":55,\"day\":true,\"night\":0,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[],\"panel\":[]}",
+   "out": null,
+   "game": 9.999,
+   "real": 3.806400000000023,
+   "did": {
+    "steps": 303,
+    "jumps": 1,
+    "metres": 20
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-night-phone.jpg",
+   "first": "talked to the healer six times without the dawn errand | {\"at\":[3.8,53.1,6.9],\"health\":\"210/210\",\"alive\":true,\"level\":3,\"coins\":55,\"day\":true,\"night\":0,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 9.936,
+   "did": {},
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/save-and-reload-phone.jpg"
+  },
+  {
+   "name": "death",
+   "ok": true,
+   "error": null,
+   "out": {
+    "fellAt": [
+     6,
+     -11
+    ],
+    "roseAt": [
+     2,
+     2
+    ],
+    "coinsLost": 0,
+    "mobs": 16
+   },
+   "game": 3.333,
+   "real": 1.4774000000000234,
+   "did": {
+    "steps": 101,
+    "falls": 1,
+    "metres": 3
+   },
+   "said": [
+    "14s fell: {\"at\":[6.1,53,-11.5],\"health\":\"0/210\",\"alive\":false,\"level\":3,\"coins\":55,\"day\":true,\"night\":0,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/death-phone.jpg"
+  },
+  {
+   "name": "powers",
+   "ok": false,
+   "error": "page.setViewportSize: Protocol error (Browser.setWindowBounds): To resize minimized/maximized/fullscreen window, restore it to normal state first.\nError: page.setViewportSize: Protocol error (Browser.setWindowBounds): To resize minimized/maximized/fullscreen window, restore it to normal state first.\npage.setViewportSize: Protocol error (Browser.setWindowBounds): To resize minimized/maximized/fullscreen window, restore it to normal state first.\n    at turnTo (/home/runner/work/Crafty/Crafty/frontend/tests/robot/run.mjs:180:18)\n    at async file:///home/runner/work/Crafty/Crafty/frontend/tests/robot/run.mjs:192:7",
+   "out": null,
+   "game": 101.739,
+   "real": 23.742199999999954,
+   "did": {
+    "steps": 3083,
+    "metres": 3
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/powers-phone.jpg",
+   "first": "page.setViewportSize: Protocol error (Browser.setWindowBounds): To resize minimized/maximized/fullscreen window, restore it to normal state first.\nError: page.setViewportSize: Protocol error (Browser.setWindowBounds): To resize minimized/maximized/fullscreen window, restore it to normal state first.\npage.setViewportSize: Protocol error (Browser.setWindowBounds): To resize minimized/maximized/fullscreen window, restore it to normal state first.\n    at turnTo (/home/runner/work/Crafty/Crafty/frontend/tests/robot/run.mjs:180:18)\n    at async file:///home/runner/work/Crafty/Crafty/frontend/tests/robot/run.mjs:192:7"
+  },
+  {
+   "name": "shrine",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 113,
+    "level": 4
+   },
+   "game": 55.044,
+   "real": 13.393,
+   "did": {
+    "steps": 1668,
+    "swings": 4,
+    "casts": 4,
+    "dodges": 1,
+    "roars": 1,
+    "metres": 164
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/shrine-phone.jpg"
+  },
+  {
+   "name": "bell",
+   "ok": false,
+   "error": "waited 3 s for the high bell to bring the water up | {\"at\":[160.5,31,71.5],\"health\":\"154/230\",\"alive\":true,\"level\":4,\"coins\":96,\"day\":false,\"night\":1,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":\"bell\",\"goal\":\"mission.bell.go.rise\",\"local\":[14.5,0.1,-21.5],\"record\":{\"tide\":0,\"heard\":true,\"seen\":true,\"low\":true,\"power\":false,\"tolled\":false,\"warden\":false,\"done\":false},\"foes\":[],\"panel\":[]}",
+   "out": null,
+   "game": 1317.15,
+   "real": 30.885199999999955,
+   "did": {
+    "steps": 3550,
+    "swings": 15,
+    "casts": 5,
+    "heavies": 2,
+    "jumps": 3,
+    "metres": 629
+   },
+   "said": [
+    "14s walked 183 m to the bell",
+    "1261s put away for 20 minutes in the Sunken Bell, and all stood as it was left"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/bell-phone.jpg",
+   "first": "waited 3 s for the great bell to answer | {\"at\":[160.2,36,48],\"health\":\"164/250\",\"alive\":true,\"level\":5,\"coins\":182,\"day\":false,\"night\":1,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":\"bell\",\"goal\":\"mission.bell.go.toll\",\"local\":[-9,5.1,-21.2],\"record\":{\"tide\":1,\"heard\":true,\"seen\":true,\"low\":true,\"power\":true,\"tolled\":false,\"warden\":false,\"done\":false},\"foes\":[\"zombie 3 m\",\"zombie 3.7 m\",\"zombie 3.9 m\",\"zombie 5.1 m\"],\"panel\":[]}"
+  },
+  {
+   "name": "mirror",
+   "ok": false,
+   "error": "walking to (10, -, -7.5) of the mirror (276, -101) took over 15 s | {\"at\":[265.5,87,-102.4],\"health\":\"207/230\",\"alive\":true,\"level\":4,\"coins\":92,\"day\":false,\"night\":1,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":\"mirror\",\"goal\":\"mission.mirror.go.chest\",\"local\":[8.6,0.1,2.5],\"record\":{\"turns\":{\"a\":1,\"b\":3,\"c\":3,\"d\":1},\"heard\":false,\"seen\":true,\"first\":true,\"hand\":true,\"power\":false,\"court\":false,\"keeper\":false,\"done\":false},\"foes\":[\"zombie 2.5 m\",\"zombie 3 m\",\"zombie 3.1 m\",\"zombie 3.6 m\"],\"panel\":[]}",
+   "out": null,
+   "game": 86.262,
+   "real": 24.92029999999993,
+   "did": {
+    "steps": 2614,
+    "swings": 23,
+    "casts": 7,
+    "dodges": 6,
+    "roars": 1,
+    "jumps": 17,
+    "falls": 1,
+    "metres": 464
+   },
+   "said": [
+    "50s walked 186 m to the mirror",
+    "77s fell: {\"at\":[272.6,88.7,-106.5],\"health\":\"0/230\",\"alive\":false,\"level\":4,\"coins\":92,\"day\":false,\"night\":1,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":\"mirror\",\"goal\":\"mission.mirror.go.chest\",\"local\":[4.5,1.8,-4.6],\"record\":{\"turns\":{\"a\":1,\"b\":3,\"c\":3,\"d\":1},\"heard\":false,\"seen\":true,\"first\":true,\"hand\":true,\"power\":false,\"court\":false,\"keeper\":false,\"done\":false},\"foes\":[\"zombie 1.1 m\",\"zombie 2.9 m\",\"zombie 2.9 m\",\"zombie 3.5 m\"],\"panel\":[]}"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mirror-phone.jpg",
+   "first": "waited 8 s for the Gloam | {\"at\":[280.9,87,-110.6],\"health\":\"0/250\",\"alive\":false,\"level\":5,\"coins\":200,\"day\":false,\"night\":1,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":\"mirror\",\"goal\":\"mission.mirror.go.keeper\",\"local\":[0.4,0.1,-12.9],\"record\":{\"turns\":{\"a\":1,\"b\":3,\"c\":3,\"d\":1},\"heard\":false,\"seen\":true,\"first\":true,\"hand\":true,\"power\":true,\"court\":true,\"keeper\":false,\"done\":false},\"foes\":[\"zombie 3.3 m\",\"zombie 3.5 m\",\"zombie 3.5 m\",\"zombie 3.5 m\"],\"panel\":[]}"
+  },
+  {
+   "name": "pup",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 463,
+    "rode": 456,
+    "rodeFor": 27
+   },
+   "game": 106.821,
+   "real": 31.452300000000047,
+   "did": {
+    "steps": 3237,
+    "swings": 13,
+    "casts": 6,
+    "dodges": 4,
+    "roars": 2,
+    "jumps": 8,
+    "metres": 1181
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/pup-phone.jpg"
+  },
+  {
+   "name": "tower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 407,
+    "level": 7,
+    "falls": 0
+   },
+   "game": 140.217,
+   "real": 34.73300000000012,
+   "did": {
+    "steps": 4249,
+    "swings": 62,
+    "casts": 3,
+    "dodges": 10,
+    "heavies": 2,
+    "roars": 1,
+    "jumps": 8,
+    "metres": 820
+   },
+   "said": [
+    "181s walked 407 m to the tower"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/tower-phone.jpg"
+  },
+  {
+   "name": "captain",
+   "ok": false,
+   "error": "walking to the merchant (-11, -6) took over 90 s | {\"at\":[-11.1,52.1,-12.8],\"health\":\"290/290\",\"alive\":true,\"level\":7,\"coins\":736,\"day\":true,\"night\":1,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[],\"panel\":[]}",
+   "out": null,
+   "game": 147.048,
+   "real": 39.40130000000005,
+   "did": {
+    "steps": 4456,
+    "swings": 6,
+    "casts": 2,
+    "dodges": 2,
+    "jumps": 56,
+    "metres": 836
+   },
+   "said": [
+    "57s talking to the merchant opened showTradingInterface",
+    "59s talking to the merchant opened showTradingInterface"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/captain-phone.jpg",
+   "first": "talked to the merchant six times without the captain errand | {\"at\":[-10.9,55.7,-5.8],\"health\":\"290/290\",\"alive\":true,\"level\":7,\"coins\":728,\"day\":true,\"night\":1,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+  },
+  {
+   "name": "dragon",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tries": 1,
+    "level": 8,
+    "weapon": "Twin Knives"
+   },
+   "game": 190.278,
+   "real": 46.96540000000014,
+   "did": {
+    "steps": 5766,
+    "swings": 156,
+    "casts": 27,
+    "dodges": 16,
+    "heavies": 3,
+    "roars": 1,
+    "jumps": 6,
+    "metres": 1515
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/dragon-phone.jpg"
+  },
+  {
+   "name": "maps",
+   "ok": false,
+   "error": "page.setViewportSize: Protocol error (Browser.setWindowBounds): To resize minimized/maximized/fullscreen window, restore it to normal state first.\nError: page.setViewportSize: Protocol error (Browser.setWindowBounds): To resize minimized/maximized/fullscreen window, restore it to normal state first.\npage.setViewportSize: Protocol error (Browser.setWindowBounds): To resize minimized/maximized/fullscreen window, restore it to normal state first.\n    at turnTo (/home/runner/work/Crafty/Crafty/frontend/tests/robot/run.mjs:180:18)\n    at async file:///home/runner/work/Crafty/Crafty/frontend/tests/robot/run.mjs:192:7",
+   "out": null,
+   "game": 218.229,
+   "real": 71.0936000000001,
+   "did": {
+    "steps": 6613,
+    "swings": 167,
+    "casts": 23,
+    "dodges": 45,
+    "heavies": 3,
+    "roars": 2,
+    "jumps": 24,
+    "metres": 2051
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/maps-phone.jpg",
+   "first": "page.setViewportSize: Protocol error (Browser.setWindowBounds): To resize minimized/maximized/fullscreen window, restore it to normal state first.\nError: page.setViewportSize: Protocol error (Browser.setWindowBounds): To resize minimized/maximized/fullscreen window, restore it to normal state first.\npage.setViewportSize: Protocol error (Browser.setWindowBounds): To resize minimized/maximized/fullscreen window, restore it to normal state first.\n    at turnTo (/home/runner/work/Crafty/Crafty/frontend/tests/robot/run.mjs:180:18)\n    at async file:///home/runner/work/Crafty/Crafty/frontend/tests/robot/run.mjs:192:7"
+  },
+  {
+   "name": "giant",
+   "ok": false,
+   "error": "waited 6 s for the giant to wake at the last spade | {\"at\":[715.1,47.5,681.6],\"health\":\"310/310\",\"alive\":true,\"level\":8,\"coins\":767,\"day\":true,\"night\":1,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[],\"panel\":[]}",
+   "out": null,
+   "game": 11.484,
+   "real": 4.012300000000047,
+   "did": {
+    "steps": 348
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/giant-phone.jpg",
+   "first": "waited 6 s for the giant to wake at the last spade | {\"at\":[715.1,47.5,681.6],\"health\":\"310/310\",\"alive\":true,\"level\":8,\"coins\":767,\"day\":true,\"night\":1,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+  }
+ ],
+ "turned": []
+}
