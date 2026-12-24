@@ -1,7 +1,7 @@
 import { MeshBasicNodeMaterial } from 'three/webgpu';
 import {
   Fn, If, Loop, uniform, varying, vec2, vec3, vec4, float, floor, fract, sin, cos, dot, max, min, pow, mix, smoothstep, length, exp, abs,
-  normalize, cross, clamp, sqrt, sign, select, step, dFdx, dFdy, acos, positionLocal,
+  normalize, cross, clamp, sqrt, sign, select, step, dFdx, dFdy, positionLocal,
 } from 'three/tsl';
 import * as THREE from 'three';
 import { billowNode } from './cloudFieldNode.ts';
@@ -11,7 +11,7 @@ import { MOON_NOON } from './keyLight.ts';
 import type { Float, Tint, Vec2, Vec3, Vec4 } from '../types/nodes.ts';
 
 // THE SKY: the hour's colours, the sun, the night (stars, the Milky Way, the moon, a rare
-// aurora, the blood moon), the rainbow, and over them the clouds of cloudMapNode.js, lit by the hour. Everything here is worked out per
+// aurora, the blood moon), and over them the clouds of cloudMapNode.js, lit by the hour. Everything here is worked out per
 // pixel from the view direction; by day it costs two texture reads.
 
 /**
@@ -92,7 +92,6 @@ export const skyUniforms = {
   starTurn: uniform(0),
   moonPhase: uniform(0.4),
   aurora: uniform(0),
-  rainbow: uniform(0),
   meteorFrom: uniform(new THREE.Vector3(0, 1, 0)),
   meteorTo: uniform(new THREE.Vector3(1, 1, 0)),
   meteor: uniform(new THREE.Vector2(0, 0)), // how far along, how bright
@@ -278,18 +277,6 @@ export function createSkyDomeNodeMaterial() {
     col.assign(col.mul(float(1).sub(hides)).add(seen.mul(over).mul(float(1).sub(moonClear.mul(BLOOD_MOON.clear)))));
     // So near the sun the eye is dazzled: its glare lies over the clouds round it too.
     col.addAssign(u.halo.mul(pow(s, 14).mul(0.1).add(pow(s, 90).mul(0.42)).add(pow(s, 600).mul(0.5))).mul(cover.mul(over)));
-    // The bow stands in the rain between the player and the clouds behind it.
-    If(u.rainbow.greaterThan(0.004), () => {
-      const a = acos(clamp(dot(dir, sun).negate(), -1, 1)).mul(57.29578);
-      const bow = (x: Float) => {
-        const hump = (at: number, w: number) => exp(x.sub(at).div(w).mul(x.sub(at).div(w)).negate());
-        return vec3(hump(0.86, 0.3).add(hump(-0.1, 0.18).mul(0.35)), hump(0.52, 0.3), hump(0.16, 0.3));
-      };
-      const first = bow(a.sub(39.6).div(3));
-      const second = bow(float(53.8).sub(a).div(4)).mul(0.32);
-      const inside = float(1).sub(smoothstep(37, 41, a)).mul(0.1);
-      col.addAssign(first.add(second).mul(0.42).add(inside).mul(u.rainbow).mul(smoothstep(-0.01, 0.08, h)));
-    });
     return vec4(col, 1);
   });
 

@@ -1,9 +1,5 @@
 import { WebGPURenderer } from 'three/webgpu';
-import type { Texture } from 'three';
 import { terrainTextures } from '../world/terrainTextures.ts';
-import { shown } from '../utils/turns.ts';
-import { buildAhead } from './buildAhead.ts';
-import { skyLight } from './skyLight.ts';
 import { installUniformArena } from './uniformArena.ts';
 import { installQuickDraws } from './quickDraws.ts';
 import { installSharpTextures } from './sharpTextures.ts';
@@ -19,6 +15,7 @@ import { installPictureLoader } from './pictureLoader.ts';
 import { shareSkyLight } from './skyLightNode.ts';
 import { installSamePrograms } from './samePrograms.ts';
 import { installFewLookUps } from './fewLookUps.ts';
+import { installMirrors } from './mirrors.ts';
 import { OneWalk } from './oneWalk.ts';
 
 /** R3F's async `gl` factory. R3F 9.8 configures and renders the renderer as soon as the promise settles, so init() is awaited first. */
@@ -41,7 +38,7 @@ export async function createWebGPURenderer(defaults: object, options: object) {
   drawInOnePass(renderer as unknown as Parameters<typeof drawInOnePass>[0]);
   installPictureLoader();
   shareSkyLight(renderer);
-  void shown().then(() => readyMirrors(renderer));
+  installMirrors();
   return renderer;
 }
 
@@ -49,21 +46,6 @@ export async function createWebGPURenderer(defaults: object, options: object) {
 function hearLosses(renderer: Required<Losing>) {
   const three = renderer.onDeviceLost;
   renderer.onDeviceLost = function onDeviceLost(info) { this.lostAway = !inSight(); three.call(this, info); };
-}
-
-/** The first body with metal on it has three blur the sky for it, with programs of its own: built before one comes, or the card stands still for them. */
-function readyMirrors(renderer: WebGPURenderer) {
-  const generator = (renderer as unknown as { getPMREMGenerator(): { fromEquirectangular(sky: Texture, into?: object | null): { dispose(): void } } }).getPMREMGenerator();
-  const blur = generator.fromEquirectangular, early: Texture[] = [];
-  let mine: { dispose(): void } | null = null;
-  const built = buildAhead(renderer, () => { mine = generator.fromEquirectangular(skyLight()); });
-  // One blurred meanwhile, for a body that is here already, is blurred with programs that are not: once more when they are.
-  generator.fromEquirectangular = function meanwhile(sky, into) { early.push(sky); return blur.call(this, sky, into); };
-  return built.then(() => {
-    generator.fromEquirectangular = blur;
-    mine?.dispose();
-    for (const sky of new Set(early)) sky.needsPMREMUpdate = true;
-  });
 }
 
 /** What the game puts over three's own drawing, once the backend has its device. */

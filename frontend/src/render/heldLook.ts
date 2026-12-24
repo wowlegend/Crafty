@@ -3,7 +3,6 @@
 // (render/mood.js), turned with the head by its reader, so a blade glints as the player looks round. Pure three, no JSX.
 import * as THREE from 'three';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { mirrorAgain } from './graphicsBack.ts';
 import { installValueFloor } from './valueFloor.ts';
 
 const W = 128, H = 64;
@@ -112,7 +111,6 @@ export function makeHeldSky() {
     texture.needsPMREMUpdate = true;
     return true;
   }
-  mirrorAgain(texture);
   return { texture, paint };
 }
 

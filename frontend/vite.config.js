@@ -333,6 +333,8 @@ export default defineConfig(({ command, mode, isPreview }) => ({
                         { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler|zustand|use-sync-external-store)[\\/]|vite\/preload-helper/, priority: 40 },
                         { name: 'rapier', test: /node_modules[\\/]@dimforge[\\/]/, priority: 30 },
                         { name: 'three', test: (id) => /node_modules[\\/](three|three-stdlib)[\\/]/.test(id) && !THREE_WEBGPU.test(id) && !isNodeAddon(id) && !THREE_GLTF_LOADER.test(id), priority: 20 },
+                        // Without a name of its own it took that of whichever of the game's files was asked for by the same others.
+                        { name: 'three.webgpu', test: THREE_WEBGPU, priority: 20 },
                         { name: 'r3f', test: /node_modules[\\/]@react-three[\\/]/, priority: 10 },
                     ],
                 },
