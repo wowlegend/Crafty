@@ -49,6 +49,7 @@ export async function chooseWebGPU(search: string | null | undefined, gpu: Pick<
  */
 export async function chooseRenderer(search: Parameters<typeof chooseWebGPU>[0], gpu: Parameters<typeof chooseWebGPU>[1], load: () => Promise<unknown>) {
   if (!await chooseWebGPU(search, gpu)) return false;
+  ((globalThis as any).__steps ??= []).push(['adapter known', performance.now()]);
   try {
     await load();
     return true;
