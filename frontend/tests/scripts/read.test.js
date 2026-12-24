@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { fixtureGit, isolatedGitEnv } from './_isolatedGit.js';
 import { changed, readers } from '../../scripts/dev/read.mjs';
 import { brought, said } from '../../scripts/ci/known-faults.mjs';
+import { out } from '../../scripts/dev/orient.mjs';
 
 describe('what nobody has read yet', () => {
   it('a move counts for nothing, a picture and a test neither, and a moved file is known by both its places', () => {
@@ -74,4 +75,14 @@ it('a change is stopped for a fault it brings in, not for one main has too, and 
   expect(brought(has('vite', 'ws'), has('vite'))).toEqual(['ws (high)']);
   expect(brought(has('vite'), has('vite', 'ws'))).toEqual([]);
   expect(brought(has('vite'), said({ message: 'ENOTFOUND' }))).toEqual([]);
+});
+
+describe('orient', () => {
+  it('takes no answer for "not read", also one that came while it stood still itself: Node gives an empty one then, and no error', async () => {
+    expect(await out('echo', ['main is here'])).toBe('main is here');
+    await expect(out('sleep', ['5'], 0.1)).rejects.toThrow('sleep 5 gave no answer in 0.1 s');
+    const asked = out('echo', ['main is here'], 0.1);
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 600);
+    await expect(asked).rejects.toThrow('gave no answer');
+  });
 });
