@@ -1,0 +1,39 @@
+ok   title (3 s played in 14 s) {} {"steps":94,"films":1}
+  ... first fight, 45 s: 865 steps, {"at":[15.6,51.9,25.3],"health":"210/210","alive":true,"level":3,"coins":54,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":["showCrates"]}
+ok   first fight (31 s played in 49 s) {"weapon":"Mason's Maul","dug":0} {"steps":954,"swings":17,"casts":11,"dodges":6,"roars":1,"metres":170}
+ok   first errand (70 s played in 6 s) {"level":3,"coins":67,"at":"9","left":16} {"steps":314,"metres":45}
+       110s put away for 1 minutes on open ground, and all stood as it was left
+       114s talking to the smith opened showTradingInterface
+       116s talking to the smith opened showTradingInterface
+ok   mine and forge (7 s played in 4 s) {"stone":15,"bought":"goods:chest","weapon":"Mason's Maul"} {"steps":198,"metres":40}
+ok   works (23 s played in 13 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":5,"broken":5} {"steps":706,"jumps":1,"metres":35}
+ok   watchtower (11 s played in 7 s) {"metres":29,"steps":61,"health":245} {"steps":335,"jumps":3,"metres":81}
+ok   first night (60 s played in 32 s) {"night":1,"level":6,"flameLow":1,"lit":true,"lost":0} {"steps":1817,"swings":70,"casts":16,"dodges":10,"roars":4,"jumps":1,"metres":323}
+ok   cave (72 s played in 43 s) {"won":15,"blows":41,"fought":15,"coal":4,"iron":15,"gold":0,"diamond":0,"health":285} {"steps":2192,"swings":25,"casts":6,"dodges":4,"jumps":1,"films":1,"metres":294}
+ok   save and reload (21 s played in 22 s) {"moved":0} {}
+ok   death (3 s played in 5 s) {"fellAt":[57,60],"roseAt":[2,2],"coinsLost":0,"mobs":13} {"steps":106,"falls":1,"metres":3}
+       16s fell: {"at":[57.5,47.8,59.8],"health":"0/285","alive":false,"level":6,"coins":340,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+  ... powers, 45 s: 4054 steps, {"at":[4,52.9,3.8],"health":"285/285","alive":true,"level":6,"coins":340,"day":false,"night":2,"story":{"index":3},"missionHere":null,"foes":["duskhound 7.4 m","duskhound 7.5 m","zombie 12.9 m","zombie 18.4 m"],"panel":[]}
+ok   powers (1331 s played in 58 s) {"casts":6,"lit":2,"blows":0,"grown":1,"greats":0,"burst":4,"felled":2} {"steps":3977,"casts":6,"jumps":1,"metres":46}
+       1340s put away for 20 minutes in a fight, and all stood as it was left
+ok   shrine (73 s played in 39 s) {"metres":111,"level":8} {"steps":2206,"swings":58,"casts":13,"dodges":15,"roars":1,"metres":338}
+  ... bell, 45 s: 10014 steps, {"at":[159.5,30.9,68.6],"health":"325/325","alive":true,"level":8,"coins":515,"day":true,"night":2,"story":{"index":3},"missionHere":"bell","goal":"mission.bell.go.rise","local":[11.6,0,-20.5],"record":{"tide":0,"heard":true,"seen":true,"low":true,"power":false,"tolled":false,"warden":false,"done":false},"foes":[],"panel":[]}
+ok   bell (1337 s played in 77 s) {"walked":128,"level":8,"picks":7,"falls":1} {"steps":4138,"swings":20,"casts":2,"dodges":4,"roars":1,"jumps":7,"films":4,"metres":399}
+       1465s walked 128 m to the bell
+       2705s put away for 20 minutes in the Sunken Bell, and all stood as it was left
+ok   mirror (64 s played in 41 s) {"walked":168,"level":8,"falls":1} {"steps":1953,"swings":4,"casts":2,"jumps":2,"films":7,"metres":312}
+       2817s walked 168 m to the mirror
+  ... pup, 45 s: 16281 steps, {"at":[95.6,48.7,354.5],"health":"345/345","alive":true,"level":9,"coins":942,"day":true,"night":2,"story":{"index":3},"missionHere":"pup","goal":"mission.pup.go.plain","record":{"heard":false,"seen":true,"found":false,"pack":false,"pet":false,"done":false,"way":0,"calm":0},"foes":[],"panel":[]}
+  ... pup, 90 s: 18570 steps, {"at":[32.8,52,142.8],"health":"345/345","alive":true,"level":9,"coins":953,"day":true,"night":2,"story":{"index":3},"missionHere":"pup","goal":"mission.pup.go.home","record":{"heard":true,"seen":true,"found":true,"pack":true,"pet":true,"done":false,"way":7,"calm":3},"foes":[],"panel":[]}
+ok   pup (154 s played in 104 s) {"metres":513,"rode":456,"rodeFor":30} {"steps":4674,"swings":36,"casts":11,"dodges":5,"heavies":2,"roars":2,"jumps":12,"films":5,"metres":1308}
+  ... tower, 45 s: 22897 steps, {"at":[-156.7,43.3,387.5],"health":"365/365","alive":true,"level":10,"coins":1316,"day":true,"night":3,"story":{"index":3},"missionHere":"tower","goal":"mission.tower.go.drop","local":[-4.3,-15.6,0.5],"record":{"heard":true,"seen":true,"turned":true,"library":false,"works":false,"hall":false,"keeper":false,"done":false,"stone":{"ix":0,"iz":0},"turns":1,"from":"up"},"foes":[],"panel":[]}
+ok   tower (205 s played in 75 s) {"walked":402,"level":10,"falls":1} {"steps":6226,"swings":111,"casts":32,"dodges":22,"heavies":1,"roars":3,"jumps":9,"films":10,"metres":1079}
+       3154s walked 402 m to the tower
+       3194s taken out of rock at -157.0, 79.1, 386.9
+  ... another night, 45 s: 30746 steps, {"at":[-90.7,50.1,162.1],"health":"365/365","alive":true,"level":10,"coins":1623,"day":true,"night":3,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+  ... another night, 90 s: 34661 steps, {"at":[1.6,53,0.5],"health":"365/365","alive":true,"level":10,"coins":1767,"day":true,"night":4,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+  ... another night, 135 s: 39404 steps, {"at":[1.6,53,0.5],"health":"365/365","alive":true,"level":10,"coins":1783,"day":true,"night":4,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+  ... another night, 180 s: 43395 steps, {"at":[13.6,52.7,-3.3],"health":"287/385","alive":true,"level":11,"coins":1921,"day":false,"night":5,"story":{"index":3},"missionHere":null,"foes":["moss_brute 1.9 m","moss_brute 3.3 m","moss_brute 17.3 m","emberhusk 18.8 m"],"panel":[]}
+ok   another night (596 s played in 188 s) {"night":4,"level":11,"flameLow":1,"lit":true,"lost":1} {"steps":18066,"swings":187,"casts":39,"dodges":24,"heavies":5,"roars":3,"jumps":53,"falls":1,"films":1,"metres":1071}
+       3468s fell: {"at":[-54.8,54.7,100.8],"health":"0/365","alive":false,"level":10,"coins":1623,"day":false,"night":4,"story":{"index":3},"missionHere":null,"foes":["duskhound 0.8 m","zombie 4.4 m","zombie 4.9 m","duskhound 5.6 m"],"panel":[]}
+       3546s the fire went out in night 4
