@@ -10,7 +10,7 @@ import { wind } from '../wind.ts';
 import { crowns, TWIG_ROOM } from './crowns.ts';
 import { LEAVES, TREES, TREE_WORDS, TWIGS, TWIGS_SHADER, leafShader } from './leafShaders.ts';
 import { TWIG_WORDS } from './twigs.ts';
-import { CELL, CHOOSE, FRAME_FLOATS, GRASS, PAST, SIDE, drawShader, expandShader, markShader, type Kind } from './swardShaders.ts';
+import { BLAST, CELL, CHOOSE, FRAME_FLOATS, GRASS, PAST, SIDE, drawShader, expandShader, markShader, type Kind } from './swardShaders.ts';
 import { skyFrameRef } from '../mood.ts';
 import { askAgain } from '../../utils/askAgain.ts';
 import { sightline } from '../seeThrough.ts';
@@ -107,7 +107,7 @@ export class Sward {
     // what the last picture showed of it, while that picture is still there
     const before = world?.depthTexture && backend.get(world.depthTexture).texture, { elements: lens } = camera.projectionMatrix, last = this.last(kit, before);
     data.set(this.past, PAST); this.past.set(data.subarray(0, 16)); data.set([lens[10], lens[14], before && this.ready ? 1 : 0, 0], PAST + 16);
-    data.set([set.least * Math.max(1, h / 1000), set.reach, wind.time, wind.strength, w, h, set.end, sightline.value.w], 36); whole.set([Math.floor(eye[12] / CELL) - SIDE / 2, Math.floor(eye[14] / CELL) - SIDE / 2, ++this.frame, set.all ? 1 : 0], 44); this.bodies.forEach((q, i) => q.toArray(data, 52 + i * 4)); const { leaf } = skyFrameRef.current; data.set([leaf.r, leaf.g, leaf.b, 0], 48); device.queue.writeBuffer(kit.frame, 0, data);
+    data.set([set.least * Math.max(1, h / 1000), set.reach, wind.time, wind.strength, w, h, set.end, sightline.value.w], 36); whole.set([Math.floor(eye[12] / CELL) - SIDE / 2, Math.floor(eye[14] / CELL) - SIDE / 2, ++this.frame, set.all ? 1 : 0], 44); this.bodies.forEach((q, i) => q.toArray(data, 52 + i * 4)); const { leaf } = skyFrameRef.current; data.set([leaf.r, leaf.g, leaf.b, 0], 48); data.set(wind.blast, BLAST); device.queue.writeBuffer(kit.frame, 0, data);
     crowns.least = data[36] / data[19];
     if (this.told < 0) crowns.forget(); if (this.told !== crowns.version && crowns.twigs) { this.told = crowns.version; device.queue.writeBuffer(kit.twigs, 0, crowns.twigs, 0, crowns.told * TWIG_WORDS); } const fresh = crowns.count && crowns.fresh(); if (fresh) device.queue.writeBuffer(kit.trees, 0, crowns.data, 0, fresh);
     const enc = device.createCommandEncoder({ label: 'sward' });

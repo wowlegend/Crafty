@@ -167,7 +167,7 @@ export const GameScene = React.memo(function GameSceneRender({
       ? governorDecline(governor, st.qualityTier, now)
       : governorIncline(governor, st.qualityTier, now, st.qualityCeiling);
     if (next && kind === 'decline') leftTier(st.qualityTier);
-    if (next) { governor.eased = 0; useGameStore.setState({ pointsEased: 1 }); st.setQualityTier(next); }
+    if (next) { governor.eased = 0; useGameStore.setState({ pointsEased: 1 }); st.setQualityTier(next, st.litAs ?? st.qualityTier); }
     return next;
   }).current;
   useEffect(() => {
@@ -222,7 +222,7 @@ export const GameScene = React.memo(function GameSceneRender({
   // lowers renderDistance automatically tightens its shadows instead of spreading the same pixels wider.
   // Under WebGPU the sun draws in cascades over the view instead (render/sunCascades.js); these are the tier's splits,
   // null where the tier keeps the one map.
-  const cascadeSplits = CASCADE_SPLITS[qualityTier as keyof typeof CASCADE_SPLITS] ?? null;
+  const cascadeSplits = useGameStore((s) => CASCADE_SPLITS[s.litAs ?? s.qualityTier]) ?? null;
   const shadowConfig = useMemo(() => {
     const CHUNK = 16; // src/world/terrain.worker.js CHUNK_SIZE
     const extent = (renderDistance + 0.5) * CHUNK;

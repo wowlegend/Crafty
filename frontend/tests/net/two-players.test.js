@@ -723,6 +723,67 @@ describe('one crowd of monsters', () => {
     expect(friend.mob(id)).toBe(undefined);
   });
 
+  it('one a friend kills the moment it is theirs to run is dead on the host\'s screen too', async () => {
+    const { host, friend } = w;
+    friend.go({ x: 90, z: 0 });
+    await w.seconds(0.5);
+    const id = host.spawn('zombie', 60, 0);
+    host.mob(id).position.x = 88;
+    let struck = false;
+    await w.seconds(2, () => { const m = friend.mob(id); if (!struck && m && !m.remote) { struck = true; friend.hit(m, 9999); } });
+    expect(struck).toBe(true);
+    expect([host.mob(id), friend.mob(id)]).toEqual([undefined, undefined]);
+  });
+
+  it('one given away with its blow wound up does not land it the moment it is back', async () => {
+    const { host, friend } = w;
+    friend.go({ x: 14, z: 0 });
+    await w.seconds(0.5);
+    const id = host.spawn('zombie', 1.6, 0.3, { isAggro: true });
+    expect(await w.until(() => host.mob(id).actPhase === 'windup')).toBe(true);
+    host.hide();
+    await w.seconds(1.5);
+    expect(!!friend.mob(id).remote, 'the friend\'s to run').toBe(false);
+    const saw = [], { damagePlayer } = host.S(), off = host.game.bus.on('windupStart', () => saw.push('tell'));
+    host.store.setState({ damagePlayer: () => saw.push('blow') });
+    host.show();
+    await w.seconds(4, () => {
+      if (!host.mob(id).remote) return;
+      saw.length = 0;
+      Object.assign(friend.mob(id), { act: '', readyAt: Infinity }).position.set(1.6, friend.mob(id).position.y, 0.3); // idle beside the host
+    });
+    off?.();
+    host.store.setState({ damagePlayer });
+    expect(saw.slice(0, 2)).toEqual(['tell', 'blow']);
+  });
+
+  it('what fell while a friend looked at another tab does not come down on them when they are back', async () => {
+    const { host, friend } = w;
+    friend.go({ x: 3, z: 0 });
+    await w.seconds(0.5);
+    const [mine, theirs] = await Promise.all(w.both.map((p) => p.page.load('/src/game/mobHazards.ts')));
+    for (const all of [mine, theirs]) all.clearHazards();
+    const { spawnEnemyProjectile } = friend.S(), flown = [];
+    friend.store.setState({ spawnEnemyProjectile: (p) => flown.push(p) > 0 });
+    const falls = async () => {
+      mine.castHazard({ kind: 'slam', x: 3, y: host.page.ground.top(3, 0), z: 0, r: 3, warnMs: 900, damage: 20, owner: null });
+      host.game.role.net.arrow([12, 53, 0], [3, 53, 0], { damage: 15, owner: null });
+      await w.seconds(0.3);
+      return [theirs.hazards.length, flown.length];
+    };
+    expect(await falls(), 'SETUP: seen when it falls').toEqual([1, 1]);
+    theirs.clearHazards(); // what draws them ages them, and is not here
+    friend.hide();
+    await w.seconds(1);
+    await falls();
+    await w.seconds(3);
+    friend.show();
+    await w.seconds(0.1);
+    expect([theirs.hazards.length, flown.length]).toEqual([0, 1]);
+    friend.store.setState({ spawnEnemyProjectile });
+    mine.clearHazards();
+  });
+
   it('a guardian\'s warnings come at one moment, on each computer\'s own clock', async () => {
     const { host, friend } = w;
     friend.go({ x: 90, z: 0 });
@@ -737,6 +798,21 @@ describe('one crowd of monsters', () => {
     await w.seconds(1);
     expect(friend.mob(id).crusted).toBe(false);
     expect(Math.abs(friend.mob(id).waveAt + ahead() - here.waveAt)).toBeLessThan(250);
+  });
+
+  it('the ghost ship sails on as fast for a friend while the host looks at another tab', async () => {
+    const { host, friend } = w, reef = friend.mission('maps').places().isle('reef');
+    host.store.setState({ missions: { maps: { heard: true, seen: true } } });
+    friend.go({ x: reef.x + 150, z: reef.z, y: 30 });
+    await w.seconds(3);
+    const { hull } = friend.mission('maps').ghost;
+    const sails = async () => { const { x, z } = hull; await w.seconds(5); return Math.hypot(hull.x - x, hull.z - z); };
+    const watched = await sails();
+    expect(watched, 'SETUP: she is not under way').toBeGreaterThan(10);
+    host.hide();
+    await w.seconds(1);
+    expect(await sails()).toBeGreaterThan(watched * 0.7);
+    host.show();
   });
 
   it('one the other\'s browser runs is slowed by a creature or a spell of yours that does not hurt it', async () => {

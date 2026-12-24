@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { makeMaps, REWARD } from './run.ts';
 import { FRESH, type MapsStory } from './rules.ts';
 import { mapsSite } from './where.ts';
+import { surveyOf } from './chart.ts';
 import type { MissionDeps } from '../types.ts';
 import { helm, setHelm, NOBODY } from '../../ship/crew.ts';
 import { shipDoor } from '../../ship/ship.ts';
@@ -45,6 +46,13 @@ describe('what a friend wins while the host is somewhere else', () => {
 });
 
 describe('the map that comes up by itself when a piece is won', () => {
+  it('has its sea sounded beforehand, so opening it does not stop the game', () => {
+    load({}, false);
+    seconds(140); // no fewer than 24 soundings a tick
+    const { done, up } = surveyOf(site);
+    expect(done).toBe(up.length);
+  });
+
   const friend = { id: 1, self: false, x: 0, y: 30, z: 0, alive: true };
   const bones = () => ({ id: 7, type: 'skeleton', health: 50, position: { x: w.wreckBox.x + 6, y: w.wreckBox.y, z: w.wreckBox.z } });
 

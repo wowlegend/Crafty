@@ -11,12 +11,13 @@ const read = (at) => { const b = readFileSync(new URL(`../../src/${at}`, import.
 const pack = (name) => { const b = gunzipSync(new Uint8Array(read(`motion/packs/${name}.bin`))); return readMotion(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); };
 const motion = joinMotion(pack('hero-life'), pack('hero'), pack('hero-cast'), pack('hero-sword'));
 
-function hero(moves = motion) {
+/** `worn`: one that is there already, whose body goes on with other moves. */
+function hero(moves = motion, worn = null) {
   const glb = read('render/models/hero-warden.glb'), doc = JSON.parse(new TextDecoder().decode(new Uint8Array(glb, 20, new DataView(glb).getUint32(12, true))));
   const nodes = doc.nodes.map((n) => { const o = new Object3D(); o.name = n.name ?? ''; o.position.set(...(n.translation ?? [0, 0, 0])); return o; });
   doc.nodes.forEach((n, i) => n.children?.forEach((c) => nodes[i].add(nodes[c])));
-  const root = new Object3D();
-  for (const n of nodes) if (!n.parent) root.add(n);
+  const root = worn?.root ?? new Object3D();
+  if (!worn) for (const n of nodes) if (!n.parent) root.add(n);
   const body = new LivingBody(root, moves), at = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, ground: true };
   return {
     body, at, root,
@@ -163,6 +164,25 @@ it('stops on its feet from a run: a braking step, and then not a slide', () => {
   const was = FEET.map(h.where);
   h.go(0.3);
   expect(Math.min(...FEET.map((f, i) => h.where(f).setY(0).distanceTo(was[i].setY(0))))).toBeLessThan(0.02);
+});
+
+it('stops on its feet with another weapon too, wherever the last one had left its body', () => {
+  const great = joinMotion(pack('hero-life'), pack('hero'), pack('hero-cast'), pack('hero-great'));
+  for (const was of [{ fight: true }, { ground: false, doing: 'swim', face: () => 0.8 }]) {
+    const old = hero();
+    Object.assign(old.at, was);
+    old.go(1.5);
+    const h = hero(great, old);
+    h.at.vz = 6; h.go(1);
+    h.at.vz = 0;
+    let last = null, slid = 0;
+    h.go(1, () => {
+      const now = FEET.map(h.where);
+      if (last) now.forEach((p, i) => { if (p.y < 0.1 && last[i].y < 0.1) slid += Math.hypot(p.x - last[i].x, p.z - last[i].z); });
+      last = now;
+    });
+    expect(slid, was.doing ?? 'fight').toBeLessThan(0.1);
+  }
 });
 
 it('falls a long way by its own loop, not by the weapon\'s falling blow', () => {

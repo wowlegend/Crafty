@@ -440,6 +440,9 @@ export function startSiegeDirector() {
       if (litLights(store.getState()).some((l) => Math.hypot(l.x - x, l.z - z) < SHRINE_RISE_M + 2)) director.rout(x, z);
     }),
   ];
+  // Dusk may have come before this chunk did. A load keeps no nightfall, so one that is there is this visit's, and told to nobody.
+  const { isDay, siege, nightCount, lastNightfall } = store.getState();
+  if (!isDay && !siege && lastNightfall?.night === nightCount && leadsWorld()) director.nightfall(nightCount);
   const timer = setInterval(() => {
     if (isWorldFrozenNow() || !leadsWorld()) return;
     director.tick();

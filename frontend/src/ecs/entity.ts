@@ -110,6 +110,8 @@ interface Body extends Marks {
   iceShare?: number;
   /** When lightning last ran through it. */
   ranAt?: number;
+  /** When it last steamed. */
+  steamedAt?: number;
   spellSlowMult?: number;
   spellSlowUntil?: number;
   /** What it is doing in a fight (game/mobBrain.ts): a move of game/mobMoves.ts, 'close' on its way in, '' for nothing. */

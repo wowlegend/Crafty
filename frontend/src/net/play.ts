@@ -31,7 +31,7 @@ import { createWorldSync } from './worldSync.ts';
 import { createVesselSync, isVesselPacket } from './vesselSync.ts';
 import { GameMethods } from '../GameMethods';
 import { playerFight } from '../fight/playerFight.ts';
-import { ownActing, type Acting } from '../fight/friendFight.ts';
+import { movesTold, ownActing, type Acting } from '../fight/friendFight.ts';
 import { eyeOf } from '../render/playerEye.ts';
 import { EYE_HEIGHT_M } from '../combat/swingOrigin.js';
 import { heroIndex, useOwnHero } from '../game/heroes.ts';
@@ -60,6 +60,8 @@ const EYE_OVER_SOLES_M = EYE_HEIGHT_M + BASE_CAPSULE.halfHeight + BASE_CAPSULE.r
 const _at = new Vector3();
 const JUMP_M = 12; // further than anyone moves between two packets: they were put there
 const SPELLS = ['fireball', 'iceball', 'lightning', 'arcane'];
+/** The names of what a state packet tells by number: both pages must hold the same (net/sameGame.ts). */
+export const listsTold = () => `${SPELLS.join()};${movesTold()}`;
 export const EMOTE_GAP_MS = 700;
 
 /** What carries whoever is at `d`: the ship, or the giant; null where this browser has none. */
