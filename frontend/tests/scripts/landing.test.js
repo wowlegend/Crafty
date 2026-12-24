@@ -232,7 +232,7 @@ describe('what goes live', () => {
   const standIn = (use) => {
     const top = mkdtempSync(join(tmpdir(), 'landing-')), work = join(top, 'work');
     try {
-      for (const dir of ['b', 'game']) mkdirSync(join(work, 'frontend/src', dir), { recursive: true });
+      for (const dir of ['src/b', 'src/game', 'public']) mkdirSync(join(work, 'frontend', dir), { recursive: true });
       fixtureGit(work, 'init', '-q');
       fixtureGit(work, 'remote', 'add', 'origin', work);
       const says = (path) => join(top, path.replace(/[^\w]/g, '_'));
@@ -319,9 +319,13 @@ describe('what goes live', () => {
     expect(owes(same, header)).toBe(true);
     const styles = commit({ 'tailwind.config.cjs': '1' });
     expect(owes(header, styles, 'vercel')).toBe(true);
-    // An address that only sends players on needs what does that, and nothing else.
-    expect(owes(header, styles, 'cloudflare')).toBe(false);
-    expect(owes(styles, commit({ 'src/game/newHome.ts': '1' }), 'cloudflare')).toBe(true);
+    // An address that only sends players on needs what does that, and nothing else; one that keeps them needs the game.
+    const open = commit({ 'public/home.json': '{ "open": true }' }), restyled = commit({ 'tailwind.config.cjs': '2' });
+    expect(owes(open, restyled, 'cloudflare')).toBe(false);
+    const sends = commit({ 'src/game/newHome.ts': '1' });
+    expect(owes(restyled, sends, 'cloudflare')).toBe(true);
+    const paused = commit({ 'public/home.json': '{ "open": false }' });
+    expect(owes(paused, commit({ 'tailwind.config.cjs': '3' }), 'cloudflare')).toBe(true);
   }));
 
   const later = (minutes) => ({ now: Date.now() + minutes * 60_000 });
