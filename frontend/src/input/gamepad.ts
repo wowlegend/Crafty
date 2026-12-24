@@ -1,6 +1,7 @@
 // gamepad.ts: a controller plays the whole game. In play a button does what its key or its side of the mouse does (input/pad.ts says which),
 // by the very events those send, so nothing downstream knows the difference; the sticks walk and look by themselves. In a menu the
-// D-pad and the left stick move from control to control, A presses, B goes back. It is asked once a frame, and only once one is plugged in.
+// D-pad and the left stick move from control to control, A presses, B goes back, and the right stick reads down a list. It is asked once a frame, and only
+// once one is plugged in.
 import { GameMethods } from '../GameMethods.ts';
 import type { GameState } from '../store/gameState.ts';
 import type { playerFight } from '../fight/playerFight.ts';
@@ -41,6 +42,8 @@ const PULL_MS = 600;
 /** How fast a stick held right over turns the view, pixels of a mouse a second; and how much more once it has been held there a while. */
 const TURN = 1700, TILT = 1050, SPIN = 0.45, SPIN_S = 0.45;
 const REPEAT_FIRST_MS = 380, REPEAT_MS = 120;
+/** How fast the right stick reads on in a menu, pixels a second. */
+const READ = 1100;
 
 const NAMES: Readonly<Record<string, string>> = { Space: ' ', ShiftLeft: 'Shift', Tab: 'Tab', Escape: 'Escape' };
 function key(type: 'keydown' | 'keyup', code: string) {
@@ -100,7 +103,7 @@ export class PadReader {
       if (now[B.west] && !this.stale.has(B.west) && !this.bound && !this.ends.has(B.west) && at - this.since[B.west] >= TAP_MS) { this.bound = true; this.hold(B.west, 'KeyX'); }
     } else if (state.missionShot) {
       if (fresh(B.south) || fresh(B.east) || fresh(B.start)) tap('Space'); // go on: a film hears keys, a click and a finger (missions/ShotView.tsx)
-    } else if (padHeld()) this.menu(now, fresh, walk, at);
+    } else if (padHeld()) { this.menu(now, fresh, walk, at); if (look.far) readOn(look.y * READ * dt); }
     this.down = now;
   }
 
@@ -235,6 +238,15 @@ function step(way: Way) {
   const next = at ? others[nearest(at.getBoundingClientRect(), way, others)]?.el : first();
   next?.focus();
   next?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+
+/** The list that the ring is in goes `by` pixels on, or every one of the page: the Journal and the Feats are all words, and have no control to step to that would bring the rest in. */
+function readOn(by: number) {
+  const page = [...document.querySelectorAll<HTMLElement>(PAGE)].at(-1);
+  if (!page) return;
+  const lists = [page, ...page.querySelectorAll<HTMLElement>('*')].filter((el) => el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(el).overflowY));
+  const own = lists.filter((el) => el !== page && el.contains(document.activeElement));
+  for (const el of own.length ? own : lists) el.scrollTop += by;
 }
 
 /** Press the control in hand, or take one in hand first. */

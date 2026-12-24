@@ -7,9 +7,12 @@ const wayOut = (t) => t.byId('choice-later') ?? [...document.querySelectorAll('[
 /** Nothing of `el` is past the edge of the screen. */
 const whole = (el) => { const r = el?.getBoundingClientRect(); return !!r && r.width > 1 && r.left > -1.5 && r.top > -1.5 && r.right < innerWidth + 1.5 && r.bottom < innerHeight + 1.5; };
 let there = 1;
-/** The hands are the game's again: nothing is up, nobody runs by themselves, and a push of the stick is a walk. */
+/** Where `el` lies and how large the screen is, for whoever reads that it is not whole. */
+const lies = (el) => { const r = el?.getBoundingClientRect(); return r ? `${[r.left, r.top, r.right, r.bottom].map(Math.round)} on a screen of ${innerWidth} by ${innerHeight}` : 'nothing is there'; };
+/** The hands are the game's again: nothing is up, nobody runs by themselves, and a push of the stick is a walk. Whoever has just walked glides on for most of a metre. */
 async function mine(t, after) {
   t.is(openPanel(), [], `what is up ${after}`);
+  await t.seconds(0.4);
   const a = body(); await t.seconds(0.3);
   t.ok(far(a, body()) < 0.3, `the hero runs by themselves ${after}`);
   t.look((there = -there) > 0 ? 0 : Math.PI, 0);
@@ -153,6 +156,22 @@ export const screens = [
     },
   },
   {
+    id: 'screens-read-by-pad', proves: ['screens-panel-pad-scroll'], hands: ['pad'], from: {},
+    does: 'the Feats have nothing to press, and the right stick reads them to their end',
+    async play(player, _s, t) {
+      await t.size(1024, 576);
+      await player.play();
+      await t.page('feats');
+      const lists = () => [...document.querySelectorAll('[role="dialog"] *')].filter((el) => el.scrollHeight > el.clientHeight + 8 && /auto|scroll/.test(getComputedStyle(el).overflowY));
+      const [list] = lists();
+      if (!t.ok(list, 'they all fit in a small window: this shows nothing')) return;
+      for (let i = 0; i < 150; i++) { t.hands.turn(0, -0.06); await t.step(); }
+      t.ok(list.scrollTop + list.clientHeight > list.scrollHeight - 4, `after five seconds of the stick ${Math.round(list.scrollTop)} of ${list.scrollHeight - list.clientHeight} dots are read`);
+      await player.close();
+      await mine(t, 'after it');
+    },
+  },
+  {
     id: 'screens-title-by-hand', proves: ['screens-title-pad', 'saves-continue-pad', 'screens-title-friends', 'screens-tabs-title'], from: { level: 14 }, reload: 'title', limit: 120,
     does: 'on the title Friends, Worlds and Settings open and lead back to it, nobody\'s game begins meanwhile, and Continue goes into the same world',
     async play() { return {}; },
@@ -205,7 +224,7 @@ export const screens = [
         for (const way of ['upright', 'sideways']) {
           await t.turn(way);
           t.ok(openPanel().length === 1, `${name}, turned ${way}: ${openPanel().length} pages are up`);
-          t.ok(whole(document.querySelector('[role="dialog"]')), `${name}, turned ${way}, is not whole on the screen`);
+          t.ok(whole(document.querySelector('[role="dialog"]')), `${name}, turned ${way}, is not whole on the screen: ${lies(document.querySelector('[role="dialog"]'))}`);
           t.ok(wayOut(t) && t.hands.free(wayOut(t)), `${name}, turned ${way}: its way out cannot be pressed`);
           t.ok(document.documentElement.scrollWidth <= innerWidth + 1, `${name}, turned ${way}: the page is wider than the glass`);
         }
@@ -251,8 +270,9 @@ export const screens = [
         for (const name of ['bag', 'powers', 'quests', 'settings']) {
           await t.page(name);
           t.ok(wayOut(t) && t.hands.free(wayOut(t)), `at ${w} by ${h} the way out of ${name} cannot be pressed`);
-          const last = [...document.querySelectorAll('[role="dialog"] button:not([disabled])')].filter((b) => b.getClientRects().length).at(-1);
-          t.ok(last && t.hands.free(last), `at ${w} by ${h} the last button of ${name} is out of reach`);
+          // The last thing to press; and of a page that is all words, the last of them.
+          const last = ['button:not([disabled])', 'li, p'].map((all) => [...document.querySelector('[role="dialog"]').querySelectorAll(all)].filter((b) => b.getClientRects().length).at(-1)).find(Boolean);
+          t.ok(last && t.hands.free(last), `at ${w} by ${h} the end of ${name}, "${last?.textContent.trim().slice(0, 30)}", is out of reach`);
           await player.close();
         }
       }

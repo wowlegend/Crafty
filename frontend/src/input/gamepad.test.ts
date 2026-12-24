@@ -141,6 +141,16 @@ describe('a menu', () => {
     expect([from(0, 'right'), from(0, 'down'), from(3, 'left'), from(3, 'up'), from(3, 'down'), from(0, 'left')]).toEqual([1, 2, 2, 1, 4, -1]);
   });
   it('B goes back', () => { setActive(false); read(); setPadHeld('xbox'); read([B.east]); expect(heard()).toBe('+Escape -Escape'); });
+  it('the right stick reads down a page that has nothing to press, and only the list in hand where there is one', () => {
+    document.body.innerHTML = '<div role="dialog"><div id="road" style="overflow-y: auto"><p>words</p></div><div id="rows" style="overflow-y: auto"><button>x</button></div><div id="cut" style="overflow-y: hidden"></div></div>';
+    const lists = [...document.querySelectorAll<HTMLElement>('[id]')];
+    for (const el of lists) Object.defineProperties(el, { scrollHeight: { value: 900 }, clientHeight: { value: 300 } });
+    const down = () => { for (const el of lists) el.scrollTop = 0; read([], [0, 0, 0, 1]); read([], [0, 0, 0, 1]); return lists.filter((el) => el.scrollTop > 5).map((el) => el.id); };
+    setActive(false); setPadHeld('xbox'); read();
+    expect(down()).toEqual(['road', 'rows']);
+    document.querySelector('button')!.focus();
+    expect(down()).toEqual(['rows']);
+  });
   it('stays by the button that went away under it: the last of a pile sold, the next one is in hand', () => {
     document.body.innerHTML = '<div role="dialog"><button id="close"></button><button id="sold"></button><button id="next"></button></div>';
     const buttons = [...document.querySelectorAll('button')];
