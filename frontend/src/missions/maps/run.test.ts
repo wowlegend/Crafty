@@ -154,9 +154,12 @@ it('a fall elsewhere leaves her at the beach of a friend who is ashore there; on
   setFriends([friend]);
   const fell = { x: w.isle('wreck').x, y: 34, z: w.isle('wreck').z };
   expect(run.riseAt(fell)).toMatchObject({ x: mine.shore.x });
-  expect(lies(theirs)).toBe(true);
+  run.rose(fell);
+  expect(lies(theirs), 'a friend is ashore there').toBe(true);
   setFriends([{ ...friend, x: 0, z: 0 }]);
   run.riseAt(fell);
+  expect(lies(theirs), 'where they would rise is only asked').toBe(true);
+  run.rose(fell);
   expect(lies(mine), 'nobody else needs her').toBe(true);
 
   // The other way about: she lies by this player, and goes.
