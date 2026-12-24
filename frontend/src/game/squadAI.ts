@@ -62,10 +62,12 @@ export interface SquadGround {
   beside?: ((ally: Ally) => Point | null) | null;
   /** Whether a blow of the ally's gets to the foe. */
   reaches?: ((ally: Ally, foe: Target) => boolean) | null;
+  /** Whether they keep their hands off it: it could still be bound (game/allegiance.ts isSpared). */
+  spares?: ((foe: Target) => boolean) | null;
   /** The time this tick covers, seconds. */
   tickSec?: number;
 }
-export function stepSquad(allies: readonly Ally[], hostiles: readonly Target[], playerPos: Flat, now: number, playerAlive: boolean, { feet = null, beside = null, reaches = null, tickSec = 1 / 15 }: SquadGround = {}): SquadOrders {
+export function stepSquad(allies: readonly Ally[], hostiles: readonly Target[], playerPos: Flat, now: number, playerAlive: boolean, { feet = null, beside = null, reaches = null, spares = null, tickSec = 1 / 15 }: SquadGround = {}): SquadOrders {
   const moves: Step[] = [], attacks: SquadOrders['attacks'] = [], teleports: SquadOrders['teleports'] = [], faces: Step[] = [];
   const orders = { moves, attacks, teleports, faces };
   if (!playerAlive) return orders;
@@ -90,7 +92,7 @@ export function stepSquad(allies: readonly Ally[], hostiles: readonly Target[], 
       if (!h || h.passive || h.health <= 0) continue;
       if (d2(h.position.x, h.position.z, playerPos.x, playerPos.z) > ENGAGE_RADIUS * ENGAGE_RADIUS) continue;
       const dd = d2(a.position.x, a.position.z, h.position.x, h.position.z);
-      if (dd >= tD2) continue;
+      if (dd >= tD2 || spares?.(h)) continue;
       const near = ATTACK_RANGE + (h.bodyRadius || 0), dist = Math.sqrt(dd);
       if (Math.abs(h.position.y - a.position.y) > REACH_UP + (h.bodyRadius || 0) + Math.max(0, dist - near)) continue;
       if (dist <= near && reaches && !reaches(a, h)) continue;

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
 import { render, renderHook, act, cleanup } from '@testing-library/react';
 import * as THREE from 'three';
 import { ecs, mobsQuery } from '../../src/ecs/world';
@@ -9,6 +9,10 @@ import { makeNpcEntity } from '../../src/world/npcSpawn';
 import { MOB_TYPES } from '../../src/game/mobTypes';
 import { isProtected, isHostile, canPlayerDamage } from '../../src/combat/targeting';
 import { useGameStore } from '../../src/store/useGameStore';
+import { SPARED_MS, isSpared, snareTakes } from '../../src/game/allegiance.ts';
+import { registerCreatureTypes } from '../../src/game/creatures.ts';
+import { stepSquad } from '../../src/game/squadAI.ts';
+import { worldNow } from '../../src/game/worldClock.ts';
 import { useEmberAccrual } from '../../src/world/accrualHooks';
 import { useQuestSystem } from '../../src/quests/useQuestSystem';
 
@@ -125,6 +129,36 @@ describe('B1 friend/foe — the hub questgivers are not target practice', () => 
     const hit = GameMethods.checkMobCollision(new THREE.Vector3(0, 0, 0), 3);
 
     expect(hit).toBe(zombie);   // the spell reaches the enemy standing behind the healer
+  });
+});
+
+describe('a wild one that could be bound', () => {
+  beforeAll(() => { registerCreatureTypes(); });
+  beforeEach(() => { clearWorld(); render(<CombatSystem />); useGameStore.setState({ binds: 2 }); });
+  afterEach(() => useGameStore.setState({ binds: 0 }));
+
+  it.each(['cow', 'coilet'])('%s: no sword is too good, no friend too eager: the first blow leaves it weak, the squad leaves it to the player for a while, and it can be bound', (type) => {
+    const e = spawn({ id: 9101, type });
+    GameMethods.damageMob(9101, 999, 'physical', 'player');
+    expect(snareTakes(e), 'one blow took it from healthy to dead, or left it too strong').toBe(true);
+    GameMethods.damageMob(9101, 999, 'physical', 'ally');
+    GameMethods.damageMob(9101, 999, 'fireball', 'player-dot', true);
+    expect(e.health, 'the squad or the fire took the catch').toBe(1);
+    expect(stepSquad([{ id: 1, type: 'zombie', position: { x: 1, y: 0, z: 0 } }], [e], { x: 0, z: 0 }, 10, true, { spares: (foe) => isSpared(foe, worldNow(), null) }).attacks).toEqual([]);
+    e.ripeAt = worldNow() - SPARED_MS;
+    expect(isSpared(e, worldNow(), null), 'they stand by for ever').toBe(false);
+    expect(GameMethods.captureMob(9101), 'the thread would not take it').toBe(e);
+    ecs.remove(e);
+  });
+
+  it('is only what lives in the wild, and only for who can bind: a husk falls to one good blow, and so does an ox before level 4', () => {
+    const husk = spawn({ id: 9102, type: 'zombie' });
+    GameMethods.damageMob(9102, 999, 'physical', 'player');
+    expect(husk.health).toBeLessThanOrEqual(0);
+    useGameStore.setState({ binds: 0 });
+    const ox = spawn({ id: 9103, type: 'cow' });
+    GameMethods.damageMob(9103, 999, 'physical', 'player');
+    expect(ox.health).toBeLessThanOrEqual(0);
   });
 });
 
