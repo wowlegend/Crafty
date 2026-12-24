@@ -1,0 +1,6 @@
+ok   title (16 s played in 19 s) {} {"steps":479,"films":1}
+STOP first fight (29 s played in 14 s) {} {"steps":887,"swings":25,"casts":10,"dodges":5,"heavies":1,"roars":1,"jumps":6,"metres":157}
+::error title=The robot stopped at "first fight" (touch)::touch-jump at 1176,604 is covered by div.crate-stage%0AError: touch-jump at 1176,604 is covered by div.crate-stage%0A    at reach (<anonymous>:2775:10)%0A    at button (<anonymous>:3021:26)%0A    at Object.jump (<anonymous>:3070:18)%0A    at Object.walk (<anonymous>:4391:21)%0A    at async Object.play (<anonymous>:4974:50)%0A    at async Object.play (<anonymous>:9126:11)%0A    at async <anonymous>:381:23
+       and could not go on: nothing was saved yet
+
+robot (touch, dice 966): 1 of 4 legs, 1 min of play in 0.6 min; stopped at "first fight"

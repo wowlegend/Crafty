@@ -1,0 +1,43 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 966,
+ "reached": 1,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 15.807,
+   "real": 19.488299999999988,
+   "did": {
+    "steps": 479,
+    "films": 1
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mash/title-touch.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": false,
+   "error": "touch-jump at 1176,604 is covered by div.crate-stage\nError: touch-jump at 1176,604 is covered by div.crate-stage\n    at reach (<anonymous>:2775:10)\n    at button (<anonymous>:3021:26)\n    at Object.jump (<anonymous>:3070:18)\n    at Object.walk (<anonymous>:4391:21)\n    at async Object.play (<anonymous>:4974:50)\n    at async Object.play (<anonymous>:9126:11)\n    at async <anonymous>:381:23",
+   "out": null,
+   "game": 29.271,
+   "real": 13.612,
+   "did": {
+    "steps": 887,
+    "swings": 25,
+    "casts": 10,
+    "dodges": 5,
+    "heavies": 1,
+    "roars": 1,
+    "jumps": 6,
+    "metres": 157
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mash/first-fight-touch.jpg"
+  }
+ ],
+ "turned": []
+}
