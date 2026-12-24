@@ -15,7 +15,7 @@ import { film, type Cut, type Spot } from '../missions/shot.ts';
 
 const RING_MS = 3300, DRAGON_MS = 3700, FIRE_MS = 2800, YOU_MS = 4200;
 /** The dragon may come this much later than the rest is ready, ms of play; and with nothing ready the game goes on without the film. */
-const MODEL_MS = 7000, GIVE_UP_MS = 14000;
+const MODEL_MS = 7000, GIVE_UP_MS = 22000;
 /** The dragon's way over the ring, in the ring's own frame; how far through its cut it cries, and breaks the ring; and how long the
  *  pieces fall, ms. */
 const FROM: Spot = { x: -12, y: 17, z: -58 }, OVER: Spot = { x: 0, y: 4, z: -12 }, TO: Spot = { x: 5, y: 17, z: 24 };

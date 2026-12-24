@@ -8,7 +8,7 @@ import { curtainDown } from '../input/inputLive.ts';
 import { ARCS } from './hud/RoadLine.tsx';
 
 /** With no film by then the game begins without one, ms. */
-const LONGEST_MS = 16000;
+const LONGEST_MS = 24000;
 
 export function Curtain() {
   const t = useT();
