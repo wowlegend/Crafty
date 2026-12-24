@@ -1,0 +1,10 @@
+ok   title (17 s played in 29 s) {} {"steps":516,"films":1}
+ok   first fight (34 s played in 22 s) {"weapon":"Tidepiercer","dug":0} {"steps":1033,"swings":22,"casts":9,"dodges":2,"roars":1,"metres":181}
+  ... anything goes, 45 s: 3472 steps, {"at":[-162.6,60,372.8],"health":"188/240","alive":true,"level":3,"coins":59,"day":true,"night":0,"story":{"index":0},"missionHere":"tower","goal":"mission.tower.go.turn","local":[1.6,1.1,15.2],"record":{"heard":false,"seen":true,"turned":false,"library":false,"works":false,"hall":false,"keeper":false,"done":false,"stone":{"ix":0,"iz":0},"turns":0,"from":"up"},"foes":["duskhound 3.1 m","duskhound 3.5 m","duskhound 7.3 m"],"panel":[]}
+  ... anything goes, 90 s: 8200 steps, {"at":[-254.2,47.7,383.4],"health":"228/280","alive":true,"level":5,"coins":113,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   anything goes (283 s played in 109 s) {"where":"tower","acts":357,"buttons":26,"panels":"Inventory Powers","falls":1} {"steps":8589,"jumps":8,"falls":1,"films":1,"metres":1619}
+       111s presses anything at tower
+       326s fell: {"at":[-277.2,52.6,397.1],"health":"0/280","alive":false,"level":5,"coins":120,"day":false,"night":1,"story":{"index":0},"missionHere":null,"foes":["zombie 0.4 m","zombie 2.6 m","zombie 3.5 m","zombie 5 m"],"panel":[]}
+ok   save and reload (21 s played in 12 s) {"moved":0} {}
+
+robot (touch, dice 1044): 4 of 4 legs, 6 min of play in 2.9 min
