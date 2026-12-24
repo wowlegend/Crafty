@@ -23,9 +23,13 @@ Watching the scripted fight (`node scripts/visual/media.mjs --try --sheet 12 --o
   Steps, landings, felled trees and broken blocks throw the same.
 - Smoke and dust looked like hay in the best picture: the ambient pass went on darkening them by the crevices of the grass beneath. What covers the
   ground now takes away the share it may darken (`CoverNode` in `render/nodePostFx.tsx`). It holds for every overlay in the game, mist and spells too.
-- A blow on the ground drives the world's own wind out in a ring (`blow` in `render/wind.ts`), so grass, flowers, bushes, leaves and banners all bow to
-  it, and nothing had to be told about fights.
+- A blow on the ground drives the world's own wind out in a ring (`blow` in `render/wind.ts`, `stirredAt` in `windNode.ts`): grass bows to it, flowers a
+  little. Trees, banners and chimney smoke read the wind without it: at the ring's strength they were thrown metres out of place.
 - An edge that goes through tall grass cuts it: clippings in the colour of that spot fly the way the blade goes, and the cover map's own height is
   lowered there (`mow` in `render/coverMap.ts`), so every kind of grass the game draws stands short until its chunk is made again.
 - A page whose clock a tool holds gives everything that is loading its turn at once (`worldSeen(null)` in `scripts/visual/media.mjs`): since models take
   a frame each, a film began before the hero and the houses had come.
+- What a slam leaves is a bowl of bare, cracked earth (`fight/scars.ts`), painted once and laid over the land, lit as the land is. The lines that were
+  drawn for cracks looked like lines once the grass over them was cut.
+- Leaves between a lens that stands off and its hero wither from their rims (`treeNodeMaterial.ts`, `sward/leafShaders.ts`): under a tree they were half
+  the picture.

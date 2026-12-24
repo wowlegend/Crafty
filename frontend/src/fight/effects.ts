@@ -11,14 +11,15 @@ import type { Stuff } from './scrape.ts';
 import { behind, type Landed } from './strike.ts';
 import type { Material, Move, Vec3 } from './types.ts';
 import { Dust } from './dust.ts';
+import { Scars } from './scars.ts';
 import { coverMap } from '../render/coverMap.ts';
 import { makeWarmUp } from '../render/warmUp.ts';
 import { blow } from '../render/wind.ts';
 
 // ---- The pictures: four cells of one sheet, painted here so nothing is fetched for them.
-const CELL = 64, CELLS = 8;
+const CELL = 64, CELLS = 7;
 const GLOW = 0, LENS = 1, STAR = 2, RING = 3; // the sheet of lights
-const STRAW = 0, SHRED = 1, DISC = 2, LEAF = 3, CLOD = 4, CRACK = 6, BLADE = 7; // the sheet of things
+const STRAW = 0, SHRED = 1, DISC = 2, LEAF = 3, CLOD = 4, BLADE = 6; // the sheet of things
 /** `paint` says how thick a cell is at a place, and, in a pair, how bright. */
 function sheet(paint: (cell: number, x: number, y: number) => number | readonly [thick: number, bright: number]) {
   const px = new Uint8Array(CELL * CELLS * CELL * 4);
@@ -55,10 +56,6 @@ const things = () => sheet((c, x, y) => {
     let high = 9, bright = 0;
     for (const [fx, fy, up, off, lit] of FACETS[c - CLOD]) { const z = (off - fx * x - fy * y) / up; if (z < high) { high = z; bright = lit; } }
     return [high * 9, bright * (0.88 + 0.24 * noise(Math.floor(x * 14), Math.floor(y * 14)))];
-  }
-  if (c === CRACK) { // dark down in it, and the earth thrown up along both its sides
-    const ragged = noise(Math.floor(x * 9), 2) * 0.12 + noise(Math.floor(x * 21), 4) * 0.08, deep = 0.13 + ragged, lip = 0.5 + ragged * 1.6 - Math.abs(x) * 0.12, h = Math.abs(y);
-    return [Math.min(1, (1 - Math.abs(x)) * 7) * Math.min(1, (lip - h) * 5), h < deep ? 0.16 : (0.62 + 0.38 * Math.min(1, (h - deep) * 7)) * (y > 0 ? 1 : 0.72) * (0.8 + 0.3 * noise(Math.floor(x * 17), Math.floor(y * 17)))];
   }
   if (c === DISC) return Math.min(1, Math.max(0, 1 - r) * 2.2) ** 1.5;
   if (c === LEAF) { const w = 0.46 * Math.max(0, 1 - x * x) ** 0.8 * (1.15 - 0.35 * x); return Math.abs(y) < w && Math.abs(x) < 0.95 ? (Math.abs(y) < 0.05 ? 0.55 : 1) : 0; }
@@ -111,9 +108,6 @@ class Quads {
 }
 
 interface Bit { floor: number; x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; life: number; size: number; cell: number; r: number; g: number; b: number; a: number; drag: number; fall: number; spin: number; turn: number; tilt: number; kind: 'spark' | 'bit' | 'mote'; /** Whom it flies to. */ home?: Fighter }
-/** Broken ground: each piece lies along (ax, ay, az), (bx, bz) wide, and opens once the shock is `from` metres out. */
-interface Crack { quads: { x: number; y: number; z: number; ax: number; ay: number; az: number; bx: number; bz: number; from: number }[]; age: number; hot: boolean; r: number; g: number; b: number }
-const CRACK_S = 4.2, CRACK_MOST = 130;
 interface Flash { x: number; y: number; z: number; a: THREE.Vector3; cell: number; age: number; life: number; size: number; wide: number; r: number; g: number; b: number; face: boolean; solid?: boolean; /** It goes with this one's edge. */ on?: Fighter }
 
 const COLOURS: Record<Material, { bits: number[]; dust: number; sparks: number; cells: number[] }> = {
@@ -157,7 +151,7 @@ export class Effects {
   private readonly warm = makeWarmUp();
   private bits: Bit[] = [];
   private flashes: Flash[] = [];
-  private cracks: Crack[] = [];
+  private readonly scars = new Scars();
   private trails = new Map<Fighter, Trail>();
   /** Whose blade is not drawn as a hero's just now. */
   without: Fighter | null = null;
@@ -171,7 +165,7 @@ export class Effects {
   constructor(random: () => number = Math.random) {
     this.random = random;
     this.group.name = 'fight-effects';
-    this.group.add(this.clouds.mesh, this.thing.mesh, this.light.mesh);
+    this.group.add(...this.scars.meshes, this.clouds.mesh, this.thing.mesh, this.light.mesh);
   }
 
   /** How far off its own place `of` is drawn, world: one's own arms are held up into one's own sight. */
@@ -214,7 +208,7 @@ export class Effects {
   /** A blade that goes through tall grass cuts it: the clippings fly the way it goes, and what it went through stands short from then on. */
   private mows(f: Fighter, dt: number, space: THREE.Matrix4 | null) {
     const m = f.move, R = this.random;
-    if (!m || m.blow.kind === 'blunt' || f.held > 0 || f.back || !m.live.some(([a, b]) => f.ms >= a - 30 && f.ms < b + 60) || coverMap.tall(f.x + Math.sin(f.yaw), f.z + Math.cos(f.yaw)) < 0.2) return;
+    if (!m || m.blow.kind === 'blunt' || f.held > 0 || f.back || !m.live.some(([a, b]) => f.ms >= a - 30 && f.ms < b + 60) || coverMap.tall(f.x + Math.sin(f.yaw), f.z + Math.cos(f.yaw)) < 0.2 || Math.abs(coverMap.ground(f.x, f.z) - f.y) > 2.5) return;
     const at = space ? HERE : f;
     edgeAt(m.path, m.edge, f.ms - 16, at, _w); edgeAt(m.path, m.edge, f.ms, at, _e);
     for (let i = 0; i < 3; i++) {
@@ -222,14 +216,14 @@ export class Effects {
       _a.set(_e[0] + (_e[3] - _e[0]) * v, _e[1] + (_e[4] - _e[1]) * v, _e[2] + (_e[5] - _e[2]) * v);
       _b.set(_w[0] + (_w[3] - _w[0]) * v, _w[1] + (_w[4] - _w[1]) * v, _w[2] + (_w[5] - _w[2]) * v);
       if (space) { _a.applyMatrix4(space); _b.applyMatrix4(space); }
-      const up = _a.y - f.y, tall = coverMap.tall(_a.x, _a.z) * 1.25;
-      if (up > tall || tall < 0.25) continue;
+      const floor = coverMap.ground(_a.x, _a.z), up = _a.y - floor, tall = coverMap.tall(_a.x, _a.z) * 1.25;
+      if (up > tall || up < -0.6 || tall < 0.25) continue; // over it, or in the cave below
       _b.subVectors(_a, _b).multiplyScalar(0.3 / 0.016);
       if (_b.lengthSq() > 42) _b.setLength(6.5);
       coverMap.mow(_a.x, _a.z, 0.75, Math.max(0.14, up * 0.6));
       coverMap.tipAt(_a.x, _a.z, _c);
-      this.ground = f.y;
-      for (let n = dt * 240 * Math.min(1, tall * 1.4) + R(); n >= 1; n--) this.clipping(_a.x + (R() - 0.5) * 0.3, f.y + Math.max(0.1, up) + R() * 0.2, _a.z + (R() - 0.5) * 0.3, _b.x + (R() - 0.5) * 2, 1.1 + R() * 2.2 + Math.max(0, _b.y) * 0.4, _b.z + (R() - 0.5) * 2);
+      this.ground = floor;
+      for (let n = dt * 240 * Math.min(1, tall * 1.4) + R(); n >= 1; n--) this.clipping(_a.x + (R() - 0.5) * 0.3, floor + Math.max(0.1, up) + R() * 0.2, _a.z + (R() - 0.5) * 0.3, _b.x + (R() - 0.5) * 2, 1.1 + R() * 2.2 + Math.max(0, _b.y) * 0.4, _b.z + (R() - 0.5) * 2);
     }
   }
   /** A cut blade of grass, in the colour that `_c` holds. */
@@ -287,25 +281,15 @@ export class Effects {
 
   /** The ground gives under a great blow at `at`: it cracks, and its dust runs out over it for `far` metres. */
   shock(at: Vec3, far: number, floor: (x: number, z: number) => number, hot = false, earth: Earth = GRASS) {
-    const R = this.random, y = floor(at.x, at.z), quads: Crack['quads'] = [], branch = (x: number, z: number, way: number, r: number, end: number, wide: number, forks: number) => {
-      const from = r;
-      let h = floor(x, z);
-      while (r < end && quads.length < CRACK_MOST) {
-        const long = Math.min(end - r, 0.2 + R() * 0.26) + 0.02, a = way + (R() - 0.5) * 0.9, nx = x + Math.cos(a) * long, nz = z + Math.sin(a) * long, nh = floor(nx, nz), w = wide * (1 - (r - from) / (end - from + 0.2)) + 0.012;
-        if (Math.abs(nh - h) > 0.5) return; // over an edge, or up a wall
-        quads.push({ x: (x + nx) / 2, y: (h + nh) / 2 + 0.06, z: (z + nz) / 2, ax: (nx - x) * 0.62, ay: (nh - h) * 0.62, az: (nz - z) * 0.62, bx: -Math.sin(a) * w, bz: Math.cos(a) * w, from: r });
-        if (forks && r - from > 0.3 && R() < 0.34) branch(nx, nz, a + (R() < 0.5 ? -1 : 1) * (0.6 + R() * 0.5), r, r + (end - r) * 0.6, w * 0.7, 0);
-        x = nx; z = nz; h = nh; r += long;
-      }
-    };
-    const n = Math.round(6 + far * 0.6), turn = R() * 6.3;
-    for (let i = 0; i < n; i++) { const a = turn + (i / n) * 6.283 + (R() - 0.5) * 0.5; branch(at.x + Math.cos(a) * 0.12, at.z + Math.sin(a) * 0.12, a, 0.1, far * (0.26 + R() * 0.24), 0.19 + far * 0.02, 1); }
-    blow(at.x, at.z, far);
-    coverMap.tipAt(at.x, at.z, _c);
-    if (coverMap.mow(at.x, at.z, Math.max(1.2, far * 0.55), 0.12)) for (let i = 0; i < 26; i++) { const a = R() * 6.283, v = 2 + R() * 4; this.clipping(at.x + Math.cos(a) * R(), y + 0.2, at.z + Math.sin(a) * R(), Math.cos(a) * v, 2 + R() * 3, Math.sin(a) * v); }
-    if (this.cracks.length > 1) this.cracks.shift();
-    _c.setHex(earth.crumbs);
-    this.cracks.push({ quads, age: 0, hot, r: _c.r, g: _c.g, b: _c.b });
+    const R = this.random, y = floor(at.x, at.z);
+    if (Math.abs(coverMap.ground(at.x, at.z) - y) < 1.2) { // on the meadow itself: not on a roof over it, nor in a cave under it
+      blow(at.x, at.z, far);
+      coverMap.tipAt(at.x, at.z, _c);
+      const lay = coverMap.mow(at.x, at.z, Math.max(1.5, far * 0.6), 0.12);
+      coverMap.mow(at.x, at.z, Math.max(1, far * 0.36), 0.02); // none stands in the bare earth
+      if (lay) for (let i = 0; i < 26; i++) { const a = R() * 6.283, v = 2 + R() * 4; this.clipping(at.x + Math.cos(a) * R(), y + 0.2, at.z + Math.sin(a) * R(), Math.cos(a) * v, 2 + R() * 3, Math.sin(a) * v); }
+    }
+    this.scars.add(at.x, at.z, 0.7 + far * 0.5, floor, earth, hot, R() * 6.283);
     // It races out as a ring, close to the ground, and hangs where the shock ran out of breath: whoever struck stands clear in the middle.
     const m = Math.round(8 + far * 3), drag = 6.5;
     for (let i = 0; i < m; i++) {
@@ -426,21 +410,6 @@ export class Effects {
       (s.solid ? thing : light).add(s.x + _v.x, s.y + _v.y, s.z + _v.z, _a, _b, s.cell, s.r, s.g, s.b, fade * (0.55 + 0.45 * near));
       s.age += dt;
     }
-    for (let i = this.cracks.length - 1; i >= 0; i--) {
-      const c = this.cracks[i], left = Math.min(1, (CRACK_S - c.age) / 1.4), glow = c.hot ? Math.exp(-c.age * 1.3) * (0.85 + 0.15 * Math.sin(c.age * 31)) : 0;
-      c.age += dt;
-      if (c.age >= CRACK_S) { this.cracks.splice(i, 1); continue; }
-      for (const q of c.quads) {
-        const open = Math.min(1, (c.age * 17 - q.from) * 1.6);
-        if (open <= 0) continue;
-        _a.set(q.ax, q.ay, q.az); _b.set(q.bx * open, 0, q.bz * open);
-        thing.add(q.x, q.y, q.z, _a, _b, CRACK, c.r * day, c.g * day, c.b * day, 0.9 * left);
-        if (glow < 0.02) continue;
-        // The fire is down in the crack: a white line in it, and a little of its light on the grass beside.
-        light.add(q.x, q.y + 0.02, q.z, _a.multiplyScalar(1.3), _b.multiplyScalar(2.1), GLOW, 1.1 * glow, 0.26 * glow, 0.03 * glow, 1);
-        light.add(q.x, q.y + 0.03, q.z, _a, _b.multiplyScalar(0.3), GLOW, 5 * glow, 2.1 * glow, 0.5 * glow, 1);
-      }
-    }
     camera.matrixWorld.extractBasis(_r, _u, _f);
     for (let i = this.bits.length - 1; i >= 0; i--) {
       const p = this.bits[i];
@@ -478,9 +447,9 @@ export class Effects {
         thing.add(p.x, p.y, p.z, _a, _b, p.cell, p.r * day, p.g * day, p.b * day, clear * Math.min(1, (1 - t) * 4));
       }
     }
-    light.done(); thing.done(); this.clouds.step(dt);
+    light.done(); thing.done(); this.clouds.step(dt); this.scars.step(dt);
     for (const [f, t] of this.trails) { const own = f === this.shown.of; t.update(f, dt, own ? this.shown.space : null); if (f === this.without) t.mesh.visible = false; if (own && !this.shown.space) t.mesh.position.set(this.shown.x, this.shown.y, this.shown.z); }
-    if (this.warm()) for (const m of this.group.children as THREE.Mesh[]) { // drawn with nothing in them, so that no first blow waits for its programs
+    if (this.group.visible && this.warm()) for (const m of this.group.children as THREE.Mesh[]) { // drawn with nothing in them, so that no first blow waits for its programs
       if (m.visible) continue;
       m.geometry.setDrawRange(0, 0); m.visible = true;
     }
