@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { atRest, buildsWhile, shown, spare, turn, worldSeen } from './turns.ts';
+import { atRest, buildsWhile, landLaid, letPeopleWait, shown, spare, turn, worldSeen } from './turns.ts';
 
 const frames = new Map<number, (at: number) => void>();
 let asked = 0, now = 0;
@@ -32,6 +32,24 @@ describe('getting ready while the game is played', () => {
     for (const [name, rank] of [['wall', undefined], ['smith', 'body'], ['leaf', undefined], ['dragon', 'first'], ['guide', 'body'], ['ring', 'first']] as const) void turn(rank).then(() => done.push(name));
     for (let i = 0; i < 8 && done.length < 6; i++) await frame();
     expect(done).toEqual(['dragon', 'ring', 'smith', 'guide', 'wall', 'leaf']);
+  });
+
+  it('lets the people wait for the land behind the curtain, and says when the land is there', async () => {
+    worldSeen(true); letPeopleWait(true);
+    const done: string[] = [];
+    for (const [name, rank] of [['smith', 'body'], ['wall', undefined], ['dragon', 'first'], ['guide', 'body'], ['leaf', undefined]] as const) void turn(rank).then(() => done.push(name));
+    expect(landLaid()).toBe(false);
+    for (let i = 0; i < 8 && done.length < 5; i++) await frame();
+    expect(done).toEqual(['dragon', 'wall', 'leaf', 'smith', 'guide']);
+    await vi.advanceTimersByTimeAsync(500);
+    expect(landLaid()).toBe(true);
+    void turn('body').then(() => done.push('healer'));
+    expect(landLaid(), 'the people are not the land').toBe(true);
+    void turn().then(() => done.push('roof'));
+    expect(landLaid()).toBe(false);
+    letPeopleWait(false);
+    for (let i = 0; i < 8 && done.length < 7; i++) await frame();
+    expect(done.slice(5)).toEqual(['healer', 'roof']);
   });
 
   it('goes a piece that takes long alone', async () => {

@@ -221,7 +221,8 @@ async function visitOnce(url, waits, shoot = async () => {}, traced = false, spe
     // A thumb on the stick, ahead, as anyone's is.
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 190, y: 220 }] });
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 190, y: 170 }] });
-    await delay(20000);
+    const film = page.waitForFunction(() => 'the film begins' in window.__built.marks, null, { timeout: 19000 }).then(() => delay(600)).then(() => shoot(page, 'film')).catch(() => {});
+    await Promise.all([delay(20000), film]);
     const gaps = await page.evaluate(() => window.__gaps), renderer = await page.evaluate(() => {
       if (window.useGameStore?.getState?.().graphicsLost) return 'lost';
       const c = document.querySelector('canvas[data-engine]'); // three's

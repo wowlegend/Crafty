@@ -22,11 +22,15 @@ const REST_MS = 120;
 let seen: boolean | null = null, going = false, before = 0, usual = LONG_MS / LONG; // the last frame looked at, and how long one takes here
 let held: ReturnType<typeof setTimeout> | undefined; // set while Start is pressed and the world not drawn
 let served = 0, rest: ReturnType<typeof setTimeout> | undefined;
-let firsts = 0, bodies = 0; // so many of the wanted, at the head, come first, and so many after them are a body's
-const wanted: (() => void)[] = [], idle: (() => void)[] = [], later: (() => void)[] = [];
+let peopleLast = false, laid = 0; // when the last piece that is no body's had its turn
+const firsts: (() => void)[] = [], bodies: (() => void)[] = [], things: (() => void)[] = [], idle: (() => void)[] = [], later: (() => void)[] = [];
+
+const waits = () => firsts.length + bodies.length + things.length;
+const thing = () => { const go = things.shift(); if (go) laid = performance.now(); return go; };
+const take = () => firsts.shift() ?? (peopleLast ? thing() ?? bodies.shift() : bodies.shift() ?? thing());
 
 function next() {
-  if (going || !seen || !(wanted.length || (idle.length && rest === undefined))) return;
+  if (going || !seen || !(waits() || (idle.length && rest === undefined))) return;
   going = true;
   let rested = false, frame = 0;
   const serve = () => {
@@ -35,13 +39,12 @@ function next() {
     const until = performance.now() + SMALL_MS;
     let left = SMALL;
     const give = () => {
-      if (!wanted.length || left-- === 0 || performance.now() >= until) { going = false; next(); return; }
+      if (!waits() || left-- === 0 || performance.now() >= until) { going = false; next(); return; }
       served = performance.now();
-      if (firsts) firsts--; else if (bodies) bodies--;
-      wanted.shift()!();
+      take()!();
       setTimeout(give, 0); // past all it does at once
     };
-    if (wanted.length) { give(); return; }
+    if (waits()) { give(); return; }
     going = false;
     if (rest === undefined) { rest = setTimeout(() => { rest = undefined; next(); }, REST_MS); idle.shift()?.(); }
     next();
@@ -59,7 +62,7 @@ function next() {
 }
 
 const all = (list: (() => void)[]) => { for (const go of list.splice(0)) go(); };
-const letGo = () => { clearTimeout(held); held = undefined; firsts = bodies = 0; all(wanted); };
+const letGo = () => { clearTimeout(held); held = undefined; for (const list of [firsts, bodies, things]) all(list); };
 /** Whether the world has been drawn: from then on pieces wait for each other. `pressed`: whether a player waits for it. */
 export function worldSeen(yes: boolean | null, pressed = false) {
   seen = yes;
@@ -78,7 +81,7 @@ export const unseen = () => seen === false;
  *  body, and what the opening film waits for (night/opening.ts): until it begins a new player sees one line on black, and none of the others. */
 export type Rank = 'first' | 'body';
 export const turn = (rank?: Rank) => (seen || held !== undefined ? new Promise<void>((go) => {
-  wanted.splice(rank === 'first' ? firsts++ : rank === 'body' ? firsts + bodies++ : wanted.length, 0, go);
+  (rank === 'first' ? firsts : rank === 'body' ? bodies : things).push(go);
   next();
 }) : Promise.resolve());
 export const shown = () => (seen === false ? new Promise<void>((go) => { later.push(go); }) : Promise.resolve());
@@ -96,9 +99,14 @@ export const atRest = (off: AbortSignal) => new Promise<void>((go) => {
   let quiet = 0;
   const look = setInterval(() => {
     if (off.aborted) { clearInterval(look); return; }
-    quiet = !wanted.length && !building() ? quiet + 1 : 0;
+    quiet = !waits() && !building() ? quiet + 1 : 0;
     if (quiet >= REST_LOOKS) { clearInterval(look); go(); }
   }, LOOK_MS);
 });
 /** Milliseconds since the last wanted piece had its turn; nought while any waits. */
-export const quietFor = () => (wanted.length ? 0 : performance.now() - served);
+export const quietFor = () => (waits() ? 0 : performance.now() - served);
+/** While the curtain is down (night/opening.ts) nobody misses the people, and the houses, the trees and the ground's pictures go before them. */
+export const letPeopleWait = (yes: boolean) => { peopleLast = yes; };
+const LAID_MS = 400;
+/** Whether all that stands in the land had its turn, and nothing more has come for a moment. */
+export const landLaid = () => seen === null || (!!seen && !firsts.length && !things.length && performance.now() - laid > LAID_MS);
