@@ -35,7 +35,8 @@ function billow() {
   return t;
 }
 
-export function Blast({ run, at }: { run: MapsRun; at: Vec }) {
+/** `sea`: which way the water lies from the wreck, as a turn about y. */
+export function Blast({ run, at, sea }: { run: MapsRun; at: Vec; sea: number }) {
   const light = useRef<THREE.PointLight>(null), puffs = useRef<THREE.Group>(null), planks = useRef<THREE.InstancedMesh>(null), told = useRef(-Infinity), spark = useRef(0);
   const map = useMemo(billow, []), o = useMemo(() => new THREE.Object3D(), []);
   useEffect(() => () => map.dispose(), [map]);
@@ -70,8 +71,8 @@ export function Blast({ run, at }: { run: MapsRun; at: Vec }) {
       m.opacity = fire ? 1 - u * u : 0.86 * Math.min(1, k * 8) * (1 - u) ** 0.8;
     });
     flung.forEach((f, i) => {
-      const sea = 0.15 - 0.03 * (i % 3), fall = (f.up + Math.sqrt(f.up * f.up + 2 * 15 * 1.2)) / 15, k = Math.min(age, fall), down = age > fall;
-      o.position.set(Math.sin(f.a) * f.out * k, Math.max(sea, 1.2 + f.up * k - 7.5 * k * k), Math.cos(f.a) * f.out * k);
+      const low = 0.15 - 0.03 * (i % 3), fall = (f.up + Math.sqrt(f.up * f.up + 2 * 15 * 1.2)) / 15, k = Math.min(age, fall), down = age > fall;
+      o.position.set(Math.sin(f.a) * f.out * k, Math.max(low, 1.2 + f.up * k - 7.5 * k * k), Math.cos(f.a) * f.out * k);
       o.rotation.set(down ? 0 : f.tilt + k * f.spin, f.tilt + k * 2, down ? 0.1 : k * f.spin * 0.6);
       o.scale.set(f.long, 0.09, 0.26).multiplyScalar(Math.min(1, (LASTS_S - age) * 1.5));
       o.updateMatrix();
@@ -83,7 +84,7 @@ export function Blast({ run, at }: { run: MapsRun; at: Vec }) {
     <group position={[at.x, at.y, at.z]}>
       <PooledLight ref={light} position={[0, 2.4, 0]} intensity={0} distance={46} decay={1.2} color="#FFB154" />
       <group ref={puffs} visible={false}>{Array.from({ length: PUFFS }, (_, i) => <sprite key={i} renderOrder={5}><spriteMaterial map={map} transparent depthWrite={false} toneMapped={i < PUFFS - FIRES} /></sprite>)}</group>
-      <instancedMesh ref={planks} args={[undefined, undefined, PLANKS]} frustumCulled={false} visible={false} castShadow>
+      <instancedMesh ref={planks} args={[undefined, undefined, PLANKS]} rotation={[0, sea, 0]} frustumCulled={false} visible={false} castShadow>
         <boxGeometry args={[1, 1, 1]} />
         <meshStandardMaterial color="#8A5A36" roughness={0.9} />
       </instancedMesh>
