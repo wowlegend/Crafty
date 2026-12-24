@@ -1,4 +1,4 @@
-import { BLOCK_ID, BLOCK_NAME } from '../world/blockIds.js';
+import { BLOCK_NAME } from '../world/blockIds.js';
 import { nextTake, type Takes } from './takes.ts';
 import type { VoiceName } from './voiceNames.ts';
 
@@ -78,5 +78,3 @@ const PLACE: Readonly<Record<string, string>> = Object.freeze({ sand: 'dirt', sn
 export const breakVoice = (block: string | number): VoiceName => `blockBreak:${blockMaterial(block)}`;
 export const placeVoice = (block: string | number): VoiceName => { const m = blockMaterial(block); return `blockPlace:${PLACE[m] ?? m}`; };
 
-/** Every block by name, for the test that no block is left without a voice. */
-export const VOICED_BLOCKS = Object.freeze(Object.keys(BLOCK_ID).filter((n) => n !== 'air' && n !== 'water'));

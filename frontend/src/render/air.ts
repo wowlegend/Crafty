@@ -12,12 +12,12 @@ type ByHour = readonly [night: number, horizon: number, golden: number, day: num
  *  horizon, golden hour, full day. */
 export const CLEAR: ByHour = [1400, 1400, 1700, 2700];
 /** How much of the mist's full thickness (MIST_FULL) lies there at the same hours, sunrise and sunset. */
-export const MIST_DAWN: ByHour = [0.42, 1, 0.55, 0.015];
-export const MIST_DUSK: ByHour = [0.42, 0.7, 0.22, 0.015];
+const MIST_DAWN: ByHour = [0.42, 1, 0.55, 0.015];
+const MIST_DUSK: ByHour = [0.42, 0.7, 0.22, 0.015];
 /** The sine of the sun's height at those hours, as a share of its noon height. */
 const HOURS: ByHour = [-0.3, 0.02, 0.2, 0.5];
 /** The mist's extinction a metre at its floor, the floor's height, and the metres over which it thins by two thirds. */
-export const MIST_FULL = 0.0075;
+const MIST_FULL = 0.0075;
 export const MIST_FLOOR = 29;
 export const MIST_RISE = 10;
 /** The channels' share of the clear air's extinction: blue scatters first. */

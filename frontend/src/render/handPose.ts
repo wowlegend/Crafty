@@ -6,7 +6,7 @@ import type { Cut, Sweep } from '../game/weapons.ts';
 import type { Point, Triple } from '../types/place.ts';
 import { VIEWMODEL, FIST, HAND_ANCHORS } from './viewmodel.ts';
 
-export const AUTHORED_CAMERA = { fov: 75, aspect: 1.6 } as const;
+const AUTHORED_CAMERA = { fov: 75, aspect: 1.6 } as const;
 
 /** Where a hand is in view space, and its turn (Euler XYZ). */
 export interface HandPose { position: THREE.Vector3; rotation: [x: number, y: number, z: number] }

@@ -14,7 +14,7 @@ import type { Triple } from '../types/place.ts';
 /** The light of a relit shrine. */
 export const LIT_EMBER = '#FFB347';
 
-export interface LandmarkDesign {
+interface LandmarkDesign {
   /** Metres from the ground to its highest point. */
   readonly top: number;
   /** Metres from its middle to its furthest wall: what must be clear of trees. */
@@ -112,7 +112,7 @@ export function landmarkYaw(x: number, z: number, wander = 0) {
 }
 
 /** A landmark somebody stood up, beside the ones the world's seed stands. */
-export interface PlacedLandmark {
+interface PlacedLandmark {
   key: string;
   kind: LandmarkKind;
   x: number;

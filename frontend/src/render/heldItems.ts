@@ -27,7 +27,7 @@ export const BLADES: Readonly<Record<string, Blade>> = {
 };
 
 /** How much longer a giant is in the hand than its plain one. */
-export const GIANT_SCALE = 1.4;
+const GIANT_SCALE = 1.4;
 // Where each kind's edge runs, for the trail: a spear's and a hammer's is the head at the end of the shaft.
 const EDGE: Readonly<Record<Style, Edge>> = { sword: [0.12, 0.8], knives: [0.08, 0.42], spear: [0.55, 0.95], axe: [0.3, 0.6], great: [0.14, 1.05], hammer: [0.4, 0.72] };
 // A model whose edge runs otherwise than its kind's.

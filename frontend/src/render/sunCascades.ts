@@ -1,8 +1,5 @@
-// The sun's shadow in cascades (three r187's CSMShadowNode): a small map close to the eye and wider ones
-// behind it, so a block's shadow edge at the feet is drawn by several texels while the far ground still has a shadow.
-// One map over the whole loaded square, as before, spent 6 to 14 texels a metre everywhere (render/quality.ts
-// shadowMapSize over (renderDistance + 0.5) x 32 m), so the shadows nearest the eye were the coarsest the game showed.
-
+// sunCascades.ts: the sun's shadow in cascades (three r187's CSMShadowNode): a small map close to the eye and wider ones behind it, so a
+// shadow's edge at the feet is drawn by several texels while the far ground still has a shadow.
 import type { Object3D } from 'three';
 import type { CSMShadowNode, CSMShadowNodeData } from 'three/addons/csm/CSMShadowNode.js';
 import type { Tier } from './tierGovernor.ts';
@@ -17,15 +14,12 @@ export const CASCADE_SPLITS: Readonly<Record<Tier, readonly number[] | null>> = 
 };
 /** How far behind the view each cascade's shadow camera starts, so a caster up a hillside behind it still casts:
  *  CSMShadowNode's own default, inside the sun shadow camera's 400 m `far` (GameScene shadowConfig). */
-export const CASCADE_LIGHT_MARGIN = 200;
+const CASCADE_LIGHT_MARGIN = 200;
 
 /** The vertical field of view the cascades are sized for, whatever the camera's is as they are: a little over play's 75, so
  *  a sprint or a fall stays inside them, at a twelfth of their sharpness. The title films at 46, and maps sized then left the
  *  sides of the view with no shadow for the whole session. */
 export const CASCADE_FOV_DEG = 80;
-/** The screen shape the widths are judged on. */
-export const JUDGED_ASPECT = 16 / 9;
-
 /** The splits in force, read through this so that a tier change moves them in place. */
 export interface LiveSplits { splits: readonly number[] }
 /** What stands in for the light where only its place and aim are read. */
@@ -37,7 +31,7 @@ export function disposeCascades(node: CSMShadowNode & { _shadowNodes?: { dispose
   node.dispose();
 }
 
-/** PURE. The data CSMShadowNode is built with: its splits are read through `live`, so a tier change moves them in place. */
+/** The data CSMShadowNode is built with: its splits are read through `live`, so a tier change moves them in place. */
 export function cascadeData(live: LiveSplits): CSMShadowNodeData {
   return {
     cascades: CASCADE_COUNT,
@@ -49,29 +43,8 @@ export function cascadeData(live: LiveSplits): CSMShadowNodeData {
 }
 
 /** CSMShadowNode's custom splits for a tier: `splits` in metres as shares of the reach it clamps to, `far`, written into its `breaks`. */
-export function writeBreaks(splits: readonly number[], far: number, target: number[]) {
+function writeBreaks(splits: readonly number[], far: number, target: number[]) {
   for (const d of splits) target.push(Math.min(1, d / far));
   target[target.length - 1] = 1;
   return target;
-}
-
-/**
- * PURE. The width CSMShadowNode gives a cascade's square shadow camera (its _updateShadowBounds without the fade
- * margin): the longer of the far plane's diagonal and the diagonal from the near plane's corner to the far plane's
- * opposite one, for the slice of the view between `near` and `far`.
- */
-export function cascadeWidth(near: number, far: number, fovDeg = CASCADE_FOV_DEG, aspect = JUDGED_ASPECT) {
-  const t = Math.tan((fovDeg * Math.PI) / 360);
-  const hn = near * t, wn = hn * aspect, hf = far * t, wf = hf * aspect;
-  const acrossFar = 2 * Math.hypot(wf, hf);
-  const acrossSlice = Math.hypot(wf + wn, hf + hn, far - near);
-  return Math.max(acrossFar, acrossSlice);
-}
-
-/**
- * @internal Read by the cascade tests to hold each tier's sharpness; the game needs only the splits.
- * PURE. Texels a metre in each cascade of a tier, nearest first, for a map `mapSize` texels wide.
- */
-export function cascadeTexelsPerMetre(splits: readonly number[], mapSize: number, cameraNear = 0.1) {
-  return splits.map((far, i) => mapSize / cascadeWidth(i === 0 ? cameraNear : splits[i - 1], far));
 }

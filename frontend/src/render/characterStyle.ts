@@ -31,7 +31,7 @@ export const OUTLINE = {
 const RAMP_TEXELS = 64;
 let _gradient: THREE.DataTexture | null = null;
 /** The ramp's value at a surface facing the light by `dotNL` (-1 to 1). */
-export function toonRamp(dotNL: number) {
+function toonRamp(dotNL: number) {
   const t = Math.min(1, Math.max(0, (dotNL - TOON.from) / (TOON.to - TOON.from)));
   return TOON.shadow + (TOON.lit - TOON.shadow) * t * t * (3 - 2 * t);
 }
@@ -58,7 +58,7 @@ export function getToonGradient() {
 export interface RimUniforms { uRimColor: IUniform<THREE.Color>; uRimPower: IUniform<number>; uRimStrength: IUniform<number>; /** 1: the edge takes the colour of what it lies on, so dark hair stays dark and brown; 0: the same on everything, to be read. */ uRimOwn: IUniform<number>; uFlash: IUniform<number> }
 /** `told`: how strongly the edge burns at rest and at the end of a windup, for a body with no hull to say it. */
 export type Rimmed<M extends THREE.Material = THREE.Material> = M & { userData: { rim: RimUniforms; told?: [rest: number, told: number] } };
-export interface RimLook { color?: THREE.ColorRepresentation; power?: number; strength?: number; told?: number }
+interface RimLook { color?: THREE.ColorRepresentation; power?: number; strength?: number; told?: number }
 
 /** What a body's material holds in `userData.rim`, by the names the shader reads. */
 export function rimUniforms({ color = RIM.color, power = RIM.power, strength = RIM.strength }: RimLook = {}): RimUniforms {

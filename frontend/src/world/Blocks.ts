@@ -27,7 +27,7 @@ const LOOKS = {
     crackstone: { color: '#BC625C', name: 'Crusted Stone' }
 } as const satisfies Record<BlockName, BlockLook> & Record<string, BlockLook>;
 /** A block as the bag and the hotbar name it: every one the engine draws, and those it draws as another. */
-export type BlockKind = keyof typeof LOOKS;
+type BlockKind = keyof typeof LOOKS;
 export const BLOCK_TYPES: Readonly<Record<BlockKind, BlockLook>> = LOOKS;
 
 // Nine slots (ui/hud/Belt.tsx sizes the bar for nine). The lantern, the night's build verb, stands among the builder's

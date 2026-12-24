@@ -13,7 +13,7 @@ import type { NightClock } from '../game/bloodMoon.ts';
 import { weatherTheAir } from './skyWeather.ts';
 
 /** Where each key sits in `s`. `twilight` is preDawn (rising) and dusk (setting); `golden` is sunrise and sunset. */
-export const KEY_S = { night: -0.45, twilight: -0.12, golden: 0.10, day: 0.45 } as const;
+const KEY_S = { night: -0.45, twilight: -0.12, golden: 0.10, day: 0.45 } as const;
 
 /** The hours the look is judged at (scripts/visual/_lookbook.mjs). Golden hour is just before the sunset key, the sun a little
  *  above it, and blue hour between dusk and night. @internal */
@@ -102,7 +102,7 @@ const AUTHORED = {
     stars: 0.14, motes: 0.6, exposure: 1.4,
   },
 } satisfies Record<string, AuthoredKey>;
-export type KeyName = keyof typeof AUTHORED;
+type KeyName = keyof typeof AUTHORED;
 
 export const KEY_NAMES: readonly KeyName[] = ['night', 'preDawn', 'sunrise', 'day', 'sunset', 'dusk'];
 
@@ -120,7 +120,7 @@ export const parseKey = (k: AuthoredKey) => ({
   stars: k.stars, motes: k.motes, exposure: k.exposure,
 });
 /** A key with linear colours: what the script mixes, and what a frame of it holds. */
-export type ScriptKey = ReturnType<typeof parseKey>;
+type ScriptKey = ReturnType<typeof parseKey>;
 
 // Freeze the plain structure; the Colors inside stay ordinary objects (three's methods write to `this`), and nothing
 // here ever writes to them.
@@ -148,7 +148,7 @@ const SETTING: readonly Anchor[] = [['night', KEY_S.night], ['dusk', KEY_S.twili
 /** Noon: what a non-finite or non-number fraction means (a corrupt save must never be a black, key-less sky). */
 const NOON = 0.25;
 
-export interface SolarPhase { s: number; rising: boolean; f: number }
+interface SolarPhase { s: number; rising: boolean; f: number }
 /** The solar phase of a cycle fraction: `s` (the normalised elevation), and which branch the sun is on. Written into `out`,
  *  which a caller in the frame loop holds. */
 export function solarPhase(f: unknown, out = {} as SolarPhase) {
@@ -161,7 +161,7 @@ export function solarPhase(f: unknown, out = {} as SolarPhase) {
 const _phase = { s: 0, rising: true, f: 0 };
 interface Bracket { from: KeyName; to: KeyName; t: number }
 /** The two keys bracketing `f` on its branch, lower `s` first, and how far between them (0..1). Written into `out`. */
-export function scriptKeysAt(f: unknown, out = {} as Bracket) {
+function scriptKeysAt(f: unknown, out = {} as Bracket) {
   const { s, rising } = solarPhase(f, _phase);
   const anchors = rising ? RISING : SETTING;
   const sc = Math.min(KEY_S.day, Math.max(KEY_S.night, s));

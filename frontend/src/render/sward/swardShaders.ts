@@ -14,9 +14,9 @@ export const HILLS = 2.05;
 /** Blades a word of bits, words a tuft, blades an instance, the most blades one level of detail draws, the most tufts in sight. */
 export const WORDS = 25, GROUP = 256, ROOM = SMALL ? 1 << 16 : 1 << 17, MOST = SMALL ? 8192 : 16384;
 /** The levels of detail: rows up the blade, points across a row, and how much wider it is drawn for the area fewer rows leave out. */
-export const LODS = [[6, 3, 1], [4, 2, 1.04], [3, 2, 1.09], [2, 2, 1.22], [1, 2, 1.18]] as const;
-export const trianglesOf = (rows: number, across: number) => (rows - 1) * (across - 1) * 2 + across - 1;
-export const TUFTS = 14;
+const LODS = [[6, 3, 1], [4, 2, 1.04], [3, 2, 1.09], [2, 2, 1.22], [1, 2, 1.18]] as const;
+const trianglesOf = (rows: number, across: number) => (rows - 1) * (across - 1) * 2 + across - 1;
+const TUFTS = 14;
 const BODIES = BEND_SLOTS + WAKE;
 
 export const FRAME_FLOATS = 16 + 4 + 16 + 4 + 4 + 4 + 4 + BODIES * 4 + 8 + 4 + 16 + 4 + (1 + BODIES + 2) * 4;

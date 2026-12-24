@@ -162,8 +162,8 @@ export function drawCloudField(renderer: WebGPURenderer, now = false) {
 }
 
 const live = (key: keyof typeof cloudLive) => uniform(0).onRenderUpdate(() => cloudLive[key]);
-export const cloudCover = live('cover');
-export const cloudDeck = live('deck');
+const cloudCover = live('cover');
+const cloudDeck = live('deck');
 const cloudShadeOn = live('shade');
 const drift = uniform(new THREE.Vector2()).onRenderUpdate((_, self) => { self.value.set(cloudLive.x, cloudLive.z); });
 

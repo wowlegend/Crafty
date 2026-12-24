@@ -39,7 +39,7 @@ export function aboveTreeLine(surfaceY: number, n: number) {
 /** The sea's bed at a column, or the mission's island that rises there. */
 const seaGround = (noise2D: Noise, x: number, z: number, baseHeight: number, n: number, continent: number) => missionIsle(noise2D, oceanGroundY(baseHeight, n, continent), x, z, landBeforeMissions(noise2D));
 
-export interface ColumnSurface extends Omit<LandColumn, 'baseHeight' | 'block'> {
+interface ColumnSurface extends Omit<LandColumn, 'baseHeight' | 'block'> {
   /** The top cell's y: the floor of groundY. */
   surfaceY: number;
   groundY: number;

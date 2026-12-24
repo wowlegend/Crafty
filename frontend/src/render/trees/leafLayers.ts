@@ -6,7 +6,7 @@
 //           A  a leaf's edge as a distance, 0.5 on the edge, so the cut stays crisp however near the eye
 //   relief  RG the slope of the leaf or the bark
 
-export const LAYER_SIZE = 512;
+const LAYER_SIZE = 512;
 export const LAYERS = ['broad', 'broad2', 'birch', 'maple', 'maple2', 'spray', 'snow', 'jungle', 'frond', 'willow', 'vine', 'acacia', 'twigs', 'clump', 'litter',
   'barkOak', 'barkBirch', 'barkPine', 'barkSmooth', 'barkPalm'] as const;
 export type LayerName = typeof LAYERS[number];
@@ -44,7 +44,7 @@ export function coverage(data: Uint8Array, from: number, count: number) {
  * thins a cut-out as it shrinks, so a far crown goes bald: with `cut`, each leaf level's alpha is lifted until the cut
  * keeps the share of texels the full size keeps.
  */
-export function mipsOf(base: Uint8Array<ArrayBuffer>, S: number, cut: boolean) {
+function mipsOf(base: Uint8Array<ArrayBuffer>, S: number, cut: boolean) {
   const levels: LeafLevel[] = [{ data: base, width: S, height: S }];
   const want = cut ? LAYERS.map((_, i) => coverage(base, i * S * S * 4, S * S)) : null;
   let prev = levels[0], raw = base;
@@ -72,7 +72,7 @@ export function mipsOf(base: Uint8Array<ArrayBuffer>, S: number, cut: boolean) {
 }
 
 /** The two baked pictures' texels (four bytes each) as the two arrays. */
-export function unpackLayers(detail: ArrayLike<number>, relief: ArrayLike<number>, S = LAYER_SIZE): LeafLayers {
+function unpackLayers(detail: ArrayLike<number>, relief: ArrayLike<number>, S = LAYER_SIZE): LeafLayers {
   const n = S * S * LAYERS.length, d = new Uint8Array(n * 4), r = new Uint8Array(n * 4);
   for (let l = 0; l < LAYERS.length; l++) for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
     const row = l * S + y, o = (row * S + x) * 4, a = (row * 2 * S + x) * 4, blue = relief[o + 2];

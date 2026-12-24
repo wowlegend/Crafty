@@ -24,7 +24,7 @@ import { markShadowWorldChanged } from './shadowSchedule.ts';
 
 const FILES = import.meta.glob<string>('./models/building-*.glb', { query: '?url', import: 'default', eager: true });
 /** @internal The model file of each kind, for its test. */
-export const BUILDING_MODEL_URLS = Object.freeze(Object.fromEntries(Object.entries(FILES).map(([path, url]) => [path.match(/building-(\w+)\.glb$/)![1], url])));
+const BUILDING_MODEL_URLS = Object.freeze(Object.fromEntries(Object.entries(FILES).map(([path, url]) => [path.match(/building-(\w+)\.glb$/)![1], url])));
 
 /** The square's stone top: a cell at y covers [y, y + 1). */
 export const PAD_TOP = HEARTH_Y + 1;

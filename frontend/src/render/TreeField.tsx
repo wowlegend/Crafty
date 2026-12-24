@@ -31,8 +31,8 @@ const GREAT_SIGHT = 1100;
 const GREAT_STEP = 48;
 
 /** What the stage asks for, and what it is told back: the leaf and bark layers, or a shape at its three levels. */
-export type TreeAsk = { type: 'layers' } | { type: 'shape'; kind: TreeKind | RuinKind; variant: number; apart?: boolean; part?: TreePart };
-export type TreeNews = { type: 'layers'; layers: FoliageLayers } | { type: 'shape'; shape: string; grown: Grown[]; twigs?: Uint32Array };
+type TreeAsk = { type: 'layers' } | { type: 'shape'; kind: TreeKind | RuinKind; variant: number; apart?: boolean; part?: TreePart };
+type TreeNews = { type: 'layers'; layers: FoliageLayers } | { type: 'shape'; shape: string; grown: Grown[]; twigs?: Uint32Array };
 type Loaded = Parameters<ReturnType<typeof createForest>['sync']>[0];
 interface StageFrame { camera: Camera; loaded: Loaded; tier: keyof typeof LEVEL_AT; key: readonly number[]; now: number; time: number; /** Seconds of the world's own time since the last frame. */ dt?: number }
 

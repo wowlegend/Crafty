@@ -9,7 +9,7 @@ import type { Dir } from './sunArc.ts';
 
 /** The least the sun turns before its shadows turn with it: a 10 m tree's shadow moves 5 cm, well inside its
  *  soft edge (render/sunShadowFilter.ts), so the shade creeps and never steps. */
-export const SUN_STEP_DEG = 0.25;
+const SUN_STEP_DEG = 0.25;
 const COS_STEP = Math.cos((SUN_STEP_DEG * Math.PI) / 180);
 
 const ORIGIN = new Vector3();
@@ -27,7 +27,7 @@ export function makeShadowAim() {
     held: false,
   };
 }
-export type ShadowAim = ReturnType<typeof makeShadowAim>;
+type ShadowAim = ReturnType<typeof makeShadowAim>;
 
 /**
  * Aim the map for this frame. `pos` is the player's place, `keyDir` the light's direction, `extent` half the map's width

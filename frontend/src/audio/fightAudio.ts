@@ -22,7 +22,7 @@ const FORCE: Readonly<Record<Weapon, Force>> = { fists: 1, knives: 1, sword: 2, 
 const forceOf = (weapon: Weapon, weight: Weight) => Math.min(5, FORCE[weapon] + (weight === 'light' ? 0 : weight === 'heavy' ? 1 : 2)) as Force;
 
 /** How hard a blow lands on the player, by the share of their full health it asks for (the tiers of game/hurtFeel.ts). */
-export const hurtForce = (share: number): Force => (share >= 0.25 ? 4 : share >= 0.12 ? 3 : share >= 0.05 ? 2 : 1);
+const hurtForce = (share: number): Force => (share >= 0.25 ? 4 : share >= 0.12 ? 3 : share >= 0.05 ? 2 : 1);
 
 type At = Triple | null;
 

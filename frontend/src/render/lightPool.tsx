@@ -20,7 +20,7 @@ const requests = new Set<LightRequest>();
 const worldLights: THREE.PointLight[] = [];
 
 /** Register a world point light for the hands to take; returns the unregister. */
-export function registerWorldLight(light: THREE.PointLight) {
+function registerWorldLight(light: THREE.PointLight) {
   worldLights.push(light);
   return () => {
     const i = worldLights.indexOf(light);
@@ -52,7 +52,7 @@ interface LightProps {
   distance?: number;
   decay?: number;
 }
-export interface LightRequest {
+interface LightRequest {
   anchor: THREE.Object3D | null;
   world: THREE.Vector3;
   color: THREE.Color;

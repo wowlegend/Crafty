@@ -12,7 +12,7 @@ export const HUB_NPCS: readonly Neighbour[] = [
   { role: 'healer', name: 'Sister Wren', color: '#9A6A4A', glyph: '+' },
 ];
 
-export function anchorFor(role: string): { pos: readonly number[]; facing: number } {
+function anchorFor(role: string): { pos: readonly number[]; facing: number } {
   return HUB_NPC_ANCHORS.find((a) => a.role === role) || { pos: [0, 6], facing: 0 };
 }
 

@@ -64,7 +64,7 @@ async function picture(name: string) {
   return packPhoto(plain);
 }
 
-export interface FarRange { mesh: THREE.Mesh<THREE.BufferGeometry, MeshBasicNodeMaterial>; follow(eye: THREE.Vector3, delta: number): void; dispose(): void }
+interface FarRange { mesh: THREE.Mesh<THREE.BufferGeometry, MeshBasicNodeMaterial>; follow(eye: THREE.Vector3, delta: number): void; dispose(): void }
 export function createFarRange(): FarRange {
   const hours = uniform(new THREE.Vector4()), key = uniform(new THREE.Color()), sky = uniform(new THREE.Color());
   const none = rangePicture.value;

@@ -53,7 +53,7 @@ export function isGreatLandmark(site: Landmark) {
 }
 
 /** 1 inside `reach - band`, 0 at and past `reach`, linear between. */
-export function reachFade(dist: number, reach: number, band: number) {
+function reachFade(dist: number, reach: number, band: number) {
   return Math.max(0, Math.min(1, (reach - dist) / band));
 }
 

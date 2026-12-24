@@ -35,7 +35,6 @@ export const BEASTS: Readonly<Record<Element, BeastForm>> = Object.freeze({
   lightning: { url: hawkUrl, loops: ['idle', 'run', 'glide', 'dive'], held: ['strike', 'roar', 'hit'], height: 1.9, heart: [0, 1.3, 0.1], reach: 1.0 },
   arcane: { url: golemUrl, loops: ['idle', 'walk', 'run', 'leap'], held: ['windup', 'strike', 'roar', 'hit'], height: 2.3, heart: [0, 1.3, 0.2], reach: 1.25 },
 });
-export const BEAST_ELEMENTS = Object.keys(BEASTS) as Element[];
 export const isBeast = (el: unknown): el is Element => typeof el === 'string' && Object.hasOwn(BEASTS, el);
 
 /** The avatar's group hangs this far under the body's centre (the capsule's centre is the rigid body's origin). */

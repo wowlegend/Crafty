@@ -32,7 +32,7 @@ interface RenderObject { initialCacheKey: unknown; drawRange?: object; group?: o
 type Draw = [object: { geometry: { drawRange: object } }, material: object, scene: object, camera: object, lights: object, group: object | null, clipping: object, pass?: string];
 
 /** Which materials are full-screen passes'. */
-export interface Passes { has(material: object): boolean }
+interface Passes { has(material: object): boolean }
 /** How a renderer draws from its next frame on. */
 export interface Stage {
   /** A frame of play: `BUILD_MS` goes to what is new. Until this is first called a frame builds everything it meets. `late`'s full-screen

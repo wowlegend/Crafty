@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 
 /** One run of vertices for each vertex buffer: `stride` numbers a vertex, and what is in them. */
-export interface VertexRun { of: Float32ArrayConstructor | Uint8ArrayConstructor; stride: number; parts: [name: string, size: number, offset: number][] }
+interface VertexRun { of: Float32ArrayConstructor | Uint8ArrayConstructor; stride: number; parts: [name: string, size: number, offset: number][] }
 /** Where a shape lies in the pool. */
 export interface Shape { first: number; count: number; base: number }
 /** What a mesh draws: five whole numbers a piece, as drawIndexed takes them. */

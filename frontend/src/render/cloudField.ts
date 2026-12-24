@@ -10,7 +10,7 @@ const WHITE = new THREE.Color(1, 1, 1);
 // A night cloud is its sky's colour lifted this many times: enough to read as a shape (at least twice the sky).
 const NIGHT_CLOUD_LIFT = 2.6;
 /** How much a full storm darkens a cloud's sunlit body: an overcast cloud is lit through itself. */
-export const STORM_CLOUD_DIM = 0.8;
+const STORM_CLOUD_DIM = 0.8;
 const _night = new THREE.Color();
 const _day = new THREE.Color();
 

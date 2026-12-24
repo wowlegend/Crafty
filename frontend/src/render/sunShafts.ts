@@ -8,8 +8,8 @@ export const SUN_SHAFTS = { density: 0.97, decay: 0.95, weight: 1.1, exposure: 0
  */
 const SHAFTS_FROM = 0.02;
 const SHAFTS_FULL_ABOVE = 0.05;
-export const SHAFTS_FULL_BELOW = 0.2;
-export const SHAFTS_HIGH_ABOVE = 0.48;
+const SHAFTS_FULL_BELOW = 0.2;
+const SHAFTS_HIGH_ABOVE = 0.48;
 export const SHAFTS_HIGH = 0.18;
 
 const rise = (a: number, b: number, x: number) => { const t = Math.min(Math.max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t); };

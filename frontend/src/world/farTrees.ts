@@ -15,7 +15,7 @@ export const TREE_TILE = 128;
 /** Numbers per tree: x, the ground y it stands on, z, its size; its turn (radians), hue, value, and packTree's. */
 export const FAR_TREE_STRIDE = 8;
 /** The share of trees that stand for all of them past the full ring. */
-export const THIN_KEEP = 0.22;
+const THIN_KEEP = 0.22;
 /** How many of a kind's grown shapes are seen from afar (render/trees/growTree.ts VARIANTS). */
 export const FAR_SHAPES = 2;
 /** A tree's foot stands this far under the smooth surface (terrain.worker.ts treeFootY). */
@@ -45,7 +45,7 @@ export function chunkTrees(noise2D: Noise, seed: number, cx: number, cz: number,
 }
 
 /** Which picture (kind and shape) and whether the tree survives thinning, in the whole part, and a phase in the fraction. */
-export const packTree = (kind: number, shape: number, kept: boolean, phase: number) => (kind * FAR_SHAPES + shape) * 2 + (kept ? 1 : 0) + Math.min(0.998, phase);
+const packTree = (kind: number, shape: number, kept: boolean, phase: number) => (kind * FAR_SHAPES + shape) * 2 + (kept ? 1 : 0) + Math.min(0.998, phase);
 
 /** `data` holds FAR_TREE_STRIDE numbers a tree. */
 export interface TreeTile { data: Float32Array<ArrayBuffer>; count: number; kept: number }

@@ -55,7 +55,7 @@ type Gate = UniformNode<'float', number>;
 
 /** Dark corners. Its smoothstep runs from 0.8 down to offset * 0.799, written the way WGSL
  *  defines smoothstep (edges rising): one minus the rising one. */
-export function vignetteNode(color: Vec3, offset: Float, darkness: Float) {
+function vignetteNode(color: Vec3, offset: Float, darkness: Float) {
   const d = distance(uv(), vec2(0.5)).mul(darkness.add(offset));
   return color.mul(float(1).sub(smoothstep(offset.mul(0.799), float(0.8), d)));
 }
@@ -187,7 +187,7 @@ export class DepthWriterNode extends Node<'float'> {
 
 /** How much of what lies under it a transparent surface hides: all of it where it writes depth, its own alpha where it is laid over (dust, smoke, mist),
  *  nothing where it only adds light. The ground's crevices are not seen through what covers them: a cloud of dust over grass looked like hay. */
-export class CoverNode extends Node<'float'> {
+class CoverNode extends Node<'float'> {
   constructor() {
     super('float');
   }
@@ -201,7 +201,7 @@ export class CoverNode extends Node<'float'> {
 
 /** How strongly a pixel an overlay covers takes this frame over TAAU's history: its alpha times this, at most 1. An overlay writes no
  *  depth or velocity, so the history under it is the ground's: resolved, a firefly kept a twentieth of its light. */
-export const REACTIVE_GAIN = 2;
+const REACTIVE_GAIN = 2;
 
 /** The targets the world's transparent surfaces draw under. The normal blends by who writes depth, so an overlay leaves the ground's for
  *  the ambient pass and the sea writes its own; the albedo, and with it what that pass may darken, by how much it covers. The velocity
@@ -297,12 +297,12 @@ export class SunPassNode extends PassNode {
 }
 
 /** A screen blend at `opacity`: dst + src - min(dst * src, 1), mixed over dst. */
-export function screenBlendNode(dst: Vec3, src: Vec3, opacity: Float) {
+function screenBlendNode(dst: Vec3, src: Vec3, opacity: Float) {
   return mix(dst, dst.add(src).sub(min(dst.mul(src), vec3(1))), opacity);
 }
 
 /** GodRaysMaterial: `samples` steps from each texel toward the sun, each `decay` times the last, summed and clamped. */
-export function sunShaftsNode(map: TextureNode, sunUv: Vec2, samples: UniformNode<'int', number>) {
+function sunShaftsNode(map: TextureNode, sunUv: Vec2, samples: UniformNode<'int', number>) {
   return Fn(() => {
     const coord = uv().toVar();
     const delta = sunUv.sub(coord).mul(float(SUN_SHAFTS.density).div(samples.toFloat())).toConst();
@@ -318,7 +318,7 @@ export function sunShaftsNode(map: TextureNode, sunUv: Vec2, samples: UniformNod
 }
 
 /** The sun's shafts: the sun where nothing nearer stands, blurred, cast toward the viewer. `on` is its gate. */
-export function buildSunShafts(world: WorldAndHandsPassNode, sun: THREE.Mesh, camera: THREE.Camera) {
+function buildSunShafts(world: WorldAndHandsPassNode, sun: THREE.Mesh, camera: THREE.Camera) {
   const u = {
     on: uniform(0).setName('shaftsOn'),
     samples: uniform(60, 'int').setName('shaftSamples'),
@@ -364,7 +364,7 @@ export function driveAmbient(ambient: { on: Gate; pass: Pick<AmbientLightNode, '
 }
 
 /** The chain's live values. */
-export function makeNodePostUniforms() {
+function makeNodePostUniforms() {
   return {
     saturation: uniform(0.3).setName('saturation'),
     contrast: uniform(0.06).setName('contrast'),
@@ -426,7 +426,7 @@ export function buildNodePostChain(
   return { output, composed, world, bloom: glow, shafts, uniforms: u, temporal: resolved, ambient, crispness };
 }
 
-export type PostChain = ReturnType<typeof buildNodePostChain>;
+type PostChain = ReturnType<typeof buildNodePostChain>;
 
 /** How much crisper for each part of the size that is rebuilt (crisp.ts). */
 const CRISP = 0.75;

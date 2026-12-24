@@ -6,7 +6,7 @@ import { HUB_BUILDINGS, HUB_FIRE, standsAt } from './hubLayout.ts';
 import { HUB_LANES, HUB_PROPS, HUB_WALLS, HUB_PROP_WALLS, type Box, type StandingProp } from './hubDressing.ts';
 
 /** Metres from the fire the ways run: past the ring the siege stands up on. */
-export const WAYS_REACH_M = 34;
+const WAYS_REACH_M = 34;
 const N = WAYS_REACH_M * 2 + 1;
 /** What stands lower than this is stepped over (game/localPath.ts STEP_UP), and this much room is kept from a wall. */
 const STEP = 1.1;
@@ -18,7 +18,7 @@ const midX = (i: number) => HUB_FIRE.x + i - WAYS_REACH_M + 0.5;
 const midZ = (j: number) => HUB_FIRE.z + j - WAYS_REACH_M + 0.5;
 
 /** A box on the ground plane, turned by the angle of cosine c and sine s. */
-export interface Footprint { kind: string; x: number; z: number; c: number; s: number; hx: number; hz: number }
+interface Footprint { kind: string; x: number; z: number; c: number; s: number; hx: number; hz: number }
 
 /** The village's walls on the ground plane: a box turned by the angle of cosine c and sine s;
  *  those `tall` metres high and more. */

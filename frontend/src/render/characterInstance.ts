@@ -26,7 +26,7 @@ const BLEND_RATE = 6;
 const TAKE_RATE = 22;
 const RELEASE_RATE = 9;
 // The flinch after a hit, where the model's own hit clip does not say.
-export const HIT_MS = 250;
+const HIT_MS = 250;
 // The clips a model may carry for a fight, each played in place of the gaits while it lasts.
 const COMBAT_CLIPS = ['windup', 'strike', 'hit', 'death', 'stagger', 'stampup', 'stamp'] as const;
 // The clips a friendly body plays of its own accord: a greeting, its trade; a pet's joy and its howl.
@@ -35,7 +35,7 @@ type CombatClip = typeof COMBAT_CLIPS[number];
 type FolkClip = typeof FOLK_CLIPS[number];
 type Actions<Name extends string> = Partial<Record<Name, THREE.AnimationAction>>;
 /** The clip that has a body, and how far through it, 0 to 1. */
-export interface ClipPose { clip: CombatClip | FolkClip | ''; t: number }
+interface ClipPose { clip: CombatClip | FolkClip | ''; t: number }
 /** The stamps its fight is read from. */
 type Stamps = Partial<Pick<Mob, 'dyingUntil' | 'lastHit' | 'windupMs' | 'windupUntil' | 'lastAttackTime' | 'warnAt' | 'waveAt' | 'crackedAt'>>;
 
@@ -121,7 +121,7 @@ function guardianPose(e: Stamps, wnow: number, clips: Actions<CombatClip>, out: 
 
 export type Skinned = THREE.SkinnedMesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
 /** What of itself a model says in its scene's extras (scripts/art/sculpt). */
-export interface ModelSays { walkMps?: number; runMps?: number; springs?: SpringSpec[]; glow?: number }
+interface ModelSays { walkMps?: number; runMps?: number; springs?: SpringSpec[]; glow?: number }
 
 /**
  * One drawable copy of a loaded model: its own bones and skinned meshes (cloneSkinned.ts), a mixer on them, and every clip playing

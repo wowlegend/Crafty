@@ -19,7 +19,7 @@ export const HIT_TYPE: Readonly<Record<Element, DamageKind>> = { fire: 'fireball
  * The ally a squad creature becomes when it evolves into `next`: the evolved type's body and stats where it stood, whole,
  * with its count of victories begun again (what convertMobToAlly leaves a bound mob as, game/allegiance.ts).
  */
-export function evolvedAlly(ally: Ally, next: CreatureId): Ally {
+function evolvedAlly(ally: Ally, next: CreatureId): Ally {
   const e: Ally = mobEntity(next, ally.id, ally.position.clone(), ally.rotation ?? 0);
   delete e.isMob;
   e.isAlly = true;

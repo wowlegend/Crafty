@@ -101,7 +101,7 @@ export function levelBlades(level: number, total: number, near: number) {
 }
 
 /** The level of a patch whose nearest point is `d` metres away. */
-export function levelAt(d: number) {
+function levelAt(d: number) {
   let l = 0;
   while (l + 1 < LEVELS.length && d >= LEVELS[l + 1].from) l++;
   return l;

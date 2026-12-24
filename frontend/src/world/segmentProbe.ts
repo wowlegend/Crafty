@@ -6,7 +6,7 @@ import type { Point } from '../types/place.ts';
 /** Whether solid ground lies between two points. */
 export type Blocked = (a: Point, b: Point) => boolean;
 /** The colliders made since the last world step (placedCells.unindexed). */
-export type Unindexed = () => Iterable<RAPIER.Collider>;
+type Unindexed = () => Iterable<RAPIER.Collider>;
 
 /**
  * The nearest hit's time of impact along `ray` within `maxToi`, from the world's query or from a collider made since the

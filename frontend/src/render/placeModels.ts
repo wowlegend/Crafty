@@ -1,14 +1,12 @@
 // placeModels.ts: the painted models of places (scripts/art/placekit.py: the landmarks and the Hearth's buildings),
 // loaded and unpacked.
 import * as THREE from 'three';
-import { modelReader, numbersOf, readModel } from './readModel.ts';
+import { numbersOf, readModel } from './readModel.ts';
 import { askAgain } from '../utils/askAgain.ts';
 import { turn } from '../utils/turns.ts';
 
 /** What a whole step of `_LOC` is, metres (scripts/art/placekit.py LAID_M). */
 const LAID_M = 16;
-
-export const placeLoader = modelReader;
 
 /**
  * A model file's meshes by name, each one indexed geometry in metres, Y up, standing on its origin:

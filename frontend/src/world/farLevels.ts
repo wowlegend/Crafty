@@ -67,14 +67,14 @@ let table: ClimateTable | null = null;
 const climate = new Float32Array(CLIMATE_CHANNELS);
 
 /** A column as the far land keeps it: its height, linear ground colour, and what grows and lies there, 0 to 1. */
-export interface FarPoint { h: number; r: number; g: number; b: number; snow: number; arid: number; bare: number; conifer: number; wood: number; trees: number }
+interface FarPoint { h: number; r: number; g: number; b: number; snow: number; arid: number; bare: number; conifer: number; wood: number; trees: number }
 const point: FarPoint = { h: 0, r: 0, g: 0, b: 0, snow: 0, arid: 0, bare: 0, conifer: 0, wood: 0, trees: 0 };
 /**
  * One column as the far land keeps it, into `out`: height, linear ground colour, snow, arid, bare, the wood's density and
  * how much of the ground its crowns cover. A river
  * narrower than the map's texels is widened to them, so it stays one line to the horizon.
  */
-export function farPoint(noise2D: Noise, x: number, z: number, cell: number, out: FarPoint) {
+function farPoint(noise2D: Noise, x: number, z: number, cell: number, out: FarPoint) {
   table ??= climateTable();
   const { continent, moisture, temperature, n, baseHeight, river, block } = computeHeight(noise2D, x, z);
   let h = (continent < OCEAN_CONTINENT_THRESHOLD ? oceanGroundY(baseHeight, n, continent) : baseHeight) + 0.5;
@@ -158,7 +158,7 @@ function fillNormals(map: Level, i0: number, i1: number, j0: number, j1: number)
 }
 
 /** Levels whose texels are small enough to show single trees: their crowns are splatted one by one. */
-export const CROWN_LEVELS = 3;
+const CROWN_LEVELS = 3;
 
 /** Whether the trunk rooted on column (x, z) was cut: anything taken from the first metres over ground at about `y`. */
 function cutAt(changes: FarChanges | null, y: number, x: number, z: number) {

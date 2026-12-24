@@ -18,7 +18,7 @@ export const PATCH_STRIDE = 4;
 /** Where a map in place lies, in its own texels, and its blocks' heights (world/farLevels.ts levelBounds). */
 export interface PlacedMap { ox: number; oz: number; bounds: Float32Array }
 /** Whether `map` holds everything its ring needs round the eye. */
-export function levelCovers(map: PlacedMap | null, level: number, x: number, z: number) {
+function levelCovers(map: PlacedMap | null, level: number, x: number, z: number) {
   if (!map) return false;
   const u = x / farCell(level) - map.ox, v = z / farCell(level) - map.oz, m = RING_CELLS + 2;
   return u >= m && v >= m && u <= FAR_N - m && v <= FAR_N - m;

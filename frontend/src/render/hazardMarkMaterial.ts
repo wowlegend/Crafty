@@ -25,7 +25,7 @@ export const PREMULTIPLIED = Object.freeze({
 });
 
 /** What the system writes each frame. */
-export interface MarkUniforms {
+interface MarkUniforms {
   /** The hazards' clock, seconds. */
   uTime: { value: number };
   /** Each slot's look, reach (m), fill 0..1 and opacity. */
@@ -36,7 +36,7 @@ export interface MarkUniforms {
 export type HazardMaterial<U> = THREE.Material & { uniforms: U };
 
 /** The uniforms' starting values, one vec4 of each kind a slot. */
-export function markSlots() {
+function markSlots() {
   return Array.from({ length: MARK_SLOTS }, () => new THREE.Vector4());
 }
 

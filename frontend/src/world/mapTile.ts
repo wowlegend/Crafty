@@ -18,7 +18,7 @@ const SHALLOW = [0.28, 0.6, 0.68];
 const DEEP = [0.1, 0.3, 0.44];
 
 /** PURE. A column's colour on the map, 0..255 a channel, given its height less its north-west neighbour's. */
-export function mapColour({ surfaceBlock, surfaceY, isWater, biome, river }: Pick<SurfaceHere, 'surfaceBlock' | 'surfaceY' | 'isWater' | 'biome' | 'river'>, rise: number, seaY: number) {
+function mapColour({ surfaceBlock, surfaceY, isWater, biome, river }: Pick<SurfaceHere, 'surfaceBlock' | 'surfaceY' | 'isWater' | 'biome' | 'river'>, rise: number, seaY: number) {
   if (isWater || river && river.strength > 0.5 && river.dist < river.halfWidth) {
     const d = isWater ? Math.min(1, Math.max(0, (seaY - surfaceY) / 10)) : 0.2;
     return SHALLOW.map((c, i) => 255 * (c + (DEEP[i] - c) * d));

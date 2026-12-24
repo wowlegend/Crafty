@@ -2,7 +2,7 @@
 // The terrain worker is told once, in its first message.
 
 export const GROUND_SMOOTH = 'smooth';
-export const GROUND_CUBES = 'cubes';
+const GROUND_CUBES = 'cubes';
 export type Ground = typeof GROUND_SMOOTH | typeof GROUND_CUBES;
 
 /** PURE. 'cubes' only for the exact `ground=cubes` parameter, else 'smooth'. */

@@ -21,7 +21,7 @@ import type { Float, Tint, Vec2, Vec3, Vec4 } from '../types/nodes.ts';
  * edge clears the bloom's threshold: a disc that bloomed all over would be a lamp with no face. `ember` is the light
  * along the horizon, strongest under the moon, and `halo` the glow round it.
  */
-export const BLOOD_MOON = {
+const BLOOD_MOON = {
   sinR: Math.sin((8 * Math.PI) / 180),
   hot: [1.4, 0.14, 0.08],
   deep: [0.5, 0.022, 0.03],

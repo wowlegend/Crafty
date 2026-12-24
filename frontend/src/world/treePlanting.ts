@@ -28,7 +28,7 @@ export const ROOM_MOST = 3;
 const STEEP = 3.4;
 
 /** How wooded the land is here, about -1 to 1: broad woods, their hearts and clearings. */
-export function woodland(noise2D: Noise, x: number, z: number) {
+function woodland(noise2D: Noise, x: number, z: number) {
   return noise2D(x * 0.013 + 311.7, z * 0.013 - 94.2) * 0.7 + noise2D(x * 0.045 - 41.3, z * 0.045 + 77.9) * 0.42;
 }
 
@@ -112,7 +112,7 @@ function greatSite(noise2D: Noise, wx: number, wz: number): Flat | null {
 }
 
 /** The column of the great tree of square (gx, gz), or null where that square has none. */
-export function greatTree(noise2D: Noise, hash: ColumnHash, gx: number, gz: number): Flat | null {
+function greatTree(noise2D: Noise, hash: ColumnHash, gx: number, gz: number): Flat | null {
   if (hash(gx, gz, 90) > GREAT_SHARE) return null;
   for (let i = 0; i < 6; i++) {
     const at = (g: number, salt: number) => g * GREAT_CELL + 24 + hash(gx, gz, salt + i * 2) * (GREAT_CELL - 48);
@@ -157,7 +157,7 @@ export function greatTreesNear(noise2D: Noise, hash: ColumnHash, x: number, z: n
 export const treeSeed = (hash: ColumnHash, x: number, z: number) => Math.fround(hash(x, z, 6));
 
 /** A tree at a world column. */
-export interface PlantedTree extends Flat { kind: TreeKind; seed: number }
+interface PlantedTree extends Flat { kind: TreeKind; seed: number }
 /** The trees of one chunk. `surfaceAt(x, z)` answers a column's top as the worker has it built, y below the sea for water. */
 export function plantChunk({ noise2D, hash, cx, cz, surfaceAt }: {
   noise2D: Noise; hash: ColumnHash; cx: number; cz: number; surfaceAt(x: number, z: number): { y: number; block: number };

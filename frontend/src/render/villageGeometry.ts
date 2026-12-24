@@ -27,7 +27,7 @@ const FIRE_LIGHT = { up: 1.5, reach: 15, power: 1.7 };
 
 /** Everything that stands in the village.
  *  `ground(x, z)` is the drawn ground's height; `top` the stone's, on the square and the terraces. */
-export function villageThings(ground: Ground, top: number) {
+function villageThings(ground: Ground, top: number) {
   const out: Thing[] = [];
   const stand = (kind: ThingKind, x: number, y: number, z: number, yaw: number) => out.push({ kind, matrix: new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(Y, yaw), ONE) });
   stand('plaza', HUB_FIRE.x, top, HUB_FIRE.z, 0);
@@ -62,7 +62,7 @@ export function villageThings(ground: Ground, top: number) {
 }
 
 /** The night lights in the world. */
-export function villageLights(things: readonly Thing[]) {
+function villageLights(things: readonly Thing[]) {
   const out: Lamp[] = [];
   for (const { kind, matrix } of things) {
     for (const l of HUB_LIGHTS[kind as keyof typeof HUB_LIGHTS] ?? []) out.push({ p: new THREE.Vector3(...l.at).applyMatrix4(matrix), reach: l.reach, power: l.power });

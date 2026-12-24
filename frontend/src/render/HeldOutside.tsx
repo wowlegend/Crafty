@@ -7,7 +7,7 @@ import { WAND, heldBlade } from './heldItems.js';
 import { useHeldModel } from './playerRender.jsx';
 import { MAGIC } from '../theme/tokens.js';
 
-export interface Fist { bone: THREE.Object3D; position: [number, number, number] }
+interface Fist { bone: THREE.Object3D; position: [number, number, number] }
 
 // A weapon points out of the front of the fist (the bone's +Z), an axe's edge down.
 const OUT: [number, number, number] = [Math.PI / 2, Math.PI / 2, 0];

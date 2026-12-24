@@ -15,11 +15,11 @@ import type { RimUniforms } from './characterStyle.ts';
  *  Neutral tone map: danger red, and under the bloom threshold, so a mob's eyes stay its only glow. */
 export const DANGER = '#ff3a00';
 /** The danger colour under a red moon, where every edge is already red: past red, toward the white of a forge. */
-export const DANGER_ON_RED = '#ffa23a';
+const DANGER_ON_RED = '#ffa23a';
 /** Contact (M2): the outline's colour while a hit flashes. The body's lit band goes white with it (mobNodeMaterials.ts), by the feedback dial, so reduced motion keeps the white edge alone. */
 export const CONTACT = '#ffffff';
 /** The colour of cold, which an edge takes the more the slower ice has made it. */
-export const CHILL = '#7fd4ff';
+const CHILL = '#7fd4ff';
 // The contact sequence. FLASH holds while the stamp is younger than FLASH_MS OR fewer than MIN_FLASH_FRAMES have been
 // drawn, so a slow frame still shows one; SQUASH then holds for SQUASH_MS AND at least MIN_SQUASH_FRAMES, so it lasts
 // about 50 ms at 120 Hz and at 30 fps alike (a frame count would last 25 ms on one and 100 ms on the other).

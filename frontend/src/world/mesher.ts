@@ -83,7 +83,7 @@ function readOccupancy(blocks: Uint8Array) {
 // transfers each array's buffer and a view of the scratch would take the scratch with it
 // (scripts/bench/mesher-bench.mjs times it).
 /** @internal The scratch capacity a worker starts with, and returns to after an outsized chunk (tests read it). */
-export const START_QUADS = 4096;
+const START_QUADS = 4096;
 // A dense chunk (caves, a player's lattice) can need tens of thousands of quads; past this many the buffers go back to
 // START_QUADS after that chunk, so one such chunk does not keep tens of MB for the worker's life (216 B a quad).
 const KEEP_QUADS = 16384;

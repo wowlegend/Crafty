@@ -17,7 +17,7 @@ const WATER = 9;
 const STONE = 3;
 
 /** Bytes of a chunk's ground mask: one bit a cell. */
-export const GROUND_BYTES = CHUNK_VOLUME >> 3;
+const GROUND_BYTES = CHUNK_VOLUME >> 3;
 
 /** Whether cell `i` is natural ground. */
 export const isGround = (ground: Uint8Array, i: number) => (ground[i >> 3] >> (i & 7)) & 1;
@@ -219,7 +219,7 @@ export function mergeMeshes(a: LandMesh, b: LandMesh): LandMesh {
 }
 
 /** Whether a model stands over the block at a chunk-local cell, so that nothing need draw it. */
-export type Clothed = (x: number, y: number, z: number) => boolean;
+type Clothed = (x: number, y: number, z: number) => boolean;
 
 /**
  * The cube mesh with its cave faces after the rest: a merged face with cave air before it and no air joined to the sky, by

@@ -39,7 +39,8 @@ const { chunkOf, CHUNK_SIZE } = await import('../../src/world/chunkLayout.js');
 const { landmarksInSight } = await import('../../src/world/landmarkField.ts');
 const { LANDMARK_DESIGNS } = await import('../../src/world/landmarkDesigns.ts');
 const { modelCollider, inStone, LAND_ONLY } = await import('../../src/world/structureColliders.ts');
-const { loadPlace, placeLoader } = await import('../../src/render/placeModels.js');
+const { loadPlace } = await import('../../src/render/placeModels.ts');
+const { modelReader } = await import('../../src/render/readModel.ts');
 const { loadVillageModels, PAD_TOP } = await import('../../src/render/HubModels.tsx');
 const { villageRoofs, villageSolids } = await import('../../src/render/villageGeometry.ts');
 const { HUB_BUILDINGS, standsAt } = await import('../../src/world/hubLayout.ts');
@@ -48,7 +49,7 @@ const { surfaceBlockAt } = await import('../../src/world/climate.ts');
 const model = (file) => loadPlace(file, () => {
   const b = readFileSync(resolve(process.cwd(), file)), own = new ArrayBuffer(b.length); // jsdom's own kind of buffer
   new Uint8Array(own).set(b);
-  return placeLoader().parseAsync(own, '');
+  return modelReader().parseAsync(own, '');
 });
 
 let io, top, seed = 7;

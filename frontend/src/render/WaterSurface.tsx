@@ -34,7 +34,7 @@ const REACH = 2900;
  * The sheet: rings round the eye whose spacing grows with distance, so a triangle covers about the same of the screen
  * wherever it lies, and coarser past the swell's reach.
  */
-export function waterSheet(sectors = 160) {
+function waterSheet(sectors = 160) {
   const radii = [0];
   const grow = 1 + (Math.PI * 2) / sectors;
   for (let r = 0.8; r < REACH; r = r < 18 ? r + 0.8 : r * (r < 420 ? grow : 1.25)) radii.push(r);

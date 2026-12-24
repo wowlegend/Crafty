@@ -11,7 +11,7 @@ import { MobRealNodeMaterial } from './mobNodeMaterials.ts';
 
 /** How wide the ball round it has to be in the picture, in its pixels, for a body to be drawn as it was sculpted and not from its
  *  far copy: a grown man at some twenty metres on a small screen. */
-export const NEAR_PX = 60;
+const NEAR_PX = 60;
 /** The first bodies of a visit leave a mark in the page's own list of times: tests/phone/first-visit.mjs says when the people came. */
 const MET = 24;
 

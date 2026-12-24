@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import manifest from './sfxManifest.json';
 import { MOB_TYPES } from '../game/mobTypes.js';
-import { pickVoice, roomFor, hitVoice, noticeVoice, painVoice, breakVoice, placeVoice, VOICED_BLOCKS } from './voicePick.js';
+import { pickVoice, roomFor, hitVoice, noticeVoice, painVoice, breakVoice, placeVoice } from './voicePick.ts';
+import { BLOCK_ID } from '../world/blockIds.ts';
 
 describe('pickVoice', () => {
   it('never plays the same recorded take twice running, and plays them all', () => {
@@ -34,7 +35,7 @@ describe('the recorded bank answers for what the game asks', () => {
   it('every ground underfoot, every mob struck, every block broken and placed', () => {
     for (const ground of ['grass', 'dirt', 'stone', 'sand', 'snow', 'wood']) { has(`footstep:${ground}`); has(`land:${ground}`); }
     for (const type of Object.keys(MOB_TYPES)) has(hitVoice(type));
-    for (const block of VOICED_BLOCKS) { has(breakVoice(block)); has(placeVoice(block)); }
+    for (const block of Object.keys(BLOCK_ID)) if (block !== 'air' && block !== 'water') { has(breakVoice(block)); has(placeVoice(block)); }
     for (const name of ['hit:scale', 'swing', 'swing:heavy']) has(name);
   });
   it('every mob in its own voice: seeing you, hurt, falling', () => {

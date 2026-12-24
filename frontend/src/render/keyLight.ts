@@ -31,7 +31,7 @@ export function moonArcDirection(f: unknown, out: Dir = [0, 0, 0], blood = 0): D
   return sunArcDirection(_noon, solarPhase(f, _phase).f - 0.5, out);
 }
 
-export interface KeyLight { sunDir: Dir; moonDir: Dir; keyDir: Dir; keyIsMoon: boolean; keyColor: THREE.Color; keyIntensity: number; fade: number }
+interface KeyLight { sunDir: Dir; moonDir: Dir; keyDir: Dir; keyIsMoon: boolean; keyColor: THREE.Color; keyIntensity: number; fade: number }
 /** A fresh result to write into (persistent arrays and one Color; nothing is allocated per frame). */
 export function makeKeyLight(): KeyLight {
   return { sunDir: [0, 0, 0], moonDir: [0, 0, 0], keyDir: [0, 0, 0], keyIsMoon: false, keyColor: new THREE.Color(), keyIntensity: 0, fade: 1 };

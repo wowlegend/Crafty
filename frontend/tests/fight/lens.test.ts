@@ -11,7 +11,8 @@ import { playerFight } from '../../src/fight/playerFight.ts';
 import { lensStops, sweepCamera, veiled } from '../../src/player/probe.ts';
 import type { Self } from '../../src/player/self.ts';
 import { loadVillageModels, PAD_TOP } from '../../src/render/HubModels.tsx';
-import { loadPlace, placeLoader } from '../../src/render/placeModels.ts';
+import { loadPlace } from '../../src/render/placeModels.ts';
+import { modelReader } from '../../src/render/readModel.ts';
 import { cutaway } from '../../src/render/seeThrough.ts';
 import { villageRoofs, villageSolids, type Models } from '../../src/render/villageGeometry.ts';
 import { grownColliders } from '../../src/world/chop.ts';
@@ -27,7 +28,7 @@ beforeAll(async () => {
     return loadPlace(file, () => {
       const b = readFileSync(resolve(process.cwd(), file)), own = new ArrayBuffer(b.length); // jsdom's own kind of buffer
       new Uint8Array(own).set(b);
-      return placeLoader().parseAsync(own, '');
+      return modelReader().parseAsync(own, '');
     });
   });
 }, 60000);

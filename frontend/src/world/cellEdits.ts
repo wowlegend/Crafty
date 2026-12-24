@@ -39,7 +39,7 @@ export function recordingAtClick(keys: readonly string[]) {
 }
 
 /** One batch: a block (0 removes) for every cell. `seq` numbers a placement, `drop` is what its cells give back when mined. */
-export interface CellBatch { blockType: number; cells: readonly (Point & { seq?: number })[]; drop?: Drop }
+interface CellBatch { blockType: number; cells: readonly (Point & { seq?: number })[]; drop?: Drop }
 /** The worker's answer, as indices into the batch's cells: those it changed, those of them this answer may record, and each
  *  block a removal took. */
 type Applied = (applied: number[], recordable: number[], broken: BrokenBlock[]) => void;

@@ -55,7 +55,7 @@ export function fieldScale(h: number, xl: number, xr: number, zl: number, zr: nu
 
 /** Every apron column's fieldScale from the surface; on the apron's rim from its one side. A chunk passes the exact scale instead
  *  (smoothChunk.ts chunkColumns), so that two chunks give a column they share the same. */
-export function surfaceScale(surface: Float32Array) {
+function surfaceScale(surface: Float32Array) {
   const out = new Float32Array(SPAN * SPAN);
   const at = (x: number, z: number) => surface[Math.min(SPAN - 1, Math.max(0, z)) * SPAN + Math.min(SPAN - 1, Math.max(0, x))];
   for (let z = 0; z < SPAN; z++) {
@@ -70,7 +70,7 @@ export function surfaceScale(surface: Float32Array) {
 export const fieldIndex = (x: number, y: number, z: number) => (y * SPAN + (z + APRON)) * SPAN + (x + APRON);
 
 /** What the field is built from. `surface`, `topY` and `scale` are per apron column: index (z + APRON) * SPAN + (x + APRON). */
-export interface FieldInputs {
+interface FieldInputs {
   /** AIR, SMOOTH or CUBE per sample (fieldIndex layout). Water is air to the ground, and so is a cube over its column's
    *  natural top or GROUND_CUBE_DEPTH or more under it; a cube nearer the top is ground, at most CUBE_FIELD. */
   kind: Uint8Array;
@@ -116,9 +116,9 @@ export const cubeIsGround = (b: number, y: number, top: number) => b !== 0 && b 
 // there. Open ground and even slopes differ from their plane by nothing, so no grid is drawn onto a slope; a hollow, the foot of a
 // bank or a cave mouth hold more ground and darken; a ridge holds less and stays at full light. The level is the cubes' 0..3 (aAO).
 /** Reach of the occlusion, in cells: every sample within it lies in the 4x4x4 block around the vertex's cell. */
-export const AO_REACH = 1.5;
+const AO_REACH = 1.5;
 /** Excess ground (a share of the weighted samples) at which a vertex is fully shaded. */
-export const AO_FULL = 0.12;
+const AO_FULL = 0.12;
 const AO_R2 = AO_REACH * AO_REACH;
 
 /** The occlusion level (0..3, 3 open) of the vertex at sample-space (vx, vy, vz) in cell (i, j, k), normal n. */

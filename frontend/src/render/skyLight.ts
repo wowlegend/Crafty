@@ -8,7 +8,7 @@ type Rgb = [r: number, g: number, b: number];
 const ZENITH: Readonly<Rgb> = [0.20, 0.42, 0.95], HORIZON: Readonly<Rgb> = [0.98, 1.10, 1.22], GROUND: Readonly<Rgb> = [0.17, 0.20, 0.10];
 
 /** The painted sky's light from `up` (-1 straight down to 1 straight up), linear RGB into `out`. */
-export function skyAt(up: number, out: Rgb = [0, 0, 0]): Rgb {
+function skyAt(up: number, out: Rgb = [0, 0, 0]): Rgb {
   const low = up < 0;
   const t = low ? Math.min(1, -up / 0.25) : up ** 0.55;
   const from = HORIZON, to = low ? GROUND : ZENITH;

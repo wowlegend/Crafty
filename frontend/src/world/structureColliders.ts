@@ -9,7 +9,7 @@ import { shells, structures } from '../game/kinematicMove.ts';
 const STRUCTURE_BIT = 0x8000;
 const ALL = 0xffff;
 /** Collision groups, Rapier's packing: membership in the high half, what it meets in the low. */
-export const STRUCTURE_GROUPS = ((STRUCTURE_BIT << 16) | ALL) >>> 0;
+const STRUCTURE_GROUPS = ((STRUCTURE_BIT << 16) | ALL) >>> 0;
 /** A creature's body to walk on: no pick or block is for it, and a spell asks the creature, not makeStructureProbe. */
 export const CREATURE_GROUPS = ((STRUCTURE_BIT << 16) | (ALL - 1)) >>> 0;
 export const LAND_ONLY = ((ALL << 16) | (ALL & ~STRUCTURE_BIT)) >>> 0;

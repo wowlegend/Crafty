@@ -5,7 +5,7 @@ import type { Color } from 'three';
 import type { Weather, WeatherKind } from '../game/weather.ts';
 import type { ScriptFrame } from './colourScript.ts';
 
-export interface SkyWeather extends Weather {
+interface SkyWeather extends Weather {
   snow: number; dust: number; wetness: number; cold: number; dry: number;
   /** A kind held in place of the plan (the lookbook, a test), or null. */
   held: WeatherKind | null;

@@ -114,7 +114,7 @@ export function swell(p: Vec2, amp: Float) {
 export const washPhase = (xz: Vec2, shore: Float) => shore.mul(0.14).add(windTime.mul(0.13))
   .add(sin(xz.x.mul(0.047).add(cos(xz.y.mul(0.031)).mul(1.3))).mul(0.32)).add(sin(xz.y.mul(0.06)).mul(0.2));
 /** Metres the wash climbs over the still level at its height. */
-export const washReach = (sea: Float) => mix(float(0.025), float(0.11), sea).mul(water.storm.mul(1.2).add(1));
+const washReach = (sea: Float) => mix(float(0.025), float(0.11), sea).mul(water.storm.mul(1.2).add(1));
 /** The lift of the sheet by the wash, metres, at `shore` metres off the waterline (negative on the sand). */
 export const wash = (xz: Vec2, shore: Float, sea: Float) => sin(washPhase(xz, shore).mul(Math.PI * 2)).mul(washReach(sea))
   .mul(smoothstep(-9, -3, shore)).mul(float(1).sub(smoothstep(3, 14, shore)));

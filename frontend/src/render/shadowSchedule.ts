@@ -5,7 +5,7 @@
 import type { Object3D, Quaternion, Vector3 } from 'three';
 import type { Point } from '../types/place.ts';
 
-export const SHADOW_MAX_HZ = 30;
+const SHADOW_MAX_HZ = 30;
 // Half a millisecond of slack so a 60 fps frame landing a hair before the 33.3 ms mark is not pushed to the next one.
 const MIN_INTERVAL_MS = 1000 / SHADOW_MAX_HZ - 0.5;
 
@@ -43,7 +43,7 @@ export function shadowCasterEpoch() {
 /** When a shadow last rendered, and what it rendered then. */
 export interface ShadowSchedule { lastAt: number; sun: [number, number, number] | null; cx: number; cy: number; cz: number; world: number; renders: number }
 /** The world as a shadow would be drawn of it now: `dynamic` says a caster that moves is present. */
-export interface ShadowFrame { now: number; aim: { dir: Point; centre: Point }; worldEpoch: number; dynamic: boolean }
+interface ShadowFrame { now: number; aim: { dir: Point; centre: Point }; worldEpoch: number; dynamic: boolean }
 
 /** One schedule per shadowed light. */
 export function createShadowSchedule(): ShadowSchedule {

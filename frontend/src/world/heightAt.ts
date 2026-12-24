@@ -208,7 +208,7 @@ const RIVER_MOUTH = -0.35;
 /** Past this |noise| no column is near enough a river to be carved: the early out that keeps most columns at one call. */
 const RIVER_REACH = 0.4;
 
-export function riverAt(noise2D: Noise, worldX: number, worldZ: number, continent: number): River {
+function riverAt(noise2D: Noise, worldX: number, worldZ: number, continent: number): River {
   const none = { dist: Infinity, halfWidth: 0, strength: 0, reach: Infinity, flowX: 0, flowZ: 0 };
   const wild = wildness(worldX, worldZ);
   if (wild === 0) return none;

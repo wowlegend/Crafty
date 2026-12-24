@@ -188,7 +188,7 @@ type Side = 'right' | 'left';
 export const HAND_ANCHORS: Readonly<Record<Side, Triple>> = { right: [0.45, -0.36, -0.86], left: [-0.46, -0.36, -0.86] };
 
 /** A fist's centre stays within this share of the visible half-width at its depth, so it is in frame at any aspect. */
-export const HAND_EDGE = 0.58;
+const HAND_EDGE = 0.58;
 const FIST_HALF_M = 0.115;
 
 /** The fists' rest positions for a window of `aspect` (width / height): the authored anchors, pulled inward on a narrow

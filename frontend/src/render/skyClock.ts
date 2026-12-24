@@ -8,7 +8,7 @@ import { GAME_UNITS_PER_SECOND } from '../game/dayNight.ts';
 
 /** `t`: the game time the sky last stood at, null before the first frame. `carry`: a faster rate the sky keeps until it has caught
  *  up, 0 for none: the tick that ends a dawn rush lands up to one rush step ahead of the sky. `seen`: the game time last read. */
-export interface SkyClock { t: number | null; carry: number; seen: number | null }
+interface SkyClock { t: number | null; carry: number; seen: number | null }
 export function makeSkyClock(): SkyClock {
   return { t: null, carry: 0, seen: null };
 }

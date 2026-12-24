@@ -12,10 +12,10 @@ export const WATER_MAP_SIZE = 256;
 export const WATER_NEAR_STEP = 1.5;
 export const WATER_FAR_STEP = 12;
 /** Metres from the shore at which the distance stops counting. */
-export const SHORE_REACH = 60;
+const SHORE_REACH = 60;
 
 /** The running water's speed, metres a second: a narrow source hurries, a wide mouth hardly moves. */
-export const RIVER_SPEED = [2.6, 0.7] as const;
+const RIVER_SPEED = [2.6, 0.7] as const;
 
 const smooth01 = (e0: number, e1: number, v: number) => { const t = Math.min(1, Math.max(0, (v - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
 

@@ -8,7 +8,7 @@ import { SEA_LEVEL } from '../world/oceanProfile.ts';
 // air: rain stops at a roof, splashes lie on the ground, fireflies keep to the grass. Each height is one probe of the
 // world, asked a few a frame and nearest first; a cell keeps its answer until the player has walked it out of range.
 
-export const GROUND_SPAN = 48;
+const GROUND_SPAN = 48;
 const UNKNOWN = -900;
 const cells = new Uint16Array(GROUND_SPAN * GROUND_SPAN).fill(THREE.DataUtils.toHalfFloat(UNKNOWN));
 const owner = new Int32Array(GROUND_SPAN * GROUND_SPAN * 2).fill(1 << 30);

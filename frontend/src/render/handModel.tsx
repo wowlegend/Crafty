@@ -72,7 +72,7 @@ export function makeHand(gltf: GLTF): HandRig {
 }
 
 /** `dt` world seconds of a hand: its fingers close toward `grip`, or play `gesture` at `t` (0 to 1) while it lasts. */
-export function stepHand(hand: HandRig, dt: number, grip: Grip, gesture: Gesture | null = null, t = 0) {
+function stepHand(hand: HandRig, dt: number, grip: Grip, gesture: Gesture | null = null, t = 0) {
   const k = 1 - Math.exp(-dt * GRIP_RATE);
   const act = gesture ? hand.gestures[gesture] : null;
   if (act) {
@@ -108,7 +108,7 @@ const WRIST_MAX = 1.25;
  * Turn the forearm toward `elbow` (in the hand's own frame) by share `weight`, over the clip's pose, the hand itself
  * staying as it is: the wrist gives. Call it after the step.
  */
-export function aimForearm(hand: HandRig, elbow: THREE.Vector3, weight: number) {
+function aimForearm(hand: HandRig, elbow: THREE.Vector3, weight: number) {
   const { fore, twist, wrist } = hand.arm;
   if (!fore || !twist || !wrist || !(weight > 0.001)) return;
   // The hand's turn and place before, in the root's frame.

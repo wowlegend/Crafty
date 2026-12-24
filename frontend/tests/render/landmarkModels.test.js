@@ -6,11 +6,12 @@ import * as THREE from 'three';
 import { LANDMARK_DESIGNS } from '../../src/world/landmarkDesigns.js';
 import { growRuin } from '../../src/render/trees/ruins.ts';
 import { isRuin } from '../../src/render/trees/ruinsHere.ts';
-import { loadPlace, placeLoader } from '../../src/render/placeModels.js';
+import { loadPlace } from '../../src/render/placeModels.ts';
+import { modelReader } from '../../src/render/readModel.ts';
 
 const read = (kind) => loadPlace(kind, () => {
   const b = readFileSync(resolve(process.cwd(), `src/render/models/landmark-${kind}.glb`));
-  return placeLoader().parseAsync(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), '');
+  return modelReader().parseAsync(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), '');
 });
 
 describe.each(Object.entries(LANDMARK_DESIGNS))('%s', (kind, d) => {

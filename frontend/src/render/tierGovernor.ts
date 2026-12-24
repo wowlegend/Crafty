@@ -24,7 +24,7 @@ const SHARES = [1, 0.8, 0.65];
 /** After a step down in points, how long until one up is tried; twice as long after each next one, to five minutes at most. */
 const RAISE_MS = 30000;
 
-export interface Governor { declines: number; settled: boolean; blockedUntil: Partial<Record<Tier, number>>; /** How far down SHARES. */ eased: number; raiseAt: number; raiseWait: number }
+interface Governor { declines: number; settled: boolean; blockedUntil: Partial<Record<Tier, number>>; /** How far down SHARES. */ eased: number; raiseAt: number; raiseWait: number }
 /** One for each game canvas, for the session. It never climbs to `lostAt`, the tier this tab lost its graphics at (quality.ts
  *  graphicsLostAt), nor past it. */
 export function createGovernor(lostAt: Tier | null = null): Governor {
