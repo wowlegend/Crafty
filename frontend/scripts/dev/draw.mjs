@@ -151,7 +151,7 @@ async function page({ webgpu, sharp, paper }, width, height) {
 
 const wait = (ms) => new Promise((done) => { setTimeout(done, ms); });
 
-export async function draw(file, { width = 960, height = 540, time = 0, wgsl = false, finish = false, film = null, parts = [] } = {}) {
+export async function draw(file, { width = 960, height = 540, time = 0, wgsl = false, finish = false, film = null, parts = [], packed = false } = {}) {
   const kit = await tools();
   const { canvas, read } = await page(kit, width, height);
   const { createServer } = await import('vite');
@@ -202,7 +202,8 @@ export async function draw(file, { width = 960, height = 540, time = 0, wgsl = f
     };
     const { createWebGPURenderer } = await load('/src/render/webgpuRenderer');
     const renderer = await createWebGPURenderer({ canvas, antialias: !finish });
-    (await load('/src/render/packer')).packWith(renderer);
+    // The models' pictures stay plain unless asked: a processor takes seconds to pack one model's, and the picture is the same.
+    (await load('/src/render/packer')).packWith(packed ? renderer : {});
     renderer.setSize(width, height, false);
     renderer.shadowMap.enabled = true;
     renderer.toneMapping = THREE.NeutralToneMapping; // render/createdRenderer.js
