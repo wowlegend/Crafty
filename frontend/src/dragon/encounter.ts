@@ -1,5 +1,5 @@
-// bossSystem.ts — the Shadow Dragon boss state machine + the bossActive->dangerLevel obsidian-mood
-// bridge (extracted from AdvancedGameFeatures S3-M4 p4; mounted once in App). Verbatim.
+// encounter.ts: when the Shadow Dragon comes, what it takes to fell it, what its fall gives and when it returns. The store owns the fight
+// (store/dragon.ts); this hook, mounted once in App, moves it on. The dragon itself is Dragon.tsx.
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import type { DamageSource } from '../GameMethods.ts';
 import type { NoticeKind, NoticeVars } from '../store/gameState.ts';
@@ -10,12 +10,12 @@ import { mended, PIECES, treasureTaken } from '../game/story.ts';
 import { bossTierStats, bossCanReturn, bossNameKey, wardedDamage, BOSS_BASE_LEVEL } from '../game/bossTier.ts';
 import { STAGGER_MS } from '../game/perfectDodge.ts';
 import { shrineWard } from '../game/frontier.ts';
-import { blightHeartSite } from './blightHeart.ts';
+import { blightHeartSite } from '../world/blightHeart.ts';
 import { HITSTOP } from '../game/trauma.ts';
 import { DRAGON_DEATH_S, slowMoAllowed } from '../game/slowMo.ts';
-import { applyBossDamage, runBossKillEffects } from '../game/bossKill.ts';
+import { applyBossDamage, runBossKillEffects } from './kill.ts';
 import { runIsolatedEffects, type Effect } from '../game/isolatedEffects.ts';
-import { bossEntranceBeat, ENTRANCE } from '../game/bossEntrance.ts';
+import { bossEntranceBeat, ENTRANCE } from './entrance.ts';
 import { DRAGON_HEARD_M } from '../audio/dragonVoice.ts';
 import { phaseForHealth, enteredBefore } from '../game/bossPersistence.ts';
 import { isWorldFrozenNow, worldNow } from '../game/worldClock.ts';
@@ -24,7 +24,7 @@ import { anyPlayerWithin, players } from '../net/players.ts';
 import { blowsOf } from '../night/might.ts';
 import { EVENTS, emit, on } from '../game/eventBus.ts';
 import { bossCombat, bossDamage, bossHide, den, dragonPrey, strainBoss, KNOCKDOWN_MS, RECOVER_IMMUNE_MS } from '../game/bossCombat.ts';
-import { preloadDragon } from '../render/dragonLoader.js';
+import { preloadDragon } from './loader.ts';
 import { parseLookbookParam } from '../render/lookbookState.js';
 import { registerTestHook } from '../devtest/testBridge.ts';
 import { isPlayerSource } from '../combat/damageSource.ts';
@@ -44,7 +44,7 @@ const writeEncounter = (patch: { health?: number; active?: boolean; defeated?: b
 };
 /** Where the lookbook wakes the dragon: LOOKBOOK_DRAGON_CLEAR_M from the lair toward the spawn, over the lair's bare
  *  floor (its walls begin 30 m out, scripts/art/build-landmark.py lair), and in the air over that ground, where its first phase flies (13 m
- *  up, render/BossEntity.jsx) and a camera below it sees it against the sky rather than the lair's black ground. */
+ *  up, dragon/Dragon.tsx) and a camera below it sees it against the sky rather than the lair's black ground. */
 const LOOKBOOK_DRAGON_HOVER_M = 12;
 const LOOKBOOK_DRAGON_CLEAR_M = 14;
 export function lookbookDragonSpot(): [x: number, z: number] {
@@ -272,7 +272,7 @@ export const useBossSystem = (playerLevel: number) => {
         else if (bossActive && bossPhase > was.phase) bossNotice(bossPhase === 1 ? 'notice.bossPhase2' : 'notice.bossPhase3');
     }, [bossActive, bossPhase, bossTier, stats]);
 
-    // The dragon's chunk could not be loaded after every retry (render/dragonLoader.js), or nobody is left at the lair (the
+    // The dragon's chunk could not be loaded after every retry (dragon/loader.ts), or nobody is left at the lair (the
     // watch below): the fight is SUSPENDED, not lost. The bar, the music and the mood end through bossActive's own effects,
     // the HP and the tier stay in the store (the save writes them), and the lair re-arms once the player has walked out of
     // it, so the next arrival tries the chunk again and resumes the same fight at the saved HP, without a second entrance.
@@ -284,7 +284,7 @@ export const useBossSystem = (playerLevel: number) => {
         setRearm((n) => n + 1);
     }, []);
 
-    // THE FIGHT IS HELD AT ITS LAIR. Everyone there has fallen or gone: it follows nobody home (render/BossEntity.jsx turns
+    // THE FIGHT IS HELD AT ITS LAIR. Everyone there has fallen or gone: it follows nobody home (dragon/Dragon.tsx turns
     // it round), and after LEAVES_MS it is over, its health kept, until somebody walks back in.
     useEffect(() => {
         if (!bossActive) return undefined;

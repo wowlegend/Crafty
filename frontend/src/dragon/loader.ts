@@ -1,12 +1,12 @@
-// dragonLoader.js — the Shadow Dragon's code is its own chunk, downloaded when a fight is due (DECISIONS 2026-10-30
-// item 121). world/bossSystem.js preloads it once the player qualifies for a fight, so the chunk is normally in long
+// loader.ts: the Shadow Dragon's code is its own chunk, downloaded when a fight is due (DECISIONS 2026-10-30
+// item 121). dragon/encounter.ts preloads it once the player qualifies for a fight, so the chunk is normally in long
 // before the arrival; GameScene mounts <LazyDragon> only while the fight is on.
 import { lazy, createElement, Component, Suspense, useRef, type ComponentProps, type ComponentType, type LazyExoticComponent, type ReactNode } from 'react';
 import { onceRetrying, surely } from '../utils/late.ts';
 import { useGameStore } from '../store/useGameStore';
 
-type DragonModule = Pick<typeof import('./BossEntity.jsx'), 'BossEntity'>;
-type DragonProps = ComponentProps<DragonModule['BossEntity']>;
+type DragonModule = Pick<typeof import('./Dragon.tsx'), 'Dragon'>;
+type DragonProps = ComponentProps<DragonModule['Dragon']>;
 
 /** `importer` run at most once while pending or loaded, and again after a rejection (offline, a CDN hiccup). */
 export function makeDragonLoader(importer: () => Promise<DragonModule>) {
@@ -20,7 +20,7 @@ export function makeDragonLoader(importer: () => Promise<DragonModule>) {
   };
 }
 
-const dragonLoader = makeDragonLoader(() => import('./BossEntity.jsx'));
+const dragonLoader = makeDragonLoader(() => import('./Dragon.tsx'));
 
 /** Start downloading the dragon without waiting. */
 export const preloadDragon = () => dragonLoader.preload();
@@ -66,7 +66,7 @@ class DragonBoundary extends Component<Told & { children?: (attempt: number) => 
 }
 
 /**
- * The dragon component over `loader`. Once the chunk is in, it renders the module's BossEntity directly: React.lazy
+ * The dragon component over `loader`. Once the chunk is in, it renders the module's Dragon directly: React.lazy
  * suspends on its first render even when its promise has resolved (lazyPanels.js), which would cost a blank beat on
  * every fight after the first. Before that, the lazy sits in its OWN <Suspense>: GameScene's boundary also wraps
  * <Physics>, the world, the Player and the post passes, and a lazy that suspends in an already-revealed boundary on a
@@ -77,11 +77,11 @@ export function makeLazyDragon(loader: ReturnType<typeof makeDragonLoader>, { no
   const Dragon = (props: DragonProps) => {
     const direct = useRef(loader.loaded() !== null);
     const lazies = useRef<LazyExoticComponent<ComponentType<any>>[]>([]);
-    if (direct.current) return createElement(loader.loaded()!.BossEntity, props);
+    if (direct.current) return createElement(loader.loaded()!.Dragon, props);
     return createElement(DragonBoundary, { notify, onGiveUp, children: (attempt: number) => {
       if (!lazies.current[attempt]) {
         // oxlint-disable-next-line crafty/never -- a fresh one an attempt
-        lazies.current[attempt] = lazy(() => loader.load().then((m) => ({ default: m.BossEntity })));
+        lazies.current[attempt] = lazy(() => loader.load().then((m) => ({ default: m.Dragon })));
       }
       const el = createElement(lazies.current[attempt], props);
       return bare ? el : createElement(Suspense, { fallback: null }, el);

@@ -9,7 +9,7 @@ import { selectHudState } from './store/hudState.ts';
 import type { GameState } from './store/gameState.ts';
 import { QuestKeeper } from './quests/useQuestSystem.ts';
 import { useTreasureChests } from './drops/useTreasureChests.ts';
-import { useBossSystem } from './world/bossSystem.ts';
+import { useBossSystem } from './dragon/encounter.ts';
 import { useSurvivalMode } from './world/survivalSystem.ts';
 import { useEmberAccrual } from './world/accrualHooks.ts';
 

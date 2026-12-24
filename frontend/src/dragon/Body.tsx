@@ -2,26 +2,26 @@ import React, { useEffect, useMemo, useRef, type RefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { loadModel } from './modelLoader.ts';
-import { GreatGlowMaterial, MobRealMaterial } from './MobRealMaterial.tsx';
-import { dragonEdge } from './characterStyle.ts';
-import { skyLevel } from './skyLight.ts';
-import { drawAs, foldFar } from './characterInstance.ts';
+import { loadModel } from '../render/modelLoader.ts';
+import { GreatGlowMaterial, MobRealMaterial } from '../render/MobRealMaterial.tsx';
+import { dragonEdge } from '../render/characterStyle.ts';
+import { skyLevel } from '../render/skyLight.ts';
+import { drawAs, foldFar } from '../render/characterInstance.ts';
 import { dragonFoe } from '../fight/dragonFoe.ts';
 import { bonesOf } from '../fight/bend.ts';
 import { realDelta, worldDelta, worldNow } from '../game/worldClock.ts';
 import { bossCombat } from '../game/bossCombat.ts';
-import { lookbookDragonHold } from './lookbookState.ts';
-import { makeDragonInstance, stepDragonBody } from './dragonInstance.ts';
-import { dragonPose, heldTellPose, makeDragonMemory, makeDragonPose, type DragonPose } from './dragonPose.ts';
+import { lookbookDragonHold } from '../render/lookbookState.ts';
+import { makeDragonInstance, stepDragonBody } from './instance.ts';
+import { dragonPose, heldTellPose, makeDragonMemory, makeDragonPose, type DragonPose } from './pose.ts';
 
 // The Shadow Dragon's authored body (render/models/boss-dragon.glb, scripts/art/sculpt/cast/dragon.py), drawn inside
-// BossEntity's group in place of the box body; the group still flies, turns and pitches it. Its pose is read each frame from
-// the fight's record (render/dragonPose.js) and played in two layers (render/dragonInstance.js). Its scales, plates and wings
+// Dragon's group, which flies, turns and pitches it. Its pose is read each frame from
+// the fight's record (dragon/pose.ts) and played in two layers (dragon/instance.ts). Its scales, plates and wings
 // are baked maps on the realistic material (render/MobRealMaterial.jsx), with the phase's edge light on the rim (characterStyle.js
 // dragonEdge: brighter while it is downed). What burns inside it, the eyes and the fire between its plates,
-// is a mesh of its own, unlit in its painted colours: as a windup closes it climbs to the danger red BossEntity's glowHead
-// gives. A lazy chunk with three's GLTFLoader (render/dragonModel.js loads both).
+// is a mesh of its own, unlit in its painted colours: as a windup closes it climbs to the danger red Dragon's glowHead
+// gives. A lazy chunk with three's GLTFLoader (dragon/model.ts loads both).
 const _at = new THREE.Vector3();
 const _to = new THREE.Color();
 // The fire at rest, over the bloom's threshold, and the sky's share of the body's light.
@@ -124,7 +124,7 @@ export const DragonBody = React.memo(({ gltf, edgeColor, bossPhase, glowIntensit
   );
 });
 
-/** Load the dragon model at `url`: the glTF, and this component to draw it (render/dragonModel.js caches the pair). */
+/** Load the dragon model at `url`: the glTF, and this component to draw it (dragon/model.ts caches the pair). */
 export async function loadDragon(url: string) {
   const gltf = foldFar(await loadModel(url));
   return { gltf, Body: DragonBody };

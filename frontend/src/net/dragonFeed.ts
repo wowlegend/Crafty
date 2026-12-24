@@ -2,7 +2,7 @@
 //
 // The leader flies it and starts its moves. Everyone else flies it to where the leader's packets put it, and winds up the
 // moves it is told of: each browser then judges the strike against its own player where they truly stand, so a dodge that
-// was in time on your screen was in time. The dragon's own code (render/BossEntity.jsx) is a chunk that loads late, so
+// was in time on your screen was in time. The dragon's own code (dragon/Dragon.tsx) is a chunk that loads late, so
 // what arrives waits here for it.
 import { RECOVER_IMMUNE_MS } from '../game/bossCombat.js';
 import type { Point, Triple } from '../types/place.ts';
