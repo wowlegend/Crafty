@@ -32,15 +32,17 @@ else {
   const lists = await Promise.all(Object.keys(TIERS).map((tier) => new Promise((done) => {
     execFile(process.execPath, ['--no-warnings', HERE, '--one', tier], { cwd: APP, timeout: PATIENCE + 20_000, maxBuffer: 1e8 }, (e, said, errors) => {
       if (e) console.log(`first programs, ${tier}: NOT WRITTEN, a first visit waits longer for its world. ${(errors || e.message).trim().split('\n').slice(0, 12).join('\n')}`);
-      let list = { at: [], after: [] };
+      let list = { at: [], after: [], spot: [] };
       if (!e) try { list = JSON.parse(said); } catch { console.log(`first programs, ${tier}: NOT WRITTEN, something else was printed: ${said.slice(0, 300)}`); }
       done([tier, list]);
     });
   })));
   const label = (program) => JSON.parse(program)[1].label, longest = (a, b) => b.length - a.length;
+  // What the card would have to build on the spot, with the page standing still, goes before all.
+  const spot = new Set(lists.flatMap(([, list]) => list.spot)), held = (program) => (spot.has(program) ? 0 : 1);
   const missed = (program) => { const n = MISSED.findIndex((what) => what.test(label(program))); return n < 0 ? MISSED.length : n; };
   // The first picture waits for the last of its own, so the longest to build goes first.
-  for (const [file, of, order] of [['first', 'at', longest], ['next', 'after', (a, b) => missed(a) - missed(b) || longest(a, b)]]) {
+  for (const [file, of, order] of [['first', 'at', (a, b) => held(a) - held(b) || longest(a, b)], ['next', 'after', (a, b) => held(a) - held(b) || missed(a) - missed(b) || longest(a, b)]]) {
     const programs = [...new Set(lists.flatMap(([, list]) => list[of]))].sort(order);
     const at = Object.fromEntries(lists.map(([tier, list]) => [tier, programs.flatMap((p, i) => (list[of].includes(p) ? [i] : []))]));
     // Programs share most of their lines, too far apart for gzip to see: each line is written once, and a text as runs of them, [first, how many, ...].
@@ -51,7 +53,7 @@ else {
       if (out.length && out.at(-2) + out.at(-1) === i) out[out.length - 1] += 1; else out.push(i, 1);
       return out;
     }, []);
-    const packed = gzipSync(JSON.stringify({ programs: programs.map((p) => JSON.parse(p, (k, v) => (k === 'code' ? runs(v) : v))), lines, at, soon: programs.filter((p) => missed(p) < MISSED.length).length }), { level: 9 });
+    const packed = gzipSync(JSON.stringify({ programs: programs.map((p) => JSON.parse(p, (k, v) => (k === 'code' ? runs(v) : v))), lines, at, soon: programs.filter((p) => !held(p) || missed(p) < MISSED.length).length }), { level: 9 });
     writeFileSync(join(resolve(process.argv[2] ?? join(APP, 'build')), `${file}-programs.bin`), packed);
     console.log(`${file} programs: ${lists.map(([tier]) => `${at[tier].length} at ${tier}`).join(', ')}, ${Math.round(packed.length / 1024)} KB on the line\n  ${[...new Set(programs.map(label))].join(', ')}`);
   }
@@ -68,8 +70,8 @@ function anything(own = {}) {
   } });
 }
 
-/** A card that keeps what it is asked for: in the list that `where` gives at the time. */
-function card(where) {
+/** A card that keeps what it is asked for: in the list that `where` gives at the time, and in `spot` too what it is to build on the spot. */
+function card(where, spot) {
   const from = new WeakMap();
   const written = (v) => {
     if (!v || typeof v !== 'object') return v;
@@ -97,6 +99,10 @@ function card(where) {
   };
   for (const how of ['createRenderPipelineAsync', 'createComputePipelineAsync']) device[how] = async (what) => {
     if (what.label) where().push([how, written(what)]); // the speed test's own (render/deviceTest.ts) has no name
+    return anything({ label: what.label });
+  };
+  device.createRenderPipeline = (what) => {
+    if (what.label) { const one = ['createRenderPipelineAsync', written(what)]; where().push(one); spot.push(one); }
     return anything({ label: what.label });
   };
   const adapter = { features: device.features, limits: device.limits, info: { vendor: '', architecture: '', device: '', description: '', isFallbackAdapter: false }, isFallbackAdapter: false, requestDevice: async () => device };
@@ -195,10 +201,10 @@ async function modules() {
 }
 
 async function one(tier) {
-  const at = [], after = [];
+  const at = [], after = [], spot = [];
   let store = null;
   const drawn = () => { const s = store?.getState(); return !!s && s.worldDrawn && s.isSpawnChunkLoaded; };
-  await page(card(() => (store?.getState().worldDrawn ? after : at)));
+  await page(card(() => (store?.getState().worldDrawn ? after : at), spot));
   const load = await modules();
   const said = new Set();
   for (const k of ['log', 'info', 'warn', 'error']) console[k] = (...a) => said.add(a.map((x) => x?.stack ?? String(x)).join(' ').slice(0, 400));
@@ -219,7 +225,7 @@ async function one(tier) {
   if (!drawn() || opened !== tier || !at.length) { process.stderr.write(`drawn ${drawn()}, at ${opened}, ${at.length} programs\n${[...said].join('\n')}\n`); process.exit(1); }
   // The count of materials made so far, which three writes after a name, is nobody's.
   const once = (list, but = []) => [...new Set(list.map(([how, what]) => JSON.stringify([how, { ...what, label: what.label.replace(/^renderPipeline_|_\d+$/g, '') }])))].filter((p) => !but.includes(p));
-  const text = JSON.stringify({ at: once(at), after: once(after, once(at)) });
+  const text = JSON.stringify({ at: once(at), after: once(after, once(at)), spot: once(spot) });
   await new Promise((done) => { process.stdout.write(text, done); });
   process.exit(0);
 }
