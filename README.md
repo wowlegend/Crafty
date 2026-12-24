@@ -1,6 +1,6 @@
 <!-- The pictures are the running game, filmed by frontend/scripts/visual/media.mjs (what: _shots.mjs) and encoded by media-encode.mjs. -->
 <p align="center">
-  <a href="https://crafty-game.vercel.app/">
+  <a href="https://crafty.neondrop.gg/">
     <picture>
       <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark) and (max-width: 640px)" srcset="docs/media/opening-night-tall.jpg">
       <source media="(prefers-reduced-motion: reduce) and (max-width: 640px)" srcset="docs/media/opening-day-tall.jpg">
@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <a href="https://crafty-game.vercel.app/"><img src="docs/media/play.webp" height="53" alt="Play in your browser"></a>
+  <a href="https://crafty.neondrop.gg/"><img src="docs/media/play.webp" height="53" alt="Play in your browser"></a>
   <br>
   <sub>Free. Nothing to install, no account. On a computer, a tablet or a phone, with keys, a controller or your thumbs.</sub>
 </p>
@@ -33,7 +33,7 @@ GitHub is dark, night has fallen on the village. And it mends as you read.
 ### Every crack, joined in gold
 
 <p align="center">
-  <a href="https://crafty-game.vercel.app/">
+  <a href="https://crafty.neondrop.gg/">
     <picture>
       <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/mend.jpg">
       <source type="image/avif" srcset="docs/media/mend.avif">
@@ -50,7 +50,7 @@ that stands on its head, and a pirate with three maps. Finish one, and its stone
 ### Fire, frost, storm and void
 
 <p align="center">
-  <a href="https://crafty-game.vercel.app/">
+  <a href="https://crafty.neondrop.gg/">
     <picture>
       <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/fight.jpg">
       <source type="image/avif" srcset="docs/media/fight.avif">
@@ -67,7 +67,7 @@ it, spread it, break it. Thirty-five runes change what a blow, a dodge or a guar
 ### Twenty-eight who might come with you
 
 <p align="center">
-  <a href="https://crafty-game.vercel.app/">
+  <a href="https://crafty.neondrop.gg/">
     <picture>
       <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/family.jpg">
       <source type="image/avif" srcset="docs/media/family.avif">
@@ -84,7 +84,7 @@ matter: you name it, you raise it, and one day it carries you.
 ### Then the sun goes down
 
 <p align="center">
-  <a href="https://crafty-game.vercel.app/">
+  <a href="https://crafty.neondrop.gg/">
     <picture>
       <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/blood-moon.jpg">
       <source type="image/avif" srcset="docs/media/blood-moon.avif">
@@ -100,7 +100,7 @@ Monsters come for the village fire every night, and every few nights the moon co
 ### A ship, a kite, and no edge to the land
 
 <p align="center">
-  <a href="https://crafty-game.vercel.app/">
+  <a href="https://crafty.neondrop.gg/">
     <picture>
       <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/ship.jpg">
       <source type="image/avif" srcset="docs/media/ship.avif">
@@ -117,7 +117,7 @@ the wheel of your own ship, with nine islands to find. There is a rod for the qu
 ### The last island is asleep
 
 <p align="center">
-  <a href="https://crafty-game.vercel.app/">
+  <a href="https://crafty.neondrop.gg/">
     <picture>
       <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/giant.jpg">
       <source type="image/avif" srcset="docs/media/giant.avif">
@@ -133,7 +133,7 @@ The pirate's X marks a hill on a beach. Dig there, and the hill stands up. You w
 ### Bring your friends
 
 <p align="center">
-  <a href="https://crafty-game.vercel.app/">
+  <a href="https://crafty.neondrop.gg/">
     <picture>
       <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/heroes.jpg">
       <source type="image/avif" srcset="docs/media/heroes.avif">
