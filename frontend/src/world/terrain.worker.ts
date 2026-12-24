@@ -19,7 +19,7 @@ import { riftClothes } from '../missions/rift/site.ts';
 import { seaKeepsWhole } from '../sea/seaColumn.ts';
 import { columnSurface, aboveTreeLine } from './columnSurface.ts';
 import { roofs } from './caveRoof.ts';
-import { cavesNear } from './caves/where.ts';
+import { caveIn, cavesNear } from './caves/where.ts';
 import { FUNGUS_GLOW_M, fungusGlows } from './caves/growth.ts';
 import { carveCaves, pocketVeins, type Hollowed } from './caves/carve.ts';
 import { brightOf, isOpen, lightChunk, type LitChunk } from './caves/chunkLight.ts';
@@ -225,6 +225,7 @@ self.onmessage = function({ data: { type, payload } }: MessageEvent<ToLand>) {
     for (const [key, at] of seams) relit.set(key, at);
     relight(named.keys());
   }
+  else if (type === 'cave_in') tell({ type: 'cave_is', payload: { ...payload, seed: worldSeed, cave: caveIn(noise2D, payload.i, payload.j) } });
   else if (type === 'light_at') {
     const { cx, cz, x, y, z } = payload, known = smoothGround && loadedKeys.has(`${cx}_${cz}`) && y >= 0;
     const { at, letIn } = known ? litRound(cx, cz) : { at: [], letIn: null };

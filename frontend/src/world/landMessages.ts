@@ -1,5 +1,6 @@
 // landMessages.ts — what the page and the land's worker (terrain.worker.ts) say to each other. A message with a chunk (cx, cz)
 // names its cells inside that chunk; one without names world cells.
+import type { Cave } from './caves/where.ts';
 import type { packMesh, packIndices } from './chunkPayload.ts';
 import type { groundMode } from './groundMode.ts';
 import type { Cover } from './loadedCover.ts';
@@ -8,6 +9,7 @@ import type { TreeLeft } from './treeCut.ts';
 
 interface Cell { x: number; y: number; z: number }
 interface ChunkAt { cx: number; cz: number }
+interface Square { i: number; j: number }
 /** What a removal owes in place of the block it takes: a chest's voxel is wood. */
 export type Drop = 'chest';
 /** Who took a block: only the player's own is paid, counted and sounded (world/mineAtHit.ts creditBrokenBlock). */
@@ -28,6 +30,8 @@ export type ToLand =
   | { type: 'fell'; payload: ChunkAt & { x: number; z: number; /** On a stump: what is left of the tree must still be what the page saw. */ stump: boolean; source?: Breaker } }
   /** How much of the sky's light comes to a place, which need not be a cell's middle: answered by `light_is` (world/caves/eyeLight.ts). */
   | { type: 'light_at'; payload: ChunkAt & Cell }
+  /** The cave of a square of the country (world/caves/where.ts): answered by `cave_is`. */
+  | { type: 'cave_in'; payload: Square }
   /** What friends changed, [x, y, z, block]; null puts a cell back as the world made it. With `waits`, a lantern among them gives no light
    *  yet, and the light of one that is gone lies on the rock still, till `lanterns` names its cell. */
   | { type: 'friend_edits'; payload: { cells: [x: number, y: number, z: number, block: number | null][]; waits?: boolean } }
@@ -78,6 +82,7 @@ export type FromLand =
   | { type: 'cells_edited'; payload: { id: number; applied: number[]; broken: BrokenBlock[] } }
   | { type: 'tree_felled'; payload: FelledTree }
   | { type: 'light_is'; payload: LightIs }
+  | { type: 'cave_is'; payload: Square & { seed: number; cave: Cave | null } }
   | { type: 'chunk_mesh'; payload: ChunkNews };
 
 /** The worker as the page holds it. */

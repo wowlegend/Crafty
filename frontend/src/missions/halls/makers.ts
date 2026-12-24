@@ -1,4 +1,4 @@
-// makers.ts — what is made for the missions' halls ahead of time, by name: what halls.worker.ts runs, and quarry.ts where there is no worker.
+// makers.ts — what is made for the missions' halls, and of the Ember Rift, ahead of time, by name: what halls.worker.ts runs, and quarry.ts where there is no worker.
 import { BLOCK_ID } from '../../world/blockIds.js';
 import { BELL_LIGHT, bellHall, chain, greatBell } from '../bell/hall.ts';
 import { COURT_LIGHT, MIRROR_LIGHT, mirrorDoor, mirrorFront, mirrorRing, mirrorRoom, mirrorStand, mirrorWays } from '../mirror/hall.ts';
@@ -7,6 +7,7 @@ import { mirrorPlan } from '../mirror/plan.ts';
 import { bake, type Hall } from './bake.ts';
 import type { Light } from './mason.ts';
 import { outlook, type Outlook } from './sight.ts';
+import { riftShapes, type RiftShapes } from '../rift/rock.ts';
 
 /** What hangs free and turns: no light is laid on it beforehand. */
 const LOOSE: Light = { lamps: [], solid: () => false, sky: Infinity };
@@ -32,6 +33,6 @@ export const SIGHTS = {
 } satisfies Record<string, () => Outlook>;
 export type HallName = keyof typeof HALLS;
 export type SightName = keyof typeof SIGHTS;
-export type WorkName = HallName | SightName;
-export type Work<N extends WorkName> = N extends HallName ? Hall : Outlook;
-export const WORKS: { [N in WorkName]: () => Work<N> } = { ...HALLS, ...SIGHTS };
+export type WorkName = HallName | SightName | 'rift';
+export type Work<N extends WorkName> = N extends HallName ? Hall : N extends SightName ? Outlook : RiftShapes;
+export const WORKS: { [N in WorkName]: () => Work<N> } = { ...HALLS, ...SIGHTS, rift: riftShapes };
