@@ -1,0 +1,70 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 958,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 16.302,
+   "real": 35.898199999999996,
+   "did": {
+    "steps": 494
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Twin Knives",
+    "dug": 0
+   },
+   "game": 36.102,
+   "real": 29.844,
+   "did": {
+    "steps": 1094,
+    "swings": 29,
+    "casts": 9,
+    "dodges": 5,
+    "heavies": 1,
+    "roars": 1,
+    "metres": 198
+   },
+   "said": []
+  },
+  {
+   "name": "death",
+   "ok": true,
+   "error": null,
+   "out": {
+    "fellAt": [
+     14,
+     -3
+    ],
+    "roseAt": [
+     2,
+     2
+    ],
+    "coinsLost": 0,
+    "mobs": 16
+   },
+   "game": 3.267,
+   "real": 1.6103000000000174,
+   "did": {
+    "steps": 99,
+    "falls": 1,
+    "metres": 3
+   },
+   "said": [
+    "77s fell: {\"at\":[14.3,52.9,-2.7],\"health\":\"0/210\",\"alive\":false,\"level\":3,\"coins\":62,\"day\":true,\"night\":0,\"story\":{\"index\":0},\"missionHere\":null,\"foes\":[],\"panel\":[]}",
+    "79s a zombie stands in a wall at -34.0, -11.3: came from -33.1, -13.6, no act "
+   ]
+  }
+ ],
+ "turned": []
+}
