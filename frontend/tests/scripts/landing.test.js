@@ -6,7 +6,7 @@ import { fixtureGit } from './_isolatedGit.js';
 import { afterRed, isDue, loses, reach, word } from '../../scripts/ci/train.mjs';
 import { isBlind, pieces, seconds } from '../../scripts/ci/full-suite.mjs';
 import { mergeRegistry } from '../../scripts/ci/registry-merge.mjs';
-import { builtFrom, isSwitch, ledger, next, owes, playable, room } from '../../scripts/ci/live.mjs';
+import { builtFrom, isSwitch, ledger, mirror, next, owes, playable, room } from '../../scripts/ci/live.mjs';
 import { health, landingLines } from '../../scripts/dev/land.mjs';
 import { UNPLAYABLE } from '../e2e/_boot.js';
 import { sameNames } from '../../scripts/dev/same-names.mjs';
@@ -229,10 +229,11 @@ describe('what goes live', () => {
       vi.stubEnv('GIT_WORK_TREE', work);
       use({
         answer: (path, what) => writeFileSync(says(path), JSON.stringify(what)),
-        commit: (files) => {
+        git: (...a) => fixtureGit(work, ...a),
+        commit: (files, words = 'x') => {
           for (const [name, text] of Object.entries(files)) writeFileSync(join(work, 'frontend', name), text);
           fixtureGit(work, 'add', '.');
-          fixtureGit(work, '-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-qm', 'x');
+          fixtureGit(work, '-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgSign=false', 'commit', '-qm', words);
           return fixtureGit(work, 'rev-parse', 'HEAD');
         },
         ask: (sha) => fixtureGit(work, 'update-ref', 'refs/live/asked', sha),
@@ -304,6 +305,45 @@ describe('what goes live', () => {
     const header = commit({ 'vercel.json': vercel(false, 0) });
     expect(owes(same, header)).toBe(true);
     expect(owes(header, commit({ 'tailwind.config.cjs': '1' }))).toBe(true);
+  }));
+
+  const later = (minutes) => ({ now: Date.now() + minutes * 60_000 });
+  it('comes to the second address once an hour, as main stands then, and at once when it takes a broken landing back', () => standIn(({ answer, commit, git }) => {
+    const there = () => git('rev-parse', 'refs/heads/live'), said = [], to = (sha, at, more) => mirror(sha, (s) => said.push(s), { ...later(at), ...more });
+    const one = commit({ 'src/a': '1' });
+    to(one, 0);
+    const two = commit({ 'src/a': '2' });
+    expect([to(two, 20), there()]).toEqual([true, one]);
+    expect([to(two, 61), there()]).toEqual([false, two]);
+    // It waited an hour for its turn: the next one's hour begins when it went, not when it was made.
+    answer('activity?ref=refs/heads/live&per_page=1', [{ timestamp: new Date(later(61).now).toISOString() }]);
+    const three = commit({ 'src/a': '3' });
+    expect([to(three, 90), there()]).toEqual([true, two]);
+    expect([to(three, 122), there()]).toEqual([false, three]);
+    // One from before, and one with nothing new in it, are no version.
+    expect([to(two, 500), to(commit({ 'src/b/a.test.ts': '1' }), 500), there()]).toEqual([false, false, three]);
+    // Nor is a game known to be broken; what takes a landing back goes whatever the hour.
+    expect([to(commit({ 'src/a': 'throws' }), 500, { good: false }), there()]).toEqual([false, three]);
+    const back = commit({ 'src/a': '4' }, 'Revert #4: it broke the game on main');
+    expect([to(back, 0, { good: false }), there()]).toEqual([false, back]);
+    expect(said).toHaveLength(4);
+  }));
+  it('comes to the second address from a main whose history was written anew, and what did not go is said', () => standIn(({ commit, git }) => {
+    const there = () => git('rev-parse', 'refs/heads/live'), said = [], to = (sha) => mirror(sha, (s) => said.push(s), later(61));
+    to(commit({ 'src/a': '1' }));
+    git('checkout', '-q', '--orphan', 'anew');
+    const anew = commit({ 'src/a': '2' });
+    to(anew);
+    expect(there()).toBe(anew);
+    // Somebody else moved it after it was looked at: fetched from a copy of before, pushed to what is there now.
+    const next = commit({ 'src/a': '3' });
+    git('clone', '-q', '--bare', '.', '../before.git');
+    git('config', 'remote.origin.pushurl', git('config', 'remote.origin.url'));
+    git('config', 'remote.origin.url', '../before.git');
+    git('update-ref', 'refs/heads/live', next);
+    to(commit({ 'src/a': '4' }));
+    expect(there()).toBe(next);
+    expect(said.at(-1)).toMatch(/DID NOT GO to the second address: ! \[rejected\]/);
   }));
 
   it('is read from the page', () => {

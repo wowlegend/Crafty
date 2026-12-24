@@ -75,15 +75,6 @@ export function publish(on) {
   asks(on);
   for (let i = 0; i < 12 && !vercel(on); i++) execFileSync('sleep', [String(MIN / 20_000)]);
 }
-/** The branch Cloudflare builds the game from (wrangler.jsonc). Its free plan has 3000 minutes of building a month, and one takes about two:
- *  a version an hour, and never one that Vercel was not asked for. */
-const MIRROR = 'refs/heads/live';
-const MIRROR_GAP = 60 * MIN;
-export function mirror(on, now = Date.now()) {
-  tryGit('fetch', '--quiet', 'origin', `+${MIRROR}:refs/live/mirror`);
-  const at = Number(tryGit('log', '-1', '--format=%ct', 'refs/live/mirror') || 0) * 1000;
-  if (now - at >= MIRROR_GAP) tryGit('push', '--quiet', 'origin', `${on}:${MIRROR}`);
-}
 /** Remember it, so a refusal is seen and tried again. */
 export const asks = (sha) => tryGit('push', '--quiet', '--force', 'origin', `${sha}:${ASKED}`);
 
@@ -117,5 +108,47 @@ export function ledger() {
 
 const GAME = ['src', 'public', 'api', 'index.html', 'package.json', 'package-lock.json', 'vite.config.js', 'tailwind.config.cjs', 'postcss.config.cjs'].map((f) => `:/frontend/${f}`);
 const served = (sha) => (tryGit('show', `${sha}:frontend/vercel.json`) || '').replace(SWITCH, '');
+const differ = (a, b, files) => tryGit('diff', '--quiet', a, b, '--', ...files, ':(exclude,top)frontend/src/**/*.test.*') === null;
 /** Whether a player would get anything new from `sha` that `last` does not have, or get it in another way (vercel.json's headers). */
-export const owes = (last, sha) => !last || served(last) !== served(sha) || tryGit('diff', '--quiet', last, sha, '--', ...GAME, ':(exclude,top)frontend/src/**/*.test.*') === null;
+export const owes = (last, sha) => !last || served(last) !== served(sha) || differ(last, sha, GAME);
+
+/** PURE. The landing that a commit of the guard's takes back, in its own words, or undefined. */
+export const takesBack = (subject) => /^Revert (\S+): it broke the game on main$/.exec(subject)?.[1];
+
+/** The branch Cloudflare builds the second address from (wrangler.jsonc). It counts building: 3000 minutes a month on the free plan, 6000
+ *  on the paid one and money past them, and a version takes about two. So it gets one an hour, only when that changes what it serves,
+ *  and never a game that Vercel was not asked for. Only what takes a broken landing back does not wait for its hour. */
+const MIRROR = 'refs/heads/live';
+const MIRROR_GAP = 60 * MIN;
+const WORKER = [':/wrangler.jsonc', ':/frontend/cloud', ':/frontend/scripts/cloud/bundle.mjs'];
+/** When the branch came to `was`: that commit can have waited on main for its hour. GitHub is asked only when the answer can matter. */
+function moved(was, now) {
+  const made = Number(tryGit('log', '-1', '--format=%ct', was)) * 1000;
+  if (now - made < MIRROR_GAP) return made;
+  try { return Date.parse(api(`repos/${REPO}/activity?ref=${MIRROR}&per_page=1`)[0].timestamp) || made; } catch { return made; }
+}
+/** Bring the second address to `sha`, a commit of main, when it is its turn. True while it still waits for its hour. Never throws: what
+ *  did not go is said, and the next time asks again. With `good` false the game there is known to be broken, and only what takes a
+ *  landing back goes. */
+export function mirror(sha, log, { good = true, now = Date.now() } = {}) {
+  tryGit('fetch', '--quiet', 'origin', `+${MIRROR}:refs/live/mirror`);
+  const was = tryGit('rev-parse', '-q', '--verify', 'refs/live/mirror') || '';
+  if (was) {
+    // It can have a later one: the guard's, while the train still had the main of before.
+    if (tryGit('merge-base', '--is-ancestor', sha, was) !== null || !differ(was, sha, [...GAME, ...WORKER])) return false;
+    if (!(tryGit('log', '--format=%s', `${was}..${sha}`) || '').split('\n').some(takesBack)) {
+      if (now - moved(was, now) < MIRROR_GAP) return true;
+      if (!good) return false;
+    }
+  }
+  try {
+    // By force, since a main whose history was written anew does not go on from what is there; and only over what was seen there, so
+    // that when the train and the guard push at once the later version is not lost.
+    git('push', '--quiet', `--force-with-lease=${MIRROR}:${was}`, 'origin', `${sha}:${MIRROR}`);
+    log(`${sha.slice(0, 10)} goes to the second address`);
+  } catch (e) {
+    const said = String(e.stderr || e.message).trim().split('\n').map((l) => l.trim());
+    log(`${sha.slice(0, 10)} DID NOT GO to the second address: ${said.find((l) => /^(!|fatal|error)/.test(l)) ?? said[0]}`);
+  }
+  return false;
+}
