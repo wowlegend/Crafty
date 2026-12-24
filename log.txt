@@ -1,0 +1,18 @@
+ok   title (22 s played in 24 s) {} {"steps":652}
+ok   first fight (28 s played in 11 s) {"weapon":"Watchman's Pike","dug":0} {"steps":834,"swings":18,"casts":6,"dodges":3,"roars":1,"metres":150}
+ok   first errand (66 s played in 3 s) {"level":3,"coins":62,"at":"12","left":17} {"steps":176,"metres":42}
+       128s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (7 s played in 3 s) {"stone":15,"bought":"goods:chest","weapon":"Watchman's Pike"} {"steps":223,"metres":31}
+  ... works, 45 s: 3156 steps, {"at":[22.5,54.6,-8],"health":"225/225","alive":true,"level":3,"coins":62,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":["skeleton 11.9 m"],"panel":[]}
+  ... works, 90 s: 3582 steps, {"at":[27.1,55,-3.5],"health":"169/225","alive":true,"level":3,"coins":62,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":["skitterling 6.1 m","skeleton 9.8 m"],"panel":[]}
+  ... works, 135 s: 3889 steps, {"at":[18,53.2,-1.1],"health":"245/245","alive":true,"level":4,"coins":66,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+STOP works (32 s played in 138 s) {} {"steps":962,"swings":1,"casts":1,"roars":1,"metres":65}
+::warning title=The robot stopped at "works" the first time (touch)::3 blocks set and 0 of them broken again | {"at":[18,53.2,-1.1],"health":"245/245","alive":true,"level":4,"coins":66,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+  ... works, 45 s: 284 steps, {"at":[23.1,54.7,-9.9],"health":"225/225","alive":true,"level":3,"coins":62,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+  ... works, 90 s: 603 steps, {"at":[23.2,55.6,-8.8],"health":"225/225","alive":true,"level":3,"coins":62,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+ok   works (23 s played in 109 s) {"tree":"oak","chops":5,"wood":3,"dug":14,"built":6,"broken":6} {"steps":692,"metres":26}
+ok   watchtower (16 s played in 4 s) {"metres":29,"steps":63,"health":225} {"steps":478,"jumps":6,"metres":89}
+ok   powers (1300 s played in 24 s) {"casts":2,"lit":1,"blows":1,"grown":1,"greats":0,"burst":2,"felled":1} {"steps":3022,"casts":2,"metres":27}
+       1366s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (touch, dice 1): 7 of 7 legs, 24 min of play in 3.0 min, "works" at the second try
