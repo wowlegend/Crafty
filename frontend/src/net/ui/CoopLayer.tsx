@@ -21,6 +21,7 @@ import { colourHex, nameText } from '../names.ts';
 import { arrive, currentPlay, emote, goHome, knockAgain, letIn, ping, turnAway, useCoop, type NewsKind } from '../session.ts';
 import { EMOTES, EMOTE_KINDS, type EmoteKind } from './emotes.ts';
 import { COOP_STRINGS, type CoopLine } from './coopStrings.ts';
+import { sayWhy } from './whyLine.ts';
 import { DuelHud, answerDuel, askForDuel, askedToDuel } from './DuelHud.tsx';
 import { Asks } from './Asks.tsx';
 import { Gem } from './CardPicker.tsx';
@@ -108,7 +109,7 @@ function pick(k: Pick) {
 
 export function CoopLayer() {
   const t = useT();
-  const { role, status, problem, requests, news } = useCoop();
+  const { role, status, problem, requests, news, open } = useCoop();
   const locale = useGameStore((s) => s.locale);
   const started = useGameStore((s) => s.gameStarted);
   const built = useGameStore((s) => s.isSpawnChunkLoaded && s.worldDrawn);
@@ -159,8 +160,8 @@ export function CoopLayer() {
     // A phone that slept or changed networks: the host's world may be open still, and the address holds its code.
     const again = problem === 'lost';
     return (
-      <Standstill solid role="alertdialog" testId="coop-ended" title={t('coop.ended')} text={`${problem ? t(`coop.why.${problem}`) : ''} ${t('coop.ended.body')}`}
-        action={t(again ? 'coop.again' : 'coop.leave')} onAction={again ? knockAgain : goHome} actionTestId={again ? 'coop-again' : 'coop-home'}>
+      <Standstill solid role="alertdialog" testId="coop-ended" title={t('coop.ended')} text={`${problem ? sayWhy(t, problem, open) : ''} ${t('coop.ended.body')}`}
+        action={t(again ? (open ? 'coop.world.again' : 'coop.again') : 'coop.leave')} onAction={again ? knockAgain : goHome} actionTestId={again ? 'coop-again' : 'coop-home'}>
         {again && <Button size="lg" variant="secondary" onClick={goHome} data-testid="coop-home">{t('coop.leave')}</Button>}
       </Standstill>
     );
