@@ -1,0 +1,12 @@
+ok   title (1 s played in 5 s) {} {"steps":16}
+ok   first fight (27 s played in 9 s) {"weapon":"Militia Sword"} {"steps":807,"swings":16,"casts":8,"dodges":3,"roars":1,"jumps":1,"metres":143}
+ok   first errand (63 s played in 1 s) {"level":3,"coins":66,"at":"10","left":16} {"steps":103,"metres":14}
+       111s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (10 s played in 2 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Militia Sword"} {"steps":299,"metres":54}
+ok   works (22 s played in 39 s) {"tree":"oak","chops":1,"wood":3,"dug":14,"built":5,"broken":4} {"steps":654,"metres":27}
+::warning title=A known fault (keys)::155s KNOWN the oak was cut through at 1.35 m, and wood of it still hangs at 2.6 m and 3.5 m
+ok   powers (1350 s played in 26 s) {"casts":3,"lit":1,"blows":1,"grown":3,"greats":1,"burst":1} {"steps":4532,"casts":3,"metres":27}
+       1524s put away for 20 minutes in a fight, and all stood as it was left
+ok   watchtower (49 s played in 15 s) {"metres":30,"steps":64,"health":275} {"steps":1495,"swings":54,"casts":20,"dodges":17,"roars":2,"jumps":6,"metres":342}
+
+robot (keys): 7 of 7 legs, 25 min of play in 1.6 min
