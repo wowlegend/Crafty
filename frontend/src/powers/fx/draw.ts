@@ -409,7 +409,8 @@ export function makeFx(looks: Looks) {
     mote(MOTE.glow, hx, hy, hz, 0, 0, 0, c.core, 0.16, 0.04);
     for (let n = dt * 55; n > 0; n -= 1) if (n >= 1 || Math.random() < n) { const [x, y, z] = at(rand(-1.2, 1), rand(0.1, 0.7)); mote(f.el === 'frost' ? MOTE.flake : f.el === 'fire' ? MOTE.ember : MOTE.spark, x, y, z, rand(-1, 1), rand(0.4, 2.4), rand(-1, 1), Math.random() < 0.4 ? c.core : c.glow, f.el === 'frost' ? rand(0.1, 0.2) : rand(0.05, 0.1), rand(0.25, 0.7), 1, 1.2, 0.3); }
     if (f.el === 'fire' && chance(30, dt)) { const [x, y, z] = at(rand(-1, 0.8), 0.5); mote(MOTE.glow, x, y, z, 0, 1.4, 0, c.glow, rand(0.4, 0.7), rand(0.2, 0.4), 0, 1); }
-    if (f.el === 'storm' && Math.random() < 0.5) { const a = at(rand(-1, 1), 0.4), b = at(rand(-1.4, 1.2), rand(-0.4, 1)); lightning(...a, ...b, 0.05, 0.8 * lit, Math.random(), c.glow, 0, 0.25); }
+    if (f.el === 'storm') { // somewhere else each frame, and always there: a light that came and went would strobe
+      const a = at(rand(-1, 1), 0.4), b = at(rand(-1.4, 1.2), rand(-0.4, 1)); lightning(...a, ...b, 0.05, 0.45 * lit, Math.random(), c.glow, 0, 0.25); }
   };
   /** A small one of an element, for what circles and what is worn. */
   const bead = (el: Tint, x: number, y: number, z: number, k: number, now: number, dt: number, seed: number) => {
@@ -417,7 +418,7 @@ export function makeFx(looks: Looks) {
     if (el === 'void') { star(x, y, z, 0.42 * k, 1, seed); return; }
     if (el === 'fire') flame(x, y - 0.3 * k, z, 0.62 * k, 0.75 * k, 1, seed);
     else { mote(MOTE.glow, x, y, z, 0, 0, 0, c.glow, 0.46 * k, 0.05); mote(el === 'frost' ? MOTE.flake : MOTE.glow, x, y, z, 0, 0, 0, c.core, 0.22 * k, 0.05); }
-    if (el === 'storm' && h1(Math.floor(now / 60) + seed * 91) < 0.6) lightning(x + rand(-0.3, 0.3) * k, y + rand(-0.3, 0.3) * k, z + rand(-0.3, 0.3) * k, x + rand(-0.3, 0.3) * k, y + rand(-0.3, 0.3) * k, z + rand(-0.3, 0.3) * k, 0.03, 0.9, seed + now, c.glow, 0, 0.3);
+    if (el === 'storm') lightning(x + rand(-0.3, 0.3) * k, y + rand(-0.3, 0.3) * k, z + rand(-0.3, 0.3) * k, x + rand(-0.3, 0.3) * k, y + rand(-0.3, 0.3) * k, z + rand(-0.3, 0.3) * k, 0.03, 0.55, seed + now, c.glow, 0, 0.3);
     if (chance(12, dt)) mote(el === 'frost' ? MOTE.flake : el === 'fire' ? MOTE.ember : MOTE.spark, x, y, z, rand(-0.6, 0.6), rand(-0.2, 0.9), rand(-0.6, 0.6), c.core, 0.07, rand(0.3, 0.6), 0.5, 1);
   };
   /** What a rune leaves standing. */

@@ -908,6 +908,32 @@ describe('one crowd of monsters', () => {
     expect((friend.mob(id).wetUntil ?? 0) - friend.game.clock.worldNow()).toBeGreaterThan(10000);
   });
 
+  it('keeps the ice either puts on it though the other had just soaked and lit it, and holds the same on both screens', async () => {
+    const { host, friend } = w, id = host.spawn('zombie', 10, 0);
+    await w.seconds(1);
+    const put = (p, k, ms) => { p.mob(id)[k] = p.game.clock.worldNow() + ms; }, left = (p) => ['wetUntil', 'chargedUntil', 'frozenUntil'].map((k) => (p.mob(id)[k] ?? 0) > p.game.clock.worldNow() + 1000);
+    put(friend, 'wetUntil', 6000);
+    await w.seconds(0.15);
+    put(friend, 'chargedUntil', 6000);
+    await w.seconds(0.1);
+    put(host, 'frozenUntil', 3500);
+    await w.seconds(1);
+    expect([left(host), left(friend)]).toEqual([[true, true, true], [true, true, true]]);
+  });
+
+  it('flinches at each small blow on the other\'s screen, and at nothing that burns it', async () => {
+    const { host, friend } = w, id = host.spawn('zombie', 10, 0), mine = host.mob(id);
+    mine.maxHealth = mine.health = 1000;
+    await w.seconds(1);
+    mine.burnUntil = host.game.clock.worldNow() + 9000;
+    let flinches = 0, last = friend.mob(id).lastHit;
+    const { damageMob } = host.game.methods.GameMethods, see = () => { const { lastHit } = friend.mob(id); if (lastHit !== last) { last = lastHit; flinches += 1; } };
+    for (let i = 0; i < 6; i++) { damageMob(id, 30, 'fireball', 'player-dot', true); await w.seconds(0.3); see(); }
+    expect(flinches).toBe(0);
+    for (let i = 0; i < 3; i++) { host.hit(id, 20); await w.seconds(0.3); see(); }
+    expect(flinches).toBe(3);
+  });
+
   it('one beside the host is a friend\'s to pick up, stays in their hand, and goes back when they put it down', async () => {
     const { host, friend } = w;
     friend.go({ x: 10, z: 0 });

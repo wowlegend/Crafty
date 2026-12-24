@@ -1,12 +1,15 @@
 // A friend's fight as this browser shows it: the move their record names, at the moment it names, and what their blade meets here.
 import { Vector3 } from 'three';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Mob } from '../../src/ecs/entity.ts';
 import { ecs } from '../../src/ecs/world.ts';
 import { FriendFight, movesFor, onFriendBlow, ownActing, showsBlow } from '../../src/fight/friendFight.ts';
 import type { Kit } from '../../src/fight/heroKit.ts';
 import { playerFight } from '../../src/fight/playerFight.ts';
+import { Effects } from '../../src/fight/effects.ts';
+import { makeFighter } from '../../src/fight/fighter.ts';
 import type { Landed } from '../../src/fight/strike.ts';
+import { mayLight } from '../../src/game/flashes.ts';
 import type { Style } from '../../src/game/weapons.ts';
 import { KITS, STYLES } from './kits.ts';
 
@@ -51,6 +54,31 @@ describe('a friend', () => {
     expect(f.step({ act: 0, acts: 2, actMs: 0 }, HERE, 0, true)).toBeNull();
     for (let ms = 0; ms < end; ms += 50) f.step({ act, acts: 3, actMs: ms }, HERE, 0, true);
     expect(landed).toHaveLength(2);
+  });
+  it('is heard to land every blow while the player casts beside them, lit where there is room, and in the dark still throws sparks', () => {
+    vi.useFakeTimers();
+    vi.advanceTimersByTime(60_000);
+    husk(1.1);
+    const f = friend('sword'), lit: boolean[] = [], act = place('sword', 'light1'), { end } = KITS.sword.light1!, dark = new Effects(() => 0.5);
+    offs.push(onFriendBlow((l, on) => { lit.push(on); if (!on) dark.landed(l, undefined, null); }));
+    for (let n = 1; n < 9; n++) for (let ms = 0; ms < 700; ms += 50) { vi.advanceTimersByTime(50); if (ms % 350 === 0) mayLight('own'); f.step(ms < end ? { act, acts: n, actMs: ms } : { act: 0, acts: n, actMs: 0 }, HERE, 0, true); }
+    vi.useRealTimers();
+    expect(lit).toHaveLength(8);
+    expect(new Set(lit).size, String(lit)).toBe(2);
+    const { bits, flashes, lamp } = dark as unknown as { bits: unknown[]; flashes: unknown[]; lamp: { intensity: number } };
+    expect([bits.length > 0, flashes.length, lamp.intensity]).toEqual([true, 0, 0]);
+  });
+  it('and a crowd of others do not put out the light of the player\'s own parry, or of the blow after it', () => {
+    vi.useFakeTimers();
+    vi.advanceTimersByTime(120_000);
+    const fx = new Effects(() => 0.5), me = makeFighter('me', 0), foe = makeFighter(1, 1), at = { x: 0, y: 1, z: 0 };
+    const land = (answer: Landed['answer'], by = foe, to = me) => { Object.assign(fx.lamp, { intensity: 0, heldTill: 0 }); fx.landed({ blow: { damage: 1, force: 2, poise: 0, kind: 'cut', by: by.id, to: to.id, at, dir: at, move: 'x' }, answer, by, to, hold: 0, reaction: null } as unknown as Landed); return fx.lamp.intensity; };
+    for (let t = 0; t < 1500; t += 50) { vi.advanceTimersByTime(50); mayLight('theirs'); mayLight('glint'); }
+    vi.advanceTimersByTime(80);
+    expect(land('parried')).toBeGreaterThan(4);
+    vi.advanceTimersByTime(700);
+    expect(land('hit', me, foe)).toBeGreaterThan(1);
+    vi.useRealTimers();
   });
   it('is never seen to go back in a move, whatever a late packet says', () => {
     const f = friend('sword'), act = place('sword', 'light1'), seen = [0, 100, 200, 170, 180, 260].map((actMs) => f.step({ act, acts: 1, actMs }, HERE, 0, true)!.ms);

@@ -1,5 +1,6 @@
 import { beforeEach, describe, it, expect } from 'vitest';
 import * as THREE from 'three';
+import { me } from '../../src/net/players.ts';
 import {
   hitSequence, squashAmp, mobLook, applyMobLook, FLASH_MS, MIN_SQUASH_FRAMES, SQUASH_MS, CONTACT, FLASH_SHARE } from '../../src/render/feedbackGrammar.js';
 import { mayLight } from '../../src/game/flashes.ts';
@@ -74,6 +75,12 @@ it('a crowd struck out of step whitens no more than three times a second', () =>
   }
   expect(white.length).toBeGreaterThan(4);
   expect(white.length / 4).toBeLessThan(3);
+});
+
+it('one struck far off whitens and takes no light from the player\'s own blows', () => {
+  mayLight('great', -1e9);
+  const { x, z } = me(), far = { x: x + 80, y: 0, z }, seq = {};
+  for (let t = 9000; t < 12_000; t += 500) { expect(hitSequence(seq, t, t, far)).toBe('flash'); hitSequence(seq, t + 100, t, far); expect(mayLight('blow', t + 100)).toBe(true); }
 });
 
 describe('mobLook: contact is the lit band and a white edge', () => {

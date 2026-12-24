@@ -4,7 +4,8 @@
 // All that is light or dust is quads in one draw (drops/light.ts), every piece an instance of one stone (Chips); nothing here has a body in
 // the physics world, and with nothing in the air it costs nothing.
 import * as THREE from 'three';
-import { mayLight, raise, sinks } from '../game/flashes.ts';
+import { raise, sinks, type Whose } from '../game/flashes.ts';
+import { mayLightHere } from '../net/gentle.ts';
 import type { DamageKind } from '../GameMethods.ts';
 import type { Point, Triple } from '../types/place.ts';
 import { FLAME as TONGUE, GLOW, HEART, Light, PUFF as LUMP, RING, STAR, TAIL, type Tint } from '../drops/light.ts';
@@ -76,8 +77,9 @@ export class Scatter {
     b.c[0] = c[0]; b.c[1] = c[1]; b.c[2] = c[2];
   }
 
-  /** A burst of `kind` in `colour`; `amount` 6 for a tick of a fuse, 25 for a hit, 100 and more for something great. `dir` leans it one way. */
-  burst(at: Point, colour: THREE.ColorRepresentation, amount = 25, kind: DamageKind = 'physical', dir: Point | Triple | null = null) {
+  /** A burst of `kind` in `colour`; `amount` 6 for a tick of a fuse, 25 for a hit, 100 and more for something great. `dir` leans it one way; a light
+   *  of nobody's own blow is a glint. */
+  burst(at: Point, colour: THREE.ColorRepresentation, amount = 25, kind: DamageKind = 'physical', dir: Point | Triple | null = null, whose: Whose = 'blow') {
     const R = this.random, big = Math.min(2.4, 0.55 + Math.sqrt(amount) * 0.09), { x, y, z } = at;
     _c.set(colour);
     const most = Math.max(_c.r, _c.g, _c.b, 0.05), c: Tint = [_c.r / most * 1.25, _c.g / most * 1.25, _c.b / most * 1.25];
@@ -90,9 +92,10 @@ export class Scatter {
       }
     };
     const some = (share: number, most: number) => Math.ceil(Math.min(most, amount * share) * this.much);
+    const may = () => mayLightHere(whose, at, big);
     // Of a quick chain of hits the first flashes, and the rest throw their sparks.
-    const flash = (size: number, life: number, k: number) => { if (Math.hypot(x - _eye.x, y - _eye.y, z - _eye.z) > FAR_M || mayLight('blow')) this.bit(FLASH, x, y, z, 0, 0, 0, life, size, 0, 0, c, k); };
-    const lit = (k: number) => { if (raise(this.lamp, k * Math.min(9, 1 + amount * 0.09))) { this.lamp.color.setRGB(c[0], c[1], c[2]); this.lamp.anchor?.position.set(x, y + 0.2, z); } };
+    const flash = (size: number, life: number, k: number) => { if (Math.hypot(x - _eye.x, y - _eye.y, z - _eye.z) > FAR_M || may()) this.bit(FLASH, x, y, z, 0, 0, 0, life, size, 0, 0, c, k); };
+    const lit = (k: number) => { if (raise(this.lamp, k * Math.min(9, 1 + amount * 0.09), may)) { this.lamp.color.setRGB(c[0], c[1], c[2]); this.lamp.anchor?.position.set(x, y + 0.2, z); } };
     switch (kind) {
       case 'fireball':
         throwOut(STREAK, some(0.45, 60), 4.8 * big, 4.8, 0.46, 0.015, 1.5, 10);
@@ -300,8 +303,8 @@ export class Scatter {
           break;
         }
         case ARC: {
-          // It is somewhere else every fortieth of a second.
-          const n = Math.floor(b.age / 0.026) + b.seed * 40, a = k * (1 - t) ** 0.5 * (0.6 + 0.6 * hash(n));
+          // It is somewhere else every fortieth of a second, and as bright: it fades and does not flicker.
+          const n = Math.floor(b.age / 0.026) + b.seed * 40, a = k * 0.9 * (1 - t) ** 0.5;
           for (let j = 0; j < 3; j++) _hot[j] = b.c[j] * 0.8 + 1;
           const v = Math.hypot(b.vx, b.vy, b.vz) || 1, far0 = b.size * 0.4;
           _from.set(x - (b.vx / v) * far0, y - (b.vy / v) * far0, z - (b.vz / v) * far0);

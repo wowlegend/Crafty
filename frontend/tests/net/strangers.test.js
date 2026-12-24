@@ -52,6 +52,28 @@ it('a page passes over a player who makes no sense, and shows the others', () =>
   expect(decodeState(buf).players.map((p) => p.id)).toEqual([4, 6]);
 });
 
+it('whoever is hidden sees nothing more of the one who hid them, until that one lets them; and not even then more than once in five seconds', () => {
+  const id = (p) => { run(100); return decodeState(p.states.at(-1)).players.map((o) => o.id); }, [who] = id(bob).filter((i) => !id(ann).includes(i)); // each is told of all but themselves
+  const them = id(ann).find((i) => !id(bob).includes(i));
+  ann.say({ t: 'about', i: them, y: 'hide' });
+  expect(bob.of('left')).toEqual([{ t: 'left', i: who }]);
+  bob.states.length = 0;
+  run(500);
+  ann.say({ t: 'emote', k: 'wave' });
+  ann.say({ t: 'ping', p: [100, 40, 0] });
+  ann.say({ t: 'fx', o: [100, 40, 0], a: [[NOTE.goesOff, 0, 0, 0, 0, 30]] });
+  ann.say({ t: 'look', w: null, l: 9, b: null, h: 1 });
+  expect(bob.states.flatMap((b) => decodeState(b).players.map((o) => o.id))).not.toContain(who);
+  expect(bob.words.filter((m) => m.i === who && m.t !== 'left')).toEqual([]);
+  expect(eve.of('emote')).toHaveLength(1);
+  for (let n = 0; n < 20; n++) { ann.say({ t: 'about', i: them, y: n % 2 ? 'hide' : 'show' }); run(100); }
+  expect(bob.of('join')).toEqual([]);
+  ann.say({ t: 'about', i: them, y: 'show' });
+  run(5000);
+  expect([bob.of('join').map((m) => m.f.id), bob.of('left')]).toEqual([[who], [{ t: 'left', i: who }]]);
+  expect(id(bob)).toContain(who);
+});
+
 it('what somebody casts is seen by who is near it, and only where they are', () => {
   const burst = [NOTE.goesOff, 0, 0, 0, 0, 30];
   eve.say({ t: 'fx', o: [100, 40, 0], a: [burst] });

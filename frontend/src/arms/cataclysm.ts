@@ -108,12 +108,12 @@ function step() {
     // It comes from over the tallest thing there, and lands on that.
     if (own) ringsRound(c, c.kind === 'resonant' ? CATACLYSMS.resonant.burstR : k.r * 0.7, 12, GREAT);
     if (c.kind === 'burning') {
-      if (own || mayFlash(c, 6)) s.triggerGPUSparks?.(new THREE.Vector3(c.x, c.y + 0.6, c.z), '#FF8A3A', 140, 'fireball');
+      if (own || mayFlash(c, 6)) s.triggerGPUSparks?.(new THREE.Vector3(c.x, c.y + 0.6, c.z), '#FF8A3A', 140, 'fireball', null, own ? 'blow' : 'glint');
       sound('slam', c, 0.6);
       sound('magicExplosion', c, 0.8);
       blast(c, k.r, k.mult, { shove: 2.6, toss: 1.8, color: '#FF7A2A' });
     } else if (c.kind === 'resonant') {
-      if (own || mayFlash(c, 6)) s.triggerGPUSparks?.(new THREE.Vector3(c.x, c.y + 0.8, c.z), '#B36BFF', 110, 'arcane');
+      if (own || mayFlash(c, 6)) s.triggerGPUSparks?.(new THREE.Vector3(c.x, c.y + 0.8, c.z), '#B36BFF', 110, 'arcane', null, own ? 'blow' : 'glint');
       sound('magicExplosion', c, 0.7);
       blast(c, CATACLYSMS.resonant.burstR, k.mult, { shove: 3, toss: 2, color: '#B36BFF' });
     } else if (c.kind === 'frozen') {
