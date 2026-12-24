@@ -28,32 +28,63 @@ describe('worlds as a link', () => {
     expect(await landWorlds(link)).toEqual({ ids: ['local_2', 'local_1'], had: 0, full: 0 });
     expect(listWorlds().map((w) => w.name)).toEqual(['灯笼谷 🏮', 'Old']);
     expect(readWorld('local_2')).toEqual(JSON.parse(before.crafty_world_save_local_2));
-    expect(safari.all()).toEqual(before);
+    const { crafty_worlds_carried: _, ...after } = safari.all();
+    expect(after).toEqual(before);
   });
 
   it('a mail that broke it into lines, or words round it, cost nothing; a piece of it, or anything else, is no world', async () => {
     const code = (await packWorlds(['local_1']))!;
     open(icon);
     expect((await landWorlds(`Here:\n> ${code.replace(/.{60}/g, '$&\r\n')}\n`))?.ids).toEqual(['local_1']);
+    open(browser());
+    expect((await landWorlds(`${code} Have fun with it`))?.ids, 'words after it are none of it').toEqual(['local_1']);
     for (const text of ['', 'hello', code.slice(0, -20), 'CRAFTY1.', 'CRAFTY1.AAAA', `CRAFTY1.${btoa('{"worlds":1}')}`]) expect(await landWorlds(text), text.slice(0, 20)).toBe(null);
   });
 
-  it('a world that is here already is not doubled, and one that moved on in both places is kept twice', async () => {
-    const code = (await packWorlds(['local_1', 'local_2']))!;
-    expect(await landWorlds(code)).toEqual({ ids: ['local_2', 'local_1'], had: 2, full: 0 });
+  const levels = () => listWorlds().map((w) => `${w.name} ${readWorld(w.id)?.progression?.level}`);
+  it('a world that is here already is not doubled, however often it comes and however far it has been played since', async () => {
+    const code = (await packWorlds(['local_1']))!;
+    expect(await landWorlds(code)).toEqual({ ids: ['local_1'], had: 1, full: 0 });
+    // Its own page opened again by its own address: the autosave has moved on meanwhile.
     put('local_1', 'Old', 4, '2026-12-24T08:00:00Z');
-    const landed = (await landWorlds(code))!;
-    expect(landed.had).toBe(1);
-    expect(listWorlds()).toHaveLength(3);
-    expect(readWorld('local_1')?.progression?.level, 'what was played here since stands').toBe(4);
+    expect(await landWorlds(code)).toEqual({ ids: ['local_1'], had: 1, full: 0 });
+    // Brought to where another world has its id, it is a world of its own, and stays that one world.
+    open(icon);
+    put('local_1', 'Mine', 7, '2026-12-01T08:00:00Z');
+    const [id] = (await landWorlds(code))!.ids;
+    expect(levels()).toEqual(['Old 3', 'Mine 7']);
+    put(id, 'Old', 20, '2026-12-24T09:00:00Z');
+    for (let i = 0; i < 3; i++) expect(await landWorlds(code)).toEqual({ ids: [id], had: 1, full: 0 });
+    expect(levels()).toEqual(['Old 20', 'Mine 7']);
   });
 
-  it('with room for some, the newest go in whole and the rest are said to be missing', async () => {
-    const code = (await packWorlds(['local_1', 'local_2']))!;
-    open(icon = browser(safari.all().crafty_world_save_local_2.length + 400));
-    const landed = (await landWorlds(code))!;
-    expect(landed).toMatchObject({ ids: ['local_2'], full: 1 });
+  it('an old copy asked for by hand comes in once beside the world that moved on', async () => {
+    const code = (await packWorlds(['local_1']))!;
+    put('local_1', 'Old', 4, '2026-12-24T08:00:00Z');
+    expect(await landWorlds(code, { asItWas: true })).toMatchObject({ had: 0, full: 0 });
+    expect(await landWorlds(code, { asItWas: true })).toMatchObject({ had: 1, full: 0 });
+    expect(levels()).toEqual(['Old 3', 'Old 4', '灯笼谷 🏮 9']);
+  });
+
+  it('with room for some, the newest go in whole with room left to play them, and the rest are said to be missing', async () => {
+    put('local_0', 'Older', 5, '2026-05-02T10:00:00Z', 30000);
+    put('local_2', '灯笼谷 🏮', 9, '2026-12-23T10:00:00Z', 30000);
+    const code = (await packWorlds(['local_0', 'local_2']))!, size = safari.all().crafty_world_save_local_2.length;
+    open(icon = browser(size * 2));
+    localStorage.setItem('crafty_world_before_visit', '{"id":"x"}');
+    expect(await landWorlds(code)).toMatchObject({ ids: ['local_2'], full: 1 });
     expect(listWorlds().map((w) => w.id), 'no line stands for a world that is not there').toEqual(['local_2']);
+    expect(localStorage.getItem('crafty_world_before_visit'), 'what a friend changed can still be put back').not.toBe(null);
+    put('local_2', '灯笼谷 🏮', 14, '2026-12-24T10:00:00Z', 33000);
+    expect(readWorld('local_2')?.progression?.level, 'it can be saved as it is played').toBe(14);
+    expect((await landWorlds(code))?.ids, 'opened again, it is the one that was played').toEqual(['local_2']);
+  });
+
+  it('a made-up world with a name that is no name comes in with none', async () => {
+    const bytes = await new Response(new Blob([JSON.stringify({ worlds: [{ entry: { id: 'x', name: { a: 1 }, saved_at: 5 }, save: { saved_at: {} } }] })]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer();
+    const got = await landWorlds(`CRAFTY1.${btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '')}`);
+    expect(got).toEqual({ ids: ['x'], had: 0, full: 0 });
+    expect(listWorlds()[0]).toMatchObject({ id: 'x', name: null });
   });
 
   it('what the player set and was taught goes along to a browser that has nothing, and never over an answer given there', async () => {

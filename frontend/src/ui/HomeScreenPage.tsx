@@ -6,6 +6,8 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { m } from 'framer-motion';
 import { useT } from '../i18n/i18n.ts';
 import { linkOf, packWorlds, worldsWorthTaking } from '../game/worldCode.ts';
+import { savePosition } from '../game/saveSchema.ts';
+import { useGameStore } from '../store/useGameStore.jsx';
 import { MenuPage, Heading } from './menu/MenuPage.jsx';
 import { Button, Icon } from './primitives/index.ts';
 import { homeOffered, markHomeOffered } from './homeOffered.ts';
@@ -22,7 +24,7 @@ const Mark = () => <img src="/icon-192.png" alt="" width={56} height={56} />;
 function carryInAddress(code: string) {
   const was = location.href, manifest = document.querySelector('link[rel=manifest]');
   manifest?.remove();
-  history.replaceState(history.state, '', `#${code}`);
+  history.replaceState(history.state, '', `${location.pathname}#${code}`); // and nothing else of it: an invitation is over long before the icon is
   return () => { history.replaceState(history.state, '', was); if (manifest) document.head.append(manifest); };
 }
 
@@ -32,7 +34,11 @@ export function HomeScreenPage({ onClose, onBack }: { onClose: () => void; onBac
   const [code, setCode] = useState<string | null>(null);
   const [taking] = useState(worldsWorthTaking);
   const [copied, setCopied] = useState(false);
-  useEffect(() => { void packWorlds(taking).then(setCode); }, [taking]);
+  useEffect(() => {
+    const s = useGameStore.getState();
+    if (s.gameStarted) s.saveActiveWorld(savePosition(s)); // as it is now, not as it was last saved
+    void packWorlds(worldsWorthTaking()).then(setCode);
+  }, []);
   const byHand = !!code && code.length > ICON_HOLDS;
   useEffect(() => (code && !byHand ? carryInAddress(code) : undefined), [code, byHand]);
   const copy = () => { if (code) void navigator.clipboard?.writeText(linkOf(code)).then(() => setCopied(true), () => {}); };

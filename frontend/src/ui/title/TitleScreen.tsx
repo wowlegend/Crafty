@@ -39,8 +39,14 @@ const go = (note: Parameters<typeof goToWorld>[0]) => { const refused = goToWorl
 /** The game is open at another of its addresses, whose worlds the one it is known by cannot see. */
 const HOME = new URL(BRAND.url).host;
 const strayed = () => location.host.endsWith('.vercel.app') && location.host !== HOME;
-/** To the game's own address with the worlds behind it (game/worldArrival.ts); with none, just there. */
-const moveHome = () => { void import('../../game/worldCode.ts').then(async ({ packWorlds, worldsWorthTaking, linkOf }) => { const code = await packWorlds(worldsWorthTaking()); location.assign(code ? linkOf(code, BRAND.url) : BRAND.url); }); };
+/** To the game's own address with the worlds behind it (game/worldArrival.ts); with none, just there. With more than a link holds it
+ *  answers false: each goes by itself then. */
+const moveHome = async () => {
+  const { packWorlds, worldsWorthTaking, linkOf, LINK_HOLDS } = await import('../../game/worldCode.ts'), code = await packWorlds(worldsWorthTaking());
+  if (code && code.length > LINK_HOLDS) return false;
+  location.assign(code ? linkOf(code, BRAND.url) : BRAND.url);
+  return true;
+};
 
 /** The page shows a friend's world. */
 const visiting = () => !!net.save;
@@ -121,7 +127,7 @@ export function TitleScreen({ onPlay, onOpen }: { onPlay: () => void; onOpen: (p
           <Line icon="globe" onClick={() => onOpen('worlds')} data-testid="title-worlds">{t('menu.worlds')}</Line>
           <Line icon="settings" onClick={() => onOpen('settings')} data-testid="title-settings">{t('ui.settings')}</Line>
           {!world && fromIcon() && <Line icon="to-home" onClick={() => onOpen('worlds')} data-testid="title-bring">{t('menu.bring')}</Line>}
-          {strayed() && !visiting() && <Line icon="to-home" onClick={moveHome} data-testid="title-move">{t('menu.move', { to: HOME })}</Line>}
+          {strayed() && !visiting() && <Line icon="to-home" onClick={() => { void moveHome().then((left) => { if (!left) onOpen('worlds'); }); }} data-testid="title-move">{t('menu.move', { to: HOME })}</Line>}
           {notice && <p role="alert" data-testid="title-notice" className="title-note">{t(notice)}</p>}
         </m.nav>
         {offers && <Suspense fallback={null}><HomeScreenOffer onOpen={() => onOpen('homeScreen')} /></Suspense>}

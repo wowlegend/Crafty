@@ -6,7 +6,6 @@
   "lang": "en",
   "start_url": "/",
   "display": "standalone",
-  "display_override": ["fullscreen", "standalone"],
   "orientation": "any",
   "background_color": "#181411",
   "theme_color": "#181411",

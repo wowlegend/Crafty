@@ -7,6 +7,7 @@
 import { useSyncExternalStore } from 'react';
 import { byFinger } from './pointerLock.ts';
 import { isTouchDevice } from './touchDevice.ts';
+import { isTextEntry } from './textEntry.ts';
 
 const KEY = 'crafty_full_screen';
 const page = () => (typeof document === 'undefined' ? null : document);
@@ -14,9 +15,8 @@ const page = () => (typeof document === 'undefined' ? null : document);
 /** Whether this browser can give a page the whole screen. */
 export const canFill = () => !!page()?.fullscreenEnabled && typeof document.documentElement.requestFullscreen === 'function';
 export const isFull = () => !!page()?.fullscreenElement;
-/** Opened from the home screen or the dock: no browser's bars to begin with. */
-export const fromIcon = () => typeof window !== 'undefined' && ((navigator as { standalone?: boolean }).standalone === true
-  || ['standalone', 'fullscreen'].some((mode) => window.matchMedia?.(`(display-mode: ${mode})`).matches && !isFull()));
+/** Opened from the home screen or the dock. Never read off `display-mode: fullscreen`: a browser window that fills a Mac's space says that too. */
+export const fromIcon = () => typeof window !== 'undefined' && ((navigator as { standalone?: boolean }).standalone === true || !!window.matchMedia?.('(display-mode: standalone)').matches);
 /** A phone or a tablet that shows its bars over the game and offers no way to put them away but the icon. */
 export const needsIcon = () => isTouchDevice() && !canFill() && !fromIcon();
 
@@ -28,7 +28,7 @@ const choice = () => { if (answer !== null) return answer; const kept = said(); 
 
 /** Whether play goes full screen: the player's word, else for a finger. A tablet has no mouse to lock, so one with a trackpad
  *  counts as a finger too, and a laptop with a touch screen counts by what pressed. */
-const wanted = () => choice() ?? (isTouchDevice() && !fromIcon() && (byFinger() || typeof document.documentElement.requestPointerLock !== 'function'));
+const wanted = () => choice() ?? (isTouchDevice() && (byFinger() || typeof document.documentElement.requestPointerLock !== 'function'));
 
 type Keys = { keyboard?: { lock?: (keys: string[]) => Promise<void>; unlock?: () => void } };
 let asked = 0;
@@ -61,7 +61,6 @@ export function fillForPlay() { asked = 0; if (wanted()) void enter(); }
 
 /** How long after it ends the page is asked whether the player is still looking at it. */
 const LOOK_MS = 500;
-const typing = () => { const at = document.activeElement; return at instanceof HTMLInputElement || at instanceof HTMLTextAreaElement; };
 
 /**
  * Follow it. What ended it decides what is remembered: the player, still here and looking at the game, has left it for good;
@@ -69,18 +68,21 @@ const typing = () => { const at = document.activeElement; return at instanceof H
  * once a leaving is remembered, `playing` says whether a touch now is play.
  */
 export function watchFullScreen({ playing, left }: { playing: () => boolean; left: () => void }) {
+  let ending = false;
   const onChange = () => {
     if (isFull() || leaving) { leaving = false; return; }
     (navigator as Keys).keyboard?.unlock?.();
-    if (typing()) return;
+    if (isTextEntry(document.activeElement)) return;
+    ending = true; // a finger lifted meanwhile takes nothing back
     setTimeout(() => {
+      ending = false;
       if (isFull() || document.visibilityState !== 'visible' || !document.hasFocus()) return;
       remember(false);
       left();
     }, LOOK_MS);
   };
   // Refused twice, it waits for the next press on play.
-  const onUp = (e: PointerEvent) => { if (e.pointerType === 'touch' && asked < 2 && !isFull() && canFill() && playing() && wanted()) void enter(); };
+  const onUp = (e: PointerEvent) => { if (e.pointerType === 'touch' && asked < 2 && !ending && !isFull() && canFill() && playing() && wanted()) void enter(); };
   document.addEventListener('fullscreenchange', onChange);
   window.addEventListener('pointerup', onUp, { capture: true, passive: true });
   return () => { document.removeEventListener('fullscreenchange', onChange); window.removeEventListener('pointerup', onUp, { capture: true }); };

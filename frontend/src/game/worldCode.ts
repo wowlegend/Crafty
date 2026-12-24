@@ -14,8 +14,24 @@ const MOST = 60e6;
 /** What a player has set and been taught, which a new home has not: never over an answer already given there. */
 const HABITS = [SETTINGS_KEY, 'crafty_onboarded', 'crafty_controls_seen', 'crafty_controls_card_done', 'crafty_helm_taught', 'crafty_kite_told', 'crafty_swim_told'];
 
+/** The longest link every browser opens: Firefox stops at a megabyte. */
+export const LINK_HOLDS = 1_000_000;
+/** What is left free beside a world brought in, so that it can still be saved as it is played: characters, and a share of its own. */
+const ROOM = 100_000, ROOM_SHARE = 0.25;
+
+// Every world that was carried, in or out, as it was then (`id@saved_at`), and which world here it is. A link opened again, or this
+// page's own, finds the world it once was, however far that has been played since.
+const CARRIED_KEY = 'crafty_worlds_carried', CARRIED_MOST = 300;
+const asIt = (id: string, at: string | undefined) => `${id}@${at ?? ''}`;
+const carried = (): Record<string, string> => { try { const v: unknown = JSON.parse(kept(CARRIED_KEY) ?? '{}'); return isRecord(v) ? v as Record<string, string> : {}; } catch { return {}; } };
+function remember(worlds: readonly (readonly [was: string, id: string])[]) {
+  try { localStorage.setItem(CARRIED_KEY, JSON.stringify(Object.fromEntries([...Object.entries(carried()).filter(([was]) => !worlds.some(([w]) => w === was)), ...worlds].slice(-CARRIED_MOST)))); } catch { /* full: a link opened again may bring a copy */ }
+}
+const roomFor = (n: number) => { try { localStorage.setItem('crafty_room', 'x'.repeat(n)); return true; } catch { return false; } finally { try { localStorage.removeItem('crafty_room'); } catch { /* blocked */ } } };
+
 interface Parcel { worlds: { entry: WorldEntry; save: WorldSave }[]; habits: Record<string, string> }
 
+const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const kept = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
 const through = (bytes: BlobPart, by: CompressionStream | DecompressionStream) => new Response(new Blob([bytes]).stream().pipeThrough(by));
 
@@ -35,58 +51,74 @@ export const worldsWorthTaking = () => listWorlds().filter((w) => { const save =
 export async function packWorlds(ids: readonly string[]): Promise<string | null> {
   const worlds = listWorlds().filter((w) => ids.includes(w.id)).flatMap((entry) => { const save = readWorld(entry.id); return save ? [{ entry, save }] : []; });
   if (!worlds.length) return null;
+  remember(worlds.map(({ entry, save }) => [asIt(entry.id, save.saved_at), entry.id]));
   const parcel: Parcel = { worlds, habits: Object.fromEntries(HABITS.flatMap((key) => { const v = kept(key); return v === null ? [] : [[key, v]]; })) };
   const bytes = await through(JSON.stringify(parcel), new CompressionStream('deflate-raw')).arrayBuffer();
   return HEAD + toText(new Uint8Array(bytes));
 }
 
-const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+const line = (v: unknown, most: number) => (typeof v === 'string' ? v.slice(0, most) : undefined);
 
 /** What a text carries, or null for one that is no code of ours, or a broken one. Anything may stand round the code: a
  *  message it was sent in, the line breaks a mail put into it. */
 async function open(text: string): Promise<Parcel | null> {
-  const at = text.indexOf(HEAD);
-  if (at < 0) return null;
-  const code = /^[\w\s-]+/.exec(text.slice(at + HEAD.length))?.[0].replace(/\s+/g, '').replaceAll('-', '+').replaceAll('_', '/') ?? '';
+  const at = text.indexOf(HEAD), rest = at < 0 ? '' : text.slice(at + HEAD.length);
+  // As it stands, and then with what follows it, where a mail broke it into lines: words after a whole one would spoil it.
+  for (const run of [/^[\w-]+/, /^[\w\s-]+/]) {
+    const parcel = await unfold(run.exec(rest)?.[0].replace(/\s+/g, '').replaceAll('-', '+').replaceAll('_', '/') ?? '');
+    if (parcel) return parcel;
+  }
+  return null;
+}
+
+async function unfold(code: string): Promise<Parcel | null> {
   try {
     const bytes = Uint8Array.from(atob(code), (c) => c.charCodeAt(0));
     let size = 0;
     const guard = new TransformStream<Uint8Array, Uint8Array>({ transform(chunk, out) { size += chunk.length; if (size > MOST) throw new Error('too much'); out.enqueue(chunk); } });
     const json: unknown = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw')).pipeThrough(guard)).json();
     if (!isRecord(json) || !Array.isArray(json.worlds)) return null;
-    const worlds = json.worlds.filter((w): w is Parcel['worlds'][number] => isRecord(w) && isRecord(w.entry) && isRecord(w.save) && typeof w.entry.id === 'string' && /^[\w-]{1,80}$/.test(w.entry.id));
+    const worlds = json.worlds.flatMap((w: unknown) => {
+      if (!isRecord(w) || !isRecord(w.entry) || !isRecord(w.save) || typeof w.entry.id !== 'string' || !/^[\w-]{1,80}$/.test(w.entry.id)) return [];
+      const saved_at = line(w.save.saved_at, 40) ?? line(w.entry.saved_at, 40), name = line(w.entry.name, 80) ?? null, created_at = line(w.entry.created_at, 40) ?? saved_at;
+      return [{ entry: { id: w.entry.id, name, created_at, saved_at, is_owner: true }, save: { ...w.save, name, created_at, saved_at } as WorldSave }];
+    });
     return worlds.length ? { worlds, habits: isRecord(json.habits) ? json.habits as Record<string, string> : {} } : null;
   } catch { return null; }
 }
-
-const metaOf = ({ name, created_at, saved_at }: WorldEntry) => ({ name, created_at, saved_at, is_owner: true });
 
 /** What came of a code: the worlds that are here now for it, newest first, how many of them were here already, and how many
  *  the browser had no room for. Null for a text that carries none. */
 export interface Landed { ids: string[]; had: number; full: number }
 
-/** Bring a code's worlds in beside the ones that are here. Nothing here is written over: a world that has moved on in both
- *  places is kept twice. */
-export async function landWorlds(text: string): Promise<Landed | null> {
+/**
+ * Bring a code's worlds in beside the ones that are here. Nothing here is written over. One that was carried before is the
+ * world it became, unless the player asks for it `asItWas` (a file kept, a link pasted): then, where that has been played since, it
+ * comes in beside it as another.
+ */
+export async function landWorlds(text: string, { asItWas = false } = {}): Promise<Landed | null> {
   const parcel = await open(text);
   if (!parcel) return null;
-  const fresh = listWorlds().length === 0;
+  const fresh = listWorlds().length === 0, before = carried();
   const landed: Landed = { ids: [], had: 0, full: 0 };
   // The last first: each one written goes to the head of the list, so the newest ends there. With room for some, those are
   // the ones to go: room is asked for from the newest.
   const got: { id: string; entry: WorldEntry; save: WorldSave }[] = [];
   for (const { entry, save } of parcel.worlds) {
-    const here = readWorld(entry.id);
-    if (here && here.saved_at === save.saved_at) { landed.had++; landed.ids.push(entry.id); continue; }
-    const id = here || listWorlds().some((w) => w.id === entry.id) ? mintWorldId() : entry.id;
-    if (!writeWorld(id, metaOf(entry), { ...save, id })) { deleteWorld(id); landed.full++; continue; }
+    const became = before[asIt(entry.id, save.saved_at)];
+    const isIt = (id: string | undefined) => { const w = id ? readWorld(id) : null; return !!w && (w.saved_at === save.saved_at || (!asItWas && id === became)); };
+    const it = [entry.id, became].find(isIt);
+    if (it) { landed.had++; landed.ids.push(it); continue; }
+    const { id: _, ...meta } = entry, id = listWorlds().some((w) => w.id === entry.id) || readWorld(entry.id) ? mintWorldId() : entry.id;
+    if (!writeWorld(id, meta, { ...save, id }, { atAnyCost: false }) || !roomFor(ROOM + JSON.stringify(save).length * ROOM_SHARE)) { deleteWorld(id); landed.full++; continue; }
     landed.ids.push(id);
     got.push({ id, entry, save });
   }
-  for (const { id, entry, save } of got.toReversed()) writeWorld(id, metaOf(entry), { ...save, id });
+  for (const { id, entry: { id: _, ...meta }, save } of got.toReversed()) writeWorld(id, meta, { ...save, id }, { atAnyCost: false });
+  remember(got.map(({ id, entry, save }) => [asIt(entry.id, save.saved_at), id]));
   if (fresh && got.length) for (const key of HABITS) {
     const v = parcel.habits[key];
-    if (typeof v !== 'string' || v.length > 4000) continue;
+    if (typeof v !== 'string' || v.length > 4000 || kept(key) !== null) continue;
     try { localStorage.setItem(key, v); } catch { /* full: the worlds matter more */ }
   }
   return landed;
