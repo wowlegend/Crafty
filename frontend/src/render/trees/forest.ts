@@ -32,6 +32,8 @@ export interface Tree extends Point {
   /** A blow has just landed on it: when, seconds, and which way and how far it gave. */
   struck?: { at: number; x: number; z: number; lean: [number, number] };
   draws?: (Draw | null)[];
+  /** It stands past the loaded chunks: drawn to so many metres, in its last level, and casting nothing. */
+  beyond?: boolean;
 }
 /** One draw of a shape at a level, and the trees dealt to it this frame: the first `count`, each with the share of it that is drawn here. */
 export interface Draw { key: string; shape: string; level: number; shadow: boolean; trees: Tree[]; shares: number[]; count: number }
@@ -99,7 +101,7 @@ export function createForest() {
   let all: Tree[] = [], seen = -1, version = 0;
   const draws = new Map<string, Draw>(); // by `${shape}-${level}` or `shadow-...`
   const frustum = new THREE.Frustum(), m = new THREE.Matrix4(), share = [0, 1, -1, 0];
-  let casters = 0;
+  let casters = 0, out = 0;
 
   function drawOf(tree: Tree, level: number, shadow: boolean): Draw {
     const at = shadow ? 3 + level : level;
@@ -128,15 +130,15 @@ export function createForest() {
     sync(loaded: { chunks: ReadonlyMap<string, Float32Array>; version: number }) {
       if (seen === loaded.version) return false;
       seen = loaded.version;
-      for (const key of [...chunks.keys()]) if (!loaded.chunks.has(key) && key !== GREATS && key !== RUINS) chunks.delete(key);
+      for (const key of [...chunks.keys()]) if (!loaded.chunks.has(key) && key !== GREATS && key !== RUINS && key !== BEYOND) chunks.delete(key);
       for (const [key, from] of loaded.chunks) {
         if (chunks.get(key)?.from === from) continue;
         const old = chunks.get(key), trees: Tree[] = [];
         for (let i = 0; i + TREE_STRIDE <= from.length; i += TREE_STRIDE) {
           const t = makeTree(from[i], from[i + 1], from[i + 2], from[i + 3], from[i + 4]);
           if (!t) continue;
-          // A chunk meshed again keeps the trees it had, and a great tree seen from afar stands already: only a new one comes in.
-          const was = (old ?? (t.kind === 'great' ? chunks.get(GREATS) : null))?.trees.find((o) => o.x === t.x && o.z === t.z);
+          // A chunk meshed again keeps the trees it had, and one seen from afar stands already: only a new one comes in.
+          const was = (old ?? chunks.get(t.kind === 'great' ? GREATS : BEYOND))?.trees.find((o) => o.x === t.x && o.z === t.z);
           if (was) { t.born = was.born; t.grown = was.grown; t.data[3] = was.data[3]; }
           trees.push(t);
         }
@@ -164,6 +166,20 @@ export function createForest() {
       version += 1;
     },
 
+    /** The trees past the loaded chunks (world/beyondTrees.ts), and how far off they are drawn: `stands` says whose own chunk has come since. */
+    setBeyond(from: Float32Array, reach: number, stands: (x: number, z: number) => boolean) {
+      const had = new Map(chunks.get(BEYOND)?.trees.map((t) => [`${t.x},${t.z}`, t])), trees: Tree[] = [];
+      for (let i = 0; i + TREE_STRIDE <= from.length; i += TREE_STRIDE) {
+        if (stands(from[i], from[i + 2])) continue;
+        const t = had.get(`${from[i]},${from[i + 2]}`) ?? makeTree(from[i], from[i + 1], from[i + 2], from[i + 3], from[i + 4]);
+        if (t) { t.grown = t.beyond = true; trees.push(t); }
+      }
+      out = reach * reach;
+      chunks.set(BEYOND, { from: null, trees });
+      all = [...chunks.values()].flatMap((c) => c.trees);
+      version += 1;
+    },
+
     /** What grows on the landmarks in sight, which nobody fells. */
     setRuins(list: readonly RuinHere[]) {
       chunks.set(RUINS, { from: null, trees: list.map(({ x, y, z, kind, shape, yaw, size }) => ({
@@ -186,7 +202,9 @@ export function createForest() {
       let sig = version, growing = false;
       for (let i = 0; i < all.length; i++) {
         const t = all[i];
-        const dx = t.x - ex, dz = t.z - ez, dy = Math.max(0, Math.abs(t.y + t.tall * 0.5 - ey) - t.tall * 0.5);
+        const dx = t.x - ex, dz = t.z - ez;
+        if (t.beyond) { if (dx * dx + dz * dz < out && meets(planes, t.x, t.y + t.tall * 0.5, t.z, Math.max(t.tall * 0.5, t.wide) * 1.12)) put(t, 2, 1, false); continue; }
+        const dy = Math.max(0, Math.abs(t.y + t.tall * 0.5 - ey) - t.tall * 0.5);
         const d = Math.sqrt(dx * dx + dz * dz + dy * dy), cy = t.y + t.tall * 0.5, r = Math.max(t.tall * 0.5, t.wide) * 1.12;
         if (t.born === -1) t.born = now;
         if (!t.grown) {
@@ -227,3 +245,4 @@ export function createForest() {
 }
 const GREATS = 'greats';
 const RUINS = 'ruins';
+const BEYOND = 'beyond';
