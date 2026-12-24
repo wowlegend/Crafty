@@ -151,7 +151,7 @@ async function page({ webgpu, sharp, paper }, width, height) {
 
 const wait = (ms) => new Promise((done) => { setTimeout(done, ms); });
 
-export async function draw(file, { width = 960, height = 540, time = 0, wgsl = false, finish = false, film = null, parts = [] } = {}) {
+export async function draw(file, { width = 960, height = 540, time = 0, wgsl = false, finish = false, film = null, parts = [], shelf = false } = {}) {
   const kit = await tools();
   const { canvas, read } = await page(kit, width, height);
   const { createServer } = await import('vite');
@@ -304,7 +304,8 @@ export async function draw(file, { width = 960, height = 540, time = 0, wgsl = f
     const px = await read();
     // Which of `parts` the picture holds: `share` of its pixels change when what bears that name is not drawn (its shadow
     // aside), beyond what changes by itself between two frames, `light` is how bright those are, and `dark` how many of them
-    // are as good as black. The clock is held meanwhile, or a creature's own breath would count.
+    // are as good as black. The clock is held meanwhile, or a creature's own breath would count. On a `shelf`, where the parts stand
+    // side by side, each is drawn alone and held against the shelf with none of them: two dozen models a frame are slow to draw.
     const held = performance.now(), clock = performance.now;
     if (parts.length) performance.now = () => held;
     const frame = async () => { shoot(t); await wait(0); return read(); };
@@ -314,16 +315,23 @@ export async function draw(file, { width = 960, height = 540, time = 0, wgsl = f
       return { share: n / (width * height), light: n ? light / n / 765 : 0, dark: n ? dark / n : 0 };
     };
     const seen = {}, itself = parts.length ? apart(await frame(), await frame()).share : 0;
-    for (const part of parts) {
+    const every = parts.map((part) => {
       const its = [];
-      scene.traverse((o) => { if (o.name === part || o.name.startsWith(`${part}-`)) o.traverse((c) => { if (!c.name.includes('shadow')) its.push([c, c.layers.mask]); }); });
+      scene.traverse((o) => { if (o.name === part || o.name.startsWith(`${part}-`)) o.traverse((c) => { if (shelf || !c.name.includes('shadow')) its.push([c, c.layers.mask]); }); });
+      return its;
+    });
+    const show = (its, on) => { for (const [o, mask] of its) o.layers.mask = on ? mask : 0; };
+    if (shelf) for (const its of every) show(its, false);
+    const bare = shelf ? (await frame(), await frame()) : null;
+    for (const [i, part] of parts.entries()) {
+      const its = every[i];
       // What answers with nothing is asked again: now and then a frame comes out as the one before it.
       for (let k = 0; k < 3 && !(seen[part]?.share > 0); k++) {
+        show(its, true);
         const before = await frame();
-        for (const [o] of its) o.layers.mask = 0;
-        const without = await frame();
-        for (const [o, mask] of its) o.layers.mask = mask;
-        const by = apart(before, without);
+        show(its, false);
+        const by = apart(before, bare ?? await frame());
+        if (!shelf) show(its, true);
         seen[part] = { share: its.length ? Math.max(0, by.share - itself) : 0, light: by.light, dark: by.dark };
       }
     }

@@ -72,7 +72,7 @@ if (args[0] === '--one') {
   process.noDeprecation = true;
   const { draw } = await import('../../scripts/dev/draw.mjs');
   const want = PICTURES[process.env.PICTURE];
-  const pic = await draw(`${here}scenes.tsx`, { width: 640, height: 360, time: 1, finish: !want.plain, parts: Object.keys(want.holds) });
+  const pic = await draw(`${here}scenes.tsx`, { width: 640, height: 360, time: 1, finish: !want.plain, parts: Object.keys(want.holds), shelf: Object.keys(want.holds).every((n) => n.startsWith('the ')) });
   writeFileSync(`${out}/${process.env.PICTURE}.png`, await pic.png());
   process.send(judge(pic, want), () => process.exit(0)); // the card's own threads would keep Node up
 } else {
