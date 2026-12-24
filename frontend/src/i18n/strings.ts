@@ -351,11 +351,6 @@ const EN = {
     'deny.crustedStone': 'A living crust grips this wall. A pick won\'t do it. Something louder might.',
     'deny.towerSheds': 'Nothing set down in here would stay put.',
     'deny.riftSheds': 'Nothing set down on the Rift\u2019s rock stays there.',
-    // World manager.
-    'spell.fire': 'Flame Bolt',
-    'spell.ice': 'Frost',
-    'spell.lightning': 'Lightning',
-    'spell.arcane': 'Arcane Surge',
     'credits.title': 'Credits',
     'credits.button': 'Credits',
     'credits.fonts_heading': 'Fonts',
