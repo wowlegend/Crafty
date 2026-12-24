@@ -5,8 +5,7 @@ import { bootDev, startPlayActive } from './_boot.js';
 test.use({ lean: 'blind' });
 
 // The menu by real input. A desktop: Tab opens it on the gear and closes it, J on the quests, its strip reaches the other pages, B opens Build, H the
-// controls. A new player sees the card of the first keys, and not again once H has shown them all. A phone: a tap on
-// the bag opens the gear, a tab turns the page, Close ends it.
+// controls. A new player sees the card of the first keys, and not again once H has shown them all. (A phone: touch-controls.spec.js.)
 
 const shown = (page, id) => page.getByTestId(id);
 const press = async (page, key) => { await startPlayActive(page); await page.keyboard.press(key); };
@@ -67,21 +66,5 @@ test.describe('desktop', () => {
     await begun(page);
     await expect(shown(page, 'stat-stack'), 'SETUP: the HUD did not come back after the reload').toBeVisible({ timeout: 30000 });
     await expect(shown(page, 'controls-card'), 'the card came back after the panel was opened').toHaveCount(0);
-  });
-});
-
-test.describe('phone 390x844', () => {
-  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
-  test('the bag opens the menu by a real tap, a tap on a tab turns the page, and Close ends it', async ({ page }) => {
-    test.setTimeout(240000);
-    await bootDev(page);
-    await startPlayActive(page);
-    await begun(page);
-    await shown(page, 'touch-bag').tap();
-    await expect(shown(page, 'inventory-modal'), 'the bag did not open the gear').toBeVisible({ timeout: 15000 });
-    await shown(page, 'panel-tab-build').tap();
-    await expect(shown(page, 'building-panel'), 'the Build tab did not open Build').toBeVisible({ timeout: 15000 });
-    await shown(page, 'menu-close').tap();
-    await expect(shown(page, 'panel-tabs'), 'the menu did not close').toHaveCount(0);
   });
 });
