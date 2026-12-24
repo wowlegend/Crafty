@@ -119,11 +119,11 @@ async function pack({ device, halve, pack: squeeze }: Kit, pictures: Picture[], 
 
 let last: Promise<unknown> = Promise.resolve();
 /** `gltf` with its pictures packed, or as it was where the device can't. The pictures of one model at a time, so that a village's worth of them never lies
- *  plain at once (one that comes `first` waits for no other); the next goes on while the card still packs the last. */
+ *  plain at once (a player's own waits for no other); the next goes on while the card still packs the last. */
 export function packPictures(gltf: GLTF, rank: Rank = 'body'): Promise<GLTF> {
   let handed = () => {};
-  const before = rank === 'first' ? Promise.resolve() : last;
-  if (rank !== 'first') last = new Promise<void>((go) => { handed = go; });
+  const waits = rank === 'body', before = waits ? last : Promise.resolve();
+  if (waits) last = new Promise<void>((go) => { handed = go; });
   return before.then(() => onTheCard(async (use) => {
     const mats = new Set<THREE.MeshStandardMaterial>();
     gltf.scene.traverse((o) => { if (o.isMesh) for (const m of [(o as THREE.Mesh).material].flat()) mats.add(m as THREE.MeshStandardMaterial); });

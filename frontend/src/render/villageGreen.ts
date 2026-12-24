@@ -2,7 +2,6 @@
 // each bloom and a big plain leaf for each spray; here a ball becomes flowers on their stalks and a leaf becomes a sprig, thatch gets
 // its straw, and grass comes up between the stones of the square. It goes into the same geometry, so it costs no draw of its own.
 import * as THREE from 'three';
-import { SMALL } from './small.ts';
 
 /** The low four bits of `fx.x`, which photograph a part wears (scripts/art/placekit.py LAYER), and how far leaves and petals give to the wind there. */
 const PLAIN = 15, THATCH = 4, GRAVEL = 8, LEAF_WIND = 31, PETAL_WIND = 41;
@@ -75,8 +74,8 @@ function pieces(p: ArrayLike<number>, index: ArrayLike<number>, tris: readonly n
 const EYE = paint('#F2C53D'), DARK_EYE = paint('#3A2A1E'), STALK = paint('#6E9A3C'), GRASS = paint('#5C8A2C'), GRASS_TIP = paint('#A8C94C'), LEAF = paint('#6FA03C'), DEEP_LEAF = paint('#3C6A2C');
 
 /** `g`, a model of the village by the name of `kind`, with real plants in place of the marks. Its index holds the marks first (`userData.marks` of them), then its
- *  own (`own`), then what has grown: from far off the first two are drawn, and close by the last two (villageGeometry.ts). */
-export function grow(kind: string, g: THREE.BufferGeometry): THREE.BufferGeometry {
+ *  own (`own`), then what has grown: from far off the first two are drawn, and close by the last two (villageGeometry.ts). `small`: for a phone, fewer and larger. */
+export function grow(kind: string, g: THREE.BufferGeometry, small = false): THREE.BufferGeometry {
   const fx = g.getAttribute('fx')?.array, loc = g.getAttribute('loc');
   if (!fx || !g.index) return g;
   const p = g.getAttribute('position').array, n = g.getAttribute('normal').array, c = g.getAttribute('color').array, index = g.index.array;
@@ -100,7 +99,7 @@ export function grow(kind: string, g: THREE.BufferGeometry): THREE.BufferGeometr
       const box = new THREE.Box3().setFromPoints(group.flatMap((t) => [at(index[t]), at(index[t + 1]), at(index[t + 2])])), size = box.getSize(V()), foot = box.getCenter(V()).setY(box.min.y);
       if (size.y > 1.25 * Math.max(size.x, size.z) && size.y < 0.6) {
         for (const t of group) old.push(index[t], index[t + 1], index[t + 2]);
-        for (let k = 0, many = SMALL ? 5 : 9; k < many; k++) {
+        for (let k = 0, many = small ? 5 : 9; k < many; k++) {
           q += 1;
           const a = k * 2.4 + dice(q), lean = 0.25 + 0.75 * (k / many), away = V(Math.cos(a), 0, Math.sin(a)), dir = V(0, 1, 0).addScaledVector(away, lean).normalize(), long = size.y * (1.15 - 0.35 * lean) * (0.85 + 0.3 * dice(q + 0.2));
           out.leaf(foot, dir, away.multiplyScalar(-1).add(V(0, 0.5, 0)).normalize(), long, long * 0.3, mix(LEAF, GRASS_TIP, 0.5 * dice(q + 0.6)), LEAF_WIND);
@@ -131,10 +130,10 @@ export function grow(kind: string, g: THREE.BufferGeometry): THREE.BufferGeometr
     if (r > 0.16) { for (const t of group) keep.push(index[t], index[t + 1], index[t + 2]); continue; }
     for (const t of group) old.push(index[t], index[t + 1], index[t + 2]);
     const pale = Math.min(own[0], own[1], own[2]) > 170, violet = own[2] > own[0];
-    for (let k = 0, many = SMALL ? 2 : 3; k < many; k++) {
+    for (let k = 0, many = small ? 2 : 3; k < many; k++) {
       q += 1;
       const a = dice(q) * Math.PI * 2, off = k ? 0.05 + 0.08 * dice(q + 0.2) : 0, head = mid.clone().add(V(Math.cos(a) * off, (dice(q + 0.4) - 0.4) * 0.09, Math.sin(a) * off)), face = V(Math.cos(a) * 0.55, 1, Math.sin(a) * 0.55).normalize();
-      const size = (pale ? 0.085 : violet ? 0.07 : 0.095) * (k ? 0.65 + 0.3 * dice(q + 0.7) : 1.1) * (SMALL ? 1.75 : 1.3) /* fewer of them, and a bed must still be a bed of colour */, tone = lit(own, 0.92 + 0.2 * dice(q + 0.9));
+      const size = (pale ? 0.085 : violet ? 0.07 : 0.095) * (k ? 0.65 + 0.3 * dice(q + 0.7) : 1.1) * (small ? 1.75 : 1.3) /* fewer of them, and a bed must still be a bed of colour */, tone = lit(own, 0.92 + 0.2 * dice(q + 0.9));
       out.flower(head.clone().add(V(-Math.cos(a) * 0.03, -0.16 - 0.06 * dice(q + 0.5), -Math.sin(a) * 0.03)), head, face, size, pale ? 9 : violet ? 5 : 6, pale ? 0.12 : 0.5, tone, pale || violet ? EYE : DARK_EYE, STALK, dice(q + 0.15) * 6);
     }
   }
@@ -150,14 +149,14 @@ export function grow(kind: string, g: THREE.BufferGeometry): THREE.BufferGeometr
     }
   };
   // Small leaves all over the dark rounds.
-  over(hearts, SMALL ? 110 : 320, (s, up, v) => {
+  over(hearts, small ? 110 : 320, (s, up, v) => {
     if (up.y < -0.35) return;
-    const a = dice(q + 0.4) * Math.PI * 2, x = V().crossVectors(up, Math.abs(up.y) > 0.95 ? V(1, 0, 0) : UP).normalize(), y = V().crossVectors(up, x), own = colour(v), sun = Math.max(0, up.y), size = (0.052 + 0.045 * dice(q + 0.6)) * (SMALL ? 1.6 : 1);
+    const a = dice(q + 0.4) * Math.PI * 2, x = V().crossVectors(up, Math.abs(up.y) > 0.95 ? V(1, 0, 0) : UP).normalize(), y = V().crossVectors(up, x), own = colour(v), sun = Math.max(0, up.y), size = (0.052 + 0.045 * dice(q + 0.6)) * (small ? 1.6 : 1);
     const along = x.multiplyScalar(Math.cos(a)).addScaledVector(y, Math.sin(a)).addScaledVector(up, 0.35 + 0.4 * dice(q + 0.8)).normalize(), tone = mix(mix(DEEP_LEAF, LEAF, 0.25 + 0.75 * sun * dice(q + 0.2)), GRASS_TIP, 0.35 * sun * dice(q + 0.1));
     out.leaflet(s, along, up, size, size * 0.6, [tone[0], tone[1], tone[2], Math.max(own[3], 150)], LEAF_WIND);
   });
   // Straw lies down the slope of a thatch, and hangs over its edges.
-  over(thatch, SMALL ? 20 : 48, (s, up, v) => {
+  over(thatch, small ? 20 : 48, (s, up, v) => {
     if (up.y < -0.2) return;
     const down = V(0, -1, 0).addScaledVector(up, up.y).normalize(), side = V().crossVectors(up, down), edge = up.y < 0.45, long = edge ? 0.06 + 0.12 * dice(q + 0.2) : 0.24 + 0.4 * dice(q + 0.2), way = down.addScaledVector(side, (dice(q + 0.5) - 0.5) * 0.35).normalize();
     const own = colour(v), tone = lit(own, 0.8 + 0.55 * dice(q + 0.7));
@@ -176,7 +175,7 @@ export function grow(kind: string, g: THREE.BufferGeometry): THREE.BufferGeometr
         if (u >= -0.05 && v >= -0.05 && w >= -0.05) under[z * wide + x] = 1;
       }
     }
-    over(gravel, SMALL ? 16 : 42, (s) => {
+    over(gravel, small ? 16 : 42, (s) => {
       if (under[to(s.z) * wide + to(s.x)]) return;
       const thick = Math.sin(s.x * 0.9 + 1) * Math.sin(s.z * 0.8 + 2) + 0.5 * Math.sin(s.x * 2.1 - s.z * 1.7);
       if (thick < dice(q + 0.2) * 1.5 - 0.75) return;

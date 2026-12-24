@@ -6,7 +6,7 @@ it('fetches the mountains, the village, its people and your hero ahead, and far 
   const home = firstFiles(null, 0);
   expect(home.filter((f) => f.includes('building-')).length).toBeGreaterThan(6);
   expect(home.filter((f) => f.includes('hub-')).length).toBe(4);
-  expect(home.at(-1)).toContain('hero-warden');
+  expect(home.at(-5), 'the hero goes before the people').toContain('hero-warden');
   expect(firstFiles({ x: 900, z: 0 }, 1)).toEqual([...home.slice(0, 3), expect.stringContaining('hero-wayfinder')]);
   expect(home.slice(0, 3).join()).toMatch(/^\/range\/paint.*light.*seams/);
 });

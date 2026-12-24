@@ -62,9 +62,8 @@ const watchBuilding = () => {
     const s = window.useGameStore?.getState?.(), at = performance.now(), c = document.querySelector('canvas');
     for (const [name, yes] of [['the canvas', c], ['the land stands', s?.isSpawnChunkLoaded], ['the world is drawn', s?.isSpawnChunkLoaded && s?.worldDrawn]]) if (yes && !(name in L.marks)) L.marks[name] = at;
     // A new player sees the opening from the press on: its recording (night/recorded), and then their own cut, which the game films once the land is there (night/opening.ts).
-    const film = document.querySelector('.recorded[data-seen] video');
+    const film = document.querySelector('.recorded[data-seen] video'), { marks } = L, down = !!document.querySelector('[data-testid="curtain"]');
     if (film) { marks['the recording rolls'] ??= at; const q = film.getVideoPlaybackQuality(); L.shown = [q.totalVideoFrames - q.droppedVideoFrames, q.totalVideoFrames, film.currentTime.toFixed(1)]; }
-    const { marks } = L, down = !!document.querySelector('[data-testid="curtain"]');
     if (down) marks['the curtain'] ??= at; else if ('the curtain' in marks) marks['their own cut begins'] ??= at;
     if (!('their own cut begins' in marks) && at < 90000) setTimeout(look, 30);
   };
@@ -232,7 +231,7 @@ async function visitOnce(url, waits, shoot = async () => {}, traced = false, spe
       const c = document.querySelector('canvas[data-engine]'); // three's
       return c ? 'WebGPU' : 'none';
     });
-    const built = await page.evaluate(() => ({ ...window.__built, ahead: window.__askedAhead, bodies: performance.getEntriesByName('a body').map((m) => m.startTime), film: performance.getEntriesByType('mark').filter((m) => m.name.startsWith('the film has ')).map((m) => [m.name, m.startTime]), models: performance.getEntriesByName('a model').map(({ startTime, duration, detail: d }) => [d.name, startTime, d.placed, d.read, d.packed, startTime + duration]) })), how = howItWent(reqs, built, pressed, world - pressed, gaps);
+    const built = await page.evaluate(() => ({ ...window.__built, ahead: window.__askedAhead, bodies: performance.getEntriesByName('a body').map((m) => m.startTime), film: performance.getEntriesByType('mark').filter((m) => /^the (film has|houses are) /.test(m.name)).map((m) => [m.name, m.startTime]), models: performance.getEntriesByName('a model').map(({ startTime, duration, detail: d }) => [d.name, startTime, d.placed, d.read, d.packed, startTime + duration]) })), how = howItWent(reqs, built, pressed, world - pressed, gaps);
     const stood = gaps.filter(([at, ms]) => at + ms > start);
     return {
       start: Math.round(start), world: Math.round(world - pressed), stop: Math.round(Math.max(0, ...stood.map(([, ms]) => ms))), lost: Math.round(stood.reduce((n, [, ms]) => n + ms - 100, 0)), people: Math.round((built.bodies[0] ?? Infinity) - pressed), film: Math.round((built.marks['the recording rolls'] ?? built.marks['their own cut begins'] ?? Infinity) - pressed), own: Math.round((built.marks['their own cut begins'] ?? Infinity) - pressed),
