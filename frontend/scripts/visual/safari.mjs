@@ -349,7 +349,8 @@ async function play(browser, page, say, shoot) {
       if (again && (await ask(inPage.state)).alive !== false) break; // it stood, and did not turn
       await standing();
       const from = await place();
-      const turned = async () => { await delay(300 * slow); const d = from.yaw - (await place()).yaw; return d > 0.08 && { degrees: Math.round((d * 180) / Math.PI) }; };
+      // A simulator on a borrowed Mac draws a frame or two a second, and the view follows a thumb with the frames.
+      const turned = async () => { for (let k = 0; ; k++) { await delay(300 * slow); const d = from.yaw - (await place()).yaw; if (d > 0.08) return { degrees: Math.round((d * 180) / Math.PI) }; if (k === 12) return false; } };
       if (browser.hands === 'touch') {
         const thumb = await ask(inPage.scenery, 'right');
         r.turned = thumb && await act(...press('touch', thumb, [{ x: Math.min(r.browser.page[0] - 6, thumb.x + 110), y: thumb.y, ms: 500 }]), turned);
@@ -359,6 +360,7 @@ async function play(browser, page, say, shoot) {
         r.turned = await act(r.pointer === 'real' ? press('mouse', mid, [{ x: mid.x + 200, y: mid.y, ms: 500 }])[0] : null, () => ask(inPage.slideMouse, { dx: 200 }), turned);
       }
     }
+    if (!r.turned) say(`it stands thus: ${JSON.stringify(await ask(inPage.state))}`);
     say(`turned: ${JSON.stringify(r.turned ?? null)}`);
     await shoot('play');
     const s = await ask(inPage.state);

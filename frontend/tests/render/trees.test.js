@@ -49,6 +49,19 @@ describe('a grown tree', () => {
     expect(growTree('oak', 1, 1).place).not.toEqual(growTree('oak', 2, 1).place);
   });
 
+  it('keeps a jungle tree\'s hanging vines where they reach the ground as the player walks up to it', () => {
+    const feet = (v, level) => {
+      const g = growTree('jungle', v, level), out = [];
+      for (let i = 0; i < g.place.length / 5; i++) if (g.place[i * 5 + 1] < -0.15 && !g.look[i * 16 + 13]) out.push([g.place[i * 5], g.place[i * 5 + 2]]);
+      return out;
+    };
+    for (let v = 0; v < VARIANTS.jungle; v++) {
+      const near = feet(v, 0), mid = feet(v, 1), gap = (from, to) => Math.max(...from.map(([x, z]) => Math.min(...to.map(([p, q]) => Math.hypot(x - p, z - q)))));
+      expect(near.length).toBeGreaterThan(20);
+      expect(Math.max(gap(near, mid), gap(mid, near)), `jungle ${v}: metres that one jumps`).toBeLessThan(0.5);
+    }
+  });
+
   it('is wound so its bark faces out', () => {
     const g = growTree('oak', 0, 0), p = (i) => new THREE.Vector3().fromArray(g.place, i * 5);
     let out = 0, bark = 0;
