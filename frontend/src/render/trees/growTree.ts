@@ -686,7 +686,8 @@ let wantsTwigs = false;
  *  those as `twigs`, for leaves of their own (the near or the mid level). */
 export function growTree(kind: TreeKind, variant: number, level: number, apart = false) {
   if (!Object.hasOwn(VARIANTS, kind)) throw new RangeError(`no such tree: ${kind}`);
-  return grown(() => GROW[kind](level, variant), apart);
+  const grow = GROW[kind]; // looked up here, where the name has just been checked
+  return grown(() => grow(level, variant), apart);
 }
 /** What `grow` grows, as growTree gives it. */
 export function grown(grow: () => Tree, apart = false) {
