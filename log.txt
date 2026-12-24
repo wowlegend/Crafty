@@ -1,0 +1,10 @@
+ok   title (16 s played in 23 s) {} {"steps":485,"films":1}
+ok   first fight (30 s played in 13 s) {"weapon":"Twin Knives","dug":0} {"steps":904,"swings":17,"casts":5,"dodges":5,"roars":1,"metres":151}
+  ... anything goes, 45 s: 4765 steps, {"at":[275.1,73.4,-165.8],"health":"210/210","alive":true,"level":3,"coins":58,"day":true,"night":0,"story":{"index":0},"missionHere":"mirror","goal":"mission.mirror.go.one","local":[-54.8,-13.5,-7.1],"record":{"turns":{"a":2,"b":0,"c":3,"d":2},"heard":false,"seen":true,"first":false,"hand":false,"power":false,"court":false,"keeper":false,"done":false},"foes":[],"panel":[]}
+  ... anything goes, 90 s: 9991 steps, {"at":[266,55.3,-206.1],"health":"19/230","alive":true,"level":4,"coins":75,"day":false,"night":1,"story":{"index":0},"missionHere":"mirror","goal":"mission.mirror.go.one","local":[-95.1,-31.6,2],"record":{"turns":{"a":2,"b":0,"c":3,"d":2},"heard":false,"seen":true,"first":false,"hand":false,"power":false,"court":false,"keeper":false,"done":false},"foes":["zombie 1 m","zombie 2.5 m","zombie 2.5 m","zombie 4.8 m"],"panel":[]}
+ok   anything goes (284 s played in 93 s) {"where":"mirror","acts":353,"buttons":26,"panels":"Inventory FieldGuide BuildingTools Powers","falls":1} {"steps":8604,"jumps":15,"falls":1,"metres":1707}
+       114s presses anything at mirror
+       337s fell: {"at":[267.2,54.8,-207.2],"health":"0/230","alive":false,"level":4,"coins":75,"day":false,"night":1,"story":{"index":0},"missionHere":"mirror","goal":"mission.mirror.go.one","local":[-96.2,-32.1,0.8],"record":{"turns":{"a":2,"b":0,"c":3,"d":2},"heard":false,"seen":true,"first":false,"hand":false,"power":false,"court":false,"keeper":false,"done":false},"foes":["zombie 0.6 m","zombie 1.4 m","zombie 3.4 m","zombie 3.5 m"],"panel":[]}
+ok   save and reload (21 s played in 11 s) {"moved":0} {}
+
+robot (touch, dice 1013): 4 of 4 legs, 6 min of play in 2.3 min

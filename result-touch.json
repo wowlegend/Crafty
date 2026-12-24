@@ -1,0 +1,78 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1013,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 16.005,
+   "real": 22.830899999999993,
+   "did": {
+    "steps": 485,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Twin Knives",
+    "dug": 0
+   },
+   "game": 29.832,
+   "real": 13.090699999999982,
+   "did": {
+    "steps": 904,
+    "swings": 17,
+    "casts": 5,
+    "dodges": 5,
+    "roars": 1,
+    "metres": 151
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "mirror",
+    "acts": 353,
+    "buttons": 26,
+    "panels": "Inventory FieldGuide BuildingTools Powers",
+    "falls": 1
+   },
+   "game": 283.932,
+   "real": 93.43659999999997,
+   "did": {
+    "steps": 8604,
+    "jumps": 15,
+    "falls": 1,
+    "metres": 1707
+   },
+   "said": [
+    "114s presses anything at mirror",
+    "337s fell: {\"at\":[267.2,54.8,-207.2],\"health\":\"0/230\",\"alive\":false,\"level\":4,\"coins\":75,\"day\":false,\"night\":1,\"story\":{\"index\":0},\"missionHere\":\"mirror\",\"goal\":\"mission.mirror.go.one\",\"local\":[-96.2,-32.1,0.8],\"record\":{\"turns\":{\"a\":2,\"b\":0,\"c\":3,\"d\":2},\"heard\":false,\"seen\":true,\"first\":false,\"hand\":false,\"power\":false,\"court\":false,\"keeper\":false,\"done\":false},\"foes\":[\"zombie 0.6 m\",\"zombie 1.4 m\",\"zombie 3.4 m\",\"zombie 3.5 m\"],\"panel\":[]}"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.528,
+   "real": 10.593,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}
