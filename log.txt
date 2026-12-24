@@ -1,0 +1,11 @@
+ok   title (3 s played in 13 s) {} {"steps":102,"films":1}
+ok   first fight (28 s played in 36 s) {"weapon":"Watchman's Pike","dug":0} {"steps":854,"swings":15,"casts":8,"dodges":2,"roars":1,"metres":164}
+ok   first errand (65 s played in 3 s) {"level":3,"coins":63,"at":"8","left":16} {"steps":161,"metres":30}
+       107s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (7 s played in 3 s) {"stone":15,"bought":"goods:chest","weapon":"Watchman's Pike"} {"steps":201,"metres":41}
+ok   works (23 s played in 6 s) {"tree":"oak","chops":4,"wood":5,"dug":14,"built":5,"broken":5} {"steps":686,"metres":36}
+ok   watchtower (12 s played in 3 s) {"metres":34,"steps":61,"health":225} {"steps":365,"jumps":1,"metres":84}
+ok   powers (1359 s played in 33 s) {"casts":6,"lit":2,"blows":0,"grown":1,"greats":1,"burst":2,"felled":0} {"steps":4808,"casts":6,"jumps":4,"metres":96}
+       1523s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (keys, dice 1): 7 of 7 legs, 25 min of play in 1.6 min
