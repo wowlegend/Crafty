@@ -13,6 +13,17 @@
          manifest it opens the page's own, and that can carry them (src/ui/HomeScreenPage.tsx). Safari keeps the first one it
          meets, so it never meets one. -->
     <script>'standalone' in navigator || document.head.append(Object.assign(document.createElement('link'), { rel: 'manifest', href: '/manifest.webmanifest' }));</script>
+    <!-- A page that lost its first script on the way, or has waited half a minute with nothing more coming, opens itself again, twice at most: no script of the
+         game is here yet to do it, and it would stay blank for good. src/utils/openAgain.ts counts under the same key and clears it. -->
+    <script>
+      {
+        const again = () => { try { const n = Number(sessionStorage.getItem('crafty_opened_again')); if (n < 2) { sessionStorage.setItem('crafty_opened_again', n + 1); location.reload(); } } catch { /* nothing can be noted for the next page */ } };
+        const blank = () => !document.getElementById('root')?.childElementCount && !window.useGameStore;
+        addEventListener('error', (e) => { if (e.target.tagName === 'SCRIPT' && blank()) setTimeout(again, 1500); }, true);
+        let came = -1;
+        const look = setInterval(() => { const n = performance.getEntriesByType('resource').length; if (!blank()) clearInterval(look); else if (n === came) again(); came = n; }, 30000);
+      }
+    </script>
     <meta name="theme-color" content="#181411" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Crafty" />
