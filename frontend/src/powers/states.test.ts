@@ -172,6 +172,14 @@ it('an Emberhusk does not burn its own pack to death, and a body on fire lights 
   expect(burning(near, now)).toBe(true);
 });
 
+it('one that catches from a friend\'s fire is wounded here, for the friend\'s own screen counts only what they lit', () => {
+  const lit = husk(0), near = husk(1);
+  touch(lit, 'fire', world, 'friend');
+  for (let i = 0; i < 20; i++) { for (const e of [lit, near]) smoulder(e, world, 0.2); pass(200); }
+  expect([lit.health, burning(near, now)]).toEqual([100, true]);
+  expect(near.health).toBeLessThan(100);
+});
+
 it('the player\'s fire on one the world had lit makes it theirs, so the kill is too', () => {
   const by: string[] = [], told: World = { ...world, hurt: (_e, _d, how) => { by.push(how.by); } };
   const e = husk(0);
