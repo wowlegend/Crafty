@@ -1,0 +1,13 @@
+ok   title (24 s played in 7 s) {} {"steps":737}
+       28s the opening film was not ready in time
+ok   first fight (33 s played in 24 s) {"weapon":"Twin Knives","dug":1} {"steps":994,"swings":18,"casts":11,"dodges":4,"heavies":1,"roars":1,"metres":174}
+       30s a blow dug the ground, at a zombie 3.9 m off, -1.0 m up, with 80 left
+ok   first errand (66 s played in 2 s) {"level":3,"coins":62,"at":"12","left":16} {"steps":195,"metres":40}
+       133s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (7 s played in 2 s) {"stone":15,"bought":"goods:chest","weapon":"Twin Knives"} {"steps":200,"metres":32}
+ok   works (22 s played in 5 s) {"tree":"oak","chops":4,"wood":3,"dug":12,"built":4,"broken":4} {"steps":672,"jumps":1,"metres":32}
+ok   watchtower (11 s played in 3 s) {"metres":45,"steps":97,"health":215} {"steps":332,"jumps":1,"metres":91}
+ok   powers (1313 s played in 26 s) {"casts":1,"lit":1,"blows":1,"grown":2,"greats":0,"burst":2,"felled":1} {"steps":3420,"casts":1,"jumps":2,"metres":71}
+       1522s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (keys, dice 1): 7 of 7 legs, 25 min of play in 1.2 min
