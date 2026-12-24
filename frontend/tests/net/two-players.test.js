@@ -773,6 +773,21 @@ describe('one crowd of monsters', () => {
     expect(Math.abs(friend.mob(id).waveAt + ahead() - here.waveAt)).toBeLessThan(250);
   });
 
+  it('the ghost ship sails on as fast for a friend while the host looks at another tab', async () => {
+    const { host, friend } = w, reef = friend.mission('maps').places().isle('reef');
+    host.store.setState({ missions: { maps: { heard: true, seen: true } } });
+    friend.go({ x: reef.x + 150, z: reef.z, y: 30 });
+    await w.seconds(3);
+    const { hull } = friend.mission('maps').ghost;
+    const sails = async () => { const { x, z } = hull; await w.seconds(5); return Math.hypot(hull.x - x, hull.z - z); };
+    const watched = await sails();
+    expect(watched, 'SETUP: she is not under way').toBeGreaterThan(10);
+    host.hide();
+    await w.seconds(1);
+    expect(await sails()).toBeGreaterThan(watched * 0.7);
+    host.show();
+  });
+
   it('one the other\'s browser runs is slowed by a creature or a spell of yours that does not hurt it', async () => {
     const { host, friend } = w;
     const id = host.spawn('zombie', 10, 0);
