@@ -4,7 +4,7 @@ import { HEROES, useOwnHero } from '../game/heroes.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { HUB_FIRE } from '../world/hubLayout.ts';
 import { HUB_NPC_MODEL_URLS } from './characterModels.ts';
-import { rangeFile } from './rangeLook.ts';
+import { rangeFile } from './small.ts';
 
 const HERO = import.meta.glob<string>('./models/hero-*.glb', { query: '?url', import: 'default', eager: true });
 const VILLAGE = import.meta.glob<string>(['./models/building-*.glb', '!./models/building-chest.glb'], { query: '?url', import: 'default', eager: true });

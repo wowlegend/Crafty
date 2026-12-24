@@ -2,7 +2,7 @@
 // each bloom and a big plain leaf for each spray; here a ball becomes flowers on their stalks and a leaf becomes a sprig, thatch gets
 // its straw, and grass comes up between the stones of the square. It goes into the same geometry, so it costs no draw of its own.
 import * as THREE from 'three';
-import { SMALL } from './sward/swardShaders.ts';
+import { SMALL } from './small.ts';
 
 /** The low four bits of `fx.x`, which photograph a part wears (scripts/art/placekit.py LAYER), and how far leaves and petals give to the wind there. */
 const PLAIN = 15, THATCH = 4, GRAVEL = 8, LEAF_WIND = 31, PETAL_WIND = 41;

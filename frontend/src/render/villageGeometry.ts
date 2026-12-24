@@ -2,7 +2,7 @@
 // of its lanterns and its fire painted onto them. Pure but for three's math: the models and the ground are handed in.
 import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
-import { SMALL } from './sward/swardShaders.ts';
+import { SMALL } from './small.ts';
 import type { Point, Triple } from '../types/place.ts';
 import { HUB_BUILDINGS, HUB_FIRE, HUB_FOOT_Y, WATCHTOWER, standsAt, type BuildingKind } from '../world/hubLayout.ts';
 import { villageGround, type Ground, type Part } from './villageGround.ts';

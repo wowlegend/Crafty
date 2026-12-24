@@ -3,12 +3,9 @@
 import * as THREE from 'three';
 import { asin, atan, clamp, float, fract, smoothstep, texture, uniform, vec2 } from 'three/tsl';
 import type { Float, Vec3 } from '../types/nodes.ts';
-import { SMALL } from './sward/swardShaders.ts';
 
 /** The band its pictures cover, degrees over the horizon. */
 export const RANGE_LOW = -1, RANGE_HIGH = 21.5;
-/** Its files, in the size that suits the device: render/fetchAhead.ts brings them before the first picture, as there is nothing in it that is seen from farther. */
-export const rangeFile = (name: 'paint' | 'light' | 'seams') => `/range/${name}${SMALL ? '.small' : ''}.avif`;
 /** Its colour, and in alpha how clear the air before it is: 0 is sky. Empty until it comes. */
 export const rangePicture = texture(new THREE.Texture());
 export const rangeHere = uniform(0);
