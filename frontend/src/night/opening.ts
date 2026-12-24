@@ -1,6 +1,7 @@
 // opening.ts: a new player's first moments, filmed: what this place was, what broke it, and who they are. It is shown once, to
-// the browser that begins a world at a cold Hearth, before the first husk comes (night/firstFight.ts waits for it). A press ends
-// it, as it ends every film (missions/shot.ts).
+// the browser that begins a world at a cold Hearth, before the first husk comes (night/firstFight.ts waits for it), from behind the
+// curtain or not at all (ui/Curtain.tsx, which alone counts how long it may keep them waiting): it takes the game from nobody who has
+// it. A press ends it, as it ends every film (missions/shot.ts).
 import { Vector3 } from 'three';
 import { useGameStore } from '../store/useGameStore';
 import { worldNow } from '../game/worldClock.ts';
@@ -14,8 +15,8 @@ import { JOIN } from '../missions/mend/ring.ts';
 import { film, type Cut, type Spot } from '../missions/shot.ts';
 
 const RING_MS = 3300, DRAGON_MS = 3700, FIRE_MS = 2800, YOU_MS = 4200;
-/** The dragon may come this much later than the rest is ready, ms of play; and with nothing ready the game goes on without the film. */
-const MODEL_MS = 7000, GIVE_UP_MS = 22000;
+/** The dragon may come this much later than the rest is ready, ms of play. */
+const MODEL_MS = 7000;
 /** The dragon's way over the ring, in the ring's own frame; how far through its cut it cries, and breaks the ring; and how long the
  *  pieces fall, ms. */
 const FROM: Spot = { x: -12, y: 17, z: -58 }, OVER: Spot = { x: 0, y: 4, z: -12 }, TO: Spot = { x: 5, y: 17, z: 24 };
@@ -24,6 +25,8 @@ const CRY = 0.12, BREAK = 0.52, FALL_MS = 800;
 let state: 'none' | 'due' | 'on' | 'over' = 'none';
 let asked: number | null = null, began = 0, cried = false, broken = false, dragon = false;
 const over = () => { state = 'over'; ringShown.age = null; useGameStore.setState({ opened: true }); };
+/** Whether they have the game already: the curtain went up without the film, or they lit the fire by hand. */
+const begun = () => { const s = useGameStore.getState(); return s.opened || s.hearthLit !== false; };
 
 /** From the ring's own frame, +z its front, to the world. */
 const spot = (x: number, y: number, z: number): Spot => { const c = Math.cos(HOME_RING.yaw), s = Math.sin(HOME_RING.yaw); return { x: HOME_RING.x + c * x + s * z, y: HOME_RING.y + y, z: HOME_RING.z - s * x + c * z }; };
@@ -49,11 +52,11 @@ const ready = (waited: number) => { const s = useGameStore.getState(); return !!
 
 export const opening = {
   /** This visit begins at a cold Hearth. */
-  due() { if (state === 'none') { state = 'due'; void loadDragonModel(); } },
+  due() { if (state === 'none' && !begun()) { state = 'due'; void loadDragonModel(); } },
   /** Whether the first fight waits: until it is over, or cannot come. Asked only in play. */
   holds(): boolean {
     asked ??= worldNow();
-    if (state === 'due' && worldNow() - asked > GIVE_UP_MS) over();
+    if (state === 'due' && begun()) over();
     return state === 'due' || state === 'on';
   },
   /** Its dragon can be drawn. */
@@ -63,10 +66,9 @@ export const opening = {
   /** Four times a second (missions/missions.ts). */
   tick() {
     const s = useGameStore.getState();
-    if (state === 'on' && !s.missionShot) over();
+    if (state === 'on' ? !s.missionShot : state === 'due' && begun()) over();
     if (state !== 'due' || !s.gameStarted || !getInput().active || s.isAlive === false) return;
     asked ??= worldNow();
-    if (s.hearthLit !== false) { over(); return; } // lit by hand already
     if (!ready(worldNow() - asked)) return;
     film(cuts(), true);
     if (!useGameStore.getState().missionShot) return;

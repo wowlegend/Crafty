@@ -104,7 +104,7 @@ function smokeMaterial() {
   const day = smoothstep(-0.05, 0.25, sunY);
   const tone = mix(vec3(0.10, 0.12, 0.2), mix(vec3(0.62, 0.63, 0.68), vec3(1.0, 0.96, 0.9), uv().y), day).mul(mix(vec3(1), skyTone.mul(1.5), 0.35));
   m.colorNode = vec4(tone, 1);
-  m.opacityNode = soft.mul(smoothstep(0, 0.12, vLife)).mul(float(1).sub(vLife).pow(1.4)).mul(0.36);
+  m.opacityNode = soft.mul(smoothstep(0, 0.12, vLife)).mul(float(1).sub(vLife).max(0).pow(1.4)).mul(0.36);
   m.name = 'smoke (node)';
   return m;
 }

@@ -1,0 +1,66 @@
+// @vitest-environment jsdom
+// A new player's wait for the opening film, with the real curtain, clock and film: it begins behind the curtain, or not at all.
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { act, cleanup, render } from '@testing-library/react';
+
+const model = vi.hoisted(() => ({ asked: 0 }));
+vi.mock('../render/dragonModel.ts', () => ({ loadDragonModel: async () => { model.asked++; return null; }, dragonModel: () => null, DRAGON_MODEL_URL: '' }));
+
+/** Start is pressed, and nothing has come in yet: `nightComes` is the night's part, `ring` the missions' and the dragon. */
+async function start() {
+  const [{ useGameStore }, { Curtain }, { opening }, { ringShown }, { endShot }, clock, input, { setActive }] = await Promise.all([
+    import('../store/useGameStore.tsx'), import('../ui/Curtain.tsx'), import('./opening.ts'), import('../missions/mend/RingView.tsx'),
+    import('../missions/shot.ts'), import('../game/worldClock.ts'), import('../input/inputLive.ts'), import('../input/inputState.ts'),
+  ]);
+  const S = useGameStore.getState;
+  useGameStore.setState({ gameStarted: true, hearthLit: false, isSpawnChunkLoaded: true, worldDrawn: true, isAlive: true, playerPosition: { x: 8, y: 52, z: 8 }, spineViews: { Card: () => null } } as never);
+  setActive(true);
+  clock.tickWorldClock();
+  render(<Curtain />);
+  let night = false;
+  const seen = () => document.visibilityState !== 'hidden';
+  return {
+    endShot, ring: () => { ringShown.yet = true; opening.dragonReady(); }, nightComes: () => { night = true; opening.due(); }, holds: () => opening.holds(), wanted: opening.wanted,
+    look: () => ({ curtain: input.curtainDown(S()), film: !!S().missionShot, theirs: input.isInputLive(S(), true) }),
+    /** Seconds go by; a page out of sight draws no frame, and its timers go on. */
+    seconds: (n: number) => { for (let i = 0; i < n * 4; i++) act(() => { vi.advanceTimersByTime(250); if (seen()) clock.tickWorldClock(); if (night && !clock.isWorldFrozenNow()) { opening.holds(); opening.tick(); } }); },
+    away: (gone: boolean) => { Object.defineProperty(document, 'visibilityState', { value: gone ? 'hidden' : 'visible', configurable: true }); clock.tickWorldClock(); },
+  };
+}
+
+beforeEach(() => { vi.resetModules(); model.asked = 0; vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'performance'] }); });
+afterEach(() => { cleanup(); delete (document as { visibilityState?: unknown }).visibilityState; vi.useRealTimers(); });
+
+const WAITS = { curtain: true, film: false, theirs: false }, PLAYS = { curtain: false, film: false, theirs: true }, FILMED = { curtain: false, film: true, theirs: false };
+
+it.each([[6, 1], [30, 0]])('on a slow line the game begins without it, and is not taken back when the film could be shown after all: night at %s s', async (at, asked) => {
+  const g = await start();
+  g.seconds(Math.min(at, 23));
+  if (at < 23) { g.nightComes(); g.seconds(23 - at); }
+  expect(g.look()).toEqual(WAITS);
+  g.seconds(2);
+  expect(g.look()).toEqual(PLAYS);
+  if (at > 25) { g.seconds(at - 25); g.nightComes(); }
+  g.seconds(1);
+  expect([g.holds(), g.wanted(), model.asked], 'the first husk waits, or the film\'s dragon is fetched, for a film that will not be').toEqual([false, false, asked]);
+  g.ring();
+  g.seconds(10);
+  expect(g.look()).toEqual(PLAYS);
+});
+
+it('who puts the phone away while they wait comes back to the film, which is shown once', async () => {
+  const g = await start();
+  g.nightComes();
+  g.seconds(10);
+  g.away(true);
+  g.seconds(60);
+  g.away(false);
+  g.seconds(1);
+  expect([g.look(), g.holds()]).toEqual([WAITS, true]);
+  g.ring();
+  g.seconds(1);
+  expect([g.look(), g.holds()]).toEqual([FILMED, true]);
+  g.endShot(); // a press
+  g.seconds(10);
+  expect([g.look(), g.holds()]).toEqual([PLAYS, false]);
+});

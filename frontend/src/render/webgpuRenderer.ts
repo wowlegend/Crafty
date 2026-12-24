@@ -46,6 +46,7 @@ import { installQuickDraws } from './quickDraws.ts';
 import { installSharpTextures } from './sharpTextures.ts';
 import { drawInOnePass } from './onePass.ts';
 import { bringGraphicsBack } from './graphicsBack.ts';
+import { livingDevice } from './pageDevice.ts';
 import { restage, type StagedRenderer } from './stagedDraws.ts';
 import { installLetGo } from './letGo.ts';
 import { installHandOver } from './handOver.ts';
@@ -71,7 +72,7 @@ import { installSamePrograms } from './samePrograms.ts';
 export async function createWebGPURenderer(defaults: object, options: object) {
   // Only the chain's last picture is drawn to the canvas itself (postFxSlot.tsx ChainDrawsAlone), and that needs no depth.
   // The device the page itself asked for (index.html), once: the next one is asked for by three.
-  const asked = window.__device;
+  const asked = livingDevice();
   terrainTextures(); // built while the browser opens it, not after
   const device = await asked;
   delete window.__device;

@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { letGo, parkedCopy } from './letGo.ts';
 import { packer } from './packer.ts';
+import { onGraphicsBack } from './graphicsBack.ts';
 import { turn } from '../utils/turns.ts';
 import { HALVE_WGSL, packWgsl } from './packWgsl.ts';
 
@@ -25,8 +26,9 @@ let kit: Promise<Kit | null> | null = null, madeFor: GPUDevice | null = null;
 /** What packs, or null where nothing does: WebGL keeps its pictures plain. */
 async function theKit(): Promise<Kit | null> {
   if (!globalThis.navigator?.gpu) return null;
-  const gl = await packer;
-  const { backend } = gl as unknown as { backend?: { isWebGPUBackend?: boolean; device?: GPUDevice } };
+  const gl = await packer as unknown as { _isDeviceLost?: boolean; backend?: { isWebGPUBackend?: boolean; device?: GPUDevice } };
+  if (gl._isDeviceLost) await new Promise<void>((back) => { const heard = onGraphicsBack(() => { heard(); back(); }); }); // kept plain meanwhile, they would lie four times as large on the next
+  const { backend } = gl;
   const device = backend?.isWebGPUBackend ? backend.device : null;
   if (!device) return null;
   if (madeFor !== device) { // a card that was lost and came back is another device
@@ -46,7 +48,7 @@ const BLOCK = 16; // bytes for 4 by 4 texels
 const blocksOf = (n: number) => Math.ceil(n / 4);
 
 /** The pictures packed, each with every smaller step of it, read back so that three can hand them over again after a lost card. */
-async function pack({ device, halve, pack: squeeze }: Kit, pictures: Picture[], body = false): Promise<Packed[]> {
+async function pack({ device, halve, pack: squeeze }: Kit, pictures: Picture[], body = false, handed = () => {}): Promise<Packed[]> {
   const spent: { destroy(): void }[] = [], keep = <T extends { destroy(): void }>(x: T) => { spent.push(x); return x; };
   const told = (...v: number[]) => {
     const b = keep(device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }));
@@ -89,6 +91,7 @@ async function pack({ device, halve, pack: squeeze }: Kit, pictures: Picture[], 
       device.queue.submit([go.finish()]);
       plain.destroy(); // once the card is done with it: never all of them at once
     }
+    handed();
     await back.mapAsync(GPUMapMode.READ);
     const all = back.getMappedRange();
     return plans.map((steps) => ({ mips: steps.map(({ width, height, first }) => ({ width, height, data: new Uint8Array(all.slice(first * BLOCK, (first + blocksOf(width) * blocksOf(height)) * BLOCK)) })) }));
@@ -98,9 +101,13 @@ async function pack({ device, halve, pack: squeeze }: Kit, pictures: Picture[], 
 }
 
 let last: Promise<unknown> = Promise.resolve();
-/** `gltf` with its pictures packed, or as it was where the device can't. One model at a time, so that a village's worth of them never lies plain at once. */
+/** `gltf` with its pictures packed, or as it was where the device can't. The pictures of one model at a time, so that a village's worth of them never lies
+ *  plain at once; the next goes on while the card still packs the last. */
 export function packPictures(gltf: GLTF): Promise<GLTF> {
-  const mine = last.then(async () => {
+  let handed = () => {};
+  const before = last;
+  last = new Promise<void>((go) => { handed = go; });
+  return before.then(async () => {
     const use = await theKit();
     if (!use) return;
     const mats = new Set<THREE.MeshStandardMaterial>();
@@ -111,7 +118,7 @@ export function packPictures(gltf: GLTF): Promise<GLTF> {
       if (t && image?.width && image.width % 4 === 0 && image.height % 4 === 0) { pictures.set(t.source, ofImage(image, t.colorSpace === THREE.SRGBColorSpace)); images.add(image); }
     }
     if (!pictures.size) return;
-    const packed = await pack(use, [...pictures.values()], true);
+    const packed = await pack(use, [...pictures.values()], true, handed);
     const made = new Map([...pictures.keys()].map((source, i) => [source, packed[i]!.mips]));
     const worn = new Map<THREE.Texture, THREE.CompressedTexture>();
     for (const m of mats) for (const slot of SLOTS) {
@@ -126,9 +133,7 @@ export function packPictures(gltf: GLTF): Promise<GLTF> {
       m[slot] = p;
     }
     for (const image of images) image.close?.();
-  }).catch((error) => { console.error('A model keeps its pictures plain:', error); });
-  last = mine;
-  return mine.then(() => gltf);
+  }).catch((error) => { console.error('A model keeps its pictures plain:', error); }).then(() => { handed(); return gltf; });
 }
 
 /** One size of an array: every picture's bytes, one after another. */

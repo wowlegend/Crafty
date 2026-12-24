@@ -24,11 +24,11 @@ const LINE = { offline: false, downloadThroughput: (20 * 1e6) / 8, uploadThrough
 /** A card's speed at which this screen opens at medium. */
 const MEDIUM = 5;
 /** The most it may take, in milliseconds. `stop` is the longest the picture may stand still, on the title or in the first twenty
- *  seconds of play; `lost` is all the time over a tenth of a second that it stood still in those. A fifth over the worst of four runs on this
+ *  seconds of play; `lost` is all the time over a tenth of a second that it stood still in those; `people` when the first body stood in the world. A fifth over the worst of four runs on this
  *  rented Mac on 2026-12-24: bring them down as it gets quicker. (After ten seconds the world had 3.8 s before: half of those runs were on
  *  WebGL, which had given up on the card.) AIM is what a player puts up with. */
-const LIMITS = { 'at once': { start: 3500, world: 9000, stop: 2800, lost: 14000 }, 'after ten seconds': { start: 3500, world: 5500, stop: 3000, lost: 17500 } };
-const AIM = { start: 3000, world: 4000, stop: 500, lost: 3000 };
+const LIMITS = { 'at once': { start: 3500, world: 7500, stop: 2800, lost: 12500, people: 20000 }, 'after ten seconds': { start: 3500, world: 5000, stop: 2800, lost: 15000, people: 13000 } };
+const AIM = { start: 3000, world: 4000, stop: 500, lost: 3000, people: 6000 };
 
 /** macOS keeps every program it has built for the card, for each app and for good, so a second visit on this Mac was never a first
  *  one: the world came in one second where a new player waits for six. On GitHub's Mac, which is thrown away after, that store goes. */
@@ -220,10 +220,10 @@ async function visitOnce(url, waits, shoot = async () => {}, traced = false, spe
       const c = document.querySelector('canvas[data-engine]'); // three's
       return !c ? 'none' : c.getContext('webgpu') ? 'WebGPU' : 'WebGL'; // a canvas gives the one kind it has, and null for any other
     });
-    const how = howItWent(reqs, await page.evaluate(() => ({ ...window.__built, ahead: window.__askedAhead, bodies: performance.getEntriesByName('a body').map((m) => m.startTime), models: performance.getEntriesByName('a model').map(({ startTime, duration, detail: d }) => [d.name, startTime, d.placed, d.read, d.packed, startTime + duration]) })), pressed, world - pressed, gaps);
+    const built = await page.evaluate(() => ({ ...window.__built, ahead: window.__askedAhead, bodies: performance.getEntriesByName('a body').map((m) => m.startTime), models: performance.getEntriesByName('a model').map(({ startTime, duration, detail: d }) => [d.name, startTime, d.placed, d.read, d.packed, startTime + duration]) })), how = howItWent(reqs, built, pressed, world - pressed, gaps);
     const stood = gaps.filter(([at, ms]) => at + ms > start);
     return {
-      start: Math.round(start), world: Math.round(world - pressed), stop: Math.round(Math.max(0, ...stood.map(([, ms]) => ms))), lost: Math.round(stood.reduce((n, [, ms]) => n + ms - 100, 0)),
+      start: Math.round(start), world: Math.round(world - pressed), stop: Math.round(Math.max(0, ...stood.map(([, ms]) => ms))), lost: Math.round(stood.reduce((n, [, ms]) => n + ms - 100, 0)), people: Math.round((built.bodies[0] ?? Infinity) - pressed),
       stops: stood.sort((a, b) => b[1] - a[1]).slice(0, 5).map(([at, ms]) => `${Math.round(ms)} ms ${at < pressed ? 'on the title' : `${((at - pressed) / 1000).toFixed(1)} s after Start`}`), renderer, errors, how, quality: await page.evaluate(() => window.useGameStore?.getState?.().qualityTier),
     };
   } finally { await browser.close(); }
@@ -249,7 +249,7 @@ try {
       console.log(r.how);
       // It gave up on the card. An iPhone draws by WebGPU, so this visit's times are not its: another is made, and one that cannot be had is said.
       if (r.renderer === 'WebGL') over = ['could not be timed: WebGL drew it, and an iPhone draws by WebGPU'];
-      else over = Object.keys(most).filter((k) => (slow[k] = Math.min(slow[k] ?? Infinity, r[k])) > most[k]).map((k) => `${{ start: 'Start could be pressed after', world: 'the world showed, after the press, in', stop: 'the picture stood still for', lost: 'the picture stood still, in all, for' }[k]} ${slow[k]} ms at best, and ${most[k]} is as long as it may`);
+      else over = Object.keys(most).filter((k) => (slow[k] = Math.min(slow[k] ?? Infinity, r[k])) > most[k]).map((k) => `${{ start: 'Start could be pressed after', world: 'the world showed, after the press, in', stop: 'the picture stood still for', lost: 'the picture stood still, in all, for', people: 'the first body came, after the press, in' }[k]} ${slow[k]} ms at best, and ${most[k]} is as long as it may`);
       console.log(`    still to win: ${Object.keys(AIM).filter((k) => r[k] > AIM[k]).map((k) => `${k} ${r[k]} to ${AIM[k]} ms`).join(', ') || 'nothing'}`);
       if (r.renderer === 'lost') over.push('the graphics were lost');
       for (const e of r.errors) over.push(`the page threw: ${e}`);
