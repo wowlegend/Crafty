@@ -154,9 +154,8 @@ self.onmessage = function({ data: { type, payload } }: MessageEvent<ToLand>) {
     forgetSent(key); // the game asks for a chunk it does not hold
     postChunkMesh(cx, cz, key);
   }
-  // A removal's block_broken carries back who asked for it (`source`), as which of their takes (`take`) and what they are owed in place of
-  // the block (`drop`), so the main thread pays, counts and sounds the block this broke, never a click that broke nothing
-  // (world/mineAtHit.ts creditBrokenBlock).
+  // A removal's block_broken carries back who asked (`source`), as which of their takes (`take`) and what they get in place of the block (`drop`):
+  // the page pays, counts and sounds what this broke, never a click that broke nothing (world/mineAtHit.ts creditBrokenBlock).
   else if (type === 'update_block') {
     const { cx, cz, x, y, z, blockType, seq, source, drop, take } = payload;
     if (typeof seq === 'number') lastEditSeq = seq;
