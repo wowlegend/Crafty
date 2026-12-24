@@ -11,7 +11,7 @@ import { players } from './players.ts';
 import { net } from './role.ts';
 
 const HELD = ['burnUntil', 'chargedUntil', 'wetUntil', 'frozenUntil', 'liftedUntil', 'lureUntil'] as const satisfies (keyof Mob)[];
-const LIFTED = 4, LURED = 5;
+const FROZEN = 3, LIFTED = 4, LURED = 5;
 const LONGEST_MS = 30000;
 /** A state that only lasts longer than was said is told again past this. */
 const DRIFT_MS = 900;
@@ -21,6 +21,7 @@ const TURNS_MS = 500;
 
 /** What a body holds: when each state ends on this browser's clock, their size, and how much of its health its ice is worth. */
 export interface Held { until: number[]; size: number; ice: number }
+const NOTHING: Held = { until: HELD.map(() => 0), size: 1, ice: 1 };
 interface Deps {
   find: (id: unknown) => Mob | null;
   /** The record of a mob another browser runs. What it holds waits there while it is not drawn here. */
@@ -39,8 +40,9 @@ const mayHold = (e: Mob) => isHostile(e) && !e.crusted && !e.isStatic;
 
 export function createHoldSync({ find, record, heeds, hearers, send }: Deps) {
   const said = new WeakMap<Mob, Held>();
-  /** When what each mob holds last began or ended at another's word, and what has been said since, too soon. */
-  const turns = new Map<number, { at: number; next: (() => void) | null }>();
+  /** When what each mob holds last began or ended at another's word, and what has been said since, too soon; `stood` is what it held when the first
+   *  of that came. */
+  const turns = new Map<number, { at: number; next: (() => void) | null; stood?: Held }>();
   const words = (id: number, { until, size, ice }: Held, now: number, f: Messages['holds']['f'] = null): Message => (
     { t: 'holds', id, h: until.map((t) => Math.max(0, Math.round(t - now))), z: size, i: ice, f });
 
@@ -63,14 +65,19 @@ export function createHoldSync({ find, record, heeds, hearers, send }: Deps) {
   /** Whether `is` begins or ends anything in it, but for the hanging of one that is thrown. */
   const begins = (was: Held | null | undefined, is: Held, now: number, thrown: boolean) => HELD.some((_, i) => !(thrown && i === LIFTED) && ((was?.until[i] ?? 0) > now) !== (is.until[i] > now));
   type Way = [x: number, z: number, size: number];
+  /** A word that waited, as it is now: it says how all of it was then, and what has changed here since stands. */
+  const since = (word: Held, stood: Held, has: Held): Held => {
+    const kept = HELD.map((_, i) => has.until[i] !== stood.until[i]);
+    return { until: word.until.map((t, i) => (kept[i] ? has.until[i] : t)), size: has.size !== stood.size ? has.size : word.size, ice: kept[FROZEN] ? has.ice : word.ice };
+  };
   /** `from` says that mob `id` holds `is`, and threw it that `way`. */
-  function take(from: PlayerId, id: number, is: Held, way: Way | null) {
+  function take(from: PlayerId, id: number, word: Held, way: Way | null, stood?: Held) {
     const now = worldNow(), e = find(id), r = record(id);
     if (e ? e.dyingUntil || !mayHold(e) : !r) return;
-    const turn = turns.get(id);
+    const turn = turns.get(id), has = e ? heldBy(e) : r!.held ?? NOTHING, is = stood ? since(word, stood, has) : word;
     if (turn) turn.next = null;
-    if (begins(e ? heldBy(e) : r!.held, is, now, !!way)) {
-      if (turn && now - turn.at < TURNS_MS) { turn.next = () => { take(from, id, is, way); }; return; }
+    if (begins(has, is, now, !!way)) {
+      if (turn && now - turn.at < TURNS_MS) { const then = turn.stood ??= has; turn.next = () => { take(from, id, word, way, then); }; return; }
       turns.set(id, { at: now, next: null });
     }
     if (e) {
@@ -83,7 +90,8 @@ export function createHoldSync({ find, record, heeds, hearers, send }: Deps) {
         else if (hangs > 0 && !hung) GameMethods.powers?.hung(e, hangs);
       }
     } else r!.held = is;
-    for (const to of hearers(id, from)) send(to, words(id, is, now, way));
+    // Whoever said it holds something else than this by now, if anything here had changed since.
+    for (const to of hearers(id, String(is.until) === String(word.until) ? from : null)) send(to, words(id, is, now, way));
   }
 
   net.throws = (e, way, size) => { e.liftedUntil = 0; tell(e, worldNow(), [way.x, way.z, size]); };
