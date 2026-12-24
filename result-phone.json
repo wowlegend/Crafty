@@ -1,0 +1,73 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 966,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 16.533,
+   "real": 29.298900000000025,
+   "did": {
+    "steps": 501,
+    "films": 1
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/full/title-phone.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Mason's Maul",
+    "dug": 0
+   },
+   "game": 36.762,
+   "real": 20.493299999999987,
+   "did": {
+    "steps": 1114,
+    "swings": 23,
+    "casts": 12,
+    "dodges": 7,
+    "roars": 1,
+    "jumps": 2,
+    "metres": 213
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/full/first-fight-phone.jpg"
+  },
+  {
+   "name": "death",
+   "ok": true,
+   "error": null,
+   "out": {
+    "fellAt": [
+     32,
+     25
+    ],
+    "roseAt": [
+     2,
+     2
+    ],
+    "coinsLost": 0,
+    "mobs": 16
+   },
+   "game": 3.102,
+   "real": 1.1673999999999651,
+   "did": {
+    "steps": 94,
+    "falls": 1,
+    "metres": 3
+   },
+   "said": [
+    "110s fell: {\"at\":[32.1,51.7,24.5],\"health\":\"0/220\",\"alive\":false,\"level\":3,\"coins\":58,\"day\":true,\"night\":0,\"story\":{\"index\":0},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/full/death-phone.jpg"
+  }
+ ],
+ "turned": []
+}
