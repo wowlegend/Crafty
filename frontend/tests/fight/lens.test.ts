@@ -1,26 +1,29 @@
 // The lens behind the hero in the real village, among trunks and against rock (src/player/film.ts, src/fight/fightView.ts, src/player/probe.ts): it turns
 // right round the hero without a jump, and never ends up in their head for a wall that opens before it. Before, a third of the pictures by the west houses
-// were lost. It stays over the floor they stand on, which does not open.
+// were lost. It stays over the floor they stand on, which does not open; and behind a beast it does the same as behind the hero.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import RAPIER from '@dimforge/rapier3d-compat';
 import type { RootState } from '@react-three/fiber';
-import { Mesh, MeshBasicMaterial, PerspectiveCamera, Raycaster, Vector3 } from 'three';
+import { Mesh, MeshBasicMaterial, PerspectiveCamera, Quaternion, Raycaster, Vector3 } from 'three';
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { EYE_HEIGHT_M } from '../../src/combat/swingOrigin.ts';
 import { fightLook, skipFight, unseeFight } from '../../src/fight/fightView.ts';
 import type { Kit } from '../../src/fight/heroKit.ts';
 import { playerFight } from '../../src/fight/playerFight.ts';
-import { BASE_CAPSULE } from '../../src/game/beasts.ts';
+import { BASE_CAPSULE, BEAST_FORMS, type CapsuleSize } from '../../src/game/beasts.ts';
 import { CONTROLLER_OFFSET } from '../../src/game/kinematicMove.ts';
 import { stepFilmed } from '../../src/player/film.ts';
 import { makeSelf, type Frame } from '../../src/player/self.ts';
+import { stepView } from '../../src/player/view.ts';
 import { loadVillageModels, PAD_TOP } from '../../src/render/HubModels.tsx';
 import { loadPlace, placeLoader } from '../../src/render/placeModels.ts';
-import { cutaway, FLOOR, MIDDLE } from '../../src/render/seeThrough.ts';
+import { cutaway, FLOOR, MIDDLE, sightline } from '../../src/render/seeThrough.ts';
 import { villageRoofs, villageSolids, type Models } from '../../src/render/villageGeometry.ts';
+import { useGameStore } from '../../src/store/useGameStore.tsx';
 import { grownColliders } from '../../src/world/chop.ts';
 import { WATCHTOWER } from '../../src/world/hubLayout.ts';
+import { wallCollider } from '../../src/world/structureColliders.ts';
 import { KITS } from './kits.ts';
 
 const DT = 1 / 30, SPIN_S = 5;
@@ -49,9 +52,9 @@ beforeEach(() => {
 afterEach(() => { playerFight.afoot(false); playerFight.kit = null; skipFight(camera); grownColliders.clear(); world.free(); });
 
 const village = () => { const ground = () => PAD_TOP; for (const s of villageSolids(world, RAPIER, { tower: models.watchtower!.solid, roofs: villageRoofs(models, ground, PAD_TOP) }, ground, PAD_TOP)) s.make(); };
-/** Somebody with their soles at (x, y, z), `turn` films a frame of them. */
-function stand(x: number, y: number, z: number) {
-  const { halfHeight, radius } = BASE_CAPSULE, p = makeSelf(RAPIER, world, camera), at = { x, y: y + halfHeight + radius + CONTROLLER_OFFSET, z };
+/** Somebody with their soles at (x, y, z), of that shape; `turn` films a frame of them. */
+function stand(x: number, y: number, z: number, { halfHeight, radius }: CapsuleSize = BASE_CAPSULE) {
+  const p = makeSelf(RAPIER, world, camera), at = { x, y: y + halfHeight + radius + CONTROLLER_OFFSET, z };
   const body = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(at.x, at.y, at.z));
   world.createCollider(RAPIER.ColliderDesc.capsule(halfHeight, radius), body);
   world.step();
@@ -63,10 +66,9 @@ function stand(x: number, y: number, z: number) {
   const turn = (by = 0) => {
     stepFilmed(p, f, state, DT, () => {
       camera.rotation.y += by;
-      p.afoot = true;
-      playerFight.afoot(true);
-      playerFight.step(DT, { x, y, z }, camera.rotation.y + Math.PI, camera.rotation.x, 0, 0);
-      camera.position.set(eye.x, eye.y, eye.z);
+      p.afoot = !p.formCam.active;
+      playerFight.afoot(p.afoot);
+      if (p.afoot) { playerFight.step(DT, { x, y, z }, camera.rotation.y + Math.PI, camera.rotation.x, 0, 0); camera.position.set(eye.x, eye.y, eye.z); } else stepView(p, f);
       return true;
     });
     return Math.hypot(camera.position.x - eye.x, camera.position.y - eye.y, camera.position.z - eye.z);
@@ -126,5 +128,31 @@ describe('the lens behind the hero', () => {
       expect([up, round, fightLook.out, kept], `the lens ${(lens.y - floor).toFixed(2)} m over it`).toEqual([up, round, 1, 0]);
       leave();
     }
+  });
+});
+
+describe('the lens behind a beast', () => {
+  const as = (held: boolean) => useGameStore.setState({ beastFormActive: held });
+  afterEach(() => as(false));
+  /** A golem at the middle, seen for a second: how far off the lens is, and how far what is before it opens. */
+  function golem() {
+    as(true);
+    camera.rotation.set(-0.1, 0, 0);
+    const { p, turn, leave } = stand(0, PAD_TOP, 0, BEAST_FORMS.arcane);
+    p.formCam = { active: true, t: 1, fwd: [0, 0, -1], phase: 'held', back: 0 };
+    let off = 0;
+    for (let t = 0; t < 1; t += DT) off = turn();
+    const seen = { off, opens: sightline.value.w, cut: cutaway.value };
+    leave();
+    return seen;
+  }
+  it('goes through a wall of the village, which opens, and rock stops it', () => {
+    const wall = wallCollider(world, RAPIER, { p: new Vector3(0, PAD_TOP + 2, 2.5), q: new Quaternion(), half: [3, 3, 0.2] });
+    const through = golem();
+    expect([through.off > 5, through.opens, through.cut > 0.9], JSON.stringify(through)).toEqual([true, 1, true]);
+    world.removeCollider(wall, false);
+    box(0, PAD_TOP + 2, 2.5, 3, 3, 0.2);
+    const rock = golem();
+    expect(rock.off, JSON.stringify(rock)).toBeLessThan(2.5);
   });
 });

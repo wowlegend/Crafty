@@ -295,6 +295,14 @@ export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, jui
   } else { sightline.value.w = 0; moveSight(0, 0); }
 }
 
+/** After seeFight, for a lens that stands behind them on a boom that is not the fight's, a beast's (player/view.ts): what is before it opens as well. `at`: their
+ *  middle; `share`: how far it is out, 0 in their eyes to 1. */
+export function seePast(camera: PerspectiveCamera, at: P3, share: number, dt: number, room: Room) {
+  camera.updateMatrixWorld();
+  lookPast(camera, at.x, at.y, at.z, Math.max(share, sightline.value.w));
+  cut(at, camera.position, dt, room);
+}
+
 /** How far off what the hero aims at is: rock, or a body on the line. */
 function aimedAt(p: P3, look: P3, room: Room): number {
   let d = Math.max(1.5, room.ahead(p, look, FAR) ?? FAR);
