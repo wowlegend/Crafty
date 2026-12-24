@@ -190,7 +190,8 @@ test('a returning player continues from the title with what they had, and stands
   expect(await page.evaluate(() => window.useGameStore.getState().gameStarted), 'Continue did not start play').toBe(true);
   console.log(`save-load: after the click ${JSON.stringify(await page.evaluate(gates))}`);
   const browser = page.context().browser(); // TRY
-  await browser.startTracing(page, { categories: ['toplevel', 'toplevel.flow', 'cc', 'gpu', 'viz', 'blink', 'benchmark', 'devtools.timeline', 'disabled-by-default-devtools.timeline', 'disabled-by-default-cpu_profiler'] }); // TRY
+  if (process.env.E2E_TRY === 'timeline') {
+  await browser.startTracing(page, { categories: ['toplevel', 'devtools.timeline'] }); // TRY
   await new Promise((r) => setTimeout(r, 12000)); // TRY
   { // TRY
     const { traceEvents: events } = JSON.parse((await browser.stopTracing()).toString());
@@ -212,7 +213,7 @@ test('a returning player continues from the title with what they had, and stands
       const long = list.filter((e) => e.dur > 4e5).slice(0, 6); // one long task, and what stands in it
       if (/CrRendererMain/.test(names.get(k) ?? '') && long.length) console.log(`[trace] long: ${long.map((e) => `${e.name} ${(e.dur / 1e3).toFixed(0)} ${JSON.stringify(e.args ?? {}).slice(0, 160)}`).join(' || ')}`);
     }
-  } // TRY
+  } } // TRY
   await startPlayActive(page); // a headless page may refuse the pointer: hold the input gate the way a lock would
 
   // 6. The boot stands the body at the save once that column's ground is in, then FRAMES_AFTER_ARRIVAL frames of play.
