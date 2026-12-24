@@ -1,0 +1,7 @@
+ok   title (10 s played in 23 s) {} {"steps":296,"films":1}
+ok   first fight (54 s played in 11 s) {"weapon":"Mason's Maul","dug":0} {"steps":1641,"swings":50,"casts":12,"dodges":5,"heavies":1,"roars":2,"jumps":11,"metres":104}
+ok   anything goes (264 s played in 40 s) {"where":"home","acts":380,"buttons":26,"panels":"Inventory","falls":0} {"steps":7994,"metres":542}
+       83s presses anything at home
+ok   save and reload (20 s played in 21 s) {"moved":0} {}
+
+robot (touch, dice 1289): 4 of 4 legs, 6 min of play in 1.6 min

@@ -1,0 +1,77 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1289,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 9.768,
+   "real": 22.934900000000024,
+   "did": {
+    "steps": 296,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Mason's Maul",
+    "dug": 0
+   },
+   "game": 54.153,
+   "real": 10.764099999999976,
+   "did": {
+    "steps": 1641,
+    "swings": 50,
+    "casts": 12,
+    "dodges": 5,
+    "heavies": 1,
+    "roars": 2,
+    "jumps": 11,
+    "metres": 104
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "home",
+    "acts": 380,
+    "buttons": 26,
+    "panels": "Inventory",
+    "falls": 0
+   },
+   "game": 263.802,
+   "real": 39.8015,
+   "did": {
+    "steps": 7994,
+    "metres": 542
+   },
+   "said": [
+    "83s presses anything at home"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 20.652,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}
