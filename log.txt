@@ -1,0 +1,19 @@
+ok   title (17 s played in 31 s) {} {"steps":509}
+ok   first fight (29 s played in 18 s) {"weapon":"Wood Axe","dug":0} {"steps":867,"swings":21,"casts":12,"dodges":4,"roars":1,"jumps":1,"metres":153}
+  turned upright on open ground: nothing wrong, 1.88 dots a pixel
+  ... first errand, 45 s: 1973 steps, {"at":[10.3,52.3,21.5],"health":"210/210","alive":true,"level":3,"coins":64,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  ... first errand, 90 s: 2192 steps, {"at":[-7.5,52.7,7],"health":"210/210","alive":true,"level":3,"coins":74,"day":true,"night":0,"story":{"index":1},"missionHere":null,"foes":[],"panel":[]}
+  turned upright while Old Pike talks: nothing wrong, 1.88 dots a pixel
+  ... first errand, 135 s: 2302 steps, {"at":[-7.7,52.7,7.1],"health":"210/210","alive":true,"level":3,"coins":74,"day":true,"night":0,"story":{"index":1},"missionHere":null,"foes":[],"panel":[]}
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+STOP first errand (76 s played in 145 s) {} {"steps":499,"metres":37}
+       137s put away for 1 minutes on open ground, and all stood as it was left
+::warning title=The robot stopped at "first errand" the first time (phone)::this leg ran out of real time | {"at":[-7.7,52.7,7.1],"health":"210/210","alive":true,"level":3,"coins":74,"day":true,"night":0,"story":{"index":1},"missionHere":null,"foes":[],"panel":[]}
+  no picture: page.evaluate: Stuck: this leg ran out of real time | {"at":[-7.7,52.7,7.1],"health":"210/210","alive":true,"level":3,"coins":74,"day":true,"night":0,"story":{"index":1},"missionHere":null,"foes":[],"panel":[]}
+page.goto: net::ERR_HTTP_RESPONSE_CODE_FAILURE at http://127.0.0.1:45409/nothing.txt
+Call log:
+  - navigating to "http://127.0.0.1:45409/nothing.txt", waiting until "load"
+
+
+robot (phone, dice 941): 2 of 5 legs, 1 min of play in 0.8 min; stopped at the start
