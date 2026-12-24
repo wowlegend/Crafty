@@ -1,0 +1,78 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1166,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 6.237,
+   "real": 33.362600000000036,
+   "did": {
+    "steps": 189,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Reaver",
+    "dug": 0
+   },
+   "game": 34.815,
+   "real": 22.47529999999993,
+   "did": {
+    "steps": 1055,
+    "swings": 26,
+    "casts": 9,
+    "dodges": 3,
+    "roars": 1,
+    "jumps": 3,
+    "metres": 191
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "bell",
+    "acts": 365,
+    "buttons": 29,
+    "panels": "Inventory Settings",
+    "falls": 1
+   },
+   "game": 265.617,
+   "real": 104.7825,
+   "did": {
+    "steps": 8049,
+    "falls": 1,
+    "metres": 1374
+   },
+   "said": [
+    "72s presses anything at bell",
+    "281s fell: {\"at\":[205,63.6,-56.2],\"health\":\"0/240\",\"alive\":false,\"level\":4,\"coins\":86,\"day\":false,\"night\":1,\"story\":{\"index\":0},\"missionHere\":\"mirror\",\"goal\":\"mission.mirror.go.climb\",\"local\":[54.8,-23.3,63],\"record\":{\"turns\":{\"a\":2,\"b\":0,\"c\":1,\"d\":2},\"heard\":false,\"seen\":false,\"first\":false,\"hand\":false,\"power\":false,\"court\":false,\"keeper\":false,\"done\":false},\"foes\":[\"zombie 2.7 m\",\"zombie 4 m\",\"skeleton 4.3 m\",\"spider 7 m\"],\"panel\":[]}"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 11.699,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}
