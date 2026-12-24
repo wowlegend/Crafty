@@ -202,6 +202,13 @@ export function installNight() {
     if (site) hold.begin(site);
   });
   useGameStore.setState({ holdShrine: () => act('night.holdShrine'), holdViews: { Ring: HoldRing, Bar: HoldBar } });
+  // Its fire takes, on the page of everyone who stands there. The lit ones that a load brings had no hold just before.
+  useGameStore.subscribe((s, { shrineHold: held, litShrines }) => {
+    if (s.litShrines === litShrines || !held || litShrines.includes(held.key) || !s.litShrines.includes(held.key)) return;
+    const { x, z } = held, y = (held.y ?? me().y) + 2.4;
+    s.triggerGPUSparks?.(new Vector3(x, y, z), '#FFB050', 90, 'fireball');
+    s.playSpatialSound?.('ignite', [x, y, z], 0.6, 60);
+  });
   setInterval(() => { if (!isWorldFrozenNow() && leadsWorld()) hold.tick(); }, 250);
   // The quest spine (W3-B): the Hearth's people tell the story; a Talk to a villager asks it first (input/talk.js), and
   // its card and objective mount through the boot chunk's slots.
