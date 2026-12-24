@@ -111,6 +111,12 @@ describe('a refresh in the middle of play', () => {
     expect(vitals(g)).toEqual(full(g));
   }, 30000);
 
+  it.each(['beforeunload', 'pagehide'])('a page that hears nothing after %s has saved what was earned a moment before', async (heard) => {
+    const g = await play();
+    act(() => { g().addCoins(7); window.dispatchEvent(new Event(heard)); });
+    expect(onDisk('keep').progression.coins).toBe(47);
+  }, 30000);
+
   it('on the death screen is the respawn: at the start, whole, and the death counted, once', async () => {
     let g = await play();
     act(() => { g().useMana(40); g().damagePlayer(99999, 'test'); });
