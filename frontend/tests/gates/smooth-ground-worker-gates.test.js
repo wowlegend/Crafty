@@ -1,9 +1,10 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import { COVER_KIND, PROP_STRIDE } from '../../src/world/coverKinds.js';
+import { brokenAt, COVER_KIND, PROP_STRIDE } from '../../src/world/coverKinds.js';
 import { CHUNK_SIZE } from '../../src/world/chunkLayout.js';
 import { parseGroundParam } from '../../src/world/groundMode.js';
 import { makeWorldNoise } from '../../src/world/worldNoise.js';
 import { columnSurface } from '../../src/world/columnSurface.js';
+import { SMOOTH_CUT, SMOOTH_WHOLE } from '../../src/world/smoothSurface.js';
 
 // Natural ground's blocks (grass, dirt, stone, sand, snow, the ores): none of them is ever a cube on unbuilt land.
 const GROUND = new Set([1, 2, 3, 4, 5, 10, 11, 12, 13]);
@@ -35,7 +36,7 @@ function smoothTriangles(m) {
   const key = (i) => `${(p[i * 3] + m.cx * CHUNK_SIZE).toFixed(3)},${p[i * 3 + 1].toFixed(3)},${(p[i * 3 + 2] + m.cz * CHUNK_SIZE).toFixed(3)}`;
   const tris = [];
   for (let t = 0; t < ix.length; t += 3) {
-    if (c[ix[t] * 3 + 2] !== 1) continue;
+    if (!(c[ix[t] * 3 + 2] > 0.5)) continue;
     tris.push([key(ix[t]), key(ix[t + 1]), key(ix[t + 2])]);
   }
   return tris;
@@ -46,7 +47,7 @@ function groundAt(m, x, z) {
   const { positions: p, indices: ix, colors: c } = m;
   let best = -Infinity;
   for (let t = 0; t < ix.length; t += 3) {
-    if (c[ix[t] * 3 + 2] !== 1) continue;
+    if (!(c[ix[t] * 3 + 2] > 0.5)) continue;
     const a = ix[t] * 3, b = ix[t + 1] * 3, d0 = ix[t + 2] * 3;
     const d = (p[b + 2] - p[d0 + 2]) * (p[a] - p[d0]) + (p[d0] - p[b]) * (p[a + 2] - p[d0 + 2]);
     if (Math.abs(d) < 1e-12) continue;
@@ -99,8 +100,8 @@ describe('switch on: natural ground is one smooth surface', () => {
       let smooth = 0, cube = 0;
       const cubeTypes = new Set();
       for (let v = 0; v < c.length; v += 3) {
-        expect([0, 1], `chunk (${cx}, ${cz}) vertex ${v / 3}: color.b`).toContain(c[v + 2]);
-        if (c[v + 2] === 1) smooth++;
+        expect([0, SMOOTH_CUT, SMOOTH_WHOLE], `chunk (${cx}, ${cz}) vertex ${v / 3}: color.b`).toContain(c[v + 2]);
+        if (c[v + 2] > 0.5) smooth++;
         else { cube++; cubeTypes.add(c[v]); }
       }
       expect(smooth, `chunk (${cx}, ${cz}): smooth vertices`).toBeGreaterThan(500);
@@ -119,7 +120,7 @@ describe('switch on: natural ground is one smooth surface', () => {
     for (let v = 0; v < m.colors.length; v += 3) {
       const x = m.positions[v], y = m.positions[v + 1], z = m.positions[v + 2];
       if (m.colors[v + 2] === 0 && m.colors[v] === 3) cubeStone++;
-      if (m.colors[v + 2] === 1 && x > 3 && x < 14 && y > 13 && y < 17 && z > 3 && z < 14) inRoom++;
+      if (m.colors[v + 2] > 0.5 && x > 3 && x < 14 && y > 13 && y < 17 && z > 3 && z < 14) inRoom++;
     }
     expect(cubeStone, 'the walls are drawn as cubes').toBeGreaterThan(100);
     expect(inRoom, 'no smooth ground inside the room').toBe(0);
@@ -231,19 +232,30 @@ describe('switch on: natural ground is one smooth surface', () => {
     for (let v = 0; v < m.positions.length; v += 3) {
       const x = m.positions[v], y = m.positions[v + 1], z = m.positions[v + 2];
       if (x < 6.5 || x > 8.5 || z < 6.5 || z > 8.5) continue;
-      if (m.colors[v + 2] === 1) { if (y > TOP - 7) low = Math.min(low, y); }
+      if (m.colors[v + 2] > 0.5) { if (y > TOP - 7) low = Math.min(low, y); }
       else if (m.colors[v] === type) cubes.push(y);
     }
     return { low, cubes };
+  };
+  /** Of the smooth vertices round column (7, 7): how many are marked cut (they wear earth on a wall, not cliff). */
+  const cutAround = (m) => {
+    let cut = 0;
+    for (let v = 0; v < m.positions.length; v += 3) {
+      const near = Math.abs(m.positions[v] - 7.5) < 1.2 && Math.abs(m.positions[v + 2] - 7.5) < 1.2 && m.positions[v + 1] > TOP - 6;
+      if (near && Math.abs(m.colors[v + 2] - SMOOTH_CUT) < 0.01) cut++;
+    }
+    return cut;
   };
 
   it('a dug column is a hollow in the smooth ground, as deep as the dig', () => {
     fresh();
     const before = around(generate(2, -3)).low;
     expect(before, 'SETUP: the ground is at the column top').toBeGreaterThan(TOP - 1);
+    expect(cutAround(generate(2, -3)), 'ground nobody has touched is whole').toBe(0);
     let m;
     for (let y = TOP; y >= TOP - 4; y--) [m] = meshesOf(() => send('update_block', { cx: 2, cz: -3, x: 7, y, z: 7, blockType: 0 }));
     expect(around(m).low).toBeLessThan(TOP - 3);
+    expect(cutAround(m), 'the walls of a hole are cut earth').toBeGreaterThan(12);
   });
 
   it('a block placed on the ground is a cube whose sides reach a cell into it', () => {
@@ -303,6 +315,19 @@ describe('switch on: natural ground is one smooth surface', () => {
     for (let p = 0; p < data.length; p += PROP_STRIDE) {
       expect(Math.floor(data[p]) === 32 + x && Math.floor(data[p + 2]) === -48 + z, 'something stands over the hole').toBe(false);
     }
+  });
+
+  it('a broken boulder stays away: its column holds the edit that says so, and the ground there is as it was', () => {
+    fresh();
+    const K = COVER_KIND.boulderA, S = PROP_STRIDE;
+    const rocks = (m) => Array.from(m.cover.props.data.subarray(m.cover.props.starts[K] * S, m.cover.props.starts[K + 1] * S));
+    let found = null;
+    for (let cx = 2; cx < 14 && !found; cx++) for (let cz = -9; cz < 3 && !found; cz++) { const m = generate(cx, cz); if (rocks(m).length === S) found = m; }
+    expect(found, 'SETUP: a chunk with one boulder').toBeTruthy();
+    const [x, , z] = rocks(found).map(Math.floor), lx = x - found.cx * CHUNK_SIZE, lz = z - found.cz * CHUNK_SIZE;
+    const [m] = meshesOf(() => send('update_block', { cx: found.cx, cz: found.cz, x: lx, y: brokenAt(found.cover.tile.height[lz * CHUNK_SIZE + lx]), z: lz, blockType: 0 }));
+    expect(rocks(m)).toEqual([]);
+    expect(Array.from(m.positions), 'the ground moved').toEqual(Array.from(found.positions));
   });
 
   it('a cactus is drawn as its model and still collides cell by cell; dug, it is as tall as what is left', () => {

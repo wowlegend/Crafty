@@ -61,6 +61,12 @@ const GAME = [
     selector: "CallExpression[callee.name='lazy'], CallExpression[callee.object.name='React'][callee.property.name='lazy']",
     message: 'fetch it with lazySlot() (src/utils/late.ts), which asks again; a panel goes in ui/panels/lazyPanels.ts',
   },
+  // R3F never disposes a geometry or material handed over as a prop, so this saves nothing; all it stops is object.dispose(), the
+  // one thing that makes WebGPURenderer let go of a mesh whose material is shared. 113 of these kept every stone and elite for good.
+  {
+    selector: "JSXOpeningElement[name.name!='primitive'] > JSXAttribute[name.name='dispose']",
+    message: 'leave dispose out: shared geometry and materials are safe without it, and with it the graphics card never lets go of the mesh',
+  },
   // A --ui-* colour is three bare numbers, so rgba(var(--ui-x), 0.5) is invalid CSS and the browser drops the whole line in silence.
   {
     selector: 'Literal[value=/rgba\\(\\s*var\\(/], TemplateElement[value.raw=/rgba\\(\\s*var\\(/]',
@@ -104,6 +110,13 @@ const RAW_GIT = (() => {
     { selector: `CallExpression[callee.property.name=${exec}]${template}`, message },
   ];
 })();
+
+// These give up after a second of the wall's clock, or whatever they are told. What they wait for in the logic tests is
+// mostly a file being read, which a busy machine takes longer over: with every file made slow to read, seven test files went red on it.
+const WALL_CLOCK_WAIT = [{
+  selector: 'CallExpression:matches([callee.name=/^waitFor/], [callee.property.name=/^(waitFor|waitUntil|find(All)?By[A-Z]\\w*)$/])',
+  message: 'await whenLoaded(() => screen.queryBy...) (tests/_support/whenLoaded.js) for what an import() brings, or step the clock it runs on: this gives up on a busy machine',
+}];
 
 // A no-op put in place of a browser API makes a spec run a path no player runs: three probes stubbed exitPointerLock to
 // look like iOS, and the death crash they hid shipped. Seen: an empty body, or one that only yields null, undefined or
@@ -178,6 +191,7 @@ export default defineConfig({
       excludeFiles: ['tests/scripts/_isolatedGit.js'],
       rules: { 'crafty/never': ['error', ...RAW_GIT] },
     },
+    { files: ['tests/**/*.test.*', 'tests/_support/**', 'src/**/*.test.*'], rules: { 'crafty/never': ['error', ...RAW_GIT, ...WALL_CLOCK_WAIT] } },
     // Real-browser harnesses only: jsdom lacks these APIs altogether, and tests/_support/iosDocument.js models them there.
     { files: ['scripts/visual/**'], rules: { 'crafty/never': ['error', ...NO_OP_STUB] } },
     { files: ['tests/e2e/**'], rules: { 'crafty/never': ['error', ...RAW_GIT, ...NO_OP_STUB] } },

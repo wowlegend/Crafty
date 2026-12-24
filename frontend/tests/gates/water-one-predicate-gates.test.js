@@ -34,7 +34,9 @@ function pickColumns() {
       if (Math.abs(x) < 64 && Math.abs(z) < 64) continue;
       const { surfaceY } = surfaceBlockAt(x, z);
       const list = picked.get(surfaceY);
-      if (list && list.length < PER_CLASS) list.push([x, z]);
+      if (!list || list.length >= PER_CLASS) continue;
+      list.push([x, z]);
+      if (CLASSES.every((c) => picked.get(c).length >= PER_CLASS)) return picked;
     }
   }
   return picked;

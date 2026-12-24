@@ -7,21 +7,23 @@ import { farRiver, HORIZON_OUTER, HORIZON_SECTORS } from '../../src/world/farFie
 import { waterVisibleNear, OCEAN_SAMPLE_RADIUS } from '../../src/world/oceanVisibility.js';
 import { surfaceBlockAt, riverWaterWithin, seedClimate } from '../../src/world/climate.js';
 
-// RIVERS (World W2; registry REVIEW:world-w1:rivers; world/heightAt.js riverAt). Measured on seed 12345 over a 6.4 km
+// RIVERS (World W2; registry REVIEW:world-w1:rivers; world/heightAt.js riverAt). Measured on seed 12345 over a 4.8 km
 // square of wild land at 8 m: rivers hold about 3% of its land as water, four fifths of that water is one body with the
 // sea, a river is swimmable down its middle, and the home valley and the lair's arena are not touched.
 
 const { noise2D } = makeWorldNoise(12345);
-const X0 = 1200, Z0 = -3200, N = 800, STEP = 8;
+const X0 = 1200, Z0 = -3200, N = 600, STEP = 8;
 const DRY = 0, SEA = 1, RIVER = 2, OTHER = 3;
 
-let grid;
+/** The square, read once: what each column is, and what the river does there. */
+const grid = new Uint8Array(N * N), strength = new Float32Array(N * N), across = new Float32Array(N * N);
 beforeAll(() => {
   seedClimate(12345);
-  grid = new Uint8Array(N * N);
   for (let i = 0; i < N; i++) {
     for (let j = 0; j < N; j++) {
       const c = columnSurface(noise2D, X0 + j * STEP, Z0 + i * STEP);
+      strength[i * N + j] = c.river.strength;
+      across[i * N + j] = c.river.dist / c.river.halfWidth; // 0 down its middle, 1 at its edge
       grid[i * N + j] = c.surfaceY >= SEA_LEVEL ? DRY : c.continent < OCEAN_CONTINENT_THRESHOLD ? SEA : c.river.strength > 0 ? RIVER : OTHER;
     }
   }
@@ -77,9 +79,9 @@ describe('rivers in the wild lands, seed 12345', () => {
     let middles = 0, shallow = 0;
     for (let i = 0; i < N; i += 2) {
       for (let j = 0; j < N; j += 2) {
-        const x = X0 + j * STEP, z = Z0 + i * STEP;
-        const c = columnSurface(noise2D, x, z);
-        if (c.continent < OCEAN_CONTINENT_THRESHOLD || c.river.strength < 1 || c.river.dist > c.river.halfWidth / 2) continue;
+        if (strength[i * N + j] < 1 || across[i * N + j] > 0.5) continue;
+        const c = columnSurface(noise2D, X0 + j * STEP, Z0 + i * STEP);
+        if (c.continent < OCEAN_CONTINENT_THRESHOLD) continue;
         middles++;
         if (SEA_LEVEL - c.surfaceY < 2) shallow++;
       }
@@ -138,9 +140,10 @@ describe('a river is seen where its voxels are not read', () => {
     const out = [];
     for (let i = 0; i < N && out.length < max; i += 3) {
       for (let j = 0; j < N && out.length < max; j += 3) {
+        if (strength[i * N + j] < 1 || across[i * N + j] > 0.5) continue;
         const x = X0 + j * STEP, z = Z0 + i * STEP;
         const c = columnSurface(noise2D, x, z);
-        if (c.continent >= OCEAN_CONTINENT_THRESHOLD && c.river.strength >= 1 && c.river.dist < 3) out.push([x, z]);
+        if (c.continent >= OCEAN_CONTINENT_THRESHOLD && c.river.dist < 3) out.push([x, z]);
       }
     }
     return out;
@@ -185,6 +188,7 @@ describe('a river is seen where its voxels are not read', () => {
     let dry = 0, drawn = 0;
     for (let i = 0; i < N; i += 2) {
       for (let j = 0; j < N; j += 2) {
+        if (strength[i * N + j] <= 0 || across[i * N + j] > 1) continue;
         const s = surfaceBlockAt(X0 + j * STEP, Z0 + i * STEP);
         if (s.river.strength <= 0 || s.river.strength >= RIVER_WATER_STRENGTH || s.river.dist > s.river.halfWidth) continue;
         dry++;

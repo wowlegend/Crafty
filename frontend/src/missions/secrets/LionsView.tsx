@@ -41,12 +41,12 @@ export function LionsSecret({ at: gate, secrets }: { at: Statue; secrets: Secret
       <group ref={eyes} visible={false}>
         {EYES.map((p, i) => (
           <group key={i} position={p as [number, number, number]}>
-            <mesh geometry={k.eye} material={own.eye} scale={[0.05, 0.038, 0.03]} dispose={null} />
-            <mesh geometry={k.halo} material={own.look} scale={0.3} position={[0, 0, 0.05]} dispose={null} renderOrder={5} />
+            <mesh geometry={k.eye} material={own.eye} scale={[0.05, 0.038, 0.03]} />
+            <mesh geometry={k.halo} material={own.look} scale={0.3} position={[0, 0, 0.05]} renderOrder={5} />
           </group>
         ))}
       </group>
-      <mesh ref={veil} geometry={k.film} material={own.veil} position={[0, RING.up, 0]} visible={false} dispose={null} renderOrder={5} />
+      <mesh ref={veil} geometry={k.film} material={own.veil} position={[0, RING.up, 0]} visible={false} renderOrder={5} />
       {open && <PooledLight position={[0, RING.up, 1.5]} intensity={5} distance={11} color="#FFC24A" />}
     </group>
   );

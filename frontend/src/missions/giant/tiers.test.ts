@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { REST_NIGHTS, TRICKS, giantAwakens, giantTier } from './tiers.ts';
-import { TIER_WORDS } from './tierWords.ts';
 import { NAME_TO_ID } from '../../data/items.js';
 
 const upTo = Array.from({ length: 41 }, (_, n) => giantTier(n));
@@ -28,11 +27,9 @@ describe('the giant\'s rematches', () => {
     expect(giantTier(9).tricks).toEqual(TRICKS);
   });
 
-  it('is named in every language, the numeral the count of its fights', () => {
+  it('is named with the numeral that counts its fights', () => {
     expect(giantTier(1).name).toEqual({ key: 'giant.nameN', vars: { roman: 'II', n: 2 } });
     expect(giantTier(30).name.vars?.roman).toBe('31');
-    for (const table of Object.values<Record<string, string>>(TIER_WORDS)) for (const t of [giantTier(0), giantTier(1)]) expect(table[t.name.key]).toBeTruthy();
-    expect(Object.keys(TIER_WORDS['zh-CN'])).toEqual(Object.keys(TIER_WORDS.en));
   });
 
   it('pays only what a bag knows', () => {

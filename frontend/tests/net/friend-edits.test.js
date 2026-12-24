@@ -27,6 +27,7 @@ describe('a friend\'s edits in the ground', () => {
   });
 
   it('a dig taken back leaves the ground as it was made, and the blocks beside it as built', () => {
+    edit([...at(5, 5, 8, 120, 8), 3]);
     const cell = [0, 1, 2, 3, 4, 5].map((i) => at(5, 5, 2 + i * 2, 14 + i, 4)).find((c) => readVoxel(...c) !== 0);
     const was = readVoxel(...cell);
     expect(was).not.toBe(0);

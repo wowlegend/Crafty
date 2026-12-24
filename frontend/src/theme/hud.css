@@ -276,6 +276,22 @@ button.sea-map.cut { position: absolute; }
   .hud[data-hud='short'] .fight { width: 296px; }
 }
 @media (max-width: 1020px) { .hud[data-hud='keys'] .sea-map { bottom: calc(var(--b) + 234px); } }
+/* A phone on its side with a browser's bars over it: the stick is smaller and lower, so the news has its room over it, and
+   the view's button stands beside the map, not under the pause. */
+@media (max-height: 372px) and (orientation: landscape) {
+  :root { --stick: 122px; --stick-up: 12px; --view-x: 214px; --view-y: 0px; }
+  .hud[data-hud='short'] .objective { max-width: calc(100vw - 2 * (env(safe-area-inset-right) + 264px)); }
+  .hud[data-hud='short'] .purse { top: calc(var(--t) + 74px); }
+  .hud[data-hud='short'] .news { max-width: calc(206px + var(--l)); }
+}
+@media (max-height: 372px) and (max-width: 900px) and (orientation: landscape) {
+  .hud[data-hud='short'] .way { width: 176px; } .hud[data-hud='short'] .belt { transform: translateX(calc(-50% - 12px)) scale(0.68); }
+}
+@media (max-height: 372px) and (max-width: 780px) and (orientation: landscape) {
+  :root { --stick-in: 26px; }
+  .hud[data-hud='short'] .way { width: 150px; } .hud[data-hud='short'] .fight { width: 236px; } .hud[data-hud='short'] .news { max-width: calc(190px + var(--l)); min-width: 0; } .hud[data-hud='short'] .news .notice { font-size: 15px; padding-right: 12px; } .hud[data-hud='short'] .news > :not(:last-child) { display: none; }
+  .hud[data-hud='short'] .belt { transform: translateX(calc(-50% - 24px)) scale(0.62); }
+}
 
 .travel-hint { position: absolute; left: 50%; top: calc(50% + 72px); max-width: 88vw; transform: translateX(-50%); font: 600 20px/1.25 theme('fontFamily.display'); text-align: center; text-wrap: balance; }
 

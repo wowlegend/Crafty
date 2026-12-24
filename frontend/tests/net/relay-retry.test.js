@@ -47,13 +47,14 @@ beforeEach(() => {
   used.length = 0;
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'] });
   const handle = createCoopHandler({ rooms: createRooms({ store: memoryStore(), sleep: async () => {}, mintTurn: (ttl) => mintTurn(ttl) }), limit: () => true });
+  vi.spyOn(crypto.subtle, 'digest').mockImplementation(async (_, bytes) => bytes.buffer); // the real one runs on a thread of its own
   vi.stubGlobal('fetch', async (path, init) => handle(new Request(SITE + path, { method: init.method, body: init.body, headers: { ...init.headers, origin: SITE } })));
 });
-afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
-const realWait = setTimeout; // hashing ends on a real thread, so the fake clock waits for it
+const realTurn = setImmediate; // a request's body is read as a stream, which the fake clock does not hold
 async function until(done, ms) {
-  for (let t = 0; t < ms && !done(); t += 250) { await vi.advanceTimersByTimeAsync(250); for (let i = 0; i < 3; i++) await new Promise((ok) => { realWait(ok, 1); }); }
+  for (let t = 0; t < ms && !done(); t += 250) { await vi.advanceTimersByTimeAsync(250); for (let i = 0; i < 4; i++) await new Promise((next) => { realTurn(next); }); }
 }
 
 async function visit() {

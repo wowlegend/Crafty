@@ -37,9 +37,8 @@ const DISPLAY_5K = { cssWidth: 2560, cssHeight: 1440, devicePixelRatio: 2 };
 const drawn = (s, dpr) => s.cssWidth * dpr * s.cssHeight * dpr;
 
 describe('pixelBudgetDpr — the dpr that spends the tier budget on this window', () => {
-  it('every tier declares a budget and a cap, ordered high > med > low', () => {
+  it('the tiers\' budgets and caps are ordered high > med > low', () => {
     const tiers = ['low', 'med', 'high'];
-    expect(tiers.every((t) => TIERS[t])).toBe(true);
     for (const t of tiers) {
       expect(TIERS[t].budgetPx, `TIERS.${t}.budgetPx`).toBeGreaterThan(0);
       expect(TIERS[t].dprCap, `TIERS.${t}.dprCap`).toBeGreaterThanOrEqual(1);

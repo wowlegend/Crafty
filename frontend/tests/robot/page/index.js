@@ -44,7 +44,7 @@ window.__robot = {
   /** One line of scripts/play/by-hand.mjs. */
   byHand: (line) => (byHand ??= makeByHand(player))(line),
   /** Stand here for `s` seconds, and answer what comes. */
-  wait: (s) => player.fight({ home: see.body(), m: 12, limit: s }),
+  wait: (s) => { player.limit(120_000); return player.fight({ home: see.body(), m: 12, limit: s }); },
   state: () => see.state(),
   pulse: () => `${player.tally.steps} steps, ${JSON.stringify(see.state())}`,
   step: (n) => player.step(n),

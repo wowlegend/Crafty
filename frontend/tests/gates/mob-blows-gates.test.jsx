@@ -38,7 +38,7 @@ beforeAll(async () => {
 
 const was = useGameStore.getState();
 const mobs = [];
-let scene = null, wall = 1_000_000, land = null;
+let scene = null, wall = 1_000_000, land = null, lands = 0;
 /** The bridge, the arrows and the marks on the ground, which all stop at the same walls. */
 const blocked = (a, b) => !lineOpen(land.floorAt, a.x, a.y, a.z, b.x, b.y, b.z);
 const monsters = <><AIWorkerSystem /><EnemyProjectileSystem blocked={blocked} /><MobHazardSystem blocked={blocked} /></>;
@@ -47,7 +47,7 @@ afterEach(async () => {
   scene = null;
   for (const e of mobs.splice(0)) ecs.remove(e);
   stance.bodySeen = false;
-  useGameStore.setState({ getMobFloor: was.getMobFloor, getMobGroundLevel: was.getMobGroundLevel, damagePlayer: was.damagePlayer, spawnEnemyProjectile: was.spawnEnemyProjectile });
+  useGameStore.setState({ getMobFloor: was.getMobFloor, getMobGroundLevel: was.getMobGroundLevel, getGroundRev: was.getGroundRev, damagePlayer: was.damagePlayer, spawnEnemyProjectile: was.spawnEnemyProjectile });
 });
 
 /** A monster at (x, z), its feet `up` over the floor, already after the player. */
@@ -60,9 +60,9 @@ function foe(type, x, z, { up = 0, ...more } = {}) {
 /** `seconds` of a player standing at (x, z) on `ground`: what each blow took and from whom. `each` runs every frame. */
 async function stand(ground, [x, z, up = 0], seconds, { hz = 30, each = null } = {}) {
   const hits = [];
-  land = ground;
+  if (land !== ground) { land = ground; lands += 1; }
   clearHazards();
-  useGameStore.setState({ getMobFloor: ground.floorAt, getMobGroundLevel: ground.topAt, damagePlayer: (n, kind, _from, key) => { hits.push({ n, kind, key, at: worldNow() }); } });
+  useGameStore.setState({ getMobFloor: ground.floorAt, getMobGroundLevel: ground.topAt, getGroundRev: () => lands * 1e6 + ground.rev(), damagePlayer: (n, kind, _from, key) => { hits.push({ n, kind, key, at: worldNow() }); } });
   const body = { x, y: G + up + 0.95, z };
   scene ??= await mountR3F(monsters);
   for (let i = 0; i < seconds * hz; i++) {

@@ -1,4 +1,4 @@
-import React, { useState, type ComponentProps } from 'react';
+import React, { useCallback, useState, type ComponentProps } from 'react';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { useT, type Line } from '../../i18n/i18n.ts';
 import { mintWorldSeed } from '../../world/worldMint.ts';
@@ -13,6 +13,7 @@ import { lastPlayedText } from '../lastPlayed.ts';
 import { worldName } from '../worldName.ts';
 import { MenuPage, Heading } from './MenuPage.jsx';
 import { Button, Icon } from '../primitives/index.ts';
+import { BringWorlds, TakeWorld } from '../worlds/Carry.tsx';
 
 /** The worlds this browser keeps, the one in play first and then the latest played, each with what its save holds of the
  *  player. `named` is the player's own name for it, '' for none; `visited` is when friends came into the one that can be put
@@ -29,6 +30,9 @@ function readWorlds(playing: string | null) {
     };
   }).sort((a, b) => Number(b.playing) - Number(a.playing) || when(b.meta) - when(a.meta));
 }
+
+/** What a world's row can be asked for besides being played. */
+type Doing = 'rename' | 'delete' | 'putBack' | 'take';
 
 /** One line that is typed into: a new world's name, or a world's next one. */
 function NameLine({ value = '', placeholder, done, onDone, onCancel, testId }: { value?: string; placeholder: string; done: string; onDone: (name: string) => void; onCancel: () => void; testId: string }) {
@@ -51,10 +55,10 @@ export const WorldManager = ({ onClose, onBack, onPlay }: { onClose: () => void;
   const locale = useGameStore((s) => s.locale) || 'en';
   const playingId = useGameStore((s) => s._sessionWorldId);
   const [worlds, setWorlds] = useState(() => readWorlds(playingId));
-  // The row being renamed or asked about: { id, doing: 'rename' | 'delete' | 'putBack' }, or 'new' for the line at the top.
-  const [open, setOpen] = useState<'new' | { id: string; doing: 'rename' | 'delete' | 'putBack' } | null>(null);
+  // The row being renamed or asked about, or 'new' or 'bring' for the lines at the top.
+  const [open, setOpen] = useState<'new' | 'bring' | { id: string; doing: Doing } | null>(null);
   const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null);
-  const say = (ok: boolean, key: Line) => setSaid({ ok, text: t(key) });
+  const say = useCallback((ok: boolean, key: Line) => setSaid({ ok, text: t(key) }), [t]);
   const refresh = () => { setWorlds(readWorlds(playingId)); setOpen(null); };
 
   const saveNow = () => {
@@ -126,7 +130,14 @@ export const WorldManager = ({ onClose, onBack, onPlay }: { onClose: () => void;
     say(done, done ? 'worlds.putBackDone' : useGameStore.getState().slotConflict ? 'save.otherTab' : 'worlds.saveFailed');
   };
 
-  const doing = (w: World) => (open && open !== 'new' && open.id === w.id ? open.doing : null);
+  // The world in play is taken as it stands now, not as it was last saved.
+  const take = (w: World) => {
+    const s = useGameStore.getState();
+    if (w.playing && s.gameStarted && !s.saveActiveWorld(savePosition(s))) { say(false, useGameStore.getState().slotConflict ? 'save.otherTab' : 'worlds.saveFailed'); return; }
+    setOpen({ id: w.id, doing: 'take' });
+  };
+
+  const doing = (w: World) => (open && typeof open === 'object' && open.id === w.id ? open.doing : null);
   const nameOf = (w: World) => worldName({ id: w.id, name: w.named }, locale);
   const visitedAgo = (w: World) => lastPlayedText(w.visited, Date.now(), locale) ?? '';
   // A question in the row's own place: the way out first, then what it is about.
@@ -145,11 +156,15 @@ export const WorldManager = ({ onClose, onBack, onPlay }: { onClose: () => void;
         {open === 'new'
           ? <div className="cut lit-row world"><NameLine placeholder={t('worlds.namePlaceholder')} done={t('worlds.create')} testId="world-name-field" onDone={create} onCancel={() => setOpen(null)} /></div>
           : <button type="button" className="cut lit-row world world-new" data-testid="world-create-new" onClick={() => setOpen('new')}><Icon name="plus" size={26} className="text-accent" />{t('menu.newWorld')}</button>}
+        {open === 'bring'
+          ? <div className="cut lit-row world"><BringWorlds say={say} onLanded={() => setWorlds(readWorlds(playingId))} onDone={() => setOpen(null)} /></div>
+          : <button type="button" className="cut lit-row world world-new" data-testid="world-bring" onClick={() => setOpen('bring')}><Icon name="to-home" size={26} className="text-accent" />{t('worlds.bring')}</button>}
         {worlds.map((w) => (
           <div key={w.id} className="cut lit-row world" aria-current={w.playing || undefined} data-testid={`world-${w.id}`}>
             {doing(w) === 'rename' ? <NameLine value={w.named} placeholder={t('worlds.namePlaceholder')} done={t('worlds.save')} testId="world-rename-field" onDone={(name) => rename(w, name)} onCancel={() => setOpen(null)} />
               : doing(w) === 'delete' ? ask(t('worlds.deleteAsk', { name: nameOf(w) }), t('worlds.keep'), t('worlds.delete'), () => remove(w), { variant: 'danger', 'data-testid': `world-delete-yes-${w.id}` })
               : doing(w) === 'putBack' ? ask(t('worlds.putBackAsk', { name: nameOf(w), when: visitedAgo(w) }), t('worlds.cancel'), t('worlds.putBack'), () => putBack(w), { variant: 'primary', 'data-testid': `world-put-back-yes-${w.id}` })
+              : doing(w) === 'take' ? <TakeWorld id={w.id} name={nameOf(w)} say={say} onDone={() => setOpen(null)} />
               : <>
                 <Icon name={w.won ? 'crown' : 'hearth'} size={34} className={w.playing || w.won ? 'text-accent' : 'text-text-muted'} />
                 <div className="world-what">
@@ -159,6 +174,7 @@ export const WorldManager = ({ onClose, onBack, onPlay }: { onClose: () => void;
                 <div className="world-do">
                   {w.playing && <Button variant="ghost" size="icon" className="w-11 h-11" title={t('worlds.saveNow')} aria-label={t('worlds.saveNow')} data-testid="world-save" onClick={saveNow}><Icon name="save" size={20} /></Button>}
                   <Button variant="ghost" size="icon" className="w-11 h-11" title={t('worlds.rename')} aria-label={`${t('worlds.rename')}: ${nameOf(w)}`} data-testid={`world-rename-${w.id}`} onClick={() => setOpen({ id: w.id, doing: 'rename' })}><Icon name="pencil" size={20} /></Button>
+                  <Button variant="ghost" size="icon" className="w-11 h-11" title={t('worlds.take')} aria-label={`${t('worlds.take')}: ${nameOf(w)}`} data-testid={`world-take-${w.id}`} onClick={() => take(w)}><Icon name="share" size={20} /></Button>
                   <Button variant="ghost" size="icon" className="w-11 h-11" title={t('worlds.delete')} aria-label={`${t('worlds.delete')}: ${nameOf(w)}`} data-testid={`world-delete-${w.id}`} onClick={() => setOpen({ id: w.id, doing: 'delete' })}><Icon name="trash" size={20} /></Button>
                   <Button variant={w.playing ? 'primary' : 'secondary'} data-testid={`world-load-${w.id}`} onClick={() => enter(w)}>{t(w.playing ? 'menu.continue' : 'worlds.play')}</Button>
                 </div>

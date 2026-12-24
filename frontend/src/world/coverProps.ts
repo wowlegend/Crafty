@@ -6,7 +6,7 @@ import { hash01 } from '../game/grassVariation.ts';
 import { CHUNK_SIZE, voxelIndex } from './chunkLayout.ts';
 import { BIOME_NAMES, type BiomeName } from './biomeTable.ts';
 import { SEA_LEVEL } from './oceanProfile.ts';
-import { COVER_KIND as K, COVER_KINDS, PROP_STRIDE } from './coverKinds.ts';
+import { brokenAt, COVER_KIND as K, COVER_KINDS, PROP_STRIDE } from './coverKinds.ts';
 import { smoothstep } from './coverBiomes.ts';
 import { columnHeight, GRASS_MAX, type WholeTile } from './coverTile.ts';
 import type { CactusSpot } from './cactusSpots.ts';
@@ -113,10 +113,11 @@ function packed() {
 
 /**
  * @param {object} p `tile` is coverTile's answer (its height, shape and the worker-side `site`: each column's biome
- *   shares, normal y and clearance); `trees` the chunk's standing trees; `cacti` its saguaros (world/cactusSpots.ts).
+ *   shares, normal y and clearance); `trees` the chunk's standing trees; `cacti` its saguaros (world/cactusSpots.ts); `edits`
+ *   what was changed in it, where a broken boulder or log is an air cell over its column (world/breakThings.ts).
  */
-export function coverProps({ cx, cz, noise2D, columns, blocks, tile, trees, cacti }: {
-  cx: number; cz: number; noise2D: Noise; columns: Columns; blocks: Uint8Array; tile: WholeTile; trees: Float32Array | null; cacti: readonly CactusSpot[];
+export function coverProps({ cx, cz, noise2D, columns, blocks, tile, trees, cacti, edits }: {
+  cx: number; cz: number; noise2D: Noise; columns: Columns; blocks: Uint8Array; tile: WholeTile; trees: Float32Array | null; cacti: readonly CactusSpot[]; edits?: ReadonlyMap<number, number> | null;
 }): CoverThings {
   count = 0;
   const { site, height, shape } = tile;
@@ -170,6 +171,7 @@ export function coverProps({ cx, cz, noise2D, columns, blocks, tile, trees, cact
         // The Hearth's marchers and builders keep open ground: nothing solid by it.
         if (COVER_KINDS[rule.k].casts && outpostDistance(wx + 0.5, wz + 0.5) < (SOLID.has(rule.k) ? 14 : 4)) continue;
         if (trees && nearTree(trees, wx + 0.5, wz + 0.5, rule.k)) continue;
+        if (SOLID.has(rule.k) && edits?.get(voxelIndex(x, brokenAt(h), z)) === 0) continue;
         while (n-- > 0) {
           const stone = rule.rocky > 0;
           const tint = stone ? stoneTint(site.shares, i) : rule.tint[Math.floor(next() * rule.tint.length) % rule.tint.length];
