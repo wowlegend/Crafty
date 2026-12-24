@@ -10,3 +10,9 @@ Medium and high draw the meadow blade by blade on every device now; low keeps th
 - On a touch screen the high tier reaches as far as medium does, since the shorter lists hold no wider field; its blades are finer.
 - **Not seen in Safari.** GitHub's Mac gives Safari no WebGPU card, on the Mac or in its iPhone simulator. So its first three pictures are watched: at any
   complaint from the card the grass goes for good and the painted patches stay (`Sward.clean`, `broke`). A shader that does not build never gets that far.
+- **And if it brings the page down.** While its first pictures are drawn, and twenty seconds after, the page keeps a note of it (`firstTime.ts`). A page that
+  the browser closed leaves the note behind, and that device has the painted grass for a week; a card lost in that time ends it for the visit. Forced
+  faults, at the start and at a turned screen, left the painted meadow standing with every tree whole.
+- **Not on the way to the first picture.** On a first visit its tufts, its programs and the twigs of the trees near by are asked for once the world has been
+  seen (`crowns.due`), one lot after the other in the turns that bodies and models take (`utils/turns.ts`). Till then the painted meadow stands. This holds on
+  computers too.

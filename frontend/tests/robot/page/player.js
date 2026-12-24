@@ -1,7 +1,8 @@
 // player.js: the robot as a player. It turns, walks, fights, digs, builds and talks through its hands (hands.js) on what
 // it sees (see.js), a step of game time at a time. Every wait has a limit in game time and says what it waited for, so a
 // run stops at the first thing a player could not get past, and names it.
-import { S, body, eye, eyes, far, foes, openPanel, state, villager } from './see.js';
+import { S, body, eye, eyes, far, foes, mobs, openPanel, state, villager } from './see.js';
+import { isHostile } from '../../../src/combat/targeting.js';
 import { byId } from './hands.js';
 import { villageWay } from './village.js';
 
@@ -44,10 +45,26 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
   let last = null, wasAlive = true;
   const crumbs = []; // the way that was walked, for whoever has to go back by it
 
+  // Whoever comes to stand in a house's wall is out of every blow's reach: what they did just before is said, and more than a moment of it stops the robot.
+  const was = new WeakMap();
+  function walled() {
+    const p = body(), floor = S().getMobFloor, t = performance.now();
+    if (!p || !floor) return;
+    for (const e of mobs()) {
+      if (!isHostile(e) || !(e.health > 0) || e.gripped || far(e.position, p) > 40) continue;
+      const w = was.get(e) ?? { since: 0, last: 'was not seen before' };
+      if (floor(e.position.x, e.position.z, e.position.y - 0.5) !== Infinity) { w.since = 0; w.last = `came from ${e.position.x.toFixed(1)}, ${e.position.z.toFixed(1)}, ${e.act || 'no act'} ${e.actPhase ?? ''}${e.slide ? ', thrown' : ''}${e.toss ? ', tossed' : ''}${e.liftedUntil > 0 ? ', lifted' : ''}`; }
+      else if (!w.since) { w.since = t; log(`a ${e.type} stands in a wall at ${e.position.x.toFixed(1)}, ${e.position.z.toFixed(1)}: ${w.last}`); }
+      else if (t - w.since > 5000) { const line = `a ${e.type} has stood in a wall for 5 s, at ${e.position.x.toFixed(1)}, ${e.position.z.toFixed(1)}: ${w.last}`; was.set(e, { since: 0, last: line }); fail(line); }
+      was.set(e, w);
+    }
+  }
+
   async function step(n = 1) {
     for (let i = 0; i < n; i++) {
       await clock.step(STEP_MS);
       tally.steps += 1;
+      if (tally.steps % 15 === 0) walled();
       const p = body();
       // Land is meshed on real time in a worker: the ground round the player is waited for, as a slow clock would.
       if (p) {
@@ -159,7 +176,7 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
   let held = false;
   const drop = () => { if (held) hands.primary(false); held = false; };
   /** Fight what is within `m` metres until none has been there for a second, `done()` holds, or `limit` seconds pass. */
-  async function fight({ m = 14, limit = 60, done = () => false, home = null, leash = 22, up = 5 } = {}) {
+  async function fight({ m = 14, limit = 60, done = () => false, home = null, leash = 22, up = 5, spells = true } = {}) {
     let missed = 0, dug = 0, hurt = 0, quiet = 0, click = 0, err = 0, errAt = 0, dodgeAt = 0, side = 1, strafe = 1, strafeAt = 0, holdUntil = 0, castAt = 0, roarUntil = 0;
     const seen = new Map();
     for (let t = 0; t < limit; t += DT) {
@@ -212,7 +229,7 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
             log(`a blow dug the ground, ${at}`);
             if ((dug += 1) > 5) fail(`${dug} blows of one fight dug the ground, the last ${at}`);
           }
-        } else if (f.d < 20 && ms > castAt && rng() < k.cast) { hands.cast(); tally.casts += 1; castAt = ms + 700; click = ms + 350; }
+        } else if (spells && f.d < 20 && ms > castAt && rng() < k.cast) { hands.cast(); tally.casts += 1; castAt = ms + 700; click = ms + 350; }
         else click = ms + 120;
       }
       await step();
@@ -244,7 +261,14 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
   async function dig(p) { const n = S().worldBlocks.size; await face(p); hands.primary(true); await step(2); hands.primary(false); await seconds(0.25); return S().worldBlocks.size !== n; }
   async function put(p) { const n = S().worldBlocks.size; await face(p); hands.use(); await seconds(0.25); return S().worldBlocks.size !== n; }
   /** Talk, once the prompt is up: whoever has just come down beside a box waits for it. A villager's words lie over a keyboard's. */
-  async function talk() { for (let i = 0; i < 60 && !byId('act-prompt'); i++) await step(); await hands.talk(step); await seconds(0.3); }
+  async function talk() { for (let i = 0; i < 60 && !byId('act-prompt'); i++) await step(); const said = byId('act-prompt')?.textContent; await hands.talk(step); await seconds(0.3); return said; }
+  /** Press until `want()`, three times at most: the first press may be somebody else's, like a pet's in between. */
+  async function press(want, what) {
+    const said = [];
+    for (let i = 0; i < 3 && !want(); i++) { said.push(await talk()); for (let k = 0; k < 50 && !want(); k++) await step(); }
+    if (said.length > 1) log(`${what} took ${said.length} presses: ${said.map((x) => `"${x}"`).join(', ')}`);
+    if (!want()) fail(`${what}: pressed ${said.map((x) => `"${x}"`).join(', ')} and nothing came`);
+  }
   /** Walk up to a villager and talk until `done()`: the first Talk reads the offer, the second takes it. */
   async function talkTo(role, done, what) {
     for (let i = 0; i < 6; i++) {
@@ -264,6 +288,7 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
   async function play() {
     for (let i = 0; i < 40; i++) {
       const back = byId('resume-button');
+      if (!S().isAlive) { await rise(); return; } // somebody came while a page was open
       if (back) hands.tap(back, 'Resume');
       else if (hands.kind === 'touch' ? byId('touch-action') : document.pointerLockElement) return;
       else if (hands.kind === 'keys' && i % 8 === 7) hands.primary(true), hands.primary(false);
@@ -276,7 +301,8 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
     for (let i = 0; i < 4 && openPanel().length; i++) {
       if (hands.kind === 'keys') hands.key('Escape');
       else {
-        const x = [...document.querySelectorAll('[role="dialog"] button, [data-testid$="-close"]')].find((b) => /close|关闭/i.test(b.getAttribute('aria-label') ?? '') || /-close$/.test(b.dataset.testid ?? ''));
+        // The three runes lie over the page and its close button, and have a way out of their own.
+        const x = byId('choice-later') ?? [...document.querySelectorAll('[role="dialog"] button, [data-testid$="-close"]')].find((b) => /close|关闭/i.test(b.getAttribute('aria-label') ?? '') || /-close$/.test(b.dataset.testid ?? ''));
         if (!x) fail('an open panel has no close button');
         hands.tap(x, 'the close button');
       }
@@ -354,7 +380,7 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
 
   return {
     turn, away, picture,
-    hands, tally, said, log, fail, known, step, seconds, until, now, aim, face, walk, fight, rise, hit, heavy, shoot, dig, put, talk, talkTo, play, close, show, tap, still,
+    hands, tally, said, log, fail, known, step, seconds, until, now, aim, face, walk, fight, rise, hit, heavy, shoot, dig, put, talk, press, talkTo, play, close, show, tap, still,
     limit: (ms) => { stopAt = clock.realNow() + ms; },
   };
 }

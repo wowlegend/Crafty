@@ -7,11 +7,14 @@ import { turn } from '../utils/turns.ts';
 
 /** Unpacks a file that has come in a frame of its own. */
 class Reader extends GLTFLoader {
-  override parse(...file: Parameters<GLTFLoader['parse']>) { turn().then(() => super.parse(...file)).catch((error) => file[3]?.(error)); }
+  readonly place: () => Promise<unknown>;
+  constructor(place: () => Promise<unknown>) { super(); this.place = place; }
+  override parse(...file: Parameters<GLTFLoader['parse']>) { this.place().then(turn).then(() => super.parse(...file)).catch((error) => file[3]?.(error)); }
 }
 /** What reads the game's models: they are packed with EXT_meshopt_compression. */
-export const modelReader = () => new Reader().setMeshoptDecoder(MeshoptDecoder);
-export const readModel = (url: string) => modelReader().loadAsync(url);
+export const modelReader = (place: () => Promise<unknown> = () => Promise.resolve()) => new Reader(place).setMeshoptDecoder(MeshoptDecoder);
+/** `place`: waited for between the file's coming and its unpacking. */
+export const readModel = (url: string, place?: () => Promise<unknown>) => modelReader(place).loadAsync(url);
 
 /** `size` numbers a vertex out of `a`, as it means them: a byte that stands for a fraction is that fraction. A village has a hundred thousand
  *  corners, and three's getComponent takes seven times as long over them. */

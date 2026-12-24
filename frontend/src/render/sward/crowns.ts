@@ -1,4 +1,5 @@
 // The trees and bushes near the eye whose leaves are drawn as leaves: render/TreeField.jsx tells their twigs and, each frame, which stand near; sward.ts draws them.
+import { firstTime } from './firstTime.ts';
 import type { Tree } from '../trees/forest.ts';
 import type { Tier } from '../tierGovernor.ts';
 import { TREES, TREE_WORDS, TWIGS } from './leafShaders.ts';
@@ -24,12 +25,14 @@ export function thickOn(tier: Tier) {
   if (search !== address) { address = search; asked = new URLSearchParams(search).get('grass'); }
   const told = (globalThis as { __thickGrass?: boolean }).__thickGrass;
   if (asked === 'thick' || asked === 'small' || told === true) return true;
-  return asked !== 'plain' && told !== false && tier !== 'low';
+  return asked !== 'plain' && told !== false && tier !== 'low' && !firstTime.barred;
 }
 
 export const crowns = {
   /** Someone draws them (SwardView.tsx). */
   on: false,
+  /** The world has been seen and has all it needs: what they are made of may be made. On a first visit it would hold up the first picture. */
+  due: false,
   /** Nothing until the first shape has twigs: a tier that draws none pays nothing. */
   twigs: null as Uint32Array<ArrayBuffer> | null, told: 0, version: 0,
   data, count: 0,

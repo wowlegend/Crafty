@@ -35,9 +35,10 @@ export const bell = missionLeg('bell', {
     await s.go(-8, -20.5, { h: 5 });
     await s.go(-4.5, -27.5, { h: 5 });
     await s.go(4.5, -27.2, { h: 0, limit: 15 });
-    await p.fight({ m: 16, limit: 90 });
+    // By the blade: a spell that goes past the guard rings the high bell behind it, and the hall is full again.
+    await p.fight({ m: 16, limit: 90, spells: false });
     await s.go(4, -19, { h: 0 });
-    await p.fight({ m: 16, limit: 60 });
+    await p.fight({ m: 16, limit: 60, spells: false });
     await s.go(7.5, -20.5, { h: 0 });
     for (let k = 0; k < 12; k++) await p.dig(s.at(10.5 + (k % 2), 0.4 + (k % 3), -20.5));
     await s.go(13.5, -20.5, { h: 0 });

@@ -41,6 +41,8 @@ export const firstFight = {
         break;
       }
       const box = [...eyes().loot.entities].find((e) => e.item === CRATE);
+      // On a cottage's roof, with the crate at the foot of its wall: down again, as anyone would.
+      if (box && body().feet > box.position.y + 2) await p.walk(HEARTH, { within: 5, limit: 30, what: 'the way down from the roof' });
       if (box) await p.walk(() => ([...eyes().loot.entities].includes(box) ? box.position : body()), { within: 0.5, limit: 40, what: 'the crate' });
       await p.seconds(1);
     }
@@ -94,9 +96,11 @@ export const mineAndForge = {
     // A block placed in front, and mined again.
     const slot = [...document.querySelectorAll('[data-hotbar-block]')].find((b) => /stone/i.test(b.dataset.hotbarBlock ?? '') && !/cobble/i.test(b.dataset.hotbarBlock ?? ''));
     S().selectedBlock !== 'stone' && slot && (p.hands.kind === 'touch' ? p.hands.tap(slot, 'the stone in the hotbar') : await wheelTo(p, S, 'stone'));
-    const b = body(), had = count(S().selectedBlock), blocks = S().worldBlocks.size;
-    const at = { x: b.x - 2.2, y: b.feet, z: b.z };
-    if (!(await p.put(at))) p.fail(`placing ${S().selectedBlock} on open ground did nothing`);
+    const had = count(S().selectedBlock), blocks = S().worldBlocks.size;
+    // Where the land rises a block would stand in its builder, and is refused: they turn and put it down there.
+    let put = false;
+    for (let i = 0; i < 4 && !put; i++) { const b = body(), a = i * Math.PI / 2; put = await p.put({ x: b.x - Math.cos(a) * 2.2, y: b.feet, z: b.z - Math.sin(a) * 2.2 }); }
+    if (!put) p.fail(`placing ${S().selectedBlock} on open ground, on any side, did nothing`);
     if (count(S().selectedBlock) !== had - 1) p.fail('a placed block was not spent');
     if (S().worldBlocks.size <= blocks) p.fail('the placed block is not in the world');
     if (p.hands.kind === 'touch') {

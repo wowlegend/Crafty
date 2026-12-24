@@ -4,14 +4,23 @@ import { packPictures } from './packPictures.ts';
 import { readModel } from './readModel.ts';
 import { turn } from '../utils/turns.ts';
 
+/** Models under way at once, from a file that has come to pictures on the card. A village's all together lay plain in memory, 12 MB each, and
+ *  took every core from the land. */
+const AT_ONCE = 2;
+let free = AT_ONCE;
+const queue: (() => void)[] = [];
+const place = () => (free > 0 ? (free--, Promise.resolve()) : new Promise<void>((go) => { queue.push(go); }));
+const leave = () => { const go = queue.shift(); if (go) go(); else free++; };
+
 export const loadModel = async (url: string) => {
   const whole = `${url}#packed`; // three's own count of what is on its way ends with the file; `npm run draw` waits for this
+  let placed = false;
   manager.itemStart(whole);
   try {
-    const gltf = await readModel(url);
+    const gltf = await readModel(url, () => place().then(() => { placed = true; }));
     delete (gltf as { parser?: unknown }).parser; // it holds the whole file, and all that was read out of it on the way
     await packPictures(gltf);
     await turn();
     return gltf;
-  } finally { manager.itemEnd(whole); }
+  } finally { if (placed) leave(); manager.itemEnd(whole); }
 };

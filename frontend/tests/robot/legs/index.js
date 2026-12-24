@@ -9,6 +9,7 @@ import { pup } from '../missions/pup.js';
 import { tower } from '../missions/tower.js';
 import { maps } from '../missions/maps.js';
 import { giant } from '../missions/giant.js';
+import { anything } from './anything.js';
 import { haul } from './haul.js';
 import { works } from './works.js';
 
@@ -34,4 +35,4 @@ export const LEGS = [
   giant,
 ];
 /** Legs of their own, played when they are asked for by name. */
-export const ASKED = [haul];
+export const ASKED = [haul, anything];
