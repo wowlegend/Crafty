@@ -1,0 +1,114 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 2.607,
+   "real": 11.479199999999953,
+   "did": {
+    "steps": 79,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Bramble Blade",
+    "dug": 0
+   },
+   "game": 50.655,
+   "real": 66.55640000000002,
+   "did": {
+    "steps": 1535,
+    "swings": 14,
+    "casts": 13,
+    "dodges": 3,
+    "roars": 1,
+    "metres": 250
+   },
+   "said": []
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 4,
+      "crowd": 7,
+      "run": {
+       "page": 377,
+       "card": 837,
+       "cardMost": 837,
+       "models": 66
+      },
+      "dawn": {
+       "page": 379,
+       "card": 832,
+       "cardMost": 837,
+       "models": 66
+      }
+     },
+     {
+      "minutes": 5,
+      "crowd": 11,
+      "run": {
+       "page": 399,
+       "card": 874,
+       "cardMost": 874,
+       "models": 71
+      },
+      "dawn": {
+       "page": 395,
+       "card": 903,
+       "cardMost": 903,
+       "models": 73
+      }
+     },
+     {
+      "minutes": 6,
+      "crowd": 9,
+      "run": {
+       "page": 401,
+       "card": 926,
+       "cardMost": 926,
+       "models": 75
+      },
+      "dawn": {
+       "page": 406,
+       "card": 920,
+       "cardMost": 926,
+       "models": 75
+      }
+     }
+    ],
+    "most": 926,
+    "mobs": 14
+   },
+   "game": 896.016,
+   "real": 537.8541,
+   "did": {
+    "steps": 27152,
+    "swings": 407,
+    "casts": 82,
+    "dodges": 87,
+    "heavies": 5,
+    "roars": 11,
+    "jumps": 89,
+    "metres": 6466
+   },
+   "said": []
+  }
+ ],
+ "turned": []
+}
