@@ -31,8 +31,8 @@ export interface GiantBody {
   /** One bone a limb segment, direct children of root, matrixAutoUpdate false: write bone.matrix (segment frame to root frame)
    *  and set matrixWorldNeedsUpdate. */
   limbs: Record<LimbName, THREE.Bone>;
-  /** open 0 shut .. 1 wide, heat 0 calm amber .. 1 furious red-hot; and where they look, radians. */
-  eyes(open: number, heat: number, yaw: number, pitch: number): void;
+  /** open 0 shut .. 1 wide, heat 0 calm amber .. 1 furious red-hot; and how far down they look, radians. */
+  eyes(open: number, heat: number, pitch: number): void;
   /** Crystal i of CRYSTALS (3 is the HEART): sheathed in stone, bare, or a dull stump. glow 0..2 scales its light. */
   crystal(i: 0 | 1 | 2 | 3, state: CrystalState, glow: number): void;
   /** Barnacle i of BARNACLES: shut, open (gaping, about to spit) or vent (broken: a hole that blows water). */
@@ -328,9 +328,9 @@ export async function loadGiantBody(): Promise<GiantBody> {
   let crowned = -1, shining = 1, tier = 0, coats: THREE.Texture[] = [];
   const api: GiantBody = {
     root, limbs, gold,
-    eyes(open, heat, yaw, pitch) {
+    eyes(open, heat, pitch) {
       for (const { p, side, face, ball, up, low, whip, shine } of looks) {
-        ball.matrix.makeRotationY(face + yaw).multiply(M.makeRotationX(-pitch)).setPosition(p.x, p.y, p.z); wrote(ball);
+        ball.matrix.makeRotationY(face).multiply(M.makeRotationX(-pitch)).setPosition(p.x, p.y, p.z); wrote(ball);
         // The brow side of the upper lid hangs lower: a scowl.
         up.matrix.makeRotationY(face).multiply(M.makeRotationZ(side * 0.20 * open)).multiply(M.makeRotationX(-open * 0.62)).setPosition(p.x, p.y, p.z); wrote(up);
         low.matrix.makeRotationY(face).multiply(M.makeRotationZ(side * 0.20 * open)).multiply(M.makeRotationX(open * 0.66)).multiply(M.makeRotationZ(Math.PI)).setPosition(p.x, p.y, p.z); wrote(low);
@@ -397,7 +397,7 @@ export async function loadGiantBody(): Promise<GiantBody> {
       skeleton.dispose();
     },
   };
-  api.eyes(1, 0, 0, 0); api.crown(0); api.mouth(0);
+  api.eyes(1, 0, 0); api.crown(0); api.mouth(0);
   for (const i of [0, 1, 2, 3] as const) api.crystal(i, 'crusted', 1);
   BARNACLES.forEach((_, i) => api.barnacle(i, 'shut'));
   BARNACLES.forEach((_, i) => lamp(`barnacle${i}_open`)(0.9, 0.9, 0.9));
