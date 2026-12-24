@@ -8,8 +8,8 @@ The first real phone was held sideways in Safari, where the browser's bars take 
 - **An iPhone gives it to nothing but a video**, so there the way is the home screen icon. A player who comes back is told once, on the
   title, with steps and a picture; never again, and never from the icon.
 - **iOS gives the icon a storage of its own**, so the worlds would stay behind. While the steps are open the page's own address carries
-  them, packed after a `#`, which goes to no server; the icon is made of that address and opens with them. The manifest is
-  taken off meanwhile, since an icon made with one opens the manifest's address instead. (`ui/HomeScreenPage.tsx`)
+  them, packed after a `#`, which goes to no server; the icon is made of that address and opens with them. Safari is given no
+  manifest at all (`index.html`): an icon made with one opens the manifest's address, also when the page took it off first. (`ui/HomeScreenPage.tsx`)
 - **The same link carries a world anywhere**: between browsers, and from an older address of the game to this one. A world has "Take it with you"
   on the Worlds page; the title of an older address offers all of them. Bringing one never touches one that is already there: it comes
   in beside it, and the original stays where it was. (`game/worldCode.ts`, `game/worldArrival.ts`)
