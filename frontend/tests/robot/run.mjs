@@ -15,6 +15,7 @@
  *   --from file.json goes on from where a leg of another run ended (each leg leaves after-<leg>-<hands>.json beside its picture)
  *   --browser brave|chrome|firefox plays in that one, on the machine's own card (browsers.yml)
  *   --line drops  every file of the game is cut off halfway the first time it is asked for, but the page's own first ones
+ *   --site http://localhost:8787  plays what is served there, and not the build from here (cloudflare.yml)
  *   --storage full  nothing can be kept, as in a private window or on a phone that is full
  *   options: --seed 1  --skill steady|skilled  --build-dir build  --out robot-out (pictures and result.json)  --keep-going
  *
@@ -136,7 +137,7 @@ async function main() {
   if (!existsSync(join(dir, 'index.html'))) await build({ root: ROOT, logLevel: 'error', build: { outDir: dir } });
   const code = await bundleRobot();
   const drops = arg('line') === 'drops';
-  const server = await serve(dir, { drops });
+  const server = arg('site') ? { url: arg('site'), lost: () => [], cut: new Set(), close() {} } : await serve(dir, { drops });
   const results = [], turned = [], pageErrors = [];
   let browser, reached = 0, names = [];
   const theirs = arg('browser'); // somebody else's, on the machine's own card, as it comes

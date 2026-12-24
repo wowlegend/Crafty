@@ -32,7 +32,7 @@
     "coverage": "vitest run --coverage",
     "test:unit:watch": "vitest",
     "lint": "oxlint && node scripts/dev/same-names.mjs && node scripts/dev/layers.mjs && npm run --silent types",
-    "types": "tsc -p tsconfig.json && tsc -p tsconfig.api.json",
+    "types": "tsc -p tsconfig.json && tsc -p tsconfig.api.json && tsc -p tsconfig.cloud.json",
     "knip": "knip",
     "knip:production": "knip --production",
     "orient": "node scripts/dev/orient.mjs",
@@ -45,6 +45,7 @@
     "robot": "node tests/robot/run.mjs"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261217.1",
     "@dimforge/rapier3d-compat": "0.19.2",
     "@playwright/test": "^1.65.1",
     "@testing-library/jest-dom": "^8.0.0",
