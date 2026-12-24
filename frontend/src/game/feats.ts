@@ -20,6 +20,8 @@ export interface QuestStats {
   spells: number;
   blocks_placed: number;
   blocks_broken: number;
+  /** Caves whose guard fell with this player there. */
+  caves: number;
   chests: number;
   distance: number;
   deaths: number;
