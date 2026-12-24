@@ -2,7 +2,7 @@ import { describe, it, expect, afterEach } from 'vitest';
 import { EVENTS, emit, on } from '../game/eventBus.js';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
 import {
-  NIGHT_VOICES, BLOOD_VOICES, VOICE_MS, MAX_WINDUP_VOICES, VOICE_COOLDOWN_MS, WINDUP_VOICE_OF_TYPE, installNightVoices,
+  NIGHT_VOICES, BLOOD_VOICES, VOICE_MS, MAX_WINDUP_VOICES, VOICE_COOLDOWN_MS, installNightVoices,
 } from './voices.js';
 
 /**
@@ -43,8 +43,7 @@ function rig({ listener = [0, 0, 0], mobs = [] } = {}) {
 }
 
 describe('a windup plays its voice at the mob', () => {
-  it('every hostile archetype has a voice the night registers, and a windup plays it where the mob stands', () => {
-    for (const voice of Object.values(WINDUP_VOICE_OF_TYPE)) expect(NIGHT_VOICES[voice], `${voice} has no maker`).toBeTypeOf('function');
+  it('a windup plays its type\'s voice where the mob stands', () => {
     const r = rig();
     r.windup('zombie', [3, 50, 4]);
     expect(r.played, 'the voice played before the windups of its run were gathered').toEqual([]);

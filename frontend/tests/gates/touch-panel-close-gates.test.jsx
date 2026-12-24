@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { it, expect, vi, beforeAll, afterEach } from 'vitest';
+import { it, expect, vi, afterEach } from 'vitest';
 vi.mock('../../src/input/touchDevice', async (orig) => ({ ...(await orig()), isTouchDevice: () => true, isTouchUIMode: () => true }));
 import { render, screen, cleanup, act, fireEvent } from '@testing-library/react';
 import { useShallow } from 'zustand/react/shallow';
@@ -11,6 +11,8 @@ import { selectHudState } from '../../src/store/hudState.js';
 import { useActiveInput } from '../../src/input/useActiveInput';
 import { getInput, setActive } from '../../src/input/inputState.js';
 import { PANEL_FLAGS } from '../../src/ui/panelState.js';
+import '../../src/ui/panels/panelBundle.js'; // the panels' chunk, here already
+import { whenLoaded } from '../_support/whenLoaded.js';
 
 // ON A THUMB SCREEN A PANEL'S CLOSE GOES STRAIGHT BACK TO THE GAME. Opening one there switches input off (a panel's own
 // buttons need the finger), and with no pointer lock to ask for, the close must switch it on again itself: one that does not
@@ -27,7 +29,6 @@ function Menu() {
   );
 }
 const closed = Object.fromEntries(PANEL_FLAGS.map((k) => [k, false]));
-beforeAll(() => import('../../src/ui/panels/panelBundle.js'));
 afterEach(() => { cleanup(); setActive(false); });
 
 it('each PANEL_FLAG, by its own close control, gives the finger its game back', async () => {
@@ -36,7 +37,7 @@ it('each PANEL_FLAG, by its own close control, gives the finger its game back', 
   for (const flag of PANEL_FLAGS) {
     act(() => { setActive(false); useGameStore.setState({ ...closed, [flag]: true }); });
     render(<Menu />);
-    const [close] = await screen.findAllByRole('button', { name: /^(close|×)$/i }, { timeout: 4000 });
+    const [close] = await whenLoaded(() => screen.queryAllByRole('button', { name: /^(close|×)$/i }));
     act(() => { fireEvent.click(close); });
     expect(useGameStore.getState()[flag], `SETUP: ${flag} did not close`).toBe(false);
     if (!getInput().active) dead.push(flag);

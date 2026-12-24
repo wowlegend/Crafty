@@ -22,16 +22,24 @@ beforeAll(async () => {
   io = workerVerbIo({ onBroken: () => {} });
 });
 
-/** 3 by 3 chunks of `seed` round (x, z), with holes dug three deep every `holes` metres, as Rapier has them in play. */
-function land(seed, { x, z }, holes = 0) {
+/** 3 by 3 chunks of `seed` round (x, z), with holes dug three deep every `holes` metres, as Rapier has them in play. Made once. */
+const made = new Map();
+function land(...of) {
+  const key = JSON.stringify(of);
+  if (!made.has(key)) made.set(key, make(...of));
+  return made.get(key);
+}
+function make(seed, { x, z }, holes = 0) {
   io.post({ type: 'init', payload: { seed, ground: 'smooth' } });
   io.received.length = 0;
   const pcx = chunkOf(x), pcz = chunkOf(z), x0 = (pcx - 1) * CHUNK_SIZE, z0 = (pcz - 1) * CHUNK_SIZE, size = 3 * CHUNK_SIZE;
   for (let cx = pcx - 1; cx <= pcx + 1; cx++) for (let cz = pcz - 1; cz <= pcz + 1; cz++) io.post({ type: 'generate', payload: { cx, cz } });
+  const dug = [];
   if (holes) for (let hx = x0 + 4; hx < x0 + size - 2; hx += holes) for (let hz = z0 + 4; hz < z0 + size - 2; hz += holes) {
-    const top = surfaceBlockAt(hx, hz).surfaceY, cx = chunkOf(hx), cz = chunkOf(hz);
-    for (let y = top; y > top - 3; y--) io.post({ type: 'update_block', payload: { cx, cz, x: hx - cx * CHUNK_SIZE, y, z: hz - cz * CHUNK_SIZE, blockType: 0 } });
+    const top = surfaceBlockAt(hx, hz).surfaceY;
+    for (let y = top; y > top - 3; y--) dug.push([hx, y, hz, 0]);
   }
+  if (holes) io.post({ type: 'friend_edits', payload: { cells: dug } }); // all in one, so each chunk is drawn again once
   const latest = new Map(io.received.filter((m) => m.type === 'chunk_mesh' && m.payload.indices.length).map((m) => [`${m.payload.cx}_${m.payload.cz}`, m.payload]));
   const world = new RAPIER.World({ x: 0, y: -30, z: 0 });
   for (const m of latest.values()) {

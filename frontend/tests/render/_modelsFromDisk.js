@@ -1,7 +1,11 @@
 // jsdom cannot fetch a model's URL, so a mounted hand would stay empty: here three's own loader parses the file from disk.
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+
+// What unpacks the models is compiled off this thread, which takes as long as the machine is busy: before the first test.
+await MeshoptDecoder.ready;
 
 /** The file without its pictures, which neither node nor jsdom can decode; what each material wears is still `json.materials`. */
 export function withoutPictures(bytes) {

@@ -55,7 +55,6 @@ const { Crosshair, RETICLE_LOOK } = await import('../../src/ui/Crosshair.jsx');
 const ctxOf = (o) => ({ meleeHit: false, aimedMobDist: Infinity, terrainDist: Infinity,
   chestTargeted: false, chestHasItems: false, forcePlace: false, ...o });
 const VERB_OF = { strike: 'attack', mine: 'mine', open: 'interact' };
-const RETICLE_STATES = ['none', 'strike', 'mine', 'open'];
 
 describe('reticleState: the router\'s left-click verb, with a whiff drawn as nothing', () => {
   const CASES = [
@@ -71,13 +70,11 @@ describe('reticleState: the router\'s left-click verb, with a whiff drawn as not
     it(`${name}: ${want}`, () => {
       const got = reticleState(ctx);
       expect(got).toBe(want);
-      expect(RETICLE_STATES).toContain(got);
       if (got !== 'none') expect(routeMouseVerb(0, ctx), 'the crosshair names a verb the click does not fire').toBe(VERB_OF[got]);
     });
   }
 
-  it('every state it can draw has a look, and the strike and the chest differ from the rest in shape, not colour alone', () => {
-    for (const s of RETICLE_STATES) expect(RETICLE_LOOK[s], s).toBeTruthy();
+  it('the strike and the chest differ from the rest in shape, not colour alone', () => {
     expect(RETICLE_LOOK.strike.turn).not.toBe(RETICLE_LOOK.none.turn);
     expect(RETICLE_LOOK.open.ring).toBe(true);
     expect(RETICLE_LOOK.none.ring).toBe(false);

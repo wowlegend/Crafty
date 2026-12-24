@@ -7,6 +7,7 @@ import { SIEGE_SLOTS, CHEST_SLOTS } from '../../src/ui/compassMarkers.js';
 import * as layout from '../../src/ui/compassLayout.js';
 import { Matrix4 } from 'three';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
+import { whenLoaded } from '../_support/whenLoaded.js';
 
 // A RE-RENDER OF THE COMPASS WRITES NOTHING UNDER ITS STRIP. Its props (the chests, the boss system) change identity
 // with every App render, and when the slots were rendered inline each of those re-renders made React 19 re-apply the
@@ -20,8 +21,8 @@ describe('the compass strip under a re-render', () => {
   it('re-rendering with new prop objects leaves every slot, icons included, untouched', async () => {
     const props = () => ({ treasureChests: { chests: [], openedChestIds: new Set() }, bossSystem: { bossActive: false } });
     const { container, rerender } = render(<Compass {...props()} />);
-    await act(async () => { await new Promise((r) => setTimeout(r, 300)); }); // the game icons' chunk arrives
     const track = container.querySelector('[data-testid="hud-compass"]');
+    await whenLoaded(() => track.querySelector('[data-compass-label] svg:has(path)')); // the game icons' chunk
     expect(track.querySelectorAll('[data-compass-label]').length, 'SETUP: the slot pool did not render').toBe(24);
     expect(track.querySelectorAll('[data-compass-label] svg:has(path)').length, 'SETUP: the game icons were never drawn').toBe(SLOTS_WITH_ICONS);
     const records = [];
