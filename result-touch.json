@@ -1,0 +1,75 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1175,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 6.237,
+   "real": 19.957,
+   "did": {
+    "steps": 189,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Bramble Blade",
+    "dug": 0
+   },
+   "game": 29.535,
+   "real": 16.317099999999975,
+   "did": {
+    "steps": 895,
+    "swings": 22,
+    "casts": 10,
+    "dodges": 4,
+    "roars": 2,
+    "metres": 160
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "home",
+    "acts": 370,
+    "buttons": 31,
+    "panels": "Inventory Settings Credits FieldGuide BuildingTools",
+    "falls": 0
+   },
+   "game": 238.59,
+   "real": 35.60380000000002,
+   "did": {
+    "steps": 7230,
+    "metres": 1465
+   },
+   "said": [
+    "51s presses anything at home"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.528,
+   "real": 9.216,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}
