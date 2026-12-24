@@ -1,0 +1,81 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 959,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 15.51,
+   "real": 15.761,
+   "did": {
+    "steps": 470
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mash/title-touch.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Twin Knives",
+    "dug": 0
+   },
+   "game": 26.895,
+   "real": 10.589899999999995,
+   "did": {
+    "steps": 815,
+    "swings": 14,
+    "casts": 9,
+    "dodges": 3,
+    "roars": 1,
+    "metres": 169
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mash/first-fight-touch.jpg"
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "rift",
+    "acts": 359,
+    "buttons": 29,
+    "panels": "Inventory QuestLog Powers Achievements",
+    "falls": 0
+   },
+   "game": 243.705,
+   "real": 57.04489999999999,
+   "did": {
+    "steps": 7385,
+    "swings": 4,
+    "casts": 3,
+    "dodges": 1,
+    "metres": 1523
+   },
+   "said": [
+    "78s presses anything at rift"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mash/anything-goes-touch.jpg"
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0.7
+   },
+   "game": 20.495,
+   "real": 8.905,
+   "did": {},
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mash/save-and-reload-touch.jpg"
+  }
+ ],
+ "turned": []
+}

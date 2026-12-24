@@ -1,0 +1,8 @@
+ok   title (16 s played in 16 s) {} {"steps":470}
+ok   first fight (27 s played in 11 s) {"weapon":"Twin Knives","dug":0} {"steps":815,"swings":14,"casts":9,"dodges":3,"roars":1,"metres":169}
+  ... anything goes, 45 s: 7010 steps, {"at":[-35.4,58.1,-161],"health":"230/230","alive":true,"level":4,"coins":74,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   anything goes (244 s played in 57 s) {"where":"rift","acts":359,"buttons":29,"panels":"Inventory QuestLog Powers Achievements","falls":0} {"steps":7385,"swings":4,"casts":3,"dodges":1,"metres":1523}
+       78s presses anything at rift
+ok   save and reload (20 s played in 9 s) {"moved":0.7} {}
+
+robot (touch, dice 959): 4 of 4 legs, 5 min of play in 1.5 min
