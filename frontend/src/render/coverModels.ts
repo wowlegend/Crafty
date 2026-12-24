@@ -11,7 +11,7 @@
 import type { CoverName } from '../world/coverKinds.ts';
 import { LAYER } from './trees/leafLayers.ts';
 import { CARD } from './trees/growTree.ts';
-import { twigWords } from './sward/twigs.ts';
+import { mixed, twigWords } from './sward/twigs.ts';
 
 const TAU = Math.PI * 2;
 /** A place, a direction or a colour in linear light. */
@@ -839,5 +839,5 @@ export const LEAFY_KINDS: readonly CoverName[] = ['bush', 'rosebush', 'sapling']
 /** One's near model with its leafy twigs told apart (sward/twigs.ts). */
 export function leafyModel(name: CoverName) {
   apart = [];
-  try { return { near: BUILDERS[name]().near, twigs: new Uint32Array(apart) }; } finally { apart = null; }
+  try { return { near: BUILDERS[name]().near, twigs: mixed(apart) }; } finally { apart = null; }
 }

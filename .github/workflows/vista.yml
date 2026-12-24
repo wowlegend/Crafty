@@ -99,7 +99,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [shots]
+        what: [set-laptop, set-phone, shots]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -124,11 +124,11 @@ jobs:
             laptop) node scripts/perf/card-parts.mjs --screens laptop --tiers high --places field,lane,night --rounds 3 --cases "$less" ;;
             phone) node scripts/perf/card-parts.mjs --screens phone --tiers med --places field,open,night --rounds 5 --search '&grass=small' --cases "$less,no ambient,no glow" ;;
             tablet) node scripts/perf/card-parts.mjs --screens tablet --tiers med,high --places field,lane,night --rounds 2 --cases 'all points,thick grass' ;;
-            set-*) git fetch -q --deepen 12; old=4ac92bc35
+            set-*) git fetch -q --deepen 12; old=9129e7990
               git worktree add -q --detach ../old $old && ln -s "$PWD/node_modules" ../old/frontend/node_modules && (cd ../old/frontend && npm run -s build | tail -1)
-              [ $what = set-phone ] && how='--screens phone --tiers med --places field,open,night --search &grass=small' || how='--screens laptop --tiers high --places field,open,lane,night'
+              [ $what = set-phone ] && how='--screens phone --tiers med --places field,snow --search &grass=small' || how='--screens laptop --tiers high --places field,snow'
               for b in ../old/frontend/build build build ../old/frontend/build ../old/frontend/build build; do echo "== $b"; node scripts/perf/card-parts.mjs --build $b $how --rounds 3 --cases 'all points'; done ;;
-            shots) node scripts/perf/card-parts.mjs --shots ../vista-out --cases 'all points' --screens laptop --tiers high --places hills,open,lane ;;
+            shots) node scripts/perf/card-parts.mjs --shots ../vista-out --cases 'all points' --screens laptop --tiers high --places hills,snow ;;
           esac
           uptime
       - name: Publish the pictures
