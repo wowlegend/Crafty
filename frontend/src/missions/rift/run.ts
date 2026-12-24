@@ -176,9 +176,10 @@ export function makeRift(deps: MissionDeps<GameState>) {
     powers.took(o.id);
     show('nova', 700, { x: o.x, y: o.y + 0.2, z: o.z, r: 5 });
     getState().playSpatialSound?.('powerTaken', [o.x, o.y + 1, o.z], 1, 40);
-    request('missions.rift.ready');
+    // A power taken in the middle of a fight is a latecomer's, and says nothing of the rest after it.
+    if (record().run?.phase === 'rest') request('missions.rift.ready');
   }
-  onAct('missions.rift.ready', (_args, by) => { ready.add(by.id); });
+  onAct('missions.rift.ready', (_args, by) => { if (record().run?.phase === 'rest') ready.add(by.id); });
   onAct('missions.rift.wake', (_args, by) => { if (!record().run && upThere(by)) { clearAway(); ask('begin', Math.max(1, Math.round(Date.now() / 1000))); } });
 
   /** The run is over for this player, whichever way: what they carry off, said once. */
