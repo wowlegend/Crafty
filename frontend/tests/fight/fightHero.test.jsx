@@ -18,6 +18,8 @@ const { thud } = await import('../../src/fight/thuds.ts');
 const { begin } = await import('../../src/fight/fighter.ts');
 const { Dust } = await import('../../src/fight/dust.ts');
 const { GameMethods } = await import('../../src/GameMethods.ts');
+const { ecs } = await import('../../src/ecs/world.ts');
+const { form } = await import('../../src/powers/form.ts');
 const { tickWorldClock } = await import('../../src/game/worldClock.ts');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 
@@ -152,4 +154,18 @@ describe('whoever has the picture', () => {
     await step(0.05);
     expect(drawn()).toBe('arms');
   });
+});
+
+it('the poses a slipped blow leaves go out, whatever body the player puts on meanwhile', async () => {
+  const lit = () => scene.getObjectByName('fight-ghosts').children.filter((m) => m.visible && m.material.color.r + m.material.color.g + m.material.color.b > 0.02).length;
+  const e = ecs.add({ isMob: true, id: 870, type: 'zombie', position: new THREE.Vector3(0, 0.55, 1.4), rotation: Math.PI, health: 100, maxHealth: 100 });
+  try {
+    playerFight.step(1 / 60, { x: 0, y: 0, z: 0 }, 0, 0, 0, 0);
+    playerFight.theirs.slipped(e);
+    await step(0.3, () => { at.x += 0.12; }); // the roll
+    expect(lit(), 'SETUP: it leaves some').toBeGreaterThan(0);
+    form.dragon = 1; // the Heart is woken, and the dragon has the picture
+    await step(1);
+    expect(lit()).toBe(0);
+  } finally { form.dragon = 0; ecs.remove(e); }
 });
