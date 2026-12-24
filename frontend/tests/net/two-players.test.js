@@ -1028,6 +1028,9 @@ describe('what the leader\'s world does, the friend\'s does', () => {
     expect(dragonFeed.moves).toMatchObject([{ m: 'roar', a: [1, 2, 3], w: 900 }]);
     resetBossCombat(bossCombat);
     host.store.setState({ bossActive: false, bossHealth: 0 });
+    await w.seconds(0.2);
+    expect(dragonFeed.pose, 'the next dragon would come lying where this one fell').toBe(null);
+    dragonFeed.reset();
   });
 
   it('what the powers put on stage reaches the other, and a flood of it does not', async () => {

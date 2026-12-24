@@ -456,7 +456,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
     }
     for (const p of s.players) { const f = friend(p.id); if (f) hearPlayer(f, p, s.time, now); }
     mobs.leaderClock(s.world);
-    if (s.boss) dragonFeed.pose = { ...s.boss, heardAt: now };
+    dragonFeed.pose = s.boss && { ...s.boss, heardAt: now }; // none once its fight is over, or the next one would begin where and how this one ended
     mobs.onState(0, s.mobs);
   }
 

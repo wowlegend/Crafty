@@ -5,6 +5,7 @@ import { setNetRole, net } from '../../src/net/role.js';
 import { setAway, setFriends } from '../../src/net/players.js';
 import { dragonFeed } from '../../src/net/dragonFeed.js';
 import { worldNow } from '../../src/game/worldClock.js';
+import '../../src/dragon/Dragon.tsx'; // read here and not in the hook below, which has ten seconds on however busy a machine
 
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
 vi.mock('../../src/render/Outlines.jsx', () => ({ Outlines: () => null }));
@@ -83,6 +84,23 @@ describe('the dragon on a friend\'s screen', () => {
     boss.bossCombat.staggerUntil = worldNow() + 1400;
     await run(20);
     expect(asked).toEqual([['dragon.stagger', { ms: expect.any(Number), down: false }]]);
+  });
+
+  it('gets up at once when its phase breaks while it lies there, whatever a late word still says, and bites after', async () => {
+    guest();
+    says({ stagger: 4080 });
+    await run(20);
+    expect(boss.bossCombat.staggerUntil).toBeGreaterThan(worldNow() + 3000);
+    dragonFeed.moves.push({ m: 'rage', a: [0, GROUND, 0], w: 1300, at: performance.now() });
+    await run(1);
+    says({ stagger: 3700 }); // sent before the blow that broke it, and here after
+    await run(3);
+    expect(boss.bossCombat.move).toBe('rage');
+    says();
+    await run(100);
+    dragonFeed.moves.push({ m: 'bite', a: [0, GROUND, 0], w: 400, at: performance.now() });
+    await run(30);
+    expect(hits).toContain('Shadow Dragon Bite');
   });
 
   it('takes up no move it does not know', async () => {

@@ -17,6 +17,8 @@ interface Stagger {
   staggerUntil: number;
   knockdownUntil: number;
   immuneUntil: number;
+  /** What it winds up. */
+  move: string | null;
   /** When the packet last taken in was heard, and the stagger the leader already knows of. */
   heardAt?: number;
   toldStagger?: number;
@@ -45,7 +47,8 @@ export function followDragon(rec: Stagger, at: Point & { yaw: number }, now: num
   at.y += (p.y - at.y) * k;
   at.z += (p.z - at.z) * k;
   at.yaw += wrap(p.yaw - at.yaw) * k;
-  if (p.heardAt !== rec.heardAt) {
+  // Nothing stops its rage, and a packet from before it, come late, would lay it down again (dragon/step.ts).
+  if (p.heardAt !== rec.heardAt && rec.move !== 'rage') {
     rec.heardAt = p.heardAt;
     if (p.stagger > 0) rec.staggerUntil = Math.max(rec.staggerUntil, now + p.stagger);
     if (p.down > 0) {

@@ -92,6 +92,8 @@ export function dragonStep(at: Flier, { tier, phase, speed, damage, eye, away = 
     if (!isMove(b.m)) continue;
     // The leader's dragon is on to its next move, so the one still winding up here lands now, not never.
     if (rec.move) events.push(...stepDragon(rec, ctx, Math.max(rec.windupUntil, rec.castUntil)));
+    // A phase broke: it is up at once, however long it had yet to lie there (stepDragon does so where the leader has it).
+    if (b.m === 'rage') rec.staggerUntil = rec.knockdownUntil = 0;
     const aim = { x: b.a[0], y: b.a[1], z: b.a[2] };
     events.push(windUp(b.m, rec, aim, now + b.w, now + b.w - windupMsFor(b.m, Math.hypot(aim.x - at.x, aim.z - at.z))));
     if ('placeAtStart' in DRAGON_MOVES[b.m]) events.push({ type: 'lava', at: aim });
