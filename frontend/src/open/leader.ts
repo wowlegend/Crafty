@@ -42,7 +42,7 @@ export interface Kept {
 }
 /** Who comes in: `key` is theirs alone and told to nobody. */
 export interface Comer { key: string; card: Card; agent?: boolean; at?: { x: number; y: number; z: number } | null }
-interface Here extends Comer { f: Friend; link: Link; body?: AgentBody }
+interface Here extends Comer { f: Friend; link: Link; body?: AgentBody; /** Whom they reported on this visit. */ told: Set<string> }
 
 const SEATS = 24;
 /** Of them, the most that agents may take: there is always room for people. */
@@ -50,7 +50,7 @@ export const AGENT_SEATS = 6;
 /** No block is put down nearer than this to another player, metres. */
 const ROOM_M = 2.5;
 /** What a stranger's page may say here. A friend's may do more: walk a monster, carry one off, answer for one. */
-const HEARD = new Set(['here', 'look', 'emote', 'ping', 'bye', 'dig', 'stow', 'hit', 'holds', 'fx', 'act']);
+const HEARD = new Set(['here', 'look', 'emote', 'ping', 'bye', 'dig', 'stow', 'hit', 'holds', 'fx', 'act', 'about']);
 const ACTS = new Set(['night.relight', 'night.risen']);
 
 export function openWorld(kept: Kept | null, seed: number) {
@@ -75,6 +75,11 @@ export function openWorld(kept: Kept | null, seed: number) {
     const c = cellKeyParts(k);
     return !!c && play.friends.some((f) => f.id !== from && f.seen && Math.hypot(c[0] + 0.5 - f.x, c[2] + 0.5 - f.z) < ROOM_M && Math.abs(c[1] + 0.5 - f.y) < ROOM_M + 1);
   };
+  /** Who was reported by whom, since `reported` was last asked. */
+  let told: { by: string; of: string }[] = [];
+  /** Whom each does not want to see, by their keys: whoever goes out and comes in again has another number. */
+  const hides = new Map<string, Set<string>>();
+  const veil = (one: Here, other: Here) => { if (hides.get(one.key)?.has(other.key)) { one.link.send({ t: 'about', i: other.f.id, y: 'hide' }); other.body?.shun(one.f.id, true); } };
   const wild = runWild(land);
   const stopSiege = startSiegeDirector();
   onAct('night.relight', (_, by) => { if (Math.hypot(by.x - HEARTH_BRAZIER.x, by.z - HEARTH_BRAZIER.z) < 12 && relightHearth(store)) net.tell?.(RELIT_NOTICE, 'success'); });
@@ -82,6 +87,17 @@ export function openWorld(kept: Kept | null, seed: number) {
   const play = createPlay({
     host: true, card: { name: [0, 0], colour: 0 }, changed() {},
     led: {
+      about: (from, of, y) => {
+        const by = here.get(from), them = here.get(of);
+        if (!by || !them) return;
+        if (y === 'report') { if (!by.told.has(them.key) && told.length < 100) { by.told.add(them.key); told.push({ by: by.key, of: them.key }); } return; }
+        const mine = hides.get(by.key) ?? new Set<string>();
+        if (y === 'show') mine.delete(them.key); else if (mine.size < 200) mine.add(them.key);
+        hides.delete(by.key); // who hid somebody last stands last
+        if (mine.size) hides.set(by.key, mine);
+        for (const k of hides.keys()) if (hides.size > 2000) hides.delete(k); else break;
+        them.body?.shun(from, y === 'hide');
+      },
       hands: {
         dig: (from, k, v) => { const key = keyOf(from); return !!key && !(v !== null && v > 0 && besideAnother(from, k)) && rules.mayDig(key, k, v, S().worldBlocks.get(k)); },
         open: (from, k) => { const key = keyOf(from); return !!key && rules.mayOpen(key, k); },
@@ -90,6 +106,7 @@ export function openWorld(kept: Kept | null, seed: number) {
     },
   });
 
+  const veiled = (h: Here) => { for (const o of here.values()) if (o !== h) { veil(o, h); veil(h, o); } };
   function enter(link: Link, who: Comer) {
     for (const [id, h] of here) if (h.key === who.key) { h.link.close(); here.delete(id); } // back, by another door
     const card = { name: cleanName(who.card.name), colour: isInt(who.card.colour) && COLOURS[who.card.colour] ? who.card.colour : 0, ...(who.agent && { a: true as const }) };
@@ -97,10 +114,11 @@ export function openWorld(kept: Kept | null, seed: number) {
     const f = play.let(narrowed(link), card, (w) => {
       if (!who.agent) link.send({ t: 'welcome', v: SPEAKS, ...w, world: worldPart(buildSaveData(S(), { position: to })), at: to, slot: 'open', level: 1, led: true });
     });
-    const h: Here & { to: typeof to } = { ...who, f, link, to };
+    const h: Here & { to: typeof to } = { ...who, f, link, to, told: new Set() };
     here.set(f.id, h);
+    if (!who.agent) veiled(h);
     const leave = link.onClose;
-    link.onClose = () => { here.delete(f.id); leave?.(); };
+    link.onClose = () => { here.delete(f.id); for (const o of here.values()) o.body?.shun(f.id, false); leave?.(); };
     return h;
   }
 
@@ -134,6 +152,7 @@ export function openWorld(kept: Kept | null, seed: number) {
       const h = enter(body.link, { ...who, agent: true });
       h.body = body;
       body.enter(h.f.id, h.to);
+      veiled(h);
       return body;
     },
     tick() {
@@ -159,6 +178,7 @@ export function openWorld(kept: Kept | null, seed: number) {
         state: { gameTime, nightCount, hearthFlame },
       };
     },
+    reported() { const all = told; told = []; return all; },
     /** What `changes` last answered is kept. */
     kept() { rules.kept(); chestsSaid = S().chests; },
     /** Goodbye to everybody, who go on alone, and an end to what runs by itself. */

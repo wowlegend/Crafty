@@ -54,7 +54,7 @@ function pointAhead() {
 
 /** Each friend's health, read four times a second off the session's records. */
 function Party() {
-  const { friends, version } = useCoop();
+  const { friends, hidden, version } = useCoop();
   const locale = useGameStore((s) => s.locale);
   const bars = useRef(new Map());
   useEffect(() => {
@@ -68,7 +68,7 @@ function Party() {
   }, [version]);
   return (
     <div className="party halo" data-testid="coop-party">
-      {friends.filter((f) => f.here).map((f) => (
+      {friends.filter((f) => f.here && !hidden.has(f.id)).map((f) => (
         <div key={f.id} className="mate" style={{ '--who': colourHex(f.colour) }}>
           <div className="mate-name"><Gem colour={f.colour} /><span>{whoText(f, locale)}</span></div>
           <div className="mate-line"><div ref={(el) => { if (el) bars.current.set(f.id, el); else bars.current.delete(f.id); }} style={{ width: '100%' }} /></div>

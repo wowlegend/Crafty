@@ -10,14 +10,20 @@ import type { Tier } from './tierGovernor.ts';
 /** What makes a thing on the card and of what. In a description, a thing that was made before stands as `{ $: Made }`. */
 type Value = string | number | boolean | null | Value[] | { [k: string]: Value };
 export type Made = [how: string, what: Value];
-/** build/first-programs.json, and build/next-programs.json for what comes in after the first picture: programs, and which of them each tier draws
- *  with, in the order to ask for them. */
-export interface Programs { programs: Made[]; at: Record<Tier, number[]> }
+/** build/first-programs.bin, and build/next-programs.bin for what comes in after the first picture: programs, and which of them each tier draws
+ *  with, in the order to ask for them. A shader's text stands in them as runs of `lines`, [first, how many, ...]. */
+export interface Programs { programs: Made[]; lines: string[]; at: Record<Tier, number[]> }
 type Maker = (what: object) => object;
 
 const PARTS = ['createShaderModule', 'createBindGroupLayout', 'createPipelineLayout'], PROGRAMS = ['createRenderPipelineAsync', 'createComputePipelineAsync'];
 /** In the list, whatever the browser likes its canvas to be. */
 export const CANVAS = 'the canvas';
+
+const textOf = (runs: number[], lines: string[]) => {
+  const out: string[] = [];
+  for (let i = 0; i < runs.length; i += 2) for (let k = 0; k < runs[i + 1]!; k++) out.push(lines[runs[i]! + k]!);
+  return out.join('\n');
+};
 
 /** From now on, until `over`, `device` makes one of each kind: who asks for what was asked for before gets that, and so does the renderer
  *  what `ahead` asked for. */
@@ -44,12 +50,12 @@ export function handOut(device: object, canvas: string) {
     }
     return thing;
   };
-  const alive = (v: Value): unknown => {
+  const alive = (v: Value, lines: string[]): unknown => {
     if (v === CANVAS) return canvas;
     if (!v || typeof v !== 'object') return v;
-    if (Array.isArray(v)) return v.map(alive);
-    if ('$' in v) { const [how, what] = v.$ as unknown as Made; return make(how, alive(what) as object); }
-    return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, alive(x)]));
+    if (Array.isArray(v)) return v.map((x) => alive(x, lines));
+    if ('$' in v) { const [how, what] = v.$ as unknown as Made; return make(how, alive(what, lines) as object); }
+    return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === 'code' ? textOf(x as number[], lines) : alive(x, lines)]));
   };
   const own = [...PARTS, ...PROGRAMS], over = () => { for (const how of own) delete at[how]; made.clear(); };
   for (const how of own) {
@@ -60,7 +66,11 @@ export function handOut(device: object, canvas: string) {
       return thing;
     };
   }
-  const ahead = ([how, what]: Made) => { told.asked += 1; return make(how, alive(what) as object) as Promise<object>; };
+  const ahead = ({ programs, lines }: Programs, i: number) => {
+    const [how, what] = programs[i]!;
+    told.asked += 1;
+    return make(how, alive(what, lines) as object) as Promise<object>;
+  };
   return { ahead, told, over };
 }
 
@@ -76,7 +86,7 @@ export async function askAhead() {
     const device = await window.__device, first = device && await window.__first;
     if (!device || !first) return;
     const { ahead, told, over } = handOut(device, navigator.gpu.getPreferredCanvasFormat()), asked = new Map<number, Promise<unknown>>();
-    const ask = (which: number[]) => { for (const i of which) if (!asked.has(i)) asked.set(i, ahead(first.programs[i]!).catch(() => {})); };
+    const ask = (which: number[]) => { for (const i of which) if (!asked.has(i)) asked.set(i, ahead(first, i).catch(() => {})); };
     window.__askedAhead = told;
     const tierNow = () => useGameStore.getState().qualityTier;
     await askDevice(); // on a first visit the card is being timed, and is not to be kept busy meanwhile: its answer is kept for a month
@@ -85,10 +95,11 @@ export async function askAhead() {
     const still = useGameStore.subscribe((now, was) => { if (now.qualityTier !== was.qualityTier && !now.worldDrawn) ask(first.at[now.qualityTier]); });
     let open = true;
     setTimeout(() => { open = false; still(); over(); }, KEPT);
-    const next = await fetch('/next-programs.json').then((r) => r.json() as Promise<Programs>), begun = new Set<number>();
+    const next = await window.__programs!('next'), begun = new Set<number>();
+    if (!next) return;
     await Promise.all(asked.values());
     const follow = async () => {
-      for (let i; open && (i = next.at[tierNow()].find((n) => !begun.has(n))) !== undefined;) { begun.add(i); await ahead(next.programs[i]!).catch(() => {}); }
+      for (let i; open && (i = next.at[tierNow()].find((n) => !begun.has(n))) !== undefined;) { begun.add(i); await ahead(next, i).catch(() => {}); }
     };
     for (let k = 0; k < AFTER; k++) void follow();
   } catch { /* they are built when they are needed */ }
