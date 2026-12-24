@@ -1,49 +1,55 @@
 // @vitest-environment jsdom
-import { describe, it, expect } from 'vitest';
-import { render } from '@testing-library/react';
-import { GameSystemsProvider, useGameSystems } from '../../src/systems/GameSystems.jsx';
+// The bars say what the store holds, by the names the store holds it under: a name nobody writes once showed 0 at full health. And a second's
+// mana redraws the bars and nothing else: it used to redraw the whole screen from its root, once a second, for as long as the mana was coming back.
+import { afterEach, describe, it, expect, vi } from 'vitest';
+import { Profiler } from 'react';
+import { act, cleanup, render, renderHook, screen } from '@testing-library/react';
+import { useShallow } from 'zustand/react/shallow';
+import { useGameStore } from '../../src/store/useGameStore.jsx';
+import { selectHudState } from '../../src/store/hudState.js';
+import { useVitality } from '../../src/systems/useVitality.js';
 import { Vitals } from '../../src/ui/hud/Vitals.jsx';
 
-/** Render the REAL provider and capture the context object it hands its children. */
-function captureContext() {
-  let seen = null;
-  const Probe = () => { seen = useGameSystems(); return null; };
-  render(<GameSystemsProvider><Probe /></GameSystemsProvider>);
-  return seen;
-}
+afterEach(() => { cleanup(); vi.useRealTimers(); useGameStore.setState(useGameStore.getInitialState(), true); });
 
-describe('HUD stat-bar wiring — context-key integrity', () => {
-  it('the provider really hands its children an object (not undefined — else every check below is vacuous)', () => {
-    const ctx = captureContext();
-    expect(ctx).toBeTruthy();
-    // R3a: the denominator. A provider yielding {} would make the key assertions below meaningless.
-    expect(Object.keys(ctx).length).toBeGreaterThan(0);
+describe('the bars', () => {
+  it('show the health and the mana the player has', () => {
+    useGameStore.setState({ playerHealth: 73, maxHealth: 100, mana: 20, maxMana: 100 });
+    render(<Vitals />);
+    expect([screen.getByTestId('stat-health').textContent, screen.getByTestId('stat-mana').textContent]).toEqual(['73', '20']);
+    act(() => { useGameStore.setState({ playerHealth: 60 }); });
+    expect(screen.getByTestId('stat-health').textContent).toBe('60');
   });
 
-  it('every stat key the HUD needs is present on the context it ACTUALLY provides', () => {
-    const ctx = captureContext();
-    // No `hunger`: the meter left the game with its bar (DECISIONS 2026-10-29 item 70), and the HUD reads no hunger.
-    const REQUIRED = ['playerHealth', 'maxHealth', 'mana', 'maxMana', 'isAlive'];
-    expect(REQUIRED.length).toBeGreaterThan(0);
-    for (const k of REQUIRED) expect(Object.keys(ctx), k).toContain(k);
+  it('are all that is redrawn when a second\'s mana comes back, the dragon is hit or a kill gives its XP', () => {
+    vi.useFakeTimers();
+    useGameStore.setState({ mana: 0, maxMana: 100, isAlive: true, bossActive: true, bossHealth: 500 });
+    const drawn = [];
+    const Root = () => { useVitality(); useGameStore(useShallow(selectHudState)); drawn.push('root'); return <Profiler id="bars" onRender={() => drawn.push('bars')}><Vitals /></Profiler>; };
+    render(<Root />);
+    drawn.length = 0;
+    act(() => { vi.advanceTimersByTime(1000); });
+    expect(useGameStore.getState().mana).toBe(10);
+    act(() => { useGameStore.setState({ bossHealth: 480 }); });
+    act(() => { useGameStore.getState().grantXP(5, 'kill'); });
+    expect([...new Set(drawn)]).toEqual(['bars']);
   });
+});
 
-  it('there is NO `hunger` key — the meter left the game (DECISIONS 2026-10-29 item 70), and a key left on the context is a reader waiting for a value', () => {
-    // The required list above names what must be present and cannot see a key that should be gone; this is the other half.
-    const keys = Object.keys(captureContext());
-    expect(keys, 'SETUP: the context lists no stat keys, so the absence below would hold of any object').toContain('playerHealth');
-    expect(keys).not.toContain('hunger');
+describe('what the frame tells the screen six times a second', () => {
+  it('is news only when it changed', () => {
+    const wolf = { id: 3, type: 'wolf', health: 20, maxHealth: 20, isAlly: false, elite: null };
+    const s = useGameStore.getState();
+    s.setTargetEntity(wolf);
+    s.setAbilityCooldowns({ snare: null });
+    let told = 0;
+    const stop = useGameStore.subscribe(() => { told += 1; });
+    s.setTargetEntity({ ...wolf });
+    s.setAbilityCooldowns({ snare: null });
+    expect(told).toBe(0);
+    s.setTargetEntity({ ...wolf, health: 12 });
+    s.setTargetEntity(null);
+    stop();
+    expect([told, useGameStore.getState().targetEntity]).toEqual([2, null]);
   });
-
-  it('there is NO `health` key — the name the HUD once read, whose absence caused the 0/100 bar', () => {
-    // The defect was reading a key that does not exist. Pinning its continued absence is what stops the
-    // fix being undone by "helpfully" adding an alias that hides the next mis-binding.
-    expect(Object.keys(captureContext())).not.toContain('health');
-  });
-
-  it('a stat bar given a real value RENDERS it — the thing the player actually saw was 0 at full HP', () => {
-    const { container } = render(<Vitals gameSystems={{ playerHealth: 73, maxHealth: 100, mana: 100, maxMana: 100 }} />);
-    expect(container.querySelector('[data-testid="stat-health"]').textContent).toBe('73');
-  });
-
 });

@@ -32,7 +32,7 @@ import { endingChoice } from '../_support/ending.js';
 const QUEST_STUB = { achievements: [], unlockedAchievements: [], stats: {}, quests: [], notifications: [] };
 function Menu() {
   const gameState = useGameStore(useShallow(selectHudState));
-  const im = useInputManager({ isAlive: true });
+  const im = useInputManager(true);
   const isPointerLocked = useActiveInput();
   return (
     <SoundProvider>
@@ -44,10 +44,9 @@ function Menu() {
 }
 function Hud({ isAlive }) {
   const gameState = useGameStore(useShallow(selectHudState));
-  const gameSystems = { isAlive, respawn: useGameStore.getState().respawn, damageFlash: false, screenShake: 0 };
   return (
     <SoundProvider>
-      <HUD isPointerLocked={false} isWorldBuilt gameState={gameState} gameSystems={gameSystems} experienceSystem={{}}
+      <HUD isPointerLocked={false} isWorldBuilt gameState={gameState}
         questSystem={QUEST_STUB} treasureChests={{ chests: [], openedChestIds: new Set() }} bossSystem={{}} />
     </SoundProvider>
   );

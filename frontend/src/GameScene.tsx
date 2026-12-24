@@ -85,13 +85,13 @@ function useLatch(value: boolean) {
   return latched || value;
 }
 
-/** What App tells the scene: the fight's numbers one by one, since a new object each render would defeat the memo. */
+/** What App tells the scene: the fight's numbers one by one, since a new object each render would defeat the memo; and not the dragon's health,
+ *  or every blow on it would redraw the whole scene. */
 interface SceneProps {
   isWorldBuilt: boolean;
   bossActive: boolean;
   bossPositionRef: RefObject<Triple | null>;
   bossPhase: number;
-  bossHealth: number;
   bossTier: number;
   showStats: boolean;
 }
@@ -101,7 +101,6 @@ export const GameScene = React.memo(function GameSceneRender({
   bossActive,
   bossPositionRef,
   bossPhase,
-  bossHealth,
   bossTier,
   showStats
 }: SceneProps) {
@@ -446,7 +445,6 @@ export const GameScene = React.memo(function GameSceneRender({
                 dying={dragonDying}
                 bossPositionRef={bossPositionRef}
                 bossPhase={bossPhase}
-                bossHealth={bossHealth}
                 bossTier={bossTier}
               />
             )}

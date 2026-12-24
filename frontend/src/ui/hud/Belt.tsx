@@ -4,6 +4,8 @@
 // The slots are buttons inside `data-hud-interactive`: the touch router leaves any tap that starts there to the slot
 // (input/touchOwnership.js), or a tablet player could never change block.
 import React, { useEffect, useRef, useState } from 'react';
+import { useShallow } from 'zustand/react/shallow';
+import { xpForLevel } from '../../game/progression.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { useT } from '../../i18n/i18n.ts';
 import { Slot, Icon, BlockIcon, SpellRing } from '../primitives/index.ts';
@@ -13,9 +15,6 @@ import type { HudState } from '../../store/hudState.ts';
 import { spellGlyph } from '../../input/spellPicker.js';
 import { useHudMode } from '../hudLayout.ts';
 import { onTap } from '../../input/touchTap.ts';
-
-/** The share of a level's XP earned, as a CSS width: 0 to 100%, whatever the caller hands in. */
-export const xpWidth = (xpProgress: unknown) => `${Math.max(0, Math.min(100, Number(xpProgress) || 0))}%`;
 
 /** The block's name, for a moment after the hand changes. */
 function BlockName({ type }: { type: string }) {
@@ -37,7 +36,19 @@ function SpellInHand() {
   return <SpellRing spell={g} active size={54} data-testid="spell-in-hand" data-spell={spell}><Icon name={g} size={32} /></SpellRing>;
 }
 
-export const Belt = React.memo(({ gameState, level, xpProgress }: { gameState: Pick<HudState, 'selectedBlock' | 'inventory' | 'setSelectedBlock'>; level: number | null; xpProgress: number }) => {
+/** The level, and how far to the next one. */
+function Level() {
+  const t = useT();
+  const { level, currentXP } = useGameStore(useShallow((s) => ({ level: s.level, currentXP: s.currentXP })));
+  return (
+    <div data-testid="hotbar-xp-row" className="belt-xp">
+      <span data-testid="hotbar-level" className="belt-level num halo" >{t('hud.level', { level })}</span>
+      <span className="belt-thread"><i data-testid="hotbar-xp" style={{ width: `${Math.max(0, Math.min(100, (currentXP / xpForLevel(level)) * 100 || 0))}%` }} /></span>
+    </div>
+  );
+}
+
+export const Belt = React.memo(({ gameState }: { gameState: Pick<HudState, 'selectedBlock' | 'inventory' | 'setSelectedBlock'> }) => {
   const t = useT();
   const keys = useHudMode() === 'keys';
   if (!gameState) return null;
@@ -45,12 +56,7 @@ export const Belt = React.memo(({ gameState, level, xpProgress }: { gameState: P
   return (
     <div data-hud-interactive data-testid="hotbar" className="belt">
       <BlockName type={held} />
-      {level != null && (
-        <div data-testid="hotbar-xp-row" className="belt-xp">
-          <span data-testid="hotbar-level" className="belt-level num halo" >{t('hud.level', { level })}</span>
-          <span className="belt-thread"><i data-testid="hotbar-xp" style={{ width: xpWidth(xpProgress) }} /></span>
-        </div>
-      )}
+      <Level />
       <div className="belt-slots">
         {(HOTBAR_BLOCKS as BlockKey[]).map((type) => {
           if (!BLOCK_TYPES[type]) return null;

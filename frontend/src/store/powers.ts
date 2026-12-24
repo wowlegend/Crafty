@@ -1,5 +1,6 @@
 // powers.ts: what the player can do beyond a blade: the elements and the runes, the ember that pays for turning into a beast, the beast
 // itself, and binding.
+import { shallow } from 'zustand/shallow';
 import { getBeastForm } from '../game/beasts.ts';
 import { accrueBuild, canAfford, clampEmber } from '../game/ember.ts';
 import type { SpellId } from '../game/spells.ts';
@@ -51,7 +52,7 @@ export const powers = (set: SetState, get: GetState) => ({
   binds: 0,
   // The snare's rest, written a few times a second (player/mirror.ts), for the touch button's sweep.
   abilityCooldowns: { snare: null },
-  setAbilityCooldowns: (m) => set({ abilityCooldowns: m }),
+  setAbilityCooldowns: (m) => set((s) => (shallow(s.abilityCooldowns.snare, m.snare) ? s : { abilityCooldowns: m })),
 
   // Ember (game/ember.ts), the one meter: a day's kills fill it, and its building up to the day's allowance; the roar spends it; dawn
   // empties it, on the clock's own crossing (night.ts setGameTime). A gain that changes nothing returns the same state, so nobody is told.

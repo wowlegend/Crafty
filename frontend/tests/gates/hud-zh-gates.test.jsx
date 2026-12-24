@@ -90,7 +90,7 @@ function renderAll() {
   };
   take('objective line', render(<ObjectiveLine quests={[HUNT]} />).container);
   take('prompt', render(<ActPrompt />).container);
-  take('hotbar level', render(<Belt gameState={HUD_STATE} level={4} xpProgress={30} />).getByTestId('hotbar-xp-row'));
+  take('hotbar level', render(<Belt gameState={HUD_STATE} />).getByTestId('hotbar-xp-row'));
   const compass = render(<Compass treasureChests={{ chests: [], openedChestIds: new Set() }} bossSystem={{ bossActive: false }} />);
   tick();
   take('compass', compass.getByTestId('hud-compass'));

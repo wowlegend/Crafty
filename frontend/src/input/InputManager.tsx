@@ -24,7 +24,7 @@ function isTextEntry(at: EventTarget | null) {
 // The keys that toggle something: a held one's auto-repeat must not toggle it again at the repeat rate.
 const TOGGLE_KEYS = new Set(['KeyB', 'KeyH', 'KeyJ', 'KeyK', 'KeyM', 'Tab', 'KeyG', 'KeyQ', 'KeyE', 'F3']);
 
-export function useInputManager(gameSystems: { isAlive: boolean } | null) {
+export function useInputManager(isAlive: boolean) {
   const [showStats, setShowStats] = useState(false);
   // The Powers panel and the Journal's Feats tab are store flags (ui/panelState.js), returned here as they always were.
   const showAchievements = useGameStore((s) => s.showAchievements);
@@ -155,8 +155,8 @@ export function useInputManager(gameSystems: { isAlive: boolean } | null) {
   }, [covered]);
 
   useEffect(() => {
-    if (gameSystems && !gameSystems.isAlive) releasePointerLock();
-  }, [gameSystems?.isAlive]);
+    if (!isAlive) releasePointerLock();
+  }, [isAlive]);
 
   return {
     showStats, setShowStats,
