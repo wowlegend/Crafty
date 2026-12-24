@@ -1,0 +1,38 @@
+https://crafty.neondrop.gg/
+mac [11s] macOS 26.7.3, Safari 27.2
+mac [26s] the pointer is the game's
+mac [90s] nothing drawn to show: timeout: 
+mac [107s] the music in parts, the friends' door, the music as Safari takes it: 206,200,waits
+mac [110s] build 8557b80dd5e470de301c6e511957b61875b98a2a 2026-12-24T11:38:20.721Z, card true true
+mac [132s] the pointer is the game's
+mac [200s] nothing drawn to show: timeout: 
+mac [200s] played, and came back
+[iphone 5s] starting iPhone 17 Pro Max, iOS 26.5
+[iphone 240s] iPhone 17 Pro Max simulator, iOS 26.5; the driver is up
+[iphone 346s] no picture of stuck: xcrun simctl io 747BB54C-79E0-48F0-B722-59797F76A0A9 took over 40 s
+the address did not give /assets/WindupChevrons-0mVGJf0A.js: fetch failed
+[iphone 497s] open: Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.5 Mobile/15E148 Safari/604.1
+[iphone 560s] no picture of title: xcrun simctl io 747BB54C-79E0-48F0-B722-59797F76A0A9 took over 40 s
+[iphone 560s] the title is up
+[iphone 602s] real press: The operation was aborted due to timeout
+[iphone 630s] in the world (Start pressed by: script)
+[iphone 634s] touch controls: pause, action, power, use, jump, dodge, bag, view
+[iphone 635s] drawn by WebGL (Apple GPU)
+[iphone 642s] walked: {"by":"script","metres":3}
+[iphone 646s] turned: {"by":"script","degrees":81}
+[iphone 688s] no picture of play: xcrun simctl io 747BB54C-79E0-48F0-B722-59797F76A0A9 took over 40 s
+SAFARI {"name":"iphone","browser":{"agent":"Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.5 Mobile/15E148 Safari/604.1","page":[956,376],"dpr":3,"fingers":5,"secure":true,"webgpu":true,"asks":[{"got":"none","ms":18}],"devices":0,"pointerLock":false},"title":true,"start":"script","inWorld":true,"touch":{"page":[440,796],"shown":["pause","action","power","use","jump","dodge","bag","view"],"blocked":[]},"renderer":"WebGL (Apple GPU)","walked":{"by":"script","metres":3},"turned":{"by":"script","degrees":81},"tier":"low","canvas":[550,995],"alive":false,"lostCard":false,"played":true,"sideways":"not tried: waited 15 s for the screen to turn","errors":["did not load: http://127.0.0.1:4223/assets/WindupChevrons-0mVGJf0A.js"],"reloads":1,"system":"iPhone 17 Pro Max simulator, iOS 26.5","simulator":true,"noDriver":null}
+
+iphone (iPhone 17 Pro Max simulator, iOS 26.5): plays
+  the title came, and Start (a script's press) put the player in the world
+  drawn by WebGL (Apple GPU)
+  this browser has WebGPU, and asked for a card it answered: none in 18 ms
+  that is the simulator's answer: what a real iPhone or iPad draws with is not known from it
+  8 touch controls, all in reach
+  walked 3 m by a script's press
+  turned 81 degrees by a script's press
+  on its side: not tried: waited 15 s for the screen to turn
+  the page started over 1 time(s)
+  1 thing(s) went wrong: did not load: http://127.0.0.1:4223/assets/WindupChevrons-0mVGJf0A.js
+A simulator draws with this Mac's own card: nothing here says how fast the game runs on a phone or a tablet.
+This build writes nothing to the console (CRAFTY_SAYS=1 npm run build keeps it), so an error the game caught is not in this list.
