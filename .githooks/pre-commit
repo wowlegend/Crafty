@@ -6,6 +6,8 @@ set -u
 ROOT=$(git rev-parse --show-toplevel) || exit 1
 # Every commit is by wowlegend, on every machine: a cloud one comes with a name of its own.
 node "$ROOT/frontend/scripts/dev/names.mjs" --check || exit 1
+# A key in a commit is refused at the push, and is then work to get out: here it is only the file that has to be mended.
+(cd "$ROOT" && node frontend/scripts/ci/opsec-scan.mjs) || exit 1
 GUARD="$HOME/Code/Agentic-Brain/hooks/git-attribution-guard.sh"
 if [ -x "$GUARD" ]; then GIT_HOOK_NAME=pre-commit "$GUARD" || exit 1; fi
 FLOWS=$(git diff --cached --name-only --diff-filter=ACMR | grep '^\.github/workflows/.*\.ya\?ml$')

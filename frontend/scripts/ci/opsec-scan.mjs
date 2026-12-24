@@ -1,46 +1,22 @@
 #!/usr/bin/env node
 /**
- * opsec-scan.mjs — this repo is PUBLIC. Refuse to publish an operator's machine or identity.
+ * opsec-scan.mjs: this repo is PUBLIC. No key, nothing about its owner's machine and no line of a tool's may get into it: a push cannot be
+ * taken back, and a commit on top leaves the one before it readable for good. A rule in words does not do: a status line's program
+ * once wrote a home path into a tracked settings file by itself.
  *
- * WHY A GATE AND NOT A RULE. The trigger that produced this was not a person making a mistake: a
- * third-party statusline tool (`vibe-island`) rewrote `.claude/settings.json` and injected
- * `/Users/<user>/.vibe-island/bin/...` into a TRACKED file, unprompted. Its own wrapper says
- * "auto-generated, do not edit", so it will do it again the next time it runs. A convention cannot stop a
- * tool that edits your config while you are not looking; only something in the commit path can.
+ *   node scripts/ci/opsec-scan.mjs                 what is staged (.githooks/pre-commit)
+ *   ... --push <address> < what git gives a hook   every file and message of every commit that this push makes public (.githooks/pre-push)
+ *   ... --all                                      every tracked file (ci.yml)
  *
- * WHAT IT REFUSES, and why each is scoped the way it is:
- *   HOME PATHS   — `/Users/<name>/` or `/home/<name>/` publishes the operator's username and directory
- *                  layout. The repo's own path is NOT exempt: it is the same disclosure. No file has an
- *                  allowance (no per-file ledger, no `--write` freezing what the tree holds): an allowed
- *                  file is where the next leak would pass unseen.
- *   WORDS        — the few that `BLOCKED_WORDS` holds, as hashes.
- *   SECRETS      — the shapes that are catastrophic rather than embarrassing.
- *   ATTRIBUTION  — agent footers the estate forbids in git history.
- * Deliberately NOT refused: the operator's FIRST NAME. It appears in ~196 files as design attribution
- * ("Kevin-tunable") and is not sensitive; a gate that fires on it would be noise, and noise is how a gate
- * gets bypassed. Scoping a gate to what is actually dangerous is what keeps it enforceable.
+ * What it reads it reads from git, so a mend that is not committed mends nothing here. Of a picture or a model only the keys and the
+ * home paths are looked for: Blender writes the path of its file into both. Not refused: the owner's first name, which stands in some 200 files.
+ * What is on GitHub already it says nothing of.
  *
- * FAIL-CLOSED, on purpose (R5): it guards a PUBLISH boundary. An escape here is not recoverable by a
- * later fix — git history is permanent on a public remote, force-push does not erase it, and only a
- * support request plus deleting every fork truly does.
- *
- * SCOPE, stated because a gate's label is a claim (R9): it reads the files STAGED for commit (or, with
- * --all, every tracked file). It says NOTHING about history already pushed, about untracked files, or
- * about what a third-party bot publishes on your behalf — Vercel's PR comment embeds the team slug and
- * project id, and that is outside this repo's control.
- *
- * Exit: 0 = scanned and clean, or an empty stage SKIPPED · 1 = scanned and found something · 3 = COULD NOT SCAN
- * (control failure: no git, or --all found no tracked text file).
- *
- * Mutation-Proof: disabling the home-path rule's regex, and separately widening its negative lookahead
- * to exempt an ordinary username, each turned 4 assertions RED in tests/scripts/opsec-scan.test.js
- * (both home-path rows, the in-comment row, and the BLOCK verdict). Proven live both directions on a
- * staged canary: a file containing a home path and a file containing a ghp_ token each exited 1, and
- * the same file with a relative path exited 0.
+ * Exit: 0 clean, or nothing to read · 1 something was found · 3 IT COULD NOT READ, which is no pass.
  */
-import { execSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import { createHash, scryptSync } from 'node:crypto';
-import { readFileSync, lstatSync, readlinkSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 /** Words this repo never publishes, kept as hashes so that the file does not say them. A quick hash lets one word in four thousand through to
@@ -56,7 +32,6 @@ export function wordRule(rows) {
   const known = new Map();
   return {
     id: 'blocked-word',
-    severity: 'BLOCK',
     re: /[A-Za-z]+/g,
     is(match) {
       const word = match.toLowerCase();
@@ -75,7 +50,6 @@ export const RULES = [
   wordRule(BLOCKED_WORDS),
   {
     id: 'home-path',
-    severity: 'BLOCK',
     // A username after /Users/ or /home/. `git` and `runner` are CI-owned, not an operator's machine.
     re: /\/(?:Users|home)\/(?!runner\b|git\b)[A-Za-z0-9._-]+\//g,
     why: 'publishes the operator username and home-directory layout on a PUBLIC repo',
@@ -83,136 +57,120 @@ export const RULES = [
   },
   {
     id: 'secret',
-    severity: 'BLOCK',
     re: /(\bsk-[A-Za-z0-9_-]{20,}|\bsk_[a-f0-9]{40,}|\bhf_[A-Za-z0-9]{30,}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{30,}|xox[baprs]-[0-9A-Za-z-]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY-----)/g,
     why: 'looks like a live credential — the one class where a public leak is unrecoverable',
     fix: 'remove it, ROTATE the credential (assume it is compromised the moment it is pushed), and keep it out of the tree entirely',
   },
   {
     id: 'agent-attribution',
-    severity: 'BLOCK',
-    // ANCHORED TO LINE START, because a git trailer is line-initial and PROSE ABOUT the rule never is.
-    // Unanchored, this fired on all six places the repo DOCUMENTS the ban (`NO "Co-Authored-By: Claude"
-    // footer.`) and on zero real attributions — reporting a violation by the people obeying it, which is
-    // the classic anchored-to-prose defect. Matching the trailer's SHAPE, not its token, is the fix.
+    // At the start of a line, as a tool writes it: a sentence about the rule never has it there.
     re: /^(?:Co-Authored-By:\s*Claude|Claude-Session:|Generated with \[Claude)|noreply@anthropic\.com/gm,
     why: 'agent attribution in a tracked file; this estate keeps it out of git history',
     fix: 'delete the line',
   },
 ];
 
-/**
- * The paths a scan must never flag: this file (it CONTAINS the patterns, so it would report itself — R6),
- * and the one local-override file that is supposed to hold machine-specific values.
- * Gated by the selftest so a third entry cannot be added quietly.
- */
-export const EXEMPT = [
-  'frontend/scripts/ci/opsec-scan.mjs', // contains the patterns, so it reports itself
-  'frontend/tests/scripts/opsec-scan.test.js', // its FIXTURES are synthetic instances of each pattern
-  '.claude/settings.local.json', // the designated home for machine-specific values
-];
+/** The rules that a file of bytes is asked by too. */
+const BYTES = RULES.filter((r) => r.id === 'home-path' || r.id === 'secret');
+/** And a commit's message by all but this one: names.mjs takes a tool's lines out of it, on every machine and again on the way to main. */
+const WORDS = RULES.filter((r) => r.id !== 'agent-attribution');
 
-/** PURE. Scan one file's text; returns findings. Comments are NOT stripped — a home path in a comment
- *  is published exactly as loudly as one in code. */
+/** This file and its test: they hold what the rules look for. */
+const EXEMPT = ['frontend/scripts/ci/opsec-scan.mjs', 'frontend/tests/scripts/opsec-scan.test.js'];
+
+/** PURE. What the rules find in one text, comments too: they are published like the rest. */
 export function scanText(text, file, rules = RULES) {
   const out = [];
-  for (const rule of rules) {
-    rule.re.lastIndex = 0;
-    const lines = text.split('\n');
-    for (let i = 0; i < lines.length; i++) {
-      const re = new RegExp(rule.re.source, rule.re.flags);
-      let m;
-      while ((m = re.exec(lines[i])) !== null) {
-        if (rule.is && !rule.is(m[0])) continue;
-        out.push({ file, line: i + 1, rule: rule.id, severity: rule.severity, match: rule.is ? '(not shown)' : m[0].slice(0, 60), why: rule.why, fix: rule.fix });
-      }
-    }
+  for (const rule of rules) for (const m of text.matchAll(rule.re)) {
+    if (rule.is && !rule.is(m[0])) continue;
+    // The log of a check is public too.
+    const match = rule.is ? '(not shown)' : rule.id === 'secret' ? `${m[0].slice(0, 6)}...` : m[0].slice(0, 60);
+    out.push({ file, line: text.slice(0, m.index).split('\n').length, rule: rule.id, match, why: rule.why, fix: rule.fix });
   }
   return out;
 }
 
-/**
- * What a tracked path PUBLISHES, as text: a symlink's TARGET STRING (that is what git stores and GitHub shows),
- * a regular file's text, or null (a directory, a missing path, a binary, a file over 2,000,000 bytes).
- *
- * `lstat`, never `stat`. The CLI used to `existsSync` then `statSync`, which FOLLOW a link: a committed link to an
- * operator home path whose target was absent or a directory was skipped outright, and a link to a file was
- * scanned as that FILE's text — so the then-symlinked `CLAUDE.md` carried 3 findings that were its target's, while the
- * string it actually publishes was never read.
- */
-export function readForScan(absPath) {
-  let st;
-  try {
-    st = lstatSync(absPath);
-  } catch {
-    return null;
+const REPO = (() => { try { return execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim(); } catch { return resolve('.'); } })();
+const run = (args, input = '') => execFileSync('git', args, { cwd: REPO, input, maxBuffer: 1 << 30, stdio: ['pipe', 'pipe', 'pipe'] });
+const git = (...args) => run(args).toString().trim();
+const known = (sha) => { try { git('cat-file', '-e', sha); return true; } catch { return false; } };
+
+const LINK = '160000'; // another repository's commit: nothing of it is in this one
+/** What the index holds, or with `staged` only what the next commit changes: [{ id, name }]. */
+function tracked(staged) {
+  if (!staged) return git('ls-files', '-s', '-z').split('\0').filter(Boolean).map((l) => /^(\d+) (\w+) \d\t([^]*)$/.exec(l)).filter((m) => m[1] !== LINK).map(([, , id, name]) => ({ id, name }));
+  const said = git('diff', '--cached', '--raw', '-z', '--no-abbrev', '--no-renames', '--diff-filter=d').split('\0'), out = [];
+  for (let i = 0; i + 1 < said.length; i += 2) {
+    const [, mode, , id] = said[i].split(' ');
+    if (mode !== LINK) out.push({ id, name: said[i + 1] });
   }
-  if (st.isSymbolicLink()) {
-    try {
-      return readlinkSync(absPath);
-    } catch {
-      return null;
+  return out;
+}
+
+/** An address without what may differ between two ways to write it. */
+const place = (url) => url.toLowerCase().replace(/^\w+:\/\//, '').replace(/^[^@/]+@/, '').replace(':', '/').replace(/(\.git)?\/*$/, '');
+/** What a push to `url` makes public, by the lines git gives the hook: the commits, as `git log` takes them. */
+function outgoing(lines, url) {
+  const refs = lines.split('\n').filter(Boolean).map((l) => l.split(' ')), real = (sha) => !/^0+$/.test(sha);
+  const tips = refs.map(([, sha]) => sha).filter(real);
+  // There already: what stands there now, what this clone has seen there, and, in one that was cloned without its whole history, the commits it
+  // begins at. GitHub takes no push that would leave it such a hole, so it has them.
+  const remotes = git('remote', '-v').split('\n').map((l) => /^(\S+)\s+(\S+) \(fetch\)/.exec(l)).filter((m) => m && place(m[2]) === place(url)).map((m) => `--remotes=${m[1]}`);
+  let from = [];
+  if (git('rev-parse', '--is-shallow-repository') === 'true') from = readFileSync(resolve(REPO, git('rev-parse', '--git-path', 'shallow')), 'utf8').split('\n').filter(Boolean);
+  return tips.length ? [...tips, '--not', ...remotes, ...refs.map(([, , , sha]) => sha).filter((sha) => real(sha) && known(sha)), ...from.filter(known)] : [];
+}
+/** Every object of those commits that is not there yet. One that this clone lacks (`?`) came from there. */
+const objects = (range) => (range.length ? git('rev-list', '--objects', '--missing=print', ...range).split('\n').filter((l) => l && l[0] !== '?').map((l) => ({ id: l.split(' ')[0], name: l.slice(l.indexOf(' ') + 1) })) : []);
+
+const HEAP = 200e6; // how much is read at once
+/** Give `use` each of these with its text, a tree apart: a commit's or a tag's is its message. */
+function read(rows, use) {
+  const sizes = run(['cat-file', '--batch-check=%(objecttype) %(objectsize)'], rows.map((r) => `${r.id}\n`).join('')).toString().trim().split('\n').map((l) => l.split(' '));
+  const heaps = [];
+  let room = 0;
+  for (const [i, row] of rows.entries()) {
+    const [type, size] = sizes[i];
+    if (!(Number(size) >= 0)) throw new Error(`${row.id} ${row.name} cannot be read`);
+    if (type === 'tree') continue;
+    if ((room -= Number(size)) < 0) { heaps.push([]); room = HEAP - Number(size); }
+    heaps.at(-1).push(row);
+  }
+  for (const heap of heaps) {
+    const all = run(['cat-file', '--batch'], heap.map((r) => `${r.id}\n`).join(''));
+    let at = 0;
+    for (const row of heap) {
+      const line = all.indexOf(10, at), [, type, size] = all.toString('latin1', at, line).split(' '), body = all.subarray(line + 1, line + 1 + Number(size));
+      at = line + 2 + Number(size);
+      if (type === 'blob') { const bytes = body.includes(0); use(row, body.toString(bytes ? 'latin1' : 'utf8'), bytes ? BYTES : RULES); }
+      else use({ ...row, name: `the message of ${type} ${row.id.slice(0, 10)}`, said: true }, body.subarray(body.indexOf('\n\n') + 2).toString(), WORDS);
     }
   }
-  if (!st.isFile() || st.size > 2_000_000) return null; // directories; binaries/large blobs (baseline PNGs)
-  let text;
-  try {
-    text = readFileSync(absPath, 'utf8');
-  } catch {
-    return null;
-  }
-  return text.includes('\u0000') ? null : text; // binary
-}
-
-function gitFiles(all) {
-  const cmd = all ? 'git ls-files' : 'git diff --cached --name-only --diff-filter=ACMR';
-  return execSync(cmd, { encoding: 'utf8', cwd: REPO }).split('\n').map((s) => s.trim()).filter(Boolean);
-}
-
-export const REPO = resolve(/[\\/]frontend/.test(process.cwd()) ? '..' : '.');
-
-/** The verdict, separated from I/O so the selftest can drive it. `all`: the scan read every tracked file. */
-export function verdict(findings, scanned, { all = false } = {}) {
-  // R3a — the zero-guard EXITS. "0 findings" and "scanned nothing" are the same reading from outside,
-  // and only one of them is good news. A staged-file scan with an empty stage is legitimately empty, so
-  // that case is reported as SKIPPED rather than as a pass. Under --all, which the commit, the push and CI run,
-  // 0 tracked text files means the scan read nothing it was meant to, so it cannot pass.
-  if (scanned === 0 && all) {
-    return { code: 3, line: 'opsec-scan: COULD NOT SCAN — --all found 0 tracked text files, so nothing was checked' };
-  }
-  if (scanned === 0) {
-    return { code: 0, skipped: true, line: 'opsec-scan: 0 files staged — nothing to scan (SKIPPED, not a pass)' };
-  }
-  const blocks = findings.filter((f) => f.severity === 'BLOCK');
-  const head = `opsec-scan: ${scanned} file(s) scanned, ${findings.length} finding(s)`;
-  if (blocks.length === 0) return { code: 0, line: `${head}\n✓ opsec-scan: clean` };
-  const body = blocks
-    .map((f) => `  ✖ ${f.file}:${f.line}  [${f.rule}]  ${f.match}\n      ${f.why}\n      fix: ${f.fix}`)
-    .join('\n');
-  return { code: 1, line: `${head}\n${body}\n\nThis repo is PUBLIC. A push is not reversible: force-push does NOT erase history on GitHub.` };
 }
 
 if (import.meta.main && process.argv.includes('--hash')) {
   console.log(JSON.stringify(hashWord(readFileSync(0, 'utf8'))));
 } else if (import.meta.main) {
-  const all = process.argv.includes('--all');
-  let files;
+  const all = process.argv.includes('--all'), at = process.argv.indexOf('--push');
   try {
-    files = gitFiles(all);
-  } catch {
-    console.error('opsec-scan: COULD NOT SCAN — git not available or not a repo');
-    process.exit(3);
+    const range = at > 0 ? outgoing(readFileSync(0, 'utf8'), process.argv[at + 1] ?? '') : [];
+    const rows = at > 0 ? objects(range) : tracked(!all), found = [];
+    let count = 0;
+    read(rows, (row, text, rules) => {
+      if (EXEMPT.includes(row.name)) return;
+      count += 1;
+      found.push(...scanText(text, row.name, rules).map((f) => ({ ...f, id: row.said || at < 0 ? '' : row.id })));
+    });
+    if (all && !count) throw new Error('no tracked file was found');
+    if (found.length || all || at > 0) console.log(`opsec-scan: ${count} file(s)${at > 0 ? ' and message(s) that go out' : ''} read, ${found.length} finding(s)${found.length ? '' : '\n\u2713 opsec-scan: clean'}`);
+    for (const f of found) {
+      const by = f.id && git('log', '--format=%h', `--find-object=${f.id}`, '--diff-merges=first-parent', '-s', ...range).split('\n').pop();
+      console.log(`  \u2716 ${f.file}:${f.line}${by ? ` in commit ${by}` : ''}  [${f.rule}]  ${f.match}\n      ${f.why}\n      fix: ${f.fix}`);
+    }
+    if (found.length) console.log(`\nThis repo is PUBLIC, and what was pushed stays readable for good.${at > 0 ? ' NOTHING WAS PUSHED. A commit on top does not help: it goes out with the one before it.\nAmend the commit, or make them anew: `git reset --soft <the last good one>`, mend, commit.' : ''}`);
+    process.exitCode = found.length ? 1 : 0;
+  } catch (e) {
+    console.error(`opsec-scan: COULD NOT READ, so nothing was checked: ${String(e.stderr || e.message).trim()}`);
+    process.exitCode = 3;
   }
-  const findings = [];
-  let scanned = 0;
-  for (const f of files) {
-    if (EXEMPT.includes(f)) continue;
-    const text = readForScan(resolve(REPO, f));
-    if (text === null) continue;
-    scanned += 1;
-    findings.push(...scanText(text, f));
-  }
-  const v = verdict(findings, scanned, { all });
-  console.log(v.line);
-  process.exit(v.code);
 }

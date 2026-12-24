@@ -1,5 +1,6 @@
 #!/bin/sh
-# A push to a public repo publishes: no secret and nothing about the operator's machine may be in it.
+# A push to a public repo publishes, and every commit in it for good: none may hold a secret or anything about the operator's machine.
+# git hands this hook the address as $2 and what goes there on stdin.
 ROOT=$(git rev-parse --show-toplevel) || exit 1
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
-cd "$ROOT/frontend" && node scripts/ci/opsec-scan.mjs --all
+cd "$ROOT/frontend" && node scripts/ci/opsec-scan.mjs --push "$2"
