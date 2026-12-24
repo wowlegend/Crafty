@@ -62,7 +62,7 @@ export function worldSeen(yes: boolean | null, pressed = false) {
 }
 /** Whether a player still looks at the title or waits behind it: what the first picture can do without need not be made yet. */
 export const unseen = () => seen === false;
-export const turn = () => (seen || held !== undefined ? new Promise<void>((go) => { wanted.push(go); next(); }) : Promise.resolve());
+export const turn = () => (seen || held !== undefined ? new Promise<void>((go) => { const w=(globalThis as any).__turns??=[]; const r:any=[(new Error().stack??'').split('\n').slice(2,5).map((l)=>l.trim().split(' ')[1]+(l.match(/:\d+:\d+/)?.[0]??'')).join('<'),performance.now()|0,0,0]; w.push(r); wanted.push(()=>{r[2]=performance.now()|0; go(); setTimeout(()=>{r[3]=performance.now()-r[2]|0},0)}); next(); }) : Promise.resolve());
 export const shown = () => (seen === false ? new Promise<void>((go) => { later.push(go); }) : Promise.resolve());
 export const spare = () => (seen === null ? Promise.resolve() : new Promise<void>((go) => { idle.push(go); next(); }));
 

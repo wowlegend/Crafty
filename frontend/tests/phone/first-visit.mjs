@@ -220,6 +220,11 @@ async function visitOnce(url, waits, shoot = async () => {}, traced = false, spe
       const c = document.querySelector('canvas[data-engine]'); // three's
       return !c ? 'none' : c.getContext('webgpu') ? 'WebGPU' : 'WebGL'; // a canvas gives the one kind it has, and null for any other
     });
+    { const W = await page.evaluate(() => ({ t: window.__turns ?? [], p: window.__packs ?? [] })), z = (x) => ((x - pressed) / 1000).toFixed(1), by = {};
+      for (const [k, a, b] of W.t) { const e = by[k] ??= [0, 0, a, 0]; e[0]++; if (b) { e[1] += b - a; e[3] = Math.max(e[3], b); } else e[4] = (e[4] ?? 0) + 1; }
+      for (const [k, e] of Object.entries(by)) console.log(`TURNS ${e[0]} asked from ${z(e[2])}, mean wait ${(e[1] / e[0]) | 0} ms, last served ${z(e[3])}, unserved ${e[4] ?? 0}: ${k}`.replace(/https?:..localhost:\d+.assets./g, ''));
+      console.log(`SERVED ${W.t.filter((x) => x[2]).map((x) => z(x[2])).join(' ')}`);
+      for (const [n, w, h, a, b, c] of W.p) console.log(`PACK ${n} of ${w}x${h}: begun ${z(a)}, handed ${z(b)}, back ${z(c)}`); }
     const how = howItWent(reqs, await page.evaluate(() => ({ ...window.__built, ahead: window.__askedAhead, bodies: performance.getEntriesByName('a body').map((m) => m.startTime), models: performance.getEntriesByName('a model').map(({ startTime, duration, detail: d }) => [d.name, startTime, d.placed, d.read, d.packed, startTime + duration]) })), pressed, world - pressed, gaps);
     const stood = gaps.filter(([at, ms]) => at + ms > start);
     return {
