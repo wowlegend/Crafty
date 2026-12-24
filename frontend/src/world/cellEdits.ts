@@ -35,6 +35,9 @@ export function takeOwedDrop(key: string) {
   return owedDrop?.drop;
 }
 
+/** Whether a placement at `key` is still owed its answer: the worker may hold its block, which the record does not. */
+export const fillOwed = (key: string) => owedDrops.has(key);
+
 /** Whether a batch is still waiting on the worker: a block placed a moment ago is not in the record until its answer lands. */
 export const editsOwed = () => owed > 0;
 

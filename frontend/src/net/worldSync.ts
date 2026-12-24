@@ -5,7 +5,7 @@
 // end the same on every screen. The game's own verbs know nothing of this: it watches the store for what they wrote.
 import { useGameStore } from '../store/useGameStore.jsx';
 import { BLOCK_ID, idForBlock } from '../world/blockIds.js';
-import { friendsWord } from '../world/cellEdits.ts';
+import { fillOwed, friendsWord } from '../world/cellEdits.ts';
 import { CHUNK_HEIGHT } from '../world/chunkLayout.js';
 import { forgetHand, handNow, undo, type TakeId } from '../world/handPay.ts';
 import { isCommon, isWhole } from '../world/common.ts';
@@ -250,8 +250,8 @@ export function createWorldSync({ host, send, friends, mends, stands, hands, ope
       const was = s.worldBlocks.get(k);
       if (was === (v ?? undefined)) continue;
       cells.push([k, v]);
-      // A world with rules of its own runs where nobody sees it.
-      if (!hands && (v === lantern) !== (was === lantern)) waits.set(k, waits.get(k) ?? was === lantern);
+      // A world with rules of its own runs where nobody sees it. What this player set there a moment ago may be a lantern, and lit.
+      if (!hands && ((v === lantern) !== (was === lantern) || fillOwed(k))) waits.set(k, waits.get(k) ?? was === lantern);
     }
     waiting.clear();
     const turn = waits.size > 0 && now - relitAt >= RELIT_MS;

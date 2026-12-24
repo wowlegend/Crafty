@@ -10,6 +10,7 @@ import { chop, treeAtCell, treeFelled } from '../../src/world/chop.ts';
 import { createWorldSync } from '../../src/net/worldSync.ts';
 import { BLOCK_ID } from '../../src/world/blockIds.ts';
 import { CHUNK_SIZE, voxelIndex } from '../../src/world/chunkLayout.ts';
+import { lanternCells } from '../../src/world/lanternCells.ts';
 import { loadTerrainWorker, sendToWorker, readVoxel, workerVerbIo } from '../_support/terrainWorker.js';
 
 const CX = 24, CZ = 24, GROUND = 60, ME = 2;
@@ -136,6 +137,23 @@ it('a chest set where a friend\'s is known and its block is not yet is told as a
   io.answer();
   await placed;
   expect(sent.filter((m) => m.t === 'stow')).toEqual([{ to: 0, t: 'stow', k: key, r: chest }]);
+});
+
+it('a lantern whose place a friend took in the same moment is back in the bag, and lights no wall', async () => {
+  const lamps = lanternCells(), { postMessage } = S().terrainWorker, hears = ({ type, payload }) => {
+    if (type === 'friend_edits') lamps.put('here', 1, payload.cells[0][3], payload.waits);
+    if (type === 'lanterns') lamps.light('here', 1, readVoxel(c.x, c.y, c.z));
+  };
+  useGameStore.setState({ terrainWorker: { postMessage: (m) => { postMessage(m); hears(m); } } });
+  S().addToInventory('lantern');
+  const placed = place('lantern');
+  lamps.put('here', 1, readVoxel(c.x, c.y, c.z));
+  expect([...lamps.of('here')], 'SETUP: the ground has it, and has not said so').toEqual([1]);
+  friendSays(BLOCK_ID.dirt);
+  io.answer();
+  await placed;
+  vi.advanceTimersByTime(2000);
+  expect([bag('lantern'), [...lamps.of('here')]]).toEqual([1, []]);
 });
 
 it('what a player built in an open world is what stands as they set it, by their own hand', () => {
