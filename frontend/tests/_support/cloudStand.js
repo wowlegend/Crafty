@@ -71,6 +71,8 @@ export class Ctx {
   constructor(bill) { this.storage = new Storage(bill); this.bill = bill; this.waits = []; this.sockets = []; }
   waitUntil(p) { this.waits.push(p); }
   acceptWebSocket(ws) { ws.owner = this; this.sockets = this.sockets.filter((s) => s.open); this.sockets.push(ws); }
+  /** The end of the object, at once: its lines are cut, and who asks for it next finds a new one. */
+  abort() { for (const ws of this.sockets) ws.close(); this.storage.hush(); this.gone?.(); }
 }
 
 /** One end the object holds; the other end is the test's. */
@@ -94,7 +96,7 @@ export function namespace(Class, env, bill) {
     idFromName: (name) => name,
     get(name) {
       let o = objects.get(name);
-      if (!o) { const ctx = new Ctx(bill); o = new Class(ctx, env); o.ctx ??= ctx; ctx.storage.owner = o; objects.set(name, o); }
+      if (!o) { const ctx = new Ctx(bill); o = new Class(ctx, env); o.ctx ??= ctx; ctx.storage.owner = o; ctx.gone = () => objects.delete(name); objects.set(name, o); }
       return new Proxy(o, { get: (_, k) => (typeof o[k] === 'function' ? (...a) => { bill.requests += 1; return bill.latency ? new Promise((d) => setTimeout(d, bill.latency)).then(() => o[k](...a)) : (async () => o[k](...a))(); } : o[k]) });
     },
   };
