@@ -19,7 +19,7 @@ import { render, cleanup } from '@testing-library/react';
  * REVIEW:w2d:notifications-english-literals), and text drawn on a canvas.
  */
 vi.mock('../../src/input/touchDevice', () => ({ isTouchUIMode: vi.fn(() => false), isTouchDevice: vi.fn(() => false) }));
-import { STRINGS } from '../../src/i18n/strings.js';
+import { STRINGS } from '../_support/everyWord.js';
 import { tIn } from '../../src/i18n/i18n.js';
 import { KEY_MAP } from '../../src/game/keyMap.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
