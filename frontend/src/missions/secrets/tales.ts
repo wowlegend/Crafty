@@ -8,16 +8,17 @@ import type { NeighbourRole } from '../../world/hubLayout.ts';
 import type { LandmarkKind } from '../../world/landmarkDesigns.ts';
 import type { Flat } from '../../types/place.ts';
 import type { MissionDeps } from '../types.ts';
+import { hasPower } from '../../travel/powers.ts';
 import { OPEN, type Shared } from './kind.ts';
 import { statueAt, statuesNear } from './statues.ts';
 
 export type Teller = NeighbourRole;
-type Game = Pick<GameState, 'questSpine' | 'travelGear' | 'level'>;
+type Game = Pick<GameState, 'questSpine' | 'level'>;
 /** Who tells each, the statue it leads to, when they bring it up, and what it pays at the end. */
 export const TALES: Readonly<Record<Teller, { statue: LandmarkKind; ready: (s: Game) => boolean; xp: number; coins: number }>> = {
   guide: { statue: 'owl', ready: (s) => (s.questSpine?.index ?? 0) >= 1, xp: 120, coins: 20 },
   // Every one can be finished when it is told: the wind wants a kite, the riddles storm.
-  healer: { statue: 'head', ready: (s) => !!s.travelGear?.glider, xp: 120, coins: 20 },
+  healer: { statue: 'head', ready: () => hasPower('glider'), xp: 120, coins: 20 },
   merchant: { statue: 'king', ready: (s) => (s.level ?? 1) >= 3, xp: 120, coins: 40 },
   // The knight is the hardest of them, and the one furthest off.
   smith: { statue: 'guardian', ready: (s) => (s.level ?? 1) >= 4, xp: 160, coins: 40 },
