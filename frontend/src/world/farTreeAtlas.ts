@@ -1,8 +1,9 @@
-import { MeshBasicNodeMaterial, RenderTarget, type Node, type WebGPURenderer } from 'three/webgpu';
+import { MeshBasicNodeMaterial, RenderTarget, type Node, type TextureNode, type WebGPURenderer } from 'three/webgpu';
 import { attribute, texture, uv, vec4, int, mix, sqrt, step } from 'three/tsl';
 import * as THREE from 'three';
 import { PLANTED_KINDS, type PlantedKind } from './treeKinds.ts';
 import { FAR_SHAPES } from './farTrees.ts';
+import { packDrawn } from '../render/packPictures.ts';
 import { foliageTextures, type FoliageLayers } from '../render/trees/foliage.ts';
 import { leafPaint, barkPaint } from '../render/trees/treeNodeMaterial.js';
 import type { growTree } from '../render/trees/growTree.js';
@@ -28,7 +29,22 @@ const _m = new THREE.Matrix4(), _r = new THREE.Matrix4();
 export type GrownTree = ReturnType<typeof growTree>;
 /** `colour` is its square root, alpha the silhouette; `shape` the facing, alpha the sky seen; `bounds` for each kind's shapes
  *  in turn the picture's middle over the foot and its half width; `tones` a crown's mean linear colour. */
-export interface TreeAtlas { colour: RenderTarget; shape: RenderTarget; bounds: THREE.Vector2[]; tones: Partial<Record<AtlasKind, Rgb>> }
+export interface TreeAtlas { colour: Sheet; shape: Sheet; bounds: THREE.Vector2[]; tones: Partial<Record<AtlasKind, Rgb>> }
+
+/** One of them. It is seen as it was drawn until it is packed, which takes a quarter of the memory. */
+export interface Sheet { picture: TextureNode<'vec4'>; dispose(): void }
+function sheetOf(renderer: WebGPURenderer, drawn: RenderTarget): Sheet {
+  let worn: { dispose(): void } | null = drawn;
+  const picture = texture(drawn.texture);
+  packDrawn(renderer, drawn.texture).then((packed) => {
+    if (!packed) return;
+    if (!worn) { packed.dispose(); return; }
+    picture.value = packed;
+    drawn.dispose();
+    worn = packed;
+  }, (error) => console.error('The far trees stay plain:', error));
+  return { picture, dispose() { worn?.dispose(); worn = null; } };
+}
 
 /** A grown tree's arrays as a plain geometry: the vertex layout is render/trees/treeGeometry.js treeGeometry's. */
 function geometryOf(grown: GrownTree) {
@@ -129,7 +145,7 @@ export function bakeTreeAtlas(renderer: WebGPURenderer, shapes: ReadonlyMap<stri
     put(name, back);
   }
 
-  const out = { colour: make(), shape: make(), bounds, tones };
+  const out = { colour: make(), shape: make() };
   const before = { target: renderer.getRenderTarget(), mrt: renderer.getMRT(), autoClear: renderer.autoClear, shadows: renderer.shadowMap.enabled, tone: renderer.toneMapping };
   try {
     renderer.setMRT(null);
@@ -148,5 +164,5 @@ export function bakeTreeAtlas(renderer: WebGPURenderer, shapes: ReadonlyMap<stri
     renderer.toneMapping = before.tone;
     for (const t of trash) t.dispose();
   }
-  return out;
+  return { colour: sheetOf(renderer, out.colour), shape: sheetOf(renderer, out.shape), bounds, tones };
 }
