@@ -93,7 +93,9 @@ export function openWorld(kept: Kept | null, seed: number) {
         if (y === 'report') { if (!by.told.has(them.key) && told.length < 100) { by.told.add(them.key); told.push({ by: by.key, of: them.key }); } return; }
         const mine = hides.get(by.key) ?? new Set<string>();
         if (y === 'show') mine.delete(them.key); else if (mine.size < 200) mine.add(them.key);
-        hides.set(by.key, mine);
+        hides.delete(by.key); // who hid somebody last stands last
+        if (mine.size) hides.set(by.key, mine);
+        for (const k of hides.keys()) if (hides.size > 2000) hides.delete(k); else break;
         them.body?.shun(from, y === 'hide');
       },
       hands: {

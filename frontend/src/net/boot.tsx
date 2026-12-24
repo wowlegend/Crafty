@@ -77,6 +77,7 @@ export function joinFromInvite(root: { render(el: ReactElement): void }, code: s
     store.setState({ continueWorld: { id: null, name, level: store.getState().level, savedAt: null } });
     setNetRole('guest');
     net.save = guestOfSelf ? () => true : saveHome(home, found.slot);
+    net.home = () => home.id;
     // From here a plain load goes home, to the world this visit saves last.
     const session = sessionStore();
     if (session) takeBootNote(session);

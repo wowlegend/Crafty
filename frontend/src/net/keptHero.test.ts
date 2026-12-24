@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { deleteWorld, listWorlds, readWorld, renameWorld, writeWorld, type WorldSave } from '../game/worldSaves.ts';
 import { openParcel } from '../game/worldCode.ts';
+import { net } from './role.ts';
 import { arriveWithHero, bringOlder, lookUp, signOut, syncNow, useKeptHero } from './keptHero.ts';
 
 /** A browser's storage, which holds so many characters. */
@@ -21,6 +22,7 @@ class Store {
   removeItem(k: string) { this.#m.delete(k); }
   clear() { this.#m.clear(); }
 }
+let lost: boolean, out: Set<Store>;
 let phone: Store, tablet: Store, server: { rev: number; at: number; body: string; mark: string }, sent: number, clock = 0;
 const on = (d: Store, playing: string | null = null) => { vi.stubGlobal('localStorage', d); useGameStore.setState({ gameStarted: playing !== null, _sessionWorldId: playing }); };
 const when = () => new Date(1e12 + (clock += 1000)).toISOString();
@@ -36,14 +38,20 @@ beforeEach(async () => {
   sent = 0;
   vi.stubGlobal('document', { visibilityState: 'visible', addEventListener() {}, cookie: '' });
   vi.stubGlobal('setInterval', () => 0);
+  vi.stubGlobal('navigator', { locks: { request: async (_: string, __: object, what: (lock: object) => unknown) => what({ name: 'a lock' }) } });
+  out = new Set();
+  lost = false;
+  net.home = null;
   vi.stubGlobal('fetch', async (_: string, { body }: { body: string }) => {
     const { op, from, body: code } = JSON.parse(body) as { op: string; from: number; body: string }, about = { signedIn: true, mark: server.mark, rev: server.rev, at: server.at };
-    if (op === 'about') return Response.json(about);
+    if (op === 'out') out.add(localStorage as unknown as Store);
+    if (op === 'about') return Response.json(out.has(localStorage as unknown as Store) ? { signedIn: false } : about);
     if (op === 'load') return Response.json({ save: server.rev ? { rev: server.rev, at: server.at, body: server.body } : null });
     if (op === 'out') return Response.json({ signedIn: false });
     if (from !== server.rev) return Response.json({ ok: false }, { status: 409 });
     Object.assign(server, { rev: server.rev + 1, at: 1, body: code });
     sent += 1;
+    if (lost) { lost = false; throw new TypeError('the answer was lost'); }
     return Response.json({ ok: true, rev: server.rev, at: 1 });
   });
 });
@@ -133,6 +141,94 @@ describe('a hero on two devices', () => {
     await meetAt(tablet);
     expect(levels()).toEqual([3, 8]);
     expect(await kept()).toEqual([3, 8]);
+  });
+  it('keeps what was played on elsewhere when the copy beside it was deleted, or played, there', async () => {
+    for (const then of [(c: string) => deleteWorld(c), (c: string) => play(c, 55)]) {
+      phone.clear(); tablet.clear();
+      Object.assign(server, { rev: 0, body: '' });
+      on(phone); play('a', 1);
+      await meetAt(phone); await meetAt(tablet);
+      on(phone); play('a', 2); await syncNow();
+      on(tablet); play('a', 3); await syncNow();
+      await meetAt(phone);
+      const copy = listWorlds().find((w) => w.id !== 'a')!.id;
+      then(copy); play('a', 77); await syncNow();
+      on(tablet); play('a', 88); await syncNow();
+      expect(await kept()).toEqual(expect.arrayContaining([77, 88]));
+    }
+  });
+  const inAgain = async (d: Store) => { out.delete(d); on(d); await lookUp(); await syncNow(); };
+  it('goes on where it was after a sign-out, and what is old here never goes over what is new', async () => {
+    on(phone); play('a', 1);
+    await meetAt(phone); await meetAt(tablet);
+    await signOut();
+    on(phone); play('a', 50); await syncNow();
+    await inAgain(tablet);
+    expect([levels(), await kept()]).toEqual([[50], [50]]);
+    for (let i = 0; i < 8; i++) { await signOut(); play('a', 60 + i); await inAgain(tablet); }
+    expect([levels(), await kept()]).toEqual([[67], [67]]);
+  });
+  it('puts the later one first where nothing is known of either, and the other beside it', async () => {
+    on(tablet); play('a', 1);
+    on(phone); play('a', 50);
+    await meetAt(phone); await meetAt(tablet);
+    expect((readWorld('a') as unknown as { progression: { level: number } }).progression.level).toBe(50);
+    expect(await kept()).toEqual([1, 50]);
+  });
+  it('stays deleted for a device that was signed out meanwhile, and what a sister tidied away is not deleted for him', async () => {
+    on(phone); play('a', 1); play('b', 2);
+    await meetAt(phone); await meetAt(tablet);
+    await signOut();
+    on(phone); play('a', 3); await syncNow(); deleteWorld('a'); play('b', 4); await syncNow();
+    await inAgain(tablet);
+    expect([levels(), await kept()]).toEqual([[4], [4]]);
+    await signOut();
+    deleteWorld('b');
+    await inAgain(tablet);
+    expect([levels(), await kept()]).toEqual([[4], [4]]);
+  });
+  it('leaves the world at home alone while its player visits a friend', async () => {
+    on(phone); play('a', 1); play('b', 1);
+    await meetAt(phone); await meetAt(tablet);
+    on(phone); play('a', 5); await syncNow(); deleteWorld('b'); await syncNow();
+    on(tablet); useGameStore.setState({ gameStarted: true, _sessionWorldId: null });
+    net.home = () => 'a';
+    play('n', 9); await syncNow();
+    expect((readWorld('a') as unknown as { progression: { level: number } }).progression.level).toBe(1);
+    expect(levels()).toEqual([1, 5, 9]);
+  });
+  it('knows its own save when the answer to it was lost', async () => {
+    on(phone); play('a', 1);
+    await meetAt(phone);
+    play('a', 2);
+    lost = true;
+    await syncNow().catch(() => {});
+    play('a', 3);
+    await syncNow();
+    expect([levels(), await kept()]).toEqual([[3], [3]]);
+  });
+  it('brings in what did not fit once there is room', async () => {
+    on(phone); play('a', 1, 1e6); play('b', 2, 1e6);
+    await meetAt(phone);
+    tablet.most = 1.6e6;
+    await meetAt(tablet);
+    deleteWorld('b');
+    await syncNow();
+    await meetAt(tablet);
+    expect([levels(), await kept()]).toEqual([[1], [1]]);
+  });
+  it('takes a new name from one device and what was played from the other', async () => {
+    for (const [renames, plays] of [[phone, tablet], [tablet, phone]]) {
+      phone.clear(); tablet.clear();
+      Object.assign(server, { rev: 0, body: '' });
+      on(phone); play('a', 1);
+      await meetAt(phone); await meetAt(tablet);
+      on(renames); renameWorld('a', 'Fox'); await syncNow();
+      on(plays); play('a', 2); await syncNow();
+      await meetAt(renames); await meetAt(plays);
+      expect(listWorlds().map((w) => w.name)).toEqual(['Fox']);
+      expect(levels()).toEqual([2]);
+    }
   });
   it('waits for a save it cannot read rather than write over it', async () => {
     on(phone); play('a', 3);

@@ -6,8 +6,7 @@
  *   node scripts/visual/safari-there.mjs --site https://crafty.neondrop.gg [--only mac,iphone] [--out dir]
  * Exit 0 both played it, 1 one did not, 3 this machine could not try.
  */
-import { execFile } from 'node:child_process';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { standInPointerLock } from './_probe.mjs';
 import { BROWSERS, CannotTry, URL_, delay, reason } from './safari.mjs';
@@ -25,7 +24,10 @@ async function visit(name) {
   const slow = (script, ms = 60_000) => b.driver.ask('POST', '/execute/async', { script, args: [] }, ms);
   const shoot = async (what) => {
     await b.picture(join(OUT, `${name}-${what}.png`)).catch((e) => say(`no picture: ${reason(e)}`));
-    if (name === 'mac') await new Promise((done) => { execFile('screencapture', ['-x', join(OUT, `${name}-${what}-screen.png`)], { timeout: 20_000 }, done); });
+    // GitHub's Mac shows an empty page in both of its pictures, so the page is asked for what it drew.
+    const drew = await slow(`const done = arguments[arguments.length - 1], c = [...document.querySelectorAll('canvas')].sort((a, b) => b.width * b.height - a.width * a.height)[0];
+      let n = 0, best = ''; const look = () => { requestAnimationFrame(look); if (!c) return done(''); const d = c.toDataURL('image/jpeg', 0.7); if (d.length > best.length) best = d; if (++n === 20) done(best); }; look();`).catch(reason);
+    if (String(drew).startsWith('data:image/')) writeFileSync(join(OUT, `${name}-${what}-drawn.jpg`), Buffer.from(drew.split(',')[1], 'base64')); else say(`nothing drawn to show: ${String(drew).slice(0, 200)}`);
   };
   /** A mouse's press on what `selector` finds, one the browser believes: only such a press may ask for the pointer. */
   const press = async (selector) => {

@@ -110,9 +110,8 @@ jobs:
         env: { SHA: "${{ github.event.pull_request.head.sha }}" }
         run: |
           set -o pipefail; bad=0; out="$RUNNER_TEMP/there"; mkdir -p "$out"
-          for on in mac iphone; do # each with a driver of its own
-            (cd frontend && node scripts/visual/safari-there.mjs --site https://crafty.neondrop.gg --only $on --out "$out" 2>&1) | tee -a "$RUNNER_TEMP/there.txt" || bad=1
-          done
+          (cd frontend && node scripts/visual/safari-there.mjs --site https://crafty.neondrop.gg --only mac --out "$out" 2>&1) | tee "$RUNNER_TEMP/there.txt" || bad=1
+          (cd frontend && node scripts/visual/safari.mjs --only iphone --through https://crafty.neondrop.gg --minutes 8 --out "$out" 2>&1) | grep -v '^[A-Za-z0-9+/=]\{200,\}$' | tee -a "$RUNNER_TEMP/there.txt" || bad=1
           cp "$RUNNER_TEMP/there.txt" "$out/log.txt"
           export GIT_DIR="$GITHUB_WORKSPACE/.git" GIT_INDEX_FILE="$RUNNER_TEMP/there-index"
           git read-tree --empty
