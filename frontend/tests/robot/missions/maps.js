@@ -33,7 +33,7 @@ export const maps = {
     await p.talk();
     await p.until(() => rec().seen, 3, 'the captain to give his ship');
     await p.seconds(0.6);
-    await p.fight({ m: 16, limit: 60 }); // by night they come to the cove as well, and a page stops nobody
+    await p.fight({ m: 22, limit: 60, done: () => S().showSeaMap }); // by night they come to the cove as well, and a page stops nobody
     await p.turn('while the captain talks');
     await chart(); lap('captain');
 
