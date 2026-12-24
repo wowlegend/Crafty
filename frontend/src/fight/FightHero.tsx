@@ -44,9 +44,9 @@ import { holdsBack } from './holding.ts';
 import { kitOf } from './heroKit.ts';
 import { viewNow } from './viewPick.ts';
 import { OwnArms } from './ownArms.ts';
-import { onBlow, playerFight } from './playerFight.ts';
+import { playerFight } from './playerFight.ts';
 import { onFriendBlow } from './friendFight.ts';
-import { behind, type Landed } from './strike.ts';
+import { behind, onBlow, type Landed } from './strike.ts';
 import type { Feel } from './scrape.ts';
 import { onThud, thud } from './thuds.ts';
 import { earthAt } from './earth.ts';
@@ -100,7 +100,7 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
       const books = damageBy(body, wallAt);
       playerFight.books = books;
       dragonFoe.hurt = books.dragon;
-      if (!playerFight.greats.includes(dragonFoe)) playerFight.greats.push(dragonFoe);
+      if (!playerFight.foes.greats.includes(dragonFoe)) playerFight.foes.greats.push(dragonFoe);
       playerFight.me.answers = kit.moves;
       playerFight.me.move = null;
     }, (e: unknown) => console.warn('[fight] no moves', e));
@@ -128,24 +128,24 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
 
   // The last of them falls slowly, where nobody else's clock runs with this one.
   useEffect(() => {
-    playerFight.ends = (at, dir) => {
+    playerFight.ours.ends = (at, dir) => {
       const st = useGameStore.getState(), now = performance.now(), { trail } = weaponMoves(weaponNow());
       fx.finale(at, dir, trail ? new THREE.Color(trail).toArray() as [number, number, number] : undefined);
       if (!inSession() && slowMoAllowed(now, st.slowMoStart, st.juiceIntensity ?? 1)) st.triggerSlowMo(now + 90);
     };
-    return () => { playerFight.ends = null; };
+    return () => { playerFight.ours.ends = null; };
   }, [fx]);
 
   // The blade meets a tree, a boulder or a wall: chips or sparks, and its own sound.
   useEffect(() => {
-    playerFight.feel = feel ?? null;
-    playerFight.grazed = (met, move) => {
+    playerFight.edge.feel = feel ?? null;
+    playerFight.edge.grazed = (met, move) => {
       const { at, of, tree } = met, force = Math.min(3, move.blow.force) as 1 | 2 | 3;
       fx.scraped(met, playerFight.me.y, force, earthAt(at.x, at.z), tree && Math.random() < 0.5 ? barkOf(tree.kind) : undefined);
       if (tree) { const { me } = playerFight, far = Math.hypot(tree.x - me.x, tree.z - me.z) || 1; GameMethods.trees?.strike(tree.x, tree.z, (tree.x - me.x) / far, (tree.z - me.z) / far); }
       fightLine.hear?.contact({ kind: move.blow.kind, force }, of === 'stone' ? 'stone' : 'bark', of === 'stone' ? 'immune' : 'hit', [at.x, at.y, at.z], 1);
     };
-    return () => { playerFight.feel = null; playerFight.grazed = null; };
+    return () => { playerFight.edge.feel = null; playerFight.edge.grazed = null; };
   }, [fx, feel]);
 
   // What comes down heavily throws up the ground, and who stands near feels it.
@@ -198,7 +198,7 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
     fx.lit.level = Math.max(0.16, skyLevel.value); fx.bright = st.juiceIntensity ?? 1;
     handsAt(g.visible);
     grip.R = g.visible ? hero.fistR : null;
-    if (!g.visible) { fx.update(real, camera); return; }
+    if (!g.visible) { fx.update(real, camera); ghosts.step(real, fx.bright, false); return; }
     whole.current!.visible = outside;
     arms.current!.visible = !outside;
 
@@ -207,7 +207,7 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
     const goes = under.step(p, playerFight.shell), vx = under.x / h, vz = under.z / h, k = 1 - Math.exp(-real * 14);
     if (goes && Math.hypot(vx, vz) < 40) { w.vx += (vx - w.vx) * k; w.vz += (vz - w.vz) * k; }
     w.turn += under.turned; rec.body.yaw += under.turned;
-    const speed = Math.hypot(w.vx, w.vz), { doing, deed } = playerFight, t = playerFight.target, foe = t && !t.dead ? t : null, wnow = worldNow();
+    const speed = Math.hypot(w.vx, w.vz), { doing, deed } = playerFight, t = playerFight.foes.target, foe = t && !t.dead ? t : null, wnow = worldNow();
     // From behind, the body runs the way it goes, faces whom it fights, what its hands are at or what it climbs, and stands as it stopped.
     const fights = !!me.move || !!me.reaction || me.guard.up || !!foe, works = !!deed && wnow - deed.at < 700;
     if (Number.isNaN(w.turn)) w.turn = rec.body.yaw = view;

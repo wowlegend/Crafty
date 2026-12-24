@@ -62,7 +62,7 @@ describe('ahead', () => {
   it('is where the hero looks in a beast\'s body, taken on in the middle of a fight', () => {
     husk(0, -2.4);
     see(3);
-    playerFight.press('light');
+    playerFight.hand.press('light');
     see(0.3);
     see(2, { feet: false, on: false });
     expect([fightLook.out, fightLook.round]).toEqual([0, 0]);
@@ -73,7 +73,7 @@ describe('ahead', () => {
 it('a foe fought on the shore has no hold on the picture of a swimmer', () => {
   husk(0, -2.4);
   see(3);
-  playerFight.press('light');
+  playerFight.hand.press('light');
   see(0.3);
   see(3, { feet: false });
   expect(Math.abs(fightLook.round)).toBeLessThan(0.02);
@@ -84,11 +84,11 @@ it('the view turns after one who falls, and not after one who fell long ago', ()
     foe.position.z = -2.4;
     see(3);
     const { yaw } = picture;
-    playerFight.falls = { ...foe, position: new Vector3(9, 0, 1), felled: { dir: foe.position, away: foe.position, at: foe.position, force: 4 }, dyingUntil };
+    playerFight.ours.falls = { ...foe, position: new Vector3(9, 0, 1), felled: { dir: foe.position, away: foe.position, at: foe.position, force: 4 }, dyingUntil };
     foe.position.z = -40; // a step out of reach
     let most = 0;
     for (let i = 0; i < 50; i++) { see(DT); most = Math.max(most, Math.abs(picture.yaw - yaw)); }
-    playerFight.falls = null;
+    playerFight.ours.falls = null;
     return most;
   };
   expect(swung(performance.now() + 60_000)).toBeGreaterThan(0.1);
@@ -164,7 +164,7 @@ describe('on a hill', () => {
       brute(-3.6, y);
       camera.rotation.set(look, 0, 0);
       see(4);
-      const foe = playerFight.focus()!, top = foe.shape[1].b[1] + foe.shape[1].r;
+      const foe = playerFight.foes.focus()!, top = foe.shape[1].b[1] + foe.shape[1].r;
       expect(high(foe.x, foe.y + top, foe.z), `its head, looking ${look}`).toBeLessThan(1);
       expect(high(0, 0.7, 0), `the hero's belt, looking ${look}`).toBeGreaterThan(-1);
     }

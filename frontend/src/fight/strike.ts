@@ -17,7 +17,10 @@ const ANSWER: Record<Reaction, { ms: number; rank: number }> = {
 export interface Landed { blow: Blow; answer: Answer; by: Fighter; to: Fighter; hold: number; reaction: Reaction | null }
 type Hear = (l: Landed) => void;
 const hears = new Set<Hear>();
-export const onLanded = (f: Hear) => { hears.add(f); return () => { hears.delete(f); }; };
+/** Everything that lands, whoever struck. */
+export const onBlow = (f: Hear) => { hears.add(f); return () => { hears.delete(f); }; };
+/** Tells the lights and the sounds of something no edge did. */
+export const tell = (l: Landed) => { for (const h of hears) h(l); };
 
 /** What the struck one can take, and what a blow costs it: the game's own books, or a film's. */
 export interface Rules {

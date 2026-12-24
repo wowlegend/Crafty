@@ -31,7 +31,7 @@ export function heft(e: Mob) {
 
 const RATE = 11; // the share of what is left, a second
 
-/** Whom the player's own blade is on its way to (fight/playerFight.ts), and what has thrown them since: it waits for the blade, which would
+/** Whom the player's own blade is on its way to (fight/edge.ts), and what has thrown them since: it waits for the blade, which would
  *  else cut the air where they stood. */
 const due = new Map<Mob, { x: number; z: number; toss: number } | null>();
 export const bladeDue = (e: Mob) => { due.set(e, null); };
