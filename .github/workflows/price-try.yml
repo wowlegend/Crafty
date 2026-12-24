@@ -27,7 +27,7 @@ jobs:
       - name: A main, B sharp in the wind, C and the flowers
         run: |
           i=0; for sha in 1735f3a8f515e402ba99ef42516453bc4345e20e 8779aa68057328e51d8a785000c3af3dba73c088 5f763896737ec30e75992ca7c7d281395a5f8945; do
-            n=$(echo ABC | cut -c$((++i))); git worktree add -q --detach ../$n $sha; ln -s "$PWD/node_modules" ../$n/frontend/node_modules; (cd ../$n/frontend && npm run -s build | tail -1)
+            i=$((i+1)); n=$(echo ABC | cut -c$i); git worktree add -q --detach ../$n $sha; ln -s "$PWD/node_modules" ../$n/frontend/node_modules; (cd ../$n/frontend && npm run -s build | tail -1)
           done
       - shell: bash --noprofile --norc {0}
         run: |
