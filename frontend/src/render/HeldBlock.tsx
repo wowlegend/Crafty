@@ -52,7 +52,7 @@ export function HeldBlock({ blockId }: { blockId: string }) {
     };
   }, [blockId, type]);
   return (
-    <group position={[0, 0.14, -0.06]} scale={SIZE}>
+    <group name="held-block" position={[0, 0.14, -0.06]} scale={SIZE}>
       <mesh geometry={cube()} material={body} />
       {top && <mesh geometry={cap()} material={top} />}
       {top && make.top?.tufts && <mesh geometry={tufts()} material={top} />}

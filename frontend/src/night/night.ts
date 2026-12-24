@@ -35,7 +35,7 @@ import { STORY_STRINGS } from './storyWords.ts';
 import { opening } from './opening.ts';
 import { worldNow, isWorldFrozenNow } from '../game/worldClock.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
-import { mobsQuery } from '../ecs/world.ts';
+import { cratesQuery, mobsQuery } from '../ecs/world.ts';
 import type { Flat } from '../types/place.ts';
 import { seaWholeHere } from '../sea/seaClear.ts';
 import { Vector3 } from 'three';
@@ -106,6 +106,7 @@ export function installNight() {
       s.triggerCameraShake?.(1);
     },
     drop: (at) => dropCrate(at),
+    crate: () => cratesQuery.first?.position ?? null,
     reveal: ({ position: { x, y, z } }) => {
       const s = useGameStore.getState();
       show('quake', 1100, { x, y: y + 0.15, z, r: 7, color: '#7FBF5A', seed: 0.7, told: true });

@@ -5,18 +5,22 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <!-- The card is asked for before anything is painted. The browser answers on the same thread that paints, and whatever
-         it is painting, the answer comes after. src/render/rendererBackend.ts takes it from here. -->
+         it is painting, the answer comes after. src/render/rendererBackend.ts takes it from here. With it comes the list of what the
+         first picture asks of the card (src/render/askAhead.ts). -->
     <script>
       if (navigator.gpu && !/[?&]renderer=webgl(&|$)/.test(location.search)) {
         window.__card = navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
         window.__device = window.__card.then((a) => (a && !(a.info?.isFallbackAdapter ?? a.isFallbackAdapter) ? a.requestDevice({ requiredFeatures: [...a.features] }) : undefined)).catch(() => {});
+        window.__first = fetch('/first-programs.json').then((r) => (r.ok ? r.json() : null)).catch(() => {});
       }
     </script>
     <!-- BEGIN BRAND (the words are BRAND's, src/theme/brand.ts) -->
     <title>Crafty: an action RPG that opens from a link</title>
     <meta name="description" content="An action RPG in your browser. Mend a broken land in gold, win over its creatures, hold the night, and climb the giant asleep under its last island. Free, and friends join by link." />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/face-16.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/face-32.png" />
+    <link rel="icon" type="image/png" sizes="96x96" href="/face-96.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.jpg" />
     <!-- An iPhone's or an iPad's icon opens the address in the manifest, which knows nothing of the player's worlds; with no
          manifest it opens the page's own, and that can carry them (src/ui/HomeScreenPage.tsx). Safari keeps the first one it
          meets, so it never meets one. -->
