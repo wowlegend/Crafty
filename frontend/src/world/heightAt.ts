@@ -13,7 +13,7 @@ import type { BlockId } from './blockIds.ts';
 import { bedded, carvedRelief, riverWall } from './carve.ts';
 import { isCarved, type LandAt, type Noise } from './worldNoise.ts';
 
-export { wildness, HOME_CALM_INNER, HOME_CALM_OUTER, LAIR_CALM_INNER, LAIR_CALM_OUTER, LAIR_SITE, REGION_FREQ, EDGE_FREQ, EDGE_AMP } from './wilds.ts';
+export { wildness, HOME_CALM_INNER, LAIR_CALM_INNER, LAIR_SITE } from './wilds.ts';
 
 keepOffSea((noise2D, landAt) => { const { x, z } = seaPlace(noise2D, landAt); return { x, z, apart: SEA_APART }; });
 

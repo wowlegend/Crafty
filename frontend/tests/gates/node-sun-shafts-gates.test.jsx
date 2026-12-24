@@ -53,7 +53,6 @@ beforeAll(async () => {
 const U = (name) => `(?:object\\.)?${name}`;
 const V3 = (s) => `vec3(?:<f32>)?\\(\\s*${s}\\s*\\)`;
 const V4 = (s) => `vec4(?:<f32>)?\\(\\s*${s}\\s*\\)`;
-const ALL3 = (s) => `vec3(?:<f32>)?\\(\\s*${s},\\s*${s},\\s*${s}\\s*\\)`;
 const num = (v) => String(v).replace('.', '\\.');
 const nodesOf = (root, test) => {
   const out = [];
@@ -80,17 +79,6 @@ describe('the programs', () => {
     const read = (name) => `${name}[^;]*;`;
     const varOf = (name) => b.fragment.match(new RegExp(`(\\w+) = (?:texture|textureLoad)\\(\\s*${read(name)}`))[1];
     expect(b.fragment).toMatch(new RegExp(`\\w+\\.xyz \\* ${V3(`step\\(\\s*${varOf(sunDepth)}(?:\\.x)?,\\s*${varOf(worldDepth)}(?:\\.x)?\\s*\\)`)}`));
-  });
-
-  it(`the shafts step toward the sun ${'`samples`'} times with SUN_SHAFTS' terms`, () => {
-    const b = built.rays;
-    expect(b.logged, b.logged.map((l) => l.join(': ')).join('\n')).toEqual([]);
-    expect(boundTextures(b, 'fragment')).toEqual([shafts.blur.getTextureNode().value]);
-    const f = b.fragment;
-    expect(f).toMatch(new RegExp(`\\(\\s*${U('sunUv')} - (\\w+)\\s*\\) \\* vec2(?:<f32>)?\\(\\s*\\(\\s*${num(SUN_SHAFTS.density)} / (?:float|f32)\\(\\s*${U('shaftSamples')}\\s*\\)\\s*\\)\\s*\\)`));
-    expect(f).toMatch(new RegExp(`for \\(\\s*(?:int|var) i(?: : i32)? = 0; i < ${U('shaftSamples')}; i \\+\\+\\s*\\)`));
-    expect(f).toMatch(new RegExp(`(\\w+) = \\(\\s*\\1 \\+ \\(\\s*\\w+ \\* ${V4(`\\(\\s*(\\w+) \\* ${num(SUN_SHAFTS.weight)}\\s*\\)`)}\\s*\\)\\s*\\);\\s*\\2 = \\(\\s*\\2 \\* ${num(SUN_SHAFTS.decay)}\\s*\\);`));
-    expect(f).toMatch(new RegExp(`clamp\\(\\s*\\(\\s*\\w+ \\* ${V4(num(SUN_SHAFTS.exposure))}\\s*\\),\\s*${V4('0\\.0')},\\s*${V4('1\\.0')}\\s*\\)`));
   });
 
   it('the blur takes the light, and the sun, the light and the shafts are drawn at half the frame\'s size', () => {

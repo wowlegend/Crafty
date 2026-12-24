@@ -26,7 +26,7 @@ import { DAWN_RUSH_UNITS_PER_SECOND, GAME_UNITS_PER_SECOND } from '../game/dayNi
 import { registerTestHook } from '../devtest/testBridge.ts';
 import { cascadesDue, createCascadeSchedule, createShadowSchedule, shadowDue, shadowWorldEpoch, shadowCasterEpoch, type ShadowFrame, type ShadowSchedule } from './shadowSchedule.ts';
 import { shade, wayGone } from './shadowCasters.ts';
-import { CASCADE_COUNT, CASCADE_SPLITS, cascadeTexelsPerMetre, disposeCascades, type LiveSplits } from './sunCascades.ts';
+import { CASCADE_COUNT, cascadeTexelsPerMetre, disposeCascades } from './sunCascades.ts';
 import { noSky } from './country.ts';
 import { makeSunCascades } from './sunCascadesNode.ts';
 import { aimShadow, makeShadowAim } from './shadowAim.ts';
@@ -42,7 +42,7 @@ const SUN_DISTANCE = 140;
 
 interface ShadowConfig { mapSize: [w: number, h: number]; extent: number; camera: Record<'left' | 'right' | 'top' | 'bottom' | 'near' | 'far', number> }
 type CascadeNode = ReturnType<typeof makeSunCascades>;
-interface Cascades { node: CascadeNode; live: LiveSplits; views: THREE.Matrix4[]; schedules: ShadowSchedule[]; due: number[] }
+interface Cascades { node: CascadeNode; views: THREE.Matrix4[]; schedules: ShadowSchedule[]; due: number[] }
 
 export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }: { shadowConfig: ShadowConfig; cascadeSplits?: readonly number[] | null }) {
   const { scene, camera, gl } = useThree();
@@ -51,12 +51,10 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }: { shadow
   const hemiRef = useRef<THREE.HemisphereLight>(null);
   const cam = shadowConfig.camera, [mapW, mapH] = shadowConfig.mapSize;
   // THE SUN IN CASCADES (render/sunCascades.ts): three's CSMShadowNode takes the light's shadow, built
-  // before the first frame compiles the lights. Its cascades clone the light's shadow when it first builds; until then a
-  // change between cascaded tiers reaches them through the light's own mapSize and `live`. three compiles a light's
+  // before the first frame compiles the lights. three compiles a light's
   // shadow into the lighting once, so a change between a tier's one map and the cascades mounts a new sun (its
   // `key` below): a new light is a new lighting hash, and every lit material rebuilds with the shadow it now has.
   const cascaded = !!tierSplits;
-  const cascadeSplits = tierSplits ?? CASCADE_SPLITS.high ?? [];
   // Before the first frame compiles the lights: the hemisphere light is the sky itself (render/skyLightNode.ts), and none of the three goes further into a cave than day does.
   useLayoutEffect(() => { if (hemiRef.current) installSkyLight(hemiRef.current); if (ambientRef.current) fallsFromTheSky(ambientRef.current); }, []);
   useLayoutEffect(() => { if (sunRef.current) fallsFromTheSky(sunRef.current); }, [cascaded]);
@@ -90,22 +88,13 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }: { shadow
   const shadowSched = useMemo(createShadowSchedule, []);
   useLayoutEffect(() => {
     const sun = sunRef.current;
-    if (!cascaded || !sun) return undefined;
-    const live = { splits: cascadeSplits };
-    const node = makeSunCascades(sun, live, shadowStand);
+    if (!tierSplits || !sun) return undefined;
+    const node = makeSunCascades(sun, tierSplits, shadowStand);
     sun.shadow.shadowNode = node;
     const views = Array.from({ length: CASCADE_COUNT }, () => new THREE.Matrix4());
-    cascadesRef.current = { node, live, views, schedules: [shadowSched, ...createCascadeSchedule(CASCADE_COUNT - 1)], due: [] };
+    cascadesRef.current = { node, views, schedules: [shadowSched, ...createCascadeSchedule(CASCADE_COUNT - 1)], due: [] };
     return () => { cascadesRef.current = null; sun.shadow.shadowNode = null; disposeCascades(node); };
-  }, [cascaded]); // built with its sun: a change between cascaded tiers moves it in place, below
-  useLayoutEffect(() => {
-    const c = cascadesRef.current;
-    if (!c) return;
-    c.live.splits = cascadeSplits;
-    c.node.maxFar = cascadeSplits.at(-1) ?? c.node.maxFar;
-    for (const { shadow } of c.node.lights) if (shadow) { shadow.mapSize.set(mapW, mapH); shadow.needsUpdate = true; }
-    if (c.node.camera) c.node.updateFrustums();
-  }, [cascadeSplits, mapW, mapH, cascaded]);
+  }, [cascaded]); // built with its sun
   // What moves asks for the map again once it has gone a third of a texel (render/shadowCasters.ts); each cascade reaches as far to the sides as the view is wide there.
   const maps = useMemo(() => (tierSplits
     ? { ends: tierSplits.map((d) => d * 1.7 + 5), steps: cascadeTexelsPerMetre(tierSplits, mapW).map((n) => 1 / n / 3) }

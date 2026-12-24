@@ -1,4 +1,5 @@
 import { BLOCK_NAME } from '../world/blockIds.js';
+import { materialOf } from './bodies.ts';
 import { nextTake, type Takes } from './takes.ts';
 import type { VoiceName } from './voiceNames.ts';
 
@@ -42,9 +43,11 @@ export function roomFor(mix: object, name: string, now = performance.now()) {
   return b.n < AT_ONCE && !!++b.n;
 }
 
-const BONE = new Set(['skeleton', 'spider', 'skitterling']);
 /** What a mob is made of, to the ear: bone and shell crack, the brute's hide is rock, the rest is flesh. */
-export const hitVoice = (mobType: string): VoiceName => `hit:${BONE.has(mobType) ? 'bone' : mobType === 'moss_brute' ? 'stone' : 'flesh'}`;
+export function hitVoice(mobType: string): VoiceName {
+  const of = materialOf(mobType);
+  return of === 'bone' || of === 'chitin' ? 'hit:bone' : of === 'stone' ? 'hit:stone' : 'hit:flesh';
+}
 
 const HURT_GAP_MS = 550;
 const SNARL_GAP_MS = 2500;

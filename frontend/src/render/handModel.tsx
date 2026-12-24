@@ -9,7 +9,7 @@ import { loadModel } from './modelLoader.ts';
 import { realMaterial } from './realMaterial.ts';
 import { foldFar } from './characterInstance.ts';
 import { getToonGradient } from './characterStyle.ts';
-import { installValueFloor } from './viewmodel.ts';
+import { installValueFloor } from './valueFloor.ts';
 import { WAND } from './heldItems.ts';
 import { heldParts, stirHeld } from './heldLook.ts';
 import { worldDelta } from '../game/worldClock.ts';

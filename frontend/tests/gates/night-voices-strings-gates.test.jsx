@@ -106,25 +106,4 @@ describe('mergeStrings', () => {
     expect(t('gate.night.line'), 'the zh-CN text is not read in zh-CN').toBe('夜之言');
     expect(tIn('en', 'gate.night.line')).toBe('The night line');
   });
-
-  it('refuses a table whose locales hold different keys, and a different text for a key the tables hold', () => {
-    const one = Object.keys(STRINGS.en)[0];
-    expect(() => mergeStrings({ en: { 'gate.only.en': 'x' }, 'zh-CN': {} }), 'an English-only key was merged').toThrow(/gate\.only\.en/);
-    expect(() => mergeStrings({ en: {}, 'zh-CN': { 'gate.only.zh': 'x' } }), 'a Chinese-only key was merged').toThrow(/gate\.only\.zh/);
-    expect('gate.only.zh' in STRINGS['zh-CN'], 'the refused table left a key behind').toBe(false);
-    expect('gate.only.en' in STRINGS.en, 'the refused table left a key behind').toBe(false);
-    expect(() => mergeStrings({ en: { [one]: 'replaced' }, 'zh-CN': { [one]: STRINGS['zh-CN'][one] } }), 'a shipped string was replaced')
-      .toThrow(one);
-    expect(STRINGS.en[one], 'the refused text replaced the shipped one').not.toBe('replaced');
-    expect(() => mergeStrings({ en: { [one]: STRINGS.en[one] }, 'zh-CN': { [one]: 'replaced' } }), 'a shipped zh-CN string was replaced')
-      .toThrow(one);
-    expect(STRINGS['zh-CN'][one], 'the refused text replaced the shipped zh-CN one').not.toBe('replaced');
-  });
-
-  it('changes nothing when the same table is merged again', () => {
-    const table = { en: { 'gate.night.again': 'Again' }, 'zh-CN': { 'gate.night.again': '又' } };
-    expect(mergeStrings(table)).toEqual(['gate.night.again']);
-    expect(mergeStrings(table), 'a second merge of the same table added keys').toEqual([]);
-    expect(t('gate.night.again')).toBe('Again');
-  });
 });

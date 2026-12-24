@@ -20,8 +20,7 @@ export const TIERS: Readonly<Record<Tier, {
 };
 
 /**
- * The guess a device opens on before its card has been measured (render/deviceTier.ts), and for good where there is no
- * WebGPU to measure it with. Nothing a phone says tells a new one from an old one, so a touch screen starts at low.
+ * The guess a device opens on before its card has been measured (render/deviceTier.ts). Nothing a phone says tells a new one from an old one, so a touch screen starts at low.
  */
 export function selectTier({ coarsePointer = false, deviceMemory = 0, cores = 0, lostAt = null }: Signals = {}): Tier {
   if (coarsePointer) return 'low';

@@ -6,7 +6,7 @@ import { APRON, SPAN, groundHeight } from './smoothMesher.ts';
 import { isGround, type Columns } from './smoothChunk.ts';
 import type { LandAt, Noise } from './worldNoise.ts';
 import type { Hollowed } from './caves/carve.ts';
-import { BIOME_NAMES, type BiomeName } from './biomeTable.ts';
+import { BIOME_ID, BIOME_NAMES } from './biomeTable.ts';
 import { climateAt, landBeforeMissions } from './heightAt.ts';
 import { coveStoneDistance, seaKeepsWhole } from '../sea/seaColumn.ts';
 import { SEAL_M, sealDistance } from '../missions/sites.ts';
@@ -60,7 +60,6 @@ function groundMix(columns: Columns, x: number, z: number, out: Float32Array) {
   return out;
 }
 
-const I = Object.fromEntries(BIOME_NAMES.map((n, i) => [n, i])) as Record<BiomeName, number>;
 const mix4 = new Float32Array(4);
 /** The eight columns round one. */
 const ROUND = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]] as const;
@@ -118,7 +117,7 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground, cave }: {
       const { moisture, temperature } = climateAt(noise2D, wx, wz);
       biomeShares(temperature, moisture, noise2D(wx * 0.0011, wz * 0.0011), shares);
       // A swamp has no beach: its earth goes down into the water, and its sedge with it.
-      const bog = columns.top[c] === DIRT ? shares[I.swamp] : 0;
+      const bog = columns.top[c] === DIRT ? shares[BIOME_ID.swamp] : 0;
       // The beach band is sand under any climate: marram stands on it, thinner toward the water.
       // So is all the sand of the pirate sea's islands and its cove, however high it lies.
       const shore = columns.top[c] === SAND && seaKeepsWhole(noise2D, wx, wz, landAt) ? 1 : (1 - smoothstep(SEA_LEVEL + 1.8, SEA_LEVEL + 4.5, h)) * (1 - bog);
@@ -144,9 +143,9 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground, cave }: {
         tip[o + k] = byte(g.tip[k] + (FROST[k] - g.tip[k]) * frost * 0.6);
         root[o + k] = byte(g.ground[k] + (FROST[k] - g.ground[k]) * frost * 0.85);
       }
-      wild[o] = byte((shares[I.forest] + shares[I.taiga] * 0.85 + shares[I.jungle] + shares[I.swamp] * 0.7) * (1 - shore));
-      wild[o + 1] = byte(shares[I.savanna] * 0.35 + shares[I.desert] * 0.8 + shares[I.mesa] * (1 - shore));
-      wild[o + 2] = byte(shares[I.mesa] * (1 - shore)); // no beach is rust
+      wild[o] = byte((shares[BIOME_ID.forest] + shares[BIOME_ID.taiga] * 0.85 + shares[BIOME_ID.jungle] + shares[BIOME_ID.swamp] * 0.7) * (1 - shore));
+      wild[o + 1] = byte(shares[BIOME_ID.savanna] * 0.35 + shares[BIOME_ID.desert] * 0.8 + shares[BIOME_ID.mesa] * (1 - shore));
+      wild[o + 2] = byte(shares[BIOME_ID.mesa] * (1 - shore)); // no beach is rust
       wild[o + 3] = byte(Math.max(trail, 0.85 * (1 - smoothstep(0.1, 1.5, outpostDistance(wx + 0.5, wz + 0.5)))));
       site.shares.set(shares, i * biomes);
       site.ny[i] = ny;
