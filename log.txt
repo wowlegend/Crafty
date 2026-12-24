@@ -1,0 +1,8 @@
+ok   title (16 s played in 16 s) {} {"steps":479,"films":1}
+ok   first fight (27 s played in 13 s) {"weapon":"Everfrost","dug":0} {"steps":813,"swings":17,"casts":9,"dodges":4,"roars":1,"jumps":1,"metres":143}
+  ... anything goes, 45 s: 8215 steps, {"at":[-143.3,29.9,-7.5],"health":"249/295","alive":true,"level":4,"coins":69,"day":false,"night":1,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   anything goes (222 s played in 46 s) {"where":"home","acts":357,"buttons":28,"panels":"Inventory Achievements","falls":0} {"steps":6727,"metres":1439}
+       68s presses anything at home
+ok   save and reload (20 s played in 9 s) {"moved":0} {}
+
+robot (touch, dice 974): 4 of 4 legs, 5 min of play in 1.4 min
