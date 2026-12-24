@@ -82,11 +82,11 @@ async function run(seed: number, opts: { lost: boolean; out: boolean; rename: bo
     if (out.has(d)) { out.delete(d); await lookUp(); }
     await arriveWithHero(); await syncNow().catch((e) => log.push(`ERR end ${e}`));
   }
-  const kept = server.rev ? (await openParcel(server.body))!.worlds.map((w) => ({ id: w.entry.id, t: (w.save as unknown as { progression: { level: number } }).progression.level })) : [];
+  const kept = server.rev ? (await openParcel(server.body))!.worlds.map((w) => ({ id: w.entry.id, t: (w.save as unknown as { progression: { level: number } }).progression.level, name: w.entry.name })) : [];
   const has = new Set(kept.map((w) => w.t));
   const leaf = [...parent.keys()].filter((t) => !children.get(t) && !deleted.has(t));
   const missing = leaf.filter((t) => !has.has(t));
-  const doubled = kept.length - has.size;
+  const doubled = kept.length - new Set(kept.map((w) => `${w.t} ${w.name}`)).size;
   const same = devices.map((d) => { on(d); return listWorlds().map((w) => tok(w.id)).sort().join(); });
   return { missing, doubled, differ: new Set(same).size > 1, log };
 }

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useGameStore } from '../../src/store/useGameStore.tsx';
 import { useOwnHero, chooseHero } from '../../src/game/heroes.ts';
 import { deleteWorld, listWorlds, readWorld, writeWorld, type WorldSave } from '../../src/game/worldSaves.ts';
-import { openParcel } from '../../src/game/worldCode.ts';
+import { landWorlds, openParcel, packWorlds } from '../../src/game/worldCode.ts';
 import { net } from '../../src/net/role.ts';
 import { arriveWithHero, openHere, ownPasskey, stopAgent, syncNow, useKeptHero } from '../../src/net/keptHero.ts';
 
@@ -127,5 +127,55 @@ describe('a kept hero', () => {
     await syncNow();
     spy.mockRestore();
     expect(worlds).toBe(1); // the one that was played, to see whether it holds anything
+  });
+  it('takes a world that cannot be read here for broken, not for deleted', async () => {
+    on(phone); play('a', 1); play('b', 1);
+    await meetAt(phone); await meetAt(tablet);
+    phone.setItem('crafty_world_save_a', '{"version":1,"prog');
+    on(phone); play('b', 2); await syncNow(); await syncNow();
+    expect(await kept()).toEqual([1, 2]);
+    await meetAt(tablet);
+    expect(levels()).toEqual([1, 2]);
+    await meetAt(phone);
+    expect(levels()).toEqual([1, 2]);
+  });
+  it('lets a deleted world that its player brings back from a file stay', async () => {
+    on(phone); play('a', 1); play('b', 1);
+    const file = (await packWorlds(['a']))!;
+    await meetAt(phone); await meetAt(tablet);
+    on(phone); deleteWorld('a'); await syncNow();
+    await landWorlds(file, { asItWas: true });
+    on(tablet); await arriveWithHero(); play('b', 2); await syncNow();
+    await meetAt(phone);
+    expect(levels()).toEqual([1, 2]);
+    await meetAt(tablet);
+    expect(levels()).toEqual([1, 2]);
+  });
+  it('lets one that was deleted before the answer came stay deleted', async () => {
+    on(phone); play('a', 1); play('b', 1);
+    await meetAt(phone);
+    play('a', 2);
+    lost = 'answer'; await syncNow().catch(() => {});
+    deleteWorld('a'); await syncNow();
+    expect(levels()).toEqual([1]);
+    expect(await kept()).toEqual([1]);
+  });
+  it('is one world still after an evening elsewhere', async () => {
+    on(phone); play('a', 1);
+    await meetAt(phone); await meetAt(tablet);
+    on(phone, 'a'); play('a', 2);
+    lost = 'answer'; await syncNow().catch(() => {});
+    on(tablet); await arriveWithHero();
+    for (let i = 3; i < 130; i++) { play('a', i); await syncNow(); }
+    await meetAt(phone);
+    expect(levels()).toEqual([129]);
+  });
+  it('says so where there is no room for its notes, and sends nothing over and over', async () => {
+    on(phone); play('a', 1); await meetAt(phone);
+    play('a', 2);
+    vi.stubGlobal('localStorage', Object.assign(Object.create(phone), { setItem: () => { throw new Error('QuotaExceededError'); } }));
+    asked = [];
+    await expect(syncNow()).rejects.toThrow('room');
+    expect(asked).toEqual([]);
   });
 });
