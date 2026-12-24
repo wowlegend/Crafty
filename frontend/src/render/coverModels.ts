@@ -473,14 +473,15 @@ const treefern = () => both((m, near) => {
 /** A leafy mound: a dark heart, and leafy twigs standing out of a handful of round lumps, each lit as part of the mound. */
 /** While it is a list, near leafy mounds tell their twigs to it and leave them out of their model. */
 let apart: number[] | null = null;
-function shrubbery(m: Mesh, near: boolean, seed: number, lumps: readonly { at: V3; r: number }[], twigs: number, { size = 0.34, dark = lin('#2F6A2C'), light = lin('#8FBE45'), lift = 0, layers = [LAYER.broad2] } = {}) {
+function shrubbery(m: Mesh, near: boolean, seed: number, lumps: readonly { at: V3; r: number }[], twigs: number, { size = 0.34, dark = lin('#2F6A2C'), light = lin('#8FBE45'), lift = 0, layers = [LAYER.broad2], solid = true } = {}) {
   const r = dice(seed);
   const whole = lumps.reduce<V3>((a, l) => add(a, l.at, 1 / lumps.length), [0, 0, 0]);
   const top = Math.max(...lumps.map((l) => l.at[1] + l.r));
   // Afar the heart shows between fewer twigs, so it takes some of their light, or the bush is a black dot on the sand.
   const heart = near ? mul(dark, 0.62) : mix3(dark, light, 0.1), over = near ? dark : mix3(dark, light, 0.45), lit = near ? 0 : 0.14;
-  for (const l of lumps) {
-    blob(m, near ? 1 : 0, (d: V3) => add(l.at, d, l.r * (near ? 0.5 : 0.62)), (v: V3) => mix3(heart, over, smooth(0, top, v[1])), { tint: 1, fx: (v: V3) => [Math.max(0, v[1] - lift) * 0.12, 0.35, 0, 0], keepNormals: true });
+  // A thin young tree has none by the eye: its hearts were dark balls on its shoots.
+  if (solid || !near) for (const l of lumps) {
+    blob(m, near ? 1 : 0, (d: V3) => add(l.at, d, l.r * (near ? 0.5 : solid ? 0.62 : 0.45)), (v: V3) => mix3(heart, over, smooth(0, top, v[1])), { tint: 1, fx: (v: V3) => [Math.max(0, v[1] - lift) * 0.12, 0.35, 0, 0], keepNormals: true });
   }
   const area = lumps.reduce((a, l) => a + l.r * l.r, 0);
   for (const l of lumps) {
@@ -538,7 +539,7 @@ const sapling = () => both((m, near) => {
     }
   }
   // From afar every other shoot stands for two.
-  shrubbery(m, near, 47, near ? lumps : lumps.filter((_, i) => i % 2 === 0).map((l) => ({ at: l.at, r: l.r * 1.35 })), 185, { size: 0.3, light: lin('#A6CB45'), dark: lin('#3F7E30'), lift: 0.3, layers: [LAYER.broad2, LAYER.birch] });
+  shrubbery(m, near, 47, near ? lumps : lumps.filter((_, i) => i % 2 === 0).map((l) => ({ at: l.at, r: l.r * 1.35 })), 185, { size: 0.3, light: lin('#A6CB45'), dark: lin('#3F7E30'), lift: 0.3, layers: [LAYER.broad2, LAYER.birch], solid: false });
 });
 
 const clover = () => both((m, near) => {
