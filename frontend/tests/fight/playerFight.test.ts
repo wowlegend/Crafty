@@ -229,15 +229,20 @@ describe('a guard', () => {
     run(0.1);
     expect(f.me.move?.id).toMatch(/riposte$/);
   });
-  it('is let go in the saddle and in the water, as a blow meant there is', () => {
+  it('is down in the saddle, in the water and in the air a blow threw the hero into, and up again after while its button is held', () => {
     husk(1.4);
-    const { f, struck, run } = guarding(0.5);
-    f.press('light');
+    const { f, struck, run } = guarding(0.05);
+    f.press('light'); f.mean();
     f.afoot(false);
-    expect(blow(f, 'projectile', 'mob:7')).toBeNull();
-    f.afoot(true);
+    expect([blow(f, 'projectile', 'mob:7'), f.wears]).toEqual([null, null]);
+    f.afoot(true); f.letGo();
+    run(1 / 60);
+    expect(blow(f, 'projectile', 'mob:7'), 'and it turns nothing away: it is no fresh one').toBeCloseTo(0.15);
     run(1);
-    expect([f.me.guard.up, struck.length]).toEqual([false, 0]);
+    expect([f.me.guard.up, struck.length], 'nor is a blow meant there thrown here').toEqual([true, 0]);
+    f.afoot(false); f.guard(false); f.afoot(true);
+    run(0.1);
+    expect(f.me.guard.up).toBe(false);
   });
 });
 

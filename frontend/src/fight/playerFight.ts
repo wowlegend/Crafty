@@ -156,7 +156,8 @@ export class PlayerFight {
     me.move = me.reaction = null; me.guard.up = false; me.held = me.slide.x = me.slide.z = 0;
     this.want = null; this.target = me.target = this.looked = null; this.open = null; this.front = null; this.runsAt = Infinity;
     if (this.cut) { this.cut = null; bladeThrough(worldNow()); this.books?.over(); }
-    this.charging = this.guardHeld = false;
+    // The guard's button may still be down (a pad and a mouse say so once): it goes up again on the feet, and is no fresh one then.
+    this.charging = this.meant = false; this.wears = null; this.guardAsked = -1e9;
     this.near.length = 0; this.foes.clear();
   }
   /** The fighter who stands for `e`, if it is near. */
