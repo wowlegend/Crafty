@@ -24,8 +24,8 @@ import { ArmsSlot } from './arms/ArmsSlot.jsx';
 import { PowersSlot } from './powers/PowersSlot.tsx';
 import { NPCSystem } from './systems/SimplifiedNPCSystem';
 import { Nametags } from './render/Nametags';
-// The dragon is its own chunk, mounted only while a fight is on (render/dragonLoader.js).
-import { LazyDragon, dragonMounted } from './render/dragonLoader.js';
+// The dragon is its own chunk, mounted only while a fight is on (dragon/loader.ts).
+import { LazyDragon, dragonMounted } from './dragon/loader.ts';
 import { e2eDpr } from './devtest/e2eDpr.js';
 import { WorldClockTicker } from './systems/WorldClockTicker.jsx';
 import { FrameCap, governorBounds } from './render/FrameCap.ts';
@@ -445,7 +445,7 @@ export const GameScene = React.memo(function GameSceneRender({
         <NodePostFX sunMesh={sunMesh} withGodRays={withGodRays} withAmbient={withAmbient} budgetDpr={budgetDpr} />
 
         {/* Its own boundary: the readout is lazy (ui/panels/lazyPanels.js), and a suspend in the scene's boundary would
-            hide the world and unsubscribe its useFrame callbacks (render/dragonLoader.js says how). */}
+            hide the world and unsubscribe its useFrame callbacks (dragon/loader.ts says how). */}
         {showStats && <Suspense fallback={null}><FrameStats capActive={capActive} /></Suspense>}
       </Canvas>
     </div>

@@ -1,5 +1,5 @@
-// dragonStep.ts: one step of the Shadow Dragon with nothing drawn: its body flown, its record kept, its machine asked what it does next, and
-// what the leader's dragon does to the world. The component (render/BossEntity.tsx) steps it each frame and draws what came of it; while the
+// step.ts: one step of the Shadow Dragon with nothing drawn: its body flown, its record kept, its machine asked what it does next, and
+// what the leader's dragon does to the world. The component (dragon/Dragon.tsx) steps it each frame and draws what came of it; while the
 // leader's page is out of sight with friends in the fight, no frame is drawn and it is stepped all the same (net/heartbeat.ts).
 import * as THREE from 'three';
 import { mobsQuery } from '../ecs/world.ts';
@@ -8,12 +8,12 @@ import { leadsWorld, net } from '../net/role.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import type { Point, Triple } from '../types/place.ts';
 import { blightHeartSite } from '../world/blightHeart.ts';
-import { destroyVoxelsInRadius } from '../world/bossSmash.ts';
+import { destroyVoxelsInRadius } from './smash.ts';
 import { surfaceBlockAt } from '../world/climate.ts';
-import { bossCombat, den, dragonPrey, FIGHT_M } from './bossCombat.ts';
-import { flyDragon, type Flier } from './dragonFlight.ts';
-import { DRAGON_MOVES, dragonCtx, stepDragon, windUp, windupMsFor, type DragonCtx, type DragonEvent, type DragonMove } from './dragonMoves.ts';
-import { simStream } from './simRandom.ts';
+import { bossCombat, den, dragonPrey, FIGHT_M } from '../game/bossCombat.ts';
+import { flyDragon, type Flier } from './flight.ts';
+import { DRAGON_MOVES, dragonCtx, stepDragon, windUp, windupMsFor, type DragonCtx, type DragonEvent, type DragonMove } from '../game/dragonMoves.ts';
+import { simStream } from '../game/simRandom.ts';
 
 const SMASH = simStream('boss-smash');
 /** How far above its ground it counts as airborne: zones and allies then cannot reach it (game/bossCombat.js bossTargets). */
@@ -48,7 +48,7 @@ const out: DragonStepped = { ground: 0, met: null, events: [], hunts: false, pre
 export function dragonStep(at: Flier, { tier, phase, speed, damage, eye, away = false }: DragonStep, now: number, delta: number): DragonStepped {
   const rec = bossCombat, lead = leadsWorld(), s = useGameStore.getState();
   // It flies at whoever stands nearest, and every browser judges what lands against its own player. With nobody left to
-  // fight it turns for its lair, and the encounter ends soon after (world/bossSystem.js).
+  // fight it turns for its lair, and the encounter ends soon after (dragon/encounter.ts).
   const near = dragonPrey(at.x, at.z), of = !near ? den : near.self ? eye : near;
   prey.x = of.x; prey.y = of.y - PLAYER_EYE_M; prey.z = of.z;
   // Over ground that is not loaded here, it keeps to the land's own height.

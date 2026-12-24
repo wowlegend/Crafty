@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import React from 'react';
 
 /**
- * The real BossEntity mounted under R3F's createRoot with frameloop 'never' and a renderer that draws nothing, for gates
+ * The real Dragon mounted under R3F's createRoot with frameloop 'never' and a renderer that draws nothing, for gates
  * that read the dragon's own frame loop (its flight, its move machine and what they hand the store).
  *
  * The calling test file mocks '@react-three/fiber' to its ESM build and 'src/render/Outlines.jsx' to a null component
@@ -14,7 +14,7 @@ export async function mountBoss({ bossPhase, bossTier, bossHealth = 400, ground,
   const { tickWorldClock } = await import('../../src/game/worldClock.js');
   const { bossCombat, resetBossCombat } = await import('../../src/game/bossCombat.js');
   const { useGameStore } = await import('../../src/store/useGameStore.jsx');
-  const { BossEntity } = await import('../../src/render/BossEntity.jsx');
+  const { Dragon } = await import('../../src/dragon/Dragon.tsx');
   extend(THREE);
   useGameStore.setState({ getMobGroundLevel: () => ground, isAlive: true, isPlayerInvincible: () => false,
     damagePlayer: () => {}, triggerCameraShake: () => {}, hitstopUntil: 0, hitstopStart: 0,
@@ -38,7 +38,7 @@ export async function mountBoss({ bossPhase, bossTier, bossHealth = 400, ground,
   });
   let store;
   await act(async () => {
-    store = root.render(<BossEntity bossActive bossPositionRef={posRef} bossPhase={bossPhase}
+    store = root.render(<Dragon bossActive bossPositionRef={posRef} bossPhase={bossPhase}
       bossTier={bossTier} />);
   });
   return {
