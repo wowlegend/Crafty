@@ -123,9 +123,12 @@ jobs:
             laptop) node scripts/perf/card-parts.mjs --screens laptop --tiers high --places field,jungle,lane --rounds 3 --cases "$less" ;;
             phone) node scripts/perf/card-parts.mjs --screens phone --tiers med --places field,jungle,lane,night --rounds 4 --cases "$less" ;;
             tablet) node scripts/perf/card-parts.mjs --screens tablet --tiers med,high --places field,lane,night --rounds 2 --cases 'all points,thick grass' ;;
-            set-*) for b in live:326ffc8fb4d21df8c2d7cab1d2702fbe7a685521 light:b6f7551e0c0a48261d69ea373e2473070f4fa232; do n=${b%%:*}; c=$(git rev-parse ${b#*:} 2>/dev/null || echo ${b#*:}); git fetch -q --depth 1 origin $c; git worktree add -q --detach ../$n FETCH_HEAD && ln -s "$PWD/node_modules" ../$n/frontend/node_modules && (cd ../$n/frontend && npm run -s build | tail -1); done
-              [ $what = set-phone ] && how='--screens phone --tiers med --places field,open,lane,night --search &grass=small' || how='--screens laptop --tiers high --places field,open,lane'
-              for turn in 1 2; do for b in ../live/frontend/build ../light/frontend/build build; do echo "== $b $turn"; node scripts/perf/card-parts.mjs --build $b $how --rounds 3 --cases 'all points'; done; done ;;
+            set-*) here=$(git rev-parse HEAD); git fetch -q --depth 1 origin 09e29bf0dff1ff408c749f33e5c5d63e2702bf89
+              for n in main lean; do git worktree add -q --detach ../$n FETCH_HEAD && ln -s "$PWD/node_modules" ../$n/frontend/node_modules; done
+              (cd ../lean/frontend && git checkout -q $here -- scripts/dev/draw.mjs src/render/heightFogNode.ts src/render/lampsNode.ts src/render/leanColour.ts src/render/lightPool.tsx src/render/nodePostFx.tsx src/render/skyLightNode.ts src/render/steadyTaau.ts src/render/sunShadowFilter.ts src/render/taauTiles.ts src/render/webgpuRenderer.ts); git -C ../lean status --short | wc -l
+              for n in main lean; do (cd ../$n/frontend && npm run -s build | tail -1); done
+              [ $what = set-phone ] && how='--screens phone --tiers med --places field,open,lane,night --search &grass=plain' || how='--screens laptop --tiers high --places field,open,lane,night'
+              for b in ../main/frontend/build ../lean/frontend/build build build ../lean/frontend/build ../main/frontend/build; do echo "== $b"; node scripts/perf/card-parts.mjs --build $b $how --rounds 3 --cases 'all points'; done ;;
             shots) node scripts/perf/card-parts.mjs --search '&grass=small' --shots ../vista-out --cases 'thick grass' --screens phone --tiers med --places $places,night ;;
           esac
           uptime
