@@ -17,6 +17,7 @@ const STILL_MS = 250;
 const KIND_LOOK: Readonly<Record<MarkerKind, { color: string; icon?: IconName }>> = {
   cardinal: { color: 'rgb(var(--ui-text))' },
   siege: { color: 'rgb(var(--ui-danger))', icon: 'skull' },
+  foe: { color: 'rgb(var(--ui-danger))', icon: 'skull' },
   hearth: { color: 'rgb(var(--ui-ember))', icon: 'ember' },
   boss: { color: 'rgb(var(--ui-danger))', icon: 'dragon' },
   home: { color: 'rgb(var(--ui-accent-raise))', icon: 'hearth' },
@@ -30,7 +31,7 @@ const KIND_LOOK: Readonly<Record<MarkerKind, { color: string; icon?: IconName }>
 const SLOTS: readonly { id: string; kind: MarkerKind }[] = [
   ...CARDINALS.map(([key]) => ({ id: `cardinal:${key}`, kind: 'cardinal' as const })),
   ...Array.from({ length: SIEGE_SLOTS }, (_, i) => ({ id: `siege:${i}`, kind: 'siege' as const })),
-  ...(['hearth', 'boss', 'home', 'mission', 'tale', 'shrine', 'blight', 'npc'] as const).map((kind) => ({ id: kind, kind })),
+  ...(['foe', 'hearth', 'boss', 'home', 'mission', 'tale', 'shrine', 'blight', 'npc'] as const).map((kind) => ({ id: kind, kind })),
   ...Array.from({ length: CHEST_SLOTS }, (_, i) => ({ id: `chest:${i}`, kind: 'chest' as const })),
 ];
 

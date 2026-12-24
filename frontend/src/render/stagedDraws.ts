@@ -24,7 +24,7 @@ export interface StagedRenderer {
   _objects: { get(object: object, material: object, scene: object, camera: object, lights: object, context: object, clipping: object, pass?: string): RenderObject };
   _nodes: { nodeBuilderCache: Map<unknown, { vertexShader: string; fragmentShader: string }>; updateBefore(o: RenderObject): void; updateForRender(o: RenderObject): void };
   _geometries: { updateForRender(o: RenderObject): void };
-  _bindings: { updateForRender(o: RenderObject): void };
+  _bindings: { updateForRender(o: RenderObject): void; deleteForRender(o: RenderObject): void; has(o: RenderObject): boolean };
   _pipelines: {
     programs: { vertex: Map<string, object>; fragment: Map<string, object> }; caches: Map<string, object>; _getRenderCacheKey(o: RenderObject, vertex: object, fragment: object): string;
     get(o: RenderObject): { pipeline?: object }; getForRender(o: RenderObject, promises: Promise<unknown>[]): void;
@@ -37,8 +37,9 @@ type Draw = [object: { geometry: { drawRange: object } }, material: object, scen
 export interface Passes { has(material: object): boolean }
 /** How a renderer draws from its next frame on. */
 export interface Stage {
-  /** A frame of play: `BUILD_MS` goes to what is new. Until this is first called a frame builds everything it meets. */
-  play(): void;
+  /** A frame of play: `BUILD_MS` goes to what is new. Until this is first called a frame builds everything it meets. `late`'s full-screen
+   *  passes wait like the rest: whoever reads one asks `waiting` first. */
+  play(late?: Passes): void;
   /** A frame nobody sees: it builds for `ms`, `quads`' full-screen passes too, and draws nothing of either. With `first` it leaves whatever that
    *  says no to alone, and does not count it as waited for. */
   warm(ms: number, quads: Passes, first?: (object: object) => boolean): void; // the passes whatever they cost: one that waits hides what it reads
@@ -81,7 +82,7 @@ export function stageDraws(renderer: StagedRenderer, scenes: object[], now = () 
   function drawOrStage(this: StagedRenderer, ...draw: Draw) {
     const [object, material, scene, camera, lights, group, clipping, pass] = draw;
     // One quad draws every full-screen pass in turn: what tells them apart is the material.
-    const mine = staged.has(scene), quad = !mine && warming && passes.has(material);
+    const mine = staged.has(scene), quad = !mine && passes.has(material), must = quad && warming;
     if ((mine || quad) && this._currentRenderBundle === null) {
       if (told) { missed.clear(); told = false; }
       const what = quad ? material : object;
@@ -91,12 +92,12 @@ export function stageDraws(renderer: StagedRenderer, scenes: object[], now = () 
       // Out of sight, what was built is looked at again: a step of the tier behind the title brings other lights to all of it.
       if (!known || warming) {
         if (warming && mine && !known && only && !only(object)) return;
-        const full = !known && !quad && left !== Infinity && !only && compiling.size >= COMPILING; // then only what needs no program goes on
-        if (!known && !quad && (left <= 0 || (full && here.lacked.get(what) === asked))) { missed.add(what); return; }
+        const full = !known && !must && left !== Infinity && !only && compiling.size >= COMPILING; // then only what needs no program goes on
+        if (!known && !must && (left <= 0 || (full && here.lacked.get(what) === asked))) { missed.add(what); return; }
         const from = now(), o = this._objects.get(object, material, scene, camera, lights, this._currentRenderContext, clipping, pass);
         if (full && !this._pipelines.get(o).pipeline && !hasProgram(this, o)) { here.lacked.set(what, asked); missed.add(what); left -= now() - from; return; }
         if (left !== Infinity && !this._pipelines.get(o).pipeline) {
-          if (left <= 0 && !quad) { missed.add(what); return; }
+          if (left <= 0 && !must) { missed.add(what); return; }
           const made: Promise<unknown>[] = [];
           o.drawRange = object.geometry.drawRange;
           o.group = group;
@@ -119,16 +120,22 @@ export function stageDraws(renderer: StagedRenderer, scenes: object[], now = () 
     direct.apply(this, draw);
   }
   /** Also after a lost card, and what that was compiling holds no place on the next. */
-  const over = () => { direct = renderer._renderObjectDirect; renderer._renderObjectDirect = drawOrStage; compiling = new Map(); };
+  const over = () => {
+    direct = renderer._renderObjectDirect; renderer._renderObjectDirect = drawOrStage; compiling = new Map();
+    // three counts whoever uses the buffers that all drawn things share, the camera's numbers among them, when it first draws them, and counts them off as
+    // they go. What went while it still stood in line was never counted: counted off all the same, enough of them took those buffers from the rest.
+    const { _bindings } = renderer, forget = _bindings.deleteForRender;
+    _bindings.deleteForRender = (o) => { if (_bindings.has(o)) forget.call(_bindings, o); };
+  };
   over();
-  const begin = (ms: number, quads: Passes | null, first?: typeof only) => { only = first; left = ms; warming = quads !== null; passes = quads ?? NONE; told = true; };
+  const begin = (ms: number, quads: Passes, unseen = false, first?: typeof only) => { only = first; left = ms; warming = unseen; passes = quads; told = true; };
   const stage: Stage = {
-    play: () => begin(BUILD_MS, null),
-    warm: (ms, quads, first) => { begin(ms, quads, first); missed.clear(); }, // asked for right after, though the frame drew nothing at all
+    play: (late = NONE) => begin(BUILD_MS, late),
+    warm: (ms, quads, first) => { begin(ms, quads, true, first); missed.clear(); }, // asked for right after, though the frame drew nothing at all
     waiting: () => new Set([...missed, ...[...compiling.values()].flatMap((all) => [...all])]),
   };
   buildsWhile(() => missed.size > 0 || compiling.size > 0);
-  staging.set(renderer, { stage, whole: () => begin(Infinity, null), over });
+  staging.set(renderer, { stage, whole: () => begin(Infinity, NONE), over });
   return stage;
 }
 

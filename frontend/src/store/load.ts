@@ -16,7 +16,7 @@ import { emberFromSave, readBuildDay } from '../game/ember.ts';
 import { liveGear } from '../travel/gear.ts';
 import { liveBook } from '../fishing/book.ts';
 import { livePup } from '../pets/pup.ts';
-import { treasureTaken } from '../missions/story.ts';
+import { treasureTaken } from '../game/story.ts';
 import { climateNoise } from '../world/climate.ts';
 import { landBeforeMissions } from '../world/heightAt.ts';
 import { findRing, liveRing } from '../world/ringSpot.ts';
@@ -113,7 +113,7 @@ export function fromSave(save: ReturnType<typeof migrateSaveData>, owed: ReturnT
     // No log is a fresh log, never the session's. The quest log checks each part of it where it reads one (quests/journal.ts).
     questState: liveQuestState(save.questState ?? null, owed.claimedQuestIds) as GameState['questState'],
     questSpine: save.questState?.spine && typeof save.questState.spine === 'object' ? save.questState.spine : null,
-    spineCard: null, coach: null,
+    spineCard: null, coach: null, coachAt: null,
 
     missions,
     gameWon: treasureTaken(missions),

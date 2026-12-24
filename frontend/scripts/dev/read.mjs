@@ -28,7 +28,7 @@ const MOST = 4500, LEAST = 700;
 /** Folders that are read together, because what goes wrong in one shows in the other. The first that fits a path has it. */
 const AREAS = [
   ['saves-and-start', /^src\/(store|pwa|utils|workers|data|types|ui\/title|ui\/menu\/WorldManager)|^src\/game\/(save|autosave|world|new|starting|settings|boss|clock|context|day)|^src\/[^/]+$|^(vite\.config|index\.html|public)/],
-  ['friends', /^(src\/net|api)\//],
+  ['friends', /^(src\/(net|open)|api|cloud)\//],
   ['player-and-input', /^src\/(player|input|travel|fishing|ui\/touch|ui\/Touch)/],
   ['fight', /^src\/(fight|combat|arms)\//],
   ['powers', /^src\/(powers|ui\/powers)\//],
@@ -40,7 +40,7 @@ const AREAS = [
   ['screens', /^src\//],
   ['landing', /./],
 ];
-const COUNTS = ['frontend/src', 'frontend/api', 'frontend/vite.config.js', 'frontend/index.html', 'frontend/scripts/ci', 'frontend/scripts/dev', '.github/workflows', '.githooks'];
+const COUNTS = ['frontend/src', 'frontend/api', 'frontend/cloud', 'frontend/vite.config.js', 'frontend/index.html', 'frontend/scripts/ci', 'frontend/scripts/dev', '.github/workflows', '.githooks'];
 const CODE = /\.(tsx?|jsx?|mjs|cjs|css|html|ya?ml|sh)$|^\.githooks\//;
 
 /** PURE. git's `--numstat` as [{ added, path, was }], tests and pictures left out. */

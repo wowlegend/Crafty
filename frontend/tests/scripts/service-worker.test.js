@@ -239,6 +239,13 @@ describe('service worker — serving', () => {
     expect(await text(await w.request('/fonts/cjk.woff2'))).toBe('font');
   });
 
+  it("the list of the first picture's programs is this build's or none: never the last one's", async () => {
+    const w = await installed({ files: { ...files, '/first-programs.json': '[1]' } });
+    expect(await text(await w.request('/first-programs.json'))).toBe('[1]');
+    w.online.up = false;
+    expect(await text(await w.request('/first-programs.json'))).toBe('null');
+  });
+
   it('a precached icon is served offline on its first request', async () => {
     const w = await installed();
     w.online.up = false;
@@ -379,8 +386,8 @@ describe('service worker — what a build precaches', () => {
   });
 
   it('refuses a public file that is not there, which would fail every install', () => {
-    expect(() => emit(BUILT, { publicFiles: ['/icon-192.png', '/renamed-icon.png'] })).toThrow(/public\/ has no \/renamed-icon\.png/);
-    expect(() => emit(BUILT, { publicFiles: ['/icon-192.png'] }), 'control: a file that is there').not.toThrow();
+    expect(() => emit(BUILT, { publicFiles: ['/warden-192.webp', '/renamed-icon.png'] })).toThrow(/public\/ has no \/renamed-icon\.png/);
+    expect(() => emit(BUILT, { publicFiles: ['/warden-192.webp'] }), 'control: a file that is there').not.toThrow();
   });
 
   it('refuses a bundle with nothing under assets/, or no page yet to version', () => {
