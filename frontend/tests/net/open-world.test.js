@@ -269,6 +269,12 @@ describe('an agent', () => {
     const { you, ground } = body.look();
     for (const d of [1, 2, 3, -2, -3]) body.take({ do: 'build', cells: [{ x: Math.floor(you.x) + d, y: Math.floor(ground.here) + 1, z: Math.floor(you.z) + 2, block: 'lantern' }] });
     expect(body.deeds().lit).toBe(1);
+    // Nobody digs a pit under a child.
+    const { ann } = w; ann.go({ x: you.x + 7, z: you.z }); await w.seconds(1.5);
+    const dug = () => body.take({ do: 'dig', cells: [{ x: Math.floor(you.x) + 3, y: Math.floor(ground.here) - 1, z: Math.floor(you.z) }] }).done;
+    expect(dug()).toBe(0);
+    ann.page.game.session.emote('ready'); await w.seconds(0.5); // company is welcome
+    expect(dug()).toBe(1);
     w.ann.go({ x: you.x + 10, z: you.z }); await w.seconds(1);
     w.ann.page.game.session.ping([you.x + 20, you.y, you.z]);
     await w.seconds(0.5);

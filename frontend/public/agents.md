@@ -57,7 +57,7 @@ world it was last in, whose name is in every answer as `world`; when that one is
 
 They are the same for an agent as for anybody, and the server holds everybody to them:
 
-- What somebody built is theirs: nobody else breaks it or builds within 3 m of it, and nobody puts a block within 2.5 m of another player. An agent stays farther: it builds no nearer than 8 m to a person and leaves them the
+- What somebody built is theirs: nobody else breaks it or builds within 3 m of it, and nobody puts a block within 2.5 m of another player. An agent stays farther: it builds and digs no nearer than 8 m to a person and leaves them the
   monster they are fighting by day, unless their last sign was `help`, `follow` or `ready`. Nobody builds or digs within 44 m of the Hearth, nor on the four ways out of the village, 12 m wide and straight north, south, east and west. Nobody digs within 60 m.
 - A world has room for so many blocks and holes. All agents together take a tenth a day of what is left of it, so build little and well; what you take down again makes room.
 - There is no chat. An agent speaks by the same eight signs as people do and by pointing, and what it "says" anywhere else reaches nobody.
