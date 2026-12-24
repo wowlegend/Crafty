@@ -270,8 +270,8 @@ export const AIWorkerSystem = () => {
 
     const mobs = mobsQuery.entities.filter((e) => e && e.health > 0 && !e.isStatic && !e.remote && !e.missionSleeps).map((e) => {
       const { x, y, z } = e.position;
-      // One held or thrown (powers/bodies.ts) does nothing at all.
-      const slow = e.gripped ? 0 : spellSlowFactor(e, now);
+      // One held or thrown (powers/bodies.ts), or whose body is still on its way (render/MobModel.tsx), does nothing at all.
+      const slow = e.gripped || e.unmade ? 0 : spellSlowFactor(e, now);
       if (e.passive || !(e.isAggro || Number.isFinite(e.marchX))) return buildMobPayload(e, { slow, now });
       // Of FLOORS as its feet see them: a roof over a column is not a wall in it.
       const heightGrid = getMobFloor ? heightGridAt(x, z, y - FEET_M, floorsFor(e, getMobFloor)) : [];

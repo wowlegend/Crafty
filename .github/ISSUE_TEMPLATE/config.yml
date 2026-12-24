@@ -1,7 +1,7 @@
 blank_issues_enabled: true
 contact_links:
   - name: Play Crafty
-    url: https://crafty-game.vercel.app/
+    url: https://crafty.neondrop.gg/
     about: The newest version is always the one in your browser. If something is wrong, reload the page once first.
   - name: Found a security hole?
     url: https://github.com/wowlegend/Crafty/security/policy

@@ -616,7 +616,7 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
       }
       if (!may(from)) return;
       const e = r?.entity;
-      if (e && (e.staggerUntil || 0) > worldNow()) return; // the dodge that staggered it here was in time
+      if (e && (e.unmade || (e.staggerUntil || 0) > worldNow())) return; // nobody here can see it yet, or the dodge that staggered it here was in time
       // The blow was thrown at where this player stood a moment ago: a step out of its reach since is a miss.
       const q = me();
       if (Math.hypot(q.x - at[0], q.z - at[2]) > 6) return;

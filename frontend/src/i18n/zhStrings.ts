@@ -34,6 +34,8 @@ export const ZH_STRINGS: Readonly<Record<BootLine, string>> = {
   'notice.siege.ferocious': '第 {n} 夜。凶猛的围攻来袭。',
   'notice.siege.relentless': '第 {n} 夜。围攻无休无止。',
   'story.open.ring': '从前，一座发光的巨环挡住了黑暗。',
+  'story.open.dragon': '暗影巨龙打碎了它。',
+  'story.open.fire': '如今，最后的炉火也熄灭了。',
   'notice.tip.loop': '你守着最后的炉火。每到夜里黑暗都会来扑灭它：天黑前回家，守到黎明。',
   'notice.tip.goal': '一块一块修好巨环，驱散暗影巨龙的黑暗。罗盘会为你指路。',
   'notice.tip.dodge': '在敌人扑来的瞬间闪避（Shift）：完美闪避会让它踉跄，你接下来的几击更重。',

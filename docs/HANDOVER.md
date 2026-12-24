@@ -34,8 +34,8 @@ Crafty pull requests may be merged without asking (that rule lives in the accoun
   virtue. A level gained fills health and mana on purpose.
 - **Money:** nothing in the game is sold today. Crates cost coins that are earned by playing, their chances are shown, and a repeat becomes useful.
 - **Friends** come by a private link and there is no open chat.
-- **The main address** moves from crafty-game.vercel.app to crafty.neondrop.gg; the old one stays up, hands its saved worlds over and sends
-  players on.
+- **The main address** is crafty.neondrop.gg. The one before, crafty-game.vercel.app, stays up, hands its saved worlds over and sends players on
+  as long as `frontend/public/home.json` says so.
 
 ## Only its owner
 

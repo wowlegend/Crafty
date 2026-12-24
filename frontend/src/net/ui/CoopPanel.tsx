@@ -9,6 +9,7 @@ import { normalizeCode } from '../signal.ts';
 import { openToAll } from '../openLink.ts';
 import { isTouchDevice } from '../../input/touchDevice';
 import { mergeStrings } from '../../night/nightStrings.js';
+import { BRAND } from '../../theme/brand.ts';
 import { CardPicker, Gem } from './CardPicker.tsx';
 import { sayWhy } from './whyLine.ts';
 import { COOP_STRINGS } from './coopStrings.ts';
@@ -41,11 +42,12 @@ function JoinByCode() {
   const t = useT();
   const [text, setText] = useState('');
   const code = normalizeCode(text);
-  const go = () => { if (code) location.search = `join=${encodeURIComponent(code)}`; };
+  // At an address the game had before, friends are at the new one's door (game/newHome.ts).
+  const go = async () => { if (code) location.assign(`${(await window.__home)?.open === true ? BRAND.url : '/'}?join=${encodeURIComponent(code)}`); };
   return (
     <section className="friends-side">
       <label className="menu-h" htmlFor="coop-code-in">{t('coop.enterCode')}</label>
-      <form className="friends-join" onSubmit={(e) => { e.preventDefault(); go(); }}>
+      <form className="friends-join" onSubmit={(e) => { e.preventDefault(); void go(); }}>
         <input id="coop-code-in" className="field" value={text} onChange={(e) => setText(e.target.value.toUpperCase())} onKeyDown={(e) => e.stopPropagation()} maxLength={12} autoComplete="off" autoCapitalize="characters" spellCheck={false} />
         <Button type="submit" variant="secondary" disabled={!code}>{t('coop.join.short')}</Button>
       </form>

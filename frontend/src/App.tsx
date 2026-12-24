@@ -21,6 +21,7 @@ import TouchSlot from './ui/TouchSlot.tsx';
 import { isTouchDevice } from './input/touchDevice.ts';
 import { GameScene, HUD } from './ui/lazyScene.ts';
 import { MenuSystem } from './ui/MenuSystem.tsx';
+import { Recorded } from './night/recorded/RecordedView.tsx';
 import { Waking } from './ui/title/Waking.tsx';
 import { MotionProvider } from './ui/MotionProvider.tsx';
 import { prefetchPanels } from './ui/panels/lazyPanels.ts';
@@ -299,6 +300,7 @@ function GameApp() {
 
       {/* Play was pressed before the world was built: the title's painting stays until it is (ui/title/Waking.jsx). */}
       {!shown && gameState.gameStarted && <Waking />}
+      <Recorded />
 
       <Suspense fallback={null}><HUD
         isPointerLocked={isPointerLocked}
