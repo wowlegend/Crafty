@@ -64,8 +64,6 @@ export function rehearsal(files) {
     },
     /** What a pull request was told, one entry a comment. */
     told: (n) => lines(join(top, 'told')).filter((t) => t.pr === n && t.body).map((t) => t.body),
-    /** What `expression` gives of a script's exports, in this repository. */
-    ask: (script, expression) => JSON.parse(run('--input-type=module', '-e', `import * as m from ${JSON.stringify(join(APP, 'scripts', script))}; console.log(JSON.stringify(${expression}))`).stdout),
   };
   main.land(0, { 'package.json': JSON.stringify({ scripts: { prepare: JSON.parse(text(join(APP, 'package.json'))).scripts.prepare } }), 'vercel.json': '{ "main": false }', ...files });
   main.suite();
