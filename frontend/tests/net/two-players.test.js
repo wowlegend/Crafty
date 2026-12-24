@@ -450,6 +450,39 @@ describe('the world is one', () => {
     expect(w.friend.S().worldBlocks.get(`6_${y}_6`)).toBe(w.host.S().worldBlocks.get(`6_${y}_6`));
   });
 
+  it('a block the host does not take is back in the bag, and what a pick was not let have is not in it', async () => {
+    const { host, friend } = w, S = friend.S, bag = () => ({ ...friend.bag() }), key = (c) => c.join('_');
+    for (const p of w.both) p.go({ x: 30, z: 30 });
+    friend.give('stone', 5).give('chest', 1);
+    await w.seconds(0.5);
+    const top = (x, z) => friend.page.ground.top(x, z), had = bag();
+    const seen = host.friends()[0];
+    Object.defineProperty(seen, 'x', { get: () => 900, set() {}, configurable: true }); // too far off to have done any of it
+    const wall = [32, top(32, 30), 30], box = [28, top(28, 30), 30], hole = [30, top(30, 33) - 1, 33];
+    await friend.build('stone', ...wall);
+    await friend.build('chest', ...box);
+    for (let i = 0; i < 3; i++) { await friend.dig(...hole); await w.seconds(0.6); }
+    await w.seconds(0.6);
+    expect([wall, box, hole].map((c) => S().worldBlocks.get(key(c)) ?? null), 'SETUP: the host refused them').toEqual([null, null, null]);
+    expect(S().chests.has(key(box))).toBe(false);
+    expect(bag()).toEqual(had);
+    Object.defineProperty(seen, 'x', { value: 30, writable: true, configurable: true, enumerable: true });
+    await friend.build('stone', ...wall);
+    await friend.dig(...hole);
+    await w.seconds(0.6);
+    expect(bag().stone + bag().dirt + bag().grass + bag().sand, 'and then it does').toBe(had.stone + had.dirt + had.grass + had.sand);
+    expect([S().worldBlocks.get(key(wall)), host.S().worldBlocks.get(key(hole))]).toEqual([3, 0]);
+    expect(bag().stone).toBeLessThan(had.stone + 1);
+    // The village of a world open to strangers: said at the click, and nothing leaves the bag.
+    const now = bag();
+    friend.game.role.net.common = () => true;
+    friend.page.notices.length = 0;
+    await friend.build('stone', 32, top(32, 34), 34);
+    await friend.dig(30, top(30, 36) - 1, 36);
+    friend.game.role.net.common = null;
+    expect([bag(), friend.page.notices.length, friend.page.notices[0][0]]).toEqual([now, 1, expect.stringMatching(/village/)]);
+  });
+
   it('a block far from the friend who claims it stands as it did, on their own screen too', async () => {
     const { host, friend } = w;
     const put = (p, cells) => p.S().setWorldBlocks(new Map([...p.S().worldBlocks, ...cells]));

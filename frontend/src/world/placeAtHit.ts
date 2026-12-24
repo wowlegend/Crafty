@@ -13,6 +13,8 @@ import { notifyDenied } from '../store/denyToast.ts';
 import { recordPlaced } from './blockRecord.ts';
 import { placeTarget } from './buildTarget.ts';
 import { GameMethods } from '../GameMethods.ts';
+import { handPaid } from './handPay.ts';
+import { net } from '../net/company.ts';
 import type { BuildRayHit } from './buildRay.ts';
 import type { EditCells } from './cellEdits.ts';
 import type { GameState } from '../store/gameState.ts';
@@ -97,6 +99,7 @@ export function placeAtHit(h: Pick<BuildRayHit, 'hitPoint' | 'normal' | 'directi
     // Held back before anything is spent: a cell outside the world (the worker has no voxel there and drops it), a block
     // the player built, a chest's wood included (store.worldBlocks records every placed cell; the worker would refuse it
     // too), and a cell the body fills.
+    if (footprint.some((c) => net.common?.(c.x, c.z))) { notifyDenied('village'); return Promise.resolve(0); }
     const inWorld = footprint.filter((c) => c.y >= 0 && c.y < CHUNK_HEIGHT);
     const open = inWorld.filter((c) => !((store.worldBlocks.get(`${c.x}_${c.y}_${c.z}`) ?? 0) > 0));
     const body = bodyCapsules(store);
@@ -148,6 +151,7 @@ export function placeAtHit(h: Pick<BuildRayHit, 'hitPoint' | 'normal' | 'directi
 
         const kept = recordable.map((i) => paid[i]);
         if (kept.length) {
+            handPaid(kept.map((c) => `${c.x}_${c.y}_${c.z}`), type as BlockName, -kept.length);
             s.setWorldBlocks(recordPlaced(s.worldBlocks, kept.map((c) => `${c.x}_${c.y}_${c.z}`), numericType));
         }
 

@@ -27,6 +27,9 @@ export const DENIED = {
   // A block set down inside a tower that turns over, or on the Ember Rift's island (missions/types.ts Shed).
   'tower-sheds': 'deny.towerSheds',
   'rift-sheds': 'deny.riftSheds',
+  // In another's world: the village of one open to strangers, and what its leader put back (net/worldSync.ts).
+  village: 'deny.village',
+  'went-back': 'deny.wentBack',
   // The talk verb (input/talk.ts) with no villager and no chest in reach.
   'no-talk': 'deny.noTalk',
 } as const;

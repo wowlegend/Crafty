@@ -201,7 +201,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
   const linked = () => (host ? [...links.keys()].map((k) => friend(k) ?? { id: k, x: 0, y: 0, z: 0 }) : []);
   /** Where this player stands, said with what they do to the world where the host may hear of it only when they are far away. */
   const stands = (): { p?: Triple } => { if (!mends(0)) return {}; const m = me(); return { p: [tenth(m.x), tenth(m.y), tenth(m.z)] }; };
-  const world = createWorldSync({ host, send, friends: linked, mends, stands, hands: led?.hands });
+  const world = createWorldSync({ host, send, friends: linked, mends, stands, hands: led?.hands, open: !!led });
   dragonFeed.reset();
   if (host) net.dragonMove = (m, a, w) => { for (const f of friends) send(f.id, { t: 'dragon', m, a, w }); };
   const party = createPartySync({ host, mends, pass: led?.shows, tell: (msg, but) => { if (!host) send(0, msg); else for (const f of friends) if (f.id !== but && f.here) send(f.id, msg); } });

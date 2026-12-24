@@ -4,6 +4,7 @@
 //   those only what is SOLID stands as theirs, with no ground round it, and a lone block is anybody's to clear away.
 //   The village round the Hearth is everybody's, and nobody builds or digs there.
 //   A chest is its owner's. So nothing changes hands here, and a page that lies about its bag enriches nobody.
+import { VILLAGE_M } from '../world/homeAnchor.ts';
 import { cellKeyParts } from './cells.ts';
 
 /** A cell as it is kept: its key, what is there (null: as the land was made), whose hand. */
@@ -11,8 +12,6 @@ export type Placed = [key: string, block: number | null, whose: string];
 
 /** Nobody else's hand comes nearer than this to what somebody built, metres. */
 const KEEP_M = 3;
-/** Nobody builds or digs this near the Hearth. */
-export const VILLAGE_M = 44;
 /** A plot's side, metres, and how many blocks of one player make something of what stands on it. */
 const PLOT_M = 8, SOLID = 12;
 /** The most cells one player may have changed in a world, and all of them together. */
