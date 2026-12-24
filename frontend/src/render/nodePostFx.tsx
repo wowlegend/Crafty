@@ -10,7 +10,6 @@ import {
   toneMappingExposure, renderOutput, mrt, output as colourOutput, velocity, diffuseColor, normalViewGeometry, packNormalToRGB,
   unpackRGBToNormal, sample, rtt,
 } from 'three/tsl';
-import { bloom } from 'three/examples/jsm/tsl/display/BloomNode.js';
 import GaussianBlurNode from 'three/examples/jsm/tsl/display/GaussianBlurNode.js';
 import { smaa } from 'three/examples/jsm/tsl/display/SMAANode.js';
 import { steadyTaau } from './steadyTaau.ts';
@@ -34,6 +33,7 @@ import { markShadowWorldChanged } from './shadowSchedule.ts';
 import { handOver } from './behindNodes.ts';
 import { registerTestHook } from '../devtest/testBridge.ts';
 import { crisp } from './crisp.ts';
+import { GlowNode } from './glow.ts';
 
 // The post chain for three's WebGPURenderer (`?renderer=webgpu`; docs/superpowers/plans/
 // 2026-12-01-webgpu-renderer-plan.md, step 3). GameScene's PostFX is pmndrs postprocessing, which is WebGL only; this is
@@ -223,12 +223,6 @@ export function transparentTargets() {
  *  every opaque surface (and the hands) clears to. */
 const velocityTarget = () => vec4(velocity, float(0), float(0));
 
-// How far the bloom spreads. three r187's BloomNode lerps its five mips' weights from tight (0) to wide (1), and unlike
-// pmndrs' mipmap blur its wide end lays a haze over the whole frame: at 0.85 it lifted the characters' near-black
-// outline off the ink threshold and tinted the grey card past 0.03 of chroma (feedback-grammar and light-script under
-// WebGPU). The firefly's halo comes from its staying in the frame under TAAU (the reactive mask), not from the spread.
-export const BLOOM_RADIUS = 0;
-
 // GodRaysEffect's resolution scale: the sun, its blur and the shafts are drawn at half the frame's size.
 const SHAFT_SCALE = 0.5;
 // GodRays' blur (postprocessing 6.39.6) is a KawaseBlurPass at KernelSize.SMALL, kernels {0, 1, 1}, drawn at the shafts'
@@ -417,9 +411,8 @@ export function buildNodePostChain(
   const lit = shafts ? screenBlendNode(clear, shafts.rays.rgb, shafts.uniforms.on) : clear;
   const graded = gradeNode(lit, u.saturation, u.contrast);
   // pmndrs' Bloom reads the pass's input, the frame before the grade, and its composite adds onto the graded colour.
-  const glow = bloom(frame, BLOOM_BASE, BLOOM_RADIUS, BLOOM_THRESHOLD);
-  glow.smoothWidth.value = 0.25;
-  const composed = vec4(graded.add(glow.rgb), 1);
+  const glow = new GlowNode(frame, BLOOM_BASE, BLOOM_THRESHOLD);
+  const composed = vec4(graded.add((glow as unknown as Vec4).rgb), 1);
   const mapped = toneCurveNode((resolved ? composed : smaa(composed) as Node as Vec4).rgb.mul(toneMappingExposure as Node as Float));
   const output = renderOutput(vec4(vignetteNode(mapped, u.vignetteOffset, u.vignetteDarkness), 1), THREE.NoToneMapping, THREE.SRGBColorSpace);
   return { output, composed, world, bloom: glow, shafts, uniforms: u, temporal: resolved, ambient, crispness };

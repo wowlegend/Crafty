@@ -23,7 +23,7 @@ vi.mock('three/webgpu', async (importOriginal) => {
 const { buildNodeMesh, boundTextures } = await import('./_nodeBuild.js');
 const {
   buildNodePostChain, disposeChain, brightnessContrastNode, driveNodePost, WorldAndHandsPassNode, AMBIENT_SCALE, driveAmbient, NodePostFX, readNodePostFx, readNodeComposerSize, nodePostBuilds,
-  DepthWriterNode, BLOOM_RADIUS, applyRenderScale,
+  DepthWriterNode, applyRenderScale,
 } = await import('../../src/render/nodePostFx.jsx');
 const { AmbientLightNode } = await import('../../src/render/ambientLight.ts');
 const { callTestHook } = await import('../../src/devtest/testBridge.js');
@@ -119,13 +119,10 @@ describe('the composed frame (before SMAA)', () => {
   });
 
   it('bloom is taken from the ungraded world, at the composer\'s threshold, smoothing and base intensity', () => {
-    const [bloom] = nodesOf(chain.composed, (n) => n.constructor.name === 'BloomNode');
+    const [bloom] = nodesOf(chain.composed, (n) => n.constructor.name === 'GlowNode');
     expect(bloom).toBe(chain.bloom);
     expect(bloom.inputNode.value ?? bloom.inputNode.node?.value).toBe(chain.world.renderTarget.texture);
     expect([bloom.threshold.value, bloom.smoothWidth.value, bloom.strength.value]).toEqual([BLOOM_THRESHOLD, 0.25, BLOOM_BASE]);
-    // three's wide mips haze the whole frame: the outlines lose their ink and the grey card its neutrality.
-    expect(bloom.radius.value).toBe(BLOOM_RADIUS);
-    expect(BLOOM_RADIUS, 'the bloom hazes the whole frame').toBe(0);
   });
 });
 
@@ -603,7 +600,7 @@ describe('the e2e read', () => {
     const freed = [], held = {
       world: c.world.renderTarget, history: c.temporal._historyRenderTarget, resolve: c.temporal._resolveRenderTarget,
       'ambient light': c.ambient.pass._target, 'ambient, small': c.ambient.pass._small, 'lit frame': c.ambient.input.renderTarget,
-      bloom: c.bloom._renderTargetBright, sun: c.shafts.sunPass.renderTarget, light: c.shafts.light.renderTarget, rays: c.shafts.rays.renderTarget,
+      bloom: c.bloom._bright, sun: c.shafts.sunPass.renderTarget, light: c.shafts.light.renderTarget, rays: c.shafts.rays.renderTarget,
     };
     for (const [name, target] of Object.entries(held)) target.addEventListener('dispose', () => freed.push(name));
     for (const [name, own] of [['the sun\'s shape', sun.geometry], ['the sun\'s material', sun.material]]) own.addEventListener('dispose', () => freed.push(name));
