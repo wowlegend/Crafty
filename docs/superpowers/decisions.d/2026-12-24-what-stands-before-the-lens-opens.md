@@ -15,6 +15,10 @@ Now the lens keeps its place and the world makes room:
   tenth of a second and closes slowly (`fightView.ts` `cut`). A foe there stays a ghost, so that its blow is still seen coming. Shadows stay whole.
 - **Not in the hero's own eyes:** nothing opens there (`sightline.w` is 0).
 
+- **What does not open stops it** (added the same evening): of a place, what lies under the hero's shins stays whole, so there the lens goes through
+  nothing built (`player/probe.ts` `lensFloor`, `sweepLens`). It went through the floor of the watchtower as soon as they looked up, and the picture was
+  the underside of its planks. On the land nothing changed by a centimetre: there the ground itself stops the lens.
+
 So whatever new thing is solid and can stand behind a hero does two things: its material opens, and `lensStops` lets the lens through. Do only the
 second and the lens is inside it; do only the first and the hero's head fills the picture.
 
