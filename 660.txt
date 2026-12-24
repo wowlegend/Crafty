@@ -1,0 +1,5 @@
+ok   title (0 s played in 4 s) {} {"steps":15}
+  ... first fight, 45 s: 416 steps, {"at":[-3.8,52.8,-15.9],"health":"190/190","alive":true,"level":2,"coins":39,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 17.3 m"],"panel":[]}
+ok   first fight (32 s played in 63 s) {"weapon":"Tidepiercer","dug":0} {"steps":972,"swings":20,"casts":12,"dodges":3,"roars":1,"jumps":1,"metres":168}
+
+robot (touch, dice 660): 2 of 2 legs, 1 min of play in 1.1 min

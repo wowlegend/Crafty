@@ -1,0 +1,5 @@
+ok   title (0 s played in 3 s) {} {"steps":15}
+  ... first fight, 45 s: 524 steps, {"at":[5.6,52.8,-3.7],"health":"210/210","alive":true,"level":3,"coins":50,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   first fight (27 s played in 55 s) {"weapon":"Watchman's Pike","dug":0} {"steps":820,"swings":22,"casts":6,"dodges":4,"roars":1,"metres":158}
+
+robot (touch, dice 664): 2 of 2 legs, 0 min of play in 1.0 min

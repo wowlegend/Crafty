@@ -1,0 +1,5 @@
+ok   title (0 s played in 3 s) {} {"steps":15}
+  ... first fight, 45 s: 578 steps, {"at":[2.3,52.8,4],"health":"210/210","alive":true,"level":3,"coins":49,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   first fight (31 s played in 58 s) {"weapon":"Mason's Maul","dug":0} {"steps":952,"swings":13,"casts":12,"dodges":5,"roars":1,"metres":175}
+
+robot (touch, dice 672): 2 of 2 legs, 1 min of play in 1.0 min

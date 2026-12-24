@@ -1,0 +1,5 @@
+ok   title (1 s played in 5 s) {} {"steps":20}
+  ... first fight, 45 s: 432 steps, {"at":[24.7,53.4,23.2],"health":"190/190","alive":true,"level":2,"coins":35,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["emberhusk 3.3 m","emberhusk 4.8 m"],"panel":[]}
+ok   first fight (58 s played in 90 s) {"weapon":"Emberbrand","dug":0} {"steps":1753,"swings":29,"casts":9,"dodges":8,"roars":1,"jumps":9,"metres":251}
+
+robot (touch, dice 656): 2 of 2 legs, 1 min of play in 1.6 min

@@ -1,0 +1,42 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 656,
+ "reached": 2,
+ "of": 2,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.66,
+   "real": 4.8836999999999975,
+   "did": {
+    "steps": 20
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Emberbrand",
+    "dug": 0
+   },
+   "game": 57.849,
+   "real": 89.9037,
+   "did": {
+    "steps": 1753,
+    "swings": 29,
+    "casts": 9,
+    "dodges": 8,
+    "roars": 1,
+    "jumps": 9,
+    "metres": 251
+   },
+   "said": []
+  }
+ ],
+ "turned": []
+}

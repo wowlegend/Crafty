@@ -1,0 +1,6 @@
+ok   title (1 s played in 7 s) {} {"steps":17}
+  ... first fight, 45 s: 852 steps, {"at":[12.8,51.1,39.5],"health":"199/210","alive":true,"level":3,"coins":58,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":["showCrates"]}
+ok   first fight (31 s played in 47 s) {"weapon":"Twin Knives","dug":0} {"steps":932,"swings":19,"casts":5,"dodges":4,"roars":1,"metres":138}
+       31s a emberhusk stands in a wall at 11.3, 14.7: came from 11.3, 14.7, lob windup
+
+robot (touch, dice 673): 2 of 2 legs, 1 min of play in 0.9 min

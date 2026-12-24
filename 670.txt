@@ -1,0 +1,5 @@
+ok   title (1 s played in 4 s) {} {"steps":17}
+  ... first fight, 45 s: 688 steps, {"at":[3.2,53,1.4],"health":"210/210","alive":true,"level":3,"coins":43,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   first fight (49 s played in 67 s) {"weapon":"Bramble Blade","dug":0} {"steps":1490,"swings":18,"casts":9,"dodges":4,"roars":1,"jumps":5,"metres":235}
+
+robot (touch, dice 670): 2 of 2 legs, 1 min of play in 1.2 min

@@ -1,0 +1,41 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 663,
+ "reached": 2,
+ "of": 2,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 7.156300000000018,
+   "did": {
+    "steps": 15
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Militia Sword",
+    "dug": 0
+   },
+   "game": 27.654,
+   "real": 45.24140000000002,
+   "did": {
+    "steps": 838,
+    "swings": 18,
+    "casts": 7,
+    "dodges": 5,
+    "roars": 1,
+    "metres": 135
+   },
+   "said": []
+  }
+ ],
+ "turned": []
+}

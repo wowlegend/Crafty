@@ -1,0 +1,5 @@
+ok   title (1 s played in 4 s) {} {"steps":16}
+  ... first fight, 45 s: 538 steps, {"at":[8.9,53.9,13.2],"health":"190/190","alive":true,"level":2,"coins":45,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   first fight (59 s played in 82 s) {"weapon":"Twin Knives","dug":0} {"steps":1781,"swings":24,"casts":10,"dodges":8,"roars":1,"metres":266}
+
+robot (touch, dice 676): 2 of 2 legs, 1 min of play in 1.4 min

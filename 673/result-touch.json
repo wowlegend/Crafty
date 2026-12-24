@@ -1,0 +1,43 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 673,
+ "reached": 2,
+ "of": 2,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.561,
+   "real": 7.157,
+   "did": {
+    "steps": 17
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Twin Knives",
+    "dug": 0
+   },
+   "game": 30.756,
+   "real": 47.024099999999976,
+   "did": {
+    "steps": 932,
+    "swings": 19,
+    "casts": 5,
+    "dodges": 4,
+    "roars": 1,
+    "metres": 138
+   },
+   "said": [
+    "31s a emberhusk stands in a wall at 11.3, 14.7: came from 11.3, 14.7, lob windup"
+   ]
+  }
+ ],
+ "turned": []
+}
