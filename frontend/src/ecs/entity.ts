@@ -174,8 +174,9 @@ interface Body extends Marks {
   facing?: number;
   homeX?: number;
   homeZ?: number;
-  /** A neighbour at a post: the radius of their lap, metres (world/hubLayout.js). */
-  roam?: number;
+  /** What a neighbour does where they stand (world/hubErrands.ts), and the way they are turning to. */
+  doing?: string | undefined;
+  toward?: number;
   /** The player stands near enough to be greeted. */
   met?: boolean;
 

@@ -3,6 +3,7 @@
 // and runs by its ground speed.
 import type { Object3D } from 'three';
 import { BodyMotion } from '../motion/body.ts';
+import { LivingBody, type Told as Stands } from '../motion/life.ts';
 import { stepAt, type Motion } from '../motion/pack.ts';
 import { isStaggered } from '../game/perfectDodge.ts';
 import { kindOf } from '../game/mobMoves.ts';
@@ -26,11 +27,16 @@ export type Told = Fighter & { happyUntil?: number; howlUntil?: number };
 export interface Recorded {
   body: BodyMotion; root: Object3D; blows: string[]; thrown: number;
   windup: number; hit: number; struck: number; howl: number; stamped: number; reeling: boolean; dead: boolean; ahead: number; carried: boolean;
+  /** A person's: its feet stay where they are put down, and step round when it is to face another way. */
+  life: LivingBody | null;
+  /** Where that one stands and is to face, in the world, and the way its root is drawn facing already. */
+  stands: Stands; drawn: number;
 }
 
-export function makeRecorded(root: Object3D, motion: Motion): Recorded {
-  const body = new BodyMotion(root, motion), blows = BLOWS.filter((b) => body.has(b));
-  return { body, root, blows, thrown: Math.floor(Math.random() * blows.length), windup: 0, hit: 0, struck: 0, howl: 0, stamped: 0, reeling: false, dead: false, ahead: 0, carried: false };
+/** `person`: whoever draws it tells it every frame where it `stands`, so that its feet can keep their places, if its moves have the steps for it. */
+export function makeRecorded(root: Object3D, motion: Motion, person = false): Recorded {
+  const life = person && motion.clips.has('turnL') ? new LivingBody(root, motion) : null, body = life ?? new BodyMotion(root, motion), blows = BLOWS.filter((b) => body.has(b));
+  return { body, root, blows, thrown: Math.floor(Math.random() * blows.length), windup: 0, hit: 0, struck: 0, howl: 0, stamped: 0, reeling: false, dead: false, ahead: 0, carried: false, life, stands: { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, ground: true }, drawn: 0 };
 }
 
 /** From which of its own sides a blow going (x, z) in the world came to a body facing `turn`, and the way it goes in its space. */
@@ -44,7 +50,7 @@ export function sideOf(x: number, z: number, turn: number): { side: 'F' | 'B' | 
 export function stepRecorded(me: Recorded, entity: Told | null, dt: number, mps: number, now: number, wnow: number, left = 0): boolean {
   const { body } = me;
   if (entity?.dyingUntil) {
-    if (!me.dead) { me.dead = true; body.play('die', { blend: 90 }); }
+    if (!me.dead) { me.dead = true; body.play('die', { blend: 90, stays: true }); }
   } else if (entity) {
     me.dead = false;
     if (entity.lastHit && entity.lastHit !== me.hit) {
@@ -67,7 +73,10 @@ export function stepRecorded(me: Recorded, entity: Told | null, dt: number, mps:
     if (!reeling) { stamp(me, entity, wnow); feel(me, entity, wnow); }
   }
   if (body.clip && body.done && !me.dead) body.play(null, { blend: 240 });
-  body.step(dt, mps, left);
+  if (me.life) {
+    me.life.go(dt, me.stands);
+    me.root.rotation.y = me.life.yaw - me.drawn;
+  } else body.step(dt, mps, left);
   me.ahead = me.dead ? stepAt(body.clip!, body.ms) : lunge(me) || me.ahead * Math.exp(-dt * 5);
   if (Math.abs(me.ahead) < 1e-3) me.ahead = 0;
   me.root.position.z = me.ahead;

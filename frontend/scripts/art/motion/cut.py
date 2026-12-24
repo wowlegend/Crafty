@@ -49,7 +49,9 @@ class Cut:
     air: bool = False               # the hips' height is the game's to give: take it out
     gait: bool = False              # a loop on two feet: it begins as the left one lands, so that every gait keeps step with the others
     turned: bool = False            # it turns round: the turn goes to the root, which the game turns, and so does all its travel
+    seat: float = 0                 # how high a bench has the hips, metres: the recording's own chair is higher or lower
     aside: bool = False             # keep the sideways travel in the root too
+    still: str = ''                 # the feet stay and the hips leave them, as one who sits down: 'own' where this one has its feet, or the name of the clip that left them where they are
     over: str = None                # a gait's own legs under another's back and arms: that one's name
     square: bool = False            # over: the back keeps facing as it does there, however these hips turn
     pole: bool = False              # the shaft lies through both hands (wear.py): a spear
@@ -61,6 +63,9 @@ class Cut:
     give: dict = None               # a beast's: how much of the dog's bend a joint of its trunk takes (beast.py)
     hand: str = 'R'                 # what strikes: a hand, or 'J', the jaws
     note: str = ''
+
+
+LEGS = {s + b for s in ('Left', 'Right') for b in ('Leg', 'Foot', 'ToeBase', 'Toe_End')}
 
 
 def smooth(v, k):
@@ -128,8 +133,14 @@ class Made:
             root[:, [0, 2]] = smooth(hip[:, [0, 2]], max(1, self.n // 14))
         if cut.air:
             root[:, 1] = hip[:, 1] - s.at(0).P('Hips')[1]
+        soles = [np.mean([s.at(f).P(b) for b in ('LeftFoot', 'RightFoot')], 0) for f in (fr[0], fr[-1])]
+        if cut.still:
+            root[:] = [hip[0][0], 0, hip[0][2]] if cut.still == 'own' else [soles[0][0] - others[cut.still].soles[0], 0, soles[0][2] - others[cut.still].soles[2]]
+        self.soles = soles[1] - root[-1]
         self.root = (root - root[0]) * k
         rest_y = s.rest[s.ix['Hips']][1]
+        lift = (cut.seat / k - hip[:, 1].min()) / (rest_y - hip[:, 1].min()) if cut.seat else 0
+        w.plant = 0.6 if cut.still else 0
         poses = []
         for i, f in enumerate(fr):
             fm = s.at(f)
@@ -138,6 +149,8 @@ class Made:
             if cut.up != 1 and not beast:
                 low = min(fm.P('LeftToeBase')[1], fm.P('RightToeBase')[1]) - s.rest[s.ix['LeftToeBase']][1]
                 fm._P = fm._P - [0, max(0.0, low) * (1 - cut.up), 0]
+            if cut.seat:
+                fm._P = fm._P + np.outer([b not in LEGS for b in s.bones], [0, lift * max(0.0, rest_y - fm.P('Hips')[1]), 0])
             lean = None
             if cut.lean or cut.also:
                 tracks = {j: [(t, d.get(j, (0, 0, 0))) for t, d in cut.lean or []] for j in {j for _, d in cut.lean or [] for j in d}} | (cut.also or {})
