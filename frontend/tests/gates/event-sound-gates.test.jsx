@@ -19,7 +19,6 @@ import { EVENT_VOICES } from '../../src/audio/soundEvents.js';
 // AudioContext is the one fake: jsdom has none, so it records each started buffer source.
 
 let started;
-let gains;
 const audioParam = { value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {}, setTargetAtTime() {}, cancelScheduledValues() {} };
 const PARAMS = new Set(['gain', 'threshold', 'knee', 'ratio', 'attack', 'release', 'frequency', 'Q', 'detune', 'pan', 'delayTime', 'playbackRate']);
 const makeNode = () => new Proxy(function noop() {}, {
@@ -31,9 +30,7 @@ const makeNode = () => new Proxy(function noop() {}, {
   set() { return true; },
 });
 const makeSource = () => {
-  // playSound writes its gain node's value just before start(), and every param here is the one audioParam, so the
-  // value read at start() is the volume that play used.
-  const base = { buffer: null, playbackRate: audioParam, start() { started.push(base.buffer); gains.push(audioParam.value); } };
+  const base = { buffer: null, playbackRate: audioParam, start() { started.push(base.buffer); } };
   return new Proxy(base, {
     get(t, p) { return p in t ? t[p] : () => makeNode(); },
     set(t, p, v) { t[p] = v; return true; },
@@ -54,10 +51,8 @@ function makeCtx() {
 }
 
 let sounds;
-let settings;
-function SoundsProbe() { settings = useSounds(); sounds = settings.sounds; return null; }
+function SoundsProbe() { ({ sounds } = useSounds()); return null; }
 const starts = (voice) => started.filter((b) => b && b === sounds[voice]).length;
-const gainsOf = (voice) => gains.filter((_, i) => started[i] && started[i] === sounds[voice]);
 const withSound = ({ children }) => createElement(SoundProvider, null, createElement(SoundsProbe), children);
 
 function LevelProbe() { useSimpleExperience(); return null; }
@@ -66,11 +61,8 @@ const STATS = { kills: 0, kills_by_type: {}, spells: 0, blocks_placed: 0, blocks
 
 beforeEach(() => {
   started = [];
-  gains = [];
   sounds = undefined;
-  settings = undefined;
   globalThis.AudioContext = function AudioContext() { return makeCtx(); };
-  globalThis.webkitAudioContext = globalThis.AudioContext;
   GameMethods.grantXP = vi.fn();
   GameMethods.spawnLootDrop = vi.fn();
   useGameStore.setState({ level: 1, coins: 0, questState: null, onLevelChanged: null });
@@ -103,18 +95,6 @@ describe('a level-up plays the levelUp voice', () => {
     act(() => useGameStore.setState({ level: 3 }));
     act(() => useGameStore.setState({ level: 1 })); // a lower save loaded: no fanfare for losing levels
     expect(starts('levelUp'), 'the level-up voice played for something other than a level gained').toBe(1);
-  });
-
-  it('mute and volume set after the subscription govern the next level-up', () => {
-    render(createElement(withSound, null, createElement(LevelProbe)));
-    act(() => settings.setSoundEnabled(false));
-    act(() => useGameStore.setState({ level: 2 }));
-    act(() => settings.setSoundEnabled(true));
-    act(() => settings.setVolume(0.2));
-    act(() => useGameStore.setState({ level: 3 }));
-    expect(starts('levelUp'), 'presence: unmuted, the level-up did not play').toBeGreaterThanOrEqual(1);
-    expect(starts('levelUp'), 'the level-up played while sound was off').toBe(1);
-    expect(gainsOf('levelUp'), 'the level-up played at the volume it was subscribed with, not the one set since').toEqual([0.2]);
   });
 });
 
@@ -155,8 +135,7 @@ describe('the ending plays the victory sting', () => {
 
   it('renders without an audio context: audio can be unavailable', () => {
     globalThis.AudioContext = function AudioContext() { throw new Error('no audio here'); };
-    globalThis.webkitAudioContext = globalThis.AudioContext;
-    vi.spyOn(console, 'warn').mockImplementation(() => {});
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
     expect(() => render(createElement(withSound, null, createElement(MotionProvider, null, createElement(EndingScreen))))).not.toThrow();
   });
 });

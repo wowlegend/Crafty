@@ -1,16 +1,6 @@
-// mesher.ts — the greedy voxel mesher, in a module of its own apart from terrain.worker.js.
-//
-// WHY IT IS HERE. The worker has zero exports and assigns `self.onmessage` at module scope
-// (`terrain.worker.js:38`), so under vitest's `environment: 'node'` importing it throws before any test
-// can run — `self` is undefined. The mesher was therefore UNREACHABLE from a test, and every claim about
-// its geometry (quad counts, winding, UV mapping, AO) rested on reading it. Four queued items depend on
-// measuring exactly those things.
-//
-// The mesher merges coplanar faces on a KEY that carries everything a face's appearance depends on —
-// `blockType | dir << 8 | cornerAO << 10 | biome << 18` (built inline in the mask pass) — and emits 4
-// unindexed verts + 2 tris per merged quad, returning transferable typed arrays. Winding is
-// CCW-from-outside on all six faces because `Terrain.jsx` renders `FrontSide` — a CW face is invisible,
-// which is how the terrain once went see-through.
+// mesher.ts: the cubes of a chunk as few faces: neighbouring faces that look the same are one quad (greedy meshing). What has to be
+// the same is the merge key (faceKey); a merged quad is four unindexed corners and two triangles, in transferable arrays, wound
+// counter-clockwise from outside on all six sides, because the ground is drawn from the front only.
 import { PANE_DARK, UNLIT } from './smoothSurface.ts';
 import { cornerAO } from './vertexAO.ts';
 import { CHUNK_SIZE, CHUNK_HEIGHT, CHUNK_AREA, voxelIndex } from './chunkLayout.ts';
@@ -92,9 +82,9 @@ function readOccupancy(blocks: Uint8Array) {
 // The vertices are written into scratch buffers that live as long as the worker and double when a chunk needs more,
 // so meshing a chunk allocates nothing per quad. The result is copied out at the exact length, because the worker
 // transfers each array's buffer and a view of the scratch would take the scratch with it
-// (scripts/bench/mesher-bench.mjs times it, and prints a digest of the output).
+// (scripts/bench/mesher-bench.mjs times it).
 /** @internal The scratch capacity a worker starts with, and returns to after an outsized chunk (tests read it). */
-export const START_QUADS = 4096;
+const START_QUADS = 4096;
 // A dense chunk (caves, a player's lattice) can need tens of thousands of quads; past this many the buffers go back to
 // START_QUADS after that chunk, so one such chunk does not keep tens of MB for the worker's life (216 B a quad).
 const KEEP_QUADS = 16384;
@@ -126,7 +116,7 @@ function ensureQuads(quads: number) {
 
 // A merged quad's four corners, c0..c3, for each face direction ([d][dirFlag - 1]), as which end of the quad's u and v
 // extents each corner sits at: 0 is the low end (cu or cv), 1 the high end (cu + w or cv + h). The orders are the
-// CCW-from-outside windings (mesher-geometry-gates); +Y and -Y differ, as they must.
+// CCW-from-outside windings; +Y and -Y differ, as they must.
 const CORNER_ENDS = [
   [[0, 0, 1, 0, 1, 1, 0, 1], [0, 1, 1, 1, 1, 0, 0, 0]], // +X, -X (u = Y, v = Z)
   [[1, 0, 1, 1, 0, 1, 0, 0], [1, 0, 0, 0, 0, 1, 1, 1]], // +Y, -Y (u = Z, v = X)
@@ -174,18 +164,11 @@ export function generateMesh(cx: number, cz: number, blocks: Uint8Array, biomeId
   let quads = 0;
   readOccupancy(blocks);
 
-  // The greedy-merge KEY of one 1x1 face cell: blockType | dir << 8, plus the four corner AO
-  // levels and the biome of the face's OWN column. Everything that changes how a face looks has to be in
-  // the key, or the merge smears it:
-  //  - AO: with only type+dir in the key, a floor strip merged 16 cells deep beside a wall got one wall-side
-  //    and one open-side AO value, interpolated across all 16 — a crease became a 16-block gradient.
-  //    Merging only cells with IDENTICAL corner AO is exact, not an approximation: two neighbouring cells
-  //    share a vertex, and a vertex has one AO value, so identical cells force the merged edges uniform.
-  //  - biome: one merged quad spanning a biome border took ONE tint, so borders snapped to quad rectangles
-  //    and disagreed with the per-column grass blades on top (QUEUE R1.1). The old read took the column off
-  //    corner c0, which for four of six directions lies OUTSIDE the quad.
-  // The face's column is the SOLID block's, which is inside the chunk by construction (a cell outside the chunk is air,
-  // and a face needs a solid side). `at` is that block's slot, `dirFlag` 1 for a face toward +d and 2 toward -d.
+  // The merge key of one face of one cell: the block, the side, the four corners' light and the biome of the solid block's own
+  // column. Whatever changes how a face looks has to be in it, or the merge smears it: a floor beside a wall merged sixteen cells
+  // deep would fade over all sixteen from the shade of its one dark end. Two neighbours share a corner and a corner has one level,
+  // so cells that agree on all four are even between. `at` is the solid block's slot, which is always inside the chunk; `dirFlag`
+  // is 1 for a face toward +d and 2 toward -d.
   function faceKey(d: number, q: number, cu: number, cv: number, at: number, dirFlag: number) {
     const biome = biomeIds ? biomeIds[at % CHUNK_AREA] : 0;
     return blocks[at] | (dirFlag << 8) | (AO_OF[solidAround(d, dirFlag === 1 ? q + 1 : q, cu, cv)] << 10) | (biome << 18);
@@ -193,7 +176,7 @@ export function generateMesh(cx: number, cz: number, blocks: Uint8Array, biomeId
 
   // Sweep along the 3 primary axes: d = 0 (X), 1 (Y), 2 (Z)
   for (let d = 0; d < 3; d++) {
-    // Perpendicular plane axes cyclic permutation: u = (d+1)%3, v = (d+2)%3
+    // The two axes of the plane.
     const u = (d + 1) % 3;
     const v = (d + 2) % 3;
 
@@ -207,7 +190,7 @@ export function generateMesh(cx: number, cz: number, blocks: Uint8Array, biomeId
     const vFrom = d === 2 ? solidFrom : 0, vTo = d === 2 ? solidTo : CHUNK_SIZE;
     const wFrom = solidFrom >> 5, wTo = (solidTo + 31) >> 5;
 
-    // Slice boundary q between voxel coordinate q and q+1 along axis d
+    // The faces between the voxels at q and at q + 1.
     for (let q = qFrom; q < qTo; q++) {
       // 1. The slice's faces: a solid cell at q against air or water at q + 1 faces +d, one at q + 1 against air or water
       // at q faces -d (render/WaterSurface.tsx owns the water's own surface, so water emits none; a seabed cell under water does). The
@@ -281,16 +264,8 @@ export function generateMesh(cx: number, cz: number, blocks: Uint8Array, biomeId
           ensureQuads(quads + 1);
           const vb = quads * 4;
 
-          // The quad's four corners, CCW from outside (CORNER_ENDS). Every face of the slice lies in the plane
-          // d = q + 1: a +d face is the far side of the voxel at q, a -d face the near side of the voxel at q + 1.
-          //
-          // S1 vertex AO (0fps per-corner, baked at mesh time): each corner's level 0..3, from the 3 outward-side
-          // occluders (2 edge-adjacent + the diagonal) in the AIR layer in front of the face, goes into the `aAO`
-          // attribute (read in Terrain.jsx). The levels are read out of the merge key, not sampled again: every cell
-          // the quad covers has the same four corner levels (faceKey), and the quad's corner at a given (u, v) end is
-          // that same corner of the cell there, so the key already holds it.
-          // The mesher emits no water face, so no corner here is water's (asserted in mesher-geometry-gates.test.js,
-          // which is what keeps the shader's guards deleted).
+          // The quad's four corners, counter-clockwise from outside (CORNER_ENDS), all in the plane d = q + 1. Each corner's light
+          // (aAO, 0..3) is read out of the key: every cell the quad covers has the same four.
           const ends = CORNER_ENDS[d][dirFlag - 1];
           const plane = q + 1;
           for (let k = 0; k < 4; k++) {
@@ -313,29 +288,14 @@ export function generateMesh(cx: number, cz: number, blocks: Uint8Array, biomeId
           for (let k = 0; k < 4; k++) {
             const p = (vb + k) * 3;
             nrmBuf[p] = normal[n]; nrmBuf[p + 1] = normal[n + 1]; nrmBuf[p + 2] = normal[n + 2];
-            // color.r = blockType (vertexColor read by the terrain shader).
-            // color.g = BIOME ID (Q14): per-vertex biome in the 3-wide attribute's free channel, so it costs ZERO
-            //   extra bytes and no second attribute. `biomeIds` is per COLUMN, hence indexed by x/z only. Absent (an
-            //   older caller, or a chunk meshed before the ids existed) -> 0, which the tint table maps to a real
-            //   biome rather than to garbage.
-            // color.b = 0: a block face, UNLIT on a dark lantern's. Smooth ground writes 1 there (world/smoothSurface.ts). The face's texture layer is NOT
-            //   baked here: the terrain's vertex stage derives it from the normal (world/materialGrammar.js).
-            // The biome comes out of the merge KEY (`faceKey`), so every cell this quad covers has it — the
-            // quad cannot straddle a border (QUEUE R1.1).
+            // color.r: the block. color.g: its biome, out of the key. color.b: 0, a block's face, or UNLIT, a dark lantern's; smooth ground
+            // writes more (world/smoothSurface.ts). The texture layer is the shader's to work out from the normal (world/materialGrammar.ts).
             colBuf[p] = blockType & ~PANE_DARK; colBuf[p + 1] = biomeId; colBuf[p + 2] = blockType & PANE_DARK ? UNLIT : 0;
           }
 
-          // Tiled UVs. The rect must match the quad's WORLD edges in the SAME orientation or the texture
-          // stretches by w/h across every merged face.
-          //
-          // Only +Y builds its corners so that c0->c1 spans `h` (it walks x by h); the other FIVE
-          // directions walk their first edge by `w`. A single shared rect therefore fed `u` the h-edge and
-          // `v` the w-edge on five of six faces — invisible whenever a merge is square, and stretching up
-          // to 30:1 on the 16x1 strips that side faces actually merge into.
-          //
-          // On every side face `v` must also rise with world Y, so a tile's row 0 is each block's bottom and
-          // a side tile's top rows (a turf lip) sit at each block's top. X faces walk c0->c1 up world Y,
-          // so that edge takes `v`.
+          // Texture coordinates in blocks. The first edge, c0 to c1, runs along h on +Y and along w on the other five sides, so
+          // which of u and v it feeds goes with the side; the wrong way round is stretched wherever a quad is not square. On the four
+          // sides v also rises with the world, so that a tile stands upright on its block.
           const t = vb * 2;
           if (d === 1 && dirFlag === 1) {
             // +Y: c0->c1 spans h, c0->c3 spans w

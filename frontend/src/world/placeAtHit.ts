@@ -1,7 +1,4 @@
-// The PLACE verb's executor: what one placement on a face does to the world and the inventory. Terrain.jsx owns the
-// build ray and the terrain worker and hands the worker's batched edit in (world/cellEdits.ts); the rest lives here so
-// the unit suite drives the same function the verb router calls (tests/gates/place-executor-gates.test.jsx,
-// tests/gates/build-tools-worker-gates.test.js).
+// placeAtHit.ts: what one placement on a face does to the world and the bag. Terrain.tsx owns the ray and the worker and hands both in.
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { BLOCK_TYPES } from './Blocks.js';
@@ -27,13 +24,11 @@ const LOOKS: Readonly<Record<BlockName, Look> & Partial<Record<string, Look>>> =
 // The blocks only Mara's Forge makes: their refusal says where more come from.
 const FORGED: ReadonlySet<string> = new Set(GOODS.map((g) => g.give));
 
-// A block written into a cell the player's body fills holds them for good: the chunk's trimesh collider stops the
-// capsule from inside, the build ray from inside hits the block's inner face (so mining takes the cell beyond it), and
-// with the camera in the cell every face points away from the eye and the FrontSide terrain material culls it, so the
-// block cannot be seen (Kevin, 2026-10-30; tests/integration/place-clear-of-player-rapier.test.jsx). So no cell the body
-// fills is placed. The test is the capsule itself, not the KCC's 0.05 m offset around it: a cell inside that offset
-// band but clear of the capsule does not hold the player (measured at gaps 0 to 0.1 m against real Rapier), and
-// refusing it would refuse a block laid against the player's side.
+/**
+ * No cell the body fills is placed: it would hold the player for good, since from inside it can be neither seen, mined nor left. The test is the
+ * capsule itself, not the controller's 0.05 m round it: a cell in that band does not hold the player, and refusing it would refuse a block laid
+ * against their side.
+ */
 interface Capsule extends Point { halfHeight: number; radius: number }
 function bodyCapsules(store: GameState): Capsule[] {
     const body = store.playerRigidBodyRef?.current;
@@ -41,10 +36,10 @@ function bodyCapsules(store: GameState): Capsule[] {
     const out: Capsule[] = [];
     // Where the body is and where it is going: the world steps before the Player loop moves the body, so between frames,
     // where a click is handled, the frame's move is in nextTranslation() and not yet in translation(), at any frame rate
-    // (game/kinematicMove.js), and the next step puts the body there.
+    // (game/kinematicMove.ts), and the next step puts the body there.
     const at = body.translation();
     const next = body.nextTranslation();
-    // The live colliders, not BASE_CAPSULE: a beast form swaps the shape in place (game/beasts.js setColliderToForm).
+    // The live colliders, not BASE_CAPSULE: a beast form swaps the shape in place (game/beasts.ts setColliderToForm).
     // Placed from the body, not read from the collider: a teleport (the Player loop's respawn and load placements,
     // setTranslation) moves the body at once and its collider only at the next world step, and a click between the two
     // read the capsule where it had been (chaos session deep, 120 Hz, lag 8, seed 1).

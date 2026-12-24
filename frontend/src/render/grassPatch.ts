@@ -5,6 +5,7 @@
 
 import type { Frustum } from 'three';
 import type { CoverMap } from './coverMap.ts';
+import { mulberry32 } from '../game/seededRandom.ts';
 
 export const PATCH = 4;
 /** How many places of the player's wake still press the grass, besides the bodies in it (game/grassBend.ts). */
@@ -26,22 +27,12 @@ export function bladeShare(d: number, near: number) {
 const TUFT = 0.5;
 const GATHER = 0.18;
 
-function mulberry(seed: number) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
 /**
  * The patch's blades: per blade its foot (x, z in metres), its offset from its tuft's centre, its tuft's number in
  * [0, 1) and its own. They follow the R2 low-discrepancy sequence, so any first k of them are spread evenly.
  */
 export function patchBlades(count: number, seed = 7) {
-  const rnd = mulberry(seed);
+  const rnd = mulberry32(seed);
   const side = Math.round(PATCH / TUFT), step = PATCH / side;
   const tufts: [x: number, z: number, own: number][] = [];
   for (let z = 0; z < side; z++) for (let x = 0; x < side; x++) tufts.push([(x + 0.12 + 0.76 * rnd()) * step, (z + 0.12 + 0.76 * rnd()) * step, rnd()]);
@@ -101,7 +92,7 @@ export function levelBlades(level: number, total: number, near: number) {
 }
 
 /** The level of a patch whose nearest point is `d` metres away. */
-export function levelAt(d: number) {
+function levelAt(d: number) {
   let l = 0;
   while (l + 1 < LEVELS.length && d >= LEVELS[l + 1].from) l++;
   return l;

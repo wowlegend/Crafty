@@ -10,7 +10,7 @@ import { leafPaint, barkPaint } from '../render/trees/treeNodeMaterial.js';
 import type { growTree } from '../render/trees/growTree.js';
 import type { Rgb } from './biomeTable.ts';
 
-// Pictures of the forest's own grown trees (render/trees/growTree.js), for the ones too far off to draw as leaves: each
+// Pictures of the forest's own grown trees (render/trees/growTree.ts), for the ones too far off to draw as leaves: each
 // kind in FAR_SHAPES shapes seen from four sides, level and from above, its colour in one sheet and in another the way its
 // leaves face and how much sky they see. They are drawn once from the very arrays the near trees are, so a change to a tree
 // is a change to its far self with nothing to keep in step.
@@ -47,7 +47,7 @@ function sheetOf(renderer: WebGPURenderer, drawn: RenderTarget): Sheet {
   return { picture, dispose() { worn?.dispose(); worn = null; } };
 }
 
-/** A grown tree's arrays as a plain geometry: the vertex layout is render/trees/treeGeometry.js treeGeometry's. */
+/** A grown tree's arrays as a plain geometry: the vertex layout is render/trees/treeGeometry.ts treeGeometry's. */
 function geometryOf(grown: GrownTree) {
   const g = new THREE.BufferGeometry();
   const place = new THREE.InterleavedBuffer(grown.place, 5), look = new THREE.InterleavedBuffer(grown.look, 16);
@@ -97,7 +97,7 @@ export async function bakeTreeAtlas(renderer: WebGPURenderer, shapes: ReadonlyMa
   const scenes = { colour: new THREE.Scene(), shape: new THREE.Scene() };
   const bounds: THREE.Vector2[] = [], tones: TreeAtlas['tones'] = {};
 
-  // The tree material's own paint (render/trees/treeNodeMaterial.js), less what each tree adds of its own.
+  // The tree material's own paint (render/trees/treeNodeMaterial.ts), less what each tree adds of its own.
   const tint = attribute('tint', 'vec4'), skin = attribute('skin', 'vec4'), leaf = step(0.5, skin.y);
   const texel = texture(leaves, uv()).depth(int(skin.x.mul(255).add(0.5)));
   const c = tint.rgb.mul(tint.rgb);

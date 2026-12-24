@@ -1,5 +1,4 @@
-// The cast's model files (scripts/art/sculpt) and how a body plays them (render/characterInstance.js): each file is parsed
-// by three's own GLTFLoader, as the game parses it, and its instance is stepped as render/CharacterBody.jsx steps it.
+// The cast's model files (scripts/art/sculpt), parsed by three's own GLTFLoader, and how a body plays them (render/characterInstance.ts).
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { readFileSync, statSync } from 'node:fs';
 import * as THREE from 'three';

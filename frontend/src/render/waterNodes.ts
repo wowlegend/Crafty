@@ -11,7 +11,7 @@ import { WIND_DIR } from './wind.ts';
 import { windTime } from './windNode.ts';
 import type { Float, Tint, Vec2, Vec3 } from '../types/nodes.ts';
 
-// What every water shader shares: the maps of the ground under the water (world/waterMap.js), the light of the hour, the
+// What every water shader shares: the maps of the ground under the water (world/waterMap.ts), the light of the hour, the
 // swell and the wash on the shore.
 
 const mapTexture = (type: typeof THREE.HalfFloatType | typeof THREE.UnsignedByteType) => {
@@ -21,7 +21,7 @@ const mapTexture = (type: typeof THREE.HalfFloatType | typeof THREE.UnsignedByte
   t.needsUpdate = true;
   return t;
 };
-// Flat until the worker has drawn them (render/waterTextures.js), a moment after the world opens.
+// Flat until the worker has drawn them (render/waterTextures.ts), a moment after the world opens.
 const tile = (texel: readonly [r: number, g: number, b: number, a: number]) => {
   const data = new Uint8Array(WATER_TILE * WATER_TILE * 4);
   for (let i = 0; i < data.length; i++) data[i] = texel[i % 4];
@@ -35,7 +35,7 @@ const tile = (texel: readonly [r: number, g: number, b: number, a: number]) => {
   return t;
 };
 
-/** The water's live state: textures and uniforms, one set for the page. render/WaterSurface.jsx writes them. */
+/** The water's live state: textures and uniforms, one set for the page, written by WaterSurface.tsx. */
 export const water = {
   nearShape: mapTexture(THREE.HalfFloatType),
   farShape: mapTexture(THREE.HalfFloatType),
@@ -114,7 +114,7 @@ export function swell(p: Vec2, amp: Float) {
 export const washPhase = (xz: Vec2, shore: Float) => shore.mul(0.14).add(windTime.mul(0.13))
   .add(sin(xz.x.mul(0.047).add(cos(xz.y.mul(0.031)).mul(1.3))).mul(0.32)).add(sin(xz.y.mul(0.06)).mul(0.2));
 /** Metres the wash climbs over the still level at its height. */
-export const washReach = (sea: Float) => mix(float(0.025), float(0.11), sea).mul(water.storm.mul(1.2).add(1));
+const washReach = (sea: Float) => mix(float(0.025), float(0.11), sea).mul(water.storm.mul(1.2).add(1));
 /** The lift of the sheet by the wash, metres, at `shore` metres off the waterline (negative on the sand). */
 export const wash = (xz: Vec2, shore: Float, sea: Float) => sin(washPhase(xz, shore).mul(Math.PI * 2)).mul(washReach(sea))
   .mul(smoothstep(-9, -3, shore)).mul(float(1).sub(smoothstep(3, 14, shore)));

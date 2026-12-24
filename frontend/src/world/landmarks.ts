@@ -1,7 +1,7 @@
 // Signature landmark placement (World-Design M6). Pure deterministic coordinate hashing — the same
 // seed regenerates the same landmark layout (NEVER Math.random). Sparse
 // so landmarks read as occasional wayfinding silhouettes, not clutter. Which of them are in sight, and how far
-// each carries, is landmarkField.js; only those on LAND exist (shrines.js landmarkAt).
+// each carries, is landmarkField.ts; only those on LAND exist (shrines.ts landmarkAt).
 
 // imul hash (order-independent, well-distributed) -> [0,1). Distinct salt from vegRandom's.
 function hash(cx: number, cz: number, salt: number) {

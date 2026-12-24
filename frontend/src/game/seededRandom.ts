@@ -17,11 +17,10 @@ function hashKey(str: string): number {
   return (h ^ (h >>> 16)) >>> 0;
 }
 
-// mulberry32 PRNG: tiny, fast, good enough for visual determinism.
-function mulberry32(seed: number): () => number {
-  let a = seed >>> 0;
-  return function () {
-    a |= 0;
+/** The stream of a number: mulberry32. */
+export function mulberry32(seed: number): () => number {
+  let a = seed | 0;
+  return () => {
     a = (a + 0x6d2b79f5) | 0;
     let t = Math.imul(a ^ (a >>> 15), 1 | a);
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;

@@ -21,7 +21,7 @@ export const rootOf = (rec: TreeRecord) => (rec.y - 1) * CHUNK_AREA + rec.z * CH
 /** How many cells up a tree's cell is. */
 const layerOf = (rec: TreeRecord, i: number) => Math.floor(rec.cells[i] / CHUNK_AREA) - rec.y;
 /** The trunk's cells, as places in the record: it lists them before the leaves. */
-export function trunkOf(rec: TreeRecord) { let n = 0; while (n < rec.vals.length && rec.vals[n] === WOOD) n += 1; return n; }
+function trunkOf(rec: TreeRecord) { let n = 0; while (n < rec.vals.length && rec.vals[n] === WOOD) n += 1; return n; }
 
 /** What is left of a tree in a chunk whose cells were changed so (cell to block, the worker's edit table). */
 export function treeLeft(rec: TreeRecord, edits: ReadonlyMap<number, number> | null | undefined): TreeLeft {

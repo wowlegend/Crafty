@@ -9,7 +9,7 @@ import { FAR_N, FAR_LEVELS, HORIZON_DIRS, farCell, type Level, type LevelArray }
 import { RING_CELLS } from './farPatches.ts';
 import { TILE_N } from './farTextures.ts';
 
-// The far land's maps on the GPU (world/farLevels.js), and the nodes that read them. One set for the page: the far
+// The far land's maps on the GPU (world/farLevels.ts), and the nodes that read them. One set for the page: the far
 // land, its trees and anything else that wants to know how the hills stand round a point read the same textures.
 
 /** One layer more than there are maps: a map that moves is written to the spare one and then takes its place whole, so
@@ -67,7 +67,7 @@ function tops() {
   t.needsUpdate = true;
   return t;
 }
-/** The painter's cloths (world/farTextures.js), even until the worker sends them. */
+/** The painter's cloths (world/farTextures.ts), even until the worker sends them. */
 export const cloths = { cloth: tile(blank(128, 128, 128, 128)), slope: tile(blank(128, 128, 128, 128)), tops: tops() };
 export function writeCloths(from: Record<keyof typeof cloths, Bytes>) {
   for (const name of Object.keys(cloths) as (keyof typeof cloths)[]) { cloths[name].image.data?.set(from[name]); cloths[name].needsUpdate = true; }
@@ -132,7 +132,7 @@ export const coarser = (level: Node<'int'>) => minInt(level.add(1), FAR_LEVELS -
 export const levelFor = (d: Node<'float'>) => clampInt(int(floor(log2(max(d, 1).div(RING_CELLS * farCell(0) * 0.86))).add(1)), finest, FAR_LEVELS - 1);
 
 /**
- * What the maps say at `xz`, blending map `level` toward the next by `k`: { a, b, c } as world/farLevels.js makeLevel names
+ * What the maps say at `xz`, blending map `level` toward the next by `k`: { a, b, c } as world/farLevels.ts makeLevel names
  * them.
  */
 export const readLand = (xz: Node<'vec2'>, level: Node<'int'>, k: Node<'float'>) => ({ a: readMap('a', xz, level, k), b: readMap('b', xz, level, k), c: readMap('c', xz, level, k) });

@@ -1,18 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { HELD_REST } from './playerRender.jsx';
 
-// THE IDLE RESET AND THE AUTHORED POSE DISAGREED, AND THE RESET WON EVERY FRAME.
-//
-// wandRef is attached to two mutually-exclusive groups with different authored transforms — a weapon at
-// y 0.32 rotation zero, a wand at y 0.4 rotation (0.1, 0.2, 0.1). The idle branch in useFrame hardcoded
-// rotation (0.1, 0, 0) and y = 0.4, which is NEITHER of them. So the wand's authored yaw and roll never
-// rendered, and an equipped sword sat 0.08 high and pitched 0.1 rad. Idle is the overwhelming steady
-// state — attackType is set only in 150-200ms bursts — so the authored transform showed for one frame
-// after each re-render and was clobbered on the next, which reads as a subtle model offset, not a bug.
-//
-// The fix is ONE table: the mounted group carries its own entry in userData.rest and the frame loop resets to that.
-// What this file checks is that the two poses differ and stay as they are; that the frame loop resets the held item to the
-// pose of what is mounted is driven through R3F in tests/gates/hand-pose-gates.test.jsx.
+// The hands come back to the pose each thing they hold was made for.
 
 describe('HELD_REST — one authored pose per held item', () => {
   it('holds finite numbers only', () => {

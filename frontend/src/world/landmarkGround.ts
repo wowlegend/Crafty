@@ -1,5 +1,5 @@
 // landmarkGround.ts: the ground a landmark keeps for itself, for whatever grows things (the terrain worker's trees and
-// meadow). Pure but for the climate sampler's seed (world/climate.js seedClimate): the worker seeds its own.
+// meadow). Pure but for the climate sampler's seed (world/climate.ts seedClimate): the worker seeds its own.
 import { landmarkAt } from './shrines.ts';
 import { isLandmarkChunk } from './landmarks.ts';
 import { landmarkStanding } from './landmarkField.ts';

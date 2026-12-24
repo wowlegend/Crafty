@@ -1,4 +1,4 @@
-// HeldOutside.tsx: what a body seen from outside holds. It is the player's own weapon model (render/heldItems.js), hung on
+// HeldOutside.tsx: what a body seen from outside holds. It is the player's own weapon model (render/heldItems.ts), hung on
 // the hand's bone, so a friend's Everfrost is Everfrost.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal, useFrame } from '@react-three/fiber';
@@ -7,7 +7,7 @@ import { WAND, heldBlade } from './heldItems.js';
 import { useHeldModel } from './playerRender.jsx';
 import { MAGIC } from '../theme/tokens.js';
 
-export interface Fist { bone: THREE.Object3D; position: [number, number, number] }
+interface Fist { bone: THREE.Object3D; position: [number, number, number] }
 
 // A weapon points out of the front of the fist (the bone's +Z), an axe's edge down.
 const OUT: [number, number, number] = [Math.PI / 2, Math.PI / 2, 0];

@@ -1,11 +1,8 @@
-// LightningDriver: when lightning strikes, where, how bright it is this frame, and its thunder. Every number of the flash
-// lives in game/lightning.js. It writes `lightningFlashRef` (Atmosphere adds it to the sky's light) and render/
-// skyWeather.js `strikeNow` (the bolt itself and the cloud it lights, drawn by render/SkyLife.jsx), and plays the thunder
-// after the time sound takes to arrive. Between strokes, far cloud glows from inside with no bolt and no thunder.
-//
-// Game-Loop Isolation: one useFrame, transient refs and getState() only, so a flash never re-renders React. Times are
-// WORLD ms, so a hitstop or a pause holds the next strike and a thunder in flight like the rest of the world. Their light is
-// not: it runs out in real time, or a pause within a third of a second of a strike would leave the land lit white.
+// LightningDriver.ts: when lightning strikes, where, how bright it is this frame, and its thunder, after the time sound takes to
+// arrive. Its numbers live in game/lightning.ts; it writes `lightningFlashRef` (the sky's light) and skyWeather.ts `strikeNow`
+// (the bolt and the cloud it lights). Between strokes far cloud glows from inside, without thunder.
+// Strikes and thunder go by the world's clock, which a pause holds. Their light runs out in real time, or a pause just after a
+// strike would leave the land lit white.
 import { useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useGameStore } from '../store/useGameStore.tsx';

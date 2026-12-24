@@ -1,5 +1,5 @@
 // The water's two small tiling pictures, made in code once at load: ripples (their slopes and height) and the webs that
-// light and foam draw (caustics, lace). Pure arrays here; render/waterNodes.js makes them textures.
+// light and foam draw (caustics, lace). Pure arrays here; render/waterNodes.ts makes them textures.
 
 export const WATER_TILE = 256;
 

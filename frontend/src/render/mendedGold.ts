@@ -1,19 +1,16 @@
-// Mended in gold: the cracks of anything stone, filled with gold that glows and lights the stone beside it. The land was
-// broken; gold is where it has been put back together, or where old magic still holds it, and nowhere else: never on a
-// house, a tool, a coin, a warning or a button.
+// mendedGold.ts: the cracks of anything stone, filled with gold that glows and lights the stone beside it: where the land has been put
+// back together, or old magic still holds it, and nowhere else: never on a house, a tool, a coin, a warning or a button.
 //
-// HOW TO WEAR IT. surface('rock', { color, gold: true }) (render/surface.ts), or the places' own material, or any node
-// material through mendedGoldNode.ts `wearGold`. Then each mesh says how far it has mended, every frame if you like:
+// To wear it: surface('rock', { color, gold: true }) (surface.ts), the places' own material, or mendedGoldNode.ts `wearGold`. Then
+// each mesh says how far it has mended, every frame if you like:
 //   mesh.userData.mended = 0      broken: dark hairlines where the gold will run
-//   mesh.userData.mended = 0.4    the gold has risen this far, from the foot up, its front burning brighter
+//   mesh.userData.mended = 0.4    the gold has risen this far from the foot, its front burning brighter
 //   mesh.userData.mended = 1      whole, and breathing slowly
 //   (not set)                     no crack at all, and nothing to pay but one test a pixel
-// It rises from the lowest point of the mesh's shape to the highest; `mendFoot` and `mendTop`, metres in the mesh's own
-// frame, say otherwise, for a shape made of several meshes. Light on what stands near is a light like any other: one or two
-// <PooledLight>, dimmer by day than by night (missions/mend/Seal.tsx has it).
+// It rises from the lowest point of the mesh to the highest, or from `mendFoot` to `mendTop`, for a shape made of several meshes. The
+// light on what stands near is a <PooledLight> or two (missions/mend/Seal.tsx).
 //
-// THE CRACKS are one small block of numbers, how far each point is from the nearest crack, that repeats through space: a
-// shape of any form is cut by it as a real stone is, all the way round, for one read a pixel and no picture of its own.
+// The cracks are one small block of numbers, how far each point is from the nearest crack, repeated through space: one read a pixel.
 import * as THREE from 'three';
 import { SIDE, crackBlock } from './crackBlock.ts';
 import { sureWorker } from '../utils/sureWorker.ts';

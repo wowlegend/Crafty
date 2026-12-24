@@ -1,8 +1,6 @@
-// feedbackGrammar.ts — what a mob's edge says this frame (plan docs/superpowers/plans/2026-10-27-crafty-feedback-grammar.md,
-// M1). Every bright thing on a mob means something. A windup heats the ink outline and the rim's colour toward DANGER
-// over the ramp squared (the coil's own ease), and the body keeps its two toon bands, so the threat reads from the edge
-// at any distance, hour and tier; the old whole-body emissive flood hid the bands exactly when the mob had to be read.
-// No React, no store. MobModel writes what mobLook returns into its materials' uniforms.
+// feedbackGrammar.ts: what a mob's edge says this frame. A windup heats the outline and the rim toward DANGER over the ramp
+// squared, and the body keeps its own shading, so the threat reads from the edge at any distance, hour and tier. MobModel
+// writes what mobLook returns into its materials.
 import * as THREE from 'three';
 import { windupRamp, WINDUP_MS } from '../game/attackTelegraph.ts';
 import { isStaggered } from '../game/perfectDodge.ts';
@@ -20,11 +18,11 @@ import type { RimUniforms } from './characterStyle.ts';
  *  Neutral tone map: danger red, and under the bloom threshold, so a mob's eyes stay its only glow. */
 export const DANGER = '#ff3a00';
 /** The danger colour under a red moon, where every edge is already red: past red, toward the white of a forge. */
-export const DANGER_ON_RED = '#ffa23a';
-/** Contact (M2): the outline's colour while a hit flashes. The body's lit band goes white with it (mobNodeMaterials.ts), by the feedback dial, so reduced motion keeps the white edge alone. */
+const DANGER_ON_RED = '#ffa23a';
+/** Contact: the outline's colour while a hit flashes. The body's lit band goes white with it (mobNodeMaterials.ts), by the feedback dial, so reduced motion keeps the white edge alone. */
 export const CONTACT = '#ffffff';
 /** The colour of cold, which an edge takes the more the slower ice has made it. */
-export const CHILL = '#7fd4ff';
+const CHILL = '#7fd4ff';
 // The contact sequence. FLASH holds while the stamp is younger than FLASH_MS OR fewer than MIN_FLASH_FRAMES have been
 // drawn, so a slow frame still shows one; SQUASH then holds for SQUASH_MS AND at least MIN_SQUASH_FRAMES, so it lasts
 // about 50 ms at 120 Hz and at 30 fps alike (a frame count would last 25 ms on one and 100 ms on the other).
@@ -42,7 +40,7 @@ const HOT = new THREE.Color(DANGER);
 const HOT_ON_RED = new THREE.Color(DANGER_ON_RED);
 // The rim is added at RIM.strength, so a colour that must out-shine a red night carries its own gain, in linear light.
 const hotGain = (red: number) => 1 + 3 * red;
-/** A blood monster's own edge (game/eliteRank.js): crimson light that never leaves it, brighter than the moon's. */
+/** A blood monster's own edge (game/eliteRank.ts): crimson light that never leaves it, brighter than the moon's. */
 const BLOOD_REST = new THREE.Color('#ff1626').multiplyScalar(2.4);
 // Held to the very edge, so the body inside it keeps its own bands; a windup under a red moon spreads inward from it.
 const BLOOD_EDGE_POWER = 4;
@@ -94,13 +92,10 @@ export interface MobLook {
 type Seen = Partial<Pick<Mob, 'position'>> & Pick<Mob, 'lastHit' | 'heldUntil' | 'dyingUntil' | 'windupUntil' | 'windupMs' | 'elite' | 'staggerUntil' | 'spellSlowUntil' | 'spellSlowMult'>;
 
 /**
- * The look this frame, into `out`. `now` is the wall
- * clock the hit is stamped on, `wnow` the world clock the worker stamps windupUntil on, `juice` the feedback dial
- * (0 under reduced motion), `seq` the mob's contact record. Contact beats a stagger, which beats a telegraph, which
- * beats rest. A windup ramps over the entity's own windupMs when it has one. At rest the rim is the hour's own light
- * (render/mood.js skyFrameRef `rim`), or a blood monster's crimson; the redder the night, the further past red a windup
- * burns, so it still reads as the hottest thing on the body. `chill` (0..1) is how far ice has slowed it. `blood` says the edge is a blood monster's own; `red` (0..1)
- * how red the edges around it are.
+ * The look this frame, into `out`: contact beats a stagger, which beats a telegraph, which beats rest. `now` is the wall's clock,
+ * which hits are stamped on, `wnow` the world's, for windups; `juice` the feedback dial, `seq` the mob's contact record. At rest
+ * the rim is the hour's own light, or a blood monster's crimson (`blood`); the redder the edges around it (`red`), the further past
+ * red a windup burns. `chill` is how far ice has slowed it.
  */
 export function mobLook<L extends MobLook>(entity: Seen, now: number, wnow: number, juice: number, seq: Contact, out: L): L {
   // A blow of the player's own blade is told by the body it bends and holds (fight/bend.ts), and needs no edge.

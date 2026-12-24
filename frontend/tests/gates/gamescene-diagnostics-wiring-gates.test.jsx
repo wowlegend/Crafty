@@ -4,12 +4,7 @@ import React from 'react';
 import { render, cleanup } from '@testing-library/react';
 import { whenLoaded } from '../_support/whenLoaded.js';
 
-/**
- * A LOST GPU REACHES THE WAY BACK. A phone that backgrounds the tab, or a driver reset, takes the picture away, and the
- * player gets it back only if GameScene's onCreated listens to the renderer R3F really made: glDiagnostics hears the loss, and game/contextRecovery.ts
- * opens it again or frees the pointer and offers the panel. The real GameScene is mounted with R3F's Canvas stubbed: it hands onCreated a fake renderer over a real <canvas>
- * and mounts none of the scene. A real loss on a real canvas is tests/e2e/graphics-lost.spec.js.
- */
+// A lost graphics card reaches the way back: GameScene must listen to the renderer R3F really made. The Canvas is stubbed and hands it a fake one.
 const h = vi.hoisted(() => ({ gl: null, created: 0 }));
 vi.mock('@react-three/fiber', async (importOriginal) => {
   const R = await import('react');

@@ -1,8 +1,6 @@
-// deviceTest.ts — how fast this device's graphics card is, found out by asking it. A phone's best chips draw as fast as a
-// laptop's, a cheap tablet draws a tenth of that, and no browser says which it is: Safari names every card "apple" and
-// gives no memory, so an iPhone 16 Pro used to open on the same plain picture as a phone from 2018. Behind the title, on
-// a small device of its own, this draws the kind of work the game's own pixels are (texture reads and arithmetic) for a
-// tenth of a second. What comes out is work done per millisecond; quality.js tierFor says what it can carry.
+// deviceTest.ts: how fast this device's graphics card is, found out by asking it: no browser says (Safari names every card "apple").
+// Behind the title, on a small device of its own, it draws the kind of work the game's own pixels are for a tenth of a second. What
+// comes out is work done per millisecond; quality.ts tierFor says what it can carry.
 
 /** One pass: this many pixels, each doing ROUNDS rounds of the loop below. */
 const SIDE = 512, ROUNDS = 24;
@@ -22,7 +20,7 @@ const near = (took: number) => Math.max(1.5, took * 0.05);
 /** PURE. What `size` draws take the card beyond one draw, ms, or null while that is not sure. The page is busy as this is asked, and a wait of
  *  its own only ever adds. So the quickest answers count: the line from one draw to `size` draws. Each end has to have been as quick twice, three
  *  answers past one draw have to lie on the line, and none under it, which one does as soon as either end holds a wait. */
-export function cardAdds(seen: Answers, size: number): number | null {
+function cardAdds(seen: Answers, size: number): number | null {
   const one = quickest(seen, 1), adds = quickest(seen, size) - one;
   let first = 0, last = 0, past = 0;
   for (const [n, all] of seen) for (const took of all) {

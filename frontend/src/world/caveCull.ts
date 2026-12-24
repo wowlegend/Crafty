@@ -1,21 +1,13 @@
-// caveCull.ts — what of a chunk lies out of sight underground, for a renderer that wants to skip it. Two answers, both
-// from the chunk's cells alone, worked out by the terrain worker with the mesh:
+// caveCull.ts: what of a chunk lies out of sight underground, worked out by the terrain worker with the mesh. Two answers:
 //
-//  - SKY REACH: which air is joined to the open sky, cell face to cell face, inside the chunk and its two columns of
-//    apron. A triangle on air that is not is a CAVE triangle, and the mesh lists those last (`surfaceIndexCount`,
-//    world/smoothMesher.ts). Four in five of a chunk's ground triangles are.
-//  - SECTION MASKS: for each 16 m of the chunk's height, which pairs of the section's six faces are joined through cells
-//    that are not solid (`sections`; Minecraft's cave culling). A walk from the camera's section, face to face through
-//    the masks, meets every section that can be seen.
+// - Sky reach: which air is joined to the open sky, face to face, inside the chunk and its two columns of apron. A triangle on air that is
+//   not is a cave triangle, and the mesh lists those last (`surfaceIndexCount`, smoothMesher.ts): four in five of a chunk's are.
+// - Section masks: for each 16 m of height, which pairs of the section's six faces are joined through cells that are not solid. A walk from
+//   the camera's section, face to face through the masks, meets every section that can be seen.
 //
-// The first is local, so it is not enough to hide by: a tunnel whose mouth is in the next chunk is a cave here and can be
-// seen into from outside. Hide a chunk's cave triangles only while the walk does not reach the sections that hold them.
-//
-// Each errs toward drawing. A cube standing on the ground (a trunk, a player's roof) is no lid to the sky reach, and
-// water is as open as air to both. The smooth surface follows its cells to half a cell, and where it meets a cube it
-// may round off a corner the cells close; a gap like that is centimetres wide and is not counted.
-//
-// Pure, on bit sets, so it costs a chunk about a tenth of a millisecond.
+// The first is local, so it is not enough to hide by: a tunnel whose mouth is in the next chunk is a cave here and can be seen into from
+// outside. Hide a chunk's cave triangles only while the walk does not reach the sections that hold them. Each errs toward drawing: a cube on
+// the ground (a trunk, a roof) is no lid to the sky reach, and water is as open as air.
 import { CHUNK_SIZE, CHUNK_HEIGHT } from './chunkLayout.ts';
 
 const COLUMN_WORDS = CHUNK_HEIGHT / 32;

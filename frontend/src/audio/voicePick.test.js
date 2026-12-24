@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import manifest from './sfxManifest.json';
 import { MOB_TYPES } from '../game/mobTypes.js';
-import { pickVoice, roomFor, hitVoice, noticeVoice, painVoice, breakVoice, placeVoice, VOICED_BLOCKS } from './voicePick.js';
+import { pickVoice, roomFor, hitVoice, noticeVoice, painVoice, breakVoice, placeVoice } from './voicePick.ts';
+import { BLOCK_ID } from '../world/blockIds.ts';
+import { VOICES } from './synthVoices.ts';
 
 describe('pickVoice', () => {
   it('never plays the same recorded take twice running, and plays them all', () => {
@@ -11,13 +13,10 @@ describe('pickVoice', () => {
     expect(new Set(heard)).toEqual(new Set(['a', 'b', 'c']));
   });
 
-  it('plays the synth voice, at the material\'s rate, until the recorded one has loaded', () => {
-    const bank = { footstep: 'synth step', hit: 'synth hit' };
-    expect(pickVoice(bank, 'footstep:stone')).toEqual({ buffer: 'synth step', rate: 0.8 });
-    expect(pickVoice(bank, 'land:stone')).toEqual({ buffer: 'synth step', rate: 0.7 });
-    expect(pickVoice(bank, 'hit:scale')).toEqual({ buffer: 'synth hit', rate: 1 });
-    bank['footstep:stone'] = { takes: ['stone'] };
-    expect(pickVoice(bank, 'footstep:stone')).toEqual({ buffer: 'stone', rate: 1 });
+  it('plays the voice before the colon for a stuff the bank has not got', () => {
+    const bank = { hit: 'synth hit', 'hit:bone': { takes: ['bone'] } };
+    expect(pickVoice(bank, 'hit:wood')).toEqual({ buffer: 'synth hit', rate: 1 });
+    expect(pickVoice(bank, 'hit:bone')).toEqual({ buffer: 'bone', rate: 1 });
     expect(pickVoice(bank, 'nobody:here')).toBeNull();
     expect(pickVoice(undefined, 'hit')).toBeNull();
   });
@@ -32,12 +31,18 @@ it('one blow through twelve husks is three blows to the ear, and the next blow i
   expect(struck('hit:flesh', 1100)).toBe(3);
 });
 
+it('what hands and feet do is heard before the recordings have come, and at the title, where they are not asked for', () => {
+  for (const name of ['uiOpen', 'uiClose', 'footstep:grass', 'land:stone', 'jump', 'blockBreak:wood', 'blockPlace:stone', 'pickup', 'craft', 'swing', 'swing:heavy', 'hit:flesh', 'parry', 'magicCast', 'magicHit', 'aggroGrowl:zombie']) {
+    expect(pickVoice(VOICES, name), name).toBeTruthy();
+  }
+});
+
 describe('the recorded bank answers for what the game asks', () => {
   const has = (name) => expect(manifest.voices[name], name).toBeTruthy();
   it('every ground underfoot, every mob struck, every block broken and placed', () => {
     for (const ground of ['grass', 'dirt', 'stone', 'sand', 'snow', 'wood']) { has(`footstep:${ground}`); has(`land:${ground}`); }
     for (const type of Object.keys(MOB_TYPES)) has(hitVoice(type));
-    for (const block of VOICED_BLOCKS) { has(breakVoice(block)); has(placeVoice(block)); }
+    for (const block of Object.keys(BLOCK_ID)) if (block !== 'air' && block !== 'water') { has(breakVoice(block)); has(placeVoice(block)); }
     for (const name of ['hit:scale', 'swing', 'swing:heavy']) has(name);
   });
   it('every mob in its own voice: seeing you, hurt, falling', () => {

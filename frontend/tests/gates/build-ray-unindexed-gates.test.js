@@ -11,20 +11,7 @@ import { addCarrier } from '../../src/game/movingGround.js';
 import { BASE_CAPSULE } from '../../src/game/beasts.js';
 import { EYE_HEIGHT_M } from '../../src/combat/swingOrigin.js';
 
-/**
- * THE BUILD RAY SEES WHAT WAS MADE SINCE THE LAST WORLD STEP (src/world/buildRay.js, which Terrain.jsx hands the verbs as
- * GameMethods.castBuildRay).
- *
- * Rapier (rapier3d-compat 0.19.2) answers world.castRay from a broad-phase BVH that only a world step updates, so a cell's
- * stand-in cuboid placed by a click, and a chunk trimesh made by a React commit, are missed by every ray until the next
- * step. Two clicks between one pair of frames aimed the second through the first click's new cell (registry
- * REVIEW:fix-invisible-box:rays-before-step). With real Rapier, the real placeAtHit and the real placed-cell registry:
- *   - a right click on the ground, then a second build ray before any step, aims at the first click's cell, nearer than the
- *     ground; the world's own query in the same window still reads the ground (the window is open in the run);
- *   - a chunk's trimesh made since the last step (registry landed) in front of the ground is what the ray hits.
- * BLIND SPOT: the camera stands in for the Player's (a fixed eye over a still body). The mob ground and floor ask
- * no ray (world/groundIndex.js; tests/gates/ground-index-gates.test.js).
- */
+// The build ray sees what was made since the last world step (world/buildRay.ts), which Rapier's own query does not.
 
 beforeAll(async () => {
   await RAPIER.init();

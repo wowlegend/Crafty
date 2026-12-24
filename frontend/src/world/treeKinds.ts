@@ -1,5 +1,5 @@
 // The trees of the world: which kinds stand in it, in the order the terrain worker numbers them in a chunk's `trees`
-// array (world/treePlanting.js plants them, render/trees draws them). The last two are never planted: they stand where the
+// array (world/treePlanting.ts plants them, render/trees draws them). The last two are never planted: they stand where the
 // world was broken (missions/mend), bare until the place is mended and in coral leaf after.
 export const TREE_KINDS = ['oak', 'birch', 'maple', 'pine', 'snowpine', 'jungle', 'acacia', 'willow', 'palm', 'snag', 'sapling', 'bigcap', 'stool', 'great', 'coral', 'coralbare'] as const;
 export type TreeKind = (typeof TREE_KINDS)[number];

@@ -1,4 +1,4 @@
-// farTextures.js: the far land's three small repeating textures, computed once by its worker. No image is loaded: a
+// farTextures.ts: the far land's three small repeating textures, computed once by its worker. No image is loaded: a
 // painter's cloth of soft noise (blotches, ridges, grain), its slopes for shading rock, and a roof of tree crowns seen
 // from above. Each tiles, and each is read at sizes that never line up with one another. Pure.
 
@@ -78,7 +78,7 @@ export function topTextures() {
 
 /** The roof of crowns: r and g the crown's normal in x and y, b its height (0 between crowns), a the crown's rank, so a
  *  sparse wood shows only the crowns ranked under its density. */
-export function roofTexture() {
+function roofTexture() {
   const n = TILE_N, out = new Uint8Array(n * n * 4), crowns: { x: number; y: number; r: number; top: number; rank: number }[] = [];
   for (let j = 0; j < ROOF_CROWNS; j++) {
     for (let i = 0; i < ROOF_CROWNS; i++) {

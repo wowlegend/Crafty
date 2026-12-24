@@ -4,13 +4,12 @@ import * as THREE from 'three';
 import { skyFrameRef } from './mood.ts';
 import { createSunNodeMaterial } from './SkyLife.tsx';
 
-// The sun as an object: what the light shafts are cast from. It rides the frame's `sunDir` at a fixed distance from the
-// camera and hides once it is under the horizon. Its colour is the SUN's, never the key light's, which is the moon's
-// from the moment the sun touches the horizon.
-//
-// The dome paints the sun's face behind the clouds (render/skyDomeNodeMaterial.ts), so this ball sits on a layer the world's camera does not draw:
-// only the shafts' own pass sees it, dimmed by the clouds in front of it. It stands past the farthest land, so a ridge a kilometre off still
-// blocks its shafts.
+/**
+ * The sun as an object: what the light shafts are cast from. The dome paints the sun's face behind the clouds, so this ball sits
+ * on a layer the world's camera does not draw and only the shafts' own pass sees it, dimmed by the clouds in front of it. It
+ * stands past the farthest land, so a ridge a kilometre off still blocks its shafts. Its colour is the sun's, never the key
+ * light's, which is the moon's once the sun is down.
+ */
 const SUN_HIDE_Y = -0.05;
 const SHAFTS_ONLY = 31;
 const AWAY = 2850;

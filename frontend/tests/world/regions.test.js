@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { makeWorldNoise } from '../../src/world/worldNoise.js';
 import { DEFAULT_WORLD_SEED } from '../../src/world/worldSeed.js';
-import { climateAt, computeHeight, wildness, HOME_CALM_INNER } from '../../src/world/heightAt.js';
+import { climateAt, computeHeight } from '../../src/world/heightAt.js';
+import { wildness, HOME_CALM_INNER } from '../../src/world/wilds.ts';
 import { pickBiome } from '../../src/world/biomeTable.js';
 import { OCEAN_CONTINENT_THRESHOLD } from '../../src/world/oceanProfile.js';
 import { landBeforeMissions } from '../../src/world/heightAt.js';

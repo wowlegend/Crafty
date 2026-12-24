@@ -1,7 +1,5 @@
-// The first-person hands as a viewmodel: their own scene and camera, drawn right after the world in its own pass
-// (render/nodePostFx.tsx), so they take the grade, SMAA, tone mapping and bloom like everything else but never
-// sink into a wall. No JSX here, so the projection, the value floor and the anchors are node-testable
-// (tests/gates/viewmodel-gates.test.js); render/ViewmodelLayer.tsx mounts the hands into this scene.
+// viewmodel.ts: the first-person hands' own scene and camera, drawn right after the world in its own pass (nodePostFx.tsx), so they take
+// the grade, the tone curve and the bloom like everything else but never sink into a wall. ViewmodelLayer.tsx mounts the hands into it.
 import * as THREE from 'three';
 
 import type { makeSkyFrame } from './mood.js';
@@ -13,11 +11,9 @@ import { installValueFloor } from './valueFloor.js';
 import { installSkyLight } from './skyLightNode.ts';
 
 /**
- * fov: vertical degrees, fixed, so the main camera's speed FOV (75 to 85) does not stretch the hands.
- * depthSlice: the share of the depth buffer the hands occupy, at its near end. Not a depth clear: the sun's shafts test
- * the sun against the depth after the hands are drawn, so the world's depth and the hands' must both be in the buffer then; a clear would leave the hands' alone and
- * the sun would shine through every wall. In the slice the hands are nearer than any world surface beyond
- * near / (1 - depthSlice) of the main camera (0.102 m against its 0.1 m near plane), and still test against each other.
+ * fov: vertical degrees, fixed, so the main camera's speed FOV does not stretch the hands.
+ * depthSlice: the share of the depth buffer the hands occupy, at its near end, where they are nearer than any wall and still test against
+ * each other. Not a depth clear: the sun's shafts test the depth after the hands are drawn, and the sun would shine through every wall.
  */
 export const VIEWMODEL = { fov: 60, near: 0.05, far: 6, depthSlice: 0.02 } as const;
 
@@ -70,9 +66,7 @@ export function makeHandLightRig() {
 
 const _lw = new THREE.Vector3();
 
-/** The light a point light `L` puts on a point at world `eye`, by three's own falloff (its distance cut-off, windowed,
- *  and its decay), ignoring colour and facing. 0 past its reach, when dark, or for a light kept off the hands
- *  (userData.lightsHands false: the player's own beast core, render/lightPool.jsx PooledLight). */
+/** The light a point light `L` puts on a point at world `eye`, by three's own falloff. 0 for one kept off the hands (lightPool.tsx `lightsHands`). */
 export function lightAtEye(L: THREE.PointLight, eye: THREE.Vector3) {
   if (!(L.intensity > 0) || L.userData.lightsHands === false) return 0;
   const d = L.getWorldPosition(_lw).distanceTo(eye);
@@ -91,10 +85,8 @@ const _topScore: number[] = new Array(HAND_POINT_LIGHTS).fill(0);
 const _eyeW = new THREE.Vector3();
 
 /**
- * Mirror the world's point lights (`lights`, an array of three PointLights) that put the most light on the eye into
- * the rig's `points` (at most HAND_POINT_LIGHTS), each at its place relative to `camera` (view space, where the hands
- * are drawn), with its colour, intensity, reach and decay; the rest of the rig goes dark. Returns how many were taken.
- * The ranking is an insertion into fixed arrays, so a frame allocates nothing.
+ * Mirror the lights that put the most light on the eye into the rig's `points`, each at its place in the camera's view; the rest go dark.
+ * Returns how many were taken. The ranking is an insertion into fixed arrays, so a frame allocates nothing.
  */
 export function mirrorPointLights(lights: readonly THREE.PointLight[], camera: THREE.Camera, points: readonly THREE.PointLight[]) {
   camera.getWorldPosition(_eyeW);
@@ -130,11 +122,8 @@ export function mirrorPointLights(lights: readonly THREE.PointLight[], camera: T
 }
 
 /**
- * The hands receive no shadow, so the world's shadow reaches them through this instead: a ray from the eye toward the
- * key light, every `everyS`, against the world's fixed colliders; where it is blocked (a cave, a roof, a tree) the key
- * on the hands fades out over `easeS`, as the world around them is in the sun's shadow. `reachM` is the far corner of
- * the loaded square at the largest render distance, so every chunk collider that can stand in the sun's way is in
- * reach; one ray at 10 Hz.
+ * The hands receive no shadow, so the world's reaches them by a ray from the eye toward the key light, every `everyS`, against the world's
+ * colliders: where it is blocked the key on the hands fades out over `easeS`. `reachM` is the far corner of the loaded land at its largest.
  */
 const LOADED_CORNER_M = (Math.max(...Object.values(TIERS).map((t) => t.renderDistance)) + 0.5) * CHUNK_SIZE * Math.SQRT2;
 export const HAND_SHADE = { everyS: 0.1, reachM: Math.ceil(LOADED_CORNER_M), easeS: 0.12 } as const;
@@ -150,10 +139,8 @@ const _v = new THREE.Vector3();
 const _flashColor = new THREE.Color(FLASH_COLOR);
 
 /**
- * Copy the sky frame's light onto the hand rig. The hands sit in view space, so the key's world direction and the sky's up are turned
- * by the inverse of the camera's world rotation: the key lights the side of the gauntlet that faces the sun.
- * `keyVisibility` scales the key (the world's shadow, HAND_SHADE); `flash` is the storm's lightning on the sky term,
- * added as the world's hemisphere takes it (game/lightning.js hemiWithFlash).
+ * Copy the sky frame's light onto the hands' rig. They sit in view space, so the key's direction and the sky's up are turned by the inverse
+ * of the camera's rotation. `keyVisibility` scales the key (HAND_SHADE); `flash` is the storm's lightning on the sky's light.
  */
 export function mirrorSkyLight(
   frame: Pick<ReturnType<typeof makeSkyFrame>, 'ambient' | 'ambientIntensity' | 'hemiSky' | 'hemiGround' | 'hemiIntensity' | 'keyColor' | 'keyDir' | 'keyIntensity'>,
@@ -201,7 +188,7 @@ type Side = 'right' | 'left';
 export const HAND_ANCHORS: Readonly<Record<Side, Triple>> = { right: [0.45, -0.36, -0.86], left: [-0.46, -0.36, -0.86] };
 
 /** A fist's centre stays within this share of the visible half-width at its depth, so it is in frame at any aspect. */
-export const HAND_EDGE = 0.58;
+const HAND_EDGE = 0.58;
 const FIST_HALF_M = 0.115;
 
 /** The fists' rest positions for a window of `aspect` (width / height): the authored anchors, pulled inward on a narrow

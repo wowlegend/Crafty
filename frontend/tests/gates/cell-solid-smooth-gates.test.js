@@ -3,19 +3,8 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import { CHUNK_SIZE } from '../../src/world/chunkLayout.js';
 import { cellSolid } from '../../src/game/formFit.js';
 
-// A CELL INSIDE SMOOTH GROUND READS SOLID (World W2 U5). The load fit and the stuck-in-rock watch ask whether a cell is
-// solid ground from the trimeshes alone (game/formFit.js cellSolid). Counting the faces a ray up the cell crosses was
-// right for the cube ground, whose every chunk mesh is closed; on smooth ground a cube's foot sinks into the ground, a
-// cube face and a smooth face lie back to back on one plane, and the smooth field draws no face under its lowest ground.
-// Under the Hearth the count read the rock as open, the load stood the player in it, and the e2e quest-text zombie was
-// staged on a floor the player stood under (e2e quest-text on 4c4cc305).
-//
-// The real case: the worker's own chunks round the Hearth, smooth and cubes, as Rapier trimeshes placed where Terrain.jsx
-// places them. The cube ground, read by the old count (closed meshes, where it is right), is the truth: the voxels are
-// the same under both grounds. Beside it a CONTROL that the count misreads the smooth ground there, so the scenario is
-// one that needs the fix.
-//
-// Mutation-Proof: see the commit's trailer.
+// Whether a cell inside smooth ground is solid (game/formFit.ts cellSolid), told from the meshes alone, where a cube's foot sinks into the ground and two faces
+// lie back to back. The load's fit and the watch for a stuck player go by it.
 
 // The worker module assigns self.onmessage at import and posts through self.postMessage, so it runs behind a stand-in
 // `self`, as in smooth-ground-floor-gates; the stand-in is taken away before Rapier steps, whose wasm glue reads a
@@ -33,7 +22,7 @@ beforeAll(async () => {
   try { await import('../../src/world/terrain.worker.js'); } finally { delete globalThis.self; }
 });
 
-/** A Rapier world holding the worker's meshes for the 3x3 chunks round (x, z) with `ground`, as Terrain.jsx places them. */
+/** A Rapier world holding the worker's meshes for the 3x3 chunks round (x, z) with `ground`. */
 function worldAround(x, z, ground) {
   send('init', { ground });
   send('load_modifications', { modifications: [] });

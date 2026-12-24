@@ -9,25 +9,8 @@ import { CHUNK_SIZE, voxelIndex } from '../../src/world/chunkLayout.js';
 import { DEFAULT_WORLD_SEED } from '../../src/world/worldSeed.js';
 import { loadTerrainWorker, sendToWorker, readVoxel, workerVerbIo } from '../_support/terrainWorker.js';
 
-// THE STORE'S RECORD AND THE WORKER'S VOXELS AGREE, WHATEVER LANDS BETWEEN AN EDIT AND ITS ANSWER (DECISIONS 2026-10-31
-// item 270). A placement records its cells when the worker answers; a single mine and the dragon's smash record theirs
-// at the click. So a placement answered after a mine of its own stand-in wrote its block over the mine's air: the worker
-// held air, the save held the block, and a reload brought the mined block back while the player kept its payment (lane
-// L6 round 1, static finding 1, dynamic P8). Every transport the unit suite had answered at the click, so nothing ever
-// landed in between. This drives the real terrain worker (terrain.worker.js through tests/_support/terrainWorker.js),
-// which takes each message as it is posted, in order, with its replies held back until the test hands them over, as a
-// busy worker's are; and the real placeAtHit, mineAtHit and bossSmash, on a site whose every cell this file sets.
-//  - named interleavings: place then mine then answer, a chest placed then mined, the smash over a pending placement,
-//    two placements of one cell (the worker fills the first and refuses the second: the first must still record), and a
-//    mine between two placements of one cell (the second records);
-//  - a seeded run of placements, single mines, Delete Tool removals, smashes and answers at random over a small box:
-//    whenever no answer is owed, the record equals the worker's voxel at every cell of the box, and each block kind
-//    is conserved between the inventory and the world.
-//
-// WHAT THIS DOES NOT CHECK: Terrain.jsx's own wiring of the transport (tests/e2e/build-placement.spec.js drives the verbs
-// in the running app), a page reload with an answer in flight (registry REVIEW:l6:edit-answer-lost-at-reload).
-//
-// Mutation-Proof: see the commit trailer.
+// The store's record and the worker's voxels agree, whatever lands between an edit and its answer: a placement is recorded when the worker answers, a single
+// mine and the dragon's smash at the click. Where they part, a save holds a block the world does not. The last case tries many random orders.
 
 const CX = 24, CZ = 24;
 const OX = CX * CHUNK_SIZE, OZ = CZ * CHUNK_SIZE;
@@ -62,7 +45,7 @@ afterEach(() => {
   useGameStore.setState(useGameStore.getInitialState(), true);
 });
 
-/** The verbs, each as the verb router calls it, over one deferred transport (one per page, as Terrain.jsx has one). */
+/** The verbs, each as a click calls it, over one transport whose answers wait until told. */
 function verbs(io) {
   return {
     place(c, type = 'stone', mode = 'single', size = 1) {
@@ -75,8 +58,7 @@ function verbs(io) {
       return mineAtHit({ hitPoint: new THREE.Vector3(c.x + 0.5, c.y + 1, c.z + 0.5), normal: { x: 0, y: 1, z: 0 }, direction: new THREE.Vector3(0, -1, 0),
         targetedX: c.x, targetedY: c.y, targetedZ: c.z, targetCoords: key(c) }, { post: io.post, editCells: io.editCells, playBreak: () => {} });
     },
-    /** The dragon's smash over exactly cell `c`: the ground probe answers c's top face, as Terrain.jsx's probe answers a
-     *  column's (the smash breaks the block under the face, one a column). */
+    /** The dragon's smash over exactly cell `c`. */
     smash(c) {
       useGameStore.setState({ terrainWorker: { postMessage: io.post }, getMobGroundLevel: (x, z) => (x === c.x && z === c.z ? c.y + 1 : null) });
       destroyVoxelsInRadius(new THREE.Vector3(c.x + 0.5, c.y + 0.5, c.z + 0.5), 0.6, 8);
@@ -109,7 +91,7 @@ describe('a placement\'s late answer never writes over a later record (named int
     expect({ record: recorded(C), voxel: readVoxel(C.x, C.y, C.z), chest: S().chests.has(key(C)) }, 'a ghost chest or a record over air was left')
       .toEqual({ record: 0, voxel: 0, chest: false });
     expect({ chest: S().inventory.blocks.chest, wood: S().inventory.blocks.wood },
-      'the mined chest was not paid back as the chest it was (registry REVIEW:l7:chest-mined-before-its-answer-pays-wood)')
+      'the mined chest was not paid back as the chest it was')
       .toEqual({ chest: 2, wood: 0 });
   });
 
@@ -140,7 +122,7 @@ describe('a placement\'s late answer never writes over a later record (named int
       .toEqual({ chest: 2, stone: 40, wood: 0 });
   });
 
-  it('a lantern placed, then mined before the answer, leaves no record and no light (registry REVIEW:lantern:mine-undone-by-late-place)', async () => {
+  it('a lantern placed, then mined before the answer, leaves no record and no light', async () => {
     useGameStore.setState((s) => ({ inventory: { ...s.inventory, blocks: { ...s.inventory.blocks, lantern: 1 } } }));
     const io = workerVerbIo({ onBroken: creditBrokenBlock, deferred: true });
     const v = verbs(io);
@@ -187,10 +169,7 @@ describe('a placement\'s late answer never writes over a later record (named int
   });
 });
 
-// THE DELETE TOOL'S NOTICE NEVER ACCUSES A BLOCK THE PLAYER PLACED (DECISIONS 2026-10-31 item 279; lane L6 round 2, static
-// finding 3). A click that takes nothing says why, and the first wording said the tool takes only blocks the player placed:
-// untrue of a chest the player placed (a chest is never taken) and of a block placed a moment ago (its record is written
-// when the worker answers). It now states the rule, chests included, and stays silent while an answer is owed.
+// A click of the Delete Tool that takes nothing says why, and never accuses a block the player placed.
 describe('a Delete Tool click that takes nothing says the rule, and says nothing about a block still being placed (real worker)', () => {
   it('a chest the player placed stays, nothing reaches the worker, and the one notice names chests', async () => {
     const notes = [];
