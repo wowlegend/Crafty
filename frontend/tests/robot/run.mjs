@@ -56,10 +56,10 @@ export async function openPage(browser, hands) {
 /** What of the game's screen is looked at when the phone is turned. */
 const SCREEN = '.hud, [data-touch-layer], .hud-edge', OVER = '[role="dialog"], [role="alertdialog"], .menu-head';
 
-/** The build as a static host serves it. With `drops`, over a line that cuts each file off halfway once, but for the page and what it
- *  names itself (a page whose own first script is lost is a page that did not open); `lost` is what was never asked for again. */
+/** The build as a static host serves it. With `drops`, over a line that cuts each file off halfway once, but for the page and its
+ *  title's own scripts (a page that lost those did not open); `lost` is what was never asked for again. */
 export function serve(dir, { drops = false } = {}) {
-  const cut = new Set(), came = new Set(), first = drops ? readFileSync(join(dir, 'index.html'), 'utf8') : '';
+  const cut = new Set(), came = new Set(), first = drops ? readFileSync(join(dir, 'index.html'), 'utf8').replace(/<link[^>]*fetchpriority="low"[^>]*>/g, '') : '';
   const server = createServer((req, res) => {
     const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     let file = join(dir, path);
