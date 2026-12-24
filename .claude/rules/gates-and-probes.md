@@ -36,7 +36,8 @@ rewrite and has caught nothing a player saw. A rule about code belongs in `oxlin
   On main and with the label all but `keys` and `long` go into a new world, with dice of their own: the log's last line says which, and
   `--seed <dice>` plays it again. Something rare in a fight? Play fifty with fifty seeds before you say it is gone.
   `line` is a first visit over a line that cuts every file off halfway once (`--line drops`), `full` one that can keep nothing (`--storage full`).
-- **Who presses anything** (`tests/robot/legs/anything.js`, the players `wild` and `mash`): four hundred things nobody planned, and after every
+- **Who presses anything** (`tests/robot/legs/anything.js`, the players `wild`, on from one of the old saves, and `mash`): at home, at a mission or a
+  shrine, four hundred things nobody planned, and after every
   few the hero has to answer and the page to close. A new key goes in its `KEYS`; buttons it finds by itself. What it stops at is a fault
   even if no one would do that on purpose: its message ends with the last twelve things it did.
 - **Speed** (`speed.yml`, `node scripts/perf/speed.mjs`): two builds take turns in one browser, never one after the other.

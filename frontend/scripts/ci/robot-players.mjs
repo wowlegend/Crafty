@@ -10,12 +10,13 @@
  * download artifacts but can fetch refs. Exit 0 when all got through.
  */
 import { execFileSync, spawn } from 'node:child_process';
-import { copyFileSync, createWriteStream, mkdirSync, readFileSync } from 'node:fs';
+import { copyFileSync, createWriteStream, mkdirSync, readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 
 const FRONTEND = fileURLToPath(new URL('../..', import.meta.url));
+const SAVES = readdirSync(join(FRONTEND, 'tests/saves')).filter((f) => f.endsWith('.json')).sort();
 /** Each player's hands and what it is there for; with no legs of its own, the whole journey. */
 const PLAYERS = {
   keys: ['--hands', 'keys'],
@@ -28,8 +29,8 @@ const PLAYERS = {
   // Over a line that cuts every file off halfway once, and with a storage that is full.
   line: ['--hands', 'phone', '--line', 'drops', '--legs', 'title,first fight,first errand,mine and forge,powers'],
   full: ['--hands', 'phone', '--storage', 'full', '--legs', 'title,first fight,death'],
-  // Whoever presses anything: with the pup, the kite and the hook, and in a new world with a thumb.
-  wild: ['--hands', 'keys', '--save', 'tests/saves/2026-12-23-pup-and-glider.json', '--legs', 'title,anything goes,save and reload'],
+  // Whoever presses anything: on from an old world, another one every time (the newest with no SEED), and in a new one with a thumb.
+  wild: ['--hands', 'keys', '--save', `tests/saves/${SAVES[process.env.SEED ? process.env.SEED % SAVES.length : SAVES.length - 1]}`, '--legs', 'title,anything goes,save and reload'],
   mash: ['--hands', 'touch', '--legs', 'title,first fight,anything goes,save and reload'],
 };
 
