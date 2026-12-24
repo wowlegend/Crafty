@@ -18,7 +18,7 @@ import type { Point } from '../types/place.ts';
 /** What each is to a pick: how far it reaches from its middle at scale 1, the blows it takes, what it pays, both by its scale. */
 const THINGS: Record<number, { wide: number; blows: (scale: number) => number; pays: [BlockName, (scale: number) => number]; pale: string; dark: string }> = {
   [K.boulderA]: { wide: 0.75, blows: (s) => Math.round(2 + s), pays: ['stone', (s) => Math.round(2 + 3 * s)], pale: '#b9b3a6', dark: '#857f75' },
-  [K.boulderB]: { wide: 0.6, blows: (s) => Math.round(2 + s), pays: ['stone', (s) => Math.round(2 + 3 * s)], pale: '#b9b3a6', dark: '#857f75' },
+  [K.boulderB]: { wide: 0.75, blows: (s) => Math.round(2 + s), pays: ['stone', (s) => Math.round(2 + 3 * s)], pale: '#b9b3a6', dark: '#857f75' },
   [K.log]: { wide: 1.4, blows: () => 2, pays: ['wood', () => 4], pale: '#dcb57c', dark: '#6b5238' },
   [K.stump]: { wide: 0.6, blows: () => 2, pays: ['wood', () => 2], pale: '#dcb57c', dark: '#6b5238' },
 };

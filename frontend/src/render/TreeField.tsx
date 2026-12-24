@@ -200,8 +200,8 @@ export default function TreeField({ loaded = loadedTrees }: { loaded?: Loaded })
   const worker = useMemo<{ current: Worker | null }>(() => ({ current: null }), []);
   useEffect(() => {
     // Its script is one file that can fail to come (flaky Wi-Fi, a tab from before a deploy), and the trees are solid
-    // whether or not they are drawn: it is started again as a lost chunk is asked for again (ui/panels/lazyPanels.js). An
-    // error in one that has answered is one shape's, and costs that shape alone.
+    // whether or not they are drawn: it is started again until it comes. An error in one that has answered is one shape's,
+    // and costs that shape alone.
     if (!group.current) return undefined;
     let lost = 0, timer = 0;
     const hear = (data: TreeNews) => { if (stage.current !== s) return; s.told(data); invalidate(); };
@@ -212,7 +212,7 @@ export default function TreeField({ loaded = loadedTrees }: { loaded?: Loaded })
       w.onerror = () => {
         if (came) return;
         w.terminate();
-        if (lost < SLOT_RETRIES) timer = window.setTimeout(() => { start(); stage.current?.again(); }, SLOT_RETRY_MS * 2 ** lost);
+        timer = window.setTimeout(() => { start(); stage.current?.again(); }, SLOT_RETRY_MS * 2 ** Math.min(lost, SLOT_RETRIES - 1));
         lost += 1;
       };
     };
