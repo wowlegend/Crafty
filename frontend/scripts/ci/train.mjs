@@ -41,9 +41,12 @@ const names = (l) => l.map((p) => `#${p.number}`).join(' ');
 
 /** PURE. A run's word from its jobs: 'green', 'red', 'slow' (only time limits were hit), or null while it can be either. */
 export function word(run, jobs = []) {
-  // Every job but the last, which only adds them up and can wait minutes for a machine.
+  // Every job but the last, which only adds them up and can wait minutes for a machine. By name, so that none is missing: ci.yml
+  // has the lint, the logic in as many parts as it says, and the play.
   const real = jobs.filter((j) => !/ ok$/.test(j.name));
-  if (run?.status !== 'completed' && real.length > 6 && real.every((j) => j.conclusion === 'success')) return 'green';
+  const parts = real.filter((j) => j.name.startsWith('logic'));
+  const all = ['lint', 'play'].every((n) => real.some((j) => j.name.startsWith(n))) && parts.length === Number(parts[0]?.name.split('/')[1]);
+  if (run?.status !== 'completed' && all && real.every((j) => j.conclusion === 'success')) return 'green';
   if (run?.status === 'completed' && run.conclusion === 'success') return 'green';
   if (real.some((j) => j.conclusion === 'failure')) return 'red';
   return run?.status === 'completed' ? 'slow' : null;
