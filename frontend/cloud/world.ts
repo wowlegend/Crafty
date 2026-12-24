@@ -251,7 +251,7 @@ export class World extends DurableObject<Env> {
   /** Nothing is left that was made from an address. */
   #unsalt() {
     for (const key of ['salt', 'barred', 'new']) { this.#use.rows += 1; this.ctx.storage.kv.delete(key); }
-    if (!this.#world) this.#sql("UPDATE world SET state = json_set(state, '$.book.took', json('{}')) WHERE state LIKE '%\"took\"%'"); // while it is up it does so itself (src/open/rules.ts)
+    if (!this.#world) this.#sql("UPDATE world SET state = json_set(state, '$.book.took', json('{}')) WHERE state LIKE '%\"took\"%'"); // while it is up #save sees to it
     this.#sql('DELETE FROM reports');
   }
   /** Whether somebody who was never here may come from there. A new name costs nothing: so many in a day, and none until the day is over
@@ -446,7 +446,9 @@ export class World extends DurableObject<Env> {
           if (!body) this.#sql('DELETE FROM chests WHERE cell = ?', cell);
           else this.#sql('INSERT OR REPLACE INTO chests VALUES (?, ?, ?)', cell, Number(who), JSON.stringify(body));
         }
-        this.#sql('UPDATE world SET state = ?', JSON.stringify(state));
+        // The book holds marks of households. They are written down only while something sees to it that they go (#mark).
+        const salted = this.ctx.storage.kv.get('salt') !== undefined;
+        this.#sql('UPDATE world SET state = ?', JSON.stringify(state, (k, v: unknown) => (k === 'took' && !salted ? {} : v)));
       });
       world.kept(); // else all of it is tried again
       if (now - this.#placedAt >= PLACES_MS) { this.#place(null, now); this.#placedAt = now; }

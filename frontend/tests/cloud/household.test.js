@@ -220,6 +220,17 @@ it('nothing made from an address is left after a day, and who only passed by is 
   expect(count('people')).toBe(0);
 });
 
+it('nor of who built there while the day of the marks ended', async () => {
+  const a = await s.come('203.0.113.7', who(1)); await pass(2000); a.leave(); await pass(DAY - 60_000);
+  const b = await s.come('198.51.100.1', who(2)), took = () => JSON.parse(db().prepare('SELECT state FROM world').get().state).book.took;
+  const put = (x) => { const w = globalThis.cloudGame.last, id = [...w.here.values()][0].key; w.blocks.set(`${x}_40_200`, 3); w.rules.dug(id, [[`${x}_40_200`, 3]]); };
+  await pass(2000); put(200); put(201); await pass(20_000); b.echo();
+  expect(Object.keys(took()).length).toBe(1);
+  for (let t = 0; t < 90; t++) { await pass(1000); b.echo(); }
+  put(202); b.leave(); await pass(2000);
+  expect(took()).toEqual({});
+});
+
 it('a sign-in goes after its days and a short code after its minutes, though nobody comes', async () => {
   const d = phone(); await d.make(); await d.say('code');
   const { db } = [...s.env.HEROES.objects.values()][0].ctx.storage, count = (t) => db.prepare(`SELECT count(*) AS n FROM ${t}`).get().n;
