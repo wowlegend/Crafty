@@ -8,11 +8,13 @@ import type { WebGPURenderer } from 'three/webgpu';
 import { coverMap } from '../coverMap.ts';
 import { wind } from '../wind.ts';
 import { crowns, TWIG_ROOM } from './crowns.ts';
+import { firstTime } from './firstTime.ts';
 import { LEAVES, TREES, TREE_WORDS, TWIGS, TWIGS_SHADER, leafShader } from './leafShaders.ts';
 import { TWIG_WORDS } from './twigs.ts';
-import { BLAST, HERO, CELL, CHOOSE, FRAME_FLOATS, GRASS, PAST, SIDE, drawShader, expandShader, markShader, type Kind } from './swardShaders.ts';
+import { BLAST, HERO, CELL, CHOOSE, FRAME_FLOATS, GRASS, PAST, SIDE, SMALL, drawShader, expandShader, markShader, type Kind } from './swardShaders.ts';
 import { skyFrameRef } from '../mood.ts';
 import { askAgain } from '../../utils/askAgain.ts';
+import { turn } from '../../utils/turns.ts';
 import { sightline } from '../seeThrough.ts';
 import tuftsUrl from './tufts.bin?url';
 
@@ -21,10 +23,13 @@ type Backend = { device: GPUDevice; get(t: object): { texture: GPUTexture } };
 const S = 0x80, D = 0x8, U = 0x40, INDIRECT = 0x100, INDEX = 0x10; // GPUBufferUsage, which a page without WebGPU does not have
 
 /** How far the tufts stand close, how far the wider ones reach beyond, and the least points a blade covers, by tier (quality.js). */
-export const SWARD_TIERS = { low: { reach: 11, end: 30, least: 1.9 }, med: { reach: 16, end: 44, least: 1.45 }, high: { reach: 21, end: 62, least: 1.35 } };
+export const SWARD_TIERS = { low: { reach: 11, end: 30, least: 1.9 }, med: { reach: 16, end: 44, least: 1.45 }, high: { ...(SMALL ? { reach: 16, end: 44 } : { reach: 21, end: 62 }), least: 1.35 } };
 
 /** Which fields a draw takes: all, or for the price of a part of it only the leaves, none, or all with no point of theirs filled in. */
 const DRAWS: Record<'draw' | 'empty' | 'points' | 'leaves', [number, number]> = { draw: [0, 2], empty: [0, 0], points: [0, 2], leaves: [1, 2] };
+
+/** The pictures it is watched for: the first has no last one to look at, and what reads that comes with the second. One more at every new size of the screen. */
+export const FIRST = 3;
 
 export class Sward {
   /** Colour and how much sun a blade lets through; its lie, how high up the tuft and how tall that is; and how far off. */
@@ -51,10 +56,15 @@ export class Sward {
   private maps: { key: GPUTexture; group: GPUBindGroup } | null = null;
   /** The tufts are here and it draws. */
   ready = false;
+  /** Its first pictures the card drew without complaint. Until then nobody takes the plain grass away, and at a complaint it stops for good and says so to `broke`. */
+  clean = 0;
+  broke: (() => void) | null = null;
+  private watched = 0;
 
   /** Everything it draws with, off the page: a frame of play never waits for it. */
   async load(device: GPUDevice) {
     const turn = ++this.turn;
+    void device.lost.then(({ reason }) => { if (reason !== 'destroyed') firstTime.lost(); });
     const table = new Uint32Array(await askAgain(async () => {
       const answer = await fetch(tuftsUrl);
       if (!answer.ok) throw new Error(`the tufts: ${answer.status}`);
@@ -84,8 +94,12 @@ export class Sward {
       return { b, draws: await Promise.all(draws), count, expand: expandAll, finish, counting: bind(layouts.count, null, b.near, null, null, null, null, b.counts, null, null, b.go), pieces: [0, 1].map((i) => bind(layouts.pieces, frame, b.near, b.seen[i], b.seen[1 - i], b.last, b.list, b.counts, null, table)), finishing: bind(layouts.finish, frame, b.near, null, null, b.last, null, b.counts, b.args), draw: bind(layouts.draw, frame, b.near, table, b.list, b.counts) };
     };
     const compute = (code: string, ...l: GPUBindGroupLayout[]) => device.createComputePipelineAsync({ layout: layout(...l), compute: { module: shader(code) } });
-    const [grass, leaves, choose, chooseTwigs, mark] = await Promise.all([field('blades', GRASS, tufts, drawShader), field('leaves', LEAVES, twigs, leafShader),
-      compute(CHOOSE, layouts.choose), compute(TWIGS_SHADER, layouts.trees), compute(markShader(GRASS, LEAVES), layouts.seen, layouts.marks)]);
+    // One lot after the other: a phone's card builds these beside the pictures of a game that has just begun.
+    const grass = await field('blades', GRASS, tufts, drawShader);
+    await turn();
+    const leaves = await field('leaves', LEAVES, twigs, leafShader);
+    await turn();
+    const [choose, chooseTwigs, mark] = await Promise.all([compute(CHOOSE, layouts.choose), compute(TWIGS_SHADER, layouts.trees), compute(markShader(GRASS, LEAVES), layouts.seen, layouts.marks)]);
     return { device, frame, tufts, twigs, trees, layouts, grass, leaves, fields: [grass, leaves], smooth: device.createSampler({ addressModeU: 'repeat', addressModeV: 'repeat', magFilter: 'linear', minFilter: 'linear' }), choose, chooseTwigs, mark, near: bind(layouts.trees, frame, leaves.b.near, twigs, trees), seen: [0, 1].map((i) => bind(layouts.seen, frame, grass.b.near, grass.b.seen[i], leaves.b.near, leaves.b.seen[i])) };
   }
 
@@ -100,7 +114,7 @@ export class Sward {
   update(renderer: WebGPURenderer, camera: THREE.PerspectiveCamera, world: THREE.RenderTarget | null) {
     const { kit } = this, backend = renderer.backend as unknown as Backend, { device } = backend; if (kit?.device !== device) return; const { grass, fields } = kit, { data, whole, set, times } = this;
     if (world) _size.set(world.width, world.height); else renderer.getDrawingBufferSize(_size); const w = _size.x, h = _size.y;
-    if (!this.ids || this.target.width !== w || this.target.height !== h) { this.target.setSize(w, h); renderer.initRenderTarget(this.target); this.ids?.destroy(); this.ids = device.createTexture({ label: 'which blade', size: [w, h], format: 'r32uint', usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING }); this.marks = null; }
+    if (!this.ids || this.target.width !== w || this.target.height !== h) { this.target.setSize(w, h); renderer.initRenderTarget(this.target); this.ids?.destroy(); this.ids = device.createTexture({ label: 'which blade', size: [w, h], format: 'r32uint', usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING }); this.marks = null; this.watched = Math.min(this.watched, FIRST - 1); }
     const [colour, lie] = this.target.textures.map((t) => backend.get(t).texture), depth = backend.get(this.target.depthTexture!).texture, eye = camera.matrixWorld.elements;
     _m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).toArray(data, 0); _frustum.setFromProjectionMatrix(_m, camera.coordinateSystem, camera.reversedDepth);
     data.set([eye[12], eye[13], eye[14], h / 2 * camera.projectionMatrix.elements[5]], 16); for (let i = 0; i < 4; i++) { const p = _frustum.planes[i]; data.set([p.normal.x, p.normal.y, p.normal.z, p.constant], 20 + i * 4); }
@@ -110,6 +124,7 @@ export class Sward {
     data.set([set.least * Math.max(1, h / 1000), set.reach, wind.time, wind.strength, w, h, set.end, sightline.value.w], 36); whole.set([Math.floor(eye[12] / CELL) - SIDE / 2, Math.floor(eye[14] / CELL) - SIDE / 2, ++this.frame, set.all ? 1 : 0], 44); this.bodies.forEach((q, i) => q.toArray(data, 52 + i * 4)); const { leaf } = skyFrameRef.current; data.set([leaf.r, leaf.g, leaf.b, 0], 48); wind.blasts.forEach((b, i) => data.set(b, BLAST + i * 4)); { const { x, y, z, w: off } = sightline.value; _hero.set(x, y, z).applyMatrix4(camera.matrixWorld).toArray(data, HERO); data[HERO + 3] = off; } device.queue.writeBuffer(kit.frame, 0, data);
     crowns.least = data[36] / data[19];
     if (this.told < 0) crowns.forget(); if (this.told !== crowns.version && crowns.twigs) { this.told = crowns.version; device.queue.writeBuffer(kit.twigs, 0, crowns.twigs, 0, crowns.told * TWIG_WORDS); } const fresh = crowns.count && crowns.fresh(); if (fresh) device.queue.writeBuffer(kit.trees, 0, crowns.data, 0, fresh);
+    const watched = this.watched < FIRST; if (watched) { this.watched++; device.pushErrorScope('validation'); }
     const enc = device.createCommandEncoder({ label: 'sward' });
     // what was seen is kept for six pictures and then six more, in two books that take turns
     if (this.frame % 6 === 0) { this.book = 1 - this.book; for (const { b } of fields) enc.clearBuffer(b.seen[this.book]); }
@@ -127,9 +142,10 @@ export class Sward {
     for (const kind of kinds) {
     const pass = enc.beginRenderPass({ label: 'sward', colorAttachments: [colour, lie, this.ids].map((t) => ({ view: t.createView(), clearValue: [0, 0, 0, 0], loadOp: 'clear' as const, storeOp: 'store' as const })), depthStencilAttachment: { view: depth.createView(), depthClearValue: 1, depthLoadOp: 'clear', depthStoreOp: 'store' } });
     if (kind === 'points') pass.setScissorRect(0, 0, 1, 1); for (const f of fields.slice(...DRAWS[kind])) { pass.setBindGroup(0, f.draw); f.draws.forEach(({ pipe, indices }, i) => { pass.setPipeline(pipe); pass.setIndexBuffer(indices, 'uint16'); pass.drawIndexedIndirect(f.b.args, i * 20); }); } pass.end(); } device.queue.submit([enc.finish()]); this.ready = true;
+    if (watched) void device.popErrorScope().then((error) => { if (this.kit !== kit) return; if (!error) { this.clean = Math.min(FIRST, this.clean + 1); return; } console.warn('The card cannot draw the thick grass; the plain grass stays.', error.message); this.kit = null; this.drop(kit); this.broke?.(); }, () => {});
   }
 
   private drop(kit: Awaited<ReturnType<Sward['make']>>) { for (const q of [kit.frame, kit.tufts, kit.twigs, kit.trees, ...kit.fields.flatMap((f) => [...Object.values(f.b).flat(), ...f.draws.map((d) => d.indices)])]) q.destroy(); }
 
-  dispose() { this.turn++; this.told = -1; if (this.kit) this.drop(this.kit); this.ids?.destroy(); this.none?.destroy(); this.target.dispose(); this.none = this.depths = null; this.kit = null; this.ids = null; this.marks = this.maps = null; this.ready = false; }
+  dispose() { this.turn++; this.told = -1; this.watched = this.clean = 0; if (this.kit) this.drop(this.kit); this.ids?.destroy(); this.none?.destroy(); this.target.dispose(); this.none = this.depths = null; this.kit = null; this.ids = null; this.marks = this.maps = null; this.ready = false; }
 }

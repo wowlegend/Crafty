@@ -24,6 +24,8 @@ const { installLetGo } = await import('../../src/render/letGo.ts');
 const { FarTrees } = await import('../../src/world/FarTreesView.tsx');
 const { SwardView } = await import('../../src/render/sward/SwardView.tsx');
 const { Sward } = await import('../../src/render/sward/sward.ts');
+const { crowns } = await import('../../src/render/sward/crowns.ts');
+const { worldSeen } = await import('../../src/utils/turns.ts');
 
 let view = null;
 afterEach(async () => { await view?.unmount(); view = null; vi.restoreAllMocks(); });
@@ -53,4 +55,18 @@ it('the thick grass is made anew on the card that came back', async () => {
   await view.step(2);
   expect(load.mock.calls).toEqual([['one'], ['two']]);
   expect(stands, 'the plain grass stands until it is').toHaveBeenLastCalledWith(false);
+});
+
+it('on a first visit nothing of the thick grass is made before the world has been seen', async () => {
+  const load = vi.spyOn(Sward.prototype, 'load').mockResolvedValue(undefined);
+  crowns.due = false;
+  worldSeen(false);
+  try {
+    view = await mountR3F(<On card={newCard('one')}><SwardView bodies={[]} shown={() => true} onStands={() => {}} /></On>, { webgpu: true });
+    await view.step(3);
+    expect([load.mock.calls.length, crowns.due]).toEqual([0, false]);
+    worldSeen(true);
+    await whenDrawn(() => load.mock.calls.length, () => view.step());
+    expect(crowns.due).toBe(true);
+  } finally { worldSeen(null); }
 });

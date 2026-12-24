@@ -105,7 +105,7 @@ function Props({ createMaterial, map, isShown, leaves }: Given & { leaves: Folia
     const tier = useGameStore.getState().qualityTier;
     camera.getWorldDirection(_ahead);
     const shown = isShown();
-    if (drawsPieces && thickOn(tier)) models.makeLeafy();
+    if (drawsPieces && crowns.due && thickOn(tier)) models.makeLeafy();
     if (held.version === loadedCover.version && held.tier === tier && held.shown === shown && held.leafy === crowns.on && held.at.distanceToSquared(camera.position) < STEP * STEP && held.ahead.dot(_ahead) > TURN_COS) return;
     if (held.version !== loadedCover.version) {
       held.version = loadedCover.version;
