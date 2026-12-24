@@ -129,7 +129,7 @@ def _surface(i):
     t0 = time.time()
     v, n, t = mesh.surface(s)
     c, W = s.attributes(v, CH.rig.names)
-    if not carved(s):
+    if not carved(s) and not getattr(s, 'crisp', False):
         v, n, t, c, W = rounder(v, n, t, c, W)
     size = CH.size
     solid = [x for x in CH.shells if x.kind in ('body', 'face', 'crust')]

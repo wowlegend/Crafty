@@ -20,7 +20,7 @@ export interface Gaze {
   roll: () => number;
 }
 
-export function gazeOf(root: Object3D, roll: () => number = Math.random): Gaze | null {
+export function eyesOf(root: Object3D, roll: () => number = Math.random): Gaze | null {
   const get = (n: string) => ['L', 'R'].map((s) => root.getObjectByName(`${n}_${s}`)).filter((b) => b != null), eyes = get('eye'), lids = get('lid');
   return eyes.length && lids.length ? { eyes, lids, jaw: root.getObjectByName('jaw') ?? null, yaw: 0, pitch: 0, toYaw: 0, toPitch: 0, next: 0, blink: -1 - 3 * roll(), roll } : null;
 }

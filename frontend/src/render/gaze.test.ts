@@ -1,12 +1,12 @@
 import { expect, it } from 'vitest';
 import { Group, Object3D, Vector3 } from 'three';
-import { blinkAt, gazeOf, SHUT, speak, stepGaze } from './gaze.ts';
+import { blinkAt, eyesOf, SHUT, speak, stepGaze } from './gaze.ts';
 
 function face(seed = 1) {
   const root = new Group();
   for (const n of ['eye_L', 'eye_R', 'lid_L', 'lid_R']) { const b = new Object3D(); b.name = n; root.add(b); }
   let s = seed;
-  const g = gazeOf(root, () => (s = (s * 16807) % 2147483647) / 2147483647)!;
+  const g = eyesOf(root, () => (s = (s * 16807) % 2147483647) / 2147483647)!;
   /** Which way the left eye looks, and how far its lid is down. */
   const now = () => { const d = new Vector3(0, 0, 1).applyQuaternion(g.eyes[0].quaternion); return { yaw: Math.atan2(d.x, d.z), pitch: -Math.asin(d.y), lid: 2 * Math.asin(g.lids[0].quaternion.x) }; };
   return { root, g, now };
@@ -34,7 +34,7 @@ it('they blink every few seconds, all the way, and are open in between', () => {
 it('a mouth moves while they speak, and shuts when they are done', () => {
   const { root } = face(), jaw = new Object3D();
   jaw.name = 'jaw'; root.add(jaw);
-  const g = gazeOf(root)!, open: number[] = [];
+  const g = eyesOf(root)!, open: number[] = [];
   for (let t = 0; t < 2; t += 1 / 60) { speak(g, t); open.push(2 * Math.asin(jaw.quaternion.x)); }
   expect(Math.max(...open)).toBeGreaterThan(0.08);
   expect(Math.min(...open)).toBeCloseTo(0, 5); // never up into the skull
@@ -42,4 +42,4 @@ it('a mouth moves while they speak, and shuts when they are done', () => {
   expect(jaw.quaternion.x).toBe(0);
 });
 
-it('a body with no such joints has none', () => { expect(gazeOf(new Group())).toBeNull(); });
+it('a body with no such joints has none', () => { expect(eyesOf(new Group())).toBeNull(); });

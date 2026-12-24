@@ -2,7 +2,7 @@
 // clothes woven white and dyed here in the player's own colour. All heroes share one skeleton (human.py PEOPLE['hero']), so every
 // recorded move fits each; until the moves are here, and at a ship's wheel, the puppet of Friends.tsx poses it.
 import React, { useEffect, useRef, useState } from 'react';
-import { gazeOf, stepGaze } from './gaze.ts';
+import { eyesOf, stepGaze } from './gaze.ts';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { cloneSkinned } from './cloneSkinned.js';
@@ -120,7 +120,7 @@ export function makeHero(gltf: GLTF, colour: string) {
     const hangThigh = new THREE.Quaternion().setFromUnitVectors(_v.copy(shin.position).normalize(), DOWN), hangShin = new THREE.Quaternion().setFromUnitVectors(_v.copy(foot.position).normalize(), DOWN);
     return { thigh, shin, foot, hangThigh, hangShin, backThigh: hangThigh.clone().invert(), backShin: hangShin.clone().invert(), at: BONES[`leg${s}`], knee: BONES[`shin${s}`] };
   });
-  const springs = makeSprings(root, loose), cloak = cut ? new Cloak(root, cut) : null, hung = (cut?.columns ?? []).flat().map(bone), stow = new Stow(root, chest, R.fist, L.fist), gaze = gazeOf(root);
+  const springs = makeSprings(root, loose), cloak = cut ? new Cloak(root, cut) : null, hung = (cut?.columns ?? []).flat().map(bone), stow = new Stow(root, chest, R.fist, L.fist), gaze = eyesOf(root);
 
   const turn = (p: Float32Array, j: number, out: THREE.Quaternion, x = 0) => out.setFromEuler(_e.set(p[j * 3] + x, p[j * 3 + 1], p[j * 3 + 2]));
 

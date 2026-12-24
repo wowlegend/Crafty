@@ -1,6 +1,6 @@
 // A loaded character model as a drawable instance (render/CharacterBody.tsx): its own bones, its clips, and how they
 // play by the body's ground speed. Lazy with the body (render/characterModels.ts loads both with the first model).
-import { gazeOf, stepGaze, type Gaze } from './gaze.ts';
+import { eyesOf, stepGaze, type Gaze } from './gaze.ts';
 import * as THREE from 'three';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { Mob } from '../ecs/entity.ts';
@@ -186,7 +186,7 @@ export function makeCharacterInstance(gltf: GLTF, motion: Motion | null = null) 
     recorded: motion ? makeRecorded(root, motion, true) : null,
     crawling: canCrawl(root) ? makeCrawling(root) : null,
     root, flat, meshes, mixer, idle, walk, run, combat, folk,
-    head, neck, springs, moved, bones, gaze: gazeOf(root), felled: Felled.for(root), headY: head ? head.matrixWorld.elements[13] : 1,
+    head, neck, springs, moved, bones, gaze: eyesOf(root), felled: Felled.for(root), headY: head ? head.matrixWorld.elements[13] : 1,
     walkMps: extras.walkMps || WALK_MPS, runMps: extras.runMps || 0,
     walkWeight: 0, runWeight: 0, phase: 0, taken: null as THREE.AnimationAction | null, takenWeight: 0, look: { yaw: 0, pitch: 0 },
     strikeMs: ms(combat.strike), hitMs: ms(combat.hit) || HIT_MS, pose: { clip: '', t: 0 } as ClipPose,
