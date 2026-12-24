@@ -4,15 +4,15 @@ import { makeStream } from './held.ts';
 import { looks } from './classic.ts';
 
 const DT = 1 / 60;
-/** The sheet of a blade a metre long that turned at `speed` rad/s for a fifth of a second and ended level, pointing along +x. */
-function after(speed: number) {
+/** The sheet of a blade a metre long that turned at `speed` rad/s for a fifth of a second or more and ended level, pointing along +x. */
+function after(speed: number, step = DT) {
   const stream = Object.assign(makeStream(looks), { from: 0.1, to: 1.1, rises: 0.3 }), hand = new THREE.Group();
   for (let i = -12; i <= 0; i++) {
-    hand.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(Math.cos(i * DT * speed), 0, Math.sin(i * DT * speed)));
-    stream.burn(hand, DT);
+    hand.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(Math.cos(i * step * speed), 0, Math.sin(i * step * speed)));
+    stream.burn(hand, step);
   }
-  const at = stream.mesh.geometry.getAttribute('position'), side = Math.sqrt(at.count);
-  return { stream, at: (away: number, along: number) => new THREE.Vector3().fromBufferAttribute(at, Math.round(along * (side - 1)) * side + Math.round(away * (side - 1))) };
+  const at = stream.mesh.geometry.getAttribute('position'), rows = 9, cols = at.count / rows;
+  return { stream, at: (away: number, along: number) => new THREE.Vector3().fromBufferAttribute(at, Math.round(along * (rows - 1)) * cols + Math.round(away * (cols - 1))) };
 }
 
 it('goes straight up from a blade held still', () => {
@@ -22,11 +22,16 @@ it('goes straight up from a blade held still', () => {
   expect(at(1, 1).y - at(0, 1).y).toBeGreaterThan(0.15);
 });
 
+it('is as round at 24 frames a second as at 60', () => {
+  const slow = after(15, 1 / 24), fast = after(15);
+  for (let away = 0; away <= 1; away += 1 / 17) for (const along of [0, 1]) expect(slow.at(away, along).distanceTo(fast.at(away, along))).toBeLessThan(0.05);
+});
+
 it('streams along the way a swung blade came, as long as the blade all the way', () => {
   const { at } = after(15), flat = (away: number, along: number) => { const p = at(away, along); return new THREE.Vector2(p.x, p.z); };
-  // A tenth of a second ago it pointed 1.65 rad back, and half as far at the middle of the sheet.
+  // A tenth of a second ago it pointed 1.65 rad back, and about half as far at the middle of the sheet.
   expect(flat(1, 1).angle() - Math.PI * 2).toBeCloseTo(-15 * 0.11, 1);
-  expect(flat(0.5, 1).angle() - Math.PI * 2).toBeCloseTo(-15 * 0.055, 1);
+  expect(flat(9 / 17, 1).angle() - Math.PI * 2).toBeCloseTo(-15 * 0.11 * 9 / 17, 1);
   for (const away of [0, 0.25, 0.5, 0.75, 1]) expect(flat(away, 1).distanceTo(flat(away, 0))).toBeCloseTo(1, 2);
 });
 

@@ -39,3 +39,4 @@ Watching the scripted fight (`node scripts/visual/media.mjs --try --sheet 12 --o
   earlier it hung in the air behind the swing. Through the hero's own eyes it is shorter and thin at the lens, or it fills the picture.
 - A lit blade sounds of what it is lit with, in the air and in the bite (`LIT` in `audio/fightSound.ts`), on top of all the steel's own layers, so a hit
   keeps its weight. Its element is told to friends (`NOTE.lit`), who see it burn; they hear their own.
+- Grass that a fight has cut lies for 50 s and comes up again over the next 30 (`coverMap.grow`). Cut for good, a meadow by the village went bald.
