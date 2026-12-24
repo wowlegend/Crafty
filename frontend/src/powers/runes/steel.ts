@@ -7,7 +7,7 @@ import { bodyRadius } from '../../game/mobSlide.ts';
 import { deeds as feet } from '../../game/playerDeeds.ts';
 import { playerFight } from '../../fight/playerFight.ts';
 import { worldNow } from '../../game/worldClock.ts';
-import { dash, hang } from '../bodies.ts';
+import { hang } from '../bodies.ts';
 import { woken } from '../build.ts';
 import { MANA, bladeHolds, emptyBlade, feed, lightBlade } from '../caster.ts';
 import { along, breakIt, grow, inOpen, lightUp, nearest, rings, woundDragon, world } from '../deeds.ts';
@@ -22,7 +22,7 @@ import { drink } from '../ward.ts';
 import { pounds, slash, sound } from '../weight.ts';
 
 // ---- up, and down again
-const LEAP = 8.4, SLAM = -26, UP_M = 2.5;
+const LEAP = 8.4, SLAM = -26;
 /** How long they hang, and how far the slam reaches, by how great the rune is. */
 const upMs = (n: number) => 1600 + 300 * n, slamM = (n: number) => 4.4 + 0.6 * n;
 /** The player among those a heavy threw up, until their feet are down; `slam` on the way down. */
@@ -124,10 +124,8 @@ export const steel: Record<Place, Deed> = {
       // Each light blow that lands up there holds the player up. One at the empty air does not, or it would be flight.
       if (!b.heavy) { if (air.on && !air.slam) GameMethods.loft?.(3.1); return; }
       // Up they go after the break, never before it: a break flings whoever hangs.
-      if (hung || high() > 1.3 || !hang(e, upMs(n), 'player', UP_M)) return;
+      if (hung || high() > 1.3 || !hang(e, upMs(n), 'player', true)) return;
       e.liftedUntil = worldNow() + upMs(n);
-      e.thrownUp = true;
-      dash(e, 0, 11, 0);
     },
     done(b, landed) {
       if (!b.heavy || !landed || high() > 1.3) return;
