@@ -1,0 +1,34 @@
+name: price, a try
+# For one measurement on this branch; it never lands.
+on:
+  push:
+    branches: ['claude/project-thread-rrnlo8']
+    paths: ['.github/workflows/price-try.yml']
+permissions:
+  contents: read
+defaults:
+  run:
+    working-directory: frontend
+jobs:
+  price:
+    runs-on: macos-26
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        turn: ['A B C C B A A B C', 'C B A A B C C B A']
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 60 }
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install chromium chromium-headless-shell
+      - name: A main, B with both
+        run: |
+          i=0; for sha in 66b8696bc9bb23cb962e9abbc730911bf620c6d4 cb3c19a9c46d26acd61de295c6baeb6dcbf9d928 fd7a766861d1ee16ccfbcd4b9d09dfdbcdc8cb41; do
+            i=$((i+1)); n=$(echo ABC | cut -c$i); git worktree add -q --detach ../$n $sha; ln -s "$PWD/node_modules" ../$n/frontend/node_modules; (cd ../$n/frontend && npm run -s build | tail -1)
+          done
+      - shell: bash --noprofile --norc {0}
+        run: |
+          sed -i '' "s/^const POSES = {/const POSES = { snow: { position: [212, 57.8, 236], lookAt: [240, 62, 260] },/" scripts/perf/card-parts.mjs; grep -c "snow: {" scripts/perf/card-parts.mjs; sleep 30; for n in ${{ matrix.turn }}; do echo "== $n"; node scripts/perf/card-parts.mjs --build ../$n/frontend/build --screens phone --tiers med --places open,field --search '&grass=small' --rounds 3 --cases 'all points'; done
