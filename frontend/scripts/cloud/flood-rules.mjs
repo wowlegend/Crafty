@@ -16,7 +16,7 @@ export const DOORS = ['/api/coop', '/api/relay', '/api/world', '/api/hero', '/ap
  * month or a year (public/_headers), and so would that answer be, by a player whose page was new a second before its files were. There the server says no. */
 export const FOLDERS = ['agents', 'assets', 'brand', 'ending', 'foliage', 'fonts', 'ground', 'range', 'rift', 'sfx', 'surfaces'], KEPT = ['assets', 'fonts'];
 /** Single files at the top. A page is asked for without its .html too. */
-export const FILES = ['', 'index.html', 'privacy.html', 'privacy', 'agents.md', 'home.json', 'manifest.webmanifest', 'sw.js', 'favicon.svg', 'og-image.jpg', 'apple-touch-icon.jpg', 'face-16.png', 'face-32.png', 'face-96.png', 'warden-192.webp', 'warden-512.webp', 'warden-round-512.webp'];
+export const FILES = ['', 'index.html', 'privacy.html', 'privacy', 'agents.md', 'home.json', 'manifest.webmanifest', 'sw.js', 'first-programs.bin', 'next-programs.bin', 'favicon.svg', 'og-image.jpg', 'apple-touch-icon.jpg', 'face-16.png', 'face-32.png', 'face-96.png', 'warden-192.webp', 'warden-512.webp', 'warden-round-512.webp'];
 /** One address asks this much of the doors and the music in ten seconds, and waits ten when it was more. A player's first minute is six or so, so fifty
  *  may come in at once from one school; one address that never stops asks 2.6 million a day at most, which is less than a dollar. */
 export const MOST = 300, PERIOD_S = 10;
