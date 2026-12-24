@@ -1,6 +1,7 @@
 # The choice of runes comes up out of the ground, and choices grow into each other (2026-12-24)
 
-Behind `?bonds=1` (`frontend/src/powers/on.ts`), meant to become the default. A tester who found the powers page by luck gave it nine of ten; three never saw it,
+On for everybody (`?bonds=0` shows the game without; `frontend/src/powers/on.ts`): of three players who were told nothing, the two who began a new game both found
+the stones and chose from them; one called the runes better than Diablo IV's, a child liked the stones and skipped the page. A tester who found the powers page by luck gave it nine of ten; three never saw it,
 and four choices piled up behind a key nobody had named.
 
 - **Three stones rise before the player** in the first quiet after a level (`powers/stones/`), the first of them right after the first fight. The page on K keeps everything

@@ -21,7 +21,8 @@ import { shotBegin } from '../../render/shotView.ts';
 import { toWorld } from '../sites.ts';
 import type { BuiltSite, CompassMark, MissionDeps, MissionKit, Rematch } from '../types.ts';
 import { strength } from '../rematch.ts';
-import { MOB_TYPES } from '../../game/mobTypes.ts';
+import { holdGreat } from '../../game/greatOnes.ts';
+import { madeFor, type Reads } from '../../night/might.ts';
 import type { Mob } from '../../ecs/entity.ts';
 import type { GameState } from '../../store/gameState.ts';
 import { act as request, leadsWorld, onAct } from '../../net/role.js';
@@ -47,9 +48,15 @@ export const SAND_MS = 1900, HALL_SAND_MS = 11000;
 /** The tortoise: how long it lies on its back at each third of its health, how long it takes to get up, and the wave its
  *  landing sends over the floor. */
 export const SLABBACK = Object.freeze({
-  health: 560, perLevel: 40, overMs: Object.freeze([5600, 5000, 4400]), riseMs: 1500, landsMs: 1150, wakeM: 5,
-  waveMps: 8, waveReach: 17, waveDamage: 15, shellM: 1.75, standsM: 2.5, tallM: 2.5,
+  /** Light blows of whoever is here, and what of their health its plainest blow costs them (night/might.ts); its wave costs as much again and a little. */
+  blows: 165, share: 0.1, waveHurt: 1.1, overMs: Object.freeze([5600, 5000, 4400]), riseMs: 1500, landsMs: 1150, wakeM: 5,
+  waveMps: 8, waveReach: 17, shellM: 1.75, standsM: 2.5, tallM: 2.5,
 });
+/** What it is born with, for whoever is here, called back for the `again`th time. */
+export function slabTag(s: Reads, again = 0): Partial<Mob> {
+  const by = strength(again), { health, damage } = madeFor(s, players(), { blows: SLABBACK.blows * by.health, share: SLABBACK.share * by.damage }, 'tower');
+  return { great: 'tower', health, maxHealth: health, damage };
+}
 const SHELL = Object.freeze([3.4, 2.4, 3.4] as const);
 const FALL = 26; // m/s^2, how the stone falls when the tower turns
 const PUSH_REST_MS = 420;
@@ -196,7 +203,7 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
     const third = Math.min(2, Math.floor((1 - e.health / e.maxHealth) * 3));
     overUntil = t + 500 + SLABBACK.overMs[third];
     stompAt = 0;
-    e.staggerUntil = overUntil + SLABBACK.riseMs;
+    holdGreat(e, overUntil + SLABBACK.riseMs);
   }
 
   /** Stand the tortoise on the hall's floor of `copy`. */
@@ -356,16 +363,16 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
     if (p.at.n > ROOMS.hall.n[1] + 1) { setDown(e, inHall[0].copy, KEEPER, e.rotation); return; }
     if (!inHall.some((q) => q.copy === p.copy)) { setDown(e, inHall[0].copy, { x: p.at.x, z: p.at.z }, e.rotation); return; }
     if (e.missionAsleep) {
-      e.staggerUntil = t + 1200;
+      holdGreat(e, t + 1200);
       if (inHall.some((q) => Math.hypot(q.at.x - p.at.x, q.at.z - p.at.z) < SLABBACK.wakeM && q.copy === p.copy && Math.abs(q.at.n - p.at.n) < 3)) {
         e.missionAsleep = false;
-        e.staggerUntil = t + 3000; // it is filmed getting up
+        holdGreat(e, t + 3000); // it is filmed getting up
         getState().playSpatialSound?.('tortoiseWake', [e.position.x, e.position.y, e.position.z], 1, 50);
       }
       return;
     }
     if (!e.crusted && !overUntil) overUntil = t + 2500; // it lay on its back when its last browser let it go
-    if (overUntil && t > overUntil) { overUntil = 0; e.crusted = true; stompAt = t + SLABBACK.landsMs; e.staggerUntil = t + SLABBACK.riseMs; }
+    if (overUntil && t > overUntil) { overUntil = 0; e.crusted = true; stompAt = t + SLABBACK.landsMs; holdGreat(e, t + SLABBACK.riseMs); }
     if (stompAt && t > stompAt) {
       stompAt = 0;
       Object.assign(e, { waveAt: t, waveX: e.position.x, waveZ: e.position.z });
@@ -375,7 +382,6 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
     e.speed = 1.5 + 0.7 * (1 - e.health / e.maxHealth);
   }
 
-  const maxHealth = () => SLABBACK.health + SLABBACK.perLevel * Math.max(1, getState().level || 1);
   /** The tortoise, on the hall's floor of `copy`. */
   function lay(copy: Copy, tag: Partial<Mob>) {
     kit.place('moss_brute', toCopy(copy, { ...KEEPER, n: copy === 'up' ? ROOMS.hall.n[1] : 0 }), { keeper: true, missionBody: true, crusted: true, npcName: 'The Slabback', nameKey: 'mission.tower.card.keeper', speed: 1.5, missionStandoff: SLABBACK.standsM, ...tag });
@@ -392,8 +398,8 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
     },
     live: () => !!keeper(),
     start(tier) {
-      const by = strength(tier), health = Math.round(maxHealth() * by.health), who = players().find((p) => p.alive && near(p, REACH_M) && roomAt(ownOf(p).at) === 'hall');
-      lay(who ? ownOf(who).copy : 'down', { again: tier, health, maxHealth: health, damage: Math.round(MOB_TYPES.moss_brute.damage * by.damage), staggerUntil: now() + 3000 });
+      const who = players().find((p) => p.alive && near(p, REACH_M) && roomAt(ownOf(p).at) === 'hall');
+      lay(who ? ownOf(who).copy : 'down', { again: tier, ...slabTag(getState(), tier), staggerUntil: now() + 3000, downUntil: now() + 3000 });
     },
   };
 
@@ -431,7 +437,7 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
     const e = keeper();
     if (!e?.waveAt) return null;
     const r = ((now() - e.waveAt) / 1000) * SLABBACK.waveMps;
-    return r >= 0 && r < SLABBACK.waveReach ? { x: e.waveX ?? 0, y: e.position.y - 0.5, z: e.waveZ ?? 0, t: e.waveAt, r, k: r / SLABBACK.waveReach, copy: ownOf(e.position).copy, again: e.again || 0 } : null;
+    return r >= 0 && r < SLABBACK.waveReach ? { x: e.waveX ?? 0, y: e.position.y - 0.5, z: e.waveZ ?? 0, t: e.waveAt, r, k: r / SLABBACK.waveReach, copy: ownOf(e.position).copy, hurts: e.damage * SLABBACK.waveHurt } : null;
   }
 
   return {
@@ -535,8 +541,8 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
       if (!record().works || r.keeper || !inHall.length) return;
       ask('hall');
       if (!e) {
-        const health = maxHealth();
-        lay(inHall[0].copy, { missionAsleep: true, health: Math.min(hurt, health), maxHealth: health, staggerUntil: t + 1500 });
+        const tag = slabTag(getState());
+        lay(inHall[0].copy, { ...tag, missionAsleep: true, health: Math.min(hurt, tag.health!), staggerUntil: t + 1500, downUntil: t + 1500 });
       }
     },
 
@@ -597,7 +603,7 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
       if (w) waveRan = { t: w.t, r: w.r };
       if (w && room === 'hall' && w.copy === copy && waveHit !== w.t) {
         const m = me(), far = Math.hypot(m.x - w.x, m.z - w.z), over_ = m.y - EYE_HEIGHT_M - 0.9 - w.y;
-        if (far > ranFrom - 0.45 && far < w.r + 0.45 && over_ < 0.55 && over_ > -1) { waveHit = w.t; s.damagePlayer?.(Math.round(SLABBACK.waveDamage * strength(w.again).damage), 'The Slabback', w, 'slabback-wave'); }
+        if (far > ranFrom - 0.45 && far < w.r + 0.45 && over_ < 0.55 && over_ > -1) { waveHit = w.t; s.damagePlayer?.(Math.round(w.hurts), 'The Slabback', w, 'slabback-wave'); }
       }
     },
 

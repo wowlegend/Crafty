@@ -38,7 +38,7 @@ function Ware({ item, note, price, have, short = false, children, testId }: {
  *  (game/merchant.js). Mined blocks buy nothing here. */
 export const TradingInterface = React.memo(({ villager, onClose }: { villager: GameState['selectedVillager']; onClose: () => void }) => {
   const t = useT();
-  const s = useGameStore(useShallow((g) => ({ coins: g.coins || 0, inventory: g.inventory, sellToMerchant: g.sellToMerchant, sellSpareWeapon: g.sellSpareWeapon, gift: g.crates.gift, equipment: g.equipment, spendCoins: g.spendCoins, addToInventory: g.addToInventory })));
+  const s = useGameStore(useShallow((g) => ({ coins: g.coins || 0, inventory: g.inventory, sellToMerchant: g.sellToMerchant, sellSpareWeapon: g.sellSpareWeapon, gift: g.crates.gift, equipment: g.equipment, spendCoins: g.spendCoins, addToInventory: g.addToInventory, maxHealth: g.maxHealth })));
   const { playPickup } = useGameSounds();
   const [said, setSaid] = useState<Said | null>(null);
   const say = (ok: boolean, text: string) => setSaid((was) => ({ n: (was?.n ?? 0) + 1, ok, text }));
@@ -86,7 +86,7 @@ export const TradingInterface = React.memo(({ villager, onClose }: { villager: G
           {WARES.map((w) => {
             const fx = consumeEffect(w.item);
             return (
-              <Ware key={w.item} item={w.item} price={w.cost} short={s.coins < w.cost} have={s.inventory?.blocks?.[w.item] || 0} testId={`merchant-ware-${w.item}`} note={fx?.heal ? t('look.heals', { n: fx.heal }) : fx?.mana ? t('look.mana', { n: fx.mana }) : null}>
+              <Ware key={w.item} item={w.item} price={w.cost} short={s.coins < w.cost} have={s.inventory?.blocks?.[w.item] || 0} testId={`merchant-ware-${w.item}`} note={fx?.heal ? t('look.heals', { n: Math.round(fx.heal * s.maxHealth) }) : fx?.mana ? t('look.mana', { n: fx.mana }) : null}>
                 <Button variant={s.coins >= w.cost ? 'primary' : 'secondary'} aria-disabled={s.coins < w.cost} data-testid={`merchant-buy-${w.item}`} aria-label={`${t('forge.buy')}: ${itemName(t, w.item)}`} onClick={() => buy(w)}>{t('forge.buy')}</Button>
               </Ware>
             );

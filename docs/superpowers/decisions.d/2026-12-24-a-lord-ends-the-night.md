@@ -1,6 +1,7 @@
 # Why a night ends with a lord (2026-12-24)
 
-Behind `?lords=1`. What they are, `frontend/src/night/lords/rules.ts` says at its top; how each nature works is in `fight.ts`, who comes and what it pays in `run.ts`. Why:
+On for everybody since three players who saw only the screen, and were told nothing, met one on 24 December: each called it their best fight or among their best three, each was afraid in
+it, and the one on a second evening named the next lord as a reason to come back. (`?lords=0` shows a night without.) What they are, `frontend/src/night/lords/rules.ts` says at its top; how each nature works is in `fight.ts`, who comes and what it pays in `run.ts`. Why:
 
 - **Every night ended with a captain of the same kind as its wave.** After the third nobody could say which night it was. One named foe, told of at dawn, makes the
   day a day before something: who it is, what beats it, and whether I have that.
