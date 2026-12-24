@@ -1,0 +1,480 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 20,
+ "of": 20,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 4.026,
+   "real": 15.411800000000017,
+   "did": {
+    "steps": 122,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Militia Sword",
+    "dug": 0
+   },
+   "game": 29.568,
+   "real": 41.486400000000025,
+   "did": {
+    "steps": 896,
+    "swings": 17,
+    "casts": 9,
+    "dodges": 3,
+    "roars": 1,
+    "jumps": 2,
+    "metres": 126
+   },
+   "said": []
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 3,
+    "coins": 62,
+    "at": "9",
+    "left": 16
+   },
+   "game": 69.537,
+   "real": 5.732699999999983,
+   "did": {
+    "steps": 289,
+    "metres": 34
+   },
+   "said": [
+    "109s put away for 1 minutes on open ground, and all stood as it was left",
+    "112s talking to the smith opened showTradingInterface",
+    "114s talking to the smith opened showTradingInterface"
+   ]
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "goods:chest",
+    "weapon": "Militia Sword"
+   },
+   "game": 6.633,
+   "real": 4.3178999999999945,
+   "did": {
+    "steps": 201,
+    "metres": 40
+   },
+   "said": []
+  },
+  {
+   "name": "works",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tree": "oak",
+    "chops": 4,
+    "wood": 3,
+    "dug": 14,
+    "built": 5,
+    "broken": 5
+   },
+   "game": 22.044,
+   "real": 13.181800000000017,
+   "did": {
+    "steps": 668,
+    "metres": 32
+   },
+   "said": []
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 30,
+    "steps": 64,
+    "health": 235
+   },
+   "game": 11.319,
+   "real": 6.737100000000006,
+   "did": {
+    "steps": 343,
+    "jumps": 3,
+    "metres": 83
+   },
+   "said": []
+  },
+  {
+   "name": "first night",
+   "ok": true,
+   "error": null,
+   "out": {
+    "night": 1,
+    "level": 7,
+    "flameLow": 0.75,
+    "lit": true,
+    "lost": 1
+   },
+   "game": 394.68,
+   "real": 208.17269999999996,
+   "did": {
+    "steps": 11960,
+    "swings": 233,
+    "casts": 41,
+    "dodges": 45,
+    "heavies": 6,
+    "roars": 5,
+    "jumps": 8,
+    "metres": 898
+   },
+   "said": [
+    "274s the fire went out in night 1"
+   ]
+  },
+  {
+   "name": "cave",
+   "ok": true,
+   "error": null,
+   "out": {
+    "won": 15,
+    "blows": 41,
+    "fought": 10,
+    "coal": 4,
+    "iron": 15,
+    "gold": 0,
+    "diamond": 0,
+    "health": 295
+   },
+   "game": 64.812,
+   "real": 39.50280000000004,
+   "did": {
+    "steps": 1964,
+    "swings": 16,
+    "casts": 2,
+    "dodges": 1,
+    "heavies": 1,
+    "films": 1,
+    "metres": 250
+   },
+   "said": []
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 20.894,
+   "did": {},
+   "said": []
+  },
+  {
+   "name": "death",
+   "ok": true,
+   "error": null,
+   "out": {
+    "fellAt": [
+     56,
+     62
+    ],
+    "roseAt": [
+     2,
+     2
+    ],
+    "coinsLost": 0,
+    "mobs": 10
+   },
+   "game": 3.432,
+   "real": 4.08020000000007,
+   "did": {
+    "steps": 104,
+    "falls": 1,
+    "metres": 3
+   },
+   "said": [
+    "16s fell: {\"at\":[56.5,48.1,61.6],\"health\":\"0/295\",\"alive\":false,\"level\":7,\"coins\":461,\"day\":true,\"night\":2,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ]
+  },
+  {
+   "name": "powers",
+   "ok": true,
+   "error": null,
+   "out": {
+    "casts": 12,
+    "lit": 8,
+    "blows": 0,
+    "grown": 4,
+    "greats": 3,
+    "burst": 1,
+    "felled": 3
+   },
+   "game": 1379.19,
+   "real": 94.68609999999998,
+   "did": {
+    "steps": 5430,
+    "casts": 12,
+    "jumps": 4,
+    "falls": 1,
+    "metres": 130
+   },
+   "said": [
+    "1348s put away for 20 minutes in a fight, and all stood as it was left",
+    "1384s fell: {\"at\":[2.6,52.9,-5],\"health\":\"0/315\",\"alive\":false,\"level\":8,\"coins\":490,\"day\":false,\"night\":3,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"skitterling 1.3 m\",\"emberhusk 2.2 m\",\"emberhusk 2.4 m\",\"emberhusk 3.8 m\"],\"panel\":[]}"
+   ]
+  },
+  {
+   "name": "shrine",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 110,
+    "level": 9
+   },
+   "game": 67.023,
+   "real": 37.70379999999993,
+   "did": {
+    "steps": 2031,
+    "swings": 17,
+    "casts": 4,
+    "dodges": 4,
+    "metres": 239
+   },
+   "said": []
+  },
+  {
+   "name": "bell",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 181,
+    "level": 9,
+    "picks": 3,
+    "falls": 2
+   },
+   "game": 1333.221,
+   "real": 90.9615,
+   "did": {
+    "steps": 4037,
+    "swings": 12,
+    "casts": 2,
+    "dodges": 1,
+    "roars": 1,
+    "jumps": 9,
+    "films": 4,
+    "metres": 457
+   },
+   "said": [
+    "1512s walked 181 m to the bell",
+    "2751s put away for 20 minutes in the Sunken Bell, and all stood as it was left",
+    "2759s a zombie stands in a wall at 142.9, 56.4: came from 139.9, 56.4, close ",
+    "2764s a skeleton stands in a wall at 164.4, 55.9: came from 165.0, 56.8, no act , tossed"
+   ]
+  },
+  {
+   "name": "mirror",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 172,
+    "level": 9,
+    "falls": 2
+   },
+   "game": 67.617,
+   "real": 30.004100000000093,
+   "did": {
+    "steps": 2049,
+    "swings": 9,
+    "casts": 4,
+    "dodges": 2,
+    "heavies": 1,
+    "jumps": 6,
+    "films": 7,
+    "metres": 360
+   },
+   "said": [
+    "2859s walked 172 m to the mirror"
+   ]
+  },
+  {
+   "name": "pup",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 513,
+    "rode": 456,
+    "rodeFor": 30
+   },
+   "game": 128.931,
+   "real": 55.16180000000005,
+   "did": {
+    "steps": 3907,
+    "swings": 11,
+    "casts": 6,
+    "dodges": 3,
+    "roars": 1,
+    "jumps": 11,
+    "films": 5,
+    "metres": 1219
+   },
+   "said": []
+  },
+  {
+   "name": "tower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 406,
+    "level": 10,
+    "falls": 2
+   },
+   "game": 191.994,
+   "real": 76.4001000000001,
+   "did": {
+    "steps": 5818,
+    "swings": 113,
+    "casts": 26,
+    "dodges": 21,
+    "heavies": 2,
+    "roars": 1,
+    "jumps": 6,
+    "films": 9,
+    "metres": 1013
+   },
+   "said": [
+    "3154s walked 406 m to the tower"
+   ]
+  },
+  {
+   "name": "another night",
+   "ok": true,
+   "error": null,
+   "out": {
+    "night": 5,
+    "level": 11,
+    "flameLow": 1,
+    "lit": true,
+    "lost": 1
+   },
+   "game": 621.456,
+   "real": 213.4903,
+   "did": {
+    "steps": 18832,
+    "swings": 158,
+    "casts": 37,
+    "dodges": 39,
+    "heavies": 1,
+    "roars": 5,
+    "jumps": 60,
+    "falls": 1,
+    "films": 2,
+    "metres": 1138
+   },
+   "said": [
+    "3505s fell: {\"at\":[-72,55.7,134],\"health\":\"0/355\",\"alive\":false,\"level\":10,\"coins\":1789,\"day\":false,\"night\":5,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 2.9 m\",\"zombie 3.7 m\",\"zombie 4.5 m\",\"zombie 4.5 m\"],\"panel\":[]}",
+    "3584s the fire went out in night 5"
+   ]
+  },
+  {
+   "name": "dragon",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tries": 1,
+    "level": 11,
+    "weapon": "Militia Sword"
+   },
+   "game": 173.415,
+   "real": 82.2365,
+   "did": {
+    "steps": 5255,
+    "swings": 79,
+    "casts": 13,
+    "dodges": 3,
+    "heavies": 1,
+    "jumps": 25,
+    "metres": 1409
+   },
+   "said": [
+    "173s a blow dug the ground, at a undefined 3.5 m off, 1.9 m up, with 106 left"
+   ],
+   "first": "waited 20 s for the dragon to wake | {\"at\":[711.5,47.4,722.3],\"health\":\"0/375\",\"alive\":false,\"level\":11,\"coins\":2207,\"day\":false,\"night\":7,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 0.5 m\",\"zombie 0.5 m\",\"zombie 2.1 m\",\"spider 5.9 m\"],\"panel\":[]}"
+  },
+  {
+   "name": "maps",
+   "ok": true,
+   "error": null,
+   "out": {
+    "captain": 247,
+    "kegBalls": 1,
+    "wreck": 1500,
+    "eyeBalls": 2,
+    "skull": 1603,
+    "shown": 1,
+    "ghostBalls": 9,
+    "ghost ship": 1665,
+    "bottle": 1683,
+    "the X": 1719,
+    "level": 11
+   },
+   "game": 1719.321,
+   "real": 227.17920000000018,
+   "did": {
+    "steps": 15737,
+    "swings": 168,
+    "casts": 32,
+    "dodges": 48,
+    "roars": 2,
+    "jumps": 41,
+    "metres": 5525
+   },
+   "said": [
+    "358s a blow dug the ground, at a zombie 3.8 m off, -2.6 m up, with 35 left",
+    "1641s put away for 20 minutes at the ship's wheel, and all stood as it was left"
+   ]
+  },
+  {
+   "name": "giant",
+   "ok": true,
+   "error": null,
+   "out": {
+    "acts": {
+     "stomp": 3,
+     "stand": 22,
+     "buck": 11,
+     "reel": 3,
+     "walk": 2,
+     "swat": 5
+    },
+    "falls": 0,
+    "thrown": 2,
+    "level": 12
+   },
+   "game": 119.13,
+   "real": 46.99510000000009,
+   "did": {
+    "steps": 3610,
+    "swings": 102,
+    "jumps": 1,
+    "films": 2,
+    "metres": 704
+   },
+   "said": [
+    "2020s the giant lies down: {\"acts\":{\"stomp\":3,\"stand\":22,\"buck\":11,\"reel\":3,\"walk\":2,\"swat\":5},\"falls\":0,\"thrown\":2}"
+   ]
+  }
+ ],
+ "turned": []
+}
