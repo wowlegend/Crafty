@@ -1,0 +1,9 @@
+ok   title (22 s played in 13 s) {} {"steps":652}
+ok   first fight (58 s played in 18 s) {"weapon":"Militia Sword","dug":0} {"steps":1749,"swings":20,"casts":11,"dodges":3,"roars":1,"jumps":6,"metres":266}
+  ... anything goes, 45 s: 8503 steps, {"at":[-96.7,34.2,-62.5],"health":"102/230","alive":true,"level":4,"coins":104,"day":false,"night":1,"story":{"index":0},"missionHere":null,"foes":["zombie 0.7 m","zombie 1.1 m","zombie 1.6 m","zombie 3.7 m"],"panel":[]}
+ok   anything goes (259 s played in 60 s) {"where":"home","acts":359,"buttons":35,"panels":"Inventory Achievements FieldGuide QuestLog Powers","falls":1} {"steps":7849,"falls":1,"metres":1240}
+       102s presses anything at home
+       296s fell: {"at":[-95.9,34.3,-57.7],"health":"0/230","alive":false,"level":4,"coins":104,"day":false,"night":1,"story":{"index":0},"missionHere":null,"foes":["zombie 1.1 m","zombie 1.7 m","zombie 4.2 m","zombie 4.7 m"],"panel":[]}
+ok   save and reload (21 s played in 8 s) {"moved":0} {}
+
+robot (touch, dice 831): 4 of 4 legs, 6 min of play in 1.7 min

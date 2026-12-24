@@ -1,0 +1,81 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 831,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 21.516,
+   "real": 13.025,
+   "did": {
+    "steps": 652
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mash/title-touch.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Militia Sword",
+    "dug": 0
+   },
+   "game": 57.717,
+   "real": 18.47520000000007,
+   "did": {
+    "steps": 1749,
+    "swings": 20,
+    "casts": 11,
+    "dodges": 3,
+    "roars": 1,
+    "jumps": 6,
+    "metres": 266
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mash/first-fight-touch.jpg"
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "home",
+    "acts": 359,
+    "buttons": 35,
+    "panels": "Inventory Achievements FieldGuide QuestLog Powers",
+    "falls": 1
+   },
+   "game": 259.017,
+   "real": 60.09829999999993,
+   "did": {
+    "steps": 7849,
+    "falls": 1,
+    "metres": 1240
+   },
+   "said": [
+    "102s presses anything at home",
+    "296s fell: {\"at\":[-95.9,34.3,-57.7],\"health\":\"0/230\",\"alive\":false,\"level\":4,\"coins\":104,\"day\":false,\"night\":1,\"story\":{\"index\":0},\"missionHere\":null,\"foes\":[\"zombie 1.1 m\",\"zombie 1.7 m\",\"zombie 4.2 m\",\"zombie 4.7 m\"],\"panel\":[]}"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mash/anything-goes-touch.jpg"
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.561,
+   "real": 7.53,
+   "did": {},
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mash/save-and-reload-touch.jpg"
+  }
+ ],
+ "turned": []
+}
