@@ -1,0 +1,15 @@
+ok   title (24 s played in 10 s) {} {"steps":737}
+       31s the opening film was not ready in time
+ok   first fight (31 s played in 17 s) {"weapon":"Militia Sword","dug":0} {"steps":936,"swings":17,"casts":10,"dodges":3,"heavies":1,"roars":1,"metres":179}
+ok   first errand (66 s played in 2 s) {"level":3,"coins":63,"at":"12","left":16} {"steps":184,"jumps":1,"metres":38}
+       134s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (7 s played in 3 s) {"stone":15,"bought":"goods:chest","weapon":"Militia Sword"} {"steps":217,"metres":32}
+ok   works (22 s played in 8 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":5,"broken":5} {"steps":663,"metres":29}
+ok   watchtower (26 s played in 9 s) {"metres":180,"steps":533,"health":215} {"steps":785,"jumps":1,"metres":228}
+STOP powers (1349 s played in 42 s) {} {"steps":4526,"casts":60,"jumps":19,"metres":208}
+       1520s put away for 20 minutes in a fight, and all stood as it was left
+::warning title=The robot stopped at "powers" the first time (touch)::no blow met a burning monster: {"casts":60,"lit":1,"blows":0,"grown":0,"greats":0,"burst":0,"felled":0} | {"at":[-13.6,58.5,1.6],"health":"215/215","alive":true,"level":3,"coins":67,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+ok   powers (1296 s played in 27 s) {"casts":2,"lit":1,"blows":0,"grown":1,"greats":1,"burst":3,"felled":0} {"steps":2920,"casts":2,"jumps":21,"metres":190}
+       1293s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (touch, dice 1): 7 of 7 legs, 25 min of play in 1.3 min, "powers" at the second try

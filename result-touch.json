@@ -1,0 +1,146 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 7,
+ "of": 7,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 24.321,
+   "real": 9.5555,
+   "did": {
+    "steps": 737
+   },
+   "said": [
+    "31s the opening film was not ready in time"
+   ]
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Militia Sword",
+    "dug": 0
+   },
+   "game": 30.888,
+   "real": 16.890799999999988,
+   "did": {
+    "steps": 936,
+    "swings": 17,
+    "casts": 10,
+    "dodges": 3,
+    "heavies": 1,
+    "roars": 1,
+    "metres": 179
+   },
+   "said": []
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 3,
+    "coins": 63,
+    "at": "12",
+    "left": 16
+   },
+   "game": 66.072,
+   "real": 2.413,
+   "did": {
+    "steps": 184,
+    "jumps": 1,
+    "metres": 38
+   },
+   "said": [
+    "134s put away for 1 minutes on open ground, and all stood as it was left"
+   ]
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "goods:chest",
+    "weapon": "Militia Sword"
+   },
+   "game": 7.161,
+   "real": 2.911400000000023,
+   "did": {
+    "steps": 217,
+    "metres": 32
+   },
+   "said": []
+  },
+  {
+   "name": "works",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tree": "oak",
+    "chops": 4,
+    "wood": 3,
+    "dug": 14,
+    "built": 5,
+    "broken": 5
+   },
+   "game": 21.879,
+   "real": 7.997400000000023,
+   "did": {
+    "steps": 663,
+    "metres": 29
+   },
+   "said": []
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 180,
+    "steps": 533,
+    "health": 215
+   },
+   "game": 25.905,
+   "real": 9.261,
+   "did": {
+    "steps": 785,
+    "jumps": 1,
+    "metres": 228
+   },
+   "said": []
+  },
+  {
+   "name": "powers",
+   "ok": true,
+   "error": null,
+   "out": {
+    "casts": 2,
+    "lit": 1,
+    "blows": 0,
+    "grown": 1,
+    "greats": 1,
+    "burst": 3,
+    "felled": 0
+   },
+   "game": 1296.36,
+   "real": 27.438599999999976,
+   "did": {
+    "steps": 2920,
+    "casts": 2,
+    "jumps": 21,
+    "metres": 190
+   },
+   "said": [
+    "1293s put away for 20 minutes in a fight, and all stood as it was left"
+   ],
+   "first": "no blow met a burning monster: {\"casts\":60,\"lit\":1,\"blows\":0,\"grown\":0,\"greats\":0,\"burst\":0,\"felled\":0} | {\"at\":[-13.6,58.5,1.6],\"health\":\"215/215\",\"alive\":true,\"level\":3,\"coins\":67,\"day\":false,\"night\":1,\"story\":{\"index\":2},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+  }
+ ],
+ "turned": []
+}
