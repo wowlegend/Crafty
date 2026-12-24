@@ -27,6 +27,9 @@ const EN = {
     // The pointer-lock recovery surface. The browser refuses to re-lock the mouse right after the
     // player presses ESC, so the game cannot silently take control back — it has to ASK.
     'ui.paused': 'Paused',
+    // The same, in a world with friends in it, which nobody stops.
+    'ui.goes_on': 'The world goes on',
+    'ui.goes_on_hint': 'Your friends are in it, so it does not wait for you, and monsters can still hurt you.',
     'ui.resume': 'Resume',
     'ui.resume_hint': 'Your browser released the mouse. Click to take control again.',
     // The same surface when Start was pressed before the world was ready: nothing was lost, one click begins.
