@@ -104,13 +104,13 @@ export function stepFight(p: Self, f: Frame) {
   if (dt > 0) { f.vx += step.x / dt; f.vz += step.z / dt; }
 }
 
-/** A blow the player took throws the view and breaks a heavy's charge. It comes from the store, which knows no camera: its stamp is
+/** A blow the player took throws the view, and breaks a heavy's charge unless the fight finds it too light to. It comes from the store, which knows no camera: its stamp is
  *  looked at, never subscribed to. */
 export function feelHit(p: Self) {
   const hit = useGameStore.getState().lastHitDir;
   if (!hit || !isNewHit(p.seenHit, hit)) return;
   p.seenHit = hit.t;
-  cancelHeavy();
+  if (!playerFight.steadfast) cancelHeavy();
   if (playerFight.ready) return;
   const way = new THREE.Vector3();
   p.camera.getWorldDirection(way);
@@ -136,7 +136,8 @@ export function sweep(p: Self, f: Frame) {
   // It answers for this frame's move and any the last step has not taken yet, so both are asked for.
   const was = body.translation(), due = body.nextTranslation(), given = rideDue(ride, was, due);
   const asked = { x: move.x + due.x - was.x - given.x, y: move.y + due.y - was.y - given.y, z: move.z + due.z - was.z - given.z };
-  const moved = moveKinematic(body, p.controller, collider, move, p.others, unindexed(), p.rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, ride);
+  const shut = p.shut.held(was, f.bodyDt, !trip?.on && Math.hypot(move.x, move.z) > 1e-4);
+  const moved = moveKinematic(body, p.controller, collider, move, p.others, unindexed(), p.rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, ride, !f.grounded || trip?.on ? 'aloft' : shut ? 'shut in' : 'afoot');
   if (trip?.on) movedTravel(p.travel, moved, asked, f.dt);
   else if (f.mounted && Math.hypot(asked.x, asked.z) > 1e-4) rodeInto(Math.min(1, Math.hypot(moved.x, moved.z) / Math.hypot(asked.x, asked.z)), f.bodyDt);
   // A ceiling ends the rise; without this the head stays against it until gravity has run the jump down.

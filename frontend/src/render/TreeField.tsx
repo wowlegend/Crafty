@@ -165,7 +165,7 @@ export function createTreeStage({ group, webgpu, grow }: { group: Pick<Group, 'a
       const cast = forest.deal(camera, key, (crowns.on ? LEAFY_AT : LEVEL_AT)[tier], now);
       let grew = false;
       if (dealt.length !== forest.draws.size) dealt = [...forest.draws.values()];
-      if (painter?.casts === 'apart') { crowns.begin(camera.position); grew = painter.all(dealt, grownOf, (d) => dealCrown(d, grownOf(d.shape))); crowns.end(); }
+      if (painter?.casts === 'apart') { crowns.begin(camera.position, crowns.on ? dealt : [], forest.planes); grew = painter.all(dealt, grownOf, (d) => dealCrown(d, grownOf(d.shape))); }
       else for (const d of dealt) {
         if (!painter) { if (d.count > 0) grownOf(d.shape); continue; } // grown while the leaves are on their way
         if (d.shadow) continue;

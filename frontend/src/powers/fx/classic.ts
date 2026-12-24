@@ -175,7 +175,7 @@ export const looks: Looks = {
         gl_FragColor = vec4(uTint * (edge * 1.5 + a * 0.1), a * 0.72);
       } else {
         float l = IS(uHow.y, 1.0) ? smoothstep(0.15, 1.2, torn) * 0.55 + pow(noise(vec2(y * 21.0, x * 11.0 - t * 5.0)), 7.0) * (1.0 - x) * 3.0
-          : (pow(1.0 - x, 2.6) * 0.4 + thread(x, y, 19.0, 0.0, 16.0) * 1.5 + thread(x, y, 27.0, 4.0, 20.0)) * (1.0 - x * 0.6);
+          : (pow(max(1.0 - x, 0.0), 2.6) * 0.4 + thread(x, y, 19.0, 0.0, 16.0) * 1.5 + thread(x, y, 27.0, 4.0, 20.0)) * (1.0 - x * 0.6);
         l *= rim;
         gl_FragColor = vec4(mix(uTint, uCore, smoothstep(0.5, 1.3, l)) * l * 1.35, min(l * 0.12, 0.5));
       }
