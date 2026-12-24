@@ -1,0 +1,110 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 4.386900000000023,
+   "did": {
+    "steps": 15
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/title-phone.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Tidepiercer"
+   },
+   "game": 31.911,
+   "real": 9.113699999999954,
+   "did": {
+    "steps": 967,
+    "swings": 24,
+    "casts": 8,
+    "dodges": 6,
+    "roars": 1,
+    "jumps": 3,
+    "metres": 139
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-fight-phone.jpg"
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 4,
+      "crowd": 8,
+      "run": {
+       "page": 345,
+       "card": 601,
+       "cardMost": 601
+      },
+      "dawn": {
+       "page": 342,
+       "card": 594,
+       "cardMost": 602
+      }
+     },
+     {
+      "minutes": 5,
+      "crowd": 8,
+      "run": {
+       "page": 353,
+       "card": 618,
+       "cardMost": 618
+      },
+      "dawn": {
+       "page": 347,
+       "card": 611,
+       "cardMost": 618
+      }
+     },
+     {
+      "minutes": 5,
+      "crowd": 9,
+      "run": {
+       "page": 356,
+       "card": 644,
+       "cardMost": 644
+      },
+      "dawn": {
+       "page": 349,
+       "card": 637,
+       "cardMost": 644
+      }
+     }
+    ],
+    "most": 644,
+    "mobs": 13
+   },
+   "game": 903.804,
+   "real": 216.409,
+   "did": {
+    "steps": 27388,
+    "swings": 339,
+    "casts": 81,
+    "dodges": 55,
+    "heavies": 5,
+    "roars": 10,
+    "jumps": 114,
+    "metres": 6365
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/long-haul-phone.jpg"
+  }
+ ],
+ "turned": []
+}
