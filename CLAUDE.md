@@ -48,7 +48,7 @@ with no browser and no graphics card: a model, a mission's hall, the whole land 
 **Looks:** a visual PR with the label `look` (`gh api repos/wowlegend/Crafty/issues/<n>/labels -f 'labels[]=look'`) is
 shot on a real GPU in about ten minutes, again at every push; main is shot once an hour. `git fetch origin refs/look/<sha>`
 has the frames. It holds nothing. Read them, before or after landing, and fix what looks wrong. Label only what you will
-read: these machines are few, and the full suite needs them.
+read: these machines are few, and the full suite needs them. Your own workflow asks for a Mac in a lane (`scripts/dev/lanes.mjs`; the hook checks).
 
 ## Bright lines
 
