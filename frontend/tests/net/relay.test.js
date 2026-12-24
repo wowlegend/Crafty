@@ -137,6 +137,33 @@ describe('two who meet by the relay', () => {
   });
 });
 
+describe('a friend who says nothing', () => {
+  /** A browser whose page says its first word and no other; `alive`: the browser answers for it. */
+  const mute = async (alive) => {
+    const ws = new Socket(`${origin}/api/relay`, { origin, autoPong: alive });
+    ws.on('error', () => {});
+    await new Promise((done) => { ws.on('open', done); });
+    ws.send(JSON.stringify({ code: CODE, id: ID, side: 'friend' }));
+    return ws;
+  };
+  it('is waited for while their browser answers: a slow computer builds its world', async () => {
+    serve();
+    const ws = await mute(true), host = side('host');
+    await host.link.open;
+    await sleep(9000);
+    expect([ws.readyState, sockets.length, host.closed]).toEqual([Socket.OPEN, 2, false]);
+    ws.terminate();
+  });
+
+  it('is gone when it does not, and the host looks for them again', async () => {
+    serve();
+    const ws = await mute(false), host = side('host');
+    await host.link.open;
+    await until(() => sockets.length > 2);
+    expect(ws.readyState).toBeGreaterThan(Socket.OPEN);
+  });
+});
+
 describe('what the relay will not do', () => {
   /** A socket of nobody's game: how it is closed. */
   const stranger = (hello, then, from = origin) => new Promise((done) => {
