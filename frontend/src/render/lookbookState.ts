@@ -20,7 +20,7 @@ let _pose: CameraPose | null = null;
 let _handPose: HandHold | null = null;
 const _subs = new Set<() => void>();
 // The pose a dragon woken by the seam holds (lookbookSeam.js DRAGON_POSES), or null: a held dragon takes no flight step
-// and starts no attack, so a frame of the fight is the same frame on every run. Read per frame by render/BossEntity.jsx.
+// and starts no attack, so a frame of the fight is the same frame on every run. Read per frame by dragon/Dragon.tsx.
 let _dragonHold: DragonHold | null = null;
 
 /** PURE. True only for the exact `lookbook=1` parameter. */

@@ -45,7 +45,7 @@ interface Session {
   groundFor(x: number, z: number): boolean;
   /** Whether this browser fills the land round its player with mobs. */
   spawnsHere(): boolean;
-  /** The dragon the leader flies began a move, `ms` before it lands (render/BossEntity.jsx). */
+  /** The dragon the leader flies began a move, `ms` before it lands (dragon/Dragon.tsx). */
   dragonMove(move: string, at: Triple, ms: number): void;
   /** Whether a blow of this player's met a friend they are battling (net/duelRun.ts). */
   swing(at: Point, dir: Point, range: number, angle: number, kind: string): boolean;

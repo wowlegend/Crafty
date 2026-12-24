@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { act, cleanup, render } from '@testing-library/react';
 
 const model = vi.hoisted(() => ({ asked: 0 }));
-vi.mock('../render/dragonModel.ts', () => ({ loadDragonModel: async () => { model.asked++; return null; }, dragonModel: () => null, DRAGON_MODEL_URL: '' }));
+vi.mock('../dragon/model.ts', () => ({ loadDragonModel: async () => { model.asked++; return null; }, dragonModel: () => null, DRAGON_MODEL_URL: '' }));
 
 /** Start is pressed, and nothing has come in yet: `nightComes` is the night's part, `ring` the missions' and the dragon. */
 async function start() {

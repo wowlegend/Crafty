@@ -3,11 +3,12 @@
 import * as THREE from 'three';
 import { heldSky } from '../render/heldLook.ts';
 import { installValueFloor } from '../render/valueFloor.ts';
+import { inTheDark } from '../world/caves/eyeLight.ts';
 import type { Stuff } from './stuff.ts';
 import type { Floor } from './scatter.ts';
 
 const MOST = 200;
-const GONE_S = 0.3;
+const GONE_S = 0.3, FLOOR = 0.3;
 interface Chip { x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; life: number; sx: number; sy: number; sz: number; half: number; q: THREE.Quaternion; ax: number; ay: number; az: number; spin: number; floor: number; bounce: number; fall: number; drag: number; seed: number }
 const _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _t = new THREE.Quaternion(), _axis = new THREE.Vector3(), _c = new THREE.Color(), _eye = new THREE.Vector3();
 
@@ -35,7 +36,7 @@ export class Chips {
   constructor(floor: Floor, random: () => number) {
     this.floor = floor;
     this.random = random;
-    this.mesh = new THREE.InstancedMesh(stone(), installValueFloor(new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0, envMap: heldSky().texture }), 0.3), MOST);
+    this.mesh = new THREE.InstancedMesh(stone(), installValueFloor(new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0, envMap: heldSky().texture }), FLOOR), MOST);
     this.mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MOST * 3), 3); // there from the start: one added at the first burst would be another program
     this.mesh.name = 'scatter-chips';
     this.mesh.count = 0;
@@ -75,7 +76,8 @@ export class Chips {
     _axis.set(R() - 0.5, R() - 0.5, R() - 0.5).normalize();
     c.ax = _axis.x; c.ay = _axis.y; c.az = _axis.z; c.spin = spin;
     c.floor = floor; c.bounce = s.bounce; c.fall = s.fall; c.drag = s.drag; c.seed = R() * 10;
-    _c.set(s.colours[Math.floor(R() * s.colours.length)]).multiplyScalar((s.clear ? 1.3 : 0.78) + R() * 0.4);
+    const colour = s.colours[Math.floor(R() * s.colours.length)];
+    _c.set(colour).multiplyScalar((s.clear ? 1.3 : 0.78) + R() * 0.4 + (colour === s.gleam ? 1.6 : 0)); // ore has light of its own
     this.colours[at * 3] = _c.r; this.colours[at * 3 + 1] = _c.g; this.colours[at * 3 + 2] = _c.b;
   }
 
@@ -83,6 +85,7 @@ export class Chips {
     const { mesh, chips, colours } = this;
     if (!this.live) { mesh.count = 0; mesh.visible = false; return; }
     _eye.setFromMatrixPosition(camera.matrixWorld);
+    mesh.material.userData.valueFloor.value = FLOOR + 0.3 * inTheDark(); // the walls of a cave light them, and no lamp does
     for (let i = this.live - 1; i >= 0; i--) {
       const c = chips[i];
       c.age += dt;

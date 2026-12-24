@@ -18,7 +18,7 @@ const COUNT = 16;
 export const padPlay: {
   look: ((px: number, py: number) => void) | null;
   heavy: ((at: number) => void) | null;
-  fight: Pick<typeof playerFight, 'ready' | 'target' | 'me'> | null;
+  fight: Pick<typeof playerFight, 'ready' | 'foes' | 'me'> | null;
   /** Tiles are up over the play (the friends' greetings), and this puts them away: till then the D-pad goes over them, south takes one and east
    *  is this. The sticks and the rest are still the fight's. */
   tiles: (() => void) | null;
@@ -117,7 +117,7 @@ export class PadReader {
       return;
     }
     if (i === B.l1) {
-      const t = fight?.ready && !store.beastFormActive ? fight.target : null;
+      const t = fight?.ready && !store.beastFormActive ? fight.foes.target : null;
       if (fight && t && Math.hypot(t.x - fight.me.x, t.z - fight.me.z) < GUARD_M) { this.hold(i, 'KeyE'); return; }
       mouse('mousedown', 2); this.ends.set(i, () => mouse('mouseup', 2));
       return;
