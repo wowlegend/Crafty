@@ -4,7 +4,7 @@ import { columnSurface } from '../../src/world/columnSurface.ts';
 import { SPOT } from '../../src/world/caves/ore.ts';
 import { homeCaves, floorAt } from '../../src/world/caves/where.ts';
 import { insideOf } from '../../src/world/caves/shape.ts';
-import { eyeLight, followEyeLight, hearEyeLight } from '../../src/world/caves/eyeLight.ts';
+import { askEyeLight, eyeLight, followEyeLight, hearEyeLight } from '../../src/world/caves/eyeLight.ts';
 import { setPlayerPoint } from '../../src/game/playerPoint.ts';
 import { EYE_HEIGHT_M } from '../../src/combat/swingOrigin.ts';
 import { landBeforeMissions } from '../../src/world/heightAt.ts';
@@ -140,6 +140,16 @@ describe('the light under the ground', () => {
       expect(darkest, 'SETUP: it was dark in there').toBeLessThan(0.1);
     }
     expect(lookFrom(8, 90, 8).share(4000, 0, -3000), 'and out under the sky all of it').toBe(1);
+  });
+
+  it('is asked for as the player goes and the ground changes, and never while both stand still', () => {
+    let now = 1e6, asked = 0;
+    const second = (ground, vx = 0) => { const before = asked; for (let i = 0; i < 60; i++) { setPlayerPoint({ x: x += vx / 60, y: 30, z: 5 }); askEyeLight(() => { asked += 1; }, now += 1000 / 60, ground); } return asked - before; };
+    let x = 5;
+    expect(second(7), 'the first time').toBe(1);
+    expect(second(7), 'standing in the dark').toBe(0);
+    expect(second(8), 'a block was dug').toBe(1);
+    expect(second(8, 4), 'at a walk').toBeGreaterThan(3);
   });
 
   it('a lantern its host would not have shines no more', () => {

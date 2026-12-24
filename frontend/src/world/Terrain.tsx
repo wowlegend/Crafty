@@ -247,7 +247,7 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
         land.mesh.look(chunkOf(x), chunkOf(z), top != null && top > y);
         const p = useGameStore.getState().playerRigidBodyRef?.current?.translation() ?? camera.position;
         land.firm(chunkOf(p.x), chunkOf(p.z));
-        askEyeLight(post, performance.now());
+        askEyeLight(post, performance.now(), ground.rev());
     });
 
     useEffect(() => {
