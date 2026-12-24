@@ -174,11 +174,10 @@ export const foes = [
       const boss = eyes().boss, falls = { fire: [], frost: [] };
       await t.seconds(4);
       for (let i = 0; i < 10; i++) {
-        const el = i % 2 ? 'frost' : 'fire', hp = [];
+        const el = i % 2 ? 'frost' : 'fire';
         t.set({ playerHealth: S().maxHealth, mana: S().maxMana });
         t.look(...(() => { const c = S().gameCamera.position, p = boss.position, d = Math.hypot(p.x - c.x, p.z - c.z); return [Math.atan2(-(p.x - c.x), -(p.z - c.z)), Math.atan2(p.y + 1 - c.y, d)]; })());
-        const look = (async () => { hp.push(...await t.watch(() => S().bossHealth, 1.6)); })();
-        await t.cast(el); await look;
+        const hp = await t.during(() => S().bossHealth, () => t.cast(el), 1.5);
         const n = hp.slice(1).map((v, k) => hp[k] - v).filter((v) => v > 0.5);
         if (n.length) falls[el].push(n);
       }

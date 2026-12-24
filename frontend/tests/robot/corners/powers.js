@@ -172,13 +172,11 @@ export const powers = [
       t.lookAt(t.chest(e)); await t.step(2);
       await t.cast('fire'); await t.seconds(0.6);
       t.set({ mana: 10 });
-      const mana = [], ride = (async () => { mana.push(...await t.watch(() => S().mana, 1)); })();
-      await t.strike(); await ride;
+      const mana = await t.during(() => S().mana, () => t.strike(), 1);
       t.between(leap(mana), 3, 6.5, 'mana from a light blow');
       if (!t.holds(e, 'burn')) { await t.cast('fire'); await t.seconds(0.6); }
       t.set({ mana: 10 });
-      const more = [], on = (async () => { more.push(...await t.watch(() => S().mana, 2.6)); })();
-      await t.strike(1.3); await on;
+      const more = await t.during(() => S().mana, () => t.strike(1.3), 1.2);
       t.between(leap(more), 8, 14, 'mana from a heavy that bursts the fire');
       t.ok(t.met('burst:fire') > 0, 'the heavy did not burst the fire');
     },
@@ -452,8 +450,7 @@ export const powers = [
     async play(_p, _s, t) {
       const e = post(t, { d: 2.2 });
       t.lookAt(t.chest(e)); await t.step(2);
-      const hp = [], look = (async () => { hp.push(...await t.watch(() => e.health, 3.4)); })();
-      await t.strike(1); await look;
+      const hp = await t.during(() => e.health, () => t.strike(1), 2.4);
       const falls = hp.slice(1).map((v, i) => hp[i] - v).filter((v) => v > 2);
       t.ok(falls.length >= 2, `its health fell ${falls.length} times: ${falls.map((v) => v.toFixed(0)).join(', ')}`);
     },
@@ -496,8 +493,7 @@ export const powers = [
       await t.wake(); await t.seconds(1.5);
       t.ok(lost(e) > 0, 'the rings touch nobody 3 m off');
       t.lookAt(t.chest(f)); await t.step(2);
-      const hp = [], look = (async () => { hp.push(...await t.watch(() => f.health, 1.6)); })();
-      await t.cast('fire'); await look;
+      const hp = await t.during(() => f.health, () => t.cast('fire'), 1.5);
       const falls = hp.slice(1).map((v, i) => hp[i] - v).filter((v) => v > 1);
       t.ok(falls.length >= 2, `one press hurt it ${falls.length} times`);
     },

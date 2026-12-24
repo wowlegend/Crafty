@@ -1,8 +1,12 @@
 // places.js: where in the land a scene can be played: open level ground far from everything, a shore, the ship, a shrine. Read off the same
 // modules the game makes its land from, so a place is known before the hero is there.
-import { seedClimate, surfaceBlockAt } from '../../../src/world/climate.ts';
+// Never by way of the game's store: this runs beside the shipped game, and a second store would be another world.
+import { climateNoise, seedClimate, surfaceBlockAt } from '../../../src/world/climate.ts';
+import { landBeforeMissions } from '../../../src/world/heightAt.ts';
 import { landmarkAt } from '../../../src/world/shrines.ts';
-import { sitesHere } from '../../../src/missions/ward.ts';
+import { missionSites } from '../../../src/missions/sites.ts';
+import { pupSite } from '../../../src/missions/pup/where.ts';
+import { riftSite } from '../../../src/missions/rift/site.ts';
 import { seaCalm } from '../../../src/sea/seaCalm.ts';
 import { TREE_STRIDE } from '../../../src/world/treeKinds.ts';
 
@@ -11,10 +15,16 @@ const LAND = new Map();
 function column(x, z) { const s = surfaceBlockAt(Math.floor(x), Math.floor(z)); return { y: s.surfaceY + 1, wet: s.isWater, river: (s.river?.strength ?? 0) > 0, biome: s.biome }; }
 export const landAt = column;
 
+let sites = { noise: null, all: [] };
+function sitesHere() {
+  const noise = climateNoise(), land = landBeforeMissions(noise);
+  if (sites.noise !== noise) sites = { noise, all: [...Object.values(missionSites(noise, land)), pupSite(noise), riftSite(noise, land)].filter(Boolean) };
+  return sites.all;
+}
 const clear = (x, z) => {
   const cx = Math.floor(x / 16), cz = Math.floor(z / 16);
   for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) if (landmarkAt(cx + i, cz + j)) return false;
-  return !seaCalm(x, z) && Object.values(sitesHere()).every((s) => Math.hypot(s.x - x, s.z - z) > 110);
+  return !seaCalm(x, z) && sitesHere().every((s) => Math.hypot(s.x - x, s.z - z) > 110);
 };
 /** Lands with few trees. */
 const OPEN = new Set(['meadow', 'plains', 'savanna', 'desert', 'mesa', 'snow']);

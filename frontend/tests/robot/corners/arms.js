@@ -277,8 +277,7 @@ export const arms = [
       es[0].health = 5;
       const xp = S().totalXP;
       t.lookAt(t.chest(es[0])); await t.step(2);
-      const slow = (async () => { let worst = 0, was = performance.now(); await t.watch(() => { worst = Math.max(worst, performance.now() - was); was = performance.now(); }, 2.5); return worst; })();
-      await t.strike(); await slow;
+      await t.strike(); await t.seconds(2.5);
       const down = es.filter((e) => !t.up(e)).length;
       t.ok(down >= 6, `${down} of nine fell`);
       await t.seconds(2);

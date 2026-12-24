@@ -96,9 +96,6 @@ export function kept(from) {
   return [['crafty_world_saves', JSON.stringify([entry])], [`crafty_world_save_${SLOT}`, JSON.stringify({ ...entry, ...data })], ['crafty_active_world', SLOT], ['corner-meadow', String(meadowAt)]];
 }
 
-/** Until when a Heart woken in the last scene is awake, the page's time: nothing in the store says so, and it would wake into the next. */
-let wokenTill = 0;
-
 export function makeTools(player, see) {
   const { hands } = player, faults = [], notes = [];
   let mark = null, quiet = 0, spot = null, metThen = {};
@@ -117,6 +114,8 @@ export function makeTools(player, see) {
   async function soon(cond, s = 2) { for (let i = 0, n = Math.round((s * 1000) / STEP_MS); i < n; i++) { const v = cond(); if (v) return v; await step(); } return cond() || null; }
   /** `look()` at every frame for `s` seconds: all it answered. */
   async function watch(look, s = 1) { const out = []; for (let i = 0, n = Math.round((s * 1000) / STEP_MS); i < n; i++) { out.push(look()); await step(); } return out; }
+  /** `look()` at every frame while `act` is done and `s` seconds after: all it answered. Two things that wait at once would step the clock twice. */
+  async function during(look, act, s = 1) { const out = [look()], id = setInterval(() => out.push(look()), STEP_MS); try { await act(); await seconds(s); } finally { clearInterval(id); } return out; }
 
   // ---- the start
   /** Nobody walks into a scene who is not in it: what the land puts out by itself goes, until `wild()`. */
@@ -128,12 +127,17 @@ export function makeTools(player, see) {
   async function start(from = {}, { opened = false } = {}) {
     hands.rest();
     wild();
-    if (performance.now() < wokenTill) await seconds((wokenTill - performance.now()) / 1000);
+    if (!opened) {
+      // A fall and a rise clear away what no load does, for the game itself loads a world on a page of its own: a Heart that is awake, flames on the
+      // ground, what circles the hero, the saddle, the kite and the hook.
+      if (S().beastFormActive) S().exitBeastForm();
+      set({ isAlive: false }); await step(3);
+      S().respawn(); await step(2);
+    }
     let at;
     for (let tries = 0; ; tries++) {
       at = saveOf(from).at;
       if (!opened) {
-        if (!S().isAlive) S().respawn();
         const shut = Object.fromEntries(Object.keys(S()).filter((k) => /^show[A-Z]/.test(k) && S()[k] === true).map((k) => [k, false]));
         set({ ...shut, endingPending: false, missionShot: null, missionCard: null, screenShake: 0 });
         alone();
@@ -221,7 +225,7 @@ export function makeTools(player, see) {
   async function jump() { hands.jump(true); await step(2); hands.jump(false); await step(1); }
   async function run(way, s) { hands.move(way); await seconds(s); hands.move(); await step(3); }
   /** R, both sticks, or the fire's button. */
-  async function wake() { await hands.roar(true); await step(3); await hands.roar(false); wokenTill = performance.now() + 26_000; await seconds(0.3); }
+  async function wake() { await hands.roar(true); await step(3); await hands.roar(false); await seconds(0.3); }
   /** A short press of a key, by the button that does the same. */
   async function press(code) { hands.key(code); await step(3); }
   /** Talk, and what the prompt had said. */
@@ -255,13 +259,12 @@ export function makeTools(player, see) {
   /** Every notice that comes while `act` is done and `s` seconds after, as "its key: its words". */
   async function heard(act, s = 1.5) {
     const told = () => [...document.querySelectorAll('[data-testid="notification"]')], old = new Set(told().map((n) => n.dataset.notificationId)), seen = new Map();
-    await act();
-    await watch(() => { for (const n of told()) if (!old.has(n.dataset.notificationId)) seen.set(n.dataset.notificationId, `${n.dataset.notificationKey}: ${n.textContent.trim()}`); }, s);
+    await during(() => { for (const n of told()) if (!old.has(n.dataset.notificationId)) seen.set(n.dataset.notificationId, `${n.dataset.notificationKey}: ${n.textContent.trim()}`); }, act, s);
     return [...seen.values()];
   }
 
   return {
-    ok, is, between, say, faults, notes, soon, watch, start, over, alone, wild, look, lookAt, yaw, ahead, view, put, lift, foe, up, chest, now, holds,
+    ok, is, between, say, faults, notes, soon, watch, during, start, over, alone, wild, look, lookAt, yaw, ahead, view, put, lift, foe, up, chest, now, holds,
     cast, strike, dodge, jump, run, wake, press, talk, prompt, reads, heard, page, tap, mountUp, set, byId, openPanel, nearestShrine, landAt,
     seconds, step, hands, player, picture: player.picture,
     /** The hero, as robotEyes tells: { ready, move, reaction, guard, behind, stage, doing, grounded, body }. */
