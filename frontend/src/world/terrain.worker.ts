@@ -19,7 +19,7 @@ import { riftClothes } from '../missions/rift/site.ts';
 import { seaKeepsWhole } from '../sea/seaColumn.ts';
 import { columnSurface, aboveTreeLine } from './columnSurface.ts';
 import { cavesNear } from './caves/where.ts';
-import { FUNGUS_GLOW_M, fungusGlows } from './caves/growth.ts';
+import { FUNGUS_GLOW_M, fungusGlows, lampsRooted } from './caves/growth.ts';
 import { carveCaves, pocketVeins, type Hollowed } from './caves/carve.ts';
 import { brightOf, isOpen, lightChunk, type LitChunk } from './caves/chunkLight.ts';
 import { wayOut } from './caves/wayOut.ts';
@@ -379,8 +379,10 @@ function growsOre(x: number, y: number, z: number) {
 /** A cell of the chunk went from `was` to `now` (caves/litAgain.ts): the chunks whose walls lose a light by it, or get one, are meshed again. A lantern's
  *  light that `waits` moves in its turn. */
 function lightMoved(cx: number, cz: number, index: number, was: number, now: number, grew: boolean, waits = false) {
-  const x = index % CHUNK_SIZE, z = Math.floor(index / CHUNK_SIZE) % CHUNK_SIZE, oreAt = (ox: number, y: number, oz: number) => growsOre(cx * CHUNK_SIZE + ox, y, cz * CHUNK_SIZE + oz);
-  for (const [dx, dz] of litAgain(x, Math.floor(index / CHUNK_AREA), z, was, now, grew, waits, oreAt)) relit.set(`${cx + dx}_${cz + dz}`, [cx + dx, cz + dz]);
+  const x = index % CHUNK_SIZE, y = Math.floor(index / CHUNK_AREA), z = Math.floor(index / CHUNK_SIZE) % CHUNK_SIZE, x0 = cx * CHUNK_SIZE, z0 = cz * CHUNK_SIZE;
+  const oreAt = (ox: number, oy: number, oz: number) => growsOre(x0 + ox, oy, z0 + oz);
+  const rooted = () => lampsRooted(cavesNear(noise2D, x0 + x, z0 + z, 1), x0 + x, y, z0 + z).map((l) => ({ x: l.x - x0, z: l.z - z0 }));
+  for (const [dx, dz] of litAgain(x, y, z, was, now, grew, waits, oreAt, rooted)) relit.set(`${cx + dx}_${cz + dz}`, [cx + dx, cz + dz]);
 }
 /** One voxel edit: written, and kept in the chunk's edit table. Answers whether the smooth ground there changed, which a
  *  neighbour across a seam has to be meshed again for: a block set on the ground, or a tree felled, changes none. */
