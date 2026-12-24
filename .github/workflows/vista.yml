@@ -99,7 +99,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [ab-flowers, ab-mountain]
+        what: [beast, shots]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -139,7 +139,9 @@ jobs:
               fi
               cp -R ../b/was ../b/twin; ls ../b
               for b in $turns; do echo "== $b"; node scripts/perf/card-parts.mjs --build ../b/$b --screens laptop --tiers high --places first,blooms --rounds 3 --cases 'without the crown'; done ;;
-            shots) node scripts/perf/card-parts.mjs --shots ../vista-out --cases 'all points' --screens laptop,phone --tiers high,low --places first,blooms ;;
+            beast) node scripts/perf/card-parts.mjs --screens phone --tiers low,med --places beast,first --rounds 6 --search '&grass=small' --cases 'without the beast'
+              node scripts/perf/card-parts.mjs --screens laptop --tiers high --places beast,first --rounds 6 --cases 'without the beast' ;;
+            shots) node scripts/perf/card-parts.mjs --shots ../vista-out --cases 'all points' --screens laptop,phone --tiers high,low --places beast,first ;;
           esac
           uptime
       - name: Publish the pictures

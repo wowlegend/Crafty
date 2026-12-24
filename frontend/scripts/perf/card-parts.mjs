@@ -24,6 +24,8 @@ const POSES = {
   first: { position: [8, 52.8, 34], lookAt: [-3, 59, 0] },
   // The river of flowers north of the village, and one that covers a slope.
   blooms: { position: [4, 53.7, -18], lookAt: [-6, 55.8, -60] }, slope: { position: [184, 55.2, -74], lookAt: [187, 54.3, -80] },
+  // The Isleback as it swims away over the slope, at the hour these pictures are taken.
+  beast: { position: [20, 54, 40], lookAt: [138, 150, 198] },
   // From a glider's height, west over the water and east over the woods.
   'above-west': { position: [0, 95, 40], lookAt: [-200, 40, 200] }, 'above-east': { position: [0, 95, 40], lookAt: [250, 60, -150] },
   // Inside the missions, in a site's own frame: [x, z, height over its floor].
@@ -87,7 +89,7 @@ const CASES = {
   // what lights a point, and what paints it
   'no shadow on it': { less: ['shadow'] }, 'no fog': { less: ['fog'] }, 'no light': { less: ['light'] }, 'no paint': { less: ['paint'] }, 'no ambient': { less: ['ambient'] }, 'no glow': { less: ['glow'] }, 'textures as they come': { less: ['finer'] }, 'flat': { less: ['shadow', 'fog', 'light', 'paint', 'ambient'] },
   // what stands in the view, by name
-  ...Object.fromEntries(Object.entries({ trees: '^trees', cover: '^cover$', water: '^(water|depths)', 'far land': '^far-', 'the range': '^far-range$', 'the crown': '^far-crown$', 'the far plain': '^far-plain$', land: '^land$', sky: '^sky$', shadows: '-shadows$', everything: '.' }).map(([name, hide]) => [`without ${name}`, { hide }])),
+  ...Object.fromEntries(Object.entries({ trees: '^trees', cover: '^cover$', water: '^(water|depths)', 'far land': '^far-', 'the range': '^far-range$', 'the crown': '^far-crown$', 'the far plain': '^far-plain$', 'the beast': '^isleback$', land: '^land$', sky: '^sky$', shadows: '-shadows$', everything: '.' }).map(([name, hide]) => [`without ${name}`, { hide }])),
   'its choosing': more('choose'), 'its marking': more('mark'), 'its drawing': more('draw'), 'its leaves': more('leaves'),
 };
 

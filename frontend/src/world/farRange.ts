@@ -128,7 +128,7 @@ export function createFarRange(): FarRange {
     const from = deep ? glow.add(vec3(0.8, 0.44, 0.08).mul(gold).mul(smoothstep(0.55, 0.1, deep)).mul(smoothstep(0, 0.1, deep))) : glow;
     const seen = fromAfarNode(stone.mul(heart.mul(0.7).oneMinus()), dir, clean, low);
     const m = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false, side: deep ? THREE.DoubleSide : THREE.FrontSide });
-    m.colorNode = vec4(seen.rgb.add(from.mul(clean)), seen.a.mul(deep ? max(rangeHides(painted.a), step(0.05, deep)) : rangeHides(painted.a).mul(smoothstep(0.48, 0.52, seam.z))).mul(rangeHere));
+    m.colorNode = vec4(seen.rgb.add(from.mul(clean).mul(seen.a)), seen.a.mul(deep ? max(rangeHides(painted.a), step(0.05, deep)) : rangeHides(painted.a).mul(smoothstep(0.48, 0.52, seam.z))).mul(rangeHere));
     // It goes with the eye as the dome does: the sky's motion is right for it, and it takes no part in the mask of what the temporal filter leaves alone.
     m.mrtNode = mrt({ velocity: vec4(0) });
     m.name = 'far range';

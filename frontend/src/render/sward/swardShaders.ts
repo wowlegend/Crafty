@@ -229,7 +229,7 @@ const JUNE = vec3f(.25, .43, .047);
   c *= mix(here / JUNE, vec3f(1.), max(smoothstep(.72, .95, c.r / max(c.g, .001)), select(0., .75, (me.kind & 255u) > 10u))); c = mix(c, here * .72, .6 * (1. - smoothstep(.1, .34, whole))); c = mix(c, here * .95, select(0., .62, me.scale > 1.9)); /* afar it is the hill's own colour */
   let grey = dot(c, vec3f(.3, .6, .1)); c = mix(vec3f(grey), c, 1. + .15 * stray) * mix(.8, 1.2, own) * vec3f(1. + .16 * (stray - .4), 1., 1. - .2 * (stray - .4));
   var sap = 1. - .45 * ground.w; // what comes through it from behind: a petal passes less than a blade, and none of its yellow
-  if (blooms) { c = mix(c, mix(bloom.rgb * bloom.rgb * mix(.72, 1.12, fract(lot * 97.)), vec3f(.92, .9, .95), .34 * smoothstep(.55, 1., t)), ${rows === 1 ? '.85' : 'smoothstep(.3, .44, t)'}); sap *= .25; }
+  if (blooms) { c = mix(c, mix(bloom.rgb * bloom.rgb * mix(.72, 1.12, fract(lot * 97.)), vec3f(.92, .9, .95), .24 * smoothstep(.55, 1., t)), ${rows === 1 ? '.85' : 'smoothstep(.3, .44, t)'}); sap *= .25; }
   let pos = F.viewProj * vec4f(P, 1.);
   return V(pos, normalize(N - S * side * fold * .9), vec4f(sqrt(clamp(c, vec3f(0.), vec3f(1.))), sap), vec2f(high / 1.2, clamp(whole / 1.6, 0., 1.)), entry + 1u, went(pos, before)${florets ? ', vec3f(side, t * 24. * clamp(h, .5, 1.3), select(0., 1., blooms))' : ''});
 }
