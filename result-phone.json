@@ -1,0 +1,124 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 24.321,
+   "real": 9.097600000000005,
+   "did": {
+    "steps": 737
+   },
+   "said": [
+    "31s the opening film was not ready in time"
+   ]
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Mason's Maul",
+    "dug": 0
+   },
+   "game": 43.593,
+   "real": 17.510899999999996,
+   "did": {
+    "steps": 1321,
+    "swings": 53,
+    "casts": 11,
+    "dodges": 6,
+    "roars": 2,
+    "jumps": 6,
+    "metres": 75
+   },
+   "said": []
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 10,
+      "crowd": 14,
+      "run": {
+       "page": 299,
+       "card": 868,
+       "cardMost": 868,
+       "models": 68
+      },
+      "dawn": {
+       "page": 293,
+       "card": 861,
+       "cardMost": 868,
+       "models": 68
+      }
+     },
+     {
+      "minutes": 12,
+      "crowd": 7,
+      "run": {
+       "page": 319,
+       "card": 913,
+       "cardMost": 914,
+       "models": 71
+      },
+      "dawn": {
+       "page": 298,
+       "card": 906,
+       "cardMost": 914,
+       "models": 71
+      }
+     },
+     {
+      "minutes": 12,
+      "crowd": 15,
+      "run": {
+       "page": 311,
+       "card": 945,
+       "cardMost": 945,
+       "models": 73
+      },
+      "dawn": {
+       "page": 301,
+       "card": 937,
+       "cardMost": 946,
+       "models": 73
+      }
+     }
+    ],
+    "most": 946,
+    "mobs": 16
+   },
+   "game": 2078.736,
+   "real": 385.60489999999993,
+   "did": {
+    "steps": 62992,
+    "swings": 1287,
+    "casts": 115,
+    "dodges": 192,
+    "heavies": 21,
+    "roars": 15,
+    "jumps": 227,
+    "drinks": 18,
+    "films": 1,
+    "metres": 3564
+   },
+   "said": [
+    "583s a blow dug the ground, at a zombie 1.8 m off, -4.1 m up, with 23 left",
+    "584s a blow dug the ground, at a zombie 1.1 m off, -3.1 m up, with 23 left",
+    "586s a blow dug the ground, at a duskhound 1.6 m off, -3.1 m up, with 264 left",
+    "589s a blow dug the ground, at a zombie 1.4 m off, -4.2 m up, with 334 left",
+    "1761s walking to corner 6 (117, -197) took over 150 s | {\"at\":[73.5,34,-227],\"health\":\"340/340\",\"alive\":true,\"level\":9,\"coins\""
+   ]
+  }
+ ],
+ "turned": []
+}
