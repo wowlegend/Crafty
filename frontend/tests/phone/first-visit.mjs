@@ -154,7 +154,8 @@ const TRACED = ['toplevel', 'devtools.timeline', 'v8', 'gpu', 'gpu.dawn', 'viz',
  *  with nothing at all. */
 async function visit(...how) {
   try { return await visitOnce(...how); } catch (e) {
-    if (!e.message.includes('never came: ') || !/"inRoot":0|"scripts":0/.test(e.message)) throw e;
+    const missing = e.message.split('never came: ')[1]?.split(',').length ?? 0;
+    if (!missing || (missing < 10 && !/"inRoot":0|"scripts":0/.test(e.message))) throw e;
     console.log(`the server fell silent, and the visit is made again (${e.message.slice(0, 160)})`);
     return visitOnce(...how);
   }
