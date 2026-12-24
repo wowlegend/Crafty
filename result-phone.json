@@ -1,0 +1,119 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 6.864,
+   "real": 13.078800000000017,
+   "did": {
+    "steps": 208,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Hunting Spear",
+    "dug": 0
+   },
+   "game": 40.029,
+   "real": 59.33,
+   "did": {
+    "steps": 1213,
+    "swings": 31,
+    "casts": 15,
+    "dodges": 7,
+    "roars": 1,
+    "metres": 219
+   },
+   "said": []
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 6,
+      "crowd": 8,
+      "run": {
+       "page": 298,
+       "card": 832,
+       "cardMost": 832,
+       "models": 67
+      },
+      "dawn": {
+       "page": 291,
+       "card": 843,
+       "cardMost": 843,
+       "models": 67
+      }
+     },
+     {
+      "minutes": 6,
+      "crowd": 8,
+      "run": {
+       "page": 297,
+       "card": 883,
+       "cardMost": 889,
+       "models": 70
+      },
+      "dawn": {
+       "page": 304,
+       "card": 905,
+       "cardMost": 905,
+       "models": 71
+      }
+     },
+     {
+      "minutes": 7,
+      "crowd": 10,
+      "run": {
+       "page": 310,
+       "card": 927,
+       "cardMost": 934,
+       "models": 73
+      },
+      "dawn": {
+       "page": 303,
+       "card": 932,
+       "cardMost": 939,
+       "models": 73
+      }
+     }
+    ],
+    "most": 939,
+    "mobs": 15
+   },
+   "game": 1139.457,
+   "real": 790.1542,
+   "did": {
+    "steps": 34529,
+    "swings": 906,
+    "casts": 147,
+    "dodges": 160,
+    "heavies": 12,
+    "roars": 15,
+    "jumps": 25,
+    "drinks": 4,
+    "falls": 1,
+    "films": 3,
+    "metres": 7473
+   },
+   "said": [
+    "1066s fell: {\"at\":[-19.1,50.2,8.8],\"health\":\"0/310\",\"alive\":false,\"level\":8,\"coins\":541,\"day\":false,\"night\":3,\"story\":{\"index\":0,\"held\":true},\"missionHere\":null,\"foes\":[\"zombie 0.6 m\",\"zombie 1.8 m\",\"zombie 2.1 m\",\"zombie 3.9 m\"],\"panel\":[]}"
+   ]
+  }
+ ],
+ "turned": []
+}
