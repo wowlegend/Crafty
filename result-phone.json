@@ -1,0 +1,73 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 979,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 16.038,
+   "real": 15.778399999999994,
+   "did": {
+    "steps": 486,
+    "films": 1
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/full/title-phone.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Tidepiercer",
+    "dug": 0
+   },
+   "game": 30.591,
+   "real": 11.017,
+   "did": {
+    "steps": 927,
+    "swings": 17,
+    "casts": 11,
+    "dodges": 5,
+    "roars": 3,
+    "jumps": 2,
+    "metres": 204
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/full/first-fight-phone.jpg"
+  },
+  {
+   "name": "death",
+   "ok": true,
+   "error": null,
+   "out": {
+    "fellAt": [
+     -6,
+     23
+    ],
+    "roseAt": [
+     2,
+     2
+    ],
+    "coinsLost": 0,
+    "mobs": 16
+   },
+   "game": 3.333,
+   "real": 1.3432999999999884,
+   "did": {
+    "steps": 101,
+    "falls": 1,
+    "metres": 3
+   },
+   "said": [
+    "93s fell: {\"at\":[-6.1,49.8,23.1],\"health\":\"0/240\",\"alive\":false,\"level\":3,\"coins\":60,\"day\":true,\"night\":0,\"story\":{\"index\":0},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/full/death-phone.jpg"
+  }
+ ],
+ "turned": []
+}
