@@ -14,8 +14,9 @@ const SIZES = {
 };
 
 // `text` names a text colour in place of the variant's: `.btn` sets its colour in the components layer, so it wins.
-type ButtonProps = ComponentProps<'button'> & { variant?: keyof typeof VARIANTS; size?: keyof typeof SIZES | null; text?: string };
+// `resting` is a moment's `disabled` (ui/menu/useRest.ts) that keeps the focus, so a controller's ring stays where it was.
+type ButtonProps = ComponentProps<'button'> & { variant?: keyof typeof VARIANTS; size?: keyof typeof SIZES | null; text?: string; resting?: boolean };
 
-export function Button({ variant = 'primary', size = 'md', text, className, type = 'button', ...props }: ButtonProps) {
-  return <button type={type} className={cn('btn cut', VARIANTS[variant] ?? VARIANTS.primary, size && SIZES[size], text, className)} {...props} />;
+export function Button({ variant = 'primary', size = 'md', text, className, type = 'button', resting = false, ...props }: ButtonProps) {
+  return <button type={type} className={cn('btn cut', VARIANTS[variant] ?? VARIANTS.primary, size && SIZES[size], text, resting && 'btn-resting', className)} {...props} {...(resting && { 'aria-disabled': true, onClick: undefined })} />;
 }

@@ -173,11 +173,11 @@ export function forgeCopies(state: Pick<GameState, 'inventory' | 'equipment' | '
   return { offer, inventory, equipment, weaponTemper };
 }
 
-/** The spares the merchant buys: every weapon in the bag, `{ name, have, price }`, dearest first. The one in hand is not
- *  listed. */
+/** The spares the merchant buys: every weapon in the bag, `{ name, have, price, prized }`, dearest first. The one in hand is not
+ *  listed. `prized`: one a player would miss, a legendary, a mythic or a giant, so the counter asks before it goes. */
 export function spares(state: Holder) {
   return (Object.keys(state?.inventory?.blocks || {}) as BagKey[])
-    .map((name) => ({ name, have: bagged(state?.inventory, name), price: weaponByName(name)?.resale || 0 }))
+    .map((name) => { const w = weaponByName(name); return { name, have: bagged(state?.inventory, name), price: w?.resale || 0, prized: !!w && (w.giant || rank(w.rarity) >= rank('legendary')) }; })
     .filter((r) => r.have > 0 && r.price > 0)
     .sort((a, b) => b.price - a.price);
 }
