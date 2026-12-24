@@ -1,5 +1,6 @@
 // load.ts: what a save turns back into. A field that a save lacks falls to what an older save meant by its absence, and what belongs to one
 // world (its squad, its shrines, its night) never keeps the last world's. Nothing is written here: the caller does that (save.ts).
+import { savedLand } from '../world/settleLand.ts';
 import { liveBook as liveRunes, fromOld } from '../powers/book.ts';
 import { deriveMaxStats } from '../game/progression.ts';
 import { statsWith } from '../game/equipment.ts';
@@ -17,9 +18,6 @@ import { liveGear } from '../travel/gear.ts';
 import { liveBook } from '../fishing/book.ts';
 import { livePup } from '../pets/pup.ts';
 import { treasureTaken } from '../game/story.ts';
-import { climateNoise } from '../world/climate.ts';
-import { landBeforeMissions } from '../world/heightAt.ts';
-import { findRing, liveRing } from '../world/ringSpot.ts';
 import { BLOCK_ID } from '../world/blockIds.ts';
 import { lanternsIn } from '../world/lanternIndex.ts';
 import type { GameState } from './gameState.ts';
@@ -27,9 +25,9 @@ import type { GameState } from './gameState.ts';
 export function fromSave(save: ReturnType<typeof migrateSaveData>, owed: ReturnType<typeof migrateRetired>, state: GameState, worldSeed: number) {
   const { game_state: game, player_data: player, progression: prog } = save;
 
-  // The land. A save from before the great ring, or before its place was kept, names none: it keeps clear of what they built.
+  // The land. A save from before the great ring, or the caves' mouths, names no place for them: they keep clear of what it built.
   const worldBlocks = save.world_data?.blocks ? new Map(liveBlocks(save.world_data.blocks)) : state.worldBlocks;
-  const ringAt = liveRing(game?.ringAt) ?? findRing(worldBlocks, landBeforeMissions(climateNoise()));
+  const { ringAt, cavesShut } = savedLand(game, worldBlocks);
 
   // The clock says whether it is day. 0 is dawn, a real time of day, so only a missing one keeps the session's.
   const gameTime = game?.gameTime ?? state.gameTime;
@@ -57,7 +55,7 @@ export function fromSave(save: ReturnType<typeof migrateSaveData>, owed: ReturnT
     _tombstone: { ...splitTombstone(save, owed.claimedQuestIds), migrated: owed.migrated },
     worldLoadedAt: (state.worldLoadedAt || 0) + 1,
 
-    worldSeed, worldBlocks, ringAt,
+    worldSeed, worldBlocks, ringAt, cavesShut,
     lanterns: lanternsIn(worldBlocks, BLOCK_ID.lantern, state.lanterns),
     _worldEditsPending: !state.terrainWorker,
     selectedBlock: game?.selectedBlock || state.selectedBlock,

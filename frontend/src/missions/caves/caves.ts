@@ -11,6 +11,7 @@ import { floorAt, insideOf } from '../../world/caves/shape.ts';
 import { struck } from '../../world/caves/strike.ts';
 import { t } from '../../i18n/i18n.ts';
 import type { HeartOre } from '../../render/heartUrl.ts';
+import { emit, EVENTS } from '../../game/eventBus.ts';
 import { film } from '../shot.ts';
 import type { Mob } from '../../ecs/entity.ts';
 import type { GameState } from '../../store/gameState.ts';
@@ -146,6 +147,16 @@ export function makeCaves({ getState, setState, now, mobs, remove }: Pick<Missio
     stage, guard,
     /** The caves about this player. */
     near: () => near,
+    /** The mouth of the nearest cave about them that is still to be won, for the compass: null to whoever is in one. */
+    mouth(p: Flat): Point | null {
+      let best: Cave | null = null, least = Infinity;
+      for (const c of near) {
+        const d = away(p, c.mouth);
+        if (within(c, me())) return null;
+        if (stage(c.id) < WON && d < least) { best = c; least = d; }
+      }
+      return best && best.mouth;
+    },
     /** Four times a second. */
     tick() {
       const p = me();
@@ -192,6 +203,7 @@ export function makeCaves({ getState, setState, now, mobs, remove }: Pick<Missio
         if (n < WON || away(me(), c.nodes[c.hall]) > HERE_M) continue;
         const { ore } = heartOf(c), prize = prizeOf(c.tier, ore), s = getState();
         s.addToInventory?.(ore, prize.ore); s.addCoins?.(prize.coins); s.grantXP?.(prize.xp, 'Quest');
+        emit(EVENTS.caveWon);
         setState({ missionCard: { id: 'mission.cave.won', at: now(), vars: { name: t(`mission.cave.${ore}`), n: prize.ore, ore: t(`mission.cave.ore.${ore}`) } } });
       }
     },

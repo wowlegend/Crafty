@@ -27,10 +27,10 @@ const RANGE = 56; // metres from the centre to the rim
 const DRAW_MS = 250;
 const ROWS_A_DRAW = 14; // about 2.5 ms of sampling
 type Tile = ReturnType<typeof makeTile>;
-type Place = 'home' | 'shrine' | 'lit' | 'mended' | 'blight' | 'chest' | 'goal';
+type Place = 'home' | 'cave' | 'shrine' | 'lit' | 'mended' | 'blight' | 'chest' | 'goal';
 // What has the old magic back in it is gold: a shrine lit, a mission's place mended.
-const COLOUR = { home: UI.color.accentRaise, shrine: UI.color.magic, lit: GOLD.glow, mended: GOLD.glow, blight: '#C89BFF', chest: '#C99B52', goal: UI.color.magic, foe: '#FF6A5C', calm: '#F6F0E2', friend: '#93DB7A' } as const;
-const PLACE_GLYPH: Readonly<Record<Place, keyof typeof GLYPHS>> = { home: 'hearth', shrine: 'shrine', lit: 'shrine', mended: 'landmark', blight: 'dragon', chest: 'chest-closed', goal: 'scroll' };
+const COLOUR = { home: UI.color.accentRaise, cave: '#E9A06B', shrine: UI.color.magic, lit: GOLD.glow, mended: GOLD.glow, blight: '#C89BFF', chest: '#C99B52', goal: UI.color.magic, foe: '#FF6A5C', calm: '#F6F0E2', friend: '#93DB7A' } as const;
+const PLACE_GLYPH: Readonly<Record<Place, keyof typeof GLYPHS>> = { home: 'hearth', cave: 'pickaxe', shrine: 'shrine', lit: 'shrine', mended: 'landmark', blight: 'dragon', chest: 'chest-closed', goal: 'scroll' };
 
 /** The sun or the moon on the rim. A clock: once a second is smooth at a degree a second. */
 const DayRim = React.memo(() => {
@@ -146,6 +146,7 @@ export const RadialMinimap = React.memo(() => {
       const far = settled(s), shrine = far ? darkShrine(s, pp, scan) : null, to = followed(s, pp, scan);
       if (far) {
         for (const chest of s.treasureChestsList || []) place('chest', chest.position[0], chest.position[2], pp, false);
+        for (const c of GameMethods.mission?.caves.near() ?? []) place('cave', c.mouth.x, c.mouth.z, pp, false);
         const bh = blightHeartSite();
         place('blight', bh.x, bh.z, pp);
       }

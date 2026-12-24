@@ -1,6 +1,7 @@
 // missions.ts — the root of the missions' chunk: it builds each mission's run (missions/<id>/run.ts), and gives the game its
 // one door to them, GameMethods.mission, which the Player loop, the spells, the talk verb and the compass ask. Every
 // answer is a plain read or a request; what a mission's world has is in the store's `missions`, a record per mission.
+import { homeCaves } from '../world/caves/where.ts';
 import type { GameState } from '../store/gameState.ts';
 import type { BagKey } from '../data/items.ts';
 import type { Mob } from '../ecs/entity.ts';
@@ -217,7 +218,7 @@ export function makeMissions(deps: MissionDeps<GameState>) {
 }
 
 /** The one place that takes a search, found between frames before the missions ask for it. */
-export const findSites = () => findPupSite(climateNoise());
+export const findSites = async () => { await findPupSite(climateNoise()); homeCaves(climateNoise()); };
 
 /** How near a statue the first of its secret is heard: the sleeper's breath, metres. */
 const STATUE_M = 45;

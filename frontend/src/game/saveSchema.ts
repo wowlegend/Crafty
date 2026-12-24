@@ -68,6 +68,8 @@ export const RETIRED_QUESTS: Readonly<Record<string, QuestDef>> = Object.freeze(
   // The first kill is the quest spine's gate beat, which pays its own reward; a counter quest beside it paid the same
   // kill twice. A save that claimed it starts the spine at the Forge (night/questSpine.js sanitizeSpine).
   first_blood: Object.freeze({ id: 'first_blood', title: 'First Blood', xpReward: 30 }),
+  // Breaking thirty blocks was a chore: the caves' own quest is in its place (quests/list.ts ore_heart).
+  miner: Object.freeze({ id: 'miner', title: 'Miner', xpReward: 60, itemReward: Object.freeze({ item: 'Iron Helmet', count: 1 }) }),
 });
 export const RETIRED_QUEST_IDS = new Set(Object.keys(RETIRED_QUESTS));
 const isRetiredQuest = (q: unknown): q is Quest => isPlainObject(q) && typeof q.id === 'string' && RETIRED_QUEST_IDS.has(q.id);
@@ -361,7 +363,7 @@ export const PERSISTED_KEYS = Object.freeze([
   '_tombstone', 'worldBlocks', 'chests', 'inventory', 'questState',
   'level', 'currentXP', 'totalXP', 'equipment', 'relicTiers', 'crates', 'weaponTemper', 'cratesOut', 'bloodTally', 'binds', 'runeBook', 'coins',
   'nightCount', 'lastRewardedNight', 'ember', 'emberBuildDay', 'squad', 'fieldGuide', 'pup',
-  'worldSeed', 'ringAt', 'selectedBlock', 'activeSpell', 'isDay', 'gameTime', 'gameWon', 'hearthLit', 'reachedShrines', 'rewardedShrines', 'litShrines',
+  'worldSeed', 'ringAt', 'cavesShut', 'selectedBlock', 'activeSpell', 'isDay', 'gameTime', 'gameWon', 'hearthLit', 'reachedShrines', 'rewardedShrines', 'litShrines',
   'questSpine', 'missions', 'travelGear', 'fishBook', 'ship',
   'bossActive', 'bossHealth', 'bossDefeated', 'bossTier', 'bossKillNight', 'dragonCalled',
   'playerHealth', 'maxHealth', 'mana', 'maxMana',
@@ -474,6 +476,7 @@ export function buildSaveData(state: Persisted, { position }: { position?: Point
       // The world's terrain seed. In game_state so a build that does not know the field carries it back (the tombstone).
       worldSeed: resolveWorldSeed(state.worldSeed),
       ringAt: state.ringAt,
+      cavesShut: state.cavesShut,
       selectedBlock: state.selectedBlock,
       activeSpell: state.activeSpell,
       isDay: state.isDay,
