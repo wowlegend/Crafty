@@ -4,7 +4,7 @@ import type { Node, NodeBuilder, NodeMaterial } from 'three/webgpu';
 import { cameraViewMatrix, clamp, dot, float, fract, length, max, mix, positionView, screenCoordinate, smoothstep, uniform, vec2, vec4 } from 'three/tsl';
 import { FLOOR, HOLE, sightline } from './seeThrough.ts';
 
-const sight = uniform(sightline.value);
+export const sight = uniform(sightline.value);
 /** True where a body or a place between the lens and the hero is not drawn; `stands`: what the hero stands on is kept. */
 export function gone(stands = false): Node<'bool'> {
   const to = sight.xyz, far = max(length(to), 0.001), along = dot(positionView, to).div(far), wide = mix(HOLE.lens, HOLE.hero, clamp(along.div(far), 0, 1));

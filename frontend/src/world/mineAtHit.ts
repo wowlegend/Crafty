@@ -5,6 +5,7 @@ import { useGameStore } from '../store/useGameStore.jsx';
 import { blockForId, type BlockName } from './blockIds.ts';
 import { buildFootprint } from '../game/buildFootprint.js';
 import { chunkOf, CHUNK_SIZE } from './chunkLayout.ts';
+import { chop, treeAtCell } from './chop.ts';
 import { recordingAtClick, editsOwed, takeOwedDrop } from './cellEdits.ts';
 import { notifyDenied } from '../ui/denyToast.ts';
 import { GameMethods } from '../GameMethods.ts';
@@ -43,7 +44,7 @@ export function creditBrokenBlock(payload: Omit<BrokenBlock, 'color'>, playBreak
     store.onBlockBreak?.();
 }
 
-type Hit = Pick<BuildRayHit, 'hitPoint' | 'normal' | 'targetedX' | 'targetedY' | 'targetedZ' | 'targetCoords'>;
+type Hit = Pick<BuildRayHit, 'hitPoint' | 'normal' | 'targetedX' | 'targetedY' | 'targetedZ' | 'targetCoords'> & { onGrown?: boolean };
 
 /**
  * Takes what the build ray met, by the worker's postMessage and its batched edit (world/cellEdits.ts). `playBreak` is the
@@ -68,6 +69,12 @@ export function mineAtHit(h: Hit | null, { post, editCells, playBreak }: { post(
         return Promise.resolve(0);
     }
     if (ward) return digSoft({ x: tx, y: ty, z: tz }, h, store, editCells, playBreak);
+
+    const tree = h.onGrown ? treeAtCell(tx, ty, tz) : null;
+    if (tree) {
+        chop(tree, h.hitPoint, { post, play: playBreak });
+        return Promise.resolve(1);
+    }
 
     const cx = chunkOf(tx);
     const cz = chunkOf(tz);

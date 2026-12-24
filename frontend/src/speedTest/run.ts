@@ -64,7 +64,7 @@ export async function run(frames: Frames, { quick, left, at, keep }: Asked): Pro
     left.addEventListener('abort', off, { once: true });
   });
   const root = stage(), three = (): RootState => root.getState();
-  let card = openCard(three(), frames, { quick, left });
+  let card = openCard(three(), frames, left);
   const unfollow = frames.follow(three(), root), fed = keepUp();
   const tier = store().qualityTier as Tier;
   /** One picture setting from the first scene to the last, and the pace players have. */
@@ -119,7 +119,7 @@ export async function run(frames: Frames, { quick, left, at, keep }: Asked): Pro
         await wait(1);
         await settled();
         left.throwIfAborted();
-        await asked(async (c) => { result.tiers.push({ tier: other, card: (await c.frame(3)).card }); });
+        await asked(async (c) => { const { card: ms } = await c.frame(3); if (ms !== null) result.tiers.push({ tier: other, card: ms }); });
         wrote();
       }
     },
