@@ -8,6 +8,8 @@ ROOT=$(git rev-parse --show-toplevel) || exit 1
 node "$ROOT/frontend/scripts/dev/names.mjs" --check || exit 1
 GUARD="$HOME/Code/Agentic-Brain/hooks/git-attribution-guard.sh"
 if [ -x "$GUARD" ]; then GIT_HOOK_NAME=pre-commit "$GUARD" || exit 1; fi
+FLOWS=$(git diff --cached --name-only --diff-filter=ACMR | grep '^\.github/workflows/.*\.ya\?ml$')
+[ -z "$FLOWS" ] || (cd "$ROOT" && node frontend/scripts/dev/lanes.mjs $FLOWS) || exit 1
 # A merge's files were tested where they came from.
 [ -f "$(git rev-parse --git-path MERGE_HEAD)" ] && MERGING=1 || MERGING=
 FILES=$(git diff --cached --name-only --relative=frontend/ --diff-filter=ACMR | grep -E '\.(jsx?|tsx?|mjs)$')

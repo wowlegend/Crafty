@@ -1,7 +1,9 @@
 // probe.ts: what the player's frame asks of the physics world.
 import type Rapier from '@dimforge/rapier3d-compat';
+import { CONTROLLER_OFFSET } from '../game/kinematicMove.ts';
 import { BOOM_WALL_GAP_M } from '../game/transformCam.ts';
 import { GameMethods } from '../GameMethods.ts';
+import { FLOOR, MIDDLE } from '../render/seeThrough.ts';
 import { grownColliders } from '../world/chop.ts';
 import { openWaterFace } from '../world/openWater.ts';
 import { opensForLens } from '../world/structureColliders.ts';
@@ -42,6 +44,37 @@ export function sweepCamera({ world, rapier, body, others }: Self, from: Point, 
 const opens: Sees = (c) => opensForLens(c) || grownColliders.has(c.handle);
 /** And what that lens keeps out of: the land, what players build, a mission's rooms. */
 export const lensStops: Sees = (c) => !opens(c);
+const notGrown: Sees = (c) => !grownColliders.has(c.handle);
+/** The height of the player's soles, whatever shape they wear. */
+export function solesOf({ body }: Self): number {
+  const shape = body.current?.collider(0);
+  return (body.current?.nextTranslation().y ?? 0) - (shape ? shape.halfHeight() + shape.radius() : 0.9) - CONTROLLER_OFFSET;
+}
+/**
+ * The height under which nothing built opens before the lens, so that it goes through nothing built there. Up on something built it is their soles, and what
+ * of it rises about their shins (FLOOR); in the air their soles. On the land, a porch or a step it is the land's: the lens is held up off that, over what is kept.
+ */
+export function lensFloor(p: Self): number {
+  const { body: { current: body }, world, rapier } = p, soles = solesOf(p);
+  if (!body) return soles;
+  const down = new rapier.Ray(body.nextTranslation(), DOWN), far = down.origin.y - soles + LANDS_M;
+  const under = (met: Sees) => world.castRay(down, far, true, rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, undefined, undefined, body, met)?.timeOfImpact ?? Infinity;
+  const land = under(lensStops), built = under(opensForLens);
+  return land < built + STEP_M ? down.origin.y - land : built < Infinity ? soles + MIDDLE + FLOOR : soles;
+}
+/** `sweepCamera` for the lens behind them: through what opens before it, and on its way down no further than that `floor`. */
+export function sweepLens(p: Self, floor: number, from: Point, dir: Point, len: number): number | null {
+  const free = sweepCamera(p, from, dir, len, lensStops), under = dir.y < 0 ? Math.max(0, (from.y - floor - BOOM_WALL_GAP_M) / -dir.y) : Infinity;
+  const left = (free ?? len) - under;
+  if (!(left > 0)) return free;
+  low.x = from.x + dir.x * under; low.y = from.y + dir.y * under; low.z = from.z + dir.z * under;
+  const met = sweepCamera(p, low, dir, left, notGrown);
+  return met === null ? free : under + met;
+}
+const low: Point = { x: 0, y: 0, z: 0 };
+const DOWN: Readonly<Point> = Object.freeze({ x: 0, y: -1, z: 0 });
+/** How far under their soles something counts as what they stand on, metres: a jump's height. And how thick a floor on the land may be to be a step. */
+const LANDS_M = 2, STEP_M = 0.5;
 /** Whether something that opens before the lens stands within `r` metres of the way from `from` along `dir`. */
 export function veiled({ world, rapier }: Self, from: Point, dir: Point, len: number, r: number): boolean {
   veilBall ??= new rapier.Ball(1);

@@ -119,7 +119,7 @@ export function BeastAvatar() {
       {element && (
         <group ref={group} name="beast" position={[0, FEET_OFFSET, 0]}>
           <group ref={grows} position={[0, formLift(element), 0]}>
-            <BeastBody element={element} legend={legend} read={() => reader.out} seen={(cam) => !!group.current && !fromWithin(group.current, cam, BEASTS[element].reach)} />
+            <BeastBody own element={element} legend={legend} read={() => reader.out} seen={(cam) => !!group.current && !fromWithin(group.current, cam, BEASTS[element].reach)} />
             <mesh ref={burst} position={BEASTS[element].heart as unknown as THREE.Vector3Tuple} renderOrder={4} visible={false}>
               <sphereGeometry args={[0.8, 16, 16]} />
               <meshBasicMaterial color={ELEMENT_COLOR[element].core} {...additive} />

@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { flatBonesOf } from './flatBones.ts';
+import { BodyWearNodeMaterial } from './mobNodeMaterials.ts';
 import { STUFFS, rankPieces, type Piece, type Stuff, type WearDims } from './rankPieces.ts';
 
 type Skinned = THREE.SkinnedMesh<THREE.BufferGeometry>;
@@ -79,11 +80,11 @@ export function drawnTop({ geometry }: Skinned, worn: Worn[] | null) {
   return Math.max(geometry.boundingBox!.max.y, ...(worn ?? []).map((w) => w.top));
 }
 
-const made = new Map<Stuff, THREE.MeshStandardMaterial>();
+const made = new Map<Stuff, BodyWearNodeMaterial>();
 /** One material of each stuff for the session. */
 function material(stuff: Stuff) {
   let m = made.get(stuff);
-  if (!m) made.set(stuff, (m = new THREE.MeshStandardMaterial(STUFFS[stuff])));
+  if (!m) made.set(stuff, (m = new BodyWearNodeMaterial(STUFFS[stuff])));
   return m;
 }
 

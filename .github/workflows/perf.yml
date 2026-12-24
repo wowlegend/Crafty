@@ -9,7 +9,7 @@ name: perf (real GPU)
 # wait for the same ones. Any other branch asks: `gh api -X POST repos/{owner}/{repo}/actions/workflows/perf.yml/dispatches -f ref=<branch>`.
 on:
   push:
-    branches: ['claude/project-thread-agtodd']
+    branches: ['cloud/**', 'mac/**', 'claude/**']
     paths: ['.github/workflows/perf.yml', 'frontend/scripts/perf/**', 'frontend/src/**', 'frontend/index.html', 'frontend/vite.config.js', 'frontend/package-lock.json']
   workflow_dispatch:
     inputs:

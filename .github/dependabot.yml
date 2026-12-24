@@ -62,7 +62,7 @@ updates:
       # wearing a "minor" label, and `version-update:semver-major` matches none of them. The original
       # config's own comment already said these libraries move together and a mismatched trio breaks
       # rendering in ways the unit suite cannot see; the RULE just never expressed it. Physics (rapier)
-      # and the icon set (lucide-react, 0.439 -> 0.577) are the same shape.
+      # is the same shape.
       #
       # These are deliberate work: bump, shoot the eye-level lookbook (`node scripts/visual/lookbook.mjs`)
       # before and after, and LOOK at the frames.
@@ -80,17 +80,11 @@ updates:
       # "dev-dependencies", nothing failed, the bundle did not move, and the app kept running 0.19.2 from
       # a NEWLY NESTED copy — the only casualty was the test quietly starting to exercise a different
       # engine than the one it names. So this package cannot move on its own at ANY level: it moves when
-      # @react-three/rapier moves, together, or not at all. `supply-chain.test.js` fails if they diverge.
+      # @react-three/rapier moves, together, or not at all. Nothing else checks it. Worth moving when it can: 0.19.2 and 0.19.3
+      # can panic in world.step once every collider but the player's is gone, and 0.21.0 did not.
       - dependency-name: '@dimforge/rapier3d-compat'
         update-types: [version-update:semver-minor, version-update:semver-patch]
-      - dependency-name: lucide-react
-        update-types: [version-update:semver-minor]
-      # react / react-dom are held at MINOR because the RENDERER's peer range, not ours, is the binding
-      # constraint. Measured 2026-09-22: @react-three/fiber@9.7.0 — the LATEST release, so there is no
-      # upgrade out of this — still declares `react >=19 <19.3`, and react 19.3.0 published 2026-09-09.
-      # react sits in the production-minor-patch group and was NOT ignored, so the next monthly run
-      # generates a grouped PR that ERESOLVEs on install and fails every check, then regenerates forever.
-      # Revisit when fiber widens the range, not on a schedule.
+      # react / react-dom are held at MINOR because the renderer's peer range decides (@react-three/fiber).
       - dependency-name: react
         update-types: [version-update:semver-minor]
       - dependency-name: react-dom

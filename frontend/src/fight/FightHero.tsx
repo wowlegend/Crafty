@@ -120,7 +120,7 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
 
   // What lands is seen and heard.
   useEffect(() => { const seen = (l: Landed) => {
-    fx.landed(l, earthAt(l.to.x, l.to.z));
+    fx.landed(l, earthAt(l.to.x, l.to.z, l.to.y));
     if (l.answer === 'dodged' && l.to === playerFight.me) ghosts.begin();
     const hear = fightLine.hear, { at, kind, force } = l.blow, place: [number, number, number] = [at.x, at.y, at.z], mine = l.to === playerFight.me, steel = mine || l.to.side === 0 && l.answer !== 'hit' && l.answer !== 'broke';
     if (!hear || (mine && (l.answer === 'hit' || l.answer === 'broke'))) return; // the hurt itself is the store's to sound
@@ -144,7 +144,7 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
     playerFight.edge.feel = feel ?? null;
     playerFight.edge.grazed = (met, move) => {
       const { at, of, tree } = met, force = Math.min(3, move.blow.force) as 1 | 2 | 3;
-      fx.scraped(met, playerFight.me.y, force, earthAt(at.x, at.z), tree && Math.random() < 0.5 ? barkOf(tree.kind) : undefined);
+      fx.scraped(met, playerFight.me.y, force, earthAt(at.x, at.z, at.y), tree && Math.random() < 0.5 ? barkOf(tree.kind) : undefined);
       if (tree) { const { me } = playerFight, far = Math.hypot(tree.x - me.x, tree.z - me.z) || 1; GameMethods.trees?.strike(tree.x, tree.z, (tree.x - me.x) / far, (tree.z - me.z) / far); }
       fightLine.hear?.contact({ kind: move.blow.kind, force }, of === 'stone' ? 'stone' : 'bark', of === 'stone' ? 'immune' : 'hit', [at.x, at.y, at.z], 1);
     };
@@ -153,7 +153,7 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
 
   // What comes down heavily throws up the ground, and who stands near feels it.
   useEffect(() => onThud(({ at, weight, wall, loud, rolls, hot }) => {
-    const earth = earthAt(at.x, at.z);
+    const earth = earthAt(at.x, at.z, at.y);
     fx.thud(at, weight, wall, earth);
     if (rolls) fx.shock(at, rolls, (x, z) => { const f = groundAt(x, z, at.y + 0.8); return f !== null && Math.abs(f - at.y) < 2 ? f : null; }, hot, earth);
     const { me } = playerFight, near = Math.max(0, 1 - Math.hypot(at.x - me.x, at.z - me.z) / 9), force = Math.max(1, Math.min(5, Math.round(1.4 + weight * 1.3))) as 1 | 2 | 3 | 4 | 5;
