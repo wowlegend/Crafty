@@ -41,14 +41,14 @@ def bake(src, name, of, hue, contrast):
     grey = colour @ [0.2126, 0.7152, 0.0722]
     detail = hue * colour / colour.mean((0, 1)) + (1 - hue) * (grey / grey.mean())[..., None]
     detail = 1 + (detail - 1) * contrast
-    Image.fromarray((np.clip(detail / 2, 0, 1) ** (1 / 2.2) * 255).round().astype(np.uint8)).save(OUT / f'{name}.color.webp', quality=82, method=6)
+    Image.fromarray((np.clip(detail / 2, 0, 1) ** (1 / 2.2) * 255).round().astype(np.uint8)).save(OUT / f'{name}.color.avif', quality=57, speed=5)
     normal = read(src / f'{of}.normal.webp')
     normal[..., 2] = np.clip(orh[..., 1] / max(orh[..., 1].mean(), 0.05) / 2, 0, 1)
-    Image.fromarray((normal * 255).round().astype(np.uint8)).save(OUT / f'{name}.normal.webp', quality=86, method=6)
+    Image.fromarray((normal * 255).round().astype(np.uint8)).save(OUT / f'{name}.normal.avif', quality=57, subsampling='4:4:4', speed=5)
 
 
 if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True)
     for name in sys.argv[2:] or KINDS:
         bake(Path(sys.argv[1]), name, *KINDS[name])
-        print(name, *(f'{(OUT / f"{name}.{k}.webp").stat().st_size // 1024} KB' for k in ('color', 'normal')))
+        print(name, *(f'{(OUT / f"{name}.{k}.avif").stat().st_size // 1024} KB' for k in ('color', 'normal')))

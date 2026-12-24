@@ -28,7 +28,7 @@ const waiting = new Set<() => void>();
 let asked = false;
 
 async function pixels(name: 'color' | 'relief') {
-  const res = await fetch(`${base}surfaces/places.${name}.webp`);
+  const res = await fetch(`${base}surfaces/places.${name}.avif`);
   if (!res.ok) throw new Error(`${res.status}`);
   const bitmap = await createImageBitmap(await res.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
   const { width, height } = bitmap;
