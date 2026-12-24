@@ -1,0 +1,8 @@
+ok   title (1 s played in 2 s) {} {"steps":16}
+ok   first fight (29 s played in 14 s) {"weapon":"Galewing Knives","dug":0} {"steps":880,"swings":15,"casts":9,"dodges":4,"roars":1,"metres":148}
+  ... anything goes, 45 s: 7590 steps, {"at":[-19,49.4,-85.7],"health":"260/260","alive":true,"level":4,"coins":65,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":"rift","goal":null,"record":{"heard":true,"seen":true,"best":0,"run":null},"foes":[],"panel":[]}
+ok   anything goes (241 s played in 50 s) {"where":"shrine","acts":385,"buttons":46,"panels":"Inventory Achievements FieldGuide Settings Powers QuestLog","falls":0} {"steps":7294,"metres":1618}
+       64s presses anything at shrine
+ok   save and reload (20 s played in 9 s) {"moved":0} {}
+
+robot (touch, dice 777): 4 of 4 legs, 5 min of play in 1.2 min
