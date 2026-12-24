@@ -21,9 +21,9 @@ import { claimHudTick, emitHudTick } from '../../src/ui/hudTicker.js';
  * Game-Loop isolation is the claim under test: the layer writes DOM through refs from the ticker and never sets React
  * state per tick, so its commit count (React's Profiler) stays at the mount's 1 while 30 ticks move a chevron.
  *
- * WHAT THIS DOES NOT CHECK: that the layer is mounted in the HUD, that the chevron is placed clear of the HUD's controls,
- * and the world clock in a running game (tests/e2e/windup-chevron.spec.js carries all three). Nor a dropped guard on
- * the transform write: a same-value style write makes no mutation record, so this instrument cannot see it.
+ * WHAT THIS DOES NOT CHECK: that the layer is mounted in the HUD (tests/ui/danger-in-the-hud.test.jsx does), and that the
+ * chevron is placed clear of the HUD's controls. Nor a dropped guard on the transform write: a same-value style write makes
+ * no mutation record, so this instrument cannot see it.
  */
 let release = null;
 let added = [];

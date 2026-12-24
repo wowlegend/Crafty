@@ -3,6 +3,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import React from 'react';
 import { render, cleanup, act } from '@testing-library/react';
 import { lazySlot, SLOT_RETRIES } from '../../src/utils/late.ts';
+import { WindupChevronsSlot as HudSlot } from '../../src/ui/HUD.jsx';
 
 /**
  * A CHEVRON CHUNK THAT FAILED IS ASKED FOR AGAIN, A BOUNDED NUMBER OF TIMES.
@@ -36,15 +37,14 @@ describe('the windup chevrons\' chunk after a failed load', () => {
     vi.useFakeTimers();
     vi.spyOn(console, 'error').mockImplementation(() => {});
     h.loads = 0; h.failFirst = Infinity;
-    const { WindupChevronsSlot } = await import('../../src/ui/HUD.jsx');
-    const { getByTestId } = render(<div data-testid="slot"><WindupChevronsSlot /></div>);
+    const { getByTestId } = render(<div data-testid="slot"><HudSlot /></div>);
     await settle(0);
     for (let i = 0; i < 20; i++) await settle(60000);
     expect(h.loads, 'a chunk that 404s for good was asked for without bound, or never retried').toBe(1 + SLOT_RETRIES);
     expect(getByTestId('slot').childNodes.length, 'the failed slot rendered something').toBe(0);
     // a remount (the HUD mounted again) asks afresh
     cleanup();
-    render(<div data-testid="slot"><WindupChevronsSlot /></div>);
+    render(<div data-testid="slot"><HudSlot /></div>);
     await settle(0);
     expect(h.loads, 'a remounted slot kept the failed load').toBe(2 + SLOT_RETRIES);
   });
