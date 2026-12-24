@@ -210,6 +210,8 @@ const duet: Deed = {
 // ---- pull and wild: they come along, and go on without you
 const dragged: Mob[] = [];
 let raked = 0;
+/** Where the roll began, and which way it goes. */
+const roll = { x: 0, z: 0, way: 0 };
 const landslide: Deed = {
   rolls() {
     const p = me();
@@ -217,17 +219,19 @@ const landslide: Deed = {
     if (!p) return;
     for (const e of nearest(p, 3.6, undefined, 3)) if (dragged.length < 5 && !isLoose(e) && grip(e)) dragged.push(e);
     raked = worldNow();
+    Object.assign(roll, { x: p.x, z: p.z, way: Math.atan2(eye.dir.z, eye.dir.x) });
     if (dragged.length) { show('ring', 'void', { x: p.x, y: p.y - 0.85, z: p.z }, 420, 3.6); sound('hurl', p, 0.6, 30); }
   },
   rolling() {
     const p = me();
     if (!p || !dragged.length) return;
-    const u = Math.min(1, (worldNow() - raked) / 130);
-    dragged.forEach((e, i) => { const a = Math.atan2(eye.dir.z, eye.dir.x) + (i - (dragged.length - 1) / 2) * 0.75, r = 1.25 + bodyRadius(e); heldAt(e, p.x + Math.cos(a) * r, p.y + 0.1 + (i % 2) * 0.35, p.z + Math.sin(a) * r, 0.25 + 0.5 * u); });
+    const u = Math.min(1, (worldNow() - raked) / 130), x = p.x - roll.x, z = p.z - roll.z;
+    if (x * x + z * z > 0.1) roll.way = Math.atan2(z, x);
+    dragged.forEach((e, i) => { const a = roll.way + (i - (dragged.length - 1) / 2) * 0.75, r = 1.25 + bodyRadius(e); heldAt(e, p.x + Math.cos(a) * r, p.y + 0.1 + (i % 2) * 0.35, p.z + Math.sin(a) * r, 0.25 + 0.5 * u); });
   },
   rolled() {
-    const p = me(), a = Math.atan2(eye.dir.z, eye.dir.x), n = dragged.length;
-    if (p && n) { show('burst', 'dust', { x: p.x + eye.dir.x, y: p.y - 0.3, z: p.z + eye.dir.z }, 360, 2.4); shake(1.2); }
+    const p = me(), a = roll.way, n = dragged.length;
+    if (p && n) { show('burst', 'dust', { x: p.x + Math.cos(a), y: p.y - 0.3, z: p.z + Math.sin(a) }, 360, 2.4); shake(1.2); }
     dragged.splice(0).forEach((e, i) => { const b = a + (i - (n - 1) / 2) * 0.22; if (!e.dyingUntil) fling(e, { x: Math.cos(b), z: Math.sin(b), y: 0.05 }, 'player', 1.3); });
   },
   clear() { for (const e of dragged.splice(0)) putDown(e); },
