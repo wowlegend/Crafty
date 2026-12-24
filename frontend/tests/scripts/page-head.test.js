@@ -26,7 +26,7 @@ const jpegSize = (path) => {
 
 describe('the page\'s head', () => {
   it('names only files that ship', () => {
-    const local = [...head.values()].filter((v) => /^\/[^/]/.test(v));
+    const local = [...[...head.values()].filter((v) => /^\/[^/]/.test(v)), /'(\/[\w.]*webmanifest)'/.exec(html)[1]]; // the manifest's link is made by a script
     expect(local).toEqual(expect.arrayContaining(['/favicon.svg', '/apple-touch-icon.png', '/manifest.webmanifest']));
     // A file of src/ is one the build ships under its own name.
     expect(local.filter((v) => !existsSync(resolve(PUBLIC, v.startsWith('/src/') ? `..${v}` : v.slice(1))))).toEqual([]);

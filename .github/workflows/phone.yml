@@ -47,13 +47,25 @@ jobs:
         env: { REF: "refs/phone/${{ github.event.pull_request.head.sha || github.sha }}" }
         run: |
           mkdir -p phone-out
-          set -o pipefail
+          publish() (
+            export GIT_DIR="$GITHUB_WORKSPACE/.git" GIT_INDEX_FILE="$RUNNER_TEMP/phone-index"
+            git read-tree --empty
+            cp "$RUNNER_TEMP/log.txt" phone-out/ # a file still being written cannot be added
+            cd phone-out && git --work-tree=. add -A -f .
+            commit=$(git -c user.name='phone' -c user.email='actions@users.noreply.github.com' commit-tree "$(git write-tree)" -m "phone, $REF")
+            git push --quiet --force origin "$commit:$REF"
+          )
+          (
+            ok=0
+            node tests/phone/first-visit.mjs --out phone-out || ok=$?
+            node tests/phone/run.mjs --out phone-out || ok=$?
+            exit $ok
+          ) > "$RUNNER_TEMP/log.txt" 2>&1 & play=$!
+          tail -n +1 -F "$RUNNER_TEMP/log.txt" & tail=$!
+          # What it has seen is out before the job's own limit ends it.
+          for _ in $(seq 60); do kill -0 $play 2>/dev/null || break; sleep 25; publish || true; done
           ok=0
-          node tests/phone/first-visit.mjs --out phone-out 2>&1 | tee phone-out/log.txt || ok=$?
-          node tests/phone/run.mjs --out phone-out 2>&1 | tee -a phone-out/log.txt || ok=$?
-          export GIT_DIR="$GITHUB_WORKSPACE/.git" GIT_INDEX_FILE="$RUNNER_TEMP/phone-index"
-          git read-tree --empty
-          (cd phone-out && git --work-tree=. add -A -f .)
-          commit=$(git -c user.name='phone' -c user.email='actions@users.noreply.github.com' commit-tree "$(git write-tree)" -m "phone, $REF")
-          git push --quiet --force origin "$commit:$REF"
+          if kill -0 $play 2>/dev/null; then echo 'STOP it was still at it after 25 minutes' >> "$RUNNER_TEMP/log.txt"; kill $play; ok=1; else wait $play || ok=$?; fi
+          kill $tail
+          publish
           exit $ok
