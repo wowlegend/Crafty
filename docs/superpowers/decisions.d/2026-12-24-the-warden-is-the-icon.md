@@ -8,4 +8,5 @@ play with the title above him, and picked the Warden before a bright valley out 
   circle an Android launcher may cut, and his face alone for a browser's tab, where no word can be read.
 - The files have new names. A browser that has installed the game asks its player about a new icon when the manifest names other
   files, not when the same names hold other bytes.
-- The iPhone's is a JPEG, since it rides in the page itself: 21 KB, where a PNG of it is 63.
+- The iPhone's is a JPEG, since it rides in the page itself: 16 KB, where a PNG of it is 63. It rides
+  at the foot of the head, so that the scripts are asked for before it has come.
