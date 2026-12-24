@@ -15,6 +15,7 @@ import { siteYaw } from '../sites.ts';
 import { BEAM } from './site.ts';
 import { BOONS, boonWords, held, isGold } from './boons.ts';
 import { shapesOf } from './icons.ts';
+import { FACE, lines } from './lines.ts';
 import { STONES, WALL_H, curtain, drift, island, markAt, stones, wall } from './rock.ts';
 import { VENT, type Offer, type RiftRun } from './run.ts';
 
@@ -333,20 +334,11 @@ function writing(o: Offer, have: number) {
     const name = t(`rift.boon.${o.id}`);
     do { c.font = `600 ${px}px Grenze, "XiaoWei Core", "XiaoWei Rest", "Songti SC", serif`; px -= 4; } while (c.measureText(name).width > 440 && px > 30);
     c.fillText(name, 256, 462);
-    c.font = '600 50px "Alegreya Sans", "PuHuiTi Core", "PuHuiTi Rest", "PingFang SC", "Microsoft YaHei", sans-serif';
+    c.font = `600 ${FACE.px}px "Alegreya Sans", "PuHuiTi Core", "PuHuiTi Rest", "PingFang SC", "Microsoft YaHei", sans-serif`;
     c.fillStyle = '#FBEFDD';
-    lines(c, t(...boonWords(o.id, have + 1)), 452).slice(0, 4).forEach((line, i) => c.fillText(line, 256, 532 + i * 52));
+    lines((w) => c.measureText(w).width, t(...boonWords(o.id, have + 1)), FACE.wide).slice(0, FACE.lines).forEach((line, i) => c.fillText(line, 256, 532 + i * 52));
     for (let i = 0; i < have; i++) { c.fillStyle = color; c.beginPath(); c.arc(256 + (i - (have - 1) / 2) * 34, 728, 9, 0, 7); c.fill(); }
   });
-}
-/** `text` in lines no wider than `wide`: broken at spaces, or anywhere in a language without them. */
-function lines(c: CanvasRenderingContext2D, text: string, wide: number) {
-  const words = /\s/.test(text) ? text.split(/(?<=\s)/) : [...text], out = [''];
-  for (const w of words) {
-    if (out.at(-1) && c.measureText(out.at(-1)! + w.trimEnd()).width > wide) out.push('');
-    out[out.length - 1] += w;
-  }
-  return out.map((l) => l.trim());
 }
 
 function Offers({ run }: RunProps) {
