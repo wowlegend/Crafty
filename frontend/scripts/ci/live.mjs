@@ -99,6 +99,7 @@ export function ledger() {
   return { made: all.map((d) => Date.parse(d.created_at)), last, asked, refused, why: refused ? said.description : '', good };
 }
 
-const GAME = ['src', 'public', 'api', 'index.html', 'package.json', 'package-lock.json', 'vite.config.js'].map((f) => `:/frontend/${f}`);
-/** Whether a player would get anything new from `sha` that `last` does not have. */
-export const owes = (last, sha) => !last || tryGit('diff', '--quiet', last, sha, '--', ...GAME, ':(exclude,top)frontend/src/**/*.test.*') === null;
+const GAME = ['src', 'public', 'api', 'index.html', 'package.json', 'package-lock.json', 'vite.config.js', 'tailwind.config.cjs', 'postcss.config.cjs'].map((f) => `:/frontend/${f}`);
+const served = (sha) => (tryGit('show', `${sha}:frontend/vercel.json`) || '').replace(SWITCH, '');
+/** Whether a player would get anything new from `sha` that `last` does not have, or get it in another way (vercel.json's headers). */
+export const owes = (last, sha) => !last || served(last) !== served(sha) || tryGit('diff', '--quiet', last, sha, '--', ...GAME, ':(exclude,top)frontend/src/**/*.test.*') === null;
