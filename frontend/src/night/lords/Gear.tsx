@@ -18,7 +18,7 @@ const _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _q = new THREE.Quatern
 const ease = (v: number, to: number, k: number) => v + (to - v) * k;
 
 /** What a worn thing is told each frame: the body, its size as drawn, how tall it stands over its foot, how far its sides and its front are from its middle, and the time. */
-interface Told { e: Mob; size: number; tall: number; wide: number; front: number; now: number; dt: number; camera: THREE.Camera }
+interface Told { readonly e: Mob; size: number; tall: number; wide: number; front: number; now: number; dt: number; camera: THREE.Camera }
 interface Worn { readonly root: THREE.Object3D; step(t: Told): void; dispose(): void }
 
 /** Six panes of mirror that go round it. Cracked, they fall outward and lie there till it has gathered them up. */
@@ -248,6 +248,7 @@ const CROWN_M = 0.5 - 0.35;
 /** One lord's, or one half's. */
 export function Gear({ e }: { e: Mob }) {
   const root = useRef<THREE.Group>(null), at = useRef({ x: e.position.x, y: e.position.y, z: e.position.z, size: 0.4, turn: e.rotation });
+  const told = useMemo((): Told => ({ e, size: 1, tall: 1, wide: 1, front: 1, now: 0, dt: 0, camera: new THREE.Camera() }), [e]);
   const natures = naturesOf(e), worn = useMemo(() => natures.map((n) => MAKE[n]?.()).filter((w) => w !== undefined), [natures]);
   useEffect(() => () => { for (const w of worn) w.dispose(); }, [worn]);
   useFrame(({ camera }, frameDelta) => {
@@ -259,7 +260,8 @@ export function Gear({ e }: { e: Mob }) {
     a.turn += Math.atan2(Math.sin(e.rotation - a.turn), Math.cos(e.rotation - a.turn)) * k;
     a.size = ease(a.size, e.dyingUntil ? 0.02 : Number(e.missionSize) || 1, 1 - Math.exp(-delta * (e.dyingUntil ? 3 : 6)));
     g.position.set(a.x, a.y - 0.5, a.z); g.rotation.y = a.turn;
-    const tall = Math.max(1.3, ((e.bodyTop ?? 1.6) + CROWN_M) * a.size), [w, d] = LOOKS[e.type] ?? [1, 1], wide = Math.max(0.8, ((w + d) / 4 + 0.32) * a.size), told: Told = { e, size: a.size, tall, wide, front: Math.max(0.8, (d / 2 + 0.55) * a.size), now: worldNow(), dt, camera };
+    const tall = Math.max(1.3, ((e.bodyTop ?? 1.6) + CROWN_M) * a.size), [w, d] = LOOKS[e.type] ?? [1, 1], wide = Math.max(0.8, ((w + d) / 4 + 0.32) * a.size);
+    told.size = a.size; told.tall = tall; told.wide = wide; told.front = Math.max(0.8, (d / 2 + 0.55) * a.size); told.now = worldNow(); told.dt = dt; told.camera = camera;
     for (const o of worn) o.step(told);
   });
   const first = natures[0];
@@ -274,7 +276,7 @@ export function Gear({ e }: { e: Mob }) {
 const LOOKS: Readonly<Record<string, readonly [number, number]>> = { spider: [1.5, 1.5], duskhound: [0.9, 1.5], moss_brute: [2.7, 1.5], emberhusk: [1.0, 0.6], skeleton: [0.8, 0.5], calderox: [1.48, 2.65], pyrehorn: [1.52, 2.36], geodolith: [1.7, 2.46], glacimane: [1.63, 2.38] };
 
 /** The dark lamps, each on its tether to whom it feeds. */
-export function Lamps() {
+export function Lamps({ of }: { of?: readonly Mob[] }) {
   const MOST = 3, [parts] = useState(() => {
     const cage = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.42, 0).scale(0.8, 1.35, 0.8), new THREE.MeshStandardMaterial({ color: '#1a1524', roughness: 0.5, metalness: 0.3, flatShading: true }), MOST);
     const { material, hot } = flameSheets();
@@ -289,11 +291,14 @@ export function Lamps() {
     return { cage, flame, beam };
   });
   useEffect(() => () => { for (const o of Object.values(parts)) { o.geometry.dispose(); (o.material as THREE.Material).dispose(); o.dispose(); } }, [parts]);
+  const looked = useRef(-Infinity), lit = useRef<Mob[]>([]);
   useFrame(({ camera }) => {
-    const lamps = lampsUp(), lord = lordsUp()[0], now = worldNow();
-    const n = Math.min(MOST, lamps.length);
-    for (let i = 0; i < n; i++) {
-      const l = lamps[i], struck = performance.now() - l.lastHit < 160 ? 1.25 : 1;
+    const lord = of?.[0] ?? lordsUp()[0], now = worldNow();
+    if (now - looked.current > 120 || now < looked.current) { looked.current = now; lit.current = lampsUp(); }
+    let n = 0;
+    for (const l of lit.current) {
+      if (n >= MOST || !(l.health > 0) || l.dyingUntil) continue;
+      const i = n++, struck = performance.now() - l.lastHit < 160 ? 1.25 : 1;
       _a.set(l.position.x, l.position.y + 0.95 + Math.sin(now / 640 + i * 2) * 0.12, l.position.z);
       parts.cage.setMatrixAt(i, _m.compose(_a, _q.setFromAxisAngle(UP, now / 1400 + i), _s.setScalar(struck)));
       parts.flame.setMatrixAt(i, _m.compose(_a, _q.setFromAxisAngle(UP, Math.atan2(camera.position.x - _a.x, camera.position.z - _a.z)), _s.set(1.35 * struck, 2.1 * struck, 1)));
@@ -306,7 +311,7 @@ export function Lamps() {
       }
     }
     parts.cage.count = parts.flame.count = n; parts.beam.count = lord ? n : 0;
-    for (const o of Object.values(parts)) if (n) o.instanceMatrix.needsUpdate = true;
+    if (n) parts.cage.instanceMatrix.needsUpdate = parts.flame.instanceMatrix.needsUpdate = parts.beam.instanceMatrix.needsUpdate = true;
   });
   return <><primitive object={parts.cage} /><primitive object={parts.flame} /><primitive object={parts.beam} /></>;
 }
@@ -321,7 +326,7 @@ function Flying() {
     const mesh = ref.current;
     if (!mesh) return;
     let n = 0;
-    for (const b of thrown.slice(0, MOST)) for (let i = 0; i < TAIL; i++) {
+    for (const b of thrown) for (let i = 0; i < TAIL && n < MOST * TAIL; i++) {
       const back = i * 0.032, size = (1.25 - i * 0.24) * (1 + 0.1 * Math.sin(performance.now() / 40 + i));
       mesh.setMatrixAt(n, _m.compose(_p.set(b.x - b.vx * back, b.y - b.vy * back, b.z - b.vz * back), camera.quaternion, _s.setScalar(size)));
       mesh.setColorAt(n++, tints.get(b.type)!);
@@ -341,5 +346,5 @@ export function Fighters() {
     const id = setInterval(() => { const now = lordsUp(); setUp((was) => (was.length === now.length && was.every((e, i) => e === now[i]) ? was : now)); }, 100);
     return () => clearInterval(id);
   }, []);
-  return <>{up.map((e) => <Gear key={e.id} e={e} />)}{up.length > 0 && <Lamps />}<Flying /></>;
+  return <>{up.map((e) => <Gear key={e.id} e={e} />)}{up.length > 0 && <Lamps of={up} />}<Flying /></>;
 }
