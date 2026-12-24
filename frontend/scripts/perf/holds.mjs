@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 // holds.mjs — what a visit holds: what the game has made on the card, by kind and by name, and on a Mac what the page's process and the
 // card's hold in all, by the system's own kinds. A phone ends a page that holds too much.
-// `npm run build && node scripts/perf/holds.mjs [--build <dir>] [--screen phone|laptop] [--tier high] [--software]`
+// `npm run build && node scripts/perf/holds.mjs [--build <dir>] [--screen phone|laptop] [--tier high] [--rounds <n>] [--software]`. A round is a long run and a
+// fight at midnight: what a visit goes on gathering shows from one round to the next, looked at each time from the village's square.
 import { spawnSync } from 'node:child_process';
 import { join, resolve } from 'node:path';
 import { delay, launch, openPlay, serveBuild } from './_page.mjs';
+import { SCENES } from './_scenes.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; }, software = process.argv.includes('--software');
 const SCREENS = { phone: { viewport: { width: 956, height: 440 }, dpr: 3, touch: true }, laptop: { viewport: { width: 1728, height: 1117 }, dpr: 2 } };
@@ -34,16 +36,32 @@ let browser;
 try {
   browser = await launch({ free: false, custom: software ? (await import('../visual/local-eyes.mjs')).localChromium() : null });
   const screen = arg('--screen', 'phone'), tier = arg('--tier', 'high');
-  const p = await openPlay(browser, server.url, { ...SCREENS[screen], tier, cap: 60, undrawn: software, before: keepCount });
+  const p = await openPlay(browser, server.url, { ...SCREENS[screen], tier, cap: 60, undrawn: software, before: keepCount, clocks: true });
   await delay(15000);
-  const { all, heap } = await p.page.evaluate(() => ({ all: [...window.__held.values()], heap: performance.memory.usedJSHeapSize }));
-  const mb = (n) => (n / 1048576).toFixed(1);
-  for (const kind of ['texture', 'buffer']) {
-    const mine = all.filter(([k]) => k === kind), by = new Map();
-    for (const [, bytes, name] of mine) { const e = by.get(name) ?? [0, 0]; e[0] += bytes; e[1] += 1; by.set(name, e); }
-    console.log(`${screen} ${tier}: ${mine.length} ${kind}s, ${mb(mine.reduce((a, m) => a + m[1], 0))} MB\n${[...by].sort((a, b) => b[1][0] - a[1][0]).slice(0, 24).map(([name, [bytes, n]]) => `   ${mb(bytes).padStart(7)} MB  ${n > 1 ? `${n} x ` : ''}${name}`).join('\n')}`);
+  const say = async (when) => {
+    console.log(`== ${when}`);
+    const { all, heap } = await p.page.evaluate(() => ({ all: [...window.__held.values()], heap: performance.memory.usedJSHeapSize }));
+    const mb = (n) => (n / 1048576).toFixed(1);
+    for (const kind of ['texture', 'buffer']) {
+      const mine = all.filter(([k]) => k === kind), by = new Map();
+      for (const [, bytes, name] of mine) { const e = by.get(name) ?? [0, 0]; e[0] += bytes; e[1] += 1; by.set(name, e); }
+      console.log(`${screen} ${tier}: ${mine.length} ${kind}s, ${mb(mine.reduce((a, m) => a + m[1], 0))} MB\n${[...by].sort((a, b) => b[1][0] - a[1][0]).slice(0, 24).map(([name, [bytes, n]]) => `   ${mb(bytes).padStart(7)} MB  ${n > 1 ? `${n} x ` : ''}${name}`).join('\n')}`);
+    }
+    console.log(`the page's own heap: ${mb(heap)} MB`);
+    if (process.platform === 'darwin') for (const { type, id } of (await p.system.send('SystemInfo.getProcessInfo')).processInfo.filter((i) => /GPU|renderer/i.test(i.type))) console.log(`${type}:\n${footprint(id)}`);
+  };
+  await say('as it starts');
+  for (let round = 1; round <= Number(arg('--rounds', '0')); round++) {
+    for (const [name, seconds] of [['walk', 30], ['storm', 15], ['village', 8]]) {
+      const it = SCENES[name];
+      await it.enter(p);
+      const until = Date.now() + seconds * 1000;
+      while (Date.now() < until) { if (it.act) await it.act(p); else await delay(500); }
+      await it.leave?.(p);
+    }
+    await p.cdp.send('HeapProfiler.collectGarbage');
+    await delay(3000);
+    await say(`after ${round} long run${round > 1 ? 's' : ''} and as many fights`);
   }
-  console.log(`the page's own heap: ${mb(heap)} MB`);
-  if (process.platform === 'darwin') for (const { type, id } of (await p.system.send('SystemInfo.getProcessInfo')).processInfo.filter((i) => /GPU|renderer/i.test(i.type))) console.log(`${type}:\n${footprint(id)}`);
 } finally { await browser?.close(); server.close(); }
 process.exit(0);

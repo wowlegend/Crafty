@@ -156,6 +156,14 @@ const buildMark = () => ({
     },
 });
 
+// The picture of an iPhone's home screen icon, in the page itself. Safari fetches one that has an address only once its sheet is up,
+// and an icon added before it came keeps a letter for good.
+const iconInPage = () => ({
+    name: 'crafty:icon-in-page',
+    apply: 'build',
+    transformIndexHtml: (html) => html.replace('href="/apple-touch-icon.png"', () => `href="data:image/png;base64,${readFileSync(new URL('./public/apple-touch-icon.png', import.meta.url), 'base64')}"`),
+});
+
 // The offline copy (src/pwa/sw.js): a build emits that file as /sw.js behind one line naming what to precache, which is
 // the page, every file the bundle wrote under assets/ (lazy chunks and workers included) but the models and their moves, which are
 // listed apart and kept as they are met, and the files of public/ a page shows at once: the fonts fonts.css loads at boot, read from it so the two cannot drift, the title's wordmark, and
@@ -266,6 +274,7 @@ export default defineConfig(({ command, mode, isPreview }) => ({
         bakeBlockTexels(),
         preloadScene(),
         buildMark(),
+        iconInPage(),
         askAgain(),
         serviceWorker(),
         coopApi(),

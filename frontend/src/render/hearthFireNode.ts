@@ -9,7 +9,7 @@ import { windAt } from './windNode.ts';
 import { hearthGlowRef } from './hearthGlow.ts';
 import type { Float, Vec2, Vec3 } from '../types/nodes.ts';
 
-// The Hearth's fire (WebGPU only; render/webgpuRenderer.ts installs it): the flame, the embers that leave it, the smoke of every chimney in the village, which is how home is seen from
+// The Hearth's fire (WebGPU; render/webgpuRenderer.ts installs it, and render/hearthFire.ts is the flame and the embers for WebGL): the flame, the embers that leave it, the smoke of every chimney in the village, which is how home is seen from
 // far off, and the landmarks' lights on the skyline (render/LandmarkModels.tsx).
 
 const flame = uniform(1).onFrameUpdate(() => hearthGlowRef.current);

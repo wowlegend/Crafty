@@ -49,7 +49,8 @@ export class Dust {
     lightDust(u);
     if (!this.thrown) return;
     for (const a of this.at) {
-      a.clearUpdateRanges();
+      // What an undrawn frame left unsent goes with this: the renderer empties the list once it has sent it.
+      if (a.updateRanges.length > 6) { a.clearUpdateRanges(); a.addUpdateRange(0, MOST * 4); }
       const first = this.next - this.thrown;
       a.addUpdateRange(Math.max(0, first) * 4, (this.next - Math.max(0, first)) * 4);
       if (first < 0) a.addUpdateRange((MOST + first) * 4, -first * 4);

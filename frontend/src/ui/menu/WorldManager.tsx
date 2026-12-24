@@ -15,6 +15,7 @@ import { worldName } from '../worldName.ts';
 import { MenuPage, Heading } from './MenuPage.jsx';
 import { Button, Icon } from '../primitives/index.ts';
 import { BringWorlds, TakeWorld } from '../worlds/Carry.tsx';
+import type { Landed } from '../../game/worldCode.ts';
 
 /** The worlds this browser keeps, the one in play first and then the latest played, each with what its save holds of the
  *  player. `named` is the player's own name for it, '' for none; `visited` is when friends came into the one that can be put
@@ -147,6 +148,15 @@ export const WorldManager = ({ onClose, onBack, onPlay }: { onClose: () => void;
     setOpen({ id: w.id, doing: 'take' });
   };
 
+  // Behind this page stands a title with no world to go on with: it opens again with the newest that came, and reads what was set
+  // where they came from.
+  const landed = ({ ids, had, full }: Landed) => {
+    const { gameStarted, continueWorld, _sessionWorldId, bootHeld } = useGameStore.getState();
+    const world = had < ids.length && !gameStarted && !continueWorld && !_sessionWorldId && ids.find((id) => id !== bootHeld?.id);
+    if (world) goToWorld({ world, ...(full && { noRoom: true }) }, true);
+    else setWorlds(readWorlds(playingId));
+  };
+
   const doing = (w: World) => (open && typeof open === 'object' && open.id === w.id ? open.doing : null);
   const nameOf = (w: World) => worldName({ id: w.id, name: w.named }, locale);
   const visitedAgo = (w: World) => lastPlayedText(w.visited, Date.now(), locale) ?? '';
@@ -167,7 +177,7 @@ export const WorldManager = ({ onClose, onBack, onPlay }: { onClose: () => void;
           ? <div className="cut lit-row world"><NameLine placeholder={t('worlds.namePlaceholder')} done={t('worlds.create')} testId="world-name-field" onDone={create} onCancel={() => setOpen(null)} /></div>
           : <button type="button" className="cut lit-row world world-new" data-testid="world-create-new" onClick={() => setOpen('new')}><Icon name="plus" size={26} className="text-accent" />{t('menu.newWorld')}</button>}
         {open === 'bring'
-          ? <div className="cut lit-row world"><BringWorlds say={say} onLanded={() => setWorlds(readWorlds(playingId))} onDone={() => setOpen(null)} /></div>
+          ? <div className="cut lit-row world"><BringWorlds say={say} onLanded={landed} onDone={() => setOpen(null)} /></div>
           : <button type="button" className="cut lit-row world world-new" data-testid="world-bring" onClick={() => setOpen('bring')}><Icon name="to-home" size={26} className="text-accent" />{t('worlds.bring')}</button>}
         {worlds.map((w) => (
           <div key={w.id} className="cut lit-row world" aria-current={w.playing || undefined} data-testid={`world-${w.id}`}>

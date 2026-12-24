@@ -50,12 +50,15 @@ struct Tree { at: vec4f, turn: vec4f, look: vec4f, start: u32, count: u32, slot:
   var p = vec3f(local.x * turn.x + local.z * turn.y, local.y, local.z * turn.x - local.x * turn.y) * tree.at.w; p += vec3f(turn.z * p.y, 0., turn.w * p.y);
   let w = windAt(tree.at.xz); let t = F.how.z; let phase = tree.look.z * 6.283; let limb = sway.z * 6.283 + phase; let bow = sway.x * w.z * (sin(t * 1.15 + phase) * .14 + .34); let swing = sway.y * 2. * w.z * .2; let s1 = sin(t * 1.9 + limb); let s2 = sin(t * 2.7 + limb * 1.7);
   p += vec3f(w.x * (bow + swing * (s1 * .5 + .5)), swing * s2 * .55, w.y * (bow + swing * (s1 * .5 + .5))) + tree.at.xyz;
-  let st = octed(unpack2x16snorm(twigs[o + 4u])); let fa = octed(unpack2x16snorm(twigs[o + 5u])); let turned = mat3x3f(vec3f(turn.x, 0., -turn.y), vec3f(0., 1., 0.), vec3f(turn.y, 0., turn.x)); let stem = turned * st; let face = turned * fa; let size = sb.x * tree.at.w; let middle = p + stem * size * .5;
+  let st = octed(unpack2x16snorm(twigs[o + 4u])); let fa = octed(unpack2x16snorm(twigs[o + 5u])); let turned = mat3x3f(vec3f(turn.x, 0., -turn.y), vec3f(0., 1., 0.), vec3f(turn.y, 0., turn.x)); let stem = turned * st; let face = turned * fa; var size = sb.x * tree.at.w; let middle = p + stem * size * .5;
+  // what grows between a lens that stands off and its hero draws in, all the way there and well round them
+  let out = middle - F.eye.xyz; let toward = F.hero.xyz - F.eye.xyz; let reach = max(length(toward), .001); let along = dot(out, toward) / reach; let shut = 1. - F.hero.w * max((1. - smoothstep(1.7, 2.9, length(out - toward * (along / reach)) - size * .4)) * (1. - smoothstep(reach - 1.3, reach - .3, along)), 1. - smoothstep(1.4, 3.4, length(out)));
+  if (shut < .06) { return; } size *= shut;
   for (var k = 0; k < 4; k++) { if (dot(F.planes[k].xyz, middle) + F.planes[k].w < -size * .8) { return; } }
   let sort = u32(more.w * 255. + .5); let kind = SORT[sort]; let dist = max(length(middle - F.eye.xyz) - size * .4, .3); let px = kind.x * F.eye.w / dist * tree.at.w / sqrt(keep);
   let lod = select(select(select(3u, 2u, px > 6.), 1u, px > 20.), 0u, px > 55.); let n = atomicAdd(&near.n, 1u); if (n >= ${LEAVES.most - 1}u) { return; }
   let crown = turned * octed(more.xy * 2. - 1.);
-  near.at[n] = Twig(p, size, pack2x16snorm(oct(stem)), pack2x16snorm(oct(face)), pack2x16snorm(oct(crown)), twigs[o + 6u], sort | (u32(sway.w * 255.) << 8u), tree.look.y, tree.slot * ${TWIGS}u + i, sb.y, max(kind.z * keep / part, 3.) * tree.look.w, lod, tree.start + i, pack2x16float(vec2f(tree.look.x + (more.z - .5) * 1.6, sqrt(1. / keep))));
+  near.at[n] = Twig(p, size, pack2x16snorm(oct(stem)), pack2x16snorm(oct(face)), pack2x16snorm(oct(crown)), twigs[o + 6u], sort | (u32(sway.w * 255.) << 8u), tree.look.y, tree.slot * ${TWIGS}u + i, sb.y, max(kind.z * keep / part, 3.) * tree.look.w * shut, lod, tree.start + i, pack2x16float(vec2f(tree.look.x + (more.z - .5) * 1.6, sqrt(1. / keep))));
 }
 `;
 
