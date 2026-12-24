@@ -59,7 +59,7 @@ import { applyThemeVars } from './theme/cssVars.ts';
 import { startGame } from './startGame.tsx';
 import { startTerrain } from './world/terrainStream.js';
 import { useGameStore } from './store/useGameStore.jsx';
-import { firstWords } from './i18n/firstWords.ts';
+import { firstWords } from './ui/title/firstWords.ts';
 import { readControls } from './game/controlsSeen.ts';
 import { GameMethods } from './GameMethods.ts';
 import { parseLookbookParam } from './render/lookbookState.js';
