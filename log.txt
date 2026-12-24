@@ -1,0 +1,5 @@
+ok   title (1 s played in 3 s) {} {"steps":16}
+ok   anything goes (205 s played in 41 s) {"acts":386,"buttons":130,"panels":"Settings Inventory Powers FieldGuide QuestLog BuildingTools Achievements PupName Controls WorldManager Credits","falls":0} {"steps":6220,"metres":850}
+ok   save and reload (21 s played in 6 s) {"moved":0} {}
+
+robot (keys, dice 674): 3 of 3 legs, 4 min of play in 0.8 min
