@@ -1,0 +1,7 @@
+ok   title (22 s played in 20 s) {} {"steps":652}
+ok   first fight (28 s played in 10 s) {"weapon":"Tidepiercer","dug":0} {"steps":846,"swings":18,"casts":7,"dodges":5,"roars":1,"metres":142}
+ok   first errand (67 s played in 3 s) {"level":3,"coins":67,"at":"12","left":16} {"steps":213,"metres":57}
+       142s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (6 s played in 2 s) {"stone":15,"bought":"goods:chest","weapon":"Tidepiercer"} {"steps":192,"metres":32}
+  ... works, 45 s: 3587 steps, {"at":[28.6,54.1,-3.2],"health":"245/245","alive":true,"level":3,"coins":67,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+ok   works (23 s played in 83 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":5,"broken":5} {"steps":697,"jumps":1,"metres":31}
