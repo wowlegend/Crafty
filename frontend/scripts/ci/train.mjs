@@ -427,7 +427,9 @@ async function round() {
         stop({ number: hand.number, sha: hand.head.sha }, 'a commit is not by wowlegend: `land.mjs go` puts it right, in the copy main has');
         return true;
       }
-      if (tryGit('merge-base', '--is-ancestor', line.at(-1)?.sha || 'origin/main', hand.head.sha) !== null) {
+      const tail = line.at(-1)?.sha || 'origin/main';
+      // The same files as main count too: that is main with its history put right (24 Dec 2026), checked before it takes main's place.
+      if (tryGit('merge-base', '--is-ancestor', tail, hand.head.sha) !== null || tryGit('diff', '--quiet', tail, hand.head.sha) !== null) {
         log(`#${hand.number} lands from its session: its check is started`);
         dispatch('ci.yml', hand.head.ref);
         asked.add(hand.head.sha);

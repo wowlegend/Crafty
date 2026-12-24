@@ -1,0 +1,56 @@
+// @vitest-environment jsdom
+import { afterEach, expect, it, vi } from 'vitest';
+import { whenDrawn } from '../_support/whenLoaded.js';
+
+const lost = vi.hoisted(() => ({ hear: new Set(), baked: [] }));
+vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
+vi.mock('../../src/render/graphicsBack.ts', async (real) => ({ ...await real(), onGraphicsBack: (fn) => { lost.hear.add(fn); return () => lost.hear.delete(fn); } }));
+vi.mock('../../src/render/trees/treeModels.worker.ts?worker', () => ({ default: class {
+  postMessage({ type, kind, variant }) {
+    const levels = () => [512, 256].map((size) => ({ width: size, height: size, data: new Uint8Array(4) }));
+    setImmediate(() => this.onmessage?.({ data: type === 'layers' ? { type, layers: { detail: levels(), relief: levels() } } : { type, shape: `${kind}-${variant}`, grown: [] } }));
+  }
+  terminate() {}
+} }));
+vi.mock('../../src/world/farTreeAtlas.ts', async (real) => {
+  const own = await real(), sheet = () => ({ dispose() {} });
+  // As a card would: the leaves are asked for, and what it draws holds them or does not.
+  return { ...own, bakeTreeAtlas: (gl, _shapes, layers, size) => { const t = own.atlasLeaves(layers, size); gl.card.ask(t); lost.baked.push(gl.card.has.has(t)); return { colour: sheet(), shape: sheet(), bounds: [], tones: {} }; } };
+});
+vi.mock('../../src/world/farTreeNodeMaterial.ts', () => ({ createFarTreeNodeMaterial: () => ({ isMaterial: true, dispose() {} }) }));
+const { useThree } = await import('@react-three/fiber');
+const { mountR3F } = await import('../gates/_r3f.jsx');
+const { installLetGo } = await import('../../src/render/letGo.ts');
+const { FarTrees } = await import('../../src/world/FarTreesView.tsx');
+const { SwardView } = await import('../../src/render/sward/SwardView.tsx');
+const { Sward } = await import('../../src/render/sward/sward.ts');
+
+let view = null;
+afterEach(async () => { await view?.unmount(); view = null; vi.restoreAllMocks(); });
+/** Stands `card` on the renderer before anything mounted there looks for it. */
+function On({ card, children }) { const gl = useThree((s) => s.gl); gl.card ??= card; gl.backend ??= card; gl.info ??= { render: { drawCalls: 0 } }; return children; }
+function newCard(device) {
+  const has = new Set(), card = { device, has, updateTexture: (t) => { has.add(t); }, ask: (t) => { if (!has.has(t)) card.updateTexture(t, {}); } };
+  installLetGo(card);
+  return card;
+}
+const comesBack = (device) => { const { gl } = view.three(); gl.card = gl.backend = newCard(device); for (const fn of lost.hear) fn(); };
+
+it('the far forest is drawn again with its leaves, not before they are back', async () => {
+  const source = { world: null, generation: 0, trees: new Map(), treesVersion: 0, worker: { postMessage() {} } };
+  view = await mountR3F(<On card={newCard('one')}><FarTrees source={source} reach={[420, 500]} cut={{}} /></On>, { webgpu: true });
+  await whenDrawn(() => lost.baked.length, () => view.step());
+  comesBack('two');
+  await whenDrawn(() => lost.baked.length > 1, () => view.step());
+  await view.step(3);
+  expect(lost.baked).toEqual([true, true]);
+});
+
+it('the thick grass is made anew on the card that came back', async () => {
+  const load = vi.spyOn(Sward.prototype, 'load').mockResolvedValue(undefined), stands = vi.fn();
+  view = await mountR3F(<On card={newCard('one')}><SwardView bodies={[]} shown={() => true} onStands={stands} /></On>, { webgpu: true });
+  comesBack('two');
+  await view.step(2);
+  expect(load.mock.calls).toEqual([['one'], ['two']]);
+  expect(stands, 'the plain grass stands until it is').toHaveBeenLastCalledWith(false);
+});
