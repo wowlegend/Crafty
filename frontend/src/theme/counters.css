@@ -69,7 +69,7 @@
 .standstill { position: fixed; inset: 0; z-index: theme('zIndex.modal'); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; color: rgb(var(--ui-text)); font-family: theme('fontFamily.body');
   background: radial-gradient(60% 46% at 50% 62%, rgb(var(--ui-ember) / 0.3), transparent), rgb(var(--ui-ink) / 0.8); }
 .standstill-solid { background: radial-gradient(60% 46% at 50% 62%, rgb(var(--ui-ember) / 0.3), transparent), rgb(var(--ui-ink)); }
-.standstill-first { z-index: 10000; }
+.standstill-first { z-index: 10000; overflow-y: auto; justify-content: safe center; }
 .standstill-late { animation: menu-in 150ms ease-out 400ms both; }
 .standstill h2 { font: 600 44px/1 theme('fontFamily.display'); } .standstill p { max-width: 25em; font-size: 19px; line-height: 1.4; text-wrap: balance; } .standstill .btn { min-width: 220px; margin-top: 12px; }
 .standstill-fire { width: 58px; height: 87px; margin-bottom: 6px; }
@@ -123,7 +123,7 @@ button.crate-window { cursor: pointer; }
   .counter-look .look { padding: 10px 14px; gap: 4px; } .counter-look .look-art { display: none; } .counter-look .look > .btn { position: sticky; bottom: 0; min-height: 44px; margin-top: 4px; padding-block: 6px; } .price { min-height: 30px; font-size: 16px; }
   .world { min-height: 60px; padding-block: 7px; }
   .victory-body { gap: 6px; } .victory-mark { display: none; } .victory h1 { font-size: 34px; } .victory-body > p { font-size: 16px; } .victory dl { margin: 2px 0 6px; } .victory dl div { display: flex; align-items: baseline; gap: 8px; } .victory dd { font-size: 26px; } .victory-choice { padding: 10px 12px; gap: 3px; } .victory-choice svg { width: 26px; height: 26px; } .victory-choice b { font-size: 19px; } .victory-choice small { font-size: 14px; }
-  .standstill-fire { width: 36px; height: 54px; } .standstill { gap: 8px; } .standstill h2 { font-size: 32px; }
+  .standstill-fire { width: 36px; height: 54px; } .standstill { gap: 8px; } .standstill h2 { font-size: 32px; } .standstill-first p { max-width: 38em; }
   .crate { gap: 8px; } .crate-window { --tile: 92px; padding: 9px 0; } .crate-foot { gap: 6px; } .crate-odds li { padding: 0 4px; gap: 3px; } .crate-until i { display: none; } .crate-do { min-height: 44px; } .crate-do .btn { padding-block: 7px; } .crate-reveal { --prize: 116px; gap: 26px; } .crate-told { gap: 3px; } .crate-told h3 { font-size: 27px; } .crate-lines, .crate-note { font-size: 15px; line-height: 1.25; }
 }
 /* what was won has a small screen to itself; the odds come back with the next crate */

@@ -6,6 +6,7 @@ import { MeshStandardNodeMaterial, type Node } from 'three/webgpu';
 import { abs, clamp, dot, float, materialColor, materialReference, materialRoughness, mix, modelScale, normalLocal, normalize, positionGeometry, pow, select, texture, transformNormalToView, varying, vec3 } from 'three/tsl';
 import { heldSky } from './heldLook.ts';
 import { wearGold } from './mendedGoldNode.ts';
+import { opens } from './seeThroughNode.ts';
 
 /** `tile` metres a repeat, `bump` how deep the relief reads, `rough` and `metal` as a standard material has them. */
 const KINDS = {
@@ -35,6 +36,8 @@ export interface SurfaceLook {
   hollow?: boolean;
   /** Every face looks along x, y or z: a third of the reads. */
   square?: boolean;
+  /** It opens before the lens behind the hero (seeThroughNode.ts). */
+  opens?: boolean;
   /** It can be mended in gold: `mesh.userData.mended` 0..1 (mendedGold.ts). */
   gold?: boolean;
 }
@@ -127,6 +130,7 @@ export function surface(kind: SurfaceKind, look: SurfaceLook) {
     if (look.glow) Object.assign(params, { emissive: look.glow, emissiveIntensity: look.glowing ?? 1 });
     if (metal > 0.3) Object.assign(params, { envMap: mirroredSky.texture, envMapIntensity: 1 });
     m = make({ map: photograph(`${kind}.color`, true), relief: photograph(`${kind}.normal`, false), tile: look.tile ?? k.tile, bump: k.bump, rough: look.rough ?? k.rough, square: !!look.square, gold: !!look.gold, params });
+    if (look.opens) opens(m);
     m.name = `surface-${kind}`;
     made.set(key, m);
   }
