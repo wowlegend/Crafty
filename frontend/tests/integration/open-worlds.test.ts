@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { A_DAY, AWAKE_MS, count, FILLED, MOST_WORLDS, pick, spent, type Known, type Used } from '../../cloud/budget.ts';
+import { A_DAY, AWAKE_MS, count, FILLED, MOST_WORLDS, pick, PRICE, spent, type Known } from '../../cloud/budget.ts';
 import { makeRules } from '../../src/open/rules.ts';
 
 const T = Date.UTC(2026, 11, 24, 12);
@@ -18,14 +18,15 @@ describe('where a newcomer goes', () => {
 });
 
 describe('what a day may cost', () => {
-  const after = (turns: number, words: number) => { let u: Used | undefined; for (let i = 0; i < turns; i++) u = count(u, words, T); return u; };
-  it('ends at the hours or the words, whichever comes first, and begins again the next day', () => {
-    const hours = after(A_DAY.hours * 12, 0), words = after(1, A_DAY.words);
-    expect([spent(after(A_DAY.hours * 12 - 1, 0), T), spent(hours, T), spent(words, T)]).toEqual([false, true, true]);
-    expect(spent(hours, T + 86_400_000)).toBe(false);
+  const none = { ms: 0, words: 0, rows: 0 };
+  it('ends at whichever limit comes first, and begins again the next day', () => {
+    for (const k of ['ms', 'words', 'rows'] as const) {
+      const near = count(undefined, { ...none, [k]: A_DAY[k] - 1 }, T), over = count(near, { ...none, [k]: 1 }, T);
+      expect([spent(near, T), spent(over, T), spent(over, T + 86_400_000)], k).toEqual([false, true, false]);
+    }
   });
-  it('is at most four dollars', () => {
-    expect(A_DAY.hours * 460.8 * 12.5e-6 + (A_DAY.words / 20) * 0.15e-6).toBeLessThan(4);
+  it('is at most eight dollars, were all three used up', () => {
+    expect(A_DAY.ms * PRICE.ms + A_DAY.words * PRICE.words + A_DAY.rows * PRICE.rows).toBeLessThan(8);
   });
 });
 
@@ -34,6 +35,21 @@ describe('what strangers may do to a world', () => {
   const rules = makeRules([[at(100), 3, 'ann']], [[at(100), 'ann']]);
   it('leaves what another built alone, and the ground next to it', () => {
     expect([rules.mayDig('bob', at(100), 0, 3), rules.mayDig('bob', at(103), 3, 0), rules.mayDig('bob', at(104), 3, 0), rules.mayDig('ann', at(100), 0, 3)]).toEqual([false, false, true, true]);
+  });
+  it('lets a hand change so many cells at once and no more, and gives them back with time', () => {
+    let now = 0;
+    const r = makeRules([], [], () => now), dig = (n: number) => Array.from({ length: n }, (_, i) => r.mayDig('eve', at(200 + i), 3, 0)).filter(Boolean).length;
+    expect(dig(1000)).toBe(600);
+    now = 10_000;
+    expect(dig(1000)).toBe(50);
+  });
+  it('gives a chest to whoever put it there, twenty a player, and the cell to the next', () => {
+    const r = makeRules([], []);
+    for (let i = 0; i < 30; i++) r.dug('ann', [[at(300 + i), 3]]);
+    expect([r.mayOpen('ann', at(299)), Array.from({ length: 30 }, (_, i) => r.mayOpen('ann', at(300 + i))).filter(Boolean).length]).toEqual([false, 20]);
+    r.dug('ann', [[at(300), 0]]);
+    r.dug('bob', [[at(300), 3]]);
+    expect([r.mayOpen('ann', at(300)), r.mayOpen('bob', at(300))]).toEqual([false, true]);
   });
   it('lets nobody build in the village, or open another\'s chest', () => {
     expect([rules.mayDig('bob', at(10, 10), 3, 0), rules.mayOpen('bob', at(100)), rules.mayOpen('ann', at(100))]).toEqual([false, false, true]);

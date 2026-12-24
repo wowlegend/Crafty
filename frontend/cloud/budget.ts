@@ -5,25 +5,29 @@
 export const FILLED = 18;
 /** The most worlds awake at once: about 700 people. */
 export const MOST_WORLDS = 40;
-/** Worlds tell the hall that they are awake this often. */
+/** A world tells the hall that it is awake at least this often. */
 export const AWAKE_MS = 5 * 60_000;
-/** The most a day may use. An hour of one world is 461 GB-s, $0.0058; twenty words that come in are one request, $0.15 a million
- *  (developers.cloudflare.com/durable-objects/platform/pricing, read 2026-12-24). So at most $1.73 and $2.25, four dollars. */
-export const A_DAY = { hours: 300, words: 300e6 };
+/** An object is still paid for this long after it has nothing more to do. */
+export const STILL_MS = 10_000;
+/** The most a day may use, and what that costs past the paid plan's own share, dollars. An hour of one world is 461 GB-s; twenty words that
+ *  come in are one request (developers.cloudflare.com/durable-objects/platform/pricing, read 2026-12-24). */
+export const A_DAY = { ms: 300 * 3_600_000, words: 300e6, rows: 3e6 };
+export const PRICE = { ms: (0.128 / 1000) * 12.5e-6, words: 0.15e-6 / 20, rows: 1e-6 };
 
 export interface Known { people: number; at: number }
-export interface Used { day: string; turns: number; words: number }
+export interface Use { ms: number; words: number; rows: number }
+export interface Used extends Use { day: string }
 
 export const dayOf = (now: number) => new Date(now).toISOString().slice(0, 10);
-const today = (used: Used | undefined, now: number): Used => (used?.day === dayOf(now) ? used : { day: dayOf(now), turns: 0, words: 0 });
-/** What is counted when a world has said that it was awake for another turn and heard `words`. */
-export function count(used: Used | undefined, words: number, now: number): Used {
+const today = (used: Used | undefined, now: number): Used => (used?.day === dayOf(now) ? used : { day: dayOf(now), ms: 0, words: 0, rows: 0 });
+/** What is counted when a world has said what it used. */
+export function count(used: Used | undefined, { ms, words, rows }: Use, now: number): Used {
   const u = today(used, now);
-  return { ...u, turns: u.turns + 1, words: u.words + words };
+  return { day: u.day, ms: u.ms + ms, words: u.words + words, rows: u.rows + rows };
 }
 export function spent(used: Used | undefined, now: number) {
   const u = today(used, now);
-  return (u.turns * AWAKE_MS) / 3_600_000 >= A_DAY.hours || u.words >= A_DAY.words;
+  return u.ms >= A_DAY.ms || u.words >= A_DAY.words || u.rows >= A_DAY.rows;
 }
 /** The world for whoever comes, or null when the house is full. The fullest that has room: one alone is dull, and costs as much as a full one. */
 export function pick(worlds: ReadonlyMap<string, Known>, now: number): string | null {

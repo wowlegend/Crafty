@@ -18,16 +18,18 @@ declare module 'crafty-game' {
     agents(): number;
     monsters(): number;
     size(): number;
-    join(link: Link, hello: unknown, who: { key: string; card: unknown; agent?: boolean; at?: { x: number; y: number; z: number } | null }): 'version' | 'full' | null;
+    refuses(hello: unknown, who: { key?: string; agent?: boolean }): 'version' | 'full' | null;
+    join(link: Link, who: { key: string; card: unknown; agent?: boolean; at?: { x: number; y: number; z: number } | null }): void;
     tick(): void;
     places(): { key: string; x: number; y: number; z: number }[];
-    changes(): { cells: Placed[]; chests: KeptChest[] | null; state: State };
+    /** What is new since `kept` was last called; a chest that is gone is null. */
+    changes(): { cells: Placed[]; chests: [key: string, chest: object | null, whose: string][]; state: State };
+    kept(): void;
     remove(key: string): void;
-    /** Goodbye to everybody. */
-    close(why: 'spent' | 'update'): void;
+    stop(why: 'spent' | 'closed'): void;
   }
   export interface Game {
-    makeLink(pipes: { safe: Pipe; fast: Pipe; end?: () => void; wired?: () => boolean }): Link;
+    makeLink(pipes: { safe: Pipe; fast: Pipe; end?: () => void; wired?: () => boolean; longest?: number }): Link;
     openWorld(kept: ({ seed: number; cells: Placed[]; chests: KeptChest[] } & State) | null, seed: number): World;
   }
   export default function newGame(): Game;
