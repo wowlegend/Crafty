@@ -1,0 +1,165 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1214,
+ "reached": 5,
+ "of": 5,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 4.422,
+   "real": 9.102900000000023,
+   "did": {
+    "steps": 134,
+    "films": 1
+   },
+   "said": [
+    "13s the opening film was not ready in time"
+   ]
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Militia Sword",
+    "dug": 0
+   },
+   "game": 32.538,
+   "real": 13.795099999999977,
+   "did": {
+    "steps": 986,
+    "swings": 30,
+    "casts": 9,
+    "dodges": 4,
+    "roars": 1,
+    "jumps": 2,
+    "metres": 167
+   },
+   "said": []
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 4,
+    "coins": 70,
+    "at": "14",
+    "left": 16
+   },
+   "game": 80.427,
+   "real": 15.5305,
+   "did": {
+    "steps": 619,
+    "jumps": 1,
+    "metres": 63
+   },
+   "said": [
+    "124s put away for 1 minutes on open ground, and all stood as it was left"
+   ]
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "goods:chest",
+    "weapon": "Militia Sword"
+   },
+   "game": 10.263,
+   "real": 4.2545,
+   "did": {
+    "steps": 311,
+    "metres": 35
+   },
+   "said": []
+  },
+  {
+   "name": "powers",
+   "ok": true,
+   "error": null,
+   "out": {
+    "casts": 3,
+    "lit": 1,
+    "blows": 0,
+    "grown": 1,
+    "greats": 1,
+    "burst": 3,
+    "felled": 0
+   },
+   "game": 1372.095,
+   "real": 19.900599999999976,
+   "did": {
+    "steps": 5215,
+    "casts": 3,
+    "jumps": 1,
+    "metres": 38
+   },
+   "said": [
+    "1529s put away for 20 minutes in a fight, and all stood as it was left"
+   ]
+  }
+ ],
+ "turned": [
+  {
+   "name": "on open ground",
+   "way": "upright",
+   "dots": 1.875,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "on open ground",
+   "way": "sideways",
+   "dots": 1.8744769874476988,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "while Old Pike talks",
+   "way": "upright",
+   "dots": 1.875,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "while Old Pike talks",
+   "way": "sideways",
+   "dots": 1.8744769874476988,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "with the bag open",
+   "way": "upright",
+   "dots": 1.875,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "with the bag open",
+   "way": "sideways",
+   "dots": 1.8744769874476988,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "in a fight",
+   "way": "upright",
+   "dots": 1.875,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "in a fight",
+   "way": "sideways",
+   "dots": 1.8744769874476988,
+   "faults": [],
+   "file": null
+  }
+ ]
+}

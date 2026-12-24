@@ -1,0 +1,20 @@
+ok   title (4 s played in 9 s) {} {"steps":134,"films":1}
+       13s the opening film was not ready in time
+ok   first fight (33 s played in 14 s) {"weapon":"Militia Sword","dug":0} {"steps":986,"swings":30,"casts":9,"dodges":4,"roars":1,"jumps":2,"metres":167}
+  turned upright on open ground: nothing wrong, 1.88 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.88 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (80 s played in 16 s) {"level":4,"coins":70,"at":"14","left":16} {"steps":619,"jumps":1,"metres":63}
+       124s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.88 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (10 s played in 4 s) {"stone":15,"bought":"goods:chest","weapon":"Militia Sword"} {"steps":311,"metres":35}
+  turned upright in a fight: nothing wrong, 1.88 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+ok   powers (1372 s played in 20 s) {"casts":3,"lit":1,"blows":0,"grown":1,"greats":1,"burst":3,"felled":0} {"steps":5215,"casts":3,"jumps":1,"metres":38}
+       1529s put away for 20 minutes in a fight, and all stood as it was left
+  the line cut 344 files, and 6 never came: /first-programs.bin, /assets/block-texels-BKXaw9XF.bin, /fonts/alegreya-sans-500.woff2, /assets/place.worker-DfBfoFkB.js, /fonts/alegreya-sans-700.woff2, /assets/clay.worker-B-TZtsIR.js
+STOP the game never asked again for /assets/place.worker-DfBfoFkB.js
+
+robot (phone, dice 1214): 5 of 5 legs, 25 min of play in 1.0 min
