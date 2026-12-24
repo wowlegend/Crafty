@@ -29,6 +29,8 @@ import stormGrownUrl from './models/pet-storm-grown.glb?url';
 import stormMotherUrl from './models/pet-storm-mother.glb?url';
 import settlerAUrl from './models/mob-settler-a.glb?url';
 import settlerBUrl from './models/mob-settler-b.glb?url';
+import golemUrl from './models/form-golem.glb?url';
+import { heartUrl } from './heartUrl.ts';
 import { askAgain } from '../utils/askAgain.ts';
 
 /** The model of each hub NPC role (world/npcSpawn.js HUB_NPCS) that has one. */
@@ -69,6 +71,7 @@ export function characterModelUrl(entity: Mob | Ally | null | undefined): string
   if (entity.isNPC) return HUB_NPC_MODEL_URLS[entity.role as Neighbour['role']] || null;
   if (entity.warden) return WARDEN_MODEL_URL;
   if (entity.keeper) return GLOAM_MODEL_URL;
+  if (entity.missionOre) return heartUrl(golemUrl, String(entity.missionOre));
   if (entity.bodySize) return null;
   if (entity.type === 'villager') return SETTLER_MODEL_URLS[Math.abs(Math.floor(Number(entity.id) || 0)) % 2];
   return MOB_MODEL_URLS[entity.type] || CREATURE_MODEL_URLS[entity.type] || null;

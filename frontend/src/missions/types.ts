@@ -1,5 +1,6 @@
 import type { Mend } from './mend/mend.ts';
 import type { HomeRing } from './mend/ring.ts';
+import type { Caves } from './caves/caves.ts';
 import type { Secrets } from './secrets/secrets.ts';
 import type { ComponentType } from 'react';
 import type { Quaternion, Vector3 } from 'three';
@@ -181,6 +182,8 @@ export interface MissionDoor extends Required<Pick<MissionRun, 'waterFace' | 'st
   ring: HomeRing;
   /** What the statues between the missions hold. */
   secrets: Secrets;
+  /** Who lives in the caves, and which are won. */
+  caves: Caves;
   /** This player cast a spell of `el` from `at` along `dir`. */
   cast: Secrets['cast'];
   /** How fast the air rises at a point, m/s, where something of the missions breathes. */

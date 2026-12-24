@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import type { ThreeElements } from '@react-three/fiber';
 import { UI } from '../theme/tokens.ts';
 import { PaintedTexture } from './paintedTexture.ts';
+import { unseen } from '../utils/turns.ts';
 
 // The game's nametags. drei's <Text> (troika) asks cdn.jsdelivr.net which font holds each letter before it draws one, and
 // suspends until it is answered: a player whose network refuses that host never got any ground, because the terrain waits
@@ -56,6 +57,7 @@ export class CanvasText extends THREE.Mesh<THREE.PlaneGeometry, Shown> {
 
   /** Redraws the label if what it shows has changed since the last draw. */
   sync() {
+    if (unseen()) return; // the first word of a visit has the browser read the font: a quarter of a second of the first picture's wait
     const c = new THREE.Color(this._color).getStyle();
     const o = new THREE.Color(this.outlineColor).getStyle();
     const key = [this._text, c, o, this.fontSize, this.outlineWidth, this.anchorX, this.anchorY].join('\u0001');

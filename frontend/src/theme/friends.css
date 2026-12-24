@@ -12,7 +12,7 @@
 .friends-code { padding: 8px 30px 10px; user-select: text; -webkit-user-select: text; font: 700 clamp(48px, 8vw, 88px)/1 theme('fontFamily.display'); letter-spacing: 0.09em; margin-right: -0.09em; color: rgb(var(--ui-accent-raise)); text-shadow: 0 0 44px rgb(var(--ui-ember) / 0.9); font-variant-numeric: tabular-nums; }
 .friend { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; min-height: 58px; padding: 8px 12px 8px 18px; }
 .friend b { flex: 1; min-width: 0; font: 600 20px/1.15 theme('fontFamily.display'); } .friend small { font-size: 16px; color: rgb(var(--ui-text-muted)); }
-.friend .btn { min-width: 0; min-height: 44px; } .friend-knock { padding-block: 14px 13px; --edge: rgb(var(--ui-accent)); --fill: radial-gradient(90% 130% at 50% 120%, rgb(var(--ui-ember) / 0.5), transparent), rgb(var(--ui-panel-raise)); } .friend-knock b { flex-basis: calc(100% - 40px); } .friend-knock .btn { flex: 1; }
+.friend .friend-said { flex: 1 1 100%; } .friend .btn { min-width: 0; min-height: 44px; } .friend-knock { padding-block: 14px 13px; --edge: rgb(var(--ui-accent)); --fill: radial-gradient(90% 130% at 50% 120%, rgb(var(--ui-ember) / 0.5), transparent), rgb(var(--ui-panel-raise)); } .friend-knock b { flex-basis: calc(100% - 40px); } .friend-knock .btn { flex: 1; }
 .friends-join { display: flex; gap: 10px; } .friends-join .field { text-align: center; text-transform: uppercase; font: 600 22px theme('fontFamily.display'); letter-spacing: 0.12em; } .friends-join .btn { min-width: 104px; }
 
 /* who you will be */

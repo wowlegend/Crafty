@@ -22,7 +22,8 @@ import type { createGroundIndex } from '../world/groundIndex.ts';
 import { makePlaceMaterial, hearthFireMaterials } from './placeMaterial.ts';
 import { hearthFire } from './hearthFire.ts';
 import { hearthGlowRef } from './hearthGlow.ts';
-import { buildVillage, villageColumns, villageRoofs, villageSolids, WALL_FOOT_M, WALL_TOP_M, type Models } from './villageGeometry.ts';
+import { grow } from './villageGreen.ts';
+import { buildVillage, drawFor, villageColumns, villageRoofs, villageSolids, WALL_FOOT_M, WALL_TOP_M, type Models } from './villageGeometry.ts';
 import { me } from '../net/players.ts';
 import { markShadowWorldChanged } from './shadowSchedule.ts';
 
@@ -45,8 +46,9 @@ export async function loadVillageModels(load: (url: string) => ReturnType<typeof
   await Promise.all(Object.entries(BUILDING_MODEL_URLS).map(async ([kind, url]) => {
     try {
       const parts = await load(url);
-      if (kind === 'props') for (const [name, g] of Object.entries(parts)) out[name] = { near: g };
-      else if (kind !== 'chest') out[kind] = parts; // render/Chests.tsx has its own
+      await turn();
+      if (kind === 'props') for (const [name, g] of Object.entries(parts)) out[name] = { near: g && grow(name, g) };
+      else if (kind !== 'chest') out[kind] = { ...parts, near: parts.near && grow(kind, parts.near) }; // render/Chests.tsx has its own
     } catch (err) {
       console.warn(`[hub] ${kind} did not load`, err);
     }
@@ -105,10 +107,11 @@ function Fire({ smoke }: { smoke: readonly Mouth[] }) {
   );
 }
 
-const villageParts = (v: ReturnType<typeof buildVillage>) => [v.about, v.floor, v.far, ...v.houses.map(({ geometry }) => geometry)];
+type Laid = Awaited<ReturnType<typeof buildVillage>>;
+const villageParts = (v: Laid) => [v.about, v.floor, v.far, ...v.houses.map(({ geometry }) => geometry)];
 
 /** `index`: the ground as monsters read it (world/groundIndex.ts). */
-type Village = ReturnType<typeof buildVillage> & { tower?: THREE.BufferGeometry; roofs: THREE.BufferGeometry | null };
+type Village = Laid & { tower?: THREE.BufferGeometry; roofs: THREE.BufferGeometry | null };
 export default function HubModels({ index, load = loadVillageModels }: { index?: Pick<ReturnType<typeof createGroundIndex>, 'setWalls'> | null; load?: () => Promise<Models> }) {
   const [village, setVillage] = useState<Village | null>(null);
   const [ways, setWays] = useState<THREE.BufferGeometry | null>(null);
@@ -118,9 +121,7 @@ export default function HubModels({ index, load = loadVillageModels }: { index?:
   useEffect(() => {
     let live = true;
     load().then(async (models) => {
-      await turn();
-      if (!live) return;
-      const v = buildVillage(models, ground, PAD_TOP);
+      const v = await buildVillage(models, ground, PAD_TOP, turn);
       await turn();
       const roofs = villageRoofs(models, ground, PAD_TOP);
       for (const g of villageParts(v)) paint.prepare(g);
@@ -171,6 +172,9 @@ export default function HubModels({ index, load = loadVillageModels }: { index?:
     const away = Math.hypot(camera.position.x, camera.position.z) > FAR_M;
     near.current.visible = !away;
     far.current.visible = away;
+    if (away || !village) return;
+    for (const { geometry } of village.houses) drawFor(geometry, geometry.boundingSphere!.center.distanceTo(camera.position) - geometry.boundingSphere!.radius);
+    for (const g of [village.about, village.floor]) drawFor(g, g.boundingSphere!.center.distanceTo(camera.position) - g.boundingSphere!.radius);
   });
   if (!village) return null;
   // The village grows its own moss and never a drift: it is lived in.
