@@ -8,6 +8,7 @@ import { dismount, mount, riding } from '../../pets/ride.ts';
 import { clearPlayerPoint, setPlayerPoint } from '../../game/playerPoint.js';
 import { setFriends } from '../../net/players.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
+import { roadLine } from '../../world/roadLine.ts';
 
 const Y = 40;
 const site = pupSite(makeWorldNoise(12345).noise2D)!;
@@ -53,6 +54,12 @@ describe('the way home', () => {
     quarter(); quarter();
     expect(run.holds()).toBe(false);
     expect(run.record().done).toBe(false);
+  });
+
+  it('the road says so too, wherever the player is, and not to look for who howls', () => {
+    const done = { heard: true, done: true }, ring = { ring: { bell: true, mirror: true } };
+    const line = (pup: object) => roadLine({ questSpine: { index: 3 }, hearthLit: true, isDay: true, missions: { bell: done, mirror: done, mend: ring, pup } } as never);
+    expect([line({ seen: true }), line({ seen: true, pet: true })]).toEqual(['road.pup', 'road.pup.home']);
   });
 
   it('its name is asked once the page that is open has closed, since the mission runs on behind one when friends are in', () => {

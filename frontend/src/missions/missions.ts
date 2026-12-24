@@ -81,13 +81,14 @@ export function makeMissions(deps: MissionDeps<GameState>) {
     if (!p) return null;
     const was = getState().missionHere;
     for (const run of all) if (run.claims?.()) return run.id;
+    // A mission that has the player wherever they go (a ride home) says so with holds(): others' ground takes them from it only where there is something left to do.
+    const holds = all.find((run) => run.holds?.());
     for (const run of all) {
+      if (holds && (run.id === 'rift' || run.record?.().done)) continue;
       const c = run.middle(), wake = run.wake ?? WAKE_M;
       if (c && Math.hypot(p.x - c.x, p.z - c.z) < (run.id === was ? wake + REST_M - WAKE_M : wake)) return run.id;
     }
-    // A mission that has the player wherever they go, past the others' ground (a ride home, a giant that walks) says so with holds().
-    for (const run of all) if (run.holds?.()) return run.id;
-    return null;
+    return holds?.id ?? null;
   };
 
   /** Whether the player has been told of a mission or walked into it. */
