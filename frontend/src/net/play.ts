@@ -136,8 +136,8 @@ export interface Friend extends Player, Acting {
   seen: boolean;
   /** They said so, to the leader. */
   here?: boolean;
-  /** They said goodbye, or were put out: a line that ends otherwise has broken. */
-  gone?: true;
+  /** They said goodbye, or were put out: a line that ends otherwise has broken. 'page': only their page went, and it may be loading again. */
+  gone?: true | 'page';
   /** What they last said they wear, for whoever comes later; when that changed; and what they have said since, too soon to be shown. */
   look?: Messages['look'];
   dressedAt: number;
@@ -521,7 +521,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
       if (y === 'hide') veil(i, by);
       else if (y === 'show') { const v = veils.get(i)?.get(from); if (v) v.ends = true; }
     },
-    bye: putOut,
+    bye(from, { r }) { putOut(from, r === 'page' ? 'page' : true); },
   };
   const forGuest: Handlers = {
     away: wentAway,
@@ -544,7 +544,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
   }
 
   /** End the line of one who goes for good. */
-  function putOut(fid: PlayerId) { const f = friend(fid); if (f) f.gone = true; links.get(fid)?.link.close(); }
+  function putOut(fid: PlayerId, how: Friend['gone'] = true) { const f = friend(fid); if (f) f.gone = how; links.get(fid)?.link.close(); }
 
   function drop(fid: unknown, how: Gone = 'left') {
     const i = friends.findIndex((f) => f.id === fid);
@@ -659,7 +659,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
       if (over) return;
       // One who goes by choice still has what they last did heard. However else it ends, the line is dead already.
       const cut = !host && !!links.get(0)?.link.mending;
-      if (!host) world.giveBack((why === 'left' || why === 'removed') && !cut ? DEAD_LINE_MS : 0);
+      if (!host) world.giveBack((why === 'left' || why === 'page' || why === 'removed') && !cut ? DEAD_LINE_MS : 0);
       for (const { link } of links.values()) { link.onClose = null; link.send({ t: 'bye', r: why, ...(code && { c: code }) }); }
       over = true;
       const open = [...links.values()];

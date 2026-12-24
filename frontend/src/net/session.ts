@@ -114,7 +114,7 @@ const FOR_GOOD = 2;
 const shutOut = (k: Caller) => [k.id, k.who].some((mark) => !!mark && (refusals.get(mark) ?? 0) >= FOR_GOOD);
 /** The browser each friend who is in came from. */
 const inside = new Map<PlayerId, string>();
-/** The browsers of the friends who were in when this page went or their line broke, and until when they come in again unasked. */
+/** The browsers of the friends who were in when this page or theirs went or their line broke, and until when they come in again unasked. */
 const expected = new Map<string, number>();
 const isExpected = (who?: string) => !!who && (expected.get(who) ?? 0) > Date.now();
 /** What is left here of this caller, whose page went away without a word and is back: they take their own place again. */
@@ -205,7 +205,7 @@ function holdOpen(r: Room) {
   play = createPlay({
     host: true, card: get().card, changed,
     said(what, f) {
-      const who = (what === 'left' || what === 'lost' || what === 'spent') && !f.gone && f.id !== undefined ? inside.get(f.id) : null;
+      const who = (what === 'left' || what === 'lost' || what === 'spent') && f.gone !== true && f.id !== undefined ? inside.get(f.id) : null;
       if (who) expected.set(who, Date.now() + EXPECTS_MS); // nobody is asked twice about a friend whose phone was in another app
       say(what, f);
     },
@@ -567,7 +567,7 @@ async function moveIn(link: Link, hello: Message, still: () => boolean, fail: (p
     p.enter(link, { id, players, state });
     link.onClose = () => { end(link.spent ? 'relay' : 'lost'); if (open && link.cut) backToOpen(); };
     keepGoing(p);
-    window.addEventListener('pagehide', leaveWorld);
+    window.addEventListener('pagehide', pageWent);
   };
   const host = (Array.isArray(players) ? players : []).find((p) => p?.id === 0) ?? {};
   return { world, at: { x: at[0], y: at[1], z: at[2], ...(firm === true && { stood: true as const }) }, slot: typeof w.slot === 'string' ? w.slot : null, host: open ? null : { name: cleanName(host.name), colour: isInt(host.colour) ? host.colour : 0 }, enter, leave: link.close };
@@ -641,10 +641,10 @@ export function arrive() {
 const stoodAt = () => { const s = useGameStore.getState(); return s.isAlive === false ? null : savePosition(s); };
 
 // The visit is over but the page still stands in the host's world, so the player is told, and goes home by a load.
-function end(why: Problem, moved?: unknown) {
+function end(why: Problem, moved?: unknown, tell: string = why) {
   if (!play || get().role !== 'guest') return;
-  window.removeEventListener('pagehide', leaveWorld);
-  play.stop(why);
+  window.removeEventListener('pagehide', pageWent);
+  play.stop(tell);
   play = null;
   const s = useGameStore.getState();
   s.saveActiveWorld(savePosition(s));
@@ -658,6 +658,14 @@ function end(why: Problem, moved?: unknown) {
   history.replaceState(null, '', `${location.pathname}?join=${code}`);
   keepWait(code, false, stoodAt());
   location.reload();
+}
+
+/** The page goes: closed, or only loading again (F5, graphics that were lost), and then it knocks by itself. */
+function pageWent() {
+  const { role, code, open } = get();
+  if (role !== 'guest') return;
+  if (code && !open) keepWait(code, true, stoodAt());
+  end('left', undefined, 'page');
 }
 
 export function leaveWorld() {

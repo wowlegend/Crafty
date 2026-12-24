@@ -1243,6 +1243,24 @@ describe('one leaves the other playing', () => {
     for (const p of w.both) expect(await stopped(w, p)).toEqual([]);
   });
 
+  it('a friend\'s page loads again: they are in again where they stood, with nobody asked; one who went home knocks', async () => {
+    const { host, friend } = w, asked = () => host.coop().requests.length, link = `?join=${host.coop().code}`;
+    friend.go({ x: 90, z: 30 });
+    await w.seconds(0.5);
+    friend.page.close();
+    await w.seconds(1);
+    expect([host.coop().friends, host.coop().news.kind]).toEqual([[], 'left']);
+    const back = await w.openInvite(link);
+    expect(await w.until(() => back.playing && friend.coop().status === 'playing' && host.friends().some((f) => f.here && f.seen), 20)).toBe(true);
+    await back.playing;
+    expect(friend.at()).toMatchObject({ x: 90, z: 30 });
+    friend.game.session.leaveWorld();
+    await w.seconds(1);
+    const again = await w.openInvite(link);
+    again.knock();
+    expect(await w.until(asked, 10)).toBe(true);
+  });
+
   for (const who of ['host', 'friend']) {
     it(`the ${who}'s phone shows another app: the monsters beside the other go on, and after a longer look away the friend is let in again unasked`, async () => {
       const { host, friend } = w, me = w[who], { other } = me, said = [], off = host.game.session.useCoop.subscribe(({ requests }) => { if (requests.length) said.push(requests); });
