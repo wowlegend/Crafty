@@ -3,13 +3,15 @@
  * media.mjs: films the running game for the pages that show it outside the game (_shots.mjs says what). The game's clock is stepped by hand, so a
  * film is smooth however long a frame takes to draw, and a camera follows its path to the metre.
  *
- *   node scripts/visual/media.mjs [--only home-day,home-night] [--out dir] [--still .3] [--scale 2] [--fps 24] [--chance 1]
- *   node scripts/visual/media.mjs --try --only fight [--chance 3]      the same film in two minutes: small, every fourth picture, no clouds
+ *   node scripts/visual/media.mjs [--only home-day,home-night] [--out dir] [--still .3] [--scale 2] [--fps 24] [--chance 1] [--sound]
+ *   node scripts/visual/media.mjs --try --only fight [--chance 3] [--sheet 12]     the same film in two minutes: small, every fourth picture (or twelfth), no clouds,
+ *                                             and <out>/<shot>-sheet.jpg with all of them
  *   node scripts/visual/media.mjs --look      one page kept open: a line of `shot moment` in, a picture out, _shots.mjs read again each time
  *
  * It films the dev server's game, where a shot can reach any module of it. Writes <out>/<shot>/0000.jpg and on, and <out>/<shot>.mp4 of them for
  * media-encode.mjs; --still draws that one moment of each shot (0 to 1) as <out>/<shot>.jpg. On a Mac it draws on the card, elsewhere on the
  * processor (local-eyes.mjs), which takes four of them about fifteen minutes a film at --scale 1.25.
+ * --sound puts the game's own sound under it. On the Mac: push a commit to a claude/ branch that says [film <shot> ...] (.github/workflows/film.yml).
  * Exit 0 = every shot made; 3 = could not, with the reason.
  */
 import { chromium } from '@playwright/test';
@@ -19,6 +21,7 @@ import { join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { installSteppedClock } from '../play/_steppedClock.js';
 import { grabInit } from './_grab.mjs';
+import { hearInit } from './_hear.mjs';
 import { holdActive, info, initArgs, initScript, restingBody } from './_lookbookPage.mjs';
 import { probePort, serveVite } from './_serve.mjs';
 import { groundAt, llvmpipeChromium, localChromium, softwareLaunch } from './local-eyes.mjs';
@@ -26,7 +29,9 @@ import { groundAt, llvmpipeChromium, localChromium, softwareLaunch } from './loc
 const arg = (k, d = null) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
 const OUT = resolve(arg('out', '/tmp/crafty-media'));
 const FPS = Number(arg('fps', 24));
-const TRY = process.argv.includes('--try');
+/** The game steps at least fifty times a second, whatever is kept of it. */
+const HALVES = FPS < 50 ? [0, 0.5] : [0];
+const TRY = process.argv.includes('--try'), SHEET = TRY ? Number(arg('sheet', 4)) : 1, SOUND = process.argv.includes('--sound');
 const t0 = Date.now();
 const say = (m) => console.log(`${((Date.now() - t0) / 1000).toFixed(1)}s ${m}`);
 
@@ -50,6 +55,7 @@ async function open(browser, url, [width, height], query = '') {
   page.on('pageerror', (e) => say(`page error ${String(e.stack ?? e).slice(0, 400)}`));
   await page.addInitScript(installSteppedClock);
   await page.addInitScript(grabInit);
+  if (SOUND) await page.addInitScript(hearInit, 300);
   // Its own chances, not the hour's: another number is another fight. A small try shows what a shot does; the full film settles longer and plays its own.
   await page.addInitScript((seed) => { let a = seed; Math.random = () => { a = (a + 0x6D2B79F5) | 0; let x = Math.imul(a ^ (a >>> 15), 1 | a); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; }; }, Number(arg('chance', 1)));
   await page.addInitScript(() => performance.setResourceTimingBufferSize(5000));
@@ -65,6 +71,11 @@ async function open(browser, url, [width, height], query = '') {
     const use = (path) => import(performance.getEntriesByType('resource').map((r) => r.name).findLast((n) => new URL(n).pathname === path) ?? path); // the copy the game runs
     const { blindRender } = await use('/src/devtest/leanScene.ts');
     const gl = L.three().gl;
+    if (window.__hear) { // sound waits for a gesture, and its recordings for the network
+      window.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+      window.dispatchEvent(new KeyboardEvent('keydown', { code: 'F13', bubbles: true }));
+      await new Promise((r) => { setTimeout(r, 6000); });
+    }
     clock.take({ hide: false });
     window.__film = { L, clock, tools: { L, clock, store, S: () => store.getState(), use }, blind: () => blindRender(gl), see: () => gl.userData?.seeAgain?.() };
   });
@@ -83,6 +94,7 @@ const step = (page, o) => page.evaluate(async ({ pose, cycle, at, t, ms, take })
     f.tools.store.setState({ missionShot: { at: 0, cuts: [{ from, look, ms: 1e12 }] } });
   } else if (f.tools.S().missionShot) { f.L.clear(); f.tools.store.setState({ missionShot: null }); }
   f.each?.({ t, ms: at, ...f.tools });
+  await window.__hear?.step(ms / 1000);
   return take ? window.__grabStep(() => f.clock.step(ms)) : f.clock.step(ms).then(() => null);
 }, o);
 
@@ -139,17 +151,27 @@ const save = (path, data) => writeFileSync(path, Buffer.from(data.split(',')[1],
 async function film(page, name, shot) {
   const { place } = await stage(page, shot, 0);
   mkdirSync(join(OUT, name), { recursive: true });
-  const total = Math.round((shot.seconds + (shot.loop ?? 0)) * FPS);
+  const total = Math.round((shot.seconds + (shot.loop ?? 0)) * FPS), from = await page.evaluate(() => window.__hear?.now() ?? 0);
+  let n = 0;
+  if (TRY) await page.evaluate(() => window.__film.blind());
   for (let k = 0; k < total; k++) {
-    if (TRY) await page.evaluate((draw) => { const f = window.__film; if (draw) f.see(); else f.blind(); }, k % 4 === 0);
-    for (const half of [0, 0.5]) {
-      const t = (k + half) / (shot.seconds * FPS);
-      const data = await step(page, { pose: poseAt(shot, t, place), cycle: shot.at, at: ((k + half) * 1000) / FPS, t, ms: 500 / FPS, take: half > 0 && !(TRY && k % 4) });
-      if (data) save(join(OUT, name, `${String(k).padStart(4, '0')}.jpg`), data);
+    const wanted = k % SHEET === 0;
+    for (const half of HALVES) {
+      const t = (k + half) / (shot.seconds * FPS), take = half === HALVES.at(-1) && wanted;
+      if (TRY && take) await page.evaluate(() => window.__film.see());
+      const data = await step(page, { pose: poseAt(shot, t, place), cycle: shot.at, at: ((k + half) * 1000) / FPS, t, ms: 1000 / FPS / HALVES.length, take });
+      if (TRY && take) await page.evaluate(() => window.__film.blind());
+      if (data) save(join(OUT, name, `${String(n++).padStart(4, '0')}.jpg`), data);
     }
   }
-  if (!TRY) execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(FPS), '-i', join(OUT, name, '%04d.jpg'), '-c:v', 'libx264', '-preset', 'fast', '-crf', '8', '-pix_fmt', 'yuv420p', join(OUT, `${name}.mp4`)]);
-  say(`${name}: ${total} pictures`);
+  const ffmpeg = (...a) => execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...a]);
+  if (TRY) ffmpeg('-i', join(OUT, name, '%04d.jpg'), '-vf', `scale=480:-1,tile=5x${Math.ceil(n / 5)}`, '-frames:v', '1', '-q:v', '3', join(OUT, `${name}-sheet.jpg`));
+  else {
+    if (SOUND) writeFileSync(join(OUT, `${name}.wav`), Buffer.from(await page.evaluate((s) => window.__hear.wav(s), from), 'base64'));
+    ffmpeg('-framerate', String(FPS), '-i', join(OUT, name, '%04d.jpg'), ...(SOUND ? ['-i', join(OUT, `${name}.wav`), '-c:a', 'aac', '-b:a', '192k'] : []), '-c:v', 'libx264', '-preset', 'fast', '-crf', arg('crf', '8'), '-pix_fmt', 'yuv420p', join(OUT, `${name}.mp4`));
+  }
+  const told = await page.evaluate(() => window.__film.told?.());
+  say(`${name}: ${n} pictures${told ? `\n${told}` : ''}`);
 }
 
 async function picture(page, name, shot, t, file = name) {
