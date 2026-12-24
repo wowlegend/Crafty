@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { afterEach, expect, it, vi } from 'vitest';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { mayLight } from '../../game/flashes.ts';
-import { clearStage, flights, pictures, show } from '../stage.ts';
+import { clearStage, flights, glows, pictures, show, type Flight } from '../stage.ts';
 import { makeFx } from './draw.ts';
 import type { Looks } from './looks.ts';
 
@@ -56,4 +56,24 @@ it('a bolt stands and fades and never flickers, and of a crowd that bursts one a
   expect(bright).toBeGreaterThan(3);
   expect(bright).toBeLessThanOrEqual(7);
   fx.dispose();
+});
+
+it('the first spell thrown lights the land before it bursts at arm\'s length, and a stream of them does not blink there', () => {
+  vi.useFakeTimers();
+  vi.advanceTimersByTime(9000);
+  mayLight('great', -1e9);
+  const quick = Array.from({ length: 12 }, () => {
+    const f = { x: 0, y: 2, z: -1, size: 1, born: 0 } as Flight;
+    show('flash', 'fire', { x: 0, y: 2, z: -1 }, 110, 0.32);
+    vi.advanceTimersByTime(16);
+    glows(f, 16);
+    const lit = glows(f, 60) === 1;
+    vi.advanceTimersByTime(120);
+    show('burst', 'fire', { x: 0, y: 1, z: -3 }, 560, 2);
+    vi.advanceTimersByTime(200);
+    return lit;
+  });
+  expect(quick[0]).toBe(true);
+  expect(quick.slice(3)).not.toContain(true);
+  expect(pictures.filter((p) => p.kind === 'burst' && p.calm !== 'dark').length).toBeGreaterThan(9);
 });

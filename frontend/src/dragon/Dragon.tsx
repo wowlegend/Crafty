@@ -92,7 +92,7 @@ export const Dragon = React.memo(({ bossActive, dying = false, bossPositionRef, 
 
   const lastHealth = useRef(bossHealth);
   useEffect(() => {
-    if (bossHealth < lastHealth.current && mayLight('blow')) d.flash = FLASH_S;
+    if (bossHealth < lastHealth.current && mayLight('glint')) d.flash = FLASH_S;
     lastHealth.current = bossHealth;
   }, [bossHealth, d]);
 

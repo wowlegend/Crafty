@@ -2,7 +2,7 @@
 // times a second; here it is played on their body, its blade leaves its light, and what it meets sparks and sounds. Nothing here hurts anyone:
 // that is theirs to say (net/mobSync.ts).
 import type { Style } from '../game/weapons.ts';
-import { mayFlash, maySound } from '../net/gentle.ts';
+import { mayFlash } from '../net/gentle.ts';
 import { sweep, type Stand } from './contact.ts';
 import { begin, makeFighter, type Fighter } from './fighter.ts';
 import type { Kit } from './heroKit.ts';
@@ -34,7 +34,8 @@ export function ownActing(): Acting {
   return own;
 }
 
-type Hear = (l: Landed) => void;
+/** `lit`: whether there is room for its light. */
+type Hear = (l: Landed, lit: boolean) => void;
 const told = new Set<Hear>();
 /** What a friend's blade meets, for whoever draws and sounds it. */
 export const onFriendBlow = (f: Hear) => { told.add(f); return () => { told.delete(f); }; };
@@ -57,8 +58,8 @@ export interface Shown { clip: string; ms: number; n: number; strikes: boolean }
 /** What each answer of theirs was to. */
 const ANSWERS = [['guardHit', 'guarded'], ['guardBreak', 'guardBroke'], ['parry', 'parried'], ['flinch', 'hit'], ['reel', 'hit'], ['knock', 'broke']] as const;
 
-/** Seen and heard, where its light of `r` metres has room (net/gentle.ts). */
-const lands = (l: Landed, r: number) => { if (mayFlash(l.blow.at, r) && maySound()) for (const h of told) h(l); };
+/** Seen and heard, and lit where its light of `r` metres has room. */
+const lands = (l: Landed, r: number) => { const lit = !!mayFlash(l.blow.at, r); for (const h of told) h(l, lit); };
 
 /** As deep as a blade goes before it is held (fight/fighter.ts). */
 const BITE = 0.5;

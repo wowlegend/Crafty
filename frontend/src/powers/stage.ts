@@ -78,7 +78,7 @@ export function show(kind: Picture['kind'], el: Tint, at: Point, life: number, r
       if (!may) return p;
       p.calm = may;
     }
-  } else if (el !== 'dust' && FLASHES.has(kind) && !mayLightHere(r < IN_HAND_M ? 'blow' : 'own', kind === 'bolt' && to ? nearestOn(at, to) : at, Math.max(1, r))) p.calm = 'dark';
+  } else if (el !== 'dust' && FLASHES.has(kind) && !mayLightHere(r < IN_HAND_M ? 'glint' : 'own', kind === 'bolt' && to ? nearestOn(at, to) : at, Math.max(1, r))) p.calm = 'dark';
   if (pictures.length >= CAP) pictures.shift();
   pictures.push(p);
   if (fresh.length < CAP) fresh.push(p);
@@ -109,8 +109,16 @@ export interface Flight extends Point, Mirrored {
   over?: boolean;
   /** Another player's shows once there is room for its light (net/gentle.ts). */
   shown?: boolean;
+  /** There was room for its light as it left the hand. */
+  quick?: boolean;
 }
 export const flights: Flight[] = [];
+/** How far the light of one that flies has come up, 0 to 1: at once where nothing else has just lit up, or one that bursts at arm's length would
+ *  never light the land; else slowly, since thrown three a second they would blink on the ground at the hero's feet. */
+export function glows(f: Flight, now: number) {
+  f.quick ??= f.theirs === undefined && mayLightHere('glint', f, f.size);
+  return Math.min(1, (now - f.born) / (f.quick ? 40 : 300));
+}
 
 /** An element on the ground. */
 export interface Patch extends Point { el: Element; r: number; from: number; until: number; by: By; seed: number; tick: number; theirs?: PlayerId; /** How long friends were told that it lies there. */ toldTill?: number }
