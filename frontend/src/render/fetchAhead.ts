@@ -3,10 +3,11 @@
 import { HEROES, useOwnHero } from '../game/heroes.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { HUB_FIRE } from '../world/hubLayout.ts';
-import { HUB_NPC_MODEL_URLS } from './characterModels.ts';
+import { fetchHeroUnder, HUB_NPC_MODEL_URLS, loadCharacterModel } from './characterModels.ts';
 
 const HERO = import.meta.glob<string>('./models/hero-*.glb', { query: '?url', import: 'default', eager: true });
 const VILLAGE = import.meta.glob<string>(['./models/building-*.glb', '!./models/building-chest.glb'], { query: '?url', import: 'default', eager: true });
+const heroFile = (hero: number) => HERO[`./models/hero-${HEROES[hero]!.id}.glb`]!;
 /** Farther than this from its fire a player who comes back will want something else first, metres. */
 const HOME_M = 200;
 /** Files under way at once: what the land asks for meanwhile goes before them. */
@@ -17,8 +18,11 @@ type At = { x: number; z: number } | null | undefined;
 export const wakesAtHome = (at: At) => !at || Math.hypot(at.x - HUB_FIRE.x, at.z - HUB_FIRE.z) < HOME_M;
 /** What they see first. */
 export function firstFiles(at: At, hero: number): string[] {
-  return [...(wakesAtHome(at) ? [...Object.values(VILLAGE), ...Object.values(HUB_NPC_MODEL_URLS)] : []), HERO[`./models/hero-${HEROES[hero]!.id}.glb`]!];
+  return [...(wakesAtHome(at) ? Object.values(VILLAGE) : []), heroFile(hero), ...(wakesAtHome(at) ? Object.values(HUB_NPC_MODEL_URLS) : [])];
 }
+
+/** Under the recorded opening the hero is begun on as soon as their file has come. */
+export const heroAhead = (hero: number) => { void loadCharacterModel(heroFile(hero), fetchHeroUnder); };
 
 /** What is on its way, by its file, until whoever draws it takes it: asked for twice, Safari would bring it twice. */
 const coming = new Map<string, Promise<ArrayBuffer | null>>();

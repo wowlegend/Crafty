@@ -81,9 +81,7 @@ async function open(browser, url, [width, height], query = '') {
     }
     (await use('/src/utils/turns.ts')).worldSeen(null); // what comes in takes a frame each of a game that runs by itself; this one stands until all of it is there
     clock.take({ hide: false });
-    // The sky is marched a few columns a frame (render/cloudMapNode.ts): of a frame that is not drawn they would stay empty, and the clouds end at an edge.
-    const off = window.__craftyPasses ??= new Set();
-    window.__film = { L, clock, tools: { L, clock, store, S: () => store.getState(), use }, blind: () => { off.add('clouds'); blindRender(gl, L.three().scene, () => L.three().camera); }, see: () => { off.delete('clouds'); gl.userData?.seeAgain?.(); } };
+    window.__film = { L, clock, tools: { L, clock, store, S: () => store.getState(), use }, blind: () => blindRender(gl, L.three().scene, () => L.three().camera, { aside: true }), see: () => gl.userData?.seeAgain?.() };
   });
   say('standing in the world');
   return page;

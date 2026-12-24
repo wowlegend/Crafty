@@ -6,7 +6,7 @@ it('fetches the village, its people and your hero ahead, and far from home your 
   const home = firstFiles(null, 0);
   expect(home.filter((f) => f.includes('building-')).length).toBeGreaterThan(6);
   expect(home.filter((f) => f.includes('hub-')).length).toBe(4);
-  expect(home.at(-1)).toContain('hero-warden');
+  expect(home.at(-5), 'the hero goes before the people').toContain('hero-warden');
   expect(firstFiles({ x: 900, z: 0 }, 1)).toEqual([expect.stringContaining('hero-wayfinder')]);
 });
 
