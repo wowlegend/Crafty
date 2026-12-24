@@ -3,7 +3,6 @@ import type { Node } from 'three/webgpu';
 import type { Float, Vec2, Vec4 } from '../types/nodes.ts';
 
 // The loose stones on a trodden path: worked out where they lie, so they are as sharp as the eye is near, and cost no picture.
-// Only the WebGPU path imports this module.
 
 /** Cobbles, pebbles and grit: the cell each is thrown into, metres, and how many cells of them hold one where most lie. */
 const SIZES = [[0.23, 0.22], [0.115, 0.7], [0.05, 0.85]] as const;

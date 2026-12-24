@@ -21,7 +21,7 @@ const NOTICES = {
   death: { up: { isAlive: false }, down: { isAlive: true } },
   'the ending': { up: { endingPending: true }, down: { endingPending: false }, there: '[data-testid="ending-choices"][data-awake]' },
   'the other tab': { up: { slotConflict: { id: 'x' } }, down: { slotConflict: null } },
-  'the lost picture': { up: { isWebGLContextLost: true }, down: { isWebGLContextLost: false } },
+  'the lost picture': { up: { graphicsLost: true }, down: { graphicsLost: false } },
 };
 const PANEL = '[role="dialog"], [role="alertdialog"], .menu-head';
 

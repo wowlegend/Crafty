@@ -37,7 +37,7 @@ const server = createServer((req, res) => {
 }).listen(0);
 const bin = localChromium();
 const lvp = llvmpipeChromium(bin);
-const browser = await chromium.launch(softwareLaunch(lvp ?? bin, 'webgl', lvp ? 'llvmpipe' : 'swiftshader'));
+const browser = await chromium.launch(softwareLaunch(lvp ?? bin, lvp ? 'llvmpipe' : 'swiftshader'));
 try {
   const page = await browser.newPage();
   page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') console.error('page:', m.text().slice(0, 400)); });

@@ -2,7 +2,7 @@
 // raised and worn down by rain beforehand, and painted once, all the way round, as they stand from the middle of the world
 // (scripts/art/bake-range.py): one picture holds their colour and how clear the air before them is, the other how much sun
 // reaches each spot at four hours of its day, shadows of ridge on ridge and all. So a frame reads two pictures a point, and
-// the light still walks over them from morning to evening. WebGPU path only.
+// the light still walks over them from morning to evening.
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
 import { dot, max, mix, mrt, normalize, positionLocal, smoothstep, texture, uniform, uv, varying, vec2, vec4 } from 'three/tsl';

@@ -56,7 +56,7 @@ const onLockChange = () => {
 };
 const surfaceOnScreen = () => {
   const s = useGameStore.getState();
-  return isAnyPanelOpen(s) || !!s.endingPending || !!s.isWebGLContextLost || !!s.slotConflict || s.isAlive === false;
+  return isAnyPanelOpen(s) || !!s.endingPending || !!s.graphicsLost || !!s.slotConflict || s.isAlive === false;
 };
 function requester() {
   lock.requests += 1;
@@ -108,7 +108,7 @@ let T = 7e9;
 function resetWorld() {
   const closed = Object.fromEntries(PANEL_FLAGS.map((f) => [f, false]));
   useGameStore.setState({
-    ...closed, runeBook: { ...useGameStore.getState().runeBook, open: ['fire', 'frost'] }, endingPending: false, isWebGLContextLost: false, slotConflict: null, isAlive: true, gameStarted: true,
+    ...closed, runeBook: { ...useGameStore.getState().runeBook, open: ['fire', 'frost'] }, endingPending: false, graphicsLost: false, slotConflict: null, isAlive: true, gameStarted: true,
     selectedBlock: HOTBAR_BLOCKS[0], activeSpell: 'fireball', selectedVillager: null, activeChestCoords: null,
     hitstopUntil: 0, hitstopStart: 0, hitstopFrozenTotal: 0,
     gameCamera: { position: { x: 0, y: 0, z: 0 } }, requestPointerLock: null,
@@ -166,7 +166,7 @@ const openWithSetter = (flag) => () => act(() => {
 const SURFACES = [
   ...PANEL_FLAGS.map((flag) => ({ surface: flag, opener: 'store write', open: openWithSetter(flag) })),
   { surface: 'victory', opener: 'store write', open: () => act(() => { useGameStore.setState({ endingPending: true }); }) },
-  { surface: 'contextLoss', opener: 'store write', open: () => act(() => { useGameStore.setState({ isWebGLContextLost: true }); }) },
+  { surface: 'contextLoss', opener: 'store write', open: () => act(() => { useGameStore.setState({ graphicsLost: true }); }) },
   // Another tab saved the world (store saveActiveWorld refused): the conflict panel's Reload must be clickable.
   { surface: 'slotConflict', opener: 'store write', open: () => act(() => { useGameStore.setState({ slotConflict: { id: 'local_gate' } }); }) },
   { surface: 'death', opener: 'store write', open: () => act(() => { useGameStore.setState({ isAlive: false }); }) },
@@ -289,7 +289,7 @@ describe('the pointer is taken again only when no surface remains (AUDIT:input:p
 
   it('requestGameLock asks for nothing while any surface is up, and asks once when none is (the presence)', () => {
     const asked = [];
-    for (const s of [...PANEL_FLAGS, 'endingPending', 'isWebGLContextLost', 'slotConflict']) {
+    for (const s of [...PANEL_FLAGS, 'endingPending', 'graphicsLost', 'slotConflict']) {
       const spy = vi.fn();
       requestGameLock({ [s]: true, isAlive: true, requestPointerLock: spy });
       if (spy.mock.calls.length) asked.push(s);
@@ -351,12 +351,12 @@ describe('the resume overlay, fed as App feeds MenuSystem, stands aside for ever
     render(<Menu />);
     const overlay = () => !!screen.queryByTestId('resume-overlay');
     const rows = { play: overlay() };
-    for (const [key, up, down] of [['endingPending', true, false], ['isWebGLContextLost', true, false], ['slotConflict', { id: 'w' }, null], ['visitOver', true, false]]) {
+    for (const [key, up, down] of [['endingPending', true, false], ['graphicsLost', true, false], ['slotConflict', { id: 'w' }, null], ['visitOver', true, false]]) {
       act(() => { useGameStore.setState({ [key]: up }); });
       rows[key] = overlay();
       act(() => { useGameStore.setState({ [key]: down }); });
     }
     expect(rows, 'PAUSED over a surface with its own way back (play is the presence)')
-      .toEqual({ play: true, endingPending: false, isWebGLContextLost: false, slotConflict: false, visitOver: false });
+      .toEqual({ play: true, endingPending: false, graphicsLost: false, slotConflict: false, visitOver: false });
   });
 });

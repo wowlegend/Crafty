@@ -79,7 +79,7 @@ export function agent() {
 export function facts() {
   return {
     agent: navigator.userAgent, page: [innerWidth, innerHeight], dpr: devicePixelRatio, fingers: navigator.maxTouchPoints,
-    secure: isSecureContext, webgpu: !!navigator.gpu, asks: window.__safari.asks, devices: window.__safari.devices,
+    secure: isSecureContext, asks: window.__safari.asks, devices: window.__safari.devices,
     pointerLock: typeof Element.prototype.requestPointerLock === 'function',
   };
 }
@@ -131,7 +131,7 @@ export function state() {
     game: true, started: !!s.gameStarted, land: !!s.isSpawnChunkLoaded, alive: s.isAlive, tier: s.qualityTier,
     body: at ? { x: at.x, y: at.y, z: at.z } : null, look: look ? { yaw: look.y, pitch: look.x } : null,
     canvas: canvas ? [canvas.width, canvas.height] : null, locked: !!document.pointerLockElement,
-    title: there('title-screen'), paused: there('resume-overlay'), tapToPlay: there('touch-tap-to-play'), lostCard: !!s.isWebGLContextLost,
+    title: there('title-screen'), paused: there('resume-overlay'), tapToPlay: there('touch-tap-to-play'), lostCard: !!s.graphicsLost,
     crashed: document.querySelector('[data-testid="error-boundary"]')?.innerText.slice(0, 600) ?? null,
   };
 }
@@ -141,7 +141,7 @@ export function readout() {
   const el = document.querySelector('[data-testid="frame-stats"]');
   if (!el?.textContent) return null;
   const line = el.textContent.split('\n').find((l) => /Web(GPU|GL)/.test(l)) ?? '';
-  return { draws: Number(el.dataset.fps) > 0, renderer: line.slice(line.search(/Web(GPU|GL)/)) };
+  return { draws: Number(el.dataset.fps) > 0, renderer: line.slice(line.search(/WebGPU/)) };
 }
 
 export function pressKey({ code, key, ms = 40 }) {

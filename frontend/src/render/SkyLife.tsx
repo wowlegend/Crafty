@@ -18,7 +18,7 @@ import { surfaceBlockAt } from '../world/climate.ts';
 import type { BiomeName } from '../world/biomeTable.ts';
 import { LAIR_SITE } from '../world/heightAt.ts';
 
-// The sky's moving parts under the WebGPU renderer (render/skyDriver.js, render/airNode.js), run once a frame after
+// The sky's moving parts (render/skyDriver.ts, render/airNode.ts), run once a frame after
 // Atmosphere has published the hour. Mounted by WeatherSystem, which has moved the weather on by then.
 
 const GREEN: ReadonlySet<BiomeName> = new Set<BiomeName>(['plains', 'meadow', 'forest', 'savanna']);
@@ -38,8 +38,7 @@ export function SkyLife() {
     driver.update({
       renderer: gl as unknown as WebGPURenderer /* nothing else mounts this */, eye: camera.position, sky, mood: moodRef.current, cycle: liveCycle(t),
       day: Number.isFinite(st.gameTime) ? Math.floor(st.gameTime / CYCLE_UNITS) : 0, uniforms: skyUniforms, delta,
-      // three's WebGL 2 stand-in is a browser with no GPU for WebGPU, often none at all: the smallest pictures.
-      tier: gl.backend?.isWebGPUBackend === false ? 'low' : st.qualityTier,
+      tier: st.qualityTier,
     });
     place.due -= delta;
     if (place.due <= 0) {
@@ -62,6 +61,6 @@ export function createSunNodeMaterial() {
   const m = new MeshBasicNodeMaterial({ fog: false, toneMapped: false });
   const dir = normalize(positionWorld.sub(cameraPosition)).toVar(), cover = cloudMap.node(dir).w;
   m.colorNode = vec4(materialColor.rgb.mul(float(1).sub(cover)).mul(float(1).sub(rangeOver(dir as Vec3))), 1);
-  m.name = 'sun (node)';
+  m.name = 'sun';
   return m;
 }

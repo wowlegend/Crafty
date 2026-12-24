@@ -23,13 +23,12 @@ const ofImage = (image: ImageBitmap, colour: boolean): Picture => ({ width: imag
 type Packed = { mips: { data: Uint8Array<ArrayBuffer>; width: number; height: number }[] };
 
 let kit: Promise<Kit | null> | null = null, madeFor: GPUDevice | null = null;
-/** What packs, or null where nothing does: WebGL keeps its pictures plain. */
+/** What packs, or null where nothing does: a picture then stays plain. */
 async function theKit(): Promise<Kit | null> {
   if (!globalThis.navigator?.gpu) return null;
-  const gl = await packer as unknown as { _isDeviceLost?: boolean; backend?: { isWebGPUBackend?: boolean; device?: GPUDevice } };
+  const gl = await packer as unknown as { _isDeviceLost?: boolean; backend?: { device?: GPUDevice } };
   if (gl._isDeviceLost) await new Promise<void>((back) => { const heard = onGraphicsBack(() => { heard(); back(); }); }); // kept plain meanwhile, they would lie four times as large on the next
-  const { backend } = gl;
-  const device = backend?.isWebGPUBackend ? backend.device : null;
+  const { device } = gl.backend ?? {};
   if (!device) return null;
   if (madeFor !== device) { // a card that was lost and came back is another device
     madeFor = device;

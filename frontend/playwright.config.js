@@ -1,24 +1,17 @@
-import { existsSync } from 'node:fs';
-import { homedir } from 'node:os';
-import { dirname, join } from 'node:path';
-import { chromium, defineConfig } from '@playwright/test';
+import { defineConfig } from '@playwright/test';
+import { softCard } from './tests/_support/softCard.js';
 
-// THE SUITE DRAWS ITS CANVASES AT PIXEL RATIO 0.5. ci.yml's groups run on a software rasteriser, where a frame costs per
-// pixel drawn; tests/e2e/_fixtures.js writes a cap on each page before it loads and both R3F canvases (GameScene,
-// TitleDiorama) hand R3F `e2eDpr(theirOwnDpr)` (src/devtest/e2eDpr.js). Viewport, CSS layout, HUD and every DOM coordinate
-// are unchanged; only the GL drawing buffer shrinks. It halved the suite's time. quality-tiers opts out with
-// `test.use({ e2eDprCap: null })`, since the ratio is what it reads; smoke asserts the cap took. A 640x400 viewport was
-// measured instead and rejected: no faster, and it changed what a spec with its own viewport or a picture sees.
+// THE SUITE DRAWS ITS CANVAS AT PIXEL RATIO 0.5: tests/e2e/_fixtures.js writes a cap on each page before it loads and GameScene hands R3F
+// `e2eDpr(itsOwnDpr)` (src/devtest/e2eDpr.js). Viewport, CSS layout, HUD and every DOM coordinate are unchanged; only the drawing buffer shrinks.
+// quality-tiers opts out with `test.use({ e2eDprCap: null })`, since the ratio is what it reads; smoke asserts the cap took.
 
 // Runs on the build players get plus the test bridge (window.__craftyTest, window.useGameStore), which their build leaves
-// out: `vite build --mode e2e` (vite.config.js). Headless WebGL via swiftshader.
-// E2E_GPU=1: draw on the machine's own GPU (GitHub's macOS runners have one) in new headless Chromium through ANGLE's
-// Metal backend. The headless shell, which Playwright runs otherwise, always falls back to SwiftShader.
+// out: `vite build --mode e2e` (vite.config.js).
+// E2E_GPU=1: draw on the machine's own card (GitHub's macOS runners have one). Elsewhere the processor plays the card, and nothing is drawn
+// (tests/_support/softCard.js, _fixtures.js).
 const GPU = process.env.E2E_GPU === '1';
 const DEV = process.env.E2E_DEV === '1';
-// Where Playwright has no browser of its own (a cloud session), the one scripts/visual/local-eyes.mjs unpacked.
-const eyes = join(homedir(), '.cache/crafty-eyes/158.0.1/chromium');
-const EYES = !GPU && !existsSync(chromium.executablePath()) && existsSync(eyes) ? { executablePath: eyes, env: { ...process.env, LD_LIBRARY_PATH: dirname(eyes) } } : {};
+const SOFT = softCard();
 const PORT = 4179; // dedicated port, outside the probe block in scripts/visual/_serve.mjs (vite dev default 3000)
 const URL = `http://localhost:${PORT}`;
 
@@ -40,16 +33,14 @@ export default defineConfig({
     actionTimeout: 30000, // a click on something that never comes says so in half a minute, not when the whole test runs out
     baseURL: URL,
     browserName: 'chromium',
-    ...(GPU ? { channel: 'chromium' } : {}),
+    channel: 'chromium', // the headless shell has no WebGPU
     viewport: { width: 1280, height: 800 },
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     launchOptions: {
-      ...EYES,
-      // software WebGL so it renders deterministically headless without a GPU.
-      // --expose-gc lets the perf-probe force a full GC around its sampling window so the heap
-      // delta is a RETAINED-growth (leak) signal rather than allocation-since-last-scavenge noise.
-      args: ['--no-sandbox', '--disable-setuid-sandbox', ...(GPU ? ['--use-angle=metal', '--ignore-gpu-blocklist'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), '--js-flags=--expose-gc',
+      ...(GPU ? {} : { env: SOFT.env }),
+      // --expose-gc: a spec that watches the page's memory sweeps it first, so what it reads is what is held.
+      args: [...(GPU ? ['--no-sandbox', '--disable-setuid-sandbox', '--use-angle=metal', '--ignore-gpu-blocklist', '--enable-unsafe-webgpu'] : SOFT.args), '--js-flags=--expose-gc',
         // GitHub's Macs answer no mDNS name, which is all two browsers there would otherwise know of each other (coop.yml).
         ...(GPU ? ['--disable-features=WebRtcHideLocalIpsWithMdns'] : [])],
     },

@@ -1,6 +1,6 @@
 // Character render language (S1-B M2b): PURE single source of truth for the
-// stylized mob/boss/prop look — a subtle 2-band toon gradient, a fresnel
-// rim-light shader patch with the contact flash's lit-band term, and the inverted-hull outline config. No JSX / no
+// stylized mob/boss/prop look — a subtle 2-band toon gradient, the numbers of the fresnel
+// rim light and the contact flash, and the inverted-hull outline config. No JSX / no
 // R3F import here (keeps it node-testable);
 // the React <MobToonMaterial> wrapper lives in MobToonMaterial.tsx.
 import * as THREE from 'three';
@@ -17,15 +17,6 @@ export const RIM = { color: '#bfe2ff', power: 2.5, strength: 0.35 }; // every ti
 // blood monster's own red edge stands at `blood`.
 export const REAL_RIM = { color: RIM.color, power: 3, strength: 0.08, told: 1.6, blood: 0.35 };
 
-// --- The contact flash (feedback-grammar plan M2): uFlash whitens the band facing the key light, the one directional
-// light (render/keyLight.js: the sun by day, the moon by night), and leaves the shadow band, so a hit reads as contact
-// without hiding the mob's shape. Cast shadow is ignored: a mob in shade still flashes on its lit side. 0 is the
-// identity, so the beast and the props that share this program are untouched.
-export const FLASH_GLSL = {
-  decl: 'uniform float uFlash;',
-  apply: 'float fgLit = 1.0;\n#if NUM_DIR_LIGHTS > 0\nfgLit = step(0.0, dot(normal, directionalLights[0].direction));\n#endif\n' +
-    'gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(1.0), uFlash * fgLit);\n',
-};
 export const OUTLINE = {
   color: '#0b0e14',
   // drei <Outlines> default mode (screenspace=false) -> `thickness` is ≈ constant
@@ -62,43 +53,24 @@ export function getToonGradient() {
   return tex;
 }
 
-// --- Fresnel rim-light: additive view-dependent edge glow on a toon material.
-// Independent of emissive, so an authored glow (an elite's ember crest) survives every look the rim carries.
+// --- The edge light and the contact flash (render/mobNodeMaterials.ts draws them). The flash whitens the band facing the key light, the one
+// directional light (render/keyLight.ts: the sun by day, the moon by night), and leaves the shadow band, so a hit reads as contact without
+// hiding the mob's shape. Cast shadow is ignored: a mob in shade still flashes on its lit side. 0 is no flash.
 /** What the game writes on a body while it is drawn. */
 export interface RimUniforms { uRimColor: IUniform<THREE.Color>; uRimPower: IUniform<number>; uRimStrength: IUniform<number>; /** 1: the edge takes the colour of what it lies on, so dark hair stays dark and brown; 0: the same on everything, to be read. */ uRimOwn: IUniform<number>; uFlash: IUniform<number> }
 /** `told`: how strongly the edge burns at rest and at the end of a windup, for a body with no hull to say it. */
 export type Rimmed<M extends THREE.Material = THREE.Material> = M & { userData: { rim: RimUniforms; told?: [rest: number, told: number] } };
 export interface RimLook { color?: THREE.ColorRepresentation; power?: number; strength?: number; told?: number }
 
-export function installRim<M extends THREE.Material>(material: M, { color = RIM.color, power = RIM.power, strength = RIM.strength, told = 0 }: RimLook = {}): Rimmed<M> {
-  material.userData.rim = {
+/** What a body's material holds in `userData.rim`, by the names the shader reads. */
+export function rimUniforms({ color = RIM.color, power = RIM.power, strength = RIM.strength }: RimLook = {}): RimUniforms {
+  return {
     uRimColor: { value: new THREE.Color(color) },
     uRimPower: { value: power },
     uRimStrength: { value: strength },
     uRimOwn: { value: 0 },
     uFlash: { value: 0 },
   };
-  if (told) material.userData.told = [strength, told];
-  material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, material.userData.rim);
-    shader.fragmentShader = shader.fragmentShader
-      .replace(
-        '#include <common>',
-        `#include <common>\nuniform vec3 uRimColor;\nuniform float uRimPower;\nuniform float uRimStrength;\nuniform float uRimOwn;\n${FLASH_GLSL.decl}`
-      )
-      .replace(
-        '#include <dithering_fragment>',
-        // vNormal + vViewPosition are standard varyings in three lit materials (toon included); `normal` and
-        // `directionalLights` are in scope in the toon program's main().
-        'float rimDot = 1.0 - clamp(dot(normalize(vNormal), normalize(vViewPosition)), 0.0, 1.0);\n' +
-        'vec3 rimOwn = mix(vec3(1.0), min(vec3(1.0), 0.04 + 3.0 * diffuseColor.rgb), uRimOwn);\n' +
-        'gl_FragColor.rgb += uRimColor * pow(rimDot, uRimPower) * uRimStrength * rimOwn;\n' +
-        `${FLASH_GLSL.apply}#include <dithering_fragment>`
-      );
-  };
-  // All rim materials share ONE compiled program (perf): stable cache key.
-  material.customProgramCacheKey = () => 'mobToonRim';
-  return material as Rimmed<M>;
 }
 
 /**

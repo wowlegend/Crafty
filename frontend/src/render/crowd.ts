@@ -7,8 +7,7 @@ import type { RimUniforms } from './characterStyle.ts';
 import { BODIES, BODY, BONES, BONES_AT, CrowdNodeMaterial, crowdNumbers } from './crowdNodeMaterial.ts';
 import { crowdMembers, type CrowdMember } from './crowdMembers.ts';
 import { drawPiece, type PiecedMesh, type Shape } from './pieces.ts';
-import { MobRealNodeMaterial } from './mobToonNodeMaterial.ts';
-import { drawsPieces } from './quickDraws.ts';
+import { MobRealNodeMaterial } from './mobNodeMaterials.ts';
 
 /** How wide the ball round it has to be in the picture, in its pixels, for a body to be drawn as it was sculpted and not from its
  *  far copy: a grown man at some twenty metres on a small screen. */
@@ -76,10 +75,10 @@ export class Crowd {
     return kind;
   }
 
-  /** Whether `m` can be drawn with the others: it stands in this scene, in the realistic body's own material, and is not one that thins out before the lens. */
+  /** Whether `m` can be drawn with the others: it stands in this scene, in the realistic body's own material. */
   private takes({ mesh, root }: CrowdMember): boolean {
     const { material } = mesh;
-    if (!(material instanceof MobRealNodeMaterial) || material.transparent || material.alphaHash || !mesh.geometry.index || !isStill(mesh.bindMatrix)) return false;
+    if (!(material instanceof MobRealNodeMaterial) || material.transparent || !mesh.geometry.index || !isStill(mesh.bindMatrix)) return false;
     let top: Object3D = root;
     while (top.parent) top = top.parent;
     return top === this.scene;
@@ -92,7 +91,6 @@ export class Crowd {
 
   /** Before the world is drawn, once everything in it stands where it does. `tall`: how many pixels the picture of it has, top to bottom. */
   gather(camera: Camera, tall: number) {
-    if (!drawsPieces) return; // three's own drawing, on a browser that turned WebGPU down, draws each body by itself
     const { held } = this, now = ++this.frame, data = crowdNumbers.array as Float32Array;
     for (const m of held.keys()) if (!crowdMembers.has(m)) this.drop(m);
     for (const by of this.kinds.values()) for (const kind of by.values()) kind.placed.length = 0;

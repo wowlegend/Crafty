@@ -23,8 +23,8 @@ import { whenLoaded } from '../_support/whenLoaded.js';
  */
 
 // The WebGL post chain's chunk, which the scene waits for (ui/lazyScene.js): nothing is drawn here.
-vi.mock('../../src/render/postChain.jsx', () => ({}));
 // The stand-in keeps the squad by the scene's own hook, this page load's copy of it: a mock outlives vi.resetModules.
+vi.mock('../../src/render/rendererBackend.ts', () => ({ cardFound: Promise.resolve(true) }));
 vi.mock('../../src/GameScene', () => ({ GameScene: () => { globalThis.__useSquadPersistence(); globalThis.__worldRan?.(); return null; } }));
 vi.mock('../../src/ui/HUD', () => ({ HUD: () => null }));
 vi.mock('../../src/ui/TouchControls', () => ({ default: () => null }));

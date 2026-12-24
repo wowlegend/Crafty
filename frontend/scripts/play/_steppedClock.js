@@ -14,7 +14,8 @@ export function installSteppedClock() {
   let running = true;
   let lastReal = real.now();
   let nextId = 1;
-  const timers = new Map(); // id -> { at, every, fn, args }
+  const timers = new Map(); // id -> { at, every, fn, args, deep }
+  let deep = 0; // how many timers led to what runs now, each set by the one before
   let frames = new Map(); // id -> fn
 
   performance.now = () => (running ? virtual + (real.now() - lastReal) : virtual);
@@ -25,7 +26,9 @@ export function installSteppedClock() {
 
   const add = (fn, ms, args, every) => {
     const id = nextId++;
-    if (typeof fn === 'function') timers.set(id, { at: performance.now() + Math.max(every ? 1 : 0, Number(ms) || 0), every: every ? Math.max(1, Number(ms) || 0) : 0, fn, args });
+    // Four milliseconds at the least from the fifth on, as a browser has it: one that sets itself again at once until something real is done would never let a step end.
+    const wait = Math.max(every ? 1 : 0, deep >= 5 ? 4 : 0, Number(ms) || 0);
+    if (typeof fn === 'function') timers.set(id, { at: performance.now() + wait, every: every ? wait : 0, fn, args, deep: deep + 1 });
     return id;
   };
   window.setTimeout = (fn, ms, ...args) => add(fn, ms, args, false);
@@ -42,7 +45,9 @@ export function installSteppedClock() {
       if (!due) break;
       virtual = Math.max(virtual, due.at);
       if (due.every) due.at += due.every; else timers.delete(id);
+      deep = due.deep;
       guard(due.fn, ...due.args);
+      deep = 0;
     }
     virtual = Math.max(virtual, t);
     const run = frames;

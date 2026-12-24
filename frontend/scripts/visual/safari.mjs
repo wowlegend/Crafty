@@ -5,8 +5,8 @@
  * world, which renderer draws (the game's own readout), the touch controls are there and a thumb walks and looks, what
  * goes wrong on the way, and pictures. .github/workflows/safari.yml runs it on GitHub's Mac.
  *
- * WHAT A SIMULATOR CANNOT SAY. It draws with the Mac's own card, so no frame time is taken; and it may offer no WebGPU
- * where the phone has it, so "WebGL" there is not the phone's answer. The report says both.
+ * WHAT A SIMULATOR CANNOT SAY. It offers no WebGPU where the phone has it, so it is lent a card that draws nothing (tests/_support/fakeCard.js):
+ * the game plays, its screens are Safari's own, and the world behind them is empty. Safari on the Mac draws it.
  *
  * HOW. The build is served with one script added to the page as it goes out (_safariPage.mjs `agent`; the files are not
  * touched), which asks this process for things to do. Presses go through safaridriver, which are the browser's own; where
@@ -14,7 +14,7 @@
  * report says which did it ("real" or "script"). The shipped build has no console lines, React's of a crash included, so
  * build with CRAFTY_SAYS=1, which keeps them and changes nothing else (vite.config.js).
  *
- *   CRAFTY_SAYS=1 npm run build && node scripts/visual/safari.mjs [--only mac,iphone,ipad] [--build build] [--out dir] [--query renderer=webgl] [--minutes 7]
+ *   CRAFTY_SAYS=1 npm run build && node scripts/visual/safari.mjs [--only mac,iphone,ipad] [--build build] [--out dir] [--query what=else] [--minutes 7]
  *   node scripts/visual/safari.mjs --query speed       the game's speed test (src/speedTest/) in each instead: does it get to
  *                                                      the end, and what does its screen look like. Its numbers here are the Mac's.
  *   node scripts/visual/safari.mjs --only chrome,gtk     the same on Linux, to work on this script: Chromium with a touch
@@ -30,6 +30,7 @@ import { tmpdir } from 'node:os';
 import { extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as inPage from './_safariPage.mjs';
+import { fakeDevice, lendFakeCard } from '../../tests/_support/fakeCard.js';
 import { standInPointerLock } from './_probe.mjs';
 import { probePort } from './_serve.mjs';
 import { openSession } from './_webdriver.mjs';
@@ -70,7 +71,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 
 /** The build, and the door to the page that has it open. `script` runs in it before the game's own; `/other` is a page of another tab. */
 export async function serve(script = '', heard = () => {}) {
-  const index = (THROUGH ? await (await fetch(`${THROUGH}/`)).text() : readFileSync(join(BUILD, 'index.html'), 'utf8')).replace('<head>', () => `<head><script>(${inPage.agent})()</script>${script && '<script src="/__safari/script.js"></script>'}`);
+  const index = (THROUGH ? await (await fetch(`${THROUGH}/`)).text() : readFileSync(join(BUILD, 'index.html'), 'utf8')).replace('<head>', () => `<head><script>(${inPage.agent})();(${lendFakeCard})(${fakeDevice})</script>${script && '<script src="/__safari/script.js"></script>'}`);
   let jobs = [], waiting = null, open = new Map(), pages = [], next = 0;
   const hand = () => { if (waiting && jobs.length) { waiting.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(jobs.shift())); waiting = null; } };
   const server = createServer(async (req, res) => {
@@ -195,9 +196,10 @@ const simulator = (family, wanted) => async (say) => {
 
 async function chrome() {
   const { chromium } = await import('@playwright/test');
-  const { localChromium, softwareLaunch } = await import('./local-eyes.mjs');
-  const browser = await chromium.launch(softwareLaunch(localChromium(), arg('query', '').includes('webgl') ? 'webgl' : 'webgpu'));
+  const { localChromium, softwareLaunch } = await import('./local-eyes.mjs'), { takeSoftCard } = await import('../../tests/_support/softCard.js');
+  const browser = await chromium.launch(softwareLaunch(localChromium()));
   const page = await (await browser.newContext({ viewport: { width: 956, height: 440 }, hasTouch: true, isMobile: true })).newPage();
+  await page.addInitScript(takeSoftCard);
   return {
     system: `Chromium ${browser.version()}, no card`, slow: true, driver: null, noDriver: 'none for this one', hands: 'touch',
     go: () => page.goto(URL_, { waitUntil: 'commit' }), picture: (path) => page.screenshot({ path, timeout: 90000 }), close: () => browser.close(),
@@ -428,11 +430,6 @@ function plainly(name, r) {
   const lines = [`${name} (${r.system}): ${r.played ? 'plays' : `STOPPED: ${r.stoppedAt}`}`];
   if (r.title) lines.push(`the title came${r.inWorld ? `, and Start (${who[r.start]}) put the player in the world` : ''}`);
   if (r.renderer) lines.push(`drawn by ${r.renderer}`);
-  if (r.browser && !/^WebGPU(?! renderer)/.test(r.renderer ?? '')) {
-    const { webgpu, asks = [] } = r.browser;
-    lines.push(!webgpu ? 'this browser offers the page no WebGPU' : `this browser has WebGPU, and asked for a card it answered: ${asks.map((a) => `${a.got} in ${a.ms} ms`).join('; ') || 'it was never asked'}`);
-    if (r.simulator) lines.push("that is the simulator's answer: what a real iPhone or iPad draws with is not known from it");
-  }
   if (r.touch) lines.push(`${r.touch.shown.length} touch controls${r.touch.blocked.length ? `, ${r.touch.blocked.length} that a thumb cannot press: ${r.touch.blocked.join('; ')}` : ', all in reach'}`);
   if (r.walked) lines.push(`walked ${r.walked.metres} m by ${who[r.walked.by]}`);
   if (r.turned) lines.push(`turned ${r.turned.degrees} degrees by ${who[r.turned.by]}`);

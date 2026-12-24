@@ -25,7 +25,6 @@ class SteadyTAAU extends (TAAUNode as unknown as new (...args: N[]) => N) {
 
   updateBefore(frame: NodeFrame) {
     const me = this as N, renderer = frame.renderer as WebGPURenderer, { _reprojection: past, camera } = me;
-    if (!(renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend) { super.updateBefore(frame); return; }
     const { width, height } = renderer.getDrawingBufferSize(_size), ready = this.tiles.ready(renderer);
     me.setSize(width, height);
     // of another size, or a card that came back: what is remembered is no use, and both ways begin anew

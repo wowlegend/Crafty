@@ -15,9 +15,9 @@ lendPointerLock();
 // would ever end. Without this door it plays them itself, frame by frame.
 delete Element.prototype.animate;
 
-// Nothing is drawn unless a picture is asked for: a software renderer would spend nine tenths of the run on pixels. The
-// title is, since what the game paints once for good (the light on every material) is painted there.
-const blind = noPicture(false);
+// Nothing is drawn unless a picture is asked for: a card made of the processor would spend nine tenths of the run on pixels. A browser on its own
+// card draws from the first (run.mjs).
+const blind = noPicture(!window.__robotSees);
 
 let player = null, byHand = null;
 /** What a save must bring back: a crate that lay in the open is in the bag (night/spoils.ts), and a round of the Ember Rift ends with the visit

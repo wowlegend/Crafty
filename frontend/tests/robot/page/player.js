@@ -113,7 +113,7 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
       const alive = S().isAlive;
       if (wasAlive && !alive) { tally.falls += 1; log(`fell: ${JSON.stringify(state())}`); }
       wasAlive = alive;
-      if (S().isWebGLContextLost) fail('the browser took the graphics away');
+      if (S().graphicsLost) fail('the browser took the graphics away');
       if (byId('error-boundary')) fail(`the game crashed: ${byId('error-stack')?.textContent?.slice(0, 600) ?? byId('error-boundary').textContent.slice(0, 200)}`);
       if (clock.realNow() > stopAt) fail('this leg ran out of real time');
     }

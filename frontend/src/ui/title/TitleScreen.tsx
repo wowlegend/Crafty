@@ -70,7 +70,7 @@ export function TitleScreen({ onPlay, onOpen }: { onPlay: () => void; onOpen: (p
   // Graphics lost behind the title (a phone short of memory): there is no game to lose, so the page recovers by itself when
   // the browser has not. Once a tab, or a phone that loses it every time would loop.
   // While the game is getting its graphics back by itself (game/contextRecovery.ts onDeviceLost) there is nothing to do.
-  const lost = useGameStore((s) => s.isWebGLContextLost && !s.graphicsReturning);
+  const lost = useGameStore((s) => s.graphicsLost && !s.graphicsReturning);
   useEffect(() => {
     if (!lost) return undefined;
     const id = setTimeout(() => {

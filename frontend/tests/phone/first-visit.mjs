@@ -8,7 +8,7 @@
  * the thick grass and with the painted: judged by nobody, as this card is slower than that phone's.
  *   npm run build && node tests/phone/first-visit.mjs [--build build] [--out phone-out] [--measure] [--untraced | --looked]
  * Beside each it tells where the wait went: when the land stood, what the card built and what the line carried.
- * Exit 0 within the limits, 1 over one of them (each said) or drawn by WebGL both times, 3 this machine has no card to try it on.
+ * Exit 0 within the limits, 1 over one of them (each said), 3 this machine has no card to try it on.
  */
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -25,8 +25,7 @@ const LINE = { offline: false, downloadThroughput: (20 * 1e6) / 8, uploadThrough
 const MEDIUM = 5;
 /** The most it may take, in milliseconds. `stop` is the longest the picture may stand still, on the title or in the first twenty
  *  seconds of play; `lost` is all the time over a tenth of a second that it stood still in those; `people` when the first body stood in the world. A fifth over the worst of four runs on this
- *  rented Mac on 2026-12-24: bring them down as it gets quicker. (After ten seconds the world had 3.8 s before: half of those runs were on
- *  WebGL, which had given up on the card.) AIM is what a player puts up with. */
+ *  rented Mac on 2026-12-24: bring them down as it gets quicker. AIM is what a player puts up with. */
 const LIMITS = { 'at once': { start: 3500, world: 7500, stop: 2800, lost: 12500, people: 20000 }, 'after ten seconds': { start: 3500, world: 5000, stop: 2800, lost: 15000, people: 13000 } };
 const AIM = { start: 3000, world: 4000, stop: 500, lost: 3000, people: 6000 };
 
@@ -136,7 +135,7 @@ const untilPainted = async () => {
   return performance.now();
 };
 /** Why a visit went no further, from the page itself: is it drawn at all, and how far had it come. */
-const whereItStood = () => { const s = window.useGameStore?.getState?.() ?? {}, g = window.__gaps ?? []; return JSON.stringify({ seen: document.visibilityState, focus: document.hasFocus(), at: Math.round(performance.now()), title: !!document.querySelector('[data-testid="title-screen"]'), waking: !!document.querySelector('[data-testid="world-waking"]'), canvas: !!document.querySelector('canvas'), started: s.gameStarted, land: s.isSpawnChunkLoaded, drawn: s.worldDrawn, lost: s.isWebGLContextLost, marks: window.__built?.marks, unbuilt: window.__built?.programs.filter((p) => !p[3]).map((p) => p[1]), lastGaps: g.slice(-3), says: document.body?.innerText.slice(0, 200), inRoot: document.getElementById('root')?.childElementCount, scripts: performance.getEntriesByType('resource').filter((r) => r.name.endsWith('.js')).length }); };
+const whereItStood = () => { const s = window.useGameStore?.getState?.() ?? {}, g = window.__gaps ?? []; return JSON.stringify({ seen: document.visibilityState, focus: document.hasFocus(), at: Math.round(performance.now()), title: !!document.querySelector('[data-testid="title-screen"]'), waking: !!document.querySelector('[data-testid="world-waking"]'), canvas: !!document.querySelector('canvas'), started: s.gameStarted, land: s.isSpawnChunkLoaded, drawn: s.worldDrawn, lost: s.graphicsLost, marks: window.__built?.marks, unbuilt: window.__built?.programs.filter((p) => !p[3]).map((p) => p[1]), lastGaps: g.slice(-3), says: document.body?.innerText.slice(0, 200), inRoot: document.getElementById('root')?.childElementCount, scripts: performance.getEntriesByType('resource').filter((r) => r.name.endsWith('.js')).length }); };
 
 /** The page's longest stops, `trace` as above: what ran in each, and what the card's process did meanwhile. */
 function whatStopped(trace, zero, pressed, most = 4) {
@@ -224,9 +223,9 @@ async function visitOnce(url, waits, shoot = async () => {}, traced = false, spe
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 190, y: 170 }] });
     await delay(20000);
     const gaps = await page.evaluate(() => window.__gaps), renderer = await page.evaluate(() => {
-      if (window.useGameStore?.getState?.().isWebGLContextLost) return 'lost';
+      if (window.useGameStore?.getState?.().graphicsLost) return 'lost';
       const c = document.querySelector('canvas[data-engine]'); // three's
-      return !c ? 'none' : c.getContext('webgpu') ? 'WebGPU' : 'WebGL'; // a canvas gives the one kind it has, and null for any other
+      return c ? 'WebGPU' : 'none';
     });
     const built = await page.evaluate(() => ({ ...window.__built, ahead: window.__askedAhead, bodies: performance.getEntriesByName('a body').map((m) => m.startTime), film: performance.getEntriesByType('mark').filter((m) => m.name.startsWith('the film has ')).map((m) => [m.name, m.startTime]), models: performance.getEntriesByName('a model').map(({ startTime, duration, detail: d }) => [d.name, startTime, d.placed, d.read, d.packed, startTime + duration]) })), how = howItWent(reqs, built, pressed, world - pressed, gaps);
     const stood = gaps.filter(([at, ms]) => at + ms > start);
@@ -255,11 +254,9 @@ try {
       const r = results[go === 1 ? who : `${who}, again`] = await visit(server.url, waits, (page, name) => page.screenshot({ path: join(OUT, `first-visit-${name}-${waits}.jpg`), type: 'jpeg', quality: 70 }).catch(() => {}));
       console.log(`Start pressed ${who}${go > 1 ? ', once more' : ''}: it could be pressed after ${r.start} ms, the world showed ${r.world} ms after the press, the film began after ${r.film}; the picture stood still for ${r.stop} ms at the longest and ${r.lost} ms in all; drawn by ${r.renderer}\n    ${r.stops.join('; ')}`);
       console.log(r.how);
-      // It gave up on the card. An iPhone draws by WebGPU, so this visit's times are not its: another is made, and one that cannot be had is said.
-      if (r.renderer === 'WebGL') over = ['could not be timed: WebGL drew it, and an iPhone draws by WebGPU'];
-      else over = Object.keys(most).filter((k) => (slow[k] = Math.min(slow[k] ?? Infinity, r[k])) > most[k]).map((k) => `${{ start: 'Start could be pressed after', world: 'the world showed, after the press, in', stop: 'the picture stood still for', lost: 'the picture stood still, in all, for', people: 'the first body came, after the press, in' }[k]} ${slow[k]} ms at best, and ${most[k]} is as long as it may`);
+      over = Object.keys(most).filter((k) => (slow[k] = Math.min(slow[k] ?? Infinity, r[k])) > most[k]).map((k) => `${{ start: 'Start could be pressed after', world: 'the world showed, after the press, in', stop: 'the picture stood still for', lost: 'the picture stood still, in all, for', people: 'the first body came, after the press, in' }[k]} ${slow[k]} ms at best, and ${most[k]} is as long as it may`);
       console.log(`    still to win: ${Object.keys(AIM).filter((k) => r[k] > AIM[k]).map((k) => `${k} ${r[k]} to ${AIM[k]} ms`).join(', ') || 'nothing'}`);
-      if (r.renderer === 'lost') over.push('the graphics were lost');
+      if (r.renderer !== 'WebGPU') over.push(r.renderer === 'lost' ? 'the graphics were lost' : 'the browser gave no card to draw it with');
       for (const e of r.errors) over.push(`the page threw: ${e}`);
       if (r.renderer === 'lost' || r.errors.length || MEASURE) break; // no matter of speed
     }

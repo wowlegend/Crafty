@@ -6,7 +6,7 @@ import { loadedOre } from '../../world/caves/loadedOre.ts';
 import { ORE_ID, SPOT, cellHash } from '../../world/caves/ore.ts';
 import { struck } from '../../world/caves/strike.ts';
 import { oreShape } from './oreShapes.ts';
-import { createOreMaterial, oreTime } from './oreMaterial.ts';
+import { createOreMaterial } from './oreMaterial.ts';
 
 // The ore that stands out of the walls, drawn: one instanced mesh a kind, listed again when a chunk comes or goes. Only what is within SEEN is
 // drawn, and none of it asks for a light: it glows by itself, and the wall round it was lit with the land (world/caves/light.ts).
@@ -33,8 +33,7 @@ export default function OreField() {
   const held = useMemo(() => ({ version: -1, at: new THREE.Vector3(Infinity, 0, 0), shaking: false }), []);
   useEffect(() => () => { for (const { mesh } of placed) { mesh.dispose(); mesh.geometry.dispose(); } material.dispose(); }, [placed, material]);
 
-  useFrame(({ camera, clock }) => {
-    oreTime.value = clock.elapsedTime;
+  useFrame(({ camera }) => {
     if (held.version !== loadedOre.version || held.at.distanceToSquared(camera.position) > 64) {
       held.version = loadedOre.version;
       held.at.copy(camera.position);

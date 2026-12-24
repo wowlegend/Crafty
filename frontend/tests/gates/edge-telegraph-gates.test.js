@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import * as THREE from 'three';
 import { applyMobLook, mobLook, DANGER } from '../../src/render/feedbackGrammar.js';
-import { installRim, OUTLINE, REAL_RIM, RIM } from '../../src/render/characterStyle.js';
+import { rimUniforms, OUTLINE, REAL_RIM, RIM } from '../../src/render/characterStyle.js';
 import { sampleMood, skyFrameRef } from '../../src/render/mood.js';
 import { linearLuminance } from '../../src/render/hdrGain.js';
 import { WINDUP_MS } from '../../src/game/attackTelegraph.js';
@@ -83,7 +83,8 @@ describe('a windup under a red moon, where every edge is already red', () => {
   const BODIES = { sculpted: REAL_RIM, painted: RIM };
   const worn = (look, body) => {
     const m = new THREE.MeshStandardMaterial();
-    installRim(m, BODIES[body]);
+    const { strength, told } = BODIES[body];
+    m.userData = { rim: rimUniforms(BODIES[body]), ...(told ? { told: [strength, told] } : {}) };
     applyMobLook(m, look);
     const { uRimColor, uRimStrength, uRimPower } = m.userData.rim;
     return { light: uRimColor.value.clone().multiplyScalar(uRimStrength.value), power: uRimPower.value };
