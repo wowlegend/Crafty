@@ -63,7 +63,7 @@ export const Won = () => {
   const { gains, levels } = last.current;
   // The story's words stand where the level does, and it can wait.
   const card = useGameStore((s) => !!s.missionCard), says = useGameStore((s) => !!s.spineCard);
-  const words = useWords((w) => (card && w.card === 'whole') || (says && w.says === 'whole'));
+  const words = useWords((w) => w.taken || (card && w.card === 'whole') || (says && w.says === 'whole'));
   return <>
     <SimpleXPGainVisual xpGains={gains} />
     <SimpleLevelUpEffect levelUpEffects={words ? NONE : levels} onEffectComplete={(id) => useWon.setState((w) => ({ levels: w.levels.filter((l) => l.id !== id) }))} />
