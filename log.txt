@@ -1,0 +1,10 @@
+ok   title (15 s played in 20 s) {} {"steps":463,"films":1}
+ok   first fight (31 s played in 11 s) {"weapon":"Hunting Spear","dug":0} {"steps":942,"swings":35,"casts":5,"dodges":3,"roars":1,"jumps":2,"metres":135}
+  ... anything goes, 45 s: 5520 steps, {"at":[57.7,46,102.9],"health":"230/230","alive":true,"level":4,"coins":68,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":["skeleton 10.5 m"],"panel":[]}
+ok   anything goes (268 s played in 82 s) {"where":"home","acts":367,"buttons":28,"panels":"Inventory QuestLog Achievements Settings","falls":2} {"steps":8108,"falls":2,"metres":1401}
+       72s presses anything at home
+       257s fell: {"at":[36.3,45.1,66.2],"health":"0/230","alive":false,"level":4,"coins":70,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":["spider 1.3 m","emberhusk 6.1 m","skeleton 8.2 m"],"panel":[]}
+       320s fell: {"at":[15.3,53.2,-14.5],"health":"0/230","alive":false,"level":4,"coins":82,"day":false,"night":1,"story":{"index":0},"missionHere":null,"foes":["zombie 1.2 m","zombie 2.2 m","zombie 3 m","zombie 3.1 m"],"panel":[]}
+ok   save and reload (20 s played in 13 s) {"moved":0} {}
+
+robot (touch, dice 979): 4 of 4 legs, 6 min of play in 2.1 min
