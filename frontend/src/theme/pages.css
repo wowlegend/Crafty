@@ -13,13 +13,17 @@
 .quests:has(.quests-told:empty) { grid-template-columns: minmax(0, 760px); justify-content: center; } .quests-told:empty { display: none; }
 .quests-told { display: grid; gap: 28px; align-content: start; }
 .quests-told > section { display: grid; gap: 14px; }
-.quests-told .pips { gap: 5px; transform: translateY(-3px); } .quests-told .pips i { width: 9px; height: 9px; opacity: 0.28; } .quests-told .pips i[data-on='true'] { opacity: 1; box-shadow: 0 0 8px rgb(var(--ui-ember)); }
 .story { display: grid; gap: 12px; padding: 24px 26px; }
 .story h4 { font: 600 30px/1.1 theme('fontFamily.display'); }
 .story-says { font-size: 18px; line-height: 1.45; color: rgb(var(--ui-text) / 0.92); } .story-says small { display: block; margin-top: 6px; font-size: 15px; color: rgb(var(--ui-text-muted)); }
 .story-now { padding: 11px 14px; border-left: 4px solid rgb(var(--ui-accent)); background: linear-gradient(90deg, rgb(var(--ui-ember) / 0.32), transparent); font: 600 19px/1.3 theme('fontFamily.display'); }
 .story-now::first-letter, .mission small::first-letter { text-transform: uppercase; }
-.mission-list { display: grid; gap: 2px; }
+.path { display: grid; gap: 0; list-style: none; margin: 0; padding: 0; }
+.path-ring { display: inline-flex; align-items: center; gap: 7px; }
+.mission[data-now] { padding: 12px 14px; border: 0; border-left: 4px solid rgb(var(--ui-accent)); background: linear-gradient(90deg, rgb(var(--ui-ember) / 0.32), transparent); }
+.mission em { display: block; margin-top: 5px; font: 600 16px/1.3 theme('fontFamily.body'); font-style: normal; color: rgb(var(--ui-text)); }
+.mission em::first-letter { text-transform: uppercase; }
+.mission[data-done='false']:not([data-now]) { opacity: 0.62; }
 .mission { display: flex; align-items: center; gap: 14px; padding: 11px 4px; border-bottom: 1px solid rgb(var(--ui-line) / 0.4); }
 .mission svg { flex: none; color: rgb(var(--ui-accent-raise)); } .mission b { display: block; font: 600 19px/1.2 theme('fontFamily.display'); } .mission small { display: block; font-size: 15px; color: rgb(var(--ui-text-muted)); }
 .mission[data-done='true'] { color: rgb(var(--ui-text-muted)); } .mission[data-done='true'] svg { color: rgb(var(--ui-success)); }

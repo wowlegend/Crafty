@@ -38,4 +38,8 @@ the others, everybody held the same cells, and the server used about a tenth of 
 what was built. `scripts/cloud/rude.mjs` is what a fresh reader found on the first version: who came in as the last one left was lost
 with all they built. `cloudflare.yml` runs both. In Node, 24 players take 2.5 ms of each 50. Not measured: the memory on Cloudflare itself.
 
-**It is shut.** `OPEN_WORLDS` is "no" in `wrangler.jsonc`, and only Kevin turns it on. No page joins one yet.
+**The way in** is `/?open` (`src/net/openLink.ts`, `joinOpenWorld` in `src/net/session.ts`): the join screen, then the friends' own path with
+`led`. `scripts/cloud/see-open.mjs` takes a real browser in among five players with no screen, on every push that touches this, and
+publishes what it saw at `refs/robot/<sha>-open`. No button leads there yet.
+
+**It is shut.** `OPEN_WORLDS` is "no" in `wrangler.jsonc`, and only Kevin turns it on: until then the screen says so.

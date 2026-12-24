@@ -6,7 +6,7 @@ import { useGameStore } from '../store/useGameStore';
 import { mobsQuery } from '../ecs/world.ts';
 import { makeDay, MEETS, stepDay, type Day } from '../world/villageDay.ts';
 import type { NeighbourRole } from '../world/hubLayout.ts';
-import { talkAction } from '../night/questSpine.ts';
+import { currentBeat, PAYS } from '../night/questSpine.ts';
 import { floorsFor, heightGridAt, snapMob } from '../game/localPath.ts';
 import { floorUnderPoint } from '../game/mobFloor.ts';
 import { strikesToApply, holdStagger } from '../game/perfectDodge.ts';
@@ -21,7 +21,6 @@ const friendPrey = (attack: MobAttack) => players().find((p) => !p.self && p.id 
 
 const _days = new WeakMap<Mob, Day>(); // how far each neighbour is with theirs
 const _four: Partial<Record<NeighbourRole, { e: Mob; day: Day }>> = {};
-const NO_STORY = { index: 0, accepted: false, done: false };
 import { spellSlowFactor } from '../game/freeze.ts';
 import AIWorker from '../workers/ai.worker.ts?worker';
 import { sureWorker } from '../utils/sureWorker.ts';
@@ -220,8 +219,8 @@ export const AIWorkerSystem = () => {
       let day = _days.get(e);
       if (!day) { _days.set(e, day = makeDay()); _four[e.role] = { e, day }; }
       // Each friend is at their own place in the story, so with friends in it keeps nobody home: whoever walks up to a post is met there.
-      const word = inCompany() ? null : talkAction(store.questSpine ?? NO_STORY, e.role), meets = MEETS[e.role];
-      stepDay(day, e, { t, dt: delta, isDay: store.isDay, people, waits: word === 'offer' || word === 'handIn', talks, mate: meets && _four[meets] });
+      const beat = inCompany() ? null : currentBeat(store.questSpine), meets = MEETS[e.role];
+      stepDay(day, e, { t, dt: delta, isDay: store.isDay, people, waits: !!beat && PAYS[beat].giver === e.role, talks, mate: meets && _four[meets] });
       // The floor under their feet (one under an awning stays under it, R7.1), asked as a point, every step or so and now and
       // then at rest: their ways brush the houses, whose columns are a wall to a body (world/groundIndex.ts).
       if (store.getMobGroundLevel && (day.gone > 0.12 || frame % 60 === 0)) {

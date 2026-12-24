@@ -16,7 +16,7 @@ export interface Flown { on: number; x: number; y: number; z: number; yaw: numbe
 const EDGE = '#C89BFF';
 const _v = new THREE.Vector3();
 const wrap = (a: number) => a - 2 * Math.PI * Math.floor((a + Math.PI) / (2 * Math.PI));
-export function WornDragon({ read, mouth }: { read: () => Flown | null; mouth?: (at: Point | null) => void }) {
+export function WornDragon({ read, mouth, onReady }: { read: () => Flown | null; mouth?: (at: Point | null) => void; onReady?: () => void }) {
   const [model, setModel] = useState(dragonModel);
   useEffect(() => { let on = true; if (!model) void loadDragonModel().then((m) => { if (on && m) setModel(m); }); return () => { on = false; }; }, [model]);
   const group = useRef<THREE.Group>(null), glow = useRef(null), head = useRef<THREE.Object3D | null>(null);
@@ -64,7 +64,7 @@ export function WornDragon({ read, mouth }: { read: () => Flown | null; mouth?: 
   const { gltf, Body: Drawn } = model;
   return (
     <group ref={group} visible={false} name="worn-dragon">
-      <Drawn gltf={gltf} edgeColor={EDGE} bossPhase={0} glowIntensity={0.6} headMatRef={glow} holdRamp={0} poses={poses} />
+      <Drawn gltf={gltf} edgeColor={EDGE} bossPhase={0} glowIntensity={0.6} headMatRef={glow} holdRamp={0} poses={poses} onReady={onReady} />
     </group>
   );
 }
