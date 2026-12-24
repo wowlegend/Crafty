@@ -71,7 +71,7 @@ export const cave = {
         await p.picture('cave-guard');
         await p.until(() => !S().missionShot, 6, 'the end of its waking');
         for (let k = 0; k < 12 && !won_(); k++) await p.fight({ m: 22, limit: 40 });
-        if (!won_()) p.fail('the guard stands');
+        if (!won_()) { const g = guard()?.position; p.fail(`the guard stands${g ? ` at ${[g.x, g.y, g.z].map((v) => v.toFixed(1))}` : ', and is nowhere'}`); }
         fought = Math.round((p.now() - from) / 1000);
         await p.until(() => count('iron') > 0, 2, 'its heart');
         await strike(16);
