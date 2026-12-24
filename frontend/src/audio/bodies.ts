@@ -4,6 +4,7 @@ import type { Material } from './fightSound.ts';
 
 const MATERIAL: Readonly<Record<string, Material>> = {
   zombie: 'hide', duskhound: 'hide', skeleton: 'bone', spider: 'chitin', skitterling: 'chitin', moss_brute: 'stone', emberhusk: 'ember',
+  oreheart: 'stone', sworn: 'stone', // the caves' giant and the kneeling knight
 };
 /** What a mob's body is, to the ear: anything not listed is flesh. */
 export const materialOf = (type: string): Material => MATERIAL[type] ?? 'flesh';

@@ -154,6 +154,7 @@ describe('the sound of a fight', () => {
 
   it('knows what a mob is made of and how big it is', () => {
     expect([materialOf('zombie'), materialOf('skeleton'), materialOf('moss_brute'), materialOf('pig')]).toEqual(['hide', 'bone', 'stone', 'flesh']);
+    expect([materialOf('oreheart'), materialOf('sworn')], 'the caves\' giant and the kneeling knight').toEqual(['stone', 'stone']);
     expect(sizeOf('zombie')).toBeCloseTo(1);
     expect(sizeOf('moss_brute')).toBeGreaterThan(1.5);
     expect(sizeOf('skitterling')).toBeLessThan(0.8);
