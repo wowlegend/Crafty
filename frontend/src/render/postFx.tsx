@@ -12,6 +12,7 @@ import { TIERS, type Tier } from './quality.ts';
 import { viewmodelPass, oneDepthCopy } from './viewmodelPass.ts';
 import { skyFrameRef } from './mood.ts';
 import { shaftStrength } from './sunShafts.ts';
+import { inTheDark } from '../world/caves/eyeLight.ts';
 import { litStateVersion } from './litStateVersion.ts';
 import { liveEffect } from './liveEffect.ts';
 
@@ -143,7 +144,8 @@ export function PostTierDriver() {
   useFrame(() => {
     const st = useGameStore.getState();
     liveEffects(ctx && ctx.composer, fx);
-    applyPostTier(fx, TIERS[st.qualityTier], st.sunAboveHorizon, shaftStrength(skyFrameRef.current.sunDir[1]));
+    const strength = shaftStrength(skyFrameRef.current.sunDir[1]) * (1 - inTheDark()); // the sun is in no cave
+    applyPostTier(fx, TIERS[st.qualityTier], st.sunAboveHorizon && strength > 0, strength);
     oneDepthCopy(ctx && ctx.composer, viewmodelPass());
   });
   useEffect(() => {
