@@ -1,0 +1,4 @@
+ok   title (21 s played in 32 s) {} {"steps":645}
+ok   first fight (32 s played in 21 s) {"weapon":"Emberbrand","dug":0} {"steps":977,"swings":33,"casts":6,"dodges":6,"roars":2,"metres":174}
+  turned upright on open ground: nothing wrong, 1.88 dots a pixel
+  ... first errand, 45 s: 2219 steps, {"at":[10,52.4,33],"health":"240/240","alive":true,"level":3,"coins":60,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
