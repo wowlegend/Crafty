@@ -189,25 +189,6 @@ test('a returning player continues from the title with what they had, and stands
   await cont.click();
   expect(await page.evaluate(() => window.useGameStore.getState().gameStarted), 'Continue did not start play').toBe(true);
   console.log(`save-load: after the click ${JSON.stringify(await page.evaluate(gates))}`);
-  const browser = page.context().browser(); // TRY
-  if (process.env.E2E_TRY === 'timeline') {
-  await browser.startTracing(page, { categories: ['toplevel', 'devtools.timeline'] }); // TRY
-  await new Promise((r) => setTimeout(r, 12000)); // TRY
-  { // TRY
-    const raw = await browser.stopTracing(), size = 60e6;
-    console.log(`[trace] ${(raw.length / 1e6).toFixed(0)} MB`);
-    for (const from of [0, Math.floor(raw.length / 2)]) {
-      const text = raw.subarray(from, from + size).toString('latin1'), count = new Map(), names = new Map();
-      for (const m of text.matchAll(/\{[^{}]*(?:\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\})?[^{}]*\}/g)) {
-        let e; try { e = JSON.parse(m[0]); } catch { continue; }
-        if (e.name === 'thread_name') names.set(`${e.pid}:${e.tid}`, e.args.name);
-        const k = `${e.pid}:${e.tid} ${e.name} ${e.args?.src_func ?? ''}`, c = count.get(k) ?? [0, 0, 0, m[0]]; c[0] += 1; c[1] += e.dur ?? 0; c[2] += m[0].length; count.set(k, c);
-      }
-      console.log(`[trace] threads ${JSON.stringify([...names])}`);
-      for (const [k, [n, dur, bytes, one]] of [...count].sort((a, b) => b[1][2] - a[1][2]).slice(0, 12)) console.log(`[trace] by size: ${k} x${n} ${(dur / 1e3).toFixed(0)} ms ${(bytes / 1e6).toFixed(1)} MB ${one.slice(0, 500)}`);
-      for (const [k, [n, dur]] of [...count].sort((a, b) => b[1][1] - a[1][1]).slice(0, 14)) console.log(`[trace] by time: ${k} x${n} ${(dur / 1e3).toFixed(0)} ms`);
-    }
-  } } // TRY
   await startPlayActive(page); // a headless page may refuse the pointer: hold the input gate the way a lock would
 
   // 6. The boot stands the body at the save once that column's ground is in, then FRAMES_AFTER_ARRIVAL frames of play.

@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isolatedFailureTracker, gameEntryOf } from './_isolatedFailures.js';
+import { lendLock } from '../_support/lentLock.js';
 import { noPicture } from '../_support/noPicture.js';
 import { DEFAULT_PROFILE, profileSeed, seedStorage } from '../../scripts/visual/_profile.mjs';
 import { rendererFromEnv, withRenderer } from './_renderer.js';
@@ -152,6 +153,7 @@ export const test = base.extend({
       page.goto = (url, options) => goto(withRenderer(url, renderer), options);
     }
     if (e2eDprCap != null) await page.addInitScript((cap) => { window.__craftyE2eDprCap = cap; }, e2eDprCap);
+    await page.addInitScript(lendLock);
     if (hasTouch) await page.addInitScript(lockOnTrustedGestureOnly);
     await page.addInitScript(countFrames);
     if (lean) await page.addInitScript((how) => { window.__e2eLean = how; }, lean === 'blind' ? 'blind' : true);
@@ -165,7 +167,7 @@ export const test = base.extend({
     page.on('request', (request) => isolated.onRequest(request.url()));
 
     // A retry samples where the page's main thread goes (tests/e2e/_cpuProfile.js): the first try runs unsampled.
-    const cpu = testInfo.retry >= 1 || process.env.E2E_TRY === 'notrace' ? await startCpuProfile(page, { intervalUs: 5000 }) : null;
+    const cpu = testInfo.retry >= 1 ? await startCpuProfile(page, { intervalUs: 5000 }) : null;
 
     await use(page);
 
