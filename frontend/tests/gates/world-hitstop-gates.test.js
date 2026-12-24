@@ -32,6 +32,11 @@ describe('stackHitstop — a burst extends the freeze, but never past the cap', 
     expect(s).toEqual({ until: 1220, start: 1000 });
     expect(stackHitstop(s, 1100, 45)).toEqual({ until: 1220, start: 1000 });
   });
+
+  it('one of no length, for a player who has turned the shake off, changes nothing', () => {
+    const s = { until: 180, start: 0 };
+    for (const now of [100, 500]) for (const ms of [0, NaN]) expect(stackHitstop(s, now, ms)).toEqual(s);
+  });
 });
 
 describe('the store is the ONE writer, and it caps', () => {

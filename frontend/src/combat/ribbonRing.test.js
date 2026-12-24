@@ -5,6 +5,15 @@ import { fillRibbonIndices } from './ribbonIndices.js';
 const V = (x, y, z) => ({ x, y, z });
 
 describe('the light a blade leaves', () => {
+  it('goes where the edge went, tip and hilt', () => {
+    const r = makeTrailRing(4);
+    pushTrailPoint(r, V(1, 2, 3), V(4, 5, 6), 0);
+    pushTrailPoint(r, V(7, 8, 9), V(10, 11, 12), 1);
+    pushTrailPoint(r, V(13, 14, 15), V(16, 17, 18), 2);
+    expect(dropExpiredTrailPoints(r, 1, 1)).toBe(1);
+    expect([[...r.tip.subarray(0, 6)], [...r.base.subarray(0, 6)]]).toEqual([[7, 8, 9, 13, 14, 15], [10, 11, 12, 16, 17, 18]]);
+  });
+
   it('drops the OLDEST at capacity', () => {
     const r = makeTrailRing(3);
     for (let i = 0; i < 5; i++) pushTrailPoint(r, V(i, 0, 0), V(i, 0, 0), i);

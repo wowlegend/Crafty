@@ -46,4 +46,16 @@ describe('rollWander — seeded, and actually wandering', () => {
     const b = rollWander({ id: 2, x: 0, z: 0, wanderRoll: 3, wanderSeed: SEED });
     expect(a.moveTimer).not.toBeCloseTo(b.moveTimer, 6);
   });
+
+  it('it strolls three to eight metres, any way there is, and rests where it stands', () => {
+    const strolls = sequence(60), ways = new Set();
+    for (const w of strolls) {
+      const dx = w.targetX - 10, dz = w.targetZ + 4, far = Math.hypot(dx, dz);
+      expect(w.moveTimer > 1.9 && w.moveTimer < 6.1).toBe(true);
+      if (!w.isMoving) { expect(far).toBe(0); continue; }
+      expect(far > 2.99 && far < 8.01, `${far} m`).toBe(true);
+      ways.add(`${Math.sign(dx)},${Math.sign(dz)}`);
+    }
+    expect(ways.size).toBe(4);
+  });
 });
