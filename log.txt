@@ -1,0 +1,7 @@
+ok   title (10 s played in 11 s) {} {"steps":316,"films":1}
+ok   first fight (54 s played in 23 s) {"weapon":"Emberbrand","dug":0} {"steps":1641,"swings":56,"casts":9,"dodges":7,"heavies":1,"roars":1,"jumps":10,"metres":109}
+STOP first errand (62 s played in 1 s) {} {"steps":59}
+::warning title=The robot stopped at "first errand" the first time (keys)::the phone was put away for 1 minutes on open ground: the hero is 3.5 m from where they were left | {"at":[23.8,51.7,25.8],"health":"240/240","alive":true,"level":3,"coins":57,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   first errand (79 s played in 27 s) {"level":4,"coins":70,"at":"7","left":16} {"steps":574,"swings":4,"casts":2,"dodges":2,"roars":1,"metres":78}
+       70s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (7 s played in 8 s) {"stone":15,"bought":"goods:chest","weapon":"Emberbrand"} {"steps":214,"metres":42}
