@@ -108,6 +108,12 @@ describe('columnFaces — the faces of a column, from its crossings', () => {
       expect(floorInColumn(faces, 10)).toBe(10);
     }
   });
+  it('a trunk that stands a little way in the land ends there, and the land does not', () => {
+    const [ys, enters, of] = [[60, 52.2, 51.6, 16, 10, 0], [1, 1, 0, 0, 1, 0], [2, 1, 2, 1, 1, 1]];
+    const faces = columnFaces(ys, enters, 6, [], of);
+    expect(faces).toEqual([60, 16, 10, 0]);
+    expect(floorInColumn(faces, 35), 'the rock under the tree read as air').toBe(Infinity);
+  });
   it('the same plane met twice, by two triangles that share an edge, is one face', () => {
     expect(facesOf([[50, 'in'], [50, 'in'], [0, 'out'], [0, 'out']])).toEqual([50, 0]);
   });
