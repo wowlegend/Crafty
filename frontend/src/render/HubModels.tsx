@@ -12,19 +12,17 @@ import { useRapier } from '@react-three/rapier';
 import * as THREE from 'three';
 import { surfaceBlockAt } from '../world/climate.ts';
 import { HEARTH_Y } from '../world/homeAnchor.ts';
-import { HUB_FIRE, HUB_BUILDINGS, WATCHTOWER } from '../world/hubLayout.ts';
+import { HUB_FIRE, HUB_BUILDINGS } from '../world/hubLayout.ts';
 import { HUB_LANES } from '../world/hubDressing.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { turn } from '../utils/turns.ts';
 import { loadPlace } from './placeModels.ts';
 import type RAPIER from '@dimforge/rapier3d-compat';
-import type { Point, Triple } from '../types/place.ts';
 import type { createGroundIndex } from '../world/groundIndex.ts';
 import { makePlaceMaterial, hearthFireMaterials } from './placeMaterial.ts';
 import { hearthFire } from './hearthFire.ts';
 import { hearthGlowRef } from './hearthGlow.ts';
-import { buildVillage, villageColumns, villageRoofs, villageWalls, WALL_FOOT_M, WALL_TOP_M, type Models } from './villageGeometry.ts';
-import { modelCollider, wallCollider, inWall, inStone } from '../world/structureColliders.ts';
+import { buildVillage, villageColumns, villageRoofs, villageSolids, WALL_FOOT_M, WALL_TOP_M, type Models } from './villageGeometry.ts';
 import { me } from '../net/players.ts';
 import { markShadowWorldChanged } from './shadowSchedule.ts';
 
@@ -135,11 +133,8 @@ export default function HubModels({ index, load = loadVillageModels }: { index?:
   }, [load, paint]);
   useEffect(() => {
     if (!village) return undefined;
-    const { tower, roofs } = village, at: Triple = [WATCHTOWER.x, WATCHTOWER.y, WATCHTOWER.z];
     // Each waits for a player it would close on.
-    let waiting = villageWalls(ground, PAD_TOP).map((w) => ({ in: (p: Point) => inWall(w, p), make: () => wallCollider(world, rapier, w) }));
-    if (tower) waiting.push({ in: (p: Point) => inStone(tower, at, 0, p), make: () => modelCollider(world, rapier, tower, at, 0, true) });
-    if (roofs) waiting.push({ in: () => false, make: () => modelCollider(world, rapier, roofs, [0, 0, 0], 0, true) });
+    let waiting = villageSolids(world, rapier, village, ground, PAD_TOP);
     index?.setWalls(villageColumns(ground, PAD_TOP), PAD_TOP + WALL_FOOT_M, PAD_TOP + WALL_TOP_M);
     const walls: RAPIER.Collider[] = [];
     const close = () => {

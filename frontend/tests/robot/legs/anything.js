@@ -91,8 +91,10 @@ export const anything = {
       if (!S().isAlive) { falls += 1; await p.rise(); return; }
       try { await p.close(); } catch (e) { if (!S().isAlive) { falls += 1; await p.rise(); return; } fail(e.message.split(' | ')[0]); }
       if (S().shipState === 'wheel' || S().missionShot || S().endingPending) return;
-      const from = body();
-      for (let i = 0; i < 12; i++) {
+      const from = body(), round = [0, 1, 2, 3].map((n) => (n * Math.PI) / 2);
+      for (let i = 0; i < 18; i++) {
+        // Walled in by what they built themselves: anyone would break out.
+        if (i === 12) for (const a of round) { await p.face({ x: from.x + Math.cos(a) * 2, y: from.y, z: from.z + Math.sin(a) * 2 }); for (let n = 0; n < 6; n++) { hands.primary(true); await p.step(2); hands.primary(false); await p.seconds(0.4); } }
         hands.move(d.of([{ f: 1 }, { f: -1 }, { s: 1 }, { s: -1 }]));
         for (let t = 0; t < 24 && S().isAlive; t++) { hands.jump(t % 8 < 4); await p.step(); }
         if (!S().isAlive) { falls += 1; await p.rise(); return; } // the buttons go with whoever falls
@@ -100,7 +102,7 @@ export const anything = {
         const at = body();
         if (far(from, at) > 0.6 || Math.abs(at.y - from.y) > 0.4) return;
       }
-      fail('the hero no longer answers: twelve ways walked and jumped, and they stand where they stood');
+      fail('the hero no longer answers: eighteen ways walked and jumped and four walls struck, and they stand where they stood');
     };
 
     // Where: half of them at home, and half at a mission or a shrine, as far as they get.
