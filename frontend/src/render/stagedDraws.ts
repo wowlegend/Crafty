@@ -8,6 +8,7 @@
 // frame is a warm one: it builds what it meets the same way, the post chain's own passes too, and draws nothing. Built
 // inside the first frame of play, as three does by itself, a rented Mac stood still for four seconds after Start: the browser
 // compiled every pipeline one after the other while the page waited to hand over its textures.
+import { buildsWhile } from '../utils/turns.ts';
 
 /** Milliseconds of a frame that may go to building what it has never drawn. One object is built whatever it costs. */
 export const BUILD_MS = 4;
@@ -74,15 +75,15 @@ export function stageDraws(renderer: StagedRenderer, scenes: object[], now = () 
   const staged = new WeakSet(scenes);
   // By where it draws (the world's target, each shadow map): what was drawn there, and what had no program yet when `asked` stood so.
   const places = new WeakMap<object, { drawn: WeakSet<object>; lacked: WeakMap<object, number> }>();
-  const missed = new Set<object>();
-  const compiling = new Map<object, Set<object>>(); // each program with all that waits for it
-  let asked = 0; // how many programs ever were
-  let left = Infinity, warming = false, passes = NONE, only: ((object: object) => boolean) | undefined;
+  const missed = new Set<object>(); // stands until the next frame draws: between two frames is when it is asked for
+  let compiling = new Map<object, Set<object>>(), asked = 0; // each program with all that waits for it, and how many were ever asked for
+  let left = Infinity, warming = false, told = false, passes = NONE, only: ((object: object) => boolean) | undefined;
   function drawOrStage(this: StagedRenderer, ...draw: Draw) {
     const [object, material, scene, camera, lights, group, clipping, pass] = draw;
     // One quad draws every full-screen pass in turn: what tells them apart is the material.
     const mine = staged.has(scene), quad = !mine && warming && passes.has(material);
     if ((mine || quad) && this._currentRenderBundle === null) {
+      if (told) { missed.clear(); told = false; }
       const what = quad ? material : object;
       let here = places.get(this._currentRenderContext);
       if (!here) places.set(this._currentRenderContext, here = { drawn: new WeakSet(), lacked: new WeakMap() });
@@ -105,9 +106,9 @@ export function stageDraws(renderer: StagedRenderer, scenes: object[], now = () 
           this._bindings.updateForRender(o);
           // With a list to put its promise in, three compiles off the page, and skips the draw until that is done.
           this._pipelines.getForRender(o, made);
-          const program = this._pipelines.get(o).pipeline!, done = () => { compiling.delete(program); };
-          for (const one of made) { asked++; compiling.set(program, new Set()); one.then(done, done); }
-          compiling.get(program)?.add(what);
+          const program = this._pipelines.get(o).pipeline!, card = compiling, done = () => { card.delete(program); };
+          for (const one of made) { asked++; card.set(program, new Set()); one.then(done, done); }
+          card.get(program)?.add(what);
           left -= now() - from;
         }
         else if (warming) this._nodes.updateBefore(o); // the passes it reads, and the lights' shadow maps
@@ -117,14 +118,16 @@ export function stageDraws(renderer: StagedRenderer, scenes: object[], now = () 
     }
     direct.apply(this, draw);
   }
-  const over = () => { direct = renderer._renderObjectDirect; renderer._renderObjectDirect = drawOrStage; };
+  /** Also after a lost card, and what that was compiling holds no place on the next. */
+  const over = () => { direct = renderer._renderObjectDirect; renderer._renderObjectDirect = drawOrStage; compiling = new Map(); };
   over();
-  const begin = (ms: number, quads: Passes | null, first?: typeof only) => { only = first; left = ms; warming = quads !== null; passes = quads ?? NONE; missed.clear(); };
+  const begin = (ms: number, quads: Passes | null, first?: typeof only) => { only = first; left = ms; warming = quads !== null; passes = quads ?? NONE; told = true; };
   const stage: Stage = {
     play: () => begin(BUILD_MS, null),
-    warm: (ms, quads, first) => begin(ms, quads, first),
+    warm: (ms, quads, first) => { begin(ms, quads, first); missed.clear(); }, // asked for right after, though the frame drew nothing at all
     waiting: () => new Set([...missed, ...[...compiling.values()].flatMap((all) => [...all])]),
   };
+  buildsWhile(() => missed.size > 0 || compiling.size > 0);
   staging.set(renderer, { stage, whole: () => begin(Infinity, null), over });
   return stage;
 }

@@ -52,9 +52,11 @@ export const turn = () => (seen ? new Promise<void>((go) => { wanted.push(go); n
 export const shown = () => (seen === false ? new Promise<void>((go) => { later.push(go); }) : Promise.resolve());
 export const spare = () => (seen === null ? Promise.resolve() : new Promise<void>((go) => { idle.push(go); next(); }));
 
-let building = () => false;
+let builds = () => false;
 /** Whoever has the card build programs says here whether it still does. */
-export const buildsWhile = (yes: () => boolean) => { building = yes; };
+export const buildsWhile = (yes: () => boolean) => { builds = yes; };
+/** Whether the last frame met something the card has no program for yet. Never, where three builds a thing on the spot (WebGL). */
+export const building = () => builds();
 const LOOK_MS = 250, REST_LOOKS = 4;
 /** Once the world is seen, where there is one, and for a second nothing waited for its turn or for the card: for what is only there to be looked at (the title's moving
  *  meadow). Never, once `off`. */
