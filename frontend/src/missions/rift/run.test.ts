@@ -119,3 +119,18 @@ it('is as strong as those who are up there, wherever the host is: a mean one\'s 
   expect(both.health).toBeGreaterThan(away.health * 1.5);
   useGameStore.setState({ level: 1 });
 });
+
+it('gives a power to whoever runs into its stone, and none to one who runs on as the wave falls and the stones rise', () => {
+  const RUN_MPS = 14;
+  /** Straight on at a run, from the middle of the lip's side to past the stone before them. */
+  const through = () => { for (let z = 14; z > 2; z -= RUN_MPS / 60) { t += 1000 / 60; useGameStore.setState({ playerPosition: { x: 0, y: 99.8, z } }); run.frame({ ...stage, dt: 1 / 60 }); } };
+  run.use();
+  useGameStore.setState({ playerPosition: { x: 0, y: 99.8, z: 14 } });
+  fight();
+  expect(run.offers().map((o) => [Math.round(o.x), Math.round(o.z)])).toContainEqual([0, 8]);
+  through();
+  expect(run.offers()).toHaveLength(3);
+  t += 1000;
+  through();
+  expect([run.offers().length, Object.keys(run.view()!.boons).length]).toEqual([0, 1]);
+});

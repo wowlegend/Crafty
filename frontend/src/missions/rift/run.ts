@@ -37,7 +37,7 @@ interface Body { translation(): Xyz }
 /** What the frame hands over (scene.tsx). */
 export interface Stage { camera: Camera; world: object; body: Body | null; dt: number }
 /** One of the three stones a player picks from. */
-export interface Offer extends Xyz { id: BoonId; /** How long they have stood in it, 0 to 1. */ taking: number }
+export interface Offer extends Xyz { id: BoonId; /** How far they are in it, 0 to 1 when it is theirs. */ taking: number }
 /** Where the ground is about to split. */
 export interface Vent extends Xyz { at: number; blown: boolean }
 /** One player's part in a run. */
@@ -50,7 +50,10 @@ export const RIDE_MS = 2300;
 const UP_Z = 21.5, DOWN_Z = BEAM.z + 5;
 const BODY_M = 0.97; // the body's middle over the ground it stands on
 const FEET_M = BODY_M + EYE_HEIGHT_M;
-const HEART_M = 1.9, BLADE_M = 2.4, STONE_M = 1.15, STONE_REACH_M = 3.4, TAKE_S = 0.32;
+const HEART_M = 1.9, BLADE_M = 2.4, STONE_M = 1.15, STONE_REACH_M = 3.4;
+/** A runner is through a stone in a sixth of a second (game/locomotion.ts), and it is theirs. None is taken before the last of them has risen
+ *  (scene.tsx Stone), so whoever runs on as the wave falls takes none unread. */
+const TAKE_S = 0.09, RISEN_MS = 700;
 const REST_MOST_MS = 30000, BREATH_MS = 1900, EMPTY_MS = 1600;
 const WAKE_M = 48; // the beam's foot and a little round it
 /** The island's own air, eye heights over its rock: up to over the highest a dragon flies (powers/form.ts), and from where nobody has only leapt off its edge. */
@@ -71,7 +74,7 @@ export function makeRift(deps: MissionDeps<GameState>) {
   const ready = new Set<number>();
   // This browser's player.
   let part: Part | null = null;
-  let offers: Offer[] = [];
+  let offers: Offer[] = [], offeredAt = -Infinity;
   let vents: Vent[] = [], ventAt = 0;
   let ride: { up: boolean; at: number; from: number; to: number } | null = null, landedAt = -Infinity, flashAt = -Infinity, thrown = false, offAt = 0;
   let wavedAt = -Infinity;
@@ -164,6 +167,7 @@ export function makeRift(deps: MissionDeps<GameState>) {
     dx /= n; dz /= n;
     // On a phone held upright there is less of the world from side to side.
     const tall = ((getState().gameCamera as { aspect?: number } | null)?.aspect ?? 2) < 1;
+    offeredAt = now();
     offers = ids.map((boon, i) => {
       const side = (i - (ids.length - 1) / 2) * (tall ? 2.05 : 2.75), ahead = (tall ? 7.6 : 5.9) - Math.abs(side) * 0.24;
       const w = kit.world({ x: at.x + dx * ahead - dz * side, h: 0, z: at.z + dz * ahead + dx * side });
@@ -433,7 +437,7 @@ export function makeRift(deps: MissionDeps<GameState>) {
       stepVents(p);
       const b = boons();
       if (b && record().run?.phase === 'fight' && upThere(p)) powers.step(b, p);
-      for (const o of offers) {
+      if (now() - offeredAt > RISEN_MS) for (const o of offers) {
         const inIt = Math.hypot(o.x - p.x, o.z - p.z) < STONE_M;
         o.taking = inIt ? Math.min(1, o.taking + stage.dt / TAKE_S) : Math.max(0, o.taking - stage.dt * 3);
         if (o.taking >= 1) { take(o); break; }
