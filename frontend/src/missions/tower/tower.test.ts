@@ -7,7 +7,10 @@ import { rematches } from '../live.ts';
 import { packMob, unpackMob } from '../../net/mobSync.ts';
 import { mobEntity } from '../../game/mobTypes.js';
 import { useGameStore } from '../../store/useGameStore';
-import { Vector3 } from 'three';
+import { PerspectiveCamera, Vector3 } from 'three';
+import { worldNow } from '../../game/worldClock.js';
+import { setActive } from '../../input/inputState.js';
+import { shotEnd } from '../../render/shotView.ts';
 
 const push = (s: typeof FRESH, copy: 'up' | 'down', by: number) => step(s, 'push', { copy, by });
 
@@ -107,6 +110,27 @@ describe('the tower with friends in it', () => {
     rematches.beaten = (id) => { fell = id; };
     run.killed(run.keeper()!);
     expect(fell).toBe('tower');
+  });
+
+  it('a film that runs as a friend turns the tower ends, and its player looks on at what they looked at', () => {
+    const at = (h: number, z: number) => run.world({ x: 0, h, z }), body = { translation: () => at(1, 3), setTranslation() {} };
+    const world = { propagateModifiedBodyPositionsToColliders() {} };
+    const seen = [false, true].map((filmed) => {
+      inHall({ seen: true });
+      const camera = new PerspectiveCamera(), eye = at(1 + 0.67, 3);
+      useGameStore.setState({ playerPosition: eye, missionShot: filmed ? { at: worldNow(), cuts: [{ from: at(6, 0), look: at(0, 4), ms: 3000 }] } : null } as never);
+      camera.position.copy(eye); camera.rotation.set(0.1, 0.7, 0, 'YXZ');
+      run.before({ camera, world, body } as never);
+      setActive(true);
+      shotEnd(camera);
+      run.ask('turn', 'up');
+      run.changed();
+      run.before({ camera, world, body } as never);
+      setActive(false);
+      expect(useGameStore.getState().missionShot, 'the film is over').toBe(null);
+      return [...camera.position.toArray(), ...camera.getWorldDirection(new Vector3()).toArray()].map((v) => +v.toFixed(4) + 0);
+    });
+    expect(seen[1]).toEqual(seen[0]);
   });
 
   it('whoever falls in the tower rises before its door, with none of it over their head', () => {
