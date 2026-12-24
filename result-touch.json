@@ -1,0 +1,144 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 6,
+ "of": 7,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.528,
+   "real": 2.842199999999997,
+   "did": {
+    "steps": 16
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/title-touch.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Gravecleaver"
+   },
+   "game": 30.855,
+   "real": 6.981799999999988,
+   "did": {
+    "steps": 935,
+    "swings": 21,
+    "casts": 10,
+    "dodges": 9,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 203
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-fight-touch.jpg"
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 4,
+    "coins": 68,
+    "at": "9",
+    "left": 16
+   },
+   "game": 63.20099999999999,
+   "real": 0.44529999999998837,
+   "did": {
+    "steps": 97,
+    "metres": 18
+   },
+   "said": [
+    "108s put away for 1 minutes on open ground, and all stood as it was left"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-errand-touch.jpg"
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "armour:Wooden Shield",
+    "weapon": "Gravecleaver"
+   },
+   "game": 10.692,
+   "real": 2.389800000000003,
+   "did": {
+    "steps": 324,
+    "metres": 53
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mine-and-forge-touch.jpg"
+  },
+  {
+   "name": "works",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tree": "oak",
+    "chops": 4,
+    "wood": 3,
+    "dug": 14,
+    "built": 4,
+    "broken": 3
+   },
+   "game": 22.572,
+   "real": 68.57419999999999,
+   "did": {
+    "steps": 684,
+    "jumps": 1,
+    "metres": 32
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/works-touch.jpg"
+  },
+  {
+   "name": "powers",
+   "ok": false,
+   "error": "blows on burning monsters and no fire grew: {\"casts\":44,\"lit\":13,\"blows\":6,\"grown\":0,\"greats\":3,\"burst\":0} | {\"at\":[1.1,52.9,0.8],\"health\":\"305/305\",\"alive\":true,\"level\":6,\"coins\":226,\"day\":true,\"night\":1,\"story\":{\"index\":2,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[],\"panel\":[]}",
+   "out": null,
+   "game": 1480.731,
+   "real": 44.33369999999998,
+   "did": {
+    "steps": 8507,
+    "casts": 44,
+    "jumps": 4,
+    "falls": 1,
+    "metres": 109
+   },
+   "said": [
+    "1340s put away for 20 minutes in a fight, and all stood as it was left",
+    "1394s fell: {\"at\":[-1,53.4,-4.1],\"health\":\"0/285\",\"alive\":false,\"level\":5,\"coins\":191,\"day\":false,\"night\":1,\"story\":{\"index\":2,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[\"emberhusk 3.4 m\",\"emberhusk 5.3 m\",\"zombie 5.6 m\",\"zombie 7.1 m\"],\"panel\":[]}"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/powers-touch.jpg",
+   "first": "blows on burning monsters and no fire grew: {\"casts\":44,\"lit\":10,\"blows\":9,\"grown\":0,\"greats\":3,\"burst\":1} | {\"at\":[4.4,52.9,2.6],\"health\":\"305/305\",\"alive\":true,\"level\":6,\"coins\":248,\"day\":true,\"night\":1,\"story\":{\"index\":2,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 29,
+    "steps": 63,
+    "health": 265
+   },
+   "game": 12.54,
+   "real": 3.805099999999977,
+   "did": {
+    "steps": 380,
+    "jumps": 4,
+    "metres": 82
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/watchtower-touch.jpg"
+  }
+ ],
+ "turned": []
+}
