@@ -1,0 +1,43 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 1,
+ "of": 7,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.528,
+   "real": 6.444099999999991,
+   "did": {
+    "steps": 16
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/title-touch.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": false,
+   "error": "the page threw: Cannot read properties of undefined (reading '0')",
+   "out": {
+    "weapon": "Reaver"
+   },
+   "game": 52.569,
+   "real": 11.468300000000017,
+   "did": {
+    "steps": 1593,
+    "swings": 24,
+    "casts": 14,
+    "dodges": 8,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 161
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-fight-touch.jpg"
+  }
+ ],
+ "turned": []
+}
