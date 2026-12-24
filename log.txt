@@ -1,0 +1,5 @@
+  ... title, 47 s: 345 steps, {"at":[0,53,0],"health":"170/170","alive":true,"level":1,"coins":0,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   title (16 s played in 56 s) {} {"steps":486}
+  no picture: page.evaluate: Stuck: this leg ran out of real time | {"at":[0,53,0],"health":"170/170","alive":true,"level":1,"coins":0,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":["zombie 7.2 m"],"panel":[]}
+ok   first fight (29 s played in 29 s) {"weapon":"Bramble Blade","dug":0} {"steps":879,"swings":25,"casts":7,"dodges":3,"roars":1,"jumps":1,"metres":170}
+  no picture: page.screenshot: Timeout 60000ms exceeded.
