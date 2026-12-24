@@ -1,13 +1,11 @@
-// poise.ts: how much of a beating a monster stands before it reels. Every blow of the player's wears its poise down;
-// when it breaks, the monster staggers (game/perfectDodge.js: it drops its swing, and the next hits land harder). A blow
-// into a raised arm counts for more, so hitting a monster as it winds up is an answer, not only dodging. Left alone, it
-// steadies itself.
+// poise.ts: how much of a beating a monster stands before it reels. Every blow of the player's wears its poise down; when it breaks, the monster staggers
+// (game/perfectDodge.ts: it drops its swing, and the next hits land harder). A blow into a raised arm counts for more. Left alone, it steadies itself.
 import type { Mob } from '../ecs/entity.ts';
 import { MOB_TYPES } from './mobTypes.ts';
 
 const POISE: Readonly<Record<string, number>> = { skitterling: 14, spider: 48, skeleton: 45, zombie: 68, duskhound: 60, emberhusk: 78, moss_brute: 210 };
 /** What a blow into a windup counts for. */
-export const COUNTER = 1.4;
+const COUNTER = 1.4;
 const STEADY_AFTER_MS = 2600;
 /** After it has reeled it stands firmer for a while, so a fast blade cannot hold it still. */
 const FIRM_MS = 2600;

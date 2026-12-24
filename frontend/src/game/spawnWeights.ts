@@ -1,8 +1,4 @@
-/**
- * spawnWeights.js — the mob-variety pass (2026-06-11): a pure weighted pick over the mob
- * registry, replacing the uniform randoms (which would make a 220hp brute as common as a
- * zombie). Caller passes entries as [key, weight] pairs + its own random (testable).
- */
+/** One of `entries` by its weight, for a roll `r` in [0, 1). */
 export function weightedPick<K>(entries: readonly (readonly [key: K, weight: number])[], r: number): K | null {
   let total = 0;
   for (const [, w] of entries) total += w;

@@ -26,7 +26,7 @@ export class PlayerFight extends Hero {
   readonly edge = new Edge(this, this.foes, this.ours);
   readonly hand = new Hand(this, this.foes, this.edge);
   readonly theirs = new TheirBlows(this, this.foes, this.hand);
-  private readonly out = { x: 0, z: 0, walk: 1, yaw: 0 };
+  private readonly out = { x: 0, z: 0, walk: 1 };
   /** The stage of a held blow that the view was told of last. */
   private reached = 0;
 
@@ -75,7 +75,7 @@ export class PlayerFight extends Hero {
     this.ran = vx * Math.sin(yaw) + vz * Math.cos(yaw) > RUNS_MPS && this.grounded ? this.ran + dt : Math.max(0, this.ran - dt * 3);
     me.x = at.x; me.y = at.y; me.z = at.z;
     me.tilt = this.tilt(at, pitch);
-    out.x = out.z = 0; out.walk = 1; out.yaw = 0;
+    out.x = out.z = 0; out.walk = 1;
     if (!kit) return out;
     foes.gather(at, edge.reaches ? RUNS_M : REACH_M);
     this.hand.step(kit);

@@ -1,10 +1,5 @@
-// chunkLayout.ts — a chunk's geometry and its block array's layout, defined ONCE (QUEUE R6.7, R7.2, R7.3).
-//
-// Four files each typed their own copy: the terrain worker's getIndex, the Hearth stamp's idx, the mesher's
-// inline `bx + bz * 16 + by * 256`, and the save replay's inline index in the store — plus a literal 16 wherever
-// a chunk coordinate became a world one. They agreed by coincidence. Everything that turns a chunk coordinate into
-// a world one, or a local voxel into an array slot, reads this file. Pure constants and arithmetic: the terrain
-// worker imports it too.
+// chunkLayout.ts: a chunk's size and how its blocks lie in their array. Whatever turns a chunk's coordinate into a world one, or a voxel into
+// an array slot, reads this file.
 
 /** Blocks per chunk side. */
 export const CHUNK_SIZE = 16;

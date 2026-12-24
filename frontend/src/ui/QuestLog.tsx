@@ -16,7 +16,7 @@ import { MenuPage, Heading } from './menu/MenuPage.jsx';
 import type { Quest } from '../quests/journal.ts';
 
 /** The dictionary's words for `key`, or `authored` where it has none. */
-const said = (t: Say, key: string, authored: string | null = null) => { const s = t(key as Line); return s === key ? authored : s; };
+const said = (t: Say, key: string) => { const s = t(key as Line); return s === key ? null : s; };
 
 /** The step they are on opens in sight, however many are behind it. */
 const intoView = (row: HTMLElement | null) => { row?.scrollIntoView?.({ block: 'center' }); };
@@ -63,8 +63,8 @@ function Bounty({ quest: q }: { quest: Quest }) {
   const target = q.target || 1;
   const n = Math.min(target, q.progress || 0);
   const nth = /^bounty_(\d+)$/.exec(q.id);
-  const giver = said(t, `quest.${q.id}.giver`, q.giver);
-  const lore = said(t, `quest.${q.id}.lore`, q.lore);
+  const giver = said(t, `quest.${q.id}.giver`);
+  const lore = said(t, `quest.${q.id}.lore`);
   return (
     <div className="bounty" data-testid="quest-row" data-quest={q.id}>
       <span className="bounty-icon">{q.icon && <Icon name={q.icon} size={30} />}</span>

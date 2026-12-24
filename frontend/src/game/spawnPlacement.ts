@@ -219,8 +219,7 @@ export function followBlindDrop(follow: { left: number }, ground: number | null 
 
 // The spawn stands at x 0 z 0, the corner where four block columns meet, so the base capsule (radius 0.4 m) stands across
 // all four: its ground is the highest of them. One probe at (0.1, 0.1) read only the column x 0 z 0, and a player who had
-// dug that column, or the three around it standing higher, was stood with the capsule inside the other three (registry
-// REVIEW:fix-invisible-box:respawn-counts-mined; tests/integration/chaos-play-field-origin.test.jsx).
+// dug that column, or the three around it standing higher, was stood with the capsule inside the other three.
 const SPAWN_COLUMNS = [[-1, -1], [0, -1], [-1, 0], [0, 0]];
 
 /** The ground under the spawn corner from `probe(x, z)` (Terrain.jsx getMobGroundLevel, which casts at x + 0.1, z + 0.1):
@@ -295,7 +294,7 @@ export const RESUME_PROBE_MAX_SEC = 10;
 /** The ground probe at a loaded save's column (Terrain.jsx getMobGroundLevel, which casts at x + 0.1, z + 0.1), or null
  *  until every chunk the load fit reads (game/formFit.js LOAD_FIT_SPAN round the saved centre) has answered: a fit run
  *  while the chunk across a border had not streamed back yet read no ground there and stood the capsule 0.4 m into it
- *  (tests/integration/chaos-play-loads.test.jsx; chaos session origin, 120 Hz, lag 0, seed 5).
+ *  (tests/gates/player-placement-gates.test.jsx).
  *   answered  (cx, cz) => whether that chunk has landed and been stepped (world/placedCellColliders.js answered) */
 export function resumeColumnProbe(probe: Probe, answered: Answered, r: Flat) {
   return cornersAnswer(answered, r) ? probe(r.x, r.z) : null;

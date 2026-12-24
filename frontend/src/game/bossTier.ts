@@ -1,18 +1,12 @@
-// bossTier.ts — THE DRAGON RETURNS (QUEUE C3). Spec: docs/superpowers/specs/2026-09-22-crafty-boss-tiers-design.md.
-//
-// Tier n = Shadow Dragons slain so far. Tier 0 is the original fight, unchanged, and its kill is still the
-// game's win (bossSystem's kill beat, win latch LAST). Each later tier waits at the Blight Heart until the
-// player has survived RETURN_NIGHTS more nights AND gained LEVEL_STEP more levels, then fights harder and pays
-// more. A tier dimension over the existing encounter — derived from BOSS_CONFIG, never a second copy of it.
-//
-// Pure: no React, no store. bossSystem, Dragon, BossHealthBar and the persistence read it.
+// bossTier.ts: the dragon returns. Its tier is how many times it was slain. The first fight is the game's win; each later one waits until the
+// player has lived through some more nights and gained some more levels, and is harder and pays more.
 import { BOSS_CONFIG, BOSS_LOOT, type BossPhase, type Loot } from './bossConfig.ts';
 import type { DragonMove } from './dragonMoves.ts';
 import { shrineWard, SHRINE_WARD_HP } from './frontier.ts';
 
-/** Nights after a kill before the next tier can wake. */
+/** Nights after a kill before the next can wake. */
 export const RETURN_NIGHTS = 3;
-/** The first fight's level gate (bossSystem's arrival rule) and the extra levels each return demands. */
+/** The level the first fight asks for, and how many more each return does. */
 export const BOSS_BASE_LEVEL = 5;
 export const LEVEL_STEP = 4;
 /** Per-tier growth. Speed is capped: a dragon faster than the player can turn is not a fight. */
@@ -25,7 +19,6 @@ export const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'
 
 const tierOf = (t: number) => (Number.isFinite(t) && t > 0 ? Math.floor(t) : 0);
 
-/** The name suffix for a tier: '' for the original, then 'Risen', 'Risen II', 'Risen III', ... */
 export function tierLabel(tier: number) {
   const n = tierOf(tier);
   if (n === 0) return '';
@@ -33,20 +26,18 @@ export function tierLabel(tier: number) {
   return `Risen ${ROMAN[n] || n}`;
 }
 
-/** The dragon's name at `tier` as a dictionary key with its vars (i18n/strings.js boss.*), translated where it shows:
- *  its notices and its bar. */
+/** The dragon's name at `tier`, as a key for t() and its vars. */
 export function bossNameKey(tier: number): { key: 'boss.dragon' | 'boss.dragonRisen' | 'boss.dragonRisenN'; vars?: { roman: string | number; n: number } } {
   const n = tierOf(tier);
   if (n >= 2) return { key: 'boss.dragonRisenN', vars: { roman: ROMAN[n] || n, n } };
   return { key: n === 1 ? 'boss.dragonRisen' : 'boss.dragon' };
 }
 
-/** The moves beyond the core three (game/dragonMoves.js CORE_MOVES) a tier knows, so a lit shrine can take one away
- *  (tricks.filter); the move machine adds what each return learns (game/dragonMoves.js LEARNED). */
+/** What it knows beyond its core three moves, each of which a lit shrine can take away. The move machine adds what each return learns
+ *  (game/dragonMoves.ts). */
 const BASE_TRICKS = ['fireball', 'lava', 'summon'] as const satisfies readonly DragonMove[];
 export type Trick = (typeof BASE_TRICKS)[number];
-/** The tricks the lit shrines take, in order: the first takes the skeletons it calls, the second the lava, the third the
- *  fireball, which leaves the core three (bite, dive, roar). */
+/** What the lit shrines take, in order: the skeletons it calls, the lava, the fireball. */
 export const WARD_STRIPS: readonly Trick[] = ['summon', 'lava', 'fireball'];
 
 /** A tier's tricks under `shrinesLit` lit shrines. */
@@ -55,25 +46,21 @@ function tricksUnder(shrinesLit: number): Trick[] {
   return BASE_TRICKS.filter((m) => !gone.includes(m));
 }
 
-/** A hit on the dragon under the ward: it lands as if the dragon had SHRINE_WARD_HP less health per lit shrine. A ward
- *  on the hits and not on the max keeps every saved health, bar and phase threshold the tier's own, so a shrine lit
- *  between two visits to a fight already begun needs no rescale of the health the save holds. */
+/** A hit on the dragon under the ward counts as if it had SHRINE_WARD_HP less health per lit shrine: its health and phases stay the tier's own,
+ *  whenever a shrine is lit. */
 export function wardedDamage(dealt: number, shrinesLit: number | undefined) {
   const n = shrineWard(shrinesLit);
   return n === 0 ? dealt : dealt / (1 - SHRINE_WARD_HP * n);
 }
 
-/** A hit's damage at `tier`: the base at tier 0, DAMAGE_PER_TIER more for each return. Every hit the dragon lands
- *  scales by this, the phases' bites and roar and the fireball's and lava's fixed numbers alike, so a returning dragon
- *  is harder in all its moves, not only the near ones. */
+/** A hit's damage at `tier`: whatever the dragon does grows by this, its bite as its fireball. */
 export function tierDamage(base: number, tier: number) {
   const n = tierOf(tier);
   return n === 0 ? base : Math.round(base * (1 + DAMAGE_PER_TIER * n));
 }
 
 export interface BossStats { tier: number; name: string; health: number; xpReward: number; phases: BossPhase[]; loot: Loot[]; tricks: Trick[] }
-/** Everything that differs between tiers, derived from BOSS_CONFIG. Tier 0 is the config itself. `shrinesLit` (a count,
- *  in an options object so a positional index from .map is never a ward) takes away tricks (WARD_STRIPS). */
+/** Everything that differs between tiers. */
 export function bossTierStats(tier: number, { shrinesLit = 0 }: { shrinesLit?: number } = {}): BossStats {
   const n = tierOf(tier);
   if (n === 0) {
@@ -99,10 +86,7 @@ export function bossTierStats(tier: number, { shrinesLit = 0 }: { shrinesLit?: n
 }
 
 const isFiniteNumber = (n: unknown): n is number => Number.isFinite(n);
-/**
- * May a slain dragon wake again? Only for tier >= 1 (the first fight is bossSystem's level-5 arrival), and
- * only once BOTH the nights and the levels are due. Any non-finite input answers no.
- */
+/** May a slain dragon wake again? Once both the nights and the levels are due. */
 export function bossCanReturn({ tier, killNight, nightCount, level }: { tier?: number; killNight?: unknown; nightCount?: unknown; level?: unknown } = {}) {
   const n = tierOf(tier ?? 0);
   if (n === 0) return false;

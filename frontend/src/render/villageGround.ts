@@ -1,13 +1,13 @@
-// villageGround.ts: the trodden ways between the village's doors (world/hubDressing.js HUB_LANES), as ribbons of earth and
+// villageGround.ts: the trodden ways between the village's doors (world/hubDressing.ts HUB_LANES), as ribbons of earth and
 // gravel lying on the land, and the pebbles feet have kicked to their sides. Pure but for three's math.
 import * as THREE from 'three';
 import { HUB_LANES } from '../world/hubDressing.ts';
+import { roll } from '../utils/maths.ts';
 
 export type Ground = (x: number, z: number) => number;
 export type Part = { geometry: THREE.BufferGeometry; matrix: THREE.Matrix4 };
 
 const GRAVEL = 8, ROCK = 2; // scripts/art/placekit.py LAYER
-const hash = (i: number, k: number) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
 /** A painted colour as the models carry it: the square root of its linear light. */
 const paint = (hex: string) => new THREE.Color(hex).toArray().map((c) => Math.sqrt(c) * 255);
 const EARTH = paint('#A48562'), WORN = paint('#C6AA84');
@@ -41,7 +41,7 @@ function lane(points: readonly (readonly [x: number, z: number])[], wide: number
       const x = at.x - t.z * off, z = at.z + t.x * off;
       // Its edge dives under the turf, so the line where it meets the grass is the land's own.
       p.push(x, ground(x, z) + 0.045 - 0.11 * Math.abs(u) ** 5, z);
-      const w = (1 - Math.abs(u)) * 0.8 + 0.2 * hash(i, j);
+      const w = (1 - Math.abs(u)) * 0.8 + 0.2 * roll(i, j);
       for (let k = 0; k < 3; k++) c.push(EARTH[k] + (WORN[k] - EARTH[k]) * w);
       c.push(255);
       fx.push(GRAVEL, 0, 0, 0);
@@ -73,9 +73,9 @@ const PEBBLE = ball(0), COBBLE = ball(1), COBBLE_R = 0.07;
 function pebbles(spots: { x: number; z: number; r: number }[], ground: Ground): Part {
   const p: number[] = [], n: number[] = [], c: number[] = [], fx: number[] = [], loc: number[] = [], index: number[] = [];
   spots.forEach(({ x, z, r }, i) => {
-    const o = p.length / 3, turn = hash(i, 5) * 6.28, cs = Math.cos(turn), sn = Math.sin(turn);
-    const sx = r * (0.8 + 0.5 * hash(i, 6)), sy = r * (0.45 + 0.3 * hash(i, 7)), sz = r * (0.7 + 0.4 * hash(i, 8));
-    const y = ground(x, z) + sy * 0.4, tone = STONES[Math.floor(hash(i, 9) * STONES.length)], k = 0.82 + 0.3 * hash(i, 10);
+    const o = p.length / 3, turn = roll(i, 5) * 6.28, cs = Math.cos(turn), sn = Math.sin(turn);
+    const sx = r * (0.8 + 0.5 * roll(i, 6)), sy = r * (0.45 + 0.3 * roll(i, 7)), sz = r * (0.7 + 0.4 * roll(i, 8));
+    const y = ground(x, z) + sy * 0.4, tone = STONES[Math.floor(roll(i, 9) * STONES.length)], k = 0.82 + 0.3 * roll(i, 10);
     const stone = r < COBBLE_R ? PEBBLE : COBBLE;
     for (const v of stone.v) {
       const lump = 1 + 0.16 * Math.sin(v.x * 4 + i) * Math.cos(v.z * 5 - i);
@@ -100,9 +100,9 @@ export function villageGround(ground: Ground): Part[] {
       const [ax, az] = way[s - 1], [bx, bz] = way[s], long = Math.hypot(bx - ax, bz - az);
       const count = Math.round(long * 20);
       for (let i = 0; i < count; i++) {
-        const id = l * 1000 + s * 100 + i * 1.37, t = hash(id, 1), edge = hash(id, 2) < 0.72;
-        const off = (hash(id, 3) < 0.5 ? -1 : 1) * wide * (edge ? 0.42 + 0.2 * hash(id, 4) : 0.4 * hash(id, 4));
-        spots.push({ x: ax + (bx - ax) * t - ((bz - az) / long) * off, z: az + (bz - az) * t + ((bx - ax) / long) * off, r: (edge ? 0.035 : 0.02) + 0.06 * hash(id, 11) ** 3 });
+        const id = l * 1000 + s * 100 + i * 1.37, t = roll(id, 1), edge = roll(id, 2) < 0.72;
+        const off = (roll(id, 3) < 0.5 ? -1 : 1) * wide * (edge ? 0.42 + 0.2 * roll(id, 4) : 0.4 * roll(id, 4));
+        spots.push({ x: ax + (bx - ax) * t - ((bz - az) / long) * off, z: az + (bz - az) * t + ((bx - ax) / long) * off, r: (edge ? 0.035 : 0.02) + 0.06 * roll(id, 11) ** 3 });
       }
     }
   });

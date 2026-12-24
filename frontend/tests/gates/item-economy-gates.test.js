@@ -14,15 +14,6 @@ import { bossTierStats } from '../../src/game/bossTier.js';
 import { QUEST_LIST } from '../../src/quests/list.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 
-// EVERY ITEM HAS A SOURCE AND A USE (TRIAGE:item-economy-after-the-cut). The crafting grid's removal left ten pieces of
-// armour with no way to get them and eight drops with nothing to spend them on. An equippable item the game never gives
-// is dead weight in the registry; a drop that does nothing is a pickup that lies. So every equippable registered item
-// must come from somewhere the game hands things out, and every drop a creature or chest leaves must be wearable, usable,
-// a Forge price or something the merchant buys.
-//
-// WHAT THIS DOES NOT CHECK: whether a source is reachable in play (a quest the player never takes, a 4% drop), or whether
-// a price is fair; only that the path exists in data.
-
 // Every drop: each creature's table, the chests, the dragon's first kill and a returning dragon's.
 const drops = [
   ...Object.values(LOOT_TABLES).flatMap((rows) => rows.map((r) => r.item)), ...CHEST_LOOT.map((r) => r.item),

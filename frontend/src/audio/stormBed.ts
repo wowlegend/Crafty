@@ -1,58 +1,28 @@
-// stormBed.ts — PURE-over-ctx storm ambience (W4). A self-contained looping bed: filtered white-noise
-// "rain hiss" + a slow low-freq "thunder rumble" on a sub-band, ramped in/out by intensity. Mirrors
-// audio/masterBus.ts testability (pure over a caller-supplied AudioContext + a destination node) so it
-// unit-tests with a fake ctx. The WeatherSystem owns the lifecycle; this owns the synthesis. Routes into
-// the caller's destination (the master-bus input -> the limiter -> speakers) so it obeys the SFX slider.
+// stormBed.ts: the storm's looping bed, a hiss of rain over a low rumble, brought up and down by how hard it falls.
 import { glide } from './glide.ts';
 import { steadyNoise } from './noise.ts';
 
-export function createStormBed(ctx: BaseAudioContext | null | undefined, destination: AudioNode) {
-  if (!ctx) return null;
-  let active = false;
-  let nodes: ReturnType<typeof build> | null = null;
+export function createStormBed(ctx: BaseAudioContext, destination: AudioNode) {
+  let beds: { src: AudioBufferSourceNode; gain: AudioParam; loud: number }[] | null = null;
 
-  const build = () => {
-    const now = ctx.currentTime || 0;
-    // rain hiss: looping noise -> bandpass (mid-high) -> gain
-    const src = ctx.createBufferSource();
+  const bed = (type: BiquadFilterType, hz: number, q: number, loud: number) => {
+    const now = ctx.currentTime, src = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), out = ctx.createGain();
     src.buffer = steadyNoise(ctx, 2.0); src.loop = true;
-    const hissFilter = ctx.createBiquadFilter();
-    hissFilter.type = 'bandpass'; hissFilter.frequency.setValueAtTime(2400, now); hissFilter.Q.setValueAtTime(0.6, now);
-    const hissGain = ctx.createGain(); hissGain.gain.setValueAtTime(0, now);
-    src.connect(hissFilter); hissFilter.connect(hissGain); hissGain.connect(destination);
-    // thunder rumble: a second noise -> lowpass (sub) -> gain, slowly modulated
-    const rumbleSrc = ctx.createBufferSource();
-    rumbleSrc.buffer = steadyNoise(ctx, 2.0); rumbleSrc.loop = true;
-    const rumbleFilter = ctx.createBiquadFilter();
-    rumbleFilter.type = 'lowpass'; rumbleFilter.frequency.setValueAtTime(140, now); rumbleFilter.Q.setValueAtTime(0.4, now);
-    const rumbleGain = ctx.createGain(); rumbleGain.gain.setValueAtTime(0, now);
-    rumbleSrc.connect(rumbleFilter); rumbleFilter.connect(rumbleGain); rumbleGain.connect(destination);
-    src.start(now); rumbleSrc.start(now);
-    return { src, hissGain, rumbleSrc, rumbleGain };
+    filter.type = type; filter.frequency.setValueAtTime(hz, now); filter.Q.setValueAtTime(q, now);
+    out.gain.setValueAtTime(0, now);
+    src.connect(filter); filter.connect(out); out.connect(destination);
+    src.start(now);
+    return { src, gain: out.gain, loud };
   };
 
   return {
-    start() {
-      if (active) return;
-      nodes = build();
-      active = true;
-    },
-    // intensity 0..1 -> ramp the two beds in (tuned conservative: an UNDER-layer, not a wall of noise).
-    setIntensity(level: number) {
-      if (!nodes) return;
-      const now = ctx.currentTime || 0;
-      const k = Math.max(0, Math.min(1, Number(level) || 0));
-      glide(nodes.hissGain.gain, 0.05 * k, now, 1.2);
-      glide(nodes.rumbleGain.gain, 0.07 * k, now, 1.2);
-    },
+    start() { beds ??= [bed('bandpass', 2400, 0.6, 0.05), bed('lowpass', 140, 0.4, 0.07)]; },
+    /** `level` 0 to 1. */
+    setIntensity(level: number) { for (const b of beds ?? []) glide(b.gain, b.loud * level, ctx.currentTime, 1.2); },
     stop() {
-      if (!nodes) { active = false; return; }
-      const now = ctx.currentTime || 0;
-      glide(nodes.hissGain.gain, 0, now, 0.8);
-      glide(nodes.rumbleGain.gain, 0, now, 0.8);
-      try { nodes.src.stop(now + 1.0); nodes.rumbleSrc.stop(now + 1.0); } catch { /* already stopped */ }
-      nodes = null; active = false;
+      for (const b of beds ?? []) { glide(b.gain, 0, ctx.currentTime, 0.8); b.src.stop(ctx.currentTime + 1); }
+      beds = null;
     },
-    get active() { return active; },
+    get active() { return beds !== null; },
   };
 }

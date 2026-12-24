@@ -7,10 +7,7 @@ import { computeHeight } from '../../src/world/heightAt.js';
 import { BEACH_BAND_TOP } from '../../src/world/oceanProfile.js';
 import { BLOCK_ID } from '../../src/world/blockIds.js';
 
-// THE ALTITUDE LINES (World W1, DECISIONS 2026-12-13). The wild lands' ranges climb past y 200, so a column's
-// surface follows its height as well as its climate: bare stone over the rock line, snow over the snow line, nothing
-// growing over the tree line, in the near terrain (the worker reads columnSurface) and the far field alike.
-// Read off seed 12345 over a 6 km square, so every band is met on real ranges, not on a constructed column.
+// The mountains by height: bare stone over the rock line, snow over the snow line, nothing growing over the tree line, met on seed 12345's real ranges.
 const { noise2D } = makeWorldNoise(12345);
 const cols = [];
 for (let x = -3000; x <= 3000; x += 24) for (let z = -3000; z <= 3000; z += 24) cols.push({ x, z, ...columnSurface(noise2D, x, z) });

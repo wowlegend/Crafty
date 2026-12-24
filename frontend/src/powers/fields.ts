@@ -4,10 +4,10 @@ import type { Mob } from '../ecs/entity.ts';
 import type { Point } from '../types/place.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { slideMob } from '../game/mobSlide.ts';
-import { hang, isLoose, nudge } from './bodies.ts';
+import { isLoose, nudge } from './bodies.ts';
 import { lightUp, nearest, ringsRound, TOUCH, world } from './deeds.ts';
 import type { Cast, Element, Tint } from './elements.ts';
-import { clearOwn, later, middle, show, stage, stand, type Mirrored } from './stage.ts';
+import { clearOwn, middle, show, stage, stand, type Mirrored } from './stage.ts';
 import { heightOf } from './bodies.ts';
 import { QUICK, playerBody } from './spells.ts';
 import { goesOff, sound } from './weight.ts';
@@ -145,5 +145,4 @@ export function stepFields(dt: number) {
     QUICK[d.el](0.5 + 0.1 * d.n, e, { x: d.x, y: d.y + 1.9, z: d.z });
   }
 }
-export { hang, later };
 export function clearFields() { for (const list of [pillars, holes, shades, idols]) clearOwn(list); orbs.length = 0; mantle.el = null; }

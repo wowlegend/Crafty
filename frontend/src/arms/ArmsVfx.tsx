@@ -175,7 +175,7 @@ function ghostBlade() {
   return g;
 }
 
-const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _d = new THREE.Vector3(), _s = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _d = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
 
 /** Everything, made once: `kinds` holds the pooled meshes of each picture, the rest are instanced. */
 function build() {

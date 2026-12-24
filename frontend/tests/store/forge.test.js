@@ -14,13 +14,6 @@ import { RELICS, wornAdds } from '../../src/game/relics.js';
 // so route those streams back to Math.random here.
 vi.mock('../../src/game/simRandom.js', () => ({ simStream: () => () => Math.random(), simSeed: () => 0, pinSimRolls: () => {} }));
 
-// THE FORGE IN THE STORE (DECISIONS 2026-10-29 items 60-62, 66): buyForgeOffer spends through game/forge.js's buy, the
-// derived caps follow a new blade as equipItem's do, a tempered relic counts its tier, the tiers ride
-// the save, and an old save's pickaxe is dropped (the hand's one becomes the sword).
-//
-// WHAT THIS DOES NOT CHECK: the Forge card or the G key (tests/gates/forge-panel-gates.test.jsx), or a purchase in the
-// running game (tests/e2e/forge.spec.js).
-
 const HERE = dirname(fileURLToPath(import.meta.url));
 const FIXTURE = JSON.parse(readFileSync(resolve(HERE, '../fixtures/pre-cut-save.json'), 'utf8'));
 const S = () => useGameStore.getState();

@@ -24,7 +24,7 @@ import { freezeSea } from './iceWalk.ts';
 import { hurtDragon, stagger } from './strike.ts';
 
 /** `mult` on the player's light blow, `r` its reach in metres, `ms` how long it takes. */
-export const CATACLYSMS = Object.freeze({
+const CATACLYSMS = Object.freeze({
   burning: Object.freeze({ mult: 3, r: 6.5, ms: 620, spark: 'fireball' }),
   frozen: Object.freeze({ mult: 1, r: 8, ms: 0, holdMs: 3500, spark: 'iceball' }),
   conductive: Object.freeze({ mult: 1.35, r: 10, ms: 5200, everyMs: 450, spark: 'lightning' }),

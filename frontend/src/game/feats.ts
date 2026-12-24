@@ -1,7 +1,5 @@
-// The skill feats: one-time marks in the Journal that the player earns by using each of the game's verbs in play,
-// so the panel teaches the moves (a dodge, a heavy, a perfect dodge, a break, the Void's hand) and a held night, where the
-// older achievements only counted kills and blocks. Each verb is counted in the quest stats' `verbs` map from the
-// verbUsed event (the frame loop emits it the moment the verb goes out); a broken siege counts in `sieges`.
+// feats.ts: the Journal's marks for each of the game's verbs, once used in play, so that the panel teaches the moves. Each use is counted in the quest stats'
+// `verbs` from the verbUsed event, and a broken siege in `sieges`.
 
 import type { Line } from '../i18n/i18n.ts';
 import type { IconName } from '../ui/primitives/Icon.tsx';

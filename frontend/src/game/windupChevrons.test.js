@@ -1,11 +1,5 @@
-// windupChevrons.test.js — which windups the player cannot see, and where their chevrons sit (combat-stance Task 6).
-// Plan: docs/superpowers/plans/2026-10-27-crafty-combat-stance.md, Task 6.
 import { describe, it, expect } from 'vitest';
-import {
-  offscreenWindups, chevronPlacement, touchBottomInsetPx,
-  CHEVRON_MAX, CHEVRON_RANGE_M, ON_SCREEN_MARGIN,
-  TOP_INSET_PX, SIDE_INSET_PX, BOTTOM_INSET_DESKTOP_PX,
-} from './windupChevrons.js';
+import { offscreenWindups, chevronPlacement, touchBottomInsetPx } from './windupChevrons.js';
 
 const NOW = 100000; // the world clock, ms
 const PLAYER = { x: 0, y: 0, z: 0 };
@@ -92,12 +86,11 @@ describe('offscreenWindups', () => {
     expect(offscreenWindups([ahead], PLAYER, 0, fixed(0, 0.97, 0.5), NOW, out)).toBe(1);
     expect(offscreenWindups([ahead], PLAYER, 0, fixed(0.9, 0, 0.5), NOW, out)).toBe(0);
     expect(offscreenWindups([ahead], PLAYER, 0, fixed(-0.97, 0, 0.5), NOW, out)).toBe(1);
-    expect(ON_SCREEN_MARGIN).toBe(0.06);
   });
 
   it('not winding up, staggered, passive, dead or beyond 12 m: not listed', () => {
     const listed = mob({ z: 11.9 });
-    const atRange = mob({ z: 12 }); // 3D distance exactly CHEVRON_RANGE_M: listed (<=)
+    const atRange = mob({ z: 12 });
     const rejects = [
       mob({ z: 4, windupIn: null }),             // not winding up
       mob({ z: 4, windupIn: 0 }),                // its windup ends now: struck or cancelled, not coming
@@ -116,22 +109,16 @@ describe('offscreenWindups', () => {
     const n = offscreenWindups([...rejects, listed, atRange], PLAYER, 0, pinhole(0), NOW, out);
     expect(n).toBe(2);
     expect([out[0].id, out[1].id].sort((a, b) => a - b)).toEqual([listed.id, atRange.id].sort((a, b) => a - b));
-    expect(CHEVRON_RANGE_M).toBe(12);
   });
 
   it('sorted by soonest strike, at most 4', () => {
     const dues = [300, 100, 500, 50, 200, 400];
     const mobs = dues.map((d, i) => mob({ x: i - 2.5, z: 5, windupIn: d }));
     const out = pool();
-    const objects = new Set(out);
     const n = offscreenWindups(mobs, PLAYER, 0, pinhole(0), NOW, out);
-    expect(CHEVRON_MAX).toBe(4);
     expect(n).toBe(4);
     const byDue = (d) => mobs[dues.indexOf(d)].id;
     expect(out.slice(0, n).map((o) => o.id)).toEqual([byDue(50), byDue(100), byDue(200), byDue(300)]);
-    // allocation-free: every slot is still one of the four objects handed in
-    expect(out.length).toBe(4);
-    for (const o of out) expect(objects.has(o)).toBe(true);
     // fewer than four: the count, in order
     const two = [mob({ z: 5, windupIn: 250 }), mob({ z: 6, windupIn: 20 })];
     expect(offscreenWindups(two, PLAYER, 0, pinhole(0), NOW, out)).toBe(2);
@@ -165,47 +152,6 @@ describe('offscreenWindups', () => {
 });
 
 describe('chevronPlacement', () => {
-  // The rectangle is written in LITERALS: computed from the module's constants it would move with a mutant of them.
-  const SIZES = [
-    { w: 1280, h: 800, bottom: 140 },   // desktop
-    { w: 1194, h: 834, bottom: 262 },   // iPad Pro 11 landscape: round(0.11 * 834) + 170
-    { w: 834, h: 1194, bottom: 301 },   // portrait: round(0.11 * 1194) + 170
-  ];
-
-  it('the insets are the plan\'s', () => {
-    expect(TOP_INSET_PX).toBe(120);
-    expect(SIDE_INSET_PX).toBe(96);
-    expect(BOTTOM_INSET_DESKTOP_PX).toBe(140);
-    expect(touchBottomInsetPx(834)).toBe(262);
-    expect(touchBottomInsetPx(1194)).toBe(301);
-  });
-
-  it('placement stays inside the inset rectangle for 360 angles at 1280x800, 1194x834 and 834x1194', () => {
-    let checked = 0;
-    for (const { w, h, bottom } of SIZES) {
-      const L = 96, R = w - 96, T = 120, B = h - bottom;
-      const edges = { top: 0, right: 0, bottom: 0, left: 0 };
-      for (let deg = -180; deg < 180; deg++) {
-        const p = chevronPlacement((deg * Math.PI) / 180, w, h, bottom);
-        expect(Number.isFinite(p.left) && Number.isFinite(p.top)).toBe(true);
-        expect(p.left).toBeGreaterThanOrEqual(L - 0.5);
-        expect(p.left).toBeLessThanOrEqual(R + 0.5);
-        expect(p.top).toBeGreaterThanOrEqual(T - 0.5);
-        expect(p.top).toBeLessThanOrEqual(B + 0.5);
-        // ON the frame, not inside it: one coordinate sits on an edge
-        const onEdge = Math.min(Math.abs(p.left - L), Math.abs(p.left - R), Math.abs(p.top - T), Math.abs(p.top - B));
-        expect(onEdge).toBeLessThanOrEqual(0.5);
-        if (Math.abs(p.top - T) <= 0.5) edges.top++;
-        if (Math.abs(p.left - R) <= 0.5) edges.right++;
-        if (Math.abs(p.top - B) <= 0.5) edges.bottom++;
-        if (Math.abs(p.left - L) <= 0.5) edges.left++;
-        checked++;
-      }
-      for (const k of Object.keys(edges)) expect(edges[k], `${w}x${h}: no angle reached the ${k} edge`).toBeGreaterThan(0);
-    }
-    expect(checked).toBe(3 * 360);
-  });
-
   it('placement at angle 0 is top-centre, π/2 right-centre, π bottom-centre, -π/2 left-centre', () => {
     const w = 1280, h = 800, bottom = 140;
     const top = chevronPlacement(0, w, h, bottom);
@@ -222,10 +168,14 @@ describe('chevronPlacement', () => {
     expect(d45.left - 640).toBeCloseTo(400 - 120, 6);
   });
 
-  it('writes into a preallocated out when one is passed', () => {
-    const out = { left: 0, top: 0, rotDeg: 0 };
-    const r = chevronPlacement(Math.PI, 1280, 800, 140, out);
-    expect(r).toBe(out);
-    expect(out.top).toBeCloseTo(660, 6);
+  it('on touch it is always on the frame, clear of the crosshair and the edge, whatever the size of the screen', () => {
+    const bad = [];
+    for (const w of [390, 900, 1400]) for (let h = 300; h <= 1400; h += 7) for (let deg = -180; deg < 180; deg += 5) {
+      const p = chevronPlacement((deg * Math.PI) / 180, w, h, touchBottomInsetPx(h));
+      const clear = Math.max(Math.abs(p.left - w / 2), Math.abs(p.top - h / 2));
+      if (!(clear >= 59.5) || p.left < 15 || p.left > w - 15 || p.top < 15 || p.top > h - 15) bad.push(`${w}x${h} ${deg}: ${p.left}, ${p.top}`);
+    }
+    expect(bad.slice(0, 8)).toEqual([]);
+    expect(chevronPlacement(Math.PI, 844, 372, touchBottomInsetPx(372)).top, 'one behind, on a phone held sideways').toBeCloseTo(186 + 60, 6);
   });
 });

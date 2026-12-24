@@ -429,7 +429,7 @@ function takeHold(e = aimed(16, 0.4)) {
   sound('rune', eye.hand, 0.8, 20);
 }
 /** Throw what the hand holds along `dir`; looking down brings it down. False when it holds nothing. */
-export function throwHeld(dir: { x: number; y: number; z: number }): boolean {
+function throwHeld(dir: { x: number; y: number; z: number }): boolean {
   const e = hand.mob, k = hand.rock;
   hand.mob = hand.rock = null;
   if (held.el === 'void') held.el = null;

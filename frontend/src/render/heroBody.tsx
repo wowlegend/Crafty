@@ -185,7 +185,7 @@ export type Hero = ReturnType<typeof makeHero>;
 /** Hair and cloth follow through. */
 export const stepLoose = (hero: Hero, dt: number) => hero.loose(dt);
 
-const SKY = 0.42; // the sky's share of the light on it, as every sculpted body's (render/CharacterBody.jsx)
+const SKY = 0.42; // the sky's share of the light on it, as every sculpted body's (render/CharacterBody.tsx)
 const EDGE = 0.3;
 /** The light on a hero this frame. Their edge is lit more than any other body's: they are what the picture is about, and must stand out from dark grass. */
 export function lightHero(material: THREE.Material | THREE.Material[]) {

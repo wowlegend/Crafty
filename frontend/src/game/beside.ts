@@ -1,5 +1,5 @@
-// beside.ts — the ground beside the player, for whoever follows them (the squad, game/squadAI.js; the pup,
-// pets/petBrain.ts) and has lost the way: a friend up on the grass cannot walk down a shaft the player dug.
+// beside.ts: the ground beside the player, for whoever follows them (game/squadAI.ts, pets/petBrain.ts) and has lost the way: a friend up on the
+// grass cannot walk down a shaft the player dug.
 import type { GameState } from '../store/gameState.ts';
 import type { Point } from '../types/place.ts';
 import { blowLands } from '../combat/blowPath.ts';

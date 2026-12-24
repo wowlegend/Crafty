@@ -1,10 +1,5 @@
 // @vitest-environment jsdom
-// THE LANTERN'S LIGHT (W3-A task script, unit L2): a lantern placed in the world, as the store's own edit path records it
-// (setWorldBlocks -> world/lanternIndex.js), asks the light pool for one warm light at its cell's centre, and a mined one
-// gives its light back. Driven through the store and the mounted component, not read from the source.
-//
-// NOT CHECKED HERE: how the light looks (a night lookbook frame of a lantern-ringed outpost judges that), and which
-// requests win a pool light (light-pool-gates.test.js holds the pool's ranking).
+// A placed lantern asks the light pool for a warm light at its cell's middle, and a mined one gives it back: through the store and the mounted component.
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import * as THREE from 'three';
 import { mountR3F } from './_r3f.jsx';

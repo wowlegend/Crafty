@@ -14,7 +14,7 @@ import { archetypeFor } from '../../src/game/mobArchetypes.js';
 // its reach: its position and the world clock must not move. That hold says nothing about strikes, since a mob out of
 // reach cannot land one whether strikes are held or not. So the spec then lets the zombie close in and land a hit
 // (proof that, from where it stands, it can), refills the player, and pauses again with the zombie inside its melee
-// reach (the worker's own rule, game/mobSenses.js canReach, with the zombie's archetype range): health must not move.
+// reach (the zombie's archetype range): health must not move.
 // A hit after that resume is the second control: the zombie could still strike, so the held health was the pause.
 //
 // HOW IT SAMPLES. Everything that decides a verdict is read inside the page, in one evaluate per hold: a host

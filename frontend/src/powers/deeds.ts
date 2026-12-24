@@ -171,7 +171,6 @@ export function woundDragon(at: Point, r: number, damage: number, el: Tint) {
   GameMethods.damageMob?.(BOSS_TARGET_ID, Math.round(damage * (el === 'steel' || el === 'dust' ? 1 : mindOf(useGameStore.getState()))), KIND[el], 'player');
   return true;
 }
-export const v3 = (p: Point) => new THREE.Vector3(p.x, p.y, p.z);
 export { rings, ringsRound, TOUCH } from '../game/spellRings.ts';
 
 const _at = new THREE.Vector3();

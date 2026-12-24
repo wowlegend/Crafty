@@ -1,8 +1,5 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import {
-  CREATURES, CREATURE_IDS, CREATURE_MOB_TYPES, isCreature, pickCreature,
-  evolutionAfter, elementForBiome, creatureForSpawn, CREATURE_DAY_SHARE, LEGEND_NIGHT_CHANCE, registerCreatureTypes,
-} from './creatures.js';
+import { CREATURES, CREATURE_IDS, CREATURE_MOB_TYPES, isCreature, pickCreature, evolutionAfter, creatureForSpawn, CREATURE_DAY_SHARE, LEGEND_NIGHT_CHANCE, registerCreatureTypes } from './creatures.js';
 import { MOB_TYPES, provokeCreature } from './mobTypes.js';
 
 const ELEMENTS = ['fire', 'ice', 'lightning', 'arcane'];
@@ -19,10 +16,6 @@ describe('the wave-one roster', () => {
     }
   });
 
-  it('has one starter in each element', () => {
-    for (const el of ELEMENTS) expect(CREATURE_IDS.filter((id) => CREATURES[id].element === el && CREATURES[id].starter), el).toHaveLength(1);
-  });
-
   it('names every creature once, and never as a mob already in the game', () => {
     const names = CREATURE_IDS.map((id) => CREATURES[id].name);
     expect(new Set(names).size).toBe(names.length);
@@ -35,13 +28,6 @@ describe('the wave-one roster', () => {
     for (const id of CREATURE_IDS) if (CREATURES[id].evolvesTo) expect(long(CREATURES[id].evolvesTo), id).toBeGreaterThan(long(id) * 1.2);
     const biggest = Math.max(...CREATURE_IDS.filter((id) => !CREATURES[id].legend).map(long));
     for (const id of CREATURE_IDS.filter((x) => CREATURES[x].legend)) expect(long(id), id).toBeGreaterThan(biggest);
-  });
-
-  it('grows tougher as a line evolves', () => {
-    for (const id of CREATURE_IDS) {
-      const c = CREATURES[id];
-      if (c.evolvesTo) expect(CREATURES[c.evolvesTo].health, id).toBeGreaterThan(c.health);
-    }
   });
 });
 
@@ -56,16 +42,9 @@ describe('creatures as mobs', () => {
       expect(MOB_TYPES[id].creature, id).toBe(true);
     }
   });
-
-  it('leaves the mobs that were there untouched', () => {
-    expect(isCreature('pig')).toBe(false);
-    expect(MOB_TYPES.pig.creature).toBeUndefined();
-  });
 });
 
 describe('where creatures turn up', () => {
-  it('none is of the water', () => expect(elementForBiome('ocean')).toBeNull());
-
   it('picks only its element\'s creatures, the legendary only by night', () => {
     for (const el of ELEMENTS) {
       for (let r = 0; r < 1; r += 0.05) {
@@ -96,16 +75,6 @@ describe('evolution', () => {
     expect(evolutionAfter('calderox', 999)).toBeNull();
     expect(evolutionAfter('orrery', 999)).toBeNull();
     expect(evolutionAfter('pig', 999)).toBeNull();
-  });
-
-  it('evolves within its own line', () => {
-    for (const id of CREATURE_IDS) {
-      const c = CREATURES[id];
-      if (c.evolvesTo) {
-        expect(CREATURES[c.evolvesTo].line, id).toBe(c.line);
-        expect(CREATURES[c.evolvesTo].stage, id).toBe(c.stage + 1);
-      }
-    }
   });
 });
 

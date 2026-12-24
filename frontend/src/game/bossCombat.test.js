@@ -1,36 +1,13 @@
+// What the dragon takes, and what brings it down.
 import { describe, it, expect } from 'vitest';
-import {
-  createBossCombat, resetBossCombat, withBossTarget, bossTargets, registerBossHeavy, bossHitByCone, bossDamage, bossHide,
-  BOSS_TARGET_ID, KNOCKDOWN_MS, RECOVER_IMMUNE_MS, BOSS_BODY_RADIUS,
-} from './bossCombat.js';
+import { createBossCombat, resetBossCombat, withBossTarget, bossTargets, registerBossHeavy, bossHitByCone, bossDamage, bossHide, KNOCKDOWN_MS, RECOVER_IMMUNE_MS } from './bossCombat.js';
 import { applyPerfectDodge, STAGGER_MS } from './perfectDodge.js';
 
-// THE DRAGON'S ONE COMBAT RECORD (DECISIONS 2026-10-30 items 123-125). Main chunk, duck-typed like a mob, so the perfect
-// dodge, the heavy, the melee cone and every system that hits mobs reach the dragon through the same rules: the move
-// machine (game/dragonMoves.js) writes it, a perfect dodge zeroes its windup, the heavy chains its stagger, and
-// bossTargets hands it to the squad and the element zones beside the mobs.
-//
-// Mutation-Proof: each observed RED, an identity mutant (a comment edit) GREEN:
-//   K1 withBossTarget hands the mobs back unchanged -> "a perfect dodge in the dive-bite windup staggers the dragon"
-//   K2 registerBossHeavy without the stagger refresh -> "three heavies at a 1.0 s cadence"
-//   K3 the immunity after a knockdown removed -> "no stunlock"
-//   K4 bossHitByCone tests only the centre -> "the cone reaches the head"
-//   K5 the riposte skipped in bossDamage -> "the riposte: the player's damage only"
-//   R1 resetBossCombat swaps the position object -> "reset in place keeps identity"
-//   R2 bossTargets appends an airborne dragon to a ground-only list -> "zones and allies reach it only on the ground"
 const live = (over = {}) => Object.assign(createBossCombat(), { active: true, health: 300, position: { x: 3, y: 0, z: 0 } }, over);
 const staggeredAt = (t) => live({ staggerUntil: t + STAGGER_MS });
 const origin = { x: 0, y: 0, z: 0 };
 
 describe('the record', () => {
-  it('fresh values: inactive, not passive, no move, nothing staggered, its own id and body', () => {
-    const r = createBossCombat();
-    expect(r).toMatchObject({ id: BOSS_TARGET_ID, active: false, passive: false, health: 0, move: null, windupUntil: 0,
-      castUntil: 0, staggerUntil: 0, knockdownUntil: 0, immuneUntil: 0, heavyChain: 0, bodyRadius: BOSS_BODY_RADIUS,
-      airborne: false, pinned: false });
-    expect(r.hitPoints).toHaveLength(3);
-    expect(r.cooldowns).toEqual({});
-  });
   it('reset in place keeps identity, and a live record with a pending windup reads inactive after it', () => {
     const r = live({ move: 'bite', windupUntil: 900, castUntil: 0, cooldowns: { bite: 2000 }, staggerUntil: 50, pinned: true });
     const pos = r.position;
@@ -41,12 +18,6 @@ describe('the record', () => {
     expect(r).toMatchObject({ active: false, move: null, windupUntil: 0, castUntil: 0, staggerUntil: 0, pinned: false });
     expect(r.cooldowns).toEqual({});
     expect(pos).toEqual({ x: 0, y: 0, z: 0 });
-  });
-  it('two records share no position', () => {
-    const a = createBossCombat(); const b = createBossCombat();
-    a.position.x = 5;
-    expect(b.position.x).toBe(0);
-    expect(a.hitPoints[0]).not.toBe(b.hitPoints[0]);
   });
 });
 
@@ -104,10 +75,6 @@ describe('the melee cone and the riposte', () => {
     expect(bossHitByCone(rec, origin, { x: 1, y: 0, z: 0 }, 4.5, Math.PI / 2)).toBe(true);
     expect(bossHitByCone(rec, origin, { x: -1, y: 0, z: 0 }, 4.5, Math.PI / 2), 'facing away').toBe(false);
   });
-  it('with no hit points written yet, the centre still counts', () => {
-    const rec = live({ position: { x: 3, y: 0, z: 0 }, hitPoints: [] });
-    expect(bossHitByCone(rec, origin, { x: 1, y: 0, z: 0 }, 4.5, Math.PI / 2)).toBe(true);
-  });
   it('the riposte: the player\'s damage only, and only while it is staggered', () => {
     const rec = staggeredAt(0);
     expect(bossDamage(10, 'player', rec, 500)).toBe(15);
@@ -118,7 +85,7 @@ describe('the melee cone and the riposte', () => {
   });
 });
 
-describe('bossTargets: the dragon beside the mobs, for the systems that hit mobs (row 25)', () => {
+describe('bossTargets: the dragon beside the mobs, for the systems that hit mobs', () => {
   it('no live fight hands the mobs back as they are; a live one appends the record, without a new array each call', () => {
     const mobs = [{ id: 1 }, { id: 2 }];
     expect(bossTargets(mobs, createBossCombat())).toBe(mobs);

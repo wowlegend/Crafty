@@ -5,31 +5,6 @@ import { bootWorld } from '../../src/game/worldBoot.js';
 import * as worldSaves from '../../src/game/worldSaves.js';
 import { buildSaveData } from '../../src/game/saveSchema.js';
 
-/**
- * A LOAD CLAIMS A SLOT ONLY BY ITS ID, AND ONLY ONCE IT HAS LOADED (the deep audit's two REFUTED findings, kept as lane
- * L8's hardening). loadWorldData claimed the save's slot for the tab before its reducer ran, and only when the payload
- * carried an id:
- *   - ultra-state-saves-input-1: a payload with no id left the tab owning the slot it loaded BEFORE, so the next save
- *     wrote the new world over the old one. No writer has ever written a blob without its id, and the boot hands the
- *     slot's id it read (game/worldBoot.js), so no player path reaches it; an in-place load would.
- *   - ultra-state-saves-input-2: a save that threw in the reducer (a hand-edited chests blob that is no list, or not
- *     pairs) had already claimed its slot, so the next save wrote the world in memory over it. The boot resets a store
- *     whose load threw (DECISIONS 2026-10-30 item 219); an in-place load did not.
- * Now the claim comes after the reducer, a load with no id leaves the tab owning no slot (its next save mints one), and
- * a chests blob that is no list of pairs loads as the chests it holds that are pairs, as block edits already do
- * (saveSchema.js liveBlocks, liveChests).
- *
- * The real store and worldSaves over jsdom's localStorage; in-place loads are the store's loadWorldData, as a caller
- * that loads into a running game would make them; the boot case is the real bootWorld.
- *
- * Mutation-Proof: via scripts/dev/mutate.sh, receipts in the commit:
- *   L1 a load with no id keeps the claim it had                             -> RED expected
- *   L2 the claim comes before the reducer again                              -> RED expected
- *   L3 chests that are no list throw again                                   -> RED expected
- *   L4 plausible-wrong: an entry that is no pair is kept                     -> RED expected
- *   L0 identity (a comment edit)                                             -> must SURVIVE
- */
-
 const S = () => useGameStore.getState();
 const A = 'local_alpha';
 const B = 'local_bravo';

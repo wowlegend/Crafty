@@ -1,14 +1,10 @@
-/**
- * soulbind.ts — S2-B3-M2: the SOULBIND snare-channel SM (pure reducer). Snare is a 1.1s aim-gated channel — ctx.targetId is
- * the per-frame VALIDITY verdict computed at the apply-site (nearest snareable in cone+range+alive;
- * the mob keeps moving, so holding aim IS the skill — design §2). Validity loss breaks the channel
- * FREE (no cooldown — cooldown only arms on bind/completion); menu/death cancels. The squad/roster
- * truth lives in the store (M3+); this SM owns only the channel timer + cooldown.
- */
+// soulbind.ts: how long a creature is held in the aim before it joins, and two before they become one. A target that leaves the aim breaks the hold and costs
+// nothing; only a hold carried through has to rest after.
 import type { EntityId } from '../ecs/entity.ts';
 
-export const SNARE_CHANNEL_SEC = 1.1;  // hold-to-bind window (Kevin-tunable)
-export const SNARE_COOLDOWN_SEC = 1.5; // after a completed bind (anti-spam; breaks are free)
+/** How long the hold lasts, and the rest after a bind, seconds. */
+export const SNARE_CHANNEL_SEC = 1.1;
+export const SNARE_COOLDOWN_SEC = 1.5;
 
 /** The levels at which one more creature can follow: with the first of them comes the binding itself, and two places. */
 export const PLACES_AT = [4, 8, 12] as const;
@@ -41,8 +37,7 @@ export function makeSoulbindState(): SoulbindState {
   return { channeling: false, channelStart: 0, targetId: null, cooldownUntil: 0 };
 }
 
-/** targetId = the CURRENT valid snareable target id or null (apply-site computes it; a different id than locked =
- *  validity loss). canSnare: the binding is had, and there is room in the squad. */
+/** One frame of the binding. `targetId` is the creature that can be bound in the aim now, or null; `canSnare`: the binding is had, and there is room. */
 export function decideSoulbind(sm: SoulbindState, ctx: SnareTick): { sm: SoulbindState; action: SnareAction } {
   const out = { ...sm };
 
@@ -50,14 +45,13 @@ export function decideSoulbind(sm: SoulbindState, ctx: SnareTick): { sm: Soulbin
     if (!ctx.alive || !ctx.active) { out.channeling = false; out.targetId = null; return { sm: out, action: 'cancel' }; }
     if (ctx.targetId !== sm.targetId || ctx.targetId == null) {
       out.channeling = false; out.targetId = null;
-      return { sm: out, action: 'channelBreak' }; // free — no cooldown (design §2)
+      return { sm: out, action: 'channelBreak' };
     }
-    // 1e-9 epsilon: the channel window is boundary-INCLUSIVE — (10 + 1.1) - 10 is 1.0999999999999996
-    // in floats, and a frame landing exactly on the boundary must bind, not slip to the next frame.
+    // In floats (10 + 1.1) - 10 is a hair under 1.1, and that frame must bind.
     if (ctx.now - sm.channelStart >= SNARE_CHANNEL_SEC - 1e-9) {
       out.channeling = false;
       out.cooldownUntil = ctx.now + SNARE_COOLDOWN_SEC;
-      return { sm: out, action: 'bind' }; // apply-site converts the entity
+      return { sm: out, action: 'bind' };
     }
     return { sm: out, action: 'none' };
   }
@@ -72,8 +66,8 @@ export function decideSoulbind(sm: SoulbindState, ctx: SnareTick): { sm: Soulbin
   return { sm: out, action: 'none' };
 }
 
-// ===== S2-B3-M6: the FUSE channel (the snare reducer's twin) =====
-export const FUSE_CHANNEL_SEC = 1.4; // heavier than snare — two souls braid (Kevin-tunable)
+/** Two become one: heavier than a bind. */
+export const FUSE_CHANNEL_SEC = 1.4;
 
 export interface FuseState { channeling: boolean; channelStart: number; pairKey: string | null; cooldownUntil: number }
 export interface FuseTick extends ChannelTick { fuseEdge: boolean; canStart: boolean; pairKey: string | null }
@@ -83,13 +77,7 @@ export function makeFuseState(): FuseState {
   return { channeling: false, channelStart: 0, pairKey: null, cooldownUntil: 0 };
 }
 
-/** pairKey: the key of the two allies nearest the
- *  player within FUSE_RADIUS this frame, or null. canStart: that pair's fusion has a recipe, so the channel starts only
- *  when fusion can complete. canPay: the bar holds FUSE_COST now. The channel holds the pair it started on: the nearest
- *  pair is re-picked every frame and allies move, so a frame whose pair is another one breaks it, free, as a snare
- *  target leaving the aim does. A press that would start the channel but for the price is 'short', so the press can
- *  say why it did nothing; a pair with no recipe is not, since no bar would start that fuse. A channel whose price is
- *  gone when it ends is 'unpaid', as the bind's is. */
+/** One frame of the fusing. `pairKey` names the two allies nearest the player, or is null; `canStart`: something comes of those two. Another pair breaks it. */
 export function decideFuse(sm: FuseState, ctx: FuseTick): { sm: FuseState; action: FuseAction } {
   const out = { ...sm };
 
@@ -97,9 +85,9 @@ export function decideFuse(sm: FuseState, ctx: FuseTick): { sm: FuseState; actio
     if (!ctx.alive || !ctx.active) { out.channeling = false; out.pairKey = null; return { sm: out, action: 'cancel' }; }
     if (ctx.pairKey == null || ctx.pairKey !== sm.pairKey) {
       out.channeling = false; out.pairKey = null;
-      return { sm: out, action: 'fuseBreak' }; // free
+      return { sm: out, action: 'fuseBreak' };
     }
-    if (ctx.now - sm.channelStart >= FUSE_CHANNEL_SEC - 1e-9) { // boundary-inclusive (the snare epsilon)
+    if (ctx.now - sm.channelStart >= FUSE_CHANNEL_SEC - 1e-9) {
       out.channeling = false; out.pairKey = null;
       out.cooldownUntil = ctx.now + SNARE_COOLDOWN_SEC;
       return { sm: out, action: 'fuse' };

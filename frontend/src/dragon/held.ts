@@ -2,7 +2,7 @@
 // frame of the fight is the same frame on every run. A held tell shows its mark and its glow part of the way through its windup.
 import { bossCombat } from '../game/bossCombat.ts';
 import { DRAGON_MOVES } from '../game/dragonMoves.ts';
-import type { DragonHold } from '../render/lookbookSeam.ts';
+import type { DragonHold } from '../render/lookbookState.ts';
 import type { Camera } from 'three';
 import { decalFor, decalSpin, type Decal } from './marks.ts';
 import { showMark } from './GroundMarks.tsx';

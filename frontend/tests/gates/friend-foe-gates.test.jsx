@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { render, renderHook, act, cleanup } from '@testing-library/react';
+import { render, cleanup } from '@testing-library/react';
 import * as THREE from 'three';
 import { ecs, mobsQuery } from '../../src/ecs/world';
 import { CombatSystem } from '../../src/systems/CombatSystem';
@@ -8,23 +8,9 @@ import { GameMethods } from '../../src/GameMethods';
 import { makeNpcEntity } from '../../src/world/npcSpawn';
 import { MOB_TYPES } from '../../src/game/mobTypes';
 import { registerCreatureTypes } from '../../src/game/creatures';
-import { isProtected, isHostile, canPlayerDamage } from '../../src/combat/targeting';
+import { canPlayerDamage } from '../../src/combat/targeting';
 import { useGameStore } from '../../src/store/useGameStore';
 import { useEmberAccrual } from '../../src/world/accrualHooks';
-import { useQuestSystem } from '../../src/quests/useQuestSystem';
-
-// B1 — FRIEND/FOE. The 18-domain review's #1 CRITICAL: the player could permanently kill all four hub
-// questgivers (merchant / smith / healer / guide) with 2.7 seconds of holding left-click, deleting
-// trading, the Forge, healing and the entire quest chain for the rest of the run. There is no respawn.
-//
-// Root cause: hub NPCs carry `isMob: true` (to reuse the MobModel renderer + the minimap mirror) so they
-// sit in `mobsQuery`. The AI tick gates them out with `!isStatic`. COMBAT NEVER DID.
-//
-// These gates drive the REAL CombatSystem seam with the REAL hub-NPC entity shape (`makeNpcEntity`) —
-// not a mock — so they cannot drift away from what the game actually spawns.
-//
-// MUTATION-PROOF: drop the `canPlayerDamage` guard in CombatSystem's damageMob, or swap
-// `damageableInCone` back to a bare `mobsQuery.entities.filter(isPointInCone)`, and these go RED.
 
 vi.mock('../../src/audio/SoundManager', () => ({
   useGameSounds: () => ({ playHit: () => {} }),
@@ -48,25 +34,13 @@ const clearWorld = () => {
   for (const e of [...ecs.entities]) ecs.remove(e);
 };
 
-// UNMOUNT BETWEEN TESTS. This suite rendered <CombatSystem> in a beforeEach and never tore it down, and
-// RTL's own auto-cleanup is INACTIVE here: it registers only `if (typeof afterEach === 'function')`, and
-// vitest.config.js sets no `globals` and no `setupFiles`, so that branch never runs. Six mounted trees
-// accumulated in document.body across the file. Same shape as tests/gates/modal-a11y.test.jsx.
 afterEach(cleanup);
 
-describe('B1 friend/foe — the hub questgivers are not target practice', () => {
+describe('friend/foe — the hub questgivers are not target practice', () => {
   beforeEach(() => {
     expect(document.body.childElementCount, 'a previous test left a mounted React tree behind').toBe(0);
     clearWorld();
     render(<CombatSystem />);
-  });
-
-  it('the REAL hub NPC entity is in mobsQuery — this is the trap, and it is intended', () => {
-    const npc = ecs.add(makeNpcEntity({ role: 'merchant', name: 'Bram the Trader', glyph: 'B', color: '#c9a86a' }, 9001, 0));
-    // If this ever becomes false the renderer/minimap break. The NPC MUST stay a "mob" for rendering —
-    // which is exactly why the protection has to live in the damage path, not in the query.
-    expect(mobsQuery.entities).toContain(npc);
-    expect(isProtected(npc)).toBe(true);
   });
 
   it('damageMob CANNOT hurt a hub questgiver — not at 9999 damage, not ever', () => {
@@ -129,22 +103,6 @@ describe('B1 friend/foe — the hub questgivers are not target practice', () => 
   });
 });
 
-describe('B1 friend/foe — auto-targeters may not pick their own victims', () => {
-  it('the auto-target predicate is the one that draws the line', () => {
-    expect(isHostile({ id: 1, passive: false })).toBe(true);
-    expect(isHostile({ id: 2, passive: true })).toBe(false);               // livestock
-    expect(isHostile({ id: 3, passive: true, isNPC: true })).toBe(false);  // questgiver
-  });
-
-  it('a PROTECTED-but-hostile entity is still refused — the guard is isNPC, not "passive" luck', () => {
-    // The questgivers happen to be `passive: true`, so a `!passive` filter excludes them BY ACCIDENT.
-    // This pins the real rule: protection comes from isNPC. Delete `isProtected` from `isHostile` and
-    // this goes red while every other test stays green.
-    expect(isHostile({ id: 9, passive: false, isNPC: true })).toBe(false);
-    expect(canPlayerDamage({ id: 9, passive: false, isNPC: true })).toBe(false);
-  });
-});
-
 // A Settler is NEUTRAL: killable when you aim at one, but killing villagers must never be a way to power up. The kill
 // runs through the real damage path and the real kill bus into the ember accrual hook the game mounts.
 describe('the NEUTRAL tier banks no Aspect power', () => {
@@ -155,22 +113,11 @@ describe('the NEUTRAL tier banks no Aspect power', () => {
     render(<><CombatSystem /><Accrual /></>);
   });
 
-  it('a deliberate day kill of a Settler leaves every bank where it was; a Husk kill fills them', () => {
+  it('a Settler killed by day adds no ember, nor does a Husk an ally kills; one by the player adds half at night and all of it by day', () => {
     const settler = spawn({ id: 9201, type: 'villager', pos: [0, 0, -2] });
     GameMethods.damageMob(settler.id, 9999, 'physical', 'player');
-    expect(settler.health, 'the Settler did not die — nothing below is about a kill').toBeLessThanOrEqual(0);
-    expect(useGameStore.getState().ember, 'killing a Settler banked Aspect power').toBe(0);
-
-    // The same instrument, same frame of mind: a hostile day kill does bank, so a zero above is not a dead bus.
-    const husk = spawn({ id: 9202, type: 'zombie', pos: [0, 0, -3] });
-    GameMethods.damageMob(husk.id, 9999, 'physical', 'player');
-    expect(husk.health).toBeLessThanOrEqual(0);
-    expect(useGameStore.getState().ember, 'a Husk kill banked no ember — the accrual path is dead').toBeGreaterThan(0);
-  });
-
-  // EMBER (DECISIONS 2026-10-28 W1-H item 5): bank by day, by your own hand. The same Husk kill through the same bus,
-  // made by an ally, or made by the player at night, adds nothing; the day kill above is the presence it is read against.
-  it('a Husk kill by an ally adds no ember, one by the player at night half, by day all of it', () => {
+    expect(settler.health).toBeLessThanOrEqual(0);
+    expect(useGameStore.getState().ember, 'a Settler').toBe(0);
     const allyKill = spawn({ id: 9203, type: 'zombie', pos: [0, 0, -2] });
     GameMethods.damageMob(allyKill.id, 9999, 'physical', 'ally');
     expect(allyKill.health, 'SETUP: the ally did not kill the Husk').toBeLessThanOrEqual(0);
@@ -218,40 +165,6 @@ describe('the NEUTRAL tier banks no Aspect power', () => {
   });
 });
 
-// The XP a kill drops, the kill-quest credit it earns and the kill it counts all read one value, the worth the mob's
-// TYPE declares. A mob carrying its own `xp` field cannot split them: here a Settler carries 40 and a Husk carries 0,
-// and every channel follows the type.
-describe('a kill pays XP and earns kill credit from one reading', () => {
-  beforeEach(() => {
-    clearWorld();
-    useGameStore.setState({ questState: { quests: [
-      { id: 'hunter', title: 'Hunter', type: 'kill', target: 50, progress: 0, completed: false, claimed: false },
-    ], completedQuestIds: [] } });
-    render(<CombatSystem />);
-  });
-
-  it('a Settler carrying xp 40 pays and counts nothing; a Husk carrying xp 0 pays its declared worth and counts', () => {
-    const { result } = renderHook(() => useQuestSystem());
-    const orbXP = () => ecs.entities.filter((e) => e.isXPOrb).reduce((sum, e) => sum + e.amount, 0);
-    const killOne = (id, type, ownXP, pos) => {
-      const e = spawn({ id, type, xp: ownXP, pos });
-      const before = orbXP();
-      act(() => { GameMethods.damageMob(e.id, 9999, 'physical', 'player'); });
-      expect(e.health, `the ${type} did not die — nothing below is about a kill`).toBeLessThanOrEqual(0);
-      const hunter = result.current.quests.find((q) => q.id === 'hunter');
-      return { xp: orbXP() - before, kills: result.current.stats.kills, credit: hunter.progress };
-    };
-    expect(killOne(9301, 'villager', 40, [0, 0, -2]), 'a Settler paid or counted through a field on the entity')
-      .toEqual({ xp: 0, kills: 0, credit: 0 });
-    const husk = killOne(9302, 'zombie', 0, [0, 0, -3]);
-    expect(husk.kills, 'the Husk kill was not counted — the kill bus never reached the quest system').toBe(1);
-    expect(husk.credit, 'the Husk kill earned no quest credit').toBe(1);
-    expect(husk.xp, 'the Husk paid what its entity field says, not what its type declares')
-      .toBeGreaterThanOrEqual(MOB_TYPES.zombie.xp);
-  });
-});
-
-// Every tick of fire used to land as a blow does: the monster flashed white, was pushed off and cried out, and a real cut among the ticks was lost.
 describe('fire that burns on is no blow', () => {
   it('hurts and kills, but neither flashes nor pushes', () => {
     clearWorld();

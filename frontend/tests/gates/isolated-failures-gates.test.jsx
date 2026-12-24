@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+// One reactor that throws is reported and strands nobody.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { EVENTS, on, emit, _resetBus } from '../../src/game/eventBus.js';
@@ -11,8 +12,6 @@ import { woundDragon } from '../_support/woundDragon.js';
 import { bossTierStats } from '../../src/game/bossTier.js';
 import { ISOLATED_PREFIX, isolatedFailureTracker } from '../e2e/_isolatedFailures.js';
 
-// One reactor or effect that throws leaves the rest running, and is seen: a console line under the prefix the e2e side reads, and one
-// more on the DEV counter.
 const INITIAL = useGameStore.getState();
 const seen = () => (window.__isolatedFailures.count);
 
@@ -94,7 +93,6 @@ describe('runIsolatedEffects reports each failed effect by name and returns the 
     expect(out, 'the failed effect was dropped with no console line').toHaveLength(1);
     expect(out[0]).toBe('isolated failure in sound: Error(no audio)');
   });
-
 });
 
 describe('the real boss hook reports its isolated effects when they throw', () => {

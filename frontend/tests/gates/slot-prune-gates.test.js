@@ -5,34 +5,6 @@ import { bootWorld, saveWorldInPlay, writeBootNote } from '../../src/game/worldB
 import * as worldSaves from '../../src/game/worldSaves.js';
 import { buildSaveData } from '../../src/game/saveSchema.js';
 
-/**
- * EMPTY WORLDS DO NOT PILE UP (AUDIT:lane:L8-save-slot-lifecycle; the orphan half of
- * AUDIT:persistence:returning-player-never-resumed). Until lane L2 every visit minted a Save_<time> slot holding a fresh
- * world, and nothing deleted one: players' disks hold those orphans now, and every New World still mints one. Each
- * costs storage, and at the origin's quota every save stops. Now a browser keeps at most KEEP_EMPTY_SLOTS (3) worlds
- * that nobody named (the Save_<time> placeholder) and nothing was earned in, the newest; the boot and every new slot
- * delete the rest, and a save that fails for room deletes every such world but its own and tries once more. A world
- * with anything earned in it, or a name the player chose, is never deleted.
- *
- * The real store, the real boot (game/worldBoot.js, its note in jsdom's sessionStorage as a switch leaves it) and the
- * real worldSaves over jsdom's localStorage. A "session" is a page load: the store back to its initial state, then
- * the boot. The quota case stands a byte budget in for the browser's quota, at Storage.prototype.setItem.
- * BLIND SPOT: a real quota. A reached shrine counts as earned (lane L8 round 2), though reaching one grants nothing.
- *
- * Mutation-Proof: via scripts/dev/mutate.sh, receipts in the commit:
- *   P1 a new slot prunes nothing                                         -> RED expected
- *   P2 the boot prunes nothing                                           -> RED expected (the orphans on disk)
- *   P3 plausible-wrong: progress is not read (every placeholder is empty) -> RED expected
- *   P4 plausible-wrong: a named world counts as a placeholder            -> RED expected
- *   P5 plausible-wrong: the oldest empties are kept, not the newest      -> RED expected
- *   P6 a failed write is not retried after the prune                      -> RED expected (the quota case)
- *   P8 the saves are deleted when the index write is refused              -> RED expected
- *   RV1-RV7 one read of what was earned dropped each (XP, a block, a chest, the win, a claimed quest, a level, a save
- *     with no progression slice counted empty)                           -> RED expected (the one-field case)
- *   S1 a reached shrine not read; S2 plausible-wrong: the rewarded list read for it -> RED expected (the one-field case)
- *   P0 identity (a comment edit)                                         -> must SURVIVE
- */
-
 const S = () => useGameStore.getState();
 let clock = Date.parse('2026-10-31T09:00:00Z');
 const tick = (min = 1) => { clock += min * 60000; vi.setSystemTime(new Date(clock)); };

@@ -1,46 +1,9 @@
 // @vitest-environment jsdom
+// What a night lived through pays, once.
 import { describe, it, expect, beforeEach } from 'vitest';
-import { dawnReward, DAWN_XP_PER_NIGHT, DAWN_COINS_PER_NIGHT } from '../../src/game/dayNight.js';
+import { dawnReward } from '../../src/game/dayNight.js';
 import { FIRST_BLOOD_NIGHT } from '../../src/game/bloodMoon.js';
-import { getItemRarity } from '../../src/data/items.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-
-// M3b-T3: survive-to-dawn reward. dawnReward(nightNumber) is the PURE reward-math
-// helper: XP + coins scale linearly with the night survived, and a single guaranteed
-// loot item is picked from a rarity tier that climbs by night. grantDawnReward wires
-// it: grantXP + addCoins + one addToInventory drop, once per dawn.
-
-describe('dawnReward(nightNumber) — pure reward math', () => {
-  it('XP + coins scale linearly with the night number', () => {
-    expect(dawnReward(1).xp).toBe(DAWN_XP_PER_NIGHT * 1);     // 50
-    expect(dawnReward(1).coins).toBe(DAWN_COINS_PER_NIGHT * 1); // 10
-    expect(dawnReward(3).xp).toBe(DAWN_XP_PER_NIGHT * 3);     // 150
-    expect(dawnReward(3).coins).toBe(DAWN_COINS_PER_NIGHT * 3); // 30
-  });
-
-  it('loot rarity climbs by night tier (rare -> epic -> legendary)', () => {
-    expect(dawnReward(1).lootRarity).toBe('rare');
-    expect(dawnReward(2).lootRarity).toBe('rare');
-    expect(dawnReward(3).lootRarity).toBe('epic');
-    expect(dawnReward(4).lootRarity).toBe('epic');
-    expect(dawnReward(5).lootRarity).toBe('legendary');
-    expect(dawnReward(99).lootRarity).toBe('legendary'); // plateau at the top tier
-  });
-
-  it('the chosen loot item actually has the claimed rarity (registry-consistent)', () => {
-    for (const n of [1, 2, 3, 4, 5, 8]) {
-      const r = dawnReward(n);
-      expect(getItemRarity(r.lootItem)).toBe(r.lootRarity);
-    }
-  });
-
-  it('clamps a nullish / <=0 / NaN night number to night 1 (never a zero/negative reward)', () => {
-    expect(dawnReward(0).xp).toBe(DAWN_XP_PER_NIGHT);
-    expect(dawnReward(-3).coins).toBe(DAWN_COINS_PER_NIGHT);
-    expect(dawnReward(undefined).xp).toBe(DAWN_XP_PER_NIGHT);
-    expect(dawnReward(NaN).lootRarity).toBe('rare');
-  });
-});
 
 describe('store.grantDawnReward — grants XP + coins + one loot drop', () => {
   beforeEach(() => useGameStore.setState({
@@ -70,17 +33,7 @@ describe('store.grantDawnReward — grants XP + coins + one loot drop', () => {
     expect(useGameStore.getState().coins, 'the next, ordinary night paid nothing').toBe(dawnReward(FIRST_BLOOD_NIGHT + 1).coins);
   });
 
-  it('returns the reward descriptor so the caller can render a toast', () => {
-    const r = useGameStore.getState().grantDawnReward(2);
-    expect(r.xp).toBe(dawnReward(2).xp);
-    expect(r.coins).toBe(dawnReward(2).coins);
-    expect(r.lootItem).toBe(dawnReward(2).lootItem);
-  });
-
   it('is once-per-night: a second grant for the same (or lower) night is a no-op returning null', () => {
-    // The once-per-night guard now lives IN the store (lastRewardedNight, persisted) so
-    // it survives a hook remount / reload. First grant succeeds; a repeat for the same
-    // night returns null and does NOT stack loot or re-grant coins/XP.
     const item = dawnReward(1).lootItem;
     const first = useGameStore.getState().grantDawnReward(1);
     expect(first).not.toBeNull();

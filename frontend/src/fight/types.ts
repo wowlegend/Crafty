@@ -21,7 +21,6 @@ export type BlowKind = 'edge' | 'point' | 'blunt' | 'claw' | 'bite' | 'wave';
 export type Force = 1 | 2 | 3 | 4 | 5;
 export type Reaction = 'flinch' | 'stagger' | 'reel' | 'launch' | 'knockdown' | 'crumple';
 export type Material = 'flesh' | 'hide' | 'bone' | 'bark' | 'chitin' | 'stone' | 'metal' | 'ember' | 'ice' | 'spirit';
-export type Side = 'F' | 'B' | 'L' | 'R';
 
 /** What a move does to whom it meets. */
 export interface BlowShape {
@@ -73,8 +72,6 @@ export interface Move {
   aside?: Track;
   /** While it cannot be touched. */
   safe?: readonly [number, number];
-  /** When it strikes the ground, if nothing was in the way. */
-  floor?: number;
   /** How fast it turns to its target until it is live, radians a second. */
   turn: number;
   path: Path;

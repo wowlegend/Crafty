@@ -12,7 +12,7 @@ import { aside } from '../powers/stage.ts';
 /** The ice's face stands a little out of the water, over the waves and past where travel/ calls a body wet. */
 export const ICE_TOP = SEA_LEVEL + 0.95;
 /** A slab's side, metres, and half its depth. */
-export const SLAB_M = 1.6;
+const SLAB_M = 1.6;
 const HALF_DEEP = 0.4;
 /** How far round the feet it freezes, how long that lasts, and how long a floe does. */
 const STEP_M = 4.6;

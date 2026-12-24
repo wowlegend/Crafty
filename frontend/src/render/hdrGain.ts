@@ -1,10 +1,5 @@
-// hdrGain.js — lifting a colour past the composer's bloom threshold (feedback-grammar plan M4).
-//
-// A material's toneMapped flag does nothing in this scene: three tone-maps a material only when it renders straight to
-// the screen, and the scene always renders into the chain's half-float
-// buffer, tone-mapped once after Bloom. So what makes a colour bloom is its LUMINANCE in that buffer: a gain on the
-// colour. The weights are the ones three hands every shader's luminance() (ColorManagement.getLuminanceCoefficients,
-// Rec. 709 in the linear working space), which is what the bloom pass's threshold compares against.
+// hdrGain.ts: lifts a colour past the bloom's threshold. The scene is drawn into the chain's half-float buffer and tone-mapped once,
+// so a material's toneMapped flag does nothing and what makes a colour bloom is its luminance there, by three's own weights.
 import * as THREE from 'three';
 
 /** The luminance above which a colour blooms (render/nodePostFx.tsx). */

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { makeWorldNoise } from '../world/worldNoise.js';
-import { computeHeight, landBeforeMissions, LAIR_SITE, LAIR_CALM_INNER } from '../world/heightAt.js';
+import { computeHeight, landBeforeMissions } from '../world/heightAt.js';
+import { LAIR_SITE, LAIR_CALM_INNER } from '../world/wilds.ts';
 import { columnSurface } from '../world/columnSurface.js';
 import { surfaceBlockAt, seedClimate } from '../world/climate.js';
 import { landmarkAt } from '../world/shrines.js';

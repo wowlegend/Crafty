@@ -8,7 +8,7 @@ import { damageableInCone } from '../combat/targeting.js';
 import { isPointInCone } from '../combat/cone.js';
 import { bossCombat } from '../game/bossCombat.js';
 import { net } from '../net/role.js';
-import { resetWorldClock, worldNow } from '../game/worldClock.js';
+import { worldNow } from '../game/worldClock.js';
 import { isFrozen, shatter } from '../game/frost.js';
 import { weaponMoves, ALL_WEAPONS } from '../game/weapons.js';
 import { G, builtLand, hut } from '../../tests/_support/builtLand.js';
@@ -27,7 +27,6 @@ const swing = (name, { heavy = false, step = 1, dealt = 20 } = {}) => {
 const hurt = () => mobsQuery.entities.filter((e) => e.health < e.maxHealth);
 
 beforeEach(() => {
-  resetWorldClock?.();
   resetArms();
   GameMethods.checkMobsInMeleeCone = (p, d, r, a) => damageableInCone(mobsQuery.entities, p, d, r, a, useGameStore.getState().getMobFloor);
   GameMethods.damageMob = (mobId, damage) => {

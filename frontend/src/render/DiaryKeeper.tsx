@@ -18,7 +18,7 @@ function onRejection({ reason }: PromiseRejectionEvent) {
   diary.trouble(what);
 }
 
-/** @param playing the canvas runs at its play pace: no title, no panel, a focused window (render/canvasPace.js). */
+/** @param playing the canvas runs at its play pace: no title, no panel, a focused window (render/canvasPace.ts). */
 export function DiaryKeeper({ playing }: { playing: boolean }) {
   const on = useRef(false);
   useLayoutEffect(() => { on.current = playing; diary.rest(); }, [playing]);

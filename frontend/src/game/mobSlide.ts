@@ -1,9 +1,6 @@
-// mobSlide.ts — a struck monster thrown back over a few frames, and tossed off its feet by the blows that lift.
-//
-// The knockback field (game/shove.ts drainKnockback) moves a mob in one frame, which is right for a nudge and wrong
-// for a blow with weight: the eye needs to follow the body. A slide is metres still to go, spent fast at first and slower
-// at the end, through the same wall rule. While it lasts, the main thread owns the position (systems/AIWorkerSystem.jsx
-// keeps a worker's older one out).
+// mobSlide.ts: a struck monster thrown back over a few frames, fast at first and slower at the end, and off its feet by the blows that lift. A blow with
+// weight has to be followed by the eye; a nudge moves in one frame (game/shove.ts drainKnockback). While it lasts, what an older reply of the mind says
+// of its place is not taken (systems/AIWorkerSystem.tsx).
 import type { Mob } from '../ecs/entity.ts';
 import type { Triple } from '../types/place.ts';
 import { shoveAgainstWalls } from './shove.ts';
