@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [live, weigh]
+        mode: [alone, three]
     defaults:
       run:
         working-directory: frontend
@@ -31,6 +31,10 @@ jobs:
         run: npx vite build --minify false | tail -1 && node scripts/try/weigh.mjs
       - if: matrix.mode == 'wild'
         run: npx vite build --minify false | tail -1 && timeout 400 node tests/robot/run.mjs --hands keys --save tests/saves/2026-12-23-pup-and-glider.json --seed 930 --legs "title,anything goes" --profile --pictures stops --out try
+      - if: matrix.mode == 'alone'
+        run: npx vite build --minify false | tail -1 && timeout 200 node tests/robot/run.mjs --hands phone --seed 930 --legs "title,first fight" --profile --pictures stops --out try/a
+      - if: matrix.mode == 'three'
+        run: npx vite build --minify false | tail -1 && for i in 1 2 3; do timeout 200 node tests/robot/run.mjs --hands phone --seed 93$i --legs "title,first fight" $([ $i = 1 ] && echo --profile) --pictures stops --out try/$i > try-$i.log 2>&1 & done; wait; tail -n 60 try-*.log
       - uses: actions/upload-artifact@v7
         if: always()
         with:
