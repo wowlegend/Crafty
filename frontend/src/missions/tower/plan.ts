@@ -42,8 +42,10 @@ export const otherCopy = (copy: Copy): Copy => (copy === 'up' ? 'down' : 'up');
 /** A point of the tower's own frame in a copy, site-local { x, h, z }, and back. */
 export const toCopy = (copy: Copy, p: Own): Local => (copy === 'up' ? { x: -p.x, h: TOP_N - p.n, z: p.z } : { x: p.x, h: p.n - DOWN_H, z: p.z });
 export const toOwn = (copy: Copy, p: Local): Own => (copy === 'up' ? { x: -p.x, n: TOP_N - p.h, z: p.z } : { x: p.x, n: p.h + DOWN_H, z: p.z });
-/** Which copy a height over the crater's floor is in. */
+/** Which copy a height over the crater's floor is in, under the crater. */
 export const copyAt = (h: number): Copy => (h > -4 ? 'up' : 'down');
+/** Which copy a place is in. The land falls away downhill of the crater, lower than the roof of the standing copy, and out there is only the found one. */
+export const copyOf = (p: Local): Copy => (Math.abs(p.x) > -BOUNDS.x[0] || Math.abs(p.z) > -BOUNDS.z[0] ? 'up' : copyAt(p.h));
 
 /** The rooms: eight-sided, `a` metres from the middle to each side, n from floor to ceiling. */
 export const ROOMS: Readonly<Record<RoomName, Room>> = {

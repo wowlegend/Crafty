@@ -33,17 +33,19 @@ export function floorAt(x: number, z: number, y: number) {
   return top;
 }
 
-/** Whether feet at (x, y, z) stand in something: a barrel, the wheel, the mast, the face of a higher deck. */
-function blocked(x: number, y: number, z: number) {
+/** How far in feet at (x, y, z) stand in something: a barrel, the wheel, the mast, the face of a higher deck. 0 where they are free. */
+function inside(x: number, y: number, z: number) {
   const deck: number | null = deckAt(x, z);
-  if (deck !== null && deck - y > STRIDE) return true;
-  if (Math.hypot(x - MAST.x, z - MAST.z) < 0.45 + R && y < NEST.y - 1) return true;
+  if (deck !== null && deck - y > STRIDE) return Infinity;
+  let deep = y < NEST.y - 1 ? Math.max(0, 0.45 + R - Math.hypot(x - MAST.x, z - MAST.z)) : 0;
   for (const s of SOLIDS) {
-    if (x < s.x[0] - R || x > s.x[1] + R || z < s.z[0] - R || z > s.z[1] + R) continue;
-    if (y < (deckAt((s.x[0] + s.x[1]) / 2, (s.z[0] + s.z[1]) / 2) ?? 0) + s.h - 0.12) return true;
+    const by = Math.min(x - s.x[0], s.x[1] - x, z - s.z[0], s.z[1] - z) + R;
+    if (by > deep && y < (deckAt((s.x[0] + s.x[1]) / 2, (s.z[0] + s.z[1]) / 2) ?? 0) + s.h - 0.12) deep = by;
   }
-  return false;
+  return deep;
 }
+/** Whether feet at `at` may go to (x, z). Whoever came down close by a thing may walk out of it, and no further in. */
+const mayGo = (at: Footing, x: number, z: number) => { const deep = inside(x, at.y, z); return deep === 0 || deep < inside(at.x, at.y, at.z); };
 
 /** Whether feet at (x, y, z) are held in by her bulwarks. They sweep down from a high deck to a low one, so whoever drops
  *  off the end of the quarterdeck is still inside them. */
@@ -63,10 +65,10 @@ export function walkDeck(at: Footing, d: { x: number; y: number; z: number }) {
   const n = Math.max(1, Math.ceil(Math.hypot(d.x, d.z) / 0.2));
   for (let i = 0; i < n; i++) {
     const nx = at.x + d.x / n;
-    if (!blocked(nx, at.y, at.z)) at.x = nx;
+    if (mayGo(at, nx, at.z)) at.x = nx;
     let nz = at.z + d.z / n;
     if (railed(at.x, at.y, at.z)) nz = Math.min(STERN_Z - 0.2 - R, Math.max(BOW_STOP, nz));
-    if (!blocked(at.x, at.y, nz)) at.z = nz;
+    if (mayGo(at, at.x, nz)) at.z = nz;
     if (railed(at.x, at.y, at.z)) {
       const room = Math.max(0, halfBeam(at.z) - RAIL.thick - R);
       at.x = Math.min(room, Math.max(-room, at.x));

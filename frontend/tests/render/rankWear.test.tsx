@@ -2,6 +2,7 @@
 import { flatBonesOf } from '../../src/render/flatBones.ts';
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 import * as THREE from 'three';
+import * as W from 'three/webgpu';
 import React from 'react';
 import { modelsFromDisk } from './_modelsFromDisk.js';
 
@@ -11,6 +12,8 @@ import { modelsFromDisk } from './_modelsFromDisk.js';
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
 modelsFromDisk();
 const { mountR3F } = await import('../gates/_r3f.jsx');
+const { buildNodeMesh } = await import('../gates/_nodeBuild.js');
+const { LordMist } = await import('../../src/render/LordMist.tsx');
 const { CharacterBody, loadCharacter } = await import('../../src/render/CharacterBody.jsx');
 const { wearDims } = await import('../../src/render/RankWear.tsx');
 const { nametagY, rankStature } = await import('../../src/night/eliteLook.js');
@@ -121,4 +124,20 @@ describe('a rank on an authored body', () => {
       await h.unmount();
     }
   });
+});
+
+// The fireflies' material hangs each light over the map of the ground at its own place in the world. The mist's places are the lord's own, so in
+// that material it hung as a knot of lights twenty metres over the lord's head.
+it("a blood lord's mist lies where its seeds say, and asks no map of the ground", async () => {
+  const h = await mountR3F(<LordMist entity={{ dyingUntil: null } as never} />);
+  await h.step(1);
+  const mist = h.three().scene.children.find((o) => (o as THREE.InstancedMesh).isInstancedMesh) as THREE.InstancedMesh;
+  const mesh = new W.InstancedMesh(mist.geometry, mist.material as W.Material, 24), scene = new W.Scene();
+  mesh.frustumCulled = false;
+  scene.add(mesh);
+  const { vertex, logged } = await buildNodeMesh(W.WGSLNodeBuilder, mesh, scene);
+  expect(logged).toEqual([]);
+  expect(vertex).toMatch(/aSeed/);
+  expect(vertex).not.toMatch(/texture(Load|Sample)/);
+  await h.unmount();
 });

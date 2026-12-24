@@ -27,6 +27,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serveVite } from '../visual/_serve.mjs';
 import { LOOKBOOK_PLACES } from '../visual/_lookbook.mjs';
+import { BLANK, worldSpread } from '../visual/_worldShot.mjs';
 import { createProceduralVoxelTextures } from '../../src/world/proceduralTextures.ts';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -349,15 +350,8 @@ if (import.meta.main) {
     //    question; Playwright's default state would add a visibility test the render check below already answers.
     await page.waitForSelector('canvas, [data-testid="title-screen"]', { state: 'attached', timeout: 45000 });
 
-    // 2. DOES IT RENDER? A mounted canvas that never presents is a blank frame;
-    //    a production bundle that boots and draws nothing looks identical to
-    //    "loaded fine" from the outside.
-    // FOUR seconds, and the bar is ONE frame. Measured on this machine: the bundle renders at 1-3 rAF
-    // per second under the SwiftShader CPU rasteriser, so a 1.5s window legitimately catches zero and the
-    // first version of this check reported a false failure against a bundle that was rendering the whole
-    // game correctly. The bar stays at one frame deliberately — the same bar assertBrowserProducesFrames
-    // uses — because the question is "does it render at all", not "how fast". A performance budget is a
-    // different instrument with a different failure mode.
+    // 2. DOES THE PAGE GO ON? One frame of its own in four seconds: a software rasteriser on a busy machine gives one to three a second,
+    // and none in 1.5 s now and then. Whether the world is in the picture is asked at the coast, below.
     const frames = await page.evaluate(
       () => new Promise((res) => {
         let n = 0;
@@ -367,7 +361,7 @@ if (import.meta.main) {
         setTimeout(() => res(n), 5000); // always resolves, even if rAF never fires
       })
     );
-    if (frames === 0) errors.push('the production bundle rendered ZERO frames in 4s — it boots but does not draw');
+    if (frames === 0) errors.push('the page of the production bundle gave no frame in 4 s: it boots and hangs');
 
     // 3. IS THE GL CONTEXT ALIVE? A lost context draws nothing while the DOM looks perfectly healthy.
     const lost = await page.evaluate(() =>
@@ -378,7 +372,7 @@ if (import.meta.main) {
     );
     if (lost > 0) errors.push(`${lost} canvas/canvases have a LOST WebGL context`);
 
-    console.log(`prod-smoke: booted, ${frames} frames in 4s, ${lost} lost context(s)`);
+    console.log(`prod-smoke: booted, the page gave ${frames} frames in 4s, ${lost} lost context(s)`);
 
     // GL ERROR POLL — see the GL_LEDGER docblock above for why this, and not the console handler.
     const gl = await page.evaluate(
@@ -484,6 +478,11 @@ if (import.meta.main) {
     const pv = programVerdict(links);
     console.log(`prod-smoke: ${pv.line}`);
     if (!pv.ok) errors.push(pv.control ? `${pv.line} (world built: ${worldBuilt}; ${staged}; eye ${JSON.stringify(eye)})` : pv.line);
+    // THE WORLD IS IN THE PICTURE: programs that link and are used can still draw black. It holds no landing before some of GitHub's machines
+    // have said what a good build gives here; the full suite's smoke spec asks the same on a real card, and there the guard acts on it.
+    const spread = await worldSpread(page, { timeout: 30000 }).catch((e) => String(e.message).split('\n')[0]);
+    console.log(`prod-smoke: the coast's lightest and darkest: ${spread} (of 255 apart)`);
+    if (!(spread > BLANK)) console.log(`::warning title=The production build may draw nothing::the coast's picture: ${spread}, and one of a drawn world is over ${BLANK}`);
 
     // THE OFFLINE COPY — see offlineVerdict. The server is stopped here, so this stays last.
     const header = readFileSync(resolve(dist, 'sw.js'), 'utf8').split('\n')[0];

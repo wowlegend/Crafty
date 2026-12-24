@@ -9,6 +9,8 @@ import * as saves from '../../src/game/worldSaves.js';
 import { keepBeforeVisit, keptBeforeVisit } from '../../src/net/beforeVisit.ts';
 import { joinedSave, homeSave, readWorldPart, worldPart } from '../../src/net/guestSave.js';
 import { SHARED_STATE } from '../../src/net/shared.js';
+import { FIRST_BLOOD_NIGHT, bloodMoonUp } from '../../src/game/bloodMoon.ts';
+import { tallyOf } from '../../src/night/tally.ts';
 import { WorldManager } from '../../src/ui/menu/WorldManager.jsx';
 
 const reload = vi.hoisted(() => vi.fn());
@@ -96,5 +98,31 @@ describe('what a friend opened is remembered at home', () => {
     // Playing at home between the visits keeps it.
     S().loadWorldData(after);
     expect(visit(wire(buildSaveData(S(), { position: AT })), 'local_host', [])).toEqual(['3_4']);
+  });
+});
+
+describe('a blood moon at home and one at a friend\'s', () => {
+  const NIGHT = { gameTime: 900, isDay: false, nightCount: FIRST_BLOOD_NIGHT }, WON = { night: FIRST_BLOOD_NIGHT, felled: 12, coins: 140, crates: 3 };
+  const saved = (state) => wire(buildSaveData({ ...useGameStore.getInitialState(), ...state }, { position: AT }));
+  const visit = (home, host) => { S().loadWorldData(joinedSave(home, readWorldPart(wire(worldPart(host)), SHARED_STATE), AT, 'local_host')); };
+
+  it('count apart, though both are their world\'s fourth night', () => {
+    const home = saved({ gameTime: 1300, nightCount: 5, bloodTally: WON });
+    visit(home, saved(NIGHT));
+    expect(bloodMoonUp(S()), 'SETUP: no blood moon is up there').toBe(true);
+    expect(tallyOf(S()).felled).toBe(0);
+    useGameStore.setState({ bloodTally: { ...WON, felled: 1 } });
+    expect(homeSave(home, buildSaveData(S(), { position: AT })).progression.bloodTally).toEqual(WON);
+    S().loadWorldData(homeSave(saved({ gameTime: 300, nightCount: 3 }), buildSaveData(S(), { position: AT })));
+    useGameStore.setState(NIGHT); // home's own falls, the next dusk
+    expect(tallyOf(S()).felled).toBe(0);
+  });
+
+  it('and the siege a player left at home is still theirs when they are back', () => {
+    const siege = { night: FIRST_BLOOD_NIGHT, wave: 2, felled: [0, 1] }, home = saved({ ...NIGHT, siege });
+    visit(home, saved({ ...NIGHT, siege: { ...siege, wave: 4, felled: [] } }));
+    expect(S().siege).toMatchObject({ wave: 4 });
+    S().loadWorldData(homeSave(home, buildSaveData(S(), { position: AT })));
+    expect(S().siege).toMatchObject(siege);
   });
 });

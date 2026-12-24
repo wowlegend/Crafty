@@ -3,11 +3,17 @@ import { FRESH, objective, sanitize, step, stoneHome } from './rules.ts';
 import { COPIES, RAIL, ROOMS, copyAt, otherCopy, roomAt, stoneAt, stoneIn, toCopy, toOwn } from './plan.ts';
 import { ROLL_MS, rollLeft } from './turn.ts';
 import { RISE_Z, makeTower } from './run.ts';
+import { outsideClay } from './outside.ts';
 import { rematches } from '../live.ts';
 import { packMob, unpackMob } from '../../net/mobSync.ts';
 import { mobEntity } from '../../game/mobTypes.js';
 import { useGameStore } from '../../store/useGameStore';
-import { Vector3 } from 'three';
+import { PerspectiveCamera, Vector3 } from 'three';
+import { worldNow } from '../../game/worldClock.js';
+import { applyMobUpdate, buildMobPayload } from '../../game/mobStateSync.ts';
+import { setActive } from '../../input/inputState.js';
+import { shotEnd } from '../../render/shotView.ts';
+import type { Mob } from '../../ecs/entity.ts';
 
 const push = (s: typeof FRESH, copy: 'up' | 'down', by: number) => step(s, 'push', { copy, by });
 
@@ -63,8 +69,9 @@ describe('the tower\'s two copies', () => {
 describe('the tower with friends in it', () => {
   // One tower a page, on the game's own store.
   const mobs: ReturnType<typeof mobEntity>[] = [];
+  let clock = 5000;
   const run = makeTower({
-    getState: useGameStore.getState, setState: useGameStore.setState, now: () => 5000, mobs: () => mobs, remove: (e: object) => mobs.splice(mobs.indexOf(e as never), 1),
+    getState: useGameStore.getState, setState: useGameStore.setState, now: () => clock, mobs: () => mobs, remove: (e: object) => mobs.splice(mobs.indexOf(e as never), 1),
     sites: () => ({ tower: { x: 500, z: 0, y: 60, floor: 58, turn: 0 } }),
   } as never);
   const spawnMob = (x: number, z: number, type: string, y: number, how: { tag: object }) => { mobs.push(Object.assign(mobEntity(type, mobs.length + 1, new Vector3(x, y + 0.5, z)), how.tag)); return mobs.length; };
@@ -109,7 +116,69 @@ describe('the tower with friends in it', () => {
     expect(fell).toBe('tower');
   });
 
+  it('the tortoise falls to the same spot of the hall, though the mind\'s word on where it stood comes after the turn', () => {
+    inHall({ works: true });
+    const e = mobs[0] as never as Mob, own = () => { const l = run.local(e.position.x, e.position.y, e.position.z); return toOwn(copyAt(l.h), l); };
+    Object.assign(e.position, run.world({ x: 4, h: 0.5 - 52, z: 1 }));
+    const word = { ...buildMobPayload(e), x: e.position.x - 0.1, z: e.position.z }; // it has taken a step
+    run.ask('turn', 'down');
+    run.changed();
+    applyMobUpdate(e, word as never, 5000);
+    expect(own()).toMatchObject({ x: expect.closeTo(4, 2), z: expect.closeTo(1, 2) });
+    applyMobUpdate(e, { ...word, x: e.position.x + 0.1 } as never, 5067);
+    expect(own().x, 'and walks on').toBeCloseTo(3.9, 2);
+  });
+
+  it('a film that runs as a friend turns the tower ends, and its player looks on at what they looked at', () => {
+    const at = (h: number, z: number) => run.world({ x: 0, h, z }), body = { translation: () => at(1, 3), setTranslation() {} };
+    const world = { propagateModifiedBodyPositionsToColliders() {} };
+    const seen = [false, true].map((filmed) => {
+      inHall({ seen: true });
+      const camera = new PerspectiveCamera(), eye = at(1 + 0.67, 3);
+      useGameStore.setState({ playerPosition: eye, missionShot: filmed ? { at: worldNow(), cuts: [{ from: at(6, 0), look: at(0, 4), ms: 3000 }] } : null } as never);
+      camera.position.copy(eye); camera.rotation.set(0.1, 0.7, 0, 'YXZ');
+      run.before({ camera, world, body } as never);
+      setActive(true);
+      shotEnd(camera);
+      run.ask('turn', 'up');
+      run.changed();
+      run.before({ camera, world, body } as never);
+      setActive(false);
+      expect(useGameStore.getState().missionShot, 'the film is over').toBe(null);
+      return [...camera.position.toArray(), ...camera.getWorldDirection(new Vector3()).toArray()].map((v) => +v.toFixed(4) + 0);
+    });
+    expect(seen[1]).toEqual(seen[0]);
+  });
+
+  it('the wave of its landing meets whoever stands in its way, however few frames are drawn', () => {
+    for (let far = 3; far <= 7; far += 0.5) {
+      inHall({ works: true, hall: true });
+      const e = mobs[0] as never as Mob, eye = run.world({ x: 0, h: 1.62 - 52, z: far - 4 });
+      let hits = 0;
+      useGameStore.setState({ playerPosition: eye, isAlive: true, playerRigidBodyRef: { current: null }, damagePlayer: () => { hits++; } } as never);
+      Object.assign(e.position, run.world({ x: 0, h: 0.5 - 52, z: -4 }));
+      Object.assign(e, { crusted: true, waveX: e.position.x, waveZ: e.position.z });
+      for (let ms = 50; ms < 2000; ms += 200) { e.waveAt = 5000; clock = 5000 + ms; run.frame(); }
+      clock = 5000;
+      expect(hits, `${far} m from it`).toBe(1);
+    }
+  });
+
   it('whoever falls in the tower rises before its door, with none of it over their head', () => {
     for (let x = -2; x <= 2; x++) for (let z = RISE_Z - 2; z <= RISE_Z + 2; z++) for (let h = 0; h < 44; h++) expect(stoneIn('up', toOwn('up', { x: x + 0.5, h: h + 0.5, z: z + 0.5 })), `${x} ${h} ${z}`).toBe(false);
   });
+});
+
+it('the lanterns beside the way in are whole: what is turned on the wheel looks outward, or it is drawn from its inside', () => {
+  const at = outsideClay().gold.attributes.position[0];
+  // The volume, six times over, that the gold between these heights over or under a lantern's middle holds: below zero it is inside out.
+  const holds = (x: number, n: number, lo: number, hi: number) => {
+    let sum = 0;
+    for (let i = 0; i < at.length; i += 9) {
+      const [a, b, c] = [0, 3, 6].map((k) => new Vector3(at[i + k] - x, at[i + k + 1] - n - lo, at[i + k + 2] - 10.1));
+      if ([a, b, c].every((v) => Math.hypot(v.x, v.z) < 0.36 && v.y > 0 && v.y < hi - lo)) sum += a.dot(b.cross(c));
+    }
+    return sum;
+  };
+  for (const [x, n] of [[-3.95, 39.75], [3.95, 40.05]]) for (const [lo, hi] of [[0.205, 0.405], [-0.805, -0.275]]) expect(holds(x, n, lo, hi)).toBeGreaterThan(0.05);
 });

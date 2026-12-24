@@ -10,8 +10,14 @@ import type { Link, Pipe } from './link.ts';
 
 /** The two may come half a minute apart: each has waited for the straight link first, and a slow page waited longer. */
 const MEET_MS = 30_000;
-/** How long the way may be broken before the friend counts as gone. */
-const BROKEN_MS = 20_000;
+/** How long the two may be out of each other's hearing before the visit is over. The friend stands in a world that no longer answers,
+ *  so they are told about as soon as on a straight link (link.ts SILENT_MS). The host's world goes on, so it keeps their place for
+ *  longer: a phone that looked at a message is back in half a minute. */
+const BROKEN_MS = { host: 28_000, friend: 15_000 };
+/** That much of a break is over when the server says so: it notices one who is gone (DEAD_MS in api/_coop/relay.js and cloud/pair.ts). */
+const NOTICED_MS = 8000;
+/** A break shorter than this is not worth a word on the screen. */
+const SHOWN_MS = 2000;
 /** Between one try and the next, and up to as much again: two who keep landing in different servers must not keep step. */
 const TRY_MS = 300;
 /** The socket moved away from is still heard for this long. */
@@ -38,9 +44,15 @@ export function relayLink(code: string, id: string, side: 'host' | 'friend'): Li
   let live: WebSocket | null = null, coming: WebSocket | null = null;
   let over = false, met = false, spent = false;
   let wanted = true, silent = false; // a socket, or another one, and whether only for want of a word on this one
-  // How long there has been no socket, how long this one is silent and the next one on its way, in time that this page was awake:
+  let reached = false; // the server was, and nobody else was there
+  // How long since a word of theirs, how long this socket is silent and the next one on its way, in time that this page was awake:
   // one that builds its world stands still for seconds, and finds what came meanwhile only after its timers.
-  let broken = 0, quiet = 0, dialling = 0;
+  let apart = 0, quiet = 0, dialling = 0;
+  // When this page last looked, when it last ran at all, when it was back from another app, and by the clock when the way was last
+  // surely whole: what is heard in the first moment back may have come before it slept. One out of sight looks once a minute, and
+  // hears all the while.
+  let lookedAt = Date.now(), ranAt = lookedAt, wokeAt = 0, wholeAt = lookedAt;
+  const runs = (now: number) => { if (now - ranAt > NOTICED_MS) wokeAt = now; ranAt = now; };
   let retry: ReturnType<typeof setTimeout> | undefined;
   let place = '';
   // The words: ours not yet heard of, the last of theirs in order, and theirs that overtook it on a newer socket.
@@ -62,6 +74,7 @@ export function relayLink(code: string, id: string, side: 'host' | 'friend'): Li
     clearTimeout(retry);
     clearInterval(watch);
     if (why === ENDS.spent) link.spent = true;
+    if (!met && reached) link.alone = true;
     for (const ws of [live, coming]) if (ws && ws.readyState <= WebSocket.OPEN) ws.close(ENDS.over);
     safe.readyState = fast.readyState = 'closed';
     safe.onclose?.(new Event('close'));
@@ -87,10 +100,17 @@ export function relayLink(code: string, id: string, side: 'host' | 'friend'): Li
     ws.binaryType = 'arraybuffer';
     dialling = 0;
     ws.onopen = () => ws.send(JSON.stringify({ code, id, side }));
-    ws.onclose = ({ code: why }) => gone(ws, why);
+    ws.onclose = ({ code: why, reason }) => gone(ws, why, reason);
     ws.onmessage = ({ data }) => {
       if (over) return;
-      if (ws === live) { quiet = 0; if (silent) wanted = silent = false; }
+      const now = Date.now();
+      runs(now);
+      if (ws === live) {
+        quiet = 0;
+        if (silent) wanted = silent = link.mending = false;
+        if (now - wokeAt > 1000) wholeAt = now;
+      }
+      if (typeof data !== 'string' || data[0] !== '!') apart = 0;
       if (typeof data !== 'string') { fast.onmessage?.(new MessageEvent('message', { data })); return; }
       if (data === '!turn') { if (ws === live) { wanted = true; silent = false; open(); } return; }
       if (data === '!here') return;
@@ -100,45 +120,52 @@ export function relayLink(code: string, id: string, side: 'host' | 'friend'): Li
       const old = live;
       live = ws;
       coming = null;
-      wanted = silent = false;
-      quiet = 0;
+      wanted = silent = link.mending = false;
+      apart = quiet = 0;
+      wholeAt = now;
       if (old) setTimeout(() => old.close(ENDS.again), LAST_WORDS_MS);
-      for (const [n, text] of kept) write(n, text);
+      // A beat of link.ts that waited here would tell the length of the break as the length of the way: only its number goes.
+      for (const [n, text] of kept) write(n, /^[pq]/.test(text) ? '' : text);
       if (met) return;
       met = true;
       for (const p of [safe, fast]) { p.readyState = 'open'; p.onopen?.(new Event('open')); }
     };
   }
 
-  /** `ws` is closed, or as good as closed. */
-  function gone(ws: WebSocket, why: number) {
+  /** `ws` is closed, or as good as closed; `because`: what else than an empty room is behind it. */
+  function gone(ws: WebSocket, why: number, because = '') {
     if (over || (ws !== live && ws !== coming)) return; // moved away from
-    if (ws === live) { live = null; wanted = true; silent = false; broken = 0; } else coming = null;
+    if (ws === live) { live = null; wanted = true; silent = false; apart = Math.min(apart, NOTICED_MS); } else coming = null;
     if (why === ENDS.over) { finish(why); return; } // the other side's goodbye
     if (why === ENDS.spent) spent = true; // what is left of the last share carries on
     if (spent) { if (!live) finish(ENDS.spent); return; }
     // A knock the server knows nothing of. Once the two have met it knew, and has had a bad moment.
     if (why === ENDS.no && !met) { finish(why); return; }
-    if (!live && broken > (met ? BROKEN_MS : MEET_MS)) { finish(why); return; }
+    if (why === ENDS.again && !because) reached = true;
     clearTimeout(retry);
     if (wanted) retry = setTimeout(open, TRY_MS * (1 + Math.random()));
   }
 
-  let lookedAt = Date.now();
   const watch = setInterval(() => {
     const now = Date.now(), awake = Math.min(now - lookedAt, 1500);
+    runs(now);
     lookedAt = now;
-    if (!live) broken += awake;
     quiet += awake;
+    apart += awake;
     dialling += awake;
-    if (coming && dialling > LATE_MS) { const ws = coming; gone(ws, ENDS.again); ws.close(); }
-    if (!live || quiet < SILENT_MS || wanted || spent) return;
+    if (coming && dialling > LATE_MS) { const ws = coming; gone(ws, ENDS.again, 'late'); ws.close(); }
+    const cut = !live || quiet > SILENT_MS;
+    // Nobody waits longer than the host: whoever slept through that has nobody to come back to.
+    if (cut && (apart > (met ? BROKEN_MS[side] : MEET_MS) || (met && now - wholeAt > BROKEN_MS.host))) { finish(spent ? ENDS.spent : ENDS.again); return; }
+    link.mending = met && cut && apart > SHOWN_MS;
+    if (!live || !cut || wanted || spent) return;
     wanted = silent = true;
     open();
   }, 1000);
 
   const link = makeLink({ safe, fast, end: () => finish(ENDS.over), wired: () => true }); // what is broken is mended here, or given up
   link.every = STATES_MS;
+  link.mends = true;
   link.wire = async () => ({ ms: Math.round(link.rtt), waiting: [live?.bufferedAmount ?? 0, 0] });
   placeOf(code, id).then((to) => { place = to; open(); });
   return link;
