@@ -23,6 +23,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { asks, isSwitch, liveCommit, setLive } from './live.mjs';
 import { REPO, api, dispatch, failedJobs, fullReports, git, setStatus, tryGit, waitForCi } from './_gh.mjs';
+import { marked } from '../dev/names.mjs';
 
 export const GREEN = 'refs/full/green';
 const log = (s) => console.log(`[guard] ${s}`);
@@ -230,7 +231,7 @@ async function revert(unit, files) {
       const applied = spawnSync('git', ['apply', '--3way', '--index'], { cwd: top(), input: patch, encoding: 'utf8' });
       if (applied.status !== 0) return { why: `it does not revert cleanly: ${applied.stderr.trim().split('\n').pop()}` };
       if (tryGit('diff', '--cached', '--quiet') !== null) return { why: 'main is already without it' };
-      git('commit', '--quiet', '-m', `Revert ${unit.pr ? `#${unit.pr}` : unit.after.slice(0, 10)}: it broke the game on main`);
+      git('commit', '--quiet', '-m', marked(`Revert ${unit.pr ? `#${unit.pr}` : unit.after.slice(0, 10)}: it broke the game on main`));
       setLive(met);
       const sha = git('rev-parse', 'HEAD');
       git('push', '--quiet', '--force', 'origin', `${sha}:refs/heads/${branch}`);

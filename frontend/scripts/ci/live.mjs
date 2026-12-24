@@ -13,6 +13,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { REPO, api, git, tryGit } from './_gh.mjs';
+import { marked } from '../dev/names.mjs';
 
 export const SITE = 'https://crafty-game.vercel.app/';
 const MIN = Number(process.env.LIVE_MINUTE || 60_000); // a rehearsal's is shorter
@@ -48,7 +49,7 @@ export function setLive(on) {
   const next = text.replace(SWITCH, `$1${on}`);
   if (next === text) return;
   writeFileSync(file(), next);
-  git('commit', '--quiet', '-m', on ? ON : OFF, '--', file());
+  git('commit', '--quiet', '-m', marked(on ? ON : OFF), '--', file());
 }
 /** PURE. Whether a commit is only the switch. */
 export const isSwitch = (subject) => subject === ON || subject === OFF || subject === 'Live: every landing so far'; // its name until 24 Dec 2026
