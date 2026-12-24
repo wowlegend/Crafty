@@ -61,6 +61,31 @@ describe('a full charge', () => {
   });
 });
 
+describe('a great blow that is held for', () => {
+  /** Held back for `s` seconds and let go: the move it became, once it is thrown. */
+  const heldFor = (style: Style, s: number) => {
+    const it = fighter(style), { f, run } = it;
+    f.charge(true); run(s); f.charge(false); f.press('heavy');
+    for (let i = 0; i < 30 && f.me.move?.clip !== 'charged'; i++) run(1 / 60);
+    return { ...it, move: f.me.move! };
+  };
+  it.each(STYLES)('with the %s goes through three stages: each hurts more and reaches further, and the first is a full one for whoever cannot wait', (style) => {
+    const [a, b, c] = [0.45, 1, 1.7].map((s) => heldFor(style, s).move);
+    expect([a.held, b.held, c.held]).toEqual([1, 2, 3]);
+    expect(a.blow.damage).toBeLessThan(b.blow.damage); expect(b.blow.damage).toBeLessThan(c.blow.damage);
+    expect(a.edge[1]).toBeLessThan(b.edge[1]); expect(b.edge[1]).toBeLessThan(c.edge[1]);
+  });
+  it.each(['sword', 'great', 'knives'] as const)('goes on ahead of the %s and strikes whom the blade never reached, once', (style) => {
+    const near = husk(1.3), far = husk(5.2);
+    for (const fps of [15, 30, 60, 120]) {
+      const short = heldFor(style, 0.45), long = heldFor(style, 1.7);
+      short.run(2, fps); long.run(2, fps);
+      expect([fps, short.struck.includes(far.id as number)]).toEqual([fps, false]);
+      expect([fps, long.struck]).toEqual([fps, [near.id, far.id]]);
+    }
+  });
+});
+
 describe('what runs on past the blade', () => {
   it.each([['spear', false], ['hammer', true]] as const)('of the %s meets each of those further off once, the nearer first, and the blow is over after the last', (style, ring) => {
     const at = [1.1, 3, 9.5].map((z) => husk(z).id as number);

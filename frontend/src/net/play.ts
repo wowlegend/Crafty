@@ -27,7 +27,7 @@ import { worldNow } from '../game/worldClock.js';
 import { createMobSync } from './mobSync.ts';
 import { createPartySync } from './partySync.ts';
 import { createDuelRun } from './duelRun.ts';
-import { createWorldSync } from './worldSync.ts';
+import { createWorldSync, type Hands } from './worldSync.ts';
 import { createVesselSync, isVesselPacket } from './vesselSync.ts';
 import { GameMethods } from '../GameMethods';
 import { playerFight } from '../fight/playerFight.ts';
@@ -37,6 +37,8 @@ import { EYE_HEIGHT_M } from '../combat/swingOrigin.js';
 import { heroIndex, useOwnHero } from '../game/heroes.ts';
 
 export const MAX_PLAYERS = 4;
+/** The most a world that leads itself has seats for (src/open/leader.ts). */
+export const MOST_SEATS = 24;
 const SEND_MS = 50;
 const SLOWEST_MS = 400;
 const ROLL_MS = 250;
@@ -53,6 +55,8 @@ const AHEAD_MS = 150;
 const SLOWER_MS = 100;
 /** Messages a second one friend's browser may send: a busy fight is under a hundred, a broken page has no end. */
 const MAX_MESSAGES_PER_S = 600;
+/** The same in a world open to strangers, whose every message its server pays for. */
+const MAX_FROM_STRANGERS = 120;
 /** The step off a deck under way is spread over about this. */
 const SLIP_MS = 160;
 /** The eye over the soles, m, as a player's own body has it (net/ui/Friends.jsx EYE_OVER_FEET_M). */
@@ -122,6 +126,8 @@ export type Said = Pick<Friend, 'name' | 'colour'> & { emote?: { kind: string } 
 interface Deps {
   /** This browser leads. A guest is given its id and the others by the host's welcome. */
   host: boolean;
+  /** The world leads itself: a server is its host, with no player of its own, and runs every monster (src/open/leader.ts). */
+  led?: { hands?: Hands };
   id?: PlayerId;
   /** This player's own. */
   card: Card;
@@ -153,7 +159,8 @@ let lastId = 0;
 export type Play = ReturnType<typeof createPlay>;
 
 /** One session. */
-export function createPlay({ host, id = 0, card, changed, said = () => {}, ended = () => {} }: Deps) {
+export function createPlay({ host, led, id = 0, card, changed, said = () => {}, ended = () => {} }: Deps) {
+  const bodiless = host && !!led;
   const friends: Friend[] = [];
   const links = new Map<PlayerId, { link: Link; seq: number | null }>();
   let seq = 0;
@@ -167,12 +174,13 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
   const self = { away: false };
   const everyone = (): Player[] => {
     const m = me();
+    if (bodiless) return friends.filter((f) => f.seen);
     return [{ id: m.id, self: true, x: m.x, y: m.y, z: m.z, alive: m.alive, away: self.away }, ...friends.filter((f) => f.seen)];
   };
-  const mobs = createMobSync({ host, self: () => id, send, friends: () => friends.filter((f) => f.seen), everyone });
+  const mobs = createMobSync({ host, self: () => id, send, friends: () => friends.filter((f) => f.seen), everyone, led: !!led });
   // The world goes to everyone linked, those still loading it too: what changes meanwhile must not be missed.
   const linked = () => (host ? [...links.keys()].map((k) => friend(k) ?? { id: k, x: 0, y: 0, z: 0 }) : []);
-  const world = createWorldSync({ host, send, friends: linked });
+  const world = createWorldSync({ host, send, friends: linked, hands: led?.hands });
   dragonFeed.reset();
   if (host) net.dragonMove = (m, a, w) => { for (const f of friends) send(f.id, { t: 'dragon', m, a, w }); };
   const party = createPartySync({ host, tell: (msg, but) => { if (!host) send(0, msg); else for (const f of friends) if (f.id !== but && f.here) send(f.id, msg); } });
@@ -229,7 +237,7 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
 
   function broadcast(now: number) {
     const boss = dragon();
-    const mine = selfPacket();
+    const mine = bodiless ? [] : [selfPacket()];
     const at = me();
     const state = (peer: Pick<Player, 'id' | 'x' | 'y' | 'z'> & { all?: boolean }, players: PlayerState[]) => {
       const link = links.get(peer.id)?.link;
@@ -241,10 +249,10 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
       link.sendFast(buf);
     };
     seq = (seq + 1) & 0xffff;
-    if (!host) { state({ id: 0, x: at.x, y: at.y, z: at.z, all: true }, [mine]); return; }
+    if (!host) { state({ id: 0, x: at.x, y: at.y, z: at.z, all: true }, mine); return; }
     for (const f of friends) {
       if (!f.seen) continue;
-      state(f, [mine, ...friends.filter((o) => o !== f && o.seen).map((o): PlayerState => ({
+      state(f, [...mine, ...friends.filter((o) => o !== f && o.seen).map((o): PlayerState => ({
         id: o.id, x: o.x, y: o.y, z: o.z, yaw: o.yaw, pitch: o.pitch, health: o.health, swings: o.swings ?? 0, step: o.swingStep, guard: o.guard, casts: o.casts ?? 0,
         spell: spellIndex(o.spell), hurts: o.hurts ?? 0, deck: o.deck, act: o.act, acts: o.acts, actMs: o.actMs,
         flags: (o.alive ? P.alive : 0) | (o.grounded ? P.grounded : 0) | (o.dodging ? P.dodging : 0) | (o.away ? P.away : 0) | (o.heavy ? P.heavy : 0) | (o.gliding ? P.gliding : 0),
@@ -437,7 +445,8 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
       const t = performance.now();
       if (t - at > 1000) { at = t; n = 0; }
       n += 1;
-      if (host && n > MAX_MESSAGES_PER_S) { if (n > MAX_MESSAGES_PER_S * 4) link.close(); return; }
+      const most = led ? MAX_FROM_STRANGERS : MAX_MESSAGES_PER_S;
+      if (host && n > most) { if (n > most * 4) link.close(); return; }
       try { hear(fid, msg); } catch (err) { console.warn('coop: a message from a friend failed', msg.t, err); }
     };
     link.onFast = (buf) => { try { hearFast(fid, buf); } catch (err) { console.warn('coop: a packet from a friend failed', err); } };
@@ -456,8 +465,8 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
     let(link: Link, { name, colour }: Card, welcome: (w: Pick<Messages['welcome'], 'id' | 'colour' | 'players' | 'state'>) => void) {
       do lastId = (lastId % 255) + 1; while (links.has(lastId));
       const fid = lastId;
-      const taken = new Set([card.colour, ...friends.map((f) => f.colour)]);
-      if (!isColour(colour) || taken.has(colour)) colour = COLOURS.findIndex((c, i) => !taken.has(i));
+      const taken = new Set([...(bodiless ? [] : [card.colour]), ...friends.map((f) => f.colour)]);
+      if (!isColour(colour) || (taken.has(colour) && taken.size < COLOURS.length)) colour = COLOURS.findIndex((c, i) => !taken.has(i));
       const f = newFriend({ id: fid, name, colour });
       attach(fid, link);
       link.onClose = () => {
@@ -465,7 +474,7 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
         drop(fid);
         for (const o of friends) send(o.id, { t: 'left', i: fid });
       };
-      welcome({ id: fid, colour, players: [{ id: 0, ...card }, ...friends.map((o) => ({ id: o.id, name: o.name, colour: o.colour }))], state: world.now() });
+      welcome({ id: fid, colour, players: [...(bodiless ? [] : [{ id: 0, ...card }]), ...friends.map((o) => ({ id: o.id, name: o.name, colour: o.colour }))], state: world.now() });
       for (const o of friends) send(o.id, { t: 'join', f: { id: fid, name: f.name, colour } });
       friends.push(f);
       publish();
@@ -475,7 +484,7 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
     enter(link: Link, { id: mine, players, state }: { id: PlayerId; players: unknown; state: unknown }) {
       id = mine;
       world.as(() => id);
-      for (const p of Array.isArray(players) ? players.slice(0, MAX_PLAYERS) : []) if (isCard(p)) friends.push(newFriend(p));
+      for (const p of Array.isArray(players) ? players.slice(0, MOST_SEATS) : []) if (isCard(p)) friends.push(newFriend(p));
       setFriends(friends, id); // the state below may name this player
       setNetRole('guest', (n, a) => { send(0, { t: 'act', n, a }); return true; });
       world.hear(state);

@@ -6,6 +6,7 @@
 // rewards are the ones every other hit gets.
 import { playerFight, type Runs } from '../fight/playerFight.ts';
 import { showNumber } from '../fight/numbers.ts';
+import { FLIES } from '../fight/charge.ts';
 import { thud } from '../fight/thuds.ts';
 import * as THREE from 'three';
 import type { RapierRigidBody } from '@react-three/rapier';
@@ -292,7 +293,7 @@ export function landStrike(s: Strike, { camera, body, wallAt, way }: Stance, noM
     // The blow is over where the axe turns back; what it does to each it meets goes on until it is in the hand.
     s.power = power;
     launch({
-      kind: 'axe', x: _from.x, y: _from.y, z: _from.z, dx: _flat.x, dz: _flat.z, reach, speed: 24, width: h.width, giant: s.moves.giant, weapon: s.moves.name,
+      kind: 'axe', x: _from.x, y: _from.y, z: _from.z, dx: _flat.x, dz: _flat.z, reach, speed: FLIES, width: h.width, giant: s.moves.giant, weapon: s.moves.name,
       onHit: (e, f) => { if (!landed) echoRings(s); landed = true; if (e) hitMob(s, e, damage, { shove: h.shove, staggerMs: h.staggerMs, big: true, from: f, home: f.back }); else hitDragon(s, useGameStore.getState(), damage, !f.back, f); },
       home: () => { useGameStore.getState().playSpatialSound?.('pickup', [_from.x, _from.y, _from.z], 0.6, 12); useGameStore.getState().triggerCameraShake?.(0.35); },
       onTurn: () => GameMethods.powers?.done(landed, power),
@@ -381,15 +382,15 @@ function showQuake(s: Strike, x: number, y: number, z: number, r: number) {
   useGameStore.getState().playSpatialSound?.('slam', [x, y, z], 1.3, 40);
 }
 
-/** The blade of a great blow is at the end of its way, at `at` going `way`: a spear's thrust flies on from its point, and a hammer's quake goes out from where it fell. */
-export function bladeRuns(s: Strike, at: Point, way: { x: number; z: number }, soles: number): Runs | null {
+/** The blade of a great blow is at the end of its way, at `at` going `way` (`reach`: times as far, for how long it was held): a spear's thrust flies on from its point, and a hammer's quake goes out from where it fell. */
+export function bladeRuns(s: Strike, at: Point, way: { x: number; z: number }, soles: number, reach = 1): Runs | null {
   const h = s.heavy;
   if (h?.kind === 'skewer') {
-    show('thrust', 240, { x: at.x, y: at.y, z: at.z, dx: way.x, dz: way.z, r: h.reach - 1.4, color: trailOf(s) });
-    return { ring: false, far: h.reach - 1, wide: h.width, share: 0.8, toss: 0 };
+    show('thrust', 240, { x: at.x, y: at.y, z: at.z, dx: way.x, dz: way.z, r: (h.reach - 1.4) * reach, color: trailOf(s) });
+    return { ring: false, far: (h.reach - 1) * reach, wide: h.width * reach, share: 0.8, toss: 0 };
   }
   if (h?.kind !== 'quake') return null;
-  const far = quakeOf(s, h.radius), floor = useGameStore.getState().getMobFloor?.(at.x, at.z, soles + 0.6) ?? soles;
+  const far = quakeOf(s, h.radius) * reach, floor = useGameStore.getState().getMobFloor?.(at.x, at.z, soles + 0.6) ?? soles;
   showQuake(s, at.x, Math.abs(floor - soles) < 1.2 ? floor : soles, at.z, far); // a wall there, or a low roof, is no floor
   return { ring: true, far, wide: 0, share: 0.7, toss: s.moves.art === 'upheaval' ? 2.6 : 1.1 };
 }

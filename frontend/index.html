@@ -4,8 +4,8 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <!-- The card is asked for before anything is painted. The browser paints this page on the same thread that answers, and a first visit's first painting
-         took it four seconds on a phone-sized Mac: asked by the scene's own code, the game waited behind it. src/render/rendererBackend.ts takes it from here. -->
+    <!-- The card is asked for before anything is painted. The browser answers on the same thread that paints, and whatever
+         it is painting, the answer comes after. src/render/rendererBackend.ts takes it from here. -->
     <script>
       if (navigator.gpu && !/[?&]renderer=webgl(&|$)/.test(location.search)) {
         window.__card = navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });

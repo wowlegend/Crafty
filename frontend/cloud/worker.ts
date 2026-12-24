@@ -6,7 +6,9 @@ import type { Op } from './door.ts';
 import type { Env } from './env.ts';
 
 export { Door } from './door.ts';
+export { Hall } from './hall.ts';
 export { Day, Pair } from './pair.ts';
+export { World } from './world.ts';
 
 const limit = createLimiter(); // this server's memory: an address is neither logged nor kept
 const callerOf = (request: Request) => callerAt(request.headers.get('cf-connecting-ip') ?? '');
@@ -42,6 +44,19 @@ async function part(request: Request, env: Env): Promise<Response> {
   return new Response(bytes.slice(from, to + 1), { status: 206, headers });
 }
 
+/** Into a world open to strangers: the hall says which, and its own object takes the socket. */
+async function world(request: Request, env: Env): Promise<Response> {
+  const none = (status: number) => new Response(null, { status, headers: { 'cache-control': 'no-store' } });
+  if (env.OPEN_WORLDS !== 'yes') return none(404);
+  if (request.headers.get('upgrade') !== 'websocket') return none(426);
+  if (!sameOrigin(new Request(request, { method: 'POST' })) || !limit(callerOf(request), env.CROWD === 'yes' ? 0 : 5)) return none(403);
+  const name = await env.HALLS.get(env.HALLS.idFromName('open')).place();
+  if (!name) return none(503); // the day is spent, or the house is full: they play alone
+  const url = new URL(request.url);
+  url.searchParams.set('world', name);
+  return env.WORLDS.get(env.WORLDS.idFromName(name)).fetch(new Request(url, request));
+}
+
 export default {
   async fetch(request, env) {
     const { pathname, searchParams } = new URL(request.url);
@@ -52,6 +67,7 @@ export default {
       if (!sameOrigin(new Request(request, { method: 'POST' })) || !/^[\w-]{43}$/.test(to) || !limit(callerOf(request), 4)) return new Response(null, { status: 403 });
       return env.PAIRS.get(env.PAIRS.idFromName(to)).fetch(request);
     }
+    if (pathname === '/api/world') return world(request, env);
     if (pathname.startsWith('/music/')) return part(request, env);
     return new Response('Not found', { status: 404 });
   },

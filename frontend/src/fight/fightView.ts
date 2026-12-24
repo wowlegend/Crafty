@@ -103,6 +103,9 @@ const FALLEN: Stand = { back: 4.3, side: 0.1, up: 1.7, round: 0, fov: -6, nod: 0
 const SWIM: Stand = { back: 4, side: 0.3, up: 1.05, round: 0, fov: -2, nod: 0.15 };
 /** Behind the wings of the dragon the player is, and off to one side: its fire and whom it burns are past its neck. */
 const WINGED: Stand = { back: 9, side: 5.2, up: 4.6, round: 0, fov: -9, nod: 0 }, WINGED_TALL: Stand = { back: 12, side: 0.8, up: 6.4, round: 0, fov: -2, nod: 0.1 };
+/** A great blow that is held for draws the eye in, the more there is in it: a share of the way to the hero, metres down and degrees of field; and a lean. */
+const DRAWS = { in: 0.2, down: 0.1, fov: -8, roll: 0.022 };
+let drawnIn = 0;
 /** How far down it looks over a giant's shoulder or a dragon's wings: what they fight is below them. */
 const LOOKS_DOWN = 0.07;
 /** Below the face: close over the diver, so that the lens is under it too. */
@@ -152,6 +155,7 @@ export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, jui
   playerFight.behind = fightLook.out > 0.5;
   if (!on && !fightLook.out) { fightLook.round = roundV = 0; tight = false; sightline.value.w = 0; moveSight(0, 0); camera.updateProjectionMatrix(); return; }
   const k = fightLook.out, near = 1 - k, cp = Math.cos(rotation.x), sp = Math.sin(rotation.x);
+  drawnIn += (playerFight.filled ** 1.3 - drawnIn) * (1 - Math.exp(-dt * (playerFight.filled > drawnIn ? 7 : 11)));
   let right = o.x - h.x * near, up = o.y + h.y * near + lift, ahead = o.z + h.z * near, yaw = o.yaw, pitch = o.pitch, c = Math.cos(rotation.y), s = Math.sin(rotation.y);
 
   if (behind || k > 0) {
@@ -163,9 +167,9 @@ export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, jui
     const watches = !fighting && lately < WATCHES && !fallen && !doing, stand = form.dragon > 0 ? pick(WINGED, WINGED_TALL, camera.aspect) : playerFight.ending > 0 && playerFight.ending < 1.12 ? END : fallen ? FALLEN : doing === 'hang' ? KITE : doing === 'climb' ? CLIMB : doing === 'ride' ? SEAT : doing === 'swim' ? (dives ? DIVE : SWIM) : afoot(fighting || watches ? 0 : performance.now() < fightLook.workUntil ? 1 : 2, camera.aspect), big = fighting ? Math.max(0, Math.min(3.4, (tall - 2.2) * 1.3)) : 0;
     const ending = playerFight.ending, ease = 1 - Math.exp(-dt * (ending ? (ending < 1.12 ? 9 : 4) : fallen ? 0.9 : 5));
     // One who comes close is not let fill the picture, and a giant is seen from its feet to its head.
-    now.back += ((dives && sp < 0 ? Math.min(stand.back, Math.max(STRIDE, (face - DRY - p.y - now.up) / -sp)) : stand.back) + big + stretch + (fighting ? Math.max(0, Math.min(0.9, (2 - gap) * 0.9)) : 0) - now.back) * ease;
+    now.back += ((dives && sp < 0 ? Math.min(stand.back, Math.max(STRIDE, (face - DRY - p.y - now.up) / -sp)) : stand.back * (1 - DRAWS.in * drawnIn)) + big + stretch + (fighting ? Math.max(0, Math.min(0.9, (2 - gap) * 0.9)) : 0) - now.back) * ease;
     now.side += (stand.side * over - now.side) * ease;
-    now.up += (stand.up + big * 0.3 - now.up) * ease;
+    now.up += (stand.up + big * 0.3 - DRAWS.down * drawnIn - now.up) * ease;
     now.fov += (stand.fov + big * 3 - now.fov) * ease;
     now.nod += (stand.nod - big * 0.012 - now.nod) * ease;
     // The eye goes round until hero and foe stand side by side, over whichever shoulder is the shorter way; one far off the look is left there.
@@ -267,8 +271,8 @@ export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, jui
 
   const hx = p.x, hy = p.y + lift * 0.4 - 0.5, hz = p.z; // the hero's middle: the camera is still in their head
   laid.x = c * right - s * ahead; laid.y = up; laid.z = -s * right - c * ahead;
-  laid.yaw = yaw; laid.pitch = pitch; laid.roll = o.roll;
-  laid.fov = o.fov + now.fov * k;
+  laid.yaw = yaw; laid.pitch = pitch; laid.roll = o.roll + DRAWS.roll * drawnIn * juice;
+  laid.fov = o.fov + now.fov * k + DRAWS.fov * drawnIn;
   wear(camera, 1); on_ = camera; seen = null; standsOff(true);
   camera.updateProjectionMatrix();
   if (k > 0.02) {
