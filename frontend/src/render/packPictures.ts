@@ -101,11 +101,11 @@ async function pack({ device, halve, pack: squeeze }: Kit, pictures: Picture[], 
 
 let last: Promise<unknown> = Promise.resolve();
 /** `gltf` with its pictures packed, or as it was where the device can't. The pictures of one model at a time, so that a village's worth of them never lies
- *  plain at once; the next goes on while the card still packs the last. */
+ *  plain at once (one that comes `first` waits for no other); the next goes on while the card still packs the last. */
 export function packPictures(gltf: GLTF, rank: Rank = 'body'): Promise<GLTF> {
   let handed = () => {};
-  const before = last;
-  last = new Promise<void>((go) => { handed = go; });
+  const before = rank === 'first' ? Promise.resolve() : last;
+  if (rank !== 'first') last = new Promise<void>((go) => { handed = go; });
   return before.then(async () => {
     const use = await theKit();
     if (!use) return;
