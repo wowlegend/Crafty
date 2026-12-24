@@ -7,11 +7,12 @@ import { worldNow } from '../game/worldClock.js';
 import { gameIsUp } from '../input/inputLive.js';
 import { getInput } from '../input/inputState.js';
 import { cutAt, endShot, type Spot } from '../missions/shot.ts';
+import { lookPast } from './seeThrough.ts';
 
 const own = { position: new THREE.Vector3(), quaternion: new THREE.Quaternion() };
 const a = new THREE.Vector3(), b = new THREE.Vector3(), target = new THREE.Vector3();
 const put = (v: THREE.Vector3, p: Spot) => v.set(p.x, p.y, p.z);
-let borrowed = false;
+let borrowed = false, opens = 0;
 
 export function shotBegin(camera: THREE.Camera) {
   if (!borrowed) return;
@@ -31,7 +32,15 @@ export function shotEnd(camera: THREE.Camera) {
   own.position.copy(camera.position);
   own.quaternion.copy(camera.quaternion);
   borrowed = true;
+  opens = cut.opens ?? 0;
   camera.position.lerpVectors(put(a, cut.from), put(b, cut.to ?? cut.from), k);
   camera.lookAt(target.lerpVectors(put(a, cut.look), put(b, cut.lookTo ?? cut.look), k));
   camera.updateMatrixWorld();
+}
+
+/** The wood and the walls before what a film looks at open round it, as they do round the hero in play (seeThrough.ts). */
+export function shotOpens(camera: THREE.PerspectiveCamera) {
+  if (!borrowed || !opens) return;
+  a.copy(camera.position).sub(target).setLength(opens).add(target);
+  lookPast(camera, a.x, a.y, a.z, 1);
 }

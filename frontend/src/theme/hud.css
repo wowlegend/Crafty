@@ -57,7 +57,6 @@
 .flasks[data-low='true'] .flask[data-full='true'], .flasks[data-low='true'] .flask-key { animation: flask-low 0.7s ease-in-out infinite; }
 .flasks[data-drinking='true'] .flask[data-full='true']:not(:has(+ .flask[data-full='true'])) { transform: rotate(-38deg) scale(1.35); transition: transform 160ms; }
 @keyframes flask-low { 50% { transform: scale(1.3); color: #FFE3DC; } } [data-calm] .flasks * { animation: none !important; }
-.hud:is([data-hud='phone'], [data-hud='short']) .flask svg { width: 15px; height: 15px; } .hud:is([data-hud='phone'], [data-hud='short']) .flasks { height: 11px; gap: 1px; } .hud:is([data-hud='phone'], [data-hud='short']) .vital-row { gap: 6px; }
 .vital-low .vital-track { animation: vital-low 0.9s ease-in-out infinite; }
 @keyframes vital-low { 50% { box-shadow: 0 0 0 1.5px rgb(var(--ui-danger)), 0 0 16px rgb(var(--ui-danger) / 0.9); } }
 .hud[data-hud='tall'] .vital-health .vital-track { width: 190px; }
@@ -258,6 +257,7 @@ button.act.cut { position: absolute; }
 /* at her wheel the ship herself is behind it: it goes down to the belt, small */
 .hud[data-hud='keys'] .act[data-away] { bottom: calc(var(--b) + 82px); font-size: 17px; }
 .hud[data-hud='keys'] .act[data-away] .keycap { font-size: 14px; }
+@media (max-width: 1264px) { .hud[data-hud='keys'] .act:is(.act, [data-away]) { bottom: max(calc(var(--b) + 168px), 21%); } } /* over the vitals, which stand over the belt there */
 
 /* Over the words while somebody speaks. */
 .hud[data-hud='keys']:has(.says) .act { bottom: calc(50% - 100px); }
