@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { B, eased, nearest, padPlay, PadReader, startPads } from './gamepad.ts';
 import { getInput, resetInput, setActive, setStick } from './inputState.ts';
-import { padHeld, setPadHeld } from './pad.ts';
+import { padForKey, padHeld, setPadHeld } from './pad.ts';
 
 const pad = (buttons: number[] = [], axes = [0, 0, 0, 0], id = 'Xbox Wireless Controller') => ({ id, axes, buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: buttons.includes(i), touched: false, value: buttons.includes(i) ? 1 : 0 })) }) as unknown as Gamepad;
 let at = 0, said: string[] = [], reader: PadReader;
@@ -19,7 +19,7 @@ beforeEach(() => {
   setActive(true);
   read();
 });
-afterEach(() => { for (const t of ['keydown', 'keyup', 'mousedown', 'mouseup']) window.removeEventListener(t, hear); reader.letGo(); resetInput(); setPadHeld(null); useGameStore.setState({ missionShot: null }); padPlay.look = padPlay.heavy = null; document.body.innerHTML = ''; });
+afterEach(() => { for (const t of ['keydown', 'keyup', 'mousedown', 'mouseup']) window.removeEventListener(t, hear); reader.letGo(); resetInput(); setPadHeld(null); useGameStore.setState({ missionShot: null }); padPlay.look = padPlay.heavy = padPlay.fight = null; document.body.innerHTML = ''; });
 
 describe('in play', () => {
   it('a button is its key, for as long as it is held', () => {
@@ -41,6 +41,17 @@ describe('in play', () => {
     expect(heard()).toBe('+KeyG -KeyG');
     read([B.west]); read([B.west], undefined, 300); read();
     expect(heard()).toBe('+KeyX -KeyX');
+  });
+  it('every hint of a key names the buttons that send it', () => {
+    padPlay.fight = { ready: true, target: { x: 1, z: 0 }, me: { x: 0, z: 0 } } as unknown as typeof padPlay.fight; // near a foe the left bumper guards
+    const SENDS: Record<string, string> = { Space: 'Space', Shift: 'ShiftLeft', Tab: 'Tab', LMB: 'mouse0', RMB: 'mouse2' };
+    for (const key of ['Space', 'Shift', 'G', 'X', 'Q', 'LMB', 'E', 'RMB', 'T', 'F', '1', '2', '3', '4', 'R', 'Tab', 'V', 'O', 'Y', 'N']) {
+      if (key === 'RMB') padPlay.fight = null;
+      const held = padForKey(key)!.filter((b) => b !== '+').map((b) => B[b as keyof typeof B]);
+      const press = (ms: number) => { held.forEach((_, i) => read(held.slice(0, i + 1))); read(held, undefined, ms); read(); };
+      press(16); press(300);
+      expect(heard(), key).toContain(`+${SENDS[key] ?? (/\d/.test(key) ? `Digit${key}` : `Key${key}`)}`);
+    }
   });
   it('the sticks walk every way at every pace, and look', () => {
     const look = padPlay.look = vi.fn();
