@@ -279,9 +279,10 @@ export class Effects {
     }
   }
 
-  /** The ground gives under a great blow at `at`: it cracks, and its dust runs out over it for `far` metres. */
-  shock(at: Vec3, far: number, floor: (x: number, z: number) => number, hot = false, earth: Earth = GRASS) {
-    const R = this.random, y = floor(at.x, at.z);
+  /** The ground gives under a great blow at `at`: it cracks, and its dust runs out over it for `far` metres. `ground`: how high it lies, null where there
+   *  is none near `at`: on a ship's deck, a roof or a giant's shell, which give dust and do not break into earth. */
+  shock(at: Vec3, far: number, ground: (x: number, z: number) => number | null, hot = false, earth: Earth = GRASS) {
+    const R = this.random, here = ground(at.x, at.z), y = here ?? at.y, floor = (x: number, z: number) => ground(x, z) ?? at.y;
     if (Math.abs(coverMap.ground(at.x, at.z) - y) < 1.2) { // on the meadow itself: not on a roof over it, nor in a cave under it
       blow(at.x, at.z, far);
       coverMap.tipAt(at.x, at.z, _c);
@@ -289,7 +290,7 @@ export class Effects {
       coverMap.mow(at.x, at.z, Math.max(1.1, far * 0.36 + 0.4), 0); // none stands in the bare earth
       if (lay) for (let i = 0; i < 26; i++) { const a = R() * 6.283, v = 2 + R() * 4; this.clipping(at.x + Math.cos(a) * R(), y + 0.2, at.z + Math.sin(a) * R(), Math.cos(a) * v, 2 + R() * 3, Math.sin(a) * v); }
     }
-    this.scars.add(at.x, at.z, 0.7 + far * 0.5, floor, earth, hot, R() * 6.283);
+    if (here !== null) this.scars.add(at.x, at.z, 0.7 + far * 0.5, floor, earth, hot, R() * 6.283);
     // It races out as a ring, close to the ground, and hangs where the shock ran out of breath: whoever struck stands clear in the middle.
     const m = Math.round(8 + far * 3), drag = 6.5;
     for (let i = 0; i < m; i++) {
