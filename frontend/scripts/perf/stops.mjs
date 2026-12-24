@@ -2,7 +2,7 @@
 // stops.mjs — what stops the game in its first seconds. A visitor waits on the title, presses Start and walks; every task
 // of the main thread longer than `--over` is printed with what ran in it, largest first, as a tree.
 // `CRAFTY_READABLE=1 npm run build && node scripts/perf/stops.mjs [--build <dir>] [--title 8] [--seconds 20] [--over 50]
-// [--tier low] [--software]`
+// [--tier low] [--phone] [--line <Mbps>] [--slow <times>] [--software]`. --phone: a cold visit at an iPhone Pro Max's size, by touch.
 import { join, resolve } from 'node:path';
 import { delay, launch, openPage, serveBuild } from './_page.mjs';
 import { stopsIn } from './_playPerf.mjs';
@@ -21,10 +21,11 @@ const noteUploads = () => {
   }
 };
 const server = await serveBuild(resolve(arg('--build', join(import.meta.dirname, '../../build'))));
-let browser;
+let browser, got = 0, shown = false;
 try {
   browser = await launch({ free: false, custom: software ? (await import('../visual/local-eyes.mjs')).localChromium() : null });
-  const p = await openPage(browser, { viewport: { width: 1280, height: 800 }, undrawn: software, before: software ? [noteUploads, noGl] : noteUploads });
+  const phone = has('--phone') && { dpr: 3, touch: true }, viewport = phone ? { width: 956, height: 440 } : { width: 1280, height: 800 };
+  const p = await openPage(browser, { viewport, ...phone, line: Number(arg('--line', '0')), slow: Number(arg('--slow', '1')), undrawn: software, before: software ? [noteUploads, noGl] : noteUploads });
   await p.cdp.send('Profiler.enable');
   await p.cdp.send('Profiler.setSamplingInterval', { interval: 500 });
   const watched = async (what, seconds, act) => {
@@ -43,10 +44,13 @@ try {
     await p.page.waitForSelector(START, { timeout: 60000 });
     if (tier) await p.page.evaluate((t) => window.useGameStore?.getState().setQualityTier?.(t), tier);
   });
+  if (has('--phone')) p.page.on('requestfinished', async (r) => { const { responseBodySize: n } = await r.sizes().catch(() => ({ responseBodySize: 0 })); got += n; });
   await watched('PLAY', Number(arg('--seconds', '20')), async () => {
     await p.page.evaluate((s) => { document.querySelector(s).click(); }, START);
     await p.page.keyboard.down('w');
-    p.page.evaluate(async () => { const at = performance.now(), frame = () => new Promise(requestAnimationFrame); await frame(); while (document.querySelector('[data-testid="world-waking"], [data-testid="title-screen"]')) await frame(); return performance.now() - at; }).then((ms) => { console.log(`the world shows ${Math.round(ms)} ms after Start`); }, () => {});
+    p.page.evaluate(async () => { const at = performance.now(), frame = () => new Promise(requestAnimationFrame); await frame(); while (document.querySelector('[data-testid="world-waking"], [data-testid="title-screen"]')) await frame(); return performance.now() - at; }).then((ms) => { console.log(`the world shows ${Math.round(ms)} ms after Start${has('--phone') ? `, ${(got / 1e6).toFixed(1)} MB fetched since` : ''}`); shown = true; p.page.evaluate(() => { const L = window.__late = []; let was = performance.now(); const next = (at) => { L.push(at - was); was = at; requestAnimationFrame(next); }; requestAnimationFrame(next); }).catch(() => {}); }, () => {});
   });
+  const late = shown ? await p.page.evaluate(() => window.__late.slice(1)) : [], over = (ms) => late.filter((n) => n > ms).length;
+  console.log(`once it shows: ${late.length} frames, ${over(34)} over 34 ms, ${over(100)} over 100, ${over(250)} over 250, the longest ${Math.round(Math.max(0, ...late))} ms`);
 } finally { await browser?.close(); server.close(); }
 process.exit(0);

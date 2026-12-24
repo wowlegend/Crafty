@@ -11,7 +11,7 @@ import { lineHand, travelPose } from '../travel/travel.ts';
 import { fishPose } from '../fishing/fishPose.ts';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { SPELL_COLORS } from '../GameSystems';
+import { SPELL_COLORS } from '../systems/GameSystems';
 import { fillRibbonIndices } from '../combat/ribbonIndices.js';
 import { makeTrailRing, pushTrailPoint, dropExpiredTrailPoints, TRAIL_LIFE_SEC, TRAIL_CAPACITY } from '../combat/ribbonRing.js';
 import { HeldBlock } from './HeldBlock.tsx';

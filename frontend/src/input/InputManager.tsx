@@ -1,15 +1,15 @@
-import { GameMethods } from './GameMethods';
-import { useGameStore } from './store/useGameStore';
+import { GameMethods } from '../GameMethods';
+import { useGameStore } from '../store/useGameStore';
 import { useState, useEffect, useRef } from 'react';
-import { HOTBAR_BLOCKS } from './world/Blocks.js';
-import { getInput, digitsTaken } from './input/inputState.ts';
-import { isAnyPanelOpen, coveringSurfaceUp } from './ui/panelState.ts';
-import { isInputLive } from './input/inputLive.ts';
-import { talk } from './input/talk.ts';
-import { toggleGroupTarget, openTab, stepTab, panelWrites, applyPanelWrites, closeAllPanels } from './ui/panelGroups.ts';
-import type { PanelFlag } from './ui/panelState.ts';
-import { releasePointerLock, requestGameLock } from './input/pointerLock.ts';
-import { makeWheelStepper, nextHotbarSlot } from './input/wheelStep.ts';
+import { HOTBAR_BLOCKS } from '../world/Blocks.js';
+import { getInput, digitsTaken } from './inputState.ts';
+import { isAnyPanelOpen, coveringSurfaceUp } from '../ui/panelState.ts';
+import { isInputLive } from './inputLive.ts';
+import { talk } from './talk.ts';
+import { toggleGroupTarget, openTab, stepTab, panelWrites, applyPanelWrites, closeAllPanels } from '../ui/panelGroups.ts';
+import type { PanelFlag } from '../ui/panelState.ts';
+import { releasePointerLock, requestGameLock } from './pointerLock.ts';
+import { makeWheelStepper, nextHotbarSlot } from './wheelStep.ts';
 
 // The input types a key types into. A checkbox, a button or a slider takes no text, so the game's keys stay live on them.
 const NON_TEXT_INPUTS = new Set(['checkbox', 'radio', 'button', 'submit', 'reset', 'range', 'color', 'file', 'image']);

@@ -19,7 +19,7 @@ import { reloadPage } from '../../game/pageReload.ts';
 import { useIdle } from '../../render/useIdle.ts';
 import { Wordmark } from './Wordmark.tsx';
 import { TitleBackdrop } from './TitleBackdrop.tsx';
-import { BRAND } from '../../brand.ts';
+import { BRAND } from '../../theme/brand.ts';
 import { fromIcon, needsIcon } from '../../input/fullScreen.ts';
 import { FullScreenButton } from '../FullScreenButton.tsx';
 import { homeOffered, markHomeOffered } from '../homeOffered.ts';

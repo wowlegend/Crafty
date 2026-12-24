@@ -5,7 +5,7 @@ import { mergeStrings } from '../night/nightStrings.js';
 import { notificationText } from '../ui/notifications.js';
 import { tIn } from '../i18n/i18n.js';
 import { MOB_TYPES } from './mobTypes.js';
-import { QUEST_LIST } from '../QuestSystem.jsx';
+import { QUEST_LIST } from '../quests/list.js';
 
 // QUEST TEXT FROM THE CREATURES' NAMES (W2-F step 7; reset-plan row 24; DECISIONS 2026-10-29 items 75-78). A quest
 // that hunts one creature names it through the locale's t() keys, with the count in the plural form the locale's rules

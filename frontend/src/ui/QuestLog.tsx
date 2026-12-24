@@ -9,7 +9,7 @@ import { STORY } from '../missions/story.ts';
 import { missionRuns } from '../missions/live.ts';
 import { Icon, Panel } from './primitives/index.ts';
 import { MenuPage, Heading } from './menu/MenuPage.jsx';
-import type { Quest } from '../QuestSystem.tsx';
+import type { Quest } from '../quests/journal.ts';
 
 /** The dictionary's words for `key`, or `authored` where it has none. */
 const said = (t: Say, key: string, authored: string | null = null) => { const s = t(key as Line); return s === key ? authored : s; };

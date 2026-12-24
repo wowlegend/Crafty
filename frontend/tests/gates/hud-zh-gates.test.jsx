@@ -18,7 +18,7 @@ import { ActPrompt } from '../../src/ui/hud/ActPrompt.jsx';
 import { DeathScreen } from '../../src/ui/hud/Over.jsx';
 import { Belt } from '../../src/ui/hud/Belt.jsx';
 import { Compass } from '../../src/ui/Compass.jsx';
-import { SimpleLevelUpEffect } from '../../src/SimpleExperienceSystem.jsx';
+import { SimpleLevelUpEffect } from '../../src/systems/SimpleExperienceSystem.jsx';
 import { claimHudTick, emitHudTick } from '../../src/ui/hudTicker.js';
 import { ControlsCard } from '../../src/ui/CombatInstructions.jsx';
 import { KEY_MAP } from '../../src/game/keyMap.js';

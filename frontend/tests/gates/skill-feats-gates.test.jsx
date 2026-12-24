@@ -4,7 +4,7 @@
 // event bus (the frame loop emits verbUsed the moment a verb goes out), and dying pays nothing any more.
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { renderHook, act, cleanup } from '@testing-library/react';
-import { useQuestSystem } from '../../src/QuestSystem.jsx';
+import { useQuestSystem } from '../../src/quests/useQuestSystem.js';
 import { EVENTS, emit } from '../../src/game/eventBus.js';
 import { FEATS } from '../../src/game/feats.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';

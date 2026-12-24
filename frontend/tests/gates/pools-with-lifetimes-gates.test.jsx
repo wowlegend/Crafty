@@ -49,7 +49,7 @@ vi.mock('@react-three/fiber', async (importOriginal) => {
 });
 // What the player would hear, see and be told, as the systems call it. The sound is a Proxy so any other sound is a no-op.
 const feel = vi.hoisted(() => ({ chimes: 0, pops: [], notices: [] }));
-vi.mock('../../src/SoundManager', () => ({
+vi.mock('../../src/audio/SoundManager', () => ({
   useGameSounds: () => new Proxy({}, { get: (_t, name) => (['playPickup', 'playWisp', 'playCoin'].includes(name) ? () => { feel.chimes += 1; } : () => {}) }),
   useSounds: () => ({}),
 }));
@@ -66,7 +66,7 @@ import { GameMethods } from '../../src/GameMethods.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { toNotification, notificationText } from '../../src/ui/notifications.js';
 import { tIn } from '../../src/i18n/i18n.js';
-import { useTreasureChests } from '../../src/QuestSystem.jsx';
+import { useTreasureChests } from '../../src/drops/useTreasureChests.js';
 import { subscribeMobKill } from '../../src/game/mobKillBus.js';
 import { LOOT_TABLES } from '../../src/data/lootTables.js';
 import { makeZoneRegistry, spawnZone, stepZones } from '../../src/game/elementZones.js';

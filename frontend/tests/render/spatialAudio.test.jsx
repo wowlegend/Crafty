@@ -7,7 +7,7 @@ import React from 'react';
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
 vi.mock('@react-three/rapier', () => ({ useRapier: () => ({}) }));
 const heard = vi.hoisted(() => ({ value: null }));
-vi.mock('../../src/SoundManager', () => ({ useSounds: () => heard.value }));
+vi.mock('../../src/audio/SoundManager', () => ({ useSounds: () => heard.value }));
 const { mountR3F } = await import('../gates/_r3f.jsx');
 const { SpatialAudioController } = await import('../../src/render/SpatialAudioController.ts');
 const { useGameStore } = await import('../../src/store/useGameStore');

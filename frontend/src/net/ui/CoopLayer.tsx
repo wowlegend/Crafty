@@ -14,7 +14,7 @@ import { getInput, takeDigits } from '../../input/inputState.ts';
 import { isInputLive } from '../../input/inputLive.ts';
 import { useActiveInput } from '../../input/useActiveInput.ts';
 import { GameMethods } from '../../GameMethods.ts';
-import { useGameSounds } from '../../SoundManager.jsx';
+import { useGameSounds } from '../../audio/SoundManager.jsx';
 import { colourHex, nameText } from '../names.ts';
 import { arrive, currentPlay, emote, goHome, letIn, ping, turnAway, useCoop, type NewsKind } from '../session.ts';
 import { EMOTES, EMOTE_KINDS, type EmoteKind } from './emotes.ts';

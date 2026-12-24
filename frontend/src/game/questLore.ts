@@ -1,4 +1,4 @@
-// Narrative layer over the EXISTING QUEST_LIST (QuestSystem.jsx) + the reach_shrine -> Blight-Heart
+// Narrative layer over the EXISTING QUEST_LIST (quests/list.ts) + the reach_shrine -> Blight-Heart
 // spine. Pure data + helpers (no new quest SYSTEM): lore/giver fields + a re-theming map that turns
 // generic chores ("Defeat 5 mobs") into frontier story beats, WITHOUT changing each quest's type/
 // target (so the existing drivers + claim flow are untouched). The hub NPCs are the givers.
@@ -7,7 +7,7 @@
 // champion), and a second order here would contradict the real one. The LORE map below is what the game
 // reads (loreFor / themedDescription).
 
-import type { QuestId } from '../QuestSystem.tsx';
+import type { QuestId } from '../quests/list.ts';
 
 /**
  * Quest ids this module writes lore for. EXPORTED so a gate can walk the map's own keys: the first draft
