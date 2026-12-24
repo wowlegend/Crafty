@@ -1,0 +1,5 @@
+ok   title (1 s played in 4 s) {} {"steps":23}
+  ... dragon, 45 s: 1245 steps, {"at":[226.8,27.2,529.9],"health":"385/385","alive":true,"level":10,"coins":2569,"day":true,"night":4,"story":{"index":4,"accepted":true,"done":true},"missionHere":null,"foes":[],"panel":[]}
+ok   dragon (117 s played in 88 s) {"tries":1,"level":10,"weapon":"Iron Sword"} {"steps":3531,"swings":34,"casts":19,"dodges":8,"heavies":1,"roars":2,"jumps":3,"metres":1136}
+
+robot (touch, dice 10): 2 of 2 legs, 2 min of play in 1.5 min

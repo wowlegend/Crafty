@@ -1,0 +1,44 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 5,
+ "reached": 2,
+ "of": 2,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.792,
+   "real": 2.7313000000000467,
+   "did": {
+    "steps": 24
+   },
+   "said": []
+  },
+  {
+   "name": "dragon",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tries": 1,
+    "level": 10,
+    "weapon": "Iron Sword"
+   },
+   "game": 126.06,
+   "real": 97.79819999999995,
+   "did": {
+    "steps": 3820,
+    "swings": 34,
+    "casts": 15,
+    "dodges": 4,
+    "heavies": 2,
+    "roars": 1,
+    "jumps": 5,
+    "metres": 1145
+   },
+   "said": []
+  }
+ ],
+ "turned": []
+}
