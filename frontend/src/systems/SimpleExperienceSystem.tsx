@@ -12,6 +12,7 @@ interface Gain { id: number; amount: number }
 interface LevelGained { id: number; level: number }
 
 /** What was just won and is still to be shown: read by the pieces that show it. */
+const NONE: readonly LevelGained[] = [];
 const useWon = create<{ gains: Gain[]; levels: LevelGained[] }>()(() => ({ gains: [], levels: [] }));
 let nextId = 0;
 
@@ -59,9 +60,11 @@ export const Won = () => {
   const now = useWon(), here = useIsPresent(), last = useRef(now);
   if (here) last.current = now;
   const { gains, levels } = last.current;
+  // The story's words stand where the level does, and it can wait.
+  const words = useGameStore((s) => !!s.missionCard || !!s.spineCard);
   return <>
     <SimpleXPGainVisual xpGains={gains} />
-    <SimpleLevelUpEffect levelUpEffects={levels} onEffectComplete={(id) => useWon.setState((w) => ({ levels: w.levels.filter((l) => l.id !== id) }))} />
+    <SimpleLevelUpEffect levelUpEffects={words ? NONE : levels} onEffectComplete={(id) => useWon.setState((w) => ({ levels: w.levels.filter((l) => l.id !== id) }))} />
   </>;
 };
 

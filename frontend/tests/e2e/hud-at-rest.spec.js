@@ -27,7 +27,7 @@ async function enter(page) {
     s.addCoins(120);
     s.triggerHitstop(600000);
     window.useGameStore.setState({ ember: 100, playerHealth: 38, mana: 40, setTargetEntity: () => {}, targetEntity: null,
-      binds: 2,
+      binds: 2, questSpine: { index: 3 }, // a thumb has its last button after the first night
       runeBook: { ...s.runeBook, open: ['fire', 'frost', 'storm', 'void'], owed: ['spell', 'heavy'] },
       powers: [{ id: 'dive', icon: 'mana', label: 'Dive' }, { id: 'glide', icon: 'stamina', label: 'Glide' }] });
   });

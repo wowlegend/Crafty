@@ -36,3 +36,7 @@
 @keyframes fp-full { from { transform: scale(1.35); } }
 @keyframes fp-call { to { transform: scale(1.07); } }
 @media (prefers-reduced-motion: reduce) { .fp, .fp-charge, .fp-petal, .fp-took { animation: none !important; } }
+
+/* What a new player's first fight is telling them to press (night/firstFight.ts). */
+:root:has([data-coach='coach.roar']) .fp-awaken, :root:has([data-coach='coach.brute']) [data-testid='touch-dodge-glyph'] { animation: fp-this 1s ease-out infinite; }
+@keyframes fp-this { 0% { outline: 0 solid rgb(var(--ui-accent-raise) / 0.95); outline-offset: 0; } 100% { outline: 3px solid rgb(var(--ui-accent-raise) / 0); outline-offset: 22px; } }

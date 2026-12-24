@@ -23,6 +23,7 @@ import { ownsTouch } from '../../src/input/touchOwnership.js';
 import { ecs } from '../../src/ecs/world.js';
 
 const S = () => useGameStore.getState();
+import { TOLD } from '../_support/told.ts';
 const set = (patch) => act(() => useGameStore.setState(patch));
 beforeEach(() => { useGameStore.setState(useGameStore.getInitialState(), true); isTouchUIMode.mockReturnValue(false); });
 afterEach(() => { cleanup(); vi.useRealTimers(); useGameStore.setState(useGameStore.getInitialState(), true); });
@@ -59,7 +60,7 @@ describe('the vitals', () => {
     expect([fire.getAttribute('aria-label'), fire.getAttribute('aria-valuenow'), fire.dataset.full]).toEqual(['余烬', '40', 'false']);
     const lit = () => fire.querySelector('.fire-lit').style.clipPath;
     expect(lit()).toMatch(/^inset\(60%/);
-    set({ ember: EMBER_MAX });
+    set({ ember: EMBER_MAX, questSpine: { index: 3 } });
     expect(fire.dataset.full).toBe('true');
     expect(lit(), 'a full fire is cut off at its tip').toMatch(/^inset\(-/);
   });
@@ -77,7 +78,7 @@ describe('the vitals', () => {
   });
 
   it('the full fire shows the key that wakes the Heart, and a rune to choose shows the key to its page', () => {
-    set({ ember: EMBER_MAX });
+    set({ ember: EMBER_MAX, questSpine: { index: 3 } });
     book({ owed: ['spell', 'heavy'] });
     render(<Vitals />);
     expect(screen.getByTestId('awaken-key').textContent).toBe('R');
@@ -91,7 +92,7 @@ describe('the vitals', () => {
 
   it('a thumb screen has the elements on its own button, and keeps the rune to choose', () => {
     isTouchUIMode.mockReturnValue(true);
-    set({ ember: EMBER_MAX });
+    set({ ember: EMBER_MAX, questSpine: { index: 3 } });
     book({ open: ['fire', 'frost'], owed: ['spell'] });
     render(<Vitals />);
     expect(keys().map(([id]) => id)).toEqual(['rune-waiting']);
@@ -130,7 +131,8 @@ describe('the belt', () => {
 
 const HUNT = { id: 'zombie_slayer', type: 'kill_type', mobType: 'zombie', title: 'Zombie Slayer', description: 'Defeat 10 zombies', progress: 3, target: 10 };
 describe('the objective line', () => {
-  it('is the lead quest and its count, in the player\'s language; nothing with none', () => {
+  it('is the lead quest and its count once the story is told, in the player\'s language; nothing with none', () => {
+    set(TOLD);
     const { rerender, container } = render(<ObjectiveLine quests={[{ ...HUNT, claimed: true }, HUNT, { id: 'miner', type: 'block_break', target: 30, progress: 0 }]} />);
     expect(container.textContent).toBe('Defeat 10 Husks3/10');
     set({ locale: 'zh-CN' });

@@ -11,6 +11,7 @@ import { openRoom, renewRoom, pollRoom, answerKnock, closeRoom, knock, leaveDoor
 import type { Knock, Room, Ticket } from './signal.ts';
 import { offerLink, answerLink } from './link.ts';
 import type { Link } from './link.ts';
+import { openLink, openToAll } from './openLink.ts';
 import { relayLink } from './relay.ts';
 import { keepBeforeVisit, keptBeforeVisit } from './beforeVisit.ts';
 import { worldPart, readWorldPart } from './guestSave.ts';
@@ -18,7 +19,7 @@ import type { WorldPart } from './guestSave.ts';
 import { SHARED_STATE } from './shared.ts';
 import { cleanName, colourHex, randomName, COLOURS } from './names.ts';
 import { isInt, isObject, isPlace, SPEAKS } from './messages.ts';
-import type { Card, Heard, PlayerId } from './messages.ts';
+import type { Card, Heard, Message, PlayerId } from './messages.ts';
 import { gameMark } from './sameGame.ts';
 import { EMOTES } from './ui/emotes.js';
 import { createPlay, listsTold, MAX_PLAYERS } from './play.ts';
@@ -82,17 +83,19 @@ export interface Coop {
   link: string | null;
   /** This player's own. */
   card: Card;
+  /** The world is open to strangers and leads itself (src/open/). */
+  open: boolean;
   /** Who is at the door; `refused`: turned away once already, so the next no is for good. */
   requests: ({ id: string; refused: boolean } & Card)[];
-  friends: ({ id: PlayerId; level: number; here: boolean } & Card)[];
+  friends: ({ id: PlayerId; level: number; here: boolean; /** A program plays them. */ agent: boolean } & Card)[];
   /** Whose line is broken, and being mended. */
   mending: readonly PlayerId[];
   /** Grows whenever that list changes. */
   version: number;
-  news: { id: number; kind: NewsKind; name: Card['name']; colour: string; at: Triple | null; emote: string | null } | null;
+  news: { id: number; kind: NewsKind; name: Card['name']; agent?: boolean; colour: string; at: Triple | null; emote: string | null } | null;
 }
 export const useCoop = create<Coop>(() => ({
-  role: 'solo', status: 'idle', problem: null, code: null, link: null, card: readCard(), requests: [], friends: [], mending: [], version: 0, news: null,
+  role: 'solo', status: 'idle', problem: null, code: null, link: null, card: readCard(), open: false, requests: [], friends: [], mending: [], version: 0, news: null,
 }));
 const set = (p: Partial<Coop>) => useCoop.setState(p);
 const get = () => useCoop.getState();
@@ -135,9 +138,9 @@ export function setCard({ name, colour }: Partial<Card>) {
 }
 
 let newsId = 0;
-const say = (kind: NewsKind, f: Said) => set({ news: { id: (newsId += 1), kind, name: f.name, colour: colourHex(f.colour), at: f.at ?? null, emote: f.emote?.kind ?? null } });
+const say = (kind: NewsKind, f: Said) => set({ news: { id: (newsId += 1), kind, name: f.name, agent: f.agent, colour: colourHex(f.colour), at: f.at ?? null, emote: f.emote?.kind ?? null } });
 const changed = (friends: Friend[]) => set({
-  friends: friends.map((f) => ({ id: f.id, name: f.name, colour: f.colour, level: f.level, here: f.seen })), version: get().version + 1,
+  friends: friends.map((f) => ({ id: f.id, name: f.name, colour: f.colour, level: f.level, here: f.seen, agent: f.agent })), version: get().version + 1,
 });
 
 /** The page draws nothing while it is hidden, so a beat of its own keeps the world and its clock going between friends. */
@@ -383,7 +386,8 @@ export interface Visit {
   at: Point;
   /** The host's own save of it, to know the host's other tab by. */
   slot: string | null;
-  host: Card;
+  /** Whose it is: null for a world that is open to all. */
+  host: Card | null;
   /** Go in, once the page has loaded the world. */
   enter(): void;
   leave(): void;
@@ -457,39 +461,63 @@ export async function joinWorld(asked: string): Promise<Visit | null> {
       return fail(link.spent ? 'relay' : link.alone ? 'lost' : 'link');
     }
     if (!still()) { link.close(); return null; }
-    const reply = new Promise<({ t: string } & Heard<'welcome'> & Heard<'no'>) | null>((done) => {
-      link.onMessage = (m) => { if (m.t === 'welcome' || m.t === 'no') { link.onMessage = null; done(m); } }; // the rest waits in the link
-      link.onClose = () => done(null); // the host's page went away
-    });
-    link.send({ t: 'hello', v: SPEAKS, g: ourGame() });
-    const w = await Promise.race([reply, sleep(120_000).then(() => null)]); // a big world over a slow line
-    if (!still()) { link.close(); return null; }
-    if (!w) { link.close(); return fail('lost'); }
-    const world = w.t === 'welcome' && w.v === SPEAKS ? readWorldPart(w.world, SHARED_STATE) : null;
-    const { id, players, state } = w;
-    const { x, y, z } = isObject(w.at) ? w.at : {};
-    const at = [x, y, z];
-    if (!world || !isInt(id) || !isPlace(at)) {
-      link.close();
-      return fail(w.t === 'no' ? (w.why === 'full' ? 'full' : 'version') : 'version');
-    }
-    if (isInt(w.colour) && COLOURS[w.colour]) set({ card: { name, colour: w.colour } });
-    set({ status: 'loading', role: 'guest' });
-    const enter = () => {
-      const p = play = createPlay({ host: false, card: get().card, changed, said: say, ended: end });
-      p.enter(link, { id, players, state });
-      link.onClose = () => end(link.spent ? 'relay' : 'lost');
-      keepGoing(p);
-      window.addEventListener('pagehide', leaveWorld);
-    };
-    const host = (Array.isArray(players) ? players : []).find((p) => p?.id === 0) ?? {};
-    return { world, at: { x: at[0], y: at[1], z: at[2] }, slot: typeof w.slot === 'string' ? w.slot : null, host: { name: cleanName(host.name), colour: isInt(host.colour) ? host.colour : 0 }, enter, leave: link.close };
+    return await moveIn(link, { t: 'hello', v: SPEAKS, g: ourGame() }, still, fail);
   } catch (err) {
     leave();
     made?.link.close();
     console.warn('coop: could not join', err);
     return fail(whyOf(err) ?? 'link');
   } finally { window.removeEventListener('pagehide', leave); }
+}
+
+/** Say hello over a link that is up, and take what whoever leads the world sends. */
+async function moveIn(link: Link, hello: Message, still: () => boolean, fail: (problem: Problem) => null): Promise<Visit | null> {
+  const reply = new Promise<({ t: string } & Heard<'welcome'> & Heard<'no'>) | null>((done) => {
+    link.onMessage = (m) => { if (m.t === 'welcome' || m.t === 'no') { link.onMessage = null; done(m); } }; // the rest waits in the link
+    link.onClose = () => done(null); // the host's page went away
+  });
+  link.send(hello);
+  const w = await Promise.race([reply, sleep(120_000).then(() => null)]); // a big world over a slow line
+  if (!still()) { link.close(); return null; }
+  if (!w) { link.close(); return fail('lost'); }
+  const world = w.t === 'welcome' && w.v === SPEAKS ? readWorldPart(w.world, SHARED_STATE) : null;
+  const { id, players, state } = w, open = w.led === true;
+  const { x, y, z } = isObject(w.at) ? w.at : {};
+  const at = [x, y, z];
+  if (!world || !isInt(id) || !isPlace(at)) {
+    link.close();
+    return fail(w.t === 'no' ? (w.why === 'full' ? 'full' : 'version') : 'version');
+  }
+  if (isInt(w.colour) && COLOURS[w.colour]) set({ card: { ...get().card, colour: w.colour } });
+  set({ status: 'loading', role: 'guest', open });
+  const enter = () => {
+    const p = play = createPlay({ host: false, led: open ? {} : undefined, card: get().card, changed, said: say, ended: end });
+    p.enter(link, { id, players, state });
+    link.onClose = () => end(link.spent ? 'relay' : 'lost');
+    keepGoing(p);
+    window.addEventListener('pagehide', leaveWorld);
+  };
+  const host = (Array.isArray(players) ? players : []).find((p) => p?.id === 0) ?? {};
+  return { world, at: { x: at[0], y: at[1], z: at[2] }, slot: typeof w.slot === 'string' ? w.slot : null, host: open ? null : { name: cleanName(host.name), colour: isInt(host.colour) ? host.colour : 0 }, enter, leave: link.close };
+}
+
+/** Into a world open to strangers, whichever has room. Null when it did not happen; `useCoop` says why. */
+export async function joinOpenWorld(): Promise<Visit | null> {
+  const mine = (attempt += 1);
+  const still = () => mine === attempt;
+  const fail = (problem: Problem) => { if (still()) set({ status: 'idle', problem }); return null; };
+  set({ status: 'asking', problem: null, open: true });
+  try {
+    ourGame();
+    if (!await openToAll()) return fail('closed');
+    const link = await openLink();
+    if (!link) return fail('full');
+    if (!still()) { link.close(); return null; }
+    return await moveIn(link, { t: 'hello', v: SPEAKS, g: ourGame(), who: readWho(), card: get().card }, still, fail);
+  } catch (err) {
+    console.warn('coop: no way into the open world', err);
+    return fail('offline');
+  }
 }
 
 /** The world came and could not be opened here. */

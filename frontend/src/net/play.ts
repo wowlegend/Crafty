@@ -18,7 +18,7 @@ import type { BossState, DeckPlace, PlayerState } from './codec.ts';
 import type { Link } from './link.ts';
 import { cleanName, COLOURS } from './names.ts';
 import { dispatch, isInt, isObject, isPlace } from './messages.ts';
-import type { Card, Handlers, Heard, Message, Messages, PlayerId } from './messages.ts';
+import type { Card, Handlers, Heard, Message, Messages, Named, PlayerId } from './messages.ts';
 import { me, setAway, setFriends } from './players.ts';
 import type { Player } from './players.ts';
 import { net, setNetRole } from './role.ts';
@@ -59,7 +59,7 @@ const MAX_FROM_STRANGERS = 120;
 /** The step off a deck under way is spread over about this. */
 const SLIP_MS = 160;
 /** The eye over the soles, m, as a player's own body has it (net/ui/Friends.jsx EYE_OVER_FEET_M). */
-const EYE_OVER_SOLES_M = EYE_HEIGHT_M + BASE_CAPSULE.halfHeight + BASE_CAPSULE.radius + CONTROLLER_OFFSET;
+export const EYE_OVER_SOLES_M = EYE_HEIGHT_M + BASE_CAPSULE.halfHeight + BASE_CAPSULE.radius + CONTROLLER_OFFSET;
 const _at = new Vector3();
 const JUMP_M = 12; // further than anyone moves between two packets: they were put there
 const SPELLS = ['fireball', 'iceball', 'lightning', 'arcane'];
@@ -75,6 +75,8 @@ interface Moment { at: number; x: number; y: number; z: number; yaw: number; pit
 export interface Friend extends Player, Acting {
   name: Card['name'];
   colour: number;
+  /** A program plays them, which only a world that a server leads can say (src/open/). */
+  agent: boolean;
   /** Which hero they are (game/heroes.ts). */
   hero: number;
   yaw: number;
@@ -120,7 +122,7 @@ export interface Friend extends Player, Acting {
   pointAt: number;
 }
 /** What the HUD is told: who, and for a ping, where. */
-export type Said = Pick<Friend, 'name' | 'colour'> & { emote?: { kind: string } | null; at?: Triple };
+export type Said = Pick<Friend, 'name' | 'colour'> & { agent?: boolean } & { emote?: { kind: string } | null; at?: Triple };
 
 /** How a friend went: home, by a line that would not mend, or because the relay's day is used up. */
 type Gone = 'left' | 'lost' | 'spent';
@@ -144,15 +146,17 @@ const isWord = (v: unknown): v is string => typeof v === 'string' && /^[a-z][a-z
 const tenth = (v: number) => Math.round(v * 10) / 10;
 const wrap = (a: number) => a - 2 * Math.PI * Math.floor((a + Math.PI) / (2 * Math.PI));
 
-function newFriend({ id, name, colour }: { id: PlayerId; name?: unknown; colour?: unknown }): Friend {
+function newFriend({ id, name, colour, a }: { id: PlayerId; name?: unknown; colour?: unknown; a?: unknown }): Friend {
   return {
-    id, self: false, name: cleanName(name), colour: isColour(colour) ? colour : id % COLOURS.length,
+    id, agent: a === true, self: false, name: cleanName(name), colour: isColour(colour) ? colour : id % COLOURS.length,
     x: 0, y: 0, z: 0, yaw: 0, pitch: 0, alive: false, grounded: true, dodging: false, gliding: false, away: false,
     beast: null, hero: 0, weapon: null, level: 1, health: 1, spell: null, swingAt: 0, swingStep: 0, guard: 0, heavy: false, castAt: 0, hurtAt: 0, act: 0, acts: 0, actMs: 0,
     emote: null, deck: null, seen: false,
     track: [], slip: { x: 0, y: 0, z: 0 }, ahead: Infinity, behind: BEHIND_MS, swings: null, casts: null, hurts: null, emoteAt: -Infinity, pointAt: -Infinity,
   };
 }
+
+const named = (f: Friend): Named => ({ id: f.id, name: f.name, colour: f.colour, ...(f.agent && { a: true }) });
 
 // A friend's number begins the ids of the mobs they made, and those outlive the visit: so it goes on from one opening of
 // the world to the next, and comes round to one that was given before only after 255 friends.
@@ -465,20 +469,20 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
      * A friend's browser joins the host's: they are given an id, and everyone is told. `welcome(id)` sends them the world,
      * after which every change to it follows.
      */
-    let(link: Link, { name, colour }: Card, welcome: (w: Pick<Messages['welcome'], 'id' | 'colour' | 'players' | 'state'>) => void) {
+    let(link: Link, { name, colour, a }: Omit<Named, 'id'>, welcome: (w: Pick<Messages['welcome'], 'id' | 'colour' | 'players' | 'state'>) => void) {
       do lastId = (lastId % 255) + 1; while (links.has(lastId));
       const fid = lastId;
       const taken = new Set([...(bodiless ? [] : [card.colour]), ...friends.map((f) => f.colour)]);
       if (!isColour(colour) || (taken.has(colour) && taken.size < COLOURS.length)) colour = COLOURS.findIndex((c, i) => !taken.has(i));
-      const f = newFriend({ id: fid, name, colour });
+      const f = newFriend({ id: fid, name, colour, a });
       attach(fid, link);
       link.onClose = () => {
         links.delete(fid);
         drop(fid, link.spent ? 'spent' : link.mending ? 'lost' : 'left');
         for (const o of friends) send(o.id, { t: 'left', i: fid });
       };
-      welcome({ id: fid, colour, players: [...(bodiless ? [] : [{ id: 0, ...card }]), ...friends.map((o) => ({ id: o.id, name: o.name, colour: o.colour }))], state: world.now() });
-      for (const o of friends) send(o.id, { t: 'join', f: { id: fid, name: f.name, colour } });
+      welcome({ id: fid, colour, players: [...(bodiless ? [] : [{ id: 0, ...card }]), ...friends.map(named)], state: world.now() });
+      for (const o of friends) send(o.id, { t: 'join', f: named(f) });
       friends.push(f);
       publish();
       return f;

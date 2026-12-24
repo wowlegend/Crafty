@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { lazySlot } from '../utils/late.ts';
 import { useGameStore } from '../store/useGameStore';
 import { me } from '../net/players.ts';
+import { settled } from '../game/road.ts';
 import { hasPower } from './powers.ts';
 import { travelPose } from './travel.ts';
 import { lookoutWord, reachesKite, takeKite } from './lookout.ts';
@@ -39,7 +40,7 @@ export function LookoutSlot() {
       flew = g.flown;
       if (first && !gliding) { first = false; landed = AGAIN_WORD_S; }
       landed = Math.max(0, landed - LOOK_MS / 1000);
-      let word = s.isAlive && !s.beastFormActive ? lookoutWord(feet, { has: hasPower('glider'), flown: g.flown, first, landed: landed > 0 }) : null;
+      let word = s.isAlive && !s.beastFormActive && settled(s) ? lookoutWord(feet, { has: hasPower('glider'), flown: g.flown, first, landed: landed > 0 }) : null;
       if (word !== 'climb') told = 0;
       else if ((told += LOOK_MS / 1000) > CLIMB_WORD_S) word = null;
       if (word !== useGameStore.getState().travelHint) useGameStore.setState({ travelHint: word });
