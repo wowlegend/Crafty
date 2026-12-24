@@ -70,6 +70,8 @@ try {
   await page.getByTestId('coop-report-yes').click();
   await sleep(2000);
   await shot('6-told');
+  await page.getByTestId('coop-panel').getByRole('button', { name: 'Close', exact: true }).click();
+  await page.getByTestId('coop-party').waitFor({ timeout: 60_000 });
   const left = (await page.getByTestId('coop-party').innerText()).trim().split('\n').length;
   if (left !== N - 2) throw new Error(`${left} are still shown beside the page`);
   console.log('who was hidden and who was reported are gone from its screen');

@@ -16,7 +16,9 @@ import { BEAM } from './site.ts';
 import { BOONS, boonWords, held, isGold } from './boons.ts';
 import { shapesOf } from './icons.ts';
 import { FACE, lines } from './lines.ts';
-import { ROOT, STONES, WALL_H, curtain, drift, island, markAt, stones, wall } from './rock.ts';
+import { ROOT, STONES, WALL_H, curtain, drift, islandGreen, islandTop, islandUnder, markAt, stones, wall } from './rock.ts';
+import { clothes } from '../../world/landMesh.ts';
+import { turn } from '../../utils/turns.ts';
 import { VENT, type Offer, type RiftRun } from './run.ts';
 
 interface RunProps { run: RiftRun }
@@ -88,21 +90,23 @@ function shaft(r: number, h: number, top = 0) {
   return g.setAttribute('color', new THREE.BufferAttribute(c, 3));
 }
 
+const once = <T,>(make: () => T) => { let made: T | undefined; return Object.assign(() => (made ??= make()), { made: () => made !== undefined }); };
+/** Its shapes, a tenth of a second of work: each is made in a frame of its own, and at once for whoever cannot wait. */
+const shapes = { top: once(islandTop), under: once(islandUnder), green: once(islandGreen), stones: once(stones), inner: once(() => drift(0)), outer: once(() => drift(1)) };
+async function shaped() { for (const s of Object.values(shapes)) if (!s.made()) { await turn(); s(); } }
 /** The one set of shapes and stuffs, made the first time anyone comes in sight of it. */
-let kept: ReturnType<typeof make> | null = null;
-function make() {
+const kit = once(() => {
   const beam = streaks(), glow = round(0), ring = round(0.9);
   beam.repeat.set(2, 5);
   return {
-    island: island(), stones: stones(), drift: [drift(0), drift(1)], beam, ring,
+    island: { top: shapes.top(), under: shapes.under(), green: shapes.green() }, stones: shapes.stones(), drift: [shapes.inner(), shapes.outer()], beam, ring,
     floor: inlay(), belly: inlay(), green: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }), tear: light(picture('tear'), { side: THREE.DoubleSide }),
     // What is seen through the tear is darker than any sky.
     dark: new THREE.MeshBasicMaterial({ map: deep(), color: '#140309', transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide }),
     shaft: light(beam, { vertexColors: true, side: THREE.DoubleSide }), halo: light(glow, { color: GOLD }), foot: light(ring, { color: '#FFCB70' }),
     runes: light(null, { color: '#FFFFFF' }), blast: light(beam, { vertexColors: true, side: THREE.DoubleSide, color: '#FFCB70' }),
   };
-}
-const kit = () => { kept ??= make(); return kept; };
+});
 
 const away = (run: RiftRun) => {
   const s = run.site(), p = useGameStore.getState().playerPosition as { x: number; z: number } | null;
@@ -121,7 +125,8 @@ export function RiftFar({ run }: RunProps) {
   const [here, setHere] = useState(false), [ground, setGround] = useState<number | null>(null);
   const root = useRef<THREE.Group>(null), tear = useRef<THREE.Group>(null), rocks = useRef<(THREE.Group | null)[]>([]), runes = useRef<THREE.InstancedMesh>(null);
   const foot = useRef<THREE.Group>(null), looked = useRef(0);
-  useEffect(() => { let on = true; surfacesHere(['rock']).then(() => { if (on) setHere(true); }); return () => { on = false; }; }, []);
+  useEffect(() => { let on = true; Promise.all([surfacesHere(['rock']), shaped()]).then(() => { if (on) setHere(true); }); return () => { on = false; }; }, []);
+  useEffect(() => { clothes.on = here; return () => { clothes.on = false; }; }, [here]);
   // Before the lights, the player and the picture: a ride moves the player here.
   useFrame((_, delta) => {
     run.frame({ camera, world, body: useGameStore.getState().playerRigidBodyRef?.current as never ?? null, dt: worldDelta(delta) });
