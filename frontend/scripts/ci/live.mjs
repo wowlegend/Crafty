@@ -10,7 +10,8 @@
  *
  * It keeps every version for 30 days, too, and the free plan holds 10 GB of them (vercel.com/docs/deployment-storage). A version is
  * 88 MB, two thirds of it models, so at one in twenty minutes that was full on 24 Dec 2026. Over it Vercel deletes the old
- * ones, all but the last three, and may refuse new ones. One an hour is 2 GB a day, a third of what it was. Two do not wait for their hour: the
+ * ones, all but the last three, and may refuse new ones. So this address gets one in three hours, until
+ * crafty.neondrop.gg takes its place (Kevin, the same day) and it needs only the one that hands players' worlds over. Two do not wait for their hour: the
  * guard's, which undoes a broken game, and a car with a PR that says so (`land.mjs go --now`).
  */
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -21,7 +22,7 @@ import { marked } from '../dev/names.mjs';
 
 export const SITE = 'https://crafty-game.vercel.app/';
 const MIN = Number(process.env.LIVE_MINUTE || 60_000); // a rehearsal's is shorter
-const GAP = 60 * MIN;
+export const GAP = 180 * MIN;
 const ON = 'Goes live from here, when a version is due';
 const OFF = 'Not a live version';
 const ASKED = 'refs/live/asked'; // the last commit Vercel was asked for
@@ -127,7 +128,7 @@ export const takesBack = (subject) => /^Revert (\S+): it broke the game on main$
 
 /** The branch Cloudflare builds the second address from (wrangler.jsonc). It counts building: 3000 minutes a month on the free plan, 6000
  *  on the paid one and money past them, and a version takes about two. So it gets one an hour, only when that changes what it serves,
- *  and never a game that Vercel was not asked for. Only what takes a broken landing back does not wait for its hour. */
+ *  and each has passed. Only what takes a broken landing back does not wait for its hour. */
 const MIRROR = 'refs/heads/live';
 const MIRROR_GAP = 60 * MIN;
 const WORKER = [':/wrangler.jsonc', ':/frontend/cloud', ':/frontend/scripts/cloud/bundle.mjs'];
