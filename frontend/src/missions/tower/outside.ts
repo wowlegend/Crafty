@@ -233,7 +233,7 @@ const warmed = (p: Vec): Colour => { const k = 1 - ease(1.8, 4.6, hypot(p.x, (p.
 
 function lantern(x: number, n: number, z: number) {
   const m = at(x, n, z, 0, PI), dark = mul(GOLD, 0.7), post = (a: number, y: number) => V(x + sin(a) * 0.24, y, z + cos(a) * 0.24);
-  put('gold', turned([[0, 0.8], [0.04, 0.78], [0.07, 0.56], [0.22, 0.42], [0.34, 0.33], [0.31, 0.28], [0, 0.28]], 14), m, dark, 'own');
+  put('gold', turned([[0, 0.28], [0.31, 0.28], [0.34, 0.33], [0.22, 0.42], [0.07, 0.56], [0.04, 0.78], [0, 0.8]], 14), m, dark, 'own');
   put('gold', turned([[0, -0.4], [0.08, -0.39], [0.3, -0.29], [0.3, -0.21], [0, -0.21]], 14), m, dark, 'own');
   put('glow', turned([[0.17, -0.22], [0.22, -0.05], [0.22, 0.14], [0.17, 0.29]], 12), m, [1.05, 0.46, 0.07], 'own');
   for (let i = 0; i < 4; i++) bar('gold', post(i * PI / 2 + 0.4, n - 0.3), post(i * PI / 2 + 0.4, n + 0.23), 0.04, 0.04, dark, 0);
