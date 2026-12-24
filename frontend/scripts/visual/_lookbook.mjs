@@ -83,7 +83,7 @@ export const WILD_PLACES = Object.freeze([
 export const WILD_STREAM = Object.freeze({ maxMs: 45000, pollMs: 1000, afterMs: 4000 });
 
 /**
- * THE DRAGON ARENA (--sets dragon; DECISIONS 2026-10-30 item 122): the Shadow Dragon woken over the Blight Heart lair
+ * THE DRAGON ARENA (--sets dragon): the Shadow Dragon woken over the Blight Heart lair
  * through the seam's dragon() and held in each pose it knows (src/render/lookbookSeam.js DRAGON_POSES), at each time.
  * The camera first hangs over the lair so its chunks stream in (PositionTracker publishes the posed camera as the
  * player), since dragon() refuses until the lair's ground is loaded; the seam wakes the dragon beside the lair, on the
