@@ -1,0 +1,32 @@
+name: try
+on: { pull_request: { types: [opened, synchronize] } }
+permissions: { contents: read }
+jobs:
+  full:
+    name: try full · ${{ matrix.machine }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions: { contents: write, actions: read }
+    strategy: { fail-fast: false, matrix: { machine: [linux 1, linux 2, linux 3, linux 4] } }
+    defaults: { run: { working-directory: frontend } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/ci/full-suite.mjs
+        env: { GH_TOKEN: '${{ github.token }}', E2E_GPU: '', E2E_WORKERS: '1' }
+  landing:
+    name: try play · fight, save
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    defaults: { run: { working-directory: frontend } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install chromium
+      - run: npm run --silent build
+      - run: node scripts/ci/robot-players.mjs keys touch --legs 'title,first fight,save and reload'
