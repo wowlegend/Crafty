@@ -7,6 +7,9 @@ import type { Matrix4, RenderTarget, Texture, Vector2, WebGPURenderer } from 'th
 /** Points along a tile, and room for what lies under it: as many points of the shaded picture and two more each way. */
 const TILE = 16, ROOM = TILE + 4;
 
+/** The share of its own ray in a point that has just come into sight. */
+export const UNCOVERED = 0.5;
+
 const code = (still: number, moving: number) => /* wgsl */ `
 struct Frame { size: vec2f, full: vec2f, jitter: vec2f, edge: f32, gone: f32, weight: f32, longest: f32, fresh: f32, pad: f32, again: mat4x4f }
 @group(0) @binding(0) var<uniform> f: Frame;
@@ -22,6 +25,9 @@ var<workgroup> under: array<vec4f, ${ROOM * ROOM}>;
 
 fn whole(c: vec3f) -> vec3f { return select(vec3f(0), min(c, vec3f(65504)), c > vec3f(0)); }
 fn squeezed(c: vec3f) -> f32 { return dot(c / (max(c.r, max(c.g, c.b)) + 1), vec3f(0.2126, 0.7152, 0.0722)); }
+
+/** How deep what the last picture showed at p is in this one. */
+fn before(was: vec2f, p: vec2i, last: vec2i) -> f32 { let q = f.again * vec4f(was.x * 2 - 1, 1 - was.y * 2, textureLoad(depthsBefore, clamp(p, vec2i(0), last), 0), 1); return q.z / q.w; }
 
 @compute @workgroup_size(${TILE}, ${TILE})
 fn resolve(@builtin(workgroup_id) tile: vec3u, @builtin(local_invocation_index) hand: u32, @builtin(global_invocation_id) id: vec3u) {
@@ -48,8 +54,12 @@ fn resolve(@builtin(workgroup_id) tile: vec3u, @builtin(local_invocation_index) 
     farthest = max(farthest, d);
   } }
   let was = at - textureLoad(motion, clamp(first + nearest, vec2i(0), last), 0).xy * vec2f(0.5, -0.5);
-  let there = f.again * vec4f(was.x * 2 - 1, 1 - was.y * 2, textureLoad(depthsBefore, clamp(vec2i(was * f.size), vec2i(0), last), 0), 1);
-  let valid = f.fresh == 0 && all(was >= vec2f(0)) && all(was <= vec2f(1)) && (farthest - closest > f.edge || !(closest - there.z / there.w > f.gone));
+  let stood = before(was, vec2i(was * f.size), last);
+  // What stood well before all that is here now, over more than a thread's width, has moved off: a flower's stem in the wind drags no veil over the grass
+  // behind it. A twig thinner than a point only fell between the rays, and stays.
+  let front = (1 - closest) * 1.07; var gone = false;
+  if (1 - stood > front) { let q = vec2i(round(was * f.size)); gone = true; for (var i = 0; i < 4; i++) { gone = gone && 1 - before(was, q - vec2i(i & 1, i >> 1), last) > front; } }
+  let valid = f.fresh == 0 && !gone && all(was >= vec2f(0)) && all(was <= vec2f(1)) && (farthest - closest > f.edge || !(closest - stood > f.gone));
   let scale = select(vec2f(1), min(f.full / f.size, vec2f(1.99)), valid);
 
   var sum = vec3f(0); var weight = 0.0; var one = vec3f(0); var two = vec3f(0);
@@ -67,8 +77,9 @@ fn resolve(@builtin(workgroup_id) tile: vec3u, @builtin(local_invocation_index) 
   let spread = sqrt(max(two / 9 - mean * mean, vec3f(0))) * mix(${moving}, ${still}, held * held) + 1e-7;
   let kept = whole(textureSampleLevel(history, smoothly, was, 0).rgb);
   let off = kept - mean; let far = abs(off / spread); let most = max(far.x, max(far.y, far.z));
-  let past = select(kept, mean + off / most, most > 1);
-  let share = select(1.0, saturate(select(0.0, weight * scale.x * scale.y, covered) * f.weight + moved), valid);
+  // what has just come into sight has no past: what stands about it now softens its one ray, or grass that moves is full of specks
+  let past = select(mean, select(kept, mean + off / most, most > 1), valid);
+  let share = select(${UNCOVERED}, saturate(select(0.0, weight * scale.x * scale.y, covered) * f.weight + moved), valid);
   let a = share / (squeezed(now) + 1); let b = (1 - share) / (squeezed(past) + 1);
   textureStore(into, id.xy, vec4f((now * a + past * b) / max(a + b, 0.00001), 1));
 }`;

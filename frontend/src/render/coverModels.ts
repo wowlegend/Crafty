@@ -217,7 +217,10 @@ function stem(m: Mesh, x: number, z: number, high: number, lean: V3, { near = tr
     const t = k / segs;
     path.push([x + lean[0] * t * t, high * (t - curl * t * t * t), z + lean[1] * t * t]);
   }
+  const first = m.count;
   tube(m, path, () => r, (t: number) => mix3(mul(colour, 0.7), colour, t), { sides, fx: (t: number) => [t * t * high * 1.4, 0.6, 0, 0] });
+  // a thing as thin as a blade is lit as the blades round it are, by the sky over them: by its own round side it was a black wire against the sun
+  for (let k = first * 3; k < m.n.length; k += 3) { const n = unit([m.n[k] * 0.45, m.n[k + 1] * 0.45 + 0.8, m.n[k + 2] * 0.45]); m.n[k] = n[0]; m.n[k + 1] = n[1]; m.n[k + 2] = n[2]; }
   const top = path[segs], before = path[segs - 1];
   return { top, way: unit(sub(top, before)) };
 }
@@ -356,7 +359,7 @@ const campion = () => posy(43, 10, 0.4, (m, near, r, x, z) => {
   const h = r.in(0.28, 0.56);
   const { top, way } = stem(m, x, z, h, [r.in(-0.1, 0.1), r.in(-0.1, 0.1)], { near, r: 0.003, colour: lin('#7E9460') });
   const size = r.in(0.85, 1.2);
-  head(m, { at: top, way: unit(add(way, [r.in(-0.7, 0.7), 0.55, r.in(-0.7, 0.7)])), petals: near ? 5 : 3, long: (near ? 0.025 : 0.03) * size, wide: (near ? 0.021 : 0.04) * size, open: r.in(0.7, 0.9), droop: 0.1, from: mul(PETAL_WHITE, 0.62), to: PETAL_WHITE, eye: near ? lin('#FBE9F2') : null, eyeSize: 0.0035, bend: h * h * 1.4, near });
+  head(m, { at: top, way: unit(add(way, [r.in(-0.7, 0.7), 0.55, r.in(-0.7, 0.7)])), petals: near ? 5 : 3, long: (near ? 0.024 : 0.028) * size, wide: (near ? 0.018 : 0.038) * size, open: r.in(0.62, 0.86), droop: 0.3, from: mul(PETAL_WHITE, 0.6), to: PETAL_WHITE, eye: near ? lin('#FFF0D8') : null, eyeSize: 0.005, bend: h * h * 1.4, near });
   if (near && r() < 0.4) tuftLeaves(m, near, r, x, z, 2, 0.13, 0.026, lin('#7C9E62'));
 });
 

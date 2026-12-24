@@ -1,16 +1,17 @@
 import * as THREE from 'three';
 import {
-  Fn, If, mx_noise_float, uniformArray, attribute, vec2, vec3, vec4, float, sin, cos, fract, dot, length, normalize, min, mix, select, max, smoothstep, sqrt, cross, positionGeometry, normalLocal, varying, texture, int, abs, pow, cameraViewMatrix,
+  Fn, If, mx_noise_float, uniformArray, attribute, vec2, vec3, vec4, float, sin, cos, fract, dot, length, normalize, min, mix, select, max, smoothstep, sqrt, cross, positionGeometry, positionPrevious, normalLocal, varying, texture, int, abs, pow, cameraViewMatrix,
 } from 'three/tsl';
 import { COVER_KINDS } from '../world/coverKinds.ts';
 import { leafPaint } from './trees/treeNodeMaterial.ts';
 import { photograph } from './surface.ts';
-import { stirredAt, windTime } from './windNode.ts';
+import { looksBack, stirredAt, stirredWas, windTime, windTimeWas } from './windNode.ts';
 import { coverReader, coverVaryings, CoverNodeMaterial, eye, nightShare } from './coverNodes.ts';
 import { gone, sight } from './seeThroughNode.ts';
 import type { CoverMap } from './coverMap.ts';
 import type { FoliageTextures } from './trees/foliage.ts';
-import type { Vec3, Vec4 } from '../types/nodes.ts';
+import type { NodeBuilder } from 'three/webgpu';
+import type { Float, Vec3, Vec4 } from '../types/nodes.ts';
 
 // The one material of everything that stands on the land besides grass (render/coverModels.ts): each thing is turned,
 // leaned, tinted and swayed in the vertex stage from the twelve floats the terrain worker gave it (world/coverKinds.ts
@@ -24,7 +25,7 @@ export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leav
   const kind = uniformArray(kinds, 'vec4').element(int(attribute('aKind', 'float'))) as unknown as Vec4;
   const reach = kind.x, drape = kind.y, share = kind.z;
 
-  const place = Fn(() => {
+  const place = Fn((_: unknown, builder: NodeBuilder) => {
     const at = attribute('iAt', 'vec4'), stand = attribute('iStand', 'vec4'), dye = attribute('iDye', 'vec4');
     const paint = attribute('color', 'vec4'), fx = attribute('aFx', 'vec4');
     const seed = stand.w;
@@ -44,12 +45,14 @@ export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leav
     // Leaves and pebbles lie on the ground under each of their corners, not on the one under their middle.
     p.y.assign(mix(p.y, read.height(p.xz).add(local.y).add(size.mul(0.035)), drape));
 
-    const wind = stirredAt(at.xz).toVar();
-    wind.z.assign(min(wind.z, 0.8)); // a stem this long, bent further, would lie under the ground
-    const quick = sin(windTime.mul(4.6).add(seed.mul(40)).add(dot(p.xz, vec2(2.3, 1.9))));
-    const sway = fx.x.mul(size).toVar();
-    p.xz.addAssign(wind.xy.mul(wind.z.mul(0.95)).add(vec2(wind.y.negate(), wind.x).mul(quick.mul(wind.z).mul(0.22))).mul(sway));
-    p.y.subAssign(sway.mul(wind.z).mul(wind.z).mul(0.18));
+    const sway = fx.x.mul(size).toVar(), foot = seed.mul(40).add(dot(p.xz, vec2(2.3, 1.9))).toVar();
+    const swayed = (wind: Vec3, t: Float) => {
+      const hard = min(wind.z, 0.8), quick = sin(t.mul(4.6).add(foot)); // a stem this long, bent further, would lie under the ground
+      const aside = wind.xy.mul(hard.mul(0.95)).add(vec2(wind.y.negate(), wind.x).mul(quick.mul(hard).mul(0.16))).mul(sway);
+      return vec3(aside.x, sway.mul(hard).mul(hard).mul(-0.18), aside.y);
+    };
+    if (looksBack(builder)) positionPrevious.assign(p.add(swayed(stirredWas(at.xz).toVar(), windTimeWas)));
+    p.addAssign(swayed(stirredAt(at.xz).toVar(), windTime));
 
     const { albedo, normal, world, fx: light } = coverVaryings;
     const tip = read.tip(at.xz).rgb, land = read.root(at.xz).rgb.toVar();
@@ -57,8 +60,8 @@ export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leav
     const own = paint.rgb.mul(mix(vec3(1), dye.rgb, paint.w)).mul(varied).toVar();
     // Moss, snow or blown sand on what faces up, and the foot of a stone or a log sunk in the land's own colour.
     const lies = fx.w.mul(dye.w);
-    const foot = float(1).sub(smoothstep(-0.02, 0.2, local.y)).mul(dye.w).mul(0.55);
-    albedo.assign(mix(own, mix(land, tip, 0.25), max(lies, foot)));
+    const sunk = float(1).sub(smoothstep(-0.02, 0.2, local.y)).mul(dye.w).mul(0.55);
+    albedo.assign(mix(own, mix(land, tip, 0.25), max(lies, sunk)));
     normal.assign(turn(attribute('normal', 'vec3')));
     normalLocal.assign(normal);
     world.assign(p);
@@ -100,7 +103,7 @@ export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leav
     return c;
   });
 
-  const material = new CoverNodeMaterial('cover props', place, paint);
+  const material = new CoverNodeMaterial('cover props', place, paint, true);
   material.normalNode = normalize(cameraViewMatrix.mul(vec4(facet(), 0)).xyz);
   material.maskNode = worn.not().or(texel.a.greaterThan(0.5));
   material.userData = { eye, kinds, leafy: true };
