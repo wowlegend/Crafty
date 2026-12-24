@@ -14,6 +14,7 @@ const code = (k) => CODES[k.toUpperCase()] ?? (/^\d$/.test(k) ? `Digit${k}` : /^
 
 export function makeByHand(player) {
   const { hands, step } = player;
+  player.byHand();
   const steps = (s) => Math.max(1, Math.round((s * 1000) / STEP_MS));
 
   /** One part as { n: how many steps it lasts, at(i): what it does at step i, end() }. */
