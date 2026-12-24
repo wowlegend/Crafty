@@ -98,26 +98,27 @@ export async function agentCall(request: Request, env: Env, limit: (who: string,
   const order = orderOf(String(params.name), (params.arguments ?? {}) as Record<string, unknown>);
   if (order === undefined) return told({ error: 'no such tool, or something is missing: see tools/list' }, true);
 
-  if (!await pay(env, 'agents', 7 * PRICE.asks + 2 * PRICE.rows, name)) return told({ error: 'no more for today: agents can play again tomorrow' }, true);
   const slip = env.SLIPS.get(env.SLIPS.idFromName(name)), hall = env.HALLS.get(env.HALLS.idFromName('open'));
+  if (!await pay(env, 'agents', 7 * PRICE.asks + 2 * PRICE.rows, name)) return told({ error: 'no more for today: agents can play again tomorrow' }, true);
   try {
     const kept = await slip.read(), pass = kept ? JSON.parse(kept) as Pass : null;
     if (!pass) return nobody();
-    if (params.name === 'note') { pass.note = (params.arguments as { note: string }).note; await slip.mend({ note: pass.note }); }
+    if (params.name === 'note') { pass.note = (params.arguments as { note: string }).note; await slip.mend({ note: pass.note }); return told({ noted: pass.note.length }); }
     let { world, deeds } = pass;
     for (let tries = 0; tries < 3; tries++) {
       if (!world) {
         const place = await hall.place({ agent: true, payer: name });
         world = 'world' in place ? place.world : undefined;
         if (!world) break;
-        if (deeds) deeds = { ...deeds, found: [] }; // another land, with old places of its own
-        await slip.mend({ world, deeds });
+        if (deeds && world !== pass.world) deeds = { ...deeds, found: [] }; // another land, with old places of its own
       }
       const said = await env.WORLDS.get(env.WORLDS.idFromName(world)).agent(world, { key: pass.hero, card: pass.card, slip: name, deeds }, order, WAITS_MS);
       if ('deeds' in said) {
         const now = said.deeds as Deeds;
-        if (JSON.stringify(now) !== JSON.stringify(deeds)) await slip.mend({ deeds: now });
-        return told({ ...said, deeds: { ...now, found: now.found.length }, ...(pass.note && !order && { note: pass.note }) });
+        const moved = world !== pass.world;
+        if (moved || JSON.stringify(now) !== JSON.stringify(deeds)) await slip.mend({ world, deeds: now });
+        const { found: _, ...count } = now;
+        return told({ world, ...(moved && pass.world && { moved: `${pass.world} had no room: this is another land, and what you built there is not here` }), ...said, deeds: count, ...(pass.note && !order && { note: pass.note }) });
       }
       if (!('full' in said)) return told(said, 'error' in said);
       world = undefined;

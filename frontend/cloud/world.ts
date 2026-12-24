@@ -61,8 +61,8 @@ export class World extends DurableObject<Env> {
   #world: Game | null = null;
   #clock: ReturnType<typeof setInterval> | null = null;
   #callers = new Map<WebSocket, Caller>();
-  /** The agents in it: when each last asked for something, and the name of its key, by which it pays. */
-  #agents = new Map<string, { at: number; payer: string }>();
+  /** The agents in it: when each last asked for something, the name of its key, by which it pays, and what it does here. */
+  #agents = new Map<string, { at: number; payer: string; body: ReturnType<Game['body']> }>();
   #savedAt = 0;
   #placedAt = 0;
   #name = '';
@@ -336,7 +336,7 @@ export class World extends DurableObject<Env> {
     const mine = key ?? String(this.#sql<{ id: number }>('SELECT id FROM people WHERE key = ?', `agent-${theirs}`)[0].id);
     const body = world.body({ key: mine, card, deeds, at: was && was.x !== null ? { x: was.x, y: was.y, z: was.z } : null, played: was?.played ?? 0, home: '' });
     const came = !this.#agents.has(mine);
-    this.#agents.set(mine, { at: Date.now(), payer: slip });
+    this.#agents.set(mine, { at: Date.now(), payer: slip, body });
     this.#ran.add(slip);
     if (came || Date.now() - this.#toldAt > UNTOLD_MS) this.#tell();
     if (came) await this.#alarmAt(Date.now() + UP_MS);
@@ -344,7 +344,7 @@ export class World extends DurableObject<Env> {
     const here = () => this.#agents.has(mine) && this.#world === world;
     while (order && !body.idle() && Date.now() < until && here()) await new Promise((done) => { setTimeout(done, 100); });
     if (!here()) return { error: 'you left the world' };
-    this.#agents.set(mine, { at: Date.now(), payer: slip });
+    this.#agents.set(mine, { at: Date.now(), payer: slip, body });
     return { ...(result && { result }), ...body.look(), deeds: body.deeds() };
   }
   /** No later than `at`. */
@@ -369,9 +369,19 @@ export class World extends DurableObject<Env> {
     return Math.max((this.ctx.storage.kv.get<number>('forgot') ?? 0) + DAY_MS, Math.min((gone ?? Infinity) + FORGOTTEN_MS, unknown + UNKNOWN_MS)) + 1000;
   }
   /** All of them at once; the world hears nothing of it, for it ends. */
-  #agentsOut() { this.#place([...this.#agents.keys()]); this.#agents.clear(); }
+  #agentsOut() { this.#place([...this.#agents.keys()]); for (const a of this.#agents.values()) this.#deedsOf(a); this.#agents.clear(); }
+  /** What it did since it was last told goes with it. */
+  #deedsOf({ payer, body }: { payer: string; body: ReturnType<Game['body']> }) {
+    this.#use.asks += 1;
+    this.#use.rows += 1;
+    this.#does(payer, PRICE.asks + PRICE.rows);
+    this.ctx.waitUntil(this.env.SLIPS.get(this.env.SLIPS.idFromName(payer)).mend({ deeds: body.deeds() }).catch(() => {}));
+  }
   #agentGone(key: string) {
-    if (!this.#agents.delete(key)) return;
+    const was = this.#agents.get(key);
+    if (!was) return;
+    this.#deedsOf(was);
+    this.#agents.delete(key);
     this.#place([key]);
     this.#world?.remove(key);
     if (!this.#here()) this.#rest();
