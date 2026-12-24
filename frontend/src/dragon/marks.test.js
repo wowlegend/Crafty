@@ -3,7 +3,6 @@ import { Mesh, MeshBasicMaterial, RingGeometry, DoubleSide, Raycaster, Vector3 }
 import { decalFor, decalOpacity, decalSpin, placeDecal, DECAL_GEOMETRY, DECAL_LIFT, DRAPE_STEP } from './marks.ts';
 import { stepDragon, windUp, launchFireball, stepFireball, DRAGON_MOVES, FIREBALL_BURST_UP } from '../game/dragonMoves.js';
 import { createBossCombat } from '../game/bossCombat.js';
-import { STRINGS } from '../i18n/strings.js';
 
 const recAt = (x = 0, z = 0) => { const r = createBossCombat(); r.active = true; r.health = 300; r.position.x = x; r.position.z = z; return r; };
 const ctx = (px, pz, over = {}) => ({ phase: 1, tricks: ['fireball', 'lava', 'summon'], player: { x: px, y: 0, z: pz },
@@ -197,21 +196,5 @@ describe('each decal covers exactly the ground its move lands on', () => {
     expect(burst(10)).toBe('hit');
     expect(burst(11.2)).toBe('hit');
     expect(burst(13)).toBe('miss');
-  });
-});
-
-describe('the dragon\'s lines read the fight in both languages', () => {
-  const KEYS = ['notice.bossPhase2', 'notice.bossPhase3'];
-  it('the phase lines read in both languages, and the Chinese has no Latin letter', () => {
-    for (const k of KEYS) {
-      expect(STRINGS['zh-CN'][k], `${k} in zh-CN is the English line`).not.toBe(STRINGS.en[k]);
-      expect(STRINGS['zh-CN'][k], `${k} in zh-CN carries Latin letters`).not.toMatch(/[A-Za-z]/);
-    }
-  });
-  it('the attack calls are gone: their keys are in neither dictionary', () => {
-    for (const k of ['notice.bossFireball', 'notice.bossRoar', 'notice.bossLava', 'notice.bossSummon']) {
-      expect(STRINGS.en[k], k).toBeUndefined();
-      expect(STRINGS['zh-CN'][k], k).toBeUndefined();
-    }
   });
 });

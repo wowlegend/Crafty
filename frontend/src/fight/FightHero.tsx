@@ -35,6 +35,7 @@ import { form } from '../powers/form.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { dragonFoe } from './dragonFoe.ts';
 import { fightEffects } from './effects.ts';
+import { wrap } from './fighter.ts';
 import { fightLook, grip, handsAt, handsNow, stepOutBetweenFrames } from './fightView.ts';
 import { HeroLife } from './heroLife.ts';
 import { slowMoAllowed } from '../game/slowMo.ts';
@@ -314,7 +315,6 @@ const HANDS = /^(swim|hang|climb)$/, STRIKES = /^(light|heavy|dig)/;
 const steered = () => { const i = getInput(); return !!(i.moveF || i.moveB || i.moveL || i.moveR); };
 const inPool = () => playerFight.pool ?? 0;
 const _q = new THREE.Quaternion(), _shift = new THREE.Matrix4();
-const wrap = (a: number) => a - 2 * Math.PI * Math.floor((a + Math.PI) / (2 * Math.PI));
 
 function Skin({ of, geometry, at, shadow = false }: { of: Hero; geometry: THREE.BufferGeometry; at: React.RefObject<THREE.SkinnedMesh | null>; shadow?: boolean }) {
   return (

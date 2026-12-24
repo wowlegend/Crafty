@@ -2,7 +2,6 @@
 import type { BagKey, BlockKey, ItemName } from '../data/items.ts';
 import { copiesOf, CRATE, CRATE_PRICE, EMPTY_CRATES, forgeCopies, rollCrate, sellSpare, type Crates } from '../game/crates.ts';
 import { statsWith } from '../game/equipment.ts';
-import { emit, EVENTS } from '../game/eventBus.ts';
 import { buy as forgeBuy } from '../game/forge.ts';
 import { sellLoot } from '../game/merchant.ts';
 import { deriveMaxStats } from '../game/progression.ts';
@@ -148,7 +147,6 @@ export const bag = (set: SetState, get: GetState) => ({
     if (!r.ok) return r;
     const { inventory, coins, equipment, relicTiers } = r.state;
     set({ inventory, coins, equipment, relicTiers, ...(equipment !== state.equipment ? worn(state, equipment) : null) });
-    emit(EVENTS.forgeBought);
     return r;
   },
   // One drop to the merchant (game/merchant.ts): it leaves the bag and is paid for, or nothing changes.
@@ -184,7 +182,6 @@ export const bag = (set: SetState, get: GetState) => ({
     if (have > 1) blocks[CRATE] = have - 1;
     set({ crates, inventory: { ...s.inventory, blocks } });
     get().addToInventory(weapon.name);
-    emit(EVENTS.crateOpened, weapon.name, weapon.rarity);
     return { weapon, isNew, copies: had + 1 };
   },
   // Two of `name` into its giant, or a spare into the giant already owned. Answers what was made, or null.
@@ -193,7 +190,6 @@ export const bag = (set: SetState, get: GetState) => ({
     const r = forgeCopies(state, name);
     if (!r) return null;
     set({ inventory: r.inventory, equipment: r.equipment, weaponTemper: r.weaponTemper, ...(r.equipment !== state.equipment ? worn(state, r.equipment) : null) });
-    emit(EVENTS.forgeBought);
     return r.offer;
   },
   sellSpareWeapon: (name) => {

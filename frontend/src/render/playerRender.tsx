@@ -15,7 +15,6 @@ import { makeTrailRing, pushTrailPoint, dropExpiredTrailPoints, TRAIL_LIFE_SEC, 
 import { HeldBlock } from './HeldBlock.tsx';
 import { useGameStore } from '../store/useGameStore';
 import { MAGIC } from '../theme/tokens.ts';
-import { WAND_CONFIGS } from '../game/spellVisualProfiles.ts';
 import { makeRibbonMaterial } from './ribbonMaterial.ts';
 import { heavyChargeLevel } from '../game/heavyAttack.ts';
 import { isWorldFrozen, realDelta, worldDelta } from '../game/worldClock.ts';
@@ -247,7 +246,7 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime, w
   const heldModel = useHeldModel(!wanted ? '' : blade ? blade.model : WAND.model);
   const gemMat = useMemo(() => new THREE.MeshBasicMaterial(), []);
   useEffect(() => () => gemMat.dispose(), [gemMat]);
-  useEffect(() => { gemMat.color.set((WAND_CONFIGS[activeSpell] || WAND_CONFIGS.fireball).gemColor).multiplyScalar(GEM_GAIN); }, [gemMat, activeSpell]);
+  useEffect(() => { gemMat.color.set(currentSpellColor).multiplyScalar(GEM_GAIN); }, [gemMat, currentSpellColor]);
 
   const swayRef = useRef<THREE.Group>(null);
   const leftHoldsRef = useRef(false);

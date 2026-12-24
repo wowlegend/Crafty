@@ -65,7 +65,7 @@ describe('B2g — the hook is seeded from the RESTORED store, not from the confi
     useGameStore.setState({ bossHealth: MAX, bossActive: true, bossDefeated: false });
     const { result, rerender } = renderHook(() => useBossSystem(9));
     expect(result.current.bossPhase).toBe(0);
-    act(() => woundDragon(result.current.damageBoss, MAX * 0.5));
+    act(() => woundDragon(useGameStore.getState().damageBoss, MAX * 0.5));
     rerender();
     expect(result.current.bossPhase).toBe(1);
     expect(notices()).toEqual([expect.stringMatching(/It is wounded/)]);
@@ -97,7 +97,7 @@ describe('B2g — the hook is seeded from the RESTORED store, not from the confi
   it('mounts a defeated dragon as defeated, so it cannot be re-fought', () => {
     useGameStore.setState({ bossHealth: 0, bossActive: false, bossDefeated: true });
     const { result } = renderHook(() => useBossSystem(9));
-    expect(result.current.bossDefeated).toBe(true);
+    expect(useGameStore.getState().bossDefeated).toBe(true);
     expect(result.current.bossActive).toBe(false);
   });
 
@@ -106,7 +106,7 @@ describe('B2g — the hook is seeded from the RESTORED store, not from the confi
     // holds whatever was loaded and the save writes stale HP.
     useGameStore.setState({ bossHealth: MAX, bossActive: true, bossDefeated: false });
     const { result, rerender } = renderHook(() => useBossSystem(9));
-    act(() => woundDragon(result.current.damageBoss, 200));
+    act(() => woundDragon(useGameStore.getState().damageBoss, 200));
     rerender();
     expect(useGameStore.getState().bossHealth).toBe(MAX - 200);
   });
@@ -134,7 +134,7 @@ describe('a suspended encounter keeps its HP and re-arms the lair', () => {
     const hook = renderHook(({ l }) => useBossSystem(l), { initialProps: { l: 9 } });
     act(() => { vi.advanceTimersByTime(1600); });
     expect(hook.result.current.bossActive, 'SETUP: the arrival did not wake the dragon').toBe(true);
-    act(() => woundDragon(hook.result.current.damageBoss, (MAX - 300)));
+    act(() => woundDragon(useGameStore.getState().damageBoss, (MAX - 300)));
     hook.rerender({ l: 10 });
     expect(useGameStore.getState().bossHealth).toBe(300);
     expect(typeof useGameStore.getState().suspendBossEncounter, 'the give-up path is not published on the store').toBe('function');

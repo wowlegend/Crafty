@@ -34,23 +34,19 @@ export interface Events {
   /** The player rose after a death at the light at (x, z) (player/place.ts's respawn, game/spawnPlacement.js respawnAnchor); a
    *  rise at the origin spawn sends none. */
   risen: [kind: string, x: number, z: number];
-  /** A Forge purchase went through (store buyForgeOffer). */
-  forgeBought: [];
   /** The player's verb went out: one of game/feats.js VERBS, or what they travel with. */
   verbUsed: [verb: Verb | 'glide' | 'hook' | 'fish'];
   /** Everfrost let its frost go (arms/strike.js). */
   frostNova: [x: number, z: number, radius: number, giant: boolean];
   /** A blow of `amount` reached the player; `from` names who struck (`mob:<id>`, game/mobDamage.js). */
   playerHurt: [from: string, amount: number];
-  /** A weapon crate was opened (store openCrate). */
-  crateOpened: [weapon: string, rarity: string];
 }
 export type EventName = keyof Events;
 
 export const EVENTS: Readonly<{ [K in EventName]: K }> = Object.freeze({
   mobKill: 'mobKill', levelUp: 'levelUp', reward: 'reward', victory: 'victory', nightfall: 'nightfall', dawn: 'dawn',
   windupStart: 'windupStart', siegeWave: 'siegeWave', siegeBroken: 'siegeBroken', caveWon: 'caveWon', kindle: 'kindle', dragonSlain: 'dragonSlain',
-  risen: 'risen', forgeBought: 'forgeBought', verbUsed: 'verbUsed', frostNova: 'frostNova', crateOpened: 'crateOpened', playerHurt: 'playerHurt',
+  risen: 'risen', verbUsed: 'verbUsed', frostNova: 'frostNova', playerHurt: 'playerHurt',
 });
 
 type Subscriber = (...payload: any[]) => void;

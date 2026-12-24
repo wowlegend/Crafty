@@ -76,7 +76,7 @@ describe('C3 — a kill makes the next dragon a tier stronger', () => {
     expect(s.bossTier).toBe(1);
     expect(s.bossKillNight).toBe(5);
     expect(s.bossDefeated).toBe(true);
-    expect(GameMethods.grantXP).toHaveBeenCalledWith(bossTierStats(0).xpReward, 'Shadow Dragon Defeated!');
+    expect(GameMethods.grantXP).toHaveBeenCalledWith(bossTierStats(0).xpReward);
     act(() => { vi.advanceTimersByTime(DYING_MS + 100); }); // the dragon's death plays first
     expect(useGameStore.getState().missionCard?.id, 'nothing said it fell').toBe('mission.dragon.fellEarly');
   });
@@ -151,9 +151,7 @@ describe('C3 — the slain dragon waits, then returns at its tier', () => {
     expect(s.bossDefeated).toBe(false);
     expect(useGameStore.getState().bossHealth).toBe(bossTierStats(1).health);
     expect(hook.result.current.bossMaxHealth).toBe(bossTierStats(1).health);
-    expect(hook.result.current.bossName).toBe(bossTierStats(1).name);
-    // The ENTRANCE names the tier too (review 2026-09-22: it still said "the Shadow Dragon awakens").
-    expect(notices()).toContain(`The ${bossTierStats(1).name} awakens!`);
+    expect(notices()).toContain('The Shadow Dragon Risen awakens!');
   });
 
   it('killing the return pays the TIER\'s reward and makes the next one tier 2', () => {
@@ -167,7 +165,7 @@ describe('C3 — the slain dragon waits, then returns at its tier', () => {
     hook.rerender({ l: due });
     expect(useGameStore.getState().bossTier).toBe(2);
     expect(useGameStore.getState().bossKillNight).toBe(8);
-    expect(GameMethods.grantXP).toHaveBeenCalledWith(bossTierStats(1).xpReward, `${bossTierStats(1).name} Defeated!`);
+    expect(GameMethods.grantXP).toHaveBeenCalledWith(bossTierStats(1).xpReward);
   });
 
   it('a reload DURING a return fight keeps the dragon\'s HP (review 2026-09-22: it refilled)', () => {

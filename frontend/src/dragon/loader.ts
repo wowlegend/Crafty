@@ -71,9 +71,8 @@ class DragonBoundary extends Component<Told & { children?: (attempt: number) => 
  * every fight after the first. Before that, the lazy sits in its OWN <Suspense>: GameScene's boundary also wraps
  * <Physics>, the world, the Player and the post passes, and a lazy that suspends in an already-revealed boundary on a
  * non-transition update hides every sibling and runs their layout-effect cleanups, where R3F's useFrame unsubscribes.
- * `bare` drops that inner boundary; it exists for the test that shows what the boundary prevents.
  */
-export function makeLazyDragon(loader: ReturnType<typeof makeDragonLoader>, { notify, onGiveUp, bare = false }: Told & { bare?: boolean } = {}) {
+export function makeLazyDragon(loader: ReturnType<typeof makeDragonLoader>, { notify, onGiveUp }: Told = {}) {
   const Dragon = (props: DragonProps) => {
     const direct = useRef(loader.loaded() !== null);
     const lazies = useRef<LazyExoticComponent<ComponentType<any>>[]>([]);
@@ -83,8 +82,7 @@ export function makeLazyDragon(loader: ReturnType<typeof makeDragonLoader>, { no
         // oxlint-disable-next-line crafty/never -- a fresh one an attempt
         lazies.current[attempt] = lazy(() => loader.load().then((m) => ({ default: m.Dragon })));
       }
-      const el = createElement(lazies.current[attempt], props);
-      return bare ? el : createElement(Suspense, { fallback: null }, el);
+      return createElement(Suspense, { fallback: null }, createElement(lazies.current[attempt], props));
     } });
   };
   Dragon.displayName = 'LazyDragon';

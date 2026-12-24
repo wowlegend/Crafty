@@ -11,7 +11,7 @@ export const PARRY_MS = 240;
 const GUARD_ARC = 1.25;
 /** How far a body goes for a blow of each force, metres, on top of the move's own push; and for how long it is out of the fight. */
 const ANSWER: Record<Reaction, { ms: number; rank: number }> = {
-  flinch: { ms: 260, rank: 0 }, stagger: { ms: 720, rank: 1 }, reel: { ms: 1500, rank: 2 }, launch: { ms: 1100, rank: 3 }, knockdown: { ms: 1500, rank: 3 }, crumple: { ms: 2000, rank: 4 },
+  flinch: { ms: 260, rank: 0 }, stagger: { ms: 720, rank: 1 }, reel: { ms: 1500, rank: 2 }, knockdown: { ms: 1500, rank: 3 },
 };
 
 export interface Landed { blow: Blow; answer: Answer; by: Fighter; to: Fighter; hold: number; reaction: Reaction | null }
@@ -37,7 +37,7 @@ function sideOf(own: Vec3) {
   if (Math.abs(own.x) > Math.abs(own.z) * 1.5) return own.x < 0 ? 'L' : 'R';
   return own.z > 0 ? 'B' : 'F';
 }
-const NAMES: Record<Reaction, readonly string[]> = { flinch: ['flinch'], stagger: ['stagger', 'reel'], reel: ['reel', 'stagger'], launch: ['knock'], knockdown: ['knock'], crumple: ['knock'] };
+const NAMES: Record<Reaction, readonly string[]> = { flinch: ['flinch'], stagger: ['stagger', 'reel'], reel: ['reel', 'stagger'], knockdown: ['knock'] };
 /** `f` gives way: the move its body has for that, and what comes after it. How far that move takes it is given back. */
 export function react(f: Fighter, kind: Reaction, own: Vec3, ms = ANSWER[kind].ms): number {
   const { answers } = f;

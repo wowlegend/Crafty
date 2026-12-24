@@ -6,7 +6,7 @@ import type { EntityId, Mob } from '../ecs/entity.ts';
 import type { Triple } from '../types/place.ts';
 
 export interface MobType {
-  /** What killing one puts in the ember bar (game/mobBank.js). */
+  /** What killing one puts in the ember bar (game/ember.ts). */
   readonly bank: number;
   readonly color: string;
   readonly health: number;

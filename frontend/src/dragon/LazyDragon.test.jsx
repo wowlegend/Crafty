@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import React, { Suspense, useLayoutEffect, useState, useEffect } from 'react';
+import React, { Suspense, lazy, useLayoutEffect, useState, useEffect } from 'react';
 import { render, cleanup, act } from '@testing-library/react';
 import { makeDragonLoader, makeLazyDragon, DRAGON_RETRIES, DRAGON_RETRY_MS } from './loader.ts';
 
@@ -39,8 +39,7 @@ const worldHidden = (container) => container.querySelector('[data-testid="world"
 
 describe('a pending dragon hides only itself', () => {
   it('PRESENCE: without its own boundary, a pending dragon hides the sibling and unsubscribes it', async () => {
-    const Lazy = makeLazyDragon(makeDragonLoader(() => new Promise(() => {})), { bare: true });
-    const h = harness(Lazy);
+    const h = harness(lazy(() => new Promise(() => {})));
     await act(async () => { h.turnOn(); await new Promise((r) => setTimeout(r, 5)); });
     expect(worldHidden(h.container), 'the instrument cannot see a hidden sibling').toBe(true);
     expect(h.log).toContain('UNSUB');

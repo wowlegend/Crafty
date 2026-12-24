@@ -25,7 +25,7 @@ import { makeWarmUp } from '../render/warmUp.ts';
 import { blow } from '../render/wind.ts';
 
 interface Bit { floor: number; x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; life: number; size: number; cell: number; r: number; g: number; b: number; a: number; drag: number; fall: number; spin: number; turn: number; tilt: number; kind: 'spark' | 'bit' | 'mote'; /** Whom it flies to. */ home?: Fighter }
-interface Flash { x: number; y: number; z: number; a: THREE.Vector3; cell: number; age: number; life: number; size: number; wide: number; r: number; g: number; b: number; face: boolean; solid?: boolean; /** It goes with this one's edge. */ on?: Fighter }
+interface Flash { x: number; y: number; z: number; a: THREE.Vector3; cell: number; age: number; life: number; size: number; wide: number; r: number; g: number; b: number; face: boolean; solid?: boolean }
 
 const COLOURS: Record<Material, { bits: number[]; dust: number; sparks: number; cells: number[] }> = {
   hide: { bits: [0xc9b27a, 0x8a7a4c, 0x7d3626, 0x5c6b3a], dust: 0xb9a888, sparks: 0.25, cells: [STRAW, STRAW, SHRED, SHRED] },
@@ -102,8 +102,8 @@ export class Effects {
     this.group.add(...this.scars.meshes, ...this.cuts.meshes, this.clouds.mesh, this.thing.mesh, this.light.mesh);
   }
 
-  /** How far off its own place `of` is drawn, world: one's own arms are held up into one's own sight. */
-  readonly shown: { of: Fighter | null; x: number; y: number; z: number; space: THREE.Matrix4 | null } = { of: null, x: 0, y: 0, z: 0, space: null };
+  /** Whose own eyes the picture is seen through, and the space their arms are drawn in there. */
+  readonly shown: { of: Fighter | null; space: THREE.Matrix4 | null } = { of: null, space: null };
 
   /** What `f` has in hand from now on: the light it leaves, and what its art sheds. */
   wields(f: Fighter, colour: string | null, art: Art | null) {
@@ -484,20 +484,10 @@ export class Effects {
   }
 
   /** The glint of a blow about to come, at (x, y, z): coral, white at its heart. */
-  glint(x: number, y: number, z: number, big: number, on?: Fighter) {
+  glint(x: number, y: number, z: number, big: number) {
     // The red is paint and not light: it shows against a bright sky as well as in the dark.
-    this.flashes.push({ x, y, z, a: new THREE.Vector3(1, 0, 0), cell: DISC, age: 0, life: 0.27 * big, size: 0.3 * big, wide: 1, r: 0.86, g: 0.05, b: 0.03, face: true, solid: true, on });
-    this.flashes.push({ x, y, z, a: new THREE.Vector3(1, 0, 0), cell: STAR, age: 0, life: 0.25 * big, size: 0.46 * big, wide: 1, r: 2.4, g: 1, b: 0.85, face: true, on });
-  }
-
-  private readonly warned = new WeakMap<Fighter, Move>();
-  /** A blow is coming: what will land it glints, coral, this long before it can. A guard raised at the glint is in time. */
-  warn(f: Fighter) {
-    const m = f.move, from = m?.live[0]?.[0] ?? 0, ahead = m?.tell === 'heavy' ? 420 : 300;
-    if (!m || f.ms >= from || f.ms < from - ahead || this.warned.get(f) === m) { if (!m || f.ms > from) this.warned.delete(f); return; }
-    this.warned.set(f, m);
-    edgeAt(m.path, m.edge, f.ms, f, _e);
-    this.glint(_e[3], _e[4], _e[5], m.tell === 'heavy' ? 1.4 : 1, f);
+    this.flashes.push({ x, y, z, a: new THREE.Vector3(1, 0, 0), cell: DISC, age: 0, life: 0.27 * big, size: 0.3 * big, wide: 1, r: 0.86, g: 0.05, b: 0.03, face: true, solid: true });
+    this.flashes.push({ x, y, z, a: new THREE.Vector3(1, 0, 0), cell: STAR, age: 0, life: 0.25 * big, size: 0.46 * big, wide: 1, r: 2.4, g: 1, b: 0.85, face: true });
   }
 
   update(dt: number, camera: THREE.Camera) {
@@ -529,11 +519,10 @@ export class Effects {
       const s = this.flashes[i];
       if (s.age < 0) { s.age += dt; continue; }
       const t = s.age / s.life;
-      if (s.on?.move) { edgeAt(s.on.move.path, s.on.move.edge, s.on.ms, s.on, _e); s.x = _e[3]; s.y = _e[4]; s.z = _e[5]; }
       if (t >= 1) { this.flashes.splice(i, 1); continue; }
       const grow = s.cell === RING ? 0.25 + 0.75 * (1 - (1 - t) ** 3) : Math.min(1, 0.45 + t * 3.2), fade = (1 - t) ** (s.cell === LENS ? 1.1 : 1.7);
       // One that goes off in front of the eye is no bigger to it than one across the room.
-      const near = Math.min(1, Math.max(0.16, this.eye.distanceTo(_v.set(s.x, s.y, s.z)) / 2.6)) * (s.cell === STAR && !s.on ? 0.8 : 1);
+      const near = Math.min(1, Math.max(0.16, this.eye.distanceTo(_v.set(s.x, s.y, s.z)) / 2.6)) * (s.cell === STAR ? 0.8 : 1);
       if (s.face) { _a.copy(_r).multiplyScalar(s.size * grow * near); _b.copy(_u).multiplyScalar(s.size * grow * near); } else {
         // Along the cut, its width across the eye's line; it draws itself out the way the blade went.
         _a.copy(s.a).normalize();
@@ -583,7 +572,7 @@ export class Effects {
       }
     }
     light.done(); thing.done(); this.clouds.step(dt); this.scars.step(dt); this.cuts.step(dt, this.bright, this.shears);
-    for (const [f, t] of this.trails) { const own = f === this.shown.of; t.update(f, dt, own ? this.shown.space : null); if (f === this.without) t.mesh.visible = false; if (own && !this.shown.space) t.mesh.position.set(this.shown.x, this.shown.y, this.shown.z); }
+    for (const [f, t] of this.trails) { t.update(f, dt, f === this.shown.of ? this.shown.space : null); if (f === this.without) t.mesh.visible = false; }
     if (this.group.visible && this.warm()) for (const m of this.group.children as THREE.Mesh[]) { // drawn with nothing in them, so that no first blow waits for its programs
       if (m.visible) continue;
       m.geometry.setDrawRange(0, 0); m.visible = true;

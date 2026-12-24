@@ -38,7 +38,7 @@ const RODS: readonly Rod[] = [
 /** No arm of a hero's is as high up as this, metres over the soles. */
 const HIGHEST_M = 2.7;
 const TURNS: Readonly<Record<string, 'yes' | 'heavy' | 'throws'>> = {
-  'Shadow Dragon Bite': 'yes', 'Shadow Dragon Fire': 'yes', 'Shadow Dragon Tail': 'throws', 'Shadow Dragon Shockwave': 'heavy',
+  'Shadow Dragon Bite': 'yes', 'Shadow Dragon Tail': 'throws', 'Shadow Dragon Shockwave': 'heavy',
   'Shadow Dragon Dive': 'throws', 'Shadow Dragon Dive-Bomb': 'throws', 'Shadow Dragon Charge': 'throws',
 };
 
@@ -105,7 +105,7 @@ class DragonFoe implements Great {
     f.shape = shape;
     f.x = on.x; f.z = on.z; f.y = me.y; f.yaw = rec.yaw; f.aim = on.y - me.y;
     // It answers to its own machine: nothing of a blow stays on it here but the bend.
-    f.reaction = null; f.move = null; f.slide.x = f.slide.z = 0; f.poise = 0; f.up = 0;
+    f.reaction = null; f.move = null; f.slide.x = f.slide.z = 0; f.poise = 0;
     return true;
   }
 

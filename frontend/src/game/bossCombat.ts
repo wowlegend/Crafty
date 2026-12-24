@@ -54,7 +54,6 @@ export interface BossCombat {
   aimHeading: number;
   /** And where it stood as it began. */
   fromX: number;
-  fromY: number;
   fromZ: number;
   staggerUntil: number;
   knockdownUntil: number;
@@ -119,7 +118,6 @@ export function createBossCombat(): BossCombat {
     aimZ: 0,
     aimHeading: 0,
     fromX: 0,
-    fromY: 0,
     fromZ: 0,
     staggerUntil: 0,
     knockdownUntil: 0,

@@ -148,8 +148,7 @@ function nova(s: Strike, store: GameState) {
   const f = s.moves.giant ? FROST.giant : FROST.plain;
   const now = worldNow();
   const { x, y, z } = _from;
-  let n = 0;
-  for (const e of reached(x, y, z, f.radius, 8)) if (freezeMob(e, now, f.holdMs)) n++;
+  for (const e of reached(x, y, z, f.radius, 8)) freezeMob(e, now, f.holdMs);
   if (dragonOnLine(x, y, z, 0, 0, 0, f.radius)) {
     // A dragon is too hot to freeze: it takes a blow and loses its footing.
     hurtDragon(Math.round(s.dealt * (s.moves.giant ? 5 : 3)), 'iceball');
@@ -163,7 +162,6 @@ function nova(s: Strike, store: GameState) {
   store.triggerBloomSpike?.(160);
   store.triggerHitstop?.(HITSTOP.crit * (store.juiceIntensity ?? 1));
   emit(EVENTS.frostNova, x, z, f.radius, s.moves.giant);
-  return n;
 }
 
 /** The Echo Bell (game/relics.js): a heavy lands once more on what it struck. */
@@ -451,5 +449,3 @@ export function blowsOf(s: Strike): { s: Strike; at: number }[] {
   if (h?.kind !== 'flurry') return [{ s, at: h ? h.landMs : s.moves.landMs }];
   return Array.from({ length: h.blows }, (_, i) => ({ s: { ...s, last: i === h.blows - 1 }, at: i * h.everyMs }));
 }
-
-export { strikeLater };

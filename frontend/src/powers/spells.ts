@@ -25,7 +25,7 @@ import { net } from '../net/role.ts';
 import { EVENTS, emit } from '../game/eventBus.ts';
 import { getInput } from '../input/inputState.ts';
 import { isInputLive } from '../input/inputLive.ts';
-import { QUICK_SHARE, SPELL, type Cast } from './elements.ts';
+import { QUICK_SHARE, type Cast } from './elements.ts';
 import { asks, fling as letFly, grip, heightOf, heldAt, nudge, putDown } from './bodies.ts';
 import { lightBlade, takeInHand } from './caster.ts';
 import { eye } from './eye.ts';
@@ -360,7 +360,6 @@ function cast(el: Cast) {
 export function press(el: Cast) {
   if (GameMethods.ship?.steering()) return; // both hands are on her wheel, and a click is her gun's
   if (!build.open.includes(el)) { notifyDenied('element-shut', String(ELEMENT_AT[el])); return; }
-  if (S().activeSpell !== SPELL[el]) S().setActiveSpell?.(SPELL[el]);
   takeInHand(el);
   down[el] = worldNow();
   castQuick(el);

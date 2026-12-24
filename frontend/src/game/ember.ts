@@ -1,6 +1,6 @@
 // ember.ts: the fire the player carries. Kills by their own hand and building by day fill it; a full one wakes the Heart or turns them into the beast;
 // dawn empties it. Building fills only so much a day, since to place and break costs nothing but clicks. A kill is a fight each time.
-import { bankForKill } from './mobBank.ts';
+import { MOB_TYPES } from './mobTypes.ts';
 import { isPlainObject } from './saveSchema.ts';
 import type { Line } from '../i18n/i18n.ts';
 import type { NoticeVars } from '../store/gameState.ts';
@@ -26,7 +26,8 @@ export function canAfford(ember: number, cost: number) {
 
 /** What a kill pays: half of it at night, so a long night's fighting still brings its powers back. */
 export function emberForKill(mobType: string, isDay: boolean) {
-  return isDay ? bankForKill(mobType) : Math.ceil(bankForKill(mobType) / 2);
+  const { bank } = MOB_TYPES[mobType];
+  return isDay ? bank : Math.ceil(bank / 2);
 }
 
 function emberForPlace(isDay: boolean) {

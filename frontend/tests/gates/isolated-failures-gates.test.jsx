@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// One reactor that throws is reported and strands nobody.
+// One that throws costs the others nothing (a missing sound must not cost the player the dragon's win), and it is heard of on the console.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { EVENTS, on, emit, _resetBus } from '../../src/game/eventBus.js';
@@ -12,11 +12,7 @@ import { woundDragon } from '../_support/woundDragon.js';
 import { bossTierStats } from '../../src/game/bossTier.js';
 import { ISOLATED_PREFIX, isolatedFailureTracker } from '../e2e/_isolatedFailures.js';
 
-// One listener that throws costs the others nothing (a missing sound must not cost the player the dragon's win), and it is heard of: a line on the
-// console with where it happened, and a DEV counter for the probes.
-
 const INITIAL = useGameStore.getState();
-const seen = () => (window.__isolatedFailures.count);
 
 let errorSpy;
 beforeEach(() => {
@@ -31,14 +27,6 @@ afterEach(() => {
 
 /** The console.error lines as one string each, errors written as their message. */
 const lines = () => errorSpy.mock.calls.map((a) => a.map((x) => (x instanceof Error ? `Error(${x.message})` : String(x))).join(' '));
-
-describe('the dev counter', () => {
-  it('is published at load with a count of 0, so a page with no failure reads differently from a page without the instrument', () => {
-    // seen() reads 0 for both an absent counter and a zero one; this is the case that tells them apart.
-    expect(window.__isolatedFailures, 'the counter is not on window after the module loaded').toBeTypeOf('object');
-    expect(window.__isolatedFailures.count).toBeTypeOf('number');
-  });
-});
 
 // The play specs look for these lines on every page's console (tests/e2e/_isolatedFailures.js).
 describe('the e2e side reads the console: each failure is one console.error line under its prefix', () => {
@@ -69,24 +57,19 @@ describe('the event bus reports a subscriber that throws, and still runs the res
     let second = 0;
     on(EVENTS.mobKill, () => { throw new Error('quest reactor broke'); });
     on(EVENTS.mobKill, () => { second++; });
-    const before = seen();
     emit(EVENTS.mobKill, 'zombie', [0, 0, 0], 'player');
     expect(second, 'one reactor failing silenced the others').toBe(1);
     const out = lines();
     expect(out, 'the throw was dropped with no console line').toHaveLength(1);
     expect(out[0]).toContain('mobKill');
     expect(out[0]).toContain('Error(quest reactor broke)');
-    expect(seen() - before, 'the DEV counter did not rise by one').toBe(1);
   });
 
   it('a subscriber that throws something other than an Error is reported too', () => {
     on(EVENTS.victory, () => { throw 'plain string'; });
     on(EVENTS.victory, () => { throw undefined; });
-    const before = seen();
     emit(EVENTS.victory);
     expect(lines().filter((l) => l.includes('victory'))).toHaveLength(2);
-    expect(seen() - before).toBe(2);
-    expect(window.__isolatedFailures.last).toContain('undefined');
   });
 
 });
@@ -137,13 +120,11 @@ describe('the real boss hook reports its isolated effects when they throw', () =
   const throwingXP = () => { throw new Error('grantXP broke'); };
 
   it('a throwing entrance notice and a throwing grantXP are logged, and the kill still counts', () => {
-    const before = seen();
     const r = scenario({ notify: throwingNotify, grantXP: throwingXP });
     expect(r.arrival.active, 'presence: the arrival poll woke the dragon').toBe(true);
     expect(r.arrival.tier, 'the kill had not happened during the arrival').toBe(0);
     expect(r.kill.tier, 'presence: the kill ran').toBe(1);
     expect(r.arrival.lines.some((l) => l.includes('Error(notify broke: notice.bossAwakens)')), `the entrance's failure was dropped: ${JSON.stringify(r.arrival.lines)}`).toBe(true);
     expect(r.kill.lines.some((l) => l.includes('Error(grantXP broke)')), `the kill's grantXP failure was dropped: ${JSON.stringify(r.kill.lines)}`).toBe(true);
-    expect(seen() - before, 'the DEV counter did not rise once per failure (2)').toBe(2);
   });
 });
