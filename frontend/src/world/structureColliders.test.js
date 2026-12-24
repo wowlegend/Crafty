@@ -12,6 +12,7 @@ import { makeChaseWays } from '../game/chaseWays.ts';
 import { blowLands, feetUnderEye } from '../combat/blowPath.ts';
 import { spawnGroundAt, floorUnderPoint } from '../game/mobFloor.js';
 import { castRayNearest } from './buildRay.js';
+import { pointSolid } from '../game/formFit.ts';
 
 beforeAll(() => RAPIER.init());
 
@@ -39,8 +40,8 @@ describe('landmarks and houses are solid to the player, and not ground', () => {
     expect(down(tip.x, tip.z, LAND_ONLY)).toBeCloseTo(10, 3);
     const ray = new RAPIER.Ray({ x: tip.x, y: 300, z: tip.z }, { x: 0, y: -1, z: 0 });
     expect(300 - castRayNearest(world, ray, 400, undefined, undefined, undefined, undefined, LAND_ONLY).timeOfImpact).toBeCloseTo(10, 3);
-    // A player stood inside it is known to be, and one beside, over or before it is not.
-    const at = (x, y, z) => { const p = new THREE.Vector3(x, y, z).applyMatrix4(drawn.matrixWorld); return inStone(turnedBox, [20, 10, -8], 0.7, p); };
+    // A player stood inside it is known to be, and one beside, over or before it is not: by what stands it up, and by what takes a body out of rock.
+    const at = (x, y, z) => { const p = new THREE.Vector3(x, y, z).applyMatrix4(drawn.matrixWorld), is = inStone(turnedBox, [20, 10, -8], 0.7, p); expect(pointSolid(world, RAPIER, p.x, p.y, p.z)).toBe(is); return is; };
     expect(at(5.5, 1, 0.1)).toBe(true);
     expect([at(5.5, 5, 0.1), at(5.5, 1, 0.9), at(-0.5, 1, 0)]).toEqual([false, false, false]);
   });
