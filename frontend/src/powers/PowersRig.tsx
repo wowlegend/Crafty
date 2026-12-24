@@ -112,8 +112,8 @@ export function PowersRig({ looks }: { looks: Looks }) {
     GameMethods.wallBetween = makeStructureProbe(solid, rapier);
     return () => { delete GameMethods.wallBetween; };
   }, [solid, rapier]);
-  // The dragon's body is two megabytes: only who wears its Heart fetches it.
-  const winged = useGameStore((s) => s.runeBook.heart === 'dragon') || (powersAsked && build.heart === 'dragon');
+  // The dragon's body is two megabytes: only who wears its Heart fetches it. Another Heart put on in the air is for the next fire: this flight keeps its body.
+  const winged = useGameStore((s) => s.runeBook.heart === 'dragon' || form.dragon > 0) || (powersAsked && build.heart === 'dragon');
 
   useEffect(() => {
     hooks.thrown = thrown;
