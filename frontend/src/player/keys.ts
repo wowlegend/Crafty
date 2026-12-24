@@ -148,13 +148,16 @@ export function installKeys(p: Self): () => void {
     if (castHeld) { castHeld = false; GameMethods.powers?.release(); }
     playerFight.guard(false);
   };
-  const onBlur = () => { playerFight.guard(false); GameMethods.powers?.releaseAll(); }; // the other window gets the key's release
+  // The other window, or the other app of a tablet, gets the key's release: nothing stays drawn back or gathered here.
+  const onBlur = () => { cancelHeavy(); playerFight.guard(false); GameMethods.powers?.releaseAll(); };
+  const onHidden = () => { if (document.visibilityState === 'hidden') onBlur(); };
 
   onLock();
   window.addEventListener('keydown', onDown);
   window.addEventListener('keyup', onUp);
   window.addEventListener('mouseup', onSecondUp);
   window.addEventListener('blur', onBlur);
+  document.addEventListener('visibilitychange', onHidden);
   document.addEventListener('pointerlockchange', onLock);
   document.addEventListener('pointerlockerror', onLockRefused);
   const removeBlurReset = installBlurReset();
@@ -163,6 +166,7 @@ export function installKeys(p: Self): () => void {
     window.removeEventListener('keyup', onUp);
     window.removeEventListener('mouseup', onSecondUp);
     window.removeEventListener('blur', onBlur);
+    document.removeEventListener('visibilitychange', onHidden);
     document.removeEventListener('pointerlockchange', onLock);
     document.removeEventListener('pointerlockerror', onLockRefused);
     removeBlurReset();

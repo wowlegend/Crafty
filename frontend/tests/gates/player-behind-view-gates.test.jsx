@@ -39,6 +39,7 @@ const { setIntent, setActive, resetInput } = await import('../../src/input/input
 const { tickWorldClock } = await import('../../src/game/worldClock.js');
 const { PANEL_FLAGS } = await import('../../src/ui/panelState.js');
 const { ecs } = await import('../../src/ecs/world.ts');
+const { isHeavyHeld } = await import('../../src/game/heavyAttack.ts');
 const { setView, viewNow } = await import('../../src/fight/viewPick.ts');
 const { GameMethods } = await import('../../src/GameMethods.ts');
 const { playerFight } = await import('../../src/fight/playerFight.ts');
@@ -205,6 +206,13 @@ it('in the beast\'s body no block is laid, and the view is left as it was picked
   expect(viewNow()).not.toBe(picked);
   setView(picked);
   delete GameMethods.castBuildRay;
+});
+
+it('a great blow that is held for by a key is let go of with the app: its release comes to another', () => {
+  window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyT' }));
+  expect(isHeavyHeld(), 'SETUP: T holds nothing').toBe(true);
+  window.dispatchEvent(new Event('blur'));
+  expect(isHeavyHeld()).toBe(false);
 });
 
 it('the hero climbs a ladder, and does not hang from it as from the kite', () => {

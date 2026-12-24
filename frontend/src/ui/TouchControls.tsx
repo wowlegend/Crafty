@@ -21,6 +21,7 @@ import { GameMethods } from '../GameMethods.ts';
 import { PowerPad } from './touch/PowerPad.tsx';
 import { GuardPad } from './touch/GuardPad.tsx';
 import { useHand } from './touch/fightNow.ts';
+import { slideLook } from './touch/slideLook.ts';
 
 /**
  * TouchControls (M1 wiring + M2 visible surface) -- the touch overlay. Desktop-inert
@@ -81,6 +82,7 @@ function TouchControlsLive({ powersOpen, otherPanelOpen }: Covered) {
   // The action button's held charge belongs to ONE finger: a second finger's press does not swing again
   // or take the charge over, and its lift does not throw or end the first finger's heavy.
   const [actionClaim] = useState(() => makePointerClaim());
+  const [look] = useState(() => ({ action: slideLook(), jump: slideLook(), hook: slideLook() }));
   // EVERY surface that covers the game (panelState.js coveringSurfaceUp: a panel, the ending, the lost-context panel). A
   // held control must not outlive one going up (review F3): the WORLD opener (a chest, through the interact verb) does
   // not lower `active` on touch — there is no pointer lock to lose — so a held heavy kept slowing the walk behind the chest and
@@ -264,8 +266,10 @@ function TouchControlsLive({ powersOpen, otherPanelOpen }: Covered) {
           onPointerDown={(e) => {
             if (panelOpen || !actionClaim.claim(e.pointerId)) return;
             capturePointer(e);
+            look.action.down(e);
             useGameStore.getState().pressPrimary?.(0, 'touch', e.timeStamp);
           }}
+          onPointerMove={look.action.move}
           {...releaseHandlers((e) => { if (actionClaim.free(e.pointerId)) useGameStore.getState().releasePrimary?.('touch', e.timeStamp); })}
           onContextMenu={noMenu}
           style={{ ...hit, ...THUMB_CLUSTER.action }} />
@@ -280,9 +284,10 @@ function TouchControlsLive({ powersOpen, otherPanelOpen }: Covered) {
       )}
       {active && (
         <button data-touch-btn aria-label={t('a11y.jump')} data-testid="touch-jump"
-          onPointerDown={() => { setIntent('kite', true); setIntent('jump', true); }}
-          onPointerUp={() => { setIntent('kite', false); setIntent('jump', false); }}
-          onPointerLeave={() => { setIntent('kite', false); setIntent('jump', false); }}
+          onPointerDown={(e) => { capturePointer(e); look.jump.down(e); setIntent('kite', true); setIntent('jump', true); }}
+          onPointerMove={look.jump.move}
+          {...releaseHandlers(() => { setIntent('kite', false); setIntent('jump', false); })}
+          onContextMenu={noMenu}
           style={{ ...hit, ...THUMB_CLUSTER.jump }} />
       )}
       {active && (
@@ -302,7 +307,8 @@ function TouchControlsLive({ powersOpen, otherPanelOpen }: Covered) {
       {active && hookAt && (
         // Held like Q: the press throws, and the lift lets go of the line when the thumb stayed past the bite.
         <button data-touch-btn aria-label={t('a11y.hook')} data-testid="touch-hook"
-          onPointerDown={(e) => { capturePointer(e); setIntent('hook', true); }}
+          onPointerDown={(e) => { capturePointer(e); look.hook.down(e); setIntent('hook', true); }}
+          onPointerMove={look.hook.move}
           {...releaseHandlers(() => setIntent('hook', false))}
           onContextMenu={noMenu}
           style={{ ...hit, ...hookAt }} />
