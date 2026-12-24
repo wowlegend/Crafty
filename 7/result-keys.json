@@ -1,0 +1,51 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 7,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.528,
+   "real": 3.1780999999999766,
+   "did": {
+    "steps": 16
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "acts": 384,
+    "buttons": 123,
+    "panels": "BuildingTools Inventory FieldGuide Powers Settings QuestLog WorldManager Controls Achievements Credits PupName",
+    "falls": 0
+   },
+   "game": 209.484,
+   "real": 100.01459999999997,
+   "did": {
+    "steps": 6348,
+    "metres": 578
+   },
+   "said": []
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.561,
+   "real": 15.774,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}

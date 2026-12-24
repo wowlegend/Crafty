@@ -1,0 +1,7 @@
+ok   title (1 s played in 3 s) {} {"steps":16}
+  ... anything goes, 45 s: 829 steps, {"at":[14.5,45,80.5],"health":"315/315","alive":true,"level":8,"coins":798,"day":true,"night":3,"story":{"index":4,"accepted":true,"done":false},"missionHere":"pup","goal":null,"record":{"heard":false,"seen":true,"found":true,"pack":true,"pet":true,"done":true,"way":7,"calm":3},"foes":[],"panel":[]}
+  ... anything goes, 90 s: 4465 steps, {"at":[85.6,49.4,101.5],"health":"340/340","alive":true,"level":8,"coins":863,"day":true,"night":3,"story":{"index":4,"accepted":true,"done":false},"missionHere":"bell","goal":"mission.bell.go.plug","local":[44.5,18.5,53.4],"record":{"tide":0,"heard":true,"seen":true,"low":true,"power":false,"tolled":false,"warden":false,"done":false},"foes":["zombie 6.9 m"],"panel":[]}
+ok   anything goes (203 s played in 117 s) {"acts":385,"buttons":109,"panels":"Powers Inventory Settings QuestLog Controls FieldGuide Achievements BuildingTools Credits WorldManager ChestInterface","falls":0} {"steps":6148,"metres":876}
+ok   save and reload (20 s played in 31 s) {"moved":0} {}
+
+robot (keys, dice 5): 3 of 3 legs, 4 min of play in 2.5 min
