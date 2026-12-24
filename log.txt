@@ -1,0 +1,15 @@
+ok   title (0 s played in 4 s) {} {"steps":15}
+ok   first fight (33 s played in 19 s) {"weapon":"Twin Knives"} {"steps":995,"swings":20,"casts":12,"dodges":4,"heavies":1,"roars":1,"metres":177}
+ok   first errand (64 s played in 2 s) {"level":3,"coins":64,"at":"9","left":16} {"steps":116,"metres":21}
+       122s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (10 s played in 4 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Twin Knives"} {"steps":300,"metres":53}
+  ... works, 45 s: 2999 steps, {"at":[28.5,54.7,-3.1],"health":"235/235","alive":true,"level":4,"coins":64,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... works, 90 s: 3259 steps, {"at":[22.5,54.6,-7.5],"health":"235/235","alive":true,"level":4,"coins":64,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   works (23 s played in 95 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":5,"broken":4} {"steps":685,"metres":29}
+ok   watchtower (11 s played in 5 s) {"metres":20,"steps":61,"health":235} {"steps":321,"jumps":4,"metres":70}
+  ... powers, 45 s: 7851 steps, {"at":[0.4,52.9,3.5],"health":"201/235","alive":true,"level":4,"coins":70,"day":false,"night":1,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 1.9 m","zombie 2.2 m","zombie 3.4 m","zombie 15.4 m"],"panel":[]}
+ok   powers (1353 s played in 61 s) {"casts":10,"lit":5,"blows":0,"grown":2,"greats":0,"burst":3,"felled":3} {"steps":4630,"casts":10,"jumps":2,"falls":1,"metres":61}
+       1529s put away for 20 minutes in a fight, and all stood as it was left
+       1558s fell: {"at":[1.2,53,-5.8],"health":"0/235","alive":false,"level":4,"coins":107,"day":false,"night":1,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 0.6 m","zombie 3.1 m","emberhusk 5.2 m"],"panel":[]}
+
+robot (keys): 7 of 7 legs, 25 min of play in 3.2 min
