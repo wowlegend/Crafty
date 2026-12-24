@@ -173,7 +173,8 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
       const b = body(), g = goal();
       const d = far(b, g);
       if (d < within && (y === null || Math.abs(b.feet - y) < 1)) { still(); return true; }
-      if (fights && foes(reach).some((f) => !f.boss)) { still(); await fight({ m: reach + 5, limit: 45 }); from = null; bestAt = stallAt = now(); best = Infinity; continue; }
+      if (S().showCrates) { still(); await shut(); continue; }
+      if (fights && foes(reach).some((f) => !f.boss)) { still(); await fight({ m: reach + 5, limit: 45, done: () => S().showCrates }); from = null; bestAt = stallAt = now(); best = Infinity; continue; }
       if (via && (far(b, via) < (back ? 1 : 2) || now() > viaUntil)) {
         via = back?.pop() ?? null; viaUntil = now() + 1500;
         if (!via) back = null;
@@ -216,6 +217,7 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
     const seen = new Map();
     for (let t = 0; t < limit; t += DT) {
       if (done()) break;
+      if (S().showCrates) { drop(); hands.rest(); await shut(); continue; }
       if (!S().isAlive) { drop(); hands.rest(); if (home) await rise(); else return false; }
       const ms = now(), world = eyes().now(), b = body();
       if (ms > errAt) { err = (rng() * 2 - 1) * k.aimDeg; errAt = ms + 500; }
@@ -347,6 +349,8 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
     if (openPanel().length) fail('a panel would not close');
     await play();
   }
+  /** A crate that fell on the way opens over the game by itself. */
+  const shut = async () => { await seconds(0.2); if (S().showCrates) await close(); };
   const show = (id, limit = 5) => until(() => byId(id), limit, `${id} on the screen`);
   async function tap(id, limit = 5) { hands.tap(await show(id, limit), id); await step(2); }
 
