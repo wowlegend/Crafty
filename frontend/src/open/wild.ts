@@ -20,6 +20,7 @@ import { isSliding, stepSlides } from '../game/mobSlide.ts';
 import { applyMobUpdate, buildMobPayload, type MobAttack } from '../game/mobStateSync.ts';
 import { holdStagger, strikesToApply } from '../game/perfectDodge.ts';
 import { pressPoise } from '../game/poise.ts';
+import { provokeCreature } from '../game/mobTypes.ts';
 import { drainKnockback } from '../game/shove.ts';
 import { simSeed, simStream } from '../game/simRandom.ts';
 import { worldNow } from '../game/worldClock.ts';
@@ -82,6 +83,7 @@ export function runWild(land: Land) {
     if (!e || !canPlayerDamage(e) || e.crusted || !(e.health > 0) || e.dyingUntil) return null;
     if (!seeps && !e.passive && e.health > damage) pressPoise(e, damage, worldNow());
     e.health -= damage;
+    provokeCreature(e);
     if (e.health <= 0) { net.killed?.(e, source); GameMethods.killMob!(e, source); }
     return e;
   };

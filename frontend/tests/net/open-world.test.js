@@ -1,10 +1,49 @@
 // Strangers in a world a server leads (src/open/): what a page may say to it, and what it answers.
-import { afterAll, beforeAll, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { openWorld } from '../_support/openWorld.js';
 
 let w;
 beforeAll(async () => { w = await openWorld(['ann', 'bob']); }, 120_000);
 afterAll(() => w?.end());
+
+/** Ann alone with one monster she can be hurt by. */
+async function faces(type, tag = {}) {
+  const { ann, bob, server } = w;
+  ann.go({ x: 60, z: 60 }); bob.go({ x: 95, z: 60 });
+  await w.seconds(1);
+  server.clear();
+  const id = server.spawn(type, 62, 61, { isAggro: true, maxHealth: 400, health: 400, ...tag });
+  await w.seconds(1.2);
+  const hurt = [];
+  ann.store.setState({ isPlayerInvincible: () => false, damagePlayer: (...a) => { hurt.push(a); } });
+  expect(ann.mob(id), 'ann sees it').toBeTruthy();
+  return { id, hurt };
+}
+
+describe('a monster and what is done to it', () => {
+  it('is let go into the squad of whoever weakened it, and nobody meets it again', async () => {
+    const { ann, bob, server } = w, { id, hurt } = await faces('zombie');
+    ann.hit(id, 290);
+    expect(ann.game.methods.GameMethods.captureMob(id), 'bound on her page').toBeTruthy(); // the blow is still on its way
+    await w.seconds(1);
+    hurt.length = 0;
+    await w.seconds(4);
+    expect({ server: server.mob(id), bob: bob.mob(id), blows: hurt.length, squad: ann.game.ecs.alliesQuery.entities.length }).toEqual({ server: undefined, bob: undefined, blows: 0, squad: 1 });
+    for (const a of [...ann.game.ecs.alliesQuery.entities]) ann.game.ecs.ecs.remove(a);
+  });
+
+  it('breaks free, is seen and can be struck, when it is stronger than a snare takes', async () => {
+    const { ann, server } = w, { id } = await faces('zombie');
+    ann.page.notices.length = 0;
+    ann.game.methods.GameMethods.captureMob(id);
+    await w.seconds(1);
+    expect({ squad: ann.game.ecs.alliesQuery.entities.length, seen: !!ann.mob(id), said: ann.page.notices }).toEqual({ squad: 0, seen: true, said: [['coop.brokeFree', 'info']] });
+    const before = server.mob(id).health;
+    ann.hit(id, 50);
+    await w.seconds(0.5);
+    expect(server.mob(id).health).toBeLessThan(before);
+  });
+});
 
 it('forty monsters alight under a stream of blows is no more than a page may say', async () => {
   const { ann, server } = w, { smoulder } = ann.game.states, { lightUp, world } = ann.game.powers, now = () => ann.game.clock.worldNow();
