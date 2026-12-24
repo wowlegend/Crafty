@@ -264,6 +264,6 @@ export function meshSmoothChunk({ cx, cz, blocks, ground, biomeIds, columns, chu
   const cubes = generateMesh(cx, cz, cubeBlocks(blocks, ground, cubeBuf), biomeIds);
   const { kind, type, height, synthetic } = fieldInputs(columns, chunkAt);
   const s = buildField({ kind, surface: columns.surface, topY: columns.topY, scale: columns.scale, out: fieldBuf, height });
-  const surfaceMesh = smoothMesh(s, type, columns.biome, height);
+  const surfaceMesh = smoothMesh(s, type, columns.biome, height, columns.topY);
   return { mesh: { ...mergeMeshes(cavesLast(cubes), surfaceMesh), sections: sectionMasks(blocks) }, synthetic };
 }

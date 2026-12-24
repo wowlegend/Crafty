@@ -4,13 +4,14 @@
 // initScript) all seed through it. Leading underscore: a helper, not a probe; it binds no port.
 //
 //   returning  the onboarding flag a first session writes once its world is built (App.jsx), so the goal-loop toasts,
-//              and whatever first-session beat the game adds later, stay out of a run about something else.
+//              and whatever first-session beat the game adds later, stay out of a run about something else; and a no to
+//              the whole screen, which a finger's play would take (src/input/fullScreen.ts) and no viewport can be set in.
 //   fresh      nothing: a browser that never ran the game. A Playwright context starts with empty storage, so writing
 //              nothing IS the fresh profile, and a fresh page that reloads keeps what the game itself wrote, as a
 //              player's would.
 
 export const PROFILES = Object.freeze({
-  returning: Object.freeze({ crafty_onboarded: '1' }),
+  returning: Object.freeze({ crafty_onboarded: '1', crafty_full_screen: '0' }),
   fresh: Object.freeze({}),
 });
 

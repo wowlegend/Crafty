@@ -126,7 +126,8 @@ test.describe('under the thumbs', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
   test('nothing meets on an iPad or a phone, either way up', async ({ page }) => {
     test.setTimeout(300000);
-    // An iPhone 16 Pro Max from the home screen, both ways up, then browsers' own pages and an iPad.
-    await walk(page, [[440, 956, { top: 62, bottom: 34 }], [956, 440, { left: 62, right: 62, bottom: 21 }], [874, 402, { left: 62, right: 62, bottom: 21 }], [390, 664], [375, 667], [844, 390], [820, 1180], [1180, 820]], THUMBS);
+    // An iPhone 16 Pro Max from the home screen, both ways up, that phone and two smaller ones sideways inside Safari's bars,
+    // then browsers' own pages and an iPad.
+    await walk(page, [[440, 956, { top: 62, bottom: 34 }], [956, 440, { left: 62, right: 62, bottom: 21 }], [956, 330, { left: 62, right: 62 }], [812, 320, { left: 50, right: 50 }], [667, 331], [874, 402, { left: 62, right: 62, bottom: 21 }], [390, 664], [375, 667], [844, 390], [820, 1180], [1180, 820]], THUMBS);
   });
 });

@@ -199,3 +199,9 @@ button.lit-row:hover, button.lit-row:focus-visible, .lit-row[aria-pressed='true'
   .title-line { font-size: 19px; min-height: 38px; }
   .title-corner { bottom: 10px; }
 }
+/* A phone held sideways in its browser, whose bars take a third of what is left: the lines stand two and two. */
+@media (max-height: 400px) and (min-aspect-ratio: 1/1) {
+  .title-mark { width: min(30vw, 270px); }
+  .title-list { display: grid; grid-template-columns: auto auto; justify-content: start; justify-items: start; column-gap: 14px; }
+  .title-list > :first-child, .title-list > [role='alert'] { grid-column: 1 / -1; }
+}
