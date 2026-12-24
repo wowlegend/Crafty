@@ -14,6 +14,8 @@ import { ShaderSteps, type Nodes } from './shaderSteps.ts';
 
 /** Milliseconds of a frame that may go to building what it has never drawn. One step of one object's is taken whatever it costs. */
 export const BUILD_MS = 4;
+/** And how long one shader may take of a frame nobody sees: each rest walks the whole world once more, and Start is pressed meanwhile. */
+const UNSEEN_MS = 40;
 /** Programs the browser may be compiling at once, once there is a picture. Each keeps a core busy: handed all sixty of a first visit together, a
  *  phone had none left for the frames. A thing whose program is there already waits for none of them. */
 export const COMPILING = 2;
@@ -148,16 +150,15 @@ export function stageDraws(renderer: StagedRenderer, scenes: object[], now = () 
         const full = !known && !must && left !== Infinity && !only && compiling.size >= COMPILING; // then only what needs no program goes on
         if (!known && !must && (left <= 0 || (full && here.lacked.get(what) === asked))) { missed.add(what); return; }
         const from = now(), o = this._objects.get(object, material, scene, camera, lights, this._currentRenderContext, clipping, pass);
-        const over = () => now() - from > left;
+        const over = () => now() - from > (warming ? UNSEEN_MS : left);
         if (full && !this._pipelines.get(o).pipeline && !hasProgram(this, o)) {
           // Meanwhile its shader can be written: then the browser has it the moment it is free.
           if (warming || shaders.write(this._nodes, o, over)) here.lacked.set(what, asked);
           missed.add(what); left -= now() - from; return;
         }
         if (left !== Infinity && !this._pipelines.get(o).pipeline) {
-          // The frame that writes the last of a shader has often had enough by then: what the card needs with it is the next one's. Out of sight nobody
-          // sees a page stand still, and each step more would walk the whole world once more.
-          if (!must && (left <= 0 || (!warming && !this._nodes.get(o).nodeBuilderState && (!shaders.write(this._nodes, o, over) || over())))) { missed.add(what); left -= now() - from; return; }
+          // The frame that writes the last of a shader has often had enough by then: what the card needs with it is the next one's.
+          if (!must && (left <= 0 || (!this._nodes.get(o).nodeBuilderState && (!shaders.write(this._nodes, o, over) || over())))) { missed.add(what); left -= now() - from; return; }
           build(this, o, draw)?.add(what);
           left -= now() - from;
         }

@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { CALM_WAVES, sea, seaFaceAt, swellAt } from './seaFace.ts';
 import { SWELL } from './waterSwell.ts';
-import { depthHere, readDepths, RANGE_M, SHOAL_M } from './seaDepth.ts';
+import { depthHere, takeDepths, RANGE_M, SHOAL_M } from './seaDepth.ts';
+import { buildWaterMap, waterMapOrigin, WATER_NEAR_STEP as STEP } from './waterMap.ts';
 import { SEA_LEVEL } from './oceanProfile.js';
-import { seedClimate, surfaceBlockAt } from './climate.js';
+import { climateNoise, getClimateSeed, seedClimate, surfaceBlockAt } from './climate.js';
 
 /** What floats must float on the water that is drawn: the same waves, the same calm, the same shoal. */
 afterEach(() => { sea.time = 4; sea.calm = { x: 0, z: 0, near: 0, far: 0 }; });
@@ -16,6 +17,12 @@ function carried(x: number, z: number, time: number) {
     dx += w.nx * Math.cos(phase) * w.amp; dz += w.nz * Math.cos(phase) * w.amp; dy += Math.sin(phase) * w.amp;
   }
   return { dx, dy, dz };
+}
+
+/** What the water's worker says of the ground round (x, z). */
+function mapped(x: number, z: number) {
+  const { x: originX, z: originZ } = waterMapOrigin(x, z, STEP);
+  takeDepths('near', { seed: getClimateSeed(), step: STEP, originX, originZ, tops: buildWaterMap(climateNoise(), originX, originZ, STEP).tops });
 }
 
 describe('the sea\'s face', () => {
@@ -32,24 +39,23 @@ describe('the sea\'s face', () => {
     seedClimate(12345);
     sea.calm = { x: 500, z: 500, near: 50, far: 150 };
     expect(swellAt(500, 500)).toBeLessThanOrEqual(CALM_WAVES + 1e-6);
-    while (readDepths(4, -470, 32));
+    mapped(4, -470);
     expect(swellAt(4, -452)).toBeLessThan(0.5);
   });
 
   it('reads the depth the land has, and open water past what it has read', () => {
     seedClimate(12345);
     expect(depthHere(4, -700)).toBeCloseTo(RANGE_M - SHOAL_M, 5);
-    while (readDepths(4, -700, 64));
+    mapped(4, -700);
     let worst = 0;
     for (let i = 0; i < 80; i++) {
-      const x = -260 + i * 3.4 + 1.7, z = -850 + ((i * 37) % 300);
+      const x = -130 + i * 3.4 + 1.7, z = -850 + ((i * 37) % 300);
       const real = Math.max(-SHOAL_M, Math.min(RANGE_M - SHOAL_M, SEA_LEVEL - (surfaceBlockAt(x, z).groundY as number)));
       worst = Math.max(worst, Math.abs(depthHere(x, z) - real));
     }
-    expect(worst).toBeLessThan(2.5); // a texel is a few metres of a slope
+    expect(worst).toBeLessThan(1); // a dot of the map is a metre and a half of a slope
     // Another world is another sea.
     seedClimate(777);
-    readDepths(4, -700, 1);
     expect(depthHere(200, -500)).toBeCloseTo(RANGE_M - SHOAL_M, 5);
     seedClimate(12345);
   });

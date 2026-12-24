@@ -1,4 +1,4 @@
-// coverMade.ts: the models of the flowers, bushes and stones (coverModels.ts) as the card takes them, for cover.worker.ts.
+// coverMade.ts: the models of the flowers, bushes and stones (coverModels.ts) as the card takes them, for the worker that makes them (ahead/makers.ts).
 import type { CoverName } from '../world/coverKinds.ts';
 import { LEAFY_KINDS, coverModel, leafyModel, type CoverModel } from './coverModels.ts';
 

@@ -238,7 +238,19 @@ export const liveShut = (v: unknown): string[] | null => (Array.isArray(v) ? v.f
 function worldOf(noise2D: Noise): World {
   let world = byNoise.get(noise2D);
   if (world) return world;
-  const land = landOf(noise2D), home: Cave[] = [], turn = (noise2D(531.7, -283.1) * 0.5 + 0.5) * Math.PI * 2;
+  const land = landOf(noise2D), home = homeOf(noise2D, land);
+  land.forget();
+  byNoise.set(noise2D, world = { land, home, fields: new Map(), crossed: new Map(), sent: null });
+  return world;
+}
+/** Those round home as another thread found them (missions/pup/seek.ts): a sixth of a second of a slow page's time. */
+export function homeFound(noise2D: Noise, home: Cave[]) {
+  if (!byNoise.has(noise2D)) byNoise.set(noise2D, { land: landOf(noise2D), home, fields: new Map(), crossed: new Map(), sent: null });
+}
+export const homeIn = (noise2D: Noise) => worldOf(noise2D).home;
+
+function homeOf(noise2D: Noise, land: Land) {
+  const home: Cave[] = [], turn = (noise2D(531.7, -283.1) * 0.5 + 0.5) * Math.PI * 2;
   for (const [i, { from, to, tier }] of HOME.entries()) {
     // Land with no slope for one there has it a little further out.
     let cave: Cave | null = null;
@@ -254,9 +266,7 @@ function worldOf(noise2D: Noise): World {
     }
     if (cave) home.push(cave);
   }
-  land.forget();
-  byNoise.set(noise2D, world = { land, home, fields: new Map(), crossed: new Map(), sent: null });
-  return world;
+  return home;
 }
 
 /** The cave of a square of the country, or null. */
