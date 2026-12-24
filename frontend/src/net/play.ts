@@ -122,7 +122,7 @@ export interface Friend extends Player, Acting {
   pointAt: number;
 }
 /** What the HUD is told: who, and for a ping, where. */
-export type Said = Pick<Friend, 'name' | 'colour'> & { agent?: boolean } & { emote?: { kind: string } | null; at?: Triple };
+export type Said = Pick<Friend, 'name' | 'colour'> & { id?: PlayerId } & { agent?: boolean } & { emote?: { kind: string } | null; at?: Triple };
 
 /** How a friend went: home, by a line that would not mend, or because the relay's day is used up. */
 type Gone = 'left' | 'lost' | 'spent';
@@ -130,12 +130,12 @@ interface Deps {
   /** This browser leads. A guest is given its id and the others by the host's welcome. */
   host: boolean;
   /** The world leads itself: a server is its host, with no player of its own, and runs every monster (src/open/leader.ts). */
-  led?: { hands?: Hands };
+  led?: { hands?: Hands; about?: (from: PlayerId, of: PlayerId, what: Messages['about']['y']) => void };
   id?: PlayerId;
   /** This player's own. */
   card: Card;
   /** Someone came, left or changed how they look. */
-  changed: (friends: Friend[]) => void;
+  changed: (friends: Friend[], hidden: ReadonlySet<PlayerId>) => void;
   said?: (what: 'join' | Gone | 'emote' | 'ping', by: Said) => void;
   /** The host said goodbye. */
   ended?: (why: 'closed' | 'removed') => void;
@@ -197,7 +197,9 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
   const duel = createDuelRun();
   const vessels = createVesselSync({ host, self: () => id, peers: () => [...links].filter(([k]) => !host || friend(k)?.seen).map(([k, { link }]) => ({ id: k, link })) });
   let tickedAt = 0, glidedAt = 0;
-  const publish = () => { setFriends(friends, id); changed(friends); };
+  /** Whom this player does not want to see, in a world open to strangers. */
+  const hidden = new Set<PlayerId>();
+  const publish = () => { setFriends(friends, id); changed(friends, hidden); };
 
   /* ---------- what this player does ---------- */
 
@@ -419,9 +421,11 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
       said('ping', { ...f, at: p });
       for (const o of friends) if (o !== f) send(o.id, { t: 'ping', i: from, p });
     },
+    about(from, { i, y }) { if (isInt(i) && i !== from && friend(i) && (y === 'hide' || y === 'show' || y === 'report')) led?.about?.(from, i, y); },
     bye(from) { links.get(from)?.link.close(); },
   };
   const forGuest: Handlers = {
+    about(from, { i, y }) { if (isInt(i) && y === 'hide') { hidden.add(i); party.left(i); publish(); } },
     join(from, { f }) { if (isCard(f) && f.id > 0 && !friend(f.id)) { friends.push(newFriend(f)); publish(); } },
     left(from, { i }) { drop(i); },
     look(from, msg) { const f = friend(msg.i); if (f && wear(f, msg)) publish(); },
@@ -434,7 +438,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
   };
 
   function hear(from: PlayerId, msg: { t: string }) {
-    if (over) return;
+    if (over || ((msg.t === 'fx' || msg.t === 'pack') && !host && hidden.has((msg as { i?: number }).i ?? -1))) return;
     if (!dispatch(host ? forHost : forGuest, from, msg) && !world.on(from, msg) && !party.on(from, msg)) mobs.on(from, msg);
   }
 
@@ -446,6 +450,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
     party.left(f.id);
     publish();
     if (f.here || !host) said(how, f);
+    hidden.delete(f.id); // the number may be somebody else's one day
   }
 
   function attach(fid: PlayerId, link: Link) {
@@ -526,6 +531,12 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
       setAway(self.away = v);
       if (v && this.shown) { mobs.settle(); broadcast(performance.now()); }
     },
+    /** What this player does about another, in a world open to strangers. */
+    about(i: PlayerId, y: Messages['about']['y']) {
+      if (y === 'show') hidden.delete(i); else { hidden.add(i); party.left(i); }
+      send(0, { t: 'about', i, y });
+      publish();
+    },
     emote(k: string) {
       if (host) for (const f of friends) send(f.id, { t: 'emote', i: 0, k }); else send(0, { t: 'emote', k });
     },
@@ -555,7 +566,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
       setFriends([], 0);
       setAway(false);
       if (host) setNetRole('solo');
-      changed(friends);
+      changed(friends, hidden);
     },
   };
 }
