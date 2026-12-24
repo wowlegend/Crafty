@@ -1,0 +1,11 @@
+ok   title (16 s played in 15 s) {} {"steps":478}
+ok   first fight (29 s played in 10 s) {"weapon":"Tidepiercer","dug":0} {"steps":882,"swings":20,"casts":10,"dodges":3,"roars":1,"jumps":1,"metres":148}
+STOP anything goes (35 s played in 13 s) {} {"steps":1057,"swings":2,"casts":1,"metres":398}
+       99s presses anything at pup
+::warning title=The robot stopped at "anything goes" the first time (touch)::touch-use at 1045,662 is covered by canvas.%0AError: touch-use at 1045,662 is covered by canvas.%0A    at reach (<anonymous>:2775:10)%0A    at tap (<anonymous>:3016:26)%0A    at Object.use (<anonymous>:3066:15)%0A    at use (<anonymous>:7565:11)%0A    at Object.play (<anonymous>:7725:145)%0A    at async Object.play (<anonymous>:9053:11)%0A    at async <anonymous>:381:23
+  ... anything goes, 45 s: 6139 steps, {"at":[-167.5,27.8,81.5],"health":"225/240","alive":true,"level":3,"coins":55,"day":false,"night":1,"story":{"index":0},"missionHere":null,"foes":["skeleton 11.6 m","skeleton 11.8 m"],"panel":[]}
+ok   anything goes (228 s played in 47 s) {"where":"home","acts":344,"buttons":23,"panels":"Inventory FieldGuide Powers","falls":0} {"steps":6896,"metres":1225}
+       8s presses anything at home
+ok   save and reload (20 s played in 7 s) {"moved":0} {}
+
+robot (touch, dice 942): 4 of 4 legs, 5 min of play in 1.3 min, "anything goes" at the second try
