@@ -1,0 +1,6 @@
+ok   title (1 s played in 3 s) {} {"steps":17}
+ok   first fight (26 s played in 19 s) {"weapon":"Tidepiercer","dug":0} {"steps":774,"swings":15,"casts":7,"dodges":3,"roars":1,"metres":125}
+ok   first errand (78 s played in 6 s) {"level":3,"coins":63,"at":"10","left":16} {"steps":546,"jumps":7,"metres":78}
+       118s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (10 s played in 4 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Tidepiercer"} {"steps":297,"metres":54}
+  ... works, 45 s: 3212 steps, {"at":[28.6,54.9,-3.2],"health":"245/245","alive":true,"level":3,"coins":64,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
