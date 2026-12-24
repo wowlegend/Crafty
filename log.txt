@@ -1,0 +1,32 @@
+ok   title (3 s played in 15 s) {} {"steps":79,"films":1}
+ok   first fight (29 s played in 20 s) {"weapon":"Reaver","dug":0} {"steps":880,"swings":20,"casts":7,"dodges":4,"roars":1,"metres":148}
+ok   first errand (79 s played in 6 s) {"level":3,"coins":63,"at":"9","left":16} {"steps":585,"jumps":7,"metres":47}
+       107s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (7 s played in 2 s) {"stone":15,"bought":"goods:chest","weapon":"Reaver"} {"steps":199,"metres":39}
+ok   works (22 s played in 6 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":5,"broken":4} {"steps":675,"metres":30}
+ok   watchtower (11 s played in 3 s) {"metres":28,"steps":61,"health":225} {"steps":322,"jumps":4,"metres":79}
+ok   first night (70 s played in 23 s) {"night":1,"level":6,"flameLow":1,"lit":true,"lost":0} {"steps":2134,"swings":97,"casts":19,"dodges":18,"heavies":1,"roars":3,"jumps":6,"metres":389}
+ok   cave (71 s played in 24 s) {"won":15,"blows":41,"fought":9,"coal":4,"iron":15,"gold":0,"diamond":0,"health":285} {"steps":2143,"swings":15,"casts":4,"dodges":1,"heavies":1,"jumps":1,"films":1,"metres":283}
+       298s a blow dug the ground, at a skitterling 4.3 m off, 2.3 m up, with 30 left
+STOP save and reload (20 s played in 12 s) {"moved":0} {}
+::error title=The robot stopped at "save and reload" (keys)::story: {"index":3} came back as {"index":3,"held":true}
+ok   death (6 s played in 9 s) {"fellAt":[60,61],"roseAt":[2,2],"coinsLost":0,"mobs":13} {"steps":176,"falls":1,"metres":3}
+       5s fell: {"at":[59.7,47.5,60.9],"health":"0/285","alive":false,"level":6,"coins":345,"day":true,"night":1,"story":{"index":3,"held":true},"missionHere":null,"foes":["emberhusk 5.4 m"],"panel":[]}
+  ... powers, 45 s: 5718 steps, {"at":[-3,53,-0.9],"health":"152/305","alive":true,"level":7,"coins":370,"day":false,"night":2,"story":{"index":3,"held":true},"missionHere":null,"foes":["zombie 2.3 m","zombie 3.1 m","zombie 4.1 m","duskhound 13.7 m"],"panel":[]}
+ok   powers (1386 s played in 50 s) {"casts":13,"lit":7,"blows":1,"grown":1,"greats":0,"burst":1,"felled":5} {"steps":5641,"casts":13,"jumps":3,"metres":105}
+       1359s put away for 20 minutes in a fight, and all stood as it was left
+ok   shrine (73 s played in 25 s) {"metres":109,"level":8} {"steps":2210,"swings":42,"casts":13,"dodges":7,"roars":2,"jumps":2,"metres":285}
+STOP bell (1297 s played in 35 s) {} {"steps":2947,"swings":8,"casts":2,"dodges":2,"roars":1,"jumps":14,"metres":409}
+       1514s walked 181 m to the bell
+       2749s put away for 20 minutes in the Sunken Bell, and all stood as it was left
+::warning title=The robot stopped at "bell" the first time (keys)::walking to (13.5, 0, -20.5) of the bell (160, 71) took over 20 s | {"at":[159.5,33.1,66.5],"health":"325/325","alive":true,"level":8,"coins":533,"day":true,"night":2,"story":{"index":3,"held":true},"missionHere":"bell","goal":"mission.bell.go.plug","local":[9.5,2.2,-20.5],"record":{"tide":0,"heard":true,"seen":true,"low":true,"power":false,"tolled":false,"warden":false,"done":false},"foes":[],"panel":[]}
+  ... bell, 45 s: 3080 steps, {"at":[155.7,30.9,59.8],"health":"283/325","alive":true,"level":8,"coins":531,"day":true,"night":2,"story":{"index":3,"held":true},"missionHere":"bell","goal":"mission.bell.go.warden","local":[2.8,0,-16.7],"record":{"tide":0,"heard":true,"seen":true,"low":true,"power":true,"tolled":true,"warden":false,"done":false},"foes":["moss_brute 3.6 m"],"panel":[]}
+ok   bell (1327 s played in 51 s) {"walked":181,"level":8,"picks":3,"falls":0} {"steps":3847,"swings":14,"casts":2,"dodges":4,"jumps":6,"films":4,"metres":426}
+       16s walked 181 m to the bell
+       1249s put away for 20 minutes in the Sunken Bell, and all stood as it was left
+STOP mirror (67 s played in 15 s) {} {"steps":2039,"swings":7,"casts":4,"dodges":2,"jumps":6,"metres":284}
+       1365s walked 172 m to the mirror
+::warning title=The robot stopped at "mirror" the first time (keys)::waited 2 s for the second door to wake | {"at":[275.3,87,-118.6],"health":"325/325","alive":true,"level":8,"coins":740,"day":true,"night":2,"story":{"index":3,"held":true},"missionHere":"mirror","goal":"mission.mirror.go.three","local":[-7.6,0.1,-7.3],"record":{"turns":{"a":1,"b":3,"c":0,"d":0},"heard":false,"seen":true,"first":true,"hand":false,"power":false,"court":false,"keeper":false,"done":false},"foes":[],"panel":[]}
+ok   mirror (63 s played in 24 s) {"walked":172,"level":9,"falls":0} {"steps":1905,"swings":8,"casts":5,"dodges":1,"roars":1,"jumps":5,"films":7,"metres":350}
+       23s walked 172 m to the mirror
+ok   pup (135 s played in 34 s) {"metres":513,"rode":456,"rodeFor":26} {"steps":4106,"swings":10,"casts":4,"dodges":2,"roars":2,"jumps":15,"films":5,"metres":1272}
