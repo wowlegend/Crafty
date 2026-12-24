@@ -130,8 +130,13 @@ describe('the save', () => {
   });
 });
 
-it('the card says who speaks, what they say and what is next', () => {
+it('the card says who speaks, what they say and what is next, as it is', () => {
   talkTo('guide');
   render(<SpineCard />);
-  expect(screen.getByTestId('spine-card').textContent).toMatch(/Old Pike the Warden.*You are its keeper.*Next: Mara/);
+  const card = () => screen.getByTestId('spine-card').textContent;
+  expect(card()).toMatch(/Old Pike the Warden.*You are its keeper.*Next: Mara/);
+  const mara = (more) => { act(() => { useGameStore.setState({ questSpine: { index: 1 }, nightCount: 0, isDay: true, ...more }); talkTo('smith'); }); return card().split('better.')[1]; };
+  expect(mara()).toBe('You wear the Wooden Shield.Next: get to the fire before dark.');
+  expect(mara({ isDay: false })).toMatch(/Next: keep them off the fire until dawn/);
+  expect(mara({ equipment: { ...S().equipment, offhand: 'Iron Shield' }, nightCount: 3 }), 'a night already held').toBe('The Wooden Shield is in your bag.');
 });
