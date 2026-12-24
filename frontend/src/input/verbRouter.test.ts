@@ -17,6 +17,7 @@ it.each<[string, Partial<ClickAim>, [string, string]]>([
   ['an empty chest', { chestTargeted: true, terrainDist: 4 }, ['mine', 'interact']],
   ['a full chest', { chestTargeted: true, chestHasItems: true, terrainDist: 4 }, ['interact', 'interact']],
   ['a monster before a full chest', { chestTargeted: true, chestHasItems: true, terrainDist: 6, aimedMobDist: 3 }, ['attack', 'cast']],
+  ['a full chest with a fight close by', { chestTargeted: true, chestHasItems: true, terrainDist: 4, fighting: true }, ['attack', 'interact']],
   ['a wall with a fight close by', { terrainDist: 3, fighting: true }, ['attack', 'place']],
   ['ore with a fight close by', { terrainDist: 3, fighting: true, ore: true }, ['mine', 'place']],
   ['with C held, a chest', { chestTargeted: true, terrainDist: 4, forcePlace: true }, ['mine', 'place']],
