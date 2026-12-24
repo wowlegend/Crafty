@@ -1,0 +1,65 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 2,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 3.5218999999999943,
+   "did": {
+    "steps": 15
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/title-phone.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Wood Axe"
+   },
+   "game": 35.211000000000006,
+   "real": 12.45129999999999,
+   "did": {
+    "steps": 1067,
+    "swings": 30,
+    "casts": 8,
+    "dodges": 4,
+    "heavies": 1,
+    "roars": 1,
+    "jumps": 4,
+    "metres": 130
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-fight-phone.jpg"
+  },
+  {
+   "name": "long haul",
+   "ok": false,
+   "error": "the graphics card holds 639 MB after the last round and held 596 after the one before | {\"at\":[2.6,52.9,1.8],\"health\":\"190/310\",\"alive\":true,\"level\":8,\"coins\":580,\"day\":true,\"night\":3,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[],\"panel\":[]}",
+   "out": null,
+   "game": 900.537,
+   "real": 253.7495,
+   "did": {
+    "steps": 27289,
+    "swings": 435,
+    "casts": 87,
+    "dodges": 75,
+    "heavies": 2,
+    "roars": 13,
+    "jumps": 87,
+    "metres": 6475
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/long-haul-phone.jpg",
+   "first": "the graphics card holds 690 MB after the last round and held 616 after the one before | {\"at\":[1.6,52.9,1.2],\"health\":\"303/310\",\"alive\":true,\"level\":8,\"coins\":553,\"day\":true,\"night\":3,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+  }
+ ],
+ "turned": []
+}
