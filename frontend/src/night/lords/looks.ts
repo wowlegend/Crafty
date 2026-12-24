@@ -28,7 +28,7 @@ export function emberBody() {
     const veins = smoothstep(0.56, 0.74, climbs.mul(0.6).add(fine.mul(0.45))).toVar();
     const ember = vec3(1.0, 0.16, 0.02), gold = vec3(2.3, 1.15, 0.28), white = vec3(3.0, 2.3, 1.1);
     const c = mix(mix(ember, gold, smoothstep(0.1, 0.75, edge.add(veins.mul(0.35)))), white, smoothstep(0.72, 1.0, edge)).mul(mix(vec3(1), tint, 0.4));
-    const lit = edge.mul(1.15).add(veins.mul(0.5)).add(0.1);
+    const lit = edge.mul(1.15).add(veins.mul(0.5)).add(0.16);
     // Out of the flames below, and gone to sparks at the top.
     return vec4(c.mul(lit).mul(there).mul(smoothstep(0.0, 0.3, up)).mul(float(1).sub(smoothstep(0.93, 1.06, up).mul(0.6))), 1);
   })();

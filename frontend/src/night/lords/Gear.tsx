@@ -268,7 +268,7 @@ export function Gear({ e }: { e: Mob }) {
   return (
     <group ref={root} name="lord-gear">
       {worn.map((w, i) => <primitive key={i} object={w.root} />)}
-      {first && <PooledLight position={[0, 2.4, 0.6]} intensity={9} distance={13} color={SIGNS[first].colour} />}
+      {first && <PooledLight position={[0, 3.4, 2.6]} intensity={22} distance={16} color={SIGNS[first].colour} />}
     </group>
   );
 }

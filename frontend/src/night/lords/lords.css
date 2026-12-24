@@ -14,7 +14,8 @@
 .lord-end em { font-style: normal; font-weight: 700; color: #FFC24A; }
 .lord-end small, .lord-told small { display: block; margin-top: 6px; font-size: 15px; opacity: 0.85; }
 .lord-told small { margin: 0 0 2px; letter-spacing: 0.06em; }
-.lord-told p { margin-top: 5px; font-size: 17px; line-height: 1.28; }
+.lord-told b { font-size: 26px; }
+.lord-told p { margin-top: 3px; font-size: 16px; line-height: 1.25; }
 .hud:is([data-hud='phone'], [data-hud='short']) :is(.lord-end, .lord-told) { max-width: 340px; }
 .hud:is([data-hud='phone'], [data-hud='short']) :is(.lord-end b, .lord-told b) { font-size: 21px; }
 .hud:is([data-hud='phone'], [data-hud='short']) :is(.lord-end p, .lord-told p, .lord-is) { font-size: 14px; margin-top: 3px; }
