@@ -39,6 +39,7 @@ export const KEY_MAP: readonly KeyRow[] = [
   { key: 'RMB',   label: 'Cast; with a block in hand, place it; open what is before you',  labelKey: 'controls.use',    group: 'Combat' },
   { key: 'C',     code: 'KeyC', label: 'Take a block in hand, or put it back', labelKey: 'controls.forcePlace', group: 'Combat' },
   { key: 'E',     code: 'KeyE', label: 'Guard, held; raised just in time: parry', labelKey: 'controls.guard', group: 'Combat' },
+  { key: 'Z',     code: 'KeyZ', label: 'Drink a flask, or a potion (any lit fire fills the flasks)', labelKey: 'controls.drink', group: 'Combat' },
   { key: 'V',     code: 'KeyV', label: 'Look from behind the hero, or through their eyes', labelKey: 'controls.view', group: 'Combat' },
   { key: 'T',     code: 'KeyT', label: 'Melee (hold: heavy)', labelKey: 'controls.melee', group: 'Combat' },
   { key: 'Wheel', label: 'Cycle block',             labelKey: 'controls.wheel',  group: 'Combat', panelHide: true },

@@ -22,6 +22,7 @@ import { OUTLINE } from './characterStyle.ts';
 import { TIERS } from './quality.js';
 import { mobLook, applyMobLook, type Contact, type MobLook } from './feedbackGrammar.ts';
 import { mobTones, HOSTILE_EYE } from './mobTones.ts';
+import { TraitLook } from './TraitLook.tsx';
 import { rankStature } from '../night/eliteLook.ts';
 import { featureColor, mobFeatures, type FeatureBox } from '../game/mobFeatures.ts';
 import { useT, type Line } from '../i18n/i18n.ts';
@@ -410,6 +411,7 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
         </>)}
         </>)}
       </group></group></group>
+      {(entity.trait || entity.affix) && <TraitLook entity={entity} />}
       </group>
       {/* The floating HP bar is now owned by render/Nametags.jsx (token-colored, LOD-culled,
           name-only for passives/allies) — the legacy plane HealthBar was deleted to stop the

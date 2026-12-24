@@ -5,6 +5,9 @@ export const DENIED = {
   'no-mana': 'deny.noMana',
   // The fire is not full yet (powers/moments.ts awaken).
   'no-ember': 'deny.noEmber',
+  // A drink (game/flasks.ts) with none left, and one nobody needs.
+  'no-flask': 'deny.noFlask',
+  'not-hurt': 'deny.notHurt',
   // An element, and the binding, before the level it comes at.
   'element-shut': 'deny.elementShut',
   'bind-shut': 'deny.bindShut',

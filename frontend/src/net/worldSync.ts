@@ -60,7 +60,7 @@ const cellOf = (key: unknown) => {
  *  the game reads without looking are here. */
 const SHAPES: { [K in keyof SharedState]?: (v: Record<string, unknown>) => boolean } = {
   siege: (v) => isInt(v.night) && Array.isArray(v.bearings) && Array.isArray(v.halfAngles) && Array.isArray(v.members),
-  shrineHold: (v) => typeof v.key === 'string' && isNumber(v.x) && isNumber(v.z) && isNumber(v.startedAt) && isNumber(v.durationMs),
+  shrineHold: (v) => typeof v.key === 'string' && isNumber(v.x) && isNumber(v.z) && isNumber(v.startedAt) && isInt(v.wave) && isInt(v.left),
   dawnRush: (v) => isInt(v.night) && isNumber(v.startedAt),
   duel: isDuel,
 };

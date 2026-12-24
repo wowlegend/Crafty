@@ -113,6 +113,8 @@ export const useTreasureChests = () => {
             if (!s) return;
             if (Math.hypot(playerPos.x - s.worldX, playerPos.z - s.worldZ) > 12 || landmarkStanding(s).kind === 'loft') return; // that one's stands on top (missions/secrets/loft.ts)
             const key = `${s.cx}_${s.cz}`;
+            // A dark shrine keeps its chest until somebody has lit it (night/shrineHold.ts): what lies there is what the fight was for.
+            if (s.type === 0 && !useGameStore.getState().litShrines.includes(key)) return;
             if (shrineChestsSpawned.current.has(key) || useGameStore.getState().rewardedShrines.includes(key)) return;
             shrineChestsSpawned.current.add(key);
 

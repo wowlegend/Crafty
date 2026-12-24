@@ -35,7 +35,7 @@ function sight(state) {
 export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
   const k = SKILLS[skill];
   const rng = rngFrom(seed);
-  const tally = { steps: 0, swings: 0, casts: 0, dodges: 0, heavies: 0, roars: 0, jumps: 0, kills: 0, falls: 0, films: 0, metres: 0 };
+  const tally = { steps: 0, swings: 0, casts: 0, dodges: 0, heavies: 0, roars: 0, jumps: 0, kills: 0, drinks: 0, falls: 0, films: 0, metres: 0 };
   const said = [];
   const log = (text) => { said.push(`${(performance.now() / 1000).toFixed(0)}s ${text}`); };
   const fail = (what) => { hands.rest(); throw new Stuck(`${what} | ${JSON.stringify(state())}`); };
@@ -213,7 +213,7 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
   const drop = () => { if (held) hands.primary(false); held = false; };
   /** Fight what is within `m` metres until none has been there for a second, `done()` holds, or `limit` seconds pass. */
   async function fight({ m = 14, limit = 60, done = () => false, home = null, leash = 22, up = 5, spells = true } = {}) {
-    let missed = 0, dug = 0, hurt = 0, quiet = 0, click = 0, err = 0, errAt = 0, dodgeAt = 0, side = 1, strafe = 1, strafeAt = 0, holdUntil = 0, castAt = 0, roarUntil = 0;
+    let missed = 0, dug = 0, hurt = 0, quiet = 0, click = 0, err = 0, errAt = 0, dodgeAt = 0, side = 1, strafe = 1, strafeAt = 0, holdUntil = 0, castAt = 0, roarUntil = 0, drinkAt = 0;
     const seen = new Map();
     for (let t = 0; t < limit; t += DT) {
       if (done()) break;
@@ -241,6 +241,9 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
       const lead = (f) => f.d - (f.e.windupUntil > world ? 1.5 : 0);
       const f = list.sort((x, y) => lead(x) - lead(y))[0];
       const s = S();
+      // Under two fifths of their health they step back and drink, as anyone does who has seen the flasks beside it.
+      if (s.playerHealth < s.maxHealth * 0.4 && s.flasks > 0 && !s.beastFormActive && ms > drinkAt) { drop(); drinkAt = ms + 2500; tally.drinks += 1; hands.drink(); }
+      if (ms < drinkAt - 1500) { aim({ x: f.at.x, y: f.at.y + 0.6, z: f.at.z }); hands.move({ f: -1, s: strafe }); await step(); continue; }
       if (s.ember >= 100 && !s.beastFormActive && ms > roarUntil + 4000 && (list.length > 1 || f.boss)) { roarUntil = ms + 1100; tally.roars += 1; await hands.roar(true, step); }
       else if (roarUntil && ms > roarUntil) { await hands.roar(false); }
       const off = aim({ x: f.at.x, y: f.at.y + (f.boss ? 0 : 0.6), z: f.at.z }, err);

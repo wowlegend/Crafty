@@ -44,7 +44,7 @@ function consume(item: BagKey) {
   const fx = consumeEffect(item);
   if (!fx || wasted(item)) return;
   const s = useGameStore.getState();
-  if (fx.heal) s.healPlayer?.(fx.heal);
+  if (fx.heal) s.healPlayer?.(Math.round(fx.heal * s.maxHealth));
   if (fx.mana) s.restoreMana?.(fx.mana);
   if (fx.xp) GameMethods.grantXP?.(fx.xp, item);
   s.removeFromInventory(item, 1);
