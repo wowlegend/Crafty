@@ -17,7 +17,7 @@ import { openLink, openToAll, rememberWorld } from './openLink.ts';
 import { buildsIn, openWho } from './openSelf.ts';
 import { relayLink } from './relay.ts';
 import { keepBeforeVisit, keptBeforeVisit } from './beforeVisit.ts';
-import { worldPart, readWorldPart } from './guestSave.ts';
+import { readWorldPart, SLOT_MOST, worldPart } from './guestSave.ts';
 import type { WorldPart } from './guestSave.ts';
 import { SHARED_STATE } from './shared.ts';
 import { HEARTH_Y } from '../world/homeAnchor.ts';
@@ -505,7 +505,7 @@ async function moveIn(link: Link, hello: Message, still: () => boolean, fail: (p
     window.addEventListener('pagehide', leaveWorld);
   };
   const host = (Array.isArray(players) ? players : []).find((p) => p?.id === 0) ?? {};
-  return { world, at: { x: at[0], y: at[1], z: at[2] }, slot: typeof w.slot === 'string' ? w.slot : null, host: open ? null : { name: cleanName(host.name), colour: isInt(host.colour) ? host.colour : 0 }, enter, leave: link.close };
+  return { world, at: { x: at[0], y: at[1], z: at[2] }, slot: typeof w.slot === 'string' && w.slot.length <= SLOT_MOST ? w.slot : null, host: open ? null : { name: cleanName(host.name), colour: isInt(host.colour) ? host.colour : 0 }, enter, leave: link.close };
 }
 
 /** What somebody is told who comes in: which world it is when it is not the one they wanted, and the first time what the game is about. */

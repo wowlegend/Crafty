@@ -289,11 +289,15 @@ export function createWorldSync({ host, send, friends, mends, stands, hands, ope
 
   /** Whether the chest at `k` still holds something: no friend may break it then. */
   const full = (k: string) => chestHasItems(store.getState().chests.get(k));
-  /** Put this player's bag right by what a chest did not take from it or, below 0, did not give. */
-  function repay(x: Record<string, unknown>) {
+  /** Put this player's bag right by what a chest did not take from it or, below 0, did not give: of `asked`, what they put in or took out, and no more than
+   *  that. A host whose page is not the game's could else empty a visitor's bag for good. */
+  function repay(x: Record<string, unknown>, asked = x as Record<string, number | undefined>) {
     const { inventory } = store.getState();
     const bag = { ...inventory.blocks };
-    for (const [item, n] of Object.entries(x)) if (isCount(n) && isItemName(item) && bag[item] !== undefined) bag[item] = Math.max(0, bag[item] + n);
+    for (const [item, n] of Object.entries(asked)) {
+      const back = Object.hasOwn(x, item) ? x[item] : 0;
+      if (n && isCount(back) && isItemName(item) && bag[item] !== undefined) bag[item] = Math.max(0, bag[item] + (n > 0 ? Math.min(n, Math.max(0, back)) : Math.max(n, Math.min(0, back))));
+    }
     store.setState({ inventory: { ...inventory, blocks: bag } });
   }
 
@@ -397,9 +401,9 @@ export function createWorldSync({ host, send, friends, mends, stands, hands, ope
     chest(from, { k, r, b, x }) {
       if (typeof k !== 'string' || !cellOf(k)) return;
       if (b === self()) {
-        const owed = owedChests.get(k)?.slice(1);
-        if (owed?.length) owedChests.set(k, owed); else owedChests.delete(k);
-        if (isObject(x)) repay(x);
+        const [asked, ...owed] = owedChests.get(k) ?? [];
+        if (owed.length) owedChests.set(k, owed); else owedChests.delete(k);
+        if (asked && isObject(x)) repay(x, asked.d);
       }
       if (!owedChests.has(k)) writeChest(k, readChest(r));
     },
