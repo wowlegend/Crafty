@@ -5,6 +5,7 @@
 // reelStrip). The first few turn slowly; after that a crate opens in about a second, and a press always skips.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
+import { settled } from '../../game/road.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { Button, RarityPips, Slot } from '../primitives/index.ts';
 import { useT } from '../../i18n/i18n.ts';
@@ -204,6 +205,8 @@ export const CratePanel = React.memo(({ onClose }: { onClose: () => void }) => {
   const short = Math.max(0, price - s.coins);
   const held = won && s.weapon === won.weapon.name;
   const shown = turning ? null : won;
+  // A new player's first, which opened by itself: what it is and what it held, and no shop around it.
+  const calm = useGameStore(settled);
 
   return (
     <Counter label={t('crate.title')} testId="crate-panel" icon="chest-closed" title={t('crate.title')} who={t('crate.bramMore')} coins={Math.floor(s.coins)} coinsTestId="crate-coins" onClose={onClose} className="crate">
@@ -213,14 +216,14 @@ export const CratePanel = React.memo(({ onClose }: { onClose: () => void }) => {
           : won ? <Reveal key={s.crates.opened} won={won} />
           : <div className="crate-box"><i className="crate-glow" /><CrateFilm open={false} light={WARM} /></div>}
       </div>
-      <Odds crates={s.crates} lit={shown ? shown.weapon.rarity : null} />
+      {calm && <Odds crates={s.crates} lit={shown ? shown.weapon.rarity : null} />}
       <div className="crate-do">
-        <Button size="lg" variant={shown && !held ? 'secondary' : 'primary'} disabled={turning || (s.have < 1 && short > 0)} onClick={open} data-testid="crate-open">
+        {(calm || s.have > 0) && <Button size="lg" variant={shown && !held ? 'secondary' : 'primary'} disabled={turning || (s.have < 1 && short > 0)} onClick={open} data-testid="crate-open">
           {s.have > 0 ? t(won ? 'crate.again' : 'crate.open') : price ? t('crate.buy', { price }) : t('crate.gift')}
-        </Button>
-        {shown && !held && <Button size="lg" onClick={() => { s.equipItem('weapon', shown.weapon.name); sound('grab'); }} data-testid="crate-equip">{t('crate.equip')}</Button>}
+        </Button>}
+        {shown && !held && <Button size="lg" onClick={() => { s.equipItem('weapon', shown.weapon.name); sound('grab'); if (!calm) onClose(); }} data-testid="crate-equip">{t('crate.equip')}</Button>}
         {s.have > 0 && <span className="crate-have" data-testid="crate-have">{t('crate.have', { n: s.have })}</span>}
-        {short > 0 && s.have < 1 && !turning && <p className="text-danger" data-testid="crate-short">{t('crate.short', { n: short })}</p>}
+        {calm && short > 0 && s.have < 1 && !turning && <p className="text-danger" data-testid="crate-short">{t('crate.short', { n: short })}</p>}
       </div>
     </Counter>
   );

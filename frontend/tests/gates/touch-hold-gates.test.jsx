@@ -104,7 +104,7 @@ describe('the binding', () => {
   it('has its button once it is had, and a tap holds the intent long enough for a frame to see', () => {
     const { rerender } = render(<TouchControls />);
     expect(screen.queryByTestId('touch-bind')).toBeNull();
-    act(() => useGameStore.setState({ binds: 2 }));
+    act(() => useGameStore.setState({ binds: 2, questSpine: { index: 3 } }));
     rerender(<TouchControls />);
     expect(screen.getByTestId('touch-bind-glyph')).toBeInTheDocument();
     fireEvent.pointerDown(screen.getByTestId('touch-bind'), { pointerId: 4 });

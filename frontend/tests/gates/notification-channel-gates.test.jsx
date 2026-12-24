@@ -62,7 +62,7 @@ describe('the notification channel', () => {
 
   it('what waited for the first fight to end waits for a page to close too, though on touch the game keeps the input behind it', () => {
     vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'setInterval', 'clearInterval'] });
-    useGameStore.setState({ isSpawnChunkLoaded: true, gameStarted: true, atTitle: false, isAlive: true, coach: 'coach.roar' });
+    useGameStore.setState({ isSpawnChunkLoaded: true, gameStarted: true, atTitle: false, isAlive: true, coach: 'coach.roar', questSpine: { index: 3 } });
     setActive(true); // a finger's play: nothing lowers it for a page
     const { result } = renderHook(() => useQuestSystem());
     act(() => { for (const key of ['notice.element.frost', 'notice.rune']) useGameStore.getState().addNotification(key, 'quest', { vars: { key: '2' } }); });

@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ComponentProps, type CSSProperties } from 'react';
+import { settled } from '../game/road.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { heavyChargeLevel } from '../game/heavyAttack.ts';
 import { chargeRingDeg, cooldownFraction, CHARGE_SWEEPS } from '../input/touchHold.ts';
@@ -47,7 +48,7 @@ function paintRing(el: HTMLElement | null, deg: number, slot: Painted) {
  * listeners: the live layer (TouchControls.jsx) lays its hit-areas over these, from the same rectangles.
  */
 export default function TouchControlsSurface() {
-  const binds = useGameStore((s) => s.binds > 0);
+  const binds = useGameStore((s) => s.binds > 0 && settled(s));
   const mode = useHudMode(), viewAt = viewButtonAt(mode);
   const hookAt = useHookButton(), view = useView(), open = useOpening(), foe = useFoeNear();
   const gun = useGameStore((s) => s.shipState === 'wheel'); // at the wheel this button fires the ship's gun
