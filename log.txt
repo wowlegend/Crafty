@@ -1,0 +1,8 @@
+ok   title (0 s played in 6 s) {} {"steps":15}
+  ... anything goes, 45 s: 4178 steps, {"at":[11.4,44.3,11.4],"health":"315/315","alive":true,"level":8,"coins":796,"day":true,"night":3,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   anything goes (216 s played in 64 s) {"where":"home","acts":365,"buttons":105,"panels":"QuestLog Powers Settings BuildingTools FieldGuide Inventory Credits Controls Achievements PupName WorldManager","falls":0} {"steps":6541,"metres":108}
+       7s presses anything at home
+       17s taken out of rock at 10.5, 48.5, 11.5
+       73s taken out of rock at 10.9, 45.9, 11.5
+       217s taken out of rock at 11.6, 52.1, 11.5
+  no picture: page.screenshot: Timeout 60000ms exceeded.
