@@ -130,8 +130,8 @@ export function createSiegeDirector(deps: SiegeDeps) {
     const p = atHome();
     return siegeParams(getState().nightCount, zoneTier(p.x, p.z)).maxMobs;
   };
-  const rows = (): HornRow[] => [...mobs()].map((e) => ({ id: e.id, x: e.position.x, z: e.position.z, isStatic: e.isStatic,
-    isAggro: e.isAggro, siegeRole: e.siegeRole, health: e.health, natural: e.natural, passive: e.passive }));
+  const rows = (): HornRow[] => [...mobs()].map((e) => ({ id: e.id, x: e.position.x, z: e.position.z,
+    isAggro: e.isAggro, health: e.health, natural: e.natural, passive: e.passive }));
   /** Retire these mobs through the death dissolve. */
   const retire = (list: readonly EntityId[]) => {
     if (!list.length) return;

@@ -183,13 +183,16 @@ describe('the waves follow the fight', () => {
     expect(w.foes()).toHaveLength(2);
   });
 
-  it('the horn makes room from the day\'s far, idle mobs', () => {
-    const day = Array.from({ length: 20 }, (_, k) => ({ id: k, type: 'cow', passive: true, position: { x: 60 + k, y: 50, z: 0 }, health: 10, maxHealth: 10 }));
+  it('the horn makes room from the day\'s far, idle mobs, and leaves the giant asleep in its cave', () => {
+    const day = Array.from({ length: 20 }, (_, k) => ({ id: k, type: 'cow', passive: true, natural: true, position: { x: 60 + k, y: 50, z: 0 }, health: 10, maxHealth: 10 }));
     day[0].isAggro = true;
+    const giant = { id: 20, type: 'oreheart', passive: true, mission: 'caves', missionSleeps: true, position: { x: 95, y: 20, z: 0 }, health: 500, maxHealth: 500 };
+    day.push(giant);
     const w = world({ day }).run(FIRST_WAVE_S);
     expect(w.foes()).toHaveLength(4);
     expect(w.mobs.filter((e) => e.health > 0).length).toBeLessThanOrEqual(siegeParams(1, 0).maxMobs);
     expect(day[0].health).toBe(10);
+    expect(giant.health, 'its guard would be made anew a moment later, all night long').toBe(500);
   });
 });
 
