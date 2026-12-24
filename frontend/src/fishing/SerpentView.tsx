@@ -9,8 +9,8 @@ import { getToonGradient } from '../render/characterStyle.js';
 import { SEA_LEVEL } from '../world/oceanProfile.ts';
 import { BIG, BONES, headGeometry, poseSpine, skinGeometry, wrapSkin } from './serpent.ts';
 import { fishPose } from './fishPose.ts';
+import { smooth } from '../utils/maths.ts';
 
-const smooth = (t: number) => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x); };
 const _p = new THREE.Vector3(), _o = new THREE.Object3D(), _ahead = new THREE.Vector3();
 
 /** How it stands, and where. */

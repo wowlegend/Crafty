@@ -1,6 +1,7 @@
 // helm.ts — who steers the ghost ship, and where her guns' shots fall. Pure: the keys a sailor would press (ship/sail.ts), from
 // where she is, what she is after and how deep the water lies; and a volley, the same on every screen that has its numbers.
 import { headway, type HelmKeys, type Hull, type Waters } from '../../ship/sail.ts';
+import { wrapAngle } from '../../utils/maths.ts';
 
 export interface Spot { x: number; z: number }
 export interface Mark extends Spot { vx: number; vz: number }
@@ -14,7 +15,6 @@ const LOOKS = [5, 11, 17, 24, 32, 41, 50];
 /** How far off her course she looks for water, radians, nearest first. */
 const TURNS = [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.45, -1.45, 1.9, -1.9, 2.4, -2.4, Math.PI];
 
-const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 /** The yaw whose bow points along (x, z). */
 const yawTo = (x: number, z: number) => Math.atan2(-x, -z);
 
@@ -46,10 +46,10 @@ export function steer(h: Readonly<Hull>, reef: Spot, prey: Mark | null, deep: Wa
   let best = course, bestScore = -Infinity;
   for (const t of TURNS) {
     const yaw = course + t, clear = room(h, yaw, deep);
-    const score = clear * 1.4 - Math.abs(t) * 14 - Math.abs(wrap(yaw - h.yaw)) * 5;
+    const score = clear * 1.4 - Math.abs(t) * 14 - Math.abs(wrapAngle(yaw - h.yaw)) * 5;
     if (score > bestScore) { bestScore = score; best = yaw; }
   }
-  const turn = wrap(best - h.yaw), v = headway(h), ahead = room(h, h.yaw, deep);
+  const turn = wrapAngle(best - h.yaw), v = headway(h), ahead = room(h, h.yaw, deep);
   keys.left = turn > 0.05;
   keys.right = turn < -0.05;
   const pace = Math.min(ahead < 12 ? 0 : ahead < 25 ? 4 : ahead < 42 ? 7 : 20, about === prey ? Math.max(8, Math.min(17, Math.hypot(prey.vx, prey.vz) * (d > far + 14 ? 1.4 : 0.95))) : 7.5);

@@ -7,9 +7,10 @@
 import * as THREE from 'three';
 import { cast, shaped } from './clay.ts';
 import { surface, plain } from './surfaces.ts';
-import { TAU, clamp01, ease, seeded, turned, block, bar, laid, put, mesh, around, ball, emblem } from './shapes.ts';
+import { seeded, turned, block, bar, laid, put, mesh, around, ball, emblem } from './shapes.ts';
 import type { V2, V3 } from './shapes.ts';
 import { PLATE, RAIL, PRESS } from './plan.ts';
+import { TAU, clamp01, smooth } from '../../utils/maths.ts';
 
 /** What a builder gives: a group to place, and what sets it for a frame from plain numbers. */
 export interface Part<State> { group: THREE.Group; set: (state: State) => void }
@@ -47,7 +48,7 @@ export function buildPlate(): Part<{ t?: number; pressed?: number }> {
   top.add(stone, gold, mesh([...runes, ...disc.sand.map((g) => put(g, 0, 0.146, 0, lying))], light, flat));
   group.add(kerb, top);
   const set = ({ t = 0, pressed = 0 }: { t?: number; pressed?: number }) => {
-    const k = ease(pressed);
+    const k = smooth(pressed);
     top.position.y = -SINK * k;
     light.emissive.copy(EMBER).lerp(CALM, k);
     light.emissiveIntensity = 1.05 - 0.3 * k + (1 - k) * 0.3 * Math.sin(t * 2.6);
@@ -167,7 +168,7 @@ export function buildBars({ width, depth }: { width: number; depth: number }): P
   const group = new THREE.Group(), glow = shine('#FF8A2E', 1.3);
   const place = pair(group, [[metal, iron()], [gold, surface('gold')], [light, glow]], W * 2 + depth);
   const set = ({ open = 0 }: { open?: number }) => {
-    const x = ease(open) * (W + 0.12);
+    const x = smooth(open) * (W + 0.12);
     place(0, step.makeTranslation(-x, 0, 0));
     place(1, step.makeRotationY(Math.PI).setPosition(x, 0, 0));
     glow.emissiveIntensity = 1.3 * (1 - 0.7 * open);
@@ -253,7 +254,7 @@ export function buildDoor({ width, height }: { width: number; height: number }):
   const group = new THREE.Group();
   const place = pair(group, [[wood, surface('plank', { color: '#D8BC98' })], [metal, iron()], [gold, surface('gold')], [light, shine(GOLDEN, 0.3, AMBER)]], Math.max(width, height));
   const set = ({ open = 0 }: { open?: number }) => {
-    const a = ease(open) * (100 / 180) * Math.PI;
+    const a = smooth(open) * (100 / 180) * Math.PI;
     place(0, step.makeRotationY(-a).setPosition(-W, 0, 0));
     place(1, step.makeRotationY(Math.PI + a).setPosition(W, 0, 0));
   };
@@ -365,7 +366,7 @@ export function buildChest(made = chestClay()): Part<{ t?: number; open?: number
     if (open === last && coil.visible === !taken) return;
     last = open;
     coil.visible = !taken;
-    const k = ease(open);
+    const k = smooth(open);
     for (const l of lids) l(-1.85 * k, 0);
     raise(0, 0.72 * k, taken ? 0 : 1);
   };

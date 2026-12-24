@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { PaintedTexture } from '../render/paintedTexture.ts';
 import { lendPicture } from '../render/letGo.ts';
+import { clamp01, smoothstep } from '../utils/maths.ts';
 
 type RGB = readonly [number, number, number];
 /** Where each cloth lies on the picture, of 1024 (sailCloth.js BOX), and how much of it a ghost has lost. */
@@ -16,8 +17,6 @@ interface Dye { cloth: (t: number, u: number) => RGB; stripe: RGB; ink: RGB; mor
 const hex = (h: string): RGB => { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
 const mix = (a: RGB, b: RGB, k: number): RGB => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
 const flat = (h: string) => { const c = hex(h); return () => c; };
-const clamp = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
-const ease = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 
 function star(g: CanvasRenderingContext2D, x: number, y: number, r: number, points = 5, waist = 0.42) {
   g.beginPath();
@@ -47,7 +46,7 @@ const DYES: readonly (Dye | null)[] = [
 /** Smooth noise, 0 to 1. */
 function noise(x: number, y: number): number {
   const at = (i: number, j: number) => { let h = Math.imul(i, 0x27d4eb2d) ^ Math.imul(j, 0x165667b1); h = Math.imul(h ^ (h >>> 15), 0x85ebca6b); h ^= h >>> 13; return (h >>> 0) / 4294967296; };
-  const i = Math.floor(x), j = Math.floor(y), fx = ease(0, 1, x - i), fy = ease(0, 1, y - j);
+  const i = Math.floor(x), j = Math.floor(y), fx = smoothstep(0, 1, x - i), fy = smoothstep(0, 1, y - j);
   return (at(i, j) * (1 - fx) + at(i + 1, j) * fx) * (1 - fy) + (at(i, j + 1) * (1 - fx) + at(i + 1, j + 1) * fx) * fy;
 }
 
@@ -77,7 +76,7 @@ function* strokes(out: PaintedTexture, dye: Dye, keep: ((x: number, y: number, t
     const t = (y - y0) / (y1 - y0);
     if ((wet += x1 - x0) > STROKE) { wet = 0; yield; }
     for (let x = x0; x < x1; x++) {
-      const o = (y * PX + x) * 4, r = d[o], top = Math.max(r, d[o + 1], d[o + 2], 1), red = ease(0.2, 0.55, (r - d[o + 1]) / top), dark = clamp((165 - top) / 80) * (1 - red);
+      const o = (y * PX + x) * 4, r = d[o], top = Math.max(r, d[o + 1], d[o + 2], 1), red = smoothstep(0.2, 0.55, (r - d[o + 1]) / top), dark = clamp01((165 - top) / 80) * (1 - red);
       const cloth = dye.cloth(t, (x - x0) / (x1 - x0)), shade = Math.min(1.08, top / 246), dyed = Math.min(1.15, r / 198);
       for (let k = 0; k < 3; k++) { const v = cloth[k] * shade * (1 - red) + dye.stripe[k] * dyed * red; d[o + k] = v * (1 - dark) + dye.ink[k] * dark; }
       if (keep) d[o + 3] = 255 * keep(x, y, t, loss);
@@ -106,7 +105,7 @@ export function ghostSails(picture: THREE.Texture): Painting {
   const pale = hex('#d6fff0'), low = hex('#6fe0c2');
   return repaint(picture, { cloth: (t) => mix(pale, low, t), stripe: hex('#5fcfb4'), ink: hex('#0e5a56') }, (x, y, t, loss) => {
     const foot = 0.98 - loss * (0.1 + 0.42 * noise(x / 58, 3) ** 1.4 + 0.12 * noise(x / 13, 7)), n = 0.65 * noise(x / 52, y / 52) + 0.35 * noise(x / 19, y / 19), rip = noise(x / 11, y / 190 + 40);
-    const gone = Math.max(ease(foot - 0.02, foot + 0.015, t), ease(0.735, 0.76, n + 0.05 * loss), loss * ease(0.83, 0.87, rip * ease(0.15, 0.6, t) + 0.06));
+    const gone = Math.max(smoothstep(foot - 0.02, foot + 0.015, t), smoothstep(0.735, 0.76, n + 0.05 * loss), loss * smoothstep(0.83, 0.87, rip * smoothstep(0.15, 0.6, t) + 0.06));
     return (1 - gone) * (0.94 - 0.3 * t);
   });
 }

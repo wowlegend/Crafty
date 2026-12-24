@@ -11,6 +11,7 @@ import { Dust } from '../fight/dust.ts';
 import { makeLightRequest } from '../render/lightPool.tsx';
 import { Chips } from './chips.ts';
 import { stuffOf } from './stuff.ts';
+import { TAU, clamp01, roll, smoothstep } from '../utils/maths.ts';
 
 /** What something at (x, z) and height `y` would come down on: null inside something solid, or where no ground is known. */
 export type Floor = (x: number, z: number, y: number) => number | null;
@@ -25,10 +26,6 @@ export interface Fire { id: number; pos: Point; radius: number; expiresAt: numbe
 const SCORCH_S = 16, SCORCHES = 12, BLOTS = 9;
 
 const MOST = 640;
-const TAU = Math.PI * 2;
-const clamp = (v: number) => Math.min(1, Math.max(0, v));
-const smooth = (a: number, b: number, v: number) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
-const hash = (n: number) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
 const _c = new THREE.Color(), _r = new THREE.Vector3(), _u = new THREE.Vector3(), _f = new THREE.Vector3(), _eye = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _from = new THREE.Vector3(), _to = new THREE.Vector3(), _v = new THREE.Vector3(), _w = new THREE.Vector3(), _s = new THREE.Vector3(), _q = new THREE.Vector3();
 const FIRE = [1.3, 0.36, 0.05], SPRAY = [0.8, 0.92, 0.97], SMOKE = [0.2, 0.18, 0.17], JADE: Tint = [0.12, 1.25, 0.6], PALE_JADE: Tint = [0.9, 1.7, 1.3], SOOT: [number, number, number] = [0, 0, 0];
 const _hot: [number, number, number] = [0, 0, 0], _cold: [number, number, number] = [0, 0, 0];
@@ -245,7 +242,7 @@ export class Scatter {
       camera.matrixWorld.extractBasis(_r, _u, _f);
       _eye.setFromMatrixPosition(camera.matrixWorld);
     }
-    const glow = 0.45 + 0.55 * clamp(day * 1.1), lit = Math.max(0.08, day * (0.5 + 0.42 * day));
+    const glow = 0.45 + 0.55 * clamp01(day * 1.1), lit = Math.max(0.08, day * (0.5 + 0.42 * day));
     for (let i = this.scorched.length - 1; i >= 0; i--) {
       const s = this.scorched[i];
       if (!s.alight && (s.age += dt) > SCORCH_S) { this.scorched.splice(i, 1); continue; }
@@ -264,7 +261,7 @@ export class Scatter {
       b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
       const { x, y, z } = b, d = Math.hypot(x - _eye.x, y - _eye.y, z - _eye.z);
       // Nothing flies in the player's own face, and what is far off is never thinner than the eye can hold.
-      const clear = out < 0.5 ? smooth(0.7, 1.8, d) : smooth(0.4, 1.2, d), far = Math.max(1, d / 8);
+      const clear = out < 0.5 ? smoothstep(0.7, 1.8, d) : smoothstep(0.4, 1.2, d), far = Math.max(1, d / 8);
       if (clear <= 0.01) continue;
       const k = clear * glow;
       switch (b.kind) {
@@ -279,7 +276,7 @@ export class Scatter {
         }
         case EMBER: {
           b.x += Math.sin(b.age * 5 + b.seed * 7) * dt * 0.5; b.z += Math.cos(b.age * 4.1 + b.seed * 5) * dt * 0.5;
-          const flick = 0.65 + 0.35 * Math.sin(b.age * 23 + b.seed * 9), a = k * flick * smooth(0, 0.08, t) * (1 - t) ** 0.8;
+          const flick = 0.65 + 0.35 * Math.sin(b.age * 23 + b.seed * 9), a = k * flick * smoothstep(0, 0.08, t) * (1 - t) ** 0.8;
           for (let j = 0; j < 3; j++) { _hot[j] = b.c[j] * 1.3 + 0.55 * (1 - t); _cold[j] = b.c[j] * (1 - t * 0.3 * j); }
           this.facing(GLOW, x, y, z, b.size * 3.4 * far, _cold, a * 0.55, 0.12);
           this.facing(HEART, x, y, z, b.size * 1.4 * far * (1 - t * 0.5), _hot, a * 1.7, 0.8);
@@ -297,13 +294,13 @@ export class Scatter {
         }
         case ARC: {
           // It is somewhere else every fortieth of a second.
-          const n = Math.floor(b.age / 0.026) + b.seed * 40, a = k * (1 - t) ** 0.5 * (0.6 + 0.6 * hash(n));
+          const n = Math.floor(b.age / 0.026) + b.seed * 40, a = k * (1 - t) ** 0.5 * (0.6 + 0.6 * roll(n));
           for (let j = 0; j < 3; j++) _hot[j] = b.c[j] * 0.8 + 1;
           const v = Math.hypot(b.vx, b.vy, b.vz) || 1, far0 = b.size * 0.4;
           _from.set(x - (b.vx / v) * far0, y - (b.vy / v) * far0, z - (b.vz / v) * far0);
           for (let s = 0; s < 4; s++) {
             const g = far0 + b.size * 0.32, w = b.size * 0.26;
-            _to.set(_from.x + (b.vx / v) * g * 0.8 + (hash(n + s * 3) - 0.5) * w * 2, _from.y + (b.vy / v) * g * 0.8 + (hash(n + s * 3 + 1) - 0.5) * w * 2, _from.z + (b.vz / v) * g * 0.8 + (hash(n + s * 3 + 2) - 0.5) * w * 2);
+            _to.set(_from.x + (b.vx / v) * g * 0.8 + (roll(n + s * 3) - 0.5) * w * 2, _from.y + (b.vy / v) * g * 0.8 + (roll(n + s * 3 + 1) - 0.5) * w * 2, _from.z + (b.vz / v) * g * 0.8 + (roll(n + s * 3 + 2) - 0.5) * w * 2);
             this.thread(0.055 * far * (1 - s * 0.18), 0.8, b.c, b.c, a * 0.5, a * 0.4, 0);
             this.thread(0.016 * far * (1 - s * 0.18), 0.8, _hot, _hot, a * 1.5, a * 1.3, 0.5);
             _from.copy(_to);
@@ -313,7 +310,7 @@ export class Scatter {
         case MOTE: {
           // It winds upward round where it began.
           const w = 2.6 * dt, vx = b.vx; b.vx += -b.vz * w; b.vz += vx * w;
-          const wink = Math.max(0, Math.sin(b.age * 9 + b.seed * 9)) ** 4, a = k * smooth(0, 0.1, t) * (1 - t) ** 0.7;
+          const wink = Math.max(0, Math.sin(b.age * 9 + b.seed * 9)) ** 4, a = k * smoothstep(0, 0.1, t) * (1 - t) ** 0.7;
           for (let j = 0; j < 3; j++) _hot[j] = b.c[j] * 1.1 + 0.75;
           this.facing(GLOW, x, y, z, b.size * 4 * far, b.c, a * 0.5);
           this.facing(HEART, x, y, z, b.size * 1.35 * far, _hot, a * 1.1, 0.6);

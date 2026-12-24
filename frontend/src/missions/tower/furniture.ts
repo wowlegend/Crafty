@@ -3,12 +3,12 @@
 // Each piece is built in a wall's frame: x along the wall, y up from the room's own floor, z out into the room. All of it is
 // fixed where it stands, so in the copy found on its head it hangs over the player.
 import * as THREE from 'three';
-import { TAU } from './shapes.ts';
 import {
   along, arch, archPath, ball, block, board, circle, from, mesher, morph, pave, ribbon, rod, roundPath, slab, soft, steps, stud, sweep, tube, turned, wood,
 } from './kit.ts';
 import type { Mesher, Place, Point, Put, Shape, Stuff } from './kit.ts';
 import type { V2, V3 } from './shapes.ts';
+import { TAU } from '../../utils/maths.ts';
 
 export const SKY = '#5FB4EA', GOLD_THREAD = '#F0B63C', CREAM = '#FFF0D2', IRON = '#5A5A62', COPPER = '#D8854A', BRICK = '#C65B41';
 

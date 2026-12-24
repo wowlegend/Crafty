@@ -15,6 +15,7 @@ import { CHUNK_SIZE, chunkOf } from '../world/chunkLayout.ts';
 import type { BuiltSite, SitePlan } from './types.ts';
 import type { Flat } from '../types/place.ts';
 import type { LandAt, Noise } from '../world/worldNoise.ts';
+import { smooth } from '../utils/maths.ts';
 
 /** Where a site's frame stands and how it is turned. */
 export type Frame = Pick<BuiltSite, 'x' | 'z' | 'turn'>;
@@ -40,8 +41,6 @@ export const MISSION_CHESTS = Object.freeze(MISSION_SITES.map((p) => missionChes
 export const SEAL_M = 5, SEAL_EASE_M = 9;
 /** How far from it no tree stands, so it is seen from the way to it. */
 export const SEAL_CLEAR_M = 14;
-
-const smooth01 = (t: number) => { const k = Math.min(1, Math.max(0, t)); return k * k * (3 - 2 * k); };
 
 /** A point of the site's local frame in the world, and back. Quarter turns: 0 leaves +z as +z. */
 export function toWorld(site: Frame, lx: number, lz: number): Flat {
@@ -177,20 +176,20 @@ export function shape(plan: SitePlan, site: Frame & { y: number }, land: number,
   const d = boxDistance(plan.box, p.x, p.z);
   if (d >= plan.blend) return null;
   const flat = site.y + 0.5 + (plan.rise ? 0 : Math.min(1, Math.max(-1, (land - site.y) / 7)) * 0.9);
-  let y = flat + (land - flat) * smooth01(d / plan.blend);
+  let y = flat + (land - flat) * smooth(d / plan.blend);
   const b = plan.bowl;
   if (b) {
     const r = Math.hypot(p.x, p.z);
     if (r < b.rim) {
       // The bowl's floor is exact, so the stair's top step under it is too.
-      const k = smooth01((r - b.flat) / (b.rim - b.flat));
+      const k = smooth((r - b.flat) / (b.rim - b.flat));
       y = (site.y - b.depth + 0.5) * (1 - k) + y * k;
     }
   }
   if (plan.seal) {
     // Level under a stone's steps, and eased into the ground round them.
     const r = Math.hypot(p.x - plan.seal.x, p.z - plan.seal.z);
-    if (r < SEAL_EASE_M) y += (site.y + 0.5 - y) * (1 - smooth01((r - SEAL_M) / (SEAL_EASE_M - SEAL_M)));
+    if (r < SEAL_EASE_M) y += (site.y + 0.5 - y) * (1 - smooth((r - SEAL_M) / (SEAL_EASE_M - SEAL_M)));
   }
   return y;
 }
@@ -231,7 +230,7 @@ function siteAt(noise2D: Noise, wx: number, wz: number, landAt: LandAt) {
 export function missionHold(noise2D: Noise, wx: number, wz: number, landAt: LandAt): number {
   const on = siteAt(noise2D, wx, wz, landAt);
   if (!on || on.plan.sea) return 0;
-  return 1 - smooth01(boxDistance(on.plan.box, on.p.x, on.p.z) / on.plan.blend);
+  return 1 - smooth(boxDistance(on.plan.box, on.p.x, on.p.z) / on.plan.blend);
 }
 
 /** Whether a column lies in a mission's bowl: sand there. */

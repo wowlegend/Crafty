@@ -15,8 +15,8 @@ import { fishGeometry, wriggle } from './fishModel.js';
 import { fishPose } from './fishPose.ts';
 import type { Phase } from './line.ts';
 import Serpent from './SerpentView.tsx';
+import { smooth } from '../utils/maths.ts';
 
-const smooth = (t: number) => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x); };
 const LINKS = 26, ROD = 9, ROD_M = 1.5;
 const TAUT = new THREE.Color('#FF4A1C');
 const SHOWN_S = 3.6; // a caught fish turns in front of the player this long

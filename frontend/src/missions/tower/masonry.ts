@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import type { V3 } from './shapes.ts';
 import type { SurfaceName } from './surfaces.ts';
+import { mix } from '../../utils/maths.ts';
 
 const { PI, sin, cos, abs, min, max, floor, hypot, SQRT2 } = Math;
 /** What the outside is made of: a surface, leaves, lit panes, or light spilt on what is near them. */
@@ -20,9 +21,7 @@ type Pair = readonly number[];
 
 export const V = (x = 0, y = 0, z = 0): THREE.Vector3 => new THREE.Vector3(x, y, z);
 export const UP = V(0, 1, 0);
-export const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 export const clamp = (x: number, a = 0, b = 1): number => min(b, max(a, x));
-export const ease = (a: number, b: number, x: number): number => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 export const mul = (c: Colour, k: number): Colour => [c[0] * k, c[1] * k, c[2] * k];
 
 let seed = 7;
@@ -40,8 +39,8 @@ export const noise = (x: number, y = 0, z = 0): number => {
   const i = floor(x), j = floor(y), k = floor(z), f = (t: number) => t * t * (3 - 2 * t);
   const u = f(x - i), v = f(y - j), w = f(z - k);
   const at = (a: number, b: number, c: number) => hash(i + a, j + b, k + c);
-  const row = (b: number, c: number) => lerp(at(0, b, c), at(1, b, c), u);
-  return lerp(lerp(row(0, 0), row(1, 0), v), lerp(row(0, 1), row(1, 1), v), w);
+  const row = (b: number, c: number) => mix(at(0, b, c), at(1, b, c), u);
+  return mix(mix(row(0, 0), row(1, 0), v), mix(row(0, 1), row(1, 1), v), w);
 };
 
 // ------------------------------------------------------------------------------------------------ one heap a material

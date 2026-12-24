@@ -6,15 +6,15 @@
 // thing of pure light vanishes before a bright sky; one that covers a little keeps its shape there.
 import * as THREE from 'three';
 import type { Point } from '../types/place.ts';
+import { roll } from '../utils/maths.ts';
 
 export const GLOW = 0, HEART = 1, STAR = 2, RING = 3, TAIL = 4, BEAM = 5, HAZE = 6, PUFF = 7, FLAME = 8;
 const CELL = 128, CELLS = 9;
 
-const hash = (x: number, y: number) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
 /** Clouds that repeat every `n` along y. */
 const cloud = (x: number, y: number, n: number) => {
   const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v);
-  const h = (p: number, q: number) => hash(p, ((q % n) + n) % n);
+  const h = (p: number, q: number) => roll(p, ((q % n) + n) % n);
   return (h(i, j) * (1 - a) + h(i + 1, j) * a) * (1 - b) + (h(i, j + 1) * (1 - a) + h(i + 1, j + 1) * a) * b;
 };
 function brightness(cell: number, x: number, y: number): number {

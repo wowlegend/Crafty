@@ -9,6 +9,7 @@ import { useGameStore } from '../../store/useGameStore.tsx';
 import type { Point } from '../../types/place.ts';
 import { fromStatue, OPEN, type Kind, type Shared } from './kind.ts';
 import type { Statue } from './statues.ts';
+import { smooth } from '../../utils/maths.ts';
 
 /** Its mouth, and the middle of the air it breathes, in the statue's frame: metres right, up, front. */
 export const MOUTH = Object.freeze({ x: 4, up: 3, z: -4 });
@@ -17,7 +18,6 @@ export const AIR = Object.freeze({ x: 6, z: 9, r: 15, top: 38, climb: 6.4, breat
 export const DREAMS = Object.freeze({ n: 5, r: 8, up: 8, apart: 4, turn: 1.25, catch: 5 });
 const HEAR_M = 24, SNORE_M = 45, DOWN_MS = 1200;
 
-const smooth = (t: number) => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x); };
 /** How hard it breathes out at `now`, 0 to 1: out for half its breath, and never quite still, so a kite is never dropped. */
 export const breathAt = (now: number) => Math.max(0, Math.sin((now / AIR.breath) * Math.PI * 2));
 /** How fast the air rises at `p`, m/s. */

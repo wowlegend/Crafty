@@ -10,6 +10,7 @@ import { ANSWERS, FLY, HANG, SETTING } from './king.ts';
 import { OPEN } from './kind.ts';
 import type { Statue } from './statues.ts';
 import type { Secrets } from './secrets.ts';
+import { smooth } from '../../utils/maths.ts';
 
 const GOLD = '#FFC24A';
 const ORB = { fire: '#FF7A32', frost: '#9FE6FF', storm: '#C7AEFF', void: '#8C6BFF' } as const;
@@ -17,7 +18,6 @@ const ORB = { fire: '#FF7A32', frost: '#9FE6FF', storm: '#C7AEFF', void: '#8C6BF
 const HEAD = { at: [0.4, -2, -8.4], turn: new THREE.Euler(0, (9 * Math.PI) / 180, (7 * Math.PI) / 180, 'YXZ'), size: 5.6 } as const;
 const SPEAKS_MS = 3200;
 
-const smooth = (k: number) => { const x = Math.min(1, Math.max(0, k)); return x * x * (3 - 2 * x); };
 const add = (color: string) => new THREE.MeshBasicMaterial({ color, vertexColors: true, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false, fog: false });
 let kept: ReturnType<typeof make> | null = null;
 function make() {

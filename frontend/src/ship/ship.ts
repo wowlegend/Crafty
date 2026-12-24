@@ -36,6 +36,7 @@ import { anchorage } from './anchorage.ts';
 import { seaToWorld, worldToSea } from '../sea/pirateSea.js';
 import { DECK, GUN, HELM } from './shipShape.js';
 import { loadGun, fire, stepGun, gun } from './gun.ts';
+import { wrapAngle } from '../utils/maths.ts';
 
 interface Vec { x: number; y: number; z: number }
 interface Body { translation(): Vec; setTranslation(p: Vec, wake: boolean): void }
@@ -355,7 +356,7 @@ const way = { ...told.way };
 /** Her way as the browser that sails her tells it. What this one had made of her till then is let go of over half a second. */
 function follow(dt: number): News {
   if (!followed) {
-    Object.assign(off, { x: hull.x - told.way.x, z: hull.z - told.way.z, yaw: wrap(hull.yaw - told.way.yaw) });
+    Object.assign(off, { x: hull.x - told.way.x, z: hull.z - told.way.z, yaw: wrapAngle(hull.yaw - told.way.yaw) });
     hull.yaw = told.way.yaw + off.yaw;
     Object.assign(count, { leaps: told.leaps, bumps: told.bumps, shots: told.shots });
   }
@@ -413,18 +414,17 @@ function come(p: Vec, body: Body) {
 function keepAstern(camera: THREE.PerspectiveCamera, dt: number, steering: boolean) {
   camera.rotation.order = 'YXZ';
   const r = camera.rotation;
-  const moved = Math.abs(wrap(r.y - look0.yaw)) > 1e-4 || Math.abs(r.x - look0.pitch) > 1e-4;
+  const moved = Math.abs(wrapAngle(r.y - look0.yaw)) > 1e-4 || Math.abs(r.x - look0.pitch) > 1e-4;
   look0.idle = moved ? 0 : look0.idle + dt;
   if (rider.since < 0.05) look0.idle = 9;
   if (look0.idle > 1.1 && (steering || headway(hull) > 3 || rider.since < 1.5)) {
     const k = 1 - Math.exp(-(rider.since < 1.5 ? 4 : 1.7 * Math.min(1, (look0.idle - 1.1) / 0.8)) * dt);
-    r.y += wrap(hull.yaw + hull.spin * 0.35 - r.y) * k;
+    r.y += wrapAngle(hull.yaw + hull.spin * 0.35 - r.y) * k;
     r.x += (-0.17 - r.x) * k;
   }
   look0.yaw = r.y;
   look0.pitch = r.x;
 }
-const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
 function tell(news: News) {
   const t = worldNow();

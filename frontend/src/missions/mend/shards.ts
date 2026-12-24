@@ -3,6 +3,7 @@
 //
 // The disc stands in its own frame: x across, y up, its middle at 0, its front face toward +z.
 import * as THREE from 'three';
+import { TAU, roll } from '../../utils/maths.ts';
 
 export interface Shard {
   geometry: THREE.BufferGeometry;
@@ -13,9 +14,6 @@ export interface Shard {
 }
 export interface Broken { shards: Shard[]; seams: THREE.BufferGeometry }
 export type P2 = [number, number];
-
-const TAU = Math.PI * 2;
-export const roll = (seed: number, k: number) => { const s = Math.sin(seed * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
 
 /** How far a break wanders from the straight line, the same for both pieces that share it. */
 function wander([x, y]: P2, R: number, seed: number): P2 {

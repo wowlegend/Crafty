@@ -2,13 +2,13 @@
 // a skin drawn over it every frame, and the head. Metres, in the world.
 import * as THREE from 'three';
 import type { Triple } from '../types/place.ts';
+import { smooth } from '../utils/maths.ts';
 
 /** How much larger than its numbers below it is drawn. */
 export const BIG = 2.1;
 export const BONES = 44, STEP = 0.52 * BIG; // the spine's joints, metres apart
 const ROUND = 12;
 const BACK = '#0E5E6B', SIDE = '#1FA39A', BELLY = '#F3E3B4', FIN = '#FF7A2A', DARK = '#0A3440';
-const smooth = (t: number) => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x); };
 
 /** How thick it is at joint `i`, metres from the spine. */
 export const girth = (i: number) => BIG * (0.2 + 0.72 * smooth(i / 9) * (1 - smooth((i - 12) / (BONES - 13)) * 0.93));

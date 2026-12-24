@@ -3,9 +3,9 @@
 import * as THREE from 'three';
 import type { Triple } from '../types/place.ts';
 import type { FishBody } from './fish.ts';
+import { smooth } from '../utils/maths.ts';
 
 const RINGS = 18, ROUND = 14;
-const smooth = (t: number) => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x); };
 
 /** How full the body is at `u` along it (0 nose, 1 the root of the tail), 0 to 1. */
 export function fullness(u: number, thick: number) {

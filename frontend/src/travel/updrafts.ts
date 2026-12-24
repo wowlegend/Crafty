@@ -5,6 +5,7 @@
 import type { ShrineKey } from '../store/gameState.ts';
 import { landmarkAt } from '../world/shrines.js';
 import { WATCHTOWER } from '../world/hubLayout.js';
+import { smooth } from '../utils/maths.ts';
 
 export const UPDRAFT = { radius: 13, climb: 11, over: 16 } as const; // metres, m/s, metres past the crown
 /** The height a relit shrine's air is good for, over ground at `surfaceY`: past its crown, and clear of the valley's mist. */
@@ -15,8 +16,6 @@ export const HILL_WIND = {
   x: WATCHTOWER.tip.x - 5, z: WATCHTOWER.z, radius: 8.5, climb: 12, far: WATCHTOWER.x - 72, half: 14,
   foot: WATCHTOWER.y + 3, low: WATCHTOWER.y + 4, top: WATCHTOWER.y + 46,
 } as const;
-
-const smooth = (t: number) => { const x = t < 0 ? 0 : t > 1 ? 1 : t; return x * x * (3 - 2 * x); };
 
 /** The rising air of one relit shrine at height `y`, `d` metres from its middle, m/s: soft at its edge and its top. */
 export function updraftOf(site: { surfaceY: number }, d: number, y: number) {

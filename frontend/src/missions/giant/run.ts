@@ -9,10 +9,7 @@ import type { World } from '@dimforge/rapier3d-compat';
 import { Matrix4, Quaternion, Vector3 } from 'three';
 import { ALL_CRYSTALS, FRESH, sanitize, step as stepStory, type GiantStory } from './rules.ts';
 import { CLAW_BLOWS, CRUST, CROWN_R, OWN_GOAL, begin, crystalBlows, crystalFoot, nextAct, wakeFight, type Foe } from './brain.ts';
-import {
-  BEAT, REACH, beamAt, clawDown, copyPose, fromStance, into, lean, looseAt, makePose, marksOf, over, poseOf, standAt, sweepAt, underClaw, waveAt, wrap,
-  type Act, type Fight, type Flat, type Mark, type Stand,
-} from './moves.ts';
+import { BEAT, REACH, beamAt, clawDown, copyPose, fromStance, into, lean, looseAt, makePose, marksOf, over, poseOf, standAt, sweepAt, underClaw, waveAt, type Act, type Fight, type Flat, type Mark, type Stand } from './moves.ts';
 import { ARMS, BARNACLES, BELLY, CRYSTALS, EYES, footOf, heightAt, shellAt, shellPoint, shellTop } from './plan.ts';
 import { giantAwakens, giantTier } from './tiers.ts';
 import type { GiantSite as Site } from './where.ts';
@@ -37,6 +34,7 @@ import { STAGES } from '../../pets/pup.ts';
 import { hasPower } from '../powers.ts';
 import { getWeaponBaseDamage } from '../../game/equipment.ts';
 import { fightHurts } from '../../fight/hurts.ts';
+import { wrapAngle } from '../../utils/maths.ts';
 
 interface Xyz { x: number; y: number; z: number }
 type GiantGame = Partial<Pick<GameState, 'giantFight' | 'markGameWon' | 'isAlive' | 'maxHealth' | 'nightCount' | 'juiceIntensity' | 'weaponTemper' | 'equipment' | 'pup' | 'missions' | 'missionHere' | 'bossTier' | 'bossDefeated'
@@ -298,7 +296,7 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
     if (wave !== null && ringed !== begun && !m.on && !m.hangs && Math.abs(d - wave) < REACH.wave && m.feet.y < REACH.waveHigh) { ringed = begun; if (!hurt(HURT.wave, 'wave', pose)) knock(m, pose, 9, 7); }
     const b = sweepAt(f, s);
     if (b !== null && swept !== begun && !m.on && !m.hangs && m.feet.y < 4.5 && d > REACH.sweepIn && d < REACH.sweepOut) {
-      const off = wrap(Math.atan2(m.feet.x - pose.x, m.feet.z - pose.z) - pose.yaw);
+      const off = wrapAngle(Math.atan2(m.feet.x - pose.x, m.feet.z - pose.z) - pose.yaw);
       if (Math.abs(Math.abs(off) - Math.max(0, b)) < 0.16) { swept = begun; if (!hurt(HURT.sweep, 'sweep', pose)) knock(m, pose, 14, 9); }
     }
     const beam = beamAt(f, s);

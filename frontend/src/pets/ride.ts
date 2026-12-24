@@ -1,3 +1,4 @@
+import { wrapAngle } from '../utils/maths.ts';
 // ride.js — riding: what replaces the walk while the player sits on something with legs. One rider, this browser's own
 // player, so it is a module record and not the store's: the Player loop reads it every frame (player/stride.ts).
 //
@@ -51,8 +52,6 @@ export function dismount() {
   heard.forEach((cb) => cb());
 }
 
-const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
-
 /** How far ahead of it, metres, a mount looks for its footing: what it needs to stop from the gallop it is at. */
 export const rideSight = () => 3 + (ride.speed * ride.speed) / (2 * BRAKE);
 
@@ -66,7 +65,7 @@ export function stepRide(input: RideKeys, yaw: number, dt: number, footing = tru
   const want = yaw + lean * (go ? 0.6 : 1.4);
   const moving = go || (lean !== 0 && !back);
   const rate = 4.2 - 2.2 * Math.min(1, Math.abs(ride.speed) / top);
-  if (moving || Math.abs(ride.speed) > 0.5) ride.heading += Math.max(-rate * dt, Math.min(rate * dt, wrap(want - ride.heading)));
+  if (moving || Math.abs(ride.speed) > 0.5) ride.heading += Math.max(-rate * dt, Math.min(rate * dt, wrapAngle(want - ride.heading)));
   const to = back ? BACK : !footing ? 0 : go ? top : moving ? top * 0.45 : 0;
   const a = to > ride.speed ? GO : back || !footing || (moving && to < ride.speed) ? BRAKE : COAST;
   ride.speed += Math.max(-a * dt, Math.min(a * dt, to - ride.speed));

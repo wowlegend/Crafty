@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { mergeGeometries, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { RoomName } from './plan.ts';
+import { TAU } from '../../utils/maths.ts';
 
 export type V2 = readonly [number, number];
 export type V3 = readonly [number, number, number];
@@ -12,9 +13,6 @@ export interface Solid { half: readonly [number, number, number]; at: readonly [
 /** One step of a turned profile: its radius, its height, and how much a carving swells it. */
 export type Ring = readonly [r: number, y: number, carve?: number];
 
-export const TAU = Math.PI * 2;
-export const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
-export const ease = (v: number) => { const k = clamp01(v); return k * k * (3 - 2 * k); };
 /** The same numbers every time: 0..1. */
 export function seeded(seed: number): () => number {
   let a = seed >>> 0;

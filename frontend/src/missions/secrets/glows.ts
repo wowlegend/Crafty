@@ -3,7 +3,6 @@
 import * as THREE from 'three';
 
 export const GOLD = '#FFC24A';
-export const smooth = (t: number) => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x); };
 /** A repeatable 0 to 1 from a number and a salt. */
 export const roll = (i: number, k: number) => { const s = Math.sin(i * 91.7 + k * 47.3) * 43758.5453; return s - Math.floor(s); };
 

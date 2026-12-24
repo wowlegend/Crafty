@@ -6,11 +6,12 @@ import { useFrame } from '@react-three/fiber';
 import { useGameStore } from '../../store/useGameStore';
 import { worldDelta, worldNow } from '../../game/worldClock.ts';
 import { PooledLight } from '../../render/lightPool.jsx';
-import { light, patch, roll, smooth } from './glows.ts';
+import { light, patch, roll } from './glows.ts';
 import { OPEN } from './kind.ts';
 import { FACE } from './spirit.ts';
 import type { Statue } from './statues.ts';
 import type { Secrets } from './secrets.ts';
+import { smooth } from '../../utils/maths.ts';
 
 /** The points along its right antler, root to tips (scripts/art/shapes/forest-spirit.npz as `spirit` sets it down). */
 const ANTLER: readonly (readonly [number, number, number])[] = [[1.04, 10.4, -8.64], [1.35, 10.98, -8.62], [1.61, 9.98, -9.37], [1.95, 10.25, -9.2], [2.44, 10.85, -9.52], [2.55, 11.24, -10.6]];

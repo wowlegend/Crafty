@@ -21,6 +21,7 @@ import grainUrl from './model/grain.webp?url';
 import goldUrl from './model/gold.bin.gz?url';
 import { dataCopy, lendPicture, letGo } from '../../render/letGo.ts';
 import { makeGold, type Gold } from './gold.ts';
+import { smoothstep } from '../../utils/maths.ts';
 
 export type LimbName = `leg${0 | 1 | 2 | 3 | 4 | 5}_${'upper' | 'lower'}` | `arm${0 | 1}_${'upper' | 'fore' | 'claw' | 'thumb'}`;
 type SkyFrame = ReturnType<typeof makeSkyFrame>;
@@ -151,7 +152,6 @@ async function repainted(of: THREE.Texture, paint: (px: Uint8ClampedArray<ArrayB
   t.anisotropy = 8; t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true;
   return letGo(t, dataCopy([t.image], async () => [new Uint8Array((await read()).data.buffer)]));
 }
-const smooth = (a: number, b: number, x: number): number => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 /** The shell's picture in another coat: coral goes to the coat's own colours by how light it was, cream to its pale ones; what is
  *  neither (crystal, eye, weed) stays. Through a table of 15-bit colours, so four million texels take a moment. */
@@ -170,10 +170,10 @@ function recoat(source: THREE.Texture, coat: (typeof COATS)[number]): Promise<TH
     const r = ((i & 31) + 0.5) / 32, gr = ((i >> 5 & 31) + 0.5) / 32, b = ((i >> 10) + 0.5) / 32;
     const max = Math.max(r, gr, b), min = Math.min(r, gr, b), sat = (max - min) / Math.max(max, 1e-3), light = 0.34 * r + 0.56 * gr + 0.10 * b;
     const warm = r >= gr && gr >= b * 0.82 ? 1 : 0, green = gr > r * 0.99 && gr > b * 1.15 ? 1 : 0;
-    const red = warm * smooth(0.42, 0.62, sat), dull = warm * (1 - smooth(0.42, 0.62, sat));
-    along(coat.shell, smooth(0.02, 0.86, light) * 0.5 + light * 0.5, shell); along(coat.pale, light, pale);
+    const red = warm * smoothstep(0.42, 0.62, sat), dull = warm * (1 - smoothstep(0.42, 0.62, sat));
+    along(coat.shell, smoothstep(0.02, 0.86, light) * 0.5 + light * 0.5, shell); along(coat.pale, light, pale);
     if (coat.moss) along(coat.moss, light, moss);
-    const m = coat.moss ? green * smooth(0.2, 0.45, sat) : 0;
+    const m = coat.moss ? green * smoothstep(0.2, 0.45, sat) : 0;
     const f = (n: number, was: number) => was * (1 - red - dull - m) + shell[n]! * red + pale[n]! * dull + (m ? moss[n]! * m : 0);
     table[i] = Math.round(f(0, r) * 255) | Math.round(f(1, gr) * 255) << 8 | Math.round(f(2, b) * 255) << 16 | 0xff000000;
   }
@@ -186,7 +186,7 @@ function recoat(source: THREE.Texture, coat: (typeof COATS)[number]): Promise<TH
 /** Fire in the shell's cracks: where its occlusion is deep. */
 const embers = (orm: THREE.Texture) => repainted(orm, (p) => {
   for (let i = 0; i < p.length; i += 4) {
-    const k = smooth(0.80, 0.42, p[i]! / 255);
+    const k = smoothstep(0.80, 0.42, p[i]! / 255);
     p[i] = 255 * Math.min(1, k * 1.5); p[i + 1] = 255 * k * k * 0.42; p[i + 2] = 255 * k ** 4 * 0.10;
   }
 });
