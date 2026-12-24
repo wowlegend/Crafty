@@ -2,6 +2,7 @@
 // times a second; here it is played on their body, its blade leaves its light, and what it meets sparks and sounds. Nothing here hurts anyone:
 // that is theirs to say (net/mobSync.ts).
 import type { Style } from '../game/weapons.ts';
+import { mayFlash, maySound } from '../net/gentle.ts';
 import { sweep, type Stand } from './contact.ts';
 import { begin, makeFighter, type Fighter } from './fighter.ts';
 import type { Kit } from './heroKit.ts';
@@ -56,6 +57,9 @@ export interface Shown { clip: string; ms: number; n: number; strikes: boolean }
 /** What each answer of theirs was to. */
 const ANSWERS = [['guardHit', 'guarded'], ['guardBreak', 'guardBroke'], ['parry', 'parried'], ['flinch', 'hit'], ['reel', 'hit'], ['knock', 'broke']] as const;
 
+/** Seen and heard, where its light of `r` metres has room (net/gentle.ts). */
+const lands = (l: Landed, r: number) => { if (mayFlash(l.blow.at, r) && maySound()) for (const h of told) h(l); };
+
 /** As deep as a blade goes before it is held (fight/fighter.ts). */
 const BITE = 0.5;
 export class FriendFight {
@@ -65,6 +69,8 @@ export class FriendFight {
   private stepped = false;
   private readonly shows;
   private n = -1;
+  /** When the last few moves began. */
+  private begun = [-Infinity, -Infinity, -Infinity, -Infinity];
   private readonly was: Stand = { x: 0, y: 0, z: 0, yaw: 0 };
   private readonly shown: Shown = { clip: '', ms: 0, n: 0, strikes: false };
   private readonly id: number;
@@ -89,7 +95,11 @@ export class FriendFight {
     if (near) { this.shows.till = performance.now() + 250; seen.set(this.id, this.shows); }
     if (!m) { f.move = this.now = null; f.held = 0; this.n = r.acts; return null; }
     // One met in the middle of a cut has cut already.
-    const fresh = r.acts !== this.n || this.now !== m, from = fresh ? Math.max(0, r.actMs - 100) : f.ms;
+    // Nobody begins more than four in a second, second after second: a page that says so waits, for its blade's light would flicker.
+    const now = performance.now(), fresh = r.acts !== this.n || this.now !== m;
+    if (fresh && now - this.begun[0] < 1000) { f.move = this.now = null; f.held = 0; return null; }
+    if (fresh) this.begun = [...this.begun.slice(1), now];
+    const from = fresh ? Math.max(0, r.actMs - 100) : f.ms;
     if (fresh) {
       this.n = r.acts; this.now = m; begin(f, m, null); Object.assign(was, { x: at.x, y: at.y, z: at.z, yaw });
       const answer = r.actMs < 400 && near && ANSWERS.find(([k]) => name!.startsWith(k))?.[1];
@@ -109,7 +119,7 @@ export class FriendFight {
         f.met.add(o.id);
         if (!playerFight.clearTo(o, at)) continue; // a wall stands between
         const l: Landed = { blow: { ...m.blow, by: f.id, to: o.id, at: hit.at, dir: hit.dir, move: m.id }, answer: 'hit', by: f, to: o, hold: 0, reaction: null };
-        for (const h of told) h(l);
+        lands(l, 0.25);
       }
     }
     if (!own) f.move = null;
@@ -124,6 +134,6 @@ export class FriendFight {
     const x = by ? (at.x - by.x) / (least || 1) : -Math.sin(f.yaw), z = by ? (at.z - by.z) / (least || 1) : -Math.cos(f.yaw), side = f.met.size + this.n & 1 ? 0.7 : -0.7;
     const dir = { x: (x + z * side) * 0.8, y: -0.15, z: (z - x * side) * 0.8 }, where = { x: at.x - x * 0.34, y: at.y + 1.2, z: at.z - z * 0.34 };
     const l: Landed = { blow: { damage: 0, force: answer === 'broke' || answer === 'guardBroke' ? 4 : 3, poise: 0, kind: 'claw', by: by?.id ?? 'stranger', to: f.id, at: where, dir, move: 'claw' }, answer, by: by ?? STRANGER, to: f, hold: 0, reaction: null };
-    for (const h of told) h(l);
+    lands(l, 1);
   }
 }

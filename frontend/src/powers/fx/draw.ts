@@ -289,13 +289,13 @@ export function makeFx(looks: Looks) {
     const u = (now - p.at) / p.life, c = TINT[p.el];
     if (p.kind === 'ring') ring(p, p.r, u, c.glow, p.el === 'fire' ? RING.burn : p.el === 'storm' ? RING.crackle : p.el === 'void' ? RING.pull : p.el === 'frost' ? RING.frost : RING.wave, p.seed);
     else if (p.kind === 'bolt') {
-      const s = p.seed + Math.floor((now - p.at) / 48), flick = u < 0.35 ? 1 : (0.35 + 0.65 * h1(s * 3.3)) * (1 - u) * 1.4;
+      const s = p.seed + (p.calm ? 0 : Math.floor((now - p.at) / 48)), flick = u < 0.35 ? 1 : (p.calm ? 0.7 : 0.35 + 0.65 * h1(s * 3.3)) * (1 - u) * 1.4;
       lightning(p.x, p.y, p.z, p.tx!, p.ty!, p.tz!, 0.2 * p.r * (1 - u * 0.5), Math.max(0, flick), s, c.glow, p.r > 0.8 ? 3 : 1, 0.1);
       if (p.r > 1.6 && u < 0.7) lightning(p.x, p.y - 0.3, p.z, p.tx!, p.ty! - 0.2, p.tz!, 0.12 * p.r, flick * 0.7, s + 0.41, c.glow, 3, 0.16);
     } else if (p.kind === 'arrive') {
       ring(p, p.r * 1.35, u, c.glow, RING.crackle, p.seed);
       // Lightning runs out over the ground.
-      const s = p.seed + Math.floor((now - p.at) / 55), run = Math.min(1, u * 3.2);
+      const s = p.seed + (p.calm ? 0 : Math.floor((now - p.at) / 55)), run = Math.min(1, u * 3.2);
       for (let i = 0; i < 7; i++) {
         const a = (i + h1(p.seed + i)) / 7 * TAU, r = p.r * (0.7 + 0.5 * h1(p.seed * 3 + i)) * run;
         lightning(p.x, p.y + 0.12, p.z, p.x + Math.cos(a) * r, p.y + 0.14, p.z + Math.sin(a) * r, 0.17 * (1 - u), (1 - u) * 1.1, s + i * 1.7, c.glow, 1, 0.1);
@@ -532,6 +532,7 @@ export function makeFx(looks: Looks) {
         drawPicture(pictures[i], now);
       }
       for (const f of flights) {
+        if (f.theirs !== undefined && !f.shown) continue;
         const c = TINT[f.el], v = Math.hypot(f.vx, f.vy, f.vz) || 1;
         if (f.kind === 'ball') {
           const k = f.size;

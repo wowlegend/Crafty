@@ -947,6 +947,24 @@ describe('what the leader\'s world does, the friend\'s does', () => {
     }
   });
 
+  it('a page that turns day and night, or comes and goes before the eye, as fast as it can does not make the other\'s screen flicker', async () => {
+    const { host, friend } = w;
+    await w.seconds(1.5);
+    const from = host.S().gameTime, day = Math.ceil(from / 1200) * 1200 + 300;
+    let turns = 0, was = friend.S().isDay, n = 0;
+    await w.seconds(3, () => { host.S().setGameTime(day + (n++ % 2) * 600); const now = friend.S().isDay; if (now !== was) turns += 1; was = now; });
+    expect(n).toBeGreaterThan(60);
+    expect(turns / 2 / 3, 'there and back, each second').toBeLessThanOrEqual(1.4);
+    let seen = 0, far = false;
+    host.go({ x: 0, z: 0 });
+    await w.seconds(1.5);
+    await w.seconds(3, () => { if (n++ % 4 === 0) host.go({ x: n % 8 < 4 ? 0 : 80, z: 0 }); const now = friend.friends()[0].x > 40; if (now !== far) seen += 1; far = now; });
+    expect(seen / 2 / 3).toBeLessThanOrEqual(1.4);
+    host.go({ x: 0, z: 0 });
+    await w.seconds(1.5);
+    expect(friend.friends()[0].x).toBeCloseTo(0, 0);
+  });
+
   it('a friendly battle: asked, agreed to, fought and won on both screens, with nobody hurt', async () => {
     const { host, friend } = w;
     const duel = (p) => p.S().duel;

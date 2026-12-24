@@ -9,6 +9,7 @@ import { CHUNK_HEIGHT } from '../world/chunkLayout.js';
 import { GameMethods } from '../GameMethods.ts';
 import { EVENTS, emit, on } from '../game/eventBus.ts';
 import type { Events } from '../game/eventBus.ts';
+import { crossedHalfCycle } from '../game/dayNight.ts';
 import { chestHasItems } from '../game/chestState.js';
 import { isItemName } from '../data/items.js';
 import { STRINGS } from '../i18n/strings.js';
@@ -21,6 +22,7 @@ import { isCount, readChest } from './guestSave.ts';
 import { dispatch, isInt, isNumber, isObject, isPlace } from './messages.ts';
 import type { CellEntry, Handlers, Message, Messages, PlayerId, SharedState } from './messages.ts';
 import type { Player } from './players.ts';
+import { mayAgain } from './gentle.ts';
 import { act, net } from './role.ts';
 import { SHARED_STATE, SHARED_MOMENTS } from './shared.ts';
 
@@ -28,6 +30,8 @@ import { SHARED_STATE, SHARED_MOMENTS } from './shared.ts';
  *  since. */
 const REACH_M = 32;
 const MAX_CELLS = 600; // a message's, and what one friend may change in a second
+/** More of the world's clock at once than a line that was slow brings, in its own units. */
+const LEAP = 20;
 const KEY = /^(-?\d{1,7})_(\d{1,3})_(-?\d{1,7})$/;
 const BLOCKS = new Set([0, ...Object.values(BLOCK_ID)]);
 
@@ -263,7 +267,12 @@ export function createWorldSync({ host, send, friends, mends, stands, hands }: D
       }
       if (!owedChests.has(k)) writeChest(k, readChest(r));
     },
-    clock(from, { v }) { if (typeof v === 'number' && Number.isFinite(v) && v >= 0) store.getState().setGameTime(v); },
+    clock(from, { v }) {
+      if (typeof v !== 'number' || !Number.isFinite(v) || v < 0) return;
+      // Day and night that take turns would light and darken the whole view: so many leaps of the clock are taken in a second, and no more.
+      const { gameTime, setGameTime } = store.getState();
+      if ((Math.abs(v - gameTime) < LEAP && !crossedHalfCycle(gameTime, v)) || mayAgain('clock', 1000, 2)) setGameTime(v);
+    },
     world(from, { v }) {
       if (!isObject(v)) return;
       store.setState(Object.fromEntries(SHARED_STATE.filter((k) => Object.hasOwn(v, k) && fits(k, v[k], first[k])).map((k) => [k, v[k]])));
