@@ -9,7 +9,7 @@ import { FAR_SEA_Y } from './farLevels.js';
 import { hexLinear, FAR_BIOME } from './farPalette.js';
 import * as THREE from 'three';
 import type { Node, UniformNode } from 'three/webgpu';
-import type { Vec3 } from '../types/nodes.ts';
+import type { Float, Vec3 } from '../types/nodes.ts';
 import type { Rgb } from './biomeTable.ts';
 import type { TreeKind } from './treeKinds.ts';
 import { skyFrameRef } from '../render/mood.js';
@@ -138,8 +138,9 @@ export function paintLand({ p, n, g, snow, arid, bare, trees, conifer, far, view
   const beach = mix(capped, c3('#EBD8AC').mul(mix(0.92, 1.05, fine.r)).mul(mix(0.72, 1, smoothstep(FAR_SEA_Y + 0.1, FAR_SEA_Y + 0.9, p.y))), sand);
   // Under water: sand near the shore, silt and weed below.
   const deep = float(1).sub(smoothstep(FAR_SEA_Y - 8, FAR_SEA_Y - 1.5, p.y));
-  // Grass keeps its nap all the way out (farSward.ts).
-  const sward = farSward({ p, dx: dFdx(p) as Vec3, dy: dFdy(p) as Vec3, far, grown: max(stony, scree).oneMinus().mul(white.oneMinus()).mul(sand.oneMinus()).mul(deep.oneMinus()).mul(arid.mul(0.7).oneMinus()) });
+  // Grass keeps its nap all the way out (farSward.ts). A desert, a mesa or a beach is known by its colour: sand has twice the blue for its green.
+  const green = smoothstep(0.35, 0.5, g.z.div(max(g.y, 1e-3))).oneMinus();
+  const sward = farSward({ p, dx: dFdx(p).toVar() as Vec3, dy: dFdy(p).toVar() as Vec3, far, grown: green.mul(max(stony, scree).oneMinus()).mul(white.oneMinus()).mul(sand.oneMinus()).mul(deep.oneMinus()) as Float });
   const albedo = mix(beach, mix(c3('#A79A72'), c3('#6E8259'), mid.r), deep).mul(sward.tint).toVar('landAlbedo');
 
   // THE SHAPE the light sees: the cloth's slopes, gentle on turf, hard on rock.

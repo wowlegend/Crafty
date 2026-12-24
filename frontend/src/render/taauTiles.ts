@@ -27,7 +27,7 @@ fn squeezed(c: vec3f) -> f32 { return dot(c / (max(c.r, max(c.g, c.b)) + 1), vec
 fn resolve(@builtin(workgroup_id) tile: vec3u, @builtin(local_invocation_index) hand: u32, @builtin(global_invocation_id) id: vec3u) {
   let ratio = f.size / f.full;
   let last = vec2i(f.size) - 1;
-  let first = vec2i(round((vec2f(tile.xy * ${TILE}) + 0.5) * ratio - 0.5 - f.jitter)) - 1;
+  let first = vec2i(round((vec2f(tile.xy * ${TILE}) + 0.5) * ratio - 0.5 - f.jitter)) - 2; // one for the taps round it, one for a tie that rounds the other way
   let across = min(vec2u(ceil(ratio * ${TILE})) + 4, vec2u(${ROOM}));
   for (var k = hand; k < across.x * across.y; k += ${TILE * TILE}) {
     let q = vec2u(k % across.x, k / across.x);

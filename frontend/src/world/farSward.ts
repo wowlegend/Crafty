@@ -1,5 +1,6 @@
-import { Fn, If, cameraPosition, clamp, dot, exp2, floor, int, log2, max, mix, normalize, pow, smoothstep, texture, uniform, vec2, vec3, vec4 } from 'three/tsl';
+import { Fn, If, cameraPosition, clamp, dot, exp2, floor, int, log2, max, mix, mod, normalize, pow, select, smoothstep, texture, uniform, vec2, vec3, vec4 } from 'three/tsl';
 import * as THREE from 'three';
+import type { Node } from 'three/webgpu';
 import { TUFT_SIDE } from './farTextures.ts';
 import { TOPS, cloths } from './farLandMaps.ts';
 import { skyFrameRef } from '../render/mood.ts';
@@ -27,12 +28,17 @@ const turned = (p: Vec2) => vec2(p.x.mul(C).sub(p.y.mul(S)), p.x.mul(S).add(p.y.
  */
 const tufts = (xz: Vec2, dx: Vec2, dy: Vec2, far: Float): Vec4 => {
   const step = log2(max(far.mul(SEEN), LEAST).div(LEAST)).toVar(), size = exp2(floor(step)).mul(LEAST * TUFT_SIDE).toVar(), over = step.sub(floor(step)).toVar();
-  const small = texture(cloths.tops, xz.div(size)).depth(int(TOPS.tufts)).grad(dx.div(size), dy.div(size)).toVar();
-  const large = texture(cloths.tops, turned(xz).div(size.mul(2)).add(0.37)).depth(int(TOPS.tufts)).grad(turned(dx).div(size.mul(2)), turned(dy).div(size.mul(2))).toVar();
-  const a = small.xy.mul(2).sub(1), b0 = large.xy.mul(2).sub(1).toVar(), b = vec2(b0.x.mul(C).add(b0.y.mul(S)), b0.y.mul(C).sub(b0.x.mul(S)));
+  // Every other size lies turned, whichever of the two it is read as, so what was the larger is itself still when it becomes the smaller.
+  const odd = mod(floor(step), 2).greaterThan(0.5).toVar();
+  const lie = (p: Vec2, turn: Node<'bool'>, aside: number) => select(turn, turned(p).add(aside), p) as unknown as Vec2;
+  const read = (across: Float, turn: Node<'bool'>) => {
+    const t = texture(cloths.tops, lie(xz.div(across) as Vec2, turn, 0.37)).depth(int(TOPS.tufts)).grad(lie(dx.div(across) as Vec2, turn, 0), lie(dy.div(across) as Vec2, turn, 0)).toVar(), lean = t.xy.mul(2).sub(1).toVar();
+    return vec4(select(turn, vec2(lean.x.mul(C).add(lean.y.mul(S)), lean.y.mul(C).sub(lean.x.mul(S))), lean), t.zw).toVar();
+  };
+  const small = read(size, odd), large = read(size.mul(2) as Float, odd.not());
   // Two halves of unlike things are flatter than either: what the blend takes is given back.
   const back = max(over.mul(over).add(over.oneMinus().mul(over.oneMinus())), 0.5).sqrt();
-  return vec4(mix(a, b, over).div(back), clamp(mix(small.zw, large.zw, over).sub(MEAN).div(back).add(MEAN), 0, 1)) as unknown as Vec4;
+  return vec4(mix(small.xy, large.xy, over).div(back), clamp(mix(small.zw, large.zw, over).sub(MEAN).div(back).add(MEAN), 0, 1)) as unknown as Vec4;
 };
 
 /**

@@ -7,7 +7,7 @@ export const TREES = SMALL ? 320 : 512, TWIGS = 256;
 export const TREE_WORDS = 20;
 /** Rows along the leaf, points across it, and how much wider it is drawn for what fewer of them leave out.
  *  `room` is for the leaves of one level: the view down on the village from its path takes 151 thousand of the smallest, and the trees told last go bare past it. */
-export const LEAVES: Kind = { words: 3, most: SMALL ? 24576 : 49152, room: 1 << 18, slots: TREES * TWIGS, shift: 7, lods: [[6, 3, 1], [3, 3, 1], [2, 2, 1.1], [1, 2, 0.8]], get spots() { return SPOTS; } };
+export const LEAVES: Kind = { words: 4, most: SMALL ? 24576 : 49152, room: 1 << 18, slots: TREES * TWIGS, shift: 7, lods: [[6, 3, 1], [3, 3, 1], [2, 2, 1.1], [1, 2, 0.8]], get spots() { return SPOTS; } };
 
 /** By the picture its twigs wore: how long a leaf is, metres, how wide for that, how many a twig carries, how it is folded, and its outline. */
 const OAK = [0.08, 0.42, 0.36, 0.8, 0.64, 0.92, 0], OVAL = [0.1, 0.74, 1, 0.94, 0.7, 0.38, 0], DELTA = [0.12, 0.98, 1, 0.78, 0.5, 0.24, 0], LOBED = [0.12, 0.66, 0.46, 1, 0.5, 0.44, 0], LONG = [0.07, 0.56, 0.9, 1, 0.8, 0.42, 0], SHOOT = [0.3, 1, 0.42, 0.95, 0.36, 0.7, 0], NEEDLE = [0.7, 1, 1, 1, 0.9, 0.7, 0];
@@ -62,6 +62,8 @@ struct Tree { at: vec4f, turn: vec4f, look: vec4f, start: u32, count: u32, slot:
 }
 `;
 
+/** How much longer a cut leaf is, by its sort, so that it covers what the uncut one a level further off does: a crown stays as full as you walk up to it. */
+const WHOLE = [1.13, 1.03, 1.01, 1.24, 1.24, 1, 0.96];
 /** A leaf near enough to be seen as one (the first two levels): the strip it is drawn on is cut to its own outline, and it has ribs and veins.
  *  `at` is across and along it, in its lengths. Answers how light its green is there, and nought where it ends. */
 const SHAPED = /* wgsl */ `
@@ -69,11 +71,11 @@ fn arm(p: vec2f, turn: f32, long: f32, wide: f32) -> vec2f { let d = vec2f(sin(t
 fn shaped(sort: u32, at: vec2f, point: f32) -> f32 {
   let t = at.y; let x = abs(at.x); let clear = 1. - smoothstep(.02, .07, point); var edge = 0.; var rib = x; var vein = 1.;
   if (sort == 3u || sort == 4u) { // a maple's hand: five fingers from the foot of the leaf
-    let p = vec2f(x, t - .26); let a = arm(p, 0., .74, .2); let b = arm(p, .98, .6, .17); let c = arm(p, 1.95, .36, .13); let teeth = .022 * abs(fract(length(p) * 9.) - .5);
+    let p = vec2f(x, t - .26); let a = arm(p, 0., .74, .29); let b = arm(p, .98, .6, .25); let c = arm(p, 1.95, .36, .18); let teeth = .022 * abs(fract(length(p) * 9.) - .5);
     edge = max(max(a.x, max(b.x, c.x)), .12 - length(p)) - teeth; rib = min(a.y, min(b.y, c.y)); vein = abs(fract((length(p) - rib * .9) * 8.) - .5) * 2.; if (t < .2) { edge = .012 - x; }
   } else {
     var half_ = 0.;
-    if (sort == 0u) { half_ = .21 * pow(sin(3.1416 * pow(t, 1.25)), .55) * (.6 + .4 * pow(.5 + .5 * cos(6.2832 * (t * 3.7 - .62)), .7)); vein = abs(fract((t - x * .8) * 3.7 - .12) - .5) * 2.; }
+    if (sort == 0u) { half_ = .25 * pow(sin(3.1416 * pow(t, 1.25)), .55) * (.6 + .4 * pow(.5 + .5 * cos(6.2832 * (t * 3.7 - .62)), .7)); vein = abs(fract((t - x * .8) * 3.7 - .12) - .5) * 2.; }
     else if (sort <= 2u) { let foot = select(.2, .34, sort == 1u); let u = (t - foot) / (1. - foot); half_ = select(.3, .43, sort == 2u) * select((1. - u) * (1. + .55 * u), sqrt(max(1. - u * u * pow((1. - foot) / foot, 2.), 0.)), u < 0.) - .03 * abs(fract(t * 11. - x * 3.) - .5); vein = abs(fract((t - x * .75) * 7.) - .5) * 2.; }
     else { half_ = select(.22, .23, sort == 6u) * pow(sin(3.1416 * pow(t, .8)), .85); vein = abs(fract((t - x * 1.1) * 8.) - .5) * 2.; }
     edge = half_ - x;
@@ -92,7 +94,7 @@ struct Seen { n: u32, a: u32, b: u32, c: u32, at: array<Twig> };
 @group(0) @binding(4) var<storage, read> counts: array<u32>;
 struct V { @builtin(position) pos: vec4f, @location(0) n: vec3f, @location(1) col: vec4f, @location(2) at: vec2f, @location(3) @interpolate(flat) id: u32, @location(4) on: vec2f, @location(5) @interpolate(flat) sort: u32 };
 const NONE = V(vec4f(0., 0., 0., 1.), vec3f(0., 1., 0.), vec4f(0.), vec2f(0.), 0u, vec2f(0.), 0u);
-const BUNCHES = ${BUNCHES}u; const SHAPES = 6u;
+const BUNCHES = ${BUNCHES}u; const SHAPES = 6u;${lod > 1 ? '' : ` const WHOLE = array<f32, 7>(${WHOLE.join(', ')});`}
 @vertex fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> V {
   let per = ${rows * across + 1}u; let which = ii * ${GROUP}u + vi / per; if (which >= min(counts[${lod}], ${room}u)) { return NONE; } let entry = list[${lod * room}u + which]; let me = near.at[entry >> ${shift}u]; let k = entry & ${(1 << shift) - 1}u; let v = vi % per; let tip = v == per - 1u;
   let sort = me.sort & 255u; let kind = SORT[sort]; let stem = octed(unpack2x16snorm(me.stem)); let face = octed(unpack2x16snorm(me.face)); let right = cross(stem, face); let crown = octed(unpack2x16snorm(me.crown)); let paint = unpack4x8unorm(me.paint); let look = unpack2x16float(me.look);
@@ -102,7 +104,7 @@ const BUNCHES = ${BUNCHES}u; const SHAPES = 6u;
   // and itself in it: they fan out, and lie as the light would have them
   let fan = (f32(k / BUNCHES) - 3.2 + (h.x - .5) * 1.1) * .66; let ahead = normalize(stem * .62 + right * s * (.35 + .6 * bh.w)); let aside = cross(face, ahead); let dir = normalize(ahead * cos(fan) + aside * sin(fan) + face * (h.y - .42) * .8 + vec3f(0., -.22, 0.)); let lay = normalize(face + (vec3f(h.z, h.w, h2.x) - .5) * 1.25); let S = normalize(cross(dir, lay)); var N = cross(S, dir);
   var L = kind.x * me.size * mix(.68, 1.22, h2.y) * look.y * clamp(me.many - f32(k), 0., 1.); let row = v / ${across}u; let t = select(f32(row) / ${rows}., 1., tip); let side = select(f32(v % ${across}u) / ${across - 1}. * 2. - 1., 0., tip);
-  L *= smoothstep(.35, .95, distance(bunch, F.eye.xyz)); // none fills the lens
+${lod > 1 ? '' : '  if (sort <= SHAPES) { L *= WHOLE[sort]; }\n'}  L *= smoothstep(.35, .95, distance(bunch, F.eye.xyz)); // none fills the lens
   let w = select(max(L * kind.y * ${wide} * ${lod > 1 ? '' : 'select('}OUTLINE[sort * ${rows + 1}u + select(row, ${rows}u, tip)]${lod > 1 ? '' : ', 1., sort <= SHAPES)'}, step(1e-3, L) * distance(bunch, F.eye.xyz) / F.eye.w), 0., tip); /* a needle is a point wide at least */ let curl = .2 + .35 * h2.z; let wind = windAt(me.at.xz); let shake = F.how.z * (6.5 + 3. * h2.w) + h.x * 40.; let shiver = (sin(shake) * vec3f(1., .4, 0.) + sin(shake * 1.31) * vec3f(0., .6, 1.)) * (wind.z * .05 + .006) * t;
   let P = bunch + dir * L * (.06 + t) + N * L * (-curl * t * t + abs(side) * kind.w * .5 * w / max(L, 1e-4)) + S * side * w * .5 + shiver * L * 2.;
   N = normalize(N + dir * curl * 1.4 * t - S * side * kind.w * .8); N = select(N, -N, dot(N, P - F.eye.xyz) > 0.);
