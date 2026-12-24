@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { act, fireEvent, render } from '@testing-library/react';
-import { SoundProvider, useSounds } from './audio/SoundManager';
+import { SoundProvider, useSounds } from './SoundManager';
 
 // B8 (18-domain review): "spatial audio dead until the first hostile spawns". ROOT CAUSE (verified, not the
 // registry's guess): the SoundProvider context `value` exposes `audioContext: audioContext.current` and

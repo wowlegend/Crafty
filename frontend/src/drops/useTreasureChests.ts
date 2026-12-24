@@ -1,7 +1,7 @@
 // useTreasureChests.ts: the chests that lie about: where they come up, and what opening one gives.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CHEST_LOOT, type ChestLoot } from '../data/lootTables.ts';
-import { resolveChestHeights } from '../game/captureRest.ts';
+import { resolveChestHeights } from './chestHeights.ts';
 import { CHEST_CAP, countNearChests, retireFarChests } from '../game/chestBoard.ts';
 import { simStream } from '../game/simRandom.ts';
 import { isWorldFrozenNow } from '../game/worldClock.ts';
@@ -19,7 +19,7 @@ type Chest = GameState['treasureChestsList'][number];
 const LOOT = simStream('loot');
 const CHEST_PLACE = simStream('chest-place');
 
-/** The top of the ground at (x, z), or a height to wait at until its chunk is in (game/captureRest.ts resolveChestHeights). */
+/** The top of the ground at (x, z), or a height to wait at until its chunk is in (drops/chestHeights.ts). */
 function standsAt(x: number, z: number) {
     const h = useGameStore.getState().getMobGroundLevel?.(x, z);
     return typeof h === 'number' && !isNaN(h) ? { y: h + 1, resolved: true } : { y: 15, resolved: false };
