@@ -1,0 +1,6 @@
+ok   title (0 s played in 1 s) {} {"steps":15}
+STOP first fight (33 s played in 12 s) {} {"steps":993,"swings":18,"casts":9,"dodges":8,"roars":1,"jumps":2,"metres":144}
+::error title=The robot stopped at "first fight" (phone)::the first fight ended with no crate opened | {"at":[10.2,55.9,3.6],"health":"210/210","alive":true,"level":3,"coins":54,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+       and could not go on: nothing was saved yet
+
+robot (phone): 1 of 19 legs, 1 min of play in 0.2 min; stopped at "first fight"
