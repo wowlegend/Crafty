@@ -4,7 +4,6 @@ import type { LinesOf } from './strings.ts';
 export const BOND_STRINGS = {
   en: {
     'act.rune': 'Take it',
-    'deny.planted': 'Your feet are planted. Raise your guard instead!',
     'stones.first': 'Something is coming up out of the ground. It is for you.',
     'stones.wakes': '{a} and {b} wake: {name}',
     'stones.heart': 'With this, the {heart} Heart wakes',
@@ -69,7 +68,6 @@ export const BOND_STRINGS = {
   },
   'zh-CN': {
     'act.rune': '收下',
-    'deny.planted': '你的脚生了根，改用格挡吧！',
     'stones.first': '有东西从地里升起来了，是给你的。',
     'stones.wakes': '“{a}”与“{b}”醒来：{name}',
     'stones.heart': '有了它，{heart}之心就会醒来',

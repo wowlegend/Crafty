@@ -301,7 +301,7 @@ export const ZH_STRINGS: Readonly<Record<BootLine, string>> = {
   'compass.s': '南', 'compass.sw': '西南', 'compass.w': '西', 'compass.nw': '西北',
   'compass.villager': '村民',
   'deny.elementShut': '{level} 级时获得这种元素',
-  'deny.noEmber': '火焰还没有满', 'deny.noMana': '魔力不足', 'deny.noTalk': '附近没有可以交谈的人',
+  'deny.noEmber': '火焰还没有满', 'deny.noMana': '魔力不足', 'deny.noTalk': '附近没有可以交谈的人', 'deny.planted': '你的脚生了根，改用格挡吧！',
   'deny.block': '方块', 'deny.noBlock': '{item}用完了', 'deny.noBlockForge': '{item}用完了，玛拉的锻炉可以再做。',
   'deny.inTheWay': '放不下：你正站在那里',
   'deny.offWorld': '放不下：世界到头了',
