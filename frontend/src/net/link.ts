@@ -52,8 +52,14 @@ export interface Link {
   toldAt: number;
   /** The least time between two states, ms, where each one costs (net/relay.ts). */
   every?: number;
+  /** It outlives a break of its line, after which all that was said meanwhile comes at once (net/relay.ts). */
+  mends?: true;
+  /** Its line is broken now, and it is at that. */
+  mending?: boolean;
   /** It ended because the relay's day is used up. */
   spent?: boolean;
+  /** It never opened, and not for want of a way: nobody was at the other end. */
+  alone?: boolean;
   /** What the wire itself says, for the browser spec: a page too busy to hear its messages looks like a slow network. */
   wire?(): Promise<{ ms: number; waiting: number[] }>;
   /** `msg` is whatever the other side sent that has a `t`. */
