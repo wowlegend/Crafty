@@ -2,7 +2,7 @@
 // more than three times a second can set off a fit, and another's page may be a changed one, so no word of theirs is trusted with it:
 // everything of theirs that lights up, shakes or sounds asks here first, a friend's as much as a stranger's. What the player's own doing has
 // lit counts too (game/flashes.ts).
-import { mayLight } from '../game/flashes.ts';
+import { mayLight, type Whose } from '../game/flashes.ts';
 import type { Point } from '../types/place.ts';
 import { me } from './players.ts';
 
@@ -30,8 +30,8 @@ function inView(at: Point, r: number) {
   const m = me();
   return Math.min(1, (r / Math.max(0.1, Math.hypot(at.x - m.x, at.y - m.y, at.z - m.z))) ** 2);
 }
-/** Whether the player's own may light up now, at `at` and `r` metres of it: what is far off asks nobody. */
-export const mayLightHere = (whose: 'blow' | 'own', at: Point, r: number) => inView(at, r) <= FAINT || mayLight(whose);
+/** Whether what is not theirs may light up now, at `at` and `r` metres of it: what is far off asks nobody. */
+export const mayLightHere = (whose: Whose, at: Point, r: number, now = performance.now()) => inView(at, r) <= FAINT || mayLight(whose, now);
 
 /** Whether theirs may brighten the whole picture now: once in a flash. */
 export function mayBloom() {

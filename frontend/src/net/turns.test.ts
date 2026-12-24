@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { mobsQuery } from '../ecs/world.ts';
 import { mayLight } from '../game/flashes.ts';
 import { tickWorldClock } from '../game/worldClock.ts';
-import { encodeState, P, type MobState, type PlayerState } from './codec.ts';
+import { encodeState, M, P, type MobState, type PlayerState } from './codec.ts';
 import type { Link } from './link.ts';
 import type { Message } from './messages.ts';
 import { BREATH_MS, createPlay } from './play.ts';
@@ -100,20 +100,23 @@ it('one who is hidden waves, points and casts at nobody', () => {
   expect([said, play.friends[0].emote]).toEqual([[], null]);
   tell({ t: 'emote', i: 3, k: 'wave' } as Message);
   expect(said).toEqual(['emote']);
+  // Nor do they take any light from the player: the other one still does.
+  const lit = (id: number) => { play.friends.forEach((f) => { f.litAt = 0; }); run(2000, (n) => ({ casts: n + 1 })); return play.friends.find((f) => f.id === id)!.litAt > 0; };
+  expect([lit(2), lit(3)]).toEqual([false, true]);
 });
 
-it('a monster that burns at another\'s hand is not struck at each tick of it, and is by a blow', () => {
+it('a monster that burns at another\'s hand is not struck at each tick of it, and is by a blow as small', () => {
   tell({ t: 'mob', o: 0, m: { id: 70, y: 'zombie', f: { maxHealth: 100 } }, p: [3, 2, 0] } as Message);
   tell({ t: 'holds', id: 70, h: [6000, 0, 0, 0, 0, 0], z: 1, i: 1, f: null } as Message);
   let health = 100, stamps = 0, was = 0;
-  const go = (n: number, takes: number) => { for (let i = 0; i < n; i++) {
-    packet({}, [{ id: 70, x: 3, y: 2, z: 0, rotation: 0, health: health -= takes, flags: 0, windup: 0, stagger: 0, struck: 1020 }]);
+  const go = (n: number, takes: number, blows = 0) => { for (let i = 0; i < n; i++) {
+    packet({}, [{ id: 70, x: 3, y: 2, z: 0, rotation: 0, health: health -= takes, flags: blows * M.blow, windup: 0, stagger: 0, struck: 1020 }]);
     vi.advanceTimersByTime(100); tickWorldClock(performance.now()); play.tick(performance.now());
     const at = mobsQuery.entities.find((e) => e.id === 70)?.lastHit ?? 0;
     if (at !== was) { was = at; stamps += 1; }
   } };
   go(20, 2);
   expect([mobsQuery.entities.find((e) => e.id === 70)?.health, stamps]).toEqual([60, 0]);
-  go(1, 20);
+  go(1, 2, 1);
   expect(stamps).toBe(1);
 });

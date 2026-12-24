@@ -75,7 +75,7 @@ export function LightningDriver() {
     // The boss's sky is lit from within all through the fight.
     const dread = Math.min(1, Math.max(0, moodRef.current - 1));
     const charge = Math.max(skyWeather.lightning, dread);
-    if (charge > 0.05 && now >= nextSheet.current && !mayLight('blow')) nextSheet.current = now + WAITS_MS;
+    if (charge > 0.05 && now >= nextSheet.current && !mayLight('glint')) nextSheet.current = now + WAITS_MS;
     if (charge > 0.05 && now >= nextSheet.current) {
       lit.current.sheet = 0;
       nextSheet.current = now + SHEET_GAP[0] + Math.random() * SHEET_GAP[1];

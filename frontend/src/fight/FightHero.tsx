@@ -46,6 +46,8 @@ import { viewNow } from './viewPick.ts';
 import { OwnArms } from './ownArms.ts';
 import { playerFight } from './playerFight.ts';
 import { onFriendBlow } from './friendFight.ts';
+import type { Whose } from '../game/flashes.ts';
+import { maySound } from '../net/gentle.ts';
 import { behind, onBlow, type Landed } from './strike.ts';
 import type { Feel } from './scrape.ts';
 import { onThud, thud } from './thuds.ts';
@@ -116,15 +118,15 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
   useEffect(() => { const off = registerPooledLight(fx.lamp); return () => { off(); }; }, [fx]);
 
   // What lands is seen and heard.
-  useEffect(() => { const seen = (l: Landed) => {
-    fx.landed(l, earthAt(l.to.x, l.to.z));
+  useEffect(() => { const seen = (l: Landed, whose: Whose | null = 'blow', heard = true) => {
+    fx.landed(l, earthAt(l.to.x, l.to.z), whose);
     if (l.answer === 'dodged' && l.to === playerFight.me) ghosts.begin();
     const hear = fightLine.hear, { at, kind, force } = l.blow, place: [number, number, number] = [at.x, at.y, at.z], mine = l.to === playerFight.me, steel = mine || l.to.side === 0 && l.answer !== 'hit' && l.answer !== 'broke';
-    if (!hear || (mine && (l.answer === 'hit' || l.answer === 'broke'))) return; // the hurt itself is the store's to sound
+    if (!hear || !heard || (mine && (l.answer === 'hit' || l.answer === 'broke'))) return; // the hurt itself is the store's to sound
     const mob = mine ? null : (mobsQuery.entities as readonly Mob[]).find((e) => e.id === l.to.id);
     // A giant's fist on a blade rings a step deeper than a husk's.
     hear.contact({ kind, force: l.answer === 'guarded' && behind(l.by) > 1.5 ? 3 : force }, steel ? 'metal' : l.to.material, l.answer, place, mob ? sizeOf(mob.type) : l.to.mass > 3 ? 2.6 : 1, l.by === playerFight.me ? bladeBurns() : null);
-  }, off = [onBlow(seen), onFriendBlow(seen)]; return () => { for (const f of off) f(); }; }, [fx, ghosts]);
+  }, off = [onBlow((l) => { seen(l); }), onFriendBlow((l, lit) => { seen(l, lit ? 'theirs' : null, maySound()); })]; return () => { for (const f of off) f(); }; }, [fx, ghosts]);
 
   // The last of them falls slowly, where nobody else's clock runs with this one.
   useEffect(() => {

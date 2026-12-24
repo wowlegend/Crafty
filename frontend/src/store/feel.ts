@@ -2,7 +2,7 @@
 import type { DamageKind } from '../GameMethods.ts';
 import type { PlaySpatial } from '../audio/voiceNames.ts';
 import { addShake, decayShake } from '../game/cameraShakeChannel.ts';
-import { mayLight } from '../game/flashes.ts';
+import { mayLight, type Whose } from '../game/flashes.ts';
 import { stackHitstop } from '../game/hitstop.ts';
 import { slowMoBlocksHitstop, slowMoLost } from '../game/slowMo.ts';
 import type { Point, Triple } from '../types/place.ts';
@@ -21,7 +21,7 @@ export interface FeelFields {
   playHitSound: Published<() => void>;
   playDefeatSound: Published<() => void>;
   /** What flies from `at` (scatter/scatter.ts): sparks, or for an element its embers, its frost, its bolts or its motes. */
-  triggerGPUSparks: Published<(at: Point, color: string | number, count?: number, kind?: DamageKind, dir?: Point | Triple | null) => void>;
+  triggerGPUSparks: Published<(at: Point, color: string | number, count?: number, kind?: DamageKind, dir?: Point | Triple | null, whose?: Whose) => void>;
 }
 export interface FeelTakes {
   /** `weight` 1 is a blow; (dirX, dirZ) is the way it throws the view. */

@@ -86,6 +86,7 @@ export function runWild(land: Land) {
     if (!e || !canPlayerDamage(e) || e.crusted || !(e.health > 0) || e.dyingUntil) return null;
     if (!seeps && !e.passive && e.health > damage) pressPoise(e, damage, worldNow());
     e.health -= damage;
+    if (!seeps) e.lastHit = performance.now(); // told to every page, which makes it flinch
     provokeCreature(e);
     if (e.health <= 0) { net.killed?.(e, source); GameMethods.killMob!(e, source); }
     return e;
