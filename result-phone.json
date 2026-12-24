@@ -1,0 +1,117 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 15.543,
+   "real": 21.55529999999999,
+   "did": {
+    "steps": 471
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/long/title-phone.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Watchman's Pike",
+    "dug": 0
+   },
+   "game": 30.063,
+   "real": 13.4745,
+   "did": {
+    "steps": 911,
+    "swings": 11,
+    "casts": 10,
+    "dodges": 6,
+    "roars": 1,
+    "jumps": 2,
+    "metres": 204
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/long/first-fight-phone.jpg"
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 4,
+      "crowd": 6,
+      "run": {
+       "page": 315,
+       "card": 666,
+       "cardMost": 666,
+       "models": 66
+      },
+      "dawn": {
+       "page": 317,
+       "card": 661,
+       "cardMost": 666,
+       "models": 67
+      }
+     },
+     {
+      "minutes": 5,
+      "crowd": 9,
+      "run": {
+       "page": 323,
+       "card": 703,
+       "cardMost": 703,
+       "models": 70
+      },
+      "dawn": {
+       "page": 321,
+       "card": 713,
+       "cardMost": 713,
+       "models": 71
+      }
+     },
+     {
+      "minutes": 5,
+      "crowd": 9,
+      "run": {
+       "page": 325,
+       "card": 745,
+       "cardMost": 745,
+       "models": 74
+      },
+      "dawn": {
+       "page": 327,
+       "card": 738,
+       "cardMost": 745,
+       "models": 74
+      }
+     }
+    ],
+    "most": 745,
+    "mobs": 15
+   },
+   "game": 892.353,
+   "real": 267.33600000000007,
+   "did": {
+    "steps": 27041,
+    "swings": 385,
+    "casts": 82,
+    "dodges": 67,
+    "heavies": 9,
+    "roars": 10,
+    "jumps": 87,
+    "metres": 6378
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/long/long-haul-phone.jpg"
+  }
+ ],
+ "turned": []
+}
