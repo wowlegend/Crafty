@@ -181,7 +181,7 @@ export class Effects {
   /** The blade sheds along the way its edge has just gone. */
   private shed(f: Fighter, t: Trail, dt: number, space: THREE.Matrix4 | null) {
     const { sheds: s } = t, m = f.move, R = this.random;
-    if (!s || !m || f.held > 0 || !m.live.some(([a, b]) => f.ms >= a - 20 && f.ms < b + 40)) return;
+    if (!s || !m || f.held > 0 || f.back || !m.live.some(([a, b]) => f.ms >= a - 20 && f.ms < b + 40)) return;
     this.ground = f.y;
     for (let n = s.rate * dt + R(); n >= 1; n--) {
       const back = R() * Math.min(40, dt * 1000), v = 0.35 + 0.65 * Math.sqrt(R()), at = space ? HERE : f;
@@ -317,9 +317,9 @@ export class Effects {
   }
 
   /** The blade met the world: what it is made of flies. */
-  scraped({ at, out, of }: Stuff, force: number, earth: Earth, colour?: string) {
+  scraped({ at, out, of }: Stuff, soles: number, force: number, earth: Earth, colour?: string) {
     const R = this.random, stone = of === 'stone';
-    this.ground = at.y - 2.4;
+    this.ground = soles;
     if (stone) {
       this.flashes.push({ ...at, a: _v.set(1, 0, 0).clone(), cell: STAR, age: 0, life: 0.12, size: 0.3 + force * 0.08, wide: 1, r: 3.4, g: 2.9, b: 2.1, face: true });
       this.spark(at, { x: out.x * 0.5, y: 0.35, z: out.z * 0.5 }, 5 + force, 5.5, 10 + force * 7, true);
@@ -468,7 +468,7 @@ class Trail {
     this.mesh.matrixAutoUpdate = !space;
     if (space) this.mesh.matrix.copy(space);
     const at = space ? HERE : f;
-    const m = f.move, live = m?.live.find(([a, b]) => f.ms >= a - 10 && f.ms < b + 90);
+    const m = f.move, live = f.back && !f.held ? undefined : m?.live.find(([a, b]) => f.ms >= a - 10 && f.ms < b + 90);
     this.fade = live ? 1 : this.fade * Math.exp(-dt * 26);
     if (!m || !live || m.blow.kind === 'blunt' && m.edge[1] < 0.3) { if (this.fade < 0.02) this.mesh.visible = false; else this.dim(Math.exp(-dt * 26)); return; }
     // While the blade is held in what it cut the air it came through still clears.
