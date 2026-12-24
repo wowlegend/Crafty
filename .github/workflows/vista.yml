@@ -99,7 +99,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [lean-phone, lean-laptop]
+        what: [set-laptop, set-phone]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -123,8 +123,8 @@ jobs:
             laptop) node scripts/perf/card-parts.mjs --screens laptop --tiers high --places field,jungle,lane --rounds 3 --cases "$less" ;;
             phone) node scripts/perf/card-parts.mjs --screens phone --tiers med --places field,jungle,lane,night --rounds 4 --cases "$less" ;;
             tablet) node scripts/perf/card-parts.mjs --screens tablet --tiers med,high --places field,lane,night --rounds 2 --cases 'all points,thick grass' ;;
-            lean-*) was=326ffc8fb4d21df8c2d7cab1d2702fbe7a685521; git fetch -q --depth 1 origin $was && git worktree add -q --detach ../was FETCH_HEAD && ln -s "$PWD/node_modules" ../was/frontend/node_modules && (cd ../was/frontend && npm run -s build | tail -2)
-              [ $what = lean-phone ] && node scripts/perf/speed.mjs --was ../was/frontend/build --now build --tiers med --scenes walk,village,night --size 1912x880 --pairs 6 || node scripts/perf/speed.mjs --was ../was/frontend/build --now build --tiers high --scenes walk,village --size 3456x2234 --pairs 5 ;;
+            set-*) was=24abc8e0dc05eded691c325fcfb32eb0033af2b3; git fetch -q --depth 1 origin $was && git worktree add -q --detach ../was FETCH_HEAD && ln -s "$PWD/node_modules" ../was/frontend/node_modules && (cd ../was/frontend && npm run -s build | tail -2)
+              [ $what = set-phone ] && node scripts/perf/speed.mjs --was ../was/frontend/build --now build --tiers med --scenes walk,village,night --size 1912x880 --pairs 6 || node scripts/perf/speed.mjs --was ../was/frontend/build --now build --tiers high --scenes walk,village --size 3456x2234 --pairs 5 ;;
             shots) node scripts/perf/card-parts.mjs --search '&grass=small' --shots ../vista-out --cases 'thick grass' --screens phone --tiers med --places $places,night ;;
           esac
           uptime
