@@ -19,6 +19,8 @@ export const ZH_STRINGS: Readonly<Record<BootLine, string>> = {
   'noCard.nowTitle': '图形功能没能启动',
   'noCard.nowText': '这个浏览器可以运行 Crafty，只是暂时没能用上显卡。请稍等片刻再试；如果还是不行，请关闭浏览器后重新打开。在电脑上，还请确认浏览器设置中的“硬件加速”已经开启。',
   'noCard.again': '再试一次',
+  'noCard.worlds': '你的世界都保存在这个浏览器里，也可以带到另一个浏览器接着玩。',
+  'noCard.take': '把我的世界带走',
   'ui.graphicsReturning': '设备重置了画面，正在恢复…',
   'ui.contextLost': '设备重置了画面。点“继续”会保存世界并重新载入。',
   'notice.panelLoadFailed': '面板加载失败。请检查网络；如果游戏刚刚更新，请刷新页面。',
