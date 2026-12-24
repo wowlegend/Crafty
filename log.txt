@@ -1,0 +1,9 @@
+ok   title (0 s played in 4 s) {} {"steps":15}
+  ... anything goes, 45 s: 798 steps, {"at":[734.3,47.4,697.3],"health":"232/310","alive":true,"level":7,"coins":1463,"day":true,"night":3,"story":{"index":1,"held":true},"missionHere":null,"foes":["skeleton 10 m"],"panel":[]}
+  ... anything goes, 90 s: 5522 steps, {"at":[700.3,43.3,636],"health":"310/310","alive":true,"level":7,"coins":1469,"day":true,"night":3,"story":{"index":1,"held":true},"missionHere":null,"foes":["emberhusk 13.7 m"],"panel":["showSettings"]}
+ok   anything goes (201 s played in 96 s) {"where":"home","acts":379,"buttons":136,"panels":"BuildingTools Inventory Settings QuestLog Achievements Powers WorldManager FieldGuide Controls Credits","falls":0} {"steps":6101,"metres":736}
+       5s presses anything at home
+       160s taken out of rock at 690.1, 43.0, 642.5
+ok   save and reload (20 s played in 14 s) {"moved":0} {}
+
+robot (keys, dice 1410): 3 of 3 legs, 4 min of play in 1.9 min
