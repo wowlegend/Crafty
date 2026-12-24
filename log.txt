@@ -1,0 +1,19 @@
+the card: {"webgl":"ANGLE (Apple, ANGLE Metal Renderer: Apple Paravirtual device, Unspecified Version)","webgpu":"apple "}
+Start pressed at once: it could be pressed after 2010 ms, the world showed 13867 ms after the press; the picture stood still for 3199 ms at the longest and 24607 ms in all
+    3199 ms on the title; 1859 ms 13.6 s after Start; 1610 ms 5.0 s after Start; 1443 ms 15.5 s after Start; 1296 ms 27.3 s after Start
+::error title=A first visit, Start pressed at once::the world showed, after the press, in 13867 ms, and 4000 is as long as it may
+::error title=A first visit, Start pressed at once::the picture stood still for 3199 ms, and 2500 is as long as it may
+::error title=A first visit, Start pressed at once::the picture stood still, in all, for 24607 ms, and 5000 is as long as it may
+Start pressed after ten seconds: it could be pressed after 1545 ms, the world showed 2171 ms after the press; the picture stood still for 1116 ms at the longest and 8299 ms in all
+    1116 ms on the title; 787 ms 0.4 s after Start; 659 ms 2.4 s after Start; 644 ms 1.2 s after Start; 572 ms on the title
+::error title=A first visit, Start pressed after ten seconds::the picture stood still, in all, for 8299 ms, and 5000 is as long as it may
+[9s] starting iPhone 17 Pro Max, iOS 26.5
+[248s] iPhone 17 Pro Max simulator, iOS 26.5
+[294s] title-upright: a page of 440,796, 440,796 seen of a screen of 440,956, edges 0,0,0,0; nothing wrong
+[482s] no picture of title-upright: xcrun simctl io 3C537CE8-008B-42F9-A8F0-07C9D0BA8CDF took over 120 s
+[536s] in the world
+[537s] play-upright: a page of 440,796, 440,796 seen of a screen of 440,956, edges 0,0,0,0; nothing wrong
+[660s] no picture of play-upright: xcrun simctl io 3C537CE8-008B-42F9-A8F0-07C9D0BA8CDF took over 120 s
+::error title=In an iPhone's Safari::it could not be played to the end: waited 60 s for the screen to turn sideways
+
+1 wrong in an iPhone's Safari
