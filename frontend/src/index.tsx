@@ -125,6 +125,8 @@ if (typeof window !== 'undefined' && parseLookbookParam(window.location?.search)
   // A link that carries worlds (game/worldArrival.ts) puts them here before the page looks for one to play.
   const carries = () => location.hash.startsWith('#CRAFTY1.');
   window.addEventListener('hashchange', () => { if (carries()) location.reload(); }); // pasted over the address of a game that is open
-  if (carries()) import('./game/worldArrival.ts').then(({ arriveWithWorlds }) => arriveWithWorlds()).catch(() => {}).then(start);
-  else start();
+  if (carries()) {
+    import('./game/worldArrival.ts').then(({ arriveWithWorlds }) => arriveWithWorlds())
+      .then((said) => { if (said) useGameStore.setState({ titleNotice: said }); }).catch(() => {}).then(start);
+  } else start();
 }
