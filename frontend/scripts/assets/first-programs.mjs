@@ -51,7 +51,7 @@ else {
       if (out.length && out.at(-2) + out.at(-1) === i) out[out.length - 1] += 1; else out.push(i, 1);
       return out;
     }, []);
-    const packed = gzipSync(JSON.stringify({ programs: programs.map((p) => JSON.parse(p, (k, v) => (k === 'code' ? runs(v) : v))), lines, at }), { level: 9 });
+    const packed = gzipSync(JSON.stringify({ programs: programs.map((p) => JSON.parse(p, (k, v) => (k === 'code' ? runs(v) : v))), lines, at, soon: programs.filter((p) => missed(p) < MISSED.length).length }), { level: 9 });
     writeFileSync(join(resolve(process.argv[2] ?? join(APP, 'build')), `${file}-programs.bin`), packed);
     console.log(`${file} programs: ${lists.map(([tier]) => `${at[tier].length} at ${tier}`).join(', ')}, ${Math.round(packed.length / 1024)} KB on the line\n  ${[...new Set(programs.map(label))].join(', ')}`);
   }
