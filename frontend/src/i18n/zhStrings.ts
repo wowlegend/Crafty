@@ -208,6 +208,7 @@ export const ZH_STRINGS: Readonly<Record<BootLine, string>> = {
   'notice.element.void': '虚空归你了：按 {key}。按住抓起怪物扔出去',
   'notice.bind': '你能收服怪物了：把它打到血条变绿，再对准它按住 {key}，它就会为你而战',
   'notice.bind.more': '又能多带一个伙伴了：最多可同时跟随 {n} 个',
+  'notice.legend': '{name}就在附近。跟着罗盘上的爪印走',
   'notice.squad.fuse': '{a}和{b}能合为一体：{name}！战斗结束后按 {key}',
   'notice.squad.fused': '{a}和{b}合为一体了：{name}！', 'notice.squad.gone': '{name}回到了野外',
   'notice.powersNew': '魔法焕然一新！有 {n} 枚符文等你选择：按 {key}',

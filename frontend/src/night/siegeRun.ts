@@ -12,6 +12,7 @@ import { useGameStore } from '../store/useGameStore';
 import { mobsQuery } from '../ecs/world.ts';
 import { EVENTS, on, emit } from '../game/eventBus.ts';
 import { siegeParams } from '../game/dayNight.ts';
+import { isLegend } from '../game/creatureIds.ts';
 import { isBloodNight } from '../game/bloodMoon.ts';
 import { retireMob } from '../game/retireMob.ts';
 import { litLights, objectiveFor, type Objective } from '../game/lights.ts';
@@ -130,7 +131,7 @@ export function createSiegeDirector(deps: SiegeDeps) {
     const p = atHome();
     return siegeParams(getState().nightCount, zoneTier(p.x, p.z)).maxMobs;
   };
-  const rows = (): HornRow[] => [...mobs()].map((e) => ({ id: e.id, x: e.position.x, z: e.position.z, isStatic: e.isStatic,
+  const rows = (): HornRow[] => [...mobs()].map((e) => ({ id: e.id, x: e.position.x, z: e.position.z, isStatic: e.isStatic || isLegend(e.type), // a legendary's walk is no room to clear
     isAggro: e.isAggro, siegeRole: e.siegeRole, health: e.health, natural: e.natural, passive: e.passive }));
   /** Retire these mobs through the death dissolve. */
   const retire = (list: readonly EntityId[]) => {

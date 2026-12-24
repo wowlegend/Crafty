@@ -13,8 +13,10 @@
 // - The kindle window: while the Hearth is cold (a fresh profile before its kindle, W3-A D2), a natural spawn places
 //   only passives within KINDLE_CALM_M of the brazier, so the first minute is the first fight's own
 //   (the `kindle` source).
-// - A mission's guardians (`mission`) and the first fight (`kindle`, night/firstFight.js) are placed whole, past the
-//   budget and the cap: a boss refused is a door that never opens.
+// - A mission's guardians (`mission`), the first fight (`kindle`, night/firstFight.js) and a legendary on its walk (`legend`,
+//   creatures/legendWalk.ts) are placed whole, past the budget and the cap: a boss refused is a door that never opens.
+// - None stands on the bed of the sea or a lake, or under or on the Ember Rift's island, whose top is the top of its columns:
+//   a siege once shot at a ship out of the water, and filled the arena up there.
 // Each game spawn is written to a 64-entry log (`recent()`), which the e2e and the lookbook seam read. It returns the
 // new mob's id, which starts at 1 so it is always truthy, or null.
 import * as THREE from 'three';
@@ -49,9 +51,11 @@ export function homeCalm({ hearthLit, hearthFlame, isDay }: Pick<GameState, 'hea
 }
 const LOG_SIZE = 64;
 /** Who asks for a mob. */
-export type SpawnSource = 'ambient' | 'boot' | 'siege' | 'kindle' | 'dungeon' | 'shrine' | 'mission';
+export type SpawnSource = 'ambient' | 'boot' | 'siege' | 'kindle' | 'dungeon' | 'shrine' | 'mission' | 'legend';
 const NATURAL: ReadonlySet<SpawnSource | null> = new Set<SpawnSource>(['ambient', 'boot']);
-const UNBUDGETED: ReadonlySet<SpawnSource> = new Set<SpawnSource>(['boot', 'mission', 'kindle']);
+const UNBUDGETED: ReadonlySet<SpawnSource> = new Set<SpawnSource>(['boot', 'mission', 'kindle', 'legend']);
+/** Who is placed where a mission or a sealed room has made a floor, whatever the land over it is. */
+const INDOORS: ReadonlySet<SpawnSource> = new Set<SpawnSource>(['mission', 'dungeon']);
 /** How far past the cap a room's guardians may stand: one room's largest group (night/dungeonGuardians.js SPOTS). */
 export const ROOM_HEADROOM = 8;
 
@@ -61,8 +65,6 @@ export interface SpawnDeps {
   add: (mob: Mob) => void;
   /** The mobs alive now. */
   liveCount: () => number;
-  /** The types alive now, wild and bound: a legendary walks once. */
-  liveTypes: () => Iterable<string>;
   /** Where the player's body is. */
   player: () => Flat;
   /** Milliseconds. */
@@ -72,7 +74,7 @@ export interface SpawnDeps {
   idBase?: () => number;
 }
 
-export function makeSpawnMob({ getState, add, liveCount, liveTypes, player, now = () => performance.now(), rng = Math.random, idBase = () => 0 }: SpawnDeps) {
+export function makeSpawnMob({ getState, add, liveCount, player, now = () => performance.now(), rng = Math.random, idBase = () => 0 }: SpawnDeps) {
   let nextId = 1;
   let tokens = SPAWNS_PER_SECOND;
   let filledAt: number | null = null;
@@ -90,8 +92,8 @@ export function makeSpawnMob({ getState, add, liveCount, liveTypes, player, now 
       refill();
       if (tokens < 1) return true;
     }
-    // A mission's own few, for a player who has come for them (missions/), and a new player's first fight.
-    if (source === 'mission' || source === 'kindle') return false;
+    // A mission's own few, for a player who has come for them (missions/), a new player's first fight, a legendary.
+    if (source === 'mission' || source === 'kindle' || source === 'legend') return false;
     const p = player();
     const tier = zoneTier(p.x, p.z);
     const { maxMobs } = siegeParams(store.isDay ? 0 : store.nightCount, tier);
@@ -103,7 +105,6 @@ export function makeSpawnMob({ getState, add, liveCount, liveTypes, player, now 
   // (creatures/creatureChunk.js); before then only the generic pick runs.
   const pickCreature = (store: GameState, x: number, z: number): string | null => store.creatureSpawn?.({
     biome: surfaceBlockAt(x, z).biome, isDay: store.isDay, rolls: [rng(), rng()],
-    liveTypes: store.isDay ? undefined : new Set(liveTypes()),
   }) ?? null;
 
   const pickType = (store: GameState, x: number, z: number): string | null => {
@@ -140,7 +141,7 @@ export function makeSpawnMob({ getState, add, liveCount, liveTypes, player, now 
     const source = opts?.source ?? null;
     if (source && refusedUpFront(source, store)) return null;
     if (source && source !== 'mission' && onGiantsIsle(x, z)) return null;
-    if (NATURAL.has(source) && riftCalmHere(x, z)) return null; // the island's top is the top of its columns
+    if (source && !INDOORS.has(source) && (surfaceBlockAt(x, z).isWater || riftCalmHere(x, z))) return null;
     const creature = opts?.creatureOnly ? pickCreature(store, x, z) : null;
     if (opts?.creatureOnly && !creature) return null;
     let y = explicitY;

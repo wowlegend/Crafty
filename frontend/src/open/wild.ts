@@ -60,7 +60,6 @@ export function runWild(land: Land) {
     add: (e) => ecs.add(e),
     // The cap is each neighbourhood's, and the whole world's over it.
     liveCount: () => (mobsQuery.entities.length >= MOST ? Infinity : living(focus.x, focus.z, FAR_M)),
-    liveTypes: () => mobsQuery.entities.map((e) => e.type),
     player: () => focus,
     rng: simStream('spawn-roll'),
   });

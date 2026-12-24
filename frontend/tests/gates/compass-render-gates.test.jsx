@@ -8,6 +8,7 @@ import * as layout from '../../src/ui/compassLayout.js';
 import { Matrix4 } from 'three';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { GameMethods } from '../../src/GameMethods';
+import { CARDINALS } from '../../src/ui/compassMarkers.ts';
 import { whenLoaded } from '../_support/whenLoaded.js';
 
 // A RE-RENDER OF THE COMPASS WRITES NOTHING UNDER ITS STRIP. Its props (the chests, the boss system) change identity
@@ -17,7 +18,7 @@ import { whenLoaded } from '../_support/whenLoaded.js';
 //
 // NOT CHECKED HERE: the ticker's own writes (hud-churn in a browser reads those).
 const BELL = { x: -60, z: -500 };
-const SLOTS_WITH_ICONS = 18; // every marker but the cardinals has one
+const SLOTS_WITH_ICONS = 19; // every marker but the cardinals has one
 
 describe('the compass strip under a re-render', () => {
   it('re-rendering with new prop objects leaves every slot, icons included, untouched', async () => {
@@ -25,7 +26,7 @@ describe('the compass strip under a re-render', () => {
     const { container, rerender } = render(<Compass {...props()} />);
     const track = container.querySelector('[data-testid="hud-compass"]');
     await whenLoaded(() => track.querySelector('[data-compass-label] svg:has(path)')); // the game icons' chunk
-    expect(track.querySelectorAll('[data-compass-label]').length, 'SETUP: the slot pool did not render').toBe(26);
+    expect(track.querySelectorAll('[data-compass-label]').length, 'SETUP: the slot pool did not render').toBe(SLOTS_WITH_ICONS + CARDINALS.length);
     expect(track.querySelectorAll('[data-compass-label] svg:has(path)').length, 'SETUP: the game icons were never drawn').toBe(SLOTS_WITH_ICONS);
     const records = [];
     const mo = new MutationObserver((rs) => records.push(...rs));

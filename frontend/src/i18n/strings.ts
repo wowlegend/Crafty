@@ -246,6 +246,7 @@ const EN = {
     'notice.element.void': 'Void is yours: press {key}. Hold it to pick a monster up and throw it',
     'notice.bind': 'You can bind monsters: strike one until its bar turns green, then hold {key} on it, and it fights for you',
     'notice.bind.more': 'One more creature can follow you: {n} at once',
+    'notice.legend': '{name} walks near. Follow the paw on your compass',
     'notice.squad.fuse': '{a} and {b} can become one: {name}! When the fight is over, press {key}',
     'notice.squad.fused': '{a} and {b} are one now: {name}!', 'notice.squad.gone': '{name} goes back to the wild',
     'notice.rune': 'A rune to choose: press {key}',

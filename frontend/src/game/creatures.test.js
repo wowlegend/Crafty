@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import {
   CREATURES, CREATURE_IDS, CREATURE_MOB_TYPES, isCreature, pickCreature,
-  evolutionAfter, elementForBiome, creatureForSpawn, CREATURE_DAY_SHARE, LEGEND_NIGHT_CHANCE, registerCreatureTypes,
+  evolutionAfter, elementForBiome, creatureForSpawn, CREATURE_DAY_SHARE, registerCreatureTypes,
 } from './creatures.js';
 import { MOB_TYPES, provokeCreature } from './mobTypes.js';
 
@@ -116,10 +116,8 @@ describe('a spawn in the wild', () => {
     expect(creatureForSpawn({ biome: 'ocean', isDay: true, rolls: [0, 0.5] })).toBeNull();
   });
 
-  it('is the lands\' legendary by night, rarely, and never while it already walks', () => {
-    expect(creatureForSpawn({ biome: 'desert', isDay: false, rolls: [0, 0.5] })).toBe('ashwhale');
-    expect(creatureForSpawn({ biome: 'desert', isDay: false, rolls: [LEGEND_NIGHT_CHANCE, 0.5] })).toBeNull();
-    expect(creatureForSpawn({ biome: 'desert', isDay: false, rolls: [0, 0.5], liveTypes: new Set(['ashwhale']) })).toBeNull();
+  it('is no creature by night: then only a legendary walks (creatures/legendWalk.ts)', () => {
+    expect(creatureForSpawn({ biome: 'desert', isDay: false, rolls: [0, 0.5] })).toBeNull();
   });
 });
 
