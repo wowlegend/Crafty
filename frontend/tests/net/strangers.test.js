@@ -87,6 +87,44 @@ it('a cell has one name: written another way it is no cell, and what somebody bu
   expect([blocks(), w.size(), bob.of('cells')]).toEqual([[3, 3], size, []]);
 });
 
+it('a hundred cells in a hundred words are written and told once, and a cell ends as the last hand on it left it', () => {
+  const cells = Array.from({ length: 100 }, (_, i) => `${100 + (i % 10)}_70_${Math.floor(i / 10) - 20}`), [both, twice] = cells, at = (k) => useGameStore.getState().worldBlocks.get(k);
+  const cat = page('cat', { x: 104, y: 40, z: 0 }); // with a hand that has done nothing yet
+  run(1100, [ann, cat]);
+  ann.words.length = cat.words.length = 0;
+  let copies = 0;
+  const off = useGameStore.subscribe((s, was) => { if (s.worldBlocks !== was.worldBlocks) copies += 1; });
+  ann.say({ t: 'dig', c: [[both, 0]] });
+  for (const k of cells) cat.say({ t: 'dig', c: [[k, 3]] });
+  cat.say({ t: 'dig', c: [[twice, 0]] });
+  cat.say({ t: 'dig', c: [[twice, 6]] });
+  run(1200, [ann, cat]);
+  off();
+  expect([copies, ann.of('cells').length], 'copies of the record, words to the others').toEqual([2, 3]); // hers, all of his, and the one she had just been told of a second later
+  expect(cells.map(at)).toEqual(cells.map((k) => (k === twice ? 6 : 3)));
+  const shown = (p) => new Map(p.of('cells').flatMap((m) => m.c));
+  expect(cells.filter((k) => shown(ann).get(k) !== at(k) || shown(cat).get(k) !== at(k))).toEqual([]);
+  expect(cat.of('cells').length, 'every word of his is answered, and he hears hers').toBe(103);
+});
+
+it('lanterns put up and taken away without end are no flicker to the others, and whoever does it is refused nothing', () => {
+  const wall = Array.from({ length: 12 }, (_, i) => `${97 + (i % 4)}_${60 + (i >> 2)}_-9`), heard = [];
+  const dan = page('dan', { x: 104, y: 40, z: 0 });
+  run(1100, [ann, dan]);
+  let on = 0;
+  for (let t = 0; t < 3000; t += 100) {
+    ann.words.length = dan.words.length = 0;
+    on ^= 1;
+    dan.say({ t: 'dig', c: wall.slice(t % 300 / 25).map((k) => [k, on * 16]) });
+    expect(dan.of('cells').at(-1).c.every(([, v]) => v === on * 16)).toBe(true);
+    run(100, [ann, dan]);
+    if (ann.of('cells').length) heard.push(t);
+  }
+  expect(heard.length, 'one at once, and one a second').toBeLessThanOrEqual(4);
+  run(1100, [ann, dan]);
+  expect(ann.of('cells').flatMap((m) => m.c).filter(([k, v]) => useGameStore.getState().worldBlocks.get(k) !== v)).toEqual([]);
+});
+
 it('words that change nothing go to nobody else, and what somebody wears is told twice a second, the last of it for certain', () => {
   for (let i = 0; i < 80; i++) eve.say({ t: 'stow', k: '9000_40_9000', d: { wood: 1 } });
   expect([eve.of('chest').length, eve.of('chest')[0].x, ann.of('chest')]).toEqual([80, { wood: 1 }, []]);

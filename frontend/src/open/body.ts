@@ -46,7 +46,7 @@ export type Order =
 const flat = (a: Flat, b: Flat) => Math.hypot(a.x - b.x, a.z - b.z);
 const round = (v: number) => Math.round(v * 10) / 10;
 
-export function makeBody({ land, friends, whose, maySearch }: { land: Land; friends: readonly Friend[]; /** Whether it may look for a way now: that is dear, and for the whole world's sake rationed. */ maySearch: () => boolean; /** 'mine' for its own hand's work, 'free', or 'another'. */ whose: (key: string) => 'mine' | 'another' | '' }) {
+export function makeBody({ land, friends, whose, maySearch, blocks }: { land: Land; friends: readonly Friend[]; /** What is built: a cell as it stands, and all of it written down, which it may not be yet. */ blocks: { at(key: string): number | undefined; settle(): void }; /** Whether it may look for a way now: that is dear, and for the whole world's sake rationed. */ maySearch: () => boolean; /** 'mine' for its own hand's work, 'free', or 'another'. */ whose: (key: string) => 'mine' | 'another' | '' }) {
   const S = useGameStore.getState;
   const at = { x: 0, y: 0, z: 0 }, arrows: Arrow[] = [];
   const marks: { m: Heard<'hazard'>; due: number; until: number }[] = [];
@@ -176,7 +176,7 @@ export function makeBody({ land, friends, whose, maySearch }: { land: Land; frie
       else asked.push([key, to]);
     }
     if (asked.length) { swings = (swings + 1) & 255; say({ t: 'dig', c: asked }); }
-    const done = asked.filter(([k, v]) => S().worldBlocks.get(k) === v).length;
+    const done = asked.filter(([k, v]) => blocks.at(k) === v).length;
     if (done < asked.length) why['somebody else built or stands there, or your hand is tired: wait a little'] = asked.length - done;
     if (cells.length > CELLS) why[`more than ${CELLS} at once`] = cells.length - CELLS;
     return { done, ...(Object.keys(why).length && { not: why }) };
@@ -231,6 +231,7 @@ export function makeBody({ land, friends, whose, maySearch }: { land: Land; frie
     idle: () => order.do === 'stop',
     /** The world as it stands round it: numbers and the game's own words, never a word that a player chose. */
     look() {
+      blocks.settle();
       const { gameTime, nightCount, hearthLit, hearthFlame, worldBlocks } = S();
       const near = (p: Flat) => flat(p, at) <= SEES_M, away = (p: Flat) => Math.round(flat(p, at));
       const built: object[] = [];
