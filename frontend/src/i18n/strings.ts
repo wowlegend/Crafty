@@ -40,6 +40,8 @@ const EN = {
     'noCard.title': 'Crafty needs a newer browser',
     'noCard.text': 'It is drawn with WebGPU, and this browser offers none here. The newest Chrome, Edge, Safari or Firefox has it, on phones, tablets and computers of the last few years.',
     'noCard.again': 'Try again',
+    // For who plays by a controller alone where the browser does not count its buttons (audio/padSilence.ts).
+    'notice.padSilent': 'No sound yet: click, tap or press a key once to wake it',
     'notice.panelLoadFailed': 'That panel could not load. Check your connection, or reload if the game just updated.',
     // The dragon's own chunk (dragon/loader.ts): retried, then the fight is suspended with its HP kept.
     'notice.dragonLoadFailed': 'The dragon could not be loaded. Trying again...',

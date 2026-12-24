@@ -15,6 +15,7 @@ import { playerPoint } from '../game/playerPoint.ts';
 import { skyWeather } from '../render/skyWeather.ts';
 import { subscribeEventSounds } from './soundEvents.ts';
 import { canSound, installAudioRecovery, wakeContext } from './audioRecovery.ts';
+import { tellSilentPad } from './padSilence.ts';
 import { pickVoice, breakVoice, placeVoice, roomFor, type Bank } from './voicePick.ts';
 import type { PlaySpatial, VoiceName } from './voiceNames.ts';
 import { shown } from '../utils/turns.ts';
@@ -234,8 +235,10 @@ export const SoundProvider = ({ children, openAfterMs = 0 }: { children?: ReactN
     setAudioReady(true);
     // It stops while the page is hidden, and comes back after that or after the platform stopped it (iOS: a call, Siri).
     const uninstallRecovery = installAudioRecovery(() => audioContext.current);
+    const endPadWatch = tellSilentPad(() => audioContext.current);
     return () => {
       uninstallRecovery?.();
+      endPadWatch();
       stopMaking();
       maker?.stop();
       if (liveBank === bank) liveBank = null;
