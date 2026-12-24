@@ -80,6 +80,7 @@
 @keyframes rune-call { to { transform: scale(1.12); } }
 @media (prefers-reduced-motion: reduce) { .rune-waiting { animation: none; } }
 .power-key { position: absolute; right: -5px; bottom: -5px; font: 700 14px/1 theme('fontFamily.body'); color: rgb(var(--ui-text)); }
+.pad.power-key { right: -8px; bottom: -8px; transform: scale(0.7); } [data-pad-held] .hud[data-hud='keys'] .powers { max-width: 260px; } /* the belt is beside them */
 .power-sweep { position: absolute; inset: 0; border-radius: 50%; opacity: 0; background: conic-gradient(rgb(var(--ui-ink) / 0.78) calc(var(--sweep, 0) * 1turn), transparent 0); }
 .hud:not([data-hud='keys']) .power { width: 28px; height: 28px; }
 /* a phone's compass begins where a row of them would run, so there they hang under the fire */

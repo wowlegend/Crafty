@@ -9,6 +9,7 @@
 import { STRINGS } from '../i18n/strings.ts';
 import { t as translate, type Line, type Say, type Vars } from '../i18n/i18n.ts';
 import type { NoticeKind, NoticeOptions, NoticeVar, NoticeVars } from '../store/gameState.ts';
+import { keyName } from '../input/pad.ts';
 import { itemName } from './menu/names.ts';
 
 /** One notice as it is kept on screen: `key` and `vars`, or plain `text`. */
@@ -67,11 +68,13 @@ export const admits = (recent: ReadonlyMap<string, number>, dedupe: string | nul
 const isList = (v: NoticeVar): v is readonly NoticeVar[] => Array.isArray(v);
 /** A var as shown: a `{ key, vars }` value (a name: a boss, a quest, a reward) translated by `t`, its own vars first, or
  *  its `or` where no table holds the key yet (the menu's lines come with its chunk); a list joined with the language's
- *  separator, things in it counted (tally); and under `item` or `items`, what the bag calls a thing by its name. */
+ *  separator, things in it counted (tally); under `item` or `items`, what the bag calls a thing by its name; and a `key` as
+ *  whatever is in the player's hands names it. */
 const shownVar = (v: NoticeVar, t: Say, name: string): string | number => {
   if (isList(v)) { const all = v.map((x) => shownVar(x, t, name)); return name === 'items' ? tally(all, t) : all.join(t('notice.listSep')); }
   if (v && typeof v === 'object') { const said = t(v.key, shownVars(v.vars, t)); return said === v.key ? v.or ?? said : said; }
-  return typeof v === 'string' && (name === 'item' || name === 'items') ? itemName(t, v) : v;
+  if (typeof v !== 'string') return v;
+  return name === 'item' || name === 'items' ? itemName(t, v) : name === 'key' ? keyName(v) : v;
 };
 /** A notification's vars, each as shown. */
 const shownVars = (vars: NoticeVars | undefined, t: Say): Vars | undefined => (vars ? Object.fromEntries(Object.entries(vars).map(([k, v]) => [k, shownVar(v!, t, k)])) : vars);
