@@ -7,7 +7,7 @@ import { whenLoaded } from '../../tests/_support/whenLoaded.js';
 const page = vi.hoisted(() => ({ worlds: 0, loads: 0, card: Promise.resolve(false), scene: (): null => null }));
 vi.mock('../GameScene.tsx', () => ({ GameScene: () => { page.worlds += 1; return page.scene(); } }));
 vi.mock('../game/pageReload.ts', () => ({ reloadPage: () => { page.loads += 1; } }));
-vi.mock('../render/rendererBackend.ts', () => ({ get cardFound() { return page.card; } }));
+vi.mock('../render/rendererBackend.ts', async (actual) => ({ cardAgain: (await actual<typeof import('../render/rendererBackend.ts')>()).cardAgain, get cardFound() { return page.card; } }));
 
 const save = { version: 1, saved_at: '2026-12-24T01:00:00.000Z', name: 'Foxholm', id: 'local_1', player_data: {}, game_state: { worldSeed: 5, hearthLit: true }, world_data: { blocks: [] }, progression: { level: 7, nightCount: 3, totalXP: 900 } };
 beforeEach(() => { vi.resetModules(); Object.assign(page, { worlds: 0, loads: 0, card: Promise.resolve(false), scene: () => null }); });

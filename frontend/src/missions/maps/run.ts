@@ -216,8 +216,8 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
 
   // ---- The ship, called or brought back -------------------------------------------------------------------------------------
 
-  /** Whether anybody but player `id` is sailing her or standing on her: she is never taken from under them. */
-  const held = (id: number) => (helm() !== NOBODY && helm() !== id) || players().some((p) => p.id !== id && p.alive && !!ship()?.bears(p));
+  /** Whether anybody but player `id` is sailing her or standing on her: she is never taken from under them, unless their page is out of sight. */
+  const held = (id: number) => (helm() !== NOBODY && helm() !== id) || players().some((p) => p.id !== id && p.alive && !p.away && !!ship()?.bears(p));
   onAct('missions.mapsShip', (where: unknown, by) => {
     const door = ship(), s = site();
     if (!door || !s || held(by.id)) return;

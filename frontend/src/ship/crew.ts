@@ -9,16 +9,18 @@ import { useGameStore } from '../store/useGameStore';
 import { act, inSession, isNumber, leadsWorld, onAct, type Actor } from '../net/role.ts';
 import { me, players } from '../net/players.ts';
 import { shareVessel, type VesselPose } from '../net/vessels.ts';
-import type { Hull, Way } from './sail.ts';
+import { SAIL, type Hull, type Way } from './sail.ts';
 
 export const NOBODY = -1;
 /** A pose older than this says nothing of where she is, seconds: she lies to until the next. */
 const LOST_S = 2.5;
 /** A friend at the wheel who has said nothing for this long has lost it, ms. */
 const SILENT_MS = 4000;
-/** Faster than she sails on a gust, m/s, and how far off her place may be besides: a friend's page may say anything, and she is
- *  nowhere she cannot have come to since she was last heard of. */
+/** Faster than she sails on a gust, m/s, and how far off her place may be besides, in all: a friend's page may say anything, and she
+ *  is nowhere she cannot have come to since she was last heard of. */
 const FASTEST_MPS = 40, SLACK_M = 40;
+/** Faster than she ever turns, radians a second. */
+const FASTEST_TURN = 2;
 /** From this far off a friend may ask for the wheel, m: what the leader has of them is a little old. */
 const REACH_M = 40;
 
@@ -60,7 +62,10 @@ export function mindTheWheel() {
 }
 
 interface Gun { yaw: number; pitch: number }
+/** Between two words of where she lies, which every friend is sent, ms. */
+export const SAVE_MS = 1000;
 const STILL = { vx: 0, vz: 0, spin: 0, gust: 0, set: 0 };
+const within = (v: number, low: number, high: number) => Math.min(high, Math.max(low, v));
 const isTriple = (v: unknown): v is number[] => Array.isArray(v) && v.length === 3 && v.every((n) => Number.isFinite(n) && Math.abs(n) < 1e6);
 
 /** A shot's place goes in whole decimetres: whole numbers step (net/poseTrack.ts), where metres would be drawn between two shots,
@@ -77,23 +82,38 @@ interface Yard {
   /** `dt` seconds of the shots in the air. */
   flies(dt: number): void;
   call(by: Actor): void;
-  /** Writes down where she lies. */
+  /** Writes down where she lies, if that is news. */
   keep(): void;
 }
 /** Join her to the session. */
 export function shareShip({ hull, gun, fly, flies, call, keep }: Yard) {
-  let shotAt = -Infinity, tendedAt = 0, heardAt = 0;
+  let shotAt = -Infinity, tendedAt = 0, heardAt = 0, slack = SLACK_M;
+  let keptAt = 0, owed = false;
+  const heard = { x: 0, z: 0 };
   shareVessel('sloop', {
     read: (): VesselPose => [...WAY.map((k) => hull[k]), gun.yaw, gun.pitch, ...[lastShot.x, lastShot.y, lastShot.z].map((v) => Math.round(v * DM)), ...COUNTS.map((k) => count[k] % 65536)],
     put(pose, age) {
       if (!pose || pose.length !== LONG) return;
       if (age > LOST_S) return;
       const now = performance.now();
-      if (leadsWorld() && Math.hypot(pose[0] - hull.x, pose[1] - hull.z) > (FASTEST_MPS * (now - heardAt)) / 1000 + SLACK_M) return;
+      if (leadsWorld()) {
+        const left = slack + (FASTEST_MPS * (now - heardAt)) / 1000 - Math.hypot(pose[0] - heard.x, pose[1] - heard.z);
+        if (left < 0) return;
+        slack = Math.min(SLACK_M, left);
+      }
       heardAt = now;
+      heard.x = pose[0]; heard.z = pose[1];
       quiet = 0;
-      if (unseen()) WAY.forEach((k, i) => { hull[k] = pose[i]; });
-      WAY.forEach((k, i) => { told.way[k] = pose[i]; });
+      const { way } = told;
+      WAY.forEach((k, i) => { way[k] = pose[i]; });
+      // Let go of, she sails on with what was said last, and whoever stands on her with her.
+      const slower = Math.min(1, FASTEST_MPS / Math.max(1, Math.hypot(way.vx, way.vz)));
+      way.vx *= slower; way.vz *= slower;
+      way.spin = within(way.spin, -FASTEST_TURN, FASTEST_TURN);
+      way.rudder = within(way.rudder, -1, 1);
+      way.gust = within(way.gust, 0, SAIL.gustS);
+      way.set = within(way.set, 0, 1);
+      if (unseen()) Object.assign(hull, way);
       const [yaw, pitch, x, y, z, ...counts] = pose.slice(WAY.length);
       told.gunYaw = yaw; told.gunPitch = pitch;
       Object.assign(told.shot, { x: x / DM, y: y / DM, z: z / DM });
@@ -105,11 +125,12 @@ export function shareShip({ hull, gun, fly, flies, call, keep }: Yard) {
       mindTheWheel();
       const now = performance.now(), dt = Math.min(1.5, (now - tendedAt) / 1000);
       tendedAt = now;
-      if (helm() <= 0) heardAt = now;
+      if (helm() <= 0) { heardAt = now; slack = SLACK_M; heard.x = hull.x; heard.z = hull.z; }
       if (!unseen()) return;
       // The leader looked away with the wheel in hand: she stops, and a friend may take it.
       if (helm() === 0) { setHelm(NOBODY); Object.assign(hull, STILL); }
-      if (helm() !== NOBODY) keep();
+      if (helm() !== NOBODY) owed = true;
+      if (owed && now - keptAt >= SAVE_MS) { keptAt = now; owed = false; keep(); }
       flies(dt);
     },
   });

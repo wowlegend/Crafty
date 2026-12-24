@@ -75,6 +75,8 @@ function ribbon(rows: number, cols: number) {
 }
 
 const TRAIL = 72, TRAIL_COLS = 7, EVERY_M = 1.15, LASTS_S = 7.5;
+/** What she drove at, as a share of all she can, and left foam nobody can see. */
+const FAINT = 0.01;
 const SIDE = 34;
 const DROPS = 220;
 /** Over the drawn water by this much, m: the sea's sheet is a coarse one and cuts the corners off a small wave. */
@@ -133,7 +135,10 @@ export function Wake() {
       past.unshift({ x: sx, z: sz, nx: rx, nz: rz, at: now, k: drive * wet, u: made.run });
       if (past.length > TRAIL - 1) past.pop();
     }
-    {
+    // At rest there is none to see, and it was the dearest thing in the cove: seventy rows laid on the waves for nobody.
+    const trails = drive * wet > FAINT || past.some((p) => p.k > FAINT && now - p.at < LASTS_S);
+    if (trailMesh.current) trailMesh.current.visible = trails;
+    if (trails) {
       const P = made.trail.attributes.position as THREE.BufferAttribute, U = made.trail.attributes.uv as THREE.BufferAttribute, C = made.trail.attributes.color as THREE.BufferAttribute;
       const head = { x: sx, z: sz, nx: rx, nz: rz, at: now, k: drive * wet, u: made.run + (last ? Math.hypot(sx - last.x, sz - last.z) : 0) };
       for (let r = 0; r < TRAIL; r++) {

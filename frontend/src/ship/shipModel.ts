@@ -93,12 +93,11 @@ export async function loadShip(urls: Record<'glb' | 'color' | 'normal' | 'orm' |
   const canvas = new THREE.MeshStandardMaterial({ map: sails, normalMap: cloth, emissiveMap: sails, emissive: '#fff1d8', emissiveIntensity: CLOTH_GLOW, roughness: 0.92, metalness: 0, side: THREE.DoubleSide });
   canvas.normalScale.set(0.55, 0.55);
   const dispose = () => {
-    made.ghost?.dispose();
     for (const { geometry: g } of Object.values(geometry)) g.dispose();
     for (const m of [solid, lit, canvas]) m.dispose();
     for (const t of [color, normal, orm, sails, cloth, glass, sky]) t.dispose();
   };
-  const made: Assets & { dispose(): void } = { geometry, solid, lit, canvas, dispose };
+  const made: Worn & { dispose(): void } = { geometry, solid, lit, canvas, dispose };
   return made;
 }
 
@@ -121,17 +120,21 @@ function stretch(m: THREE.InstancedMesh, i: number, ax: number, ay: number, az: 
 
 /** What of loadShip's a ship is made of. */
 interface Worn { geometry: Parts; solid: THREE.MeshStandardMaterial; lit: THREE.MeshStandardMaterial; canvas: THREE.MeshStandardMaterial }
-type Assets = Worn & { ghost?: Worn & { sails: Painting; dispose(): void } };
+export type Ghost = Worn & { sails: Painting; dispose(): void };
 
 const GHOST = { wood: '#74d8bc', light: '#3fe0a8', cloth: '#8dffdc', lamp: '#b8ffe6' };
+/** So many corners are painted before the frame goes on. */
+const CORNERS_A_TURN = 6000;
 /** A ghost of her: the same timbers in the green of deep water, lit from inside themselves, thinning toward the keel and the
- *  mastheads. How much of her there is lies in each corner's alpha, so both renderers draw it with no shader of their own. */
-function ghostOf(assets: Assets) {
-  if (assets.ghost) return assets.ghost;
+ *  mastheads. How much of her there is lies in each corner's alpha, so both renderers draw it with no shader of their own. It is
+ *  another ship's weight, and whoever asks for it lets it go. */
+export async function ghostOf(assets: Worn): Promise<Ghost> {
   const geometry = {} as Parts, ease = THREE.MathUtils.smoothstep;
+  let painted = 0;
   for (const [name, { geometry: g, at }] of Object.entries(assets.geometry)) {
     const own = g.clone(), p = g.getAttribute('position'), c = g.getAttribute('color'), out = new Uint16Array(p.count * 4);
     for (let i = 0; i < p.count; i++) {
+      if (++painted % CORNERS_A_TURN === 0) await turn();
       const y = p.getY(i) + at[1], z = p.getZ(i) + at[2], grey = 0.3 * c.getX(i) + 0.55 * c.getY(i) + 0.15 * c.getZ(i);
       for (let k = 0; k < 3; k++) out[i * 4 + k] = Math.min(65535, (grey * 0.75 + c.getComponent(i, k) * 0.25) * 1.25 * 65535);
       out[i * 4 + 3] = 65535 * (0.3 + 0.68 * ease(y, -0.9, 1.6)) * (1 - 0.28 * ease(y, 9, 16)) * (1 - 0.22 * ease(Math.abs(z), 7, 12));
@@ -143,20 +146,19 @@ function ghostOf(assets: Assets) {
   const solid = assets.solid.clone(); solid.setValues({ ...thin, color: GHOST.wood, emissive: GHOST.light, emissiveMap: assets.solid.map, metalness: 0.4 });
   const lit = assets.lit.clone(); lit.setValues({ ...thin, opacity: 0.95, color: GHOST.lamp, emissive: GHOST.light, map: null, emissiveMap: null });
   const sails = ghostSails(assets.canvas.map!), map = sails.cloth, canvas = assets.canvas.clone(); canvas.setValues({ ...thin, map, emissiveMap: map, emissive: GHOST.cloth, alphaTest: 0.06 });
-  assets.ghost = { geometry, solid, lit, canvas, sails, dispose: () => { for (const { geometry: g } of Object.values(geometry)) g.dispose(); map.dispose(); } };
-  return assets.ghost;
+  return { geometry, solid, lit, canvas, sails, dispose: () => { for (const { geometry: g } of Object.values(geometry)) g.dispose(); map.dispose(); } };
 }
 
 /** What `pose` draws: ShipBody.tsx says what each is. */
 type Look = Record<'set' | 'fill' | 'side' | 'rudder' | 'wheel' | 'gunYaw' | 'gunPitch' | 'recoil' | 'night', number> & { sails?: number; ghost?: number; sink?: number };
-/** One ship: `group` in her own space, `pose(look, seconds)` each frame, `dispose()` for what is hers alone. `ghost`: a ghost of her. */
-export function makeShip(assets: Assets, { ghost = false } = {}) {
-  const { geometry: G, ...worn } = ghost ? ghostOf(assets) : assets;
+/** One ship: `group` in her own space, `pose(look, seconds)` each frame, `dispose()` for what is hers alone. `ghost`: a ghost of her, hers from then on. */
+export function makeShip(assets: Worn, { ghost = null }: { ghost?: Ghost | null } = {}) {
+  const { geometry: G, ...worn } = ghost ?? assets;
   // A ghost fades by herself, and each ship wears her own sails: those materials are hers alone.
   const canvas = worn.canvas.clone(), solid = ghost ? worn.solid.clone() : worn.solid, lit = ghost ? worn.lit.clone() : worn.lit;
   const group = new THREE.Group();
   group.name = 'pirate-ship';
-  const own: { dispose(): void }[] = ghost ? [canvas, solid, lit] : [canvas];
+  const own: { dispose(): void }[] = ghost ? [canvas, solid, lit, ghost] : [canvas];
   let suit = 0;
   const mesh = (name: PartName, material = solid, parent: THREE.Object3D = group, at: Triple = G[name].at) => {
     const m = new THREE.Mesh(G[name].geometry, material);
@@ -255,7 +257,7 @@ export function makeShip(assets: Assets, { ghost = false } = {}) {
       if (cloth) { suit = sails; canvas.map = canvas.emissiveMap = cloth; }
       return;
     }
-    assets.ghost!.sails.more();
+    ghost.sails.more();
     // A ghost: her light comes and goes along her like breath, brighter by night, and flares as she goes under.
     const here = look.ghost ?? 1, sink = look.sink ?? 0, breath = 1 + 0.14 * Math.sin(t * 1.1) + 0.06 * Math.sin(t * 3.7), flare = 1 + 2.2 * Math.sin(Math.PI * Math.min(1, sink * 1.15)), left = here * (1 - Math.max(0, sink - 0.55) / 0.45);
     solid.opacity = 0.96 * left; canvas.opacity = 0.9 * left; lit.opacity = left;

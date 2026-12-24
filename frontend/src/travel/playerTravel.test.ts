@@ -5,7 +5,7 @@ import { PerspectiveCamera } from 'three';
 import { GameMethods } from '../GameMethods.ts';
 import { getInput, resetInput, setActive, setIntent } from '../input/inputState.ts';
 import { travelPlayer } from './playerTravel.ts';
-import { leaveTravel, makeTravel } from './travel.ts';
+import { leaveTravel, makeTravel, travelPose } from './travel.ts';
 
 beforeAll(() => RAPIER.init());
 afterEach(() => { delete GameMethods.hasPower; resetInput(); });
@@ -52,7 +52,7 @@ it('whoever is set down in another place on the line leaves it behind, and the h
     pos.y = 85; // the wall is still there, and they are not
     leaveTravel();
     step();
-    expect([tr.mode, tr.hook, tr.next]).toEqual([null, null, null]);
+    expect([tr.mode, tr.hook, tr.next, travelPose.line]).toEqual([null, null, null, 0]);
     pos.y = 0;
   }
 });

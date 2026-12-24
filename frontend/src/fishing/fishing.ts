@@ -19,8 +19,10 @@ import { talkIsTaken } from '../input/talk.js';
 import { getStance } from '../game/combatStance.js';
 import { worldNow } from '../game/worldClock.js';
 import { getInput } from '../input/inputState.js';
+import { onAway } from '../input/letGo.ts';
 import { eyeOf, gazeOf } from '../render/playerEye.ts';
 import { riding } from '../pets/ride.ts';
+import { reshaped } from '../powers/form.ts';
 import { travelPose } from '../travel/travel.ts';
 import { loadedChunkSet, chunkOf } from '../world/loadedChunks.ts';
 import { surfaceBlockAt } from '../world/climate.ts';
@@ -74,7 +76,7 @@ function clear(eye: Point, to: Point) {
 }
 
 /** Whether the player has the hands to fish, and (free) the peace. */
-const hands = (s: GameState) => s.isAlive !== false && playerFight.doing !== 'swim' && !s.beastFormActive && !s.beastCharging && !riding() && !travelPose.mode && travelPose.line === 0;
+const hands = (s: GameState) => s.isAlive !== false && playerFight.doing !== 'swim' && !s.beastFormActive && !s.beastCharging && !reshaped() && !riding() && !travelPose.mode && travelPose.line === 0;
 const free = (s: GameState) => hands(s) && isCalm(getStance(), s.lastHurtAt, worldNow());
 
 function look() {
@@ -195,7 +197,7 @@ export function installFishing() {
   // The use key held is the rod's button held: its verb is a press alone (input/talk.js).
   window.addEventListener('keydown', (e) => { if (e.code === 'KeyG') keyHeld = !!line; });
   window.addEventListener('keyup', (e) => { if (e.code === 'KeyG') keyHeld = false; });
-  window.addEventListener('blur', () => { keyHeld = held = false; });
+  onAway(() => { keyHeld = held = false; });
   let loadedAt = state().worldLoadedAt;
   useGameStore.subscribe((s) => { if (s.worldLoadedAt !== loadedAt) { loadedAt = s.worldLoadedAt; if (line) stop(); } });
   useGameStore.setState({ fishViews: { Air: FishingAir, View: FishingView, Card: CatchCard, Gauge: LineGauge } });
