@@ -10,8 +10,7 @@ import { HEARTH_BRAZIER } from '../world/homeAnchor.ts';
 import { bearingTo, type Marker, type MarkerKind } from './compassLayout.ts';
 import { GameMethods } from '../GameMethods.ts';
 import { darkShrine, followed, taleMark, type ShrineCache } from './following.ts';
-import { settled } from '../game/road.ts';
-import { mended } from '../game/story.ts';
+import { heartKnown, settled } from '../game/road.ts';
 import type { GameState } from '../store/gameState.ts';
 import type { Flat } from '../types/place.ts';
 
@@ -63,7 +62,7 @@ export function markersNow(state: GameState, pp: Flat, props: CompassProps, cach
   if (shrine) dest('shrine', shrine.worldX, shrine.worldZ);
   const cave = far ? GameMethods.mission?.caves.mouth(pp) : null;
   if (cave) dest('cave', cave.x, cave.z);
-  if (far && (mended(state.missions) > 0 || state.bossDefeated)) { const bh = blightHeartSite(); dest('blight', bh.x, bh.z); }
+  if (heartKnown(state)) { const bh = blightHeartSite(); dest('blight', bh.x, bh.z); }
   const seen = goal?.kind === 'npc' ? goal : tale?.kind === 'npc' ? tale : null;
   if (seen) dest('npc', seen.x, seen.z, HIDE_WITHIN_M.npc, true);
   const opened = props.openedChestIds || EMPTY_SET;
