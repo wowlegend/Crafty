@@ -196,7 +196,7 @@ const EN = {
     'forge.bought': 'Forged: {give}',
     // A relic's change at its tier (ui/relicText.js) and what an item that is not gear is for (the inventory inspector).
     'relic.tier': 'Tier {tier}',
-    'relic.roar': 'Your beast lasts {n} s longer.',
+    'relic.roar': 'Your Heart stays awake {n} s longer, whichever you wear.',
     'relic.debris': 'What you kill leaves a stone circling you, up to {n}. A heavy blow sends them.',
     'relic.passing': 'What a dying monster held jumps to the {n} nearest.',
     'relic.snare': 'Your snare\'s aim is {n} times as wide.',
@@ -339,6 +339,7 @@ const EN = {
     'deny.deleteRule': 'Remove takes back only blocks you placed, never a chest',
     'deny.alreadyFull': 'Already full: keep it for later',
     'deny.noRoom': 'No room to change shape here',
+    'deny.atWheel': 'Let go of the wheel first', 'deny.onDeck': 'A beast needs solid ground: go ashore first',
     'deny.oldStone': 'Old stone. No pick will mark it.',
     'deny.crustedToll': 'Hold your attack beside the crust, then let go: the Toll cracks it.',
     'deny.crustedStone': 'A living crust grips this wall. A pick won\'t do it. Something louder might.',

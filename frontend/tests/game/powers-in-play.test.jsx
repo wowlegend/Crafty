@@ -43,6 +43,7 @@ const { gain, wearRune } = await import('../../src/powers/book.ts');
 const { COST, HOLD_MS, hand, held } = await import('../../src/powers/spells.ts');
 const { holes, orbs } = await import('../../src/powers/fields.ts');
 const { flights } = await import('../../src/powers/stage.ts');
+const { awake } = await import('../../src/powers/build.ts');
 const { deeds: feet } = await import('../../src/game/playerDeeds.ts');
 const { bossCombat } = await import('../../src/game/bossCombat.ts');
 const { resetArms, stepArms } = await import('../../src/arms/armsWorld.ts');
@@ -558,6 +559,20 @@ it('a player who falls with their Heart awake fills the fire again as soon as th
   act(() => useGameStore.setState({ isAlive: true }));
   run(100);
   expect(burn('storm')).toBeGreaterThan(0);
+});
+
+it('a fire that is full again while a Heart is awake keeps it awake, and Ember Fang does so for every Heart', () => {
+  const lasts = (heart, again, relic = null) => {
+    act(() => useGameStore.setState((s) => ({ ember: 100, equipment: { ...s.equipment, relic }, runeBook: { ...s.runeBook, won: [heart], heart } })));
+    act(() => GameMethods.powers.awaken());
+    if (again) { run(1000); act(() => { useGameStore.setState({ ember: 100 }); GameMethods.powers.awaken(); }); expect(S().ember).toBe(0); }
+    const from = awake.until;
+    act(() => GameMethods.powers.rest());
+    const ms = from - awake.from;
+    run(100);
+    return ms;
+  };
+  for (const [heart, ms] of [['prism', 15000], ['giant', 20000]]) expect([lasts(heart), lasts(heart, true), lasts(heart, false, 'Ember Fang')], heart).toEqual([ms, 2 * ms, ms + 4000]);
 });
 
 it('another Heart put on in the middle of a flight leaves the dragon its body until the flight is over', () => {

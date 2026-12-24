@@ -2,6 +2,7 @@
 // thrown, a dodge, a parry, a wound, a kill. The game calls these through GameMethods.powers (arms/strike.ts, player/dodge.ts);
 // what each rune does is in runes/, and here is only the rule every blade follows with none.
 import type { Mob } from '../ecs/entity.ts';
+import { wornAdds } from '../game/relics.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { again, dropBodies, fling, isLoose } from './bodies.ts';
 import { awake, awakeMs, build, wears, woken } from './build.ts';
@@ -128,15 +129,20 @@ export function hurt(by: Mob | null, amount: number) { each('hurt', (f, n) => f(
 /** Something fell to the player's own hand. */
 export function killed(e: Mob) { each('killed', (f, n) => f(e, n)); }
 
-/** The Heart is full, and wakes. */
+/** The Heart is full, and wakes; full again while one is awake, that one goes on. */
 export function awaken(): boolean {
-  if (woken()) return false;
-  if (becomesBeast(build.heart) || (S().beastFormActive && GameMethods.roar)) return GameMethods.roar!();
-  if (!S().spendEmber?.(100)) { notifyDenied('no-ember'); return false; }
-  // Neither is anybody's rider.
-  if ((build.heart === 'dragon' || build.heart === 'giant') && riding()) dismount();
-  const ms = awakeMs(build.heart);
-  Object.assign(awake, { heart: build.heart, from: worldNow(), until: worldNow() + ms });
+  const s = S(), heart = woken() ? awake.heart! : build.heart, { ship } = GameMethods, on = woken(), beast = !on && (becomesBeast(heart) || (s.beastFormActive && !!GameMethods.roar));
+  if (beast && s.beastFormActive) return GameMethods.roar!(); // and out of it again
+  // Both hands are on her wheel: nothing a Heart gives could be used there.
+  if (ship?.steering()) { notifyDenied('at-wheel'); return false; }
+  if ((s.ember ?? 0) < 100) { notifyDenied('no-ember'); return false; }
+  if (beast && ship?.aboard()) { notifyDenied('on-deck'); return false; }
+  // None of the three is anybody's rider.
+  if ((beast || heart === 'dragon' || heart === 'giant') && riding()) dismount();
+  if (beast) return GameMethods.roar!();
+  s.spendEmber?.(100);
+  const ms = awakeMs(heart) + wornAdds(s, 'roarSec') * 1000; // Ember Fang's
+  if (on) awake.until += ms; else Object.assign(awake, { heart, from: worldNow(), until: worldNow() + ms });
   const b = me(), el = bladeHolds() ?? 'storm';
   if (b) {
     const at = { x: b.x, y: b.y - 0.85, z: b.z };
@@ -149,9 +155,10 @@ export function awaken(): boolean {
   }
   shake(2.6);
   S().triggerBloomSpike?.(200);
-  lightBlade(el, ms);
-  HEARTS_DO[build.heart]?.wakes?.();
-  teach(build.heart);
+  lightBlade(el, awake.until - worldNow());
+  if (on) return true;
+  HEARTS_DO[heart]?.wakes?.();
+  teach(heart);
   return true;
 }
 export const floats = () => air.on && !air.slam;

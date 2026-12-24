@@ -33,26 +33,28 @@ describe('the powers page', () => {
     expect(screen.queryByTestId('rune-wild-spell')).toBeNull();
   });
 
-  it('promises no Heart that nothing in the game gives', () => {
+  it('says of every Heart how it is come by, the dragon\'s and the giant\'s too', () => {
     render(<HeartPage view={{ ...view, places: { ...view.places, heavy: { ...view.places.heavy, open: false } } }} acts={{ wear: vi.fn(), wake: vi.fn() }} onClose={() => {}} />);
     expect(screen.getByTestId('heart-beast')).toBeTruthy();
-    expect(screen.queryByText(POWER_STRINGS.en['heart.dragon.what'])).toBeNull();
-    expect(screen.queryByText(POWER_STRINGS.en['heart.giant.what'])).toBeNull();
+    for (const who of ['Shadow Dragon', 'giant']) expect(screen.getByText(`Won from the ${who}`)).toBeTruthy();
   });
 
   it('one of three is taken by the press on its card', () => {
     const take = vi.fn();
-    render(<RuneChoice offer={['pull-heavy', 'steel-kill', 'many-blow']} owned={view.owned} onTake={take} onLater={() => {}} />);
+    render(<RuneChoice offer={['pull-heavy', 'steel-kill', 'many-blow']} view={view} onTake={take} onLater={() => {}} />);
     fireEvent.click(screen.getByTestId('choice-steel-kill'));
     expect(take).toHaveBeenCalledWith('steel-kill');
   });
 
-  it('a choice can wait: a finger has a way out of it, and the same three are there the next time', () => {
+  it('a choice can wait while the player looks at what they wear, and the same three are a press away', () => {
     const was = useGameStore.getState(), close = vi.fn();
     useGameStore.setState({ level: 20, runeBook: { ...newBook(), owed: ['spell', 'any'], offer: ['weave-spell', 'pull-spell', 'wild-spell'] } });
     render(<PowersPanel onClose={close} />);
     fireEvent.click(screen.getByTestId('choice-later'));
-    expect(close).toHaveBeenCalledOnce();
+    expect([screen.queryByTestId('rune-choice'), close.mock.calls.length]).toEqual([null, 0]);
+    fireEvent.click(screen.getByTestId('powers-heart'));
+    fireEvent.click(screen.getByTestId('choice-back'));
+    expect(screen.getByTestId('choice-weave-spell')).toBeTruthy();
     expect(useGameStore.getState().runeBook).toMatchObject({ owed: ['spell', 'any'], offer: ['weave-spell', 'pull-spell', 'wild-spell'] });
     useGameStore.setState({ level: was.level, runeBook: was.runeBook });
   });

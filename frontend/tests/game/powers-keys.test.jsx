@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // The powers under the player's own keys: the real Player on a real floor, its listeners, the key map's and the rig.
-import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import React from 'react';
 import { act, cleanup, render } from '@testing-library/react';
 import * as THREE from 'three';
@@ -35,6 +35,8 @@ const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 const { setActive, resetInput } = await import('../../src/input/inputState.ts');
 const { tickWorldClock } = await import('../../src/game/worldClock.ts');
 const { GameMethods } = await import('../../src/GameMethods.ts');
+const { dismount, mount, riding } = await import('../../src/pets/ride.ts');
+const { STRINGS } = await import('../../src/i18n/strings.ts');
 const { ecs, mobsQuery } = await import('../../src/ecs/world.ts');
 const { mobEntity } = await import('../../src/game/mobTypes.ts');
 
@@ -126,6 +128,36 @@ it('R wakes the beast on a machine of two frames a second, and R again leaves it
   key('keydown', 'KeyR');
   run(0.2);
   expect(S().beastFormActive).toBe(false);
+});
+
+describe('R with a full fire never meets silence', () => {
+  let said;
+  const roar = (heart) => {
+    t += 2; // a refusal is said once a second at most
+    said = [];
+    act(() => useGameStore.setState((s) => ({ ember: 100, addNotification: (line) => said.push(line), runeBook: { ...s.runeBook, won: ['dragon', 'giant'], heart } })));
+    key('keydown', 'KeyR'); key('keyup', 'KeyR');
+    run(1.2);
+    return GameMethods.powers.body() ?? (S().beastFormActive ? 'beast' : null);
+  };
+  const ship = (at) => { GameMethods.ship = new Proxy({ steering: () => at === 'wheel', aboard: () => true, verb: () => at === 'wheel' }, { get: (door, k) => door[k] ?? (() => null) }); };
+  afterEach(() => { act(() => GameMethods.powers?.rest()); dismount(); });
+
+  it('in the saddle every Heart gets off and wakes, the beast too', () => {
+    for (const heart of ['dragon', 'giant', 'beast']) {
+      mount('pup', 0);
+      expect([roar(heart), riding(), S().ember, said.filter((l) => l !== 'notice.heart.dragon')]).toEqual([heart, null, 0, []]);
+      act(() => GameMethods.powers.rest());
+      run(1);
+    }
+  });
+
+  it('at the ship\'s wheel none does: the fire is kept and a line says why, and so for the beast on her deck', () => {
+    ship('wheel');
+    for (const heart of ['beast', 'dragon', 'giant']) expect([roar(heart), S().ember, said]).toEqual([null, 100, [STRINGS.en['deny.atWheel']]]);
+    ship('deck');
+    expect([roar('beast'), S().ember, said]).toEqual([null, 100, [STRINGS.en['deny.onDeck']]]);
+  });
 });
 
 const lookDown = (pitch) => { h.camera.rotation.set(-pitch, 0, 0, 'YXZ'); run(0.1); };

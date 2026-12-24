@@ -38,10 +38,10 @@ afterEach(() => { cleanup(); useGameStore.setState(useGameStore.getInitialState(
 describe('a relic reads what it does at its own tier', () => {
   // Ember Fang +4 s a tier; Snare Knot +1 base arc (so tier N is N+1 times as wide); the rune relics one more each tier.
   const WORDS = {
-    'Ember Fang': ['Your beast lasts 4 s longer.', 'Your beast lasts 8 s longer.', 'Your beast lasts 12 s longer.'],
+    'Ember Fang': ['Your Heart stays awake 4 s longer, whichever you wear.', 'Your Heart stays awake 8 s longer, whichever you wear.', 'Your Heart stays awake 12 s longer, whichever you wear.'],
     Lodestone: [3, 4, 5].map((n) => `What you kill leaves a stone circling you, up to ${n}. A heavy blow sends them.`),
     'Snare Knot': ['Your snare\'s aim is twice as wide.', 'Your snare\'s aim is 3 times as wide.', 'Your snare\'s aim is 4 times as wide.'],
-    'Prism Shard': [2, 3, 4].map((n) => `What a dying monster held jumps to the ${n} nearest.`),
+    'Prism Shard': [3, 4, 5].map((n) => `What a dying monster held jumps to the ${n} nearest.`),
   };
 
   it('at every relic and tier, the words match the modifier the game folds', () => {
@@ -59,7 +59,7 @@ describe('a relic reads what it does at its own tier', () => {
     bag({ 'Ember Fang': 1, Lodestone: 1 }, { relicTiers: { 'Ember Fang': 3 } });
     render(<Inventory onClose={() => {}} />);
     hover('Ember Fang');
-    expect(screen.getByTestId('relic-effect').textContent, 'a tier-III Ember Fang read its tier-I words').toBe('Your beast lasts 12 s longer.');
+    expect(screen.getByTestId('relic-effect').textContent, 'a tier-III Ember Fang read its tier-I words').toBe('Your Heart stays awake 12 s longer, whichever you wear.');
     expect(screen.getByTestId('relic-tier').textContent).toBe('Tier III');
     hover('Lodestone');
     expect(screen.getByTestId('relic-effect').textContent).toBe('What you kill leaves a stone circling you, up to 3. A heavy blow sends them.');
@@ -71,7 +71,7 @@ describe('a relic reads what it does at its own tier', () => {
     useGameStore.setState({ equipment: { ...useGameStore.getState().equipment, relic: 'Prism Shard' } });
     render(<Inventory onClose={() => {}} />);
     fireEvent.focus(screen.getByTestId('relic-slot'));
-    expect(screen.getByTestId('relic-effect').textContent, 'the worn tier-II Prism Shard read its tier-I words').toBe('What a dying monster held jumps to the 3 nearest.');
+    expect(screen.getByTestId('relic-effect').textContent, 'the worn tier-II Prism Shard read its tier-I words').toBe('What a dying monster held jumps to the 4 nearest.');
   });
 });
 
