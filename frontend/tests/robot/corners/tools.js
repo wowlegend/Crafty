@@ -16,6 +16,8 @@ const SOLES = 0.9, SKY = 100;
 const EL = ['fire', 'frost', 'storm', 'void'];
 const set = (o) => window.useGameStore.setState(o);
 const hero = () => eyes().hero();
+/** On their feet and ready, with the spells in. */
+const armed = () => hero()?.ready && hero().powers;
 const PAGES = {
   powers: ['showPowers', 'KeyK'], bag: ['showInventory', 'Tab'], quests: ['showQuestLog', 'KeyJ'], build: ['showBuildingTools', 'KeyB'], controls: ['showControls', 'KeyH'],
   trade: ['showTradingInterface'], forge: ['showForge'], crates: ['showCrates'], settings: ['showSettings'], worlds: ['showWorldManager'], friends: ['showFriends'], feats: ['showAchievements'], guide: ['showFieldGuide'],
@@ -130,11 +132,14 @@ export function makeTools(player, see) {
   /** `look()` at every frame while `act` is done and `s` seconds after: all it answered. Two things that wait at once would step the clock twice. */
   async function during(look, act, s = 1) { const out = [look()], id = setInterval(() => out.push(look()), STEP_MS); try { await act(); await seconds(s); } finally { clearInterval(id); } return out; }
 
+  /** The mana that `act` took, and `s` seconds after. Never by what is left: ten come back at once every second (src/systems/useVitality.ts), a whole ball of fire. */
+  async function spends(act, s = 0.2) { const m = await during(() => S().mana, act, s); return m.slice(1).reduce((n, v, i) => n + Math.max(0, m[i] - v), 0); }
+
   // ---- the start
   /** Nobody walks into a scene who is not in it: what the land puts out by itself goes, until `wild()`. */
   const sweep = () => { for (const e of mobs()) if (e.natural && !e.scene) eyes().mobs.world.remove(e); };
   const wild = () => { clearInterval(quiet); quiet = 0; };
-  const alone = () => { for (const e of mobs()) if (!e.isNPC) eyes().mobs.world.remove(e); for (const e of [...eyes().loot.entities]) eyes().loot.world.remove(e); };
+  const alone = () => { for (const e of mobs()) if (!e.isNPC && !e.isAlly) eyes().mobs.world.remove(e); for (const e of [...eyes().loot.entities]) eyes().loot.world.remove(e); };
   const over = () => { wild(); hands.rest(); fits(); };
   /** Load `from` into the game that is running, as Load does; or stand in the world this page was opened on (`opened`). */
   async function start(from = {}, { opened = false } = {}) {
@@ -166,8 +171,9 @@ export function makeTools(player, see) {
     alone();
     if (!from.wild) quiet = setInterval(sweep, 150);
     await player.play();
+    if (opened) await down();
     look(at.yaw ?? 0, 0);
-    if (!await soon(() => hero()?.ready, 8)) say('the hero was not ready to fight 8 s after the start');
+    if (!await soon(armed, 8)) say('the hero was not ready to fight 8 s after the start');
     await view(from.view ?? 'behind');
     await seconds(0.3);
     alone();
@@ -175,6 +181,10 @@ export function makeTools(player, see) {
     mark = { health: S().playerHealth, mana: S().mana, ember: S().ember, coins: S().coins, xp: S().totalXP, at: body() };
     return at;
   }
+
+  /** On a page that has just opened the title's camera comes down to the hero for 1.7 s (src/render/titleView.ts): until then a press is no blow, and a view set outright is
+   *  taken for a turn of it. And the spells' own code comes after the hero's: until then their keys choose one and throw none (src/input/InputManager.tsx). */
+  async function down() { await seconds(2); await soon(() => hero()?.powers, 12); }
 
   // ---- looking and standing
   /** The view that way at once, radians: yaw 0 looks along -z, and pitch up is more. */
@@ -260,9 +270,11 @@ export function makeTools(player, see) {
     await step(2);
     while (hands.busy?.()) await step();
   }
-  /** Up on the grown pup, by looking round for it and Talk; false when it never came. `from` has to give one: pup: { stage: 3 }. */
-  async function mountUp() {
+  /** Up on the grown pup, by looking round for it and Talk, and a few steps to and fro when a whole turn found it nowhere (`walks`); false when it never came. `from` has to give
+   *  one: pup: { stage: 3 }. */
+  async function mountUp({ walks = true } = {}) {
     for (let i = 0; i < 60; i++) {
+      if (walks && i % 14 === 13) await run({ f: i % 28 === 13 ? 1 : -1 }, 0.45);
       const say = byId('act-prompt')?.dataset.act;
       if (say === 'climb' || say === 'act.climb' || /climb|骑/i.test(prompt() ?? '')) { await talk(); if (await soon(() => hero().doing === 'ride', 1.5)) return true; }
       look(yaw() + 0.5, -0.2); await seconds(0.35);
@@ -314,7 +326,7 @@ export function makeTools(player, see) {
 
   return {
     onDisk, full, fits, otherTab, turn, size, leaves, sounds, music, drink, fell,
-    ok, is, between, say, faults, notes, soon, watch, during, start, over, alone, wild, look, lookAt, yaw, ahead, view, put, lift, foe, up, chest, now, holds,
+    ok, is, between, say, faults, notes, soon, watch, during, spends, start, down, over, alone, wild, look, lookAt, yaw, ahead, view, put, lift, foe, up, chest, now, holds,
     cast, strike, dodge, jump, run, wake, press, talk, prompt, reads, heard, page, tap, mountUp, set, byId, openPanel, nearestShrine, landAt,
     seconds, step, hands, player, picture: player.picture,
     /** The hero, as robotEyes tells: { ready, move, reaction, guard, behind, stage, doing, grounded, body }. */

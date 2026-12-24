@@ -50,8 +50,16 @@ async function wakeShrine(t) {
 }
 const NOBODY = { hearth: 'cold', story: 0, night: 0, paid: 0, level: 1 };
 
-/** What a creature in the squad does to whoever is near, by itself. */
-const SKILL = { slagrunner: 'burn', frostkit: 'spellSlow', jackalumen: null };
+/**
+ * What a creature in the squad does to whoever is near, by itself (game/creatureSkills.ts), beside the blow that every one of them strikes at one foe: `did` reads it off
+ * two foes, from what each lost in every frame. A slagrunner's fire is its own and no state of the foe's: both lose a little again, second after second, long before it runs again.
+ */
+const both = (lost) => lost.slice(-150).filter(([a, b]) => a > 0 && b > 0).length;
+const SKILL = {
+  slagrunner: { says: 'runs through both and leaves them burning', did: (_t, _es, lost) => both(lost) >= 3 },
+  frostkit: { says: 'slows whom it bites', did: (t, es) => es.some((e) => t.holds(e, 'spellSlow') && e.spellSlowMult < 1) },
+  jackalumen: { says: 'strikes one after the other in one leap', did: (_t, _es, lost) => both(lost) >= 1 },
+};
 
 export const foes = [
   {
@@ -60,14 +68,17 @@ export const foes = [
     async play(_p, _s, t) {
       const e = t.foe('zombie', { d: 1.8, hp: 9000 }), acts = new Set(), falls = [];
       let hp = S().playerHealth;
-      await t.watch(() => {
+      // Which of the two it does is a throw of dice, one slam in three where it stands near enough for one: half a minute without a slam is one in eight.
+      const seen = () => falls.length >= 3 && acts.has('slam') && Math.max(...falls) > Math.min(...falls) * 1.4;
+      await t.soon(() => {
         t.lookAt(t.chest(e));
         if (e.act) acts.add(e.act);
         if (S().playerHealth < hp - 0.5) falls.push(Math.round((hp - S().playerHealth) * 10) / 10);
         if (S().playerHealth < S().maxHealth * 0.6) t.set({ playerHealth: S().maxHealth });
         hp = S().playerHealth;
-      }, 28);
-      t.ok(falls.length >= 3, `it struck ${falls.length} times in 28 s`);
+        return seen();
+      }, 80);
+      t.ok(falls.length >= 3, `it struck ${falls.length} times`);
       t.ok(acts.has('slam'), `it did ${[...acts].join(', ') || 'one thing only'}`);
       t.ok(Math.max(...falls) > Math.min(...falls) * 1.4, `its blows cost ${falls.join(', ')}`);
       return { falls, acts: [...acts] };
@@ -127,14 +138,16 @@ export const foes = [
       t.is(allies().map((a) => a.type).sort(), ['spider', 'zombie'], 'who follows the hero');
     },
   },
-  ...Object.entries(SKILL).map(([type, leaves]) => ({
+  ...Object.entries(SKILL).map(([type, { says, did }]) => ({
     id: `foes-skill-${type}`, proves: [`foes-${type}-skill`], from: { squad: [type] },
-    does: `${type} in the squad goes at who is near with its own skill`,
+    does: `a ${type} in the squad goes at who is near and ${says}`,
     async play(_p, _s, t) {
       if (!t.ok(await t.soon(() => allies().some((a) => a.type === type), 10), 'it never came')) return;
-      const es = [post(t, { d: 3 }), post(t, { d: 3, side: 2 })];
-      t.ok(await t.soon(() => es.some((e) => lost(e) > 0), 16), 'in sixteen seconds it hurt nobody');
-      if (leaves) t.ok(await t.soon(() => es.some((e) => t.holds(e, leaves)), 12), `nobody was left with ${leaves}`);
+      const es = [post(t, { d: 3 }), post(t, { d: 3, side: 2 })], falls = [];
+      let had = es.map((e) => e.health);
+      const done = await t.soon(() => { falls.push(es.map((e, i) => had[i] - e.health)); had = es.map((e) => e.health); return did(t, es, falls); }, 16);
+      t.ok(es.some((e) => lost(e) > 0), 'in sixteen seconds it hurt nobody');
+      t.ok(done, `it struck like any other: ${falls.filter((f) => f.some(Boolean)).map((f) => f.map((n) => n.toFixed(0)).join('/')).join(' ')}`);
     },
   })),
   {
@@ -235,10 +248,8 @@ export const foes = [
         t.set({ playerHealth: S().maxHealth, mana: S().maxMana });
         const c = S().gameCamera.position, p = boss.position;
         t.look(Math.atan2(-(p.x - c.x), -(p.z - c.z)), Math.atan2(p.y + 1 - c.y, Math.hypot(p.x - c.x, p.z - c.z)));
-        const mana = S().mana;
-        await t.hands.spell(0, true, t.step); await t.seconds(1);
         // The stream is paid for as it burns; a rune's blade when it is let go.
-        const streams = S().mana < mana - 14;
+        const streams = await t.spends(async () => { await t.hands.spell(0, true, t.step); await t.seconds(1); }, 0) > 14;
         await t.hands.spell(0, false, t.step); await t.seconds(0.8);
         if (!streams) return;
       }
@@ -256,7 +267,7 @@ export const foes = [
       if (!t.ok(await t.soon(() => theirs().length > 0, 50), 'fifty seconds into the night nobody came')) return;
       const e = theirs().sort((a, b) => far(a.position, body()) - far(b.position, body()))[0];
       await t.put({ x: e.position.x, z: e.position.z + 3 });
-      Object.assign(e, { speed: 0, damage: 0 }); e.health = e.maxHealth * 0.15;
+      Object.assign(e, { speed: 0, damage: 0, readyAt: 1e15, againAt: 1e15 }); e.health = e.maxHealth * 0.15; // a hound that only cannot walk still leaps out of the aim
       const had = S().squad.length;
       for (let i = 0; i < 3 && S().squad.length === had && t.up(e); i++) {
         await t.put({ x: e.position.x, z: e.position.z + 2.6 });
@@ -269,15 +280,20 @@ export const foes = [
   },
   {
     id: 'foes-relight', proves: ['foes-mix-fire-pup-talk'], from: { at: 'home', time: 'night' },
-    does: 'the fire is lit again by a press beside it, also with a Husk about',
+    does: 'with a Husk at the hero the press beside a fire that is out says why it stays out, and lights it once the Husk is gone',
     async play(_p, _s, t) {
       t.set({ hearthFlame: 0 }); await t.seconds(0.5);
       await t.put({ x: HEARTH_BRAZIER.x, z: HEARTH_BRAZIER.z + 2.2, y: HEARTH_Y + 1 });
       t.lookAt({ ...HEARTH_BRAZIER, y: HEARTH_Y + 2 }); await t.seconds(0.4);
-      t.foe('zombie', { d: 0, side: 2.4, hp: 9000 });
+      const e = t.foe('zombie', { d: 0, side: 2.4, hp: 9000 });
       await t.seconds(0.6);
+      // Not with the siege still on the brazier (input/talk.ts kindleIfNear): a fight is had or left first.
       const said = await t.heard(() => t.talk(), 1);
-      t.ok(S().hearthFlame > 0, `the prompt "${t.prompt()}", the answer ${said.join(' | ') || 'nothing'}, and the fire is out`);
+      t.is(S().hearthFlame, 0, 'the flame, lit in the middle of a fight');
+      t.ok(said.length > 0, `the prompt "${t.prompt()}", a press, and no word why the fire is out`);
+      eyes().mobs.world.remove(e);
+      for (let i = 0; i < 6 && !(S().hearthFlame > 0); i++) { await t.seconds(2); await t.talk(); }
+      t.ok(S().hearthFlame > 0, `twelve seconds after the fight the prompt is "${t.prompt()}", and the fire is out`);
     },
   },
   {
@@ -288,7 +304,9 @@ export const foes = [
       const es = [t.foe('zombie', { d: 5 }), t.foe('spider', { d: 5, side: 4 }), t.foe('skeleton', { d: 9 }), t.foe('zombie', { d: -5 })];
       await t.seconds(20);
       t.is(S().playerHealth, t.was.health, 'health after twenty seconds in the box');
-      t.ok(es.every((e) => far(e.position, body()) > 1.6), `one stands ${Math.min(...es.map((e) => far(e.position, body()))).toFixed(1)} m from the hero`);
+      // The box is three wide within, and a Spider sits on its roof: that one is kept out as well.
+      const within = es.filter((e) => Math.abs(e.position.x - t.spot.x) < 1.6 && Math.abs(e.position.z - t.spot.z) < 1.6 && e.position.y < t.spot.y + 3);
+      t.is(within.map((e) => `${e.type} ${far(e.position, body()).toFixed(1)} m off, ${(e.position.y - t.spot.y).toFixed(1)} up`), [], 'in the box with the hero');
     },
   },
   // ---- who gets the prize
@@ -478,11 +496,12 @@ export const foes = [
       if (!t.ok(S().shrineHold, 'the hold was over before its time')) return;
       S().damagePlayer(99999, 'corner'); await t.step(2);
       t.is(S().isAlive, false, 'alive after a deadly blow');
-      const said = await t.heard(() => t.seconds(2), 0.5);
+      await t.seconds(2);
       t.is(S().litShrines.includes(key), false, 'lit by whoever fell before its end');
       t.is(S().shrineHold, null, 'the hold');
-      t.ok(said.length > 0, 'nothing says that the light was lost');
-      await player.rise(); await t.seconds(0.5);
+      // Nothing is said over the fallen: what came meanwhile waits till they are up (src/ui/useNotices.ts).
+      const said = await t.heard(() => player.rise(), 6);
+      t.ok(said.some((w) => /shrine|神龛/i.test(w)), `back on their feet nothing says that the light was lost: ${said.join(' | ') || 'no word'}`);
       await t.put(t.spot); t.look(0, 0); await t.seconds(0.5);
       await wakeShrine(t);
     },

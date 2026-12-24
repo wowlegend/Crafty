@@ -8,7 +8,7 @@ import { makeDay, MEETS, stepDay, type Day } from '../world/villageDay.ts';
 import type { NeighbourRole } from '../world/hubLayout.ts';
 import { currentBeat, PAYS } from '../night/questSpine.ts';
 import { floorsFor, heightGridAt, snapMob } from '../game/localPath.ts';
-import { floorUnderPoint } from '../game/mobFloor.ts';
+import { floorUnderPoint, withBuilt } from '../game/mobFloor.ts';
 import { strikesToApply, holdStagger } from '../game/perfectDodge.ts';
 import { playerSensePoint } from './playerSensePoint.ts';
 
@@ -269,14 +269,14 @@ export const AIWorkerSystem = () => {
     if (mobsQuery.entities.some(hunts)) _ways.update(prey, now, getMobFloor, store.getGroundRev?.());
 
     // Nobody has come in from the title yet: what hunts waits where it stands, or a hero saved among monsters wakes in the midst of them.
-    const nobodyYet = store.atTitle && !inCompany();
+    const nobodyYet = store.atTitle && !inCompany(), floors = getMobFloor && withBuilt(getMobFloor, store.worldBlocks);
     const mobs = mobsQuery.entities.filter((e) => e && e.health > 0 && !e.isStatic && !e.remote && !e.missionSleeps && (e.passive || !nobodyYet)).map((e) => {
       const { x, y, z } = e.position;
       // One held or thrown (powers/bodies.ts), or whose body is still on its way (render/MobModel.tsx), does nothing at all.
       const slow = e.gripped || e.unmade ? 0 : spellSlowFactor(e, now);
       if (e.passive || !(e.isAggro || Number.isFinite(e.marchX))) return buildMobPayload(e, { slow, now });
       // Of FLOORS as its feet see them: a roof over a column is not a wall in it.
-      const heightGrid = getMobFloor ? heightGridAt(x, z, y - FEET_M, floorsFor(e, getMobFloor)) : [];
+      const heightGrid = floors ? heightGridAt(x, z, y - FEET_M, floorsFor(e, floors)) : [];
       // One that keeps to a height of its own (floorsFor) finds its own way: the shortest may be over the edge.
       const way = e.isAggro && e.missionFloor == null ? _ways.step(e.prey ?? 0, x, z, y - FEET_M) : null;
       if (e.isAggro) lookFirst(e, prey, now, store.arrowFlies);

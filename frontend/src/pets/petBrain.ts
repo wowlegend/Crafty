@@ -12,7 +12,7 @@ import { isSpared } from '../game/allegiance.ts';
 import { readSnareState } from '../game/snareChannel.ts';
 import { bossTargets, ON_THE_GROUND } from '../game/bossCombat.js';
 import { groundForMover } from '../game/mobFloor.ts';
-import { APART_M } from '../game/beside.ts';
+import { APART_M, besidePlayer } from '../game/beside.ts';
 import { blowLands, feetOf } from '../combat/blowPath.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { me } from '../net/players.ts';
@@ -48,7 +48,8 @@ const FIGHT_M = 15; // a foe this near the player is one it goes for
 const LOST_M = 42;
 const STUCK_MS = 2500;
 const STOREY_M = 4; // beside its player and this far over or under them, it is on another floor
-const PET_M = 3;
+const PET_M = 3, UNDERFOOT_M = 1;
+const SET_DOWN = [NEAR, 1.4]; // where it is set down by its player: in reach of their hand
 const FEET = 0.9 + EYE_HEIGHT_M; // the eye over the feet of a player on foot
 
 /** Its body: `next` the age it is about to be seen to reach, feet at (x, y, z), `yaw` its heading (0 looks down +z, as the models do), and the stamps its clips read. */
@@ -70,12 +71,10 @@ export function playerFeet(): Feet {
 }
 const floorAt = (s: PetGame, x: number, z: number, feet: number): number => groundForMover(s.getMobFloor, s.getMobGroundLevel, x, z, feet, true) ?? NaN;
 
-/** Stand it behind its player on the floor they stand on, `level`; where that spot is a wall or another floor, at their feet. */
-function placeBy(s: PetGame, p: Feet, level: number, behind = 3) {
-  const a = pet.yaw + Math.PI;
-  const x = p.x + Math.sin(a) * behind, z = p.z + Math.cos(a) * behind;
-  const y = floorAt(s, x, z, level);
-  if (!Number.isFinite(y) || Math.abs(y - level) >= STOREY_M) { pet.x = p.x; pet.y = level; pet.z = p.z; } else { pet.x = x; pet.y = y; pet.z = z; }
+/** Stand it beside its player on the floor they stand on, `level`, and at their feet where there is no room. */
+function placeBy(s: PetGame, p: Feet, level: number) {
+  const feet = { x: p.x, y: level, z: p.z }, at = besidePlayer(s.getMobFloor, feet, pet.yaw + Math.PI, SET_DOWN) ?? feet;
+  pet.x = at.x; pet.y = at.y; pet.z = at.z;
   pet.placed = true;
   pet.freeAt = pet.withAt = worldNow();
 }
@@ -122,7 +121,9 @@ export function stepPet(dt: number) {
   // Out of sight while they sail, or it would run along the sea bed under them. What it has earned it grows into ashore.
   if (GameMethods.ship?.aboard()) { pet.placed = false; if (grows) grows.since = now; return; }
   // The ground under a player who flies, hangs or falls is where it keeps up with them.
-  const under = floorAt(s, p.x, p.z, p.y), level = Number.isFinite(under) ? under : pet.placed ? pet.y : p.y;
+  const under = floorAt(s, p.x, p.z, p.y);
+  if (!pet.placed && Number.isNaN(under)) return; // the land of a page that has just opened is still to come: it would stand in its player for good
+  const level = Number.isFinite(under) ? under : pet.placed ? pet.y : p.y;
   const apart = Math.hypot(pet.x - p.x, pet.z - p.z), off = Math.abs(pet.y - level);
   if (apart > FAR + NEAR || off < STOREY_M) pet.withAt = now;
   if (!pet.placed || apart > LOST_M || off > 30 || now - pet.withAt > STUCK_MS) placeBy(s, p, level);
@@ -150,7 +151,7 @@ export function stepPet(dt: number) {
   if (heel) { tx = heel.x; tz = heel.z; }
   const dx = tx - pet.x, dz = tz - pet.z, d = Math.hypot(dx, dz);
   let went = 0;
-  const going = (heel ? apart : d) > stop || (!f && pet.mps > 0.5 && d > near);
+  const going = (heel ? apart > stop || apart < UNDERFOOT_M : d > stop) || (!f && pet.mps > 0.5 && d > near);
   if (going) {
     const pace = Math.min(can.speed * run, f || errand ? Infinity : 2 + (d - near) * 3.2);
     const step = Math.min(pace * dt, Math.max(0, d - (f || errand ? stop : near)));
@@ -233,11 +234,11 @@ export function growPet(won = false) {
 /** Whether the pup is in reach and what the player looks at: it is always near, and must not come between them and a villager. */
 function petAtHand(s: PetGame) {
   if (!s.pup || !pet.placed) return false;
-  const p = playerFeet();
-  if (Math.hypot(pet.x - p.x, pet.z - p.z) > PET_M || Math.abs(pet.y - p.y) > 2.5) return false;
+  const p = playerFeet(), dx = pet.x - p.x, dz = pet.z - p.z, d = Math.hypot(dx, dz);
+  if (d > PET_M || Math.abs(pet.y - p.y) > 2.5) return false;
   const c = s.gameCamera;
-  if (!c) return true;
-  const e = c.matrixWorld.elements, dx = pet.x - p.x, dz = pet.z - p.z, d = Math.hypot(dx, dz) || 1;
+  if (!c || d < UNDERFOOT_M) return true; // whoever stands in its fur need not look round for it
+  const e = c.matrixWorld.elements;
   return (-e[8] * dx - e[10] * dz) / d / (Math.hypot(e[8], e[10]) || 1) >= 0.75;
 }
 const petCarries = (s: PetGame) => !!s.pup && s.pup.stage >= 3 && !!s.pup.name && !s.beastFormActive && !reshaped();

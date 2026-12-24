@@ -1,9 +1,9 @@
-// robotEyes.ts: what the robot player (tests/robot) sees beside the store: the creatures, what lies on the ground, the missions, the stars that fall, the dragon, the ship, the trees that stand, the ore,
+// robotEyes.ts: what the robot player (tests/robot) sees beside the store: the monsters and the people, the squad, what lies on the ground, the missions, the stars that fall, the dragon, the ship, the trees that stand, the ore,
 // what the powers have done, what the hero is about, how often they were taken out of rock and the world's clock. It plays the build players get, so this ships in it. It only reads: every press goes in as a key, a click
 // or a touch.
 import { GameMethods } from './GameMethods.ts';
 import { lyingAbout } from './ecs/lying.ts';
-import { lootDropsQuery, mobsQuery } from './ecs/world.ts';
+import { alliesQuery, lootDropsQuery, mobsQuery } from './ecs/world.ts';
 import { missionRuns } from './missions/live.ts';
 import { bossCombat } from './game/bossCombat.js';
 import { deeds } from './game/playerDeeds.ts';
@@ -23,9 +23,11 @@ function hero() {
     ready: f.ready, move: f.me.move?.clip ?? '', reaction: f.me.reaction?.kind ?? '', guard: f.me.guard.up, yaw: f.me.yaw, behind: f.behind, stage: f.stage, doing: f.doing, grounded: f.grounded,
     /** A Heart's own body, while it is awake. */
     body: GameMethods.powers?.body() ?? null,
+    /** Whether the spells' own code is in: a press before that only chooses one. */
+    powers: !!GameMethods.powers,
   };
 }
 
 const stars = () => { const sky = GameMethods.mission?.secrets.stars; return sky?.near().map((s) => ({ ...s, age: sky.age(s) })) ?? []; };
 
-export const robotEyes = Object.freeze({ stars, mobs: mobsQuery, loot: lootDropsQuery, lying: lyingAbout, missions: missionRuns, boss: bossCombat, ship, met, trees: loadedTrees.chunks, ore: loadedOre.chunks, hero, freed: () => deeds.freed, now: worldNow });
+export const robotEyes = Object.freeze({ stars, mobs: mobsQuery, squad: alliesQuery, loot: lootDropsQuery, lying: lyingAbout, missions: missionRuns, boss: bossCombat, ship, met, trees: loadedTrees.chunks, ore: loadedOre.chunks, hero, freed: () => deeds.freed, now: worldNow });
