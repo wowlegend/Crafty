@@ -8,10 +8,10 @@ import { climateAt } from './heightAt.ts';
 import { hexLinear } from './farPalette.ts';
 import type { Noise } from './worldNoise.ts';
 
-/** The two colours of a land's band, one to each side, and how thick they stand. Each has more blue in it than green, by which the land knows them (world/farSward.ts). */
+/** The two colours of a land's band, one to each side, and how thick they stand. Sand and bare rock have none: with no grass to stand in, a band there was spilled paint. Each has more blue in it than green, by which the land knows them (world/farSward.ts). */
 const KINDS: Readonly<Partial<Record<BiomeName, readonly [string, string, number]>>> = {
   plains: ['#A47CF4', '#FF8FCF', 1], meadow: ['#F0364F', '#FF93BC', 1], forest: ['#8C9BFF', '#E6BEFF', 0.9], taiga: ['#E056A8', '#FAD2EC', 0.9],
-  swamp: ['#A866CC', '#E2CCF2', 0.6], jungle: ['#FF3F7E', '#FF90C6', 0.7], savanna: ['#D4465C', '#F6CFE0', 0.7], mesa: ['#9C62D8', '#F29AD6', 0.6], desert: ['#C865CE', '#FBDDF4', 0.5],
+  swamp: ['#A866CC', '#E2CCF2', 0.6], jungle: ['#FF3F7E', '#FF90C6', 0.7], savanna: ['#D4465C', '#F6CFE0', 0.7],
 };
 const ROWS = BIOME_NAMES.map((n) => { const k = KINDS[n]; return k ? { a: hexLinear(k[0]), b: hexLinear(k[1]), thick: k[2] } : null; });
 

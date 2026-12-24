@@ -17,7 +17,7 @@ describe('rivers of flowers', () => {
         expect((Math.max(r, b) - g) / Math.max(r, b), name).toBeGreaterThan(0.15);
         expect(b, name).toBeGreaterThan(g);
       }
-      if (name === 'snow') expect(on).toBe(0); else { expect(on / n, name).toBeGreaterThan(0.03); expect(on / n, name).toBeLessThan(0.2); }
+      if (['snow', 'mesa', 'desert'].includes(name)) expect(on, name).toBe(0); else { expect(on / n, name).toBeGreaterThan(0.03); expect(on / n, name).toBeLessThan(0.2); }
     });
   });
 });
