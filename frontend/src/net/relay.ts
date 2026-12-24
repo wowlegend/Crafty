@@ -96,7 +96,8 @@ export function relayLink(code: string, id: string, side: 'host' | 'friend'): Li
       wanted = silent = false;
       quiet = 0;
       if (old) setTimeout(() => old.close(ENDS.again), LAST_WORDS_MS);
-      for (const [n, text] of kept) write(n, text);
+      // A beat of link.ts that waited here would tell the length of the break as the length of the way: only its number goes.
+      for (const [n, text] of kept) write(n, /^[pq]/.test(text) ? '' : text);
       if (met) return;
       met = true;
       for (const p of [safe, fast]) { p.readyState = 'open'; p.onopen?.(new Event('open')); }
