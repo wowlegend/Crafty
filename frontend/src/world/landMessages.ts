@@ -53,6 +53,8 @@ export interface ChunkMesh extends ChunkAt, ReturnType<typeof packMesh> {
   cover?: Cover | null;
   /** Its trees and stumps (world/treeSpots.ts). */
   trees?: Float32Array;
+  /** Where its ore stands out of the rock (world/caves/ore.ts oreSpots). */
+  ores?: Float32Array;
   /** What of its trees and stones a body meets. */
   treeShape?: { positions: Float32Array; indices: ReturnType<typeof packIndices> } | null;
 }

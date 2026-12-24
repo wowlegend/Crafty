@@ -93,3 +93,9 @@ export function wardAt(noise2D: Noise, landAt: LandAt, wx: number, y: number, wz
   const made = madeAt(noise2D, landAt, wx, y, wz);
   return made === 'air' ? null : made;
 }
+
+/** Whether a column lies over a mission's own halls, whose light is their own (world/caves/light.ts). */
+export function missionOver(noise2D: Noise, landAt: LandAt, wx: number, wz: number) {
+  const sites = missionSites(noise2D, landAt);
+  return MISSION_SITES.some(({ id, box }) => { const p = toLocal(sites[id], wx, wz); return p.x > box.x0 - 3 && p.x < box.x1 + 3 && p.z > box.z0 - 3 && p.z < box.z1 + 3; });
+}
