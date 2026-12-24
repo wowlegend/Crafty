@@ -1,0 +1,152 @@
+[11s] 1: moved, macOS 26.7.3, Safari 27.2
+[19s] moved, first, title: the page's own: null in 0 ms; a frame's: null in 45 ms
+[19s] moved, first: title of page 8199
+[20s] moved, first: NO CARD of page 8199
+[20s] moved, first, no card 1: the page's own: null in 0 ms; a frame's: null in 5 ms
+[21s] moved, first, no card 2: the page's own: null in 0 ms; a frame's: null in 3 ms
+[22s] moved, first, no card 3: the page's own: null in 1 ms; a frame's: null in 4 ms
+[23s] moved, first, no card 4: the page's own: null in 1 ms; a frame's: null in 5 ms
+[82s] moved, title: the page's own: null in 0 ms; a frame's: null in 25 ms
+[82s] moved: title of page 8265
+[83s] moved: nothing yet of page 8265
+[85s] moved: NO CARD of page 8265
+[85s] moved, no card 1: the page's own: null in 0 ms; a frame's: null in 5 ms
+[86s] moved, no card 2: the page's own: null in 0 ms; a frame's: null in 2 ms
+[87s] moved, no card 3: the page's own: null in 0 ms; a frame's: null in 4 ms
+[88s] moved, no card 4: the page's own: null in 0 ms; a frame's: null in 2 ms
+[147s] the new one, then again: STOPPED Cannot read properties of null (reading 'ask')
+[153s] 1: the old one, then the new one, macOS 26.7.3, Safari 27.2
+[156s] the old one, then the new one, first, title: the page's own: null in 102 ms; a frame's: null in 44 ms
+[157s] the old one, then the new one, first: title of page 8338
+[158s] the old one, then the new one, first: nothing yet of page 8338
+[159s] the old one, then the new one, first: NO CARD of page 8338
+[159s] the old one, then the new one, first, no card 1: the page's own: null in 1 ms; a frame's: null in 3 ms
+[160s] the old one, then the new one, first, no card 2: the page's own: null in 1 ms; a frame's: null in 4 ms
+[161s] the old one, then the new one, first, no card 3: the page's own: null in 0 ms; a frame's: null in 3 ms
+[162s] the old one, then the new one, first, no card 4: the page's own: null in 0 ms; a frame's: null in 3 ms
+[218s] the old one, then the new one, title: the page's own: null in 0 ms; a frame's: null in 11 ms
+[219s] the old one, then the new one: title of page 8402
+[220s] the old one, then the new one: nothing yet of page 8402
+[222s] the old one, then the new one: NO CARD of page 8402
+[222s] the old one, then the new one, no card 1: the page's own: null in 0 ms; a frame's: null in 4 ms
+[223s] the old one, then the new one, no card 2: the page's own: null in 0 ms; a frame's: null in 4 ms
+[224s] the old one, then the new one, no card 3: the page's own: null in 1 ms; a frame's: null in 6 ms
+[225s] the old one, then the new one, no card 4: the page's own: null in 0 ms; a frame's: null in 3 ms
+[286s] 2: moved, macOS 26.7.3, Safari 27.2
+[289s] moved, first, title: the page's own: null in 0 ms; a frame's: null in 32 ms
+[289s] moved, first: title of page 8472
+[291s] moved, first: nothing yet of page 8472
+[293s] moved, first: NO CARD of page 8472
+[293s] moved, first, no card 1: the page's own: null in 0 ms; a frame's: null in 4 ms
+[294s] moved, first, no card 2: the page's own: null in 1 ms; a frame's: null in 5 ms
+[295s] moved, first, no card 3: the page's own: null in 0 ms; a frame's: null in 3 ms
+[296s] moved, first, no card 4: the page's own: null in 0 ms; a frame's: null in 4 ms
+[353s] moved, title: the page's own: null in 2 ms; a frame's: null in 5 ms
+[353s] moved: title of page 8535
+[354s] moved: nothing yet of page 8535
+[356s] moved: NO CARD of page 8535
+[356s] moved, no card 1: the page's own: null in 1 ms; a frame's: null in 6 ms
+[357s] moved, no card 2: the page's own: null in 0 ms; a frame's: null in 3 ms
+[358s] moved, no card 3: the page's own: null in 0 ms; a frame's: null in 2 ms
+[359s] moved, no card 4: the page's own: null in 0 ms; a frame's: null in 3 ms
+[418s] 2: the new one, then again, macOS 26.7.3, Safari 27.2
+[424s] the new one, then again, first, title: the page's own: null in 80 ms; a frame's: null in 161 ms
+[424s] the new one, then again, first: title of page 8605
+[425s] the new one, then again, first: nothing yet of page 8605
+[426s] the new one, then again, first: NO CARD of page 8605
+[426s] the new one, then again, first, no card 1: the page's own: null in 0 ms; a frame's: null in 3 ms
+[427s] the new one, then again, first, no card 2: the page's own: null in 0 ms; a frame's: null in 5 ms
+[429s] the new one, then again, first, no card 3: the page's own: null in 0 ms; a frame's: null in 4 ms
+[430s] the new one, then again, first, no card 4: the page's own: null in 0 ms; a frame's: null in 2 ms
+[486s] the new one, then again, title: the page's own: null in 1 ms; a frame's: null in 9 ms
+[486s] the new one, then again: title of page 8669
+[487s] the new one, then again: nothing yet of page 8669
+[488s] the new one, then again: NO CARD of page 8669
+[488s] the new one, then again, no card 1: the page's own: null in 0 ms; a frame's: null in 2 ms
+[489s] the new one, then again, no card 2: the page's own: null in 0 ms; a frame's: null in 2 ms
+[490s] the new one, then again, no card 3: the page's own: null in 0 ms; a frame's: null in 2 ms
+[491s] the new one, then again, no card 4: the page's own: null in 1 ms; a frame's: null in 3 ms
+[552s] 2: the old one, then the new one, macOS 26.7.3, Safari 27.2
+[558s] the old one, then the new one, first, title: the page's own: null in 1 ms; a frame's: null in 6 ms
+[558s] the old one, then the new one, first: title of page 8739
+[559s] the old one, then the new one, first: nothing yet of page 8739
+[561s] the old one, then the new one, first: NO CARD of page 8739
+[561s] the old one, then the new one, first, no card 1: the page's own: null in 0 ms; a frame's: null in 4 ms
+[562s] the old one, then the new one, first, no card 2: the page's own: null in 0 ms; a frame's: null in 3 ms
+[563s] the old one, then the new one, first, no card 3: the page's own: null in 1 ms; a frame's: null in 5 ms
+[564s] the old one, then the new one, first, no card 4: the page's own: null in 0 ms; a frame's: null in 4 ms
+[620s] the old one, then the new one, title: the page's own: null in 0 ms; a frame's: null in 6 ms
+[620s] the old one, then the new one: title of page 8803
+[621s] the old one, then the new one: nothing yet of page 8803
+[623s] the old one, then the new one: NO CARD of page 8803
+[623s] the old one, then the new one, no card 1: the page's own: null in 0 ms; a frame's: null in 4 ms
+[624s] the old one, then the new one, no card 2: the page's own: null in 1 ms; a frame's: null in 2 ms
+[625s] the old one, then the new one, no card 3: the page's own: null in 0 ms; a frame's: null in 4 ms
+[626s] the old one, then the new one, no card 4: the page's own: null in 1 ms; a frame's: null in 4 ms
+[687s] 3: moved, macOS 26.7.3, Safari 27.2
+[690s] moved, first, title: the page's own: null in 0 ms; a frame's: null in 32 ms
+[690s] moved, first: title of page 8872
+[691s] moved, first: nothing yet of page 8872
+[693s] moved, first: NO CARD of page 8872
+[693s] moved, first, no card 1: the page's own: null in 0 ms; a frame's: null in 3 ms
+[694s] moved, first, no card 2: the page's own: null in 1 ms; a frame's: null in 2 ms
+[695s] moved, first, no card 3: the page's own: null in 0 ms; a frame's: null in 3 ms
+[697s] moved, first, no card 4: the page's own: null in 1 ms; a frame's: null in 3 ms
+[753s] moved, title: the page's own: null in 0 ms; a frame's: null in 5 ms
+[754s] moved: title of page 8936
+[755s] moved: nothing yet of page 8936
+[758s] moved: NO CARD of page 8936
+[758s] moved, no card 1: the page's own: null in 0 ms; a frame's: null in 4 ms
+[759s] moved, no card 2: the page's own: null in 0 ms; a frame's: null in 4 ms
+[760s] moved, no card 3: the page's own: null in 0 ms; a frame's: null in 4 ms
+[761s] moved, no card 4: the page's own: null in 1 ms; a frame's: null in 2 ms
+[820s] 3: the new one, then again, macOS 26.7.3, Safari 27.2
+[823s] the new one, then again, first, title: the page's own: null in 1 ms; a frame's: null in 6 ms
+[823s] the new one, then again, first: title of page 9005
+[824s] the new one, then again, first: nothing yet of page 9005
+[826s] the new one, then again, first: NO CARD of page 9005
+[826s] the new one, then again, first, no card 1: the page's own: null in 0 ms; a frame's: null in 2 ms
+[827s] the new one, then again, first, no card 2: the page's own: null in 0 ms; a frame's: null in 2 ms
+[828s] the new one, then again, first, no card 3: the page's own: null in 1 ms; a frame's: null in 5 ms
+[829s] the new one, then again, first, no card 4: the page's own: null in 0 ms; a frame's: null in 4 ms
+[885s] the new one, then again, title: the page's own: null in 0 ms; a frame's: null in 17 ms
+[886s] the new one, then again: title of page 9069
+[887s] the new one, then again: nothing yet of page 9069
+[889s] the new one, then again: NO CARD of page 9069
+[889s] the new one, then again, no card 1: the page's own: null in 0 ms; a frame's: null in 3 ms
+[890s] the new one, then again, no card 2: the page's own: null in 0 ms; a frame's: null in 3 ms
+[891s] the new one, then again, no card 3: the page's own: null in 0 ms; a frame's: null in 2 ms
+[892s] the new one, then again, no card 4: the page's own: null in 0 ms; a frame's: null in 3 ms
+[950s] 3: the old one, then the new one, macOS 26.7.3, Safari 27.2
+[956s] the old one, then the new one, first, title: the page's own: null in 0 ms; a frame's: null in 4 ms
+[956s] the old one, then the new one, first: title of page 9138
+[957s] the old one, then the new one, first: nothing yet of page 9138
+[959s] the old one, then the new one, first: NO CARD of page 9138
+[959s] the old one, then the new one, first, no card 1: the page's own: null in 0 ms; a frame's: null in 2 ms
+[960s] the old one, then the new one, first, no card 2: the page's own: null in 0 ms; a frame's: null in 4 ms
+[961s] the old one, then the new one, first, no card 3: the page's own: null in 0 ms; a frame's: null in 4 ms
+[962s] the old one, then the new one, first, no card 4: the page's own: null in 0 ms; a frame's: null in 4 ms
+[1018s] the old one, then the new one, title: the page's own: null in 0 ms; a frame's: null in 247 ms
+[1019s] the old one, then the new one: title of page 9201
+[1020s] the old one, then the new one: nothing yet of page 9201
+[1022s] the old one, then the new one: NO CARD of page 9201
+[1022s] the old one, then the new one, no card 1: the page's own: null in 0 ms; a frame's: null in 4 ms
+[1023s] the old one, then the new one, no card 2: the page's own: null in 1 ms; a frame's: null in 3 ms
+[1024s] the old one, then the new one, no card 3: the page's own: null in 0 ms; a frame's: null in 3 ms
+[1025s] the old one, then the new one, no card 4: the page's own: null in 0 ms; a frame's: null in 3 ms
+{
+ "moved": [
+  "NOT PLAYED, then NOTHING",
+  "NOT PLAYED, then NOTHING",
+  "NOT PLAYED, then NOTHING"
+ ],
+ "the old one, then the new one": [
+  "NOT PLAYED, then NOTHING",
+  "NOT PLAYED, then NOTHING",
+  "NOT PLAYED, then NOTHING"
+ ],
+ "the new one, then again": [
+  "NOT PLAYED, then NOTHING",
+  "NOT PLAYED, then NOTHING"
+ ]
+}
