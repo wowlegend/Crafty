@@ -40,9 +40,11 @@ interface DragonBodyProps {
   holdRamp: number; onReady?: () => void;
   /** Another's body than the boss's (powers/fx/DragonSelf.tsx): its own pose each frame, in place of the fight's. */
   poses?: (dt: number, out: DragonPose) => DragonPose;
+  /** The player's own: the lens is behind it. Any other opens before that lens, as great as it is. */
+  own?: boolean;
 }
 
-export const DragonBody = React.memo(({ gltf, edgeColor, bossPhase, glowIntensity, headMatRef, holdRamp, onReady, poses }: DragonBodyProps) => {
+export const DragonBody = React.memo(({ gltf, edgeColor, bossPhase, glowIntensity, headMatRef, holdRamp, onReady, poses, own = false }: DragonBodyProps) => {
   const inst = useMemo(() => {
     const i = makeDragonInstance(gltf);
     // The meshes are drawn below as JSX so they can wear their materials; their bones stay in the copied tree.
@@ -119,7 +121,7 @@ export const DragonBody = React.memo(({ gltf, edgeColor, bossPhase, glowIntensit
           onBeforeShadow={far}
           onUpdate={(m) => m.bind(mesh.skeleton, mesh.bindMatrix)}
         >
-          {like ? <MobRealMaterial like={like} great={boss} own={!boss} emissiveIntensity={LIT_BY_ITSELF} /> : boss ? <GreatGlowMaterial ref={fire} vertexColors toneMapped={false} /> : <meshBasicMaterial ref={fire} vertexColors toneMapped={false} />}
+          {like ? <MobRealMaterial like={like} great={!own} own={own} emissiveIntensity={LIT_BY_ITSELF} /> : own ? <meshBasicMaterial ref={fire} vertexColors toneMapped={false} /> : <GreatGlowMaterial ref={fire} vertexColors toneMapped={false} />}
         </skinnedMesh>
       ))}
     </group>

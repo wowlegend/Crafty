@@ -1,11 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import {
-  respawnAnchor, besideLightGround, anchorGround, spawnHold, spawnSpot, followBlindDrop, returnToSpawn, spawnTargetY,
+  respawnAnchor, besideLightGround, anchorGround, riseGround, spawnHold, spawnSpot, followBlindDrop, returnToSpawn, spawnTargetY,
   SPAWN_FREEZE_Y, SPAWN_FALLBACK_Y, SPAWN_PROBE_MAX_SEC,
 } from './spawnPlacement.js';
 import { litLights } from './lights.js';
 import { SHRINE_RISE_M } from './frontier.js';
 import { BASE_CAPSULE, BEAST_FORMS } from './beasts.js';
+import { floorInColumn } from './mobFloor.ts';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
 
 /**
@@ -85,6 +86,19 @@ describe('anchorGround: the origin corner with no light, the column beside the l
   });
   it('is beside the light with one', () => {
     expect(anchorGround(land(), light)).toEqual({ x: 41.5, z: 7.5, y: 52 });
+  });
+});
+
+describe('riseGround: a lantern down in a cave, the hill at 80 over it', () => {
+  const inCave = (roof) => {
+    const faces = (x, z) => (Math.abs(z - 7) > 1 ? [80] : x === 40 && z === 7 ? [80, roof, 53] : [80, roof, 52]);
+    return riseGround(light, (x, z) => faces(x, z)[0], (x, z, feet, room) => floorInColumn(faces(x, z), feet, room));
+  };
+  it('is the floor the lantern stands on, a wall on two sides of it', () => {
+    expect(anchorGround(inCave(56), light)).toEqual({ x: 41.5, z: 7.5, y: 52 });
+  });
+  it('is the hill where the cave is too low for the body to rise in', () => {
+    expect(anchorGround(inCave(54), light)?.y).toBe(80);
   });
 });
 
