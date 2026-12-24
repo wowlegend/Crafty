@@ -4,14 +4,15 @@
 // renderers, since which one draws is known only once the browser has answered for its GPU), the latin fonts the page
 // loads at boot, and the manifest and icons.
 //
-// The page is network-first, so a deploy reaches the player on their next load whenever they are online. Offline they
-// get the page this version installed, never one fetched later: a later page may belong to a newer deploy whose chunks
-// this version does not hold. Built chunks have the hash of their content in their name and never change, so they are
-// served from the cache first. Any other file of this site (the CJK fonts once a player has picked that language, and
-// the precached fonts and icons) is served from the cache and refreshed in the background. The models, sixty megabytes of
-// the game's seventy, are kept as they are met and not fetched ahead: a first visit on a phone paid for every monster and
-// weapon of the game while its land streamed in. A stand-in body is drawn offline for one never met. Range requests (the music,
-// which an <audio> element streams in parts) and other sites pass straight through: a partial response cannot be cached.
+// The page is network-first, so a deploy reaches the player on their next load whenever they are online. Offline, on a line
+// that carries nothing and while the host turns visitors away they get the page this version installed, never one fetched
+// later: a later page may belong to a newer deploy whose chunks this version does not hold. Built chunks have the hash of
+// their content in their name and never change, so they are served from the cache first. Any other file of this site (the
+// CJK fonts once a player has picked that language, and the precached fonts and icons) is served from the cache and
+// refreshed in the background. The models, sixty megabytes of the game's seventy, are kept as they are met and not fetched
+// ahead: a first visit on a phone paid for every monster and weapon of the game while its land streamed in. A stand-in body
+// is drawn offline for one never met. Range requests (the music, which an <audio> element streams in parts) and other sites
+// pass straight through: a partial response cannot be cached.
 const { version, precache, models = [] } = self.__CRAFTY_SW__;
 const PRECACHE = `crafty-precache-${version}`;
 const RUNTIME = 'crafty-runtime';
@@ -65,14 +66,20 @@ async function activate() {
   await self.registration?.navigationPreload?.enable();
 }
 
-async function page(request, early) {
-  try {
-    return (await early) ?? await fetch(request);
-  } catch (err) {
-    const held = await (await caches.open(PRECACHE)).match(PAGE, ANYONE);
-    if (held) return held;
-    throw err;
-  }
+// A line that is up and carries nothing (a train, one bar) does not fail: the browser gives it about a minute, and the player looks
+// at a white page. After this long the kept game opens. The newer version still comes: the browser asks for /sw.js with every
+// opening, this one too, and the next page over a line that answers is the newest.
+const PATIENCE_MS = 3000;
+// What a host says when it turns everybody away: too many have come, its month is used up, or what stands there is broken.
+const turnsAway = (res) => res.status >= 500 || res.status === 402 || res.status === 429;
+
+/** `patient`: a friend's invitation, or worlds on their way from another address, want the line anyway, and the newest game. */
+async function page(request, { early, patient, waitUntil }) {
+  const asked = (async () => (await early) ?? fetch(request))();
+  waitUntil(asked.catch(() => {})); // the browser's own request is let go only once it has ended
+  const came = asked.then((res) => !turnsAway(res), () => false);
+  const late = new Promise((go) => { if (!patient) setTimeout(go, PATIENCE_MS, false); });
+  return (await Promise.race([came, late]) ? undefined : await (await caches.open(PRECACHE)).match(PAGE, ANYONE)) ?? asked;
 }
 
 // A file lost on the way is asked for again here, before the page hears of it. Chrome and Firefox keep a lost module as lost
@@ -117,7 +124,9 @@ self.addEventListener('fetch', (/** @type {any} */ event) => {
   if (request.method !== 'GET' || request.headers.has('range')) return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin || url.pathname === '/sw.js') return;
-  if (request.mode === 'navigate') event.respondWith(page(request, event.preloadResponse));
+  if (request.mode === 'navigate') {
+    if (url.pathname === PAGE) event.respondWith(page(request, { early: event.preloadResponse, patient: url.search !== '', waitUntil }));
+  } else if (request.cache === 'no-store') return; // the game asks whether the line answers (src/utils/openAgain.ts), and a kept file would say yes
   else if (hashed(url.pathname)) event.respondWith(chunk(request, waitUntil));
   // This build's own list or none (src/render/askAhead.ts): the last one's asks for what is no longer drawn.
   else if (url.pathname.endsWith('-programs.bin')) event.respondWith(fetch(request).catch(() => new Response(null, { status: 204 })));
