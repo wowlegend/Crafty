@@ -16,6 +16,8 @@ import {
 } from './plan.ts';
 import { CLEAR_MS, DIM_MS, ROLL_MS, rollLeft, rollSide, turnVector, turnView } from './turn.ts';
 import { missionKit } from '../kit.ts';
+import { endShot } from '../shot.ts';
+import { shotBegin } from '../../render/shotView.ts';
 import { toWorld } from '../sites.ts';
 import type { BuiltSite, CompassMark, MissionDeps, MissionKit, Rematch } from '../types.ts';
 import { strength } from '../rematch.ts';
@@ -294,7 +296,10 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
 
   /** Carry this browser's player over: their body, their view, and what they see round them, all at once. */
   const over = ({ camera, world: physics, body: player }: Stage) => {
-    unseeFight(); // it is the hero's eye that goes over, wherever the picture is taken from
+    // It is the hero's eye that goes over, wherever the picture is taken from; and a film was of a place the rooms leave now.
+    unseeFight();
+    shotBegin(camera);
+    endShot();
     const from = carry!.from, to = otherCopy(from), s = site();
     carry = null;
     if (!player || !s) return;
