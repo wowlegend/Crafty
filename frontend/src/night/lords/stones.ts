@@ -4,10 +4,10 @@ import type { Mark } from './rules.ts';
 
 /** The ring's radius, how many places it has, and where the first is: they begin behind the fire, as a player first sees it, and go out to both sides. */
 export const RING = Object.freeze({ r: 3.55, places: 24, from: Math.PI });
-/** The `i`th stone's place and the way it looks: at the fire's outside, so that who walks round reads it. */
+/** The `i`th stone's place and the way it looks: at the fire, so that whoever warms themselves there reads them all by turning round. */
 export function stonePlace(i: number) {
   const k = Math.ceil(i / 2) * (i % 2 ? 1 : -1), a = RING.from + ((k * Math.PI * 2) / RING.places);
-  return { x: HUB_FIRE.x + Math.sin(a) * RING.r, z: HUB_FIRE.z + Math.cos(a) * RING.r, turn: a };
+  return { x: HUB_FIRE.x + Math.sin(a) * RING.r, z: HUB_FIRE.z + Math.cos(a) * RING.r, turn: a + Math.PI };
 }
 const NEAR_M = 1.55;
 /** The one somebody at (x, z) stands before. */

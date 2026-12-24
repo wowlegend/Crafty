@@ -10,7 +10,7 @@ import { me } from '../../net/players.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { Fighters } from './Gear.tsx';
 import { glowOf, haloPicture } from './looks.ts';
-import { Stones } from './Stones.tsx';
+import { Stones } from './StonesView.tsx';
 import { Vision } from './Vision.tsx';
 
 /** The Borrowed Lamps about whoever wears them: those that still burn. */

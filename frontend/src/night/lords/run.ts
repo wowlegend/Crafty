@@ -12,7 +12,7 @@ import { tonight } from '../../game/bloodMoon.ts';
 import { isDuskApproaching } from '../../game/dayPhase.ts';
 import { HALF_CYCLE_UNITS } from '../../game/dayNight.ts';
 import { MOB_TYPES } from '../../game/mobTypes.ts';
-import { LORD_GIFTS, relicTier, RELIC_MAX_TIER, type GiftName } from '../../game/relics.ts';
+import { relicTier, RELIC_MAX_TIER, type GiftName } from '../../game/relics.ts';
 import { retireMob } from '../../game/retireMob.ts';
 import { isWorldFrozenNow, worldNow } from '../../game/worldClock.ts';
 import { isPlayerSource } from '../../combat/damageSource.ts';

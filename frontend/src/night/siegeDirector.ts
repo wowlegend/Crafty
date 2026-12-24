@@ -326,7 +326,7 @@ export function planNight({ night, seed = 0, blood = false, landScore = () => 0,
   const last = waves[n];
   const tail = groups[n].length;
   const ends: Member = {
-    type: lord ?? captain, role: 'captain', hunts: true, elite: rank(true),
+    type: lord ?? captain, role: 'captain', hunts: true, elite: lord && !blood ? 'ember' : rank(true), // a lord wears the crest and no banner
     group: tail, side: (last.index + tail) % sectors.length, afterS: lord ? 0 : arrives(tail - 1) + CAPTAIN_GAP_S,
   };
   if (!lord) last.members.push(ends);

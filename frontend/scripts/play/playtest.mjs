@@ -10,6 +10,7 @@
  *   node scripts/play/playtest.mjs opening --runs 4
  *   node scripts/play/playtest.mjs dragon --level 6 --weapon "Iron Sword" --tier 0 --skill steady --runs 6
  *   node scripts/play/playtest.mjs rift --level 3 --from 1 --skill new,steady --runs 4
+ *   node scripts/play/playtest.mjs lord --query '&lords=1' --natures stone,twice --body geodolith --n 5 --level 6   (_lordScene.js)
  *   options: --pages 3 (browsers side by side)  --step 33 (ms of game time a step)  --level N --weapon "Iron Sword"
  *            --form fire|ice|lightning|arcane (a duel fought as that beast)
  *            --family steel|weave|pull|wild|many|none (a duel in that family's runes, one in every open place; none: spells
@@ -71,7 +72,7 @@ const median = (xs) => { const s = xs.filter((x) => typeof x === 'number').sort(
 
 async function main() {
   const scene = process.argv[2];
-  if (!['duel', 'night', 'opening', 'dragon', 'rift'].includes(scene)) { console.error('playtest.mjs duel|night|opening|dragon|rift [options]: see the top of the file'); process.exit(2); }
+  if (!['duel', 'night', 'opening', 'dragon', 'rift', 'lord'].includes(scene)) { console.error('playtest.mjs duel|night|opening|dragon|rift|lord [options]: see the top of the file'); process.exit(2); }
   const runs = Number(arg('runs', 4));
   const skills = arg('skill', 'steady').split(',');
   const opts = { stepMs: Number(arg('step', 33)), level: Number(arg('level', 1)), weapon: arg('weapon') ?? undefined, n: Number(arg('n', 1)) };
@@ -82,6 +83,8 @@ async function main() {
   if (arg('family')) opts.family = arg('family');
   if (arg('ember')) opts.ember = Number(arg('ember'));
   if (arg('as-night')) opts.asNight = Number(arg('as-night'));
+  if (arg('natures')) opts.natures = arg('natures').split(',');
+  if (arg('body')) opts.form = arg('body');
   if (arg('group')) opts.group = arg('group').split('+');
   if (arg('boons')) opts.boons = JSON.parse(arg('boons'));
   if (arg('bot')) opts.tune = JSON.parse(arg('bot'));
@@ -108,7 +111,7 @@ async function main() {
         const t0 = Date.now();
         const page = await openGame(browser, url, { seed: job.seeds[0], fresh: scene === 'opening' });
         for (const seed of job.seeds) {
-          const r = await within(300000, page.evaluate(async ([url, s, o]) => (await import(url)).SCENES[s](o), ['/scripts/play/_scenes.js', scene, { ...opts, skill: job.skill, seed }]));
+          const r = await within(300000, page.evaluate(async ([url, s, o]) => (await import(url)).SCENES[s](o), [scene === 'lord' ? '/scripts/play/_lordScene.js' : '/scripts/play/_scenes.js', scene, { ...opts, skill: job.skill, seed }]));
           out.push({ skill: job.skill, seed, ...r });
           if (!process.argv.includes('--quiet')) console.log(`${job.skill} #${seed} (${((Date.now() - t0) / 1000).toFixed(0)}s) ${JSON.stringify(r)}`);
         }

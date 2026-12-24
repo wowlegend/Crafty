@@ -62,9 +62,9 @@ export function mirrorPane() {
     const n = normalize(normalView), facing = abs(dot(n, positionViewDirection)).toVar();
     const slides = n.x.mul(3.4).add(n.y.mul(2.2)).add(positionLocal.y.mul(1.6)).add(positionLocal.x.mul(2.4)).add(time.mul(0.5));
     const band = pow(abs(sin(slides)), 7).toVar(), thin = pow(abs(sin(slides.mul(2.7).add(1.3))), 18);
-    const glass = mix(vec3(0.10, 0.20, 0.32), vec3(0.45, 0.85, 1.05), float(1).sub(facing));
+    const glass = mix(vec3(0.07, 0.15, 0.26), vec3(0.32, 0.66, 0.85), float(1).sub(facing));
     const breaks = smoothstep(0.06, 0.0, abs(mx_noise_float(positionLocal.mul(vec3(4.5, 4.5, 2))))).mul(cracked);
-    return vec4(glass.add(vec3(1.3, 1.7, 1.9).mul(band.mul(0.75).add(thin.mul(0.6)))).mul(mix(float(1), float(0.45), cracked)).add(vec3(1.6, 2, 2.2).mul(breaks)), 1);
+    return vec4(glass.add(vec3(0.8, 1.15, 1.35).mul(band.mul(0.6).add(thin.mul(0.6)))).mul(mix(float(1), float(0.45), cracked)).add(vec3(1.6, 2, 2.2).mul(breaks)), 1);
   })();
   m.opacityNode = mix(float(0.86), float(0.5), cracked);
   return { material: m, cracked };
@@ -75,7 +75,7 @@ export function tetherLight(hex: string) {
   const m = new MeshBasicNodeMaterial({ ...lightOnly, side: THREE.DoubleSide }), c = new THREE.Color(hex);
   m.colorNode = Fn(() => {
     const runs = pow(max(0, sin(uv().y.mul(26).sub(time.mul(9)))), 3).mul(1.5).add(0.45);
-    return vec4(vec3(c.r, c.g, c.b).mul(1.6).mul(runs), 1);
+    return vec4(vec3(c.r, c.g, c.b).mul(0.85).mul(runs), 1);
   })();
   return m;
 }

@@ -18,7 +18,7 @@ import { ALL_RELICS, RELIC_MAX_TIER, isGift, isRelic, relicTier, wornPower, type
 import { startLordGifts, stepLordGifts } from './lordGifts.ts';
 import { bossCombat, BOSS_TARGET_ID } from '../game/bossCombat.ts';
 import { relicEffectText, TIER_NUMERAL } from '../ui/relicText.ts';
-import { t, type Line } from '../i18n/i18n.ts';
+import { t, type Line, type Say } from '../i18n/i18n.ts';
 import { itemName } from '../ui/menu/names.js';
 import { inSession } from '../net/role.ts';
 import { reached, dragonOnLine, lightning, show, strikeLater } from './armsWorld.ts';
@@ -35,6 +35,9 @@ export const SPARE_COINS = 60;
 const CHANCE: Record<string, number> = Object.freeze({ captain: 1, bloodlord: 0.4, ember: 0.4, brute: 0.12, any: 0.02 });
 const FIRST_BY = 16;
 const NEXT_BY = 35;
+
+/** What a relic is called and does, for the one place outside the arms that tells it as it is won (night/lords/hud.tsx). */
+export const relicSays = (t: Say, name: string, tier: number): [string, string] => [itemName(t, name), relicEffectText(t, name, tier)];
 
 /** The blades of light about the player: `{ x, y, z, a }`, for ArmsVfx to draw. */
 export const blades: { x: number; y: number; z: number; a: number }[] = [];

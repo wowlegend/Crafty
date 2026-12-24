@@ -4,8 +4,7 @@
 import { useEffect, useState } from 'react';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { useT, type Line, type Say } from '../../i18n/i18n.ts';
-import { itemName } from '../../ui/menu/names.js';
-import { relicEffectText } from '../../ui/relicText.ts';
+import { relicSays } from '../../arms/relicPowers.ts';
 import { HEARTH_BRAZIER, HEARTH_Y } from '../../world/homeAnchor.ts';
 import { me } from '../../net/players.ts';
 import type { Mob } from '../../ecs/entity.ts';
@@ -98,7 +97,7 @@ function End({ t, won, lord }: { t: Say; won: boolean; lord: Lord }) {
   return (
     <div className="lord-end" data-testid="lord-end" data-won>
       <b className="halo">{t(lord.beat ? 'lord.falls.again' : 'lord.falls', { name })}</b>
-      {moment.gifts.map((g) => <p key={g.name} className="halo"><em>{itemName(t, g.name)}</em> {relicEffectText(t, g.name, g.tier)}</p>)}
+      {moment.gifts.map((g) => { const [name, does] = relicSays(t, g.name, g.tier); return <p key={g.name} className="halo"><em>{name}</em> {does}</p>; })}
       <small className="halo">{t('lord.won.stone', { name })}</small>
     </div>
   );

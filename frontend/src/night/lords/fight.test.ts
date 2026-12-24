@@ -1,0 +1,178 @@
+// A lord at work, through the real bodies, store and clock: what each nature does when it is struck and as it steps.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import * as THREE from 'three';
+import { ecs, mobsQuery } from '../../ecs/world.ts';
+import type { Mob } from '../../ecs/entity.ts';
+import { useGameStore } from '../../store/useGameStore.jsx';
+import { playerBlow } from '../../combat/damage.js';
+import { mobEntity } from '../../game/mobTypes.ts';
+import { clearHazards, hazards } from '../../game/mobHazards.ts';
+import { worldNow } from '../../game/worldClock.ts';
+import { HEARTH_BRAZIER } from '../../world/homeAnchor.ts';
+import { forgetFight, stepFight, strikes, thrown } from './fight.ts';
+
+let id = 900;
+const s = () => useGameStore.getState();
+const at = (x: number, z: number) => useGameStore.setState({ playerPosition: { x, y: 52.5, z }, gameCamera: { position: new THREE.Vector3(x, 52.5, z), rotation: new THREE.Euler() } as never });
+function lord(natures: string, x = 60, z = 0, over: Partial<Mob> = {}): Mob {
+  const e = { ...mobEntity('moss_brute', ++id, new THREE.Vector3(x, 51.5, z), 0), health: 1000, maxHealth: 1000, damage: 20, isAggro: true, missionLord: natures, missionBoss: true, missionSize: 1.7, missionStandoff: 3.4,
+    missionPart: 0, missionOpen: false, missionBrittle: false, missionStolen: '', missionFed: 0, missionGone: '', missionHidden: false, missionLamps: 0, missionThirst: false, missionDrinks: false, missionUp: false, missionSips: 0, missionHalves: 0, ...over } as Mob;
+  return ecs.add(e) as Mob;
+}
+/** `ms` of the world, twenty steps a second. */
+const go = (ms: number) => { for (let t = 0; t < ms; t += 50) { vi.advanceTimersByTime(50); stepFight(worldNow()); } };
+const light = () => playerBlow(s()), hit = (e: Mob, k = 1, type: Parameters<typeof strikes>[2] = 'physical') => { const n = strikes(e, light() * k, type, 'player', false, worldNow()); e.health -= n; return n / light(); };
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['performance', 'Date'] });
+  vi.advanceTimersByTime(1000);
+  useGameStore.setState(useGameStore.getInitialState(), true);
+  useGameStore.setState({ isAlive: true, isDay: false, hearthLit: true, hearthFlame: 1, getMobFloor: () => 51, damagePlayer: vi.fn() });
+  forgetFight(); clearHazards();
+  at(60, 6);
+  stepFight(worldNow());
+});
+afterEach(() => { for (const e of [...mobsQuery.entities]) ecs.remove(e); clearHazards(); vi.useRealTimers(); });
+
+describe('struck', () => {
+  it('the Stone-faced turns nearly all of it from in front, none from behind, and three great blows break its face for a while', () => {
+    const e = lord('stone'); // it looks along +z, where the player is
+    expect(hit(e)).toBeLessThan(0.1);
+    at(60, -6);
+    expect(hit(e)).toBe(1);
+    at(60, 6);
+    hit(e, 2.5); hit(e, 2.5); hit(e, 2.5);
+    expect(e.missionOpen).toBe(true);
+    expect(hit(e)).toBe(1);
+    go(7000);
+    expect(e.missionOpen).toBe(false);
+  });
+
+  it('the Unburnt is healed and grows by fire, and three touches of frost make it brittle and small again', () => {
+    const e = lord('unburnt');
+    e.health = 500;
+    for (let i = 0; i < 12; i++) expect(hit(e, 1.5, 'fireball')).toBe(0);
+    expect(e.health).toBeGreaterThan(500);
+    expect(Number(e.missionSize)).toBeGreaterThan(1.7);
+    for (let i = 0; i < 3; i++) hit(e, 1, 'iceball');
+    expect(e.missionBrittle).toBe(true);
+    expect(e.missionSize).toBe(1.7);
+    expect(hit(e)).toBe(1.5);
+  });
+
+  it('the Mirrored throws a spell back, and it finds a player who stands still; a great blow cracks it', () => {
+    const e = lord('mirrored');
+    expect(hit(e, 1, 'arcane')).toBe(0);
+    expect(thrown).toHaveLength(1);
+    go(1200);
+    expect(s().damagePlayer).toHaveBeenCalledWith(expect.any(Number), 'projectile', expect.anything(), `mob:${e.id}`);
+    expect(thrown).toHaveLength(0);
+    hit(e, 2);
+    expect(e.missionOpen).toBe(true);
+    expect(hit(e, 1, 'arcane')).toBe(1.25);
+  });
+
+  it('the Thief takes what is thrown at it most and throws it back, till a great blow wins it again', () => {
+    const e = lord('thieving');
+    for (let i = 0; i < 4; i++) expect(hit(e, 1, 'lightning')).toBe(1);
+    expect(e.missionStolen).toBe('lightning');
+    expect(hit(e, 1, 'lightning')).toBe(0);
+    expect(hit(e, 1, 'fireball')).toBe(1);
+    go(1500);
+    expect(thrown.length).toBeGreaterThan(0);
+    hit(e, 2);
+    expect(e.missionStolen).toBe('');
+  });
+
+  it('the Twice-born gets up once, with less, and not by the Hearth', () => {
+    const e = lord('twice');
+    e.health = 10;
+    hit(e, 5);
+    expect(e.health).toBe(1);
+    expect(e.missionGone).toBe('down');
+    expect(hit(e, 5)).toBe(0);
+    go(2700);
+    expect(e.missionGone).toBe('');
+    expect(e.health).toBe(450);
+    e.health = 10;
+    hit(e, 5);
+    expect(e.health).toBeLessThan(0);
+    const home = lord('twice', HEARTH_BRAZIER.x + 5, HEARTH_BRAZIER.z);
+    home.health = 10;
+    hit(home, 5);
+    expect(home.health).toBeLessThan(0);
+  });
+
+  it('a friend\'s blow was judged where it was struck: here it hurts as told, and still cracks the mirror', () => {
+    const e = lord('mirrored');
+    expect(strikes(e, light() * 3, 'physical', 'friend', false, worldNow())).toBe(light() * 3);
+    expect(e.missionOpen).toBe(true);
+  });
+});
+
+describe('as it steps', () => {
+  it('the Many falls into two, and each of those once more', () => {
+    const e = lord('many');
+    e.health = 600; go(100);
+    expect(e).toMatchObject({ missionPart: 1, missionHalves: 1 });
+    expect(e.health).toBe(e.maxHealth);
+    expect(Number(e.missionSize)).toBeLessThan(1.7);
+    e.health = e.maxHealth * 0.45; go(100);
+    expect(e.missionPart).toBe(2);
+    e.health = e.maxHealth * 0.1; go(100);
+    expect(e.missionPart).toBe(2);
+  });
+
+  it('the Burrower dives, comes up under the player with a mark first, and knocks its head under the Hearth\'s stone', () => {
+    const e = lord('digging');
+    go(7100);
+    expect(e).toMatchObject({ missionGone: 'dug', missionHidden: true, missionSleeps: true });
+    expect(hit(e, 9)).toBe(0);
+    go(2100);
+    expect(hazards.some((h) => h.kind === 'slam')).toBe(true);
+    go(900);
+    expect(e).toMatchObject({ missionGone: '', missionHidden: false, missionBumped: false });
+    expect(Math.hypot(e.position.x - 60, e.position.z - 6)).toBeLessThan(1);
+    clearHazards();
+    at(HEARTH_BRAZIER.x + 1, HEARTH_BRAZIER.z + 1);
+    e.position.set(14, 51.5, 20);
+    for (let i = 0; i < 500 && !e.missionBumped; i++) go(50);
+    expect(e.missionBumped).toBe(true);
+    expect(hazards).toHaveLength(0);
+    expect((e.staggerUntil ?? 0) - worldNow()).toBeGreaterThan(3000);
+  });
+
+  it('the Veiled is seen by what burns on it, by a light it stands beside and as it winds up', () => {
+    const e = lord('veiled');
+    go(600);
+    expect(e.missionHidden).toBe(true);
+    e.burnUntil = worldNow() + 800; go(100);
+    expect(e.missionHidden).toBe(false);
+    go(2500);
+    expect(e.missionHidden).toBe(true);
+    useGameStore.setState({ lanterns: [{ x: 62, y: 51, z: 0 }] as never }); go(100);
+    expect(e.missionHidden).toBe(false);
+  });
+
+  it('the Thirsting turns its back and drinks the Hearth, growing; a great blow drives it off', () => {
+    const e = lord('thirsting', HEARTH_BRAZIER.x + 3, HEARTH_BRAZIER.z);
+    at(HEARTH_BRAZIER.x + 8, HEARTH_BRAZIER.z);
+    go(13100);
+    expect(e).toMatchObject({ missionThirst: true, isAggro: false, routed: true });
+    go(5200);
+    expect(e.missionSips).toBeGreaterThanOrEqual(2);
+    expect(Number(e.missionSize)).toBeGreaterThan(1.7);
+    hit(e, 2);
+    expect(e).toMatchObject({ missionThirst: false, isAggro: true, routed: false });
+  });
+
+  it('any lord nobody is near turns to the fire in the end', () => {
+    const e = lord('stone', 30, 0);
+    at(400, 0);
+    go(12500);
+    expect(e.missionThirst).toBe(true);
+    at(34, 0);
+    go(100);
+    expect(e.missionThirst).toBe(false);
+  });
+});

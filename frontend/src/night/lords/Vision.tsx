@@ -8,7 +8,7 @@ import { characterModel, characterModelUrl, loadCharacterModel, type CharacterMo
 import { makeCharacterInstance, stepCharacter, stepCrawlingCharacter, stepRecordedCharacter, type CharacterInstance } from '../../render/characterInstance.ts';
 import { FlatBones } from '../../render/flatBones.ts';
 import { hearthGlowRef } from '../../render/hearthGlow.ts';
-import { worldDelta, worldNow } from '../../game/worldClock.ts';
+import { realDelta, worldDelta, worldNow } from '../../game/worldClock.ts';
 import { HUB_FIRE } from '../../world/hubLayout.ts';
 import { HEARTH_Y } from '../../world/homeAnchor.ts';
 import type { Mob } from '../../ecs/entity.ts';
@@ -20,6 +20,7 @@ import type { Lord, Nature } from './rules.ts';
 /** Its feet over the pad, how tall it stands and how long it may be, and from how far off it shows, metres. */
 const FEET_M = 2.05, HIGH_M = 2.7, LONG_M = 3.5, SEEN_M = 34, WHOLE_M = 20;
 const MOTES = 70;
+const _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
 
 /** The model of a kind of body, once it is here. */
 export function useBody(type: string | null): CharacterModel | null {
@@ -57,9 +58,9 @@ function Figure({ model, first }: { model: CharacterModel; first: boolean }) {
   useFrame((state, frameDelta) => {
     const g = root.current;
     if (!g) return;
-    const dt = worldDelta(frameDelta), away = Math.hypot(state.camera.position.x - HUB_FIRE.x, state.camera.position.z - HUB_FIRE.z), now = worldNow();
+    const dt = worldDelta(frameDelta), real = realDelta(frameDelta), away = Math.hypot(state.camera.position.x - HUB_FIRE.x, state.camera.position.z - HUB_FIRE.z), now = worldNow();
     const want = away > SEEN_M ? 0 : (1 - Math.max(0, away - WHOLE_M) / (SEEN_M - WHOLE_M)) * (first ? 0.44 + 0.1 * Math.sin(now / 900) : 1) * Math.min(1, hearthGlowRef.current);
-    shown.current += (want - shown.current) * (1 - Math.exp(-frameDelta * 1.6));
+    shown.current += (want - shown.current) * (1 - Math.exp(-real * 1.6));
     g.visible = shown.current > 0.02;
     if (!g.visible) return;
     // It breathes with the flames under it.
@@ -83,28 +84,23 @@ function Figure({ model, first }: { model: CharacterModel; first: boolean }) {
 
 /** Sparks that climb in a slow turn about it, and the signs of its natures on the same road. */
 function Round({ natures }: { natures: readonly Nature[] }) {
-  const points = useRef<THREE.Points>(null), signs = useRef<THREE.Group>(null), near = useRef(0);
-  const [geometry, material] = useMemo(() => {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(MOTES * 3), 3));
-    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 2, 0), 5);
-    return [g, new THREE.PointsMaterial({ map: haloPicture(), size: 0.12, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: new THREE.Color(2.4, 1.2, 0.35), fog: false })] as const;
-  }, []);
+  const motes = useRef<THREE.InstancedMesh>(null), signs = useRef<THREE.Group>(null), near = useRef(0);
+  const [geometry, material] = useMemo(() => [new THREE.PlaneGeometry(1, 1), glowOf(haloPicture(), '#FFA544', 2.4)] as const, []);
   const glows = useMemo(() => natures.map((n) => glowOf(signPicture(n), SIGNS[n].colour, 1.9)), [natures]);
   useEffect(() => () => { geometry.dispose(); material.dispose(); }, [geometry, material]);
   useEffect(() => () => { for (const m of glows) m.dispose(); }, [glows]);
-  useFrame(({ camera }, delta) => {
-    const p = geometry.getAttribute('position') as THREE.BufferAttribute, now = worldNow() / 1000;
+  useFrame(({ camera }, frameDelta) => {
+    const delta = realDelta(frameDelta), now = worldNow() / 1000, mesh = motes.current;
     const away = Math.hypot(camera.position.x - HUB_FIRE.x, camera.position.z - HUB_FIRE.z), on = away < WHOLE_M && hearthGlowRef.current > 0.1 ? 1 : 0;
     near.current += (on - near.current) * (1 - Math.exp(-delta * 1.8));
-    if (points.current) points.current.visible = near.current > 0.02;
+    if (mesh) mesh.visible = near.current > 0.02;
     if (signs.current) signs.current.visible = near.current > 0.02;
-    if (near.current <= 0.02) return;
+    if (near.current <= 0.02 || !mesh) return;
     for (let i = 0; i < MOTES; i++) {
       const k = (i * 0.618 + now * (0.07 + (i % 5) * 0.012)) % 1, a = i * 2.4 + now * 0.5 + k * 3.4, r = 0.45 + 1.15 * Math.sin(Math.PI * Math.min(1, k * 1.15));
-      p.setXYZ(i, Math.cos(a) * r, -1.6 + k * 5.4, Math.sin(a) * r);
+      mesh.setMatrixAt(i, _m.compose(_p.set(Math.cos(a) * r, -1.6 + k * 5.4, Math.sin(a) * r), camera.quaternion, _s.setScalar((0.05 + (i % 7) * 0.011) * Math.sin(Math.PI * k) * 1.6)));
     }
-    p.needsUpdate = true;
+    mesh.instanceMatrix.needsUpdate = true;
     material.opacity = near.current;
     signs.current?.children.forEach((s, i) => {
       const a = now * 0.55 + (i / natures.length) * Math.PI * 2, lean = 0.62;
@@ -116,7 +112,7 @@ function Round({ natures }: { natures: readonly Nature[] }) {
   });
   return (
     <group position={[HUB_FIRE.x, HEARTH_Y + 1 + FEET_M, HUB_FIRE.z]}>
-      <points ref={points} geometry={geometry} material={material} frustumCulled={false} />
+      <instancedMesh ref={motes} args={[geometry, material, MOTES]} frustumCulled={false} renderOrder={5} />
       <group ref={signs}>{natures.map((n, i) => <mesh key={n} material={glows[i]} renderOrder={5}><planeGeometry args={[1, 1]} /></mesh>)}</group>
     </group>
   );
