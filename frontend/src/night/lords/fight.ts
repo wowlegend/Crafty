@@ -162,6 +162,7 @@ function sober(e: Mob, o: Own, now: number) {
  */
 export function strikes(e: Mob, damage: number, type: DamageKind, source: DamageSource, seeps: boolean, now: number): number {
   const natures = naturesOf(e), s = useGameStore.getState(), light = Math.max(1, playerBlow(s)), o = e.remote ? null : ownOf(e, now), friend = source === 'friend';
+  if (o && now < o.readyFrom) return 0; // it is still being looked at
   const by = friend ? players().find((p) => p.id === e.hitBy) ?? me() : me();
   const mood: Mood = { open: !!e.missionOpen, lamps: Number(e.missionLamps) || 0, stolen: String(e.missionStolen ?? ''), brittle: !!e.missionBrittle, gone: !!e.missionGone };
   const front = (friend || isPlayerSource(source)) && natures.includes('stone') && atItsFace(e.position, e.rotation, by.x, by.z);
