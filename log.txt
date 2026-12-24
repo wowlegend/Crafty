@@ -1,0 +1,35 @@
+ok   foes-husk-slam (30 s in 16) a Husk has two blows: a swing, and a slam that costs far more and that a step back escapes {"falls":[10,12,10,12,10,12,10,12,17,12],"acts":["swing","lunge","close","slam"]}
+       3s fell: {"at":[10.5,53,10.5],"health":"299/315","alive":false,"level":8,"coins":796,"day":true,"night":3,"story":{"index":3},"missionHere":"pup","goal":null,"record":{"heard":false,"seen":true,"found":true,"pack":true,"pet":true,"done":true,"way":7,"calm":3},"foes":[],"panel":[]}
+ok   foes-bind-says-healthy (4 s in 2) Bind on a monster that is too healthy says why nothing comes of it {"said":[": Too strong still: strike it until its bar turns green"]}
+       34s fell: {"at":[133,48.5,93.5],"health":"293/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 3.2 m"],"panel":[]}
+BAD  foes-fuse-unasked (10 s in 21) a tap of Bind at a Husk that is too healthy leaves the two who follow the hero as they are
+::error title=foes-fuse-unasked (touch)::the squad never came
+BAD  foes-skill-frostkit (12 s in 41) frostkit in the squad goes at who is near with its own skill
+::error title=foes-skill-frostkit (touch)::it never came
+BAD  foes-squad-spares-the-catch (12 s in 34) a wild creature struck once is still there to be bound a few seconds later, whoever is in the squad
+::error title=foes-squad-spares-the-catch (touch)::the squad never came
+ok   foes-settler-trade (3 s in 11) a settler met in the wild trades
+       23s fell: {"at":[131.5,47.7,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+BAD  foes-pup-swims (24 s in 50) the pup is ridden into the sea and out again without losing its rider
+::error title=foes-pup-swims (touch)::nobody got into the saddle
+ok   foes-dragon-one-ball (26 s in 60) the dragon wakes for who comes to the lair, and a fireball hurts it once, as an ice spear does {"fire":[[8.220000000000027],[8.220000000000027],[8.219999999999914],[12.340000000000032],[8.219999999999914]],"frost":[[7.1299999999999955],[7.1299999999999955],[10.690000000000055],[7.1299999999999955],[7.1299999999999955]]}
+       34s fell: {"at":[-365.5,29.6,-151.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":"maps","goal":"mission.maps.go.captain","record":{"heard":false,"seen":false,"wreck":false,"m1":false,"m2":false,"m3":false,"island":false,"dig":false,"done":false,"crews":0,"eyes":0,"ghost":0,"bottle":null,"digs":0,"hoards":0,"sail":0},"foes":[],"panel":[]}
+ok   foes-dusk (8 s in 12) dusk falls, the night comes with its monsters, and one of them that is weak can be bound {"came":3}
+       59s fell: {"at":[714.5,42.2,709.1],"health":"392/410","alive":false,"level":12,"coins":0,"day":true,"night":3,"story":{"index":3},"missionHere":null,"foes":["dragon 1.9 m"],"panel":[]}
+ODD  foes-boxed-in (22 s in 52) a closed box of blocks keeps monsters and arrows out
+::warning title=foes-boxed-in (touch)::one stands 1.1 m from the hero
+BAD  foes-two-made-one (10 s in 29) the Squad page says that a Husk and a Spider can become one, asks once more, and then one creature follows in place of two
+::error title=foes-two-made-one (touch)::the squad never came
+ok   foes-first-fight-reload (7 s in 28) a page closed in the middle of the first fight opens on the rest of it: the pack comes, and the crate is still to be won
+ok   foes-dragon-left (19 s in 32) the dragon that is left alone goes home with its wounds, and fights on from there with whoever comes back, seen through the hero's own eyes
+       18s fell: {"at":[1.1,53,-1.7],"health":"190/190","alive":false,"level":1,"coins":3,"day":true,"night":0,"story":{"index":0,"held":true},"missionHere":null,"foes":[],"panel":[]}
+ok   foes-night-in-the-rift (18 s in 15) while the hero is up on the Ember Rift's island the night sends nobody there, nor under it
+       36s fell: {"at":[711.4,42.2,711.3],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":3,"story":{"index":3},"missionHere":null,"foes":["dragon 11.9 m"],"panel":[]}
+BAD  foes-falls-as-it-lights (52 s in 36) a hero who falls in the last second of a hold has not lit the shrine; it can be held anew
+       57s fell: {"at":[40.5,47.2,-96.5],"health":"0/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":"rift","goal":null,"record":{"heard":false,"seen":false,"best":0,"run":null},"foes":[],"panel":[]}
+::error title=foes-falls-as-it-lights (touch)::nothing says that the light was lost
+ok   foes-blood-moon-reload (9 s in 11) a page closed under the blood moon opens under it: the same night goes on, and who has fallen in it does not come again
+BAD  foes-ride-to-sea-at-night (24 s in 13) the grown pup is ridden into the sea away from the night's monsters: it swims with its rider, and none of them stands on the bed
+::error title=foes-ride-to-sea-at-night (touch)::nobody got into the saddle
+
+corners of foes (touch): 9 of 17 as they should be, 7 bad, 0 known, 1 wrong once, in 14.5 min
