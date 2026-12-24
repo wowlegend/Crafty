@@ -64,7 +64,8 @@ const dir = mkdtempSync(join(tmpdir(), 'crafty-plant-'));
 process.env.PLANT_DIR = dir;
 const say = (state) => writeFileSync(join(dir, 'now.json'), JSON.stringify(state));
 say({ record: true });
-const vitest = await createVitest('test', { watch: false, reporters: [{}], setupFiles: [resolve('tests/_support/zhStrings.setup.js'), resolve('scripts/dev/_plantSetup.mjs')] }, {
+// No module cache: it hands back the file as an earlier run planted it, with that run's bugs in it.
+const vitest = await createVitest('test', { watch: false, fsModuleCache: false, reporters: [{}], setupFiles: [resolve('tests/_support/zhStrings.setup.js'), resolve('scripts/dev/_plantSetup.mjs')] }, {
   plugins: [{
     name: 'plant', enforce: 'pre',
     transform(code, id) {
