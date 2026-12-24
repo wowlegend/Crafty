@@ -18,7 +18,7 @@ import { book, comingIn } from './run.ts';
 import type { Lord, Nature } from './rules.ts';
 
 /** Its feet over the pad, how tall it stands and how long it may be, and from how far off it shows, metres. */
-const FEET_M = 1.8, HIGH_M = 2.7, LONG_M = 3.5, SEEN_M = 34, WHOLE_M = 20;
+const FEET_M = 1.9, HIGH_M = 2.7, LONG_M = 4.2, SEEN_M = 34, WHOLE_M = 20;
 const MOTES = 70;
 const _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
 
@@ -46,13 +46,14 @@ export function stepAlone(inst: CharacterInstance, dt: number, now: number) {
 
 function Figure({ model, first }: { model: CharacterModel; first: boolean }) {
   const root = useRef<THREE.Group>(null), shown = useRef(0);
-  const [inst, look, scale, middle] = useMemo(() => {
+  const [inst, look, scale, middle, high] = useMemo(() => {
     const i = makeCharacterInstance(model.gltf, model.motion ?? null), l = emberBody();
     i.root.visible = false;
     const box = new THREE.Box3();
     for (const { mesh } of i.meshes) { mesh.removeFromParent(); mesh.geometry.computeBoundingBox(); box.union(mesh.geometry.boundingBox!); }
     const size = box.getSize(new THREE.Vector3());
-    return [i, l, Math.min(HIGH_M / Math.max(0.3, box.max.y), LONG_M / Math.max(0.3, size.z, size.x)), (box.max.z + box.min.z) / 2] as const;
+    const k = Math.min(HIGH_M / Math.max(0.3, box.max.y), LONG_M / Math.max(0.3, size.z, size.x));
+    return [i, l, k, (box.max.z + box.min.z) / 2, box.max.y * k] as const;
   }, [model]);
   useEffect(() => () => { look.material.dispose(); }, [look]);
   useFrame((state, frameDelta) => {
@@ -67,7 +68,7 @@ function Figure({ model, first }: { model: CharacterModel; first: boolean }) {
     g.position.y = HEARTH_Y + 1 + FEET_M + Math.sin(now / 1100) * 0.07;
     g.rotation.y = now / 2900;
     look.form.value = shown.current;
-    look.foot.value = g.position.y; look.high.value = HIGH_M;
+    look.foot.value = g.position.y; look.high.value = high;
     stepAlone(inst, dt, now);
   });
   return (
