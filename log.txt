@@ -1,0 +1,8 @@
+ok   title (16 s played in 24 s) {} {"steps":494,"films":1}
+ok   first fight (31 s played in 14 s) {"weapon":"Gravecleaver","dug":0} {"steps":954,"swings":16,"casts":10,"dodges":4,"roars":1,"metres":172}
+  ... anything goes, 45 s: 5242 steps, {"at":[74.5,53.5,22],"health":"225/240","alive":true,"level":3,"coins":61,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":["skitterling 3.5 m","skitterling 17 m"],"panel":[]}
+ok   anything goes (234 s played in 83 s) {"where":"home","acts":345,"buttons":25,"panels":"Inventory","falls":0} {"steps":7085,"metres":1486}
+       63s presses anything at home
+ok   save and reload (20 s played in 11 s) {"moved":0} {}
+
+robot (touch, dice 1069): 4 of 4 legs, 5 min of play in 2.2 min

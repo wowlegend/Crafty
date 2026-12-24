@@ -1,0 +1,75 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1069,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 16.302,
+   "real": 23.8715,
+   "did": {
+    "steps": 494,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Gravecleaver",
+    "dug": 0
+   },
+   "game": 31.482,
+   "real": 14.257,
+   "did": {
+    "steps": 954,
+    "swings": 16,
+    "casts": 10,
+    "dodges": 4,
+    "roars": 1,
+    "metres": 172
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "home",
+    "acts": 345,
+    "buttons": 25,
+    "panels": "Inventory",
+    "falls": 0
+   },
+   "game": 233.805,
+   "real": 82.99840000000037,
+   "did": {
+    "steps": 7085,
+    "metres": 1486
+   },
+   "said": [
+    "63s presses anything at home"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 11.089,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}
