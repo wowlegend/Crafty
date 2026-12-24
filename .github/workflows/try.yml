@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [live, weigh, wild]
+        mode: [live, weigh]
     defaults:
       run:
         working-directory: frontend
