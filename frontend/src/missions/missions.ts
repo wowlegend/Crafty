@@ -19,7 +19,7 @@ import { on, EVENTS } from '../game/eventBus.js';
 import { me, players } from '../net/players.js';
 import { builtAt, hitsMission, sitesHere, softCells, takenByMission, wardHere } from './ward.ts';
 import { climateNoise } from '../world/climate.js';
-import { findPupSite } from './pup/where.ts';
+import { seekPupSite } from './pup/seek.ts';
 import { MISSION_STRINGS } from './strings.ts';
 import { MISSION_VOICES } from './voices.ts';
 import { MISSIONS } from './list.ts';
@@ -238,7 +238,7 @@ export function makeMissions(deps: MissionDeps<GameState>) {
 }
 
 /** The one place that takes a search, found between frames before the missions ask for it. */
-export const findSites = async () => { await findPupSite(climateNoise()); homeCaves(climateNoise()); };
+export const findSites = async () => { await seekPupSite(climateNoise()); homeCaves(climateNoise()); };
 
 /** How near a statue the first of its secret is heard: the sleeper's breath, metres. */
 const STATUE_M = 45;

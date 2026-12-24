@@ -5,55 +5,10 @@ import { DataTexture, DataUtils, FloatType, HalfFloatType, LinearFilter, RGBAFor
 import { PMREMNode, type Node, type NodeBuilder } from 'three/webgpu';
 import { abs, array, clamp, float, floor, int, mix, step, texture, vec2 } from 'three/tsl';
 import type { Float, Vec2, Vec3, Vec4 } from '../types/nodes.ts';
+import { ahead } from './ahead/ahead.ts';
+import { PANES, STEPS, wayOf, type Gather } from './ahead/gather.ts';
 
-/** The panes, from roughness 0 to 1 in even steps: how many dots wide each is, the whole of what can be seen folded into a square (an octahedron laid flat). */
-export const PANES = [64, 40, 32, 24, 20, 16] as const;
-const STEPS = PANES.length - 1, HIGH = PANES[0] + 2, FROM = PANES.map((_, i) => PANES.slice(0, i).reduce((a, n) => a + n + 2, 0)), WIDE = FROM[STEPS]! + PANES[STEPS]! + 2;
-
-type Way = [x: number, y: number, z: number];
-/** Where in the world a dot of the square looks, from -1 to 1 each way; past its rim, over the edge. */
-export function wayOf(u: number, v: number): Way {
-  let x = u, z = v;
-  if (Math.abs(x) > 1) { x = 2 * Math.sign(x) - x; z = -z; }
-  if (Math.abs(z) > 1) { z = 2 * Math.sign(z) - z; x = -x; }
-  const y = 1 - Math.abs(x) - Math.abs(z);
-  if (y < 0) { const a = x; x = (1 - Math.abs(z)) * (a < 0 ? -1 : 1); z = (1 - Math.abs(a)) * (z < 0 ? -1 : 1); }
-  const l = Math.hypot(x, y, z);
-  return [x / l, y / l, z / l];
-}
-/** The way a dot of an equirect picture looks. */
-function wayInSky(x: number, y: number, w: number, h: number): Way {
-  const up = (y + 0.5) / h * Math.PI - Math.PI / 2, round = ((x + 0.5) / w - 0.5) * 2 * Math.PI, flat = Math.cos(up);
-  return [Math.cos(round) * flat, Math.sin(up), Math.sin(round) * flat];
-}
-
-/** For each dot of a pane, which dots of a sky so wide it gathers, and how much of each. */
-interface Gather { from: Uint32Array; dots: Uint16Array; share: Float32Array; wide: number }
-/** The sky each pane is gathered from: a rough one asks for no fine one. */
-const SKY = [0, 64, 32, 16, 16, 16];
-const LEAST = 0.004;
-function gatherOf(pane: number): Gather {
-  const n = PANES[pane]!, w = SKY[pane]!, h = w / 2, all = w * h, a2 = (pane / STEPS) ** 4, X = new Float32Array(all), Y = new Float32Array(all), Z = new Float32Array(all), size = new Float32Array(all);
-  for (let k = 0; k < all; k++) { const [x, y, z] = wayInSky(k % w, Math.floor(k / w), w, h); X[k] = x; Y[k] = y; Z[k] = z; size[k] = Math.hypot(x, z); }
-  // GGX as three's own blur has it, seen from straight above: the half way between. What would add less than LEAST of the brightest is left out.
-  const near = Math.max(0, a2 < 1 ? 2 * (1 - a2 / Math.sqrt(LEAST)) / (1 - a2) - 1 : 0);
-  const from = new Uint32Array((n + 2) ** 2 + 1), dots = new Uint16Array((n + 2) ** 2 * all), share = new Float32Array(dots.length);
-  let o = 0;
-  for (let d = 0; d < from.length - 1; d++) {
-    const [x, y, z] = wayOf((d % (n + 2) - 0.5) / n * 2 - 1, (Math.floor(d / (n + 2)) - 0.5) / n * 2 - 1), began = o;
-    let sum = 0;
-    for (let k = 0; k < all; k++) {
-      const cos = x * X[k]! + y * Y[k]! + z * Z[k]!;
-      if (cos <= near) continue;
-      const m = (1 + cos) / 2 * (a2 - 1) + 1, much = cos * size[k]! / (m * m);
-      dots[o] = k; share[o++] = much; sum += much;
-    }
-    for (let k = began; k < o; k++) share[k]! /= sum;
-    from[d + 1] = o;
-  }
-  return { from, dots: dots.slice(0, o), share: share.slice(0, o), wide: w };
-}
-const gathers: (Gather | undefined)[] = [];
+const HIGH = PANES[0] + 2, FROM = PANES.map((_, i) => PANES.slice(0, i).reduce((a, n) => a + n + 2, 0)), WIDE = FROM[STEPS]! + PANES[STEPS]! + 2;
 
 type Painted = DataTexture & { image: { data: Uint8Array | Uint16Array | Float32Array; width: number; height: number } };
 /** The picture's light, three numbers a dot, linear. */
@@ -77,27 +32,29 @@ function coarser(from: Float32Array, w: number, times: number) {
   }
   return out;
 }
-/** `sky` as a mirror `wide` dots across shows it. */
-function mirrored(sky: Float32Array, w: number, h: number, put: (dot: number, r: number, g: number, b: number) => void) {
-  const n = PANES[0], c = [0, 0, 0];
+/** `sky` as the `pane` shows it that mirrors it dot for dot. */
+function mirrored(sky: Float32Array, w: number, pane: number, put: (dot: number, r: number, g: number, b: number) => void) {
+  const n = PANES[pane]!, h = w / 2, c = [0, 0, 0];
   for (let j = 0; j < n + 2; j++) for (let i = 0; i < n + 2; i++) {
     const [x, y, z] = wayOf((i - 0.5) / n * 2 - 1, (j - 0.5) / n * 2 - 1);
     const u = (Math.atan2(z, x) / (2 * Math.PI) + 0.5) * w - 0.5, v = Math.min(h - 1, Math.max(0, (Math.asin(y) / Math.PI + 0.5) * h - 0.5));
     const x0 = Math.floor(u), y0 = Math.min(h - 2, Math.floor(v)), fx = u - x0, fy = v - y0, a = ((x0 + w) % w) * 3, b = ((x0 + 1 + w) % w) * 3, r = y0 * w * 3, s = r + w * 3;
     for (let k = 0; k < 3; k++) c[k] = (sky[r + a + k]! * (1 - fx) + sky[r + b + k]! * fx) * (1 - fy) + (sky[s + a + k]! * (1 - fx) + sky[s + b + k]! * fx) * fy;
-    put(j * WIDE + i, c[0]!, c[1]!, c[2]!);
+    put(j * WIDE + FROM[pane]! + i, c[0]!, c[1]!, c[2]!);
   }
 }
 
-/** Paints all that `of` is as a mirror, dots of a picture WIDE by HIGH. */
-export function panesOf(of: Painted, data: Uint16Array) {
-  const { width: w, height: h } = of.image, half = DataUtils.toHalfFloat, light = lightOf(of), skies = new Map([[w, light]]);
+/** How coarse a sky stands for each pane until what it gathers is known. */
+const ABOUT = [0, 16, 8, 8, 8, 4];
+/** Paints all that `of` is as a mirror, dots of a picture WIDE by HIGH, by what each pane gathers (ahead/gather.ts), or nearly so without. */
+export function panesOf(of: Painted, data: Uint16Array, gathers: readonly Gather[] | null) {
+  const { width: w } = of.image, half = DataUtils.toHalfFloat, light = lightOf(of), skies = new Map([[w, light]]);
   const put = (dot: number, r: number, g: number, b: number) => { const o = dot * 4; data[o] = half(r); data[o + 1] = half(g); data[o + 2] = half(b); };
-  mirrored(light, w, h, put);
+  const skyOf = (wide: number) => { let sky = skies.get(wide); if (!sky) skies.set(wide, sky = coarser(light, w, w / wide)); return sky; };
+  mirrored(light, w, 0, put);
   for (let pane = 1; pane <= STEPS; pane++) {
-    const { from, dots, share, wide } = gathers[pane] ??= gatherOf(pane), n = PANES[pane]! + 2;
-    let sky = skies.get(wide);
-    if (!sky) skies.set(wide, sky = coarser(light, w, w / wide));
+    if (!gathers) { mirrored(skyOf(ABOUT[pane]!), ABOUT[pane]!, pane, put); continue; }
+    const { from, dots, share, wide } = gathers[pane - 1]!, n = PANES[pane]! + 2, sky = skyOf(wide);
     for (let d = 0; d < n * n; d++) {
       let r = 0, g = 0, b = 0;
       for (let k = from[d]!; k < from[d + 1]!; k++) { const at = dots[k]! * 3, much = share[k]!; r += sky[at]! * much; g += sky[at + 1]! * much; b += sky[at + 2]! * much; }
@@ -106,21 +63,23 @@ export function panesOf(of: Painted, data: Uint16Array) {
   }
 }
 
-const made = new WeakMap<Texture, { version: number; panes: DataTexture }>();
+let gathers: Gather[] | null = null, asked = false;
+const made = new WeakMap<Texture, { version: number; whole: boolean; panes: DataTexture }>();
 /** The panes of `sky`, painted anew when it was. */
 function mirrorOf(sky: Texture & { pmremVersion?: number }) {
   let mine = made.get(sky);
-  const version = sky.pmremVersion ?? 0;
-  if (mine?.version === version) return mine.panes;
+  if (!asked) { asked = true; void ahead('gathers').then((all) => { gathers = all; }); }
+  const version = sky.pmremVersion ?? 0, whole = gathers !== null;
+  if (mine?.version === version && mine.whole === whole) return mine.panes;
   if (!mine) {
     const panes = new DataTexture(new Uint16Array(WIDE * HIGH * 4).fill(DataUtils.toHalfFloat(1)), WIDE, HIGH, RGBAFormat, HalfFloatType);
     panes.minFilter = panes.magFilter = LinearFilter;
     panes.name = `${sky.name} mirrored`;
     sky.addEventListener('dispose', () => { panes.dispose(); made.delete(sky); });
-    made.set(sky, mine = { version, panes });
+    made.set(sky, mine = { version, whole, panes });
   }
-  mine.version = version;
-  panesOf(sky as Painted, mine.panes.image.data as Uint16Array);
+  Object.assign(mine, { version, whole });
+  panesOf(sky as Painted, mine.panes.image.data as Uint16Array, gathers);
   mine.panes.needsUpdate = true;
   return mine.panes;
 }

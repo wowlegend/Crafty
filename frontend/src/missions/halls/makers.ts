@@ -7,7 +7,7 @@ import { mirrorPlan } from '../mirror/plan.ts';
 import { bake, type Hall } from './bake.ts';
 import type { Light } from './mason.ts';
 import { outlook, type Outlook } from './sight.ts';
-import { riftShapes, type RiftShapes } from '../rift/rock.ts';
+import { riftShapes } from '../rift/rock.ts';
 
 /** What hangs free and turns: no light is laid on it beforehand. */
 const LOOSE: Light = { lamps: [], solid: () => false, sky: Infinity };
@@ -33,6 +33,4 @@ export const SIGHTS = {
 } satisfies Record<string, () => Outlook>;
 export type HallName = keyof typeof HALLS;
 export type SightName = keyof typeof SIGHTS;
-export type WorkName = HallName | SightName | 'rift';
-export type Work<N extends WorkName> = N extends HallName ? Hall : N extends SightName ? Outlook : RiftShapes;
-export const WORKS: { [N in WorkName]: () => Work<N> } = { ...HALLS, ...SIGHTS, rift: riftShapes };
+export const WORKS = { ...HALLS, ...SIGHTS, rift: riftShapes };
