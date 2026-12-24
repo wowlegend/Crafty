@@ -1,0 +1,115 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 6.138,
+   "real": 11.080100000000005,
+   "did": {
+    "steps": 186,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Worldbreaker",
+    "dug": 0
+   },
+   "game": 30.822,
+   "real": 23.04120000000001,
+   "did": {
+    "steps": 934,
+    "swings": 27,
+    "casts": 7,
+    "dodges": 5,
+    "roars": 1,
+    "metres": 162
+   },
+   "said": []
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 5,
+      "crowd": 8,
+      "run": {
+       "page": 373,
+       "card": 837,
+       "cardMost": 838,
+       "models": 64
+      },
+      "dawn": {
+       "page": 376,
+       "card": 840,
+       "cardMost": 841,
+       "models": 64
+      }
+     },
+     {
+      "minutes": 11,
+      "crowd": 10,
+      "run": {
+       "page": 449,
+       "card": 953,
+       "cardMost": 953,
+       "models": 71
+      },
+      "dawn": {
+       "page": 426,
+       "card": 945,
+       "cardMost": 953,
+       "models": 71
+      }
+     },
+     {
+      "minutes": 6,
+      "crowd": 5,
+      "run": {
+       "page": 433,
+       "card": 950,
+       "cardMost": 953,
+       "models": 71
+      },
+      "dawn": {
+       "page": 433,
+       "card": 949,
+       "cardMost": 953,
+       "models": 71
+      }
+     }
+    ],
+    "most": 953,
+    "mobs": 16
+   },
+   "game": 1269.477,
+   "real": 398.4292,
+   "did": {
+    "steps": 38469,
+    "swings": 630,
+    "casts": 98,
+    "dodges": 110,
+    "heavies": 16,
+    "roars": 12,
+    "jumps": 110,
+    "films": 1,
+    "metres": 7189
+   },
+   "said": []
+  }
+ ],
+ "turned": []
+}
