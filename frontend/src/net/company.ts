@@ -9,10 +9,12 @@ import type { Point, Triple } from '../types/place.ts';
 
 export type Role = 'solo' | 'host' | 'guest';
 /** Who this browser is in the world, and how many friends are in it or on their way. */
-export const company = { role: 'solo' as Role, friends: 0 };
+export const company = { role: 'solo' as Role, friends: 0, /** What a server that leads this world for strangers hears of a press (net/shared.ts LED_ACTS); null where a player leads it, who hears all. */ hears: null as ReadonlySet<string> | null };
 
 /** Whether this browser decides what happens to the shared world. False only for a guest. */
 export const leadsWorld = () => company.role !== 'guest';
+/** Whether this world answers the action `name`, or any that starts `name.`: what it does not hear is neither offered nor pointed at. */
+export const worldHears = (name: string) => !company.hears || company.hears.has(name) || [...company.hears].some((n) => n.startsWith(`${name}.`));
 /** Whether friends share this world now, so it stops for nobody. A host whose door is open and whose house is empty is alone. */
 export const inSession = () => company.role === 'guest' || company.friends > 0;
 

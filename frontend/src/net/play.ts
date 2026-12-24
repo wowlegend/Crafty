@@ -23,6 +23,7 @@ import { me, setAway, setFriends } from './players.ts';
 import type { Player } from './players.ts';
 import { mayAgain } from './gentle.ts';
 import { net, setNetRole } from './role.ts';
+import { LED_ACTS } from './shared.ts';
 import { dragonFeed } from './dragonFeed.ts';
 import { bossCombat } from '../game/bossCombat.js';
 import { worldNow } from '../game/worldClock.js';
@@ -204,7 +205,8 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
   const world = createWorldSync({ host, send, friends: linked, mends, stands, hands: led?.hands, open: !!led });
   dragonFeed.reset();
   if (host) net.dragonMove = (m, a, w) => { for (const f of friends) send(f.id, { t: 'dragon', m, a, w }); };
-  const party = createPartySync({ host, mends, pass: led?.shows, tell: (msg, but) => { if (!host) send(0, msg); else for (const f of friends) if (f.id !== but && f.here) send(f.id, msg); } });
+  // Strangers are not shown each other's squads: a server that leads the world drops that word, and would count it.
+  const party = createPartySync({ host, mends, pass: led?.shows, tell: (msg, but) => { if (!host) { if (!led || msg.t !== 'pack') send(0, msg); } else for (const f of friends) if (f.id !== but && f.here) send(f.id, msg); } });
   const duel = createDuelRun();
   const vessels = createVesselSync({ host, self: () => id, peers: () => [...links].filter(([k]) => !host || friend(k)?.seen).map(([k, { link }]) => ({ id: k, link })) });
   let tickedAt = 0, glidedAt = 0;
@@ -474,7 +476,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
     mobs.left(f.id);
     party.left(f.id);
     publish();
-    if (f.here || !host) said(how, f);
+    if ((f.here || !host) && !led) said(how, f); // strangers come and go all day, anywhere in the world
     hidden.delete(f.id); // the number may be somebody else's one day
   }
 
@@ -523,7 +525,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
       world.as(() => id);
       for (const p of Array.isArray(players) ? players.slice(0, MOST_SEATS) : []) if (isCard(p)) friends.push(newFriend(p));
       setFriends(friends, id); // the state below may name this player
-      setNetRole('guest', (n, a) => { send(0, { t: 'act', n, a, ...stands() }); return true; });
+      setNetRole('guest', (n, a) => { send(0, { t: 'act', n, a, ...stands() }); return true; }, led ? LED_ACTS : null);
       world.hear(state);
       publish();
       attach(0, link); // last: what changed since that state was taken is waiting in the link

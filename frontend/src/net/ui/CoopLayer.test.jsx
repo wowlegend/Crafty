@@ -9,12 +9,15 @@ const device = vi.hoisted(() => ({ touch: false }));
 vi.mock('../../input/touchDevice', async (orig) => ({ ...(await orig()), isTouchDevice: () => device.touch, isTouchUIMode: () => device.touch }));
 vi.mock('../../audio/SoundManager', () => ({ useGameSounds: () => ({ playUIOpen() {} }) }));
 const pointed = vi.hoisted(() => []);
-vi.mock('../session.js', async (orig) => ({ ...(await orig()), ping: (place) => pointed.push(place) }));
+const here = vi.hoisted(() => ({ friends: null }));
+vi.mock('../session.js', async (orig) => ({ ...(await orig()), ping: (place) => pointed.push(place), currentPlay: () => here.friends && { friends: here.friends } }));
 const { useGameStore } = await import('../../store/useGameStore');
 const { useInputManager } = await import('../../input/InputManager.jsx');
 const { setActive } = await import('../../input/inputState');
 const { GameMethods } = await import('../../GameMethods');
 const { useCoop } = await import('../session.js');
+const { setNetRole } = await import('../role.ts');
+const { LED_ACTS } = await import('../shared.ts');
 const { B, PadReader } = await import('../../input/gamepad.ts');
 const { setPadHeld } = await import('../../input/pad.ts');
 const { nameText } = await import('../names.ts');
@@ -64,6 +67,39 @@ it('a finger can point at a place, as the N key does', async () => {
   await act(async () => { at('coop-point').click(); });
   expect(pointed).toEqual([[1, 40, -5]]);
   expect(at('coop-emotes')).toBe(null);
+});
+
+it('of a world full of strangers the three nearest are shown, and the rest are counted', async () => {
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+  try {
+    const cards = Array.from({ length: 10 }, (_, i) => ({ id: i + 1, name: [i, i], colour: i % 8, level: 1, here: true, agent: false }));
+    here.friends = cards.map((f, i) => ({ ...f, seen: true, alive: true, health: 1, x: 70 - i * 7, z: 0 })); // the last is the nearest, the first out of sight
+    useGameStore.setState({ gameCamera: null, playerPosition: { x: 0, y: 0, z: 0 } });
+    useCoop.setState({ role: 'guest', status: 'playing', open: true, friends: cards });
+    await mount();
+    await act(async () => { vi.advanceTimersByTime(300); });
+    const names = () => [...document.querySelectorAll('.mate')].map((el) => el.textContent);
+    expect([names(), at('coop-more').textContent]).toEqual([cards.slice(7).map((f) => nameText(f.name, 'en')), '7 more in this world']);
+    for (const f of here.friends) f.x += 200;
+    await act(async () => { vi.advanceTimersByTime(300); });
+    expect([names(), at('coop-more').textContent]).toEqual([[], '10 more in this world']);
+    await act(async () => { useCoop.setState({ role: 'host', status: 'open', open: false }); }); // friends are all shown, wherever they are
+    expect([names().length, at('coop-more')]).toEqual([10, null]);
+  } finally { vi.useRealTimers(); here.friends = null; useCoop.setState({ open: false }); }
+});
+
+it('no battle is offered in a world that has none, and its key says so', async () => {
+  const said = [];
+  useGameStore.setState({ addNotification: (key) => said.push(key) });
+  setNetRole('guest', () => true, LED_ACTS);
+  useCoop.setState({ role: 'guest', status: 'playing', open: true });
+  await mount();
+  await press('KeyY');
+  expect([!!at('coop-emotes'), at('duel-start')]).toEqual([true, null]);
+  await press('Digit9');
+  expect(said).toEqual(['coop.duel.notHere']);
+  setNetRole('solo');
+  useCoop.setState({ open: false });
 });
 
 it('a controller goes over the greetings, takes one or puts them away, and says no to who is at the door', async () => {
