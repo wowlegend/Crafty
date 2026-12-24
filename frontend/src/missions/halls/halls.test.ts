@@ -2,12 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { HALLS, type HallName } from './makers.ts';
 import type { Hall } from './bake.ts';
 import { BELL_SOLIDS } from '../bell/hall.ts';
+import { mirrorRoomAt } from '../mirror/hall.ts';
 import { HALL_Z } from '../bell/plan.ts';
 import { DOORS, MIRRORS, OUT, PAST } from '../mirror/plan.ts';
 
 const made = new Map<HallName, Hall>();
 const hall = (name: HallName) => made.get(name) ?? made.set(name, HALLS[name]()).get(name)!;
 const corners = function* (h: Hall) { for (const [stuff, { position: p }] of Object.entries(h)) if (stuff !== 'shaft') for (let i = 0; i < p.length; i += 3) yield [p[i], p[i + 1], p[i + 2]] as const; };
+
+const SHRINE = (Object.keys(HALLS) as HallName[]).filter((n) => /^mirror(Front|Ways|First|Long|Hand|Court|Last)$/.test(n));
 
 describe('the missions\' halls', () => {
   it.each(Object.keys(HALLS) as HallName[])('%s is whole: every corner is somewhere, and every triangle has three', (name) => {
@@ -25,7 +28,7 @@ describe('the missions\' halls', () => {
 
   it('leaves every doorway of the Mirror Shrine free to walk through', () => {
     for (const { at, across, width, height } of [...Object.values(DOORS).map((d) => d.door), PAST, OUT]) {
-      const blocking = [...corners(hall('mirror')), ...corners(hall('mirrorCourt'))].filter(([x, h, z]) => {
+      const blocking = SHRINE.flatMap((n) => [...corners(hall(n))]).filter(([x, h, z]) => {
         const [along, through] = across === 'x' ? [x - at.x, z - at.z] : [z - at.z, x - at.x];
         return h > 0.1 && h < height - 0.1 && Math.abs(along) < width / 2 - 0.36 && Math.abs(through) < 1;
       });
@@ -35,9 +38,14 @@ describe('the missions\' halls', () => {
 
   it('keeps the way of the light clear round every standing mirror', () => {
     for (const { at } of Object.values(MIRRORS)) {
-      const near = [...corners(hall('mirror'))].filter(([x, h, z]) => h > 0.1 && h < 3 && Math.hypot(x - at.x, z - at.z) < 1.05);
+      const near = SHRINE.flatMap((n) => [...corners(hall(n))]).filter(([x, h, z]) => h > 0.1 && h < 3 && Math.hypot(x - at.x, z - at.z) < 1.05);
       expect(near).toEqual([]);
     }
+  });
+
+  it('knows which of the Mirror Shrine\'s rooms an eye is in, all the way through its doors', () => {
+    const on = [[0.5, 20], [0.5, 8], [0.5, 2.5], [0.5, 1.5], [0.5, -4], [12.5, -7.5], [13.5, -7.5], [0.5, -10.5], [0.5, -20], [0.5, -28.5], [0.5, -33], [0.5, -39]].map(([x, z]) => mirrorRoomAt(x, z));
+    expect(on).toEqual([null, 'first', 'first', 'long', 'long', 'long', 'hand', 'court', 'court', 'last', 'last', null]);
   });
 
   it('stops a body where the Sunken Bell\'s slanted walls and its columns are seen, and nowhere on the open floor', () => {

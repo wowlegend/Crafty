@@ -20,7 +20,9 @@ const ROOMS = {
   court: { x: [-11, 12], z: [-27, -11], h: 11, coffer: 2.1 },
   last: { x: [-5, 6], z: [-36, -29], h: 6, coffer: 1.7 },
 } as const satisfies Record<string, Room>;
-type RoomName = keyof typeof ROOMS;
+export type RoomName = keyof typeof ROOMS;
+/** Where the west walls' windows stand, by z. */
+const WEST = { first: [4.7, 11.3], long: [-7.3, -4, -0.7] } as const;
 /** What stands free in a room, faced on four sides: the long room's pillar and the court's four. */
 const PIERS: readonly { room: RoomName; x: readonly [number, number]; z: readonly [number, number] }[] = [
   { room: 'long', x: [5, 7], z: [-6, -1] },
@@ -263,17 +265,21 @@ function shaft(m: Mason, face: Face, c: number, reach: number) {
 }
 
 const EAVES: Section = [[0, 0], [0.1, 0.04], [0.1, 0.14], [0.12, 0.3], [0.3, 0.42], [0.34, 0.6], [0.46, 0.72], [0.48, 0.96], [0.44, 1.02]];
+/** The ways through the walls, by x and z: whoever stands at either end sees their sides. */
+const WAYS = [[-1, 2, 13, 14], [-1, 2, 1, 3], [12, 14, -9, -6], [-1, 2, -11, -9], [-1, 2, -29, -27], [-1, 2, -37, -36]] as const;
+const inWay = (x: number, h: number, z: number) => h <= 4 && WAYS.some(([x0, x1, z0, z1]) => x >= x0 && x <= x1 && z >= z0 && z <= z1);
+const dressPlan = (m: Mason, not: typeof skip, edge?: (x: number, h: number, z: number) => Section | null) => layPlan(m, { plan: mirrorPlan(), block: BLOCK_ID.tidestone, ground: GROUND, skip: not, stuff: 'carved', edge, tone: (at, [, j]) => dim(j > 0 ? mix(IVORY, SLATE, 0.35) : at[1] < 0 ? mix(IVORY, ROSE, 0.6) : IVORY, 0.72) }); // the sun burns white stone out
 /** Out of doors: ashlar, eaves along every roof, the porch's columns and its gable, and frames round the two ways in. */
 function outside(m: Mason) {
   const eaves = (x: number, h: number, z: number) => (h > 3 && !solid(x, h + 1, z) ? EAVES : null);
-  layPlan(m, { plan: mirrorPlan(), block: BLOCK_ID.tidestone, ground: GROUND, skip, stuff: 'carved', edge: eaves, tone: (at, [, j]) => dim(j > 0 ? mix(IVORY, SLATE, 0.35) : at[1] < 0 ? mix(IVORY, ROSE, 0.6) : IVORY, 0.72) }); // the sun burns white stone out
+  dressPlan(m, (...f) => skip(...f) || inWay(f[0], f[1], f[2]), eaves);
   const front: Face = (s, t, o) => [s, t, 14 + o], back: Face = (s, t, o) => [s, t, -37 - o];
   frameOn(m, 'carved', front, -1, 2, 4, FRAME, CREAM);
   frameOn(m, 'carved', back, -1, 2, 4, FRAME, CREAM);
   sun(m, front, 0.5, 4.75, 0.34, 0.95, 11, { half: true, proud: 0.12 });
   for (const x of PORCH) pier(m, [x, x + 2], [15, 17], 6);
   // Its windows from without, dark but for the sky in them.
-  for (const [x, i, at] of [[-7, -1, [4.7, 11.3]], [8, 1, [4.7, 8, 11.3]], [-12, -1, [-7.3, -4, -0.7]], [-6, -1, [-34.3, -31]], [7, 1, [-34.3, -31]]] as const) for (const z of at) window(m, (s, t, o) => [x + i * o, t, z + s], 0, 1.7, 2.2, 5.1, z, 0.22);
+  for (const [x, i, at] of [[-7, -1, WEST.first], [8, 1, [4.7, 8, 11.3]], [-12, -1, WEST.long], [-6, -1, [-34.3, -31]], [7, 1, [-34.3, -31]]] as const) for (const z of at) window(m, (s, t, o) => [x + i * o, t, z + s], 0, 1.7, 2.2, 5.1, z, 0.22);
   // The gable: a low three-cornered front on the porch's roof, with the sun in it.
   const g: Face = (s, t, o) => [0.5 + s, 7 + t, 17.55 + o], w = 6.7, up = 2.5;
   m.flat('carved', [g(-w, 0, 0), g(w, 0, 0), g(0, up, 0)], [0, 0, 1], dim(mix(SKY, IVORY, 0.35), 0.7));
@@ -337,20 +343,27 @@ export const MIRROR_LIGHT: Light = { lamps: LAMPS, solid, sky: 8 };
 /** The court's own: what comes down through its roof, and the two lamps in its corners. */
 export const COURT_LIGHT: Light = { lamps: [{ at: [SHAFT.at.x, 9.5, SHAFT.at.z], color: [1.5, 1.2, 0.75], reach: 18 }, { at: [SHAFT.at.x, 1.2, SHAFT.at.z], color: [1.1, 0.86, 0.5], reach: 15 }, ...([[-10.2, -13], [10.8, -26]] as const).map(([x, z]) => ({ at: [x, 0.7, z] as P3, color: VIOLET, reach: 7 }))], solid, sky: 14 };
 
-export function mirrorHall(): Mason {
+/** The sides of every way through a wall. */
+export function mirrorWays(): Mason {
+  const m = new Mason();
+  dressPlan(m, (...f) => skip(...f) || !inWay(f[0], f[1], f[2]));
+  return m;
+}
+/** The shrine from without. */
+export function mirrorFront(): Mason {
   const m = new Mason();
   outside(m);
-  (['first', 'long', 'hand', 'last'] as const).forEach((n, k) => room(m, n, k * 1000));
-  for (const { at } of Object.values(MIRRORS)) star(m, at.x, at.z, 1.05);
-  star(m, 0.5, -33.5, 1.5, 12);
-  for (const z of [4.7, 11.3]) shaft(m, (s, t, o) => [-6 + o, t, z + s], 0, 5);
-  for (const z of [-7.3, -4, -0.7]) shaft(m, (s, t, o) => [-11 + o, t, z + s], 0, 5);
   return m;
 }
-/** The court by itself, since its dark lifts by itself. */
-export function mirrorCourt(): Mason {
-  const m = new Mason();
-  room(m, 'court', 7000);
-  star(m, SHAFT.at.x, SHAFT.at.z, 3.4, 16);
+/** One of its rooms, each made by itself, so that one behind a shut door need not be drawn (scene.tsx). */
+export function mirrorRoom(name: RoomName): Mason {
+  const m = new Mason(), { x: [x0, x1], z: [z0, z1] } = ROOMS[name];
+  room(m, name, Object.keys(ROOMS).indexOf(name) * 1000);
+  for (const { at } of Object.values(MIRRORS)) if (at.x > x0 && at.x < x1 && at.z > z0 && at.z < z1) star(m, at.x, at.z, 1.05);
+  if (name === 'last') star(m, 0.5, -33.5, 1.5, 12);
+  if (name === 'court') star(m, SHAFT.at.x, SHAFT.at.z, 3.4, 16);
+  if (name === 'first' || name === 'long') for (const z of WEST[name]) shaft(m, (s, t, o) => [x0 + o, t, z + s], 0, 5);
   return m;
 }
+/** Which of its rooms a local point is in, or none. */
+export const mirrorRoomAt = (x: number, z: number) => (Object.keys(ROOMS) as RoomName[]).find((n) => x > ROOMS[n].x[0] - 1.01 && x < ROOMS[n].x[1] + 1.01 && z > ROOMS[n].z[0] - 1 && z < ROOMS[n].z[1] + 1) ?? null;

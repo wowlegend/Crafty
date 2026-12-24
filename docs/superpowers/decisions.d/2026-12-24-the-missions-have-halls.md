@@ -11,3 +11,4 @@
 - The old dressed stone (`stonework.ts`) is gone, and the mission's still water is a flat sheet whose material ripples, not a grid moved on the page every frame.
 - The Rift's floor is the plates its golden cracks break it into, each its own way round (`rift/plates.ts`, `public/rift/plates.png` from `scripts/art/bake-rift.py`).
   One photograph over fifty metres showed its rows.
+- The Shrine's rooms are made one by one, and only those are drawn that the eye could look into through doors that stand open.
