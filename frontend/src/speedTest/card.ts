@@ -125,6 +125,7 @@ export function openCard(root: RootState, frames: Frames, left: AbortSignal) {
       const round = together();
       let told: ReturnType<typeof perFrame> = null;
       for (let i = 0; i < rounds || (!told && i < rounds * 4); i++) {
+        // Three, since a chip that has rested takes its first frame slowly, and the short lot alone would pay for it.
         for (let one = 0; one < 3; one++) few.push((await lot(1)).card);
         const more = await lot(1 + round);
         many.push(more.card); script.push(more.script);

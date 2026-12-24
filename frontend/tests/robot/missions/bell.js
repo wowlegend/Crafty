@@ -23,6 +23,7 @@ export const bell = missionLeg('bell', {
     await p.hit(ring('mid'));
     await p.until(() => s.record().tide === 1, 3, 'the first bell to take the water down');
     await p.seconds(3);
+    await p.away('in the Sunken Bell');
     // The west ledge, and the low bell through its bars.
     await s.go(-4, -20, { within: 1 });
     await s.go(-7.6, -20.5, { h: 5, limit: 20 });

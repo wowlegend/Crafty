@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * safari.mjs: does the build players get run in real Safari? On a Mac: Safari itself, then Mobile Safari in an iPhone 16
+ * safari.mjs: does the build players get run in real Safari? On a Mac: Safari itself, then Mobile Safari in an iPhone 17
  * Pro Max and an iPad Pro simulator (or the nearest this Xcode has). In each: the title comes, Start puts the player in the
  * world, which renderer draws (the game's own readout), the touch controls are there and a thumb walks and looks, what
  * goes wrong on the way, and pictures. .github/workflows/safari.yml runs it on GitHub's Mac.
@@ -35,17 +35,23 @@ import { probePort } from './_serve.mjs';
 import { openSession } from './_webdriver.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : d; };
-const delay = (ms) => new Promise((r) => { setTimeout(r, ms); });
+export const delay = (ms) => new Promise((r) => { setTimeout(r, ms); });
+/** `ask` again while the simulator says that it ran out of time over it: six times, ten seconds between. */
+async function patiently(ask) {
+  for (let i = 1; ; i++) {
+    try { return await ask(); } catch (e) { if (i === 6) throw e; await delay(10000); }
+  }
+}
 const PORT = probePort(import.meta.url), DRIVER_PORT = PORT + 100;
 const BUILD = resolve(arg('build', 'build')), OUT = resolve(arg('out', join(tmpdir(), 'safari-out')));
-const URL_ = `http://127.0.0.1:${PORT}/${arg('query', '') && `?${arg('query', '')}`}`;
+export const URL_ = `http://127.0.0.1:${PORT}/${arg('query', '') && `?${arg('query', '')}`}`;
 const BUDGET_MS = Number(arg('minutes', '7')) * 60000;
 const PICTURE_KB = 40;
-class CannotTry extends Error {}
-const reason = (e) => String(e?.message ?? e).split('\n')[0].slice(0, 400);
+export class CannotTry extends Error {}
+export const reason = (e) => String(e?.message ?? e).split('\n')[0].slice(0, 400);
 
 /** A command, its output, and never longer than `ms`. */
-function run(command, args, ms = 30000) {
+export function run(command, args, ms = 30000) {
   return new Promise((ok, no) => {
     const child = spawn(command, args, { stdio: ['ignore', 'pipe', 'pipe'] });
     let out = '', err = '';
@@ -60,13 +66,15 @@ const running = (name) => run('pgrep', ['-x', name]).then(() => true, () => fals
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.avif': 'image/avif', '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.glb': 'model/gltf-binary', '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg' };
 
-/** The build, and the door to the page that has it open. */
-async function serve() {
-  const index = readFileSync(join(BUILD, 'index.html'), 'utf8').replace('<head>', () => `<head><script>(${inPage.agent})()</script>`);
+/** The build, and the door to the page that has it open. `script` runs in it before the game's own; `/other` is a page of another tab. */
+export async function serve(script = '') {
+  const index = readFileSync(join(BUILD, 'index.html'), 'utf8').replace('<head>', () => `<head><script>(${inPage.agent})()</script>${script && '<script src="/__safari/script.js"></script>'}`);
   let jobs = [], waiting = null, open = new Map(), pages = [], next = 0;
   const hand = () => { if (waiting && jobs.length) { waiting.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(jobs.shift())); waiting = null; } };
   const server = createServer(async (req, res) => {
     const { pathname } = new URL(req.url, 'http://x');
+    if (pathname === '/__safari/script.js') { res.writeHead(200, { 'content-type': 'text/javascript' }).end(script); return; }
+    if (pathname === '/other') { res.writeHead(200, { 'content-type': 'text/html' }).end('<title>Another page</title><p>Another page'); return; }
     if (pathname.startsWith('/__safari/')) {
       let text = '';
       for await (const d of req) text += d;
@@ -149,22 +157,27 @@ const simulator = (family, wanted) => async (say) => {
     say(`starting ${kind.name}, ${ios.name}`);
     await run('xcrun', ['simctl', 'boot', udid], 90000);
     await run('xcrun', ['simctl', 'bootstatus', udid, '-b'], 240000);
+    // Booted is not ready: for its first minutes a phone can let an ask run out of its own time ("NSPOSIXErrorDomain, code=60").
+    await patiently(() => run('xcrun', ['simctl', 'launch', udid, 'com.apple.mobilesafari'], 90000));
     ({ driver, noDriver } = await tryDriver({
       command: 'safaridriver', args: ['-p', String(DRIVER_PORT)], port: DRIVER_PORT, openMs: 90000,
       capabilities: { browserName: 'safari', platformName: 'iOS', 'safari:useSimulator': true, 'safari:deviceUDID': udid, pageLoadStrategy: 'none' },
     }));
   } catch (e) { await close(); throw e; }
-  const byName = () => run('xcrun', ['simctl', 'openurl', udid, URL_], 60000);
+  const openUrl = (url) => patiently(() => run('xcrun', ['simctl', 'openurl', udid, url], 60000));
+  const byName = () => openUrl(URL_);
   return {
     system: `${kind.name} simulator, ${ios.name}`, simulator: true, driver, noDriver, hands: 'touch', close,
-    go: () => goBy(driver, byName), again: byName,
+    go: () => goBy(driver, byName), again: byName, udid,
+    /** Another page in a tab of its own, or another app in front: the game goes on behind it, or does not. */
+    open: openUrl, launch: (app) => run('xcrun', ['simctl', 'launch', udid, app], 60000),
     picture: (file) => run('xcrun', ['simctl', 'io', udid, 'screenshot', file], 40000),
     /** On its side, as it is held to play. Only the Simulator's own menu can turn it. */
-    async sideways() {
+    async sideways(way = 'sideways') {
       window_ ||= !(await running('Simulator'));
-      await run('open', ['-a', 'Simulator', '--args', '-CurrentDeviceUDID', udid]);
+      await patiently(() => run('open', ['-a', 'Simulator', '--args', '-CurrentDeviceUDID', udid], 120000)); // half a minute is not enough beside a game
       await delay(8000);
-      await run('osascript', ['-e', 'tell application "Simulator" to activate', '-e', 'delay 1', '-e', 'tell application "System Events" to key code 123 using {command down}'], 20000);
+      await run('osascript', ['-e', 'tell application "Simulator" to activate', '-e', 'delay 1', '-e', `tell application "System Events" to key code ${way === 'upright' ? 124 : 123} using {command down}`], 90000);
     },
   };
 };
@@ -195,9 +208,9 @@ async function gtk() {
   };
 }
 
-const BROWSERS = {
+export const BROWSERS = {
   mac,
-  iphone: simulator('iPhone', [/^iPhone 16 Pro Max$/, /^iPhone \d+ Pro Max$/, /^iPhone \d+ Pro$/, /^iPhone/]),
+  iphone: simulator('iPhone', [/^iPhone 17 Pro Max$/, /^iPhone \d+ Pro Max$/, /^iPhone \d+ Pro$/, /^iPhone/]),
   ipad: simulator('iPad', [/^iPad Pro 13-inch/, /^iPad Pro/, /^iPad/]),
   chrome, gtk,
 };
@@ -406,9 +419,9 @@ function plainly(name, r) {
 }
 
 /** `png` as a jpeg small enough for a log. */
-async function shrink(png, jpg) {
+export async function shrink(png, jpg, width = 480) {
   for (const quality of [50, 35, 22, 12]) {
-    if (process.platform === 'darwin') await run('sips', ['--resampleWidth', '480', '-s', 'format', 'jpeg', '-s', 'formatOptions', String(quality), png, '--out', jpg]);
+    if (process.platform === 'darwin') await run('sips', ['--resampleWidth', String(width), '-s', 'format', 'jpeg', '-s', 'formatOptions', String(quality), png, '--out', jpg]);
     else await run('ffmpeg', ['-y', '-loglevel', 'error', '-i', png, '-vf', 'scale=480:-2', '-q:v', String(Math.round(31 - quality / 2)), jpg]);
     if (statSync(jpg).size <= PICTURE_KB * 1024) break;
   }
