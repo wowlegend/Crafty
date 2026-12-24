@@ -1,0 +1,23 @@
+ok   title (21 s played in 35 s) {} {"steps":637,"films":1}
+ok   first fight (29 s played in 19 s) {"weapon":"Militia Sword","dug":0} {"steps":884,"swings":23,"casts":9,"dodges":6,"roars":1,"metres":141}
+  turned upright on open ground: nothing wrong, 1.25 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.25 dots a pixel
+  ... first errand, 45 s: 2310 steps, {"at":[-8.9,53.4,6.9],"health":"210/210","alive":true,"level":3,"coins":68,"day":true,"night":0,"story":{"index":1},"missionHere":null,"foes":[],"panel":[]}
+  turned upright while Old Pike talks: nothing wrong, 1.25 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.25 dots a pixel
+ok   first errand (80 s played in 66 s) {"level":4,"coins":68,"at":"12","left":16} {"steps":611,"metres":53}
+       156s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.25 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.25 dots a pixel
+ok   mine and forge (10 s played in 23 s) {"stone":15,"bought":"goods:chest","weapon":"Militia Sword"} {"steps":308,"metres":32}
+  ... powers, 46 s: 7663 steps, {"at":[3.6,52.9,1.4],"health":"235/235","alive":true,"level":4,"coins":70,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 9.9 m","zombie 11.1 m","zombie 13.3 m"],"panel":[]}
+  turned upright in a fight: nothing wrong, 1.25 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.25 dots a pixel
+  ... powers, 90 s: 8084 steps, {"at":[4.3,53,1.4],"health":"41/235","alive":true,"level":4,"coins":70,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 1.6 m","zombie 3.4 m","zombie 3.5 m","zombie 6.5 m"],"panel":[]}
+ok   powers (1360 s played in 96 s) {"casts":5,"lit":2,"blows":0,"grown":1,"greats":1,"burst":2,"felled":1} {"steps":4853,"casts":5,"falls":1,"metres":34}
+       1544s put away for 20 minutes in a fight, and all stood as it was left
+       1553s fell: {"at":[4,53,3.7],"health":"0/235","alive":false,"level":4,"coins":70,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 0.9 m","zombie 3.4 m","zombie 3.5 m","zombie 8.4 m"],"panel":[]}
+  the line cut 314 files, and 29 never came: /assets/block-texels-BHengDrc.bin, /fonts/alegreya-sans-500.woff2, /surfaces/rock.color.avif, /surfaces/rock.normal.avif, /surfaces/bark.color.avif, /surfaces/bark.normal.avif, /rift/cracks.webp, /rift/tear.webp, /assets/clay.worker-DHVPYsxw.js, /assets/temple-stone.color-DgQepi4o.webp, /assets/temple-stone.normal-DDMIqxos.webp, /assets/roof-slate.normal-C6mp58y5.webp, /assets/planks-dark.color-DnL0H3U6.webp, /assets/stone-wall-warm.color-BEo0qqDm.webp, /assets/stone-wall-warm.normal-C-ffpj7c.webp, /assets/temple-tiles.color-BHdEfi7Y.webp, /assets/grass.color-DSTj8SFd.webp, /assets/grass.normal-xaNYrzFi.webp, /assets/dirt-pebbles.color-D2dx2HSp.webp, /assets/dirt-pebbles.normal-Boxd8LjZ.webp, /assets/rock-cliff.color-pWTiX524.webp, /assets/rock-cliff.normal-CNxEgsGE.webp, /surfaces/worn.color.avif, /surfaces/worn.normal.avif, /surfaces/metal.color.avif, /surfaces/metal.normal.avif, /surfaces/wood.color.avif, /surfaces/wood.normal.avif, /fonts/alegreya-sans-700.woff2
+::warning title=A known fault (line)::25 pictures that the line cut were never asked for again: /surfaces/rock.color.avif, /surfaces/rock.normal.avif, /surfaces/bark.color.avif, /surfaces/bark.normal.avif, /rift/cracks.webp, /rift/tear.webp, /assets/temple-stone.color-DgQepi4o.webp, /assets/temple-stone.normal-DDMIqxos.webp, /assets/roof-slate.normal-C6mp58y5.webp, /assets/planks-dark.color-DnL0H3U6.webp, /assets/stone-wall-warm.color-BEo0qqDm.webp, /assets/stone-wall-warm.normal-C-ffpj7c.webp, /assets/temple-tiles.color-BHdEfi7Y.webp, /assets/grass.color-DSTj8SFd.webp, /assets/grass.normal-xaNYrzFi.webp, /assets/dirt-pebbles.color-D2dx2HSp.webp, /assets/dirt-pebbles.normal-Boxd8LjZ.webp, /assets/rock-cliff.color-pWTiX524.webp, /assets/rock-cliff.normal-CNxEgsGE.webp, /surfaces/worn.color.avif, /surfaces/worn.normal.avif, /surfaces/metal.color.avif, /surfaces/metal.normal.avif, /surfaces/wood.color.avif, /surfaces/wood.normal.avif
+
+robot (phone, dice 974): 5 of 5 legs, 25 min of play in 4.0 min
