@@ -23,6 +23,9 @@ const pictureSize = (reach: number) => (reach >= 600 ? 128 : reach >= 380 ? 96 :
 /** The grown level the pictures are taken of: near enough whole, a quarter of the leaves. */
 const SAT_FOR = 1;
 
+/** How far the eye goes, each way, before the tiles round it are picked anew, metres. */
+const FOLLOW_M = 24;
+
 type TileAt = [tx: number, tz: number, d: number];
 /** The tiles within `reach` metres of (x, z), nearest first; `d` is the distance to the tile's middle. */
 function tilesRound(x: number, z: number, reach: number) {
@@ -82,7 +85,7 @@ export function FarTrees({ source, reach, cut }: { source: FarSource; reach: rea
   const uReach = useMemo(() => uniform(new THREE.Vector2()), []);
   const grown = useRef<Grown | null>(null);
   const baked = useRef<{ size: number; atlas: TreeAtlas; material: THREE.Material } | null>(null);
-  const field = useRef<{ at: string; version: number; tiles: TileAt[]; wait: number }>({ at: '', version: -1, tiles: [], wait: 0 });
+  const field = useRef<{ x: number; z: number; thin: number; generation: number; version: number; tiles: TileAt[]; wait: number }>({ x: NaN, z: NaN, thin, generation: -1, version: -1, tiles: [], wait: 0 });
 
   useEffect(() => {
     const { done, stop } = growShapes();
@@ -117,13 +120,12 @@ export function FarTrees({ source, reach, cut }: { source: FarSource; reach: rea
     }
     if (source.world === null) return;
     uReach.value.set(full, thin);
-    const f = field.current, { x, z } = camera.position, cell = TREE_TILE / 4;
-    const at = `${source.generation},${thin},${Math.round(x / cell)},${Math.round(z / cell)}`;
-    if (f.at !== at) {
-      f.at = at; f.version = -1;
+    const f = field.current, { x, z } = camera.position, near = Math.abs(x - f.x) < FOLLOW_M && Math.abs(z - f.z) < FOLLOW_M;
+    if (!near || f.generation !== source.generation || f.thin !== thin) {
+      f.x = x; f.z = z; f.generation = source.generation; f.thin = thin; f.version = -1;
       f.tiles = tilesRound(x, z, thin);
-      const near = new Set(f.tiles.map(([tx, tz]) => `${tx}_${tz}`));
-      for (const key of source.trees.keys()) if (!near.has(key)) source.trees.delete(key);
+      const kept = new Set(f.tiles.map(([tx, tz]) => `${tx}_${tz}`));
+      for (const key of source.trees.keys()) if (!kept.has(key)) source.trees.delete(key);
       source.worker.postMessage({ type: 'trees', tiles: f.tiles.filter(([tx, tz]) => !source.trees.has(`${tx}_${tz}`)).map(([tx, tz]) => [tx, tz]) });
     }
     // Tiles come in by the dozen while the player walks: written together, a few times a second at most.

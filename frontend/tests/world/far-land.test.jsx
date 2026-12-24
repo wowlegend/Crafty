@@ -42,4 +42,13 @@ describe('the land past the chunks', () => {
     await view.step(2);
     expect(shown()).toBeGreaterThan(0);
   });
+
+  it('is not made anew each time a fight goes over the line where its maps would move', async () => {
+    const from = worker.said.length, asked = (type) => worker.said.slice(from).filter((m) => m.type === type).length, { position } = view.three().camera;
+    for (let i = 0; i < 20; i++) { position.x = i % 2 ? 26 : 38; await view.step(2); } // 32 m from the last map's middle, which has room for 62 more
+    expect(asked('place')).toBeLessThanOrEqual(1);
+    expect(asked('trees')).toBeLessThanOrEqual(1);
+    position.x = 200; await view.step(2);
+    expect(asked('place'), 'and it goes with whoever goes on').toBeGreaterThan(0);
+  });
 });

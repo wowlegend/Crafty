@@ -12,7 +12,7 @@ import FarWorker from './farLand.worker.ts?worker';
 import { sureWorker } from '../utils/sureWorker.ts';
 import type { FromFar, LevelMap, ToFar, TreesTile } from './farLand.worker.ts';
 import { getClimateSeed } from './climate.ts';
-import { FAR_LEVELS, LEVEL_ARRAYS, levelOrigin } from './farLevels.ts';
+import { FAR_LEVELS, LEVEL_ARRAYS, followOrigin } from './farLevels.ts';
 import { MAX_PATCHES, PATCH_STRIDE, patchGrid, selectPatches, type PlacedMap } from './farPatches.ts';
 import { finest, setPlace, setKeyLight, writeCloths, writeCrags, writeLayer } from './farLandMaps.ts';
 import { createFarLandNodeMaterial } from './farLandNodeMaterial.ts';
@@ -58,8 +58,8 @@ export interface FarSource {
   world: string | null;
   /** The players' edits the worker has. */
   edits: ReadonlyMap<string, number>;
-  /** The maps' corners last asked for. */
-  asked: string;
+  /** The maps' corners as last asked for, x and z of each. */
+  asked: Float64Array;
   maps: (PlacedMap | null)[];
   layer: number[];
   spare: number;
@@ -84,7 +84,7 @@ function tellEdits(s: FarSource) {
 function createSource() {
   const worker = sureWorker(() => new FarWorker());
   const state: FarSource = {
-    worker, generation: 0, world: null, edits: NONE, asked: '', maps: new Array(FAR_LEVELS).fill(null), layer: Array.from({ length: FAR_LEVELS }, (_, l) => l),
+    worker, generation: 0, world: null, edits: NONE, asked: new Float64Array(FAR_LEVELS * 2).fill(NaN), maps: new Array(FAR_LEVELS).fill(null), layer: Array.from({ length: FAR_LEVELS }, (_, l) => l),
     spare: FAR_LEVELS, inbox: [], arriving: null, trees: new Map(), treesVersion: 0, timings: [],
   };
   worker.onmessage = ({ data }: MessageEvent<FromFar>) => {
@@ -126,6 +126,16 @@ function takeMap(s: FarSource): boolean {
     s.arriving = null;
   }
   return true;
+}
+
+/** Has the maps' corners go with an eye at (x, z). Whether any did. */
+function follow(corners: Float64Array, x: number, z: number) {
+  let moved = false;
+  for (let i = 0; i < corners.length; i++) {
+    const to = followOrigin(corners[i], i & 1 ? z : x, i >> 1);
+    if (to !== corners[i]) { corners[i] = to; moved = true; }
+  }
+  return moved;
 }
 
 const _view = new THREE.Matrix4();
@@ -170,14 +180,13 @@ export function FarLand({ renderDistance }: { renderDistance: number }) {
 
     const seed = getClimateSeed(), ring = ringSpot(), world = `${seed},${ring},${shutKey()}`;
     if (s.world !== world) {
-      s.world = world; s.generation += 1; s.asked = '';
+      s.world = world; s.generation += 1; s.asked.fill(NaN);
       s.maps.fill(null); s.inbox.length = 0; s.arriving = null; s.trees.clear(); s.treesVersion += 1;
       s.worker.postMessage({ type: 'seed', seed, ring, shut: cavesShut(), generation: s.generation });
       s.edits = NONE;
       tellEdits(s);
     }
-    const want = Array.from({ length: FAR_LEVELS }, (_, l) => `${levelOrigin(x, l)},${levelOrigin(z, l)}`).join(' ');
-    if (s.asked !== want) { s.asked = want; s.worker.postMessage({ type: 'place', x, z }); }
+    if (follow(s.asked, x, z)) s.worker.postMessage({ type: 'place', corners: s.asked.slice() });
 
     let changed = takeMap(s);
     const cx = chunkOf(x), cz = chunkOf(z), of = `${loadedChunksVersion()},${cx},${cz}`;
