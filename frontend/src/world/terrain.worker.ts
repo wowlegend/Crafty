@@ -17,7 +17,7 @@ import { missionOver, stampMissions, wardAt } from '../missions/stamp.ts';
 import { seaKeepsWhole } from '../sea/seaColumn.ts';
 import { columnSurface, aboveTreeLine } from './columnSurface.ts';
 import { cavesNear } from './caves/where.ts';
-import { carveCaves, type Hollowed } from './caves/carve.ts';
+import { carveCaves, pocketVeins, type Hollowed } from './caves/carve.ts';
 import { lightChunk, type LitChunk } from './caves/chunkLight.ts';
 import { isOre } from './caves/ore.ts';
 import { debrisColour } from './debrisColour.ts';
@@ -504,7 +504,7 @@ function smoothChunkMesh(cx: number, cz: number, key: string, blocks: Uint8Array
   const at: LitChunk[] = [];
   for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
     const nkey = `${cx + dx}_${cz + dz}`;
-    at.push({ blocks: dx === 0 && dz === 0 ? blocks : chunkBlocks(cx + dx, cz + dz, nkey), ground: groundChunks.get(nkey), topY: surfaceOf(cx + dx, cz + dz).topY, ore: oreChunks.get(nkey) ?? [], lanterns: lanternChunks.get(nkey) ?? [], hall: hallChunks.has(nkey) });
+    at.push({ blocks: dx === 0 && dz === 0 ? blocks : chunkBlocks(cx + dx, cz + dz, nkey), ground: groundChunks.get(nkey), topY: surfaceOf(cx + dx, cz + dz).topY, ore: oreChunks.get(nkey) ?? [], lanterns: lanternChunks.get(nkey) ?? [], hall: hallChunks.has(nkey), opened: hollowChunks.has(nkey) || chunkModifications.has(nkey) });
   }
   const landAt = landBeforeMissions(noise2D), x0 = cx * CHUNK_SIZE, z0 = cz * CHUNK_SIZE;
   // Asked of the corners and the middle first: nearly every chunk is far from every mission.
@@ -762,7 +762,9 @@ function generateChunkData(cx: number, cz: number) {
   // 2b. The caves that open in a hillside, with their ore, through whatever the noise left there.
   const hollow = carveCaves(blocks, cx, cz, cavesNear(noise2D, startX + CHUNK_SIZE / 2, startZ + CHUNK_SIZE / 2, CHUNK_SIZE / 2), surface.topY);
   if (hollow) hollowChunks.set(`${cx}_${cz}`, hollow);
-  oreChunks.set(`${cx}_${cz}`, hollow?.ore ?? []);
+  const ores = hollow?.ore ?? [];
+  if (!seaKeepsWhole(noise2D, startX + CHUNK_SIZE / 2, startZ + CHUNK_SIZE / 2, landAt)) pocketVeins(blocks, cx, cz, surface.topY, worldSeed, (x, y, z) => noise3D(x * 0.04, y * 0.08, z * 0.04) - (y < 20 ? 0.3 : 0.45), ores);
+  oreChunks.set(`${cx}_${cz}`, ores);
   // The terrain pass ends here: with smooth ground on, its bytes are what natural ground is (world/smoothChunk.ts). It
   // filled no cell over `highest`, so only the layers up to it are kept.
   const terrainCells = (highest + 1) * CHUNK_AREA;

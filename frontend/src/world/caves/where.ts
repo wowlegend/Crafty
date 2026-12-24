@@ -37,7 +37,7 @@ export interface Cave extends Hollow {
 export const FIELD_M = 256;
 const FIELDS_FROM = 340;
 /** A square is looked over in this many rows of places. */
-const TRIES = 14;
+const TRIES = 8;
 /** Round home: how far each of the three may be, and how far round from one another they stand. */
 const HOME: readonly { from: number; to: number; tier: number }[] = [{ from: 84, to: 150, tier: 0 }, { from: 150, to: 240, tier: 1 }, { from: 215, to: 330, tier: 1 }];
 const HOME_APART = Math.PI / 2.6;
@@ -171,9 +171,9 @@ function build(land: Land, id: string, x: number, z: number, a: number, tier: nu
   const ores = ORES[Math.min(ORES.length - 1, tier)], veins: Vein[] = [];
   const along = (i: number) => Math.atan2(nodes[i].z - nodes[i - 1].z, nodes[i].x - nodes[i - 1].x);
   // On the wall that is looked at on the way in, a little to one side of straight on, and the next one across from it.
-  ores.gallery.forEach((ore, i) => veins.push({ ...onWall(hollow, nodes[gallery], along(gallery) + (i ? -1 : 1) * side * (0.75 + roll(10 + i) * 0.5), 1.5), ore, r: 1.9 }));
-  ores.hall.forEach((ore, i) => veins.push({ ...onWall(hollow, nodes[hallAt], along(hallAt) - side * (1.3 + roll(14 + i) * 0.4), 1.6), ore, r: 2 }));
-  veins.push({ ...onWall(hollow, nodes[hallAt], along(hallAt) + side * (roll(16) - 0.5) * 0.5, 2), ore: ores.heart, r: 2.9, heart: true });
+  ores.gallery.forEach((ore, i) => veins.push({ ...onWall(hollow, nodes[gallery], along(gallery) + (i ? -1 : 1) * side * (0.75 + roll(10 + i) * 0.5), 1.5), ore, r: 2.5 }));
+  ores.hall.forEach((ore, i) => veins.push({ ...onWall(hollow, nodes[hallAt], along(hallAt) - side * (1.3 + roll(14 + i) * 0.4), 1.6), ore, r: 2.5 }));
+  veins.push({ ...onWall(hollow, nodes[hallAt], along(hallAt) + side * (roll(16) - 0.5) * 0.5, 2), ore: ores.heart, r: 3.5, heart: true });
   const m = nodes[roof], dx = Math.cos(a), dz = Math.sin(a);
   const pad = 4;
   return Object.freeze({
@@ -230,13 +230,18 @@ function worldOf(noise2D: Noise): World {
   if (world) return world;
   const land = landOf(noise2D), home: Cave[] = [], turn = (noise2D(531.7, -283.1) * 0.5 + 0.5) * Math.PI * 2;
   for (const [i, { from, to, tier }] of HOME.entries()) {
-    const spots: (Flat & { cost: number })[] = [];
-    for (let r = from; r <= to; r += 13) for (let k = 0, n = Math.round((r * Math.PI * 2) / 14); k < n; k++) {
-      const a = turn + (k / n) * Math.PI * 2;
-      if (home.some((c) => Math.abs(((Math.atan2(c.mouth.z, c.mouth.x) - a + Math.PI * 5) % (Math.PI * 2)) - Math.PI) < HOME_APART)) continue;
-      spots.push({ x: Math.round(Math.cos(a) * r), z: Math.round(Math.sin(a) * r), cost: (r - from) * 0.05 });
+    // Land with no slope for one there has it a little further out.
+    let cave: Cave | null = null;
+    for (const [near, far] of [[from, to], [to, to + 110]]) {
+      const spots: (Flat & { cost: number })[] = [];
+      for (let r = near; r <= far; r += 13) for (let k = 0, n = Math.round((r * Math.PI * 2) / 14); k < n; k++) {
+        const a = turn + (k / n) * Math.PI * 2;
+        if (home.some((c) => Math.abs(((Math.atan2(c.mouth.z, c.mouth.x) - a + Math.PI * 5) % (Math.PI * 2)) - Math.PI) < HOME_APART)) continue;
+        spots.push({ x: Math.round(Math.cos(a) * r), z: Math.round(Math.sin(a) * r), cost: (r - near) * 0.05 });
+      }
+      cave = openOne(land, `home${i}`, tier, spots, 4);
+      if (cave) break;
     }
-    const cave = openOne(land, `home${i}`, tier, spots, 4);
     if (cave) home.push(cave);
   }
   byNoise.set(noise2D, world = { land, home, fields: new Map(), crossed: new Map() });
@@ -255,6 +260,7 @@ function fieldCave(world: World, i: number, j: number): Cave | null {
     const at = (q: number, k: number, salt: number) => Math.round((q + 0.3 + ((k + hash(i * 31 + j, k, salt)) / TRIES) * 0.4) * FIELD_M);
     const spots = Array.from({ length: TRIES * TRIES }, (_, k) => ({ x: at(i, k % TRIES, 100), z: at(j, Math.floor(k / TRIES), 101), cost: hash(i, j, k) * 3 }));
     cave = openOne(world.land, id, tier, spots, 2);
+    if (cave && world.home.some((c) => Math.hypot(c.mouth.x - cave!.mouth.x, c.mouth.z - cave!.mouth.z) < 170)) cave = null;
   }
   world.fields.set(id, cave);
   return cave;
@@ -274,7 +280,7 @@ export function cavesNear(noise2D: Noise, x: number, z: number, m: number, all =
   const take = (c: Cave | null) => {
     if (c && (all || !shut.has(c.id)) && x > c.x0 - m && x < c.x1 + m && z > c.z0 - m && z < c.z1 + m && !trodden(world, c)) out.push(c);
   };
-  if (Math.hypot(x, z) < 440 + m) world.home.forEach(take);
+  if (Math.hypot(x, z) < 550 + m) world.home.forEach(take);
   // A cave runs out of its square by less than its own length.
   const reach = m + 90;
   for (let j = Math.floor((z - reach) / FIELD_M); j <= Math.floor((z + reach) / FIELD_M); j++) for (let i = Math.floor((x - reach) / FIELD_M); i <= Math.floor((x + reach) / FIELD_M); i++) take(fieldCave(world, i, j));

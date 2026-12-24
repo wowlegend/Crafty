@@ -22,6 +22,7 @@ import { SMOOTH_CUT, SMOOTH_MARK } from './smoothSurface.ts';
 import { cloths, farColour, landShadowNode } from './farLandMaps.ts';
 import { turfDrift, rockBed } from './farGround.ts';
 import { CAVE_DARK, CAVE_GLOW, CAVE_SUN } from './caves/look.ts';
+import { BIOMES_ROOM, DARK_STEPS, GLOW_MOST, GLOW_STEPS, HUE_STEPS } from './caves/light.ts';
 import { BLOCK_WEARS, layBlock, layGround } from './groundLook.ts';
 import type { Float, Vec3 } from '../types/nodes.ts';
 
@@ -58,7 +59,8 @@ export function createTerrainNodeMaterial() {
   // VERTEX. The mesher writes the block id to colour r and the biome id to g (per column), and marks a smooth vertex in b.
   // Every table is read here and what it says is carried flat, packed four to a slot: a face has one block and one biome, a
   // read here is per vertex and not per pixel, and WebGPU allows 16 slots between the stages, three's own among them.
-  const vColor = attribute('color', 'vec3');
+  // Over the biome's number and the corner's shade ride the lights under the ground (world/caves/light.ts packLight).
+  const rawColor = attribute('color', 'vec3'), vColor = vec3(rawColor.x, rawColor.y.mod(BIOMES_ROOM), rawColor.z);
   const faceRole = select(normalLocal.y.greaterThan(0.5), int(FACE_ROLE.top), select(normalLocal.y.lessThan(-0.5), int(FACE_ROLE.bottom), int(FACE_ROLE.side)));
   const blockIndex = int(clamp(vColor.x.add(0.5), 0, BLOCK_LAYER_COUNT - 1));
   // Four in one: a stage passes sixteen varyings at most, and the shadows and the temporal filter take theirs. Colour b marks a
@@ -67,13 +69,12 @@ export function createTerrainNodeMaterial() {
   const blockType = vKind.x, biome = vKind.y, smoothV = vKind.z, texLayerV = vKind.w;
   // The world position at rest: the cloud field keys on it, so the leaf sway must not move it.
   const worldRest = modelWorldMatrix.mul(vec4(positionGeometry, 1)).xyz;
-  // The shade in a vertex's corner, and over it the light under the ground (world/caves/light.ts packLight): how much of the sky's
-  // comes there, and what shines on it.
-  const packed = attribute('aAO', 'float'), bits = floor(packed.div(4)), hues = floor(bits.div(64));
+  const packed = attribute('aAO', 'float'), bits = floor(packed.div(4)), root = floor(bits.div(64)).div(GLOW_STEPS), hue = floor(rawColor.y.div(BIOMES_ROOM));
+  const red = hue.mod(HUE_STEPS + 1).div(HUE_STEPS), green = floor(hue.div(HUE_STEPS + 1)).div(HUE_STEPS);
   const vAt = varying(vec4(worldRest, packed.sub(bits.mul(4))), 'vAt');
   const worldPos = vAt.xyz, ao = vAt.w;
-  const glowRoot = vec3(hues.mod(16), floor(hues.div(16)).mod(16), floor(hues.div(256))).div(15);
-  const vCave = varying(vec4(glowRoot.mul(glowRoot), float(1).sub(bits.mod(64).div(63))), 'vCave');
+  /** What shines on it, and how much of the sky's light comes there. */
+  const vCave = varying(vec4(vec3(red, green, max(float(1).sub(red).sub(green), 0)).mul(root).mul(root).mul(GLOW_MOST), float(1).sub(bits.mod(64).div(DARK_STEPS))), 'vCave');
 
   // THE GROUND AT A VERTEX. The cover map knows what each column's surface is made of, blended; a hole or a cave under it
   // shows the block that is there.

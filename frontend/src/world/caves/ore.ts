@@ -26,19 +26,21 @@ function standsOut(x: number, y: number, z: number) {
   return h > cellHash(x - 1, y, z) && h > cellHash(x + 1, y, z) && h > cellHash(x, y - 1, z) && h > cellHash(x, y + 1, z) && h > cellHash(x, y, z - 1) && h > cellHash(x, y, z + 1);
 }
 
-/** The ore of the cell whose middle is (x, y, z), or null. */
-export function oreHere(veins: readonly Vein[], x: number, y: number, z: number): Ore | null {
-  for (const v of veins) if (Math.hypot(x - v.x, y - v.y, z - v.z) < v.r && standsOut(Math.floor(x), Math.floor(y), Math.floor(z))) return v.ore;
+/** The vein that stands out at the cell whose middle is (x, y, z), or null. */
+export function oreHere(veins: readonly Vein[], x: number, y: number, z: number): Vein | null {
+  for (const v of veins) if (Math.hypot(x - v.x, y - v.y, z - v.z) < v.r && standsOut(Math.floor(x), Math.floor(y), Math.floor(z))) return v;
   return null;
 }
 
 /** What an ore gives off underground (caves/light.ts): coal an ember's red, iron copper and rose, gold a pale warm white, diamond ice. */
-export const ORE_GLOW: Readonly<Record<number, Triple>> = { 10: [0.34, 0.1, 0.03], 11: [0.5, 0.2, 0.12], 12: [0.62, 0.47, 0.2], 13: [0.16, 0.52, 0.72] };
+export const ORE_GLOW: Readonly<Record<number, Triple>> = { 10: [0.62, 0.17, 0.04], 11: [0.72, 0.27, 0.15], 12: [0.66, 0.56, 0.38], 13: [0.16, 0.6, 0.88] };
 /** How far an ore's glow reaches, metres. */
-export const ORE_GLOW_M = 5.5;
+export const ORE_GLOW_M = 9;
 
-/** The numbers a place where ore stands out of a wall is told in: where on the rock, the way out of it, which ore, and its cell in the chunk. */
-export const SPOT = 8;
+/** The numbers a place where ore stands out of a wall is told in: where on the rock, the way out of it, which ore, its cell in the chunk, and how big it grew. */
+export const SPOT = 9;
+/** Added to a cell of a cave's best vein, which grows big. */
+export const RICH = 0x10000;
 /**
  * Where the ore of a chunk stands out of the rock: SPOT numbers each, in the chunk's own metres. `cells` are the chunk's ore as generation left it, `field(x, y, z)`
  * the smooth ground's at a sample (world/smoothMesher.ts: more than 0 in the rock).
@@ -52,7 +54,8 @@ export function oreSpots(cells: readonly number[], blocks: Uint8Array, stands: (
     for (let c = 0; c < 8; c++) sum += field(i + (c & 1), j + ((c >> 1) & 1), k + (c >> 2)) * (c & 1 ? fx : 1 - fx) * (c & 2 ? fy : 1 - fy) * (c & 4 ? fz : 1 - fz);
     return sum;
   };
-  for (const cell of cells) {
+  for (const told of cells) {
+    const cell = told & 0xffff;
     if (!stands(cell)) continue;
     const x = cell % CHUNK_SIZE, z = Math.floor(cell / CHUNK_SIZE) % CHUNK_SIZE, y = Math.floor(cell / CHUNK_AREA);
     let nx = field(x - 1, y, z) - field(x + 1, y, z), ny = field(x, y - 1, z) - field(x, y + 1, z), nz = field(x, y, z - 1) - field(x, y, z + 1);
@@ -61,7 +64,7 @@ export function oreSpots(cells: readonly number[], blocks: Uint8Array, stands: (
     nx /= l; ny /= l; nz /= l;
     let t = 0;
     while (t < 1.7 && at(x + nx * t, y + ny * t, z + nz * t) > 0) t += 0.05;
-    if (t < 1.7) out.push(x + 0.5 + nx * t, y + 0.5 + ny * t, z + 0.5 + nz * t, nx, ny, nz, blocks[cell], cell);
+    if (t < 1.7) out.push(x + 0.5 + nx * t, y + 0.5 + ny * t, z + 0.5 + nz * t, nx, ny, nz, blocks[cell], cell, (told & RICH ? 1.6 : 1) * (0.85 + cellHash(x, y, z, 6) * 0.45));
   }
   return Float32Array.from(out);
 }

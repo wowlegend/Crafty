@@ -96,7 +96,6 @@ const compileShader = (shader: THREE.WebGLProgramParametersWithUniforms) => {
         `
         void main() {
             vBlockType = color.r;
-            vBiome = color.g;
             ${CAVE_GLSL.vertex}
             vUv = uv;
             ${FACE_GLSL.vertex}

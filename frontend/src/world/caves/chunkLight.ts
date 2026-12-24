@@ -4,7 +4,7 @@ import { CHUNK_AREA, CHUNK_SIZE, columnIndex, voxelIndex } from '../chunkLayout.
 import { DUNGEON_CENTRE_OFFSET, DUNGEON_FLOOR_Y } from '../dungeonStamp.ts';
 import { fieldIndex } from '../smoothMesher.ts';
 import { isGround } from '../smoothChunk.ts';
-import { lightMesh, skyLight, type Glow } from './light.ts';
+import { lightMesh, skyLight, type Glow, type SkyLight } from './light.ts';
 import { ORE_GLOW, ORE_GLOW_M, oreSpots } from './ore.ts';
 import type { LandMesh } from '../mesher.ts';
 import type { Triple } from '../../types/place.ts';
@@ -22,6 +22,8 @@ export interface LitChunk {
   ore: readonly number[]; lanterns: Iterable<number>;
   /** Whether a dungeon's hall lies under it. */
   hall: boolean;
+  /** Whether its rock may be open to the sky: a cave's mouth is in it, or somebody has dug there. No cave the noise made is. */
+  opened: boolean;
 }
 
 /** `at(slot)`: the chunk (4) and its neighbours. `field` and `height` are the smooth ground's, just built. Answers where the ore stands out, and the light along each border. */
@@ -30,13 +32,14 @@ export function lightChunk(mesh: LandMesh, at: readonly LitChunk[], letIn: ((x: 
   const blockAt = (x: number, y: number, z: number) => at[slotOf(x, z)].blocks[voxelIndex(x & 15, y, z & 15)];
   const topAt = (x: number, z: number) => at[slotOf(x, z)].topY[columnIndex(x & 15, z & 15)];
   const open = (x: number, y: number, z: number) => { const b = blockAt(x, y, z); return b === 0 || b === WATER; };
-  const sky = skyLight((slot) => at[slot].blocks, (slot) => at[slot].topY, letIn);
+  const sky = letIn || at.some((c) => c.opened) ? skyLight((slot) => at[slot].blocks, (slot) => at[slot].topY, letIn) : NO_SKY;
   const glows: Glow[] = [];
   for (let slot = 0; slot < 9; slot++) {
     const { blocks, ore, lanterns, hall, ground } = at[slot], ox = ((slot % 3) - 1) * CHUNK_SIZE, oz = (Math.floor(slot / 3) - 1) * CHUNK_SIZE;
     const near = (x: number, z: number, r: number) => x > -r && z > -r && x < CHUNK_SIZE + r && z < CHUNK_SIZE + r;
     const place = (cell: number): Triple => [ox + (cell % CHUNK_SIZE), Math.floor(cell / CHUNK_AREA), oz + (Math.floor(cell / CHUNK_SIZE) % CHUNK_SIZE)];
-    for (const cell of ore) {
+    for (const told of ore) {
+      const cell = told & 0xffff;
       const colour = ORE_GLOW[blocks[cell]];
       if (!colour || !ground || !isGround(ground, cell)) continue;
       const [x, y, z] = place(cell);
@@ -58,4 +61,5 @@ export function lightChunk(mesh: LandMesh, at: readonly LitChunk[], letIn: ((x: 
   return { sides: sky.sides, ores };
 }
 const NO_ORE = new Float32Array(0);
+const NO_SKY: SkyLight = { levels: null, sides: new Array<number>(9).fill(0) };
 const FACES: readonly Triple[] = [[0, 1, 0], [1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0]];
