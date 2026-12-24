@@ -1,6 +1,5 @@
 import { test, expect } from './_fixtures.js';
-import { PNG } from 'pngjs';
-import { bootDev, holdOffMonsters, startPlayActive } from './_boot.js';
+import { bootDev, holdOffMonsters, seesWorld, startPlayActive } from './_boot.js';
 
 // THE GAME COMES UP: the page boots, the world is built and drawn (not a blank canvas), the player's hands are in the
 // picture, and nothing throws of the kinds this game has shipped: a render-tree hook, an undefined symbol, a shader that
@@ -42,23 +41,13 @@ test('boots, renders a non-blank canvas, and enters play with no runtime errors'
     press('keydown', 'ShiftLeft'); await until((f) => f.move?.startsWith('dodge')); press('keyup', 'ShiftLeft');
     await until((f) => !f.move);
     return seen;
-  });
+  }).catch((e) => { throw new Error([e.message, ...errors].join('\n')); }); // what threw says whether it can be played (scripts/ci/guard.mjs)
   expect(did.length, `it moved: ${did.join(', ')}`).toBeGreaterThan(2);
 
   const canvas = page.locator('canvas').first();
   await expect(canvas).toBeVisible();
 
-  // Non-blank check: decode an element screenshot and assert real tonal range.
-  // A dead WebGL context yields a uniform (white/black) frame -> range ~0.
-  const png = PNG.sync.read(await canvas.screenshot());
-  let min = 255;
-  let max = 0;
-  for (let i = 0; i < png.data.length; i += 4) {
-    const l = (png.data[i] + png.data[i + 1] + png.data[i + 2]) / 3;
-    if (l < min) min = l;
-    if (l > max) max = l;
-  }
-  expect(max - min, 'canvas appears blank — WebGL is not rendering').toBeGreaterThan(20);
+  await seesWorld(page, 'WebGL');
 
   // THE SUITE'S PIXEL-RATIO CAP REACHED THIS CANVAS (src/devtest/e2eDpr.js, set by tests/e2e/_fixtures.js). Every spec
   // that does not opt out draws at the cap; without this check a canvas that stopped applying it (a merge dropping the

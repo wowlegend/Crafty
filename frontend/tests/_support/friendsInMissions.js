@@ -20,7 +20,7 @@ async function browser() {
     import('../../src/game/eventBus.js'), import('../../src/night/siegeRun.js'), import('../../src/game/mobHazards.ts'), import('../../src/game/mobSlide.ts'), import('../../src/missions/secrets/knight.ts'),
   ]);
   const store = useGameStore;
-  const camera = { position: { x: 0, y: 40, z: 0 }, rotation: { x: 0, y: 0 } };
+  const camera = { position: { x: 0, y: 40, z: 0 }, rotation: { x: 0, y: 0 }, matrixWorld: { elements: Array(16).fill(0) } };
   const b = { store, kinds: MOB_TYPES, role, players, ecs, mobsQuery, hazards, slideMob, GameMethods, camera, hasPower, now: clock.worldNow, leaderNow: clock.leaderNow, emit: (name, ...a) => emit(EVENTS[name], ...a), heard: [], startSiege: startSiegeDirector, tickWorldClock: clock.tickWorldClock, got: { xp: 0, coins: 0, items: [] }, said: [], struck: [] };
   const spawner = makeSpawnMob({
     getState: store.getState, add: (e) => ecs.add(e), liveCount: () => mobsQuery.entities.filter((e) => !e.remote).length, liveTypes: () => [],

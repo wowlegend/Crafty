@@ -12,6 +12,7 @@ import { BASE_CAPSULE, BEAST_FORMS } from '../game/beasts.js';
 import { CONTROLLER_OFFSET } from '../game/kinematicMove.js';
 import { getItemSlot } from '../game/equipment.js';
 import type { Point, Triple } from '../types/place.ts';
+import { allowance, WORDS_PER_S } from './allowance.ts';
 import { encodeState, decodeState, mobRoom, newer, P } from './codec.ts';
 import type { BossState, DeckPlace, PlayerState } from './codec.ts';
 import type { Link } from './link.ts';
@@ -53,9 +54,7 @@ const MOST_BEHIND_MS = 900;
 const AHEAD_MS = 150;
 /** A packet this much later than the quickest is no jitter: the link itself has become slower. */
 const SLOWER_MS = 100;
-/** Messages a second one friend's browser may send: a busy fight is under a hundred, a broken page has no end. */
-const MAX_MESSAGES_PER_S = 600;
-/** The same in a world open to strangers, whose every message its server pays for. */
+/** What one browser may say in a second (WORDS_PER_S) in a world open to strangers, whose every message its server pays for. */
 const MAX_FROM_STRANGERS = 120;
 /** The step off a deck under way is spread over about this. */
 const SLIP_MS = 160;
@@ -125,6 +124,8 @@ export interface Friend extends Player, Acting {
 /** What the HUD is told: who, and for a ping, where. */
 export type Said = Pick<Friend, 'name' | 'colour'> & { id?: PlayerId } & { agent?: boolean } & { emote?: { kind: string } | null; at?: Triple };
 
+/** How a friend went: home, by a line that would not mend, or because the relay's day is used up. */
+type Gone = 'left' | 'lost' | 'spent';
 interface Deps {
   /** This browser leads. A guest is given its id and the others by the host's welcome. */
   host: boolean;
@@ -135,13 +136,14 @@ interface Deps {
   card: Card;
   /** Someone came, left or changed how they look. */
   changed: (friends: Friend[], hidden: ReadonlySet<PlayerId>) => void;
-  said?: (what: 'join' | 'left' | 'emote' | 'ping', by: Said) => void;
+  said?: (what: 'join' | Gone | 'emote' | 'ping', by: Said) => void;
   /** The host said goodbye. */
   ended?: (why: 'closed' | 'removed') => void;
 }
 
 const isColour = (c: unknown): c is number => isInt(c) && c >= 0 && c < COLOURS.length;
 const isWord = (v: unknown): v is string => typeof v === 'string' && /^[a-z][a-z0-9_]{0,40}$/i.test(v);
+const tenth = (v: number) => Math.round(v * 10) / 10;
 const wrap = (a: number) => a - 2 * Math.PI * Math.floor((a + Math.PI) / (2 * Math.PI));
 
 function newFriend({ id, name, colour, a }: { id: PlayerId; name?: unknown; colour?: unknown; a?: unknown }): Friend {
@@ -181,13 +183,17 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
     if (bodiless) return friends.filter((f) => f.seen);
     return [{ id: m.id, self: true, x: m.x, y: m.y, z: m.z, alive: m.alive, away: self.away }, ...friends.filter((f) => f.seen)];
   };
-  const mobs = createMobSync({ host, self: () => id, send, friends: () => friends.filter((f) => f.seen), everyone, led: !!led });
+  /** Whether what `fid` says may come late and all at once: a guest hears everybody by the host's line. */
+  const mends = (fid: PlayerId) => !!links.get(host ? fid : 0)?.link.mends;
+  const mobs = createMobSync({ host, self: () => id, send, friends: () => friends.filter((f) => f.seen), everyone, mends, led: !!led });
   // The world goes to everyone linked, those still loading it too: what changes meanwhile must not be missed.
   const linked = () => (host ? [...links.keys()].map((k) => friend(k) ?? { id: k, x: 0, y: 0, z: 0 }) : []);
-  const world = createWorldSync({ host, send, friends: linked, hands: led?.hands });
+  /** Where this player stands, said with what they do to the world where the host may hear of it only when they are far away. */
+  const stands = (): { p?: Triple } => { if (!mends(0)) return {}; const m = me(); return { p: [tenth(m.x), tenth(m.y), tenth(m.z)] }; };
+  const world = createWorldSync({ host, send, friends: linked, mends, stands, hands: led?.hands });
   dragonFeed.reset();
   if (host) net.dragonMove = (m, a, w) => { for (const f of friends) send(f.id, { t: 'dragon', m, a, w }); };
-  const party = createPartySync({ host, tell: (msg, but) => { if (!host) send(0, msg); else for (const f of friends) if (f.id !== but && f.here) send(f.id, msg); } });
+  const party = createPartySync({ host, mends, tell: (msg, but) => { if (!host) send(0, msg); else for (const f of friends) if (f.id !== but && f.here) send(f.id, msg); } });
   const duel = createDuelRun();
   const vessels = createVesselSync({ host, self: () => id, peers: () => [...links].filter(([k]) => !host || friend(k)?.seen).map(([k, { link }]) => ({ id: k, link })) });
   let tickedAt = 0, glidedAt = 0;
@@ -436,26 +442,23 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
     if (!dispatch(host ? forHost : forGuest, from, msg) && !world.on(from, msg) && !party.on(from, msg)) mobs.on(from, msg);
   }
 
-  function drop(fid: unknown) {
+  function drop(fid: unknown, how: Gone = 'left') {
     const i = friends.findIndex((f) => f.id === fid);
     if (i < 0) return;
     const [f] = friends.splice(i, 1);
     mobs.left(f.id);
     party.left(f.id);
     publish();
-    if (f.here || !host) said('left', f);
+    if (f.here || !host) said(how, f);
     hidden.delete(f.id); // the number may be somebody else's one day
   }
 
   function attach(fid: PlayerId, link: Link) {
     links.set(fid, { link, seq: null });
-    let at = 0, n = 0;
+    const most = led ? MAX_FROM_STRANGERS : WORDS_PER_S, past = allowance(most, () => !!link.mends);
     link.onMessage = (msg) => {
-      const t = performance.now();
-      if (t - at > 1000) { at = t; n = 0; }
-      n += 1;
-      const most = led ? MAX_FROM_STRANGERS : MAX_MESSAGES_PER_S;
-      if (host && n > most) { if (n > most * 4) link.close(); return; }
+      const more = host ? past() : 0;
+      if (more > 0) { if (more > most * 3) link.close(); return; }
       try { hear(fid, msg); } catch (err) { console.warn('coop: a message from a friend failed', msg.t, err); }
     };
     link.onFast = (buf) => { try { hearFast(fid, buf); } catch (err) { console.warn('coop: a packet from a friend failed', err); } };
@@ -480,7 +483,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
       attach(fid, link);
       link.onClose = () => {
         links.delete(fid);
-        drop(fid);
+        drop(fid, link.spent ? 'spent' : link.mending ? 'lost' : 'left');
         for (const o of friends) send(o.id, { t: 'left', i: fid });
       };
       welcome({ id: fid, colour, players: [...(bodiless ? [] : [{ id: 0, ...card }]), ...friends.map(named)], state: world.now() });
@@ -495,7 +498,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
       world.as(() => id);
       for (const p of Array.isArray(players) ? players.slice(0, MOST_SEATS) : []) if (isCard(p)) friends.push(newFriend(p));
       setFriends(friends, id); // the state below may name this player
-      setNetRole('guest', (n, a) => { send(0, { t: 'act', n, a }); return true; });
+      setNetRole('guest', (n, a) => { send(0, { t: 'act', n, a, ...stands() }); return true; });
       world.hear(state);
       publish();
       attach(0, link); // last: what changed since that state was taken is waiting in the link
@@ -505,6 +508,8 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
     /** @internal whether this browser sends where it is: a guest only once it is in the world */
     shown: host,
     link: (fid: PlayerId) => links.get(fid)?.link ?? null,
+    /** Whose line is broken, and being mended. */
+    mending: () => [...links].filter(([, { link }]) => link.mending).map(([fid]) => fid),
 
     /** Once a frame, and once a second from a timer while the page is hidden and draws none. */
     tick(now = performance.now()) {
@@ -542,12 +547,15 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
     /** End it for this browser. `why` is what the others are told; a guest's is 'lost' or 'closed' when its host is gone. */
     stop(why = 'closed') {
       if (over) return;
-      // One who leaves still has what they last did heard, unless the line was dead already.
-      if (!host) world.giveBack(why === 'lost' || why === 'closed' ? 0 : DEAD_LINE_MS);
+      // One who goes by choice still has what they last did heard. However else it ends, the line is dead already.
+      const cut = !host && !!links.get(0)?.link.mending;
+      if (!host) world.giveBack((why === 'left' || why === 'removed') && !cut ? DEAD_LINE_MS : 0);
       for (const { link } of links.values()) { link.onClose = null; link.send({ t: 'bye', r: why }); }
       over = true;
       const open = [...links.values()];
-      setTimeout(() => { for (const { link } of open) link.close(); }, 200); // the word gets out first
+      const close = () => { for (const { link } of open) link.close(); };
+      // The word gets out first. By a line that mends itself in that time all that was just given back would, too.
+      if (cut) close(); else setTimeout(close, 200);
       mobs.stop();
       party.stop();
       duel.stop();

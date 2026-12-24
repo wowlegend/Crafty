@@ -12,7 +12,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { REPO, api, git, tryGit } from './_gh.mjs';
+import { REPO, api, git, replaced, tryGit } from './_gh.mjs';
 import { marked } from '../dev/names.mjs';
 
 export const SITE = 'https://crafty-game.vercel.app/';
@@ -65,6 +65,8 @@ export function pair() {
 
 /** PURE. Whether the game can be played by these words of the full suite's verdict (guard.mjs writes them). */
 export const playable = (words) => !/broke the game|cannot be played|NOTHING IS TESTED/.test(words);
+/** PURE. Whether they were said of every spec. Those of a suite that did not see them all clear nothing: what the one before said stands. */
+export const whole = (words) => !/pieces reported|not every spec was judged|tested nothing/.test(words);
 
 const vercel = (sha) => api(`repos/${REPO}/commits/${sha}/status`).statuses.find((s) => s.context === 'Vercel');
 /** Move main to a commit that deploys, and wait until Vercel has heard: it builds what main ends on when it looks. */
@@ -101,8 +103,11 @@ export function ledger() {
   const refused = said?.state === 'failure' ? Date.parse(said.updated_at) : 0;
   let good = true;
   for (const r of api(`repos/${REPO}/actions/workflows/full.yml/runs?branch=main&status=completed&per_page=20`).workflow_runs) {
-    const verdict = r.conclusion !== 'cancelled' && api(`repos/${REPO}/commits/${r.head_sha}/status`).statuses.find((s) => s.context === 'full suite');
-    if (verdict) { good = playable(verdict.description); break; }
+    // By what the guard said and not by what GitHub calls the run: one with a machine that ran into its time limit is `cancelled` too.
+    const verdict = !replaced(r) && api(`repos/${REPO}/commits/${r.head_sha}/status`).statuses.find((s) => s.context === 'full suite');
+    if (!verdict) continue;
+    good = playable(verdict.description);
+    if (!good || whole(verdict.description)) break;
   }
   // One whose build failed is listed too, but no player has it: what it was to bring is still owed.
   const last = all.find((d) => (d.sha === asked ? said : vercel(d.sha))?.state !== 'failure')?.sha;

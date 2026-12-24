@@ -104,24 +104,24 @@ const bootApp = [...bootSet].filter((c) => !isVendor(c) && !c.file.startsWith('r
 const inBoot = (holders) => holders.filter((c) => bootSet.has(c));
 
 let failed = false;
-let titleWaits = false; // the one finding that holds a landing
+let holds = false; // what a player would meet holds a landing: a title behind the 3D engine, a test's door, a copy that does not start offline
 // The scene imports the three vendor chunks statically, so a walk that did not reach all three has stopped matching the
 // import syntax the bundler writes, and every boot-set figure below would read too little.
 const unreached = VENDOR_CHUNKS.filter((v) => ![...bootSet].some((c) => c.file.startsWith(`${v}-`)));
 if (unreached.length) {
   console.error(`✘ boot set: the walk from the entry and the scene did not reach ${unreached.join(', ')}; its import matcher no longer fits the build's output`);
-  titleWaits = true; // it cannot say that the title does not
+  holds = true; // it cannot say that the title does not wait for them
 }
 // THE TITLE WAITS FOR ITS OWN CODE ALONE. One static import of three, Rapier or React Three Fiber from anything the entry
 // reaches puts their four megabytes back in front of the first word.
 const titleVendors = [...titleSet].filter(isVendor);
 if (!titleSet.size) {
   console.error('✘ title: build/index.html starts no chunk of build/assets, so nothing says what the title waits for');
-  titleWaits = true;
+  holds = true;
 } else if (titleVendors.length) {
   console.error(`✘ title: it waits for ${titleVendors.map((c) => c.file).join(', ')}; a module the entry imports statically reaches the scene's libraries`);
   console.error('  Import it as a type and let the scene lend the thing itself when it is up (input/gamepad.ts padPlay), or fetch it late (src/utils/late.ts).');
-  titleWaits = true;
+  holds = true;
 } else {
   console.log(`✓ title: ${(([...titleSet].reduce((n, c) => n + c.bytes, 0)) / 1024).toFixed(1)}KB in ${titleSet.size} chunks, none of ${VENDOR_CHUNKS.join(', ')}`);
 }
@@ -293,7 +293,7 @@ const RENDERER_MARKERS = [
   const precache = existsSync(swFile) ? JSON.parse(readFileSync(swFile, 'utf8').split('\n')[0].replace(/^self\.__CRAFTY_SW__ = /, '').replace(/;$/, '')).precache : null;
   if (!precache) {
     console.error('✘ renderers: build/sw.js is missing or has no precache line, so the offline copy cannot be checked');
-    failed = true;
+    holds = true;
   } else for (const { renderer, markers } of RENDERER_MARKERS) {
     let bad = 0;
     const seen = new Set();
@@ -303,12 +303,14 @@ const RENDERER_MARKERS = [
       if (holders.length === 0) {
         console.error(`✘ ${renderer}: "${marker}" is in no chunk; its code is not built, so nothing here reads it`);
         bad += 1;
+        holds = true;
       } else if (inBoot(holders).length) {
         console.error(`✘ ${renderer}: "${marker}" is in the BOOT set (${inBoot(holders).map((c) => c.file).join(', ')}); every player would download it`);
         bad += 1;
       } else if (holders.some((c) => !precache.includes(`/assets/${c.file}`))) {
         console.error(`✘ ${renderer}: the offline copy lacks "${marker}" (${holders.map((c) => c.file).join(', ')}), so the game would not start offline`);
         bad += 1;
+        holds = true;
       }
     }
     if (bad) failed = true;
@@ -324,6 +326,7 @@ const RENDERER_MARKERS = [
   if (wasm.length !== 1 || inlined.length || size > RAPIER_WASM_MAX || !page.includes(`/assets/${wasm[0]}`) || !precache?.includes(`/assets/${wasm[0]}`)) {
     console.error(`✘ rapier wasm: want one .wasm of at most ${kb(RAPIER_WASM_MAX)}, asked for by index.html, kept offline, and in no script; got ${wasm.map((f) => f).join(', ') || 'none'} (${kb(size)}), inlined in ${inlined.map((c) => c.file).join(', ') || 'none'}`);
     failed = true;
+    if (!wasm.length || !wasm.every((f) => precache?.includes(`/assets/${f}`))) holds = true;
   } else console.log(`✓ rapier wasm: ${wasm[0]} ${kb(size)}, asked for by the page and kept offline, in no script`);
 }
 
@@ -448,17 +451,17 @@ const shippedHooks = chunks.flatMap((c) => [...hookNames].filter((n) => quotedFi
 const bridgeHolders = chunks.filter((c) => textOf(c).includes('__craftyTest'));
 if (computedHooks.length) {
   console.error(`✘ test hooks: ${computedHooks.length} registered under a computed name the census cannot read: ${computedHooks.join('; ')}`);
-  failed = true;
+  holds = true;
 } else if (hookNames.size < MIN_HOOK_NAMES) {
   console.error(`✘ test hooks: the census found ${hookNames.size} hook names in src (expected at least ${MIN_HOOK_NAMES})`);
-  failed = true;
+  holds = true;
 } else if (!hookControl) {
   console.error(`✘ test hooks: the control \`addEventListener("keydown",\` is not in the boot chunk, so the matcher cannot see a registration`);
-  failed = true;
+  holds = true;
 } else if (shippedHooks.length || bridgeHolders.length) {
   console.error(`✘ test hooks: the production build registers ${shippedHooks.join(', ') || 'no hook name'}` +
     `${bridgeHolders.length ? ` and sets window.__craftyTest in ${bridgeHolders.map((c) => c.file).join(', ')}` : ''}`);
-  failed = true;
+  holds = true;
 } else {
   console.log(`✓ test hooks: none of ${hookNames.size} registered names, nor window.__craftyTest, in ${chunks.length} chunks (control matched)`);
 }
@@ -492,8 +495,10 @@ if (!consoleControl) {
   console.log(`✓ console drop: no console call in the ${appChunks.length} app chunks, ${workerChunks.length} of them workers (control matched)`);
 }
 
-// A landing is held by what a player would notice at once: a title behind the 3D engine is that, a few kilobytes are not.
-if (titleWaits) process.exit(1);
+if (holds) {
+  console.error('\n✘ bundle-budget: the ✘ about the title, the offline copy or the test hooks holds this landing');
+  process.exit(1);
+}
 if (failed) {
   console.log('::warning title=bundle size::over its budget (this holds no landing). Find what grew; if it is meant, raise the budget in its own commit and say what grew.');
   process.exit(0);

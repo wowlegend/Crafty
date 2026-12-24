@@ -30,6 +30,7 @@ const { LOADED_MASK_SIZE } = await import('../../src/world/loadedChunks.js');
 const MODULES = import.meta.glob(['../../src/**/*NodeMaterial.{js,ts}', '../../src/render/outlineNode.tsx']);
 const cut = () => ({ tex: new W.DataTexture(new Uint8Array(LOADED_MASK_SIZE * LOADED_MASK_SIZE), LOADED_MASK_SIZE, LOADED_MASK_SIZE, W.RedFormat), origin: new W.Vector2() });
 const ARGS = {
+  createMistNodeMaterial: () => [-0.8],
   createGrassNodeMaterial: () => [createCoverMap().textures],
   createCoverPropNodeMaterial: () => [createCoverMap().textures, { detail: new W.DataArrayTexture(new Uint8Array(4), 1, 1, 1), relief: new W.DataArrayTexture(new Uint8Array(4), 1, 1, 1) }],
   createFarLandNodeMaterial: () => [{ cut: cut() }],
