@@ -4,7 +4,8 @@
  * long from the press until the world shows, and where the picture stands still on the way and in the first seconds of play. On
  * a real card, with the machine to itself (phone.yml, GitHub's Mac), because what stops a first visit is the card's own
  * building of what it draws. Twice, each in a browser that has seen nothing: by one who presses Start at once, and by one who
- * looks at the title for ten seconds.
+ * looks at the title for ten seconds. This Mac opens at the low quality. A new iPhone opens at medium, so it is tried at medium too, with
+ * the thick grass and with the painted: judged by nobody, as this card is slower than that phone's.
  *   npm run build && node tests/phone/first-visit.mjs [--build build] [--out phone-out] [--measure] [--untraced | --looked]
  * Beside each it tells where the wait went: when the land stood, what the card built and what the line carried.
  * Exit 0 within the limits, 1 over one of them (each said), 3 this machine has no card to try it on.
@@ -20,6 +21,8 @@ const OUT = resolve(arg('out', 'phone-out')), MEASURE = process.argv.includes('-
 const yardstick = () => Math.min(...[1, 2, 3, 4, 5].map(() => { const t = performance.now(), a = new Float64Array(4096); for (let n = 0; n < 6000; n++) for (let i = 1; i < 4096; i++) a[i] = Math.imul(i, n) * 0.5 + a[i - 1] % 7; return performance.now() - t; }));
 /** An ordinary mobile line. */
 const LINE = { offline: false, downloadThroughput: (20 * 1e6) / 8, uploadThroughput: (5 * 1e6) / 8, latency: 60 };
+/** A card's speed at which this screen opens at medium. */
+const MEDIUM = 5;
 /** The most it may take, in milliseconds. `stop` is the longest the picture may stand still, on the title or in the first twenty
  *  seconds of play; `lost` is all the time over a tenth of a second that it stood still in those. A fifth over the worst of four runs on this
  *  rented Mac on 2026-12-24: bring them down as it gets quicker. (After ten seconds the world had 3.8 s before: half of those runs were on
@@ -133,7 +136,7 @@ async function visit(...how) {
     return visitOnce(...how);
   }
 }
-async function visitOnce(url, waits, shoot = async () => {}, traced = false) {
+async function visitOnce(url, waits, shoot = async () => {}, traced = false, speed = 0) {
   console.log(`the programs this Mac has built: ${forgetPrograms()}`);
   // A browser of its own: the last one's card remembers what it built.
   const browser = await launch({ free: false });
@@ -155,6 +158,8 @@ async function visitOnce(url, waits, shoot = async () => {}, traced = false) {
     await cdp.send('Network.enable');
     await cdp.send('Network.emulateNetworkConditions', LINE);
     await page.addInitScript(watchFrames);
+    // As if the card had been asked and had answered this (render/deviceTier.ts).
+    if (speed) await page.addInitScript((v) => { localStorage.setItem('crafty_device', JSON.stringify({ speed: v, at: Date.now() })); }, speed);
     let zero = 0;
     await page.addInitScript(watchBuilding);
     cdp.on('Network.requestWillBeSent', (e) => { zero ||= e.timestamp; open.set(e.requestId, { name: e.request.url.split('/').slice(3).join('/').slice(0, 60), from: (e.timestamp - zero) * 1000 }); });
@@ -190,7 +195,7 @@ async function visitOnce(url, waits, shoot = async () => {}, traced = false) {
     const stood = gaps.filter(([at, ms]) => at + ms > start);
     return {
       start: Math.round(start), world: Math.round(world - pressed), stop: Math.round(Math.max(0, ...stood.map(([, ms]) => ms))), lost: Math.round(stood.reduce((n, [, ms]) => n + ms - 100, 0)),
-      stops: stood.sort((a, b) => b[1] - a[1]).slice(0, 5).map(([at, ms]) => `${Math.round(ms)} ms ${at < pressed ? 'on the title' : `${((at - pressed) / 1000).toFixed(1)} s after Start`}`), renderer, errors, how,
+      stops: stood.sort((a, b) => b[1] - a[1]).slice(0, 5).map(([at, ms]) => `${Math.round(ms)} ms ${at < pressed ? 'on the title' : `${((at - pressed) / 1000).toFixed(1)} s after Start`}`), renderer, errors, how, quality: await page.evaluate(() => window.useGameStore?.getState?.().qualityTier),
     };
   } finally { await browser.close(); }
 }
@@ -220,6 +225,10 @@ try {
       if (r.renderer === 'lost' || r.errors.length || MEASURE) break; // no matter of speed
     }
     for (const what of over) { console.log(process.env.GITHUB_ACTIONS && !MEASURE ? `::error title=A first visit, Start pressed ${who}::${what}` : `OVER ${what}`); bad += 1; }
+  }
+  for (const [grass, page] of process.argv.includes('--looked') ? [] : [['thick', ''], ['painted', '/?grass=plain']]) {
+    const r = results[`medium, ${grass} grass`] = await visit(server.url + page, 0, (p, name) => p.screenshot({ path: join(OUT, `first-visit-${name}-${grass}.jpg`), type: 'jpeg', quality: 70 }).catch(() => {}), false, MEDIUM).catch((e) => ({ missed: e.message }));
+    console.log(r.missed ? `At medium with ${grass} grass: ${r.missed}` : `At medium with ${grass} grass, Start pressed at once: the world showed ${r.world} ms after the press; the picture stood still for ${r.stop} ms at the longest and ${r.lost} ms in all; at the end it was at ${r.quality}\n    ${r.stops.join('; ')}\n${r.how}`);
   }
   writeFileSync(join(OUT, 'first-visit.json'), JSON.stringify(results, null, 1));
   // Once more with Chrome's own trace running, which slows it: judged by nobody, it says who was busy meanwhile.
