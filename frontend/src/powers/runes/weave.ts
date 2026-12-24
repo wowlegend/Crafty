@@ -118,7 +118,7 @@ export const weave: Record<Place, Deed> = {
       nearest(e.position, 9, e, 5).filter((o) => flat(o.position, e.position) > 0.1).slice(0, 2 + n).forEach((o, i) => later(90 + i * 60, () => {
         show('bolt', el === 'storm' ? 'storm' : el, from, 280, 0.7, middle(o, heightOf(o)));
         world.hurt(o, world.blow('player') * 0.3, { el, by: 'player', quiet: true });
-        lightUp(o, el);
+        lightUp(o, el, 'player', 3); // all of it, and no mere spark: a brute burns of it too
       }));
     },
   },

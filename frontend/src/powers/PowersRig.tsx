@@ -134,7 +134,7 @@ export function PowersRig({ looks }: { looks: Looks }) {
       hung(e, ms) { hang(e, ms, 'friend'); }, flung(e, way, size) { fling(e, { ...way, y: 0.12 }, 'friend', size); },
     };
     GameMethods.powers = door;
-    const burnMob = GameMethods.burnMob = (e: Mob) => { lightUp(e, 'fire'); };
+    const burnMob = GameMethods.burnMob = (e: Mob, amount = 1) => { lightUp(e, 'fire', 'player', amount); };
     const offs = [
       giveLessons(),
       // A friend's kill near by is paid as this player's own; for a rune to answer it, they had a hand in it.

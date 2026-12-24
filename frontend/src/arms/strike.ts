@@ -41,6 +41,8 @@ const SHOVE_M = 0.42;
 /** Everfrost's charge: what a blow that lands adds, and how long it takes to fill by itself (arms/ArmsVfx.jsx). */
 export const FROST_A_HIT = 0.12;
 export const FROST_FILL_S = 45;
+/** The fire in Emberbrand's last cut, in sparks: a brute takes three and a captain five before they burn (powers/elements.ts yields), and its card says that this cut sets them on fire. */
+const EMBER = 5;
 
 const _from = new THREE.Vector3();
 const _look = new THREE.Vector3();
@@ -97,7 +99,7 @@ function artOnHit(s: Strike, e: Mob, damage: number, big: boolean) {
     case 'snare': if (big) slow(e, 0.25, 2500); break;
     case 'chill': slow(e, 0.45, 2200); break;
     case 'freeze': slow(e, 0.5, 1600); break;
-    case 'burn': if (big && e.health > 0) GameMethods.burnMob?.(e); break;
+    case 'burn': if (big && e.health > 0) GameMethods.burnMob?.(e, EMBER); break;
   }
 }
 
