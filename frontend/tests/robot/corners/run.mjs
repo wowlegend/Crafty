@@ -35,7 +35,7 @@ if (code.includes('process.env')) { console.error('a scene, or something it impo
 if (process.argv.includes('--check')) { console.log(`the robot's script is whole, ${Math.round(code.length / 1024)} KB`); process.exit(0); }
 const server = await serve(resolve(ROOT, arg('build-dir', 'build')));
 const soft = softCard(eyes()), errors = [], results = [];
-let browser, page, first = null;
+let browser, page, first = null, opened_ = null, left = null; // `left`: what a scene said before the press that opened the page anew
 
 /** What storage holds of `save`, as the game keeps a world. */
 function stored(save) {
@@ -44,7 +44,7 @@ function stored(save) {
 }
 async function newPage() {
   await page?.context().close().catch(() => {});
-  ({ page } = await openPage(browser, hands));
+  ({ page } = opened_ = await openPage(browser, hands));
   page.on('pageerror', (e) => { errors.push(`${e.message.slice(0, 300)} ${(e.stack ?? '').split('\n').slice(1, 4).map((l) => l.trim()).join(' < ')}`); });
   await page.addInitScript(takeSoftCard);
   await page.addInitScript(code);
@@ -57,10 +57,39 @@ async function newPage() {
     await page.evaluate(() => window.__robot.blind(true)).catch(() => {});
     return file;
   });
+  await lend();
 }
-async function title() {
+/** What a scene may ask of the browser itself (tools.js: turn, size, otherTab, leaves). */
+async function lend() {
+  const { held, safe, up, upright, edges } = opened_, own = page;
+  left = null;
+  const size = async (width, height) => {
+    await own.setViewportSize({ width, height });
+    for (let i = 0; i < 40 && await own.evaluate(() => innerWidth) !== width; i++) await new Promise((ok) => { setTimeout(ok, 50); });
+  };
+  await own.exposeFunction('__cornersSize', size);
+  await own.exposeFunction('__cornersTurn', async (way) => {
+    const { width, height } = held.viewport, tall = way === 'upright';
+    if (safe) await edges(tall ? upright ?? safe : safe);
+    await size(...(tall ? [up?.width ?? height, up?.height ?? width] : [width, height]));
+  });
+  await own.exposeFunction('__cornersTab', async (entries) => {
+    const tab = await own.context().newPage();
+    try { await tab.goto(`${server.url}/nothing.txt`); await tab.evaluate((all) => { for (const [k, v] of all) localStorage.setItem(k, v); }, entries); } finally { await tab.close(); }
+  });
+  await own.exposeFunction('__cornersLeaves', (r) => { left = r; });
+}
+/** The screen as this player holds it, whatever the scene before turned. */
+async function asHeld() {
+  const { held, safe, edges } = opened_, now = page.viewportSize();
+  if (now?.width === held.viewport.width && now.height === held.viewport.height) return;
+  if (safe) await edges(safe);
+  await page.setViewportSize(held.viewport);
+}
+async function title(stays = false) {
   await page.waitForFunction(() => { const s = window.useGameStore?.getState(); return s?.isSpawnChunkLoaded && s.worldDrawn && s.playerRigidBodyRef?.current; }, null, { timeout: 120_000, polling: 250 });
   await page.evaluate((o) => { window.__robot.begin(o); window.__robot.blind(true); }, { hands: hands === 'phone' ? 'touch' : hands, skill: 'skilled', seed: 1 });
+  if (stays) return;
   const r = await page.evaluate(() => window.__robot.play('title'));
   if (r.error) throw new Error(`the title: ${r.error}`);
 }
@@ -76,11 +105,13 @@ const within = (s, what, work) => { let timer; return Promise.race([work, new Pr
 /** One scene from its start to its end; with `opened`, on a page of its own. */
 async function play(s, opened) {
   if (opened) { const entries = await page.evaluate((id) => window.__corners.kept(id), s.id).catch(() => null) ?? first; await newPage(); await openOn(entries); }
+  await asHeld();
   errors.splice(0);
-  let r = await within(s.limit + 60, s.id, page.evaluate(([id, o]) => window.__corners.play(id, o), [s.id, opened]));
+  left = null;
+  let r = await within(s.limit + 60, s.id, page.evaluate(([id, o]) => window.__corners.play(id, o), [s.id, opened])).catch((e) => { if (left) return left; throw e; });
   if (s.reload && !r.bad.length) {
-    await page.reload({ waitUntil: 'domcontentloaded', timeout: 60_000 });
-    await title();
+    if (!r.gone) await page.reload({ waitUntil: 'domcontentloaded', timeout: 60_000 });
+    await title(/title/.test(s.reload));
     const after = await within(s.limit + 60, s.id, page.evaluate(([id, was]) => window.__corners.after(id, was), [s.id, r.out]));
     r = { ...after, notes: [...r.notes, ...after.notes], game: r.game + after.game, real: r.real + after.real };
   }

@@ -22,6 +22,16 @@ const PAGES = {
 };
 const HOUR = { dawn: 20, morning: 120, noon: 300, dusk: 585, night: 900, midnight: 900, late: 1180 };
 
+// What the page has sounded since it opened: this runs before the game does. A loop is a bed and no sound of its own.
+const sounded = [], tunes = new Set();
+if (typeof AudioBufferSourceNode !== 'undefined') {
+  const { start } = AudioBufferSourceNode.prototype, { play } = HTMLMediaElement.prototype;
+  AudioBufferSourceNode.prototype.start = function begin(...a) { if (!this.loop) { sounded.push({ at: performance.now(), take: this.buffer }); if (sounded.length > 2000) sounded.splice(0, 1000); } return start.apply(this, a); };
+  HTMLMediaElement.prototype.play = function begin() { tunes.add(this); return play.call(this); };
+}
+// A laptop whose glass can be touched, for a page opened on such a start (`from.glass`); the game asks once, as it loads.
+if (localStorage.getItem('corner-glass')) Object.defineProperty(Navigator.prototype, 'maxTouchPoints', { configurable: true, get: () => 10 });
+
 /** How far down the list of meadows the one is that has no tree in the way; the next page begins there. */
 let meadowAt = Number(localStorage.getItem('corner-meadow') ?? 0);
 const nextMeadow = () => { meadowAt += 1; localStorage.setItem('corner-meadow', String(meadowAt)); };
@@ -93,7 +103,7 @@ export function saveOf(from = {}) {
 /** What lies in storage for a page that is opened on this start. */
 export function kept(from) {
   const { data } = saveOf(from), entry = { id: SLOT, name: 'Corners', created_at: new Date().toISOString(), is_owner: true, saved_at: new Date().toISOString() };
-  return [['crafty_world_saves', JSON.stringify([entry])], [`crafty_world_save_${SLOT}`, JSON.stringify({ ...entry, ...data })], ['crafty_active_world', SLOT], ['corner-meadow', String(meadowAt)]];
+  return [['crafty_world_saves', JSON.stringify([entry])], [`crafty_world_save_${SLOT}`, JSON.stringify({ ...entry, ...data })], ['crafty_active_world', SLOT], ['corner-meadow', String(meadowAt)], ...(from.glass ? [['corner-glass', '1']] : [])];
 }
 
 export function makeTools(player, see) {
@@ -122,7 +132,7 @@ export function makeTools(player, see) {
   const sweep = () => { for (const e of mobs()) if (e.natural && !e.scene) eyes().mobs.world.remove(e); };
   const wild = () => { clearInterval(quiet); quiet = 0; };
   const alone = () => { for (const e of mobs()) if (!e.isNPC) eyes().mobs.world.remove(e); for (const e of [...eyes().loot.entities]) eyes().loot.world.remove(e); };
-  const over = () => { wild(); hands.rest(); };
+  const over = () => { wild(); hands.rest(); fits(); };
   /** Load `from` into the game that is running, as Load does; or stand in the world this page was opened on (`opened`). */
   async function start(from = {}, { opened = false } = {}) {
     hands.rest();
@@ -263,7 +273,44 @@ export function makeTools(player, see) {
     return [...seen.values()];
   }
 
+  // ---- the page and what is round it: storage, another tab, the screen's size, the sound, a fall (screens.js, saves.js)
+  /** The world as it lies in storage now: `id`, or the one in play. */
+  const onDisk = (id = S()._sessionWorldId) => JSON.parse(localStorage.getItem(`crafty_world_save_${id}`) ?? 'null');
+  let refused = null;
+  function fits() { if (refused) Storage.prototype.setItem = refused; refused = null; }
+  /** From here on the browser has no room for anything of the game's, until `fits()` or the end of the scene. */
+  function full() {
+    fits();
+    const { setItem } = Storage.prototype;
+    refused = setItem;
+    Storage.prototype.setItem = function put(k, v) { if (String(k).startsWith('crafty')) throw new DOMException('no room', 'QuotaExceededError'); return setItem.call(this, k, v); };
+  }
+  /** What another tab of the game writes: a page of its own does it, so the browser tells this one as it would. */
+  async function otherTab(entries) { await window.__cornersTab?.(entries); await step(4); }
+  /** What is held is turned 'upright' or 'sideways'; `size` makes a computer's window another. The next scene finds it as it was. */
+  async function turn(way) { await window.__cornersTurn?.(way); hands.forget?.(); await step(20); }
+  async function size(width, height) { await window.__cornersSize?.(width, height); await step(20); }
+  /** With `reload: 'leaves'`: `act` presses what makes the page go by itself, and `out` is what `after` gets. Nothing of `play` comes after it. */
+  async function leaves(out, act) {
+    await window.__cornersLeaves?.({ bad: [...faults], notes: [...notes], out, game: 0, real: 0, gone: true });
+    await act();
+    for (const until = window.__clock.realNow() + 20_000; window.__clock.realNow() < until;) await step();
+    player.fail('the page was not opened anew');
+  }
+  /** The takes that sounded while `act` was done and `s` seconds after: the same take is the same object. */
+  async function sounds(act, s = 1) { await step(); const since = performance.now(); await step(); await act(); await seconds(s); return sounded.filter((x) => x.at > since).map((x) => x.take); }
+  /** The pieces of music that play now, by their files: day, night, fight, boss, temple, pirate. */
+  const music = () => [...tunes].filter((el) => !el.paused).map((el) => /\/music\/(\w+)/.exec(el.src)?.[1]).filter(Boolean);
+  /** The potion that is needed most, by its own press in play. */
+  async function drink() {
+    if (hands.kind === 'keys') hands.key('KeyZ'); else if (hands.kind === 'pad') hands.press('l2', 'up'); else await tap('[data-testid="potion"]', 'the potion on the screen');
+    await step(6);
+  }
+  /** A blow nobody lives through, whatever else is up. */
+  async function fell() { set({ _spawnTime: 0, damageLockouts: {} }); S().damagePlayer(1e6, 'zombie'); await step(3); }
+
   return {
+    onDisk, full, fits, otherTab, turn, size, leaves, sounds, music, drink, fell,
     ok, is, between, say, faults, notes, soon, watch, during, start, over, alone, wild, look, lookAt, yaw, ahead, view, put, lift, foe, up, chest, now, holds,
     cast, strike, dodge, jump, run, wake, press, talk, prompt, reads, heard, page, tap, mountUp, set, byId, openPanel, nearestShrine, landAt,
     seconds, step, hands, player, picture: player.picture,

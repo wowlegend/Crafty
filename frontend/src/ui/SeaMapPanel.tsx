@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Modal, Icon } from './primitives/index.js';
 import { useT } from '../i18n/i18n.js';
 import { useGameStore } from '../store/useGameStore.jsx';
@@ -23,6 +23,7 @@ export const SeaMapPanel = React.memo(({ onClose }: { onClose: () => void }) => 
   const t = useT() as (key: string, vars?: object) => string;
   const canvas = useRef<HTMLCanvasElement>(null);
   const raw = useGameStore((s) => s.missions?.maps);
+  const [turns, setTurns] = useState(0);
   const story = sanitize(raw);
   const pieces = [story.m1, story.m2, story.m3].filter(Boolean).length;
   const line = story.done ? t('maps.chart.done', { n: [0, 1, 2, 3, 4].filter((i) => story.hoards & (1 << i)).length })
@@ -34,8 +35,11 @@ export const SeaMapPanel = React.memo(({ onClose }: { onClose: () => void }) => 
     if (!out || !c || !site) return undefined;
     const labels = Object.fromEntries(['cove', 'wreck', 'skull', 'reef', 'sleeper', 'you'].map((k) => [k, t(`maps.chart.${k === 'cove' ? 'home' : k}`)])) as unknown as Labels;
     // Sharp on any screen, and no bigger than one needs.
-    const px = Math.min(1600, Math.round(out.clientWidth * Math.min(2, window.devicePixelRatio || 1)) || SHEET);
+    const needs = () => Math.min(1600, Math.round(out.clientWidth * Math.min(2, window.devicePixelRatio || 1)) || SHEET), px = needs();
     out.width = out.height = px;
+    // A phone turned upright shows it nearly twice as wide: it is drawn again for that.
+    const turned = () => { if (needs() > px * 1.05) setTurns((n) => n + 1); };
+    window.addEventListener('resize', turned);
     const s = surveyOf(site);
     survey(s);
     const sheet = document.createElement('canvas');
@@ -43,7 +47,7 @@ export const SeaMapPanel = React.memo(({ onClose }: { onClose: () => void }) => 
     const k = sheet.getContext('2d')!;
     k.scale(px / SHEET, px / SHEET);
     drawSheet(k, s, labels);
-    useGameStore.getState().playSpatialSound?.('parchment', [me().x, me().y, me().z], 1, 10);
+    if (!turns) useGameStore.getState().playSpatialSound?.('parchment', [me().x, me().y, me().z], 1, 10);
     // The page's own clock: the world stands still behind a panel.
     const from = performance.now(), whole = joined(story), coming = whole && !story.done && joinedShown !== site;
     if (coming) joinedShown = site;
@@ -58,10 +62,10 @@ export const SeaMapPanel = React.memo(({ onClose }: { onClose: () => void }) => 
       frame = requestAnimationFrame(draw);
     };
     draw();
-    return () => cancelAnimationFrame(frame);
+    return () => { cancelAnimationFrame(frame); window.removeEventListener('resize', turned); };
     // The story as it was when the map was opened: nothing changes it while it is up but a friend, and then it is drawn anew.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [raw, t]);
+  }, [raw, t, turns]);
 
   return (
     <Modal testId="sea-map-panel" label={t('maps.chart.title')} className="absolute inset-0 bg-ink/80 grid place-items-center z-50 select-none animate-fade-in" onClose={onClose}>
