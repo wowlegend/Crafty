@@ -1,0 +1,124 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 19.536,
+   "real": 22.325799999999987,
+   "did": {
+    "steps": 592
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/long/title-phone.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Twin Knives",
+    "dug": 0
+   },
+   "game": 29.271,
+   "real": 16.861899999999967,
+   "did": {
+    "steps": 887,
+    "swings": 20,
+    "casts": 9,
+    "dodges": 5,
+    "roars": 1,
+    "jumps": 3,
+    "metres": 124
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/long/first-fight-phone.jpg"
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 10,
+      "crowd": 8,
+      "run": {
+       "page": 322,
+       "card": 707,
+       "cardMost": 707,
+       "models": 68
+      },
+      "dawn": {
+       "page": 320,
+       "card": 710,
+       "cardMost": 710,
+       "models": 68
+      }
+     },
+     {
+      "minutes": 6,
+      "crowd": 10,
+      "run": {
+       "page": 319,
+       "card": 733,
+       "cardMost": 733,
+       "models": 70
+      },
+      "dawn": {
+       "page": 323,
+       "card": 726,
+       "cardMost": 733,
+       "models": 70
+      }
+     },
+     {
+      "minutes": 6,
+      "crowd": 5,
+      "run": {
+       "page": 325,
+       "card": 775,
+       "cardMost": 776,
+       "models": 74
+      },
+      "dawn": {
+       "page": 329,
+       "card": 768,
+       "cardMost": 776,
+       "models": 74
+      }
+     }
+    ],
+    "most": 776,
+    "mobs": 16
+   },
+   "game": 1275.516,
+   "real": 501.54480000000007,
+   "did": {
+    "steps": 38652,
+    "swings": 613,
+    "casts": 121,
+    "dodges": 134,
+    "heavies": 16,
+    "roars": 11,
+    "jumps": 163,
+    "falls": 1,
+    "metres": 7786
+   },
+   "said": [
+    "247s a blow dug the ground, at a skitterling 3.5 m off, -1.8 m up, with 30 left",
+    "324s taken out of rock at 50.2, 41.7, -204.8",
+    "388s touch-jump at 860,168 is covered by canvas.",
+    "1040s a blow dug the ground, at a spider 3.6 m off, 1.2 m up, with 60 left",
+    "1281s fell: {\"at\":[-8.6,53.4,4.7],\"health\":\"0/330\",\"alive\":false,\"level\":9,\"coins\":718,\"day\":false,\"night\":4,\"story\":{\"index\":0},\"missionHere\":null,\"foes\":[\"zombie 0.2 m\",\"emberhusk 3 m\",\"zombie 4.2 m\",\"spider 5 m\"],\"panel\":[]}"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/long/long-haul-phone.jpg"
+  }
+ ],
+ "turned": []
+}
