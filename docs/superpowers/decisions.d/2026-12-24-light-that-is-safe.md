@@ -13,7 +13,8 @@ Light that comes and goes more than three times a second, over a good part of th
   whiten. A great swell waits a moment and comes. A friend's blow is heard and sparks. **The player is always told where a wound came from**, by a
   red mark at that edge too small to be a flash; the glow round it comes where there is room.
 - **What lasts swells slowly instead:** a bolt is one stroke that fades, arcs on a body swell and sink in turn, lightning in the weather has no
-  second stroke, the giant's bolts fall two at a time in the same span, a lamp raised by quick blows stands. The storm rune strikes every
+  second stroke, the giant's bolts and the dragon's rain of fire fall two at a time in the same span, a fence of flame sways and does not jump,
+  threads of storm light writhe in a stream or on a blade, a lamp raised by quick blows stands. The storm rune strikes every
   450 ms, not 300, and half as hard again. Lint finds light drawn at random or swinging faster than three a second.
 - **What another's page says of a body** (`net/play.ts`, `net/holdSync.ts`): there or gone 600 ms apart, a cast or a swing 330, what a monster holds
   500. The last word always comes, and one that waited changes nothing that has changed here since. A level over a head only rises, three at most in 30 s, since a page could count or signal with it.

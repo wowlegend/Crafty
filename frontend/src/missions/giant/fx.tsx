@@ -29,6 +29,10 @@ const rgb = (r = 0, g = 0, b = 0): Rgb => ({ r, g, b });
 const xyz = (): Xyz => ({ x: 0, y: 0, z: 0 });
 const frac = (x: number): number => x - Math.floor(x);
 const wave01 = (n: number): number => frac(Math.sin(n * 127.1) * 43758.5);
+/** The `n`th tongue of a fence of fire: how tall it stands, 0 to 1, and where on the painted flames it begins. It sways and never jumps: a ring
+ *  of them round the player that changed fourteen times a second would flicker across the whole view (game/flashes.ts). */
+const tongueUp = (n: number, t: number) => 0.5 + 0.5 * Math.sin(t * (0.006 + 0.006 * wave01(n)) + n * 2.4);
+const tongueAt = (n: number, t: number) => (1 + Math.sin(t * 0.0006 + n * 1.7)) / 3;
 
 /** The marks and scars on the sand. Hot colours are past white, so they burn through full sun and bloom at night. */
 function drawGround(q: Quads, run: GiantRun, f: Fight | null, s: number, t: number, day: number): void {
@@ -58,8 +62,8 @@ function drawGround(q: Quads, run: GiantRun, f: Fight | null, s: number, t: numb
     const high = (0.5 + 0.8 * k) * (m.r / 4.4), top = C.pale;
     top.r = hot.r * 0.85; top.g = hot.g * 0.30; top.b = hot.b * (bolt ? 1 : 0.4); hot.g *= bolt ? 4 : 1.35;
     for (let i = 0; i < RIM; i++) {
-      const a = (i / RIM) * TAU, b = ((i + 1) / RIM) * TAU, u = Math.floor(wave01(i + Math.floor(t / 70) * 3.7) * 6) / 9, d = r * 0.96;
-      q.fence(CELL.veil, x + Math.sin(a) * d, z + Math.cos(a) * d, x + Math.sin(b) * d, z + Math.cos(b) * d, y, high * (0.75 + 0.45 * wave01(i * 3.1 + Math.floor(t / 70))), hot, top, 0.95, u, u + 0.3333);
+      const a = (i / RIM) * TAU, b = ((i + 1) / RIM) * TAU, u = tongueAt(i, t), d = r * 0.96;
+      q.fence(CELL.veil, x + Math.sin(a) * d, z + Math.cos(a) * d, x + Math.sin(b) * d, z + Math.cos(b) * d, y, high * (0.75 + 0.45 * tongueUp(i, t)), hot, top, 0.95, u, u + 0.3333);
     }
   }
   const [p, e] = f.act === 'beam' ? f.spots : [];
@@ -81,9 +85,9 @@ function drawGround(q: Quads, run: GiantRun, f: Fight | null, s: number, t: numb
     for (let j = 0; j < 3; j++) { // and tongues of it, to be seen from a man's height
       const f0 = k0 + ((k1 - k0) * j) / 3, f1 = k0 + ((k1 - k0) * (j + 1)) / 3;
       if (f0 < gone || f1 > run1) continue;
-      const a = at(f0, P.a), b = at(f1, P.b), n = i * 3 + j, u = Math.floor(wave01(n + Math.floor(t / 70) * 3.7) * 6) / 9;
+      const a = at(f0, P.a), b = at(f1, P.b), n = i * 3 + j, u = tongueAt(n, t);
       C.fire.r = 2.7 * blaze; C.fire.g = 0.75 * blaze; C.fire.b = 0.06 * blaze; C.pale.r = 2.3 * blaze; C.pale.g = 0.14 * blaze; C.pale.b = 0.03 * blaze;
-      q.fence(CELL.veil, a.x, a.z, b.x, b.z, y, (0.6 + 0.7 * wave01(n * 3.1 + Math.floor(t / 70))) * Math.min(1, s / W.warn + 0.2), C.fire, C.pale, 0.95, u, u + 0.3333);
+      q.fence(CELL.veil, a.x, a.z, b.x, b.z, y, (0.6 + 0.7 * tongueUp(n, t)) * Math.min(1, s / W.warn + 0.2), C.fire, C.pale, 0.95, u, u + 0.3333);
     }
     if (k0 < gone) {
       const a = at(k0, P.a), b = at(Math.min(k1, gone), P.b), age = Math.max(0, gone - (k0 + k1) / 2) * W.run + cool * 1.2, heat = Math.exp(-age * 1.5);
@@ -180,7 +184,7 @@ function drawAir(takes: Quads, gives: Quads, run: GiantRun, f: Fight | null, s: 
   gives.ball(CELL.star, top.x, top.y, top.z, (1.5 + 5.5 * gather ** 2) * flick, 0.2 + t * 0.0003, TINT.white, gather);
   /** A shaft of light from `p` to `q`: a blue-green body that holds against bright sand, a glow about it, and a white heart. */
   const shaft = (p: Xyz, q: Xyz, wide: number, a0: number): void => {
-    const long = Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z), n = Math.min(8, Math.ceil(long / 11)), roll = frac(t / 130);
+    const long = Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z), n = Math.min(8, Math.ceil(long / 11)), roll = frac(t / 420);
     for (let i = 0; i < n; i++) {
       const k0 = i / n, k1 = (i + 1) / n;
       a.x = p.x + (q.x - p.x) * k0; a.y = p.y + (q.y - p.y) * k0; a.z = p.z + (q.z - p.z) * k0; b.x = p.x + (q.x - p.x) * k1; b.y = p.y + (q.y - p.y) * k1; b.z = p.z + (q.z - p.z) * k1;
