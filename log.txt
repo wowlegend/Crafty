@@ -1,0 +1,9 @@
+ok   title (0 s played in 2 s) {} {"steps":15}
+  ... anything goes, 45 s: 458 steps, {"at":[131.9,44.5,172.7],"health":"320/320","alive":true,"level":7,"coins":1422,"day":true,"night":3,"story":{"index":1,"held":true},"missionHere":null,"foes":[],"panel":[]}
+  ... anything goes, 90 s: 2616 steps, {"at":[-16.1,48.8,419],"health":"320/320","alive":true,"level":7,"coins":1430,"day":true,"night":3,"story":{"index":1,"held":true},"missionHere":"pup","goal":"mission.pup.go.plain","record":{"heard":false,"seen":true,"found":false,"pack":false,"pet":false,"done":false,"way":0,"calm":0},"foes":[],"panel":[]}
+  ... anything goes, 135 s: 7437 steps, {"at":[-7.4,42.9,384.8],"health":"300/300","alive":true,"level":7,"coins":1436,"day":true,"night":3,"story":{"index":1,"held":true},"missionHere":"pup","goal":"mission.pup.go.plain","record":{"heard":false,"seen":true,"found":false,"pack":false,"pet":false,"done":false,"way":0,"calm":0},"foes":["duskhound 18.8 m"],"panel":["showSettings"]}
+ok   anything goes (269 s played in 143 s) {"where":"pup","acts":392,"buttons":89,"panels":"Inventory Controls Powers QuestLog FieldGuide Settings BuildingTools Achievements TradingInterface Credits WorldManager","falls":0} {"steps":8139,"swings":1,"jumps":9,"films":1,"metres":1250}
+       46s presses anything at pup
+ok   save and reload (21 s played in 19 s) {"moved":0} {}
+
+robot (keys, dice 1166): 3 of 3 legs, 5 min of play in 2.7 min
