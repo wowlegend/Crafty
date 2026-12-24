@@ -403,11 +403,12 @@ const lordling = `(o) => {
 const carp = async ({ S, store, use, clock }) => {
   const [{ falls }, { gateOf }, { mobsQuery, ecs }] = await Promise.all(['/src/world/torrents.ts', '/src/missions/secrets/carpWay.ts', '/src/ecs/world.ts'].map(use));
   const rb = S().playerRigidBodyRef.current, cam = S().gameCamera, to = (x, y, z) => { rb.setTranslation({ x, y, z }, true); rb.setLinvel?.({ x: 0, y: 0, z: 0 }, true); };
-  to(-136, Math.max(29, S().getMobGroundLevel(-136, 840)) + 1.6, 840);
+  const by = { x: -541, z: -827 }; // the foot of one, in the world of the films' seed
+  to(by.x, 31, by.z);
   let g = null;
   for (let i = 0; i < 900 && !g; i++) {
     await clock.step(33);
-    if (i % 10 === 0) { await new Promise((r) => { setTimeout(r, 30); }); g = [...falls].map(([key, f]) => gateOf(key, f)).filter(Boolean).sort((a, b) => Math.hypot(a.foot.x + 136, a.foot.z - 840) - Math.hypot(b.foot.x + 136, b.foot.z - 840))[0]; }
+    if (i % 10 === 0) { await new Promise((r) => { setTimeout(r, 10); }); g = [...falls].map(([key, f]) => gateOf(key, f)).filter(Boolean).sort((a, b) => Math.hypot(a.foot.x - by.x, a.foot.z - by.z) - Math.hypot(b.foot.x - by.x, b.foot.z - by.z))[0]; }
   }
   if (!g) throw new Error('no fall here');
   for (const e of [...mobsQuery.entities]) if (!e.isNPC) ecs.remove(e);
