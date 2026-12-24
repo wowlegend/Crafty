@@ -1,0 +1,6 @@
+ok   title (17 s played in 38 s) {} {"steps":501,"films":1}
+ok   first fight (29 s played in 22 s) {"weapon":"Mason's Maul","dug":0} {"steps":865,"swings":20,"casts":6,"dodges":5,"roars":1,"jumps":2,"metres":171}
+ok   death (3 s played in 2 s) {"fellAt":[-4,-2],"roseAt":[2,2],"coinsLost":0,"mobs":16} {"steps":101,"falls":1,"metres":3}
+       93s fell: {"at":[-4.5,53,-1.6],"health":"0/220","alive":false,"level":3,"coins":53,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+
+robot (phone, dice 972): 3 of 3 legs, 1 min of play in 1.0 min
