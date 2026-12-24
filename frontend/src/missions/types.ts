@@ -112,6 +112,8 @@ export interface MissionRun {
   /** The line for what `use` would do from here, or null: a thumb screen's only button for it (ui/hud/ActPrompt.jsx). */
   offer?(): Line | null;
   riseAt?(fell: Point): Rise | null;
+  /** The same, asked once no mission has said that the fall was on its own ground. */
+  riseLate?(fell: Point): Rise | null;
   /** The blow that would fell the player: true when the mission takes the fall instead, and answers for their health. */
   catches?(): boolean;
   mark?(): CompassMark | null;

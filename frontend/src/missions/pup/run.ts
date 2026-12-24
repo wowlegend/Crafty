@@ -5,6 +5,7 @@ import { CALLS, FRESH, LAST, LEGS, objective, sanitize, step } from './rules.ts'
 import { missionKit } from '../kit.ts';
 import type { CompassMark, MissionDeps, MissionKit } from '../types.ts';
 import { film, type Cut } from '../shot.ts';
+import { SEA_LEVEL } from '../../world/oceanProfile.ts';
 import type { PupStory } from './rules.ts';
 import { stonesOf, type Spot } from './trail.ts';
 import type { PupSite } from './where.ts';
@@ -30,6 +31,7 @@ export const REWARD = Object.freeze({ pet: { xp: 200 }, home: { xp: 400, coins: 
 export const GUST = Object.freeze({ everyMs: 6500, forMs: 3000, mps: 13, lee: 4.5 });
 const STORM_IN = 48, STORM_OUT = 80; // metres off the trail the storm is full at, and gone by
 const HOME_M = 24;
+const BACK_M = 22; // how far back down the way home a fall rises
 const CRY_MS = 4200, CALL_REST_MS = 900;
 const PACK = 3;
 const isHome = (p: Spot) => Math.hypot(p.x, p.z) < HOME_M;
@@ -274,6 +276,17 @@ export function makePup(deps: MissionDeps<PupGame>) {
       if (!site() || !r.seen || r.done || toTrail(fell) > 60) return null;
       const w = point(Math.min(r.way, LAST - 1));
       return { kind: 'mission', x: w.x, z: w.z, y: site()!.ground(w.x, w.z) };
+    },
+    /** A fall on the way home rises a little way back, on dry land: the nearest light is often the Hearth, and to rise there would bring the pup home. */
+    riseLate(fell: Spot) {
+      const r = record();
+      if (!site() || !homeward || !r.pet || r.done) return null;
+      const n = nook(), d = Math.hypot(n.x - fell.x, n.z - fell.z) || 1;
+      for (let m = BACK_M; m < d; m += 6) {
+        const x = fell.x + ((n.x - fell.x) / d) * m, z = fell.z + ((n.z - fell.z) / d) * m, y = site()!.ground(x, z);
+        if (y > SEA_LEVEL + 1 && Math.hypot(x, z) > HOME_M + BACK_M) return { kind: 'mission', x, y, z };
+      }
+      return { kind: 'mission', x: n.x, y: site()!.ground(n.x, n.z), z: n.z };
     },
     mark(): CompassMark | null {
       const s = site(), r = record();
