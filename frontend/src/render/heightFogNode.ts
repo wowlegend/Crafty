@@ -18,6 +18,7 @@ const u = {
   // Nor is a storm's: its deck of cloud stands before the dome, darker than the horizon would be.
   open: each(1, () => (1 - Math.min(1, Math.max(0, moodRef.current - 1))) * (1 - 0.85 * skyFrameRef.current.storm)),
   mist: each(0, () => air.mist),
+  floor: each(MIST_FLOOR, () => air.floor),
   color: each(air.color, () => air.color),
   leeward: each(air.leeward, () => air.leeward),
   sunward: each(air.sunward, () => air.sunward),
@@ -29,8 +30,8 @@ const u = {
 const FAIR = CLEAR[3];
 
 /** The mist's optical depth from height `y0` to `y1` over `d` metres: its density falls off by e every MIST_RISE. */
-export function mistDepthNode(density: Float, y0: Float, y1: Float, d: Float) {
-  const a = exp(min(max(y0.sub(MIST_FLOOR).negate().div(MIST_RISE), -40), 0.7));
+export function mistDepthNode(density: Float, y0: Float, y1: Float, d: Float, ground: Float = float(MIST_FLOOR)) {
+  const a = exp(min(max(y0.sub(ground).negate().div(MIST_RISE), -40), 0.7));
   const rise = max(y1.sub(y0).div(MIST_RISE), -8).add(0.0031); // never quite level: the sum below divides by it
   const k = float(1).sub(exp(rise.negate())).div(rise);
   return density.mul(a).mul(d).mul(max(k, 0));
@@ -63,7 +64,7 @@ export const throughAirNode = Fn(([rgb, point, eye]: [Vec3, Vec3, Vec3]) => {
     const hazed = plain.mul(through).add(lit.mul(vec3(1).sub(through)));
     // The mist lies in banks a few hundred metres across.
     const banks = sin(point.x.mul(0.013).add(sin(point.z.mul(0.009)).mul(1.7))).mul(sin(point.z.mul(0.011).add(sin(point.x.mul(0.007)).mul(1.9)))).mul(0.35).add(0.85);
-    const veil = float(1).sub(exp(mistDepthNode(u.mist.mul(banks), eye.y, point.y, d.sub(MIST_FROM)).negate()));
+    const veil = float(1).sub(exp(mistDepthNode(u.mist.mul(banks), eye.y, point.y, d.sub(MIST_FROM), u.floor).negate()));
     seen.assign(mix(hazed, mix(u.mistColor, u.sunward, glow.mul(0.8)), veil.mul(0.94)));
   });
   return seen;

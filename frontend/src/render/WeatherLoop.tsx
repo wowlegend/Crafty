@@ -9,15 +9,20 @@ import { getClimateSeed, surfaceBlockAt } from '../world/climate.ts';
 import { realDelta } from '../game/worldClock.ts';
 import { skyWeather } from './skyWeather.ts';
 import { advanceWeather, holdWeather } from './weatherFront.ts';
+import { breathe } from './countryAir.ts';
 import { SkyLife } from './SkyLife.tsx';
 import type { WeatherKind } from '../game/weather.ts';
+import type { BiomeName } from '../world/biomeTable.ts';
 
 // THE WEATHER, once a frame: the plan for the hour (game/weather.js) over the country the player stands in, into
 // render/skyWeather.js, which everything that shows it reads; the storm's darkening of the light (weatherMoodBoost), its
 // sound and its notice. What falls is drawn by render/SkyLife.tsx.
 
+/** Where a country's air is asked of round the player, metres: a border is walked through and not stepped over. */
+const ROUND = [[70, 0], [-70, 0], [0, 70], [0, -70]] as const;
+
 export default function WeatherLoop() {
-  const country = useMemo(() => ({ cold: 0, dry: 0, due: 0, known: false }), []);
+  const country = useMemo(() => ({ cold: 0, dry: 0, due: 0, known: false, round: [] as BiomeName[], ground: 0 }), []);
   const bed = useRef<(NonNullable<ReturnType<typeof createStormBed>> & { level?: number }) | null>(null);
   const told = useRef<'fair' | 'rain' | 'snow' | 'dust' | 'clear'>('fair');
   const heard = useRef(0); // the boost the store last heard from here: a value pinned there by a test stands until it changes
@@ -35,11 +40,14 @@ export default function WeatherLoop() {
     country.due -= delta;
     if (country.due <= 0) {
       country.due = 0.7;
-      const falls = fallsOn(surfaceBlockAt(pos.x, pos.z));
+      const here = surfaceBlockAt(pos.x, pos.z), falls = fallsOn(here);
+      country.round = [here.biome, here.biome, ...ROUND.map(([x, z]) => surfaceBlockAt(pos.x + x, pos.z + z).biome)];
+      country.ground = here.groundY;
       country.cold = falls === 'snow' ? 1 : 0;
       country.dry = falls === 'none' ? 1 : 0;
     }
     advanceWeather({ gameTime: st.gameTime, seed: getClimateSeed(), delta, country, snap: !country.known });
+    breathe(country.round, country.ground, country.known ? delta : Infinity);
     country.known = true;
 
     // The store hears of it in steps the eye cannot see: a write a frame would wake every subscriber.

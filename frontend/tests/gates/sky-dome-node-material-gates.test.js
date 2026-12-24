@@ -29,7 +29,7 @@ describe('the sky under WebGPU', () => {
       expect(logged, `${what}: ${logged.map((l) => l.join(': ')).join('\n')}`).toEqual([]);
       expect(fragment.length, what).toBeGreaterThan(0);
     }
-    expect(meshes.length).toBe(15);
+    expect(meshes.length).toBe(19);
   });
 
   it('starts with its clouds in full', () => expect(skyUniforms.uCloudCover.value).toBe(1));
