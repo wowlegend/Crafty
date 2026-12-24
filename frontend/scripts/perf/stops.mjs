@@ -48,7 +48,7 @@ try {
   });
   if (has('--phone')) p.page.on('requestfinished', async (r) => { if (r.url().endsWith('.glb')) models.push([Date.now(), r.url().split('/').pop().replace(/-[\w-]{8}\.glb$/, '')]); const { responseBodySize: n } = await r.sizes().catch(() => ({ responseBodySize: 0 })); got += n; });
   await watched('PLAY', Number(arg('--seconds', '20')), async () => {
-    await p.page.evaluate((s) => { window.__pressed = performance.timeOrigin + performance.now(); document.querySelector(s).click(); }, START);
+    await p.page.evaluate((s) => { window.__pressed = performance.timeOrigin + performance.now(); const said = window.__tiers = [], now = ({ qualityTier: t, pointsEased: e = 1 }) => `${t}${e < 1 ? ` at ${e} of its points` : ''}`; said.push(`${now(window.useGameStore.getState())} at Start`); window.useGameStore.subscribe((s, was) => { if (now(s) !== now(was)) said.push(`${now(s)} at ${((performance.timeOrigin + performance.now() - window.__pressed) / 1000).toFixed(1)} s`); }); document.querySelector(s).click(); }, START);
     await p.page.keyboard.down('w');
     p.page.evaluate(async () => { const at = performance.now(), frame = () => new Promise(requestAnimationFrame); await frame(); while (document.querySelector('[data-testid="world-waking"], [data-testid="title-screen"]')) await frame(); return performance.now() - at; }).then((ms) => { console.log(`the world shows ${Math.round(ms)} ms after Start${has('--phone') ? `, ${(got / 1e6).toFixed(1)} MB fetched since` : ''}`); shown = true; p.page.evaluate(() => { const L = window.__late = []; let was = performance.now(); const next = (at) => { L.push(at - was); was = at; requestAnimationFrame(next); }; requestAnimationFrame(next); }).catch(() => {}); }, () => {});
   });
@@ -58,6 +58,7 @@ try {
   }
   const land = (await p.page.evaluate(() => { const m = {}; for (const [at, , , what] of window.__uploads) if (/^\d{3,}x\d{3,}x([2-9]|\d\d)/.test(what)) m[what.replace(/ mip \d+/, '')] = at - window.__pressed; return m; }));
   console.log(`the land's pictures, seconds after Start: ${Object.entries(land).map(([what, ms]) => `${(ms / 1000).toFixed(1)} ${what}`).join(', ')}`);
+  console.log(`the picture: ${await p.page.evaluate(() => window.__tiers.join(', '))}`);
   const late = shown ? await p.page.evaluate(() => window.__late.slice(1)) : [], over = (ms) => late.filter((n) => n > ms).length;
   console.log(`once it shows: ${late.length} frames, ${over(34)} over 34 ms, ${over(100)} over 100, ${over(250)} over 250, the longest ${Math.round(Math.max(0, ...late))} ms`);
   const each = [];

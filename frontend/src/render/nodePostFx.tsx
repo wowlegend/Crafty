@@ -584,7 +584,7 @@ function NodePostChain({ sun, withAmbient, budgetDpr }: { sun: THREE.Mesh | null
     if (chain.temporal) chain.temporal.camera = state.camera;
     // The world is shaded at the tier's pixel budget whatever the canvas draws (GameScene's upscaled dpr).
     const full = budget.current ? renderScaleFor(budget.current, state.viewport.dpr) : 1, { width, height } = state.gl.domElement;
-    const share = pointsShare() ?? shadedShare(width * height * full * full), scale = full * Math.sqrt(share);
+    const share = pointsShare() ?? shadedShare(width * height * full * full) * useGameStore.getState().pointsEased, scale = full * Math.sqrt(share);
     applyRenderScale(chain, scale);
     chain.world.share = share;
     if (chain.crispness) chain.crispness.value = (1 - scale) * CRISP;

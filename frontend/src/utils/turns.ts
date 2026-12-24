@@ -10,6 +10,7 @@ const LONG_MS = 25;
 
 /** Null where no game was begun (a test, a tool): then nobody waits for anything. */
 let seen: boolean | null = null, going = false, before = 0; // the last frame looked at
+let served = 0;
 const wanted: (() => void)[] = [], idle: (() => void)[] = [];
 
 function next() {
@@ -20,6 +21,7 @@ function next() {
     cancelAnimationFrame(frame);
     clearTimeout(undrawn);
     going = false;
+    served = performance.now();
     (wanted.shift() ?? idle.shift())?.();
     next();
   };
@@ -43,3 +45,5 @@ export function worldSeen(yes: boolean | null) {
 }
 export const turn = () => (seen ? new Promise<void>((go) => { wanted.push(go); next(); }) : Promise.resolve());
 export const spare = () => (seen === null ? Promise.resolve() : new Promise<void>((go) => { idle.push(go); next(); }));
+/** Milliseconds since the last piece had its turn; nought while any waits. */
+export const quietFor = () => (wanted.length || idle.length ? 0 : performance.now() - served);

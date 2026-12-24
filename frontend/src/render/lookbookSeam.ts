@@ -285,7 +285,7 @@ export function installLookbookSeam(win: { location?: { search?: string }; __cra
     pinTier: (tier: 'low' | 'med' | 'high') => {
       if (!['low', 'med', 'high'].includes(tier)) throw new TypeError(`pinTier: "${tier}" is not a tier`);
       pinnedTier = tier;
-      store.setState({ qualityTier: tier, setQualityTier: () => {} });
+      store.setState({ qualityTier: tier, setQualityTier: () => {}, pictureHeld: true });
       return store.getState().qualityTier;
     },
     /** Make input live without pointer lock (headless Chromium refuses it), as the DEV forcePlay hook does. */
