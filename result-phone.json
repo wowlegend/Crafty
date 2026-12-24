@@ -1,0 +1,119 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 21.285,
+   "real": 37.67180000000002,
+   "did": {
+    "steps": 645
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/long/title-phone.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Hunting Spear",
+    "dug": 0
+   },
+   "game": 26.334,
+   "real": 17.374899999999993,
+   "did": {
+    "steps": 798,
+    "swings": 13,
+    "casts": 8,
+    "dodges": 5,
+    "roars": 1,
+    "metres": 170
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/long/first-fight-phone.jpg"
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 4,
+      "crowd": 9,
+      "run": {
+       "page": 309,
+       "card": 661,
+       "cardMost": 661,
+       "models": 66
+      },
+      "dawn": {
+       "page": 309,
+       "card": 657,
+       "cardMost": 662,
+       "models": 66
+      }
+     },
+     {
+      "minutes": 5,
+      "crowd": 9,
+      "run": {
+       "page": 312,
+       "card": 700,
+       "cardMost": 700,
+       "models": 69
+      },
+      "dawn": {
+       "page": 312,
+       "card": 715,
+       "cardMost": 715,
+       "models": 70
+      }
+     },
+     {
+      "minutes": 5,
+      "crowd": 7,
+      "run": {
+       "page": 316,
+       "card": 756,
+       "cardMost": 756,
+       "models": 72
+      },
+      "dawn": {
+       "page": 320,
+       "card": 748,
+       "cardMost": 756,
+       "models": 72
+      }
+     }
+    ],
+    "most": 756,
+    "mobs": 16
+   },
+   "game": 871.827,
+   "real": 369.01619999999997,
+   "did": {
+    "steps": 26419,
+    "swings": 306,
+    "casts": 87,
+    "dodges": 59,
+    "heavies": 8,
+    "roars": 13,
+    "jumps": 86,
+    "falls": 1,
+    "metres": 6129
+   },
+   "said": [
+    "619s fell: {\"at\":[-14,50.8,-14.7],\"health\":\"0/290\",\"alive\":false,\"level\":7,\"coins\":292,\"day\":false,\"night\":2,\"story\":{\"index\":0},\"missionHere\":null,\"foes\":[\"duskhound 0.7 m\",\"zombie 2.8 m\",\"duskhound 5.3 m\",\"duskhound 7 m\"],\"panel\":[]}"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/long/long-haul-phone.jpg"
+  }
+ ],
+ "turned": []
+}
