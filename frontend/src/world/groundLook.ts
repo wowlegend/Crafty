@@ -14,7 +14,7 @@ import {
 import * as THREE from 'three';
 import SheetWorker from './groundSheets.worker.ts?worker';
 import { sureWorker } from '../utils/sureWorker.ts';
-import { dataCopy, letGo } from '../render/letGo.ts';
+import { dataCopy, letGo, together } from '../render/letGo.ts';
 import { GROUND_LAYERS, GROUND_TEXELS, LAYER, LAYER_ROWS } from './groundLayers.ts';
 import { hexLinear } from './farPalette.js';
 import { cloths } from './farLandMaps.js';
@@ -42,11 +42,11 @@ const colours: N = texture(arrayOf(even(137, 137, 137, 128), 4, true));
 const details: N = texture(arrayOf(even(128, 128, 170, 255), 4, false));
 
 interface Sheets { colour: Uint8Array<ArrayBuffer>; detail: Uint8Array<ArrayBuffer> }
-const readSheets = () => new Promise<Sheets>((done, failed) => {
+const readSheets = together(() => new Promise<Sheets>((done, failed) => {
   const worker = sureWorker(() => new SheetWorker());
   worker.onmessage = ({ data }: MessageEvent) => { worker.terminate(); if (data.error) failed(data.error); else done(data); };
   worker.postMessage(null);
-});
+}));
 /** Its own function, so that what reads it again holds on to nothing of what was read. */
 const sheet = (name: keyof Sheets, data: Uint8Array<ArrayBuffer>) => {
   const t = arrayOf(data, GROUND_TEXELS, name === 'colour');

@@ -53,6 +53,12 @@ export async function lendPicture(texture: Texture, use: (picture: HTMLImageElem
   try { use(picture); } finally { picture.close(); }
 }
 
+/** `read`, once for all who ask while it runs: what brings back several pictures at a time. */
+export function together<T>(read: () => Promise<T>): () => Promise<T> {
+  let now: Promise<T> | null = null;
+  return () => (now ??= read().finally(() => { now = null; }));
+}
+
 /** The copy of a texture whose image is one unpacked picture. `again` unpacks it once more. */
 export function pictureCopy({ source }: Pick<Texture, 'source'>, again: () => Promise<unknown>): Copy {
   let gone: unknown = null;
