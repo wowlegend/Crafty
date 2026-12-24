@@ -32,6 +32,7 @@ import { openWaterFace } from '../../world/openWater.ts';
 import { seaFaceAt } from '../../world/seaFace.ts';
 import { FriendLife } from './friendLife.ts';
 import { FriendFight } from '../../fight/friendFight.ts';
+import { grip } from '../../fight/fightView.ts';
 import { fightEffects } from '../../fight/effects.ts';
 import { kitOf } from '../../fight/heroKit.ts';
 import { weaponMoves } from '../../game/weapons.ts';
@@ -469,7 +470,7 @@ function Friend({ f }: { f: Known }) {
   const m = useMemo(makeMotion, []);
   const life = useRef<{ hero: typeof hero; style: Style | ''; now: FriendLife | null; swims: boolean; aboard: boolean }>({ hero: null, style: '', now: null, swims: false, aboard: false });
   const fight = useMemo(() => new FriendFight(f.id), [f.id]);
-  useEffect(() => () => fightEffects().drops(fight.f), [fight]);
+  useEffect(() => () => { fightEffects().drops(fight.f); grip.theirs.delete(f.id); }, [fight, f.id]);
   const holds = useRef<{ weapon: unknown; hero: typeof hero; style: Style | '' }>({ weapon: undefined, hero: null, style: '' });
   const [element, setElement] = useState<Element | null>(null);
   const beast = useMemo((): BeastRead => ({ deed: { speed: 0, ahead: 1, vy: 0, grounded: true, bornAt: 0, strikeAt: 0, hurtAt: 0, powerAt: 0 }, side: 0, flash: 0 }), []);
@@ -582,6 +583,11 @@ function Friend({ f }: { f: Known }) {
       if (dist < LOOSE_M) stepLoose(hero, delta);
     }
     fight.rest();
+    if (hero && dist < DETAIL_M * 3 && alive && !form && root.current.visible) {
+      const mine = grip.theirs.get(f.id);
+      if (mine?.hand === hero.fistR) mine.weapon = weapon(); else grip.theirs.set(f.id, { hand: hero.fistR, weapon: weapon() });
+      grip.posed?.(hero.fistR, dt, f.id);
+    } else grip.theirs.delete(f.id);
 
     // One soft light: a downed friend's place, a beast's heart, or the spell in the hand.
     const g = glow.current;
