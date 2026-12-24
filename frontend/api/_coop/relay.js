@@ -145,7 +145,9 @@ export function createRelay({ rooms, lives = SHARE_MS }) {
       const { code, id, side } = hello ?? {};
       const knock = { code, id };
       ws.pause(); // whatever it sends meanwhile stays with it
-      if ((side !== 'host' && side !== 'friend') || !await inRequest(() => rooms.mayMeet(knock)).catch(() => false)) { close(ws, ENDS.no); return; }
+      // One that could not be looked up may well have been let in: they come again.
+      const mayMeet = (side === 'host' || side === 'friend') && await inRequest(() => rooms.mayMeet(knock)).catch(() => null);
+      if (!mayMeet) { close(ws, mayMeet === null ? ENDS.again : ENDS.no); return; }
       if (ws.readyState !== 1) return;
       ws.resume();
       const key = `${code}:${id}`;
