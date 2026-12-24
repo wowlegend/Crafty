@@ -1,7 +1,8 @@
 # Crafty: agent instructions
 
 Crafty is an action RPG in the browser, live at crafty-game.vercel.app. **First run `cd frontend && npm run orient`**: main, what is
-live, the open PRs, what is waiting to land and whether main is healthy.
+live, the open PRs, what is waiting to land and whether main is healthy. **New here?** Read [docs/HANDOVER.md](docs/HANDOVER.md) next: what
+each line of work is doing, on which branch, what comes next and what not to do again.
 
 ## Standing principle (Kevin)
 
