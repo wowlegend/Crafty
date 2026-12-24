@@ -81,6 +81,10 @@ export interface BossCombat {
   /** How near its balance is to breaking, 0 to 1 (strainBoss), and when it last took strain. */
   strain: number;
   strainAt: number;
+  /** What has come off it in this moment, as a share of its health, and when that was reckoned (game/greatOnes.ts); when a plate of it last broke. */
+  took: number;
+  tookAt: number;
+  plateAt: number;
   /** When the killing blow landed, while the slain dragon collapses (dragon/Dragon.tsx); 0 otherwise. */
   dyingAt: number;
   /** The move whose windup last resolved, and when: the breath, bite or roar going off. */
@@ -137,6 +141,9 @@ export function createBossCombat(): BossCombat {
     enraged: false,
     strain: 0,
     strainAt: 0,
+    took: 0,
+    tookAt: 0,
+    plateAt: 0,
     dyingAt: 0,
     released: null,
     releasedAt: 0,
@@ -182,16 +189,16 @@ export function withBossTarget(mobs: readonly Mob[], rec = bossCombat, now = wor
   return [...mobs, rec];
 }
 
-/** What a blow's damage is divided by to come off its health. The fight is as long as this is high: a level 6 player with an
- *  iron sword, whose blow is MEETS times a beginner's, wins in a minute to a minute and a half: only half of what is swung meets a limb. */
-export const BOSS_HIDE = 15;
+/** What a blow's damage is divided by to come off its health. The fight is as long as this is high: a level 7 player with an
+ *  iron sword, whose blow is MEETS times a beginner's, fights it for three to four minutes: only half of what is swung meets a limb. */
+export const BOSS_HIDE = 34;
 /** It meets whoever fights it, or a level 12 sword ends it in twenty seconds and the first one takes three minutes: `blows` is
  *  theirs, times a beginner's (night/might.ts). A better sword still ends it sooner. */
 const MEETS = 2.5;
-export const bossHide = (blows: number) => BOSS_HIDE * (blows < MEETS ? Math.max(0.5, blows / MEETS) ** 0.9 : (blows / MEETS) ** 0.5);
+export const bossHide = (blows: number) => BOSS_HIDE * (blows < MEETS ? Math.max(0.5, blows / MEETS) ** 0.9 : (blows / MEETS) ** 0.7);
 /** Its balance: this share of its health in blows brings it down for BREAK_MS; a blow into a move winding up counts
  *  COUNTER times. Left alone it steadies, and after a fall it holds for a while. */
-export const STRAIN_SHARE = 0.07;
+export const STRAIN_SHARE = 0.045;
 export const BREAK_MS = 4600;
 const COUNTER = 1.7;
 const STEADY_AFTER_MS = 3500, STEADY_PER_S = 0.06, HOLDS_MS = 3500;
