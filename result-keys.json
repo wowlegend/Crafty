@@ -1,0 +1,22 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 1,
+ "of": 7,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 21.285,
+   "real": 42.28479999999993,
+   "did": {
+    "steps": 645
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/keys/title-keys.jpg"
+  }
+ ],
+ "turned": []
+}
