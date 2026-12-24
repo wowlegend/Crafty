@@ -18,6 +18,8 @@ export interface Programs { programs: Made[]; lines: string[]; at: Record<Tier, 
 type Maker = (what: object) => object;
 
 const PARTS = ['createShaderModule', 'createBindGroupLayout', 'createPipelineLayout'], PROGRAMS = ['createRenderPipelineAsync', 'createComputePipelineAsync'];
+/** Asked for this way the card does nothing else until the program is built: three's smaller steps of a picture, and what draws into a new target. */
+const ON_THE_SPOT = 'createRenderPipeline';
 /** In the list, whatever the browser likes its canvas to be. */
 export const CANVAS = 'the canvas';
 
@@ -30,7 +32,7 @@ const textOf = (runs: number[], lines: string[]) => {
 /** From now on, until `over`, `device` makes one of each kind: who asks for what was asked for before gets that, and so does the renderer
  *  what `ahead` asked for. */
 export function handOut(device: object, canvas: string) {
-  const at = device as Record<string, Maker>, real: Record<string, Maker> = {}, made = new Map<string, object>(), names = new WeakMap<object, number>();
+  const at = device as Record<string, Maker>, real: Record<string, Maker> = {}, made = new Map<string, object>(), built = new Map<string, object>(), names = new WeakMap<object, number>();
   const told = { asked: 0, taken: 0 };
   let count = 0;
   const key = (v: unknown): string => {
@@ -47,7 +49,7 @@ export function handOut(device: object, canvas: string) {
     let thing = made.get(name);
     if (!thing) {
       made.set(name, thing = real[how]!.call(device, what));
-      if (PROGRAMS.includes(how)) (thing as Promise<unknown>).catch(() => made.delete(name)); // the renderer asks for it itself, and says what is wrong
+      if (PROGRAMS.includes(how)) (thing as Promise<object>).then((program) => { built.set(name, program); }, () => made.delete(name)); // the renderer asks for it itself, and says what is wrong
       else names.set(thing, count++);
     }
     return thing;
@@ -59,10 +61,14 @@ export function handOut(device: object, canvas: string) {
     if ('$' in v) { const [how, what] = v.$ as unknown as Made; return make(how, alive(what, lines) as object); }
     return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === 'code' ? textOf(x as number[], lines) : alive(x, lines)]));
   };
-  const own = [...PARTS, ...PROGRAMS], over = () => { for (const how of own) delete at[how]; made.clear(); };
+  const own = [...PARTS, ...PROGRAMS, ON_THE_SPOT], over = () => { for (const how of own) delete at[how]; made.clear(); built.clear(); };
   for (const how of own) {
     real[how] = at[how]!;
-    at[how] = (what) => {
+    at[how] = how === ON_THE_SPOT ? (what) => {
+      const there = built.get(PROGRAMS[0] + key(what));
+      if (there) told.taken += 1;
+      return there ?? real[how]!.call(device, what);
+    } : (what) => {
       const before = made.size, thing = make(how, what);
       if (made.size === before && PROGRAMS.includes(how)) told.taken += 1;
       return thing;

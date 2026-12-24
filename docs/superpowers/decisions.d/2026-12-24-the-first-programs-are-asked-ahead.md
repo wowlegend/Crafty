@@ -18,3 +18,8 @@ left at a lower quality for a month. The offline copy never keeps the lists, or 
 
 What is not on the list, or differs, is built as before, so a wrong list costs time and nothing else. Of the 33 programs a
 browser asked for in its first minute and a half all were on the lists (24 Dec). The phone check says how many were taken up.
+
+Later that day: three builds some programs on the spot (`createRenderPipeline`: the smaller steps of a picture, what draws into a new target), and the
+card does nothing else until such a one is there. With the others of a first visit under way each took up to half a second, and the whole page stood
+still: the longest stop of every visit, one to two seconds after Start, was four of them. The lists hold them too now, before all else, and `handOut`
+gives the one that is built. Asked for before it is, it is built on the spot as before.
