@@ -1,0 +1,12 @@
+ok   title (21 s played in 28 s) {} {"steps":638}
+ok   first fight (59 s played in 34 s) {"weapon":"Tidepiercer","dug":0} {"steps":1784,"swings":17,"casts":12,"dodges":4,"roars":1,"jumps":4,"metres":208}
+  turned upright on open ground: nothing wrong, 1.25 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.25 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.25 dots a pixel
+  ... first errand, 45 s: 3291 steps, {"at":[-7.4,52.7,4],"health":"240/240","alive":true,"level":3,"coins":63,"day":true,"night":0,"story":{"index":1},"missionHere":null,"foes":[],"panel":[]}
+  turned sideways while Old Pike talks: nothing wrong, 1.25 dots a pixel
+ok   first errand (79 s played in 57 s) {"level":3,"coins":63,"at":"12","left":17} {"steps":578,"metres":45}
+       206s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.25 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.25 dots a pixel
+ok   mine and forge (10 s played in 16 s) {"stone":15,"bought":"goods:chest","weapon":"Tidepiercer"} {"steps":309,"metres":32}
