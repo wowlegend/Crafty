@@ -33,12 +33,12 @@ const { mobEntity } = await import('../../src/game/mobTypes.ts');
 const { weaponMoves } = await import('../../src/game/weapons.ts');
 const { CombatSystem } = await import('../../src/systems/CombatSystem.tsx');
 const { PowersRig } = await import('../../src/powers/PowersRig.tsx');
-const { MANA } = await import('../../src/powers/caster.ts');
+const { MANA, lightBlade } = await import('../../src/powers/caster.ts');
 const { canLift } = await import('../../src/powers/bodies.ts');
 const { QUICK_SHARE } = await import('../../src/powers/elements.ts');
 const { playerBlow } = await import('../../src/combat/damage.ts');
 const { breakIt, lightUp } = await import('../../src/powers/deeds.ts');
-const { burning, charged, iced } = await import('../../src/powers/states.ts');
+const { burning, charged, hanging, iced } = await import('../../src/powers/states.ts');
 const { gain, wearRune } = await import('../../src/powers/book.ts');
 const { COST, HOLD_MS, hand, held } = await import('../../src/powers/spells.ts');
 const { holes, orbs } = await import('../../src/powers/fields.ts');
@@ -511,5 +511,20 @@ describe('what a rune throws is of the element it was made of', () => {
     run(1400);
     expect(e.health, 'SETUP: it reached them').toBeLessThan(1e4);
     expect([charged(e, worldNow()), burning(e, worldNow()), patches.map((p) => p.el)]).toEqual([true, false, []]);
+  });
+
+  it('Bearers: the blades a parry sends carry what the sword holds, and ice only when it is ice', () => {
+    wear('many-guard');
+    const meet = (el) => {
+      const e = mob('zombie', 0, -6);
+      act(() => { lightBlade(el); GameMethods.powers.parried(e); });
+      run(700);
+      const now = worldNow(), holds = [burning(e, now) && 'fire', charged(e, now) && 'storm', hanging(e, now) && 'void', (iced(e, now) || e.spellSlowUntil > now) && 'frost'].filter(Boolean);
+      expect(e.health, 'SETUP: they reached them').toBeLessThan(1e4);
+      ecs.remove(e);
+      return holds;
+    };
+    look(0, 0.9, -6);
+    expect(['fire', 'storm', 'void', 'frost'].map(meet)).toEqual([['fire'], ['storm'], ['void'], ['frost']]);
   });
 });

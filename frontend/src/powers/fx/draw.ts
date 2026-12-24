@@ -555,7 +555,7 @@ export function makeFx(looks: Looks) {
           pts.length = 0;
           for (let i = 0; i <= 6; i++) { const b = (i / 6 - 0.12) * 0.075; pts.push(f.x - f.vx * b, f.y - f.vy * b, f.z - f.vz * b); }
           ribbon((u) => (u < 0.12 ? 0.02 + u * 1.6 : 0.21 * (1 - u) + 0.03) * f.size, (u) => 1.15 * (1 - u * 0.8), c.glow);
-          for (let n = dt * 70; n > 0; n -= 1) if (n >= 1 || Math.random() < n) { const b = Math.random() * dt; mote(MOTE.flake, f.x - f.vx * b, f.y - f.vy * b, f.z - f.vz * b, rand(-1, 1), rand(-1, 1), rand(-1, 1), c.core, rand(0.12, 0.24), rand(0.35, 0.9), 1.4, 1); }
+          for (let n = dt * 70; n > 0; n -= 1) if (n >= 1 || Math.random() < n) { const b = Math.random() * dt, ice = f.el === 'frost'; mote(ice ? MOTE.flake : MOTE.spark, f.x - f.vx * b, f.y - f.vy * b, f.z - f.vz * b, rand(-1, 1), rand(-1, 1), rand(-1, 1), c.core, ice ? rand(0.12, 0.24) : rand(0.04, 0.08), rand(0.35, 0.9), 1.4, 1); }
         } else if (f.kind === 'star') {
           const u = (now - f.born) / f.life, k = Math.min(1, u * 6) * (1 + 0.08 * Math.sin(now / 60));
           star(f.x, f.y, f.z, 1.15 * k * f.size, 1, h1(f.born));
