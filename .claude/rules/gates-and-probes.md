@@ -46,7 +46,7 @@ rewrite and has caught nothing a player saw. A rule about code belongs in `oxlin
 - **Screens** (`tests/e2e/every-screen.spec.js`): every page, counter and notice at eight sizes in both languages, read for
   what is cut off, covered, too small, too faint or not translated. A new panel joins by its flag in `PANEL_FLAGS`; how it is
   closed goes in the spec's `X`. Do not write a spec that looks for one word in one panel.
-- **A phone** (`tests/phone/`, `phone.yml`, every three hours on main and by the label `phone`): `run.mjs` opens the shipped
+- **A phone** (`tests/phone/`, `phone.yml`, with a landing once three hours have passed and by the label `phone`): `run.mjs` opens the shipped
   build in an iPhone's own Safari in a simulator, with its address and its tabs showing, both ways up and after another app was
   in front, and says what is cut off, covered or under the notch; `first-visit.mjs` times a first load on a phone's line. The
   robot's own phone has the same low screen. `git show refs/phone/<sha>:log.txt`, and the pictures beside it.
@@ -54,7 +54,7 @@ rewrite and has caught nothing a player saw. A rule about code belongs in `oxlin
   and at the wheel; `works` cuts a tree, digs, builds and breaks with a picture at every half; `long haul` runs and fights for
   half an hour and weighs what the page and the card hold. `p.known(...)` says a fault that has an owner without turning red: the
   fix makes it a `p.fail`.
-- **Brave, Firefox and Chrome** (`run.mjs --browser`, `browsers.yml`, daily and by the label `browsers`), as they come, on a Mac.
+- **Brave, Firefox and Chrome** (`run.mjs --browser`, `browsers.yml`, with a landing once a day and by the label `browsers`), as they come, on a Mac.
 - **Pictures** (`node tests/pictures/run.mjs`, `pictures.yml`, two minutes, no browser): the land, each mission's place, every
   model and the cast, each part looked for by taking it away. A new place or kind of thing is an entry in `scenes.tsx` and what
   it must hold in `run.mjs`. Whether it is beautiful is for an eye: `npm run draw`, or `refs/pictures/<sha>`.

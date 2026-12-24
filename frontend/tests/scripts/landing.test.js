@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { fixtureGit } from './_isolatedGit.js';
-import { afterRed, loses, reach, word } from '../../scripts/ci/train.mjs';
+import { afterRed, isDue, loses, reach, word } from '../../scripts/ci/train.mjs';
 import { isBlind, pieces, seconds } from '../../scripts/ci/full-suite.mjs';
 import { mergeRegistry } from '../../scripts/ci/registry-merge.mjs';
 import { builtFrom, isSwitch, ledger, next, owes, playable, room } from '../../scripts/ci/live.mjs';
@@ -15,6 +15,13 @@ const file = (...rows) => `${rows.join('\n')}\n`;
 
 describe('the train', () => {
   const job = (name, conclusion) => ({ name, conclusion });
+  it('starts a long check on main when its last run is over and old enough, and never a second one beside it', () => {
+    const at = Date.parse('2026-12-24T03:00:00Z'), run = (status, time) => ({ status, created_at: `2026-12-24T${time}:00Z` });
+    expect(isDue(undefined, 3, at)).toBe(true);
+    expect(isDue(run('completed', '00:00'), 3, at)).toBe(true);
+    expect(isDue(run('completed', '00:01'), 3, at)).toBe(false);
+    expect(isDue(run('queued', '00:00'), 1, at)).toBe(false);
+  });
   it('calls a car red at its first failed job, slow when only time limits were hit, and green only whole', () => {
     expect(word({ status: 'completed', conclusion: 'success' })).toBe('green');
     expect(word({ status: 'in_progress' }, [job('logic', 'failure'), job('play', null)])).toBe('red');
