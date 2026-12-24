@@ -11,7 +11,7 @@ import { openRoom, renewRoom, pollRoom, answerKnock, closeRoom, knock, leaveDoor
 import type { Knock, Room, Ticket } from './signal.ts';
 import { offerLink, answerLink } from './link.ts';
 import type { Link } from './link.ts';
-import { openLink, openToAll, rememberWorld } from './openLink.ts';
+import { openLink, openToAll, rememberBuilt, rememberWorld } from './openLink.ts';
 import { relayLink } from './relay.ts';
 import { keepBeforeVisit, keptBeforeVisit } from './beforeVisit.ts';
 import { worldPart, readWorldPart } from './guestSave.ts';
@@ -479,7 +479,7 @@ async function moveIn(link: Link, hello: Message, still: () => boolean, fail: (p
   if (!w) { link.close(); return fail('lost'); }
   const world = w.t === 'welcome' && w.v === SPEAKS ? readWorldPart(w.world, SHARED_STATE) : null;
   const { id, players, state } = w, open = w.led === true;
-  if (open && typeof w.name === 'string') rememberWorld(w.name);
+  const name = open && typeof w.name === 'string' ? w.name : '', elsewhere = !!name && rememberWorld(name, w.mine === true);
   const { x, y, z } = isObject(w.at) ? w.at : {};
   const at = [x, y, z];
   if (!world || !isInt(id) || !isPlace(at)) {
@@ -489,8 +489,9 @@ async function moveIn(link: Link, hello: Message, still: () => boolean, fail: (p
   if (isInt(w.colour) && COLOURS[w.colour]) set({ card: { ...get().card, colour: w.colour } });
   set({ status: 'loading', role: 'guest', open });
   const enter = () => {
-    const p = play = createPlay({ host: false, led: open ? {} : undefined, card: get().card, changed, said: say, ended: end });
+    const p = play = createPlay({ host: false, led: open ? { built: () => rememberBuilt(name) } : undefined, card: get().card, changed, said: say, ended: end });
     p.enter(link, { id, players, state });
+    if (elsewhere) useGameStore.getState().addNotification?.('coop.homeFull', 'info');
     link.onClose = () => { end(link.spent ? 'relay' : 'lost'); if (open && link.cut) comeBack(); };
     keepGoing(p);
     window.addEventListener('pagehide', leaveWorld);

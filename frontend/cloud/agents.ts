@@ -39,7 +39,7 @@ const TOOLS = [
   tool('build', 'Put blocks down within 6 m of you, 32 at most: grass, dirt, stone, cobblestone, sand, snow, wood, leaves, glass or lantern.', { cells: cells({ ...cell, block: { type: 'string' } }, ['x', 'y', 'z', 'block']) }, ['cells']),
   tool('dig', 'Take blocks or ground away within 6 m of you, 32 at most.', { cells: cells(cell, ['x', 'y', 'z']) }, ['cells']),
   tool('sign', 'Show a sign over your head: wave, cheer, help, follow, thanks, laugh, ready or sorry.', { sign: { type: 'string', enum: ['wave', 'cheer', 'help', 'follow', 'thanks', 'laugh', 'ready', 'sorry'] } }, ['sign']),
-  tool('relight', 'Walk to the Hearth and tend its flame, when it is out or low.'),
+  tool('relight', 'Walk to the Hearth and light its flame again, when it is out.'),
   tool('note', `Write down what you want to know next time, up to ${NOTE} letters; it takes the place of your last note. Only you read it: \`look\` gives it back.`, { note: { type: 'string', maxLength: NOTE } }, ['note']),
   tool('stop', 'Stop what you are doing.'),
   tool('leave', 'Leave the world. The next tool you use brings you back to where you stood.'),

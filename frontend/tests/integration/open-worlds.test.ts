@@ -81,6 +81,17 @@ describe('what strangers may do to a world', () => {
     r.mayOpen('kid', chest);
     expect([r.mayDig('bob', at(400), 0, 3), r.mayDig('bob', lone, 0, 3), r.mayDig('bob', chest, 0, 3)]).toEqual([true, true, false]);
   });
+  it('keeps a child\'s first house whole, twenty metres each way, wherever it lies; and what the keeper of the site strikes goes', () => {
+    for (const at0 of [200, 203, 207]) {
+      let now = 0;
+      const r = makeRules([], [], () => now += 200), cells: string[] = [];
+      for (let x = 0; x < 20; x++) for (let z = 0; z < 20; z++) cells.push(`${at0 + x}_40_${at0 + z}`);
+      for (let y = 41; y < 44; y++) for (let i = 0; i < 19; i++) cells.push(`${at0 + i}_${y}_${at0}`, `${at0 + 19}_${y}_${at0 + i}`, `${at0 + 1 + i}_${y}_${at0 + 19}`, `${at0}_${y}_${at0 + 1 + i}`);
+      for (const k of cells) { expect(r.mayDig('kid', k, 3, undefined)).toBe(true); r.dug('kid', [[k, 3]]); }
+      expect(cells.filter((k) => r.mayDig('bob', k, 0, 3) || !r.keeps('kid', k))).toEqual([]);
+      expect(r.round(cells[0], 4).length).toBeGreaterThan(20);
+    }
+  });
   it('lets nobody wall the village in, or anybody out of it: not one who has built for an hour, not five new names, not a hundred', () => {
     for (const names of [1, 5, 100]) {
       let now = 0, asks = 0;
@@ -199,9 +210,9 @@ describe('the room in a world', () => {
     const w = world(), hole = `380_${surfaceBlockAt(380, 380).surfaceY}_380`;
     w.builds('eve', 1500);
     const hers = w.rules.of('eve').filter((k) => { w.waits(1000); return !w.put('ann', k, 0); });
-    expect(hers.length, 'SETUP: ann clears what is past her four plots').toBeLessThan(500);
+    expect(hers.length, 'SETUP: ann clears what is past her plots').toBeLessThan(1400);
     w.sleeps();
-    for (const k of hers) w.put('eve', k, 0);
+    for (const k of hers) { w.waits(1000); w.put('eve', k, 0); }
     w.put('ann', hole, 0);
     w.tidy();
     expect([w.size(), w.rules.of('ann'), w.rules.whose(hole)]).toEqual([1, [hole], 'ann']);

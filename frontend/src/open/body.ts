@@ -38,6 +38,9 @@ const REACH_M = 2.6, BLOW = 22, BLOW_MS = 600;
 const HAND_M = 6, CELLS = 32;
 /** What it is told of: this far for players and monsters, and for what was built. */
 const SEES_M = 60, BUILT_M = 12, MOST_BUILT = 120;
+/** The columns within that, the nearest first; and what a block is called. */
+const ROUND = Array.from({ length: (2 * BUILT_M + 1) ** 2 }, (_, i): [number, number] => [(i % (2 * BUILT_M + 1)) - BUILT_M, Math.floor(i / (2 * BUILT_M + 1)) - BUILT_M]).filter(([x, z]) => Math.hypot(x, z) <= BUILT_M + 1).sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
+const NAMES = new Map((Object.keys(BLOCK_ID) as VoxelName[]).map((k) => [BLOCK_ID[k] as number, k]));
 /** Old places it is told the way to: so many, within so many chunks; and it has found one from this near, metres. */
 const PLACES = 3, PLACES_CHUNKS = 40, FOUND_M = 14;
 /** An errand ends by itself after this long. */
@@ -197,7 +200,8 @@ export function makeBody({ land, friends, whose, maySearch, blocks, deeds: done 
       if (!f) over('that player is gone'); else { walk(f, 3.5, dt, now); }
       return;
     }
-    if (order.do === 'relight') { if (walk(HEARTH_BRAZIER, 4, dt, now)) { say({ t: 'act', n: 'night.relight', a: null }); over('you tended the Hearth'); } return; }
+    if (order.do === 'relight' && S().hearthFlame > 0) { over(`the Hearth burns, at ${Math.round(S().hearthFlame * 100)} of 100: there is nothing to do till it is out`); return; }
+    if (order.do === 'relight') { if (walk(HEARTH_BRAZIER, 4, dt, now)) { say({ t: 'act', n: 'night.relight', a: null }); over(S().hearthFlame > 0 ? 'the Hearth burns again' : 'the Hearth would not take: try once more'); } return; }
     if (order.do === 'fight') {
       const e = foe(order.monster);
       if (!e || !(e.health > 0)) { over(order.monster === undefined ? 'nothing to fight near you' : 'it is down'); return; }
@@ -288,13 +292,13 @@ export function makeBody({ land, friends, whose, maySearch, blocks, deeds: done 
     /** The world as it stands round it: numbers and the game's own words, never a word that a player chose. */
     look() {
       blocks.settle();
-      const { gameTime, nightCount, hearthLit, hearthFlame, worldBlocks } = S();
+      const { gameTime, nightCount, hearthLit, hearthFlame } = S();
       const near = (p: Flat) => flat(p, at) <= SEES_M, away = (p: Flat) => Math.round(flat(p, at));
       const built: object[] = [];
-      for (const [key, v] of worldBlocks) {
-        const c = cellKeyParts(key);
-        if (!c || !(v > 0) || Math.hypot(c[0] - at.x, c[1] - at.y, c[2] - at.z) > BUILT_M) continue;
-        built.push({ x: c[0], y: c[1], z: c[2], block: (Object.keys(BLOCK_ID) as VoxelName[]).find((k) => BLOCK_ID[k] === v), of: whose(key) });
+      // By columns, the nearest first: a world holds tens of thousands of cells, and everybody in it waits for this.
+      for (const [dx, dz] of ROUND) {
+        const x = Math.floor(at.x) + dx, z = Math.floor(at.z) + dz;
+        for (const [y, v] of land.changedAt(x, z)) if (v > 0 && Math.hypot(x - at.x, y - at.y, z - at.z) <= BUILT_M && built.length < MOST_BUILT) built.push({ x, y, z, block: NAMES.get(v), of: whose(`${x}_${y}_${z}`) });
         if (built.length >= MOST_BUILT) break;
       }
       const ground: Record<string, number> = {};

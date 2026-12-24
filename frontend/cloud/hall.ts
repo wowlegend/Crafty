@@ -91,8 +91,9 @@ export class Hall extends DurableObject<Env> {
 
   /** A world says who is in it and what it used. Whether it may stay awake ('people': only for them), and which payers had their part. */
   async heard(name: string, { people, agents, use, byAgents, seats, paid }: Told): Promise<{ on: boolean | 'people'; over: string[] }> {
-    const now = Date.now(), worlds = this.#worlds();
-    let used = this.#count('worlds', Math.max(0, cost(use) - byAgents) + (1 + 2 * Object.keys(paid).length) * PRICE.rows, now);
+    // To write this down costs too, which is the agents' where they alone were there.
+    const now = Date.now(), worlds = this.#worlds(), lines = (1 + 2 * Object.keys(paid).length) * PRICE.rows, theirs = byAgents > 0 && people <= agents;
+    let used = this.#count(theirs ? 'agents' : 'worlds', Math.max(0, cost(use) - byAgents) + lines, now);
     if (byAgents) this.ctx.storage.kv.put('used', used = count(used, 'agents', byAgents + PRICE.rows, now));
     this.#lines(null, paid);
     worlds.set(name, { people, at: now, agents, houses: seats });
@@ -113,6 +114,7 @@ export class Hall extends DurableObject<Env> {
   async room(blocks: number): Promise<boolean> {
     const { kv } = this.ctx.storage, taken = (kv.get<number>('blocks') ?? 0) + blocks;
     if (blocks > 0 && taken > BLOCKS) return false;
+    if (blocks > 0 && taken >= BLOCKS / 2 && taken - blocks < BLOCKS / 2) console.warn('half of the room for kept heroes is taken');
     kv.put('blocks', Math.max(0, taken));
     return true;
   }

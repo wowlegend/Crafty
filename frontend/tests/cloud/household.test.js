@@ -251,6 +251,7 @@ it('kept heroes have so much room in all, by their bytes, and give it back', asy
   expect(blocks()).toBe(B.A_HERO);
   expect((await d.say('save', { from: 0, body })).ok).toBe(true);
   expect(blocks() * B.BLOCK).toBeGreaterThan(Buffer.byteLength(body));
+  await pass(DAY); // on its first day it has room for one save of any size, and no more
   hall().ctx.storage.kv.put('blocks', B.BLOCKS);
   expect(await d.say('save', { from: 1, body: `${body}x` })).toMatchObject({ status: 429, error: 'spent' });
   expect((await d.say('load')).save.rev, 'what was there stays').toBe(1);
@@ -294,7 +295,7 @@ it('agents pay for the worlds they wake out of their own purse, each its part, a
   const was = usd(); let n = 0;
   for (let i = 0; i < 40; i++) { expect((await call(keys[0], 'look')).error).toBeUndefined(); await pass(1000); expect(await call(keys[0], 'leave')).toEqual({ left: true }); await pass(1000); n += 2; }
   await pass(1000);
-  expect(usd().worlds - was.worlds, 'the people of the day pay the book-keeping, no more').toBeLessThan(n * 5e-6);
+  expect((usd().worlds ?? 0) - (was.worlds ?? 0), 'the people of the day pay the book-keeping, no more').toBeLessThan(n * 5e-6);
   expect(usd().agents - was.agents).toBeGreaterThan(n * 40_000 * B.PRICE.reads / 2);
   hall().ctx.storage.db.prepare("UPDATE houses SET usd = 1 WHERE purse = 'agents'").run();
   await pass(61_000);

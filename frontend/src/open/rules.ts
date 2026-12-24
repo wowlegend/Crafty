@@ -30,6 +30,8 @@ const PLOTS = 24;
 /** A key is free to make, so who has just come has less of both until they have played here for an hour: a house of nine metres, wherever it
  *  lies on the plots. */
 const NEW_EACH = 2000, NEW_PLOTS = 4, NEW_MS = 3_600_000;
+/** So many plots each way do hold one house, wherever it lies on them: whose plots all lie within that may have them all, new or not. */
+const A_HOUSE = 4;
 /** Somebody comes back to where they stood unless another has built or dug nearer to it than this since, metres: they might stand in a wall,
  *  in a room with no door or at the foot of a pit. Among their own walls only what touches them counts. */
 const BUILT_M = 8, DUG_M = 2, AT_HOME_M = 1;
@@ -73,11 +75,12 @@ export function makeRules(cells: Iterable<Placed>, chests: Iterable<[key: string
     const free = ALL - hand.size, had = tookBy(known(whose).home), hours = age(whose) / 3_600_000;
     return free > 0 && had < (free + had) * PART && (count.get(whose) ?? 0) < (hours < 1 ? NEW_EACH : Math.min(MOST_EACH, EACH + hours * AN_HOUR));
   }
+  function oneHouse(all: string[]) { const at = all.map((p) => p.split('_').map(Number)); return [0, 1].every((i) => Math.max(...at.map((p) => p[i])) - Math.min(...at.map((p) => p[i])) < A_HOUSE); }
   function claim(whose: string, plot: string) {
     let mine = plots.get(whose);
     if (!mine) plots.set(whose, mine = new Set());
     if (mine.has(plot)) return;
-    if (mine.size >= (isNew(whose) ? NEW_PLOTS : PLOTS)) {
+    if (mine.size >= (isNew(whose) && !oneHouse([...mine, plot]) ? NEW_PLOTS : PLOTS)) {
       // What has become a house takes the place of a plot with a block or two on it.
       const slight = solid(whose, plot) ? [...mine].find((p) => !solid(whose, p)) : undefined;
       if (slight === undefined) return;
@@ -171,6 +174,16 @@ export function makeRules(cells: Iterable<Placed>, chests: Iterable<[key: string
         if (h && h.whose !== whose && (h.built || Math.max(Math.abs(dx), Math.abs(dz)) <= DUG_M)) return false;
       }
       return true;
+    },
+    /** Whether what `whose` put there is theirs to keep. */
+    keeps(whose: string, key: string) { const [x, , z] = cellKeyParts(key)!; return has(whose, plotOf(x, z)); },
+    /** Whether they have ground here with something of theirs on it. */
+    stands: (whose: string) => (plots.get(whose)?.size ?? 0) > 0,
+    /** What the hand that built at `key` built within `m` of it. */
+    round(key: string, m: number) {
+      const [x, y, z] = cellKeyParts(key)!, by = hand.get(key)?.whose, out: string[] = [];
+      for (let dy = -m; dy <= m; dy++) for (let dz = -m; dz <= m; dz++) for (let dx = -m; dx <= m; dx++) { const k = `${x + dx}_${y + dy}_${z + dz}`, h = hand.get(k); if (h?.built && h.whose === by && k !== key) out.push(k); }
+      return out;
     },
     /** All that `whose` has built or dug. */
     of: (whose: string) => [...hand].filter(([, h]) => h.whose === whose).map(([k]) => k),

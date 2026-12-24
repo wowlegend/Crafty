@@ -6,9 +6,10 @@
 // The game keeps its state in modules, one game a page. scripts/cloud/bundle.mjs wraps this file and all it imports in one
 // function, so that each call of it is a page of its own: two worlds may live in one of a server's processes.
 import { liveBlocks, liveChests, buildSaveData } from '../game/saveSchema.ts';
-import { clockStep, gameTimeForTimeOfDay, isDayAtUnit } from '../game/dayNight.ts';
+import { clockStep, gameTimeForTimeOfDay, HALF_CYCLE_UNITS, isDayAtUnit } from '../game/dayNight.ts';
 import { tickWorldClock } from '../game/worldClock.ts';
 import { relightHearth, RELIT_NOTICE } from '../night/hearthFlame.ts';
+import { toldBlow } from '../night/might.ts';
 import { startSiegeDirector } from '../night/siegeRun.ts';
 import { worldPart } from '../net/guestSave.ts';
 import { makeLink, type Link, type Pipe } from '../net/link.ts';
@@ -47,14 +48,19 @@ export interface Kept {
 }
 /** Who comes in: `key` is theirs alone and told to nobody. `played`: how long they have played here before, ms; `home`: a mark of the household they
  *  come from, '' for a program. */
-export interface Comer { key: string; played?: number; home?: string; card: Card; agent?: boolean; /** What an agent did before. */ deeds?: Deeds; at?: { x: number; y: number; z: number } | null; /** The name of this world, by which they may ask for it again. */ world?: string }
-interface Here extends Comer { f: Friend; link: Link; body?: AgentBody; /** Whom they reported on this visit. */ told: Set<string> }
+export interface Comer { key: string; played?: number; home?: string; card: Card; agent?: boolean; /** Who keeps the site: their hand takes down what anybody built. */ keeper?: boolean; /** What an agent did before. */ deeds?: Deeds; at?: { x: number; y: number; z: number } | null; /** The name of this world, by which they may ask for it again. */ world?: string }
+interface Here extends Comer { f: Friend; link: Link; body?: AgentBody; /** Whom they reported on this visit. */ told: Set<string>; /** They were told that not all they build here is theirs. */ warned?: boolean }
 
 const SEATS = 24;
 /** Of them, the most that agents may take: there is always room for people. */
 export const AGENT_SEATS = 6;
 /** No block is put down nearer than this to another player, metres. */
 const ROOM_M = 2.5;
+/** The nights go round and not up: after so many it is the first again, past noon, when the last has long been paid. A world stands for months, and whoever
+ *  steps in is to have a night they can keep. */
+const NIGHTS = 12;
+/** A blow of the keeper's at what somebody built takes all of it that is this near, metres. */
+const KEEPER_M = 4;
 /** What a stranger's page may say here. A friend's may do more: walk a monster, throw one about in the hand, answer for one. */
 const HEARD = new Set(['here', 'look', 'emote', 'ping', 'bye', 'dig', 'stow', 'hit', 'holds', 'blows', 'bound', 'fx', 'act', 'about']);
 
@@ -86,12 +92,13 @@ export function openWorld(kept: Kept | null, seed: number) {
   const hides = new Map<string, Set<string>>();
   const veil = (one: Here, other: Here) => { if (hides.get(one.key)?.has(other.key)) { one.link.send({ t: 'about', i: other.f.id, y: 'hide' }); other.body?.shun(one.f.id, true); } };
   const wild = runWild(land);
-  const stopSiege = startSiegeDirector(), shows = makeShows();
+  const stopSiege = startSiegeDirector(true), shows = makeShows();
   onAct('night.relight', (_, by) => { if (Math.hypot(by.x - HEARTH_BRAZIER.x, by.z - HEARTH_BRAZIER.z) < 12 && relightHearth(store)) net.tell?.(RELIT_NOTICE, 'success'); });
 
   const play = createPlay({
     host: true, card: { name: [0, 0], colour: 0 }, changed() {},
     led: {
+      blowOf: toldBlow,
       signs: EMOTE_KINDS,
       shows: (from, o, notes) => { const by = here.get(from)?.f; return by?.seen ? shows.pass(from, by, o, notes) : []; },
       about: (from, of, y) => {
@@ -106,9 +113,16 @@ export function openWorld(kept: Kept | null, seed: number) {
         them.body?.shun(from, y === 'hide');
       },
       hands: {
-        dig: (from, k, v, was) => { const key = keyOf(from); return !!key && rules.mayDig(key, k, v, was) && !(v !== null && v > 0 && besideAnother(from, k)); },
+        dig: (from, k, v, was) => { const key = keyOf(from); if (here.get(from)?.keeper && v === 0 && rules.whose(k)) return true; return !!key && rules.mayDig(key, k, v, was) && !(v !== null && v > 0 && besideAnother(from, k)); },
         open: (from, k) => { const key = keyOf(from); return !!key && rules.mayOpen(key, k); },
-        dug: (from, cells) => { const key = keyOf(from); if (key) rules.dug(key, cells); },
+        dug: (from, cells) => {
+          const h = here.get(from);
+          if (!h) return;
+          const all = h.keeper ? cells.flatMap(([k, v]) => (v === 0 && ![h.key, ''].includes(rules.whose(k)) ? [k, ...rules.round(k, KEEPER_M)] : [])) : [];
+          rules.dug(h.key, cells);
+          if (all.length) { rules.dug(h.key, all.map((k) => [k, null])); play.world.unmake(all); }
+          if (!h.warned && cells.some(([k, v]) => v !== null && v > 0 && !rules.keeps(h.key, k))) { h.warned = true; h.link.send({ t: 'notice', k: 'coop.notKept', y: 'warn' }); }
+        },
       },
     },
   });
@@ -121,7 +135,7 @@ export function openWorld(kept: Kept | null, seed: number) {
     const at = who.at && rules.mayStand(who.key, who.at.x, who.at.y - EYE_OVER_SOLES_M, who.at.z) ? who.at : null;
     const a = Math.random() * Math.PI * 2, to = at ?? { x: Math.cos(a) * 7, y: HEARTH_Y + 2, z: Math.sin(a) * 7 };
     const f = play.let(narrowed(link), card, (w) => {
-      if (!who.agent) link.send({ t: 'welcome', v: SPEAKS, ...w, world: worldPart(buildSaveData(S(), { position: to })), at: to, slot: 'open', level: 1, led: true, ...(who.world && { name: who.world }) });
+      if (!who.agent) link.send({ t: 'welcome', v: SPEAKS, ...w, world: worldPart(buildSaveData(S(), { position: to })), at: to, slot: 'open', level: 1, led: true, ...(who.world && { name: who.world }), ...(rules.stands(who.key) && { mine: true }) });
     });
     const h: Here & { to: typeof to } = { ...who, f, link, to, told: new Set() };
     here.set(f.id, h);
@@ -168,7 +182,7 @@ export function openWorld(kept: Kept | null, seed: number) {
       const now = performance.now(), dt = Math.min(0.25, (now - at) / 1000);
       at = now;
       tickWorldClock(now);
-      if (now - clockAt >= 1000) { const step = clockStep(S(), (now - clockAt) / 1000); clockAt = now; S().setGameTime((t: number) => t + step); }
+      if (now - clockAt >= 1000) { const step = clockStep(S(), (now - clockAt) / 1000); clockAt = now; S().setGameTime((t: number) => t + step); if (S().nightCount >= NIGHTS && S().isDay && S().gameTime % HALF_CYCLE_UNITS > HALF_CYCLE_UNITS / 2) store.setState({ nightCount: 0 }); }
       wild.step(dt, now);
       searches = 1;
       const bodies = [...here.values()].filter((h) => h.body);

@@ -88,11 +88,13 @@ export async function houseOf(env: Env, caller: string) {
   const net = `${a}:${b}:${c}`, [payer, its] = await Promise.all([name(net), name(`${net}:${Number(d) >> 8}`)]);
   return { house: `${payer}.${its}`, payer };
 }
-/** Whether whoever asks is signed in as the hero of who keeps this site, whose word puts somebody out of an open world at once. */
-export async function isKeeper(env: Env, request: Request): Promise<boolean> {
+/** Whose kept hero whoever asks is signed in as: `name`, by which an open world knows them on every device of theirs, and whether it is the hero of
+ *  who keeps this site, whose word puts somebody out of an open world at once and whose hand takes down what was built. */
+export async function heroOf(env: Env, request: Request): Promise<{ name: string; keeper: boolean } | null> {
   const [mine, secret] = (COOKIE_OF.exec(request.headers.get('cookie') ?? '') ?? []).slice(1), sign = seal(env);
-  if (!env.KEEPER || !mine || (await sign(`mark ${mine}`)).slice(0, 16) !== env.KEEPER || !(await sign(`hero ${mine.slice(0, 32)}`)).startsWith(mine.slice(32))) return false;
-  return !!await env.HEROES.get(env.HEROES.idFromName(mine)).knows(await hash(secret));
+  if (env.HEROES_KEPT !== 'yes' || !mine || !(await sign(`hero ${mine.slice(0, 32)}`)).startsWith(mine.slice(32))) return null;
+  if (!await env.HEROES.get(env.HEROES.idFromName(mine)).knows(await hash(secret))) return null;
+  return { name: (await sign(`plays ${mine}`)).slice(0, 32), keeper: !!env.KEEPER && (await sign(`mark ${mine}`)).slice(0, 16) === env.KEEPER };
 }
 
 export async function keepHero(request: Request, env: Env, limit: (who: string, cost: number) => boolean, slowly: (who: string, cost: number) => boolean, caller: string): Promise<Response> {

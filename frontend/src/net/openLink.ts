@@ -7,13 +7,25 @@ import type { Link, Pipe } from './link.ts';
 const DIAL_MS = 10_000;
 /** Ten states a second: each costs the world's day. */
 const STATES_MS = 100;
-/** The open world this browser was last in: what its player built stands there, and nowhere else. */
-const WORLD_KEY = 'crafty.openWorld', NAME = /^open-\d{1,4}$/;
+/** The open world this browser was last in; and the one where what its player built stands, which goes with their hero (game/worldCode.ts HABITS). */
+const WORLD_KEY = 'crafty.openWorld', HOME_KEY = 'crafty.openHome', NAME = /^open-\d{1,4}$/;
 
 /** Whether this site has open worlds: it answers a plain question with "ask by a socket", or that they are closed for today. */
 export const openToAll = () => fetch('/api/world', { cache: 'no-store' }).then((r) => r.status === 426 || r.status === 429);
-export function rememberWorld(name: string) { try { if (NAME.test(name)) localStorage.setItem(WORLD_KEY, name); } catch { /* the fullest, next time */ } }
-function lastWorld() { try { const name = localStorage.getItem(WORLD_KEY) ?? ''; return NAME.test(name) ? `?world=${name}` : ''; } catch { return ''; } }
+const kept = (key: string) => { try { const name = localStorage.getItem(key) ?? ''; return NAME.test(name) ? name : ''; } catch { return ''; } };
+/** They are in world `name`, where something of theirs stands, or nothing. Whether that is another than the one where they built, which had no room. */
+export function rememberWorld(name: string, mine: boolean): boolean {
+  if (!NAME.test(name)) return false;
+  const home = kept(HOME_KEY);
+  try {
+    localStorage.setItem(WORLD_KEY, name);
+    if (mine && !home) localStorage.setItem(HOME_KEY, name); else if (!mine && home === name) localStorage.removeItem(HOME_KEY); // it is gone
+  } catch { /* the fullest, next time */ }
+  return !!home && home !== name;
+}
+/** They built something in `name`: the first world where they did is the one they are asked back to. */
+export function rememberBuilt(name: string) { try { if (NAME.test(name) && !kept(HOME_KEY)) localStorage.setItem(HOME_KEY, name); } catch { /* the last one, next time */ } }
+const lastWorld = () => { const name = kept(HOME_KEY) || kept(WORLD_KEY); return name && `?world=${name}`; };
 
 /** A link into the world they were last in, or whichever has room; or why there is none. `not`: worlds that just would not have them. */
 export async function openLink(not: readonly string[] = []): Promise<Link | 'full' | 'spent'> {
