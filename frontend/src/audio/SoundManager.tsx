@@ -6,6 +6,8 @@ import { steadyNoise } from './noise.ts';
 import { createMasterBus, AIR_HZ, UNDER_WATER_HZ } from './masterBus.ts';
 import { fightLine } from './fightLine.ts';
 import { weaponMoves } from '../game/weapons.ts';
+import { BEAST_FORMS } from '../game/beasts.ts';
+import { BEAST_ARM } from './bodies.ts';
 import { setAudioBridge } from './audioBridge.ts';
 import { audioGain } from '../game/audioSettings.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
@@ -422,9 +424,10 @@ export const useGameSounds = () => {
     playDawnChime: () => playSound('dawnChime'), // night->day transition sting (DayNightAudio)
     // Combat sounds
     playSwing: (heavy?: boolean) => {
-      const moves = weaponMoves(useGameStore.getState().equipment?.weapon);
+      const { equipment, beastFormActive, activeBeastForm: beast } = useGameStore.getState(), moves = weaponMoves(equipment?.weapon);
       const landsIn = heavy ? moves.heavy.landMs : moves.landMs;
-      if (fightLine.hear) fightLine.hear.swing(moves.style, heavy ? 'charged' : 'light', null, landsIn || null);
+      if (fightLine.hear && beastFormActive && beast) fightLine.hear.swing(BEAST_ARM[beast], 'light', null, BEAST_FORMS[beast].landMs || null);
+      else if (fightLine.hear) fightLine.hear.swing(moves.style, heavy ? 'charged' : 'light', null, landsIn || null);
       else playSound(heavy ? 'swing:heavy' : 'swing', 0.93 + Math.random() * 0.14);
     },
     playHit: () => playSound('hit:flesh', 0.93 + Math.random() * 0.14),
