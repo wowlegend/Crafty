@@ -22,7 +22,7 @@
  */
 import { writeFileSync } from 'node:fs';
 import { mergeRegistry, REGISTRY } from './registry-merge.mjs';
-import { goesLive, ledger, owes, pair, publish, room } from './live.mjs';
+import { goesLive, ledger, mirror, owes, pair, publish, room } from './live.mjs';
 import { REPO, api, dispatch, failedItself, git, setStatus, sh, sleep, tryGit } from './_gh.mjs';
 import { DRAWN } from '../perf/_speed.mjs';
 import { marked, putRight } from '../dev/names.mjs';
@@ -246,6 +246,7 @@ function send(on, sha) {
     setStatus(on, 'success', 'ci ok', `the same game as ${sha.slice(0, 10)}, which passed`);
     publish(on);
     log(`${on.slice(0, 10)} goes live`);
+    mirror(on);
     return true;
   } catch (e) {
     log(`${on.slice(0, 10)} DID NOT GO LIVE: ${String(e.stderr || e.message).trim().split('\n').pop()}`);
