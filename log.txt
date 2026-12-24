@@ -1,0 +1,8 @@
+ok   title (1 s played in 2 s) {} {"steps":17}
+ok   first fight (26 s played in 13 s) {"weapon":"Sunsplitter","dug":0} {"steps":792,"swings":12,"casts":10,"dodges":5,"roars":1,"metres":143}
+  ... anything goes, 45 s: 7087 steps, {"at":[-153,28.2,107.8],"health":"255/255","alive":true,"level":3,"coins":83,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   anything goes (247 s played in 54 s) {"where":"home","acts":387,"buttons":40,"panels":"Inventory QuestLog Achievements BuildingTools Powers Settings FieldGuide","falls":0} {"steps":7500,"metres":1610}
+       51s presses anything at home
+ok   save and reload (21 s played in 9 s) {"moved":0} {}
+
+robot (touch, dice 757): 4 of 4 legs, 5 min of play in 1.3 min

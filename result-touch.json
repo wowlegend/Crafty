@@ -1,0 +1,78 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 757,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.561,
+   "real": 2.086799999999988,
+   "did": {
+    "steps": 17
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mash/title-touch.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Sunsplitter",
+    "dug": 0
+   },
+   "game": 26.136,
+   "real": 12.648,
+   "did": {
+    "steps": 792,
+    "swings": 12,
+    "casts": 10,
+    "dodges": 5,
+    "roars": 1,
+    "metres": 143
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mash/first-fight-touch.jpg"
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "home",
+    "acts": 387,
+    "buttons": 40,
+    "panels": "Inventory QuestLog Achievements BuildingTools Powers Settings FieldGuide",
+    "falls": 0
+   },
+   "game": 247.49999999999997,
+   "real": 53.898199999999996,
+   "did": {
+    "steps": 7500,
+    "metres": 1610
+   },
+   "said": [
+    "51s presses anything at home"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mash/anything-goes-touch.jpg"
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.594,
+   "real": 9.172,
+   "did": {},
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mash/save-and-reload-touch.jpg"
+  }
+ ],
+ "turned": []
+}
