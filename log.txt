@@ -1,0 +1,29 @@
+ok   title (1 s played in 3 s) {} {"steps":16}
+ok   death (3 s played in 3 s) {"fellAt":[273,-114],"roseAt":[44,-77],"coinsLost":0,"mobs":10} {"steps":102,"falls":1,"metres":5}
+       14s fell: {"at":[272.5,95,-114.5],"health":"0/325","alive":false,"level":7,"coins":1470,"day":true,"night":3,"story":{"index":3},"missionHere":"mirror","goal":"mission.mirror.go.climb","local":[-3.5,8.1,-4.5],"record":{"turns":{"a":2,"b":0,"c":1,"d":2},"heard":false,"seen":false,"first":false,"hand":false,"power":false,"court":false,"keeper":false,"done":false},"foes":[],"panel":[]}
+ok   shrine (52 s played in 17 s) {"metres":28,"level":7} {"steps":1576,"swings":4,"casts":6,"dodges":1,"jumps":2,"metres":120}
+  ... bell, 45 s: 5828 steps, {"at":[176.8,30.9,57.6],"health":"345/345","alive":true,"level":8,"coins":1640,"day":true,"night":3,"story":{"index":3},"missionHere":"bell","goal":null,"local":[0.6,0,-37.8],"record":{"tide":0,"heard":true,"seen":true,"low":true,"power":true,"tolled":true,"warden":true,"done":true},"foes":[],"panel":[]}
+ok   bell (1316 s played in 48 s) {"walked":181,"level":8,"picks":3,"falls":1} {"steps":3516,"swings":5,"casts":3,"jumps":12,"metres":459}
+       109s walked 181 m to the bell
+       1347s put away for 20 minutes in the Sunken Bell, and all stood as it was left
+       1384s a skeleton stands in a wall at 145.0, 57.4: came from 141.8, 58.0, no act 
+ok   mirror (64 s played in 33 s) {"walked":172,"level":8,"falls":1} {"steps":1934,"swings":4,"casts":3,"jumps":12,"metres":370}
+       1446s walked 172 m to the mirror
+  ... pup, 45 s: 11910 steps, {"at":[121.6,44.6,198.8],"health":"365/365","alive":true,"level":9,"coins":1998,"day":true,"night":4,"story":{"index":3},"missionHere":null,"foes":["spider 10.9 m"],"panel":[]}
+STOP pup (166 s played in 69 s) {} {"steps":5025,"swings":131,"casts":23,"dodges":24,"heavies":3,"roars":1,"jumps":23,"falls":1,"metres":1098}
+       1497s a blow dug the ground, at a zombie 3.9 m off, -0.0 m up, with 628 left
+       1570s fell: {"at":[74.7,45.4,133.6],"health":"0/365","alive":false,"level":9,"coins":1971,"day":false,"night":4,"story":{"index":3},"missionHere":null,"foes":["moss_brute 2.4 m"],"panel":[]}
+::warning title=The robot stopped at "pup" the first time (touch)::touch-dodge at 1111,604 is covered by canvas.%0AError: touch-dodge at 1111,604 is covered by canvas.%0A    at reach (<anonymous>:2775:10)%0A    at tap (<anonymous>:3016:26)%0A    at Object.dodge (<anonymous>:3063:13)%0A    at Object.fight (<anonymous>:4411:12)%0A    at async Object.play (<anonymous>:6092:5)%0A    at async Object.play (<anonymous>:8265:11)%0A    at async <anonymous>:381:23
+  ... pup, 45 s: 2579 steps, {"at":[91.6,50.4,326.5],"health":"296/365","alive":true,"level":9,"coins":2030,"day":false,"night":4,"story":{"index":3},"missionHere":"pup","goal":"mission.pup.go.den","record":{"heard":false,"seen":false,"found":false,"pack":false,"pet":false,"done":false,"way":0,"calm":0},"foes":["moss_brute 13.9 m"],"panel":[]}
+ok   pup (185 s played in 89 s) {"metres":375,"rode":456,"rodeFor":26} {"steps":5617,"swings":126,"casts":25,"dodges":26,"heavies":3,"roars":2,"jumps":11,"metres":1448}
+STOP tower (88 s played in 35 s) {} {"steps":2655,"swings":6,"casts":5,"dodges":2,"roars":1,"jumps":3,"metres":551}
+       246s walked 400 m to the tower
+::warning title=The robot stopped at "tower" the first time (touch)::touch-jump at 1176,604 is covered by canvas.%0AError: touch-jump at 1176,604 is covered by canvas.%0A    at reach (<anonymous>:2775:10)%0A    at button (<anonymous>:3012:26)%0A    at Object.jump (<anonymous>:3061:18)%0A    at Object.walk (<anonymous>:4337:21)%0A    at async play (<anonymous>:6482:6)%0A    at async Object.play (<anonymous>:5496:17)%0A    at async Object.play (<anonymous>:8265:11)%0A    at async <anonymous>:381:23
+STOP tower (95 s played in 45 s) {} {"steps":2874,"swings":4,"casts":3,"dodges":2,"jumps":8,"metres":547}
+       60s walked 400 m to the tower
+::error title=The robot stopped at "tower" (touch)::touch-jump at 1176,604 is covered by canvas.%0AError: touch-jump at 1176,604 is covered by canvas.%0A    at reach (<anonymous>:2775:10)%0A    at button (<anonymous>:3012:26)%0A    at Object.jump (<anonymous>:3061:18)%0A    at Object.walk (<anonymous>:4337:21)%0A    at async play (<anonymous>:6482:6)%0A    at async Object.play (<anonymous>:5496:17)%0A    at async Object.play (<anonymous>:8265:11)%0A    at async <anonymous>:381:23
+  ... dragon, 45 s: 3057 steps, {"at":[708.4,47.4,717.2],"health":"385/385","alive":true,"level":10,"coins":2275,"day":true,"night":4,"story":{"index":3},"missionHere":null,"foes":["dragon 15.9 m"],"panel":[]}
+ok   dragon (124 s played in 56 s) {"tries":1,"level":10,"weapon":"Iron Sword"} {"steps":3762,"swings":38,"casts":11,"dodges":5,"roars":1,"jumps":14,"metres":1225}
+ok   save and reload (21 s played in 15 s) {"moved":0} {}
+
+robot (touch, dice 895): 8 of 9 legs, 31 min of play in 5.1 min, "pup" at the second try; stopped at "tower"
