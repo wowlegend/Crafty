@@ -1,0 +1,5 @@
+ok   title (0 s played in 3 s) {} {"steps":15}
+ok   first fight (28 s played in 36 s) {"weapon":"Wood Axe","dug":1} {"steps":840,"swings":18,"casts":4,"roars":1,"jumps":1,"metres":118}
+       30s a blow dug the ground, at a moss_brute 2.3 m off, -0.3 m up, with 17 left
+
+robot (keys, dice 710): 2 of 2 legs, 0 min of play in 0.7 min

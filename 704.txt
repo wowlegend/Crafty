@@ -1,0 +1,4 @@
+ok   title (1 s played in 8 s) {} {"steps":16}
+ok   first fight (30 s played in 43 s) {"weapon":"Twin Knives","dug":0} {"steps":901,"swings":20,"casts":8,"dodges":4,"roars":1,"jumps":2,"metres":138}
+
+robot (keys, dice 704): 2 of 2 legs, 1 min of play in 0.8 min

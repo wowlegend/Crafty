@@ -1,0 +1,4 @@
+ok   title (0 s played in 8 s) {} {"steps":15}
+ok   first fight (31 s played in 43 s) {"weapon":"Militia Sword","dug":0} {"steps":926,"swings":18,"casts":10,"dodges":4,"roars":1,"metres":188}
+
+robot (touch, dice 701): 2 of 2 legs, 1 min of play in 0.8 min

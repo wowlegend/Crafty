@@ -1,0 +1,5 @@
+ok   title (1 s played in 5 s) {} {"steps":17}
+  ... first fight, 45 s: 977 steps, {"at":[1.5,53,4.5],"health":"210/210","alive":true,"level":3,"coins":49,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   first fight (58 s played in 53 s) {"weapon":"Emberbrand","dug":0} {"steps":1771,"swings":19,"casts":13,"dodges":3,"roars":1,"jumps":2,"metres":252}
+
+robot (touch, dice 711): 2 of 2 legs, 1 min of play in 1.0 min

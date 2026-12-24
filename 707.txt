@@ -1,0 +1,4 @@
+ok   title (0 s played in 10 s) {} {"steps":15}
+ok   first fight (27 s played in 31 s) {"weapon":"Hunting Spear","dug":0} {"steps":831,"swings":15,"casts":7,"dodges":4,"roars":1,"metres":126}
+
+robot (touch, dice 707): 2 of 2 legs, 0 min of play in 0.7 min
