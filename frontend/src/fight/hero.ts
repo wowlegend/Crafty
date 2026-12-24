@@ -62,6 +62,8 @@ export class Hero {
   feet = false;
   /** What the body is about while its feet are not on the ground to fight: 'swim', 'hang', 'climb', 'ride', or nothing. */
   doing = '';
+  /** Deep water has the body, or its mount's. */
+  afloat = false;
   /** The height of the water it swims in where that is no open sea: a flooded room's. */
   pool: number | null = null;
   grounded = true;
