@@ -96,12 +96,12 @@ export interface Landed { ids: string[]; had: number; full: number }
  * world it became, unless the player asks for it `asItWas` (a file kept, a link pasted): then, where that has been played since, it
  * comes in beside it as another.
  * `again`: this text was opened here before and did not all fit. What landed then and is not on the list now was deleted here,
- * and stays so.
+ * and stays so; and what comes in late stands behind what was played here since, for the first of the list is the one the title goes on with.
  */
 export async function landWorlds(text: string, { asItWas = false, again = false } = {}): Promise<Landed | null> {
   const parcel = await open(text);
   if (!parcel) return null;
-  const fresh = listWorlds().length === 0, before = carried();
+  const fresh = listWorlds().length === 0, before = carried(), how = { atAnyCost: false, byAge: again };
   const landed: Landed = { ids: [], had: 0, full: 0 };
   // The last first: each one written goes to the head of the list, so the newest ends there. With room for some, those are
   // the ones to go: room is asked for from the newest.
@@ -113,11 +113,11 @@ export async function landWorlds(text: string, { asItWas = false, again = false 
     if (it) { landed.had++; landed.ids.push(it); continue; }
     if (again && became && !listWorlds().some((w) => w.id === became)) continue;
     const { id: _, ...meta } = entry, id = listWorlds().some((w) => w.id === entry.id) || readWorld(entry.id) ? mintWorldId() : entry.id;
-    if (!writeWorld(id, meta, { ...save, id }, { atAnyCost: false }) || !roomFor(ROOM + JSON.stringify(save).length * ROOM_SHARE)) { deleteWorld(id); landed.full++; continue; }
+    if (!writeWorld(id, meta, { ...save, id }, how) || !roomFor(ROOM + JSON.stringify(save).length * ROOM_SHARE)) { deleteWorld(id); landed.full++; continue; }
     landed.ids.push(id);
     got.push({ id, entry, save });
   }
-  for (const { id, entry: { id: _, ...meta }, save } of got.toReversed()) writeWorld(id, meta, { ...save, id }, { atAnyCost: false });
+  for (const { id, entry: { id: _, ...meta }, save } of got.toReversed()) writeWorld(id, meta, { ...save, id }, how);
   remember(got.map(({ id, entry, save }) => [asIt(entry.id, save.saved_at), id]));
   if (fresh && got.length) for (const key of HABITS) {
     const v = parcel.habits[key];
