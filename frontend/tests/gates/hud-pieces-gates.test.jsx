@@ -23,6 +23,8 @@ import { ownsTouch } from '../../src/input/touchOwnership.js';
 import { ecs } from '../../src/ecs/world.js';
 import * as THREE from 'three';
 import { GameMethods } from '../../src/GameMethods.ts';
+import { awake } from '../../src/powers/build.ts';
+import { worldNow } from '../../src/game/worldClock.ts';
 import { mobEntity } from '../../src/game/mobTypes.ts';
 import { nametagFor } from '../../src/game/nametagData.ts';
 import { mirror } from '../../src/player/mirror.ts';
@@ -80,6 +82,10 @@ describe('the vitals', () => {
     expect([...document.querySelectorAll('[data-inhand="true"]')].map((el) => el.dataset.testid)).toEqual(['element-frost']);
     set({ mana: 9 });
     expect(keys().map(([, , lit]) => lit)).toEqual(['false', 'true', 'false']);
+    Object.assign(awake, { heart: 'blade', until: worldNow() + 15000 }); // an awakened Heart casts for nothing
+    set({ mana: 8 });
+    expect(keys().map(([, , lit]) => lit)).toEqual(['true', 'true', 'true']);
+    awake.heart = null;
   });
 
   it('the full fire shows the key that wakes the Heart, and a rune to choose shows the key to its page', () => {
