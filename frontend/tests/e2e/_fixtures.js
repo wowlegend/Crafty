@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isolatedFailureTracker, gameEntryOf } from './_isolatedFailures.js';
+import { noPicture } from '../_support/noPicture.js';
 import { DEFAULT_PROFILE, profileSeed, seedStorage } from '../../scripts/visual/_profile.mjs';
 import { rendererFromEnv, withRenderer } from './_renderer.js';
 import { startCpuProfile, summarizeProfile, profileLine, splitMainThread } from './_cpuProfile.js';
@@ -141,7 +142,7 @@ export const test = base.extend({
   renderer: [rendererFromEnv(), { option: true }],
   // A RULES SPEC'S LEAN SCENE (src/devtest/leanScene.js): `test.use({ lean: true })` in a spec that reads the store, the
   // mobs and the camera but never a pixel, so a slow runner spends its frames on the rules (REVIEW:ci:shard-headroom);
-  // `lean: 'blind'` also makes no draw call, for a spec that reads no draw either. Written before the page's scripts
+  // `lean: 'blind'` also draws nothing (_support/noPicture.js), for a spec that reads no draw either. Written before the page's scripts
   // run, so the game leans from its first frame.
   lean: [false, { option: true }],
   page: async ({ page, e2eDprCap, hasTouch, profile, renderer, lean }, use, testInfo) => {
@@ -154,12 +155,7 @@ export const test = base.extend({
     if (hasTouch) await page.addInitScript(lockOnTrustedGestureOnly);
     await page.addInitScript(countFrames);
     if (lean) await page.addInitScript((how) => { window.__e2eLean = how; }, lean === 'blind' ? 'blind' : true);
-    // Nor is the page painted, though it is laid out and takes a press where it always did.
-    if (lean === 'blind' && process.env.E2E_TRY !== 'plain') {
-      await page.addInitScript(() => {
-        new MutationObserver((_, o) => { if (document.documentElement) { document.documentElement.style.opacity = '0'; o.disconnect(); } }).observe(document, { childList: true });
-      });
-    }
+    if (lean === 'blind') await page.addInitScript(noPicture);
     // What the game's isolated reactors and effects throw while this test runs (src/game/isolatedEffects.js), collected
     // here in Node by listening only: console events and requests keep coming across every reload of the page, and this
     // tracker is this test's alone. Nothing here calls into the page, because a call is a user gesture there
@@ -169,35 +165,7 @@ export const test = base.extend({
     page.on('request', (request) => isolated.onRequest(request.url()));
 
     // A retry samples where the page's main thread goes (tests/e2e/_cpuProfile.js): the first try runs unsampled.
-    const cpu = testInfo.retry >= 1 ? await startCpuProfile(page, { intervalUs: 5000 }) : null;
-    let traced = null;
-    if (process.env.E2E_TRY) { // the 25 s after Continue: what the page's main thread is in, by name
-      const cdp = await page.context().newCDPSession(page), events = [];
-      cdp.on('Tracing.dataCollected', ({ value }) => events.push(...value));
-      page.on('request', (r) => { if (/\?|\/$/.test(r.url()) && r.isNavigationRequest()) console.log(`nav ${r.url()} ${Date.now()}`); });
-      traced = { start: () => cdp.send('Tracing.start', { transferMode: 'ReportEvents', traceConfig: { includedCategories: ['toplevel', 'cc', 'gpu', 'viz', 'blink', 'devtools.timeline', 'disabled-by-default-devtools.timeline', 'disabled-by-default-gpu.service', 'v8', 'ipc', 'mojom'] } }),
-        stop: async () => {
-          const done = new Promise((r) => { cdp.once('Tracing.tracingComplete', r); });
-          await cdp.send('Tracing.end'); await done;
-          const names = new Map(events.filter((e) => e.name === 'thread_name').map((e) => [`${e.pid}:${e.tid}`, e.args.name]));
-          const threads = new Map();
-          for (const e of events) if (e.ph === 'X') { const k = `${e.pid}:${e.tid}`; if (!threads.has(k)) threads.set(k, []); threads.get(k).push(e); }
-          for (const [k, list] of threads) {
-            list.sort((a, b) => a.ts - b.ts || b.dur - a.dur);
-            const self = new Map(), stack = []; let busy = 0;
-            const add = (n, d) => self.set(n, (self.get(n) ?? 0) + d);
-            for (const e of list) {
-              while (stack.length && stack.at(-1).ts + stack.at(-1).dur <= e.ts) stack.pop();
-              const d = e.dur ?? 0;
-              const what = `${e.name}${e.args?.src_func ? `(${e.args.src_func})` : e.args?.data?.type ? `(${e.args.data.type})` : ''}`;
-              if (stack.length) add(stack.at(-1).what, -d); else busy += d;
-              add(what, d); stack.push({ ts: e.ts, dur: d, what });
-            }
-            if (busy > 2e6) console.log(`[trace] ${names.get(k) ?? k} ${(busy / 1e3).toFixed(0)} ms: ${[...self].sort((a, b) => b[1] - a[1]).slice(0, 9).map(([n, d]) => `${n} ${(d / 1e3).toFixed(0)}`).join(' | ')}`);
-          }
-        } };
-      page.traced = traced;
-    }
+    const cpu = testInfo.retry >= 1 || process.env.E2E_TRY ? await startCpuProfile(page, { intervalUs: 5000 }) : null;
 
     await use(page);
 
