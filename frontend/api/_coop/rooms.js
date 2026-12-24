@@ -37,7 +37,7 @@ const SECRET_SHAPE = /^[\w-]{32}$/;
 const SDP_SHAPE = /^v=0\r?\n[\x20-\x7e\r\n]*$/;
 
 /** An answer other than the one asked for. `gone` covers a wrong secret too, so a guess learns nothing. */
-class Refusal extends Error {
+export class Refusal extends Error {
   constructor(error, status) {
     super(error);
     this.status = status;
@@ -58,18 +58,35 @@ function readName(name) {
   return { first, second, colour };
 }
 
+// Bytes past the last whole multiple of the alphabet are dropped so every symbol is as likely as the next, and a code
+// with three letters together is drawn again: with no vowels, three is where something rude begins.
+export function drawCode(random = (n) => crypto.getRandomValues(new Uint8Array(n))) {
+  const fair = 256 - (256 % CODE_ALPHABET.length);
+  for (;;) {
+    let code = '';
+    while (code.length < CODE_LENGTH) {
+      for (const byte of random(CODE_LENGTH)) {
+        if (byte < fair && code.length < CODE_LENGTH) code += CODE_ALPHABET[byte % CODE_ALPHABET.length];
+      }
+    }
+    if (!/[A-Z]{3}/.test(code)) return code;
+  }
+}
+
 /**
  * @param {object} deps
  * @param {{ get(key): Promise<any>, set(key, value, ttlSeconds): Promise<void>, delete(key): Promise<void> }} deps.store
  * @param {() => number} [deps.now] ms
  * @param {(bytes: number) => Uint8Array} [deps.random]
  * @param {(ms: number) => Promise<void>} [deps.sleep]
+ * @param {() => string} [deps.draw] a code nobody has yet, as far as it knows
  */
 export function createRooms({
   store,
   now = Date.now,
   random = (n) => crypto.getRandomValues(new Uint8Array(n)),
   sleep = (ms) => new Promise((done) => { setTimeout(done, ms); }),
+  draw = () => drawCode(random),
 }) {
   const roomKey = (code) => `room:${code}`;
   const knockKey = (code, slot) => `knock:${code}:${slot}`;
@@ -108,21 +125,6 @@ export function createRooms({
     return room;
   }
 
-  // Bytes past the last whole multiple of the alphabet are dropped so every symbol is as likely as the next, and a code
-  // with three letters together is drawn again: with no vowels, three is where something rude begins.
-  function drawCode() {
-    const fair = 256 - (256 % CODE_ALPHABET.length);
-    for (;;) {
-      let code = '';
-      while (code.length < CODE_LENGTH) {
-        for (const byte of random(CODE_LENGTH)) {
-          if (byte < fair && code.length < CODE_LENGTH) code += CODE_ALPHABET[byte % CODE_ALPHABET.length];
-        }
-      }
-      if (!/[A-Z]{3}/.test(code)) return code;
-    }
-  }
-
   const saveRoom = (code, hash) => store.set(roomKey(code), { hash, exp: now() + ROOM_TTL * 1000 }, ROOM_TTL);
 
   const seen = { day: '', taken: new Set() }; // what this server knows is gone, its own shares among it
@@ -157,10 +159,10 @@ export function createRooms({
 
   return {
     async open() {
-      let code = drawCode();
+      let code = draw();
       for (let tries = 0; await liveRoom(code); tries++) {
         if (tries === 4) throw down();
-        code = drawCode();
+        code = draw();
       }
       const secret = base64url(random(24));
       await saveRoom(code, await sha256(secret));

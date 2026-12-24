@@ -73,6 +73,15 @@ export function publish(on) {
   asks(on);
   for (let i = 0; i < 12 && !vercel(on); i++) execFileSync('sleep', [String(MIN / 20_000)]);
 }
+/** The branch Cloudflare builds the game from (wrangler.jsonc). Its free plan has 3000 minutes of building a month, and one takes about two:
+ *  a version an hour, and never one that Vercel was not asked for. */
+const MIRROR = 'refs/heads/live';
+const MIRROR_GAP = 60 * MIN;
+export function mirror(on, now = Date.now()) {
+  tryGit('fetch', '--quiet', 'origin', `+${MIRROR}:refs/live/mirror`);
+  const at = Number(tryGit('log', '-1', '--format=%ct', 'refs/live/mirror') || 0) * 1000;
+  if (now - at >= MIRROR_GAP) tryGit('push', '--quiet', 'origin', `${on}:${MIRROR}`);
+}
 /** Remember it, so a refusal is seen and tried again. */
 export const asks = (sha) => tryGit('push', '--quiet', '--force', 'origin', `${sha}:${ASKED}`);
 

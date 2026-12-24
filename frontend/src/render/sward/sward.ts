@@ -11,7 +11,7 @@ import { crowns, TWIG_ROOM } from './crowns.ts';
 import { firstTime } from './firstTime.ts';
 import { LEAVES, TREES, TREE_WORDS, TWIGS, TWIGS_SHADER, leafShader } from './leafShaders.ts';
 import { TWIG_WORDS } from './twigs.ts';
-import { BLAST, HERO, CELL, CHOOSE, FRAME_FLOATS, GRASS, PAST, SIDE, SMALL, drawShader, expandShader, markShader, type Kind } from './swardShaders.ts';
+import { BLAST, HERO, CELL, CHOOSE, FRAME_FLOATS, GRASS, PAST, SIDE, SMALL, TREAD, WAS, drawShader, expandShader, markShader, type Kind } from './swardShaders.ts';
 import { skyFrameRef } from '../mood.ts';
 import { askAgain } from '../../utils/askAgain.ts';
 import { turn } from '../../utils/turns.ts';
@@ -32,8 +32,10 @@ const DRAWS: Record<'draw' | 'empty' | 'points' | 'leaves', [number, number]> = 
 export const FIRST = 3;
 
 export class Sward {
-  /** Colour and how much sun a blade lets through; its lie, how high up the tuft and how tall that is; and how far off. */
-  readonly target = Object.assign(new THREE.RenderTarget(4, 4, { count: 2, format: THREE.RGBAFormat, type: THREE.UnsignedByteType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false, depthTexture: new THREE.DepthTexture(4, 4, THREE.FloatType) }), { name: 'sward' });
+  /** Colour and how much sun a blade lets through; its lie, how high up the tuft and how tall that is; how far it went on the screen since the last picture;
+   *  and how far off. */
+  readonly target = new THREE.RenderTarget(4, 4, { count: 3, format: THREE.RGBAFormat, type: THREE.UnsignedByteType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false, depthTexture: new THREE.DepthTexture(4, 4, THREE.FloatType) });
+  constructor() { this.target.textures[2].format = THREE.RGFormat; }
   /** Who presses the grass (render/GroundCover.jsx). */
   bodies: THREE.Vector4[] = [];
   /** Where its fields end, metres; the least a blade may cover, in points; and whether every blade is drawn, seen or not. */
@@ -83,12 +85,12 @@ export class Sward {
     const layout = (...bindGroupLayouts: GPUBindGroupLayout[]) => device.createPipelineLayout({ bindGroupLayouts }), bind = (l: GPUBindGroupLayout, ...r: (GPUBuffer | null)[]) => device.createBindGroup({ layout: l, entries: r.flatMap((q, binding) => (q ? [{ binding, resource: { buffer: q } }] : [])) });
     /** All that one kind of piece is chosen, remembered and drawn with. */
     const field = async (name: string, kind: Kind, table: GPUBuffer, code: (lod: number) => string) => {
-      const { most, slots, words, room, lods } = kind, b = { near: buffer(`${name} in sight`, 16 + most * 64), seen: [0, 1].map((i) => buffer(`${name} seen ${i}`, slots * words * 4)), last: buffer(`${name} last drawn`, slots * 4), list: buffer(`${name} pieces`, lods.length * room * 4), counts: buffer(`${name} counts`, 32), args: buffer(`${name} draws`, lods.length * 20, S | INDIRECT), go: buffer(`${name} bunches`, 32, S | INDIRECT) };
+      const { most, slots, words, room, lods } = kind, b = { near: buffer(`${name} in sight`, 16 + most * 80), seen: [0, 1].map((i) => buffer(`${name} seen ${i}`, slots * words * 4)), last: buffer(`${name} last drawn`, slots * 4), list: buffer(`${name} pieces`, lods.length * room * 4), counts: buffer(`${name} counts`, 32), args: buffer(`${name} draws`, lods.length * 20, S | INDIRECT), go: buffer(`${name} bunches`, 32, S | INDIRECT) };
       const expand = shader(expandShader(kind)), step = (entryPoint: string, ...l: GPUBindGroupLayout[]) => device.createComputePipelineAsync({ layout: layout(...l), compute: { module: expand, entryPoint } });
       const draws = lods.map(async ([rows, across], lod) => {
         const module = shader(code(lod)), tip = rows * across, one: number[] = []; for (let r = 0; r < rows - 1; r++) for (let k = 0; k < across - 1; k++) { const a = r * across + k, c = a + across; one.push(a, a + 1, c + 1, a, c + 1, c); } for (let k = 0; k < across - 1; k++) { const a = (rows - 1) * across + k; one.push(a, a + 1, tip); }
         const index = new Uint16Array(one.length * 256); for (let i = 0; i < 256; i++) for (let j = 0; j < one.length; j++) index[i * one.length + j] = i * (tip + 1) + one[j]; const indices = buffer(`${name} of a draw`, Math.ceil(index.byteLength / 4) * 4, INDEX | D); device.queue.writeBuffer(indices, 0, index, 0, index.length & ~1);
-        return { indices, pipe: await device.createRenderPipelineAsync({ layout: layout(layouts.draw), vertex: { module, entryPoint: 'vs' }, fragment: { module, entryPoint: 'told', targets: [{ format: 'rgba8unorm' }, { format: 'rgba8unorm' }, { format: 'r32uint' }] }, primitive: { topology: 'triangle-list', cullMode: 'none' }, depthStencil: { format: 'depth32float', depthCompare: 'less', depthWriteEnabled: true } }) };
+        return { indices, pipe: await device.createRenderPipelineAsync({ layout: layout(layouts.draw), vertex: { module, entryPoint: 'vs' }, fragment: { module, entryPoint: 'told', targets: [{ format: 'rgba8unorm' }, { format: 'rgba8unorm' }, { format: 'r32uint' }, { format: 'rg8unorm' }] }, primitive: { topology: 'triangle-list', cullMode: 'none' }, depthStencil: { format: 'depth32float', depthCompare: 'less', depthWriteEnabled: true } }) };
       });
       const [count, expandAll, finish] = await Promise.all([step('count', layouts.count), step('expand', layouts.pieces, layouts.before), step('finish', layouts.finish)]);
       return { b, draws: await Promise.all(draws), count, expand: expandAll, finish, counting: bind(layouts.count, null, b.near, null, null, null, null, b.counts, null, null, b.go), pieces: [0, 1].map((i) => bind(layouts.pieces, frame, b.near, b.seen[i], b.seen[1 - i], b.last, b.list, b.counts, null, table)), finishing: bind(layouts.finish, frame, b.near, null, null, b.last, null, b.counts, b.args), draw: bind(layouts.draw, frame, b.near, table, b.list, b.counts) };
@@ -115,12 +117,14 @@ export class Sward {
     const { kit } = this, backend = renderer.backend as unknown as Backend, { device } = backend; if (kit?.device !== device) return; const { grass, fields } = kit, { data, whole, set, times } = this;
     if (world) _size.set(world.width, world.height); else renderer.getDrawingBufferSize(_size); const w = _size.x, h = _size.y;
     if (!this.ids || this.target.width !== w || this.target.height !== h) { this.target.setSize(w, h); renderer.initRenderTarget(this.target); this.ids?.destroy(); this.ids = device.createTexture({ label: 'which blade', size: [w, h], format: 'r32uint', usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING }); this.marks = null; this.watched = Math.min(this.watched, FIRST - 1); }
-    const [colour, lie] = this.target.textures.map((t) => backend.get(t).texture), depth = backend.get(this.target.depthTexture!).texture, eye = camera.matrixWorld.elements;
+    const [colour, lie, went] = this.target.textures.map((t) => backend.get(t).texture), depth = backend.get(this.target.depthTexture!).texture, eye = camera.matrixWorld.elements;
     _m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).toArray(data, 0); _frustum.setFromProjectionMatrix(_m, camera.coordinateSystem, camera.reversedDepth);
     data.set([eye[12], eye[13], eye[14], h / 2 * camera.projectionMatrix.elements[5]], 16); for (let i = 0; i < 4; i++) { const p = _frustum.planes[i]; data.set([p.normal.x, p.normal.y, p.normal.z, p.constant], 20 + i * 4); }
     // what the last picture showed of it, while that picture is still there
     const before = world?.depthTexture && backend.get(world.depthTexture).texture, { elements: lens } = camera.projectionMatrix, last = this.last(kit, before);
     data.set(this.past, PAST); this.past.set(data.subarray(0, 16)); data.set([lens[10], lens[14], before && this.ready ? 1 : 0, 0], PAST + 16);
+    // what blew and trod then, so that the picture knows how far each blade has gone since
+    data.copyWithin(WAS + 4, TREAD, PAST - 4); data[WAS] = this.ready ? data[38] : wind.time; data[WAS + 1] = this.ready ? data[39] : wind.strength;
     data.set([set.least * Math.max(1, h / 1000), set.reach, wind.time, wind.strength, w, h, set.end, sightline.value.w], 36); whole.set([Math.floor(eye[12] / CELL) - SIDE / 2, Math.floor(eye[14] / CELL) - SIDE / 2, ++this.frame, set.all ? 1 : 0], 44); this.bodies.forEach((q, i) => q.toArray(data, 52 + i * 4)); const { leaf } = skyFrameRef.current; data.set([leaf.r, leaf.g, leaf.b, 0], 48); wind.blasts.forEach((b, i) => data.set(b, BLAST + i * 4)); { const { x, y, z, w: off } = sightline.value; _hero.set(x, y, z).applyMatrix4(camera.matrixWorld).toArray(data, HERO); data[HERO + 3] = off; } device.queue.writeBuffer(kit.frame, 0, data);
     crowns.least = data[36] / data[19];
     if (this.told < 0) crowns.forget(); if (this.told !== crowns.version && crowns.twigs) { this.told = crowns.version; device.queue.writeBuffer(kit.twigs, 0, crowns.twigs, 0, crowns.told * TWIG_WORDS); } const fresh = crowns.count && crowns.fresh(); if (fresh) device.queue.writeBuffer(kit.trees, 0, crowns.data, 0, fresh);
@@ -140,7 +144,7 @@ export class Sward {
     work.end();
     const kinds = Object.entries(times).flatMap(([k, n]) => k in DRAWS ? Array<keyof typeof DRAWS>(n - 1).fill(k as keyof typeof DRAWS) : []); kinds.push('draw');
     for (const kind of kinds) {
-    const pass = enc.beginRenderPass({ label: 'sward', colorAttachments: [colour, lie, this.ids].map((t) => ({ view: t.createView(), clearValue: [0, 0, 0, 0], loadOp: 'clear' as const, storeOp: 'store' as const })), depthStencilAttachment: { view: depth.createView(), depthClearValue: 1, depthLoadOp: 'clear', depthStoreOp: 'store' } });
+    const pass = enc.beginRenderPass({ label: 'sward', colorAttachments: [colour, lie, this.ids, went].map((t) => ({ view: t.createView(), clearValue: [0, 0, 0, 0], loadOp: 'clear' as const, storeOp: 'store' as const })), depthStencilAttachment: { view: depth.createView(), depthClearValue: 1, depthLoadOp: 'clear', depthStoreOp: 'store' } });
     if (kind === 'points') pass.setScissorRect(0, 0, 1, 1); for (const f of fields.slice(...DRAWS[kind])) { pass.setBindGroup(0, f.draw); f.draws.forEach(({ pipe, indices }, i) => { pass.setPipeline(pipe); pass.setIndexBuffer(indices, 'uint16'); pass.drawIndexedIndirect(f.b.args, i * 20); }); } pass.end(); } device.queue.submit([enc.finish()]); this.ready = true;
     if (watched) void device.popErrorScope().then((error) => { if (this.kit !== kit) return; if (!error) { this.clean = Math.min(FIRST, this.clean + 1); return; } console.warn('The card cannot draw the thick grass; the plain grass stays.', error.message); this.kit = null; this.drop(kit); this.broke?.(); }, () => {});
   }
