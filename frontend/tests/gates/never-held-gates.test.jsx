@@ -11,7 +11,8 @@ import RAPIER from '@dimforge/rapier3d-compat';
  * NOBODY IS HELD WHERE THERE IS NO ROCK. The real Player on the real land walks and jumps about the landmarks nearest home and in and out of the
  * village's houses, all of it solid as the game makes it, and is never taken out of rock they are not in (game/stuckInRock.ts). A landmark's stone
  * was once read unturned there, and the room under a cottage's roof as rock: the hero was put back where they stood three times a second, and two
- * robots in thirty never got away from a shrine again. Nor is anyone jammed between a roof and a floor (game/kinematicMove.ts letThrough).
+ * robots in thirty never got away from a shrine again. Nor is anyone jammed between a roof and a floor, nor does a roof let anyone in who comes at it
+ * from the air (game/kinematicMove.ts letThrough).
  */
 const h = vi.hoisted(() => ({ frame: null, camera: null, body: null, world: null, wall: 100 }));
 vi.mock('@react-three/fiber', () => ({ useFrame: (cb) => { h.frame = cb; }, useThree: (sel) => (sel ? sel({ camera: h.camera }) : { camera: h.camera }) }));
@@ -33,6 +34,7 @@ const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 const { setActive, setIntent } = await import('../../src/input/inputState');
 const { tickWorldClock } = await import('../../src/game/worldClock.js');
 const { placeBody } = await import('../../src/game/kinematicMove.js');
+const { travelPose } = await import('../../src/travel/travel.ts');
 const { deeds } = await import('../../src/game/playerDeeds.ts');
 const { PANEL_FLAGS } = await import('../../src/ui/panelState.js');
 const { GameMethods } = await import('../../src/GameMethods.js');
@@ -148,8 +150,20 @@ it('about every landmark near home', async () => {
   expect(held, 'times the hero was held, by landmark').toEqual({});
 }, 60000);
 
-/** Of twelve ways from `at`, a second and a half and two jumps each: how many lead a metre off. */
-function waysOut(at) {
+/** The village as the game stands it up; its roofs are one collider. */
+let roofs;
+async function village() {
+  if (roofs) return roofs;
+  land(8, 8, 40);
+  const ground = (x, z) => surfaceBlockAt(x - 0.5, z - 0.5).groundY + 0.45;
+  const models = await loadVillageModels((url) => model(url.replace(/^\//, '')));
+  const made = villageSolids(h.world, RAPIER, { tower: models.watchtower.solid, roofs: villageRoofs(models, ground, PAD_TOP) }, ground, PAD_TOP).map((w) => w.make());
+  h.world.step();
+  return roofs = made.at(-1);
+}
+
+/** Of twelve ways from `at`, a second and a half and two jumps each, or `steps` of a sixtieth: how many lead a metre off. */
+function waysOut(at, steps = 90) {
   let out = 0;
   for (let way = 0; way < 12; way++) {
     stand(at);
@@ -166,7 +180,7 @@ function waysOut(at) {
     });
     go(20, false);
     const from = { ...h.body.translation() };
-    go(90, true);
+    go(steps, true);
     const p = h.body.translation();
     if (Math.hypot(p.x - from.x, p.z - from.z) > 1) out += 1;
   }
@@ -174,11 +188,7 @@ function waysOut(at) {
 }
 
 it('in and out of the village\'s houses, and out from under their eaves', async () => {
-  land(8, 8, 40);
-  const ground = (x, z) => surfaceBlockAt(x - 0.5, z - 0.5).groundY + 0.45;
-  const models = await loadVillageModels((url) => model(url.replace(/^\//, '')));
-  for (const w of villageSolids(h.world, RAPIER, { tower: models.watchtower.solid, roofs: villageRoofs(models, ground, PAD_TOP) }, ground, PAD_TOP)) w.make();
-  h.world.step();
+  await village();
   const held = {};
   for (const b of HUB_BUILDINGS) {
     const { x, z } = standsAt(b);
@@ -189,12 +199,69 @@ it('in and out of the village\'s houses, and out from under their eaves', async 
   }
   expect(held, 'times the hero was held, by house').toEqual({});
   // Where two robots walked for eighty seconds between a roof's edge and the floor and came nowhere: the lodge's porch, and Bram's counters.
-  const ways = [{ x: -9.1, y: 53.4, z: 4.7 }, { x: -10.9, y: 53.8, z: -7.5 }, { x: -11.8, y: 52.9, z: -5.5 }].map(waysOut);
+  const ways = [{ x: -9.1, y: 53.4, z: 4.7 }, { x: -10.9, y: 53.8, z: -7.5 }, { x: -11.8, y: 52.9, z: -5.5 }].map((at) => waysOut(at));
+  // And the corner where the roof of its porch runs in under its gable, closed on every side.
+  ways.push(waysOut({ x: -8.7, y: 55.95, z: 2.27 }, 210));
   expect(Math.min(...ways), `of twelve ways from each, how many lead out: ${ways}`).toBeGreaterThan(9);
+  // What is drawn overhead is there: the chimneys, and the slopes of the house, whose gables are drawn in one piece from the ground up.
+  const at = (kind, x, y, z) => { const b = HUB_BUILDINGS.find((q) => q.kind === kind), c = standsAt(b), co = Math.cos(b.rot), si = Math.sin(b.rot); return { x: c.x + x * co + z * si, y: PAD_TOP + y, z: c.z - x * si + z * co }; };
+  const chimneys = [at('forge', 0, 5.5, -1.75), at('lodge', 2.7, 7.6, -1.2), at('cabin', -1.4, 5.8, -0.85), at('house', -1.4, 5.8, -0.85)];
+  expect(chimneys.map((p) => h.world.projectPoint(p, true).isInside), 'a chimney is no air').toEqual([true, true, true, true]);
+  const slope = [1.2, -1.2].map((z) => 12 - h.world.castRay(new RAPIER.Ray(at('house', 0, 12, z), { x: 0, y: -1, z: 0 }), 12, true).timeOfImpact);
+  expect(Math.min(...slope), 'how high the slopes of the house are').toBeGreaterThan(3.4);
   // And a roof still holds whoever comes down on it.
   const lodge = standsAt(HUB_BUILDINGS.find((b) => b.kind === 'lodge'));
   stand({ x: lodge.x, y: PAD_TOP + 10, z: lodge.z + 1 });
   setIntent('moveF', false);
   act(() => { for (let k = 0; k < 180; k++) step(); });
   expect(h.body.translation().y - PAD_TOP, 'the height of a hero dropped on the lodge\'s roof').toBeGreaterThan(4.5);
+}, 60000);
+
+it('and a roof lets nobody in who is hauled, flies, leaps or rolls at it', async () => {
+  const roof = await village(), ray = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 });
+  /** How far along `d` from `o` the roofs' skin is, or -1. */
+  const skin = (o, d, far) => { ray.origin = o; ray.dir = d; return roof.castRay(ray, far, false); };
+  const eye = (at) => { const p = h.body.translation(); h.camera.position.set(p.x, p.y + 0.67, p.z); h.camera.lookAt(at.x, at.y, at.z); h.camera.updateMatrixWorld(); };
+  const did = { haul: 0, glide: 0, on: 0 }, through = [];
+  /** `n` steps, `each` with its keys, and whether the middle of the body ever went through a roof. */
+  const go = (what, n, each) => act(() => {
+    let way = null;
+    for (let k = 0; k < n; k++) {
+      each(k);
+      const a = { ...h.body.translation() };
+      step();
+      const b = h.body.translation(), d = { x: b.x - a.x, y: b.y - a.y, z: b.z - a.z }, l = Math.hypot(d.x, d.y, d.z);
+      if (k > 1 && l > 1e-6 && skin(a, { x: d.x / l, y: d.y / l, z: d.z / l }, l) >= 0) through.push(what);
+      if (travelPose.mode !== way) { way = travelPose.mode; if (way in did) did[way] += 1; }
+    }
+    if (skin(h.body.translation(), { x: 0, y: -1, z: 0 }, 1.6) >= 0) did.on += 1;
+    for (const key of ['moveF', 'hook', 'kite', 'jump', 'dodge']) setIntent(key, false);
+  });
+  for (const b of HUB_BUILDINGS) {
+    if (b.kind === 'watchtower') continue;
+    const c = standsAt(b);
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2 + 0.5, at = (r, y) => ({ x: c.x + Math.cos(a) * r, y, z: c.z + Math.sin(a) * r });
+      // The hook, from the ground, at a place on the roof.
+      GameMethods.hasPower = (name) => name === 'hook';
+      const mark = { x: c.x + Math.cos(a) * 1.2, y: 0, z: c.z + Math.sin(a) * 1.2 };
+      mark.y = PAD_TOP + 20 - skin({ x: mark.x, y: PAD_TOP + 20, z: mark.z }, { x: 0, y: -1, z: 0 }, 30);
+      const from = at(9, 0);
+      stand({ ...from, y: top(from.x, from.z) + 1 });
+      go(`${b.kind}: the hook`, 130, (k) => { eye(mark); setIntent('hook', k > 9 && k < 12); });
+      // The kite, down at its gable or its slope.
+      GameMethods.hasPower = (name) => name === 'glider';
+      stand(at(13, PAD_TOP + 6.5));
+      go(`${b.kind}: the kite`, 130, (k) => { if (k < 90) eye({ x: c.x, y: PAD_TOP + 3.4, z: c.z }); setIntent('kite', k > 3 && k < 6); });
+      // And off a stand beside it as high as its eaves.
+      GameMethods.hasPower = () => false;
+      const box = at(5.5, PAD_TOP + 2.3 + (i % 2)), stage = h.world.createCollider(RAPIER.ColliderDesc.cuboid(0.8, 0.2, 0.8).setTranslation(box.x, box.y, box.z));
+      h.world.step();
+      stand({ ...box, y: box.y + 1.16 });
+      go(`${b.kind}: a ${i < 2 ? 'leap' : 'roll'}`, 80, (k) => { eye({ x: c.x, y: h.body.translation().y + 0.67, z: c.z }); setIntent('moveF', k > 1 && k < 50); if (k === 6) setIntent(i < 2 ? 'jump' : 'dodge', true); });
+      h.world.removeCollider(stage, false);
+    }
+  }
+  expect(did.haul > 12 && did.glide > 12 && did.on > 25, `SETUP: hauled, flown and landed on a roof: ${JSON.stringify(did)}`).toBe(true);
+  expect(through, 'went through a roof').toEqual([]);
 }, 60000);

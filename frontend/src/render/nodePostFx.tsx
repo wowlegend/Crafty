@@ -29,7 +29,6 @@ import { pointsShare } from './points.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { AmbientLightNode } from './ambientLight.ts';
 import { stageDraws, untilBuilt, type StagedRenderer } from './stagedDraws.ts';
-import { buildsWhile } from '../utils/turns.ts';
 import { markShadowWorldChanged } from './shadowSchedule.ts';
 import { handOver } from './behindNodes.ts';
 import { registerTestHook } from '../devtest/testBridge.ts';
@@ -598,7 +597,7 @@ function NodePostChain({ sun, withAmbient, budgetDpr }: { sun: THREE.Mesh | null
     chain.built = chain.stage && untilBuilt(chain.stage.waiting);
     if (!useGameStore.getState().gameStarted) useGameStore.setState({ worldDrawn: !chain.stage });
   }, [chain, tier]);
-  useEffect(() => { buildsWhile(() => !chain.gone && (chain.stage?.waiting().size ?? 0) > 0); chain.gone = false; return () => { chain.gone = true; disposeChain(chain); }; }, [chain]);
+  useEffect(() => { chain.gone = false; return () => { chain.gone = true; disposeChain(chain); }; }, [chain]);
   useEffect(() => {
     if (!import.meta.env.DEV) return;
     // DEV-only: the specs' reads (tests/e2e/quality-tiers, gl-churn, smoke), from this chain.

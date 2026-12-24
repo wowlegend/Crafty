@@ -111,6 +111,21 @@ describe('worlds as a link', () => {
     expect(levels()).toEqual([]);
   });
 
+  it('one that comes in late stands behind the world played there since, and before those that were not', async () => {
+    put('local_0', 'Big', 5, '2026-12-23T12:00:00Z', 60000);
+    const link = linkOf((await packWorlds(['local_0', 'local_1', 'local_2']))!, 'https://example.org/'), big = safari.all().crafty_world_save_local_0.length;
+    for (const [playedOn, first] of [[true, 'Old 4'], [false, 'Big 5']] as const) {
+      open(browser(big * 1.25 + 150_000));
+      put('local_9', 'Else', 1, '2026-12-01T08:00:00Z', 9000); // no room for the big one beside this
+      await visit(link);
+      if (playedOn) put('local_1', 'Old', 4, '2026-12-24T08:00:00Z');
+      deleteWorld('local_9'); deleteWorld('local_2');
+      expect(await visit(link)).toEqual({ said: 'menu.brought', to: undefined });
+      expect(levels()[0], 'the one the title goes on with').toBe(first);
+      expect(levels()).toHaveLength(2);
+    }
+  });
+
   it('a made-up world with a name that is no name comes in with none', async () => {
     const bytes = await new Response(new Blob([JSON.stringify({ worlds: [{ entry: { id: 'x', name: { a: 1 }, saved_at: 5 }, save: { saved_at: {} } }] })]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer();
     const got = await landWorlds(`CRAFTY1.${btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '')}`);
