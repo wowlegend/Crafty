@@ -40,6 +40,8 @@ const frozen = new WeakMap<object, { until: number; at: number }>();
 const SHARDS = 220;
 const ROCKS = 90;
 const ICE = 48;
+/** The Ghost Blades at their best tier are 4, and the Rift's boon three times over is 6 more. */
+const BLADES = 10;
 
 /** Light: vertex colours added to what is behind. `gain` over 1 is what the bloom picks up. */
 const light = (color: string, gain = 1.6) => new THREE.MeshBasicMaterial({
@@ -220,7 +222,7 @@ function build() {
   });
   const floe = instanced(slabGeometry(), new THREE.MeshStandardMaterial({ color: '#D6F4FF', emissive: '#3FA9D8', emissiveIntensity: 0.22, roughness: 0.22, flatShading: true }), 260);
   floe.receiveShadow = true;
-  const ghosts = instanced(ghostBlade(), new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: true, opacity: 0.92, toneMapped: false }), 6);
+  const ghosts = instanced(ghostBlade(), new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: true, opacity: 0.92, toneMapped: false }), BLADES);
   return { root, kinds, ice, shards, rocks, axes, ghosts, floe, ...skyPieces(root) };
 }
 
@@ -458,6 +460,7 @@ export function ArmsVfx() {
     // The Ghost Blades, points leading, each a little trail of light behind it.
     let nBlade = 0;
     for (const b of blades) {
+      if (nBlade >= BLADES) break;
       _p.set(b.x, b.y, b.z);
       ghosts.setMatrixAt(nBlade++, _m.compose(_p, _q.setFromEuler(_e.set(0, -b.a, Math.PI / 2 - 0.25)), _k.set(1.9, 1.5, 1.9)));
     }
