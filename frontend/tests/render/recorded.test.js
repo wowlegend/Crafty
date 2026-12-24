@@ -175,3 +175,22 @@ it('lands with its feet as its wave leaves them', () => {
   expect(at(WARDEN.stampWarnMs - 250), 'it never left the ground').toBeGreaterThan(floor + 0.3);
   expect(at(WARDEN.stampWarnMs)).toBeLessThan(floor + 0.12);
 });
+
+describe('a wave of husks is no drill', () => {
+  const pose = (way, mps) => {
+    const root = skeleton('render/models/mob-husk.glb'), me = makeRecorded(root, movesOf('mob-husk')), v = new Vector3();
+    me.body.begin(0.25, way);
+    for (let i = 0; i < 30; i++) stepRecorded(me, { type: 'zombie', rotation: 0 }, DT, mps, 0, 0);
+    me.body.stand('idle');
+    me.body.step(1 / 60, mps, 0);
+    root.updateMatrixWorld(true);
+    return ['hand_L', 'hand_R', 'head', 'foot_L'].map((n) => root.getObjectByName(n).getWorldPosition(v).toArray());
+  };
+  const apart = (a, b) => Math.max(...a.map((p, i) => Math.hypot(...p.map((x, k) => x - b[i][k]))));
+
+  it.each([['stand', 0], ['shamble', 0.7], ['run', 3.2]])('three side by side %s each their own way', (_, mps) => {
+    const [a, b, c] = [0, 1, 2].map((way) => pose(way, mps));
+    for (const d of [apart(a, b), apart(b, c), apart(a, c)]) expect(d).toBeGreaterThan(0.08);
+    expect(apart(a, pose(3, mps)), 'and the fourth as the first').toBeLessThan(1e-6);
+  });
+});

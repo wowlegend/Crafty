@@ -103,6 +103,7 @@ describe.each(CAST)('$name', ({ name, foot, tall, clips, glow, guardian, coat, l
 
   it('stands on the ground at its kind\'s height', async () => {
     const inst = makeCharacterInstance(await parse(name));
+    if (inst.idle) inst.idle.time = 0; // each begins elsewhere in its breath, and is measured where that begins
     stepCharacter(inst, 1 / 30, 0);
     inst.root.updateWorldMatrix(true, true);
     const [lo, hi] = heights(drawn(inst), 1);

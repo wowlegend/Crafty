@@ -245,7 +245,8 @@ def raster(uv, tri, size):
 
 def lighter(m, tri, most, target):
     """The triangles in the order a GPU likes, and a copy of about `target` of them on the same vertices. Eyes and embers
-    (`lock`) are kept whole: they are what shows at night, and small enough for the pruning to take."""
+    (`lock` 1) are kept whole: they are what shows at night, and small enough for the pruning to take. So is what is too fine to lose an
+    edge (3, a cord on a cloak), and the copy goes without it."""
     import meshoptimizer as mo
     v = m['v'].astype(np.float32).copy(order='C')
     idx = tri.astype(np.uint32).ravel()
@@ -292,6 +293,7 @@ def lighter(m, tri, most, target):
     kind = lock[near.reshape(-1, 3)[:, 0]]
     whole = kind == 1
     near, kept = near.reshape(-1, 3)[~whole].ravel(), near.reshape(-1, 3)[whole].ravel()
+    sewn, near = near.reshape(-1, 3)[lock[near.reshape(-1, 3)[:, 0]] == 3].ravel(), near.reshape(-1, 3)[lock[near.reshape(-1, 3)[:, 0]] != 3].ravel()
     if len(near) > most * 3.3:  # hand-made parts come with more edges than their share
         near = fewer(near, most, 0.01)
     edge = lock[near.reshape(-1, 3)[:, 0]] == 2
@@ -300,7 +302,7 @@ def lighter(m, tri, most, target):
     if len(far) > target * 3 * 1.4:
         far = welded(main, target, 0.05)
     far = np.concatenate([far, *bits, kept])
-    near = np.concatenate([near, kept])
+    near = np.concatenate([near, kept, sewn])
     out = np.zeros_like(far)
     mo.optimize_vertex_cache(out, far)
     used = np.unique(np.concatenate([near, out]))
@@ -441,7 +443,7 @@ def bake(who, out, size=2048, tris=24000, fine=0.62, quality=(82, 88, 80), maps=
     k, up = ch.scale, np.array([0, ch.lift, 0])
     parts = {}
     for g, vm, ti, uv in pieces:
-        parts.setdefault('crust' if ch.shells[g[0]].kind == 'crust' else 'body', []).append({'v': g[1][vm], 'n': g[2][vm], 'uv': uv, 'j': g[7][vm], 'w': g[8][vm], 'm': g[10][vm], 't': ti, 'lock': np.full(len(vm), 1 if ch.shells[g[0]].kind == 'glow' and len(ti) < 900 else 2 if ch.shells[g[0]].name in getattr(cast, 'FAR_KEEPS', ()) else 0)})
+        parts.setdefault('crust' if ch.shells[g[0]].kind == 'crust' else 'body', []).append({'v': g[1][vm], 'n': g[2][vm], 'uv': uv, 'j': g[7][vm], 'w': g[8][vm], 'm': g[10][vm], 't': ti, 'lock': np.full(len(vm), 1 if ch.shells[g[0]].kind == 'glow' and len(ti) < 900 else 2 if ch.shells[g[0]].name in getattr(cast, 'FAR_KEEPS', ()) else 3 if getattr(ch.shells[g[0]], 'fine', False) else 0)})
         if dyed:
             parts['crust' if ch.shells[g[0]].kind == 'crust' else 'body'][-1]['c'] = np.tile([1.0, 1, 1, 0 if ch.shells[g[0]].name in dyed else 1], (len(vm), 1))
     meshes = []

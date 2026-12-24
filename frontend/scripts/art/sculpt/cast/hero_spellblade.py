@@ -12,8 +12,9 @@ SKIN, BLUSH, LIP, SHADE = '#8A5636', '#8C4630', '#7A3B34', '#4A2A1C'
 HAIR, HAIR2, HAIR3 = '#3A2620', '#5A3C30', '#82583F'
 LINEN, TROUSER, BOOT, BOOT2, SOLE, SASH = '#D8CBB0', '#56546A', '#5C3B2A', '#7A5238', '#241B16', '#C88A3E'
 LEATHER, LEATHER2, SILVER = '#6B4129', '#47291C', '#B4BABF'
-CLOTH, LINING = DYE or '#E4E4E6', '#C9BBA0'
+CLOTH = DYE or '#E4E4E6'
 DYED = ('coat',)
+THREAD, BORDER = '#E6CD94', '#A6A7AE'
 
 
 def body():
@@ -73,9 +74,8 @@ def make():
                 K[:, bones.index(f'tail{n_}_L')], K[:, bones.index(f'tail{n_}_R')] = w * left, w * (1 - left)
             return c_, W * (1 - own) + K * own
     cz = Coat(m, 'coat', coat, CLOTH, relief=creased(m, coat), tris=5200, thick=0.008, follow=30, deep=9.0)
-    band_ = Prim(lambda p: np.abs(coat.cloud.near(p, coat.hem)[2] - 0.030) - 0.012, (0, 1, 0), 1.3)
-    cz.paint(band_, LINING if DYE else '#FFFFFF', 0.002, 0.95)
-    sh.append(cz)
+    cz.paint(Prim(lambda p: coat.cloud.near(p, coat.hem)[2] - 0.030, (0, 1, 0), 1.3), BORDER, 0.002, 0.95)
+    sh += [cz, Cord(cz, 'cord', THREAD).spiral((0, neck - 0.20), 0.072, half=0.0055, step=0.010).hemmed(0.030, where=lambda p: p[:, 1] < neck - 0.02)]
     # The sash, twice round and knotted at the hip.
     lea = Straps(m, 'sash', [coat, vest, legs], tris=2400, ao=0.8)
     lea.round((0, waist + 0.018, 0), (0.05, 1, 0.03), 0.030, 0.007, SASH, off=0.002)
@@ -175,5 +175,5 @@ COAT_SHARE, COAT_OPEN, COAT_ROUGH, STRANDS = 0.50, 0.6, 0.84, {'hairs': 60, 'wid
 FACE_SHARE, SHARES, CHARTS = 2.8, {'coat': 0.75}, (9.0, 0.6, 0.5)
 FAR_KEEPS = ('-',)
 FINE = {'*': 0.6, 'coat': 0.5, 'vest': 0.5, 'head': 0.8}
-MATTER = {SKIN: 'skin', BLUSH: 'skin', LIP: 'skin', SHADE: 'skin', '#CFC4B6': 'wet', '#1E1A18': 'wet', '#7A5226': 'wet', '#0A0808': 'wet', '#4A3530': 'wet', '#BFD4E6': 'wet', '#1C1412': 'skin', '#FFFFFF': 'cloth', HAIR: 'hair', HAIR2: 'hair', HAIR3: 'hair', LINEN: 'cloth', TROUSER: 'cloth',
-          CLOTH: 'wool', LINING: 'cloth', '#9A9AA2': 'wool', SASH: 'cloth', BOOT: 'leather', BOOT2: 'leather', SOLE: 'leather', LEATHER: 'leather', LEATHER2: 'leather', SILVER: 'metal', '#D9CDB2': 'smooth', '#E8E0CF': 'smooth', '*': 'wet'}
+MATTER = {SKIN: 'skin', BLUSH: 'skin', LIP: 'skin', SHADE: 'skin', '#CFC4B6': 'wet', '#1E1A18': 'wet', '#7A5226': 'wet', '#0A0808': 'wet', '#4A3530': 'wet', '#BFD4E6': 'wet', '#1C1412': 'skin', '#FFFFFF': 'cloth', HAIR: 'hair', HAIR2: 'hair', HAIR3: 'hair', LINEN: 'cloth', BORDER: 'cloth', THREAD: 'cloth', TROUSER: 'cloth',
+          CLOTH: 'wool', '#9A9AA2': 'wool', SASH: 'cloth', BOOT: 'leather', BOOT2: 'leather', SOLE: 'leather', LEATHER: 'leather', LEATHER2: 'leather', SILVER: 'metal', '#D9CDB2': 'smooth', '#E8E0CF': 'smooth', '*': 'wet'}

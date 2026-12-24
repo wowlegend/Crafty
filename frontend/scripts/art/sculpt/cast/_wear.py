@@ -8,7 +8,7 @@ from human import Skin
 from matter import ridge, smooth
 from scipy.spatial import cKDTree
 
-from sdf import Prim, V, ball, box, cone, curve, ell, noise, plane, rot, shift, torus  # noqa: F401
+from sdf import Prim, V, ball, box, cone, curve, ell, noise, plane, rot, shift, srgb, torus  # noqa: F401
 
 
 LASH = '#1C1412'
@@ -185,6 +185,111 @@ class Cloak(Cloth):
         S[:, bones.index(self.parent)] = 1
         own = smooth(self.rows[0] - 0.05, self.rows[0] + 0.12, down)[:, None]
         return c, (0.5 * W + 0.5 * S) * (1 - own) + K / np.maximum(K.sum(1, keepdims=True), 1e-9) * own
+
+
+class Cord(Made):
+    """Cord sewn on a garment, in its own colour whatever the cloth is dyed: it lies on the very triangles that `cloth` ends up with, and moves
+    as they do. hemmed(at): along its edges, `at` metres in. spiral(...): the ember spiral, seen from behind."""
+    crisp = fine = True  # (for bake.py) no rounder than it is made, and nothing taken from it
+
+    def __init__(self, cloth, name, colour, tris=700, **k):
+        super().__init__(name, tris=tris, **{'ao': 0.5} | k)
+        self.cloth, self.colour, self.lines = cloth, colour, []
+
+    def hemmed(self, at, half=0.0065, thick=0.0075, step=0.018, where=None):
+        self.lines.append((lambda _on: self._hem(at, where), half, thick, step))
+        return self
+
+    def spiral(self, centre, r, half=0.0065, thick=0.0075, step=0.012, turns=2.1, ring_=1.28):
+        """Its middle (x, y), and how far out it runs; round it a ring, `ring_` times as wide."""
+        a = np.linspace(0, 1, 90)
+        w = 2 * np.pi * turns * a - np.pi / 2
+        q = r * (0.10 + 0.90 * a)
+        o = np.linspace(0, 2 * np.pi, 80)
+        for x, y in ((np.cos(w) * q, np.sin(w) * q), (np.cos(o) * r * ring_, np.sin(o) * r * ring_)):
+            self.lines.append((lambda on, x=x, y=y: [on(np.stack([centre[0] + x, centre[1] + y], 1))], half, thick, step))
+        return self
+
+    def _hem(self, at, where):
+        """Where the cloth is `at` from its edge: the lines, each from end to end."""
+        f = self.cloth.fall
+        t = np.vstack([f.q[:, [0, 1, 2]], f.q[:, [0, 2, 3]]])
+        ends = {}
+        pts = {}
+        for tri in t[(f.hem[t].min(1) < at) & (f.hem[t].max(1) >= at)]:
+            cut = []
+            for a, b in ((0, 1), (1, 2), (2, 0)):
+                a, b = sorted((int(tri[a]), int(tri[b])))
+                if (f.hem[a] < at) != (f.hem[b] < at):
+                    u = (at - f.hem[a]) / (f.hem[b] - f.hem[a])
+                    pts[a, b] = f.v[a] * (1 - u) + f.v[b] * u
+                    cut.append((a, b))
+            ends.setdefault(cut[0], []).append(cut[1]), ends.setdefault(cut[1], []).append(cut[0])
+        lines, left = [], set(ends)
+        while left:
+            line = [min(left, key=lambda e: (len(ends[e]), e))]
+            left.discard(line[0])
+            while True:
+                on = [e for e in ends[line[-1]] if e in left]
+                if not on:
+                    break
+                line.append(on[0]), left.discard(on[0])
+            L = np.array([pts[e] for e in (line + line[:1] if len(line) > 3 and line[0] in ends[line[-1]] else line)])
+            keep = np.ones(len(L), bool) if where is None else where(L)
+            for run in np.split(np.arange(len(L)), np.flatnonzero(np.diff(keep.astype(int))) + 1):
+                if keep[run[0]] and len(run) > 8:
+                    lines.append(L[run])
+        return lines
+
+    def mesh(self):
+        if not self.v:
+            v, n, t = self.cloth.cloth()
+            out = t[(self.cloth.fall.cloud.near(v[t].mean(1))[0] > self.cloth.thick * 0.2)]  # its outer side
+            fn = np.cross(v[out[:, 1]] - v[out[:, 0]], v[out[:, 2]] - v[out[:, 0]])
+            out, fn = out[np.linalg.norm(fn, axis=1) > 1e-10], fn[np.linalg.norm(fn, axis=1) > 1e-10]
+            fn /= np.linalg.norm(fn, axis=1, keepdims=True)
+            k = 14
+            w = np.array([(a, b, k - a - b) for a in range(k + 1) for b in range(k + 1 - a)]) / k
+            many = np.einsum('ij,tjk->tik', w, v[out]).reshape(-1, 3)
+            norm = np.einsum('ij,tjk->tik', w, n[out]).reshape(-1, 3)
+            tree, flat = cKDTree(many), cKDTree(many[:, :2])
+
+            def behind(xy):
+                near = flat.query_ball_point(xy, 0.004)
+                return np.array([many[i[int(np.argmin(many[i, 2]))]] if i else (np.nan,) * 3 for i in near])
+            for make, half, thick, step in self.lines:
+                for L in make(behind):
+                    L = L[~np.isnan(L[:, 0])]
+                    s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(L, axis=0), axis=1))]
+                    at = np.linspace(0, s[-1], max(4, int(s[-1] / step)))
+                    soft = np.stack([np.interp(np.linspace(0, s[-1], 6 * len(at)), s, L[:, i]) for i in range(3)], 1)
+                    for _ in range(4):
+                        soft[1:-1] = soft[1:-1] * 0.5 + 0.25 * (soft[2:] + soft[:-2])
+                    P = np.stack([np.interp(at, np.linspace(0, s[-1], len(soft)), soft[:, i]) for i in range(3)], 1)
+                    i = tree.query(P)[1]
+                    face = fn[i // len(w)]
+                    P = P - face * ((P - many[i]) * face).sum(1, keepdims=True)
+                    N = norm[i] / np.linalg.norm(norm[i], axis=1, keepdims=True)
+                    T = np.gradient(P, axis=0)
+                    S = np.cross(N, T)
+                    S /= np.linalg.norm(S, axis=1, keepdims=True)
+                    base = sum(map(len, self.v))
+                    m = len(P)
+                    self.v.append(np.vstack([P - S * half - N * 0.004, P + N * thick, P + S * half - N * 0.004]))
+                    self.n.append(np.vstack([(N * 0.7 - S * 0.7), N, (N * 0.7 + S * 0.7)]))
+                    self.c.append(np.tile(srgb(self.colour), (3 * m, 1))), self.b.append(None)
+                    a = np.arange(m - 1)
+                    tri = np.vstack([np.stack(x, 1) for g in (0, m) for x in ((a + g, a + g + 1, a + g + m + 1), (a + g, a + g + m + 1, a + g + m))])
+                    V_ = self.v[-1]
+                    f_ = np.cross(V_[tri[:, 1]] - V_[tri[:, 0]], V_[tri[:, 2]] - V_[tri[:, 0]])
+                    wrong = (f_ * self.n[-1][tri[:, 0]]).sum(1) < 0
+                    tri[wrong] = tri[wrong][:, ::-1]
+                    self.t.extend((tri + base).tolist())
+        return super().mesh()
+
+    def attributes(self, p, bones):
+        v = self.mesh()[0]
+        return np.vstack(self.c), self.cloth.attributes(v, bones)[1]
 
 
 def boots(m, colour, sole, cuff, top=1.52, thick=0.009, heel=0.016, wrinkle=0.003, strap=None, metal=None, tris=2600):

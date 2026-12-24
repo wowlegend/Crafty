@@ -10,6 +10,8 @@ export interface CrowdMember {
   sphere: Sphere;
   /** The glTF's material, whose maps it wears: bodies with the same one and the same shape are drawn at once. */
   like: object;
+  /** What its cloth is dyed (ownLook.ts): 0, or nothing said, as it was painted. */
+  dye?: number;
   /** Its bones are looked after while it is in view: called when it, or its shadow, is. */
   seen(): void;
 }
