@@ -53,6 +53,8 @@ const FEET_M = BODY_M + EYE_HEIGHT_M;
 const HEART_M = 1.9, STONE_M = 1.15, STONE_REACH_M = 3.4, TAKE_S = 0.32;
 const REST_MOST_MS = 30000, BREATH_MS = 1900, EMPTY_MS = 1600;
 const WAKE_M = 48; // the beam's foot and a little round it
+/** The island's own air, eye heights over its rock: up to over the highest a dragon flies (powers/form.ts), and from where nobody has only leapt off its edge. */
+const SKY_M = 48, ALOFT_M = 5;
 
 export type RiftRun = ReturnType<typeof makeRift>;
 
@@ -79,8 +81,8 @@ export function makeRift(deps: MissionDeps<GameState>) {
 
   const sound = (name: VoiceName, p: Local, rate = 1, reach = 60) => kit.sound(name, p, rate, reach);
   const localOf = (p: Xyz): Local => kit.local(p.x, p.y, p.z);
-  /** Whether someone at eye height `p` is up there: over the rock, or no more than a jump off it. */
-  const upThere = (p: Xyz) => { if (!site() || !kit.near(p, 40)) return false; const l = localOf(p); return l.h > -1.5 && l.h < 26 && overRock(l.x, l.z, -1.6); };
+  /** Whether someone at eye height `p` is up there: over the rock, no more than a jump off it, or in the air round it, higher than a jump goes. */
+  const upThere = (p: Xyz) => { if (!site() || !kit.near(p, 40)) return false; const l = localOf(p); return l.h > -1.5 && l.h < SKY_M && (l.h > ALOFT_M || overRock(l.x, l.z, -1.6)); };
   const inside = () => players().filter((p) => p.alive && !p.away && upThere(p));
   const mine = () => kit.mine() as Mob[];
   const fighting = () => !!part && !part.over && !!record().run;

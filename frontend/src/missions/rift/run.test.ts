@@ -86,3 +86,11 @@ it('shows a monster coming out of the rock once, however many came before and af
   run.frame(stage);
   expect(pictures.length).toBe(0);
 });
+
+it('keeps the run of whoever flies over the island and out past its rim, and ends that of whoever goes over the edge', () => {
+  const at = (x: number, h: number) => { useGameStore.setState({ playerPosition: { x, y: 98 + h, z: 0 } }); pass(1500); return run.view()?.wave ?? null; };
+  run.use();
+  pass(3000);
+  expect([at(0, 43), at(31, 12), at(12, 1.7)]).toEqual([1, 1, 1]);
+  expect([at(31, -4), card()?.id]).toEqual([null, 'mission.rift.card.left']);
+});
