@@ -269,8 +269,9 @@ export function spare(unit, files, main, fails) {
   return null;
 }
 
-/** Undo one landing on main: { sha } of the revert, or { why } it stays, `again` when that is no fault of the revert, `past` the main that
- *  is sound with it. The train waits while the branch exists. */
+/** Undo one landing on main: { sha, undo }, what main is then and the commit in it that takes the change out (a second one may only
+ *  send the game out), or { why } it stays, `again` when that is no fault of the revert, `past` the main that is sound with it. The train
+ *  waits while the branch exists. */
 async function revert(unit, files) {
   if (git('diff', '--name-only', unit.before, unit.after, '--', ':/.github/workflows')) return { why: 'it edits a workflow, which no workflow may undo' };
   git('fetch', '--quiet', 'origin', 'main');
@@ -288,6 +289,7 @@ async function revert(unit, files) {
       if (applied.status !== 0) return { why: `it does not revert cleanly: ${applied.stderr.trim().split('\n').pop()}` };
       if (tryGit('diff', '--cached', '--quiet') !== null) return { why: 'main is already without it' };
       git('commit', '--quiet', '-m', marked(`Revert ${unit.pr ? `#${unit.pr}` : unit.after.slice(0, 10)}: it broke the game on main`));
+      const undo = git('rev-parse', 'HEAD');
       // What is kept back of the day's deployments is for this. A landing nobody has met yet goes without one. Asked at each try:
       // a version that is sent after this moves main, and the push below fails.
       const live = await met(unit.after);
@@ -301,7 +303,7 @@ async function revert(unit, files) {
       if (late) continue;
       if (tryGit('push', '--quiet', 'origin', `${sha}:refs/heads/main`) !== null) {
         if (live) asks(sha);
-        return { sha };
+        return { sha, undo };
       }
     }
     return { why: late ? 'its check did not end in an hour' : 'main kept moving', again: true };
@@ -399,8 +401,8 @@ async function main(dir) {
     let undo = null;
     const worst = mine.filter((b) => unplayable(b.errors));
     if (worst.length) {
-      const { why, again, past, sha } = await revert(unit, worst.map((b) => b.file));
-      undo = sha;
+      const { why, again, past, sha, undo: id } = await revert(unit, worst.map((b) => b.file));
+      undo = id;
       undone ||= !why;
       // "Not reverted yet" is no old break to history(), so the next guard tries again.
       if (!why || past) text = `${who} broke the game, ${why ? PAST : BACK} ${(sha ?? past).slice(0, 10)} (${names(mine)})`;
