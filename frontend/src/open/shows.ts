@@ -11,14 +11,14 @@ const REACH_M = 60;
 /** Where in a note its place begins; one that has none is worn or held. */
 const PLACES: Record<keyof typeof NOTE, number> = {
   picture: 3, flight: 3, patch: 2, pillar: 2, hole: 1, shade: 3, idol: 2, spike: 1, sea: 1,
-  sky: 2, arms: 2, thrown: 2, sound: 2, goesOff: 2, pounds: 2, held: 0, worn: 0, great: 0, lit: 0, blades: 0,
+  sky: 2, arms: 2, thrown: 2, sound: 2, goesOff: 2, pounds: 2, held: 0, worn: 0, great: 0, lit: 0, blades: 0, bonds: 0, twister: 2,
 };
 const PLACE = new Map((Object.keys(PLACES) as (keyof typeof NOTE)[]).map((k): [number, number] => [NOTE[k], PLACES[k]]));
 /** How many of each a second: all of them (a page tells 150), what is heard, what bursts, and what is called down on a whole place. */
 const LIMITS: readonly { of(kind: number): boolean; most: number }[] = [
   { of: () => true, most: 180 },
   { of: (k) => k === NOTE.sound, most: 20 },
-  { of: (k) => k === NOTE.goesOff || k === NOTE.pounds || k === NOTE.arms, most: 8 },
+  { of: (k) => k === NOTE.goesOff || k === NOTE.pounds || k === NOTE.arms || k === NOTE.twister, most: 8 },
   { of: (k) => k === NOTE.sky || k === NOTE.great || k === NOTE.idol || k === NOTE.hole, most: 2 },
 ];
 
