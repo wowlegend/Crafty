@@ -1,23 +1,25 @@
 // quads.ts: many small pictures in one draw, each laid out anew every frame and turned to the eye by whoever lays it: the lights a fight throws and the
 // things that fly in it, with the two sheets they are cut from.
 import * as THREE from 'three';
+import { turn } from '../utils/turns.ts';
 
 // ---- The pictures: four cells of one sheet, painted here so nothing is fetched for them.
 const CELL = 64, CELLS = 7;
 export const GLOW = 0, LENS = 1, STAR = 2, RING = 3; // the sheet of lights
 export const STRAW = 0, SHRED = 1, DISC = 2, LEAF = 3, CLOD = 4, BLADE = 6; // the sheet of things
-/** `paint` says how thick a cell is at a place, and, in a pair, how bright. */
+/** `paint` says how thick a cell is at a place, and, in a pair, how bright. A cell at a time: all fourteen held the page for a tenth of a second at the press on Start. */
 function sheet(paint: (cell: number, x: number, y: number) => number | readonly [thick: number, bright: number]) {
   const px = new Uint8Array(CELL * CELLS * CELL * 4);
-  for (let c = 0; c < CELLS; c++) for (let j = 0; j < CELL; j++) for (let i = 0; i < CELL; i++) {
+  const draw = (c: number) => { for (let j = 0; j < CELL; j++) for (let i = 0; i < CELL; i++) {
     const o = (j * CELL * CELLS + c * CELL + i) * 4;
     const p = paint(c, ((i + 0.5) / CELL) * 2 - 1, ((j + 0.5) / CELL) * 2 - 1), [thick, bright] = typeof p === 'number' ? [p, 1] : p;
     px[o] = px[o + 1] = px[o + 2] = 255 * Math.min(1, Math.max(0, bright));
     px[o + 3] = 255 * Math.min(1, Math.max(0, thick));
-  }
+  } };
   const t = new THREE.DataTexture(px, CELL * CELLS, CELL, THREE.RGBAFormat);
   t.magFilter = t.minFilter = THREE.LinearFilter;
   t.needsUpdate = true;
+  void (async () => { for (let c = 0; c < CELLS; c++) { await turn(); draw(c); } t.needsUpdate = true; })();
   return t;
 }
 const noise = (x: number, y: number) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };

@@ -11,7 +11,7 @@ import { surfacesHere } from './surface.ts';
 import { foliageLayers, foliageTextures, type FoliageTextures } from './trees/foliage.ts';
 import type { CoverMap } from './coverMap.ts';
 import type { createCoverPropNodeMaterial } from './coverPropNodeMaterial.ts';
-import { SMALL } from './sward/swardShaders.ts';
+import { SMALL } from './small.ts';
 import { listProps, propLists, type PropChunk, type PropList } from './propLists.ts';
 import type { Tier } from './tierGovernor.ts';
 import { markShadowCastersChanged } from './shadowSchedule.ts';

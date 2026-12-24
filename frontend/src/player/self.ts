@@ -84,7 +84,7 @@ export function makeSelf(rapier: typeof Rapier, world: Rapier.World, camera: Per
     heavyReady: false,
     /** The last `lastHitDir.t` answered, so one hit is one kick of the view. */
     seenHit: 0,
-    hands: { attack: null as Attack, seen: null as Attack, start: { current: 0 }, group: { current: null as Group | null }, show: null as ((attack: Attack, ms: number) => void) | null },
+    hands: { attack: null as Attack, seen: null as Attack, start: { current: 0 }, group: { current: null as Group | null }, show: null as ((attack: Attack, ms: number) => void) | null, /** Asks for their models. */ want: null as (() => void) | null, /** Frames they were to be drawn in. */ drawn: 0 },
 
     // The beast (roar.ts) and the bound (snare.ts)
     roar: makeTransformState(),
