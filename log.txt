@@ -1,0 +1,21 @@
+ok   title (0 s played in 3 s) {} {"steps":15}
+ok   first fight (26 s played in 21 s) {"weapon":"Watchman's Pike","dug":0} {"steps":799,"swings":18,"casts":8,"dodges":4,"roars":1,"metres":167}
+ok   first errand (66 s played in 3 s) {"level":3,"coins":68,"at":"10","left":16} {"steps":167,"jumps":1,"metres":31}
+       110s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (11 s played in 5 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Watchman's Pike"} {"steps":324,"metres":53}
+  ... works, 45 s: 2567 steps, {"at":[22.6,54.6,-7.8],"health":"245/245","alive":true,"level":4,"coins":68,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... works, 90 s: 2722 steps, {"at":[22.6,54.6,-7.8],"health":"245/245","alive":true,"level":4,"coins":68,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... works, 135 s: 2987 steps, {"at":[29.5,54,-3.6],"health":"245/245","alive":true,"level":4,"coins":68,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... works, 180 s: 3275 steps, {"at":[25.5,54.9,-14.2],"health":"245/245","alive":true,"level":4,"coins":68,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  no picture: page.evaluate: Stuck: this leg ran out of real time | {"at":[25.5,54.9,-14.2],"health":"245/245","alive":true,"level":4,"coins":68,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+STOP works (27 s played in 207 s) {} {"steps":825,"jumps":1,"metres":51}
+::warning title=The robot stopped at "works" the first time (touch)::this leg ran out of real time | {"at":[25.5,54.9,-14.2],"health":"245/245","alive":true,"level":4,"coins":68,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  no picture: page.evaluate: Stuck: this leg ran out of real time | {"at":[25.5,54.9,-14.2],"health":"245/245","alive":true,"level":4,"coins":69,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... works, 45 s: 422 steps, {"at":[28.9,54.9,-4.6],"health":"245/245","alive":true,"level":4,"coins":68,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... works, 90 s: 762 steps, {"at":[19.1,53.7,-2.8],"health":"245/245","alive":true,"level":4,"coins":68,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   works (26 s played in 98 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":5,"broken":5} {"steps":784,"jumps":1,"metres":36}
+ok   watchtower (12 s played in 4 s) {"metres":19,"steps":61,"health":245} {"steps":367,"jumps":3,"metres":66}
+ok   powers (1327 s played in 34 s) {"casts":10,"lit":4,"blows":1,"grown":2,"greats":0,"burst":3,"felled":4} {"steps":3850,"casts":10,"metres":44}
+       1377s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (touch, dice 1): 7 of 7 legs, 24 min of play in 2.8 min, "works" at the second try
