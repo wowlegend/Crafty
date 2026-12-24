@@ -12,6 +12,7 @@ import type { Knock, Room, Ticket } from './signal.ts';
 import { offerLink, answerLink } from './link.ts';
 import type { Link } from './link.ts';
 import { openLink, openToAll, rememberWorld } from './openLink.ts';
+import { builtIn, openWho } from './openSelf.ts';
 import { relayLink } from './relay.ts';
 import { keepBeforeVisit, keptBeforeVisit } from './beforeVisit.ts';
 import { worldPart, readWorldPart } from './guestSave.ts';
@@ -45,20 +46,20 @@ const WAIT_MS = 5 * 60_000;
 const WAIT_POLL_MS = 2000;
 /** Checks at the door that may fail in a row: a phone in a lift, or a class behind one address asking too often. */
 const MISSES = 6;
-const WHO_KEY = 'crafty.friendWho', OPEN_KEY = 'crafty.openWho';
+const WHO_KEY = 'crafty.friendWho';
 
 const sleep = (ms: number) => new Promise<void>((done) => { setTimeout(done, ms); });
 const whyOf = (err: unknown) => (err instanceof SignalError ? err.kind : null);
 
 /** This browser at a friend's door, so that a host can turn it away for good (rooms.js knock): that host is told it. In the open worlds it
- *  goes by another, which only their server is told: with it anybody would be this player there, and could take down what they built. */
-function readWho(where = WHO_KEY, bytes = 8): string {
+ *  goes by another, which only their server is told (openSelf.ts): with it anybody would be this player there, and could take down what they built. */
+function readWho(): string {
   try {
-    const kept = localStorage.getItem(where);
-    if (kept && kept.length === bytes * 2 && /^[\w-]+$/.test(kept)) return kept;
+    const kept = localStorage.getItem(WHO_KEY);
+    if (kept && kept.length === 16 && /^[\w-]+$/.test(kept)) return kept;
   } catch { /* unreadable: a new one */ }
-  const who = Array.from(crypto.getRandomValues(new Uint8Array(bytes)), (b) => b.toString(16).padStart(2, '0')).join('');
-  try { localStorage.setItem(where, who); } catch { /* this visit only */ }
+  const who = Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, '0')).join('');
+  try { localStorage.setItem(WHO_KEY, who); } catch { /* this visit only */ }
   return who;
 }
 
@@ -479,7 +480,8 @@ async function moveIn(link: Link, hello: Message, still: () => boolean, fail: (p
   if (!w) { link.close(); return fail('lost'); }
   const world = w.t === 'welcome' && w.v === SPEAKS ? readWorldPart(w.world, SHARED_STATE) : null;
   const { id, players, state } = w, open = w.led === true;
-  if (open && typeof w.name === 'string') rememberWorld(w.name);
+  const name = open && typeof w.name === 'string' ? w.name : '', elsewhere = !!name && rememberWorld(name, isInt(w.mine) ? w.mine : 0);
+  let mine = isInt(w.mine) ? w.mine : 0;
   const { x, y, z } = isObject(w.at) ? w.at : {};
   const at = [x, y, z];
   if (!world || !isInt(id) || !isPlace(at)) {
@@ -489,8 +491,9 @@ async function moveIn(link: Link, hello: Message, still: () => boolean, fail: (p
   if (isInt(w.colour) && COLOURS[w.colour]) set({ card: { ...get().card, colour: w.colour } });
   set({ status: 'loading', role: 'guest', open });
   const enter = () => {
-    const p = play = createPlay({ host: false, led: open ? {} : undefined, card: get().card, changed, said: say, ended: end });
+    const p = play = createPlay({ host: false, led: open ? { built: (n) => builtIn(name, mine += n) } : undefined, card: get().card, changed, said: say, ended: end });
     p.enter(link, { id, players, state });
+    if (elsewhere) useGameStore.getState().addNotification?.('coop.homeFull', 'info');
     link.onClose = () => { end(link.spent ? 'relay' : 'lost'); if (open && link.cut) comeBack(); };
     keepGoing(p);
     window.addEventListener('pagehide', leaveWorld);
@@ -521,7 +524,7 @@ export async function joinOpenWorld(): Promise<Visit | null> {
       const link = await openLink(not), tries = not.length;
       if (typeof link === 'string') return fail(link);
       if (!still()) { link.close(); return null; }
-      const visit = await moveIn(link, { t: 'hello', v: SPEAKS, g: ourGame(), who: readWho(OPEN_KEY, 16), card: get().card }, still, (problem, world) => {
+      const visit = await moveIn(link, { t: 'hello', v: SPEAKS, g: ourGame(), who: openWho(), card: get().card }, still, (problem, world) => {
         if (problem !== 'full' || typeof world !== 'string' || !/^open-\d{1,4}$/.test(world) || not.includes(world) || tries === 3) return fail(problem);
         not.push(world);
         return null;
