@@ -1,6 +1,6 @@
 import React, { useRef, useState, useEffect, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Html } from '@react-three/drei';
+import { Html } from '@react-three/drei/web/Html.js';
 import { Outlines } from './Outlines.tsx';
 import * as THREE from 'three';
 import type { Ally, Mob } from '../ecs/entity.ts';

@@ -9,7 +9,6 @@ import { modelsFromDisk } from './_modelsFromDisk.js';
 // thirds of a metre over the sculpted husk's, so a crest hung in the air above it. The real models are read here, mounted
 // through the real CharacterBody, and the pieces are measured in the world.
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
-vi.mock('@react-three/drei', async () => ({ Outlines: (await import('@react-three/drei/core/Outlines.js')).Outlines }));
 modelsFromDisk();
 const { mountR3F } = await import('../gates/_r3f.jsx');
 const { CharacterBody, loadCharacter } = await import('../../src/render/CharacterBody.jsx');

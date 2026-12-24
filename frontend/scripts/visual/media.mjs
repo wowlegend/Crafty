@@ -79,7 +79,7 @@ async function open(browser, url, [width, height], query = '') {
     }
     (await use('/src/utils/turns.ts')).worldSeen(null); // what comes in takes a frame each of a game that runs by itself; this one stands until all of it is there
     clock.take({ hide: false });
-    window.__film = { L, clock, tools: { L, clock, store, S: () => store.getState(), use }, blind: () => blindRender(gl), see: () => gl.userData?.seeAgain?.() };
+    window.__film = { L, clock, tools: { L, clock, store, S: () => store.getState(), use }, blind: () => blindRender(gl, L.three().scene, () => L.three().camera), see: () => gl.userData?.seeAgain?.() };
   });
   say('standing in the world');
   return page;
