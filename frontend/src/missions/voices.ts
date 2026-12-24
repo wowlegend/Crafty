@@ -1,5 +1,5 @@
-// voices.ts — what the missions' sounds are made with, and the few they share. A mission's own are in missions/<id>/voices.ts;
-// all are registered into the bank when their chunk installs. The mix by ear is Kevin's.
+// voices.ts: what the missions' sounds are made with, and the few they share. A mission's own are in missions/<id>/voices.ts; all are
+// registered into the bank when their chunk installs.
 import { noise, synth } from '../audio/synth.ts';
 import { TAU } from '../utils/maths.ts';
 import type { Voices } from './types.ts';

@@ -7,10 +7,11 @@
 import * as THREE from 'three';
 import { cast, shaped } from './clay.ts';
 import { surface, plain } from './surfaces.ts';
-import { seeded, turned, block, bar, laid, put, mesh, around, ball, emblem } from './shapes.ts';
+import { turned, block, bar, laid, put, mesh, around, ball, emblem } from './shapes.ts';
 import type { V2, V3 } from './shapes.ts';
 import { PLATE, RAIL, PRESS } from './plan.ts';
-import { TAU, clamp01, smooth } from '../../utils/maths.ts';
+import { TAU, clamp01, smooth, seeded } from '../../utils/maths.ts';
+import { shapeOf } from '../../utils/shapes.ts';
 
 /** What a builder gives: a group to place, and what sets it for a frame from plain numbers. */
 export interface Part<State> { group: THREE.Group; set: (state: State) => void }
@@ -353,10 +354,8 @@ export function buildChest(made = chestClay()): Part<{ t?: number; open?: number
     const v = (q: number, h: number): Lit => { const x = long * q * (1 + 0.35 * h), z = deep * (1 + 0.55 * h); return [[x * c + z * s, rim + h * 1.05, z * c - x * s], 0.5 * (1 - q * q * (0.35 + 0.65 * h)) * (1 - h) ** 1.5]; };
     for (let i = -3; i < 3; i++) for (let j = 0; j < 3; j++) quad(v(i / 3, j / 3), v((i + 1) / 3, j / 3), v((i + 1) / 3, (j + 1) / 3), v(i / 3, (j + 1) / 3));
   }
-  const lg = new THREE.BufferGeometry();
-  lg.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3)); lg.setAttribute('color', new THREE.Float32BufferAttribute(lc, 4));
   const warm = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, blending: THREE.AdditiveBlending });
-  const beam = mesh([lg], warm, { cast: false, receive: false }), group = new THREE.Group();
+  const beam = mesh([shapeOf({ position: lp, color: lc })], warm, { cast: false, receive: false }), group = new THREE.Group();
   const coil = mesh([shaped(made.rope)], plain('rope', ropeSkin));
   group.add(oak, brass, coil, beam);
   let last = -1;

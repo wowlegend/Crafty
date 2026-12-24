@@ -19,6 +19,7 @@ import { film } from '../missions/shot.ts';
 import { blockingSurfaceUp } from '../input/inputLive.js';
 import { fightLook } from '../fight/fightView.ts';
 import { eyeOf } from '../render/playerEye.ts';
+import { wrapAngle } from '../utils/maths.ts';
 
 /** The part of the store the pup and its story use. A floor is a number only where Number.isFinite says so. */
 export type PetGame = Pick<GameState, 'pup' | 'missionShot' | 'missions' | 'isAlive' | 'beastFormActive' | 'gameCamera' | 'getMobFloor' | 'getMobGroundLevel'
@@ -160,7 +161,7 @@ export function stepPet(dt: number) {
   }
   if (f || going) {
     const turn = Math.atan2(dx, dz) - pet.yaw;
-    pet.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 9);
+    pet.yaw += wrapAngle(turn) * Math.min(1, dt * 9);
   }
   pet.mps += (went / dt - pet.mps) * Math.min(1, dt * 12);
 }

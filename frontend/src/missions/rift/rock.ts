@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { LIP, RADIUS, edgeAt } from './site.ts';
+import { shapeOf } from '../../utils/shapes.ts';
 
 /** The golden cracks' picture lies over this many metres (scripts/art/bake-rift.py). */
 const CRACKS_M = 56;
@@ -43,12 +44,7 @@ export function curtain(h: number, every = 6) {
     [0, 0.35, 1].forEach((k) => { p.push(a.x, k * h, a.z); uv.push(along / every, k * 0.5); const v = (1 - k) ** 1.6; c.push(v, v, v); });
     if (i) for (const k of [0, 1]) { const b = (i - 1) * 3 + k; index.push(b, b + 3, b + 4, b, b + 4, b + 1); }
   });
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
-  g.setIndex(index);
-  return g;
+  return shapeOf({ position: p, uv, color: c }, index);
 }
 const lump = (x: number, z: number) => Math.sin(x * 0.62 + 1) * Math.sin(z * 0.57 + 2) + 0.5 * Math.sin(x * 1.37 - z * 0.9) + 0.3 * Math.sin(z * 2.3 + x * 1.7);
 
@@ -81,10 +77,7 @@ function sheet(turns: number, rings: number, at: (i: number, k: number) => reado
     const n = (i + 1) % turns, o = k * turns, q = o + turns;
     index.push(o + i, q + i, q + n, o + i, q + n, o + n);
   }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
-  g.setIndex(index);
-  return g;
+  return shapeOf({ position: p }, index);
 }
 
 /** The great spires that hang from the island: where each has its root, how far it reaches and how wide it is there. */
@@ -203,9 +196,8 @@ class Growth {
   }
   /** `stay` corners of it are for every distance; the blades after them are for whoever is near (scene.tsx). */
   geometry(stay: number) {
-    const g = new THREE.BufferGeometry();
+    const g = shapeOf({ position: this.p, normal: this.n, color: this.c });
     g.userData.stay = stay;
-    for (const [name, list] of [['position', this.p], ['normal', this.n], ['color', this.c]] as const) g.setAttribute(name, new THREE.Float32BufferAttribute(list, 3));
     return g;
   }
 }

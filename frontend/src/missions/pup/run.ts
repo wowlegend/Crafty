@@ -17,6 +17,7 @@ import type { VoiceName } from '../../audio/voiceNames.ts';
 import { newPup } from '../../pets/pup.ts';
 import { pet, playerFeet, resetPet, type PetGame } from '../../pets/petBrain.ts';
 import { dismount, mount, riding } from '../../pets/ride.ts';
+import { wrapAngle } from '../../utils/maths.ts';
 
 /** What the story reads of the store past what the pup does. */
 type PupGame = PetGame & Partial<Pick<GameState, 'playerRigidBodyRef' | 'setWeatherMoodBoost' | 'exitBeastForm'>>;
@@ -175,7 +176,7 @@ export function makePup(deps: MissionDeps<PupGame>) {
   };
 
   const settle = (m: Mother, x: number, z: number, feet: number) => { const y = floorAt(x, z, feet); m.x = x; m.z = z; m.y = Number.isFinite(y) ? y : site()!.ground(x, z); m.placed = true; };
-  const face = (m: Body, q: Spot, k: number) => { const turn = Math.atan2(q.x - m.x, q.z - m.z) - m.yaw; m.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, k); };
+  const face = (m: Body, q: Spot, k: number) => { const turn = Math.atan2(q.x - m.x, q.z - m.z) - m.yaw; m.yaw += wrapAngle(turn) * Math.min(1, k); };
 
   const stepMother = (p: Place, dt: number) => {
     const r = record();

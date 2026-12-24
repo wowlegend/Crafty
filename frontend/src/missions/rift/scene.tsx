@@ -21,6 +21,7 @@ import { ROOT, STONES, WALL_H, curtain, drift, islandGreen, islandTop, islandUnd
 import { clothes } from '../../world/landMesh.ts';
 import { turn } from '../../utils/turns.ts';
 import { VENT, type Offer, type RiftRun } from './run.ts';
+import { metresTo } from '../away.ts';
 
 interface RunProps { run: RiftRun }
 type Light = { intensity: number };
@@ -109,10 +110,6 @@ const kit = once(() => {
   };
 });
 
-const away = (run: RiftRun) => {
-  const s = run.site(), p = useGameStore.getState().playerPosition as { x: number; z: number } | null;
-  return s && p ? Math.hypot(p.x - s.x, p.z - s.z) : Infinity;
-};
 const pulse = (now: number, ms: number, k = 0) => 0.5 + 0.5 * Math.sin((now / ms) * Math.PI * 2 + k);
 /** How bright the island's gold burns: low until a run, higher with every wave, and a surge as each begins. */
 const heatOf = (run: RiftRun, now: number) => {
@@ -134,7 +131,7 @@ export function RiftFar({ run }: RunProps) {
   }, -1);
   useFrame((_, delta) => {
     if (!root.current) return;
-    const d = away(run), now = worldNow(), k = kit(), dt = worldDelta(delta);
+    const d = metresTo(run.site()), now = worldNow(), k = kit(), dt = worldDelta(delta);
     root.current.visible = d < SEEN_M;
     if (d >= SEEN_M) return;
     for (const g of [k.island, ...k.drift]) g.green.setDrawRange(0, d < BLADES_M ? Infinity : g.green.userData.stay);

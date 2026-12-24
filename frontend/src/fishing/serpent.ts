@@ -3,6 +3,8 @@
 import * as THREE from 'three';
 import type { Triple } from '../types/place.ts';
 import { smooth } from '../utils/maths.ts';
+import { shapeOf } from '../utils/shapes.ts';
+import { painted } from './fishModel.ts';
 
 /** How much larger than its numbers below it is drawn. */
 export const BIG = 2.1;
@@ -92,23 +94,7 @@ export function wrapSkin(g: THREE.BufferGeometry, spine: readonly THREE.Vector3[
   g.getAttribute('normal').needsUpdate = true;
 }
 
-/** Painted parts joined into one mesh. Each part is [geometry, colour]. */
-type Part = [THREE.BufferGeometry, string];
-function joined(parts: Part[]) {
-  const pos: number[] = [], nor: number[] = [], col: number[] = [];
-  for (const [g0, hex] of parts) {
-    const g = g0.index ? g0.toNonIndexed() : g0, c = new THREE.Color(hex), n = g.getAttribute('position').count;
-    for (const v of g.getAttribute('position').array) pos.push(v);
-    for (const v of g.getAttribute('normal').array) nor.push(v);
-    for (let i = 0; i < n; i++) col.push(c.r, c.g, c.b);
-    g0.dispose(); g.dispose();
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  return g;
-}
+type Part = Parameters<typeof painted>[0][number];
 const ball = (r: number, sx: number, sy: number, sz: number, x: number, y: number, z: number) => new THREE.SphereGeometry(r, 18, 12).scale(sx, sy, sz).translate(x, y, z);
 const cone = (r: number, h: number, tip: Triple, x: number, y: number, z: number) => {
   const g = new THREE.ConeGeometry(r, h, 7).translate(0, h / 2, 0);
@@ -125,8 +111,7 @@ function frill(s: number) {
     const mid = a.clone().add(b).multiplyScalar(0.5).lerp(root, 0.2);
     for (const v of [root, a, mid, root, mid, b]) at.push(v.x, v.y, v.z);
   }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
+  const g = shapeOf({ position: at });
   g.computeVertexNormals();
   return g;
 }
@@ -134,7 +119,7 @@ function frill(s: number) {
 /** The skull, looking down +z from where the neck ends, and the jaw, which opens about its own hinge at the origin. */
 export function headGeometry() {
   const teeth = (y: number, dir: number, n: number, len: number) => Array.from({ length: n }, (_, i) => both((s) => [cone(0.055, len, [0, dir, 0.15], s * (0.4 - 0.035 * i), y, 0.75 + i * 0.27), '#FFF8E4'])).flat();
-  const skull = joined([
+  const skull = painted([
     [ball(0.78, 1, 0.82, 1.15, 0, 0.16, 0.15), BACK],
     [ball(0.62, 0.86, 0.5, 1.7, 0, 0.12, 1.1), SIDE],
     [ball(0.3, 1.1, 0.7, 0.9, 0, 0.3, 1.9), BACK],
@@ -146,8 +131,8 @@ export function headGeometry() {
     ...[1, -1].flatMap((s) => RAYS.map((r): Part => [cone(0.07, r[1] * 1.12, rib(s, r).sub(new THREE.Vector3(s * 0.5, 0.1, -0.3)).toArray(), s * 0.5, 0.1, -0.3), '#FFE2A0'])),
     ...teeth(-0.06, -1, 5, 0.3),
   ]);
-  const eyes = joined(both((s) => [ball(0.2, 0.8, 1, 1, s * 0.56, 0.42, 0.82), '#FFD23A']));
-  const jaw = joined([
+  const eyes = painted(both((s) => [ball(0.2, 0.8, 1, 1, s * 0.56, 0.42, 0.82), '#FFD23A']));
+  const jaw = painted([
     [ball(0.56, 0.78, 0.26, 1.8, 0, -0.1, 0.98), SIDE],
     [ball(0.42, 0.72, 0.16, 1.75, 0, 0.0, 1), '#8E1F36'],
     [ball(0.2, 0.7, 0.3, 2.6, 0, 0.1, 1), '#F0607A'],

@@ -5,9 +5,9 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { clayOf, shaped } from './clay.ts';
 import { plain } from './surfaces.ts';
 import { THORNS, ROOMS, inOctagon } from './plan.ts';
-import { seeded, turned, bar, laid, put, mesh } from './shapes.ts';
+import { turned, bar, laid, put, mesh } from './shapes.ts';
 import type { V3 } from './shapes.ts';
-import { TAU, clamp01, smooth } from '../../utils/maths.ts';
+import { TAU, clamp01, smooth, seeded } from '../../utils/maths.ts';
 
 const lying = -Math.PI / 2;
 // ------------------------------------------------------------------------------------- the library's thorns

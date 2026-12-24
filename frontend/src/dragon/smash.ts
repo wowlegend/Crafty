@@ -50,7 +50,7 @@ export const destroyVoxelsInRadius = (centerPos: Point, radius: number, maxCount
 
     const newBlocks = new Map(store.worldBlocks);
     chosen.forEach(b => {
-        const cx = chunkOf(b.x); // the ONE chunk index (world/loadedChunks.ts, review #5 R6.7)
+        const cx = chunkOf(b.x);
         const cz = chunkOf(b.z);
         const lx = b.x - cx * CHUNK_SIZE;
         const lz = b.z - cz * CHUNK_SIZE;

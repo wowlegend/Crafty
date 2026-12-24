@@ -2,6 +2,7 @@
 // the gold that mends the world alight inside it and a gold band round its girdle.
 import React from 'react';
 import * as THREE from 'three';
+import { shapeOf } from '../../utils/shapes.ts';
 
 const SIDES = 8;
 /** The outline from the point up, [out, up]: the pavilion in two slopes, the girdle, the crown and the flat table. */
@@ -30,9 +31,7 @@ function jewel() {
       else { face(at(ring, i), at(ring + 1, i), at(ring + 1, i + 1)); face(at(ring, i), at(ring + 1, i + 1), at(ring, i + 1)); }
     }
   }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(tint, 3));
+  const g = shapeOf({ position: p, color: tint });
   g.computeVertexNormals(); // nothing is shared, so each face keeps its own
   return g;
 }

@@ -3,10 +3,9 @@
 // A shape is plain arrays (p, n, u, c, i); a `put` lays shapes into one frame, whichever material, and in the end each
 // material is one mesh. The parts that move have their own tools (shapes.ts), which work in three's geometries.
 import * as THREE from 'three';
-import { seeded } from './shapes.ts';
 import type { V3 } from './shapes.ts';
 import type { SurfaceName } from './surfaces.ts';
-import { TAU } from '../../utils/maths.ts';
+import { TAU, seeded } from '../../utils/maths.ts';
 
 /** [x, y] or [x, y, z]; of a profile, [out, up]. */
 export type Point = readonly number[];

@@ -11,7 +11,7 @@ import { handAnchors, installValueFloor, VIEWMODEL } from '../render/viewmodel.j
 import { SEA_LEVEL } from '../world/oceanProfile.ts';
 import { seaFaceAt } from '../world/seaFace.ts';
 import { FISH_BY_ID } from './fish.ts';
-import { fishGeometry, wriggle } from './fishModel.js';
+import { fishGeometry, painted, wriggle } from './fishModel.ts';
 import { fishPose } from './fishPose.ts';
 import type { Phase } from './line.ts';
 import Serpent from './SerpentView.tsx';
@@ -43,17 +43,7 @@ function flotsamGeometry(id: string) {
   const parts: [THREE.BufferGeometry, [number, number, number], string][] = id === 'soggyboot'
     ? [[new THREE.CapsuleGeometry(0.13, 0.26, 4, 10), [0, 0.12, 0.12], '#6B4A2E'], [new THREE.CapsuleGeometry(0.11, 0.3, 4, 10).rotateX(Math.PI / 2), [0, -0.12, -0.06], '#5A3C24'], [new THREE.CylinderGeometry(0.155, 0.155, 0.06, 12), [0, 0.34, 0.12], '#8A6A44']]
     : [[new THREE.CapsuleGeometry(0.13, 0.24, 4, 12), [0, -0.06, 0], '#3E8E6E'], [new THREE.CylinderGeometry(0.045, 0.06, 0.2, 10), [0, 0.26, 0], '#3E8E6E'], [new THREE.CylinderGeometry(0.05, 0.045, 0.09, 8), [0, 0.38, 0], '#C99A5E']];
-  const pos: number[] = [], nor: number[] = [], col: number[] = [];
-  for (const [g0, at, hex] of parts) {
-    const g = g0.translate(...at).toNonIndexed(), c = new THREE.Color(hex);
-    pos.push(...g.getAttribute('position').array); nor.push(...g.getAttribute('normal').array);
-    for (let i = 0; i < g.getAttribute('position').count; i++) col.push(c.r, c.g, c.b);
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  return g;
+  return painted(parts.map(([g, at, hex]) => [g.translate(...at), hex]));
 }
 
 /** What is on screen between frames. */

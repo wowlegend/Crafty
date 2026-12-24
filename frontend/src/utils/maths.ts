@@ -10,6 +10,11 @@ export const smoothstep = (a: number, b: number, v: number) => smooth((v - a) / 
 export const wrapAngle = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 /** 0 to 1 by chance, the same for the same `i` and `k` at every look and on every screen. */
 export const roll = (i: number, k = 0) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
+/** Numbers from 0 to 1 by chance, the same ones every time for a `seed`. */
+export function seeded(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
 /** `metres` out from `from` on the ground, on the bearing (x, z) has from it. */
 export function outFrom(x: number, z: number, from: { x: number; z: number }, metres: number) {
   const dx = x - from.x, dz = z - from.z, d = Math.hypot(dx, dz);

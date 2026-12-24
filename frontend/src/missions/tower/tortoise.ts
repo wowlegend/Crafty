@@ -6,11 +6,11 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { clayOf, shaped } from './clay.ts';
-import { seeded } from './shapes.ts';
 import { surface } from './surfaces.ts';
 import type { V2, V3 } from './shapes.ts';
 import type { SurfaceName } from './surfaces.ts';
-import { TAU, mix, smooth, smoothstep } from '../../utils/maths.ts';
+import { TAU, mix, smooth, smoothstep, seeded } from '../../utils/maths.ts';
+import { shapeOf } from '../../utils/shapes.ts';
 
 const { PI, sin, cos, abs, min, max, hypot, sqrt, exp, floor, atan2 } = Math;
 const clamp = (v: number, a = 0, b = 1) => min(b, max(a, v));
@@ -88,10 +88,9 @@ function sculpt(field: Field, [xs, ys, zs]: readonly [number[], number[], number
   return shape(pos, nor, uvs, col, index, bones ? who : null, share);
 }
 function shape(pos: number[], nor: number[] | null, uvs: number[], col: number[], index: number[], who: number[] | null = null, share: number[] = []) {
-  const g = new THREE.BufferGeometry(), set = (name: string, list: number[], n: number) => g.setAttribute(name, new THREE.Float32BufferAttribute(list, n));
-  set('position', pos, 3); set('uv', uvs, 2); set('color', col, 3); g.setIndex(index);
-  if (nor) set('normal', nor, 3); else g.computeVertexNormals();
-  if (who) { g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(who, 4)); set('skinWeight', share, 4); }
+  const g = shapeOf({ position: pos, normal: nor ?? undefined, uv: uvs, color: col }, index);
+  if (!nor) g.computeVertexNormals();
+  if (who) { g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(who, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(share, 4)); }
   return g;
 }
 type Corners = THREE.BufferGeometry['attributes'][string];

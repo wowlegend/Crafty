@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { worldDelta, worldNow } from '../../../game/worldClock.js';
 import { fogPicture } from './pictures.ts';
+import { shapeOf } from '../../../utils/shapes.ts';
 
 /** Each ring: how far in from the bank's edge (a share of its radius), how tall and how thick, how fast it drifts, how often its picture goes round. */
 const RINGS = [
@@ -25,10 +26,7 @@ function wall(round: number) {
     pos.push(Math.sin(a) * r, v, Math.cos(a) * r); uv.push(i / n * round, v);
   }
   for (let j = 0; j < up; j++) for (let i = 0; i < n; i++) { const q = j * (n + 1) + i; idx.push(q, q + 1, q + n + 2, q, q + n + 2, q + n + 1); }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
-  g.setAttribute('color', new THREE.BufferAttribute(new Float32Array((n + 1) * (up + 1) * 4).fill(1), 4));
-  return g;
+  return shapeOf({ position: pos, uv, color: new Float32Array((n + 1) * (up + 1) * 4).fill(1) }, idx);
 }
 /** A wall turned edge-on to the eye would show its rim as a line: each upright of it thins as it turns away. `x`, `z`: the eye, in the ring's own radii. */
 function turnAway(shape: THREE.BufferGeometry, x: number, z: number) {
@@ -44,9 +42,7 @@ function skirt() {
   const n = 72, rows: readonly (readonly [number, number])[] = [[0.5, 0], [0.7, 0.75], [0.98, 0.9], [1.06, 0.62], [1.16, 0.2], [1.28, 0]], pos: number[] = [], col: number[] = [], uv: number[] = [], idx: number[] = [];
   rows.forEach(([r, k], j) => { for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2, q = r * (1 + 0.03 * Math.sin(a * 5 + j) + 0.02 * Math.sin(a * 11)); pos.push(Math.sin(a) * q, 0, Math.cos(a) * q); col.push(1, 1, 1, k); uv.push(i / n * 6, 0.3 + r * 0.12); } });
   for (let j = 0; j + 1 < rows.length; j++) for (let i = 0; i < n; i++) { const q = j * (n + 1) + i; idx.push(q, q + n + 1, q + 1, q + 1, q + n + 1, q + n + 2); }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
-  return g;
+  return shapeOf({ position: pos, color: col, uv }, idx);
 }
 
 /** A bank of fog `r` metres in radius about its middle, standing on the water (its foot at y 0). `thick` 1 to 0 as it lifts. */

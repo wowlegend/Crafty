@@ -18,6 +18,7 @@ import { EYES, HOME, PERCH, RISE_MS } from './owl.ts';
 import { OPEN } from './kind.ts';
 import type { Statue } from './statues.ts';
 import type { Secrets } from './secrets.ts';
+import { shapeOf } from '../../utils/shapes.ts';
 
 const EARTH: Look = { kind: 'rock', color: '#8A6A48', tile: 0.8 };
 
@@ -34,11 +35,7 @@ function pool() {
     const at = 1 + (j - 1) * round + i, next = 1 + (j - 1) * round + ((i + 1) % round);
     if (j === 1) index.push(0, next, at); else index.push(at - round, next, at, at - round, next - round, next);
   }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  g.setIndex(index);
-  return g;
+  return shapeOf({ position: pos, color: col }, index);
 }
 
 /** A mouse of gold about 80 cm long, its nose along +z. */

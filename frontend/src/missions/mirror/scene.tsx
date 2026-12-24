@@ -16,7 +16,7 @@ import { BRONZE, GILT, GLASS, Glow, Post, Ring, type Look } from '../pieces.tsx'
 import { Chest, GlowLamp } from '../props.tsx';
 import { Burst } from '../Burst.tsx';
 import { light, shaded } from '../glows.ts';
-import { mix } from '../../utils/maths.ts';
+import { mix, wrapAngle } from '../../utils/maths.ts';
 import { BLAZE } from './run.ts';
 import { siteYaw, toLocal } from '../sites.ts';
 import { mirrorRoomAt } from './hall.ts';
@@ -100,7 +100,7 @@ function StandingMirror({ run, name }: RunProps & { name: MirrorKey }) {
     // The glass faces its normal, (cos, sin) on (x, z): a turn about y the other way round.
     const to = -(run.record().turns[name] * Math.PI) / 4;
     const cur = head.current.rotation.y;
-    const gap = Math.atan2(Math.sin((to - cur) * 2), Math.cos((to - cur) * 2)) / 2; // either face will do
+    const gap = wrapAngle((to - cur) * 2) / 2; // either face will do
     head.current.rotation.y = cur + gap * Math.min(1, worldDelta(delta) * 9);
     casterMoved(head.current);
   });

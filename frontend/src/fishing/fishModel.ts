@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import type { Triple } from '../types/place.ts';
 import type { FishBody } from './fish.ts';
 import { smooth } from '../utils/maths.ts';
+import { shapeOf } from '../utils/shapes.ts';
 
 const RINGS = 18, ROUND = 14;
 
@@ -68,10 +69,7 @@ export function fishGeometry(body: Readonly<FishBody>) {
   };
   eye(-1); eye(1);
 
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  g.setIndex(index);
+  const g = shapeOf({ position: pos, color: col }, index);
   g.computeVertexNormals();
   g.userData.rest = Float32Array.from(pos);
   g.userData.sway = Float32Array.from(sway);
@@ -83,4 +81,17 @@ export function wriggle(g: THREE.BufferGeometry, time: number, amount: number) {
   const p = g.getAttribute('position').array, r = g.userData.rest, s = g.userData.sway;
   for (let i = 0; i < s.length; i++) p[i * 3] = r[i * 3] + s[i] * amount * Math.sin(time - r[i * 3 + 2] * 4);
   g.getAttribute('position').needsUpdate = true;
+}
+
+/** Several shapes as one, each in its own colour. */
+export function painted(parts: readonly (readonly [THREE.BufferGeometry, color: THREE.ColorRepresentation])[]): THREE.BufferGeometry {
+  const position: number[] = [], normal: number[] = [], color: number[] = [];
+  for (const [of, hex] of parts) {
+    const g = of.index ? of.toNonIndexed() : of, c = new THREE.Color(hex);
+    for (const v of g.getAttribute('position').array) position.push(v);
+    for (const v of g.getAttribute('normal').array) normal.push(v);
+    for (let i = g.getAttribute('position').count; i > 0; i--) color.push(c.r, c.g, c.b);
+    of.dispose(); g.dispose();
+  }
+  return shapeOf({ position, normal, color });
 }

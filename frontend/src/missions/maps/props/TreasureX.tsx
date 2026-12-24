@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { worldDelta } from '../../../game/worldClock.js';
 import { useParts } from './parts.ts';
+import { shapeOf } from '../../../utils/shapes.ts';
 
 const RINGS = 22, SIDES = 60, HOLE = 0.95, BANK = 1.35, FOOT = 2.35;
 const lump = (a: number, r: number) => 0.5 * Math.sin(a * 3 + 1) + 0.3 * Math.sin(a * 7 + r * 4) + 0.2 * Math.sin(a * 13 - r * 7);
@@ -21,8 +22,8 @@ function bank(sand: string) {
     col.push(c.r, c.g, c.b);
   }
   for (let j = 0; j < RINGS; j++) for (let i = 0; i < SIDES; i++) { const q = j * (SIDES + 1) + i; idx.push(q, q + SIDES + 1, q + 1, q + 1, q + SIDES + 1, q + SIDES + 2); }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
+  const g = shapeOf({ position: pos, color: col }, idx);
+  g.computeVertexNormals();
   return g;
 }
 

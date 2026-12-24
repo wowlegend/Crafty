@@ -5,7 +5,8 @@
 import * as THREE from 'three';
 import type { V3 } from './shapes.ts';
 import type { SurfaceName } from './surfaces.ts';
-import { mix } from '../../utils/maths.ts';
+import { mix, seeded } from '../../utils/maths.ts';
+import { shapeOf } from '../../utils/shapes.ts';
 
 const { PI, sin, cos, abs, min, max, floor, hypot, SQRT2 } = Math;
 /** What the outside is made of: a surface, leaves, lit panes, or light spilt on what is near them. */
@@ -24,15 +25,9 @@ export const UP = V(0, 1, 0);
 export const clamp = (x: number, a = 0, b = 1): number => min(b, max(a, x));
 export const mul = (c: Colour, k: number): Colour => [c[0] * k, c[1] * k, c[2] * k];
 
-let seed = 7;
+let next = seeded(7);
 /** The next chance: 0 to `a`, or `a` to `b`. */
-export const rnd = (a = 1, b: number | null = null): number => {
-  seed = (seed + 0x6D2B79F5) | 0;
-  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-  const u = ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  return b === null ? u * a : a + u * (b - a);
-};
+export const rnd = (a = 1, b: number | null = null): number => (b === null ? next() * a : a + next() * (b - a));
 const hash = (x: number, y: number, z: number) => { const s = sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - floor(s); };
 /** Smooth noise, 0 to 1. */
 export const noise = (x: number, y = 0, z = 0): number => {
@@ -46,7 +41,7 @@ export const noise = (x: number, y = 0, z = 0): number => {
 // ------------------------------------------------------------------------------------------------ one heap a material
 
 let bins = new Map<Stuff, Heap>();
-export function begin(): void { bins = new Map(); seed = 7; }
+export function begin(): void { bins = new Map(); next = seeded(7); }
 export function finish(): Map<Stuff, Heap> { const all = bins; bins = new Map(); return all; }
 const bin = (name: Stuff): Heap => {
   let b = bins.get(name);
@@ -89,7 +84,7 @@ export function tri(name: Stuff, a: THREE.Vector3, b: THREE.Vector3, c: THREE.Ve
 
 // ---------------------------------------------------------------------------------------------------------- shapes
 
-export const soup = (pos: number[]): THREE.BufferGeometry => new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+export const soup = (position: number[]): THREE.BufferGeometry => shapeOf({ position });
 /** Flat polygons round the origin, each turned to face away from it. */
 export function hull(faces: readonly (readonly THREE.Vector3[])[]): THREE.BufferGeometry {
   const pos: number[] = [];

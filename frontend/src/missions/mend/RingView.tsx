@@ -15,6 +15,7 @@ import { arc, RING, signShape, SIGNS, type Arc } from './arcs.ts';
 import { COLOURS, goldLook, Kerb, mendedSteps, Moss, once, stepsOf, stoneLook } from './Seal.tsx';
 import { JOIN, JOINT, MIDDLE, PARTS, STEPS, WAY, wayAt, type HomeRing, type Part } from './ring.ts';
 import { smooth } from '../../utils/maths.ts';
+import { metresTo } from '../away.ts';
 
 const DRAWN_M = 260;
 const signs = Object.fromEntries(Object.keys(SIGNS).map((id) => [id, once(() => signShape(id))]));
@@ -117,9 +118,7 @@ export function HomeRingScene({ ring }: { ring: HomeRing }) {
   useFrame(() => {
     if (near === 2 && !ringShown.yet) ringShown.yet = drawn.current++ > MOST || (drawn.current > 2 && !stillToCome(all.current));
     if (asked.current++ % 15) return;
-    const p = useGameStore.getState().playerPosition as { x: number; z: number } | null;
-    if (!p) return;
-    const d = Math.hypot(p.x - HOME_RING.x, p.z - HOME_RING.z), now = d < 60 ? 2 : d < DRAWN_M ? 1 : 0;
+    const d = metresTo(HOME_RING), now = d < 60 ? 2 : d < DRAWN_M ? 1 : 0;
     if (now !== near) setNear(now);
     setWhere(`${HOME_RING.x},${HOME_RING.z}`); // another world's ring may stand elsewhere, and a body keeps the place it was made at
   });
