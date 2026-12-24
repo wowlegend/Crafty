@@ -61,7 +61,7 @@ import { startTerrain } from './world/terrainStream.js';
 import { useGameStore } from './store/useGameStore.jsx';
 import { GameMethods } from './GameMethods.ts';
 import { parseLookbookParam } from './render/lookbookState.js';
-import { loadNight, loadNightWhenBuilt } from './night/nightLoader.ts';
+import { loadNightWhenBuilt } from './night/nightLoader.ts';
 import { loadMissionsSurely } from './missions/missionLoader.ts';
 import { loadShipSurely } from './ship/loader.ts';
 import { loadFishingSurely } from './fishing/fishingLoader.ts';
@@ -97,19 +97,20 @@ function boot(installSeam: (() => void) | null) {
   startGame(ReactDOM.createRoot(document.getElementById('root')!));
   startTerrain(); // the ground of that world, built while the scene's code is still arriving
   // From here on what gets the game ready takes turns once there is a picture to hold up (utils/turns.ts).
-  worldSeen(useGameStore.getState().worldDrawn);
-  useGameStore.subscribe((s, was) => { if (s.worldDrawn !== was.worldDrawn) worldSeen(s.worldDrawn); });
-  const inSpareTime = (load: () => Promise<unknown>) => () => spare().then(load);
-  // The First Night's chunk, fetched once that world is built and drawn (night/nightLoader.js).
-  loadNightWhenBuilt(useGameStore, inSpareTime(surely(loadNight)));
+  const seen = ({ isSpawnChunkLoaded, worldDrawn }: ReturnType<typeof useGameStore.getState>) => isSpawnChunkLoaded && worldDrawn;
+  worldSeen(seen(useGameStore.getState()));
+  useGameStore.subscribe((s, was) => { if (seen(s) !== seen(was)) worldSeen(seen(s)); });
+  // The First Night's chunk, fetched once that world is built (night/nightLoader.js). It and the missions wait for nobody: a
+  // game may be saved at dusk, or behind a mission's shut door.
+  loadNightWhenBuilt();
   // The creature roster's chunk, fetched the same way (creatures/creatureLoader.js).
   loadNightWhenBuilt(useGameStore, surely(loadCreatures));
   // The missions' chunk, the same way (missions/missionLoader.js).
-  loadNightWhenBuilt(useGameStore, inSpareTime(loadMissionsSurely));
+  loadNightWhenBuilt(useGameStore, loadMissionsSurely);
   // The ship's, the same way (ship/loader.ts).
   loadNightWhenBuilt(useGameStore, loadShipSurely);
   // Fishing's (fishing/fishingLoader.js).
-  loadNightWhenBuilt(useGameStore, inSpareTime(loadFishingSurely));
+  loadNightWhenBuilt(useGameStore, () => spare().then(loadFishingSurely));
 }
 
 // A `?lookbook=1` page boots when the seam's chunk arrives; if that fetch fails the page stops with the error, and only

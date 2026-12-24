@@ -9,13 +9,13 @@ const UNDRAWN_MS = 250;
 const LONG_MS = 25;
 
 /** Null where no game was begun (a test, a tool): then nobody waits for anything. */
-let seen: boolean | null = null, going = false;
+let seen: boolean | null = null, going = false, before = 0; // the last frame looked at
 const wanted: (() => void)[] = [], idle: (() => void)[] = [];
 
 function next() {
   if (going || !seen || !(wanted.length || idle.length)) return;
   going = true;
-  let before = 0, rested = false, frame = 0;
+  let rested = false, frame = 0;
   const serve = () => {
     cancelAnimationFrame(frame);
     clearTimeout(undrawn);
