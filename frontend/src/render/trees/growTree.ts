@@ -271,13 +271,14 @@ class Tree {
       // A curtain of strands, each a stalk with its leaves down both sides of it.
       const vine = layer === LAYER.vine, n = Math.max(1, Math.round(width(0.5) * (vine ? 1.9 : 3.6))), long = pts[0][1] - pts[pts.length - 1][1], step = vine ? 0.36 : 0.4;
       for (let q = 0; q < n; q++) {
-        const off = (n === 1 ? 0 : q / (n - 1) - 0.5) * width(0.5) * 0.9 + (this.r() - 0.5) * 0.15, much = 0.62 + 0.38 * this.r(), own = phase + q * 0.37;
+        const off = (n === 1 ? 0 : q / (n - 1) - 0.5) * width(0.5) * 0.9 + (this.r() - 0.5) * 0.15, much = 0.62 + 0.38 * this.r(), own = phase + q * 0.37, sunk = 0.75 * this.r();
         const away = normal(pts[0], 0, 0, [0, 1, 0]);
-        // It comes out from under the crown, or its end stands over the leaves like a stick.
-        const line = [0, 0.14, 0.33, 0.67, 1].map((u) => add(add(along(pts, u * much), wide, off * (1 + 0.12 * Math.sin(u * 5 + q * 2))), [away[0] * -1.6, -0.55, away[2] * -1.6], u === 0 ? 0.45 : 0)), steps = Math.max(2, Math.round((long * much) / step));
-        this.tube(line, (u: number) => (vine ? 0.014 : 0.006) * (1 - 0.6 * u), { sides: 3, rings: 4, swing: swing * 0.6, phase: own, colour: () => (vine ? hex('#5A5A38') : hex('#8A9A4A')) });
+        // It rises out of the crown and bows over, each from a height of its own: a straight end stood over the leaves like a stick, and ends in a row like a rail.
+        const line = ([[0, -1, -0.6], [0, -0.45, -0.16], [0.03, 0, 0], [0.17, 0, 0], [0.4, 0, 0], [0.7, 0, 0], [1, 0, 0]] as const).map(([u, back, down]) =>
+          add(add(add(along(pts, u * much), wide, off * (1 + 0.12 * Math.sin(u * 5 + q * 2))), [away[0], 0, away[2]], back), [0, down - sunk * (1 - u), 0])), steps = Math.max(2, Math.round((long * much) / step));
+        this.tube(line, (u: number) => (vine ? 0.014 : 0.006) * Math.min(1, 0.4 + u * 4) * (1 - 0.6 * u), { sides: 3, rings: 6, swing: swing * 0.6, phase: own, colour: () => (vine ? hex('#5A5A38') : hex('#8A9A4A')) });
         for (let j = 0; j < steps; j++) {
-          const u = (j + 0.4) / steps, at = along(line, u), a = j * 2.4 + q, o = [Math.cos(a), 0, Math.sin(a)], stem = norm([o[0] * (vine ? 0.7 : 0.4), -1, o[2] * (vine ? 0.7 : 0.4)]), f = norm(add(o, [0, vine ? 0.7 : 0.4, 0]));
+          const u = 0.2 + (0.8 * (j + 0.4)) / steps, at = along(line, u), a = j * 2.4 + q, o = [Math.cos(a), 0, Math.sin(a)], stem = norm([o[0] * (vine ? 0.7 : 0.4), -1, o[2] * (vine ? 0.7 : 0.4)]), f = norm(add(o, [0, vine ? 0.7 : 0.4, 0]));
           twigWords(this.twigs, { at, stem, face: norm(sub(f, [stem[0] * dot(f, stem), stem[1] * dot(f, stem), stem[2] * dot(f, stem)])), size: 0.6 * (1.05 - 0.35 * u), bow: 0, col: colour(u, 0), ao: ao(at, u, 0), crown: normal(at, u, 0, f), hue: this.r() - 0.5, layer, sway: [this.bend(at[1]), swing * (0.2 + 0.8 * u), 0, own], through });
         }
       }
