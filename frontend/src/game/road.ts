@@ -13,7 +13,7 @@ export type Beat = (typeof BEATS)[number];
  *  of yet; `free` the story is told. */
 export type Goal = 'fight' | Beat | 'home' | 'ring' | Step | 'free';
 
-export type Traveller = Partial<Pick<GameState, 'questSpine' | 'missions' | 'bossTier' | 'bossDefeated' | 'hearthLit' | 'coach'>>;
+export type Traveller = Partial<Pick<GameState, 'questSpine' | 'missions' | 'bossTier' | 'bossDefeated' | 'hearthLit' | 'coach' | 'missionHere'>>;
 
 const record = (s: Traveller, id: string) => (s.missions?.[id] ?? {}) as { heard?: boolean; seen?: boolean; done?: boolean };
 
@@ -30,6 +30,14 @@ export function goalOf(s: Traveller): Goal | null {
   const known = next && (next === 'dragon' || record(s, next).heard === true || record(s, next).seen === true);
   if (pieceWaits(s.missions) && (!known || next === 'dragon')) return 'home';
   return !next ? 'free' : known ? next : 'ring';
+}
+
+/** The place whose own next step comes before the road's while the player is on its ground, or null: the one they are looking for,
+ *  or one they have been inside and not finished. Of any other they have been told nothing yet, and the game says nothing.
+ *  The Ember Rift is no step of the story (ui/hud/Way.tsx). */
+export function ground(s: Traveller): Step | null {
+  const here = STORY.find((id) => id === s.missionHere);
+  return here && !stepDone(s, here) && (record(s, here).seen === true || goalOf(s) === here) ? here : null;
 }
 
 /** What a settler on the road has to say (`settler.*`): something of what the player looks for now, or nothing before they are looking. */
