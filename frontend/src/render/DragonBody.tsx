@@ -14,7 +14,6 @@ import { bossCombat } from '../game/bossCombat.ts';
 import { lookbookDragonHold } from './lookbookState.ts';
 import { makeDragonInstance, stepDragonBody } from './dragonInstance.ts';
 import { dragonPose, heldTellPose, makeDragonMemory, makeDragonPose, type DragonPose } from './dragonPose.ts';
-import { useShadersBuilt } from './useShadersBuilt.ts';
 
 // The Shadow Dragon's authored body (render/models/boss-dragon.glb, scripts/art/sculpt/cast/dragon.py), drawn inside
 // BossEntity's group in place of the box body; the group still flies, turns and pitches it. Its pose is read each frame from
@@ -23,9 +22,6 @@ import { useShadersBuilt } from './useShadersBuilt.ts';
 // dragonEdge: brighter while it is downed). What burns inside it, the eyes and the fire between its plates,
 // is a mesh of its own, unlit in its painted colours: as a windup closes it climbs to the danger red BossEntity's glowHead
 // gives. A lazy chunk with three's GLTFLoader (render/dragonModel.js loads both).
-//
-// The body stays hidden until its shaders are built (useShadersBuilt), then calls `onReady`; BossEntity keeps the box
-// dragon up until then.
 const _at = new THREE.Vector3();
 const _to = new THREE.Color();
 // The fire at rest, over the bloom's threshold, and the sky's share of the body's light.
@@ -62,7 +58,7 @@ export const DragonBody = React.memo(({ gltf, edgeColor, bossPhase, glowIntensit
   useEffect(() => { headMatRef.current = told; return () => { headMatRef.current = null; }; }, [headMatRef, told]);
   const fire = useRef<THREE.MeshBasicMaterial>(null);
   const rootRef = useRef<THREE.Group>(null);
-  const built = useShadersBuilt(rootRef, inst, onReady, gltf);
+  useEffect(() => { onReady?.(); }, [onReady]);
   const mem = useMemo(makeDragonMemory, []);
   const pose = useMemo(makeDragonPose, []);
   const bones = useMemo(() => bonesOf(inst.root), [inst]);
@@ -106,7 +102,7 @@ export const DragonBody = React.memo(({ gltf, edgeColor, bossPhase, glowIntensit
 
   return (
     // name: what a test or the lookbook finds the authored dragon by
-    <group ref={rootRef} name="dragon-body" visible={built}>
+    <group ref={rootRef} name="dragon-body">
       <primitive object={inst.root} />
       {inst.meshes.map(({ mesh, part, like, near, far }) => (
         <skinnedMesh
@@ -121,7 +117,7 @@ export const DragonBody = React.memo(({ gltf, edgeColor, bossPhase, glowIntensit
           onBeforeShadow={far}
           onUpdate={(m) => m.bind(mesh.skeleton, mesh.bindMatrix)}
         >
-          {like ? <MobRealMaterial like={like} great={boss} emissiveIntensity={LIT_BY_ITSELF} /> : boss ? <GreatGlowMaterial ref={fire} vertexColors toneMapped={false} /> : <meshBasicMaterial ref={fire} vertexColors toneMapped={false} />}
+          {like ? <MobRealMaterial like={like} great={boss} own={!boss} emissiveIntensity={LIT_BY_ITSELF} /> : boss ? <GreatGlowMaterial ref={fire} vertexColors toneMapped={false} /> : <meshBasicMaterial ref={fire} vertexColors toneMapped={false} />}
         </skinnedMesh>
       ))}
     </group>

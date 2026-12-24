@@ -52,7 +52,7 @@ describe('mist', () => {
 describe('the scene fog node', () => {
   it('builds with nothing logged', async () => {
     const mesh = new W.Mesh(new W.BoxGeometry(), new W.MeshStandardNodeMaterial());
-    const { fragment, logged } = await buildNodeMesh(W.WGSLNodeBuilder, mesh, new W.Scene(), undefined, { fogNode: createHeightFogNode() });
+    const { fragment, logged } = await buildNodeMesh(mesh, new W.Scene(), undefined, { fogNode: createHeightFogNode() });
     expect(logged).toEqual([]);
     expect(fragment).toContain('exp(');
   });

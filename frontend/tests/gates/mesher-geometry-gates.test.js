@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { generateMesh } from '../../src/world/mesher.js';
-import { faceRoleOfNormal, FACE_ROLE } from '../../src/world/materialGrammar.js';
+import { FACE_ROLE } from '../../src/world/materialGrammar.js';
 
 // The FIRST behavioural gate on the greedy mesher. Until `generateMesh` was extracted from
 // terrain.worker.js it could not be imported at all (the worker assigns `self.onmessage` at module scope
@@ -14,6 +14,8 @@ import { faceRoleOfNormal, FACE_ROLE } from '../../src/world/materialGrammar.js'
 const CHUNK = 16;
 const HEIGHT = 256;
 const idx = (x, y, z) => x + CHUNK * (z + CHUNK * y);
+
+const faceRoleOfNormal = (ny) => (ny > 0.5 ? FACE_ROLE.top : ny < -0.5 ? FACE_ROLE.bottom : FACE_ROLE.side);
 
 /** A flat slab of `block` from y=0 up to (not including) `top`. */
 function slab(top, block = 1) {
@@ -271,7 +273,7 @@ describe('greedy mesher — face roles and side-face orientation', () => {
   const quads = world.positions.length / 12;
   const normalOf = (q) => [world.normals[q * 12], world.normals[q * 12 + 1], world.normals[q * 12 + 2]];
 
-  it('every quad\'s four normals are one axis unit vector whose role agrees with faceRoleOfNormal; grass shows all three roles', () => {
+  it('every quad\'s four normals are one axis unit vector whose role is the one it faces; grass shows all three roles', () => {
     const roles = { [FACE_ROLE.top]: 0, [FACE_ROLE.side]: 0, [FACE_ROLE.bottom]: 0 };
     let checked = 0, borderWall = 0;
     for (let q = 0; q < quads; q++) {

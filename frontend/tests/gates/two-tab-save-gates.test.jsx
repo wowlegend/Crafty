@@ -35,6 +35,7 @@ import { STRINGS } from '../../src/i18n/strings.js';
 
 // jsdom has touch events, so it reads as a touch device; two tabs side by side are a desktop's.
 vi.mock('../../src/input/touchDevice', async (orig) => ({ ...(await orig()), isTouchDevice: () => false, isTouchUIMode: () => false }));
+vi.mock('../../src/render/rendererBackend.ts', () => ({ cardFound: Promise.resolve(true) }));
 vi.mock('../../src/GameScene', () => ({ GameScene: () => null }));
 vi.mock('../../src/ui/HUD', () => ({ HUD: () => null }));
 vi.mock('../../src/ui/TouchControls', () => ({ default: () => null }));

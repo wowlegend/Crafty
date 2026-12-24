@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { getToonGradient, installRim, OUTLINE } from '../../../src/render/characterStyle.js';
+import { getToonGradient, OUTLINE } from '../../../src/render/characterStyle.js';
 
 function hull() {
   const m = new THREE.ShaderMaterial({
@@ -87,7 +87,7 @@ globalThis.drawSheet = async ({ data, cells, H, W, DIST, LOOK, PITCH, FOV, night
         o.frustumCulled = false;
         if (glow) o.material = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
         else if (o.material.normalMap) { o.castShadow = o.receiveShadow = true; o.material.emissiveIntensity = 2.2; for (const m of ['map', 'normalMap', 'roughnessMap']) o.material[m].anisotropy = 8; }
-        else { o.material = installRim(new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: getToonGradient(), wireframe: wire })); o.castShadow = o.receiveShadow = true; }
+        else { o.material = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: getToonGradient(), wireframe: wire }); o.castShadow = o.receiveShadow = true; }
       }
       o.geometry.computeBoundingBox(); low = Math.min(low, o.geometry.boundingBox.min.y);
       if (!glow && !/-face$/.test(o.name) && !noInk) inks.push(o);

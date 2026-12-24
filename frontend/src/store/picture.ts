@@ -23,7 +23,7 @@ export interface PictureTakes {
   setQualityTier: [tier: Tier, litAs?: Tier | null];
   setDangerLevel: [level: number];
   setWeatherMoodBoost: [boost: number, from?: 'weather' | 'mission'];
-  setIsWebGLContextLost: [lost: boolean];
+  setGraphicsLost: [lost: boolean];
   setGraphicsReturning: [returning: boolean];
 }
 
@@ -39,8 +39,8 @@ export const picture = (set: SetState) => ({
   renderDistancePin: null,
   pointsEased: 1,
   pictureHeld: false,
-  isWebGLContextLost: false,
-  setIsWebGLContextLost: (lost) => set({ isWebGLContextLost: lost }),
+  graphicsLost: false,
+  setGraphicsLost: (lost) => set({ graphicsLost: lost }),
   graphicsReturning: false,
   setGraphicsReturning: (returning) => set({ graphicsReturning: returning }),
 

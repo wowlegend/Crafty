@@ -19,8 +19,8 @@ import { turn } from '../utils/turns.ts';
 import { loadPlace } from './placeModels.ts';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import type { createGroundIndex } from '../world/groundIndex.ts';
-import { makePlaceMaterial, hearthFireMaterials } from './placeMaterial.ts';
-import { hearthFire } from './hearthFire.ts';
+import { createPlaceNodeMaterial } from './placeNodeMaterial.ts';
+import { hearthFireNodes } from './hearthFireNode.ts';
 import { hearthGlowRef } from './hearthGlow.ts';
 import { grow } from './villageGreen.ts';
 import { buildVillage, drawFor, villageColumns, villageRoofs, villageSolids, WALL_FOOT_M, WALL_TOP_M, type Models } from './villageGeometry.ts';
@@ -58,7 +58,7 @@ export async function loadVillageModels(load: (url: string) => ReturnType<typeof
 
 // The fire's sheets of flame about its middle: [x, z, metres across, metres high, how bright].
 const FLAMES = [[0, 0, 1.7, 2.2, 0.9], [0.26, 0.14, 1.15, 1.45, 0.75], [-0.28, 0.1, 1.1, 1.55, 0.75], [0.04, -0.3, 1.2, 1.35, 0.7], [-0.1, 0.3, 0.95, 1.05, 0.7], [0.36, -0.12, 0.8, 0.95, 0.65]];
-/** They as one geometry: a quad each (render/hearthFireNode.ts, and hearthFire.ts under WebGL). */
+/** They as one geometry: a quad each (render/hearthFireNode.ts). */
 function flameGeometry() {
   const g = puffGeometry(FLAMES.map(([x, z]) => ({ p: new THREE.Vector3(HUB_FIRE.x + x, PAD_TOP + 0.24, HUB_FIRE.z + z), size: 1 })), 1);
   FLAMES.forEach(([, , wide, high, bright], i: number) => g.getAttribute('aPuff').array.set([i * 0.37, wide, high, bright], i * 4));
@@ -91,9 +91,9 @@ function puffGeometry(mouths: readonly Mouth[], each: number) {
 
 function Fire({ smoke }: { smoke: readonly Mouth[] }) {
   const made = useMemo(() => {
-    const kit = hearthFireMaterials(), { flame, embers } = kit ?? hearthFire;
+    const { flame, embers, smoke: rising } = hearthFireNodes;
     const at = [{ p: new THREE.Vector3(HUB_FIRE.x, PAD_TOP + 0.5, HUB_FIRE.z), size: 1 }];
-    return { flame: flameGeometry(), flameMat: flame(), sparks: puffGeometry(at, 30), sparkMat: embers(), puffs: kit && smoke.length ? puffGeometry(smoke, 22) : null, puffMat: kit?.smoke() };
+    return { flame: flameGeometry(), flameMat: flame(), sparks: puffGeometry(at, 30), sparkMat: embers(), puffs: smoke.length ? puffGeometry(smoke, 22) : null, puffMat: rising() };
   }, [smoke]);
   useEffect(() => () => { for (const x of Object.values(made)) x?.dispose?.(); }, [made]);
   const tongue = useRef<THREE.Mesh>(null);
@@ -116,7 +116,7 @@ export default function HubModels({ index, load = loadVillageModels }: { index?:
   const [village, setVillage] = useState<Village | null>(null);
   const [ways, setWays] = useState<THREE.BufferGeometry | null>(null);
   const { world, rapier } = useRapier();
-  const paint = useMemo(() => makePlaceMaterial({ lamps: true }), []), stands = useMemo(() => makePlaceMaterial({ lamps: true, opens: true }), []);
+  const paint = useMemo(() => createPlaceNodeMaterial({ lamps: true }), []), stands = useMemo(() => createPlaceNodeMaterial({ lamps: true, opens: true }), []);
   const near = useRef<THREE.Group>(null), far = useRef<THREE.Mesh>(null);
   useEffect(() => {
     let live = true;
@@ -124,7 +124,6 @@ export default function HubModels({ index, load = loadVillageModels }: { index?:
       const v = await buildVillage(models, ground, PAD_TOP, turn);
       await turn();
       const roofs = villageRoofs(models, ground, PAD_TOP);
-      for (const g of villageParts(v)) paint.prepare(g);
       await turn();
       if (!live) return;
       setVillage({ ...v, tower: models.watchtower?.solid, roofs });
@@ -159,14 +158,14 @@ export default function HubModels({ index, load = loadVillageModels }: { index?:
       const level = useGameStore.getState().getMobGroundLevel;
       if (!level || !HUB_LANES.every(({ way }) => way.every(([x, z]) => Number.isFinite(level(x, z))))) return;
       clearInterval(timer);
-      made = paint.prepare(village.ways((x: number, z: number) => { const y = level(x, z); return y !== null && Number.isFinite(y) ? y : ground(x, z); }));
+      made = village.ways((x: number, z: number) => { const y = level(x, z); return y !== null && Number.isFinite(y) ? y : ground(x, z); });
       setWays(made);
     };
     const timer = setInterval(lay, 400);
     lay();
     return () => { clearInterval(timer); setWays(null); made?.dispose(); };
-  }, [village, paint]);
-  useEffect(() => () => { paint.material.dispose(); stands.material.dispose(); }, [paint, stands]);
+  }, [village]);
+  useEffect(() => () => { paint.dispose(); stands.dispose(); }, [paint, stands]);
   useFrame(({ camera }) => {
     if (!near.current || !far.current) return;
     const away = Math.hypot(camera.position.x, camera.position.z) > FAR_M;
@@ -182,13 +181,13 @@ export default function HubModels({ index, load = loadVillageModels }: { index?:
   return (
     <group name={`village-${HUB_BUILDINGS.length}`}>
       <group ref={near}>
-        {village.houses.map(({ kind, geometry }) => <mesh key={kind} name={`village-${kind}`} geometry={geometry} material={stands.material} userData={wear} castShadow receiveShadow />)}
-        <mesh name="village-about" geometry={village.about} material={stands.material} userData={wear} castShadow receiveShadow />
-        <mesh name="village-floor" geometry={village.floor} material={paint.material} userData={wear} receiveShadow />
-        {ways && <mesh name="village-ways" geometry={ways} material={paint.material} userData={wear} receiveShadow />}
+        {village.houses.map(({ kind, geometry }) => <mesh key={kind} name={`village-${kind}`} geometry={geometry} material={stands} userData={wear} castShadow receiveShadow />)}
+        <mesh name="village-about" geometry={village.about} material={stands} userData={wear} castShadow receiveShadow />
+        <mesh name="village-floor" geometry={village.floor} material={paint} userData={wear} receiveShadow />
+        {ways && <mesh name="village-ways" geometry={ways} material={paint} userData={wear} receiveShadow />}
         <Fire smoke={village.smoke} />
       </group>
-      <mesh ref={far} name="village-far" geometry={village.far} material={paint.material} userData={wear} visible={false} />
+      <mesh ref={far} name="village-far" geometry={village.far} material={paint} userData={wear} visible={false} />
     </group>
   );
 }

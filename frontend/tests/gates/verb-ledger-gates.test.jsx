@@ -38,7 +38,6 @@ vi.mock('../../src/game/simRandom.js', () => ({ simStream: () => () => Math.rand
 
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
 vi.mock('@react-three/rapier', () => import('@react-three/rapier/dist/react-three-rapier.esm.js'));
-vi.mock('@react-three/drei', () => import('@react-three/drei/index.js'));
 const H = vi.hoisted(() => ({ live: null, inbox: [], breaks: [], places: 0, rapier: null, remount: null }));
 vi.mock('../../src/world/terrain.worker.js?worker', () => ({
   default: class FakeTerrainWorker {

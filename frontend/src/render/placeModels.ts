@@ -39,9 +39,3 @@ export async function loadPlace(url: string, load: (url: string) => Promise<{ sc
   return out;
 }
 
-/** The painted colour as the classic material reads it: linear rgb, no alpha (the node material unpacks it itself). */
-export function classicColours(g: THREE.BufferGeometry) {
-  const c = g.getAttribute('color');
-  g.setAttribute('color', new THREE.BufferAttribute(numbersOf(c, 3).map((v) => v ** 2), 3));
-  return g;
-}

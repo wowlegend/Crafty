@@ -1,47 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { PerspectiveCamera, Mesh, BoxGeometry, MeshBasicMaterial } from 'three';
-import { BloomEffect } from 'postprocessing';
 import { sunArcDirection, sampleMood, MOOD_SCALARS, SUN_ARC_SWING } from '../../src/render/mood.js';
-import { SUN_HORIZON_EPS } from '../../src/render/Atmosphere.jsx';
-import { applyPostTier, GatedGodRaysEffect } from '../../src/render/postFx.jsx';
-import { TIERS } from '../../src/render/quality.js';
 
 /**
- * THE SUN ARC — QUEUE.md B1, "the biggest one and it is mostly already written".
- *
- * WHAT WAS WRONG. `game/dayPhase.js` has exported `cycleFraction(gameTime)` all along (0 = dawn,
- * 0.25 = noon, 0.5 = dusk, 0.75 = midnight) and its own comment says it "drives the day-phase dial's
- * sun/moon orbit angle" — but its only references were inside dayPhase.js itself. `MOOD_SCALARS` held
- * `sunPos` as three fixed constants. So the HUD dial showed a sun travelling dawn to dusk while the sun
- * in the sky did not move: the game contradicted its own instrument.
- *
- * WHY THE MAPPING IS NOT A GREAT-CIRCLE ROTATION, which is the obvious construction and is wrong here.
- * Rodrigues-rotating the noon vector about a horizontal axis overshoots: the moods sit at ~33 degrees of
- * elevation, so a 90-degree rotation puts the sun well BELOW the horizon, and it would set less than a
- * quarter of the way through the day. `isDayAtUnit` makes fraction 0..0.5 the DAY, so the sun must be up
- * across exactly that span. Elevation and azimuth are therefore driven separately.
- *
- * THE HAZARD THIS ALSO HAD TO HANDLE, found by searching before building rather than after. three.js#18446
- * records that the OFFICIAL godrays example flips its shaft downwards when "the signs of the sun's screen
- * space position vector components change" — which an arcing sun crosses at every dawn and dusk by
- * construction. An arc shipped without a horizon gate would have introduced a visible defect at exactly
- * the two moments the arc exists to create. Hence the gate, and hence a positive epsilon rather than 0:
- * exactly at the horizon is where that projection is least stable.
- *
- * Mutation-Proof: 5 mutations.
- *   M1 elevation ignores the fraction (fixed at noon)      -> arc + day-span cases RED
- *   M2 azimuth ignores the fraction                         -> opposite-horizons case RED
- *   M3 SUN_ARC_SWING -> 0                                   -> opposite-horizons case RED (it would rise
- *      and set on the SAME bearing, which still "arcs" and is the defect a naive check would pass)
- *   M4 noon no longer returns the mood's own bearing         -> noon-preservation case RED (this is what
- *      keeps every mood's authored sun direction exact)
- *   M5 sampleMood applies the arc even when cycle is omitted -> additive case RED
- * mood.js / Atmosphere.jsx restored from cp backups and diffed byte-identical after each.
- * The arc lives in render/sunArc.js (re-exported by mood.js).
- *
- * BLIND SPOT, stated (R7): nothing here proves the sun LOOKS right moving, nor that the god rays stop
- * cleanly at the horizon in a real frame. Both need the re-baseline already owed since postprocessing
- * 6.39.1 -> 6.39.5, which this change adds to. What is executed is the GEOMETRY and the gating decision.
+ * THE SUN'S ARC (render/sunArc.ts, re-exported by mood.ts): it rises, peaks and sets with the hour, on opposite horizons, and stands where each mood put it at noon. Its height
+ * and its bearing are driven apart: a noon vector turned about a flat axis would set less than a quarter of the way through the day.
  */
 const unit =(v) => { const l = Math.hypot(...v) || 1; return v.map((x) => x / l); };
 const elevDeg = (d) => (Math.asin(Math.max(-1, Math.min(1, d[1]))) * 180) / Math.PI;
@@ -100,23 +62,4 @@ describe('sun arc geometry', () => {
     expect(arced[1]).toBeCloseTo(0, 6);                  // and the arc really did apply
   });
 
-  it('the GodRays pass is gated on the sun being above the horizon (three.js#18446 sign flip)', () => {
-    expect(SUN_HORIZON_EPS).toBeGreaterThan(0); // not exactly 0: the horizon is the unstable region
-    // RE-POINTED 2026-10-27 (plan 2026-10-27-crafty-steady-cool item c). This asserted the JSX mount condition
-    // `q.godRays && sunMesh && sunAboveHorizon &&` in GameScene. The gate is no longer a MOUNT — every unmount leaked the
-    // effect and rebuilt the chain — but render/postFx.jsx applyPostTier, which GATES the built-once effect (its render
-    // work skipped, its blend opacity 0). So this now drives that gate with the arc's own noon and midnight, through
-    // Atmosphere's horizon predicate, on a real GodRaysEffect.
-    const fx = {
-      bloom: new BloomEffect(),
-      godRays: new GatedGodRaysEffect(new PerspectiveCamera(), new Mesh(new BoxGeometry(), new MeshBasicMaterial()), {}),
-    };
-    const noon = MOOD_SCALARS.explore.sunPos;
-    const above = (fraction) => sunArcDirection(noon, fraction)[1] > SUN_HORIZON_EPS; // Atmosphere's predicate
-    expect([above(0.25), above(0.75)], 'SETUP: the arc no longer puts noon up and midnight down').toEqual([true, false]);
-    applyPostTier(fx, TIERS.high, above(0.75));
-    expect(fx.godRays.gated, 'god rays cast at midnight').toBe(true);
-    applyPostTier(fx, TIERS.high, above(0.25));
-    expect(fx.godRays.gated, 'god rays gated at noon').toBe(false);
-  });
 });

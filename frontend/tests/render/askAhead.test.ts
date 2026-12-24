@@ -6,6 +6,7 @@ function card() {
   const calls: string[] = [], device: Record<string, (what: object) => object> = {};
   for (const how of ['createShaderModule', 'createBindGroupLayout', 'createPipelineLayout']) device[how] = () => { calls.push(how); return { how }; };
   for (const how of ['createRenderPipelineAsync', 'createComputePipelineAsync']) device[how] = async (what) => { calls.push(how); if ((what as { broken?: boolean }).broken) throw new Error('no such program'); return { of: what }; };
+  device.createRenderPipeline = (what) => { calls.push('createRenderPipeline'); return { of: what }; };
   return { device, calls };
 }
 /** The only one of a list, its text all of the lines but the first. */
@@ -14,9 +15,9 @@ const program = (code: string, more = {}): [Programs, number] => [{ soon: 0, lin
   vertex: { module: { $: ['createShaderModule', { code: [1, code.split(' ').length] }] } }, fragment: { targets: [{ format: CANVAS }] }, ...more,
 } as never] as Made] }, 0];
 /** What the renderer does: its own parts, in an order and with labels of its own. */
-const renderer = (device: Record<string, (what: object) => object>, code: string, format = 'bgra8unorm') => {
+const renderer = (device: Record<string, (what: object) => object>, code: string, format = 'bgra8unorm', how = 'createRenderPipelineAsync') => {
   const layout = device.createPipelineLayout!({ bindGroupLayouts: [device.createBindGroupLayout!({ entries: [{ buffer: {}, binding: 0, texture: undefined }] })] });
-  return device.createRenderPipelineAsync!({ fragment: { targets: [{ format }] }, vertex: { module: device.createShaderModule!({ code, label: 'x' }) }, layout, label: 'land_25' });
+  return device[how]!({ fragment: { targets: [{ format }] }, vertex: { module: device.createShaderModule!({ code, label: 'x' }) }, layout, label: 'land_25' });
 };
 
 describe('programs asked for ahead', () => {
@@ -27,6 +28,18 @@ describe('programs asked for ahead', () => {
     expect(calls).toEqual(asked);
     expect(await got).toHaveProperty('of');
     expect(told).toEqual({ asked: 1, taken: 1 });
+  });
+
+  it('are there for what is asked for on the spot, once they are built, and hold nobody up before', async () => {
+    const { device, calls } = card(), { ahead, told } = handOut(device, 'bgra8unorm'), spot = () => renderer(device, 'land\nhills', 'bgra8unorm', 'createRenderPipeline');
+    const built = ahead(...program('land hills'));
+    spot();
+    expect(calls.at(-1)).toBe('createRenderPipeline');
+    expect(told.taken).toBe(0);
+    const there = await built;
+    expect(spot()).toBe(there);
+    expect(calls.filter((c) => c === 'createRenderPipeline')).toHaveLength(1);
+    expect(told.taken).toBe(1);
   });
 
   it('are left alone when the renderer wants another, by its text, its layout or the canvas', () => {

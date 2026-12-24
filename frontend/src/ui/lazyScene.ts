@@ -3,7 +3,7 @@
 // before the first word of the title could draw. index.html asks for them at low priority beside the entry
 // (vite.config.js preloadScene), so the world starts no later for it.
 import { createElement, lazy, useEffect, useState, type ComponentProps } from 'react';
-import { rendererChosen } from '../render/rendererBackend.js';
+import { cardFound } from '../render/rendererBackend.ts';
 import { askDevice } from '../render/askDevice.ts';
 import { loadBlockTexels } from '../world/blockTexels.js';
 import { useGameStore } from '../store/useGameStore.jsx';
@@ -11,13 +11,11 @@ import { attemptBoot } from '../game/worldBoot.js';
 import { sessionStore } from '../game/worldSwitch.ts';
 import { reloadPage } from '../game/pageReload.ts';
 import { lineAnswers, orOpenAgain } from '../utils/openAgain.ts';
+import { NoCard } from './NoCard.tsx';
 
-// Asked for as this module runs, not at the first render of <GameScene>: the title draws while it loads.
-// The post chain waits its turn: the page fetches it beside the scene, and both import three.
-const world = Promise.all([import('../GameScene.jsx'), askDevice().then(() => rendererChosen), loadBlockTexels()]).then(async ([m, webgpu]) => {
-  if (!webgpu) await import('../render/postChain.jsx');
-  return m.GameScene;
-});
+// Asked for as this module runs, not at the first render of <GameScene>: the title draws while it loads. With no card to draw it nothing of the world is
+// mounted, and in its place the page says what would help.
+const world = Promise.all([import('../GameScene.jsx'), import('../render/webgpuRenderer.ts'), askDevice().then(() => cardFound), loadBlockTexels()]).then(([m, , card]) => (card ? m.GameScene : NoCard as unknown as typeof m.GameScene));
 // The bars, the compass and the notices stand over the world, so they come beside it and not before the title.
 const bars = import('./HUD.tsx').then((m) => ({ default: m.HUD }));
 // Neither waits for the other, and with one of them lost the page opens itself again. What is lost for good is thrown where it
@@ -31,7 +29,7 @@ export const HUD = lazy(() => hud);
 
 type Scene = Awaited<typeof scene>;
 
-/** The game's canvas and everything in it. It mounts once its code is here and the renderer is chosen
+/** The game's canvas and everything in it. It mounts once its code is here and it is known what draws
  *  (render/rendererBackend.js), since the Canvas builds its renderer once, at mount. Kept in state rather than suspended
  *  on: React holds back what a Suspense boundary was waiting for until 300 ms after the last fallback anywhere, and the
  *  title shows one as it draws, so a page with the scene already in its cache would wait for nothing. */

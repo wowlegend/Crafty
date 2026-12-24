@@ -69,7 +69,7 @@ beforeEach(() => {
   h.camera = new THREE.PerspectiveCamera(75, 16 / 9, 0.1, 500);
   t = 0; mobs = [];
   resetInput();
-  useGameStore.setState({ ...Object.fromEntries(PANEL_FLAGS.map((f) => [f, false])), endingPending: false, isWebGLContextLost: false, gameStarted: true, atTitle: false,
+  useGameStore.setState({ ...Object.fromEntries(PANEL_FLAGS.map((f) => [f, false])), endingPending: false, graphicsLost: false, gameStarted: true, atTitle: false,
     isAlive: true, addNotification: () => {}, getMobGroundLevel: () => 50 });
   playerFight.kit = { style: 'sword', moves: {} };
   render(<Player isWorldBuilt />);

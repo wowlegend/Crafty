@@ -1,5 +1,5 @@
-// The ground's photographed surfaces under WebGPU: two texture arrays (public/ground, cut by groundSheets.worker.ts), and
-// the nodes that lay them over the land. Only the WebGPU path imports this module.
+// The ground's photographed surfaces: two texture arrays (public/ground, cut by groundSheets.worker.ts), and
+// the nodes that lay them over the land.
 //
 // A pixel of ground takes the two surfaces that weigh most there, read once each from above, and rock from the sides it
 // faces, so nothing stretches down a cliff. Where two meet, the higher texels of the one stand through the other: pebbles

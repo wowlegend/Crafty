@@ -7,12 +7,12 @@ import {
 import * as THREE from 'three';
 import type { FoliageTextures } from './foliage.ts';
 import type { Float, Tint, Vec3 } from '../../types/nodes.ts';
-import { sight } from '../seeThroughNode.ts';
+import { gone, sight } from '../seeThroughNode.ts';
 import { looksBack, windAt, windTime, windTimeWas, windWas } from '../windNode.ts';
 import { cloudShadeNode } from '../landNodes.js';
 import { skyFrameRef, sunDirRef, cloudCoverRef } from '../mood.js';
 
-// The trees under WebGPU: bark and leaves in one draw a kind, a variant and a level (render/TreeField.jsx). Everything a
+// The trees: bark and leaves in one draw a kind, a variant and a level (render/TreeField.jsx). Everything a
 // tree is comes in three instanced vectors: `treeAt` its foot and size, `treeTurn` its heading and lean, `treeLook` its
 // hue, its value, a phase of its own and which share of a cross-fade it draws (render/trees/forest.ts).
 
@@ -99,7 +99,7 @@ export class TreeNodeMaterial extends NodeMaterial {
 
   constructor(layers: FoliageTextures) {
     super();
-    this.name = 'trees (node)';
+    this.name = 'trees';
     this.userData.leafy = true; // render/sunShadowFilter.ts
     this.lights = true;
     this.fog = true;
@@ -159,7 +159,8 @@ export class TreeNodeMaterial extends NodeMaterial {
       const far = max(length(sight.xyz), 0.001), along = dot(positionView, sight.xyz).div(far), off = length(positionView.sub(sight.xyz.mul(along.div(far))));
       const between = max(smoothstep(1.7, 2.9, off).oneMinus().mul(smoothstep(far.sub(1.3), far.sub(0.3), along).oneMinus()), smoothstep(1.4, 3.4, eye).oneMinus()).mul(sight.w);
       const thin = smoothstep(0.06, 0.36, face).oneMinus().mul(0.5).add(max(smoothstep(0.5, 1.5, eye).oneMinus(), between).mul(0.55));
-      const kept = texel.a.greaterThan(thin.add(0.5)).or(leaf.lessThan(0.5));
+      // A trunk opens round the hero as a wall does: the lens goes through it (player/probe.ts lensStops).
+      const kept = select(leaf.lessThan(0.5), gone({ cuts: true }).not(), texel.a.greaterThan(thin.add(0.5)));
       // Two levels share a crossing tree pixel by pixel: one draws what the other leaves. TAA melts the two.
       const n = fract(interleavedGradientNoise(screenCoordinate.xy).add(u.tick.mul(0.618034)));
       const mine = select(share.greaterThanEqual(0), n.lessThan(share), n.greaterThanEqual(share.negate()));
@@ -221,7 +222,7 @@ export class TreeNodeMaterial extends NodeMaterial {
 export class TreeShadowNodeMaterial extends TreeNodeMaterial {
   override compose(layers: FoliageTextures) {
     super.compose(layers);
-    this.name = 'tree shadows (node)';
+    this.name = 'tree shadows';
     this.castShadowPositionNode = this.positionNode;
     this.positionNode = Fn(() => { positionPrevious.assign(vec3(0)); return vec3(0); })();
   }

@@ -19,7 +19,7 @@ import type { Float, Tint, Vec3, Vec4 } from '../types/nodes.ts';
 // the paint and the baked shade, and says which photographed surface (render/placeSurfaces.ts) a part is made of; the
 // photograph brings the grain of the wood, the pores of the plaster, the pits of the stone, and the light they catch.
 // Moss, snow or sand lies on what faces up, by the land it stands in; what gives light glows by night or once relit; and
-// the wind moves cloth and leaves. WebGPU only (render/webgpuRenderer.ts installs it).
+// the wind moves cloth and leaves.
 
 // How each surface is laid, by LAYER: metres to a tile, how deep its relief, its mean roughness, how much of the photo shows.
 const LAID: [metres: number, deep: number, rough: number, shows: number][] = [
@@ -247,7 +247,7 @@ export function createPlaceNodeMaterial({ lamps = false, loose = false, opens: o
   material.receivedShadowNode = Fn(([shadow]: [Vec3]) => shadow.mul(shade)) as unknown as () => Node; // called with the shadow
   // Old stone a player has woken is held together by gold (mendedGold.ts: `userData.mended`).
   if (!lamps) wearGold(material, { at, up: height, where: stone.mul(select(layer.equal(IRON), float(0), float(1))).mul(float(1).sub(smoothstep(0.5, 0.8, up).mul(min(mossAmount.add(snow), 1)).mul(0.7))), size: 2.8, much: 0.5 });
-  material.name = 'place (node)';
+  material.name = 'place';
   return open ? opens(material) : material;
 }
 

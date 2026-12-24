@@ -25,6 +25,7 @@ import { hearInit } from './_hear.mjs';
 import { holdActive, info, initArgs, initScript, restingBody } from './_lookbookPage.mjs';
 import { probePort, serveVite } from './_serve.mjs';
 import { groundAt, llvmpipeChromium, localChromium, softwareLaunch } from './local-eyes.mjs';
+import { takeSoftCard } from '../../tests/_support/softCard.js';
 
 const arg = (k, d = null) => { const i = process.argv.lastIndexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
 const OUT = resolve(arg('out', '/tmp/crafty-media'));
@@ -40,7 +41,7 @@ const say = (m) => console.log(`${((Date.now() - t0) / 1000).toFixed(1)}s ${m}`)
 function launch() {
   if (process.platform === 'darwin') return { channel: 'chromium', headless: true, args: ['--enable-unsafe-webgpu', '--ignore-gpu-blocklist'] };
   const bin = localChromium(), mesa = llvmpipeChromium(bin);
-  return softwareLaunch(mesa ?? bin, 'webgpu', mesa ? 'llvmpipe' : 'swiftshader');
+  return softwareLaunch(mesa ?? bin, mesa ? 'llvmpipe' : 'swiftshader');
 }
 
 /** The camera at `t`, its height over the ground made a height. A shot with no camera is the player's own eyes. */
@@ -54,6 +55,7 @@ function poseAt(shot, t, place) {
 async function open(browser, url, [width, height], query = '') {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: Number(arg('scale', TRY ? 0.4 : 2)) });
   page.on('pageerror', (e) => say(`page error ${String(e.stack ?? e).slice(0, 400)}`));
+  if (process.platform !== 'darwin') await page.addInitScript(takeSoftCard);
   await page.addInitScript(installSteppedClock);
   await page.addInitScript(grabInit);
   if (SOUND) await page.addInitScript(hearInit, 300);
@@ -61,7 +63,7 @@ async function open(browser, url, [width, height], query = '') {
   await page.addInitScript((seed) => { let a = seed; Math.random = () => { a = (a + 0x6D2B79F5) | 0; let x = Math.imul(a ^ (a >>> 15), 1 | a); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; }; }, Number(arg('chance', 1)));
   await page.addInitScript(() => performance.setResourceTimingBufferSize(5000));
   await page.addInitScript(initScript, initArgs());
-  await page.goto(`${url}/?lookbook=1&renderer=webgpu&seed=12345${query}`, { waitUntil: 'domcontentloaded' });
+  await page.goto(`${url}/?lookbook=1&seed=12345${query}`, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.__craftyLookbook, null, { timeout: 60000, polling: 200 });
   await page.evaluate(() => window.__craftyLookbook.pinTier('high'));
   await page.waitForFunction(() => window.__craftyLookbook.info().worldBuilt, null, { timeout: 120000, polling: 500 });
@@ -79,7 +81,7 @@ async function open(browser, url, [width, height], query = '') {
     }
     (await use('/src/utils/turns.ts')).worldSeen(null); // what comes in takes a frame each of a game that runs by itself; this one stands until all of it is there
     clock.take({ hide: false });
-    window.__film = { L, clock, tools: { L, clock, store, S: () => store.getState(), use }, blind: () => blindRender(gl), see: () => gl.userData?.seeAgain?.() };
+    window.__film = { L, clock, tools: { L, clock, store, S: () => store.getState(), use }, blind: () => blindRender(gl, L.three().scene, () => L.three().camera), see: () => gl.userData?.seeAgain?.() };
   });
   say('standing in the world');
   return page;
