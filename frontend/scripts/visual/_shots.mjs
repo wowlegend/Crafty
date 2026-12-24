@@ -343,7 +343,25 @@ const rounding = ({ S, ms }) => {
   if (R.lift && ms > R.lift) { s.releasePrimary('mouse'); R.lift = 0; }
 };
 
+/** The opening film as the game itself makes it (night/opening.ts), up to the hero's own cut: what a new player is shown while the world gets ready. */
+const coldHearth = async ({ store, use }) => {
+  const { mobsQuery, ecs } = await use('/src/ecs/world.ts');
+  for (const e of [...mobsQuery.entities]) if (!e.isNPC) ecs.remove(e);
+  store.setState({ hearthLit: false, hearthFlame: 0, opened: false });
+  await (await use('/src/dragon/model.ts')).loadDragonModel();
+};
+const rolls = async ({ S, store, clock, use }) => {
+  const { opening } = await use('/src/night/opening.ts');
+  store.setState({ gameStarted: true });
+  opening.due();
+  window.__film.blind(); // the ring wants frames, not pictures
+  for (let i = 0; i < 120 && !S().missionShot; i++) { await clock.step(50); }
+  if (!S().missionShot) throw new Error(`the opening film did not begin: ${JSON.stringify([opening.wanted(), S().hearthLit, S().opened, S().gameStarted, S().isAlive, performance.getEntriesByType('mark').map((m) => m.name).filter((n) => /film/.test(n))])}`);
+};
+
 export const SHOTS = {
+  opening: { size: [1280, 720], at: 0.02, weather: 'clear', seconds: 9.8, ready: coldHearth, begin: rolls, wait: 3000 },
+  'opening-tall': { size: [720, 1280], at: 0.02, weather: 'clear', seconds: 9.8, ready: coldHearth, begin: rolls, wait: 3000 },
   fight: { size: [1280, 640], query: '&powers=weave', at: 0.07, weather: 'clear', seconds: 5.4, ready: duel, each: fighting, begin: () => {}, wait: 2500 },
   rounds: { size: [480, 960], at: 0.12, weather: 'clear', seconds: 15.5, ready: rounds, each: rounding, begin: () => {}, wait: 20000 },
   battle: { size: [1280, 720], at: 0.07, weather: 'clear', seconds: 17, ready: battle, each: dueller, begin: () => {}, wait: 2500 },
