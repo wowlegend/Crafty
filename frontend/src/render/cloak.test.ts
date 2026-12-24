@@ -41,6 +41,22 @@ describe('a cloak', () => {
       expect(w.root.position.z - w.end(1).z).toBeLessThan(0.42);
     }
   });
+  it('trails a steady run without a buzz, however long the frames are', () => {
+    for (const every of [[1 / 60], [1 / 120], [1 / 144], [1 / 45], [1 / 60, 1 / 50, 1 / 75]]) {
+      const w = wearer();
+      let last = NaN, way = 0, n = 0;
+      for (let t = 0, k = 0; t < 4; k++) {
+        const dt = every[k % every.length]!;
+        t += dt;
+        w.root.position.z += 14 * dt;
+        w.go(dt / 2, undefined, dt);
+        const z = w.end(1).z - w.root.position.z;
+        if (t > 3) { way += Math.abs(z - last); n++; }
+        last = z;
+      }
+      expect(way / n, `metres its hem jumps from frame to frame, at ${every.map((dt) => Math.round(1 / dt))} a second`).toBeLessThan(0.008);
+    }
+  });
   it('stays off a leg that swings back into it, at any frame rate', () => {
     for (const dt of [1 / 120, 1 / 60, 1 / 24]) {
       const w = wearer();

@@ -147,8 +147,10 @@ export function makeCharacterInstance(gltf: GLTF, motion: Motion | null = null) 
   if (!meshes.some((m) => m.part === 'body')) throw new Error('character model has no skinned body');
   const mixer = new THREE.AnimationMixer(root);
   const extras: ModelSays = gltf.scene.userData || {};
+  // Its own clips are for a body that nothing else moves: made for one that never steps them, they were a third of what it cost to bring it in.
+  const crawls = canCrawl(root), clips = motion || crawls ? [] : gltf.animations;
   const action = (name: string) => {
-    const c = gltf.animations.find((a) => a.name === name);
+    const c = clips.find((a) => a.name === name);
     if (!c) return null;
     const a = mixer.clipAction(c);
     a.play();
@@ -184,7 +186,7 @@ export function makeCharacterInstance(gltf: GLTF, motion: Motion | null = null) 
   const ms = (a: THREE.AnimationAction | undefined) => (a ? a.getClip().duration * 1000 : 0);
   return {
     recorded: motion ? makeRecorded(root, motion, true) : null,
-    crawling: canCrawl(root) ? makeCrawling(root) : null,
+    crawling: crawls ? makeCrawling(root) : null,
     root, flat, meshes, mixer, idle, walk, run, combat, folk,
     head, neck, springs, moved, bones, gaze: eyesOf(root), felled: Felled.for(root), headY: head ? head.matrixWorld.elements[13] : 1,
     walkMps: extras.walkMps || WALK_MPS, runMps: extras.runMps || 0,
