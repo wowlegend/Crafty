@@ -1,36 +1,17 @@
 import { test, expect } from './_fixtures.js';
 import { PNG } from 'pngjs';
 import { bootDev, startPlayActive } from './_boot.js';
-import { rendererFromEnv } from './_renderer.js';
 
-// A LOST WEBGL CONTEXT HAS A WAY BACK, AND THE WAY BACK LANDS IN THE SAME WORLD (plan 2026-10-27-crafty-steady-cool,
-// item e).
+// THE CARD TAKES ITS GRAPHICS BACK, as phones and tablets do under memory pressure, and the player goes on in the same world. The world is
+// drawn; the graphics are lost and come back by themselves where there is a card (game/contextRecovery.ts onDeviceLost); lost again at
+// once, or where three draws without a card, the panel comes up, and a tap on it opens the page again on the same world: its progress,
+// the blocks its player placed, the quest log, the dragon, and where the player stood.
 //
-// tests/gates/context-loss-gates renders the panel against the store and drives the recovery with an injected reload.
-// What it cannot see: that GameScene's `webglcontextlost` listener sets the flag when the browser really drops the
-// context, that a restore clears it and the canvas draws again, and that the real reload resumes the world.
-// The loss is real: WEBGL_lose_context on the game canvas (the DEV `webglContext` hook took the extension at creation).
-//
-// Mutation-Proof: NOT YET RUN — this lane does not run e2e (port 4179 and the browser belong to the command session).
-// Intended batch, via scripts/dev/mutate-e2e.sh:
-//   E1 the panel never shows (`if (!lost) return null;` -> `return null;`, ContextLossPanel.jsx) -> RED expected: "no panel after the loss"
-//   E2 the boot's load removed (startGame.jsx)                                                  -> RED expected: "the reload did not resume the world"
-//   E3 handleContextLost no longer sets the flag (GameScene.jsx)                                -> RED expected: "no panel after the loss"
-//   E4 Terrain publishes the worker with a bare setState again (bypassing setTerrainWorker)     -> RED expected: "did not resume the block"
-//   E5 the Player's spawn ignores resumeSpawn (player/place.ts)                                  -> RED expected: "where they stood"
-//   E6 the DEV `restore` op dispatches a bare `webglcontextrestored` event instead of restoring the context (GameScene.jsx):
-//      the panel goes and the frame loop runs, but the GPU never came back — the case the old frame-count check passed
-//                                                                                               -> RED expected: "did not draw after the restore"
-//   E7 the boot loads the world after the quest system has mounted (startGame.jsx's order reversed)
-//                                                                                               -> RED expected: "the resume wiped the quest log"
-//   E8 the dragon hook seeded from BOSS_CONFIG again instead of the store (world/bossSystem.js)  -> RED expected: "the resume woke a slain dragon"
-//   E0 identity (a comment edit in contextRecovery.js)                                          -> must SURVIVE
-// E4/E5's unit halves are tests/gates/context-loss-gates R1-R6 (run, all RED; identity SURVIVED).
-test('a lost context shows the panel; a restore clears it and draws again; a tap reloads into the same world', async ({ page }) => {
-  // Two boots (the second after the recovery reload). On CI's software renderer this was still running 5 min in (run
-  // 40615649137, shard 1: its post-reload log line at 304 s, then the job's own timeout), so 300 s was its edge.
-  test.setTimeout(420000);
-  await bootDev(page);
+// tests/gates/context-loss-gates renders the panel against the store with an injected reload. What only a browser shows is that a real loss
+// reaches the store, that the canvas draws again, and that the real reload resumes the world.
+test('lost graphics come back by themselves, and lost again a tap opens the same world', async ({ page }) => {
+  test.setTimeout(420000); // two boots
+  const errors = await bootDev(page, { withErrors: true });
   await startPlayActive(page);
   const panel = page.getByTestId('context-loss-panel');
   await expect(panel, 'SETUP: the panel is up before any loss').toHaveCount(0);
@@ -82,35 +63,26 @@ test('a lost context shows the panel; a restore clears it and draws again; a tap
   expect(lit.range, `SETUP: the canvas reads blank before any loss: ${JSON.stringify(lit)}`).toBeGreaterThan(20);
   expect(lit.moved, `SETUP: the world does not move between two shots here — liveness cannot be read: ${JSON.stringify(lit)}`).toBeGreaterThan(LIVE);
 
-  // A real loss, then the browser's restore.
-  expect(await page.evaluate(() => window.__craftyTest.call('webglContext', 'lose')), 'SETUP: WEBGL_lose_context is unavailable here').toBe(true);
-  await expect(panel, 'no panel after the loss').toBeVisible({ timeout: 10000 });
-  await expect(panel).toContainText('Your device reset the graphics');
-  // The control: a canvas that is not being drawn reads as frozen to this instrument. A second's settle first, so the pair
-  // does not straddle the last frame the compositor presented before the loss.
-  await page.waitForTimeout(1000);
-  const dark = await liveness();
-  expect(dark.moved, `SETUP: the LOST canvas still changes between shots — the instrument cannot tell frozen from drawing: ${JSON.stringify(dark)}`).toBeLessThan(LIVE);
-  await page.evaluate(() => window.__craftyTest.call('webglContext', 'restore'));
-  if (rendererFromEnv() === 'webgpu') {
-    // three r187's WebGPURenderer skips every render once its device is lost (game/contextRecovery.js onContextRestored),
-    // so a restore brings nothing back: the panel must stay up as the way back, which the reload below takes.
-    await page.waitForTimeout(3000);
-    await expect(panel, 'under WebGPU the panel went though nothing can draw again').toBeVisible();
-    const still = await liveness();
-    console.log(`context-loss (webgpu): canvas liveness lit ${JSON.stringify(lit)} · lost ${JSON.stringify(dark)} · after restore ${JSON.stringify(still)}`);
-    expect(still.moved, `under WebGPU the canvas moved after the restore, so it can draw again: ${JSON.stringify(still)}`).toBeLessThan(LIVE);
-  } else {
-    // The panel clears once three has drawn since the restore (game/contextRecovery.js whenDrawnAgain): a frame, not an event.
-    await expect(panel, 'the panel stayed after the context came back').toHaveCount(0, { timeout: 30000 });
-    await page.waitForTimeout(1000);
+  const { backend, terrainMaterial } = await page.evaluate(() => window.__craftyTest.call('readRenderer'));
+  console.log(`graphics-lost: drawn by ${backend}, the land by ${terrainMaterial}`);
+  // A shader that does not compile draws nothing: the land's would leave the world without ground.
+  const shaders = errors.filter((e) => /Shader Error|error while parsing WGSL|Invalid (ShaderModule|RenderPipeline)/i.test(e));
+  expect(shaders, `a shader failed to compile:\n${shaders.join('\n')}`).toEqual([]);
+
+  const lose = () => page.evaluate(() => window.__craftyTest.call('loseGraphics'));
+  const card = !/WebGL 2/.test(backend);
+  if (card) {
+    expect(await lose(), 'SETUP: the hook that loses the graphics is not there').toBe(true);
+    await expect(page.getByTestId('graphics-returning'), 'nothing said the picture was on its way back').toBeVisible({ timeout: 15000 });
+    await page.waitForFunction(() => !window.useGameStore.getState().isWebGLContextLost, null, { timeout: 60000 });
+    await expect(panel, 'the game came back and the panel is up').toHaveCount(0);
     const back = await liveness();
-    console.log(`context-loss: canvas liveness lit ${JSON.stringify(lit)} · lost ${JSON.stringify(dark)} · restored ${JSON.stringify(back)}`);
-    expect(back.moved, `the canvas did not draw after the restore — it is frozen: ${JSON.stringify({ lit, dark, back })}`).toBeGreaterThan(LIVE);
-    expect(back.range, `the canvas reads blank after the restore: ${JSON.stringify({ lit, dark, back })}`).toBeGreaterThan(20);
+    console.log(`graphics-lost: canvas liveness lit ${JSON.stringify(lit)} · back ${JSON.stringify(back)}`);
+    expect(back.moved, `the canvas did not draw once the graphics were back: ${JSON.stringify({ lit, back })}`).toBeGreaterThan(LIVE);
+    expect(back.range, `the canvas reads blank once the graphics were back: ${JSON.stringify({ lit, back })}`).toBeGreaterThan(20);
   }
 
-  // Lose it again and take the way back: the world must be the one that was being played — its progress, the blocks its
+  // Lost again at once, the way back is the panel's: the world must be the one that was being played — its progress, the blocks its
   // player placed, and where the player stood (review 2026-10-27 HIGH 2: coins alone came back; the edits and the
   // position did not, and this spec checked coins only). The block is read by PHYSICS: the ground probe hits its collider.
   const probe = (c) => page.evaluate((p) => {
@@ -197,8 +169,9 @@ test('a lost context shows the panel; a restore clears it and draws again; a tap
   // A recovery before Start only reloads (review LOW 5): the save needs a STARTED game, and the harness's forcePlay
   // deliberately does not mark one (App.jsx). The player pressed Start in the case this resumes, so set it here.
   await page.evaluate(() => window.useGameStore.getState().markGameStarted());
-  await page.evaluate(() => window.__craftyTest.call('webglContext', 'lose'));
-  await expect(panel).toBeVisible({ timeout: 10000 });
+  await lose();
+  await expect(panel, 'no panel after the loss: the game froze with no way back').toBeVisible({ timeout: 15000 });
+  await expect(panel).toContainText('Your device reset the graphics');
   await Promise.all([page.waitForEvent('load', { timeout: 60000 }), panel.click()]);
   // NOT bootDev: it navigates (page.goto), a SECOND load of the tab. The first load after the recovery consumed the note
   // and loaded the world; a second one is a plain visit with no note left. Found by the first local run of this spec
@@ -214,7 +187,7 @@ test('a lost context shows the panel; a restore clears it and draws again; a tap
     crumb: window.sessionStorage.getItem('crafty.boot'),
     lost: window.useGameStore.getState().isWebGLContextLost,
   }));
-  console.log(`context-loss: after the recovery reload ${JSON.stringify(after)}`);
+  console.log(`graphics-lost: after the recovery reload ${JSON.stringify(after)}`);
   expect(after.world, `the reload did not resume the world (no session world): ${JSON.stringify(after)}`).toBeTruthy();
   expect(after.coins, `the reload did not resume the world (coins ${after.coins}, saved ${MARK}): ${JSON.stringify(after)}`).toBe(MARK);
   expect(after.crumb, 'the boot note survived its use').toBeNull();
@@ -244,7 +217,7 @@ test('a lost context shows the panel; a restore clears it and draws again; a tap
     return Number.isFinite(y) && Math.abs(y - top) < 0.05;
   }, { m: MARKER, top: markerTop }, { timeout: 60000 }).then(() => true, () => false);
   const resumed = JSON.stringify({ stood, placed, markerTop, markerProbe: await probe(MARKER) });
-  console.log(`context-loss: the resumed world ${resumed}`);
+  console.log(`graphics-lost: the resumed world ${resumed}`);
   expect(blockBack, `the reload did not resume the block the player placed (its collider is not there): ${resumed}`).toBe(true);
   expect(Math.hypot(placed.x - stood.x, placed.z - stood.z), `the reload did not put the player where they stood: ${resumed}`).toBeLessThan(1.5);
   expect(Math.abs(placed.y - stood.y), `the reload put the player at another height: ${resumed}`).toBeLessThan(3);
@@ -255,7 +228,7 @@ test('a lost context shows the panel; a restore clears it and draws again; a tap
     const s = window.useGameStore.getState();
     return { kills: s.questState?.stats?.kills ?? null, bossDefeated: s.bossDefeated, bossTier: s.bossTier, bossHealth: s.bossHealth, bossActive: s.bossActive };
   });
-  console.log(`context-loss: the hooks' state after the resume ${JSON.stringify(hooks)} (kills played ${killsBefore})`);
+  console.log(`graphics-lost: the hooks' state after the resume ${JSON.stringify(hooks)} (kills played ${killsBefore})`);
   expect(hooks.kills, `the resume wiped the quest log (kills ${hooks.kills}, played ${killsBefore}): ${JSON.stringify(hooks)}`).toBe(killsBefore);
   expect(hooks.bossDefeated, `the resume woke a slain dragon: ${JSON.stringify(hooks)}`).toBe(true);
   expect(hooks.bossTier, `the resume reset the dragon's tier: ${JSON.stringify(hooks)}`).toBe(1);

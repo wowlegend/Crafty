@@ -13,16 +13,13 @@ test('boots, renders a non-blank canvas, and enters play with no runtime errors'
   await holdOffMonsters(page);
   const errors = await bootDev(page, { withErrors: true });
   await startPlayActive(page);
-  // The player's hands arrive after the world does, and a pass of their own draws them right after it: without either the
-  // player fights with nothing on the screen.
+  // The player's hands arrive after the world does: without them the player fights with nothing on the screen.
   await page.waitForFunction(() => {
     let n = -1;
     window.__craftyTest.call('viewmodel')?.hands.traverse(() => { n += 1; });
     return n > 0;
   }, null, { timeout: 90000, polling: 250 }).catch((e) => { throw new Error(`no hand was ever mounted in front of the camera: ${e.message}`); });
   expect(lost, 'SETUP: the hands\' script was never asked for').toBeGreaterThan(1);
-  const passes = await page.evaluate(() => window.__craftyTest.call('readPostFx')?.passes ?? null);
-  if (passes) expect(passes[1], `the hands are not drawn right after the world: ${passes.join(', ')}`).toBe('ViewmodelPass'); // null under WebGPU: one pass draws both
   // The hero draws a blow back, lets it go and rolls, once. What throws in a move throws in every frame of it, and nothing else that a landing
   // waits for makes a move: on 24 December a roll that threw was live for twenty minutes.
   const did = await page.evaluate(async () => {

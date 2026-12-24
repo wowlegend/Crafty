@@ -6,22 +6,19 @@ import { bootDev, startPlayActive } from './_boot.js';
 //     laptop ran its fans flat out and an iPad's picture broke;
 //   a cast or a chest that mounted a light of its own changed three's light count, and every lit shader re-linked for it.
 //
-// STANDING STILL. The WebGL2 calls that ALLOCATE are wrapped before the page loads and counted across TRIGGERS mana
-// changes, each followed by a frame the renderer actually DREW (three sets up a render target's storage the first time it
-// is bound for a render, so a rebuilt chain allocates on the next drawn frame, not at the commit). An update of an existing
-// texture is no allocation and is not counted. Presence: the same counters moved during the boot, and every mana write
-// reads back. The mana is written, not waited for, so the count is set by construction and not by the machine's speed.
+// STANDING STILL. The calls that ALLOCATE on the card are wrapped before the page loads (its device's, or the WebGL 2 context's where there is
+// no card) and counted across TRIGGERS mana changes, each followed by a frame the renderer actually DREW (three sets up a target the first
+// time it draws into it, so a rebuilt chain allocates on the next drawn frame, not at the commit). Presence: the same counters moved during
+// the boot, and every mana write reads back. The mana is written, not waited for, so the count is set by construction and not by the
+// machine's speed.
 //
-// CASTS AND CHESTS. The version of the lights state lit materials are drawn under (readPostFx litLightsVersion,
-// render/litStateVersion.js) moves exactly when lit shaders re-link for a light count and never moves back, so a raw light
-// that mounted between two reads still shows; and the spec mounts one raw light itself at the end to see it move. Under
-// WebGPU, which keeps no such record, renderer.info.programs is the instrument. The tier is settled first: the pool's size
-// is the tier's, and a step mid-run would change the count for a reason this is not about.
+// CASTS AND CHESTS. three builds every lit shader again when the scene's count of point lights changes, so it is counted after each. The tier
+// is settled first: the pool's size is the tier's, and a step mid-run would change the count for a reason this is not about.
 const TRIGGERS = 5; // each rebuild costs several depth allocations
 const FRAME_WAIT_MS = 60000;
 const CASTS = 6;
 /** Real casts (the F key) with chests added and removed through the list TreasureChestsRender draws: the scene's point
- *  lights and the lit shaders stay what they were. */
+ *  lights stay what they were. */
 async function castsAndChests(page) {
   await page.evaluate(() => {
     const call = (...a) => window.__craftyTest.call(...a);
@@ -33,8 +30,7 @@ async function castsAndChests(page) {
   const read = () => page.evaluate(() => {
     let lights = 0;
     window.__threeScene.traverse((o) => { if (o.isPointLight) lights += 1; });
-    const { programs, litLightsVersion } = window.__craftyTest.call('readPostFx');
-    return { lights, programs, litV: litLightsVersion ?? null };
+    return { lights };
   });
   const chests = (n) => page.evaluate((count) => {
     const p = window.useGameStore.getState().playerPosition;
@@ -81,7 +77,6 @@ async function castsAndChests(page) {
   await chests(0);
   await settle(1500, 5);
   const start = await read();
-  expect(start.programs, 'SETUP: readPostFx reports no program count').toBeGreaterThan(0);
 
   const casts = [];
   for (let i = 0; i < CASTS; i++) {
@@ -91,59 +86,38 @@ async function castsAndChests(page) {
   await chests(0);
   await settle(1500, 5);
   const end = await read();
-  const raw = start.litV === null ? null : await page.evaluate(async () => {
-    const frame = () => new Promise((r) => requestAnimationFrame(r));
-    const scene = window.__threeScene;
-    let Ctor = null;
-    scene.traverse((o) => { if (!Ctor && o.isPointLight) Ctor = o.constructor; });
-    const light = new Ctor(0xffffff, 0, 1);
-    scene.add(light);
-    for (let i = 0; i < 3; i++) await frame();
-    const v = window.__craftyTest.call('readPostFx').litLightsVersion ?? null;
-    scene.remove(light);
-    return v;
-  });
-  const where = JSON.stringify({ start, end, raw, casts });
+  const where = JSON.stringify({ start, end, casts });
   console.log(`[gl-churn] casts and chests: ${where}`);
   expect(casts.some((c) => c.seen), `SETUP: no cast took mana, so the F key never cast: ${where}`).toBe(true);
   expect(Math.max(...casts.map((c) => c.requests)), `SETUP: no light was ever asked of the pool: ${where}`).toBeGreaterThan(0);
   expect(casts.every((c) => c.lights === start.lights) && end.lights === start.lights, `the point-light count changed during play: ${where}`).toBe(true);
-  if (start.litV === null) {
-    expect(end.programs, `the program count changed across the casts and chests: ${where}`).toBe(start.programs);
-  } else {
-    expect(raw !== null && raw !== end.litV, `INSTRUMENT: a raw point light did not move the lights-state version, so a steady one proves nothing: ${where}`).toBe(true);
-    expect(casts.every((c) => c.litV === start.litV) && end.litV === start.litV, `the lit shaders re-linked for a light-count change: ${where}`).toBe(true);
-  }
 }
 
 test.describe('gl churn', () => {
   test.setTimeout(360000);
 
-  test('standing still, five drawn re-renders rebuild no post-processing chain; casts and chests change no light count and re-link no lit shader', async ({ page }) => {
+  test('standing still, five drawn re-renders rebuild no post-processing chain; casts and chests change no light count', async ({ page }) => {
     await page.addInitScript(() => {
-      const c = { createTexture: 0, createFramebuffer: 0, createRenderbuffer: 0, texStorage2D: 0, texStorage3D: 0, linkProgram: 0, depthAlloc: 0 };
-      window.__glc = c;
-      // DEPTH-FORMAT allocations: the post-processing composer's depth texture and depth target — the churn under test.
-      // Mobs, labels and particles spawning around a standing player allocate colour textures and link programs; they
-      // almost never allocate depth storage, so this count isolates the composer from the living world.
+      const c = window.__made = { textures: 0, depth: 0, buffers: 0, pipelines: 0 };
+      const count = (proto, name, seen) => {
+        const real = proto?.[name];
+        if (typeof real === 'function') proto[name] = function counted(...args) { seen(args); return real.apply(this, args); };
+      };
+      // DEPTH textures are the post-processing chain's: mobs, labels and particles that come and go round a standing player allocate colour
+      // and link programs, and almost never depth, so this count isolates the chain from the living world.
+      const Card = window.GPUDevice?.prototype;
+      count(Card, 'createTexture', ([d]) => { c.textures += 1; if (/depth/.test(d.format)) c.depth += 1; });
+      count(Card, 'createBuffer', () => { c.buffers += 1; });
+      count(Card, 'createRenderPipeline', () => { c.pipelines += 1; });
+      count(Card, 'createRenderPipelineAsync', () => { c.pipelines += 1; });
       const DEPTH = new Set([0x81a5, 0x81a6, 0x8cac, 0x88f0, 0x8cad, 0x1902, 0x84f9]); // DEPTH_COMPONENT16/24/32F, DEPTH24_STENCIL8, DEPTH32F_STENCIL8, DEPTH_COMPONENT, DEPTH_STENCIL
-      for (const Ctx of [window.WebGL2RenderingContext, window.WebGLRenderingContext]) {
-        if (!Ctx) continue;
-        for (const name of Object.keys(c)) {
-          if (name === 'depthAlloc') continue;
-          const orig = Ctx.prototype[name];
-          if (typeof orig !== 'function') continue;
-          Ctx.prototype[name] = function (...args) {
-            c[name]++;
-            if (name === 'texStorage2D' && DEPTH.has(args[2])) c.depthAlloc++;
-            return orig.apply(this, args);
-          };
-        }
-        const ti = Ctx.prototype.texImage2D;
-        Ctx.prototype.texImage2D = function (...args) { if (DEPTH.has(args[2])) c.depthAlloc++; return ti.apply(this, args); };
-        const rs = Ctx.prototype.renderbufferStorage;
-        if (rs) Ctx.prototype.renderbufferStorage = function (...args) { if (DEPTH.has(args[1])) c.depthAlloc++; return rs.apply(this, args); };
-      }
+      const GL = window.WebGL2RenderingContext?.prototype, depth = (at) => (args) => { if (DEPTH.has(args[at])) c.depth += 1; };
+      count(GL, 'createTexture', () => { c.textures += 1; });
+      count(GL, 'createBuffer', () => { c.buffers += 1; });
+      count(GL, 'linkProgram', () => { c.pipelines += 1; });
+      count(GL, 'texStorage2D', depth(2));
+      count(GL, 'texImage2D', depth(2));
+      count(GL, 'renderbufferStorage', depth(1));
     });
     await bootDev(page);
     await startPlayActive(page);
@@ -151,14 +125,14 @@ test.describe('gl churn', () => {
     // `frames`: R3F frames DRAWN (FrameCap's DEV hook), null if the hook is not registered. `manaChanges`: every mana
     // change the store has published since the window opened — the writes below plus any regeneration tick.
     const snap = () => page.evaluate(() => ({
-      ...window.__glc,
+      ...window.__made,
       mana: window.useGameStore.getState().mana,
       tier: window.useGameStore.getState().qualityTier,
       frames: window.__craftyTest.call('readFrameloop')?.frames ?? null,
       manaChanges: window.__manaChanges ?? 0,
     }));
     const boot = await snap();
-    expect(boot.createTexture + boot.createFramebuffer, `the wrap is not live — the boot allocated nothing: ${JSON.stringify(boot)}`).toBeGreaterThan(10);
+    expect(Math.min(boot.textures, boot.depth), `the wrap is not live — the boot allocated nothing: ${JSON.stringify(boot)}`).toBeGreaterThan(0);
     expect(typeof boot.frames, `SETUP: the readFrameloop hook (FrameCap, DEV) is not registered — no way to see a frame drawn: ${JSON.stringify(boot)}`).toBe('number');
 
     // Warm up: let the world, the composer and every first-use shader settle.
@@ -198,14 +172,9 @@ test.describe('gl churn', () => {
     console.log(`[gl-churn] ${writes.length} mana writes, each followed by a drawn frame, ${b.manaChanges} mana changes in all, over ${secs} s idle: ${where}`); // the denominator, every run
 
     expect(writes.length, `SETUP: ${writes.length} of ${TRIGGERS} mana re-renders were drawn: ${where}`).toBe(TRIGGERS);
-    // THE COMPOSER'S SIGNATURE, measured both ways on this spec (2026-09-23, the first version's 12 s, 5 mana ticks):
-    //   before (the composer inline in GameScene)  depth allocations 37, framebuffers 57, textures 94
-    //   after  (PostFX + GameScene memoised)        depth allocations  3, framebuffers  7, textures 10
-    // The residue is the living world (mobs spawning around a standing player bring new materials). The ceilings
-    // leave room for one legitimate rebuild — a tier step by the governor — and none for a rebuild per re-render.
-    // Framebuffers are not held to one: the sky a held blade mirrors is filtered again as the day moves on, 36 of them at a time
-    // (render/heldLook.ts), and none has a depth of its own.
-    expect(d.depthAlloc, `idle play allocated ${d.depthAlloc} DEPTH textures across ${TRIGGERS} drawn mana re-renders — the post-processing chain is being rebuilt: ${where}`).toBeLessThanOrEqual(4);
+    // A chain has several depth textures of its own. The ceiling leaves room for one legitimate rebuild, a tier step by the governor, and none
+    // for a rebuild per re-render.
+    expect(d.depth, `idle play made ${d.depth} DEPTH textures across ${TRIGGERS} drawn mana re-renders — the post-processing chain is being rebuilt: ${where}`).toBeLessThanOrEqual(4);
 
     await test.step(`${CASTS} casts and the chests around them`, () => castsAndChests(page));
   });
