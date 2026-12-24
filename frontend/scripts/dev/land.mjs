@@ -174,10 +174,11 @@ async function byHand(pr, until) {
   const push = (...how) => git('push', '--quiet', ...how, 'origin', 'HEAD');
   setLive(false); // a branch that took a live version in would deploy again
   let sha = git('rev-parse', 'HEAD');
-  // The car this branch took and that has not landed, and the branch before it. Kept in git: a call can end in between.
-  let behind = tryGit('rev-parse', '-q', '--verify', 'refs/land/behind');
-  if (behind && !holds(behind)) behind = null;
-  let own = behind ? git('rev-parse', 'refs/land/own') : sha;
+  // The car this branch took and that has not landed, and the branch before it. Kept in git: a call can end in between. Under refs/worktree/,
+  // which each worktree has for itself: beside it another session may land by hand too.
+  const noted = (name) => tryGit('rev-parse', '-q', '--verify', `refs/worktree/land/${name}`) ?? tryGit('rev-parse', '-q', '--verify', `refs/land/${name}`); // where they were till 25 Dec 2026
+  let behind = noted('behind'), own = noted('own');
+  if (!behind || !holds(behind) || !holds(own)) { behind = null; own = sha; }
   let again = null;
   for (; Date.now() < until; await sleep(15_000)) {
     const { ref, cars } = tail();
@@ -196,8 +197,8 @@ async function byHand(pr, until) {
         if (ref === 'origin/main') own = sha;
         else {
           behind = ref;
-          git('update-ref', 'refs/land/behind', behind);
-          git('update-ref', 'refs/land/own', own);
+          git('update-ref', 'refs/worktree/land/behind', behind);
+          git('update-ref', 'refs/worktree/land/own', own);
         }
         push();
       } else if (ref === 'origin/main') throw new Error('main conflicts with this branch: merge origin/main, resolve, commit, push, go again');
