@@ -1,6 +1,7 @@
 // Where the right thumb's buttons stand: the attack under the thumb, four round it close enough that none needs a look, and
 // what comes and goes outside those. No two of the squares a finger lands on meet, at any size (tests/e2e/hud-at-rest.spec.js).
 import type { CSSProperties } from 'react';
+import type { HudMode } from '../hudLayout.ts';
 import type { ElementId } from '../powers/roster.ts';
 
 // The attack's middle. On a screen as low as a phone's on its side inside Safari's bars it goes down towards the edge, so
@@ -33,6 +34,19 @@ export const FANS: Readonly<Record<'beside' | 'under', Fan>> = {
   under: { fire: [-108, -60], frost: [-54, -60], storm: [0, -60], void: [54, -60] },
 };
 export const petalAt = ([x, y]: Fan[ElementId]): CSSProperties => at(-98 + x, -30 + y, PETAL);
+
+/** How far the elements reach from the right edge, px, while they stand beside the guard. */
+const REACH = RIGHT + 98 - Math.min(...Object.values(FANS.beside).map(([x]) => x)) + PETAL / 2;
+/** The button that says what Talk would do here (ui/hud/ActPrompt.tsx), where a phone has no room to spare: it lies over the touch layer, so an element that
+ *  came up under it could not be taken. On its side it hangs over the belt, between the stick and the elements, close under the sight, and grows down when
+ *  its words need a second line; upright it stands on the elements' row, at the left edge. Elsewhere theme/hud.css says where, clear of them all. */
+export const ACT_AT: Partial<Record<HudMode, CSSProperties>> = {
+  short: {
+    right: `calc(env(safe-area-inset-right, 0px) + ${REACH + 7}px)`, bottom: 'auto', top: 'max(50% + 25px, 100% - var(--b) - 123px)',
+    maxWidth: `calc(100vw - env(safe-area-inset-right, 0px) - ${REACH + 7}px - max(env(safe-area-inset-left, 0px), var(--stick-in, 7vw)) - var(--stick, 148px) - 8px)`,
+  },
+  phone: { bottom: `max(var(--b) + 54px, ${FROM_BOTTOM} + ${-30 + FANS.under.fire[1] + PETAL / 2 + 4}px)` },
+};
 
 /** A thumb rests until it has gone this far. */
 export const REST_PX = 12;
