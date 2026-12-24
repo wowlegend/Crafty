@@ -1,0 +1,121 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 2.871,
+   "real": 13.863900000000024,
+   "did": {
+    "steps": 87,
+    "films": 1
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/long/title-phone.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Twin Knives",
+    "dug": 0
+   },
+   "game": 32.34,
+   "real": 18.527900000000024,
+   "did": {
+    "steps": 980,
+    "swings": 27,
+    "casts": 10,
+    "dodges": 7,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 203
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/long/first-fight-phone.jpg"
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 10,
+      "crowd": 10,
+      "run": {
+       "page": 320,
+       "card": 642,
+       "cardMost": 642,
+       "models": 66
+      },
+      "dawn": {
+       "page": 317,
+       "card": 665,
+       "cardMost": 666,
+       "models": 67
+      }
+     },
+     {
+      "minutes": 5,
+      "crowd": 9,
+      "run": {
+       "page": 316,
+       "card": 680,
+       "cardMost": 680,
+       "models": 70
+      },
+      "dawn": {
+       "page": 324,
+       "card": 673,
+       "cardMost": 681,
+       "models": 70
+      }
+     },
+     {
+      "minutes": 11,
+      "crowd": 7,
+      "run": {
+       "page": 338,
+       "card": 707,
+       "cardMost": 708,
+       "models": 74
+      },
+      "dawn": {
+       "page": 330,
+       "card": 699,
+       "cardMost": 708,
+       "models": 74
+      }
+     }
+    ],
+    "most": 708,
+    "mobs": 16
+   },
+   "game": 1587.399,
+   "real": 396.83930000000004,
+   "did": {
+    "steps": 48103,
+    "swings": 648,
+    "casts": 156,
+    "dodges": 159,
+    "heavies": 10,
+    "roars": 11,
+    "jumps": 152,
+    "films": 1,
+    "metres": 8252
+   },
+   "said": [
+    "1363s walking to corner 6 (117, -197) took over 150 s | {\"at\":[49.4,50.8,-177.4],\"health\":\"230/330\",\"alive\":true,\"level\":9,\"co"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/long/long-haul-phone.jpg"
+  }
+ ],
+ "turned": []
+}
