@@ -45,6 +45,7 @@ import { leftTier } from './render/deviceTier.ts';
 import { createGovernor, governorDecline, governorEases, governorIncline, governorSamples, governorWarm, renderDistanceFor, settledAfter } from './render/tierGovernor.js';
 import { quietFor } from './utils/turns.ts';
 import { fetchAhead } from './render/fetchAhead.ts';
+import { DRAGON_MODEL_URL } from './dragon/model.ts';
 import { registerTestHook } from './devtest/testBridge.ts';
 import { holdLean } from './devtest/leanScene.ts';
 import { sharedVoxelTextures, fitFilteringToRenderer } from './world/proceduralTextures.js';
@@ -117,7 +118,8 @@ export const GameScene = React.memo(function GameSceneRender({
   bossTier,
   showStats
 }: SceneProps) {
-  useEffect(() => { fetchAhead(); }, []);
+  // The opening film waits for its dragon (night/opening.ts).
+  useEffect(() => { const { hearthLit, opened } = useGameStore.getState(); fetchAhead(hearthLit === false && !opened ? [DRAGON_MODEL_URL] : []); }, []);
   const canvasRef = useRef<HTMLCanvasElement>(null); // the canvas (set in onCreated) — the element we pointer-lock
   const withFriends = useGameStore((s) => s.withFriends);
   const qualityTier = useGameStore((s) => s.qualityTier);
