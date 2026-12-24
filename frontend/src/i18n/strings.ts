@@ -150,7 +150,7 @@ const EN = {
     'diag.dpr': 'DPR',
     'diag.frameCap': 'Frame cap',
     'diag.gpu': 'GPU',
-    'diag.contextLosses': 'GL context losses',
+    'diag.contextLosses': 'Graphics lost',
     'panel.soundEffects': 'Sound Effects',
     'a11y.soundEffects': 'Sound effects volume',
     'ui.music': 'Music',
