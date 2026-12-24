@@ -1,0 +1,2 @@
+export PATH=/opt/node24/bin:$PATH; cd ${REPO:-${CRAFTY:-$PWD}}; n=$1 a=$2 h=$3; shift 3
+AT=$a HOUR=$h TIER=${TIER:-high} DRAW_SEARCH=grass=thick timeout ${T:-115} npm run -s draw -- ${SCENE:-${LAB:-/tmp/draw}/bell.tsx} --finish --out ${LAB:-/tmp/draw}/$n.mp4 --film ${FILM:-1} --fps ${FPS:-8} --size ${SIZE:-1200x700} "$@" > ${LAB:-/tmp/draw}/$n.log 2>&1; ffmpeg -v error -y -i ${LAB:-/tmp/draw}/$n.mp4 -update 1 ${LAB:-/tmp/draw}/$n.png; grep -iE "cannot|invalid|error|BELL" ${LAB:-/tmp/draw}/$n.log | head -5 | cut -c1-400
