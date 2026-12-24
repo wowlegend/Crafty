@@ -37,7 +37,9 @@ export function pocketVeins(blocks: Uint8Array, cx: number, cz: number, topY: Ar
 }
 
 /** How far into the rock round a cave no other hollow is left: a wall is whole, and the way in is by the mouth. */
-export const SHELL = 3;
+export /** How far under a cell its roof's air may begin, metres. */
+const ROOF = [1, 2];
+const SHELL = 3;
 const STONE = 3, WATER = 9;
 
 /** How far in a cave's air each cell of a chunk is (shape.ts insideOf), from layer y0 up to y1. The smooth ground is drawn by it. */
@@ -65,8 +67,8 @@ export function carveCaves(blocks: Uint8Array, cx: number, cz: number, caves: re
         if (y > top) continue;
         if (d >= 0) blocks[i] = 0;
         else if (d > -SHELL) {
-          // Rock all round, but for the soil the hill wears.
-          if (blocks[i] !== WATER && (blocks[i] === 0 || y < top - 3)) blocks[i] = STONE;
+          // Rock all round, but for the soil the hill wears; and that is rock too where it is the roof over somebody.
+          if (blocks[i] !== WATER && (blocks[i] === 0 || y < top - 3 || (y < top && ROOF.some((under) => insideOf(cave, x0 + x + 0.5, y + 0.5 - under, z0 + z + 0.5) >= 0)))) blocks[i] = STONE;
           if (d > -1.4 && blocks[i] !== WATER) { const vein = oreHere(cave.veins, x0 + x + 0.5, y + 0.5, z0 + z + 0.5); if (vein) { blocks[i] = ORE_ID[vein.ore]; ores.push(vein.heart ? i + RICH : i); } }
         }
       }

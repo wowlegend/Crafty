@@ -14,7 +14,7 @@ import { treelessAt } from './treeless.ts';
 import { settleLand } from './settleLand.ts';
 import { ringSpot } from './ringSpot.ts';
 import { landBeforeMissions } from './heightAt.ts';
-import { missionOver, stampMissions, wardAt } from '../missions/stamp.ts';
+import { missionsOver, stampMissions, wardAt } from '../missions/stamp.ts';
 import { riftClothes } from '../missions/rift/site.ts';
 import { seaKeepsWhole } from '../sea/seaColumn.ts';
 import { columnSurface, aboveTreeLine } from './columnSurface.ts';
@@ -499,9 +499,8 @@ function litRound(cx: number, cz: number, own = chunkBlocks(cx, cz, `${cx}_${cz}
     const key = `${cx + dx}_${cz + dz}`;
     at.push({ blocks: dx === 0 && dz === 0 ? own : chunkBlocks(cx + dx, cz + dz, key), ground: groundChunks.get(key), topY: surfaceOf(cx + dx, cz + dz).topY, ore: oreChunks.get(key) ?? [], lanterns: lanternChunks.get(key) ?? [], hall: hallChunks.has(key), opened: hollowChunks.has(key) || chunkModifications.has(key) });
   }
-  // Asked of a few of its columns first: nearly every chunk is far from every mission.
-  const landAt = landBeforeMissions(noise2D), over = (x: number, z: number) => missionOver(noise2D, landAt, cx * CHUNK_SIZE + x, cz * CHUNK_SIZE + z), few = [-16, 0, 8, 15, 31];
-  return { at, letIn: few.some((z) => few.some((x) => over(x, z))) ? over : null };
+  const over = missionsOver(noise2D, landBeforeMissions(noise2D), (cx - 1) * CHUNK_SIZE, (cz - 1) * CHUNK_SIZE, CHUNK_SIZE * 3);
+  return { at, letIn: over && ((x: number, z: number) => over(cx * CHUNK_SIZE + x, cz * CHUNK_SIZE + z)) };
 }
 
 /** The chunk's mesh with smooth ground (world/smoothChunk.ts), read from its own blocks and its eight neighbours'. */
