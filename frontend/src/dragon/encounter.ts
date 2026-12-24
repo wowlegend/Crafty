@@ -23,7 +23,7 @@ import { act, isNumber, leadsWorld, net, onAct } from '../net/role.ts';
 import { anyPlayerWithin, players } from '../net/players.ts';
 import { blowsOf } from '../night/might.ts';
 import { EVENTS, emit, on } from '../game/eventBus.ts';
-import { bossCombat, bossDamage, bossHide, den, dragonPrey, strainBoss, KNOCKDOWN_MS, RECOVER_IMMUNE_MS } from '../game/bossCombat.ts';
+import { bossCombat, bossDamage, bossHide, den, dragonPrey, hearsTheDragon, strainBoss, KNOCKDOWN_MS, RECOVER_IMMUNE_MS } from '../game/bossCombat.ts';
 import { preloadDragon } from './loader.ts';
 import { parseLookbookParam } from '../render/lookbookState.js';
 import { registerTestHook } from '../devtest/testBridge.ts';
@@ -400,13 +400,14 @@ export const useBossSystem = (playerLevel: number) => {
         return () => useGameStore.setState({ lookbookSpawnDragon: null });
     }, []);
 
-    // A5 dangerLevel bridge: an ACTIVE Shadow Dragon drives the obsidian danger mood
+    // A5 dangerLevel bridge: an ACTIVE Shadow Dragon drives, over whoever is at its fight, the obsidian danger mood
     // (dangerLevel=2 -> moodTarget=2 -> the obsidian atmosphere/grade), cleared to 0 on
     // defeat/despawn. Without this, nothing in prod ever writes dangerLevel, so the
     // boss-obsidian signature mood never fired in real play (S1-audit A5 gap).
+    const under = useGameStore((s) => s.bossActive && hearsTheDragon(s.playerPosition));
     useEffect(() => {
-        useGameStore.getState().setDangerLevel(bossActive ? 2 : 0);
-    }, [bossActive]);
+        useGameStore.getState().setDangerLevel(under ? 2 : 0);
+    }, [under]);
 
     return {
         bossActive, bossMaxHealth, bossPositionRef,

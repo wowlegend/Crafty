@@ -158,6 +158,7 @@ export function makeMissions(deps: MissionDeps<GameState>) {
     },
     /** The places finished missions have mended, for the map to show in gold (ui/RadialMinimap.jsx). */
     mended: () => all.filter((run) => run.record?.().done).map((run) => run.middle()).filter((at) => at !== null),
+    nearing: (p, m) => all.filter((run) => { const c = run.middle(); return c && Math.hypot(p.x - c.x, p.z - c.z) < (run.wake ?? WAKE_M) + m; }).map((run) => run.id as MissionId),
     /** The mission the player's road is at (HUD.jsx ObjectiveTracker): the one they are in, or else the first in the story they
      *  have heard of and not done. `at` is null while it means the player to find their own way. */
     road() {

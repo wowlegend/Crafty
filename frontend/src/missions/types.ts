@@ -200,6 +200,8 @@ export interface MissionDoor extends Required<Pick<MissionRun, 'waterFace' | 'st
   road(): { id: MissionId; at: CompassMark | null } | null;
   /** The middles of the places whose missions are done. */
   mended(): Flat[];
+  /** The missions whose ground begins within `m` metres of `p`, told of or not. */
+  nearing(p: Readonly<Flat>, m: number): MissionId[];
   aimsPast(at: Point, dir: Point, hit: BuildHit, blocks?: PlacedBlocks | null): boolean;
   /** The packed sand that falls with `cell`, itself first. */
   softCells(cell: Point, blocks?: PlacedBlocks | null): Point[];
