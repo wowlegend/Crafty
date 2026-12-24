@@ -55,6 +55,7 @@ export function armShapes(style: Style, long = 1): Record<string, Shape> {
   a.lights.forEach((d, i) => { const last = i === a.lights.length - 1; out[`light${i + 1}`] = { turn: turn(last ? 10 : 14), edge, blow: last ? blow(d, 1, 2.2, 2.7, 'stagger') : blow(d, 0, 1, 1) }; });
   return out;
 }
+export const ARM_STYLES = Object.keys(ARMS) as Style[];
 export const lightsOf = (style: Style) => ARMS[style].lights.length;
 
 const CLAW = [-0.1, 0.2] as const;

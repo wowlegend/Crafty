@@ -90,6 +90,8 @@ export const panels = (set: SetState) => ({
   atTitle: false,
   titleCovering: false,
   panelCovering: false,
+  // The painting that says the world is waking hides it from a player who pressed Start (ui/title/Waking.tsx, which writes it).
+  worldWaking: false,
   // What went wrong at the title (a refused world switch, a panel that did not load), for the title to say.
   titleNotice: null,
   // Set the first time the player enters play, and never unset.

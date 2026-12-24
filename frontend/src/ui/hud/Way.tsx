@@ -5,6 +5,7 @@ import { useT } from '../../i18n/i18n.ts';
 import { questDescription } from '../../game/questText.js';
 import { leadQuest, type Quest } from '../../quests/journal.ts';
 import { GameMethods } from '../../GameMethods.ts';
+import { keyName, usePad } from '../../input/pad.ts';
 import type { MissionId } from '../../missions/types.ts';
 import { Compass, type CompassSources } from '../Compass.tsx';
 
@@ -31,8 +32,9 @@ export const ObjectiveLine = React.memo(({ quests }: { quests: readonly Quest[] 
   // A run of the Ember Rift says its own (missions/rift/hud.tsx).
   const Rift = useGameStore((s) => (s.riftPowers ? s.missionViews?.Rift : null));
   const coach = useGameStore((s) => s.coach);
+  usePad(); // keyName's answer changes with it
   if (Rift) return <Rift />;
-  if (coach) return <div data-testid="objective-line" data-coach={coach} className="objective halo"><span>{t(coach, { key: 'R' })}</span></div>;
+  if (coach) return <div data-testid="objective-line" data-coach={coach} className="objective halo"><span>{t(coach, { key: keyName('R') })}</span></div>;
   if (!Story && !road && !lead) return null;
   return (
     <div data-testid="objective-line" className="objective halo">

@@ -22,16 +22,18 @@ rewrite and has caught nothing a player saw. A rule about code belongs in `oxlin
   delay and loss, move the clock with `seconds(n)`. A new mission adds its row to `FIGHTS`. A bug that is known and not yet
   fixed is a `known(...)` case with its reason: fix the bug and it goes red until you make it a plain `it`.
 - **Play** (`tests/e2e/*.spec.js`, Playwright): only what needs a browser. One file a theme, one boot a file: a new check
-  joins its theme's file as a `test.step`, and another size is a `setViewportSize`, not another boot. `full.yml` runs them
-  all on main on a real GPU. A landing waits only for the two in `ci.yml` (the game boots, plays, saves): they are the
-  whole wait, so add none.
+  joins its theme's file as a `test.step`, and another size is a `setViewportSize`, not another boot. One that reads no pixel
+  says `test.use({ lean: 'blind' })`: it draws nothing, and any of twenty Linux machines plays it. What draws waits for a Mac.
+  `full.yml` runs them all on main. A landing waits only for the robot's title, first fight and reload, by keys and by fingers
+  (`ci.yml`), half a minute of play: add nothing to it.
 
 - **The robot player** (`node tests/robot/run.mjs`, `robot.yml`): plays the build players get from the title on, by the keys
   or the fingers a player has, and stops at the first thing a player could not get past. It reads the game through one
   read-only door (`src/robotEyes.ts`) and writes nothing. A new mission or system gets a leg: `tests/robot/missions/<id>.js`,
   a walk in the mission's own coordinates. If a leg stops, find out which is wrong, the game or the robot, and fix that one.
   On main it plays the whole journey after every landing, by keys, on a tablet, on a phone and on from an old save; on a pull
-  request the first minutes, and the whole with the label `robot`. `git show refs/robot/<sha>-<keys|touch|phone|save>:log.txt`.
+  request the first minutes, and the whole with the label `robot`. `git show refs/robot/<sha>-<keys|touch|phone|save|long|line|full>:log.txt`.
+  `line` is a first visit over a line that cuts every file off halfway once (`--line drops`), `full` one that can keep nothing (`--storage full`).
 - **Speed** (`speed.yml`, `node scripts/perf/speed.mjs`): two builds take turns in one browser, never one after the other.
   Here, without a card: `--was <build> --now <build> --undrawn --tiers low --size 160x100 --chromium <path>` compares the page's
   own work. A new place that is heavy to draw gets a scene in `scripts/perf/_scenes.mjs`.

@@ -67,12 +67,13 @@ const running = (name) => run('pgrep', ['-x', name]).then(() => true, () => fals
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.avif': 'image/avif', '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.glb': 'model/gltf-binary', '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg' };
 
 /** The build, and the door to the page that has it open. `script` runs in it before the game's own; `/other` is a page of another tab. */
-export async function serve(script = '') {
+export async function serve(script = '', heard = () => {}) {
   const index = readFileSync(join(BUILD, 'index.html'), 'utf8').replace('<head>', () => `<head><script>(${inPage.agent})()</script>${script && '<script src="/__safari/script.js"></script>'}`);
   let jobs = [], waiting = null, open = new Map(), pages = [], next = 0;
   const hand = () => { if (waiting && jobs.length) { waiting.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(jobs.shift())); waiting = null; } };
   const server = createServer(async (req, res) => {
     const { pathname } = new URL(req.url, 'http://x');
+    heard(pathname, req);
     if (pathname === '/__safari/script.js') { res.writeHead(200, { 'content-type': 'text/javascript' }).end(script); return; }
     if (pathname === '/other') { res.writeHead(200, { 'content-type': 'text/html' }).end('<title>Another page</title><p>Another page'); return; }
     if (pathname.startsWith('/__safari/')) {
@@ -140,13 +141,13 @@ async function mac() {
 
 /** A new simulator of the first kind this Xcode has on `wanted`'s list, thrown away after. */
 const simulator = (family, wanted) => async (say) => {
-  const { runtimes } = JSON.parse(await run('xcrun', ['simctl', 'list', '-j', 'runtimes'], 90000));
+  const { runtimes } = JSON.parse(await run('xcrun', ['simctl', 'list', '-j', 'runtimes'], 300000)); // the first word to a new Mac's simulators can take minutes
   const ios = runtimes.filter((r) => r.isAvailable && /iOS/.test(r.name)).sort((a, b) => b.version.localeCompare(a.version, 'en', { numeric: true }))[0];
   if (!ios) throw new CannotTry('this Xcode has no iOS simulator');
   const kinds = ios.supportedDeviceTypes.map((t) => ({ name: t.name, id: t.identifier }));
   const kind = wanted.map((w) => kinds.findLast((k) => w.test(k.name))).find(Boolean);
   if (!kind) throw new CannotTry(`${ios.name} has no ${family} simulator`);
-  const udid = (await run('xcrun', ['simctl', 'create', `crafty ${family}`, kind.id, ios.identifier], 60000)).trim();
+  const udid = (await run('xcrun', ['simctl', 'create', `crafty ${family}`, kind.id, ios.identifier], 180000)).trim();
   let driver = null, noDriver = null, window_ = false;
   const close = async () => {
     await driver?.close();
@@ -171,7 +172,7 @@ const simulator = (family, wanted) => async (say) => {
     system: `${kind.name} simulator, ${ios.name}`, simulator: true, driver, noDriver, hands: 'touch', close,
     go: () => goBy(driver, byName), again: byName, udid,
     /** Another page in a tab of its own, or another app in front: the game goes on behind it, or does not. */
-    open: openUrl, launch: (app) => run('xcrun', ['simctl', 'launch', udid, app], 60000),
+    open: openUrl, launch: (app) => patiently(() => run('xcrun', ['simctl', 'launch', udid, app], 120000)), // beside a game a minute is not enough
     picture: (file) => run('xcrun', ['simctl', 'io', udid, 'screenshot', file], 40000),
     /** On its side, as it is held to play. Only the Simulator's own menu can turn it. */
     async sideways(way = 'sideways') {

@@ -16,3 +16,16 @@ Watching the scripted fight (`node scripts/visual/media.mjs --try --sheet 12 --o
 - A blade that meets a raised guard or a shell springs back the way it came (`Fighter.back`): its own clock runs backwards for a quarter of a second,
   so every move of every weapon has its own rebound and none had to be drawn. A blade that meets a tree, a boulder or a wall (`fight/scrape.ts`) goes on,
   and throws chips or sparks: a wall that stopped it would make a corridor a worse place to fight, not a better one.
+- After a last blow the eye stays where it is for a second, draws back and turns after the one who flies (`watches`, `pan` in `fight/fightView.ts`): it
+  used to swing behind the hero at once, whose cape then hid the best of the fight. No body fades in the air: it lies on the ground first.
+- All dust is one thing now (`fight/dust.ts`, `render/dustMaterial.ts`): billows painted once with which way each bit of them faces, lit by the sun
+  or the moon and torn apart from the rim inward instead of fading. A slam's dust races out as a ring and leaves whoever struck clear in its middle.
+  Steps, landings, felled trees and broken blocks throw the same.
+- Smoke and dust looked like hay in the best picture: the ambient pass went on darkening them by the crevices of the grass beneath. What covers the
+  ground now takes away the share it may darken (`CoverNode` in `render/nodePostFx.tsx`). It holds for every overlay in the game, mist and spells too.
+- A blow on the ground drives the world's own wind out in a ring (`blow` in `render/wind.ts`), so grass, flowers, bushes, leaves and banners all bow to
+  it, and nothing had to be told about fights.
+- An edge that goes through tall grass cuts it: clippings in the colour of that spot fly the way the blade goes, and the cover map's own height is
+  lowered there (`mow` in `render/coverMap.ts`), so every kind of grass the game draws stands short until its chunk is made again.
+- A page whose clock a tool holds gives everything that is loading its turn at once (`worldSeen(null)` in `scripts/visual/media.mjs`): since models take
+  a frame each, a film began before the hero and the houses had come.

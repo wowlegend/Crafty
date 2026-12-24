@@ -23,6 +23,7 @@ import { fileURLToPath } from 'node:url';
 import { api, ciRuns, ciVerdict, failedJobs, git, ownRed, sh, sleep, tryGit } from '../ci/_gh.mjs';
 import { isSwitch, ledger, liveCommit, next, setLive, SITE } from '../ci/live.mjs';
 import { mergeRegistry, REGISTRY } from '../ci/registry-merge.mjs';
+import { putRight, setNames } from './names.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const REPO = 'wowlegend/Crafty';
@@ -170,7 +171,7 @@ async function byHand(pr, until) {
     }
     const v = ciVerdict(sha);
     if (v === 'failure' && again !== sha && !ownRed(sha)) {
-      console.log(`timed out on a slow machine (${failedJobs(sha)}): running that once more`);
+      console.log(`a machine let it down, by its time limit or an install (${failedJobs(sha)}): running that once more`);
       api(`repos/${REPO}/actions/runs/${ciRuns(sha)[0].id}/rerun-failed-jobs`, '-X', 'POST');
       again = sha;
       await sleep(20_000);
@@ -188,7 +189,16 @@ async function byHand(pr, until) {
 
 async function go(wait, first) {
   const until = Date.now() + 9 * 60_000;
+  setNames();
   const pr = mine();
+  const right = putRight(pr.head.sha);
+  if (right !== pr.head.sha) {
+    // The same files, so nothing in the working tree moves.
+    git('update-ref', '-m', 'land: wowlegend\'s name', 'HEAD', right, pr.head.sha);
+    git('push', '--quiet', `--force-with-lease=refs/heads/${pr.head.ref}:${pr.head.sha}`, 'origin', `HEAD:refs/heads/${pr.head.ref}`);
+    console.log(`this branch's commits carry wowlegend's name now: it is at ${right.slice(0, 10)}, the same files`);
+    pr.head.sha = right;
+  }
   if (first && !has(pr, FIRST)) api(`repos/${REPO}/issues/${pr.number}/labels`, '-X', 'POST', '-f', `labels[]=${FIRST}`);
   if (git('diff', '--name-only', `origin/main...HEAD`, '--', ':/.github/workflows')) {
     if (!wait) return console.log('this PR edits a workflow, so it lands from here: run go --wait'), 1;

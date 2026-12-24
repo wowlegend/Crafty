@@ -23,8 +23,9 @@
 import { writeFileSync } from 'node:fs';
 import { mergeRegistry, REGISTRY } from './registry-merge.mjs';
 import { goesLive, ledger, owes, pair, publish, room } from './live.mjs';
-import { REPO, api, dispatch, git, setStatus, sh, sleep, tryGit } from './_gh.mjs';
+import { REPO, api, dispatch, failedItself, git, setStatus, sh, sleep, tryGit } from './_gh.mjs';
 import { DRAWN } from '../perf/_speed.mjs';
+import { marked, putRight } from '../dev/names.mjs';
 
 export const LAND = 'land';
 export const STOPPED = 'land:stopped';
@@ -39,13 +40,16 @@ const HOLD = 6 * TICK; // how long a PR that lands by hand is waited for while i
 const log = (s) => console.log(`[train] ${new Date().toISOString().slice(11, 19)} ${s}`);
 const names = (l) => l.map((p) => `#${p.number}`).join(' ');
 
-/** PURE. A run's word from its jobs: 'green', 'red', 'slow' (only time limits were hit), or null while it can be either. */
+/** PURE. A run's word from its jobs: 'green', 'red', 'slow' (none failed by itself), or null while it can be either. */
 export function word(run, jobs = []) {
-  // Every job but the last, which only adds them up and can wait minutes for a machine.
+  // Every job but the last, which only adds them up and can wait minutes for a machine. By name, so that none is missing: ci.yml
+  // has the lint, the logic in as many parts as it says, and the play.
   const real = jobs.filter((j) => !/ ok$/.test(j.name));
-  if (run?.status !== 'completed' && real.length > 6 && real.every((j) => j.conclusion === 'success')) return 'green';
+  const parts = real.filter((j) => j.name.startsWith('logic'));
+  const all = ['lint', 'play'].every((n) => real.some((j) => j.name.startsWith(n))) && parts.length === Number(parts[0]?.name.split('/')[1]);
+  if (run?.status !== 'completed' && all && real.every((j) => j.conclusion === 'success')) return 'green';
   if (run?.status === 'completed' && run.conclusion === 'success') return 'green';
-  if (real.some((j) => j.conclusion === 'failure')) return 'red';
+  if (real.some(failedItself)) return 'red';
   return run?.status === 'completed' ? 'slow' : null;
 }
 
@@ -97,7 +101,7 @@ function jobsOf(run) {
 }
 const wordOf = (sha, event) => word(runOf(sha, event), jobsOf(runOf(sha, event)));
 const HARD = /lint|logic/; // a red here is the commit's own; a play spec can also draw a bad machine
-const redJobs = (sha, event) => jobsOf(runOf(sha, event)).filter((j) => j.conclusion === 'failure' && !/ ok$/.test(j.name)).map((j) => j.name).join(', ');
+const redJobs = (sha, event) => jobsOf(runOf(sha, event)).filter((j) => failedItself(j) && !/ ok$/.test(j.name)).map((j) => j.name).join(', ');
 
 let line = []; // the cars, the head first: { n, branch, sha, riders, at, again }
 let firsts = new Map(); // PR number: its head, of the open ones that carry `land:first`
@@ -136,9 +140,26 @@ function drop(i, why) {
   departed = 0;
 }
 
+/** Put a PR's commits under Kevin's name before they are on main for good (../dev/names.mjs): its branch moves to the same files.
+ *  Null, or why it cannot. */
+function named(pr) {
+  const right = putRight(pr.sha);
+  if (right === pr.sha) return null;
+  try {
+    git('push', '--quiet', `--force-with-lease=refs/heads/${pr.ref}:${pr.sha}`, 'origin', `${right}:refs/heads/${pr.ref}`);
+  } catch (e) {
+    return `a commit is not by wowlegend, and its branch did not take the names: ${String(e.stderr || e.message).trim().split('\n').pop()}`;
+  }
+  log(`#${pr.number}: its commits carry wowlegend's name now, ${pr.sha.slice(0, 10)} is ${right.slice(0, 10)}`);
+  pr.sha = right;
+  return null;
+}
+
 /** Merge one PR into the checked-out car. Returns null, or { stop: why }, or { wait: why } for a later car. */
 function board(pr) {
   if (git('diff', '--name-only', `origin/main...${pr.sha}`, '--', '.github/workflows')) return { stop: 'edits a workflow: land it from its session with land.mjs go --wait' };
+  const no = named(pr);
+  if (no) return { stop: no };
   const ours = git('rev-parse', 'HEAD');
   try {
     git('merge', '--no-ff', '--no-commit', pr.sha);
@@ -155,7 +176,7 @@ function board(pr) {
     writeFileSync(REGISTRY, mergeRegistry(at(base), at(ours), at(pr.sha)));
     git('add', REGISTRY);
   }
-  if (tryGit('rev-parse', '-q', '--verify', 'MERGE_HEAD')) git('commit', '--quiet', '-m', `Land #${pr.number}: ${pr.title}`);
+  if (tryGit('rev-parse', '-q', '--verify', 'MERGE_HEAD')) git('commit', '--quiet', '-m', marked(`Land #${pr.number}: ${pr.title}`));
   return null;
 }
 
@@ -192,13 +213,19 @@ function depart(ready) {
   return true;
 }
 
-let books = null; // live.mjs's ledger, read every two minutes
+let books = null; // live.mjs's ledger, read every two minutes; null when GitHub would not say
 let read = 0;
 let shown = 0; // when a version last went out: Vercel lists it a moment later
-/** Whether this commit, which passed, goes live now. */
+/** Whether this commit, which passed, goes live now. Not when that cannot be told: a landing does not wait for the answer. */
 function due(sha) {
-  if (Date.now() - read > 6 * TICK) { books = ledger(); read = Date.now(); }
-  return room({ ...books, made: [...books.made, shown] }) && owes(books.last, sha);
+  if (Date.now() - read > 6 * TICK) {
+    read = Date.now();
+    try { books = ledger(); } catch (e) {
+      books = null;
+      log(`when the next version goes out cannot be told: ${String(e.stderr || e.message).trim().split('\n').pop()}`);
+    }
+  }
+  return books !== null && room({ ...books, made: [...books.made, shown] }) && owes(books.last, sha);
 }
 /** Send a commit out: it is the game that passed as `sha`, with the switch on. No landing waits for one that fails: the next
  *  is tried when a version is due again. */
@@ -220,7 +247,7 @@ function send(on, sha) {
 function rest(idle = false) {
   const sha = git('rev-parse', 'origin/main');
   const now = due(sha);
-  if (!now && !(idle && owes(books.last, sha))) return false;
+  if (!now && !(idle && books && owes(books.last, sha))) return false;
   if (api(`repos/${REPO}/commits/${sha}/status`).statuses.find((s) => s.context === 'ci ok')?.state !== 'success') return false;
   if (!now) return true;
   git('checkout', '--quiet', '--force', '--detach', sha);
@@ -290,12 +317,12 @@ function judge(labelled) {
     const once = !hard && !twice && (words[k] === 'slow' || car.riders.length === 1);
     if (once && run.status !== 'completed') continue;
     if (once && run.run_attempt === 1) {
-      log(`car ${car.n} is ${words[k]} (${redJobs(car.sha, CAR) || 'time limit'}): its failed jobs run once more`);
+      log(`car ${car.n} is ${words[k]} (${redJobs(car.sha, CAR) || 'a time limit or an install'}): its failed jobs run once more`);
       rerun(run);
       run.status = 'queued';
       continue;
     }
-    const why = redJobs(car.sha, CAR) || 'time limit, twice';
+    const why = redJobs(car.sha, CAR) || 'a time limit or an install, twice';
     const { stop: out, seats: most } = afterRed(car.riders.map((p) => p.number), []);
     drop(k, `red: ${why}`);
     for (const p of car.riders) {
@@ -370,7 +397,7 @@ async function round() {
   }
   const open = api(`repos/${REPO}/pulls?state=open&base=main&sort=created&direction=asc&per_page=100`).filter((p) => p.head.repo?.full_name === p.base.repo.full_name);
   const has = (p, name) => p.labels.some((l) => l.name === name);
-  const labelled = new Map(open.filter((p) => has(p, LAND)).map((p) => [p.number, { number: p.number, title: p.title, sha: p.head.sha }]));
+  const labelled = new Map(open.filter((p) => has(p, LAND)).map((p) => [p.number, { number: p.number, title: p.title, sha: p.head.sha, ref: p.head.ref }]));
   const byHand = open.filter((p) => has(p, BY_HAND));
   if (!labelled.size && !line.length && !byHand.length) {
     return rest(true);
@@ -404,7 +431,14 @@ async function round() {
     // reads the answer (land.mjs).
     if (!asked.has(hand.head.sha) && !runOf(hand.head.sha, CAR)) {
       git('fetch', '--quiet', 'origin', hand.head.sha);
-      if (tryGit('merge-base', '--is-ancestor', line.at(-1)?.sha || 'origin/main', hand.head.sha) !== null) {
+      if (putRight(hand.head.sha) !== hand.head.sha) {
+        unlabel(hand.number, BY_HAND);
+        stop({ number: hand.number, sha: hand.head.sha }, 'a commit is not by wowlegend: `land.mjs go` puts it right, in the copy main has');
+        return true;
+      }
+      const tail = line.at(-1)?.sha || 'origin/main';
+      // The same files as main count too: that is main with its history put right (24 Dec 2026), checked before it takes main's place.
+      if (tryGit('merge-base', '--is-ancestor', tail, hand.head.sha) !== null || tryGit('diff', '--quiet', tail, hand.head.sha) !== null) {
         log(`#${hand.number} lands from its session: its check is started`);
         dispatch('ci.yml', hand.head.ref);
         asked.add(hand.head.sha);

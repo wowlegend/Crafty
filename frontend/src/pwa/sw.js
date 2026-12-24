@@ -71,10 +71,21 @@ async function page(request, early) {
   }
 }
 
+// A file lost on the way is asked for again here, before the page hears of it. Chrome and Firefox keep a lost module as lost
+// for as long as the page is open: the page asks for the chunk itself under another name (vite.config.js __again), but one that
+// two chunks share is imported by its plain name, and every later ask for either would meet the same loss.
+async function fetchAgain(request) {
+  for (const ms of [500, 1500, 4000]) {
+    try { return await fetch(request); } catch (err) { if (self.navigator?.onLine === false || request.signal?.aborted) throw err; }
+    await new Promise((go) => { setTimeout(go, ms); });
+  }
+  return fetch(request);
+}
+
 async function chunk(request, waitUntil) {
   const held = await caches.match(request, ANYONE);
   if (held) return held;
-  const res = await fetch(request);
+  const res = await fetchAgain(request);
   if (res.ok) waitUntil(keep(models.includes(new URL(request.url).pathname) ? MODELS : PRECACHE, request, res.clone()));
   return res;
 }

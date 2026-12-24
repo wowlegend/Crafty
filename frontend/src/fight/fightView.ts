@@ -87,7 +87,7 @@ let narrow = 0;
 const KITE: Stand = { back: 4.6, side: 0.2, up: 0.75, round: 0, fov: 0, nod: 0.12 };
 /** On a vine or a ladder they look up it: from no higher than they are, or they would be under the picture's edge. */
 const CLIMB: Stand = { back: 4, side: 0.45, up: -0.35, round: 0, fov: 0, nod: -0.06 };
-/** The end of a foe: in close and low, from the side. */
+/** The end of a foe: in close and low, from the side, until the blow; then it draws back to see them fly. */
 const END: Stand = { back: 2.15, side: 1.1, up: -0.38, round: 0.85, fov: -24, nod: 0.02 };
 /** Beaten: the eye leaves them, up and back and slowly round. */
 const FALLEN: Stand = { back: 4.3, side: 0.1, up: 1.7, round: 0, fov: -6, nod: 0.38 };
@@ -107,8 +107,13 @@ let boom = WALK.back, tight = false, roundV = 0, toeX = 0, toeY = 0, over = 1, s
 let climb = 0, wantClimb = 0;
 /** What it takes to have both of them in the picture from their feet to their heads, where a hill or a giant's height has them out of it: a tilt, radians, and metres further back. */
 let tilt = 0, stretch = 0;
+/** And a turn, radians, after whoever is on their way down. */
+let pan = 0;
 /** Seen from behind, the one who strikes hides the one who is struck: the nearer the two are, the further round the eye goes, until they stand this far apart across the picture, metres. */
 const ABREAST = 0.84;
+/** When the last of them is down the eye stays where it is this long, seconds, and sees them fall: behind the hero their back would hide it. */
+const WATCHES = 0.95;
+let lately = 9; // since there was somebody to fight, seconds
 const TILTS = 0.34, STRETCHES = 2.6;
 const CLIMBS = [0.45, 0.9];
 const FAR = 60;
@@ -119,7 +124,7 @@ const _p = new Vector3(), _at = new Vector3();
 /** Someone else has the camera, for a film or a title: nothing of the fight's is on it. */
 export function skipFight(camera: PerspectiveCamera) {
   if (fightLook.out) camera.updateProjectionMatrix();
-  fightLook.out = fightLook.round = roundV = tilt = stretch = 0; tight = false;
+  fightLook.out = fightLook.round = roundV = tilt = stretch = pan = 0; tight = false; lately = 9;
   playerFight.behind = false;
   sightline.value.w = 0;
   moveSight(0, 0);
@@ -144,8 +149,10 @@ export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, jui
     // Whether the hero's head is under the water that the lens would hang in, and how much of the way back leaves it on the same side.
     const face = room.face({ x: p.x + s * cp * now.back, y: p.y, z: p.z + c * cp * now.back }), dives = face !== null && p.y < face;
     const foe = playerFight.focus(), gap = foe && !foe.dead ? Math.hypot(foe.x - p.x, foe.z - p.z) : 99, tall = foe ? foe.shape[1].b[1] + foe.shape[1].r : 0;
-    const fighting = gap < 4.5 + tall * 0.5, { doing } = playerFight, stand = form.dragon > 0 ? pick(WINGED, WINGED_TALL, camera.aspect) : playerFight.ending ? END : fallen ? FALLEN : doing === 'hang' ? KITE : doing === 'climb' ? CLIMB : doing === 'ride' ? SEAT : doing === 'swim' ? (dives ? DIVE : SWIM) : afoot(fighting ? 0 : performance.now() < fightLook.workUntil ? 1 : 2, camera.aspect), big = fighting ? Math.max(0, Math.min(3.4, (tall - 2.2) * 1.3)) : 0;
-    const ending = playerFight.ending, ease = 1 - Math.exp(-dt * (ending ? 9 : fallen ? 0.9 : 5));
+    const fighting = gap < 4.5 + tall * 0.5, { doing } = playerFight;
+    lately = fighting ? 0 : playerFight.ending ? Math.min(lately, 0.2) : lately + dt;
+    const watches = !fighting && lately < WATCHES && !fallen && !doing, stand = form.dragon > 0 ? pick(WINGED, WINGED_TALL, camera.aspect) : playerFight.ending > 0 && playerFight.ending < 1.12 ? END : fallen ? FALLEN : doing === 'hang' ? KITE : doing === 'climb' ? CLIMB : doing === 'ride' ? SEAT : doing === 'swim' ? (dives ? DIVE : SWIM) : afoot(fighting || watches ? 0 : performance.now() < fightLook.workUntil ? 1 : 2, camera.aspect), big = fighting ? Math.max(0, Math.min(3.4, (tall - 2.2) * 1.3)) : 0;
+    const ending = playerFight.ending, ease = 1 - Math.exp(-dt * (ending ? (ending < 1.12 ? 9 : 4) : fallen ? 0.9 : 5));
     // One who comes close is not let fill the picture, and a giant is seen from its feet to its head.
     now.back += ((dives && sp < 0 ? Math.min(stand.back, Math.max(STRIDE, (face - DRY - p.y - now.up) / -sp)) : stand.back) + big + stretch + (fighting ? Math.max(0, Math.min(0.9, (2 - gap) * 0.9)) : 0) - now.back) * ease;
     now.side += (stand.side * over - now.side) * ease;
@@ -157,7 +164,7 @@ export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, jui
     still = Math.abs(wrap(rotation.y - lastYaw)) > dt * 0.35 ? 0 : still + dt;
     lastYaw = rotation.y;
     let faced = false;
-    let wantRound = fallen ? fightLook.round + 0.035 : 0, shoulder = 1;
+    let wantRound = fallen ? fightLook.round + 0.035 : watches ? fightLook.round : 0, shoulder = watches ? over : 1;
     if (fighting && foe) {
       const off = wrap(Math.atan2(-(foe.x - p.x), -(foe.z - p.z)) - rotation.y), wide = stand.round * Math.max(0.7, Math.min(1.8, Math.asin(Math.min(1, ABREAST / Math.max(0.5, gap))) / FIGHT.round));
       faced = Math.abs(off) < 1.1;
@@ -215,7 +222,17 @@ export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, jui
     toeX += (Math.atan2(shy, boom + d) * toe - toeX) * ease2;
     toeY += (-Math.atan2(Math.min(nowUp + lift, over_), boom + d) * toe - toeY) * ease2;
     yaw += (fightLook.round + toeX) * k; pitch += (toeY - now.nod * Math.max(1 - toe, narrow) - rise * 0.24 - climb * 0.95 - LOOKS_DOWN * Math.max(form.dragon * 0.8, Math.min(1, (size - 1) / 4))) * k;
-    let wantTilt = 0, crowded = -1;
+    let wantTilt = 0, crowded = -1, wantPan = 0;
+    const down = watches ? playerFight.falls : null;
+    if (down?.felled) {
+      // They fly out of a picture that stands still: it turns after them as far as the hero stays in it, and draws back.
+      const x = p.x + c * right - s * ahead, z = p.z - s * right - c * ahead, half = Math.atan(Math.tan(((camera.fov + now.fov) * Math.PI) / 360) * camera.aspect) * 0.76;
+      const off = (to: { x: number; z: number }) => wrap(Math.atan2(-(to.x - x), -(to.z - z)) - rotation.y - yaw), him = off(down.position), me = off(p);
+      wantPan = him > half ? Math.min(him - half, Math.max(0, me + half * 1.25)) : him < -half ? Math.max(him + half, Math.min(0, me - half * 1.25)) : 0;
+      crowded = (Math.abs(him - me) / (2 * half) - 1) * boom * 1.6;
+      wantTilt = Math.max(0, Math.min(0.2, ((down.felled.y ?? 0) - p.y) * 0.09));
+    }
+    pan += (wantPan - pan) * (1 - Math.exp(-dt * (wantPan ? 6 : 3)));
     if (fighting && foe && faced && !ending && size < 1.1 && !form.dragon) {
       const x = p.x + c * right - s * ahead, y = p.y + up, z = p.z - s * right - c * ahead, half = ((camera.fov + now.fov) * Math.PI) / 360;
       const rises = (at: number, to: P3) => Math.atan2(at - y, Math.hypot(to.x - x, to.z - z));
@@ -226,9 +243,9 @@ export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, jui
     }
     tilt += (Math.max(-TILTS, Math.min(TILTS, wantTilt)) - tilt) * (1 - Math.exp(-dt * 4.5));
     stretch = Math.max(0, Math.min(STRETCHES, stretch + crowded * (1 - Math.exp(-dt * (crowded < 0 ? 1 : 3)))));
-    pitch += tilt * k;
+    pitch += tilt * k; yaw += pan * k;
     _at.set(p.x + look.x * d, p.y + look.y * d, p.z + look.z * d);
-  } else { fightLook.round = roundV = climb = wantClimb = tilt = stretch = 0; tight = false; }
+  } else { fightLook.round = roundV = climb = wantClimb = tilt = stretch = pan = 0; tight = false; }
 
   const hx = p.x, hy = p.y + lift * 0.4 - 0.5, hz = p.z; // the hero's middle: the camera is still in their head
   laid.x = c * right - s * ahead; laid.y = up; laid.z = -s * right - c * ahead;

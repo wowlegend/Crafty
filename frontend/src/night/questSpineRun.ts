@@ -70,10 +70,10 @@ export function makeQuestSpine({ getState, setState, on, events, now }: SpineDep
     }
     if (action === 'handIn') {
       write(handIn(s));
+      card('done', s.index, who); // before it pays: what a level brings is told after these words where there is no room beside them
       const st = getState();
       if (beat.xp) st.grantXP?.(beat.xp, 'Quest');
       if (beat.coins) st.addCoins?.(beat.coins);
-      card('done', s.index, who);
       return 'took';
     }
     card('wait', s.index, who);

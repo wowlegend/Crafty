@@ -223,6 +223,13 @@ describe('what Talk would do', () => {
 });
 
 describe('the end of a run', () => {
+  it('counts the nights that were seen through, not the one the player fell in', () => {
+    const says = (patch) => { set({ level: 4, ...patch }); render(<DeathScreen onRespawn={() => {}} />); const said = screen.getByTestId('death-screen').textContent; cleanup(); return said; };
+    expect(says({ nightCount: 1, isDay: false })).not.toMatch(/survived/);
+    expect(says({ nightCount: 2, isDay: false })).toMatch(/1 night survived/);
+    expect(says({ nightCount: 2, isDay: true })).toMatch(/2 nights survived/);
+  });
+
   it('says so in the player\'s language, with one way back', () => {
     set({ locale: 'zh-CN', level: 4, nightCount: 3 });
     const back = vi.fn();

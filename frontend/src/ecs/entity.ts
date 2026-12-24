@@ -59,7 +59,8 @@ interface Body extends Marks {
   /** A blow of the player's holds it still until then, on the wall's clock; its slide waits as long (fight/playerFight.ts). */
   heldUntil?: number;
   /** How the blow that killed it threw it: its body falls that way (fight/rag.ts). */
-  felled?: { dir: Point; away: Point; at: Point; force: number };
+  /** `y`: how high its middle is while it falls. */
+  felled?: { dir: Point; away: Point; at: Point; force: number; y?: number };
 
   // A fight
   hitDirection?: Vector3;
@@ -109,6 +110,8 @@ interface Body extends Marks {
   iceShare?: number;
   /** When lightning last ran through it. */
   ranAt?: number;
+  /** When it last steamed. */
+  steamedAt?: number;
   spellSlowMult?: number;
   spellSlowUntil?: number;
   /** What it is doing in a fight (game/mobBrain.ts): a move of game/mobMoves.ts, 'close' on its way in, '' for nothing. */

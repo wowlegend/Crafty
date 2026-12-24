@@ -295,6 +295,8 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
       } else hands.forget();
       if (faults.length) fail(`the phone was turned ${way} ${name}: ${faults.join('; ')}`);
     }
+    const pinched = await window.__robotPinch();
+    if (pinched.length) fail(`${name}: ${pinched.join('; ')}`);
   }
   /** The phone is locked, or another app comes to the front, for `minutes` in the middle of `name`, with a thumb on the stick: no frame
    *  and no timer runs. Whoever comes back finds the moment they left, and it was saved, since a phone may close the page behind them. */

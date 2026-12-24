@@ -53,7 +53,7 @@ let shadeId = 0;
 export function shade(s: Omit<Shade, 'id' | 'from' | 'until'> & { ms: number }) {
   const now = worldNow(), { ms, ...rest } = s;
   const it: Shade = { ...rest, id: ++shadeId, from: now, until: now + ms };
-  stand(shades, 4, it);
+  stand(shades, 4, it, (o) => !!o.bait); // monsters are striking at a decoy, and it has a burst to give
   show('motes', it.el, { x: it.x, y: it.y + 0.4, z: it.z }, 420, 1.2);
   return it;
 }

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { CuboidCollider, CylinderCollider, RigidBody } from '@react-three/rapier';
+import { TIMBER } from '../world/structureColliders.ts';
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore';
 import { realDelta, worldNow } from '../game/worldClock.js';
@@ -77,7 +78,7 @@ function Dock() {
       </group>
       {LAMPS.map((p) => <mesh key={p.z} geometry={made.bulb} material={made.glass} position={[p.x, p.y, p.z]} />)}
       {LAMPS[0] && <PooledLight ref={lamp} position={[LAMPS[0].x - Math.sign(LAMPS[0].x) * 0.4, LAMPS[0].y, LAMPS[0].z]} color="#ffb258" intensity={0} distance={16} decay={1.7} />}
-      <RigidBody type="fixed" colliders={false}>
+      <RigidBody type="fixed" colliders={false} userData={TIMBER}>
         {dockSolids.map((s, i) => <CuboidCollider key={i} args={[...s.half]} position={[...s.at]} />)}
         {PILES.map((p, i) => <CylinderCollider key={i} args={[1.2, 0.2]} position={[p.x, dockSolids[0].at[1] + 0.2, p.z]} />)}
       </RigidBody>

@@ -36,9 +36,9 @@ jobs:
     if: >-
       github.event_name != 'pull_request' || (contains(github.event.pull_request.labels.*.name, 'look')
       && (github.event.action != 'labeled' || github.event.label.name == 'look'))
-    # The account has five Macs. One takes pictures, whoever asks, in turn; `mac-other` (coop.yml, specs.yml, lab.yml) has
-    # another and `mac-measure` (perf.yml) a third when it is asked for, so the full suite and the guard always find two or
-    # three. A job without a group takes theirs: a break then stays live a quarter of an hour longer. Give a new one a group.
+    # The account has five Macs. One takes pictures, whoever asks, in turn; `mac-other` (coop.yml, specs.yml, lab.yml, phone.yml,
+    # browsers.yml) has another and `mac-measure` (perf.yml) a third when it is asked for, so the full suite and the guard
+    # always find two. A job without a group takes theirs: a break then stays live a quarter of an hour longer. Give a new one a group.
     concurrency: { group: mac-pictures, queue: max }
     runs-on: macos-26
     timeout-minutes: 60
@@ -185,7 +185,7 @@ jobs:
           git read-tree --empty
           (cd ../look-sheet && git --work-tree=. add -A .)
           tree=$(git write-tree)
-          commit=$(git -c user.name='look judge' -c user.email='actions@users.noreply.github.com' commit-tree "$tree" -m "look sheet for $SHA")
+          commit=$(git -c user.name=wowlegend -c user.email=36414223+wowlegend@users.noreply.github.com commit-tree "$tree" -m "look sheet for $SHA")
           # A PR that lands by fast-forward already published this sha's sheet from the same code: keep that one.
           # GitHub can be unreachable for a minute while the verdict is already in: retry rather than red a passed judge.
           for try in 1 2 3 4 5; do

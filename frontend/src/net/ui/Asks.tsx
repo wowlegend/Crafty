@@ -14,7 +14,7 @@ export function Asks({ testId, colour, icon, line, about, yes, no, onYes, onNo, 
       {about && <small>{about}</small>}
       <div className="asks-do">
         <Button onClick={onYes}>{keys && <Key>O</Key>}{yes}</Button>
-        <Button variant="secondary" onClick={onNo}>{keys && <Key>P</Key>}{no}</Button>
+        <Button variant="secondary" onClick={onNo}>{keys && <Key pad="up">P</Key>}{no}</Button>
       </div>
     </div>
   );

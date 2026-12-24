@@ -79,7 +79,7 @@ async function main() {
         await delay(1500);
         await run('xcrun', ['simctl', 'io', phone.udid, 'screenshot', file], 120000);
         const [w, h] = (await run('sips', ['-g', 'pixelWidth', '-g', 'pixelHeight', file])).match(/\d+$/gm).map(Number);
-        if (onSide && h > w) await run('sips', ['--rotate', String(onSide), file]);
+        if (onSide && h > w) await run('sips', ['--rotate', String(onSide), file], 120000);
         await run('sips', ['--resampleWidth', onSide ? '1434' : '660', '-s', 'format', 'jpeg', '-s', 'formatOptions', '72', file, '--out', file.replace(/png$/, 'jpg')]);
         await run('rm', [file]);
       } catch (e) { say(`no picture of ${name}: ${reason(e)}`); } finally { await ask('() => { window.__safari.hold = false; }').catch(() => {}); }
@@ -119,8 +119,12 @@ async function main() {
     await look('play-upright', PLAY);
 
     const turn = async (way) => {
-      await phone.sideways(way);
-      await until(async () => { const [w, h] = (await ask(inPage.controls)).page; return (w > h) === (way !== 'upright'); }, `the screen to turn ${way}`, 60);
+      const turned = async () => { const [w, h] = (await ask(inPage.controls)).page; return (w > h) === (way !== 'upright'); };
+      // The Simulator's menu can miss the key while a game draws beside it, so a screen that has not turned is asked again.
+      for (let time = 1; ; time++) {
+        await phone.sideways(way);
+        try { await until(turned, `the screen to turn ${way}`, 60); break; } catch (e) { if (time === 3) throw e; say(`${reason(e)}; asked again`); }
+      }
       onSide = way === 'upright' ? false : 270;
       await delay(6000);
     };

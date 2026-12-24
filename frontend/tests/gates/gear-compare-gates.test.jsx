@@ -120,6 +120,19 @@ describe('the inspector RENDERS the loss, not just computes it', () => {
     expect(expected.length, 'the fixture produces no rows, so this assertion is vacuous').toBeGreaterThan(2);
   });
 
+  it('a weapon says first how hard it would hit, and wearing it hits that hard', () => {
+    // Stormcaller has two less strength than the Diamond Sword and a blade of its own worth ten more: the card said only the minus.
+    useGameStore.setState({ inventory: { blocks: { Stormcaller: 1 }, magic: {}, tools: {} }, equipment: { ...useGameStore.getState().equipment, weapon: 'Diamond Sword' } });
+    const { container } = render(<Inventory onClose={() => {}} />);
+    hover('Stormcaller');
+    const card = container.querySelector('[data-testid^="gear-stat-"]').querySelector('[data-diff]');
+    expect(Number(card.dataset.diff)).toBeGreaterThan(0);
+    const promised = card.querySelector('b').textContent;
+    fireEvent.click(screen.getByTestId('item-act'));
+    expect(useGameStore.getState().equipment.weapon).toBe('Stormcaller');
+    expect(container.querySelector('.fighter .stats b').textContent).toBe(promised);
+  });
+
   it('a plain block still gets the non-gear card rather than an empty stat list', () => {
     // The other branch, so "shows rows" cannot be satisfied by showing rows for everything.
     useGameStore.setState({ inventory: { blocks: { stone: 4 }, magic: {}, tools: {} } });

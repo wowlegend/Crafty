@@ -3,6 +3,7 @@
  * blow the music and the rest of the world drop for a blink and come back, which is most of why one hit sounds bigger than
  * the last. One fight sound is a few short sources into one panner, all of it gone when the longest ends.
  */
+import { canSound } from './audioRecovery.ts';
 import type { Dip, Force, Grain, Layer, Sound } from './fightSound.ts';
 import type { Triple } from '../types/place.ts';
 
@@ -109,7 +110,7 @@ export function createFightMixer(desk: Desk, { random = Math.random, ear = () =>
    * meets is quieter than the first and the low end is not piled three deep. `gapAt` is when a swing's edge arrives, in ms.
    */
   function play(sound: Sound, at: Triple | null = null, { db = 0, blow = false, gapAt = null as number | null } = {}): Playing {
-    if (!sound.layers.length) return NOTHING;
+    if (!sound.layers.length || !canSound(ctx)) return NOTHING;
     const t = ctx.currentTime;
     const e = at && ear();
     const away = at && e ? Math.hypot(at[0] - e[0], at[1] - e[1], at[2] - e[2]) : 0;

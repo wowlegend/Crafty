@@ -72,6 +72,9 @@ function crownTone(grown: GrownTree): Rgb {
   return n ? [sum[0] / n, sum[1] / n, sum[2] / n] : [0.2, 0.3, 0.1];
 }
 
+/** The leaves that sheets of `size` are drawn with. */
+export const atlasLeaves = (layers: FoliageLayers, size: number) => foliageTextures(layers, size >= 128 ? 'high' : 'med').detail;
+
 /**
  * The two sheets, `size` texels a picture. `shapes` maps `${kind}-${shape}` to growTree's answer and `layers` is the two
  * arrays' mip levels (render/trees/foliage.ts).
@@ -87,7 +90,7 @@ export function bakeTreeAtlas(renderer: WebGPURenderer, shapes: ReadonlyMap<stri
     return rt;
   };
   const camera = new THREE.OrthographicCamera(0, ATLAS_COLUMNS, rows, 0, -20, 20);
-  const leaves = foliageTextures(layers, size >= 128 ? 'high' : 'med').detail, trash: { dispose(): void }[] = [depth];
+  const leaves = atlasLeaves(layers, size), trash: { dispose(): void }[] = [depth];
   const quad = new THREE.PlaneGeometry(1, 1);
   trash.push(quad);
   const scenes = { colour: new THREE.Scene(), shape: new THREE.Scene() };
