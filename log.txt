@@ -1,0 +1,6 @@
+ok   title (0 s played in 8 s) {} {"steps":15}
+ok   death (3 s played in 8 s) {"fellAt":[273,-115],"roseAt":[44,-77],"coinsLost":0,"mobs":7} {"steps":102,"falls":1,"metres":5}
+       8s fell: {"at":[272.5,94.9,-114.5],"health":"0/325","alive":false,"level":7,"coins":1470,"day":true,"night":3,"story":{"index":3},"missionHere":"mirror","goal":"mission.mirror.go.climb","local":[-3.5,8,-4.5],"record":{"turns":{"a":2,"b":0,"c":1,"d":2},"heard":false,"seen":false,"first":false,"hand":false,"power":false,"court":false,"keeper":false,"done":false},"foes":[],"panel":[]}
+  ... shrine, 45 s: 1439 steps, {"at":[38.4,47.5,-105.7],"health":"325/325","alive":true,"level":7,"coins":1474,"day":true,"night":3,"story":{"index":3},"missionHere":"rift","goal":null,"record":{"heard":false,"seen":false,"best":0,"run":null},"foes":["zombie 15.7 m","skeleton 16.8 m"],"panel":[]}
+ok   shrine (55 s played in 85 s) {"metres":28,"level":7} {"steps":1657,"swings":4,"casts":4,"dodges":3,"roars":1,"metres":185}
+  no picture: page.screenshot: Timeout 60000ms exceeded.
