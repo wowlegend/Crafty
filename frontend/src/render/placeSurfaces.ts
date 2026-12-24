@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { askAgain, untilItComes } from '../utils/askAgain.ts';
 import { dataCopy, letGo } from './letGo.ts';
 import { packArray } from './packPictures.ts';
+import { picturePixels } from './picturePixels.ts';
 import color from './surfaces/places.color.avif?url';
 import relief from './surfaces/places.relief.avif?url';
 
@@ -29,22 +30,7 @@ export const placeSurfaces = { color: plain([188, 188, 188, 255], true), relief:
 const waiting = new Set<() => void>();
 let asked = false;
 
-async function pixels(name: 'color' | 'relief') {
-  const res = await fetch(FILES[name]);
-  if (!res.ok) throw new Error(`${res.status}`);
-  const bitmap = await createImageBitmap(await res.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
-  const { width, height } = bitmap;
-  // `npm run draw` hands its pixels over with the picture.
-  let { data } = bitmap as ImageBitmap & { data?: Uint8ClampedArray };
-  if (!data) {
-    const canvas = Object.assign(document.createElement('canvas'), { width, height });
-    const to = canvas.getContext('2d', { willReadFrequently: true })!;
-    to.drawImage(bitmap, 0, 0);
-    data = to.getImageData(0, 0, width, height).data;
-  }
-  bitmap.close();
-  return { data, width };
-}
+const pixels = (name: 'color' | 'relief') => picturePixels(FILES[name]);
 async function fetchStrip(name: 'color' | 'relief') {
   const { data, width } = await pixels(name), t = strip(data, width, name === 'color'), packed = await packArray(t);
   placeSurfaces[name] = packed !== t ? packed as THREE.DataArrayTexture : letGo(t, dataCopy([t.image], async () => [(await askAgain(() => pixels(name))).data]));
