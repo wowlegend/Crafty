@@ -1,0 +1,59 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 919,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 10.200900000000008,
+   "did": {
+    "steps": 15
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/wild/title-keys.jpg"
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "home",
+    "acts": 372,
+    "buttons": 99,
+    "panels": "BuildingTools Powers Inventory Controls Achievements FieldGuide Settings QuestLog Credits",
+    "falls": 1
+   },
+   "game": 216.15,
+   "real": 177.8361,
+   "did": {
+    "steps": 6550,
+    "falls": 1,
+    "metres": 699
+   },
+   "said": [
+    "9s presses anything at home",
+    "117s fell: {\"at\":[662.5,48.3,751.8],\"health\":\"0/310\",\"alive\":false,\"level\":7,\"coins\":1479,\"day\":true,\"night\":3,\"story\":{\"index\":1},\"missionHere\":null,\"foes\":[\"dragon 1.2 m\",\"zombie 3.5 m\"],\"panel\":[]}"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/wild/anything-goes-keys.jpg"
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 24.295,
+   "did": {},
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/wild/save-and-reload-keys.jpg"
+  }
+ ],
+ "turned": []
+}

@@ -1,0 +1,10 @@
+ok   title (0 s played in 10 s) {} {"steps":15}
+  ... anything goes, 45 s: 766 steps, {"at":[727,47.7,748.8],"health":"240/310","alive":true,"level":7,"coins":1474,"day":true,"night":3,"story":{"index":1},"missionHere":null,"foes":["dragon 4.9 m","zombie 19.1 m"],"panel":[]}
+  ... anything goes, 90 s: 2665 steps, {"at":[700.3,50.2,747.8],"health":"61/310","alive":true,"level":7,"coins":1478,"day":true,"night":3,"story":{"index":1},"missionHere":null,"foes":["dragon 5.1 m"],"panel":[]}
+  ... anything goes, 136 s: 4489 steps, {"at":[21.7,53.6,-15.9],"health":"325/325","alive":true,"level":7,"coins":1499,"day":true,"night":3,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   anything goes (216 s played in 178 s) {"where":"home","acts":372,"buttons":99,"panels":"BuildingTools Powers Inventory Controls Achievements FieldGuide Settings QuestLog Credits","falls":1} {"steps":6550,"falls":1,"metres":699}
+       9s presses anything at home
+       117s fell: {"at":[662.5,48.3,751.8],"health":"0/310","alive":false,"level":7,"coins":1479,"day":true,"night":3,"story":{"index":1},"missionHere":null,"foes":["dragon 1.2 m","zombie 3.5 m"],"panel":[]}
+ok   save and reload (20 s played in 24 s) {"moved":0} {}
+
+robot (keys, dice 919): 3 of 3 legs, 4 min of play in 3.5 min
