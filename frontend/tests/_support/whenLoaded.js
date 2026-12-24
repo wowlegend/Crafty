@@ -22,16 +22,21 @@ export async function whenLoaded(find, frame = null) {
   return found;
 }
 
+// The machine's own, whatever clock a test puts in their place.
+const { setTimeout: later } = globalThis, now = performance.now.bind(performance);
+
 /**
  * `find` once it answers something, a frame at a time, for what comes from a file and is unpacked off this thread (a hero, a body's
- * moves): no import says when. Counted in frames and not in seconds, so a busy machine only takes longer over it.
+ * moves): no import says when. After a few frames it leaves the machine room between two, and it gives up only after both
+ * four thousand frames and ten seconds, so neither quick frames nor a busy machine end it early.
  */
 export async function whenDrawn(find, frame) {
-  for (let i = 0; i < 4000; i++) {
+  const since = now();
+  for (let i = 0; i < 4000 || now() - since < 10_000; i++) {
     await frame();
     const found = find();
     if (there(found)) return found;
-    await new Promise((next) => { setImmediate(next); });
+    await new Promise((next) => { if (i < 100) setImmediate(next); else later(next, 2); });
   }
   throw new Error(`four thousand frames and it has not come: ${find}`);
 }
