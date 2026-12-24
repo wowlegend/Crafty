@@ -29,7 +29,7 @@ const beside = { mark: ['mark-tall', 0.44, 'main_w*.54', 'main_h-overlay_h'], sh
  *  where it goes. `poster`: the frame that stands for the film where nothing may move. */
 const PICTURES = {
   'opening-day': { film: 'home-day', width: 1600, crf: 36, ...lettered(0.5) },
-  'opening-night': { film: 'home-night', width: 1600, crf: 34, ...lettered(0.5) },
+  'opening-night': { film: 'home-night', width: 1600, crf: 37, ...lettered(0.5) },
   'opening-day-tall': { film: 'home-day-tall', width: 800, crf: 36, ...lettered(0.8) },
   'opening-night-tall': { film: 'home-night-tall', width: 800, crf: 34, ...lettered(0.8) },
   mend: { film: 'mend', width: 1200, crf: 46, poster: 90 },

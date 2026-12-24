@@ -64,6 +64,17 @@ describe('E4 — arriving at the lair lands a beat, not just a toast', () => {
     expect(STRINGS.en[k], `${k} is not in the dictionary, so its toast would show the key`).toEqual(expect.any(String));
   });
 
+  it('ROARS from over its lair, deeper than in any of its moves', () => {
+    const played = vi.fn();
+    useGameStore.setState({ playSpatialSound: played });
+    spawn();
+    useGameStore.setState({ playSpatialSound: null });
+    const [name, from, rate] = played.mock.calls[0];
+    expect(name).toBe('roar');
+    expect(from[0]).toBe(lair.x);
+    expect(rate).toBeLessThan(0.8);
+  });
+
   it('FREEZES on arrival — the entrance had no hitstop at all', () => {
     const before = useGameStore.getState().hitstopUntil;
     spawn();
