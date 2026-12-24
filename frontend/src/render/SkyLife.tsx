@@ -14,7 +14,8 @@ import { cloudMap } from './cloudMapNode.ts';
 import { rangeOver } from './rangeLook.ts';
 import type { Vec3 } from '../types/nodes.ts';
 import { AirLife } from './airNode.ts';
-import { surfaceBlockAt } from '../world/climate.ts';
+import { climateNoise, surfaceBlockAt } from '../world/climate.ts';
+import { bloomOver, newBloom } from '../world/blooms.ts';
 import type { BiomeName } from '../world/biomeTable.ts';
 import { LAIR_SITE } from '../world/heightAt.ts';
 import { ruinsHere } from './trees/ruinsHere.ts';
@@ -23,6 +24,10 @@ import { ruinsHere } from './trees/ruinsHere.ts';
 // Atmosphere has published the hour. Mounted by WeatherSystem, which has moved the weather on by then.
 
 const GREEN: ReadonlySet<BiomeName> = new Set<BiomeName>(['plains', 'meadow', 'forest', 'savanna']);
+
+/** Of all the petals a great tree sheds, those that rise from a field in flower; and where one is looked for round the eye, metres. */
+const PETALS = 0.3, ROUND = [[0, 0], [14, 0], [-14, 0], [0, 14], [0, -14]] as const;
+const petals = newBloom(), _c = new THREE.Color();
 
 export function SkyLife() {
   const driver = useMemo(() => new SkyDriver(), []);
@@ -51,6 +56,11 @@ export function SkyLife() {
       for (const { kind, x, z, leaf } of ruinsHere.list) {
         const much = kind === 'eldertree' || kind === 'temple' ? 1 - THREE.MathUtils.smoothstep(Math.hypot(x - camera.position.x, z - camera.position.z), 45, 110) : 0;
         if (much > place.shed.much) place.shed = { much, colour: leaf };
+      }
+      // And a river of flowers (world/blooms.ts) lets the wind have some of its own, a little way out from it too.
+      for (const [dx, dz] of ROUND) {
+        const { share, rgb } = bloomOver(climateNoise(), camera.position.x + dx, camera.position.z + dz, petals);
+        if (share * PETALS > place.shed.much) place.shed = { much: share * PETALS, colour: `#${_c.setRGB(...rgb).getHexString()}` };
       }
     }
     const toLair = Math.hypot(camera.position.x - LAIR_SITE.x, camera.position.z - LAIR_SITE.z);

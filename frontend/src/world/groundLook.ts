@@ -263,7 +263,7 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
     lean.assign(mix(lean, vec3(s.x, 0, s.y), on)); rough.assign(mix(rough, 0.45, on)); high.assign(mix(high, 0.9, on));
   });
   // Grass goes on past its drawn blades (farSward.ts).
-  const sward = farSward({ p, n, dx, dy, far, grown: kept.mul(float(1).sub(bare)) });
+  const sward = farSward({ p, n, dx, dy, far, grown: kept.mul(float(1).sub(bare)), land: turf.rgb });
   albedo.mulAssign(sward.tint);
   // Slow light and dark over all of it, and the large rise and fall of dunes and drifts.
   albedo.mulAssign(mix(mix(float(0.88), float(1.1), broad.r).mul(mix(float(0.95), float(1.05), small.a)), 1, snow.mul(0.75)));
