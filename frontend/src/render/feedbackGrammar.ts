@@ -2,11 +2,12 @@
 // M1). Every bright thing on a mob means something. A windup heats the ink outline and the rim's colour toward DANGER
 // over the ramp squared (the coil's own ease), and the body keeps its two toon bands, so the threat reads from the edge
 // at any distance, hour and tier; the old whole-body emissive flood hid the bands exactly when the mob had to be read.
-// PURE: no React, no store. MobModel writes what mobLook returns into its materials' uniforms.
+// No React, no store. MobModel writes what mobLook returns into its materials' uniforms.
 import * as THREE from 'three';
 import { windupRamp, WINDUP_MS } from '../game/attackTelegraph.ts';
 import { isStaggered } from '../game/perfectDodge.ts';
 import { spellSlowFactor } from '../game/freeze.ts';
+import { mayLight } from '../game/flashes.ts';
 import { OUTLINE, REAL_RIM, RIM } from './characterStyle.ts';
 import { skyFrameRef } from './mood.ts';
 import { isBloodRank } from '../game/eliteRank.ts';
@@ -52,14 +53,15 @@ export interface Contact { stamp?: number; squashStart?: number; flashFrames?: n
 type Phase = 'flash' | 'squash' | 'rest';
 
 /** One mob's contact sequence for this frame. `seq` is the mob's own record ({} at mount),
- *  advanced here; a new `lastHit` stamp restarts FLASH. */
+ *  advanced here; a new `lastHit` stamp restarts FLASH, or SQUASH alone where the second has no room for more light: a crowd struck out of
+ *  step would flicker white. */
 export function hitSequence(seq: Contact, now: number, lastHit: number | undefined): Phase {
   if (lastHit && lastHit !== seq.stamp) {
     // A stamp first seen a second after it was struck (a mob drawn after the hit) is spent, not replayed.
     const spent = now - lastHit > 1000;
     seq.stamp = lastHit;
     seq.flashFrames = seq.squashFrames = spent ? MIN_SQUASH_FRAMES : 0;
-    seq.squashStart = spent ? lastHit : 0;
+    seq.squashStart = spent ? lastHit : mayLight('blow', now) ? 0 : now;
   }
   if (!seq.stamp) return 'rest';
   if (!seq.squashStart) {

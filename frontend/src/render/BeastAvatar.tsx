@@ -10,6 +10,7 @@ import { BEASTS, ELEMENT_COLOR, EYE_LOCAL_Y, FEET_OFFSET, FIRST_PERSON_M, formLi
 import { followHoldsView } from './followView.js';
 import { elementForSpell } from '../game/beasts.js';
 import { beastAct } from '../game/beastAct.ts';
+import { mayLight } from '../game/flashes.ts';
 import { deeds } from '../game/playerDeeds.js';
 import { realDelta } from '../game/worldClock.js';
 import { PooledLight } from './lightPool.jsx';
@@ -33,6 +34,7 @@ const additive = { toneMapped: false, transparent: true, blending: THREE.Additiv
 
 /** What the player is doing, for their beast: read off their body and their deeds each frame. */
 function makeReader() {
+  let litAt = -Infinity; // when its last wound whitened it
   const deed = { speed: 0, ahead: 1, vy: 0, grounded: true, bornAt: 0, strikeAt: 0, hurtAt: 0, powerAt: 0 };
   const out: BeastRead = { deed, side: 0, flash: 0 };
   const m = { x: NaN, y: 0, z: 0, vx: 0, vz: 0, swings: deeds.swings, health: NaN }; // NaN: nothing is less than it, so the first look at either tells no blow and no leap
@@ -55,9 +57,9 @@ function makeReader() {
       deed.grounded = deeds.grounded !== false;
       if (deeds.swings !== m.swings) { m.swings = deeds.swings; deed.strikeAt = now; }
       const health = useGameStore.getState().playerHealth as number;
-      if (health < m.health - 0.5) deed.hurtAt = now;
+      if (health < m.health - 0.5) { deed.hurtAt = now; if (mayLight('great')) litAt = now; }
       m.health = health;
-      out.flash = Math.max(0, 1 - (now - deed.hurtAt) / 160) * (deed.hurtAt > 0 ? 0.6 : 0);
+      out.flash = Math.max(0, 1 - (now - litAt) / 160) * 0.6;
       deed.powerAt = beastAct.form === element ? beastAct.from : 0;
     },
   };
