@@ -3,6 +3,7 @@
 // arc over their world to the player's eyes.
 import { Suspense, useCallback, useEffect, useRef, useState, type ComponentProps } from 'react';
 import { m } from 'framer-motion';
+import { hasOpenWorlds } from '../../net/invited.ts';
 import { Button, Icon } from '../primitives/index.ts';
 import type { IconName } from '../primitives/Icon.tsx';
 import { LocaleToggle } from '../LocaleToggle.tsx';
@@ -112,6 +113,7 @@ export function TitleScreen({ onPlay, onOpen }: { onPlay: () => void; onOpen: (p
           {!world && held?.reason === 'stopped' && <Line icon="replay" onClick={() => go({ world: held.id })} data-testid="title-held-retry">{t('menu.openAnyway')}</Line>}
           {world && <Line icon="seed" onClick={() => go({ fresh: true })} data-testid="title-new-world">{t('menu.newWorld')}</Line>}
           {!visiting() && <Line icon="heart" onClick={() => onOpen('friends')} data-testid="title-friends">{t('menu.friends')}</Line>}
+          {hasOpenWorlds && !visiting() && <Line icon="fire" onClick={() => { location.search = 'open'; }} data-testid="title-everyone">{t('menu.everyone')}</Line>}
           <Line icon="globe" onClick={() => onOpen('worlds')} data-testid="title-worlds">{t('menu.worlds')}</Line>
           <Line icon="settings" onClick={() => onOpen('settings')} data-testid="title-settings">{t('ui.settings')}</Line>
           {!world && fromIcon() && <Line icon="to-home" onClick={() => onOpen('worlds')} data-testid="title-bring">{t('menu.bring')}</Line>}
