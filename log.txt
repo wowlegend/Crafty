@@ -1,0 +1,22 @@
+ok   title (4 s played in 11 s) {} {"steps":132,"films":1}
+       14s the opening film was not ready in time
+ok   first fight (34 s played in 26 s) {"weapon":"Gravecleaver","dug":0} {"steps":1027,"swings":23,"casts":10,"dodges":4,"roars":2,"metres":178}
+  turned upright on open ground: nothing wrong, 1.88 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.88 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (83 s played in 15 s) {"level":4,"coins":74,"at":"12","left":16} {"steps":701,"casts":1,"dodges":1,"metres":88}
+       127s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.88 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (11 s played in 6 s) {"stone":15,"bought":"goods:chest","weapon":"Gravecleaver"} {"steps":330,"metres":34}
+  ... powers, 45 s: 6944 steps, {"at":[4,52.9,1],"health":"265/265","alive":true,"level":4,"coins":78,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+  turned upright in a fight: nothing wrong, 1.88 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+  ... powers, 90 s: 8635 steps, {"at":[-9.5,52.7,-10.5],"health":"264/285","alive":true,"level":5,"coins":112,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 2.9 m","emberhusk 3.9 m","zombie 18.7 m","zombie 19.6 m"],"panel":[]}
+ok   powers (1389 s played in 94 s) {"casts":9,"lit":9,"blows":0,"grown":1,"greats":0,"burst":4,"felled":2} {"steps":5735,"casts":9,"jumps":1,"metres":76}
+       1534s put away for 20 minutes in a fight, and all stood as it was left
+  the line cut 395 files, and 7 never came: /first-programs.bin, /assets/block-texels-BKXaw9XF.bin, /fonts/alegreya-sans-500.woff2, /assets/place.worker-CZIxE_-s.js, /assets/seek.worker-B9AM4LXj.js, /fonts/alegreya-sans-700.woff2, /assets/clay.worker-DHVPYsxw.js
+STOP the game never asked again for /assets/seek.worker-B9AM4LXj.js
+
+robot (phone, dice 1443): 5 of 5 legs, 25 min of play in 2.5 min
