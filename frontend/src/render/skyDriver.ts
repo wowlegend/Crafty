@@ -8,6 +8,7 @@ import type { SkyFrame } from './mood.ts';
 import type { Tier } from './tierGovernor.ts';
 import { solarPhase } from './colourScript.ts';
 import { skyWeather, strikeNow } from './skyWeather.ts';
+import { noSky } from './country.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { LAIR_SITE } from '../world/heightAt.ts';
 
@@ -55,15 +56,21 @@ export class SkyDriver {
     const moonlit = s < MOON_TAKES;
     st.sun.fromArray(moonlit ? sky.moonDir : sky.sunDir);
 
-    const turned = this.lastCycle === null ? 1 : Math.abs(cycle - this.lastCycle);
-    const jump = Math.min(turned, 1 - turned) > 0.02 || this.lastEye.distanceTo(eye) > 400 || this.lastLeap !== w.leaps
-      || Math.abs(boss - (this.lastBoss ?? boss)) > 0.2;
-    this.lastCycle = cycle; this.lastEye.copy(eye); this.lastLeap = w.leaps; this.lastBoss = boss;
     cloudMap.setTier(tier);
     // The tools' own: play-perf.mjs prices the clouds, and local-eyes.mjs, whose frames take a second, wants a new sky whole.
     const { __craftyPasses: off, __craftySkyAtOnce: atOnce } = window as { __craftyPasses?: Set<string>; __craftySkyAtOnce?: boolean };
     // Their three programs are a fifth of what the first picture would wait for, so they are asked for once it is there.
-    if (!off?.has('clouds') && (atOnce || useGameStore.getState().worldDrawn)) cloudMap.update(renderer, st, jump, !!atOnce && (jump || cloudMap.fresh));
+    if (!off?.has('clouds') && (atOnce || useGameStore.getState().worldDrawn)) {
+      // From a shut hall or deep in a cave nobody sees it: no more of it is drawn, and all that changed meanwhile is one jump once it is seen again.
+      if (cloudMap.new && noSky()) cloudMap.show(st);
+      else {
+        const turned = this.lastCycle === null ? 1 : Math.abs(cycle - this.lastCycle);
+        const jump = Math.min(turned, 1 - turned) > 0.02 || this.lastEye.distanceTo(eye) > 400 || this.lastLeap !== w.leaps
+          || Math.abs(boss - (this.lastBoss ?? boss)) > 0.2;
+        this.lastCycle = cycle; this.lastEye.copy(eye); this.lastLeap = w.leaps; this.lastBoss = boss;
+        cloudMap.update(renderer, st, jump, !!atOnce && (jump || cloudMap.fresh));
+      }
+    }
     // Ready before anybody looks they are simply there; later than that they gather.
     cloudMap.rise.value = !cloudMap.new ? 0 : atOnce || !useGameStore.getState().worldDrawn ? 1 : Math.min(1, cloudMap.rise.value + delta / 1.5);
 
