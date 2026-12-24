@@ -70,4 +70,4 @@ export function answered(e: Balanced, how: 'parry' | 'dodge', now: number): bool
 }
 
 /** How much gentler one is that has beaten the same player `fell` times: told by nobody, and gone once it is beaten. */
-export const eased = (fell: number | undefined) => Math.max(0.55, 1 - 0.12 * Math.max(0, (fell ?? 0) - 1));
+export const eased = (fell: number | undefined) => Math.max(0.55, 1 - 0.13 * Math.max(0, fell ?? 0));

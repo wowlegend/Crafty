@@ -7,7 +7,7 @@ import { useGameStore } from '../../src/store/useGameStore';
 import { attemptBoot, bootWorld, leaveTabNote } from '../../src/game/worldBoot.js';
 import { writeWorld, listWorlds, readWorld } from '../../src/game/worldSaves.js';
 import { buildSaveData } from '../../src/game/saveSchema.js';
-import { DEFAULT_WORLD_SEED } from '../../src/world/worldSeed.js';
+import { FIRST_WORLD_SEED } from '../../src/world/worldSeed.js';
 import { STRINGS } from '../../src/i18n/strings.js';
 import { BootSettle } from '../../src/systems/BootSettle.jsx';
 
@@ -177,7 +177,7 @@ describe('a save that throws while it loads leaves no part of itself in the page
     expect(held && held.textContent, 'the title does not say the world could not be opened')
       .toBe(STRINGS.en['menu.heldUnreadable'].replace('{name}', 'Broken Keep'));
     expect({ coins: p.S().coins, slot: p.S()._sessionWorldId }, 'the page kept part of the broken load').toEqual({ coins: 0, slot: null });
-    expect(p.climate.getClimateSeed(), 'the page samples the climate of the broken save\'s seed').toBe(DEFAULT_WORLD_SEED);
+    expect(p.climate.getClimateSeed(), 'the page samples the climate of the broken save\'s seed').toBe(FIRST_WORLD_SEED);
 
     fireEvent.click(screen.getByTestId('title-start'));
     act(() => { p.S().addCoins(3); });

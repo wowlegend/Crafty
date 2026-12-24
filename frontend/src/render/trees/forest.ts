@@ -14,10 +14,10 @@ import { RUIN_SPAN, type RuinHere } from './ruinsHere.ts';
 export type TreeKind = keyof typeof VARIANTS;
 const NATURE: Readonly<Record<TreeKind, readonly [lean: number, hue: number]>> = {
   oak: [0.06, 0.55], birch: [0.05, 0.5], maple: [0.06, 0.6], pine: [0.025, 0.35], snowpine: [0.025, 0.25], jungle: [0.05, 0.45], acacia: [0.05, 0.4],
-  willow: [0.04, 0.4], palm: [0.05, 0.4], snag: [0.08, 0.2], sapling: [0.08, 0.7], great: [0.01, 0.2], coral: [0.02, 0], coralbare: [0.02, 0],
+  willow: [0.04, 0.4], palm: [0.05, 0.4], snag: [0.08, 0.2], sapling: [0.08, 0.7], bigcap: [0.03, 0.5], stool: [0.05, 0.5], great: [0.01, 0.2], coral: [0.02, 0], coralbare: [0.02, 0],
 };
 /** Roughly how tall and how wide a kind stands, for the first look at whether it can be seen (growTree.js measures the rest). */
-const SPAN: Readonly<Record<TreeKind, readonly [tall: number, wide: number]>> = { oak: [10.8, 6.6], birch: [13, 4], maple: [9.2, 6], pine: [15.2, 4.8], snowpine: [15.2, 4.5], jungle: [18.2, 7.3], acacia: [8.8, 5.8], willow: [9.3, 5.6], palm: [10.7, 5.2], snag: [8.2, 4.2], sapling: [4.1, 2], great: [34.6, 18.4], coral: [9.6, 6.4], coralbare: [9.6, 6.4] };
+const SPAN: Readonly<Record<TreeKind, readonly [tall: number, wide: number]>> = { oak: [10.8, 6.6], birch: [13, 4], maple: [9.2, 6], pine: [15.2, 4.8], snowpine: [15.2, 4.5], jungle: [18.2, 7.3], acacia: [8.8, 5.8], willow: [9.3, 5.6], palm: [10.7, 5.2], snag: [8.2, 4.2], sapling: [4.1, 2], bigcap: [10.8, 4.2], stool: [1.6, 1.8], great: [34.6, 18.4], coral: [9.6, 6.4], coralbare: [9.6, 6.4] };
 
 /** One tree as the forest keeps it. */
 export interface Tree extends Point {
