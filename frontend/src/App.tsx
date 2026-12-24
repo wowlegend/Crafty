@@ -2,25 +2,25 @@ import { useShallow } from 'zustand/react/shallow';
 import { loadTouchStrings } from './i18n/i18n.ts';
 import React, { useState, useEffect, useLayoutEffect, useRef, Suspense } from 'react';
 import './App.css';
-import { SoundProvider, useSounds, useGameSounds } from './SoundManager.tsx';
-import { useSimpleExperience } from './SimpleExperienceSystem.tsx';
-import { GameSystemsProvider, useGameSystems } from './GameSystems.tsx';
+import { SoundProvider, useSounds, useGameSounds } from './audio/SoundManager.tsx';
+import { HeroUpkeep } from './systems/SimpleExperienceSystem.tsx';
 import { useGameStore } from './store/useGameStore.tsx';
 import { selectHudState } from './store/hudState.ts';
 import type { GameState } from './store/gameState.ts';
-import { useQuestSystem, useTreasureChests } from './QuestSystem.tsx';
+import { QuestKeeper } from './quests/useQuestSystem.ts';
+import { useTreasureChests } from './drops/useTreasureChests.ts';
 import { useBossSystem } from './world/bossSystem.ts';
 import { useSurvivalMode } from './world/survivalSystem.ts';
 import { useEmberAccrual } from './world/accrualHooks.ts';
 
-import { useInputManager } from './InputManager.tsx';
+import { useInputManager } from './input/InputManager.tsx';
 import { setActive, getInput } from './input/inputState.ts';
 import { isInputLive } from './input/inputLive.ts';
 import { useActiveInput } from './input/useActiveInput.ts';
 import TouchSlot from './ui/TouchSlot.tsx';
 import { isTouchDevice } from './input/touchDevice.ts';
 import { GameScene, HUD } from './ui/lazyScene.ts';
-import { MenuSystem } from './MenuSystem.tsx';
+import { MenuSystem } from './ui/MenuSystem.tsx';
 import { Waking } from './ui/title/Waking.tsx';
 import { MotionProvider } from './ui/MotionProvider.tsx';
 import { prefetchPanels } from './ui/panels/lazyPanels.ts';
@@ -63,18 +63,10 @@ function App() {
   return (
     <MotionProvider>
       <SoundProvider openAfterMs={900}>
-        <GameAppWrapper />
+        <GameApp />
+        <HeroUpkeep />
       </SoundProvider>
     </MotionProvider>
-  );
-}
-
-function GameAppWrapper() {
-  const experienceSystem = useSimpleExperience();
-  return (
-    <GameSystemsProvider>
-      <GameApp experienceSystem={experienceSystem} />
-    </GameSystemsProvider>
   );
 }
 
@@ -86,7 +78,7 @@ if (COLD_HEARTH_AT_BOOT) useGameStore.setState({ hearthLit: false });
 /** How long after the land stands its picture may keep a player who pressed Start waiting (render/nodePostFx.tsx), ms. */
 const LONGEST_WAIT_MS = 20_000;
 
-function GameApp({ experienceSystem }: { experienceSystem: ReturnType<typeof useSimpleExperience> }) {
+function GameApp() {
   const withFriends = useGameStore((s) => s.withFriends);
   const gameState = useGameStore(useShallow(selectHudState));
   const { musicEnabled, playBackgroundMusic, resumeAudio } = useSounds();
@@ -141,22 +133,20 @@ function GameApp({ experienceSystem }: { experienceSystem: ReturnType<typeof use
     } catch { /* localStorage blocked -> skip onboarding (non-fatal) */ }
   }, [shown, gameState.gameStarted]);
 
-  const gameSystems = useGameSystems();
   // Day/night CLOCK ticker (M3a): advances gameTime over real time so the cycle
   // runs. Coarse 1s setInterval (Game-Loop Isolation -- NOT useFrame); pauses in
   // menus / at click-to-play / on death.
-  useDayNightClock({ isWorldBuilt: shown, isAlive: gameSystems?.isAlive });
-  const questSystem = useQuestSystem();
+  useDayNightClock({ isWorldBuilt: shown, isAlive: gameState.isAlive });
   const treasureChests = useTreasureChests();
   useSurvivalMode(gameState.isDay);
   useEmberAccrual(); // day kills by the player's own hand fill the ember bar
-  const bossSystem = useBossSystem(experienceSystem.playerLevel);
+  const bossSystem = useBossSystem(useGameStore((s) => s.level));
 
   const {
     showStats, setShowStats,
     showAchievements, setShowAchievements,
     showPowers, setShowPowers
-  } = useInputManager(gameSystems);
+  } = useInputManager(gameState.isAlive);
 
   // Reactive projection of inputState.active (the single pointer-lock/active SoT).
   // active changes only on a rare pointer-lock enter/exit gesture (NOT per-frame),
@@ -305,7 +295,6 @@ function GameApp({ experienceSystem }: { experienceSystem: ReturnType<typeof use
           bossActive={bossSystem.bossActive}
           bossPositionRef={bossSystem.bossPositionRef}
           bossPhase={bossSystem.bossPhase}
-          bossHealth={bossSystem.bossHealth}
           bossTier={bossSystem.bossTier}
           showStats={showStats}
         />
@@ -324,9 +313,6 @@ function GameApp({ experienceSystem }: { experienceSystem: ReturnType<typeof use
         isPointerLocked={isPointerLocked}
         isWorldBuilt={shown}
         gameState={gameState}
-        gameSystems={gameSystems}
-        experienceSystem={experienceSystem}
-        questSystem={questSystem}
         treasureChests={treasureChests}
         bossSystem={bossSystem}
       /></Suspense>
@@ -348,8 +334,10 @@ function GameApp({ experienceSystem }: { experienceSystem: ReturnType<typeof use
         setIsPointerLocked={setActive}
         showStats={showStats}
         setShowStats={setShowStats}
-        questSystem={questSystem}
       />
+
+      {/* After the menus: they say whether the title is up, and a notice waits behind it. */}
+      <QuestKeeper />
 
       {withFriends && <CoopLayer />}
 

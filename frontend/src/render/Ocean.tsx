@@ -109,8 +109,6 @@ function makeOceanMaterial() {
 let Surface: ComponentType | null = null;
 /** The component that draws the water in place of the plain sea: render/webgpuRenderer.js installs it before mount. */
 export function setWaterSurface(component: typeof Surface) { Surface = component; }
-/** @internal No game code calls it; only its tests do, to see what render/webgpuRenderer.js installed. */
-export const waterSurface = () => Surface;
 
 // UNDER THE SURFACE: the water between the eye and what it looks at is the scene's own fog, thick and sea-green, and a shell
 // of the same colour where the fog has long closed, brighter overhead, in place of the sky. Both are what either renderer

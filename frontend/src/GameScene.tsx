@@ -22,13 +22,14 @@ import { BootSettle } from './systems/BootSettle.jsx';
 import { MinecraftWorld } from './world/Terrain';
 import { ArmsSlot } from './arms/ArmsSlot.jsx';
 import { PowersSlot } from './powers/PowersSlot.tsx';
-import { NPCSystem } from './SimplifiedNPCSystem';
+import { NPCSystem } from './systems/SimplifiedNPCSystem';
 import { Nametags } from './render/Nametags';
 // The dragon is its own chunk, mounted only while a fight is on (render/dragonLoader.js).
 import { LazyDragon, dragonMounted } from './render/dragonLoader.js';
 import { e2eDpr } from './devtest/e2eDpr.js';
 import { WorldClockTicker } from './systems/WorldClockTicker.jsx';
 import { FrameCap, governorBounds } from './render/FrameCap.ts';
+import { DiaryKeeper } from './render/DiaryKeeper.tsx';
 import { FrameStats } from './ui/panels/lazyPanels.js';
 import { lazySlot } from './utils/late.ts';
 import { WeatherSystem } from './render/WeatherSystem.tsx';
@@ -85,13 +86,13 @@ function useLatch(value: boolean) {
   return latched || value;
 }
 
-/** What App tells the scene: the fight's numbers one by one, since a new object each render would defeat the memo. */
+/** What App tells the scene: the fight's numbers one by one, since a new object each render would defeat the memo; and not the dragon's health,
+ *  or every blow on it would redraw the whole scene. */
 interface SceneProps {
   isWorldBuilt: boolean;
   bossActive: boolean;
   bossPositionRef: RefObject<Triple | null>;
   bossPhase: number;
-  bossHealth: number;
   bossTier: number;
   showStats: boolean;
 }
@@ -101,7 +102,6 @@ export const GameScene = React.memo(function GameSceneRender({
   bossActive,
   bossPositionRef,
   bossPhase,
-  bossHealth,
   bossTier,
   showStats
 }: SceneProps) {
@@ -384,6 +384,7 @@ export const GameScene = React.memo(function GameSceneRender({
             dpr is the pixel budget's (render/pixelBudget.js), stepped by the tier. */}
         {WEBGPU && <ChainDrawsAlone />}
         {import.meta.env.DEV && <FrameStall />}
+        <DiaryKeeper playing={pace.governor && governorSamples(pace, frameCap)} />
         {/* FRAME CAP (render/FrameCap.jsx): paces the 'demand' loop the Canvas prop above switches on. */}
         <FrameCap fps={pace.fps} active={pace.loop === 'demand'} testHooks drivesHud />
 
@@ -446,7 +447,6 @@ export const GameScene = React.memo(function GameSceneRender({
                 dying={dragonDying}
                 bossPositionRef={bossPositionRef}
                 bossPhase={bossPhase}
-                bossHealth={bossHealth}
                 bossTier={bossTier}
               />
             )}

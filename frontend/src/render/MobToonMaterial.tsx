@@ -24,8 +24,6 @@ export function setMobToonMaterialClass(Impl: typeof twin) {
   twin = Impl;
   extend({ MobToonTwinMaterialImpl: Impl });
 }
-/** @internal No game code calls it; only its tests do, to see what render/webgpuRenderer.js installed. */
-export const mobToonMaterialClass = () => twin;
 
 export function MobToonMaterial({ color, rimStrength = RIM.strength, rimColor, moonlit = false, ...props }: ThreeElements['meshToonMaterial'] & { rimStrength?: number; rimColor?: ColorRepresentation; moonlit?: boolean }) {
   // Its own element, registered above, which takes what a toon material does.

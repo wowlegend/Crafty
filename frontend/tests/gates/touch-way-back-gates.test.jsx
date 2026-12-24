@@ -3,10 +3,10 @@ import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vite
 vi.mock('../../src/input/touchDevice', async (orig) => ({ ...(await orig()), isTouchDevice: () => true, isTouchUIMode: () => true }));
 import { render, screen, cleanup, act, fireEvent } from '@testing-library/react';
 import { useShallow } from 'zustand/react/shallow';
-import { MenuSystem } from '../../src/MenuSystem.jsx';
-import { HUD } from '../../src/HUD.jsx';
+import { MenuSystem } from '../../src/ui/MenuSystem.jsx';
+import { HUD } from '../../src/ui/HUD.jsx';
 import TouchControls from '../../src/ui/TouchControls.jsx';
-import { SoundProvider } from '../../src/SoundManager.jsx';
+import { SoundProvider } from '../../src/audio/SoundManager.jsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { selectHudState } from '../../src/store/hudState.js';
 import { useActiveInput } from '../../src/input/useActiveInput';
@@ -19,20 +19,17 @@ import { whenLoaded } from '../_support/whenLoaded.js';
 // it. And a panel opened from the title goes back to the title: a tap must not start a game nobody pressed Start for,
 // since that game is never saved. The real menu, HUD and touch layer over the live store, as App mounts them.
 
-const QUEST_STUB = { achievements: [], unlockedAchievements: [], stats: {}, quests: [], notifications: [] };
 function Game() {
   const gameState = useGameStore(useShallow(selectHudState));
   const isAlive = useGameStore((s) => s.isAlive);
   const isPointerLocked = useActiveInput();
-  const gameSystems = { isAlive, respawn: useGameStore.getState().respawn, damageFlash: false, screenShake: 0 };
   return (
     <SoundProvider>
-      {!isAlive && <HUD isPointerLocked={false} isWorldBuilt gameState={gameState} gameSystems={gameSystems} experienceSystem={{}}
-        questSystem={QUEST_STUB} treasureChests={{ chests: [], openedChestIds: new Set() }} bossSystem={{}} />}
+      {!isAlive && <HUD isPointerLocked={false} isWorldBuilt gameState={gameState} treasureChests={{ chests: [], openedChestIds: new Set() }} bossSystem={{}} />}
       <TouchControls />
       <MenuSystem gameState={gameState} showAchievements={false} setShowAchievements={() => {}} showPowers={false}
         setShowPowers={() => {}} isPointerLocked={isPointerLocked} setIsPointerLocked={setActive} showStats={false}
-        setShowStats={() => {}} questSystem={QUEST_STUB} />
+        setShowStats={() => {}} />
     </SoundProvider>
   );
 }

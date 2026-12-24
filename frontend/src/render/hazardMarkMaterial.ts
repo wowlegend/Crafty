@@ -159,7 +159,5 @@ function makeClassicHazardMarkMaterial(): HazardMaterial<MarkUniforms> {
 // WebGPURenderer draws no ShaderMaterial: render/webgpuRenderer.js installs the node twin before the scene mounts.
 let make = makeClassicHazardMarkMaterial;
 export function setHazardMarkMaterialFactory(m: typeof make) { make = m; }
-/** @internal No game code calls it; only its tests do, to see what render/webgpuRenderer.js installed. */
-export const hazardMarkMaterialFactory = () => make;
 /** The marks' material from whichever factory is installed. */
 export function makeHazardMarkMaterial() { return make(); }

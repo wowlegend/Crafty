@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act, cleanup } from '@testing-library/react';
-import { useInputManager } from '../../src/InputManager.jsx';
+import { useInputManager } from '../../src/input/InputManager.jsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { setActive } from '../../src/input/inputState.js';
 import { shouldShowTitleMenu } from '../../src/ui/panelState.js';
@@ -34,7 +34,7 @@ afterEach(() => { cleanup(); setActive(false); vi.restoreAllMocks(); }); // unmo
 
 describe('keyboard -> panel -> menu interaction (jsdom)', () => {
   it('Tab opens Character on its gear tab, releases the cursor, and the title menu stays HIDDEN (the bug)', () => {
-    renderHook(() => useInputManager({}));
+    renderHook(() => useInputManager(true));
     expect(useGameStore.getState().showInventory).toBe(false);
 
     pressKey('Tab');
@@ -48,7 +48,7 @@ describe('keyboard -> panel -> menu interaction (jsdom)', () => {
   });
 
   it('Tab again closes Character from ANY of its tabs, the Aspect tree (Talents) included', () => {
-    const { result } = renderHook(() => useInputManager({}));
+    const { result } = renderHook(() => useInputManager(true));
     act(() => result.current.setShowPowers(true));
     pressKey('Tab');
     expect(result.current.showPowers, 'Tab left the Talents tab open').toBe(false);
@@ -57,7 +57,7 @@ describe('keyboard -> panel -> menu interaction (jsdom)', () => {
 
   it('J opens the Journal on Quests and closes it; H opens the controls panel and marks it seen; B toggles Build', () => {
     useGameStore.setState({ showQuestLog: false, showControls: false, controlsSeen: false });
-    renderHook(() => useInputManager({}));
+    renderHook(() => useInputManager(true));
     pressKey('KeyJ');
     expect(useGameStore.getState().showQuestLog).toBe(true);
     pressKey('KeyJ');
@@ -71,7 +71,7 @@ describe('keyboard -> panel -> menu interaction (jsdom)', () => {
   });
 
   it('E, M, U, L and Q open nothing any more', () => {
-    const { result } = renderHook(() => useInputManager({}));
+    const { result } = renderHook(() => useInputManager(true));
     for (const c of ['KeyE', 'KeyM', 'KeyU', 'KeyL', 'KeyQ']) pressKey(c);
     const s = useGameStore.getState();
     expect([s.showInventory, s.showQuestLog, result.current.showPowers]).toEqual([false, false, false]);
@@ -96,7 +96,7 @@ describe('keyboard -> panel -> menu interaction (jsdom)', () => {
 describe('with Show Stats on, gameplay keys still act', () => {
   it('F3 shows the readout; Digit2 selects a spell, J opens the Journal, the wheel scrolls the hotbar', () => {
     useGameStore.setState({ activeSpell: 'fireball', selectedBlock: 'grass', showQuestLog: false });
-    const { result } = renderHook(() => useInputManager({}));
+    const { result } = renderHook(() => useInputManager(true));
     // The F3 handler matches event.key (pressKey sets only event.code).
     act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'F3', code: 'F3', bubbles: true })); });
     expect(result.current.showStats, 'SETUP: F3 did not turn the readout on — the stats case was not exercised').toBe(true);

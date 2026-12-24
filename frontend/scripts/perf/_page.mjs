@@ -148,8 +148,8 @@ export async function cardOf(browser, url, { software = false } = {}) {
 /** A fresh visitor's page. `line`: over LINE. `slow`: how many times slower than this machine the main thread runs. `clocks`:
  *  the processes' own clocks are read too (clocks). `passes`: each render pass is timed (_gpuPasses.mjs). `undrawn`: what a
  *  frame asks of the card is written and never sent, for the page's own work on a machine that has no card. */
-export async function openPage(browser, { viewport, dpr = 1, line = false, slow = 1, clocks = false, passes = false, undrawn = false, before = null }) {
-  const context = await browser.newContext({ viewport, deviceScaleFactor: dpr });
+export async function openPage(browser, { viewport, dpr = 1, line = false, slow = 1, clocks = false, passes = false, undrawn = false, touch = false, before = null }) {
+  const context = await browser.newContext({ viewport, deviceScaleFactor: dpr, hasTouch: touch, isMobile: touch });
   const page = await context.newPage();
   const cdp = await context.newCDPSession(page);
   if (slow > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: slow });
@@ -157,7 +157,7 @@ export async function openPage(browser, { viewport, dpr = 1, line = false, slow 
   const net = { bytes: 0, files: 0 };
   await cdp.send('Network.enable');
   cdp.on('Network.loadingFinished', (e) => { net.bytes += e.encodedDataLength; net.files += 1; });
-  if (line) await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: LINE.latencyMs, downloadThroughput: LINE.downMbps * 125000, uploadThroughput: LINE.upMbps * 125000 });
+  if (line) await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: LINE.latencyMs, downloadThroughput: (line === true ? LINE.downMbps : line) * 125000, uploadThroughput: LINE.upMbps * 125000 });
   await page.addInitScript(seedStorage, { ...profileSeed('returning'), crafty_controls_seen: '1' });
   await page.addInitScript(instrument);
   if (passes) await page.addInitScript(stampPasses);
@@ -176,10 +176,22 @@ export async function settle(p, most = 45000) {
   }
 }
 
+/** IN THE PAGE, before its scripts: it always has the mouse and the focus. One browser gives them to one page at a time, so of two
+ *  builds side by side the first in play lost its mouse to the second, opened its pause menu, and was timed at a menu's pace. */
+function neverLeft() {
+  Element.prototype.requestPointerLock = async function requestPointerLock() {
+    const to = this;
+    Object.defineProperty(document, 'pointerLockElement', { configurable: true, get: () => to });
+    document.dispatchEvent(new Event('pointerlockchange'));
+  };
+  document.hasFocus = () => true;
+  window.addEventListener('blur', (e) => e.stopImmediatePropagation(), true);
+}
+
 /** The game in play at noon, its tier pinned, nobody able to hurt the player. `cap`: the game's own frame cap (0 is none).
  *  `search`: more for the address, as '&powers=steel'. */
-export async function openPlay(browser, url, { tier, renderer = 'webgpu', cap = 0, search = '', ...page }) {
-  const p = await openPage(browser, page);
+export async function openPlay(browser, url, { tier, renderer = 'webgpu', cap = 0, search = '', before = null, ...page }) {
+  const p = await openPage(browser, { ...page, before: [neverLeft, ...[before ?? []].flat()] });
   const errors = [];
   p.page.on('pageerror', (e) => errors.push(String(e.message).slice(0, 200)));
   await p.page.goto(`${url}/?lookbook=1&renderer=${renderer}${search}`, { waitUntil: 'commit' });
@@ -205,12 +217,15 @@ export async function clocks(p) {
 /** The frames of the next `seconds`: { frames: [interval, main-thread ms][], long: ms[], sec, grown: bytes }. */
 export async function watch(p, seconds) {
   const before = await p.page.evaluate(() => {
+    const s = window.useGameStore?.getState();
+    if (s?.gameStarted && s.panelCovering) return { covered: true };
     window.__pp.frames = [];
     let last = performance.memory?.usedJSHeapSize ?? 0; let grown = 0;
     window.__pp.grown = 0;
     window.__pp.heap = setInterval(() => { const n = performance.memory?.usedJSHeapSize ?? 0; if (n > last) grown += n - last; last = n; window.__pp.grown = grown; }, 100);
     return { t: performance.now(), long: window.__pp.long.length };
   });
+  if (before.covered) throw new CouldNotMeasure('a menu covers the game, which draws less often behind one');
   await delay(seconds * 1000);
   return p.page.evaluate((b) => { clearInterval(window.__pp.heap); const frames = window.__pp.frames; window.__pp.frames = null; return { frames, sec: (performance.now() - b.t) / 1000, grown: window.__pp.grown, long: window.__pp.long.slice(b.long).map(([, d]) => d) }; }, before);
 }

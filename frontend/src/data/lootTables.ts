@@ -1,5 +1,4 @@
-// lootTables.ts — pure loot DATA (extracted from QuestSystem.jsx, byte-exact for the
-// original rows). The single consumer is QuestSystem (mob-kill loot + chest loot). Kept as a
+// lootTables.ts: what each creature and each chest may leave. Read by drops/mobLoot.ts and drops/useTreasureChests.ts. Kept as a
 // standalone data module so the loot-coverage gate (tests/gates/loot-coverage-gates.test.js)
 // can assert "every hostile MOB_TYPES key drops something" against pure data — no React import.
 //

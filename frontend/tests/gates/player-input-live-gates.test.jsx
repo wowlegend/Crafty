@@ -55,12 +55,12 @@ vi.mock('../../src/render/BeastAvatar', () => ({ BeastAvatar: () => null }));
 vi.mock('../../src/world/SquadAISystem.jsx', () => ({ SquadAISystem: () => null }));
 vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () => null }));
 // The toast pipe throttles to one a second; the case counts each refusal the press would raise.
-vi.mock('../../src/ui/denyToast', () => ({ notifyDenied: (kind) => { h.denied.push(kind); } }));
+vi.mock('../../src/store/denyToast', () => ({ notifyDenied: (kind) => { h.denied.push(kind); } }));
 vi.mock('../../src/input/touchDevice', async (orig) => ({ ...(await orig()), isTouchDevice: () => h.touch, isTouchUIMode: () => h.touch }));
 
 const { Player } = await import('../../src/player/Player.tsx');
 const { tickWorldClock } = await import('../../src/game/worldClock.js');
-const { WorldManager } = await import('../../src/WorldManager.jsx');
+const { WorldManager } = await import('../../src/ui/menu/WorldManager.jsx');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 const { setIntent, setActive, resetInput, getInput } = await import('../../src/input/inputState');
 const { isInputLive } = await import('../../src/input/inputLive.js');

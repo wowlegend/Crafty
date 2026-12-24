@@ -5,7 +5,7 @@ import { PerspectiveCamera } from 'three';
 vi.mock('../world/loadedChunks.js', () => ({ loadedChunkSet: () => ({ has: () => true }), chunkOf: (v) => Math.floor(v / 16) }));
 vi.mock('../world/climate.js', async (real) => ({ ...(await real()), surfaceBlockAt: () => ({ isWater: true, surfaceY: 20 }) }));
 vi.mock('./scene.jsx', () => ({ FishingAir: () => null, FishingView: () => null }));
-vi.mock('../SoundManager.jsx', () => ({ registerVoices: () => {} }));
+vi.mock('../audio/SoundManager.jsx', () => ({ registerVoices: () => {} }));
 
 const { installFishing } = await import('./fishing.js');
 const { GameMethods } = await import('../GameMethods');

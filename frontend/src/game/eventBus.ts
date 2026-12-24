@@ -92,11 +92,6 @@ export function emit(name: string, a?: unknown, b?: unknown, c?: unknown, d?: un
   }
 }
 
-/** How many subscribers `name` has. @internal */
-export function subscriberCount(name: EventName) {
-  return listFor(name).length;
-}
-
 /** Drop every subscriber of every event. @internal */
 export function _resetBus() {
   for (const name of subscribers.keys()) subscribers.set(name, EMPTY);

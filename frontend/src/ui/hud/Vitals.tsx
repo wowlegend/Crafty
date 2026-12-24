@@ -109,7 +109,8 @@ export const EarnedPowers = React.memo(function EarnedPowers() {
   ));
 });
 
-export const Vitals = ({ gameSystems }: { gameSystems: Record<'playerHealth' | 'maxHealth' | 'mana' | 'maxMana', number> }) => {
+export const Vitals = () => {
+  const { mana, maxMana, playerHealth, maxHealth } = useGameStore(useShallow((s) => ({ mana: s.mana, maxMana: s.maxMana, playerHealth: s.playerHealth, maxHealth: s.maxHealth })));
   const t = useT();
   const keys = useHudMode() === 'keys';
   return (
@@ -117,9 +118,9 @@ export const Vitals = ({ gameSystems }: { gameSystems: Record<'playerHealth' | '
       <EmberFire />
       <div className="vitals-bars">
         <div data-testid="powers" className="powers empty:hidden"><FrostCharge /><Elements keys={keys} /><EarnedPowers /></div>
-        {keys ? null : <Vital kind="mana" label={t('hud.mana')} value={gameSystems.mana} max={gameSystems.maxMana} />}
-        <Vital kind="health" label={t('hud.health')} value={gameSystems.playerHealth} max={gameSystems.maxHealth} />
-        {keys ? <Vital kind="mana" label={t('hud.mana')} value={gameSystems.mana} max={gameSystems.maxMana} /> : null}
+        {keys ? null : <Vital kind="mana" label={t('hud.mana')} value={mana} max={maxMana} />}
+        <Vital kind="health" label={t('hud.health')} value={playerHealth} max={maxHealth} />
+        {keys ? <Vital kind="mana" label={t('hud.mana')} value={mana} max={maxMana} /> : null}
       </div>
     </div>
   );

@@ -3,7 +3,7 @@ import React, { useEffect, useState, type ReactNode } from 'react';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { useT } from '../../i18n/i18n.ts';
 import { questDescription } from '../../game/questText.js';
-import { leadQuest, type Quest } from '../../QuestSystem.tsx';
+import { leadQuest, type Quest } from '../../quests/journal.ts';
 import { GameMethods } from '../../GameMethods.ts';
 import type { MissionId } from '../../missions/types.ts';
 import { Compass, type CompassSources } from '../Compass.tsx';
@@ -41,12 +41,14 @@ export const ObjectiveLine = React.memo(({ quests }: { quests: readonly Quest[] 
   );
 });
 
+const NONE: readonly Quest[] = [];
 /** `children` hang under it in the same column (the fight: HUD.jsx), so a long line moves them down instead of meeting them. */
-export const Way = ({ quests, treasureChests, bossSystem, children }: CompassSources & { quests: readonly Quest[]; children?: ReactNode }) => (
-  <div className="way" data-testid="hud-way">
+export const Way = ({ treasureChests, bossSystem, children }: CompassSources & { children?: ReactNode }) => {
+  const quests = useGameStore((s) => s.questState?.quests);
+  return <div className="way" data-testid="hud-way">
     <Compass treasureChests={treasureChests} bossSystem={bossSystem} />
     <i className="compass-needle" />
-    <ObjectiveLine quests={quests} />
+    <ObjectiveLine quests={quests ?? NONE} />
     {children}
-  </div>
-);
+  </div>;
+};

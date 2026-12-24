@@ -7,6 +7,8 @@ import { mobsQuery } from '../ecs/world.ts';
 import { readString } from '../game/meleeString.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { registerTestHook, installTestBridge } from './testBridge.ts';
+import { loadedTrees } from '../world/loadedTrees.ts';
+import { TREE_STRIDE } from '../world/treeKinds.ts';
 import { requestGameLock } from '../input/pointerLock.ts';
 import type { Tier } from '../render/tierGovernor.ts';
 
@@ -40,6 +42,8 @@ export function installDevBridge() {
   registerTestHook('readString', () => ({ ...readString() }));
   // The world's clock (game/worldClock.js), which a hold stops.
   registerTestHook('worldNow', () => worldNow());
+
+  registerTestHook('readTrees', () => [...loadedTrees.chunks.values()].flatMap((t) => Array.from({ length: t.length / TREE_STRIDE }, (_, i) => [...t.slice(i * TREE_STRIDE, (i + 1) * TREE_STRIDE)])));
   // `setTimeOfDay` writes the same `isDay` state the day/night cycle reads.
   registerTestHook('setTimeOfDay', (t: number) => useGameStore.getState().setTimeOfDay(t));
   registerTestHook('setQualityTier', (tier: Tier) => useGameStore.getState().setQualityTier(tier));
