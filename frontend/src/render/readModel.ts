@@ -2,6 +2,8 @@
 // modules import this one.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { takeAhead } from './fetchAhead.ts';
 import { MeshoptDecoder } from './modelDecoder.ts';
 import { turn } from '../utils/turns.ts';
 
@@ -14,7 +16,10 @@ class Reader extends GLTFLoader {
 /** What reads the game's models: they are packed with EXT_meshopt_compression. */
 export const modelReader = (place: () => Promise<unknown> = () => Promise.resolve()) => new Reader(place).setMeshoptDecoder(MeshoptDecoder);
 /** `place`: waited for between the file's coming and its unpacking. */
-export const readModel = (url: string, place?: () => Promise<unknown>) => modelReader(place).loadAsync(url);
+export async function readModel(url: string, place?: () => Promise<unknown>): Promise<GLTF> {
+  const reader = modelReader(place), early = await takeAhead(url);
+  return early ? reader.parseAsync(early, THREE.LoaderUtils.extractUrlBase(url)) : reader.loadAsync(url);
+}
 
 /** `size` numbers a vertex out of `a`, as it means them: a byte that stands for a fraction is that fraction. A village has a hundred thousand
  *  corners, and three's getComponent takes seven times as long over them. */

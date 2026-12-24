@@ -97,14 +97,32 @@ function whoWasBusy(trace, zero, pressed, until) {
   return rows.sort((a, b) => b[0] - a[0]).slice(0, 14).map(([, r]) => `    ${r}`).join('\n');
 }
 
+/** Any page of the web, looked at for a moment. Whoever comes to the game has a browser that has drawn others: what the store that goes held of the
+ *  browser's own drawing (words, shadows, blurs) is built here, or six seconds of it would be counted as the game's. */
+const ANY_PAGE = `<!doctype html><style>body{margin:0;font:16px system-ui;color:#fff;background:linear-gradient(#335,#957)}div{position:relative;margin:12px;padding:14px;border-radius:14px;border:2px solid #fff8;background:#0006;box-shadow:0 6px 20px #000a,inset 0 0 12px #fff3;overflow:hidden}
+.a{backdrop-filter:blur(8px)}.b{background:radial-gradient(circle,#fa0,#0000 70%);filter:drop-shadow(0 2px 4px #000)}.c{opacity:.7;transform:rotate(3deg) scale(1.1);will-change:transform}.d{mask-image:linear-gradient(#000,#0000);-webkit-mask-image:linear-gradient(#000,#0000);filter:blur(3px)}.e{clip-path:circle(40%);background:conic-gradient(red,blue,red)}
+h1{font:700 40px serif;text-shadow:0 2px 6px #000;letter-spacing:2px}@keyframes m{to{transform:translateX(40px);opacity:.3}}.f{animation:m .5s infinite alternate}</style><h1>Any page</h1><div class=a>glass <b>bold</b> <i>slanted</i></div><div class=b>glow</div><div class=c>turned</div><div class=d>faded</div><div class=e>round</div><div class=f>moving</div>
+<svg width=120 height=60><circle cx=30 cy=30 r=20 fill=#fc6 stroke=#000 stroke-width=3 /><path d="M60 50q20-60 40 0z" fill=#6cf /></svg><canvas width=64 height=64></canvas><img width=80 style="border-radius:50%"><script>const c=document.querySelector('canvas'),x=c.getContext('2d');x.fillStyle='#4a8';x.fillRect(8,8,40,40);document.querySelector('img').src=c.toDataURL()</script>`;
+async function lookAtAnyPage(browser, held) {
+  const context = await browser.newContext(held), page = await context.newPage();
+  await page.setContent(ANY_PAGE);
+  await delay(3000);
+  await context.close();
+}
+
 async function visit(url, waits, shoot = async () => {}, traced = false) {
   console.log(`the programs this Mac has built: ${forgetPrograms()}`);
   // A browser of its own: the last one's card remembers what it built.
   const browser = await launch({ free: false });
   try {
-    const context = await browser.newContext({ viewport: { width: 956, height: 330 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, serviceWorkers: 'block', ignoreHTTPSErrors: true });
+    const held = { viewport: { width: 956, height: 330 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true };
+    await lookAtAnyPage(browser, held);
+    const context = await browser.newContext({ ...held, serviceWorkers: 'block', ignoreHTTPSErrors: true });
     const page = await context.newPage(), cdp = await context.newCDPSession(page), errors = [];
+    let shownAt = Infinity;
     page.on('pageerror', (e) => errors.push(e.message));
+    // Playwright keeps the offline copy from being made and says so: made by now, it took the line from the world.
+    page.on('console', (m) => { if (m.text().includes('Service Worker registration blocked') && !(Date.now() - shownAt > 20000)) errors.push('it began to copy the whole game for offline play while the world was still coming in'); });
     await cdp.send('Network.enable');
     await cdp.send('Network.emulateNetworkConditions', LINE);
     await page.addInitScript(watchFrames);
@@ -126,6 +144,7 @@ async function visit(url, waits, shoot = async () => {}, traced = false) {
     await page.touchscreen.tap(...await page.evaluate(() => { const r = document.querySelector('[data-testid="title-start"]').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }));
     await page.waitForFunction(() => document.querySelector('canvas') && !document.querySelector('[data-testid="world-waking"], [data-testid="title-screen"]'), null, { timeout: 90000 });
     const world = await now();
+    shownAt = Date.now();
     if (traced) {
       const trace = JSON.parse((await browser.stopTracing()).toString()).traceEvents;
       const mark = trace.find((e) => e.name === 'crafty:pressed'), from = mark.ts - pressed * 1000;

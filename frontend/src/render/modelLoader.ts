@@ -2,11 +2,11 @@
 import { DefaultLoadingManager as manager } from 'three';
 import { packPictures } from './packPictures.ts';
 import { readModel } from './readModel.ts';
-import { turn } from '../utils/turns.ts';
+import { shown, turn } from '../utils/turns.ts';
 
 /** Models under way at once, from a file that has come to pictures on the card. A village's all together lay plain in memory, 12 MB each, and
  *  took every core from the land. */
-const AT_ONCE = 2;
+const AT_ONCE = 2; // and none before the world shows: the land needs the page, the cores and the card
 let free = AT_ONCE;
 const queue: (() => void)[] = [];
 const place = () => (free > 0 ? (free--, Promise.resolve()) : new Promise<void>((go) => { queue.push(go); }));
@@ -17,7 +17,7 @@ export const loadModel = async (url: string) => {
   let placed = false;
   manager.itemStart(whole);
   try {
-    const gltf = await readModel(url, () => place().then(() => { placed = true; }));
+    const gltf = await readModel(url, () => shown().then(place).then(() => { placed = true; }));
     delete (gltf as { parser?: unknown }).parser; // it holds the whole file, and all that was read out of it on the way
     await packPictures(gltf);
     await turn();
