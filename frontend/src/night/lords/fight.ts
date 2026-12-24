@@ -8,6 +8,7 @@ import { mobsQuery } from '../../ecs/world.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { playerBlow } from '../../combat/damage.js';
 import { isPlayerSource } from '../../combat/damageSource.ts';
+import { playNow } from '../../game/clock.ts';
 import { litLights } from '../../game/lights.ts';
 import { castHazard } from '../../game/mobHazards.ts';
 import { slideMob } from '../../game/mobSlide.ts';
@@ -65,7 +66,7 @@ export const thrown: Thrown[] = [];
 
 /** What was just done to a lord, for the words under its name: the newest, and when. */
 export const said: { deed: string; el: string; at: number } = { deed: '', el: '', at: -Infinity };
-export const say = (deed: string, el = '') => { said.deed = deed; said.el = el; said.at = performance.now(); };
+export const say = (deed: string, el = '') => { said.deed = deed; said.el = el; said.at = playNow(); };
 
 const own = new Map<EntityId, Own>();
 const heard = new Map<string, number>();

@@ -15,7 +15,7 @@ import { HALF_CYCLE_UNITS } from '../../game/dayNight.ts';
 import { MOB_TYPES } from '../../game/mobTypes.ts';
 import { relicTier, RELIC_MAX_TIER, type GiftName } from '../../game/relics.ts';
 import { retireMob } from '../../game/retireMob.ts';
-import { isWorldFrozenNow, worldNow } from '../../game/worldClock.ts';
+import { isWorldFrozenNow, playNow, worldNow } from '../../game/worldClock.ts';
 import { isPlayerSource } from '../../combat/damageSource.ts';
 import { playerBlow } from '../../combat/damage.js';
 import { isHostile } from '../../combat/targeting.ts';
@@ -140,7 +140,7 @@ export function installLords(): NightLord {
 
   /** Its fall, on every browser, as the stone goes up in the book. */
   const won = (mark: Mark) => {
-    moment.end = 'won'; moment.endAt = performance.now(); moment.gifts = [];
+    moment.end = 'won'; moment.endAt = playNow(); moment.gifts = [];
     const s = get(), p = me(), here = Math.hypot(p.x - lastAt.x, p.z - lastAt.z) < PAID_M;
     if (!here) return;
     const twice = mark.beat > 0 ? 2 : 1, n = mark.night;
@@ -160,7 +160,7 @@ export function installLords(): NightLord {
     const lord = book().coming;
     if (!lord) return;
     nameNow(lord);
-    Object.assign(moment, { lord, at: performance.now(), end: '', gifts: [], full: Number(e.missionFull) || e.maxHealth });
+    Object.assign(moment, { lord, at: playNow(), end: '', gifts: [], full: Number(e.missionFull) || e.maxHealth });
     const p = e.position, k = Number(e.missionSize) || 1, s = get();
     s.playSpatialSound?.('lordRises', [p.x, p.y + 1, p.z], 1, 120);
     s.triggerCameraShake?.(1.2);
@@ -250,9 +250,9 @@ export function installLords(): NightLord {
     if (night > known && moment.lord && !moment.end) won(book(s).marks.at(-1)!);
     known = night;
     // It was here and is gone, and has no stone: it won.
-    if (moment.lord && !moment.end && !up.length && book(s).coming && (book(s).coming!.night > moment.lord.night) && performance.now() - moment.at > 1500) {
+    if (moment.lord && !moment.end && !up.length && book(s).coming && (book(s).coming!.night > moment.lord.night) && playNow() - moment.at > 1500) {
       const back = book(s).coming!;
-      Object.assign(moment, { end: 'lost', endAt: performance.now() });
+      Object.assign(moment, { end: 'lost', endAt: playNow() });
       s.playSpatialSound?.('lordLaughs', [lastAt.x, HEARTH_Y + 2, lastAt.z], 1, 200);
       loss = { how: back.how ?? 'fell', name: moment.lord.name, back: back.beat > 0 };
     }
