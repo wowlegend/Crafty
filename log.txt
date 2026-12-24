@@ -1,0 +1,5 @@
+ok   title (0 s played in 3 s) {} {"steps":15}
+ok   first fight (39 s played in 12 s) {"weapon":"Reaver"} {"steps":1177,"swings":36,"casts":12,"dodges":4,"roars":1,"jumps":5,"metres":187}
+ok   first errand (65 s played in 1 s) {"level":3,"coins":66,"at":"10","left":19} {"steps":146,"metres":30}
+       119s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (10 s played in 2 s) {"stone":18,"bought":"armour:Wooden Shield","weapon":"Reaver"} {"steps":297,"metres":54}
