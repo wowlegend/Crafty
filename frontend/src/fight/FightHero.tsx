@@ -257,6 +257,7 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
       fightLine.hear?.tell('heavy', [b.x, b.y, b.z]);
     }
     fx.update(real, camera);
+    grip.posed?.(hero.fistR, dt);
   });
 
   return (
