@@ -157,11 +157,17 @@ const buildMark = () => ({
 });
 
 // The picture of an iPhone's home screen icon, in the page itself. Safari fetches one that has an address only once its sheet is up,
-// and an icon added before it came keeps a letter for good.
+// and an icon added before it came keeps a letter for good. It goes to the foot of the head: it is three times the rest of the page, and
+// what the page asks for, its scripts first, is not to wait behind it.
 const iconInPage = () => ({
     name: 'crafty:icon-in-page',
     apply: 'build',
-    transformIndexHtml: (html) => html.replace('href="/apple-touch-icon.jpg"', () => `href="data:image/jpeg;base64,${readFileSync(new URL('./public/apple-touch-icon.jpg', import.meta.url), 'base64')}"`),
+    transformIndexHtml: { order: 'post', handler: (html) => {
+        const link = '<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.jpg" />';
+        if (!html.includes(link)) throw new Error('crafty:icon-in-page: the head no longer names the icon as this looks for it');
+        const picture = readFileSync(new URL('./public/apple-touch-icon.jpg', import.meta.url), 'base64');
+        return html.replace(link, '').replace('</head>', () => `${link.replace('/apple-touch-icon.jpg', `data:image/jpeg;base64,${picture}`)}\n</head>`);
+    } },
 });
 
 // The offline copy (src/pwa/sw.js): a build emits that file as /sw.js behind one line naming what to precache, which is

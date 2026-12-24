@@ -14,7 +14,7 @@ HERE = Path(__file__).resolve().parent
 PUBLIC = HERE.parents[1] / 'public'
 # The iPhone's is a JPEG because it rides in the page itself (vite.config.js iconInPage): a third of the PNG's weight.
 SIZES = [
-    ('cover', 180, 'apple-touch-icon.jpg', dict(quality=90, subsampling=0, optimize=True, progressive=False)),
+    ('cover', 180, 'apple-touch-icon.jpg', dict(quality=82, subsampling=0, optimize=True)),
     ('cover', 192, 'warden-192.webp', dict(quality=90, method=6)),
     ('cover', 512, 'warden-512.webp', dict(quality=88, method=6)),
     ('round', 512, 'warden-round-512.webp', dict(quality=88, method=6)),
