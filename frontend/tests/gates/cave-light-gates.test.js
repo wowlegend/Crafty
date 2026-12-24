@@ -160,4 +160,43 @@ describe('the light under the ground', () => {
     io.post({ type: 'friend_edits', payload: { cells: [[x, y, z, null]] } });
     expect(glows(last(cx, cz))).toBe(before);
   });
+
+  /** The chunks round (cx, cz) whose walls stand in another light than they would if they were made now. */
+  const stale = (cx, cz) => {
+    const out = [];
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const { ao } = last(cx + dx, cz + dz); if (mesh(cx + dx, cz + dz).ao.some((a, v) => a !== ao[v])) out.push(`${cx + dx}_${cz + dz}`); }
+    return out;
+  };
+  it('moves on the walls of the next chunk too, when rock beside ore is dug and when a friend\'s lantern is taken back', () => {
+    const [c] = homeCaves(climateNoise()), v = c.veins.find((o) => o.heart) ?? c.veins[0], cx = v.x >> 4, cz = v.z >> 4, dig = { blockType: 0, source: 'player' };
+    for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) mesh(cx + dx, cz + dz);
+    let dug = 0;
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+      const at = { cx: cx + dx, cz: cz + dz }, ores = last(at.cx, at.cz).ores ?? [];
+      for (let i = 0; i < ores.length && dug < 8; i += SPOT) {
+        const cell = ores[i + 7], from = io.received.length;
+        io.post({ type: 'update_block', payload: { ...at, x: cell % 16, y: (cell >> 8) + 1, z: (cell >> 4) % 16, ...dig } });
+        if (!io.received.slice(from).some((m) => m.type === 'block_broken')) continue; // it was open there already
+        dug += 1;
+        expect(stale(at.cx, at.cz), `the rock over cell ${cell} of ${at.cx}_${at.cz} was dug`).toEqual([]);
+      }
+    }
+    expect(dug, 'SETUP: rock over ore was dug').toBeGreaterThan(3);
+    const n = c.nodes[c.roof + 5], x = Math.floor(n.x), z = Math.floor(n.z), y = Math.floor(floorAt(c, n.x, n.y + 1.5, n.z)) + 1;
+    mesh3(x, z);
+    for (const block of [LANTERN, null]) {
+      io.post({ type: 'friend_edits', payload: { cells: [[x, y, z, block]] } });
+      expect(stale(x >> 4, z >> 4), `a friend's cell is ${block}`).toEqual([]);
+    }
+  });
+
+  it('is not worked out again for a block of ore that a player sets down, which does not shine', () => {
+    const [cx, cz] = [2, 2], y = columnSurface(climateNoise(), cx * 16 + 8, cz * 16 + 8).surfaceY + 1;
+    mesh3(cx * 16, cz * 16);
+    for (const blockType of [11, 0]) {
+      const from = io.received.length;
+      io.post({ type: 'update_block', payload: { cx, cz, x: 8, y, z: 8, blockType } });
+      expect(io.received.slice(from).filter((m) => m.type === 'chunk_mesh').map((m) => `${m.payload.cx}_${m.payload.cz}`)).toEqual([`${cx}_${cz}`]);
+    }
+  });
 });

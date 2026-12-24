@@ -22,7 +22,8 @@ import { cavesNear } from './caves/where.ts';
 import { carveCaves, pocketVeins, type Hollowed } from './caves/carve.ts';
 import { brightOf, isOpen, lightChunk, type LitChunk } from './caves/chunkLight.ts';
 import { wayOut } from './caves/wayOut.ts';
-import { isOre, ORE_GLOW_M } from './caves/ore.ts';
+import { litAgain, LANTERN } from './caves/litAgain.ts';
+import { isOre } from './caves/ore.ts';
 import { debrisColour } from './debrisColour.ts';
 import { coverTile } from './coverTile.ts';
 import { coverProps } from './coverProps.ts';
@@ -135,7 +136,6 @@ function keepEdit(key: string, index: number, blockType: number) {
   else if (lanterns) lanterns.add(index);
   else lanternChunks.set(key, new Set([index]));
 }
-const LANTERN = 16;
 
 self.onmessage = function({ data: { type, payload } }: MessageEvent<ToLand>) {
 
@@ -238,7 +238,7 @@ self.onmessage = function({ data: { type, payload } }: MessageEvent<ToLand>) {
     const drawn = new Map<string, At>(), seams = new Map<string, At>();
     // Null puts a cell back as it was made, which only making its chunk again can tell. A chunk beside it drew its edge
     // round what the cell held, so it is meshed again too.
-    const remade = new Set<string>();
+    const remade = new Set<string>(), were: [cx: number, cz: number, index: number, was: number, grew: boolean][] = [];
     for (const [x, , z, blockType] of payload.cells) if (blockType === null) remade.add(`${chunkOf(x)}_${chunkOf(z)}`);
     for (const [x, y, z, blockType] of payload.cells) {
       const cx = chunkOf(x), cz = chunkOf(z);
@@ -246,7 +246,11 @@ self.onmessage = function({ data: { type, payload } }: MessageEvent<ToLand>) {
       const key = `${cx}_${cz}`;
       const blocks = remade.has(key) ? null : chunks.get(key);
       const index = getIndex(lx, y, lz);
-      if (remade.has(key) && chunks.has(key)) for (const [ncx, ncz] of seamNeighbours(cx, cz, lx, lz)) seams.set(`${ncx}_${ncz}`, [ncx, ncz]);
+      if (remade.has(key) && chunks.has(key)) {
+        const ground = groundChunks.get(key);
+        were.push([cx, cz, index, chunkBlocks(cx, cz, key)[index], !!ground && !!isGround(ground, index)]);
+        for (const [ncx, ncz] of seamNeighbours(cx, cz, lx, lz)) seams.set(`${ncx}_${ncz}`, [ncx, ncz]);
+      }
       if (blockType === null) { chunkModifications.get(key)?.delete(index); lanternChunks.get(key)?.delete(index); }
       else if (blocks) {
         const was = blocks[index];
@@ -265,6 +269,10 @@ self.onmessage = function({ data: { type, payload } }: MessageEvent<ToLand>) {
       if (lit) lightChunks.set(key, lit); // so that the chunks beside it hear of the light it loses
       forgetSent(key);
       drawn.set(key, [cx, cz]);
+    }
+    for (const [cx, cz, index, was, grew] of were) {
+      const key = `${cx}_${cz}`, now = chunkBlocks(cx, cz, key)[index], ground = groundChunks.get(key);
+      if (ground) lightMoved(cx, cz, index, was, now, grew || !!isGround(ground, index));
     }
     settleGrown('friend');
     for (const [key, at] of seams) if (!drawn.has(key)) drawn.set(key, at);
@@ -351,20 +359,23 @@ function groundCode(ground: Uint8Array, topY: number, blocks: Uint8Array, index:
   return cubeIsGround(b, Math.floor(index / CHUNK_AREA), topY) ? 512 + b : 0;
 }
 
-/** How far a block shines on the walls round it (caves/chunkLight.ts), metres, or 0. */
-const glowOf = (block: number) => (block === LANTERN ? 11 : isOre(block) ? ORE_GLOW_M : 0);
-const ROUND: readonly At[] = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
+/** Whether ore the land grew is at a cell of the world. */
+function growsOre(x: number, y: number, z: number) {
+  const cx = chunkOf(x), cz = chunkOf(z), key = `${cx}_${cz}`, index = getIndex(x - cx * CHUNK_SIZE, y, z - cz * CHUNK_SIZE), ground = groundChunks.get(key);
+  return y >= 0 && y < CHUNK_HEIGHT && !!ground && isOre(chunks.get(key)?.[index] ?? 0) && !!isGround(ground, index);
+}
+/** A cell of the chunk went from `was` to `now` (caves/litAgain.ts): the chunks whose walls lose a light by it, or get one, are meshed again. */
+function lightMoved(cx: number, cz: number, index: number, was: number, now: number, grew: boolean) {
+  const x = index % CHUNK_SIZE, z = Math.floor(index / CHUNK_SIZE) % CHUNK_SIZE, oreAt = (ox: number, y: number, oz: number) => growsOre(cx * CHUNK_SIZE + ox, y, cz * CHUNK_SIZE + oz);
+  for (const [dx, dz] of litAgain(x, Math.floor(index / CHUNK_AREA), z, was, now, grew, oreAt)) relit.set(`${cx + dx}_${cz + dz}`, [cx + dx, cz + dz]);
+}
 /** One voxel edit: written, and kept in the chunk's edit table. Answers whether the smooth ground there changed, which a
  *  neighbour across a seam has to be meshed again for: a block set on the ground, or a tree felled, changes none. */
 function writeVoxel(cx: number, cz: number, x: number, z: number, blocks: Uint8Array, index: number, blockType: number) {
   const key = `${cx}_${cz}`;
   const ground = groundChunks.get(key), topY = ground ? surfaceOf(cx, cz).topY[columnIndex(x, z)] : 0;
   const before = ground ? groundCode(ground, topY, blocks, index) : 0;
-  // What shone there no longer does, or something new does: on the walls of every chunk it reaches.
-  const far = Math.max(glowOf(blocks[index]), glowOf(blockType));
-  if (ground && far) for (const [dx, dz] of ROUND) {
-    if (x + 16 * -dx < CHUNK_SIZE + far && x + 16 * -dx >= -far && z + 16 * -dz < CHUNK_SIZE + far && z + 16 * -dz >= -far) relit.set(`${cx + dx}_${cz + dz}`, [cx + dx, cz + dz]);
-  }
+  if (ground) lightMoved(cx, cz, index, blocks[index], blockType, !!isGround(ground, index));
   blocks[index] = blockType;
   if (ground) clearGround(ground, index);
   keepEdit(key, index, blockType);
