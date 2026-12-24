@@ -80,3 +80,27 @@ it('forty monsters alight under a stream of blows is no more than a page may say
   expect({ alight: alight().length > 35, burnt: server.mobs().reduce((n, e) => n + e.health, 0) < from - 2000, status: ann.coop().status }).toEqual({ alight: true, burnt: true, status: 'playing' });
   expect(said.most).toBeLessThanOrEqual(40);
 });
+
+describe('what this world has no answer for', () => {
+  it('is neither offered nor pointed at', async () => {
+    const { ann } = w, { nearestShrine } = await ann.page.load('/src/world/shrines.ts'), { actNear } = await ann.page.load('/src/input/talk.ts');
+    const { followed } = await ann.page.load('/src/ui/following.ts'), { roadLine } = await ann.page.load('/src/ui/hud/RoadLine.tsx'), { LED_ACTS } = await ann.page.load('/src/net/shared.ts');
+    const at = nearestShrine(80, 80, 40, () => false);
+    ann.go({ x: at.worldX + 1, z: at.worldZ });
+    ann.store.setState({ questSpine: { index: 3 }, coach: null });
+    await w.seconds(0.5);
+    const says = () => ({ press: actNear(ann.S())?.act ?? null, road: roadLine(ann.S()), to: followed(ann.S(), ann.at(), {})?.kind ?? null, asked: ann.act('night.holdShrine') });
+    expect(says()).toEqual({ press: null, road: null, to: null, asked: false });
+    ann.game.role.setNetRole('guest', () => true); // a friend's world answers
+    expect(says()).toMatchObject({ press: 'hold', road: 'road.ring', asked: true });
+    ann.game.role.setNetRole('guest', () => true, LED_ACTS);
+  });
+
+  it('is told of once at the first of the old places', async () => {
+    const { ann } = w, { sitesHere } = await ann.page.load('/src/missions/ward.ts'), { bell, mirror } = sitesHere();
+    ann.page.notices.length = 0;
+    for (const { x, z } of [bell, mirror]) { ann.go({ x, z }); await w.seconds(1); expect(ann.S().missionHere).toBeTruthy(); }
+    expect(ann.page.notices.filter(([k]) => k === 'mission.sleeps')).toHaveLength(1);
+    expect(ann.game.methods.GameMethods.mission.offer()).toBe(null);
+  });
+});

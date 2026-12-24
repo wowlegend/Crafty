@@ -25,7 +25,7 @@ import { sayWhy } from './whyLine.ts';
 import { DuelHud, answerDuel, askForDuel, askedToDuel } from './DuelHud.tsx';
 import { Asks } from './Asks.tsx';
 import { Gem } from './CardPicker.tsx';
-import { act } from '../role.ts';
+import { act, worldHears } from '../role.ts';
 import { me } from '../players.ts';
 import { gazeOf } from '../../render/playerEye.ts';
 
@@ -99,9 +99,9 @@ function EmoteBar({ keys, onPick }: { keys: boolean; onPick: (k: Pick) => void }
           {keys && !pad && <Key>{i + 1}</Key>}<EmoteIcon kind={k} size={44} />{t(`coop.emote.${k}`)}
         </button>
       ))}
-      <button type="button" data-testid="duel-start" onClick={() => onPick('duel')} className="emote emote-duel cut">
+      {worldHears('duel') && <button type="button" data-testid="duel-start" onClick={() => onPick('duel')} className="emote emote-duel cut">
         {keys && !pad && <Key>9</Key>}<Icon name="sword" size={44} />{t(fighting ? 'coop.duel.quit' : 'coop.duel')}
-      </button>
+      </button>}
       {!keys && <button type="button" data-testid="coop-point" onClick={() => onPick('point')} className="emote cut"><Icon name="eye" size={44} />{t('coop.point')}</button>}
     </div>
   );
