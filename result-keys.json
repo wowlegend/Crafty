@@ -1,0 +1,141 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 7,
+ "of": 7,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 5.313,
+   "real": 12.1895,
+   "did": {
+    "steps": 161,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Wood Axe",
+    "dug": 0
+   },
+   "game": 29.898,
+   "real": 17.34540000000001,
+   "did": {
+    "steps": 906,
+    "swings": 21,
+    "casts": 5,
+    "dodges": 6,
+    "roars": 1,
+    "metres": 141
+   },
+   "said": []
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 3,
+    "coins": 62,
+    "at": "9",
+    "left": 17
+   },
+   "game": 67.821,
+   "real": 3.1195,
+   "did": {
+    "steps": 237,
+    "metres": 47
+   },
+   "said": [
+    "110s put away for 1 minutes on open ground, and all stood as it was left"
+   ]
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "goods:chest",
+    "weapon": "Wood Axe"
+   },
+   "game": 6.7649999999999855,
+   "real": 3.2306000000000057,
+   "did": {
+    "steps": 205,
+    "metres": 42
+   },
+   "said": []
+  },
+  {
+   "name": "works",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tree": "oak",
+    "chops": 4,
+    "wood": 5,
+    "dug": 14,
+    "built": 4,
+    "broken": 4
+   },
+   "game": 21.747,
+   "real": 4.1915,
+   "did": {
+    "steps": 659,
+    "metres": 34
+   },
+   "said": []
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 35,
+    "steps": 61,
+    "health": 215
+   },
+   "game": 10.296,
+   "real": 1.7733000000000174,
+   "did": {
+    "steps": 312,
+    "metres": 80
+   },
+   "said": []
+  },
+  {
+   "name": "powers",
+   "ok": true,
+   "error": null,
+   "out": {
+    "casts": 17,
+    "lit": 6,
+    "blows": 1,
+    "grown": 1,
+    "greats": 1,
+    "burst": 1,
+    "felled": 2
+   },
+   "game": 1367.277,
+   "real": 26.280600000000007,
+   "did": {
+    "steps": 5069,
+    "casts": 17,
+    "jumps": 6,
+    "metres": 113
+   },
+   "said": [
+    "1520s put away for 20 minutes in a fight, and all stood as it was left"
+   ]
+  }
+ ],
+ "turned": []
+}
