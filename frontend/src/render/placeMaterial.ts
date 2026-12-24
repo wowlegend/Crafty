@@ -28,5 +28,5 @@ export function makePlaceMaterial(variant: Variant = {}): { material: THREE.Mate
 let fire: typeof hearthFireNodes | null = null;
 /** render/hearthFireNode.ts, under WebGPU: { flame(), embers(), smoke() }, each a node material. */
 export function setHearthFireFactory(f: typeof hearthFireNodes) { fire = f; }
-/** The fire's own materials, or null under WebGL, which draws a plain flame and no smoke. */
+/** The fire's own materials, or null under WebGL, which has render/hearthFire.ts, and no smoke. */
 export const hearthFireMaterials = () => fire;

@@ -223,7 +223,7 @@ export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, jui
     toeY += (-Math.atan2(Math.min(nowUp + lift, over_), boom + d) * toe - toeY) * ease2;
     yaw += (fightLook.round + toeX) * k; pitch += (toeY - now.nod * Math.max(1 - toe, narrow) - rise * 0.24 - climb * 0.95 - LOOKS_DOWN * Math.max(form.dragon * 0.8, Math.min(1, (size - 1) / 4))) * k;
     let wantTilt = 0, crowded = -1, wantPan = 0;
-    const down = watches ? playerFight.falls : null;
+    const down = watches && (playerFight.falls?.dyingUntil ?? 0) > performance.now() ? playerFight.falls : null; // not one who fell long ago
     if (down?.felled) {
       // They fly out of a picture that stands still: it turns after them as far as the hero stays in it, and draws back.
       const x = p.x + c * right - s * ahead, z = p.z - s * right - c * ahead, half = Math.atan(Math.tan(((camera.fov + now.fov) * Math.PI) / 360) * camera.aspect) * 0.76;
