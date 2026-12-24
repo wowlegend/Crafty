@@ -42,8 +42,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Who shares a machine (scripts/ci/robot-players.mjs): the landings need the others.
-        who: ${{ fromJSON((github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'robot')) && '["keys touch", "phone line", "save long full"]' || '["keys touch"]') }}
+        # Who shares a machine (scripts/ci/robot-players.mjs), a whole journey with short ones: two whole ones side by side took each other twice the
+        # time. The landings need the other machines.
+        who: ${{ fromJSON((github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'robot')) && '["keys save", "touch line", "phone long full"]' || '["keys touch"]') }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
