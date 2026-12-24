@@ -36,12 +36,13 @@ const reachOf = (id: string) => {
 
 /**
  * Write the missions' rooms into chunk (cx, cz). With `terrainPass`, clear each cell written there too, so a wall that
- * matches the rock it replaced is still a wall and not ground (world/smoothChunk.js groundMask).
+ * matches the rock it replaced is still a wall and not ground (world/smoothChunk.js groundMask). Answers whether a hollow of theirs that
+ * daylight comes into by its mouth lies in the chunk.
  */
-export function stampMissions(blocks: Uint8Array, cx: number, cz: number, terrainPass: Uint8Array | null, noise2D: Noise, landAt: LandAt) {
+export function stampMissions(blocks: Uint8Array, cx: number, cz: number, terrainPass: Uint8Array | null, noise2D: Noise, landAt: LandAt): boolean {
   const sites = missionSites(noise2D, landAt);
   const baseX = cx * CHUNK_SIZE, baseZ = cz * CHUNK_SIZE;
-  carveCave(blocks, cx, cz, terrainPass, seaPlace(noise2D, landAt));
+  const hollow = carveCave(blocks, cx, cz, terrainPass, seaPlace(noise2D, landAt));
   for (const { id } of MISSION_SITES) {
     const site = sites[id];
     if (!PLANS[id]) continue; // an island may be land alone
@@ -65,6 +66,7 @@ export function stampMissions(blocks: Uint8Array, cx: number, cz: number, terrai
     }
   }
   stampRift(blocks, cx, cz, terrainPass, noise2D, landAt, voxelIndex);
+  return hollow;
 }
 
 function columnTouched(plan: Blueprint, x: number, z: number) {

@@ -3,6 +3,12 @@ import { climateNoise, seedClimate } from '../../src/world/climate.js';
 import { columnSurface } from '../../src/world/columnSurface.ts';
 import { homeCaves, floorAt } from '../../src/world/caves/where.ts';
 import { insideOf } from '../../src/world/caves/shape.ts';
+import { landBeforeMissions } from '../../src/world/heightAt.ts';
+import { seaPlace } from '../../src/sea/seaColumn.ts';
+import { ISLANDS } from '../../src/sea/seaLand.ts';
+import { toWorld } from '../../src/missions/sites.ts';
+import { CAVE_FLOOR, MOUTH } from '../../src/missions/maps/cave.ts';
+import { SEA_LEVEL } from '../../src/world/oceanProfile.ts';
 import { loadTerrainWorker, sendToWorker, workerVerbIo } from '../_support/terrainWorker.js';
 
 // The dark under the ground is worked out with a chunk's mesh (world/caves/light.ts) and packed into its corners' shade.
@@ -70,6 +76,17 @@ describe('the light under the ground', () => {
       }
     }
     expect(asked, 'SETUP: such places').toBeGreaterThan(20);
+  });
+
+  it('comes in under the jaw of Skull Rock, whose cave no hill\'s is', () => {
+    const noise = climateNoise(), sea = seaPlace(noise, landBeforeMissions(noise)), rock = ISLANDS.find((i) => i.id === 'skull'), y = SEA_LEVEL + CAVE_FLOOR + 1.6;
+    const at = (v) => { const p = toWorld(sea, rock.x, rock.z + v); return told(p.x, y, p.z).bright; }, mid = toWorld(sea, rock.x, rock.z + 6);
+    mesh3(mid.x, mid.z);
+    expect(at(MOUTH.v)).toBe(1);
+    const down = [9, 7, 5, 3, 1].map(at);
+    expect(down[1], 'a step or two in').toBeGreaterThan(0.6);
+    for (let i = 1; i < 5; i++) expect(down[i]).toBeLessThan(down[i - 1]);
+    expect(down[4]).toBeGreaterThan(0.1);
   });
 
   it('a lantern its host would not have shines no more', () => {
