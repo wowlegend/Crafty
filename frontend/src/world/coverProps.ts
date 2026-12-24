@@ -154,7 +154,7 @@ export function coverProps({ cx, cz, noise2D, columns, blocks, tile, trees, cact
         put(k, cx * CHUNK_SIZE + u, groundAt(u, v) - r.sink, cz * CHUNK_SIZE + v, size, next() * 6.2831853, nx * r.lean, nz * r.lean, next(), tint, r.frost ? 0.95 * site.shares[i * biomes + SNOW] : r.cap);
       };
       if (wet) { waterside(wx, wz, h, cx, cz, x, z, noise2D, groundAt, site, i, blocks); continue; }
-      const beach = 1 - smoothstep(SEA_LEVEL + 1.6, SEA_LEVEL + 3, h);
+      const beach = (1 - smoothstep(SEA_LEVEL + 1.6, SEA_LEVEL + 3, h)) * (1 - site.shares[i * biomes + SWAMP]);
       if (beach > 0) shore(wx, wz, beach, cx, cz, x, z, groundAt);
       if (beach > 0.5) continue;
       for (let r = 0; r < RULES.length; r++) {
