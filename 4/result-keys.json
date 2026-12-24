@@ -1,0 +1,47 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 4,
+ "reached": 1,
+ "of": 2,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.528,
+   "real": 3.6962000000000117,
+   "did": {
+    "steps": 16
+   },
+   "said": []
+  },
+  {
+   "name": "first night",
+   "ok": false,
+   "error": "dawn came and the dawn errand is not met; the fire went out in 3 nights | {\"at\":[3.8,52.9,0.6],\"health\":\"286/325\",\"alive\":true,\"level\":8,\"coins\":508,\"day\":true,\"night\":3,\"story\":{\"index\":2,\"accepted\":true,\"done\":false},\"missionHere\":null,\"foes\":[],\"panel\":[]}",
+   "out": null,
+   "game": 828.003,
+   "real": 208.2035,
+   "did": {
+    "steps": 25091,
+    "swings": 334,
+    "casts": 71,
+    "dodges": 74,
+    "heavies": 6,
+    "roars": 8,
+    "jumps": 26,
+    "falls": 1,
+    "metres": 1267
+   },
+   "said": [
+    "153s taken out of rock at -9.7, 52.5, -6.0",
+    "163s fell: {\"at\":[-7.4,52.7,3.7],\"health\":\"0/265\",\"alive\":false,\"level\":5,\"coins\":168,\"day\":false,\"night\":1,\"story\":{\"index\":2,\"accepted\":true,\"done\":false},\"missionHere\":null,\"foes\":[\"zombie 0.8 m\",\"zombie 1.6 m\",\"zombie 2.9 m\",\"zombie 3.1 m\"],\"panel\":[]}",
+    "196s the fire went out in night 1",
+    "510s the fire went out in night 2"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/4/first-night-keys.jpg"
+  }
+ ],
+ "turned": []
+}
