@@ -21,6 +21,9 @@ export interface DragonTakes {
 export const dragon = (set: SetState) => ({
   // Written with the rest of the fight, by setBossEncounter and by a load, never alone.
   bossActive: false,
+  // Whether the player at this browser is in it: the bar, the music, the sky and the shake ask this, or a friend a kilometre off would have the fight
+  // over their own game. This page's alone, and dragon/encounter.ts keeps it.
+  dragonHere: false,
   bossHealth: BOSS_CONFIG.health,
   bossDefeated: false,
   // How many are slain so far, which is how strong the next one is (game/bossTier.ts), and the night of the last, which its return counts from.

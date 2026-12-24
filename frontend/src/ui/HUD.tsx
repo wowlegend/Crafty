@@ -114,6 +114,7 @@ const Purse = React.memo(() => {
 });
 
 type BossSystem = Omit<ComponentProps<typeof BossHealthBar>, 'bossActive'> & { bossActive: boolean };
+const inDragonsFight = (s: { dragonHere: boolean }) => s.dragonHere;
 
 /** The fight, under the way: a hold at a shrine, the one aimed at, the dragon; on a phone the news too, since its left edge has
  *  no room of its own. */
@@ -128,7 +129,7 @@ export const Fight = ({ bossSystem, news }: { bossSystem: BossSystem; news?: Rea
     <TargetFrame />
     <GiantBarSlot />
     {/* Lazy and in its own boundary: the HUD never waits on it. */}
-    {bossSystem.bossActive && (
+    {useGameStore(inDragonsFight) && (
       <React.Suspense fallback={null}>
         <BossHealthBar bossActive bossMaxHealth={bossSystem.bossMaxHealth} bossTier={bossSystem.bossTier} shrinesLit={bossSystem.shrinesLit || 0} />
       </React.Suspense>
@@ -152,7 +153,7 @@ export function HUD({ isPointerLocked, isWorldBuilt, gameState, treasureChests, 
   const mode = useHudMode();
   const playing = isPointerLocked && gameState.isAlive && isWorldBuilt;
   const hush = useHush(playing, isTouchUIMode());
-  const news = <News max={newsMax(mode, bossSystem.bossActive)} />;
+  const news = <News max={newsMax(mode, useGameStore(inDragonsFight))} />;
   return (
     <>
       <AnimatePresence>
