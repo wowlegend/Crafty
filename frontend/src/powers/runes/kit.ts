@@ -15,8 +15,8 @@ export interface Blow { heavy: boolean; finisher: boolean; step: number; /** How
 
 /** What a rune answers; `n` is how great it is, 1 to 3. */
 export interface Deed {
-  /** The blade comes down, before anyone is met. True: the rune has taken the blow for its own. */
-  down?(b: Blow, n: number): boolean | void;
+  /** The blade comes down, before anyone is met. True: the rune has taken the blow for its own, which one can: `taken` says that another has. */
+  down?(b: Blow, n: number, taken: boolean): boolean | void;
   /** It meets one, before the wound; `burst` says whether the break burst anything out of it. */
   meets?(e: Mob, way: Way, b: Blow, burst: boolean, n: number): void;
   /** And after it. */

@@ -58,10 +58,9 @@ let now_: Blow | null = null;
 export function down(b: Blow): boolean {
   now_ = b;
   if (woken('blade')) crescent(b, b.heavy ? 3.4 : 2.7, b.heavy ? 1.5 : 1);
-  // No rune is quicker than a giant's arm.
-  if (woken('giant') && HEARTS_DO.giant!.down!(b, 3)) { now_ = null; return true; }
-  let taken = false;
-  each('down', (f, n) => { if (!taken && f(b, n)) taken = true; });
+  // No rune is quicker than a giant's arm. What circles or waits in the blade goes with every blow, whoever has taken it.
+  let taken = woken('giant') && !!HEARTS_DO.giant!.down!(b, 3, false);
+  each('down', (f, n) => { if (f(b, n, taken)) taken = true; });
   if (taken) now_ = null;
   return taken;
 }

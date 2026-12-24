@@ -39,6 +39,7 @@ const { QUICK_SHARE } = await import('../../src/powers/elements.ts');
 const { playerBlow } = await import('../../src/combat/damage.ts');
 const { breakIt, lightUp } = await import('../../src/powers/deeds.ts');
 const { burning, charged, hanging, iced } = await import('../../src/powers/states.ts');
+const { awake } = await import('../../src/powers/build.ts');
 const { gain, wearRune } = await import('../../src/powers/book.ts');
 const { COST, HOLD_MS, hand, held } = await import('../../src/powers/spells.ts');
 const { holes, orbs } = await import('../../src/powers/fields.ts');
@@ -515,6 +516,21 @@ it.each([['wild-heavy', () => { swing(true); }], ['steel-heavy', () => { at.y = 
   expect(e.dyingUntil, 'SETUP: it was struck').toBeGreaterThan(0);
   expect([seeds.size, iced(far, worldNow())]).toEqual([0, true]);
   delete GameMethods.loft;
+});
+
+it.each([['Orbit', 'pull-spell', 'wild'], ['Orbit', 'pull-spell', 'giant'], ['Sheathe', 'steel-spell', 'wild'], ['Sheathe', 'steel-spell', 'giant']])('%s: the spell that waits (%s) goes with a heavy that %s takes for its own', (_name, rune, taker) => {
+  wear(rune, 'wild-heavy');
+  mob('zombie', 0, -8);
+  look(0, 0.9, -8);
+  press(FIRE); release(FIRE);
+  run(500);
+  expect(flights, 'SETUP: it waits').toEqual([]);
+  if (taker === 'giant') Object.assign(awake, { heart: 'giant', from: worldNow(), until: worldNow() + 5000 });
+  swing(true);
+  run(80);
+  expect(flights.map((f) => f.kind)).toEqual(['ball']);
+  run(800);
+  expect(at.z < -4, 'only one of them has it, and who leaps has leapt').toBe(taker === 'wild');
 });
 
 describe('what a rune throws is of the element it was made of', () => {

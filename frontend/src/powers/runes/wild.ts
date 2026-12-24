@@ -72,8 +72,8 @@ export const wild: Record<Place, Deed> = {
   },
   /** Pounce: a heavy with nobody in reach leaps ten metres onto whoever is in view. */
   heavy: {
-    down(b, n) {
-      if (!b.heavy || carried()) return false;
+    down(b, n, taken) {
+      if (!b.heavy || taken || carried()) return false;
       const e = aimed(10 + n, 0.3), p = me();
       if (!e || !p || flat(e.position, p) < 3.6) return false;
       const from = { ...p };

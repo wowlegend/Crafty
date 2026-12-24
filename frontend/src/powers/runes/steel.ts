@@ -110,8 +110,8 @@ export const steel: Record<Place, Deed> = {
   blow: { down(b, n) { if (b.finisher && !woken('blade')) crescent(b, 1.7 + 0.35 * n, 0.75 + 0.2 * n); } },
   /** Riser: up they go and you with them; fight up there, and end it with a slam. */
   heavy: {
-    down(b) {
-      if (!b.heavy || high() <= 1.3) return false;
+    down(b, _n, taken) {
+      if (!b.heavy || taken || high() <= 1.3) return false;
       air.on = air.slam = true;
       GameMethods.loft?.(SLAM);
       sound('swing:heavy', b.from, 0.7, 24);
