@@ -59,6 +59,8 @@ async function open(text: string): Promise<Parcel | null> {
   } catch { return null; }
 }
 
+const metaOf = ({ name, created_at, saved_at }: WorldEntry) => ({ name, created_at, saved_at, is_owner: true });
+
 /** What came of a code: the worlds that are here now for it, newest first, how many of them were here already, and how many
  *  the browser had no room for. Null for a text that carries none. */
 export interface Landed { ids: string[]; had: number; full: number }
@@ -77,11 +79,11 @@ export async function landWorlds(text: string): Promise<Landed | null> {
     const here = readWorld(entry.id);
     if (here && here.saved_at === save.saved_at) { landed.had++; landed.ids.push(entry.id); continue; }
     const id = here || listWorlds().some((w) => w.id === entry.id) ? mintWorldId() : entry.id;
-    if (!writeWorld(id, { ...entry, is_owner: true }, { ...save, id })) { deleteWorld(id); landed.full++; continue; }
+    if (!writeWorld(id, metaOf(entry), { ...save, id })) { deleteWorld(id); landed.full++; continue; }
     landed.ids.push(id);
     got.push({ id, entry, save });
   }
-  for (const { id, entry, save } of got.toReversed()) writeWorld(id, { ...entry, is_owner: true }, { ...save, id });
+  for (const { id, entry, save } of got.toReversed()) writeWorld(id, metaOf(entry), { ...save, id });
   if (fresh && got.length) for (const key of HABITS) {
     const v = parcel.habits[key];
     if (typeof v !== 'string' || v.length > 4000) continue;

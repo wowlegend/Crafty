@@ -2,7 +2,7 @@ import { test, expect } from './_fixtures.js';
 import { bootDev } from './_boot.js';
 import { readFileSync } from 'node:fs';
 // Reads the page and its storage, never a pixel (_fixtures.js lean).
-test.use({ lean: 'blind', isMobile: true, hasTouch: true, viewport: { width: 956, height: 440 }, deviceScaleFactor: 1 });
+test.use({ lean: 'blind', profile: 'fresh', isMobile: true, hasTouch: true, viewport: { width: 956, height: 440 }, deviceScaleFactor: 1 });
 
 // THE WHOLE SCREEN ON A PHONE OR A TABLET (input/fullScreen.ts), and the player's worlds going along to where it is had.
 //   where the browser gives it: a finger on Start takes it; leaving is a no that play remembers; the button is a yes again.
