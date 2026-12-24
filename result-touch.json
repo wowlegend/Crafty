@@ -1,0 +1,157 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 7,
+ "of": 7,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.66,
+   "real": 1.4781000000000057,
+   "did": {
+    "steps": 20
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/touch/title-touch.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Bramble Blade",
+    "dug": 0
+   },
+   "game": 29.238,
+   "real": 15.544899999999995,
+   "did": {
+    "steps": 886,
+    "swings": 16,
+    "casts": 9,
+    "dodges": 7,
+    "roars": 1,
+    "metres": 160
+   },
+   "said": [
+    "19s a zombie stands in a wall at 13.0, 11.4: came from 12.5, 11.3, lunge windup"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/touch/first-fight-touch.jpg"
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 3,
+    "coins": 67,
+    "at": "11",
+    "left": 16
+   },
+   "game": 62.97,
+   "real": 1.3466000000000058,
+   "did": {
+    "steps": 90,
+    "metres": 16
+   },
+   "said": [
+    "114s put away for 1 minutes on open ground, and all stood as it was left"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/touch/first-errand-touch.jpg"
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "armour:Wooden Shield",
+    "weapon": "Bramble Blade"
+   },
+   "game": 13.167,
+   "real": 5.412,
+   "did": {
+    "steps": 399,
+    "casts": 1,
+    "metres": 62
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/touch/mine-and-forge-touch.jpg"
+  },
+  {
+   "name": "works",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tree": "oak",
+    "chops": 4,
+    "wood": 3,
+    "dug": 14,
+    "built": 3,
+    "broken": 3
+   },
+   "game": 22.671,
+   "real": 103.32409999999997,
+   "did": {
+    "steps": 687,
+    "jumps": 1,
+    "metres": 33
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/touch/works-touch.jpg"
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 29,
+    "steps": 61,
+    "health": 245
+   },
+   "game": 11.814,
+   "real": 4.8082999999999885,
+   "did": {
+    "steps": 358,
+    "jumps": 4,
+    "metres": 79
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/touch/watchtower-touch.jpg"
+  },
+  {
+   "name": "powers",
+   "ok": true,
+   "error": null,
+   "out": {
+    "casts": 11,
+    "lit": 6,
+    "blows": 1,
+    "grown": 1,
+    "greats": 0,
+    "burst": 1,
+    "felled": 3
+   },
+   "game": 1356.09,
+   "real": 23.233699999999953,
+   "did": {
+    "steps": 4730,
+    "swings": 4,
+    "casts": 13,
+    "dodges": 1,
+    "roars": 1,
+    "jumps": 4,
+    "falls": 1,
+    "metres": 102
+   },
+   "said": [
+    "1523s put away for 20 minutes in a fight, and all stood as it was left",
+    "1550s fell: {\"at\":[-10.4,52.9,-4.3],\"health\":\"0/245\",\"alive\":false,\"level\":4,\"coins\":98,\"day\":false,\"night\":1,\"story\":{\"index\":2,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[\"zombie 0.5 m\",\"emberhusk 9 m\",\"zombie 9.3 m\",\"zombie 10.3 m\"],\"panel\":[]}"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/touch/powers-touch.jpg"
+  }
+ ],
+ "turned": []
+}
