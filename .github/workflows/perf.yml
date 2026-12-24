@@ -27,9 +27,9 @@ defaults:
 env:
   # What every run is measured against, on the same machine in the same job: the build of 23 Dec 2026, before the speed
   # work. Two builds on one runner compare; two runners do not.
-  BASE: bfe3b292cd
+  BASE: 2bf6356161
   # Main as it was before the change that is asked about.
-  WAS: 76dee4a5c
+  WAS: 901fbe319b
 
 jobs:
   measure:

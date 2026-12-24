@@ -8,6 +8,7 @@ import { PointerLook } from './render/PointerLook.ts';
 import { SpatialAudioController } from './render/SpatialAudioController.ts';
 import { LightningDriver } from './render/LightningDriver.ts';
 import { Physics } from '@react-three/rapier';
+import { filmCovers, isRecorded, useRecorded } from './night/recorded/recorded.ts';
 import { TIERS, graphicsLostAt, readDeviceSignals } from './render/quality';
 import { CASCADE_SPLITS } from './render/sunCascades.js';
 import { useWindowFocused } from './render/useWindowFocused.js';
@@ -119,7 +120,7 @@ export const GameScene = React.memo(function GameSceneRender({
   showStats
 }: SceneProps) {
   // The opening film waits for its dragon (night/opening.ts).
-  useEffect(() => { const { hearthLit, opened } = useGameStore.getState(); fetchAhead(hearthLit === false && !opened ? [DRAGON_MODEL_URL] : []); }, []);
+  useEffect(() => { const { hearthLit, opened } = useGameStore.getState(); fetchAhead(hearthLit === false && !opened && !isRecorded() ? [DRAGON_MODEL_URL] : []); }, []);
   const canvasRef = useRef<HTMLCanvasElement>(null); // the canvas (set in onCreated) — the element we pointer-lock
   const withFriends = useGameStore((s) => s.withFriends);
   const qualityTier = useGameStore((s) => s.qualityTier);
@@ -130,6 +131,7 @@ export const GameScene = React.memo(function GameSceneRender({
   // Written only by MenuSystem (its titleMenuVisible): the opaque title screen covers this canvas.
   const titleCovering = useGameStore((s) => s.titleCovering);
   const drawn = useGameStore((s) => s.worldDrawn); // until then a frame's length says how long shaders take to build
+  const filmCovering = useRecorded(filmCovers);
   const titleIdle = useIdle(titleCovering, TITLE_IDLE_MS);
   // How often this canvas draws — render/canvasPace.js, the one decision.
   // A panel's scrim (MenuSystem publishes it) paces the canvas to 30; an unfocused desktop window to 10 (item g).
@@ -137,7 +139,7 @@ export const GameScene = React.memo(function GameSceneRender({
   const [finePointer] = useState(() => !readDeviceSignals().coarsePointer);
   const focused = useWindowFocused({ finePointer });
   // A player who asked for friends keeps the full rate there: a friend can come in, or be in, while they look at another window.
-  const pace = paceFor({ frameCap, titleCovering, titleIdle, panelCovering, unfocused: !focused && !withFriends });
+  const pace = paceFor({ frameCap, titleCovering, titleIdle, filmCovering, panelCovering, unfocused: !focused && !withFriends });
   // The PLAYER's frame cap in force, for the Show Stats readout (render/FrameStats.jsx): the setting.
   // Not `pace.loop`: behind the title, a panel or an unfocused window that is the reduced pace,
   // which the readout's own drawn-frame count already shows, and the cap line names the setting that play will run at.

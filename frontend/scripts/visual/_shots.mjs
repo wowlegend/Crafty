@@ -347,7 +347,7 @@ const rounding = ({ S, ms }) => {
 const coldHearth = async ({ store, use }) => {
   const { mobsQuery, ecs } = await use('/src/ecs/world.ts');
   for (const e of [...mobsQuery.entities]) if (!e.isNPC) ecs.remove(e);
-  store.setState({ hearthLit: false, hearthFlame: 0, opened: false });
+  store.setState({ hearthLit: false, hearthFlame: 0, opened: false, musicVolume: 0 }); // the game plays its own music under it
   await (await use('/src/dragon/model.ts')).loadDragonModel();
 };
 const rolls = async ({ S, store, clock, use }) => {
