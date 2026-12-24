@@ -18,6 +18,8 @@ import { reportIsolatedFailure } from './isolatedEffects.js';
 export interface Events {
   /** A mob died: `mob` is the dying one itself, or null from an emitter that has none. */
   mobKill: [type: string, at: Triple, source: DamageSource, mob?: Mob | null];
+  /** A mob was bound into somebody's squad, here or at a friend's: it fell to nobody, and is gone from the crowd. Heard where the world is led. */
+  mobBound: [id: number];
   levelUp: [level: number];
   /** An achievement unlocked or a quest completed. */
   reward: [];
@@ -35,8 +37,14 @@ export interface Events {
   siegeBroken: [night: number, captainId: number];
   /** A cave's guard fell with this player there (missions/caves/caves.ts). */
   caveWon: [];
+  /** The Hearth lends its fire on night `night`, to every player who has not enough of their own (night/hearthLend.ts). */
+  hearthLends: [night: number];
   /** The cold Hearth took fire (night/kindle.js). */
   kindle: [];
+  /** Player `by` struck a tree or a rock at the cell (world/blows.ts); told of friends' blows too. */
+  struck: [what: number, cell: Triple, by: number];
+  /** A treasure chest lies at (x, z) by player `by` (drops/useTreasureChests.ts): friends beside them have one there too. */
+  chestLies: [x: number, z: number, by: number];
   /** The dragon of that tier fell (dragon/encounter.ts); every player there is paid for it. */
   dragonSlain: [tier: number];
   /** The player rose after a death at the light at (x, z) (player/place.ts's respawn, game/spawnPlacement.js respawnAnchor); a
@@ -56,8 +64,8 @@ export interface Events {
 export type EventName = keyof Events;
 
 export const EVENTS: Readonly<{ [K in EventName]: K }> = Object.freeze({
-  mobKill: 'mobKill', levelUp: 'levelUp', reward: 'reward', victory: 'victory', nightfall: 'nightfall', dawn: 'dawn',
-  windupStart: 'windupStart', siegeWave: 'siegeWave', siegeBroken: 'siegeBroken', caveWon: 'caveWon', kindle: 'kindle', dragonSlain: 'dragonSlain',
+  mobKill: 'mobKill', mobBound: 'mobBound', levelUp: 'levelUp', reward: 'reward', victory: 'victory', nightfall: 'nightfall', dawn: 'dawn',
+  windupStart: 'windupStart', siegeWave: 'siegeWave', siegeBroken: 'siegeBroken', caveWon: 'caveWon', hearthLends: 'hearthLends', struck: 'struck', chestLies: 'chestLies', kindle: 'kindle', dragonSlain: 'dragonSlain',
   risen: 'risen', forgeBought: 'forgeBought', verbUsed: 'verbUsed', frostNova: 'frostNova', crateOpened: 'crateOpened', playerHurt: 'playerHurt',
 });
 

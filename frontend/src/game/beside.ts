@@ -19,9 +19,9 @@ export function settledAt() {
   };
 }
 
-/** A place to stand near the player's `feet`, on their floor and with no wall between, the nearest way to `angle` first; null when there is no room. */
-export function besidePlayer(floorAt: GameState['getMobFloor'], feet: Point, angle: number): Point | null {
-  for (const r of RINGS) {
+/** A place to stand near the player's `feet`, on their floor and with no wall between, `rings` metres off and the nearest way to `angle` first; null when there is no room. */
+export function besidePlayer(floorAt: GameState['getMobFloor'], feet: Point, angle: number, rings: readonly number[] = RINGS): Point | null {
+  for (const r of rings) {
     for (let i = 0; i < 8; i++) {
       const a = angle + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * (Math.PI / 4);
       const at = { x: feet.x + Math.sin(a) * r, y: feet.y, z: feet.z + Math.cos(a) * r };

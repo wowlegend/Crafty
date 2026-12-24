@@ -1,7 +1,7 @@
 // run.ts — the Pirate's Three Maps in the running game: the old captain, the wreck and its kegs, the skull's eyes and its gate, the
 // ghost ship (ghost.ts), the fog about Sleeper's Isle, the X and what lies under it, and the secret islands. The story's record
 // is the store's `missions.maps` (rules.ts moves it); the parchment that shows it is ui/SeaMapPanel.tsx.
-import { BLOWS, FRESH, HOARDS, PIECES, has, joined, objective, sanitize, step, suits, type MapsStory, type Piece } from './rules.ts';
+import { BLOWS, FRESH, HOARDS, PIECES, cleared, has, joined, objective, sanitize, step, suits, type MapsStory, type Piece, type Watched } from './rules.ts';
 import { survey, surveyOf } from './chart.ts';
 import { placesOf, type Flat, type Isle, type MapsSite, type Vec } from './places.ts';
 import { makeGhost, type GhostGame } from './ghost.ts';
@@ -29,12 +29,12 @@ interface Foe { missionAt?: string; health: number; position: Vec }
 
 export const REWARD = Object.freeze({ piece: { xp: 160, coins: 60 }, done: { xp: 900, coins: 600 }, woke: { xp: 500, coins: 200 }, hoard: { xp: 60, coins: 120 } });
 /** Who guards what: creatures and where each stands about it, metres in the sea's own frame. */
-const CREW: Record<'wreck' | 'skull', readonly (readonly [type: string, u: number, v: number])[]> = {
+const CREW: Record<Watched, readonly (readonly [type: string, u: number, v: number])[]> = {
   // Those that come to the player: one that stands off does it through the planks.
   wreck: [['zombie', -13, 0.5], ['zombie', 11.5, -1], ['skitterling', -12, -4], ['skitterling', 10.5, -4], ['skitterling', -12.5, 2.5]],
   skull: [['skeleton', -4.2, 0.6], ['skeleton', 4.2, 0.6], ['zombie', 0, -2.4], ['skitterling', -3, -4.4], ['skitterling', 3, -4.4]],
 };
-const WATCH_M = 16, TALK_M = 4.8, BOX_M = 3.6, FUSE_MS = 1500, DIG_REST_MS = 850;
+const CREW_M = 70, WATCH_M = 16, TALK_M = 4.8, BOX_M = 3.6, FUSE_MS = 1500, BLAST_M = 8, DIG_REST_MS = 850;
 /** A ship nearer the Sleeper's middle than this is turned by the fog, until the map is whole. */
 export const FOG_M = 112;
 const EYE_UP = 1.7;
@@ -65,7 +65,7 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
     }
   };
   // Whoever leads the world says whether its giant's time has come: a friend's older page always asks for it.
-  const kit = missionKit<MapsStory, MapsSite, string>(id, { sanitize, step: (s, event, arg) => step(s, event, arg === 'giant' && !wakes() ? null : arg), fresh: FRESH, leads: ['heard'], reaches }, deps, changedTo);
+  const kit = missionKit<MapsStory, MapsSite, string>(id, { sanitize, step: (s, event, arg) => step(s, event, arg === 'giant' && !wakes() ? null : arg), fresh: FRESH, leads: ['heard', 'clear'], reaches }, deps, changedTo);
   const { record, ask, site } = kit;
   const ship = () => methods.ship ?? null;
   const at = () => placesOf(site()!);
@@ -74,7 +74,7 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
   let focus: Piece = 'wreck';
   let fuse = -Infinity, dugAt = -Infinity, chestAt = -Infinity, talkedAt = -Infinity, chartAt = 0, foggedAt = -Infinity, framedAt = -Infinity, wrecked = -Infinity, gateAt = -Infinity;
   let taken: { piece: Piece; at: number } | null = null, waiting: { card: CardId; at: number } | null = null;
-  const guard: Record<'wreck' | 'skull', 'none' | 'up' | 'beaten'> = { wreck: 'none', skull: 'none' };
+  const guard: Record<Watched, 'none' | 'up'> = { wreck: 'none', skull: 'none' };
 
   const sound = (name: VoiceName, p: Vec, rate = 1, reach = 40) => getState().playSpatialSound?.(name, [p.x, p.y + 1, p.z], rate, reach);
   const by = (p: Flat, q: Flat, m: number) => Math.hypot(p.x - q.x, p.z - q.z) < m;
@@ -88,17 +88,26 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
     blow: () => { ask('blow', toSea(ghost.hull)); },
   });
 
+  /** The powder goes up: whoever stands by it is thrown to the blast's edge, singed in nothing but pride. */
+  function thrownClear() {
+    const k = at().kegs, p = me(), d = Math.hypot(p.x - k.x, p.z - k.z) || 1;
+    if (d > BLAST_M || !p.alive || !afoot()) return;
+    const by = Math.min(44, (BLAST_M - d) * 8) / d; // a shove runs down at 8 a second (player/stride.ts), so an eighth of it is how far it carries
+    getState().playerRigidBodyRef?.current?.applyImpulse?.({ x: (p.x - k.x) * by, y: 9, z: (p.z - k.z) * by });
+  }
+
   function changedTo(before: MapsStory, after: MapsStory) {
     const won = (f: keyof MapsStory) => !!after[f] && !before[f];
     const here = kit.here();
     if (won('heard') && !after.seen) kit.announce();
     if (won('seen') && here && by(me(), at().captain, 12)) { kit.card('mission.maps.card.seen'); chartAt = now() + 5200; }
-    if (won('wreck')) { wrecked = now(); if (here) { sound('kegBoom', at().kegs, 1, 200); shake(at().kegs, 0.9, 60); soon('mission.maps.card.wreck', 1700); } }
+    if (won('wreck')) { wrecked = now(); if (here) { sound('kegBoom', at().kegs, 1, 200); shake(at().kegs, 0.9, 60); soon('mission.maps.card.wreck', 1700); thrownClear(); } }
     if (after.eyes !== before.eyes && here) {
       const lit = after.eyes & ~before.eyes;
       at().eyes.forEach((e, i) => { if (lit & (1 << i)) sound('eyeLit', e, i ? 1.12 : 1, 220); });
       if (after.eyes === 3) { gateAt = now() + 1100; kit.card('mission.maps.card.gate'); } else kit.say('mission.maps.said.eye');
     } else if (after.eyes === 3 && before.eyes !== 3) gateAt = now();
+    for (const k of ['wreck', 'skull'] as const) if (cleared(after, k) && !cleared(before, k) && here && by(me(), k === 'wreck' ? at().wreck : at().caveMiddle, CREW_M)) kit.say(`mission.maps.said.${k}Clear`);
     if (after.ghost !== before.ghost) {
       ghost.struck(after.ghost >= BLOWS);
       if (here && after.ghost >= BLOWS) soon('mission.maps.card.sunk', 3200);
@@ -226,6 +235,26 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
     else if (where === 'cove') door.moor(s.cove.berth);
   });
 
+  /** She lies at the beach of another player who is ashore: a fall elsewhere does not take her from them, though a whistle does. */
+  const theirs = () => { const h = ship()?.hull(); return !!h && players().some((p) => !p.self && p.alive && by(h, p, STRANDED_M)); };
+  /** Where the sea carries whoever fell at `fell`; null where the fall is not the sea's. */
+  const washedTo = (fell: Vec) => {
+    const s = site();
+    if (!s || !kit.here() || Math.hypot(fell.x - s.x, fell.z - s.z) > 520) return null;
+    // The sea reaches in under a coast that is the world's own land: a fall there is the nearest light's.
+    const hull = ship()?.hull();
+    if (!seaCalm(fell.x, fell.z) && !(hull && by(fell, hull, 12))) return null;
+    const isle = s.islands.reduce((a, b) => (Math.hypot(fell.x - b.x, fell.z - b.z) < Math.hypot(fell.x - a.x, fell.z - a.z) ? b : a));
+    return Math.hypot(fell.x - s.cove.x, fell.z - s.cove.z) < Math.hypot(fell.x - isle.x, fell.z - isle.z) - isle.r ? 'cove' as const : isle;
+  };
+  let lay: Flat | null = null;
+  /** She is gone from the beach of the player who is ashore: a friend had her come to theirs. */
+  const missed = () => {
+    const h = ship()?.hull(), was = lay;
+    lay = h ? { x: h.x, z: h.z } : null;
+    if (h && was && kit.here() && by(was, me(), STRANDED_M) && !by(h, was, 25) && cutOff()) kit.say('mission.maps.said.gone');
+  };
+
   // ---- Once a frame ----------------------------------------------------------------------------------------------------------
 
   /** Until the map is whole the fog takes the wheel, kindly, and puts her head back to the open sea. */
@@ -250,13 +279,7 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
     ghost.step(dt);
     duchess.x = ghost.hull.x; duchess.y = ghost.hull.y + 1.6; duchess.z = ghost.hull.z; duchess.vx = ghost.hull.vx; duchess.vz = ghost.hull.vz;
     fog(dt);
-    if (fuse > 0 && now() > fuse) {
-      fuse = -Infinity;
-      const k = at().kegs, p = me(), d = Math.hypot(p.x - k.x, p.z - k.z) || 1;
-      // Whoever lit it is thrown clear, singed in nothing but pride.
-      if (d < 7 && afoot()) getState().playerRigidBodyRef?.current?.applyImpulse?.({ x: ((p.x - k.x) / d) * 14, y: 5, z: ((p.z - k.z) / d) * 14 });
-      ask('wreck');
-    }
+    if (fuse > 0 && now() > fuse) { fuse = -Infinity; ask('wreck'); }
   };
 
   // Out of sight this page ticks once a second, and she would sail a quarter of it.
@@ -274,10 +297,10 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
     for (const where of ['wreck', 'skull'] as const) {
       const open = where === 'wreck' ? r.wreck && now() - wrecked > 1200 : r.eyes === 3;
       const middle: Vec = where === 'wreck' ? p.wreck : p.caveMiddle;
-      const near = players().filter((q) => q.alive && by(q, middle, 70));
-      if (!near.length || has(r, where)) { if (guard[where] !== 'none') { kit.sweep((e) => (e as Foe).missionAt === where); guard[where] = 'none'; } continue; }
-      if (guard[where] === 'up' && !foes(where).length) { guard[where] = 'beaten'; if (kit.here()) kit.say(`mission.maps.said.${where}Clear`); }
-      if (guard[where] !== 'none' || !open || !near.some((q) => by(q, middle, where === 'wreck' ? 21 : 19) && q.y > middle.y - 1 && !(q.self && !afoot()))) continue;
+      const near = players().filter((q) => q.alive && by(q, middle, CREW_M));
+      if (!near.length || has(r, where) || cleared(r, where)) { if (guard[where] !== 'none') { kit.sweep((e) => (e as Foe).missionAt === where); guard[where] = 'none'; } continue; }
+      if (guard[where] === 'up' && !foes(where).length) { ask('clear', where); continue; } // kept in the record: they stay beaten
+      if (guard[where] !== 'none' || !open || !near.some((q) => by(q, middle, where === 'wreck' ? 21 : 19) && q.y > middle.y - 1 && !(q.self ? ship()?.aboard() : ship()?.bears(q)))) continue; // one who sails by is not ashore
       for (const [type, u, v] of CREW[where]) {
         const c = Math.cos(site()!.yaw), s = Math.sin(site()!.yaw), x = middle.x + u * c + v * s, z = middle.z - u * s + v * c;
         // The land's own height is the rock's over the cave: there they stand on its floor.
@@ -301,6 +324,7 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
     if (waiting && t > waiting.at) { if (kit.here()) kit.card(waiting.card); waiting = null; }
     kit.hearOfIt();
     aimAt();
+    missed();
     // The leader sails the ghost ship for a friend at the reef, wherever the leader is.
     if (t - framedAt > 600) { ghost.step(Math.min(0.25, (t - framedAt) / 1000)); if (kit.here()) fog(0.25); }
     if (kit.here() && ghost.fighting() && t - ghost.metAt() < 400 && !r.ghost) kit.card('mission.maps.card.ghost');
@@ -406,20 +430,17 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
       const k = at().kegs, dx = k.x - from.x, dz = k.z - from.z, d = Math.hypot(dx, dz) || 1;
       return d < 4 && (dx * dir.x + dz * dir.z) / (d * (Math.hypot(dir.x, dir.z) || 1)) > 0.8;
     },
-    /** A fall on the sea washes up on the nearest island's landing, or at the cove, and the ship with it. */
+    /** A fall on the sea washes up on the nearest island's landing, or at the cove. */
     riseAt(fell: Vec) {
-      const s = site();
-      if (!s || !kit.here() || Math.hypot(fell.x - s.x, fell.z - s.z) > 520) return null;
-      // The sea reaches in under a coast that is the world's own land: a fall there is the nearest light's.
-      const hull = ship()?.hull();
-      if (!seaCalm(fell.x, fell.z) && !(hull && by(fell, hull, 12))) return null;
-      const isle = s.islands.reduce((a, b) => (Math.hypot(fell.x - b.x, fell.z - b.z) < Math.hypot(fell.x - a.x, fell.z - a.z) ? b : a));
-      if (Math.hypot(fell.x - s.cove.x, fell.z - s.cove.z) < Math.hypot(fell.x - isle.x, fell.z - isle.z) - isle.r) {
-        request('missions.mapsShip', 'cove');
-        return { kind: 'mission', x: s.cove.oldMan.x, y: s.cove.oldMan.y, z: s.cove.oldMan.z };
-      }
-      request('missions.mapsShip', isle.id);
-      return { kind: 'mission', x: isle.land.shore.x, y: isle.land.shore.y, z: isle.land.shore.z };
+      const to = washedTo(fell);
+      if (!to) return null;
+      const p = to === 'cove' ? site()!.cove.oldMan : to.land.shore;
+      return { kind: 'mission', x: p.x, y: p.y, z: p.z };
+    },
+    /** The ship goes there with them, unless a friend ashore needs her. */
+    rose(fell: Vec) {
+      const to = washedTo(fell);
+      if (to && !theirs()) request('missions.mapsShip', to === 'cove' ? to : to.id);
     },
     mark(): CompassMark | null {
       const s = site(), r = record();

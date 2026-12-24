@@ -17,7 +17,7 @@ export const SHARED_STATE = Object.freeze([
   'duel', 'giantFight', 'riftToCome', 'nightsHeld',
 ] as const satisfies readonly (keyof GameState)[]);
 
-export const SHARED_MOMENTS = Object.freeze(['siegeWave', 'siegeBroken', 'kindle', 'dragonSlain'] as const);
+export const SHARED_MOMENTS = Object.freeze(['siegeWave', 'siegeBroken', 'hearthLends', 'struck', 'chestLies', 'kindle', 'dragonSlain'] as const);
 
 /** The actions (net/role.ts act) that a world open to strangers answers: its server runs the night and the Hearth's fire, and no mission,
  *  shrine or friendly battle (src/open/leader.ts). Nobody rises at a light there (player/place.ts), so nobody's word that they did sends a siege away. */

@@ -2,6 +2,13 @@ import { describe, it, expect } from 'vitest';
 import { guardiansDue, guardianSpots, makeDungeonGuardians, GUARD_RADIUS_M, GUARD_BELOW_Y } from './dungeonGuardians.js';
 import { dungeonSiteNear, isDungeonChunk, DUNGEON_FLOOR_Y } from '../world/dungeonStamp.js';
 import { ENCOUNTERS } from './encounters.js';
+import { makeRoomPrize } from './roomPrize.ts';
+import { dropCrate, spillCoins } from './spoils.ts';
+import { spawnLootDrop } from '../systems/_npcShared.js';
+import { pickRelic } from '../arms/relicPowers.ts';
+import { isRelic } from '../game/relics.ts';
+import { ecs } from '../ecs/world.ts';
+import { useGameStore } from '../store/useGameStore.jsx';
 
 // The first room near the origin: the watch finds rooms by the worker's own function, so the tests do too.
 function firstSite() {
@@ -158,5 +165,40 @@ describe('makeDungeonGuardians — the watch', () => {
     const watch = makeDungeonGuardians({ player: () => ({ x: SITE.x, y: 40, z: SITE.z }), spawn: door.spawn, mobs: () => [], rng: seeded(5) });
     for (let i = 0; i < 5; i++) watch.tick();
     expect(door.placed).toEqual([]);
+  });
+
+  it('the last of them gone, the altar gives up a weapon crate, a relic and coins, once in a world', () => {
+    const S = useGameStore.getState, said = [];
+    useGameStore.setState({ missions: {}, addNotification: (key, _type, opts) => said.push([key, opts?.vars?.way]) });
+    const at = { x: SITE.x + 12, y: 14, z: SITE.z };
+    const prize = makeRoomPrize({
+      getState: S, setState: useGameStore.setState, player: () => at, built: () => true,
+      spill: spillCoins, dropCrate, dropRelic: (item, pos) => spawnLootDrop(item, 0, pos), pickRelic,
+    });
+    const off = useGameStore.subscribe((s, was) => { if (s.missions !== was.missions) prize.changed(); });
+    const door = fakeDoor(20), awayRun = new Set();
+    let now = 0;
+    const watch = () => makeDungeonGuardians({ player: () => at, spawn: door.spawn, mobs: () => door.alive, rng: seeded(3), now: () => now, runs: (id) => awayRun.has(id), won: prize.won, win: prize.win });
+    const rooms = watch();
+    const second = (w = rooms) => { now += 1000; prize.listen(); return w.tick(); };
+    second(); second();
+    expect(said, 'a digger east of it').toEqual([['notice.roomNear', 'W']]);
+    const last = door.alive.pop();
+    for (const m of door.alive.splice(0)) { m.health = 0; rooms.kill(m); }
+    awayRun.add(last.id); // a friend's browser runs the last one now: it stands still
+    second(); second();
+    const lying = () => [...ecs.entities].filter((e) => e.isLootDrop || e.coin);
+    expect(lying(), 'paid with one still standing').toEqual([]);
+    awayRun.clear();
+    second();
+    const got = lying();
+    expect(got.filter((e) => e.crate)).toHaveLength(1);
+    expect(got.filter((e) => isRelic(e.item))).toHaveLength(1);
+    expect(got.filter((e) => e.coin).reduce((n, e) => n + e.amount, 0)).toBeGreaterThanOrEqual(60);
+    // The world is saved, and loaded another day.
+    useGameStore.setState({ missions: structuredClone(S().missions) });
+    expect(second(watch()), 'a room won was guarded again').toBe(0);
+    expect(lying(), 'a room won paid again').toHaveLength(got.length);
+    off();
   });
 });

@@ -71,7 +71,7 @@ function PlaceList({ place, view, wear, t }: { place: Place; view: PowersView; w
   return (
     <>
       <Heading note={open ? undefined : t('powers.opens', { n: level })}>{t(`place.${place}`)}</Heading>
-      {have.length === 0 && <p className="powers-say">{t('powers.none')}</p>}
+      {have.length === 0 ? <p className="powers-say">{t('powers.none')}</p> : place === 'great' && <p className="powers-say">{t('powers.great.when')}</p>}
       {[...have, ...runes.filter((r) => !view.owned[r])].map((r) => {
         const tier = view.owned[r];
         const body = <><span className="rune-art"><Drawn glyph={runeGlyph(r)} size={40} /></span>
@@ -91,8 +91,7 @@ function HeartList({ view, wake, t, n }: { view: PowersView; wake: PowersActs['w
     <>
       <Heading>{t('powers.heart')}</Heading>
       <p className="powers-say">{t('powers.heart.how')}</p>
-      {/* The dragon's and the giant's are not to be won yet, so they are shown to whoever has one and promised to nobody. */}
-      {HEARTS.filter((h) => wakes[h] || view.hearts.includes(h)).sort((a, b) => rank(a) - rank(b)).map((h) => {
+      {[...HEARTS].sort((a, b) => rank(a) - rank(b)).map((h) => {
         const f = wakes[h], open = view.hearts.includes(h), has = f ? Math.min(TO_WAKE, n[f]) : 0;
         const body = <><span className="rune-art"><Drawn glyph={heartGlyph(h)} size={44} /></span>
           <span className="rune-words"><b>{t(`heart.${h}`)}</b><span>{t(`heart.${h}.what`)}</span>
@@ -117,8 +116,8 @@ function ElementLook({ id, view, t }: { id: ElementId; view: PowersView; t: T })
   );
 }
 
-/** `bonds`: what is made of two families together, where that is on. */
-export function HeartPage({ view, acts, onClose, bonds = null }: { view: PowersView; acts: PowersActs & Partial<BondsActs>; onClose: () => void; bonds?: BondsView | null }) {
+/** `bonds`: what is made of two families together, where that is on. `onChoose`: the way back to a choice of runes that was put off. */
+export function HeartPage({ view, acts, onClose, onChoose, bonds = null }: { view: PowersView; acts: PowersActs & Partial<BondsActs>; onClose: () => void; onChoose?: (() => void) | undefined; bonds?: BondsView | null }) {
   const t: T = useT();
   // It opens on the bonds once there is one, or something to lay down; before that on the first place that could hold something and does not, so a new rune is one press from worn.
   const [looked, setLooked] = useState<Looked>(() => {
@@ -145,6 +144,7 @@ export function HeartPage({ view, acts, onClose, bonds = null }: { view: PowersV
         </div>
         <Wheel view={view} looked={looked} onLook={setLooked} t={t} />
         <div className="powers-side menu-scroll" key={looked.kind + ('id' in looked && looked.kind !== 'bond' ? looked.id : '')}>
+          {onChoose && <Button className="choice-back" data-testid="choice-back" onClick={onChoose}>{t('powers.choose')}</Button>}
           {looked.kind === 'place' ? <PlaceList place={looked.id} view={view} wear={acts.wear} t={t} />
             : looked.kind === 'heart' ? <HeartList view={view} wake={acts.wake} t={t} n={n} />
             : looked.kind === 'bond' ? bonds && <BondList view={bonds} acts={{ swap: acts.swap!, lay: acts.lay! }} looked={looked.id} />
@@ -162,15 +162,15 @@ function Stirs({ s, t }: { s: Stir | undefined; t: T }) {
   return <span className="choice-stirs">{s.heart ? t('stones.heart', { heart: t(`heart.${s.heart}`) }) : t('stones.wakes', { a: t(`family.${a!}`), b: t(`family.${b!}`), name: t(`bond.${s.wakes[0]}`) })}</span>;
 }
 
-/** A level's gift, or a boss's: one of three. The choice is the button, so there is nothing to press after it. It covers the page and its close
- *  button, so it has a way out of its own: the same three wait. */
-export function RuneChoice({ offer, owned, onTake, onLater, stirs }: { offer: readonly Choice[]; owned: PowersView['owned']; onTake: (rune: Choice) => void; onLater: () => void; /** What taking one would wake. */ stirs?: (c: Choice) => Stir }) {
-  const t: T = useT();
+/** A level's gift, or a boss's: one of three. The choice is the button, so there is nothing to press after it. It covers the page, so it has a way
+ *  out of its own, to what is worn: the same three wait. */
+export function RuneChoice({ offer, view, onTake, onLater, stirs }: { offer: readonly Choice[]; view: PowersView; onTake: (rune: Choice) => void; onLater: () => void; /** What taking one would wake. */ stirs?: ((c: Choice) => Stir) | undefined }) {
+  const t: T = useT(), { owned } = view, places = offer.map((r) => (isCurse(r) ? null : view.places[r.split('-')[1] as Place]));
   const keys = !usePad() && !isTouchDevice(); // a controller steps to one and presses A
   return (
     <div className="choice" role="dialog" aria-modal="true" aria-label={t('powers.choose')} data-testid="rune-choice">
       <h2>{t('powers.choose')}</h2>
-      <p>{t('powers.choose.what')}</p>
+      <p>{t(places.some((p) => !p || p.open) ? 'powers.choose.what' : 'powers.choose.waits')}</p>
       <div className="choice-cards">
         {offer.map((r, i) => (isCurse(r) ? (
           <button key={r} type="button" className="cut choice-card" data-testid={`choice-${r}`} style={{ ...tone(CURSE_TONE), '--turn': i } as CSSProperties} onClick={() => onTake(r)}>
@@ -188,6 +188,7 @@ export function RuneChoice({ offer, owned, onTake, onLater, stirs }: { offer: re
             <span className="choice-what">{t(`rune.${r}.what`)}</span>
             <span className="choice-family"><Drawn glyph={familyGlyph(familyOf(r))} size={16} />{t(`family.${familyOf(r)}`)}</span>
             {owned[r] ? <span className="choice-again"><Tier n={Math.min(TIERS, (owned[r] ?? 0) + 1)} />{t('powers.greater')}</span> : null}
+            {places[i] && !places[i].open && <span className="choice-again"><Icon name="lock" size={15} />{t('powers.opens', { n: places[i].level })}</span>}
             <Stirs s={stirs?.(r)} t={t} />
             {keys && <Key className="choice-key">{String(i + 1)}</Key>}
           </button>

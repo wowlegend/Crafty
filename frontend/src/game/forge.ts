@@ -4,12 +4,13 @@
  *
  * An offer's id names the tier it sells, so a relic tier bought or outgrown, and a blade or a piece of armour the
  * player owns, worn, in a bag or in a chest, is no longer listed and cannot be bought again. A reforge takes its blade from
- * the hand or a bag, so a blade kept in a chest is fetched before it is reforged. A piece of armour is made new and worn at
- * once, and what it replaces goes back to the bag. A price's keys are what the inventory keys: mined blocks by their key,
+ * the hand or a bag, so a blade kept in a chest is fetched before it is reforged. What is made is worn at once and what it
+ * replaces goes back to the bag, unless what is worn is better (a legendary blade, the dragon's crown): then it goes to the bag itself. A price's keys are what the inventory keys: mined blocks by their key,
  * loot by its name ('Leather', 'Iron Nugget', 'Emerald'), so the drops the night pays are what the armour costs.
  * The goods stay listed, to be bought as often as the player pays.
  */
 import { RELIC_MAX_TIER, isRelic, relicTier, type RelicName } from './relics.ts';
+import { gearWorth } from './equipment.ts';
 import { inSession } from '../net/company.ts';
 import type { BagKey, BlockKey, ItemName } from '../data/items.ts';
 import type { Counts } from '../store/gameState.ts';
@@ -23,6 +24,7 @@ export interface Buyer {
   coins?: number;
   equipment?: Partial<Record<ArmourSlot | 'weapon' | 'relic', ItemName | null>>;
   relicTiers?: Partial<Record<RelicName, number>>;
+  weaponTemper?: Counts;
   chests?: ReadonlyMap<string, { inventory?: Counts }>;
 }
 
@@ -96,12 +98,15 @@ export const GOODS: readonly Listed<'goods', BlockKey>[] = Object.freeze([
   Object.freeze({ id: 'goods:lantern', line: 'goods', give: 'lantern', count: 1, price: price({ coal: 2, iron: 1 }, 20) }),
 ]);
 
-// Every block some Forge price takes.
+/** What pays a price's part, in the order it is taken: a diamond is one whether it was dug or won. */
+const paidWith = (key: BagKey): readonly BagKey[] => (key === 'diamond' ? ['diamond', 'Diamond'] : [key]);
+
+// Everything some Forge price takes.
 const MATERIALS = new Set([...Object.values(WEAPON_PRICE), ...Object.values(RELIC_PRICE), ...Object.values(ARMOUR_PRICE),
   ...GOODS.map((g) => g.price)]
-  .flatMap((p) => Object.keys(p.blocks)));
+  .flatMap((p) => (Object.keys(p.blocks) as BagKey[]).flatMap<string>(paidWith)));
 
-/** Does any Forge price take block `key`? */
+/** Does any Forge price take `key`? */
 export const isForgeMaterial = (key: string) => MATERIALS.has(key);
 
 const BAGS: readonly Bag[] = ['blocks', 'tools', 'magic'];
@@ -112,6 +117,8 @@ const count = (v: unknown) => {
   return Number.isFinite(n) && n > 0 ? n : 0;
 };
 const heldIn = (state: Buyer | null | undefined, bag: Bag, key: BagKey) => count(state?.inventory?.[bag]?.[key]);
+/** How many of a price's part the player holds. */
+export const stock = (state: Buyer | null | undefined, key: BagKey) => paidWith(key).reduce((n, k) => n + heldIn(state, 'blocks', k), 0);
 const holds = (state: Buyer | null | undefined, slot: ArmourSlot | 'weapon', item: ItemName) => state?.equipment?.[slot] === item || BAGS.some((bag) => heldIn(state, bag, item) > 0);
 const holdsBlade = (state: Buyer | null | undefined, blade: Blade) => holds(state, 'weapon', blade);
 // A chest is the player's own store, so an item kept there is owned; with friends in the world it may be anyone's.
@@ -168,7 +175,7 @@ export function forgeOffers(state: Buyer): Offer[] {
 export function shortfall(state: Buyer | null | undefined, offer: { price: Price & { blade?: Blade | null } } | null | undefined): Short[] {
   const out: Short[] = [];
   for (const [key, need] of Object.entries(offer?.price?.blocks || {}) as [BagKey, number][]) {
-    const have = heldIn(state, 'blocks', key);
+    const have = stock(state, key);
     if (have < need) out.push({ key, need, have });
   }
   const coins = count(state?.coins), asked = offer?.price?.coins || 0;
@@ -184,9 +191,16 @@ export function canAfford(state: Buyer, offer: Offer | null | undefined) {
   return !!offer && shortfall(state, offer).length === 0;
 }
 
-// The equipItem rule for a displaced item: into the bag the Gear panel and a chest show.
+// Into the bag the Gear panel and a chest show, as equipItem puts a displaced item.
 function stow(inventory: Partial<Record<Bag, Counts>>, item: ItemName) {
   inventory.blocks = { ...inventory.blocks, [item]: count(inventory.blocks?.[item]) + 1 };
+}
+
+/** Which of the piece made and the one worn stays on, the better; the other goes to the bag. */
+function settle(state: Buyer, inventory: Partial<Record<Bag, Counts>>, made: ItemName, worn: ItemName | null | undefined): ItemName {
+  const keeps = !!worn && gearWorth(worn, state.weaponTemper as Record<string, number>) > gearWorth(made);
+  if (worn) stow(inventory, keeps ? made : worn);
+  return keeps ? worn : made;
 }
 
 /**
@@ -203,7 +217,10 @@ export function buy<S extends Buyer>(state: S, offer: { id: string } | null | un
 
   const blocks: Counts = { ...state.inventory?.blocks };
   const inventory: Partial<Record<Bag, Counts>> = { ...state.inventory, blocks };
-  for (const [key, need] of Object.entries(listed.price.blocks) as [BagKey, number][]) blocks[key] = heldIn(state, 'blocks', key) - need;
+  for (const [key, need] of Object.entries(listed.price.blocks) as [BagKey, number][]) {
+    let owed = need;
+    for (const k of paidWith(key)) { const taken = Math.min(owed, heldIn(state, 'blocks', k)); if (taken || k === key) blocks[k] = heldIn(state, 'blocks', k) - taken; owed -= taken; }
+  }
   const next = { ...state, inventory, coins: count(state.coins) - listed.price.coins };
 
   if (listed.line === 'weapon') {
@@ -216,15 +233,10 @@ export function buy<S extends Buyer>(state: S, offer: { id: string } | null | un
       const bag = BAGS.find((b) => count(inventory[b]?.[blade]) > 0);
       if (bag) inventory[bag] = { ...inventory[bag], [blade]: count(inventory[bag]?.[blade]) - 1 };
     }
-    if (inHand) stow(inventory, inHand);
-    equipment.weapon = listed.give;
+    equipment.weapon = settle(state, inventory, listed.give, inHand);
     next.equipment = equipment;
   } else if (listed.line === 'armour') {
-    const equipment = { ...state.equipment };
-    const worn = equipment[listed.slot];
-    if (worn) stow(inventory, worn);
-    equipment[listed.slot] = listed.give;
-    next.equipment = equipment;
+    next.equipment = { ...state.equipment, [listed.slot]: settle(state, inventory, listed.give, state.equipment?.[listed.slot]) };
   } else if (listed.line === 'relic') {
     next.relicTiers = { ...(state.relicTiers || {}), [listed.give]: listed.tier };
   } else {

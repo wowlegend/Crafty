@@ -6,6 +6,7 @@ import { Counter } from '../../ui/menu/Counter.jsx';
 import { nameText, whoText } from '../names.ts';
 import { closeWorld, goHome, hide, letIn, newCode, openWorld, removeFriend, report, toHearth, turnAway, useCoop, type Problem as Why } from '../session.ts';
 import { normalizeCode } from '../signal.ts';
+import { CODE_LENGTH } from '../../../api/_coop/rooms.js';
 import { openToAll } from '../openLink.ts';
 import { isTouchDevice } from '../../input/touchDevice';
 import { mergeStrings } from '../../night/nightStrings.js';
@@ -45,17 +46,23 @@ function Invite({ code, link }: { code: string; link: string }) {
 
 function JoinByCode() {
   const t = useT();
-  const [text, setText] = useState('');
-  const code = normalizeCode(text);
-  // At an address the game had before, friends are at the new one's door (game/newHome.ts).
-  const go = async () => { if (code) location.assign(`${(await window.__home)?.open === true ? BRAND.url : '/'}?join=${encodeURIComponent(code)}`); };
+  const [text, setText] = useState(''), [wrong, setWrong] = useState(false);
+  const go = async () => {
+    const code = normalizeCode(text);
+    if (!code) { setWrong(true); return; }
+    // At an address the game had before, friends are at the new one's door (game/newHome.ts).
+    location.assign(`${(await window.__home)?.open === true ? BRAND.url : '/'}?join=${encodeURIComponent(code)}`);
+  };
+  /** Of a pasted link the code is what is left. */
+  const typed = (said: string) => { setText((said.length > CODE_LENGTH * 2 && normalizeCode(said)) || said.toUpperCase()); setWrong(false); };
   return (
     <section className="friends-side">
       <label className="menu-h" htmlFor="coop-code-in">{t('coop.enterCode')}</label>
       <form className="friends-join" onSubmit={(e) => { e.preventDefault(); void go(); }}>
-        <input id="coop-code-in" className="field" value={text} onChange={(e) => setText(e.target.value.toUpperCase())} onKeyDown={(e) => e.stopPropagation()} maxLength={12} autoComplete="off" autoCapitalize="characters" spellCheck={false} />
-        <Button type="submit" variant="secondary" disabled={!code}>{t('coop.join.short')}</Button>
+        <input id="coop-code-in" className="field" value={text} onChange={(e) => typed(e.target.value)} onKeyDown={(e) => e.stopPropagation()} maxLength={400} aria-invalid={wrong || undefined} autoComplete="off" autoCapitalize="characters" spellCheck={false} />
+        <Button type="submit" variant="secondary" disabled={!text.trim()}>{t('coop.join.short')}</Button>
       </form>
+      {wrong && <p className="friends-problem" role="alert">{t('coop.badCode')}</p>}
     </section>
   );
 }

@@ -9,7 +9,7 @@ const door = (rng = Math.random) => {
   const added = [];
   const d = makeSpawnMob({
     getState: () => ({ isDay: true, nightCount: 0, getMobGroundLevel: () => 10, getMobFloor: null }),
-    add: (e) => added.push(e), liveCount: () => 0, liveTypes: () => [], player: () => ({ x: 0, z: 0 }), now: () => 0, rng,
+    add: (e) => added.push(e), liveCount: () => 0, player: () => ({ x: 0, z: 0 }), now: () => 0, rng,
   });
   return { ...d, added };
 };

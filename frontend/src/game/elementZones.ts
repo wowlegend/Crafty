@@ -61,11 +61,11 @@ function inZone(e: Pick<Body, 'position' | 'bodyRadius'>, z: Zone) {
   return dx * dx + dz * dz <= r * r && Math.abs(e.position.y - z.pos.y) <= ZONE_REACH_UP_M + (e.bodyRadius || 0);
 }
 
-/** One effects tick: each body in fire takes one burn, however many zones overlap there. The source is 'hazard', which banks nothing. */
+/** One effects tick: each body in fire takes one burn, however many zones overlap there. It is the player's own fire, so what falls in it is theirs. */
 export function applyZoneEffects(zones: readonly Zone[], mobs: readonly Body[], damageFn: DamageFn) {
   for (const e of mobs) {
     if (!e || e.health <= 0) continue;
-    if (zones.some((z) => inZone(e, z))) damageFn(e.id, BURN_TICK, 'fireball', 'hazard', true);
+    if (zones.some((z) => inZone(e, z))) damageFn(e.id, BURN_TICK, 'fireball', 'player-dot', true);
   }
 }
 

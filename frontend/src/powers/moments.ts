@@ -2,18 +2,21 @@
 // thrown, a dodge, a parry, a wound, a kill. The game calls these through GameMethods.powers (arms/strike.ts, player/dodge.ts);
 // what each rune does is in runes/, and here is only the rule every blade follows with none.
 import type { Mob } from '../ecs/entity.ts';
+import type { BossCombat } from '../game/bossCombat.ts';
+import { wornAdds } from '../game/relics.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { again, dropBodies, fling, isLoose } from './bodies.ts';
 import { awake, awakeMs, build, wears, woken } from './build.ts';
 import { MANA, bladeHolds, emptyBlade, feed, lightBlade } from './caster.ts';
 import { dropCarry } from './carry.ts';
-import { breakIt, grow, lightUp, mayHold, nearest, world } from './deeds.ts';
+import { breakIt, grow, lightUp, mayHold, melt, nearest, world } from './deeds.ts';
 import type { Cast } from './elements.ts';
 import { clearFields } from './fields.ts';
 import { BOND_DEEDS } from './bondDeeds.ts';
 import { CURSE_DEEDS } from './curseDeeds.ts';
 import { FAMILIES, PLACES, familyOf, placeOf, runeOf, type Family, type Place, type Rune } from './runes.ts';
 import { S, me, shake, type Blow, type Deed } from './runes/kit.ts';
+import type { Quarry } from './spells.ts';
 import { many } from './runes/many.ts';
 import { pull } from './runes/pull.ts';
 import { air, crescent, steel, swingGreat } from './runes/steel.ts';
@@ -73,6 +76,7 @@ export function down(b: Blow): boolean {
 /** It meets `e`, before the wound. */
 export function meets(e: Mob, way: Way, b = now_) {
   if (!b) return;
+  if (!b.heavy && bladeHolds() === 'fire') melt(e);
   // Before the break, so a rune can still see what it held.
   if (b.heavy) each('meets', (f, n) => f(e, way, b, false, n));
   if (!b.heavy || !breakIt(e, { ...way, y: 0.12 })) return;
@@ -108,37 +112,44 @@ export function thrown(el: Cast): boolean {
   const w = worn('spell');
   return !!w?.[0].thrown?.(el, w[1]);
 }
-/** Whether a rune takes this great spell for its own. */
-export const replaces = (el: Cast) => !!worn('great')?.[0].replaces?.(el);
-export function sent(el: Cast, on: Mob | null) { const w = worn('great'); w?.[0].sent?.(el, on, w[1]); }
+/** Whether a rune takes this great spell for its own. Most want `somebody` to fall on. */
+export function replaces(el: Cast, somebody: boolean) { const f = worn('great')?.[0]; return !!f?.replaces?.(el) && (somebody || !!f.alone?.(el)); }
+export function sent(el: Cast, on: Quarry | null) { const w = worn('great'); w?.[0].sent?.(el, on, w[1]); }
+/** A heavy met the dragon. */
+export function onDragon() { each('onDragon', (f, n) => f(n)); }
 /** The storm step has struck. */
 export function arrived() { const n = wears('steel', 'great'); if (n) swingGreat('storm', n); }
 
 let rolling = false;
-/** Every frame, whether the player is in a dodge. */
-export function dodging(on: boolean) {
+/** Every frame, whether the player is in a dodge, and which way it goes. */
+export function dodging(on: boolean, way?: Flat) {
   if (on === rolling) { if (on) each('rolling', (f, n) => f(n)); return; }
   rolling = on;
-  if (on) each('rolls', (f, n) => f(n)); else each('rolled', (f, n) => f(n));
+  if (on) each('rolls', (f, n) => f(n, way)); else each('rolled', (f, n) => f(n));
 }
 export function parried(by: Mob | null, from?: Flat | null) {
   const el = bladeHolds();
   if (by && el) lightUp(by, el);
   each('parried', (f, n) => f(by, n, from));
 }
-export function hurt(by: Mob | null, amount: number) { each('hurt', (f, n) => f(by, amount, n)); }
+export function hurt(by: Mob | BossCombat | null, amount: number) { each('hurt', (f, n) => f(by, amount, n)); }
 /** Something fell that the player had a hand in. */
 export function killed(e: Mob) { each('killed', (f, n) => f(e, n)); }
 
-/** The Heart is full, and wakes. */
+/** The Heart is full, and wakes; full again while one is awake, that one goes on. */
 export function awaken(): boolean {
-  if (woken()) return false;
-  if (becomesBeast(build.heart) || (S().beastFormActive && GameMethods.roar)) return GameMethods.roar!();
-  if (!S().spendEmber?.(100)) { notifyDenied('no-ember'); return false; }
-  // Neither is anybody's rider.
-  if ((build.heart === 'dragon' || build.heart === 'giant') && riding()) dismount();
-  const ms = awakeMs(build.heart);
-  Object.assign(awake, { heart: build.heart, from: worldNow(), until: worldNow() + ms });
+  const s = S(), heart = woken() ? awake.heart! : build.heart, { ship } = GameMethods, on = woken(), beast = !on && (becomesBeast(heart) || (s.beastFormActive && !!GameMethods.roar));
+  if (beast && s.beastFormActive) return GameMethods.roar!(); // and out of it again
+  // Both hands are on her wheel: nothing a Heart gives could be used there.
+  if (ship?.steering()) { notifyDenied('at-wheel'); return false; }
+  if ((s.ember ?? 0) < 100) { notifyDenied('no-ember'); return false; }
+  if (beast && ship?.aboard()) { notifyDenied('on-deck'); return false; }
+  // None of the three is anybody's rider.
+  if ((beast || heart === 'dragon' || heart === 'giant') && riding()) dismount();
+  if (beast) return GameMethods.roar!();
+  s.spendEmber?.(100);
+  const ms = awakeMs(heart) + wornAdds(s, 'roarSec') * 1000; // Ember Fang's
+  if (on) awake.until += ms; else Object.assign(awake, { heart, from: worldNow(), until: worldNow() + ms });
   const b = me(), el = bladeHolds() ?? 'storm';
   if (b) {
     const at = { x: b.x, y: b.y - 0.85, z: b.z };
@@ -151,9 +162,10 @@ export function awaken(): boolean {
   }
   shake(2.6);
   S().triggerBloomSpike?.(200);
-  lightBlade(el, ms);
-  HEARTS_DO[build.heart]?.wakes?.();
-  teach(build.heart);
+  lightBlade(el, awake.until - worldNow());
+  if (on) return true;
+  HEARTS_DO[heart]?.wakes?.();
+  teach(heart);
   return true;
 }
 export const floats = () => air.on && !air.slam;

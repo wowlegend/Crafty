@@ -70,6 +70,7 @@ export function mineAtHit(h: Hit | null, { post, editCells, playBreak }: { post(
     const tz = h.targetedZ;
 
     if (net.common?.(tx, tz, h.onGrown || h.sapling ? undefined : ty)) { notifyCommon(tx, tz, true); return Promise.resolve(0); }
+    if (ty <= 0) { notifyDenied('world-floor'); return Promise.resolve(0); }
     // A mission's stone (missions/) never gives. A block the player put where its sand or its crust was is theirs to take.
     let ward = GameMethods.mission?.ward(tx, ty, tz);
     if (ward !== 'stone' && (store.worldBlocks?.get(h.targetCoords) ?? 0) > 0) ward = null;
@@ -150,7 +151,7 @@ function mineFootprint(h: Hit, store: GameState, editCells: EditCells, playBreak
     const target = { x: h.targetedX, y: h.targetedY, z: h.targetedZ };
     const footprint = buildFootprint('delete', store.buildSize || 1, target, h.normal);
     const own = (k: string) => (store.worldBlocks.get(k) ?? 0) > 0 && !(store.chests && store.chests.has(k));
-    const cells = footprint.filter((c) => own(`${c.x}_${c.y}_${c.z}`));
+    const cells = footprint.filter((c) => c.y > 0 && own(`${c.x}_${c.y}_${c.z}`));
     // Said, or a click on the ground reads as a dead tool. The notice states the rule, not a verdict on the block: the
     // footprint may hold a chest the player placed, which is never taken. Not while an answer is owed either: a block
     // placed a moment ago is not in the record yet, so the click may be on one the player placed.

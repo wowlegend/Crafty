@@ -89,7 +89,7 @@ const THEIRS = { brave: '/Applications/Brave Browser.app/Contents/MacOS/Brave Br
 const openTheirs = (name) => (name === 'firefox' ? firefox.launch({ headless: false }) : chromium.launch({ headless: false, executablePath: THEIRS[name], ignoreDefaultArgs: ['--disable-component-update', '--disable-extensions'] }));
 
 /** Where Playwright's own browser is not (a cloud session), the one scripts/visual/local-eyes.mjs unpacked. */
-function eyes() {
+export function eyes() {
   const own = process.env.CRAFTY_CHROMIUM || join(homedir(), '.cache/crafty-eyes/158.0.1/chromium');
   return existsSync(chromium.executablePath()) || !existsSync(own) ? {} : { executablePath: own };
 }
@@ -111,10 +111,10 @@ async function offers() {
 }
 
 /** The robot's own code as one script, for the page to run before the game's. */
-export async function bundleRobot() {
+export async function bundleRobot(entry = 'page/index.js') {
   const out = await build({
     root: ROOT, configFile: false, logLevel: 'error', publicDir: false,
-    build: { write: false, minify: false, target: 'esnext', lib: { entry: join(HERE, 'page/index.js'), formats: ['iife'], name: 'CraftyRobot' } },
+    build: { write: false, minify: false, target: 'esnext', lib: { entry: join(HERE, entry), formats: ['iife'], name: 'CraftyRobot' } },
   });
   return [out].flat()[0].output.find((o) => o.type === 'chunk').code;
 }
@@ -245,7 +245,7 @@ async function main() {
       const offered = await page.evaluate(() => !!document.querySelector('[data-testid="title-continue"]'));
       const played = offered && await page.evaluate(() => window.__robot.play('title'));
       const after = await page.evaluate(() => ({ ...window.__robot.keep(), at: window.__robot.at() }));
-      const lost = Object.keys(before).filter((k) => k !== 'at' && k !== 'from' && JSON.stringify(before[k]) !== JSON.stringify(after[k])).map((k) => `${k}: ${JSON.stringify(before[k])} came back as ${JSON.stringify(after[k])}`);
+      const lost = Object.keys(before).filter((k) => k !== 'at' && k !== 'from' && k !== 'xpLies' && !(k === 'level' && before.xpLies && after.level > before.level) && JSON.stringify(before[k]) !== JSON.stringify(after[k])).map((k) => `${k}: ${JSON.stringify(before[k])} came back as ${JSON.stringify(after[k])}`);
       const moved = Math.hypot(before.at.x - after.at.x, before.at.z - after.at.z);
       const spot = (p) => `${p.x.toFixed(1)}, ${p.y.toFixed(1)}, ${p.z.toFixed(1)}`;
       if (moved > 4) lost.push(`the player stood ${moved.toFixed(0)} m from where they left: at ${spot(after.at)}, and was at ${spot(before.at)}, twenty seconds after ${spot(before.from)}`);

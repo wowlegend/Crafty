@@ -6,6 +6,9 @@ import type { GameState } from '../store/gameState.ts';
 import type { Point } from '../types/place.ts';
 import type { MissionDeps } from './types.ts';
 import { bodyRadius } from '../game/mobSlide.ts';
+import { NOTE } from '../powers/notes.ts';
+import { aside } from '../powers/stage.ts';
+import { flashSeen, noFlash } from './thrown.ts';
 
 /** How far the flash carries, metres, how wide it opens (the cosine off the look), what it does and how often it comes. */
 export const FLASH = Object.freeze({ reach: 15, cos: 0.88, damage: 16, dark: 3, staggerMs: 1900, everyMs: 3500, most: 12 });
@@ -20,8 +23,8 @@ interface Lit { flash?(on: FallsOn): void; flashed?(mob: Mob): boolean }
 /** @param runs the missions, whose own eyes and keepers answer first */
 export function makeSunstone({ getState, now, mobs, methods }: Pick<MissionDeps<Partial<Game>>, 'getState' | 'now' | 'mobs' | 'methods'>, runs: () => Lit[]) {
   let last = -Infinity;
-  /** The flash as it is drawn: from where, which way and when. */
-  const fx: { at: Point | null; dir: Point; t: number } = { at: null, dir: { x: 0, y: 0, z: 1 }, t: -Infinity };
+  /** The flash as it is drawn. */
+  const fx = noFlash();
 
   return {
     fx,
@@ -30,9 +33,8 @@ export function makeSunstone({ getState, now, mobs, methods }: Pick<MissionDeps<
       const t = now(), s = getState();
       if (t - last < FLASH.everyMs) return false;
       last = t;
-      fx.at = { x: at.x, y: at.y, z: at.z };
-      fx.dir = { x: dir.x, y: dir.y, z: dir.z };
-      fx.t = t;
+      flashSeen(fx, at, dir, t);
+      aside(() => [NOTE.flash, at.x, at.y, at.z, dir.x, dir.y, dir.z]);
       s.playSpatialSound?.('sunFlash', [at.x, at.y, at.z], 1, 40);
       s.triggerCameraShake?.(0.6);
       const on: FallsOn = (p, more = 0) => {

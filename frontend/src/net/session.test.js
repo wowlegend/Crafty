@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // Coming in and being kept out: whole browsers, each its own copy of the game's modules, over the real invite service
 // (api/_coop/rooms.js) with its store in memory. Only the wire between them is made here: WebRTC is the browser's.
+import { createHash } from 'node:crypto';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createCoopHandler, createRooms } from '../../api/_coop/rooms.js';
 import { memoryStore } from '../../scripts/dev/coopApi.mjs';
@@ -50,7 +51,7 @@ async function pass(ms) {
   for (let t = 0; t < ms; t += 250) { for (let i = 0; i < 4; i++) await new Promise((next) => { realTurn(next); }); await vi.advanceTimersByTimeAsync(250); }
 }
 
-const opened = [];
+const opened = [], marks = [];
 let calls, answers;
 async function browser(name) {
   vi.resetModules();
@@ -77,11 +78,12 @@ beforeEach(async () => {
   wires.hostSilent = false;
   wires.straight = true;
   wires.relay = 'open';
-  vi.spyOn(crypto.subtle, 'digest').mockImplementation(async (_, bytes) => bytes.buffer); // the real one runs on a thread of its own
+  vi.spyOn(crypto.subtle, 'digest').mockImplementation(async (_, bytes) => new Uint8Array(createHash('sha256').update(bytes).digest()).buffer); // the page's own runs on a thread beside the clock
   const handle = createCoopHandler({ rooms: createRooms({ store: memoryStore(), sleep: async () => {} }), limit: () => true });
   vi.stubGlobal('fetch', async (path, init) => {
-    const { op } = JSON.parse(init.body);
+    const { op, who } = JSON.parse(init.body);
     calls.push(op);
+    if (op === 'knock') marks.push(who);
     const said = answers?.(op);
     if (said) throw said;
     return handle(new Request(`https://game.test${path}`, { method: 'POST', body: init.body, headers: { origin: 'https://game.test' } }));
@@ -171,9 +173,45 @@ it('a friend whose page died comes back into a full world and takes their own pl
   late.join();
   await pass(5000);
   expect([atTheDoor(), late.coop().problem]).toEqual([[], 'full']);
-  await comeIn(back);
-  expect(names(host)).toEqual([2, 3, 1]);
+  back.join();
+  await pass(5000);
+  expect([atTheDoor(), names(host)], 'in again, with nobody asked').toEqual([[], [2, 3, 1]]);
   expect(back.coop().status).toBe('loading');
+});
+
+it('a friend whose line breaks while the world still loads is let in again with nobody asked, and shows no two hosts the same mark', async () => {
+  const otter = await browser([1, 1]);
+  await comeIn(otter);
+  wires.ends.get(wires.n).close();
+  await pass(500);
+  expect(names(host), 'SETUP: their line did not break').toEqual([]);
+  const back = await browser([1, 1]);
+  back.join();
+  await pass(5000);
+  expect([atTheDoor(), names(host)]).toEqual([[], [1]]);
+
+  await host.newCode();
+  await pass(1000);
+  const [told] = marks.splice(0).slice(-1);
+  const other = await browser([1, 1]);
+  other.join();
+  await pass(3000);
+  expect([atTheDoor(), marks.length, marks[0] === told]).toEqual([[[1, false]], 1, false]);
+});
+
+it('a friend whose host has a new code since is known by the one they came in by, and walks in unasked', async () => {
+  const otter = await browser([1, 1]);
+  await comeIn(otter);
+  const old = host.coop().code;
+  await host.newCode();
+  await pass(1000);
+  wires.ends.get(wires.n).close();
+  await pass(500);
+  const back = await browser([1, 1]);
+  localStorage.setItem('crafty.friendWho', back.who);
+  back.joinWorld(host.coop().code, true, old).then((v) => v?.enter());
+  await pass(5000);
+  expect([atTheDoor(), names(host)]).toEqual([[], [1]]);
 });
 
 it('a full world says so to whoever knocks, and takes their card down', async () => {

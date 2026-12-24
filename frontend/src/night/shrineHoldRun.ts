@@ -49,7 +49,7 @@ export interface HoldDeps extends Pick<StoreApi<GameState>, 'getState' | 'setSta
  */
 export function makeShrineHold({ getState, setState, spawn, mobs, now, wallNow = () => performance.now(), holder = null, tier: tierAt = zoneTier }: HoldDeps) {
   /** Whoever holds the light: with friends, the one nearest it, so any of them inside the ring keeps it. */
-  const near = (site: Flat) => holder?.(site.x, site.z) ?? { ...getState().playerPosition, alive: getState().isAlive !== false };
+  const near = (site: Flat) => holder?.(site.x, site.z) ?? { ...getState().playerPosition, alive: getState().isAlive !== false, out: null };
   let ev: Hold | null = null;
   let queue: (Flat & { type: string; wave: number; tries: number; tag: Partial<Mob> })[] = []; // wave by wave, leader first
   const placedIn = new Set<number>(); // the waves at least one member of which stands

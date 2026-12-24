@@ -19,7 +19,7 @@ import { woken } from './build.ts';
 import { goesOff, sound } from './weight.ts';
 import { later, lay, middle, show, stage } from './stage.ts';
 import { met } from './met.ts';
-import { burst, struck, touch, type By, type Hurt, type Meeting, type Way, type World } from './states.ts';
+import { burst, iced, struck, touch, type By, type Hurt, type Meeting, type Way, type World } from './states.ts';
 
 const SOURCE: Record<By, [blow: DamageSource, tick: DamageSource]> = { player: ['player', 'player-dot'], ally: ['ally', 'ally'], friend: ['friend', 'friend'], world: ['hazard', 'hazard'] };
 
@@ -47,6 +47,7 @@ export const opens = (from: Point, e: Mob, feet = from.y - 1.1) =>
 export const inOpen = (at: Point, r: number, up?: number) => nearest(at, r, undefined, up).filter((e) => opens(at, e));
 
 // The Heart fills from what the player makes happen: the same thing again gives half, something new double.
+// A thaw is the ice bursting as well, which fills it by itself.
 const lastFilled: { what: string | null; n: number } = { what: null, n: 0 };
 const FILL: Partial<Record<Meeting, number>> = { steam: 3, thaw: 5, ice: 4, run: 6, blast: 7, 'burst:fire': 3, 'burst:frost': 4, 'burst:storm': 4, 'burst:void': 4, 'burst:water': 1 };
 /** What the spring holds, and what it wells up by in a second: a Heart from meetings alone takes over half a minute without a pause. */
@@ -89,6 +90,7 @@ export const world: World = {
     const [blow, tick] = SOURCE[h.by];
     if (!(damage > 0)) return;
     if (h.el && h.by === 'player') damage *= mindOf(useGameStore.getState());
+    if (h.el === 'fire') melt(e, h.by);
     const hurt = GameMethods.damageMob?.(e.id, Math.max(1, Math.round(damage)), h.el ? KIND[h.el] : 'physical', h.quiet || ((h.force ?? 1) < 3 && !e.crusted) ? tick : blow, h.quiet); // a crust answers any blow
     if (hurt && !h.quiet) lands(h.by);
     if (!hurt || e.dyingUntil && !h.from) return;
@@ -145,6 +147,8 @@ export const world: World = {
   },
 };
 
+/** Fire melts what is frozen before its blow lands: the blow would shatter the ice, and leave no water. */
+export function melt(e: Mob, by: By = 'player') { if (iced(e, worldNow())) lightUp(e, 'fire', by); }
 /** An element touches it: nothing for what the rules leave alone. */
 export const lightUp = (e: Mob, el: Element, by: By = 'player', amount = 1) => (mayHold(e) && !e.dyingUntil ? touch(e, el, world, by, amount) : null);
 /** A light blow landed on it. */
@@ -165,10 +169,10 @@ export function nearDragon(at: Point, r: number) {
   const pts = bossCombat.hitPoints.length ? bossCombat.hitPoints : [bossCombat.position];
   return pts.some((p) => Math.hypot(p.x - at.x, p.y - at.y, p.z - at.z) <= r + BOSS_BODY_RADIUS);
 }
-/** The dragon, when its body comes within `r` of a place: it takes the wound and holds nothing yet. */
-export function woundDragon(at: Point, r: number, damage: number, el: Tint) {
+/** The dragon, when its body comes within `r` of a place: it takes the wound and holds nothing yet. `quiet`: again and again, as a tick of something. */
+export function woundDragon(at: Point, r: number, damage: number, el: Tint, quiet = false) {
   if (!nearDragon(at, r)) return false;
-  GameMethods.damageMob?.(BOSS_TARGET_ID, Math.round(damage * (el === 'steel' || el === 'dust' ? 1 : mindOf(useGameStore.getState()))), KIND[el], 'player');
+  GameMethods.damageMob?.(BOSS_TARGET_ID, Math.round(damage * (el === 'steel' || el === 'dust' ? 1 : mindOf(useGameStore.getState()))), KIND[el], quiet ? 'player-dot' : 'player', quiet);
   return true;
 }
 export const v3 = (p: Point) => new THREE.Vector3(p.x, p.y, p.z);

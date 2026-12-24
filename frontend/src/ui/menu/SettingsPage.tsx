@@ -1,4 +1,4 @@
-import React, { type ReactNode } from 'react';
+import React, { useState, type ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { useT, type Line } from '../../i18n/i18n.ts';
@@ -15,10 +15,16 @@ import { HowItRan } from './HowItRan.tsx';
 
 const Row = ({ name, what, children }: { name: string; what?: string; children: ReactNode }) => <div className="set-row"><b>{name}</b>{what && <small>{what}</small>}<div className="set-ctl">{children}</div></div>;
 
-/** Off to the speed test (speedTest/page.tsx), a page of its own; the way back from it is into the world this tab holds. */
-function speedTest() {
-  const { refused } = switchWorld(tabNote, { getState: useGameStore.getState, storage: sessionStore(), reload: () => location.assign('/?speed') });
-  if (refused) useGameStore.getState().addNotification?.(refused as Line, 'danger');
+/** Off to the speed test (speedTest/page.tsx), a page of its own; the way back from it is into the world this tab holds. A refusal (that
+ *  world cannot be saved first) is said in the row: a notice would wait behind this page. */
+function SpeedRow() {
+  const t = useT();
+  const [refused, setRefused] = useState<Line | null>(null);
+  const go = () => { const r = switchWorld(tabNote, { getState: useGameStore.getState, storage: sessionStore(), reload: () => location.assign('/?speed') }); setRefused((r.refused as Line | undefined) ?? null); };
+  return <>
+    <Row name={t('set.speed')} what={t('set.speed.what')}><Button variant="secondary" size="sm" className="min-h-[40px]" onClick={go} data-testid="settings-speed">{t('set.speed.go')}</Button></Row>
+    {refused && <p role="alert" className="flex items-center gap-2 text-danger" data-testid="speed-refused"><Icon name="warning" size={18} className="shrink-0" />{t(refused)}</p>}
+  </>;
 }
 
 /** What Esc brings: the ways on from here at the left, the dials at the right. Each dial acts as it is turned. */
@@ -30,7 +36,7 @@ export const SettingsPanel = React.memo(({ onClose, showStats, setShowStats, onO
   const s = useGameStore(useShallow((g) => ({
     look: g.lookSensitivity ?? 1, setLook: g.setLookSensitivity, juice: g.juiceIntensity ?? 1, setJuice: g.setJuiceIntensity, cap: g.frameCap ?? 60, setCap: g.setFrameCap,
     sfx: g.sfxVolume ?? 1, setSfx: g.setSfxVolume, music: g.musicVolume ?? 1, setMusic: g.setMusicVolume, muted: g.masterMuted, setMuted: g.setMasterMuted,
-    still: g.reducedMotion, setStill: g.setReducedMotion, locale: g.locale || 'en', setLocale: g.setLocale, playing: g.gameStarted, friends: g.withFriends,
+    still: g.reducedMotion, setStill: g.setReducedMotion, locale: g.localeChoice, coming: g.localeChoice !== g.locale, setLocale: g.setLocale, playing: g.gameStarted, friends: g.withFriends,
   })));
   const view = useView(), full = useIsFull();
   const pct = (v: number) => `${Math.round(v * 100)}%`;
@@ -60,7 +66,7 @@ export const SettingsPanel = React.memo(({ onClose, showStats, setShowStats, onO
             <Heading>{t('set.play')}</Heading>
             <Row name={t('panel.language')}>
               <div className="flex gap-2" role="group" aria-label={t('a11y.language')}>
-                {[['en', 'English'], ['zh-CN', '\u4E2D\u6587']].map(([id, name]) => <Button key={id} variant="secondary" size="sm" className="min-h-[40px]" aria-pressed={s.locale === id} data-testid={`locale-${id}`} onClick={() => s.setLocale(id)}>{name}</Button>)}
+                {[['en', 'English'], ['zh-CN', '\u4E2D\u6587']].map(([id, name]) => <Button key={id} variant="secondary" size="sm" className="min-h-[40px]" aria-pressed={s.locale === id} data-testid={`locale-${id}`} onClick={() => s.setLocale(id)}>{id === 'zh-CN' && s.coming ? <span role="status" className="animate-pulse">{t('ui.localeComing')}</span> : name}</Button>)}
               </div>
             </Row>
             <ViewRow view={view} onPick={setView} />
@@ -75,7 +81,7 @@ export const SettingsPanel = React.memo(({ onClose, showStats, setShowStats, onO
             <Row name={t('set.smooth')} what={t('set.smooth.what')}><Toggle on={s.cap === 0} onChange={(on) => s.setCap(on ? 0 : 60)} label={t('a11y.frameRate')} data-testid="frame-cap-toggle" /></Row>
             <Row name={t('set.stats')}><Toggle on={showStats} onChange={setShowStats} label={t('set.stats')} data-testid="stats-toggle" /></Row>
             <HowItRan />
-            {!s.friends && <Row name={t('set.speed')} what={t('set.speed.what')}><Button variant="secondary" size="sm" className="min-h-[40px]" onClick={speedTest} data-testid="settings-speed">{t('set.speed.go')}</Button></Row>}
+            {!s.friends && <SpeedRow />}
           </section>
         </div>
       </div>

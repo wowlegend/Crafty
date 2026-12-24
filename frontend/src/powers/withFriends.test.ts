@@ -24,7 +24,9 @@ import { coat } from './bondDeeds.ts';
 import { build } from './build.ts';
 import { NOTE } from './notes.ts';
 import { swingGreat } from './runes/steel.ts';
-import { clearStage, flights, patches, runDue } from './stage.ts';
+import { aside, clearStage, flights, patches, runDue } from './stage.ts';
+import { makeSunstone } from '../missions/sunstone.ts';
+import { rung, theirFlash } from '../missions/thrown.ts';
 
 const mobs: Mob[] = [], was = useGameStore.getState();
 const feet = { x: 0, y: 0.9, z: 0 };
@@ -224,6 +226,24 @@ it('a friend sees the blade in this hand take fire, and go out', () => {
   expect(theirs.get(FRIEND)!.lit).toBeNull();
   tellAgain();
   expect(of([tells()!], NOTE.lit), 'and one who comes back is told that it is out').toEqual([[NOTE.lit, 0, 0]]);
+});
+
+it('a Toll and a flash of the sunstone are seen and heard beside whoever made them, on their friends\' screens', () => {
+  const heard: unknown[] = [], had = useGameStore.getState();
+  useGameStore.setState({ playSpatialSound: ((name: string, at: number[]) => { heard.push([name, at.map(Math.round)]); }) as never, triggerCameraShake: () => {}, triggerGPUSparks: () => {} });
+  setFriends([{ id: 4, self: false, x: 6, y: 1.6, z: 0, alive: true }]);
+  tells(); // somebody is near, so what is made from now on is told
+  const at = { x: 3, y: 1.5, z: -2 };
+  aside(() => [NOTE.toll, at.x, at.y, at.z]);
+  makeSunstone({ getState: useGameStore.getState, now: () => 9000, mobs: () => [], methods: GameMethods } as never, () => []).flash(at, { x: 0, y: 0, z: -1 });
+  const told = JSON.parse(JSON.stringify(tells())) as Told;
+  rung.length = 0; heard.length = 0;
+  shows(4, told);
+  expect(rung).toMatchObject([at]);
+  expect(theirFlash).toMatchObject({ at, dir: { x: 0, y: 0, z: -1 } });
+  expect(heard).toEqual([['toll', [3, 2, -2]], ['sunFlash', [3, 2, -2]]]);
+  expect(tells(), 'and is not told on').toBe(null);
+  useGameStore.setState({ playSpatialSound: had.playSpatialSound, triggerCameraShake: had.triggerCameraShake, triggerGPUSparks: had.triggerGPUSparks });
 });
 
 it('a friend sees the blades that circle who wears the Ghost Blades, as they come, reach wider and go', () => {

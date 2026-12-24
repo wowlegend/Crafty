@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from 'react';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { surely } from '../utils/late.ts';
 import { STRINGS, type BootLine, type LinesOf, type Locale } from './strings.ts';
@@ -52,10 +53,20 @@ export function tIn(locale: string, key: Line, vars?: Vars) {
 /** The touch device's lines (i18n/touchStrings.js), keyed as the lines they replace; null until that chunk loads, and
  *  it loads only on a touch device. */
 let touch: Tables | null = null;
-export function setTouchStrings(tables: Readonly<Record<Locale, Readonly<Record<LinesOf<typeof TOUCH_STRINGS>, string>>>> | null) { touch = tables; }
-/** A touch device loads its own lines for copy that names a keyboard key, and asks until it has them; a desktop never fetches the chunk. */
+export function setTouchStrings(tables: Readonly<Record<Locale, Readonly<Record<LinesOf<typeof TOUCH_STRINGS>, string>>>> | null) {
+  if (tables === touch) return;
+  touch = tables;
+  for (const tell of readers) tell();
+}
+const readers = new Set<() => void>();
+const readTouch = (tell: () => void) => { readers.add(tell); return () => { readers.delete(tell); }; };
+let fingers = false;
+/** A touch device loads its own lines for copy that names a keyboard key, and asks until it has them; a desktop never fetches the chunk.
+ *  A laptop whose hands change (input/hands.ts) says so here each time. */
 export function loadTouchStrings(isTouch: boolean) {
-  return isTouch ? surely(() => import('./touchStrings.ts').then((m) => setTouchStrings(m.TOUCH_STRINGS)))() : null;
+  fingers = isTouch;
+  if (!isTouch) { setTouchStrings(null); return null; }
+  return surely(() => import('./touchStrings.ts').then((m) => { if (fingers) setTouchStrings(m.TOUCH_STRINGS); }))();
 }
 
 /** Translate `key` for the current store locale. Fallback: locale -> en -> key. On a touch device a line that names a
@@ -69,8 +80,9 @@ export function t(key: Line, vars?: Vars): string {
 /** `t`, handed to code that only says things. */
 export type Say = typeof t;
 
-/** React hook: re-renders the component on locale change and returns a bound t. */
+/** React hook: re-renders the component when the language or the hands change, and returns a bound t. */
 export function useT() {
   useGameStore((s) => s.locale); // subscribe -> re-render on toggle
+  useSyncExternalStore(readTouch, () => touch, () => touch);
   return t;
 }

@@ -16,7 +16,7 @@ import { MenuPage, Heading } from './menu/MenuPage.jsx';
 /** What the touch overlay draws (ui/TouchControlsSurface.jsx, ui/touch), in the same groups. */
 const touchRows = (view: View): readonly (readonly [Line, readonly (readonly [IconName, Line, TravelPower?])[]])[] => [
   ['controls.group.move', [['run', 'touch.stick'], ['eye', 'touch.look'], ['jump', 'a11y.jump'], ['dodge', 'controls.dodge'], ['kite', 'controls.glide', 'glider'], ['hook', 'controls.hook', 'hook']]],
-  ['controls.group.combat', [['sword', 'controls.attack'], ['shield', 'touch.guard'], ['fire', 'controls.cast'], ['book', 'touch.elements'], ['cube', 'a11y.place'], [viewIcon(view), 'controls.view']]],
+  ['controls.group.combat', [['sword', 'controls.attack'], ['shield', 'touch.guard'], ['fire', 'controls.cast'], ['book', 'touch.elements'], ['cube', 'a11y.place'], ['potion', 'touch.drink'], [viewIcon(view), 'controls.view']]],
   ['controls.group.aspects', [['ember', 'controls.awaken'], ['tether', 'touch.bind']]],
   ['controls.group.panels', [['backpack', 'touch.tray'], ['talk', 'controls.talk'], ['pause', 'controls.pause']]],
 ];

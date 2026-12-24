@@ -8,7 +8,7 @@ import { useHudMode } from './hudLayout.ts';
 import { useHookButton } from './useHookButton.ts';
 import '../theme/fightPad.css';
 import { Icon } from './primitives/index.ts';
-import { useFoeNear, useOpening } from './touch/fightNow.ts';
+import { useHand, useOpening } from './touch/fightNow.ts';
 import type { IconName } from './primitives/Icon.tsx';
 import { viewIcon } from './viewChoice.tsx';
 import { useView } from '../fight/viewPick.ts';
@@ -50,7 +50,7 @@ function paintRing(el: HTMLElement | null, deg: number, slot: Painted) {
 export default function TouchControlsSurface() {
   const binds = useGameStore((s) => s.binds > 0 && settled(s));
   const mode = useHudMode(), viewAt = viewButtonAt(mode);
-  const hookAt = useHookButton(), view = useView(), open = useOpening(), foe = useFoeNear();
+  const hookAt = useHookButton(), view = useView(), open = useOpening(), hand = useHand();
   const gun = useGameStore((s) => s.shipState === 'wheel'); // at the wheel this button fires the ship's gun
   // A self-contained rAF reads getState() and writes to DOM refs, so there is no per-frame React state.
   const sweepRef = useRef<HTMLSpanElement>(null);
@@ -62,7 +62,7 @@ export default function TouchControlsSurface() {
     const paint = (aim: ReturnType<typeof readReticle>) => { if (handRef.current) handRef.current.dataset.lit = String(aim === 'mine' || aim === 'open'); };
     paint(readReticle());
     return subscribeReticle(paint);
-  }, [foe]);
+  }, [hand]);
   useEffect(() => {
     let raf = 0;
     const tick = () => {
@@ -99,7 +99,7 @@ export default function TouchControlsSurface() {
       <Round data-testid="touch-action-glyph" at={THUMB_CLUSTER.action} icon={gun ? 'cannon' : open ? 'finisher' : 'sword'} size={50} kind={open ? 'fp-main fp-finish' : 'fp-main'}>
         <span ref={heavyRingRef} data-testid="touch-charge-heavy" className="fp-charge" />
       </Round>
-      {!foe && <div ref={handRef} className="fp fp-use" style={THUMB_CLUSTER.use} data-testid="touch-use-glyph"><Icon name="cube" size={34} /></div>}
+      {hand && <div ref={handRef} className="fp fp-use" style={THUMB_CLUSTER.use} data-testid="touch-use-glyph"><Icon name="cube" size={34} /></div>}
       <Round data-testid="touch-dodge-glyph" at={THUMB_CLUSTER.dodge} icon="dodge" size={34} />
       <Round data-testid="touch-jump-glyph" at={THUMB_CLUSTER.jump} icon="jump" size={34} />
       {hookAt && <Round data-testid="touch-hook-glyph" at={hookAt} icon="hook" size={32} />}

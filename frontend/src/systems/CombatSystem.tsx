@@ -12,6 +12,7 @@ import { REACH_MS, reached, spared } from '../game/spare.ts';
 import { canPlayerDamage, damageableInCone, nearestDamageable } from '../combat/targeting.ts';
 import { isPlayerSource, isDirectPlayerHit, isPlayersBlow, attributionSource } from '../combat/damageSource.ts';
 import { sparkFor, hitKnockback } from '../game/mobHitFx.ts';
+import { EVENTS, emit } from '../game/eventBus.ts';
 import { emitMobKill } from '../game/mobKillBus.ts';
 import { killXP } from '../game/killReward.ts';
 import { killCoins } from '../game/killCoins.ts';
@@ -26,7 +27,7 @@ import { worldNow } from '../game/worldClock.ts';
 import { BALANCE, isDown, throughPlate, tips } from '../game/greatOnes.ts';
 import { spillPurse, spillWisps } from '../drops/spill.ts';
 import { playerSensePoint } from './playerSensePoint.ts';
-import { isBloodRank } from '../game/eliteRank.ts';
+import { isBloodRank, isMighty } from '../game/eliteRank.ts';
 import { bossCombat, BOSS_TARGET_ID } from '../game/bossCombat.js';
 import { leadsWorld, net } from '../net/role.ts';
 import { fightLine } from '../audio/fightLine.ts';
@@ -44,10 +45,11 @@ const _from = { x: 0, y: 0, z: 0 };
 const BLOWS_TO_TIP = 24;
 
 /** Whether the player would have this one: they can bind, somebody more can follow them, and it is of a kind they never had, or they have just reached
- *  for one (game/spare.ts). */
+ *  for one, a calm beast too (game/spare.ts). */
 function wantsIt(entity: Mob): boolean {
   const { binds, fieldGuide } = useGameStore.getState();
-  return isCreature(entity.type) && bound(alliesQuery.entities).length < binds && (!fieldGuide.bound.includes(entity.type) || worldNow() - reached.at < REACH_MS);
+  if (bound(alliesQuery.entities).length >= binds) return false;
+  return isCreature(entity.type) && !fieldGuide.bound.includes(entity.type) || (isCreature(entity.type) || !!entity.passive) && worldNow() - reached.at < REACH_MS;
 }
 
 /** Every blow on a monster lands here, and every death is paid here: it installs damageMob, killMob, captureMob and the two
@@ -58,6 +60,8 @@ export const CombatSystem = () => {
   useEffect(() => {
     /** A mob's death as this browser shows and pays it: the motes and the drops of `source`'s kill, the burst, the event. */
     const killMob = (entity: Mob, source: DamageSource = 'player') => {
+      // Who leads a night or guards a place is the prize of whoever fought it: a pet's bite, a friend's or a fire's at the very end takes nothing away.
+      if (entity.fought && isMighty(entity)) source = 'player';
       // Its experience is drawn out of it as wisps, few enough to follow with the eye, its purse is thrown out as coins, and gold motes rise
       // off it as it falls (drops/). Only for the player's own kills, a burn's too: an ally's would farm them. A blood monster's coins
       // are its own (night/bloodPay.ts, off the kill event), so its wisps are fewer and larger.
@@ -261,7 +265,7 @@ export const CombatSystem = () => {
 
     // A hit on the dragon: its damage through damageBoss (the riposte for the player's sources, dragon/encounter.ts), and
     // the player-feel effects a mob's hit gets: a direct hit's freeze, the hit sound and sparks at its body. Returns the
-    // record while the dragon fights, else null, so a burn on a dead dragon stops (game/burnManager.js).
+    // record while the dragon fights, else null, for who asks whether it met anything.
     const hitDragon = (damage: number, type: DamageKind, source: DamageSource, seeps: boolean) => {
       const store = useGameStore.getState();
       if (!bossCombat.active || !(bossCombat.health > 0) || typeof store.damageBoss !== 'function') return null;
@@ -285,7 +289,7 @@ export const CombatSystem = () => {
       const entity = mobsQuery.entities.find(e => e.id === id);
       if (!entity || entity.health <= 0) return null;
       const ally = convertMobToAlly(ecs, entity);
-      if (ally) net.taken?.(ally);
+      if (ally) { net.taken?.(ally); emit(EVENTS.mobBound, ally.id); }
       return ally;
     };
 

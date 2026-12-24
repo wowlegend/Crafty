@@ -50,7 +50,7 @@ export function flight(w: Wings, yaw: number, pitch: number, under: number | nul
     if (o.tires) vy = under > 1.2 ? -FLY.sinks : 0;
     else {
       if (under < FLY.hover) vy = Math.max(vy, (FLY.hover - under) * 3);
-      if (under > FLY.top) vy = Math.min(vy, FLY.top - under);
+      if (under > FLY.top) vy = Math.min(vy, 0); // past a cliff's edge it keeps its height
     }
   }
   if (o.wet && !o.tires) vy = Math.max(vy, 7);

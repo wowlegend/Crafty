@@ -56,7 +56,7 @@ export const isGift = (name: unknown): name is GiftName => typeof name === 'stri
 interface RuneRelic { readonly rune: Extract<Rune, 'pull-kill' | 'weave-kill'>; /** How many it reaches at tiers I to III (powers/runes/). */ readonly n: readonly number[]; readonly power?: undefined; readonly verb?: undefined; readonly mod?: undefined }
 export const RUNE_RELICS = Object.freeze({
   Lodestone: Object.freeze({ rune: 'pull-kill', n: Object.freeze([3, 4, 5]) }),
-  'Prism Shard': Object.freeze({ rune: 'weave-kill', n: Object.freeze([2, 3, 4]) }),
+  'Prism Shard': Object.freeze({ rune: 'weave-kill', n: Object.freeze([3, 4, 5]) }),
 } as const satisfies Record<string, RuneRelic>);
 export type RelicName = keyof typeof RELICS | keyof typeof BATTLE_RELICS | keyof typeof RUNE_RELICS | GiftName;
 type AnyRelic = Relic | BattleRelic | RuneRelic | LordGift;

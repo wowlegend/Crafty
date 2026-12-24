@@ -2,7 +2,7 @@
 // the store answers whether anything is up (ui/panelState.ts), for the world's clock and for the hands.
 import type { EntityId } from '../ecs/entity.ts';
 import type { Line } from '../i18n/i18n.ts';
-import { invitedTo, toOpenWorld } from '../net/invited.ts';
+import { doorLeftOpen, invitedTo, toOpenWorld } from '../net/invited.ts';
 import type { Triple } from '../types/place.ts';
 import type { NeighbourRole } from '../world/hubLayout.ts';
 import type { Flag, SetState, Slice } from './gameState.ts';
@@ -76,7 +76,7 @@ export const panels = (set: SetState) => ({
   setShowHomeScreen: (show) => set({ showHomeScreen: !!show }),
   showFriends: false,
   // The friends' part of the game is a download of its own: fetched when the player first asks for it, or comes by an invite.
-  withFriends: invitedTo !== null || toOpenWorld,
+  withFriends: invitedTo !== null || toOpenWorld || doorLeftOpen,
   setShowFriends: (show) => set(show ? { showFriends: true, withFriends: true } : { showFriends: false }),
   showChestInterface: false,
   setShowChestInterface: (show) => set({ showChestInterface: show }),

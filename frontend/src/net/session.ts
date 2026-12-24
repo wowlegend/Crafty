@@ -6,7 +6,7 @@ import { useGameStore } from '../store/useGameStore.jsx';
 import { buildSaveData, savePosition } from '../game/saveSchema.js';
 import { deeds } from '../game/playerDeeds.js';
 import { tickWorldClock } from '../game/worldClock.js';
-import type { Point, Triple } from '../types/place.ts';
+import type { Point, SavedSpot, Triple } from '../types/place.ts';
 import { openRoom, renewRoom, pollRoom, answerKnock, closeRoom, knock, leaveDoor, waitAnswer, STRAIGHT, inviteLink, normalizeCode, SignalError } from './signal.ts';
 import type { Knock, Room, Ticket } from './signal.ts';
 import { offerLink, answerLink } from './link.ts';
@@ -17,6 +17,7 @@ import { openLink, openToAll, rememberWorld } from './openLink.ts';
 import { buildsIn, openWho } from './openSelf.ts';
 import { relayLink } from './relay.ts';
 import { keepBeforeVisit, keptBeforeVisit } from './beforeVisit.ts';
+import { answerForDoor, dropDoor, dropWait, heldElsewhere, keepDoor, keepWait, takeDoor, type Left } from './leftOpen.ts';
 import { worldPart, readWorldPart } from './guestSave.ts';
 import type { WorldPart } from './guestSave.ts';
 import { SHARED_STATE } from './shared.ts';
@@ -29,6 +30,7 @@ import { gameMark } from './sameGame.ts';
 import { EMOTES } from './ui/emotes.js';
 import { createPlay, listsTold, MAX_PLAYERS } from './play.ts';
 import type { Friend, Play, Said } from './play.ts';
+import { company } from './company.ts';
 import { heartbeat, whileAway } from './heartbeat.ts';
 import { inSession, leadsWorld, setNetRole } from './role.ts';
 import { GameMethods } from '../GameMethods';
@@ -46,6 +48,8 @@ const FRESH_MS = 15_000, STANDS_MS = 45_000;
 const RELAY_MS = 40_000; // the two come to the relay up to half a minute apart (net/relay.ts)
 const WAIT_MS = 5 * 60_000;
 const WAIT_POLL_MS = 2000;
+/** How long a friend waits for a host whose page went, which is mostly only loading again; and for how long that host lets them in unasked. */
+const BACK_MS = 60_000, EXPECTS_MS = 3 * 60_000;
 /** Checks at the door that may fail in a row: a phone in a lift, or a class behind one address asking too often. */
 const MISSES = 6;
 const TOLD = 'crafty.openTold';
@@ -54,9 +58,9 @@ const WHO_KEY = 'crafty.friendWho';
 const sleep = (ms: number) => new Promise<void>((done) => { setTimeout(done, ms); });
 const whyOf = (err: unknown) => (err instanceof SignalError ? err.kind : null);
 
-/** This browser at a friend's door, so that a host can turn it away for good (rooms.js knock): that host is told it. In the open worlds it
- *  goes by another, which only their server is told (openSelf.ts): with it anybody would be this player there, and could take down what they built. */
-function readWho(): string {
+/** This browser's own mark, which it tells nobody. In the open worlds it goes by another, which only their server is told (openSelf.ts): with it
+ *  anybody would be this player there, and could take down what they built. */
+function ownMark(): string {
   try {
     const kept = localStorage.getItem(WHO_KEY);
     if (kept && kept.length === 16 && /^[\w-]+$/.test(kept)) return kept;
@@ -66,10 +70,19 @@ function readWho(): string {
   return who;
 }
 
+/** This browser at the door `code`, so that a host can turn it away for good (rooms.js knock), and let it in again unasked: that host is told it. At
+ *  another door it is another, or whoever had a friend in once could walk in as them wherever they are. */
+async function readWho(code: string): Promise<string> {
+  const mark = ownMark();
+  if (!crypto.subtle) return mark; // a page that did not come over https: somebody's own machine
+  const by = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${mark} ${code}`)));
+  return btoa(String.fromCharCode(...by.subarray(0, 12))).replaceAll('+', '-').replaceAll('/', '_');
+}
+
 /** Why the last thing failed or ended; 'link': the two networks would not connect; 'relay': and today's relay is used up;
- *  'noanswer': nobody came to the door. */
-export type Problem = 'offline' | 'relay' | 'busy' | 'gone' | 'refused' | 'noanswer' | 'link' | 'version' | 'full' | 'lost' | 'closed' | 'removed' | 'spent' | 'used' | 'left';
-export type NewsKind = 'join' | 'left' | 'lost' | 'spent' | 'emote' | 'ping' | 'knock' | 'missed' | 'wentAway' | 'noRoom' | 'shut' | 'version' | 'self';
+ *  'noanswer': nobody came to the door; 'back': the host's page went, and may be here again in a moment. */
+export type Problem = 'offline' | 'relay' | 'busy' | 'gone' | 'refused' | 'noanswer' | 'link' | 'version' | 'full' | 'lost' | 'closed' | 'removed' | 'spent' | 'used' | 'left' | 'back';
+export type NewsKind = 'join' | 'left' | 'page' | 'lost' | 'spent' | 'emote' | 'ping' | 'knock' | 'missed' | 'wentAway' | 'noRoom' | 'shut' | 'version' | 'self';
 
 /** What the screens show. */
 export interface Coop {
@@ -77,6 +90,8 @@ export interface Coop {
   /** 'open': a host's world is open. 'asking': at a friend's door. */
   status: 'idle' | 'opening' | 'open' | 'asking' | 'linking' | 'loading' | 'playing' | 'ended';
   problem: Problem | null;
+  /** At the door of a host whose page went, till it is here again. */
+  waits: boolean;
   code: string | null;
   link: string | null;
   /** This player's own. */
@@ -95,7 +110,7 @@ export interface Coop {
   news: { id: number; kind: NewsKind; name: Card['name']; agent?: boolean; colour: string; at: Triple | null; emote: string | null } | null;
 }
 export const useCoop = create<Coop>(() => ({
-  role: 'solo', status: 'idle', problem: null, code: null, link: null, card: readCard(), open: false, requests: [], friends: [], hidden: new Set<PlayerId>(), mending: [], version: 0, news: null,
+  role: 'solo', status: 'idle', problem: null, waits: false, code: null, link: null, card: readCard(), open: false, requests: [], friends: [], hidden: new Set<PlayerId>(), mending: [], version: 0, news: null,
 }));
 const set = (p: Partial<Coop>) => useCoop.setState(p);
 const get = () => useCoop.getState();
@@ -113,6 +128,9 @@ const FOR_GOOD = 2;
 const shutOut = (k: Caller) => [k.id, k.who].some((mark) => !!mark && (refusals.get(mark) ?? 0) >= FOR_GOOD);
 /** The browser each friend who is in came from. */
 const inside = new Map<PlayerId, string>();
+/** The browsers of the friends who were in when this page or theirs went or their line broke, and until when they come in again unasked. */
+const expected = new Map<string, number>();
+const isExpected = (who?: string) => !!who && (expected.get(who) ?? 0) > Date.now();
 /** What is left here of this caller, whose page went away without a word and is back: they take their own place again. */
 const ghosts = (p: Play, k: Caller) => p.friends.filter((f) => !!k.who && inside.get(f.id) === k.who);
 const full = (p: Play, k: Caller) => p.friends.length - ghosts(p, k).length >= MAX_PLAYERS - 1;
@@ -159,9 +177,11 @@ function keepGoing(p: Play) {
     p.tick();
   };
   const seen = () => {
-    const hidden = document.visibilityState === 'hidden';
+    const hidden = document.visibilityState === 'hidden', { role, status, code, open } = get();
     p.away(hidden);
     if (hidden === !!stop) return;
+    // A phone drops a page that is out of sight without a word to it: what it would have left is left now.
+    if (role === 'guest' && status === 'playing' && code && !open) { if (hidden) keepWait(code, true, stoodAt(), cameBy); else dropWait(); }
     stop?.();
     beatAt = performance.now();
     stop = hidden ? heartbeat(beat) : null;
@@ -183,18 +203,70 @@ function keepGoing(p: Play) {
 export async function openWorld() {
   if (get().role !== 'solo' || get().status === 'opening') return;
   set({ status: 'opening', problem: null });
+  let r: Room;
   try {
-    room = await openRoom();
+    r = await openRoom();
   } catch (err) {
     set({ status: 'idle', problem: whyOf(err) ?? 'offline' });
     return;
   }
+  holdOpen(r);
+}
+
+let unanswer = () => {};
+/** This world is open behind `r`. */
+function holdOpen(r: Room) {
+  room = r;
   ourGame(); // now, not while a friend is let in and the world runs
-  play = createPlay({ host: true, card: get().card, changed, said: say });
-  set({ role: 'host', status: 'open', code: room.code, link: inviteLink(room.code) });
+  play = createPlay({
+    host: true, card: get().card, changed,
+    said: say,
+    went(f) { const who = inside.get(f.id); if (who) expected.set(who, Date.now() + EXPECTS_MS); }, // nobody is asked twice about a friend whose phone was in another app
+  });
+  set({ role: 'host', status: 'open', problem: null, code: r.code, link: inviteLink(r.code) });
   keepGoing(play);
-  window.addEventListener('pagehide', closeWorld);
-  answerDoor(room);
+  window.addEventListener('pagehide', pageGoes);
+  unanswer = answerForDoor(() => room?.code ?? null);
+  answerDoor(r);
+}
+
+/** The door as it stands, for this tab's next page. Written while it is open too: a phone drops a page without a word. */
+function noteDoor() {
+  if (!room || !play) return;
+  const were = new Set([...play.friends.map((f) => inside.get(f.id)), ...[...expected.keys()].filter(isExpected)].filter((who) => who !== undefined));
+  keepDoor({ room, slot: useGameStore.getState()._sessionWorldId, inside: [...were], out: [...refusals].filter(([, n]) => n >= FOR_GOOD).map(([mark]) => mark) });
+}
+
+/** The page goes: closed, or only loading again. Its door stays for as long as the service keeps it, and the friends wait at it. */
+function pageGoes() {
+  if (get().role !== 'host') return;
+  noteDoor();
+  putAway('back');
+  window.addEventListener('pageshow', (e) => { if (e.persisted) comeBack(); }, { once: true });
+}
+
+/** This tab had its world open to friends when its page went: it is open again by the same code, and whoever was in comes in unasked. */
+export async function comeBack() {
+  const door = takeDoor();
+  if (!door || get().role === 'host') return;
+  const { room: r, slot, inside: were, out } = door, tell = (key: 'coop.openAgain' | 'coop.shutAgain') => useGameStore.getState().addNotification?.(key, 'info');
+  const ours = get().role === 'solo' && get().status === 'idle';
+  if (ours) set({ status: 'opening', problem: null });
+  const elsewhere = await heldElsewhere(r.code);
+  if (elsewhere || !ours || useGameStore.getState()._sessionWorldId !== slot) {
+    if (!elsewhere) closeRoom(r); // the tab went on to another world, or to a friend's
+    if (ours) set({ status: 'idle' });
+    return;
+  }
+  try { await renewRoom(r); } catch (err) {
+    if (whyOf(err) === 'gone') { set({ status: 'idle' }); tell('coop.shutAgain'); return; } // else the door's own rounds ask again
+  }
+  for (const who of were) expected.set(who, Date.now() + EXPECTS_MS);
+  for (const mark of out) refusals.set(mark, FOR_GOOD);
+  visited = were.length > 0;
+  holdOpen(r);
+  tell('coop.openAgain');
+  if (were.length) useGameStore.getState().markGameStarted(); // they are on their way, and the world is not to stand still at its title
 }
 
 async function answerDoor(r: Room) {
@@ -215,8 +287,9 @@ async function answerDoor(r: Room) {
         if (known?.taken) continue;
         if (shutOut(k)) refuse(k);
         else if (full(play, k)) refuse(k, 'full');
-        else if (!known) doors.set(k.id, k);
+        else if (!known) { doors.set(k.id, k); if (isExpected(k.who) || ghosts(play, k).length) letIn(k.id); }
       }
+      noteDoor();
       showDoor();
       if (get().problem === 'offline') set({ problem: null });
     } catch (err) {
@@ -328,7 +401,7 @@ export async function letIn(id: string) {
       visited = true;
       to.send({ t: 'welcome', v: SPEAKS, ...w, world: worldPart(save), at: footing(), slot: st._sessionWorldId, level: st.level });
     });
-    if (k.who) inside.set(f.id, k.who);
+    if (k.who) { inside.set(f.id, k.who); expected.delete(k.who); }
   } catch (err) {
     link?.close();
     // One who was in another app meanwhile has knocked again, or is in by now: nothing is wrong.
@@ -354,21 +427,30 @@ export function removeFriend(id: PlayerId) {
   const who = inside.get(id);
   if (who) { refusals.set(who, FOR_GOOD); say('shut', f); }
   link.send({ t: 'bye', r: 'removed' });
-  setTimeout(link.close, 200);
+  setTimeout(() => play?.putOut(id), 200);
+}
+
+/** Nobody is in this world any more, and it asks nobody in. */
+function putAway(why: 'closed' | 'back') {
+  window.removeEventListener('pagehide', pageGoes);
+  const code = room?.code;
+  room = null;
+  unanswer();
+  doors.clear();
+  refusals.clear();
+  inside.clear();
+  expected.clear();
+  play?.stop(why, why === 'back' ? code : undefined);
+  play = null;
+  turnBack();
+  set({ role: 'solo', status: 'idle', problem: null, code: null, link: null, requests: [] });
 }
 
 export function closeWorld() {
   if (get().role !== 'host') return;
-  window.removeEventListener('pagehide', closeWorld);
   if (room) closeRoom(room);
-  room = null;
-  doors.clear();
-  refusals.clear();
-  inside.clear();
-  play?.stop('closed');
-  play = null;
-  turnBack();
-  set({ role: 'solo', status: 'idle', problem: null, code: null, link: null, requests: [] });
+  dropDoor();
+  putAway('closed');
   const { _sessionWorldId, addNotification } = useGameStore.getState();
   if (visited && _sessionWorldId && keptBeforeVisit()?.id === _sessionWorldId) addNotification?.('coop.putBack', 'info');
   visited = false;
@@ -377,6 +459,8 @@ export function closeWorld() {
 /* ---------- the friend ---------- */
 
 let attempt = 0;
+/** The code whose mark this friend's host knows them by: the one they first came in by, though it has a new one since. */
+let cameBy: string | undefined;
 /** Go away from the door this browser stands at, if it stands at one. */
 let leaveTheDoor = () => {};
 
@@ -384,7 +468,7 @@ let leaveTheDoor = () => {};
 export interface Visit {
   world: WorldPart;
   /** Where to stand in it. */
-  at: Point;
+  at: SavedSpot;
   /** The host's own save of it, to know the host's other tab by. */
   slot: string | null;
   /** Whose it is: null for a world that is open to all. */
@@ -394,15 +478,18 @@ export interface Visit {
   leave(): void;
 }
 
-/** Knock at the world `asked` names, wait to be let in, and take what its host sends. Null when it did not happen; `useCoop` says why. */
-export async function joinWorld(asked: string): Promise<Visit | null> {
+/** Knock at the world `asked` names, wait to be let in, and take what its host sends. Null when it did not happen; `useCoop` says why.
+ *  `waits`: its host's page has just gone, and is mostly only loading again. */
+export async function joinWorld(asked: string, waits = false, by?: string): Promise<Visit | null> {
   const mine = (attempt += 1);
   const still = () => mine === attempt;
-  const fail = (problem: Problem) => { if (still()) set({ status: 'idle', problem }); return null; };
+  const fail = (problem: Problem) => { if (still()) set({ status: 'idle', waits: false, problem: waits && (problem === 'noanswer' || problem === 'gone') ? 'closed' : problem }); return null; };
   const code = normalizeCode(asked);
   if (!code) return fail('gone');
-  set({ status: 'asking', problem: null, code });
-  const { name, colour } = get().card, who = readWho();
+  set({ status: 'asking', problem: null, waits, code });
+  const { name, colour } = get().card, who = await readWho(by ?? code);
+  if (!still()) return null;
+  cameBy = by ?? code;
   let made: Awaited<ReturnType<typeof offerLink>> | null = null;
   let ticket: Ticket | null = null;
   const leave = leaveTheDoor = () => { if (ticket) leaveDoor(ticket); ticket = null; };
@@ -413,7 +500,7 @@ export async function joinWorld(asked: string): Promise<Visit | null> {
     let misses = 0;
     // When the host had surely not answered yet: a page that stands still in another app hears of an answer long after it was given.
     let unanswered = 0;
-    let until = Date.now() + WAIT_MS, lookedAt = Date.now(), back = false;
+    let until = Date.now() + (waits ? BACK_MS : WAIT_MS), lookedAt = Date.now(), back = false;
     const since = () => Date.now() - unanswered;
     for (;; await sleep(WAIT_POLL_MS)) {
       if (!still()) { leave(); made?.link.close(); return null; }
@@ -485,7 +572,7 @@ async function moveIn(link: Link, hello: Message, still: () => boolean, fail: (p
   const { id, players, state } = w, open = w.led === true;
   const name = open && typeof w.name === 'string' ? w.name : '', elsewhere = !!name && rememberWorld(name, isInt(w.mine) ? w.mine : 0);
   let laid = 0;
-  const { x, y, z } = isObject(w.at) ? w.at : {};
+  const { x, y, z, stood: firm } = isObject(w.at) ? w.at : {};
   const at = [x, y, z];
   if (!world || !isInt(id) || !isPlace(at)) {
     link.close();
@@ -497,12 +584,12 @@ async function moveIn(link: Link, hello: Message, still: () => boolean, fail: (p
     const p = play = createPlay({ host: false, led: open ? { built: (n) => buildsIn(name, laid += n) } : undefined, card: get().card, changed, said: say, ended: end });
     p.enter(link, { id, players, state });
     if (open) welcomeAmong(name, elsewhere);
-    link.onClose = () => { end(link.spent ? 'relay' : 'lost'); if (open && get().problem === 'lost') void comeBack(); };
+    link.onClose = () => { end(link.spent ? 'relay' : 'lost'); if (open && get().problem === 'lost') void backToOpen(); };
     keepGoing(p);
-    window.addEventListener('pagehide', leaveWorld);
+    window.addEventListener('pagehide', pageWent);
   };
   const host = (Array.isArray(players) ? players : []).find((p) => p?.id === 0) ?? {};
-  return { world, at: { x: at[0], y: at[1], z: at[2] }, slot: typeof w.slot === 'string' ? w.slot : null, host: open ? null : { name: cleanName(host.name), colour: isInt(host.colour) ? host.colour : 0 }, enter, leave: link.close };
+  return { world, at: { x: at[0], y: at[1], z: at[2], ...(firm === true && { stood: true as const }) }, slot: typeof w.slot === 'string' ? w.slot : null, host: open ? null : { name: cleanName(host.name), colour: isInt(host.colour) ? host.colour : 0 }, enter, leave: link.close };
 }
 
 /** What somebody is told who comes in: which world it is when it is not the one they wanted, and the first time what the game is about. */
@@ -514,7 +601,7 @@ function welcomeAmong(name: string, elsewhere: boolean) {
   setTimeout(() => say('notice.tip.dodge', 'info'), 12_000);
 }
 /** To the door of the open worlds again by itself once they answer, not all at the same moment; once in five minutes, or a world that keeps putting them out would never let go. */
-async function comeBack() {
+async function backToOpen() {
   const KEY = 'crafty.cameBack';
   try { if (Date.now() - Number(sessionStorage.getItem(KEY)) < 300_000) return; sessionStorage.setItem(KEY, String(Date.now())); } catch { return; }
   for (let i = 0; i < 40 && get().status === 'ended'; i++) {
@@ -568,21 +655,33 @@ export function giveUp() {
   attempt += 1;
   leaveTheDoor();
   turnBack();
-  set({ status: 'idle', problem: null });
+  set({ status: 'idle', waits: false, problem: null });
 }
 
-/** The friend's world is built and they have pressed Start: the others see them from now. */
+/** The friend's world is built and they have pressed Start: the others see them from now. Whether that was this moment. */
 export function arrive() {
-  if (get().role !== 'guest' || get().status !== 'loading') return;
+  if (get().role !== 'guest' || get().status !== 'loading') return false;
   play?.here();
   set({ status: 'playing' });
+  return true;
+}
+
+/** Where this player stands in the friend's world, to come back to: a line that broke, or a host's page that loaded again, takes nobody out of
+ *  the hall they are in. The dead come in beside the host. */
+function stoodAt(): Left | null {
+  const s = useGameStore.getState(), { x, y, z, stood: firm } = savePosition(s);
+  // Not there yet: whoever came for the first time comes in beside the host again, and whoever was on their way back still is.
+  if (get().status === 'loading' && !company.cameBack) return null;
+  if (company.cameBack === 'aboard') return { x, y, z, aboard: true };
+  return s.isAlive === false ? null : GameMethods.ship?.bears({ x, y, z }) ? { x, y, z, aboard: true } : { x, y, z, ...(firm && { stood: firm }) };
 }
 
 // The visit is over but the page still stands in the host's world, so the player is told, and goes home by a load.
-function end(why: Problem) {
+function end(why: Problem, moved?: unknown, tell: string = why) {
   if (!play || get().role !== 'guest') return;
-  window.removeEventListener('pagehide', leaveWorld);
-  play.stop(why);
+  window.removeEventListener('pagehide', pageWent);
+  if (tell !== 'page') dropWait(); // what a page out of sight had left for its next
+  play.stop(tell);
   play = null;
   const s = useGameStore.getState();
   s.saveActiveWorld(savePosition(s));
@@ -590,6 +689,20 @@ function end(why: Problem) {
   setNetRole('solo');
   useGameStore.setState({ visitOver: true });
   set({ status: 'ended', problem: why });
+  // The host's page may be a newer game when it is back, so this one loads again too, and waits at the door.
+  const code = why === 'back' ? normalizeCode(moved) ?? get().code : null;
+  if (!code) return;
+  history.replaceState(null, '', `${location.pathname}?join=${code}`);
+  keepWait(code, false, stoodAt(), cameBy);
+  location.reload();
+}
+
+/** The page goes: closed, or only loading again (F5, graphics that were lost), and then it knocks by itself. */
+function pageWent() {
+  const { role, code, open } = get();
+  if (role !== 'guest') return;
+  if (code && !open) keepWait(code, true, stoodAt(), cameBy);
+  end('left', undefined, 'page');
 }
 
 export function leaveWorld() {
@@ -603,7 +716,11 @@ export function goHome() {
 }
 
 /** To the same friend's door, which the address still names. */
-export const knockAgain = () => location.reload();
+export function knockAgain() {
+  const { code, open } = get();
+  if (code && !open) keepWait(code, true, stoodAt(), cameBy);
+  location.reload();
+}
 
 /* ---------- both ---------- */
 

@@ -42,7 +42,7 @@ describe('a burning zone hurts by world time, whatever the frame rate', () => {
     clearZones(getLiveZones());
     render(<ElementZoneSystem />);
     const hits = [];
-    GameMethods.damageMob = (id, dmg, type, source) => { if (source === 'hazard') hits.push({ id, dmg }); return {}; };
+    GameMethods.damageMob = (id, dmg, type, source) => { if (source === 'player-dot') hits.push({ id, dmg }); return {}; };
     mob(1, 0, 0);
     requestZone({ x: 0, y: 1, z: 0 });
     let frames = 0;
@@ -63,7 +63,7 @@ describe('a burning zone hurts by world time, whatever the frame rate', () => {
     clearZones(getLiveZones());
     render(<ElementZoneSystem />);
     const at = [];
-    GameMethods.damageMob = (id, dmg, type, source) => { if (source === 'hazard') at.push(clock); return {}; };
+    GameMethods.damageMob = (id, dmg, type, source) => { if (source === 'player-dot') at.push(clock); return {}; };
     mob(1, 0, 0);
     requestZone({ x: 0, y: 1, z: 0 });
     for (let i = 0; i < 40; i++) {

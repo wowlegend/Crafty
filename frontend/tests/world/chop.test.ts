@@ -4,6 +4,9 @@ import { useGameStore } from '../../src/store/useGameStore.tsx';
 import { chop, treeAtCell, treeFelled } from '../../src/world/chop.ts';
 import { BLOWS, STUMP } from '../../src/world/treeCut.ts';
 import { TREE_KIND } from '../../src/world/treeKinds.ts';
+import { loadedTrees } from '../../src/world/loadedTrees.ts';
+import { EVENTS, emit } from '../../src/game/eventBus.ts';
+import { setFriends } from '../../src/net/players.ts';
 
 // An oak at (3.5, 40, 4.5), a great tree at (10.5, 40, 10.5), a pine's stump at (1.5, 40, 12.5).
 const TREES = Float32Array.of(3.5, 40, 4.5, TREE_KIND.oak, 0.25, 10.5, 40, 10.5, TREE_KIND.great, 0.5, 1.5, 40, 12.5, TREE_KIND.pine + STUMP, 0.75);
@@ -42,6 +45,18 @@ describe('felling', () => {
     expect(S().onBlockBreak).toHaveBeenCalledTimes(need);
     chop(oak, at, { post, play });
     expect(post, 'and counts from the start after').toHaveBeenCalledTimes(1);
+  });
+
+  it('two who strike at one tree help each other: a friend\'s blow shakes it here, and counts', () => {
+    loadedTrees.set('0_0', TREES);
+    setFriends([{ id: 2, self: false, x: 0.5, y: 41, z: 4.5, alive: true }]);
+    const post = vi.fn(), oak = treeAtCell(3, 41, 4)!, [need] = BLOWS.oak;
+    for (let i = 1; i < need; i++) emit(EVENTS.struck, 0, [3, 40, 4], 2);
+    expect(vi.mocked(GameMethods.trees!.strike).mock.calls).toEqual(Array(need - 1).fill([3.5, 4.5, 1, 0]));
+    chop(oak, at, { post });
+    expect(post).toHaveBeenCalledTimes(1);
+    setFriends([]);
+    loadedTrees.delete('0_0');
   });
 
   const down = { x: 3.5, y: 40, z: 4.5, kind: TREE_KIND.oak, seed: 0.25, was: 'whole', left: 'stump', wood: 5, leaves: 21, cells: [[3, 41, 4]] as [number, number, number][] } as const;

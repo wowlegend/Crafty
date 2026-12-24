@@ -135,7 +135,7 @@ test.describe('with a keyboard', () => {
 });
 
 test.describe('under the thumbs', () => {
-  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   test('nothing meets on an iPad or a phone, either way up', async ({ page }) => {
     test.setTimeout(300000);
     // An iPhone 17 Pro Max from the home screen, both ways up, and in Safari, both ways up, two smaller ones sideways inside its bars,

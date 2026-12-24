@@ -14,11 +14,12 @@ import { reached, dragonOnLine } from '../arms/armsWorld.ts';
 import { hurtDragon } from '../arms/strike.ts';
 import { bodyRadius } from '../game/mobSlide.ts';
 import { burning, charged, touch, wet, type By, type Way, type World } from './states.ts';
-import { isMighty } from './elements.ts';
+import { isMighty } from '../game/eliteRank.ts';
 import { show } from './stage.ts';
 
-/** How high the void hangs one, and how high and how fast a blade throws it. */
-const HANG_M = 1.5, UP_M = 2.5, UP_MPS = 11;
+/** How high the void hangs one, and how high and how fast a blade throws it. A cut from the ground has to reach it: at a metre and a half the sword's
+ *  light one went by under the feet of a Husk for the first second. */
+const HANG_M = 1.3, UP_M = 2.5, UP_MPS = 11;
 const FALL = 20;
 const FLING_MPS = 26;
 /** On the caster's light blow: what one it meets takes, what each costs it, and where it ends. */

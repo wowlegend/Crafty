@@ -16,6 +16,10 @@ import { LordBar, TonightCard } from './lords/hud.tsx';
 import { makeGroupPlacer } from './groupPlacement.ts';
 import { runKindle } from './kindle.ts';
 import { makeFirstFight } from './firstFight.ts';
+import { makeGuestCoach } from './guestCoach.ts';
+import { company } from '../net/company.ts';
+import { deeds } from '../game/playerDeeds.ts';
+import { isHostile } from '../combat/targeting.ts';
 import { relightHearth, RELIT_NOTICE } from './hearthFlame.ts';
 import { act, leadsWorld, net, onAct } from '../net/role.ts';
 import { me, nearestPlayer, players, type Player } from '../net/players.ts';
@@ -31,8 +35,11 @@ import { spillCoins, dropCrate } from './spoils.ts';
 import { installBloodSky } from '../render/bloodSky.ts';
 import { fetchCrate } from '../render/CrateModel.tsx';
 import { makeDungeonGuardians } from './dungeonGuardians.ts';
+import { makeRoomPrize } from './roomPrize.ts';
+import { pickRelic } from '../arms/relicPowers.ts';
 import { roomCovered } from '../world/dungeonStamp.ts';
 import { surfaceBlockAt } from '../world/climate.ts';
+import { GameMethods } from '../GameMethods.ts';
 import { makeShrineHold } from './shrineHoldRun.ts';
 import { HoldRing, HoldBar } from './shrineHoldViews.tsx';
 import { makeQuestSpine } from './questSpineRun.ts';
@@ -120,6 +127,7 @@ export function installNight() {
     },
     drop: (at) => dropCrate(at),
     crate: () => cratesQuery.first?.position ?? null,
+    owe: (crate) => useGameStore.setState((s) => { const { first: _had, ...rest } = s.crates; return { crates: crate ? { ...rest, first: true } : rest }; }),
     reveal: ({ position: { x, y, z } }) => {
       const s = useGameStore.getState();
       show('quake', 1100, { x, y: y + 0.15, z, r: 7, color: '#7FBF5A', seed: 0.7, told: true });
@@ -141,6 +149,32 @@ export function installNight() {
       if ((quarter = (quarter + 1) % 5) === 0) first.tick();
     }, 50);
   }
+  // The worker makes no room under the pirate sea, nor over a deep bed.
+  const roomBuilt = (x: number, z: number) => !seaWholeHere(x, z) && roomCovered(x, z, (px, pz) => surfaceBlockAt(px, pz).surfaceY);
+  const prize = makeRoomPrize({
+    getState: useGameStore.getState,
+    setState: useGameStore.setState,
+    player: me,
+    built: roomBuilt,
+    spill: spillCoins,
+    dropCrate: (at) => dropCrate(at),
+    crateComing: fetchCrate,
+    dropRelic: (item, at) => GameMethods.spawnLootDrop?.(item, 0, at),
+    pickRelic,
+  });
+  if (company.firstGame && !leadsWorld()) {
+    const lessons = makeGuestCoach({
+      getState: useGameStore.getState,
+      playing: () => useGameStore.getState().gameStarted && getInput().active,
+      now: worldNow,
+      deeds,
+      foeWithin: (m) => { const p = me(); return mobsQuery.entities.some((e) => isHostile(e) && e.health > 0 && Math.hypot(e.position.x - p.x, e.position.z - p.z) < m && Math.abs(e.position.y - p.y) < 8); },
+      coach: (coach) => useGameStore.setState({ coach, coachAt: null }),
+    });
+    const timer = setInterval(() => {
+      if (lessons.done() || leadsWorld()) { lessons.stop(); clearInterval(timer); } else lessons.tick();
+    }, 250);
+  }
   // A room is guarded when anyone nears it: the watch looks from each player in turn.
   let looking: Player | null = null;
   const guardians = makeDungeonGuardians({
@@ -148,11 +182,19 @@ export function installNight() {
     spawn: (...args) => useGameStore.getState().spawnMob?.(...args) ?? null,
     mobs: () => mobsQuery.entities,
     rng: simStream('guardians'),
-    built: (x, z) => !seaWholeHere(x, z) && roomCovered(x, z, (px, pz) => surfaceBlockAt(px, pz).surfaceY), // the worker makes no room under the pirate sea, nor over a deep bed
+    built: roomBuilt,
+    runs: (id) => net.runs?.(id) ?? false,
+    won: prize.won,
+    win: prize.win,
   });
   on(EVENTS.mobKill, (_type, _at, _source, mob) => guardians.kill(mob));
+  useGameStore.subscribe((s, was) => {
+    if (s.worldLoadedAt !== was.worldLoadedAt) { guardians.reset(); prize.reset(); } else if (s.missions !== was.missions) prize.changed();
+  });
   setInterval(() => {
-    if (isWorldFrozenNow() || !leadsWorld()) return;
+    if (isWorldFrozenNow()) return;
+    if (useGameStore.getState().gameStarted) prize.listen();
+    if (!leadsWorld()) return;
     for (looking of players()) if (looking.alive) guardians.tick();
   }, 1000);
   // A hold at a frontier shrine (W3-B): Talk at an unlit one starts it (input/talk.js), stepped four times a second on

@@ -173,8 +173,8 @@ const EPISODES = {
     // world. Every level dug stands the player lower in the world, which the void guard must leave alone; out of the bottom
     // it resets them, and the respawn stands them on the origin column. Two columns wide, the shaft clears the capsule by
     // a metre: a capsule within the controller's offset of a wall reads grounded on about half its frames and slides down
-    // it at the glue speed (scratch probe 2026-10-30, a one-column shaft), which no dig waits out. A shaft that never lets
-    // the player out ends in the fall through the world, so every session still respawns.
+    // it at the glue speed (scratch probe 2026-10-30, a one-column shaft), which no dig waits out. It ends
+    // on the world's last layer, which gives nobody a way out (world/mineAtHit.ts); the fall through the world is the next episode's.
     const t0 = S.p.body.translation();
     const corner = { x: Math.round(t0.x), z: Math.round(t0.z) };
     const toCorner = () => {
@@ -200,8 +200,9 @@ const EPISODES = {
       const b = S.p.body.translation();
       S.recent.push(`f${S.f} shaft: level ${floor} dug, body (${b.x.toFixed(2)}, ${b.y.toFixed(2)}, ${b.z.toFixed(2)})`);
     }
-    if (S.stats.respawns > respawns) S.stats.shaftsThroughWorld++;
-    else EPISODES.void(S, rnd);
+    const shape = S.p.body.collider(0);
+    if (S.p.body.translation().y - shape.halfHeight() - shape.radius() < 1.5) S.stats.shaftsToTheFloor++;
+    EPISODES.void(S, rnd);
     frames(S, 20, { yaw: rnd() * 6.283, forward: false });
     S.home = { x: 0.5, z: 0.5, roam: 3 };
   },

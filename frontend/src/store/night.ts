@@ -15,6 +15,8 @@ const STRANGERS_NIGHT = 5;
 export interface NightFields {
   reachedShrines: ShrineKey[];
   rewardedShrines: ShrineKey[];
+  /** The chest a new world begins with, by the road at home, has been opened (drops/useTreasureChests.ts). */
+  firstChestOpened: boolean;
   litShrines: ShrineKey[];
   shrineHold: ShrineHold | null;
   holdShrine: Published<() => unknown>;
@@ -26,6 +28,8 @@ export interface NightFields {
   relightHearth: Published<() => unknown>;
   /** What the player has won from the blood moon that is up. */
   bloodTally: Tally;
+  /** The day the seven stands last held this player up (missions/secrets/stands.ts), or null. */
+  sevenHeld: number | null;
   /** Its count on the HUD, and a lord's crate in the world (night/bloodViews.tsx, night/spoilsViews.tsx). */
   bloodViews: { Tally: ComponentType; Crate: ComponentType<{ entity: LootDrop }> } | null;
   /** The lords of the dark (night/lords): who comes tonight, who has fallen, and what the player leaned on since the last dawn. Null until the night's
@@ -66,7 +70,7 @@ export const night = (set: SetState, get: GetState) => ({
       set({ gameTime: newTime, isDay, nightCount: night, dawnRush: null, lastNightfall: { night, gameTime: newTime } });
       emit(EVENTS.nightfall, night, newTime);
     } else {
-      set({ gameTime: newTime, isDay, ember: 0, dawnRush: null });
+      set({ gameTime: newTime, isDay, ember: 0, dawnRush: null, ...(state.hearthFlame > 0 && { hearthFlame: 1 }) }); // a fire that held burns up whole
       emit(EVENTS.dawn, state.nightCount, newTime);
     }
   },
@@ -109,6 +113,7 @@ export const night = (set: SetState, get: GetState) => ({
   // (world/shrines.ts), saved. A key already there leaves the list as it was.
   reachedShrines: [],
   rewardedShrines: [],
+  firstChestOpened: false,
   litShrines: [],
   reachShrine: (key) => set((s) => (s.reachedShrines.includes(key) ? s : { reachedShrines: [...s.reachedShrines, key] })),
   rewardShrine: (key) => set((s) => (s.rewardedShrines.includes(key) ? s : { rewardedShrines: [...s.rewardedShrines, key] })),
@@ -120,6 +125,7 @@ export const night = (set: SetState, get: GetState) => ({
 
   // What the player has won from the blood moon that is up (game/bloodTally.ts), and what draws it.
   bloodTally: NO_TALLY,
+  sevenHeld: null,
   bloodViews: null,
   lords: null,
   lordViews: null,
