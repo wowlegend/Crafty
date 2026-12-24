@@ -2,6 +2,7 @@
 // the star of a parry. Everything is a few hundred quads in two draws, turned to the eye here, so it costs the same on either renderer.
 // It runs on the world's clock while the two who met are held: the light flies on over the stopped blades.
 import * as THREE from 'three';
+import { raise, sinks } from '../game/flashes.ts';
 import { edgeAt, furthest, slantOf } from './contact.ts';
 import { readOne } from './track.ts';
 import type { Art, Style } from '../game/weapons.ts';
@@ -252,7 +253,7 @@ export class Effects {
       this.flashes.push({ ...at, a: _v.set(1, 0, 0).clone(), cell: STAR, age: 0, life: 0.2 * (0.6 + big * 0.5), size: 0.72 * big, wide: 1, r: 3, g: 3.5, b: 4.2, face: true });
       this.flashes.push({ ...at, a: _v.set(1, 0, 0).clone(), cell: GLOW, age: 0, life: 0.1, size: 0.4 * big, wide: 1, r: 1.3, g: 1.6, b: 2.1, face: true });
       this.spark(at, { x: -dir.x * 0.4, y: 0.5, z: -dir.z * 0.4 }, 6 * big + 1, 7, Math.round(34 * big), false);
-      this.lamp.color.set('#cfe8ff'); this.lamp.anchor.position.set(at.x, at.y + 0.2, at.z); this.lamp.intensity = 5 * big;
+      if (raise(this.lamp, 5 * big)) { this.lamp.color.set('#cfe8ff'); this.lamp.anchor.position.set(at.x, at.y + 0.2, at.z); }
       if (big === 1) this.rings(at, l.to, earth);
       if (l.answer === 'guarded') this.ploughs(l.to, l.by, w, earth);
       return;
@@ -277,7 +278,9 @@ export class Effects {
     if (blade) this.marked(l, blade);
     if (l.blow.kind !== 'blunt') this.cutMarks.add(l.to, own ? { ...l.blow, at } : l.blow, 0.2 + force * 0.075, claw ? CORAL : blade ? [blade.colour.r, blade.colour.g, blade.colour.b] : PALE);
     if (l.to.side === 0 && force > 3) this.staggers(at, l.to, force, earth);
-    this.lamp.color.set('#ffdcb0'); if (blade?.sheds && !blade.sheds.solid) this.lamp.color.lerp(blade.colour, 0.7); this.lamp.anchor.position.set(at.x, at.y + 0.1, at.z); this.lamp.intensity = 1.2 + force * 0.7;
+    if (!raise(this.lamp, 1.2 + force * 0.7)) return;
+    this.lamp.color.set('#ffdcb0'); if (blade?.sheds && !blade.sheds.solid) this.lamp.color.lerp(blade.colour, 0.7);
+    this.lamp.anchor.position.set(at.x, at.y + 0.1, at.z);
   }
 
   /** Where the one who looks out of the hero's own eyes sees a blow of `by`'s land on them: it meets them under their chin, where nobody looks. */
@@ -300,7 +303,7 @@ export class Effects {
     const y = this.lies.floor(by.x, by.z, by.y);
     if (Math.abs(coverMap.ground(at.x, at.z) - y) < 1.2) blow(at.x, at.z, 2.2);
     this.dust(at.x, y, at.z, 0.38, 14, earth.dust);
-    this.lamp.intensity = 5 + 4 * R() * calm;
+    raise(this.lamp, 5 + 4 * R() * calm);
   }
   /** A great blow on the hero or a friend: it goes right through them, and the ground they stand on takes the rest. */
   private staggers(at: Vec3, to: Fighter, force: number, earth: Earth) {
@@ -318,7 +321,7 @@ export class Effects {
     this.rays(at, 12, 0.9, 0.34, [0.5, 1.15, 1.5]);
     if (Math.abs(coverMap.ground(at.x, at.z) - y) < 1.2) blow(at.x, at.z, 2.6);
     this.dust(to.x, y, to.z, 0.42, 16, earth.dust);
-    this.lamp.color.set('#9fe0ff'); this.lamp.anchor.position.set(at.x, at.y, at.z); this.lamp.intensity = 4 * calm;
+    if (raise(this.lamp, 4 * calm)) { this.lamp.color.set('#9fe0ff'); this.lamp.anchor.position.set(at.x, at.y, at.z); }
   }
   /** The last of a fight falls to a blow at `at`: its cut stands through them, and the air goes out over the whole field. */
   finale(at: Vec3, dir: Vec3, glow: RGB = PALE) {
@@ -345,7 +348,7 @@ export class Effects {
     if (stone) {
       this.flashes.push({ ...at, a: _v.set(1, 0, 0).clone(), cell: STAR, age: 0, life: 0.12, size: 0.3 + force * 0.08, wide: 1, r: 3.4, g: 2.9, b: 2.1, face: true });
       this.spark(at, { x: out.x * 0.5, y: 0.35, z: out.z * 0.5 }, 5 + force, 5.5, 10 + force * 7, true);
-      this.lamp.color.set('#ffdcb0'); this.lamp.anchor.position.set(at.x + out.x * 0.2, at.y + 0.1, at.z + out.z * 0.2); this.lamp.intensity = 1.6 + force * 0.5;
+      if (raise(this.lamp, 1.6 + force * 0.5)) { this.lamp.color.set('#ffdcb0'); this.lamp.anchor.position.set(at.x + out.x * 0.2, at.y + 0.1, at.z + out.z * 0.2); }
     }
     const tint = colour ? _c.set(colour) : _c.setHex(stone ? 0x9a9790 : of === 'wood' ? 0xb98d5a : earth.crumbs), { r, g, b } = tint, n = (stone ? 4 : 7) + force * 2;
     for (let i = 0; i < n; i++) {
@@ -376,7 +379,7 @@ export class Effects {
       const { to } = g.held;
       this.reached?.(f, stage);
       this.dust(f.x, this.lies.floor(f.x, f.z, y), f.z, 0.2 + 0.1 * stage, 5 + 3 * stage, this.lies.earth(f.x, f.z).dust);
-      this.lamp.color.setRGB(...h.glow); this.lamp.anchor.position.copy(to); this.lamp.intensity = Math.max(this.lamp.intensity, 1.4 * stage * (0.3 + 0.7 * this.bright));
+      if (raise(this.lamp, 1.4 * stage * (0.3 + 0.7 * this.bright))) { this.lamp.color.setRGB(...h.glow); this.lamp.anchor.position.copy(to); }
     }
   }
   /** What hung in the air is let go: thrown out by the blow, or, where none came of it, dropped. */
@@ -487,8 +490,7 @@ export class Effects {
     light.clear(); thing.clear();
     coverMap.grow(dt);
     camera.matrixWorld.extractBasis(_r, _u, _f);
-    this.lamp.intensity *= Math.exp(-dt * 17);
-    if (this.lamp.intensity < 0.05) this.lamp.intensity = 0;
+    sinks(this.lamp, Math.exp(-dt * 17));
     for (const [f, t] of this.trails) {
       if (f === this.without) continue;
       const space = f === this.shown.of ? this.shown.space : null, m = f.move;

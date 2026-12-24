@@ -12,7 +12,7 @@ import { bossCombat, BOSS_TARGET_ID, BOSS_BODY_RADIUS } from '../game/bossCombat
 import { blowLands, feetOf, feetUnderSwing, lineOpen } from '../combat/blowPath.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { bodyRadius } from '../game/mobSlide.ts';
-import { mayFlash } from '../net/gentle.ts';
+import { mayFlash, mayLightHere } from '../net/gentle.ts';
 import { players } from '../net/players.ts';
 import { stage, type Mirrored } from '../powers/stage.ts';
 import { SHARD_RADIUS, SHARD_SHARE, SHARD_DELAY_MS, isFrozen } from '../game/frost.ts';
@@ -63,7 +63,7 @@ interface Looks {
   thrust: Ring & Way;
 }
 export type PictureKind = keyof Looks;
-export type Picture = { [K in PictureKind]: Point & Mirrored & Looks[K] & { kind: K; at: number; life: number } }[PictureKind];
+export type Picture = { [K in PictureKind]: Point & Mirrored & Looks[K] & { kind: K; at: number; life: number; /** It came too soon after other lights to be one (net/gentle.ts). */ dim?: boolean } }[PictureKind];
 /** One-shot pictures for ArmsVfx, dropped when their life is over. */
 export const pictures: Picture[] = [];
 
@@ -75,6 +75,7 @@ const PICTURE_CAP = 48;
 export function show<K extends PictureKind>(kind: K, life: number, fields: Point & Looks[K] & Mirrored) {
   const p = { kind, at: worldNow(), life, told: stage.hush, ...fields } as Picture; // `fields` are the ones its kind needs
   if (stage.theirs && !(p.kind === 'quake' && p.bare) && !mayFlash(p, 'r' in p ? p.r : 1)) return p;
+  if (!stage.theirs && (p.kind === 'flash' || p.kind === 'nova')) p.dim = !mayLightHere('own', p, p.r);
   if (pictures.length >= PICTURE_CAP) pictures.shift();
   pictures.push(p);
   return p;

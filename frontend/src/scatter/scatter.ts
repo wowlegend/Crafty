@@ -4,6 +4,7 @@
 // All that is light or dust is quads in one draw (drops/light.ts), every piece an instance of one stone (Chips); nothing here has a body in
 // the physics world, and with nothing in the air it costs nothing.
 import * as THREE from 'three';
+import { mayLight, raise, sinks } from '../game/flashes.ts';
 import type { DamageKind } from '../GameMethods.ts';
 import type { Point, Triple } from '../types/place.ts';
 import { FLAME as TONGUE, GLOW, HEART, Light, PUFF as LUMP, RING, STAR, TAIL, type Tint } from '../drops/light.ts';
@@ -25,6 +26,8 @@ export interface Fire { id: number; pos: Point; radius: number; expiresAt: numbe
 const SCORCH_S = 16, SCORCHES = 12, BLOTS = 9;
 
 const MOST = 640;
+/** A flash of a hit further off than this is a speck in the view, m. */
+const FAR_M = 25;
 const TAU = Math.PI * 2;
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 const smooth = (a: number, b: number, v: number) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -87,8 +90,9 @@ export class Scatter {
       }
     };
     const some = (share: number, most: number) => Math.ceil(Math.min(most, amount * share) * this.much);
-    const flash = (size: number, life: number, k: number) => this.bit(FLASH, x, y, z, 0, 0, 0, life, size, 0, 0, c, k);
-    const lit = (k: number) => { this.lamp.color.setRGB(c[0], c[1], c[2]); this.lamp.anchor?.position.set(x, y + 0.2, z); this.lamp.intensity = Math.max(this.lamp.intensity, k * Math.min(9, 1 + amount * 0.09)); };
+    // Of a quick chain of hits the first flashes, and the rest throw their sparks.
+    const flash = (size: number, life: number, k: number) => { if (Math.hypot(x - _eye.x, y - _eye.y, z - _eye.z) > FAR_M || mayLight('blow')) this.bit(FLASH, x, y, z, 0, 0, 0, life, size, 0, 0, c, k); };
+    const lit = (k: number) => { if (raise(this.lamp, k * Math.min(9, 1 + amount * 0.09))) { this.lamp.color.setRGB(c[0], c[1], c[2]); this.lamp.anchor?.position.set(x, y + 0.2, z); } };
     switch (kind) {
       case 'fireball':
         throwOut(STREAK, some(0.45, 60), 4.8 * big, 4.8, 0.46, 0.015, 1.5, 10);
@@ -236,7 +240,7 @@ export class Scatter {
   step(dt: number, { camera, day, out }: Sight) {
     this.chips.step(dt, camera);
     this.clouds.step(dt);
-    this.lamp.intensity = this.lamp.intensity < 0.05 ? 0 : this.lamp.intensity * Math.exp(-dt * (7 + day * 9)); // by day it is over in a blink
+    sinks(this.lamp, Math.exp(-dt * (7 + day * 9))); // by day it is over in a blink
     const { light, bits } = this;
     light.clear();
     this.time += dt;

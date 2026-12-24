@@ -143,7 +143,7 @@ it('words that change nothing go to nobody else, and what somebody wears is told
   expect(ann.of('look').length).toBeLessThanOrEqual(1);
   run(1000);
   expect(ann.of('look').length).toBeLessThanOrEqual(2);
-  expect(ann.of('look').at(-1)).toMatchObject({ w: 'Iron Sword', l: 7, h: 1 });
+  expect(ann.of('look').at(-1)).toMatchObject({ w: 'Iron Sword', l: 4, h: 1 }); // the level goes up a little at a time (play.ts GROWS_BY)
 });
 
 it('a program that plays is told the signs of the game and no word of a player\'s own', () => {

@@ -21,7 +21,7 @@ import { dispatch, isInt, isObject, isPlace } from './messages.ts';
 import type { Card, Handlers, Heard, Message, Messages, Named, PlayerId } from './messages.ts';
 import { me, setAway, setFriends } from './players.ts';
 import type { Player } from './players.ts';
-import { mayAgain } from './gentle.ts';
+import { mayAgain, mayFlash } from './gentle.ts';
 import { net, setNetRole } from './role.ts';
 import { LED_ACTS } from './shared.ts';
 import { dragonFeed } from './dragonFeed.ts';
@@ -70,6 +70,17 @@ const JUMPS_MS = 900;
 const PINGS_APART_MS = 400;
 /** What somebody wears changes no oftener: every page draws them anew for it. */
 const DRESS_MS = 500;
+/** How often a level over a head may rise, and by how much: a changed page could count with it, or say a word. */
+const GROWS_MS = 30_000, GROWS_BY = 3;
+/** What a body is changes no oftener than this, ms, whatever its packets say: it comes and goes on the screen with it. What came too soon is
+ *  in the next packet still. */
+const TURNS_MS = { alive: 600, gliding: 500, away: 500 } as const;
+/** And what it does begins no oftener: a hand is raised with each, a beast's heart glows and a dragon breathes. */
+const DEEDS_MS = 330, HURTS_MS = 420;
+/** How much light each throws, m: a spell in the hand, a beast's heart, a dragon's fire. */
+const HAND_M = 0.4, HEART_M = 1.6, FIRE_M = 6;
+/** A dragon's fire goes on so long after the last word of it. */
+export const BREATH_MS = 750;
 const SPELLS = ['fireball', 'iceball', 'lightning', 'arcane'];
 /** The names of what a state packet tells by number: both pages must hold the same (net/sameGame.ts). */
 export const listsTold = () => `${SPELLS.join()};${movesTold()}`;
@@ -107,6 +118,11 @@ export interface Friend extends Player, Acting {
   heavy: boolean;
   castAt: number;
   hurtAt: number;
+  /** When what they do lit up here, for as much of it as there was room (gentle.ts): the spell in their hand or their beast's heart, the wound that
+   *  whitens it, their dragon's fire. */
+  litAt: number;
+  whiteAt: number;
+  fireAt: number;
   emote: { kind: string; at: number } | null;
   /** Where they are on the ship's decks or the giant's back, in its own space; x, y, z and yaw above follow from it. */
   deck: DeckPlace | null;
@@ -117,6 +133,9 @@ export interface Friend extends Player, Acting {
   /** What they last said they wear, for whoever comes later; when that changed; and what they have said since, too soon to be shown. */
   look?: Messages['look'];
   dressedAt: number;
+  grewAt: number;
+  /** When each of TURNS_MS last changed. */
+  turned: Partial<Record<keyof typeof TURNS_MS, number>>;
   asked?: Heard<'look'> | null;
   // Not drawn: the packets still to be shown, how the friend's clock stands to this one, the counts last seen.
   track: Moment[];
@@ -154,6 +173,7 @@ interface Deps {
 }
 
 const isColour = (c: unknown): c is number => isInt(c) && c >= 0 && c < COLOURS.length;
+const levelOf = (l: unknown) => (isInt(l) && l > 0 && l < 1000 ? l : 1);
 const isWord = (v: unknown): v is string => typeof v === 'string' && /^[a-z][a-z0-9_]{0,40}$/i.test(v);
 const tenth = (v: number) => Math.round(v * 10) / 10;
 const wrap = (a: number) => a - 2 * Math.PI * Math.floor((a + Math.PI) / (2 * Math.PI));
@@ -162,9 +182,9 @@ function newFriend({ id, name, colour, a }: { id: PlayerId; name?: unknown; colo
   return {
     id, agent: a === true, self: false, name: cleanName(name), colour: isColour(colour) ? colour : id % COLOURS.length,
     x: 0, y: 0, z: 0, yaw: 0, pitch: 0, alive: false, grounded: true, dodging: false, gliding: false, away: false,
-    beast: null, hero: 0, weapon: null, level: 1, health: 1, spell: null, swingAt: 0, swingStep: 0, guard: 0, heavy: false, castAt: 0, hurtAt: 0, act: 0, acts: 0, actMs: 0,
+    beast: null, hero: 0, weapon: null, level: 1, health: 1, spell: null, swingAt: 0, swingStep: 0, guard: 0, heavy: false, castAt: 0, hurtAt: 0, litAt: 0, whiteAt: 0, fireAt: 0, act: 0, acts: 0, actMs: 0,
     emote: null, deck: null, seen: false,
-    track: [], slip: { x: 0, y: 0, z: 0 }, ahead: Infinity, behind: BEHIND_MS, swings: null, casts: null, hurts: null, emoteAt: -Infinity, pointAt: -Infinity, jumpedAt: [-Infinity, -Infinity], dressedAt: -Infinity,
+    track: [], slip: { x: 0, y: 0, z: 0 }, ahead: Infinity, behind: BEHIND_MS, swings: null, casts: null, hurts: null, emoteAt: -Infinity, pointAt: -Infinity, jumpedAt: [-Infinity, -Infinity], dressedAt: -Infinity, grewAt: -Infinity, turned: {},
   };
 }
 
@@ -211,7 +231,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
   const vessels = createVesselSync({ host, self: () => id, peers: () => [...links].filter(([k]) => !host || friend(k)?.seen).map(([k, { link }]) => ({ id: k, link })) });
   let tickedAt = 0, glidedAt = 0;
   /** Whom this player does not want to see, in a world open to strangers. */
-  const hidden = new Set<PlayerId>();
+  const hidden = new Set<PlayerId>(), hides = (i: unknown) => hidden.has(i as PlayerId);
   const publish = () => { setFriends(friends, id); changed(friends, hidden); };
 
   /* ---------- what this player does ---------- */
@@ -247,9 +267,10 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
     f.hero = heroIndex(h);
     f.weapon = typeof w === 'string' && getItemSlot(w) === 'weapon' ? w : null;
     f.beast = typeof b === 'string' && (Object.hasOwn(BEAST_FORMS, b) || b === 'giant' || b === 'dragon') ? b : null;
-    const level = isInt(l) && l > 0 && l < 1000 ? l : 1;
-    if (level === f.level) return false;
-    f.level = level;
+    const level = levelOf(l), now = performance.now();
+    if (level === f.level || (f.look && (level < f.level || now - f.grewAt < GROWS_MS))) return false;
+    f.level = f.look ? Math.min(level, f.level + GROWS_BY) : level;
+    f.grewAt = now;
     return true;
   }
 
@@ -259,8 +280,8 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
     f.asked = l;
     const now = performance.now();
     if (now - f.dressedAt < DRESS_MS) return;
-    f.asked = null;
     const was = JSON.stringify(f.look), moved = wear(f, l);
+    f.asked = levelOf(l.l) > f.level ? l : null;
     f.look = { w: f.weapon, l: f.level, b: f.beast, h: f.hero };
     if (JSON.stringify(f.look) === was) return;
     f.dressedAt = now;
@@ -319,20 +340,26 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
     }
     f.track.push({ at: time, x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch, deck: p.deck ?? null, act: p.act ?? 0, acts: p.acts ?? 0, actMs: p.actMs ?? 0 });
     if (f.track.length > 24) f.track.shift();
-    f.alive = !!(p.flags & P.alive);
+    const first = f.swings === null;
+    for (const k of ['alive', 'gliding', 'away'] as const) {
+      const on = !!(p.flags & P[k]);
+      if (on === f[k] || (!first && now - (f.turned[k] ?? -Infinity) < TURNS_MS[k])) continue;
+      f[k] = on;
+      f.turned[k] = now;
+    }
     f.grounded = !!(p.flags & P.grounded);
     f.dodging = !!(p.flags & P.dodging);
-    f.gliding = !!(p.flags & P.gliding);
-    f.away = !!(p.flags & P.away);
     f.health = p.health;
     f.guard = p.guard;
-    f.spell = SPELLS[p.spell] ?? null;
-    if (f.swings !== null && p.swings !== f.swings) { f.swingAt = now; f.swingStep = p.step; f.heavy = !!(p.flags & P.heavy); }
-    if (f.casts !== null && p.casts !== f.casts) f.castAt = now;
-    if (f.hurts !== null && p.hurts !== f.hurts) f.hurtAt = now;
-    f.swings = p.swings;
-    f.casts = p.casts;
-    f.hurts = p.hurts;
+    if (first) { f.swings = p.swings; f.casts = p.casts; f.hurts = p.hurts; f.spell = SPELLS[p.spell] ?? null; }
+    if (p.swings !== f.swings && now - f.swingAt >= DEEDS_MS) { f.swings = p.swings; f.swingAt = now; f.swingStep = p.step; f.heavy = !!(p.flags & P.heavy); }
+    if (p.casts !== f.casts && now - f.castAt >= DEEDS_MS) {
+      f.casts = p.casts; f.castAt = now; f.spell = SPELLS[p.spell] ?? null;
+      if (mayFlash(f, f.beast ? HEART_M : HAND_M)) f.litAt = now;
+    }
+    if (p.hurts !== f.hurts && now - f.hurtAt >= HURTS_MS) { f.hurts = p.hurts; f.hurtAt = now; if (f.beast && mayFlash(f, HEART_M)) f.whiteAt = now; }
+    // The fire of one who is a dragon goes on while they say so, and is lit anew only where there is room for its light.
+    if (f.beast === 'dragon' && !f.heavy && now - f.swingAt < BREATH_MS && (now - f.fireAt < BREATH_MS || mayFlash(f, FIRE_M))) f.fireAt = f.swingAt;
   }
 
   /** Put each friend where they were `behind` ms ago, between the two packets either side. */
@@ -457,8 +484,8 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
     left(from, { i }) { drop(i); },
     look(from, msg) { dress(friend(msg.i), msg); },
     again() { party.again(); },
-    emote(from, { i, k }) { emoted(i, k); },
-    ping(from, { i, p }) { const f = friend(i); if (f && isPlace(p) && mayAgain('ping', PINGS_APART_MS)) said('ping', { ...f, at: p }); },
+    emote(from, { i, k }) { if (!hides(i)) emoted(i, k); },
+    ping(from, { i, p }) { const f = friend(i); if (f && !hides(i) && isPlace(p) && mayAgain('ping', PINGS_APART_MS)) said('ping', { ...f, at: p }); },
     // Known here only by name: the dragon's code may not have loaded, and it checks the name when it takes the move up.
     dragon(from, { m, a, w }) { if (isWord(m) && isPlace(a) && typeof w === 'number' && w >= 0 && w < 5000 && dragonFeed.moves.length < 8) dragonFeed.moves.push({ m, a, w, at: performance.now() }); },
     bye(from, { r }) { ended(r === 'removed' || r === 'spent' ? r : 'closed'); },

@@ -7,7 +7,7 @@ import { worldNow } from '../game/worldClock.ts';
 import type { Element, Tint } from './elements.ts';
 import type { By } from './states.ts';
 import type { PlayerId } from '../net/messages.ts';
-import { mayFlash } from '../net/gentle.ts';
+import { mayFlash, mayLightHere } from '../net/gentle.ts';
 import { me } from '../net/players.ts';
 
 /** What anything on stage says of friends (mirror.ts). */
@@ -45,11 +45,15 @@ export interface Picture extends Point, Mirrored {
   /** Where a bolt ends; which way a blade goes. */
   tx?: number; ty?: number; tz?: number;
   seed: number;
-  /** Another player's: it does not flicker, and a `faint` one throws no light on the land (net/gentle.ts). */
-  calm?: 'whole' | 'faint';
+  /** How much light it may throw (net/gentle.ts): `faint` none on the land, and `dark` one, the player's own that came too soon after
+   *  others, is its sparks alone. */
+  calm?: 'whole' | 'faint' | 'dark';
 }
-/** What throws no light: dust, and what drifts or falls. */
+/** What throws no light: dust, and what drifts or falls. And what is a flash even of the player's own. */
 const DULL: ReadonlySet<Picture['kind']> = new Set(['motes', 'steam', 'grow']);
+const FLASHES: ReadonlySet<Picture['kind']> = new Set(['flash', 'burst', 'bolt', 'arrive', 'shards']);
+/** A light no wider than this leaves the hand, and is the least of them. */
+const IN_HAND_M = 0.5;
 /** How far another player's flash reaches at most, and how long their lightning stands. */
 const THEIR_FLASH_M = 6, THEIR_BOLT_MS = 500;
 /** The player's own on `list` are gone at once; what friends put there stays. */
@@ -74,7 +78,7 @@ export function show(kind: Picture['kind'], el: Tint, at: Point, life: number, r
       if (!may) return p;
       p.calm = may;
     }
-  }
+  } else if (el !== 'dust' && FLASHES.has(kind) && !mayLightHere(r < IN_HAND_M ? 'blow' : 'own', kind === 'bolt' && to ? nearestOn(at, to) : at, Math.max(1, r))) p.calm = 'dark';
   if (pictures.length >= CAP) pictures.shift();
   pictures.push(p);
   if (fresh.length < CAP) fresh.push(p);
