@@ -24,7 +24,7 @@ export interface StagedRenderer {
   _objects: { get(object: object, material: object, scene: object, camera: object, lights: object, context: object, clipping: object, pass?: string): RenderObject };
   _nodes: { nodeBuilderCache: Map<unknown, { vertexShader: string; fragmentShader: string }>; updateBefore(o: RenderObject): void; updateForRender(o: RenderObject): void };
   _geometries: { updateForRender(o: RenderObject): void };
-  _bindings: { updateForRender(o: RenderObject): void };
+  _bindings: { updateForRender(o: RenderObject): void; deleteForRender(o: RenderObject): void; has(o: RenderObject): boolean };
   _pipelines: {
     programs: { vertex: Map<string, object>; fragment: Map<string, object> }; caches: Map<string, object>; _getRenderCacheKey(o: RenderObject, vertex: object, fragment: object): string;
     get(o: RenderObject): { pipeline?: object }; getForRender(o: RenderObject, promises: Promise<unknown>[]): void;
@@ -120,7 +120,13 @@ export function stageDraws(renderer: StagedRenderer, scenes: object[], now = () 
     direct.apply(this, draw);
   }
   /** Also after a lost card, and what that was compiling holds no place on the next. */
-  const over = () => { direct = renderer._renderObjectDirect; renderer._renderObjectDirect = drawOrStage; compiling = new Map(); };
+  const over = () => {
+    direct = renderer._renderObjectDirect; renderer._renderObjectDirect = drawOrStage; compiling = new Map();
+    // three counts whoever uses the buffers that all drawn things share, the camera's numbers among them, when it first draws them, and counts them off as
+    // they go. What went while it still stood in line was never counted: counted off all the same, enough of them took those buffers from the rest.
+    const { _bindings } = renderer, forget = _bindings.deleteForRender;
+    _bindings.deleteForRender = (o) => { if (_bindings.has(o)) forget.call(_bindings, o); };
+  };
   over();
   const begin = (ms: number, quads: Passes, unseen = false, first?: typeof only) => { only = first; left = ms; warming = unseen; passes = quads; told = true; };
   const stage: Stage = {
