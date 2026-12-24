@@ -427,6 +427,9 @@ export const arms = [
       const near = post(t, {});
       t.ok((await string(t, near, 2)).some((n) => n > 0), 'two blows with it hit nobody');
       t.alone();
+      // They rise at home, and six metres before them stand the horns of the Hearth's fire (src/render/villageGeometry.ts): whoever is put down there stands in its stones,
+      // once the village is solid. The throw is over open land.
+      await t.put(t.spot); t.look(0, 0); await t.step(2);
       const e2 = post(t, { d: 6 });
       await t.seconds(0.6); t.lookAt(t.chest(e2)); await t.step(2);
       await t.strike(1.3); await t.seconds(1.2);

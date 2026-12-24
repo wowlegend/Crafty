@@ -261,9 +261,15 @@ export function makeTools(player, see) {
   async function page(name) {
     const [flag, code] = PAGES[name] ?? player.fail(`no page is called ${name}`);
     if (code && hands.kind === 'keys') hands.key(code); else set({ [flag]: true });
-    if (!await soon(() => S()[flag] && document.querySelector('[role="dialog"] button'), 8)) player.fail(`the page of ${name} never opened`);
+    // Not every page has a button of its own: the Journal of a young hero is all words, and its way out is in the strip over it (src/ui/PanelTabs.tsx).
+    const there = () => { const it = document.querySelector('[role="dialog"]'); return it && (it.querySelector('button') || it.textContent.trim().length > 20); };
+    if (!await soon(() => S()[flag] && there(), 8)) player.fail(`the page of ${name} never opened`);
     await seconds(0.4);
+    arrive();
   }
+  /** A page comes in from a few pixels lower by the style sheet's own hand (src/theme/menu.css, page-in), which goes by the browser's frames and not by the stepped clock, and
+   *  where nothing is painted it may stand at its beginning. Its time is up by now: it is put at its end. */
+  function arrive() { for (const it of document.querySelectorAll('[role="dialog"], .menu-frame')) for (const a of it.getAnimations?.() ?? []) if (a.effect?.getComputedTiming().endTime !== Infinity) a.finish(); }
   /** What a CSS selector finds, pressed as a button is; a controller walks to it. */
   async function tap(css, what = css) {
     if (!await soon(() => document.querySelector(css), 5)) player.fail(`no ${what} on the screen`);
@@ -304,8 +310,8 @@ export function makeTools(player, see) {
   /** What another tab of the game writes: a page of its own does it, so the browser tells this one as it would. */
   async function otherTab(entries) { await window.__cornersTab?.(entries); await step(4); }
   /** What is held is turned 'upright' or 'sideways'; `size` makes a computer's window another. The next scene finds it as it was. */
-  async function turn(way) { await window.__cornersTurn?.(way); hands.forget?.(); await step(20); }
-  async function size(width, height) { await window.__cornersSize?.(width, height); await step(20); }
+  async function turn(way) { await window.__cornersTurn?.(way); hands.forget?.(); await step(20); arrive(); }
+  async function size(width, height) { await window.__cornersSize?.(width, height); await step(20); arrive(); }
   /** With `reload: 'leaves'`: `act` presses what makes the page go by itself, and `out` is what `after` gets. Nothing of `play` comes after it. */
   async function leaves(out, act) {
     await window.__cornersLeaves?.({ bad: [...faults], notes: [...notes], out, game: 0, real: 0, gone: true });

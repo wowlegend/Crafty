@@ -2,7 +2,7 @@
 // drawn under it. Pressing the first line plays: the picture lets go and the camera comes down from render/titleView.js's
 // arc over their world to the player's eyes.
 import { Suspense, useCallback, useEffect, useRef, useState, type ComponentProps } from 'react';
-import { m } from 'framer-motion';
+import { m, useIsPresent } from 'framer-motion';
 import { hasOpenWorlds } from '../../net/invited.ts';
 import { Button, Icon } from '../primitives/index.ts';
 import type { IconName } from '../primitives/Icon.tsx';
@@ -90,8 +90,10 @@ export function TitleScreen({ onPlay, onOpen }: { onPlay: () => void; onOpen: (p
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [onKeyDown]);
 
+  // Going, it takes no press: a thumb put down on it to walk as it fades was held by the line under it, and the lift opened that line's page.
+  const here = useIsPresent();
   return (
-    <m.div className={rests ? 'title title-rests' : 'title'} data-testid="title-screen" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.45 }}>
+    <m.div className={rests ? 'title title-rests' : 'title'} style={here ? undefined : { pointerEvents: 'none' }} data-testid="title-screen" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.45 }}>
       <TitleBackdrop alive={built && drawn} />
       <div className="title-shade" />
       <div className="title-stage">
