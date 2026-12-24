@@ -257,12 +257,12 @@ it('two whose networks let no straight link through meet by the relay, and the h
   expect(host.coop().news).toBe(asked);
 });
 
-it.each([['spent', 'relay'], ['shut', 'link']])('with the relay %s, both are told that they could not meet', async (relay, problem) => {
+it.each([['spent', 'relay', 'spent'], ['shut', 'link', 'missed']])('with the relay %s, both are told that they could not meet, and why', async (relay, problem, news) => {
   Object.assign(wires, { straight: false, relay });
   const otter = await browser([1, 1]);
   await comeIn(otter);
   await pass(30_000);
-  expect([names(host), host.coop().news.kind, otter.coop().status, otter.coop().problem]).toEqual([[], 'missed', 'idle', problem]);
+  expect([names(host), host.coop().news.kind, otter.coop().status, otter.coop().problem]).toEqual([[], news, 'idle', problem]);
 });
 
 it.each([

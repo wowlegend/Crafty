@@ -70,7 +70,7 @@ function readWho(): string {
 /** Why the last thing failed or ended; 'link': the two networks would not connect; 'relay': and today's relay is used up;
  *  'noanswer': nobody came to the door. */
 export type Problem = 'offline' | 'relay' | 'busy' | 'gone' | 'refused' | 'noanswer' | 'link' | 'version' | 'full' | 'lost' | 'closed' | 'removed' | 'left';
-export type NewsKind = 'join' | 'left' | 'emote' | 'ping' | 'knock' | 'missed' | 'wentAway' | 'noRoom' | 'shut' | 'version' | 'self';
+export type NewsKind = 'join' | 'left' | 'lost' | 'spent' | 'emote' | 'ping' | 'knock' | 'missed' | 'wentAway' | 'noRoom' | 'shut' | 'version' | 'self';
 
 /** What the screens show. */
 export interface Coop {
@@ -327,8 +327,7 @@ export async function letIn(id: string) {
     if (k.who) inside.set(f.id, k.who);
   } catch (err) {
     link?.close();
-    if (whyOf(err) === 'gone') { if (play === p) say('wentAway', card); }
-    else if (play === p) say('missed', card);
+    if (play === p) say(link?.spent ? 'spent' : whyOf(err) === 'gone' ? 'wentAway' : 'missed', card);
     console.warn('coop: a friend could not be let in', err);
   } finally { doors.delete(id); }
 }

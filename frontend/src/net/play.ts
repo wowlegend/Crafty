@@ -120,6 +120,8 @@ export interface Friend extends Player, Acting {
 /** What the HUD is told: who, and for a ping, where. */
 export type Said = Pick<Friend, 'name' | 'colour'> & { emote?: { kind: string } | null; at?: Triple };
 
+/** How a friend went: home, by a line that would not mend, or because the relay's day is used up. */
+type Gone = 'left' | 'lost' | 'spent';
 interface Deps {
   /** This browser leads. A guest is given its id and the others by the host's welcome. */
   host: boolean;
@@ -128,7 +130,7 @@ interface Deps {
   card: Card;
   /** Someone came, left or changed how they look. */
   changed: (friends: Friend[]) => void;
-  said?: (what: 'join' | 'left' | 'emote' | 'ping', by: Said) => void;
+  said?: (what: 'join' | Gone | 'emote' | 'ping', by: Said) => void;
   /** The host said goodbye. */
   ended?: (why: 'closed' | 'removed') => void;
 }
@@ -425,14 +427,14 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
     if (!dispatch(host ? forHost : forGuest, from, msg) && !world.on(from, msg) && !party.on(from, msg)) mobs.on(from, msg);
   }
 
-  function drop(fid: unknown) {
+  function drop(fid: unknown, how: Gone = 'left') {
     const i = friends.findIndex((f) => f.id === fid);
     if (i < 0) return;
     const [f] = friends.splice(i, 1);
     mobs.left(f.id);
     party.left(f.id);
     publish();
-    if (f.here || !host) said('left', f);
+    if (f.here || !host) said(how, f);
   }
 
   function attach(fid: PlayerId, link: Link) {
@@ -465,7 +467,7 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
       attach(fid, link);
       link.onClose = () => {
         links.delete(fid);
-        drop(fid);
+        drop(fid, link.spent ? 'spent' : link.mending ? 'lost' : 'left');
         for (const o of friends) send(o.id, { t: 'left', i: fid });
       };
       welcome({ id: fid, colour, players: [{ id: 0, ...card }, ...friends.map((o) => ({ id: o.id, name: o.name, colour: o.colour }))], state: world.now() });
