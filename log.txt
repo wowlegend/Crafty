@@ -1,0 +1,21 @@
+ok   title (16 s played in 32 s) {} {"steps":494}
+ok   first fight (36 s played in 19 s) {"weapon":"Wood Axe","dug":0} {"steps":1078,"swings":18,"casts":14,"dodges":6,"roars":1,"jumps":1,"metres":204}
+  turned upright on open ground: nothing wrong, 1.88 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.88 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (83 s played in 13 s) {"level":4,"coins":74,"at":"12","left":15} {"steps":697,"jumps":1,"metres":91}
+       141s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.88 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (10 s played in 5 s) {"stone":15,"bought":"goods:chest","weapon":"Wood Axe"} {"steps":308,"metres":32}
+  turned upright in a fight: nothing wrong, 1.88 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+  ... powers, 45 s: 7909 steps, {"at":[1.7,53,4.2],"health":"173/235","alive":true,"level":4,"coins":74,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 2 m","zombie 2.9 m","zombie 3.4 m","zombie 17.2 m"],"panel":[]}
+ok   powers (1366 s played in 55 s) {"casts":4,"lit":2,"blows":1,"grown":1,"greats":0,"burst":2,"felled":1} {"steps":5018,"casts":4,"falls":1,"metres":43}
+       1534s put away for 20 minutes in a fight, and all stood as it was left
+       1545s fell: {"at":[-0.2,52.9,2.6],"health":"0/235","alive":false,"level":4,"coins":93,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 1.9 m","zombie 2.9 m","zombie 3.3 m"],"panel":[]}
+  the line cut 331 files, and 5 never came: /first-programs.bin, /assets/block-texels-BHengDrc.bin, /fonts/alegreya-sans-500.woff2, /assets/clay.worker-DHVPYsxw.js, /fonts/alegreya-sans-700.woff2
+STOP the game never asked again for /first-programs.bin
+
+robot (phone, dice 958): 5 of 5 legs, 25 min of play in 2.1 min
