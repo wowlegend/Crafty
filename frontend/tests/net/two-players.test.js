@@ -723,6 +723,18 @@ describe('one crowd of monsters', () => {
     expect(friend.mob(id)).toBe(undefined);
   });
 
+  it('one a friend kills the moment it is theirs to run is dead on the host\'s screen too', async () => {
+    const { host, friend } = w;
+    friend.go({ x: 90, z: 0 });
+    await w.seconds(0.5);
+    const id = host.spawn('zombie', 60, 0);
+    host.mob(id).position.x = 88;
+    let struck = false;
+    await w.seconds(2, () => { const m = friend.mob(id); if (!struck && m && !m.remote) { struck = true; friend.hit(m, 9999); } });
+    expect(struck).toBe(true);
+    expect([host.mob(id), friend.mob(id)]).toEqual([undefined, undefined]);
+  });
+
   it('a guardian\'s warnings come at one moment, on each computer\'s own clock', async () => {
     const { host, friend } = w;
     friend.go({ x: 90, z: 0 });

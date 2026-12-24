@@ -356,6 +356,8 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
     if (!e) return null; // of a kind whose chunk is still on its way: show() takes it when it is known
     const had = r.entity === e;
     known.delete(r.id);
+    // The host draws it still, and must hear of its end though that comes before the next roll.
+    if (!host) shownTo(0).set(r.id, r.text);
     delete e.remote;
     e.moveTimer = 0;
     e.isAggro = !!(r.flags & M.aggro);
