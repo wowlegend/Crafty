@@ -8,6 +8,7 @@ and it is looked at once from its middle: every column of the picture is a beari
 `public/range/light.avif`: the square root of how much sun a point takes, facing and shadows and all, at four hours of the sun's
 half day (KEYS, which farRange.ts has too). `.small` ones are half the size, for touch screens. A new outline changes TOPS there: it is printed.
 """
+import json
 import sys
 import time
 from pathlib import Path
@@ -72,7 +73,7 @@ def erode(H,drops,seed,rad=3,inertia=.05,cap=5.,ero=.32,dep=.28,evap=.015,grav=4
 
 # it leaves a pass at 43 and at 223 degrees, where the sun sets and rises
 # the great range, by degrees from north (-z) round by east (+x): where a summit stands, how far back (share of the depth), how high, how wide (cells), how steep
-SUMMITS=[(27,.46,1.0,150,1.3),(33,.54,.60,90,1.3),(17.5,.54,.52,150,1.3),(57,.52,.52,130,1.25),(31,.24,.24,130,1.2),(65,.45,.42,170,1.2),(9,.55,.44,210,1.25),(-4,.42,.32,190,1.2),(-17,.52,.40,200,1.3),(76,.50,.34,190,1.2),(86,.45,.22,190,1.1),
+SUMMITS=[(343,.46,1.0,150,1.55),(349.5,.52,.58,90,1.35),(333.5,.54,.50,150,1.3),(57,.52,.52,130,1.25),(347,.24,.24,130,1.2),(65,.45,.42,170,1.2),(11,.55,.40,210,1.25),(22,.42,.32,190,1.2),(29,.52,.36,170,1.3),(76,.50,.34,190,1.2),(86,.45,.22,190,1.1),
  (204,.48,.84,230,1.45),(210,.38,.50,100,1.3),(196,.38,.44,150,1.3),(185,.55,.44,190,1.25),(237,.52,.50,120,1.3),(247,.5,.36,170,1.2),(168,.5,.28,200,1.2),(292,.5,.28,200,1.2),(262,.5,.2,200,1.1),(118,.5,.2,200,1.1),(318,.5,.18,200,1.1)]
 def compose(H):
     y,x=np.mgrid[0:D,0:W].astype(float); Z=np.zeros((D,W)); E=np.zeros((D,W))
@@ -99,19 +100,22 @@ def full(Z,X,Y,n):
 @nb.njit(cache=True)
 def far(Z,X,Y): return hgt(Z,(np.arctan2(X,-Y)/(2*np.pi)%1.)*Z.shape[1],(np.sqrt(X*X+Y*Y)-R0)/CELL)
 @nb.njit(parallel=True,cache=True)
-def look(Z,W,H):
+def look(Z,W,H,c0=0,WW=0):
     M,N=Z.shape; R=np.full((H,W),-1.,np.float32); st=.25
+    if WW==0: WW=W
     for c in nb.prange(W):
-        an=(c+.5)/W*2*np.pi; top=-1; sa=np.sin(an); ca=np.cos(an)
+        an=(c+c0+.5)/WW*2*np.pi; top=-1; sa=np.sin(an); ca=np.cos(an)
         for k in range(int((M-2)/st)):
             r=R0+k*st*CELL; h=full(Z,sa*r,-ca*r,6); e=np.degrees(np.arctan2(h-EYE,r)); row=min(int((e-E0)/(E1-E0)*H),H-1)
             while top<row: top+=1; R[top,c]=r
     return R
 @nb.njit(parallel=True,cache=True)
-def lies(Z,R):
-    H,W=R.shape; O=np.zeros((H,W,6),np.float32)
+def lies(Z,R,c0=0,WW=0):
+    H,W=R.shape
+    if WW==0: WW=W
+    O=np.zeros((H,W,6),np.float32)
     for c in nb.prange(W):
-        an=(c+.5)/W*2*np.pi; sa=np.sin(an); ca=np.cos(an)
+        an=(c+c0+.5)/WW*2*np.pi; sa=np.sin(an); ca=np.cos(an)
         for r_ in range(H):
             r=R[r_,c]
             if r<0: continue
@@ -121,11 +125,13 @@ def lies(Z,R):
             O[r_,c]=(h,gx,gy,bx,by,cv)
     return O
 @nb.njit(parallel=True,cache=True)
-def lit(Z,R,Hh,S,DIR):
+def lit(Z,R,Hh,S,DIR,c0=0,WW=0):
     """How much of the sun reaches a point at each of its places S (keys, tries, 3), and in the last channel how much sky does"""
-    H,W=R.shape; K,T,_=S.shape; O=np.zeros((H,W,K+1),np.float32)
+    H,W=R.shape
+    if WW==0: WW=W
+    K,T,_=S.shape; O=np.zeros((H,W,K+1),np.float32)
     for c in nb.prange(W):
-        an=(c+.5)/W*2*np.pi; sa=np.sin(an); ca=np.cos(an)
+        an=(c+c0+.5)/WW*2*np.pi; sa=np.sin(an); ca=np.cos(an)
         for r_ in range(H):
             r=R[r_,c]
             if r<0: continue
@@ -178,38 +184,60 @@ def land(drops, seed=11):
     return np.clip(Z.astype(np.float32).astype(np.float64),0,None)*2450-60
 
 
+CROWN=json.load(open(OUT.parents[1]/'src'/'world'/'crown.json'))
+def cracks(Z,seed=5):
+    """Where the great mountain is broken: lines that wander down it from the break in its crown, forking, as (x0,y0,z0,x1,y1,z1,width0,width1)"""
+    g=np.random.default_rng(seed); a=np.radians(343); r=R0+.46*D*CELL; top=np.array([np.sin(a)*r,-np.cos(a)*r]); us=-top/np.hypot(*top); side=np.array([-us[1],us[0]]); out=[]
+    def run(p,way,w,left,depth):
+        k=0
+        while left>0 and w>2:
+            step=g.uniform(90,260); turn=way+g.uniform(.35,1.0)*(1 if k%2 else -1)*(1-.35*depth); q=p+step*(us*np.cos(turn)+side*np.sin(turn)); w1=w*g.uniform(.86,.98)
+            hq=far(Z,*q)
+            if hq<430: break
+            w1=min(w1,(hq-430)/25+2); n=int(step/22)+1; pts=[p+(q-p)*i/n for i in range(n+1)]; hs=[far(Z,*o)+3 for o in pts]
+            for i in range(n): out.append((*pts[i],hs[i],*pts[i+1],hs[i+1],w+(w1-w)*i/n,w+(w1-w)*(i+1)/n))
+            if depth<3 and g.random()<.34: run(q,way+g.choice([-1,1])*g.uniform(.45,1.),w1*.62,left*g.uniform(.35,.6),depth+1)
+            p=q; w=w1; left-=step; k+=1
+    for way,far_ in((-1.3,1500),(-.62,1900),(-.05,2000),(.5,1900),(1.1,1600)):
+        start=top+(us*np.cos(way)+side*np.sin(way))*330; run(start,way,13.,far_,0)
+    return np.array(out)
+@nb.njit(parallel=True,cache=True)
+def nearest(P,S):
+    """For each point the distance to the nearest line over its half width there, and that distance in metres"""
+    H,W,_=P.shape; O=np.full((H,W,2),1e9,np.float32)
+    for r in nb.prange(H):
+        for c in range(W):
+            x,y,z=P[r,c]
+            if z<-900: continue
+            for s in S:
+                ax,ay,az=s[0],s[1],s[2]; bx,by,bz=s[3]-ax,s[4]-ay,s[5]-az; t=((x-ax)*bx+(y-ay)*by+(z-az)*bz)/(bx*bx+by*by+bz*bz+1e-9); t=min(max(t,0.),1.)
+                d=np.sqrt((x-ax-t*bx)**2+(y-ay-t*by)**2+(z-az-t*bz)**2); w=s[6]+(s[7]-s[6])*t; q=d/w
+                if q<O[r,c,0]: O[r,c,0]=q
+                if d<O[r,c,1]: O[r,c,1]=d
+    return O
+def along(lines,u,v):
+    """Degrees from each place of the picture to the nearest of some lines drawn on it"""
+    o=np.full(u.shape,1e9)
+    for l in lines:
+        for (ax,ay),(bx,by) in zip(l[:-1],l[1:]):
+            t=np.clip(((u-ax)*(bx-ax)+(v-ay)*(by-ay))/((bx-ax)**2+(by-ay)**2),0,1); o=np.minimum(o,np.hypot(u-ax-t*(bx-ax),v-ay-t*(by-ay)))
+    return o
+def seams(Z,R,G,PW,PH,P0):
+    """How the great mountain is broken, over the picture's columns from P0: x how brightly gold shines there, y when it comes there as it rises, z how far the nearest break is, over a half under the crown and under a half in it"""
+    H,W=R.shape; an=(np.arange(W)+P0+.5)/PW*2*np.pi; X=np.sin(an)*R; Y=-np.cos(an)*R; P=np.stack([X,Y,np.where(R<0,-999,G[...,0])],-1).astype(np.float64)
+    q=nearest(P,cracks(Z)); u=(np.arange(W)+P0+.5)/PW*360+np.zeros((H,1)); v=(E0+(np.arange(H)+.5)/H*(E1-E0))[:,None]+np.zeros((1,W))
+    e=along([CROWN['cut']]+CROWN['splits'],u,v)
+    glow=np.maximum(ss(1.25,.55,q[...,0]),np.exp(-q[...,1]/34.)*.34)
+    cx,cy=np.array(CROWN['cut']).T; under=np.sign(np.interp(u,cx,cy,left=99,right=99)-v)
+    return np.stack([glow,np.clip((G[...,0]-100)/2100,0,1),.5+under*np.minimum(e/EDGE,1)*.5],-1)
+EDGE=.6 # degrees: farRange.ts has it too
+def save_seams(S):
+    for tag,k in(('',1),('.small',2)):
+        im=S.reshape(S.shape[0]//k,k,S.shape[1]//k,k,3).mean((1,3)); Image.fromarray((np.clip(im,0,1)*255+.5).astype(np.uint8),'RGB').save(OUT/f'seams{tag}.avif',quality=72,subsampling='4:4:4',speed=4)
+
 if __name__=='__main__':
     Z=land(int(sys.argv[1]) if len(sys.argv)>1 else 1000000); print('worn down',flush=True)
-    t0=time.time(); W,H=PW*SS,PH*SS; R=look(Z,W,H); G=lies(Z,R); print('lies',round(time.time()-t0,1),flush=True)
-    r1=R[::SS,::SS]; S=np.array([[arc((k+d)*.5) for d in(-.045,-.015,.015,.045)] for k in KEYS]); S[...,1]=np.maximum(S[...,1],.03); Q=lit(Z,r1,G[::SS,::SS,0],S,10); print('lit',round(time.time()-t0,1),flush=True)
-    an=(np.arange(W)+.5)/W*2*np.pi; hit=R>=0; X=(np.sin(an)*R).astype(np.float64); Y=(-np.cos(an)*R).astype(np.float64); h=G[...,0]
-    n=np.stack([-G[...,1],np.ones_like(h),-G[...,2]],-1); n/=np.linalg.norm(n,axis=-1,keepdims=True); b=np.stack([-G[...,3],np.ones_like(h),-G[...,4]],-1); b/=np.linalg.norm(b,axis=-1,keepdims=True)
-    up=n[...,1]; bup=b[...,1]; cv=G[...,5]; Qs=np.repeat(np.repeat(Q,SS,0),SS,1); ao=Qs[...,4]
-    big=fbm(X,Y,1/900.,4,40); mid=fbm(X,Y+h*.5,1/90.,5,60); fine=fbm(X,Y+h*.7,1/14.,4,80); bed=fbm(X*.2+big*160,(h+X*.13+Y*.08+big*260)*1.,1/62.,4,90)
-    lin=lambda q: np.array([(int(q[i:i+2],16)/255)**2.2 for i in(0,2,4)])
-    mix=lambda a,b_,k: a*(1-k[...,None])+b_*k[...,None]
-    rock=mix(mix(np.broadcast_to(lin('6f6a6b'),X.shape+(3,)),lin('a39a92'),ss(.36,.72,bed)*.75),lin('4b4c55'),ss(.46,.74,mid)*.6); rock=mix(rock,lin('8a7765'),ss(.5,.75,big)*.35); rock=rock*(.72+.56*fine)[...,None]
-    scree=mix(np.broadcast_to(lin('9a9288'),X.shape+(3,)),lin('7d776f'),ss(.4,.7,fine)); sc=ss(.62,.76,bup)*ss(-.10,.06,cv)*ss(.35,.6,mid); c=mix(rock,scree,sc*.8)
-    line=640+260*(big-.5)*2; green=ss(line+160,line-160,h+(mid-.5)*300)*ss(.52,.72,up*.5+bup*.5); fell=mix(np.broadcast_to(lin('66793f'),X.shape+(3,)),lin('868a52'),ss(.4,.7,mid)); fell=mix(fell,lin('4b6035'),ss(.5,.75,fine)*.6); c=mix(c,fell,green)
-    wood=ss(430,250,h+(big-.5)*320+(mid-.5)*160)*ss(.50,.64,bup)*ss(.40,.52,mid*.5+big*.5+.06); tree=.35+1.1*ss(.35,.75,fbm(X,Y+h*.9,1/7.,2,120)); c=mix(c,lin('33502c')*tree[...,None],wood)
-    low=980+300*(big-.5); snow=ss(low,low+420,h+(mid-.5)*420+cv*120)*ss(.40,.58,up*.6+bup*.4+(fine-.5)*.22); gully=ss(low-260,low+120,h)*ss(.02,.14,cv)*ss(.34,.5,bup)*.9; snow=np.maximum(snow,gully); c=mix(c,lin('f1f4fb'),snow)
-    c=c*(.55+.45*np.clip(ao*1.25,0,1))[...,None]
-    clear=np.where(hit,np.exp(-(R-2600)/9500*np.exp(-np.maximum(h,0)/2100)),0); a=np.where(hit,.35+.65*(clear-.35)/.65,0); print('clear',clear[hit].min(),clear[hit].max())
-    def down(q): return q.reshape(PH,SS,PW,SS,-1).mean((1,3))
-    w=hit.astype(np.float64)[...,None]; ws=down(w); cs=down(c*w)/np.maximum(ws,1e-6); ns=down(n*w); ns/=np.linalg.norm(ns,axis=-1,keepdims=True)+1e-9; al=down((a*w[...,0])[...,None])/np.maximum(ws,1e-6)
-    cover=ws[...,0]; alpha=np.where(cover>.02,np.where(cover>.5,np.maximum(al[...,0],.35),.35*cover),0)
-    # past the edge the colours run on into the sky, so that no dark rim is read there
-    for ax in range(6):
-        e=cover<=.02; 
-        for s in((1,0),(-1,0),(0,1),(0,-1)):
-            q=np.roll(cs,s,(0,1)); k=e&(np.roll(~e,s,(0,1))); cs[k]=q[k]; qn=np.roll(ns,s,(0,1)); ns[k]=qn[k]; cover=np.where(k,.021,cover); e=cover<=.02
-    enc=lambda q: (np.clip(q,0,1)*255+.5).astype(np.uint8)
-    P=np.concatenate([enc(np.sqrt(np.clip(cs,0,1))),enc(alpha)[...,None]],-1)[::-1]; save('paint',P,64)
-    keys=np.array([arc(k*.5) for k in KEYS]); lm=np.clip(np.einsum('hwc,kc->hwk',n,keys),0,1)*Qs[...,:4]; ls=down(lm*w)/np.maximum(ws,1e-6); cover=ws[...,0]
-    for ax in range(6):
-        e=cover<=.02
-        for q_ in((1,0),(-1,0),(0,1),(0,-1)):
-            q=np.roll(ls,q_,(0,1)); k=e&(np.roll(~e,q_,(0,1))); ls[k]=q[k]; cover=np.where(k,.021,cover); e=cover<=.02
-    L=enc(np.sqrt(np.clip(ls,0,1)))[::-1]; save('light',L,60)
+    P,L,R,G=picture(Z,PW,PH,SS,0,PW); save('paint',P,64); save('light',L,60)
+    a,b=(round(CROWN[k]/360*PW) for k in('from','to')); q=np.arange(a,b)%PW; save_seams(seams(Z,R[:,q],G[:,q],PW,PH,a)[::-1])
     top=np.where((P[...,3]>4).any(0),PH-(P[...,3]>4).argmax(0),0)/PH; w=PW//128
     print('TOPS',[int(np.ceil(top[np.arange((i-1)*w,(i+1)*w+1)%PW].max()*100)+1) for i in range(128)])

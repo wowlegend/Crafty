@@ -3,7 +3,8 @@ import {
 } from 'three/tsl';
 import type { Color, Vector3 } from 'three';
 import type { Float, UniformOf, Vec3 } from '../types/nodes.ts';
-import { airOf, makeAir, AIR_BETA, CLEAR, MIST_FLOOR, MIST_RISE } from './air.ts';
+import { airOf, makeAir, AIR_BETA, CLEAR, MIST_RISE } from './air.ts';
+import { mistBed } from './mistBed.ts';
 import { skyFrameRef, moodRef } from './mood.ts';
 import { horizonAirNode } from './skyDomeNodeMaterial.ts';
 
@@ -18,6 +19,7 @@ const u = {
   // Nor is a storm's: its deck of cloud stands before the dome, darker than the horizon would be.
   open: each(1, () => (1 - Math.min(1, Math.max(0, moodRef.current - 1))) * (1 - 0.85 * skyFrameRef.current.storm)),
   mist: each(0, () => air.mist),
+  bed: each(29, () => mistBed.at),
   color: each(air.color, () => air.color),
   leeward: each(air.leeward, () => air.leeward),
   sunward: each(air.sunward, () => air.sunward),
@@ -28,9 +30,9 @@ const u = {
 
 const FAIR = CLEAR[3];
 
-/** The mist's optical depth from height `y0` to `y1` over `d` metres: its density falls off by e every MIST_RISE. */
-export function mistDepthNode(density: Float, y0: Float, y1: Float, d: Float) {
-  const a = exp(min(max(y0.sub(MIST_FLOOR).negate().div(MIST_RISE), -40), 0.7));
+/** The mist's optical depth from height `y0` to `y1` over `d` metres, where it lies on `bed`: its density falls off by e every MIST_RISE. */
+export function mistDepthNode(density: Float, y0: Float, y1: Float, d: Float, bed: Float) {
+  const a = exp(min(max(y0.sub(bed).negate().div(MIST_RISE), -40), 0.7));
   const rise = max(y1.sub(y0).div(MIST_RISE), -8).add(0.0031); // never quite level: the sum below divides by it
   const k = float(1).sub(exp(rise.negate())).div(rise);
   return density.mul(a).mul(d).mul(max(k, 0));
@@ -63,7 +65,7 @@ export const throughAirNode = Fn(([rgb, point, eye]: [Vec3, Vec3, Vec3]) => {
     const hazed = plain.mul(through).add(lit.mul(vec3(1).sub(through)));
     // The mist lies in banks a few hundred metres across.
     const banks = sin(point.x.mul(0.013).add(sin(point.z.mul(0.009)).mul(1.7))).mul(sin(point.z.mul(0.011).add(sin(point.x.mul(0.007)).mul(1.9)))).mul(0.35).add(0.85);
-    const veil = float(1).sub(exp(mistDepthNode(u.mist.mul(banks), eye.y, point.y, d.sub(MIST_FROM)).negate()));
+    const veil = float(1).sub(exp(mistDepthNode(u.mist.mul(banks), eye.y, point.y, d.sub(MIST_FROM), u.bed).negate()));
     seen.assign(mix(hazed, mix(u.mistColor, u.sunward, glow.mul(0.8)), veil.mul(0.94)));
   });
   return seen;

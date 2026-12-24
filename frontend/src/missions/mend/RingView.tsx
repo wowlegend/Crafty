@@ -1,5 +1,6 @@
 // RingView.tsx: the great broken ring before the Hearth as it is drawn (ring.ts says which pieces have joined): round steps, six
 // pieces lying where they fell or standing in gold, and the five stones that lead away.
+import { crownLive } from '../../world/crown.ts';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
@@ -97,7 +98,7 @@ function Ways({ ring }: { ring: HomeRing }) {
 /** The steps: the gold climbs them a share for each piece that has joined, up to the ring's foot. */
 function Steps({ ring, close }: { ring: HomeRing; close: boolean }) {
   const mesh = useRef<THREE.Mesh>(null);
-  useFrame(() => { if (mesh.current) mesh.current.userData.mended = PARTS.reduce((n, id) => n + ease((ageOf(ring, id) - JOIN.full + 300) / 1500), 0) / PARTS.length; });
+  useFrame(() => { if (mesh.current) crownLive.mended = mesh.current.userData.mended = PARTS.reduce((n, id) => n + ease((ageOf(ring, id) - JOIN.full + 300) / 1500), 0) / PARTS.length; });
   return <mesh ref={mesh} geometry={steps()} material={mendedSteps()} castShadow={close} receiveShadow />;
 }
 

@@ -43,7 +43,8 @@ try {
         if (stand) { b.clear(); b.stand({ position: [stand[0], (b.groundAt({ x: stand[0], z: stand[1] }) ?? 52) + 2.2, stand[1]] }); b.look({ heading: stand[2], pitch: stand[3] }); } else b.pose({ position: up(eye), lookAt: up(look) });
       }, s);
       await p.page.evaluate((at) => window.__craftyLookbook.setCycle(at), s.at);
-      await delay(s.wait ?? 5000);
+      await delay(s.wait ?? 4000);
+      await p.page.waitForFunction(() => window.__craftyLookbook.skyWhole(), null, { timeout: 40000, polling: 200 }).catch(() => console.log(s.name, 'before its clouds'));
       await p.page.evaluate(({ at, stand }) => { const b = window.__craftyLookbook; b.setCycle(at); b.clearHostiles({ radius: 30 }); if (stand) b.look({ heading: stand[2], pitch: stand[3] }); }, s);
       await delay(1200);
       await p.page.screenshot({ path: join(out, `${s.name}.jpg`), type: 'jpeg', quality: 88, timeout: 60000 });

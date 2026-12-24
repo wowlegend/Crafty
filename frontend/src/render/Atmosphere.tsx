@@ -31,6 +31,7 @@ import { aimShadow, makeShadowAim } from './shadowAim.ts';
 import { cratesQuery, mobsQuery, alliesQuery } from '../ecs/world.ts';
 import { FLASH_COLOR, hemiWithFlash } from '../game/lightning.ts';
 import { createHeightFogNode } from './heightFogNode.ts';
+import { settleMist } from './mistBed.ts';
 
 // The shadow's DYNAMIC CASTERS that live in the ECS (render/shadowSchedule.js): mobs and villagers, squad allies, and a lord's
 // crate (the other drops cast none). 
@@ -171,6 +172,7 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }: { shadow
     const rate = st.dawnRush ? DAWN_RUSH_UNITS_PER_SECOND : GAME_UNITS_PER_SECOND;
     const cycle = liveCycle(followSkyClock(skyClock, st.gameTime, delta, rate));
     advanceWind(delta, st.weatherMoodBoost);
+    settleMist(camera.position.x, camera.position.z, delta);
     const m = sampleMood(moodRef.current, cycle, skyFrameRef.current, bloodSky.at?.(st, cycle)); // what every other reader reads (Sun, MoodGradeDriver, Terrain, FarField)
     // Under the ground the sky's light is what comes in there. The land wears its own number for it, and is told what this one took (terrainNodeMaterial.ts).
     const open = followEyeLight(delta);

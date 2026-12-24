@@ -5,8 +5,9 @@
 // the light still walks over them from morning to evening.
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial, type Node } from 'three/webgpu';
-import { cameraPosition, dot, float, max, min, mix, mrt, normalize, positionLocal, smoothstep, texture, uniform, uv, varying, vec2, vec3, vec4 } from 'three/tsl';
+import { attribute, cameraPosition, dot, float, max, min, mix, mrt, normalize, positionLocal, sin, smoothstep, step, texture, uniform, uv, varying, vec2, vec3, vec4 } from 'three/tsl';
 import { fromAfarNode, throughAirNode } from '../render/heightFogNode.ts';
+import type { Float } from '../types/nodes.ts';
 import { cloths } from './farLandMaps.ts';
 import { hexLinear } from './farPalette.ts';
 import { skyFrameRef } from '../render/mood.ts';
@@ -14,6 +15,7 @@ import { RANGE_HIGH, RANGE_LOW, rangeHere, rangeHides, rangePicture } from '../r
 import { packPhoto } from '../render/packPictures.ts';
 import { SMALL } from '../render/sward/swardShaders.ts';
 import { shown } from '../utils/turns.ts';
+import { CROWN, crownLive, crownShape, toward } from './crown.ts';
 
 /** The shares of the light's half day the pictures were lit at, and the sun's bearing at its noon. */
 const KEYS = [0.07, 0.35, 0.65, 0.93] as const, NOON = Math.atan2(-55, -52);
@@ -21,20 +23,21 @@ const KEYS = [0.07, 0.35, 0.65, 0.93] as const, NOON = Math.atan2(-55, -52);
 const AWAY = 2930;
 /** How high the range stands round the horizon from north by east, hundredths of the band: what lies over it is sky, and is not drawn. */
 const TOPS = [
-  41, 41, 41, 39, 37, 45, 69, 77, 84, 88, 88, 87, 80, 80, 75, 64, 41, 28, 41, 47, 47, 47, 45, 46, 46, 39, 39, 39, 38, 35, 30, 28,
-  27, 23, 22, 22, 22, 18, 20, 24, 27, 29, 30, 30, 23, 24, 24, 24, 23, 23, 17, 15, 24, 26, 26, 29, 31, 31, 30, 30, 30, 30, 41, 48,
-  54, 54, 53, 51, 52, 60, 66, 82, 90, 90, 89, 84, 84, 80, 74, 74, 58, 52, 42, 49, 50, 50, 39, 38, 38, 36, 29, 26, 30, 30, 29, 27,
-  25, 24, 23, 20, 24, 30, 35, 37, 37, 29, 29, 28, 24, 22, 24, 24, 24, 24, 24, 23, 22, 26, 42, 42, 42, 47, 51, 51, 51, 45, 43, 41,
+  36, 32, 29, 29, 29, 29, 34, 35, 35, 33, 33, 30, 32, 32, 32, 29, 23, 23, 35, 40, 40, 40, 38, 38, 38, 33, 34, 34, 33, 30, 26, 24,
+  23, 18, 19, 19, 18, 15, 17, 20, 23, 25, 25, 25, 20, 21, 21, 20, 19, 19, 14, 13, 19, 22, 22, 25, 26, 26, 25, 25, 25, 25, 35, 41,
+  45, 45, 44, 42, 44, 52, 56, 70, 76, 76, 75, 72, 72, 68, 63, 63, 48, 44, 35, 42, 42, 42, 34, 32, 32, 31, 24, 22, 26, 26, 25, 23,
+  21, 21, 19, 17, 20, 25, 29, 31, 31, 24, 24, 24, 20, 18, 20, 21, 21, 22, 23, 31, 31, 41, 62, 70, 77, 92, 92, 91, 87, 73, 65, 46,
 ] as const;
 const ROWS = 5, FADE_IN = 4;
+/** How far from a break its gold is told, degrees (scripts/art/bake-range.py EDGE). */
+const EDGE = 0.6;
 
 function band() {
   const n = TOPS.length, place: number[] = [], at: number[] = [], index: number[] = [];
   for (let i = 0; i <= n; i++) {
-    const round = (i / n) * Math.PI * 2;
     for (let j = 0; j <= ROWS; j++) {
-      const v = (j / ROWS) * (TOPS[i % n]! / 100), up = THREE.MathUtils.degToRad(RANGE_LOW + (RANGE_HIGH - RANGE_LOW) * v);
-      place.push(Math.sin(round) * Math.cos(up) * AWAY, Math.sin(up) * AWAY, -Math.cos(round) * Math.cos(up) * AWAY);
+      const v = (j / ROWS) * (TOPS[i % n]! / 100);
+      place.push(...toward([(i / n) * 360, RANGE_LOW + (RANGE_HIGH - RANGE_LOW) * v], AWAY));
       at.push(i / n, 1 - v);
       if (i < n && j < ROWS) {
         const a = i * (ROWS + 1) + j, b = a + ROWS + 1;
@@ -95,32 +98,55 @@ async function picture(name: string) {
 export interface FarRange { mesh: THREE.Object3D; follow(eye: THREE.Vector3, delta: number): void; dispose(): void }
 export function createFarRange(): FarRange {
   const hours = uniform(new THREE.Vector4()), key = uniform(new THREE.Color()), sky = uniform(new THREE.Color());
-  const none = rangePicture.value;
+  const none = rangePicture.value, sunny = new THREE.Texture(), lits: { value: THREE.Texture }[] = [];
   rangeHere.value = 0;
-  const painted = rangePicture.sample(uv()), lit = texture(new THREE.Texture(), uv());
-  // A ridge's edge is half sky, which would read as thick air and draw a pale line along it: the air is read a little lower.
-  const within = rangePicture.sample(uv().add(vec2(0, 4 / 512)));
-  // Both pictures hold square roots, so that eight bits do for the dark gullies too.
-  const albedo = painted.rgb.mul(painted.rgb), sun = dot(lit.mul(lit), hours);
+  const seams = texture(new THREE.Texture()), mended = uniform(0), time = uniform(0), gold = uniform(0);
   const dir = normalize(varying(positionLocal)), low = smoothstep(0.075, -0.004, dir.y);
-  // From high up the land's edge lies under the horizon: the foot of the range goes into the air there, not to a cut.
-  const clean = max(painted.a, max(within.a, 0.35)).mul(smoothstep(-0.0165, 0.004, dir.y)).pow(mix(30, 1, rangeHere)); // it comes out of the haze
-  const seen = fromAfarNode(albedo.mul(key.mul(sun).add(sky)), dir, clean, low);
-  const material = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false });
-  material.colorNode = vec4(seen.rgb, seen.a.mul(rangeHides(painted.a)).mul(rangeHere));
-  // It goes with the eye as the dome does: the sky's motion is right for it, and it takes no part in the mask of what the temporal filter leaves alone.
-  material.mrtNode = mrt({ velocity: vec4(0) });
-  material.name = 'far range';
-  const mesh = new THREE.Mesh(band(), material);
+  /** What stands at a point of the picture, `deep` in the broken stone, 0 on its face. */
+  const material = (deep: Float | null) => {
+    const painted = rangePicture.sample(uv()), lit = texture(sunny, uv());
+    lits.push(lit);
+    // A ridge's edge is half sky, which would read as thick air and draw a pale line along it: the air is read a little lower.
+    const within = rangePicture.sample(uv().add(vec2(0, 4 / 512)));
+    // The gold: along a crack as far as it has risen, and at the break itself, where it holds the pieces up from the first.
+    const east = uv().x.mul(360), seam = seams.sample(vec2(east.add(step(east, 180).mul(360)).sub(CROWN.from).div(CROWN.to - CROWN.from), uv().y));
+    const crack = seam.x.mul(smoothstep(-0.05, 0.02, mended.mul(0.72).add(0.34).sub(seam.y)));
+    const off = seam.z.sub(0.5).abs().mul(2 * EDGE).toVar(), rim = max(smoothstep(0.085, 0.035, off), off.mul(-5).exp().mul(0.42));
+    const shines = max(crack, rim.mul(mended.mul(0.45).add(0.55))).toVar(), heart = smoothstep(0.55, 0.95, shines).toVar();
+    const breath = sin(time.mul(0.6).add(uv().y.mul(9))).mul(0.12).add(1);
+    const glow = mix(vec3(1.5, 0.72, 0.1).mul(min(shines, 0.5).pow(1.5)), vec3(3.4, 1.9, 0.36), heart).mul(gold).mul(breath);
+    // Both pictures hold square roots, so that eight bits do for the dark gullies too.
+    const albedo = painted.rgb.mul(painted.rgb), sun = dot(lit.mul(lit), hours) as Float;
+    // From high up the land's edge lies under the horizon: the foot of the range goes into the air there, not to a cut.
+    const clean = max(painted.a, max(within.a, 0.35)).mul(smoothstep(-0.0165, 0.004, dir.y)).pow(mix(30, 1, rangeHere)); // it comes out of the haze
+    const rays = key as unknown as Node<'vec3'>, dome = sky as unknown as Node<'vec3'>, light = rays.mul(sun).add(dome), shade = rays.mul(0.12).add(dome);
+    const stone = deep ? albedo.mul(mix(float(1), float(0.3), deep)).mul(mix(light, shade, deep)) : albedo.mul(light);
+    const from = deep ? glow.add(vec3(1.1, 0.55, 0.09).mul(gold).mul(smoothstep(0.55, 0.1, deep)).mul(smoothstep(0, 0.1, deep))) : glow;
+    const seen = fromAfarNode(stone.mul(heart.mul(0.7).oneMinus()).add(from), dir, clean, low);
+    const m = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false, side: deep ? THREE.DoubleSide : THREE.FrontSide });
+    m.colorNode = vec4(seen.rgb, seen.a.mul(deep ? max(rangeHides(painted.a), step(0.05, deep)) : rangeHides(painted.a).mul(smoothstep(0.48, 0.52, seam.z))).mul(rangeHere));
+    // It goes with the eye as the dome does: the sky's motion is right for it, and it takes no part in the mask of what the temporal filter leaves alone.
+    m.mrtNode = mrt({ velocity: vec4(0) });
+    m.name = 'far range';
+    return m;
+  };
+  const mesh = new THREE.Mesh(band(), material(null));
   Object.assign(mesh, { name: 'far-range', renderOrder: -1, frustumCulled: false, visible: false });
-  const under = plain(key as unknown as Node<'vec3'>, sky as unknown as Node<'vec3'>), both = new THREE.Group().add(under, mesh);
+  // The pieces of the great mountain's crown (crown.ts), each hanging, and stirring a little, until it is home.
+  const piece = attribute<'vec3'>('piece', 'vec3'), loose = smoothstep(piece.x.sub(0.16), piece.x, mended).oneMinus();
+  const crown = new THREE.Mesh(crownShape(AWAY), material(varying(piece.z) as unknown as Float)), { material: own } = crown;
+  const drift = vec3(sin(time.mul(0.23).add(piece.y)).mul(5), sin(time.mul(0.31).add(piece.y.mul(1.7))).mul(11), sin(time.mul(0.19).add(piece.y.mul(2.3))).mul(5));
+  own.positionNode = mix(positionLocal, attribute<'vec3'>('apart', 'vec3').add(drift), loose);
+  Object.assign(crown, { name: 'far-crown', renderOrder: -0.9, frustumCulled: false, visible: false });
+  const under = plain(key as unknown as Node<'vec3'>, sky as unknown as Node<'vec3'>), both = new THREE.Group().add(under, mesh, crown);
 
   let worn: THREE.Texture[] = [], gone = false;
-  shown().then(async () => [await picture('paint'), await picture('light')]).then((came) => { // the first picture of the world waits for nothing it can do without
+  shown().then(async () => [await picture('paint'), await picture('light'), await picture('seams')]).then((came) => { // the first picture of the world waits for nothing it can do without
     if (gone) { for (const t of came) t.dispose(); return; }
     worn = came;
-    rangePicture.value = came[0]!; lit.value = came[1]!;
-    mesh.visible = true;
+    rangePicture.value = came[0]!; seams.value = came[2]!;
+    for (const l of lits) l.value = came[1]!;
+    mesh.visible = crown.visible = true;
   }, (error) => console.warn('The horizon stays without its mountains:', error));
 
   return {
@@ -132,8 +158,11 @@ export function createFarRange(): FarRange {
       key.value.copy(f.keyColor).multiplyScalar(f.keyIntensity / Math.PI);
       sky.value.copy(f.hemiSky).multiplyScalar(f.hemiIntensity / Math.PI);
       sky.value.r += f.ambient.r * f.ambientIntensity / Math.PI; sky.value.g += f.ambient.g * f.ambientIntensity / Math.PI; sky.value.b += f.ambient.b * f.ambientIntensity / Math.PI;
-      if (mesh.visible) rangeHere.value = Math.min(1, rangeHere.value + delta / FADE_IN);
+      time.value += delta;
+      mended.value += (crownLive.mended - mended.value) * (Math.abs(crownLive.mended - mended.value) > 0.9 ? 1 : Math.min(1, delta * 0.4));
+      gold.value = 1.3 - 0.2 * f.daylight;
+      if (mesh.visible) rangeHere.value = (window as { __craftySkyAtOnce?: boolean }).__craftySkyAtOnce ? 1 : Math.min(1, rangeHere.value + delta / FADE_IN);
     },
-    dispose() { gone = true; rangeHere.value = 0; rangePicture.value = none; for (const m of [mesh, under]) { m.geometry.dispose(); m.material.dispose(); } for (const t of worn) t.dispose(); },
+    dispose() { gone = true; rangeHere.value = 0; rangePicture.value = none; for (const m of [mesh, crown, under]) { m.geometry.dispose(); m.material.dispose(); } for (const t of worn) t.dispose(); },
   };
 }

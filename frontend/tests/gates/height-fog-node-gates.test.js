@@ -41,7 +41,7 @@ describe('the hour\'s air', () => {
 });
 
 describe('mist', () => {
-  const depth = (y0, y1, d) => evalNode(mistDepthNode(float(0.007), float(y0), float(y1), float(d)));
+  const depth = (y0, y1, d) => evalNode(mistDepthNode(float(0.007), float(y0), float(y1), float(d), float(MIST_FLOOR)));
   it('lies in the valley: looking down into it is thick, along a ridge is clear, and level sight has no seam', () => {
     expect(depth(60, MIST_FLOOR, 500)).toBeGreaterThan(depth(60, 60, 500) * 4);
     expect(depth(40, 40.05, 500)).toBeCloseTo(depth(40, 40.2, 500), 1);
