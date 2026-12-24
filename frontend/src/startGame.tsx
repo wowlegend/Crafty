@@ -2,7 +2,7 @@ import React, { type ReactElement } from 'react';
 import App from './App.jsx';
 import { ErrorBoundary } from './ui/ErrorBoundary.tsx';
 import { useGameStore } from './store/useGameStore.jsx';
-import { bootWorld, bootNoteWaits } from './game/worldBoot.js';
+import { bootBroke, bootWorld, bootNoteWaits } from './game/worldBoot.js';
 import { sessionStore } from './game/worldSwitch.ts';
 import { listWorlds, readWorld, pruneEmptySlots, emptyPlaceholder } from './game/worldSaves.js';
 import { invitedTo, toOpenWorld } from './net/invited.ts';
@@ -14,7 +14,7 @@ import { invitedTo, toOpenWorld } from './net/invited.ts';
  */
 export function startGame(root: { render(el: ReactElement): void }) {
   const play = () => root.render(
-    <ErrorBoundary>
+    <ErrorBoundary onCrash={() => bootBroke(sessionStore(), useGameStore.getState()._bootAttempt)}>
       <App />
     </ErrorBoundary>
   );

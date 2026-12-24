@@ -4,11 +4,12 @@ import React from 'react';
 import { create } from 'zustand';
 import { render, act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { useGameStore } from '../../src/store/useGameStore';
-import { attemptBoot, bootWorld, leaveTabNote } from '../../src/game/worldBoot.js';
+import { attemptBoot, attemptInSight, bootWorld, leaveTabNote, settleBoot } from '../../src/game/worldBoot.js';
 import { writeWorld, listWorlds, readWorld } from '../../src/game/worldSaves.js';
 import { buildSaveData } from '../../src/game/saveSchema.js';
 import { DEFAULT_WORLD_SEED } from '../../src/world/worldSeed.js';
 import { STRINGS } from '../../src/i18n/strings.js';
+import { whenLoaded } from '../_support/whenLoaded.js';
 import { BootSettle } from '../../src/systems/BootSettle.jsx';
 
 /**
@@ -27,6 +28,8 @@ import { BootSettle } from '../../src/systems/BootSettle.jsx';
  *
  * A save that loads and then breaks the world as it mounts (the crash-loop breaker): the boot leaves an attempt at the
  * world in sessionStorage before the first render, and the world's first frame takes it back (systems/BootSettle.jsx).
+ * A page that saw the world break holds it at the next visit; one that only ended (the phone dropped it, the player
+ * would not wait, the browser itself fell over) holds it the second time in a row.
  * The stood-in world throws at mount for the world the test names, into the real ErrorBoundary; the crash screen's
  * Reload is a plain visit, which the test runs as the next page load. That visit must hold the world on the title and
  * say why, a refresh must hold it again, Open it anyway must load it, and a world that ran must be continued.
@@ -234,8 +237,8 @@ describe('a world that breaks as it mounts does not trap the tab in a reload loo
     // Page 1, a plain visit: the boot loads the newest world, and the world breaks as it mounts.
     let p = await pageLoad();
     expect(p.S()._sessionWorldId, 'SETUP: the boot did not load the newest world').toBe('local_keep');
-    expect(at().crash, 'SETUP: the stood-in world did not break as it mounted').toBe(true);
-    expect(JSON.parse(sessionStorage.getItem(ATTEMPT) || 'null'), 'the boot left no attempt before the world mounted').toEqual({ world: 'local_keep' });
+    expect(await whenLoaded(() => at().crash), 'SETUP: the stood-in world did not break as it mounted').toBe(true);
+    expect(JSON.parse(sessionStorage.getItem(ATTEMPT) || 'null'), 'the boot left no attempt before the world mounted').toEqual({ world: 'local_keep', broke: true });
     p.unload();
 
     // Page 2: the crash screen's Reload, a plain visit with no note. The save still breaks the world.
@@ -261,20 +264,68 @@ describe('a world that breaks as it mounts does not trap the tab in a reload loo
     // Page 4: the note asks for the world, so it loads (and breaks again: this is what the player chose).
     p = await pageLoad();
     expect(p.S()._sessionWorldId, 'a note naming the held world did not load it').toBe('local_keep');
-    expect(at().crash, 'the world the note asked for did not mount').toBe(true);
+    expect(await whenLoaded(() => at().crash), 'the world the note asked for did not mount').toBe(true);
     p.unload();
   }, 60000);
 
-  it('a page left while its scene is still downloading holds nothing: the next load continues the world', () => {
-    seedWorld('local_wait', 'Patient Vale', 9);
-    const saves = { listWorlds: () => [{ id: 'local_wait', name: 'Patient Vale', is_owner: true }], readWorld: () => buildSaveData({ ...useGameStore.getInitialState(), coins: 9 }, { position: { x: 0, y: 40, z: 0 } }) };
-    expect(bootWorld({ store: useGameStore, session: sessionStorage, saves }).kind, 'SETUP: the world did not load').toBe('world');
-    leaveTabNote(useGameStore.getState(), sessionStorage); // F5 at the title
-    expect(bootWorld({ store: useGameStore, session: sessionStorage, saves }).kind).toBe('world');
-    // PRESENCE: once the scene is about to mount, the same refresh holds the world.
-    attemptBoot(sessionStorage, useGameStore.getState()._bootAttempt);
-    leaveTabNote(useGameStore.getState(), sessionStorage);
-    expect(bootWorld({ store: useGameStore, session: sessionStorage, saves }).kind).toBe('held');
+  describe('a page that ends before its world has run', () => {
+    const world = () => buildSaveData({ ...useGameStore.getInitialState(), coins: 9 }, { position: { x: 0, y: 40, z: 0 } });
+    const saves = { listWorlds: () => [{ id: 'local_wait', name: 'Patient Vale', is_owner: true }], readWorld: world };
+    /** The tab opens the game: a page of its own, as far as the title. */
+    const opens = () => { useGameStore.setState(useGameStore.getInitialState(), true); return bootWorld({ store: useGameStore, session: sessionStorage, saves }).kind; };
+    const refresh = () => leaveTabNote(useGameStore.getState(), sessionStorage);
+    let sight = 'visible';
+    const look = (to) => { sight = to; document.dispatchEvent(new Event('visibilitychange')); };
+    const ends = [];
+    const mounts = () => { ends.push(attemptInSight(sessionStorage, useGameStore.getState()._bootAttempt)); };
+    beforeEach(() => { sight = 'visible'; vi.spyOn(document, 'visibilityState', 'get').mockImplementation(() => sight); });
+    afterEach(() => { for (const end of ends.splice(0)) end(); });
+
+    it('while its scene is still downloading: the next goes on with the world, however often', () => {
+      for (let i = 0; i < 4; i++) { expect(opens()).toBe('world'); refresh(); }
+    });
+
+    it('while the world mounts: the next goes on with it, and the second time in a row it is held', () => {
+      expect(opens()).toBe('world');
+      attemptBoot(sessionStorage, 'local_wait');
+      refresh();
+      expect(opens(), 'one refresh by a player who would not wait').toBe('world');
+      attemptBoot(sessionStorage, 'local_wait');
+      refresh();
+      expect(opens(), 'control: twice is a world that stops as it starts').toBe('held');
+    });
+
+    it('behind another app, where the phone dropped it: the next goes on with the world, however often', () => {
+      for (let i = 0; i < 3; i++) {
+        expect(opens()).toBe('world');
+        mounts();
+        look('hidden'); // and no more is heard of the page
+        ends.pop()();
+        sight = 'visible';
+      }
+    });
+
+    it('looked at again before the browser fell over, twice: it is held', () => {
+      for (let i = 0; i < 2; i++) {
+        expect(opens()).toBe('world');
+        mounts();
+        look('hidden'); look('visible');
+        ends.pop()();
+      }
+      expect(opens()).toBe('held');
+    });
+
+    it('a refresh is told from another app in front, and a world that has run leaves nothing whatever is in front', () => {
+      opens(); mounts();
+      window.dispatchEvent(new Event('pagehide')); look('hidden');
+      expect(JSON.parse(sessionStorage.getItem(ATTEMPT))).toEqual({ world: 'local_wait' });
+      ends.pop()();
+      sessionStorage.clear(); sight = 'visible';
+      opens(); mounts();
+      settleBoot(sessionStorage, 'local_wait');
+      look('hidden'); look('visible');
+      expect(sessionStorage.getItem(ATTEMPT)).toBeNull();
+    });
   });
 
   it('a world that ran is continued on the next visit: its attempt was taken back', async () => {

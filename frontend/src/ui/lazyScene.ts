@@ -7,7 +7,7 @@ import { cardFound } from '../render/rendererBackend.ts';
 import { askDevice } from '../render/askDevice.ts';
 import { loadBlockTexels } from '../world/blockTexels.js';
 import { useGameStore } from '../store/useGameStore.jsx';
-import { attemptBoot } from '../game/worldBoot.js';
+import { attemptInSight } from '../game/worldBoot.js';
 import { sessionStore } from '../game/worldSwitch.ts';
 import { reloadPage } from '../game/pageReload.ts';
 import { lineAnswers, orOpenAgain } from '../utils/openAgain.ts';
@@ -36,13 +36,13 @@ type Scene = Awaited<typeof scene>;
 export function GameScene(props: ComponentProps<Scene>) {
   const [loaded, setLoaded] = useState<{ Scene: Scene; error?: undefined } | { Scene?: undefined; error: unknown } | null>(null);
   useEffect(() => {
-    let mounted = true;
+    let mounted = true, end = () => {};
     scene.then((Scene) => {
       if (!mounted) return;
-      attemptBoot(sessionStore(), useGameStore.getState()._bootAttempt);
+      end = attemptInSight(sessionStore(), useGameStore.getState()._bootAttempt);
       setLoaded({ Scene });
     }, (error) => { if (mounted) setLoaded({ error }); });
-    return () => { mounted = false; };
+    return () => { mounted = false; end(); };
   }, []);
   if (loaded?.error) throw loaded.error;
   return loaded?.Scene ? createElement(OrNoCard, null, createElement(loaded.Scene, props)) : null;
