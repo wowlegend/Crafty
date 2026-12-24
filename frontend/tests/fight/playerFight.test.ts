@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Mob } from '../../src/ecs/entity.ts';
 import { GameMethods } from '../../src/GameMethods.ts';
 import { damageBy } from '../../src/arms/bladeBooks.ts';
+import { damageableInCone } from '../../src/combat/targeting.ts';
 import { ecs } from '../../src/ecs/world.ts';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { PlayerFight, onBlow, playerFight } from '../../src/fight/playerFight.ts';
@@ -15,6 +16,7 @@ import { deeds } from '../../src/game/playerDeeds.ts';
 import { form } from '../../src/powers/form.ts';
 import { weaponMoves, type Style } from '../../src/game/weapons.ts';
 import { bossCombat } from '../../src/game/bossCombat.ts';
+import { stepSlides } from '../../src/game/mobSlide.ts';
 import { worldNow } from '../../src/game/worldClock.ts';
 import { onThud } from '../../src/fight/thuds.ts';
 import { KITS, STYLES } from './kits.ts';
@@ -228,15 +230,20 @@ describe('a guard', () => {
     run(0.1);
     expect(f.me.move?.id).toMatch(/riposte$/);
   });
-  it('is let go in the saddle and in the water, as a blow meant there is', () => {
+  it('is down in the saddle, in the water and in the air a blow threw the hero into, and up again after while its button is held', () => {
     husk(1.4);
-    const { f, struck, run } = guarding(0.5);
-    f.press('light');
+    const { f, struck, run } = guarding(0.05);
+    f.press('light'); f.mean();
     f.afoot(false);
-    expect(blow(f, 'projectile', 'mob:7')).toBeNull();
-    f.afoot(true);
+    expect([blow(f, 'projectile', 'mob:7'), f.wears]).toEqual([null, null]);
+    f.afoot(true); f.letGo();
+    run(1 / 60);
+    expect(blow(f, 'projectile', 'mob:7'), 'and it turns nothing away: it is no fresh one').toBeCloseTo(0.15);
     run(1);
-    expect([f.me.guard.up, struck.length]).toEqual([false, 0]);
+    expect([f.me.guard.up, struck.length], 'nor is a blow meant there thrown here').toEqual([true, 0]);
+    f.afoot(false); f.guard(false); f.afoot(true);
+    run(0.1);
+    expect(f.me.guard.up).toBe(false);
   });
 });
 
@@ -378,6 +385,34 @@ describe('with the game\'s own books', () => {
       ecs.remove(e);
     }
   });
+  it.each(['light', 'heavy'] as const)('a gust throws whom the blade meets once it has met them, and everyone else as it is let go: the %s blow', (act) => {
+    const f = playerFight, dt = 1 / 60, hits: string[] = [], last = act === 'heavy' ? 'charged' : `light${lightsOf('knives')}`;
+    for (const z of [0.9, 1.6, 2.4]) {
+      const near = husk(z, { health: 1e6, maxHealth: 1e6 }), far = husk(6, { health: 1e6, maxHealth: 1e6 }), at = { ...HERE };
+      let struck = 0, stood = 0, live = NaN, went = NaN;
+      GameMethods.checkMobsInMeleeCone = (p, d, r, a) => damageableInCone(mobs, p, d, r, a, null);
+      GameMethods.damageMob = (id) => { if (id === near.id && f.me.move?.clip === last) { struck++; stood = near.position.z; } return near; };
+      useGameStore.setState({ gameCamera: ahead, equipment: { ...was.equipment, weapon: 'Galewing Knives' } } as never);
+      f.kit = { style: 'knives', moves: KITS.knives } as unknown as Kit;
+      f.books = damageBy({ current: { translation: () => ({ x: at.x, y: 0.95, z: at.z }) } } as never, (_way, reach) => reach);
+      f.afoot(false); f.afoot(true); f.behind = true;
+      for (let i = 0, n = 0; i < 260; i++) {
+        const m = f.me.move;
+        if (i === 5 || act === 'light' && n < lightsOf('knives') && m?.clip === `light${n}` && f.me.ms >= m.live[m.live.length - 1][1]) { f.press(act); n++; }
+        const o = f.step(dt, at, 0, 0, 0, 0); at.x += o.x; at.z += o.z;
+        if (f.me.move?.clip === last && f.me.ms + dt * 1400 >= f.me.move.live[0][0]) live ||= i;
+        if (far.slide) went ||= i;
+        near.heldUntil = 0; stepSlides(mobs, dt);
+      }
+      hits.push(`${z}: ${struck}`);
+      expect(near.position.z - stood, 'it is thrown all the way').toBeGreaterThan(2);
+      expect(went - live).toBeLessThan(2);
+      for (const e of [near, far]) ecs.remove(e);
+      mobs = [];
+    }
+    delete GameMethods.checkMobsInMeleeCone;
+    expect(hits).toEqual(['0.9: 1', '1.6: 1', '2.4: 1']);
+  });
   it('seen from behind, a mission is told which way the hero has turned', () => {
     const tried: number[][] = [];
     GameMethods.mission = { swing: (_at: Vec3, dir: Vec3, _heavy: boolean, _to: unknown, turned: Vec3) => { tried.push([dir.z, turned.x].map(Math.round)); return true; } } as never;
@@ -428,7 +463,7 @@ describe('under a pack', () => {
 });
 
 describe('on the move', () => {
-  const step = (f: PlayerFight, seconds: number, v = 0, y = 0) => { for (let t = 0; t < seconds; t += 1 / 60) f.step(1 / 60, { x: 0, y, z: 0 }, 0, 0, 0, v); };
+  const step = (f: PlayerFight, seconds: number, v = 0, y = 0) => { for (let t = 0; t < seconds; t += 1 / 60) { f.step(1 / 60, { x: 0, y, z: 0 }, 0, 0, 0, v); stepSlides(mobs, 1 / 60); } };
 
   it('the first cut of a run is a leap ahead, and not where a foe already stands at the chest', () => {
     const { f } = fighter();
@@ -440,15 +475,17 @@ describe('on the move', () => {
     f.press('light'); step(f, 0.05, 13);
     expect(f.me.move?.clip).toBe('light1');
   });
-  it.each(STYLES)('a leap\'s blow with the %s waits for the ground, and strikes there once', (style) => {
-    const e = husk(1.2), { f, struck } = fighter(style), fell: number[] = [];
-    const off = onThud((t) => { fell.push(t.weight); });
-    f.grounded = false; step(f, 0.3, 0, 3);
-    f.press('light'); step(f, 0.8, 0, 2);
-    expect([f.me.move?.clip, struck.length, f.drop]).toEqual(['fall', 0, true]);
-    f.grounded = true; step(f, 0.6);
-    expect([struck, fell.length, f.drop]).toEqual([[e.id], 1, false]);
-    off();
+  it.each(STYLES)('a leap\'s blow with the %s waits for the ground, and strikes there once, before the ground throws them back', (style) => {
+    for (const z of [0.9, 1.3]) {
+      const e = husk(z), { f, struck } = fighter(style), fell: number[] = [];
+      const off = onThud((t) => { fell.push(t.weight); });
+      f.grounded = false; step(f, 0.3, 0, 3);
+      f.press('light'); step(f, 0.8, 0, 2);
+      expect([f.me.move?.clip, struck.length, f.drop]).toEqual(['fall', 0, true]);
+      f.grounded = true; step(f, 0.6);
+      expect([z, struck, fell.length, f.drop]).toEqual([z, [e.id], 1, false]);
+      off(); ecs.remove(e); mobs = [];
+    }
   });
   it('a great blow let go early is a heavy one', () => {
     husk(1.4);

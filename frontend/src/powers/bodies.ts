@@ -11,6 +11,7 @@ import { floorUnderPoint } from '../game/mobFloor.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { net } from '../net/role.ts';
 import { reached, dragonOnLine } from '../arms/armsWorld.ts';
+import { hurtDragon } from '../arms/strike.ts';
 import { bodyRadius } from '../game/mobSlide.ts';
 import { burning, charged, touch, wet, type By, type Way, type World } from './states.ts';
 import { isMighty } from './elements.ts';
@@ -210,7 +211,7 @@ export function stepBodies(dt: number, w: World) {
       }
       if (!l.dragon && dragonOnLine(e.position.x, e.position.y, e.position.z, 0, 0, 0, bodyRadius(e) + 0.5)) {
         l.dragon = true;
-        useGameStore.getState().damageBoss?.(Math.round(w.blow(l.by) * 2.6));
+        hurtDragon(Math.round(w.blow(l.by) * 2.6), 'arcane');
         land(l, w, true);
       }
     }
