@@ -1,0 +1,376 @@
+{
+ "area": "foes",
+ "hands": "pad",
+ "results": [
+  {
+   "id": "foes-husk-slam",
+   "does": "a Husk has two blows: a swing, and a slam that costs far more and that a step back escapes",
+   "proves": [
+    "foes-husk-slam"
+   ],
+   "limit": 210,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "4s fell: {\"at\":[10.5,53,10.5],\"health\":\"303/315\",\"alive\":false,\"level\":8,\"coins\":796,\"day\":true,\"night\":3,\"story\":{\"index\":3},\"missionHere\":\"pup\",\"goal\":null,\"record\":{\"heard\":false,\"seen\":true,\"found\":true,\"pack\":true,\"pet\":true,\"done\":true,\"way\":7,\"calm\":3},\"foes\":[],\"panel\":[]}"
+   ],
+   "out": {
+    "falls": [
+     17,
+     12,
+     17
+    ],
+    "acts": [
+     "slam",
+     "lunge",
+     "close"
+    ]
+   },
+   "game": 9.636,
+   "real": 10.915
+  },
+  {
+   "id": "foes-bind-says-healthy",
+   "does": "Bind on a monster that is too healthy says why nothing comes of it",
+   "proves": [
+    "foes-bind-too-healthy"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "14s fell: {\"at\":[132.9,48,85.8],\"health\":\"364/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 1.9 m\"],\"panel\":[]}"
+   ],
+   "out": {
+    "said": [
+     ": Too strong still: strike it until its bar turns green",
+     "notice.achievementUnlocked: New feat: Warrior"
+    ]
+   },
+   "game": 3.927,
+   "real": 3.6762000000000117
+  },
+  {
+   "id": "foes-fuse-unasked",
+   "does": "a tap of Bind at a Husk that is too healthy leaves the two who follow the hero as they are",
+   "proves": [
+    "foes-fuse-by-accident",
+    "foes-mix-fuse-in-siege"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "18s fell: {\"at\":[131.5,47.7,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 3 m\"],\"panel\":[]}"
+   ],
+   "game": 3.96,
+   "real": 5.157099999999977
+  },
+  {
+   "id": "foes-skill-frostkit",
+   "does": "a frostkit in the squad goes at who is near and slows whom it bites",
+   "proves": [
+    "foes-frostkit-skill"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "22s fell: {\"at\":[131.5,47.7,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 3.5 m\"],\"panel\":[]}"
+   ],
+   "game": 1.023,
+   "real": 2.161
+  },
+  {
+   "id": "foes-squad-spares-the-catch",
+   "does": "a wild creature struck once is still there to be bound a few seconds later, whoever is in the squad",
+   "proves": [
+    "foes-mix-squad-calm-creature"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "23s fell: {\"at\":[131.5,47.7,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 3 m\",\"zombie 3.7 m\"],\"panel\":[]}"
+   ],
+   "game": 7.095,
+   "real": 6.878299999999989
+  },
+  {
+   "id": "foes-settler-trade",
+   "does": "a settler met in the wild trades",
+   "proves": [
+    "foes-settler-trade",
+    "world-village-settler-talk"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "30s fell: {\"at\":[131.4,47.7,82.9],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"frostkit 2.2 m\"],\"panel\":[]}"
+   ],
+   "game": 3.003,
+   "real": 3.3005999999999767
+  },
+  {
+   "id": "foes-pup-swims",
+   "does": "the pup is ridden into the sea and out again without losing its rider",
+   "proves": [
+    "foes-mix-pup-water"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "33s fell: {\"at\":[131.5,47.7,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 15.081,
+   "real": 25.470100000000034
+  },
+  {
+   "id": "foes-dragon-one-ball",
+   "does": "the dragon wakes for who comes to the lair, and a fireball hurts it once, as an ice spear does",
+   "proves": [
+    "powers-who-dragon-runes",
+    "foes-dragon-balance"
+   ],
+   "limit": 240,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "48s fell: {\"at\":[-338.7,38.2,-157.1],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":\"maps\",\"goal\":\"mission.maps.go.captain\",\"record\":{\"heard\":false,\"seen\":false,\"wreck\":false,\"m1\":false,\"m2\":false,\"m3\":false,\"island\":false,\"dig\":false,\"done\":false,\"crews\":0,\"eyes\":0,\"ghost\":0,\"bottle\":null,\"digs\":0,\"hoards\":0,\"sail\":0},\"foes\":[],\"panel\":[]}"
+   ],
+   "out": {
+    "fire": [
+     [
+      2.3700000000000045
+     ],
+     [
+      2.3700000000000045
+     ],
+     [
+      2.3700000000000045
+     ],
+     [
+      2.3700000000000045
+     ],
+     [
+      2.3700000000000045
+     ]
+    ],
+    "frost": [
+     [
+      2.0599999999999454
+     ],
+     [
+      2.060000000000059
+     ],
+     [
+      2.0599999999999454
+     ],
+     [
+      2.060000000000059
+     ],
+     [
+      2.0599999999999454
+     ]
+    ]
+   },
+   "game": 23.925,
+   "real": 42.711199999999955
+  },
+  {
+   "id": "foes-dusk",
+   "does": "dusk falls, the night comes with its monsters, and one of them that is weak can be bound",
+   "proves": [
+    "foes-bind-marcher"
+   ],
+   "limit": 240,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "72s fell: {\"at\":[701.4,42.2,704.2],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":3,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"dragon 2.4 m\"],\"panel\":[]}"
+   ],
+   "out": {
+    "came": 4
+   },
+   "game": 9.966,
+   "real": 18.622700000000012
+  },
+  {
+   "id": "foes-boxed-in",
+   "does": "a closed box of blocks keeps monsters and arrows out",
+   "proves": [
+    "world-build-monsters-wall"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "82s fell: {\"at\":[-14.6,45,31.4],\"health\":\"388/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":false,\"night\":2,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"duskhound 6.5 m\",\"zombie 6.6 m\"],\"panel\":[]}"
+   ],
+   "game": 20.955,
+   "real": 20.6785
+  },
+  {
+   "id": "foes-two-made-one",
+   "does": "the Squad page says that a Husk and a Spider can become one, asks once more, and then one creature follows in place of two",
+   "proves": [
+    "foes-fuse-taught"
+   ],
+   "limit": 210,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "103s fell: {\"at\":[131.5,102,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"spider 1.1 m\",\"zombie 2.6 m\",\"zombie 2.7 m\",\"skeleton 2.7 m\"],\"panel\":[]}"
+   ],
+   "game": 5.346,
+   "real": 11.437900000000024
+  },
+  {
+   "id": "foes-first-fight-reload",
+   "does": "a page closed in the middle of the first fight opens on the rest of it: the pack comes, and the crate is still to be won",
+   "proves": [
+    "foes-ff-reload-after"
+   ],
+   "limit": 240,
+   "reload": true,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [],
+   "game": 10.659,
+   "real": 33.74330000000005
+  },
+  {
+   "id": "foes-dragon-left",
+   "does": "the dragon that is left alone goes home with its wounds, and fights on from there with whoever comes back, seen through the hero's own eyes",
+   "proves": [
+    "foes-dragon-you-leave",
+    "fight-mix-dragon-two-views"
+   ],
+   "limit": 270,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "29s fell: {\"at\":[0.7,53,0.2],\"health\":\"190/190\",\"alive\":false,\"level\":1,\"coins\":3,\"day\":true,\"night\":0,\"story\":{\"index\":0,\"held\":true},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 18.876,
+   "real": 41.660599999999974
+  },
+  {
+   "id": "foes-night-in-the-rift",
+   "does": "while the hero is up on the Ember Rift's island the night sends nobody there, nor under it",
+   "proves": [
+    "foes-mix-siege-rift"
+   ],
+   "limit": 210,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "48s fell: {\"at\":[711,42.2,711],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":3,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"dragon 12.8 m\"],\"panel\":[]}"
+   ],
+   "game": 17.358,
+   "real": 28.05429999999993
+  },
+  {
+   "id": "foes-falls-to-the-keeper",
+   "does": "a hero who falls with the shrine's keeper before them has not lit it; it waits for them, and they are told",
+   "proves": [
+    "foes-hold-fell",
+    "world-shrine-hold-fall"
+   ],
+   "limit": 270,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "66s fell: {\"at\":[131.5,47.7,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":false,\"night\":3,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 18.6 m\"],\"panel\":[]}",
+    "71s fell: {\"at\":[40.5,47.2,-96.5],\"health\":\"0/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":\"rift\",\"goal\":null,\"record\":{\"heard\":false,\"seen\":false,\"best\":0,\"run\":null},\"foes\":[\"zombie 13.1 m\",\"skitterling 18.2 m\"],\"panel\":[]}"
+   ],
+   "game": 16.764,
+   "real": 24.358899999999906
+  },
+  {
+   "id": "foes-blood-moon-reload",
+   "does": "a page closed under the blood moon opens under it: the same night goes on, and who has fallen in it does not come again",
+   "proves": [
+    "foes-night-reload",
+    "foes-blood-when"
+   ],
+   "limit": 240,
+   "reload": true,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [],
+   "game": 13.133999999999999,
+   "real": 32.6815
+  },
+  {
+   "id": "foes-ride-to-sea-at-night",
+   "does": "the grown pup is ridden into the sea away from the night's monsters: it swims with its rider, and none of them stands on the bed",
+   "proves": [
+    "world-mix-pup-water",
+    "foes-mix-siege-sea"
+   ],
+   "limit": 240,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "17s fell: {\"at\":[132.5,48.1,82.4],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":14,\"day\":false,\"night\":4,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "out": {
+    "came": 3
+   },
+   "game": 19.998,
+   "real": 28.907299999999932
+  }
+ ]
+}
