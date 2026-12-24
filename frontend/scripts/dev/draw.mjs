@@ -315,7 +315,10 @@ export async function draw(file, { width = 960, height = 540, time = 0, wgsl = f
       for (let k = 0; k < a.length; k += 4) if (Math.abs(a[k] - b[k]) + Math.abs(a[k + 1] - b[k + 1]) + Math.abs(a[k + 2] - b[k + 2]) > 36) { n++; light += a[k] + a[k + 1] + a[k + 2]; if (Math.max(a[k], a[k + 1], a[k + 2]) < 28) dark++; }
       return { share: n / (width * height), light: n ? light / n / 765 : 0, dark: n ? dark / n : 0 };
     };
-    const seen = {}, itself = parts.length ? apart(await frame(), await frame()).share : 0;
+    // The picture is still settling: what changes by itself halves over the first few frames, and the trunks of a wood are no more than that.
+    let last = parts.length ? await frame() : null, itself = parts.length ? 1 : 0;
+    for (let k = 0; k < 4 && last; k++) { const next = await frame(); itself = Math.min(itself, apart(last, next).share); last = next; }
+    const seen = {};
     for (const part of parts) {
       const its = [];
       scene.traverse((o) => { if (o.name === part || o.name.startsWith(`${part}-`)) o.traverse((c) => { if (!c.name.includes('shadow')) its.push([c, c.layers.mask]); }); });
