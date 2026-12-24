@@ -50,7 +50,7 @@ async function open(name, say) {
       },
       system: `${name} ${browser.version()}`, to: (url) => page.goto(url, { waitUntil: 'commit' }).catch((e) => { if (!/interrupted|aborted/i.test(e.message)) throw e; }),
       js: (script, args = []) => page.evaluate(([s, a]) => new Function(...a.map((_, i) => `a${i}`), s.replaceAll(/arguments\[(\d)\]/g, 'a$1'))(...a), [script, args]),
-      picture: (file) => page.screenshot({ path: file, timeout: 60_000 }), press: (selector) => page.click(selector, { timeout: 60_000 }), close: () => browser.close(),
+      picture: (file) => page.screenshot({ path: file, timeout: 60_000 }), press: (selector) => (soft ? page.evaluate((s) => document.querySelector(s).click(), selector) : page.click(selector, { timeout: 60_000 })), close: () => browser.close(),
     };
   }
   const b = await BROWSERS[name](say);
@@ -90,7 +90,7 @@ async function others(b, say, name) {
 
   const both = await b.other();
   await give(both.page, OLD, [world(first, 3), world(second, 9)]);
-  await give(both.page, HOME, [world(second, 12), { ...world(first, 5), id: 'local_1800000000000' }]);
+  await give(both.page, HOME, [{ ...world(second, 12), saved_at: '2026-12-24T20:00:00.000Z' }, { ...world(first, 5), id: 'local_1800000000000' }]);
   await both.page.goto(GOES, { waitUntil: 'commit' }).catch(() => {});
   await at(both.page, HOME, 'with worlds at both');
   is([await levels(both.page, HOME), await levels(both.page, OLD)], [[3, 5, 9, 12], [3, 9]], 'with worlds at both');
