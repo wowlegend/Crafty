@@ -1,8 +1,10 @@
 // facts.ts — what the ending tells of this player's journey, read from what the game already keeps. Pure.
+import { nightsSurvived } from '../../game/bloodMoon.ts';
 import type { IconName } from '../primitives/Icon.tsx';
 
 export interface Journey {
   nightCount?: number;
+  isDay?: boolean;
   level?: number;
   litShrines?: readonly string[];
   missions?: Record<string, { done?: boolean } | undefined>;
@@ -21,7 +23,7 @@ const whole = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v 
 /** Only what happened: a player who lit no shrine is not told so. */
 export function journeyFacts(s: Journey): Fact[] {
   const counts: Array<Fact & { n: number }> = [
-    { id: 'nights', icon: 'moon', n: whole(s.nightCount), counted: true },
+    { id: 'nights', icon: 'moon', n: whole(nightsSurvived(s)), counted: true },
     { id: 'level', icon: 'star', n: whole(s.level) },
     { id: 'slain', icon: 'sword', n: whole(s.questState?.stats?.kills), counted: true },
     { id: 'missions', icon: 'trophy', n: Object.values(s.missions ?? {}).filter((m) => m?.done === true).length, counted: true },

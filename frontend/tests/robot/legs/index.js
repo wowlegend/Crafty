@@ -9,6 +9,8 @@ import { pup } from '../missions/pup.js';
 import { tower } from '../missions/tower.js';
 import { maps } from '../missions/maps.js';
 import { giant } from '../missions/giant.js';
+import { anything } from './anything.js';
+import { cave } from './cave.js';
 import { haul } from './haul.js';
 import { works } from './works.js';
 
@@ -19,7 +21,8 @@ export const LEGS = [
   mineAndForge,
   works,
   glide,
-  nightAtHearth('first night', 'dawn'),
+  nightAtHearth('first night', true),
+  cave,
   { name: 'save and reload', does: 'the page is closed and opened again, and the title goes on with the same world', reload: true, limit: 120 },
   death,
   powers,
@@ -28,10 +31,10 @@ export const LEGS = [
   mirror,
   pup,
   tower,
-  nightAtHearth('captain', 'captain'),
+  nightAtHearth('another night', false),
   dragon,
   maps,
   giant,
 ];
 /** Legs of their own, played when they are asked for by name. */
-export const ASKED = [haul];
+export const ASKED = [haul, anything];

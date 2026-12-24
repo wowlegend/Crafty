@@ -3,7 +3,7 @@
 // WHAT A BLOOD MOON PAYS, through the real kill path, the real pickups and the real store: every coin and crate comes out
 // of a monster the player had a hand in, each lord's crate reaches the bag whatever happens to it, and a night spent
 // hiding pays nothing. The frames are stepped by hand, as in pools-with-lifetimes-gates.
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach, onTestFinished } from 'vitest';
 import React from 'react';
 import { render, renderHook, act, cleanup } from '@testing-library/react';
 
@@ -196,6 +196,28 @@ describe('a lord\'s crate is never lost', () => {
     const at = lying()[0].position;
     expect(at.y).toBe(GROUND);
     expect(at.x).toBeLessThanOrEqual(21);
+  });
+
+  it.each([['thrown at a house', 20, false], ['of one who was knocked into it', 23, false], ['of one who fell in the lodge\'s hall, which is open to monsters', 23, true]])('to a house: a crate %s lies beside it', (_how, from, hall) => {
+    const inHouse = (x: number, z: number) => x > 21 && x < 26 && Math.abs(z) < 3;
+    if (hall) { GameMethods.wallBetween = (a) => (inHouse(a.x, a.z) ? 0 : null); onTestFinished(() => { delete (GameMethods as Partial<typeof GameMethods>).wallBetween; }); }
+    // The land runs on under a house; only a blow is told of its walls (world/groundIndex.ts).
+    useGameStore.setState({ getMobFloor: (x, z, _feet, clearance, reach) => (!hall && clearance === 0 && reach === 0 && inHouse(x, z) ? Infinity : GROUND) });
+    beatALord([from, 0]);
+    run(3);
+    const at = lying()[0].position;
+    expect([inHouse(at.x, at.z), at.y]).toEqual([false, GROUND]);
+    expect(Math.hypot(at.x - from, at.z)).toBeLessThan(6);
+  });
+
+  it('that a house goes up over lies beside it from then on', () => {
+    beatALord([23, 0]);
+    run(3);
+    const was = { ...lying()[0].position };
+    useGameStore.setState({ getMobFloor: (x, z, _feet, clearance, reach) => (clearance === 0 && reach === 0 && x > was.x - 2 && x < was.x + 2 ? Infinity : GROUND) });
+    run(0.2);
+    const at = lying()[0].position;
+    expect([Math.abs(at.x - was.x) >= 2, at.y]).toEqual([true, GROUND]);
   });
 });
 

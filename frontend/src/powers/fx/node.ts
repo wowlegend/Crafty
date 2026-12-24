@@ -1,4 +1,4 @@
-// node.ts: the powers' materials for three's WebGPURenderer (fx/looks.ts says what each draws).
+// node.ts: the powers' materials (fx/looks.ts says what each draws).
 import { MeshBasicNodeMaterial } from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import * as THREE from 'three';
@@ -9,8 +9,8 @@ import type { Looks } from './looks.ts';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
 const {
-  Fn, uniform, attribute, varying, uv, vec2, vec3, vec4, float, sin, cos, fract, floor, mix, max, abs, pow, exp, length, normalize, clamp, atan, smoothstep, select, cross,
-  positionGeometry, positionLocal, modelViewMatrix, cameraProjectionMatrix, cameraPosition, cameraViewMatrix, texture, If,
+  Fn, uniform, attribute, varying, uv, vec2, vec3, vec4, float, sin, cos, fract, floor, mix, max, abs, pow, exp, length, normalize, clamp, atan, smoothstep, select, cross, dot,
+  positionGeometry, positionLocal, positionView, modelViewMatrix, cameraProjectionMatrix, cameraPosition, cameraViewMatrix, texture, If,
 } = TSL as Any;
 
 /** Our instance attributes carry every place, so three's own instancing is left out. */
@@ -24,7 +24,7 @@ const made = (name: string, uTime: { value: number }, vertex: Any, colour: Any) 
   });
   if (vertex) m.vertexNode = vertex;
   m.colorNode = colour;
-  m.name = `powers ${name} (node)`;
+  m.name = `powers ${name}`;
   return Object.assign(m, { uTime });
 };
 
@@ -99,7 +99,7 @@ export const looks: Looks = {
       const n2 = fbm(vec2(x.mul(3.6).sub(vSeed.mul(9)), y.mul(3.4).sub(t.mul(3.1))));
       // A tongue: wide at the foot, licking from side to side the higher it goes, torn at its top.
       const bend = n.sub(0.5).mul(y.mul(1.5).add(0.15));
-      const wide = pow(float(1).sub(y), 0.75).mul(0.86).mul(smoothstep(0, 0.16, y).mul(0.35).add(0.65));
+      const wide = pow(float(1).sub(y).max(0), 0.75).mul(0.86).mul(smoothstep(0, 0.16, y).mul(0.35).add(0.65));
       const body = float(1).sub(abs(x.add(bend)).div(max(wide, 0.02)));
       const torn = body.add(n2.sub(0.55).mul(0.9)).sub(y.mul(0.55));
       const a = smoothstep(0, 0.34, torn).mul(smoothstep(0, 0.06, y)).mul(smoothstep(1, 0.72, y)).mul(vLook.z);
@@ -123,7 +123,7 @@ export const looks: Looks = {
     const clip = cameraProjectionMatrix.mul(view(world));
     const vTint = varying(tint, 'vTint'), vHow = varying(how, 'vHow');
     const colour = Fn(() => {
-      const p = uv().sub(0.5).mul(2), d = length(p), a = atan(p.y, p.x), u = vTint.w, left = float(1).sub(u);
+      const p = uv().sub(0.5).mul(2), d = length(p), a = atan(p.y, p.x), u = vTint.w, left = float(1).sub(u).max(0);
       const kind = vHow.w, seed = vHow.x.mul(40);
       const out = float(1).sub(pow(left, 3)).mul(0.96);
       const jag = noise(vec2(a.mul(3.2).add(seed), u.mul(3))).sub(0.5);
@@ -180,13 +180,48 @@ export const looks: Looks = {
     return made('star', uTime as Any, clip, colour);
   },
 
+  stream() {
+    const uTime = uniform(0) as Any, uTint = uniform(new THREE.Color()) as Any, uCore = uniform(new THREE.Color()) as Any, uHow = uniform(new THREE.Vector2()) as Any;
+    const colour = Fn(() => {
+      const x = uv().x, y = uv().y, t = uTime, kind = uHow.y;
+      // It runs away from the steel in long folds, holes open in it, and its far edge is torn into tongues.
+      const n = fbm(vec2(y.mul(3.1).add(x.mul(0.7)), x.mul(1.3).sub(t.mul(2.7)))), n2 = fbm(vec2(y.mul(7.3).sub(x.mul(1.1)).add(9), x.mul(2.6).sub(t.mul(4.9))));
+      const ends = smoothstep(0, 0.14, y.add(n2.sub(0.5).mul(0.12))).mul(smoothstep(1, 0.86, y.add(n.sub(0.5).mul(0.2)).add(x.mul(0.1))));
+      const torn = float(1.02).sub(x.mul(1.3)).add(n.sub(0.5).mul(1.5)).add(n2.sub(0.5).mul(0.95).mul(x.add(0.25)));
+      const way = attribute('aWay', 'vec4') as Any, from = modelViewMatrix.mul(vec4(positionLocal, 1)).xyz;
+      const faces = varying(way.w.mul(smoothstep(0.03, 0.32, abs(dot(normalize(cameraViewMatrix.mul(vec4(way.xyz, 0)).xyz), normalize(from))))), 'vFaces') as Any;
+      const rim = smoothstep(0, 0.07, x).mul(smoothstep(1, 0.8, x)).mul(ends).mul(uHow.x).mul(faces).mul(smoothstep(0.35, 1.4, positionView.z.negate())); // thin at the lens
+      const out = vec4(0).toVar();
+      If(is(kind, 0), () => {
+        const a = smoothstep(0.05, 0.5, torn).mul(rim), heat = clamp(torn.mul(0.95).sub(x.mul(0.3)).mul(ends), 0, 1);
+        // Red where it is thin, its own colour through its body, hot only by the steel: a tongue's own colours (flames above).
+        const body = mix(uTint.mul(vec3(0.85, 0.42, 0.5)), uTint.mul(1.25), smoothstep(0.05, 0.4, heat));
+        const c = mix(body, vec3(1.5, 0.78, 0.16), smoothstep(0.42, 0.95, heat));
+        out.assign(vec4(c.mul(a).mul(heat.mul(0.55).add(0.72)), a.mul(0.78)));
+      }).ElseIf(is(kind, 3), () => {
+        // A hole in the light, with its own colour only along the edges where it tears.
+        const a = smoothstep(0.1, 0.6, torn).mul(rim), edge = a.mul(float(1).sub(smoothstep(0.35, 0.85, torn)));
+        out.assign(vec4(uTint.mul(edge.mul(1.5).add(a.mul(0.1))), a.mul(0.72)));
+      }).Else(() => {
+        // Frost: breath with flakes in it. Storm: thin light with threads that jump.
+        const cold = smoothstep(0.15, 1.2, torn).mul(0.55).add(pow(noise(vec2(y.mul(21), x.mul(11).sub(t.mul(5)))), 7).mul(float(1).sub(x)).mul(3));
+        const thread = (rate: number, slip: number, thin: number) => float(1).sub(abs(y.sub(noise(vec2(x.mul(5).add(slip), floor(t.mul(rate)).mul(3.7))).mul(1.1).sub(0.05))).mul(thin)).max(0);
+        const live = pow(float(1).sub(x).max(0), 2.6).mul(0.4).add(thread(19, 0, 16).mul(1.5)).add(thread(27, 4, 20)).mul(float(1).sub(x.mul(0.6)));
+        const l = select(is(kind, 1), cold, live).mul(rim);
+        out.assign(vec4(mix(uTint, uCore, smoothstep(0.5, 1.3, l)).mul(l).mul(1.35), l.mul(0.12).min(0.5)));
+      });
+      return out;
+    })();
+    return Object.assign(made('stream', uTime, null, colour), { uTint, uCore, uHow });
+  },
+
   blade() {
     const uTime = uniform(0) as Any, uTint = uniform(new THREE.Color()) as Any, uCore = uniform(new THREE.Color()) as Any, uHow = uniform(new THREE.Vector2()) as Any;
     const colour = Fn(() => {
       const x = uv().x.sub(0.5).mul(2), y = uv().y, a = abs(x), t = uTime, kind = uHow.y;
       // Fire licks up it and off its point; frost lies still along it; storm runs over it in threads; void turns about it.
       const tongue = fbm(vec2(x.mul(1.4), y.mul(3.2).sub(t.mul(2.6)))).mul(0.62).add(fbm(vec2(x.mul(3).add(5), y.mul(7).sub(t.mul(4.3)))).mul(0.45));
-      const fire = smoothstep(0, 0.5, tongue.add(0.36).sub(a.mul(1.05)).sub(pow(y, 3).mul(0.5)));
+      const fire = smoothstep(0, 0.5, tongue.add(0.36).sub(a.mul(1.05)).sub(pow(y.max(0), 3).mul(0.5)));
       const frost = smoothstep(1, 0.1, a.add(noise(vec2(x.mul(6), y.mul(15))).mul(0.5))).mul(0.75).add(pow(noise(vec2(x.mul(9), y.mul(22).add(t.mul(0.3)))), 6).mul(2));
       const thread = float(1).sub(abs(x.sub(noise(vec2(y.mul(7), floor(t.mul(17)).mul(3.7))).sub(0.5).mul(1.5))).mul(7)).max(0);
       const thread2 = float(1).sub(abs(x.sub(noise(vec2(y.mul(11).add(4), floor(t.mul(23)).mul(1.9))).sub(0.5).mul(1.8))).mul(9)).max(0);

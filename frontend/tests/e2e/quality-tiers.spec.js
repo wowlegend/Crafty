@@ -1,15 +1,14 @@
 import { test, expect } from './_fixtures.js';
 import { bootDev, startPlayActive } from './_boot.js';
-import { pixelBudgetDpr } from '../../src/render/pixelBudget.js';
+import { pixelBudgetDpr, renderScaleFor, shadedShare, upscaledDpr } from '../../src/render/pixelBudget.js';
 
 // THE QUALITY TIER, FROM THE SLOW FRAMES THAT LOWER IT TO WHAT IT GIVES BACK (render/tierGovernor.js, render/pixelBudget.js).
 // A machine that cannot keep up is stepped down, and a step down has to be felt: fewer pixels, a smaller shadow map, fewer
 // chunks. And a step has to cost nothing that stays: no effect built twice, no texture left behind.
 //   1. slow frames, really drawn slow (injectFrameStall), make the live monitor step the tier down through the governor;
 //   2. high to low lets the far chunks go;
-//   3. at every tier the picture is drawn at the tier's own pixel budget, the post-processing buffer is the canvas's size
-//      (a composer left at the old ratio is a blurred or a cropped picture), and the sun's shadow map is the size its light
-//      asks for;
+//   3. at every tier the world is shaded at the tier's own pixel budget and the canvas is the size that is rebuilt from it (one left
+//      at the old size is a blurred or a cropped picture), and the sun's shadow map is the size its light asks for;
 //   4. round the tiers again, over midnight and noon, no effect is constructed again and the GPU's textures do not grow.
 // How the governor treats an oscillating signal: tests/gates/tier-governor-gates.test.js. That it does not judge the title's
 // slower pace: frame-cap.spec.js.
@@ -38,7 +37,7 @@ const step = (page, { tier, time, ms = 700 }) => page.evaluate(async ({ tier, ti
     await new Promise((resolve) => { const t = setTimeout(resolve, 250); requestAnimationFrame(() => { clearTimeout(t); resolve(); }); });
   }
   const size = call('readComposerSize');
-  return { asked: tier, tier: window.useGameStore.getState().qualityTier, drew: call('readFrameloop').frames - f0,
+  return { asked: tier, tier: window.useGameStore.getState().qualityTier, eased: window.useGameStore.getState().pointsEased, drew: call('readFrameloop').frames - f0,
     ...size, shadow: call('readSunShadow'), fx: call('readPostFx') };
 }, { tier, time, ms, need: STEP_FRAMES });
 
@@ -86,9 +85,10 @@ test('slow frames step the tier down; low gives the chunks back; every tier draw
       return settled;
     }, LOW_BOX, { timeout: 90000, polling: 1000 }).catch(() => {});
     const high = await chunks();
-    // The reclaim can only be seen from above its floor. A machine that streams fewer chunks than that says so aloud and the
-    // rest of the test still runs; the Macs this runs on stream the whole 81.
-    if (high <= LOW_BOX) {
+    // The reclaim can only be seen from above its floor. A machine without a card may stream fewer chunks than that: it says so aloud and
+    // goes on. The Macs stream the whole 81, every time: there, it is the far land that no longer comes.
+    if (process.env.E2E_GPU === '1') expect(high, 'the far land did not come in 90 s at high').toBeGreaterThan(LOW_BOX);
+    else if (high <= LOW_BOX) {
       test.info().annotations.push({ type: 'not measured', description: `only ${high} chunks at high, no more than low keeps` });
       console.log(`[quality-tiers] chunks: NOT MEASURED, only ${high} at high`);
       return;
@@ -114,9 +114,10 @@ test('slow frames step the tier down; low gives the chunks back; every tier draw
     for (const r of reads) {
       const where = JSON.stringify({ ...r, fx: undefined });
       expect(r.drew, `SETUP: fewer than ${STEP_FRAMES} frames were drawn in 60 s after the step to ${r.asked}: ${where}`).toBeGreaterThanOrEqual(STEP_FRAMES);
-      const budget = pixelBudgetDpr({ tier: r.tier, devicePixelRatio: r.devicePixelRatio, cssWidth: r.css[0], cssHeight: r.css[1] });
+      const affords = pixelBudgetDpr({ tier: r.tier, devicePixelRatio: r.devicePixelRatio, cssWidth: r.css[0], cssHeight: r.css[1] }), budget = upscaledDpr(affords, r.devicePixelRatio);
       expect(r.pixelRatio, `at ${r.tier} the picture is not drawn at the budget's ratio, ${budget}: ${where}`).toBeCloseTo(budget, 5);
-      expect(r.input, `at ${r.tier} the effects' buffer is not the canvas's size: ${where}`).toEqual(r.canvas);
+      const full = renderScaleFor(affords, r.pixelRatio), scale = full * Math.sqrt(shadedShare(r.canvas[0] * r.canvas[1] * full * full) * r.eased);
+      for (const i of [0, 1]) expect(Math.abs(r.input[i] - r.canvas[i] * scale), `at ${r.tier} the world is not shaded at ${scale} of the canvas: ${where}`).toBeLessThan(2);
       expect(r.shadow.map, `SETUP: no shadow map at ${r.tier}: ${where}`).not.toBeNull();
       expect(r.shadow.map, `at ${r.tier} the shadow map is not the size the sun asks for: ${where}`).toEqual(r.shadow.mapSize);
     }
@@ -129,8 +130,8 @@ test('slow frames step the tier down; low gives the chunks back; every tier draw
   await test.step('going round again constructed no effect and left no texture', async () => {
     const where = JSON.stringify({ warm: warm.fx, after: after.fx });
     expect(Math.min(warm.fx.builds.bloom, warm.fx.builds.godRays), `SETUP: an effect was never built during the first round: ${where}`).toBeGreaterThanOrEqual(1);
-    // The effects really follow the tier: Bloom's mip blur is off at low (WebGPU's node chain has none: its shafts are).
-    const on = (r) => (warm.fx.bloomMipmap === null ? r.fx.godRays : r.fx.bloomMipmap);
+    // The effects really follow the tier: low casts no shafts.
+    const on = (r) => r.fx.godRays;
     const at = (tier) => reads.filter((r) => r.tier === tier).map(on);
     expect(at('low'), `SETUP: low never turned its effect off: ${where}`).toContain(false);
     expect(at('med'), `SETUP: med never turned it on: ${where}`).toContain(true);

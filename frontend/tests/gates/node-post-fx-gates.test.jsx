@@ -3,7 +3,6 @@ import { describe, it, expect, beforeAll, vi } from 'vitest';
 import React from 'react';
 import * as W from 'three/webgpu';
 import { mrt, output as colourOutput, velocity, uniform, vec3, vec4 } from 'three/tsl';
-import { HueSaturationEffect, BrightnessContrastEffect } from 'postprocessing';
 
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
 // The component's pipeline records what it is given and asked to do: drawing needs a GPU.
@@ -22,8 +21,8 @@ vi.mock('three/webgpu', async (importOriginal) => {
 });
 const { buildNodeMesh, boundTextures } = await import('./_nodeBuild.js');
 const {
-  buildNodePostChain, disposeChain, brightnessContrastNode, driveNodePost, WorldAndHandsPassNode, AMBIENT_SCALE, driveAmbient, NodePostFX, readNodePostFx, readNodeComposerSize, nodePostBuilds,
-  DepthWriterNode, applyRenderScale,
+  buildNodePostChain, disposeChain, driveNodePost, WorldAndHandsPassNode, AMBIENT_SCALE, driveAmbient, NodePostFX, readNodePostFx, readNodeComposerSize, nodePostBuilds,
+  DepthWriterNode, applyRenderScale, ChainDrawsAlone,
 } = await import('../../src/render/nodePostFx.jsx');
 const { AmbientLightNode } = await import('../../src/render/ambientLight.ts');
 const { callTestHook } = await import('../../src/devtest/testBridge.js');
@@ -32,42 +31,27 @@ const { useGameStore } = await import('../../src/store/useGameStore');
 const { BLOOM_THRESHOLD } = await import('../../src/render/hdrGain.js');
 const { TIERS } = await import('../../src/render/quality.js');
 const { mountR3F } = await import('./_r3f.jsx');
-const { ChainDrawsAlone, NodePostFxSlot, setNodePostFx, nodePostFx } = await import('../../src/render/postFxSlot.jsx');
-const { skyFrameRef, MOOD_GRADE } = await import('../../src/render/mood');
-const { MoodGradeDriver } = await import('../../src/render/MoodGradeDriver.ts');
-const { EffectComposerContext } = await import('@react-three/postprocessing');
+const { skyFrameRef } = await import('../../src/render/mood');
 
 /**
- * THE POST CHAIN UNDER THE WEBGPU RENDERER (docs/superpowers/plans/2026-12-01-webgpu-renderer-plan.md, step 3).
- * GameScene's PostFX is pmndrs postprocessing, WebGL only: under the flag the frame had no grade, no bloom, no SMAA, no
- * vignette, and no hands, which ViewmodelPass draws inside that composer. render/nodePostFx.jsx is the chain on three's
- * node RenderPipeline. No GPU here: the chain's two programs (the composed frame before SMAA, and the output after it)
- * are built by three's GLSL (WebGL 2 backend) and WGSL (WebGPU) node builders and read, and the world pass draws into
- * a renderer that records what it was asked to draw.
+ * THE POST CHAIN (render/nodePostFx.tsx). No GPU here: the chain's two programs, the composed frame and the output after it, are built by three's
+ * own builder and read, and the world pass draws into a renderer that records what it was asked to draw.
  */
 
 const viewmodel = () => ({ hands: new W.Group(), scene: new W.Scene(), camera: new W.PerspectiveCamera() });
 const chain = buildNodePostChain(new W.Scene(), new W.PerspectiveCamera(), viewmodel());
+// The ambient pass's bounce target is 11-11-10 float, which a WebGPU adapter offers as an optional feature.
+const RG11 = 'rg11b10ufloat-renderable';
+const quad = (fragmentNode) => {
+  const m = fragmentNode.isMaterial ? fragmentNode : Object.assign(new W.NodeMaterial(), { fragmentNode });
+  return buildNodeMesh(new W.Mesh(new W.PlaneGeometry(2, 2), m), new W.Scene(), undefined, { features: [RG11] });
+};
+const quiet = (b) => expect(b.logged, b.logged.map((l) => l.join(': ')).join('\n')).toEqual([]);
 const built = {};
-beforeAll(async () => {
-  for (const [lang, Builder] of [['glsl', W.GLSLNodeBuilder], ['wgsl', W.WGSLNodeBuilder]]) {
-    for (const key of ['composed', 'output']) {
-      const m = new W.NodeMaterial();
-      m.fragmentNode = chain[key];
-      built[`${lang}-${key}`] = await buildNodeMesh(Builder, new W.Mesh(new W.PlaneGeometry(2, 2), m), new W.Scene());
-    }
-  }
-});
+beforeAll(async () => { for (const key of ['composed', 'output']) built[key] = await quad(chain[key]); });
 
 // A uniform as the program names it: bare in GLSL's blocks, `object.` in WGSL's.
 const U = (name) => `(?:object\\.)?${name}`;
-const V3 = (s) => `vec3(?:<f32>)?\\(\\s*${s}\\s*\\)`;
-const ALL = (s) => `vec3(?:<f32>)?\\(\\s*${s},\\s*${s},\\s*${s}\\s*\\)`;
-
-// `if (u > 0) { k = (above); } else { k = (below); }`, as both builders write a select on a uniform.
-const branches = (u, above, below) => new RegExp(
-  `if \\(\\s*\\(\\s*${u} > 0\\.0\\s*\\)\\s*\\)\\s*\\{\\s*\\w+ = \\(\\s*${above}\\s*\\);\\s*\\}\\s*else\\s*\\{\\s*\\w+ = \\(\\s*${below}\\s*\\);\\s*\\}`,
-);
 
 const nodesOf = (root, test) => {
   const out = [];
@@ -75,71 +59,35 @@ const nodesOf = (root, test) => {
   return out;
 };
 
-describe('the composed frame (before SMAA)', () => {
-  for (const lang of ['glsl', 'wgsl']) {
-    it(`${lang}: builds with nothing logged, from the world pass and the bloom, and grades by the hour`, () => {
-      const b = built[`${lang}-composed`];
-      expect(b.logged, b.logged.map((l) => l.join(': ')).join('\n')).toEqual([]);
-      const textures = boundTextures(b, 'fragment');
-      expect(textures, 'the composed frame reads the world pass and the bloom, and nothing else').toHaveLength(2);
-      expect(textures).toContain(chain.world.renderTarget.texture);
-      // The grade is the hour's: its saturation and contrast are read live.
-      expect(b.fragment).toMatch(new RegExp(U('saturation')));
-      expect(b.fragment).toMatch(new RegExp(U('contrast')));
-    });
-  }
-
-  // The glow of a fire is added to the graded frame, so a dark pixel the grade makes not-a-number stays black inside it.
-  it('gives the bloom a number to add to, however dark the grade and the pixel, under WebGL', async () => {
-    const grade = MOOD_GRADE.obsidian;
-    // Each channel is graded alone here, so the programs run as arithmetic on plain numbers.
-    const glsl = {
-      vec3: Number, vec4: (v) => v, pow: Math.pow, max: Math.max, min: Math.min,
-      mix: (a, b, t) => a * (1 - t) + b * t, lessThanEqual: (a, b) => a <= b,
-    };
-    const run = (body, scope) => new Function(...Object.keys(scope), body)(...Object.values(scope));
-
-    // What postprocessing's EffectPass does with the live effect: encode, its mainImage, decode (integrateEffect).
-    const hue = new HueSaturationEffect(), bc = new BrightnessContrastEffect();
-    const composer = { passes: [{ effects: [hue, bc] }] };
-    const r = await mountR3F(<EffectComposerContext.Provider value={{ composer }}><MoodGradeDriver /></EffectComposerContext.Provider>);
-    await r.step(2);
-    await r.unmount();
-    const encode = (c) => glsl.mix(c ** 0.41666 * 1.055 - 0.055, c * 12.92, c <= 0.0031308);
-    const decode = (c) => glsl.mix((c * 0.9478672986 + 0.0521327014) ** 2.4, c * 0.0773993808, c <= 0.04045);
-    const effect = bc.getFragmentShader().replace(/uniform float \w+;/g, '').replace(/void mainImage\([^)]*\)\{/, '').replace(/\}\s*$/, '')
-      .replace('vec3 color', 'let color').replace(/\.(rgb|a)\b/g, '');
-    const webgl = (grey, g) => decode(run(`let outputColor;${effect};return outputColor;`, { ...glsl, inputColor: encode(grey), ...g }));
-
-    for (const [name, graded] of Object.entries({ webgl })) {
-      const bright = [0.05, 0.2, 0.6].map((c) => graded(c, grade));
-      expect(bright.every((v, i) => v > 0 && (i === 0 || v > bright[i - 1])), `SETUP: ${name} does not grade a lit pixel: ${bright}`).toBe(true);
-      for (let c = 0; c <= 0.02; c += 0.001) expect(graded(c, grade), `${name}: a pixel of ${c.toFixed(3)}`).toBeGreaterThanOrEqual(0);
-    }
+describe('the composed frame', () => {
+  it('builds with nothing logged, from the resolved frame and the bloom, and grades by the hour', () => {
+    const b = built.composed;
+    quiet(b);
+    // The grade and the bloom read the resolved frame, and the current one where the reactive mask says an overlay
+    // was drawn (the world's own colour target is the current frame).
+    const textures = boundTextures(b, 'fragment');
+    expect(textures, 'the grade does not read the resolved frame').toContain(chain.temporal.getTextureNode().value);
+    expect(textures, 'the grade does not read the reactive mask').toContain(chain.world.getTexture('velocity'));
+    // The grade is the hour's: its saturation and contrast are read live.
+    expect(b.fragment).toMatch(new RegExp(U('saturation')));
+    expect(b.fragment).toMatch(new RegExp(U('contrast')));
   });
 
-  it('bloom is taken from the ungraded world, at the composer\'s threshold, smoothing and base intensity', () => {
+  it('bloom is taken from the ungraded frame, at the composer\'s threshold, smoothing and base intensity', () => {
     const [bloom] = nodesOf(chain.composed, (n) => n.constructor.name === 'GlowNode');
     expect(bloom).toBe(chain.bloom);
-    expect(bloom.inputNode.value ?? bloom.inputNode.node?.value).toBe(chain.world.renderTarget.texture);
     expect([bloom.threshold.value, bloom.smoothWidth.value, bloom.strength.value]).toEqual([BLOOM_THRESHOLD, 0.25, BLOOM_BASE]);
   });
 });
 
-describe('the output (after SMAA)', () => {
-  for (const lang of ['glsl', 'wgsl']) {
-    it(`${lang}: builds with nothing logged, bends the anti-aliased frame's light to the screen's, then vignettes`, () => {
-      const b = built[`${lang}-output`];
-      expect(b.logged, b.logged.map((l) => l.join(': ')).join('\n')).toEqual([]);
-      const [aa] = nodesOf(chain.output, (n) => n.constructor.name === 'SMAANode');
-      expect(boundTextures(b, 'fragment'), 'the output reads only the anti-aliased frame').toEqual([aa.getTextureNode().value]);
-      expect(b.fragment).toMatch(new RegExp(U('vignetteDarkness')));
-    });
-  }
+describe('the output', () => {
+  it('builds with nothing logged, bends the frame\'s light to the screen\'s, then vignettes', () => {
+    quiet(built.output);
+    expect(built.output.fragment).toMatch(new RegExp(U('vignetteDarkness')));
+  });
 
-  it('is SMAA over the composed frame, one tone curve, and the output transform to sRGB with no second tone map', () => {
-    const [aa] = nodesOf(chain.output, (n) => n.constructor.name === 'SMAANode');
-    expect(nodesOf(aa.textureNode, () => true)).toContain(chain.composed);
+  it('is one tone curve over the composed frame, and the output transform to sRGB with no second tone map', () => {
+    expect(nodesOf(chain.output, () => true)).toContain(chain.composed);
     const maps = nodesOf(chain.output, (n) => n.isToneMappingNode || n.constructor.name === 'ToneMappingNode');
     expect(maps.map((n) => n.getToneMapping())).toEqual([]);
     const [out] = nodesOf(chain.output, (n) => n.isRenderOutputNode || n.constructor.name === 'RenderOutputNode');
@@ -147,41 +95,19 @@ describe('the output (after SMAA)', () => {
   });
 });
 
-// Temporal AA (WebGPU itself only): three's TAAU (temporal upscaling) resolves the world's frame against its history, from the world's own
-// depth and velocity, before anything reads it; SMAA after the grade goes, since a second edge filter would blur it.
-// The ambient pass's bounce target is 11-11-10 float, which a WebGPU adapter offers as an optional feature.
-const RG11 = 'rg11b10ufloat-renderable';
-const temporalChain = buildNodePostChain(new W.Scene(), new W.PerspectiveCamera(), viewmodel(), null, { temporal: true });
-describe('the temporal chain', () => {
-  for (const lang of ['glsl', 'wgsl']) {
-    it(`${lang}: builds with nothing logged`, async () => {
-      for (const key of ['composed', 'output']) {
-        const m = new W.NodeMaterial();
-        m.fragmentNode = temporalChain[key];
-        const b = await buildNodeMesh(lang === 'glsl' ? W.GLSLNodeBuilder : W.WGSLNodeBuilder, new W.Mesh(new W.PlaneGeometry(2, 2), m), new W.Scene(), undefined, { features: [RG11] });
-        expect(b.logged, b.logged.map((l) => l.join(': ')).join('\n')).toEqual([]);
-        if (key === 'composed') {
-          // The grade and the bloom read the resolved frame, and the current one where the reactive mask says an overlay
-          // was drawn (the world's own colour target is the current frame).
-          const textures = boundTextures(b, 'fragment');
-          expect(textures, 'the grade does not read the resolved frame').toContain(temporalChain.temporal.getTextureNode().value);
-          expect(textures, 'the grade does not read the reactive mask').toContain(temporalChain.world.getTexture('velocity'));
-        }
-      }
-    });
-  }
-
-  it('resolves the world over time from its depth and velocity, writes velocity from the world pass, and drops SMAA', () => {
+// Temporal AA: three's TAAU (temporal upscaling) resolves the world's frame against its history, from the world's own
+// depth and velocity, before anything reads it.
+describe('the frame, resolved over time', () => {
+  it('resolves the world over time from its depth and velocity, and writes velocity from the world pass', () => {
     // traverse visits a node once per reader (the grade and the bloom both read the resolved frame).
-    const [aa, ...more] = new Set(nodesOf(temporalChain.output, (n) => n.isTAAUNode));
+    const [aa, ...more] = new Set(nodesOf(chain.output, (n) => n.isTAAUNode));
     expect(more).toEqual([]);
-    expect(aa).toBe(temporalChain.temporal);
-    expect(nodesOf(temporalChain.output, (n) => n.constructor.name === 'SMAANode'), 'SMAA would blur the resolved frame again').toEqual([]);
-    const { world } = temporalChain;
+    expect(aa).toBe(chain.temporal);
+    const { world } = chain;
     expect(Object.keys(world.getMRT().outputNodes).sort()).toEqual(['diffuseColor', 'normal', 'output', 'velocity']);
     const texOf = (n) => n?.value ?? n?.node?.value;
     // TAAU resolves the frame after the ambient light is laid on it, so the ambient pass's noise is resolved too.
-    expect(nodesOf(aa.beautyNode, () => true), 'TAAU does not resolve the ambient-lit frame').toContain(temporalChain.ambient.frame);
+    expect(nodesOf(aa.beautyNode, () => true), 'TAAU does not resolve the ambient-lit frame').toContain(chain.ambient.frame);
     expect(texOf(aa.depthNode)).toBe(world.getTexture('depth'));
     expect(texOf(aa.velocityNode)).toBe(world.getTexture('velocity'));
   });
@@ -191,7 +117,7 @@ describe('the temporal chain', () => {
   // transparent surfaces after its opaque ones, under targets that leave the ground's velocity, albedo and normal for an
   // overlay and mark it in a reactive mask, where the chain shows the current frame.
   it('draws the transparent surfaces after the opaque ones, under targets that mark overlays and keep the ground\'s', () => {
-    const { world } = temporalChain;
+    const { world } = chain;
     expect(world.transparent, 'the world pass still draws its transparents in the same draw as the opaque ones').toBe(false);
     const t = world.transparentMRT;
     expect(Object.keys(t.outputNodes).sort(), 'a target beyond the world pass\'s own: WebGPU guarantees 32 bytes a pixel').toEqual(Object.keys(world.getMRT().outputNodes).sort());
@@ -208,60 +134,47 @@ describe('the temporal chain', () => {
     expect([weight(false), weight(true)], 'an overlay is weighed as geometry, or the sea as an overlay').toEqual([0, 1]);
   });
 
-  for (const lang of ['glsl', 'wgsl']) {
-    it(`${lang}: a firefly and the sea build under the transparent targets with nothing logged`, async () => {
-      const { world } = temporalChain;
-      world.setSize(4, 4);
-      for (const depthWrite of [false, true]) {
-        const m = new W.MeshBasicNodeMaterial({ transparent: true, depthWrite, blending: depthWrite ? W.NormalBlending : W.AdditiveBlending });
-        const b = await buildNodeMesh(lang === 'glsl' ? W.GLSLNodeBuilder : W.WGSLNodeBuilder, new W.Mesh(new W.PlaneGeometry(1, 1), m), new W.Scene(), undefined, { features: [RG11], target: world.renderTarget, mrt: world.transparentMRT });
-        expect(b.logged, b.logged.map((l) => l.join(': ')).join('\n')).toEqual([]);
-      }
-    });
-  }
+  it('a firefly and the sea build under the transparent targets with nothing logged', async () => {
+    const { world } = chain;
+    world.setSize(4, 4);
+    for (const depthWrite of [false, true]) {
+      const m = new W.MeshBasicNodeMaterial({ transparent: true, depthWrite, blending: depthWrite ? W.NormalBlending : W.AdditiveBlending });
+      quiet(await buildNodeMesh(new W.Mesh(new W.PlaneGeometry(1, 1), m), new W.Scene(), undefined, { features: [RG11], target: world.renderTarget, mrt: world.transparentMRT }));
+    }
+  });
 
   // Upscaling: the world, its ambient-lit frame and the ambient pass are drawn at the render scale, and TAAU rebuilds the
   // frame at the canvas's size, so the jitter it lays on the camera is one INPUT pixel of the scaled frame.
   it('draws the world, the frame TAAU reads and the ambient pass at the render scale, and back to 1', () => {
-    const [aa] = nodesOf(temporalChain.output, (n) => n.isTAAUNode);
+    const [aa] = nodesOf(chain.output, (n) => n.isTAAUNode);
     const input = aa.beautyNode;
     expect(input.isRTTNode, 'TAAU sizes its jitter from a render target: the ambient-lit frame needs one of its own').toBe(true);
     try {
-      applyRenderScale(temporalChain, 0.7);
-      expect(temporalChain.world.getResolutionScale()).toBe(0.7);
+      applyRenderScale(chain, 0.7);
+      expect(chain.world.getResolutionScale()).toBe(0.7);
       expect(input.getResolutionScale(), 'TAAU\'s input is not at the world\'s size').toBe(0.7);
-      expect(temporalChain.ambient.pass.resolutionScale).toBeCloseTo(AMBIENT_SCALE * 0.7, 9);
-      temporalChain.world.setSize(1000, 500);
-      expect([temporalChain.world.renderTarget.width, temporalChain.world.renderTarget.height]).toEqual([700, 350]);
+      expect(chain.ambient.pass.resolutionScale).toBeCloseTo(AMBIENT_SCALE * 0.7, 9);
+      chain.world.setSize(1000, 500);
+      expect([chain.world.renderTarget.width, chain.world.renderTarget.height]).toEqual([700, 350]);
     } finally {
-      applyRenderScale(temporalChain, 1);
+      applyRenderScale(chain, 1);
     }
-    expect([temporalChain.world.getResolutionScale(), input.getResolutionScale(), temporalChain.ambient.pass.resolutionScale]).toEqual([1, 1, AMBIENT_SCALE]);
+    expect([chain.world.getResolutionScale(), input.getResolutionScale(), chain.ambient.pass.resolutionScale]).toEqual([1, 1, AMBIENT_SCALE]);
     // Without the ambient pass TAAU reads the world pass's own target, which the world's scale already sizes.
-    const plain = buildNodePostChain(new W.Scene(), new W.PerspectiveCamera(), viewmodel(), null, { temporal: true, ambient: false });
+    const plain = buildNodePostChain(new W.Scene(), new W.PerspectiveCamera(), viewmodel(), null, { ambient: false });
     applyRenderScale(plain, 0.6);
     expect(plain.temporal.beautyNode.passNode ?? plain.temporal.beautyNode.value, 'TAAU does not read the world pass').toBeTruthy();
     expect(plain.world.getResolutionScale()).toBe(0.6);
-    // A chain without temporal AA has nothing to rebuild a scaled frame: it stays at the canvas's size.
-    applyRenderScale(chain, 0.6);
-    expect(chain.world.getResolutionScale(), 'the WebGL 2 backend\'s chain shaded below the canvas with no upscaler').toBe(1);
-  });
-
-  it('is off by default: the default chain keeps SMAA and has no velocity target', () => {
-    expect(chain.temporal).toBeNull();
-    expect(chain.ambient, 'the ambient pass on a chain with no temporal AA to resolve its noise').toBeNull();
-    expect(nodesOf(chain.output, (n) => n.isTAAUNode)).toEqual([]);
-    expect(chain.world.getMRT()).toBeNull();
   });
 });
 
-// Soft ambient light (render/ambientLight.ts) on the temporal chain: AO darkens the frame and one bounce tints it by the
+// Soft ambient light (render/ambientLight.ts): AO darkens the frame and one bounce tints it by the
 // surface's albedo, at half size, gated by the tier like the shafts.
 describe('the ambient pass', () => {
-  const { ambient, world } = temporalChain;
+  const { ambient, world } = chain;
 
   it('is left out where asked (an adapter that cannot render its bounce target): TAAU alone, velocity alone beside the colour', () => {
-    const c = buildNodePostChain(new W.Scene(), new W.PerspectiveCamera(), viewmodel(), null, { temporal: true, ambient: false });
+    const c = buildNodePostChain(new W.Scene(), new W.PerspectiveCamera(), viewmodel(), null, { ambient: false });
     expect(c.ambient).toBeNull();
     expect(c.temporal).not.toBeNull();
     expect(Object.keys(c.world.getMRT().outputNodes).sort()).toEqual(['output', 'velocity']);
@@ -269,28 +182,26 @@ describe('the ambient pass', () => {
 
   it('reads the world\'s albedo and packed normal at eight bits a channel, and its own depth', () => {
     expect([world.getTexture('diffuseColor').type, world.getTexture('normal').type]).toEqual([W.UnsignedByteType, W.UnsignedByteType]);
+    // what smoke and spells are blended into keeps its precision
+    expect([world.getTexture('output').type, world.getTexture('output').internalFormat]).toEqual([W.HalfFloatType, null]);
     expect(ambient.pass).toBeInstanceOf(AmbientLightNode);
     expect(ambient.pass.resolutionScale).toBe(AMBIENT_SCALE);
     expect(AMBIENT_SCALE).toBeLessThan(1);
   });
 
-  for (const lang of ['glsl', 'wgsl']) {
-    it(`${lang}: the ambient-lit frame builds with nothing logged, from the world, its albedo and both of the pass's outputs`, async () => {
-      const m = new W.NodeMaterial();
-      m.fragmentNode = ambient.frame;
-      const b = await buildNodeMesh(lang === 'glsl' ? W.GLSLNodeBuilder : W.WGSLNodeBuilder, new W.Mesh(new W.PlaneGeometry(2, 2), m), new W.Scene(), undefined, { features: [RG11] });
-      expect(b.logged, b.logged.map((l) => l.join(': ')).join('\n')).toEqual([]);
-      const textures = boundTextures(b, 'fragment');
-      const [ao, gi] = ambient.pass._target.textures;
-      for (const t of [world.getTexture('output'), world.getTexture('diffuseColor'), ao, gi]) expect(textures).toContain(t);
-    });
-  }
+  it('the ambient-lit frame builds with nothing logged, from the world, its albedo and both of the pass\'s outputs', async () => {
+    const b = await quad(ambient.frame);
+    quiet(b);
+    const textures = boundTextures(b, 'fragment');
+    const [ao, gi] = ambient.pass._target.textures;
+    for (const t of [world.getTexture('output'), world.getTexture('diffuseColor'), ao, gi]) expect(textures).toContain(t);
+  });
 
-  it('wgsl: both of its passes build with nothing logged, and what is far out is read from the small copy', async () => {
+  it('both of its passes build with nothing logged, and what is far out is read from the small copy', async () => {
     const own = [];
     for (const material of [ambient.pass._lay, ambient.pass._gather]) {
-      const b = await buildNodeMesh(W.WGSLNodeBuilder, new W.Mesh(new W.PlaneGeometry(2, 2), material), new W.Scene(), undefined, { features: [RG11] });
-      expect(b.logged, b.logged.map((l) => l.join(': ')).join('\n')).toEqual([]);
+      const b = await quad(material);
+      quiet(b);
       own.push(boundTextures(b, 'fragment'));
     }
     const [laid, gathered] = own;
@@ -357,7 +268,7 @@ describe('the world and the hands', () => {
     expect(pass.handDraws, 'the hands\' draw was not counted').toBe(1);
   });
 
-  it('draws the hands under the world pass\'s own targets (velocity too, under the temporal chain), and puts back the renderer\'s', () => {
+  it('draws the hands under the world pass\'s own targets (velocity too), and puts back the renderer\'s', () => {
     const vm = viewmodel();
     vm.hands.add(new W.Object3D());
     const pass = new WorldAndHandsPassNode(new W.Scene(), new W.PerspectiveCamera(), vm);
@@ -395,6 +306,15 @@ describe('the world and the hands', () => {
     expect([r.opaque, r.transparent]).toEqual([true, true]);
     pass.setTransparentMRT(null);
     expect(pass.transparent, 'taking the transparent targets away left the world without its transparents').toBe(true);
+  });
+
+  it('a draw that throws leaves the renderer as it was: the screen as its target, and see-through things drawn', () => {
+    const pass = new WorldAndHandsPassNode(new W.Scene(), new W.PerspectiveCamera(), viewmodel()), r = recordingRenderer(), screen = { name: 'screen' };
+    pass.setTransparentMRT(mrt({ output: colourOutput }));
+    r.setRenderTarget(screen);
+    r.render = () => { throw new Error('a picture that is not here yet'); };
+    expect(() => pass.updateBefore({ renderer: r })).toThrow('not here yet');
+    expect([r.getRenderTarget(), r.getMRT(), r.opaque, r.transparent]).toEqual([screen, null, true, true]);
   });
 
   it('under a colour sky, the transparents\' draw keeps the opaque world: three clears nothing, colour or depth', async () => {
@@ -439,7 +359,7 @@ describe('the world and the hands', () => {
 });
 
 describe('the drivers', () => {
-  it('a frame takes the published grade and steps the bloom from last frame\'s, as GameScene\'s drivers write pmndrs\' effects', () => {
+  it('a frame takes the published grade and steps the bloom from last frame\'s', () => {
     const c = buildNodePostChain(new W.Scene(), new W.PerspectiveCamera(), viewmodel());
     const seen = [];
     driveNodePost(c, { saturation: 0.12, brightness: -0.03, contrast: 0.2 }, (last) => { seen.push(last); return 2.4; });
@@ -468,26 +388,6 @@ describe('the drivers', () => {
   });
 });
 
-describe('the slot', () => {
-  it('GameScene\'s slot mounts nothing until the WebGPU renderer installs the chain', async () => {
-    const before = nodePostFx();
-    const Chain = () => <group name="node-post" />;
-    const mount = async () => {
-      const h = await mountR3F(<NodePostFxSlot />);
-      const found = !!h.three().scene.getObjectByName('node-post');
-      await h.unmount();
-      return found;
-    };
-    expect(await mount()).toBe(false);
-    setNodePostFx(Chain);
-    try {
-      expect(await mount()).toBe(true);
-    } finally {
-      setNodePostFx(before);
-    }
-  });
-});
-
 describe('the component', () => {
   it('draws the frame through the chain, after this frame\'s grade, in place of R3F\'s own render, and frees it when it goes', async () => {
     pipelines.length = 0;
@@ -504,7 +404,6 @@ describe('the component', () => {
       expect(p.renders).toHaveLength(2);
       const [world] = nodesOf(p.outputNode, (n) => n instanceof WorldAndHandsPassNode);
       expect(world.camera).toBe(h.three().camera);
-      expect(nodesOf(p.outputNode, (n) => n.isTAAUNode), 'temporal AA on a renderer WebGPU does not draw for').toEqual([]);
       const swapped = new W.PerspectiveCamera();
       h.three().set({ camera: swapped });
       await h.step();
@@ -542,7 +441,7 @@ describe('the component', () => {
   it('writes the world\'s albedo and normal only once a tier shows the ambient light', async () => {
     pipelines.length = 0;
     const h = await mountR3F(<ChainDrawsAlone />);
-    Object.assign(h.three().gl, { backend: { isWebGPUBackend: true }, hasFeature: () => true });
+    Object.assign(h.three().gl, { hasFeature: () => true });
     const targets = async (props) => {
       h.render(<NodePostFX {...props} />);
       await h.step();
@@ -556,14 +455,11 @@ describe('the component', () => {
   });
 });
 
-// The post-fx e2e (post-fx-once, light-pool) reads readPostFx; under the WebGPU renderer pmndrs' composer is not mounted,
-// so the node chain answers it, with three's counts from where the WebGPU renderer keeps them.
 describe('the e2e read', () => {
   it('reports the chain\'s builds, its shafts\' gate, its bloom threshold and three\'s counts, and null for what it has not', () => {
     const gl = { info: { memory: { textures: 7, programs: 3 } } };
     expect(readNodePostFx(chain, gl, { bloom: 2, godRays: 0 })).toEqual({
-      builds: { bloom: 2, godRays: 0 }, godRays: null, bloomMipmap: null, bloomThreshold: BLOOM_THRESHOLD, passes: null,
-      handDraws: chain.world.handDraws, textures: 7, programs: 3,
+      builds: { bloom: 2, godRays: 0 }, godRays: null, bloomThreshold: BLOOM_THRESHOLD, handDraws: chain.world.handDraws, textures: 7, programs: 3,
     });
     const lit = { ...chain, shafts: { uniforms: { on: { value: 1 } } } };
     expect(readNodePostFx(lit, gl).godRays).toBe(true);
@@ -572,7 +468,7 @@ describe('the e2e read', () => {
     expect(readNodePostFx(chain, { info: { memory: { textures: 1 } } }).programs, 'a renderer with no program count reads as null, not as a number').toBe(null);
   });
 
-  it('reads the world pass\'s target as the composer\'s input, beside the canvas and the ratio, as composer-dpr reads them', () => {
+  it('reads the world pass\'s target as the composer\'s input, beside the canvas and the ratio', () => {
     const gl = { domElement: { width: 1280, height: 800 }, getPixelRatio: () => 1.25 };
     const win = { innerWidth: 1024, innerHeight: 640, devicePixelRatio: 2 };
     const world = { renderTarget: { width: 1280, height: 800 } };
@@ -596,7 +492,7 @@ describe('the e2e read', () => {
 
   it('a chain that is replaced leaves nothing it drew into on the GPU', () => {
     const sun = new W.Mesh(new W.SphereGeometry(1), new W.MeshBasicNodeMaterial());
-    const c = buildNodePostChain(new W.Scene(), new W.PerspectiveCamera(), viewmodel(), sun, { temporal: true });
+    const c = buildNodePostChain(new W.Scene(), new W.PerspectiveCamera(), viewmodel(), sun);
     const freed = [], held = {
       world: c.world.renderTarget, history: c.temporal._historyRenderTarget, resolve: c.temporal._resolveRenderTarget,
       'ambient light': c.ambient.pass._target, 'ambient, small': c.ambient.pass._small, 'lit frame': c.ambient.input.renderTarget,

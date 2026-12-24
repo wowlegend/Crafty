@@ -25,6 +25,8 @@ export const LootSystem = () => {
     const store = useGameStore.getState();
     const playerPos = playerPoint(camera.position); // the body's eye: a form's camera is behind it
     const groundYAt = (x: number, z: number, y: number) => floorUnderPoint(store.getMobFloor, store.getMobGroundLevel, x, z, y);
+    // The lodge's hall is open to monsters and shut to a player (render/villageGeometry.ts HALL_M): the houses' own shapes are asked too.
+    const wallAt = (x: number, z: number, y: number) => store.getMobFloor?.(x, z, y, 0, 0) === Infinity || (GameMethods.wallBetween?.({ x, y, z }, { x, y: y + 0.1, z }) ?? null) !== null;
 
     // The pool's bound: past it the drops out of reach are banked at once and any the player is standing in are collected in
     // hand (see the stepper's cutLootDrops).
@@ -34,6 +36,7 @@ export const LootSystem = () => {
       const step = (cut && cut.get(entity)) || (entity.step ?? stepLootDrop)(entity, delta, {
         playerPos,
         groundYAt, // the floor of the air gap the drop is in, not the column top (R7.9)
+        wallAt,
       });
       if (step.landed) { if (entity.landed) entity.landed(entity, playerPos); else landVoice(entity); }
       if (step.collected) {

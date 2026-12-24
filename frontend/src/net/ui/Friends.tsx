@@ -9,7 +9,7 @@ import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from '
 import { useFrame, type ThreeElements } from '@react-three/fiber';
 import * as THREE from 'three';
 import { PaintedTexture } from '../../render/paintedTexture.ts';
-import { useShadersBuilt } from '../../render/useShadersBuilt.js';
+import { titleViewOn } from '../../render/titleView.ts';
 import { BEASTS, ELEMENT_COLOR, FEET_OFFSET, formLift, isBeast, type Element } from '../../render/beastForms.ts';
 import { BeastBody, type BeastRead } from '../../render/BeastBody.tsx';
 import { EYE_HEIGHT_M } from '../../combat/swingOrigin.ts';
@@ -19,7 +19,7 @@ import { MAGIC, UI } from '../../theme/tokens.js';
 import { GameMethods } from '../../GameMethods.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { casterMoved, markShadowCastersChanged } from '../../render/shadowSchedule.js';
-import { colourHex, nameText } from '../names.ts';
+import { colourHex, whoText } from '../names.ts';
 import { deckOf, type Friend as Known } from '../play.ts';
 import { BONES, HeroBody, HIP_M, makeHero, SHIN_M, stepLoose, THIGH_M, useHero } from '../../render/heroBody.tsx';
 import type { Style } from '../../game/weapons.ts';
@@ -31,14 +31,15 @@ import { openWaterFace } from '../../world/openWater.ts';
 import { seaFaceAt } from '../../world/seaFace.ts';
 import { FriendLife } from './friendLife.ts';
 import { FriendFight } from '../../fight/friendFight.ts';
+import { grip } from '../../fight/fightView.ts';
 import { fightEffects } from '../../fight/effects.ts';
+import { holdsBack } from '../../fight/holding.ts';
 import { kitOf } from '../../fight/heroKit.ts';
 import { weaponMoves } from '../../game/weapons.ts';
 import type { FriendRod } from '../../fishing/friendRod.ts';
-import { skyLight } from '../../render/skyLight.ts';
-import { useWebGPUCanvas } from '../../render/webgpuCanvas.ts';
 import { FriendKite } from '../../travel/FriendKite.tsx';
 import { TALL } from '../../powers/form.ts';
+import { theirs } from '../../powers/mirror.ts';
 import { axeAway } from '../../arms/armsWorld.ts';
 import { WornDragon, type Flown } from '../../powers/fx/WornDragon.tsx';
 import { ASLEEP_ICON, EMOTES, EMOTE_MS, envelope, gesture, type EmoteKind, type Picture } from './emotes.ts';
@@ -471,12 +472,11 @@ function Friend({ f }: { f: Known }) {
   const m = useMemo(makeMotion, []);
   const life = useRef<{ hero: typeof hero; style: Style | ''; now: FriendLife | null; swims: boolean; aboard: boolean }>({ hero: null, style: '', now: null, swims: false, aboard: false });
   const fight = useMemo(() => new FriendFight(f.id), [f.id]);
-  useEffect(() => () => fightEffects().drops(fight.f), [fight]);
+  useEffect(() => () => { fightEffects().drops(fight.f); grip.theirs.delete(f.id); }, [fight, f.id]);
   const holds = useRef<{ weapon: unknown; hero: typeof hero; style: Style | '' }>({ weapon: undefined, hero: null, style: '' });
   const [element, setElement] = useState<Element | null>(null);
   const rod = useRef<{ asked: boolean; now: FriendRod | null }>({ asked: false, now: null });
   const world = useRef<THREE.Group>(null!);
-  const sky = useWebGPUCanvas() ? null : skyLight();
   const beast = useMemo((): BeastRead => ({ deed: { speed: 0, ahead: 1, vy: 0, grounded: true, bornAt: 0, strikeAt: 0, hurtAt: 0, powerAt: 0 }, side: 0, flash: 0 }), []);
   const root = useRef<THREE.Group>(null!), body = useRef<THREE.Group>(null!), glow = useRef<Quad>(null!);
   const tag = useRef<THREE.Group>(null!), plate = useRef<Quad>(null!), bar = useRef<Quad>(null!), bubble = useRef<Quad>(null!), marker = useRef<Quad>(null!);
@@ -486,7 +486,6 @@ function Friend({ f }: { f: Known }) {
   const flown = useMemo((): Flown => ({ on: 0, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, vx: 0, vy: 0, vz: 0, breathes: false, threwAt: -Infinity }), []);
   const own = useMemo(() => new THREE.Color(colour), [colour]);
   const weapon = useCallback(() => (axeAway(f.weapon ?? undefined, f.id) ? null : f.weapon), [f]);
-  const built = useShadersBuilt(body, hero, null, gltf);
   // The friend as they stand on the ship: the same record but for the place, which is their place on her decks.
   const sailor = useMemo((): Aboard => Object.assign(Object.create(f), { x: 0, y: 0, z: 0, yaw: 0, steers: false, rudder: 0 }), [f]);
 
@@ -543,7 +542,7 @@ function Friend({ f }: { f: Known }) {
     s.wings += ((dragon ? 1 : 0) - s.wings) * (1 - exp(-dt * 6));
     if (dragon && !winged) setWinged(true);
     root.current.scale.setScalar(s.size);
-    body.current.visible = built && !!hero && !form && s.wings < 0.5 && m.sunk < 0.999;
+    body.current.visible = !!hero && !form && s.wings < 0.5 && m.sunk < 0.999;
     flown.on = s.wings;
     if (s.wings > 0.01) Object.assign(flown, { x, y: feet + 0.95, z, yaw: num(f.yaw), pitch: num(f.pitch), vx: m.vx, vy: m.vy, vz: m.vz, breathes: now - num(f.swingAt, -1e9) < 750 && !f.heavy });
     if (form) {
@@ -586,12 +585,18 @@ function Friend({ f }: { f: Known }) {
         hero.root.position.y = -0.75 * m.sunk;
         // The rod comes with the first line they cast (fishing/friendRod.ts).
         const r = rod.current;
-        if (f.rod && !r.asked) { r.asked = true; import('../../fishing/friendRod.ts').then((made) => { if (rod.current !== r) return; r.now = new made.FriendRod(hero, sky); world.current.add(r.now.air); }, () => { r.asked = false; }); }
+        if (f.rod && !r.asked) { r.asked = true; import('../../fishing/friendRod.ts').then((made) => { if (rod.current !== r) return; r.now = new made.FriendRod(hero); world.current.add(r.now.air); }, () => { r.asked = false; }); }
         r.now?.step(alive ? f.rod : 0, root.current, facing, dt);
       } else hero.pose(m.pose, m.hipX, m.hipY, m.hipZ, m.cast);
       if (dist < LOOSE_M) stepLoose(hero, delta);
     }
     fight.rest();
+    if (hero && dist < DETAIL_M * 3 && alive && root.current.visible && body.current.visible) {
+      const mine = grip.theirs.get(f.id);
+      if (mine?.hand === hero.fistR) mine.weapon = weapon(); else grip.theirs.set(f.id, { hand: hero.fistR, weapon: weapon() });
+      grip.posed?.(hero.fistR, dt, f.id);
+      holdsBack(fightEffects(), fight.f, hero.fistR, weapon(), theirs.get(f.id)?.lit?.el ?? null, false, s.size);
+    } else grip.theirs.delete(f.id);
 
     // One soft light: a downed friend's place, a beast's heart, or the spell in the hand.
     const g = glow.current;
@@ -623,7 +628,8 @@ function Friend({ f }: { f: Known }) {
     const top = feet + lerp(lerp(tall, 1.8, m.away), 1.3, m.down);
     const near = 1 - ease((dist - FAR_FROM_M) / (FAR_AT_M - FAR_FROM_M));
     const size = max(1, dist / 7.5);
-    tag.current.visible = near > 0.01;
+    const named = !titleViewOn() && !useGameStore.getState().missionShot; // as every other name (render/Nametags.tsx)
+    tag.current.visible = named && near > 0.01;
     if (tag.current.visible) {
       const locale = useGameStore.getState().locale || 'en';
       const level = num(f.level) | 0;
@@ -631,7 +637,7 @@ function Friend({ f }: { f: Known }) {
       const na = Array.isArray(n) ? n[0] : 0, nb = Array.isArray(n) ? n[1] : 0;
       if (s.a !== na || s.b !== nb || s.level !== level || s.locale !== locale || s.colour !== colour) {
         s.a = na; s.b = nb; s.level = level; s.locale = locale; s.colour = colour;
-        label.redraw(nameText(n, locale), level, colour);
+        label.redraw(whoText(f, locale), level, colour);
       }
       tag.current.position.set(x, top + 0.28 * size, z);
       tag.current.quaternion.copy(_q);
@@ -663,7 +669,7 @@ function Friend({ f }: { f: Known }) {
 
     // Past the tag's reach, a mark of constant size in their colour.
     const mk = marker.current;
-    mk.visible = near < 0.99 || ghost > 0.01;
+    mk.visible = named && (near < 0.99 || ghost > 0.01);
     if (mk.visible && near > 0.5) { // the place a downed friend rises from
       mk.position.set(x, feet + 0.62 + 0.05 * sin(now * 0.0016), z);
       mk.quaternion.copy(_q);
@@ -684,7 +690,7 @@ function Friend({ f }: { f: Known }) {
   return (
     <group ref={world} name="friend" userData={{ friend: f.id }}>
       <group ref={root}>
-        <group ref={body} visible={built}>
+        <group ref={body}>
           {hero && <HeroBody key={hero.root.uuid} hero={hero} weapon={weapon} />}
         </group>
         <FriendKite m={m} over={EYE_OVER_FEET_M} />

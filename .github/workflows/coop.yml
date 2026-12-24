@@ -11,9 +11,13 @@ on:
     paths:
       - 'frontend/src/net/**'
       - 'frontend/api/**'
-      - 'frontend/tests/e2e/coop.spec.js'
+      - 'frontend/tests/e2e/coop*.spec.js'
+      - 'frontend/scripts/dev/coop-relay.mjs'
       - '.github/workflows/coop.yml'
   workflow_dispatch:
+    inputs:
+      # The cloud sessions may not start a workflow: for them it is the labels, at a push.
+      what: { description: 'The live site, by the relay alone or from two networks', type: choice, options: [relay, live], default: relay }
 
 permissions:
   contents: write # the pictures, outside refs/heads
@@ -26,7 +30,7 @@ jobs:
   # The live site, from two machines on two networks: by hand, or at a push to a pull request with the label `live`.
   live:
     name: live site · ${{ matrix.side }}
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'live')
+    if: inputs.what == 'live' || contains(github.event.pull_request.labels.*.name, 'live')
     strategy:
       fail-fast: false
       matrix: { side: [host, join] }
@@ -49,10 +53,11 @@ jobs:
           path: coop-shots
           if-no-files-found: ignore
 
-  # The live site's relay, once its keys are saved: by hand, or at a push to a pull request with the label `relay`.
+  # Every straight way shut, so that only the relay (api/_coop/relay.js) can carry them: this branch's build here, and the
+  # live site below, by hand or at a push to a pull request with the label `relay`.
   relay:
-    name: live site · by the relay alone
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'relay')
+    name: two players · by the relay alone
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -61,7 +66,26 @@ jobs:
         with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
       - run: npm install --no-audit --no-fund
       - run: npx playwright install chromium
+      - run: npx playwright test tests/e2e/coop-relay.spec.js --retries=0
+
+  # A game of its full weight, twice on one machine: that wants a real graphics card.
+  relay-live:
+    name: live site · by the relay alone
+    if: inputs.what == 'relay' || contains(github.event.pull_request.labels.*.name, 'relay')
+    concurrency: { group: mac-other, queue: max } # look.yml says why
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install chromium
       - run: node scripts/dev/coop-relay.mjs --play
+        env: { COOP_SHOTS: ../by-relay }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: by-relay, path: by-relay-*.png, if-no-files-found: ignore }
 
   together:
     name: two players · real GPU

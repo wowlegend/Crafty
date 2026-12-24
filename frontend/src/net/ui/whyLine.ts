@@ -1,0 +1,10 @@
+import type { Say } from '../../i18n/i18n.ts';
+import type { Problem } from '../session.ts';
+
+/** What is said otherwise of a world open to all than of a friend's. */
+const OF_WORLDS = ['offline', 'version', 'full', 'lost', 'closed', 'removed'] as const;
+/** Why it did not work or is over, in a friend's world or in one open to all. */
+export function sayWhy(t: Say, problem: Problem, open: boolean): string {
+  const own = OF_WORLDS.find((p) => open && p === problem);
+  return own ? t(`coop.world.why.${own}`) : t(`coop.why.${problem}`);
+}

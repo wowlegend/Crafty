@@ -1,8 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useGameStore } from '../../src/store/useGameStore.tsx';
-import { breakThing, thingAt } from '../../src/world/breakThings.ts';
+import { breakThing, grownAt, thingAt } from '../../src/world/breakThings.ts';
 import { COVER_KIND, COVER_KINDS, PROP_STRIDE } from '../../src/world/coverKinds.ts';
-import type { Cover } from '../../src/world/loadedCover.ts';
+import { loadedCover, type Cover } from '../../src/world/loadedCover.ts';
+import { loadedTrees } from '../../src/world/loadedTrees.ts';
+import { STUMP } from '../../src/world/treeCut.ts';
+import { TREE_KIND } from '../../src/world/treeKinds.ts';
 
 /** A chunk's cover with one thing on level ground 40.8 m up. */
 function lying(kind: number, x: number, z: number, scale: number): Cover {
@@ -21,6 +24,20 @@ describe('a pick on what lies on the land', () => {
     expect(thingAt({ x: 22.2, y: 41, z: -3.7 }, rock)).toBe(null);
     const seam = new Map([['0_0', lying(COVER_KIND.log, 15.8, 4.5, 1)]]);
     expect(thingAt({ x: 16.4, y: 41, z: 4.5 }, seam)?.kind).toBe(COVER_KIND.log);
+  });
+
+  it('a boulder uphill of a tree is the boulder, and the tree and the stump beside it are themselves', () => {
+    loadedCover.set('1_-1', rock.get('1_-1')!);
+    loadedTrees.set('1_-1', Float32Array.of(22.5, 38.9, -3.5, TREE_KIND.oak, 0.25, 18.5, 40.6, -3.5, TREE_KIND.pine + STUMP, 0.75));
+    const met = (cell: [number, number, number], at: [number, number, number], n: [number, number, number]) => {
+      const [p, q, r] = [cell, at, n].map(([x, y, z]) => ({ x, y, z })), { tree, thing } = grownAt(p, q, r);
+      return tree?.kind ?? (thing && COVER_KINDS[thing.kind].name);
+    };
+    expect(met([20, 41, -4], [21.05, 41.2, -3.6], [0.97, 0.2, 0.1])).toBe('boulderA');
+    expect(met([22, 41, -4], [22, 41.2, -3.6], [-1, 0, 0]), 'its trunk, within a big one\'s reach').toBe('oak');
+    expect(met([18, 41, -4], [18.8, 41, -3.6], [0.96, 0, 0.2])).toBe('pine');
+    loadedCover.delete('1_-1');
+    loadedTrees.delete('1_-1');
   });
 
   it('the last blow pays its stone, once, and leaves one edit that says it is gone', () => {

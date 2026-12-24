@@ -5,8 +5,8 @@
  * world, which renderer draws (the game's own readout), the touch controls are there and a thumb walks and looks, what
  * goes wrong on the way, and pictures. .github/workflows/safari.yml runs it on GitHub's Mac.
  *
- * WHAT A SIMULATOR CANNOT SAY. It draws with the Mac's own card, so no frame time is taken; and it may offer no WebGPU
- * where the phone has it, so "WebGL" there is not the phone's answer. The report says both.
+ * WHAT A SIMULATOR CANNOT SAY. It offers no WebGPU where the phone has it, so it is lent a card that draws nothing (tests/_support/fakeCard.js):
+ * the game plays, its screens are Safari's own, and the world behind them is empty. Safari on the Mac draws it.
  *
  * HOW. The build is served with one script added to the page as it goes out (_safariPage.mjs `agent`; the files are not
  * touched), which asks this process for things to do. Presses go through safaridriver, which are the browser's own; where
@@ -14,7 +14,7 @@
  * report says which did it ("real" or "script"). The shipped build has no console lines, React's of a crash included, so
  * build with CRAFTY_SAYS=1, which keeps them and changes nothing else (vite.config.js).
  *
- *   CRAFTY_SAYS=1 npm run build && node scripts/visual/safari.mjs [--only mac,iphone,ipad] [--build build] [--out dir] [--query renderer=webgl] [--minutes 7]
+ *   CRAFTY_SAYS=1 npm run build && node scripts/visual/safari.mjs [--only mac,iphone,ipad] [--build build] [--out dir] [--query what=else] [--minutes 7]
  *   node scripts/visual/safari.mjs --query speed       the game's speed test (src/speedTest/) in each instead: does it get to
  *                                                      the end, and what does its screen look like. Its numbers here are the Mac's.
  *   node scripts/visual/safari.mjs --only chrome,gtk     the same on Linux, to work on this script: Chromium with a touch
@@ -30,6 +30,7 @@ import { tmpdir } from 'node:os';
 import { extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as inPage from './_safariPage.mjs';
+import { fakeDevice, lendFakeCard } from '../../tests/_support/fakeCard.js';
 import { standInPointerLock } from './_probe.mjs';
 import { probePort } from './_serve.mjs';
 import { openSession } from './_webdriver.mjs';
@@ -44,7 +45,9 @@ async function patiently(ask) {
 }
 const PORT = probePort(import.meta.url), DRIVER_PORT = PORT + 100;
 const BUILD = resolve(arg('build', 'build')), OUT = resolve(arg('out', join(tmpdir(), 'safari-out')));
-export const URL_ = `http://127.0.0.1:${PORT}/${arg('query', '') && `?${arg('query', '')}`}`;
+/** Play what stands at this address, through this machine, so that the page can be asked things where the driver does not come up. */
+const THROUGH = arg('through', '');
+export const URL_ = `${arg('site', `http://127.0.0.1:${PORT}`)}/${arg('query', '') && `?${arg('query', '')}`}`;
 const BUDGET_MS = Number(arg('minutes', '7')) * 60000;
 const PICTURE_KB = 40;
 export class CannotTry extends Error {}
@@ -67,12 +70,13 @@ const running = (name) => run('pgrep', ['-x', name]).then(() => true, () => fals
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.avif': 'image/avif', '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.glb': 'model/gltf-binary', '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg' };
 
 /** The build, and the door to the page that has it open. `script` runs in it before the game's own; `/other` is a page of another tab. */
-export async function serve(script = '') {
-  const index = readFileSync(join(BUILD, 'index.html'), 'utf8').replace('<head>', () => `<head><script>(${inPage.agent})()</script>${script && '<script src="/__safari/script.js"></script>'}`);
+export async function serve(script = '', heard = () => {}) {
+  const index = (THROUGH ? await (await fetch(`${THROUGH}/`)).text() : readFileSync(join(BUILD, 'index.html'), 'utf8')).replace('<head>', () => `<head><script>(${inPage.agent})();(${lendFakeCard})(${fakeDevice})</script>${script && '<script src="/__safari/script.js"></script>'}`);
   let jobs = [], waiting = null, open = new Map(), pages = [], next = 0;
   const hand = () => { if (waiting && jobs.length) { waiting.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(jobs.shift())); waiting = null; } };
   const server = createServer(async (req, res) => {
     const { pathname } = new URL(req.url, 'http://x');
+    heard(pathname, req);
     if (pathname === '/__safari/script.js') { res.writeHead(200, { 'content-type': 'text/javascript' }).end(script); return; }
     if (pathname === '/other') { res.writeHead(200, { 'content-type': 'text/html' }).end('<title>Another page</title><p>Another page'); return; }
     if (pathname.startsWith('/__safari/')) {
@@ -89,6 +93,13 @@ export async function serve(script = '') {
       return;
     }
     if (pathname === '/') { res.writeHead(200, { 'content-type': 'text/html', 'cache-control': 'no-store' }).end(index); return; }
+    if (THROUGH) { // the files of the address, as it gives them
+      try {
+        const got = await fetch(THROUGH + req.url, { headers: { ...(req.headers.range && { range: req.headers.range }) } }), body = Buffer.from(await got.arrayBuffer());
+        res.writeHead(got.status, Object.fromEntries(['content-type', 'content-range', 'accept-ranges', 'cache-control'].flatMap((h) => (got.headers.get(h) ? [[h, got.headers.get(h)]] : [])))).end(body);
+      } catch (e) { console.log(`the address did not give ${pathname}: ${reason(e)}`); res.writeHead(502).end(); }
+      return;
+    }
     const file = join(BUILD, decodeURIComponent(pathname));
     if (!file.startsWith(BUILD) || !existsSync(file) || !statSync(file).isFile()) { res.writeHead(404).end(); return; }
     // Safari plays sound only from a server that gives it a part when it asks for one.
@@ -140,13 +151,13 @@ async function mac() {
 
 /** A new simulator of the first kind this Xcode has on `wanted`'s list, thrown away after. */
 const simulator = (family, wanted) => async (say) => {
-  const { runtimes } = JSON.parse(await run('xcrun', ['simctl', 'list', '-j', 'runtimes'], 90000));
+  const { runtimes } = JSON.parse(await run('xcrun', ['simctl', 'list', '-j', 'runtimes'], 300000)); // the first word to a new Mac's simulators can take minutes
   const ios = runtimes.filter((r) => r.isAvailable && /iOS/.test(r.name)).sort((a, b) => b.version.localeCompare(a.version, 'en', { numeric: true }))[0];
   if (!ios) throw new CannotTry('this Xcode has no iOS simulator');
   const kinds = ios.supportedDeviceTypes.map((t) => ({ name: t.name, id: t.identifier }));
   const kind = wanted.map((w) => kinds.findLast((k) => w.test(k.name))).find(Boolean);
   if (!kind) throw new CannotTry(`${ios.name} has no ${family} simulator`);
-  const udid = (await run('xcrun', ['simctl', 'create', `crafty ${family}`, kind.id, ios.identifier], 60000)).trim();
+  const udid = (await run('xcrun', ['simctl', 'create', `crafty ${family}`, kind.id, ios.identifier], 180000)).trim();
   let driver = null, noDriver = null, window_ = false;
   const close = async () => {
     await driver?.close();
@@ -185,9 +196,10 @@ const simulator = (family, wanted) => async (say) => {
 
 async function chrome() {
   const { chromium } = await import('@playwright/test');
-  const { localChromium, softwareLaunch } = await import('./local-eyes.mjs');
-  const browser = await chromium.launch(softwareLaunch(localChromium(), arg('query', '').includes('webgl') ? 'webgl' : 'webgpu'));
+  const { localChromium, softwareLaunch } = await import('./local-eyes.mjs'), { takeSoftCard } = await import('../../tests/_support/softCard.js');
+  const browser = await chromium.launch(softwareLaunch(localChromium()));
   const page = await (await browser.newContext({ viewport: { width: 956, height: 440 }, hasTouch: true, isMobile: true })).newPage();
+  await page.addInitScript(takeSoftCard);
   return {
     system: `Chromium ${browser.version()}, no card`, slow: true, driver: null, noDriver: 'none for this one', hands: 'touch',
     go: () => page.goto(URL_, { waitUntil: 'commit' }), picture: (path) => page.screenshot({ path, timeout: 90000 }), close: () => browser.close(),
@@ -306,7 +318,17 @@ async function play(browser, page, say, shoot) {
     // The title's view glides into the player's own (src/render/titleView.js), and until it is there the camera is not theirs.
     let was = null;
     await until(async () => { const { look } = await ask(inPage.state), still = was && Math.hypot(look.yaw - was.yaw, look.pitch - was.pitch) < 0.004; was = look; await delay(700 * slow); return still; }, 'the view to settle', 20).catch((e) => say(reason(e)));
+    /** The first night does not wait for a slow machine: who fell meanwhile rises, as a player would. */
+    const standing = async () => {
+      if ((await ask(inPage.state)).alive !== false) return;
+      r.fell = (r.fell ?? 0) + 1;
+      say('fell, and rises');
+      const b = await until(async () => { const w = await ask(inPage.where, 'death-respawn'); return w.clear && w; }, 'the way to rise', 30);
+      await act(...press(browser.hands, b), () => until(async () => (await ask(inPage.state)).alive && {}, 'the player to rise', 15).catch(() => null));
+      await delay(1500 * slow);
+    };
     for (const way of [1, -1]) {
+      await standing();
       const from = await place();
       const went = async () => {
         const to = await place(), ahead = -(Math.sin(from.yaw) * (to.x - from.x) + Math.cos(from.yaw) * (to.z - from.z)) * way;
@@ -325,9 +347,12 @@ async function play(browser, page, say, shoot) {
       if (r.walked) break;
     }
     say(`walked: ${JSON.stringify(r.walked ?? null)}`);
-    {
+    for (let again = 0; again < 2 && !r.turned; again++) {
+      if (again && (await ask(inPage.state)).alive !== false) break; // it stood, and did not turn
+      await standing();
       const from = await place();
-      const turned = async () => { await delay(300 * slow); const d = from.yaw - (await place()).yaw; return d > 0.08 && { degrees: Math.round((d * 180) / Math.PI) }; };
+      // A simulator on a borrowed Mac draws a frame or two a second, and the view follows a thumb with the frames.
+      const turned = async () => { for (let k = 0; ; k++) { await delay(300 * slow); const d = from.yaw - (await place()).yaw; if (d > 0.08) return { degrees: Math.round((d * 180) / Math.PI) }; if (k === 12) return false; } };
       if (browser.hands === 'touch') {
         const thumb = await ask(inPage.scenery, 'right');
         r.turned = thumb && await act(...press('touch', thumb, [{ x: Math.min(r.browser.page[0] - 6, thumb.x + 110), y: thumb.y, ms: 500 }]), turned);
@@ -337,6 +362,7 @@ async function play(browser, page, say, shoot) {
         r.turned = await act(r.pointer === 'real' ? press('mouse', mid, [{ x: mid.x + 200, y: mid.y, ms: 500 }])[0] : null, () => ask(inPage.slideMouse, { dx: 200 }), turned);
       }
     }
+    if (!r.turned) say(`it stands thus: ${JSON.stringify(await ask(inPage.state))}`);
     say(`turned: ${JSON.stringify(r.turned ?? null)}`);
     await shoot('play');
     const s = await ask(inPage.state);
@@ -404,11 +430,6 @@ function plainly(name, r) {
   const lines = [`${name} (${r.system}): ${r.played ? 'plays' : `STOPPED: ${r.stoppedAt}`}`];
   if (r.title) lines.push(`the title came${r.inWorld ? `, and Start (${who[r.start]}) put the player in the world` : ''}`);
   if (r.renderer) lines.push(`drawn by ${r.renderer}`);
-  if (r.browser && !/^WebGPU(?! renderer)/.test(r.renderer ?? '')) {
-    const { webgpu, asks = [] } = r.browser;
-    lines.push(!webgpu ? 'this browser offers the page no WebGPU' : `this browser has WebGPU, and asked for a card it answered: ${asks.map((a) => `${a.got} in ${a.ms} ms`).join('; ') || 'it was never asked'}`);
-    if (r.simulator) lines.push("that is the simulator's answer: what a real iPhone or iPad draws with is not known from it");
-  }
   if (r.touch) lines.push(`${r.touch.shown.length} touch controls${r.touch.blocked.length ? `, ${r.touch.blocked.length} that a thumb cannot press: ${r.touch.blocked.join('; ')}` : ', all in reach'}`);
   if (r.walked) lines.push(`walked ${r.walked.metres} m by ${who[r.walked.by]}`);
   if (r.turned) lines.push(`turned ${r.turned.degrees} degrees by ${who[r.turned.by]}`);
@@ -450,10 +471,10 @@ async function main() {
   const names = arg('only', 'mac,iphone,ipad').split(',');
   const unknown = names.filter((n) => !BROWSERS[n]);
   if (unknown.length) throw new CannotTry(`no browser called ${unknown.join(', ')}: ${Object.keys(BROWSERS).join(', ')}`);
-  if (!existsSync(join(BUILD, 'index.html'))) throw new CannotTry(`no build at ${BUILD}: npm run build`);
+  if (!THROUGH && !existsSync(join(BUILD, 'index.html'))) throw new CannotTry(`no build at ${BUILD}: npm run build`);
   mkdirSync(OUT, { recursive: true });
   // A line of src/render/glDiagnostics.js, gone from a build that drops them.
-  const silent = !readdirSync(join(BUILD, 'assets')).some((f) => f.endsWith('.js') && readFileSync(join(BUILD, 'assets', f), 'utf8').includes('device lost detected'));
+  const silent = !!THROUGH || !readdirSync(join(BUILD, 'assets')).some((f) => f.endsWith('.js') && readFileSync(join(BUILD, 'assets', f), 'utf8').includes('device lost detected'));
   const page = await serve(), results = {};
   try {
     for (const name of names) {

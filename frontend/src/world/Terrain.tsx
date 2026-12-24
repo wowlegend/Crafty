@@ -9,11 +9,12 @@ import { useGameSounds } from '../audio/SoundManager.jsx';
 import { useRapier, useAfterPhysicsStep } from '@react-three/rapier';
 import { startTerrain } from './terrainStream.ts';
 import { breakUp } from './breakUp.ts';
-import { grownColliders, treeAtCell, treeFelled } from './chop.ts';
-import { activeTerrainMaterial } from './terrainMaterial.ts';
+import { grownColliders, treeFelled } from './chop.ts';
+import { grownAt } from './breakThings.ts';
+import { landMaterial } from './terrainNodeMaterial.ts';
 import { GameMethods } from '../GameMethods.ts';
 import { getInput } from '../input/inputState.ts';
-import { moodRef, skyFrameRef, sunDirRef, cloudCoverRef } from '../render/mood.ts';
+import { moodRef, skyFrameRef, sunDirRef, cloudCoverRef, landClock } from '../render/mood.ts';
 import { HubRender } from '../render/HubRender.tsx';
 import { LookoutSlot } from '../travel/LookoutSlot.tsx';
 import { LAND_ONLY } from './structureColliders.ts';
@@ -24,7 +25,7 @@ import { createCellEdits } from './cellEdits.ts';
 import { mineTarget } from './buildTarget.ts';
 import { readReticle } from '../input/reticle.ts';
 import { eyeOf } from '../render/playerEye.ts';
-import { castBuildRay as castBuildRayFrom, castRayNearest } from './buildRay.ts';
+import { castBuildRay as castBuildRayFrom, castRayNearest, oreAhead } from './buildRay.ts';
 import { createPlacedCellColliders, createEditSeq } from './placedCellColliders.ts';
 import { loadedChunkSet, chunkOf, CHUNK_SIZE } from './loadedChunks.ts';
 import { createLand } from './land.ts';
@@ -34,6 +35,9 @@ import { floorWithSteps } from '../game/mobFloor.ts';
 import { stance } from '../game/stanceState.ts';
 import { travelLead } from '../travel/travel.ts';
 import { lazySlot } from '../utils/late.ts';
+import { askEyeLight } from './caves/eyeLight.ts';
+import { MinersLight } from '../render/MinersLight.tsx';
+import type { ToLand } from './landMessages.ts';
 
 const Chests = lazySlot(() => import('../render/Chests.tsx'));
 const LandmarkModels = lazySlot(() => import('../render/LandmarkModels.tsx'));
@@ -41,6 +45,7 @@ const LandmarkModels = lazySlot(() => import('../render/LandmarkModels.tsx'));
 const TreeField = lazySlot(() => import('../render/TreeField.tsx'));
 // What grows on the ground too: its shaders and geometry come in one lazy chunk, and the land draws bare until it lands.
 const GroundCover = lazySlot(() => import('../render/GroundCover.tsx'));
+const OreField = lazySlot(() => import('../render/ore/OreField.tsx'));
 
 /** How many chunks each way the player sees now. */
 const viewRadius = () => { const { qualityTier, renderDistancePin } = useGameStore.getState(); return renderDistanceFor(qualityTier, renderDistancePin); };
@@ -58,6 +63,7 @@ const nextEditSeq = createEditSeq();
 // unmounts before the answer (world/cellEdits.js). A player's lone mine is heard by the break sound MinecraftWorld hands in
 // while it is mounted, its sound hook's; one answered after it unmounts is paid and counted, unheard.
 const breakHeard: { play: ReturnType<typeof useGameSounds>['playBlockBreak'] | null } = { play: null };
+const post = (msg: ToLand) => worker.postMessage(msg);
 const cellEdits = createCellEdits((msg) => worker.postMessage(msg), { onBroken: (b) => creditBrokenBlock(b, breakHeard.play) });
 worker.addEventListener('message', (e) => cellEdits.heard(e.data));
 worker.addEventListener('message', (e) => breakUp(e.data));
@@ -126,12 +132,15 @@ const TargetOutline = () => {
         if (hit && !movesAbout(hit.collider)) { // a ship's deck or a giant's shell holds no block
             // #72 sweep fix: `timeOfImpact`, not the legacy `toi` (undefined -> NaN target ->
             // the block-target outline never resolved a real voxel).
+            // Ore is seen by its own light, and needs no frame.
+            if (oreAhead(rayStart, direction, hit.timeOfImpact)) { meshRef.current.visible = false; return; }
             const hitPoint = rayStart.clone().add(direction.multiplyScalar(hit.timeOfImpact));
             const cell = mineTarget(hitPoint, direction, useGameStore.getState(), hit.normal);
             meshRef.current.position.set(cell.x + 0.5, cell.y + 0.5, cell.z + 0.5);
             // A mission's own stone takes no blow and no block, so it is not framed (missions/ward.js).
-            // A tree is one thing, not the cells under it.
-            if (hit.collider && grownColliders.has(hit.collider.handle) && treeAtCell(cell.x, cell.y, cell.z)) { meshRef.current.visible = false; return; }
+            // A tree or a boulder is one thing, not the cells under it.
+            const grown = hit.collider && grownColliders.has(hit.collider.handle) ? grownAt(cell, hitPoint, hit.normal) : null;
+            if (grown?.tree || grown?.thing) { meshRef.current.visible = false; return; }
             meshRef.current.visible = GameMethods.mission?.ward(cell.x, cell.y, cell.z) !== 'stone' || (useGameStore.getState().worldBlocks.get(`${cell.x}_${cell.y}_${cell.z}`) ?? 0) > 0;
         } else {
             meshRef.current.visible = false;
@@ -187,7 +196,7 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
     useAfterPhysicsStep(() => placedCells.afterStep());
 
     // Update shared terrain shader uniforms (the surviving LAND grade: danger-mood + aerial haze).
-    // W2: the water clock (time/timeOfDay) is gone — Ocean.jsx owns the animated surface + its own
+    // W2: the water clock (time/timeOfDay) is gone — render/WaterSurface.tsx owns the animated surface + its own
     // wave time now, so the land material has no time-varying term.
     useFrame((state) => {
         const mood = moodRef.current;                                   // smoothed by <Atmosphere>
@@ -195,23 +204,21 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
         // cycle, so the land hazes toward the horizon of this hour; a re-sample with no cycle would be noon's. Read
         // now, never retained.
         const frame = skyFrameRef.current;
-        const opaqueShader = activeTerrainMaterial().userData.shader;
-        if (opaqueShader) {
-            opaqueShader.uniforms.mood.value = mood;
-            opaqueShader.uniforms.skyHorizon.value.copy(frame.skyHorizon); // S2 aerial haze target
-            // The AO floor is the frame's `aoFloor`, aoFloorColor of the COMPOSED AMBIENT (the authored shadow tint).
-            // It multiplies the albedo of every occluded corner, so a sky colour here (blue by day, navy at night)
-            // would tint them all. Its luminance is AO_FLOOR's; only the hue follows the light.
-            opaqueShader.uniforms.uAoFloor.value.copy(frame.aoFloor);
-            // Cloud shadows: the sky dome's clock and the sun Atmosphere resolved.
-            opaqueShader.uniforms.uTime.value = state.clock.elapsedTime;
-            opaqueShader.uniforms.uSunDir.value.copy(sunDirRef.current);
-            opaqueShader.uniforms.uCloudCover.value = cloudCoverRef.current;
-        }
+        const u = landMaterial().userData.shader.uniforms;
+        u.mood.value = mood;
+        u.skyHorizon.value.copy(frame.skyHorizon); // S2 aerial haze target
+        // The AO floor is the frame's `aoFloor`, aoFloorColor of the COMPOSED AMBIENT (the authored shadow tint).
+        // It multiplies the albedo of every occluded corner, so a sky colour here (blue by day, navy at night)
+        // would tint them all. Its luminance is AO_FLOOR's; only the hue follows the light.
+        u.uAoFloor.value.copy(frame.aoFloor);
+        // Cloud shadows: the sky dome's clock and the sun Atmosphere resolved.
+        u.uTime.value = landClock.current = state.clock.elapsedTime;
+        u.uSunDir.value.copy(sunDirRef.current);
+        u.uCloudCover.value = cloudCoverRef.current;
     });
     // The chunks that stand, drawn, solid and answering for their floor (world/land.js). Which are asked for, in what order,
     // and when each lands is the streamer's (world/chunkStreamer.js).
-    const land = React.useMemo(() => createLand({ world, rapier, material: activeTerrainMaterial(), placedCells, ground, radius: viewRadius(), from: { cx: chunkOf(camera.position.x), cz: chunkOf(camera.position.z) } }), [world, rapier, placedCells, ground]); // eslint-disable-line react-hooks/exhaustive-deps
+    const land = React.useMemo(() => createLand({ world, rapier, material: landMaterial(), placedCells, ground, radius: viewRadius(), from: { cx: chunkOf(camera.position.x), cz: chunkOf(camera.position.z) } }), [world, rapier, placedCells, ground]); // eslint-disable-line react-hooks/exhaustive-deps
     useEffect(() => {
         let wiped = false;
         const leave = terrain.show({
@@ -240,6 +247,7 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
         land.mesh.look(chunkOf(x), chunkOf(z), top != null && top > y);
         const p = useGameStore.getState().playerRigidBodyRef?.current?.translation() ?? camera.position;
         land.firm(chunkOf(p.x), chunkOf(p.z));
+        askEyeLight(post, performance.now());
     });
 
     useEffect(() => {
@@ -343,6 +351,8 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
             <primitive object={land.mesh} dispose={null} />
             <GroundCover />
             <TreeField />
+            <OreField />
+            <MinersLight />
             <TargetOutline />
             <Chests />
             <HubRender index={ground} />

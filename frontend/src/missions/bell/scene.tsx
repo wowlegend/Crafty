@@ -12,18 +12,20 @@ import type { Mob } from '../../ecs/entity.ts';
 import { mobsQuery } from '../../ecs/world.ts';
 import { PooledLight } from '../../render/lightPool.jsx';
 import { casterMoved } from '../../render/shadowSchedule.js';
-import { BRONZE, Bell, Block, Coral, GILT, Glow, IRON, OAK, Post, Ring, Rock, VERDIGRIS, glowing, type Look } from '../pieces.tsx';
+import { BRONZE, Bell, Block, Coral, GILT, Glow, IRON, OAK, Post, Ring, Rock, glowing, type Look } from '../pieces.tsx';
 import { loadCharacterModel, WARDEN_MODEL_URL } from '../../render/characterModels.ts';
 import { RoomWater } from '../water.tsx';
 import { Chest, GlowLamp, SEA_GLOW } from '../props.tsx';
 import { siteYaw, toWorld } from '../sites.ts';
 import { placeLandmark, removeLandmark } from '../../world/landmarkDesigns.ts';
 import { FALLEN_KING } from './site.ts';
-import { Stonework } from '../StoneworkView.tsx';
-import { weathered } from '../stonework.ts';
+import { mirroredSky } from '../../render/surface.ts';
+import { skyFrameRef } from '../../render/mood.js';
+import { HallView } from '../halls/HallView.tsx';
+import { ShutIn } from '../halls/ShutIn.tsx';
+import { BELL_SOLIDS } from './hall.ts';
 import { Burst } from '../Burst.tsx';
-import type { Shade } from '../stonework.ts';
-import { bellPlan, ARCH, LAND_H, BOWL_H, BARS, BELLS, GATE, GRATE, GREAT_BELL, HALL_Z, HIGH, MID, POWER_CHEST, TREASURE, WATER, WELL_FACE, type BellKey } from './plan.ts';
+import { bellPlan, ARCH, BOWL_H, BARS, BELLS, GATE, GRATE, GREAT_BELL, HALL_Z, HIGH, MID, POWER_CHEST, TREASURE, WATER, WELL_FACE, type BellKey } from './plan.ts';
 import { RISE, TOLL, type BellRun } from './run.ts';
 import { WARDEN } from './warden.ts';
 import { sanitize } from './rules.ts';
@@ -81,6 +83,7 @@ const SWORD = (
   </group>
 );
 const SHED: Look = { kind: 'rock', color: '#FF8A73' }, SILT: Look = { kind: 'rock', color: '#6E6A52', rough: 1 };
+const SEA_LIGHT = { face: -0.6, strength: 1.7, dry: true };
 const RUNG: Look = { ...GILT, glow: '#FFB347', glowing: 0.9 };
 function GreatBell({ run, tolled }: RunProps & { tolled: boolean }) {
   const swing = useRef<THREE.Group>(null);
@@ -90,12 +93,9 @@ function GreatBell({ run, tolled }: RunProps & { tolled: boolean }) {
   return (
     <group position={[at.x, at.h, at.z]}>
       <group ref={swing} position={[0, top, 0]}>
-        <Post r={0.16} h={top - height} look={IRON} position={[0, -(top - height) / 2, 0]} />
+        <group position={[0, height - top + 0.1, 0]}><HallView name="bellChain" water={SEA_LIGHT} /></group>
         <group position={[0, -top, 0]}>
-          <Bell height={height} radius={radius} look={tolled ? BRONZE : VERDIGRIS} />
-          {[0.18, 0.62].map((k) => (
-            <Ring key={k} r={radius * (k < 0.5 ? 0.86 : 0.67)} thick={0.08} look={tolled ? RUNG : GILT} position={[0, height * k, 0]} rotation={[Math.PI / 2, 0, 0]} />
-          ))}
+          <HallView name="greatBell" water={SEA_LIGHT} />
           {!tolled && CLUMPS.map(([x, y, z, s], i) => <Coral key={i} seed={i % 4} position={[x * 0.86, y, z * 0.86]} scale={s} />)}
           <Post r={0.1} h={3} look={IRON} position={[0, 1.6, 0]} />
           <Rock position={[0, 0.1, 0]} scale={0.5} look={IRON} />
@@ -227,19 +227,6 @@ function Rings({ run }: RunProps) {
   return <>{ring(toll, 0.9, '#FFE2A0', 0.5)}{ring(wave, 0.93, SEA_GLOW, 0.6)}{ring(warn, 0.75, '#FF6A4A', 0.06)}</>;
 }
 
-const SANDSTONE = new THREE.Color('#E2D2B2'), SEA_GLAZE = new THREE.Color('#5FE0CF'), CORAL_GLAZE = new THREE.Color('#FF8A73');
-const tone = new THREE.Color();
-/** Warm sandstone where the sea never comes, sea-green below the high water, and a course of glazed stone over it. */
-const tideShade: Shade = (cell) => {
-  const { x, h, z, open, course, indoors, side } = cell;
-  const wave = 0.8 * Math.sin(x * 0.7 + z * 0.31) + 0.5 * Math.sin(z * 0.9 - x * 0.23);
-  tone.copy(SANDSTONE).lerp(SEA_GLAZE, 0.75 * THREE.MathUtils.smoothstep(HIGH + 0.4 + wave - h, 0, 2.6));
-  if (side && indoors && course === HIGH + 4) tone.copy(CORAL_GLAZE);
-  if (!indoors) weathered(tone, cell);
-  return tone.multiplyScalar((0.4 + 0.6 * open) * (indoors ? 1.7 : 1)).toArray() as [number, number, number];
-};
-const TIDE_WALL = { kind: 'ashlar', color: '#FFFFFF', tile: 3.4 } as const, TIDE_FLOOR = { kind: 'tiles', color: '#FFFFFF', rough: 0.36 } as const;
-
 /** The way in, to be known from afar: a bell cut over its arch, sea lamps by the steps and light down the stair. */
 function WayIn({ shut }: { shut: boolean }) {
   return (
@@ -279,13 +266,16 @@ export function BellScene({ run }: RunProps) {
     run.frame(worldDelta(delta), p ? { x: p.x, y: p.y - 0.9, z: p.z } : null);
   });
   const face = run.face;
+  useFrame(() => { SEA_LIGHT.face = (site?.floor ?? 0) + face(); SEA_LIGHT.dry = face() < 0.2; mirroredSky.paint(skyFrameRef.current, 8); });
   const west = () => (face() > MID ? Math.min(face(), MID + 3.6) : null);
   const joined = () => (run.dug() ? face() : null);
   if (!site) return null;
   return (
     <>
       <group position={[site.x, site.floor, site.z]} rotation={[0, siteYaw(site), 0]}>
-        <Stonework plan={bellPlan()} ground={LAND_H} shade={tideShade} wall={TIDE_WALL} floor={TIDE_FLOOR} />
+        <HallView name="bell" water={SEA_LIGHT} />
+        <ShutIn sight="bellSight" plan={bellPlan()} site={site} />
+        <RigidBody type="fixed" colliders={false}>{BELL_SOLIDS.map(([half, at, turn], i) => <CuboidCollider key={i} args={[...half]} position={[...at]} rotation={[0, turn, 0]} />)}</RigidBody>
         <RoomWater box={WATER.hall} faceAt={face} />
         <RoomWater box={WATER.west} faceAt={west} floor={MID} />
         <RoomWater box={WATER.shaft} faceAt={joined} />

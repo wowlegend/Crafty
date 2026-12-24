@@ -21,8 +21,14 @@ import { HOTBAR_BLOCKS } from '../../src/world/Blocks';
 import { EMBER_MAX } from '../../src/game/ember.js';
 import { ownsTouch } from '../../src/input/touchOwnership.js';
 import { ecs } from '../../src/ecs/world.js';
+import * as THREE from 'three';
+import { GameMethods } from '../../src/GameMethods.ts';
+import { mobEntity } from '../../src/game/mobTypes.ts';
+import { nametagFor } from '../../src/game/nametagData.ts';
+import { mirror } from '../../src/player/mirror.ts';
 
 const S = () => useGameStore.getState();
+import { TOLD } from '../_support/told.ts';
 const set = (patch) => act(() => useGameStore.setState(patch));
 beforeEach(() => { useGameStore.setState(useGameStore.getInitialState(), true); isTouchUIMode.mockReturnValue(false); });
 afterEach(() => { cleanup(); vi.useRealTimers(); useGameStore.setState(useGameStore.getInitialState(), true); });
@@ -59,7 +65,7 @@ describe('the vitals', () => {
     expect([fire.getAttribute('aria-label'), fire.getAttribute('aria-valuenow'), fire.dataset.full]).toEqual(['余烬', '40', 'false']);
     const lit = () => fire.querySelector('.fire-lit').style.clipPath;
     expect(lit()).toMatch(/^inset\(60%/);
-    set({ ember: EMBER_MAX });
+    set({ ember: EMBER_MAX, questSpine: { index: 3 } });
     expect(fire.dataset.full).toBe('true');
     expect(lit(), 'a full fire is cut off at its tip').toMatch(/^inset\(-/);
   });
@@ -77,7 +83,7 @@ describe('the vitals', () => {
   });
 
   it('the full fire shows the key that wakes the Heart, and a rune to choose shows the key to its page', () => {
-    set({ ember: EMBER_MAX });
+    set({ ember: EMBER_MAX, questSpine: { index: 3 } });
     book({ owed: ['spell', 'heavy'] });
     render(<Vitals />);
     expect(screen.getByTestId('awaken-key').textContent).toBe('R');
@@ -91,7 +97,7 @@ describe('the vitals', () => {
 
   it('a thumb screen has the elements on its own button, and keeps the rune to choose', () => {
     isTouchUIMode.mockReturnValue(true);
-    set({ ember: EMBER_MAX });
+    set({ ember: EMBER_MAX, questSpine: { index: 3 } });
     book({ open: ['fire', 'frost'], owed: ['spell'] });
     render(<Vitals />);
     expect(keys().map(([id]) => id)).toEqual(['rune-waiting']);
@@ -130,13 +136,14 @@ describe('the belt', () => {
 
 const HUNT = { id: 'zombie_slayer', type: 'kill_type', mobType: 'zombie', title: 'Zombie Slayer', description: 'Defeat 10 zombies', progress: 3, target: 10 };
 describe('the objective line', () => {
-  it('is the lead quest and its count, in the player\'s language; nothing with none', () => {
-    const { rerender, container } = render(<ObjectiveLine quests={[{ ...HUNT, claimed: true }, HUNT, { id: 'miner', type: 'block_break', target: 30, progress: 0 }]} />);
+  it('is the lead quest and its count once the story is told, in the player\'s language; nothing with none', () => {
+    set(TOLD);
+    const { rerender, container } = render(<ObjectiveLine quests={[{ ...HUNT, claimed: true }, HUNT, { id: 'ore_heart', type: 'cave_won', target: 1, progress: 0 }]} />);
     expect(container.textContent).toBe('Defeat 10 Husks3/10');
     set({ locale: 'zh-CN' });
     expect(container.textContent).toBe('击败 10 个尸傀3/10');
-    rerender(<ObjectiveLine quests={[{ id: 'miner', type: 'block_break', description: 'Break 30 blocks', target: 30, progress: 2 }]} />);
-    expect(container.textContent).toBe('挖掉 30 个方块2/30');
+    rerender(<ObjectiveLine quests={[{ id: 'ore_heart', type: 'cave_won', description: 'Beat the giant that guards a cave', target: 1, progress: 0 }]} />);
+    expect(container.textContent).toBe('击败守着洞穴的巨像0/1');
     rerender(<ObjectiveLine quests={[]} />);
     expect(container.textContent).toBe('');
     expect([leadQuest(undefined), leadQuest({ 0: 'a broken save' }), leadQuest([null])]).toEqual([null, null, null]);
@@ -163,9 +170,21 @@ describe('the fight', () => {
     set({ targetEntity: { ...MOB, type: 'moss_brute', npcName: 'The Slabback', nameKey: 'mission.tower.card.keeper' } });
     expect(render(<TargetFrame />).container.textContent).toBe('The Slabback');
   });
-  it('a foe weak enough for the snare wears the snare\'s jade; one of rank never does', () => {
-    const jade = (t) => { set({ targetEntity: { ...MOB, ...t } }); const { getByTestId, unmount } = render(<TargetFrame />); const on = getByTestId('target-frame').dataset.ally; unmount(); return on; };
-    expect([jade({ health: 20 }), jade({ health: 1 }), jade({ health: 1, elite: 'ember' })]).toEqual(['false', 'true', 'false']);
+  it('a foe the snare would take wears the snare\'s jade; one of rank, a mission\'s own, a boar, and whoever stands before a player who cannot bind yet never do', () => {
+    const jade = (type, more, binds = 2) => {
+      set({ binds });
+      const foe = Object.assign(mobEntity(type, 1, { x: 0, y: 0, z: 0 }, 0, 0), more);
+      foe.health = foe.maxHealth * (more.share ?? 0.2);
+      GameMethods.checkMobsInMeleeCone = () => [foe];
+      mirror({ mirroredAt: -1, soulbind: { cooldownUntil: 0 }, camera: new THREE.PerspectiveCamera() }, { state: { clock: { elapsedTime: 1 } }, verbNow: 0, at: { x: 0, y: 0, z: 0 } });
+      const { getByTestId, unmount } = render(<TargetFrame />), on = getByTestId('target-frame').dataset.ally;
+      unmount();
+      expect(nametagFor(foe, 3, '', binds > 0).color === '#3DFFB0', `${type}: its nametag says otherwise`).toBe(on === 'true');
+      return on;
+    };
+    try {
+      expect([jade('zombie', {}), jade('zombie', { share: 1 }), jade('zombie', { elite: 'ember' }), jade('moss_brute', { mission: 'bell' }), jade('pig', {}), jade('zombie', {}, 0)]).toEqual(['true', 'false', 'false', 'false', 'false', 'false']);
+    } finally { delete GameMethods.checkMobsInMeleeCone; }
   });
   it('the dragon\'s line: its tier\'s name in the player\'s language, its life, and a cut at each phase', () => {
     const bar = (p) => <BossHealthBar bossActive bossMaxHealth={700} {...p} />;
@@ -223,6 +242,13 @@ describe('what Talk would do', () => {
 });
 
 describe('the end of a run', () => {
+  it('counts the nights that were seen through, not the one the player fell in', () => {
+    const says = (patch) => { set({ level: 4, ...patch }); render(<DeathScreen onRespawn={() => {}} />); const said = screen.getByTestId('death-screen').textContent; cleanup(); return said; };
+    expect(says({ nightCount: 1, isDay: false })).not.toMatch(/survived/);
+    expect(says({ nightCount: 2, isDay: false })).toMatch(/1 night survived/);
+    expect(says({ nightCount: 2, isDay: true })).toMatch(/2 nights survived/);
+  });
+
   it('says so in the player\'s language, with one way back', () => {
     set({ locale: 'zh-CN', level: 4, nightCount: 3 });
     const back = vi.fn();

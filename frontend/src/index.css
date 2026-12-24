@@ -6,6 +6,8 @@
    scrolls starts over from all the browser allows, so every box says it. */
 html, div, section, main, nav, aside, ul { touch-action: pan-x pan-y; }
 
+html { background: #181411; } /* where a browser leaves a strip of the glass to nobody, it is the game's dark and not white */
+
 body {
     margin: 0;
     font-family: 'Alegreya Sans', 'PuHuiTi Core', 'PuHuiTi Rest', 'PingFang SC', 'Microsoft YaHei', sans-serif;
@@ -22,7 +24,9 @@ code {
 }
 
 /* A filmed moment (missions/shot.ts): the picture alone, between two bars. */
-html[data-shot] [data-app] > *:not(:first-child) { opacity: 0 !important; pointer-events: none !important; }
+html[data-shot] [data-app] > *:not(:first-child) { opacity: 0 !important; }
+/* And their buttons, which ask for the finger themselves: the tap that ends the film must press nothing nobody sees. */
+html[data-shot] [data-app] > *:not(:first-child), html[data-shot] [data-app] > *:not(:first-child) * { pointer-events: none !important; }
 html[data-shot] body::before, html[data-shot] body::after {
   content: ''; position: fixed; left: 0; right: 0; height: 9vh; background: #000; z-index: 90; pointer-events: none;
   animation: shot-bar 320ms ease-out both;
@@ -30,9 +34,18 @@ html[data-shot] body::before, html[data-shot] body::after {
 html[data-shot] body::before { top: 0; transform-origin: top; }
 html[data-shot] body::after { bottom: 0; transform-origin: bottom; }
 html[data-shot] body[data-shot-title]::after {
-  content: attr(data-shot-title); height: 16vh; background: linear-gradient(transparent, #000 44%); display: grid; place-content: center;
-  font-family: theme('fontFamily.display'); font-weight: 600; font-size: clamp(22px, 5.4vh, 52px); letter-spacing: 0.06em; color: #FFE2A0;
+  content: attr(data-shot-title); height: 16vh; background: linear-gradient(transparent, #000 44%); display: grid; place-content: center; text-align: center; padding: 0 20px; text-wrap: balance;
+  font-family: theme('fontFamily.display'); font-weight: 600; font-size: clamp(19px, min(5.4vh, 4.6vw), 52px); line-height: 1.25; letter-spacing: 0.05em; color: #FFE2A0;
   animation: shot-title 700ms ease-out both;
 }
+/* Before a new player's opening film (ui/Curtain.tsx): its first line, on black, while the land wakes. */
+.curtain { position: fixed; inset: 0; z-index: 45; background: #000; display: grid; place-items: center; text-align: center; text-wrap: balance;
+  font-family: theme('fontFamily.display'); font-weight: 600; font-size: clamp(19px, min(5.4vh, 4.6vw), 52px); line-height: 1.25; letter-spacing: 0.05em; color: #FFE2A0; }
+.curtain > svg { width: min(46vh, 52vw); overflow: visible; translate: 0 -4vh; filter: drop-shadow(0 0 1.6px #FFB347); }
+.curtain path { fill: #FFD98A; animation: curtain-arc 900ms ease-out both, curtain-glow 3s ease-in-out 3.4s infinite; }
+[data-calm] .curtain path { animation: none; }
+.curtain > span { position: absolute; bottom: 5vh; left: 20px; right: 20px; animation: shot-title 700ms ease-out both; }
+@keyframes curtain-arc { from { opacity: 0; } }
+@keyframes curtain-glow { 50% { opacity: 0.6; } }
 @keyframes shot-title { from { opacity: 0; letter-spacing: 0.22em; } }
 @keyframes shot-bar { from { transform: scaleY(0); } }

@@ -40,13 +40,17 @@ describe('the zh-CN table loads on the flip, not at boot', () => {
     expect(useGameStore.getState().locale).toBe('en');
   });
 
-  it('a failed fetch leaves English and the next pick of Chinese fetches again', async () => {
+  it('a failed fetch leaves English, keeps the choice of Chinese through another setting, and the next pick fetches again', async () => {
     vi.doMock('../../src/i18n/zhStrings.js', () => { throw new Error('offline'); });
     const { useGameStore, loadZhStrings } = await fresh();
-    useGameStore.getState().setLocale('zh-CN');
+    const { initSettingsPersistence, SETTINGS_KEY } = await import('../../src/game/settingsPersist.ts');
+    const kept = new Map([[SETTINGS_KEY, JSON.stringify({ locale: 'zh-CN' })]]);
+    initSettingsPersistence(useGameStore, { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => { kept.set(k, v); } });
     await expect(loadZhStrings()).rejects.toThrow();
     await Promise.resolve();
     expect(useGameStore.getState().locale).toBe('en');
+    useGameStore.getState().setSfxVolume(0.5);
+    expect(JSON.parse(kept.get(SETTINGS_KEY)), 'the volume was saved with the language in force, not the one chosen').toMatchObject({ sfxVolume: 0.5, locale: 'zh-CN' });
     vi.doUnmock('../../src/i18n/zhStrings.js');
     useGameStore.getState().setLocale('zh-CN');
     await loadZhStrings();

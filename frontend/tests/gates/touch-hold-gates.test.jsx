@@ -7,6 +7,7 @@ import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { setActive, getInput } from '../../src/input/inputState.js';
 import { TAP_HOLD_MS } from '../../src/input/touchHold.js';
 import { pressHeavy, releaseHeavy, cancelHeavy, isHeavyHeld, HEAVY_HOLD_MS, HEAVY_CHARGE_MS } from '../../src/game/heavyAttack.js';
+import { playerFight } from '../../src/fight/playerFight.ts';
 import TouchControls from '../../src/ui/TouchControls.jsx';
 import TouchControlsSurface from '../../src/ui/TouchControlsSurface.jsx';
 
@@ -58,24 +59,6 @@ describe('the power button', () => {
     expect(asked).toEqual([['press', 0], ['release', 0]]);
   });
 
-  it('a flick takes another element, before or after the hold began, and the next tap throws that one', () => {
-    render(<TouchControls />);
-    down();
-    move(140, 102);
-    up();
-    expect(asked, 'the flick to the right is storm').toEqual([['press', 2], ['release', 2]]);
-    asked.length = 0;
-    down();
-    up();
-    expect(asked).toEqual([['press', 2], ['release', 2]]);
-    asked.length = 0;
-    down();
-    advance(200);
-    move(100, 145);
-    up();
-    expect(asked, 'the held storm was not let go for the void').toEqual([['press', 2], ['release', 2], ['press', 3], ['release', 3]]);
-  });
-
   it('is one finger\'s: a second neither throws nor ends it', () => {
     render(<TouchControls />);
     down();
@@ -122,7 +105,7 @@ describe('the binding', () => {
   it('has its button once it is had, and a tap holds the intent long enough for a frame to see', () => {
     const { rerender } = render(<TouchControls />);
     expect(screen.queryByTestId('touch-bind')).toBeNull();
-    act(() => useGameStore.setState({ binds: 2 }));
+    act(() => useGameStore.setState({ binds: 2, questSpine: { index: 3 } }));
     rerender(<TouchControls />);
     expect(screen.getByTestId('touch-bind-glyph')).toBeInTheDocument();
     fireEvent.pointerDown(screen.getByTestId('touch-bind'), { pointerId: 4 });
@@ -368,5 +351,19 @@ describe('the ring round the action button', () => {
     cancelHeavy();
     advance(16);
     expect(ring.style.opacity, 'a cancelled heavy left the ring up').toBe('0');
+  });
+
+  it('on the hero\'s own feet it fills once: empty while the blow before is still coming round, however long it is held by then', () => {
+    let filled = 0;
+    const own = [vi.spyOn(playerFight, 'ready', 'get').mockReturnValue(true), vi.spyOn(playerFight, 'filled', 'get').mockImplementation(() => filled)];
+    render(<TouchControlsSurface />);
+    const ring = screen.getByTestId('touch-charge-heavy');
+    pressHeavy(performance.now(), 'touch');
+    advance(HEAVY_HOLD_MS + HEAVY_CHARGE_MS);
+    expect(ring.style.opacity, 'the hammer is not drawn back yet').toBe('0');
+    filled = 0.25;
+    advance(17);
+    expect([ring.style.opacity, sweepDeg(ring)]).toEqual(['1', 90]);
+    for (const spy of own) spy.mockRestore();
   });
 });

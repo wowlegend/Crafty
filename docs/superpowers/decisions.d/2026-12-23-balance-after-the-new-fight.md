@@ -20,3 +20,8 @@ lot: read them as a direction.
   in twenty seconds, and the starter sword is hard and possible.
 - **The Rift's waves climb a little faster**, so bursts no longer carry a new player to wave 27.
 - The nights themselves needed nothing: they already answer the player's strength (#355).
+
+**24 December, after frost breaks a common monster in the Rift as elsewhere:** its later waves were played again from wave 10,
+14, 18 and 28, each build with the powers it would hold by then (`--boons`). Frost and fire of the same strength both reach
+17 or 18 in a hundred seconds. A steady frost player falls at 13 to 19, a fire one at 19 to 26. Everfrost is as hard to hurt as
+before the change, and falls at 28 or 29 like the rest. Nothing was changed.

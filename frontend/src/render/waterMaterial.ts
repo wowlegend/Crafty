@@ -11,7 +11,6 @@ import {
   water, waterShape, waterKind, toWind, fromWind, swell, swellHeight, wash, washPhase, caustics, skyAlong, rainRings, onScreen, gradable,
 } from './waterNodes.ts';
 import { SEA_LEVEL } from '../world/oceanProfile.ts';
-import { FAR_WATER_Y } from '../world/farWater.ts';
 import { windAt, windTime } from './windNode.ts';
 import { WAKE_SIZE, WAKE_STEP, type createWakes } from './waterWakes.ts';
 import type { Tier } from './tierGovernor.ts';
@@ -19,7 +18,7 @@ import type { Float, Vec2, Vec3, Vec4 } from '../types/nodes.ts';
 
 // The water's surface, seen from above. The world is already on screen when it draws, so it reads that picture back:
 // bent by the ripples for the bed under it, and marched for what stands over it. Everything it draws goes through one
-// colour, with fog after. WebGPU path only.
+// colour, with fog after.
 
 const lin = (hex: string) => vec3(...new THREE.Color(hex).toArray());
 /** One for each kind of water: lake, sea, snow country, swamp. */
@@ -166,13 +165,11 @@ export function createWaterMaterial({ wakes, tier = 'high' }: { wakes: ReturnTyp
     const bed0 = cameraWorldMatrix.mul(vec4(getViewPosition(screenUV, d0, cameraProjectionMatrixInverse), 1)).xyz;
     const touch = max(positionWorld.y.sub(bed0.y), 0).toVar(); // metres of water straight under this very pixel's bed
     const seen = max(positionWorld.y.sub(bed.y), 0).toVar();
-    // Past the loaded ground the horizon's own flat water lies a little under this sheet, or nothing does yet: there the
-    // map says how deep it is, and the bed is painted.
+    // Past the loaded ground nothing lies under this sheet yet: there the map says how deep it is, and the bed is painted.
     const deepBed = max(seen, shape.x.mul(0.95));
     const far = smoothstep(water.loaded.sub(14), water.loaded, dist).toVar();
-    const flatFar = float(1).sub(smoothstep(0.02, 0.045, abs(bed.y.sub(FAR_WATER_Y))));
     const sunk = float(SEA_LEVEL).sub(bed.y).toVar();
-    const standIn = far.max(flatFar).max(smoothstep(2, 4, sunk.sub(max(shape.x, 0)))).toVar();
+    const standIn = far.max(smoothstep(2, 4, sunk.sub(max(shape.x, 0)))).toVar();
     const depth = mix(mix(seen, deepBed, smoothstep(1.4, 1.9, sunk)), max(shape.x, 0.15), standIn).toVar();
 
     const cosT = sqrt(float(1).sub(float(1).sub(V.y.mul(V.y)).mul(0.565)));

@@ -43,7 +43,7 @@ const { GameMethods } = await import('../../src/GameMethods.js');
 const { travelPose } = await import('../../src/travel/travel.js');
 const { SEA_LEVEL } = await import('../../src/world/oceanProfile.js');
 const { FLOAT_DEPTH } = await import('../../src/game/swim.js');
-const { sea, seaFaceAt, rideSwell } = await import('../../src/world/seaFace.ts');
+const { sea, seaFaceAt } = await import('../../src/world/seaFace.ts');
 const { freezeSea, stepIce, resetIce, ICE_TOP } = await import('../../src/arms/iceWalk.ts');
 const { mount, dismount } = await import('../../src/pets/ride.ts');
 const { surfaceBlockUnderfoot } = await import('../../src/world/climate.js');
@@ -106,7 +106,7 @@ beforeEach(() => {
   GameMethods.placedCells = { answered: () => true, unindexed: () => [] };
   resetInput();
   useGameStore.setState({
-    ...Object.fromEntries(PANEL_FLAGS.map((f) => [f, false])), endingPending: false, isWebGLContextLost: false,
+    ...Object.fromEntries(PANEL_FLAGS.map((f) => [f, false])), endingPending: false, graphicsLost: false,
     isAlive: true, gameStarted: true, atTitle: false, addNotification: () => {}, resumeSpawn: { x: SEA.x, y: 40, z: SEA.z },
     getMobGroundLevel: (x, z) => 255 - (h.world.castRay(new RAPIER.Ray({ x: x + 0.1, y: 255, z: z + 0.1 }, { x: 0, y: -1, z: 0 }), 300, true, undefined, undefined, undefined, h.body)?.timeOfImpact ?? NaN),
     terrainWorker: { postMessage: () => {} }, worldBlocks: new Map(), chests: new Map(),
@@ -247,7 +247,6 @@ it('a rider who looks down is not taken under', () => {
 });
 
 it("a storm's waves wash over a pier and lift nobody off it", () => {
-  rideSwell(true);
   waving = true;
   sea.storm = 1;
   const pier = h.world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
@@ -255,7 +254,6 @@ it("a storm's waves wash over a pier and lift nobody off it", () => {
   dropIn(SEA);
   let wave = 0, high = 0;
   for (let i = 0; i < 40 * 60; i++) { frame(); wave = Math.max(wave, depth()); high = Math.max(high, feet() - SEA_LEVEL); }
-  rideSwell(false);
   sea.storm = 0;
   expect(wave, 'SETUP: no wave would float a swimmer').toBeGreaterThan(1);
   expect(high).toBeLessThan(0.1);

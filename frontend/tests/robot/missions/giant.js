@@ -59,7 +59,7 @@ export const giant = {
   async play(p, see) {
     const { S, body } = see;
     const c = climber(p, see), { run } = c, rec = () => run().record();
-    await p.until(() => run()?.fight() || rec().open, 6, 'the giant to wake at the last spade');
+    await p.until(() => run()?.fight() || rec().open, 6, 'the giant to wake at the last spade, every place being mended and the dragon slain');
     const seen = { acts: {}, falls: 0, thrown: 0 };
     let n = -1, swingAt = 0, jumpUntil = 0, on = false;
     for (let t = 0; t < 900 && !rec().open; t += 0.033) {

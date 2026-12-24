@@ -324,14 +324,15 @@ export function insideClay(): Record<string, Clay> {
   return fired(kit);
 }
 const LAMP = { attic: [8, 14], library: [12, 18], works: [11, 16], hall: [14, 20] };
-let shared: [Stuff, THREE.BufferGeometry][] | null = null;
-/** The four rooms in the tower's own frame. `copy`: 'up' has the way in and the open front door, 'down' has stone there. */
-export function buildInside(copy: Copy, made?: Record<string, Clay>): THREE.Group {
-  shared ??= meshes(made ?? insideClay());
+/** The four rooms in the tower's own frame. `copy`: 'up' has the way in and the open front door, 'down' has stone there. `twin`: the
+ *  other copy, whose shapes this one shares. */
+export function buildInside(copy: Copy, made?: Record<string, Clay>, twin?: THREE.Group): THREE.Group {
+  const shared: ReturnType<typeof meshes> = twin ? twin.userData.shared : meshes(made ?? insideClay());
   const own = makeKit(7), group = new THREE.Group(), open = copy === 'up', { attic: top, hall: foot } = ROOM;
   archWay(own.hand(top.wall(0), top.shade).at(0, top.H, 0, 0, 0, Math.PI), 4, 4, 0.2, open, 'trim', PLASTER);
   archWay(own.hand(foot.wall(0), foot.shade), 4, 5, 0.4, open, 'wall', STONE);
   group.name = `tower-inside-${copy}`;
+  group.userData.shared = shared;
   for (const [name, geo] of [...shared, ...meshes(fired(own))]) {
     const mesh = new THREE.Mesh(geo, dress(name));
     mesh.name = `inside-${name}`;

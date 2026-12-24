@@ -4,7 +4,10 @@
 // cone of the weapon's reach and arc (game/weapons.js weaponMoves); a full charge is the weapon's own heavy. Every blow
 // goes through GameMethods.damageMob or the store's damageBoss, so the riposte, the hitstop, the sparks, the kill and its
 // rewards are the ones every other hit gets.
-import { playerFight, type Runs } from '../fight/playerFight.ts';
+import type { Runs } from '../fight/hero.ts';
+import { playerFight } from '../fight/playerFight.ts';
+import { showNumber } from '../fight/numbers.ts';
+import { FLIES } from '../fight/charge.ts';
 import { thud } from '../fight/thuds.ts';
 import * as THREE from 'three';
 import type { RapierRigidBody } from '@react-three/rapier';
@@ -12,7 +15,8 @@ import type { EntityId, Mob } from '../ecs/entity.ts';
 import type { GameState } from '../store/gameState.ts';
 import type { Point } from '../types/place.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
-import { GameMethods, type DamageKind } from '../GameMethods.ts';
+import { GameMethods, type DamageKind, type DamageSource } from '../GameMethods.ts';
+import { isPlayersBlow } from '../combat/damageSource.ts';
 import { swingOrigin } from '../combat/swingOrigin.ts';
 import { isPointInCone } from '../combat/cone.ts';
 import { isHostile } from '../combat/targeting.ts';
@@ -26,7 +30,7 @@ import { wornPower } from '../game/relics.ts';
 import { freezeMob } from '../game/frost.ts';
 import { EVENTS, emit } from '../game/eventBus.ts';
 import type { Blow } from '../powers/runes/kit.ts';
-import { net } from '../net/role.ts';
+import { leadsWorld, net } from '../net/role.ts';
 import { mobsQuery } from '../ecs/world.ts';
 import { reached, reachesMob, reachesDragon, dragonOnLine, launch, lightning, show, strikeLater } from './armsWorld.ts';
 import { bodyRadius, slideMob } from '../game/mobSlide.ts';
@@ -132,6 +136,13 @@ function chain(from: Mob, damage: number, hit: Set<number>) {
   }
 }
 
+/** The dragon takes `damage` from the player, and its number shows. A friend's count of its health is behind: they see what they dealt. */
+export function hurtDragon(damage: number, type: DamageKind, source: DamageSource = 'player') {
+  const { bossActive, bossHealth, damageBoss } = useGameStore.getState(), own = isPlayersBlow(source);
+  damageBoss?.(damage, source);
+  if (leadsWorld() ? useGameStore.getState().bossHealth < bossHealth : bossActive && bossHealth > 0) showNumber(bossCombat, damage, { type, big: own && damage >= 40, small: !own });
+}
+
 /** Everything frozen: a full charge of Everfrost. */
 function nova(s: Strike, store: GameState) {
   const f = s.moves.giant ? FROST.giant : FROST.plain;
@@ -141,7 +152,7 @@ function nova(s: Strike, store: GameState) {
   for (const e of reached(x, y, z, f.radius, 8)) if (freezeMob(e, now, f.holdMs)) n++;
   if (dragonOnLine(x, y, z, 0, 0, 0, f.radius)) {
     // A dragon is too hot to freeze: it takes a blow and loses its footing.
-    store.damageBoss?.(Math.round(s.dealt * (s.moves.giant ? 5 : 3)));
+    hurtDragon(Math.round(s.dealt * (s.moves.giant ? 5 : 3)), 'iceball');
     if (now >= bossCombat.immuneUntil) bossCombat.staggerUntil = Math.max(bossCombat.staggerUntil || 0, now + 1600);
   }
   show('nova', 1100, { x, y: y - 0.9, z, r: f.radius });
@@ -161,6 +172,12 @@ function echo(s: Strike, id: EntityId, damage: number) {
   const share = wornPower(useGameStore.getState(), 'echo');
   if (share) strikeLater(id, Math.round(damage * share / 100), 420, 'arcane', 'player-dot');
 }
+/** It is seen and heard again too, once a blow, about where the player struck from. */
+export function echoRings(s: Strike) {
+  if (!s.heavy || s.last === false || !wornPower(useGameStore.getState(), 'echo')) return;
+  const { x, y, z } = _from;
+  setTimeout(() => { show('quake', 420, { x, y: y - 0.8, z, r: 5.5, color: '#D9B8FF', seed: 0.2 }); useGameStore.getState().playSpatialSound?.('tideBell', [x, y, z], 1.5, 25); }, 400);
+}
 
 /** The dragon takes a blow of the player's blade: its damage, the weapon's art, and the heavy that brings a reeling one down
  *  (game/bossCombat.js registerBossHeavy). Says what it dealt, or nothing where there is no dragon. */
@@ -168,7 +185,7 @@ function cutDragon(s: Strike, store: GameState, base: number, heavy: boolean) {
   const bp = store.getBossPosition?.();
   if (!bp || !store.damageBoss) return 0;
   const damage = artDamage(s.moves.art, { health: store.bossHealth, maxHealth: bossTierStats(store.bossTier || 0).health }, base);
-  store.damageBoss(damage);
+  hurtDragon(damage, s.sparkType);
   echo(s, BOSS_TARGET_ID, damage);
   if (heavy && registerBossHeavy(bossCombat, worldNow()) === 'knockdown') {
     store.triggerHitstop?.(HITSTOP.crit * (store.juiceIntensity ?? 1));
@@ -183,7 +200,7 @@ function hitDragon(s: Strike, store: GameState, base: number, heavy: boolean, fr
   if (!damage || !bp) return false;
   let at: Point = { x: bp[0], y: bp[1] + 0.8, z: bp[2] }, least = Infinity;
   for (const p of bossCombat.hitPoints) { const d = Math.hypot(p.x - from.x, p.y - from.y, p.z - from.z); if (d < least) { least = d; at = p; } }
-  playerFight.feltByGreat({ x: at.x, y: at.y, z: at.z }, from, heavy ? 5 : 3);
+  playerFight.ours.feltByGreat({ x: at.x, y: at.y, z: at.z }, from, heavy ? 5 : 3);
   return true;
 }
 
@@ -202,7 +219,7 @@ function hitMob(s: Strike, e: Mob, base: number, { shove, staggerMs, big, from, 
   if (staggerMs && e.health > 0) stagger(e, staggerMs);
   const dx = e.position.x - from.x;
   const dz = e.position.z - from.z;
-  slideMob(e, dx, dz, shove * SHOVE_M, worldNow(), toss);
+  if (!e.gripped) slideMob(e, dx, dz, shove * SHOVE_M, worldNow(), toss); // one that hangs or flies is powers/bodies.ts's to move
 }
 
 /** What a blow covers: a cone ahead, a straight line, or a ring round a point. */
@@ -249,6 +266,14 @@ function reachesMore(s: Strike, wallAt: Stance['wallAt']): boolean {
   return landed;
 }
 
+/** Where the body stands and which way the blow goes: the way the view looks, or the hero has turned. */
+function takeStance({ camera, way }: Stance, body: NonNullable<Stance['body']>) {
+  swingOrigin(body.translation(), _from);
+  camera.getWorldDirection(_look);
+  turned = way !== undefined;
+  if (way !== undefined) _flat.set(Math.sin(way), 0, Math.cos(way)); else _flat.set(_look.x, 0, _look.z).normalize();
+}
+
 /** What became of a blow: a power took it for its own, or it met something, or nothing. */
 export type Landing = 'taken' | 'met' | 'missed';
 
@@ -256,14 +281,12 @@ export type Landing = 'taken' | 'met' | 'missed';
  * Land blow `s` now, from where the body stands, the way the view looks or the hero has turned. `noMonsters`: the player's own blade goes through those
  * itself (bladeMeets), and the powers are told that the blow is over when it has.
  */
-export function landStrike(s: Strike, { camera, body, wallAt, way }: Stance, noMonsters = false): Landing {
+export function landStrike(s: Strike, stance: Stance, noMonsters = false): Landing {
+  const { body, wallAt } = stance;
   if (!body) return 'missed';
   const store = useGameStore.getState();
   const juice = store.juiceIntensity ?? 1;
-  swingOrigin(body.translation(), _from);
-  camera.getWorldDirection(_look);
-  turned = way !== undefined;
-  if (way !== undefined) _flat.set(Math.sin(way), 0, Math.cos(way)); else _flat.set(_look.x, 0, _look.z).normalize();
+  takeStance(stance, body);
   const h = s.heavy;
   const power = { heavy: !!h && s.last !== false, finisher: !h && s.shape.finisher, step: h ? 0 : s.step ?? s.moves.shapes.lastIndexOf(s.shape), slant: s.slant, moves: s.moves, from: _from.clone(), dir: _flat.clone() };
   if (GameMethods.powers?.down(power)) return 'taken';
@@ -277,8 +300,8 @@ export function landStrike(s: Strike, { camera, body, wallAt, way }: Stance, noM
     // The blow is over where the axe turns back; what it does to each it meets goes on until it is in the hand.
     s.power = power;
     launch({
-      kind: 'axe', x: _from.x, y: _from.y, z: _from.z, dx: _flat.x, dz: _flat.z, reach, speed: 24, width: h.width, giant: s.moves.giant, weapon: s.moves.name,
-      onHit: (e, f) => { landed = true; if (e) hitMob(s, e, damage, { shove: h.shove, staggerMs: h.staggerMs, big: true, from: f, home: f.back }); else hitDragon(s, useGameStore.getState(), damage, !f.back, f); },
+      kind: 'axe', x: _from.x, y: _from.y, z: _from.z, dx: _flat.x, dz: _flat.z, reach, speed: FLIES, width: h.width, giant: s.moves.giant, weapon: s.moves.name,
+      onHit: (e, f) => { if (!landed) echoRings(s); landed = true; if (e) hitMob(s, e, damage, { shove: h.shove, staggerMs: h.staggerMs, big: true, from: f, home: f.back }); else hitDragon(s, useGameStore.getState(), damage, !f.back, f); },
       home: () => { useGameStore.getState().playSpatialSound?.('pickup', [_from.x, _from.y, _from.z], 0.6, 12); useGameStore.getState().triggerCameraShake?.(0.35); },
       onTurn: () => GameMethods.powers?.done(landed, power),
     });
@@ -338,14 +361,11 @@ export function landStrike(s: Strike, { camera, body, wallAt, way }: Stance, noM
 
   if (!landed) return 'missed';
   if (mobs[0] && s.last !== false) GameMethods.blowLanded?.(mobs[0]);
-  if (h && s.last !== false && wornPower(store, 'echo')) {
-    const { x, y, z } = _from;
-    setTimeout(() => { show('quake', 420, { x, y: y - 0.8, z, r: 5.5, color: '#D9B8FF', seed: 0.2 }); store.playSpatialSound?.('tideBell', [x, y, z], 1.5, 25); }, 400);
-  }
+  echoRings(s);
   if (s.isCrit) store.triggerCameraShake?.(1.6);
   if (s.shape.finisher && !h) {
     store.triggerHitstop?.(HITSTOP.heavy * juice);
-    store.playSpatialSound?.('slam', [camera.position.x, camera.position.y, camera.position.z], 1, 30);
+    store.playSpatialSound?.('slam', [stance.camera.position.x, stance.camera.position.y, stance.camera.position.z], 1, 30);
   }
   return 'met';
 }
@@ -369,15 +389,15 @@ function showQuake(s: Strike, x: number, y: number, z: number, r: number) {
   useGameStore.getState().playSpatialSound?.('slam', [x, y, z], 1.3, 40);
 }
 
-/** The blade of a great blow is at the end of its way, at `at` going `way`: a spear's thrust flies on from its point, and a hammer's quake goes out from where it fell. */
-export function bladeRuns(s: Strike, at: Point, way: { x: number; z: number }, soles: number): Runs | null {
+/** The blade of a great blow is at the end of its way, at `at` going `way` (`reach`: times as far, for how long it was held): a spear's thrust flies on from its point, and a hammer's quake goes out from where it fell. */
+export function bladeRuns(s: Strike, at: Point, way: { x: number; z: number }, soles: number, reach = 1): Runs | null {
   const h = s.heavy;
   if (h?.kind === 'skewer') {
-    show('thrust', 240, { x: at.x, y: at.y, z: at.z, dx: way.x, dz: way.z, r: h.reach - 1.4, color: trailOf(s) });
-    return { ring: false, far: h.reach - 1, wide: h.width, share: 0.8, toss: 0 };
+    show('thrust', 240, { x: at.x, y: at.y, z: at.z, dx: way.x, dz: way.z, r: (h.reach - 1.4) * reach, color: trailOf(s) });
+    return { ring: false, far: (h.reach - 1) * reach, wide: h.width * reach, share: 0.8, toss: 0 };
   }
   if (h?.kind !== 'quake') return null;
-  const far = quakeOf(s, h.radius), floor = useGameStore.getState().getMobFloor?.(at.x, at.z, soles + 0.6) ?? soles;
+  const far = quakeOf(s, h.radius) * reach, floor = useGameStore.getState().getMobFloor?.(at.x, at.z, soles + 0.6) ?? soles;
   showQuake(s, at.x, Math.abs(floor - soles) < 1.2 ? floor : soles, at.z, far); // a wall there, or a low roof, is no floor
   return { ring: true, far, wide: 0, share: 0.7, toss: s.moves.art === 'upheaval' ? 2.6 : 1.1 };
 }
@@ -416,10 +436,12 @@ export function bladeSwings(s: Strike, stance: Stance): Landing {
 
 const trailOf = (s: Strike) => s.moves.trail || '#EAF4FF';
 
-/** Everfrost's charge is full and a heavy was thrown: freeze everything, in place of the cleave. */
-export function landNova(s: Strike, { body }: Pick<Stance, 'body'>) {
-  if (!body) return;
-  swingOrigin(body.translation(), _from);
+/** Everfrost's charge is full and a heavy was thrown: freeze everything, in place of the cleave. It is a heavy still, to a crusted wall and a great bell;
+ *  and its ring goes out first, or it would shatter whom the frost has just taken. */
+export function landNova(s: Strike, stance: Stance) {
+  if (!stance.body) return;
+  takeStance(stance, stance.body);
+  GameMethods.mission?.swing(_from, _look, true, stance.wallAt, turned ? _flat : undefined);
   nova(s, useGameStore.getState());
 }
 

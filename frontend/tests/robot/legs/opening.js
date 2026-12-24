@@ -1,5 +1,6 @@
 // The first minutes: the title, the first fight (night/firstFight.js), Old Pike's first errand, the Forge and the first night.
 import { byId } from '../page/hands.js';
+import { HEARTH_BRAZIER } from '../../../src/world/homeAnchor.js';
 import { WATCHTOWER } from '../../../src/world/hubLayout.js';
 
 export const HEARTH = { x: 2.4, z: 2.4 };
@@ -14,6 +15,12 @@ export const title = {
     if (byId('resume-button')) p.log('the game opened on the Paused screen');
     await p.play();
     await p.until(() => S().gameStarted && body(), 5, 'the game to begin');
+    if (S().hearthLit === false) { // a new player is told where they are first (night/opening.ts)
+      // Its hours pass faster than the network's: what the film needs may still be on its way when the game goes on without it.
+      const seen = p.tally.films;
+      await p.until(() => S().opened, 50, 'the opening film, or the game without it');
+      if (p.tally.films === seen) p.log('the opening film was not ready in time');
+    }
     await p.show('stat-health');
     await p.show('hud-compass');
   },
@@ -41,32 +48,36 @@ export const firstFight = {
         break;
       }
       const box = [...eyes().loot.entities].find((e) => e.item === CRATE);
-      if (box) await p.walk(() => ([...eyes().loot.entities].includes(box) ? box.position : body()), { within: 0.5, limit: 40, what: 'the crate' });
+      // It opens by itself on the way too, and then there is nowhere left to go.
+      const unless = (at) => () => (S().showCrates ? body() : at());
+      // On a cottage's roof, with the crate at the foot of its wall: down again, as anyone would.
+      if (box && body().feet > box.position.y + 2) await p.walk(unless(() => HEARTH), { within: 5, limit: 30, what: 'the way down from the roof' });
+      if (box) await p.walk(unless(() => ([...eyes().loot.entities].includes(box) ? box.position : body())), { within: 0.5, limit: 40, what: 'the crate' });
       await p.seconds(1);
     }
     if (S().crates.opened < 1) p.fail('the first fight ended with no crate opened');
+    const dug = S().worldBlocks.size;
     await p.play();
-    return { weapon: S().equipment.weapon };
+    if (S().worldBlocks.size > dug) p.fail('the press that went back to play dug the ground');
+    return { weapon: S().equipment.weapon, dug };
   },
 };
 
 export const firstErrand = {
-  name: 'first errand', does: 'Old Pike asks for one kill, it is made, and he pays', limit: 120,
-  async play(p, { S, foes, eyes, body, far }) {
+  name: 'first errand', does: 'Old Pike hands over the fire, Mara gives a shield, and what to do next is always said', limit: 120,
+  async play(p, { S, eyes, body, far }) {
     const coins = S().coins;
+    const says = (road) => p.until(() => byId('road-line')?.dataset.road === road, 6, `"${road}" under the compass`);
     await p.turn('on open ground');
     await p.away('on open ground', 1);
-    await p.talkTo('guide', () => S().questSpine?.accepted || S().questSpine?.index > 0, 'being given the first errand');
+    await says('road.pike');
+    await p.talkTo('guide', () => S().questSpine.index > 0, 'being made the keeper');
     await p.turn('while Old Pike talks');
-    for (let i = 0; i < 8 && !(S().questSpine.done || S().questSpine.index > 0); i++) {
-      const near = foes(200, 40)[0];
-      if (!near) { await p.seconds(5); continue; }
-      if (near.d > 12) await p.walk(() => near.at, { within: 8, limit: 120, what: `a ${near.e.type}`, reach: 12 });
-      await p.fight({ m: 20 });
-    }
-    if (!S().questSpine.done && S().questSpine.index === 0) p.fail('nothing to slay for the first errand');
-    await p.talkTo('guide', () => S().questSpine.index > 0, 'handing the first errand in');
-    if (!(S().coins > coins)) p.fail('the first errand paid nothing');
+    if (!(S().coins > coins)) p.fail('Old Pike gave nothing');
+    await says('road.shield');
+    await p.talkTo('smith', () => S().questSpine.index > 1, 'getting the shield');
+    if (!S().equipment.offhand) p.fail('Mara\'s shield is not on the arm');
+    await says(S().isDay ? far(body(), HEARTH_BRAZIER) < 12 ? 'road.night.here' : 'road.night' : 'road.night.dark');
     return { level: S().level, coins: S().coins, at: far(body(), HEARTH).toFixed(0), left: eyes().mobs.size };
   },
 };
@@ -74,8 +85,6 @@ export const firstErrand = {
 export const mineAndForge = {
   name: 'mine and forge', does: 'stone is dug, a block is placed and taken back, and Mara makes something of it', limit: 150,
   async play(p, { S, body, count }) {
-    await p.talkTo('smith', () => S().questSpine?.accepted || S().questSpine?.index > 1 || S().showForge, 'the second errand');
-    await p.close();
     // Off the Hearth's own stone, on the open slope: down through the grass to the stone under it.
     await p.walk({ x: 26, z: -4 }, { limit: 60, what: 'the slope by the forge' });
     const spot = body();
@@ -92,9 +101,11 @@ export const mineAndForge = {
     // A block placed in front, and mined again.
     const slot = [...document.querySelectorAll('[data-hotbar-block]')].find((b) => /stone/i.test(b.dataset.hotbarBlock ?? '') && !/cobble/i.test(b.dataset.hotbarBlock ?? ''));
     S().selectedBlock !== 'stone' && slot && (p.hands.kind === 'touch' ? p.hands.tap(slot, 'the stone in the hotbar') : await wheelTo(p, S, 'stone'));
-    const b = body(), had = count(S().selectedBlock), blocks = S().worldBlocks.size;
-    const at = { x: b.x - 2.2, y: b.feet, z: b.z };
-    if (!(await p.put(at))) p.fail(`placing ${S().selectedBlock} on open ground did nothing`);
+    const had = count(S().selectedBlock), blocks = S().worldBlocks.size;
+    // Where the land rises a block would stand in its builder, and is refused: they turn and put it down there.
+    let put = false;
+    for (let i = 0; i < 4 && !put; i++) { const b = body(), a = i * Math.PI / 2; put = await p.put({ x: b.x - Math.cos(a) * 2.2, y: b.feet, z: b.z - Math.sin(a) * 2.2 }); }
+    if (!put) p.fail(`placing ${S().selectedBlock} on open ground, on any side, did nothing`);
     if (count(S().selectedBlock) !== had - 1) p.fail('a placed block was not spent');
     if (S().worldBlocks.size <= blocks) p.fail('the placed block is not in the world');
     if (p.hands.kind === 'touch') {
@@ -117,9 +128,7 @@ export const mineAndForge = {
     if (!buy) p.fail(`nothing of ${things.length} things at the Forge can be paid for`);
     p.hands.tap(buy, buy.dataset.testid);
     await p.seconds(0.6);
-    if (!/success/.test(byId('forge-message')?.closest('[role="status"]')?.className ?? '') && !S().questSpine.done && S().questSpine.index < 2) p.fail(`the Forge took the press for ${buy.dataset.testid} and gave nothing: ${byId('forge-message')?.textContent}`);
-    await p.close();
-    if (S().questSpine.index < 2) await p.talkTo('smith', () => S().questSpine.index > 1, 'handing the second errand in');
+    if (!/success/.test(byId('forge-message')?.closest('[role="status"]')?.className ?? '')) p.fail(`the Forge took the press for ${buy.dataset.testid} and gave nothing: ${byId('forge-message')?.textContent}`);
     await p.close();
     return { stone: count('stone'), bought: buy.dataset.testid.slice(10), weapon: S().equipment.weapon };
   },
@@ -129,25 +138,43 @@ async function wheelTo(p, S, block) {
   for (let i = 0; i < 40 && S().selectedBlock !== block; i++) { window.dispatchEvent(new WheelEvent('wheel', { deltaY: 100, bubbles: true })); await p.step(8); }
 }
 
-export const nightAtHearth = (name, want) => ({
-  name, does: want === 'dawn' ? 'the first night is held at the Hearth until dawn' : 'the night\'s captain falls', limit: 420,
-  async play(p, { S }) {
-    await p.talkTo(want === 'dawn' ? 'healer' : 'merchant', () => S().questSpine.accepted, `the ${want} errand`);
-    await p.close();
+export const nightAtHearth = (name, first) => ({
+  name, does: first ? 'the first night is called at the fire, held until dawn, and the ring is told of' : 'another night is held at the Hearth', limit: 420,
+  async play(p, { S, eyes, body, far }) {
     const nights = S().nightCount;
-    let low = 1;
-    // Asked for with the night half gone, it may be the next one's.
-    for (let left = S().isDay ? 1 : 2; left > 0 && !S().questSpine.done; left--) {
+    let low = 1, lost = 0, held = false, called = false;
+    if (first && S().isDay) {
+      await p.walk(HEARTH_BRAZIER, { within: 2.8, limit: 90, what: 'the fire' });
+      // Whoever stands closer than the fire is spoken to: round to its other side, then.
+      const across = () => {
+        const b = body(), by = eyes().mobs.entities.filter((e) => e.type === 'villager').sort((a, c) => far(a.position, b) - far(c.position, b))[0]?.position ?? b;
+        const a = Math.atan2(HEARTH_BRAZIER.z - by.z, HEARTH_BRAZIER.x - by.x);
+        return p.walk({ x: HEARTH_BRAZIER.x + Math.cos(a) * 2, z: HEARTH_BRAZIER.z + Math.sin(a) * 2 }, { within: 0.6, limit: 8, what: 'the far side of the fire' }).catch(() => p.still());
+      };
+      await p.press(() => S().dawnRush || !S().isDay, 'calling the night', across);
+      await p.until(() => !S().isDay, 20, 'the night that was called');
+      called = true;
+    }
+    // Begun with the night half gone, it may be the next one's; and a night the fire went out in is tried again, as anyone would.
+    for (let left = S().isDay || called ? 1 : 2; left > 0 && !held; left--) {
+      low = 1;
       await p.fight({ home: HEARTH, limit: 700, done: () => !S().isDay }); // what is left of the day, by the fire
       if (S().isDay) p.fail('no night came in 700 s');
       await p.fight({ home: HEARTH, m: 24, limit: 700, done: () => { low = Math.min(low, S().hearthFlame ?? 1); return S().isDay; } });
       if (!S().isDay) p.fail('no dawn came in 700 s');
       await p.seconds(2);
+      held = low > 0;
+      if (!held && ++lost < 3) {
+        p.log(`the fire went out in night ${S().nightCount}`); left += 1;
+        // It stays out until somebody lights it, and no night is held without it.
+        await p.walk(HEARTH_BRAZIER, { within: 2.6, limit: 90, what: 'the brazier' });
+        await p.press(() => S().hearthFlame > 0, 'lighting the fire again');
+      }
     }
-    if (!S().questSpine.done) p.fail(`dawn came and the ${want} errand is not met`);
-    await p.talkTo(want === 'dawn' ? 'healer' : 'merchant', () => !S().questSpine.accepted, 'handing it in');
+    if (!held) p.fail(`the fire went out in ${lost} nights`);
+    if (S().questSpine.index < 3) p.fail('dawn came and the story still waits for it');
     await p.close();
-    return { night: nights + 1, level: S().level, flameLow: +low.toFixed(2), lit: S().hearthLit };
+    return { night: nights + 1, level: S().level, flameLow: +low.toFixed(2), lit: S().hearthLit, lost };
   },
 });
 

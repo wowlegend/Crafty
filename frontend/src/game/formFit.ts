@@ -13,7 +13,7 @@
 import type RAPIER from '@dimforge/rapier3d-compat';
 import type { Point, Triple } from '../types/place.ts';
 import { BASE_CAPSULE, setColliderToForm, restoreBaseCollider, type CapsuleSize } from './beasts.ts';
-import { placeBody } from './kinematicMove.ts';
+import { placeBody, shells, structures } from './kinematicMove.ts';
 import { carrierOf } from './movingGround.ts';
 
 const STEP = 0.05; // the search grid (m): the base capsule has 0.1 m of play in a one-block gap, so a 0.05 grid finds it
@@ -55,6 +55,8 @@ export const LOAD_FIT_SPAN = LOAD_WIDE + BASE_CAPSULE.radius * BALL_GROWTH + MAR
 const LOAD_RISE = 0.6;
 const LOAD_DROP = 1.2;
 const LOAD_FALLBACK_GAP = 0.05; // the drop onto the column's top when nothing near the saved spot is clear
+/** How far from where a stone closed round a body the land beside it is looked for, metres: the widest landmark's stones are half of it. */
+const BESIDE_M = 8, LEVEL_M = 3;
 
 const IDENTITY = { w: 1, x: 0, y: 0, z: 0 };
 const _offsets = new Map<string, readonly Triple[]>();
@@ -116,8 +118,9 @@ const columnIndexes = new WeakMap<RAPIER.Collider, ColumnIndex>();
 function columnIndex(collider: RAPIER.Collider): ColumnIndex {
   let index = columnIndexes.get(collider);
   if (index) return index;
-  // Terrain.jsx places every chunk and tree trimesh by translation alone (a fixed body at the chunk's corner).
-  const t = collider.translation();
+  // A chunk's stands as it was made; a landmark's or a house's is turned about (world/structureColliders.ts). Read unturned, the stone of
+  // a shrine lay where only air was, and whoever walked in there was stood clear of it three times a second, on the same spot.
+  const t = collider.translation(), q = collider.rotation(), turned = Math.abs(q.w) < 1 - 1e-9;
   const v = collider.vertices();
   const ind = collider.indices() ?? []; // a trimesh always has them
   const corners = new Float64Array(ind.length * 3);
@@ -126,9 +129,14 @@ function columnIndex(collider: RAPIER.Collider): ColumnIndex {
     let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
     for (let k = 0; k < 3; k++) {
       const vi = ind[i + k] * 3, o = (i + k) * 3;
-      corners[o] = v[vi] + t.x;
-      corners[o + 1] = v[vi + 1] + t.y;
-      corners[o + 2] = v[vi + 2] + t.z;
+      let x = v[vi], y = v[vi + 1], z = v[vi + 2];
+      if (turned) {
+        const ax = 2 * (q.y * z - q.z * y), ay = 2 * (q.z * x - q.x * z), az = 2 * (q.x * y - q.y * x);
+        [x, y, z] = [x + q.w * ax + q.y * az - q.z * ay, y + q.w * ay + q.z * ax - q.x * az, z + q.w * az + q.x * ay - q.y * ax];
+      }
+      corners[o] = x + t.x;
+      corners[o + 1] = y + t.y;
+      corners[o + 2] = z + t.z;
       minX = Math.min(minX, corners[o]); maxX = Math.max(maxX, corners[o]);
       minZ = Math.min(minZ, corners[o + 2]); maxZ = Math.max(maxZ, corners[o + 2]);
     }
@@ -156,7 +164,7 @@ export const cellSolid = (world: RAPIER.World, rapier: Physics, x: number, y: nu
  * faces: the meshers wind each face toward the air (world/mesher.js, world/smoothMesher.js), so above the point
  * a face looking up is the top of something solid it is under, and one looking down the underside of something solid it
  * is not. The point is in the ground when more tops than undersides lie over it: the winding number of a vertical line, which is
- * right for any union of solids, open below or not.
+ * right for any union of solids, open below or not. `but`: solids it is not asked about.
  *
  * Counting crossings, and reading each nearest face in turn, both misread smooth ground (World W2): a cube's foot sinks
  * into the smooth ground, so the cube's underside lies inside the ground and a cube face and a smooth face lie back to
@@ -165,11 +173,12 @@ export const cellSolid = (world: RAPIER.World, rapier: Physics, x: number, y: nu
  * (e2e quest-text on 4c4cc305; tests/gates/cell-solid-smooth-gates.test.js).
  * (A shape query cannot tell either: a trimesh is hollow, so a capsule wholly inside the ground touches no face.)
  */
-export function pointSolid(world: RAPIER.World, rapier: Physics, x: number, y: number, z: number): boolean {
+export function pointSolid(world: RAPIER.World, rapier: Physics, x: number, y: number, z: number, but?: WeakSet<RAPIER.Collider>): boolean {
   const px = x + LINE_OFF_X, pz = z + LINE_OFF_Z, py = y;
   let winding = 0;
   world.collidersWithAabbIntersectingAabb({ x: px, y: 0, z: pz }, { x: 0.01, y: 1024, z: 0.01 }, (c) => {
-    if (c.shapeType() !== rapier.ShapeType.TriMesh || carrierOf(c)) return true; // a thing that carries is no ground: the giant's shell has a hollow, and moves
+    // A thing that carries is no ground: the giant's shell has a hollow, and moves. Nor is the village's roofs' shell, with a room under it.
+    if (c.shapeType() !== rapier.ShapeType.TriMesh || carrierOf(c) || shells.has(c) || but?.has(c)) return true;
     const { corners, byColumn } = columnIndex(c);
     for (const i of byColumn.get(`${Math.floor(px)}_${Math.floor(pz)}`) ?? []) {
       const o = i * 3;
@@ -214,7 +223,7 @@ export function fitCapsule(world: RAPIER.World, rapier: Physics, body: RAPIER.Ri
  * nearest such spot within LOAD_REACH sideways, LOAD_DROP down and LOAD_RISE up, else the nearest within LOAD_WIDE
  * sideways that a straight move through open cells reaches, else on the highest of the columns the capsule stands across
  * (`probe`, Terrain.jsx getMobGroundLevel: the topmost face under y 255; `by: 'column'`, the one answer that can cross
- * solid ground, which the caller reports). A save on disk can hold a
+ * solid ground, which the caller reports), or, where a stone stands on that land with the body in it, on the land beside the stone. A save on disk can hold a
  * position no capsule fits at: the Save button before DECISIONS 2026-10-30 item 153 wrote the camera rounded to whole
  * metres, and the frozen pre-cut fixture (tests/fixtures/pre-cut-save.json) stands nine metres under the ground in the
  * chaos harness's world. The stuck-in-rock recovery (game/stuckInRock.js) stands a body found in the rock the same way,
@@ -270,15 +279,26 @@ export function fitLoadedSpot(world: RAPIER.World, rapier: Physics, body: RAPIER
       if (!pointSolid(world, rapier, p.x, p.y, p.z) && (Math.hypot(dx, dz) <= LOAD_REACH + 1e-9 || open(dx, dy, dz)) && clear(p)) return { ...p, by: dx || dy || dz ? 'near' : 'saved' };
     }
   }
-  let top = -Infinity;
-  for (let x = Math.floor(saved.x - shape.radius); x <= Math.floor(saved.x + shape.radius); x++) {
-    for (let z = Math.floor(saved.z - shape.radius); z <= Math.floor(saved.z + shape.radius); z++) {
-      const y = probe ? probe(x + 0.4, z + 0.4) : null;
-      if (y !== null && Number.isFinite(y)) top = Math.max(top, y);
+  const onLand = (px: number, pz: number): Point | null => {
+    let top = -Infinity;
+    for (let x = Math.floor(px - shape.radius); x <= Math.floor(px + shape.radius); x++) {
+      for (let z = Math.floor(pz - shape.radius); z <= Math.floor(pz + shape.radius); z++) {
+        const y = probe ? probe(x + 0.4, z + 0.4) : null;
+        if (y !== null && Number.isFinite(y)) top = Math.max(top, y);
+      }
+    }
+    return Number.isFinite(top) ? { x: px, y: top + shape.halfHeight + shape.radius + LOAD_FALLBACK_GAP, z: pz } : null;
+  };
+  const over = onLand(saved.x, saved.z) ?? { ...saved };
+  // A shrine's stone stands on the land and is none of it: on the land here is inside it still, and whoever was set down there was held for good. Nor is
+  // the crown of a great tree over it, fifty metres up, the place for them: beside it at their own height, then.
+  if (pointSolid(world, rapier, saved.x, saved.y, saved.z) && !pointSolid(world, rapier, saved.x, saved.y, saved.z, structures)) {
+    for (const rise of [LEVEL_M, Infinity]) for (let r = 0.5; r <= BESIDE_M; r += 0.25) for (let i = 0; i < 16; i++) {
+      const p = onLand(saved.x + Math.cos((i * Math.PI) / 8) * r, saved.z + Math.sin((i * Math.PI) / 8) * r);
+      if (p && Math.abs(p.y - saved.y) <= rise && !pointSolid(world, rapier, p.x, p.y, p.z) && clear(p)) return { ...p, by: 'near' };
     }
   }
-  const y = Number.isFinite(top) ? top + shape.halfHeight + shape.radius + LOAD_FALLBACK_GAP : saved.y;
-  return { x: saved.x, y, z: saved.z, by: 'column' };
+  return { x: over.x, y: over.y, z: over.z, by: 'column' };
 }
 
 /** Whether a form's capsule fits where the body stands (the roar's commit asks before the bar is spent). */

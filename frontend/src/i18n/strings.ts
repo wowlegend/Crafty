@@ -33,18 +33,22 @@ const EN = {
     'ui.awake': 'The world is awake',
     'ui.awake_hint': 'Click to step into it.',
     'ui.play': 'Play',
-    // A lost WebGL context (ui/ContextLossPanel.jsx): one tap saves and reloads into the same world.
+    // Lost graphics (ui/ContextLossPanel.jsx): one tap saves and reloads into the same world.
     'ui.graphicsReturning': 'Your device reset the graphics. Bringing the picture back…',
     'ui.contextLost': 'Your device reset the graphics. Resume saves your world and brings it back.',
+    // No graphics card to draw the world with (ui/NoCard.tsx).
+    'noCard.title': 'Crafty needs a newer browser',
+    'noCard.text': 'It is drawn with WebGPU, and this browser offers none here. The newest Chrome, Edge, Safari or Firefox has it, on phones, tablets and computers of the last few years.',
+    'noCard.again': 'Try again',
     'notice.panelLoadFailed': 'That panel could not load. Check your connection, or reload if the game just updated.',
-    // The dragon's own chunk (render/dragonLoader.js): retried, then the fight is suspended with its HP kept.
+    // The dragon's own chunk (dragon/loader.ts): retried, then the fight is suspended with its HP kept.
     'notice.dragonLoadFailed': 'The dragon could not be loaded. Trying again...',
     'notice.dragonLoadGaveUp': 'The dragon could not be loaded. Reload the page, especially if Crafty was just updated, or leave the lair and come back to try again. Its health is kept.',
     // {how} is notice.keyHint on a keyboard and nothing on touch (game/ember.js duskNotice).
     'notice.dusk': 'Dusk approaches. A full fire wakes your Heart{how}.',
     'notice.keyHint': ' ({key})',
     // The siege notice by night tier (game/dayNight.js siegeWarning), the dawn notice (world/dawnSurvival.js), the
-    // dragon's calls (world/bossSystem.js) and what a level brings (powers/lessons.ts): every one is a toast in the
+    // dragon's calls (dragon/encounter.ts) and what a level brings (powers/lessons.ts): every one is a toast in the
     // notification stack (ui/notifications.js). {boss} and {item} are themselves keys, translated when shown.
     'notice.siege.first': 'Night {n}. Hold until dawn!',
     'notice.siege.harder': 'Night {n}. The horde presses harder.',
@@ -52,8 +56,10 @@ const EN = {
     'notice.siege.ferocious': 'Night {n}. A ferocious siege descends.',
     'notice.siege.relentless': 'Night {n}. The siege is relentless.',
     // The first session's three tips (game/onboardingTips.ts), said again from How to Play.
-    'notice.tip.loop': 'Build by day, hold the Hearth by night. Beating foes unlocks new powers.',
-    'notice.tip.goal': 'The compass leads from one adventure to the next, and to the dragon at the end.',
+    // The opening's first line (ui/Curtain.tsx, night/opening.ts).
+    'story.open.ring': 'A great ring of light held back the dark.',
+    'notice.tip.loop': 'You keep the last fire. The dark comes for it every night: be home, and hold it until dawn.',
+    'notice.tip.goal': 'Mend the great ring, a piece at a time, and end the Shadow Dragon’s dark. The compass shows the way.',
     'notice.tip.dodge': 'Dodge (Shift) just as a foe lunges: it staggers, and your next hits land harder.',
     'notice.dawn': 'Dawn breaks! You survived the night!',
     'notice.dawnReward': 'Dawn! +{xp} XP, +{coins} coins, {item}!',
@@ -76,7 +82,8 @@ const EN = {
     'notice.weather.rain': 'Rain begins to fall.',
     'notice.weather.clear': 'The sky clears.',
     'notice.healed': '{who} mends your wounds.',
-    'notice.guideHint': '{who}: follow the light on the horizon.',
+    'notice.guideHint': '{who}: {line}',
+    'notice.guideThanks': '{who}: forty years I kept that fire, and I never saw the ring whole. Thank you, keeper.',
     'loot.dawn.rare': 'Health Potion',
     'loot.dawn.epic': 'Emerald',
     'loot.dawn.legendary': 'Diamond',
@@ -90,7 +97,7 @@ const EN = {
     'notice.dragonLeaves': 'The dragon goes back to its lair, and waits.',
     'notice.bossDefeated': 'You have slain the {boss}! +{xp} XP',
     // The dragon's bar: its phase line and numbers (ui/BossHealthBar.jsx). Its attacks are read from the ground
-    // (render/BossEntity.jsx decals), not from toasts.
+    // (dragon/Dragon.tsx decals), not from toasts.
     'boss.weakened1': 'Weakened by 1 lit shrine',
     'boss.weakenedN': 'Weakened by {n} lit shrines',
     'ui.level': 'Level {n}',
@@ -150,7 +157,7 @@ const EN = {
     // half-English result the ratchet exists to prevent.
     // The death overlay (ui/hud/Over.jsx) and the quest log.
     'ui.respawn': 'Respawn',
-    'overlay.deathLine': 'The frontier claims another wanderer.',
+    'overlay.deathLine': 'The fire still needs its keeper.',
     // The ending's own words come with its chunk (ui/ending/words.ts); this is said when that chunk will not come.
     'ending.unloaded': 'You beat Crafty! The frontier is yours, and everything in it stays. Keep exploring.',
     'panel.questLog': 'Quest Log',
@@ -201,7 +208,7 @@ const EN = {
 
     'inspect.noUse': 'Nothing in the game uses it yet.',
     // The title screen's tagline and control hints (MenuSystem). Key names stay Latin; only the verb translates.
-    'menu.tagline': 'Keep the fire. Hold the night.',
+    'menu.tagline': 'Keep the last fire. Mend the great ring.',
     // The title's world choice (MenuSystem): Start on a first visit; Continue, its world, and New World once one is saved.
     'menu.start': 'Start adventure',
     'menu.continue': 'Continue',
@@ -277,13 +284,14 @@ const EN = {
     'overlay.night': '{n} night survived', 'overlay.nights': '{n} nights survived',
     'a11y.bag': 'Bag and menu',
     'quest.do.kill': 'Defeat {count} monsters',
-    'quest.do.block_break': 'Break {count} blocks',
+    'quest.do.cave_won': 'Beat the giant that guards a cave',
     'quest.do.spell_hit': 'Land {count} spells on enemies',
     'quest.do.reach_shrine': 'Reach a frontier shrine',
     'quest.do.chest_open': 'Open {count} treasure chests',
     'quest.do.survive_nights': 'Survive {count} nights',
     'quest.hunter.title': 'Hunter',
     'quest.miner.title': 'Miner',
+    'quest.ore_heart.title': 'A Heart of Ore',
     'quest.spellcaster.title': 'Spellcaster',
     'quest.pilgrim.title': 'Pilgrimage',
     'quest.collector.title': 'Collector',
@@ -317,12 +325,6 @@ const EN = {
     'controls.short.journal': 'Journal', 'controls.short.all': 'All controls',
     'panel.tab.gear': 'Gear', 'panel.tab.powers': 'Powers', 'panel.tab.quests': 'Quests', 'panel.tab.feats': 'Achievements', 'panel.tab.creatures': 'Creatures',
     // The keys a panel's footer and a hint name are keys KEY_MAP binds (tests/gates/taught-keys-gates.test.jsx).
-    'villager.greet.attack': 'Greetings traveler! Left-click attacks, right-click throws your magic!',
-    'villager.greet.talents': 'A storm is brewing. New levels bring runes: choose yours with K!',
-    'villager.greet.chests': 'Unopened chests hold rich loot. Stand close and press G to unlock!',
-    'villager.greet.ocean': 'The deep ocean hides many secrets... Sand beaches are safe!',
-    'villager.greet.dragon': 'I heard rumors of a Shadow Dragon... Train and prepare!',
-    'villager.greet.dodge': 'Keep practicing your dodge-rolls. Snapping up voxel blocks is easy now!',
     'hud.distance': '{m}m',
     'compass.n': 'N', 'compass.ne': 'NE', 'compass.e': 'E', 'compass.se': 'SE',
     'compass.s': 'S', 'compass.sw': 'SW', 'compass.w': 'W', 'compass.nw': 'NW',

@@ -16,7 +16,7 @@ import type manifest from './fightManifest.json';
 export type Grain = keyof typeof manifest.voices;
 export type Force = 1 | 2 | 3 | 4 | 5;
 export type Weapon = 'sword' | 'knives' | 'spear' | 'axe' | 'great' | 'hammer' | 'fists';
-export type Weight = 'light' | 'heavy' | 'charged';
+export type Weight = 'light' | 'heavy' | 'charged' | 'full';
 export type BlowKind = 'edge' | 'point' | 'blunt' | 'claw' | 'bite' | 'wave';
 export type Material = 'flesh' | 'hide' | 'bone' | 'bark' | 'chitin' | 'stone' | 'metal' | 'ember' | 'ice' | 'spirit';
 export type Result = 'hit' | 'broke' | 'killed' | 'guarded' | 'guardBroke' | 'parried' | 'dodged' | 'immune' | 'missed';
@@ -50,14 +50,31 @@ const ARMS: Readonly<Record<Weapon, Arm>> = {
   hammer: { air: ['air:heavy', 'air:gust'], rate: 0.8, sing: null, singDb: 0 },
 };
 
+/** What a blade can be alight with, and what that adds to its air and, once it bites, to the hit. */
+export type Lit = 'fire' | 'frost' | 'storm' | 'void';
+const LIT: Readonly<Record<Lit, { air: Layer[]; bite: Layer[] }>> = {
+  // A sheet of flame dragged through the air: low, and longer than the steel's own. It catches on what it meets.
+  fire: { air: [layer('air:gust', 2, 0.62), layer('after:ember', -4, 1.2, 40)], bite: [layer('air:gust', 5, 0.8, 8), layer('after:ember', 6, 1, 50)] },
+  frost: { air: [layer('after:ice', -3, 1.5, 10), layer('air:light', 3, 1.35, 20)], bite: [layer('body:ice', 4, 1.2, 4), layer('after:ice', 5, 1.15, 45)] },
+  storm: { air: [layer('crack:point', -6, 1.6, 20), layer('after:metal', -2, 1.7, 30)], bite: [layer('crack:edge', 3, 0.75, 10), layer('after:metal', 2, 1.4, 40)] },
+  void: { air: [layer('air:gust', 0, 1.6), layer('low', -9, 0.8, 20)], bite: [layer('wall', -2, 0.65, 14), layer('air:gust', 2, 1.7, 30)] },
+};
+
 /** A swing through the air. A miss is only this, so it has to be worth hearing and still leave room for the hit. */
-export function swingSound(weapon: Weapon, weight: Weight = 'light'): Sound {
-  const a = ARMS[weapon];
-  const layers = [layer(a.air[weight === 'light' ? 0 : 1], weight === 'light' ? 0 : 2, weight === 'charged' ? a.rate * 0.88 : a.rate)];
+export function swingSound(weapon: Weapon, weight: Weight = 'light', lit: Lit | null = null): Sound {
+  const a = ARMS[weapon], held = weight === 'charged' || weight === 'full';
+  const layers = [layer(a.air[weight === 'light' ? 0 : 1], weight === 'light' ? 0 : 2, held ? a.rate * (weight === 'full' ? 0.8 : 0.88) : a.rate)];
   if (a.sing) layers.push(layer(a.sing, a.singDb + (weight === 'light' ? 0 : 3), a.rate, 15));
-  if (weight === 'charged') layers.push(layer('air:gust', 1, 1, 0));
+  if (held) layers.push(layer('air:gust', 1, weight === 'full' ? 0.8 : 1, 0));
+  if (weight === 'full') layers.push(layer('air:heavy', -1, 0.72, 70)); // what flies on ahead of the blade
+  if (lit) for (const l of LIT[lit].air) layers.push({ ...l, db: l.db + (weight === 'light' ? 0 : 3), rate: l.rate * (held ? 0.88 : 1) });
   return { layers, hold: weight === 'light' ? undefined : weight === 'heavy' ? { music: -12, world: -14, ms: 90 } : { music: -24, world: -30, ms: 130 } };
 }
+
+/** A great blow being held for reaches a stage: the steel answers, higher each time, and when it is full something locks. No louder than a swing. */
+export const gatherSound = (stage: 1 | 2 | 3, weapon: Weapon): Sound => ({
+  layers: [layer(ARMS[weapon].sing ?? 'sing:broad', -7 + stage * 2, 0.95 + stage * 0.16), layer('air:gust', -12 + stage * 2, 0.5 + stage * 0.12), ...(stage === 3 ? [layer('glint', -2, 0.8, 10), layer('drum', -9, 0.7, 4), layer('low', -8, 0.8, 4)] : [])],
+});
 
 // ---- contact ---------------------------------------------------------------------------------------------------------
 // Milliseconds both fighters hold still on contact, the fight's own table: the low end fills it, the after breaks it.
@@ -99,7 +116,7 @@ const down = (force: Force): Force => Math.max(1, force - 1) as Force;
  * A blow that arrived. `immune` is one the body shrugs off: the blade rings and comes back, which tells the player to bring
  * something else. `size` is how big the struck body is against a man (a pup 0.5, a brute 1.8): a big one answers lower.
  */
-export function contactSound(blow: { kind: BlowKind; force: Force }, material: Material, result: Result, size = 1): Sound {
+export function contactSound(blow: { kind: BlowKind; force: Force }, material: Material, result: Result, size = 1, lit: Lit | null = null): Sound {
   const f = BY_FORCE[blow.force];
   const low = (db = 0) => layer('low', f.low + db, f.rate, 3);
   switch (result) {
@@ -133,6 +150,7 @@ export function contactSound(blow: { kind: BlowKind; force: Force }, material: M
   // The slap of a hit on something soft: what the ear takes for contact when the body itself is a thud.
   if ((material === 'flesh' || material === 'hide') && blow.force > 1) layers.push(layer('slap', f.crack - 4, f.rate));
   if (m.after) layers.push(layer(m.after, (blow.force - 4) * 2 + (end ? 4 : 0), m.afterRate, HOLD_MS[blow.force] * (blow.force > 3 ? 1 : 0.7)));
+  if (lit) for (const l of LIT[lit].bite) layers.push({ ...l, db: l.db + (blow.force - 2) * 1.5, rate: l.rate * f.rate });
   const { dip, room } = result === 'killed' ? BY_FORCE[Math.max(3, blow.force) as Force] : f;
   return { layers, dip, room, twice: blow.force > 3 ? HOLD_MS[blow.force] : undefined };
 }

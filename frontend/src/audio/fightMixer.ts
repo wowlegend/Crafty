@@ -3,10 +3,12 @@
  * blow the music and the rest of the world drop for a blink and come back, which is most of why one hit sounds bigger than
  * the last. One fight sound is a few short sources into one panner, all of it gone when the longest ends.
  */
+import { canSound } from './audioRecovery.ts';
 import type { Dip, Force, Grain, Layer, Sound } from './fightSound.ts';
+import { nextTake, type Takes } from './takes.ts';
 import type { Triple } from '../types/place.ts';
 
-export type Grains = Partial<Record<Grain, { takes: AudioBuffer[]; last?: number }>>;
+export type Grains = Partial<Record<Grain, Takes>>;
 /** What the mixer plays through. `music` and `world` are the two gains a heavy blow dips; `out` is past both. */
 export interface Desk { ctx: AudioContext; out: AudioNode; music: AudioParam | null; world: AudioParam | null; grains: Grains }
 
@@ -18,14 +20,11 @@ const CROWD_MS = 70;       // blows this close together are one swing meeting ma
 const DIP_IN = 0.006;      // the drop has to be down before the body of the hit is
 const FORGET = 1.5;        // seconds: how long a blow counts toward a fight being busy
 
-/** The take to play: never the one before it. */
 function take(grains: Grains, grain: Grain, random: () => number): AudioBuffer | null {
   const g = grains[grain];
-  if (!g?.takes.length) return null;
-  const n = g.takes.length;
-  const i = n < 2 || g.last === undefined ? Math.floor(random() * n) : (g.last + 1 + Math.floor(random() * (n - 1))) % n;
-  g.last = i;
-  return g.takes[i];
+  if (!g) return null;
+  g.heard?.();
+  return nextTake(g, random);
 }
 
 /** A sound under way. `hush` ends it early: the air of a swing stops on the body it meets. */
@@ -109,7 +108,7 @@ export function createFightMixer(desk: Desk, { random = Math.random, ear = () =>
    * meets is quieter than the first and the low end is not piled three deep. `gapAt` is when a swing's edge arrives, in ms.
    */
   function play(sound: Sound, at: Triple | null = null, { db = 0, blow = false, gapAt = null as number | null } = {}): Playing {
-    if (!sound.layers.length) return NOTHING;
+    if (!sound.layers.length || !canSound(ctx)) return NOTHING;
     const t = ctx.currentTime;
     const e = at && ear();
     const away = at && e ? Math.hypot(at[0] - e[0], at[1] - e[1], at[2] - e[2]) : 0;

@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 /**
- * local-eyes.mjs: look at the game from a machine with no GPU and no Playwright browser (a cloud session), on the real
- * WebGPU renderer or on WebGL: about 20 s to stand in the world, then 20 s a shot. It is a drafting eye, not a verdict: the pixels come from
+ * local-eyes.mjs: look at the game from a machine with no GPU and no Playwright browser (a cloud session): about 20 s to stand in the world, then 20 s a shot. It is a drafting eye, not a verdict: the pixels come from
  * SwiftShader, so read shape, colour, light and layout here, and leave frame time and the final look to look.yml.
  *
  * THE BROWSER. Playwright's own download host is closed to cloud sessions, so the binary comes from npm: the
@@ -14,7 +13,7 @@
  * lost in its first second and the page drew white under a live HUD.
  *
  * Needs a build: `npx vite build --outDir <dir>`.
- * Usage: node scripts/visual/local-eyes.mjs --build-dir <dir> [--renderer webgpu|webgl] [--out <dir>] [--size 800x500] [--frames 3]
+ * Usage: node scripts/visual/local-eyes.mjs --build-dir <dir> [--out <dir>] [--size 800x500] [--frames 3]
  *          [--tier low|med|high] [--shots hearth@0.25,coast@0.5,eye:120@0.02,cam:-60/40/3/290/-5@0.48] [--seed N] [--query "&x=1"]
  *          [--hud] [--memory] [--eval "js"] [--driver swiftshader]
  *   cam:x/z/up/heading/pitch is a free camera `up` metres above the ground.
@@ -42,6 +41,7 @@ import { serveVite, probePort } from './_serve.mjs';
 import { initArgs, initScript, clearHostiles, holdActive, info, restingBody, setCycle } from './_lookbookPage.mjs';
 import { LOOKBOOK_PLACES, WILD_PLACES } from './_lookbook.mjs';
 import { grabInit } from './_grab.mjs';
+import { softCard, takeSoftCard } from '../../tests/_support/softCard.js';
 import { computeHeight } from '../../src/world/heightAt.ts';
 import { makeWorldNoise } from '../../src/world/worldNoise.ts';
 import { CHUNK_SIZE } from '../../src/world/chunkLayout.ts';
@@ -94,22 +94,15 @@ export function llvmpipeChromium(bin, dir = join(homedir(), '.cache', 'crafty-ey
   return own;
 }
 
-/** Playwright launch options for a software browser on `renderer`. */
-export function softwareLaunch(bin, renderer = 'webgpu', driver = 'swiftshader') {
+/** Playwright launch options for this browser, its card played by the processor. The page has to take it (takeSoftCard). */
+export function softwareLaunch(bin, driver = 'swiftshader') {
   const dir = resolve(bin, '..');
-  if (driver === 'llvmpipe') {
-    return {
-      executablePath: bin,
-      args: ['--no-sandbox', '--use-angle=vulkan', '--ignore-gpu-blocklist', '--enable-unsafe-webgpu', '--use-webgpu-adapter=swiftshader', '--enable-features=Vulkan'],
-      env: { ...process.env, LD_LIBRARY_PATH: `/usr/lib/x86_64-linux-gnu:${dir}`, VK_ICD_FILENAMES: LVP_ICD },
-    };
-  }
-  const gpu = renderer === 'webgpu'
-    ? ['--enable-unsafe-webgpu', '--use-webgpu-adapter=swiftshader', '--enable-features=Vulkan'] : [];
+  const { args, env } = softCard({ executablePath: bin });
+  if (driver !== 'llvmpipe') return { executablePath: bin, args, env: { ...env, FONTCONFIG_PATH: dir } };
   return {
     executablePath: bin,
-    args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', ...gpu],
-    env: { ...process.env, LD_LIBRARY_PATH: dir, FONTCONFIG_PATH: dir, VK_ICD_FILENAMES: join(dir, 'vk_swiftshader_icd.json') },
+    args: ['--no-sandbox', '--use-angle=vulkan', '--ignore-gpu-blocklist', '--enable-unsafe-webgpu', '--use-webgpu-adapter=swiftshader', '--enable-features=Vulkan'],
+    env: { ...process.env, LD_LIBRARY_PATH: `/usr/lib/x86_64-linux-gnu:${dir}`, VK_ICD_FILENAMES: LVP_ICD },
   };
 }
 
@@ -190,7 +183,6 @@ async function groundIn(page, { x, z }) {
 
 async function main() {
   const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : d; };
-  const renderer = arg('--renderer', 'webgpu');
   const out = resolve(arg('--out', '/tmp/crafty-eyes'));
   const [width, height] = arg('--size', '800x500').split('x').map(Number);
   const shots = parseShots(arg('--shots', 'hearth@0.25,eye:120@0.25'));
@@ -205,7 +197,7 @@ async function main() {
     await server.waitReady();
     const bin = localChromium();
     const lvp = arg('--driver', '') === 'swiftshader' ? null : llvmpipeChromium(bin);
-    browser = await chromium.launch(softwareLaunch(lvp ?? bin, renderer, lvp ? 'llvmpipe' : 'swiftshader'));
+    browser = await chromium.launch(softwareLaunch(lvp ?? bin, lvp ? 'llvmpipe' : 'swiftshader'));
     say(lvp ? 'driver llvmpipe' : 'driver SwiftShader (apt-get install -y mesa-vulkan-drivers libvulkan-dev draws five times faster)');
     const page = await browser.newPage({ viewport: { width, height } });
     const errors = new Map();
@@ -213,11 +205,12 @@ async function main() {
     page.on('console', (m) => {
       if ((m.type() === 'error' || m.type() === 'warning') && !/GL Driver|index count of 0/.test(m.text())) say(`console ${m.text().slice(0, 300)}`);
     });
+    await page.addInitScript(takeSoftCard);
     await page.addInitScript(grabInit);
     await page.addInitScript(() => { window.__craftySkyAtOnce = true; });
     if (process.argv.includes('--memory')) { await page.addInitScript(trackGpuMemory); await page.addInitScript(trackGpuStalls); }
     await page.addInitScript(initScript, initArgs());
-    await page.goto(`${server.url}/?lookbook=1&renderer=${renderer}&seed=${arg('--seed', '12345')}${arg('--query', '')}`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`${server.url}/?lookbook=1&seed=${arg('--seed', '12345')}${arg('--query', '')}`, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => window.__craftyLookbook, null, { timeout: 30000 });
     await page.evaluate((t) => window.__craftyLookbook.pinTier(t), tier);
     await page.waitForFunction(() => window.__craftyLookbook.info().worldBuilt, null, { timeout: WORLD_TIMEOUT_MS, polling: 500 });
@@ -257,7 +250,7 @@ async function main() {
       }
       if (s.hazard) await page.evaluate((h) => window.__craftyLookbook.hazard(h), s.hazard);
       await frames(page, s.mobs || s.hazard ? 6 : 2);
-      if (process.argv.includes('--hud') || renderer !== 'webgpu') await page.screenshot({ path: join(out, `${s.name}.png`), timeout: 60000 });
+      if (process.argv.includes('--hud')) await page.screenshot({ path: join(out, `${s.name}.png`), timeout: 60000 });
       else writeFileSync(join(out, `${s.name}.png`), Buffer.from((await page.evaluate(() => window.__grab())).split(',')[1], 'base64'));
       if (s.mobs || s.hazard) await page.evaluate(() => window.__craftyLookbook.unstage());
       say(`${s.name}.png`);

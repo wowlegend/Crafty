@@ -37,7 +37,7 @@ GitHub is dark, night has fallen on the village. And it mends as you read.
     <picture>
       <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/mend.jpg">
       <source type="image/avif" srcset="docs/media/mend.avif">
-      <img src="docs/media/mend.jpg" width="100%" alt="A great stone lies in pieces beside a leafless tree. The pieces lift, close, and join along lines of gold, and the tree comes out in blossom.">
+      <img src="docs/media/mend.jpg" width="100%" alt="A great stone lies in pieces in the snow beside a leafless tree. The pieces lift, close, and join along lines of gold, and the tree comes out in blossom.">
     </picture>
   </a>
 </p>
@@ -88,7 +88,7 @@ matter: you name it, you raise it, and one day it carries you.
     <picture>
       <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/blood-moon.jpg">
       <source type="image/avif" srcset="docs/media/blood-moon.avif">
-      <img src="docs/media/blood-moon.jpg" width="100%" alt="A red moon over snowy firs. Out of the wood come violet hounds, a spider the size of a cart, burning husks, and a brute made of moss and rock.">
+      <img src="docs/media/blood-moon.jpg" width="100%" alt="A huge red moon over a grassy valley, the trees red in its light. Down the hill come violet hounds, a spider the size of a cart, a husk on fire, and two brutes made of moss and rock.">
     </picture>
   </a>
 </p>
@@ -187,7 +187,7 @@ touchscreen the left thumb runs, and the right one looks and fights.
 
 ### How it is made
 
-- **It is a web page.** three.js draws the world, on WebGPU where the browser has it and on WebGL 2 where it does not. React
+- **It is a web page.** three.js draws the world, on WebGPU. React
   draws the panels, and Rapier says what is solid. The game is written in TypeScript.
 - **The land comes out of one number.** Worker threads shape it as you walk: smooth ground you can dig, forests, rivers, caves.
 - **The giant is a creature and a place at once.** You climb a shell that moves under your feet, and four browsers hold the

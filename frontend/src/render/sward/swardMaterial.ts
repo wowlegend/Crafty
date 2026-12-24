@@ -3,17 +3,18 @@
 import * as THREE from 'three';
 import {
   Fn, cameraProjectionMatrixInverse, cameraViewMatrix, cameraWorldMatrix, clamp, dot, exp, float, ivec2, max, mix, normalViewGeometry, normalize, positionGeometry, positionLocal,
-  positionPrevious, positionView, positionViewDirection, positionWorld, screenCoordinate, screenUV, select, smoothstep, textureLoad, uniform, vec2, vec3, vec4, overrideNodes, sign, abs, pow,
+  positionPrevious, positionView, positionViewDirection, positionWorld, screenCoordinate, screenUV, select, smoothstep, textureLoad, textureSize, uniform, vec2, vec3, vec4, overrideNodes, sign, abs, pow,
 } from 'three/tsl';
 import type { Vec3 } from '../../types/nodes.ts';
 import { CoverNodeMaterial, coverVaryings, nightShare } from '../coverNodes.ts';
 import { skyFrameRef } from '../mood.ts';
 import type { Sward } from './sward.ts';
+import { FASTEST } from './swardShaders.ts';
 
 export class SwardMaterial extends CoverNodeMaterial {
   constructor(sward: Sward) {
     super('sward', () => positionGeometry, (c: Vec3) => c);
-    const at = ivec2(screenCoordinate.xy), [paint, lie] = sward.target.textures.map((t) => textureLoad(t, at)), far = textureLoad(sward.target.depthTexture!, at).r;
+    const at = ivec2(screenCoordinate.xy), [paint, lie, went] = sward.target.textures.map((t) => textureLoad(t, at)), far = textureLoad(sward.target.depthTexture!, at).r;
     const sun = uniform(new THREE.Vector3(0, 1, 0)).onFrameUpdate((_, u) => u.value.fromArray(skyFrameRef.current.keyDir));
     // a sunlit crown is full of light that has already been through a leaf or two
     const key = uniform(0).onFrameUpdate((_, u) => { const { keyColor: c, keyIntensity: k } = skyFrameRef.current; u.value = (c.r * 0.3 + c.g * 0.6 + c.b * 0.1) * k; });
@@ -29,7 +30,10 @@ export class SwardMaterial extends CoverNodeMaterial {
     // Afar it is one lawn with the ground it stands on, which has no such shade.
     const near = smoothstep(8, 40, view.z.negate()).oneMinus(), thick = high.oneMinus().mul(smoothstep(0.05, 0.5, tall)).mul(near), sunny = mix(exp(thick.mul(-1.2).div(max(sun.y, 0.3))), float(1), 0.28), open = mix(mix(float(1.25), float(1.45), near), float(0.72), pow(thick, 0.7)); // in the shade the sky alone draws the blades, so their tips take more of it
     const sees = clamp(lie.z, 0, 1); // a leaf: how much sky it sees through the crown
-    const fx = select(leaf, vec4(sap.mul(1.5), sees.mul(0.5), mix(float(0.62), float(1.3), sees), key.mul(sees.mul(0.7).add(0.3)).mul(0.085)), vec4(sap.mul(high.mul(0.9).add(0.35)), high.mul(high).mul(0.55), open, 0));
+    const fx = select(leaf, vec4(sap.mul(1.5), sees.mul(0.5), mix(float(0.62), float(1.3), sees), key.mul(sees.mul(0.7).add(0.3)).mul(0.06)), vec4(sap.mul(high.mul(0.9).add(0.35)), high.mul(high).mul(0.55), open, 0));
+    // where this point of the blade was a picture ago: the filter over time looks for it there, and a meadow in the wind stays as sharp as one that stands still
+    const e2 = went.xy.mul(255).sub(128).div(127), step = e2.mul(abs(e2)).mul(FASTEST * 2).div(vec2(textureSize(went)) as never).mul(view.z.negate());
+    const was = world.sub(cameraWorldMatrix.mul(vec4(step.x.mul(cameraProjectionMatrixInverse.element(0).x), step.y.mul(cameraProjectionMatrixInverse.element(1).y), 0, 0)).xyz);
     this.vertexNode = vec4(positionGeometry.xy, 0, 1);
     this.depthNode = far;
     this.maskNode = far.lessThan(1);
@@ -37,7 +41,7 @@ export class SwardMaterial extends CoverNodeMaterial {
     const shaded = this.receivedShadowNode as unknown as (q: Vec3) => Vec3;
     this.receivedShadowPositionNode = world.add(sun.mul(select(leaf, float(0.75), float(0)))); // a crown's front never speckles itself
     this.receivedShadowNode = Fn(([shadow]: [Vec3]) => shaded(shadow).mul(sunny)) as never;
-    this.contextNode = overrideNodes([[positionLocal, () => world], [positionPrevious, () => world], [positionWorld, () => world], [positionView, () => view], [positionViewDirection, () => normalize(view.negate())], [normalViewGeometry, () => this.normalNode],
+    this.contextNode = overrideNodes([[positionLocal, () => world], [positionPrevious, () => was], [positionWorld, () => world], [positionView, () => view], [positionViewDirection, () => normalize(view.negate())], [normalViewGeometry, () => this.normalNode],
       [coverVaryings.albedo, () => albedo], [coverVaryings.normal, () => n], [coverVaryings.world, () => world], [coverVaryings.fx, () => fx]] as never, null, 'fragment' as never);
   }
 }

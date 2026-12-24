@@ -256,8 +256,7 @@ export const useQuestSystem = () => {
     // Record block break
     const onBlockBreak = useCallback(() => {
         applyStats(prev => ({ ...prev, blocks_broken: prev.blocks_broken + 1 }));
-        updateQuestProgress('block_break');
-    }, [updateQuestProgress, applyStats]);
+    }, [applyStats]);
 
     // Record chest open
     const onChestOpen = useCallback(() => {
@@ -273,6 +272,8 @@ export const useQuestSystem = () => {
     // A verb went out (the dodge, a heavy, the Aspects) or a siege broke: the feats count them.
     useEffect(() => on(EVENTS.verbUsed, (verb) => applyStats((prev) => withVerb(prev, verb))), [applyStats]);
     useEffect(() => on(EVENTS.siegeBroken, () => applyStats((prev) => ({ ...prev, sieges: numOr(prev.sieges) + 1 }))), [applyStats]);
+
+    useEffect(() => on(EVENTS.caveWon, () => { applyStats((prev) => ({ ...prev, caves: numOr(prev.caves) + 1 })); updateQuestProgress('cave_won'); }), [applyStats, updateQuestProgress]);
 
     // Record a survived night (fired once per dawn from useSurvivalMode, gated on the dawn reward
     // actually granting -> exactly once per genuinely-survived night). Drives the survive_nights quests.

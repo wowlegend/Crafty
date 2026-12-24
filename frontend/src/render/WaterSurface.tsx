@@ -1,7 +1,7 @@
-// The water the WebGPU renderer draws: one sheet from under the eye to the horizon, for the sea, the lakes and the
+// The water: one sheet from under the eye to the horizon, for the sea, the lakes and the
 // rivers alike (they share one level, world/oceanProfile.js SEA_LEVEL). It follows the eye; the waves, the depth and the
 // shore are the world's (render/waterNodes.js). Costs one draw (50k triangles) above the surface, two below it, and nothing
-// where no water is near. render/Ocean.jsx mounts it once render/webgpuRenderer.js has installed it.
+// where no water is near.
 import { realDelta } from '../game/worldClock.ts';
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
@@ -12,14 +12,13 @@ import { sureWorker } from '../utils/sureWorker.ts';
 import { SEA_LEVEL } from '../world/oceanProfile.ts';
 import { WATER_MAP_SIZE, WATER_NEAR_STEP, WATER_FAR_STEP, waterMapOrigin } from '../world/waterMap.ts';
 import { getClimateSeed } from '../world/climate.ts';
-import { sea, rideSwell } from '../world/seaFace.ts';
+import { sea } from '../world/seaFace.ts';
 import { readDepths } from '../world/seaDepth.ts';
 import { GameMethods } from '../GameMethods.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { mobsQuery, alliesQuery } from '../ecs/world.ts';
 import { skyFrameRef } from './mood.ts';
 import { skyWeather } from './skyWeather.ts';
-import { nightOf } from './oceanLook.js';
 import type { SkyFrame } from './mood.ts';
 import { renderDistanceFor } from './tierGovernor.ts';
 import { WIND_CALM, WIND_STORM, wind } from './wind.ts';
@@ -120,6 +119,16 @@ function createMaps(): { follow(x: number, z: number): void; dispose(): void } {
 
 const INV_PI = 1 / Math.PI;
 
+/** Sun heights (the frame's sunDir y) between which the night comes over the water, whose cyan would keep all its chroma under a blue night sky:
+ *  from just above the horizon, where the land's colour starts to fall, to the depth at which the land has lost its own. */
+const NIGHT_SUN_Y = [0.05, -0.2] as const;
+/** 0 by day, 1 once the sun is NIGHT_SUN_Y[1] below the horizon. */
+function nightOf(frame: Pick<SkyFrame, 'sunDir'>) {
+  const [a, b] = NIGHT_SUN_Y;
+  const t = Math.min(1, Math.max(0, (frame.sunDir[1] - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+}
+
 /** The hour's light, from the frame Atmosphere published, as the water's shaders read it. */
 export function writeWaterLight(frame: SkyFrame) {
   const up = Math.max(frame.keyDir[1], 0);
@@ -180,7 +189,6 @@ export function WaterSurface() {
   const player = useRef({});
 
   useEffect(() => { maps.current = createMaps(); return () => { maps.current?.dispose(); maps.current = null; }; }, []);
-  useEffect(() => { rideSwell(true); return () => rideSwell(false); }, []);
   useEffect(() => () => sheet.dispose(), [sheet]);
   useEffect(() => () => top.dispose(), [top]);
   useEffect(() => () => { screen.dispose(); wakes.dispose(); below.dispose(); depths.dispose(); }, [screen, wakes, below, depths]);
@@ -218,6 +226,7 @@ export function WaterSurface() {
       for (const e of q) n = stir(n, e, e.position.x, e.position.y, e.position.z, delta, 0.5, camera.position);
     }
     if (tier !== 'low') wakes.advance(gl as unknown as WebGPURenderer /* nothing else mounts this */, Math.min(delta, 0.1), x, z, _stirs, n);
+    else wakes.on.value = 0; // the plain water reads the patch too, and nothing would move or clear what is on it
   });
 
   return (

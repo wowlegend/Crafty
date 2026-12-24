@@ -5,6 +5,7 @@ import { MOUNTS, dismount, mount, rideEye, rideNow, rideSight, riding, stepRide 
 import { pet, resetPet, stepPet } from './petBrain.ts';
 import { PerspectiveCamera } from 'three';
 import { fightLook } from '../fight/fightView.ts';
+import { GameMethods } from '../GameMethods.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { clearPlayerPoint, setPlayerPoint } from '../game/playerPoint.js';
 import { floorInColumn } from '../game/mobFloor.js';
@@ -16,7 +17,7 @@ describe('a name for the pup', () => {
   it('takes the names people give, and the ones a blunt search would refuse', () => {
     for (const n of ['Rex', 'Cassie', 'Dickens', 'Assam', 'Shitake', 'Bass', 'Cassandra', 'Hello', 'Titan', 'Classy', 'Grape', 'Skipper', 'Peacock', 'Hancock', 'Essex', 'Hellen', 'Scoop', 'Mr Whiskers', 'Jean-Luc', "D'Artagnan", 'Zoë', 'Łukasz', 'Kiki', 'Bobo',
       'Max 2', 'Coco', 'Poppy', 'Pippin', 'Nico', 'Snigger', '小草', '草莓', '阿黄', '旺财', '大宝', '妈妈的宝', '马克', '雪球', '黑鸡蛋', 'ポチ', '몽이', 'Barsik', 'Шарик',
-      'Shitou', 'Xiaoshitou', 'Fuku', 'Fukuda', 'Fukushima', 'Kinoshita', 'Ashitaka', 'Ishita', 'Harshit', 'Shital', 'Nazir', 'Nazia', 'Ignazio', 'Swanky', 'Push It', 'Rabbit Chow', 'Phuket', 'Pussycat', 'Kunta', '尼玛扎西', '扎西尼玛', '你妈妈', '滚滚', '大便当', '曹操', '小A', ...NAME_IDEAS.en, ...NAME_IDEAS['zh-CN']]) {
+      'Shitou', 'Xiaoshitou', 'Fuku', 'Fukuda', 'Fukushima', 'Kinoshita', 'Ashitaka', 'Ishita', 'Harshit', 'Shital', 'Nazir', 'Nazia', 'Ignazio', 'Swanky', 'Push It', 'Rabbit Chow', 'Phuket', 'Pussycat', 'Kunta', '尼玛扎西', '扎西尼玛', '你妈妈', '滚滚', '大便当', '曹操', '袅袅', '小袅', '小A', ...NAME_IDEAS.en, ...NAME_IDEAS['zh-CN']]) {
       expect(checkName(n), n).toEqual({ ok: true, name: n });
     }
   });
@@ -150,6 +151,17 @@ describe('keeping up with its player', () => {
     live(5, () => ({ x: 4, y: 2, z: 0 }));
     expect(pet.y).toBeCloseTo(2, 1);
     expect(Math.hypot(pet.x - 4, pet.z)).toBeLessThan(8);
+  });
+
+  it('is not on the sea bed under a player who sails, and is by them again ashore', () => {
+    column = () => [10];
+    start();
+    live(1, () => ({ x: 0, y: 10, z: 0 }));
+    GameMethods.ship = { aboard: () => true };
+    try { live(2, (t) => ({ x: 12 * t, y: 30, z: 0 })); } finally { delete GameMethods.ship; }
+    expect(pet.placed).toBe(false);
+    live(1, () => ({ x: 24, y: 10, z: 0 }));
+    expect(pet.placed && Math.hypot(pet.x - 24, pet.z)).toBeLessThan(5);
   });
 
   it('full-grown, it runs and halts at the side of a player seen from behind, out of the picture\'s own eye', () => {

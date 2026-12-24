@@ -2,7 +2,9 @@
 import type Rapier from '@dimforge/rapier3d-compat';
 import { BOOM_WALL_GAP_M } from '../game/transformCam.ts';
 import { GameMethods } from '../GameMethods.ts';
+import { grownColliders } from '../world/chop.ts';
 import { openWaterFace } from '../world/openWater.ts';
+import { opensForLens } from '../world/structureColliders.ts';
 import type { Point } from '../types/place.ts';
 import type { Self } from './self.ts';
 
@@ -23,10 +25,10 @@ export const unindexed = () => GameMethods.placedCells?.unindexed();
  * near plane as a ray's hit could. Dynamic bodies and the player's own are not rock. stopAtPenetration false: a start
  * already within the clearance of a wall the sweep moves away from does not stop it.
  */
-export function sweepCamera({ world, rapier, body, others }: Self, from: Point, dir: Point, len: number): number | null {
+export function sweepCamera({ world, rapier, body, others }: Self, from: Point, dir: Point, len: number, met = others): number | null {
   const ball = camBall ??= new rapier.Ball(BOOM_WALL_GAP_M);
   const hit = world.castShape(from, UPRIGHT, dir, ball, 0, len, false, rapier.QueryFilterFlags.EXCLUDE_DYNAMIC,
-    undefined, undefined, body.current ?? undefined, others);
+    undefined, undefined, body.current ?? undefined, met);
   let toi = hit ? hit.time_of_impact : null;
   for (const other of unindexed() ?? []) {
     if (!other.isValid()) continue;
@@ -35,6 +37,18 @@ export function sweepCamera({ world, rapier, body, others }: Self, from: Point, 
   }
   return toi;
 }
+
+/** What is built in the village, the old stones, and what grows or lies on the land: these stop a body, and open before the lens behind the hero (render/seeThroughNode.ts). */
+const opens: Sees = (c) => opensForLens(c) || grownColliders.has(c.handle);
+/** And what that lens keeps out of: the land, what players build, a mission's rooms. */
+export const lensStops: Sees = (c) => !opens(c);
+/** Whether something that opens before the lens stands within `r` metres of the way from `from` along `dir`. */
+export function veiled({ world, rapier }: Self, from: Point, dir: Point, len: number, r: number): boolean {
+  veilBall ??= new rapier.Ball(1);
+  veilBall.radius = r;
+  return !!world.castShape(from, UPRIGHT, dir, veilBall, 0, len, true, rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, undefined, undefined, undefined, opens);
+}
+let veilBall: Rapier.Ball | null = null;
 
 /** Whether rock stands over `p` within `up` metres. A hull overhead (the ship's, a kinematic body) is no roof: the sea is under it. */
 const roofed = ({ world, rapier, body, others }: Self, p: Point, up: number) =>

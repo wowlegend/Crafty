@@ -8,11 +8,16 @@ import { HOME, mouseAt, hidesOf } from './owl.ts';
 import { FACE, FLY } from './king.ts';
 import { OPEN, fromStatue } from './kind.ts';
 import { AIR, DREAMS, airAt, dreamAt } from './sleeper.ts';
+import { travelPose } from '../../travel/travel.ts';
 import { glideVelocity, openGlide, stepGlide } from '../../travel/glide.ts';
 import { DUEL, registerSworn } from './knight.ts';
 import { makeSecrets } from './secrets.ts';
 import { NOSE } from './skull.ts';
 import { statuesNear, type Statue } from './statues.ts';
+import { FALLEN_KING } from '../bell/site.ts';
+import { toWorld } from '../sites.ts';
+import { sitesHere } from '../ward.ts';
+import type { BuiltSite } from '../types.ts';
 import { useGameStore } from '../../store/useGameStore.tsx';
 
 vi.mock('../../game/worldClock.ts', async (load) => ({ ...await load<object>(), worldNow: () => clock }));
@@ -33,7 +38,7 @@ beforeEach(() => {
   secrets = makeSecrets({ getState: () => state, setState: (p) => { const was = state.missions; Object.assign(state, p); if (state.missions !== was) secrets.changed(); }, now: () => clock, mobs: () => mobs, remove: (e) => { mobs = mobs.filter((m) => m !== e); } });
 });
 const run = (ms: number) => { for (const end = clock + ms; clock < end; clock += 250) secrets.tick(); };
-const stand = (p: { x: number; z: number }) => Object.assign(net.at, { x: p.x, z: p.z });
+const stand = (p: { x: number; z: number }) => Object.assign(net.at, { x: p.x, y: surfaceBlockAt(p.x, p.z).groundY + 2, z: p.z });
 
 it('sleeps by day, and by night leads a player to a rune in three runs', () => {
   const [owl] = owls(), [a, b, c] = hidesOf(owl);
@@ -87,7 +92,7 @@ const cast = (el: 'fire' | 'frost' | 'storm' | 'void', king: Statue, away = fals
   const f = fromStatue(king, FACE), from = { x: net.at.x, y: king.y + 1.5, z: net.at.z }, d = { x: f.x - from.x, y: king.y + FACE.up - from.y, z: f.z - from.z }, n = Math.hypot(d.x, d.y, d.z) * (away ? -1 : 1);
   secrets.cast(el, from, { x: d.x / n, y: d.y / n, z: d.z / n });
 };
-it('is answered by the right magic, said to his face, and pays when the stone is in his crown', () => {
+it('is answered by the right magic, said to his face, and pays at once, but says so when the stone is in his crown', () => {
   const [king] = statuesNear({ x: 0, z: 0 }, 400, ['king']), card = () => useGameStore.getState().missionCard?.id;
   stand(fromStatue(king, { x: 1, z: 6 }));
   cast('fire', king); expect(secrets.found(king.key)).toBe(0); // he has not asked yet
@@ -98,10 +103,23 @@ it('is answered by the right magic, said to his face, and pays when the stone is
   run(3000); expect(card()).toBe('secret.king.2');
   expect(said).toContain('secret.king.later'); // no frost at level one: he says so
   cast('frost', king); run(3000); cast('storm', king);
-  expect([secrets.found(king.key), card(), state.runeBook.owed]).toEqual([OPEN, undefined, []]);
+  // His now: a page that goes away before the stone is in the crown would take a prize still on its way along.
+  expect([secrets.found(king.key), card(), state.runeBook.owed, said.includes('secret.king.rune')]).toEqual([OPEN, undefined, ['spell'], false]);
   run(FLY.to + 1500);
   expect(card()).toBe('secret.king.won');
   expect([state.runeBook.owed, said.filter((k) => k === 'secret.king.rune').length]).toEqual([['spell'], 1]);
+});
+
+it('has the king over the Sunken Bell ask his riddles too, but not of a player in the halls under him', () => {
+  const at = toWorld(sitesHere().bell as BuiltSite, FALLEN_KING.x, FALLEN_KING.z), [king] = statuesNear(at, 1, ['king']);
+  const card = () => useGameStore.getState().missionCard?.id;
+  useGameStore.setState({ missionCard: null });
+  stand(fromStatue(king, { x: 1, z: 6 })); net.at.y -= 24; run(3000);
+  expect(card()).toBeUndefined();
+  net.at.y += 24; run(3000);
+  expect(card()).toBe('secret.king.1');
+  cast('fire', king);
+  expect(secrets.found(king.key)).toBe(1);
 });
 
 it('breathes a wind that carries a kite past every dream in one flight', () => {
@@ -122,11 +140,20 @@ it('breathes a wind that carries a kite past every dream in one flight', () => {
   expect([...left]).toEqual([]);
 });
 
+it('keeps the dreams caught at one head while another stands in reach', () => {
+  const heads = statuesNear({ x: 0, z: 0 }, 3000, ['head']), head = heads.find((h) => heads.some((o) => o !== h && Math.hypot(h.x - o.x, h.z - o.z) < 50))!;
+  expect(head, 'this world has two that near').toBeTruthy();
+  travelPose.mode = 'glide';
+  for (let i = 0; i < DREAMS.n; i++) { Object.assign(net.at, dreamAt(head, i)); run(250); }
+  travelPose.mode = null;
+  expect(secrets.found(head.key)).toBe(OPEN);
+});
+
 it('tells a story that begins with Old Pike, turns at the owl and ends with him', () => {
   const [owl] = statuesNear({ x: 0, z: 0 }, 400, ['owl']).sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z));
   stand({ x: 0, z: 0 }); run(500);
-  expect([secrets.tales.talk('guide'), said]).toEqual([false, []]); // the gate comes first
-  state.questSpine = { index: 1, accepted: false, done: false }; run(500);
+  expect([secrets.tales.talk('guide'), said]).toEqual([false, []]); // the first mission comes first
+  state.missions = { ...state.missions, bell: { done: true } }; run(500);
   expect(said).toEqual(['tale.guide.heard']);
   expect(secrets.tales.talk('guide')).toBe(true);
   expect([state.spineCard.mode, secrets.tales.leads()]).toEqual(['offer', { x: owl.x, z: owl.z, to: null }]);
@@ -150,6 +177,14 @@ it('bows to the knight, meets his guard, opens it, and is paid once for beating 
   mobs = [];
   state.spawnMob = (x: number, z: number, type: string, _y: null, { tag }: any) => { mobs.push({ id: mobs.length + 1, type, position: { x, y: 0, z }, ...tag }); return mobs.length; };
   stand(front); run(500);
+  // The chest on his altar comes first for whoever stands by it.
+  useGameStore.setState({ playerPosition: { x: knight.x + 1, y: knight.y + 1, z: knight.z }, treasureChestsList: [{ id: 1, position: [knight.x, knight.y + 1, knight.z] }] });
+  expect([secrets.offer(), secrets.use(), mobs.length]).toEqual([null, false, 0]);
+  useGameStore.setState({ treasureChestsList: [] });
+  // Nobody wakes him before he can be drawn.
+  secrets.knight.drawable(knight.key, false);
+  expect([secrets.offer(), secrets.use(), mobs.length]).toEqual([null, false, 0]);
+  secrets.knight.drawable(knight.key, true);
   expect(secrets.offer()).toBe('secret.knight.bow');
   expect(secrets.use()).toBe(true);
   secrets.use(); // one at a time

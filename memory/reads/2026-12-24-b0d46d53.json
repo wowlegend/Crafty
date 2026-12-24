@@ -1,0 +1,22 @@
+{
+  "readers": 15,
+  "minutes": 17,
+  "found": 105,
+  "real": 104,
+  "fixed": 104,
+  "left": [
+    "one kept as it is on purpose: a save is not written as the game crashes, since it could hold what crashed it",
+    "the rest of three is in memory/registry.jsonl under REVIEW:1224"
+  ],
+  "notRead": [
+    "frontend/scripts/art",
+    "frontend/scripts/visual",
+    "frontend/scripts/perf",
+    "frontend/tests",
+    "src/missions/secrets/voices.ts"
+  ],
+  "from": "31136a7c59063f2ddef54968cbc28520c53e2355",
+  "to": "b0d46d537d3fb8bca26dfbbfe99938c402ffd445",
+  "tree": "ea98f1dcf98c3806ca53d59584c2c1aafb483825",
+  "at": "2026-12-24T01:01:00.000Z"
+}

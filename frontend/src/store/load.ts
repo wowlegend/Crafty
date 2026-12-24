@@ -1,11 +1,13 @@
 // load.ts: what a save turns back into. A field that a save lacks falls to what an older save meant by its absence, and what belongs to one
 // world (its squad, its shrines, its night) never keeps the last world's. Nothing is written here: the caller does that (save.ts).
+import { savedLand } from '../world/settleLand.ts';
 import { liveBook as liveRunes, fromOld } from '../powers/book.ts';
 import { deriveMaxStats } from '../game/progression.ts';
 import { statsWith } from '../game/equipment.ts';
 import { normalizeRelicTiers } from '../game/relics.ts';
 import { placesAt, placesOf } from '../game/soulbind.ts';
 import { liveTally } from '../game/bloodTally.ts';
+import { liveSiege } from '../game/cutSiege.ts';
 import { liveCrates, liveTempers } from '../game/crates.ts';
 import { liveBlocks, liveChests, liveEquipment, liveInventory, liveMissions, liveQuestState, liveShrines, loadedVital, splitTombstone, talentsOf, type migrateRetired, type migrateSaveData } from '../game/saveSchema.ts';
 import { isDayAtUnit } from '../game/dayNight.ts';
@@ -16,10 +18,7 @@ import { emberFromSave, readBuildDay } from '../game/ember.ts';
 import { liveGear } from '../travel/gear.ts';
 import { liveBook } from '../fishing/book.ts';
 import { livePup } from '../pets/pup.ts';
-import { treasureTaken } from '../missions/story.ts';
-import { climateNoise } from '../world/climate.ts';
-import { landBeforeMissions } from '../world/heightAt.ts';
-import { findRing, liveRing } from '../world/ringSpot.ts';
+import { treasureTaken } from '../game/story.ts';
 import { BLOCK_ID } from '../world/blockIds.ts';
 import { lanternsIn } from '../world/lanternIndex.ts';
 import type { GameState } from './gameState.ts';
@@ -27,12 +26,13 @@ import type { GameState } from './gameState.ts';
 export function fromSave(save: ReturnType<typeof migrateSaveData>, owed: ReturnType<typeof migrateRetired>, state: GameState, worldSeed: number) {
   const { game_state: game, player_data: player, progression: prog } = save;
 
-  // The land. A save from before the great ring, or before its place was kept, names none: it keeps clear of what they built.
+  // The land. A save from before the great ring, or the caves' mouths, names no place for them: they keep clear of what it built.
   const worldBlocks = save.world_data?.blocks ? new Map(liveBlocks(save.world_data.blocks)) : state.worldBlocks;
-  const ringAt = liveRing(game?.ringAt) ?? findRing(worldBlocks, landBeforeMissions(climateNoise()));
+  const { ringAt, cavesShut } = savedLand(game, worldBlocks, player?.position ?? null);
 
   // The clock says whether it is day. 0 is dawn, a real time of day, so only a missing one keeps the session's.
   const gameTime = game?.gameTime ?? state.gameTime;
+  const isDay = isDayAtUnit(gameTime);
   const nightCount = prog?.nightCount ?? state.nightCount;
   const shrines = liveShrines(game?.shrines);
 
@@ -57,7 +57,7 @@ export function fromSave(save: ReturnType<typeof migrateSaveData>, owed: ReturnT
     _tombstone: { ...splitTombstone(save, owed.claimedQuestIds), migrated: owed.migrated },
     worldLoadedAt: (state.worldLoadedAt || 0) + 1,
 
-    worldSeed, worldBlocks, ringAt,
+    worldSeed, worldBlocks, ringAt, cavesShut,
     lanterns: lanternsIn(worldBlocks, BLOCK_ID.lantern, state.lanterns),
     _worldEditsPending: !state.terrainWorker,
     selectedBlock: game?.selectedBlock || state.selectedBlock,
@@ -87,12 +87,13 @@ export function fromSave(save: ReturnType<typeof migrateSaveData>, owed: ReturnT
     emberBuildDay: readBuildDay(prog?.emberBuildDay),
 
     gameTime,
-    isDay: isDayAtUnit(gameTime),
+    isDay,
     nightCount,
     lastRewardedNight: prog?.lastRewardedNight ?? state.lastRewardedNight,
     hearthLit: game?.hearthLit !== false, // a save without it reads lit
     hearthFlame: 1,
-    lastNightfall: null, siege: null, shrineHold: null, dawnRush: null, fightSize: 0,
+    siege: liveSiege(game?.siege, { isDay, nightCount, worldSeed }),
+    lastNightfall: null, shrineHold: null, dawnRush: null, fightSize: 0,
     reachedShrines: shrines.reached,
     rewardedShrines: shrines.rewarded,
     litShrines: shrines.lit,
@@ -113,13 +114,13 @@ export function fromSave(save: ReturnType<typeof migrateSaveData>, owed: ReturnT
     // No log is a fresh log, never the session's. The quest log checks each part of it where it reads one (quests/journal.ts).
     questState: liveQuestState(save.questState ?? null, owed.claimedQuestIds) as GameState['questState'],
     questSpine: save.questState?.spine && typeof save.questState.spine === 'object' ? save.questState.spine : null,
-    spineCard: null, coach: null,
+    spineCard: null, coach: null, coachAt: null,
 
     missions,
     gameWon: treasureTaken(missions),
     endingPending: false, // it belongs to the world that was won
     missionHere: null, missionCard: null, missionShot: null, callStone: null, journey: null,
-    riftPowers: null, riftChoosing: false,
+    riftPowers: null, riftChoosing: false, riftToCome: 0,
 
     ship: game?.ship ?? null,
     travelGear: liveGear(prog?.travelGear),

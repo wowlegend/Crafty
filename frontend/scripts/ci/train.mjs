@@ -22,15 +22,16 @@
  */
 import { writeFileSync } from 'node:fs';
 import { mergeRegistry, REGISTRY } from './registry-merge.mjs';
-import { goesLive, ledger, owes, pair, publish, room } from './live.mjs';
-import { REPO, api, dispatch, git, setStatus, sh, sleep, tryGit } from './_gh.mjs';
+import { goesLive, HOME, ledger, mirror, owes, pair, publish, room, watch } from './live.mjs';
+import { REPO, api, dispatch, failedItself, git, setStatus, sh, sleep, tryGit } from './_gh.mjs';
 import { DRAWN } from '../perf/_speed.mjs';
-import { putRight } from '../dev/names.mjs';
+import { marked, putRight } from '../dev/names.mjs';
 
 export const LAND = 'land';
 export const STOPPED = 'land:stopped';
 export const BY_HAND = 'land:by-hand';
 export const FIRST = 'land:first';
+export const NOW = 'land:now'; // it repairs a live game that cannot be played: it does not wait for the hour
 const CARS = 3; // side by side. The account's machines are shared with every PR's own checks.
 const SEATS = 8;
 const TICK = Number(process.env.TRAIN_TICK || 20) * 1000; // GitHub gives this token a thousand calls an hour
@@ -40,15 +41,21 @@ const HOLD = 6 * TICK; // how long a PR that lands by hand is waited for while i
 const log = (s) => console.log(`[train] ${new Date().toISOString().slice(11, 19)} ${s}`);
 const names = (l) => l.map((p) => `#${p.number}`).join(' ');
 
-/** PURE. A run's word from its jobs: 'green', 'red', 'slow' (only time limits were hit), or null while it can be either. */
+/** PURE. A run's word from its jobs: 'green', 'red', 'slow' (none failed by itself), or null while it can be either. */
 export function word(run, jobs = []) {
-  // Every job but the last, which only adds them up and can wait minutes for a machine.
+  // Every job but the last, which only adds them up and can wait minutes for a machine. By name, so that none is missing: ci.yml
+  // has the lint, the logic in as many parts as it says, and the play.
   const real = jobs.filter((j) => !/ ok$/.test(j.name));
-  if (run?.status !== 'completed' && real.length > 6 && real.every((j) => j.conclusion === 'success')) return 'green';
+  const parts = real.filter((j) => j.name.startsWith('logic'));
+  const all = ['lint', 'play'].every((n) => real.some((j) => j.name.startsWith(n))) && parts.length === Number(parts[0]?.name.split('/')[1]);
+  if (run?.status !== 'completed' && all && real.every((j) => j.conclusion === 'success')) return 'green';
   if (run?.status === 'completed' && run.conclusion === 'success') return 'green';
-  if (real.some((j) => j.conclusion === 'failure')) return 'red';
+  if (real.some(failedItself)) return 'red';
   return run?.status === 'completed' ? 'slow' : null;
 }
+
+/** PURE. Whether a check that needs a Mac for long is due on main: its last run there is over and began `hours` ago or more. */
+export const isDue = (run, hours, now = Date.now()) => !run || (run.status === 'completed' && now - Date.parse(run.created_at) >= hours * 3600_000);
 
 /** PURE. The car main can move to: the furthest one that is green. -1 when none is. */
 export const reach = (words) => words.lastIndexOf('green');
@@ -98,7 +105,7 @@ function jobsOf(run) {
 }
 const wordOf = (sha, event) => word(runOf(sha, event), jobsOf(runOf(sha, event)));
 const HARD = /lint|logic/; // a red here is the commit's own; a play spec can also draw a bad machine
-const redJobs = (sha, event) => jobsOf(runOf(sha, event)).filter((j) => j.conclusion === 'failure' && !/ ok$/.test(j.name)).map((j) => j.name).join(', ');
+const redJobs = (sha, event) => jobsOf(runOf(sha, event)).filter((j) => failedItself(j) && !/ ok$/.test(j.name)).map((j) => j.name).join(', ');
 
 let line = []; // the cars, the head first: { n, branch, sha, riders, at, again }
 let firsts = new Map(); // PR number: its head, of the open ones that carry `land:first`
@@ -173,7 +180,7 @@ function board(pr) {
     writeFileSync(REGISTRY, mergeRegistry(at(base), at(ours), at(pr.sha)));
     git('add', REGISTRY);
   }
-  if (tryGit('rev-parse', '-q', '--verify', 'MERGE_HEAD')) git('commit', '--quiet', '-m', `Land #${pr.number}: ${pr.title}`);
+  if (tryGit('rev-parse', '-q', '--verify', 'MERGE_HEAD')) git('commit', '--quiet', '-m', marked(`Land #${pr.number}: ${pr.title}`));
   return null;
 }
 
@@ -210,13 +217,27 @@ function depart(ready) {
   return true;
 }
 
-let books = null; // live.mjs's ledger, read every two minutes
+let books = null; // live.mjs's ledger, read every two minutes; null when GitHub would not say
 let read = 0;
 let shown = 0; // when a version last went out: Vercel lists it a moment later
-/** Whether this commit, which passed, goes live now. */
-function due(sha) {
-  if (Date.now() - read > 6 * TICK) { books = ledger(); read = Date.now(); }
-  return room({ ...books, made: [...books.made, shown] }) && owes(books.last, sha);
+let missed = false; // Vercel never took up the last one
+/** Whether this commit, which passed, goes live now. Not when that cannot be told: a landing does not wait for the answer. */
+function due(sha, urgent = false) {
+  if (Date.now() - read > 6 * TICK) {
+    read = Date.now();
+    try { books = ledger(); } catch (e) {
+      books = null;
+      log(`when the next version goes out cannot be told: ${String(e.stderr || e.message).trim().split('\n').pop()}`);
+    }
+    if (books?.heard) missed = false;
+    else if (books && shown && !missed && Date.now() - shown > 9 * TICK) {
+      log(`Vercel never took up ${books.asked.slice(0, 10)}: main asks once more`); // it took no room, so there is no wait
+      missed = true;
+      shown = 0;
+    }
+  }
+  // Once it is not the main address, Vercel gets only what a PR asks for.
+  return books !== null && (urgent || HOME === 'vercel') && room({ ...books, made: [...books.made, shown] }, Date.now(), urgent) && owes(books.last, sha);
 }
 /** Send a commit out: it is the game that passed as `sha`, with the switch on. No landing waits for one that fails: the next
  *  is tried when a version is due again. */
@@ -233,13 +254,18 @@ function send(on, sha) {
     return false;
   }
 }
-/** With no car on the line, main goes live as it stands, when it is time: no landing is coming that would take it along.
- *  True when it went, or with `idle` when it is still to go: this script has nothing else to do and waits for it. */
+let looked = 0, later = false; // whether the second address still waited when the ledger was last read
+/** With no car on the line, main goes live as it stands, when it is time: no landing is coming that would take it along. The
+ *  second address gets it by a clock of its own. True when it went, or with `idle` when it is still to go: this
+ *  script has nothing else to do and waits for it. */
 function rest(idle = false) {
   const sha = git('rev-parse', 'origin/main');
-  const now = due(sha);
-  if (!now && !(idle && owes(books.last, sha))) return false;
+  const now = due(sha), nothing = books && (HOME !== 'vercel' || !owes(books.last, sha));
+  if (looked === read && !now) return idle && (later || !!(books && !nothing));
   if (api(`repos/${REPO}/commits/${sha}/status`).statuses.find((s) => s.context === 'ci ok')?.state !== 'success') return false;
+  if (books && looked !== read) { looked = read; later = mirror(sha, log, { good: books.good }); }
+  if (nothing) return idle && later;
+  if (!now && !(idle && books)) return false;
   if (!now) return true;
   git('checkout', '--quiet', '--force', '--detach', sha);
   const { on, off } = pair();
@@ -257,7 +283,8 @@ function arrive(i, labelled) {
   const { sha } = line[i], was = tryGit('rev-parse', 'origin/main');
   setStatus(sha, 'success', 'ci ok', 'every job of the run passed');
   try {
-    if (line[i].on && due(sha)) send(line[i].on, sha);
+    const urgent = line.slice(0, i + 1).some((car) => car.riders.some((p) => labelled.get(p.number)?.now));
+    if (line[i].on && due(sha, urgent)) send(line[i].on, sha);
     git('push', '--quiet', 'origin', `${sha}:refs/heads/main`);
   } catch (e) {
     const why = String(e.stderr || e.message).trim();
@@ -266,9 +293,12 @@ function arrive(i, labelled) {
     return;
   }
   refused = 0;
+  mirror(sha, log, { good: books?.good });
   // A push made with the workflow token starts no workflow, so what runs after a landing is started by hand, before anything
   // that can fail.
   for (const w of ['full.yml', 'robot.yml', 'pictures.yml']) try { dispatch(w, 'main'); } catch (e) { log(`${w} did not start: ${e.message.split('\n')[0]}`); }
+  // The iPhone's Safari and the other browsers, now and then. A clock (`schedule`) does not do it: GitHub started not one of them in nine hours.
+  for (const [w, hours] of [['phone.yml', 3], ['browsers.yml', 24]]) try { if (isDue(api(`repos/${REPO}/actions/workflows/${w}/runs?branch=main&per_page=1`).workflow_runs[0], hours)) dispatch(w, 'main'); } catch (e) { log(`${w} did not start: ${e.message.split('\n')[0]}`); }
   // Whether it made the game slower (perf/speed.mjs), when it changed what a frame draws or does.
   try { if (!was || tryGit('diff', '--quiet', was, sha, '--', ...DRAWN) === null) dispatch('speed.yml', 'main'); } catch (e) { log(`speed.yml did not start: ${e.message.split('\n')[0]}`); }
   for (const car of line.splice(0, i + 1)) {
@@ -308,12 +338,12 @@ function judge(labelled) {
     const once = !hard && !twice && (words[k] === 'slow' || car.riders.length === 1);
     if (once && run.status !== 'completed') continue;
     if (once && run.run_attempt === 1) {
-      log(`car ${car.n} is ${words[k]} (${redJobs(car.sha, CAR) || 'time limit'}): its failed jobs run once more`);
+      log(`car ${car.n} is ${words[k]} (${redJobs(car.sha, CAR) || 'a time limit or an install'}): its failed jobs run once more`);
       rerun(run);
       run.status = 'queued';
       continue;
     }
-    const why = redJobs(car.sha, CAR) || 'time limit, twice';
+    const why = redJobs(car.sha, CAR) || 'a time limit or an install, twice';
     const { stop: out, seats: most } = afterRed(car.riders.map((p) => p.number), []);
     drop(k, `red: ${why}`);
     for (const p of car.riders) {
@@ -374,7 +404,9 @@ function ready(labelled) {
   return out;
 }
 
+let watched = 0, building = false; // whether crafty.neondrop.gg may still be on its way to the version it was asked for
 async function round() {
+  if (Date.now() - watched > 6 * TICK) { watched = Date.now(); building = await watch(log); }
   const heads = git('ls-remote', 'origin', 'refs/heads/main', 'refs/heads/land/revert-*');
   // The guard is putting a revert on main: nothing else moves it.
   git('fetch', '--quiet', 'origin', 'main');
@@ -388,10 +420,10 @@ async function round() {
   }
   const open = api(`repos/${REPO}/pulls?state=open&base=main&sort=created&direction=asc&per_page=100`).filter((p) => p.head.repo?.full_name === p.base.repo.full_name);
   const has = (p, name) => p.labels.some((l) => l.name === name);
-  const labelled = new Map(open.filter((p) => has(p, LAND)).map((p) => [p.number, { number: p.number, title: p.title, sha: p.head.sha, ref: p.head.ref }]));
+  const labelled = new Map(open.filter((p) => has(p, LAND)).map((p) => [p.number, { number: p.number, title: p.title, sha: p.head.sha, ref: p.head.ref, now: has(p, NOW) }]));
   const byHand = open.filter((p) => has(p, BY_HAND));
   if (!labelled.size && !line.length && !byHand.length) {
-    return rest(true);
+    return rest(true) || building;
   }
   firsts = new Map(open.filter((p) => has(p, FIRST)).map((p) => [p.number, p.head.sha]));
   runs = api(`repos/${REPO}/actions/workflows/ci.yml/runs?per_page=60`).workflow_runs;
@@ -415,7 +447,7 @@ async function round() {
     if (!since.has(what)) since.set(what, Date.now());
     return Date.now() - since.get(what) < HOLD;
   });
-  if (!hand && !line.length && rest()) return true;
+  if (!hand && !line.length && rest(!labelled.size)) return true;
   if (!hand && !labelled.size && !line.length) return false;
   if (hand) {
     // It holds the last car, or main when there is none: its whole check, which only this token may start. Its session
@@ -427,7 +459,9 @@ async function round() {
         stop({ number: hand.number, sha: hand.head.sha }, 'a commit is not by wowlegend: `land.mjs go` puts it right, in the copy main has');
         return true;
       }
-      if (tryGit('merge-base', '--is-ancestor', line.at(-1)?.sha || 'origin/main', hand.head.sha) !== null) {
+      const tail = line.at(-1)?.sha || 'origin/main';
+      // The same files as main count too: that is main with its history put right (24 Dec 2026), checked before it takes main's place.
+      if (tryGit('merge-base', '--is-ancestor', tail, hand.head.sha) !== null || tryGit('diff', '--quiet', tail, hand.head.sha) !== null) {
         log(`#${hand.number} lands from its session: its check is started`);
         dispatch('ci.yml', hand.head.ref);
         asked.add(hand.head.sha);

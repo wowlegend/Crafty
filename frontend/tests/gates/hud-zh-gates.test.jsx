@@ -24,6 +24,7 @@ import { ControlsCard } from '../../src/ui/CombatInstructions.jsx';
 import { KEY_MAP } from '../../src/game/keyMap.js';
 import { toNotification } from '../../src/ui/notifications.js';
 import { questTitleVar } from '../../src/game/questText.js';
+import { TOLD } from '../_support/told.ts';
 import { rewardParts } from '../../src/game/rewardNotice.js';
 
 const KEY_NAMES = KEY_MAP.map((r) => r.key).filter((k) => /^[A-Za-z][A-Za-z0-9]+$/.test(k));
@@ -41,7 +42,7 @@ beforeEach(() => {
   release = claimHudTick();
   useGameStore.setState({
     locale: 'zh-CN', gameCamera: { matrixWorld: new THREE.Matrix4(), position: { x: 40, y: 60, z: 40 } }, playerPosition: { x: 40, y: 60, z: 40 },
-    reachedShrines: ['0_0'], hearthLit: true, hearthFlame: 1, treasureChestsList: [{ id: 1, position: [41, 60, 40] }],
+    ...TOLD, reachedShrines: ['0_0'], hearthFlame: 1, treasureChestsList: [{ id: 1, position: [41, 60, 40] }],
   });
 });
 afterEach(() => {
@@ -73,7 +74,7 @@ const TOASTS = [
     ['notice.xp', 'loot', { vars: { n: 12 }, each: true }],
     ['notice.weather.snow', 'info'], ['notice.weather.dust', 'info'], ['notice.weather.rain', 'info'], ['notice.weather.clear', 'success'],
     ['notice.healed', 'reward', { vars: { who: '\u739b\u62c9' }, each: true }],
-    ['notice.guideHint', 'quest', { vars: { who: '\u739b\u62c9' }, each: true }],
+    ['notice.guideHint', 'quest', { vars: { who: '\u739b\u62c9', line: { key: 'notice.tip.goal' } }, each: true }],
   ].map(([key, type, o], i) => ({ id: 6 + i, ...toNotification(key, type, o) })),
 ];
 

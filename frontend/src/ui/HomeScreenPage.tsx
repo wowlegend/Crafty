@@ -13,12 +13,12 @@ import { Button, Icon } from './primitives/index.ts';
 import { homeOffered, markHomeOffered } from './homeOffered.ts';
 
 /** The longest address an icon was seen to keep whole (scripts/visual/home-screen.mjs --probe). Worlds that need more are copied by hand. */
-const ICON_HOLDS = 1_000_000;
+const ICON_HOLDS = 600_000;
 
 const Step = ({ n, picture, name, what, children }: { n: number; picture: ReactNode; name: string; what: string; children?: ReactNode }) => (
   <li className="cut lit-row home-step"><span className="home-pic">{picture}</span><div><b><i>{n}</i>{name}</b><small>{what}</small></div>{children}</li>
 );
-const Mark = () => <img src="/icon-192.png" alt="" width={56} height={56} />;
+const Mark = () => <img src="/warden-192.webp" alt="" width={56} height={56} />;
 
 /** The page's address with the worlds behind it, for as long as this is on. The icon opens it, since such a browser is given no manifest (index.html). */
 function carryInAddress(code: string) {
@@ -52,7 +52,7 @@ export function HomeScreenPage({ onClose, onBack }: { onClose: () => void; onBac
         </Step>}
         <Step n={first + 1} picture={<Icon name="share" size={38} />} name={t('home.share')} what={t('home.share.what')} />
         <Step n={first + 2} picture={<Icon name="to-home" size={38} />} name={t('home.add')} what={t('home.add.what')} />
-        <Step n={first + 3} picture={<Mark />} name={t('home.open')} what={t(byHand ? 'home.open.bring' : taking.length ? 'home.open.with' : 'home.open.what')} />
+        <Step n={first + 3} picture={<Mark />} name={t('home.open')} what={t(byHand ? 'home.open.bring' : code && taking.length ? 'home.open.with' : 'home.open.what')} />
       </ol>
     </MenuPage>
   );

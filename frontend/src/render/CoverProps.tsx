@@ -11,12 +11,12 @@ import { surfacesHere } from './surface.ts';
 import { foliageLayers, foliageTextures, type FoliageTextures } from './trees/foliage.ts';
 import type { CoverMap } from './coverMap.ts';
 import type { createCoverPropNodeMaterial } from './coverPropNodeMaterial.ts';
+import { SMALL } from './sward/swardShaders.ts';
 import { listProps, propLists, type PropChunk, type PropList } from './propLists.ts';
 import type { Tier } from './tierGovernor.ts';
 import { markShadowCastersChanged } from './shadowSchedule.ts';
 import { TIERS } from './quality.ts';
 import { PiecePool, drawPiece } from './pieces.ts';
-import { drawsPieces } from './quickDraws.ts';
 
 // The flowers, bushes, stones and the rest, drawn: each kind has a near and a far model, all in one pool, and their lists are
 // rebuilt only when the eye has moved or turned enough to matter or a chunk has come or gone (render/propLists.ts).
@@ -105,7 +105,7 @@ function Props({ createMaterial, map, isShown, leaves }: Given & { leaves: Folia
     const tier = useGameStore.getState().qualityTier;
     camera.getWorldDirection(_ahead);
     const shown = isShown();
-    if (drawsPieces && thickOn(tier)) models.makeLeafy();
+    if (crowns.due && thickOn(tier)) models.makeLeafy();
     if (held.version === loadedCover.version && held.tier === tier && held.shown === shown && held.leafy === crowns.on && held.at.distanceToSquared(camera.position) < STEP * STEP && held.ahead.dot(_ahead) > TURN_COS) return;
     if (held.version !== loadedCover.version) {
       held.version = loadedCover.version;
@@ -133,7 +133,7 @@ function Props({ createMaterial, map, isShown, leaves }: Given & { leaves: Folia
       _ball.radius = c.r + STEP + 0.13 * _ball.center.distanceTo(camera.position);
       c.seen = _frustum.intersectsSphere(_ball);
     }
-    listProps(held.lists, shown ? held.chunks : [], { x: camera.position.x, z: camera.position.z, scale });
+    listProps(held.lists, shown ? held.chunks : [], { x: camera.position.x, z: camera.position.z, scale, fine: SMALL ? 0.6 : 1 }); // on a phone's glass a petal is a point at six metres
     const { pool, shapes, stand, cast } = models;
     stand.pieces.count = cast.pieces.count = 0;
     pool.roomFor(held.lists.reduce((n, [near, far]) => n + near.count + far.count, 0));

@@ -2,7 +2,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bossCombat, resetBossCombat } from '../../src/game/bossCombat.ts';
 import { worldNow } from '../../src/game/worldClock.ts';
+import { Vector3 } from 'three';
+import { CutMarks } from '../../src/fight/cutMarks.ts';
 import { dragonFoe } from '../../src/fight/dragonFoe.ts';
+import type { Quads } from '../../src/fight/quads.ts';
+import type { Blow } from '../../src/fight/types.ts';
 import { sweep } from '../../src/fight/contact.ts';
 
 const bone = (x: number, y: number, z: number) => ({ matrixWorld: { elements: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y, z, 1] } });
@@ -35,6 +39,18 @@ describe('the dragon, limb by limb', () => {
     expect(dragonFoe.stands({ x: 1, y: 0, z: 2.4 }, Math.PI, false)).toBe(false);
   });
 
+  it('keeps the bright line of a cut where it was cut, though the hero rolls away, and takes it along as it walks', () => {
+    const me = { x: 1, y: 0, z: 2.4 }, marks = new CutMarks(), seen: { x: number; z: number }[] = [], eye = new Vector3(60, 2, 0);
+    const light = { add: (x: number, _y: number, z: number) => { seen.push({ x, z }); } } as unknown as Quads, drawn = () => { marks.step(1 / 60, light, eye); return seen[seen.length - 1]; };
+    dragonFoe.stands(me, Math.PI, false);
+    marks.add(dragonFoe.f, { ...({} as Blow), at: { x: 1, y: 1.2, z: 1.2 }, dir: { x: 0, y: 1, z: 0 }, kind: 'edge' }, 0.5, [1, 1, 1]);
+    const first = drawn();
+    for (let i = 0; i < 20; i++) { me.z -= 0.14; dragonFoe.stands(me, Math.PI, false); drawn(); }
+    const rolled = drawn();
+    expect(Math.hypot(rolled.x - first.x, rolled.z - first.z), 'metres it went over the dragon').toBeLessThan(0.1);
+    bossCombat.position.x += 1;
+    expect(drawn().x - rolled.x).toBeCloseTo(1, 1);
+  });
 
   it('is thrown open by a bite turned away, but not while it steadies after a fall', () => {
     bossCombat.windupUntil = 1e12;

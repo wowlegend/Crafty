@@ -3,6 +3,7 @@
 import { GameMethods } from '../GameMethods.ts';
 import { MISSION_CHESTS } from '../missions/sites.ts';
 import { rewardParts } from '../game/rewardNotice.ts';
+import { readPrologueEligible } from '../game/prologueFlags.ts';
 import { asRespawned, BOSS_WIPE_REPAIR, buildSaveData, migrateRetired, migrateSaveData, TALENT_CUT, type Tombstone } from '../game/saveSchema.ts';
 import { teleportPlayer } from '../game/stanceState.ts';
 import { listWorlds, mintWorldId, pruneEmptySlots, readWorld, setActiveWorldId, type WorldMeta, type WorldSave, writeWorld } from '../game/worldSaves.ts';
@@ -10,7 +11,7 @@ import { net } from '../net/company.ts';
 import { choicesNow, liveBook as liveRunes } from '../powers/book.ts';
 import type { Point } from '../types/place.ts';
 import { seedClimate } from '../world/climate.ts';
-import { standRing } from '../world/ringSpot.ts';
+import { settleLand } from '../world/settleLand.ts';
 import { mintWorldSeed } from '../world/worldMint.ts';
 import { resolveWorldSeed } from '../world/worldSeed.ts';
 import type { StoreApi } from 'zustand';
@@ -81,8 +82,8 @@ export const save = (set: SetState, get: GetState, store: StoreApi<GameState>) =
     seedClimate(worldSeed);
     set((state) => {
       const loaded = fromSave(saveData, owed, state, worldSeed);
-      standRing(loaded.ringAt);
-      if (state.terrainWorker) state.terrainWorker.postMessage(loadModificationsMessage(loaded.worldBlocks, worldSeed, loaded.ringAt));
+      settleLand(loaded.ringAt, loaded.cavesShut);
+      if (state.terrainWorker) state.terrainWorker.postMessage(loadModificationsMessage(loaded.worldBlocks, worldSeed, loaded.ringAt, loaded.cavesShut));
       return loaded;
     });
 
@@ -122,6 +123,7 @@ export const save = (set: SetState, get: GetState, store: StoreApi<GameState>) =
     const fresh = buildSaveData(store.getInitialState(), { position: { x: 0, y: 18, z: 0 } });
     // Land of its own (world/worldMint.ts): the slot's, when the world was named and made before this page.
     fresh.game_state.worldSeed = (id && readWorld(id)?.game_state?.worldSeed) || mintWorldSeed();
+    fresh.game_state.hearthLit = !readPrologueEligible(); // a player still to light their first Hearth finds this one cold
     get().loadWorldData(fresh);
     set({ resumeSpawn: null }); // nobody is held at the made-up place above
     set({ _sessionWorldId: id || null, _slotSavedAt: id ? slotSavedAt(id) : null });

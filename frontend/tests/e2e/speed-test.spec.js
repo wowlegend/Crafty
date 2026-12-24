@@ -8,7 +8,7 @@ test('?speed plays every scene, gives numbers for each, and no save is touched',
   const wrong = [], broke = [];
   page.on('pageerror', (e) => broke.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') wrong.push(m.text().slice(0, 300)); });
-  await page.goto('/?speed=quick&renderer=webgpu', { waitUntil: 'commit' }); // what a phone draws with; without a card three draws it with WebGL
+  await page.goto('/?speed=quick', { waitUntil: 'commit' });
   const kept = async () => (await context.storageState()).origins.flatMap((o) => o.localStorage).filter((e) => e.name !== 'crafty_speed');
   const before = await kept();
   await page.waitForFunction(() => window.__craftySpeed?.done, null, { timeout: 400000, polling: 500 });

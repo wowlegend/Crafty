@@ -5,7 +5,7 @@ import { render, renderHook, cleanup, act } from '@testing-library/react';
 // CombatSystem's mob-hit sound comes from the SoundProvider the app mounts; the dragon's hit sound goes through the store.
 vi.mock('../audio/SoundManager', () => ({ useGameSounds: () => ({ playHit: () => {} }) }));
 import { useGameStore } from '../store/useGameStore.jsx';
-import { useBossSystem } from '../world/bossSystem.js';
+import { useBossSystem } from '../dragon/encounter.ts';
 import { CombatSystem } from './CombatSystem.jsx';
 import { GameMethods } from '../GameMethods';
 import { bossCombat, bossTargets, resetBossCombat, BOSS_TARGET_ID } from '../game/bossCombat.js';
@@ -29,7 +29,7 @@ const BOSS_HIDE = bossHide(1);
 //   P1 damageMob does not route the dragon's id (CombatSystem.jsx) -> every case
 //   P2 the route ignores the source (damageBoss(damage)) -> "an ally's hit is never a riposte"
 //   P3 hitDragon returns the record after the fight is over -> "a burn stops when the fight is over"
-//   P4 damageBoss skips the riposte (world/bossSystem.js) -> "a burn ticks on it, the player's damage: the riposte ..."
+//   P4 damageBoss skips the riposte (dragon/encounter.ts) -> "a burn ticks on it, the player's damage: the riposte ..."
 //   HS hitDragon freezes the world for any of the player's sources, a burn tick included (isPlayerSource for
 //      isDirectPlayerHit) -> "only the player's direct hit freezes the world"
 const GROUND_ONLY = { groundOnly: true };

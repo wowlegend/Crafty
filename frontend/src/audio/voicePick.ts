@@ -1,4 +1,5 @@
 import { BLOCK_ID, BLOCK_NAME } from '../world/blockIds.js';
+import { nextTake, type Takes } from './takes.ts';
 import type { VoiceName } from './voiceNames.ts';
 
 // voicePick.ts: which take of a sound plays. The game asks for a voice by name, with what it is made of after a colon
@@ -15,29 +16,28 @@ const SYNTH_BASE: Readonly<Record<string, string>> = { land: 'footstep' };
 
 /** A synth voice is its buffer; a recorded one its takes, and which of them played last. */
 export type Bank = Record<string, AudioBuffer | Takes | undefined>;
-interface Takes { takes: AudioBuffer[]; last?: number }
 const isTakes = (v: AudioBuffer | Takes | undefined): v is Takes => !!(v as Takes | undefined)?.takes;
+
+/** What to play now, or the wait for a long one that nobody has heard for a while (takes.ts): ask again when it is over. */
+export type Picked = { buffer: AudioBuffer; rate: number; soon?: undefined } | { soon: Promise<unknown>; rate?: number };
 
 /**
  * The buffer to play for `name` and the rate its own voice asks for, or null when the bank has neither it nor its base.
- * A recorded voice is `{ takes }`: a take is never played twice running, because the ear catches a repeat before anything else.
  */
-export function pickVoice(bank: Bank | null | undefined, name: string, random = Math.random): { buffer: AudioBuffer; rate: number } | null {
+export function pickVoice(bank: Bank | null | undefined, name: string, random = Math.random): Picked | null {
   const own = bank?.[name];
   if (isTakes(own)) {
-    const n = own.takes.length;
-    const i = n < 2 || own.last === undefined ? Math.floor(random() * n) : (own.last + 1 + Math.floor(random() * (n - 1))) % n;
-    own.last = i;
-    return { buffer: own.takes[i], rate: 1 };
-  }
-  if (own) return { buffer: own, rate: 1 };
+    const soon = own.heard?.(), buffer = nextTake(own, random);
+    if (buffer) return { buffer, rate: 1 };
+    if (soon) return { soon };
+  } else if (own) return { buffer: own, rate: 1 };
   const base = name.split(':')[0];
   if (base === name) return null;
   const cry = base === 'death' && pickVoice({ hurt: bank?.[`hurt:${name.slice(6)}`] }, 'hurt', random); // no last breath of its own: its cry, lower
   if (cry) return { ...cry, rate: 0.8 };
   const synth = SYNTH_BASE[base] ?? base;
   const fallback = pickVoice(bank, synth, random);
-  return fallback && { buffer: fallback.buffer, rate: SYNTH_RATE[name] ?? (base === 'land' ? 0.85 : 1) };
+  return fallback && { ...fallback, rate: SYNTH_RATE[name] ?? (base === 'land' ? 0.85 : 1) };
 }
 
 /** One blow through a pack starts the same sound at every body at once, and a pile of motes chimes as one. Past three

@@ -14,6 +14,8 @@ function kept(): number {
   try { return heroIndex(Number(localStorage.getItem(KEY) ?? 0)); } catch { return 0; }
 }
 export const useOwnHero = create<{ hero: number }>(() => ({ hero: kept() }));
+/** What a link that carried worlds brought (worldArrival.ts) may have come after this file was read. */
+export const readHeroAgain = () => useOwnHero.setState({ hero: kept() });
 export function chooseHero(hero: number) {
   useOwnHero.setState({ hero: heroIndex(hero) });
   try { localStorage.setItem(KEY, String(hero)); } catch { /* this visit only */ }

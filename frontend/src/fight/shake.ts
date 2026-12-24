@@ -27,6 +27,17 @@ export class Shake {
     if (force >= 3) this.rattle = { size: Math.max(this.rattle.size, 0.0035 * f), ms: 0, last: 95 };
     if (this.amount > 0) this.felt?.(force >= 3 ? 0.3 * f * this.amount : 0.1 * f * this.amount, 0.35 * f * this.amount, 45 + 40 * f);
   }
+  /** A great blow is being held for, and has reached a stage: the view starts, and the hand feels it, more each time. */
+  gathers(stage: number) {
+    this.kick({ fov: -1.1 * stage, z: 0.012 * stage, y: -0.006 * stage });
+    if (stage === 3) this.rattle = { size: Math.max(this.rattle.size, 0.0024), ms: 0, last: 110 };
+    if (this.amount > 0) this.felt?.(0.16 * stage * this.amount, 0.3 * stage * this.amount, 40 + 40 * stage);
+  }
+  /** It is let go: the view, which had drawn in, springs back out of the way of it. */
+  unleash(stage: number) {
+    this.kick({ fov: 2.2 * stage, z: -0.02 * stage, roll: 0.006 * stage });
+    if (this.amount > 0) this.felt?.(0.2 * stage * this.amount, 0.2 * stage * this.amount, 70 + 30 * stage);
+  }
   /** One's own body is struck: thrown the way the blow went. */
   hurt(dir: Vec3, force: number) {
     const f = [0, 0.7, 1, 1.5, 2, 2.6][force] ?? 1;

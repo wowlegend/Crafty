@@ -1,7 +1,7 @@
 // bossCombat.ts — the Shadow Dragon's one combat record, in the boot chunk (DECISIONS 2026-10-30 items 123-125).
 //
-// The dragon's code is a lazy chunk (render/dragonLoader.js), but the dodge start (player/dodge.ts), the melee cone,
-// damageBoss (world/bossSystem.js) and the systems that hit mobs must read the dragon before that chunk has ever
+// The dragon's code is a lazy chunk (dragon/loader.ts), but the dodge start (player/dodge.ts), the melee cone,
+// damageBoss (dragon/encounter.ts) and the systems that hit mobs must read the dragon before that chunk has ever
 // loaded. So the record lives here, duck-typed like a mob (id, passive, health, position, windupUntil, staggerUntil),
 // and the move machine (game/dragonMoves.js) MUTATES it, as applyPerfectDodge mutates mobs: one source of truth, so a
 // perfect dodge that zeroes windupUntil between frames is the cancel. Read transiently; React never subscribes to it.
@@ -18,7 +18,7 @@ import { players, type Player } from '../net/players.ts';
 /** The dragon's id wherever an entity id is expected (CombatSystem.damageMob routes it to damageBoss). */
 export const BOSS_TARGET_ID = 'shadow-dragon';
 /** How far the dragon's body reaches from its centre, for the hit tests that treat a mob as a point (its torso is
- *  3 x 2 x 4 m, render/BossEntity.jsx). */
+ *  3 x 2 x 4 m, dragon/Dragon.tsx). */
 export const BOSS_BODY_RADIUS = 1.6;
 /** Heavies that must land inside one chained stagger to knock it down, how long it stays down, and how long it then
  *  cannot be staggered (no stunlock). */
@@ -34,10 +34,10 @@ export interface BossCombat {
   active: boolean;
   passive: false;
   health: number;
-  /** Its whole health at this tier (render/BossEntity.jsx writes both). */
+  /** Its whole health at this tier (dragon/Dragon.tsx writes both). */
   maxHealth: number;
   bodyRadius: number;
-  /** Higher over its ground than a ground fighter reaches (render/BossEntity.jsx writes it every frame). */
+  /** Higher over its ground than a ground fighter reaches (dragon/Dragon.tsx writes it every frame). */
   airborne: boolean;
   position: Point;
   yaw: number;
@@ -81,7 +81,7 @@ export interface BossCombat {
   /** How near its balance is to breaking, 0 to 1 (strainBoss), and when it last took strain. */
   strain: number;
   strainAt: number;
-  /** When the killing blow landed, while the slain dragon collapses (render/BossEntity.jsx); 0 otherwise. */
+  /** When the killing blow landed, while the slain dragon collapses (dragon/Dragon.tsx); 0 otherwise. */
   dyingAt: number;
   /** The move whose windup last resolved, and when: the breath, bite or roar going off. */
   released: DragonMove | null;
@@ -153,10 +153,10 @@ export function resetBossCombat(rec: BossCombat): BossCombat {
   return Object.assign(rec, rest);
 }
 
-/** The game's record: render/BossEntity.jsx writes it every frame of a fight and resets it when it unmounts. */
+/** The game's record: dragon/Dragon.tsx writes it every frame of a fight and resets it when it unmounts. */
 export const bossCombat = createBossCombat();
 
-/** Where it woke, its lair in play (world/bossSystem.js wakeAt), and how far from there it fights: a player who has gone
+/** Where it woke, its lair in play (dragon/encounter.ts wakeAt), and how far from there it fights: a player who has gone
  *  further, or has fallen, is not followed. `y` is below any ground: over the den it flies at the land's own height. */
 export const den = { x: 0, y: -Infinity, z: 0 };
 export const FIGHT_M = 100;

@@ -197,6 +197,7 @@ export function installIosDocument({ device = 'iphone' } = {}) {
   }
 
   defineOn(navigator, 'maxTouchPoints', { get: () => 5 }, saved);
+  defineOn(navigator, 'userActivation', { value: { get isActive() { return world.inGesture; } } }, saved);
   defineOn(win, 'ontouchstart', { value: null, writable: true }, saved);
   const COARSE = /\((any-)?pointer:\s*coarse\)|\((any-)?hover:\s*none\)/;
   defineOn(win, 'matchMedia', {

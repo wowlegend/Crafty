@@ -2,16 +2,16 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { bossHide } from '../../src/game/bossCombat.js';
 import { renderHook, cleanup, act } from '@testing-library/react';
-import { useBossSystem } from '../../src/world/bossSystem';
+import { useBossSystem } from '../../src/dragon/encounter.ts';
 import { useGameStore } from '../../src/store/useGameStore';
 import { GameMethods } from '../../src/GameMethods';
 import { blightHeartSite } from '../../src/world/blightHeart';
 import { bossTierStats, BOSS_BASE_LEVEL } from '../../src/game/bossTier.js';
 import { HITSTOP } from '../../src/game/trauma.js';
 import { SLOWMO } from '../../src/game/slowMo.js';
-import { DRAGON_CLIP_S } from '../../src/render/dragonPose.js';
+import { DRAGON_CLIP_S } from '../../src/dragon/pose.ts';
 import { tickWorldClock, worldNow, worldDelta } from '../../src/game/worldClock.js';
-import { dragonMounted } from '../../src/render/dragonLoader.js';
+import { dragonMounted } from '../../src/dragon/loader.ts';
 import { bossCombat } from '../../src/game/bossCombat.js';
 
 /** What a beginner's blow is divided by. */
@@ -25,7 +25,7 @@ const BOSS_HIDE = bossHide(1);
  *
  * Mutation-Proof: see the commit trailer.
  *
- * BLIND SPOT: the collapse pose itself (render/BossEntity.jsx, game/slowMo.js dragonCollapse) is drawn only in a browser;
+ * BLIND SPOT: the collapse pose itself (dragon/Dragon.tsx, game/slowMo.js dragonFalls) is drawn only in a browser;
  * its numbers are slowMo.test.js's.
  */
 const lair = blightHeartSite();
@@ -120,7 +120,7 @@ describe('the kill', () => {
     }
     expect(died, 'the slain dragon was taken away before its death had played').toBeGreaterThan(DRAGON_CLIP_S.death * 1000);
     expect(gone, 'the slain dragon was never taken away').toBe(true);
-    expect(useGameStore.getState().missionCard?.id, 'the first kill was never told').toBe('mission.dragon.fellFirst');
+    expect(useGameStore.getState().missionCard?.id, 'the first kill was never told').toBe('mission.dragon.fellEarly');
     expect(dragonMounted(useGameStore.getState())).toBe(false);
   });
 
@@ -130,7 +130,7 @@ describe('the kill', () => {
     expect(useGameStore.getState()).toMatchObject({ dragonDying: true, missionCard: null });
     tickWorldClock(performance.now());
     act(() => { vi.advanceTimersByTime(100); });
-    expect(useGameStore.getState()).toMatchObject({ dragonDying: false, missionCard: { id: 'mission.dragon.fellFirst' } });
+    expect(useGameStore.getState()).toMatchObject({ dragonDying: false, missionCard: { id: 'mission.dragon.fellEarly' } });
   });
 
   it('a hit that costs the dragon health stamps its flinch clock on the shared record', () => {

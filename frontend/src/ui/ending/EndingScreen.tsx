@@ -32,7 +32,6 @@ const CALM_TELLING_MS = 500;
 type Way = 'again' | 'new' | 'home';
 const ICONS = { stay: 'compass', again: 'replay', new: 'seed', home: 'hearth' } as const;
 
-const isCalm = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 /** True once the telling is over, or cut short by a press, and nothing has been pressed for a moment since. */
 function useAwake(): { awake: boolean; told: boolean } {
@@ -42,7 +41,7 @@ function useAwake(): { awake: boolean; told: boolean } {
     const from = performance.now();
     let timer = 0;
     const settle = (ms: number) => { clearTimeout(timer); timer = window.setTimeout(() => setAwake(true), ms); };
-    const telling = window.setTimeout(() => { setTold(true); settle(STILL_MS); }, isCalm() ? CALM_TELLING_MS : TELLING_MS);
+    const telling = window.setTimeout(() => { setTold(true); settle(STILL_MS); }, useGameStore.getState().reducedMotion ? CALM_TELLING_MS : TELLING_MS);
     const press = (e: Event) => {
       if (e instanceof KeyboardEvent && !['Enter', ' ', 'Escape'].includes(e.key)) return;
       // The blow that won the game is often one of many: the first second is not a wish to skip.

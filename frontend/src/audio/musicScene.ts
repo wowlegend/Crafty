@@ -1,6 +1,6 @@
 // musicScene.ts: which music plays, and how loud, from where the player is and what is after them.
 import type { Mob } from '../ecs/entity.ts';
-import type { Step } from '../missions/story.ts';
+import type { Step } from '../game/story.ts';
 import type { GameState } from '../store/gameState.ts';
 
 /** Track by scene. The .ogg loops are made and cut on the bar in scripts/audio/music/; the two .mp3 are ElevenLabs'. */

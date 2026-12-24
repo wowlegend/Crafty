@@ -1,0 +1,61 @@
+// Where a phone's button stands that says what Talk would do (src/ui/touch/fightPad.ts ACT_AT). It lies over the touch layer and takes the tap, and the elements to
+// choose from stay up for seconds after a power is thrown: Fire and Frost came up under it. The same in a browser, for one of its sayings: tests/e2e/hud-at-rest.spec.js.
+import { expect, it } from 'vitest';
+import { measureIn } from '../_support/fontWidths.ts';
+import { ACT_AT, FANS, FIGHT_PAD, petalAt } from '../../src/ui/touch/fightPad.ts';
+import { hudMode } from '../../src/ui/hudLayout.ts';
+import { ELEMENTS } from '../../src/ui/powers/roster.ts';
+
+const FACES = ['grenze-600', 'xiaowei-core', 'xiaowei-rest'], wide18 = measureIn(FACES, 18), wide16 = measureIn(FACES, 16);
+/** A length of CSS in px: `of` is what its per cents are of. */
+function measure(css: string, of: number, { w, side, foot, vars }: { w: number; side: number; foot: number; vars: Readonly<Record<string, number>> }): number {
+  const plain = css.replace(/env\(safe-area-inset-(\w+)(?:,\s*0px)?\)/g, (_, edge) => String(edge === 'bottom' ? foot : side))
+    .replace(/var\((--[\w-]+)(?:,\s*([\d.]+)(px|vw))?\)/g, (_, name, d, unit) => String(vars[name] ?? (unit === 'vw' ? (Number(d) * w) / 100 : d)))
+    .replace(/([\d.]+)(px|vw|%)/g, (_, n, unit) => String(unit === 'px' ? n : (Number(n) * (unit === 'vw' ? w : of)) / 100)).replace(/\bcalc/g, '').replace(/\b(max|min)\(/g, 'Math.$1(');
+  const px = new Function(`return ${plain}`)() as number;
+  if (!Number.isFinite(px)) throw new Error(`no length: ${css}`);
+  return px;
+}
+/** Everything that button ever says, in both languages, with the longest names that go in it. */
+function everyPrompt() {
+  const files = import.meta.glob<Record<string, unknown>>(['/src/**/*{ords,trings}.ts'], { eager: true }), out = new Set<string>();
+  const tables = Object.values(files).flatMap((f) => Object.values(f)).filter((t): t is Record<string, Record<string, string>> => !!t && typeof t === 'object');
+  for (const words of tables.flatMap((t) => [t.en, t['zh-CN'], t]).filter((t) => t && typeof t === 'object')) for (const [key, line] of Object.entries(words)) {
+    if (typeof line === 'string' && /^(act\.|ship\.word\.|rematch\.ask$)/.test(key)) out.add(line.replace('{who}', 'Sister Wren').replace('{boss}', 'Shadow Dragon Risen VIII').replace('{n}', '10'));
+  }
+  return [...out];
+}
+/** How many rows `text` takes where a row is `most` px. */
+function rowsOf(text: string, wide: (s: string) => number, most: number) {
+  let rows = 1, run = '';
+  for (const word of text.split(/(?<=[ -])|(?=[\u4e00-\u9fff])/)) { if (run && wide((run + word).trimEnd()) > most) { rows += 1; run = word; } else run += word; }
+  return rows;
+}
+
+it('the button that says what Talk would do lies on no element that is up, on no other button, the sight or the belt, whatever it says', () => {
+  // [w, h, the glass left and right, at the foot]: an iPhone 17 Pro Max from its home screen and in Safari, both ways up, then smaller ones.
+  const PHONES = [[956, 440, 62, 21], [956, 330, 62, 0], [440, 956, 0, 34], [440, 834, 0, 0], [874, 402, 62, 21], [874, 310, 62, 0], [844, 390, 47, 21], [844, 390, 0, 0], [812, 375, 50, 21], [812, 320, 50, 0], [740, 360, 0, 0], [667, 375, 0, 0], [667, 331, 0, 0], [390, 844, 0, 34], [390, 844, 0, 0], [390, 664, 0, 0], [375, 667, 0, 0]];
+  const said = everyPrompt();
+  expect(said.length).toBeGreaterThan(50);
+  for (const [w, h, glass, foot] of PHONES) {
+    const mode = hudMode(w, h, true) as 'short' | 'phone', low = h <= 372, short = mode === 'short', small = short && (low || w <= 700), inward = short && (w <= 700 || (low && w <= 780));
+    // theme/hud.css: the HUD's own foot (--b), the stick, the belt with the level over it, and what a word on the button has round it.
+    const vars = { '--b': short ? Math.max(12, foot - 6) : Math.max(8, foot), ...(small && { '--stick': 122 }), ...(inward && { '--stick-in': 26 }) };
+    const px = (css: unknown, of: number) => measure(String(css), of, { w, side: glass, foot, vars });
+    const stick = short ? { l: Math.max(glass, inward ? 26 : w * 0.07), b: low ? 12 : h * 0.13, d: small ? 122 : 148 } : { l: Math.max(0, w * 0.07), b: Math.max(h * 0.11 + 42, 120, foot + 112), d: 148 };
+    const belt = vars['--b'] + 69 * (short ? (low && w <= 780 ? 0.62 : low && w <= 900 ? 0.68 : w <= 920 ? 0.72 : 0.84) : 0.72), round = { x: short && w > 700 ? 68 : 57, y: short ? 15 : 19 };
+    const tall = w <= 380 ? 16 : 18, wide = tall === 16 ? wide16 : wide18, at = ACT_AT[mode]!, most = short ? px(at.maxWidth, w) : w - 212;
+    const others = [...Object.entries(FIGHT_PAD), ...ELEMENTS.map((e) => [e, petalAt(FANS[short ? 'beside' : 'under'][e])] as const)].map(([id, s]) => {
+      const r = px(s.right, w), b = px(s.bottom, h);
+      return { id, l: w - r - (s.width as number), r: w - r, b, t: b + (s.height as number) };
+    });
+    others.push({ id: 'stick', l: stick.l, r: stick.l + stick.d, b: stick.b, t: stick.b + stick.d }, { id: 'sight', l: w / 2 - 24, r: w / 2 + 24, b: h / 2 - 24, t: h / 2 + 24 }, { id: 'belt', l: 0, r: w, b: 0, t: belt });
+    for (const text of said) {
+      const words = wide(text), rows = words + round.x <= most ? 1 : rowsOf(text, wide, most - round.x), size = { x: rows > 1 ? most : words + round.x, y: Math.max(24, rows * tall) + round.y };
+      if (rows > (short ? 3 : 2)) { expect(text, `${rows} rows at ${w}x${h}`).toMatch(/Risen VIII/); continue; } // a boss's stone alone says so much, late in the game
+      const r = short ? w - px(at.right, w) : 10 + size.x, t = short ? h - px(at.top, h) : px(at.bottom, h) + size.y, act = { l: r - size.x, r, t, b: t - size.y };
+      const on = others.filter((o) => act.l < o.r - 0.5 && o.l < act.r - 0.5 && act.b < o.t - 0.5 && o.b < act.t - 0.5).map((o) => o.id);
+      expect(on, `"${text}" at ${w}x${h}: ${JSON.stringify(act)}`).toEqual([]);
+    }
+  }
+});

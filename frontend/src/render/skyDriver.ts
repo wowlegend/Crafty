@@ -8,6 +8,7 @@ import type { SkyFrame } from './mood.ts';
 import type { Tier } from './tierGovernor.ts';
 import { solarPhase } from './colourScript.ts';
 import { skyWeather, strikeNow } from './skyWeather.ts';
+import { useGameStore } from '../store/useGameStore.tsx';
 import { LAIR_SITE } from '../world/heightAt.ts';
 
 // What the sky does each frame, under the WebGPU renderer: it moves the clouds, gives the dome its colours for the hour
@@ -50,7 +51,7 @@ export class SkyDriver {
     st.cover = w.cover; st.deck = Math.max(w.deck, w.snow * 0.9, w.dust * 0.6); st.anvil = w.anvil; st.rain = Math.max(w.rain, w.snow * 0.5);
     st.cirrus = w.cirrus; st.boss = boss;
     st.spin = (st.spin + delta * 0.05) % (Math.PI * 2);
-    cloudLive.cover = st.cover; cloudLive.deck = st.deck; cloudLive.shade = 1 - boss;
+    cloudLive.cover = st.cover; cloudLive.deck = st.deck; cloudLive.shade = (1 - boss) * cloudMap.rise.value;
     const moonlit = s < MOON_TAKES;
     st.sun.fromArray(moonlit ? sky.moonDir : sky.sunDir);
 
@@ -61,7 +62,10 @@ export class SkyDriver {
     cloudMap.setTier(tier);
     // The tools' own: play-perf.mjs prices the clouds, and local-eyes.mjs, whose frames take a second, wants a new sky whole.
     const { __craftyPasses: off, __craftySkyAtOnce: atOnce } = window as { __craftyPasses?: Set<string>; __craftySkyAtOnce?: boolean };
-    if (!off?.has('clouds')) cloudMap.update(renderer, st, jump, !!atOnce && (jump || cloudMap.fresh));
+    // Their three programs are a fifth of what the first picture would wait for, so they are asked for once it is there.
+    if (!off?.has('clouds') && (atOnce || useGameStore.getState().worldDrawn)) cloudMap.update(renderer, st, jump, !!atOnce && (jump || cloudMap.fresh));
+    // Ready before anybody looks they are simply there; later than that they gather.
+    cloudMap.rise.value = !cloudMap.new ? 0 : atOnce || !useGameStore.getState().worldDrawn ? 1 : Math.min(1, cloudMap.rise.value + delta / 1.5);
 
     // The colours.
     const grey = Math.min(1, Math.max(w.deck * 0.85, w.storm));

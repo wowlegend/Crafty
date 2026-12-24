@@ -71,10 +71,14 @@ export function makeSecrets({ getState, setState, now, mobs, remove }: Pick<Miss
     if (n !== null) shared.move(s.key, n);
   });
 
-  const pay = ({ rune, coins }: Kind['prize'], n: number) => {
+  /** The prize itself is given at once: the record says it was, and a page that goes away in the seconds before the words come
+   *  would take it along. */
+  const pay = ({ prize: { rune, coins }, prizeIn }: Kind, n: number) => {
     const s = getState();
-    if (n === OPEN) { setState({ runeBook: owe(s.runeBook, s.level) }); say(rune); say('notice.rune', { key: 'K' }); } else { s.addCoins?.(COINS); say(coins, { coins: COINS }); }
+    if (n === OPEN) setState({ runeBook: owe(s.runeBook, s.level) }); else s.addCoins?.(COINS);
     s.grantXP?.(XP, 'Quest');
+    const tell = () => { if (n === OPEN) { say(rune); say('notice.rune', { key: 'K' }); } else say(coins, { coins: COINS }); };
+    if (prizeIn) shared.later(prizeIn, tell); else tell();
   };
 
   return {
@@ -128,9 +132,7 @@ export function makeSecrets({ getState, setState, now, mobs, remove }: Pick<Miss
         kind.changed(s, n, here);
         if (n < OPEN || was >= OPEN) continue;
         tales.opened(key, here, (kind.prizeIn ?? 0) + TALE_AFTER_MS);
-        if (here || leadsWorld()) {
-          if (kind.prizeIn) shared.later(kind.prizeIn, () => pay(kind.prize, n)); else pay(kind.prize, n);
-        }
+        if (here || leadsWorld()) pay(kind, n);
       }
       tales.changed();
       stands.changed(before);

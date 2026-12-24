@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CODE_SHAPE, LOANS_A_DAY, LOAN_TTL, STUN_SERVERS, cloudflareTurn, createCoopHandler, createLimiter, createRooms } from '../../api/_coop/rooms.js';
+import { CODE_SHAPE, SHARES_A_DAY, SHARES_EACH, SHARE_BYTES, SHARE_MS, STUN_SERVERS, createCoopHandler, createLimiter, createRooms } from '../../api/_coop/rooms.js';
 
 const OFFER = 'v=0\r\no=- 1 2 IN IP4 127.0.0.1\r\ns=-\r\n';
 const ANSWER = 'v=0\r\no=- 3 4 IN IP4 127.0.0.1\r\ns=-\r\n';
@@ -67,7 +67,7 @@ describe.each([['at once', 0], ['400 ms late', 400]])('with a store that shows w
     expect((await send({ op: 'wait', ...ticket })).state).toBe('waiting');
 
     const { knocks: [k] } = await send({ op: 'poll', code, secret });
-    expect(k).toEqual({ slot: ticket.slot, id: ticket.id, name: NAME, offer: OFFER, again: null });
+    expect(k).toEqual({ slot: ticket.slot, id: ticket.id, name: NAME, offer: OFFER });
     expect((await send({ op: 'answer', code, secret, slot: k.slot, id: k.id, sdp: ANSWER })).status).toBe(200);
 
     await vi.advanceTimersByTimeAsync(lag);
@@ -254,78 +254,97 @@ describe('the HTTP face', () => {
   });
 });
 
-describe('the relay', () => {
-  const env = { TURN_KEY_ID: 'key', TURN_KEY_API_TOKEN: 'token' };
-  const lent = { iceServers: [
-    { urls: ['stun:stun.cloudflare.com:3478'] },
-    { urls: ['turn:turn.cloudflare.com:3478?transport=udp', 'turn:turn.cloudflare.com:53?transport=udp'], username: 'u', credential: 'c' },
-  ] };
+describe('the relay\'s day', () => {
+  /** Rooms with nothing between: what api/_coop/relay.js asks. */
+  const at = (store) => createRooms({ store });
+  let people = 0;
+  /** Two more people, each at an address of their own. */
+  const two = () => [`203.0.113.${people += 1}`, `198.51.100.${people}`];
+  const ask = async (rooms, n = 1, who = two) => (await run(Promise.all(Array.from({ length: n }, () => rooms.takeShare(who()))))).filter((said) => said === 'taken').length;
+  /** The places of the day's own list that anybody wrote on. */
+  const placesOf = (store) => { const keys = new Set(), { set } = store; store.set = function noted(key, ...rest) { if (/^share:[\d-]+:\d+$/.test(key)) keys.add(key); return set.call(this, key, ...rest); }; return keys; };
 
-  const relay = { urls: ['turn:turn.cloudflare.com:3478?transport=udp'], username: 'u', credential: 'c' };
-  /** A friend who knocked at a new world and was answered: { code, id }. */
-  async function letIn(send, sdp = ANSWER) {
-    const { code, secret } = await send({ op: 'open' });
-    const { ticket } = await send({ op: 'knock', code, name: NAME, offer: OFFER });
-    await send({ op: 'answer', code, secret, slot: ticket.slot, id: ticket.id, sdp });
-    return { code, secret, id: ticket.id };
-  }
-
-  it('is lent to a friend who was let in, once for the two of them, and to nobody else', async () => {
-    const fetchFn = vi.fn(async () => Response.json(lent, { status: 201 }));
-    const { send } = service({ mintTurn: cloudflareTurn(env, fetchFn) });
-    const { code, id } = await letIn(send);
-    const refused = await letIn(send, null);
-    expect(await send({ op: 'ice', code })).toMatchObject({ iceServers: STUN_SERVERS, relay: 'none' });
-    expect((await send({ op: 'ice', ...refused })).status).toBe(404);
-    expect((await send({ op: 'ice', code, id: 'x'.repeat(16) })).status).toBe(404);
-    expect((await send({ op: 'ice', code: 'CCCCCC', id })).status).toBe(404);
-    expect(fetchFn).not.toHaveBeenCalled();
-
-    for (let i = 0; i < 2; i++) expect(await send({ op: 'ice', code, id })).toMatchObject({ iceServers: [...STUN_SERVERS, relay], relay: 'lent' });
-    expect(fetchFn).toHaveBeenCalledTimes(1);
-    expect(JSON.parse(fetchFn.mock.calls[0][1].body)).toEqual({ ttl: LOAN_TTL });
-  });
-
-  it('is lent so often a day and no more, on every instance, and again the next day', async () => {
-    const fetchFn = vi.fn(async () => Response.json(lent, { status: 201 }));
+  it('has so many shares and no more, on every server, to all who ask at once, and as many again the next day', async () => {
     const store = laggingStore();
-    const one = service({ store, mintTurn: cloudflareTurn(env, fetchFn) }), two = service({ store, mintTurn: cloudflareTurn(env, fetchFn) });
-    const ask = async ({ send }) => { const { code, id } = await letIn(send); return (await send({ op: 'ice', code, id })).relay; };
-    for (let i = 0; i < LOANS_A_DAY; i++) expect(await ask(i % 2 ? one : two)).toBe('lent');
-    expect([await ask(one), await ask(two)]).toEqual(['spent', 'spent']);
-    expect(fetchFn).toHaveBeenCalledTimes(LOANS_A_DAY);
+    const one = at(store), two = at(store);
+    expect(await ask(one, 15) + await ask(two, 15)).toBe(30);
+    for (let i = 0; i < SHARES_A_DAY; i++) await ask(i % 2 ? one : two);
+    expect(await ask(one, 3) + await ask(two, 3)).toBe(0);
     vi.setSystemTime(Date.now() + 86400_000);
-    expect(await ask(one)).toBe('lent');
-    // The free month, with room to spare: all the game can send to both, for as long as every loan lasts.
-    const gigabytes = (31 * LOANS_A_DAY * LOAN_TTL * 2 * 30_000) / 1e9;
-    expect(gigabytes).toBeLessThan(610);
+    expect(await ask(one)).toBe(1);
   });
 
-  it('is not lent when the count cannot be kept', async () => {
-    const fetchFn = vi.fn(async () => Response.json(lent, { status: 201 }));
-    const store = laggingStore();
-    const set = store.set.bind(store);
-    store.set = async (key, ...rest) => { if (!key.startsWith('loans:')) await set(key, ...rest); };
-    const { send } = service({ store, mintTurn: cloudflareTurn(env, fetchFn) });
-    const { code, id } = await letIn(send);
-    expect((await send({ op: 'ice', code, id })).relay).toBe('spent');
-    expect(fetchFn).not.toHaveBeenCalled();
+  it('is not all for one address, on whatever server and at whichever end: the rest is for everybody else', async () => {
+    const store = laggingStore(), places = placesOf(store), servers = [at(store), at(store)], written = [], { set } = store;
+    store.set = function noted(key, ...rest) { written.push(key); return set.call(this, key, ...rest); };
+    let given = 0;
+    for (let i = 0; i < SHARES_EACH + 4; i++) given += await ask(servers[i % 2], 1, () => (i % 3 ? ['192.0.2.1', two()[0]] : [two()[0], '192.0.2.1']));
+    expect(given).toBe(SHARES_EACH);
+    expect(places.size, 'being told no costs nobody a place').toBe(SHARES_EACH);
+    expect(await ask(at(store), 1, () => ['192.0.2.1', '192.0.2.1'])).toBe(0);
+    expect(servers.map((rooms) => rooms.over())).toEqual([false, false]);
+    for (let i = 0; i < SHARES_A_DAY - SHARES_EACH; i++) given += await ask(servers[i % 2]);
+    expect(given).toBe(SHARES_A_DAY);
+    expect(await ask(servers[0])).toBe(0);
+    expect(servers[0].over()).toBe(true);
+    expect(written.join(), 'nobody\'s address').not.toMatch(/192\.0|203\.0|198\.51/);
   });
 
-  it('is said to be missing when it is not set up or Cloudflare will not give it', async () => {
-    expect(cloudflareTurn({})).toBe(null);
-    for (const [mintTurn, why] of [[null, 'none'], [cloudflareTurn(env, async () => new Response('no', { status: 500 })), 'down']]) {
-      const { send } = service({ mintTurn });
-      const { code, id } = await letIn(send);
-      expect(await send({ op: 'ice', code, id })).toMatchObject({ status: 200, iceServers: STUN_SERVERS, relay: why });
+  it('loses nothing to a store that shows a write late', async () => {
+    const store = laggingStore(1200), places = placesOf(store), rooms = at(store);
+    expect(await ask(rooms, 6)).toBe(6);
+    expect(places.size).toBe(6);
+  });
+
+  // The store answers a failed read as it answers for nothing there.
+  it('is not given out again by a server that knows nothing yet and misses a read', async () => {
+    const store = laggingStore(), get = store.get.bind(store);
+    for (let given = 0; given < SHARES_A_DAY;) given += await ask(at(store), 10);
+    for (let i = 0; i < 5; i++) {
+      let misses = 1;
+      expect(await ask(at({ ...store, get: async (key) => (misses-- > 0 ? null : get(key)), set: store.set.bind(store) }))).toBe(0);
     }
   });
 
-  it('a friend who comes back by it says which knock was theirs', async () => {
-    const { send } = service();
-    const { code, secret, id } = await letIn(send);
-    expect((await send({ op: 'knock', code, name: NAME, offer: OFFER, again: 'no id' })).status).toBe(400);
-    await send({ op: 'knock', code, name: NAME, offer: OFFER, again: id });
-    expect((await send({ op: 'poll', code, secret })).knocks).toMatchObject([{ again: id }]);
+  // The free plan's month (vercel.com/docs/plans/hobby): past it the site is paused. The rest of the game needs some too.
+  it('is about half of what the free plan has in a month, every share of every day used', () => {
+    const month = 31 * SHARES_A_DAY;
+    expect(month * SHARE_BYTES).toBeLessThan(0.6 * 10e9);
+    expect(month * ((SHARE_MS + 8000) / 3600_000) * 2).toBeLessThan(0.6 * 360);
+  });
+
+  it('gives nothing when the count cannot be kept', async () => {
+    const store = laggingStore(), set = store.set.bind(store);
+    store.set = async (key, ...rest) => { if (!key.startsWith('share:')) await set(key, ...rest); };
+    const quiet = vi.spyOn(console, 'error').mockReturnValue(undefined);
+    const rooms = at(store), said = [];
+    for (let i = 0; i < 45; i++) said.push(await run(rooms.takeShare(two())));
+    const { get } = store;
+    store.get = async () => { throw new Error('down'); };
+    said.push(await run(rooms.takeShare(two())));
+    expect([...new Set(said)], 'and nobody hears that the day is used up').toEqual(['unkept', 'down']);
+    Object.assign(store, { get, set });
+    expect(await ask(rooms, 3)).toBe(3);
+    quiet.mockRestore();
+  });
+
+  it('is for a friend who was let in, and for nobody else', async () => {
+    const store = laggingStore(), rooms = at(store);
+    const { send } = service({ store });
+    const comes = async (sdp) => {
+      const { code, secret } = await send({ op: 'open' });
+      const { ticket } = await send({ op: 'knock', code, name: NAME, offer: OFFER });
+      await send({ op: 'answer', code, secret, slot: ticket.slot, id: ticket.id, sdp });
+      return { code, secret, id: ticket.id };
+    };
+    const may = (knock) => run(rooms.mayMeet(knock));
+    const friend = await comes(ANSWER), refused = await comes(null);
+    expect([await may(friend), await may(refused), await may({ ...friend, id: 'x'.repeat(16) }), await may({ ...friend, code: 'CCCCCC' }), await may({}), await may({ code: ['CCCCCC'], id: {} })])
+      .toEqual([true, false, false, false, false, false]);
+    // They met, and meet again when that server's time is up, whatever became of the room.
+    await rooms.met(friend);
+    await send({ op: 'close', code: friend.code, secret: friend.secret });
+    vi.setSystemTime(Date.now() + 600_000);
+    expect(await may(friend)).toBe(true);
   });
 });

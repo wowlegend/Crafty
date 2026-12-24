@@ -1,8 +1,10 @@
-import { MeshBasicNodeMaterial, RenderTarget, type Node, type WebGPURenderer } from 'three/webgpu';
+import { MeshBasicNodeMaterial, RenderTarget, type Node, type TextureNode, type WebGPURenderer } from 'three/webgpu';
 import { attribute, texture, uv, vec4, int, mix, sqrt, step } from 'three/tsl';
 import * as THREE from 'three';
 import { PLANTED_KINDS, type PlantedKind } from './treeKinds.ts';
 import { FAR_SHAPES } from './farTrees.ts';
+import { packDrawn } from '../render/packPictures.ts';
+import { buildAhead } from '../render/buildAhead.ts';
 import { foliageTextures, type FoliageLayers } from '../render/trees/foliage.ts';
 import { leafPaint, barkPaint } from '../render/trees/treeNodeMaterial.js';
 import type { growTree } from '../render/trees/growTree.js';
@@ -11,7 +13,7 @@ import type { Rgb } from './biomeTable.ts';
 // Pictures of the forest's own grown trees (render/trees/growTree.js), for the ones too far off to draw as leaves: each
 // kind in FAR_SHAPES shapes seen from four sides, level and from above, its colour in one sheet and in another the way its
 // leaves face and how much sky they see. They are drawn once from the very arrays the near trees are, so a change to a tree
-// is a change to its far self with nothing to keep in step. WebGPU path only.
+// is a change to its far self with nothing to keep in step.
 
 export const ATLAS_SIDES = 4;
 /** The heights a tree is seen from, radians over the ground. */
@@ -28,7 +30,22 @@ const _m = new THREE.Matrix4(), _r = new THREE.Matrix4();
 export type GrownTree = ReturnType<typeof growTree>;
 /** `colour` is its square root, alpha the silhouette; `shape` the facing, alpha the sky seen; `bounds` for each kind's shapes
  *  in turn the picture's middle over the foot and its half width; `tones` a crown's mean linear colour. */
-export interface TreeAtlas { colour: RenderTarget; shape: RenderTarget; bounds: THREE.Vector2[]; tones: Partial<Record<AtlasKind, Rgb>> }
+export interface TreeAtlas { colour: Sheet; shape: Sheet; bounds: THREE.Vector2[]; tones: Partial<Record<AtlasKind, Rgb>> }
+
+/** One of them. It is seen as it was drawn until it is packed, which takes a quarter of the memory. */
+export interface Sheet { picture: TextureNode<'vec4'>; dispose(): void }
+function sheetOf(renderer: WebGPURenderer, drawn: RenderTarget): Sheet {
+  let worn: { dispose(): void } | null = drawn;
+  const picture = texture(drawn.texture);
+  packDrawn(renderer, drawn.texture).then((packed) => {
+    if (!packed) return;
+    if (!worn) { packed.dispose(); return; }
+    picture.value = packed;
+    drawn.dispose();
+    worn = packed;
+  }, (error) => console.error('The far trees stay plain:', error));
+  return { picture, dispose() { worn?.dispose(); worn = null; } };
+}
 
 /** A grown tree's arrays as a plain geometry: the vertex layout is render/trees/treeGeometry.js treeGeometry's. */
 function geometryOf(grown: GrownTree) {
@@ -56,11 +73,14 @@ function crownTone(grown: GrownTree): Rgb {
   return n ? [sum[0] / n, sum[1] / n, sum[2] / n] : [0.2, 0.3, 0.1];
 }
 
+/** The leaves that sheets of `size` are drawn with. */
+export const atlasLeaves = (layers: FoliageLayers, size: number) => foliageTextures(layers, size >= 128 ? 'high' : 'med').detail;
+
 /**
  * The two sheets, `size` texels a picture. `shapes` maps `${kind}-${shape}` to growTree's answer and `layers` is the two
- * arrays' mip levels (render/trees/foliage.ts).
+ * arrays' mip levels (render/trees/foliage.ts). Its four programs are built off the page first: drawn at once, they held the picture still.
  */
-export function bakeTreeAtlas(renderer: WebGPURenderer, shapes: ReadonlyMap<string, GrownTree>, layers: FoliageLayers, size: number): TreeAtlas {
+export async function bakeTreeAtlas(renderer: WebGPURenderer, shapes: ReadonlyMap<string, GrownTree>, layers: FoliageLayers, size: number): Promise<TreeAtlas> {
   const rows = ATLAS_KINDS.length;
   const depth = new THREE.DepthTexture(ATLAS_COLUMNS * size, rows * size); // both are drawn with it, and nothing reads it after
   const make = () => {
@@ -71,7 +91,7 @@ export function bakeTreeAtlas(renderer: WebGPURenderer, shapes: ReadonlyMap<stri
     return rt;
   };
   const camera = new THREE.OrthographicCamera(0, ATLAS_COLUMNS, rows, 0, -20, 20);
-  const leaves = foliageTextures(layers, size >= 128 ? 'high' : 'med').detail, trash: { dispose(): void }[] = [depth];
+  const leaves = atlasLeaves(layers, size), trash: { dispose(): void }[] = [depth];
   const quad = new THREE.PlaneGeometry(1, 1);
   trash.push(quad);
   const scenes = { colour: new THREE.Scene(), shape: new THREE.Scene() };
@@ -129,24 +149,26 @@ export function bakeTreeAtlas(renderer: WebGPURenderer, shapes: ReadonlyMap<stri
     put(name, back);
   }
 
-  const out = { colour: make(), shape: make(), bounds, tones };
-  const before = { target: renderer.getRenderTarget(), mrt: renderer.getMRT(), autoClear: renderer.autoClear, shadows: renderer.shadowMap.enabled, tone: renderer.toneMapping };
-  try {
-    renderer.setMRT(null);
-    renderer.autoClear = true;
-    renderer.shadowMap.enabled = false;
-    renderer.toneMapping = THREE.NoToneMapping;
-    for (const name of ['colour', 'shape'] as const) {
-      renderer.setRenderTarget(out[name]);
-      renderer.render(scenes[name], camera);
+  const out = { colour: make(), shape: make() };
+  const draw = () => {
+    const before = { target: renderer.getRenderTarget(), mrt: renderer.getMRT(), autoClear: renderer.autoClear, shadows: renderer.shadowMap.enabled, tone: renderer.toneMapping };
+    try {
+      renderer.setMRT(null);
+      renderer.autoClear = true;
+      renderer.shadowMap.enabled = false;
+      renderer.toneMapping = THREE.NoToneMapping;
+      for (const name of ['colour', 'shape'] as const) {
+        renderer.setRenderTarget(out[name]);
+        renderer.render(scenes[name], camera);
+      }
+    } finally {
+      renderer.setRenderTarget(before.target);
+      renderer.setMRT(before.mrt);
+      renderer.autoClear = before.autoClear;
+      renderer.shadowMap.enabled = before.shadows;
+      renderer.toneMapping = before.tone;
     }
-  } finally {
-    renderer.setRenderTarget(before.target);
-    renderer.setMRT(before.mrt);
-    renderer.autoClear = before.autoClear;
-    renderer.shadowMap.enabled = before.shadows;
-    renderer.toneMapping = before.tone;
-    for (const t of trash) t.dispose();
-  }
-  return out;
+  };
+  try { await buildAhead(renderer, draw); draw(); } finally { for (const t of trash) t.dispose(); }
+  return { colour: sheetOf(renderer, out.colour), shape: sheetOf(renderer, out.shape), bounds, tones };
 }

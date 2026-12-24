@@ -1,0 +1,6 @@
+{
+  // What runs on Cloudflare (cloud/), which has no page and types of its own.
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "lib": ["es2025"], "types": ["@cloudflare/workers-types"], "noUncheckedSideEffectImports": false },
+  "include": ["cloud"]
+}

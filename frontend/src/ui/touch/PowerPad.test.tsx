@@ -3,56 +3,118 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GameMethods } from '../../GameMethods.ts';
 import { setActive } from '../../input/inputState.ts';
-import { build } from '../../powers/build.ts';
-import { CAST } from '../../powers/elements.ts';
+import { CAST, SPELL, type Cast } from '../../powers/elements.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
-import { PowerPad } from './PowerPad.tsx';
+import { FANS } from './fightPad.ts';
+import { LINGER_MS, PowerPad } from './PowerPad.tsx';
 
 const said: string[] = [], view = { rotation: { x: 0, y: 0 } };
+const know = (...open: Cast[]) => useGameStore.setState((s) => ({ runeBook: { ...s.runeBook, open } }));
 beforeEach(() => {
   vi.useFakeTimers();
   said.length = 0;
   view.rotation.x = view.rotation.y = 0;
-  build.open = [...CAST];
+  know(...CAST);
   setActive(true);
-  useGameStore.setState({ isAlive: true, ember: 100, missionShot: null, gameCamera: view as never });
-  GameMethods.powers = { press: (n: number) => { said.push(`+${CAST[n]}`); }, release: (n: number) => { said.push(`-${CAST[n]}`); }, releaseAll() {}, awaken() { said.push('awake'); } } as unknown as typeof GameMethods.powers;
+  useGameStore.setState({ isAlive: true, ember: 100, missionShot: null, gameCamera: view as never, activeSpell: SPELL.fire });
+  GameMethods.powers = {
+    press: (n: number) => { said.push(`+${CAST[n]}`); useGameStore.setState({ activeSpell: SPELL[CAST[n]] }); }, release: (n: number) => { said.push(`-${CAST[n]}`); },
+    releaseAll() { said.push('off'); }, awaken() { said.push('awake'); },
+  } as unknown as typeof GameMethods.powers;
   render(<PowerPad live />);
 });
 afterEach(() => { cleanup(); delete GameMethods.powers; setActive(false); useGameStore.setState({ missionShot: null, gameCamera: null }); vi.useRealTimers(); });
 
-const pad = () => screen.getByTestId('touch-power'), wait = (ms: number) => act(() => { vi.advanceTimersByTime(ms); });
-const at = (clientX: number, clientY: number) => ({ pointerId: 1, clientX, clientY });
-const tap = () => { fireEvent.pointerDown(pad(), at(100, 100)); fireEvent.pointerUp(pad(), at(100, 100)); };
+const pad = () => screen.getByTestId('touch-power'), petal = (e: Cast) => screen.getByTestId(`pad-petal-${e}`), wait = (ms: number) => act(() => { vi.advanceTimersByTime(ms); });
+/** Whether the elements are there to be seen and touched. */
+const up = () => !!screen.queryByTestId('pad-fan')?.dataset.up;
+const FROM = { x: 700, y: 300 }, at = (x: number, y: number, pointerId = 1) => ({ pointerId, clientX: FROM.x + x, clientY: FROM.y + y });
+const down = () => fireEvent.pointerDown(pad(), at(0, 0)), lift = (x = 0, y = 0) => fireEvent.pointerUp(pad(), at(x, y)), slide = (x: number, y: number) => fireEvent.pointerMove(pad(), at(x, y));
+const tap = () => { down(); lift(); };
+/** Where an element stands from the button, as the screen counts. */
+const way = (e: Cast) => [FANS.under[e][0], -FANS.under[e][1]] as const;
+
+describe('the choice of an element under a thumb', () => {
+  it('stays for as long as the thumb is down', () => {
+    down();
+    wait(20000);
+    expect(up()).toBe(true);
+    expect(CAST.map((e) => petal(e).dataset.lit)).toEqual(['true', 'false', 'false', 'false']);
+  });
+
+  it('stays after a tap for three seconds and more, and then goes by itself', () => {
+    tap();
+    wait(3000);
+    expect(up()).toBe(true);
+    wait(LINGER_MS);
+    expect(up()).toBe(false);
+  });
+
+  it('a tap on one throws it, puts it in hand and closes the choice at once', () => {
+    tap();
+    wait(1500);
+    fireEvent.pointerDown(petal('storm'), at(0, 0));
+    expect(said).toEqual(['+fire', '-fire', '+storm']);
+    expect(up()).toBe(false);
+    fireEvent.pointerUp(petal('storm'), at(0, 0));
+    expect(screen.getByTestId('pad-power').dataset.element).toBe('storm');
+    tap();
+    expect(said.slice(2)).toEqual(['+storm', '-storm', '+storm', '-storm']);
+  });
+
+  it('a thumb that has rested as long as it likes slides onto one, and what the last was gathering is not thrown', () => {
+    down();
+    wait(4000);
+    const [x, y] = way('void');
+    slide(x / 2, y / 2);
+    slide(x, y);
+    expect(petal('void').dataset.over).toBe('true');
+    expect(up()).toBe(true);
+    wait(200);
+    expect(said).toEqual(['+fire', 'off', '+void']);
+    expect(up()).toBe(false);
+    lift(x, y);
+    expect(said.at(-1)).toBe('-void');
+    expect(view.rotation).toEqual({ x: 0, y: 0 });
+  });
+
+  it('a quick slide throws the one it lifts from, and nothing before it', () => {
+    down();
+    const [x, y] = way('frost');
+    slide(x / 2, y / 2);
+    wait(100);
+    slide(x, y);
+    lift(x, y);
+    expect(said).toEqual(['+frost', '-frost']);
+  });
+
+  it('goes at once with a touch on anything else at that hand, and not with the thumb that walks', () => {
+    tap();
+    fireEvent.pointerDown(document.body, { pointerId: 7, clientX: 60, clientY: 300 });
+    expect(up()).toBe(true);
+    fireEvent.pointerDown(document.body, { pointerId: 8, clientX: window.innerWidth - 40, clientY: 200 });
+    expect(up()).toBe(false);
+  });
+
+  it('is not there while there is only one', () => {
+    act(() => know('fire'));
+    tap();
+    expect(screen.queryByTestId('pad-fan')).toBeNull();
+    expect(said).toEqual(['+fire', '-fire']);
+  });
+});
 
 describe('the power under a thumb', () => {
-  it('a flick picks another element, and the next tap throws that one', () => {
-    fireEvent.pointerDown(pad(), at(100, 100));
-    fireEvent.pointerMove(pad(), at(70, 100));
-    fireEvent.pointerUp(pad(), at(70, 100));
-    tap();
-    expect(said).toEqual(['+frost', '-frost', '+frost', '-frost']);
-  });
-
-  it('a slip towards an element that is not there yet leaves the one in hand', () => {
-    build.open = ['fire'];
-    fireEvent.pointerDown(pad(), at(100, 100));
-    expect(screen.getByTestId('pad-petal-frost').dataset.open).toBe('false');
-    fireEvent.pointerMove(pad(), at(70, 100));
-    fireEvent.pointerUp(pad(), at(70, 100));
-    tap();
-    expect(said).toEqual(['+fire', '-fire', '+fire', '-fire']);
-  });
-
-  it('a thumb that holds on turns the view, and changes no element', () => {
-    fireEvent.pointerDown(pad(), at(100, 100));
+  it('a thumb that goes anywhere else turns the view, and changes no element', () => {
+    down();
     wait(300);
-    fireEvent.pointerMove(pad(), at(60, 90));
-    fireEvent.pointerMove(pad(), at(20, 90));
+    slide(-20, -5);
+    slide(-60, -5);
+    slide(...way('fire'));
+    wait(1000);
     expect(said).toEqual(['+fire']);
-    expect(view.rotation.y).toBeCloseTo(0.16);
-    expect(view.rotation.x).toBeCloseTo(0.02);
-    fireEvent.pointerUp(pad(), at(20, 90));
+    expect(view.rotation.y).toBeGreaterThan(0.15);
+    lift(-60, -5);
     expect(said).toEqual(['+fire', '-fire']);
   });
 

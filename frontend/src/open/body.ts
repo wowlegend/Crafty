@@ -1,0 +1,263 @@
+// body.ts: a hero that a program plays, in a world that leads itself (src/open/leader.ts). A program is told what is round it and says
+// what to do, seconds apart; this does it, step by step, and says it to the game as a player's page would, so that it is held to
+// the same rules: what it may dig, how hard a blow may land, how fast it may speak. It cannot do more than a new player can, and what
+// it says to people is one of the eight pictures they have too.
+import { blowLands, feetOf } from '../combat/blowPath.ts';
+import { isHostile } from '../combat/targeting.ts';
+import type { Mob } from '../ecs/entity.ts';
+import { mobsQuery } from '../ecs/world.ts';
+import { arrowLaunch, makeArrow, stepEnemyProjectiles, type Arrow } from '../game/enemyProjectiles.ts';
+import { isDayAtUnit } from '../game/dayNight.ts';
+import { MOB_TYPES } from '../game/mobTypes.ts';
+import { encodeState, P } from '../net/codec.ts';
+import type { Link } from '../net/link.ts';
+import { isNumber, isPlace, type CellEntry, type Heard, type Message } from '../net/messages.ts';
+import { nameText } from '../net/names.ts';
+import { EYE_OVER_SOLES_M, type Friend } from '../net/play.ts';
+import { EMOTE_KINDS, type EmoteKind } from '../net/ui/emotes.ts';
+import { useGameStore } from '../store/useGameStore.tsx';
+import type { Flat, Point } from '../types/place.ts';
+import { BLOCK_ID, type VoxelName } from '../world/blockIds.ts';
+import { HEARTH_BRAZIER } from '../world/homeAnchor.ts';
+import { Vector3 } from 'three';
+import type { Land } from './land.ts';
+import { VILLAGE_M } from './rules.ts';
+import { cellKeyParts } from './cells.ts';
+import { stepTo, wayTo } from './ways.ts';
+
+/** What it builds with. */
+export const BUILDS = ['grass', 'dirt', 'stone', 'cobblestone', 'sand', 'snow', 'wood', 'leaves', 'glass', 'lantern'] as const satisfies readonly VoxelName[];
+/** Health as a new player has it; one attacker's blows count this far apart, as theirs do (store/hero.ts). */
+const HEALTH = 150, APART_MS = 500, MENDS_AFTER_MS = 6000, MENDS_A_S = 6, RISES_MS = 5000;
+const PACE_MPS = 7, SAYS_MS = 100;
+/** Its blade: a new player's, metres and ms. */
+const REACH_M = 2.6, BLOW = 22, BLOW_MS = 600;
+/** How far it builds and digs without a step, and how much at once. */
+const HAND_M = 6, CELLS = 32;
+/** What it is told of: this far for players and monsters, and for what was built. */
+const SEES_M = 60, BUILT_M = 12, MOST_BUILT = 120;
+/** An errand ends by itself after this long. */
+const ERRAND_MS = 60_000;
+
+/** What a program may ask of its body. */
+export type Order =
+  | { do: 'go'; x: number; z: number } | { do: 'follow'; player: number } | { do: 'fight'; monster?: number } | { do: 'stop' }
+  | { do: 'build'; cells: { x: number; y: number; z: number; block: string }[] } | { do: 'dig'; cells: Point[] } | { do: 'say'; sign: string } | { do: 'relight' };
+
+const flat = (a: Flat, b: Flat) => Math.hypot(a.x - b.x, a.z - b.z);
+const round = (v: number) => Math.round(v * 10) / 10;
+
+export function makeBody({ land, friends, whose, maySearch }: { land: Land; friends: readonly Friend[]; /** Whether it may look for a way now: that is dear, and for the whole world's sake rationed. */ maySearch: () => boolean; /** 'mine' for its own hand's work, 'free', or 'another'. */ whose: (key: string) => 'mine' | 'another' | '' }) {
+  const S = useGameStore.getState;
+  const at = { x: 0, y: 0, z: 0 }, arrows: Arrow[] = [];
+  const marks: { m: Heard<'hazard'>; due: number; until: number }[] = [];
+  const struckBy = new Map<string, number>();
+  /** Players who want to see nothing of it: it neither sees them nor walks with them. */
+  const shuns = new Set<number>();
+  let id = 0, health = HEALTH, alive = true, yaw = 0, seq = 0, swings = 0, hurts = 0, saidAt = 0, hurtAt = -Infinity, fellAt = 0, blowAt = 0, arrowsMade = 0;
+  let order: Order = { do: 'stop' }, since = 0, way: Point[] = [], wayAt = 0, wayGoal: Flat | null = null, stuck = 0;
+  let came = 'you came in';
+  const news: string[] = [];
+  const tell = (what: string) => { news.push(what); if (news.length > 12) news.shift(); };
+  const eye = () => ({ x: at.x, y: at.y + EYE_OVER_SOLES_M, z: at.z });
+
+  /** The body as the game's host hears it: a link with nobody's wire in it. */
+  const link: Link = {
+    open: Promise.resolve(), rtt: 0, toldAt: Infinity, every: Infinity, // it is sent no states: it reads the world itself
+    onMessage: null, onFast: null, onClose: null, sendFast() {},
+    send: (msg) => hear(msg),
+    close() { const gone = link.onClose; link.onClose = null; gone?.(); },
+  };
+  const say = (msg: Message) => link.onMessage?.(msg);
+
+  /* ---------- what is done to it ---------- */
+
+  function hurt(amount: number, key: string, by: string) {
+    const now = performance.now();
+    if (!alive || !(amount > 0) || now - (struckBy.get(key) ?? -Infinity) < APART_MS) return;
+    struckBy.set(key, now);
+    health -= amount;
+    hurtAt = now;
+    hurts = (hurts + 1) & 255;
+    if (health > 0) return;
+    health = 0;
+    alive = false;
+    fellAt = now;
+    order = { do: 'stop' };
+    tell(`you fell to ${by}, and rise by the Hearth in five seconds`);
+  }
+  const mobOf = (n: unknown) => mobsQuery.entities.find((e) => e.id === n);
+  const kind = (e?: Mob) => (e && MOB_TYPES[e.type]?.displayName) || 'a monster';
+  function hear(m: Message) {
+    const now = performance.now();
+    if (m.t === 'strike' && m.to === id && isNumber(m.d) && isPlace(m.p)) { if (Math.hypot(at.x - m.p[0], at.z - m.p[2]) <= 6) hurt(m.d, `mob:${m.id}`, kind(mobOf(m.id))); }
+    else if (m.t === 'arrow' && Math.hypot(m.p[0] - at.x, m.p[2] - at.z) < 40) {
+      const shot = arrowLaunch([...m.p], [...m.q]);
+      if (shot && arrows.length < 40) arrows.push(makeArrow(arrowsMade += 1, shot, Vector3, { damage: m.d, owner: m.o, speed: m.v }));
+    } else if (m.t === 'hazard' && marks.length < 40) { const due = now + (m.w ?? 900); marks.push({ m, due, until: due + (m.l ?? 0) }); }
+  }
+  function burns(now: number) {
+    for (let i = marks.length - 1; i >= 0; i--) {
+      const { m, due, until } = marks[i], [x, y, z] = m.p as [number, number, number], r = isNumber(m.r) ? m.r : 2.5;
+      if (now < due) continue;
+      const from = isPlace(m.f) ? m.f : m.p as [number, number, number], along = Math.max(0, Math.min(1, ((at.x - from[0]) * (x - from[0]) + (at.z - from[2]) * (z - from[2])) / (Math.hypot(x - from[0], z - from[2]) ** 2 || 1)));
+      const off = m.k === 'line' ? Math.hypot(at.x - from[0] - (x - from[0]) * along, at.z - from[2] - (z - from[2]) * along) : Math.hypot(at.x - x, at.z - z);
+      const first = isNumber(m.d) ? m.d : 0;
+      if (off <= r && Math.abs(at.y - y) < 2) hurt(now - due < 200 ? first : isNumber(m.b) ? m.b : first * 0.3, `${String(m.k)}:${String(m.o)}`, kind(mobOf(m.o)));
+      if (now >= until) marks.splice(i, 1);
+    }
+  }
+
+  /* ---------- what it does ---------- */
+
+  /** A stride toward `goal`, round what stands in the way. True once it is within `near`. */
+  function walk(goal: Flat, near: number, dt: number, now: number): boolean {
+    if (flat(at, goal) <= near) { way = []; return true; }
+    if (!way.length || !wayGoal || flat(wayGoal, goal) > 2 || now - wayAt > 4000) {
+      if (wayGoal && flat(wayGoal, goal) > 6) stuck = 0;
+      if (now - wayAt < 250 * 2 ** stuck || !maySearch()) return false; // none was found: it waits longer each time
+      wayGoal = { ...goal };
+      wayAt = now;
+      way = wayTo(land, at, goal, Math.max(0, near - 0.7));
+      stuck = way.length ? 0 : stuck + 1;
+    }
+    let left = PACE_MPS * dt;
+    while (left > 0 && way.length) {
+      const next = way[0], d = flat(at, next);
+      if (d > 0.01) yaw = Math.atan2(at.x - next.x, at.z - next.z);
+      const y = stepTo(land, Math.floor(next.x), Math.floor(next.z), at.y);
+      if (y === null) { way = []; break; } // somebody built there meanwhile
+      const k = Math.min(1, left / Math.max(d, 1e-6));
+      at.x += (next.x - at.x) * k; at.z += (next.z - at.z) * k;
+      at.y = k === 1 ? y : land.floor(at.x, at.z, at.y + 1.25, 1.8) ?? at.y;
+      left -= d;
+      if (k === 1) way.shift(); else break;
+    }
+    return false;
+  }
+  const over = (what: string) => { tell(what); order = { do: 'stop' }; way = []; };
+  const foe = (n?: number) => (n !== undefined ? mobOf(n) : mobsQuery.entities.filter((e) => e.health > 0 && isHostile(e) && flat(e.position, at) < SEES_M).sort((a, b) => flat(a.position, at) - flat(b.position, at))[0]);
+
+  function act(dt: number, now: number) {
+    if (order.do === 'stop') return;
+    if (now - since > ERRAND_MS) { over(`you stopped to ${order.do}: a minute is over`); return; }
+    if (stuck > 4) { over('you found no way there'); wayGoal = null; return; }
+    if (order.do === 'go') { if (walk(order, 1.2, dt, now)) over('you are there'); return; }
+    if (order.do === 'follow') {
+      const { player } = order, f = friends.find((o) => o.id === player && o.seen && !shuns.has(o.id));
+      if (!f) over('that player is gone'); else { walk(f, 3.5, dt, now); }
+      return;
+    }
+    if (order.do === 'relight') { if (walk(HEARTH_BRAZIER, 4, dt, now)) { say({ t: 'act', n: 'night.relight', a: null }); over('you tended the Hearth'); } return; }
+    if (order.do === 'fight') {
+      const e = foe(order.monster);
+      if (!e || !(e.health > 0)) { over(order.monster === undefined ? 'nothing to fight near you' : 'it is down'); return; }
+      if (!isHostile(e)) { over('it means no harm: leave it be'); return; }
+      const near = flat(at, e.position) <= REACH_M;
+      if (!near) { walk(e.position, REACH_M - 0.5, dt, now); return; }
+      yaw = Math.atan2(at.x - e.position.x, at.z - e.position.z);
+      if (now - blowAt < BLOW_MS) return;
+      blowAt = now;
+      swings = (swings + 1) & 255;
+      if (!blowLands(land.floor, at, at.y, e.position, feetOf(e))) return;
+      const d = Math.max(0.1, flat(at, e.position));
+      say({ t: 'hit', id: e.id, d: BLOW, y: 'physical', o: true, k: [(e.position.x - at.x) / d * 4, (e.position.z - at.z) / d * 4], s: 200, w: false, l: null });
+    }
+  }
+
+  /** Cells it changes now, those within its hand; why others were not. */
+  function change(cells: { x: number; y: number; z: number; to: number }[]) {
+    const asked: CellEntry[] = [], why: Record<string, number> = {}, no = (w: string) => { why[w] = (why[w] ?? 0) + 1; };
+    for (const { x, y, z, to } of cells.slice(0, CELLS)) {
+      const key = `${x}_${y}_${z}`;
+      if (!cellKeyParts(key)) no('no such cell');
+      else if (Math.hypot(x, z) < VILLAGE_M) no(`within ${VILLAGE_M} m of the Hearth nobody builds or digs`);
+      else if (Math.hypot(x + 0.5 - at.x, y - at.y, z + 0.5 - at.z) > HAND_M) no(`farther than ${HAND_M} m from you`);
+      else if (to > 0 && Math.abs(x + 0.5 - at.x) < 0.9 && Math.abs(z + 0.5 - at.z) < 0.9 && y > at.y - 1 && y < at.y + 1.8) no('you stand there');
+      else asked.push([key, to]);
+    }
+    if (asked.length) { swings = (swings + 1) & 255; say({ t: 'dig', c: asked }); }
+    const done = asked.filter(([k, v]) => S().worldBlocks.get(k) === v).length;
+    if (done < asked.length) why['somebody else built or stands there, or your hand is tired: wait a little'] = asked.length - done;
+    if (cells.length > CELLS) why[`more than ${CELLS} at once`] = cells.length - CELLS;
+    return { done, ...(Object.keys(why).length && { not: why }) };
+  }
+
+  const said = (now: number) => {
+    seq = (seq + 1) & 0xffff;
+    const e = eye();
+    link.onFast?.(encodeState({ seq, time: now, origin: e, mobs: [], players: [{ id, ...e, yaw, pitch: 0, flags: (alive ? P.alive : 0) | P.grounded | P.playing, health: health / HEALTH, swings, step: swings % 3, guard: 0, casts: 0, spell: 0, hurts, deck: null }] }));
+  };
+
+  return {
+    link,
+    /** It stands in the world, as number `n` there. */
+    enter(n: number, place: Point) {
+      id = n;
+      Object.assign(at, place);
+      at.y = land.top(at.x, at.z) ?? at.y;
+      say({ t: 'here' });
+      say({ t: 'look', w: 'Iron Sword', l: 1, b: null, h: n % 3 });
+    },
+    tick(dt: number, now: number) {
+      if (!alive && now - fellAt > RISES_MS) {
+        alive = true;
+        health = HEALTH;
+        const a = Math.random() * Math.PI * 2;
+        at.x = Math.cos(a) * 7; at.z = Math.sin(a) * 7; at.y = land.top(at.x, at.z) ?? at.y;
+      }
+      if (alive) {
+        for (const { arrow } of stepEnemyProjectiles(arrows, dt, eye(), null)) hurt(arrow.damage, arrow.key, 'an arrow');
+        burns(now);
+        if (now - hurtAt > MENDS_AFTER_MS) health = Math.min(HEALTH, health + MENDS_A_S * dt);
+        act(dt, now);
+      }
+      if (now - saidAt >= SAYS_MS) { saidAt = now; said(now); }
+    },
+    /** Take up `o`; what came of it, where that is known at once. */
+    take(o: Order): object {
+      if (!alive) return { error: 'you are down: you rise in a few seconds' };
+      if (o.do === 'say') { if (!EMOTE_KINDS.includes(o.sign as EmoteKind)) return { error: `one of: ${EMOTE_KINDS.join(', ')}` }; say({ t: 'emote', k: o.sign }); return { said: o.sign }; }
+      if (o.do === 'build') { const cells = o.cells.map(({ x, y, z, block }) => ({ x, y, z, to: (BUILDS as readonly string[]).includes(block) ? BLOCK_ID[block as VoxelName] : 0 })); return cells.some((c) => !c.to) ? { error: `a block is one of: ${BUILDS.join(', ')}` } : change(cells); }
+      if (o.do === 'dig') return change(o.cells.map((c) => ({ ...c, to: 0 })));
+      if (o.do === 'follow' && !friends.some((f) => f.id === o.player && f.seen && !shuns.has(f.id))) return { error: 'no such player here' };
+      order = o;
+      since = performance.now();
+      way = [];
+      if (stuck > 4) stuck = 4;
+      return { started: o.do };
+    },
+    shun(player: number, on: boolean) { if (on) shuns.add(player); else shuns.delete(player); },
+    /** Whether it has nothing left to do. */
+    idle: () => order.do === 'stop',
+    /** The world as it stands round it: numbers and the game's own words, never a word that a player chose. */
+    look() {
+      const { gameTime, nightCount, hearthLit, hearthFlame, worldBlocks } = S();
+      const near = (p: Flat) => flat(p, at) <= SEES_M, away = (p: Flat) => Math.round(flat(p, at));
+      const built: object[] = [];
+      for (const [key, v] of worldBlocks) {
+        const c = cellKeyParts(key);
+        if (!c || !(v > 0) || Math.hypot(c[0] - at.x, c[1] - at.y, c[2] - at.z) > BUILT_M) continue;
+        built.push({ x: c[0], y: c[1], z: c[2], block: (Object.keys(BLOCK_ID) as VoxelName[]).find((k) => BLOCK_ID[k] === v), of: whose(key) });
+        if (built.length >= MOST_BUILT) break;
+      }
+      const ground: Record<string, number> = {};
+      for (const [k, dx, dz] of [['here', 0, 0], ['north', 0, -8], ['east', 8, 0], ['south', 0, 8], ['west', -8, 0]] as const) ground[k] = round(land.top(at.x + dx, at.z + dz) ?? 0);
+      const happened = [came, ...news].filter(Boolean);
+      came = '';
+      news.length = 0;
+      return {
+        you: { player: id, x: round(at.x), y: round(at.y), z: round(at.z), health: Math.round((health / HEALTH) * 100), alive, doing: order.do },
+        happened,
+        time: { night: !isDayAtUnit(gameTime), nights: nightCount },
+        hearth: { x: HEARTH_BRAZIER.x, z: HEARTH_BRAZIER.z, away: away(HEARTH_BRAZIER), lit: hearthLit, flame: Math.round(hearthFlame * 100) },
+        ground,
+        players: friends.filter((f) => f.seen && f.id !== id && !shuns.has(f.id) && near(f)).map((f) => ({ player: f.id, name: nameText(f.name), agent: !!f.agent, x: round(f.x), z: round(f.z), away: away(f), health: Math.round(f.health * 100), alive: f.alive, ...(f.emote && performance.now() - f.emote.at < 15_000 && { sign: f.emote.kind }) })).sort((a, b) => a.away - b.away),
+        monsters: mobsQuery.entities.filter((e) => e.health > 0 && near(e.position)).map((e) => ({ monster: e.id, kind: kind(e), hostile: isHostile(e), x: round(e.position.x), z: round(e.position.z), away: away(e.position), health: Math.round((e.health / e.maxHealth) * 100), afterYou: !!e.isAggro && e.prey === id })).sort((a, b) => a.away - b.away).slice(0, 20),
+        built,
+      };
+    },
+    at: () => ({ ...at }),
+  };
+}
+export type AgentBody = ReturnType<typeof makeBody>;

@@ -94,10 +94,10 @@ export function makeGiantPlayer(h) {
       setActive(true);
       p.seconds(0.5);
     },
-    /** The giant's own run on this flat, its bodies in this world, as the scene mounts it. */
+    /** The giant's own run on this flat, its bodies in this world, as the scene mounts it, the dragon slain as the story has it. */
     giant({ missions = {}, ...state } = {}) {
       p.rest();
-      useGameStore.setState({ giantFight: null, missionHere: 'giant', missions, missionCard: null, playerHealth: 100, maxHealth: 100, nightCount: 3, ...state });
+      useGameStore.setState({ giantFight: null, missionHere: 'giant', missions, missionCard: null, playerHealth: 100, maxHealth: 100, nightCount: 3, bossTier: 1, ...state });
       const run = p.run ??= makeGiant({ // once a file: it takes its actions' names for good (net/role.ts onAct)
         getState: useGameStore.getState, setState: useGameStore.setState, now: worldNow,
         sites: () => ({ giant: { x: 0, z: 0, y: GROUND, floor: GROUND, turn: 0 } }), mobs: () => [], remove: () => {},

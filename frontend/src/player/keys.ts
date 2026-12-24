@@ -92,14 +92,12 @@ export function installKeys(p: Self): () => void {
     if (GameMethods.ship?.verb()) return 'ship'; // her wheel in hand: a click is her gun's
 
     // The aim and the build ray's hit, by the same function the crosshair's state is.
-    const { ctx, hit } = aimContext({ camera: p.camera, body, store, methods: GameMethods, now: performance.now(), forcePlace: getInput().forcePlace });
+    const { ctx, hit } = aimContext({ camera: p.camera, body, store, methods: GameMethods, now: performance.now(), forcePlace: getInput().forcePlace, fighting: (floor) => playerFight.foes.fights(floor) });
     let verb = by === 'use' ? routeUse(ctx) : routeMouseVerb(button, ctx);
-    // With someone at arm's length a click is a blow, wherever the ground is.
-    if (verb === 'mine' && playerFight.ready && (playerFight.faces(3.4) || playerFight.throws())) verb = 'attack';
     // Neither a giant nor a dragon digs.
     if (button === 0 && GameMethods.powers?.body()) verb = 'attack';
     // The second button guards while a foe is near, and is "use" the rest of the time. A tap has nobody to let it go.
-    if (button === 2 && by && verb === 'cast' && playerFight.ready && playerFight.faces(4.5) && !store.beastFormActive) { playerFight.guard(true); return 'guard'; }
+    if (button === 2 && by && verb === 'cast' && playerFight.ready && playerFight.foes.faces(4.5) && !store.beastFormActive) { playerFight.guard(true); return 'guard'; }
 
     if (verb === 'attack') swing(p);
     else if (verb === 'cast') { castHeld = button === 2; GameMethods.powers?.press(); }
@@ -118,14 +116,14 @@ export function installKeys(p: Self): () => void {
     getState: useGameStore.getState,
     isInputLive: live,
     throwHeavy: () => swing(p, { heavy: true }),
-    letGo: () => playerFight.letGo(),
+    letGo: () => playerFight.hand.letGo(),
     rod: () => GameMethods.fishing,
     now: () => performance.now(),
   });
   // A tap on a screen is followed by a mouse press the browser makes up: installPrimaryMouse drops those echoes.
   const mouse = installPrimaryMouse({ pressPrimary: primary.pressPrimary, releaseHeavySwing: primary.releasePrimary, now: () => performance.now() });
   registerTestHook('readCompatMouse', () => ({ dropped: mouse.dropped(), presses: primary.presses(), verbs: primary.verbs() }));
-  padPlay.heavy = (at) => { playerFight.mean(); primary.pressKey(at); };
+  padPlay.heavy = (at) => { playerFight.hand.mean(); primary.pressKey(at); };
   padPlay.fight = playerFight;
   playerFight.shake.felt = rumble;
 

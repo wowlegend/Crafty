@@ -45,7 +45,7 @@ interface Session {
   groundFor(x: number, z: number): boolean;
   /** Whether this browser fills the land round its player with mobs. */
   spawnsHere(): boolean;
-  /** The dragon the leader flies began a move, `ms` before it lands (render/BossEntity.jsx). */
+  /** The dragon the leader flies began a move, `ms` before it lands (dragon/Dragon.tsx). */
   dragonMove(move: string, at: Triple, ms: number): void;
   /** Whether a blow of this player's met a friend they are battling (net/duelRun.ts). */
   swing(at: Point, dir: Point, range: number, angle: number, kind: string): boolean;
@@ -54,8 +54,10 @@ interface Session {
   rivals(): readonly Point[];
   /** The guest's own save, in place of the world's; set for as long as the page shows another's world. */
   save(position: Point): boolean;
+  /** That save's world, once it has one. */
+  home(): string | null;
 }
 export const net: { [K in keyof Session]: Session[K] | null } = {
   hit: null, strike: null, arrow: null, hazard: null, killed: null, taken: null, retire: null, tell: null, groundFor: null, spawnsHere: null,
-  dragonMove: null, swing: null, boltHits: null, rivals: null, throws: null, takes: null, save: null,
+  dragonMove: null, swing: null, boltHits: null, rivals: null, throws: null, takes: null, save: null, home: null,
 };

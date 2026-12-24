@@ -4,7 +4,7 @@
 // (systems/LootSystem.jsx reads `step`, `landed` and `taken` off it).
 import * as THREE from 'three';
 import type { DropStep, LootDrop } from '../ecs/entity.ts';
-import type { Flat, Triple } from '../types/place.ts';
+import type { Flat, Point, Triple } from '../types/place.ts';
 import { ecs } from '../ecs/world.ts';
 import { GameMethods } from '../GameMethods.ts';
 import { earthAt } from '../fight/earth.ts';
@@ -34,6 +34,14 @@ const WALL_M = 0.8;
 const AIR_S = 4;
 const BANKED = Object.freeze({ collected: true, expired: true });
 
+/** What fell in a wall of the village is laid beside it: nobody walks over what lies in a house. */
+function outOfTheHouse(p: Point, floor: (x: number, z: number) => number | null, walled: (x: number, z: number) => boolean) {
+  for (let r = 1; r <= 7; r += 0.5) for (let i = 0; i < 16; i++) {
+    const x = p.x + Math.cos(i * Math.PI / 8) * r, z = p.z + Math.sin(i * Math.PI / 8) * r, y = floor(x, z);
+    if (y !== null && Math.abs(y - p.y) < 3 && !walled(x, z)) { p.x = x; p.y = y; p.z = z; return; }
+  }
+}
+
 /**
  * One step of a crate, its position its foot: out, down, landed once (`landed: true` in that step's answer, `landedAt` its
  * age then), then waiting. Left far behind or too long it is banked like any pickup, so none is ever lost.
@@ -41,20 +49,23 @@ const BANKED = Object.freeze({ collected: true, expired: true });
 const stepCrate: DropStep = (crate, delta, ctx) => {
   const p = crate.position, v = crate.velocity;
   const floor = (x: number, z: number) => { const y = ctx.groundYAt(x, z, p.y + 0.3); return y !== null && Number.isFinite(y) ? y : null; };
+  const walled = (x: number, z: number) => !!ctx.wallAt?.(x, z, p.y + 1);
   crate.age += delta;
   if (crate.landedAt === undefined) {
     v.y -= 14 * delta;
     let x = p.x + v.x * delta, z = p.z + v.z * delta, gy = floor(x, z);
-    if (gy !== null && gy > p.y + WALL_M) { v.x = 0; v.z = 0; x = p.x; z = p.z; gy = floor(x, z); }
+    if (gy !== null && gy > p.y + WALL_M || walled(x, z) && !walled(p.x, p.z)) { v.x = 0; v.z = 0; x = p.x; z = p.z; gy = floor(x, z); }
     p.x = x; p.z = z; p.y += v.y * delta;
     if (gy === null ? crate.age <= AIR_S : v.y >= 0 || p.y > gy) return { collected: false };
     if (gy !== null) p.y = gy;
+    if (walled(p.x, p.z)) outOfTheHouse(p, floor, walled);
     crate.landedAt = crate.age;
     return { collected: false, landed: true };
   }
   const pp = ctx.playerPos;
   const away = Math.hypot(pp.x - p.x, pp.z - p.z), up = pp.y - p.y;
   if (away > REACH_M && (crate.age >= PICKUP_LIFETIME_S || away > PICKUP_CULL_RANGE)) return BANKED;
+  if (walled(p.x, p.z)) outOfTheHouse(p, floor, walled); // the village's houses come a few seconds into a visit
   const gy = floor(p.x, p.z);
   if (gy !== null) p.y = gy;
   return { collected: crate.age - crate.landedAt > REST_S && away <= REACH_M && up > -1.5 && up < 4 };

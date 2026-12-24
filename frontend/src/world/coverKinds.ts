@@ -2,21 +2,21 @@
 // (world/coverProps.ts), the renderer models them (render/coverModels.ts). Append at the end: a kind's number is the
 // index into this list on both sides of the worker.
 //
-// `lod` is where the light model takes over (by the chunk: the detailed one stands up to a chunk further) and `reach` where the last one has shrunk away, metres at the high tier;
+// `lod` is where the light model takes over (small ones each by its own distance, the rest by the chunk, so up to a chunk further) and `reach` where the last one has shrunk away, metres at the high tier;
 // `share` marks a kind a lower tier may thin (small and many); `casts` one whose shadow is worth drawing,
 // `drape` one that lies on the ground and follows it corner by corner.
 const kind = <const N extends string>(name: N, lod: number, reach: number, more: { share?: boolean; casts?: boolean; drape?: boolean } = {}) => Object.freeze({ name, lod, reach, share: false, casts: false, drape: false, ...more });
 
 export const COVER_KINDS = Object.freeze([
-  kind('daisy', 8, 46, { share: true }),
-  kind('poppy', 10, 60, { share: true }),
-  kind('bluebell', 8, 46, { share: true }),
-  kind('buttercup', 7, 42, { share: true }),
+  kind('daisy', 10, 46, { share: true }),
+  kind('poppy', 12, 60, { share: true }),
+  kind('bluebell', 10, 46, { share: true }),
+  kind('buttercup', 9, 42, { share: true }),
   kind('lupin', 12, 76),
   kind('crocus', 6, 40, { share: true }),
   kind('moonbell', 16, 76),
   kind('fern', 9, 56, { share: true }),
-  kind('broadleaf', 12, 66),
+  kind('broadleaf', 14, 70, { casts: true }),
   kind('bush', 12, 80, { casts: true }),
   kind('rosebush', 12, 80, { casts: true }),
   kind('sapling', 12, 80, { casts: true }),
@@ -39,6 +39,10 @@ export const COVER_KINDS = Object.freeze([
   kind('shells', 5, 24, { share: true, drape: true }),
   kind('reeds', 12, 70),
   kind('lilypads', 12, 60),
+  kind('plume', 12, 74, { share: true }),
+  kind('campion', 10, 50, { share: true }),
+  kind('banana', 18, 90, { casts: true }),
+  kind('treefern', 20, 96, { casts: true }),
 ]);
 export type CoverName = (typeof COVER_KINDS)[number]['name'];
 export const COVER_KIND = Object.freeze(Object.fromEntries(COVER_KINDS.map((k, i) => [k.name, i]))) as Readonly<Record<CoverName, number>>;

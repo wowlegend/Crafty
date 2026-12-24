@@ -19,7 +19,7 @@ export function GuardPad({ live }: { live: boolean }) {
     return () => { for (const gone of ['blur', 'pagehide']) window.removeEventListener(gone, drop); };
   }, [live]);
   useEffect(() => () => { if (finger.current !== null) playerFight.guard(false); }, []);
-  // A wave or a film that takes the hero off their feet lets go of the guard: the thumb is still down, so it goes up again after.
+  // A film lets go of the guard: the thumb is still down, so it goes up again after.
   useEffect(() => {
     if (!held) return undefined;
     const again = window.setInterval(() => playerFight.guard(true), 100);

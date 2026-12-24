@@ -22,6 +22,9 @@ function reach(el, what) {
   return { x, y, top };
 }
 
+/** Whether a press on `el` would reach it. */
+const free = (el) => { try { reach(el, ''); return true; } catch { return false; } };
+
 let gesture = -Infinity;
 const pressed = () => { gesture = performance.now(); };
 
@@ -180,4 +183,4 @@ function touch() {
   };
 }
 
-export const makeHands = (kind) => (kind === 'touch' ? touch() : mouse());
+export const makeHands = (kind) => ({ free, ...(kind === 'touch' ? touch() : mouse()) });

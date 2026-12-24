@@ -31,11 +31,28 @@ export function heft(e: Mob) {
 
 const RATE = 11; // the share of what is left, a second
 
+/** Whom the player's own blade is on its way to (fight/edge.ts), and what has thrown them since: it waits for the blade, which would
+ *  else cut the air where they stood. */
+const due = new Map<Mob, { x: number; z: number; toss: number } | null>();
+export const bladeDue = (e: Mob) => { due.set(e, null); };
+/** The blade is there: what waited for it. */
+export function bladeMet(e: Mob) { const t = due.get(e); due.delete(e); return t ?? null; }
+/** The blade is through: whoever it has not met after all is thrown now. */
+export function bladeThrough(now: number) {
+  for (const [e, t] of [...due]) { due.delete(e); if (t) slideMob(e, t.x, t.z, Math.hypot(t.x, t.z), now, t.toss); }
+}
+
 /** Throw `e` `metres` along (dx, dz) from world time `now`; `toss` metres up for the blows that lift it. */
 export function slideMob(e: Mob | null | undefined, dx: number, dz: number, metres: number, now: number, toss = 0) {
   if (!e || e.isStatic || e.isNPC || e.crusted || isFrozen(e, now) || !(metres > 0)) return;
   const d = Math.hypot(dx, dz);
   if (d < 1e-3) return;
+  if (due.has(e) && e.health > 0) {
+    const t = due.get(e);
+    if (!t || metres >= Math.hypot(t.x, t.z)) due.set(e, { x: (dx / d) * metres, z: (dz / d) * metres, toss });
+    e.knockback = null;
+    return;
+  }
   const m = metres * heft(e);
   throwMob(e, (dx / d) * m, (dz / d) * m);
   // Thrown, not drawn along: a hole that pulls at a body every frame does not beat it against the wall between them.

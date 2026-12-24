@@ -22,10 +22,12 @@ describe('the recorded bank', () => {
     expect(statSync(BANK).size).toBeLessThan(1_250_000); // one picture's worth, fetched after the first tap while the synth voices play
   });
 
-  it('puts every take in the live bank over the synth voice', async () => {
+  it('puts every sound in the live bank over the synth voice, a short one with its first take out', async () => {
     const sounds = { swing: 'synth' };
     const n = await loadRecordedVoices(ctx(async () => buffer(new Float32Array(480).fill(0.5))), sounds, { get: served(file()) });
-    expect(n).toBe(Object.values(manifest.voices).flat().length);
+    expect(n).toBe(Object.keys(manifest.voices).length);
+    expect([sounds.swing.takes.length, sounds.roar.takes.length]).toEqual([1, 0]);
+    await sounds.swing.heard();
     expect(sounds.swing.takes).toHaveLength(manifest.voices.swing.length);
   });
 
@@ -40,6 +42,7 @@ describe('the recorded bank', () => {
       if (new Uint8Array(b).slice(0, 40).join() === slam) throw new Error('no');
       return buffer(new Float32Array(480).fill(0.5));
     }), sounds, { get: served(whole) });
+    await Promise.all([sounds.slam.heard(), sounds.swing.heard()]);
     expect(sounds.slam.takes).toHaveLength(manifest.voices.slam.length - 1);
     expect(sounds.swing.takes).toHaveLength(manifest.voices.swing.length);
   });

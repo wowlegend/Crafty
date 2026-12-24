@@ -6,6 +6,7 @@
 import type { Object3D } from 'three';
 import { BodyMotion, lead, ramp, type Play } from './body.ts';
 import { yawAt, type Clip, type Motion } from './pack.ts';
+import { stanceOf } from './stance.ts';
 
 /** What the game knows of the hero this frame, in the world's own metres and radians. */
 export interface Told {
@@ -117,7 +118,7 @@ export class LivingBody extends BodyMotion {
   constructor(root: Object3D, motion: Motion, size = 1) {
     super(root, motion, motion.clips.has('idle') ? 'idle' : 'ready');
     this.size = size;
-    const ix = (n: string) => motion.joints.indexOf(n), off = (n: string) => Float32Array.from((root.getObjectByName(n)?.position ?? { toArray: () => [0, 0, 0] }).toArray() as number[]);
+    const stance = stanceOf(root), ix = (n: string) => motion.joints.indexOf(n), off = (n: string) => Float32Array.from(stance.get(n) ?? [0, 0, 0]);
     this.at = { hips: ix('hips'), spine: ix('spine'), chest: ix('chest'), neck: ix('neck'), head: ix('head') };
     const arm = (s: string): Arm => {
       const toFore = off(`fore_${s}`), toHand = off(`hand_${s}`);

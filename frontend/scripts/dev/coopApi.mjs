@@ -1,7 +1,8 @@
-// Serves /api/coop from `vite dev` and `vite preview` with the rules Vercel runs and a store in this process's memory,
+// Serves /api/coop and /api/relay from `vite dev` and `vite preview` with the rules Vercel runs and a store in this process's memory,
 // so two tabs can meet with no network. A build never loads it.
 import { Readable } from 'node:stream';
-import { cloudflareTurn, createCoopHandler, createRooms } from '../../api/_coop/rooms.js';
+import { createCoopHandler, createRooms } from '../../api/_coop/rooms.js';
+import { onUpgrade } from '../../api/_coop/relay.js';
 
 export function memoryStore(now = Date.now) {
   const held = new Map();
@@ -18,11 +19,14 @@ export function memoryStore(now = Date.now) {
 
 export function coopApi() {
   const serve = (server) => {
+    const rooms = createRooms({ store: memoryStore() });
     const handle = createCoopHandler({
-      rooms: createRooms({ store: memoryStore(), mintTurn: cloudflareTurn(process.env) }),
+      rooms,
       // Every tab here is the same caller, and a play spec opens rooms as fast as it can.
       limit: () => true,
     });
+    const upgrade = onUpgrade({ rooms, limit: () => true });
+    server.httpServer?.on('upgrade', (req, socket, head) => { if (/^\/api\/relay(\?|$)/.test(req.url)) upgrade(req, socket, head); });
     server.middlewares.use('/api/coop', async (req, res, next) => {
       try {
         const hasBody = req.method !== 'GET' && req.method !== 'HEAD';
