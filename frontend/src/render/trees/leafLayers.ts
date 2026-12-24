@@ -19,7 +19,7 @@ export const FIRST_BARK = LAYER.barkOak;
 /** One size of an array: every layer's texels, one layer after another. */
 export interface LeafLevel { data: Uint8Array<ArrayBuffer>; width: number; height: number }
 /** The two arrays, mips and all. */
-export interface LeafLayers { detail: LeafLevel[]; relief: LeafLevel[]; /** What they are packed as (render/packPictures.ts); plain without. */ format?: number }
+export interface LeafLayers { detail: LeafLevel[]; relief: LeafLevel[]; /** What they are packed as (render/packPictures.ts); plain without. */ format?: number; /** Why the pictures could not be had, where the plain ones stand in. */ lost?: string }
 
 /** A small seeded generator (mulberry32). */
 export function rng(seed: number) {
@@ -120,5 +120,5 @@ export async function fetchLeafLayers(at = '/foliage/') {
       }
     }
   };
-  try { const [detail, relief] = await Promise.all([read('detail'), read('relief')]); return unpackLayers(detail, relief); } catch { return plainLayers(); }
+  try { const [detail, relief] = await Promise.all([read('detail'), read('relief')]); return unpackLayers(detail, relief); } catch (e) { return { ...plainLayers(), lost: String(e) }; }
 }
