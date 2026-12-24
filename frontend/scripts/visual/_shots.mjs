@@ -8,7 +8,7 @@
 //   ready     runs in the page before the film, with { S, store, use, clock, step }: what stands in the picture
 //   wait      ms of real time for what `ready` put there to load, `each` keeping its place
 //   begin     runs in the page as the film starts
-//   each      runs in the page before every frame, with { t, ms, ...the same }
+//   each      runs in the page before every frame, with { t, ms, ...the same }; `window.__film.over = true` ends it sooner
 //   loop      the seconds its end is laid over its beginning, so it comes round with no cut (0: it does not)
 
 const TAU = Math.PI * 2;
@@ -296,6 +296,7 @@ const mining = ({ S, ms }) => {
     const o = M.ore(b, 14);
     strike(o);
     if (!o) M.over ??= ms;
+    if (ms > (M.over ?? M.since + 7000) + 1200) window.__film.over = true;
   }
 };
 const ease = (t) => { const k = Math.min(1, Math.max(0, t)); return k * k * (3 - 2 * k); };
@@ -304,7 +305,7 @@ const lerp = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
 export const SHOTS = {
   fight: { size: [1280, 640], query: '&powers=weave', at: 0.07, weather: 'clear', seconds: 5.4, ready: duel, each: fighting, begin: () => {}, wait: 2500 },
   battle: { size: [1280, 720], at: 0.07, weather: 'clear', seconds: 17, ready: battle, each: dueller, begin: () => {}, wait: 2500 },
-  mine: { size: [1280, 720], at: 0.17, weather: 'clear', seconds: 42, ready: mine, each: mining, begin: () => {}, wait: 12000 },
+  mine: { size: [1280, 720], at: 0.17, weather: 'clear', seconds: 60, ready: mine, each: mining, begin: () => {}, wait: 12000 },
   giant: { size: [1280, 640], at: 0.1, weather: 'fair', seconds: 7.2, loop: 0.8, where: island, begin: wake, wait: 1500,
     camera: (t, p) => ({ eye: inPlace(p, [13 - ease(t) * 3, 2.4 + ease(t) * 0.6, 72 - ease(t) * 5]), look: inPlace(p, [0, 9 + ease(t * 1.4) * 7.5, 0]), fov: 63 }) },
   ship: { size: [1280, 640], at: 0.44, weather: 'fair', seconds: 5, loop: 0.8, where: atSea, each: sailing, wait: 1500,
