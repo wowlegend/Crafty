@@ -2,10 +2,10 @@
 import type { Journal } from '../quests/journal.ts';
 import type { Line } from '../i18n/i18n.ts';
 import type { Teller } from '../missions/secrets/tales.ts';
-import type { Triple } from '../types/place.ts';
+import type { Flat, Triple } from '../types/place.ts';
 import type { NeighbourRole } from '../world/hubLayout.ts';
 import type { ComponentType } from 'react';
-import type { AddNotification, Published, QuestSpine, SetState, ShrineKey, Slice, SpinePlace } from './gameState.ts';
+import type { AddNotification, Published, QuestSpine, SetState, ShrineKey, Slice } from './gameState.ts';
 
 export interface StoryFields {
   /** The treasure in the wild, shut (drops/useTreasureChests.ts); `resolved` once the ground under it was known. */
@@ -14,12 +14,16 @@ export interface StoryFields {
   /** The Journal as it is saved (quests/journal.ts). */
   questState: Partial<Journal> | null;
   questSpine: QuestSpine | null;
-  spineCard: { mode: 'offer' | 'taken' | 'done' | 'wait'; index: number; who?: string; at: number; /** A village story's teller, in place of a beat (missions/secrets/tales.ts). */ tale?: Teller } | null;
-  /** What the story has to say when the player talks to `who`: it took the talk, it only reminds, or it has nothing. */
-  spineTalk: Published<(role: NeighbourRole | undefined, who: string) => 'took' | 'wait' | null>;
-  spineViews: { Card: ComponentType; Objective: ComponentType; open(spine: QuestSpine | null): boolean; target(spine: QuestSpine | null): SpinePlace | null } | null;
+  spineCard: { mode: 'offer' | 'done' | 'wait'; index: number; who?: string; at: number; /** A village story's teller, in place of a beat (missions/secrets/tales.ts). */ tale?: Teller } | null;
+  /** What the story has to say when the player talks to `who`: it took the talk, or it has nothing. */
+  spineTalk: Published<(role: NeighbourRole | undefined, who: string) => 'took' | null>;
+  spineViews: { Card: ComponentType } | null;
   /** What a new player's first fight asks of them now, a dictionary key (night/firstFight.ts). */
   coach: Line | null;
+  /** Where that is: a monster on its way, or what one dropped. */
+  coachAt: (Flat & { foe: boolean }) | null;
+  /** A new player's opening has begun, or cannot (night/opening.ts): the curtain before it is up (ui/Curtain.tsx). */
+  opened: boolean;
   addNotification: AddNotification | null;
   onSpellCast: Published<() => void>;
   onSpellHit: Published<() => void>;
@@ -45,6 +49,8 @@ export const story = (set: SetState) => ({
   spineViews: null,
   // The first fight's line (night/firstFight.ts).
   coach: null,
+  coachAt: null,
+  opened: false,
   // One list for as long as nothing in it changes, so no reader makes a new empty one of its own at every look.
   treasureChestsList: [],
   openNearbyChest: null,

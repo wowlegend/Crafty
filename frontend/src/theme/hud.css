@@ -129,10 +129,16 @@
 .compass-mark[data-followed='true'] { color: rgb(var(--ui-magic)); font-weight: 700; }
 .compass-needle { width: 0; height: 0; margin-top: 3px; border: 5px solid transparent; border-top: 0; border-bottom: 6px solid rgb(var(--ui-accent-raise)); filter: drop-shadow(0 0 1px rgb(var(--ui-ink))) drop-shadow(0 0 5px rgb(var(--ui-ember))); }
 .objective { display: flex; align-items: baseline; justify-content: center; gap: 8px; margin-top: 5px; font-size: 18px; line-height: 1.2; text-align: center; text-wrap: balance; }
+.ring-glyph { flex: none; align-self: center; overflow: visible; } .ring-glyph path { fill: rgb(var(--ui-text) / 0.34); stroke: rgb(var(--ui-ink) / 0.7); stroke-width: 1.2; }
+.ring-glyph path[data-on] { fill: rgb(var(--ui-mended)); filter: drop-shadow(0 0 3px rgb(var(--ui-mended) / 0.8)); }
+.fire-left { display: flex; align-items: center; justify-content: center; gap: 3px; margin-top: 5px; color: rgb(var(--ui-ember)); }
+.fire-left i { width: 20px; height: 6px; background: rgb(var(--ui-ink) / 0.7); box-shadow: 0 0 0 1px rgb(var(--ui-text) / 0.3); }
+.fire-left i[data-on] { background: rgb(var(--ui-ember)); box-shadow: 0 0 6px rgb(var(--ui-ember) / 0.8); }
 .objective small { font-size: 16px; color: rgb(var(--ui-accent-raise)); }
 @media (max-width: 1000px) { .hud:is([data-hud='tall'], [data-hud='keys']) .way { width: 300px; } }
 @media (max-width: 900px) { .hud[data-hud='tall'] .way { top: calc(var(--t) + 74px); width: 320px; } }
-.hud[data-hud='phone'] .way { top: calc(var(--t) + 62px); width: 188px; min-width: 0; }
+/* upright, it has what the powers and the small map leave between them */
+.hud[data-hud='phone'] .way { top: calc(var(--t) + 62px); left: calc(var(--l) + 38px); right: calc(var(--r) + 82px); width: auto; min-width: 0; transform: none; }
 .hud[data-hud='short'] .way { width: 214px; min-width: 0; }
 .hud:is([data-hud='phone'], [data-hud='short']) .objective { font-size: 15px; margin-top: 2px; }
 .hud[data-hud='short'] .objective { width: max-content; max-width: calc(100vw - 2 * (env(safe-area-inset-right) + 204px)); } /* as far as the small map */
@@ -248,8 +254,8 @@ button.act.cut { position: absolute; }
 .says-next { margin-top: 8px; font-size: 16px; color: rgb(var(--ui-magic)); }
 /* thumbs hold the bottom, so there it is said at the top, in place of the errand and the fight for as long as it takes */
 .hud:not([data-hud='keys']) .says { bottom: auto; top: calc(var(--t) + 44px); }
-.hud:not([data-hud='keys']):has(.says) :is(.objective, .fight) { visibility: hidden; }
-.hud[data-hud='phone'] .says { top: calc(var(--t) + 128px); padding: 18px 20px; }
+.hud:not([data-hud='keys']):has(.says) :is(.objective, .fight), .hud:not([data-hud='keys']):has(.earned) .objective { visibility: hidden; }
+.hud[data-hud='phone'] .says { top: calc(var(--t) + 158px); padding: 18px 20px; }
 .hud[data-hud='short'] .says { top: calc(var(--t) + 34px); padding: 8px 26px; width: min(440px, calc(100vw - 420px)); }
 @media (max-width: 900px) { .hud[data-hud='tall'] .says { top: calc(var(--t) + 122px); } }
 .hud:is([data-hud='phone'], [data-hud='short']) .says-who { font-size: 18px; }
@@ -347,6 +353,7 @@ button.sea-map.cut { position: absolute; }
 
 /* ── A level gained; a little experience gained ── */
 .levelup { position: absolute; left: 0; right: 0; top: 24%; text-align: center; }
+.hud[data-hud='phone'] .levelup { top: 40%; } /* under the news */
 .levelup-n { font: 700 clamp(46px, 7vw, 76px)/1 theme('fontFamily.display'); color: rgb(var(--ui-accent-raise)); text-shadow: 0 0 2px rgb(var(--ui-ink)), 0 2px 10px rgb(var(--ui-ink) / 0.9), 0 0 46px rgb(var(--ui-ember)); }
 .levelup-rule { width: min(420px, 66vw); height: 5px; margin: 12px auto 0; background: linear-gradient(rgb(var(--ui-accent-raise)), rgb(var(--ui-accent-raise))) 50% 50% / 5px 5px no-repeat, linear-gradient(90deg, transparent, rgb(var(--ui-accent)) 46%, transparent 46% 54%, rgb(var(--ui-accent)) 54%, transparent) 50% 50% / 100% 1.5px no-repeat; }
 .gain { position: absolute; left: 50%; bottom: calc(var(--b) + 92px); font: 600 19px/1 theme('fontFamily.display'); color: rgb(var(--ui-accent-raise)); }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { A_DAY, AWAKE_MS, count, FILLED, MOST_WORLDS, pick, PRICE, spent, type Known } from '../../cloud/budget.ts';
+import { A_DAY, AGENTS_A_WORLD, ALONE_MS, aloneSpent, AWAKE_MS, count, FILLED, MOST_AGENTS, MOST_WORLDS, pick, PRICE, spent, takesAgent, type Known } from '../../cloud/budget.ts';
 import { makeRules } from '../../src/open/rules.ts';
 
 const T = Date.UTC(2026, 11, 24, 12);
@@ -14,6 +14,24 @@ describe('where a newcomer goes', () => {
   });
   it('is not kept from a world that went silent with people in it', () => {
     expect(pick(worlds(FILLED), T + AWAKE_MS * 3)).toBe('open-1');
+  });
+});
+
+describe('where an agent goes', () => {
+  const with_ = (...of: [people: number, agents: number][]) => new Map<string, Known>(of.map(([people, agents], i) => [`open-${i + 1}`, { people, agents, at: T }]));
+  it('is to people who have a place for one more, and else to a world of its own while agents have a share of the day', () => {
+    const w = with_([9, AGENTS_A_WORLD], [3, 1], [2, 2]);
+    expect([pick(w, T, { mayWake: true }), pick(with_([2, 2]), T, { mayWake: false }), pick(with_([2, 2], [0, 0]), T, { mayWake: true })]).toEqual(['open-2', null, 'open-1']);
+  });
+  it('is nowhere when there are sixty', () => {
+    const w = with_(...Array.from({ length: MOST_AGENTS / AGENTS_A_WORLD }, (): [number, number] => [7, AGENTS_A_WORLD]), [1, 0]);
+    expect([pick(w, T, { mayWake: true }), pick(w, T), takesAgent(w, 'open-11', T, true)]).toEqual([null, 'open-1', false]);
+  });
+  it('is back where it was, but wakes no world when agents had their share', () => {
+    const w = with_([0, 0], [2, 1], [1, 1]);
+    expect(['open-1', 'open-2', 'open-3'].map((n) => takesAgent(w, n, T, false))).toEqual([false, true, false]);
+    const used = count(undefined, { ms: ALONE_MS, words: 0, rows: 0 }, T, true);
+    expect([aloneSpent(used, T), spent(used, T), aloneSpent(used, T + 86_400_000)]).toEqual([true, false, false]);
   });
 });
 

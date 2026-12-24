@@ -57,15 +57,15 @@ export function stripComments(src: string) {
 }
 
 /**
- * Dynamic call sites, e.g. t(`spell.${s.spell}`). Returns the static PREFIXES, so `spell.fire` can be
+ * Dynamic call sites, e.g. t(`spell.${s.spell}`), and keys made first and asked for later (a card's title: `mission.${id}.title`). Returns the static PREFIXES, so `spell.fire` can be
  * recognised as reachable even though no literal names it. This is deliberately generous: a key wrongly
  * called reachable costs a translator one stale line, while a key wrongly called dead is unrecoverable
  * copy.
  */
 export function dynamicPrefixes(sources: readonly string[]) {
   const out = new Set<string>();
-  const re = /(?<![A-Za-z0-9_$])t\(\s*`([^`$]*)\$\{/g;
-  for (const src of sources) for (const m of src.matchAll(re)) if (m[1]) out.add(m[1]);
+  const re = /(?:(?<![A-Za-z0-9_$])t\(\s*`([^`$]*)|`([a-z]\w*\.(?:\w+\.)*))\$\{/g;
+  for (const src of sources) for (const m of src.matchAll(re)) { const at = m[1] || m[2]; if (at) out.add(at); }
   return [...out];
 }
 

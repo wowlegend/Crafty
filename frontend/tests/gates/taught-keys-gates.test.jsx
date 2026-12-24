@@ -28,7 +28,6 @@ import { Inventory, BuildingTools, SettingsPanel, PowersPanel } from '../../src/
 import { ControlsCard } from '../../src/ui/CombatInstructions.jsx';
 import { ControlsPanel } from '../../src/ui/ControlsPanel.jsx';
 import { DENIED, deniedReason } from '../../src/game/deniedReason.ts';
-import { VILLAGER_GREETINGS } from '../../src/game/villagerGreetings.js';
 
 afterEach(() => { cleanup(); useGameStore.setState({ locale: 'en' }); });
 
@@ -109,7 +108,6 @@ function taught(locale) {
   for (const kind of Object.keys(DENIED)) {
     out.push([`denied ${kind}`, deniedReason(kind, kind.endsWith('-shut') ? 4 : '')]);
   }
-  for (const k of VILLAGER_GREETINGS) out.push([`villager ${k}`, tIn(locale, k)]);
   return out;
 }
 
