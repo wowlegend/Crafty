@@ -155,7 +155,7 @@ button.lit-row:hover, button.lit-row:focus-visible, .lit-row[aria-pressed='true'
    mark stands in the sky and the list at the thumb. */
 .title { position: fixed; inset: 0; z-index: 9999; overflow: hidden; color: rgb(var(--ui-text)); font-family: theme('fontFamily.body'); }
 .meadow { position: absolute; inset: 0; overflow: hidden; }
-.meadow img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 78% 60%; background: #7FA6C4 center / cover; user-select: none; }
+.meadow img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 78% 70%; background: #7FA6C4 center / cover; user-select: none; }
 .meadow-land { position: absolute; inset: 0; animation: meadow-settle 6s cubic-bezier(0.16, 0.6, 0.3, 1) both; }
 .meadow-alive { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
 .meadow-alive[data-up] { opacity: 1; transition: opacity 400ms; }
@@ -185,7 +185,7 @@ button.lit-row:hover, button.lit-row:focus-visible, .lit-row[aria-pressed='true'
 
 @media (max-aspect-ratio: 1/1) {
   .meadow img { object-position: 50% 34%; }
-  .title-shade { background: linear-gradient(0deg, rgb(5 14 20 / 0.82), rgb(5 14 20 / 0.46) 30%, transparent 46%), linear-gradient(180deg, rgb(5 14 20 / 0.34), transparent 30%); }
+  .title-shade { background: linear-gradient(0deg, rgb(5 14 20 / 0.84), rgb(5 14 20 / 0.58) 20%, rgb(5 14 20 / 0.18) 34%, transparent 42%), linear-gradient(180deg, rgb(5 14 20 / 0.34), transparent 30%); }
   .title-stage { justify-content: space-between; align-items: center; padding: max(7vh, env(safe-area-inset-top)) 5vw max(11vh, calc(env(safe-area-inset-bottom) + 80px)); }
   .title-mark { width: min(92vw, 620px); margin: 0; text-align: center; }
   .title-tagline { margin-left: 0; font-size: clamp(16px, 2.5vw, 21px); }
