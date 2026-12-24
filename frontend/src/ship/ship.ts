@@ -200,9 +200,9 @@ const FAR_M = 60;
 const BELL_M = 4.5, EDGE_M = 6;
 let calledAt = -Infinity, askedAt = -Infinity, calls: 'bell' | 'call' | null = null;
 const isAboard = (q: Vec) => besideHer(q) === 0 && q.y > hull.y + 1;
-/** Whether the player at `p` (eye) stands where she can be called from, with her far off and empty. */
+/** Whether the player at `p` (eye) stands where she can be called from, with her far off and nobody awake on her. */
 function mayCall(p: Vec): 'bell' | 'call' | null {
-  if (helm() !== NOBODY || Math.hypot(p.x - hull.x, p.z - hull.z) < FAR_M || players().some(isAboard)) return null;
+  if (helm() !== NOBODY || Math.hypot(p.x - hull.x, p.z - hull.z) < FAR_M || players().some((q) => !q.away && isAboard(q))) return null;
   const here = seaHere();
   const b = seaToWorld(here, BELL.x, BELL.z);
   if (Math.hypot(p.x - b.x, p.z - b.z) < BELL_M) return 'bell';

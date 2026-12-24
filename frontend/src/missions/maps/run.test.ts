@@ -111,8 +111,8 @@ it('a fall on the world\'s own land by the coast is the nearest light\'s; one at
   expect(fall(coast[0])).not.toBeNull();
 });
 
-it('a whistle never takes her from under a friend on her deck, and says so', () => {
-  const { land } = w.isle('wreck'), hull = shipDoor.hull(), friend = { id: 1, self: false, x: 0, y: 0, z: 0, alive: true };
+it('a whistle never takes her from under a friend on her deck, and says so, unless that friend is looking at something else', () => {
+  const { land } = w.isle('wreck'), hull = shipDoor.hull(), friend = { id: 1, self: false, x: 0, y: 0, z: 0, alive: true, away: false };
   load({ m1: true }, true);
   stand(land.shore);
   const away = w.isle('reef').land;
@@ -120,6 +120,10 @@ it('a whistle never takes her from under a friend on her deck, and says so', () 
   const whistle = () => { s.said.length = 0; expect(run.use()).toBe(true); return [s.said[0], Math.hypot(hull.x - land.x, hull.z - land.z) < 1]; };
   setFriends([Object.assign(friend, { x: hull.x, y: hull.y + 3, z: hull.z })]);
   expect(whistle()).toEqual(['mission.maps.said.taken', false]);
+  friend.away = true;
+  expect(whistle()).toEqual(['mission.maps.said.whistle', true]);
+  friend.away = false;
+  shipDoor.moor(away);
   Object.assign(friend, { x: away.shore.x, y: away.shore.y + 1.6, z: away.shore.z });
   expect(whistle()).toEqual(['mission.maps.said.whistle', true]);
 });
