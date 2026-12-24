@@ -16,7 +16,7 @@ describe('the missions\' halls', () => {
       const n = b.position.length / 3;
       expect(b.position.every(Number.isFinite), stuff).toBe(true);
       expect(b.index.reduce((a, i) => Math.max(a, i), 0), stuff).toBeLessThan(n);
-      expect(b.normal.length + b.color.length + b.lit.length, stuff).toBe(n * 9);
+      expect(b.normal.length + b.color.length + b.lit.length, stuff).toBe(n * 10);
       triangles += b.index.length / 3;
     }
     expect(triangles).toBeGreaterThan(300);

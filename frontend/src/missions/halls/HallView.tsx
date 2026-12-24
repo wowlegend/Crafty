@@ -13,7 +13,7 @@ function geometry(b: Baked) {
   g.setAttribute('position', new THREE.BufferAttribute(b.position, 3));
   g.setAttribute('normal', new THREE.BufferAttribute(b.normal, 3, true));
   g.setAttribute('tone', new THREE.BufferAttribute(b.color, 3, true));
-  g.setAttribute('lit', new THREE.BufferAttribute(b.lit, 3, true));
+  g.setAttribute('lit', new THREE.BufferAttribute(b.lit, 4, true));
   g.setIndex(new THREE.BufferAttribute(b.index, 1));
   return g;
 }

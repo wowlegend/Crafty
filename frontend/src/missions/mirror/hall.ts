@@ -266,7 +266,7 @@ const EAVES: Section = [[0, 0], [0.1, 0.04], [0.1, 0.14], [0.12, 0.3], [0.3, 0.4
 /** Out of doors: ashlar, eaves along every roof, the porch's columns and its gable, and frames round the two ways in. */
 function outside(m: Mason) {
   const eaves = (x: number, h: number, z: number) => (h > 3 && !solid(x, h + 1, z) ? EAVES : null);
-  layPlan(m, { plan: mirrorPlan(), block: BLOCK_ID.tidestone, ground: GROUND, skip, stuff: 'carved', edge: eaves, tone: (at, [, j]) => (j > 0 ? mix(IVORY, SLATE, 0.3) : at[1] < 0 ? mix(IVORY, ROSE, 0.6) : IVORY) });
+  layPlan(m, { plan: mirrorPlan(), block: BLOCK_ID.tidestone, ground: GROUND, skip, stuff: 'carved', edge: eaves, tone: (at, [, j]) => dim(j > 0 ? mix(IVORY, SLATE, 0.35) : at[1] < 0 ? mix(IVORY, ROSE, 0.6) : IVORY, 0.72) }); // the sun burns white stone out
   const front: Face = (s, t, o) => [s, t, 14 + o], back: Face = (s, t, o) => [s, t, -37 - o];
   frameOn(m, 'carved', front, -1, 2, 4, FRAME, CREAM);
   frameOn(m, 'carved', back, -1, 2, 4, FRAME, CREAM);
@@ -276,12 +276,12 @@ function outside(m: Mason) {
   for (const [x, i, at] of [[-7, -1, [4.7, 11.3]], [8, 1, [4.7, 8, 11.3]], [-12, -1, [-7.3, -4, -0.7]], [-6, -1, [-34.3, -31]], [7, 1, [-34.3, -31]]] as const) for (const z of at) window(m, (s, t, o) => [x + i * o, t, z + s], 0, 1.7, 2.2, 5.1, z, 0.22);
   // The gable: a low three-cornered front on the porch's roof, with the sun in it.
   const g: Face = (s, t, o) => [0.5 + s, 7 + t, 17.55 + o], w = 6.7, up = 2.5;
-  m.flat('carved', [g(-w, 0, 0), g(w, 0, 0), g(0, up, 0)], [0, 0, 1], CREAM);
+  m.flat('carved', [g(-w, 0, 0), g(w, 0, 0), g(0, up, 0)], [0, 0, 1], dim(mix(SKY, IVORY, 0.35), 0.7));
   m.flat('carved', [g(-w, 0, -0.5), g(w, 0, -0.5), g(0, up, -0.5)], [0, 0, -1], IVORY);
   const rake = [[-0.5, 0], [0.32, 0], [0.38, 0.12], [0.36, 0.26], [-0.5, 0.3]] as const;
-  for (const e of [-1, 1]) m.loft('carved', [[w + 0.35, -0.05], [w / 2, up / 2 + 0.03], [0, up + 0.1]].map(([s, t]) => rake.map(([o, q]) => g(e * s, t + q, o))), IVORY, { inside: () => g(e * w * 0.5, up * 0.5 + 0.1, -0.1) });
-  moulding(m, 'carved', g, -w - 0.2, w + 0.2, 0, [[-0.4, 0], [0.3, 0], [0.34, 0.12], [0.2, 0.2], [0, 0.2]], IVORY);
-  sun(m, g, 0, 0.55, 0.5, 1.5, 15, { half: true, proud: 0.08 });
+  for (const e of [-1, 1]) m.loft('carved', [[w + 0.35, -0.05], [w / 2, up / 2 + 0.03], [0, up + 0.1]].map(([s, t]) => rake.map(([o, q]) => g(e * s, t + q, o))), dim(IVORY, 0.75), { inside: () => g(e * w * 0.5, up * 0.5 + 0.1, -0.1) });
+  moulding(m, 'carved', g, -w - 0.2, w + 0.2, 0, [[-0.4, 0], [0.3, 0], [0.34, 0.12], [0.2, 0.2], [0, 0.2]], dim(IVORY, 0.75));
+  sun(m, g, 0, 0.55, 0.5, 1.6, 15, { half: true, proud: 0.08 });
 }
 
 /** A door's one leaf, its foot at 0 and its middle at 0: dark blue in a gold frame, with a sun that fills it and studs along its edges. */

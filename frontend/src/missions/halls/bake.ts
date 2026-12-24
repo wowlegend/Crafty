@@ -2,7 +2,7 @@
 // the smallest numbers that hold it.
 import { lightAt, type Heap, type Light, type Mason, type P3, type Stuff } from './mason.ts';
 
-/** One stuff's corners: place, way, colour times how open it is, the lamps' light on it, and the triangles. */
+/** One stuff's corners: place, way, colour times how open it is, the lamps' light on it with whether the sun can come there, and the triangles. */
 export interface Baked { position: Float32Array; normal: Int8Array; color: Uint8Array; lit: Uint8Array; index: Uint32Array }
 export type Hall = Partial<Record<Stuff, Baked>>;
 /** Colours and light are sent as bytes, this much to 255. */
@@ -19,10 +19,11 @@ export function bake(m: Mason, light: Light): Hall {
     return l;
   };
   for (const [stuff, h] of m.heaps) {
-    const color = new Uint8Array(h.p.length), lit = new Uint8Array(h.p.length), byte = (v: number) => Math.max(0, Math.min(255, Math.round((v / FULL) * 255)));
+    const color = new Uint8Array(h.p.length), lit = new Uint8Array((h.p.length / 3) * 4), byte = (v: number) => Math.max(0, Math.min(255, Math.round((v / FULL) * 255)));
     for (let i = 0; i < h.p.length; i += 3) {
       const l = at(h, i), shade = stuff === 'glass' || stuff === 'shaft' ? 1 : l.open ** 1.6 * (0.78 + 0.9 * l.day);
-      for (let c = 0; c < 3; c++) { color[i + c] = byte(h.c[i + c] * shade); lit[i + c] = byte(h.c[i + c] * l.lamps[c]); }
+      for (let c = 0; c < 3; c++) { color[i + c] = byte(h.c[i + c] * shade); lit[(i / 3) * 4 + c] = byte(h.c[i + c] * l.lamps[c]); }
+      lit[(i / 3) * 4 + 3] = Math.min(255, l.day * 1500);
     }
     hall[stuff] = { position: new Float32Array(h.p), normal: new Int8Array(h.n.map((v) => Math.round(v * 127))), color, lit, index: new Uint32Array(h.i) };
   }

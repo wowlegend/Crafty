@@ -184,7 +184,8 @@ export interface Lamp { at: P3; color: Tone; reach: number }
 export interface Light { lamps: readonly Lamp[]; solid: (x: number, h: number, z: number) => boolean; /** Over this height a free line of sight is the sky's. */ sky: number }
 /** Ways out from a corner, evenly over a ball. */
 const WAYS: readonly P3[] = Array.from({ length: 40 }, (_, k) => { const y = 1 - (2 * k + 1) / 40, r = Math.sqrt(1 - y * y), a = k * 2.39996; return [Math.cos(a) * r, y, Math.sin(a) * r]; });
-const WALK = [0.5, 1, 1.6, 2.4, 3.4, 4.8, 6.6, 9, 12];
+/** Never more than a block at a stride once it is out: a roof is one block thick. */
+const WALK = [0.5, 1, 1.6, 2.4, 3.3, 4.2, 5.1, 6, 6.9, 7.8, 8.7, 9.6, 10.5, 12];
 
 /**
  * How the blocks shade a place that looks along `n`, and what its lamps lay on it: `open` 0 to 1, how much of the room it sees; `sky` how
