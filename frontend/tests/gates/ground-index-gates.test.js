@@ -128,11 +128,14 @@ const same = (a, b) => a === b || (a !== null && b !== null && Math.abs(a - b) <
  */
 function compare({ index, world, meshes, whose }, [x0, x1, z0, z1], n, rnd) {
   const top = raycastTop(RAPIER, world), floor = raycastFloor(RAPIER, world, whose);
-  const seen = { asked: 0, floors: 0, walls: 0, buried: 0, none: 0, paired: 0 };
+  const seen = { asked: 0, floors: 0, walls: 0, buried: 0, none: 0, early: 0, paired: 0 };
+  // Two chunks share the half cell on each side of their border: until both have come the index says nothing of it, and the ray half a truth.
+  const come = (x, z) => [-0.4999, 0.4999].every((i) => [-0.4999, 0.4999].every((j) => meshes.has(`${chunkOf(x + 0.1 + i)}_${chunkOf(z + 0.1 + j)}`)));
   const wrong = [];
   for (let i = 0; i < n; i++) {
     let x = x0 + rnd() * (x1 - x0), z = z0 + rnd() * (z1 - z0);
     if (i % 2) { x = Math.floor(x) + 0.4; z = Math.floor(z) + 0.4; }
+    if (!come(x, z)) { seen.early++; if (index.topAt(x, z) !== null || index.floorAt(x, z, 30) !== null) wrong.push(`(${x}, ${z}) answers before its land has come`); continue; }
     const t = top(x, z);
     if (!same(t, index.topAt(x, z))) wrong.push(`top (${x}, ${z}): ray ${t}, index ${index.topAt(x, z)}`);
     const feet = i % 3 && t !== null ? t + rnd() * 6 - 5 : rnd() * 60;
@@ -171,11 +174,28 @@ describe('over the worker\'s own ground', () => {
       expect(r.floors, 'SETUP: floors asked for').toBeGreaterThan(5000);
       expect(r.walls, 'SETUP: columns with no floor in reach').toBeGreaterThan(500);
       expect(r.buried, 'SETUP: floors of caves, and under canopies').toBeGreaterThan(200);
-      expect(r.none, 'SETUP: columns off the chunks').toBeGreaterThan(20);
+      expect(r.early, 'SETUP: columns off the chunks, and on their rim').toBeGreaterThan(20);
       expect(r.paired / r.asked, 'answers put down to a pair of faces on one plane').toBeLessThan(0.01);
       g.world.free();
     });
   }
+});
+
+it('land that is still arriving answers as it will when all of it has come, or not at all', () => {
+  // On the rim of what was loaded a cave's floor could come without the land over it, and a monster made there stood 34 m under the hill.
+  const g = twoGrounds('smooth'), alone = createGroundIndex(), rnd = seeded(7), wrong = [], seen = { same: 0, none: 0 };
+  g.generate(-1, 1, -1, 1);
+  const { cx, cz, parts: [land, trees] } = g.meshes.get('0_0');
+  alone.setChunk(cx, cz, { positions: land.positions, indices: land.indices, treeShape: trees });
+  for (let i = 0; i < 20000; i++) {
+    const x = rnd() * (CHUNK_SIZE + 2) - 1, z = rnd() * (CHUNK_SIZE + 2) - 1, feet = rnd() * 60, a = alone.floorAt(x, z, feet), t = alone.topAt(x, z);
+    if (a === null && t === null) seen.none++;
+    else if (same(a, g.index.floorAt(x, z, feet)) && same(t, g.index.topAt(x, z))) seen.same++;
+    else wrong.push(`(${x.toFixed(2)}, ${z.toFixed(2)}) from ${feet.toFixed(1)}: ${a} and ${t} alone, ${g.index.floorAt(x, z, feet)} and ${g.index.topAt(x, z)} with its neighbours`);
+  }
+  expect(wrong.slice(0, 5), `${wrong.length} of ${seen.same + wrong.length}`).toEqual([]);
+  expect(seen.same / 20000, 'SETUP: its middle, 15 m of 18 each way').toBeGreaterThan(0.65);
+  g.world.free();
 });
 
 it('what grows on the land opens no way through it: the rock under a tree is rock, down to every cave', () => {
