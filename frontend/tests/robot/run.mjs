@@ -88,7 +88,7 @@ const THEIRS = { brave: '/Applications/Brave Browser.app/Contents/MacOS/Brave Br
 const openTheirs = (name) => (name === 'firefox' ? firefox.launch({ headless: false }) : chromium.launch({ headless: false, executablePath: THEIRS[name], ignoreDefaultArgs: ['--disable-component-update', '--disable-extensions'] }));
 
 /** Where Playwright's own browser is not (a cloud session), the one scripts/visual/local-eyes.mjs unpacked. */
-function eyes() {
+export function eyes() {
   const own = process.env.CRAFTY_CHROMIUM || join(homedir(), '.cache/crafty-eyes/158.0.1/chromium');
   return existsSync(chromium.executablePath()) || !existsSync(own) ? {} : { executablePath: own };
 }
@@ -110,10 +110,10 @@ async function offers() {
 }
 
 /** The robot's own code as one script, for the page to run before the game's. */
-export async function bundleRobot() {
+export async function bundleRobot(entry = 'page/index.js') {
   const out = await build({
     root: ROOT, configFile: false, logLevel: 'error', publicDir: false,
-    build: { write: false, minify: false, target: 'esnext', lib: { entry: join(HERE, 'page/index.js'), formats: ['iife'], name: 'CraftyRobot' } },
+    build: { write: false, minify: false, target: 'esnext', lib: { entry: join(HERE, entry), formats: ['iife'], name: 'CraftyRobot' } },
   });
   return [out].flat()[0].output.find((o) => o.type === 'chunk').code;
 }

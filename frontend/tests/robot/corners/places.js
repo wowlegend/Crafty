@@ -1,0 +1,60 @@
+// places.js: where in the land a scene can be played: open level ground far from everything, a shore, the ship, a shrine. Read off the same
+// modules the game makes its land from, so a place is known before the hero is there.
+import { seedClimate, surfaceBlockAt } from '../../../src/world/climate.ts';
+import { landmarkAt } from '../../../src/world/shrines.ts';
+import { sitesHere } from '../../../src/missions/ward.ts';
+import { seaCalm } from '../../../src/sea/seaCalm.ts';
+import { TREE_STRIDE } from '../../../src/world/treeKinds.ts';
+
+const LAND = new Map();
+/** A column of the land as it was made: `y` its top, where soles stand. */
+function column(x, z) { const s = surfaceBlockAt(Math.floor(x), Math.floor(z)); return { y: s.surfaceY + 1, wet: s.isWater, river: (s.river?.strength ?? 0) > 0, biome: s.biome }; }
+export const landAt = column;
+
+const clear = (x, z) => {
+  const cx = Math.floor(x / 16), cz = Math.floor(z / 16);
+  for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) if (landmarkAt(cx + i, cz + j)) return false;
+  return !seaCalm(x, z) && Object.values(sitesHere()).every((s) => Math.hypot(s.x - x, s.z - z) > 110);
+};
+/** Lands with few trees. */
+const OPEN = new Set(['meadow', 'plains', 'savanna', 'desert', 'mesa', 'snow']);
+/** Every spot from 100 to 420 m off where `m` metres round are dry and as good as level, the best first. */
+export function levels(seed, m = 8) {
+  const key = `${seed}_${m}`;
+  if (LAND.has(key)) return LAND.get(key);
+  seedClimate(seed);
+  const out = [];
+  for (let r = 100; r < 420; r += 11) {
+    for (let a = 0; a < 2 * Math.PI; a += 11 / r) {
+      const x = Math.round(Math.cos(a) * r), z = Math.round(Math.sin(a) * r), here = column(x, z);
+      if (here.wet || here.river || here.y < 34) continue;
+      let low = here.y, high = here.y, bad = false;
+      for (let i = -m; i <= m && !bad; i += m / 4) for (let j = -m; j <= m && !bad; j += m / 4) { const c = column(x + i, z + j); low = Math.min(low, c.y); high = Math.max(high, c.y); bad = c.wet || c.river || high - low > 2; }
+      if (!bad && clear(x, z)) out.push({ x: x + 0.5, z: z + 0.5, y: here.y, rough: high - low, biome: here.biome });
+    }
+  }
+  out.sort((a, b) => OPEN.has(b.biome) - OPEN.has(a.biome) || a.rough - b.rough || Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z));
+  LAND.set(key, out);
+  return out;
+}
+/** A dry spot with open sea before it, and the way (`yaw`) to look at it. */
+export function shore(seed) {
+  seedClimate(seed);
+  for (let r = 100; r < 900; r += 8) {
+    for (let a = 0; a < 2 * Math.PI; a += 14 / r) {
+      const x = Math.round(Math.cos(a) * r), z = Math.round(Math.sin(a) * r), here = column(x, z);
+      if (here.wet || here.river || here.y > 34 || !clear(x, z)) continue;
+      for (let k = 0; k < 8; k++) {
+        const w = (k * Math.PI) / 4, dx = -Math.sin(w), dz = -Math.cos(w), at = (m) => column(x + dx * m, z + dz * m);
+        if ([3, 6, 10, 16, 24].every((m) => at(m).wet && !at(m).river) && at(14).y < 22) return { x: x + 0.5, z: z + 0.5, y: here.y, yaw: w };
+      }
+    }
+  }
+  return null;
+}
+/** Metres to the nearest standing tree of the chunks that are drawn. */
+export function treeNear(chunks, at) {
+  let near = Infinity;
+  for (const t of chunks.values()) for (let i = 0; i < t.length; i += TREE_STRIDE) near = Math.min(near, Math.hypot(t[i] - at.x, t[i + 2] - at.z));
+  return near;
+}

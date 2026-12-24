@@ -1,0 +1,30 @@
+// corners.js: the robot in the page for the corners of the game (tests/robot/corners/run.mjs bundles this and adds it before the game's own scripts).
+import { playing } from './index.js';
+import * as see from './see.js';
+import { AREAS } from '../corners/index.js';
+import { kept, makeTools } from '../corners/tools.js';
+
+const all = Object.entries(AREAS).flatMap(([area, scenes]) => scenes.map((s) => ({ ...s, area })));
+const scene = (id) => all.find((s) => s.id === id);
+const twice = all.map((s) => s.id).find((id, i, list) => list.indexOf(id) !== i);
+if (twice) throw new Error(`two scenes are called ${twice}`);
+
+/** One part of a scene, `act(t)`, with what was wrong with it. */
+async function part(s, act) {
+  const player = playing(), t = makeTools(player, see), g0 = performance.now(), r0 = window.__clock.realNow();
+  player.limit((s.limit ?? 60) * 1000);
+  let out = null, stopped = null;
+  try { out = await act(t, player); } catch (e) { stopped = `${e.message}${e.name === 'Error' && e.constructor.name !== 'Stuck' && e.stack ? `\n${e.stack.split('\n').slice(1, 6).join('\n')}` : ''}`; }
+  t.over();
+  const missed = player.hands.missed?.splice(0) ?? [];
+  return { bad: [...t.faults, ...missed.map((m) => `a controller could not get to "${m}"`), ...(stopped ? [stopped] : [])], notes: [...t.notes, ...player.said.splice(0)], out, game: (performance.now() - g0) / 1000, real: (window.__clock.realNow() - r0) / 1000 };
+}
+
+window.__corners = {
+  /** The scenes of an area that these hands can play. */
+  list: (area, hands) => all.filter((s) => (area === 'all' || s.area === area) && (!s.hands || s.hands.includes(hands))).map(({ id, does, proves, limit = 60, reload = false, known = null, page = false }) => ({ id, does, proves, limit, reload, known, page })),
+  /** What storage holds for a page opened on the start of this scene. */
+  kept: (id) => kept(scene(id).from ?? {}),
+  play: (id, opened = false) => part(scene(id), async (t, player) => { await t.start(scene(id).from ?? {}, { opened }); return scene(id).play(player, see, t); }),
+  after: (id, was) => part(scene(id), async (t, player) => { await player.play(); return scene(id).after(player, see, t, was); }),
+};

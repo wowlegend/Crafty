@@ -20,6 +20,8 @@ delete Element.prototype.animate;
 const blind = noPicture(!window.__robotSees);
 
 let player = null, byHand = null;
+/** Who plays, for what else runs in this page (page/corners.js). */
+export const playing = () => player;
 /** What a save must bring back: a crate that lay in the open is in the bag (night/spoils.ts), and a round of the Ember Rift ends with the visit
  *  (missions/rift/run.ts reset). */
 const bagged = ({ inventory, cratesOut }) => ({ ...inventory, blocks: { ...inventory?.blocks, 'Weapon Crate': (inventory?.blocks?.['Weapon Crate'] ?? 0) + (cratesOut ?? 0) } });
