@@ -71,6 +71,19 @@ const away = (p: Flat, q: Flat) => Math.hypot(p.x - q.x, p.z - q.z);
 export const within = (cave: Cave, p: Point) => p.x > cave.x0 && p.x < cave.x1 && p.z > cave.z0 && p.z < cave.z1
   && (p.x - cave.mouth.x) * cave.into.x + (p.z - cave.mouth.z) * cave.into.z > 1 && insideOf(cave, p.x, p.y - 0.8, p.z) > 0;
 
+/** Whether this is the first cave the player ever stood in, whoever has been in it: only then is it said what shines down there. */
+const TOLD_KEY = 'crafty_cave_told';
+let said = false;
+function firstOfTheirs(): boolean {
+  if (said) return false;
+  said = true;
+  try {
+    if (localStorage.getItem(TOLD_KEY)) return false;
+    localStorage.setItem(TOLD_KEY, '1');
+  } catch { /* no storage: said once a visit */ }
+  return true;
+}
+
 export type Caves = ReturnType<typeof makeCaves>;
 export function makeCaves({ getState, setState, now, mobs, remove }: Pick<MissionDeps<GameState>, 'getState' | 'setState' | 'now' | 'mobs' | 'remove'>) {
   let from: Flat | null = null, near: readonly Cave[] = [];
@@ -181,6 +194,7 @@ export function makeCaves({ getState, setState, now, mobs, remove }: Pick<Missio
       });
       for (const c of near) {
         if (!within(c, p)) continue;
+        if (firstOfTheirs()) setState({ missionCard: { id: 'mission.cave.found', at: now() } });
         if (stage(c.id) < BEEN) act('missions.cave', { id: c.id, step: 'been' });
         if (guard(c.id)?.missionSleeps && t0 - (rung.get(c.id) ?? -Infinity) > 1000 && struckHeart(c)) { rung.set(c.id, t0); act('missions.cave', { id: c.id, step: 'rung' }); }
       }
@@ -213,7 +227,6 @@ export function makeCaves({ getState, setState, now, mobs, remove }: Pick<Missio
         told[id] = n;
         const c = known.get(id);
         if (!c || !near.includes(c)) continue;
-        if (n === BEEN && !Object.keys(record()).some((k) => k !== id && stage(k))) setState({ missionCard: { id: 'mission.cave.found', at: now() } });
         if (n < WON || away(me(), c.nodes[c.hall]) > HERE_M) continue;
         const { ore } = heartOf(c), prize = prizeOf(c.tier, ore), s = getState();
         s.addToInventory?.(ore, prize.ore); s.addCoins?.(prize.coins); s.grantXP?.(prize.xp, 'Quest');
