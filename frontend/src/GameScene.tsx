@@ -3,7 +3,7 @@ import type { RefObject } from 'react';
 import { Canvas } from '@react-three/fiber';
 import type { Mesh, WebGLRendererParameters } from 'three';
 import { useGameStore } from './store/useGameStore.jsx';
-import { PerformanceMonitor } from '@react-three/drei';
+import { PerformanceMonitor } from '@react-three/drei/core/PerformanceMonitor.js';
 import { PointerLook } from './render/PointerLook.ts';
 import { SpatialAudioController } from './render/SpatialAudioController.ts';
 import { LightningDriver } from './render/LightningDriver.ts';
@@ -12,7 +12,7 @@ import { TIERS, graphicsLostAt, readDeviceSignals } from './render/quality';
 import { CASCADE_SPLITS } from './render/sunCascades.js';
 import { useWindowFocused } from './render/useWindowFocused.js';
 import { Atmosphere } from './render/Atmosphere.jsx';
-import { Ocean } from './render/Ocean.jsx';
+import { WaterSurface } from './render/WaterSurface.tsx';
 import { FarFieldSlot } from './world/FarFieldSlot.tsx';
 import { LightMotes } from './render/LightMotes.jsx';
 import { Sun } from './render/Sun';
@@ -34,11 +34,10 @@ import { DiaryKeeper } from './render/DiaryKeeper.tsx';
 import { FrameStats } from './ui/panels/lazyPanels.js';
 import { lazySlot } from './utils/late.ts';
 import { WeatherSystem } from './render/WeatherSystem.tsx';
-import { watchContextLoss, watchDeviceLoss, trackRenderer, trackedRenderer } from './render/glDiagnostics.js';
-import { WEBGPU } from './render/rendererBackend.js';
+import { watchDeviceLoss, trackRenderer, trackedRenderer } from './render/glDiagnostics.js';
 import { configureCreatedRenderer } from './render/createdRenderer.js';
 import { packWith } from './render/packer.ts';
-import { ChainDrawsAlone, NodePostFxSlot, PostFxSlot } from './render/postFxSlot.jsx';
+import { ChainDrawsAlone, NodePostFX } from './render/nodePostFx.tsx';
 import { paceFor, TITLE_IDLE_MS } from './render/canvasPace.js';
 import { useIdle } from './render/useIdle.ts';
 import { usePixelBudgetDpr, upscaledDpr } from './render/pixelBudget.js';
@@ -48,13 +47,12 @@ import { quietFor } from './utils/turns.ts';
 import { fetchAhead } from './render/fetchAhead.ts';
 import { registerTestHook } from './devtest/testBridge.ts';
 import { holdLean } from './devtest/leanScene.ts';
-import { activeTerrainMaterial } from './world/terrainMaterial.js';
 import { sharedVoxelTextures, fitFilteringToRenderer } from './world/proceduralTextures.js';
 import { FrameStall } from './devtest/FrameStall.tsx';
 import { PointLightPool } from './render/lightPool.jsx';
 import { LanternLights } from './render/LanternLights.jsx';
 import { useSquadPersistence } from './world/useSquadPersistence.ts';
-import { onContextLost, onContextRestored, onDeviceLost } from './game/contextRecovery.ts';
+import { onDeviceLost } from './game/contextRecovery.ts';
 import type { Triple } from './types/place.ts';
 
 // What flies about waits for the world, as the arms' pictures do.
@@ -120,12 +118,12 @@ export const GameScene = React.memo(function GameSceneRender({
   showStats
 }: SceneProps) {
   useEffect(() => { fetchAhead(); }, []);
-  const canvasRef = useRef<HTMLCanvasElement>(null); // the WebGL canvas (set in onCreated) — the element we pointer-lock
+  const canvasRef = useRef<HTMLCanvasElement>(null); // the canvas (set in onCreated) — the element we pointer-lock
   const withFriends = useGameStore((s) => s.withFriends);
   const qualityTier = useGameStore((s) => s.qualityTier);
   const dragonDying = useGameStore((s) => s.dragonDying);
   // (sunAboveHorizon is no longer subscribed here: it used to re-render this scene to mount/unmount the GodRays pass at
-  // every dawn and dusk. render/postFx.jsx PostTierDriver now reads it transiently and gates the built-once effect.)
+  // every dawn and dusk. render/nodePostFx.tsx reads it as it draws, over a chain built once.)
   const frameCap = useGameStore((s) => s.frameCap);
   // Written only by MenuSystem (its titleMenuVisible): the opaque title screen covers this canvas.
   const titleCovering = useGameStore((s) => s.titleCovering);
@@ -144,18 +142,15 @@ export const GameScene = React.memo(function GameSceneRender({
   const capActive = frameCap > 0;
   const q = TIERS[qualityTier as keyof typeof TIERS] || TIERS.low;
   const budgetDpr = usePixelBudgetDpr(qualityTier);
-  // Where WebGPU itself draws, three's TAAU rebuilds the frame (render/nodePostFx.jsx): the canvas draws up to UPSCALE
-  // times sharper than the budget, and the world is still shaded at the budget's pixels. Known once the renderer is made.
-  const [upscaling, setUpscaling] = useState(false);
-  const liveDpr = upscaling && typeof window !== 'undefined' ? upscaledDpr(budgetDpr, window.devicePixelRatio) : budgetDpr;
+  // three's TAAU rebuilds the frame (render/nodePostFx.tsx): the canvas draws up to UPSCALE times sharper than the budget, and the world is still
+  // shaded at the budget's pixels.
+  const liveDpr = typeof window !== 'undefined' ? upscaledDpr(budgetDpr, window.devicePixelRatio) : budgetDpr;
   // On a coarse pointer the render distance is pinned to the boot tier (render/tierGovernor.js renderDistanceFor).
   const renderDistancePin = useGameStore((s) => s.renderDistancePin);
   const renderDistance = renderDistanceFor(qualityTier, renderDistancePin);
   // THE TIER GOVERNOR (render/tierGovernor.js): one per canvas, for the session. The one path from a PerformanceMonitor
   // decision (or the DEV signal hook below) to the store.
   const [governor] = useState(() => createGovernor(graphicsLostAt()));
-  const easing = useRef(false);
-  easing.current = upscaling;
   const settled = useSettled(drawn && !titleCovering);
   const governorStep = useRef((kind: 'decline' | 'incline', monitor?: { index: number }) => {
     // A monitor's first window is warm-up (render/tierGovernor.js governorWarm). The DEV signal hook passes no monitor.
@@ -163,7 +158,7 @@ export const GameScene = React.memo(function GameSceneRender({
     const st = useGameStore.getState();
     if (st.pictureHeld) return null;
     const now = performance.now();
-    const eased = monitor && easing.current ? governorEases(governor, kind, now) : null;
+    const eased = monitor ? governorEases(governor, kind, now) : null;
     if (eased !== null) { if (eased !== st.pointsEased) useGameStore.setState({ pointsEased: eased }); return null; }
     const next = kind === 'decline'
       ? governorDecline(governor, st.qualityTier, now)
@@ -259,25 +254,21 @@ export const GameScene = React.memo(function GameSceneRender({
         // so every leg is capped and the cap applies after the budget.
         dpr={e2eDpr(liveDpr)}
         className="w-full h-full"
-        // `?renderer=webgpu` (render/rendererBackend.js): the same options, given to three's WebGPURenderer by an async
-        // factory R3F awaits, fetched only then. Without the flag R3F builds its WebGLRenderer from them, as always.
-        gl={WEBGPU ? (defaults) => import('./render/webgpuRenderer.js').then((m) => m.createWebGPURenderer(defaults, GL_OPTIONS)) : GL_OPTIONS}
+        gl={(defaults) => import('./render/webgpuRenderer.ts').then((m) => m.createWebGPURenderer(defaults, GL_OPTIONS))}
         camera={{
           fov: 75,
           near: 0.1,
-          // Past the horizon ring (world/farField.js HORIZON_OUTER, 2.6 km): the wild lands' ranges stand that far off.
+          // Past the horizon ring (2.6 km): the wild lands' ranges stand that far off.
           far: 3000,
           position: [0, 30, 0]
         }}
-        onCreated={({ gl, camera, scene }) => {
+        onCreated={({ gl, camera, scene, get }) => {
           // The scene root never moves. Left to rebuild its matrix, it would have every matrix under it multiplied anew
           // each frame, moved or not (Object3D.updateMatrixWorld's `force`).
           scene.matrixAutoUpdate = false;
           camera.rotation.order = 'YXZ';
           camera.rotation.set(0, 0, 0);
           camera.lookAt(0, 30, -100);
-          // Under either renderer tone mapping is the post chain's (render/postChain.jsx, render/nodePostFx.jsx).
-
           if (typeof window !== 'undefined') {
             window.__threeScene = scene;
             window.__threeCamera = camera;
@@ -285,54 +276,29 @@ export const GameScene = React.memo(function GameSceneRender({
 
           const canvasEl = gl.domElement;
           canvasRef.current = canvasEl; // the element requestPointerLock targets (desktop mouse-look)
-          // Context loss/restore. render/glDiagnostics.js owns the listeners: it preventDefault()s a loss and COUNTS it
-          // for the Show Stats readout. game/contextRecovery.js owns what a loss and a restore DO: a loss marks the store
-          // and releases a locked pointer, so the panel can be clicked; a restore asks for the sun's shadow again, and
-          // the panel (ui/ContextLossPanel.jsx) stays up until three has DRAWN since, so its going away means the world
-          // is on screen again, not merely that the browser said the context is back.
-          const setLost = (lost: boolean) => useGameStore.getState().setIsWebGLContextLost(lost);
-          watchContextLoss(canvasEl, useGameStore, {
-            lost: () => onContextLost({ setLost }),
-            restored: () => onContextRestored(gl, { setLost }),
-          });
-          // A WebGPU device fires no canvas event when it is lost: three reports it only through renderer.onDeviceLost.
-          watchDeviceLoss(gl, useGameStore, { lost: () => {
+          // The card took the graphics back: counted for the Show Stats readout (render/glDiagnostics.ts), and brought back or offered a way
+          // back by game/contextRecovery.ts.
+          watchDeviceLoss(gl, () => {
             void onDeviceLost({ gl, getState: useGameStore.getState, reopen: () => import('./render/webgpuRenderer.ts').then((m) => m.reopenWebGPU(gl as unknown as Parameters<typeof m.reopenWebGPU>[0])) })
               .then((back) => { if (back) useGameStore.setState((s) => ({ qualityCeiling: s.qualityTier })); }); // it does not climb back to what was lost
-          } });
+          });
           configureCreatedRenderer(gl);
           packWith(gl);
-          setUpscaling(gl.backend?.isWebGPUBackend === true);
-          // DEV-only: which renderer and backend drew (tests/e2e/renderer-webgpu.spec.js).
+          // DEV-only: what drew (tests/e2e/_fixtures.js).
           if (import.meta.env.DEV) {
-            registerTestHook('readRenderer', () => ({
-              backend: trackedRenderer(),
-              terrainMaterial: activeTerrainMaterial().name || activeTerrainMaterial().type,
-              blockAnisotropy: sharedVoxelTextures().anisotropy,
-            }));
+            registerTestHook('readRenderer', trackedRenderer);
             // DEV-only: a rules spec drops the scenery it never reads (devtest/leanScene.js says what and why).
-            registerTestHook('leanScene', (opts) => holdLean(scene, gl, opts));
+            registerTestHook('leanScene', (opts) => holdLean(scene, gl, () => get().camera, opts));
             // The e2e fixture's `lean` option, from the first frame ('blind' also draws nothing).
-            if (window.__e2eLean) holdLean(scene, gl, { blind: window.__e2eLean === 'blind' });
+            if (window.__e2eLean) holdLean(scene, gl, () => get().camera, { blind: window.__e2eLean === 'blind' });
           }
           if (import.meta.env.DEV) {
-            // DEV-only: the context-loss e2e loses and restores THIS canvas's context the way the browser would. The
-            // extension is taken now, while the context is alive (getExtension on a lost context returns null). Under
-            // the WebGPU renderer it is its WebGL 2 backend's context; a real WebGPU device has none to lose this way.
-            const ctx = gl.isWebGPURenderer ? gl.backend?.gl : gl.getContext();
-            const lose = ctx?.getExtension?.('WEBGL_lose_context') ?? null;
-            registerTestHook('webglContext', (op) => {
-              if (!lose) return false;
-              if (op === 'lose') lose.loseContext();
-              else lose.restoreContext();
-              return true;
-            });
-            // DEV-only: the device-loss e2e reports a lost WebGPU device the way three's WebGPU backend does
-            // (device.lost resolving into renderer.onDeviceLost). The page's own destroy() really takes the device away, but
-            // three leaves that one unsaid.
-            registerTestHook('loseWebGPUDevice', () => {
-              if (!gl.isWebGPURenderer) return false;
-              gl.backend?.device?.destroy();
+            // DEV-only: loses the graphics as the browser would (tests/e2e/graphics-lost.spec.js). The page's own destroy() really takes a card's
+            // device away, but three leaves that one unsaid.
+            registerTestHook('loseGraphics', () => {
+              const { device } = (gl.backend ?? {}) as { device?: GPUDevice };
+              if (!device) return false;
+              device.destroy();
               gl.onDeviceLost?.({ api: 'WebGPU', message: 'e2e', reason: 'unknown', originalEvent: null });
               return true;
             });
@@ -403,7 +369,7 @@ export const GameScene = React.memo(function GameSceneRender({
         {/* <AdaptiveDpr pixelated /> DELETED 2026-10-27 (plan 2026-10-27-crafty-steady-cool item d): drei's AdaptiveDpr
             acts only on performance.regress(), and nothing in src calls it — it was mounted and never did anything. The
             dpr is the pixel budget's (render/pixelBudget.js), stepped by the tier. */}
-        {WEBGPU && <ChainDrawsAlone />}
+        <ChainDrawsAlone />
         {import.meta.env.DEV && <FrameStall />}
         <DiaryKeeper playing={pace.governor && governorSamples(pace, frameCap)} />
         {/* FRAME CAP (render/FrameCap.jsx): paces the 'demand' loop the Canvas prop above switches on. */}
@@ -417,10 +383,10 @@ export const GameScene = React.memo(function GameSceneRender({
 
         {/* W2 ocean: the stylized tropical-toon Gerstner water plane (replaces the old voxel water
             tops -- the mesher no longer emits water faces). */}
-        <Ocean />
+        <WaterSurface />
 
         {/* The far horizon: land and sea beyond the loaded chunks, sunk under them, from the same surface
-            formula (world/farField.js). Without it the world ended in fog at ~72 m while the camera sees 500. */}
+            formula (world/farLevels.ts). Without it the world ended in fog at ~72 m while the camera sees 500. */}
         <FarFieldSlot renderDistance={renderDistance} />
 
         {/* S1-D-M3: always-on warm light motes (spec §5① "drifting light motes").
@@ -472,39 +438,11 @@ export const GameScene = React.memo(function GameSceneRender({
               />
             )}
           </Physics>
-
-          {/* multisampling={0} — MEASURED-COST CHANGE, 2026-09-22.
-              @react-three/postprocessing defaults `multisampling` to 8 and `frameBufferType` to
-              HalfFloatType (both read from the installed dist, not from memory). Passing no prop therefore
-              allocated an 8x multisampled RGBA16F render target at full canvas resolution and resolved it
-              with blitFramebuffer EVERY FRAME. MEASURED CORRECTION 2026-09-22: the GPU grants 4, not 8.
-              `MAX_SAMPLES` reads 4 on a real ANGLE Metal / Apple M3 Max context, so the requested 8 was
-              always CLAMPED. The cost is 8 bytes per sample x 4 samples x canvas px = ~236 MB at
-              1728x1117 dpr2, not the ~471 MB first written here from the REQUESTED count. Half the
-              figure, same verdict: a redundant multisampled buffer, reallocated on every canvas resize.
-
-              And <SMAA/> is four lines below, doing shader-based antialiasing on the resolved image. So the
-              chain paid for hardware 8x MSAA AND a full AA pass. SMAA is the standard substitute and its
-              presence here is what makes 0 the right value rather than a lower one; this is not "AA off".
-
-              THE GL-STORM HYPOTHESIS THAT LIVED HERE IS REFUTED — by controlled
-              measurement, not by doubt. This comment named the per-frame MSAA resolve as the prime suspect
-              for the `GL_INVALID_OPERATION: glBlitFramebuffer` storm. It is not the cause. Measured on real
-              ANGLE Metal, production build, full chain: 0 errors over 1672 frames with multisampling={0},
-              and 0 over 1783 frames with the package default. Identical, so the MSAA path is uninvolved.
-              The fix was upstream — postprocessing 6.39.5 (078a6d1) stopped EffectComposer building its
-              stable depth texture with DepthTexture.clone(), which on three r172 shares one GPU image
-              between a texture and its clones. Confirmed for r172 at pmndrs/postprocessing#750.
-              This prop stays on its own merits: a redundant buffer is still redundant.
-
-              To revert: delete the prop. */}
-          {/* pmndrs postprocessing is WebGL only: under WebGPU the chain is three's nodes (render/nodePostFx.jsx). */}
-          {!WEBGPU && <PostFxSlot sunMesh={sunMesh} withGodRays={withGodRays} />}
         </Suspense>
         {/* Outside the world's boundary, so that its passes, the sky and the sea are building while the land is still made: a
             first visit waited six seconds for programs that began only once the land stood. */}
         <Sun onReady={setSunMesh} />
-        {WEBGPU && <NodePostFxSlot sunMesh={sunMesh} withGodRays={withGodRays} withAmbient={withAmbient} budgetDpr={budgetDpr} />}
+        <NodePostFX sunMesh={sunMesh} withGodRays={withGodRays} withAmbient={withAmbient} budgetDpr={budgetDpr} />
 
         {/* Its own boundary: the readout is lazy (ui/panels/lazyPanels.js), and a suspend in the scene's boundary would
             hide the world and unsubscribe its useFrame callbacks (render/dragonLoader.js says how). */}

@@ -13,11 +13,10 @@ Now the lens keeps its place and the world makes room:
 - **Opens:** all of these, and every body, throw away what stands between the lens and the hero, and what is within an arm of the lens
   (`render/seeThroughNode.ts` `gone`). A wall or a roof on the way opens a cutaway, wide enough to see whom one fights in a house; it opens in a
   tenth of a second and closes slowly (`fightView.ts` `cut`). A foe there stays a ghost, so that its blow is still seen coming. Shadows stay whole.
-- **On WebGPU, which most players draw with.** WebGL's materials do not open, so there the lens still stays out, as before.
 - **Not in the hero's own eyes:** nothing opens there (`sightline.w` is 0).
 
 So whatever new thing is solid and can stand behind a hero does two things: its material opens, and `lensStops` lets the lens through. Do only the
 second and the lens is inside it; do only the first and the hero's head fills the picture.
 
-Given up, on WebGPU: companions that thinned as a whole, and bodies that vanished when the lens touched them. Both were a second way of doing this, both popped,
+Given up: companions that thinned as a whole, and bodies that vanished when the lens touched them. Both were a second way of doing this, both popped,
 and the first kept the player's own out of the crowd's one draw.

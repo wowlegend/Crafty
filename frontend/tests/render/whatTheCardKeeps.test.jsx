@@ -10,7 +10,6 @@ import { fakeDevice } from '../_support/fakeCard.js';
 // every stone walked past and every elite that died stayed for good, and a phone ends a page that only grows. The real renderer
 // runs here on a card that draws nothing.
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
-vi.mock('@react-three/drei', async () => ({ Outlines: (await import('@react-three/drei/core/Outlines.js')).Outlines }));
 vi.mock('@react-three/rapier', () => ({ RigidBody: () => null, CylinderCollider: () => null, CuboidCollider: () => null, useRapier: () => ({}) }));
 modelsFromDisk();
 const { mountR3F } = await import('../gates/_r3f.jsx');

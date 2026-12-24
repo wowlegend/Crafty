@@ -5,7 +5,7 @@
 const TRIES_MS = [0, 300, 1000, 2500];
 const wait = (ms: number) => new Promise((done) => { setTimeout(done, ms); });
 /** A page in the background is given no device. */
-const seen = () => new Promise<void>((done) => {
+export const seen = () => new Promise<void>((done) => {
   if (document.visibilityState !== 'hidden') { done(); return; }
   const look = () => {
     if (document.visibilityState === 'hidden') return;

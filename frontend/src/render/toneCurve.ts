@@ -42,7 +42,7 @@ const moon: N = uniform(new THREE.Vector4(1, 1, 1, 0)).onRenderUpdate((_: unknow
   const light = Math.max(0.2126 * m.r + 0.7152 * m.g + 0.0722 * m.b, 1e-3);
   return self.value.set(m.r / light, m.g / light, Math.min(m.b / light, 1.4), (1 - Math.min(1, daylight * 3)) * (1 - Math.min(1, Math.max(0, moodRef.current - 1))));
 });
-/** How much of the day's light there is: by day the script's contrast (which the WebGL chain takes as it stands) goes further. */
+/** How much of the day's light there is: by day the script's contrast goes further. */
 const daytime: N = uniform(1).onRenderUpdate((_: unknown, self: N) => { self.value = Math.min(1, skyFrameRef.current.daylight * 3); });
 /** By moonlight the eye loses colour, but not a flame's: greens and browns go most of the way to the moon's own silver,
  *  what is blue or violet hardly, and what burns not at all. A flame is redder than it is green (in `seen`, the light before the

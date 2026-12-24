@@ -1,27 +1,22 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore.jsx';
-import { TIERS } from './quality.js';
-import { makeSeededRandom } from '../game/seededRandom.ts';
 import { registerTestHook } from '../devtest/testBridge.ts';
 import { fallsOn } from '../game/weather.ts';
 import { createStormBed } from '../audio/stormBed.ts';
 import { getAudioBridge } from '../audio/audioBridge.ts';
 import { getClimateSeed, surfaceBlockAt } from '../world/climate.ts';
-import { SEA_LEVEL } from '../world/oceanProfile.ts';
 import { realDelta } from '../game/worldClock.ts';
 import { skyWeather } from './skyWeather.ts';
 import { advanceWeather, holdWeather } from './weatherFront.ts';
-import { skyLife } from './skyLifeSlot.ts';
+import { SkyLife } from './SkyLife.tsx';
 import type { WeatherKind } from '../game/weather.ts';
 
 // THE WEATHER, once a frame: the plan for the hour (game/weather.js) over the country the player stands in, into
 // render/skyWeather.js, which everything that shows it reads; the storm's darkening of the light (weatherMoodBoost), its
-// sound and its notice. What falls is drawn by render/SkyLife.jsx under WebGPU and by PlainFall under WebGL.
+// sound and its notice. What falls is drawn by render/SkyLife.tsx.
 
 export default function WeatherLoop() {
-  const Sky = skyLife();
   const country = useMemo(() => ({ cold: 0, dry: 0, due: 0, known: false }), []);
   const bed = useRef<(NonNullable<ReturnType<typeof createStormBed>> & { level?: number }) | null>(null);
   const told = useRef<'fair' | 'rain' | 'snow' | 'dust' | 'clear'>('fair');
@@ -72,62 +67,5 @@ export default function WeatherLoop() {
       else if (from !== 'fair') st.addNotification?.('notice.weather.clear', 'success');
     }
   });
-  return Sky ? <Sky /> : <PlainFall />;
-}
-
-const rainMaterial = new THREE.MeshBasicMaterial({ color: '#A9C6D3', transparent: true, opacity: 0.4, depthWrite: false });
-const snowMaterial = new THREE.MeshBasicMaterial({ color: '#FFFFFF', transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide });
-const _at = new THREE.Object3D();
-const BOX = 36;
-
-const wrap = (v: number, eye: number) => ((((v - eye) % BOX) + BOX) % BOX) - BOX / 2 + eye;
-
-/** Rain or snow under WebGL: a box of streaks or flakes round the player, wrapped as they fall, each down to the roof, the
- *  ground or the water under it. */
-function PlainFall() {
-  const rain = useRef<THREE.InstancedMesh>(null);
-  const snow = useRef<THREE.InstancedMesh>(null);
-  const tier = useGameStore((s) => s.qualityTier);
-  const count = Math.round(400 * (TIERS[tier] || TIERS.low).weather);
-  const drops = useMemo(() => {
-    const r = makeSeededRandom('plain-fall');
-    return Array.from({ length: count }, () => [r() * BOX, r() * BOX, r() * BOX, 0.8 + r() * 0.5]);
-  }, [count]);
-  // Where each streak and each flake was, and what it falls on: asked again as it starts from the top or changes column.
-  const falls = useMemo(() => [0, 1].map(() => drops.map(() => ({ x: NaN, y: 0, z: NaN, floor: SEA_LEVEL }))), [drops]);
-  const t = useRef(0);
-  useFrame(({ camera }, delta) => {
-    t.current += realDelta(delta);
-    const groundAt = useGameStore.getState().getMobGroundLevel;
-    for (let kind = 0; kind < 2; kind++) {
-      const mesh = (kind ? snow : rain).current, amount = kind ? skyWeather.snow : skyWeather.rain;
-      const speed = kind ? 3 : 18, below = kind ? 0 : 0.5; // half a streak
-      if (!mesh) continue;
-      mesh.visible = amount > 0.05;
-      if (!mesh.visible) continue;
-      mesh.count = Math.ceil(count * amount);
-      const c = camera.position;
-      for (let i = 0; i < mesh.count; i++) {
-        const [dx, dy, dz, pace] = drops[i], f = falls[kind][i];
-        const x = wrap(dx, c.x), y = wrap(dy - t.current * speed * pace, c.y), z = wrap(dz, c.z);
-        if (y > f.y || !(Math.abs(x - f.x) + Math.abs(z - f.z) < 1)) f.floor = Math.max(groundAt?.(x, z) ?? SEA_LEVEL, SEA_LEVEL);
-        f.x = x; f.y = y; f.z = z;
-        _at.position.set(x, y, z);
-        _at.scale.setScalar(y - below > f.floor ? 1 : 0);
-        _at.updateMatrix();
-        mesh.setMatrixAt(i, _at.matrix);
-      }
-      mesh.instanceMatrix.needsUpdate = true;
-    }
-  });
-  return (
-    <group>
-      <instancedMesh ref={rain} args={[undefined, rainMaterial, count]} frustumCulled={false} visible={false}>
-        <boxGeometry args={[0.02, 1.0, 0.02]} />
-      </instancedMesh>
-      <instancedMesh ref={snow} args={[undefined, snowMaterial, count]} frustumCulled={false} visible={false}>
-        <planeGeometry args={[0.09, 0.09]} />
-      </instancedMesh>
-    </group>
-  );
+  return <SkyLife />;
 }

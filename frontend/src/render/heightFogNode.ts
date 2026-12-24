@@ -7,8 +7,8 @@ import { airOf, makeAir, AIR_BETA, CLEAR, MIST_FLOOR, MIST_RISE } from './air.ts
 import { skyFrameRef, moodRef } from './mood.ts';
 import { horizonAirNode } from './skyDomeNodeMaterial.ts';
 
-// render/air.js drawn: the scene's fog under WebGPU, so every fogged material (land, trees, water, buildings) stands in
-// the same air. Only the WebGPU path imports this module.
+// render/air.js drawn: the scene's fog, so every fogged material (land, trees, water, buildings) stands in
+// the same air.
 
 const air = makeAir();
 const each = <V extends number | Color | Vector3,>(value: V, read: () => V) => uniform(value as never).onRenderUpdate(() => read() as never) as unknown as UniformOf<V>;
@@ -81,8 +81,7 @@ export const fromAfarNode = Fn(([rgb, dir, clean, low]: [Vec3, Vec3, Float, Floa
   return vec4(rgb.mul(through).add(air.mul(vec3(1).sub(through))), smoothstep(0.004, 0.05, pow(clean, thick)).mul(out));
 });
 
-/** The scene's fog node. The scene's own FogExp2 still turns fog on in each material; its colour and density are the
- *  WebGL renderer's. */
+/** The scene's fog node. The scene's own FogExp2 turns fog on in each material; this is what it draws. */
 export function createHeightFogNode() {
   return vec4(throughAirNode(output.rgb, positionWorld, cameraPosition), output.a);
 }

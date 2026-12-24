@@ -1,4 +1,4 @@
-// The edge of the sun's shadow, for the WebGPU renderer: sharp where a thing touches the ground and softer the farther
+// The edge of the sun's shadow: sharp where a thing touches the ground and softer the farther
 // the shade has come, as the sun's own width makes it. three's own filter turns five taps by a noise at every pixel,
 // which leaves a shadow's edge in crumbs until many frames have settled it; this one lays its taps the same way at every
 // pixel, so a still edge is a smooth line in one frame and does not crawl as the view moves.

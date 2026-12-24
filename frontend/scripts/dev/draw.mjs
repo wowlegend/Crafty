@@ -66,7 +66,7 @@ async function tools() {
 /** The parts of a page the game's modules and three look for. */
 async function page({ webgpu, sharp, paper }, width, height) {
   const { JSDOM } = await import('jsdom');
-  const { window } = new JSDOM('<!doctype html><canvas></canvas>', { url: `http://localhost/?renderer=webgpu&${process.env.DRAW_SEARCH ?? ''}`, pretendToBeVisual: true });
+  const { window } = new JSDOM('<!doctype html><canvas></canvas>', { url: `http://localhost/?${process.env.DRAW_SEARCH ?? ''}`, pretendToBeVisual: true });
   // Node keeps its own URL, Blob and fetch.
   for (const k of Object.getOwnPropertyNames(window)) if (!(k in globalThis)) Object.defineProperty(globalThis, k, { value: window[k], configurable: true, writable: true });
   Object.assign(globalThis, webgpu.globals, { window, self: globalThis, addEventListener: window.addEventListener.bind(window), removeEventListener: window.removeEventListener.bind(window), dispatchEvent: window.dispatchEvent.bind(window) });
@@ -244,8 +244,8 @@ export async function draw(file, { width = 960, height = 540, time = 0, drawn = 
     console.error = (...a) => { const line = a.map(String).join(' '); if (a.some((x) => x instanceof Error) || /WebGPU \w*Error|TSL:|THREE\.\w+: .*(?:rror|ailed)/.test(line)) { if (broken.has(line)) return; broken.add(line); } told(...a); };
 
     const world = async ({ x = 0, z = 40, eye = null, look = [0, 50, 0], hour = 10, tier = 'high', store = {} } = {}) => {
-      const at = ['/src/world/Terrain', '/src/render/Atmosphere', '/src/render/lightPool', '/src/render/sunCascades', '/src/render/Ocean', '/src/world/FarFieldSlot', '/src/store/useGameStore', '/src/audio/SoundManager', '/src/world/climate', '/src/render/WeatherSystem', '/src/render/quality'];
-      const [{ MinecraftWorld }, { Atmosphere }, { PointLightPool }, { CASCADE_SPLITS }, { Ocean }, { FarFieldSlot }, { useGameStore }, { SoundProvider }, { surfaceBlockAt }, { WeatherSystem }, { TIERS }] = await Promise.all(at.map(load));
+      const at = ['/src/world/Terrain', '/src/render/Atmosphere', '/src/render/lightPool', '/src/render/sunCascades', '/src/render/WaterSurface', '/src/world/FarFieldSlot', '/src/store/useGameStore', '/src/audio/SoundManager', '/src/world/climate', '/src/render/WeatherSystem', '/src/render/quality'];
+      const [{ MinecraftWorld }, { Atmosphere }, { PointLightPool }, { CASCADE_SPLITS }, { WaterSurface }, { FarFieldSlot }, { useGameStore }, { SoundProvider }, { surfaceBlockAt }, { WeatherSystem }, { TIERS }] = await Promise.all(at.map(load));
       const [{ createElement: h, Suspense }, { Physics }] = await Promise.all([import('react'), import('@react-three/rapier')]);
       (await load('/src/world/groundLook')).fetchGround();
       const from = eye ?? [x, surfaceBlockAt(x, z).groundY + 1.7, z], extent = 72;
@@ -257,7 +257,7 @@ export async function draw(file, { width = 960, height = 540, time = 0, drawn = 
       camera.lookAt(...look);
       return h(Suspense, { fallback: null },
         h(Atmosphere, { cascadeSplits: CASCADE_SPLITS[tier] ?? null, shadowConfig: { mapSize: [2048, 2048], extent, camera: { left: -extent, right: extent, top: extent, bottom: -extent, near: 0.1, far: 400 } } }),
-        h(PointLightPool), h(WeatherSystem), h(Ocean), h(FarFieldSlot, { renderDistance: TIERS[tier].renderDistance }),
+        h(PointLightPool), h(WeatherSystem), h(WaterSurface), h(FarFieldSlot, { renderDistance: TIERS[tier].renderDistance }),
         h(SoundProvider, null, h(Physics, { paused: true }, h(MinecraftWorld))));
     };
 
@@ -274,11 +274,13 @@ export async function draw(file, { width = 960, height = 540, time = 0, drawn = 
       const [{ createRoot, extend }, React] = await Promise.all([import('@react-three/fiber'), import('react')]);
       const Finish = finish ? (await load('/src/render/nodePostFx')).NodePostFX : null;
       (await load('/src/store/useGameStore')).useGameStore.setState({ gameStarted: true, worldDrawn: true }); // no title to build behind
+      const { TIERS: ROWS } = await load('/src/render/quality'), { useGameStore: S } = await load('/src/store/useGameStore');
+      const Finishing = () => { const tier = S((s) => s.qualityTier); return React.createElement(Finish, { withAmbient: ROWS[tier].ambient }); };
       extend(THREE);
       const root = createRoot(canvas);
       await root.configure({ gl: renderer, scene, camera, shadows: 'percentage', frameloop: 'never', size: { width, height, top: 0, left: 0 }, dpr: 1 });
       renderer.toneMapping = THREE.NeutralToneMapping;
-      const store = root.render(React.createElement(React.Fragment, null, element, Finish && React.createElement(Finish, { withAmbient: true })));
+      const store = root.render(React.createElement(React.Fragment, null, element, Finish && React.createElement(Finishing)));
       step = shoot = (t) => store.getState().advance(t);
     }
     await settle();

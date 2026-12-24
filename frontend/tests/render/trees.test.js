@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { growTree, VARIANTS } from '../../src/render/trees/growTree.js';
 import { plainLayers, LAYERS, FIRST_BARK } from '../../src/render/trees/leafLayers.js';
 import { createForest, levelShares, makeTree, LEVEL_AT, TREE_SHADOW_REACH } from '../../src/render/trees/forest.js';
-import { treePainter } from '../../src/render/trees/treePainter.js';
+import { LEAN_PART } from '../../src/devtest/leanScene.js';
 import { greatTreesAround } from '../../src/render/trees/greatTrees.js';
 import { plantChunk, greatTreesNear } from '../../src/world/treePlanting.js';
 import { isLandmarkChunk } from '../../src/world/landmarks.js';
@@ -122,16 +122,6 @@ describe('the forest', () => {
     expect([levelShares(2, at)[0], levelShares(40, at)[0], levelShares(80, at)[0]]).toEqual([0, 1, 2]);
   });
 
-  it('without the new renderer a crossing tree is drawn whole by one level, never by both', () => {
-    const painter = treePainter({ detail: [{ width: 256, height: 256, data: new Uint8Array(256 * 256 * 4) }], relief: [] }, false), grown = growTree('oak', 0, 2);
-    const mesh = painter.mesh(grown, false), tree = makeTree(0, 0, 0, TREE_KIND.oak, 0.3);
-    const drawn = (shares) => { painter.fill(mesh, { trees: shares.map(() => tree), shares, count: shares.length }); return mesh.count; };
-    for (const f of [0.02, 0.3, 0.5, 0.7, 0.98]) expect(drawn([f]) + drawn([-f]), `share ${f}`).toBe(1);
-    expect(drawn([0.98]), 'mostly the near shape').toBe(1);
-    expect(drawn([-0.02]), 'mostly the far shape').toBe(1);
-    expect(drawn([1])).toBe(1);
-  });
-
   it('deals the trees in view, nearest shapes near, and a tree behind the eye only as the shadow it throws into view', () => {
     const f = createForest();
     // Looking away from the sun: the tree 8 m behind throws its shadow forward past the eye; the one 70 m behind does not reach.
@@ -218,10 +208,11 @@ it('a great tree a shrine or an arch stands in is no more seen from afar than pl
   expect([...seen].filter((k) => !all.some((t) => `${t.x},${t.z}` === k))).toEqual([]);
 });
 
+const LEAVES = Object.fromEntries(['detail', 'relief'].map((k) => [k, [{ data: new Uint8Array(4 * 4 * 4), width: 4, height: 4 }]]));
 describe('the stage', () => {
   it('grows a shape once, when its first tree is seen, and mounts its draws under names the lean scene knows', () => {
     const asked = [], group = new THREE.Group();
-    const stage = createTreeStage({ group, webgpu: false, grow: (m) => asked.push(m) });
+    const stage = createTreeStage({ group, grow: (m) => asked.push(m) });
     const loaded = field([-12, 0, -4, TREE_KIND.oak, 0.2], [-14, 0, 2, TREE_KIND.oak, 0.2]);
     const frame = (now) => stage.frame({ camera: look(-10, 2, -1), loaded, tier: 'high', key: KEY, now, time: now });
     frame(0);
@@ -230,19 +221,21 @@ describe('the stage', () => {
     expect(asked[0]).toEqual({ type: 'layers' });
     const oaks = shapes.filter((m) => m.kind === 'oak');
     expect(oaks.length, 'two trees of one shape').toBe(1);
-    expect(group.children.filter((c) => c.name.startsWith('trees-oak'))).toEqual([]);
-    stage.told({ type: 'layers', layers: { detail: [{ data: new Uint8Array(256 * 256 * 4), width: 256, height: 256 }], relief: [] } });
+    expect(group.children).toEqual([]);
+    stage.told({ type: 'layers', layers: LEAVES });
     stage.told({ type: 'shape', shape: `oak-${oaks[0].variant}`, grown: [0, 1, 2].map((l) => growTree('oak', oaks[0].variant, l)) });
     frame(3);
-    const mesh = group.children.find((c) => c.name === `trees-oak-${oaks[0].variant}-0`);
-    expect(mesh.count).toBe(2);
+    expect(group.children.map((c) => c.name)).toEqual(['trees', 'tree-shadows']);
+    for (const c of group.children) expect(c.name).toMatch(LEAN_PART);
+    const { list, count } = group.children[0].pieces;
+    expect([count, list[1]], 'one shape, placed twice').toEqual([1, 2]);
     stage.dispose();
     expect(group.children).toEqual([]);
   });
 
   it('asks a second worker for what the first was lost with, and for nothing it had sent', () => {
     let asked = [];
-    const stage = createTreeStage({ group: new THREE.Group(), webgpu: false, grow: (m) => asked.push(m) });
+    const stage = createTreeStage({ group: new THREE.Group(), grow: (m) => asked.push(m) });
     const loaded = field([-12, 0, -4, TREE_KIND.oak, 0.2]);
     const frame = (now) => stage.frame({ camera: look(-10, 2, -1), loaded, tier: 'high', key: KEY, now, time: now });
     frame(0);
@@ -253,7 +246,7 @@ describe('the stage', () => {
     stage.again();
     frame(2);
     expect(asked).toEqual(first.filter((m) => m.type === 'shape')); // the leaves' pictures come by another way
-    stage.told({ type: 'layers', layers: { detail: [{ data: new Uint8Array(256 * 256 * 4), width: 256, height: 256 }], relief: [] } });
+    stage.told({ type: 'layers', layers: LEAVES });
     for (const m of first) if (m.type === 'shape') stage.told({ type: 'shape', shape: `${m.kind}-${m.variant}`, grown: [0, 1, 2].map((l) => growTree(m.kind, m.variant, l)) });
     asked = [];
     stage.again();

@@ -2,51 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { mobsQuery } from '../ecs/world.ts';
 import { Icon } from './primitives/index.ts';
-
-// Read when the open panel or a copy first needs it, then kept: the probe makes a WebGL context of its own, which on
-// CI's software rasteriser cost a DEV page about 0.4 s at load on a slow runner (an [e2e-cpu] readout,
-// REVIEW:ci:shard-headroom), while only the open panel and a copy read it.
-interface WebglInfo { supported: boolean; vendor?: string; renderer?: string; error?: string }
-let webglInfoRead: WebglInfo | null = null;
-const webglInfo = () => {
-  if (!webglInfoRead) webglInfoRead = probeWebgl();
-  return webglInfoRead;
-};
-
-function probeWebgl(): WebglInfo {
-  try {
-    if (typeof document === 'undefined') return { supported: false };
-    const canvas = document.createElement('canvas');
-    const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl') as WebGLRenderingContext | null;
-    if (!gl) return { supported: false };
-    
-    const debugInfo = gl.getExtension('WEBGL_debug_renderer_info');
-    let info;
-    if (!debugInfo) {
-      info = {
-        supported: true,
-        vendor: gl.getParameter(gl.VENDOR),
-        renderer: gl.getParameter(gl.RENDERER)
-      };
-    } else {
-      info = {
-        supported: true,
-        vendor: gl.getParameter(debugInfo.UNMASKED_VENDOR_WEBGL),
-        renderer: gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL)
-      };
-    }
-    
-    // Explicitly release WebGL context immediately to free up GPU resources
-    const loseContextExt = gl.getExtension('WEBGL_lose_context');
-    if (loseContextExt) {
-      loseContextExt.loseContext();
-    }
-    
-    return info;
-  } catch (e) {
-    return { supported: false, error: String(e) };
-  }
-}
+import { trackedRenderer } from '../render/glDiagnostics.ts';
 
 /** One line of the console, as index.tsx keeps it. */
 interface Log { id: string; timestamp: string; type: 'info' | 'warn' | 'error'; message: string }
@@ -127,7 +83,7 @@ export function DebugOverlay({ isWorldBuilt }: { isWorldBuilt: boolean }) {
     const stats = {
       timestamp: new Date().toISOString(),
       userAgent: navigator.userAgent,
-      webgl: webglInfo(),
+      drawnBy: trackedRenderer(),
       gameState: {
         isWorldBuilt,
         isSpawnChunkLoaded,
@@ -246,9 +202,9 @@ export function DebugOverlay({ isWorldBuilt }: { isWorldBuilt: boolean }) {
               <span className="text-purple-400">{storeGetGroundLevel()}</span>
             </div>
             <div className="bg-white/5 p-2 rounded-lg border border-white/5 col-span-2 overflow-x-auto whitespace-nowrap">
-              <span className="text-gray-400">WebGL Renderer:</span>{' '}
+              <span className="text-gray-400">Drawn by:</span>{' '}
               <span className="text-indigo-300">
-                {webglInfo().supported ? webglInfo().renderer : 'UNSUPPORTED'}
+                {trackedRenderer()}
               </span>
             </div>
           </div>

@@ -167,7 +167,7 @@ describe('warm-up: a fresh monitor\'s first decision is ignored, the next one co
   it('drei\'s own monitor, slow frames: first decision ignored, second counts; a re-key (a tier step) starts over', async () => {
     const React = (await import('react')).default;
     const { render, act, cleanup } = await import('@testing-library/react');
-    const { PerformanceMonitor } = await import('@react-three/drei');
+    const { PerformanceMonitor } = await import('@react-three/drei/core/PerformanceMonitor.js');
     const { context } = await import('@react-three/fiber');
     let now = 0;
     vi.spyOn(performance, 'now').mockImplementation(() => now);

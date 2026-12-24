@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { PerspectiveCamera } from 'three';
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { fightLook, seeFight, skipFight, unseeFight, type Room } from '../../src/fight/fightView.ts';
 import type { Kit } from '../../src/fight/heroKit.ts';
 import { playerFight } from '../../src/fight/playerFight.ts';
@@ -16,9 +16,6 @@ import { cutaway } from '../../src/render/seeThrough.ts';
 import { villageRoofs, villageSolids, type Models } from '../../src/render/villageGeometry.ts';
 import { grownColliders } from '../../src/world/chop.ts';
 import { KITS } from './kits.ts';
-
-// Walls open for the lens on WebGPU alone, which is what most players draw with.
-vi.mock('../../src/render/rendererBackend.ts', async (real) => ({ ...await real<object>(), WEBGPU: true }));
 
 const EYE = 1.62, DT = 1 / 30, SPIN_S = 5;
 let models: Models, world: RAPIER.World, camera: PerspectiveCamera;

@@ -1,8 +1,7 @@
 import { MathUtils } from 'three';
 import { useGameStore } from '../store/useGameStore.jsx';
 
-// How bright the bloom is this frame, for both renderers' chains: render/BloomSpikeDriver.jsx writes it onto pmndrs' effect
-// under WebGL, render/nodePostFx.jsx onto three's node under WebGPU, which must not carry pmndrs postprocessing with it.
+// How bright the bloom is this frame (render/nodePostFx.tsx).
 export const BLOOM_BASE = 0.45;
 const BLOOM_PEAK = 2.4;
 
