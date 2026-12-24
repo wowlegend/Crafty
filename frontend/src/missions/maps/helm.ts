@@ -27,11 +27,14 @@ function room(h: Readonly<Hull>, yaw: number, deep: Waters['depth']) {
   return 60;
 }
 
+/** Where she means to go: which way, how fast, and how far ahead of her the water stays deep. */
+export interface Course { yaw: number; pace: number; ahead: number }
+
 /**
- * The keys for this moment. With `prey` she comes alongside it at STAND_OFF_M, broadside on, going its way; without, or once it
- * has run past her leash, she goes round `reef`. `keys` is rewritten and answered.
+ * Her course from here. With `prey` she comes alongside it at STAND_OFF_M, broadside on, going its way; without, or once it
+ * has run past her leash, she goes round `reef`. It sounds the water in some three hundred places: not one for every frame.
  */
-export function steer(h: Readonly<Hull>, reef: Spot, prey: Mark | null, deep: Waters['depth'], keys: HelmKeys = {}): HelmKeys {
+export function lookOut(h: Readonly<Hull>, reef: Spot, prey: Mark | null, deep: Waters['depth']): Course {
   const strayed = Math.hypot(h.x - reef.x, h.z - reef.z);
   const about: Mark = prey && strayed < LEASH_M ? prey : { ...reef, vx: 0, vz: 0 };
   const far = about === prey ? STAND_OFF_M : RING_M;
@@ -49,10 +52,16 @@ export function steer(h: Readonly<Hull>, reef: Spot, prey: Mark | null, deep: Wa
     const score = clear * 1.4 - Math.abs(t) * 14 - Math.abs(wrap(yaw - h.yaw)) * 5;
     if (score > bestScore) { bestScore = score; best = yaw; }
   }
-  const turn = wrap(best - h.yaw), v = headway(h), ahead = room(h, h.yaw, deep);
+  const ahead = room(h, h.yaw, deep);
+  const pace = Math.min(ahead < 12 ? 0 : ahead < 25 ? 4 : ahead < 42 ? 7 : 20, about === prey ? Math.max(8, Math.min(17, Math.hypot(prey.vx, prey.vz) * (d > far + 14 ? 1.4 : 0.95))) : 7.5);
+  return { yaw: best, pace, ahead };
+}
+
+/** The keys that keep her to it at this moment: `keys` is rewritten and answered. */
+export function steer(h: Readonly<Hull>, { yaw, pace, ahead }: Course, keys: HelmKeys = {}): HelmKeys {
+  const turn = wrap(yaw - h.yaw), v = headway(h);
   keys.left = turn > 0.05;
   keys.right = turn < -0.05;
-  const pace = Math.min(ahead < 12 ? 0 : ahead < 25 ? 4 : ahead < 42 ? 7 : 20, about === prey ? Math.max(8, Math.min(17, Math.hypot(prey.vx, prey.vz) * (d > far + 14 ? 1.4 : 0.95))) : 7.5);
   keys.go = v < pace;
   keys.back = v > pace + (ahead < 25 ? 0.5 : 2.5);
   return keys;
