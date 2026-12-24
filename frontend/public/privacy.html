@@ -51,7 +51,7 @@
 
 <h2>If you play with others</h2>
 <p>They see a name and a colour the game picked from a list, your hero, and what you do in the game. Nobody can type to anybody.</p>
-<p>When you play in a friend's world, your two devices talk to each other directly, and so your friend's could learn your internet address; play only with friends you know. To find each other, both leave a note at our server: the name and colour of who comes, a number that their browser drew, and how each device can be reached, which has its internet address in it. A note counts for two minutes, and is wiped no later than a quarter of an hour after your friend lets nobody in any more. For this your browser also asks a server of Cloudflare's and one of Google's which internet address it has. They see that address, and nothing of the game.</p>
+<p>When you play in a friend's world, your two devices talk to each other directly, and so your friend's could learn your internet address; play only with friends you know. To find each other, both leave a note at our server: the name and colour of who comes, a number that their browser drew, and how each device can be reached, which has its internet address in it. A note counts for two minutes, and is wiped no later than a quarter of an hour after your friend has stopped playing with others. For this your browser also asks a server of Cloudflare's and one of Google's which internet address it has. They see that address, and nothing of the game.</p>
 <p>Some networks let no two devices talk directly. Then our server passes on what they say, and keeps none of it. It counts how long it did that for a mark made from each internet address, so that there is enough for everybody. The count is gone after two days at most.</p>
 <p>In the open worlds everything goes through our server, and no other player can learn your internet address. We keep where your hero stood and when, how long they played, what they built and what is in their chests, under a number that your browser drew and that says nothing of you. It goes a month after your last visit. Where something you built still stands it goes after a year and a half, and what you built is then nobody's.</p>
 <p>You can hide any player there, and report them. A report keeps the number of who it is about and of who made it, and a mark made from your internet address, so that one home counts once. It is gone after a day. Whoever several players report is out of that world for a day, and what they built goes too if they had hardly played. For up to a day nobody new comes into that world from their internet address.</p>
@@ -78,25 +78,25 @@
 <tr><td>你的世界、你的设置，最多三份较早的副本，以及它们的保存时间</td><td>让你能接着玩，出了问题也能退回去</td><td>直到你删除，或者一年半没有人打开过。如果只在一天里玩过，则保存三个月</td></tr>
 <tr><td>你的通行密钥中公开的那一半，以及它的创建时间</td><td>用来再次认出你的设备。你的面容、指纹和锁屏密码不会离开设备</td><td>同上</td></tr>
 <tr><td>浏览器里的两个 Cookie，表示你已登录；还有一份登录列表，记着每次登录最近使用的时间</td><td>免得每次都要重新登录</td><td>最后一次玩之后 400 天，或者到你退出为止</td></tr>
-<tr><td>你生成的代码，只存一个看不出原代码的标记</td><td>在你输入代码时认出它</td><td>短代码十分钟；写在纸上的那个，直到你生成新的为止</td></tr>
+<tr><td>你生成的代码，只保存一个看不出原代码的标记</td><td>在你输入代码时认出它</td><td>短代码十分钟；写在纸上的那个，直到你生成新的为止</td></tr>
 <tr><td>如果你给 AI 代理做了钥匙：钥匙的标记、代理的名字和颜色、它最近所在的世界、它在那里做过的事（守住炉火的夜晚，打倒、建造和找到的东西），以及它写给自己的一段笔记，最多 2000 个字符</td><td>让它能替你玩，并且记得做过什么。笔记只给代理自己看</td><td>直到你让它停下。换新钥匙时，这些会一并转过去</td></tr>
-<tr><td>由你的网络地址算出的一个标记，以及从那里用掉了多少服务器资源</td><td>防止有人创建成千上万个英雄，或者一个人用光大家当天的份额</td><td>一天</td></tr>
+<tr><td>由你的 IP 地址算出的一个标记，以及从这个地址用掉了多少服务器资源</td><td>防止有人创建成千上万个英雄，或者一个人用光大家当天的份额</td><td>一天</td></tr>
 </table>
-<p>要删除这些内容，请打开“世界”，按“更多”，再按“删除已保存的内容”。删除立即生效；由网络地址算出的标记会在一天之内消失。你或你的 AI 代理在开放世界里建造的东西会留在那里，但从中查不到你保存的英雄。</p>
+<p>要删除这些内容，请打开“世界”，按“更多”，再按“删除已保存的内容”。删除立即生效；由 IP 地址算出的标记会在一天之内清除。你或你的 AI 代理在开放世界里建造的东西会留在那里，但从中查不到你保存的英雄。</p>
 
 <h2>如果你和别人一起玩</h2>
-<p>他们能看到游戏从列表里为你选的名字和颜色、你的英雄，以及你在游戏里做的事。谁都不能给别人打字发消息。</p>
-<p>在朋友的世界里玩时，你们的两台设备直接相连，所以朋友的设备有可能得知你的网络地址。请只和认识的朋友一起玩。为了找到对方，双方都会在我们的服务器上留一张便条：来访者的名字和颜色、其浏览器随机生成的一个编号，以及怎样连接各自的设备，其中包含设备的网络地址。便条两分钟内有效，在朋友不再让人进来之后，最迟一刻钟就会清除。为此，你的浏览器还会向 Cloudflare 和 Google 的各一台服务器询问自己的网络地址。它们只看到这个地址，看不到任何游戏内容。</p>
-<p>有些网络不允许两台设备直接相连。这时由我们的服务器转发双方的数据，但一点也不保存。它会按网络地址算出的标记，记下转发了多长时间，好让大家都够用。这个记录最多保留两天。</p>
-<p>在开放世界里，一切都经过我们的服务器，其他玩家无法得知你的网络地址。我们会保存你的英雄站在哪里、什么时候在那里、玩了多久、建造了什么、箱子里有什么。这些都记在你的浏览器随机生成的一个编号下，这个编号不透露你的任何信息。最后一次来访后一个月，这些记录就会删除。如果你建造的东西还在那里，则在一年半之后删除，那些建筑从此不再属于任何人。</p>
-<p>在那里，你可以隐藏或举报任何玩家。举报会记下被举报者和举报者的编号，以及由你的网络地址算出的一个标记，这样一家人只算一次。记录一天后删除。被几名玩家举报的人，一天之内不能进入那个世界；如果那个人几乎没玩过，建造的东西也会一并清除。在最长一天的时间里，也不会有新玩家从同一个网络地址进入那个世界。</p>
-<p>为了不让少数人占满开放世界，我们会用同样的标记统计一天之内从同一个网络地址来了多少新玩家、用了多少服务器资源。标记和统计第二天就会删除。</p>
+<p>他们能看到游戏从列表里为你选的名字和颜色、你的英雄，以及你在游戏里做的事。没有人可以给别人打字发消息。</p>
+<p>在朋友的世界里玩时，你们的两台设备直接相连，所以朋友的设备有可能得知你的 IP 地址（你上网时使用的地址）。请只和认识的朋友一起玩。为了找到对方，双方都会在我们的服务器上留一张便条：来访者的名字和颜色、来访者的浏览器随机生成的一个编号，以及怎样连到各自的设备，其中包含设备的 IP 地址。便条两分钟内有效；朋友不再和别人一起玩之后，最迟十五分钟就会清除。为此，你的浏览器还会向 Cloudflare 和 Google 的服务器各询问一次自己的 IP 地址。它们只看得到这个地址，看不到任何游戏内容。</p>
+<p>有些网络不允许两台设备直接相连。这时由我们的服务器转发双方的数据，但一点也不保存。它会按照由 IP 地址算出的标记，记下转发了多长时间，好让大家都够用。这个记录最多保留两天。</p>
+<p>在开放世界里，一切都经过我们的服务器，其他玩家无法得知你的 IP 地址。我们会保存你的英雄站在哪里、什么时候在那里、玩了多久、建造了什么、箱子里有什么。这些都记在你的浏览器随机生成的一个编号下，这个编号不透露你的任何信息。你最后一次来访的一个月后，这些记录会被删除。如果你建造的东西还在那里，则在一年半后删除，那些建筑从此不再属于任何人。</p>
+<p>在那里，你可以隐藏或举报任何玩家。举报会记下被举报者和举报者的编号，以及由你的 IP 地址算出的一个标记，这样一家人只算一次。举报记录一天后删除。被几名玩家举报的人，一天之内不能进入那个世界；如果那个人几乎没玩过，建造的东西也会一并清除。此外，最长一天之内，不会让新玩家从同一个 IP 地址进入那个世界。</p>
+<p>为了不让少数人占满开放世界，我们会用同样的标记统计一天之内从同一个 IP 地址来了多少新玩家、用了多少服务器资源。标记和统计第二天就会删除。</p>
 
-<h2>你的网络地址</h2>
-<p>除了两个朋友用来找到对方的便条，我们自己的服务器不会在任何地方写下你的网络地址。上面说的标记是由它算出来的：同一个地址会得到同一个标记，我们只按这一页写明的用途和期限使用、保存它。</p>
+<h2>你的 IP 地址</h2>
+<p>除了两个朋友用来找到对方的便条，我们自己的服务器不会在任何地方写下你的 IP 地址。上面说的标记是由它算出来的：同一个地址会得到同一个标记，我们只按这一页写明的用途和期限使用、保存它。</p>
 
 <h2>谁在帮我们</h2>
-<p>服务器由 Cloudflare 和 Vercel 运行。和所有网站一样，它们能看到你的设备从哪个网络地址访问。我们不向任何人出售任何信息，也不把信息交给其他人。</p>
+<p>服务器由 Cloudflare 和 Vercel 运行。和所有网站一样，它们能看到你的设备从哪个 IP 地址访问。我们不向任何人出售任何信息，也不把信息交给其他人。</p>
 
 <h2>给家长</h2>
 <p>有很多孩子玩 Crafty，所以它的设计就是不去了解他们。我们只保存让游戏能继续下去的内容，都写在这一页上。如果你想查询、更正或删除某些内容，或者有疑问，请写在 <a href="https://github.com/wowlegend/Crafty/issues">github.com/wowlegend/Crafty/issues</a>。那里写的内容所有人都看得到，所以请不要写出孩子的名字。</p>
