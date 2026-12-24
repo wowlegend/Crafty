@@ -1,5 +1,5 @@
 // turns.ts: the game goes on getting ready for some twenty seconds after it is first seen, and a frame that meets three
-// pieces of that at once stands still. So each piece waits for its turn here: one to a frame, after that frame is drawn.
+// pieces of that at once stands still. So each piece waits for its turn here: a few small ones to a frame or one that is not, after that frame is drawn.
 //   turn    what is wanted as soon as it can be: a body, the hands. On the title nobody waits: it answers at once. From the press on Start the
 //           first picture goes ahead of it: a quarter of a first visit's wait went into houses that picture does not have.
 //   shown   what must share neither the line nor the first picture's frame, and waits for nothing else (the recorded sounds).
@@ -10,6 +10,9 @@ const UNDRAWN_MS = 250;
 /** A frame longer than this, and longer than this many of the machine's own, was carrying something already, so the next piece leaves one free
  *  after it. Of a slow machine's frames every one is long: resting after each, its people took twice as long to come. */
 const LONG_MS = 25, LONG = 1.5;
+/** Wanted pieces that go in one frame while they have taken less than this together, ms, and how many at most: more of them is more than the card takes in.
+ *  With one a frame thirty pictures of the ground, the walls and the leaves kept the first villager waiting for ten seconds on a slow machine. */
+const SMALL_MS = 5, SMALL = 4;
 /** The longest a `turn` waits for the first picture. */
 const HELD_MS = 5000;
 /** Between two pieces that can wait. One a frame, the missions' shapes slowed the first half minute of a walk by a third on a weak machine. */
@@ -28,10 +31,17 @@ function next() {
   const serve = () => {
     cancelAnimationFrame(frame);
     clearTimeout(undrawn);
+    const until = performance.now() + SMALL_MS;
+    let left = SMALL;
+    const give = () => {
+      if (!wanted.length || left-- === 0 || performance.now() >= until) { going = false; next(); return; }
+      served = performance.now();
+      wanted.shift()!();
+      setTimeout(give, 0); // past all it does at once
+    };
+    if (wanted.length) { give(); return; }
     going = false;
-    const go = wanted.shift();
-    if (go) { served = performance.now(); go(); }
-    else if (rest === undefined) { rest = setTimeout(() => { rest = undefined; next(); }, REST_MS); idle.shift()?.(); }
+    if (rest === undefined) { rest = setTimeout(() => { rest = undefined; next(); }, REST_MS); idle.shift()?.(); }
     next();
   };
   const undrawn = setTimeout(serve, UNDRAWN_MS);
