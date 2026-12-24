@@ -3,7 +3,7 @@
  * first-programs.mjs: what the game asks of the graphics card before its first picture, written down for the page to ask at once
  * (src/render/askAhead.ts). `npm run build` ends with it. It runs the whole game, from the title to the world, in Node: no browser and no card, but a
  * page that is only a tree of elements and a card that says yes to everything and keeps what it is asked. Forty seconds.
- *   node scripts/assets/first-programs.mjs [build]     writes build/first-programs.json and build/next-programs.json
+ *   node scripts/assets/first-programs.mjs [build]     writes build/first-programs.bin and build/next-programs.bin
  * One tier in a process of its own, since the game is made to be started once. A tier that cannot be written is left out, and said: the game is then
  * as slow to start as it was, and no worse. tests/phone/first-visit.mjs says how many of them a real browser took up.
  */
@@ -12,7 +12,7 @@ import { execFile } from 'node:child_process';
 import { resolveObjectURL } from 'node:buffer';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { brotliCompressSync } from 'node:zlib';
+import { gzipSync } from 'node:zlib';
 
 const APP = resolve(dirname(fileURLToPath(import.meta.url)), '../..'), HERE = fileURLToPath(import.meta.url);
 /** Each tier, and how fast a phone's card is that opens on it (src/render/deviceTier.ts). */
@@ -43,9 +43,17 @@ else {
   for (const [file, of, order] of [['first', 'at', longest], ['next', 'after', (a, b) => missed(a) - missed(b) || longest(a, b)]]) {
     const programs = [...new Set(lists.flatMap(([, list]) => list[of]))].sort(order);
     const at = Object.fromEntries(lists.map(([tier, list]) => [tier, programs.flatMap((p, i) => (list[of].includes(p) ? [i] : []))]));
-    const text = `{"programs":[${programs.join()}],"at":${JSON.stringify(at)}}`;
-    writeFileSync(join(resolve(process.argv[2] ?? join(APP, 'build')), `${file}-programs.json`), text);
-    console.log(`${file} programs: ${lists.map(([tier]) => `${at[tier].length} at ${tier}`).join(', ')}, ${Math.round(brotliCompressSync(text).length / 1024)} KB on the line\n  ${[...new Set(programs.map(label))].join(', ')}`);
+    // Programs share most of their lines, too far apart for gzip to see: each line is written once, and a text as runs of them, [first, how many, ...].
+    const lines = [], met = new Map();
+    const runs = (code) => code.split('\n').reduce((out, line) => {
+      let i = met.get(line);
+      if (i === undefined) met.set(line, i = lines.push(line) - 1);
+      if (out.length && out.at(-2) + out.at(-1) === i) out[out.length - 1] += 1; else out.push(i, 1);
+      return out;
+    }, []);
+    const packed = gzipSync(JSON.stringify({ programs: programs.map((p) => JSON.parse(p, (k, v) => (k === 'code' ? runs(v) : v))), lines, at }), { level: 9 });
+    writeFileSync(join(resolve(process.argv[2] ?? join(APP, 'build')), `${file}-programs.bin`), packed);
+    console.log(`${file} programs: ${lists.map(([tier]) => `${at[tier].length} at ${tier}`).join(', ')}, ${Math.round(packed.length / 1024)} KB on the line\n  ${[...new Set(programs.map(label))].join(', ')}`);
   }
   console.log(`  ${(performance.now() / 1000).toFixed(1)} s`);
 }

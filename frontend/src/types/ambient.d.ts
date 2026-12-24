@@ -50,7 +50,8 @@ declare global {
     __card?: Promise<GPUAdapter | null>;
     __device?: Promise<GPUDevice | undefined>;
     /** What the first picture asks of the card, written down by the build; nothing in a dev server. */
-    __first?: Promise<import('../render/askAhead.ts').Programs | null | undefined>;
+    __first?: Promise<import('../render/askAhead.ts').Programs | null>;
+    __programs?: (name: 'first' | 'next') => Promise<import('../render/askAhead.ts').Programs | null>;
     /** How many of the first picture's programs were asked for as the page opened, and how many the renderer took up (render/askAhead.ts). */
     __askedAhead?: { asked: number; taken: number };
     [hook: `__${string}`]: any;
