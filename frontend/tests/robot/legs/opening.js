@@ -140,13 +140,18 @@ async function wheelTo(p, S, block) {
 
 export const nightAtHearth = (name, first) => ({
   name, does: first ? 'the first night is called at the fire, held until dawn, and the ring is told of' : 'another night is held at the Hearth', limit: 420,
-  async play(p, { S }) {
+  async play(p, { S, eyes, body, far }) {
     const nights = S().nightCount;
     let low = 1, lost = 0, held = false, called = false;
     if (first && S().isDay) {
       await p.walk(HEARTH_BRAZIER, { within: 2.8, limit: 90, what: 'the fire' });
-      // Whoever stands closer than the fire is spoken to: right up to it, then.
-      await p.press(() => S().dawnRush || !S().isDay, 'calling the night', () => p.walk(HEARTH_BRAZIER, { within: 1.5, limit: 5, what: 'the fire' }).catch(() => p.still()));
+      // Whoever stands closer than the fire is spoken to: round to its other side, then.
+      const across = () => {
+        const b = body(), by = eyes().mobs.entities.filter((e) => e.type === 'villager').sort((a, c) => far(a.position, b) - far(c.position, b))[0]?.position ?? b;
+        const a = Math.atan2(HEARTH_BRAZIER.z - by.z, HEARTH_BRAZIER.x - by.x);
+        return p.walk({ x: HEARTH_BRAZIER.x + Math.cos(a) * 2, z: HEARTH_BRAZIER.z + Math.sin(a) * 2 }, { within: 0.6, limit: 8, what: 'the far side of the fire' }).catch(() => p.still());
+      };
+      await p.press(() => S().dawnRush || !S().isDay, 'calling the night', across);
       await p.until(() => !S().isDay, 20, 'the night that was called');
       called = true;
     }

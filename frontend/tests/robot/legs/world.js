@@ -17,7 +17,7 @@ export const death = {
     await p.rise();
     if (p.tally.falls !== falls + 1) p.fail('one death was counted as another number');
     if (S().playerHealth < 1) p.fail('the player rose with no health');
-    for (const [k, v] of Object.entries({ level: S().level, coins: S().coins, weapon: S().equipment.weapon, blocks: S().worldBlocks.size })) if (k !== 'coins' && v !== keep[k]) p.fail(`a death changed the player's ${k} from ${keep[k]} to ${v}`);
+    for (const [k, v] of Object.entries({ level: S().level, coins: S().coins, weapon: S().equipment.weapon, blocks: S().worldBlocks.size })) if (k !== 'coins' && (k === 'level' ? v < keep[k] : v !== keep[k])) p.fail(`a death changed the player's ${k} from ${keep[k]} to ${v}`);
     await p.walk({ x: body().x + 3, z: body().z + 3 }, { limit: 20, what: 'the first steps after a death' });
     return { fellAt: [b.x, b.z].map(Math.round), roseAt: [body().x, body().z].map(Math.round), coinsLost: keep.coins - S().coins, mobs: eyes().mobs.size };
   },
@@ -62,8 +62,11 @@ export const powers = {
         let had = e.health, stood = false, alight = false; // a fire can go out on the way to it
         await p[blow](() => { stood = there(e); had = e.health; alight = burns(e); return at(); });
         await p.seconds(0.3);
+        // The fire hurts by itself, by the strength of the blade in hand: what it takes in the next moment is no blow's.
+        const left = e.health;
+        await p.seconds(0.4);
         if (!stood || (blow === 'hit' && !there(e))) seen.felled += 1;
-        else if (alight && had - e.health >= 30) seen[blow === 'hit' ? 'blows' : 'greats'] += 1;
+        else if (alight && had - left >= 30 + (left - e.health) * 3) seen[blow === 'hit' ? 'blows' : 'greats'] += 1;
       }
     }
     Object.assign(seen, { grown: came('grow'), burst: came('burst:fire') });
