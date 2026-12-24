@@ -1,0 +1,17 @@
+ok   title (12 s played in 11 s) {} {"steps":358,"films":1}
+ok   first fight (43 s played in 14 s) {"weapon":"Gravecleaver","dug":0} {"steps":1296,"swings":45,"casts":13,"dodges":4,"roars":1,"jumps":8,"metres":72}
+STOP first errand (61 s played in 0 s) {} {"steps":41}
+::warning title=The robot stopped at "first errand" the first time (touch)::the phone was put away for 1 minutes on open ground: the hero is 3.4 m from where they were left | {"at":[-27,45.6,22.8],"health":"240/240","alive":true,"level":3,"coins":52,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   first errand (69 s played in 12 s) {"level":4,"coins":63,"at":"8","left":16} {"steps":272,"swings":2,"casts":1,"dodges":1,"metres":58}
+       66s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (8 s played in 4 s) {"stone":15,"bought":"goods:chest","weapon":"Gravecleaver"} {"steps":242,"metres":40}
+ok   works (23 s played in 8 s) {"tree":"oak","chops":4,"wood":5,"dug":13,"built":4,"broken":4} {"steps":711,"metres":36}
+STOP watchtower (20 s played in 8 s) {} {"steps":620,"jumps":2,"metres":298}
+::warning title=The robot stopped at "watchtower" the first time (touch)::walking to the end of the board (-13, 12) took over 15 s | {"at":[-12.9,89.9,25.6],"health":"265/265","alive":true,"level":4,"coins":63,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+ok   watchtower (26 s played in 13 s) {"metres":180,"steps":525,"health":265} {"steps":802,"jumps":1,"metres":231}
+  ... powers, 45 s: 6791 steps, {"at":[-36.4,46.4,-5.7],"health":"283/305","alive":true,"level":6,"coins":244,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["emberhusk 1.6 m"],"panel":[]}
+ok   powers (1564 s played in 80 s) {"casts":27,"lit":7,"blows":1,"grown":2,"greats":1,"burst":0,"felled":5} {"steps":11039,"swings":5,"casts":31,"dodges":1,"jumps":27,"falls":1,"metres":673}
+       1325s put away for 20 minutes in a fight, and all stood as it was left
+       1453s fell: {"at":[-15.2,50.4,20.9],"health":"0/305","alive":false,"level":6,"coins":248,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["emberhusk 2.6 m"],"panel":[]}
+
+robot (touch, dice 1): 7 of 7 legs, 29 min of play in 2.4 min, "first errand","watchtower" at the second try
