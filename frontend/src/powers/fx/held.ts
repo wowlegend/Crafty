@@ -131,13 +131,19 @@ export function useHeldPowers(looks: Looks) {
 }
 
 /** What burns, or freezes, or crackles off a blade seen from outside: a sheet fast to the steel and torn at its far edge, `ROWS` along the blade by `COLS` away. */
-const ROWS = 9, COLS = 9;
+const ROWS = 9, COLS = 18;
 /** How long ago the blade was where the sheet's far edge is, s: seen from behind, and through the hero's own eyes, which it must not fill. */
 const LONG_AGO = 0.11, LONG_EYES = 0.045;
 /** How high it has risen by then, m: cold sinks. */
 const RISES: Readonly<Record<Cast, number>> = { fire: 0.36, frost: -0.2, storm: 0.08, void: 0.14 };
 /** Where the blade's two ends were, and how long ago. */
 type Past = { foot: THREE.Vector3; tip: THREE.Vector3; ago: number };
+
+/** The curve from `b` to `c`, `w` of the way, that came by `a` and goes on to `d`. */
+function through(out: THREE.Vector3, a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, d: THREE.Vector3, w: number) {
+  const of = (p: number, q: number, r: number, s: number) => q + 0.5 * w * (r - p + w * (2 * p - 5 * q + 4 * r - s + w * (3 * (q - r) + s - p)));
+  return out.set(of(a.x, b.x, c.x, d.x), of(a.y, b.y, c.y, d.y), of(a.z, b.z, c.z, d.z));
+}
 
 /** It goes up from a blade held still and streams behind one that swings, along the way the blade came. Tongues set along it stood like the teeth of a saw. */
 export function makeStream(looks: Looks) {
@@ -168,8 +174,8 @@ export function makeStream(looks: Looks) {
       hand.updateWorldMatrix(true, false);
       if (dt > 0 || !past.length) {
         for (const p of past) p.ago += dt;
-        // One that is older than the far edge is kept, to measure from.
-        const last = past.findIndex((p) => p.ago > long), spare = last >= 0 && past.length > last + 1 ? past.pop()! : { foot: new THREE.Vector3(), tip: new THREE.Vector3(), ago: 0 };
+        // Two that are older than the far edge are kept, to measure from.
+        const last = past.findIndex((p) => p.ago > long), spare = last >= 0 && past.length > last + 2 ? past.pop()! : { foot: new THREE.Vector3(), tip: new THREE.Vector3(), ago: 0 };
         spare.foot.set(0, 0, from).applyMatrix4(hand.matrixWorld);
         spare.tip.set(0, 0, to).applyMatrix4(hand.matrixWorld);
         spare.ago = 0;
@@ -182,9 +188,10 @@ export function makeStream(looks: Looks) {
         const u = c / (COLS - 1), ago = u * long;
         while (k < past.length - 2 && past[k + 1].ago < ago) k++;
         const n = past[k], o = past[Math.min(k + 1, past.length - 1)], w = o.ago > n.ago ? Math.min(1, (ago - n.ago) / (o.ago - n.ago)) : 0;
-        foot.lerpVectors(n.foot, o.foot, w);
-        // Between two frames the blade went round, not straight across: it stays as long as it is.
-        tip.lerpVectors(n.tip, o.tip, w).sub(foot).setLength(steel).add(foot);
+        // Between two frames the blade went round, not straight across: a curve through where it was, as long all the way as it is.
+        const m = past[Math.max(0, k - 1)], q = past[Math.min(k + 2, past.length - 1)];
+        through(foot, m.foot, n.foot, o.foot, q.foot, w);
+        through(tip, m.tip, n.tip, o.tip, q.tip, w).sub(foot).setLength(steel).add(foot);
         for (let r = 0; r < ROWS; r++) {
           const t = r / (ROWS - 1);
           a.lerpVectors(foot, tip, t);
