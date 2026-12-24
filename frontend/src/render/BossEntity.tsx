@@ -17,6 +17,7 @@ import { fightHurts } from '../fight/hurts.ts';
 import { bossCombat, resetBossCombat } from '../game/bossCombat.ts';
 import { tellMs, dashUnderWay, DRAGON_MOVES, launchFireball, stepFireball, fireballSource, lavaBurns } from '../game/dragonMoves.ts';
 import { LANDED_Y } from '../game/dragonFlight.ts';
+import { mayLight } from '../game/flashes.ts';
 import { dragonStep, lavaAt } from '../game/dragonStep.ts';
 import { DragonFire, makeFire } from './DragonFire.tsx';
 import { worldDelta, isWorldFrozen, worldNow } from '../game/worldClock.ts';
@@ -163,7 +164,7 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
     }, [model]);
 
     useEffect(() => {
-        if (bossHealth < prevHealth.current) {
+        if (bossHealth < prevHealth.current && mayLight('blow')) {
             flashTime.current = 0.18; // Flash red for 180ms
             setIsFlashing(true);
         }
@@ -512,10 +513,10 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
             const forming = now < l.telegraphUntil;
             if (mesh) {
                 if (forming) {
-                    // TELEGRAPH: the ring grows in + blinks fast as a danger warning (no damage yet) so
+                    // TELEGRAPH: the ring grows in and throbs twice a second as a danger warning (no damage yet) so
                     // the player can read where the lava lands and step out before it arms.
                     const wr = windupRamp(now, l.telegraphUntil, LAVA_WINDUP_MS); // 0 -> 1 as it arms
-                    mesh.material.opacity = 0.25 + 0.4 * Math.abs(Math.sin(now * 0.012));
+                    mesh.material.opacity = 0.25 + 0.4 * Math.abs(Math.sin(now * 0.0063));
                     mesh.scale.setScalar(0.4 + 0.6 * wr);
                 } else {
                     // ARMED hot lava: fade out over its life, gentle pulse.

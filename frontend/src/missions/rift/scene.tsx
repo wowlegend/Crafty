@@ -394,7 +394,7 @@ function Vents({ run }: RunProps) {
   useEffect(() => () => { column.dispose(); ring.dispose(); fill.dispose(); }, [column, ring, fill]);
   useFrame(() => {
     const vents = run.vents(), now = worldNow();
-    ring.color.setRGB(2.6, 0.75, 0.2).multiplyScalar(0.8 + 0.5 * pulse(now, 210));
+    ring.color.setRGB(2.6, 0.75, 0.2).multiplyScalar(0.8 + 0.5 * pulse(now, 480));
     fill.color.setRGB(2.4, 0.6, 0.15);
     kit().blast.color.setRGB(3, 1.4, 0.5);
     for (let i = 0; i < VENTS; i++) {

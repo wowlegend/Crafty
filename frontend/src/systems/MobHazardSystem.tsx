@@ -10,6 +10,7 @@ import { GameMethods } from '../GameMethods.ts';
 import type { VoiceName } from '../audio/voiceNames.ts';
 import { mobsQuery } from '../ecs/world.ts';
 import { worldDelta, worldNow } from '../game/worldClock.ts';
+import { mayLight } from '../game/flashes.ts';
 import { stance } from '../game/stanceState.js';
 import { BODY_OVER_FEET_M, EYE_HEIGHT_M } from '../combat/swingOrigin.ts';
 import { hazards, stepHazards, clearHazards, hazardKey, lobAt, MARK_CAP, FIRE_CAP } from '../game/mobHazards.ts';
@@ -76,7 +77,8 @@ type Attr = THREE.InstancedBufferAttribute & { array: Float32Array };
 type Sheets = THREE.BufferAttribute & { array: Float32Array };
 type Debris = ReturnType<typeof debrisLaunch>[number];
 /** One sheet of the marks' mesh and what lies on it; `t` is the ms since it was taken or let go. */
-interface Slot { state: number; h: Hazard | null; t: number; fill: number; length: number; seed: number }
+/** `glare`: how much of its strike's white light there was room for (game/flashes.ts). */
+interface Slot { glare: number; state: number; h: Hazard | null; t: number; fill: number; length: number; seed: number }
 interface Chip { d: Debris | null; born: number; life: number; x: number; y: number; z: number; floor: number }
 type Chips = THREE.InstancedMesh<THREE.BufferGeometry, THREE.Material>;
 
@@ -99,7 +101,7 @@ function makeStage() {
     marks, place, cell, puffs, attr, attrs: Object.values(attr),
     markMat: makeHazardMarkMaterial(), puffMat: makeHazardPuffMaterial(),
     chip: new THREE.DodecahedronGeometry(0.62, 0), chipMat: new THREE.MeshLambertMaterial({ color: '#ffffff' }),
-    slots: Array.from({ length: MARK_SLOTS }, (): Slot => ({ state: FREE, h: null, t: 0, fill: 0, length: 0, seed: 0 })),
+    slots: Array.from({ length: MARK_SLOTS }, (): Slot => ({ glare: 1, state: FREE, h: null, t: 0, fill: 0, length: 0, seed: 0 })),
     lights: Array.from({ length: MARK_SLOTS }, () => ({ ...makeLightRequest(), anchor: new THREE.Object3D() })),
     chips: Array.from({ length: CHIPS }, (): Chip => ({ d: null, born: 0, life: 0, x: 0, y: 0, z: 0, floor: 0 })),
     chipMesh: null as Chips | null,
@@ -148,7 +150,7 @@ function take(g: Stage, h: Hazard, floorAt: FloorAt | null) {
   if (slot < 0) return;
   h.slot = slot;
   const s = g.slots[slot];
-  Object.assign<Slot, Slot>(s, { state: LIVE, h, t: 0, fill: 0, length: 0, seed: rnd() });
+  Object.assign<Slot, Slot>(s, { glare: 1, state: LIVE, h, t: 0, fill: 0, length: 0, seed: rnd() });
   if (h.kind === 'line') s.length = layLane(g.place.array, g.cell.array, slot, h, floorAt);
   else layDisc(g.place.array, g.cell.array, slot, h, floorAt);
   g.place.addUpdateRange(slot * SHEET_VERTS * 3, SHEET_VERTS * 3);
@@ -270,6 +272,7 @@ function letGo(g: Stage, h: Hazard, state: number) {
   const s = g.slots[h.slot];
   if (!s || s.h !== h) return;
   s.state = state;
+  if (state === FLASH) s.glare = mayLight('blow') ? 1 : 0.25;
   s.t = 0;
   s.h = null;
   h.slot = -1;
@@ -342,7 +345,7 @@ function writeMarks(g: Stage) {
     if (s.state === FREE) { mark.w = 0; continue; }
     any = true;
     let alpha = 1, flash = 0;
-    if (s.state === FLASH) { flash = 1 - s.t / FLASH_MS; s.fill = 1; more.w = 0.5 * flash * flash; }
+    if (s.state === FLASH) { const left = 1 - s.t / FLASH_MS; flash = left * s.glare; s.fill = 1; more.w = 0.5 * left * left; }
     else if (s.state === FADE) alpha = 1 - s.t / FADE_MS;
     else if (h) {
       s.fill = h.kind === 'fire' ? 1 : Math.min(1, h.age / h.warnMs);
