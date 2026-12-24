@@ -1,0 +1,9 @@
+ok   title (0 s played in 3 s) {} {"steps":15}
+ok   first fight (30 s played in 20 s) {"weapon":"Bramble Blade","dug":0} {"steps":918,"swings":19,"casts":9,"dodges":3,"roars":1,"metres":141}
+  ... anything goes, 45 s: 5881 steps, {"at":[9.7,53.8,15.4],"health":"220/220","alive":true,"level":3,"coins":66,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   anything goes (245 s played in 68 s) {"where":"home","acts":356,"buttons":27,"panels":"Inventory QuestLog Powers","falls":1} {"steps":7415,"falls":1,"metres":1286}
+       56s presses anything at home
+       294s fell: {"at":[-32.7,45,102.4],"health":"0/240","alive":false,"level":4,"coins":72,"day":false,"night":1,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 1.1 m","zombie 3.2 m","zombie 4 m","zombie 4.5 m"],"panel":[]}
+ok   save and reload (21 s played in 13 s) {"moved":0} {}
+
+robot (touch, dice 820): 4 of 4 legs, 5 min of play in 1.7 min
