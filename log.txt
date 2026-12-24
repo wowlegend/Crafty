@@ -1,0 +1,14 @@
+ok   title (1 s played in 2 s) {} {"steps":16}
+ok   first fight (28 s played in 9 s) {"weapon":"Hunting Spear"} {"steps":845,"swings":20,"casts":6,"dodges":4,"roars":1,"metres":138}
+ok   first errand (66 s played in 2 s) {"level":3,"coins":70,"at":"11","left":16} {"steps":173,"metres":42}
+       110s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (11 s played in 3 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Hunting Spear"} {"steps":320,"metres":55}
+  ... works, 45 s: 3124 steps, {"at":[28.4,54,-3.5],"health":"235/235","alive":true,"level":4,"coins":73,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   works (25 s played in 76 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":5,"broken":5} {"steps":768,"swings":3,"casts":1,"metres":46}
+ok   powers (1351 s played in 32 s) {"casts":5,"lit":2,"blows":0,"grown":3,"greats":0,"burst":1,"felled":2} {"steps":4590,"casts":5,"metres":60}
+       1519s put away for 20 minutes in a fight, and all stood as it was left
+STOP watchtower (47 s played in 12 s) {} {"steps":1417,"swings":35,"casts":6,"dodges":8,"roars":2,"jumps":8,"metres":221}
+::warning title=The robot stopped at "watchtower" the first time (touch)::walking to the watchtower's floor (-9, 12) took over 25 s | {"at":[9.7,53,-6.8],"health":"233/255","alive":true,"level":5,"coins":202,"day":false,"night":1,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 2.1 m","zombie 3.5 m","emberhusk 5.4 m"],"panel":[]}
+ok   watchtower (11 s played in 6 s) {"metres":39,"steps":69,"health":125} {"steps":343,"metres":117}
+
+robot (touch): 7 of 7 legs, 25 min of play in 2.2 min, "watchtower" at the second try
