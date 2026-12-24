@@ -58,7 +58,9 @@ export const hero = (set: SetState, get: GetState) => ({
     const { maxHealth, maxMana } = deriveMaxStats(level, effective);
     return {
       level, currentXP, totalXP, maxHealth, maxMana,
-      ...(leveledUp ? { playerHealth: maxHealth, mana: maxMana, runeBook: atLevel(state.runeBook, state.level, level) } : {}),
+      // The dead rise to the new caps (respawn), and their bar stays empty behind the screen that says they fell.
+      ...(leveledUp && state.isAlive ? { playerHealth: maxHealth, mana: maxMana } : null),
+      ...(leveledUp ? { runeBook: atLevel(state.runeBook, state.level, level) } : null),
     };
   }),
   getEffectiveAttributes: () => {
