@@ -34,7 +34,7 @@ const CREW: Record<Watched, readonly (readonly [type: string, u: number, v: numb
   wreck: [['zombie', -13, 0.5], ['zombie', 11.5, -1], ['skitterling', -12, -4], ['skitterling', 10.5, -4], ['skitterling', -12.5, 2.5]],
   skull: [['skeleton', -4.2, 0.6], ['skeleton', 4.2, 0.6], ['zombie', 0, -2.4], ['skitterling', -3, -4.4], ['skitterling', 3, -4.4]],
 };
-const CREW_M = 70, WATCH_M = 16, TALK_M = 4.8, BOX_M = 3.6, FUSE_MS = 1500, DIG_REST_MS = 850;
+const CREW_M = 70, WATCH_M = 16, TALK_M = 4.8, BOX_M = 3.6, FUSE_MS = 1500, BLAST_M = 8, DIG_REST_MS = 850;
 /** A ship nearer the Sleeper's middle than this is turned by the fog, until the map is whole. */
 export const FOG_M = 112;
 const EYE_UP = 1.7;
@@ -88,12 +88,20 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
     blow: () => { ask('blow', toSea(ghost.hull)); },
   });
 
+  /** The powder goes up: whoever stands by it is thrown to the blast's edge, singed in nothing but pride. */
+  function thrownClear() {
+    const k = at().kegs, p = me(), d = Math.hypot(p.x - k.x, p.z - k.z) || 1;
+    if (d > BLAST_M || !p.alive || !afoot()) return;
+    const by = Math.min(44, (BLAST_M - d) * 8) / d; // a shove runs down at 8 a second (player/stride.ts), so an eighth of it is how far it carries
+    getState().playerRigidBodyRef?.current?.applyImpulse?.({ x: (p.x - k.x) * by, y: 9, z: (p.z - k.z) * by });
+  }
+
   function changedTo(before: MapsStory, after: MapsStory) {
     const won = (f: keyof MapsStory) => !!after[f] && !before[f];
     const here = kit.here();
     if (won('heard') && !after.seen) kit.announce();
     if (won('seen') && here && by(me(), at().captain, 12)) { kit.card('mission.maps.card.seen'); chartAt = now() + 5200; }
-    if (won('wreck')) { wrecked = now(); if (here) { sound('kegBoom', at().kegs, 1, 200); shake(at().kegs, 0.9, 60); soon('mission.maps.card.wreck', 1700); } }
+    if (won('wreck')) { wrecked = now(); if (here) { sound('kegBoom', at().kegs, 1, 200); shake(at().kegs, 0.9, 60); soon('mission.maps.card.wreck', 1700); thrownClear(); } }
     if (after.eyes !== before.eyes && here) {
       const lit = after.eyes & ~before.eyes;
       at().eyes.forEach((e, i) => { if (lit & (1 << i)) sound('eyeLit', e, i ? 1.12 : 1, 220); });
@@ -271,13 +279,7 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
     ghost.step(dt);
     duchess.x = ghost.hull.x; duchess.y = ghost.hull.y + 1.6; duchess.z = ghost.hull.z; duchess.vx = ghost.hull.vx; duchess.vz = ghost.hull.vz;
     fog(dt);
-    if (fuse > 0 && now() > fuse) {
-      fuse = -Infinity;
-      const k = at().kegs, p = me(), d = Math.hypot(p.x - k.x, p.z - k.z) || 1;
-      // Whoever lit it is thrown clear, singed in nothing but pride.
-      if (d < 7 && afoot()) getState().playerRigidBodyRef?.current?.applyImpulse?.({ x: ((p.x - k.x) / d) * 14, y: 5, z: ((p.z - k.z) / d) * 14 });
-      ask('wreck');
-    }
+    if (fuse > 0 && now() > fuse) { fuse = -Infinity; ask('wreck'); }
   };
 
   // Out of sight this page ticks once a second, and she would sail a quarter of it.

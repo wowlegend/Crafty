@@ -185,3 +185,12 @@ it('the crew of the wreck wakes for whoever steps ashore, and for nobody who sai
   expect(placed.length).toBeGreaterThan(0);
   delete (s as { spawnMob?: unknown }).spawnMob;
 });
+
+it('the powder throws whoever stands by it to the edge of the blast, whatever set it off, and nobody further away', () => {
+  const thrown: { x: number; z: number }[] = [];
+  Object.assign(s, { playerRigidBodyRef: { current: { applyImpulse: (v: { x: number; z: number }) => thrown.push(v) } } });
+  for (const d of [3, 20]) { load({}, true); stand({ x: w.kegs.x + d, z: w.kegs.z }); run.struckBySpell(w.kegs); }
+  // An eighth of a shove is how far it carries (player/stride.ts).
+  expect(thrown.map((v) => [3 + v.x / 8, v.z])).toEqual([[8, 0]]);
+  delete (s as { playerRigidBodyRef?: unknown }).playerRigidBodyRef;
+});
