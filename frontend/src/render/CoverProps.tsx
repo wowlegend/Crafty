@@ -5,7 +5,7 @@ import { useGameStore } from '../store/useGameStore.tsx';
 import { loadedCover } from '../world/loadedCover.ts';
 import { COVER_KINDS, PROP_STRIDE } from '../world/coverKinds.ts';
 import { CHUNK_SIZE } from '../world/chunkLayout.ts';
-import { coverModel, leafyModel, LEAFY_KINDS } from './coverModels.ts';
+import { coverModels, leafyModel, LEAFY_KINDS, type CoverModel } from './coverModels.ts';
 import { crowns, thickOn, type Leafy } from './sward/crowns.ts';
 import { surfacesHere } from './surface.ts';
 import { foliageLayers, foliageTextures, type FoliageTextures } from './trees/foliage.ts';
@@ -29,11 +29,10 @@ const TURN_COS = Math.cos((7 * Math.PI) / 180);
 const LEAFY_REACH = 22;
 
 /** Every kind's two models in one pool (pieces.ts), and the two meshes that draw it: what stands in view, and what casts. */
-function modelPool(material: THREE.Material) {
+function modelPool(material: THREE.Material, models: readonly CoverModel[]) {
   const pool = new PiecePool([{ of: Float32Array, stride: 18, parts: [['position', 3, 0], ['normal', 3, 3], ['color', 4, 6], ['aFx', 4, 10], ['aLeaf', 3, 14], ['aKind', 1, 17]] }],
     { stride: PROP_STRIDE, parts: [['iAt', 4, 0], ['iStand', 4, 4], ['iDye', 4, 8]] });
-  type Model = ReturnType<typeof coverModel>['near'];
-  const put = (k: number, { position, normal, color, fx, leaf, index }: Model) => {
+  const put = (k: number, { position, normal, color, fx, leaf, index }: CoverModel['near']) => {
     const n = position.length / 3, a = new Float32Array(n * 18);
     for (let i = 0; i < n; i++) {
       const o = i * 18;
@@ -43,7 +42,7 @@ function modelPool(material: THREE.Material) {
     }
     return pool.add([a], index);
   };
-  const shapes = COVER_KINDS.map((kind, k) => { const { near, far } = coverModel(kind.name); return [put(k, near), put(k, far)]; });
+  const shapes = models.map(({ near, far }, k) => [put(k, near), put(k, far)]);
   let leafy = false;
   /** And a leafy kind's near one without its leaves, for the bushes close enough for leaves of their own: made once a tier wants them. */
   const makeLeafy = () => {
@@ -83,20 +82,23 @@ const _ball = new THREE.Sphere();
 const _ahead = new THREE.Vector3();
 
 interface Given { createMaterial: typeof createCoverPropNodeMaterial; map: CoverMap; isShown(): boolean }
-/** Once the pictures of leaves the bushes wear are here (render/trees/foliage.ts). */
+/** What they are drawn from: the pictures of leaves the bushes wear (render/trees/foliage.ts), and every kind's shape. */
+interface Made { leaves: FoliageTextures; shapes: CoverModel[] }
 export function CoverProps(props: Given) {
-  const [leaves, setLeaves] = useState<FoliageTextures | null>(null);
+  const [made, setMade] = useState<Made | null>(null);
   useEffect(() => {
     let here = true;
-    Promise.all([foliageLayers(), surfacesHere(['rock'])]).then(([layers]) => { if (here) setLeaves(foliageTextures(layers, useGameStore.getState().qualityTier)); });
+    Promise.all([foliageLayers(), surfacesHere(['rock']), coverModels(COVER_KINDS.map(({ name }) => name), () => here)]).then(([layers, , shapes]) => {
+      if (here && shapes) setMade({ leaves: foliageTextures(layers, useGameStore.getState().qualityTier), shapes });
+    });
     return () => { here = false; };
   }, []);
-  return leaves && <Props {...props} leaves={leaves} />;
+  return made && <Props {...props} {...made} />;
 }
 
-function Props({ createMaterial, map, isShown, leaves }: Given & { leaves: FoliageTextures }) {
+function Props({ createMaterial, map, isShown, leaves, shapes }: Given & Made) {
   const material = useMemo(() => createMaterial(map.textures, leaves), [createMaterial, map, leaves]);
-  const models = useMemo(() => modelPool(material), [material]);
+  const models = useMemo(() => modelPool(material, shapes), [material, shapes]);
   const held = useMemo(() => ({
     lists: propLists(), chunks: [] as (PropChunk & { y: number; r: number })[], version: -1, leafy: false, tier: null as Tier | null, shown: true, at: new THREE.Vector3(Infinity, 0, 0), ahead: new THREE.Vector3(),
   }), []);
