@@ -264,3 +264,4 @@ export async function census(page) {
     return Object.fromEntries(Object.entries(n).map(([k, v]) => [k, +(v / frames).toFixed(1)]));
   });
 }
+
