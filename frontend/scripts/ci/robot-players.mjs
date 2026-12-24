@@ -4,6 +4,8 @@
  * process of its own: a player keeps one core busy, and a rented Linux machine has four. A machine to each took fourteen of
  * the account's twenty for two landings, and the next landings waited for one.
  *   npm run build && node scripts/ci/robot-players.mjs keys touch [--legs "title,first fight"]
+ * With SEED set, all but `keys` and `long` play in a world of their own with that number's dice: the same world every time found nothing the
+ * tests had not, and sixty others found two faults in ten minutes. `node tests/robot/run.mjs --hands touch --seed <it>` plays one again.
  * With SHA set, each one's log and pictures go to refs/robot/<SHA>-<player>, also while it plays: a cloud session cannot
  * download artifacts but can fetch refs. Exit 0 when all got through.
  */
@@ -28,6 +30,9 @@ const PLAYERS = {
   full: ['--hands', 'phone', '--storage', 'full', '--legs', 'title,first fight,death'],
 };
 
+/** Whose numbers are held against the last run's. */
+const STEADY = ['keys', 'long'];
+
 const at = process.argv.indexOf('--legs'), legs = at > 0 ? process.argv[at + 1] : null;
 const who = process.argv.slice(2).filter((a, i, all) => a !== '--legs' && all[i - 1] !== '--legs');
 if (!who.length || who.some((w) => !PLAYERS[w])) { console.error(`which of ${Object.keys(PLAYERS).join(', ')}?`); process.exit(2); }
@@ -48,7 +53,7 @@ function publish(name, out, log) {
 const codes = await Promise.all(who.map(async (name) => {
   const out = join(FRONTEND, 'robot-out', name), log = join(tmpdir(), `robot-${name}.txt`), to = createWriteStream(log);
   mkdirSync(out, { recursive: true });
-  const player = spawn(process.execPath, ['tests/robot/run.mjs', ...PLAYERS[name], ...(legs ? ['--legs', legs] : []), '--out', `robot-out/${name}`, ...(process.env.SHA ? ['--keep-going'] : [])], { cwd: FRONTEND, stdio: ['ignore', 'pipe', 'pipe'] });
+  const player = spawn(process.execPath, ['tests/robot/run.mjs', ...PLAYERS[name], ...(legs ? ['--legs', legs] : []), ...(process.env.SEED && !STEADY.includes(name) ? ['--seed', process.env.SEED] : []), '--out', `robot-out/${name}`, ...(process.env.SHA ? ['--keep-going'] : [])], { cwd: FRONTEND, stdio: ['ignore', 'pipe', 'pipe'] });
   for (const s of [player.stdout, player.stderr]) s.pipe(to, { end: false });
   const telling = process.env.SHA && setInterval(() => publish(name, out, log), 25_000);
   const code = await new Promise((done) => { player.on('close', done); });

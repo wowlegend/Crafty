@@ -73,6 +73,7 @@ async function page({ webgpu, sharp, paper }, width, height) {
   Object.defineProperty(window.navigator, 'gpu', { value: gpu, configurable: true });
   Object.defineProperty(globalThis, 'navigator', { value: window.navigator, configurable: true });
   globalThis.matchMedia = window.matchMedia = (q) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} });
+  window.__craftySkyAtOnce = true; // the clouds whole in the first frame, as local-eyes.mjs has them: a still has too few to gather them in
 
   // A picture or a model by its address on the site, or as a blob a model carries inside it.
   const onDisk = (url) => {
