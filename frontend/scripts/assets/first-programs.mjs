@@ -22,8 +22,8 @@ const AWAITED = [/^hero/, /^place/, /^crowd/, /^grass|^sward/, /^trees/, /^cover
 /** How long the game runs on after its first picture, ms: until those came and nothing new was asked for in `quiet`, `most` at most. A host's builder is
  *  slow: by the clock alone the list ended there before the first house, and a player waited for each of these on the spot. */
 const ON = { quiet: 5000, most: process.env.GITHUB_WORKFLOW === 'CI' ? 0 : 150_000 }; // a landing does not wait for the second list
-/** What a player misses most once the world shows, first to last; the rest follow. */
-const MISSED = [/picture$/, /^hero/, /^place/, /^far land/, /^surface-/, /^crowd/, /^Glow/, /^MeshStandard/, /^grass|^sward|^trees|^cover/];
+/** What a player misses most once the world shows, first to last; the rest follow as the game came to them, a cave's rock and a ship far off among them. */
+const MISSED = [/picture$/, /^hero/, /^place/, /^far land/, /^crowd/, /^Glow/, /^grass|^sward|^trees|^cover/];
 /** src/render/askAhead.ts CANVAS. */
 const CANVAS = 'the canvas';
 /** An iPhone held sideways: what is asked is the same on any screen. */
@@ -44,15 +44,17 @@ else {
   // What the card would have to build on the spot, with the page standing still, goes before all.
   const spot = new Set(lists.flatMap(([, list]) => list.spot)), held = (program) => (spot.has(program) ? 0 : 1);
   const missed = (program) => { const n = MISSED.findIndex((what) => what.test(label(program))); return n < 0 ? MISSED.length : n; };
+  const met = new Map(); // when the game first came to it
+  for (const [, list] of lists) list.after.forEach((program, i) => met.set(program, Math.min(met.get(program) ?? Infinity, i)));
   // The first picture waits for the last of its own, so the longest to build goes first.
-  for (const [file, of, order] of [['first', 'at', (a, b) => held(a) - held(b) || longest(a, b)], ['next', 'after', (a, b) => held(a) - held(b) || missed(a) - missed(b) || longest(a, b)]]) {
+  for (const [file, of, order] of [['first', 'at', (a, b) => held(a) - held(b) || longest(a, b)], ['next', 'after', (a, b) => held(a) - held(b) || missed(a) - missed(b) || (missed(a) < MISSED.length ? longest(a, b) : met.get(a) - met.get(b))]]) {
     const programs = [...new Set(lists.flatMap(([, list]) => list[of]))].sort(order);
     const at = Object.fromEntries(lists.map(([tier, list]) => [tier, programs.flatMap((p, i) => (list[of].includes(p) ? [i] : []))]));
     // Programs share most of their lines, too far apart for gzip to see: each line is written once, and a text as runs of them, [first, how many, ...].
-    const lines = [], met = new Map();
+    const lines = [], written = new Map();
     const runs = (code) => code.split('\n').reduce((out, line) => {
-      let i = met.get(line);
-      if (i === undefined) met.set(line, i = lines.push(line) - 1);
+      let i = written.get(line);
+      if (i === undefined) written.set(line, i = lines.push(line) - 1);
       if (out.length && out.at(-2) + out.at(-1) === i) out[out.length - 1] += 1; else out.push(i, 1);
       return out;
     }, []);
