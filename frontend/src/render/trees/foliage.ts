@@ -32,7 +32,9 @@ async function readLayers(): Promise<FoliageLayers> {
     return detail && relief ? { detail: detail.levels, relief: relief.levels, format: detail.format } : plain;
   } catch (error) { console.error('The leaves stay plain:', error); return plain; }
 }
-export const foliageLayers = onceRetrying(readLayers);
+/** Each who wears them asks once (the forest, the far trees, the bushes and stones), so they are asked for until they come. */
+const untilRead = (): Promise<FoliageLayers> => readLayers().catch(async () => { await new Promise((r) => { setTimeout(r, SLOT_RETRY_MS); }); return untilRead(); });
+export const foliageLayers = onceRetrying(untilRead);
 /** Unpacking the two takes over 100 MB, so a card that comes back has them from one read. */
 const readBoth = together(readPlain);
 
