@@ -2,6 +2,7 @@
 // A controller plays by the same presses the keys and the mouse send, and walks a menu by where things lie.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useGameStore } from '../store/useGameStore.tsx';
+import { installPrimaryMouse } from './compatMouse.ts';
 import { B, eased, nearest, padPlay, PadReader, startPads } from './gamepad.ts';
 import { getInput, resetInput, setActive, setStick } from './inputState.ts';
 import { padForKey, padHeld, setPadHeld } from './pad.ts';
@@ -29,6 +30,13 @@ describe('in play', () => {
     expect(heard()).toBe('-Space');
     read([B.r1]); read();
     expect(heard()).toBe('+mouse0 -mouse0');
+  });
+  it('its first press after a finger on the glass strikes, and is not taken for that finger\'s echo', () => {
+    const pressed: number[] = [], mouse = installPrimaryMouse({ pressPrimary: (b) => { pressed.push(b); return 'attack'; }, releaseHeavySwing() {}, now: () => performance.now() });
+    window.dispatchEvent(new Event('touchend')); // Resume
+    read([B.r1]); read();
+    mouse.remove();
+    expect(pressed).toEqual([0]);
   });
   it('the left trigger makes the four buttons the four elements, and by itself throws the last one', () => {
     read([B.l2]); read([B.l2, B.west]); read([B.l2]); read();

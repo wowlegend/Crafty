@@ -7,7 +7,7 @@ import { useGameStore } from '../store/useGameStore.tsx';
 import { isInputLive } from './inputLive.ts';
 import { getInput, setActive, setStick } from './inputState.ts';
 import { onAway } from './letGo.ts';
-import { makerOf, padHeld, setPadHeld } from './pad.ts';
+import { makerOf, padHeld, padPresses, setPadHeld } from './pad.ts';
 import { releasePointerLock, requestGameLock } from './pointerLock.ts';
 
 /** The buttons as the browser numbers them on every controller it knows ("standard" mapping). */
@@ -46,7 +46,7 @@ function key(type: 'keydown' | 'keyup', code: string) {
   (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent(type, { code, key: NAMES[code] ?? code.slice(-1).toLowerCase(), bubbles: true, cancelable: true }));
 }
 const tap = (code: string) => { key('keydown', code); key('keyup', code); };
-const mouse = (type: 'mousedown' | 'mouseup', button: number) => { window.dispatchEvent(new MouseEvent(type, { button, bubbles: true, cancelable: true })); };
+const mouse = (type: 'mousedown' | 'mouseup', button: number) => { const e = new MouseEvent(type, { button, bubbles: true, cancelable: true }); padPresses.add(e); window.dispatchEvent(e); };
 
 /** A stick without its middle, where none rests quite still, and slow near it. */
 export function eased(x: number, y: number, dead: number, power: number): { x: number; y: number; far: number } {
