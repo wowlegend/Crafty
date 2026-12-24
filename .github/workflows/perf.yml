@@ -114,12 +114,10 @@ jobs:
         if: matrix.what == 'stops'
         shell: bash --noprofile --norc {0}
         run: |
-          for w in "main 9c840a147" "turns cdd695de8"; do set -- $w
-            git worktree add -q ../../$1 "$2"
-            (cd ../../$1/frontend && npm install --no-audit --no-fund --ignore-scripts && CRAFTY_READABLE=1 npx vite build --outDir "$OLDPWD/build-$1" --emptyOutDir) > /dev/null 2>&1 || exit 1
-          done
+          git worktree add -q ../../was "$WAS"
+          (cd ../../was/frontend && npm install --no-audit --no-fund --ignore-scripts && CRAFTY_READABLE=1 npx vite build --outDir "$OLDPWD/build-was" --emptyOutDir) || exit 1
           sleep 20
-          for i in 1 2 3; do for title in 2 12; do for build in build-main build-turns build; do echo "== $build, Start after $title s"; node scripts/perf/stops.mjs --plain --phone --line 50 --seconds 25 --build $build --title $title 2>&1 | cut -c1-700; done; done; done
+          for title in 10 2; do for build in build-was build; do echo "== $build, Start after $title s"; node scripts/perf/stops.mjs --build $build --title $title; done; done
       # The title's test of the card, and what a frame asks of the same card at each tier and size: quality.js's tiers are
       # given out by the two together (src/render/deviceTier.ts).
       - name: What the card scores and what each tier asks of it
