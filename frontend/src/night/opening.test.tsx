@@ -20,7 +20,7 @@ async function start() {
   let night = false;
   const seen = () => document.visibilityState !== 'hidden';
   return {
-    endShot, ring: () => { ringShown.yet = true; opening.dragonReady(); }, nightComes: () => { night = true; opening.due(); }, holds: () => opening.holds(), wanted: opening.wanted,
+    endShot, ring: () => { ringShown.yet = true; opening.dragonReady(); }, ringAlone: () => { ringShown.yet = true; }, nightComes: () => { night = true; opening.due(); }, holds: () => opening.holds(), wanted: opening.wanted,
     look: () => ({ curtain: input.curtainDown(S()), film: !!S().missionShot, theirs: input.isInputLive(S(), true) }),
     /** Seconds go by; a page out of sight draws no frame, and its timers go on. */
     seconds: (n: number) => { for (let i = 0; i < n * 4; i++) act(() => { vi.advanceTimersByTime(250); if (seen()) clock.tickWorldClock(); if (night && !clock.isWorldFrozenNow()) { opening.holds(); opening.tick(); } }); },
@@ -46,6 +46,17 @@ it.each([[6, 1], [30, 0]])('on a slow line the game begins without it, and is no
   g.ring();
   g.seconds(10);
   expect(g.look()).toEqual(PLAYS);
+});
+
+it('gives its dragon seven seconds more than all the rest, however long that took', async () => {
+  const g = await start();
+  g.nightComes();
+  g.seconds(9);
+  g.ringAlone();
+  g.seconds(6);
+  expect(g.look(), 'without its dragon').toEqual(WAITS);
+  g.seconds(2);
+  expect(g.look()).toEqual(FILMED);
 });
 
 it('who puts the phone away while they wait comes back to the film, which is shown once', async () => {

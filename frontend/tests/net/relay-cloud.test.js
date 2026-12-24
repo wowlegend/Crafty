@@ -8,7 +8,7 @@ vi.mock('cloudflare:workers', () => ({ DurableObject: class { constructor(ctx, e
 const { Pair } = await import('../../cloud/pair.ts');
 
 const LAG = 20, CODE = 'CDF234', ID = 'x'.repeat(16), HELLO = (side) => JSON.stringify({ code: CODE, id: ID, side });
-let pair, door, day, wires, dials, ends;
+let pair, door, day, wires, dials, ends, cut;
 /** Whose new sockets reach nothing, and whose page stands still, with what waits for it. */
 let cutOff, still;
 /** Whose page is running, null for the server: its timers and sockets are its own. */
@@ -60,7 +60,8 @@ beforeEach(() => {
   door = { mayMeet: vi.fn(async () => true), met: vi.fn(async () => {}) };
   day = { take: vi.fn(async () => true) };
   const of = (it) => ({ idFromName: (name) => name, get: () => it });
-  pair = new Pair({ waitUntil() {} }, { DOORS: of(door), DAYS: of(day) });
+  cut = vi.fn();
+  pair = new Pair({ waitUntil() {}, abort: cut }, { DOORS: of(door), DAYS: of(day) });
   wires = []; dials = { host: 0, friend: 0 }; ends = {}; still = {}; cutOff = on = null;
 });
 afterEach(() => { still = {}; for (const { link } of Object.values(ends)) link.close(); vi.unstubAllGlobals(); vi.useRealTimers(); });
@@ -215,4 +216,20 @@ it('a host whose page is out of sight keeps a friend whose line was broken for f
   await pass(8, talk());
   await pass(1);
   expect([gone(), heard()]).toEqual([[false, false], [n, n]]);
+});
+
+// A server's goodbye does not end a line: the other end has to hang up, and until then the place is awake and its words are carried, for money.
+it('a line that is held after its goodbye is cut, and nobody is cut who hangs up or meets', async () => {
+  await both();
+  await pass(2, talk());
+  ends.friend.link.close();
+  await pass(12);
+  expect(cut, 'all hung up').not.toHaveBeenCalled();
+  on = 'host'; const rude = new Page(); on = null;
+  await pass(1);
+  rude.server.shut = () => {}; // it answers no goodbye
+  await pass(7);
+  expect(cut, 'its hello is waited for').not.toHaveBeenCalled();
+  await pass(3);
+  expect(cut).toHaveBeenCalled();
 });
