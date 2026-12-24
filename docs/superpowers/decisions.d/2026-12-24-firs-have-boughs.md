@@ -10,5 +10,5 @@
   metres it wears half of them with twice the sprays on each, and the lists take 65,000 (`crowns.ts`, `leafShaders.ts`).
 - On a phone's size a snow wood held 39,000 twigs in sight where its shorter lists took 24,500, and a third of the firs stood as bare poles, now that no painted
   snow hides it. A touch screen's fir wears at most three quarters of its sprays, half as many as a computer's from about 12 metres, each larger, and
-  its lists take 49,000 twigs and 197,000 leaves: 3 MB more (`thin`, `crowns.ts`). `DRAW_SEARCH='grass=small'` at `--size 1912x880` shows it.
+  its lists take 49,000 twigs and 197,000 leaves: 3 MB more (`thin`, `crowns.ts`). `DRAW_SEARCH='grass=small'` at `--size 1912x880 --drawn 24` shows it.
 - What it costs in a snow wood, on the rented M1: a laptop 3 of 39 ms, a phone 1 of 14. Part of that is the boughs that were missing.
