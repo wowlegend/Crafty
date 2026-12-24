@@ -3,14 +3,16 @@
 // step the format has, up or down by chance and by how near it is: the eye and the temporal chain see the average.
 // Only for a picture that is written once a frame and whole. What things are blended into stays in half floats (a plume of smoke is
 // a dozen faint layers, and each rounded down: it turned brown), and so does what is kept from frame to frame.
-import type { Texture } from 'three';
+import { RGBFormat, UnsignedInt101111Type, type Texture } from 'three';
 import { Fn, exp2, float, floor, fract, frameId, interleavedGradientNoise, log2, max, screenCoordinate, vec3 } from 'three/tsl';
 import type { Vec3 } from '../types/nodes.ts';
 
 /** `t`, a target's picture whose alpha nobody reads, from now on in four bytes. The card must offer `rg11b10ufloat-renderable`.
- *  To three it stays what it was: only the card is told. */
+ *  Said in three's own words, so that three keeps its passes apart from those that draw in half floats: told to the card alone, the
+ *  two had one pass between them, which was another at each turn, and every draw in it was worked out anew in every frame. */
 export function lean<T extends Texture>(t: T): T {
-  t.internalFormat = 'rg11b10ufloat' as never;
+  t.type = UnsignedInt101111Type;
+  t.format = RGBFormat;
   return t;
 }
 
