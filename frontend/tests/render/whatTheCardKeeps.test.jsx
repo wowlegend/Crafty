@@ -82,19 +82,19 @@ describe('what the card keeps of a thing that is gone', () => {
   }, 60_000);
 
   it('a tree that was felled and carried off', async () => {
-    const { createFelling } = await import('../../src/render/trees/felling.ts');
-    const scene = new THREE.Scene(), wood = new MeshStandardNodeMaterial(); // the forest's one material
+    const { createFelling } = await import('../../src/render/trees/felling.ts'), { treePainter } = await import('../../src/render/trees/treePainter.ts');
+    const scene = new THREE.Scene(), wood = () => Object.assign(new MeshStandardNodeMaterial(), { uniforms: {} }), painter = treePainter(null, () => ({ body: wood(), shadow: wood() })); // the forest's own two
     const grown = { place: new Float32Array(15), look: new Uint8Array(16 * 40), index: new Uint32Array([0, 1, 2]) };
     const felling = createFelling({
       grownOf: () => [grown], add: (m) => scene.add(m), remove: (m) => scene.remove(m),
-      one: () => Object.assign(new THREE.Mesh(new THREE.BoxGeometry(), wood), { share() {} }),
+      one: painter.one,
       around: { ground: () => 0, crack() {}, land() {}, shed() {}, taker: () => null, taken() {} },
     });
     const felled = () => kept().filter((name) => /^felled/.test(name)).length;
     felling.fell({ x: 0, y: 0, z: 0, kind: 0, seed: 7, source: 'player' }, 1, 0);
     felling.step(0.05);
     renderer.render(scene, camera);
-    expect(felled()).toBeGreaterThan(0);
+    expect(felled(), 'it and its shadow').toBeGreaterThan(1);
     for (let i = 0; i < 400 && felling.count; i++) { felling.step(0.05); renderer.render(scene, camera); }
     expect(felling.count).toBe(0);
     expect(felled()).toBe(0);

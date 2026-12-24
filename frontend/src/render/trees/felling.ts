@@ -65,8 +65,8 @@ export function createFelling({ grownOf, one, add, remove, around }: {
   /** The pieces a tree of this shape falls into, grown before they are wanted. */
   const ready = (tree: Tree) => { for (const part of ['stump', 'top', 'log']) grownOf(partOf(tree, part)); };
 
-  /** Its material is the whole forest's and stays, so the card lets go of the mesh only when the mesh itself says so. */
-  function letGo(mesh: THREE.Mesh) { remove(mesh); mesh.geometry.dispose(); mesh.dispose(); }
+  /** Its materials are the whole forest's and stay, so the card lets go of it and of its shadow only when they themselves say so. */
+  function letGo(mesh: THREE.Mesh) { remove(mesh); mesh.geometry.dispose(); mesh.traverse((o) => { if (o.isMesh) (o as THREE.Mesh).dispose(); }); }
 
   function drop(f: Fall) {
     for (const mesh of [f.mesh, ...(f.logs ?? []).map((l) => l.mesh)]) if (mesh) letGo(mesh);

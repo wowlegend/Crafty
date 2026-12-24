@@ -36,16 +36,18 @@ export function treePainter(layers: FoliageTextures, make: MakeMaterials = makeM
     uniforms: body.uniforms,
     meshes: [stand, cast],
     one(grown, tree) {
-      const g = new THREE.InstancedBufferGeometry(), place = new THREE.InterleavedBuffer(grown.place, 5), look = new THREE.InterleavedBuffer(grown.look, 16);
+      const g = new THREE.InstancedBufferGeometry(), place = new THREE.InterleavedBuffer(grown.place, 5), look = new THREE.InterleavedBuffer(grown.look, 16), own = new THREE.InstancedInterleavedBuffer(Float32Array.from(tree.data), INSTANCE_FLOATS);
       g.setAttribute('position', new THREE.InterleavedBufferAttribute(place, 3, 0)); g.setAttribute('uv', new THREE.InterleavedBufferAttribute(place, 2, 3));
       ['facing', 'tint', 'sway', 'skin'].forEach((name, i) => g.setAttribute(name, new THREE.InterleavedBufferAttribute(look, 4, i * 4, true)));
-      ['treeAt', 'treeTurn', 'treeLook'].forEach((name, i) => g.setAttribute(name, new THREE.InstancedBufferAttribute(Float32Array.from(tree.data.slice(i * 4, i * 4 + 4)), 4)));
+      ['treeAt', 'treeTurn', 'treeLook'].forEach((name, i) => g.setAttribute(name, new THREE.InterleavedBufferAttribute(own, 4, i * 4)));
       g.setIndex(new THREE.BufferAttribute(grown.index, 1));
       g.instanceCount = 1;
-      const own = g.getAttribute('treeLook') as THREE.InstancedBufferAttribute;
-      const mesh = Object.assign(new THREE.Mesh(g, body), { share(share: number) { own.array[3] = share; own.needsUpdate = true; } });
-      mesh.castShadow = mesh.receiveShadow = true;
-      return mesh;
+      // Laid out as the pool is, and its shadow cast by a mesh of its own as the forest's is, so that it is drawn by the programs the forest already has: with
+      // others, the first tree a player felled was gone from over its stump until the browser had built them.
+      const mesh = Object.assign(new THREE.Mesh(g, body), { share(share: number) { own.array[INSTANCE_FLOATS - 1] = share; own.needsUpdate = true; } });
+      const its = Object.assign(new THREE.Mesh(g, shadow), { name: 'felled-shadow', castsOnly: true, castShadow: true, matrixAutoUpdate: false, frustumCulled: false });
+      mesh.receiveShadow = true;
+      return mesh.add(its);
     },
     all(draws, grownOf, leafy = () => false) {
       let n = 0, fresh = false;
