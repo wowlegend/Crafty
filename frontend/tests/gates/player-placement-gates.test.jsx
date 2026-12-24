@@ -192,6 +192,9 @@ describe('the Player\'s loop places the body where its next sweep starts from', 
     ['in the two-high tunnel, rounded into its east wall and its ceiling', { x: -4, y: 32, z: -9 }, LAND_TOP],
     ['under the overhang, rounded up into its slab', { x: -10, y: 32, z: 9 }, LAND_TOP],
     ['on the deep seabed', { x: 28.5, y: DEEP_SEABED + 0.95, z: 3.5 }, DEEP_SEABED],
+    // An old build wrote the middle of the form the player wore. The comet's is lower than their own, and the hawk stands closer to a wall.
+    ['as the comet, so with their own feet in the ground', { x: 4.5, y: LAND_TOP + BEAST_FORMS.fire.halfHeight + BEAST_FORMS.fire.radius + 0.05, z: 3.5 }, LAND_TOP],
+    ['as the hawk, pressed to a cliff they do not fit so close to', { x: -8.3, y: LAND_TOP + BEAST_FORMS.lightning.halfHeight + BEAST_FORMS.lightning.radius + 0.05, z: -5 + BEAST_FORMS.lightning.radius + 0.05 }, LAND_TOP],
   ])('a save made %s stands the player clear, near where it was made and on that floor', (_where, saved, floor) => {
     standPlayer(hz);
     load(saved, hz);
