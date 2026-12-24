@@ -161,24 +161,24 @@ export function RiftFar({ run }: RunProps) {
   const k = kit(), rock = surface('rock', STONE), low = ground ?? 50;
   return (
     <group ref={root} position={[site.x, site.floor, site.z]} rotation={[0, siteYaw(site), 0]}>
-      <mesh geometry={k.island.top} material={rock} receiveShadow dispose={null} />
-      <mesh geometry={k.island.under} material={rock} castShadow receiveShadow dispose={null} />
-      <mesh geometry={k.island.under} material={k.belly} scale={[1.004, 1.006, 1.004]} dispose={null} renderOrder={3} />
-      <mesh geometry={k.island.top} material={k.floor} position={[0, 0.03, 0]} dispose={null} renderOrder={3} />
-      <mesh geometry={k.stones} material={rock} castShadow receiveShadow dispose={null} />
-      <instancedMesh ref={runes} args={[undefined, undefined, STONES.length]} material={k.runes} frustumCulled={false} dispose={null} renderOrder={4}><planeGeometry args={[1, 1]} /></instancedMesh>
-      {k.drift.map((g, i) => <group key={i} ref={(o) => { rocks.current[i] = o; }}><mesh geometry={g} material={rock} receiveShadow dispose={null} /></group>)}
+      <mesh geometry={k.island.top} material={rock} receiveShadow />
+      <mesh geometry={k.island.under} material={rock} castShadow receiveShadow />
+      <mesh geometry={k.island.under} material={k.belly} scale={[1.004, 1.006, 1.004]} renderOrder={3} />
+      <mesh geometry={k.island.top} material={k.floor} position={[0, 0.03, 0]} renderOrder={3} />
+      <mesh geometry={k.stones} material={rock} castShadow receiveShadow />
+      <instancedMesh ref={runes} args={[undefined, undefined, STONES.length]} material={k.runes} frustumCulled={false} renderOrder={4}><planeGeometry args={[1, 1]} /></instancedMesh>
+      {k.drift.map((g, i) => <group key={i} ref={(o) => { rocks.current[i] = o; }}><mesh geometry={g} material={rock} receiveShadow /></group>)}
       <group ref={tear} position={[0, 13.5, 0]}>
-        <mesh material={k.halo} scale={[21, 25, 1]} position={[0, 0, -0.4]} dispose={null} renderOrder={5}><planeGeometry args={[1, 1]} /></mesh>
-        <mesh material={k.dark} scale={[6.4, 14.4, 1]} position={[0, 0, -0.2]} dispose={null} renderOrder={5}><planeGeometry args={[1, 1]} /></mesh>
-        <mesh material={k.tear} scale={[8, 15.5, 1]} dispose={null} renderOrder={6}><planeGeometry args={[1, 1]} /></mesh>
+        <mesh material={k.halo} scale={[21, 25, 1]} position={[0, 0, -0.4]} renderOrder={5}><planeGeometry args={[1, 1]} /></mesh>
+        <mesh material={k.dark} scale={[6.4, 14.4, 1]} position={[0, 0, -0.2]} renderOrder={5}><planeGeometry args={[1, 1]} /></mesh>
+        <mesh material={k.tear} scale={[8, 15.5, 1]} renderOrder={6}><planeGeometry args={[1, 1]} /></mesh>
       </group>
       <group ref={foot} position={[BEAM.x, low - site.floor, BEAM.z]}>
         <Shaft h={site.floor - low + 9} />
-        <mesh material={k.foot} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.14, 0]} scale={BEAM.r * 2.5} dispose={null} renderOrder={4}><planeGeometry args={[1, 1]} /></mesh>
+        <mesh material={k.foot} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.14, 0]} scale={BEAM.r * 2.5} renderOrder={4}><planeGeometry args={[1, 1]} /></mesh>
         {[0, 1, 2, 3, 4].map((i) => {
           const a = (i / 5) * Math.PI * 2 + 0.63;
-          return <mesh key={i} geometry={blade()} material={rock} castShadow receiveShadow position={[Math.sin(a) * 3.3, 0.55 + (i % 2) * 0.25, Math.cos(a) * 3.3]} rotation={[0.16, a, 0]} scale={[1, 1.9 + (i % 2) * 0.6, 1]} dispose={null} />;
+          return <mesh key={i} geometry={blade()} material={rock} castShadow receiveShadow position={[Math.sin(a) * 3.3, 0.55 + (i % 2) * 0.25, Math.cos(a) * 3.3]} rotation={[0.16, a, 0]} scale={[1, 1.9 + (i % 2) * 0.6, 1]} />;
         })}
         <PooledLight position={[0, 2.4, 0]} intensity={9} distance={15} color="#FFC766" />
       </group>
@@ -199,7 +199,7 @@ function blade() {
 const Shaft = React.memo(function Shaft({ h }: { h: number }) {
   const [out, inner] = useMemo(() => [shaft(BEAM.r, h), shaft(BEAM.r * 0.45, h)], [h]);
   useEffect(() => () => { out.dispose(); inner.dispose(); }, [out, inner]);
-  return <>{[out, inner].map((g, i) => <mesh key={i} geometry={g} material={kit().shaft} dispose={null} renderOrder={5} />)}</>;
+  return <>{[out, inner].map((g, i) => <mesh key={i} geometry={g} material={kit().shaft} renderOrder={5} />)}</>;
 });
 
 /** What is there only for whoever is near: it mounts as the player comes up to the beam. */
@@ -241,7 +241,7 @@ function Wall({ run }: RunProps) {
   });
   return (
     <>
-      <mesh geometry={geometry} material={fire} renderOrder={5} dispose={null} />
+      <mesh geometry={geometry} material={fire} renderOrder={5} />
       {up && <RigidBody type="fixed" colliders={false}>{sides.map((s, i) => <CuboidCollider key={i} args={[s.half, WALL_H / 2, 0.12]} position={[s.x, WALL_H / 2 - 0.5, s.z]} rotation={[0, s.turn, 0]} />)}</RigidBody>}
     </>
   );
@@ -272,10 +272,10 @@ function Heart({ run }: RunProps) {
       <group ref={shell}>
         {Array.from({ length: 7 }, (_, i) => {
           const a = i * 2.4, y = 0.9 - (i / 6) * 1.8, r = Math.sqrt(Math.max(0.1, 1 - y * y));
-          return <mesh key={i} geometry={blade()} material={surface('rock', STONE)} position={[Math.cos(a) * r * 0.86, y * 0.8, Math.sin(a) * r * 0.86]} rotation={[a, i, a * 0.7]} scale={[0.75, 0.72, 0.5]} castShadow receiveShadow dispose={null} />;
+          return <mesh key={i} geometry={blade()} material={surface('rock', STONE)} position={[Math.cos(a) * r * 0.86, y * 0.8, Math.sin(a) * r * 0.86]} rotation={[a, i, a * 0.7]} scale={[0.75, 0.72, 0.5]} castShadow receiveShadow />;
         })}
       </group>
-      <mesh material={kit().halo} scale={3.6} position={[0, 0, 0]} dispose={null}><planeGeometry args={[1, 1]} /></mesh>
+      <mesh material={kit().halo} scale={3.6} position={[0, 0, 0]}><planeGeometry args={[1, 1]} /></mesh>
       <PooledLight ref={lamp} position={[0, 0.2, 0]} intensity={16} distance={14} color={GOLD} />
     </group>
   );
@@ -376,7 +376,7 @@ function Stone({ o, i, have }: { o: Offer; i: number; have: number }) {
   return (
     <>
       <group ref={root}>
-        <mesh geometry={slab} material={surface('rock', { color: '#C6C1B6', rough: 0.85 })} castShadow dispose={null} />
+        <mesh geometry={slab} material={surface('rock', { color: '#C6C1B6', rough: 0.85 })} castShadow />
         <mesh material={face} position={[0, 0, 0.105]}><planeGeometry args={[STONE_W, STONE_H]} /></mesh>
       </group>
       <mesh ref={ring} material={edge} rotation={[-Math.PI / 2, 0, 0]} renderOrder={4}><planeGeometry args={[1, 1]} /></mesh>
@@ -415,7 +415,7 @@ function Vents({ run }: RunProps) {
     <>
       {each.map((i) => <mesh key={`r${i}`} ref={(m) => { rings.current[i] = m; }} material={ring} rotation={[-Math.PI / 2, 0, 0]} visible={false} renderOrder={4}><planeGeometry args={[1, 1]} /></mesh>)}
       {each.map((i) => <mesh key={`f${i}`} ref={(m) => { fills.current[i] = m; }} material={fill} rotation={[-Math.PI / 2, 0, 0]} visible={false} renderOrder={4}><planeGeometry args={[1, 1]} /></mesh>)}
-      {each.map((i) => <mesh key={`b${i}`} ref={(m) => { fires.current[i] = m; }} geometry={column} material={kit().blast} visible={false} dispose={null} renderOrder={5} />)}
+      {each.map((i) => <mesh key={`b${i}`} ref={(m) => { fires.current[i] = m; }} geometry={column} material={kit().blast} visible={false} renderOrder={5} />)}
     </>
   );
 }

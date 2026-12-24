@@ -34,7 +34,7 @@ export function Stonework({ plan, ground, shade, wall, floor }: { plan: Paramete
   });
   if (!here || !part) return null; // the voxels under it stand in
   return (
-    <group dispose={null}>
+    <group>
       <mesh geometry={part.wall} material={surface(wall.kind, { ...wall, shaded: true, square: true })} castShadow receiveShadow />
       <mesh geometry={part.floor} material={surface(floor.kind, { ...floor, shaded: true, square: true })} receiveShadow />
     </group>

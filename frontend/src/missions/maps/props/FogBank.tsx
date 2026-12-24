@@ -80,8 +80,8 @@ export function FogBank({ r, thick }: { r: number; thick: number }) {
   });
   return (
     <group ref={root}>
-      {made.walls.map((w, i) => <mesh key={i} geometry={w.shape} material={w.look} frustumCulled={false} renderOrder={12 - i} dispose={null} />)}
-      <mesh geometry={made.skirt} material={made.mist} position={[0, 1.3, 0]} frustumCulled={false} renderOrder={9} dispose={null} />
+      {made.walls.map((w, i) => <mesh key={i} geometry={w.shape} material={w.look} frustumCulled={false} renderOrder={12 - i} />)}
+      <mesh geometry={made.skirt} material={made.mist} position={[0, 1.3, 0]} frustumCulled={false} renderOrder={9} />
     </group>
   );
 }

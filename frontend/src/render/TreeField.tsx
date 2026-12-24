@@ -184,7 +184,7 @@ export function createTreeStage({ group, webgpu, grow }: { group: Pick<Group, 'a
     },
     dispose() {
       felling.dispose();
-      for (const mesh of meshes.values()) { group.remove(mesh); mesh.geometry.dispose(); }
+      for (const mesh of meshes.values()) { group.remove(mesh); mesh.geometry.dispose(); mesh.dispose(); }
       meshes.clear();
       if (painter?.casts === 'apart') group.remove(...painter.meshes);
       painter?.dispose();

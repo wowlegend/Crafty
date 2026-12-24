@@ -54,7 +54,7 @@ export function KnightSecret({ at: knight, secrets }: { at: Statue; secrets: Sec
   return (
     <>
       <group position={[knight.x, knight.y, knight.z]} rotation={[0, knight.yaw, 0]}>
-        <mesh ref={blade} geometry={shapes().flat} material={own} position={[BLADE.x, BLADE.up, BLADE.z]} visible={false} dispose={null} renderOrder={5} />
+        <mesh ref={blade} geometry={shapes().flat} material={own} position={[BLADE.x, BLADE.up, BLADE.z]} visible={false} renderOrder={5} />
         {open && <PooledLight position={[BLADE.x, BLADE.up + 5, BLADE.z + 4]} intensity={16} distance={22} color={GOLD} />}
       </group>
       {near && <Sworn foe={foe} secrets={secrets} onGone={() => setFoe(null)} />}
@@ -146,12 +146,12 @@ function Body({ e, hero, geometry, like, moves, secrets, onGone }: { e: Mob; her
     <>
       <group ref={root}>
         <primitive object={hero.root} />
-        <skinnedMesh ref={skin} name="sworn-body" geometry={geometry} skeleton={hero.skeleton} castShadow receiveShadow dispose={null}
+        <skinnedMesh ref={skin} name="sworn-body" geometry={geometry} skeleton={hero.skeleton} castShadow receiveShadow
           onBeforeRender={() => drawAs(geometry, hero.far ? 'far' : 'near')} onBeforeShadow={() => drawAs(geometry, 'far')} onUpdate={(o) => o.bind(hero.skeleton, _identity)}>
           <MobRealMaterial like={like} vertexColors metalness={0} />
         </skinnedMesh>
         <HeldOutside weapon={weapon} size={1.25} right={{ bone: hero.fistR, position: [0, 0, 0] }} left={{ bone: hero.fistL, position: [0, 0, 0] }} />
-        <mesh ref={edge} geometry={shapes().edge} material={glow} rotation={[Math.PI / 2, 0, 0]} position={[0, 0, 0.3]} visible={false} dispose={null} renderOrder={5} />
+        <mesh ref={edge} geometry={shapes().edge} material={glow} rotation={[Math.PI / 2, 0, 0]} position={[0, 0, 0.3]} visible={false} renderOrder={5} />
       </group>
       <group ref={chips}>
         <Burst when={() => me.dust} n={34} ring={0.7} up={3.2} out={1.6} size={0.09} secs={1.3} look={CHIPS} />

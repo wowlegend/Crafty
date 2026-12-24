@@ -84,13 +84,13 @@ export function SpiritSecret({ at: spirit, secrets }: { at: Statue; secrets: Sec
   });
   return (
     <group ref={root} position={[spirit.x, spirit.y, spirit.z]} rotation={[0, spirit.yaw, 0]}>
-      <instancedMesh ref={leaves} args={[k.leaf, k.green, LEAVES]} visible={false} frustumCulled={false} castShadow dispose={null} />
-      <instancedMesh ref={motes} args={[k.halo, own.mote, MOTES]} visible={false} frustumCulled={false} renderOrder={5} dispose={null} />
+      <instancedMesh ref={leaves} args={[k.leaf, k.green, LEAVES]} visible={false} frustumCulled={false} castShadow />
+      <instancedMesh ref={motes} args={[k.halo, own.mote, MOTES]} visible={false} frustumCulled={false} renderOrder={5} />
       <group ref={eyes} position={[0, FACE.up, FACE.z]} visible={false}>
         {[-FACE.x, FACE.x].map((x) => (
           <group key={x} position={[x, 0, 0]}>
-            <mesh geometry={k.eye} material={own.eye} scale={[0.13, 0.085, 0.06]} dispose={null} />
-            <mesh geometry={k.halo} material={own.look} scale={0.55} position={[0, 0, 0.1]} dispose={null} renderOrder={5} />
+            <mesh geometry={k.eye} material={own.eye} scale={[0.13, 0.085, 0.06]} />
+            <mesh geometry={k.halo} material={own.look} scale={0.55} position={[0, 0, 0.1]} renderOrder={5} />
           </group>
         ))}
       </group>
