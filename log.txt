@@ -1,0 +1,22 @@
+ok   title (18 s played in 21 s) {} {"steps":547}
+ok   first fight (32 s played in 14 s) {"weapon":"Sunsplitter","dug":0} {"steps":973,"swings":33,"casts":9,"dodges":5,"roars":2,"jumps":1,"metres":169}
+  turned upright on open ground: nothing wrong, 1.25 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.25 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.25 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.25 dots a pixel
+ok   first errand (79 s played in 37 s) {"level":4,"coins":64,"at":"12","left":16} {"steps":584,"metres":46}
+       141s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.25 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.25 dots a pixel
+ok   mine and forge (10 s played in 12 s) {"stone":15,"bought":"goods:chest","weapon":"Sunsplitter"} {"steps":315,"metres":31}
+  turned upright in a fight: nothing wrong, 1.25 dots a pixel
+  ... powers, 45 s: 7789 steps, {"at":[2.7,53,4.2],"health":"203/280","alive":true,"level":4,"coins":72,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 1.9 m","zombie 2 m","zombie 3.3 m","zombie 14.6 m"],"panel":[]}
+  turned sideways in a fight: nothing wrong, 1.25 dots a pixel
+ok   powers (1394 s played in 74 s) {"casts":26,"lit":9,"blows":3,"grown":5,"greats":0,"burst":2,"felled":4} {"steps":5889,"swings":8,"casts":27,"dodges":1,"roars":1,"jumps":1,"falls":2,"metres":110}
+       1528s put away for 20 minutes in a fight, and all stood as it was left
+       1538s fell: {"at":[-0.1,53.5,-4.1],"health":"0/280","alive":false,"level":4,"coins":81,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 0.4 m","zombie 17.4 m","zombie 18.6 m"],"panel":[]}
+       1566s fell: {"at":[5.7,52.9,-1],"health":"0/300","alive":false,"level":5,"coins":178,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["emberhusk 2.3 m","zombie 3.3 m","zombie 3.9 m","emberhusk 7 m"],"panel":[]}
+  the line cut 319 files, and 29 never came: /assets/block-texels-BHengDrc.bin, /fonts/alegreya-sans-500.woff2, /surfaces/rock.color.avif, /surfaces/rock.normal.avif, /surfaces/bark.color.avif, /surfaces/bark.normal.avif, /surfaces/worn.color.avif, /surfaces/worn.normal.avif, /surfaces/metal.color.avif, /surfaces/metal.normal.avif, /rift/cracks.webp, /rift/tear.webp, /assets/clay.worker-DHVPYsxw.js, /assets/temple-stone.color-DgQepi4o.webp, /assets/temple-stone.normal-DDMIqxos.webp, /assets/roof-slate.normal-C6mp58y5.webp, /assets/planks-dark.color-DnL0H3U6.webp, /assets/stone-wall-warm.color-BEo0qqDm.webp, /assets/stone-wall-warm.normal-C-ffpj7c.webp, /assets/temple-tiles.color-BHdEfi7Y.webp, /assets/grass.color-DSTj8SFd.webp, /assets/grass.normal-xaNYrzFi.webp, /assets/dirt-pebbles.color-D2dx2HSp.webp, /assets/dirt-pebbles.normal-Boxd8LjZ.webp, /assets/rock-cliff.color-pWTiX524.webp, /assets/rock-cliff.normal-CNxEgsGE.webp, /surfaces/wood.color.avif, /surfaces/wood.normal.avif, /fonts/alegreya-sans-700.woff2
+::warning title=A known fault (line)::25 pictures that the line cut were never asked for again: /surfaces/rock.color.avif, /surfaces/rock.normal.avif, /surfaces/bark.color.avif, /surfaces/bark.normal.avif, /surfaces/worn.color.avif, /surfaces/worn.normal.avif, /surfaces/metal.color.avif, /surfaces/metal.normal.avif, /rift/cracks.webp, /rift/tear.webp, /assets/temple-stone.color-DgQepi4o.webp, /assets/temple-stone.normal-DDMIqxos.webp, /assets/roof-slate.normal-C6mp58y5.webp, /assets/planks-dark.color-DnL0H3U6.webp, /assets/stone-wall-warm.color-BEo0qqDm.webp, /assets/stone-wall-warm.normal-C-ffpj7c.webp, /assets/temple-tiles.color-BHdEfi7Y.webp, /assets/grass.color-DSTj8SFd.webp, /assets/grass.normal-xaNYrzFi.webp, /assets/dirt-pebbles.color-D2dx2HSp.webp, /assets/dirt-pebbles.normal-Boxd8LjZ.webp, /assets/rock-cliff.color-pWTiX524.webp, /assets/rock-cliff.normal-CNxEgsGE.webp, /surfaces/wood.color.avif, /surfaces/wood.normal.avif
+
+robot (phone, dice 959): 5 of 5 legs, 26 min of play in 2.6 min
