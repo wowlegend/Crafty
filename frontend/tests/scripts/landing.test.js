@@ -2,9 +2,9 @@ import { describe, it, expect } from 'vitest';
 import { afterRed, loses, reach, word } from '../../scripts/ci/train.mjs';
 import { pieces, seconds } from '../../scripts/ci/full-suite.mjs';
 import { mergeRegistry } from '../../scripts/ci/registry-merge.mjs';
-import { builtFrom, isSwitch, next, room } from '../../scripts/ci/live.mjs';
+import { builtFrom, isSwitch, next, playable, room } from '../../scripts/ci/live.mjs';
 import { sameNames } from '../../scripts/dev/same-names.mjs';
-import { broke, firstBad, split, failedSpecs, history, landings, unplayable, verdicts, spare } from '../../scripts/ci/guard.mjs';
+import { broke, firstBad, split, failedSpecs, history, landings, summary, unplayable, verdicts, spare } from '../../scripts/ci/guard.mjs';
 
 const row = (id, state, note) => JSON.stringify({ id, state, note });
 const file = (...rows) => `${rows.join('\n')}\n`;
@@ -99,6 +99,14 @@ describe('the guard', () => {
     expect(unplayable('pageerror: x is not defined')).toBe(true);
     expect(unplayable('SETUP: the world never built (isSpawnChunkLoaded) within 90000 ms')).toBe(true);
     expect(unplayable('expect(received).toBe(expected) // Expected: 9, Received: 8')).toBe(false);
+  });
+  it('says again of an old break that it stops play, first and in the words that hold the next version back', () => {
+    const old = [{ file: 'panels.spec.js', errors: 'expect(9).toBe(8)' }, { file: 'missions.spec.js', errors: 'pageerror: boom' }];
+    const said = summary(['#2 broke fight: fix the game or the spec'], old);
+    expect(said).toMatch(/^the game still cannot be played: missions; #2 broke fight.*still failing: panels$/);
+    expect([said, summary([], old.slice(0, 1)), '#1 broke the game (missions), not reverted: it is red'].map(playable)).toEqual([false, true, false]);
+    const before = [{ sha: 'b', ran: new Map([['missions.spec.js', false]]), verdict: { state: 'failure', description: said } }];
+    expect(history('missions.spec.js', before)).toEqual({ old: true });
   });
   it('takes a landing back only when its specs fail on it again, pass before it again, and still fail on main', () => {
     const unit = { before: 'a', after: 'b' };
