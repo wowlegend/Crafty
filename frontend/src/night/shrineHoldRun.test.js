@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { makeShrineHold, HOLD_NOTICE } from './shrineHoldRun.js';
 import { HOLD, shrineWaves } from './shrineHold.js';
+import { outOfReach } from './holdReach.ts';
 import { DEATH_DISSOLVE_MS } from '../game/deathFx.js';
 
 const SITE = { key: '2_-6', x: 40, z: -88 };
@@ -155,5 +156,45 @@ describe('the hold, run', () => {
     expect(gone.every((m) => !m.isAggro && !m.isStatic)).toBe(true);
     const kept = r.mobs.filter((m) => m.id >= 1000 && m.health > 0 && !m.isAggro && !m.isStatic);
     expect(Math.max(...gone.map((m) => m.position.x))).toBeGreaterThan(Math.max(...kept.map((m) => m.position.x), 0));
+  });
+});
+
+describe('a holder nothing can get at', () => {
+  const LAND = 40, light = { x: 0, z: 0 };
+  /** Flat land with these cells built on it, and the shrine's own stones at (0, 0). */
+  const ground = (cells) => {
+    const built = (x, y, z) => cells.has(`${Math.floor(x)}_${Math.floor(y)}_${Math.floor(z)}`);
+    return { landAt: () => LAND, built, cast: (from, d, far) => { for (let t = 0; t < far; t += 0.05) { const x = from.x + d.x * t, z = from.z + d.z * t; if (built(x, from.y, z) || Math.hypot(x, z) < 1) return t; } return null; } };
+  };
+  /** A wall two high round the block `x0..x1`, `z0..z1`, less the cells in `gap`. */
+  const walls = (x0, x1, z0, z1, gap = []) => {
+    const out = new Set();
+    for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) if (x === x0 || x === x1 || z === z0 || z === z1) for (const y of [LAND, LAND + 1]) out.add(`${x}_${y}_${z}`);
+    for (const k of gap) for (const y of [LAND, LAND + 1]) out.delete(`${k[0]}_${y}_${k[1]}`);
+    return out;
+  };
+  const eye = (x, z, up = 0) => ({ x, y: LAND + up + 1.7, z });
+  const says = (cells, at) => outOfReach(at, light, HOLD.defendRadius, ground(cells));
+
+  it('is up on a tower, a kite or a line, in a hole, or walled in by their own blocks; a wall to fight behind is none of these', () => {
+    expect([says(new Set(), eye(4, 4)), says(new Set(), eye(4, 4, 1.4)), says(new Set(), eye(0.5, 1.5))]).toEqual([null, null, null]);
+    expect([says(new Set(), eye(4, 4, 9)), says(new Set(), eye(4, 4, -4))]).toEqual(['high', 'shut']);
+    expect([says(walls(3, 5, 3, 5), eye(4.5, 4.5)), says(walls(-6, 6, -6, 6), eye(3, 3))]).toEqual(['shut', 'shut']);
+    expect([says(walls(-6, 6, -6, 6, [[-1, 6], [0, 6], [1, 6]]), eye(0.5, 3)), says(walls(3, 3, -5, 5), eye(1.5, 0.5))]).toEqual([null, null]);
+  });
+
+  it('loses the hold after the same grace as one who leaves the ring, is told why, and keeps it by coming back', () => {
+    const at = { x: SITE.x + 3, z: SITE.z, alive: true, out: null }, r = rig({ holder: () => at });
+    r.run.begin(SITE);
+    at.out = 'high';
+    r.at(1000);
+    expect(r.state.shrineHold).toMatchObject({ outsideSince: 1000, away: 'high' });
+    at.out = null;
+    r.at(1000 + HOLD.graceMs - 1);
+    expect(r.state.shrineHold).toMatchObject({ outsideSince: null, away: null });
+    at.out = 'shut';
+    r.at(9000);
+    expect(r.at(9000 + HOLD.graceMs)).toBe('failed');
+    expect(r.state.notes.at(-1)).toBe(HOLD_NOTICE.lost);
   });
 });

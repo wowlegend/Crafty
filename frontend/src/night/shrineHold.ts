@@ -2,7 +2,8 @@
 //
 // The player stands at an unlit shrine (a type-0 landmark, world/shrines.js) and presses Talk. For HOLD.durationMs of
 // world time they keep within HOLD.defendRadius of its crystal while two waves of the Blight walk in from the ring
-// HOLD.spawnRing out. Held to the end, the shrine is lit for good (game/frontier.js, game/lights.js). Leaving the ring
+// HOLD.spawnRing out. Held to the end, the shrine is lit for good (game/frontier.js, game/lights.js). Leaving the ring, or being
+// where the Blight cannot get at them (night/holdReach.ts),
 // for longer than HOLD.graceMs, or falling, ends the hold and costs nothing: the shrine stays unlit and can be held
 // again. The grace is there because a hit's knockback carries the player outward.
 //
@@ -31,7 +32,7 @@ export interface ShrineSite extends Flat { key: ShrineKey; tier?: number }
 /** A hold as its rules see it: the store's own, and how much of it has been sent. */
 export interface Hold extends Readonly<Omit<ShrineHold, 'y'>> { readonly tier: number; readonly wavesSent: number }
 export type Refusal = 'dead' | 'busy' | 'lit' | 'dragon' | 'far';
-export interface HoldStep { ev: Hold; waves: number[]; outcome: 'lit' | 'failed' | null; reason: 'fell' | 'left' | null }
+export interface HoldStep { ev: Hold; waves: number[]; outcome: 'lit' | 'failed' | null; reason: 'fell' | 'left' | 'lost' | null }
 
 // The waves by zone tier, each at most 4: hostile registry types only (game/mobTypes.js), harder further out.
 const WAVES = Object.freeze([
@@ -85,26 +86,26 @@ export function canStartHold(state: Pick<GameState, 'isAlive' | 'shrineHold' | '
 /** A new hold at `site` ({ key, x, z, tier }) begun at `now` (world ms). */
 export function createHold(site: ShrineSite, now: number): Hold {
   return Object.freeze({ key: site.key, x: site.x, z: site.z, tier: site.tier ?? 0, startedAt: now,
-    durationMs: HOLD.durationMs, outsideSince: null, wavesSent: 0 });
+    durationMs: HOLD.durationMs, outsideSince: null, away: null, wavesSent: 0 });
 }
 
 /**
- * One step of the hold at `now` (world ms) with the player at (x, z), `alive` or not. Returns { ev, waves, outcome,
- * reason }: `waves` the indices of the waves due this step (the runtime places them), `outcome` null while it runs,
- * 'lit' held to the end, or 'failed' with reason 'fell' or 'left'. Never mutates `ev`.
+ * One step of the hold at `now` (world ms) with the player at (x, z), `alive` or not, and `out` where the light cannot reach them.
+ * Returns { ev, waves, outcome, reason }: `waves` the indices of the waves due this step (the runtime places them), `outcome` null
+ * while it runs, 'lit' held to the end, or 'failed' with reason 'fell', 'left' or 'lost' (out of its reach). Never mutates `ev`.
  */
-export function stepHold(ev: Hold, { now, x, z, alive }: { now: number; x: number; z: number; alive: boolean }): HoldStep {
+export function stepHold(ev: Hold, { now, x, z, alive, out = null }: { now: number; x: number; z: number; alive: boolean; out?: Hold['away'] }): HoldStep {
   if (!alive) return { ev, waves: [], outcome: 'failed', reason: 'fell' };
   const elapsed = now - ev.startedAt;
-  const inside = Math.hypot(x - ev.x, z - ev.z) <= HOLD.defendRadius;
-  const outsideSince = inside ? null : (ev.outsideSince ?? now);
-  if (outsideSince !== null && now - outsideSince >= HOLD.graceMs) return { ev, waves: [], outcome: 'failed', reason: 'left' };
+  const away = Math.hypot(x - ev.x, z - ev.z) > HOLD.defendRadius ? 'ring' : out;
+  const outsideSince = away === null ? null : (ev.outsideSince ?? now);
+  if (outsideSince !== null && now - outsideSince >= HOLD.graceMs) return { ev, waves: [], outcome: 'failed', reason: away === 'ring' ? 'left' : 'lost' };
   // Held to the end, inside the ring or still within its grace: lit.
-  if (elapsed >= ev.durationMs) return { ev: { ...ev, outsideSince }, waves: [], outcome: 'lit', reason: null };
+  if (elapsed >= ev.durationMs) return { ev: { ...ev, outsideSince, away }, waves: [], outcome: 'lit', reason: null };
   const waves: number[] = [];
   let sent = ev.wavesSent;
   while (sent < HOLD.waveAt.length && elapsed >= HOLD.waveAt[sent] * ev.durationMs) waves.push(sent++);
-  return { ev: { ...ev, outsideSince, wavesSent: sent }, waves, outcome: null, reason: null };
+  return { ev: { ...ev, outsideSince, away, wavesSent: sent }, waves, outcome: null, reason: null };
 }
 
 /** The share of the hold done at `now`, 0..1, for the bar. */
