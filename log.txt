@@ -1,0 +1,33 @@
+ok   title (15 s played in 40 s) {} {"steps":463}
+ok   first fight (29 s played in 22 s) {"weapon":"Watchman's Pike","dug":0} {"steps":875,"swings":27,"casts":4,"dodges":2,"roars":1,"jumps":3,"metres":119}
+  holds 289 MB and 667 MB on the card (667 at the most), with 49 models, before: 138.7 MB  26 of 1024x1024x1 rgba8unorm; 85.3 MB  16 of 1024x1024x1 rgba8unorm-srgb; 60.4 MB  922 of buffer  small; 42.7 MB  2 of 2048x2048x1 rgba8unorm; 26.7 MB  20 of 512x512x1 rgba8unorm; 24.0 MB  2 of 1536x1536x1 rgba8unorm; 21.3 MB  1 of 2048x2048x1 rgba8unorm-srgb; 20.0 MB  15 of 512x512x1 rgba8unorm-srgb
+  ... long haul, 45 s: 4292 steps, {"at":[-163.9,28.1,106],"health":"220/220","alive":true,"level":3,"coins":60,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+  ... long haul, 90 s: 7467 steps, {"at":[55.2,41.2,-212.6],"health":"240/240","alive":true,"level":4,"coins":71,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+  ... long haul, 135 s: 10227 steps, {"at":[53,41.1,-209.5],"health":"280/280","alive":true,"level":6,"coins":229,"day":true,"night":1,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+  holds 384 MB and 828 MB on the card (828 at the most), with 67 models, round 1, after the run: 181.3 MB  34 of 1024x1024x1 rgba8unorm; 106.7 MB  20 of 1024x1024x1 rgba8unorm-srgb; 79.0 MB  1341 of buffer  small; 61.3 MB  46 of 512x512x1 rgba8unorm; 42.7 MB  2 of 2048x2048x1 rgba8unorm; 40.0 MB  30 of 512x512x1 rgba8unorm-srgb; 24.0 MB  2 of 1536x1536x1 rgba8unorm; 21.3 MB  1 of 2048x2048x1 rgba8unorm-srgb
+  ... long haul, 180 s: 12746 steps, {"at":[2.5,52.9,0.4],"health":"280/280","alive":true,"level":6,"coins":352,"day":true,"night":1,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+  ... long haul, 225 s: 16590 steps, {"at":[2.5,53,0.4],"health":"280/280","alive":true,"level":6,"coins":352,"day":true,"night":1,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+  ... long haul, 270 s: 19091 steps, {"at":[-1.4,52.8,-2.8],"health":"172/300","alive":true,"level":7,"coins":483,"day":false,"night":2,"story":{"index":0},"missionHere":null,"foes":["zombie 3.3 m"],"panel":[]}
+  holds 382 MB and 840 MB on the card (841 at the most), with 68 models, round 1, at dawn: 192.0 MB  36 of 1024x1024x1 rgba8unorm; 112.0 MB  21 of 1024x1024x1 rgba8unorm-srgb; 77.8 MB  1375 of buffer  small; 61.3 MB  46 of 512x512x1 rgba8unorm; 42.7 MB  2 of 2048x2048x1 rgba8unorm; 40.0 MB  30 of 512x512x1 rgba8unorm-srgb; 24.0 MB  2 of 1536x1536x1 rgba8unorm; 21.3 MB  1 of 2048x2048x1 rgba8unorm-srgb
+  ... long haul, 315 s: 21997 steps, {"at":[-178.9,28.5,78.5],"health":"320/320","alive":true,"level":8,"coins":519,"day":true,"night":2,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+  ... long haul, 360 s: 25457 steps, {"at":[55.1,41.1,-215.2],"health":"320/320","alive":true,"level":8,"coins":523,"day":true,"night":2,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+  holds 408 MB and 914 MB on the card (915 at the most), with 72 models, round 2, after the run: 234.7 MB  44 of 1024x1024x1 rgba8unorm; 133.3 MB  25 of 1024x1024x1 rgba8unorm-srgb; 83.5 MB  1440 of buffer  small; 61.3 MB  46 of 512x512x1 rgba8unorm; 42.7 MB  2 of 2048x2048x1 rgba8unorm; 40.0 MB  30 of 512x512x1 rgba8unorm-srgb; 24.0 MB  2 of 1536x1536x1 rgba8unorm; 21.3 MB  1 of 2048x2048x1 rgba8unorm-srgb
+  ... long haul, 405 s: 30185 steps, {"at":[15.7,44.6,-106.5],"health":"340/340","alive":true,"level":9,"coins":678,"day":true,"night":3,"story":{"index":0},"missionHere":"rift","goal":null,"record":{"heard":false,"seen":false,"best":0,"run":null},"foes":[],"panel":[]}
+  ... long haul, 450 s: 37155 steps, {"at":[11.5,53.3,-3.1],"health":"306/340","alive":true,"level":9,"coins":692,"day":false,"night":4,"story":{"index":0},"missionHere":null,"foes":["duskhound 4.3 m","duskhound 6.3 m"],"panel":[]}
+  holds 398 MB and 909 MB on the card (915 at the most), with 72 models, round 2, at dawn: 234.7 MB  44 of 1024x1024x1 rgba8unorm; 133.3 MB  25 of 1024x1024x1 rgba8unorm-srgb; 80.7 MB  1466 of buffer  small; 61.3 MB  46 of 512x512x1 rgba8unorm; 42.7 MB  2 of 2048x2048x1 rgba8unorm; 40.0 MB  30 of 512x512x1 rgba8unorm-srgb; 24.0 MB  2 of 1536x1536x1 rgba8unorm; 21.3 MB  1 of 2048x2048x1 rgba8unorm-srgb
+  ... long haul, 495 s: 41399 steps, {"at":[-118.5,47.2,172.6],"health":"360/360","alive":true,"level":10,"coins":897,"day":true,"night":4,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+  holds 399 MB and 919 MB on the card (919 at the most), with 73 models, round 3, after the run: 234.7 MB  44 of 1024x1024x1 rgba8unorm; 133.3 MB  25 of 1024x1024x1 rgba8unorm-srgb; 84.2 MB  1494 of buffer  small; 64.0 MB  48 of 512x512x1 rgba8unorm; 42.7 MB  2 of 2048x2048x1 rgba8unorm; 41.3 MB  31 of 512x512x1 rgba8unorm-srgb; 24.0 MB  2 of 1536x1536x1 rgba8unorm; 21.3 MB  1 of 2048x2048x1 rgba8unorm-srgb
+  ... long haul, 540 s: 47220 steps, {"at":[-15.9,52.4,-2.6],"health":"236/360","alive":true,"level":10,"coins":930,"day":false,"night":5,"story":{"index":0},"missionHere":null,"foes":["zombie 0.9 m","zombie 2.3 m","zombie 15.7 m"],"panel":[]}
+  holds 401 MB and 914 MB on the card (919 at the most), with 73 models, round 3, at dawn: 234.7 MB  44 of 1024x1024x1 rgba8unorm; 133.3 MB  25 of 1024x1024x1 rgba8unorm-srgb; 81.7 MB  1517 of buffer  small; 64.0 MB  48 of 512x512x1 rgba8unorm; 42.7 MB  2 of 2048x2048x1 rgba8unorm; 41.3 MB  31 of 512x512x1 rgba8unorm-srgb; 24.0 MB  2 of 1536x1536x1 rgba8unorm; 21.3 MB  1 of 2048x2048x1 rgba8unorm-srgb
+STOP long haul (1557 s played in 562 s) {} {"steps":47186,"swings":591,"casts":107,"dodges":111,"heavies":11,"roars":12,"jumps":200,"metres":7913}
+       408s walking to corner 6 (117, -197) took over 150 s | {"at":[49.3,43.3,-203.6],"health":"280/280","alive":true,"level":6,"co
+       897s a blow dug the ground, at a zombie 4.4 m off, 2.9 m up, with 370 left
+       897s a blow dug the ground, at a zombie 3.4 m off, 3.0 m up, with 370 left
+       994s walking to corner 6 (117, -197) took over 150 s | {"at":[40.5,46.2,-199],"health":"320/320","alive":true,"level":8,"coin
+::warning title=The robot stopped at "long haul" the first time (phone)::the graphics card held 919 MB, and 620 is as much as it may | {"at":[0.6,53,3.5],"health":"204/360","alive":true,"level":10,"coins":1101,"day":true,"night":5,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+page.goto: net::ERR_HTTP_RESPONSE_CODE_FAILURE at http://127.0.0.1:41401/nothing.txt
+Call log:
+  - navigating to "http://127.0.0.1:41401/nothing.txt", waiting until "load"
+
+
+robot (phone, dice 1): 2 of 3 legs, 1 min of play in 1.0 min; stopped at the start
