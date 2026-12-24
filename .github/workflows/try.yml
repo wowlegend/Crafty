@@ -1,0 +1,37 @@
+name: try
+on:
+  push:
+    branches: [claude/split-player-and-store-8v2tnc]
+    paths: ['.github/workflows/try.yml', 'frontend/scripts/try/**']
+permissions:
+  contents: read
+jobs:
+  try:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [gl, sw, lvp]
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install chromium
+      - run: npx vite build --mode e2e | tail -1
+      - if: matrix.mode == 'lvp'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq mesa-vulkan-drivers libvulkan-dev
+      - run: node scripts/try/first-play.mjs ${{ matrix.mode }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: try-${{ matrix.mode }}
+          path: frontend/try
+          if-no-files-found: ignore
