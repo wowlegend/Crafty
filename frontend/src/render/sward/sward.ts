@@ -64,6 +64,7 @@ export class Sward {
   /** Everything it draws with, off the page: a frame of play never waits for it. */
   async load(device: GPUDevice) {
     const turn = ++this.turn;
+    firstTime.begins(); // the lists and programs are the most that is asked of the card at once
     void device.lost.then(({ reason }) => { if (reason !== 'destroyed') firstTime.lost(); });
     const table = new Uint32Array(await askAgain(async () => {
       const answer = await fetch(tuftsUrl);
