@@ -1,0 +1,48 @@
+ok   title (16 s played in 19 s) {} {"steps":471,"films":1}
+ok   first fight (30 s played in 10 s) {"weapon":"Watchman's Pike","dug":0} {"steps":895,"swings":19,"casts":8,"dodges":4,"roars":1,"jumps":1,"metres":152}
+  turned upright on open ground: nothing wrong, 1.25 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.25 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.25 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.25 dots a pixel
+ok   first errand (81 s played in 33 s) {"level":3,"coins":65,"at":"12","left":16} {"steps":628,"metres":64}
+       171s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.25 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.25 dots a pixel
+ok   mine and forge (10 s played in 12 s) {"stone":15,"bought":"goods:chest","weapon":"Watchman's Pike"} {"steps":316,"metres":32}
+  ... works, 45 s: 4109 steps, {"at":[22.4,54.5,-7.9],"health":"225/225","alive":true,"level":3,"coins":65,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+ok   works (23 s played in 67 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":3,"broken":3} {"steps":689,"jumps":1,"metres":33}
+ok   watchtower (11 s played in 3 s) {"metres":29,"steps":61,"health":245} {"steps":341,"jumps":3,"metres":81}
+ok   first night (67 s played in 18 s) {"night":1,"level":6,"flameLow":0.5,"lit":true,"lost":0} {"steps":2034,"swings":75,"casts":18,"dodges":11,"roars":3,"jumps":3,"metres":353}
+       280s calling the night took 2 presses: "Talk to Bram", "Wait for the night"
+  ... cave, 111 s: 8690 steps, {"at":[80.1,35.3,23],"health":"285/285","alive":true,"level":6,"coins":243,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["oreheart 8.2 m"],"panel":[]}
+  ... cave, 111 s: 8690 steps, {"at":[80.1,35.3,23],"health":"285/285","alive":true,"level":6,"coins":243,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["oreheart 8.2 m"],"panel":[]}
+ok   cave (76 s played in 123 s) {"won":15,"blows":44,"fought":10,"coal":0,"iron":19,"gold":0,"diamond":0,"health":285} {"steps":2293,"swings":19,"casts":7,"dodges":4,"heavies":1,"jumps":1,"films":1,"metres":322}
+ok   save and reload (20 s played in 6 s) {"moved":0} {}
+ok   death (3 s played in 1 s) {"fellAt":[54,63],"roseAt":[2,2],"coinsLost":0,"mobs":9} {"steps":97,"falls":1,"metres":3}
+       14s fell: {"at":[53.6,47.8,62.6],"health":"0/285","alive":false,"level":6,"coins":341,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+  turned upright in a fight: nothing wrong, 1.25 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.25 dots a pixel
+ok   powers (1373 s played in 33 s) {"casts":59,"lit":2,"blows":1,"grown":1,"greats":0,"burst":0,"felled":2} {"steps":5228,"swings":3,"casts":62,"dodges":1,"roars":1,"jumps":3,"metres":49}
+       1335s put away for 20 minutes in a fight, and all stood as it was left
+ok   shrine (74 s played in 11 s) {"metres":107,"level":8} {"steps":2257,"swings":60,"casts":4,"dodges":8,"roars":1,"jumps":2,"metres":289}
+ok   bell (1331 s played in 22 s) {"walked":185,"level":8,"picks":4,"falls":1} {"steps":3957,"swings":10,"casts":3,"dodges":1,"heavies":1,"jumps":6,"films":4,"metres":442}
+       1515s walked 185 m to the bell
+       2749s put away for 20 minutes in the Sunken Bell, and all stood as it was left
+ok   mirror (72 s played in 13 s) {"walked":172,"level":9,"falls":1} {"steps":2167,"swings":10,"casts":2,"dodges":1,"roars":1,"jumps":4,"films":6,"metres":360}
+       2861s walked 172 m to the mirror
+ok   pup (138 s played in 26 s) {"metres":513,"rode":456,"rodeFor":26} {"steps":4168,"swings":9,"casts":5,"dodges":4,"roars":1,"jumps":9,"films":6,"metres":1243}
+ok   tower (151 s played in 26 s) {"walked":393,"level":10,"falls":1} {"steps":4577,"swings":57,"casts":10,"dodges":13,"heavies":1,"roars":1,"jumps":3,"films":9,"metres":820}
+       3137s walked 393 m to the tower
+  ... another night, 45 s: 34243 steps, {"at":[-17.9,52.3,2.8],"health":"105/365","alive":true,"level":10,"coins":1667,"day":false,"night":4,"story":{"index":3},"missionHere":null,"foes":["skeleton 7.2 m"],"panel":[]}
+ok   another night (332 s played in 53 s) {"night":4,"level":10,"flameLow":1,"lit":true,"lost":1} {"steps":10060,"swings":89,"casts":39,"dodges":20,"heavies":4,"roars":1,"jumps":10,"films":2,"metres":927}
+       3244s the fire went out in night 3
+ok   dragon (133 s played in 24 s) {"tries":1,"level":10,"weapon":"Watchman's Pike"} {"steps":4031,"swings":61,"casts":12,"dodges":5,"heavies":3,"roars":1,"jumps":7,"metres":1205}
+  turned upright while the captain talks: nothing wrong, 1.25 dots a pixel
+  turned sideways while the captain talks: nothing wrong, 1.25 dots a pixel
+  ... maps, 45 s: 44653 steps, {"at":[8.8,32,-491.8],"health":"385/385","alive":true,"level":11,"coins":1868,"day":false,"night":5,"story":{"index":3},"missionHere":"maps","goal":"mission.maps.go.hull","record":{"heard":true,"seen":true,"wreck":false,"m1":false,"m2":false,"m3":false,"island":false,"dig":false,"done":false,"eyes":0,"ghost":0,"bottle":null,"digs":0,"hoards":0,"sail":0},"foes":["zombie 18.6 m"],"panel":[]}
+  turned upright at the ship's wheel: nothing wrong, 1.25 dots a pixel
+  turned sideways at the ship's wheel: nothing wrong, 1.25 dots a pixel
+  ... maps, 90 s: 50377 steps, {"at":[-49.2,31.3,-862.9],"health":"385/385","alive":true,"level":11,"coins":2088,"day":true,"night":5,"story":{"index":3},"missionHere":"maps","goal":"mission.maps.go.ghost","record":{"heard":true,"seen":true,"wreck":true,"m1":true,"m2":true,"m3":false,"island":false,"dig":false,"done":false,"eyes":3,"ghost":0,"bottle":null,"digs":0,"hoards":0,"sail":0},"foes":[],"panel":[]}
+ok   maps (1622 s played in 109 s) {"captain":134,"kegBalls":1,"wreck":1402,"eyeBalls":2,"skull":1501,"shown":1,"ghostBalls":10,"ghost ship":1565,"bottle":1583,"the X":1622,"level":11} {"steps":12790,"swings":37,"casts":12,"dodges":6,"roars":1,"jumps":19,"metres":4959}
+       5076s put away for 20 minutes at the ship's wheel, and all stood as it was left
+       5128s taken out of rock at -224.5, 29.4, -658.7
