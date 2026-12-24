@@ -106,6 +106,7 @@ describe('the tower with friends in it', () => {
     const first = run.keeper()!;
     expect([first.missionAsleep, run.rematch.live()]).toEqual([undefined, true]);
     expect(Math.abs(first.position.y - 0.5 - floor)).toBeLessThan(0.3);
+    expect(run.goal(), 'how it is beaten, and not the way out').toBe('mission.tower.go.keeper');
     const before = first.maxHealth;
     mobs.length = 0;
     run.rematch.start(3);

@@ -440,6 +440,7 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
     goal(): Line | null {
       const r = record(), m = near(me(), REACH_M) ? mine() : null, room = m && roomAt(m.at);
       if (m && chestNear(m)) return 'mission.open';
+      if (r.done && awake()) return room === 'hall' ? 'mission.tower.go.keeper' : null;
       if (r.done) return room === 'hall' ? (m!.copy === 'up' ? 'mission.tower.go.out' : 'mission.tower.go.last') : null;
       if (room === 'hall' && !r.keeper && !awake()) return 'mission.tower.go.wake';
       return objective(r, room, m?.copy ?? 'up');
