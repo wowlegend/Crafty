@@ -1,0 +1,41 @@
+chrome [1s] chrome 159.0.8154.6
+chrome [3s] the old address, build 496f4bc9480621056dd9742691a48b9a5a4ca6ac 2026-12-24T16:02:26.256Z, with 8 worlds
+chrome [27s] played there, and saved
+chrome [33s] at the new address after 2.3 s, build 053f4518b9c5da228e65a1d13f439e5c1b4fee55 2026-12-24T18:55:09.555Z: "Crafty lives here now. Your worlds came along.", address https://crafty.neondrop.gg/
+chrome [75s] the world goes on there
+chrome [77s] 8 worlds came over as they were, and the hero
+chrome [80s] opened again: nothing twice; and the old address keeps all it had
+chrome [89s] by the icon the game plays where it was, and its title says: "Take my worlds to crafty.neondrop.gg"; pressed, it brings the worlds
+chrome [91s] worlds at both addresses: all four are there, none was written over
+chrome [95s] moved once, then played on at the old address: that comes along the next time, and what was played at the new one stands beside it
+chrome [106s] while the new address does not answer, and after it went halfway, the old one plays on with all its worlds
+firefox [1s] firefox 159.0
+firefox [4s] the old address, build 496f4bc9480621056dd9742691a48b9a5a4ca6ac 2026-12-24T16:02:26.256Z, with 8 worlds
+firefox [6s] at the new address after 2.4 s, build 053f4518b9c5da228e65a1d13f439e5c1b4fee55 2026-12-24T18:55:09.555Z: "Crafty lives here now. Your worlds came along.", address https://crafty.neondrop.gg/
+firefox [10s] 8 worlds came over as they were, and the hero
+firefox [13s] opened again: nothing twice; and the old address keeps all it had
+firefox [16s] by the icon the game plays where it was, and its title says: "Take my worlds to crafty.neondrop.gg"; pressed, it brings the worlds
+firefox [18s] worlds at both addresses: all four are there, none was written over
+firefox [22s] moved once, then played on at the old address: that comes along the next time, and what was played at the new one stands beside it
+firefox [32s] while the new address does not answer, and after it went halfway, the old one plays on with all its worlds
+webkit [1s] webkit 27.2
+webkit [3s] the old address, build 496f4bc9480621056dd9742691a48b9a5a4ca6ac 2026-12-24T16:02:26.256Z, with 8 worlds
+webkit [6s] at the new address after 2.2 s, build 053f4518b9c5da228e65a1d13f439e5c1b4fee55 2026-12-24T18:55:09.555Z: "Crafty lives here now. Your worlds came along.", address https://crafty.neondrop.gg/
+webkit [11s] 8 worlds came over as they were, and the hero
+webkit [12s] opened again: nothing twice; and the old address keeps all it had
+webkit [15s] by the icon the game plays where it was, and its title says: "Take my worlds to crafty.neondrop.gg"; pressed, it brings the worlds
+webkit [17s] worlds at both addresses: all four are there, none was written over
+webkit [22s] moved once, then played on at the old address: that comes along the next time, and what was played at the new one stands beside it
+webkit [32s] while the new address does not answer, and after it went halfway, the old one plays on with all its worlds
+chrome [1s] chrome 159.0.8154.6
+chrome [3s] the old address, build 496f4bc9480621056dd9742691a48b9a5a4ca6ac 2026-12-24T16:02:26.256Z, with 8 worlds
+chrome [181s] not played there: no save of the world played there after 150 s ; at https://crafty-sand.vercel.app/?stay | The world is awake
+chrome [193s] at the new address after 2.1 s, build 053f4518b9c5da228e65a1d13f439e5c1b4fee55 2026-12-24T18:55:09.555Z: "Crafty lives here now. Your worlds came along.", address https://crafty.neondrop.gg/
+chrome [258s] no picture: page.screenshot: Timeout 60000ms exceeded.
+chrome [338s] the world goes on there
+chrome [340s] 8 worlds came over as they were, and the hero
+chrome [343s] opened again: nothing twice; and the old address keeps all it had
+chrome [351s] by the icon the game plays where it was, and its title says: "Take my worlds to crafty.neondrop.gg"; pressed, it brings the worlds
+chrome [353s] worlds at both addresses: all four are there, none was written over
+chrome [357s] moved once, then played on at the old address: that comes along the next time, and what was played at the new one stands beside it
+chrome [367s] while the new address does not answer, and after it went halfway, the old one plays on with all its worlds
