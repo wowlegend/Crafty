@@ -93,14 +93,14 @@ describe('the fight under the ward', () => {
     useGameStore.setState({ litShrines: KEYS.slice(0, 2) });
     const hook = wake();
     act(() => useGameStore.getState().damageBoss(100 * BOSS_HIDE, 'ally'));
-    expect(hook.result.current.bossHealth).toBe(MAX0 - 125);
+    expect(useGameStore.getState().bossHealth).toBe(MAX0 - 125);
     expect(hook.result.current.bossMaxHealth).toBe(MAX0);
     expect(hook.result.current.shrinesLit).toBe(2);
   });
   it('with none lit, a 100 hit takes 100 and the ward is 0; five lit ward as three', () => {
     const hook = wake();
     act(() => useGameStore.getState().damageBoss(100 * BOSS_HIDE, 'ally'));
-    expect(hook.result.current.bossHealth).toBe(MAX0 - 100);
+    expect(useGameStore.getState().bossHealth).toBe(MAX0 - 100);
     expect(hook.result.current.shrinesLit).toBe(0);
     act(() => useGameStore.setState({ litShrines: KEYS }));
     expect(hook.result.current.shrinesLit).toBe(3);
@@ -109,7 +109,7 @@ describe('the fight under the ward', () => {
 
 describe('the bar says why', () => {
   afterEach(cleanup);
-  const boss = (shrinesLit) => ({ bossActive: true, bossHealth: 500, bossMaxHealth: 700, bossPhase: 0, bossTier: 0, shrinesLit });
+  const boss = (shrinesLit) => ({ bossActive: true, bossMaxHealth: 700, bossPhase: 0, bossTier: 0, shrinesLit });
   it('a ward of 2 reads "Weakened by 2 lit shrines" on the bar the HUD mounts; a ward of 1 is singular', async () => {
     const { rerender } = render(<Fight bossSystem={boss(2)} />);
     expect((await whenLoaded(() => screen.queryByTestId('boss-ward')))?.textContent).toBe('Weakened by 2 lit shrines');

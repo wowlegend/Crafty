@@ -55,7 +55,6 @@ const ROWS = [
   { file: 'MenuSystem.tsx', name: 'the title', marker: () => screen.getByRole('button', { name: /start adventure/i }),
     ui: () => <MenuSystem showAchievements={false} setShowAchievements={NOOP} showPowers={false} setShowPowers={NOOP}
       showStats={false} setShowStats={NOOP} isPointerLocked={false} setIsPointerLocked={NOOP}
-      questSystem={{ achievements: [], unlockedAchievements: [], stats: {}, quests: [] }}
       gameState={{ ...PANELS_CLOSED, gameStarted: false, isAlive: true, requestPointerLock: NOOP }} /> },
   { file: 'ui/ending/EndingScreen.tsx', name: 'the ending', marker: () => screen.getByTestId('ending-stay'), ui: () => <EndingScreen /> },
   { file: 'ui/hud/Over.tsx', name: 'DeathScreen', marker: () => screen.getByTestId('death-screen'), ui: () => <DeathScreen onRespawn={NOOP} /> },

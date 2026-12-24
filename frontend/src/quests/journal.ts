@@ -108,5 +108,6 @@ export const freshQuestState = (): Journal => ({
     unlockedAchievements: ['first_step'],
 });
 
-/** The quest the objective line shows (ui/hud/Way.jsx): the first not yet claimed. */
-export const leadQuest = (quests: readonly Quest[] | null | undefined): Quest | null => (quests || []).find((q) => !q.claimed) || null;
+/** The quest the objective line shows (ui/hud/Way.tsx): the first not yet claimed. A loaded world's log is the save's own for a moment, whatever
+ *  that holds, before the quest log has read it. */
+export const leadQuest = (quests: readonly Quest[] | null | undefined): Quest | null => (Array.isArray(quests) ? quests : []).find((q) => q && !q.claimed) || null;

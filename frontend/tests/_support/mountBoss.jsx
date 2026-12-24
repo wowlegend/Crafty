@@ -18,7 +18,7 @@ export async function mountBoss({ bossPhase, bossTier, bossHealth = 400, ground,
   extend(THREE);
   useGameStore.setState({ getMobGroundLevel: () => ground, isAlive: true, isPlayerInvincible: () => false,
     damagePlayer: () => {}, triggerCameraShake: () => {}, hitstopUntil: 0, hitstopStart: 0,
-    litShrines: [], ...storeState });
+    litShrines: [], bossHealth, ...storeState });
   let clock = 1000;
   tickWorldClock(clock);
   const posRef = { current: [0, 0, 0] };
@@ -38,7 +38,7 @@ export async function mountBoss({ bossPhase, bossTier, bossHealth = 400, ground,
   });
   let store;
   await act(async () => {
-    store = root.render(<BossEntity bossActive bossPositionRef={posRef} bossPhase={bossPhase} bossHealth={bossHealth}
+    store = root.render(<BossEntity bossActive bossPositionRef={posRef} bossPhase={bossPhase}
       bossTier={bossTier} />);
   });
   return {

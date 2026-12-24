@@ -7,13 +7,13 @@ import { useGameStore } from '../store/useGameStore.jsx';
 import { isTouchDevice, isTouchUIMode } from '../input/touchDevice.ts';
 import { setActive } from '../input/inputState.ts';
 import { requestGameLock } from '../input/pointerLock.ts';
-import { SimpleXPGainVisual, SimpleLevelUpEffect, type LevelGained } from '../systems/SimpleExperienceSystem.jsx';
+import { Won } from '../systems/SimpleExperienceSystem.jsx';
 import { useHudMode, type HudMode } from './hudLayout.ts';
 import { bloodMoonUp } from '../game/bloodMoon.ts';
 import { Vitals } from './hud/Vitals.tsx';
 import { Belt } from './hud/Belt.tsx';
 import { Way } from './hud/Way.tsx';
-import { NotificationStack } from './hud/News.tsx';
+import { News } from './hud/News.tsx';
 import { ActPrompt } from './hud/ActPrompt.tsx';
 import { DeathScreen } from './hud/Over.tsx';
 import { Crosshair } from './Crosshair.tsx';
@@ -21,7 +21,6 @@ import { ControlsCardUntilSeen } from './CombatInstructions.tsx';
 import { EndingSlot } from './ending/EndingSlot.tsx';
 import { useHush } from './useHush.ts';
 import { Coin } from './primitives/index.ts';
-import type { Quest } from '../quests/journal.ts';
 import { useT } from '../i18n/i18n.ts';
 import DamageDirection, { DamageFlash } from './DamageDirection.tsx';
 import LowHealthVignette from './LowHealthVignette.tsx';
@@ -130,7 +129,7 @@ export const Fight = ({ bossSystem, news }: { bossSystem: BossSystem; news?: Rea
     {/* Lazy and in its own boundary: the HUD never waits on it. */}
     {bossSystem.bossActive && (
       <React.Suspense fallback={null}>
-        <BossHealthBar bossActive bossHealth={bossSystem.bossHealth} bossMaxHealth={bossSystem.bossMaxHealth} bossTier={bossSystem.bossTier} shrinesLit={bossSystem.shrinesLit || 0} />
+        <BossHealthBar bossActive bossMaxHealth={bossSystem.bossMaxHealth} bossTier={bossSystem.bossTier} shrinesLit={bossSystem.shrinesLit || 0} />
       </React.Suspense>
     )}
     {news}
@@ -144,34 +143,26 @@ const newsMax = (mode: HudMode, boss: boolean) => (mode === 'keys' || mode === '
 interface HudProps extends Pick<ComponentProps<typeof Way>, 'treasureChests'> {
   isPointerLocked: boolean;
   isWorldBuilt: boolean;
-  gameState: ComponentProps<typeof Belt>['gameState'];
-  gameSystems: ComponentProps<typeof Vitals>['gameSystems'] & { isAlive: boolean; respawn: () => void };
-  /** The hero's level, and what is in the air of the XP just earned (SimpleExperienceSystem.jsx). */
-  experienceSystem: {
-    playerLevel: number; xpProgress: number;
-    xpGains: { id: number; amount: number }[];
-    levelUpEffects: LevelGained[]; setLevelUpEffects: (next: (was: LevelGained[]) => LevelGained[]) => void;
-  };
-  questSystem: { quests: readonly Quest[]; notifications: ComponentProps<typeof NotificationStack>['notifications'] };
+  gameState: { isAlive: boolean };
   bossSystem: BossSystem;
 }
 
-export function HUD({ isPointerLocked, isWorldBuilt, gameState, gameSystems, experienceSystem, questSystem, treasureChests, bossSystem }: HudProps) {
+export function HUD({ isPointerLocked, isWorldBuilt, gameState, treasureChests, bossSystem }: HudProps) {
   const mode = useHudMode();
-  const playing = isPointerLocked && gameSystems.isAlive && isWorldBuilt;
+  const playing = isPointerLocked && gameState.isAlive && isWorldBuilt;
   const hush = useHush(playing, isTouchUIMode());
-  const news = <NotificationStack notifications={questSystem.notifications} max={newsMax(mode, bossSystem.bossActive)} />;
+  const news = <News max={newsMax(mode, bossSystem.bossActive)} />;
   return (
     <>
       <AnimatePresence>
         {playing && (
           <m.div key="hud" className="hud" data-hud={mode} data-hush={hush || undefined} data-testid="hud" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}>
-            <Way quests={questSystem.quests} treasureChests={treasureChests} bossSystem={bossSystem}>
+            <Way treasureChests={treasureChests} bossSystem={bossSystem}>
               <Fight bossSystem={bossSystem} news={mode === 'phone' ? news : null} />
             </Way>
             {mode === 'phone' ? null : news}
-            <Vitals gameSystems={gameSystems} />
-            <Belt gameState={gameState} level={experienceSystem.playerLevel} xpProgress={experienceSystem.xpProgress} />
+            <Vitals />
+            <Belt />
             <Purse />
             <BloodTallySlot mode={mode} />
             <RadialMinimap />
@@ -184,11 +175,7 @@ export function HUD({ isPointerLocked, isWorldBuilt, gameState, gameSystems, exp
             <ShipHudSlot />
             <SeaMapSlot />
             {!isTouchUIMode() && <ControlsCardUntilSeen />}
-            <SimpleXPGainVisual xpGains={experienceSystem.xpGains} />
-            <SimpleLevelUpEffect
-              levelUpEffects={experienceSystem.levelUpEffects}
-              onEffectComplete={(id: number) => experienceSystem.setLevelUpEffects((prev) => prev.filter((effect) => effect.id !== id))}
-            />
+            <Won />
           </m.div>
         )}
       </AnimatePresence>
@@ -203,9 +190,9 @@ export function HUD({ isPointerLocked, isWorldBuilt, gameState, gameSystems, exp
       <MusicPlayer />
       <UISounds />
 
-      {!gameSystems.isAlive && (
+      {!gameState.isAlive && (
         <DeathScreen onRespawn={() => {
-          gameSystems.respawn();
+          useGameStore.getState().respawn();
           useGameStore.getState().onPlayerDeath?.();
           // Pointer lock is the one writer of play on a desktop: a failed lock falls back to click-to-play.
           requestGameLock(useGameStore.getState());

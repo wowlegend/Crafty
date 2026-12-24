@@ -6,7 +6,7 @@ export const TREES = 512, TWIGS = 256;
 /** Words a tree is kept in: its place, its turn and lean, its look, and where its twigs are. */
 export const TREE_WORDS = 20;
 /** Rows along the leaf, points across it, and how much wider it is drawn for what fewer of them leave out. */
-export const LEAVES: Kind = { words: 3, most: 49152, room: 1 << 17, slots: TREES * TWIGS, shift: 7, lods: [[6, 3, 1], [3, 3, 1], [2, 2, 1.1], [1, 2, 0.8]] };
+export const LEAVES: Kind = { words: 3, most: 49152, room: 1 << 17, slots: TREES * TWIGS, shift: 7, lods: [[6, 3, 1], [3, 3, 1], [2, 2, 1.1], [1, 2, 0.8]], get spots() { return SPOTS; } };
 
 /** By the picture its twigs wore: how long a leaf is, metres, how wide for that, how many a twig carries, how it is folded, and its outline. */
 const OAK = [0.08, 0.42, 0.36, 0.8, 0.64, 0.92, 0], OVAL = [0.1, 0.74, 1, 0.94, 0.7, 0.38, 0], DELTA = [0.12, 0.98, 1, 0.78, 0.5, 0.24, 0], LOBED = [0.12, 0.66, 0.46, 1, 0.5, 0.44, 0], LONG = [0.07, 0.56, 0.9, 1, 0.8, 0.42, 0], SHOOT = [0.3, 1, 0.42, 0.95, 0.36, 0.7, 0], NEEDLE = [0.7, 1, 1, 1, 0.9, 0.7, 0];
@@ -23,6 +23,16 @@ struct Twig { at: vec3f, size: f32, stem: u32, face: u32, crown: u32, paint: u32
 fn octed(v: vec2f) -> vec3f { let n = vec3f(v, 1. - abs(v.x) - abs(v.y)); let t = max(-n.z, 0.); return normalize(vec3f(n.xy - select(vec2f(-t), vec2f(t), n.xy >= vec2f(0.)), n.z)); }
 fn oct(n: vec3f) -> vec2f { let p = n.xy / (abs(n.x) + abs(n.y) + abs(n.z)); return select(p, (1. - abs(p.yx)) * select(vec2f(-1.), vec2f(1.), p >= vec2f(0.)), n.z < 0.); }
 ${SORT_TABLE}
+`;
+
+/** Twigs carry their leaves in so many bunches. */
+const BUNCHES = 13;
+const SPOTS = HASH + TWIG + /* wgsl */ `
+struct Near { n: u32, a: u32, b: u32, c: u32, at: array<Twig> };
+fn spots(g: u32, k: u32) -> array<vec3f, 2> {
+  let me = near.at[g]; let b = k % ${BUNCHES}u; let bh = dice(vec3u(me.seed, b, 11u)); let along = .1 + .9 * (f32(b) + .25 + .5 * bh.x) / ${BUNCHES}.; let stem = octed(unpack2x16snorm(me.stem)); let face = octed(unpack2x16snorm(me.face)); let side = cross(stem, face) * select(-1., 1., (b & 1u) == 0u);
+  let at = me.at + (stem * along + side * select(mix(.5, .3, (along - .45) / .55), mix(.2, .5, along / .45), along < .45) * (.18 + .82 * bh.y) + face * (bh.z - .5) * .5) * me.size; return array<vec3f, 2>(at, at + (stem + side) * SORT[me.sort & 255u].x * me.size * unpack2x16float(me.look).y * .6);
+}
 `;
 
 /** Which twigs of the trees near the eye are in sight, where the wind has them now (trees/treeNodeMaterial.ts, the same sums), and how many of each one's leaves. */
@@ -42,7 +52,7 @@ struct Tree { at: vec4f, turn: vec4f, look: vec4f, start: u32, count: u32, slot:
   let st = octed(unpack2x16snorm(twigs[o + 4u])); let fa = octed(unpack2x16snorm(twigs[o + 5u])); let turned = mat3x3f(vec3f(turn.x, 0., -turn.y), vec3f(0., 1., 0.), vec3f(turn.y, 0., turn.x)); let stem = turned * st; let face = turned * fa; let size = sb.x * tree.at.w; let middle = p + stem * size * .5;
   for (var k = 0; k < 4; k++) { if (dot(F.planes[k].xyz, middle) + F.planes[k].w < -size * .8) { return; } }
   let sort = u32(more.w * 255. + .5); let kind = SORT[sort]; let dist = max(length(middle - F.eye.xyz) - size * .4, .3); let px = kind.x * F.eye.w / dist * tree.at.w / sqrt(keep);
-  let lod = select(select(select(3u, 2u, px > 4.5), 1u, px > 15.), 0u, px > 46.); let n = atomicAdd(&near.n, 1u); if (n >= ${LEAVES.most - 1}u) { return; }
+  let lod = select(select(select(3u, 2u, px > 6.), 1u, px > 20.), 0u, px > 55.); let n = atomicAdd(&near.n, 1u); if (n >= ${LEAVES.most - 1}u) { return; }
   let crown = turned * octed(more.xy * 2. - 1.);
   near.at[n] = Twig(p, size, pack2x16snorm(oct(stem)), pack2x16snorm(oct(face)), pack2x16snorm(oct(crown)), twigs[o + 6u], sort | (u32(sway.w * 255.) << 8u), tree.look.y, tree.slot * ${TWIGS}u + i, sb.y, max(kind.z * keep / part, 3.) * tree.look.w, lod, tree.start + i, pack2x16float(vec2f(tree.look.x + (more.z - .5) * 1.6, sqrt(1. / keep))));
 }
@@ -57,7 +67,7 @@ struct Seen { n: u32, a: u32, b: u32, c: u32, at: array<Twig> };
 @group(0) @binding(4) var<storage, read> counts: array<u32>;
 struct V { @builtin(position) pos: vec4f, @location(0) n: vec3f, @location(1) col: vec4f, @location(2) at: vec2f, @location(3) @interpolate(flat) id: u32 };
 const NONE = V(vec4f(0., 0., 0., 1.), vec3f(0., 1., 0.), vec4f(0.), vec2f(0.), 0u);
-const BUNCHES = 13u;
+const BUNCHES = ${BUNCHES}u;
 @vertex fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> V {
   let per = ${rows * across + 1}u; let which = ii * ${GROUP}u + vi / per; if (which >= min(counts[${lod}], ${room}u)) { return NONE; } let entry = list[${lod * room}u + which]; let me = near.at[entry >> ${shift}u]; let k = entry & ${(1 << shift) - 1}u; let v = vi % per; let tip = v == per - 1u;
   let sort = me.sort & 255u; let kind = SORT[sort]; let stem = octed(unpack2x16snorm(me.stem)); let face = octed(unpack2x16snorm(me.face)); let right = cross(stem, face); let crown = octed(unpack2x16snorm(me.crown)); let paint = unpack4x8unorm(me.paint); let look = unpack2x16float(me.look);
