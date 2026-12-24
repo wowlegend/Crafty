@@ -523,8 +523,8 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
     /** End it for this browser. `why` is what the others are told; a guest's is 'lost' or 'closed' when its host is gone. */
     stop(why = 'closed') {
       if (over) return;
-      // One who leaves still has what they last did heard, unless the line was dead already.
-      if (!host) world.giveBack(why === 'lost' || why === 'closed' ? 0 : DEAD_LINE_MS);
+      // One who goes by choice still has what they last did heard. However else it ends, the line is dead already.
+      if (!host) world.giveBack((why === 'left' || why === 'removed') && !links.get(0)?.link.mending ? DEAD_LINE_MS : 0);
       for (const { link } of links.values()) { link.onClose = null; link.send({ t: 'bye', r: why }); }
       over = true;
       const open = [...links.values()];
