@@ -264,7 +264,7 @@ export function installMissions() {
   });
   GameMethods.mission = door;
   GameMethods.hasPower = hasPower;
-  store.setState({ missionViews: { Card: MissionCard, Journey, Objective: MissionObjective, Scene: MissionScene, SeaMap: SeaMapButton, Rift: RiftLine, Giant: GiantBar, open: (s) => worldHears('missions') && !!(s.missionHere && missionRuns()[s.missionHere]?.goal?.()) } });
+  store.setState({ missionViews: { Card: MissionCard, Journey, Objective: MissionObjective, Scene: MissionScene, SeaMap: SeaMapButton, Rift: RiftLine, Giant: GiantBar, open: (s) => worldHears('missions') && !!(s.missionHere && missionRuns()[s.missionHere]?.goal?.()), leaving: (s) => worldHears('missions') && !!(s.missionHere && missionRuns()[s.missionHere]?.leaving?.()) } });
   let loadedAt = store.getState().worldLoadedAt;
   reset();
   store.subscribe((s, prev) => {

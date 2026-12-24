@@ -447,6 +447,7 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
       if (room === 'hall' && !r.keeper && !awake()) return 'mission.tower.go.wake';
       return objective(r, room, m?.copy ?? 'up');
     },
+    leaving() { return record().done && !awake() && this.goal() !== null; },
     /** How the scene shows a copy, so a turn moves the picture in the same frame as the player. */
     stage(how: ((copy: Copy) => void) | null) { show = how; },
 
