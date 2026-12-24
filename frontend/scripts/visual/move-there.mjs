@@ -1,0 +1,114 @@
+#!/usr/bin/env node
+/**
+ * move-there.mjs: a player with worlds at the game's old address comes to the new one, at the real addresses, in real browsers. Their browser is
+ * given every save the game ever wrote (tests/saves), one with a field nobody knows, one with a great house, and plays on in the newest at the
+ * old address. Then the old address is opened, and what the new one holds is compared with what was there, field for field of each save. It goes a
+ * second time, and looks at the old address again: nothing twice, nothing gone.
+ *   node scripts/visual/move-there.mjs [--from https://crafty-game.vercel.app] [--only chrome,firefox,mac,iphone] [--open] [--out dir]
+ * Without --open it asks for the move with `?move`, as before the new address takes players; with it, it opens the plain address.
+ * Exit 0 all came over, 1 not, 3 this machine could not try.
+ */
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
+import { BROWSERS, CannotTry, delay, reason } from './safari.mjs';
+
+const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : d; };
+const OLD = arg('from', 'https://crafty-game.vercel.app'), HOME = 'https://crafty.neondrop.gg', OUT = resolve(arg('out', 'move-there')), ONLY = arg('only', 'chrome,firefox,mac,iphone').split(',');
+const GOES = process.argv.includes('--open') ? `${OLD}/` : `${OLD}/?move`, QUIET = '/apple-touch-icon.jpg'; // a page of the address that is not the game
+const SAVES = new URL('../../tests/saves/', import.meta.url);
+mkdirSync(OUT, { recursive: true });
+
+const worlds = readdirSync(SAVES).filter((f) => f.endsWith('.json')).sort().map((f, i) => ({ ...JSON.parse(readFileSync(new URL(f, SAVES), 'utf8')), id: `local_${1700000000000 + i}`, name: f.slice(11, -5), is_owner: true }));
+worlds[0] = { ...worlds[0], name: '\u9b54\u6cd5\u9547', saved_at: worlds[0].saved_at ?? worlds[0].created_at, landKept: { by: 'a later version' } };
+const house = structuredClone(worlds[1]);
+house.world_data = { ...house.world_data, blocks: Array.from({ length: 40_000 }, (_, i) => [`${(i % 200) - 100}_${30 + Math.floor(i / 8000)}_${Math.floor(i / 200) % 40}`, 1 + ((i * 7) % 20)]) };
+worlds.push({ ...house, id: 'local_1700000000099', name: 'a great house' });
+
+/** What a browser keeps that is the player's, as text. */
+const KEPT = `return Object.fromEntries(Object.entries(localStorage).filter(([k]) => /^crafty_world_save|^crafty_settings$|^crafty\\.hero$|^crafty-view$/.test(k)))`;
+const byAge = (kept) => Object.fromEntries(Object.entries(kept).filter(([k]) => k.startsWith('crafty_world_save_')).sort());
+
+/** One browser: `to` an address, `js` asked of its page. */
+async function open(name, say) {
+  if (name === 'chrome' || name === 'firefox') {
+    const { chromium, firefox } = await import('@playwright/test');
+    const browser = name === 'firefox' ? await firefox.launch({ headless: false }) : await chromium.launch({ headless: false }), page = await browser.newPage({ viewport: { width: 1200, height: 760 } });
+    page.on('pageerror', (e) => say(`the page threw: ${reason(e)}`));
+    return {
+      system: `${name} ${browser.version()}`, to: (url) => page.goto(url, { waitUntil: 'commit' }).catch((e) => { if (!/interrupted|aborted/i.test(e.message)) throw e; }),
+      js: (script, args = []) => page.evaluate(([s, a]) => new Function(...a.map((_, i) => `a${i}`), s.replaceAll(/arguments\[(\d)\]/g, 'a$1'))(...a), [script, args]),
+      picture: (file) => page.screenshot({ path: file, timeout: 60_000 }), press: (selector) => page.click(selector, { timeout: 60_000 }), close: () => browser.close(),
+    };
+  }
+  const b = await BROWSERS[name](say);
+  if (!b.driver) { await b.close(); throw new CannotTry(`no driver: ${b.noDriver}`); }
+  await b.driver.ask('POST', '/timeouts', { script: 50_000, pageLoad: 120_000 });
+  return {
+    system: b.system, phone: name === 'iphone', to: (url) => b.driver.ask('POST', '/url', { url }, 60_000), js: (script, args = []) => b.driver.ask('POST', '/execute/sync', { script, args }, 60_000),
+    picture: b.picture, press: (selector) => b.driver.ask('POST', '/execute/sync', { script: `document.querySelector('${selector}').click()`, args: [] }, 30_000), close: b.close,
+  };
+}
+
+async function move(name) {
+  const t0 = Date.now(), say = (text) => console.log(`${name} [${Math.round((Date.now() - t0) / 1000)}s] ${text}`), b = await open(name, say);
+  const until = async (script, what, seconds) => {
+    let last = '';
+    for (const end = Date.now() + seconds * 1000; Date.now() < end; await delay(1000)) { try { if (await b.js(`return ${script}`)) return; last = ''; } catch (e) { last = reason(e); } }
+    throw new Error(`no ${what} after ${seconds} s ${last}; at ${await b.js('return location.href.slice(0, 200) + " | " + document.body?.innerText.slice(0, 300)').catch(reason)}`);
+  };
+  const title = (at) => until(`location.origin === '${at}' && !!document.querySelector('[data-testid="title-screen"]')`, `title at ${at}`, 150);
+  const kept = async (at) => { await b.to(at + QUIET); await until(`location.origin === '${at}' && location.pathname === '${QUIET}' && document.readyState === 'complete'`, `quiet page at ${at}`, 60); return b.js(KEPT); };
+  const shoot = (what) => b.picture(join(OUT, `${name}-${what}.png`)).catch((e) => say(`no picture: ${reason(e)}`));
+  try {
+    say(b.system);
+    await kept(OLD);
+    await b.js(`const all = arguments[0]; localStorage.setItem('crafty_world_saves', JSON.stringify(all.map(({ id, name, created_at, saved_at }) => ({ id, name, created_at, saved_at, is_owner: true })).sort((x, y) => ((x.saved_at ?? x.created_at) < (y.saved_at ?? y.created_at) ? 1 : -1))));
+      for (const w of all) localStorage.setItem('crafty_world_save_' + w.id, JSON.stringify(w)); localStorage.setItem('crafty.hero', 'spellblade'); localStorage.setItem('crafty_onboarded', '1');`, [worlds]);
+    await b.to(`${OLD}/?stay`);
+    await title(OLD);
+    say(`the old address, build ${await b.js('return document.querySelector("meta[name=build]")?.content')}, with ${await b.js('return JSON.parse(localStorage.getItem("crafty_world_saves")).length')} worlds`);
+    if (!b.phone && await b.js('return !!navigator.gpu')) { // played on there, so that one of them is a save this version wrote
+      const first = await b.js('const w = JSON.parse(localStorage.getItem("crafty_world_saves"))[0]; return [w.id, w.saved_at]');
+      await b.press('[data-testid="title-continue"]');
+      await until(`JSON.parse(localStorage.getItem('crafty_world_saves')).some((w) => w.id === '${first[0]}' && w.saved_at !== '${first[1]}')`, 'save of the world played there', 150).then(() => say('played there, and saved'), (e) => say(`not played there: ${reason(e)}`));
+    }
+    const before = await kept(OLD), count = Object.keys(byAge(before)).length;
+    writeFileSync(join(OUT, `${name}-before.json`), JSON.stringify(before));
+    const left = Date.now();
+    await b.to(GOES);
+    await title(HOME);
+    say(`at the new address after ${((Date.now() - left) / 1000).toFixed(1)} s, build ${await b.js('return document.querySelector("meta[name=build]")?.content')}: "${await b.js('return document.querySelector("[data-testid=title-notice]")?.innerText ?? ""')}", address ${await b.js('return location.href.slice(0, 120)')}`);
+    await delay(4000);
+    await shoot('1-came');
+    if (!b.phone && await b.js('return !!navigator.gpu')) {
+      await b.press('[data-testid="title-continue"]');
+      await until(`!!document.querySelector('.hud, [data-touch-layer], [data-testid="resume-button"]')`, 'world to go on in', 150);
+      await delay(6000);
+      await shoot('2-plays');
+      say('the world goes on there');
+    }
+    /** The keys of `a` whose value `z` does not hold whole. */
+    const same = (a, z) => Object.keys(a).filter((k) => { try { const was = JSON.parse(a[k]); return Array.isArray(was) || typeof was !== 'object' ? a[k] !== z[k] : !isDeepStrictEqual(was, Object.fromEntries(Object.keys(was).map((f) => [f, JSON.parse(z[k])[f]]))); } catch { return a[k] !== z[k]; } });
+    const there = await kept(HOME), newest = b.phone ? null : JSON.parse(before.crafty_world_saves)[0].id;
+    // Saved again since, as it was played there: that one is looked at by what it says of the player.
+    const differ = same(byAge(before), there).filter((k) => k !== `crafty_world_save_${newest}`);
+    if (differ.length || Object.keys(byAge(there)).length !== count) throw new Error(`not the same: ${differ.join(', ')}; ${Object.keys(byAge(there)).length} of ${count} worlds`);
+    if (there['crafty.hero'] !== 'spellblade') throw new Error(`the hero is ${there['crafty.hero']}`);
+    say(`${count} worlds came over as they were, and the hero`);
+    await b.to(GOES);
+    await title(HOME);
+    const again = Object.keys(byAge(await kept(HOME))).length, stayed = same(before, await kept(OLD));
+    if (again !== count) throw new Error(`opened again, ${again} worlds of ${count}`);
+    if (stayed.length) throw new Error(`the old address changed: ${stayed.join(', ')}`);
+    say('opened again: nothing twice; and the old address keeps all it had');
+    return null;
+  } catch (e) { await shoot('stopped'); say(`${e instanceof CannotTry ? 'COULD NOT TRY' : 'WRONG'} ${reason(e)}`); return e; } finally { await b.close().catch(() => {}); }
+}
+
+let code = 0;
+for (const name of ONLY) {
+  const e = await move(name).catch((err) => { console.log(`${name} COULD NOT TRY ${reason(err)}`); return err instanceof CannotTry ? err : new CannotTry(reason(err)); });
+  if (e) code = Math.max(code, e instanceof CannotTry ? 3 : 1);
+}
+process.exit(code);

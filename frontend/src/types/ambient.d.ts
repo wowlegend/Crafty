@@ -54,6 +54,8 @@ declare global {
     __programs?: (name: 'first' | 'next') => Promise<import('../render/askAhead.ts').Programs | null>;
     /** How many of the first picture's programs were asked for as the page opened, and how many the renderer took up (render/askAhead.ts). */
     __askedAhead?: { asked: number; taken: number };
+    /** At an address the game had before: what the new one says of itself (index.html, game/newHome.ts). */
+    __home?: Promise<{ open?: unknown } | null>;
     [hook: `__${string}`]: any;
     webkitAudioContext?: typeof AudioContext;
     /** The page's store and verbs, for whoever drives it from outside: the specs, the probes, prod-smoke (index.tsx). */

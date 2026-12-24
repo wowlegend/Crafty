@@ -38,6 +38,10 @@
         const look = setInterval(() => { const n = performance.getEntriesByType('resource').length; if (!blank()) clearInterval(look); else if (n === came) again(); came = n; }, 30000);
       }
     </script>
+    <!-- At an address the game had before: is the new one open to players? (src/game/newHome.ts) -->
+    <script>
+      if (/^crafty-(game|sand)\.vercel\.app$/.test(location.hostname)) window.__home = fetch('https://crafty.neondrop.gg/home.json', { signal: AbortSignal.timeout(3000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    </script>
     <meta name="theme-color" content="#181411" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Crafty" />
