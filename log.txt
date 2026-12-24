@@ -1,0 +1,17 @@
+ok   title (1 s played in 4 s) {} {"steps":16}
+ok   death (3 s played in 2 s) {"fellAt":[273,-114],"roseAt":[44,-77],"coinsLost":0,"mobs":7} {"steps":102,"falls":1,"metres":5}
+       8s fell: {"at":[272.5,95,-114.5],"health":"0/325","alive":false,"level":7,"coins":1470,"day":true,"night":3,"story":{"index":4,"accepted":true,"done":false},"missionHere":"mirror","goal":"mission.mirror.go.climb","local":[-3.5,8.1,-4.5],"record":{"turns":{"a":2,"b":0,"c":1,"d":2},"heard":false,"seen":false,"first":false,"hand":false,"power":false,"court":false,"keeper":false,"done":false},"foes":[],"panel":[]}
+ok   shrine (52 s played in 12 s) {"metres":28,"level":7} {"steps":1568,"swings":2,"casts":6,"dodges":3,"metres":132}
+ok   bell (1313 s played in 30 s) {"walked":186,"level":8,"picks":3,"falls":1} {"steps":3429,"swings":3,"casts":2,"heavies":1,"jumps":11,"metres":436}
+       101s walked 186 m to the bell
+       1339s put away for 20 minutes in the Sunken Bell, and all stood as it was left
+ok   mirror (51 s played in 15 s) {"walked":168,"level":8,"falls":1} {"steps":1533,"swings":4,"casts":5,"dodges":1,"roars":1,"jumps":8,"metres":328}
+       1431s walked 168 m to the mirror
+  ... pup, 45 s: 12598 steps, {"at":[111,56.9,449.7],"health":"362/365","alive":true,"level":9,"coins":2004,"day":true,"night":4,"story":{"index":4,"accepted":true,"done":true},"missionHere":"pup","goal":"mission.pup.go.home","record":{"heard":true,"seen":true,"found":true,"pack":true,"pet":true,"done":false,"way":7,"calm":3},"foes":[],"panel":[]}
+ok   pup (185 s played in 57 s) {"metres":372,"rode":457,"rodeFor":31} {"steps":5593,"swings":116,"casts":19,"dodges":25,"heavies":1,"roars":2,"jumps":18,"metres":1399}
+ok   tower (129 s played in 38 s) {"walked":402,"level":10,"falls":1} {"steps":3910,"swings":14,"casts":5,"dodges":4,"jumps":12,"metres":710}
+       1717s walked 402 m to the tower
+ok   dragon (147 s played in 45 s) {"tries":1,"level":10,"weapon":"Iron Sword"} {"steps":4462,"swings":89,"casts":27,"dodges":27,"roars":3,"jumps":4,"metres":1382}
+ok   save and reload (21 s played in 16 s) {"moved":0} {}
+
+robot (touch): 9 of 9 legs, 32 min of play in 3.7 min
