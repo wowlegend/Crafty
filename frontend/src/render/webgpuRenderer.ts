@@ -23,6 +23,8 @@ import { setHazardMarkMaterialFactory } from './hazardMarkMaterial.ts';
 import { createHazardMarkNodeMaterial } from './hazardMarkNodeMaterial.ts';
 import { setHazardPuffMaterialFactory } from './hazardPuffMaterial.ts';
 import { createHazardPuffNodeMaterial } from './hazardPuffNodeMaterial.ts';
+import { setDustMaterialFactory } from './dustMaterial.ts';
+import { createDustNodeMaterial } from './dustNodeMaterial.ts';
 import { setValueFloorInstaller } from './valueFloor.ts';
 import { installValueFloorNode } from './valueFloorNode.ts';
 import { setOutlinesComponent } from './Outlines.tsx';
@@ -81,6 +83,7 @@ export async function createWebGPURenderer(defaults: object, options: object) {
   setMoteMaterialFactory(createMoteNodeMaterial);
   setHazardMarkMaterialFactory(createHazardMarkNodeMaterial);
   setHazardPuffMaterialFactory(createHazardPuffNodeMaterial);
+  setDustMaterialFactory(createDustNodeMaterial);
   setValueFloorInstaller(installValueFloorNode);
   setOutlinesComponent(NodeOutlines);
   setTreeMaterials((layers) => ({ body: new TreeNodeMaterial(layers), shadow: new TreeShadowNodeMaterial(layers) }));
