@@ -1,0 +1,4 @@
+ok   missions-giant-strikes-bell (4 s in 11) a giant's blow at the tide bell is a blow to it {"blows":1}
+       5s fell: {"at":[10.5,53,10.5],"health":"306/315","alive":false,"level":8,"coins":796,"day":true,"night":3,"story":{"index":3},"missionHere":"pup","goal":null,"record":{"heard":false,"seen":true,"found":true,"pack":true,"pet":true,"done":true,"way":7,"calm":3},"foes":[],"panel":[]}
+ok   missions-dragon-in-the-bell-hall (24 s in 25) the dragon flies in the flooded hall, its fire rings a tide bell, and when its time is over the hero is in the hall and can go on {"freed":0}
+       9s fell: {"at":[-170,41,-67],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":"bell","goal":"mission.bell.go.bars","local":[2,10.1,-13],"record":{"tide":1,"heard":true,"seen":true,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":[],"panel":[]}
