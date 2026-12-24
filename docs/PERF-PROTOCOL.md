@@ -19,8 +19,7 @@ text. It plays a world that nobody keeps, touches no save, and sends nothing any
 | by part | What a frame gains with that part off. `finish` is what is left with nothing in the world drawn. Less than the whole view's own range is a guess. |
 | end against start | The walk played twice, and a fixed task for each chip at the start and near the end. A hot device does less. |
 
-**What it cannot tell.** Heat and battery: no browser says. The phone's model and system version: Safari hides both. Graphics
-time where only WebGL draws. How long the chip takes in play, when it slows itself down because it has time over: what is
+**What it cannot tell.** Heat and battery: no browser says. The phone's model and system version: Safari hides both. How long the chip takes in play, when it slows itself down because it has time over: what is
 timed is its fastest.
 
 **Reading it.** One run is not an answer: on GitHub's Mac the same build, played twice, differs by up to half. Compare the

@@ -16,7 +16,7 @@ Ember Rift's waves, New World and free play. Three heroes (the Warden first), si
 1. `cd frontend && npm install && npm run orient`: what main is, what is live, what is red and whose it is, the open PRs.
 2. `CLAUDE.md`, then the rule file for whatever you touch. Landing is `node scripts/dev/land.mjs go --wait` from an open PR.
 3. Look and play before you judge: `npm run draw -- scene.tsx --finish` for a picture, `node tests/robot/run.mjs` for a whole journey.
-4. Asked "why is it so?": `git grep -il <word> docs/superpowers/decisions.d`.
+4. Asked "why is it so?": the top of the source file, then `docs/superpowers/decisions.d` (some twenty short files).
 
 An account that is new to this needs: the repository attached with write access to GitHub, Node 24, and, from its owner, their word that
 Crafty pull requests may be merged without asking (that rule lives in the account, not here).
@@ -28,6 +28,10 @@ Crafty pull requests may be merged without asking (that rule lives in the accoun
 - **The camera:** behind the hero, or through their eyes, by one button, remembered. Everything works in both, by thumb as well.
 - **Smooth and quiet:** a steady 60 on an iPhone 17 Pro Max, an iPad Pro and an M3 Max with its fans at rest, before 120 anywhere.
 - **Browsers of today only:** Chrome and Edge 140, Safari 26.3, Firefox 147 and later, on WebGPU. No fallback.
+- **Mining is for treasure:** few, glowing veins to be spotted in caves, a giant guarding the best, nothing scattered in the ground and no chore
+  like "break 30 blocks". Digging and building stay.
+- **For everybody,** children to adults: a young player is never a reason to make it shallower, softer or without real stakes. Easy to read is the
+  virtue. A level gained fills health and mana on purpose.
 - **Money:** nothing in the game is sold today. Crates cost coins that are earned by playing, their chances are shown, and a repeat becomes useful.
 - **Friends** come by a private link and there is no open chat.
 - **The main address** moves from crafty-game.vercel.app to crafty.neondrop.gg; the old one stays up, hands its saved worlds over and sends
@@ -55,16 +59,19 @@ Each works on a branch of its own and lands in small PRs. "Next" is in order.
 | **Tests and robots** | Nine robots play the whole game after every landing | every behaviour of the game, one by one |
 | **Reading** | Every landing is read by somebody who did not write it (`memory/reads/`) | the next batch, then the whole source |
 | **How fun it is** | Begun 24 December | play for hours, find where a player would stop, build the boldest few answers |
-| **Clearing out** | Begun 24 December: old documents, code nothing reaches, tests that catch nothing | see the `cloud/clear-out-*` PRs |
+| **Clearing out** | The old documents are gone (390 files to some 40). Under way: code nothing reaches, tests and tools that catch nothing | see the `cloud/clear-out-*` PRs |
 
 Open work that no line has taken is `memory/registry.jsonl`.
 
 ## Tried, and not worth doing again
 
 - **Another engine or language.** Unreal's web export is experimental. Rust and Rattle save a millisecond of a background job
-  (`decisions.d/2026-12-23-rust-test.md`, `2026-12-24-rattle-test.md`). TypeScript, three.js and Rapier stay.
-- **A second way of drawing** for browsers without WebGPU (`2026-12-24-one-way-of-drawing.md`).
-- **Compressed textures by file** (KTX2): the pictures are packed on the card as they load (`2026-12-24-world-pictures-packed.md`).
+  (`decisions.d/2026-12-24-rattle-test.md`). TypeScript, three.js and Rapier stay.
+- **More than one worker for the land:** it owns the voxels, the biome map and the order of the edits. A pool would need the whole world in each and a
+  protocol to keep them in step. Look again only if a real device shows that its queue is the wait.
+- **A second way of drawing** for browsers without WebGPU (`_getFallback` in `render/webgpuRenderer.ts`): three's own WebGL drew a broken world.
+- **Compressed textures by file** (KTX2): the pictures are packed on the card as they load (`render/packPictures.ts`).
+- **What was tried to make a frame cheaper and gave nothing:** `decisions.d/2026-12-23-what-a-frame-sends.md`; grass: `2026-12-23-thick-grass.md`.
 - **Asking the card earlier, or for more programs earlier,** to shorten the first stop: timed, no gain.
 - **Ending a shader where a leaf has a hole,** and TAA's memory in 11 bits a colour: no gain, and rounding that shows.
 - **Vercel's paid plan, GitHub Pages, a database for saved worlds:** not needed for what the game does now.
