@@ -1,0 +1,20 @@
+ok   title (0 s played in 10 s) {} {"steps":15}
+ok   first fight (48 s played in 25 s) {"weapon":"Bramble Blade"} {"steps":1461,"swings":17,"casts":11,"dodges":2,"roars":1,"jumps":3,"metres":192}
+  turned upright on open ground: nothing wrong, 1.25 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.25 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.25 dots a pixel
+  ... first errand, 45 s: 2405 steps, {"at":[-7.9,53,10.2],"health":"220/220","alive":true,"level":3,"coins":61,"day":true,"night":0,"story":{"index":1,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  turned sideways while Old Pike talks: nothing wrong, 1.25 dots a pixel
+ok   first errand (78 s played in 47 s) {"level":3,"coins":61,"at":"13","left":16} {"steps":552,"metres":38}
+       147s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.25 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.25 dots a pixel
+ok   mine and forge (14 s played in 20 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Bramble Blade"} {"steps":425,"metres":57}
+  ... powers, 45 s: 7724 steps, {"at":[3.8,53,2.7],"health":"225/225","alive":true,"level":3,"coins":69,"day":false,"night":1,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 4.9 m","zombie 5.3 m","zombie 5.5 m"],"panel":[]}
+  turned upright in a fight: nothing wrong, 1.25 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.25 dots a pixel
+ok   powers (1355 s played in 70 s) {"casts":3,"lit":2,"blows":1,"grown":2,"greats":1,"burst":1,"felled":1} {"steps":4687,"casts":3,"metres":35}
+       1537s put away for 20 minutes in a fight, and all stood as it was left
+  the line cut 297 files, and 31 never came: /assets/block-texels-BHengDrc.bin, /fonts/alegreya-sans-500.woff2, /fonts/puhuiti-core.woff2, /fonts/puhuiti-rest.woff2, /surfaces/rock.color.webp, /surfaces/rock.normal.webp, /surfaces/bark.color.webp, /surfaces/bark.normal.webp, /fonts/alegreya-sans-700.woff2, /rift/cracks.webp, /rift/tear.webp, /assets/clay.worker-BeCypZyf.js, /surfaces/worn.color.webp, /surfaces/worn.normal.webp, /surfaces/metal.color.webp, /surfaces/metal.normal.webp, /assets/temple-stone.color-DgQepi4o.webp, /assets/temple-stone.normal-DDMIqxos.webp, /assets/roof-slate.normal-C6mp58y5.webp, /assets/planks-dark.color-DnL0H3U6.webp, /assets/stone-wall-warm.color-BEo0qqDm.webp, /assets/stone-wall-warm.normal-C-ffpj7c.webp, /assets/temple-tiles.color-BHdEfi7Y.webp, /assets/grass.color-DSTj8SFd.webp, /assets/grass.normal-xaNYrzFi.webp, /assets/dirt-pebbles.color-D2dx2HSp.webp, /assets/dirt-pebbles.normal-Boxd8LjZ.webp, /assets/rock-cliff.color-pWTiX524.webp, /assets/rock-cliff.normal-CNxEgsGE.webp, /assets/iron-shield-D3srxS8h.webp, /assets/iron-nugget-DCmg5N60.webp
+
+robot (phone): 5 of 5 legs, 25 min of play in 2.9 min
