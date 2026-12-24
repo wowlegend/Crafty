@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import type { FoliageTextures } from './foliage.ts';
 import type { Float, Tint, Vec3 } from '../../types/nodes.ts';
 import { sight } from '../seeThroughNode.ts';
-import { windAt, windTime } from '../windNode.js';
+import { looksBack, windAt, windTime, windTimeWas, windWas } from '../windNode.ts';
 import { cloudShadeNode } from '../landNodes.js';
 import { skyFrameRef, sunDirRef, cloudCoverRef } from '../mood.js';
 
@@ -115,26 +115,27 @@ export class TreeNodeMaterial extends NodeMaterial {
     const facing = attribute('facing', 'vec4').xyz.mul(2).sub(1);
     const turned = (v: Vec3) => vec3(v.x.mul(turn.x).add(v.z.mul(turn.y)), v.y, v.z.mul(turn.x).sub(v.x.mul(turn.y)));
 
-    this.positionNode = Fn(() => {
+    this.positionNode = Fn((_: unknown, builder: NodeBuilder) => {
       const p = turned(positionGeometry).mul(at.w).toVar();
       // A tree leans more the higher it goes.
       p.xz.addAssign(turn.zw.mul(p.y));
-      const w = (windAt as unknown as (at: Node<'vec2'>) => Vec3)(at.xz).toVar();
-      const t = windTime, phase = look.z.mul(6.283), limb = sway.w.mul(6.283).add(phase);
+      const phase = look.z.mul(6.283).toVar(), limb = sway.w.mul(6.283).add(phase).toVar(), rest = p.add(at.xyz).toVar();
       // The trunk bows downwind and rocks back; each limb swings in its own time; the leaves' lower edges shiver.
-      const bow = sway.x.mul(w.z).mul(sin(t.mul(1.15).add(phase)).mul(0.14).add(0.34));
-      const swing = sway.y.mul(w.z).mul(0.2);
-      const s1 = sin(t.mul(1.9).add(limb)), s2 = sin(t.mul(2.7).add(limb.mul(1.7)));
-      const shiver = sway.z.mul(w.z.mul(0.09).add(0.012));
-      const f1 = sin(t.mul(7.3).add(limb.mul(5)).add(positionGeometry.x.mul(3))), f2 = sin(t.mul(9.1).add(limb.mul(3)).add(positionGeometry.z.mul(3)));
-      p.addAssign(vec3(
-        w.x.mul(bow).add(w.x.mul(swing).mul(s1.mul(0.5).add(0.5))).add(f1.mul(shiver)),
-        swing.mul(s2).mul(0.55).add(f2.mul(shiver).mul(0.7)),
-        w.y.mul(bow).add(w.y.mul(swing).mul(s1.mul(0.5).add(0.5))).add(f2.mul(shiver)),
-      ));
-      p.addAssign(at.xyz);
-      // The slots are re-sorted as the view moves, so last frame's place is this frame's: only the camera moved.
-      positionPrevious.assign(p);
+      const swayed = (w: Vec3, t: Float) => {
+        const bow = sway.x.mul(w.z).mul(sin(t.mul(1.15).add(phase)).mul(0.14).add(0.34));
+        const swing = sway.y.mul(w.z).mul(0.2);
+        const s1 = sin(t.mul(1.9).add(limb)), s2 = sin(t.mul(2.7).add(limb.mul(1.7)));
+        const shiver = sway.z.mul(w.z.mul(0.09).add(0.012));
+        const f1 = sin(t.mul(7.3).add(limb.mul(5)).add(positionGeometry.x.mul(3))), f2 = sin(t.mul(9.1).add(limb.mul(3)).add(positionGeometry.z.mul(3)));
+        return vec3(
+          w.x.mul(bow).add(w.x.mul(swing).mul(s1.mul(0.5).add(0.5))).add(f1.mul(shiver)),
+          swing.mul(s2).mul(0.55).add(f2.mul(shiver).mul(0.7)),
+          w.y.mul(bow).add(w.y.mul(swing).mul(s1.mul(0.5).add(0.5))).add(f2.mul(shiver)),
+        );
+      };
+      // The slots are re-sorted as the view moves, so last frame's place is worked out here, from the wind of then.
+      if (looksBack(builder)) positionPrevious.assign(rest.add(swayed(windWas(at.xz).toVar(), windTimeWas)));
+      p.assign(rest.add(swayed(windAt(at.xz).toVar(), windTime)));
       normalLocal.assign(turned(facing));
       return p;
     })();

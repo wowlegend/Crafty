@@ -17,9 +17,11 @@ export const trianglesOf = (rows: number, across: number) => (rows - 1) * (acros
 export const TUFTS = 14;
 const BODIES = BEND_SLOTS + WAKE;
 
-export const FRAME_FLOATS = 16 + 4 + 16 + 4 + 4 + 4 + 4 + BODIES * 4 + 8 + 4 + 16 + 4;
-/** Where in it the last picture's own begins. */
-export const PAST = FRAME_FLOATS - 20, HERO = PAST - 4, BLAST = HERO - 8;
+export const FRAME_FLOATS = 16 + 4 + 16 + 4 + 4 + 4 + 4 + BODIES * 4 + 8 + 4 + 16 + 4 + (1 + BODIES + 2) * 4;
+/** Where in it what blew and trod at the last picture begins, that picture's own, and the rest. */
+export const WAS = FRAME_FLOATS - (1 + BODIES + 2) * 4, PAST = WAS - 20, HERO = PAST - 4, BLAST = HERO - 8, TREAD = BLAST - BODIES * 4;
+/** How far a blade may have moved on the screen since the last picture for the filter over time to follow it, points. */
+export const FASTEST = 12;
 export const FRAME = /* wgsl */ `
 struct Frame {
   viewProj: mat4x4f,
@@ -34,23 +36,27 @@ struct Frame {
   hero: vec4f,                // where whom the lens looks at stands, and how far it stands off from their own eyes, 0 to 1
   past: mat4x4f,              // the last picture's viewProj
   lens: vec4f,                // what turns its depths into metres, and whether there is one
+  was: vec4f,                 // the wind's time and strength then, and who trod there and what blew
+  trod: array<vec4f, ${BODIES}>,
+  blew: array<vec4f, 2>,
 };
 @group(0) @binding(0) var<uniform> F: Frame;
-struct Tuft { at: vec3f, turn: u32, tip: u32, root: u32, scale: f32, high: f32, tilt: vec2f, own: u32, kind: u32, many: f32, lod: u32, grown: u32, wind: u32 };
+struct Tuft { at: vec3f, turn: u32, tip: u32, root: u32, scale: f32, high: f32, tilt: vec2f, own: u32, kind: u32, many: f32, lod: u32, grown: u32, wind: u32, was: u32, a: u32, b: u32, c: u32 };
 `;
 export const HASH = /* wgsl */ `
 fn dice(p: vec3u) -> vec4f { var v = vec4u(p, p.x ^ (p.y << 7u)) * 1664525u + 1013904223u; v.x += v.y * v.w; v.y += v.z * v.x; v.z += v.x * v.y; v.w += v.y * v.z; v ^= v >> vec4u(16u); v.x += v.y * v.w; v.y += v.z * v.x; v.z += v.x * v.y; v.w += v.y * v.z; return vec4f(v & vec4u(65535u)) / 65536.; }
 `;
 /** render/windNode.ts, the same sums. */
 export const WIND = /* wgsl */ `
-fn windAt(xz: vec2f) -> vec3f {
-  let dir = vec2f(${WIND_DIR[0]}, ${WIND_DIR[1]}); let along = dot(xz, dir); let across = dot(xz, vec2f(-dir.y, dir.x)); let t = F.how.z;
+fn windWhen(xz: vec2f, t: f32, strength: f32) -> vec3f {
+  let dir = vec2f(${WIND_DIR[0]}, ${WIND_DIR[1]}); let along = dot(xz, dir); let across = dot(xz, vec2f(-dir.y, dir.x));
   let front = sin(along * .21 - t * 1.7 + sin(across * .09 + t * .23) * 1.6); let lull = sin(along * .031 - t * .31 + across * .017); let gust = smoothstep(-.7, 1., front * .7 + lull * .5); let turn = sin(across * .05 + t * .4) * .35;
-  return vec3f(dir.x - dir.y * turn, dir.y + dir.x * turn, mix(.25, 1., gust) * F.how.w);
+  return vec3f(dir.x - dir.y * turn, dir.y + dir.x * turn, mix(.25, 1., gust) * strength);
 }
-fn stirredAt(xz: vec2f) -> vec3f {
-  var blows = windAt(xz);
-  for (var i = 0; i < 2; i++) { let blast = F.blasts[i]; if (blast.w <= 0.) { continue; }
+fn windAt(xz: vec2f) -> vec3f { return windWhen(xz, F.how.z, F.how.w); }
+fn stirred(xz: vec2f, wind: vec3f, blasts: array<vec4f, 2>) -> vec3f {
+  var blows = wind;
+  for (var i = 0; i < 2; i++) { let blast = blasts[i]; if (blast.w <= 0.) { continue; }
     let off = xz - blast.xy; let r = max(length(off), .05); let k = (r - blast.z) / .8; let back = k + 1.7; let flow = blows.xy * blows.z + off / r * (exp(-k * k) - .45 * exp(-back * back)) * blast.w; let hard = max(length(flow), .001);
     blows = vec3f(flow / hard, hard); }
   return blows;
@@ -86,11 +92,15 @@ fn groundAt(xz: vec2f) -> f32 { let p = xz - .5; let c = vec2i(floor(p)); let f 
   for (var i = 0; i < 4; i++) { if (dot(F.planes[i].xyz, at + vec3f(0., tall * .5, 0.)) + F.planes[i].w < -reach) { return; } }
   let dist = max(length(at - F.eye.xyz) - .3, .3); let px = tall * F.eye.w / dist; let count = f32(tufts[kind * 4u + 1u]); let keep = min(1., .0047 * wide * F.eye.w / dist / F.how.x); let many = max(6., count * keep);
   let lod = select(select(select(select(4u, 3u, px > 10.), 2u, px > 34.), 1u, px > 100.), 0u, dist < 1.6); let n2 = shape.xy * 2. - 1.;
-  var pressed = 0u; for (var i = 0; i < ${BODIES}; i++) { let b = F.bodies[i]; if (length(at.xz - b.xz) < 1.5 + wide && b.w > 0.) { pressed = 1u; } } let gust = stirredAt(at.xz);
-  let i = atomicAdd(&near.n, 1u); if (i >= ${MOST - 1}u) { return; } near.at[i] = Tuft(at, pack2x16snorm(vec2f(cos(d.w * 6.2831853), sin(d.w * 6.2831853))), pack4x8unorm(vec4f(sqrt(tip.rgb), tip.w)), pack4x8unorm(vec4f(sqrt(root.rgb), e.y)), wide, up, n2 / sqrt(max(1. - dot(n2, n2), .05)), (g.z * ${SIDE}u + g.y) * ${SIDE}u + g.x, kind | (pressed << 8u), many, lod, pack2x16float(vec2f(tall, d.z)), pack2x16float(gust.xy * gust.z));
+  var pressed = 0u; for (var i = 0; i < ${BODIES}; i++) { let b = F.bodies[i]; if (length(at.xz - b.xz) < 1.5 + wide && b.w > 0.) { pressed = 1u; } } let gust = stirred(at.xz, windAt(at.xz), F.blasts); let past = stirred(at.xz, windWhen(at.xz, F.was.x, F.was.y), F.blew);
+  let i = atomicAdd(&near.n, 1u); if (i >= ${MOST - 1}u) { return; } near.at[i] = Tuft(at, pack2x16snorm(vec2f(cos(d.w * 6.2831853), sin(d.w * 6.2831853))), pack4x8unorm(vec4f(sqrt(tip.rgb), tip.w)), pack4x8unorm(vec4f(sqrt(root.rgb), e.y)), wide, up, n2 / sqrt(max(1. - dot(n2, n2), .05)), (g.z * ${SIDE}u + g.y) * ${SIDE}u + g.x, kind | (pressed << 8u), many, lod, pack2x16float(vec2f(tall, d.z)), pack2x16float(gust.xy * gust.z), pack2x16float(past.xy * past.z), 0u, 0u, 0u);
 }
 `;
 
+/** How far a point went on the screen by itself since the last picture, the eye held still: finest near nothing. */
+export const WENT = /* wgsl */ `
+fn went(pos: vec4f, before: vec3f) -> vec2f { let b = F.viewProj * vec4f(before, 1.); if (pos.w < .05 || b.w < .05) { return vec2f(128. / 255.); } let m = (pos.xy / pos.w - b.xy / b.w) * F.size.xy * .5 / ${FASTEST}.; return (sign(m) * sqrt(min(abs(m), vec2f(1.))) * 127. + 128.) / 255.; }
+`;
 export const BLADES = /* wgsl */ `
 struct Now { n: u32, a: u32, b: u32, c: u32, at: array<Tuft> };
 `;
@@ -173,9 +183,16 @@ export const drawShader = (lod: number) => { const [rows, across, wide] = LODS[l
 @group(0) @binding(3) var<storage, read> list: array<u32>;
 @group(0) @binding(4) var<storage, read> counts: array<u32>;
 const ROW = array<vec4f, ${rows + 1}>(${rowsOf(rows)});
-struct V { @builtin(position) pos: vec4f, @location(0) n: vec3f, @location(1) col: vec4f, @location(2) at: vec2f, @location(3) @interpolate(flat) id: u32 };
+struct V { @builtin(position) pos: vec4f, @location(0) n: vec3f, @location(1) col: vec4f, @location(2) at: vec2f, @location(3) @interpolate(flat) id: u32, @location(4) went: vec2f };
 fn colour(c: u32) -> vec3f { let q = unpack4x8unorm(c).rgb; return q * q; }
-const NONE = V(vec4f(0., 0., 0., 1.), vec3f(0., 1., 0.), vec4f(0.), vec2f(0.), 0u);
+const NONE = V(vec4f(0., 0., 0., 1.), vec3f(0., 1., 0.), vec4f(0.), vec2f(0.), 0u, vec2f(0.));
+${WENT}
+/** How far whoever walks through it pushes a blade aside. */
+fn trodden(p: vec3f, foot: f32, by: array<vec4f, ${BODIES}>) -> vec2f { var push = vec2f(0.); for (var i = 0; i < ${BODIES}; i++) { let b = by[i]; let off = p.xz - b.xz; let far = length(off); let q = clamp(1. - far / 1.5, 0., 1.) * (1. - smoothstep(1.6, 3., abs(b.y - foot))) * b.w; push += off / max(far, .05) * q * q * 2.4; } return push; }
+/** The wind lays a blade over, and it flutters across that. */
+fn blown(wind: vec2f, time: f32, own: f32, xz: vec2f) -> vec2f { return wind * .56 + vec2f(-wind.y, wind.x) * sin(time * 5.5 + own * 31. - dot(xz, vec2f(${WIND_DIR[0]}, ${WIND_DIR[1]})) * .5) * .12; }
+/** It bends as a blade does, in an arc that keeps its length: how far a point goes that stands so far up it, and the angle there. */
+fn bent(push: vec2f, up: f32, t: f32) -> vec4f { let force = length(push); let dir = push / max(force, 1e-4); let a = clamp(force * 2. * min(t, 1.), .001, 1.9); let arc = up * vec2f(1. - cos(a), sin(a)) / a; return vec4f(dir.x * arc.x, arc.y - up, dir.y * arc.x, a); }
 /** The tuft's own colours were taken from a meadow in June; the land says what colour grass is here. */
 const JUNE = vec3f(.25, .43, .047);
 @vertex fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> V {
@@ -189,18 +206,18 @@ const JUNE = vec3f(.25, .43, .047);
   let off_ = distance(me.at + vec3f(foot.x, y, foot.y) + H * x, F.eye.xyz); let w = smoothstep(.35, .75, off_) * max(select(.75, 0., tip) * off_ / F.eye.w, hw.y * ${wide} * me.scale * ${rows === 1 ? 'select(1., 0., tip)' : 'min(1., .55 + 2.2 * t) * (1. - pow(t, taper))'} * min(count / max(me.many, 1.), 9.)) * left; let side = select(f32(v % ${across}u) / ${across - 1}. * 2. - 1., 0., tip);
   var P = me.at + vec3f(foot.x, -dot(foot, me.tilt) - .012, foot.y) + H * x + vec3f(0., y, 0.) + S * side * w * .5 + N * w * fold * select(-.35, .5, side != 0.);
   // the wind lays it over, and so does whoever walks through it
-  let wind = unpack2x16float(me.wind); let own = g.z; let flutter = sin(F.how.z * 5.5 + own * 31. - dot(me.at.xz, wind) * 1.4); var push = wind * .56 + vec2f(-wind.y, wind.x) * flutter * .12;
-  if ((me.kind >> 8u) != 0u) { for (var i = 0; i < ${BODIES}; i++) { let b = F.bodies[i]; let off = P.xz - b.xz; let far = length(off); let p = clamp(1. - far / 1.5, 0., 1.) * (1. - smoothstep(1.6, 3., abs(b.y - me.at.y))) * b.w; push += off / max(far, .05) * p * p * 2.4; } }
-  // it bends as a blade does, in an arc that keeps its length
-  let up = max(y, 0.); let force = length(push); let dir = push / max(force, 1e-4); let a = clamp(force * 2. * min(t, 1.), .001, 1.9); let arc = up * vec2f(1. - cos(a), sin(a)) / a; P += vec3f(dir.x * arc.x, arc.y - up, dir.y * arc.x);
+  let own = g.z; var push = blown(unpack2x16float(me.wind), F.how.z, own, me.at.xz); var past = blown(unpack2x16float(me.was), F.was.x, own, me.at.xz);
+  if ((me.kind >> 8u) != 0u) { push += trodden(P, me.at.y, F.bodies); past += trodden(P, me.at.y, F.trod); }
+  let up = max(y, 0.); let over = bent(push, up, t); let dir = push / max(length(push), 1e-4); let a = over.w; let before = P + bent(past, up, t).xyz; P += over.xyz;
   let nd = dot(N.xz, dir); let flat = N.xz - dir * nd; let nt = vec2f(nd * cos(a) + N.y * sin(a), N.y * cos(a) - nd * sin(a)); N = vec3f(flat + dir * nt.x, nt.y).xzy;
   var c = mix(mix(colour(tufts[o + 4u]), colour(tufts[o + 5u]), clamp(t / .4, 0., 1.)), colour(tufts[o + 6u]), clamp((t - .4) / .6, 0., 1.));
   let grown = unpack2x16float(me.grown); let whole = grown.x; let stray = grown.y; let high = clamp((P.y - me.at.y) / max(whole, .05), 0., 1.2); let ground = unpack4x8unorm(me.tip); let here = ground.rgb * ground.rgb * vec3f(1.22, 1.14, .98);
   c *= mix(here / JUNE, vec3f(1.), max(smoothstep(.72, .95, c.r / max(c.g, .001)), select(0., .75, (me.kind & 255u) > 10u))); c = mix(c, here * .72, .6 * (1. - smoothstep(.1, .34, whole))); c = mix(c, here * .95, select(0., .62, me.scale > 1.9)); /* afar it is the hill's own colour */
   let grey = dot(c, vec3f(.3, .6, .1)); c = mix(vec3f(grey), c, 1. + .15 * stray) * mix(.8, 1.2, own) * vec3f(1. + .16 * (stray - .4), 1., 1. - .2 * (stray - .4));
-  return V(F.viewProj * vec4f(P, 1.), normalize(N - S * side * fold * .9), vec4f(sqrt(clamp(c, vec3f(0.), vec3f(1.))), 1. - .45 * ground.w), vec2f(high / 1.2, clamp(whole / 1.6, 0., 1.)), entry + 1u);
+  let pos = F.viewProj * vec4f(P, 1.);
+  return V(pos, normalize(N - S * side * fold * .9), vec4f(sqrt(clamp(c, vec3f(0.), vec3f(1.))), 1. - .45 * ground.w), vec2f(high / 1.2, clamp(whole / 1.6, 0., 1.)), entry + 1u, went(pos, before));
 }
-struct Told { @location(0) a: vec4f, @location(1) b: vec4f, @location(2) id: u32 };
+struct Told { @location(0) a: vec4f, @location(1) b: vec4f, @location(2) id: u32, @location(3) went: vec2f };
 fn oct(n: vec3f) -> vec2f { let p = n.xy / (abs(n.x) + abs(n.y) + abs(n.z)); return select(p, (1. - abs(p.yx)) * select(vec2f(-1.), vec2f(1.), p >= vec2f(0.)), n.z < 0.); }
-@fragment fn told(i: V) -> Told { return Told(i.col, vec4f(oct(normalize(i.n)) * .5 + .5, i.at), i.id); }
+@fragment fn told(i: V) -> Told { return Told(i.col, vec4f(oct(normalize(i.n)) * .5 + .5, i.at), i.id, i.went); }
 `; };
