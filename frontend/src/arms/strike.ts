@@ -170,6 +170,12 @@ function echo(s: Strike, id: EntityId, damage: number) {
   const share = wornPower(useGameStore.getState(), 'echo');
   if (share) strikeLater(id, Math.round(damage * share / 100), 420, 'arcane', 'player-dot');
 }
+/** It is seen and heard again too, once a blow, about where the player struck from. */
+export function echoRings(s: Strike) {
+  if (!s.heavy || s.last === false || !wornPower(useGameStore.getState(), 'echo')) return;
+  const { x, y, z } = _from;
+  setTimeout(() => { show('quake', 420, { x, y: y - 0.8, z, r: 5.5, color: '#D9B8FF', seed: 0.2 }); useGameStore.getState().playSpatialSound?.('tideBell', [x, y, z], 1.5, 25); }, 400);
+}
 
 /** The dragon takes a blow of the player's blade: its damage, the weapon's art, and the heavy that brings a reeling one down
  *  (game/bossCombat.js registerBossHeavy). Says what it dealt, or nothing where there is no dragon. */
@@ -287,7 +293,7 @@ export function landStrike(s: Strike, { camera, body, wallAt, way }: Stance, noM
     s.power = power;
     launch({
       kind: 'axe', x: _from.x, y: _from.y, z: _from.z, dx: _flat.x, dz: _flat.z, reach, speed: 24, width: h.width, giant: s.moves.giant, weapon: s.moves.name,
-      onHit: (e, f) => { landed = true; if (e) hitMob(s, e, damage, { shove: h.shove, staggerMs: h.staggerMs, big: true, from: f, home: f.back }); else hitDragon(s, useGameStore.getState(), damage, !f.back, f); },
+      onHit: (e, f) => { if (!landed) echoRings(s); landed = true; if (e) hitMob(s, e, damage, { shove: h.shove, staggerMs: h.staggerMs, big: true, from: f, home: f.back }); else hitDragon(s, useGameStore.getState(), damage, !f.back, f); },
       home: () => { useGameStore.getState().playSpatialSound?.('pickup', [_from.x, _from.y, _from.z], 0.6, 12); useGameStore.getState().triggerCameraShake?.(0.35); },
       onTurn: () => GameMethods.powers?.done(landed, power),
     });
@@ -347,10 +353,7 @@ export function landStrike(s: Strike, { camera, body, wallAt, way }: Stance, noM
 
   if (!landed) return 'missed';
   if (mobs[0] && s.last !== false) GameMethods.blowLanded?.(mobs[0]);
-  if (h && s.last !== false && wornPower(store, 'echo')) {
-    const { x, y, z } = _from;
-    setTimeout(() => { show('quake', 420, { x, y: y - 0.8, z, r: 5.5, color: '#D9B8FF', seed: 0.2 }); store.playSpatialSound?.('tideBell', [x, y, z], 1.5, 25); }, 400);
-  }
+  echoRings(s);
   if (s.isCrit) store.triggerCameraShake?.(1.6);
   if (s.shape.finisher && !h) {
     store.triggerHitstop?.(HITSTOP.heavy * juice);
