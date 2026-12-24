@@ -7,6 +7,7 @@ import {
 import * as THREE from 'three';
 import type { FoliageTextures } from './foliage.ts';
 import type { Float, Tint, Vec3 } from '../../types/nodes.ts';
+import { sight } from '../seeThroughNode.ts';
 import { windAt, windTime } from '../windNode.js';
 import { cloudShadeNode } from '../landNodes.js';
 import { skyFrameRef, sunDirRef, cloudCoverRef } from '../mood.js';
@@ -153,7 +154,10 @@ export class TreeNodeMaterial extends NodeMaterial {
     this.maskNode = Fn(() => {
       const side = cross(dFdx(positionView), dFdy(positionView)).toVar();
       const face = abs(dot(side, positionView)).div(max(length(side).mul(eye), 1e-9));
-      const thin = smoothstep(0.06, 0.36, face).oneMinus().mul(0.5).add(smoothstep(0.5, 1.5, eye).oneMinus().mul(0.55));
+      // And the leaves between a lens that stands off and its hero wither from their rims, all the way there and well round them.
+      const far = max(length(sight.xyz), 0.001), along = dot(positionView, sight.xyz).div(far), off = length(positionView.sub(sight.xyz.mul(along.div(far))));
+      const between = max(smoothstep(1.7, 2.9, off).oneMinus().mul(smoothstep(far.sub(1.3), far.sub(0.3), along).oneMinus()), smoothstep(1.4, 3.4, eye).oneMinus()).mul(sight.w);
+      const thin = smoothstep(0.06, 0.36, face).oneMinus().mul(0.5).add(max(smoothstep(0.5, 1.5, eye).oneMinus(), between).mul(0.55));
       const kept = texel.a.greaterThan(thin.add(0.5)).or(leaf.lessThan(0.5));
       // Two levels share a crossing tree pixel by pixel: one draws what the other leaves. TAA melts the two.
       const n = fract(interleavedGradientNoise(screenCoordinate.xy).add(u.tick.mul(0.618034)));

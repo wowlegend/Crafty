@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import {
-  Fn, If, mx_noise_float, uniformArray, attribute, vec2, vec3, vec4, float, sin, cos, fract, dot, length, normalize, mix, select, max, smoothstep, sqrt, cross, positionGeometry, normalLocal, varying, texture, int, abs, pow, cameraViewMatrix,
+  Fn, If, mx_noise_float, uniformArray, attribute, vec2, vec3, vec4, float, sin, cos, fract, dot, length, normalize, min, mix, select, max, smoothstep, sqrt, cross, positionGeometry, normalLocal, varying, texture, int, abs, pow, cameraViewMatrix,
 } from 'three/tsl';
 import { COVER_KINDS } from '../world/coverKinds.ts';
 import { leafPaint } from './trees/treeNodeMaterial.ts';
 import { photograph } from './surface.ts';
-import { windAt, windTime } from './windNode.ts';
+import { stirredAt, windTime } from './windNode.ts';
 import { coverReader, coverVaryings, CoverNodeMaterial, eye, nightShare } from './coverNodes.ts';
 import { gone, sight } from './seeThroughNode.ts';
 import type { CoverMap } from './coverMap.ts';
@@ -44,7 +44,8 @@ export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leav
     // Leaves and pebbles lie on the ground under each of their corners, not on the one under their middle.
     p.y.assign(mix(p.y, read.height(p.xz).add(local.y).add(size.mul(0.035)), drape));
 
-    const wind = windAt(at.xz).toVar();
+    const wind = stirredAt(at.xz).toVar();
+    wind.z.assign(min(wind.z, 0.8)); // a stem this long, bent further, would lie under the ground
     const quick = sin(windTime.mul(4.6).add(seed.mul(40)).add(dot(p.xz, vec2(2.3, 1.9))));
     const sway = fx.x.mul(size).toVar();
     p.xz.addAssign(wind.xy.mul(wind.z.mul(0.95)).add(vec2(wind.y.negate(), wind.x).mul(quick.mul(wind.z).mul(0.22))).mul(sway));
