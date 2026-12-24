@@ -1,0 +1,18 @@
+ok   title (1 s played in 1 s) {} {"steps":16}
+ok   death (3 s played in 2 s) {"fellAt":[273,-114],"roseAt":[44,-77],"coinsLost":0,"mobs":7} {"steps":102,"falls":1,"metres":5}
+       7s fell: {"at":[272.5,94.9,-114.5],"health":"0/325","alive":false,"level":7,"coins":1470,"day":true,"night":3,"story":{"index":4,"accepted":true,"done":false},"missionHere":"mirror","goal":"mission.mirror.go.climb","local":[-3.5,8,-4.5],"record":{"turns":{"a":2,"b":0,"c":1,"d":2},"heard":false,"seen":false,"first":false,"hand":false,"power":false,"court":false,"keeper":false,"done":false},"foes":[],"panel":[]}
+ok   shrine (52 s played in 8 s) {"metres":28,"level":7} {"steps":1568,"swings":2,"casts":6,"dodges":3,"metres":133}
+ok   bell (1308 s played in 18 s) {"walked":185,"level":8,"picks":3,"falls":1} {"steps":3278,"swings":5,"casts":2,"jumps":8,"metres":424}
+       100s walked 185 m to the bell
+       1336s put away for 20 minutes in the Sunken Bell, and all stood as it was left
+ok   mirror (148 s played in 28 s) {"walked":171,"level":9,"falls":1} {"steps":4499,"swings":131,"casts":20,"dodges":21,"heavies":1,"roars":2,"jumps":32,"metres":794}
+       1522s walked 171 m to the mirror
+ok   pup (132 s played in 23 s) {"metres":372,"rode":457,"rodeFor":29} {"steps":3990,"swings":8,"casts":6,"dodges":2,"jumps":20,"metres":1116}
+ok   tower (115 s played in 20 s) {"walked":400,"level":10,"falls":1} {"steps":3470,"swings":7,"casts":2,"dodges":2,"roars":1,"jumps":8,"metres":681}
+       1745s walked 400 m to the tower
+  ... dragon, 45 s: 27000 steps, {"at":[715.7,47.2,721.8],"health":"385/385","alive":true,"level":10,"coins":2701,"day":true,"night":5,"story":{"index":4,"accepted":true,"done":true},"missionHere":null,"foes":["dragon 6.6 m"],"panel":[]}
+ok   dragon (261 s played in 46 s) {"tries":2,"level":10,"weapon":"Iron Sword"} {"steps":7914,"swings":166,"casts":26,"dodges":39,"heavies":3,"roars":1,"jumps":18,"falls":1,"metres":2299}
+       1982s fell: {"at":[696.7,47.4,739],"health":"0/385","alive":false,"level":10,"coins":2602,"day":false,"night":5,"story":{"index":4,"accepted":true,"done":true},"missionHere":null,"foes":["dragon 1.4 m","moss_brute 1.9 m","moss_brute 2.1 m","emberhusk 2.1 m"],"panel":[]}
+ok   save and reload (21 s played in 7 s) {"moved":0} {}
+
+robot (touch): 9 of 9 legs, 34 min of play in 2.5 min
