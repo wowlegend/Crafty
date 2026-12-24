@@ -1,0 +1,76 @@
+ok   title (21 s played in 32 s) {} {"steps":630}
+ok   first fight (59 s played in 33 s) {"weapon":"Watchman's Pike","dug":0} {"steps":1779,"swings":31,"casts":8,"dodges":3,"roars":3,"jumps":3,"metres":264}
+  turned upright on open ground: nothing wrong, 1.25 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.25 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.25 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.25 dots a pixel
+ok   first errand (82 s played in 21 s) {"level":4,"coins":75,"at":"12","left":16} {"steps":654,"metres":73}
+       183s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.25 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.25 dots a pixel
+ok   mine and forge (10 s played in 11 s) {"stone":15,"bought":"goods:chest","weapon":"Watchman's Pike"} {"steps":308,"metres":31}
+ok   works (23 s played in 36 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":3,"broken":3} {"steps":696,"jumps":1,"metres":34}
+ok   watchtower (11 s played in 4 s) {"metres":29,"steps":61,"health":245} {"steps":342,"jumps":3,"metres":80}
+STOP first night (5 s played in 1 s) {} {"steps":165,"metres":7}
+::warning title=The robot stopped at "first night" the first time (phone)::no act-prompt on the screen%0AError: no act-prompt on the screen%0A    at reach (<anonymous>:2767:18)%0A    at tap (<anonymous>:3016:26)%0A    at Object.talk (<anonymous>:3076:5)%0A    at async talk (<anonymous>:4538:4)%0A    at async Object.press (<anonymous>:4546:15)%0A    at async Object.play (<anonymous>:5066:5)%0A    at async Object.play (<anonymous>:8265:11)%0A    at async <anonymous>:381:23
+ok   first night (62 s played in 29 s) {"night":1,"level":6,"flameLow":1,"lit":true,"lost":0} {"steps":1865,"swings":68,"casts":21,"dodges":21,"roars":3,"jumps":3,"metres":399}
+ok   save and reload (21 s played in 9 s) {"moved":0} {}
+ok   death (3 s played in 2 s) {"fellAt":[2,2],"roseAt":[2,2],"coinsLost":0,"mobs":16} {"steps":101,"falls":1,"metres":6}
+       16s fell: {"at":[1.5,52.9,1.7],"health":"0/285","alive":false,"level":6,"coins":252,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+  ... powers, 45 s: 6488 steps, {"at":[1.9,53,4.2],"health":"249/285","alive":true,"level":6,"coins":252,"day":false,"night":2,"story":{"index":3},"missionHere":null,"foes":["duskhound 3.4 m","duskhound 4.1 m","zombie 6.2 m","zombie 9.9 m"],"panel":[]}
+  turned upright in a fight: nothing wrong, 1.25 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.25 dots a pixel
+ok   powers (1411 s played in 64 s) {"casts":5,"lit":2,"blows":1,"grown":1,"greats":1,"burst":3,"felled":1} {"steps":6405,"casts":5,"falls":1,"metres":47}
+       1424s put away for 20 minutes in a fight, and all stood as it was left
+       1431s fell: {"at":[3,52.9,3.8],"health":"0/285","alive":false,"level":6,"coins":252,"day":false,"night":2,"story":{"index":3},"missionHere":null,"foes":["zombie 1.6 m","zombie 2.7 m","zombie 4.8 m","duskhound 6.9 m"],"panel":[]}
+ok   shrine (83 s played in 29 s) {"metres":115,"level":7} {"steps":2522,"swings":35,"casts":20,"dodges":12,"heavies":1,"roars":2,"jumps":1,"metres":347}
+STOP bell (1248 s played in 19 s) {} {"steps":1459,"jumps":4,"metres":258}
+       1564s walked 181 m to the bell
+::warning title=The robot stopped at "bell" the first time (phone)::the phone was put away for 20 minutes in the Sunken Bell: 1 of the 1 monsters near are gone | {"at":[152.5,41,63.2],"health":"305/305","alive":true,"level":7,"coins":426,"day":true,"night":2,"story":{"index":3},"missionHere":"bell","goal":"mission.bell.go.bars","local":[6.2,10.1,-13.5],"record":{"tide":1,"heard":true,"seen":true,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":[],"panel":[]}
+ok   bell (1305 s played in 41 s) {"walked":181,"level":8,"picks":2,"falls":0} {"steps":3169,"swings":5,"casts":3,"jumps":8,"metres":416}
+       16s walked 181 m to the bell
+       1250s put away for 20 minutes in the Sunken Bell, and all stood as it was left
+STOP mirror (91 s played in 34 s) {} {"steps":2766,"swings":5,"casts":3,"jumps":31,"metres":506}
+       1381s walked 168 m to the mirror
+::warning title=The robot stopped at "mirror" the first time (phone)::touch-jump at 922,168 is covered by canvas.%0AError: touch-jump at 922,168 is covered by canvas.%0A    at reach (<anonymous>:2775:10)%0A    at button (<anonymous>:3012:26)%0A    at Object.jump (<anonymous>:3061:18)%0A    at Object.walk (<anonymous>:4337:21)%0A    at async play (<anonymous>:5998:4)%0A    at async Object.play (<anonymous>:5496:17)%0A    at async Object.play (<anonymous>:8265:11)%0A    at async <anonymous>:381:23
+STOP mirror (88 s played in 39 s) {} {"steps":2681,"swings":7,"casts":4,"dodges":1,"roars":1,"jumps":22,"metres":489}
+       57s walked 168 m to the mirror
+::error title=The robot stopped at "mirror" (phone)::touch-jump at 922,168 is covered by canvas.%0AError: touch-jump at 922,168 is covered by canvas.%0A    at reach (<anonymous>:2775:10)%0A    at button (<anonymous>:3012:26)%0A    at Object.jump (<anonymous>:3061:18)%0A    at Object.walk (<anonymous>:4337:21)%0A    at async play (<anonymous>:5998:4)%0A    at async Object.play (<anonymous>:5496:17)%0A    at async Object.play (<anonymous>:8265:11)%0A    at async <anonymous>:381:23
+STOP pup (72 s played in 33 s) {} {"steps":2178,"swings":12,"casts":6,"dodges":3,"roars":1,"jumps":5,"metres":564}
+::warning title=The robot stopped at "pup" the first time (phone)::touch-power at 789,292 is covered by canvas.%0AError: touch-power at 789,292 is covered by canvas.%0A    at reach (<anonymous>:2775:10)%0A    at tap (<anonymous>:3016:26)%0A    at Object.cast (<anonymous>:3067:16)%0A    at Object.fight (<anonymous>:4471:13)%0A    at async Object.play (<anonymous>:6092:5)%0A    at async Object.play (<anonymous>:8265:11)%0A    at async <anonymous>:381:23
+STOP pup (70 s played in 25 s) {} {"steps":2123,"swings":3,"casts":3,"dodges":1,"roars":1,"jumps":8,"metres":563}
+::error title=The robot stopped at "pup" (phone)::touch-power at 789,292 is covered by canvas.%0AError: touch-power at 789,292 is covered by canvas.%0A    at reach (<anonymous>:2775:10)%0A    at tap (<anonymous>:3016:26)%0A    at Object.cast (<anonymous>:3067:16)%0A    at Object.fight (<anonymous>:4471:13)%0A    at async Object.play (<anonymous>:6092:5)%0A    at async Object.play (<anonymous>:8265:11)%0A    at async <anonymous>:381:23
+STOP tower (90 s played in 30 s) {} {"steps":2720,"swings":4,"casts":3,"dodges":1,"roars":1,"jumps":1,"metres":619}
+       46s walked 468 m to the tower
+::warning title=The robot stopped at "tower" the first time (phone)::touch-jump at 922,168 is covered by canvas.%0AError: touch-jump at 922,168 is covered by canvas.%0A    at reach (<anonymous>:2775:10)%0A    at button (<anonymous>:3012:26)%0A    at Object.jump (<anonymous>:3061:18)%0A    at Object.walk (<anonymous>:4337:21)%0A    at async play (<anonymous>:6482:6)%0A    at async Object.play (<anonymous>:5496:17)%0A    at async Object.play (<anonymous>:8265:11)%0A    at async <anonymous>:381:23
+STOP tower (89 s played in 25 s) {} {"steps":2691,"swings":2,"casts":1,"dodges":1,"jumps":4,"metres":605}
+       45s walked 469 m to the tower
+::error title=The robot stopped at "tower" (phone)::touch-jump at 922,168 is covered by canvas.%0AError: touch-jump at 922,168 is covered by canvas.%0A    at reach (<anonymous>:2775:10)%0A    at button (<anonymous>:3012:26)%0A    at Object.jump (<anonymous>:3061:18)%0A    at Object.walk (<anonymous>:4337:21)%0A    at async play (<anonymous>:6482:6)%0A    at async Object.play (<anonymous>:5496:17)%0A    at async Object.play (<anonymous>:8265:11)%0A    at async <anonymous>:381:23
+  ... another night, 45 s: 5420 steps, {"at":[14,52.8,4.6],"health":"245/325","alive":true,"level":8,"coins":652,"day":false,"night":3,"story":{"index":3},"missionHere":null,"foes":["moss_brute 5.2 m","emberhusk 11.3 m","emberhusk 14.7 m","zombie 16.6 m"],"panel":[]}
+ok   another night (215 s played in 56 s) {"night":3,"level":9,"flameLow":1,"lit":true,"lost":0} {"steps":6500,"swings":118,"casts":28,"dodges":18,"roars":4,"jumps":8,"metres":649}
+ok   dragon (151 s played in 41 s) {"tries":1,"level":9,"weapon":"Watchman's Pike"} {"steps":4568,"swings":92,"casts":15,"dodges":6,"heavies":2,"roars":1,"jumps":13,"metres":1331}
+       344s a blow dug the ground, at a undefined 3.1 m off, -1.0 m up, with 642 left
+  ... maps, 45 s: 16564 steps, {"at":[102,42.7,-307.1],"health":"365/365","alive":true,"level":10,"coins":944,"day":false,"night":4,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+  turned upright while the captain talks: nothing wrong, 1.25 dots a pixel
+  turned sideways while the captain talks: nothing wrong, 1.25 dots a pixel
+  turned upright at the ship's wheel: nothing wrong, 1.25 dots a pixel
+  turned sideways at the ship's wheel: nothing wrong, 1.25 dots a pixel
+  ... maps, 90 s: 19657 steps, {"at":[-223.9,30.6,-661.1],"health":"38/365","alive":true,"level":10,"coins":1013,"day":false,"night":4,"story":{"index":3},"missionHere":"maps","goal":"mission.maps.go.ghost","record":{"heard":true,"seen":true,"wreck":true,"m1":true,"m2":false,"m3":false,"island":false,"dig":false,"done":false,"eyes":0,"ghost":0,"bottle":null,"digs":0,"hoards":0,"sail":0},"foes":["moss_brute 3.8 m"],"panel":[]}
+STOP maps (1490 s played in 99 s) {} {"steps":8781,"swings":134,"casts":35,"dodges":30,"heavies":2,"roars":3,"jumps":28,"falls":1,"metres":2423}
+       1783s put away for 20 minutes at the ship's wheel, and all stood as it was left
+       1862s fell: {"at":[-213,30.3,-661.9],"health":"0/365","alive":false,"level":10,"coins":1013,"day":false,"night":4,"story":{"index":3},"missionHere":"maps","goal":"mission.maps.go.ghost","record":{"heard":true,"seen":true,"wreck":true,"m1":true,"m2":false,"m3":false,"island":false,"dig":false,"done":false,"eyes":0,"ghost":0,"bottle":null,"digs":0,"hoards":0,"sail":0},"foes":["moss_brute 1.2 m"],"panel":[]}
+::warning title=The robot stopped at "maps" the first time (phone)::waited 3 s for the ship to say she can be boarded | {"at":[-198.4,31.8,-653],"health":"270/365","alive":true,"level":10,"coins":1013,"day":false,"night":4,"story":{"index":3},"missionHere":"maps","goal":"mission.maps.go.ghost","record":{"heard":true,"seen":true,"wreck":true,"m1":true,"m2":false,"m3":false,"island":false,"dig":false,"done":false,"eyes":0,"ghost":0,"bottle":null,"digs":0,"hoards":0,"sail":0},"foes":[],"panel":[]}
+  ... maps, 45 s: 4097 steps, {"at":[262.4,48.9,-8.4],"health":"235/365","alive":true,"level":10,"coins":903,"day":false,"night":4,"story":{"index":3},"missionHere":null,"foes":["emberhusk 2.4 m","emberhusk 16.5 m"],"panel":[]}
+  turned upright while the captain talks: nothing wrong, 1.25 dots a pixel
+  turned sideways while the captain talks: nothing wrong, 1.25 dots a pixel
+  turned upright at the ship's wheel: nothing wrong, 1.25 dots a pixel
+  ... maps, 90 s: 7290 steps, {"at":[8.8,31.8,-491.7],"health":"365/365","alive":true,"level":10,"coins":969,"day":true,"night":4,"story":{"index":3},"missionHere":"maps","goal":"mission.maps.go.hull","record":{"heard":true,"seen":true,"wreck":false,"m1":false,"m2":false,"m3":false,"island":false,"dig":false,"done":false,"eyes":0,"ghost":0,"bottle":null,"digs":0,"hoards":0,"sail":0},"foes":[],"panel":[]}
+  turned sideways at the ship's wheel: nothing wrong, 1.25 dots a pixel
+  ... maps, 135 s: 11632 steps, {"at":[238.6,40.8,-760.3],"health":"365/365","alive":true,"level":10,"coins":1108,"day":true,"night":4,"story":{"index":3},"missionHere":"maps","goal":"mission.maps.go.ghost","record":{"heard":true,"seen":true,"wreck":true,"m1":true,"m2":true,"m3":false,"island":false,"dig":false,"done":false,"eyes":3,"ghost":0,"bottle":null,"digs":0,"hoards":0,"sail":0},"foes":[],"panel":[]}
+ok   maps (1702 s played in 169 s) {"captain":231,"kegBalls":1,"wreck":1494,"eyeBalls":2,"skull":1584,"shown":1,"ghostBalls":9,"ghost ship":1646,"bottle":1664,"the X":1702,"level":10} {"steps":15213,"swings":162,"casts":36,"dodges":31,"heavies":1,"roars":3,"jumps":41,"falls":1,"metres":5280}
+       170s fell: {"at":[282.7,48.3,-18.2],"health":"0/365","alive":false,"level":10,"coins":942,"day":false,"night":4,"story":{"index":3},"missionHere":null,"foes":["moss_brute 2.6 m"],"panel":[]}
+       1443s put away for 20 minutes at the ship's wheel, and all stood as it was left
+ok   giant (115 s played in 37 s) {"acts":{"stomp":3,"stand":22,"buck":10,"reel":3,"walk":2,"swat":6},"falls":0,"thrown":1,"level":11} {"steps":3483,"swings":92,"jumps":1,"metres":675}
+       1814s the giant lies down: {"acts":{"stomp":3,"stand":22,"buck":10,"reel":3,"walk":2,"swat":6},"falls":0,"thrown":1}
+
+robot (phone, dice 895): 16 of 19 legs, 92 min of play in 11.7 min, "first night","bell","maps" at the second try; stopped at "mirror", "pup", "tower"
