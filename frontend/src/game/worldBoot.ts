@@ -243,10 +243,12 @@ export function saveWorldInPlay(getState: () => GameState): boolean {
 }
 
 /** The note that brings this tab back to what it holds: its own slot, or a fresh world when it owns none yet. A friend's
- *  world is not this tab's to load, so a guest's names nothing, and the invite in the address asks for it again. */
+ *  world is not this tab's to load, so a guest's names nothing, and the invite in the address asks for it again. Nor does a
+ *  title that holds a world back: a plain visit holds it again, where a fresh one would never name it. */
 export function tabNote(state: GameState): BootNote {
   if (net.save) return {};
-  return state._sessionWorldId ? { world: state._sessionWorldId } : { fresh: true };
+  if (state._sessionWorldId) return { world: state._sessionWorldId };
+  return state.bootHeld && !state.gameStarted ? {} : { fresh: true };
 }
 
 /**
