@@ -60,11 +60,13 @@ async function met() {
   for (const until = Date.now() + Math.max(12_000, MINUTES * 60_000); Date.now() < until && !sides.some((s) => s.over); n += 1) {
     for (const { link } of sides) { link.send({ t: 'n', n }); link.sendFast(new ArrayBuffer(200)); }
     await sleep(100);
+    if (n % 600 === 599) console.log(`${Math.round((Date.now() - began) / 1000)} s, ${n + 1} words`);
   }
   await sleep(2000);
   const lost = sides.map((s) => n - s.words.filter((w, i) => w === i).length);
   console.log(`TALKED: ${n} words each way, ${lost.join(' and ')} lost or out of order; ${sides.map((s) => s.states).join(' and ')} states; ${Math.round(sides[0].link.rtt)} ms there and back; ${tries} sockets in all.`);
   const cut = sides.some((s) => s.over);
+  for (const { link } of sides) link.close();
   if (cut) console.log('CUT SHORT: the link ended by itself.');
   return !cut && !lost.some(Boolean);
 }
