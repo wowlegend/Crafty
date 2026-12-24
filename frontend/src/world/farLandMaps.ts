@@ -86,12 +86,12 @@ export function setPlace(level: number, ox: number, oz: number, layer: number) {
 // The key light's bearing as weights on the two of HORIZON_DIRS either side of it, and its height's sine.
 const w0 = uniform(new THREE.Vector4()), w1 = uniform(new THREE.Vector4());
 const keySin = uniform(1);
+const weigh = (dir: number, w: number) => { (dir < 4 ? w0 : w1).value.setComponent(dir & 3, w); };
 export function setKeyLight([x, y, z]: readonly number[]) {
   const turns = ((Math.atan2(x, z) / (Math.PI * 2)) * HORIZON_DIRS + HORIZON_DIRS) % HORIZON_DIRS;
   const i = Math.floor(turns) % HORIZON_DIRS, f = turns - Math.floor(turns);
-  const w: number[] = new Array(HORIZON_DIRS).fill(0);
-  w[i] = 1 - f; w[(i + 1) % HORIZON_DIRS] += f;
-  w0.value.fromArray(w, 0); w1.value.fromArray(w, 4);
+  w0.value.set(0, 0, 0, 0); w1.value.set(0, 0, 0, 0);
+  weigh(i, 1 - f); weigh((i + 1) % HORIZON_DIRS, f);
   keySin.value = y / (Math.hypot(x, y, z) || 1);
 }
 

@@ -18,6 +18,7 @@ import { finest, setPlace, setKeyLight, writeCloths, writeCrags, writeLayer } fr
 import { createFarLandNodeMaterial } from './farLandNodeMaterial.ts';
 import { LOADED_MASK_SIZE, buildLoadedMask, loadedChunkSet, loadedChunksVersion, chunkOf } from './loadedChunks.ts';
 import { ringSpot } from './ringSpot.ts';
+import { HOME_RING } from './hubLayout.ts';
 import { editsSince } from './farEdits.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { skyFrameRef } from '../render/mood.js';
@@ -54,8 +55,8 @@ function patchMesh(grid: ReturnType<typeof patchGrid>, material: THREE.Material,
 export interface FarSource {
   worker: Omit<Worker, 'postMessage'> & { postMessage(message: ToFar): void };
   generation: number;
-  /** The seed and the great ring's place its land is made of; null until the first frame. */
-  world: string | null;
+  /** What its land is made of: the seed, the great ring's place and the caves it does without (shutKey); null until the first frame. */
+  world: { seed: number; x: number; y: number; z: number; shut: string } | null;
   /** The players' edits the worker has. */
   edits: ReadonlyMap<string, number>;
   /** The maps' corners as last asked for, x and z of each. */
@@ -141,6 +142,7 @@ function follow(corners: Float64Array, x: number, z: number) {
 const _view = new THREE.Matrix4();
 const _wide = new THREE.Matrix4();
 const WIDER = 0.8;
+const KINDS = ['edge', 'open'] as const;
 const _frustum = new THREE.Frustum();
 
 /** The tier a render distance belongs to (render/quality.js TIERS), which is what the far field's slot is handed. */
@@ -154,7 +156,7 @@ export function FarLand({ renderDistance }: { renderDistance: number }) {
     const data = new Uint8Array(LOADED_MASK_SIZE * LOADED_MASK_SIZE);
     const tex = new THREE.DataTexture(data, LOADED_MASK_SIZE, LOADED_MASK_SIZE, THREE.RedFormat, THREE.UnsignedByteType);
     tex.needsUpdate = true;
-    return { data, tex, origin: new THREE.Vector2(), of: '', mask: { data, originX: 0, originZ: 0, size: LOADED_MASK_SIZE } };
+    return { data, tex, origin: new THREE.Vector2(), version: -1, cx: 0, cz: 0, mask: { data, originX: 0, originZ: 0, size: LOADED_MASK_SIZE } };
   }, []);
   const forest = useMemo(() => uniform(new THREE.Vector2()), []);
   const draws = useMemo(() => {
@@ -178,20 +180,20 @@ export function FarLand({ renderDistance }: { renderDistance: number }) {
     forest.value.set(trees[0] * 0.62, trees[0] * 1.02);
     setKeyLight(skyFrameRef.current.keyDir);
 
-    const seed = getClimateSeed(), ring = ringSpot(), world = `${seed},${ring},${shutKey()}`;
-    if (s.world !== world) {
-      s.world = world; s.generation += 1; s.asked.fill(NaN);
+    const seed = getClimateSeed(), shut = shutKey(), { world: w } = s;
+    if (!w || w.seed !== seed || w.shut !== shut || w.x !== HOME_RING.x || w.y !== HOME_RING.y || w.z !== HOME_RING.z) {
+      s.world = { seed, x: HOME_RING.x, y: HOME_RING.y, z: HOME_RING.z, shut }; s.generation += 1; s.asked.fill(NaN);
       s.maps.fill(null); s.inbox.length = 0; s.arriving = null; s.trees.clear(); s.treesVersion += 1;
-      s.worker.postMessage({ type: 'seed', seed, ring, shut: cavesShut(), generation: s.generation });
+      s.worker.postMessage({ type: 'seed', seed, ring: ringSpot(), shut: cavesShut(), generation: s.generation });
       s.edits = NONE;
       tellEdits(s);
     }
     if (follow(s.asked, x, z)) s.worker.postMessage({ type: 'place', corners: s.asked.slice() });
 
     let changed = takeMap(s);
-    const cx = chunkOf(x), cz = chunkOf(z), of = `${loadedChunksVersion()},${cx},${cz}`;
-    if (cut.of !== of) {
-      cut.of = of;
+    const cx = chunkOf(x), cz = chunkOf(z), version = loadedChunksVersion();
+    if (cut.version !== version || cut.cx !== cx || cut.cz !== cz) {
+      cut.version = version; cut.cx = cx; cut.cz = cz;
       tellEdits(s); // a chunk that goes is seen from afar from now on
       cut.mask = buildLoadedMask(loadedChunkSet(), cx, cz, LOADED_MASK_SIZE, cut.data);
       cut.origin.set(cut.mask.originX, cut.mask.originZ);
@@ -212,7 +214,7 @@ export function FarLand({ renderDistance }: { renderDistance: number }) {
     let lowest = FAR_LEVELS;
     while (lowest > 0 && s.maps[lowest - 1]) lowest -= 1;
     finest.value = lowest;
-    for (const name of ['edge', 'open'] as const) {
+    for (const name of KINDS) {
       const d = draws[name];
       d.mesh.geometry.instanceCount = count[name];
       d.mesh.visible = count[name] > 0;
