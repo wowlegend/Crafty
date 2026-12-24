@@ -276,6 +276,21 @@ describe('a guard', () => {
     run(0.5);
     expect(blow(f, 'melee', `mob:${e.id}`, { x: 0, y: 1, z: -2 })).toBeCloseTo(0.15);
   });
+  it('is wanted against who shoots from afar as against who is near, and seen from behind turns to them', () => {
+    const { f, run } = fighter(), wants = () => { run(0.05); return f.foes.threatens(); }, archer = husk(0, { type: 'skeleton', position: new Vector3(10, 0.55, 0) });
+    expect(wants(), 'it has not seen the hero').toBe(false);
+    archer.isAggro = true;
+    expect(wants()).toBe(true);
+    f.behind = true;
+    f.guard(true);
+    run(0.5);
+    expect(blow(f, 'projectile', 'mob:7', { x: 10, y: 1, z: 0 })).toBeCloseTo(0.15);
+    f.guard(false);
+    f.books = { ...f.books!, sees: () => false };
+    expect(wants(), 'a wall is between them').toBe(false);
+    archer.type = 'zombie';
+    expect(wants(), 'it has nothing to throw').toBe(false);
+  });
   it('never turns a stamp that shakes the island, however well timed', () => {
     expect(blow(guarding(0.05).f, 'Isleback', 'Isleback', undefined, 30)).toBe(0.5);
   });

@@ -76,6 +76,8 @@ export class Hero {
   ran = 0;
   /** What is left of a dodge, ms. */
   dodging = 0;
+  /** The guard's button is down, whoever has the controls. */
+  private guardDown = false;
   /** The guard is held, and since when; and when the last blow was begun: the newer of the two wins. */
   guardHeld = false;
   guardAsked = -1e9;
@@ -111,12 +113,17 @@ export class Hero {
   facing(look: number) { return this.ready && this.behind ? wrap(this.me.yaw - Math.PI) : look; }
 
   guard(on: boolean) {
+    this.guardDown = on;
     if (on === this.guardHeld) return;
     this.guardHeld = on;
     if (!on) return;
     this.busy = this.guardAsked = this.fought = this.clock;
     if (this.me.move?.clip === 'parry') this.me.move = null; // raised anew for the next of them
   }
+  /** Nobody is at the controls for a while, in a film or behind a page: the guard waits. */
+  waits() { this.guardHeld = false; }
+  /** They are back: a guard whose button was never let go goes up again, and is no fresh one. */
+  resumes() { if (this.guardDown && !this.guardHeld) { this.guardHeld = true; this.guardAsked = -1e9; } }
   /** The guard that is held goes up, if nothing the hero is about keeps it down. */
   raise() {
     const { me } = this, m = me.move;

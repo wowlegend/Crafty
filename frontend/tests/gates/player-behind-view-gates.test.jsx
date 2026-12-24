@@ -39,6 +39,7 @@ const { setIntent, setActive, resetInput } = await import('../../src/input/input
 const { tickWorldClock } = await import('../../src/game/worldClock.js');
 const { PANEL_FLAGS } = await import('../../src/ui/panelState.js');
 const { ecs } = await import('../../src/ecs/world.ts');
+const { GameMethods } = await import('../../src/GameMethods.ts');
 const { playerFight } = await import('../../src/fight/playerFight.ts');
 const { placeBody } = await import('../../src/game/kinematicMove.js');
 const { WATCHTOWER } = await import('../../src/world/hubLayout.ts');
@@ -134,6 +135,19 @@ describe('bodies', () => {
     setIntent('moveF', true);
     expect(walks([ox], 1).near).toBeLessThan(0.2);
   });
+});
+
+it('beside a foe the right button is the guard, though it is aimed at the ground; with C it builds there, and with nobody about', () => {
+  GameMethods.castBuildRay = () => ({ toi: 3, normal: { x: 0, y: 1, z: 0 }, targetCoords: '0_50_-3' });
+  GameMethods.terrainVerbs = { place: () => {} };
+  const press = () => { const did = useGameStore.getState().performVerb(2, 'mouse'), up = playerFight.guardHeld; playerFight.guard(false); return [did, up]; };
+  expect(press()).toEqual(['place', false]);
+  husk(0.7, -1.9);
+  run(0.1);
+  expect(press()).toEqual(['guard', true]);
+  setIntent('forcePlace', true);
+  expect(press()).toEqual(['place', false]);
+  delete GameMethods.castBuildRay; delete GameMethods.terrainVerbs;
 });
 
 it('the hero climbs a ladder, and does not hang from it as from the kite', () => {

@@ -1,4 +1,4 @@
-// What the fight says to the buttons, asked ten times a second outside the frame loop: a foe is near, so the second button is a guard; a foe
+// What the fight says to the buttons, asked ten times a second outside the frame loop: somebody could strike or shoot them, so the second button is a guard; a foe
 // is open after a parry or a slipped blow, so the attack is worth more than ever.
 import { useSyncExternalStore } from 'react';
 import { playerFight } from '../../fight/playerFight.ts';
@@ -11,7 +11,7 @@ const heard = new Set<() => void>();
 let timer = 0;
 
 function ask() {
-  const near = playerFight.ready && !!playerFight.foes.target, now = performance.now();
+  const near = playerFight.ready && playerFight.foes.threatens(), now = performance.now();
   if (near) seenAt = now;
   const f = near || (playerFight.ready && now - seenAt < LINGER_MS), o = near && playerFight.opening;
   if (f === foe && o === open) return;

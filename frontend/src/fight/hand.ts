@@ -51,7 +51,7 @@ export class Hand {
   charge(on: boolean) { this.charging = on; }
 
   /** No hand is at the controls: nothing that was held is held on to. */
-  forget() { this.hero.guard(false); this.charging = this.meant = false; }
+  forget() { this.hero.waits(); this.charging = this.meant = false; }
 
   /** The hand let go before the great blow was ready: a weapon drawn back still comes round. */
   letGo() { if (this.meant || this.hero.me.move?.clip === 'charge') this.press('early'); this.meant = false; }

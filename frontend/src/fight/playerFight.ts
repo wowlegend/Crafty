@@ -84,7 +84,9 @@ export class PlayerFight extends Hero {
     this.hand.step(kit);
     // While a blow is on its way the body turns to whom it is for, a little: the eye stays the player's. A guard turns to whoever strikes next.
     this.going = Math.hypot(vx, vz) > 0.5 ? Math.atan2(vx, vz) : null;
-    const t = this.guardHeld && foes.comer() || foes.target, faced = this.behind && t && Math.hypot(t.x - at.x, t.z - at.z) < 5 ? Math.atan2(t.x - at.x, t.z - at.z) : yaw;
+    // With nobody near, to who shoots.
+    const near = this.guardHeld && foes.comer() || foes.target, t = near && Math.hypot(near.x - at.x, near.z - at.z) < 5 ? near : this.behind && this.guardHeld ? foes.shooter()?.position : null;
+    const faced = this.behind && t ? Math.atan2(t.x - at.x, t.z - at.z) : yaw;
     if (!me.move?.live.length || me.ms >= me.move.next) me.yaw = faced;
     const c = Math.cos(me.yaw), s = Math.sin(me.yaw);
     me.vx = vx * c - vz * s; me.vz = vx * s + vz * c;

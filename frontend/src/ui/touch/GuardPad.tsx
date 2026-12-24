@@ -1,4 +1,4 @@
-// The guard under a thumb while a foe is near: held it blocks, raised just before the blow lands it parries.
+// The guard under a thumb while there is anybody to guard against: held it blocks, raised just before the blow lands it parries.
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import '../../theme/fightPad.css';
 import { playerFight } from '../../fight/playerFight.ts';
@@ -19,12 +19,6 @@ export function GuardPad({ live }: { live: boolean }) {
     return () => { for (const gone of ['blur', 'pagehide']) window.removeEventListener(gone, drop); };
   }, [live]);
   useEffect(() => () => { if (finger.current !== null) playerFight.guard(false); }, []);
-  // A film lets go of the guard: the thumb is still down, so it goes up again after.
-  useEffect(() => {
-    if (!held) return undefined;
-    const again = window.setInterval(() => playerFight.guard(true), 100);
-    return () => clearInterval(again);
-  }, [held]);
   if (!live || (!foe && !held)) return null; // the last foe falls, and the thumb is still down
   const end = (e: PointerEvent) => { if (e.pointerId === finger.current) drop(); };
   return (

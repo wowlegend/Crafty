@@ -3,6 +3,8 @@ import type { Mob } from '../ecs/entity.ts';
 import { mobsQuery } from '../ecs/world.ts';
 import { materialOf } from '../audio/bodies.ts';
 import { canPlayerDamage, isHostile } from '../combat/targeting.ts';
+import { bossCombat } from '../game/bossCombat.ts';
+import { kindOf } from '../game/mobMoves.ts';
 import { bodySizeOf, slideMob } from '../game/mobSlide.ts';
 import { worldNow } from '../game/worldClock.ts';
 import type { Great } from './dragonFoe.ts';
@@ -17,6 +19,16 @@ const THROW_M = 12;
 const ARM_M = 3.4, NEAR_M = 7;
 /** And for so long after: the hand that felled the last one has often begun another. */
 const AFTER_S = 1.2;
+
+/** The dragon's own are to be guarded from this far off. */
+const DRAGON_M = 45;
+const shots = new Map<string, number>();
+/** How far a monster of this kind shoots or throws, 0 for one that does neither. */
+function shotOf(type: string): number {
+  let far = shots.get(type);
+  if (far === undefined) shots.set(type, far = Math.max(0, ...Object.values(kindOf(type).moves).filter((m) => m.how === 'shoot' || m.how === 'lob').map((m) => m.to)));
+  return far;
+}
 
 interface Foe { f: Fighter; e: Mob; seen: number; /** The toss whose end was told. */ fell?: Mob['toss']; /** It means harm: only such a one is fought unasked. */ harm: boolean; /** When a way to it was last looked for, and last found, on the fight's clock. */ asked: number; open: number }
 
@@ -174,6 +186,23 @@ export class Foes {
     f.dead = !(e.health > 0) || !!e.dyingUntil;
     f.side = canPlayerDamage(e) && (k.harm || this.hero.me.target === f) ? 1 : 0; // a blade passes a friend by, and an ox on its way to a husk
     return k;
+  }
+
+  /** Who shoots or throws at the hero from further off than arms reach: the one whose shot is on its way, else the nearest. */
+  shooter(): Mob | null {
+    const { me } = this.hero, now = worldNow();
+    let first: Mob | null = null, least = Infinity;
+    for (const e of mobsQuery.entities as Iterable<Mob>) {
+      const far = shotOf(e.type), d = Math.hypot(e.position.x - me.x, e.position.z - me.z), cost = d - ((e.windupUntil ?? 0) > now ? 100 : 0);
+      if (far && d < far + 1 && cost < least && e.isAggro && e.health > 0 && isHostile(e) && Math.abs(e.position.y - me.y) < 12) { first = e; least = cost; }
+    }
+    return first;
+  }
+  /** What a hand with one button for the guard and the building goes by: whether anybody could strike or shoot the hero now. */
+  threatens(): boolean {
+    if (this.target) return true;
+    const { me, books } = this.hero, { position: b, active, health } = bossCombat, by = this.shooter();
+    return active && health > 0 && Math.hypot(b.x - me.x, b.z - me.z) < DRAGON_M || !!by && (books?.sees?.(by, me) ?? true);
   }
 
   /** Whose blow is on its way and comes first, for a guard to turn to. */

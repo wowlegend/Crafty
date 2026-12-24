@@ -96,8 +96,9 @@ export function installKeys(p: Self): () => void {
     let verb = by === 'use' ? routeUse(ctx) : routeMouseVerb(button, ctx);
     // Neither a giant nor a dragon digs.
     if (button === 0 && GameMethods.powers?.body()) verb = 'attack';
-    // The second button guards while a foe is near, and is "use" the rest of the time. A tap has nobody to let it go.
-    if (button === 2 && by && verb === 'cast' && playerFight.ready && playerFight.foes.faces(4.5) && !store.beastFormActive) { playerFight.guard(true); return 'guard'; }
+    // The second button guards while a foe is near, whatever ground it is aimed at, unless C asks for a block there; and is "use" the rest of the
+    // time. A tap has nobody to let it go.
+    if (button === 2 && by && by !== 'use' && (verb === 'cast' || verb === 'place' && !getInput().forcePlace) && playerFight.ready && playerFight.foes.faces(4.5) && !store.beastFormActive) { playerFight.guard(true); return 'guard'; }
 
     if (verb === 'attack') swing(p);
     else if (verb === 'cast') { castHeld = button === 2; GameMethods.powers?.press(); }

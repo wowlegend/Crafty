@@ -43,7 +43,7 @@ describe('in play', () => {
     expect(heard()).toBe('+KeyX -KeyX');
   });
   it('every hint of a key names the buttons that send it', () => {
-    padPlay.fight = { ready: true, foes: { target: { x: 1, z: 0 } }, me: { x: 0, z: 0 } } as unknown as typeof padPlay.fight; // near a foe the left bumper guards
+    padPlay.fight = { ready: true, foes: { threatens: () => true } } as unknown as typeof padPlay.fight; // near a foe the left bumper guards
     const SENDS: Record<string, string> = { Space: 'Space', Shift: 'ShiftLeft', Tab: 'Tab', LMB: 'mouse0', RMB: 'mouse2' };
     for (const key of ['Space', 'Shift', 'G', 'X', 'Q', 'LMB', 'E', 'RMB', 'T', 'F', '1', '2', '3', '4', 'R', 'Tab', 'V', 'O', 'Y', 'N']) {
       if (key === 'RMB') padPlay.fight = null;
@@ -80,6 +80,16 @@ describe('in play', () => {
       read([button]); read([button]); read();
       expect(heard(), `button ${button}, the film over`).toBe('');
     }
+  });
+  it('a guard held through a film is up again after it', () => {
+    padPlay.fight = { ready: true, foes: { threatens: () => true } } as unknown as typeof padPlay.fight;
+    read([B.l1]);
+    setActive(false); read([B.l1]);
+    expect(heard()).toBe('+KeyE -KeyE');
+    setActive(true); read([B.l1]); read([B.l1]);
+    expect(heard()).toBe('+KeyE');
+    read();
+    expect(heard()).toBe('-KeyE');
   });
   it('lets everything go when a panel comes up, and what is still held then does nothing there', () => {
     document.body.innerHTML = '<button>x</button>';

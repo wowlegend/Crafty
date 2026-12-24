@@ -18,7 +18,7 @@ const COUNT = 16;
 export const padPlay: {
   look: ((px: number, py: number) => void) | null;
   heavy: ((at: number) => void) | null;
-  fight: Pick<typeof playerFight, 'ready' | 'foes' | 'me'> | null;
+  fight: Pick<typeof playerFight, 'ready' | 'foes'> | null;
   /** Tiles are up over the play (the friends' greetings), and this puts them away: till then the D-pad goes over them, south takes one and east
    *  is this. The sticks and the rest are still the fight's. */
   tiles: (() => void) | null;
@@ -31,7 +31,7 @@ const KEY: Readonly<Record<number, string>> = { [B.south]: 'Space', [B.east]: 'S
 const WAYS: Readonly<Record<number, Way>> = { [B.up]: 'up', [B.down]: 'down', [B.left]: 'left', [B.right]: 'right' };
 /** With the left trigger down the four buttons are the four elements, as they lie on the powers' own rose. */
 const ELEMENT: Readonly<Record<number, string>> = { [B.south]: 'Digit1', [B.west]: 'Digit2', [B.north]: 'Digit3', [B.east]: 'Digit4' };
-const TAP_MS = 230, GUARD_M = 7.5;
+const TAP_MS = 230;
 /** How fast a stick held right over turns the view, pixels of a mouse a second; and how much more once it has been held there a while. */
 const TURN = 1700, TILT = 1050, SPIN = 0.45, SPIN_S = 0.45;
 const REPEAT_FIRST_MS = 380, REPEAT_MS = 120;
@@ -60,6 +60,8 @@ export class PadReader {
   private playing = false;
   private since: number[] = Array<number>(COUNT).fill(0);
   private cast = false;
+  /** The left bumper that is down raised the guard. */
+  private guards = false;
   /** Its own stick walks: only then is the walk this reader's, or one lying on the table would hold a thumb's still. */
   private walks = false;
   private bound = false;
@@ -73,12 +75,12 @@ export class PadReader {
     const [lx = 0, ly = 0, rx = 0, ry = 0] = pad.axes, walk = eased(lx, ly, 0.16, 1), look = eased(rx, ry, 0.12, 1.8);
     if (now.some((on, i) => on && !this.down[i]) || walk.far > 0.3 || look.far > 0.3) setPadHeld(makerOf(pad.id));
     const live = isInputLive(state, getInput().active);
-    if (live !== this.playing) { this.letGo(); this.playing = live; now.forEach((on, i) => { if (on && this.down[i]) this.stale.add(i); }); }
+    if (live !== this.playing) { this.letGo(); this.playing = live; now.forEach((on, i) => { if (on && this.down[i]) this.stale.add(i); }); if (live && this.guards && now[B.l1]) { this.stale.delete(B.l1); this.hold(B.l1, 'KeyE'); } } // a film is no reason to stand there with the guard down
     const tiles = live && padHeld() && !now[B.l2] ? padPlay.tiles : null;
     const fresh = (i: number) => now[i] && !this.down[i], up = (i: number) => !now[i] && this.down[i];
     for (let i = 0; i < COUNT; i++) {
       if (fresh(i)) { this.since[i] = at; if (live && !(tiles && choose(i, tiles))) this.press(i, at, now); }
-      if (up(i)) { if (live && !this.stale.has(i)) this.lift(i, at); this.ends.get(i)?.(); this.ends.delete(i); this.stale.delete(i); }
+      if (up(i)) { if (live && !this.stale.has(i)) this.lift(i, at); this.ends.get(i)?.(); this.ends.delete(i); this.stale.delete(i); if (i === B.l1) this.guards = false; }
     }
     if (live) {
       if (walk.far > 0.05 || this.walks) setStick(walk.x, -walk.y);
@@ -117,8 +119,7 @@ export class PadReader {
       return;
     }
     if (i === B.l1) {
-      const t = fight?.ready && !store.beastFormActive ? fight.foes.target : null;
-      if (fight && t && Math.hypot(t.x - fight.me.x, t.z - fight.me.z) < GUARD_M) { this.hold(i, 'KeyE'); return; }
+      if (fight?.ready && !store.beastFormActive && fight.foes.threatens()) { this.guards = true; this.hold(i, 'KeyE'); return; }
       mouse('mousedown', 2); this.ends.set(i, () => mouse('mouseup', 2));
       return;
     }
