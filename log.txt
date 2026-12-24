@@ -1,0 +1,12 @@
+ok   title (5 s played in 12 s) {} {"steps":147,"films":1}
+ok   first fight (33 s played in 35 s) {"weapon":"Mason's Maul","dug":1} {"steps":993,"swings":25,"casts":9,"dodges":3,"roars":1,"metres":183}
+       12s a blow dug the ground, at a zombie 4.0 m off, -1.0 m up, with 80 left
+ok   first errand (81 s played in 8 s) {"level":3,"coins":62,"at":"13","left":16} {"steps":646,"jumps":6,"metres":95}
+       115s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (9 s played in 3 s) {"stone":15,"bought":"goods:chest","weapon":"Mason's Maul"} {"steps":279,"jumps":2,"metres":35}
+ok   works (23 s played in 6 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":6,"broken":6} {"steps":693,"metres":32}
+ok   watchtower (12 s played in 3 s) {"metres":43,"steps":61,"health":225} {"steps":358,"jumps":4,"metres":96}
+ok   powers (1346 s played in 34 s) {"casts":11,"lit":6,"blows":0,"grown":3,"greats":1,"burst":5,"felled":3} {"steps":4424,"swings":5,"casts":13,"roars":1,"jumps":4,"metres":161}
+       1521s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (keys, dice 1): 7 of 7 legs, 25 min of play in 1.7 min
