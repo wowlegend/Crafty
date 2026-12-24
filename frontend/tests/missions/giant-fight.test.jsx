@@ -31,7 +31,7 @@ vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () 
 
 const { makeGiantPlayer, GROUND } = await import('../_support/giantPlayer.jsx');
 const { begin, crystalFoot, nextAct, wakeFight } = await import('../../src/missions/giant/brain.ts');
-const { shellTop } = await import('../../src/missions/giant/plan.ts');
+const { BARNACLES, heightAt, shellPoint, shellTop } = await import('../../src/missions/giant/plan.ts');
 
 const { act: request } = await import('../../src/net/role.ts');
 const { answered, closeEnding } = await import('../../src/ui/ending/ending.ts');
@@ -244,6 +244,19 @@ describe('the giant', () => {
       expect(p.hurts, `${back} m behind its tip`).toHaveLength(1);
       expect(inIt(), `${back} m behind its tip, in the claw`).toBe(0);
     }
+  });
+  it('a barnacle about to spit forgets a rider who has left the back', () => {
+    p.giant({});
+    p.place({ x: 70, y: GROUND, z: 0 });
+    hold('stand', 99);
+    p.seconds(1);
+    const a = BARNACLES[0].a + 0.15;
+    p.place(p.fromBody(p.shell(), shellPoint(16, heightAt(16) + 0.2, a)));
+    for (let i = 0; i < 600 && !p.run.swell.some(Boolean); i++) p.frames(1);
+    expect(p.run.swell.some(Boolean), on()).toBe(true);
+    p.place({ x: 70, y: GROUND, z: 0 });
+    p.seconds(0.1);
+    expect(p.run.swell.some(Boolean), on()).toBe(false);
   });
   it('takes a spell on whatever side of its stuck claw it stops', () => {
     p.giant({});

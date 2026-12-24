@@ -286,6 +286,7 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
     const t = now();
     if (swallowed(m)) m = mine();
     sendPup(f, s, m);
+    if (!m.on || !m.alive) swell.fill(0); // or it would wait for whoever comes back up, wherever they do
     if (!m.alive) return;
     clear(m, f, s);
     const d = Math.hypot(m.feet.x - pose.x, m.feet.z - pose.z);
@@ -489,7 +490,7 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
     rig.step(pose, dt);
     const down = !!f && clawDown(f, s) && s > BEAT.slam.hit + 0.12;
     phys?.write(rig, at(), { arms: [down && f.arm === 0, down && f.arm === 1], legs: pose.sunk < 0.02, crystal: broken(), crowned: pose.crown > 0.5 });
-    if (!f) { begun = -1; asked = holder = -1; petErrand.at = null; spits.length = 0; if (phys && near(me(), 34)) swallowed(mine(), true); return; }
+    if (!f) { begun = -1; asked = holder = -1; petErrand.at = null; spits.length = 0; swell.fill(0); if (phys && near(me(), 34)) swallowed(mine(), true); return; }
     if (unseen) { direct(); return; }
     if (f.held && f.act === 'slam' && gripped !== f.n) { gripped = f.n; grip(f); }
     if (f.n !== begun) { begun = f.n; beats = beatsOf(f); beat = 0; while (beat < beats.length && s - beats[beat]![0] > 0.8) beat++; }
