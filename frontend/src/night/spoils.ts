@@ -65,6 +65,7 @@ const stepCrate: DropStep = (crate, delta, ctx) => {
   const pp = ctx.playerPos;
   const away = Math.hypot(pp.x - p.x, pp.z - p.z), up = pp.y - p.y;
   if (away > REACH_M && (crate.age >= PICKUP_LIFETIME_S || away > PICKUP_CULL_RANGE)) return BANKED;
+  if (walled(p.x, p.z)) outOfTheHouse(p, floor, walled); // the village's houses come a few seconds into a visit
   const gy = floor(p.x, p.z);
   if (gy !== null) p.y = gy;
   return { collected: crate.age - crate.landedAt > REST_S && away <= REACH_M && up > -1.5 && up < 4 };
