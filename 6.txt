@@ -1,0 +1,10 @@
+ok   title (1 s played in 2 s) {} {"steps":16}
+  ... first night, 45 s: 1698 steps, {"at":[4.1,52.9,4],"health":"225/225","alive":true,"level":3,"coins":67,"day":true,"night":0,"story":{"index":2,"accepted":true,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... first night, 90 s: 3675 steps, {"at":[-4.6,52.8,-6.2],"health":"245/245","alive":true,"level":4,"coins":70,"day":false,"night":1,"story":{"index":2,"accepted":true,"done":false},"missionHere":null,"foes":["zombie 6.2 m"],"panel":[]}
+  ... first night, 135 s: 4957 steps, {"at":[-9.1,53.4,4.7],"health":"148/265","alive":true,"level":5,"coins":182,"day":false,"night":1,"story":{"index":2,"accepted":true,"done":false},"missionHere":null,"foes":["emberhusk 6.2 m","emberhusk 9.5 m","zombie 9.6 m","zombie 10.7 m"],"panel":[]}
+  ... first night, 180 s: 6933 steps, {"at":[-9.1,53.4,4.7],"health":"285/285","alive":true,"level":6,"coins":214,"day":true,"night":1,"story":{"index":2,"accepted":true,"done":true},"missionHere":null,"foes":[],"panel":[]}
+STOP first night (277 s played in 219 s) {} {"steps":8409,"swings":120,"casts":17,"dodges":19,"heavies":3,"roars":2,"jumps":40,"metres":288}
+::error title=The robot stopped at "first night" (keys)::walking to the healer (9, 9) took over 90 s | {"at":[-9.1,53.4,4.7],"health":"285/285","alive":true,"level":6,"coins":222,"day":true,"night":1,"story":{"index":2,"accepted":true,"done":true},"missionHere":null,"foes":[],"panel":[]}
+       and could not go on: nothing was saved yet
+
+robot (keys, dice 6): 1 of 2 legs, 5 min of play in 3.7 min; stopped at "first night"

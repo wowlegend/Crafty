@@ -1,0 +1,45 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 12,
+ "reached": 2,
+ "of": 2,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.528,
+   "real": 4.265700000000011,
+   "did": {
+    "steps": 16
+   },
+   "said": []
+  },
+  {
+   "name": "first night",
+   "ok": true,
+   "error": null,
+   "out": {
+    "night": 1,
+    "level": 6,
+    "flameLow": 1,
+    "lit": true,
+    "lost": 0
+   },
+   "game": 182.985,
+   "real": 88.5855,
+   "did": {
+    "steps": 5545,
+    "swings": 111,
+    "casts": 21,
+    "dodges": 19,
+    "roars": 3,
+    "jumps": 11,
+    "metres": 372
+   },
+   "said": []
+  }
+ ],
+ "turned": []
+}

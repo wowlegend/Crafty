@@ -1,0 +1,42 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 9,
+ "reached": 1,
+ "of": 2,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.528,
+   "real": 2.0933000000000463,
+   "did": {
+    "steps": 16
+   },
+   "said": []
+  },
+  {
+   "name": "first night",
+   "ok": false,
+   "error": "walking to the healer (9, 9) took over 90 s | {\"at\":[-10.9,53.8,-7.5],\"health\":\"285/285\",\"alive\":true,\"level\":6,\"coins\":225,\"day\":true,\"night\":1,\"story\":{\"index\":2,\"accepted\":true,\"done\":true},\"missionHere\":null,\"foes\":[],\"panel\":[]}",
+   "out": null,
+   "game": 261.525,
+   "real": 192.9983,
+   "did": {
+    "steps": 7925,
+    "swings": 85,
+    "casts": 16,
+    "dodges": 9,
+    "roars": 3,
+    "jumps": 56,
+    "metres": 439
+   },
+   "said": [
+    "177s taken out of rock at -10.9, 52.9, -7.3"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/9/first-night-keys.jpg"
+  }
+ ],
+ "turned": []
+}

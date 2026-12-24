@@ -1,0 +1,5 @@
+ok   title (1 s played in 4 s) {} {"steps":16}
+  ... first night, 45 s: 1607 steps, {"at":[4.1,53,4],"health":"225/225","alive":true,"level":3,"coins":67,"day":true,"night":0,"story":{"index":2,"accepted":true,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   first night (183 s played in 89 s) {"night":1,"level":6,"flameLow":1,"lit":true,"lost":0} {"steps":5545,"swings":111,"casts":21,"dodges":19,"roars":3,"jumps":11,"metres":372}
+
+robot (keys, dice 12): 2 of 2 legs, 3 min of play in 1.5 min
