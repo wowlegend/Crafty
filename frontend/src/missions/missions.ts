@@ -31,6 +31,8 @@ import { makeRematches } from './rematch.ts';
 import { makeSunstone } from './sunstone.ts';
 import { makeMend } from './mend/mend.ts';
 import { makeRing } from './mend/ring.ts';
+import { makeCaves, registerOreheart } from './caves/caves.ts';
+import { WORDS as caveWords } from './caves/words.ts';
 import { makeSecrets } from './secrets/secrets.ts';
 import { registerSworn } from './secrets/knight.ts';
 import { WORDS as secretWords } from './secrets/words.ts';
@@ -63,7 +65,7 @@ export function makeMissions(deps: MissionDeps<GameState>) {
   const sunstone = makeSunstone(deps, () => all);
   const again = makeRematches(deps, () => all);
   rematches.beaten = again.beaten;
-  const mend = makeMend(deps, () => all), ring = makeRing(deps, mend), secrets = makeSecrets(deps);
+  const mend = makeMend(deps, () => all), ring = makeRing(deps, mend), secrets = makeSecrets(deps), caves = makeCaves(deps);
   let told = getState().missions; // the records as they last were
 
   const here = () => {
@@ -135,7 +137,7 @@ export function makeMissions(deps: MissionDeps<GameState>) {
     air: secrets.air,
     tell: secrets.tales.talk,
     tale: secrets.tales.leads,
-    mend, ring, secrets,
+    mend, ring, secrets, caves,
     deck: () => missionRuns().giant?.deck ?? null,
     stepsAt: (x, z, feet) => ring.stepsAt(x, z) ?? secrets.stands.stepsAt(x, z) ?? mend.stepsAt(x, z) ?? missionRuns().giant?.stepsAt?.(x, z, feet) ?? null,
     catches: () => all.some((run) => run.catches?.()) || (secrets.stands.catches() && (risen(me()), true)),
@@ -198,9 +200,10 @@ export function makeMissions(deps: MissionDeps<GameState>) {
     mend.tick();
     ring.tick();
     secrets.tick();
+    caves.tick();
     overdue();
   };
-  return { door, tick, changed: () => { all.forEach((run) => run.changed?.()); again.changed(); mend.changed(told); ring.changed(told?.mend); secrets.changed(told); told = getState().missions; }, reset: () => { again.reset(); mend.reset(); ring.reset(); secrets.reset(); told = getState().missions; resetPet(); sunstone.reset(); all.forEach((run) => run.reset?.()); clearGround(); } };
+  return { door, tick, changed: () => { all.forEach((run) => run.changed?.()); again.changed(); mend.changed(told); ring.changed(told?.mend); secrets.changed(told); caves.changed(); told = getState().missions; }, reset: () => { again.reset(); mend.reset(); ring.reset(); secrets.reset(); caves.reset(); told = getState().missions; resetPet(); sunstone.reset(); all.forEach((run) => run.reset?.()); clearGround(); } };
 }
 
 /** The one place that takes a search, found between frames before the missions ask for it. */
@@ -224,7 +227,9 @@ export function installMissions() {
   mergeStrings(MISSION_STRINGS);
   registerVoices(MISSION_VOICES);
   registerSworn();
+  registerOreheart();
   mergeStrings(secretWords);
+  mergeStrings(caveWords);
   registerVoices(secretVoices);
   for (const m of MISSIONS) {
     if (m.words) mergeStrings(m.words);
@@ -252,7 +257,7 @@ export function installMissions() {
   });
   on(EVENTS.mobKill, (_type, _at, source, entity) => {
     if (entity) for (const run of Object.values(missionRuns())) run.killed?.(entity);
-    if (entity) door.secrets.killed(entity);
+    if (entity) { door.secrets.killed(entity); door.caves.killed(entity); }
     if (source === 'player' || source === 'ally') growPet(true);
   });
   setInterval(() => { if (!isWorldFrozenNow()) { tick(); callVoices(); } }, TICK_MS);

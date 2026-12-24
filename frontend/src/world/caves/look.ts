@@ -10,6 +10,8 @@ export const CAVE_GLOW = 2.4;
 /** The sun itself is let in where the sky's light is between these. */
 export const CAVE_SUN = [0.45, 0.95] as const;
 
+/** The classic renderer has no tone curve that keeps dark colours: they are given to it lighter. */
+const CLASSIC_LIFT = '2.6';
 const v3 = ([r, g, b]: Triple) => `vec3(${r}, ${g}, ${b})`;
 /** The classic material's part: its varying, how the vertex unpacks it, and what the light is multiplied by and given. */
 export const CAVE_GLSL = {
@@ -28,5 +30,5 @@ export const CAVE_GLSL = {
         reflectedLight.indirectSpecular *= vCave.a * uTaken;
         reflectedLight.directDiffuse *= mix(mix(0.95, 0.2, 1.0 / uTaken), 1.0, smoothstep(${CAVE_SUN[0]}, ${CAVE_SUN[1]}, vCave.a));
         reflectedLight.directSpecular *= smoothstep(${CAVE_SUN[0]}, ${CAVE_SUN[1]}, vCave.a);
-        reflectedLight.indirectDiffuse += diffuseColor.rgb * (vCave.rgb * ${CAVE_GLOW.toFixed(1)} + ${v3(CAVE_DARK)} * (1.0 - vCave.a));`,
+        reflectedLight.indirectDiffuse += diffuseColor.rgb * (vCave.rgb * ${CAVE_GLOW.toFixed(1)} + ${v3(CAVE_DARK)} * ${CLASSIC_LIFT} * (1.0 - vCave.a));`,
 };

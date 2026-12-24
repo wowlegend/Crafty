@@ -19,6 +19,9 @@ function oreBy(eyes, at, m) {
   return out.sort((a, b) => a.d - b.d);
 }
 
+/** What the first cave's guard is made round (missions/caves/caves.ts prizeOf). */
+const HEART = 4;
+
 export const cave = {
   name: 'cave', does: 'the nearest cave is found and walked to its end, and its ore is won', limit: 400,
   async play(p, { S, body, eyes, count }) {
@@ -28,7 +31,8 @@ export const cave = {
     const had = ['coal', 'iron', 'gold', 'diamond'].map(count);
     await p.walk(c.nodes[0], { within: 2, limit: 200, what: 'the mouth of a cave' });
     await p.picture('cave-mouth');
-    let won = 0, blows = 0;
+    let won = 0, blows = 0, fought = 0;
+    const guard = () => eyes().mobs.entities.find((e) => e.missionCave === c.id && e.health > 0 && !e.dyingUntil), won_ = () => S().missions?.caves?.[c.id] === 2;
     // A crate that fell on the way opens over the game.
     const go = async (to, how) => { await p.seconds(0.2); if (S().showCrates) await p.close(); await p.walk(to, how); };
     const strike = async (m) => {
@@ -50,12 +54,23 @@ export const cave = {
     for (let i = 1; i <= c.hall; i++) {
       await go(c.nodes[i], { within: 1.6, limit: 30, what: `the way down, ${i} of ${c.hall}` });
       if (i === c.gallery) { await p.picture('cave-gallery'); await strike(9); }
-      if (i === c.hall) { await p.picture('cave-hall'); await p.fight({ m: 16, limit: 120 }); await strike(16); }
+      if (i === c.hall) {
+        await p.until(() => won_() || guard(), 6, 'the guard of the hall');
+        await p.picture('cave-hall');
+        const from = p.now();
+        await p.until(() => guard()?.missionSleeps === false, 4, 'the guard to wake').catch(async () => { await go(guard().position, { within: 4, limit: 20, what: 'the sleeper' }); });
+        await p.picture('cave-guard');
+        for (let k = 0; k < 12 && !won_(); k++) await p.fight({ m: 22, limit: 40 });
+        if (!won_()) p.fail('the guard stands');
+        fought = Math.round((p.now() - from) / 1000);
+        await p.until(() => count('iron') > 0, 2, 'its heart');
+        await strike(16);
+      }
     }
     const now = ['coal', 'iron', 'gold', 'diamond'].map(count), got = now.map((n, i) => n - had[i]);
-    if (got.reduce((a, n) => a + n, 0) !== won) p.fail(`${won} ore came away and ${got} is in the bag`);
+    if (got.reduce((a, n) => a + n, 0) !== won + HEART) p.fail(`${won} ore came away, ${HEART} were its guard's heart, and ${got} is in the bag`);
     if (won < 8) p.fail(`only ${won} ore in the nearest cave`);
     for (let i = c.hall; i >= 0; i -= 2) await go(c.nodes[i], { within: 2, limit: 30, what: `the way out, ${i}` });
-    return { won, blows, coal: got[0], iron: got[1], gold: got[2], diamond: got[3], health: Math.round(S().playerHealth) };
+    return { won, blows, fought, coal: got[0], iron: got[1], gold: got[2], diamond: got[3], health: Math.round(S().playerHealth) };
   },
 };
