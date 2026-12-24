@@ -10,6 +10,7 @@ import { replayOnboardingTips } from '../../game/onboardingTips.ts';
 import { ViewRow } from '../viewChoice.tsx';
 import { setView, useView } from '../../fight/viewPick.ts';
 import { MenuPage, Heading } from './MenuPage.jsx';
+import { HowItRan } from './HowItRan.tsx';
 
 const Row = ({ name, what, children }: { name: string; what?: string; children: ReactNode }) => <div className="set-row"><b>{name}</b>{what && <small>{what}</small>}<div className="set-ctl">{children}</div></div>;
 
@@ -70,6 +71,7 @@ export const SettingsPanel = React.memo(({ onClose, showStats, setShowStats, onO
             <Heading>{t('set.picture')}</Heading>
             <Row name={t('set.smooth')} what={t('set.smooth.what')}><Toggle on={s.cap === 0} onChange={(on) => s.setCap(on ? 0 : 60)} label={t('a11y.frameRate')} data-testid="frame-cap-toggle" /></Row>
             <Row name={t('set.stats')}><Toggle on={showStats} onChange={setShowStats} label={t('set.stats')} data-testid="stats-toggle" /></Row>
+            <HowItRan />
             {!s.friends && <Row name={t('set.speed')} what={t('set.speed.what')}><Button variant="secondary" size="sm" className="min-h-[40px]" onClick={speedTest} data-testid="settings-speed">{t('set.speed.go')}</Button></Row>}
           </section>
         </div>
