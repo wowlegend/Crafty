@@ -24,7 +24,7 @@ it('of labels that would touch, the more important shows, and every point stays'
 });
 
 it('what is behind the player is not shown, but for the place followed and what they must turn to, which wait at the nearer edge', () => {
-  const out = lay([['siege:0', 'siege', 170, 30], ['siege:1', 'siege', -100, 30], ['chest', 'chest', 180, 30], ['home', 'home', 135, 50], ['shrine', 'shrine', 120, 40, true]]);
+  const out = lay([['siege:0', 'siege', 170, 30], ['siege:1', 'siege', -150, 30], ['chest', 'chest', 180, 30], ['home', 'home', 135, 50], ['shrine', 'shrine', 120, 40, true]]);
   expect(out.map(({ id, pinned, x }) => [id, pinned, x])).toEqual([['shrine', 'right', STRIP - INSET], ['siege:0', 'right', STRIP - INSET], ['siege:1', 'left', INSET]]);
   expect(out[0].labelVisible).toBe(true);
   // The followed one had the edge first: a pinned label moves over, since words elsewhere tell the player to look for it.

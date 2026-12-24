@@ -10,8 +10,10 @@ vi.mock('../../src/input/touchDevice', () => ({ isTouchDevice: () => h.touch }))
 import '../../src/ui/panels/panelBundle.ts'; // the panels' own downloads, here already
 import '../../src/net/ui/CoopPanel.tsx';
 import { SoundProvider } from '../../src/audio/SoundManager.tsx';
+import { STRINGS } from '../../src/i18n/strings.ts';
 import { useInputManager } from '../../src/input/InputManager.tsx';
 import { getInput, resetInput, setActive } from '../../src/input/inputState.ts';
+import { keepFilm, leaveFilm, useRecorded } from '../../src/night/recorded/recorded.ts';
 import { useGameStore } from '../../src/store/useGameStore.tsx';
 import { HUD } from '../../src/ui/HUD.tsx';
 import { MenuSystem } from '../../src/ui/MenuSystem.tsx';
@@ -21,6 +23,7 @@ import { endingChoice } from '../_support/ending.js';
 import { whenLoaded } from '../_support/whenLoaded.js';
 
 const S = () => useGameStore.getState();
+const BRAM = { id: 'v', npcName: 'Bram', position: [0, 0, 0] };
 let asks;
 function Game() {
   const alive = useGameStore((s) => s.isAlive), ending = useGameStore((s) => s.endingPending);
@@ -45,7 +48,7 @@ beforeEach(() => {
   resetInput();
   asks = vi.fn();
   useGameStore.setState({ ...useGameStore.getInitialState(), gameStarted: true, isAlive: true, isSpawnChunkLoaded: true, worldDrawn: true, requestPointerLock: asks,
-    selectedVillager: { id: 'v', npcName: 'Bram', position: [0, 0, 0] }, activeChestCoords: '1_2_3' });
+    selectedVillager: BRAM, activeChestCoords: '1_2_3' });
 });
 afterEach(() => { cleanup(); resetInput(); h.touch = false; delete document.exitPointerLock; });
 
@@ -56,13 +59,15 @@ describe.each([['a mouse', false], ['a finger', true]])('with %s', (_hand, touch
 
   it('every panel is closed by a button of its own, and that press is all it takes', async () => {
     for (const flag of PANEL_FLAGS) {
-      act(() => { resetInput(); useGameStore.setState({ ...closed, [flag]: true }); });
+      act(() => { resetInput(); useGameStore.setState({ ...closed, [flag]: true, selectedVillager: BRAM, activeChestCoords: '1_2_3' }); });
       render(<Game />);
       const [close] = await whenLoaded(() => screen.queryAllByRole('button', { name: /^(close|×)$/i }));
       expect([paused(), S().panelCovering], `${flag}: PAUSED lies over it, or the world behind is drawn at the full rate`).toEqual([null, true]);
       asks.mockClear();
       press(close);
       expect(S()[flag], `${flag} did not close`).toBe(false);
+      if (flag === 'showForge' || flag === 'showTradingInterface') expect(S().selectedVillager, flag).toBeNull();
+      if (flag === 'showChestInterface') expect(S().activeChestCoords).toBeNull();
       back(flag);
       cleanup();
     }
@@ -94,16 +99,31 @@ describe.each([['a mouse', false], ['a finger', true]])('with %s', (_hand, touch
   });
 });
 
+it('Start plays the filmed opening to a new player, within the press and with its sound, and to nobody who has seen it', () => {
+  const film = Object.assign(document.createElement('video'), { canPlayType: () => 'probably' });
+  keepFilm(film);
+  for (const [seen, is] of [[{ hearthLit: true }, 'none'], [{ hearthLit: false, opened: true }, 'none'], [{ hearthLit: false, masterMuted: true }, 'plays'], [{ hearthLit: false, masterMuted: false }, 'plays']]) {
+    act(() => { useGameStore.setState({ gameStarted: false, opened: false, ...seen }); });
+    render(<Game />);
+    press(screen.getByTestId('title-start'));
+    expect([useRecorded.getState().is, is === 'none' || film.muted], JSON.stringify(seen)).toEqual([is, is === 'none' || seen.masterMuted]);
+    leaveFilm();
+    useRecorded.setState({ is: 'none' });
+    cleanup();
+  }
+  keepFilm(null);
+});
+
 it('Esc closes any panel and asks for the mouse; refused, as a browser does right after Esc, there is a button that asks again', () => {
   render(<Game />);
   act(() => { setActive(true); }); // the game was played
   for (const flag of PANEL_FLAGS) {
-    act(() => { setActive(false); useGameStore.setState({ ...closed, [flag]: true }); });
+    act(() => { setActive(false); useGameStore.setState({ ...closed, [flag]: true, selectedVillager: BRAM, activeChestCoords: '1_2_3' }); });
     asks.mockClear();
     esc();
-    expect([S()[flag], asks.mock.calls.length], flag).toEqual([false, 1]);
+    expect([S()[flag], asks.mock.calls.length, S().selectedVillager, S().activeChestCoords], flag).toEqual([false, 1, null, null]);
   }
-  expect(paused().textContent).toContain('Paused');
+  for (const line of ['ui.paused', 'ui.resume_hint', 'ui.resume']) expect(paused().textContent).toContain(STRINGS.en[line]);
   asks.mockClear();
   press(screen.getByTestId('resume-button'));
   expect(asks).toHaveBeenCalledTimes(1);
@@ -116,7 +136,7 @@ it('a Start pressed before the land was there: nothing over the waking world, th
   render(<Game />);
   expect(paused()).toBeNull();
   act(() => { useGameStore.setState({ isSpawnChunkLoaded: true }); });
-  expect(paused().textContent).toContain('The world is awake');
+  for (const line of ['ui.awake', 'ui.awake_hint', 'ui.play']) expect(paused().textContent).toContain(STRINGS.en[line]);
 });
 
 it('Respawn and Resume answer a finger while the other thumb holds the stick, when a browser makes no click', () => {

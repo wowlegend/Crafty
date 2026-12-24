@@ -33,6 +33,7 @@ it('a finger on the right turns the view by how far it went since last time, tho
   expect(once.x).toBeLessThan(0);
   move(at(2, 800, 440));
   expect(camera.rotation.y).toBeCloseTo(2 * once.y);
+  expect(camera.rotation.x).toBeCloseTo(2 * once.x);
   move(at(2, 80, 440));
   lift(at(2, 80, 440));
   expect(setStick).not.toHaveBeenCalled();
@@ -56,6 +57,7 @@ it('a stray tap beside the walking thumb neither takes the walk nor ends it; the
 it('a stick points one way or two that meet, all the way round', () => {
   const said = Array.from({ length: 8 }, (_, i) => joystickToMove(50 * Math.cos(i * Math.PI / 4), -50 * Math.sin(i * Math.PI / 4))).map((m) => Object.entries(m).filter(([, on]) => on).map(([way]) => way.slice(4)).join(''));
   expect(said).toEqual(['R', 'FR', 'F', 'FL', 'L', 'BL', 'B', 'BR']);
+  expect([0, -0, 1].map((down) => joystickToMove(-50, down).moveL), 'west is where the circle closes').toEqual([true, true, true]);
 });
 
 it('a held button is its first finger\'s until that one lifts', () => {

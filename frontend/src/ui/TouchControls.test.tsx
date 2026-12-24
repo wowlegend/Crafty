@@ -4,6 +4,7 @@
 import { act, cleanup, createEvent, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { playerFight } from '../fight/playerFight.ts';
+import { viewNow } from '../fight/viewPick.ts';
 import { cancelHeavy, HEAVY_CHARGE_MS, HEAVY_HOLD_MS, isHeavyHeld, pressHeavy } from '../game/heavyAttack.ts';
 import { getInput, resetInput, setActive } from '../input/inputState.ts';
 import { TAP_HOLD_MS } from '../input/touchHold.ts';
@@ -107,6 +108,29 @@ it('a tap on the roll or the binding is held long enough for a frame to see it, 
     expect(getInput()[intent]).toBe(false);
   }
   expect(TAP_HOLD_MS).toBeGreaterThan(100); // three frames at thirty a second
+});
+
+it('a thumb on the jump holds the kite open, and lets go of both as it lifts, slides off or loses the button to a chest', () => {
+  const held = () => [getInput().jump, getInput().kite];
+  for (const end of [() => finger('touch-jump', 'pointerUp'), () => finger('touch-jump', 'pointerLeave'), () => set({ showChestInterface: true })]) {
+    finger('touch-jump', 'pointerDown');
+    expect(held()).toEqual([true, true]);
+    end();
+    expect(held()).toEqual([false, false]);
+  }
+});
+
+it('the hand puts the block down where the sight is, the eye changes the view, and Pause pauses', () => {
+  const performVerb = vi.fn(), was = viewNow();
+  set({ performVerb });
+  finger('touch-use', 'pointerDown');
+  expect(performVerb).toHaveBeenCalledWith(2, 'use');
+  fireEvent.click(screen.getByTestId('touch-view'));
+  expect(viewNow()).not.toBe(was);
+  fireEvent.click(screen.getByTestId('touch-view'));
+  expect(viewNow()).toBe(was);
+  fireEvent.click(screen.getByTestId('touch-pause'));
+  expect(getInput().active).toBe(false);
 });
 
 describe('the ring round the strike', () => {

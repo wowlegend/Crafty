@@ -38,6 +38,7 @@ it('the world takes a touch on the world, and every button over it keeps its own
   const world = document.body.appendChild(document.createElement('canvas'));
   expect([getInput().active, tap(world)]).toEqual([true, true]);
 
+  expect(tap(await whenLoaded(() => screen.queryByTestId('touch-jump')))).toBe(false);
   // These act on the lift itself (input/touchTap.ts), so what is read is what they did.
   tap(await whenLoaded(() => screen.queryByTestId('touch-bag')));
   expect(useGameStore.getState().showInventory).toBe(true);

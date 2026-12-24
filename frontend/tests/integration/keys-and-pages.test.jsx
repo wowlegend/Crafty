@@ -81,6 +81,17 @@ describe('a page\'s key', () => {
     expect(open()).toEqual(['showSeaMap']);
   });
 
+  it('Q and E turn the book\'s pages, on and back and round its end, and turn none that are not open', () => {
+    render(<Keys />);
+    play();
+    press('e');
+    expect(open()).toEqual([]);
+    press('Tab');
+    const round = ['showInventory', 'showPowers', 'showQuestLog', 'showAchievements', 'showFieldGuide', 'showBuildingTools', 'showSettings', 'showInventory'];
+    for (const page of round.slice(1)) { press('e'); expect(open()).toEqual([page]); }
+    for (const page of round.toReversed().slice(1)) { press('q'); expect(open()).toEqual([page]); }
+  });
+
   it('F3\'s readout is no page: the game plays on under it', () => {
     render(<Keys />);
     play();

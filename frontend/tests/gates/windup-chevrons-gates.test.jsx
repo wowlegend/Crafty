@@ -59,7 +59,8 @@ it('it brightens as the blow nears, and goes as the mob is staggered or its time
   const far = Number(shown()[0].style.opacity);
   mob.windupUntil = worldNow() + 190;
   tick();
-  expect(Number(shown()[0].style.opacity)).toBeGreaterThan(far);
+  const near = Number(shown()[0].style.opacity);
+  expect([far > 0.5, near > far, near <= 1], `${far}, then ${near}`).toEqual([true, true, true]);
   mob.staggerUntil = worldNow() + 500;
   tick();
   expect(whose()).toEqual([]);
