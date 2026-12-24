@@ -22,6 +22,7 @@ import { act as request, inSession, leadsWorld, onAct } from '../../net/role.js'
 import { me, players } from '../../net/players.js';
 import { dismount, riding } from '../../pets/ride.ts';
 import { surfaceBlockAt } from '../../world/climate.js';
+import { leaveTravel } from '../../travel/travel.ts';
 import { missionKit } from '../kit.ts';
 import type { MissionDeps, MissionKit } from '../types.ts';
 import { BEAM, overRock, type RiftSite } from './site.ts';
@@ -279,7 +280,7 @@ export function makeRift(deps: MissionDeps<GameState>) {
   function stepRide({ world, body }: Stage) {
     if (!body) return;
     const t = now(), p = kit.me(), ground = footY();
-    const place = (l: Local) => placeBody(world as never, body as never, kit.world(l));
+    const place = (l: Local) => { placeBody(world as never, body as never, kit.world(l)); leaveTravel(); };
     if (thrown) {
       // Fallen up there: set down by the beam's foot, on their feet; at the land's own height where that ground is not loaded.
       const w = kit.world({ x: BEAM.x, h: 0, z: DOWN_Z });
