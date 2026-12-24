@@ -126,9 +126,9 @@ jobs:
             tablet) node scripts/perf/card-parts.mjs --screens tablet --tiers med,high --places field,lane,night --rounds 2 --cases 'all points,thick grass' ;;
             set-*) git fetch -q --deepen 12; old=af1b38d5b03165fa9c4055e08b64e60d82ef8372
               git worktree add -q --detach ../old $old && ln -s "$PWD/node_modules" ../old/frontend/node_modules && (cd ../old/frontend && npm run -s build | tail -1)
-              [ $what = set-phone ] && how='--screens phone --tiers med --places cave-mouth,gallery,hall,field --search &grass=small' || how='--screens laptop --tiers high --places cave-mouth,gallery,hall,field'
+              [ $what = set-phone ] && how='--screens phone --tiers med --places cave-mouth,gallery,hall,bridge,lane --search &grass=small' || how='--screens laptop --tiers high --places cave-mouth,gallery,hall,bridge,lane'
               for b in ../old/frontend/build build build ../old/frontend/build ../old/frontend/build build; do echo "== $b"; node scripts/perf/card-parts.mjs --build $b $how --rounds 3 --cases 'all points'; done ;;
-            shots) node scripts/perf/card-parts.mjs --shots ../vista-out --cases 'all points' --screens laptop --tiers high --places cave-mouth,gallery,hall ;;
+            shots) node scripts/perf/card-parts.mjs --shots ../vista-out --cases 'all points' --screens laptop --tiers high --places cave-mouth,gallery,hall,lane ;;
           esac
           uptime
       - name: Publish the pictures
