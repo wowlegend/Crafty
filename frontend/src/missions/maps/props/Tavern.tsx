@@ -2,6 +2,7 @@
 import React, { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { CuboidCollider, RigidBody } from '@react-three/rapier';
+import { TIMBER } from '../../../world/structureColliders.ts';
 import type * as THREE from 'three';
 import { PooledLight } from '../../../render/lightPool.jsx';
 import { surface } from '../../../render/surface.ts';
@@ -37,7 +38,7 @@ export function Tavern({ night }: { night?: number }) {
         </>
       )}
       <PooledLight ref={lamp} position={[-0.9, 1.9, -5.2]} color="#ffb258" intensity={0} distance={15} decay={1.6} />
-      <RigidBody type="fixed" colliders={false}>
+      <RigidBody type="fixed" colliders={false} userData={TIMBER}>
         {SOLID.map(([half, at], i) => <CuboidCollider key={i} args={[...half]} position={[...at]} />)}
       </RigidBody>
     </>

@@ -108,11 +108,12 @@ export async function fetchLeafLayers(at = '/foliage/') {
       try {
         const reply = await fetch(`${at}${name}.webp`);
         if (!reply.ok) throw new Error(`${name}: ${reply.status}`);
-        const picture = await createImageBitmap(await reply.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
-        const board = new OffscreenCanvas(picture.width, picture.height).getContext('2d', { willReadFrequently: true });
+        const picture = await createImageBitmap(await reply.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }), { width, height } = picture;
+        const board = new OffscreenCanvas(width, height).getContext('2d', { willReadFrequently: true });
         if (!board) throw new Error('no 2D canvas');
         board.drawImage(picture, 0, 0);
-        return board.getImageData(0, 0, picture.width, picture.height).data;
+        picture.close(); // 40 MB, and unpacking wants as much again
+        return board.getImageData(0, 0, width, height).data;
       } catch (e) {
         if (tries === 2) throw e;
         await new Promise((r) => { setTimeout(r, 800 * (tries + 1)); });

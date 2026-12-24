@@ -15,22 +15,29 @@ export const STRUCTURE_GROUPS = ((STRUCTURE_BIT << 16) | ALL) >>> 0;
 /** A creature's body to walk on: no pick or block is for it, and a spell asks the creature, not makeStructureProbe. */
 export const CREATURE_GROUPS = ((STRUCTURE_BIT << 16) | (ALL - 1)) >>> 0;
 export const LAND_ONLY = ((ALL << 16) | (ALL & ~STRUCTURE_BIT)) >>> 0;
-export const isStructure = (c: RAPIER.Collider) => c.collisionGroups() >>> 16 === STRUCTURE_BIT;
+/** What is made of timber, and who is flesh: a blade that meets them strikes no spark (fight/scrape.ts). A body says so in its userData. */
+export const TIMBER = { made: 'wood' } as const, FLESH = { made: 'flesh' } as const;
+const timbered = new WeakSet<RAPIER.Collider>();
+export const madeOf = (c: RAPIER.Collider) => (timbered.has(c) ? 'wood' : (c.parent()?.userData as { made?: 'wood' | 'flesh' } | undefined)?.made ?? null);
 
 const turned = (rot: number) => ({ x: 0, y: Math.sin(rot / 2), z: 0, w: Math.cos(rot / 2) });
 
 /** A model's own shape as a collider, standing at `pos` (its foot) turned by `rot` about the vertical. */
-export function modelCollider(world: RAPIER.World, rapier: typeof RAPIER, geometry: BufferGeometry, pos: Triple, rot: number) {
+export function modelCollider(world: RAPIER.World, rapier: typeof RAPIER, geometry: BufferGeometry, pos: Triple, rot: number, timber = false) {
   const p = geometry.getAttribute('position');
   const index = geometry.index ? Uint32Array.from(geometry.index.array) : Uint32Array.from({ length: p.count }, (_, i) => i);
-  return world.createCollider(rapier.ColliderDesc.trimesh(new Float32Array(p.array), index)
+  const c = world.createCollider(rapier.ColliderDesc.trimesh(new Float32Array(p.array), index)
     .setTranslation(pos[0], pos[1], pos[2]).setRotation(turned(rot)).setCollisionGroups(STRUCTURE_GROUPS));
+  if (timber) timbered.add(c);
+  return c;
 }
 
 /** A wall as a box (render/villageGeometry.js villageWalls): its middle, how it is turned and its half sizes. */
 export interface Wall { p: Point; q: Quaternion; half: Triple }
 export function wallCollider(world: RAPIER.World, rapier: typeof RAPIER, w: Wall) {
-  return world.createCollider(rapier.ColliderDesc.cuboid(...w.half).setTranslation(w.p.x, w.p.y, w.p.z).setRotation(w.q).setCollisionGroups(STRUCTURE_GROUPS));
+  const c = world.createCollider(rapier.ColliderDesc.cuboid(...w.half).setTranslation(w.p.x, w.p.y, w.p.z).setRotation(w.q).setCollisionGroups(STRUCTURE_GROUPS));
+  timbered.add(c);
+  return c;
 }
 
 const BODY_M = 0.5;

@@ -62,7 +62,7 @@ const inBox = (seed: Vec3, box: Vec3, moved: Vec3) => {
 };
 
 const u = {
-  time: uniform(0), blown: uniform(new THREE.Vector2()), // how far the wind has carried what drifts in it, metres
+  time: uniform(0), blown: uniform(new THREE.Vector2()), swept: uniform(new THREE.Vector2()), // how far the wind has carried what drifts in it, and the rain, metres
   air: uniform(new THREE.Color(1, 1, 1)) as unknown as Tint, sun: uniform(new THREE.Vector3(0, 1, 0)), sunlight: uniform(new THREE.Color(1, 1, 1)) as unknown as Tint,
   gust: uniform(0.3), ahead: uniform(new THREE.Vector2(0, -1)),
 };
@@ -79,7 +79,7 @@ function rain(count: number): Fall {
   const speed = seed2.x.mul(7).add(19);
   const slant = vec2(dirXZ).mul(u.gust.mul(u.gust).mul(13).add(1));
   const fall = vec3(slant.x, speed.negate(), slant.y);
-  const { at, edge } = inBox(seed.xyz, box, fall.mul(u.time));
+  const { at, edge } = inBox(seed.xyz, box, vec3(u.swept.x, speed.negate().mul(u.time), u.swept.y));
   const along = normalize(fall);
   const away = at.sub(cameraPosition);
   const far = length(away);
@@ -385,6 +385,10 @@ export class AirLife {
     const v = (wind.strength * wind.strength * 9 + 0.5) * delta;
     u.blown.value.x += WIND_DIR[0] * v;
     u.blown.value.y += WIND_DIR[1] * v;
+    // Summed, as the slant is not the same from frame to frame: its change times all the time played throws every drop sideways.
+    const s = (wind.strength * wind.strength * 13 + 1) * delta;
+    u.swept.value.x += WIND_DIR[0] * s;
+    u.swept.value.y += WIND_DIR[1] * s;
     u.gust.value = wind.strength;
     if (ahead) u.ahead.value.set(ahead.x, ahead.y).normalize();
     u.air.value.copy(sky.skyHorizon);
