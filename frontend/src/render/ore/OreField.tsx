@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { CHUNK_SIZE } from '../../world/chunkLayout.ts';
 import { loadedOre } from '../../world/caves/loadedOre.ts';
 import { ORE_ID, SPOT, cellHash } from '../../world/caves/ore.ts';
-import { struck } from '../../world/caves/strike.ts';
+import { STRUCK_MS, struck } from '../../world/caves/strike.ts';
 import { oreShape } from './oreShapes.ts';
 import { createOreMaterial } from './oreMaterial.ts';
 
@@ -12,6 +12,8 @@ import { createOreMaterial } from './oreMaterial.ts';
 // drawn, and none of it asks for a light: it glows by itself, and the wall round it was lit with the land (world/caves/light.ts).
 
 const KINDS = Object.values(ORE_ID), SEEN = 72, MOST = 256;
+/** How long a blow is seen on it. */
+const SHIVER_MS = 260;
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _turn = new THREE.Quaternion(), _at = new THREE.Vector3(), _way = new THREE.Vector3(), _size = new THREE.Vector3();
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -60,15 +62,19 @@ export default function OreField() {
     }
     // What was struck shivers where it stands, and flares.
     if (!struck.size && !held.shaking) return;
-    held.shaking = struck.size > 0;
-    const now = performance.now();
+    const now = performance.now(), shook = held.shaking;
+    held.shaking = false;
+    for (const [name, blow] of struck) {
+      if (now - blow > STRUCK_MS) struck.delete(name); // one that was won is drawn no more, so nothing below would meet its name
+      else if (now - blow < SHIVER_MS) held.shaking = true;
+    }
+    if (!held.shaking && !shook) return; // once more after the last, to stand still
     for (const p of placed) {
       let any = false;
       for (let n = 0; n < p.mesh.count; n++) {
         const blow = struck.get(p.names[n]);
         if (blow === undefined) { if (p.hit.getX(n) !== 0) { p.hit.setX(n, 0); p.mesh.setMatrixAt(n, p.rest[n]); any = true; } continue; }
-        const age = (now - blow) / 260, k = age >= 1 ? 0 : (1 - age) ** 2;
-        if (age >= 1) struck.delete(p.names[n]);
+        const age = (now - blow) / SHIVER_MS, k = age >= 1 ? 0 : (1 - age) ** 2;
         p.hit.setX(n, k);
         _q.setFromAxisAngle(_at.set(Math.sin(n * 7), 0.3, Math.cos(n * 7)).normalize(), Math.sin(age * 26) * k * 0.16);
         p.mesh.setMatrixAt(n, _m.compose(_at.set(0, 0, 0), _q, _size.set(1 + k * 0.1, 1 - k * 0.12, 1 + k * 0.1)).premultiply(p.rest[n]));

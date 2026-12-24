@@ -72,6 +72,11 @@ describe('a new world beside the one that was won', () => {
     expect(nextName('A', ['A', ...Array.from({ length: 9 }, (_, i) => `A ${['II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][i]}`)])).toBe('A 11');
   });
 
+  it('keeps the name its player gave, though it ends in a number of its own', () => {
+    expect(['Area 51', 'Henry VIII', 'Skyhold II'].map((name) => nextName(name, ['Skyhold']))).toEqual(['Area 51', 'Henry VIII', 'Skyhold II']);
+    expect(['Area 51', 'Skyhold 2', 'Henry VIII', 'Louis XIV', 'Vitamin'].map((name) => nextName(name, [name]))).toEqual(['Area 52', 'Skyhold 3', 'Henry IX', 'Louis XIV II', 'Vitamin II']);
+  });
+
   it('leaves a world its player never named under a name they can find again, and theirs alone', () => {
     expect([givenName(), keptName('The Won Frontier')]).toEqual(['Skyhold', 'Skyhold']);
     writeWorld('won', { name: 'Save_12/23/2026, 6:00:00 AM', is_owner: true }, buildSaveData(S()));

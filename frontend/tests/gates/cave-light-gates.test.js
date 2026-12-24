@@ -5,7 +5,7 @@ import { SPOT } from '../../src/world/caves/ore.ts';
 import { UNLIT } from '../../src/world/smoothSurface.ts';
 import { homeCaves, floorAt } from '../../src/world/caves/where.ts';
 import { insideOf } from '../../src/world/caves/shape.ts';
-import { eyeLight, followEyeLight, hearEyeLight } from '../../src/world/caves/eyeLight.ts';
+import { askEyeLight, eyeLight, followEyeLight, hearEyeLight } from '../../src/world/caves/eyeLight.ts';
 import { setPlayerPoint } from '../../src/game/playerPoint.ts';
 import { EYE_HEIGHT_M } from '../../src/combat/swingOrigin.ts';
 import { landBeforeMissions } from '../../src/world/heightAt.ts';
@@ -143,6 +143,16 @@ describe('the light under the ground', () => {
     expect(lookFrom(8, 90, 8).share(4000, 0, -3000), 'and out under the sky all of it').toBe(1);
   });
 
+  it('is asked for as the player goes and the ground changes, and never while both stand still', () => {
+    let now = 1e6, asked = 0;
+    const second = (ground, vx = 0) => { const before = asked; for (let i = 0; i < 60; i++) { setPlayerPoint({ x: x += vx / 60, y: 30, z: 5 }); askEyeLight(() => { asked += 1; }, now += 1000 / 60, ground); } return asked - before; };
+    let x = 5;
+    expect(second(7), 'the first time').toBe(1);
+    expect(second(7), 'standing in the dark').toBe(0);
+    expect(second(8), 'a block was dug').toBe(1);
+    expect(second(8, 4), 'at a walk').toBeGreaterThan(3);
+  });
+
   it('a lantern its host would not have shines no more', () => {
     const c = homeCaves(climateNoise())[0], n = c.nodes[c.roof + 5], x = Math.floor(n.x), z = Math.floor(n.z), y = Math.floor(floorAt(c, n.x, n.y + 1.5, n.z)) + 1, cx = x >> 4, cz = z >> 4;
     const before = glows(mesh(cx, cz));
@@ -180,5 +190,64 @@ describe('the light under the ground', () => {
     expect(pane().sort()).toEqual([0, UNLIT]);
     io.post({ type: 'friend_edits', payload: { cells: [[x, y, z, null], [x, y + 1, z, null]] } });
     expect(all()).toEqual(none);
+  });
+
+  /** The chunks round (cx, cz) whose walls stand elsewhere, or in another light, than they would if they were made now. */
+  const stale = (cx, cz) => {
+    const out = [];
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+      const was = last(cx + dx, cz + dz), now = mesh(cx + dx, cz + dz);
+      if (['positions', 'ao'].some((part) => now[part].some((a, i) => a !== was[part][i]))) out.push(`${cx + dx}_${cz + dz}`);
+    }
+    return out;
+  };
+  it('falls on a wall that is whole where two chunks meet, when a block is set against it there', () => {
+    const [c] = homeCaves(climateNoise());
+    let set = 0;
+    for (let x = c.x0 | 15; x < c.x1; x += 16) for (let z = Math.floor(c.z0); z < c.z1 && set < 5; z += 3) for (let y = Math.floor(c.y0) + 1; y < c.y1; y++) {
+      const d = insideOf(c, x + 0.5, y + 0.5, z + 0.5);
+      if (d < 0 || d > 0.4) continue;
+      mesh3(x, z);
+      const from = io.received.length;
+      io.post({ type: 'edit_cells', payload: { id: 1, blockType: 2, cells: [{ x, y, z, seq: 1 }] } });
+      if (!io.received.slice(from).some((m) => m.type === 'cells_edited' && m.payload.applied.length)) continue;
+      set += 1;
+      expect(stale(x >> 4, z >> 4), `a block at ${x}, ${y}, ${z}`).toEqual([]);
+      break;
+    }
+    expect(set, 'SETUP: blocks against the wall').toBe(5);
+  });
+
+  it('moves on the walls of the next chunk too, when rock beside ore is dug and when a friend\'s lantern is taken back', () => {
+    const [c] = homeCaves(climateNoise()), v = c.veins.find((o) => o.heart) ?? c.veins[0], cx = v.x >> 4, cz = v.z >> 4, dig = { blockType: 0, source: 'player' };
+    for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) mesh(cx + dx, cz + dz);
+    let dug = 0;
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+      const at = { cx: cx + dx, cz: cz + dz }, ores = last(at.cx, at.cz).ores ?? [];
+      for (let i = 0; i < ores.length && dug < 8; i += SPOT) {
+        const cell = ores[i + 7], from = io.received.length;
+        io.post({ type: 'update_block', payload: { ...at, x: cell % 16, y: (cell >> 8) + 1, z: (cell >> 4) % 16, ...dig } });
+        if (!io.received.slice(from).some((m) => m.type === 'block_broken')) continue; // it was open there already
+        dug += 1;
+        expect(stale(at.cx, at.cz), `the rock over cell ${cell} of ${at.cx}_${at.cz} was dug`).toEqual([]);
+      }
+    }
+    expect(dug, 'SETUP: rock over ore was dug').toBeGreaterThan(3);
+    const n = c.nodes[c.roof + 5], x = Math.floor(n.x), z = Math.floor(n.z), y = Math.floor(floorAt(c, n.x, n.y + 1.5, n.z)) + 1;
+    mesh3(x, z);
+    for (const block of [LANTERN, null]) {
+      io.post({ type: 'friend_edits', payload: { cells: [[x, y, z, block]] } });
+      expect(stale(x >> 4, z >> 4), `a friend's cell is ${block}`).toEqual([]);
+    }
+  });
+
+  it('is not worked out again for a block of ore that a player sets down, which does not shine', () => {
+    const [cx, cz] = [2, 2], y = columnSurface(climateNoise(), cx * 16 + 8, cz * 16 + 8).surfaceY + 1;
+    mesh3(cx * 16, cz * 16);
+    for (const blockType of [11, 0]) {
+      const from = io.received.length;
+      io.post({ type: 'update_block', payload: { cx, cz, x: 8, y, z: 8, blockType } });
+      expect(io.received.slice(from).filter((m) => m.type === 'chunk_mesh').map((m) => `${m.payload.cx}_${m.payload.cz}`)).toEqual([`${cx}_${cz}`]);
+    }
   });
 });

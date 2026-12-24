@@ -2,7 +2,7 @@
 
 Run with Blender's Python module (pip package `bpy`, Blender 5.3; no GPU needed):
     python3 -I frontend/scripts/art/build-landmark.py <kind> frontend/src/render/models/landmark-<kind>.glb [preview.png [ex,ey,ez lx,ly,lz]]
-where <kind> is a key of KINDS below; world/landmarkDesigns.js says where each one stands.
+where <kind> is a key of KINDS below; world/landmarkDesigns.ts says where each one stands.
 
 WHO BUILT THEM. The First Kindlers, gone so long that nobody at the Hearth can say how they spoke. They built in pale
 stone, round and curved and never square, and everything they left cups a light: paired horns, rings, cupped hands, a
@@ -405,7 +405,6 @@ def bridge(k):
     W = 9.0
     piers = (-39, -13, 13, 39)
     spring = 17.0
-    crown = 30.0
 
     def arches():
         for i, x in enumerate(piers):
@@ -493,30 +492,6 @@ def tree(k, at, h, lean=0.0):
         q = h * (0.0 if i == 0 else 0.24)
         s = h * (0.27 if i == 0 else 0.16 + 0.07 * rnd(i, h))
         k.foliage((x + lean + math.cos(a) * q, y + math.sin(a) * q, z + h * (0.86 if i == 0 else 0.6 + 0.14 * rnd(i, 3, h))), s, LEAF, s * 0.4, squash=(1.08, 1.08, 0.86), thick=2.1, seed=i)
-
-
-def mask(k, w, h):
-    """A keeper's face: a calm leaf of darker stone, brow and nose in one line, the mark on the brow, two lowered eyes
-    that still weep light. Its middle is the frame's origin and it looks along -Y."""
-    def face(u, v):
-        x, z = 2 * u - 1, 2 * v - 1
-        half = (1 - 0.42 * max(0, -z) ** 1.8 - 0.30 * max(0, z) ** 3) * math.sqrt(max(0.0, 1 - 0.80 * abs(z) ** 5))
-        brow = 0.17 * smooth(0.0, 0.22, z) * (1 - 0.5 * abs(x))
-        nose = 0.24 * math.exp(-(x * 6.5) ** 2) * smooth(-0.30, -0.18, z) * (1 - 0.55 * smooth(0.0, 0.6, z))
-        socket = 0.20 * math.exp(-((abs(x) - 0.42) * 4) ** 2 - ((z - 0.02) * 6) ** 2)
-        lips = 0.075 * math.exp(-(x * 4) ** 2 - ((z + 0.52) * 13) ** 2)
-        y = 0.40 * abs(x) ** 2.4 - brow - nose + socket - lips + 0.12 * z * z
-        return (x * half * w / 2, y * w / 2, z * h / 2)
-    k.sheet(face, 24, 30, PALE, thick=w * 0.09, crease=70)
-
-    def at(x, z, out=0.02):
-        u, v = (x + 1) / 2, (z + 1) / 2
-        p = face(u, v)
-        return (p[0], p[1] - out * w, p[2])
-    spiral(k, at(0, 0.60, 0.03), w * 0.13, turns=2.0, w=w * 0.042, depth=w * 0.03)
-    for s in (-1, 1):
-        k.tube([at(s * 0.20, -0.02), at(s * 0.32, -0.055), at(s * 0.46, -0.06), at(s * 0.60, -0.03), at(s * 0.70, 0.02)], [w * 0.008, w * 0.022, w * 0.03, w * 0.022, w * 0.008], EMBER, seg=6)
-        k.tube([at(s * 0.44, -0.11), at(s * 0.45, -0.30), at(s * 0.40, -0.56), at(s * 0.34, -0.74)], [w * 0.018, w * 0.016, w * 0.012, w * 0.004], EMBER, seg=5)
 
 
 def seat(k, x, y, r, squash=(1, 1), h=0.35, **kw):

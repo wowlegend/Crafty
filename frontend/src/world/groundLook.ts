@@ -20,6 +20,7 @@ import { dataCopy, letGo, together } from '../render/letGo.ts';
 import { packArray } from '../render/packPictures.ts';
 import { GROUND_LAYERS, GROUND_TEXELS, LAYER, LAYER_ROWS } from './groundLayers.ts';
 import { hexLinear } from './farPalette.js';
+import type { Photographed } from './materialGrammar.ts';
 import { cloths } from './farLandMaps.js';
 import { useGameStore } from '../store/useGameStore';
 
@@ -287,9 +288,9 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
 }
 
 /** Which photograph a block's face wears, by block id: [top, sides]; -1 keeps the block's own painted tile. */
-export const BLOCK_WEARS: Record<number, [number, number]> = {
-  1: [LAYER.turf, LAYER.dirt], 2: [LAYER.dirt, LAYER.dirt], 3: [LAYER.paving, LAYER.wall], 4: [LAYER.sand, LAYER.sand],
-  5: [LAYER.snow, LAYER.snow], 14: [LAYER.wall, LAYER.wall],
+export const BLOCK_WEARS: Readonly<Record<Photographed, [top: number, sides: number]>> = {
+  grass: [LAYER.turf, LAYER.dirt], dirt: [LAYER.dirt, LAYER.dirt], stone: [LAYER.paving, LAYER.wall], sand: [LAYER.sand, LAYER.sand],
+  snow: [LAYER.snow, LAYER.snow], cobblestone: [LAYER.wall, LAYER.wall],
 };
 
 /** A square block's face at a point, its layer read down the axis it faces; assigned like layGround's. */

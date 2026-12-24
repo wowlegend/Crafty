@@ -13,7 +13,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-SIZE = 512
+from _photo import SIZE, read
+
 OUT = Path(__file__).resolve().parents[2] / 'public' / 'ground'
 # the library's name, how much of the photo's own hue stays, how much of its light and dark, how much its hollows darken, and how
 # much grain is added where the photo is smooth to the texel
@@ -32,18 +33,6 @@ LAYERS = [
     ('paving-mossy', 0.75, 0.75, 0.6, 0),   # paving
     ('stone-wall', 0.5, 0.7, 0.6, 0),       # wall
 ]
-
-
-def read(path):
-    im = Image.open(path).convert('RGB')
-    if im.width != im.height:  # a half tile repeats to a square
-        side = max(im.size)
-        square = Image.new('RGB', (side, side))
-        for y in range(0, side, im.height):
-            for x in range(0, side, im.width):
-                square.paste(im, (x, y))
-        im = square
-    return np.asarray(im.resize((SIZE, SIZE), Image.LANCZOS), dtype=np.float64) / 255
 
 
 def blur(a, sigma):

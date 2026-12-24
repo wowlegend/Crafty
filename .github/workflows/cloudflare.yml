@@ -18,6 +18,9 @@ on:
       - 'frontend/public/_headers'
       - 'frontend/scripts/perf/visit-cost.mjs'
       - 'frontend/scripts/visual/safari*.mjs'
+      - 'frontend/scripts/visual/move-there.mjs'
+      - 'frontend/src/game/newHome.ts'
+      - 'frontend/public/home.json'
       - '.github/workflows/cloudflare.yml'
 
 permissions:

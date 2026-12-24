@@ -32,60 +32,71 @@ const outOfView = (planes: readonly Plane[], x0: number, y0: number, z0: number,
   return false;
 };
 
+type Mask = ReturnType<typeof buildLoadedMask>;
+/** What the patches are being picked for, and those picked so far: x, z and what loadedUnder said of each, by level. Kept from frame to frame: made
+ *  anew, or emptied by an array's length, they were 13 KB of rubbish a frame. */
+const now: { x: number; z: number; planes: readonly Plane[]; maps: readonly (PlacedMap | null)[]; mask: Mask | null; finest: number } = { x: 0, z: 0, planes: [], maps: [], mask: null, finest: 0 };
+const byLevel = Array.from({ length: FAR_LEVELS }, () => new Float64Array(MAX_PATCHES * 3)), picked = new Int32Array(FAR_LEVELS);
+const count = { edge: 0, open: 0 };
+
+const loaded = (mask: Mask, i: number, j: number) => i >= 0 && j >= 0 && i < mask.size && j < mask.size && mask.data[j * mask.size + i] > 0;
+/** 0 no loaded chunk under the patch, 1 some, 2 all of it and all round it. The outermost chunks count as some: their
+ *  ground stops short of their far sides, and the far land shows in that strip (farLandNodeMaterial.ts overLoaded). */
+function loadedUnder(mask: Mask, x0: number, z0: number, size: number) {
+  const i0 = Math.floor(x0 / CHUNK_SIZE) - mask.originX, j0 = Math.floor(z0 / CHUNK_SIZE) - mask.originZ;
+  const n = Math.max(1, Math.round(size / CHUNK_SIZE));
+  if (i0 + n <= 0 || j0 + n <= 0 || i0 >= mask.size || j0 >= mask.size) return 0;
+  let some = false, all = true;
+  for (let j = j0; j < j0 + n; j++) {
+    for (let i = i0; i < i0 + n; i++) {
+      if (loaded(mask, i, j)) some = true; else all = false;
+    }
+    if (some && !all) return 1;
+  }
+  if (!all) return some ? 1 : 0;
+  for (let k = -1; k <= n; k++) {
+    if (!loaded(mask, i0 + k, j0 - 1) || !loaded(mask, i0 + k, j0 + n) || !loaded(mask, i0 - 1, j0 + k) || !loaded(mask, i0 + n, j0 + k)) return 1;
+  }
+  return 2;
+}
+
+function visit(level: number, ix: number, iz: number, lo: number, hi: number) {
+  const size = FAR_STEP * farCell(level), x0 = ix * size, z0 = iz * size, { x, z, finest, mask } = now;
+  const dx = Math.max(x0 - x, 0, x - x0 - size), dz = Math.max(z0 - z, 0, z - z0 - size), d = Math.sqrt(dx * dx + dz * dz);
+  if (d > FAR_REACH || !mask) return;
+  const map = now.maps[level];
+  if (level >= finest && map) {
+    const bi = ix - map.ox / FAR_STEP, bj = iz - map.oz / FAR_STEP;
+    if (bi >= 0 && bj >= 0 && bi < FAR_BLOCKS && bj < FAR_BLOCKS) {
+      lo = Math.floor(map.bounds[(bj * FAR_BLOCKS + bi) * 2]) - 2; // whole numbers: a call hands any other over in a box of its own
+      hi = Math.ceil(map.bounds[(bj * FAR_BLOCKS + bi) * 2 + 1]) + 2;
+    }
+  }
+  if (outOfView(now.planes, x0, lo, z0, x0 + size, hi, z0 + size)) return;
+  if (level > finest && d < RING_CELLS * farCell(level - 1)) {
+    for (let q = 0; q < 4; q++) visit(level - 1, ix * 2 + (q & 1), iz * 2 + (q >> 1), lo, hi);
+    return;
+  }
+  const under = loadedUnder(mask, x0, z0, size);
+  if (under === 2 || picked[level] === MAX_PATCHES) return;
+  const list = byLevel[level], at = picked[level]++ * 3;
+  list[at] = x0; list[at + 1] = z0; list[at + 2] = under;
+}
+
 /**
  * Fill `edge` and `open` (Float32Arrays of MAX_PATCHES patches) with the patches in view: `edge` those that share ground
- * with a loaded chunk, whose shader must cut the chunk's square out, `open` the rest, finest first in each. `mask` is world/loadedChunks.js buildLoadedMask's answer. Returns { edge, open } counts.
+ * with a loaded chunk, whose shader must cut the chunk's square out, `open` the rest, finest first in each. `mask` is world/loadedChunks.js
+ * buildLoadedMask's answer. Returns { edge, open } counts, the same object each time.
  */
 export function selectPatches({ x, z, planes, maps, mask, edge, open }: {
-  x: number; z: number; planes: readonly Plane[]; maps: readonly (PlacedMap | null)[]; mask: ReturnType<typeof buildLoadedMask>; edge: Float32Array; open: Float32Array;
+  x: number; z: number; planes: readonly Plane[]; maps: readonly (PlacedMap | null)[]; mask: Mask; edge: Float32Array; open: Float32Array;
 }) {
   let finest = FAR_LEVELS;
   while (finest > 0 && levelCovers(maps[finest - 1], finest - 1, x, z)) finest -= 1;
-  const count = { edge: 0, open: 0 };
+  count.edge = count.open = 0;
   if (finest === FAR_LEVELS) return count;
-  const byLevel = Array.from({ length: FAR_LEVELS }, (): number[] => []);
-
-  const loaded = (i: number, j: number) => i >= 0 && j >= 0 && i < mask.size && j < mask.size && mask.data[j * mask.size + i] > 0;
-  // 0 no loaded chunk under the patch, 1 some, 2 all of it and all round it. The outermost chunks count as some: their
-  // ground stops short of their far sides, and the far land shows in that strip (farLandNodeMaterial.ts overLoaded).
-  const loadedUnder = (x0: number, z0: number, size: number) => {
-    const i0 = Math.floor(x0 / CHUNK_SIZE) - mask.originX, j0 = Math.floor(z0 / CHUNK_SIZE) - mask.originZ;
-    const n = Math.max(1, Math.round(size / CHUNK_SIZE));
-    if (i0 + n <= 0 || j0 + n <= 0 || i0 >= mask.size || j0 >= mask.size) return 0;
-    let some = false, all = true;
-    for (let j = j0; j < j0 + n; j++) {
-      for (let i = i0; i < i0 + n; i++) {
-        if (loaded(i, j)) some = true; else all = false;
-      }
-      if (some && !all) return 1;
-    }
-    if (!all) return some ? 1 : 0;
-    for (let k = -1; k <= n; k++) {
-      if (!loaded(i0 + k, j0 - 1) || !loaded(i0 + k, j0 + n) || !loaded(i0 - 1, j0 + k) || !loaded(i0 + n, j0 + k)) return 1;
-    }
-    return 2;
-  };
-
-  const visit = (level: number, ix: number, iz: number, lo: number, hi: number) => {
-    const size = FAR_STEP * farCell(level), x0 = ix * size, z0 = iz * size;
-    const dx = Math.max(x0 - x, 0, x - x0 - size), dz = Math.max(z0 - z, 0, z - z0 - size), d = Math.hypot(dx, dz);
-    if (d > FAR_REACH) return;
-    const map = maps[level];
-    if (level >= finest && map) {
-      const bi = ix - map.ox / FAR_STEP, bj = iz - map.oz / FAR_STEP;
-      if (bi >= 0 && bj >= 0 && bi < FAR_BLOCKS && bj < FAR_BLOCKS) {
-        lo = map.bounds[(bj * FAR_BLOCKS + bi) * 2] - 2;
-        hi = map.bounds[(bj * FAR_BLOCKS + bi) * 2 + 1] + 2;
-      }
-    }
-    if (outOfView(planes, x0, lo, z0, x0 + size, hi, z0 + size)) return;
-    if (level > finest && d < RING_CELLS * farCell(level - 1)) {
-      for (let q = 0; q < 4; q++) visit(level - 1, ix * 2 + (q & 1), iz * 2 + (q >> 1), lo, hi);
-      return;
-    }
-    const under = loadedUnder(x0, z0, size);
-    if (under < 2) byLevel[level].push(x0, z0, under);
-  };
+  picked.fill(0);
+  now.x = x; now.z = z; now.planes = planes; now.maps = maps; now.mask = mask; now.finest = finest;
 
   const top = FAR_LEVELS - 1, size = FAR_STEP * farCell(top);
   for (let iz = Math.floor((z - FAR_REACH) / size); iz * size <= z + FAR_REACH; iz++) {
@@ -93,7 +104,7 @@ export function selectPatches({ x, z, planes, maps, mask, edge, open }: {
   }
   for (let l = 0; l < FAR_LEVELS; l++) {
     const list = byLevel[l];
-    for (let i = 0; i < list.length; i += 3) {
+    for (let i = 0; i < picked[l] * 3; i += 3) {
       const into = list[i + 2] === 1 ? 'edge' : 'open', out = into === 'edge' ? edge : open;
       if (count[into] >= MAX_PATCHES) continue;
       const o = count[into]++ * PATCH_STRIDE;

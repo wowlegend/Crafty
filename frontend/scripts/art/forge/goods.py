@@ -4,7 +4,7 @@ camera, in degrees: yaw, pitch, roll."""
 import numpy as np
 
 from kit import Arm
-from shape import Mesh, blade, boulder, box, crystal, dome, face, hull, join, lathe, leaf, loft, plate, ring, rot, spline, tube
+from shape import Mesh, blade, boulder, box, crystal, dome, face, hull, join, lathe, leaf, loft, plate, rot, spline, tube
 from stuff import bone, cloth, cord, gold, paint, steel, stone, wood
 
 TAU = 2 * np.pi

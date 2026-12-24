@@ -57,6 +57,16 @@ describe('a coin and a drop', () => {
       expect(o.position.x, 'it slid').toBe(x);
     });
   }
+  it('thrown at a wall or a low ceiling under a hill it lies in the room, at any pace of frames, and never on the hill', () => {
+    // A room 2 m to each side and 2.5 m high, whose rock ends 40 m up.
+    const room = { ...away, groundYAt: (x, _z, y) => (Math.abs(x) > 2 || y > 2.5 ? 40 : 0) };
+    for (const step of [stepCoin, stepLootDrop]) for (const fps of [60, 12, 4]) for (const v of [{ x: 3, y: 5, z: 0 }, { x: -3, y: 4.2, z: 0 }, { x: 0.5, y: 6.8, z: 0 }]) {
+      const o = orb({ position: { x: 1.5 * Math.sign(v.x), y: 1.1, z: 0 }, velocity: { ...v } }), at = `${JSON.stringify(v)} at ${fps} frames`;
+      expect(run(step, o, 4, room, fps).filter(([, r]) => r.landed), at).toHaveLength(1);
+      expect(o.position.y, at).toBeCloseTo(0.16, 2);
+      expect(Math.abs(o.position.x), at).toBeLessThanOrEqual(2);
+    }
+  });
   it('a coin comes from 9 m, and a drop from no more than 7: a thing is walked to', () => {
     const lying = () => orb({ position: { x: 9, y: 0.16, z: 0 }, velocity: { x: 0, y: 0, z: 0 }, age: 1, landedAt: 0.5 });
     const near = { playerPos: { x: 0, y: 1.5, z: 0 }, groundYAt: () => 0 };
