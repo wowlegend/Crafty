@@ -124,7 +124,16 @@ function whatStopped(trace, zero, pressed) {
 }
 const TRACED = ['toplevel', 'devtools.timeline', 'v8', 'gpu', 'gpu.dawn', 'viz', 'cc', 'loading', 'disabled-by-default-gpu.dawn', 'blink', 'media', 'audio', 'ipc', 'blink.user_timing'];
 
-async function visit(url, waits, shoot = async () => {}, traced = false) {
+/** A visit, and another where this machine's own server went silent on the first: Node's HTTP/2 now and then answers a hundred files asked for together
+ *  with nothing at all. */
+async function visit(...how) {
+  try { return await visitOnce(...how); } catch (e) {
+    if (!e.message.includes('never came: ') || !/"inRoot":0|"scripts":0/.test(e.message)) throw e;
+    console.log(`the server fell silent, and the visit is made again (${e.message.slice(0, 160)})`);
+    return visitOnce(...how);
+  }
+}
+async function visitOnce(url, waits, shoot = async () => {}, traced = false) {
   console.log(`the programs this Mac has built: ${forgetPrograms()}`);
   // A browser of its own: the last one's card remembers what it built.
   const browser = await launch({ free: false });
@@ -138,7 +147,7 @@ async function visit(url, waits, shoot = async () => {}, traced = false) {
     await page.setContent(ANY_PAGE);
     await delay(3000);
     const reqs = [], open = new Map(), done = new Set();
-    const wait = (yes) => page.waitForFunction(yes, null, { timeout: 90000 }).catch(async (e) => { throw new Error(`${e.message.split('\n')[0]} ${await page.evaluate(whereItStood).catch(() => 'and the page does not answer')} ${errors.join('; ')} never came: ${[...open.entries()].filter(([id]) => !done.has(id)).map(([, r]) => r.name).join(', ')}`); });
+    const wait = (yes, most = 90000) => page.waitForFunction(yes, null, { timeout: most }).catch(async (e) => { throw new Error(`${e.message.split('\n')[0]} ${await page.evaluate(whereItStood).catch(() => 'and the page does not answer')} ${errors.join('; ')} never came: ${[...open.entries()].filter(([id]) => !done.has(id)).map(([, r]) => r.name).join(', ')}`); });
     let shownAt = Infinity;
     page.on('pageerror', (e) => errors.push(e.message));
     // Playwright keeps the offline copy from being made and says so: made by now, it took the line from the world.
@@ -156,7 +165,7 @@ async function visit(url, waits, shoot = async () => {}, traced = false) {
     await wait(() => {
       const b = document.querySelector('[data-testid="title-start"]'), r = b?.getBoundingClientRect();
       return r && b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)) && b.checkVisibility({ opacityProperty: true });
-    });
+    }, 45000);
     const start = await now();
     await delay(waits);
     if (traced && waits) await browser.startTracing(page, { categories: TRACED });
