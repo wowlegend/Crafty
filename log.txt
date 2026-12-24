@@ -1,0 +1,5 @@
+ok   title (3 s played in 19 s) {} {"steps":102,"films":1}
+ok   first fight (28 s played in 19 s) {"weapon":"Twin Knives","dug":0} {"steps":843,"swings":17,"casts":8,"dodges":5,"roars":1,"metres":140}
+  holds 279 MB and 516 MB on the card (516 at the most), with 49 models, before: 138.7 MB in 26 of 1024x1024 RGBA8; 85.3 MB in 16 of 1024x1024 SRGB8_ALPHA8; 59.9 MB in 1313 of buffers of under 1 MB; 42.7 MB in 2 of 2048x2048 RGBA8; 30.3 MB in 23 of 512x512 RGBA8; 24.0 MB in 2 of 1536x1536 RGBA8; 21.3 MB in 1 of 2048x2048 SRGB8_ALPHA8; 21.3 MB in 16 of 512x512 SRGB8_ALPHA8
+  ... long haul, 45 s: 4105 steps, {"at":[-216.8,26.9,6.6],"health":"210/210","alive":true,"level":3,"coins":57,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+  holds 313 MB and 642 MB on the card (642 at the most), with 66 models, round 1, after the run: 181.3 MB in 34 of 1024x1024 RGBA8; 106.7 MB in 20 of 1024x1024 SRGB8_ALPHA8; 83.8 MB in 2181 of buffers of under 1 MB; 46.3 MB in 35 of 512x512 RGBA8; 42.7 MB in 2 of 2048x2048 RGBA8; 38.7 MB in 29 of 512x512 SRGB8_ALPHA8; 24.0 MB in 2 of 1536x1536 RGBA8; 21.3 MB in 1 of 2048x2048 SRGB8_ALPHA8
