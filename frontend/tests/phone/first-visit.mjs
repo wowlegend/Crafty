@@ -9,12 +9,13 @@
  * Beside each it tells where the wait went: when the land stood, what the card built and what the line carried.
  * Exit 0 within the limits, 1 over one of them (each said), 3 this machine has no card to try it on.
  */
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { cardOf, delay, launch, serveBuild } from '../../scripts/perf/_page.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : d; };
-const OUT = resolve(arg('out', 'phone-out')), MEASURE = process.argv.includes('--measure'), TRACE = process.argv.includes('--trace');
+const OUT = resolve(arg('out', 'phone-out')), MEASURE = process.argv.includes('--measure'), TRACE = process.argv.includes('--trace'); // who was busy, thread by thread, until the world showed
 /** An ordinary mobile line. */
 const LINE = { offline: false, downloadThroughput: (20 * 1e6) / 8, uploadThroughput: (5 * 1e6) / 8, latency: 60 };
 /** The most it may take, in milliseconds. `stop` is the longest the picture may stand still, on the title or in the first twenty
@@ -22,6 +23,16 @@ const LINE = { offline: false, downloadThroughput: (20 * 1e6) / 8, uploadThrough
  *  2026-12-24 and a quarter more, by who presses Start: bring them down as it gets quicker. AIM is what a player puts up with. */
 const LIMITS = { 'at once': { start: 3500, world: 15000, stop: 3500, lost: 35000 }, 'after ten seconds': { start: 3500, world: 2500, stop: 1500, lost: 13000 } };
 const AIM = { start: 3000, world: 4000, stop: 500, lost: 3000 };
+
+/** macOS keeps every program it has built for the card, for each app and for good, so a second visit on this Mac was never a first
+ *  one: the world came in one second where a new player waits for six. On GitHub's Mac, which is thrown away after, that store goes. */
+function forgetPrograms() {
+  if (process.platform !== 'darwin' || !process.env.GITHUB_ACTIONS) return 'kept';
+  const at = execFileSync('getconf', ['DARWIN_USER_CACHE_DIR'], { encoding: 'utf8' }).trim();
+  const stores = readdirSync(at, { recursive: true, withFileTypes: true }).filter((e) => e.isDirectory() && e.name.startsWith('com.apple.metal')).map((e) => join(e.parentPath, e.name));
+  for (const dir of stores) rmSync(dir, { recursive: true, force: true });
+  return `${stores.length} stores emptied`;
+}
 
 /** IN THE PAGE: every gap between two frames, from the first script on. */
 const watchFrames = () => {
@@ -84,6 +95,7 @@ function whoWasBusy(trace, zero, pressed, until) {
 }
 
 async function visit(url, waits, shoot) {
+  console.log(`the programs this Mac has built: ${forgetPrograms()}`);
   // A browser of its own: the last one's card remembers what it built.
   const browser = await launch({ free: false });
   try {
