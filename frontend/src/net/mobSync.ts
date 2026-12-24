@@ -68,6 +68,8 @@ const MAX_THEIRS = 120;
 /** How far past its kind's own a mob of a friend's may be: a captain in the last ring of the land, and room to spare. */
 const STRONGEST = { maxHealth: ['health', 8], damage: ['damage', 2], speed: ['speed', 3] } as const;
 
+/** The most of its health that fire takes between two packets. */
+const EATS = 0.04;
 /** How far a snarl carries. */
 const SNARL_M = 22;
 /** A friend keeps a mob another friend is nearer to until they are this much nearer, so two side by side trade none. */
@@ -445,7 +447,7 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
     for (const m of mobs) {
       const r = known.get(m.id);
       if (!r || (host && r.owner !== from)) continue;
-      const hurt = r.at && m.health < r.health;
+      const hurt = r.at && m.health < r.health, lost = r.health - m.health;
       const wound = r.windup > 0;
       const notices = r.at > 0 && !(r.flags & M.aggro) && !!(m.flags & M.aggro);
       const calm = !(r.flags & M.aggro);
@@ -459,7 +461,8 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
       e.isMoving = !!(m.flags & M.moving);
       // A blow struck here shows at once; its browser's count catches up a moment later, so it is not raised meanwhile.
       if (m.health < e.health || wall - r.blowAt > 500) e.health = Math.max(1, m.health);
-      if (hurt && wall - r.blowAt > 500) e.lastHit = wall;
+      // What burns it takes a little at a time, and is no blow: it would jerk and whiten at every tick.
+      if (hurt && wall - r.blowAt > 500 && !((e.burnUntil ?? 0) > now && lost < e.maxHealth * EATS)) e.lastHit = wall;
       const until = m.windup > 0 ? now + m.windup : 0;
       if (!((e.staggerUntil || 0) > now) && Math.abs((e.windupUntil || 0) - until) > 60) e.windupUntil = until;
       if (m.windup > 0 && !wound) e.windupMs = m.windup;

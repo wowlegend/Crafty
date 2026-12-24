@@ -4,7 +4,7 @@ import type { Mob } from '../ecs/entity.ts';
 import { shatter } from '../game/frost.ts';
 import { mobEntity } from '../game/mobTypes.ts';
 import { GameMethods } from '../GameMethods.ts';
-import { worldNow } from '../game/worldClock.ts';
+import { tickWorldClock, worldNow } from '../game/worldClock.ts';
 import * as THREE from 'three';
 import { createHoldSync, type Held } from './holdSync.ts';
 import { setFriends } from './players.ts';
@@ -121,4 +121,22 @@ it("a friend's decoy stands where they stood, for whoever runs the monster", () 
   sync.heard(1, { id: 20, h: [0, 0, 0, 0, 0, 1500], z: 1, f: null });
   expect(e.lureAt).toEqual({ x: 7, y: 11, z: 3 });
   setFriends([]);
+});
+
+it('a crowd that a page freezes and thaws, lights and puts out at every word turns twice a second at most, and the last word stands', () => {
+  const { sync, out } = side([1, 2]), crowd = Array.from({ length: 5 }, (_, i) => husk(30 + i));
+  const was = crowd.map(() => false), turns = crowd.map(() => 0);
+  const see = () => crowd.forEach((e, i) => { const on = (e.frozenUntil ?? 0) > worldNow(); if (on !== was[i]) { turns[i] += 1; was[i] = on; } });
+  for (let t = 0; t < 4000; t += 50) {
+    const on = t % 100 === 0;
+    for (const e of crowd) sync.heard(1, { id: e.id, h: on ? [5000, 0, 0, 5000, 0, 0] : [0, 0, 0, 0, 0, 0], z: 1, i: 1, f: null });
+    see(); vi.advanceTimersByTime(50); tickWorldClock(performance.now()); sync.step(false); see();
+  }
+  for (const n of turns) { expect(n).toBeGreaterThan(3); expect(n).toBeLessThanOrEqual(9); }
+  const told = out.filter((m) => m.to === 2 && m.msg.t === 'holds' && m.msg.id === 30).map((m) => (m.msg as { h: number[] }).h[3] > 0);
+  expect(told.filter((on, i) => i > 0 && on !== told[i - 1]).length).toBeLessThanOrEqual(9);
+  sync.heard(1, { id: 30, h: [0, 0, 0, 5000, 0, 0], z: 1, i: 1, f: null });
+  for (let t = 0; t < 600; t += 50) { vi.advanceTimersByTime(50); tickWorldClock(performance.now()); sync.step(false); }
+  expect(crowd[0].frozenUntil).toBeGreaterThan(worldNow() + 3000);
+  expect(out.at(-1)!.msg).toMatchObject({ id: 30, h: [0, 0, 0, expect.any(Number), 0, 0] });
 });

@@ -15,6 +15,9 @@ const LIFTED = 4, LURED = 5;
 const LONGEST_MS = 30000;
 /** A state that only lasts longer than was said is told again past this. */
 const DRIFT_MS = 900;
+/** What others say a body holds begins and ends no oftener than this: twenty monsters lit and put out, frozen and thawed as fast as a page can
+ *  say it, are a light that flickers. The last word waits, and comes. */
+const TURNS_MS = 500;
 
 /** What a body holds: when each state ends on this browser's clock, their size, and how much of its health its ice is worth. */
 export interface Held { until: number[]; size: number; ice: number }
@@ -36,6 +39,8 @@ const mayHold = (e: Mob) => isHostile(e) && !e.crusted && !e.isStatic;
 
 export function createHoldSync({ find, record, heeds, hearers, send }: Deps) {
   const said = new WeakMap<Mob, Held>();
+  /** When what each mob holds last began or ended at another's word, and what has been said since, too soon. */
+  const turns = new Map<number, { at: number; next: (() => void) | null }>();
   const words = (id: number, { until, size, ice }: Held, now: number, f: Messages['holds']['f'] = null): Message => (
     { t: 'holds', id, h: until.map((t) => Math.max(0, Math.round(t - now))), z: size, i: ice, f });
 
@@ -55,6 +60,32 @@ export function createHoldSync({ find, record, heeds, hearers, send }: Deps) {
     said.set(e, is);
   }
 
+  /** Whether `is` begins or ends anything in it, but for the hanging of one that is thrown. */
+  const begins = (was: Held | null | undefined, is: Held, now: number, thrown: boolean) => HELD.some((_, i) => !(thrown && i === LIFTED) && ((was?.until[i] ?? 0) > now) !== (is.until[i] > now));
+  type Way = [x: number, z: number, size: number];
+  /** `from` says that mob `id` holds `is`, and threw it that `way`. */
+  function take(from: PlayerId, id: number, is: Held, way: Way | null) {
+    const now = worldNow(), e = find(id), r = record(id);
+    if (e ? e.dyingUntil || !mayHold(e) : !r) return;
+    const turn = turns.get(id);
+    if (turn) turn.next = null;
+    if (begins(e ? heldBy(e) : r!.held, is, now, !!way)) {
+      if (turn && now - turn.at < TURNS_MS) { turn.next = () => { take(from, id, is, way); }; return; }
+      turns.set(id, { at: now, next: null });
+    }
+    if (e) {
+      const hangs = is.until[LIFTED] - now, hung = (e.liftedUntil ?? 0) > now, lured = (e.lureUntil ?? 0) > now;
+      wear(e, is);
+      // Their shade stands where they stood when they rolled.
+      if (is.until[LURED] > now && !lured) { const p = players().find((q) => q.id === from); e.lureAt = p && { x: p.x, y: p.y, z: p.z }; }
+      if (!e.remote) {
+        if (way) GameMethods.powers?.flung(e, { x: way[0], z: way[1] }, way[2]);
+        else if (hangs > 0 && !hung) GameMethods.powers?.hung(e, hangs);
+      }
+    } else r!.held = is;
+    for (const to of hearers(id, from)) send(to, words(id, is, now, way));
+  }
+
   net.throws = (e, way, size) => { e.liftedUntil = 0; tell(e, worldNow(), [way.x, way.z, size]); };
 
   return {
@@ -63,6 +94,7 @@ export function createHoldSync({ find, record, heeds, hearers, send }: Deps) {
     /** Each frame: what began, ended or grew here is told; `slow` a few times a second, for what only lasts longer. */
     step(slow: boolean) {
       const now = worldNow();
+      for (const [id, turn] of turns) if (now - turn.at >= TURNS_MS) { if (turn.next) turn.next(); else turns.delete(id); }
       for (const e of mobsQuery.entities) {
         const was = said.get(e);
         if (!was && !HELD.some((k) => (e[k] ?? 0) > now)) continue;
@@ -77,22 +109,9 @@ export function createHoldSync({ find, record, heeds, hearers, send }: Deps) {
     },
     heard(from: PlayerId, { id, h, z, i, f }: Heard<'holds'>) {
       if (!isInt(id) || !heeds(from, id) || !Array.isArray(h) || h.length !== HELD.length || !h.every((ms) => isNumber(ms) && ms >= 0)) return;
-      const now = worldNow(), way = Array.isArray(f) && f.length === 3 && f.every(isNumber) ? [f[0], f[1], within(f[2], 1, 3)] as [number, number, number] : null;
-      const is: Held = { until: h.map((ms) => (ms > 0 ? now + Math.min(ms, LONGEST_MS) : 0)), size: within(z, 1, 3), ice: within(i, 0, 1) };
-      const e = find(id), r = record(id);
-      if (e ? e.dyingUntil || !mayHold(e) : !r) return;
-      if (e) {
-        const hung = (e.liftedUntil ?? 0) > now, lured = (e.lureUntil ?? 0) > now;
-        wear(e, is);
-        // Their shade stands where they stood when they rolled.
-        if (h[LURED] > 0 && !lured) { const p = players().find((q) => q.id === from); e.lureAt = p && { x: p.x, y: p.y, z: p.z }; }
-        if (!e.remote) {
-          if (way) GameMethods.powers?.flung(e, { x: way[0], z: way[1] }, way[2]);
-          else if (h[LIFTED] > 0 && !hung) GameMethods.powers?.hung(e, h[LIFTED]);
-        }
-      } else r!.held = is;
-      for (const to of hearers(id, from)) send(to, words(id, is, now, way));
+      const now = worldNow(), way = Array.isArray(f) && f.length === 3 && f.every(isNumber) ? [f[0], f[1], within(f[2], 1, 3)] as Way : null;
+      take(from, id, { until: h.map((ms) => (ms > 0 ? now + Math.min(ms, LONGEST_MS) : 0)), size: within(z, 1, 3), ice: within(i, 0, 1) }, way);
     },
-    stop() { net.throws = null; },
+    stop() { net.throws = null; turns.clear(); },
   };
 }
