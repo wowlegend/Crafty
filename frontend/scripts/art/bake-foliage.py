@@ -4,9 +4,9 @@
 
 A leaf layer is a real twig: photographed leaves set along drawn stems, each turned and tilted its own way, inside the
 outline a crown's card is cut to (growTree.js CARD). Two files in public/foliage/, every layer a 512 px row of both:
-  detail.webp  grey: left the light and dark (the square root of the photo's light over its mean, halved), right the
+  detail.avif  grey: left the light and dark (the square root of the photo's light over its mean, halved), right the
                edge as a distance, 0.5 on the edge
-  relief.webp  the slope in red and green; blue tells a leaf's hue (96 to 255) from wood (under 64), and on bark its height
+  relief.avif  the slope in red and green; blue tells a leaf's hue (96 to 255) from wood (under 64), and on bark its height
 """
 import sys
 from pathlib import Path
@@ -346,8 +346,8 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     detail = np.concatenate([d for d, _, _ in layers.values()]).round().astype(np.uint8)
     relief = np.concatenate([r for _, r, _ in layers.values()]).round().astype(np.uint8)
-    Image.fromarray(detail, 'L').save(OUT / 'detail.webp', quality=80, method=6)
-    Image.fromarray(relief).save(OUT / 'relief.webp', quality=78, method=6)
+    Image.fromarray(detail, 'L').save(OUT / 'detail.avif', quality=56, speed=6)
+    Image.fromarray(relief).save(OUT / 'relief.avif', quality=57, subsampling='4:4:4', speed=6)
     print({k: round(float(v[2]), 2) for k, v in layers.items()}, *(f'{p.name} {p.stat().st_size // 1024} KB' for p in OUT.iterdir()))
     if '--sheet' in sys.argv:
         tiles = []

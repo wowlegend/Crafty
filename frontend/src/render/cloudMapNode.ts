@@ -7,6 +7,7 @@ import { NodeMaterial, QuadMesh, type Node, type TextureNode, type WebGPURendere
 import type { Tier } from './tierGovernor.ts';
 import type { Float, Vec2, Vec3 } from '../types/nodes.ts';
 import { CLOUD_BASE, CLOUD_THICK, SKY_RADIUS, FIELD_PERIOD, cloudLive } from './cloudShape.ts';
+import { buildAhead } from './buildAhead.ts';
 import { onGraphicsBack } from './graphicsBack.ts';
 import { WIND_DIR } from './wind.ts';
 import { billowNode, fieldNode, nearThinNode, drawCloudField } from './cloudFieldNode.ts';
@@ -240,11 +241,16 @@ export class CloudMap {
   column = 0;
   slice = FIRST;
   marching = false;
+  built = false; // the march's program is asked for
+  building = false; // and is not there yet
+  round = 0; // the card's late answers count for the march they were about: another tier or another card begins a new one
   fresh = true;
   blank = new THREE.DataTexture(new Uint8Array(4), 1, 1);
   older = texture(this.blank);
   newer = texture(this.blank);
   fade = uniform(1);
+  /** How much of the clouds is seen, 0 to 1: the first picture of them may come after the land's, and then they gather. */
+  rise = uniform(0);
   slideOld = uniform(new THREE.Vector3());
   slideNew = uniform(new THREE.Vector3());
   eyeY = uniform(60);
@@ -252,8 +258,15 @@ export class CloudMap {
   sizeNew = uniform(new THREE.Vector2(1, 1));
   constructor() {
     this.blank.needsUpdate = true;
-    onGraphicsBack(() => { this.fresh = true; this.marching = false; });
+    onGraphicsBack(() => {
+      this.fresh = true;
+      this.begin();
+      this.old = this.new = null; // what they showed went with the card
+      this.older.value = this.newer.value = this.blank;
+    });
   }
+
+  private begin() { this.round += 1; this.marching = this.built = this.building = false; }
 
   setTier(name: Tier) {
     const t = CLOUD_TIERS[name] ?? CLOUD_TIERS.med;
@@ -272,6 +285,7 @@ export class CloudMap {
     this.material = material;
     this.u = u;
     this.quad = new QuadMesh(material);
+    this.begin();
     this.next = 2;
     this.fresh = true;
   }
@@ -293,7 +307,7 @@ export class CloudMap {
     u.lair.value.copy(state.lair);
   }
 
-  march(renderer: WebGPURenderer, from: number, to: number) {
+  private paint(renderer: WebGPURenderer, from: number, to: number) {
     const { tier, quad } = this;
     if (!tier || !quad) return;
     const { target } = this.pictures[this.next];
@@ -305,11 +319,16 @@ export class CloudMap {
     quad.render(renderer);
     renderer.setRenderTarget(was);
     renderer.autoClear = autoClear;
+  }
+
+  march(renderer: WebGPURenderer, from: number, to: number) {
+    this.paint(renderer, from, to);
     const { queue } = (renderer.backend as { device?: GPUDevice }).device ?? {};
     if (!queue) return;
     this.marching = true;
-    const since = performance.now();
+    const since = performance.now(), { round } = this;
     queue.onSubmittedWorkDone().then(() => {
+      if (this.round !== round) return;
       this.marching = false;
       const fits = this.slice * Math.min(1.5, Math.max(0.5, SOON / (performance.now() - since)));
       this.slice = Math.round(Math.min(MOST, Math.max(FEWEST, fits)));
@@ -322,10 +341,14 @@ export class CloudMap {
    * all in this one.
    */
   update(renderer: WebGPURenderer, state: CloudState, jump = false, now = false) {
-    drawCloudField(renderer);
-    if (!this.tier) return;
+    if (!drawCloudField(renderer, now) || !this.tier) return;
     const [width] = this.tier.size;
-    if (this.marching && !now) { this.fresh ||= jump; this.show(state); return; }
+    if (!this.built && !now) {
+      this.built = this.building = true;
+      const { round } = this;
+      void buildAhead(renderer, () => this.paint(renderer, 0, 1)).then(() => { if (this.round === round) this.building = false; });
+    }
+    if ((this.marching || this.building) && !now) { this.fresh ||= jump; this.show(state); return; }
     if (this.fresh || jump) { this.hurry = true; this.column = 0; this.fresh = false; }
     if (this.column === 0) this.open(state);
     const to = now ? width : Math.min(width, this.column + Math.min(this.slice, Math.ceil(width / (this.hurry ? HURRY : this.tier.frames))));
@@ -367,7 +390,7 @@ export class CloudMap {
     const reach = dir.mul(shellAt(max(dir.y, -0.02), this.eyeY, CLOUD_BASE + 420));
     const a = smoothRead(this.older, this.sizeOld, dirToUv(normalize(reach.add(this.slideOld))));
     const b = smoothRead(this.newer, this.sizeNew, dirToUv(normalize(reach.add(this.slideNew))));
-    return mix(a, b, this.fade).toVar();
+    return mix(a, b, this.fade).mul(this.rise).toVar();
   }
 }
 
