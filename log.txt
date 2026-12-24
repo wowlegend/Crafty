@@ -1,0 +1,30 @@
+ok   screens-every-page-lets-go (30 s in 56) each of twelve pages can be closed, and then the hero walks; while one is up no press moves them
+       15s fell: {"at":[10.5,53,10.5],"health":"315/315","alive":false,"level":8,"coins":796,"day":true,"night":3,"story":{"index":3},"missionHere":"pup","goal":null,"record":{"heard":false,"seen":true,"found":true,"pack":true,"pet":true,"done":true,"way":7,"calm":3},"foes":[],"panel":[]}
+ok   screens-pause-by-thumb (4 s in 10) the pause button stops the world and brings the settings, and Resume gives the game back
+       46s fell: {"at":[130.1,47.5,82.7],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   screens-title-by-hand (6 s in 36) on the title Friends, Worlds and Settings open and lead back to it, nobody's game begins meanwhile, and Continue goes into the same world
+ok   screens-treasure-map (5 s in 32) the treasure map opens far from the sea by a key, by the controller and from the Journal, is sharp and whole however the glass is turned, and folds up again
+       16s fell: {"at":[137.1,48.9,81.4],"health":"450/450","alive":false,"level":14,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   screens-turned-with-a-page (16 s in 32) the glass turned with a page up: the page is whole both ways, its way out can be pressed, and every button is under the thumb after
+       21s fell: {"at":[131.3,48.7,77.4],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   screens-turned-in-the-reel (12 s in 19) the glass turned while a crate's reel runs, and while a rune is chosen: the reel stops on the weapon that is in the bag, and the three can all be pressed
+       37s fell: {"at":[131.3,48.3,89.6],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   screens-crate-left-turning (7 s in 9) a crate's page closed while the reel turns: the weapon is in the bag, and the player is told which
+       49s fell: {"at":[131.3,48.7,77.4],"health":"350/350","alive":false,"level":9,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   screens-rune-chosen (4 s in 6) of three runes the one that is pressed is theirs, the next three come after it, and those can wait
+       56s fell: {"at":[131.3,48.3,89.6],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   screens-fallen-behind-a-page (11 s in 20) who falls with a page open, or with three runes before them, sees that they fell, can press Respawn, and has the game back after
+       60s fell: {"at":[131.3,48.7,77.4],"health":"350/350","alive":false,"level":9,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+       61s fell: {"at":[131.5,47.7,83.5],"health":"0/350","alive":false,"level":9,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":["showInventory"]}
+       66s fell: {"at":[0,53,6.3],"health":"0/350","alive":false,"level":9,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":["showPowers"]}
+ok   screens-test-refused (1 s in 2) the speed test asked for while nothing can be saved: it does not start, and the page says why
+       71s fell: {"at":[-0.5,53.3,-5.5],"health":"350/350","alive":false,"level":9,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   sound-potion-drunk (4 s in 6) a potion is heard as it is drunk
+       72s fell: {"at":[131.5,47.7,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   sound-steps-on-stone (14 s in 19) steps on a stone floor somebody built over a meadow are other sounds than steps on the land {"stone":17,"land":19,"same":0,"biome":"meadow"}
+       76s fell: {"at":[131.5,47.7,83.5],"health":"184/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   sound-music-of-a-fight (13 s in 13) the day's music gives way to the fight's, that ends on the death screen, the day's comes back, and Mute All leaves none
+       90s fell: {"at":[159.6,46.5,86.1],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+       91s fell: {"at":[131.5,47.7,83.5],"health":"0/570","alive":false,"level":20,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 7.8 m","zombie 8.3 m","zombie 8.4 m"],"panel":[]}
+
+corners of screens (touch): 13 of 13 as they should be, 0 bad, 0 known, 0 wrong once, in 5.0 min
