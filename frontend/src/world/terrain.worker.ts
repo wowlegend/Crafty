@@ -340,7 +340,7 @@ function settleGrown(source?: Breaker, by?: { rec: TreeRecord; wood: number; cel
     if (!took) continue;
     const own = by?.rec === rec ? by : null;
     tell({ type: 'tree_felled', payload: {
-      x: cx * CHUNK_SIZE + rec.x + 0.5, y: treeFootY(cx, cz, key, rec), z: cz * CHUNK_SIZE + rec.z + 0.5, kind: rec.kind, seed: Math.fround(rec.seed), // as the page has it: a tree is what its seed's last digit says
+      x: cx * CHUNK_SIZE + rec.x + 0.5, y: treeFootY(cx, cz, key, rec), z: cz * CHUNK_SIZE + rec.z + 0.5, kind: rec.kind, seed: rec.seed,
       was, left: rec.left, wood: took.wood + (own?.wood ?? 0), leaves: took.leaves, cells: own?.cells ?? [], source,
     } });
   }
@@ -379,7 +379,7 @@ function postChunkMesh(cx: number, cz: number, key: string) {
   const { spots: cacti, drawn: blocks, shape } = standingCacti(all, smoothGround ? cactusChunks.get(key) : null, treeless, trunks);
   const ground = smoothGround ? groundChunks.get(key) : undefined;
   const meshData = ground ? smoothChunkMesh(cx, cz, key, blocks, ground) : generateMesh(cx, cz, blocks, biomeChunks.get(key));
-  const cover = chunkCover(cx, cz, key, blocks, trees, cacti);
+  const cover = chunkCover(cx, cz, key, blocks, cacti);
   const payload: ChunkMesh = { cx, cz, ...packMesh(meshData), editSeq: lastEditSeq, kept: [] };
   const held = coverHeld.get(key);
   // What of the cover is solid (a boulder, a log) stands in the trees' trimesh, so a dug tuft alone rebuilds no collider.
@@ -429,12 +429,12 @@ function treeFootY(cx: number, cz: number, key: string, rec: TreeRecord) {
 }
 
 /** What grows and lies on the chunk's ground (world/coverTile.ts), for render/GroundCover.tsx. Smooth land only. */
-function chunkCover(cx: number, cz: number, key: string, blocks: Uint8Array, trees: Float32Array, cacti: readonly CactusSpot[]): Cover | null {
+function chunkCover(cx: number, cz: number, key: string, blocks: Uint8Array, cacti: readonly CactusSpot[]): Cover | null {
   const ground = groundChunks.get(key);
   if (!smoothGround || !ground) return null;
   const columns = columnsOf(cx, cz, key);
   const tile = coverTile({ cx, cz, noise2D, columns, blocks, ground });
-  const props = coverProps({ cx, cz, noise2D, columns, blocks, tile, trees, cacti, edits: chunkModifications.get(key) });
+  const props = coverProps({ cx, cz, noise2D, columns, blocks, tile, trees: treeChunks.get(key), cacti, edits: chunkModifications.get(key) });
   const { site: _, ...sent } = tile; // what the things were placed by stays here
   return { tile: sent, props };
 }

@@ -6,13 +6,15 @@ import { crowns } from './crowns.ts';
 import { SWARD_TIERS, Sward } from './sward.ts';
 import { useGameStore } from '../../store/useGameStore.tsx';
 import { SwardMaterial } from './swardMaterial.ts';
+import { onGraphicsBack } from '../graphicsBack.ts';
 
 /** scripts/perf/play-perf.mjs turns it off for a moment, to price it. */
 export const swardShows = () => !(globalThis as { __craftyPasses?: Set<string> }).__craftyPasses?.has('sward');
 
 /** The meadow's grass (sward.ts). `bodies` press it. `onStands` hears when it is first seen and when it goes: until then the plain grass and the leaves on cards stay. */
 export function SwardView({ bodies, shown, onStands }: { bodies: THREE.Vector4[]; shown: () => boolean; onStands: (stands: boolean) => void }) {
-  const [here, setHere] = useState(false);
+  const [here, setHere] = useState(false), [card, setCard] = useState(0);
+  useEffect(() => onGraphicsBack(() => setCard((n) => n + 1)), []); // what it draws with went with the old one
   const sward = useMemo(() => new Sward(), []), gl = useThree((s) => s.gl) as unknown as WebGPURenderer;
   const tier = useGameStore((s) => s.qualityTier);
   useEffect(() => { Object.assign(sward.set, SWARD_TIERS[tier] ?? SWARD_TIERS.low); }, [sward, tier]);
@@ -39,7 +41,7 @@ export function SwardView({ bodies, shown, onStands }: { bodies: THREE.Vector4[]
     mesh.onAfterRender = () => { if (!mesh.userData.stands && calls() > drawn && sward.ready) { mesh.userData.stands = true; onStands(true); } };
     sward.load((gl.backend as unknown as { device: GPUDevice }).device).then(() => { if (!gone) setHere(true); }, (e) => console.warn('The thick grass did not load; the plain grass stays.', e));
     return () => { gone = true; setHere(false); onStands(false); crowns.on = mesh.userData.stands = false; sward.dispose(); };
-  }, [sward, bodies, onStands, gl, mesh]);
+  }, [sward, bodies, onStands, gl, mesh, card]);
   useEffect(() => () => { mesh.geometry.dispose(); mesh.material.dispose(); }, [mesh]);
   useFrame(() => { mesh.visible = swardShows() && shown(); crowns.on = mesh.visible && mesh.userData.stands; });
   return here && <primitive object={mesh} />;
