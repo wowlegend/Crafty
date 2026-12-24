@@ -20,6 +20,8 @@
 
 /** The floor under a mover whose feet are at `feet`: Infinity for a wall, null with no ground there yet (the store's getMobFloor). */
 export type FloorAt = (x: number, z: number, feet: number, clearance?: number, reach?: number) => number | null;
+/** What players built: a cell's block by `x_y_z` (the store's worldBlocks). */
+type Built = Pick<ReadonlyMap<string, number>, 'get' | 'size'>;
 /** The first surface down from the sky (the store's getMobGroundLevel). */
 export type TopAt = (x: number, z: number) => number | null;
 type Maybe<F> = F | null | undefined;
@@ -139,6 +141,17 @@ export function spawnGroundAt(getFloor: Maybe<FloorAt>, getTop: Maybe<TopAt>, x:
   for (const [dx, dz] of NEIGHBOURS) if (groundTop(getFloor, getTop, x + dx, z + dz) === null) return null;
   return top;
 }
+
+/**
+ * `floorAt`, and where the land has not come the walls that players built there. A phone keeps two chunks each way: whoever was fifty metres from
+ * their Hearth had its ring of blocks walked through by the whole march, for where nothing is known all is level. Two blocks high is a wall, as
+ * everywhere: one alone is a step.
+ */
+export const withBuilt = (floorAt: FloorAt, blocks: Built): FloorAt => (!blocks.size ? floorAt : (x, z, feet, clearance, reach) => {
+  const y = floorAt(x, z, feet, clearance, reach);
+  if (y !== null) return y;
+  return (blocks.get(`${Math.floor(x + FEET_EPS)}_${Math.round(feet) + 1}_${Math.floor(z + FEET_EPS)}`) ?? 0) > 0 ? Infinity : null;
+});
 
 /**
  * The ground a mover snaps to: its floor; for a climber facing a wall, the column top (a spider goes up it).
