@@ -6,6 +6,7 @@ import tailwind from 'tailwindcss';
 import { parseAst } from 'vite';
 import { expect, it } from 'vitest';
 import config from '../../tailwind.config.cjs';
+import { CSS_VAR_MAP } from '../../src/theme/cssVars.ts';
 
 const root = join(import.meta.dirname, '../..');
 type Node = { type: string; [k: string]: unknown };
@@ -38,4 +39,11 @@ it('every class a screen wears has a style', async () => {
   const styled = new Set([...`${own}\n${css}`.matchAll(/\.((?:\\[0-9a-f]{2,6} |\\.|[\w-])+)/g)]
     .map(([, name]) => name!.replace(/\\([0-9a-f]{2,6}) /g, (_, hex: string) => String.fromCodePoint(parseInt(hex, 16))).replace(/\\/g, '')));
   expect([...at].filter(([name]) => !styled.has(name) && name !== 'group' && name !== 'peer').map(([name, file]) => `${file}: ${name}`)).toEqual([]);
+});
+
+// Nor does a colour nobody wrote: what is painted with it is painted with nothing.
+it('every colour a sheet or a screen reads is written', () => {
+  const read = globSync('src/**/*.{css,ts,tsx}', { cwd: root }).flatMap((f) => [...readFileSync(join(root, f), 'utf8').matchAll(/var\((--ui-[\w-]+)\)/g)].map((m) => `${m[1]}`));
+  expect(read.length).toBeGreaterThan(300);
+  expect([...new Set(read)].filter((name) => !(name in CSS_VAR_MAP))).toEqual([]);
 });
