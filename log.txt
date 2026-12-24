@@ -1,0 +1,8 @@
+ok   title (1 s played in 2 s) {} {"steps":17}
+ok   first fight (38 s played in 17 s) {"weapon":"Twin Knives","dug":0} {"steps":1149,"swings":30,"casts":8,"dodges":3,"heavies":1,"roars":1,"jumps":2,"metres":215}
+  ... anything goes, 45 s: 7096 steps, {"at":[70.5,52.7,-15.5],"health":"108/230","alive":true,"level":4,"coins":87,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["spider 2.8 m"],"panel":[]}
+ok   anything goes (263 s played in 56 s) {"acts":390,"buttons":36,"panels":"Powers Inventory FieldGuide QuestLog Achievements Settings","falls":1} {"steps":7955,"falls":1,"metres":1317}
+       302s fell: {"at":[56.4,48.9,-78.9],"health":"0/230","alive":false,"level":4,"coins":90,"day":false,"night":1,"story":{"index":0,"accepted":false,"done":false},"missionHere":"rift","goal":"mission.rift.go.beam","record":{"heard":true,"seen":false,"best":0,"run":null},"foes":["spider 0.6 m","zombie 5.2 m","zombie 5.9 m","zombie 8 m"],"panel":[]}
+ok   save and reload (21 s played in 9 s) {"moved":0} {}
+
+robot (touch, dice 700): 4 of 4 legs, 5 min of play in 1.4 min

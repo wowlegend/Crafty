@@ -1,0 +1,80 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 700,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.561,
+   "real": 1.5152999999999957,
+   "did": {
+    "steps": 17
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mash/title-touch.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Twin Knives",
+    "dug": 0
+   },
+   "game": 37.917,
+   "real": 16.741799999999994,
+   "did": {
+    "steps": 1149,
+    "swings": 30,
+    "casts": 8,
+    "dodges": 3,
+    "heavies": 1,
+    "roars": 1,
+    "jumps": 2,
+    "metres": 215
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mash/first-fight-touch.jpg"
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "acts": 390,
+    "buttons": 36,
+    "panels": "Powers Inventory FieldGuide QuestLog Achievements Settings",
+    "falls": 1
+   },
+   "game": 262.515,
+   "real": 55.75059999999999,
+   "did": {
+    "steps": 7955,
+    "falls": 1,
+    "metres": 1317
+   },
+   "said": [
+    "302s fell: {\"at\":[56.4,48.9,-78.9],\"health\":\"0/230\",\"alive\":false,\"level\":4,\"coins\":90,\"day\":false,\"night\":1,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":\"rift\",\"goal\":\"mission.rift.go.beam\",\"record\":{\"heard\":true,\"seen\":false,\"best\":0,\"run\":null},\"foes\":[\"spider 0.6 m\",\"zombie 5.2 m\",\"zombie 5.9 m\",\"zombie 8 m\"],\"panel\":[]}"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mash/anything-goes-touch.jpg"
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.561,
+   "real": 8.67,
+   "did": {},
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mash/save-and-reload-touch.jpg"
+  }
+ ],
+ "turned": []
+}
