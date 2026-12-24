@@ -1,0 +1,4 @@
+the world never opened: {"store":true,"land":true,"drawn":true,"body":true,"openedAgain":null,"says":"Crafty Keep the fire. Hold the night. Start adventure Play with friends Worlds Settings 中文"}
+page.waitForFunction: Timeout 90000ms exceeded.
+
+robot (keys, dice 1): 0 of 0 legs, 0 min of play in 0.0 min; stopped at the start
