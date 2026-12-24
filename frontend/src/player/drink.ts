@@ -1,0 +1,65 @@
+// drink.ts: the player drinks (game/flasks.ts): a moment's slow walk, and then the health. A roll or a blow of their own puts the flask
+// away again unspent, and so does being knocked off their feet: nothing is ever lost but the moment.
+import { lightsNow, stepsFrom } from './fires.ts';
+import { drinkNow, FLASK, POTION } from '../game/flasks.ts';
+import { worldNow } from '../game/worldClock.ts';
+import { isCalm } from '../game/vitality.ts';
+import { getStance } from '../game/combatStance.ts';
+import { playerFight } from '../fight/playerFight.ts';
+import { me } from '../net/players.ts';
+import { show } from '../powers/stage.ts';
+import { notifyDenied } from '../store/denyToast.ts';
+import { useGameStore } from '../store/useGameStore.tsx';
+import type { Self } from './self.ts';
+
+let until = 0, struckAt: number | null = null;
+let nextLook = 0, filledAt = -Infinity;
+
+/** The key, the button or the pad. */
+export function drink() {
+  const s = useGameStore.getState(), now = worldNow();
+  if (!s.isAlive || s.beastFormActive || until > now) return;
+  const d = drinkNow(s);
+  if (!d.from) { notifyDenied(d.why === 'full' ? 'not-hurt' : 'no-flask'); return; }
+  until = now + FLASK.ms;
+  struckAt = s.lastHurtAt;
+  const p = me();
+  s.playSpatialSound?.('splash', [p.x, p.y, p.z], 2.1, 12);
+  useGameStore.setState({ drinkingUntil: until });
+}
+const stop = () => { until = 0; useGameStore.setState({ drinkingUntil: 0 }); };
+/** How much of their pace they keep: all of it but in a drink. */
+export const drinkWalk = () => (until > 0 ? FLASK.walk : 1);
+
+/** One frame. */
+export function stepDrink(p: Self) {
+  const now = worldNow();
+  if (until > 0) {
+    const s = useGameStore.getState(), { me: hero } = playerFight;
+    if (!s.isAlive || s.beastFormActive || p.dodge.isActive || hero.move?.live.length || (s.lastHurtAt !== struckAt && hero.reaction && hero.reaction.kind !== 'flinch')) { stop(); return; }
+    if (now >= until) {
+      const d = drinkNow(s);
+      stop();
+      if (!d.from) return;
+      if (d.from === 'flask') useGameStore.setState({ flasks: s.flasks - 1 }); else s.removeFromInventory(POTION);
+      s.healPlayer(d.heals);
+      const at = me();
+      show('ring', 'fire', { x: at.x, y: at.y - 0.85, z: at.z }, 520, 1.7);
+      show('motes', 'fire', { x: at.x, y: at.y - 0.2, z: at.z }, 700, 1.2);
+      s.playSpatialSound?.('ignite', [at.x, at.y, at.z], 1.5, 14);
+    }
+  }
+  if (now < nextLook && nextLook - now < 2000) return;
+  nextLook = now + 600;
+  const s = useGameStore.getState();
+  if (!s.isAlive || s.flasks >= FLASK.most || !isCalm(getStance(), s.lastHurtAt, now)) return;
+  const siege = !!s.siege && !s.isDay;
+  if (siege && now - filledAt < FLASK.siegeMs) return;
+  const at = me();
+  if (stepsFrom(at, lightsNow(s)) > FLASK.fireM) return;
+  filledAt = now;
+  useGameStore.setState({ flasks: siege ? s.flasks + 1 : FLASK.most });
+  s.playSpatialSound?.('splash', [at.x, at.y, at.z], 1.5, 14);
+  show('motes', 'fire', { x: at.x, y: at.y - 0.4, z: at.z }, 900, 1.4);
+  s.addNotification?.('flask.filled', 'success');
+}

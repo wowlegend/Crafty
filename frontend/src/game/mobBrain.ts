@@ -9,6 +9,7 @@
 import { senseFor, archetypeFor, marching } from './mobArchetypes.ts';
 import { clampMove, findLocalPath, CLIMBERS, gridOrigin, cellCentre } from './localPath.ts';
 import { armsLength, kindOf, poolOf } from './mobMoves.ts';
+import { AFFIX_STATS, kindFor, pounceOf } from './traits.ts';
 import type { Kind, Move, Pool } from './mobMoves.ts';
 import { DECOY, pickPrey } from './mobPrey.ts';
 import type { Prey } from './mobPrey.ts';
@@ -119,7 +120,7 @@ export function think({ playerPos, players, now, delta, mobs, wanderSeed = null,
     if (m.passive || !m.isAggro || !was) drop(m);
     const held = m.staggerUntil > now || m.slow === 0;
     if (held && m.act) { drop(m); m.readyAt = Math.max(m.readyAt, now + 250); }
-    return { m, foe, dx, dy, dz, flat: Math.hypot(dx, dz), kind: kindOf(m.type), up: nature.verticalReach, held };
+    return { m, foe, dx, dy, dz, flat: Math.hypot(dx, dz), kind: kindFor(m.type, m.trait), up: nature.verticalReach, held };
   });
 
   const rings = new Map<number, Ring>();
@@ -256,6 +257,8 @@ function fight(k: Mind, ring: Ring, walk: Walk, now: number, attacks: MobAttack[
   const move = m.act && m.act !== CLOSE ? kind.moves[m.act] : null;
   if (move) { perform(k, move, ring, walk, now, attacks); return; }
 
+  // One that leaps at whoever holds a blow back does it there and then, whoever's turn it is.
+  if (m.trait === 'pounce' && foeHolds(k, now)) { begin(k, pounceOf(m.type), ring, walk, now, attacks, 0.9); return; }
   if (now >= m.readyAt) {
     const next = choose(k, ring, now);
     if (next) { begin(k, next, ring, walk, now, attacks); return; }
@@ -282,6 +285,11 @@ function fight(k: Mind, ring: Ring, walk: Walk, now: number, attacks: MobAttack[
   wait(k, ring, walk, now);
 }
 
+/** Whether its foe stands there with a great blow held back, near enough to be leapt at, and it is not still resting from the last time. */
+const foeHolds = ({ m, foe, flat, dy, kind }: Mind, now: number) => {
+  const move = kind.moves[pounceOf(m.type)];
+  return !!foe.holds && now >= m.againAt && now >= m.readyAt - 600 && flat >= move.from && flat <= move.to && !m.walled && Math.abs(dy) < 5;
+};
 const paceOf = (k: Mind) => k.m.speed * (k.flat > RUN_M ? k.kind.run : k.kind.near);
 /** How near it comes: both bodies are to be seen, so as far off as its shortest arm still lands from; or what a body too wide for that needs. */
 const standsAt = (k: Mind) => k.m.standoff || armsLength(k.kind);
@@ -327,7 +335,7 @@ function begin(k: Mind, name: string, ring: Ring, walk: Walk, now: number, attac
   m.actPhase = 'windup';
   m.actAt = now;
   m.actHit = false;
-  m.windupMs = Math.round(Math.min(1000, move.windup * slow * quick));
+  m.windupMs = Math.round(Math.min(1000, move.windup * slow * quick * (m.quick ? AFFIX_STATS.quick.windup : 1)));
   m.windupUntil = now + m.windupMs;
   aim(k, move, now);
   walk.stand();

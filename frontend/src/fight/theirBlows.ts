@@ -1,5 +1,6 @@
 // theirBlows.ts: a blow reaches the player, from a monster, a great one, a friend in a friendly battle or out of the air. Whether it is slipped,
 // turned, held or taken, how much of it gets through, and what it does to the hero and to whoever struck it.
+import { answered } from '../game/greatOnes.ts';
 import { GameMethods } from '../GameMethods.ts';
 import { sizeOf } from '../audio/bodies.ts';
 import type { Mob } from '../ecs/entity.ts';
@@ -140,7 +141,7 @@ export class TheirBlows {
       GameMethods.powers?.parried(e, f);
       hero.shake.kick({ z: -0.05, fov: -4.5, roll: 0.03, pitch: 0.012 });
       if (e) {
-        e.staggerUntil = Math.max(e.staggerUntil ?? 0, worldNow() + 1700);
+        if (e.great) answered(e, 'parry', worldNow()); else e.staggerUntil = Math.max(e.staggerUntil ?? 0, worldNow() + 1700);
         e.windupUntil = 0;
         foes.spend(e, f);
       }

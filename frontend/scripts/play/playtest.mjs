@@ -10,6 +10,9 @@
  *   node scripts/play/playtest.mjs opening --runs 4
  *   node scripts/play/playtest.mjs dragon --level 6 --weapon "Iron Sword" --tier 0 --skill steady --runs 6
  *   node scripts/play/playtest.mjs rift --level 3 --from 1 --skill new,steady --runs 4
+ *   node scripts/play/playtest.mjs great --who giant|warden|gloam --level 7 --zone 1 --skill new,steady,skilled --runs 6
+ *   node scripts/play/playtest.mjs shrine --level 6 --zone 1 --runs 6
+ *   node scripts/play/playtest.mjs burst --level 7      (every spell, then a full heavy: the most one moment can do)
  *   options: --pages 3 (browsers side by side)  --step 33 (ms of game time a step)  --level N --weapon "Iron Sword"
  *            --form fire|ice|lightning|arcane (a duel fought as that beast)
  *            --family steel|weave|pull|wild|many|none (a duel in that family's runes, one in every open place; none: spells
@@ -17,6 +20,7 @@
  *            --as-night 8 (a duel's monsters as tough and as fierce as that night's are for this player)
  *            --boons '{"frost":3,"winter":2}' (the Rift's powers held as --from begins: play one build's later waves)
  *            --bot '{"cast":0}' (change the skill's numbers: _bot.js SKILLS)  --seconds N  --json out.json
+ *            --relic "Glass Fang"  --fell 3 (how often this one has beaten the player already)
  *            --query '&fight' (the game behind a flag)  --url http://... (a server already up)  --quiet (the medians only)
  *
  * It prints one line a run and the medians, and exits 1 when the page threw. A run replays closely from its seed, not to
@@ -71,7 +75,7 @@ const median = (xs) => { const s = xs.filter((x) => typeof x === 'number').sort(
 
 async function main() {
   const scene = process.argv[2];
-  if (!['duel', 'night', 'opening', 'dragon', 'rift'].includes(scene)) { console.error('playtest.mjs duel|night|opening|dragon|rift [options]: see the top of the file'); process.exit(2); }
+  if (!['duel', 'night', 'opening', 'dragon', 'rift', 'great', 'shrine', 'burst'].includes(scene)) { console.error('playtest.mjs duel|night|opening|dragon|rift|great|shrine|burst [options]: see the top of the file'); process.exit(2); }
   const runs = Number(arg('runs', 4));
   const skills = arg('skill', 'steady').split(',');
   const opts = { stepMs: Number(arg('step', 33)), level: Number(arg('level', 1)), weapon: arg('weapon') ?? undefined, n: Number(arg('n', 1)) };
@@ -82,6 +86,8 @@ async function main() {
   if (arg('family')) opts.family = arg('family');
   if (arg('ember')) opts.ember = Number(arg('ember'));
   if (arg('as-night')) opts.asNight = Number(arg('as-night'));
+  for (const k of ['who', 'relic', 'heart']) if (arg(k)) opts[k] = arg(k);
+  for (const k of ['zone', 'fell']) if (arg(k)) opts[k] = Number(arg(k));
   if (arg('group')) opts.group = arg('group').split('+');
   if (arg('boons')) opts.boons = JSON.parse(arg('boons'));
   if (arg('bot')) opts.tune = JSON.parse(arg('bot'));
@@ -97,7 +103,7 @@ async function main() {
   let code = 0;
   try {
     // A duel puts the player back as it found them, so each page fights a batch. A night or an opening gets its own page.
-    const batch = scene === 'duel' ? Number(arg('batch', 24)) : 1;
+    const batch = ['duel', 'great', 'shrine', 'burst'].includes(scene) ? Number(arg('batch', 24)) : 1;
     const jobs = skills.flatMap((skill) => Array.from({ length: Math.ceil(runs / batch) }, (_, i) => ({
       skill, seeds: Array.from({ length: Math.min(batch, runs - i * batch) }, (_x, j) => i * batch + j + 1) })));
     const worker = async () => {

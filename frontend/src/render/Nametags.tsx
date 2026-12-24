@@ -61,7 +61,7 @@ function Tag({ entity, bars }: { entity: Bearer; bars: Bars }) {
   // [rank, body, height]: the tag's height over the mob (eliteLook.ts nametagY), worked out again only if one of them changes.
   const lift = useRef<[rank: Bearer['elite'], body: number | undefined, up: number]>(null);
   // [locale, rank, name]: worked out again only if one of them changes.
-  const said = useRef<[locale: string, rank: Bearer['elite'], name: string]>(null);
+  const said = useRef<[locale: string, rank: Bearer['elite'], name: string, trait: Bearer['trait']]>(null);
   useFrame(({ camera }) => {
     const g = groupRef.current;
     if (!g) return;
@@ -72,10 +72,10 @@ function Tag({ entity, bars }: { entity: Bearer; bars: Bars }) {
     const dx = entity.position.x - pp.x, dz = entity.position.z - pp.z;
     const dist = Math.hypot(dx, dz);
     const locale = st.locale || 'en';
-    if (!said.current || said.current[0] !== locale || said.current[1] !== entity.elite) said.current = [locale, entity.elite, entityName(t, entity)];
+    if (!said.current || said.current[0] !== locale || said.current[1] !== entity.elite || said.current[3] !== entity.trait) said.current = [locale, entity.elite, entityName(t, entity), entity.trait];
     const { visible, text = '', color = '', showBar = false, hpFrac = 1 } = nametagFor(entity, dist, said.current[2], st.binds > 0);
     // The one aimed at is named at the top of the screen (ui/TargetFrame.jsx), not twice.
-    g.visible = visible && entity.health > 0 && st.targetEntity?.id !== entity.id;
+    g.visible = visible && entity.health > 0 && st.targetEntity?.id !== entity.id && !entity.great; // one with a name has the bar at the top
     if (!g.visible) return;
     if (!lift.current || lift.current[0] !== entity.elite || lift.current[1] !== entity.bodyTop) lift.current = [entity.elite, entity.bodyTop, nametagY(entity) * (entity.missionSize || 1)];
     g.position.set(entity.position.x, entity.position.y + lift.current[2], entity.position.z);

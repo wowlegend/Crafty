@@ -30,6 +30,8 @@ interface Methods {
   /** Its death as this browser shows and pays it. */
   killMob(mob: Mob, source?: DamageSource): void;
   captureMob(id: EntityId): Mob | null;
+  /** A great one's balance is gone (game/greatOnes.ts): it is heard and felt. */
+  toppled(mob: Mob): void;
   /** Set it alight: `dps` for `secs` (systems/BurnSystem.tsx). */
   burnMob(id: EntityId, secs: number, dps: number): void;
   /** Lets a beast form's own power go (arms/beastPower.ts): false while the last one rests. */

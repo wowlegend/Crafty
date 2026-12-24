@@ -12,6 +12,8 @@ import { struck } from '../../world/caves/strike.ts';
 import { t } from '../../i18n/i18n.ts';
 import type { HeartOre } from '../../render/heartUrl.ts';
 import { emit, EVENTS } from '../../game/eventBus.ts';
+import { holdGreat, isDown } from '../../game/greatOnes.ts';
+import { madeFor, type Reads } from '../../night/might.ts';
 import { film } from '../shot.ts';
 import type { Mob } from '../../ecs/entity.ts';
 import type { GameState } from '../../store/gameState.ts';
@@ -60,8 +62,14 @@ export function postOf(cave: Cave): Point & { turn: number } {
 
 /** What a cave of `tier` pays whoever was there when its guard fell. */
 export const prizeOf = (tier: number, ore: HeartOre) => ({ ore: ore === 'diamond' ? 3 : 4, coins: 40 + 25 * tier, xp: 80 + 50 * tier });
-/** How strong its guard is for a player of `level`. */
-export const strengthOf = (tier: number, level: number) => ({ health: OREHEART.health + 240 * tier + 40 * Math.max(1, level), damage: OREHEART.damage + 4 * tier });
+/** How long its guard lasts, in light blows of whoever wakes it, and what its plainest blow costs them of their health: deeper in the land, more. */
+export const strengthOf = (tier: number) => ({ blows: 78 + 8 * tier, share: 0.115 + 0.008 * tier });
+
+/** What the guard of a cave of `tier` is born with, for whoever is here. */
+export const guardTag = (tier: number, s: Reads, key = 'cave'): Partial<Mob> => {
+  const { health, damage } = madeFor(s, players(), strengthOf(tier), key);
+  return { great: key, missionBoss: true, missionSize: SIZE, missionStandoff: 2.4, missionReach: 3.2, health, maxHealth: health, damage };
+};
 
 /** What wakes it: a player on running feet, one near enough to touch, or a blow on it. */
 export function wakes(e: Pick<Mob, 'health' | 'maxHealth' | 'position'>, by: readonly (Point & { mps: number; alive?: boolean })[]): boolean {
@@ -118,13 +126,13 @@ export function makeCaves({ getState, setState, now, mobs, remove }: Pick<Missio
 
   /** On the leader: those who live in a cave somebody is by. */
   const people = (c: Cave, inIt: Flat | null) => {
-    const { spawnMob, level } = getState();
+    const { spawnMob } = getState();
     if (!spawnMob) return;
     if (stage(c.id) < WON && !guard(c.id)) {
-      const p = postOf(c), { ore } = heartOf(c), { health, damage } = strengthOf(c.tier, level ?? 1);
+      const p = postOf(c), { ore } = heartOf(c);
       spawnMob(p.x, p.z, 'oreheart', p.y, { source: 'mission', group: 'caves', tag: {
-        mission: 'caves', missionCave: c.id, missionOre: ore, missionSleeps: true, missionBoss: true, missionSize: SIZE, missionStandoff: 2.4, missionReach: 3.2,
-        nameKey: `mission.cave.${ore}`, passive: true, rotation: p.turn, health, maxHealth: health, damage,
+        mission: 'caves', missionCave: c.id, missionOre: ore, missionSleeps: true,
+        nameKey: `mission.cave.${ore}`, passive: true, rotation: p.turn, ...guardTag(c.tier, getState(), `cave:${c.id}`),
       } });
     }
     // One at a time: the spawner takes so many a second, and none when it is full.
@@ -139,17 +147,18 @@ export function makeCaves({ getState, setState, now, mobs, remove }: Pick<Missio
     const post = postOf(c), t0 = now();
     if (e.missionSleeps) {
       if (t0 - (e.missionRung ?? -Infinity) > 2000 && !wakes(e, by)) return;
-      Object.assign(e, { missionSleeps: false, passive: false, isAggro: true, windupUntil: 0, staggerUntil: t0 + GUARD.wakeMs, readyAt: t0 + GUARD.wakeMs + 250 });
+      Object.assign(e, { missionSleeps: false, passive: false, isAggro: true, readyAt: t0 + GUARD.wakeMs + 250 });
+      holdGreat(e, t0 + GUARD.wakeMs);
       return;
     }
-    if ((e.staggerUntil ?? 0) > t0) return; // still getting up
+    if (isDown(e, t0)) return; // still getting up
     if (by.some((p) => p.alive !== false && away(p, post) < GUARD.leashM && Math.abs(p.y - post.y) < 12)) {
       if (e.routed) { e.routed = false; delete e.marchX; delete e.marchZ; }
       return;
     }
     if (away(e.position, post) > GUARD.homeM) { Object.assign(e, { routed: true, isAggro: false, marchX: post.x, marchZ: post.z }); return; }
     delete e.marchX; delete e.marchZ;
-    Object.assign(e, { routed: false, isAggro: false, passive: true, missionSleeps: true, isMoving: false, rotation: post.turn, health: e.maxHealth, lastHit: 0 });
+    Object.assign(e, { routed: false, isAggro: false, passive: true, missionSleeps: true, isMoving: false, rotation: post.turn, health: e.maxHealth, balance: 0, lastHit: 0 });
   };
 
   /** Whether this player struck the best vein of `c` just now. */

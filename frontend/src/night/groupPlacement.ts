@@ -7,6 +7,9 @@
 // cap is cut to fit, leader kept. An anchor inside a lit light's ward draws from the passive rows only, since the door
 // would refuse every hostile there. The creature roster's own pick comes first, by the lands of the column. Members
 // wear their zone tier's health and damage, and an elite its affix.
+import { dress, rollAffix, rollTrait } from '../game/traits.ts';
+import { metBy } from './might.ts';
+import { players } from '../net/players.ts';
 import type { Mob } from '../ecs/entity.ts';
 import type { Rng } from '../game/simRandom.ts';
 import type { GameState, GroupOptions } from '../store/gameState.ts';
@@ -31,11 +34,13 @@ export interface PlacerDeps {
   spawn: Spawn;
   mobs: () => Iterable<Mob>;
   rng?: Rng;
+  /** What decides who is out of the common (game/traits.ts): nobody, unless it is given. */
+  dice?: Rng;
   /** The lights that keep monsters off. */
   lights?: typeof litLights;
 }
 
-export function makeGroupPlacer({ getState, spawn, mobs, rng = Math.random, lights = litLights }: PlacerDeps) {
+export function makeGroupPlacer({ getState, spawn, mobs, rng = Math.random, dice = () => 1, lights = litLights }: PlacerDeps) {
   let pending: Group | null = null;
   let serial = 0;
 
@@ -59,14 +64,16 @@ export function makeGroupPlacer({ getState, spawn, mobs, rng = Math.random, ligh
     for (let k = 0; k < TRIES; k++) {
       let added = null as Mob | null;
       const at = first && k === 0 ? [ax, az] : [ax + (rng() * 2 - 1) * SPREAD_M, az + (rng() * 2 - 1) * SPREAD_M];
+      const s = getState(), affix = member.elite || !first ? null : rollAffix(member.type, s.level, dice(), dice()), elite = affix ? 'marked' as const : member.elite;
       const id = spawn(at[0], at[1], member.type, null, {
-        source, group, tag: member.elite ? { elite: member.elite } : undefined, onAdd: (m) => { added = m; },
+        source, group, tag: elite ? { elite } : undefined, onAdd: (m) => { added = m; },
       });
       if (id == null || !added) continue;
-      const stats = scaledStats(member.type, tier, member.elite);
-      added.health = stats.health;
-      added.maxHealth = stats.health;
-      added.damage = stats.damage;
+      const stats = scaledStats(member.type, tier, elite), by = metBy(s, players());
+      added.health = added.maxHealth = Math.round(stats.health * by.tough);
+      added.damage = Math.round(stats.damage * by.fierce);
+      // From the second day on a few of them have an answer of their own.
+      dress(added, affix ? null : rollTrait(member.type, s.nightCount ?? 0, dice(), dice()), affix);
       return added;
     }
     return null;

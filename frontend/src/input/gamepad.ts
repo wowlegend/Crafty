@@ -134,6 +134,7 @@ export class PadReader {
   private lift(i: number, at: number) {
     const short = at - this.since[i] < TAP_MS;
     if (i === B.l2 && short && !this.cast) tap('KeyF'); // the last element again
+    if (i === B.r3 && short && !this.down[B.l3]) tap('KeyZ'); // a drink; with the other stick it is the Heart
     if (i === B.west && short && !this.bound && !this.ends.has(i)) tap('KeyG');
   }
 

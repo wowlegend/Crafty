@@ -25,7 +25,7 @@ const SOURCE: Record<By, [blow: DamageSource, tick: DamageSource]> = { player: [
 
 
 /** Whether the rules may take hold of it: not the village's people, a crusted guardian or an animal minding its own. */
-export const mayHold = (e: Mob) => isHostile(e) && !e.crusted && !e.isStatic;
+export const mayHold = (e: Mob) => isHostile(e) && !e.crusted && !e.isStatic && e.trait !== 'ward'; // a shield that spells break on (game/traits.ts)
 
 const _near: { e: Mob; d: number }[] = [];
 /** Hostile bodies within `r` metres (flat) of a place and no more than `up` above or below it, the nearest first; or all that `may` allows. */

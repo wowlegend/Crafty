@@ -70,7 +70,7 @@ describe('the giant of a cave', () => {
     expect(mobs.length).toBe(3);
     expect(S().missions.caves).toEqual({ [c.id]: BEEN });
     const e = guard();
-    expect(e).toMatchObject({ missionSleeps: true, passive: true, health: strengthOf(c.tier, 3).health });
+    expect(e).toMatchObject({ missionSleeps: true, passive: true, great: `cave:${c.id}` });
     e.health -= 20;
     pass(500);
     expect(e).toMatchObject({ missionSleeps: false, passive: false, isAggro: true });

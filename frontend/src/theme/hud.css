@@ -48,6 +48,16 @@
 .vital-mana .vital-fill { background: linear-gradient(180deg, #A9E2FF, #4FB4EE 45%, #2D86C6); }
 .vital-num { font-size: 17px; line-height: 13px; transition: opacity 500ms ease-out; }
 .vital-mana .vital-num { font-size: 15px; line-height: 8px; }
+.vital-row { display: flex; align-items: center; gap: 12px; }
+/* The flasks after the health (ui/hud/Flasks.tsx) */
+.flasks { display: flex; align-items: center; gap: 3px; height: 13px; }
+.flask { display: grid; color: rgb(var(--ui-text) / 0.3); filter: drop-shadow(0 0 1px rgb(var(--ui-ink))) drop-shadow(0 1px 2px rgb(var(--ui-ink) / 0.8)); transition: color 200ms; }
+.flask[data-full='true'] { color: #FF8E7B; }
+.flask-key { margin-left: 3px; font-size: 14px; } .flask-more { margin-left: 2px; font-size: 14px; color: #FF8E7B; }
+.flasks[data-low='true'] .flask[data-full='true'], .flasks[data-low='true'] .flask-key { animation: flask-low 0.7s ease-in-out infinite; }
+.flasks[data-drinking='true'] .flask[data-full='true']:not(:has(+ .flask[data-full='true'])) { transform: rotate(-38deg) scale(1.35); transition: transform 160ms; }
+@keyframes flask-low { 50% { transform: scale(1.3); color: #FFE3DC; } } [data-calm] .flasks * { animation: none !important; }
+.hud:is([data-hud='phone'], [data-hud='short']) .flask svg { width: 15px; height: 15px; } .hud:is([data-hud='phone'], [data-hud='short']) .flasks { height: 11px; gap: 1px; } .hud:is([data-hud='phone'], [data-hud='short']) .vital-row { gap: 6px; }
 .vital-low .vital-track { animation: vital-low 0.9s ease-in-out infinite; }
 @keyframes vital-low { 50% { box-shadow: 0 0 0 1.5px rgb(var(--ui-danger)), 0 0 16px rgb(var(--ui-danger) / 0.9); } }
 .hud[data-hud='tall'] .vital-health .vital-track { width: 190px; }
@@ -202,6 +212,7 @@
 .hud:is([data-hud='phone'], [data-hud='short']) .boss:has(.boss-crystals) { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; column-gap: 12px; } .hud:is([data-hud='phone'], [data-hud='short']) .boss-crystals { height: 21px; gap: 6px; margin-top: 0; } .hud:is([data-hud='phone'], [data-hud='short']) .boss-crystals > i { width: 10px; height: 16px; } .hud:is([data-hud='phone'], [data-hud='short']) .boss-crystals > [data-great] { width: 13px; height: 21px; } .hud:is([data-hud='phone'], [data-hud='short']) .boss-crystals + .boss-line { width: 100%; }
 @keyframes crystal-bare { to { filter: brightness(1.5); } } [data-calm] .boss-crystals > i { animation: none; }
 .boss-notch { position: absolute; top: -2px; bottom: -2px; width: 3px; margin-left: -1.5px; background: rgb(var(--ui-ink)); }
+.great-notch { width: 2px; margin-left: -1px; opacity: 0.8; } .great[data-stone='true'] [data-fill] { background: linear-gradient(180deg, #D6CFC2, #9A9084 50%, #6E665C); } .great[data-cracked='true'] .boss-line { animation: plate-crack 300ms ease-out; } @keyframes plate-crack { 0% { box-shadow: 0 0 0 3px #FFF6E2, 0 0 22px #FFE3B0; transform: scale(1.015, 1.35); } } [data-calm] .great .boss-line { animation: none; }
 .boss-balance { height: 4px; margin-top: 4px; overflow: hidden; background: rgb(var(--ui-ink) / 0.6); } .boss-balance > i { display: block; height: 100%; transform: scaleX(0); transform-origin: 50% 50%; transition: transform 100ms linear; }
 .boss-ward { margin-top: 6px; font-size: 16px; line-height: 1.2; font-weight: 600; color: #CDFBEF; }
 .hud:is([data-hud='phone'], [data-hud='short']) .boss-name { font-size: 21px; }
@@ -212,6 +223,7 @@
 .hold[data-outside='true'] { color: rgb(var(--ui-danger)); }
 .hold-line { height: 7px; margin-top: 6px; background: rgb(var(--ui-ink) / 0.66); box-shadow: 0 0 0 1.5px rgb(var(--ui-ink) / 0.66); }
 .hold-line > i { display: block; height: 100%; transform-origin: 0 50%; transform: scaleX(0); background: linear-gradient(90deg, rgb(var(--ui-accent-deep)), rgb(var(--ui-accent-raise))); }
+.hold-waves { display: flex; justify-content: center; gap: 8px; margin-top: 6px; } .hold-waves > i { width: 30px; height: 6px; background: rgb(var(--ui-ink) / 0.66); box-shadow: 0 0 0 1.5px rgb(var(--ui-text) / 0.34); } .hold-waves > [data-is='won'] { background: rgb(var(--ui-accent-raise)); } .hold-waves > [data-is='now'] { background: rgb(var(--ui-danger)); animation: crystal-bare 700ms ease-in-out infinite alternate; } [data-calm] .hold-waves > i { animation: none; }
 .hold[data-outside='true'] .hold-line > i { background: rgb(var(--ui-danger)); }
 
 /* ── News: one stack, at the left edge, away from the sight and the thumbs ── */

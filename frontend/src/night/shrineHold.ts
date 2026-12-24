@@ -1,50 +1,64 @@
-// shrineHold.js — holding the light at a frontier shrine (W3-B "Relight the frontier", R2), pure.
+// shrineHold.ts: relighting a frontier shrine (W3-B "Relight the frontier", R2), pure.
 //
-// The player stands at an unlit shrine (a type-0 landmark, world/shrines.js) and presses Talk. For HOLD.durationMs of
-// world time they keep within HOLD.defendRadius of its crystal while two waves of the Blight walk in from the ring
-// HOLD.spawnRing out. Held to the end, the shrine is lit for good (game/frontier.js, game/lights.js). Leaving the ring
-// for longer than HOLD.graceMs, or falling, ends the hold and costs nothing: the shrine stays unlit and can be held
-// again. The grace is there because a hit's knockback carries the player outward.
+// The player stands at an unlit shrine (a type-0 landmark, world/shrines.ts) and presses Talk. Three short waves of the Blight walk in from
+// the ring HOLD.spawnRing out, and with the last of them the one that has kept the shrine dark: it has a name, a bar and a hide in plates
+// (game/greatOnes.ts). Nobody watches a bar fill: the next wave comes when the one before is down, or nearly, and when the last has fallen
+// the shrine is lit for good (game/frontier.ts, game/lights.ts). Leaving the ring for longer than HOLD.graceMs, or falling, ends it and
+// costs nothing: the shrine stays unlit and can be tried again. The grace is there because a blow carries the player outward.
 //
-// This module is the rules; night/shrineHoldRun.js runs them on the world clock and places the waves through the spawn
+// This module is the rules; night/shrineHoldRun.ts runs them on the world clock and places the waves through the spawn
 // door, which keeps them within the mob cap.
 
 import type { GameState, ShrineHold, ShrineKey } from '../store/gameState.ts';
 import type { Flat } from '../types/place.ts';
 import { SHRINE_START_M } from '../game/frontier.ts';
+import type { Line } from '../i18n/i18n.ts';
 
 export const HOLD = Object.freeze({
-  durationMs: 45000,
   /** How near the crystal the Talk press must be, metres on the ground plane (input/talk.js reads the same). */
   startRadius: SHRINE_START_M,
   /** The ring the player holds, metres from the crystal. */
-  defendRadius: 12,
-  graceMs: 3000,
-  /** When each wave walks in, as a share of the duration. */
-  waveAt: Object.freeze([0, 0.44]),
+  defendRadius: 15,
+  graceMs: 5000,
+  waves: 3,
+  /** The next wave comes a breath after no more than this many of the last still stand, or this long after it whoever does. */
+  thinned: 1, breathMs: 1600, longestMs: 26000,
   /** How far out a wave's members stand when they arrive, metres: past the ring, inside the streamed ground. */
-  spawnRing: Object.freeze([16, 20]),
+  spawnRing: Object.freeze([17, 21]),
 });
 
 /** A frontier shrine: its key and its crystal. */
 export interface ShrineSite extends Flat { key: ShrineKey; tier?: number }
 /** A hold as its rules see it: the store's own, and how much of it has been sent. */
-export interface Hold extends Readonly<Omit<ShrineHold, 'y'>> { readonly tier: number; readonly wavesSent: number }
+export interface Hold extends Readonly<Omit<ShrineHold, 'y'>> { readonly tier: number; /** When the last wave came, and since when it is thinned out. */ readonly waveAt: number; readonly thinnedAt: number | null }
 export type Refusal = 'dead' | 'busy' | 'lit' | 'dragon' | 'far';
 export interface HoldStep { ev: Hold; waves: number[]; outcome: 'lit' | 'failed' | null; reason: 'fell' | 'left' | null }
 
-// The waves by zone tier, each at most 4: hostile registry types only (game/mobTypes.js), harder further out.
+// The waves by zone tier, each at most 4: hostile registry types only (game/mobTypes.ts), harder further out. The last wave walks in beside
+// the shrine's keeper.
 const WAVES = Object.freeze([
-  Object.freeze([Object.freeze(['zombie', 'zombie', 'skitterling']), Object.freeze(['zombie', 'skeleton', 'duskhound', 'skitterling'])]),
-  Object.freeze([Object.freeze(['zombie', 'emberhusk', 'skitterling']), Object.freeze(['emberhusk', 'skeleton', 'duskhound', 'spider'])]),
-  Object.freeze([Object.freeze(['emberhusk', 'emberhusk', 'duskhound']), Object.freeze(['moss_brute', 'emberhusk', 'skeleton', 'duskhound'])]),
+  Object.freeze([Object.freeze(['zombie', 'zombie', 'skitterling']), Object.freeze(['duskhound', 'zombie', 'skeleton']), Object.freeze(['skitterling', 'skitterling'])]),
+  Object.freeze([Object.freeze(['emberhusk', 'zombie', 'skitterling']), Object.freeze(['duskhound', 'duskhound', 'skeleton']), Object.freeze(['spider', 'zombie'])]),
+  Object.freeze([Object.freeze(['emberhusk', 'emberhusk', 'duskhound']), Object.freeze(['moss_brute', 'skeleton', 'spider']), Object.freeze(['duskhound', 'emberhusk'])]),
 ]);
+const tierAt = (tier: number) => Math.max(0, Math.min(WAVES.length - 1, Math.floor(Number(tier) || 0)));
 
-/** The two waves at `tier` (0..4), each a list of mob types, leader first. */
-export function shrineWaves(tier: number) {
-  const t = Math.max(0, Math.min(WAVES.length - 1, Math.floor(Number(tier) || 0)));
-  return WAVES[t];
-}
+/** The waves at `tier` (0..4), each a list of mob types, leader first. */
+export const shrineWaves = (tier: number) => WAVES[tierAt(tier)];
+
+/** Who keeps a shrine dark: a kind, a name of its own and a size. */
+export interface Keeper { readonly type: string; readonly nameKey: Line; readonly size: number }
+const KEEPERS: readonly (readonly Keeper[])[] = [
+  [{ type: 'emberhusk', nameKey: 'mission.keeper.cinder', size: 1.45 }, { type: 'duskhound', nameKey: 'mission.keeper.hound', size: 1.7 }, { type: 'zombie', nameKey: 'mission.keeper.warden', size: 1.55 }],
+  [{ type: 'spider', nameKey: 'mission.keeper.spider', size: 1.7 }, { type: 'emberhusk', nameKey: 'mission.keeper.cinder', size: 1.5 }, { type: 'moss_brute', nameKey: 'mission.keeper.moss', size: 1.25 }],
+  [{ type: 'moss_brute', nameKey: 'mission.keeper.toll', size: 1.4 }, { type: 'duskhound', nameKey: 'mission.keeper.hound', size: 2 }, { type: 'spider', nameKey: 'mission.keeper.spider', size: 2 }],
+];
+/** The one at the shrine `key`: the same every time it is tried. */
+export const keeperOf = (key: ShrineKey, tier: number): Keeper => { const row = KEEPERS[tierAt(tier)]; return row[hash(`${key}!`) % row.length]; };
+/** How long it lasts, in light blows of whoever is here, and what its plainest blow costs them of their health. */
+export const keeperStrength = (tier: number) => ({ blows: 34 + 6 * tierAt(tier), share: 0.11 + 0.01 * tierAt(tier) });
+/** And the others: times their kind's own health and damage, before players this strong (night/might.ts metBy). */
+export const waveStrength = (tier: number) => ({ tough: 1.15 + 0.2 * tierAt(tier), fierce: 1.25 + 0.1 * tierAt(tier) });
 
 // A 32-bit hash of a string, so a shrine's arrival points are the same on every hold of it (never Math.random).
 function hash(s: string) {
@@ -84,28 +98,22 @@ export function canStartHold(state: Pick<GameState, 'isAlive' | 'shrineHold' | '
 
 /** A new hold at `site` ({ key, x, z, tier }) begun at `now` (world ms). */
 export function createHold(site: ShrineSite, now: number): Hold {
-  return Object.freeze({ key: site.key, x: site.x, z: site.z, tier: site.tier ?? 0, startedAt: now,
-    durationMs: HOLD.durationMs, outsideSince: null, wavesSent: 0 });
+  return Object.freeze({ key: site.key, x: site.x, z: site.z, tier: site.tier ?? 0, startedAt: now, wave: 0, left: 0, outsideSince: null, waveAt: now, thinnedAt: null });
 }
 
 /**
- * One step of the hold at `now` (world ms) with the player at (x, z), `alive` or not. Returns { ev, waves, outcome,
- * reason }: `waves` the indices of the waves due this step (the runtime places them), `outcome` null while it runs,
- * 'lit' held to the end, or 'failed' with reason 'fell' or 'left'. Never mutates `ev`.
+ * One step of the hold at `now` (world ms) with the player at (x, z), `alive` or not, and `standing` of its monsters up or still to come.
+ * Returns { ev, waves, outcome, reason }: `waves` the indices of the waves due this step (the runtime places them), `outcome` null while it
+ * runs, 'lit' when the last has fallen, or 'failed' with reason 'fell' or 'left'. Never mutates `ev`.
  */
-export function stepHold(ev: Hold, { now, x, z, alive }: { now: number; x: number; z: number; alive: boolean }): HoldStep {
+export function stepHold(ev: Hold, { now, x, z, alive, standing }: { now: number; x: number; z: number; alive: boolean; standing: number }): HoldStep {
   if (!alive) return { ev, waves: [], outcome: 'failed', reason: 'fell' };
-  const elapsed = now - ev.startedAt;
   const inside = Math.hypot(x - ev.x, z - ev.z) <= HOLD.defendRadius;
   const outsideSince = inside ? null : (ev.outsideSince ?? now);
+  if (ev.wave === HOLD.waves && standing === 0) return { ev: { ...ev, outsideSince, left: 0 }, waves: [], outcome: 'lit', reason: null };
   if (outsideSince !== null && now - outsideSince >= HOLD.graceMs) return { ev, waves: [], outcome: 'failed', reason: 'left' };
-  // Held to the end, inside the ring or still within its grace: lit.
-  if (elapsed >= ev.durationMs) return { ev: { ...ev, outsideSince }, waves: [], outcome: 'lit', reason: null };
-  const waves: number[] = [];
-  let sent = ev.wavesSent;
-  while (sent < HOLD.waveAt.length && elapsed >= HOLD.waveAt[sent] * ev.durationMs) waves.push(sent++);
-  return { ev: { ...ev, outsideSince, wavesSent: sent }, waves, outcome: null, reason: null };
+  const thinnedAt = ev.wave > 0 && standing <= (ev.wave === HOLD.waves - 1 ? 0 : HOLD.thinned) ? ev.thinnedAt ?? now : null; // the keeper comes to an empty ring
+  const due = ev.wave === 0 || ev.wave < HOLD.waves && (thinnedAt !== null && now - thinnedAt >= HOLD.breathMs || now - ev.waveAt >= HOLD.longestMs);
+  if (!due) return { ev: { ...ev, outsideSince, thinnedAt, left: standing }, waves: [], outcome: null, reason: null };
+  return { ev: { ...ev, outsideSince, thinnedAt: null, wave: ev.wave + 1, waveAt: now, left: standing }, waves: [ev.wave], outcome: null, reason: null };
 }
-
-/** The share of the hold done at `now`, 0..1, for the bar. */
-export const holdProgress = (ev: Pick<ShrineHold, 'startedAt' | 'durationMs'>, now: number) => Math.max(0, Math.min(1, (now - ev.startedAt) / ev.durationMs));

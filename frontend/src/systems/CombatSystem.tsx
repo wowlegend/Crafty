@@ -21,6 +21,7 @@ import { hitstopForHit } from '../game/hitstop.ts';
 import { riposteDamage } from '../game/perfectDodge.ts';
 import { glassDealt } from '../game/relics.ts';
 import { worldNow } from '../game/worldClock.ts';
+import { BALANCE, isDown, throughPlate, tips } from '../game/greatOnes.ts';
 import { spillPurse, spillWisps } from '../drops/spill.ts';
 import { playerSensePoint } from './playerSensePoint.ts';
 import { isBloodRank } from '../game/eliteRank.ts';
@@ -32,9 +33,13 @@ import { hitVoice, painVoice } from '../audio/voicePick.ts';
 import { pressPoise } from '../game/poise.ts';
 import { playerBlow } from '../combat/damage.js';
 import { HITSTOP } from '../game/trauma.ts';
+import { answersStorm, splits, throughTrait } from './traitFight.ts';
+import { countFalls } from '../fight/greatFoes.ts';
 import { showNumber, showWord } from '../fight/numbers.ts';
 
 const _from = { x: 0, y: 0, z: 0 };
+/** The light blows, one after another, that bring a great one to its knee when none of them is an answer to a blow of its own. */
+const BLOWS_TO_TIP = 19;
 
 /** Every blow on a monster lands here, and every death is paid here: it installs damageMob, killMob, captureMob and the two
  *  hit tests on GameMethods. */
@@ -51,6 +56,7 @@ export const CombatSystem = () => {
       const wisps = totalXP > 0 ? Math.min(blood ? 3 : 6, Math.max(1, Math.round(totalXP / 8))) : 0;
       if (wisps) spillWisps(totalXP, wisps, entity);
       GameMethods.spawnDeathFx?.(entity);
+      if (entity.affix) splits(entity);
       const purse = mine && !blood ? Math.round(killCoins(entity.type, entity.elite) * (entity.mission === 'rift' ? 0.25 : 1)) : 0; // up there they come by the dozen
       if (purse > 0) spillPurse(purse, 3, [entity.position.x, entity.position.y, entity.position.z]);
       emitMobKill(entity.type, [entity.position.x, entity.position.y, entity.position.z], attributionSource(source), entity); // M3.5 fan-out + B3-M1 attribution
@@ -92,6 +98,12 @@ export const CombatSystem = () => {
         type = 'iceball';
         throwShards(entity.position, entity.maxHealth || 60);
       } else if (isPlayerSource(source)) damage = riposteDamage(damage, entity, worldNow());
+      if (entity.trait || entity.affix) {
+        damage = Math.round(throughTrait(entity, damage, type, source, playerBlow(useGameStore.getState())));
+        if (!(damage > 0)) return null;
+        answersStorm(entity, source);
+      }
+      if (entity.great) damage = onGreat(entity, damage, source, seeps);
 
       // Phase 9 / S1-D-M1: Visceral Hitstop (micro-freeze for game feel).
       // Was a MAIN-THREAD BUSY-WAIT (a spin loop on the wall clock) that froze
@@ -165,7 +177,7 @@ export const CombatSystem = () => {
       }
 
       // Its poise wears down with every blow, and breaks (game/poise.js).
-      if (isPlayersBlow(source) && !broken && !entity.passive && entity.health > damage && !entity.dyingUntil) {
+      if (isPlayersBlow(source) && !broken && !entity.great && !entity.passive && entity.health > damage && !entity.dyingUntil) {
         const reels = pressPoise(entity, damage, worldNow(), playerBlow(store));
         if (reels) {
           const at: Triple = [entity.position.x, entity.position.y + 0.6, entity.position.z];
@@ -197,6 +209,33 @@ export const CombatSystem = () => {
       if (entity.health <= 0 && !entity.dyingUntil) killMob(entity, net.killed ? net.killed(entity, source) : source);
       return entity;
     };
+
+    /** One with a name and a bar (game/greatOnes.ts): one moment of blows breaks one plate of it, and the rest goes into its balance. */
+    const onGreat = (e: Mob, damage: number, source: DamageSource, seeps: boolean) => {
+      const now = worldNow(), full = e.maxHealth || e.health, store = useGameStore.getState();
+      const { through, rang, cracked } = throughPlate(e, damage / full, e.health / full, now);
+      const at: Triple = [e.position.x, e.position.y + 1, e.position.z];
+      if (cracked) {
+        e.plateAt = now;
+        showWord(e, 'cracked');
+        store.playSpatialSound?.('crustCrack', at, 1.25, 34);
+        store.triggerGPUSparks?.(new THREE.Vector3(...at), '#D9CDB8', 34, 'physical', null, 'blow');
+      }
+      if (seeps || isDown(e, now) || !(e.health > through * full)) return Math.max(1, Math.round(through * full));
+      const mine = isPlayerSource(source) || source === 'friend', raised = (e.windupUntil ?? 0) > now;
+      const blows = (damage / playerBlow(store)) * (mine ? 1 : 0.4) * (raised ? BALANCE.counter : 1);
+      if (tips(e, blows / BLOWS_TO_TIP + (rang > 0 ? 0.08 : 0), now)) toppled(e, at);
+      return Math.max(1, Math.round(through * full));
+    };
+    const toppled = (e: Mob, at: Triple) => {
+      const store = useGameStore.getState();
+      showWord(e, 'down');
+      store.triggerHitstop?.(HITSTOP.heavy * (store.juiceIntensity ?? 1));
+      store.triggerCameraShake?.(2);
+      if (fightLine.hear) fightLine.hear.stagger(at);
+      store.playSpatialSound?.('slam', at, 0.7, 40);
+    };
+    GameMethods.toppled = (e: Mob) => toppled(e, [e.position.x, e.position.y + 1, e.position.z]);
 
     // A hit on the dragon: its damage through damageBoss (the riposte for the player's sources, dragon/encounter.ts), and
     // the player-feel effects a mob's hit gets: a direct hit's freeze, the hit sound and sparks at its body. Returns the
@@ -248,6 +287,7 @@ export const CombatSystem = () => {
 
     GameMethods.checkMobCollision = checkMobCollision;
     GameMethods.checkMobsInMeleeCone = checkMobsInMeleeCone;
+    return countFalls();
   }, []);
 
   return null;
