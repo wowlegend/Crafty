@@ -25,7 +25,7 @@ import { useGameStore } from '../store/useGameStore.tsx';
 import type { Chest } from '../store/gameState.ts';
 import { seedClimate } from '../world/climate.ts';
 import { HEARTH_BRAZIER, HEARTH_Y } from '../world/homeAnchor.ts';
-import { makeBody, type AgentBody, type Deeds, type Order } from './body.ts';
+import { invites, makeBody, type AgentBody, type Deeds, type Order } from './body.ts';
 import { cellKeyParts } from '../utils/cellKey.ts';
 import { makeLand } from './land.ts';
 import { makeRules, type Book, type Placed } from './rules.ts';
@@ -56,8 +56,8 @@ interface Here extends Comer { f: Friend; link: Link; body?: AgentBody; /** Whom
 const SEATS = 24;
 /** Of them, the most that agents may take: there is always room for people. */
 export const AGENT_SEATS = 6;
-/** No block is put down nearer than this to another player, metres. */
-const ROOM_M = 2.5;
+/** No block is put down nearer than this to another player, metres; an agent's not nearer than this to a person, unless they show that they want company. */
+const ROOM_M = 2.5, AGENT_ROOM_M = 8;
 /** The nights go round and not up: after so many it is the first again, past noon, when the last has long been paid. A world stands for months, and whoever
  *  steps in is to have a night they can keep. */
 const NIGHTS = 12;
@@ -87,7 +87,7 @@ export function openWorld(kept: Kept | null, seed: number) {
   /** Whether a block at `k` would stand in another player's way: nobody is walled in. */
   const besideAnother = (from: PlayerId, k: string) => {
     const c = cellKeyParts(k);
-    return !!c && play.friends.some((f) => f.id !== from && f.seen && Math.hypot(c[0] + 0.5 - f.x, c[2] + 0.5 - f.z) < ROOM_M && Math.abs(c[1] + 0.5 - f.y) < ROOM_M + 1);
+    return !!c && play.friends.some((f) => { const m = here.get(from)?.agent && !f.agent && !invites(f) ? AGENT_ROOM_M : ROOM_M; return f.id !== from && f.seen && Math.hypot(c[0] + 0.5 - f.x, c[2] + 0.5 - f.z) < m && Math.abs(c[1] + 0.5 - f.y) < m + 1; });
   };
   /** Who was reported by whom, since `reported` was last asked. */
   let told: { by: string; of: string }[] = [];
