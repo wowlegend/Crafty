@@ -22,7 +22,7 @@ const BEAST = { fire: 'the comet', frost: 'the bull', storm: 'the hawk', void: '
 
 export const fight = [
   {
-    id: 'fight-body-blocks', proves: ['fight-walk-into-monster'], from: {}, known: 'fight-walk-through-monsters',
+    id: 'fight-body-blocks', proves: ['fight-walk-into-monster'], from: {},
     does: 'the hero who walks at a standing monster stops at its body',
     async play(_p, _s, t) {
       const e = post(t, { d: 3 });
@@ -35,7 +35,7 @@ export const fight = [
     },
   },
   {
-    id: 'fight-ledge-sideways', proves: ['fight-ledge-not-sideways'], known: 'fight-ledge-only-forward',
+    id: 'fight-ledge-sideways', proves: ['fight-ledge-not-sideways'],
     from: { at: 'floor', half: 14, build: (put) => { for (let z = -8; z <= 8; z++) for (let x = 5; x <= 9; x++) for (const y of [1, 2]) put(x, y, z); } },
     does: 'running sideways at a wall two blocks high and jumping climbs it, as running ahead does',
     async play(_p, _s, t) {
@@ -65,7 +65,7 @@ export const fight = [
     },
   },
   {
-    id: 'fight-dash-side', proves: ['fight-dash-cut-sideways'], from: {}, known: 'fight-dash-cut-only-ahead',
+    id: 'fight-dash-side', proves: ['fight-dash-cut-sideways'], from: {},
     does: 'a press while running at one to the side is the same leap cut as ahead',
     async play(_p, _s, t) {
       const e = post(t, { d: 0, side: 7 });
@@ -95,7 +95,7 @@ export const fight = [
     },
   },
   {
-    id: 'fight-guard-not-build', proves: ['fight-guard-rmb-ground', 'fight-guard-rmb'], hands: ['keys'], from: { block: 'dirt', bag: { dirt: 30 } }, known: 'fight-rmb-builds-in-fight',
+    id: 'fight-guard-not-build', proves: ['fight-guard-rmb-ground', 'fight-guard-rmb'], hands: ['keys'], from: { block: 'dirt', bag: { dirt: 30 } },
     does: 'with a foe near but not under the sight the right button guards and lays no block',
     async play(_p, _s, t) {
       const e = post(t, { d: 2 }), blocks = S().worldBlocks.size;
@@ -107,7 +107,7 @@ export const fight = [
     },
   },
   {
-    id: 'fight-guard-archer', proves: ['fight-guard-archers'], from: {}, known: { touch: 'fight-no-guard-against-archers', pad: 'fight-no-guard-against-archers' },
+    id: 'fight-guard-archer', proves: ['fight-guard-archers'], from: {},
     does: 'a guard can be raised against an archer ten metres off',
     async play(_p, _s, t) {
       const e = t.foe('skeleton', { d: 10, hp: 9000 });
@@ -191,7 +191,7 @@ export const fight = [
     },
   },
   {
-    id: 'fight-dead-fall', proves: ['fight-death-in-air'], from: {}, known: 'fight-dead-hang-in-air',
+    id: 'fight-dead-fall', proves: ['fight-death-in-air'], from: {},
     does: 'a hero killed in the air falls to the ground and lies there',
     async play(player, _s, t) {
       const y0 = body().feet;
@@ -218,7 +218,7 @@ export const fight = [
     },
   })),
   {
-    id: 'fight-beast-builds', proves: ['fight-beast-rmb', 'fight-big-rmb'], from: { ember: 100, heart: 'beast', block: 'dirt', bag: { dirt: 30 } }, known: 'fight-forms-still-build',
+    id: 'fight-beast-builds', proves: ['fight-beast-rmb', 'fight-big-rmb'], from: { ember: 100, heart: 'beast', block: 'dirt', bag: { dirt: 30 } },
     does: 'a beast lays no blocks',
     async play(_p, _s, t) {
       if (!await beast(t, 'frost')) return;
@@ -230,7 +230,7 @@ export const fight = [
     },
   },
   {
-    id: 'fight-view-in-form', proves: ['fight-view-in-form'], from: { ember: 100, heart: 'beast' }, known: 'fight-view-key-in-form',
+    id: 'fight-view-in-form', proves: ['fight-view-in-form'], from: { ember: 100, heart: 'beast' },
     does: 'V as a beast does not change the view that waits after',
     async play(_p, _s, t) {
       if (!await beast(t, 'fire')) return;
@@ -244,7 +244,7 @@ export const fight = [
     },
   },
   {
-    id: 'fight-great-in-air', proves: ['fight-great-air'], from: {}, known: 'fight-great-blow-lost-in-air',
+    id: 'fight-great-in-air', proves: ['fight-great-air'], from: {},
     does: 'a great blow held full and let go in a jump comes with all it held',
     async play(_p, _s, t) {
       const e = post(t, { d: 2.2 });
@@ -393,7 +393,7 @@ export const fight = [
     },
   },
   {
-    id: 'fight-aim-while-holding', proves: ['fight-touch-look-from-button'], hands: ['touch'], from: {}, known: 'fight-touch-no-aim-while-holding',
+    id: 'fight-aim-while-holding', proves: ['fight-touch-look-from-button'], hands: ['touch'], from: {},
     does: 'the thumb that holds a great blow turns the view as it slides',
     async play(_p, _s, t) {
       post(t, { d: 3 });

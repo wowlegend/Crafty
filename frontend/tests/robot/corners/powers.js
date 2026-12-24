@@ -24,7 +24,7 @@ export const powers = [
     },
   },
   {
-    id: 'powers-step-down', proves: ['powers-storm-held-free', 'powers-storm-held-mark'], from: { at: 'floor', half: 24 }, known: 'powers-s-storm-step-short',
+    id: 'powers-step-down', proves: ['powers-storm-held-free', 'powers-storm-held-mark'], from: { at: 'floor', half: 24 },
     does: 'the storm step goes as far when the eye is on the ground ahead, as a player looks who runs',
     async play(_p, _s, t) {
       const out = {};
@@ -149,7 +149,7 @@ export const powers = [
     },
   },
   {
-    id: 'powers-hand-dies', proves: ['powers-void-held-dies'], from: {}, known: 'powers-s-hand-takes-next',
+    id: 'powers-hand-dies', proves: ['powers-void-held-dies'], from: {},
     does: 'when the held one dies in the hand, the hand is empty and takes no more mana for itself',
     async play(_p, _s, t) {
       const e = post(t, { d: 5 }), other = post(t, { d: 7, side: 1 });
@@ -227,7 +227,7 @@ export const powers = [
   },
   // ---- how they meet
   {
-    id: 'powers-thaw', proves: ['powers-meet-thaw'], from: {}, known: 'powers-s-thaw-never',
+    id: 'powers-thaw', proves: ['powers-meet-thaw'], from: {},
     does: 'fire on a frozen one melts its ice and leaves it wet for the lightning',
     async play(_p, _s, t) {
       const e = post(t, { d: 6 }), other = post(t, { d: 6, side: 5 });
@@ -421,7 +421,7 @@ export const powers = [
     },
   },
   {
-    id: 'powers-rune-rush-away', proves: ['powers-wild-kill'], from: { runes: { 'wild-kill': 1 } }, known: 'powers-wild-kill: a dodge away after a kill',
+    id: 'powers-rune-rush-away', proves: ['powers-wild-kill'], from: { runes: { 'wild-kill': 1 } },
     does: 'Blood Rush leaves a player who dodges away from the next monster alone',
     async play(_p, _s, t) {
       const e = post(t, { d: 2.2, hp: 5 }), b = post(t, { d: 8 });
@@ -587,7 +587,7 @@ export const powers = [
   },
   // ---- the beast
   {
-    id: 'powers-beast-spells', proves: ['powers-beast-spells', 'powers-beast-saddle'], from: { ember: 100, heart: 'beast' }, known: 'powers-s-beast-spells-from-camera',
+    id: 'powers-beast-spells', proves: ['powers-beast-spells', 'powers-beast-saddle'], from: { ember: 100, heart: 'beast' },
     does: 'a beast\'s held flame reaches as far as the hero\'s does',
     async play(_p, _s, t) {
       const e = post(t, { d: 6 });
@@ -613,7 +613,7 @@ export const powers = [
     },
   },
   {
-    id: 'powers-beast-saddle', proves: ['powers-beast-saddle'], from: { ember: 100, heart: 'beast', pup: { stage: 3 } }, known: 'powers-s-beast-silent-saddle',
+    id: 'powers-beast-saddle', proves: ['powers-beast-saddle'], from: { ember: 100, heart: 'beast', pup: { stage: 3 } },
     does: 'R in the saddle answers: with the beast, or with words',
     async play(_p, _s, t) {
       if (!t.ok(await t.mountUp(), 'nobody got into the pup\'s saddle')) return;
@@ -638,7 +638,7 @@ export const powers = [
     },
   },
   {
-    id: 'powers-heart-kept', proves: ['powers-s-heart-taken-off'], from: { won: ['dragon'], heart: 'dragon', runes: { 'steel-blow': 1, 'steel-heavy': 1 }, owned: { 'steel-guard': 1 } }, known: 'powers-s-heart-taken-off',
+    id: 'powers-heart-kept', proves: ['powers-s-heart-taken-off'], from: { won: ['dragon'], heart: 'dragon', runes: { 'steel-blow': 1, 'steel-heavy': 1 }, owned: { 'steel-guard': 1 } },
     does: 'a third rune of a family leaves a won Heart on, or says that it took it off',
     async play(player, _s, t) {
       await t.page('powers');

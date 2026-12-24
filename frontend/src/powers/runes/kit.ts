@@ -33,8 +33,8 @@ export interface Deed {
   sent?(el: Cast, on: Quarry | null, n: number): void;
   /** A heavy met the dragon, which holds nothing that a break could burst out of it. */
   onDragon?(n: number): void;
-  /** A dodge begins, goes on, and ends. */
-  rolls?(n: number): void;
+  /** A dodge begins, going `way`, goes on, and ends. */
+  rolls?(n: number, way?: Flat): void;
   rolling?(n: number): void;
   rolled?(n: number): void;
   /** A blow was parried, or dodged at the last moment; by whom, when that is known, else `from` where it came from (an arrow, a flame). */

@@ -50,7 +50,7 @@ export const foes = [
     },
   },
   {
-    id: 'foes-bind-says-healthy', proves: ['foes-bind-too-healthy'], from: {}, known: 'foes-s-bind-silent',
+    id: 'foes-bind-says-healthy', proves: ['foes-bind-too-healthy'], from: {},
     does: 'Bind on a monster that is too healthy says why nothing comes of it',
     async play(_p, _s, t) {
       const e = post(t, { d: 3, hp: 100 });
@@ -62,7 +62,7 @@ export const foes = [
     },
   },
   {
-    id: 'foes-bind-says-full', proves: ['foes-squad-let-go'], from: { level: 4, squad: ['zombie', 'zombie'] }, known: 'foes-s-squad-for-good',
+    id: 'foes-bind-says-full', proves: ['foes-squad-let-go'], from: { level: 4, squad: ['zombie', 'zombie'] },
     does: 'Bind with a full squad says so, and there is a way to let one go',
     async play(_p, _s, t) {
       await t.soon(() => allies().length >= 2, 6);
@@ -77,7 +77,7 @@ export const foes = [
     },
   },
   {
-    id: 'foes-fuse-unasked', proves: ['foes-fuse-by-accident', 'foes-mix-fuse-in-siege'], from: { squad: ['zombie', 'spider'], ember: 100 }, known: 'foes-s-fused-by-accident',
+    id: 'foes-fuse-unasked', proves: ['foes-fuse-by-accident', 'foes-mix-fuse-in-siege'], from: { squad: ['zombie', 'spider'], ember: 100 },
     does: 'a tap of Bind at a Husk that is too healthy leaves the two who follow the hero as they are',
     async play(_p, _s, t) {
       if (!t.ok(await t.soon(() => allies().length >= 2, 8), 'the squad never came')) return;
@@ -100,7 +100,7 @@ export const foes = [
     },
   })),
   {
-    id: 'foes-squad-spares-the-catch', proves: ['foes-mix-squad-calm-creature'], from: { squad: ['zombie', 'skeleton', 'spider'] }, known: 'foes-s-squad-kills-the-catch',
+    id: 'foes-squad-spares-the-catch', proves: ['foes-mix-squad-calm-creature'], from: { squad: ['zombie', 'skeleton', 'spider'] },
     does: 'a wild creature struck once is still there to be bound a few seconds later, whoever is in the squad',
     async play(_p, _s, t) {
       if (!t.ok(await t.soon(() => allies().length >= 3, 10), 'the squad never came')) return;
@@ -111,7 +111,7 @@ export const foes = [
     },
   },
   {
-    id: 'foes-creature-at-home', proves: ['foes-mix-calm-turns-creature'], from: { at: 'home' }, known: 'foes-s-creature-cannot-fight-at-home',
+    id: 'foes-creature-at-home', proves: ['foes-mix-calm-turns-creature'], from: { at: 'home' },
     does: 'a wild creature struck near the fire by day fights back and does not walk off to be cut down',
     async play(_p, _s, t) {
       const e = t.foe('frostkit', { d: 2.2, hp: 4000 });
@@ -157,7 +157,7 @@ export const foes = [
     },
   },
   {
-    id: 'foes-lair-early', proves: ['foes-dragon-too-early'], from: () => ({ level: 4, at: lair() }), known: 'foes-s-lair-too-early', limit: 90,
+    id: 'foes-lair-early', proves: ['foes-dragon-too-early'], from: () => ({ level: 4, at: lair() }), limit: 90,
     does: 'the lair says something to who comes there too early',
     async play(_p, _s, t) {
       const said = await t.heard(() => t.seconds(6), 4);
@@ -187,7 +187,7 @@ export const foes = [
     },
   },
   {
-    id: 'foes-dragon-great-rune', proves: ['powers-cata-dragon', 'powers-who-dragon-runes'], from: () => ({ level: 12, at: lair(), night: 3, runes: { 'steel-great': 3 } }), known: 'powers-s-great-rune-dragon', limit: 120,
+    id: 'foes-dragon-great-rune', proves: ['powers-cata-dragon', 'powers-who-dragon-runes'], from: () => ({ level: 12, at: lair(), night: 3, runes: { 'steel-great': 3 } }), limit: 120,
     does: 'the great rune the hero wears comes against the dragon alone as well',
     async play(_p, _s, t) {
       if (!t.ok(await t.soon(() => eyes().boss.active, 12), 'no dragon came')) return;
@@ -230,7 +230,7 @@ export const foes = [
     },
   },
   {
-    id: 'foes-relight', proves: ['foes-mix-fire-pup-talk'], from: { at: 'home', time: 'night' }, known: 'foes-s-relight-says-nobody',
+    id: 'foes-relight', proves: ['foes-mix-fire-pup-talk'], from: { at: 'home', time: 'night' },
     does: 'the fire is lit again by a press beside it, also with a Husk about',
     async play(_p, _s, t) {
       t.set({ hearthFlame: 0 }); await t.seconds(0.5);

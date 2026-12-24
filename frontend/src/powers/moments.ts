@@ -115,11 +115,11 @@ export function onDragon() { each('onDragon', (f, n) => f(n)); }
 export function arrived() { const n = wears('steel', 'great'); if (n) swingGreat('storm', n); }
 
 let rolling = false;
-/** Every frame, whether the player is in a dodge. */
-export function dodging(on: boolean) {
+/** Every frame, whether the player is in a dodge, and which way it goes. */
+export function dodging(on: boolean, way?: Flat) {
   if (on === rolling) { if (on) each('rolling', (f, n) => f(n)); return; }
   rolling = on;
-  if (on) each('rolls', (f, n) => f(n)); else each('rolled', (f, n) => f(n));
+  if (on) each('rolls', (f, n) => f(n, way)); else each('rolled', (f, n) => f(n));
 }
 export function parried(by: Mob | null, from?: Flat | null) {
   const el = bladeHolds();

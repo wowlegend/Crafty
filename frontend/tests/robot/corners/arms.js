@@ -104,7 +104,7 @@ export const arms = [
     },
   },
   {
-    id: 'arms-gravecleaver-fire', proves: ['arms-gravecleaver'], from: { weapon: 'Gravecleaver', health: 60 }, known: 'arms-sus-leech-words',
+    id: 'arms-gravecleaver-fire', proves: ['arms-gravecleaver'], from: { weapon: 'Gravecleaver', health: 60 },
     does: 'Gravecleaver heals for a kill by a spell too, as its words say of every kill',
     async play(_p, _s, t) {
       const e = post(t, { hp: 5, d: 7 }), had = S().playerHealth;
@@ -239,7 +239,7 @@ export const arms = [
     },
   },
   {
-    id: 'arms-thorn-heart-stomp', proves: ['arms-thorn-heart'], from: { relic: 'Thorn Heart' }, known: 'arms-sus-thorn-heart-misses', limit: 90,
+    id: 'arms-thorn-heart-stomp', proves: ['arms-thorn-heart'], from: { relic: 'Thorn Heart' }, limit: 90,
     does: 'Thorn Heart answers a brute\'s stomp as well',
     async play(_p, _s, t) {
       const e = t.foe('moss_brute', { d: 2.4, hp: 9000 });
@@ -257,7 +257,7 @@ export const arms = [
     },
   },
   {
-    id: 'arms-ghost-tame', proves: ['arms-mix-ghost-tame'], from: { relic: 'Ghost Blades' }, known: 'arms-mix-ghost-tame: the blades cut on',
+    id: 'arms-ghost-tame', proves: ['arms-mix-ghost-tame'], from: { relic: 'Ghost Blades' },
     does: 'Ghost Blades let a foe that is weak enough to bind live while it is bound',
     async play(_p, _s, t) {
       const e = post(t, { d: 2, hp: 60 });
@@ -301,7 +301,7 @@ export const arms = [
   },
   // ---- the bag, the shops
   {
-    id: 'arms-wear-twice', proves: ['arms-bag-shelves'], from: { bag: { 'Iron Helmet': 1 } }, known: 'arms-sus-wear-takeoff',
+    id: 'arms-wear-twice', proves: ['arms-bag-shelves'], from: { bag: { 'Iron Helmet': 1 } },
     does: 'two quick presses on Wear leave the thing on',
     async play(player, _s, t) {
       await t.page('bag');
@@ -315,7 +315,7 @@ export const arms = [
     },
   },
   {
-    id: 'arms-sell-twice', proves: ['arms-trade-open'], from: { bag: { Everfrost: 1, 'Militia Sword': 1 } }, known: 'arms-sus-sell-twice',
+    id: 'arms-sell-twice', proves: ['arms-trade-open'], from: { bag: { Everfrost: 1, 'Militia Sword': 1 } },
     does: 'two quick presses on Sell at Bram\'s sell one weapon, never the next one as well',
     async play(player, _s, t) {
       await t.page('trade');
@@ -345,7 +345,7 @@ export const arms = [
     },
   },
   {
-    id: 'arms-pad-ring', proves: ['arms-bag-pad-place'], hands: ['pad'], from: { bag: { 'Iron Helmet': 1, 'Iron Chestplate': 1, 'Iron Boots': 1, 'Health Potion': 1 }, health: 50 }, known: 'arms-sus-pad-loses-place',
+    id: 'arms-pad-ring', proves: ['arms-bag-pad-place'], hands: ['pad'], from: { bag: { 'Iron Helmet': 1, 'Iron Chestplate': 1, 'Iron Boots': 1, 'Health Potion': 1 }, health: 50 },
     does: 'with a controller, using the last of a thing leaves the next one in hand and not the top of the page',
     async play(player, _s, t) {
       await t.page('bag');

@@ -64,7 +64,7 @@ export interface PowersDoor {
   /** A heavy blow met the dragon. */
   onDragon(): void;
   done(landed: boolean, b?: Blow): void;
-  dodging(on: boolean): void;
+  dodging(on: boolean, way?: Flat): void;
   /** The player's blow that was held for, `held` stages long, has gone as far as its blade does, from the soles at `at` going `way` (unleashed.ts). */
   unleashed(held: number, at: Point, way: Flat): void;
   awaken(): boolean;

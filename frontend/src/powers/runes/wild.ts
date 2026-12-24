@@ -169,12 +169,16 @@ export const wild: Record<Place, Deed> = {
     },
     parried(by, n) { if (by) { const el = bladeHolds() ?? inHand(); lightUp(by, el); world.hurt(by, world.blow('player') * (0.4 + 0.2 * n), { el, by: 'player', force: 3, stagger: 800 }); } },
   },
-  /** Blood Rush: after a kill, the next dodge finds the next one. */
+  /** Blood Rush: after a kill, the next dodge finds the next one, unless it goes away from everybody: that one is an escape. */
   kill: {
     killed() { rush = worldNow() + 5000; },
-    rolls(n) {
+    rolls(n, way) {
       if (worldNow() > rush) return;
-      const e = aimed(13, 1.1) ?? nearest(eye.at, 11)[0];
+      const from = me() ?? eye.at, towards = (e: Mob) => {
+        const x = e.position.x - from.x, z = e.position.z - from.z;
+        return !way || x * way.x + z * way.z > -0.3 * Math.hypot(x, z);
+      };
+      const ahead = aimed(13, 1.1), e = ahead && towards(ahead) ? ahead : nearest(eye.at, 11).find(towards);
       if (!e || !carryTo(e, 160, 0.2, () => {
         claw(e);
         world.hurt(e, world.blow('player') * (1.3 + 0.3 * n), { el: bladeHolds(), by: 'player', force: 3, stagger: 700 });
