@@ -21,12 +21,13 @@ import { dispatch, isInt, isObject, isPlace } from './messages.ts';
 import type { Card, Handlers, Heard, Message, Messages, Named, PlayerId } from './messages.ts';
 import { me, setAway, setFriends } from './players.ts';
 import type { Player } from './players.ts';
+import { mayAgain } from './gentle.ts';
 import { net, setNetRole } from './role.ts';
 import { dragonFeed } from './dragonFeed.ts';
 import { bossCombat } from '../game/bossCombat.js';
 import { worldNow } from '../game/worldClock.js';
 import { createMobSync } from './mobSync.ts';
-import { createPartySync } from './partySync.ts';
+import { createPartySync, type Pass } from './partySync.ts';
 import { createDuelRun } from './duelRun.ts';
 import { createWorldSync, type Hands } from './worldSync.ts';
 import { createVesselSync, isVesselPacket } from './vesselSync.ts';
@@ -62,6 +63,10 @@ const SLIP_MS = 160;
 export const EYE_OVER_SOLES_M = EYE_HEIGHT_M + BASE_CAPSULE.halfHeight + BASE_CAPSULE.radius + CONTROLLER_OFFSET;
 const _at = new Vector3();
 const JUMP_M = 12; // further than anyone moves between two packets: they were put there
+/** One who was put somewhere else twice in so long, gone and there again, stays till it is over: before the eye that is a flicker. */
+const JUMPS_MS = 900;
+/** Pings shown, whoever they are from, no closer together than this. */
+const PINGS_APART_MS = 400;
 const SPELLS = ['fireball', 'iceball', 'lightning', 'arcane'];
 /** The names of what a state packet tells by number: both pages must hold the same (net/sameGame.ts). */
 export const listsTold = () => `${SPELLS.join()};${movesTold()}`;
@@ -120,6 +125,8 @@ export interface Friend extends Player, Acting {
   hurts: number | null;
   emoteAt: number;
   pointAt: number;
+  /** When they were last put somewhere else, and the time before. */
+  jumpedAt: [before: number, last: number];
 }
 /** What the HUD is told: who, and for a ping, where. */
 export type Said = Pick<Friend, 'name' | 'colour'> & { id?: PlayerId } & { agent?: boolean } & { emote?: { kind: string } | null; at?: Triple };
@@ -130,7 +137,7 @@ interface Deps {
   /** This browser leads. A guest is given its id and the others by the host's welcome. */
   host: boolean;
   /** The world leads itself: a server is its host, with no player of its own, and runs every monster (src/open/leader.ts). */
-  led?: { hands?: Hands; about?: (from: PlayerId, of: PlayerId, what: Messages['about']['y']) => void };
+  led?: { hands?: Hands; /** Which of what a player's powers show the others see. */ shows?: Pass; about?: (from: PlayerId, of: PlayerId, what: Messages['about']['y']) => void };
   id?: PlayerId;
   /** This player's own. */
   card: Card;
@@ -152,7 +159,7 @@ function newFriend({ id, name, colour, a }: { id: PlayerId; name?: unknown; colo
     x: 0, y: 0, z: 0, yaw: 0, pitch: 0, alive: false, grounded: true, dodging: false, gliding: false, away: false,
     beast: null, hero: 0, weapon: null, level: 1, health: 1, spell: null, swingAt: 0, swingStep: 0, guard: 0, heavy: false, castAt: 0, hurtAt: 0, act: 0, acts: 0, actMs: 0,
     emote: null, deck: null, seen: false,
-    track: [], slip: { x: 0, y: 0, z: 0 }, ahead: Infinity, behind: BEHIND_MS, swings: null, casts: null, hurts: null, emoteAt: -Infinity, pointAt: -Infinity,
+    track: [], slip: { x: 0, y: 0, z: 0 }, ahead: Infinity, behind: BEHIND_MS, swings: null, casts: null, hurts: null, emoteAt: -Infinity, pointAt: -Infinity, jumpedAt: [-Infinity, -Infinity],
   };
 }
 
@@ -193,7 +200,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
   const world = createWorldSync({ host, send, friends: linked, mends, stands, hands: led?.hands });
   dragonFeed.reset();
   if (host) net.dragonMove = (m, a, w) => { for (const f of friends) send(f.id, { t: 'dragon', m, a, w }); };
-  const party = createPartySync({ host, mends, tell: (msg, but) => { if (!host) send(0, msg); else for (const f of friends) if (f.id !== but && f.here) send(f.id, msg); } });
+  const party = createPartySync({ host, mends, pass: led?.shows, tell: (msg, but) => { if (!host) send(0, msg); else for (const f of friends) if (f.id !== but && f.here) send(f.id, msg); } });
   const duel = createDuelRun();
   const vessels = createVesselSync({ host, self: () => id, peers: () => [...links].filter(([k]) => !host || friend(k)?.seen).map(([k, { link }]) => ({ id: k, link })) });
   let tickedAt = 0, glidedAt = 0;
@@ -327,6 +334,11 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
     const ship = b.deck ? deckOf(a.deck) : null, was = { x: f.x, y: f.y, z: f.z }, p = ship ? a.deck! : a, q = ship ? b.deck! : b, turn = Math.min(k, 1);
     const x = p.x + (q.x - p.x) * k, y = p.y + (q.y - p.y) * k, z = p.z + (q.z - p.z) * k, yaw = wrap(p.yaw + wrap(q.yaw - p.yaw) * turn);
     const changed = !!f.deck !== !!ship;
+    if (!ship && !changed && Math.hypot(x - f.x, y - f.y, z - f.z) > JUMP_M) {
+      const now = performance.now();
+      if (now - f.jumpedAt[0] < JUMPS_MS) return;
+      f.jumpedAt = [f.jumpedAt[1], now];
+    }
     f.pitch = a.pitch + (b.pitch - a.pitch) * turn;
     // A move goes on from packet to packet as fast as theirs did, held where it was held; a new one starts when it did, between the two.
     const gone = (b.at - a.at) * k, begun = b.at - a.at - b.actMs;
@@ -418,7 +430,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
     ping(from, { p }) {
       const f = friend(from);
       if (!f || !isPlace(p) || !mayPoint(f)) return;
-      said('ping', { ...f, at: p });
+      if (mayAgain('ping', PINGS_APART_MS)) said('ping', { ...f, at: p });
       for (const o of friends) if (o !== f) send(o.id, { t: 'ping', i: from, p });
     },
     about(from, { i, y }) { if (isInt(i) && i !== from && friend(i) && (y === 'hide' || y === 'show' || y === 'report')) led?.about?.(from, i, y); },
@@ -431,7 +443,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
     look(from, msg) { const f = friend(msg.i); if (f && wear(f, msg)) publish(); },
     again() { party.again(); },
     emote(from, { i, k }) { emoted(i, k); },
-    ping(from, { i, p }) { const f = friend(i); if (f && isPlace(p)) said('ping', { ...f, at: p }); },
+    ping(from, { i, p }) { const f = friend(i); if (f && isPlace(p) && mayAgain('ping', PINGS_APART_MS)) said('ping', { ...f, at: p }); },
     // Known here only by name: the dragon's code may not have loaded, and it checks the name when it takes the move up.
     dragon(from, { m, a, w }) { if (isWord(m) && isPlace(a) && typeof w === 'number' && w >= 0 && w < 5000 && dragonFeed.moves.length < 8) dragonFeed.moves.push({ m, a, w, at: performance.now() }); },
     bye(from, { r }) { ended(r === 'removed' ? 'removed' : 'closed'); },

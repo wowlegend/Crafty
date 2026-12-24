@@ -404,6 +404,7 @@ export function ArmsVfx() {
 
     let nAxe = 0;
     for (const f of flights) {
+      if (f.theirs !== undefined && !f.shown) continue;
       if (f.kind === 'wave') {
         const m = next('wave');
         if (!m) continue;

@@ -26,6 +26,7 @@ import { makeBody, type AgentBody, type Order } from './body.ts';
 import { cellKeyParts } from './cells.ts';
 import { makeLand } from './land.ts';
 import { makeRules, type Placed } from './rules.ts';
+import { makeShows } from './shows.ts';
 import { runWild } from './wild.ts';
 
 export { makeLink };
@@ -81,12 +82,13 @@ export function openWorld(kept: Kept | null, seed: number) {
   const hides = new Map<string, Set<string>>();
   const veil = (one: Here, other: Here) => { if (hides.get(one.key)?.has(other.key)) { one.link.send({ t: 'about', i: other.f.id, y: 'hide' }); other.body?.shun(one.f.id, true); } };
   const wild = runWild(land);
-  const stopSiege = startSiegeDirector();
+  const stopSiege = startSiegeDirector(), shows = makeShows();
   onAct('night.relight', (_, by) => { if (Math.hypot(by.x - HEARTH_BRAZIER.x, by.z - HEARTH_BRAZIER.z) < 12 && relightHearth(store)) net.tell?.(RELIT_NOTICE, 'success'); });
 
   const play = createPlay({
     host: true, card: { name: [0, 0], colour: 0 }, changed() {},
     led: {
+      shows: (from, o, notes) => { const by = here.get(from)?.f; return by?.seen ? shows.pass(from, by, o, notes) : []; },
       about: (from, of, y) => {
         const by = here.get(from), them = here.get(of);
         if (!by || !them) return;
@@ -118,7 +120,7 @@ export function openWorld(kept: Kept | null, seed: number) {
     here.set(f.id, h);
     if (!who.agent) veiled(h);
     const leave = link.onClose;
-    link.onClose = () => { here.delete(f.id); for (const o of here.values()) o.body?.shun(f.id, false); leave?.(); };
+    link.onClose = () => { here.delete(f.id); shows.left(f.id); for (const o of here.values()) o.body?.shun(f.id, false); leave?.(); };
     return h;
   }
 
