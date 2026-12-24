@@ -61,6 +61,18 @@ it('a blow that a rune takes for its own goes through nobody besides', () => {
   expect(calls).toEqual([]);
 });
 
+it('kills whom it leaves nothing, on a friend\'s page too, where the last of it is their host\'s to take', () => {
+  GameMethods.damageMob = ((mob: number, damage: number) => { const e = mobsQuery.entities.find((m) => m.id === mob)!; e.health = Math.max(e.remote ? 1 : 0, e.health - damage); return e; }) as never;
+  const answers = [false, true].map((remote) => [1e4, 1.5].map((health) => {
+    const e = Object.assign(husk(-1.5), { health, maxHealth: 1e4, remote });
+    books.swung(light);
+    const answer = books.hurt(e, 1, { ...light.blow, dir: way } as never, light);
+    books.over();
+    return answer;
+  }));
+  expect(answers).toEqual([[null, 'killed'], [null, 'killed']]);
+});
+
 it('the Echo Bell rings a heavy again once, however many it meets, and no light blow', () => {
   vi.useFakeTimers({ toFake: ['setTimeout'] });
   const { equipment } = useGameStore.getState(), both = [husk(-1.5), husk(-2)], rung: number[] = [];

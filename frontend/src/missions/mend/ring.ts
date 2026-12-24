@@ -119,7 +119,7 @@ export function makeRing({ getState, setState, now, mobs, remove }: MissionDeps<
         s.gameCamera?.rotation.set(0, yaw, 0, 'YXZ');
       } else if (j && !leaving && !s.resumeSpawn) setState({ journey: null });
       const ids = waits();
-      if (!ids.length || !home() || s.missionShot || j || s.resumeSpawn || (s.siege && !s.siege.broken) || blockingSurfaceUp(s) || s.isAlive === false) { since = null; return; }
+      if (!ids.length || !home() || s.missionShot || j || s.resumeSpawn || (s.siege && !s.siege.broken) || blockingSurfaceUp(s) || s.isAlive === false || me().away) { since = null; return; }
       since ??= now();
       if (now() - since < 1100) return;
       show(ids);

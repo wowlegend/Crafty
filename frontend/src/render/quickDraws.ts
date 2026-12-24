@@ -33,7 +33,7 @@ interface RenderObject {
   getNodeBuilderState(): BuilderState; getBindings(): BindGroup[]; getAttributes(): BufferAttribute[]; getVertexBuffers(): BufferAttribute[];
   getIndex(): BufferAttribute | null; getIndirect(): object | null; getDrawParameters(): Drawn | null;
 }
-type Mesh = Object3D & { geometry: BufferGeometry & { indirect?: object | null }; isBatchedMesh?: boolean; occlusionTest?: boolean; pieces?: Pieces; castsOnly?: boolean };
+type Mesh = Object3D & { geometry: BufferGeometry & { indirect?: object | null }; isBatchedMesh?: boolean; isInstancedMesh?: boolean; count?: number; instanceMatrix?: BufferAttribute; occlusionTest?: boolean; pieces?: Pieces; castsOnly?: boolean };
 interface Context { occlusionQueryCount: number; stencil: boolean }
 interface Backend {
   get(key: object): any; has(key: object): boolean; draw(o: RenderObject, info: object): void; updateBinding(b: Binding): void;
@@ -524,6 +524,8 @@ export function installQuickDraws(renderer: QuickRenderer) {
   const direct = renderer._renderObjectDirect;
   renderer._renderObjectDirect = function quickDraw(object, material, scene, camera, lights, group, clipping, pass) {
     if (object.castsOnly && renderer._currentSourceMaterial === null) return; // in the sun's maps three draws a material of its own in this one's place
+    // Asked for one copy more than a mesh has places for, the card draws nothing of the whole picture (WebGPU: the pass is invalid).
+    if (object.isInstancedMesh && object.count! > object.instanceMatrix!.count) object.count = object.instanceMatrix!.count;
     const context = renderer._currentRenderContext;
     if (renderer._currentRenderBundle !== null || camera.isArrayCamera || context.occlusionQueryCount > 0) { direct.call(this, object, material, scene, camera, lights, group, clipping, pass); return; }
     const { renderId } = nodes.nodeFrame;

@@ -19,8 +19,8 @@ const DRIFT_MS = 900;
  *  say it, are a light that flickers. The last word waits, and comes. */
 const TURNS_MS = 500;
 
-/** What a body holds: when each state ends on this browser's clock, their size, and how much of its health its ice is worth. */
-export interface Held { until: number[]; size: number; ice: number }
+/** What a body holds: when each state ends on this browser's clock, their size, how much of its health its ice is worth, and whether a blade lifted it. */
+export interface Held { until: number[]; size: number; ice: number; up?: boolean }
 type Way = [x: number, z: number, size: number];
 /** What others said of a body too soon: how it is to be, each state as the last to change it said, how that state stood here then, and what each
  *  of them has said since the first. */
@@ -37,7 +37,7 @@ interface Deps {
   send: (to: PlayerId, msg: Message) => void;
 }
 
-const heldBy = (e: Mob): Held => ({ until: HELD.map((k) => e[k] ?? 0), size: e.stateSize ?? 1, ice: e.iceShare ?? 1 });
+const heldBy = (e: Mob): Held => ({ until: HELD.map((k) => e[k] ?? 0), size: e.stateSize ?? 1, ice: e.iceShare ?? 1, up: e.thrownUp });
 const within = (v: unknown, lo: number, hi: number) => (isNumber(v) ? Math.min(hi, Math.max(lo, v)) : 1);
 /** The village's people, a crusted guardian and an animal minding its own hold nothing (powers/deeds.ts mayHold). */
 const mayHold = (e: Mob) => isHostile(e) && !e.crusted && !e.isStatic;
@@ -46,8 +46,8 @@ export function createHoldSync({ find, record, heeds, hearers, send }: Deps) {
   const said = new WeakMap<Mob, Held>();
   /** When what each mob holds last began or ended at another's word, and what has been said since, too soon. */
   const turns = new Map<number, { at: number; next: Waiting | null }>();
-  const words = (id: number, { until, size, ice }: Held, now: number, f: Messages['holds']['f'] = null): Message => (
-    { t: 'holds', id, h: until.map((t) => Math.max(0, Math.round(t - now))), z: size, i: ice, f });
+  const words = (id: number, { until, size, ice, up }: Held, now: number, f: Messages['holds']['f'] = null): Message => (
+    { t: 'holds', id, h: until.map((t) => Math.max(0, Math.round(t - now))), z: size, i: ice, f, u: up || undefined });
 
   function tell(e: Mob, now: number, thrown: Messages['holds']['f'] = null) {
     const is = heldBy(e);
@@ -59,6 +59,7 @@ export function createHoldSync({ find, record, heeds, hearers, send }: Deps) {
     const now = worldNow(), burned = (e.burnUntil ?? 0) > now;
     HELD.forEach((k, i) => { e[k] = is.until[i]; });
     e.stateSize = is.size;
+    e.thrownUp = !!is.up;
     // Whose fire it is burns it on their screen; here it only shows.
     if (is.until[0] > now && !burned) e.burnBy = 'friend';
     if (e.frozenUntil! > now) { e.staggerUntil = Math.max(e.staggerUntil ?? 0, e.frozenUntil!); e.windupUntil = 0; e.iceShare = is.ice; }
@@ -70,7 +71,7 @@ export function createHoldSync({ find, record, heeds, hearers, send }: Deps) {
   const differs = (a: number, b: number, now: number) => (a > now) !== (b > now) || (a > now && Math.abs(a - b) > DRIFT_MS);
   /** `was`, but for the states of `is` that `moved`, and its size if that has. */
   const mix = (was: Held, is: Held, moved: readonly boolean[], sized: boolean): Held => (
-    { until: was.until.map((t, i) => (moved[i] ? is.until[i] : t)), size: sized ? is.size : was.size, ice: moved[FROZEN] ? is.ice : was.ice });
+    { until: was.until.map((t, i) => (moved[i] ? is.until[i] : t)), size: sized ? is.size : was.size, ice: moved[FROZEN] ? is.ice : was.ice, up: moved[LIFTED] ? is.up : was.up });
   const holding = (id: number): Held | null => { const e = find(id); return e ? (e.dyingUntil || !mayHold(e) ? null : heldBy(e)) : record(id) ? record(id)!.held ?? NOTHING : null; };
 
   /** `from` says that mob `id` holds `word`, and threw it that `way`. */
@@ -142,10 +143,10 @@ export function createHoldSync({ find, record, heeds, hearers, send }: Deps) {
       const e = find(id), is = e ? heldBy(e) : record(id)?.held, now = worldNow();
       if (is?.until.some((t) => t > now)) send(to, words(id, is, now));
     },
-    heard(from: PlayerId, { id, h, z, i, f }: Heard<'holds'>) {
+    heard(from: PlayerId, { id, h, z, i, f, u }: Heard<'holds'>) {
       if (!isInt(id) || !heeds(from, id) || !Array.isArray(h) || h.length !== HELD.length || !h.every((ms) => isNumber(ms) && ms >= 0)) return;
       const now = worldNow(), way = Array.isArray(f) && f.length === 3 && f.every(isNumber) ? [f[0], f[1], within(f[2], 1, 3)] as Way : null;
-      take(from, id, { until: h.map((ms) => (ms > 0 ? now + Math.min(ms, LONGEST_MS) : 0)), size: within(z, 1, 3), ice: within(i, 0, 1) }, way);
+      take(from, id, { until: h.map((ms) => (ms > 0 ? now + Math.min(ms, LONGEST_MS) : 0)), size: within(z, 1, 3), ice: within(i, 0, 1), up: u === true }, way);
     },
     stop() { net.throws = null; turns.clear(); },
   };

@@ -27,7 +27,7 @@ expect('a client of before says hello', old.result?.protocolVersion === '2025-06
 expect('and its notifications are taken', (await post({ jsonrpc: '2.0', method: 'notifications/initialized' })).status === 202);
 const meta = { 'io.modelcontextprotocol/protocolVersion': '2026-07-28', 'io.modelcontextprotocol/clientCapabilities': {} }, now = (method, more = {}) => ({ 'mcp-protocol-version': '2026-07-28', 'mcp-method': method, ...more });
 const tools = await post({ jsonrpc: '2.0', id: 2, method: 'tools/list', params: { _meta: meta } }, now('tools/list'));
-expect('a client of today lists the tools', tools.result?.tools.length === 10 && tools.result.resultType === 'complete' && tools.result.ttlMs > 0, tools);
+expect('a client of today lists the tools', tools.result?.tools.length === 11 && tools.result.resultType === 'complete' && tools.result.ttlMs > 0, tools);
 expect('one whose headers say something else is refused', (await post({ jsonrpc: '2.0', id: 3, method: 'tools/list', params: { _meta: meta } }, now('tools/call'))).error?.code === -32020);
 expect('and one from a time that has not come is told what there is', (await post({ jsonrpc: '2.0', id: 4, method: 'tools/list', params: { _meta: { ...meta, 'io.modelcontextprotocol/protocolVersion': '2030-01-01' } } })).error?.data?.supported.length === 4);
 const call = (name, args = {}, k = key) => post({ jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name, arguments: args } }, { authorization: `Bearer ${k}` });
@@ -62,13 +62,20 @@ expect('which the person sees', ann.friends().some((f) => f.agent && f.emote?.ki
 expect('it fights, or is told that there is nothing to', await play('fight').then((r) => r.result?.started === 'fight'));
 expect('what makes no sense is told so', (await call('go', { x: 'far' })).result?.isError === true);
 
+expect('it is told the way to old places it has not been to', first.places?.length === 3 && first.places.every((p) => p.kind && p.away > 0), first.places);
+expect('what it built is counted', (await play('look')).deeds?.built >= 3, (await play('look')).deeds);
+await sleep(1500);
+await play('note', { note: 'My tower stands east of the village.' });
+expect('and it is given back what it wrote down, and by nothing else', (await play('look')).note === 'My tower stands east of the village.' && (await call('note', { note: 'x'.repeat(2001) })).result?.isError === true);
+await sleep(1500);
+
 const mine = ann.friends().find((f) => f.agent).id;
 ann.play.about(mine, 'hide');
 await sleep(300);
 expect('a person who wants none of it is not seen or followed by it', !(await play('look')).players.some((p) => p.player === ann.id) && (await play('follow', { player: ann.id })).result?.error);
 
 const { key: next } = await owner.say('agent', { make: true, card: { name: [3, 4], colour: 2 } });
-expect('a new key ends the old one, and the same hero goes on', (await call('look')).status === 401 && await call('look', {}, next).then((r) => r.result.structuredContent.you?.player === more.you.player));
+expect('a new key ends the old one, and the same hero goes on', (await call('look')).status === 401 && await call('look', {}, next).then(({ result: { structuredContent: r } }) => r.you?.player === more.you.player && r.note?.startsWith('My tower') && r.deeds.built >= 3));
 await owner.say('agent', { make: false });
 await sleep(300);
 expect('and its owner stops it, and it is gone', (await call('look', {}, next)).status === 401 && !ann.friends().some((f) => f.agent));

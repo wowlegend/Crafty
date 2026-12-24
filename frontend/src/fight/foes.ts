@@ -162,7 +162,7 @@ export class Foes {
     let k = this.all.get(e.id as number);
     if (!k) {
       const [w, h, d] = bodySizeOf(e), wide = Math.min(w, d) * 0.5 + Math.max(w, d) * 0.5, tall = h * (h > 1.2 ? 1.2 : 1.5);
-      k = { f: makeFighter(e.id as number, 1, { shape: person(tall, wide), material: materialOf(e.type), mass: 1 }), e, seen: 0, harm: false, asked: -1e9, open: -1e9 };
+      k = { f: makeFighter(e.id as number, 1, { shape: person(tall, wide), material: materialOf(e.type), mass: 1 }), e, seen: 0, fell: e.toss && worldNow() - e.toss.at >= e.toss.ms ? e.toss : undefined, harm: false, asked: -1e9, open: -1e9 }; // one who came down before they were near is not told of now
       this.all.set(e.id as number, k);
     }
     const { f } = k;

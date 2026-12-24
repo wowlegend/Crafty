@@ -9,3 +9,6 @@ export async function askAgain<T>(ask: () => Promise<T>, waits: readonly number[
   }
   return ask();
 }
+
+/** `ask`, asked for until it comes: for what nobody would ask for a second time. */
+export const untilItComes = <T>(ask: () => Promise<T>): Promise<T> => askAgain(ask).catch(() => untilItComes(ask));

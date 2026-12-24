@@ -11,6 +11,7 @@ export function useWindowFocused({ finePointer }: { finePointer: boolean }) {
     const onFocus = () => setFocused(true);
     const onBlur = () => setFocused(false);
     window.addEventListener('focus', onFocus);
+    // oxlint-disable-next-line crafty/never -- it asks whether the window has the focus, and nothing is held
     window.addEventListener('blur', onBlur);
     return () => {
       window.removeEventListener('focus', onFocus);

@@ -117,12 +117,12 @@
 
 /* ── The way: the compass strip, and what to do ── */
 .way { position: absolute; left: 50%; top: var(--t); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; width: min(420px, calc(100vw - 480px)); min-width: 200px; }
-.way::before { content: ''; position: absolute; z-index: -1; left: -130px; right: -130px; top: -56px; height: 190px; background: radial-gradient(closest-side, rgb(var(--ui-ink) / 0.44), rgb(var(--ui-ink) / 0.3) 42%, transparent); }
+.way::before { content: ''; position: absolute; z-index: -1; left: -130px; right: -130px; top: -56px; height: 190px; background: radial-gradient(closest-side, rgb(var(--ui-ink) / 0.14), rgb(var(--ui-ink) / 0.09) 42%, transparent); } /* the marks and the line carry their own dark edge: a deeper one here is a smudge on the sky */
 .compass { position: relative; width: 100%; height: 32px; overflow: hidden; }
 .compass-horizon { position: absolute; inset: 0; -webkit-mask-image: linear-gradient(90deg, transparent, #000 20%, #000 80%, transparent); mask-image: linear-gradient(90deg, transparent, #000 20%, #000 80%, transparent); }
 /* Every mark, pip and tick is moved by `transform` alone and is a layer of its own: the way turns with the head, and what turns with the head must not be painted. */
 .compass-ticks { position: absolute; left: 0; width: calc(100% + 2 * var(--tick, 35px)); bottom: 0; height: 6px; will-change: transform; background: repeating-linear-gradient(90deg, rgb(var(--ui-text) / 0.75) 0 1.5px, transparent 1.5px var(--tick, 35px)); filter: drop-shadow(0 0 1px rgb(var(--ui-ink))); }
-.compass-mark { will-change: transform; position: absolute; left: 0; bottom: 7px; height: 24px; display: flex; align-items: center; gap: 4px; white-space: nowrap; font-size: 16px; line-height: 1; }
+.compass-mark { text-shadow: 0 0 2px rgb(var(--ui-ink)), 0 0 5px rgb(var(--ui-ink) / 0.9), 0 1px 12px rgb(var(--ui-ink) / 0.7); will-change: transform; position: absolute; left: 0; bottom: 7px; height: 24px; display: flex; align-items: center; gap: 4px; white-space: nowrap; font-size: 16px; line-height: 1; }
 .compass-mark[data-compass-label='cardinal'] { color: rgb(var(--ui-text) / 0.92); }
 .compass-pip { will-change: transform; position: absolute; left: 0; bottom: 0; width: 3px; height: 7px; margin-left: -1.5px; background: currentColor; box-shadow: 0 0 0 1px rgb(var(--ui-ink) / 0.6); }
 .compass-turn { font-weight: 700; width: 9px; text-align: center; }

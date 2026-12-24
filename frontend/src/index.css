@@ -38,6 +38,7 @@ html[data-shot] body[data-shot-title]::after {
 /* Before a new player's opening film (ui/Curtain.tsx): its first line, on black, while the land wakes. */
 .curtain { position: fixed; inset: 0; z-index: 45; background: #000; display: grid; place-items: center; text-align: center; text-wrap: balance;
   font-family: theme('fontFamily.display'); font-weight: 600; font-size: clamp(19px, min(5.4vh, 4.6vw), 52px); line-height: 1.25; letter-spacing: 0.05em; color: #FFE2A0; }
+.curtain[hidden] { display: none; }
 .curtain > svg { width: min(46vh, 52vw); overflow: visible; translate: 0 -4vh; filter: drop-shadow(0 0 1.6px #FFB347); }
 .curtain path { fill: #FFD98A; animation: curtain-arc 900ms ease-out both, curtain-glow 3s ease-in-out 3.4s infinite; }
 [data-calm] .curtain path { animation: none; }

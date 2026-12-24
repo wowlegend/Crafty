@@ -6,6 +6,7 @@ import { settleBoot } from '../game/worldBoot.ts';
 import { listWorlds } from '../game/worldSaves.ts';
 import { sessionStore } from '../game/worldSwitch.ts';
 import { NoDevice } from '../render/pageDevice.ts';
+import { cardAgain } from '../render/rendererBackend.ts';
 import { Button } from './primitives/index.ts';
 import { isAnyPanelOpen } from './panelState.ts';
 import { Standstill } from './Standstill.tsx';
@@ -14,11 +15,8 @@ const ASK_MS = 4000, BACK_KEY = 'crafty.cardBack', ONCE_IN_MS = 120_000;
 /** While the page stands without a card: the browser is asked every few seconds, and once it has one the page opens anew by itself. Once in two minutes, so that a
  *  card that goes as often as it comes does not turn the page round and round. */
 async function waitForCard(gone: () => boolean) {
-  while (!gone()) {
-    await new Promise((done) => { setTimeout(done, ASK_MS); });
-    if (gone() || document.visibilityState === 'hidden') continue;
-    const card = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' }).catch(() => null);
-    if (!card || card.info?.isFallbackAdapter || gone()) continue;
+  for (; !gone(); await new Promise((done) => { setTimeout(done, ASK_MS); })) {
+    if (document.visibilityState === 'hidden' || !await cardAgain(navigator.gpu) || gone()) continue;
     const tab = sessionStore();
     if (!tab || Date.now() - Number(tab.getItem(BACK_KEY)) < ONCE_IN_MS) return;
     tab.setItem(BACK_KEY, String(Date.now()));
