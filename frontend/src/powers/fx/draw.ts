@@ -98,8 +98,8 @@ export function makeFx(looks: Looks) {
     wrote = 0;
     first = -1;
   };
-  /** `n` thrown out of a place, every way or about `up`. */
   let dark = false; // what is thrown out now has no room for its light (stage.ts Picture calm)
+  /** `n` thrown out of a place, every way or about `up`. */
   const spray = (kind: number, at: Point, n: number, speed: [number, number], c: RGB | [RGB, RGB], size: [number, number], life: [number, number], o: { g?: number; drag?: number; stretch?: number; up?: number; flat?: number; r?: number; wait?: number } = {}) => {
     if (dark && kind === MOTE.glow) return;
     for (let i = 0; i < n; i++) {
