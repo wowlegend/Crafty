@@ -54,13 +54,20 @@ export function ownRed(sha) {
   return api(`repos/${REPO}/actions/runs/${run.id}/jobs?per_page=50`).jobs.some((j) => j.conclusion === 'failure' && j.name !== 'ci ok');
 }
 
-/** 'success' or 'failure', or null when nothing finished in the time: a busy queue is not a red. `restart` starts a run. */
+/** 'success' or 'failure', or null when nothing finished in the time: a busy queue is not a red. `restart` starts a run. One that
+ *  is red by no job's own fault runs its failed jobs once more, as the train's cars do. */
 export async function waitForCi(sha, { minutes = 45, restart = null } = {}) {
   const from = Date.now();
+  let again = false;
   for (let asked = from; Date.now() - from < minutes * 60_000; await sleep(15_000)) {
-    const v = ciVerdict(sha);
-    if (v) return v;
-    if (restart && Date.now() - asked > 3 * 60_000 && !ciRuns(sha).length) {
+    const run = ciRuns(sha)[0];
+    if (run?.status === 'completed' && !(again && run.run_attempt === 1)) { // GitHub can list the first try a moment longer
+      if (run.conclusion === 'success') return 'success';
+      if (again || ownRed(sha)) return 'failure';
+      api(`repos/${REPO}/actions/runs/${run.id}/rerun-failed-jobs`, '-X', 'POST');
+      again = true;
+    }
+    if (restart && !run && Date.now() - asked > 3 * 60_000) {
       restart();
       asked = Date.now();
     }

@@ -234,6 +234,7 @@ async function revert(unit, files) {
   // What is kept back of the day's deployments is for this. A landing nobody has met yet goes without one.
   const live = await liveCommit();
   const met = !live || tryGit('merge-base', '--is-ancestor', unit.after, live) !== null;
+  let late = false;
   try {
     for (let i = 0; i < 3; i++) {
       git('fetch', '--quiet', 'origin', 'main');
@@ -248,13 +249,16 @@ async function revert(unit, files) {
       const sha = git('rev-parse', 'HEAD');
       git('push', '--quiet', '--force', 'origin', `${sha}:refs/heads/${branch}`);
       dispatch('ci.yml', branch);
-      if ((await waitForCi(sha, { minutes: 20, restart: () => dispatch('ci.yml', branch) })) !== 'success') return { why: `the revert is red: ${failedJobs(sha)}` };
+      const word = await waitForCi(sha, { minutes: 20, restart: () => dispatch('ci.yml', branch) });
+      if (word === 'failure') return { why: `the revert is red: ${failedJobs(sha)}` };
+      late = !word; // no machine was free: once more, on main as it is by then
+      if (late) continue;
       if (tryGit('push', '--quiet', 'origin', `${sha}:refs/heads/main`) !== null) {
         if (met) asks(sha);
         return { sha };
       }
     }
-    return { why: 'main kept moving' };
+    return { why: late ? 'its check did not end in an hour' : 'main kept moving' };
   } catch (e) {
     return { why: String(e.stderr || e.message).trim().split('\n').pop() };
   } finally {
