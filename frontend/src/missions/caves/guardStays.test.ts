@@ -33,3 +33,18 @@ it.each([0, 1, 2])('thrown against its walls all through a fight, the guard of c
   expect(lost.slice(0, 5), `${lost.length} of 200 fights`).toEqual([]);
   expect(furthest, 'SETUP: it was thrown as far as the walls').toBeGreaterThan(6);
 });
+
+// Cave 0's own rock at 89.447, 15.491: two of its triangles met over that point, one of them steep, and were read 0.2 mm apart and in the wrong order.
+it('there is no way down through the edge of two triangles inside the rock', () => {
+  const index = createGroundIndex(), rock = [
+    9, 53.67, 15, 9.6926, 53.54, 16, 9.6943, 53.53, 15,
+    9.50553226, 37.4889679, 15.4895926, 9.71813393, 37.09338, 16.0139065, 9.69427776, 37.9153061, 16.0057526,
+    8.96375179, 37.1173363, 15.0657673, 9.71813393, 37.09338, 16.0139065, 9.50553226, 37.4889679, 15.4895926,
+    9, 12, 15, 10, 12, 16, 9, 12, 16,
+    9, 7, 15, 9, 7.2, 16, 10, 7, 16,
+  ];
+  index.setChunk(0, 0, { positions: new Float32Array(rock), indices: new Uint32Array(rock.length / 3).map((_, i) => i) });
+  index.setChunk(0, 1, { positions: new Float32Array(0), indices: new Uint32Array(0) });
+  expect(index.floorAt(9.44682911619616, 15.49142569344573, 8), 'SETUP: the cave under it is there').toBeCloseTo(7.01, 1);
+  expect(index.floorAt(9.44682911619616, 15.49142569344573, 35.9)).toBe(Infinity);
+});
