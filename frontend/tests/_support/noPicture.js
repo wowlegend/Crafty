@@ -8,30 +8,19 @@
  * its pipeline are put off until something is drawn with them: such a card takes a second or more to make one, and the page waits for all of them.
  */
 export function noPicture(on = true) {
-  // What is painted once and kept is: the sky that metal mirrors, blurred by three into a texture of this name. Once: it is painted anew as the sun
-  // goes round, and each time is ten seconds or more of the processor's.
-  // And the smaller sizes of a picture that came from a file: the card draws those itself, once, and without them the ground is black.
-  const later = new WeakMap(), kept = new WeakMap(), smaller = new WeakSet(), empty = new WeakSet(), of = new WeakMap(), drawnTo = new WeakSet(), drawn = new WeakSet(), quiet = new WeakSet(), { GPURenderPassEncoder: Pass, GPUCommandEncoder: Encoder, GPUDevice: Device, GPUTexture: Texture } = window;
+  // What is painted once and kept is: the smaller sizes of a picture that came from a file. The card draws those itself, once, and without them the ground is black.
+  const later = new WeakMap(), smaller = new WeakSet(), empty = new WeakSet(), of = new WeakMap(), drawnTo = new WeakSet(), drawn = new WeakSet(), quiet = new WeakSet(), { GPURenderPassEncoder: Pass, GPUCommandEncoder: Encoder, GPUDevice: Device, GPUTexture: Texture } = window;
   const owed = []; // weakly: what the page drops goes
   if (Pass) {
     const { createView } = Texture.prototype, { beginRenderPass, copyTextureToTexture } = Encoder.prototype, { createShaderModule, createRenderPipeline, createRenderPipelineAsync } = Device.prototype, { setPipeline } = Pass.prototype;
-    Texture.prototype.createView = function view(...a) { const v = createView.apply(this, a); of.set(v, this); if (a[0]?.baseMipLevel > 0) smaller.add(v); if (this.label.startsWith('PMREM')) kept.set(v, `${a[0]?.baseMipLevel ?? 0} ${a[0]?.baseArrayLayer ?? 0}`); return v; };
-    const painted = new WeakMap(), paints = new WeakMap();
-    for (const name of ['draw', 'drawIndexed']) {
-      const real = Pass.prototype[name];
-      Pass.prototype[name] = function draws(...a) { const { side, all } = paints.get(this) ?? {}; all?.add(side); real.apply(this, a); };
-    }
+    Texture.prototype.createView = function view(...a) { const v = createView.apply(this, a); of.set(v, this); if (a[0]?.baseMipLevel > 0) smaller.add(v); return v; };
     const nothing = Object.fromEntries(Object.entries(Object.getOwnPropertyDescriptors(Pass.prototype)).filter(([, how]) => typeof how.value === 'function').map(([name]) => [name, () => {}]));
     Encoder.prototype.beginRenderPass = function begin(how) {
-      const view = [...how.colorAttachments][0]?.view, side = kept.get(view);
-      if (side && !painted.has(of.get(view))) painted.set(of.get(view), new Set());
-      const all = side && painted.get(of.get(view));
-      if (!on || all && !all.has(side) || smaller.has(view) && !drawnTo.has(of.get(view)) || on === 'what was drawn before' && of.has(view) && !drawn.has(of.get(view))) {
+      const view = [...how.colorAttachments][0]?.view;
+      if (!on || smaller.has(view) && !drawnTo.has(of.get(view)) || on === 'what was drawn before' && of.has(view) && !drawn.has(of.get(view))) {
         quiet.delete(this);
         if (of.has(view)) drawn.add(of.get(view));
-        const pass = beginRenderPass.call(this, how);
-        if (all) paints.set(pass, { side, all });
-        return pass;
+        return beginRenderPass.call(this, how);
       }
       // A shadow map is drawn when it is due, not in every frame: one never emptied would hold a picture asked for later in the dark.
       const depth = how.depthStencilAttachment?.view;

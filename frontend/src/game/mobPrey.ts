@@ -9,7 +9,7 @@ import type { Point } from '../types/place.ts';
 export const TURN_AT = 0.6;
 
 /** `vx`, `vz`: how it moves, metres a second. `low`: nearly down, so one fewer dares attack at a time. */
-export interface Prey extends Point { id: number; vx?: number; vz?: number; low?: boolean }
+export interface Prey extends Point { id: number; vx?: number; vz?: number; low?: boolean; /** They stand holding a great blow back. */ holds?: boolean }
 /** The share of its health a player is nearly down at. */
 export const LOW = 0.3;
 

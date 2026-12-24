@@ -20,6 +20,7 @@ import { otherView } from '../fight/viewPick.ts';
 import { useHookButton } from './useHookButton.ts';
 import { GameMethods } from '../GameMethods.ts';
 import { PowerPad } from './touch/PowerPad.tsx';
+import { DrinkPad } from './touch/DrinkPad.tsx';
 import { GuardPad } from './touch/GuardPad.tsx';
 import { useFoeNear } from './touch/fightNow.ts';
 
@@ -251,6 +252,7 @@ function TouchControlsLive({ powersOpen, otherPanelOpen }: Covered) {
           style={{ ...hit, ...THUMB_CLUSTER.action }} />
       )}
       <GuardPad live={active && !panelOpen} />
+      <DrinkPad live={active && !panelOpen} />
       <PowerPad live={active && !panelOpen && !atWheel} />
       {active && !foe && (
         // The hand, where the guard is while a foe is near: it puts the block in hand where the sight is, or opens the chest there.

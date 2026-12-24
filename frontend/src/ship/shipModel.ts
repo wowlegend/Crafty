@@ -10,7 +10,6 @@ import { MAST } from './shipShape.ts';
 import { RIG } from './shipRig.ts';
 import { gaffAt, gaffTwist, jibClew, makeCloth, moveCloth } from './sailCloth.ts';
 import { ghostSails, sailSuit, type Painting } from './sailClothPicture.ts';
-import { mirrorAgain } from '../render/graphicsBack.ts';
 
 /** The file keeps colour as a square root in bytes, so the dark tones do not band; the renderer wants it straight. */
 function straightColour(geometry: THREE.BufferGeometry) {
@@ -41,7 +40,7 @@ function skyMirror() {
   t.wrapS = THREE.RepeatWrapping;
   t.needsUpdate = true;
   t.name = 'ship-sky';
-  return mirrorAgain(t);
+  return t;
 }
 const MIRROR = 0.55;
 /** The daylight that comes through a sail, on whichever side is in shade. */

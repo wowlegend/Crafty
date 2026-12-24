@@ -42,6 +42,7 @@ const loadLate = onceRetrying(() => import('./hudLate.ts'));
 const late = (name: keyof typeof import('./hudLate.ts')) => lazySlot(() => loadLate().then((m) => ({ default: m[name] })));
 const TargetFrame = late('TargetFrame');
 const RadialMinimap = late('RadialMinimap');
+const GreatBar = late('GreatBar');
 
 // The windup chevrons (combat-stance Task 7) load behind a lazy boundary: the combat-stance lane's share of the index
 // chunk is +9,000 B (plan Global Constraints and Task 12 Step 3), and the build with it in the boot chunk measured
@@ -136,6 +137,7 @@ export const Fight = ({ bossSystem, news }: { bossSystem: BossSystem; news?: Rea
     <ToldSlot />
     <HoldBarSlot />
     <TargetFrame />
+    <GreatBar />
     <GiantBarSlot />
     {/* Lazy and in its own boundary: the HUD never waits on it. */}
     {useGameStore(inDragonsFight) && (

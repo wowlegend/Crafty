@@ -4,9 +4,10 @@ import { m } from 'framer-motion';
 import { useGameStore } from '../../store/useGameStore';
 import { amongStrangers } from '../../net/company.ts';
 import { nightsSurvived } from '../../game/bloodMoon.ts';
-import { useT } from '../../i18n/i18n.js';
+import { useT, type Line } from '../../i18n/i18n.ts';
 import { Button } from '../primitives/index.js';
 import { Flame } from '../title/Flame.jsx';
+import { lastFall } from '../../fight/greatFoes.ts';
 import { onTap } from '../../input/touchTap.ts';
 
 const Run = () => {
@@ -24,6 +25,8 @@ const Run = () => {
  *  stick they fell with (input/touchTap.ts). */
 export const DeathScreen = ({ onRespawn }: { onRespawn: () => void }) => {
   const t = useT();
+  // Told kindly, and truly: one that has beaten them twice does hit softer (game/greatOnes.ts eased).
+  const [line] = React.useState<Line>(() => (lastFall.times === 0 ? 'overlay.deathLine' : lastFall.times === 1 ? 'overlay.fellGreat' : 'overlay.fellAgain'));
   return (
     <m.div className="over" data-testid="death-screen" role="alertdialog" aria-label={t('overlay.death')} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.5 }}>
       <div className="over-fire" aria-hidden>
@@ -33,7 +36,7 @@ export const DeathScreen = ({ onRespawn }: { onRespawn: () => void }) => {
         </div>
       </div>
       <h1>{t('overlay.death')}</h1>
-      <p>{t('overlay.deathLine')}</p>
+      <p>{t(line)}</p>
       <Run />
       <Button variant="primary" {...onTap(onRespawn)} data-testid="death-respawn">{t('ui.respawn')}</Button>
     </m.div>
