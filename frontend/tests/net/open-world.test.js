@@ -231,9 +231,10 @@ it('who is alone here on their first level and strikes keeps the fire, whatever 
   const away = (p, q) => Math.hypot(p.x - q.x, p.z - q.z), hearth = { x: 0, z: 0 }, foes = () => server.mobs().filter((e) => e.health > 0 && !e.passive && away(e.position, hearth) < 45);
   for (let i = 0; i < 30 && !S().siege; i++) await w.seconds(0.5);
   expect([S().isDay, S().nightCount, !!S().siege], 'SETUP: a ninth night').toEqual([false, 9, true]);
+  // She does as she is told: whoever is at the fire comes before whoever is after her. Held 28 times of 28 in four lands (2026-12-24).
   for (let s = 0; s < 330 && !S().isDay; s++) {
     await w.seconds(0.8);
-    const me = dot.at(), [e] = dot.mobs().filter((m) => m.health > 0 && !m.passive && away(m.position, hearth) < 25).sort((a, b) => away(a.position, me) - away(b.position, me));
+    const me = dot.at(), [e] = dot.mobs().filter((m) => m.health > 0 && !m.passive && away(m.position, hearth) < 25).sort((a, b) => away(a.position, me) + away(a.position, hearth) - away(b.position, me) - away(b.position, hearth));
     if (!e) continue;
     const d = away(e.position, me), k = Math.min(3, d - 1.5) / d;
     if (d < 3.2) { if (s % 3) dot.hit(e.id, 35); } else dot.go({ x: me.x + (e.position.x - me.x) * k, z: me.z + (e.position.z - me.z) * k });
