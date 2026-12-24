@@ -29,12 +29,14 @@ vi.mock('../../src/render/lightPool.jsx', () => ({ PooledLight: () => null }));
 
 const { Player } = await import('../../src/player/Player.tsx');
 const { PowersRig } = await import('../../src/powers/PowersRig.tsx');
-const { held } = await import('../../src/powers/spells.ts');
+const { hand, held } = await import('../../src/powers/spells.ts');
 const { useInputManager } = await import('../../src/input/InputManager.tsx');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 const { setActive, resetInput } = await import('../../src/input/inputState.ts');
 const { tickWorldClock } = await import('../../src/game/worldClock.ts');
 const { GameMethods } = await import('../../src/GameMethods.ts');
+const { ecs, mobsQuery } = await import('../../src/ecs/world.ts');
+const { mobEntity } = await import('../../src/game/mobTypes.ts');
 
 const FLOOR = 30, S = () => useGameStore.getState();
 let t = 1;
@@ -56,11 +58,12 @@ beforeEach(() => {
   useGameStore.setState(useGameStore.getInitialState(), true);
   useGameStore.setState({ isAlive: true, gameStarted: true, atTitle: false, getMobGroundLevel: () => FLOOR, getMobFloor: () => FLOOR, addNotification() {}, mana: 100, maxMana: 100,
     runeBook: { ...S().runeBook, open: ['fire', 'frost', 'storm', 'void'] } });
+  GameMethods.castWorldRay = (from, way, far) => { const hit = h.world.castRay(new RAPIER.Ray(from, way), far, true, undefined, undefined, undefined, h.body); return hit ? { toi: hit.timeOfImpact } : null; };
   render(<><Keys /><Player isWorldBuilt /><PowersRig looks={{}} /></>);
   act(() => setActive(true));
   run(0.6);
 });
-afterEach(() => { cleanup(); resetInput(); vi.restoreAllMocks(); delete GameMethods.ship; useGameStore.setState(useGameStore.getInitialState(), true); });
+afterEach(() => { cleanup(); resetInput(); vi.restoreAllMocks(); delete GameMethods.ship; delete GameMethods.castWorldRay; for (const e of [...mobsQuery.entities]) ecs.remove(e); useGameStore.setState(useGameStore.getInitialState(), true); });
 
 it('a held flame ends at its own key, not at the second mouse button, and at the window going away', () => {
   key('keydown', 'KeyF');
@@ -123,4 +126,42 @@ it('R wakes the beast on a machine of two frames a second, and R again leaves it
   key('keydown', 'KeyR');
   run(0.2);
   expect(S().beastFormActive).toBe(false);
+});
+
+const lookDown = (pitch) => { h.camera.rotation.set(-pitch, 0, 0, 'YXZ'); run(0.1); };
+const feet = () => { const c = h.body.collider(0); return h.body.translation().y - c.halfHeight() - c.radius() - FLOOR; };
+
+it('a held Storm goes where the look meets the ground, and all the way for a glance ahead', () => {
+  const goes = (pitch) => {
+    act(() => useGameStore.setState({ mana: 100 }));
+    const { z } = h.body.translation();
+    lookDown(pitch);
+    key('keydown', 'Digit3'); run(0.5); key('keyup', 'Digit3'); run(0.5);
+    return z - h.body.translation().z;
+  };
+  for (const pitch of [0, 0.03, 0.06]) expect(goes(pitch), `looking ${pitch} down`).toBeGreaterThan(16);
+  expect(goes(0.25)).toBeCloseTo(1.62 / Math.tan(0.25), 0);
+});
+
+it.each([['fireball', 'fire'], ['iceball', 'ice'], ['arcane', 'arcane']])('a beast (%s) casts from where it is and not from the camera behind it, and lands on its own feet', (activeSpell, form) => {
+  act(() => useGameStore.setState({ ember: 100, activeSpell }));
+  key('keydown', 'KeyR'); key('keyup', 'KeyR');
+  run(3);
+  expect(S().activeBeastForm, 'SETUP: it never turned').toBe(form);
+  lookDown(0.05);
+  const at = h.body.translation(), foe = ecs.add(Object.assign(mobEntity('zombie', 1, new THREE.Vector3(at.x, FLOOR + 0.5, at.z - 6)), { health: 1e6 }));
+  let burnt = 0;
+  GameMethods.damageMob = (_id, n) => { burnt += n; return foe; };
+  key('keydown', 'Digit1'); run(1); key('keyup', 'Digit1'); run(0.2);
+  expect(burnt, 'the flame ends before it').toBeGreaterThan(60);
+  key('keydown', 'Digit4'); run(1.2);
+  expect(hand.mob).toBe(foe);
+  expect(at.z - foe.position.z, 'held behind its back').toBeGreaterThan(3);
+  ecs.remove(foe);
+  key('keyup', 'Digit4'); run(0.5);
+  act(() => useGameStore.setState({ mana: 100 }));
+  key('keydown', 'Digit3'); run(0.5); key('keyup', 'Digit3'); run(0.3);
+  expect(at.z - h.body.translation().z, 'the step never went').toBeGreaterThan(10);
+  expect(feet(), 'set into the ground').toBeGreaterThan(0);
+  delete GameMethods.damageMob;
 });

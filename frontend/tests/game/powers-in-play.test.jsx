@@ -282,7 +282,7 @@ describe('what stands in a spell\'s way', () => {
     for (const [n, el] of [[FIRE, 'fire'], [FROST, 'frost'], [STORM, 'storm'], [VOID, 'void']]) expect(struckBy(n, 100, e), `${el} does not reach it on open ground`).toBeGreaterThan(0);
     run(8000); // what they lit and lifted is over
     e.position.set(0, 0.5, -7);
-    GameMethods.castWorldRay = (_o, d) => ({ toi: 3.2 / -d.z });
+    GameMethods.castWorldRay = (o, d) => (d.z < 0 && o.z > -3 ? { toi: (o.z + 3) / -d.z } : null);
     if (which.startsWith('the')) useGameStore.setState(land);
     else GameMethods.wallBetween = (a, b) => (a.z > -4 && b.z < -4 ? (Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) * (a.z + 4)) / (a.z - b.z) : null);
     for (const [n, el] of [[FIRE, 'fire'], [FROST, 'frost'], [STORM, 'storm'], [VOID, 'void']]) for (const ms of [100, 500]) expect([hand.mob, struckBy(n, ms, e)], `${el}, ${ms > HOLD_MS ? 'held' : 'thrown'}`).toEqual([null, 0]);
