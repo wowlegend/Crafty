@@ -170,6 +170,7 @@ const EN = {
     'ui.respawn': 'Respawn',
     'overlay.deathLine': 'The fire still needs its keeper.',
     'notice.formEnding': 'The change is wearing off',
+    'notice.watch': 'It is behind you. Press {key} to keep your eyes on it',
     'overlay.fellBy': 'Struck down by {who}',
     'overlay.fellGreat': 'Now you know how it strikes. You lost nothing, and your flasks are full.', 'overlay.fellAgain': 'It is tiring of you: it hits softer now. Your flasks are full.',
     // The ending's own words come with its chunk (ui/ending/words.ts); this is said when that chunk will not come.
@@ -343,7 +344,7 @@ const EN = {
     'kite.word.again': 'To fly again, jump from somewhere high and press Space in the air.',
     'notice.power.glider': 'The Ember Kite is yours! Jump from somewhere high, then press Space again to sail. Look down to dive, up to climb.',
     'controls.drink': 'Drink a flask: any lit fire fills all three',
-    'controls.dodge': 'Dodge-roll (at a lunge: perfect)', 'controls.guard': 'Guard, held; raised just in time: parry', 'controls.view': 'Look from behind the hero, or through their eyes',
+    'controls.dodge': 'Dodge-roll (at a lunge: perfect)', 'controls.guard': 'Guard, held; raised just in time: parry', 'controls.watch': 'Keep your eyes on the great one you fight, or let go', 'controls.view': 'Look from behind the hero, or through their eyes',
     'controls.attack': 'Attack (hold: heavy) / mine', 'controls.use': 'Cast; with a block in hand, place it; open what is before you', 'controls.cast': 'Throw the last element again',
     'controls.forcePlace': 'Take a block in hand, or put it back',
     'controls.wear': 'Put on what you have just won', 'prize.wear': 'Put it on', 'prize.later': 'Later', 'prize.over': 'against your {worn}', 'prize.instead': 'in place of {worn}',
