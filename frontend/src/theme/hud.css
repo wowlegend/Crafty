@@ -289,7 +289,7 @@ button.sea-map.cut { position: absolute; }
 }
 @media (max-height: 372px) and (max-width: 780px) and (orientation: landscape) {
   :root { --stick-in: 26px; }
-  .hud[data-hud='short'] .way { width: 150px; } .hud[data-hud='short'] .fight { width: 236px; } .hud[data-hud='short'] .news { max-width: calc(190px + var(--l)); min-width: 0; } .hud[data-hud='short'] .news .notice { font-size: 15px; padding-right: 12px; } .hud[data-hud='short'] .news > :not(:last-child) { display: none; }
+  .hud[data-hud='short'] .way { width: 140px; min-width: 0; } .hud[data-hud='short'] .fight { width: 236px; } .hud[data-hud='short'] .news { max-width: calc(190px + var(--l)); min-width: 0; } .hud[data-hud='short'] .news .notice { font-size: 15px; padding-right: 12px; } .hud[data-hud='short'] .news > :not(:last-child) { display: none; }
   .hud[data-hud='short'] .belt { transform: translateX(calc(-50% - 24px)) scale(0.62); }
 }
 
