@@ -53,12 +53,14 @@ export function readWorld(id: string): WorldSave | null {
   try { return JSON.parse(raw); } catch { return null; }
 }
 
-export function writeWorld(id: string, meta: WorldMeta, saveData: WorldSave, { atAnyCost = true } = {}): boolean {
+/** The world written becomes the first of the index, which is the one the title goes on with; `byAge` puts it among the others by when it was last saved. */
+export function writeWorld(id: string, meta: WorldMeta, saveData: WorldSave, { atAnyCost = true, byAge = false } = {}): boolean {
   // write the blob FIRST and confirm it landed; only then update the index — a quota failure must
   // not leave a dangling index entry pointing at a missing blob. Returns whether both landed: a refused
   // index orphans the blob, and the caller must know the save did not fully land.
   const blob = JSON.stringify({ id, ...meta, ...saveData });
-  const land = () => safeSet(BLOB_PREFIX + id, blob) && saveIndex([{ id, ...meta }, ...listWorlds().filter((w) => w.id !== id)]);
+  const others = listWorlds().filter((w) => w.id !== id), older = byAge ? others.findIndex((w) => (w.saved_at ?? '') <= (meta.saved_at ?? '')) : 0;
+  const land = () => safeSet(BLOB_PREFIX + id, blob) && saveIndex(others.toSpliced(older < 0 ? others.length : older, 0, { id, ...meta }));
   if (land()) return true;
   // A copy kept for later never costs the save of now.
   if (!atAnyCost || !worldCopy()) return false;
