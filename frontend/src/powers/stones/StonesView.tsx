@@ -12,6 +12,7 @@ import { realDelta, worldNow } from '../../game/worldClock.ts';
 import { PaintedTexture } from '../../render/paintedTexture.ts';
 import { PooledLight } from '../../render/lightPool.jsx';
 import { surface, surfacesHere } from '../../render/surface.ts';
+import { makeWarmUp } from '../../render/warmUp.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import type { Choice } from '../book.ts';
 import { isCurse } from '../curses.ts';
@@ -25,6 +26,7 @@ import { LIGHT_MS, clearWaking, light, stepWaking, wakes, wokenBy } from './waki
 mergeStrings(POWER_STRINGS);
 mergeStrings(BOND_STRINGS);
 
+const STUFF = { color: '#8B929E', tile: 1.7, shaded: true, rough: 0.86, opens: true };
 const HIGH = 2.75, WIDE = 1.24, FACE_W = 0.98, FACE_H = 1.47;
 export const toneOf = (c: Choice) => (isCurse(c) ? CURSE_TONE : FAMILY_TONE[familyOf(c)]);
 
@@ -132,7 +134,7 @@ export function StandingStone({ s, i }: { s: Stone; i: number }) {
   });
   return (
     <group ref={root} rotation={[0, facing, 0]} visible={false}>
-      <mesh geometry={kit().stones[i]} material={surface('rock', { color: '#8B929E', tile: 1.7, shaded: true, rough: 0.86, opens: true })} castShadow receiveShadow />
+      <mesh geometry={kit().stones[i]} material={surface('rock', STUFF)} castShadow receiveShadow />
       <mesh geometry={kit().face} material={face} position={[0, 1.68, 0.275]} renderOrder={4} />
       <mesh geometry={kit().tall} material={beam} position={[0, 0, -0.18]} scale={[2.3, 5.2, 1]} renderOrder={5} />
       <PooledLight ref={lamp} position={[0, 1.6, 0.95]} intensity={0} distance={5} color={tone} />
@@ -163,6 +165,20 @@ function Column() {
   );
 }
 
+/** One of each stuff, too small to see, for as long as their programs are being built: or the first stone would be late to its own rising. */
+function Ahead() {
+  const root = useRef<THREE.Group>(null), warm = useMemo(() => makeWarmUp(), []);
+  const mats = useMemo(() => [new THREE.MeshBasicMaterial({ map: kit().beam, transparent: true, depthWrite: false, toneMapped: false, fog: false }), added(kit().beam, { side: THREE.DoubleSide })], []);
+  useEffect(() => () => mats.forEach((m) => m.dispose()), [mats]);
+  useFrame(() => { if (root.current) root.current.visible = warm(); });
+  return (
+    <group ref={root} scale={1e-4} visible={false}>
+      <mesh geometry={kit().stones[0]} material={surface('rock', STUFF)} castShadow receiveShadow frustumCulled={false} />
+      {mats.map((m, i) => <mesh key={i} geometry={kit().face} material={m} frustumCulled={false} renderOrder={4} />)}
+    </group>
+  );
+}
+
 export function Stones() {
   const [up, setUp] = useState<readonly Stone[]>([]), [ready, setReady] = useState(false);
   useEffect(() => {
@@ -177,5 +193,5 @@ export function Stones() {
     stepWaking();
     if (standing.stones !== up) setUp(standing.stones);
   });
-  return <>{up.map((s, i) => <StandingStone key={`${s.c}:${s.x}`} s={s} i={i} />)}<Column /></>;
+  return <>{up.map((s, i) => <StandingStone key={`${s.c}:${s.x}`} s={s} i={i} />)}{ready && <Ahead />}<Column /></>;
 }
