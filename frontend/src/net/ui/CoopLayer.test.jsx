@@ -63,6 +63,15 @@ it('a finger can point at a place, as the N key does', async () => {
   expect(at('coop-emotes')).toBe(null);
 });
 
+it('one whose line dropped can knock again; one whose friend closed the world can only go home', async () => {
+  useCoop.setState({ status: 'ended', problem: 'lost' });
+  await mount();
+  const doors = () => ['coop-again', 'coop-home'].map((id) => !!at(id));
+  expect(doors()).toEqual([true, true]);
+  await act(async () => { useCoop.setState({ problem: 'closed' }); });
+  expect(doors()).toEqual([false, true]);
+});
+
 it('the friend who won a battle is named, though they went home at once', async () => {
   const card = { name: [1, 1], colour: 1 }, winner = { id: 3, name: [2, 2], colour: 2, level: 1, here: true };
   useCoop.setState({ card, friends: [winner] });

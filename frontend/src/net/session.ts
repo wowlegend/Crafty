@@ -502,6 +502,9 @@ export function goHome() {
   location.assign(location.pathname);
 }
 
+/** To the same friend's door, which the address still names. */
+export const knockAgain = () => location.reload();
+
 /* ---------- both ---------- */
 
 let emotedAt = 0;
