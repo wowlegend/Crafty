@@ -4,6 +4,7 @@ import { isLandmarkChunk } from '../../src/world/landmarks.js';
 import { surfaceBlockAt, seedClimate, continentAt } from '../../src/world/climate.js';
 import { onStrand } from '../../src/world/landmarkGrade.js';
 import { seaClearHere } from '../../src/sea/seaClear.js';
+import { trodden } from '../../src/world/trails.ts';
 
 /**
  * ONE FACT, ONE PREDICATE: WHERE IS A LANDMARK? (AUDIT:ultra:ultra-player-world-6)
@@ -119,5 +120,22 @@ describe('the finder follows the seed it is asked under', () => {
     const moved = first.filter((a, i) => a !== other[i]).length;
     expect(moved, 'probes whose answer depends on the seed (zero means the cache cannot be told from a constant)').toBeGreaterThanOrEqual(10);
     expect(again).toEqual(first);
+  });
+});
+
+describe('a trodden trail from the village', () => {
+  it('goes only to a stone that stands there, in every world', () => {
+    const near = hashed.filter(([cx, cz]) => Math.hypot(centre(cx), centre(cz)) < 170), lost = [];
+    let led = 0;
+    for (const seed of [12345, 777, 3, 41, 905, 20261224]) {
+      seedClimate(seed);
+      for (const [cx, cz] of near) {
+        const back = 1 - 5 / Math.hypot(centre(cx), centre(cz)), path = trodden(centre(cx) * back, centre(cz) * back);
+        if (standsOnLand(cx, cz)) led += path > 0.5 ? 1 : 0;
+        else if (path > 0) lost.push(`seed ${seed}: chunk (${cx}, ${cz})`);
+      }
+    }
+    expect(led, 'SETUP: no trail was found at the stones that stand').toBeGreaterThan(10);
+    expect(lost).toEqual([]);
   });
 });

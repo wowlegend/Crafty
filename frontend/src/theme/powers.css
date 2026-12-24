@@ -79,4 +79,4 @@
   .choice h2 { font-size: 24px; } .choice > p { display: none; } .choice-cards { margin-top: 6px; gap: 10px; } .choice-card.cut { width: 240px; padding: 10px 14px; gap: 3px; } .choice-art { padding: 0; } .choice-art svg { width: 62px; height: 62px; } .choice-what { font-size: 15px; min-height: 0; } .choice-card b { font-size: 20px; }
 }
 @media (max-height: 380px) { .element { flex-direction: row; gap: 5px; text-align: left; } .element svg { width: 19px; height: 19px; } }
-@media (prefers-reduced-motion: reduce) { .heart > svg, .choice-card.cut { animation: none; } }
+[data-calm] :is(.heart > svg, .choice-card.cut) { animation: none; }
