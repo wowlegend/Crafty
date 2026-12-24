@@ -4,6 +4,7 @@ import { useMemo, type ReactNode } from 'react';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { spare } from '../utils/turns.ts';
 import { surface, type SurfaceKind, type SurfaceLook } from '../render/surface.ts';
 
 type Vec3 = readonly [number, number, number];
@@ -89,12 +90,11 @@ const coralShape = (seed: number) => once(`coral ${seed}`, () => {
 /** A knuckle of coral, `scale` metres round, its fingers paler than its root: one mesh. */
 export const Coral = ({ seed = 0, ...rest }: Placed & { seed?: number }) => <Worn geometry={coralShape(seed)} look={CORAL} {...rest} />;
 
-/** Makes the shapes that take milliseconds each, one to an idle moment, so the walk up to a site does not stop for them. One that
+/** Makes the shapes that take milliseconds each, one to a spare frame, so the walk up to a site does not stop for them. One that
  *  answers false has more to do and is asked again. */
-export function makeShapesAhead(more: readonly (() => unknown)[] = [], whenIdle: (work: () => void) => void = (work) => ('requestIdleCallback' in globalThis ? requestIdleCallback(work, { timeout: 4000 }) : setTimeout(work, 50))) {
-  const left = [0, 1, 2, 3].flatMap((seed) => [(): unknown => rockShape(seed), (): unknown => coralShape(seed)]).concat(more);
-  const next = () => { if (left[0]?.() !== false) left.shift(); if (left.length) whenIdle(next); };
-  whenIdle(next);
+export function makeShapesAhead(more: readonly (() => unknown)[] = [], wait = spare) {
+  const make = (shape: () => unknown): Promise<unknown> => wait().then(() => (shape() === false ? make(shape) : null));
+  for (const shape of [0, 1, 2, 3].flatMap((seed) => [(): unknown => rockShape(seed), (): unknown => coralShape(seed)]).concat(more)) void make(shape);
 }
 
 /** A bell's outline from lip to crown, for one a metre tall and one wide at the lip: a thick lip, two cast bands. */
