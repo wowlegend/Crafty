@@ -27,11 +27,15 @@ import { onGraphicsBack } from '../render/graphicsBack.ts';
 import { FarBuilds } from './FarBuildsView.tsx';
 import { FarTrees } from './FarTreesView.tsx';
 import { createFarRange } from './farRange.ts';
+import { wayToCrown } from './crown.ts';
+import { thunderOf } from './crownFall.ts';
 import { IslebackView } from './IslebackView.tsx';
 import { TorrentsView } from '../render/TorrentsView.tsx';
 import { realDelta } from '../game/worldClock.ts';
 
 type Tier = 'low' | 'med' | 'high';
+/** Where the great mountain is heard from: this far on the way to it, so that it comes from its side of the sky. */
+const CROWN_VOICE_M = 40;
 /** By tier: the grid's stride in cells, and how far single trees stand (all of them, then a thinned share), metres. */
 export const FAR_TIERS: Readonly<Record<Tier, { step: number; trees: readonly [all: number, thinned: number] }>> = {
   low: { step: 2, trees: [200, 420] },
@@ -187,6 +191,13 @@ export function FarLand({ renderDistance }: { renderDistance: number }) {
 
   useFrame((_, frameDelta) => {
     range.follow(camera.position, realDelta(frameDelta));
+    const blow = thunderOf();
+    if (blow) {
+      const g = useGameStore.getState(), way = wayToCrown(blow.piece), from = camera.position.toArray().map((v, i) => v + way[i]! * CROWN_VOICE_M) as [number, number, number];
+      g.playSpatialSound?.('thunder', from, 0.6, CROWN_VOICE_M, false);
+      g.playSpatialSound?.('stoneRoll', from, 0.45, CROWN_VOICE_M, false);
+      g.triggerCameraShake?.(1.2 * blow.force);
+    }
     const s = source, { x, z } = camera.position;
     forest.value.set(trees[0] * 0.62, trees[0] * 1.02);
     setKeyLight(skyFrameRef.current.keyDir);
