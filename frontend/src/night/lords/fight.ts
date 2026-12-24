@@ -40,6 +40,7 @@ const FED_MOST = 6;
 /** How often a spell comes back, at most, and how a thrown one flies. */
 const THROW = Object.freeze({ everyMs: 420, mps: 15, lifeMs: 2600, reach: 0.95, share: 0.75 });
 /** Dives: the first, then between two; how long it goes under, how fast, the tell and how far it strikes as it comes up. */
+const ANGRY = Object.freeze({ at: 0.5, breathMs: 260 });
 const DIG = Object.freeze({ firstMs: 7000, everyMs: 10500, underMs: 2100, mps: 8.5, tellMs: 850, r: 3.6, openMs: 1500, bumpMs: 3600, hurt: 1.35 });
 const VEIL = Object.freeze({ lightM: 8, fireM: 4.5, spellM: 5, litMs: 1500 });
 /** A thirst: the first, then between two; the longest walk, a mouthful, and how long it is off its drink after a great blow. */
@@ -52,7 +53,7 @@ const RISE = Object.freeze({ liesMs: 2500, share: 0.45, lightM: 11 });
 /** What the body's own browser remembers of it. */
 interface Own {
   at: number; openUntil: number; brittleUntil: number; chill: number; wear: number; fed: number; size: number; damage: number;
-  thrownAt: number; digAt: number; digEnd: number; rises: number; riseAt: number; bumped: boolean; free: Flat | null;
+  angry: boolean; thrownAt: number; digAt: number; digEnd: number; rises: number; riseAt: number; bumped: boolean; free: Flat | null;
   litUntil: number; thirstAt: number; thirstEnd: number; sipAt: number; aloneAt: number;
   hits: Record<string, number>; stoleAt: number; tossAt: number; lamps: number; due: number;
 }
@@ -94,7 +95,7 @@ function ownOf(e: Mob, now: number): Own {
   if (!o) {
     own.set(e.id, (o = {
       at: now, openUntil: 0, brittleUntil: 0, chill: 0, wear: 0, fed: Number(e.missionFed) || 0, size: Number(e.missionSize) || 1, damage: e.damage,
-      thrownAt: 0, digAt: now + DIG.firstMs, digEnd: 0, rises: 0, riseAt: 0, bumped: false, free: null,
+      angry: false, thrownAt: 0, digAt: now + DIG.firstMs, digEnd: 0, rises: 0, riseAt: 0, bumped: false, free: null,
       litUntil: 0, thirstAt: now + THIRST.firstMs, thirstEnd: 0, sipAt: 0, aloneAt: 0, hits: {}, stoleAt: 0, tossAt: 0, lamps: Number(e.missionLamps) || 0, due: 0,
     }));
   }
@@ -215,6 +216,11 @@ function step(e: Mob, o: Own, now: number, dt: number) {
     castHazard({ kind: 'slam', x: e.position.x, y: e.position.y - 0.5, z: e.position.z, r: 5, warnMs: 800, damage: Math.round(e.damage * 1.2), owner: null });
     return;
   }
+  // Half of it gone, it hardly draws breath between its blows.
+  const angry = e.health < e.maxHealth * ANGRY.at;
+  if (angry && !o.angry) { sound('lordRoar', chest(e), 0.9, 0, 80); show('ring', 'fire', e.position, 760, 6); useGameStore.getState().triggerCameraShake?.(0.8); }
+  o.angry = angry;
+  if (angry && !e.act && (e.readyAt ?? 0) > now + ANGRY.breathMs) e.readyAt = now + ANGRY.breathMs;
   if (e.missionOpen && now > o.openUntil) { e.missionOpen = false; sound('rune', chest(e), 0.7); }
   // Whatever makes it reel, a parry or its poise, brings its guard down with it.
   if (reeling && !e.missionOpen && (has('mirrored') || has('stone')) && (e.staggerUntil ?? 0) - now > 600) opens(e, o, now);

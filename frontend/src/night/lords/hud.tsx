@@ -29,10 +29,10 @@ const answered = (n: Nature, up: readonly Mob[]) => (
       : n === 'digging' ? up.every((e) => !e.missionGone) : up.every((e) => !e.missionThirst));
 
 /** What changed on the bodies since the last look, in a word: the same on every friend's screen. */
-type Was = { parts: number; open: boolean; brittle: boolean; stolen: string; lamps: number; gone: string; thirst: boolean; sips: number; up: boolean };
+type Was = { parts: number; open: boolean; brittle: boolean; stolen: string; lamps: number; gone: string; thirst: boolean; sips: number; up: boolean; low: boolean };
 const look = (up: readonly Mob[]): Was => ({
   parts: up.length, open: up.some((e) => e.missionOpen), brittle: up.some((e) => e.missionBrittle), stolen: String(up.find((e) => e.missionStolen)?.missionStolen ?? ''), lamps: Number(up[0]?.missionLamps) || 0,
-  gone: String(up.find((e) => e.missionGone)?.missionGone ?? ''), thirst: up.some((e) => e.missionThirst), sips: up.reduce((n, e) => n + (Number(e.missionSips) || 0), 0), up: up.some((e) => e.missionUp),
+  gone: String(up.find((e) => e.missionGone)?.missionGone ?? ''), thirst: up.some((e) => e.missionThirst), sips: up.reduce((n, e) => n + (Number(e.missionSips) || 0), 0), up: up.some((e) => e.missionUp), low: up.length === 1 && up[0].health < up[0].maxHealth / 2,
 });
 function wordOf(a: Was, b: Was, up: readonly Mob[]): [string, string] | null {
   if (b.gone === 'dug' && a.gone !== 'dug') return ['dives', ''];
@@ -46,6 +46,7 @@ function wordOf(a: Was, b: Was, up: readonly Mob[]): [string, string] | null {
   if (b.sips > a.sips) return ['drinks', ''];
   if (b.thirst && !a.thirst) return ['thirsts', ''];
   if (a.thirst && !b.thirst) return ['drives', ''];
+  if (b.low && !a.low && a.parts === b.parts) return ['rages', ''];
   if (b.lamps < a.lamps) return [b.lamps ? 'lamp' : 'lamps', ''];
   return null;
 }

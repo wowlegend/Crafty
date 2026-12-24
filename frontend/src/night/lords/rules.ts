@@ -128,13 +128,16 @@ export function returned(lord: Lord, how: 'fell' | 'fire', { seed, tally = {} }:
 
 /** How much of a body each nature leaves it: what takes the player time some other way needs less of it. */
 const LEAVES: Readonly<Record<Nature, number>> = { unburnt: 1, mirrored: 0.95, stone: 0.72, many: 0.82, thirsting: 0.95, tethered: 0.7, digging: 0.78, veiled: 0.85, thieving: 0.95, twice: 0.72 };
-const STANDS = Object.freeze({ health: 4200, damage: 25, meetsHit: 0.92, meetsHold: 0.8, aNightHealth: 0.05, aNightDamage: 0.035, nights: 14 });
-/** What a lord has of health, and what its blows cost, before players this many times a beginner. One that has won comes no stronger: it knows more. */
+const STANDS = Object.freeze({ health: 5200, damage: 30, firstHealth: 0.85, firstDamage: 0.66, meetsHit: 0.92, meetsHold: 0.8, aNightHealth: 0.05, aNightDamage: 0.035, nights: 14 });
+/**
+ * What a lord has of health, and what its blows cost, before players this many times a beginner. A world's first is gentler, for whoever has held a sword for
+ * ten minutes. One that has won comes no stronger: it knows more.
+ */
 export function strengthOf({ type, night, natures }: Pick<Lord, 'type' | 'night' | 'natures'>, might: Might) {
-  const past = Math.min(STANDS.nights, Math.max(0, night - 1)), { heft, arm } = BODIES[type];
+  const past = Math.min(STANDS.nights, Math.max(0, night - 1)), first = night <= 1, { heft, arm } = BODIES[type];
   return {
-    health: Math.round(Math.min(60000, STANDS.health * heft * might.hit ** STANDS.meetsHit * (1 + STANDS.aNightHealth * past) * natures.reduce((k, n) => k * LEAVES[n], 1))),
-    damage: Math.round(Math.min(250, STANDS.damage * arm * might.hold ** STANDS.meetsHold * (1 + STANDS.aNightDamage * past))),
+    health: Math.round(Math.min(60000, STANDS.health * (first ? STANDS.firstHealth : 1) * heft * might.hit ** STANDS.meetsHit * (1 + STANDS.aNightHealth * past) * natures.reduce((k, n) => k * LEAVES[n], 1))),
+    damage: Math.round(Math.min(250, STANDS.damage * (first ? STANDS.firstDamage : 1) * arm * might.hold ** STANDS.meetsHold * (1 + STANDS.aNightDamage * past))),
   };
 }
 
