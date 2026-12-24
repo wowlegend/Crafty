@@ -4,7 +4,7 @@ import { atRest, buildsWhile, shown, spare, turn, worldSeen } from './turns.ts';
 const frames = new Map<number, (at: number) => void>();
 let asked = 0, now = 0;
 /** A frame `ms` after the last, and what its drawing leaves behind it. */
-const frame = async (ms = 16) => { now += ms; const all = [...frames.values()]; frames.clear(); for (const f of all) f(now); await vi.advanceTimersByTimeAsync(0); };
+const frame = async (ms = 16) => { now += ms; const all = [...frames.values()]; frames.clear(); for (const f of all) f(now); await vi.advanceTimersByTimeAsync(4); };
 
 describe('getting ready while the game is played', () => {
   beforeEach(() => {
@@ -15,16 +15,26 @@ describe('getting ready while the game is played', () => {
   });
   afterEach(() => { worldSeen(null); vi.useRealTimers(); vi.unstubAllGlobals(); });
 
-  it('goes a piece to a frame, what is wanted before what can wait', async () => {
+  it('goes a few small pieces to a frame, what is wanted before what can wait', async () => {
     worldSeen(true);
     const done: string[] = [];
     void spare().then(() => done.push('stone'));
-    void turn().then(() => done.push('hero'));
-    void turn().then(() => done.push('wolf'));
-    const seen: string[] = [];
-    for (let i = 0; i < 12 && done.length < 3; i++) { await frame(); seen.push(done.join(' ')); }
-    expect(done).toEqual(['hero', 'wolf', 'stone']);
-    expect(seen.filter(Boolean).length, 'never two in one frame').toBeGreaterThanOrEqual(3);
+    for (const name of ['hero', 'wolf', 'ox', 'boar', 'spider']) void turn().then(() => done.push(name));
+    const seen: number[] = [];
+    for (let i = 0; i < 12 && done.length < 6; i++) { await frame(); seen.push(done.length); }
+    expect(done).toEqual(['hero', 'wolf', 'ox', 'boar', 'spider', 'stone']);
+    expect(Math.max(...seen.map((n, i) => n - (seen[i - 1] ?? 0)))).toBe(4);
+  });
+
+  it('goes a piece that takes long alone', async () => {
+    worldSeen(true);
+    let done = 0;
+    const now = vi.spyOn(performance, 'now');
+    for (let i = 0; i < 3; i++) void turn().then(() => { done++; const at = performance.now(); now.mockImplementation(() => at + 9); });
+    const seen: number[] = [];
+    for (let i = 0; i < 12 && done < 3; i++) { await frame(); if (done !== seen.at(-1)) seen.push(done); }
+    now.mockRestore();
+    expect(seen.filter(Boolean)).toEqual([1, 2, 3]);
   });
 
   it('keeps the recorded sounds off the line until the first picture, and then lets them all come', async () => {
@@ -63,14 +73,14 @@ describe('getting ready while the game is played', () => {
   it('comes to take every frame of a slow machine, and still rests after one that is long there', async () => {
     worldSeen(true);
     let done = 0;
-    for (let i = 0; i < 40; i++) void turn().then(() => { done++; });
+    for (let i = 0; i < 160; i++) void turn().then(() => { done++; });
     for (let i = 0; i < 20; i++) await frame(90);
     const from = done;
     for (let i = 0; i < 6; i++) await frame(90);
-    expect(done - from).toBe(6);
-    await frame(300); expect(done - from).toBe(6);
-    await frame(90); expect(done - from).toBe(7);
-    while (done < 40) await frame(90);
+    expect(done - from).toBe(24);
+    await frame(300); expect(done - from).toBe(24);
+    await frame(90); expect(done - from).toBe(28);
+    while (done < 160) await frame(90);
   });
 
   it('holds nothing up before the world is drawn but what can wait, and goes on in a page nobody looks at', async () => {
