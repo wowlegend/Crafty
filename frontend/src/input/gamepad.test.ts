@@ -2,6 +2,7 @@
 // A controller plays by the same presses the keys and the mouse send, and walks a menu by where things lie.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GameMethods } from '../GameMethods.ts';
+import { t } from '../i18n/i18n.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { installPrimaryMouse } from './compatMouse.ts';
 import { B, eased, nearest, padPlay, PadReader, startPads } from './gamepad.ts';
@@ -139,6 +140,12 @@ describe('a menu', () => {
     const all = [at_(0, 0), at_(120, 0), at_(0, 50), at_(120, 50), at_(260, 400)];
     const from = (i: number, way: 'up' | 'down' | 'left' | 'right') => { const rest = all.filter((_, k) => k !== i), n = nearest(all[i].r, way, rest); return n < 0 ? -1 : all.indexOf(rest[n]); };
     expect([from(0, 'right'), from(0, 'down'), from(3, 'left'), from(3, 'up'), from(3, 'down'), from(0, 'left')]).toEqual([1, 2, 2, 1, 4, -1]);
+  });
+  it('a line that names a key names the button that does its work', () => {
+    expect(t('notice.power.hook')).toContain('press Q');
+    setPadHeld('xbox');
+    expect(t('notice.power.hook')).toContain('press Y');
+    expect(t('notice.tip.dodge')).toContain('Dodge (B)');
   });
   it('B goes back', () => { setActive(false); read(); setPadHeld('xbox'); read([B.east]); expect(heard()).toBe('+Escape -Escape'); });
   it('the right stick reads down a page that has nothing to press, and only the list in hand where there is one', () => {
