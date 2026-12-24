@@ -241,7 +241,9 @@ export class CloudMap {
   column = 0;
   slice = FIRST;
   marching = false;
-  built = false; // the march's program
+  built = false; // the march's program is asked for
+  building = false; // and is not there yet
+  round = 0; // the card's late answers count for the march they were about: another tier or another card begins a new one
   fresh = true;
   blank = new THREE.DataTexture(new Uint8Array(4), 1, 1);
   older = texture(this.blank);
@@ -256,8 +258,15 @@ export class CloudMap {
   sizeNew = uniform(new THREE.Vector2(1, 1));
   constructor() {
     this.blank.needsUpdate = true;
-    onGraphicsBack(() => { this.fresh = true; this.marching = this.built = false; });
+    onGraphicsBack(() => {
+      this.fresh = true;
+      this.begin();
+      this.old = this.new = null; // what they showed went with the card
+      this.older.value = this.newer.value = this.blank;
+    });
   }
+
+  private begin() { this.round += 1; this.marching = this.built = this.building = false; }
 
   setTier(name: Tier) {
     const t = CLOUD_TIERS[name] ?? CLOUD_TIERS.med;
@@ -276,7 +285,7 @@ export class CloudMap {
     this.material = material;
     this.u = u;
     this.quad = new QuadMesh(material);
-    this.built = false;
+    this.begin();
     this.next = 2;
     this.fresh = true;
   }
@@ -317,8 +326,9 @@ export class CloudMap {
     const { queue } = (renderer.backend as { device?: GPUDevice }).device ?? {};
     if (!queue) return;
     this.marching = true;
-    const since = performance.now();
+    const since = performance.now(), { round } = this;
     queue.onSubmittedWorkDone().then(() => {
+      if (this.round !== round) return;
       this.marching = false;
       const fits = this.slice * Math.min(1.5, Math.max(0.5, SOON / (performance.now() - since)));
       this.slice = Math.round(Math.min(MOST, Math.max(FEWEST, fits)));
@@ -334,11 +344,11 @@ export class CloudMap {
     if (!drawCloudField(renderer, now) || !this.tier) return;
     const [width] = this.tier.size;
     if (!this.built && !now) {
-      this.built = this.marching = true;
-      const { quad } = this;
-      void buildAhead(renderer, () => this.paint(renderer, 0, 1)).then(() => { if (this.quad === quad) this.marching = false; });
+      this.built = this.building = true;
+      const { round } = this;
+      void buildAhead(renderer, () => this.paint(renderer, 0, 1)).then(() => { if (this.round === round) this.building = false; });
     }
-    if (this.marching && !now) { this.fresh ||= jump; this.show(state); return; }
+    if ((this.marching || this.building) && !now) { this.fresh ||= jump; this.show(state); return; }
     if (this.fresh || jump) { this.hurry = true; this.column = 0; this.fresh = false; }
     if (this.column === 0) this.open(state);
     const to = now ? width : Math.min(width, this.column + Math.min(this.slice, Math.ceil(width / (this.hurry ? HURRY : this.tier.frames))));
