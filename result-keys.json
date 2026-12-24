@@ -1,0 +1,150 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 7,
+ "of": 7,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 4.95,
+   "real": 11.885399999999994,
+   "did": {
+    "steps": 150,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Everfrost",
+    "dug": 1
+   },
+   "game": 33.165,
+   "real": 30.726200000000013,
+   "did": {
+    "steps": 1005,
+    "swings": 30,
+    "casts": 7,
+    "dodges": 3,
+    "roars": 1,
+    "jumps": 2,
+    "metres": 161
+   },
+   "said": [
+    "12s a blow dug the ground, at a zombie 4.0 m off, -1.0 m up, with 80 left"
+   ]
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 4,
+    "coins": 65,
+    "at": "8",
+    "left": 16
+   },
+   "game": 67.425,
+   "real": 4.397899999999995,
+   "did": {
+    "steps": 225,
+    "metres": 52
+   },
+   "said": [
+    "115s put away for 1 minutes on open ground, and all stood as it was left"
+   ]
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "goods:chest",
+    "weapon": "Everfrost"
+   },
+   "game": 6.501,
+   "real": 2.151100000000006,
+   "did": {
+    "steps": 197,
+    "metres": 39
+   },
+   "said": []
+  },
+  {
+   "name": "works",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tree": "oak",
+    "chops": 4,
+    "wood": 3,
+    "dug": 14,
+    "built": 4,
+    "broken": 4
+   },
+   "game": 22.506,
+   "real": 8.793699999999983,
+   "did": {
+    "steps": 682,
+    "metres": 35
+   },
+   "said": []
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 43,
+    "steps": 29,
+    "health": 300
+   },
+   "game": 9.768,
+   "real": 2.992,
+   "did": {
+    "steps": 296,
+    "jumps": 1,
+    "metres": 90
+   },
+   "said": []
+  },
+  {
+   "name": "powers",
+   "ok": true,
+   "error": null,
+   "out": {
+    "casts": 30,
+    "lit": 6,
+    "blows": 0,
+    "grown": 4,
+    "greats": 1,
+    "burst": 0,
+    "felled": 5
+   },
+   "game": 1550.724,
+   "real": 104.88579999999999,
+   "did": {
+    "steps": 10628,
+    "swings": 14,
+    "casts": 34,
+    "dodges": 3,
+    "roars": 2,
+    "jumps": 4,
+    "falls": 1,
+    "metres": 761
+   },
+   "said": [
+    "1522s put away for 20 minutes in a fight, and all stood as it was left",
+    "1578s fell: {\"at\":[-5.9,52.9,-10.2],\"health\":\"0/320\",\"alive\":false,\"level\":5,\"coins\":178,\"day\":false,\"night\":1,\"story\":{\"index\":2},\"missionHere\":null,\"foes\":[\"emberhusk 2 m\",\"zombie 4 m\",\"zombie 4.2 m\",\"emberhusk 4.9 m\"],\"panel\":[]}"
+   ]
+  }
+ ],
+ "turned": []
+}
