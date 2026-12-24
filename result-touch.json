@@ -1,0 +1,423 @@
+{
+ "area": "world",
+ "hands": "touch",
+ "results": [
+  {
+   "id": "world-block-gold",
+   "does": "gold is laid as itself, costs one, and comes back when it is broken",
+   "proves": [
+    "world-build-block-iron"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "18s fell: {\"at\":[10.5,53,10.5],\"health\":\"315/315\",\"alive\":false,\"level\":8,\"coins\":796,\"day\":true,\"night\":3,\"story\":{\"index\":3},\"missionHere\":\"pup\",\"goal\":null,\"record\":{\"heard\":false,\"seen\":true,\"found\":true,\"pack\":true,\"pet\":true,\"done\":true,\"way\":7,\"calm\":3},\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 3.399,
+   "real": 22.403299999999987
+  },
+  {
+   "id": "world-block-cactus",
+   "does": "cactus is laid as itself, costs one, and comes back when it is broken",
+   "proves": [
+    "world-build-block-cactus"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "21s fell: {\"at\":[131.5,101.9,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 2.079,
+   "real": 4.525900000000023
+  },
+  {
+   "id": "world-block-lantern",
+   "does": "lantern is laid as itself, costs one, and comes back when it is broken",
+   "proves": [
+    "world-build-block-iron"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "23s fell: {\"at\":[131.5,101.9,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 2.079,
+   "real": 3.1827000000000116
+  },
+  {
+   "id": "world-built-is-kept",
+   "does": "what was dug and built is there after the page was closed and opened again",
+   "proves": [
+    "world-dig-saved"
+   ],
+   "limit": 180,
+   "reload": true,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [],
+   "game": 4.521,
+   "real": 27.736799999999988
+  },
+  {
+   "id": "world-kite-verbs",
+   "does": "under the kite a dodge slips aside, a spell and a blow go, and the flight goes on",
+   "proves": [
+    "world-kite-dodge",
+    "world-kite-attack-air",
+    "powers-spell-swimming",
+    "fight-mix-kite-attack"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "BAD",
+   "bad": [
+    "no spell from under the kite"
+   ],
+   "notes": [],
+   "game": 5.214,
+   "real": 26.4645,
+   "first": [
+    "no spell from under the kite"
+   ]
+  },
+  {
+   "id": "world-saved-in-flight",
+   "does": "a page closed in flight opens with the hero over the same place, falling, and they land unhurt",
+   "proves": [
+    "world-mix-save-in-air",
+    "fight-load-in-air"
+   ],
+   "limit": 180,
+   "reload": true,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [],
+   "game": 4.62,
+   "real": 18.132600000000036
+  },
+  {
+   "id": "world-mount-cliff",
+   "does": "ridden off a cliff fifty metres high, mount and rider land together, unhurt",
+   "proves": [
+    "world-mount-cliff"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "15s fell: {\"at\":[120.1,31,122.3],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 12.111,
+   "real": 40.736400000000025
+  },
+  {
+   "id": "world-hook-button",
+   "does": "the hook's button comes on the screen as the hook is won",
+   "proves": [
+    "world-hook-button"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "27s fell: {\"at\":[131.4,48.2,45.1],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 0.825,
+   "real": 2.701
+  },
+  {
+   "id": "world-dusk-far-off",
+   "does": "dusk falls on a hero far from home: the first night begins all the same",
+   "proves": [
+    "world-mix-first-night-far",
+    "world-day-wild-night"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "28s fell: {\"at\":[131.5,47.7,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "out": {
+    "said": [
+     "notice.siege.harder: Night 2. The horde presses harder."
+    ]
+   },
+   "game": 10.824,
+   "real": 16.110599999999977
+  },
+  {
+   "id": "world-tree-falls",
+   "does": "a tree falls to a few blows and pays its wood",
+   "proves": [
+    "world-tree-jungle"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "39s fell: {\"at\":[131.4,47.6,83.9],\"health\":\"368/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":false,\"night\":2,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 0.9 m\",\"duskhound 2.5 m\",\"zombie 4.6 m\",\"duskhound 6.3 m\"],\"panel\":[]}"
+   ],
+   "out": {
+    "blows": 2,
+    "wood": 2
+   },
+   "game": 2.772,
+   "real": 8.053800000000047
+  },
+  {
+   "id": "world-many-loads",
+   "does": "a world loaded in the middle of another leaves one squad, one pup and no monster of the last",
+   "proves": [
+    "foes-dungeon-reload"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "BAD",
+   "bad": [
+    "of the squad: 0, not 1"
+   ],
+   "notes": [
+    "25s fell: {\"at\":[131.5,47.7,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 5 m\"],\"panel\":[]}"
+   ],
+   "game": 15.543,
+   "real": 42.514900000000026,
+   "first": [
+    "of the squad: 0, not 1"
+   ]
+  },
+  {
+   "id": "world-fall-on-deck",
+   "does": "a fall of forty metres onto her deck ends on it, at any speed, and not in the hull or the sea",
+   "proves": [
+    "world-ship-board-land",
+    "world-mix-kite-sea-landing"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "31s fell: {\"at\":[131.5,47.7,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 5.313,
+   "real": 17.005599999999976
+  },
+  {
+   "id": "world-giant-at-wheel",
+   "does": "R with her wheel in hand keeps the fire, wakes nobody and says to let go first; and once it is let go the giant wakes",
+   "proves": [
+    "world-mix-awaken-wheel"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "36s fell: {\"at\":[-551.8,32,-30.7],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":\"maps\",\"goal\":\"mission.maps.go.captain\",\"record\":{\"heard\":false,\"seen\":false,\"wreck\":false,\"m1\":false,\"m2\":false,\"m3\":false,\"island\":false,\"dig\":false,\"done\":false,\"crews\":0,\"eyes\":0,\"ghost\":0,\"bottle\":null,\"digs\":0,\"hoards\":0,\"sail\":0},\"foes\":[],\"panel\":[]}"
+   ],
+   "out": {
+    "said": []
+   },
+   "game": 4.554,
+   "real": 5.863099999999977
+  },
+  {
+   "id": "world-dock-line",
+   "does": "on the end of the dock beside her, a look down at the water offers the line and a look up offers the ship; the press does the one that is offered",
+   "proves": [
+    "world-fish-shore-ship-call"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "41s fell: {\"at\":[-551,31.9,-29.8],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":\"maps\",\"goal\":\"mission.maps.go.captain\",\"record\":{\"heard\":false,\"seen\":false,\"wreck\":false,\"m1\":false,\"m2\":false,\"m3\":false,\"island\":false,\"dig\":false,\"done\":false,\"crews\":0,\"eyes\":0,\"ghost\":0,\"bottle\":null,\"digs\":0,\"hoards\":0,\"sail\":0},\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 1.749,
+   "real": 4.187199999999954
+  },
+  {
+   "id": "world-ship-meets-wall",
+   "does": "a wall that players built in the sea stops the ship like a shore, and she backs off it again",
+   "proves": [
+    "world-mix-ship-built-wall"
+   ],
+   "limit": 210,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "42s fell: {\"at\":[-504,31.6,-25],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":\"maps\",\"goal\":\"mission.maps.go.captain\",\"record\":{\"heard\":false,\"seen\":false,\"wreck\":false,\"m1\":false,\"m2\":false,\"m3\":false,\"island\":false,\"dig\":false,\"done\":false,\"crews\":0,\"eyes\":0,\"ghost\":0,\"bottle\":null,\"digs\":0,\"hoards\":0,\"sail\":0},\"foes\":[],\"panel\":[]}"
+   ],
+   "out": {
+    "m": 22.007658511559157
+   },
+   "game": 12.045,
+   "real": 18.542900000000024
+  },
+  {
+   "id": "world-palm-stands",
+   "does": "a palm on the pirate shore stops whoever walks into it, as any tree does",
+   "proves": [
+    "world-sea-palm-solid"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "55s fell: {\"at\":[-558.4,32.1,-29.8],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":\"maps\",\"goal\":\"mission.maps.go.captain\",\"record\":{\"heard\":false,\"seen\":false,\"wreck\":false,\"m1\":false,\"m2\":false,\"m3\":false,\"island\":false,\"dig\":false,\"done\":false,\"crews\":0,\"eyes\":0,\"ghost\":0,\"bottle\":null,\"digs\":0,\"hoards\":0,\"sail\":0},\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 5.082,
+   "real": 10.56
+  },
+  {
+   "id": "world-walled-fire",
+   "does": "a ring of blocks round the Hearth does not make the night harmless: who finds no way in to the fire comes for the hero, fifty metres off",
+   "proves": [
+    "world-mix-siege-build",
+    "foes-night-stuck-marcher"
+   ],
+   "limit": 330,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "BAD",
+   "bad": [
+    "one of them is through the wall and at the fire",
+    "the flame behind its wall: 0.75, not 1"
+   ],
+   "notes": [],
+   "game": 39.369,
+   "real": 58.06189999999991,
+   "first": [
+    "one of them is through the wall and at the fire",
+    "the flame behind its wall: 0.75, not 1"
+   ]
+  },
+  {
+   "id": "world-giant-in-a-room",
+   "does": "a giant who wakes in a room four metres high goes through none of its walls, walks out by the door, and is no prisoner in it after",
+   "proves": [
+    "world-mix-giant-ladder"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "49s fell: {\"at\":[-50.4,52.2,-4.4],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":false,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 5.7 m\",\"zombie 7.3 m\"],\"panel\":[]}"
+   ],
+   "game": 9.372,
+   "real": 11.291800000000046
+  },
+  {
+   "id": "world-kite-storm-step",
+   "does": "the storm step under the kite throws the hero on through the air, and they come down unhurt and ready",
+   "proves": [
+    "world-mix-storm-kite"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "BAD",
+   "bad": [
+    "no storm came of the held press"
+   ],
+   "notes": [],
+   "game": 20.955,
+   "real": 37.67609999999998,
+   "first": [
+    "no storm came of the held press"
+   ]
+  },
+  {
+   "id": "world-hook-twice",
+   "does": "who hangs on the hook throws it again from there, and hangs at the next wall; a step back lets go",
+   "proves": [
+    "world-hook-hang-again"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "27s fell: {\"at\":[31.9,49.2,441.6],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 4.686,
+   "real": 9.499300000000046
+  },
+  {
+   "id": "world-dragon-outruns-land",
+   "does": "a dragon who flies one way till its time is up comes down unhurt on the land there, and not through it or at home",
+   "proves": [
+    "world-mix-dragon-unloaded",
+    "fight-dragon-fly",
+    "fight-dragon-end-high"
+   ],
+   "limit": 240,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "32s fell: {\"at\":[139,101.9,76.6],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "out": {
+    "m": 325
+   },
+   "game": 21.648,
+   "real": 15.963899999999906
+  }
+ ]
+}

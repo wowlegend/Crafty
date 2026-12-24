@@ -1,0 +1,44 @@
+ok   world-block-gold (3 s in 22) gold is laid as itself, costs one, and comes back when it is broken
+       18s fell: {"at":[10.5,53,10.5],"health":"315/315","alive":false,"level":8,"coins":796,"day":true,"night":3,"story":{"index":3},"missionHere":"pup","goal":null,"record":{"heard":false,"seen":true,"found":true,"pack":true,"pet":true,"done":true,"way":7,"calm":3},"foes":[],"panel":[]}
+ok   world-block-cactus (2 s in 5) cactus is laid as itself, costs one, and comes back when it is broken
+       21s fell: {"at":[131.5,101.9,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   world-block-lantern (2 s in 3) lantern is laid as itself, costs one, and comes back when it is broken
+       23s fell: {"at":[131.5,101.9,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   world-built-is-kept (5 s in 28) what was dug and built is there after the page was closed and opened again
+BAD  world-kite-verbs (5 s in 26) under the kite a dodge slips aside, a spell and a blow go, and the flight goes on
+::error title=world-kite-verbs (touch)::no spell from under the kite
+ok   world-saved-in-flight (5 s in 18) a page closed in flight opens with the hero over the same place, falling, and they land unhurt
+ok   world-mount-cliff (12 s in 41) ridden off a cliff fifty metres high, mount and rider land together, unhurt
+       15s fell: {"at":[120.1,31,122.3],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   world-hook-button (1 s in 3) the hook's button comes on the screen as the hook is won
+       27s fell: {"at":[131.4,48.2,45.1],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   world-dusk-far-off (11 s in 16) dusk falls on a hero far from home: the first night begins all the same {"said":["notice.siege.harder: Night 2. The horde presses harder."]}
+       28s fell: {"at":[131.5,47.7,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   world-tree-falls (3 s in 8) a tree falls to a few blows and pays its wood {"blows":2,"wood":2}
+       39s fell: {"at":[131.4,47.6,83.9],"health":"368/410","alive":false,"level":12,"coins":0,"day":false,"night":2,"story":{"index":3},"missionHere":null,"foes":["zombie 0.9 m","duskhound 2.5 m","zombie 4.6 m","duskhound 6.3 m"],"panel":[]}
+BAD  world-many-loads (16 s in 43) a world loaded in the middle of another leaves one squad, one pup and no monster of the last
+       25s fell: {"at":[131.5,47.7,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 5 m"],"panel":[]}
+::error title=world-many-loads (touch)::of the squad: 0, not 1
+ok   world-fall-on-deck (5 s in 17) a fall of forty metres onto her deck ends on it, at any speed, and not in the hull or the sea
+       31s fell: {"at":[131.5,47.7,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   world-giant-at-wheel (5 s in 6) R with her wheel in hand keeps the fire, wakes nobody and says to let go first; and once it is let go the giant wakes {"said":[]}
+       36s fell: {"at":[-551.8,32,-30.7],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":"maps","goal":"mission.maps.go.captain","record":{"heard":false,"seen":false,"wreck":false,"m1":false,"m2":false,"m3":false,"island":false,"dig":false,"done":false,"crews":0,"eyes":0,"ghost":0,"bottle":null,"digs":0,"hoards":0,"sail":0},"foes":[],"panel":[]}
+ok   world-dock-line (2 s in 4) on the end of the dock beside her, a look down at the water offers the line and a look up offers the ship; the press does the one that is offered
+       41s fell: {"at":[-551,31.9,-29.8],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":"maps","goal":"mission.maps.go.captain","record":{"heard":false,"seen":false,"wreck":false,"m1":false,"m2":false,"m3":false,"island":false,"dig":false,"done":false,"crews":0,"eyes":0,"ghost":0,"bottle":null,"digs":0,"hoards":0,"sail":0},"foes":[],"panel":[]}
+ok   world-ship-meets-wall (12 s in 19) a wall that players built in the sea stops the ship like a shore, and she backs off it again {"m":22.007658511559157}
+       42s fell: {"at":[-504,31.6,-25],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":"maps","goal":"mission.maps.go.captain","record":{"heard":false,"seen":false,"wreck":false,"m1":false,"m2":false,"m3":false,"island":false,"dig":false,"done":false,"crews":0,"eyes":0,"ghost":0,"bottle":null,"digs":0,"hoards":0,"sail":0},"foes":[],"panel":[]}
+ok   world-palm-stands (5 s in 11) a palm on the pirate shore stops whoever walks into it, as any tree does
+       55s fell: {"at":[-558.4,32.1,-29.8],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":"maps","goal":"mission.maps.go.captain","record":{"heard":false,"seen":false,"wreck":false,"m1":false,"m2":false,"m3":false,"island":false,"dig":false,"done":false,"crews":0,"eyes":0,"ghost":0,"bottle":null,"digs":0,"hoards":0,"sail":0},"foes":[],"panel":[]}
+BAD  world-walled-fire (39 s in 58) a ring of blocks round the Hearth does not make the night harmless: who finds no way in to the fire comes for the hero, fifty metres off
+::error title=world-walled-fire (touch)::one of them is through the wall and at the fire
+::error title=world-walled-fire (touch)::the flame behind its wall: 0.75, not 1
+ok   world-giant-in-a-room (9 s in 11) a giant who wakes in a room four metres high goes through none of its walls, walks out by the door, and is no prisoner in it after
+       49s fell: {"at":[-50.4,52.2,-4.4],"health":"410/410","alive":false,"level":12,"coins":0,"day":false,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 5.7 m","zombie 7.3 m"],"panel":[]}
+BAD  world-kite-storm-step (21 s in 38) the storm step under the kite throws the hero on through the air, and they come down unhurt and ready
+::error title=world-kite-storm-step (touch)::no storm came of the held press
+ok   world-hook-twice (5 s in 9) who hangs on the hook throws it again from there, and hangs at the next wall; a step back lets go
+       27s fell: {"at":[31.9,49.2,441.6],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   world-dragon-outruns-land (22 s in 16) a dragon who flies one way till its time is up comes down unhurt on the land there, and not through it or at home {"m":325}
+       32s fell: {"at":[139,101.9,76.6],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+
+corners of world (touch): 17 of 21 as they should be, 4 bad, 0 known, 0 wrong once, in 11.7 min
