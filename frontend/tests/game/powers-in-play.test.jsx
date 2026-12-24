@@ -2,7 +2,7 @@
 // The powers as the game runs them: the real rig, its door, the real wounds, over a flat floor and a body that stands where it is put.
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import React from 'react';
-import { act, cleanup, render } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 
@@ -20,6 +20,7 @@ vi.mock('../../src/audio/SoundManager', () => ({ useGameSounds: () => ({ playHit
 vi.mock('../../src/powers/fx/draw.ts', () => ({ makeFx: () => ({ step() {}, send() {}, dispose() {}, group: {} }) }));
 vi.mock('../../src/powers/fx/held.ts', () => ({ useHeldPowers: () => () => {} }));
 vi.mock('../../src/render/lightPool.jsx', () => ({ PooledLight: () => null }));
+vi.mock('../../src/powers/fx/WornDragon.tsx', () => ({ WornDragon: () => <i data-testid="dragon-body" /> }));
 
 const { ecs, mobsQuery } = await import('../../src/ecs/world.ts');
 const { GameMethods } = await import('../../src/GameMethods.ts');
@@ -483,4 +484,19 @@ it('a player who falls with their Heart awake fills the fire again as soon as th
   act(() => useGameStore.setState({ isAlive: true }));
   run(100);
   expect(burn('storm')).toBeGreaterThan(0);
+});
+
+it('another Heart put on in the middle of a flight leaves the dragon its body until the flight is over', () => {
+  const heart = (h) => act(() => useGameStore.setState((s) => ({ ember: 100, runeBook: { ...s.runeBook, won: ['dragon'], heart: h } })));
+  const body = () => !!screen.queryByTestId('dragon-body');
+  heart('dragon');
+  act(() => GameMethods.powers.awaken());
+  run(1000);
+  heart('beast');
+  run(500);
+  expect([GameMethods.powers.body(), body()]).toEqual(['dragon', true]);
+  act(() => GameMethods.powers.rest());
+  run(2000);
+  act(() => useGameStore.setState({ mana: 50 })); // any change of the store: in play there is one every few frames
+  expect([GameMethods.powers.body(), body()]).toEqual([null, false]);
 });

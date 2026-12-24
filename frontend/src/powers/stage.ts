@@ -20,9 +20,10 @@ export const stage = { hush: false, theirs: false };
 /** Sounds, and ice on the sea, still to be told to friends; mirror.ts empties it, and keeps it shut while there are none. */
 export const asides: { open: boolean; list: (readonly number[])[] } = { open: false, list: [] };
 export function aside(make: () => readonly number[]) { if (asides.open && !stage.hush && asides.list.length < 40) asides.list.push(make()); }
-/** Put `it` on `list`; past `most` its owner's oldest makes way, and nobody else's. */
-export function stand<T extends Mirrored>(list: T[], most: number, it: T) {
-  if (list.filter((o) => o.theirs === it.theirs).length >= most) list.splice(list.findIndex((o) => o.theirs === it.theirs), 1);
+/** Put `it` on `list`; past `most` its owner's oldest makes way, and nobody else's: not one that `stays`, while there is another. */
+export function stand<T extends Mirrored>(list: T[], most: number, it: T, stays?: (o: T) => boolean) {
+  const own = list.filter((o) => o.theirs === it.theirs);
+  if (own.length >= most) list.splice(list.indexOf(own.find((o) => !stays?.(o)) ?? own[0]), 1);
   list.push(it);
 }
 

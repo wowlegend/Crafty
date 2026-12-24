@@ -48,7 +48,7 @@ export const many: Record<Place, Deed> = {
   blow: { met(e, _w, b, n) { if (!b.heavy && (b.finisher || b.step === 1) && e.health > 0) sent(e, 0.35 + 0.15 * n); } },
   /** Echo: a shade does your heavy again. */
   heavy: {
-    meets(e, _w, b) { if (b.heavy) (again ??= { hit: [], b }).hit.push(e); },
+    meets(e, _w, b, burst) { if (b.heavy && !burst) (again ??= { hit: [], b }).hit.push(e); }, // one that bursts is told twice
     done(b, landed, n) {
       const it = again, p = me(), el = bladeHolds() ?? inHand();
       again = null;
