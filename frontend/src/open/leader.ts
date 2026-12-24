@@ -81,7 +81,7 @@ export function openWorld(kept: Kept | null, seed: number) {
     },
   });
 
-  let at = performance.now(), clockAt = at;
+  let at = performance.now(), clockAt = at, chestsSaid = S().chests;
   return {
     /** The game this server holds: a page whose own differs would stand in other hills. */
     mark: () => gameMark(listsTold()),
@@ -115,12 +115,15 @@ export function openWorld(kept: Kept | null, seed: number) {
     /** Where everybody stands, to find their place again. */
     places: () => [...here.values()].filter((h) => h.f.seen).map((h) => ({ key: h.key, x: h.f.x, y: h.f.y, z: h.f.z })),
     /** The cells and chests changed since the last call, and the rest that is one of a kind. */
-    changes: () => ({
-      cells: rules.changed().map((k): Placed => [k, S().worldBlocks.get(k) ?? null, rules.whose(k)]),
-      state: { gameTime: S().gameTime, nightCount: S().nightCount, hearthFlame: S().hearthFlame },
-      chests: S().chests,
-    }),
-    whoseChest: rules.whoseChest,
+    changes() {
+      const { chests, gameTime, nightCount, hearthFlame, worldBlocks } = S(), moved = chests !== chestsSaid;
+      chestsSaid = chests;
+      return {
+        cells: rules.changed().map((k): Placed => [k, worldBlocks.get(k) ?? null, rules.whose(k)]),
+        chests: moved ? [...chests].map(([k, c]): Kept['chests'][number] => [k, c, rules.whoseChest(k)]) : null,
+        state: { gameTime, nightCount, hearthFlame },
+      };
+    },
     remove(key: string) { for (const h of here.values()) if (h.key === key) { h.link.send({ t: 'bye', r: 'removed' }); setTimeout(h.link.close, 200); } },
   };
 }

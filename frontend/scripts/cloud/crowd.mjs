@@ -48,7 +48,7 @@ const guests = [];
 for (let i = 0; i < N; i++) {
   const g = newGuest();
   let link;
-  if (AT) link = g.makeLink({ ...(await dial(`${AT}/api/world/crowd?who=crowd-${i}`)), wired: () => true });
+  if (AT) link = g.makeLink({ ...(await dial(`${AT}/api/world`)), wired: () => true });
   else {
     const [a, b] = pair();
     link = g.makeLink(b);
@@ -56,7 +56,7 @@ for (let i = 0; i < N; i++) {
     theirs.onMessage = (hello) => { theirs.onMessage = null; const no = world.join(theirs, hello, { key: `crowd-${i}`, card: { name: [i % 20, (i * 7) % 20], colour: i % 8 } }); if (no) theirs.send({ t: 'no', why: no }); };
   }
   link.every = 100;
-  const p = await g.enter(link, { name: [i % 20, (i * 7) % 20], colour: i % 8 });
+  const p = await g.enter(link, { name: [i % 20, (i * 7) % 20], colour: i % 8 }, `crowd-${String(i).padStart(12, '0')}`);
   const a = (i / N) * Math.PI * 2;
   Object.assign(p, { a, home: HUDDLE ? { x: Math.cos(a) * 50, z: Math.sin(a) * 50 } : { x: Math.cos(a) * (80 + (i % 4) * 90), z: Math.sin(a) * (80 + (i % 4) * 90) }, kills: 0, built: 0 });
   p.stand(p.home.x, p.home.z);

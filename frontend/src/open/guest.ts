@@ -19,9 +19,10 @@ import { makeLand } from './land.ts';
 export { makeLink, act };
 export type { Link };
 
-export async function enter(link: Link, card: Card) {
+/** Say hello over `link` and stand in the world. `who` is this player's own, and told to nobody. */
+export async function enter(link: Link, card: Card, who: string) {
   const store = useGameStore, S = store.getState;
-  const w = await new Promise<Record<string, any>>((done, no) => { link.onMessage = (m) => { link.onMessage = null; done(m); }; link.onClose = () => no(new Error('the door closed')); link.send({ t: 'hello', v: SPEAKS, g: gameMark(listsTold()) }); });
+  const w = await new Promise<Record<string, any>>((done, no) => { link.onMessage = (m) => { link.onMessage = null; done(m); }; link.onClose = () => no(new Error('the door closed')); link.send({ t: 'hello', v: SPEAKS, g: gameMark(listsTold()), who, card }); });
   if (w.t !== 'welcome') throw new Error(`not let in: ${w.why}`);
   const world = readWorldPart(w.world, SHARED_STATE)!;
   const land = makeLand(world.game_state.worldSeed);
