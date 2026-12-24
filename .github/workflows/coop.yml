@@ -11,7 +11,8 @@ on:
     paths:
       - 'frontend/src/net/**'
       - 'frontend/api/**'
-      - 'frontend/tests/e2e/coop.spec.js'
+      - 'frontend/tests/e2e/coop*.spec.js'
+      - 'frontend/scripts/dev/coop-relay.mjs'
       - '.github/workflows/coop.yml'
   workflow_dispatch:
 
@@ -63,12 +64,7 @@ jobs:
       - run: npx playwright install chromium
       - name: This build
         if: github.event_name == 'pull_request'
-        run: |
-          npx vite build --mode e2e --logLevel warn
-          npx vite preview --mode e2e --outDir build-e2e --port 4173 --strictPort --no-open & server=$!
-          trap 'kill $server' EXIT
-          timeout 30 sh -c 'until curl -sf -o /dev/null http://localhost:4173/; do sleep 0.5; done'
-          COOP_SITE=http://localhost:4173 node scripts/dev/coop-relay.mjs --play
+        run: npx playwright test tests/e2e/coop-relay.spec.js --retries=0
       - name: The live site
         if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'relay')
         run: node scripts/dev/coop-relay.mjs --for=6 --play
