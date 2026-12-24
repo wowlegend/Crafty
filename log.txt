@@ -1,0 +1,14 @@
+ok   title (1 s played in 5 s) {} {"steps":21}
+ok   first fight (26 s played in 19 s) {"weapon":"Twin Knives","dug":0} {"steps":784,"swings":15,"casts":9,"dodges":5,"roars":1,"metres":157}
+ok   first errand (65 s played in 3 s) {"level":4,"coins":70,"at":"9","left":16} {"steps":164,"metres":46}
+       109s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (12 s played in 8 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Twin Knives"} {"steps":369,"metres":54}
+  ... works, 45 s: 2602 steps, {"at":[22.6,54.6,-7.8],"health":"235/235","alive":true,"level":4,"coins":70,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... works, 90 s: 2906 steps, {"at":[28.6,54.9,-3.2],"health":"235/235","alive":true,"level":4,"coins":70,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... works, 135 s: 3020 steps, {"at":[28.6,54,-3.4],"health":"235/235","alive":true,"level":4,"coins":70,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... works, 180 s: 3125 steps, {"at":[22.7,54.7,-7.7],"health":"235/235","alive":true,"level":4,"coins":70,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+STOP works (22 s played in 204 s) {} {"steps":673,"metres":29}
+::warning title=The robot stopped at "works" the first time (touch)::this leg ran out of real time | {"at":[22.7,54.7,-7.7],"health":"235/235","alive":true,"level":4,"coins":70,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  no picture: page.evaluate: Stuck: this leg ran out of real time | {"at":[22.7,54.7,-7.7],"health":"235/235","alive":true,"level":4,"coins":70,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... works, 45 s: 112 steps, {"at":[23,54.6,-9.7],"health":"235/235","alive":true,"level":4,"coins":70,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... works, 90 s: 602 steps, {"at":[23.2,54.7,-9.4],"health":"235/235","alive":true,"level":4,"coins":70,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
