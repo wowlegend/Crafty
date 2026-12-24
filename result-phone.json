@@ -1,0 +1,131 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 24.321,
+   "real": 7.708899999999907,
+   "did": {
+    "steps": 737
+   },
+   "said": [
+    "33s the opening film was not ready in time"
+   ]
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Worldbreaker",
+    "dug": 0
+   },
+   "game": 44.946,
+   "real": 10.731600000000093,
+   "did": {
+    "steps": 1362,
+    "swings": 54,
+    "casts": 11,
+    "dodges": 6,
+    "heavies": 1,
+    "roars": 1,
+    "jumps": 7,
+    "metres": 84
+   },
+   "said": []
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 10,
+      "crowd": 10,
+      "run": {
+       "page": 309,
+       "card": 902,
+       "cardMost": 902,
+       "models": 70
+      },
+      "dawn": {
+       "page": 295,
+       "card": 912,
+       "cardMost": 920,
+       "models": 71
+      }
+     },
+     {
+      "minutes": 12,
+      "crowd": 7,
+      "run": {
+       "page": 322,
+       "card": 935,
+       "cardMost": 937,
+       "models": 72
+      },
+      "dawn": {
+       "page": 309,
+       "card": 929,
+       "cardMost": 937,
+       "models": 72
+      }
+     },
+     {
+      "minutes": 6,
+      "crowd": 11,
+      "run": {
+       "page": 310,
+       "card": 953,
+       "cardMost": 953,
+       "models": 73
+      },
+      "dawn": {
+       "page": 304,
+       "card": 947,
+       "cardMost": 953,
+       "models": 73
+      }
+     }
+    ],
+    "most": 953,
+    "mobs": 14
+   },
+   "game": 1708.806,
+   "real": 360.02430000000004,
+   "did": {
+    "steps": 51782,
+    "swings": 1242,
+    "casts": 115,
+    "dodges": 178,
+    "heavies": 28,
+    "roars": 12,
+    "jumps": 257,
+    "drinks": 18,
+    "falls": 1,
+    "films": 1,
+    "metres": 3706
+   },
+   "said": [
+    "511s walking to corner 6 (117, -197) took over 150 s | {\"at\":[72.6,33.9,-241],\"health\":\"315/315\",\"alive\":true,\"level\":6,\"coin",
+    "611s a blow dug the ground, at a zombie 0.6 m off, -0.5 m up, with 476 left",
+    "613s a blow dug the ground, at a zombie 0.6 m off, -4.5 m up, with 441 left",
+    "1094s walking to corner 6 (117, -197) took over 150 s | {\"at\":[64.6,34.6,-244],\"health\":\"108/355\",\"alive\":true,\"level\":8,\"coin",
+    "1331s a blow dug the ground, at a emberhusk 0.7 m off, -4.5 m up, with 888 left",
+    "1331s a blow dug the ground, at a emberhusk 1.0 m off, -3.5 m up, with 888 left",
+    "1331s a blow dug the ground, at a emberhusk 1.8 m off, -2.4 m up, with 881 left",
+    "1332s a blow dug the ground, at a emberhusk 1.8 m off, -2.3 m up, with 881 left",
+    "1754s fell: {\"at\":[-11.1,52.9,16.1],\"health\":\"0/395\",\"alive\":false,\"level\":10,\"coins\":959,\"day\":false,\"night\":5,\"story\":{\"index\":0,\"held\":true},\"missionHere\":null,\"foes\":[\"moss_brute 1.1 m\",\"moss_brute 1.9 m\",\"zombie 2.9 m\",\"zombie 4.8 m\"],\"panel\":[]}",
+    "1774s taken out of rock at -6.2, 52.0, -4.1"
+   ]
+  }
+ ],
+ "turned": []
+}
