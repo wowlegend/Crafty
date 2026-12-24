@@ -41,6 +41,13 @@ async function open(name, say) {
     return {
       /** Away from a game that is played: a machine with no card takes minutes over the frames it has begun. */
       again: async () => { const was = page; page = await context.newPage(); await was.close(); },
+      /** Another player of the same kind, with a storage of their own. */
+      other: async (before = () => {}) => {
+        const theirs = await browser.newContext(name === 'webkit' ? by.devices['iPhone 15 Pro Max'] : { viewport: { width: 1200, height: 760 } });
+        if (soft) await theirs.addInitScript(takeSoftCard);
+        await before(theirs);
+        return { context: theirs, page: await theirs.newPage() };
+      },
       system: `${name} ${browser.version()}`, to: (url) => page.goto(url, { waitUntil: 'commit' }).catch((e) => { if (!/interrupted|aborted/i.test(e.message)) throw e; }),
       js: (script, args = []) => page.evaluate(([s, a]) => new Function(...a.map((_, i) => `a${i}`), s.replaceAll(/arguments\[(\d)\]/g, 'a$1'))(...a), [script, args]),
       picture: (file) => page.screenshot({ path: file, timeout: 60_000 }), press: (selector) => page.click(selector, { timeout: 60_000 }), close: () => browser.close(),
@@ -53,6 +60,61 @@ async function open(name, say) {
     system: b.system, phone: name === 'iphone', to: (url) => b.driver.ask('POST', '/url', { url }, 60_000), js: (script, args = []) => b.driver.ask('POST', '/execute/sync', { script, args }, 60_000),
     picture: b.picture, press: (selector) => b.driver.ask('POST', '/execute/sync', { script: `document.querySelector('${selector}').click()`, args: [] }, 30_000), close: b.close,
   };
+}
+
+/** Those for whom the way is another one: who opens the game by a home screen icon, who has worlds at both addresses, and who comes while the
+ *  new address does not answer. */
+async function others(b, say, name) {
+  const [first, second] = worlds, at = (page, origin, what) => page.waitForFunction((o) => location.origin === o && document.querySelector('[data-testid="title-screen"]'), origin, { timeout: 120_000 }).catch(() => { throw new Error(`${what}: no title at ${origin}, but ${page.url().slice(0, 100)}`); });
+  const give = async (page, origin, list) => {
+    await page.goto(origin + QUIET);
+    await page.evaluate((all) => { localStorage.setItem('crafty_world_saves', JSON.stringify(all.map((w) => ({ id: w.id, name: w.name, created_at: w.created_at, saved_at: w.saved_at, is_owner: true })))); for (const w of all) localStorage.setItem(`crafty_world_save_${w.id}`, JSON.stringify(w)); }, list);
+  };
+  const levels = async (page, origin) => { await page.goto(origin + QUIET); return page.evaluate(() => JSON.parse(localStorage.getItem('crafty_world_saves') ?? '[]').map((w) => JSON.parse(localStorage.getItem(`crafty_world_save_${w.id}`)).progression?.level).sort((x, y) => x - y)); };
+  const is = (got, want, what) => { if (JSON.stringify(got) !== JSON.stringify(want)) throw new Error(`${what}: ${JSON.stringify(got)} and not ${JSON.stringify(want)}`); };
+  const world = (w, level) => ({ ...w, saved_at: w.saved_at ?? w.created_at, progression: { ...w.progression, level } }), way = (page) => page.waitForFunction(() => document.querySelector('[data-testid="title-move"]')?.textContent, null, { timeout: 30_000 }).then((h) => h.jsonValue());
+
+  const icon = await b.other((c) => c.addInitScript(() => Object.defineProperty(Navigator.prototype, 'standalone', { get: () => true })));
+  await give(icon.page, OLD, [world(first, 3), world(second, 9)]);
+  await icon.page.goto(GOES.replace('?move', ''));
+  await at(icon.page, OLD, 'by the icon');
+  const said = GOES.includes('?move') ? null : await way(icon.page);
+  await icon.page.screenshot({ path: join(OUT, `${name}-icon.png`), timeout: 60_000 }).catch(() => {});
+  if (said) {
+    await icon.page.evaluate(() => document.querySelector('[data-testid="title-move"]').click());
+    await at(icon.page, HOME, 'by the icon, after its line was pressed');
+    is([await levels(icon.page, HOME), await levels(icon.page, OLD)], [[3, 9], [3, 9]], 'by the icon');
+  }
+  say(`by the icon the game plays where it was, and its title says: "${said}"${said ? '; pressed, it brings the worlds' : ''}`);
+  await icon.context.close();
+
+  const both = await b.other();
+  await give(both.page, OLD, [world(first, 3), world(second, 9)]);
+  await give(both.page, HOME, [world(second, 12), { ...world(first, 5), id: 'local_1800000000000' }]);
+  await both.page.goto(GOES, { waitUntil: 'commit' }).catch(() => {});
+  await at(both.page, HOME, 'with worlds at both');
+  is([await levels(both.page, HOME), await levels(both.page, OLD)], [[3, 5, 9, 12], [3, 9]], 'with worlds at both');
+  say('worlds at both addresses: all four are there, none was written over');
+  await both.context.close();
+
+  const cut = await b.other((c) => c.route(`${HOME}/**`, (r) => r.abort()));
+  await give(cut.page, OLD, [world(first, 3), world(second, 9)]);
+  await cut.page.goto(`${OLD}/`);
+  await at(cut.page, OLD, 'with the new address gone');
+  await cut.page.waitForSelector('[data-testid="title-continue"]', { state: 'attached', timeout: 30_000 });
+  is(await levels(cut.page, OLD), [3, 9], 'with the new address gone');
+  // Gone halfway: it said that it takes players, and then its page did not come. The next opening is played where it was.
+  await cut.context.unroute(`${HOME}/**`);
+  let halfway = true;
+  await cut.context.route(`${HOME}/**`, (r) => (halfway && r.request().url().endsWith('/home.json') ? r.fulfill({ json: { open: true }, headers: { 'access-control-allow-origin': '*' } }) : r.abort()));
+  await cut.page.goto(`${OLD}/`, { waitUntil: 'commit' }).catch(() => {});
+  await cut.page.waitForTimeout(8000);
+  halfway = false;
+  await cut.page.goto(`${OLD}/`);
+  await at(cut.page, OLD, 'after the new address went halfway');
+  is(await levels(cut.page, OLD), [3, 9], 'after the new address went halfway');
+  say('while the new address does not answer, and after it went halfway, the old one plays on with all its worlds');
+  await cut.context.close();
 }
 
 async function move(name) {
@@ -109,6 +171,7 @@ async function move(name) {
     if (again !== count) throw new Error(`opened again, ${again} worlds of ${count}`);
     if (stayed.length) throw new Error(`the old address changed: ${stayed.join(', ')}`);
     say('opened again: nothing twice; and the old address keeps all it had');
+    if (b.other) await others(b, say, name);
     return null;
   } catch (e) { await shoot('stopped'); say(`${e instanceof CannotTry ? 'COULD NOT TRY' : 'WRONG'} ${reason(e)}`); return e; } finally { await b.close().catch(() => {}); }
 }
