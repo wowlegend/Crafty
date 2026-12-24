@@ -1,21 +1,47 @@
-import { MeshStandardNodeMaterial } from 'three/webgpu';
-import { attribute, cameraPosition, dot, float, fract, mix, normalize, normalWorld, positionLocal, positionWorld, pow, sin, time, varying, vec3 } from 'three/tsl';
+import { MeshStandardNodeMaterial, type Node } from 'three/webgpu';
+import { Fn, attribute, cross, dFdx, dFdy, dot, float, fract, fwidth, max, min, mix, modelNormalMatrix, mx_noise_float, normalLocal, normalView, normalize, positionLocal, positionView, positionViewDirection, pow, sin, smoothstep, step, time, varying, vec3 } from 'three/tsl';
+import { LOOK } from './oreLook.ts';
 
-/** oreMaterial.ts for three's WebGPURenderer. A spear is lit from inside: brightest where the eye looks deep into it, a clear edge round it. */
+type Float = Node<'float'>;
+
+/** The way a face looks with `height` (metres) worked into it. */
+const carved = Fn(([height]: [Float]) => {
+  const x = dFdx(positionView), y = dFdy(positionView), a = cross(y, normalView), b = cross(normalView, x), area = dot(x, a);
+  return normalize(normalView.mul(area.abs()).sub(a.mul(dFdx(height)).add(b.mul(dFdy(height))).mul(area.sign())));
+});
+
+/** oreMaterial.ts for three's WebGPURenderer, which says what each part is for. */
 export function createOreNodeMaterial() {
-  const m = new MeshStandardNodeMaterial({ metalness: 0 });
+  const m = new MeshStandardNodeMaterial();
   const ore = varying(attribute('aOre', 'vec3'), 'vOre'), hit = varying(attribute('iHit', 'vec2'), 'vHit').setInterpolation('flat');
-  const paint = varying(attribute('color', 'vec3'), 'vOrePaint');
-  const glow = ore.x, metal = ore.y, along = ore.z;
-  const eye = normalize(cameraPosition.sub(positionWorld)), facing = dot(normalize(normalWorld), eye).abs();
-  // Flaws in it, which catch as the eye moves.
-  const q = positionLocal.mul(vec3(9, 4, 9)).add(eye.mul(1.6)), flaw = sin(q.x.add(q.y)).mul(sin(q.z.sub(q.y.mul(1.7)))).mul(0.5).add(0.5);
-  const breath = float(1).add(sin(time.mul(1.4).add(hit.y)).mul(0.14));
-  const deep = pow(facing, 1.6).mul(0.85).add(pow(float(1).sub(facing), 3).mul(0.5)).add(flaw.mul(0.28));
-  m.colorNode = paint;
+  const paint = varying(attribute('color', 'vec3'), 'vOrePaint'), sides = varying(attribute('aEdge', 'vec3'), 'vEdge');
+  const glow = ore.x, metal = max(ore.y, 0), along = ore.z, rock = step(ore.y, -0.5);
+  const at = positionLocal.add(vec3(hit.y, hit.y.mul(1.7), 0)).toVar();
+
+  const grain = mx_noise_float(at.mul(LOOK.grain)).toVar(), fine = mx_noise_float(at.mul(LOOK.grain * 3.1)).toVar();
+  const turns = at.y.mul(LOOK.lines), lines = sin(turns.add(grain.mul(5))).mul(float(1).sub(smoothstep(0.4, 1.6, fwidth(turns)))).toVar(); // too fine to draw from afar
+  const edge = min(sides.x, min(sides.y, sides.z)).add(fine.mul(0.006));
+  const worn = float(1).sub(smoothstep(0, LOOK.edge, edge)).toVar();
+  const height = mix(lines.mul(0.0016).add(fine.mul(0.0022)), grain.mul(0.03).add(fine.mul(0.014)), rock).sub(worn.mul(mix(float(0.004), float(0.012), rock)));
+  const way = carved(height).toVar(), facing = dot(way, positionViewDirection).clamp(0, 1).toVar();
+
+  // Into a crystal: the same cloud read twice, the second time as far in as the eye looks.
+  const eye = positionViewDirection.transformDirection(modelNormalMatrix.transpose());
+  const cloud = mx_noise_float(at.sub(eye.mul(0.16)).mul(vec3(7, 2.6, 7))).mul(0.5).add(0.5).toVar();
+  const breath = sin(time.mul(1.4).add(hit.y)).mul(0.14).add(1);
+  const deep = cloud.mul(cloud).mul(cloud).mul(LOOK.cloud).add(pow(facing, 1.5).mul(LOOK.depth)).add(worn.mul(LOOK.rim)).add(pow(float(1).sub(facing), 4).mul(0.5));
+  // Rock has the light of the crystals that stand in it: from the middle and from above.
+  const lit = dot(normalLocal, normalize(vec3(positionLocal.x.negate(), 0.55, positionLocal.z.negate()))).mul(0.5).add(0.5).mul(grain.mul(0.55).add(0.75)).mul(fine.mul(0.5).add(1));
+
+  const stone = paint.mul(grain.mul(0.5).add(0.72)).mul(fine.mul(0.35).add(1)).add(worn.mul(0.05));
+  const tint = paint.mul(worn.mul(LOOK.pale).mul(along.mul(0.7).add(0.3)).add(1)).add(paint.x.mul(worn).mul(0.05));
+  m.colorNode = mix(tint.mul(cloud.mul(0.6).add(0.3)), stone, rock);
   m.metalnessNode = metal;
-  m.roughnessNode = mix(float(0.16), float(0.4), fract(hit.y.mul(7.1))).add(metal.mul(0.14));
-  m.emissiveNode = paint.mul(glow.mul(deep).mul(breath).mul(2.3).add(0.03).add(hit.x.mul(0.8).mul(along.mul(0.6).add(0.6))));
+  m.roughnessNode = mix(mix(float(0.14), float(0.34), fract(hit.y.mul(7.1))).add(metal.mul(0.12)).add(fine.abs().mul(0.12)), float(0.92), rock);
+  m.normalNode = way;
+  // Darker where it is thin of light, and redder, down to where it goes into the rock.
+  const inside = tint.mul(mix(vec3(0.62, 0.3, 0.3), vec3(1.12, 1.02, 0.92), cloud)).mul(smoothstep(-0.1, LOOK.sunk, along)).mul(glow.mul(deep).mul(breath).add(0.03).add(hit.x.mul(0.8).mul(along.mul(0.6).add(0.6))));
+  m.emissiveNode = mix(inside, stone.mul(glow.mul(lit.mul(lit)).mul(1.5).add(hit.x.mul(0.25))), rock);
   // Of the sky it keeps only a breath: it stands under the ground, where the land itself is lit by its own numbers (world/caves/light.ts).
   m.aoNode = float(0.12);
   return m;
