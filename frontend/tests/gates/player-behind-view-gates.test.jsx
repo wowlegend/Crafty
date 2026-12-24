@@ -100,6 +100,42 @@ describe('beside a foe, where the picture stands round the hero', () => {
   });
 });
 
+describe('bodies', () => {
+  /** The nearest the hero comes to any of `them` in `seconds` ahead, and how far they get, metres. */
+  const walks = (them, seconds) => {
+    const from = at();
+    let near = Infinity;
+    for (let i = 0; i < seconds * 60; i++) { h.camera.rotation.y = 0; frame(); for (const e of them) near = Math.min(near, Math.hypot(at().x - e.position.x, at().z - e.position.z)); }
+    return { near, far: from.z - at().z };
+  };
+  it('the walk goes round a monster and not through it', () => {
+    const it = husk(0.03, -2);
+    setIntent('moveF', true);
+    const { near, far } = walks([it], 2);
+    expect(near).toBeGreaterThan(0.4);
+    expect(far, 'it held them there').toBeGreaterThan(4);
+  });
+  it('a crowd that has the hero in a corner slows them and does not hold them there', () => {
+    h.world.createCollider(RAPIER.ColliderDesc.cuboid(4, 3, 0.5).setTranslation(at().x, 51, at().z + 1));
+    const all = [-80, -48, -16, 16, 48, 80].map((a) => husk(Math.sin(a * Math.PI / 180) * 0.75, -Math.cos(a * Math.PI / 180) * 0.75));
+    run(1);
+    setIntent('moveF', true);
+    const { far } = walks(all, 1);
+    expect(far).toBeGreaterThan(3);
+  });
+  it('a roll goes through them, and so does a walk through who means no harm', () => {
+    run(0.5); // the last roll has rested
+    const foe = husk(0, -1.4);
+    setIntent('dodge', true);
+    expect(walks([foe], 0.35).far, 'it held the roll').toBeGreaterThan(6);
+    const ox = husk(0, -2.5);
+    ox.passive = true;
+    foe.health = 0;
+    setIntent('moveF', true);
+    expect(walks([ox], 1).near).toBeLessThan(0.2);
+  });
+});
+
 it('the hero climbs a ladder, and does not hang from it as from the kite', () => {
   const { ladder: l } = WATCHTOWER;
   h.world.createCollider(RAPIER.ColliderDesc.cuboid(6, 0.5, 6).setTranslation(l.x, l.y - 0.5, l.z));

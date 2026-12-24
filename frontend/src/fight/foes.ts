@@ -25,6 +25,8 @@ export class Foes {
   readonly all = new Map<number, Foe>();
   /** Those of them who stand, and the great ones a blade could meet now. */
   readonly near: Fighter[] = [];
+  /** Whom the hero cannot walk through (shoulders.ts): those who mean harm and stand on their own feet. Friends, animals and the village are in nobody's way. */
+  readonly solid: Fighter[] = [];
   /** Those who are fought and are no monsters of the field (dragonFoe.ts). */
   readonly greats: Great[] = [];
   /** The nearest who means harm, for the head to follow. */
@@ -37,7 +39,7 @@ export class Foes {
 
   great(f: Fighter | null) { return f && this.greats.find((g) => g.f === f); }
   /** Nobody is near. */
-  clear() { this.target = this.looked = null; this.near.length = 0; this.all.clear(); }
+  clear() { this.target = this.looked = null; this.near.length = this.solid.length = 0; this.all.clear(); }
 
   /** Where whom they fight stands from the hero, for the view to stay with (follow.ts): null while they fight nobody. */
   opponent(): { x: number; z: number } | null {
@@ -118,8 +120,8 @@ export class Foes {
 
   /** The monsters near enough to matter, as fighters. */
   gather(at: Vec3, reach: number) {
-    const { all, near, hero } = this, { clock, me } = hero;
-    near.length = 0;
+    const { all, near, solid, hero } = this, { clock, me } = hero;
+    near.length = solid.length = 0;
     let close = Infinity;
     this.target = null;
     for (const e of mobsQuery.entities as Iterable<Mob>) {
@@ -127,6 +129,7 @@ export class Foes {
       if (Math.abs(dx) > reach || Math.abs(dz) > reach || Math.abs(e.position.y - at.y) > 5) continue;
       const k = this.known(e), { f } = k, d = Math.hypot(dx, dz);
       if (!f.dead) near.push(f);
+      if (!f.dead && k.harm && !e.rushing && !e.gripped) solid.push(f);
       if (!f.dead && k.harm && d < close && this.within(k)) { close = d; this.target = f; }
     }
     for (const g of this.greats) {

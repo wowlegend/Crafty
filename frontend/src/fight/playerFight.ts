@@ -2,6 +2,7 @@
 // the blows either side lands (ourBlows.ts, theirBlows.ts), put together and stepped. The controller (player/stride.ts) steps it once a frame
 // and walks where it says; the body, the eye and the lights (FightHero.tsx) only look at it.
 import { fightLine } from '../audio/fightLine.ts';
+import { reshaped } from '../powers/form.ts';
 import type { Vec3 } from './types.ts';
 import { SHOULDER_M } from './contact.ts';
 import { Edge } from './edge.ts';
@@ -11,6 +12,7 @@ import { Hand } from './hand.ts';
 import { Hero } from './hero.ts';
 import { fightHurts } from './hurts.ts';
 import { OurBlows } from './ourBlows.ts';
+import { heldBack } from './shoulders.ts';
 import { TheirBlows } from './theirBlows.ts';
 
 /** How far off anyone is fought; and how far what runs on past the blade is followed. */
@@ -27,6 +29,7 @@ export class PlayerFight extends Hero {
   readonly hand = new Hand(this, this.foes, this.edge);
   readonly theirs = new TheirBlows(this, this.foes, this.hand);
   private readonly out = { x: 0, z: 0, walk: 1, yaw: 0 };
+  private readonly held = { x: 0, z: 0 };
   /** The stage of a held blow that the view was told of last. */
   private reached = 0;
 
@@ -108,6 +111,14 @@ export class PlayerFight extends Hero {
     for (const { f, e } of foes.all.values()) foes.spend(e, f);
     this.wears = me.guard.up && !m ? 'guard' : null;
     return out;
+  }
+
+  /** What the monsters who stand in the way take from a walk of (vx, vz). A giant wades through them, and a blow carries its owner where it goes. */
+  heldBy(vx: number, vz: number) {
+    const { me, held } = this, m = me.move;
+    held.x = held.z = 0;
+    if (!reshaped() && !(m?.live.length && me.ms < m.out)) heldBack(me, vx, vz, this.foes.solid, held);
+    return held;
   }
 
   /** How far a swing leans up or down: to the middle of whom it is for (a low one from where the lunge ends), else a good part of where the eye looks. */
