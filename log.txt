@@ -1,0 +1,10 @@
+ok   title (22 s played in 29 s) {} {"steps":652}
+ok   first fight (28 s played in 15 s) {"weapon":"Reaver","dug":0} {"steps":851,"swings":15,"casts":9,"dodges":6,"roars":1,"metres":149}
+  ... anything goes, 45 s: 5074 steps, {"at":[24.2,52.2,25.1],"health":"190/220","alive":true,"level":3,"coins":61,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":["skeleton 2.7 m"],"panel":[]}
+  ... anything goes, 90 s: 8716 steps, {"at":[9.3,43.6,95.5],"health":"12/240","alive":true,"level":4,"coins":68,"day":false,"night":1,"story":{"index":0},"missionHere":null,"foes":["zombie 3.1 m","zombie 5.6 m","zombie 5.8 m","zombie 6.9 m"],"panel":[]}
+ok   anything goes (238 s played in 94 s) {"where":"home","acts":369,"buttons":24,"panels":"Inventory","falls":1} {"steps":7197,"falls":1,"metres":1398}
+       72s presses anything at home
+       298s fell: {"at":[11.3,43.3,98.9],"health":"0/240","alive":false,"level":4,"coins":68,"day":false,"night":1,"story":{"index":0},"missionHere":null,"foes":["zombie 0.6 m","zombie 2.9 m","zombie 3.1 m","zombie 3.7 m"],"panel":[]}
+ok   save and reload (20 s played in 15 s) {"moved":0} {}
+
+robot (touch, dice 916): 4 of 4 legs, 5 min of play in 2.5 min
