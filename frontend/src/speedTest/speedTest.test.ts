@@ -1,10 +1,13 @@
 import { Object3D, Mesh, Scene } from 'three';
-import { describe, expect, it } from 'vitest';
-import { borrow } from './borrowed.ts';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
+import { borrow, borrowStorage } from './borrowed.ts';
 import { perFrame, without } from './card.ts';
 import { deviceOf } from './device.ts';
 import { FRAME_MS, pictures, watchFrames, type Frame } from './frames.ts';
 import { asText, limitOf, sceneOf, slowed, spare, type SpeedResult } from './result.ts';
+import { useGameStore } from '../store/useGameStore.tsx';
+import { writeWorld, type WorldSave } from '../game/worldSaves.ts';
+import { arriveWithHero, lookUp, syncNow, useKeptHero } from '../net/keptHero.ts';
 
 const many = (n: number, f: Partial<Frame> = {}): Frame[] => Array.from({ length: n }, () => ({ gap: FRAME_MS, script: 4, page: 1, ...f }));
 const result = (r: Partial<SpeedResult>): SpeedResult => ({
@@ -107,6 +110,35 @@ it('the test reads the player\'s settings, never a world, and nothing it writes 
   s.setItem('crafty_settings', 'quiet');
   s.removeItem('crafty_onboarded');
   expect([s.getItem('crafty_settings'), s.getItem('crafty_onboarded'), real.crafty_settings]).toEqual(['quiet', null, 'loud']);
+});
+
+it('the worlds that are kept for all of a player\'s devices are not told as deleted, though the test sees none of them', async () => {
+  const kept = new Map<string, string>(), asked: string[] = [];
+  let server = { rev: 0, body: '' }, clock = 1e12;
+  onTestFinished(() => { vi.unstubAllGlobals(); });
+  vi.stubGlobal('localStorage', { get length() { return kept.size; }, key: (i: number) => [...kept.keys()][i] ?? null, getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => { kept.set(k, v); }, removeItem: (k: string) => { kept.delete(k); } });
+  vi.stubGlobal('sessionStorage', localStorage);
+  vi.stubGlobal('location', { href: 'https://crafty.test/?speed' });
+  vi.stubGlobal('document', { visibilityState: 'visible', addEventListener() {}, cookie: '' });
+  vi.stubGlobal('setInterval', () => 0);
+  vi.stubGlobal('navigator', {});
+  vi.stubGlobal('fetch', async (_: string, { body }: { body: string }) => {
+    const { op, body: code } = JSON.parse(body) as { op: string; body: string };
+    asked.push(op);
+    if (op === 'save') server = { rev: server.rev + 1, body: code };
+    return Response.json(op === 'about' ? { signedIn: true, mark: 'one', rev: server.rev, at: 1 } : op === 'load' ? { save: server.rev ? { ...server, at: 1 } : null } : { ok: true, rev: server.rev, at: 1 });
+  });
+  const play = (id: string) => { const saved_at = new Date(clock += 1000).toISOString(); writeWorld(id, { name: id, saved_at, is_owner: true }, { version: 1, saved_at, progression: { level: 3, totalXP: 10 } } as unknown as WorldSave); };
+  play('a'); play('b');
+  await arriveWithHero(); await syncNow();
+  expect(asked.splice(0), 'SETUP: the worlds went to the server').toContain('save');
+  borrowStorage(globalThis as unknown as Window);
+  play('its own');
+  useGameStore.setState({ gameStarted: true, _sessionWorldId: 'its own' });
+  await lookUp(); // as the Worlds page does
+  await syncNow().catch(() => {});
+  expect(asked).toEqual([]);
+  expect(useKeptHero.getState().state, 'and the Worlds page offers none').toBe('none');
 });
 
 it('an iPad that says it is a Mac is told by its touch points', () => {
