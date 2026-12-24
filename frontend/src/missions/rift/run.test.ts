@@ -31,7 +31,7 @@ describe('the card at the end of a run', () => {
     run.use();
     pass(3000);
     expect(run.view()?.wave).toBe(1);
-    run.catches();
+    run.catches('mob:1');
     expect(card()).toMatchObject({ id: 'mission.rift.card.fell', vars: { wave: 1, best: 0 } });
     run.reset();
     run.use();
@@ -39,7 +39,7 @@ describe('the card at the end of a run', () => {
     act('missions.rift.ready');
     pass(4000);
     expect(run.view()?.wave).toBe(2);
-    run.catches();
+    run.catches('mob:1');
     expect(card()).toMatchObject({ id: 'mission.rift.card.best', vars: { wave: 1, best: 1 } });
   });
 });

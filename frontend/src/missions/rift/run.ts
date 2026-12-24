@@ -25,6 +25,10 @@ import { surfaceBlockAt } from '../../world/climate.js';
 import { leaveTravel } from '../../travel/travel.ts';
 import { missionKit } from '../kit.ts';
 import { mended } from '../../game/story.ts';
+import { mightOf } from '../../night/might.ts';
+import { strikerOf } from '../../fight/greatFoes.ts';
+import { entityName } from '../../game/creatureName.ts';
+import { t as say } from '../../i18n/i18n.ts';
 import type { MissionDeps, MissionKit } from '../types.ts';
 import { BEAM, overRock, type RiftSite } from './site.ts';
 import { nextPrize, PRIZES, FRESH, crowdOf, payOf, sanitize, step, strengthOf, waveOf, type Foe, type RiftStory } from './rules.ts';
@@ -238,11 +242,11 @@ export function makeRift(deps: MissionDeps<GameState>) {
       const near = Math.min(...here.map((q) => Math.hypot(q.x - w.x, q.z - w.z)), 12);
       if (near > best) { best = near; at = p; }
     }
-    const s = strengthOf(wave, getState().level), rank = foe.elite ? ELITE_RANKS[foe.elite] : { hp: 1, damage: 1 };
+    const s = strengthOf(wave, mightOf(getState(), inside())), rank = foe.elite ? ELITE_RANKS[foe.elite] : { hp: 1, damage: 1 };
     const g = foe.boss, health = Math.min(60000, Math.round((g ? g.health : kind.health * rank.hp * 0.7) * s.health));
     kit.place(type, at, {
       health, maxHealth: health, damage: Math.min(500, Math.round(kind.damage * rank.damage * s.damage * (g ? 0.85 : 1))), speed: kind.speed * s.speed * (g?.speed ?? 1),
-      passive: false, isAggro: true, missionFloor: site()!.floor, ...(foe.elite ? { elite: foe.elite } : {}), ...(g ? { missionBoss: true, missionSize: g.size, missionStandoff: g.stands, missionReach: g.stands + 0.4 } : {}),
+      passive: false, isAggro: true, missionFloor: site()!.floor, ...(foe.elite ? { elite: foe.elite } : {}), ...(g ? { great: 'rift', missionBoss: true, missionSize: g.size, missionStandoff: g.stands, missionReach: g.stands + 0.4 } : {}),
     });
   }
 
@@ -274,7 +278,7 @@ export function makeRift(deps: MissionDeps<GameState>) {
       v.blown = true;
       show('flash', 460, { x: v.x, y: v.y + 1, z: v.z, r: 4.2, color: '#FF7A2A' });
       getState().playSpatialSound?.('magicExplosion', [v.x, v.y, v.z], 0.9, 50);
-      const s = strengthOf(run?.wave ?? 1, getState().level);
+      const s = strengthOf(run?.wave ?? 1, mightOf(getState(), [{ self: true }]));
       if (Math.hypot(p.x - v.x, p.z - v.z) < VENT.r && p.y - FEET_M - v.y < 1.1) getState().damagePlayer?.(Math.round(VENT.damage * s.damage), 'rift', v as never, 'rift:vent');
       for (const e of mine()) {
         if (e.remote || Math.hypot(e.position.x - v.x, e.position.z - v.z) > VENT.r + 0.4) continue;
@@ -376,7 +380,7 @@ export function makeRift(deps: MissionDeps<GameState>) {
       return { kind: 'mission', x: w.x, y, z: w.z };
     },
     /** The blow that would fell them: once for each second wind they hold it is a rising, and then the end of their run. */
-    catches() {
+    catches(key: string) {
       if (!site() || !fighting() || !upThere(me())) return false;
       const s = getState(), p = part!;
       flashAt = now();
@@ -390,6 +394,8 @@ export function makeRift(deps: MissionDeps<GameState>) {
       // A breath of safety where they land (store damagePlayer reads the same stamp after a spawn).
       setState({ playerHealth: Math.round(s.maxHealth * 0.6), _spawnTime: Date.now(), beastCharging: false });
       s.exitBeastForm?.();
+      const by = strikerOf(key);
+      if (by) s.addNotification?.('overlay.fellBy', 'warning', { vars: { who: entityName(say, by) } });
       finish('fell');
       thrown = true;
       s.playSpatialSound?.('riftFall', [me().x, me().y, me().z], 1, 60);

@@ -175,7 +175,7 @@ export const hero = (set: SetState, get: GetState) => ({
 
     const newHealth = Math.max(0, state.playerHealth - finalDamage);
     // A fall in the Ember Rift ends the run and not the player (missions/rift/run.ts).
-    if (newHealth <= 0 && (GameMethods.mission?.catches?.() || GameMethods.gifts?.catches())) return;
+    if (newHealth <= 0 && (GameMethods.mission?.catches?.(key) || GameMethods.gifts?.catches())) return;
     set({ playerHealth: newHealth });
     emit(EVENTS.playerHurt, key, amount);
 

@@ -24,7 +24,7 @@ export function greatNear(far = FIGHT_M): Mob | null {
 /** The one this player last fell to, and how many times it has been now: none for any other fall. `by` is whose blow it was, as the screen names them. */
 export const lastFall: { to: string | null; times: number; by: Mob | null } = { to: null, times: 0, by: null };
 /** Whose the last blow was: a blow's key ends in the number of the one who struck it (game/mobDamage.ts, game/mobHazards.ts). */
-function strikerOf(key: string): Mob | null {
+export function strikerOf(key: string): Mob | null {
   const id = /^\w+:(\d+)/.exec(key)?.[1];
   if (id !== undefined) for (const e of mobsQuery.entities) if (String(e.id) === id) return { ...e };
   return null;
