@@ -66,8 +66,10 @@ export function readWorldPart(raw: unknown, extra: readonly string[] = []): Worl
 
 // A shrine's chest is each player's own. A guest's opened ones go home in their progression, by the host's slot, newest
 // world first: the world's own record says which its host has opened.
+/** The longest name of a slot that is remembered: a host's page is not always the game's, and a browser keeps some five million letters for the whole of it. */
+export const SLOT_MOST = 80;
 type FriendShrines = [slot: string, opened: string[]][];
-const friendShrines = (save: Obj): FriendShrines => (Array.isArray(obj(save.progression).friendShrines) ? save.progression.friendShrines.filter((e: unknown) => Array.isArray(e) && Array.isArray(e[1])) : []);
+const friendShrines = (save: Obj): FriendShrines => (Array.isArray(obj(save.progression).friendShrines) ? save.progression.friendShrines.filter((e: unknown) => Array.isArray(e) && e[0]?.length <= SLOT_MOST && Array.isArray(e[1])) : []);
 
 /**
  * The save a guest's page loads: `home` (their own latest save, or a new player's) in the host's `world`

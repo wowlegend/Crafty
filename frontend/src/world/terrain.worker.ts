@@ -154,11 +154,10 @@ self.onmessage = function({ data: { type, payload } }: MessageEvent<ToLand>) {
     forgetSent(key); // the game asks for a chunk it does not hold
     postChunkMesh(cx, cz, key);
   }
-  // A removal's block_broken carries back who asked for it (`source`) and what they are owed in place of the block
-  // (`drop`), so the main thread pays, counts and sounds the block this broke, never a click that broke nothing
-  // (world/mineAtHit.ts creditBrokenBlock).
+  // A removal's block_broken carries back who asked (`source`), as which of their takes (`take`) and what they get in place of the block (`drop`):
+  // the page pays, counts and sounds what this broke, never a click that broke nothing (world/mineAtHit.ts creditBrokenBlock).
   else if (type === 'update_block') {
-    const { cx, cz, x, y, z, blockType, seq, source, drop } = payload;
+    const { cx, cz, x, y, z, blockType, seq, source, drop, take } = payload;
     if (typeof seq === 'number') lastEditSeq = seq;
     const key = `${cx}_${cz}`;
     const blocks = chunkBlocks(cx, cz, key);
@@ -167,9 +166,9 @@ self.onmessage = function({ data: { type, payload } }: MessageEvent<ToLand>) {
       const prevBlock = blocks[index];
       const groundChanged = writeVoxel(cx, cz, x, z, blocks, index, blockType);
       if (blockType === 0 && prevBlock !== 0) {
-        tell({ type: 'block_broken', payload: { ...brokenBlock(cx, cz, x, y, z, prevBlock), source, drop } });
+        tell({ type: 'block_broken', payload: { ...brokenBlock(cx, cz, x, y, z, prevBlock), source, drop, take } });
       }
-      settleGrown(source);
+      settleGrown(source, take);
       postChunkMesh(cx, cz, key);
       if (groundChanged) for (const [ncx, ncz] of seamNeighbours(cx, cz, x, z)) relit.set(`${ncx}_${ncz}`, [ncx, ncz]);
       relight([key]);
@@ -178,7 +177,7 @@ self.onmessage = function({ data: { type, payload } }: MessageEvent<ToLand>) {
   // The last blow on a tree or on its stump (world/chop.ts), by the column its trunk stands in: the trunk is cut through just over
   // the stump, or the stump is taken, and the rest is the tree's own to do (settleGrown).
   else if (type === 'fell') {
-    const { cx, cz, x, z, stump, source } = payload;
+    const { cx, cz, x, z, stump, source, take } = payload;
     const key = `${cx}_${cz}`, blocks = chunkBlocks(cx, cz, key);
     // As the page saw it: a click that is still on the tree as it goes down takes nothing of the stump.
     const rec = treeChunks.get(key)?.find((t) => t.x === x && t.z === z && t.left === (stump ? 'stump' : 'whole'));
@@ -189,7 +188,7 @@ self.onmessage = function({ data: { type, payload } }: MessageEvent<ToLand>) {
       if (blocks[i] === 6) wood += 1;
       writeVoxel(cx, cz, i % CHUNK_SIZE, Math.floor(i / CHUNK_SIZE) % CHUNK_SIZE, blocks, i, 0);
     }
-    settleGrown(source, { rec, wood, cells: cells.map((i) => [cx * CHUNK_SIZE + (i % CHUNK_SIZE), Math.floor(i / CHUNK_AREA), cz * CHUNK_SIZE + (Math.floor(i / CHUNK_SIZE) % CHUNK_SIZE)]) });
+    settleGrown(source, take, { rec, wood, cells: cells.map((i) => [cx * CHUNK_SIZE + (i % CHUNK_SIZE), Math.floor(i / CHUNK_AREA), cz * CHUNK_SIZE + (Math.floor(i / CHUNK_SIZE) % CHUNK_SIZE)]) });
     postChunkMesh(cx, cz, key);
     relight([key]);
   }
@@ -235,10 +234,9 @@ self.onmessage = function({ data: { type, payload } }: MessageEvent<ToLand>) {
     const out = bright < 1 ? wayOut(airNow(), surfaceTopAt, [cx * CHUNK_SIZE + Math.floor(x), Math.floor(y), cz * CHUNK_SIZE + Math.floor(z)]) : null;
     tell({ type: 'light_is', payload: { bright, out: out && { x: out[0] + 0.5, y: out[1] + 0.5, z: out[2] + 0.5 } } });
   }
-  // Cells a friend changed (net/worldSync.ts), wherever they are: every one is kept for when its chunk loads, and only a
-  // chunk drawn now is written and meshed again.
+  // Cells a friend changed (net/worldSync.ts), anywhere: all are kept for when their chunk loads, and one drawn now is written and meshed again.
   else if (type === 'friend_edits') {
-    const { waits } = payload, drawn = new Map<string, At>(), seams = new Map<string, At>();
+    const { waits } = payload, drawn = new Map<string, At>(), seams = new Map<string, At>(), built: BrokenBlock[] = [];
     // Null puts a cell back as it was made, which only making its chunk again can tell. A chunk beside it drew its edge
     // round what the cell held, so it is meshed again too.
     const remade = new Set<string>(), were: [cx: number, cz: number, index: number, was: number, grew: boolean][] = [];
@@ -260,6 +258,7 @@ self.onmessage = function({ data: { type, payload } }: MessageEvent<ToLand>) {
         const was = blocks[index];
         const groundChanged = writeVoxel(cx, cz, lx, lz, blocks, index, blockType, waits);
         if (blockType === 0 && was !== 0) tell({ type: 'block_broken', payload: { ...brokenBlock(cx, cz, lx, y, lz, was), source: 'friend' } });
+        else if (blockType !== 0 && blockType !== was) built.push(brokenBlock(cx, cz, lx, y, lz, blockType));
         drawn.set(key, [cx, cz]);
         if (groundChanged) for (const [ncx, ncz] of seamNeighbours(cx, cz, lx, lz)) drawn.set(`${ncx}_${ncz}`, [ncx, ncz]);
       } else {
@@ -274,6 +273,7 @@ self.onmessage = function({ data: { type, payload } }: MessageEvent<ToLand>) {
       forgetSent(key);
       drawn.set(key, [cx, cz]);
     }
+    if (built.length) tell({ type: 'friend_built', payload: built });
     for (const [cx, cz, index, was, grew] of were) {
       const key = `${cx}_${cz}`, now = chunkBlocks(cx, cz, key)[index], ground = groundChunks.get(key);
       if (ground) lightMoved(cx, cz, index, was, now, grew || !!isGround(ground, index), waits);
@@ -406,20 +406,20 @@ function writeVoxel(cx: number, cz: number, x: number, z: number, blocks: Uint8A
 const touchedTrees = new Map<TreeRecord, { cx: number; cz: number; key: string }>(), touchedCacti = new Map<CactusRecord, { cx: number; cz: number; key: string }>();
 /** What the edits since the last call brought down comes down: nothing that grew stands on air. A tree says that it fell
  *  (`tree_felled`), with what its fall gives; of a cactus each piece breaks as a block does. */
-function settleGrown(source?: Breaker, by?: { rec: TreeRecord; wood: number; cells: [x: number, y: number, z: number][] }) {
+function settleGrown(source?: Breaker, take?: number, by?: { rec: TreeRecord; wood: number; cells: [x: number, y: number, z: number][] }) {
   for (const [rec, { cx, cz, key }] of touchedTrees) {
     const blocks = chunks.get(key), was = rec.left, took = blocks && settleTree(blocks, rec, chunkModifications.get(key));
     if (!took) continue;
     const own = by?.rec === rec ? by : null;
     tell({ type: 'tree_felled', payload: {
       x: cx * CHUNK_SIZE + rec.x + 0.5, y: treeFootY(cx, cz, key, rec), z: cz * CHUNK_SIZE + rec.z + 0.5, kind: rec.kind, seed: rec.seed,
-      was, left: rec.left, wood: took.wood + (own?.wood ?? 0), leaves: took.leaves, cells: own?.cells ?? [], source,
+      was, left: rec.left, wood: took.wood + (own?.wood ?? 0), leaves: took.leaves, cells: own?.cells ?? [], source, take,
     } });
   }
   touchedTrees.clear();
   for (const [rec, { cx, cz, key }] of touchedCacti) {
     const blocks = chunks.get(key);
-    if (blocks) for (const y of settleCactus(blocks, rec, chunkModifications.get(key))) tell({ type: 'block_broken', payload: { ...brokenBlock(cx, cz, rec.x, y, rec.z, 8), source } });
+    if (blocks) for (const y of settleCactus(blocks, rec, chunkModifications.get(key))) tell({ type: 'block_broken', payload: { ...brokenBlock(cx, cz, rec.x, y, rec.z, 8), source, take } });
   }
   touchedCacti.clear();
 }

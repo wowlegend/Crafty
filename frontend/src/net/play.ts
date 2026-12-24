@@ -138,6 +138,8 @@ export interface Friend extends Player, Acting {
   seen: boolean;
   /** They said so, to the leader. */
   here?: boolean;
+  /** On a guest's page: they came after this player, who is told so once they are seen. */
+  coming?: boolean;
   /** They said goodbye, or were put out: a line that ends otherwise has broken. 'page': only their page went, and it may be loading again. */
   gone?: true | 'page';
   /** What they last said they wear, for whoever comes later; when that changed; and what they have said since, too soon to be shown. */
@@ -371,6 +373,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
   function hearPlayer(f: Friend, p: PlayerState, time: number, now: number) {
     if (!f.seen) {
       f.seen = true;
+      if (f.coming && !led) said('join', f);
       Object.assign(f, { x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch });
       publish();
     }
@@ -534,7 +537,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
     away: wentAway,
     // Somebody hidden before is here again. Said back, for the server to keep this player from them too.
     about(from, { i, y }) { if (!isInt(i) || y !== 'hide') return; if (!hides(i)) send(0, { t: 'about', i, y }); hidden.add(i); party.left(i); publish(); },
-    join(from, { f }) { if (isCard(f) && f.id > 0 && !friend(f.id)) { friends.push(newFriend(f)); publish(); } },
+    join(from, { f }) { if (isCard(f) && f.id > 0 && !friend(f.id)) { friends.push(Object.assign(newFriend(f), { coming: true })); publish(); } },
     left(from, { i, l, p }) { drop(i, l === true ? 'lost' : p === true ? 'page' : 'left'); },
     look(from, msg) { dress(friend(msg.i), msg); },
     again() { party.again(); },
@@ -560,7 +563,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
     mobs.left(f.id);
     party.left(f.id);
     publish();
-    if ((f.here || !host) && !led) said(how, f); // strangers come and go all day, anywhere in the world
+    if ((host ? f.here : f.seen) && !led) said(how, f); // of one who never got in there is nothing to tell; strangers come and go all day, anywhere in the world
     hidden.delete(f.id); // the number may be somebody else's one day
     veils.delete(f.id);
     for (const all of veils.values()) all.delete(f.id);

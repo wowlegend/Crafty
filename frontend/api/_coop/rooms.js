@@ -1,6 +1,6 @@
 // rooms.js — introduces two browsers so they can connect to each other directly (api/coop.js serves it on Vercel,
-// scripts/dev/coopApi.mjs on this machine). It holds an invite and the two WebRTC descriptions for minutes and never
-// sees the game.
+// scripts/dev/coopApi.mjs on this machine). It holds the two WebRTC descriptions for two minutes and an invite for half a day,
+// and never sees the game.
 //
 // The store has no atomic operation and no promise about when a write is seen, so:
 //  - every key has one writer: `room:CODE` the host, `knock:CODE:n` the friend in that place, `answer:CODE:ID` the host;
@@ -18,6 +18,9 @@ export const MAX_FRIENDS = 3;
 export const STUN_SERVERS = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }];
 
 const ROOM_TTL = 600;
+// A room nobody renews is shut to everyone after ROOM_TTL, and only its host may open it again, for this long: a phone that
+// looks at another app stands still, and the link that was sent has to be good when they are back.
+const HELD_TTL = 12 * 3600;
 const KNOCK_TTL = 120;
 // THE RELAY'S DAY (./relay.js), in shares: each is one pair, for SHARE_MS or SHARE_BYTES, whichever is gone first. The free
 // plan has no bill. It has 10 GB a month between browsers and functions, both ways counted, and 360 GB-hours of memory, and a
@@ -115,20 +118,21 @@ export function createRooms({
     return held && held.at + KNOCK_TTL * 1000 > now() ? held : null;
   };
 
-  async function needRoom(code) {
+  const heldRoom = (code) => store.get(roomKey(code));
+  async function needRoom(code, read = liveRoom) {
     if (!CODE_SHAPE.test(code)) throw gone();
-    const room = await settle(() => liveRoom(code), MISS_WAITS);
+    const room = await settle(() => read(code), MISS_WAITS);
     if (!room) throw gone();
     return room;
   }
-  async function needHost(code, secret) {
+  async function needHost(code, secret, read = liveRoom) {
     if (!SECRET_SHAPE.test(secret)) throw gone();
-    const room = await needRoom(code);
+    const room = await needRoom(code, read);
     if (room.hash !== await sha256(secret)) throw gone();
     return room;
   }
 
-  const saveRoom = (code, hash) => store.set(roomKey(code), { hash, exp: now() + ROOM_TTL * 1000 }, ROOM_TTL);
+  const saveRoom = (code, hash) => store.set(roomKey(code), { hash, exp: now() + ROOM_TTL * 1000 }, HELD_TTL);
 
   // THE COUNT OF THE DAY. There is a list of places for everybody, and one for each address; a share takes a place in the first and
   // in that of each end's address. A place is a key of its own, taken as a friend takes one at the door: a read that fails or a
@@ -197,7 +201,7 @@ export function createRooms({
   return {
     async open() {
       let code = draw();
-      for (let tries = 0; await liveRoom(code); tries++) {
+      for (let tries = 0; await heldRoom(code); tries++) {
         if (tries === 4) throw down();
         code = draw();
       }
@@ -209,8 +213,9 @@ export function createRooms({
       return { code, secret };
     },
 
+    /** The room stays open, or is open again. */
     async renew({ code, secret }) {
-      const room = await needHost(code, secret);
+      const room = await needHost(code, secret, heldRoom);
       if (room.exp - now() < (ROOM_TTL - 60) * 1000) await saveRoom(code, room.hash);
       return {};
     },
@@ -236,8 +241,9 @@ export function createRooms({
       return {};
     },
 
+    /** One that ran out too: its host could open it again, and by a poll still on its way it might be. */
     async close({ code, secret }) {
-      await needHost(code, secret);
+      await needHost(code, secret, heldRoom);
       await Promise.all([roomKey(code), ...SLOTS.map((slot) => knockKey(code, slot))].map((key) => store.delete(key)));
       return {};
     },

@@ -59,7 +59,7 @@ const answered = new Set<string>();
 
 export const openRoom = (): Promise<Room> => call('open');
 
-/** Keep the room open: it closes about ten minutes after the last call. */
+/** Keep the room open, or open it again: it shuts about ten minutes after the last call, and is its host's to have back for hours. */
 export const renewRoom = async ({ code, secret }: Room) => { await call('renew', { code, secret }); };
 
 /** Who is at the door. */

@@ -18,7 +18,7 @@ import { buildsIn, openWho } from './openSelf.ts';
 import { relayLink } from './relay.ts';
 import { keepBeforeVisit, keptBeforeVisit } from './beforeVisit.ts';
 import { answerForDoor, dropDoor, dropWait, heldElsewhere, keepDoor, keepWait, takeDoor, type Left } from './leftOpen.ts';
-import { worldPart, readWorldPart } from './guestSave.ts';
+import { readWorldPart, SLOT_MOST, worldPart } from './guestSave.ts';
 import type { WorldPart } from './guestSave.ts';
 import { SHARED_STATE } from './shared.ts';
 import { HEARTH_Y } from '../world/homeAnchor.ts';
@@ -40,7 +40,7 @@ import { registerTestHook } from '../devtest/testBridge.js';
 const ourGame = () => gameMark(listsTold());
 const POLL_MS = 2500;
 const POLL_IDLE_MS = 8000; // after ten minutes with nobody at the door
-const RENEW_MS = 4 * 60_000; // the service forgets a room ten minutes after it was last renewed
+const RENEW_MS = 4 * 60_000; // the service shuts a room ten minutes after it was last renewed
 const LINK_MS = 20000;
 /** An answer older than this finds the host's straight end gone, or about to be; one older than the next, the host gone from the relay
  *  too (LINK_MS after the answer, and net/relay.ts MEET_MS). */
@@ -293,8 +293,11 @@ async function answerDoor(r: Room) {
       showDoor();
       if (get().problem === 'offline') set({ problem: null });
     } catch (err) {
-      if (whyOf(err) === 'gone') { await newCode(r); return; }
-      set({ problem: 'offline' }); // those already in play on; asked again below
+      if (room !== r) return; // closed, or under a new code, while the answer was on its way: opened again, the old code would be shut by nobody
+      // Nobody renews the room of a page that stands still in another app: the code its host sent is theirs to open again.
+      const why = whyOf(err) === 'gone' ? await renewRoom(r).then(() => null, whyOf) : 'offline';
+      if (why === 'gone') { await newCode(r, true); return; }
+      if (why && room === r) set({ problem: 'offline' }); // those already in play on; asked again below
     }
     await sleep(Date.now() - quietSince > 600_000 ? POLL_IDLE_MS : POLL_MS);
   }
@@ -315,9 +318,9 @@ function refuse(k: Caller, why?: 'full') {
   if (room) answerKnock(room, k, null, why).catch(() => {}).finally(() => doors.delete(k.id));
 }
 
-/** A new code for the same world, when the host asks for one or the room `r` ran out while they slept. The old code and its
- *  link open nothing any more, for whoever has them; the friends who are in stay. */
-export async function newCode(r = room) {
+/** A new code for the same world, when the host asks for one, or, `ranOut`, when they were away too long to have the old one back. The old
+ *  code and its link open nothing any more, for whoever has them; the friends who are in stay. */
+export async function newCode(r = room, ranOut = false) {
   if (!r || room !== r) return;
   try {
     const next = await openRoom();
@@ -328,8 +331,9 @@ export async function newCode(r = room) {
     doors.clear();
     refusals.clear();
     set({ code: next.code, link: inviteLink(next.code), requests: [], problem: null });
+    if (ranOut) useGameStore.getState().addNotification?.('coop.newCode.ranOut', 'warning');
     answerDoor(next);
-  } catch { set({ problem: 'offline' }); setTimeout(() => newCode(r), 10_000); }
+  } catch { set({ problem: 'offline' }); setTimeout(() => newCode(r, ranOut), 10_000); }
 }
 
 /** Where a friend arrives: where the host last stood on ground, so nobody arrives in the air under a glider. */
@@ -589,7 +593,7 @@ async function moveIn(link: Link, hello: Message, still: () => boolean, fail: (p
     window.addEventListener('pagehide', pageWent);
   };
   const host = (Array.isArray(players) ? players : []).find((p) => p?.id === 0) ?? {};
-  return { world, at: { x: at[0], y: at[1], z: at[2], ...(firm === true && { stood: true as const }) }, slot: typeof w.slot === 'string' ? w.slot : null, host: open ? null : { name: cleanName(host.name), colour: isInt(host.colour) ? host.colour : 0 }, enter, leave: link.close };
+  return { world, at: { x: at[0], y: at[1], z: at[2], ...(firm === true && { stood: true as const }) }, slot: typeof w.slot === 'string' && w.slot.length <= SLOT_MOST ? w.slot : null, host: open ? null : { name: cleanName(host.name), colour: isInt(host.colour) ? host.colour : 0 }, enter, leave: link.close };
 }
 
 /** What somebody is told who comes in: which world it is when it is not the one they wanted, and the first time what the game is about. */
@@ -650,12 +654,12 @@ export function report(id: PlayerId) { play?.about(id, 'report'); hide(id); }
 /** Back to the village and its fire, from wherever this player is stuck. */
 export const toHearth = () => useGameStore.setState({ resumeSpawn: { x: 0.5, y: HEARTH_Y + 2, z: 6.5 } });
 
-/** Stop knocking. */
+/** Stop knocking. The page may go on with this player's own world, and nothing of the door is to be seen there. */
 export function giveUp() {
   attempt += 1;
   leaveTheDoor();
   turnBack();
-  set({ status: 'idle', waits: false, problem: null });
+  set({ status: 'idle', waits: false, problem: null, code: null, open: false });
 }
 
 /** The friend's world is built and they have pressed Start: the others see them from now. Whether that was this moment. */
