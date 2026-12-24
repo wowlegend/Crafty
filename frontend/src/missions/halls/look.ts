@@ -1,10 +1,11 @@
-// look.ts — the materials of the missions' halls: one a stuff, the node ones where the renderer is WebGPU's.
+// look.ts — the materials of the missions' halls, one a stuff.
 import * as THREE from 'three';
-import { photograph, surfacesHere, type SurfaceKind } from '../../render/surface.ts';
+import { mirroredSky, photograph, surfacesHere, type SurfaceKind } from '../../render/surface.ts';
 import type { Stuff } from './mason.ts';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
 import { abs, attribute, dot, mx_noise_float, normalView, normalize, positionLocal, positionView, positionViewDirection, pow, mix, smoothstep, time, uniform, vec3 } from 'three/tsl';
 import { FULL } from './bake.ts';
+import { hallNode } from './hallNode.ts';
 
 /** The water that lights a hall: how high its face stands in the world, and how strongly it does. */
 export interface Water { face: number; strength: number; dry: boolean; /** How much of a dark that isn't night lies in it, 0 to 1. */ dusk?: number; /** How much of the photographs' stains is washed off, 0 to 1. */ clean?: number }
@@ -16,17 +17,18 @@ const LOOKS: Readonly<Record<Exclude<Stuff, 'green' | 'glass' | 'shaft'>, Look>>
   bronze: { kind: 'metal', tile: 1.3, bump: 0.6, rough: 0.4, metal: 0.6 },
   glaze: { kind: 'marble', tile: 0.9, bump: 0.2, rough: 0.18, metal: 0 },
 };
-const looks = new WeakMap<Water, Promise<Record<Stuff, THREE.Material>>>();
-/** Every material of the halls that this water lights, once their photographs are here. */
+const looks = new WeakMap<Water, Record<Stuff, THREE.Material>>();
+/** Every material of the halls that this water lights; `looksHere` says when their photographs have come. */
 export function hallLooks(water: Water) {
   let l = looks.get(water);
   if (!l) looks.set(water, l = make(water));
   return l;
 }
-async function make(water: Water): Promise<Record<Stuff, THREE.Material>> {
-  const kinds = [...new Set(Object.values(LOOKS).map((l) => l.kind))];
-  const [{ hallNode }] = await Promise.all([import('./hallNode.ts'), surfacesHere(kinds)]);
+export const looksHere = () => surfacesHere([...new Set(Object.values(LOOKS).map((l) => l.kind))]);
+function make(water: Water): Record<Stuff, THREE.Material> {
   const made = Object.fromEntries(Object.entries(LOOKS).map(([stuff, { kind, ...l }]) => [stuff, hallNode({ map: photograph(`${kind}.color`, true), relief: photograph(`${kind}.normal`, false), ...l }, water)]));
+  // Metal mirrors the sky, as every other piece of it does.
+  Object.assign(made.bronze, { envMap: mirroredSky.texture, envMapIntensity: 0.8 });
   const glass = new MeshBasicNodeMaterial();
   glass.colorNode = attribute<'vec3'>('tone', 'vec3').mul(FULL * 1.25).mul(mix(vec3(1), vec3(0.3, 0.2, 0.62), uniform(0).onRenderUpdate(() => water.dusk ?? 0)));
   const shaft = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false });

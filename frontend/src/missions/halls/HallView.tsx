@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import * as THREE from 'three';
 import type { Baked } from './bake.ts';
-import { hallLooks, type Water } from './look.ts';
+import { hallLooks, looksHere, type Water } from './look.ts';
 import type { HallName } from './makers.ts';
 import type { Stuff } from './mason.ts';
 import { hallOf } from './quarry.ts';
@@ -22,8 +22,9 @@ export function HallView({ name, water }: { name: HallName; water: Water }) {
   const [parts, setParts] = useState<Parts | null>(null);
   useEffect(() => {
     let on = true, mine: Parts = [];
-    void Promise.all([hallOf(name), hallLooks(water)]).then(([hall, looks]) => {
+    void Promise.all([hallOf(name), looksHere()]).then(([hall]) => {
       if (!on) return;
+      const looks = hallLooks(water);
       mine = (Object.entries(hall) as [Stuff, Baked][]).map(([stuff, b]) => [stuff, geometry(b), looks[stuff]]);
       setParts(mine);
     });

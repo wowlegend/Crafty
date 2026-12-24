@@ -1,5 +1,5 @@
-// hallNode.ts — a hall's stone for three's WebGPURenderer: a photograph, the colour and the light its mason
-// worked out for each corner, and the light the water throws on the walls over it. Only the WebGPU path imports it.
+// hallNode.ts — a hall's stone: a photograph, the colour and the light its mason
+// worked out for each corner, and the light the water throws on the walls over it.
 import { MeshStandardNodeMaterial, type Node } from 'three/webgpu';
 import { Fn, abs, attribute, cos, exp, float, fract, length, mix, normalLocal, normalize, positionGeometry, positionWorld, pow, select, sin, smoothstep, texture, time, transformNormalToView, uniform, varying, vec2, vec3, clamp } from 'three/tsl';
 import { DoubleSide, FrontSide, type Texture } from 'three';

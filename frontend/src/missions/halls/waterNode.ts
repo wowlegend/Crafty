@@ -1,5 +1,5 @@
-// waterNode.ts — the still water of a hall for three's WebGPURenderer: clear where you look down into it, a mirror of the room's
-// pale stone and bright windows where you look along it, and never quite still. Only the WebGPU path imports it.
+// waterNode.ts — the still water of a hall: clear where you look down into it, a mirror of the room's
+// pale stone and bright windows where you look along it, and never quite still.
 import { DoubleSide } from 'three';
 import { MeshBasicNodeMaterial, type Node } from 'three/webgpu';
 import { Fn, cameraPosition, clamp, cos, dot, float, length, max, mix, normalize, positionLocal, positionWorld, pow, reflect, sin, smoothstep, time, transformDirection, modelWorldMatrixInverse, vec2, vec3, vec4 } from 'three/tsl';
