@@ -1,0 +1,5 @@
+{
+ "wrong": [
+  "it could not be played to the end: osascript -e tell application \"Simulator\" to activate -e took over 90 s"
+ ]
+}
