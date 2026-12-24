@@ -51,6 +51,8 @@ export async function openPage(browser, hands) {
   const cdp = safe && await context.newCDPSession(page);
   const edges = (insets) => cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { ...insets, topMax: insets.top, rightMax: insets.right, bottomMax: insets.bottom, leftMax: insets.left } });
   if (safe) await edges(safe);
+  // An iPhone gives no page the whole screen; a tablet and a computer do.
+  if (up) await page.addInitScript(() => { Object.defineProperty(Document.prototype, 'fullscreenEnabled', { get: () => false }); });
   return { page, held, safe, up, upright, edges };
 }
 /** What of the game's screen is looked at when the phone is turned. */
@@ -160,7 +162,10 @@ async function main() {
       results.kept = data.progression;
     }
     const open = async (other = 0) => {
-      await page.waitForFunction(() => window.useGameStore?.getState().isSpawnChunkLoaded && window.useGameStore.getState().worldDrawn && window.useGameStore.getState().playerRigidBodyRef?.current, null, { timeout: 90000, polling: 250 });
+      await page.waitForFunction(() => window.useGameStore?.getState().isSpawnChunkLoaded && window.useGameStore.getState().worldDrawn && window.useGameStore.getState().playerRigidBodyRef?.current, null, { timeout: 90000, polling: 250 }).catch(async (e) => {
+        const at = await page.evaluate(() => { const s = window.useGameStore?.getState(); return { store: !!s, land: s?.isSpawnChunkLoaded, drawn: s?.worldDrawn, body: !!s?.playerRigidBodyRef?.current, openedAgain: sessionStorage.getItem('crafty_opened_again'), says: document.body.innerText.replace(/\s+/g, ' ').slice(0, 400) }; }).catch((x) => x.message);
+        throw new Error(`the world never opened: ${JSON.stringify(at)}${drops ? `; the line cut ${server.cut.size} files, and not asked for again: ${server.lost().join(', ')}` : ''}\n${e.message}`);
+      });
       await page.evaluate((o) => { window.__robot.begin(o); window.__robot.blind(o.blind); }, { hands: hands === 'phone' ? 'touch' : hands, skill, seed: seed + other * 1000, blind: !theirs });
     };
     const shoot = async (name, wait = 60) => {
