@@ -7,7 +7,7 @@ import type { Mob } from '../ecs/entity.ts';
 import { makeShapesAhead } from './pieces.tsx';
 import { GameMethods } from '../GameMethods';
 import { useGameStore } from '../store/useGameStore';
-import { registerVoices } from '../SoundManager.jsx';
+import { registerVoices } from '../audio/SoundManager.jsx';
 import { mergeStrings } from '../night/nightStrings.js';
 import { worldNow, isWorldFrozenNow } from '../game/worldClock.js';
 import { registerTestHook } from '../devtest/testBridge.js';

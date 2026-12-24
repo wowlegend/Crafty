@@ -19,19 +19,19 @@ import {
   ControlsPanel,
   FieldGuidePanel, PupNamePanel, SeaMapPanel,
   CoopPanel,
-} from './ui/panels/lazyPanels.ts';
-import { Standstill } from './ui/Standstill.tsx';
-import { PanelTabs } from './ui/PanelTabs.tsx';
-import { openTab, panelWrites, applyPanelWrites, closeAllPanels } from './ui/panelGroups.ts';
-import { shouldShowTitleMenu, shouldShowResumeOverlay, isAnyPanelOpen, type PanelFlag } from './ui/panelState.ts';
-import type { Quest } from './QuestSystem.tsx';
-import { isTouchDevice } from './input/touchDevice.ts';
-import { requestGameLock } from './input/pointerLock.ts';
-import { useT } from './i18n/i18n.ts';
-import { useGameStore } from './store/useGameStore.jsx';
-import type { HudState } from './store/hudState.ts';
-import { TitleScreen } from './ui/title/TitleScreen.tsx';
-import { TitleBackdrop } from './ui/title/TitleBackdrop.tsx';
+} from './panels/lazyPanels.ts';
+import { Standstill } from './Standstill.tsx';
+import { PanelTabs } from './PanelTabs.tsx';
+import { openTab, panelWrites, applyPanelWrites, closeAllPanels } from './panelGroups.ts';
+import { shouldShowTitleMenu, shouldShowResumeOverlay, isAnyPanelOpen, type PanelFlag } from './panelState.ts';
+import type { Quest } from '../quests/journal.ts';
+import { isTouchDevice } from '../input/touchDevice.ts';
+import { requestGameLock } from '../input/pointerLock.ts';
+import { useT } from '../i18n/i18n.ts';
+import { useGameStore } from '../store/useGameStore.jsx';
+import type { HudState } from '../store/hudState.ts';
+import { TitleScreen } from './title/TitleScreen.tsx';
+import { TitleBackdrop } from './title/TitleBackdrop.tsx';
 
 interface MenuProps {
   gameState: HudState;

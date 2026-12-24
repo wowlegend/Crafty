@@ -4,7 +4,7 @@
 // out holds 60 for a minute, then a phone gets hot and dims, and a laptop's fans start. What play finds counts for more
 // than the test: a tier the governor had to leave is not tried again for a few days.
 import { selectTier, readDeviceSignals, graphicsLostAt } from './quality.ts';
-import { pixelBudgetDpr } from './pixelBudget.ts';
+import { pixelBudgetDpr, shadedShare } from './pixelBudget.ts';
 import type { Tier } from './tierGovernor.ts';
 import type { gpuSpeed } from './deviceTest.ts';
 
@@ -32,7 +32,7 @@ const lower = (a: Tier, b: Tier): Tier => (rank[a] <= rank[b] ? a : b), higher =
 /** PURE. How long a frame of `tier` keeps a card of this speed busy, ms. */
 export function cardMs(tier: 'med' | 'high', speed: number, screen: Screen): number {
   const px = screen.cssWidth * screen.cssHeight * pixelBudgetDpr({ tier, ...screen }) ** 2;
-  return (ASKS[tier][0] + ASKS[tier][1] * (px / 1e6)) / speed;
+  return (ASKS[tier][0] + ASKS[tier][1] * (px * shadedShare(px) / 1e6)) / speed;
 }
 
 /** PURE. The best tier a card of this speed holds on this screen with room to spare. */
@@ -56,7 +56,11 @@ function kept(storage: Storage | undefined): Kept | null {
 function keep(storage: Storage | undefined, v: Kept) {
   try { storage?.setItem(DEVICE_KEY, JSON.stringify(v)); } catch { /* a full or private store: measured again next time */ }
 }
-const own = (): Storage | undefined => { try { return window.localStorage; } catch { return undefined; } };
+/** This origin's storage, or undefined where the browser blocks it. */
+export const own = (): Storage | undefined => { try { return window.localStorage; } catch { return undefined; } };
+
+/** The card's measured speed, or null where none is kept. */
+export const cardSpeed = (storage = own()): number | null => kept(storage)?.speed ?? null;
 
 /** The tier to open on, and whether it was measured rather than guessed. */
 export function openingTier(storage = own(), now = Date.now(), screen = readScreen()): { tier: Tier; measured: boolean } {

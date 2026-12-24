@@ -13,7 +13,7 @@ export type Verb = (typeof VERBS)[number];
 /** A mark with its two lines in the Journal: one without words does not compile. */
 export type FeatId<L = Line> = L extends `feat.${infer Id}.what` ? Id : never;
 
-/** What the Journal counts (QuestSystem.jsx _statsOr). */
+/** What the Journal counts (quests/journal.ts statsOr). */
 export interface QuestStats {
   kills: number;
   kills_by_type: Record<string, number>;
@@ -29,7 +29,7 @@ export interface QuestStats {
 }
 type Counted = { [K in keyof QuestStats]: QuestStats[K] extends number ? K : never }[keyof QuestStats];
 /** A mark in the Journal: `verb` counts a verb's uses, `stat` one of the Journal's own numbers, up to `target`; one that is
- *  `auto` every player starts with (QuestSystem.jsx MILESTONES). */
+ *  `auto` every player starts with (quests/journal.ts MILESTONES). */
 export interface Mark {
   readonly id: FeatId;
   readonly title: string;
