@@ -142,6 +142,8 @@ export interface Trip {
   closed: 'lost' | 'landed' | 'water' | 'wall' | 'folded' | null;
   hook: HookWord | null;
   climb?: ClimbWord | null;
+  /** The air itself carries them: they float in it. */
+  borne?: true;
 }
 
 export const makeTravel = (): Travel => ({ tossed: false, hard: false, ride: makeRide(), climb: null, again: 0, mode: null, glide: null, hook: null, next: null, t: 0, blocked: 0, nowhere: new Wedge(NOWHERE_S, NOWHERE_M), vel: { x: 0, y: 0, z: 0 }, guard: false, held: false, pressed: false, hookHeld: false, hookPressed: false });
