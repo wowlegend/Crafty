@@ -27,7 +27,7 @@ import { throwMob } from '../game/mobSlide.ts';
 import { EVENTS, emit } from '../game/eventBus.ts';
 import { noticeCry, painVoice } from '../audio/voicePick.ts';
 import { allowance } from './allowance.ts';
-import { M } from './codec.ts';
+import { blowsIn, M } from './codec.ts';
 import type { MobState } from './codec.ts';
 import { dispatch, isInt, isNumber, isObject, isPlace } from './messages.ts';
 import type { Handlers, Heard, Message, Messages, PackedMob, PlayerId } from './messages.ts';
@@ -68,8 +68,6 @@ const MAX_THEIRS = 120;
 /** How far past its kind's own a mob of a friend's may be: a captain in the last ring of the land, and room to spare. */
 const STRONGEST = { maxHealth: ['health', 8], damage: ['damage', 2], speed: ['speed', 3] } as const;
 
-/** The most of its health that fire takes between two packets. */
-const EATS = 0.04;
 /** How far a snarl carries. */
 const SNARL_M = 22;
 /** A friend keeps a mob another friend is nearer to until they are this much nearer, so two side by side trade none. */
@@ -295,6 +293,14 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
     }
   }
 
+  /** How many blows each mob run here has taken; what seeps into it is none (systems/CombatSystem.tsx). */
+  const taken = new WeakMap<Mob, { last: number; n: number }>();
+  const blowsOn = (e: Mob) => {
+    let t = taken.get(e);
+    if (!t) taken.set(e, (t = { last: e.lastHit, n: 0 }));
+    if (t.last !== e.lastHit) { t.last = e.lastHit; t.n += 1; }
+    return blowsIn(t.n * M.blow);
+  };
   /** The mobs for one peer's state packet, as net/codec.js takes them, nearest first when there are more than `room`. */
   function snapshot(peer: Peer, room: number): MobState[] {
     const seen = shown.get(peer.id);
@@ -305,7 +311,7 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
       if (!isMine(e) || !(e.health > 0) || !seen.has(e.id)) continue;
       out.push({
         id: e.id, x: e.position.x, y: e.position.y, z: e.position.z, rotation: e.rotation, health: e.health,
-        flags: (e.isAggro ? M.aggro : 0) | (e.isMoving ? M.moving : 0),
+        flags: (e.isAggro ? M.aggro : 0) | (e.isMoving ? M.moving : 0) | blowsOn(e),
         windup: Math.max(0, (e.windupUntil || 0) - now), stagger: Math.max(0, (e.staggerUntil || 0) - now),
         struck: e.lastAttackTime ? now - e.lastAttackTime : 1020,
       });
@@ -447,7 +453,7 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
     for (const m of mobs) {
       const r = known.get(m.id);
       if (!r || (host && r.owner !== from)) continue;
-      const hurt = r.at && m.health < r.health, lost = r.health - m.health;
+      const struck = r.at && m.health < r.health && blowsIn(m.flags) !== blowsIn(r.flags);
       const wound = r.windup > 0;
       const notices = r.at > 0 && !(r.flags & M.aggro) && !!(m.flags & M.aggro);
       const calm = !(r.flags & M.aggro);
@@ -461,8 +467,8 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
       e.isMoving = !!(m.flags & M.moving);
       // A blow struck here shows at once; its browser's count catches up a moment later, so it is not raised meanwhile.
       if (m.health < e.health || wall - r.blowAt > 500) e.health = Math.max(1, m.health);
-      // What burns it takes a little at a time, and is no blow: it would jerk and whiten at every tick.
-      if (hurt && wall - r.blowAt > 500 && !((e.burnUntil ?? 0) > now && lost < e.maxHealth * EATS)) e.lastHit = wall;
+      // What burns it is no blow: it would jerk and whiten at every tick.
+      if (struck && wall - r.blowAt > 500) e.lastHit = wall;
       const until = m.windup > 0 ? now + m.windup : 0;
       if (!((e.staggerUntil || 0) > now) && Math.abs((e.windupUntil || 0) - until) > 60) e.windupUntil = until;
       if (m.windup > 0 && !wound) e.windupMs = m.windup;
