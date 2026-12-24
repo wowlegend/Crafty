@@ -397,6 +397,15 @@ describe('the world and the hands', () => {
     expect(pass.transparent, 'taking the transparent targets away left the world without its transparents').toBe(true);
   });
 
+  it('a draw that throws leaves the renderer as it was: the screen as its target, and see-through things drawn', () => {
+    const pass = new WorldAndHandsPassNode(new W.Scene(), new W.PerspectiveCamera(), viewmodel()), r = recordingRenderer(), screen = { name: 'screen' };
+    pass.setTransparentMRT(mrt({ output: colourOutput }));
+    r.setRenderTarget(screen);
+    r.render = () => { throw new Error('a picture that is not here yet'); };
+    expect(() => pass.updateBefore({ renderer: r })).toThrow('not here yet');
+    expect([r.getRenderTarget(), r.getMRT(), r.opaque, r.transparent]).toEqual([screen, null, true, true]);
+  });
+
   it('under a colour sky, the transparents\' draw keeps the opaque world: three clears nothing, colour or depth', async () => {
     // three r187's Background.update forces a clear of colour and depth for a scene whose background is a Color, even
     // with autoClear off; the world's fog-coloured sky is one, and the real-GPU frames showed the world wiped to it.

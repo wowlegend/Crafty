@@ -218,6 +218,7 @@ export function WaterSurface() {
       for (const e of q) n = stir(n, e, e.position.x, e.position.y, e.position.z, delta, 0.5, camera.position);
     }
     if (tier !== 'low') wakes.advance(gl as unknown as WebGPURenderer /* nothing else mounts this */, Math.min(delta, 0.1), x, z, _stirs, n);
+    else wakes.on.value = 0; // the plain water reads the patch too, and nothing would move or clear what is on it
   });
 
   return (

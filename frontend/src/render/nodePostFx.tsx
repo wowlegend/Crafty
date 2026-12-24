@@ -94,15 +94,17 @@ export class WorldAndHandsPassNode extends PassNode {
     // three brings the camera up to date as it draws, which is too late for who is in its view.
     if (this.camera.parent === null) this.camera.updateMatrixWorld();
     this.crowd.gather(this.camera, renderer.getDrawingBufferSize(_size).height * this.getResolutionScale() / Math.sqrt(this.share));
-    const onto = renderer.getRenderTarget(), under = renderer.getMRT();
+    const onto = renderer.getRenderTarget(), under = renderer.getMRT(), { opaque, transparent } = renderer;
     try {
       super.updateBefore(frame);
       if (this.transparentMRT !== null) this.drawTransparents(renderer);
     } catch (e) {
       // A draw that throws (a texture whose picture is not here yet) leaves three on the world's four targets, and every
-      // later frame's last pass, which writes one colour, would go into them and never to the screen.
+      // later frame's last pass, which writes one colour, would go into them and never to the screen. It leaves three drawing
+      // nothing transparent too, the sword's trail and a held orb with it.
       renderer.setRenderTarget(onto);
       renderer.setMRT(under);
+      Object.assign(renderer, { opaque, transparent });
       throw e;
     } finally {
       world.matrixWorldAutoUpdate = auto;
