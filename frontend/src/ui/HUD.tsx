@@ -53,6 +53,12 @@ function HoldBarSlot() {
   return Bar ? <Bar /> : null;
 }
 
+// Who ends the night (night/lords/hud.tsx): its name, what it is and what is left of it; by day, whoever the fire shows.
+function LordBarSlot() {
+  const Bar = useGameStore((s) => s.lordViews?.Bar);
+  return Bar ? <Bar /> : null;
+}
+
 // A mission's card (missions/hud.jsx): what was just won or woken, for a few seconds; and a run of the Ember Rift, while it lasts.
 // The light of a journey between two mended places is over everything the HUD shows.
 function MissionCardSlot() {
@@ -125,6 +131,7 @@ function GiantBarSlot() {
 export const Fight = ({ bossSystem, news }: { bossSystem: BossSystem; news?: ReactNode }) => (
   <div className="fight">
     <HoldBarSlot />
+    <LordBarSlot />
     <TargetFrame />
     <GiantBarSlot />
     {/* Lazy and in its own boundary: the HUD never waits on it. */}

@@ -14,7 +14,8 @@ import { playerBlow as blow } from '../combat/damage.js';
 import { freezeMob } from '../game/frost.ts';
 import { bodyRadius, slideMob } from '../game/mobSlide.ts';
 import { worldNow } from '../game/worldClock.ts';
-import { ALL_RELICS, RELIC_MAX_TIER, isRelic, relicTier, wornPower, type RelicName } from '../game/relics.ts';
+import { ALL_RELICS, RELIC_MAX_TIER, isGift, isRelic, relicTier, wornPower, type RelicName } from '../game/relics.ts';
+import { startLordGifts, stepLordGifts } from './lordGifts.ts';
 import { bossCombat, BOSS_TARGET_ID } from '../game/bossCombat.ts';
 import { relicEffectText, TIER_NUMERAL } from '../ui/relicText.ts';
 import { t, type Line } from '../i18n/i18n.ts';
@@ -104,7 +105,7 @@ const owns = (s: GameState, name: RelicName) => s.equipment?.relic === name || (
 /** The relic the next one is, for `roll` in 0 to 1: one they have not got, or else one that can still grow. */
 export function pickRelic(s: GameState, roll: number): RelicName {
   // The snare's own only once there is a snare.
-  const pool = (Object.keys(ALL_RELICS) as RelicName[]).filter((name) => name !== 'Snare Knot' || s.binds);
+  const pool = (Object.keys(ALL_RELICS) as RelicName[]).filter((name) => !isGift(name) && (name !== 'Snare Knot' || s.binds)); // a lord's gift is a lord's
   const fresh = pool.filter((r) => !owns(s, r));
   const from = fresh.length ? fresh : pool.filter((r) => relicTier(s.relicTiers, r) < RELIC_MAX_TIER);
   const all = from.length ? from : pool;
@@ -140,6 +141,7 @@ export function takeRelic(name: string) {
 export function startRelics() {
   GameMethods.takeRelic = takeRelic;
   const offs = [
+    startLordGifts(),
     on(EVENTS.verbUsed, (verb) => {
       const s = useGameStore.getState();
       const n = verb === 'dodge' ? wornPower(s, 'storm') : verb === 'perfectDodge' ? wornPower(s, 'winter') : 0;
@@ -168,6 +170,7 @@ export function startRelics() {
 /** One frame, `dt` world seconds: the Ghost Blades go round. */
 export function stepRelics(dt: number) {
   const s = useGameStore.getState();
+  stepLordGifts(s, dt);
   const n = s.isAlive ? wornPower(s, 'blades') : 0;
   const p = n ? body() : null;
   blades.length = 0;

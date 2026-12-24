@@ -93,6 +93,7 @@ export function fromSave(save: ReturnType<typeof migrateSaveData>, owed: ReturnT
     hearthLit: game?.hearthLit !== false, // a save without it reads lit
     hearthFlame: 1,
     siege: liveSiege(game?.siege, { isDay, nightCount, worldSeed }),
+    lords: game?.lords ?? null,
     lastNightfall: null, shrineHold: null, dawnRush: null, fightSize: 0,
     reachedShrines: shrines.reached,
     rewardedShrines: shrines.rewarded,

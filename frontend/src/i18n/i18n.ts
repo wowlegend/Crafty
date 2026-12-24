@@ -22,11 +22,12 @@ import type { ShipLine } from '../ship/words.ts';
 import type { ArmsLine } from '../ui/crates/armsStrings.ts';
 import type { EndingLine } from '../ui/ending/words.ts';
 import type { StoryLine } from '../night/storyWords.ts';
+import type { LordLine } from '../night/lords/words.ts';
 import type { SpeedLine } from '../speedTest/words.ts';
 
 /** Every line there is, the boot's and each chunk's: a key no table holds does not compile. A new table joins here. */
 export type Line = BootLine | MenuLine | PowerLine | CounterLine | CreatureLine | ArmsLine | FishingLine | ShipLine | CoopLine
-  | LinesOf<typeof NIGHT_STRINGS> | MissionLine | BellLine | MirrorLine | PupLine | RiftLine | TowerLine | MapsLine | GiantLine | SecretLine | CaveLine | EndingLine | SpeedLine | StoryLine;
+  | LinesOf<typeof NIGHT_STRINGS> | MissionLine | BellLine | MirrorLine | PupLine | RiftLine | TowerLine | MapsLine | GiantLine | SecretLine | CaveLine | EndingLine | SpeedLine | StoryLine | LordLine;
 
 /** What stands in a line's `{braces}`. A name that is null would be read out as "null". */
 export type Vars = Readonly<Record<string, string | number>>;

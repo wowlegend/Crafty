@@ -86,12 +86,17 @@ export const CombatSystem = () => {
       // melee, spells and their burns — for as long as the stagger lasts on the world clock. Not an ally's or a
       // hazard's: the opening is the player's reward, and an ally's 30 must not become a 45 "crit" (R8.5).
       // A frozen monster breaks at the next direct blow instead (game/frost.js), and its shards fly on.
-      const broken = isPlayersBlow(source) && isFrozen(entity, worldNow());
+      const broken = isPlayersBlow(source) && isFrozen(entity, worldNow()), made = type;
       if (broken) {
         damage = shatter(entity, damage);
         type = 'iceball';
         throwShards(entity.position, entity.maxHealth || 60);
       } else if (isPlayerSource(source)) damage = riposteDamage(damage, entity, worldNow());
+      // A lord of the dark takes a blow by its natures' own rules, and what the player fights with is what the next one is made against.
+      if (GameMethods.lords) {
+        damage = Math.round(GameMethods.lords.takes(entity, damage, made, source, seeps));
+        if (!(damage > 0)) return null;
+      }
 
       // Phase 9 / S1-D-M1: Visceral Hitstop (micro-freeze for game feel).
       // Was a MAIN-THREAD BUSY-WAIT (a spin loop on the wall clock) that froze

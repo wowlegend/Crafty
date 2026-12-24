@@ -135,7 +135,8 @@ export const hero = (set: SetState, get: GetState) => ({
 
     const effective = state.getEffectiveAttributes();
     const wound = mitigateDamage(effective, amount * glassTaken(state) * formHide(state.beastFormActive ? state.activeBeastForm : null));
-    const finalDamage = wound > 0 ? GameMethods.powers?.bears(wound) ?? wound : wound;
+    const borne = wound > 0 ? GameMethods.powers?.bears(wound) ?? wound : wound;
+    const finalDamage = borne > 0 ? GameMethods.gifts?.bears(borne, source, sourcePos) ?? borne : borne; // a lord's gift, worn (arms/lordGifts.ts)
     // All of it met the shield (powers/ward.ts).
     if (wound > 0 && finalDamage <= 0) { set({ damageLockouts: { ...lockouts, [key]: now } }); return; }
 
@@ -162,7 +163,7 @@ export const hero = (set: SetState, get: GetState) => ({
 
     const newHealth = Math.max(0, state.playerHealth - finalDamage);
     // A fall in the Ember Rift ends the run and not the player (missions/rift/run.ts).
-    if (newHealth <= 0 && GameMethods.mission?.catches?.()) return;
+    if (newHealth <= 0 && (GameMethods.mission?.catches?.() || GameMethods.gifts?.catches())) return;
     set({ playerHealth: newHealth });
     emit(EVENTS.playerHurt, key, amount);
 

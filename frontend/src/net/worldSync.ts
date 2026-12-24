@@ -62,6 +62,7 @@ const SHAPES: { [K in keyof SharedState]?: (v: Record<string, unknown>) => boole
   siege: (v) => isInt(v.night) && Array.isArray(v.bearings) && Array.isArray(v.halfAngles) && Array.isArray(v.members),
   shrineHold: (v) => typeof v.key === 'string' && isNumber(v.x) && isNumber(v.z) && isNumber(v.startedAt) && isNumber(v.durationMs),
   dawnRush: (v) => isInt(v.night) && isNumber(v.startedAt),
+  lords: (v) => Array.isArray(v.marks) && v.marks.length < 100,
   duel: isDuel,
 };
 function fits(key: keyof SharedState, v: unknown, first: unknown) {

@@ -68,7 +68,7 @@ function Tag({ entity, bars }: { entity: Bearer; bars: Bars }) {
     const st = useGameStore.getState();
     if (titleViewOn() || st.missionShot) { g.visible = false; return; } // the title and a filmed moment name no one
     const pp = st.playerPosition;
-    if (!pp || !entity.position) { g.visible = false; return; }
+    if (!pp || !entity.position || entity.missionLord || entity.missionHidden) { g.visible = false; return; } // a lord's name is at the top of the screen (night/lords/hud.tsx)
     const dx = entity.position.x - pp.x, dz = entity.position.z - pp.z;
     const dist = Math.hypot(dx, dz);
     const locale = st.locale || 'en';

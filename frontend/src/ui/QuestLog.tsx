@@ -57,6 +57,12 @@ function Path() {
   );
 }
 
+/** Who comes tonight (night/lords/hud.tsx), over the road. */
+function Tonight() {
+  const Card = useGameStore((s) => s.lordViews?.Tonight);
+  return Card ? <Card /> : null;
+}
+
 function Bounty({ quest: q }: { quest: Quest }) {
   const t = useT();
   const locale = useGameStore((s) => s.locale) || 'en';
@@ -88,7 +94,7 @@ export const QuestLog = React.memo(({ quests = [], onClose }: { quests?: readonl
   return (
     <MenuPage testId="quest-log-panel" label={t('panel.questLog')} onClose={onClose}>
       <div className="menu-cols quests">
-        <div className="quests-told menu-scroll"><Path /></div>
+        <div className="quests-told menu-scroll"><Tonight /><Path /></div>
         <div className="menu-col">
           <Heading note={quests.length || null}>{t('quests.bounties')}</Heading>
           <div className="menu-scroll bounties">

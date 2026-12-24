@@ -138,6 +138,7 @@ export class TheirBlows {
       through = 0;
       fightHurts.stood = true;
       GameMethods.powers?.parried(e, f);
+      GameMethods.gifts?.parried(f);
       hero.shake.kick({ z: -0.05, fov: -4.5, roll: 0.03, pitch: 0.012 });
       if (e) {
         e.staggerUntil = Math.max(e.staggerUntil ?? 0, worldNow() + 1700);

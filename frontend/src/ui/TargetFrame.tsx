@@ -8,7 +8,7 @@ import { entityName } from '../game/creatureName.ts';
 export const TargetFrame = React.memo(() => {
   const t = useT();
   const target = useGameStore((s) => s.targetEntity);
-  if (!target) return null;
+  if (!target || target.nameKey === 'mission.lord') return null; // a lord has a bar of its own (night/lords/hud.tsx)
   const villager = target.type === 'villager';
   const frac = Math.max(0, Math.min(1, (target.health || 0) / (target.maxHealth || 1)));
   return (
