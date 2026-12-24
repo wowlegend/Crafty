@@ -53,11 +53,11 @@ const tile = (data: Bytes) => {
 };
 const blank = (...v: [number, number, number, number]) => { const d = new Uint8Array(TILE_N * TILE_N * 4); for (let i = 0; i < d.length; i++) d[i] = v[i & 3]; return d; };
 /** Seen from above, a layer each: the forest's crowns, and a meadow's tufts. One picture, as a stage may bind only so many. */
-export const TOPS = { crowns: 0, tufts: 1 } as const;
+export const TOPS = { crowns: 0, tufts: 1, crags: 2 } as const;
 function tops() {
-  const all = new Uint8Array(TILE_N * TILE_N * 4 * 2);
-  all.set(blank(128, 128, 0, 255)); all.set(blank(128, 128, 102, 128), TILE_N * TILE_N * 4);
-  const t = new THREE.DataArrayTexture(all, TILE_N, TILE_N, 2);
+  const all = new Uint8Array(TILE_N * TILE_N * 4 * 3);
+  all.set(blank(128, 128, 0, 255)); all.set(blank(128, 128, 102, 128), TILE_N * TILE_N * 4); all.set(blank(128, 128, 128, 255), TILE_N * TILE_N * 8);
+  const t = new THREE.DataArrayTexture(all, TILE_N, TILE_N, 3);
   t.format = THREE.RGBAFormat;
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
@@ -69,6 +69,11 @@ function tops() {
 export const cloths = { cloth: tile(blank(128, 128, 128, 128)), slope: tile(blank(128, 128, 128, 128)), tops: tops() };
 export function writeCloths(from: Record<keyof typeof cloths, Bytes>) {
   for (const name of Object.keys(cloths) as (keyof typeof cloths)[]) { cloths[name].image.data?.set(from[name]); cloths[name].needsUpdate = true; }
+}
+/** The mountains' gullies (world/farCrags.ts), which come once the land is up. */
+export function writeCrags(from: Bytes) {
+  cloths.tops.image.data?.set(from, TOPS.crags * TILE_N * TILE_N * 4);
+  cloths.tops.needsUpdate = true;
 }
 
 // x, y the map's corner in its texels, z its layer, w its cell in metres.
