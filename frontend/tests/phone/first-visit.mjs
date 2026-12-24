@@ -74,6 +74,9 @@ function howItWent(reqs, built, pressed, world, gaps) {
   for (const [kind, , from, to] of built.programs) { const k = kinds[kind] ??= [0, 0, Infinity, 0, 0]; if (from > until) { k[4] += 1; continue; } k[0] += 1; k[1] += (to ?? from) - from; k[2] = Math.min(k[2], from); k[3] = Math.max(k[3], to ?? from); }
   rows.push(Object.entries(kinds).map(([k, [n, ms, from, to, after]]) => `${k}: ${n} before the world shows (${Math.round(ms)} ms added up, ${s(from)} to ${s(to)} s), ${after} after`).join('; '));
   rows.push(`the slowest: ${built.programs.filter((p) => p[3] && p[2] < until).sort((a, b) => b[3] - b[2] - a[3] + a[2]).slice(0, 12).map(([k, label, from, to]) => `${label || k} ${Math.round(to - from)} ms at ${s(from)}`).join(', ')}`);
+  rows.push(built.ahead ? `${built.ahead.asked} programs asked for as the page opened, ${built.ahead.taken} taken up by the game` : 'no programs asked for as the page opened');
+  const last = (name) => { const of = built.programs.filter((p) => p[1].includes(name)); return `${s(Math.min(...of.map((p) => p[2])))} to ${s(Math.max(...of.map((p) => p[3] ?? Infinity)))} s`; };
+  rows.push(`the first program asked for at ${s(Math.min(...built.programs.map((p) => p[2])))} s; the glow ${last('Glow')}, the crowd ${last('crowd')}, the held block ${last('surface-')}`);
   // Asked for this way the card does nothing else until it is built, and the picture stands still.
   rows.push(`built while the card waited: ${built.programs.filter((p) => /^(Render|Compute)$/.test(p[0])).map(([, label, from]) => `${label || '?'} at ${s(from)}`).join(', ')}`);
   let before = 0;
@@ -209,7 +212,7 @@ async function visitOnce(url, waits, shoot = async () => {}, traced = false, spe
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 190, y: 170 }] });
     await delay(20000);
     const gaps = await page.evaluate(() => window.__gaps), renderer = await page.evaluate(() => (window.useGameStore?.getState?.().isWebGLContextLost ? 'lost' : document.querySelector('canvas') ? 'drawn' : 'none'));
-    const how = howItWent(reqs, await page.evaluate(() => window.__built), pressed, world - pressed, gaps);
+    const how = howItWent(reqs, await page.evaluate(() => ({ ...window.__built, ahead: window.__askedAhead })), pressed, world - pressed, gaps);
     const stood = gaps.filter(([at, ms]) => at + ms > start);
     return {
       start: Math.round(start), world: Math.round(world - pressed), stop: Math.round(Math.max(0, ...stood.map(([, ms]) => ms))), lost: Math.round(stood.reduce((n, [, ms]) => n + ms - 100, 0)),

@@ -119,5 +119,7 @@ self.addEventListener('fetch', (/** @type {any} */ event) => {
   if (url.origin !== self.location.origin || url.pathname === '/sw.js') return;
   if (request.mode === 'navigate') event.respondWith(page(request, event.preloadResponse));
   else if (hashed(url.pathname)) event.respondWith(chunk(request, waitUntil));
+  // This build's own list or none (src/render/askAhead.ts): the last one's asks for what is no longer drawn.
+  else if (url.pathname.endsWith('-programs.json')) event.respondWith(fetch(request).catch(() => new Response('null')));
   else event.respondWith(staleWhileRevalidate(request, waitUntil));
 });
