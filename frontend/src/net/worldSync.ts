@@ -28,6 +28,7 @@ import type { CellEntry, Handlers, Message, Messages, PlayerId, SharedState } fr
 import type { Player } from './players.ts';
 import { mayAgain } from './gentle.ts';
 import { act, net } from './role.ts';
+import { hushShutIn, pickRefused } from './shutIn.ts';
 import { SHARED_STATE, SHARED_MOMENTS } from './shared.ts';
 
 /** How far from a friend a block they change may be: the build ray's 8 m, the widest footprint, and the way they have run
@@ -332,9 +333,9 @@ export function createWorldSync({ host, send, friends, mends, stands, hands, ope
       const cells = readCells(c);
       if (b === self()) {
         const back: Record<string, number> = {};
-        const no = cells.filter(([k, v]) => heardOf(k, v, back)).length;
+        const picked = cells.some(([k]) => owedCells.get(k)?.[0] === 0), no = cells.filter(([k, v]) => heardOf(k, v, back)).length;
         if (Object.keys(back).length) repay(back);
-        if (no && open) notifyDenied('went-back'); // with friends it is that one was quicker, which is there to see
+        if (no && open) { notifyDenied('went-back'); if (picked) pickRefused(); } // with friends it is that one was quicker, which is there to see
       }
       write(cells.filter(([k]) => !owedCells.has(k)));
     },
@@ -398,6 +399,6 @@ export function createWorldSync({ host, send, friends, mends, stands, hands, ope
       for (const k of keys) if (store.getState().chests.has(k)) { writeChest(k, null); tell({ t: 'chest', k, r: null, b: 0 }); }
       for (let i = 0; i < keys.length; i += MAX_CELLS) tell({ t: 'cells', c: keys.slice(i, i + MAX_CELLS).map((k) => [k, null]), b: 0 });
     },
-    stop() { if (timer !== null) clearTimeout(timer); settle(); for (const off of offs) off(); net.tell = net.common = null; awaitWord(false); },
+    stop() { if (timer !== null) clearTimeout(timer); settle(); for (const off of offs) off(); net.tell = net.common = null; awaitWord(false); hushShutIn(); },
   };
 }
