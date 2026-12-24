@@ -6,7 +6,7 @@ import { fixtureGit } from './_isolatedGit.js';
 import { afterRed, isDue, loses, reach, word } from '../../scripts/ci/train.mjs';
 import { isBlind, pieces, seconds } from '../../scripts/ci/full-suite.mjs';
 import { mergeRegistry } from '../../scripts/ci/registry-merge.mjs';
-import { builtFrom, isSwitch, ledger, mirror, next, owes, playable, refusal, room } from '../../scripts/ci/live.mjs';
+import { builtFrom, GAP, isSwitch, ledger, mirror, next, owes, playable, refusal, room } from '../../scripts/ci/live.mjs';
 import { health, landingLines } from '../../scripts/dev/land.mjs';
 import { UNPLAYABLE } from '../e2e/_boot.js';
 import { sameNames } from '../../scripts/dev/same-names.mjs';
@@ -205,16 +205,17 @@ describe('what goes live', () => {
   const now = Date.parse('2026-12-23T12:00:00Z');
   const ago = (minutes) => now - minutes * 60_000;
 
-  it('is one version an hour, later when Vercel refused or the game is broken, and at once for a repair', () => {
-    expect(room({ made: [ago(59), ago(140)] }, now)).toBe(false);
-    expect(room({ made: [ago(61), ago(140)] }, now)).toBe(true);
-    expect(room({ made: [ago(90)], refused: ago(5) }, now)).toBe(false);
-    expect(room({ made: [ago(90)], refused: ago(61) }, now)).toBe(true);
-    expect(room({ made: [ago(90)], good: false }, now)).toBe(false);
-    expect(room({ made: [ago(121)], good: false }, now)).toBe(true);
-    expect(room({ made: [ago(1)], good: false }, now, true)).toBe(true);
-    expect(room({ made: [ago(90)], refused: ago(5) }, now, true)).toBe(false);
-    expect(next({ made: [ago(90)], refused: ago(5) })).toBe(now + 55 * 60_000);
+  it('leaves its time between two versions, more when Vercel refused or the game is broken, and none for a repair', () => {
+    const gaps = (n) => now - n * GAP, room_ = (books, urgent) => room(books, now, urgent);
+    expect(room_({ made: [gaps(0.9), gaps(2)] })).toBe(false);
+    expect(room_({ made: [gaps(1.1), gaps(2)] })).toBe(true);
+    expect(room_({ made: [gaps(3)], refused: gaps(0.1) })).toBe(false);
+    expect(room_({ made: [gaps(3)], refused: gaps(1.1) })).toBe(true);
+    expect(room_({ made: [gaps(1.5)], good: false })).toBe(false);
+    expect(room_({ made: [gaps(2.1)], good: false })).toBe(true);
+    expect(room_({ made: [gaps(0.1)], good: false }, true)).toBe(true);
+    expect(room_({ made: [gaps(3)], refused: gaps(0.1) }, true)).toBe(false);
+    expect(next({ made: [gaps(3)], refused: gaps(0.1) })).toBe(gaps(-0.9));
   });
 
   it('counts a version as refused when Vercel says no, or says nothing more for longer than a build takes', () => {
