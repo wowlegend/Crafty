@@ -1,0 +1,6 @@
+ok   title (0 s played in 2 s) {} {"steps":15}
+ok   first fight (37 s played in 9 s) {"weapon":"Gravecleaver"} {"steps":1114,"swings":27,"casts":11,"dodges":3,"heavies":1,"roars":2,"jumps":5,"metres":137}
+ok   death (3 s played in 1 s) {"fellAt":[10,5],"roseAt":[2,2],"coinsLost":0,"mobs":16} {"steps":98,"falls":1,"metres":3}
+       66s fell: {"at":[10,52.9,4.6],"health":"0/240","alive":false,"level":3,"coins":56,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+
+robot (phone): 3 of 3 legs, 1 min of play in 0.2 min
