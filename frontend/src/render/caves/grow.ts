@@ -20,7 +20,20 @@ export const STAR_M = 0.7, STARS = 48;
 
 /** `own` is what its stuff is laid by. On a fungus: how much it shines, how far out on its cap (under it 2 more, and -1 its stem), and where
  *  round it. On a log: metres round it, metres along it, and 1 where it was sawn, with its dice over that. */
-export interface Shape { position: Float32Array; normal: Int8Array; tone: Uint8Array; lit: Uint8Array; own: Float32Array | null; index: Uint32Array }
+export interface Shape { position: Float32Array; normal: Int8Array; tone: Uint8Array; lit: Uint8Array; own: Float32Array | null; index: Uint32Array;
+  /** What stands in each part of the cave, for only the parts that can be seen are drawn: how many corners of `index` are its, one part's after another's, and the ball
+   *  round them (x, y, z, r). */
+  parts: number[]; balls: number[] }
+/** A cave's parts: the way in, its gallery, the way on, and its hall. */
+export const PARTS = 4;
+/** Which of them a point of its line is in. A room's part begins and ends a little way into the ways that lead there. */
+export const partAt = (cave: Cave, i: number) => (i < cave.gallery - 1 ? 0 : i < cave.gallery + 3 ? 1 : i < cave.hall - 3 ? 2 : 3);
+/** The part a place is in. */
+export function partOf(cave: Cave, x: number, z: number) {
+  let best = Infinity, at = cave.roof;
+  for (let i = cave.roof; i < cave.nodes.length; i++) { const d = Math.hypot(cave.nodes[i].x - x, cave.nodes[i].z - z) - cave.nodes[i].w; if (d < best) { best = d; at = i; } }
+  return partAt(cave, at);
+}
 /** Still water: its face a little below the place it is told by, and how deep it is at each corner. */
 export interface Pool { position: Float32Array; deep: Float32Array; index: Uint32Array; /** The roof over it, metres above its face. */ roof: number; /** The roof's lights over it: a cell a pixel, where in it one hangs and how bright. */ stars: Uint8Array; x0: number; z0: number }
 export interface Grown {
@@ -99,14 +112,14 @@ export function growCave({ cave, gone, glows, fine }: Ask): Grown {
     const l = Math.min(long, room);
     if (l < 0.1) return 0;
     if (!begin(into(top, n), x, z, stone)) return 0;
-    const w = l * (0.07 + dice * 0.05) + 0.022, sink = 0.14 + w * 1.5, sides = w < 0.045 ? 5 : w < 0.1 ? 7 : fine ? 12 : 9, far = w * 1.7;
+    const w = l * (0.07 + dice * 0.05) + 0.022, sink = 0.14 + w * 1.5, sides = w < 0.045 ? 5 : w < 0.1 ? 6 : fine ? 10 : 8, far = w * 1.7;
     const wide = (t: number) => { const d = Math.max(0, t * (l + sink) - sink); return w * ((1 - t) ** 0.8 * 0.92 + 0.07 + 1.15 * Math.exp((-d * 3.2) / (w + 0.05)) * (1 - t)); };
     // Its root runs up and down the rock with it, however that leans, so that no edge of it stands out in the air.
     const rise = Array.from({ length: sides }, (_, k) => {
       const a = (k / sides) * TAU, px = x + Math.cos(a) * far, pz = z + Math.sin(a) * far, from = top.y - Math.max(0.25, far * 1.6), y1 = insideOf(cave, px, from, pz) > 0.05 ? rockAlong(cave, { x: px, y: from, z: pz }, { x: 0, y: 1, z: 0 }, far * 6)?.y : from;
       return Math.min(far * 3, (y1 ?? top.y + far * 3) - top.y);
     });
-    drip(x, z, top.y + sink, top.y - l, wide, sides, l < 0.3 ? 4 : l < 0.9 ? 7 : fine ? 14 : 9, w > 0.09 ? 0.1 : 0.05, dice, false, (k, t, q) => { const d = Math.max(0, t * (l + sink) - sink); return rise[k] * (q / far) * Math.exp(-d / (far * 1.1)); });
+    drip(x, z, top.y + sink, top.y - l, wide, sides, l < 0.3 ? 4 : l < 0.9 ? 6 : fine ? 10 : 8, w > 0.09 ? 0.1 : 0.05, dice, false, (k, t, q) => { const d = Math.max(0, t * (l + sink) - sink); return rise[k] * (q / far) * Math.exp(-d / (far * 1.1)); });
     return l;
   };
   /** What the drops have built up on the floor at a place. */
@@ -213,13 +226,13 @@ export function growCave({ cave, gone, glows, fine }: Ask): Grown {
   // ---------------------------------------------------------------------------------------------- the fungi
   /** One, from its foot: `r` its cap's half width, leaning `out`. What it is painted with: how much it shines, how far out on the cap, and round it. */
   const shroom = (foot: Triple, tall: number, r: number, out: readonly [number, number], dice: number, low: boolean) => {
-    const sides = low ? (fine ? 11 : 7) : fine ? 20 : 12, bend = tall * (0.12 + dice * 0.2), bell = 0.35 + (dice * 11.3 % 1) * 0.5;
+    const sides = low ? (fine ? 9 : 6) : fine ? 20 : 12, bend = tall * (0.12 + dice * 0.2), bell = 0.35 + (dice * 11.3 % 1) * 0.5;
     const axis = (t: number): Triple => [foot[0] + out[0] * bend * t * t, foot[1] + tall * t, foot[2] + out[1] * bend * t * t], thin = r * 0.13 + 0.006;
-    const stem = low ? 3 : 6;
+    const stem = low ? 2 : 6;
     fungi.loft(Array.from({ length: stem + 1 }, (_, q) => { const t = q / stem, [x, y, z] = axis(t), w = thin * (1.5 - 1.1 * Math.sin(Math.min(1, t * 1.25) * 1.5) + 0.45 * t); return Array.from({ length: low ? 4 : 7 }, (__, k): Triple => { const a = (k / (low ? 4 : 7)) * TAU; return [x + Math.cos(a) * w, y - (q ? 0 : 0.08), z + Math.sin(a) * w]; }); }), (q) => [0.02 + 0.3 * (q / stem) ** 3, -1, 0], (q) => axis(q / stem));
     // The cap, from its middle over its edge and in under it.
     const [tx, ty, tz] = axis(1), tilt = Math.atan2(bend * 2, tall) * 0.8, c = Math.cos(tilt), s = Math.sin(tilt);
-    const over = low ? [[0.02, 1], [0.5, 0.82], [0.85, 0.36], [1, 0], [0.7, 0.05], [0.08, 0.22]] : [[0.02, 1], [0.32, 0.93], [0.62, 0.7], [0.86, 0.34], [1, 0], [0.97, -0.07], [0.7, 0.06], [0.36, 0.17], [0.1, 0.24]], edge = low ? 3 : 4;
+    const tiny = tall < 0.16, over = tiny ? [[0.02, 1], [0.66, 0.66], [1, 0], [0.1, 0.2]] : low ? [[0.02, 1], [0.5, 0.82], [0.85, 0.36], [1, 0], [0.7, 0.05], [0.08, 0.22]] : [[0.02, 1], [0.32, 0.93], [0.62, 0.7], [0.86, 0.34], [1, 0], [0.97, -0.07], [0.7, 0.06], [0.36, 0.17], [0.1, 0.24]], edge = tiny ? 2 : low ? 3 : 4;
     const place = (x: number, y: number, z: number): Triple => { const q = x * out[0] + z * out[1], u = q * c + y * s, h = y * c - q * s; return [tx + x + out[0] * (u - q), ty + h, tz + z + out[1] * (u - q)]; };
     fungi.loft(over.map(([w, h], q) => Array.from({ length: sides }, (_, k): Triple => { const a = (k / sides) * TAU, wave = 1 + 0.05 * Math.sin(a * 3 + dice * 40) * w; return place(Math.cos(a) * r * w * wave, (h * bell + (q > 1 ? 0.035 * Math.sin(a * 4 + dice * 70) : 0)) * r, Math.sin(a) * r * w * wave); })),
       (q, k) => [q > edge ? 1 : over[q][0], q > edge ? 2 + over[q][0] : over[q][0], Math.abs((k / sides) * 2 - 1)], (q) => place(0, r * (q > edge ? 0.55 : q === edge ? 0.1 : 0.05) * bell, 0));
@@ -327,7 +340,20 @@ function finish(cave: Cave, of: Skin, skies: readonly number[], glows: readonly 
     lit[q] = Math.min(255, (r / LIT_FULL) * 255); lit[q + 1] = Math.min(255, (g / LIT_FULL) * 255); lit[q + 2] = Math.min(255, (b / LIT_FULL) * 255);
     lit[q + 3] = (skies[piece] ?? 0) * 255;
   }
-  return { position, normal, tone, lit, own: null, index: Uint32Array.from(of.i) };
+  // Its faces, each part of the cave's together.
+  const where = of.pieces.map((v) => partOf(cave, of.p[v * 3], of.p[v * 3 + 2])), index = new Uint32Array(of.i.length), parts: number[] = [], balls: number[] = [], pieceOf = new Uint32Array(count);
+  for (let k = 0; k < of.pieces.length; k++) pieceOf.fill(k, of.pieces[k], of.pieces[k + 1] ?? count);
+  let at = 0;
+  for (let part = 0; part < PARTS; part++) {
+    const from = at, low = [Infinity, Infinity, Infinity], high = [-Infinity, -Infinity, -Infinity];
+    for (let i = 0; i < of.i.length; i += 3) {
+      if (where[pieceOf[of.i[i]]] !== part) continue;
+      for (let k = 0; k < 3; k++) { const v = of.i[i + k]; index[at++] = v; for (let a = 0; a < 3; a++) { const q = position[v * 3 + a]; if (q < low[a]) low[a] = q; if (q > high[a]) high[a] = q; } }
+    }
+    parts.push(at - from);
+    balls.push(...(at > from ? [0, 1, 2].map((a) => (low[a] + high[a]) / 2) : [0, 0, 0]), at > from ? Math.hypot(...low.map((q, a) => high[a] - q)) / 2 : 0);
+  }
+  return { position, normal, tone, lit, own: null, index, parts, balls };
 }
 
 /** What shines in a cave of itself, in the world: its fungi that still stand; `ore` is added by whoever knows which of it is left. */

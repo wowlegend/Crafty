@@ -149,8 +149,8 @@ describe('the seed in the save', () => {
 
   // A column of 12345's ranges, and how far carving moves its ground.
   const peak = () => {
-    const [was, now] = [12345, 12345 + CARVED].map((s) => makeWorldNoise(s).noise2D), [x, z] = [2315, 1205];
-    expect(Math.abs(columnSurface(was, x, z).groundY - columnSurface(now, x, z).groundY), 'SETUP: the ground is the same there').toBeGreaterThan(1);
+    const [was, now] = [12345, 12345 + CARVED].map((s) => makeWorldNoise(s).noise2D), z = 1205;
+    const x = Array.from({ length: 60 }, (_, i) => 2000 + i * 10).find((q) => Math.abs(columnSurface(was, q, z).groundY - columnSurface(now, q, z).groundY) > 5);
     return { x, y: Math.floor(columnSurface(was, x, z).groundY) + 1, z };
   };
   it('a world from before keeps its mountains where something was built on them or its player stands there, for good', () => {

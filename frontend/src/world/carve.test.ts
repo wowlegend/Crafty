@@ -6,19 +6,19 @@ import { CARVED } from './worldSeed.ts';
 const { noise2D } = makeWorldNoise(12345 + CARVED), high = (x: number, z: number) => columnSurface(noise2D, x, z).groundY;
 
 describe('carved mountains', () => {
-  // Lines through the ranges, asked every two centimetres: a gully's wave that ended at once would stand there as a blade.
+  // Lines through the ranges, asked every four millimetres: a cliff of the desert's beds climbs a hand in that and no more: a gully's wave that ended at once would stand there as a blade.
   it('have no blade or crack in them', () => {
     let worst = 0, up = 0;
     for (const [x0, z0, dx, dz] of [[2300, 1100, 1, 0.3], [330, 1900, 0.2, 1], [-900, -700, 1, 1], [720, -1300, -1, 0.4]]) {
-      const l = Math.hypot(dx, dz) * 50;
+      const l = Math.hypot(dx, dz) * 250;
       let was = high(x0, z0);
-      for (let i = 1; i < 20000; i++) {
+      for (let i = 1; i < 60000; i++) {
         const h = high(x0 + (dx * i) / l, z0 + (dz * i) / l);
         worst = Math.max(worst, Math.abs(h - was)); up = Math.max(up, h); was = h;
       }
     }
     expect(up, 'SETUP: the lines cross no mountain').toBeGreaterThan(120);
-    expect(worst, 'metres in two hundredths of one').toBeLessThan(0.35);
+    expect(worst, 'metres in 4 mm').toBeLessThan(0.12);
   });
 
   it('are as high as before, and no steeper on the whole', () => {

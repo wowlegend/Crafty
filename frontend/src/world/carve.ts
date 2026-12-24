@@ -8,9 +8,9 @@ import { REGION_FREQ, smooth01 } from './wilds.ts';
 import type { Noise } from './worldNoise.ts';
 
 /** How high the ranges stand over the plain at their crests, metres, before they are cut, and how the land swells between them. */
-const CREST_M = 140, BROAD_M = 22, SWELL_M = 18;
+const CREST_M = 152, BROAD_M = 22, SWELL_M = 18;
 /** The widest gullies: how far apart, metres, how deep as a share of that, and how many sizes of them there are, each half the last. */
-const APART_M = 135, DEEP = 0.2, FINER = 0.46, SIZES = 4;
+const APART_M = 135, DEEP = 0.21, FINER = 0.5, SIZES = 4;
 /** A wave to a cell, about; and how much each size of them turns the slope the next runs down. */
 const PACKED = 0.7, TURNS = 0.25;
 const TAU = Math.PI * 2;
@@ -41,9 +41,9 @@ const steep = (v: number) => { const u = 1 - Math.min(1, v); return 1 - u * u; }
 
 /** What water has taken from a slope (gx, gz) and left on it, metres. `on` how it stands where it lies too level to be cut, on the valley's floor or on the crest. */
 function gullies(x: number, z: number, gx: number, gz: number, on: number) {
-  let deep = DEEP * APART_M, often = 1 / (APART_M * PACKED), sum = 0, mask = smooth01(0.05, 0.8, Math.hypot(gx, gz)), here = on;
+  let deep = DEEP * APART_M, often = 1 / (APART_M * PACKED), sum = 0, mask = smooth01(0.12, 1.05, Math.hypot(gx, gz)), here = on;
   for (let k = 0; k < SIZES; k++) {
-    if (mask < 0.004) { sum += here * deep; deep *= FINER; often *= 2; mask = 0; continue; } // a crest or a bed all the way down
+    if (mask < 0.0003) { sum += here * deep; deep *= FINER; often *= 2; mask = 0; continue; } // a crest or a bed all the way down
     const l = Math.max(1e-9, Math.hypot(gx, gz)), dx = gx / l, dz = gz / l;
     waves(x * often, z * often, dx, dz, 101 + k * 977);
     const turn = -Math.sign(wave.side) * PACKED * TAU * often * deep * TURNS;
@@ -58,13 +58,13 @@ function gullies(x: number, z: number, gx: number, gz: number, on: number) {
 }
 
 /** How round a crest is before it is cut: none, and it is a blade. */
-const SHARP = 0.045;
+const SHARP = 0.06;
 /** The mass of the ranges at a place, uncut: long crests that wander, two sizes of them. */
 function mass(noise2D: Noise, x0: number, z0: number) {
   const massif = smooth01(0, 0.5, noise2D(x0 * 0.00045 + 7919, z0 * 0.00045 - 3571));
   if (massif === 0) return 0;
-  const x = x0 + noise2D(x0 * 0.0021 + 511, z0 * 0.0021 - 97) * 90 + noise2D(x0 * 0.0067 - 77, z0 * 0.0067 + 41) * 20;
-  const z = z0 + noise2D(x0 * 0.0021 - 1303, z0 * 0.0021 + 709) * 90 + noise2D(x0 * 0.0067 + 307, z0 * 0.0067 - 911) * 20;
+  const x = x0 + noise2D(x0 * 0.0021 + 511, z0 * 0.0021 - 97) * 90 + noise2D(x0 * 0.0071 - 77, z0 * 0.0071 + 41) * 38;
+  const z = z0 + noise2D(x0 * 0.0021 - 1303, z0 * 0.0021 + 709) * 90 + noise2D(x0 * 0.0071 + 307, z0 * 0.0071 - 911) * 38;
   const crest = (freq: number, salt: number) => { const q = noise2D(x * freq + 1201 * salt, z * freq - 977 * salt), r = 1 - Math.sqrt(q * q + SHARP); return r * r; };
   const first = crest(0.0017, 1), both = (first + 0.45 * crest(0.0039, 2) * Math.min(1, first * 1.6)) / 1.45;
   return massif * (both ** 1.4 * CREST_M + massif * BROAD_M);
@@ -74,7 +74,7 @@ function mass(noise2D: Noise, x0: number, z0: number) {
 export function carvedRelief(noise2D: Noise, x: number, z: number) {
   const m = mass(noise2D, x, z), swell = (noise2D(x * 0.0036 + 2909, z * 0.0036 + 1663) * 0.5 + 0.5) * SWELL_M;
   if (m === 0) return swell;
-  const e = 7, gx = (mass(noise2D, x + e, z) - mass(noise2D, x - e, z)) / (2 * e), gz = (mass(noise2D, x, z + e) - mass(noise2D, x, z - e)) / (2 * e);
+  const e = 7, gx = (mass(noise2D, x + e, z) - m) / e, gz = (mass(noise2D, x, z + e) - m) / e;
   return m + swell + gullies(x, z, gx, gz, Math.min(0.12, Math.max(-0.5, m / 90 - 0.6))) * smooth01(0, 30, m);
 }
 
