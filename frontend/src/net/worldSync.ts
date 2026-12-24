@@ -19,6 +19,7 @@ import { STRINGS } from '../i18n/strings.js';
 import { NOTICE_KINDS, type Chest, type Counts, type GameState } from '../store/gameState.ts';
 import type { BagKey } from '../data/items.ts';
 import type { Triple } from '../types/place.ts';
+import { cellKeyParts } from '../utils/cellKey.ts';
 import { allowance } from './allowance.ts';
 import { isDuel } from './duel.ts';
 import { isCount, readChest } from './guestSave.ts';
@@ -37,12 +38,11 @@ const MAX_CELLS = 600; // a message's, and what one friend may change in a secon
 const STOW_COST = 30;
 /** More of the world's clock at once than a line that was slow brings, in its own units. */
 const LEAP = 20;
-const KEY = /^(-?\d{1,7})_(\d{1,3})_(-?\d{1,7})$/;
 const BLOCKS = new Set([0, ...Object.values(BLOCK_ID)]);
 
 const cellOf = (key: unknown) => {
-  const m = typeof key === 'string' ? KEY.exec(key) : null;
-  return m && Number(m[2]) < CHUNK_HEIGHT ? { x: Number(m[1]), y: Number(m[2]), z: Number(m[3]) } : null;
+  const c = cellKeyParts(key);
+  return c && c[1] < CHUNK_HEIGHT ? { x: c[0], y: c[1], z: c[2] } : null;
 };
 
 /** Whether `v` could be the store's value for `key`: the kind its first value is, or an object where that is null, whose parts

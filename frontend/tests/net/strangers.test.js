@@ -75,6 +75,18 @@ it('asking without end for what is refused costs the world little, and is answer
   expect(ann.of('cells').flatMap((m) => m.c).length).toBeLessThan(700);
 });
 
+it('a cell has one name: written another way it is no cell, and what somebody built there stands', () => {
+  const built = [0, 1].map((x) => `${100 + x}_60_0`), blocks = () => built.map((k) => useGameStore.getState().worldBlocks.get(k));
+  ann.say({ t: 'dig', c: built.map((k) => [k, 3]) });
+  run(200);
+  expect(blocks()).toEqual([3, 3]);
+  const size = w.size();
+  bob.words.length = 0;
+  bob.say({ t: 'dig', c: ['0100_60_0', '101_060_0', '100_60_-0', '+100_60_0', '100_60_0 '].map((k) => [k, 0]) });
+  run(200);
+  expect([blocks(), w.size(), bob.of('cells')]).toEqual([[3, 3], size, []]);
+});
+
 it('words that change nothing go to nobody else, and what somebody wears is told twice a second, the last of it for certain', () => {
   for (let i = 0; i < 80; i++) eve.say({ t: 'stow', k: '9000_40_9000', d: { wood: 1 } });
   expect([eve.of('chest').length, eve.of('chest')[0].x, ann.of('chest')]).toEqual([80, { wood: 1 }, []]);

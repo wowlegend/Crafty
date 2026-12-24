@@ -5,7 +5,7 @@
 //   The village round the Hearth is everybody's, and nobody builds or digs there.
 //   A chest is its owner's. So nothing changes hands here, and a page that lies about its bag enriches nobody.
 import { VILLAGE_M } from '../world/homeAnchor.ts';
-import { cellKeyParts } from './cells.ts';
+import { cellKeyParts } from '../utils/cellKey.ts';
 
 /** A cell as it is kept: its key, what is there (null: as the land was made), whose hand. */
 export type Placed = [key: string, block: number | null, whose: string];
