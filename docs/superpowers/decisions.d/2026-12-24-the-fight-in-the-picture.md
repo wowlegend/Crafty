@@ -46,3 +46,6 @@ Now every puff that is drawn before the hero opens in the hero's own upright sha
 
 **The arc behind a lit blade is thin where the blade was slow.** Where a cut turned back into the next, the sheet lay folded, with an edge as if cut by scissors and a row of teeth along it.
 Each corner now carries how fast the blade was there and which way the sheet faces (`aWay`, `powers/fx/held.ts`), and both looks thin it by that.
+
+**The lens keeps out of the grass.** A look up, or land that rises behind the hero, brought it down to 0.25 m over the ground: under the sheet of a burning patch, which hangs 0.32 m up,
+and the sheet stood across the picture as an orange wall. It now keeps about 0.85 m (`KEEPS`, `fight/fightView.ts`), and a mark is never drawn from below (`hazardMarkMaterial.ts` and its node twin).
