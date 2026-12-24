@@ -300,10 +300,10 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
   async function put(p) { const n = S().worldBlocks.size; await face(p); hands.use(); await seconds(0.25); return S().worldBlocks.size !== n; }
   /** Talk, once the prompt is up: whoever has just come down beside a box waits for it. A villager's words lie over a keyboard's. */
   async function talk() { for (let i = 0; i < 60 && !byId('act-prompt'); i++) await step(); const said = byId('act-prompt')?.textContent; await hands.talk(step); await seconds(0.3); return said; }
-  /** Press until `want()`, three times at most: the first press may be somebody else's, like a pet's or a trader's who has just walked up. */
-  async function press(want, what) {
+  /** Press until `want()`, three times at most: the first press may be somebody else's, like a pet's or a trader's who has just walked up: `nearer` goes round them. */
+  async function press(want, what, nearer = () => seconds(4)) {
     const said = [];
-    for (let i = 0; i < 3 && !want(); i++) { said.push(await talk()); for (let k = 0; k < 50 && !want(); k++) await step(); if (!want() && openPanel().length) { await close(); await seconds(4); } }
+    for (let i = 0; i < 3 && !want(); i++) { said.push(await talk()); for (let k = 0; k < 50 && !want(); k++) await step(); if (!want() && openPanel().length) { await close(); await nearer(); } }
     if (said.length > 1) log(`${what} took ${said.length} presses: ${said.map((x) => `"${x}"`).join(', ')}`);
     if (!want()) fail(`${what}: pressed ${said.map((x) => `"${x}"`).join(', ')} and nothing came`);
   }
