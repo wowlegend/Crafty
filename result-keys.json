@@ -1,0 +1,55 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 984,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 5.400199999999997,
+   "did": {
+    "steps": 15
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "rift",
+    "acts": 377,
+    "buttons": 112,
+    "panels": "Powers QuestLog BuildingTools FieldGuide Inventory Settings Achievements Controls Credits",
+    "falls": 0
+   },
+   "game": 237.897,
+   "real": 129.31930000000003,
+   "did": {
+    "steps": 7209,
+    "jumps": 1,
+    "metres": 1109
+   },
+   "said": [
+    "20s presses anything at rift"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.528,
+   "real": 23.77,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}
