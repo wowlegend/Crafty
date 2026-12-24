@@ -1,0 +1,10 @@
+  ... title, 108 s: 0 steps, {"at":[0,53,0],"health":"170/170","alive":true,"level":1,"coins":0,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+  ... title, 109 s: 0 steps, {"at":[0,53,0],"health":"170/170","alive":true,"level":1,"coins":0,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+STOP title (0 s played in 115 s) {} {"steps":1}
+::error title=The robot stopped at "title" (phone)::this leg ran out of real time | {"at":[0,53,0],"health":"170/170","alive":true,"level":1,"coins":0,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+  no picture: page.evaluate: Stuck: this leg ran out of real time | {"at":[0,53,0],"health":"170/170","alive":true,"level":1,"coins":0,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+       and could not go on: nothing was saved yet
+  the line cut 285 files, and 6 never came: /first-programs.bin, /assets/block-texels-BHengDrc.bin, /fonts/alegreya-sans-500.woff2, /assets/crate-gMOYXXAq.glb, /assets/clay.worker-DHVPYsxw.js, /fonts/alegreya-sans-700.woff2
+STOP the game never asked again for /first-programs.bin, /assets/crate-gMOYXXAq.glb
+
+robot (phone, dice 917): 0 of 5 legs, 0 min of play in 1.9 min; stopped at "title"
