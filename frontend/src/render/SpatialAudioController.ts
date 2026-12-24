@@ -10,6 +10,7 @@ import { canSound } from '../audio/audioRecovery.ts';
 import { inTheDark } from '../world/caves/eyeLight.ts';
 import { ROOF_M, easeShelter, feelShelter, shelter, type Shelter } from '../audio/shelter.ts';
 import { wallsBetween } from '../audio/wallsBetween.ts';
+import { whenMoved } from '../audio/whenMoved.ts';
 import { playerPoint } from '../game/playerPoint.ts';
 import { movesAbout } from '../game/movingGround.ts';
 import { realDelta } from '../game/worldClock.ts';
@@ -69,7 +70,7 @@ const SpatialAudioController = () => {
     }
 
     // 1. Create and attach listener to camera
-    const listener = new THREE.AudioListener();
+    const listener = whenMoved(new THREE.AudioListener());
     camera.add(listener);
     listenerRef.current = listener;
 
@@ -128,7 +129,7 @@ const SpatialAudioController = () => {
         const voice = waited || roomFor(audioContext, far ? `${soundName} far` : soundName) ? pickVoice(sounds, soundName) : null;
         if (!voice) return;
         if (voice.soon) { if (!waited) void voice.soon.then(() => play(true, soundName, [x, y, z], playbackRate, distance, jitter)); return; }
-        const sound = new THREE.PositionalAudio(ear);
+        const sound = whenMoved(new THREE.PositionalAudio(ear));
         sound.setBuffer(voice.buffer);
         sound.setRefDistance(distance);
         sound.setRolloffFactor(2); // volume falloff roll

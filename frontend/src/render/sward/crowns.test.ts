@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { Frustum, Matrix4, PerspectiveCamera, type Plane } from 'three';
 import { TWIG_ROOM, crowns, thickOn } from './crowns.ts';
+import { leftTier } from '../deviceTier.ts';
 import { levelShares, type Draw } from '../trees/forest.ts';
 import { growTree } from '../trees/growTree.ts';
 import { LEAVES, TREES, TREE_WORDS, TWIGS } from './leafShaders.ts';
@@ -144,7 +145,9 @@ test('more trees than there are places are told so', () => {
 });
 
 afterEach(() => { vi.unstubAllGlobals(); });
-test('every tier but the lowest wears blades and leaves, until the address asks for more or for none', () => {
+test('every tier wears blades and leaves, but the lowest where the middle one was too much, until the address asks for more or for none', () => {
+  expect((['low', 'med', 'high'] as const).map(thickOn)).toEqual([true, true, true]);
+  leftTier('med');
   expect((['low', 'med', 'high'] as const).map(thickOn)).toEqual([false, true, true]);
   vi.stubGlobal('location', { search: '?grass=thick' });
   expect(thickOn('low')).toBe(true);

@@ -82,7 +82,7 @@ const BLOOD_AUTHORED = {
   },
   dusk: {
     sun: { color: '#FF8E48', intensity: 0 },
-    moon: { color: '#FF5E3E', intensity: 1.35 },
+    moon: { color: '#FF5E3E', intensity: 1.55 },
     ambient: { color: '#7A86A2', intensity: 0.83 },
     hemi: { sky: '#7480A8', ground: '#5E4E58', intensity: 1.62 },
     fog: { color: '#6A2C40', density: 0.0017 },

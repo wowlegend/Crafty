@@ -14,6 +14,9 @@ import { ShaderSteps, type Nodes } from './shaderSteps.ts';
 
 /** Milliseconds of a frame that may go to building what it has never drawn. One step of one object's is taken whatever it costs. */
 export const BUILD_MS = 4;
+/** And how many more to what needs no program written: another piece of the land wants its shape on the card and no more. Behind a shader being written it stood out for
+ *  as long as that took, and whoever turned round met a village over a black hole. */
+const READY_MS = 4;
 /** And how long one shader may take of a frame nobody sees: each rest walks the whole world once more, and Start is pressed meanwhile. */
 const UNSEEN_MS = 40;
 /** Programs the browser may be compiling at once, once there is a picture. Each keeps a core busy: handed all sixty of a first visit together, a
@@ -104,7 +107,7 @@ export function stageDraws(renderer: StagedRenderer, scenes: object[], now = () 
   const missed = new Set<object>(); // stands until the next frame draws: between two frames is when it is asked for
   let compiling = new Map<object, Set<object>>(), asked = 0; // each program with all that waits for it, and how many were ever asked for
   let shaders = new ShaderSteps<RenderObject>();
-  let left = Infinity, warming = false, told = false, passes = NONE, only: ((object: object) => boolean) | undefined;
+  let left = Infinity, ready = Infinity, warming = false, told = false, passes = NONE, only: ((object: object) => boolean) | undefined;
   /** Has the card build what `draw` needs, and says who waits for it: nobody where it is there already. */
   function build(of: StagedRenderer, o: RenderObject, [object, , , , , group]: Draw, there?: () => void) {
     const made: Promise<unknown>[] = [];
@@ -148,15 +151,23 @@ export function stageDraws(renderer: StagedRenderer, scenes: object[], now = () 
       if (!known || warming) {
         if (warming && mine && !known && only && !only(object)) return;
         const full = !known && !must && left !== Infinity && !only && compiling.size >= COMPILING; // then only what needs no program goes on
-        if (!known && !must && (left <= 0 || (full && here.lacked.get(what) === asked))) { missed.add(what); return; }
+        const spent = !known && !must && left <= 0;
+        if (spent && (warming || ready <= 0)) { missed.add(what); return; }
+        if ((spent || full) && here.lacked.get(what) === asked) { missed.add(what); return; }
         const from = now(), o = this._objects.get(object, material, scene, camera, lights, this._currentRenderContext, clipping, pass);
         const over = () => now() - from > (warming ? UNSEEN_MS : left);
-        if (full && !this._pipelines.get(o).pipeline && !hasProgram(this, o)) {
+        const news = left !== Infinity && !this._pipelines.get(o).pipeline, there = news && !warming && ready > 0 && hasProgram(this, o);
+        if (there) {
+          build(this, o, draw)?.add(what);
+          ready -= now() - from;
+        }
+        else if (news && spent) { here.lacked.set(what, asked); missed.add(what); ready -= now() - from; return; }
+        else if (news && full && !hasProgram(this, o)) {
           // Meanwhile its shader can be written: then the browser has it the moment it is free.
           if (warming || shaders.write(this._nodes, o, over)) here.lacked.set(what, asked);
           missed.add(what); left -= now() - from; return;
         }
-        if (left !== Infinity && !this._pipelines.get(o).pipeline) {
+        else if (news) {
           // The frame that writes the last of a shader has often had enough by then: what the card needs with it is the next one's.
           if (!must && (left <= 0 || (!this._nodes.get(o).nodeBuilderState && (!shaders.write(this._nodes, o, over) || over())))) { missed.add(what); left -= now() - from; return; }
           build(this, o, draw)?.add(what);
@@ -181,7 +192,7 @@ export function stageDraws(renderer: StagedRenderer, scenes: object[], now = () 
     _geometries.deleteNodeAttributes = (o) => { if (o._nodeBuilderState) free.call(_geometries, o); };
   };
   over();
-  const begin = (ms: number, quads: Passes, unseen = false, first?: typeof only) => { only = first; left = ms; warming = unseen; passes = quads; told = true; };
+  const begin = (ms: number, quads: Passes, unseen = false, first?: typeof only) => { only = first; left = ms; ready = ms === Infinity ? ms : READY_MS; warming = unseen; passes = quads; told = true; };
   const stage: Stage = {
     play: (late = NONE) => begin(BUILD_MS, late),
     warm: (ms, quads, first) => { begin(ms, quads, true, first); missed.clear(); }, // asked for right after, though the frame drew nothing at all

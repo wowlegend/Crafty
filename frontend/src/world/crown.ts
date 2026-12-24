@@ -38,6 +38,9 @@ const PIECES: readonly { under: P2[]; over: P2[]; east: number; high: number; le
   { under: tie, over: [...two.slice(3), ...back(one.slice(3))], east: 0.2, high: 2, lean: 0.04 },
 ];
 
+/** The line, in degrees, along which a piece meets what it broke off from. */
+export const underEdge = (piece: number): readonly P2[] => PIECES[piece]!.under;
+
 /** Where a point of the picture, degrees, is while its piece hangs. */
 export function hangs(piece: number, [b, e]: P2): P2 {
   const { under, east, high, lean } = PIECES[piece]!, m = mid(under), x = b! - m[0]!, y = e! - m[1]!, c = Math.cos(lean), s = Math.sin(lean);

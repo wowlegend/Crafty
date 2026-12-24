@@ -22,8 +22,9 @@ const AWAITED = [/^hero/, /^place/, /^crowd/, /^grass|^sward/, /^trees/, /^cover
 /** How long the game runs on after its first picture, ms: until those came and nothing new was asked for in `quiet`, `most` at most. A host's builder is
  *  slow: by the clock alone the list ended there before the first house, and a player waited for each of these on the spot. */
 const ON = { quiet: 5000, most: process.env.GITHUB_WORKFLOW === 'CI' ? 0 : 150_000 }; // a landing does not wait for the second list
-/** What a player misses most once the world shows, first to last; the rest follow as the game came to them, a cave's rock and a ship far off among them. */
-const MISSED = [/picture$/, /^hero/, /^place/, /^far land/, /^crowd/, /^Glow/, /^grass|^sward|^trees|^cover/];
+/** What a player misses most once the world shows, first to last; the great mountain and the clouds are what a first look is of. The rest follow as
+ *  the game came to them, a cave's rock and a ship far off among them. */
+const MISSED = [/picture$/, /^hero/, /^place/, /^far land/, /^far range|^crown falls|^sky /, /^crowd/, /^Glow/, /^grass|^sward|^trees|^cover/];
 /** src/render/askAhead.ts CANVAS. */
 const CANVAS = 'the canvas';
 /** An iPhone held sideways: what is asked is the same on any screen. */

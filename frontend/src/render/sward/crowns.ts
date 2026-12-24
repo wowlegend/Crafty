@@ -4,6 +4,7 @@ import { DataUtils, type Plane } from 'three';
 import type { Draw, Tree } from '../trees/forest.ts';
 import { rng } from '../trees/leafLayers.ts';
 import type { Tier } from '../tierGovernor.ts';
+import { strained } from '../deviceTier.ts';
 import { LEAVES, TREES, TREE_WORDS, TWIGS } from './leafShaders.ts';
 import { SMALL } from '../small.ts';
 import { TWIG_WORDS } from './twigs.ts';
@@ -84,14 +85,14 @@ function ask(tree: Leafy) {
 }
 
 let address = '', asked: string | null = null;
-/** Whether this tier draws the meadow blade by blade near the eye, and leaves by the leaf on the trees there (render/sward). The low
- *  tier keeps the painted patches and twigs. `?grass=thick` has it on every tier, `?grass=small` as a phone would, `?grass=plain` on none. */
+/** Whether this tier draws the meadow blade by blade near the eye, and leaves by the leaf on the trees there (render/sward). A device that is on the low
+ *  tier because it had to be keeps the painted patches and twigs. `?grass=thick` has it on every tier, `?grass=small` as a phone would, `?grass=plain` on none. */
 export function thickOn(tier: Tier) {
   const search = globalThis.location?.search ?? '';
   if (search !== address) { address = search; asked = new URLSearchParams(search).get('grass'); }
   const told = (globalThis as { __thickGrass?: boolean }).__thickGrass;
   if (asked === 'thick' || asked === 'small' || told === true) return true;
-  return asked !== 'plain' && told !== false && tier !== 'low' && !firstTime.barred;
+  return asked !== 'plain' && told !== false && !(tier === 'low' && strained()) && !firstTime.barred;
 }
 
 export const crowns = {

@@ -13,6 +13,6 @@ export function mobTones(hex: string) {
   return { head: `#${c.clone().lerp(WHITE, HEAD_LIFT).getHexString()}`, leg: `#${c.multiplyScalar(LEG_SHADE).getHexString()}` };
 }
 
-/** A hostile's eyes: red at 1.25x the bloom threshold's luminance. Through the Neutral tone map the core reads hot
- *  red-pink, about sRGB (0.99, 0.58, 0.58), with a red halo. */
+/** A hostile's eyes: red at 1.25x the bloom threshold's luminance. So hot a red burns out like a flame (render/toneCurve.ts): the
+ *  core is a pale gold, about sRGB (1, 0.85, 0.7), and the red is its halo's. */
 export const HOSTILE_EYE = new THREE.Color('#ff0000').multiplyScalar(hdrGain('#ff0000', BLOOM_THRESHOLD, 1.25));

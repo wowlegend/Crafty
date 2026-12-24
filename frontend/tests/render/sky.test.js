@@ -6,6 +6,7 @@ import { sunArcDirection } from '../../src/render/sunArc.ts';
 import { HORIZON_FADE, moonArcDirection } from '../../src/render/keyLight.ts';
 import { WEATHER } from '../../src/game/weather.js';
 import { PALETTE } from '../../src/theme/tokens.js';
+import { displayed, oklch, stoneFaceUnder } from '../gates/_lightModel.js';
 
 const STEPS = 3600;
 const height = (f) => Math.sin(2 * Math.PI * f);
@@ -25,6 +26,17 @@ it('nothing in the light jumps at any moment of the day, noon, midnight and dawn
     was = now;
   }
   expect(was.size).toBeGreaterThan(40);
+});
+
+it('the picture does not jump as the sun hands the light to the moon, or takes it back: sky, haze and land, as the screen shows them', () => {
+  const shown = (f) => {
+    const m = at(f), seen = { horizon: m.skyHorizon.toArray(), 'mid sky': m.skyMid.toArray(), haze: m.fog.toArray(), stone: stoneFaceUnder(m), grass: stoneFaceUnder(m, { albedo: '#4a7a2e' }) };
+    return Object.entries(seen).map(([name, c]) => [name, oklch(displayed(c, m))]);
+  };
+  for (const f of [0.5, 0]) {
+    const after = Object.fromEntries(shown(f + 1e-4));
+    for (const [name, a] of shown((f + 1 - 1e-4) % 1)) expect(Math.hypot(a.L - after[name].L, a.a - after[name].a, a.b - after[name].b), `${name} at ${f ? 'sunset' : 'sunrise'}`).toBeLessThan(0.01);
+  }
 });
 
 it('the sun rises at dawn, stands where its noon puts it, sets on the other side and is under the land all night', () => {

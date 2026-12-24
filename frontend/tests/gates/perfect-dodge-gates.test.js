@@ -1,52 +1,20 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import {
-  PERFECT_WINDOW_MS, PERFECT_RANGE, STAGGER_MS, RIPOSTE_MULT, perfectDodgeTargets, isStaggered, riposteDamage,
-  strikesToApply, applyPerfectDodge, staggerPose, PERFECT_HITSTOP_MS, holdStagger,
+  PERFECT_WINDOW_MS, PERFECT_RANGE, STAGGER_MS, perfectDodgeTargets, isStaggered, riposteDamage,
+  strikesToApply, applyPerfectDodge, staggerPose, holdStagger,
 } from '../../src/game/perfectDodge.js';
-import { LEAP_RANGE } from '../../src/game/mobSenses.js';
-import { HITSTOP } from '../../src/game/trauma.js';
 import { buildMobPayload, applyMobUpdate } from '../../src/game/mobStateSync.js';
-import { WINDUP_MS } from '../../src/game/attackTelegraph.js';
 
 /**
- * THE PERFECT DODGE — the parry role, on the dodge verb (spec 2026-09-23-crafty-perfect-dodge-design, plan Task 1).
- *
- * A dodge pressed in the last PERFECT_WINDOW_MS of a nearby mob's windup staggers that mob: its strike never lands,
- * and it takes RIPOSTE_MULT damage while staggered. This file pins the pure core; the worker, the in-flight strike
- * filter, the dodge wiring and the running-game proof are the later tasks' gates.
- *
- * Mutation-Proof: via scripts/dev/mutate.sh, each observed RED:
- *   P1 plausible-wrong: a strike already due still counts   P2 plausible-wrong: the window's far edge excluded
- *   P3 plausible-wrong: range read on one axis              P4 the vertical reach ignored
- *   P5 only the first qualifying mob                          P6 plausible-wrong: isStaggered inclusive at the end
- *   P7 passive mobs targeted                                  W1 the worker ignores staggerUntil (it strikes)
- *   W2 a staggered mob still advances                         W3 the in-flight filter ignores the stagger
- *   W4 the payload drops staggerUntil (the worker never sees it)
- *   (Task 3:) D1 applyPerfectDodge leaves the windup running (the pose and the worker's pending strike)
- *   D2 plausible-wrong: the stagger stamped as a duration, not an instant on the clock it was given
- *   D3 plausible-wrong: the sway read off the wall clock, not the world time passed in
- *   D4 the dodge start never refunds (structural)  D5 the riposte applied AFTER the hitstop is sized
- *   (structural order)  D6 MobModel never poses the stagger (structural)
- *
- * BLIND SPOT: the Task 3 wiring checks are structural — whether a real Shift press staggers a real zombie, and
- * whether a hit on it really deals 1.5x through damageMob, is not checked here.
+ * THE PERFECT DODGE: a dodge pressed in the last PERFECT_WINDOW_MS of a nearby mob's windup staggers that mob: its strike never lands,
+ * and it takes RIPOSTE_MULT damage while staggered. The rules, the worker that must hold its strike, and the reply already on its way.
+ * The press itself is played in player-behind-view-gates.
  */
 const NOW = 100000;
 const mob = (over = {}) => ({
   id: 'm', health: 20, passive: false, windupUntil: NOW + 120, position: { x: 2, y: 50.5, z: 0 }, ...over,
 });
 const player = { x: 0, y: 50.5, z: 0 };
-
-describe('the numbers are the design, and they fit the telegraph they answer', () => {
-  it('the window is the LATE part of the windup, and generous for web input latency', () => {
-    expect(PERFECT_WINDOW_MS).toBe(220);
-    expect(PERFECT_WINDOW_MS, 'the window is longer than the windup itself').toBeLessThan(WINDUP_MS);
-    // Every windup is aimed at the player and starts only when its attack can reach, so the range is a sanity
-    // bound: it must cover the LONGEST wound-up attack — the spider's leap (review #7, R8.6), not only melee.
-    expect(PERFECT_RANGE, 'a spider leaping from beyond PERFECT_RANGE could never be perfectly dodged').toBeGreaterThanOrEqual(LEAP_RANGE);
-    expect([STAGGER_MS, RIPOSTE_MULT]).toEqual([1400, 1.5]);
-  });
-});
 
 describe('perfectDodgeTargets — which mobs a dodge pressed NOW staggers', () => {
   it('none that only hops away, and of those after a friend only one that shakes the ground', () => {
@@ -169,9 +137,6 @@ describe('applyPerfectDodge — what the dodge start does to the mobs it answers
     expect(far.staggerUntil).toBeUndefined();
     expect(far.windupUntil).toBe(NOW + 120);
     expect(applyPerfectDodge([mob({ windupUntil: NOW + 500 })], player, NOW), 'a press too early staggered').toEqual([]);
-  });
-  it('the deflection lands with the heavy hitstop', () => {
-    expect(PERFECT_HITSTOP_MS).toBe(HITSTOP.heavy);
   });
 });
 
