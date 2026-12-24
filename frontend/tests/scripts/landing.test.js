@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
-import { fixtureGit } from './_isolatedGit.js';
+import { fixtureGit, fixtureGitWith } from './_isolatedGit.js';
 import { afterRed, isDue, loses, reach, word } from '../../scripts/ci/train.mjs';
 import { isBlind, pieces, seconds } from '../../scripts/ci/full-suite.mjs';
 import { mergeRegistry } from '../../scripts/ci/registry-merge.mjs';
@@ -243,10 +243,10 @@ describe('what goes live', () => {
       use({
         answer: (path, what) => writeFileSync(says(path), JSON.stringify(what)),
         git: (...a) => fixtureGit(work, ...a),
-        commit: (files, words = 'x') => {
+        commit: (files, words = 'x', hours = 0) => {
           for (const [name, text] of Object.entries(files)) writeFileSync(join(work, 'frontend', name), text);
           fixtureGit(work, 'add', '.');
-          fixtureGit(work, '-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgSign=false', 'commit', '-qm', words);
+          fixtureGitWith(work, { GIT_COMMITTER_DATE: `${Math.round(Date.now() / 1000) + hours * 3600} +0000` }, '-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgSign=false', 'commit', '-qm', words);
           return fixtureGit(work, 'rev-parse', 'HEAD');
         },
         ask: (sha) => fixtureGit(work, 'update-ref', 'refs/live/asked', sha),
@@ -322,6 +322,8 @@ describe('what goes live', () => {
     // An address that only sends players on needs what does that, and nothing else; one that keeps them needs the game.
     const open = commit({ 'public/home.json': '{ "open": true }' }), restyled = commit({ 'tailwind.config.cjs': '2' });
     expect(owes(open, restyled, 'cloudflare')).toBe(false);
+    // But for an icon on a home screen, which stays where it is: its game gets the news once a day.
+    expect(owes(open, commit({ 'tailwind.config.cjs': '2, a day later' }, 'x', 25), 'cloudflare')).toBe(true);
     const sends = commit({ 'src/game/newHome.ts': '1' });
     expect(owes(restyled, sends, 'cloudflare')).toBe(true);
     const paused = commit({ 'public/home.json': '{ "open": false }' });

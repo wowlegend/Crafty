@@ -6,7 +6,7 @@
  * The address before it, crafty-game.vercel.app, stays up and sends players on with their worlds (src/game/newHome.ts). Vercel's free plan
  * holds 10 GB of versions (vercel.com/docs/deployment-storage), 88 MB each, and that was full on 24 Dec 2026: over it Vercel deletes the old
  * ones, all but the last three, and may refuse new ones. So it gets a version, one in three hours at most, only when what it does for players changed (`owes`):
- * how it sends them on, or the whole game while that is paused (public/home.json). The guard sends one when the one it has is broken. A push to main deploys there only when vercel.json says so in the very commit
+ * how it sends them on, or the whole game while that is paused (public/home.json), and once a day the game for who opens it by an icon. The guard sends one when the one it has is broken. A push to main deploys there only when vercel.json says so in the very commit
  * it ends on. Every car of the train (train.mjs) ends in two commits, one that deploys and one that does not: main is moved to the first and
  * then to the second when Vercel is to have it, and straight to the second when not.
  */
@@ -130,8 +130,10 @@ const differ = (a, b, files) => tryGit('diff', '--quiet', a, b, '--', ...files, 
 const HANDS_OVER = [':/frontend/src/game/newHome.ts'];
 /** Whether players stay at the old address: it is the main one, or the hand-over is paused (public/home.json, src/game/newHome.ts). */
 const stay = (sha, home) => home === 'vercel' || !/"open":\s*true/.test(tryGit('show', `${sha}:frontend/public/home.json`) || '');
+/** An icon on a home screen is not sent on (newHome.ts moveHome): its game is no more than a day behind. */
+const DAY = 24 * 3600, made = (sha) => Number(tryGit('log', '-1', '--format=%ct', sha));
 /** Whether Vercel is to have `sha` after `last`: when a player there would get anything new from it, or get it in another way (vercel.json's headers). */
-export const owes = (last, sha, home = HOME) => !last || served(last) !== served(sha) || differ(last, sha, stay(sha, home) ? GAME : HANDS_OVER);
+export const owes = (last, sha, home = HOME) => !last || served(last) !== served(sha) || differ(last, sha, stay(sha, home) || made(sha) - made(last) > DAY ? GAME : HANDS_OVER);
 
 /** PURE. The landing that a commit of the guard's takes back, in its own words, or undefined. */
 export const takesBack = (subject) => /^Revert (\S+): it broke the game on main$/.exec(subject)?.[1];
