@@ -9,4 +9,4 @@
 - 57,000 triangles from the meadow, against 46,000; its blades of grass are drawn for whoever is within sixty metres.
 - Its blocks are solid and never drawn: they are the last of their chunk's indices (`drawnIndexCount`, `world/smoothChunk.ts`), past what `landMesh.ts` draws. For
   its first while the page has no missions, and a new player saw bare steps of stone in the sky. Now they see sky, and then the island, whose shapes are made
-  one to a frame and among the first things (`Later soon`). Only a game saved standing on it draws the blocks, until the rock is there.
+  one to a frame and among the first things (`Later soon`). Only an eye up there with them, a game saved standing on the island, is shown the blocks until the rock is there.
