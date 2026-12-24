@@ -15,8 +15,6 @@ import { CHUNK_SIZE, CHUNK_HEIGHT, voxelIndex } from './chunkLayout.ts';
 import type { Flat } from '../types/place.ts';
 
 export const HEARTH_Y = 51;       // a flush pad nestled in the ≈y45-53 origin grade; >> the water fill (y<=28)
-/** In a world open to strangers nobody builds or digs this near the Hearth, metres (open/rules.ts). */
-export const VILLAGE_M = 44;
 export const HEARTH_RADIUS = 7;   // world [-7,7] in x/z -> a 15x15 standable platform
 const STONE = 3;                  // existing block id (no new blocks in M1 — palette is M4)
 const DIRT = 2;

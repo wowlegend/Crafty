@@ -1,18 +1,18 @@
 // rules.ts: what strangers' hands may do to a world they share. Pure: a cell, whose hand, and what was there.
 //   What somebody built is theirs: nobody else breaks it, or builds against it closer than KEEP_M once it is a house and not a block.
-//   A block here and there shuts no land: a player has so many plots, of PLOT_M by PLOT_M, where a first block is theirs already. Past
-//   those only what is SOLID stands as theirs, with no ground round it, and a lone block is anybody's to clear away.
-//   The village round the Hearth is everybody's, and nobody builds or digs there.
+//   It is so on their plots, of PLOT_M by PLOT_M, where a first block is theirs already. A player has so many, and past those what they
+//   built is anybody's to clear away, however much it is: else one hand walls the village in with heaps of it.
+//   The village and the ways out of it are everybody's (world/common.ts), and nobody builds or digs there.
 //   A chest is its owner's. So nothing changes hands here, and a page that lies about its bag enriches nobody.
-import { VILLAGE_M } from '../world/homeAnchor.ts';
 import { cellKeyParts } from '../utils/cellKey.ts';
+import { isCommon, isWhole } from '../world/common.ts';
 
 /** A cell as it is kept: its key, what is there (null: as the land was made), whose hand. */
 export type Placed = [key: string, block: number | null, whose: string];
 
 /** Nobody else's hand comes nearer than this to what somebody built, metres. */
 const KEEP_M = 3;
-/** A plot's side, metres, and how many blocks of one player make something of what stands on it. */
+/** A plot's side, metres, and how many blocks of one player make a house of what stands on it. */
 const PLOT_M = 8, SOLID = 12;
 /** The most cells one player may have changed in a world, and all of them together. */
 const EACH = 6000, ALL = 60000;
@@ -21,6 +21,9 @@ const PLOTS = 24;
 /** A key is free to make, so who has just come has less of both until they have been building for an hour: a house of nine metres, wherever it
  *  lies on the plots. */
 const NEW_EACH = 2000, NEW_PLOTS = 4, NEW_MS = 3_600_000;
+/** Somebody comes back to where they stood unless another has built or dug nearer to it than this since, metres: they might stand in a wall,
+ *  in a room with no door or at the foot of a pit. Among their own walls only what touches them counts. */
+const BUILT_M = 8, DUG_M = 2, AT_HOME_M = 1;
 /** The most chests, the same way: whoever comes in is sent every one. */
 const CHESTS_EACH = 20, CHESTS = 300;
 /** How many cells a hand may change at once, and how many of them it gets back each second. */
@@ -73,7 +76,7 @@ export function makeRules(cells: Iterable<Placed>, chests: Iterable<[key: string
   /** Whether a cell is what somebody else built, or within KEEP_M of a house of theirs. */
   function anothers(whose: string, key: string, x: number, y: number, z: number) {
     const here = hand.get(key), at = plotOf(x, z);
-    if (here?.built && here.whose !== whose && (has(here.whose, at) || solid(here.whose, at))) return true;
+    if (here?.built && here.whose !== whose && has(here.whose, at)) return true;
     const kept = (who: string, plot: string) => who !== whose && solid(who, plot) && has(who, plot);
     if (![-KEEP_M, KEEP_M].some((dx) => [-KEEP_M, KEEP_M].some((dz) => { const plot = plotOf(x + dx, z + dz); return [...stands.get(plot)?.keys() ?? []].some((who) => kept(who, plot)); }))) return false;
     for (let dy = -KEEP_M; dy <= KEEP_M; dy++) for (let dz = -KEEP_M; dz <= KEEP_M; dz++) for (let dx = -KEEP_M; dx <= KEEP_M; dx++) {
@@ -88,7 +91,7 @@ export function makeRules(cells: Iterable<Placed>, chests: Iterable<[key: string
       const c = cellKeyParts(key);
       if (!c || block === was) return false;
       const [x, y, z] = c;
-      if (Math.hypot(x, z) < VILLAGE_M) return false;
+      if (isCommon(x, z) || (was === undefined && isWhole(x, y, z))) return false;
       if (!since.has(whose)) since.set(whose, now());
       if ((owners.get(key) ?? whose) !== whose) return false;
       if (!hand.has(key) && (hand.size >= ALL || (count.get(whose) ?? 0) >= (isNew(whose) ? NEW_EACH : EACH))) return false;
@@ -112,6 +115,17 @@ export function makeRules(cells: Iterable<Placed>, chests: Iterable<[key: string
       owners.set(key, whose);
       return true;
     },
+    /** Whether somebody who comes back may stand where they stood, their feet about `y`. */
+    mayStand(whose: string, x: number, y: number, z: number) {
+      const cx = Math.floor(x), cy = Math.floor(y), cz = Math.floor(z), home = plotOf(cx, cz), r = has(whose, home) && solid(whose, home) ? AT_HOME_M : BUILT_M;
+      for (let dy = -4; dy <= 6; dy++) for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) {
+        const h = hand.get(`${cx + dx}_${cy + dy}_${cz + dz}`);
+        if (h && h.whose !== whose && (h.built || Math.max(Math.abs(dx), Math.abs(dz)) <= DUG_M)) return false;
+      }
+      return true;
+    },
+    /** Whether they have been building for less than an hour, as far as this world knows since it woke. */
+    isNew,
     /** All that `whose` has built or dug. */
     of: (whose: string) => [...hand].filter(([, h]) => h.whose === whose).map(([k]) => k),
     whose: (key: string) => hand.get(key)?.whose ?? '',

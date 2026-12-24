@@ -18,7 +18,8 @@ import { EMOTE_KINDS, type EmoteKind } from '../net/ui/emotes.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import type { Flat, Point } from '../types/place.ts';
 import { BLOCK_ID, type VoxelName } from '../world/blockIds.ts';
-import { HEARTH_BRAZIER, VILLAGE_M } from '../world/homeAnchor.ts';
+import { isCommon, isWhole, VILLAGE_M, WAY_M, WAY_SIDE_M, WHOLE_M } from '../world/common.ts';
+import { HEARTH_BRAZIER } from '../world/homeAnchor.ts';
 import { Vector3 } from 'three';
 import type { Land } from './land.ts';
 import { cellKeyParts } from '../utils/cellKey.ts';
@@ -170,7 +171,8 @@ export function makeBody({ land, friends, whose, maySearch, blocks }: { land: La
     for (const { x, y, z, to } of cells.slice(0, CELLS)) {
       const key = `${x}_${y}_${z}`;
       if (!cellKeyParts(key)) no('no such cell');
-      else if (Math.hypot(x, z) < VILLAGE_M) no(`within ${VILLAGE_M} m of the Hearth nobody builds or digs`);
+      else if (isCommon(x, z)) no(`nobody builds or digs within ${VILLAGE_M} m of the Hearth, or on the four ways out of the village (${WAY_SIDE_M} m either side of x = 0 and of z = 0, out to ${WAY_M} m)`);
+      else if (isWhole(x, y, z) && blocks.at(key) === undefined) no(`nobody digs into the land within ${WHOLE_M} m of the Hearth`);
       else if (Math.hypot(x + 0.5 - at.x, y - at.y, z + 0.5 - at.z) > HAND_M) no(`farther than ${HAND_M} m from you`);
       else if (to > 0 && Math.abs(x + 0.5 - at.x) < 0.9 && Math.abs(z + 0.5 - at.z) < 0.9 && y > at.y - 1 && y < at.y + 1.8) no('you stand there');
       else asked.push([key, to]);

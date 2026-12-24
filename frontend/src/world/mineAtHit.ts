@@ -69,7 +69,7 @@ export function mineAtHit(h: Hit | null, { post, editCells, playBreak }: { post(
     const ty = h.targetedY;
     const tz = h.targetedZ;
 
-    if (net.common?.(tx, tz)) { notifyDenied('village'); return Promise.resolve(0); }
+    if (net.common?.(tx, tz, h.onGrown ? undefined : ty)) { notifyDenied('village'); return Promise.resolve(0); }
     // A mission's stone (missions/) never gives. A block the player put where its sand or its crust was is theirs to take.
     let ward = GameMethods.mission?.ward(tx, ty, tz);
     if (ward !== 'stone' && (store.worldBlocks?.get(h.targetCoords) ?? 0) > 0) ward = null;

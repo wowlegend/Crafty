@@ -99,7 +99,7 @@ export function placeAtHit(h: Pick<BuildRayHit, 'hitPoint' | 'normal' | 'directi
     // Held back before anything is spent: a cell outside the world (the worker has no voxel there and drops it), a block
     // the player built, a chest's wood included (store.worldBlocks records every placed cell; the worker would refuse it
     // too), and a cell the body fills.
-    if (footprint.some((c) => net.common?.(c.x, c.z))) { notifyDenied('village'); return Promise.resolve(0); }
+    if (footprint.some((c) => net.common?.(c.x, c.z, c.y))) { notifyDenied('village'); return Promise.resolve(0); }
     const inWorld = footprint.filter((c) => c.y >= 0 && c.y < CHUNK_HEIGHT);
     const open = inWorld.filter((c) => !((store.worldBlocks.get(`${c.x}_${c.y}_${c.z}`) ?? 0) > 0));
     const body = bodyCapsules(store);
