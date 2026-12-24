@@ -6,7 +6,7 @@ import { createHearFight, loadGrains } from './fightAudio.ts';
 import { createFightMixer } from './fightMixer.ts';
 import { contactSound, HOLD_MS } from './fightSound.ts';
 
-const BANK = readFileSync(new URL('../../public/sfx/fight.bin', import.meta.url));
+const BANK = readFileSync(new URL('./fight.bin', import.meta.url));
 
 /** A context that keeps what was started and what each gain was told, on a clock the test turns. */
 function bench() {
@@ -65,6 +65,16 @@ describe('the sound of a fight', () => {
       expect(buffer.take).not.toBe(last[buffer.grain]);
       last[buffer.grain] = buffer.take;
     }
+  });
+
+  it('starts nothing while a call holds the sound, or every blow of it would land at once when the call ends', () => {
+    const { ctx, hear, started } = bench();
+    ctx.state = 'interrupted';
+    for (let i = 0; i < 5; i++) { hear.swing('sword', 'light'); hear.strikes('zombie', [0, 1, -2]); hear.hurt(3); }
+    expect(started).toEqual([]);
+    ctx.state = 'running';
+    hear.hurt(3);
+    expect(started.length).toBeGreaterThan(0);
   });
 
   it('stops the air of a swing on the body it meets, and lets a miss blow through', () => {

@@ -7,6 +7,7 @@ import { CratePanel } from '../../src/ui/crates/CratePanel.jsx';
 import { EMPTY_CRATES, ODDS, forgeable } from '../../src/game/crates.js';
 import { CRATE_WEAPONS, TEMPER_MAX, giantOf } from '../../src/game/weapons.ts';
 import { ChestInventoryPanel } from '../../src/ui/ChestInventoryPanel.jsx';
+import { WorldManager } from '../../src/ui/menu/WorldManager.tsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { listWorlds, readWorld, renameWorld } from '../../src/game/worldSaves.js';
 
@@ -78,5 +79,13 @@ describe('renaming a world', () => {
     expect(readWorld('w1').name).toBe('Skyhold');
     expect(readWorld('w1').progression).toEqual({ level: 7 });
     expect(listWorlds().find((w) => w.id === 'w1').name).toBe('Skyhold');
+    // From the title, whose line under Continue says it.
+    useGameStore.setState({ continueWorld: { id: 'w1', name: 'Skyhold', level: 7, savedAt: null } });
+    render(<WorldManager onClose={NOOP} />);
+    fireEvent.click(screen.getByTestId('world-rename-w1'));
+    fireEvent.change(screen.getByTestId('world-rename-field'), { target: { value: 'Emberfall' } });
+    fireEvent.click(screen.getByTestId('world-name-done'));
+    expect([readWorld('w1').name, useGameStore.getState().continueWorld]).toEqual(['Emberfall', { id: 'w1', name: 'Emberfall', level: 7, savedAt: null }]);
+    useGameStore.setState({ continueWorld: null });
   });
 });
