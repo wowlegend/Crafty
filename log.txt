@@ -1,0 +1,9 @@
+ok   title (16 s played in 29 s) {} {"steps":479,"films":1}
+ok   first fight (33 s played in 18 s) {"weapon":"Militia Sword","dug":0} {"steps":989,"swings":15,"casts":11,"dodges":4,"roars":1,"metres":174}
+  ... anything goes, 45 s: 4196 steps, {"at":[69.8,45.5,-35.9],"health":"230/230","alive":true,"level":4,"coins":82,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":["emberhusk 8.3 m"],"panel":[]}
+ok   anything goes (267 s played in 85 s) {"where":"shrine","acts":361,"buttons":26,"panels":"Inventory Achievements Settings","falls":1} {"steps":8085,"falls":1,"metres":1517}
+       76s presses anything at shrine
+       283s fell: {"at":[105.1,43.8,-79.9],"health":"0/230","alive":false,"level":4,"coins":95,"day":false,"night":1,"story":{"index":0},"missionHere":null,"foes":["zombie 1 m","zombie 2.3 m","zombie 4 m","emberhusk 6.2 m"],"panel":[]}
+ok   save and reload (20 s played in 9 s) {"moved":0} {}
+
+robot (touch, dice 1022): 4 of 4 legs, 6 min of play in 2.4 min
