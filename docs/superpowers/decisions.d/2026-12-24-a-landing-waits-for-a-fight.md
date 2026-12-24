@@ -10,3 +10,6 @@ by keys and by fingers at once. It is half a minute of play; the two specs took 
 
 Two and three players share a machine (`scripts/ci/robot-players.mjs`). Each had one to itself, seven for a landing, and with two landings, a pull request and its
 label they held the account's twenty Linux machines: the next landings waited four minutes for one.
+
+Since that evening the robot on main goes into a new world each time (`SEED`, the run's own number), all but the one on keys and the long
+one, whose numbers are held against the last run's. The check before a landing keeps to one world: it asks what the change broke.

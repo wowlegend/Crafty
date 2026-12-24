@@ -197,6 +197,17 @@ describe('a lord\'s crate is never lost', () => {
     expect(at.y).toBe(GROUND);
     expect(at.x).toBeLessThanOrEqual(21);
   });
+
+  it.each([['thrown at a house', 20], ['of one who was knocked into it', 23]])('to a house: a crate %s lies beside it', (_how, from) => {
+    const inHouse = (x: number, z: number) => x > 21 && x < 26 && Math.abs(z) < 3;
+    // The land runs on under a house; only a blow is told of its walls (world/groundIndex.ts).
+    useGameStore.setState({ getMobFloor: (x, z, _feet, clearance, reach) => (clearance === 0 && reach === 0 && inHouse(x, z) ? Infinity : GROUND) });
+    beatALord([from, 0]);
+    run(3);
+    const at = lying()[0].position;
+    expect([inHouse(at.x, at.z), at.y]).toEqual([false, GROUND]);
+    expect(Math.hypot(at.x - from, at.z)).toBeLessThan(6);
+  });
 });
 
 describe('its nightfall', () => {

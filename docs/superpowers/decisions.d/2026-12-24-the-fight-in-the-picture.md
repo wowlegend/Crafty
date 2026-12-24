@@ -25,3 +25,7 @@ Watching the scripted fight (`node scripts/visual/media.mjs --try --sheet 12 --o
   ground now takes away the share it may darken (`CoverNode` in `render/nodePostFx.tsx`). It holds for every overlay in the game, mist and spells too.
 - A blow on the ground drives the world's own wind out in a ring (`blow` in `render/wind.ts`), so grass, flowers, bushes, leaves and banners all bow to
   it, and nothing had to be told about fights.
+- An edge that goes through tall grass cuts it: clippings in the colour of that spot fly the way the blade goes, and the cover map's own height is
+  lowered there (`mow` in `render/coverMap.ts`), so every kind of grass the game draws stands short until its chunk is made again.
+- A page whose clock a tool holds gives everything that is loading its turn at once (`worldSeen(null)` in `scripts/visual/media.mjs`): since models take
+  a frame each, a film began before the hero and the houses had come.

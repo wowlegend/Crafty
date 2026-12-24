@@ -1,6 +1,7 @@
 // turns.ts: the game goes on getting ready for some twenty seconds after it is first seen, and a frame that meets three
 // pieces of that at once stands still. So each piece waits for its turn here: one to a frame, after that frame is drawn.
 //   turn    what is wanted as soon as it can be: a body, the hands. Before the world is seen nobody waits: it answers at once.
+//   shown   what must not share the line with the first picture, and nothing else (the recorded sounds).
 //   spare   what can come a little later (the missions, a rock's shapes): after the world is seen, and after every `turn`.
 
 /** A page that draws no frames (another tab is in front) still gets ready, a piece at a time. */
@@ -11,7 +12,7 @@ const LONG_MS = 25;
 /** Null where no game was begun (a test, a tool): then nobody waits for anything. */
 let seen: boolean | null = null, going = false, before = 0; // the last frame looked at
 let served = 0;
-const wanted: (() => void)[] = [], idle: (() => void)[] = [];
+const wanted: (() => void)[] = [], idle: (() => void)[] = [], later: (() => void)[] = [];
 
 function next() {
   if (going || !seen || !(wanted.length || idle.length)) return;
@@ -40,10 +41,12 @@ function next() {
 export function worldSeen(yes: boolean | null) {
   seen = yes;
   if (!yes) for (const go of wanted.splice(0)) go();
+  if (yes !== false) for (const go of later.splice(0)) go();
   if (yes === null) for (const go of idle.splice(0)) go();
   next();
 }
 export const turn = () => (seen ? new Promise<void>((go) => { wanted.push(go); next(); }) : Promise.resolve());
+export const shown = () => (seen === false ? new Promise<void>((go) => { later.push(go); }) : Promise.resolve());
 export const spare = () => (seen === null ? Promise.resolve() : new Promise<void>((go) => { idle.push(go); next(); }));
 /** Milliseconds since the last piece had its turn; nought while any waits. */
 export const quietFor = () => (wanted.length || idle.length ? 0 : performance.now() - served);
