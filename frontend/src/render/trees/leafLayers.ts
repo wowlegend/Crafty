@@ -19,7 +19,7 @@ export const FIRST_BARK = LAYER.barkOak;
 /** One size of an array: every layer's texels, one layer after another. */
 export interface LeafLevel { data: Uint8Array<ArrayBuffer>; width: number; height: number }
 /** The two arrays, mips and all. */
-export interface LeafLayers { detail: LeafLevel[]; relief: LeafLevel[] }
+export interface LeafLayers { detail: LeafLevel[]; relief: LeafLevel[]; /** What they are packed as (render/packPictures.ts); plain without. */ format?: number }
 
 /** A small seeded generator (mulberry32). */
 export function rng(seed: number) {
