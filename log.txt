@@ -1,0 +1,44 @@
+ok   world-block-iron (3 s in 15) iron is laid as itself, costs one, and comes back when it is broken
+       7s fell: {"at":[10.5,53,10.5],"health":"308/315","alive":false,"level":8,"coins":796,"day":true,"night":3,"story":{"index":3},"missionHere":"pup","goal":null,"record":{"heard":false,"seen":true,"found":true,"pack":true,"pet":true,"done":true,"way":7,"calm":3},"foes":[],"panel":[]}
+ok   world-block-gold (2 s in 9) gold is laid as itself, costs one, and comes back when it is broken
+       10s fell: {"at":[131.5,101.9,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   world-block-diamond (2 s in 12) diamond is laid as itself, costs one, and comes back when it is broken
+       12s fell: {"at":[131.5,101.9,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   world-block-cactus (2 s in 11) cactus is laid as itself, costs one, and comes back when it is broken
+       14s fell: {"at":[131.5,101.9,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   world-block-glass (2 s in 9) glass is laid as itself, costs one, and comes back when it is broken
+       16s fell: {"at":[131.5,101.9,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   world-block-lantern (2 s in 7) lantern is laid as itself, costs one, and comes back when it is broken
+       18s fell: {"at":[131.5,102,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   world-block-snow (2 s in 7) snow is laid as itself, costs one, and comes back when it is broken
+       20s fell: {"at":[131.5,101.9,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   world-built-is-kept (5 s in 16) what was dug and built is there after the page was closed and opened again
+ok   world-lantern-ward (63 s in 127) at night no monster comes up out of the ground within 16 m of a lantern {"came":29}
+       33s fell: {"at":[131.5,47.6,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+       63s fell: {"at":[137.5,48.8,86.6],"health":"0/410","alive":false,"level":12,"coins":0,"day":false,"night":3,"story":{"index":3},"missionHere":null,"foes":["zombie 2.6 m","duskhound 3.4 m","duskhound 3.5 m","duskhound 6.2 m"],"panel":[]}
+ok   world-kite-verbs (4 s in 20) under the kite a dodge slips aside, a spell and a blow go, and the flight goes on
+ok   world-kite-beast (3 s in 13) R under the kite: the hero becomes the beast, falls, and lands unhurt
+       100s fell: {"at":[151.6,78.2,48.4],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+BAD  world-saved-in-flight (4 s in 40) a page closed in flight opens with the hero over the same place, falling, and they land unhurt
+::error title=world-saved-in-flight (keys)::they are 15.8 m under the ground
+BAD  world-saved-in-saddle (25 s in 86) a page closed in the saddle opens with the hero on the ground, on foot, and the pup beside them {"at":{"x":131.04852294921875,"y":49.74735641479492,"z":65.10173034667969,"feet":48.84735641479492}}
+::error title=world-saved-in-saddle (keys)::nobody got into the saddle
+ODD  world-mount-cliff (14 s in 57) ridden off a cliff fifty metres high, mount and rider land together, unhurt
+::warning title=world-mount-cliff (keys)::nobody got into the saddle
+ok   world-hook-ledge (2 s in 12) the hook goes past a monster in the way, bites the top of a wall, and brings the hero up there
+       31s fell: {"at":[131.4,48.2,45.1],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   world-fish-and-bag (11 s in 44) with a line in the water the bag can be opened and closed, and the line is still out
+       33s fell: {"at":[131.5,109.2,72.4],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   world-dusk-far-off (11 s in 21) dusk falls on a hero far from home: the first night begins all the same {"said":["notice.dusk: Dusk approaches. A full fire wakes your Heart (R).","notice.siege.harder: Night 2. The horde presses harder."]}
+       44s fell: {"at":[-363.2,30,-151],"health":"393/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":"maps","goal":"mission.maps.go.captain","record":{"heard":false,"seen":false,"wreck":false,"m1":false,"m2":false,"m3":false,"island":false,"dig":false,"done":false,"crews":0,"eyes":0,"ghost":0,"bottle":null,"digs":0,"hoards":0,"sail":0},"foes":["zombie 2.1 m"],"panel":[]}
+BAD  world-settler-struck (5 s in 30) a settler cannot be cut down by the hero
+::error title=world-settler-struck (keys)::four cuts and a fireball killed a settler
+ok   world-tree-falls (2 s in 11) a tree falls to a few blows and pays its wood {"blows":1,"wood":2}
+       19s fell: {"at":[131.3,47.6,83.8],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+BAD  world-beast-reloads (4 s in 31) a page closed in a beast's body opens with the hero in their own, able to fight
+::error title=world-beast-reloads (keys)::the first blow after it touched nobody
+BAD  world-many-loads (16 s in 33) a world loaded in the middle of another leaves one squad, one pup and no monster of the last
+       19s fell: {"at":[131.5,47.7,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 5 m"],"panel":[]}
+::error title=world-many-loads (keys)::of the squad: 0, not 1
+
+corners of world (keys): 15 of 21 as they should be, 5 bad, 0 known, 1 wrong once, in 24.1 min
